@@ -387,11 +387,14 @@ export type AuthoritativeAssertion = z.infer<typeof AuthoritativeAssertionSchema
  * A parsed component that the answer's coordinate ignored or relaxed.
  *
  * - `postcode_move_refused`: the postcode resolved too far from the selected locality.
+ * - `postcode_unfollowed`: the lookup ignored a stated postcode or reverted a postcode move.
+ * - `postcode_edit1_recovered`: one exact `(postcode, street, number)` hit repaired a postcode edit.
  * - `rooftop_outside_locality`: the address-point row lies too far from the selected
  *   locality, and no alternative locality lies near it.
  *   The coordinate is the rooftop.
  *   The hierarchy still holds the selected locality.
  *   The rooftop contradicts that locality.
+ * - `locality_neighbor_suburb`: the lookup missed the locality and matched a compact adjacent suburb.
  * - `house_number_base_fallback`: the address-point lookup missed every
  *   spelling of the written house number and answered from the base number,
  *   so the coordinate belongs to a neighboring or parent number.
@@ -408,7 +411,10 @@ export const UnfollowedComponentSchema = z.object({
 	value: z.string(),
 	reason: z.enum([
 		"postcode_move_refused",
+		"postcode_unfollowed",
+		"postcode_edit1_recovered",
 		"rooftop_outside_locality",
+		"locality_neighbor_suburb",
 		"house_number_base_fallback",
 		"street_directional_relaxed",
 		"street_bare_core",

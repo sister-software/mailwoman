@@ -349,8 +349,13 @@ describe("AddressKeyLookup", () => {
 
 		expect(hit?.lat).toBeCloseTo(43.071, 5)
 
-		// A stated postcode never falls through to street_place.
-		expect(await lookup.findStreet({ street: "Main St", postcode: "99999", placeIDs: [101_731_535] })).toBeNull()
+		// A stated postcode that misses street_postcode falls through to street_place with postcodeUnfollowed.
+		expect(await lookup.findStreet({ street: "Main St", postcode: "99999", placeIDs: [101_731_535] })).toMatchObject({
+			level: "place",
+			points: 2,
+			matchedStreet: "main street",
+			postcodeUnfollowed: true,
+		})
 
 		// A legacy database without street_place answers null without throwing.
 		using legacy = DatabaseClient.temp<AddressLookupDatabase>()
@@ -1454,5 +1459,100 @@ describe("AddressKeyLookup", () => {
 				hits: [{ lat: 10.5, lon: 20.5 }],
 			})
 		}
+	})
+
+	it("falls back to street_locality in findStreet() on a postcode miss and marks postcodeUnfollowed", async () => {
+		const { dir, db, lookup } = await lookupOver([
+			record("6840", "Blanchard St", "53213", "Wauwatosa", 43.051),
+			record("6844", "Blanchard St", "53213", "Wauwatosa", 43.052),
+		])
+
+		await using _dir = dir
+		using _db = db
+
+		const exactPostcode = await lookup.findStreet({
+			street: "Blanchard St",
+			postcode: "53213",
+			localities: ["Wauwatosa"],
+		})
+
+		expect(exactPostcode).toMatchObject({
+			level: "postcode",
+			matchedStreet: "blanchard street",
+		})
+
+		expect(exactPostcode?.postcodeUnfollowed).toBeUndefined()
+
+		const wrongPostcode = await lookup.findStreet({
+			street: "Blanchard St",
+			postcode: "53299",
+			localities: ["Wauwatosa"],
+		})
+
+		expect(wrongPostcode).toMatchObject({
+			level: "locality",
+			matchedStreet: "blanchard street",
+			postcodeUnfollowed: true,
+		})
+	})
+
+	it("recovers corroborated one-edit postcodes (O/0, I/l/1, transposition, single-digit typo) uniquely and abstains on ambiguity", async () => {
+		const { dir, db, lookup } = await lookupOver([
+			record("6840", "Blanchard St", "53213", "Wauwatosa", 43.051),
+			record("15800", "NE One Microsoft Way", "98052", "Redmond", 47.6409),
+			// Ambiguous across two one-edit neighbor postcodes (`53213` and `53214`).
+			record("100", "Main St", "53213", "Wauwatosa", 43.05),
+			record("100", "Main St", "53214", "West Allis", 43.01),
+		])
+
+		await using _dir = dir
+		using _db = db
+
+		// O <-> 0 swap.
+		expect(await lookup.find({ street: "NE One Microsoft Way", number: "15800", postcode: "98O52" })).toMatchObject({
+			level: "postcode",
+			scopeValue: "98052",
+			postcodeMatch: "edit1",
+			hits: [{ lat: 47.6409 }],
+		})
+
+		// I / l <-> 1 swaps.
+		expect(await lookup.find({ street: "Blanchard St", number: "6840", postcode: "532I3" })).toMatchObject({
+			level: "postcode",
+			scopeValue: "53213",
+			postcodeMatch: "edit1",
+			hits: [{ lat: 43.051 }],
+		})
+
+		expect(await lookup.find({ street: "Blanchard St", number: "6840", postcode: "532l3" })).toMatchObject({
+			level: "postcode",
+			scopeValue: "53213",
+			postcodeMatch: "edit1",
+			hits: [{ lat: 43.051 }],
+		})
+
+		// Adjacent digit transposition (`53231` -> `53213`).
+		expect(await lookup.find({ street: "Blanchard St", number: "6840", postcode: "53231" })).toMatchObject({
+			level: "postcode",
+			scopeValue: "53213",
+			postcodeMatch: "edit1",
+			hits: [{ lat: 43.051 }],
+		})
+
+		// Single-digit typo (`53219` -> `53213`).
+		expect(await lookup.find({ street: "Blanchard St", number: "6840", postcode: "53219" })).toMatchObject({
+			level: "postcode",
+			scopeValue: "53213",
+			postcodeMatch: "edit1",
+			hits: [{ lat: 43.051 }],
+		})
+
+		// Ambiguous one-edit postcode (`53219` matches `100 Main St` in both `53213` and `53214`) abstains.
+		expect(await lookup.find({ street: "Main St", number: "100", postcode: "53219" })).toBeNull()
+
+		// Base-number fallback (`6840A` -> `6840`) never combines with one-edit postcode recovery.
+		expect(await lookup.find({ street: "Blanchard St", number: "6840A", postcode: "53231" })).toMatchObject({
+			level: "region",
+		})
 	})
 })

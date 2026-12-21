@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { ResolutionTier } from "@mailwoman/annotations/geo"
-import { slotNodes, decodeAsJSON, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
+import { decodeAsJSON, slotNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
 import {
 	type AddressPosition,
 	type AdminChoice,
@@ -14,7 +14,6 @@ import {
 	resultKindForTier,
 	type Rooftop,
 	type SourceCorroboration,
-	type UnfollowedComponent,
 } from "@mailwoman/core/geocode"
 import {
 	ADDRESS_LIFECYCLE_STATUSES,
@@ -48,6 +47,7 @@ import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { adminCoherenceField } from "#geocode/result/admin-coherence"
 import { epistemicStatusFor } from "#geocode/result/epistemic-status"
 import { assembleHierarchy, type HierarchySourceNode, lineageAnchorNode } from "#geocode/result/hierarchy-lineage"
+import { collectUnfollowedComponents } from "#geocode/result/unfollowed"
 import { capitalPromotionOf, postcodeCountryScopeOf, variantAliasExemptionOf } from "#geocode/tree-reads"
 import { assembleStreetName } from "#street/name-assembly"
 
@@ -76,34 +76,6 @@ function hierarchySourceNodeOf(node: AddressNode): HierarchySourceNode {
 		placeID: node.placeID ?? null,
 		metadata: node.metadata ?? null,
 	}
-}
-
-function unfollowedComponents(
-	allNodes: readonly AddressNode[],
-	excludedPlaceIDs: ReadonlySet<string>
-): UnfollowedComponent[] {
-	const unfollowed: UnfollowedComponent[] = []
-	const eligibleNodes = allNodes.filter((node) => node.placeID == null || !excludedPlaceIDs.has(node.placeID))
-
-	const refusedKm = eligibleNodes
-		.map((node) => node.metadata?.["postcode_move_refused_km"])
-		.find((km) => typeof km === "number")
-
-	const postcode = allNodes.find((node) => node.tag === "postcode")
-
-	if (typeof refusedKm === "number" && postcode) {
-		unfollowed.push({ tag: "postcode", value: postcode.value, reason: "postcode_move_refused", distance_km: refusedKm })
-	}
-
-	for (const node of eligibleNodes) {
-		const outsideKm = node.metadata?.["rooftop_outside_locality_km"]
-
-		if (typeof outsideKm === "number") {
-			unfollowed.push({ tag: node.tag, value: node.value, reason: "rooftop_outside_locality", distance_km: outsideKm })
-		}
-	}
-
-	return unfollowed
 }
 
 /**
@@ -186,39 +158,6 @@ function matchedKeysOf(point: RegisterRowPoint): MatchedKey | null {
 	if (!num && !street) return null
 
 	return { ...num, ...street }
-}
-
-function unfollowedKeyMatches(
-	tier: ResolutionTier,
-	matchedKey: MatchedKey | null,
-	allNodes: readonly AddressNode[],
-	street: string | null
-): UnfollowedComponent[] {
-	const items: UnfollowedComponent[] = []
-
-	if (tier === "address_point" && matchedKey?.numberMatch === "base") {
-		const matchedHouseNumber =
-			allNodes.find((n) => n.tag === "house_number" && n.metadata?.["resolution_tier"] === "address_point") ??
-			allNodes.find((n) => n.tag === "house_number")
-
-		const value = matchedHouseNumber?.value.trim()
-
-		if (value) {
-			items.push({ tag: "house_number", value, reason: "house_number_base_fallback" })
-		}
-	}
-
-	if ((tier === "address_point" || tier === "interpolated" || tier === "street") && street) {
-		if (matchedKey?.streetMatch === "directional-relaxed") {
-			items.push({ tag: "street", value: street, reason: "street_directional_relaxed" })
-		} else if (matchedKey?.streetMatch === "bare-core") {
-			items.push({ tag: "street", value: street, reason: "street_bare_core" })
-		} else if (matchedKey?.streetMatch === "fuzzy-edit1") {
-			items.push({ tag: "street", value: street, reason: "street_fuzzy_edit1" })
-		}
-	}
-
-	return items
 }
 
 /**
@@ -923,10 +862,17 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 		}
 	}
 
-	const unfollowed = [
-		...unfollowedComponents(allNodes, excludedPlaceIDs),
-		...unfollowedKeyMatches(tier, matchedKey, allNodes, street),
-	]
+	const unfollowed = collectUnfollowedComponents({
+		tree,
+		allNodes,
+		excludedPlaceIDs,
+		tier,
+		matchedKey,
+		addressTierNode,
+		street,
+		postcode,
+		locality,
+	})
 
 	const candidates = candidatesOf(primaryNode, allNodes)
 

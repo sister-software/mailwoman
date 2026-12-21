@@ -49,6 +49,18 @@ export const STREET_MATCH_KINDS = [
 export type StreetMatchKind = (typeof STREET_MATCH_KINDS)[number]
 
 /**
+ * How an address-point hit's postcode relates to a stated query postcode.
+ *
+ * - `written`: matched the stated postcode verbatim.
+ * - `edit1`: matched one exact `(postcode, street, number)` row in `key_postcode`
+ *   after a single-edit repair (`O`/`0`, `I`/`l`/`1`, transposition, or digit typo).
+ * - `unfollowed`: ignored or overrode a stated postcode that missed or disagreed.
+ */
+export const POSTCODE_MATCH_KINDS = ["written", "edit1", "unfollowed"] as const
+
+export type PostcodeMatchKind = (typeof POSTCODE_MATCH_KINDS)[number]
+
+/**
  * Normalized coordinate placement classes derived from `detail.db`'s `placement` column.
  */
 export const ADDRESS_PLACEMENTS = ["entrance", "rooftop", "parcel", "access", "unknown"] as const
@@ -227,6 +239,20 @@ export interface AddressPointHit {
 	 * Canonical active street name that superseded the matched `retired` or `historical` alias.
 	 */
 	currentStreet?: string
+	/**
+	 * How the matched record's postcode relates to a stated query postcode.
+	 */
+	postcodeMatch?: PostcodeMatchKind
+	/**
+	 * True when the address-point lookup missed the stated locality and recovered a unique
+	 * compact cluster in an adjacent suburb within the bounded distance threshold.
+	 */
+	neighborSuburb?: boolean
+	/**
+	 * Distance in kilometers from the stated locality extent edge (or centroid) to the
+	 * recovered adjacent-suburb hit when {@link neighborSuburb} is `true`.
+	 */
+	neighborSuburbDistanceKm?: number
 }
 
 /**
@@ -462,6 +488,10 @@ export interface StreetCentroidHit {
 	 * How {@link matchedStreet} relates to the query's primary normalized street key.
 	 */
 	streetMatch?: StreetMatchKind
+	/**
+	 * True when a stated postcode missed `street_postcode` and fell back to locality or place.
+	 */
+	postcodeUnfollowed?: boolean
 }
 
 /**

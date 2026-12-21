@@ -785,9 +785,24 @@ export async function applyPostcodeConsistency(
 			continue
 		}
 
+		const originalLat = node.lat!
+		const originalLon = node.lon!
+		const originalExtent = resolvedNodeExtent(node)
+
 		node.lat = anchor.lat
 		node.lon = anchor.lon
-		node.metadata = { ...node.metadata, postcode_city_mismatch: true, coordinate_source: "postcode_fallback" }
+
+		node.metadata = {
+			...node.metadata,
+			postcode_city_mismatch: true,
+			coordinate_source: "postcode_fallback",
+			postcode_moved_from: {
+				lat: originalLat,
+				lon: originalLon,
+				...(originalExtent ? { bbox: originalExtent } : {}),
+				gap_km: gapKm,
+			},
+		}
 	}
 }
 

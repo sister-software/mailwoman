@@ -2,9 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { collectNodes, walkNodes, type AddressNode } from "@mailwoman/core/decoder"
-import { type AddressPointLookup, sprIDFromPlaceID } from "@mailwoman/core/resolver"
+import { type AddressPointLookup, type Ancestor, sprIDFromPlaceID } from "@mailwoman/core/resolver"
+import { WOFPrefix } from "@mailwoman/gazetteer/whosonfirst/placetypes/definition"
+import { SETTLEMENT_PLACETYPES } from "@mailwoman/gazetteer/whosonfirst/placetypes/specificity"
 import type { LatLonBounds } from "@mailwoman/spatial"
 import { isLatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
+import { haversine } from "@mailwoman/spatial/geometries/point/distance"
+
+import { foldName } from "#fold-name"
 
 const CJK_SCRIPT_CHAR = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u
 const LOCALITY_BBOX_RADIUS_DEG = 0.25
@@ -17,6 +22,235 @@ export function resolvedExtent(node: AddressNode | null | undefined): LatLonBoun
 	const box = node?.metadata?.["resolver_bbox"]
 
 	return isLatLonBounds(box) ? box : null
+}
+
+/**
+ * Original locality coordinates and extent preserved when `applyPostcodeConsistency`
+ * moved a locality onto a conflicting postcode coordinate.
+ */
+export interface PostcodeMovedFrom {
+	lat: number
+	lon: number
+	bbox?: LatLonBounds
+	gap_km: number
+}
+
+/**
+ * Reads the pre-move locality snapshot written by `applyPostcodeConsistency`, or `null` when absent.
+ */
+export function postcodeMovedFromOf(node: AddressNode | null | undefined): PostcodeMovedFrom | null {
+	const raw = node?.metadata?.["postcode_moved_from"]
+
+	if (!raw || typeof raw !== "object") return null
+
+	const rec = raw as Record<string, unknown>
+
+	if (typeof rec["lat"] !== "number" || typeof rec["lon"] !== "number" || typeof rec["gap_km"] !== "number") {
+		return null
+	}
+
+	return {
+		lat: rec["lat"],
+		lon: rec["lon"],
+		...(isLatLonBounds(rec["bbox"]) ? { bbox: rec["bbox"] } : {}),
+		gap_km: rec["gap_km"],
+	}
+}
+
+/**
+ * Builds the address-point bounding box around a locality coordinate and optional extent,
+ * widening with a radius when a postcode is stated.
+ */
+export function bboxForLocality(
+	lat: number,
+	lon: number,
+	extent: LatLonBounds | null,
+	postcode: string | null | undefined
+): { minLat: number; maxLat: number; minLon: number; maxLon: number } {
+	const radius = {
+		minLat: lat - LOCALITY_BBOX_RADIUS_DEG,
+		maxLat: lat + LOCALITY_BBOX_RADIUS_DEG,
+		minLon: lon - LOCALITY_BBOX_RADIUS_DEG,
+		maxLon: lon + LOCALITY_BBOX_RADIUS_DEG,
+	}
+
+	return extent && postcode
+		? {
+				minLat: Math.min(extent.minLat, radius.minLat),
+				maxLat: Math.max(extent.maxLat, radius.maxLat),
+				minLon: Math.min(extent.minLon, radius.minLon),
+				maxLon: Math.max(extent.maxLon, radius.maxLon),
+			}
+		: (extent ?? radius)
+}
+
+/**
+ * Returns the resolved locality's WOF `county` ancestor name, or `null` when unavailable.
+ *
+ * Passed as a fallback `subregion` so bounded adjacent-suburb recovery can probe `key_subregion`.
+ */
+export function countyAncestorName(
+	node: AddressNode | null,
+	ancestorsOf: ((id: number | string) => Ancestor[]) | undefined
+): string | null {
+	if (!node || !ancestorsOf || typeof node.placeID !== "string" || !node.placeID.startsWith(WOFPrefix)) return null
+
+	for (const ancestor of ancestorsOf(node.placeID.slice(WOFPrefix.length))) {
+		if (ancestor.placetype === "county" && ancestor.name.trim()) {
+			return ancestor.name.trim()
+		}
+	}
+
+	return null
+}
+
+const POSTCODE_REVERT_CONFIRM_KM = 50
+
+function confirmsOriginalLocality(
+	point: { lat: number; lon: number },
+	movedFrom: PostcodeMovedFrom,
+	localityNode: AddressNode | null
+): boolean {
+	const distToOriginalKm = haversine(point.lat, point.lon, movedFrom.lat, movedFrom.lon)
+
+	const distToAnchorKm =
+		localityNode?.lat != null && localityNode?.lon != null
+			? haversine(point.lat, point.lon, localityNode.lat, localityNode.lon)
+			: Number.POSITIVE_INFINITY
+
+	const insideOriginal = movedFrom.bbox ? latLonBoundsContain(movedFrom.bbox, point.lat, point.lon) : false
+
+	return (insideOriginal || distToOriginalKm <= POSTCODE_REVERT_CONFIRM_KM) && distToOriginalKm < distToAnchorKm
+}
+
+/**
+ * Retries address-point lookup at the preserved original locality coordinates and extent
+ * after `applyPostcodeConsistency` moved the locality onto a conflicting postcode.
+ */
+export async function retryMovedLocalityAddressPoint<Pair extends { surface: string; numberSurface: string }>(
+	lookup: AddressPointLookup,
+	pairs: readonly Pair[],
+	baseScope: Omit<Parameters<AddressPointLookup["find"]>[0], "street" | "number">,
+	movedFrom: PostcodeMovedFrom,
+	localityNode: AddressNode | null,
+	postcode: string | undefined,
+	extent: LatLonBounds | null
+): Promise<{
+	pair: Pair
+	hit: NonNullable<Awaited<ReturnType<AddressPointLookup["find"]>>>
+} | null> {
+	const originalExtent = movedFrom.bbox ?? extent ?? null
+	const originalNear = { lat: movedFrom.lat, lon: movedFrom.lon }
+	const originalBbox = bboxForLocality(movedFrom.lat, movedFrom.lon, originalExtent, null)
+
+	const originalScope: Omit<Parameters<AddressPointLookup["find"]>[0], "street" | "number"> = {
+		...baseScope,
+		near: originalNear,
+		bbox: originalBbox,
+		...(originalExtent ? { extent: originalExtent } : {}),
+	}
+
+	for (const retryScope of [originalScope, { ...originalScope, postcode: null }]) {
+		for (const pair of pairs) {
+			const candidate = await lookup.find({
+				...retryScope,
+				street: pair.surface,
+				number: pair.numberSurface,
+			})
+
+			if (candidate && confirmsOriginalLocality(candidate, movedFrom, localityNode)) {
+				const hit =
+					retryScope.postcode == null && postcode
+						? { ...candidate, postcodeMatch: candidate.postcodeMatch ?? ("unfollowed" as const) }
+						: candidate
+
+				return { pair, hit }
+			}
+		}
+	}
+
+	return null
+}
+
+/**
+ * Returns the names of the resolved locality's settlement ancestors, nearest first.
+ *
+ * A register keyed to a city stores an address in one of its boroughs or neighborhoods
+ * under the city's name, so a register could store any of these as the address's locality.
+ */
+export function ancestorLocalityNames(
+	node: AddressNode | null,
+	ancestorsOf: ((id: number | string) => Ancestor[]) | undefined
+): string[] {
+	if (!node || !ancestorsOf || typeof node.placeID !== "string" || !node.placeID.startsWith(WOFPrefix)) return []
+
+	const seen = new Set([foldName(node.value)])
+	const names: string[] = []
+
+	for (const ancestor of ancestorsOf(node.placeID.slice(WOFPrefix.length))) {
+		const key = foldName(ancestor.name)
+
+		if (!SETTLEMENT_PLACETYPES.has(ancestor.placetype) || !key || seen.has(key)) continue
+
+		seen.add(key)
+		names.push(ancestor.name.trim())
+	}
+
+	return names
+}
+
+/**
+ * Retries address-point lookup with settlement ancestor localities inside the resolved extent.
+ */
+export async function retryAncestorLocalityAddressPoint<Pair extends { surface: string; numberSurface: string }>(
+	lookup: AddressPointLookup,
+	pairs: readonly Pair[],
+	localityNode: AddressNode | null,
+	ancestorsOf: ((id: number | string) => Ancestor[]) | undefined,
+	scope: Omit<Parameters<AddressPointLookup["find"]>[0], "street" | "number" | "locality" | "localities" | "placeIDs">,
+	extent: LatLonBounds
+): Promise<{
+	pair: Pair
+	hit: NonNullable<Awaited<ReturnType<AddressPointLookup["find"]>>>
+	ancestorLocality: string
+} | null> {
+	for (const name of ancestorLocalityNames(localityNode, ancestorsOf)) {
+		for (const pair of pairs) {
+			const candidate = await lookup.find({
+				...scope,
+				street: pair.surface,
+				number: pair.numberSurface,
+				locality: name,
+				extent,
+			})
+
+			if (candidate && latLonBoundsContain(extent, candidate.lat, candidate.lon)) {
+				return { pair, hit: candidate, ancestorLocality: name }
+			}
+		}
+	}
+
+	return null
+}
+
+/**
+ * Reverts a postcode consistency move on `localityNode` when `point` confirms the original locality.
+ */
+export function revertPostcodeMoveIfConfirmed(
+	point: { lat: number; lon: number },
+	movedFrom: PostcodeMovedFrom | null,
+	localityNode: AddressNode | null
+): void {
+	if (!movedFrom || !localityNode || !confirmsOriginalLocality(point, movedFrom, localityNode)) return
+
+	localityNode.lat = movedFrom.lat
+	localityNode.lon = movedFrom.lon
+
+	const nextMeta = { ...localityNode.metadata }
+	delete nextMeta["coordinate_source"]
+	delete nextMeta["postcode_moved_from"]
+	nextMeta["postcode_move_reverted_km"] = movedFrom.gap_km
+	localityNode.metadata = nextMeta
 }
 
 /**
@@ -165,22 +399,7 @@ export function collectAddressPointScope(roots: readonly AddressNode[], isBlockA
 	// addresses far outside that town's own extent, and a row stating another postcode stays refused.
 	// The separate `extent` field keeps blank-scope rows inside the locality's own bounds.
 	if (spatialLocalityNode?.lat != null && spatialLocalityNode.lon != null) {
-		const radius = {
-			minLat: spatialLocalityNode.lat - LOCALITY_BBOX_RADIUS_DEG,
-			maxLat: spatialLocalityNode.lat + LOCALITY_BBOX_RADIUS_DEG,
-			minLon: spatialLocalityNode.lon - LOCALITY_BBOX_RADIUS_DEG,
-			maxLon: spatialLocalityNode.lon + LOCALITY_BBOX_RADIUS_DEG,
-		}
-
-		bbox =
-			extent && postcode
-				? {
-						minLat: Math.min(extent.minLat, radius.minLat),
-						maxLat: Math.max(extent.maxLat, radius.maxLat),
-						minLon: Math.min(extent.minLon, radius.minLon),
-						maxLon: Math.max(extent.maxLon, radius.maxLon),
-					}
-				: (extent ?? radius)
+		bbox = bboxForLocality(spatialLocalityNode.lat, spatialLocalityNode.lon, extent, postcode)
 	}
 
 	return { localityNode, locality, postcode, region, subregion, localities, placeIDs, near, extent, bbox }
@@ -418,6 +637,11 @@ export function addressPointMetadataOf(
 		...(hit.certified != null ? { certified: hit.certified } : {}),
 		...(hit.matchedStatus != null ? { matched_status: hit.matchedStatus } : {}),
 		...(hit.currentStreet != null ? { current_street: hit.currentStreet } : {}),
+		...(hit.postcodeMatch != null ? { postcode_match: hit.postcodeMatch } : {}),
+		...(hit.neighborSuburb ? { neighbor_suburb: true } : {}),
+		...(typeof hit.neighborSuburbDistanceKm === "number"
+			? { neighbor_suburb_distance_km: hit.neighborSuburbDistanceKm }
+			: {}),
 		...(positions ? { positions } : {}),
 	}
 }

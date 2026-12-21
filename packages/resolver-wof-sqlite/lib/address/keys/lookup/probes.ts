@@ -7,8 +7,17 @@
 
 import { ADDRESS_LIFECYCLE_STATUSES, AddressLifecycleStatus, type StreetMatchKind } from "@mailwoman/core/resolver"
 
-import type { AddressKeyAnswer, AddressKeyHit, AddressKeyLevel, AddressStatementRunner } from "#address/keys/lookup"
+import type {
+	AddressKeyAnswer,
+	AddressKeyHit,
+	AddressKeyLevel,
+	AddressStatementRunner,
+	AddressStreetHit,
+} from "#address/keys/lookup"
+import type { StreetAggregateRow } from "#address/keys/lookup/recovery"
+import { postcodeEdit1Candidates } from "#address/keys/postcode"
 import {
+	normalizeLocalityForKey,
 	splitStreetEdgeDirectionals,
 	streetKeyRulesOf,
 	type StreetLocale,
@@ -207,6 +216,24 @@ export function toKeyHit(row: KeyRow, level: AddressKeyLevel): AddressKeyHit {
 	}
 }
 
+export function toStreetHit(
+	row: StreetAggregateRow,
+	level: AddressStreetHit["level"],
+	matchedStreet: string
+): AddressStreetHit {
+	return {
+		lat: Number(row.lat),
+		lon: Number(row.lon),
+		minLat: Number(row.min_lat),
+		maxLat: Number(row.max_lat),
+		minLon: Number(row.min_lon),
+		maxLon: Number(row.max_lon),
+		points: Number(row.points),
+		level,
+		matchedStreet,
+	}
+}
+
 export function premiseDesignatorPrefixesFor(locale: StreetLocale, number: string): readonly string[] | null {
 	if (!PREMISE_DESIGNATOR_NUMBER.test(number)) return null
 
@@ -351,6 +378,127 @@ export async function probePremiseDesignatorNumbersInScope(
 
 				if (rows.length) {
 					return pickUnique(rows, "place", String(wofID), street, streetMatch)
+				}
+			}
+		}
+	}
+
+	return null
+}
+
+/**
+ * Probes `key_postcode` across one-edit candidate postcodes and accepts only a unique exact
+ * `(postcode, street, number)` match, abstaining when two candidate postcodes match.
+ */
+export async function probeCorroboratedEdit1Postcode(
+	runner: AddressStatementRunner,
+	country: string,
+	rawPostcode: string,
+	variants: ReadonlyArray<{ street: string; streetMatch: StreetMatchKind }>,
+	numberForms: ReadonlyArray<{ number: string; match: AddressKeyAnswer["numberMatch"] }>,
+	cap: number
+): Promise<{ status: "hit"; answer: AddressKeyAnswer } | { status: "ambiguous" | "miss" }> {
+	const candidates = postcodeEdit1Candidates(country, rawPostcode)
+
+	if (!candidates.length) return { status: "miss" }
+
+	const exactNumberForms = numberForms.filter((form) => form.match !== "base")
+
+	if (!exactNumberForms.length) return { status: "miss" }
+
+	const placeholders = candidates.map(() => "?").join(", ")
+	const matchedScopes = new Set<string>()
+
+	let firstMatch: {
+		scope: string
+		street: string
+		streetMatch: StreetMatchKind
+		number: string
+		numberMatch: AddressKeyAnswer["numberMatch"]
+	} | null = null
+
+	for (const { street, streetMatch } of variants) {
+		for (const form of exactNumberForms) {
+			const rows = await runner.query<{ scope: string }>(
+				`SELECT DISTINCT scope FROM key_postcode WHERE scope IN (${placeholders}) AND street = ? AND number = ? LIMIT 2`,
+				[...candidates, street, form.number]
+			)
+
+			for (const row of rows) {
+				const scope = String(row.scope)
+
+				matchedScopes.add(scope)
+
+				if (!firstMatch) {
+					firstMatch = { scope, street, streetMatch, number: form.number, numberMatch: form.match }
+				}
+
+				if (matchedScopes.size > 1) {
+					return { status: "ambiguous" }
+				}
+			}
+		}
+	}
+
+	if (matchedScopes.size !== 1 || !firstMatch) return { status: "miss" }
+
+	const rows = await runner.query<KeyRow>(
+		`SELECT lat, lon, address_id, source_id FROM key_postcode WHERE scope = ? AND street = ? AND number = ? LIMIT ${cap}`,
+		[firstMatch.scope, firstMatch.street, firstMatch.number]
+	)
+
+	if (!rows.length) return { status: "miss" }
+
+	return {
+		status: "hit",
+		answer: {
+			level: "postcode",
+			scopeValue: firstMatch.scope,
+			hits: rows.map((row) => toKeyHit(row, "postcode")),
+			matchedNumber: firstMatch.number,
+			numberMatch: firstMatch.numberMatch,
+			matchedStreet: firstMatch.street,
+			streetMatch: firstMatch.streetMatch,
+			postcodeMatch: "edit1",
+		},
+	}
+}
+
+/**
+ * Probes `key_subregion` for the normalized subregion name and its county-suffix-stripped form.
+ */
+export async function probeSubregionLevel(
+	runner: AddressStatementRunner,
+	rawSubregion: string,
+	variants: ReadonlyArray<{ street: string; streetMatch: StreetMatchKind }>,
+	numberForms: ReadonlyArray<{ number: string; match: AddressKeyAnswer["numberMatch"] }>,
+	cap: number
+): Promise<AddressKeyAnswer | null> {
+	const primary = normalizeLocalityForKey(rawSubregion)
+
+	if (!primary) return null
+
+	const stripped = primary.replace(/\s+(?:county|parish|borough)$/u, "").trim()
+	const scopes = stripped && stripped !== primary ? [primary, stripped] : [primary]
+
+	for (const scopeValue of scopes) {
+		for (const { street, streetMatch } of variants) {
+			for (const form of numberForms) {
+				const rows = await runner.query<KeyRow>(
+					`SELECT lat, lon, address_id, source_id FROM key_subregion WHERE scope = ? AND street = ? AND number = ? LIMIT ${cap}`,
+					[scopeValue, street, form.number]
+				)
+
+				if (rows.length) {
+					return {
+						level: "subregion",
+						scopeValue,
+						hits: rows.map((row) => toKeyHit(row, "subregion")),
+						matchedNumber: form.number,
+						numberMatch: form.match,
+						matchedStreet: street,
+						streetMatch,
+					}
 				}
 			}
 		}

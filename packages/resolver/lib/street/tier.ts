@@ -12,8 +12,6 @@ import type {
 	StreetCentroidLookup,
 } from "@mailwoman/core/resolver"
 import type { TranscriptionCandidate } from "@mailwoman/evidence"
-import { WOFPrefix } from "@mailwoman/gazetteer/whosonfirst/placetypes/definition"
-import { SETTLEMENT_PLACETYPES } from "@mailwoman/gazetteer/whosonfirst/placetypes/specificity"
 import { latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { TextSpliterator } from "spliterator"
 
@@ -24,8 +22,13 @@ import {
 	blockAddressCentroidTarget,
 	blockAddressNumberPairs,
 	collectAddressPointScope,
+	countyAncestorName,
 	firstNonEmptyOfTag,
+	postcodeMovedFromOf,
 	resolvedExtent,
+	retryAncestorLocalityAddressPoint,
+	retryMovedLocalityAddressPoint,
+	revertPostcodeMoveIfConfirmed,
 } from "#street/block"
 import {
 	collectStreetCentroidScope,
@@ -61,33 +64,6 @@ import {
 import { hasKatakana, proposeNarrowedTranscriptions } from "#transcription"
 
 const isDirectionalUnit = (value: string): boolean => isStreetDirectionalToken(value.replaceAll(".", ""))
-
-/**
- * Returns the names of the resolved locality's settlement ancestors, nearest first.
- *
- * A register keyed to a city stores an address in one of its boroughs or neighborhoods
- * under the city's name, so a register could store any of these as the address's locality.
- */
-function ancestorLocalityNames(
-	node: AddressNode | null,
-	ancestorsOf: ((id: number | string) => Ancestor[]) | undefined
-): string[] {
-	if (!node || !ancestorsOf || typeof node.placeID !== "string" || !node.placeID.startsWith(WOFPrefix)) return []
-
-	const seen = new Set([foldName(node.value)])
-	const names: string[] = []
-
-	for (const ancestor of ancestorsOf(node.placeID.slice(WOFPrefix.length))) {
-		const key = foldName(ancestor.name)
-
-		if (!SETTLEMENT_PLACETYPES.has(ancestor.placetype) || !key || seen.has(key)) continue
-
-		seen.add(key)
-		names.push(ancestor.name.trim())
-	}
-
-	return names
-}
 
 /**
  * Returns every `(street, house_number)` pair in the tree, ordered nearest-first.
@@ -232,6 +208,8 @@ export async function applyAddressPoint(
 	// Keep the promoted region available in `region` when `region_city` yields to a finer place,
 	// so `localityFromRegionAndSubregion` locales can still compose `region + subregion`.
 	const effectiveRegion = region ?? (primaryLocality !== locality ? locality : null) ?? null
+	const effectiveSubregion = subregion ?? countyAncestorName(localityNode, ancestorsOf) ?? null
+	const movedFrom = postcodeMovedFromOf(localityNode)
 
 	let matchedPair: StreetNumberPair | null = null
 	let street: AddressNode | null = null
@@ -247,7 +225,7 @@ export async function applyAddressPoint(
 		...(placeIDs.length ? { placeIDs } : {}),
 		...(near ? { near } : {}),
 		region: effectiveRegion,
-		subregion: subregion ?? null,
+		subregion: effectiveSubregion,
 		bbox,
 		...(extent ? { extent } : {}),
 		...queryPositionOpts,
@@ -293,7 +271,7 @@ export async function applyAddressPoint(
 				placeIDs,
 				near,
 				region: effectiveRegion,
-				subregion,
+				subregion: effectiveSubregion ?? undefined,
 				...queryPositionOpts,
 			})
 
@@ -313,7 +291,7 @@ export async function applyAddressPoint(
 				unit,
 				postcode,
 				region: effectiveRegion,
-				subregion,
+				subregion: effectiveSubregion ?? undefined,
 				...queryPositionOpts,
 			})
 
@@ -366,7 +344,7 @@ export async function applyAddressPoint(
 						...(placeIDs.length ? { placeIDs } : {}),
 						...(near ? { near } : {}),
 						region: effectiveRegion,
-						subregion: subregion ?? null,
+						subregion: effectiveSubregion,
 						bbox,
 						...(extent ? { extent } : {}),
 						...queryPositionOpts,
@@ -386,39 +364,58 @@ export async function applyAddressPoint(
 		}
 	}
 
+	// Retry at the preserved original locality after a postcode consistency move misses.
+	if (!hit && movedFrom) {
+		const recovered = await retryMovedLocalityAddressPoint(
+			lookup,
+			lookupPairs,
+			baseScope,
+			movedFrom,
+			localityNode,
+			postcode,
+			extent
+		)
+
+		if (recovered) {
+			hit = recovered.hit
+			matchedPair = recovered.pair.streetPair
+			street = recovered.pair.target
+			houseNumber = recovered.pair.houseNumber
+		}
+	}
+
 	let ancestorLocality: string | null = null
 
 	if (!hit && locality && extent) {
-		retry: for (const name of ancestorLocalityNames(localityNode, ancestorsOf)) {
-			for (const pair of lookupPairs) {
-				const candidate = await lookup.find({
-					street: pair.surface,
-					number: pair.numberSurface,
-					...(unit ? { unit } : {}),
-					postcode: postcode ?? null,
-					locality: name,
-					...(near ? { near } : {}),
-					region: effectiveRegion,
-					subregion: subregion ?? null,
-					bbox,
-					extent,
-					...queryPositionOpts,
-				})
+		const ancestorHit = await retryAncestorLocalityAddressPoint(
+			lookup,
+			lookupPairs,
+			localityNode,
+			ancestorsOf,
+			{
+				...(unit ? { unit } : {}),
+				postcode: postcode ?? null,
+				...(near ? { near } : {}),
+				region: effectiveRegion,
+				subregion: effectiveSubregion,
+				bbox,
+				...queryPositionOpts,
+			},
+			extent
+		)
 
-				if (candidate && latLonBoundsContain(extent, candidate.lat, candidate.lon)) {
-					hit = candidate
-					matchedPair = pair.streetPair
-					street = pair.target
-					houseNumber = pair.houseNumber
-					ancestorLocality = name
-
-					break retry
-				}
-			}
+		if (ancestorHit) {
+			hit = ancestorHit.hit
+			matchedPair = ancestorHit.pair.streetPair
+			street = ancestorHit.pair.target
+			houseNumber = ancestorHit.pair.houseNumber
+			ancestorLocality = ancestorHit.ancestorLocality
 		}
 	}
 
 	if (!hit || !street || !houseNumber) return
+
+	revertPostcodeMoveIfConfirmed(hit, movedFrom, localityNode)
 
 	if (matchedPair) {
 		commitMatchedPairSurfaces(matchedPair)
@@ -961,6 +958,7 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 			...(hit.sourceSnapshotDate ? { source_snapshot_date: hit.sourceSnapshotDate } : {}),
 			...(hit.matchedStreet != null ? { matched_street: hit.matchedStreet } : {}),
 			...(hit.streetMatch != null ? { street_match: hit.streetMatch } : {}),
+			...(hit.postcodeUnfollowed ? { postcode_unfollowed: true } : {}),
 		},
 		resolution_tier: "street",
 		street_centroid_from_address_points: true,
