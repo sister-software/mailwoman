@@ -729,6 +729,10 @@
 			{
 				"id": 57,
 				"key": "po_box unit (intersection_a intersection_b|house_number street_prefix street_prefix_particle street street_suffix) dependent_locality locality region postcode"
+			},
+			{
+				"id": 58,
+				"key": "unit (intersection_a intersection_b|house_number street_prefix street_prefix_particle street street_suffix) po_box dependent_locality postcode locality cedex"
 			}
 		]
 	},
