@@ -58,11 +58,7 @@
 	width: 0.72rem;
 	height: 0.72rem;
 	border-radius: 3px;
-	border: 1px solid rgb(0 0 0 / 0.16);
-}
-
-:global([data-theme="dark"]) .mapSwatch {
-	border-color: rgb(255 255 255 / 0.24);
+	border: 1px solid light-dark(rgb(0 0 0 / 0.16), rgb(255 255 255 / 0.24));
 }
 
 .mapHoverPill {

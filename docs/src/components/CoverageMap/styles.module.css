@@ -148,12 +148,8 @@
 	width: 0.72rem;
 	height: 0.72rem;
 	border-radius: 3px;
-	border: 1px solid rgb(0 0 0 / 0.16);
+	border: 1px solid light-dark(rgb(0 0 0 / 0.16), rgb(255 255 255 / 0.24));
 	flex-shrink: 0;
-}
-
-:global([data-theme="dark"]) .swatch {
-	border-color: rgb(255 255 255 / 0.24);
 }
 
 /* Fixed-height footer prevents layout shift when hovering across countries. */

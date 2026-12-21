@@ -82,173 +82,109 @@
 
 /* #region Light and dark semantic contrast and chart tokens */
 
-:root,
-html[data-theme="light"] {
+html:root {
+	--ifm-color-scheme: light dark;
+	color-scheme: light dark;
+
 	--mw-color-blue: #1d40bc;
-	--ss-color-background: hsl(225 20% 99%);
-	--ss-color-background-surface: #f1f4fa;
-	--ss-color-background-raised: #ffffff;
-	--ss-color-rail: #edf1fb;
-	--ss-color-key: #e4ebfa;
-	--ss-color-key-hover: #d7e1f7;
-	--ss-color-utility: #ffffff;
-	--ss-color-rule: #cdd6e6;
-	--ss-color-edge: #9da9c2;
-	--ss-color-table-head: #edf1f8;
+	--mw-color-link-night: #8ca8ff;
 
-	--ss-color-content: #0e1118;
-	--ss-color-content-secondary: #363d4e;
-	--ss-color-content-inverse: #ffffff;
-	--ss-color-hover-overlay: rgb(29 64 188 / 0.08);
-	--ss-color-emphasis-800: #1e2432;
+	--ss-color-background: light-dark(hsl(225 20% 99%), #11131f);
+	--ss-color-background-surface: light-dark(#f1f4fa, #191c2b);
+	--ss-color-background-raised: light-dark(#ffffff, #212538);
+	--ss-color-rail: light-dark(#edf1fb, #191c2b);
+	--ss-color-key: light-dark(#e4ebfa, #272b40);
+	--ss-color-key-hover: light-dark(#d7e1f7, #323752);
+	--ss-color-utility: light-dark(#ffffff, #24283c);
+	--ss-color-rule: light-dark(#cdd6e6, #343a52);
+	--ss-color-edge: light-dark(#9da9c2, #4e5675);
+	--ss-color-table-head: light-dark(#edf1f8, #222944);
+
+	--ss-color-content: light-dark(#0e1118, #f5f7fc);
+	--ss-color-content-secondary: light-dark(#363d4e, #c6cde0);
+	--ss-color-content-inverse: light-dark(#ffffff, var(--mw-color-navy));
+	--ss-color-hover-overlay: light-dark(rgb(29 64 188 / 0.08), rgb(140 168 255 / 0.14));
+	--ss-color-emphasis-800: light-dark(#1e2432, #eaedf6);
 	--ss-color-emphasis-700: var(--ss-color-content-secondary);
-	--ss-color-emphasis-600: #434b5e;
+	--ss-color-emphasis-600: light-dark(#434b5e, #b5bdd4);
 
-	--ss-color-primary: #1d40bc;
-	--ss-color-primary-dark: #143196;
-	--ss-color-primary-darker: #0f267a;
-	--ss-color-primary-darkest: #0a1b5c;
-	--ss-color-primary-light: #2f54cf;
-	--ss-color-primary-lighter: #4c6ede;
-	--ss-color-primary-lightest: #7e98ea;
-	--ss-color-selected: #1d40bc;
-	--ss-color-key-edge: #1d40bc;
-	--ss-color-focus-ring: #1d40bc;
-	--ss-link-color: #1d40bc;
-	--ss-link-hover-color: #143196;
+	--ss-color-primary: light-dark(#1d40bc, var(--mw-color-link-night));
+	/* Dark interactive fills brighten on hover rather than dimming. */
+	--ss-color-primary-dark: light-dark(#143196, #a8bfff);
+	--ss-color-primary-darker: light-dark(#0f267a, #bacdff);
+	--ss-color-primary-darkest: light-dark(#0a1b5c, #cddbff);
+	--ss-color-primary-light: light-dark(#2f54cf, #a8bfff);
+	--ss-color-primary-lighter: light-dark(#4c6ede, #c0d1ff);
+	--ss-color-primary-lightest: light-dark(#7e98ea, #d8e3ff);
+	--ss-color-selected: var(--ss-color-primary);
+	--ss-color-key-edge: var(--ss-color-primary);
+	--ss-color-focus-ring: light-dark(#1d40bc, #b8cbff);
+	--ss-link-color: var(--ss-color-primary);
+	--ss-link-hover-color: light-dark(#143196, #b4c8ff);
 
-	--ss-color-secondary: #e6ecfb;
-	--ss-color-secondary-dark: #d4dff8;
-	--ss-color-secondary-darker: #c2d1f4;
-	--ss-color-secondary-darkest: #a8bdef;
-	--ss-color-warning-contrast-foreground: #5e460c;
-	--ss-color-danger-contrast-foreground: #8c172b;
+	--ss-color-secondary: light-dark(#e6ecfb, #272b40);
+	--ss-color-secondary-dark: light-dark(#d4dff8, #333854);
+	--ss-color-secondary-darker: light-dark(#c2d1f4, #3e4466);
+	--ss-color-secondary-darkest: light-dark(#a8bdef, #4b527a);
+	--ss-color-warning-contrast-foreground: light-dark(#5e460c, #fdf8ee);
+	--ss-color-danger-contrast-foreground: light-dark(#8c172b, #fef0f1);
 
-	--ss-shadow-tile: 0 2px 10px rgb(22 25 34 / 0.09);
-	--ss-shadow-tile-pressed: 0 1px 3px rgb(22 25 34 / 0.1);
-	--ss-shadow-utility: 0 1px 3px rgb(22 25 34 / 0.08), 0 1px 2px rgb(22 25 34 / 0.04);
-	--ss-shadow-utility-pressed: 0 1px 2px rgb(22 25 34 / 0.06);
-	--ss-shadow-primary: 0 1px 3px rgb(33 70 199 / 0.22);
-	--ss-shadow-window: 0 4px 16px rgb(22 25 34 / 0.08);
-	--ss-shadow-pane: 0 6px 20px rgb(22 25 34 / 0.1);
+	--ss-shadow-tile: 0 2px 12px light-dark(rgb(22 25 34 / 0.09), rgb(0 0 0 / 0.36));
+	--ss-shadow-tile-pressed: 0 1px 3px light-dark(rgb(22 25 34 / 0.1), rgb(0 0 0 / 0.32));
+	--ss-shadow-utility:
+		0 1px 3px light-dark(rgb(22 25 34 / 0.08), rgb(0 0 0 / 0.32)),
+		0 1px 2px light-dark(rgb(22 25 34 / 0.04), transparent);
+	--ss-shadow-utility-pressed: 0 1px 2px light-dark(rgb(22 25 34 / 0.06), rgb(0 0 0 / 0.28));
+	--ss-shadow-primary: 0 2px 6px light-dark(rgb(33 70 199 / 0.22), rgb(0 0 0 / 0.35));
+	--ss-shadow-window: 0 6px 20px light-dark(rgb(22 25 34 / 0.08), rgb(0 0 0 / 0.45));
+	--ss-shadow-pane: 0 8px 24px light-dark(rgb(22 25 34 / 0.1), rgb(0 0 0 / 0.48));
 
 	--ifm-menu-color-active: var(--ss-link-color);
 	--ifm-menu-color-background-active: var(--ss-color-hover-overlay);
 
-	/* Distinct, colorblind-safe categorical chart palette (>= 4.6:1 on light ground). */
-	--mw-chart-mailwoman: #2146c7;
-	--mw-chart-nominatim: #c2410c;
-	--mw-chart-pelias: #0f766e;
-	--mw-chart-photon: #7e22ce;
-	--mw-chart-competitor: #b45309;
-	--mw-inline-code-bg: rgb(22 25 34 / 0.06);
+	/* Distinct, colorblind-safe categorical chart palette (>= 4.6:1 on light ground, >= 6.9:1 on dark ground). */
+	--mw-chart-mailwoman: light-dark(#2146c7, #8ca8ff);
+	--mw-chart-nominatim: light-dark(#c2410c, #fb923c);
+	--mw-chart-pelias: light-dark(#0f766e, #2dd4bf);
+	--mw-chart-photon: light-dark(#7e22ce, #c084fc);
+	--mw-chart-competitor: light-dark(#b45309, #fbbf24);
+	--mw-inline-code-bg: light-dark(rgb(22 25 34 / 0.06), rgb(240 242 248 / 0.1));
+}
+
+html[data-theme="light"] {
+	--ifm-color-scheme: light;
+	color-scheme: light;
 }
 
 html[data-theme="dark"] {
-	--mw-color-link-night: #8ca8ff;
-	--ss-color-background: #11131f;
-	--ss-color-background-surface: #191c2b;
-	--ss-color-background-raised: #212538;
-	--ss-color-rail: #191c2b;
-	--ss-color-key: #272b40;
-	--ss-color-key-hover: #323752;
-	--ss-color-utility: #24283c;
-	--ss-color-rule: #343a52;
-	--ss-color-edge: #4e5675;
-	--ss-color-table-head: #222944;
-
-	--ss-color-content: #f5f7fc;
-	--ss-color-content-secondary: #c6cde0;
-	--ss-color-content-inverse: var(--mw-color-navy);
-	--ss-color-hover-overlay: rgb(140 168 255 / 0.14);
-	--ss-color-emphasis-800: #eaedf6;
-	--ss-color-emphasis-700: var(--ss-color-content-secondary);
-	--ss-color-emphasis-600: #b5bdd4;
-	--ss-color-warning-contrast-foreground: #fdf8ee;
-	--ss-color-danger-contrast-foreground: #fef0f1;
-
-	--ss-color-primary: var(--mw-color-link-night);
-	/* Dark interactive fills brighten on hover rather than dimming. */
-	--ss-color-primary-dark: #a8bfff;
-	--ss-color-primary-darker: #bacdff;
-	--ss-color-primary-darkest: #cddbff;
-	--ss-color-primary-light: #a8bfff;
-	--ss-color-primary-lighter: #c0d1ff;
-	--ss-color-primary-lightest: #d8e3ff;
-	--ss-color-secondary: #272b40;
-	--ss-color-secondary-dark: #333854;
-	--ss-color-secondary-darker: #3e4466;
-	--ss-color-secondary-darkest: #4b527a;
-	--ss-color-selected: var(--mw-color-link-night);
-	--ss-color-key-edge: var(--mw-color-link-night);
-	--ss-color-focus-ring: #b8cbff;
-	--ss-link-color: var(--ss-color-primary);
-	--ss-link-hover-color: #b4c8ff;
-
-	--ss-shadow-tile: 0 2px 12px rgb(0 0 0 / 0.36);
-	--ss-shadow-tile-pressed: 0 1px 4px rgb(0 0 0 / 0.32);
-	--ss-shadow-utility: 0 1px 4px rgb(0 0 0 / 0.32);
-	--ss-shadow-utility-pressed: 0 1px 2px rgb(0 0 0 / 0.28);
-	--ss-shadow-primary: 0 2px 8px rgb(0 0 0 / 0.35);
-	--ss-shadow-window: 0 8px 24px rgb(0 0 0 / 0.45);
-	--ss-shadow-pane: 0 8px 28px rgb(0 0 0 / 0.48);
-
-	--ifm-menu-color-active: var(--ss-link-color);
-	--ifm-menu-color-background-active: var(--ss-color-hover-overlay);
-
-	/* Distinct, colorblind-safe categorical chart palette (>= 6.9:1 on dark ground). */
-	--mw-chart-mailwoman: #8ca8ff;
-	--mw-chart-nominatim: #fb923c;
-	--mw-chart-pelias: #2dd4bf;
-	--mw-chart-photon: #c084fc;
-	--mw-chart-competitor: #fbbf24;
-	--mw-inline-code-bg: rgb(240 242 248 / 0.1);
+	--ifm-color-scheme: dark;
+	color-scheme: dark;
 }
 
 /* Increase Contrast: respect system preference in both light and dark appearances. */
 @media (prefers-contrast: more) {
-	:root,
-	html[data-theme="light"] {
+	html:root {
 		--mw-glass-opacity: 100%;
-		--ss-color-background: #ffffff;
-		--ss-color-background-surface: #f2f4fc;
-		--ss-color-background-raised: #ffffff;
-		--ss-color-content: #000000;
-		--ss-color-content-secondary: #222630;
-		--ss-color-emphasis-800: #11141c;
-		--ss-color-emphasis-700: #222630;
-		--ss-color-emphasis-600: #333846;
-		--ss-color-primary: #1432a6;
-		--ss-color-primary-dark: #0c227a;
-		--ss-color-selected: #1432a6;
-		--ss-link-color: #1432a6;
-		--ss-link-hover-color: #0c227a;
-		--ss-color-edge: #161922;
-		--ss-color-rule: #484f60;
-	}
-
-	html[data-theme="dark"] {
-		--mw-glass-opacity: 100%;
-		--ss-color-background: #000000;
-		--ss-color-background-surface: #0d0f1a;
-		--ss-color-background-raised: #161929;
-		--ss-color-key: #1f2438;
-		--ss-color-utility: #1f2438;
-		--ss-color-content: #ffffff;
-		--ss-color-content-secondary: #e2e5f0;
-		--ss-color-content-inverse: #00093a;
-		--ss-color-emphasis-800: #f2f4fa;
-		--ss-color-emphasis-700: #e2e5f0;
-		--ss-color-emphasis-600: #cfd4e4;
 		--mw-color-link-night: #b8ccff;
-		--ss-color-primary: #b8ccff;
-		--ss-color-primary-dark: #d2dfff;
-		--ss-color-selected: #b8ccff;
-		--ss-link-color: #b8ccff;
-		--ss-link-hover-color: #d8e3ff;
-		--ss-color-focus-ring: #dce6ff;
-		--ss-color-edge: #c2c8dc;
-		--ss-color-rule: #8b93ad;
+		--ss-color-background: light-dark(#ffffff, #000000);
+		--ss-color-background-surface: light-dark(#f2f4fc, #0d0f1a);
+		--ss-color-background-raised: light-dark(#ffffff, #161929);
+		--ss-color-key: light-dark(#e4ebfa, #1f2438);
+		--ss-color-utility: light-dark(#ffffff, #1f2438);
+		--ss-color-content: light-dark(#000000, #ffffff);
+		--ss-color-content-secondary: light-dark(#222630, #e2e5f0);
+		--ss-color-content-inverse: light-dark(#ffffff, #00093a);
+		--ss-color-emphasis-800: light-dark(#11141c, #f2f4fa);
+		--ss-color-emphasis-700: light-dark(#222630, #e2e5f0);
+		--ss-color-emphasis-600: light-dark(#333846, #cfd4e4);
+		--ss-color-primary: light-dark(#1432a6, #b8ccff);
+		--ss-color-primary-dark: light-dark(#0c227a, #d2dfff);
+		--ss-color-selected: light-dark(#1432a6, #b8ccff);
+		--ss-link-color: light-dark(#1432a6, #b8ccff);
+		--ss-link-hover-color: light-dark(#0c227a, #d8e3ff);
+		--ss-color-focus-ring: light-dark(#1432a6, #dce6ff);
+		--ss-color-edge: light-dark(#161922, #c2c8dc);
+		--ss-color-rule: light-dark(#484f60, #8b93ad);
 	}
 }
 
@@ -436,8 +372,7 @@ table td {
 /* Fix light-mode utility buttons where upstream --ss-color-utility === --ss-color-key-hover (#fff). */
 .navbar__item--github,
 .navbar__item--contact,
-.navbar__search-button,
-.navbar .ss-navbar-color-mode button {
+.navbar__search-button {
 	border-radius: var(--ss-radius-global);
 	font-weight: var(--ss-font-weight-medium);
 	transition:
@@ -449,20 +384,11 @@ table td {
 
 .navbar__item--github:hover,
 .navbar__item--contact:hover,
-.navbar__search-button:hover,
-.navbar .ss-navbar-color-mode button:hover {
-	background: var(--ss-color-background-surface);
+.navbar__search-button:hover {
+	background: light-dark(var(--ss-color-background-surface), var(--ss-color-key-hover));
 	border-color: var(--ss-color-selected);
 	color: var(--ss-color-content);
 	text-decoration: none;
-}
-
-html[data-theme="dark"] .navbar__item--github:hover,
-html[data-theme="dark"] .navbar__item--contact:hover,
-html[data-theme="dark"] .navbar__search-button:hover,
-html[data-theme="dark"] .navbar .ss-navbar-color-mode button:hover {
-	background: var(--ss-color-key-hover);
-	border-color: var(--ss-color-selected);
 }
 
 .navbar__item.navbar__cta {
@@ -481,7 +407,6 @@ html[data-theme="dark"] .navbar .ss-navbar-color-mode button:hover {
 .navbar__item--contact:active,
 .navbar__search-button:active,
 .navbar__item.navbar__cta:active,
-.navbar .ss-navbar-color-mode button:active,
 .pagination-nav__link:active {
 	box-shadow: var(--ss-shadow-utility-pressed);
 	transform: translateY(1px);
@@ -717,7 +642,6 @@ article[itemprop="blogPost"] header time {
 	.navbar__item--github,
 	.navbar__item--contact,
 	.navbar__search-button,
-	.navbar .ss-navbar-color-mode button,
 	.ss-code-copy {
 		transition: none;
 	}
@@ -726,7 +650,6 @@ article[itemprop="blogPost"] header time {
 	.navbar__item--contact:active,
 	.navbar__search-button:active,
 	.navbar__item.navbar__cta:active,
-	.navbar .ss-navbar-color-mode button:active,
 	.pagination-nav__link:active {
 		transform: none;
 	}

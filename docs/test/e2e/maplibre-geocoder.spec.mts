@@ -33,12 +33,18 @@ for (const theme of ["light", "dark"] as const) {
 		await page.setViewportSize({ width: 1280, height: 900 })
 		await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" })
 
-		await page.addInitScript((mode) => {
-			localStorage.setItem("theme", mode)
-		}, theme)
-
 		await page.goto("/guides/maplibre-geocoder")
 		await expect(page.locator("html")).toHaveAttribute("data-theme", theme)
+		await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute("content", "light dark")
+		await expect(page.locator(".ss-navbar-color-mode")).toHaveCount(0)
+
+		const pageBg = await page.locator("html").evaluate((el) => getComputedStyle(el).backgroundColor)
+
+		if (theme === "dark") {
+			expect(pageBg).toBe("rgb(17, 19, 31)")
+		} else {
+			expect(pageBg).toBe("rgb(252, 252, 253)")
+		}
 
 		const demo = page.getByTestId("maplibre-geocoder-demo")
 		await expect(demo).toBeVisible()

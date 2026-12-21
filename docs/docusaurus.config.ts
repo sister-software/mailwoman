@@ -150,8 +150,24 @@ const config: Config = {
 		{
 			tagName: "meta",
 			attributes: {
+				name: "color-scheme",
+				content: "light dark",
+			},
+		},
+		{
+			tagName: "meta",
+			attributes: {
 				name: "theme-color",
-				content: "#00093b",
+				content: "#fcfcfd",
+				media: "(prefers-color-scheme: light)",
+			},
+		},
+		{
+			tagName: "meta",
+			attributes: {
+				name: "theme-color",
+				content: "#11131f",
+				media: "(prefers-color-scheme: dark)",
 			},
 		},
 		{
@@ -211,6 +227,7 @@ const config: Config = {
 
 	url: SITE_ORIGIN,
 	baseUrl: "/",
+	baseUrlIssueBanner: false,
 	trailingSlash: false,
 
 	organizationName: "sister-software",
@@ -370,6 +387,7 @@ const config: Config = {
 		image: "img/social-card.jpg",
 		colorMode: {
 			respectPrefersColorScheme: true,
+			disableSwitch: true,
 		},
 		mermaid: {
 			theme: { light: "base", dark: "base" },

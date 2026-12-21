@@ -100,7 +100,7 @@
 	padding: 0;
 	background: var(--ss-color-background-raised);
 	border-left: 1px solid var(--ss-color-emphasis-300);
-	box-shadow: -8px 0 24px rgba(0, 0, 0, 0.18);
+	box-shadow: -8px 0 24px light-dark(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.48));
 	z-index: 6;
 	animation: debugDrawerSlideIn 0.25s ease-out;
 }

@@ -78,6 +78,32 @@ async function assertMachineReadablePublishing(): Promise<void> {
 		expect(meta("og:image"), route).toEqual(["https://mailwoman.post/img/social-card.jpg"])
 		expect(meta("og:url"), route).toEqual([expectedURL])
 		expect(meta("twitter:card"), route).toEqual(["summary_large_image"])
+		expect(meta("color-scheme"), route).toEqual(["light dark"])
+
+		const themeColors = findAll(
+			(element) => element.name === "meta" && getAttributeValue(element, "name") === "theme-color",
+			document.children
+		).map((element) => ({
+			content: getAttributeValue(element, "content"),
+			media: getAttributeValue(element, "media"),
+		}))
+
+		expect(themeColors, route).toEqual([
+			{ content: "#fcfcfd", media: "(prefers-color-scheme: light)" },
+			{ content: "#11131f", media: "(prefers-color-scheme: dark)" },
+		])
+
+		const inlineScripts = findAll(
+			(element) =>
+				element.name === "script" &&
+				getAttributeValue(element, "src") == null &&
+				getAttributeValue(element, "type") !== "application/ld+json",
+			document.children
+		).map((element) => textContent(element))
+
+		expect(inlineScripts, route).toHaveLength(1)
+		expect(inlineScripts[0], route).not.toContain("__docusaurus-base-url-issue-banner")
+		expect(inlineScripts[0], route).not.toContain("localStorage")
 
 		const canonical = findAll(
 			(element) => element.name === "link" && getAttributeValue(element, "rel") === "canonical",

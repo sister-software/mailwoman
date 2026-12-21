@@ -2,19 +2,22 @@
 /* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
 
 .mw-geocoder {
-	--mw-geocoder-bg: rgba(255, 255, 255, 0.96);
-	--mw-geocoder-bg-solid: #ffffff;
-	--mw-geocoder-border: rgba(17, 24, 39, 0.16);
-	--mw-geocoder-text: #111827;
-	--mw-geocoder-text-muted: #4b5563;
-	--mw-geocoder-placeholder: #6b7280;
-	--mw-geocoder-accent: #1d4ed8;
-	--mw-geocoder-focus-ring: rgba(29, 78, 216, 0.28);
-	--mw-geocoder-hover-bg: rgba(17, 24, 39, 0.05);
-	--mw-geocoder-active-bg: rgba(29, 78, 216, 0.12);
-	--mw-geocoder-badge-bg: rgba(17, 24, 39, 0.07);
-	--mw-geocoder-badge-text: #374151;
-	--mw-geocoder-shadow: 0 4px 16px rgba(15, 23, 42, 0.14), 0 1px 2px rgba(15, 23, 42, 0.08);
+	color-scheme: light dark;
+	--mw-geocoder-bg: light-dark(rgba(255, 255, 255, 0.96), rgba(24, 24, 27, 0.96));
+	--mw-geocoder-bg-solid: light-dark(#ffffff, #18181b);
+	--mw-geocoder-border: light-dark(rgba(17, 24, 39, 0.16), rgba(255, 255, 255, 0.18));
+	--mw-geocoder-text: light-dark(#111827, #f4f4f5);
+	--mw-geocoder-text-muted: light-dark(#4b5563, #a1a1aa);
+	--mw-geocoder-placeholder: light-dark(#6b7280, #a1a1aa);
+	--mw-geocoder-accent: light-dark(#1d4ed8, #60a5fa);
+	--mw-geocoder-focus-ring: light-dark(rgba(29, 78, 216, 0.28), rgba(96, 165, 250, 0.34));
+	--mw-geocoder-hover-bg: light-dark(rgba(17, 24, 39, 0.05), rgba(255, 255, 255, 0.08));
+	--mw-geocoder-active-bg: light-dark(rgba(29, 78, 216, 0.12), rgba(96, 165, 250, 0.18));
+	--mw-geocoder-badge-bg: light-dark(rgba(17, 24, 39, 0.07), rgba(255, 255, 255, 0.1));
+	--mw-geocoder-badge-text: light-dark(#374151, #e4e4e7);
+	--mw-geocoder-shadow:
+		0 4px 16px light-dark(rgba(15, 23, 42, 0.14), rgba(0, 0, 0, 0.45)),
+		0 1px 2px light-dark(rgba(15, 23, 42, 0.08), rgba(0, 0, 0, 0.32));
 	--mw-geocoder-radius: var(--ss-radius-tag, 0.5rem);
 	--mw-geocoder-badge-radius: var(--ss-radius-tag, 0.25rem);
 	--mw-geocoder-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -39,39 +42,20 @@
 	display: none;
 }
 
-[data-theme="dark"] .mw-geocoder,
-.mw-geocoder[data-theme="dark"] {
-	--mw-geocoder-bg: rgba(24, 24, 27, 0.96);
-	--mw-geocoder-bg-solid: #18181b;
-	--mw-geocoder-border: rgba(255, 255, 255, 0.18);
-	--mw-geocoder-text: #f4f4f5;
-	--mw-geocoder-text-muted: #a1a1aa;
-	--mw-geocoder-placeholder: #a1a1aa;
-	--mw-geocoder-accent: #60a5fa;
-	--mw-geocoder-focus-ring: rgba(96, 165, 250, 0.34);
-	--mw-geocoder-hover-bg: rgba(255, 255, 255, 0.08);
-	--mw-geocoder-active-bg: rgba(96, 165, 250, 0.18);
-	--mw-geocoder-badge-bg: rgba(255, 255, 255, 0.1);
-	--mw-geocoder-badge-text: #e4e4e7;
-	--mw-geocoder-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.32);
+[data-theme="light"] .mw-geocoder {
+	color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-	:root:not([data-theme="light"]) .mw-geocoder:not([data-theme="light"]) {
-		--mw-geocoder-bg: rgba(24, 24, 27, 0.96);
-		--mw-geocoder-bg-solid: #18181b;
-		--mw-geocoder-border: rgba(255, 255, 255, 0.18);
-		--mw-geocoder-text: #f4f4f5;
-		--mw-geocoder-text-muted: #a1a1aa;
-		--mw-geocoder-placeholder: #a1a1aa;
-		--mw-geocoder-accent: #60a5fa;
-		--mw-geocoder-focus-ring: rgba(96, 165, 250, 0.34);
-		--mw-geocoder-hover-bg: rgba(255, 255, 255, 0.08);
-		--mw-geocoder-active-bg: rgba(96, 165, 250, 0.18);
-		--mw-geocoder-badge-bg: rgba(255, 255, 255, 0.1);
-		--mw-geocoder-badge-text: #e4e4e7;
-		--mw-geocoder-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.32);
-	}
+[data-theme="dark"] .mw-geocoder {
+	color-scheme: dark;
+}
+
+.mw-geocoder[data-theme="light"] {
+	color-scheme: light;
+}
+
+.mw-geocoder[data-theme="dark"] {
+	color-scheme: dark;
 }
 
 .mw-geocoder-input-wrap {

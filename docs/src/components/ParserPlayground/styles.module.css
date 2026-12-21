@@ -97,19 +97,13 @@
 .presetBtnActive {
 	background: var(--ss-color-selected);
 	border-color: var(--ss-color-selected);
-	color: var(--ss-color-white);
+	color: var(--ss-color-content-inverse);
 }
 
 .presetBtnActive:hover,
 .presetBtnActive:focus-visible {
-	color: var(--ss-color-white);
+	color: var(--ss-color-content-inverse);
 	border-color: var(--ss-color-selected);
-}
-
-[data-theme="dark"] .presetBtnActive,
-[data-theme="dark"] .presetBtnActive:hover,
-[data-theme="dark"] .presetBtnActive:focus-visible {
-	color: var(--mw-color-navy);
 }
 
 .form {
@@ -385,28 +379,16 @@
 }
 
 .jsonKey {
-	color: #1538a8;
+	color: light-dark(#1538a8, #93b4ff);
 	font-weight: 600;
 }
 
 .jsonString {
-	color: #0e6338;
+	color: light-dark(#0e6338, #7ee2a8);
 }
 
 .jsonPunct {
-	color: #4b5568;
-}
-
-[data-theme="dark"] .jsonKey {
-	color: #93b4ff;
-}
-
-[data-theme="dark"] .jsonString {
-	color: #7ee2a8;
-}
-
-[data-theme="dark"] .jsonPunct {
-	color: #9aa6be;
+	color: light-dark(#4b5568, #9aa6be);
 }
 
 .footer {
