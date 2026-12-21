@@ -104,4 +104,44 @@ test.describe("Mailwoman Earth shell", () => {
 		expect(isolation.crossOriginIsolated).toBe(true)
 		expect(isolation.hasSharedArrayBuffer).toBe(true)
 	})
+
+	test("Earth declares light dark color-scheme and adapts surface and glass tokens to system appearance", async ({
+		page,
+	}) => {
+		for (const scheme of ["light", "dark"] as const) {
+			await page.emulateMedia({ colorScheme: scheme })
+			await page.goto("/?runtime=fake")
+
+			await expect(page.locator("html")).not.toHaveAttribute("data-theme")
+			await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute("content", "light dark")
+
+			await expect(page.locator('meta[name="theme-color"][media="(prefers-color-scheme: light)"]')).toHaveAttribute(
+				"content",
+				"#f6f7fb"
+			)
+
+			await expect(page.locator('meta[name="theme-color"][media="(prefers-color-scheme: dark)"]')).toHaveAttribute(
+				"content",
+				"#131423"
+			)
+
+			const styles = await page.evaluate(() => ({
+				bodyBg: getComputedStyle(document.body).backgroundColor,
+				searchBg: getComputedStyle(document.querySelector(".mw-map-searchbar")!).backgroundColor,
+			}))
+
+			if (scheme === "dark") {
+				expect(styles.bodyBg).toBe("rgb(19, 20, 35)")
+				expect(styles.searchBg).toBe("rgba(27, 30, 32, 0.86)")
+			} else {
+				expect(styles.bodyBg).toBe("rgb(246, 247, 251)")
+				expect(styles.searchBg).toBe("rgba(246, 242, 241, 0.78)")
+			}
+		}
+
+		// Explicit data-theme attribute overrides still switch the scheme regardless of OS appearance.
+		await page.emulateMedia({ colorScheme: "light" })
+		await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"))
+		expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(19, 20, 35)")
+	})
 })

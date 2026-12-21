@@ -18,9 +18,9 @@ h2 { font-size: 1.1rem; margin: 1.5rem 0 .5rem }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace }
 ul { padding-left: 1.2rem }
 li { margin: .3rem 0 }
-a { color: #2563eb }
+a { color: light-dark(#2563eb, #93c5fd) }
 table { border-collapse: collapse; width: 100%; margin: .75rem 0 }
-th, td { border: 1px solid #cbd5e1; padding: .35rem .5rem; text-align: left }
+th, td { border: 1px solid light-dark(#cbd5e1, #334155); padding: .35rem .5rem; text-align: left }
 .meta { opacity: .75; font-size: .9rem }`
 
 function htmlPage(title: string, body: string): string {
@@ -29,6 +29,7 @@ function htmlPage(title: string, body: string): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>${escapeHTML(title)}</title>
 <style>
 ${STYLE}

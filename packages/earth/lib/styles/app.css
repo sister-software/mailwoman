@@ -6,7 +6,8 @@
  * this file held 19 hand-copied Infima values, and the copy is what let the palette drift from the brand — a
  * primary of #e0367c against the design system's #ff00b0.
  *
- * The theme is declared on `<html data-theme="dark">` in index.html, not inherited from a host.
+ * Color scheme follows `prefers-color-scheme` through `color-scheme: light dark` and `light-dark()` tokens
+ * in `@mailwoman/react/styles.css`, and honors explicit `data-theme` overrides when set.
  */
 
 html,

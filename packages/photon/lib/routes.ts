@@ -47,6 +47,7 @@ const ROOT_HTML = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>@mailwoman/photon</title>
 <style>
 :root { color-scheme: light dark }
@@ -55,7 +56,7 @@ h1 { font-size: 1.3rem; margin: 0 0 .5rem }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace }
 ul { padding-left: 1.2rem }
 li { margin: .4rem 0 }
-a { color: #2563eb }
+a { color: light-dark(#2563eb, #93c5fd) }
 .q { font-family: ui-monospace, SFMono-Regular, Menlo, monospace }
 footer { margin-top: 2rem; font-size: .9rem; opacity: .8 }
 </style>

@@ -64,11 +64,7 @@
 .presetButtonActive {
 	background: var(--ss-color-selected);
 	border-color: var(--ss-color-selected);
-	color: var(--ss-color-white, #fff);
-}
-
-[data-theme="dark"] .presetButtonActive {
-	color: var(--mw-color-navy);
+	color: var(--ss-color-content-inverse);
 }
 
 .presetButton:focus-visible {
@@ -298,11 +294,7 @@
 .viewTabActive {
 	background: var(--ss-color-selected);
 	border-color: var(--ss-color-selected);
-	color: var(--ss-color-white, #fff);
-}
-
-[data-theme="dark"] .viewTabActive {
-	color: var(--mw-color-navy);
+	color: var(--ss-color-content-inverse);
 }
 
 .viewTab:focus-visible {
@@ -449,12 +441,7 @@
 
 .ours {
 	background: var(--ss-color-selected) !important;
-	color: var(--ss-color-white, #fff);
-}
-
-/* The night selected color is a light blue, so the row's text turns to the seal's navy. */
-[data-theme="dark"] .ours {
-	color: var(--mw-color-navy);
+	color: var(--ss-color-content-inverse);
 }
 
 .ours .product,

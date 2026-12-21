@@ -303,23 +303,16 @@
 }
 
 .tonePositive {
-	background: color-mix(in srgb, var(--ss-color-selected) 12%, transparent);
-	color: var(--ss-color-selected);
-}
-
-:global([data-theme="dark"]) .tonePositive {
-	background: color-mix(in srgb, var(--ss-color-selected) 16%, transparent);
-	color: #c2bfff;
+	background: light-dark(
+		color-mix(in srgb, var(--ss-color-selected) 12%, transparent),
+		color-mix(in srgb, var(--ss-color-selected) 16%, transparent)
+	);
+	color: light-dark(var(--ss-color-selected), #c2bfff);
 }
 
 .toneCaution {
-	background: color-mix(in srgb, #c2410c 12%, transparent);
-	color: #8a2d0d;
-}
-
-:global([data-theme="dark"]) .toneCaution {
-	background: color-mix(in srgb, #fb923c 18%, transparent);
-	color: #fdba74;
+	background: light-dark(color-mix(in srgb, #c2410c 12%, transparent), color-mix(in srgb, #fb923c 18%, transparent));
+	color: light-dark(#8a2d0d, #fdba74);
 }
 
 .toneNeutral {
@@ -867,11 +860,7 @@
 .hubFilterBtnActive {
 	background: var(--ss-color-selected);
 	border-color: var(--ss-color-selected);
-	color: var(--ss-color-white, #fff);
-}
-
-[data-theme="dark"] .hubFilterBtnActive {
-	color: var(--mw-color-navy);
+	color: var(--ss-color-content-inverse);
 }
 
 .hubGrid {

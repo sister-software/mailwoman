@@ -94,7 +94,7 @@
 	height: 14px;
 	flex: none;
 	border-radius: var(--ss-radius-global);
-	border: 1px solid rgba(28, 18, 44, 0.22);
+	border: 1px solid light-dark(rgba(28, 18, 44, 0.22), rgba(236, 231, 229, 0.28));
 }
 
 .swatchStipple {
@@ -150,7 +150,7 @@
 	padding: 3px 8px;
 	border: 1px solid var(--ss-color-emphasis-400);
 	border-radius: var(--ss-radius-global);
-	background: var(--ss-color-surface);
+	background: var(--ss-color-background-surface);
 	color: var(--ss-color-content);
 	font: inherit;
 	font-weight: 500;

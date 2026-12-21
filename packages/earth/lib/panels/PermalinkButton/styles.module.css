@@ -19,5 +19,5 @@
 
 .permalinkBtn:hover {
 	background: var(--ss-color-primary);
-	color: white;
+	color: var(--ss-color-content-inverse);
 }

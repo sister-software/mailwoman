@@ -440,7 +440,7 @@ dialog.mw-megamenu-dialog::backdrop {
 	transform: translateY(1px);
 }
 
-/* The navbar search control (src/theme/SearchBar.tsx): a utility key beside GitHub and the color-mode toggle. */
+/* The navbar search control (src/theme/SearchBar.tsx): a utility key beside GitHub. */
 .navbar__search-button {
 	display: inline-flex;
 	gap: var(--ss-spacing-2);
@@ -494,10 +494,8 @@ dialog.mw-megamenu-dialog::backdrop {
 		padding-inline: 0;
 	}
 
-	.navbar .ss-navbar-top .ss-navbar-color-mode,
 	.navbar .ss-navbar-top .navbar__cta,
 	.navbar .ss-navbar-top .navbar__item--github,
-	.navbar .ss-navbar-top .ss-navbar-color-mode button,
 	.navbar .ss-navbar-top .navbar__search-button {
 		display: inline-flex;
 		align-items: center;
@@ -505,10 +503,6 @@ dialog.mw-megamenu-dialog::backdrop {
 		line-height: var(--ifm-line-height-base);
 		height: calc(1rem * var(--ifm-line-height-base) + var(--ss-spacing-2) + 2 * var(--ss-border-width-global));
 		box-sizing: border-box;
-	}
-
-	.navbar .ss-navbar-top .ss-navbar-color-mode {
-		width: auto;
 	}
 }
 
