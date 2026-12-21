@@ -1,0 +1,135 @@
+---
+title: Prepare a security and HIPAA procurement review
+description: Document self-hosted Mailwoman for HIPAA non-Business-Associate deployments, configure redacted zero-egress logging, and verify signed containers, SBOMs, and VEX attestations.
+role: guide
+verified-with: mailwoman v13.1.0 (@mailwoman/api, @mailwoman/api-kit, docker-publish.yml, publish.yml)
+---
+
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
+
+# Prepare a security and HIPAA procurement review
+
+Use this guide when an information security, healthcare compliance, or procurement team reviews Mailwoman for a self-hosted deployment. It separates the self-hosted software boundary from Sister Software's public demo endpoints, records HTTP logging behavior, provides verification commands for published supply-chain attestations, and summarizes standard security questionnaire answers.
+
+## Prerequisites
+
+- A self-hosted Node.js, browser WebAssembly, or container deployment plan (see [Deploy a sovereign in-country stack](./sovereign-in-country.mdx)).
+- Optional verification tools on your review workstation: `cosign` (Sigstore), `npm` (for package provenance verification), and `npx mailwoman`.
+
+## 1. Establish the HIPAA deployment boundary
+
+The United States Department of Health and Human Services (HHS) doesn't recognize private HIPAA certifications as proof of compliance. Under [HHS software-vendor guidance](https://www.hhs.gov/hipaa/for-professionals/faq/is-software-vendor-business-associate/index.html), a vendor that supplies software without accessing, storing, transmitting, or maintaining a covered entity's HIPAA health information (PHI) doesn't become a Business Associate solely by licensing software.
+
+Self-hosted Mailwoman separates runtime execution from Sister Software infrastructure:
+
+| Deployment surface                                                                             | Where customer addresses run                                      | Sister Software PHI access                                                        | Appropriate for PHI                                           |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| **Self-hosted server (`mailwoman serve` / Docker)**                                            | Customer host, private VPC, or `--network none` enclave           | None — zero outbound telemetry, offline Ed25519 key verification (`mwl1`, `mwt1`) | Yes, inside the customer's own HIPAA-compliant environment    |
+| **In-browser WebAssembly (`@mailwoman/browser-runtime`)**                                      | End-user browser tab                                              | None — parsing runs locally without sending address strings to Sister Software    | Yes, subject to the customer's client-side controls           |
+| **Public hosted demo (`api.mailwoman.post`, `places.mailwoman.post`, `earth.mailwoman.post`)** | Sister Software Cloudflare Worker fleet                           | Processes request payloads transiently in memory                                  | **No** — not a BAA-covered PHI endpoint                       |
+| **Custom regional model training (`mwt1` engagement)**                                         | Scoped training infrastructure under a separate written agreement | Only if customer data is transferred to Sister Software                           | Only with de-identified data or a separate executed agreement |
+
+Covered entities and Business Associates remain responsible for administrative, physical, and technical safeguards inside their own environment (risk analysis, encryption at rest and in transit, access control, audit logging, and incident response). Do not share patient addresses in public GitHub issues, support emails, or calls to `api.mailwoman.post`.
+
+## 2. Configure zero-egress execution and redacted logging
+
+The native HTTP server (`@mailwoman/api` via `mailwoman serve`) installs no per-request HTTP access logger and never logs raw address inputs on `/parse`, `/parse/batch`, `/geocode`, `/batch`, `/reverse`, `/resolve`, `/format`, `/search`, `/collections`, or `/dggs`.
+
+Two operational paths still require attention in regulated deployments:
+
+1. **OpenStreetMap enumeration warnings:** When an OpenStreetMap-backed layer is installed and a client queries 5 or more sequential house numbers (step at most 2) or 15 or more distinct house numbers on one street within 10 minutes, `@mailwoman/api-kit` emits an `osm_enumeration_suspected` JSON warning to `stderr`. By default that warning contains the normalized street name and client key (`ip:` when no bearer token or API key header is present).
+   - Set `MAILWOMAN_DATA_POLICY="strict"` (or `no-share-alike`) to exclude OpenStreetMap layers completely so the detector never runs.
+   - If your deployment loads OpenStreetMap layers, set `MAILWOMAN_LOG_REDACT=1` (or pass `osmProtection: { enumeration: { redact: true } }` to `createMailwomanAPI`) so `street` and raw `ip:` client keys are replaced with 64-bit FNV-1a fingerprints (`redacted:<16-hex>` and `ip:redacted:<16-hex>`).
+2. **Reverse-proxy query-string logs:** `GET /parse?address=...`, `GET /reverse?lat=...&lon=...`, and `GET /search?q=...` place user input in URL query parameters that reverse proxies and load balancers record in access logs by default. Route PHI traffic exclusively through JSON `POST` endpoints (`POST /parse`, `POST /parse/batch`, `POST /geocode`, `POST /batch`, `POST /reverse`) and configure your proxy to omit request bodies and strip query strings from access logs.
+
+Run the hardened container with no outbound network access, a read-only root filesystem, read-only SQLite data, strict license exclusions, and log redaction enabled:
+
+```sh
+podman run -d --name mailwoman-api \
+	--network none \
+	--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
+	-v "$MAILWOMAN_DATA_ROOT":/data:ro \
+	-e MAILWOMAN_DATA_ROOT=/data \
+	-e MAILWOMAN_LICENSE_KEY="$MAILWOMAN_LICENSE_KEY" \
+	-e MAILWOMAN_DATA_POLICY="strict" \
+	-e MAILWOMAN_LOG_REDACT="1" \
+	ghcr.io/sister-software/mailwoman:{{release.version}}-distroless
+```
+
+## 3. Verify published supply-chain attestations
+
+Every Mailwoman release publishes verifiable provenance, Software Bill of Materials (SBOM), and vulnerability exploitability (VEX) artifacts. Reviewers can check each artifact independently without trusting a vendor PDF.
+
+### Container signature, SLSA provenance, SBOM, and VEX
+
+Every multi-arch index and platform digest under `ghcr.io/sister-software/mailwoman` includes keyless Cosign OIDC signatures, BuildKit SLSA provenance (`mode=max`), inline SPDX SBOMs, signed CycloneDX SBOM attestations, and signed CycloneDX 1.6 VEX attestations:
+
+```sh
+cosign verify \
+	--certificate-identity-regexp "^https://github\.com/sister-software/mailwoman/\.github/workflows/docker-publish\.yml@" \
+	--certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+	ghcr.io/sister-software/mailwoman:{{release.version}}-distroless
+
+cosign verify-attestation \
+	--type https://cyclonedx.org/bom \
+	--certificate-identity-regexp "^https://github\.com/sister-software/mailwoman/\.github/workflows/docker-publish\.yml@" \
+	--certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+	ghcr.io/sister-software/mailwoman:{{release.version}}-distroless
+
+cosign verify-attestation \
+	--type https://cyclonedx.org/vex \
+	--certificate-identity-regexp "^https://github\.com/sister-software/mailwoman/\.github/workflows/docker-publish\.yml@" \
+	--certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+	ghcr.io/sister-software/mailwoman:{{release.version}}-distroless
+```
+
+### npm package provenance and release SBOMs
+
+All published `mailwoman` and `@mailwoman/*` packages publish from GitHub-hosted CI runners via npm Trusted Publishing (OIDC) with provenance attestations, and each release commits SPDX, CycloneDX code, and CycloneDX data SBOM documents under `docs/static/sbom/` and attaches them to the GitHub release. Verify installed packages with:
+
+```sh
+npm audit signatures
+```
+
+### Local data Bill of Materials and offline license check
+
+Inside an air-gapped or private enclave, generate a CycloneDX 1.5 data SBOM for the installed SQLite layers and verify license keys without network access:
+
+```sh
+npx mailwoman license verify
+npx mailwoman doctor --json
+npx mailwoman data bom --format cyclonedx --out ./mailwoman-data-bom.cdx.json
+```
+
+When deploying a custom-trained model, verify its Ed25519-signed `mwp1` provenance manifest offline with `npx mailwoman license provenance --manifest <path> --require-signature` (see [Commission and verify custom regional models](./custom-regional-training-runbook.mdx)).
+
+## 4. Standard security questionnaire summary (CAIQ / SIG Lite)
+
+Reviewers filling out vendor security questionnaires can use the summary below for self-hosted Mailwoman deployments:
+
+| Review area                               | Observed Mailwoman posture                                                                                                                                                                                                                       |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Vendor entity and license**             | Nirrius LLC (d/b/a Sister Software), Delaware, USA. Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`.                                                                                                                                |
+| **Data residency and egress**             | Zero outbound network calls during parsing, geocoding, or offline Ed25519 license verification. Runs under `--network none`.                                                                                                                     |
+| **Telemetry and phone-home**              | Disabled and absent from the self-hosted runtime. Expired commercial keys stop bundle downloads only, and installed local services keep running.                                                                                                 |
+| **Subprocessors for customer addresses**  | None for self-hosted deployments. Customer address data never leaves customer infrastructure.                                                                                                                                                    |
+| **Runtime hardening**                     | Distroless multi-arch container image (`linux/amd64`, `linux/arm64`) running as non-root UID `65532` over read-only SQLite mounts (`:ro`).                                                                                                       |
+| **Vulnerability scanning and disclosure** | Trivy CVSS ≥ 7.0 SARIF scans on every release and scheduled container scan. OpenSSF Scorecard (`scorecard.yml`) and OpenSSF Best Practices (`bestpractices.dev/projects/13577`). Private disclosure via `hello@sister.software` (`SECURITY.md`). |
+| **Supply-chain integrity**                | npm OIDC Trusted Publishing provenance, BuildKit SLSA `mode=max`, Cosign keyless OIDC image signatures, CycloneDX SBOM and VEX attestations, and automated `yarn mwops release rights-audit`.                                                    |
+| **Model governance**                      | Non-generative ~30M-parameter transformer encoder doing BIO token classification over a 33-label schema. Releases are graded on unseen held-out data with a compiled Lean 4 release verdict verifier.                                            |
+| **Independent organizational audits**     | Sister Software doesn't hold a SOC 2 Type II report, ISO 27001 certificate, HITRUST certification, or FedRAMP authorization. Self-hosted deployments inherit the security boundary of the customer's accredited enclave.                         |
+
+## Next steps for enterprise review
+
+To request a signed commercial agreement, multi-year offline Ed25519 keys, or an architecture walkthrough with engineering, schedule a call.
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="Schedule Call" />
+</p>
+
+## Related
+
+- [Deploy a sovereign in-country stack](./sovereign-in-country.mdx) for step-by-step zero-egress setup and `MAILWOMAN_DATA_POLICY` rules.
+- [Deploy the server in a container](./deploy.mdx) for distroless container sizing, health probes, and air-gapped registry mirroring.
+- [Security and data sovereignty](/features/security-and-sovereignty) for the buyer overview.
+- [What an address result can establish](../explanation/trust-and-evidence.mdx) for provenance and data-rights boundaries.
