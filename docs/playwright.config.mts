@@ -87,7 +87,7 @@ export default defineConfig({
 	// A running `yarn workspace @mailwoman/docs serve` is reused.
 	webServer: SEARCH_ONLY
 		? {
-				command: `yarn docusaurus serve --port ${SEARCH_PORT} --no-open`,
+				command: `yarn wrangler dev --local --ip 127.0.0.1 --port ${SEARCH_PORT} --infer-origin-from-routes=false`,
 				url: SEARCH_ORIGIN,
 				reuseExistingServer: !CI,
 				timeout: 60_000,

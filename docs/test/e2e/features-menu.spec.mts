@@ -163,7 +163,7 @@ test("switching between navbar menus highlights only the open menu, groups Devel
 		developersDialog.getByRole("heading", { name: "Plan and test an integration", exact: true })
 	).toBeVisible()
 
-	await expect(developersDialog.getByRole("heading", { name: "Connect and deploy", exact: true })).toBeVisible()
+	await expect(developersDialog.getByRole("heading", { name: "Integrations", exact: true })).toBeVisible()
 
 	await page.keyboard.press("Escape")
 	await expect(developersDialog).toHaveCount(0)

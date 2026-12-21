@@ -1,7 +1,7 @@
 # Site-wide security headers.
 # Inline script SHA-256 hashes are stamped at build time by `docs/scripts/stamp-csp-headers.mts`.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' {{INLINE_SCRIPT_HASHES}} 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://public.sister.software; font-src 'self' https://public.sister.software https://public.mailwoman.post data:; img-src 'self' data: blob: https://img.shields.io https://www.bestpractices.dev https://public.mailwoman.post https://tiles.mailwoman.post; connect-src 'self' https://api.mailwoman.post https://places.mailwoman.post https://tiles.mailwoman.post https://public.mailwoman.post https://public.sister.software https://huggingface.co https://*.hf.co; worker-src 'self' blob:; frame-src 'self' https://calendly.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' {{INLINE_SCRIPT_HASHES}} 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://public.sister.software; font-src 'self' https://public.sister.software https://public.mailwoman.post data:; img-src 'self' data: blob: https://img.shields.io https://www.bestpractices.dev https://public.mailwoman.post https://tiles.mailwoman.post; connect-src 'self' https://api.mailwoman.post https://places.mailwoman.post https://tiles.mailwoman.post https://public.mailwoman.post https://public.sister.software https://huggingface.co https://*.hf.co; worker-src 'self' blob:; frame-src 'self' https://calendly.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
@@ -11,7 +11,7 @@
 # Archived standalone MapLibre pages load maplibre-gl from unpkg and tiles from Protomaps and tiles.sister.software.
 /maps/*
   ! Content-Security-Policy
-  Content-Security-Policy: default-src 'self'; script-src 'self' {{MAPS_INLINE_SCRIPT_HASHES}} https://unpkg.com 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://unpkg.com; font-src 'self' https://protomaps.github.io data:; img-src 'self' data: blob: https://protomaps.github.io https://tiles.sister.software; connect-src 'self' https://protomaps.github.io https://tiles.sister.software https://unpkg.com; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' {{MAPS_INLINE_SCRIPT_HASHES}} https://unpkg.com 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://unpkg.com; font-src 'self' https://protomaps.github.io data:; img-src 'self' data: blob: https://protomaps.github.io https://tiles.sister.software; connect-src 'self' https://protomaps.github.io https://tiles.sister.software https://unpkg.com; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
 
 # Locale Content-Language headers (does not consume Cloudflare Free zone rule quotas).
 /de/*
