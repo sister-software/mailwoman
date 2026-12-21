@@ -69,6 +69,8 @@ export interface InferRunOpts {
 	includeAddressSystemLogits?: boolean
 	includeOutcomeLogits?: boolean
 	includeGrammarLogits?: boolean
+	includeCorruptionLogits?: boolean
+	includeEmbedding?: boolean
 }
 
 /**
@@ -147,6 +149,15 @@ export interface InferResult {
 	 * Max span length (the `L` axis of {@link spanScores}); null iff `spanScores` is.
 	 */
 	maxSpan: number | null
+	/**
+	 * Per-token auxiliary corruption-head logits (`[seqLen, numCorruptionClasses]`),
+	 * or `null` when the model omits the corruption head.
+	 */
+	corruptionLogits?: number[][] | null
+	/**
+	 * Sequence-level pooled/projected embedding vector when the model exports an embedding head.
+	 */
+	embedding?: Float32Array | null
 }
 
 /**
@@ -422,6 +433,8 @@ export function decodeInferOutput(
 		addressSystemLogits?: OutputTensor
 		outcomeLogits?: OutputTensor
 		grammarLogits?: OutputTensor
+		corruptionLogits?: OutputTensor
+		embedding?: OutputTensor
 	},
 	seqLen: number
 ): InferResult {
@@ -480,6 +493,30 @@ export function decodeInferOutput(
 		}
 	}
 
+	const corruptionTensor = output.corruptionLogits
+	let corruptionLogits: number[][] | null | undefined
+
+	if (corruptionTensor) {
+		const corrData = corruptionTensor.data
+		const numClasses = corruptionTensor.dims[2]!
+		const rows: number[][] = []
+
+		for (let t = 0; t < seqLen; t++) {
+			const row: number[] = new Array(numClasses)
+			const base = t * numClasses
+
+			for (let c = 0; c < numClasses; c++) {
+				row[c] = corrData[base + c]!
+			}
+
+			rows.push(row)
+		}
+
+		corruptionLogits = rows
+	}
+
+	const embedding = output.embedding ? output.embedding.data : undefined
+
 	return {
 		logits,
 		numLabels,
@@ -489,6 +526,8 @@ export function decodeInferOutput(
 		grammarLogits,
 		spanScores: maxSpan === null ? null : spanScores,
 		maxSpan: spanScores ? maxSpan : null,
+		...(corruptionLogits !== undefined ? { corruptionLogits } : {}),
+		...(embedding !== undefined ? { embedding } : {}),
 	}
 }
 

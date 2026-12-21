@@ -3,8 +3,9 @@
 
 //! Zero-dependency Rust `wasm32-simd128` neural inference kernel for Mailwoman byte-stem models.
 //!
-//! Exports a C ABI over linear memory with zero-copy 16-byte-aligned weight staging and one
-//! pre-allocated activation scratchpad reused across calls.
+//! Exports a multi-handle C ABI over linear memory with zero-copy 16-byte-aligned weight staging
+//! and per-handle pre-allocated activation scratchpads reused across calls. Legacy single-engine
+//! exports operate on handle `0` and remain isolated from explicitly allocated handles (`>= 1`).
 
 pub mod format;
 pub mod forward;
@@ -22,20 +23,25 @@ use crate::format::{ParsedModel, NUM_CHANNELS};
 use crate::scratch::Scratchpad;
 
 /// C-ABI version checked by `@mailwoman/neural/web/wasm-runner`.
-pub const ABI_VERSION: u32 = 2;
+pub const ABI_VERSION: u32 = 3;
 
-/// Output selection bitflags passed to `mw_infer`.
+/// Reserved handle used by legacy single-engine C-ABI exports.
+pub const DEFAULT_HANDLE: u32 = 0;
+
+/// Output selection bitflags passed to `mw_infer` and `mw_infer_for`.
 ///
-/// BIO `logits` are always computed. Omitting unused heads skips their projections
-/// while preserving bit-identical `logits` (`locale_film` still runs whenever
-/// `LOCALE_HEAD` is present).
+/// BIO `logits` are computed whenever the loaded model carries a classifier head (`num_labels > 0`).
+/// Omitting unused heads skips their projections while preserving bit-identical `logits`
+/// (`locale_film` still runs whenever `LOCALE_HEAD` is present).
 pub mod output_mask {
     pub const LOCALE: u32 = 1 << 0;
     pub const ADDRESS_SYSTEM: u32 = 1 << 1;
     pub const OUTCOME: u32 = 1 << 2;
     pub const GRAMMAR: u32 = 1 << 3;
     pub const SPAN: u32 = 1 << 4;
-    pub const ALL: u32 = LOCALE | ADDRESS_SYSTEM | OUTCOME | GRAMMAR | SPAN;
+    pub const CORRUPTION: u32 = 1 << 5;
+    pub const EMBEDDING: u32 = 1 << 6;
+    pub const ALL: u32 = LOCALE | ADDRESS_SYSTEM | OUTCOME | GRAMMAR | SPAN | CORRUPTION | EMBEDDING;
 }
 
 /// Error codes returned by `mw_error_code`.
@@ -83,11 +89,64 @@ struct LoadedEngine {
 }
 
 #[derive(Default)]
-struct State {
+struct EngineSlot {
     staged: Option<AlignedBuffer>,
     engine: Option<LoadedEngine>,
+}
+
+struct State {
+    default_slot: EngineSlot,
+    handles: Vec<(u32, EngineSlot)>,
+    next_handle: u32,
     error_code: i32,
     error_message: String,
+}
+
+impl Default for State {
+    fn default() -> Self {
+        Self {
+            default_slot: EngineSlot::default(),
+            handles: Vec::new(),
+            next_handle: 1,
+            error_code: error_code::OK,
+            error_message: String::new(),
+        }
+    }
+}
+
+impl State {
+    fn slot_ref(&self, handle: u32) -> Option<&EngineSlot> {
+        if handle == DEFAULT_HANDLE {
+            return Some(&self.default_slot);
+        }
+        self.handles
+            .iter()
+            .find(|(id, _)| *id == handle)
+            .map(|(_, slot)| slot)
+    }
+
+    fn slot_mut(&mut self, handle: u32) -> Option<&mut EngineSlot> {
+        if handle == DEFAULT_HANDLE {
+            return Some(&mut self.default_slot);
+        }
+        self.handles
+            .iter_mut()
+            .find(|(id, _)| *id == handle)
+            .map(|(_, slot)| slot)
+    }
+
+    fn engine_ref(&self, handle: u32) -> Option<&LoadedEngine> {
+        self.slot_ref(handle).and_then(|s| s.engine.as_ref())
+    }
+
+    fn engine_mut(&mut self, handle: u32) -> Option<&mut LoadedEngine> {
+        self.slot_mut(handle).and_then(|s| s.engine.as_mut())
+    }
+
+    fn clear_error(&mut self) {
+        self.error_code = error_code::OK;
+        self.error_message.clear();
+    }
 }
 
 thread_local! {
@@ -130,28 +189,103 @@ pub extern "C" fn mw_error_len() -> usize {
     STATE.with(|s| s.borrow().error_message.len())
 }
 
-/// Allocates a 16-byte-aligned staging buffer of `byte_len` bytes for the host to write
-/// the `MWN1` binary into directly before calling `mw_commit_weights`.
+/// Allocates a new independent engine handle (`>= 1`) whose staged weights, loaded model,
+/// and activation scratchpad stay isolated from all other handles.
 #[no_mangle]
-pub extern "C" fn mw_stage_weights(byte_len: usize) -> *mut u8 {
+pub extern "C" fn mw_alloc_handle() -> u32 {
     STATE.with(|s| {
         let mut state = s.borrow_mut();
-        // Drop any prior model first so peak memory does not hold two copies.
-        state.engine = None;
+        let mut id = state.next_handle;
+        loop {
+            if id == DEFAULT_HANDLE {
+                id = 1;
+            }
+            if !state.handles.iter().any(|(existing, _)| *existing == id) {
+                break;
+            }
+            id = id.wrapping_add(1);
+        }
+        state.next_handle = id.wrapping_add(1);
+        if state.next_handle == DEFAULT_HANDLE {
+            state.next_handle = 1;
+        }
+        state.handles.push((id, EngineSlot::default()));
+        state.clear_error();
+        id
+    })
+}
+
+/// Releases a handle and frees its weights and scratchpad without affecting other handles.
+///
+/// Handle `0` clears the legacy default slot and stays reusable. Returns `0` on success or `-1`
+/// if `handle` does not exist.
+#[no_mangle]
+pub extern "C" fn mw_drop_handle(handle: u32) -> i32 {
+    STATE.with(|s| {
+        let mut state = s.borrow_mut();
+        if handle == DEFAULT_HANDLE {
+            state.default_slot.staged = None;
+            state.default_slot.engine = None;
+            state.clear_error();
+            return 0;
+        }
+        if let Some(pos) = state.handles.iter().position(|(id, _)| *id == handle) {
+            state.handles.swap_remove(pos);
+            state.clear_error();
+            0
+        } else {
+            fail(
+                &mut state,
+                error_code::INVALID_ARGUMENT,
+                format!("unknown engine handle {handle}"),
+            )
+        }
+    })
+}
+
+/// Allocates a 16-byte-aligned staging buffer of `byte_len` bytes for `handle`.
+///
+/// Only drops a prior loaded model in `handle`'s own slot so sibling handles remain intact.
+#[no_mangle]
+pub extern "C" fn mw_stage_weights_for(handle: u32, byte_len: usize) -> *mut u8 {
+    STATE.with(|s| {
+        let mut state = s.borrow_mut();
+        let Some(slot) = state.slot_mut(handle) else {
+            fail(
+                &mut state,
+                error_code::INVALID_ARGUMENT,
+                format!("unknown engine handle {handle}"),
+            );
+            return core::ptr::null_mut();
+        };
+        // Drop any prior model in this handle's slot first so peak memory does not hold two copies
+        // for the same handle while leaving every other handle untouched.
+        slot.engine = None;
         let mut buf = AlignedBuffer::new(byte_len);
         let ptr = buf.as_mut_ptr();
-        state.staged = Some(buf);
+        slot.staged = Some(buf);
+        state.clear_error();
         ptr
     })
 }
 
-/// Validates the staged `MWN1` buffer in place (zero copy) and allocates the reusable scratchpad.
+/// Validates the staged `MWN1` buffer for `handle` in place (zero copy) and allocates its scratchpad.
 /// Returns `0` on success or `-1` on error.
 #[no_mangle]
-pub extern "C" fn mw_commit_weights() -> i32 {
+pub extern "C" fn mw_commit_weights_for(handle: u32) -> i32 {
     STATE.with(|s| {
         let mut state = s.borrow_mut();
-        let Some(weights) = state.staged.take() else {
+        let staged = match state.slot_mut(handle) {
+            Some(slot) => slot.staged.take(),
+            None => {
+                return fail(
+                    &mut state,
+                    error_code::INVALID_ARGUMENT,
+                    format!("unknown engine handle {handle}"),
+                );
+            }
+        };
+        let Some(weights) = staged else {
             return fail(
                 &mut state,
                 error_code::INVALID_ARGUMENT,
@@ -163,35 +297,24 @@ pub extern "C" fn mw_commit_weights() -> i32 {
             Err(err) => return fail(&mut state, error_code::INVALID_FORMAT, err),
         };
         let scratch = Scratchpad::new(&model.config);
-        state.engine = Some(LoadedEngine {
-            weights,
-            model,
-            scratch,
-        });
-        state.error_code = error_code::OK;
-        state.error_message.clear();
+        if let Some(slot) = state.slot_mut(handle) {
+            slot.engine = Some(LoadedEngine {
+                weights,
+                model,
+                scratch,
+            });
+        }
+        state.clear_error();
         0
     })
 }
 
-/// Releases the loaded model weights and scratchpad.
+/// Reads a `u32` configuration field from the model loaded on `handle`.
 #[no_mangle]
-pub extern "C" fn mw_release() {
-    STATE.with(|s| {
-        let mut state = s.borrow_mut();
-        state.staged = None;
-        state.engine = None;
-        state.error_code = error_code::OK;
-        state.error_message.clear();
-    });
-}
-
-/// Reads a `u32` configuration field from the loaded model.
-#[no_mangle]
-pub extern "C" fn mw_config_u32(field: u32) -> u32 {
+pub extern "C" fn mw_config_u32_for(handle: u32, field: u32) -> u32 {
     STATE.with(|s| {
         let state = s.borrow();
-        let Some(engine) = &state.engine else {
+        let Some(engine) = state.engine_ref(handle) else {
             return 0;
         };
         let c = &engine.model.config;
@@ -210,54 +333,53 @@ pub extern "C" fn mw_config_u32(field: u32) -> u32 {
             11 => c.max_span as u32,
             12 => c.span_types as u32,
             13..=19 => c.channel_dims[(field - 13) as usize] as u32,
+            20 => c.effective_embedding_dim() as u32,
+            21 => c.num_corruption_classes as u32,
+            22 => c.corruption_bottleneck_dim as u32,
             _ => 0,
         }
     })
 }
 
-/// Returns total pre-allocated scratchpad + staging byte size.
+/// Returns total pre-allocated scratchpad + staging byte size for `handle`.
 #[no_mangle]
-pub extern "C" fn mw_scratch_bytes() -> usize {
+pub extern "C" fn mw_scratch_bytes_for(handle: u32) -> usize {
     STATE.with(|s| {
         s.borrow()
-            .engine
-            .as_ref()
+            .engine_ref(handle)
             .map_or(0, |e| e.scratch.total_bytes())
     })
 }
 
-/// Pointer to pre-allocated `byte_ids` staging buffer (`max_seq_len * byte_window` `u16`s).
+/// Pointer to pre-allocated `byte_ids` staging buffer for `handle`.
 #[no_mangle]
-pub extern "C" fn mw_byte_ids_ptr() -> *mut u16 {
+pub extern "C" fn mw_byte_ids_ptr_for(handle: u32) -> *mut u16 {
     STATE.with(|s| {
         s.borrow_mut()
-            .engine
-            .as_mut()
+            .engine_mut(handle)
             .map_or(core::ptr::null_mut(), |e| e.scratch.byte_ids.as_mut_ptr())
     })
 }
 
-/// Pointer to pre-allocated `attn_mask` staging buffer (`max_seq_len` `u8`s).
+/// Pointer to pre-allocated `attn_mask` staging buffer for `handle`.
 #[no_mangle]
-pub extern "C" fn mw_attn_mask_ptr() -> *mut u8 {
+pub extern "C" fn mw_attn_mask_ptr_for(handle: u32) -> *mut u8 {
     STATE.with(|s| {
         s.borrow_mut()
-            .engine
-            .as_mut()
+            .engine_mut(handle)
             .map_or(core::ptr::null_mut(), |e| e.scratch.attn_mask.as_mut_ptr())
     })
 }
 
-/// Pointer to pre-allocated `channel_features[channel]` staging buffer (`max_seq_len * dim` `f32`s).
+/// Pointer to pre-allocated `channel_features[channel]` staging buffer for `handle`.
 #[no_mangle]
-pub extern "C" fn mw_channel_features_ptr(channel: u32) -> *mut f32 {
+pub extern "C" fn mw_channel_features_ptr_for(handle: u32, channel: u32) -> *mut f32 {
     if (channel as usize) >= NUM_CHANNELS {
         return core::ptr::null_mut();
     }
     STATE.with(|s| {
         s.borrow_mut()
-            .engine
-            .as_mut()
+            .engine_mut(handle)
             .map_or(core::ptr::null_mut(), |e| {
                 let v = &mut e.scratch.channel_features[channel as usize];
                 if v.is_empty() {
@@ -269,16 +391,15 @@ pub extern "C" fn mw_channel_features_ptr(channel: u32) -> *mut f32 {
     })
 }
 
-/// Pointer to pre-allocated `channel_confidence[channel]` staging buffer (`max_seq_len` `f32`s).
+/// Pointer to pre-allocated `channel_confidence[channel]` staging buffer for `handle`.
 #[no_mangle]
-pub extern "C" fn mw_channel_confidence_ptr(channel: u32) -> *mut f32 {
+pub extern "C" fn mw_channel_confidence_ptr_for(handle: u32, channel: u32) -> *mut f32 {
     if (channel as usize) >= NUM_CHANNELS {
         return core::ptr::null_mut();
     }
     STATE.with(|s| {
         s.borrow_mut()
-            .engine
-            .as_mut()
+            .engine_mut(handle)
             .map_or(core::ptr::null_mut(), |e| {
                 let v = &mut e.scratch.channel_confidence[channel as usize];
                 if v.is_empty() {
@@ -290,11 +411,12 @@ pub extern "C" fn mw_channel_confidence_ptr(channel: u32) -> *mut f32 {
     })
 }
 
-/// Runs one forward pass over the staged inputs. Returns `0` on success or `-1` on error.
+/// Runs one forward pass over the staged inputs of `handle`. Returns `0` on success or `-1` on error.
 ///
 /// `output_mask` uses [`output_mask`] bits to select optional heads to evaluate.
 #[no_mangle]
-pub extern "C" fn mw_infer(
+pub extern "C" fn mw_infer_for(
+    handle: u32,
     seq_len: u32,
     channel_mask: u32,
     locale_hint: i32,
@@ -303,23 +425,33 @@ pub extern "C" fn mw_infer(
 ) -> i32 {
     STATE.with(|s| {
         let mut state = s.borrow_mut();
-        let Some(engine) = &mut state.engine else {
-            return fail(&mut state, error_code::NOT_LOADED, "no model is loaded");
+        let result = match state.slot_mut(handle) {
+            None => {
+                return fail(
+                    &mut state,
+                    error_code::INVALID_ARGUMENT,
+                    format!("unknown engine handle {handle}"),
+                );
+            }
+            Some(slot) => {
+                let Some(engine) = &mut slot.engine else {
+                    return fail(&mut state, error_code::NOT_LOADED, "no model is loaded");
+                };
+                forward::forward(
+                    &engine.model,
+                    engine.weights.as_slice(),
+                    &mut engine.scratch,
+                    seq_len as usize,
+                    channel_mask,
+                    locale_hint,
+                    outcome_hint,
+                    output_mask,
+                )
+            }
         };
-        let result = forward::forward(
-            &engine.model,
-            engine.weights.as_slice(),
-            &mut engine.scratch,
-            seq_len as usize,
-            channel_mask,
-            locale_hint,
-            outcome_hint,
-            output_mask,
-        );
         match result {
             Ok(()) => {
-                state.error_code = error_code::OK;
-                state.error_message.clear();
+                state.clear_error();
                 0
             }
             Err(err) => fail(&mut state, error_code::INVALID_ARGUMENT, err),
@@ -327,96 +459,666 @@ pub extern "C" fn mw_infer(
     })
 }
 
-/// Pointer to token BIO emission logits (`seq_len * num_labels` `f32`s).
+/// Runs an embedding forward pass on `handle`, writing the pooled/projected vector to the
+/// handle's embedding output buffer (`mw_embedding_ptr_for`). Returns `0` on success or `-1` on error.
 #[no_mangle]
-pub extern "C" fn mw_logits_ptr() -> *const f32 {
+pub extern "C" fn mw_embed_for(
+    handle: u32,
+    seq_len: u32,
+    channel_mask: u32,
+    locale_hint: i32,
+    outcome_hint: i32,
+) -> i32 {
+    STATE.with(|s| {
+        let mut state = s.borrow_mut();
+        let result = match state.slot_mut(handle) {
+            None => {
+                return fail(
+                    &mut state,
+                    error_code::INVALID_ARGUMENT,
+                    format!("unknown engine handle {handle}"),
+                );
+            }
+            Some(slot) => {
+                let Some(engine) = &mut slot.engine else {
+                    return fail(&mut state, error_code::NOT_LOADED, "no model is loaded");
+                };
+                if !engine.model.config.has_embedding() {
+                    return fail(
+                        &mut state,
+                        error_code::INVALID_ARGUMENT,
+                        "loaded MWN1 model does not declare an embedding output",
+                    );
+                }
+                forward::forward(
+                    &engine.model,
+                    engine.weights.as_slice(),
+                    &mut engine.scratch,
+                    seq_len as usize,
+                    channel_mask,
+                    locale_hint,
+                    outcome_hint,
+                    output_mask::EMBEDDING,
+                )
+            }
+        };
+        match result {
+            Ok(()) => {
+                state.clear_error();
+                0
+            }
+            Err(err) => fail(&mut state, error_code::INVALID_ARGUMENT, err),
+        }
+    })
+}
+
+/// Pointer to token BIO emission logits for `handle` (`seq_len * num_labels` `f32`s), or null if absent.
+#[no_mangle]
+pub extern "C" fn mw_logits_ptr_for(handle: u32) -> *const f32 {
     STATE.with(|s| {
         s.borrow()
-            .engine
-            .as_ref()
-            .map_or(core::ptr::null(), |e| e.scratch.logits.as_ptr())
+            .engine_ref(handle)
+            .map_or(core::ptr::null(), |e| {
+                if e.scratch.logits.is_empty() {
+                    core::ptr::null()
+                } else {
+                    e.scratch.logits.as_ptr()
+                }
+            })
     })
 }
 
-/// Pointer to pooled locale logits (`num_locales` `f32`s), or null if absent.
+/// Pointer to pooled locale logits for `handle`, or null if absent.
+#[no_mangle]
+pub extern "C" fn mw_locale_logits_ptr_for(handle: u32) -> *const f32 {
+    STATE.with(|s| {
+        s.borrow()
+            .engine_ref(handle)
+            .map_or(core::ptr::null(), |e| {
+                if e.scratch.locale_logits.is_empty() {
+                    core::ptr::null()
+                } else {
+                    e.scratch.locale_logits.as_ptr()
+                }
+            })
+    })
+}
+
+/// Pointer to address-system logits for `handle`, or null if absent.
+#[no_mangle]
+pub extern "C" fn mw_address_system_logits_ptr_for(handle: u32) -> *const f32 {
+    STATE.with(|s| {
+        s.borrow()
+            .engine_ref(handle)
+            .map_or(core::ptr::null(), |e| {
+                if e.scratch.address_system_logits.is_empty() {
+                    core::ptr::null()
+                } else {
+                    e.scratch.address_system_logits.as_ptr()
+                }
+            })
+    })
+}
+
+/// Pointer to outcome logits for `handle`, or null if absent.
+#[no_mangle]
+pub extern "C" fn mw_outcome_logits_ptr_for(handle: u32) -> *const f32 {
+    STATE.with(|s| {
+        s.borrow()
+            .engine_ref(handle)
+            .map_or(core::ptr::null(), |e| {
+                if e.scratch.outcome_logits.is_empty() {
+                    core::ptr::null()
+                } else {
+                    e.scratch.outcome_logits.as_ptr()
+                }
+            })
+    })
+}
+
+/// Pointer to layer-2 grammar logits for `handle`, or null if absent.
+#[no_mangle]
+pub extern "C" fn mw_grammar_logits_ptr_for(handle: u32) -> *const f32 {
+    STATE.with(|s| {
+        s.borrow()
+            .engine_ref(handle)
+            .map_or(core::ptr::null(), |e| {
+                if e.scratch.grammar_logits.is_empty() {
+                    core::ptr::null()
+                } else {
+                    e.scratch.grammar_logits.as_ptr()
+                }
+            })
+    })
+}
+
+/// Pointer to semi-Markov span scores for `handle`, or null if absent.
+#[no_mangle]
+pub extern "C" fn mw_span_scores_ptr_for(handle: u32) -> *const f32 {
+    STATE.with(|s| {
+        s.borrow()
+            .engine_ref(handle)
+            .map_or(core::ptr::null(), |e| {
+                if e.scratch.span_scores.is_empty() {
+                    core::ptr::null()
+                } else {
+                    e.scratch.span_scores.as_ptr()
+                }
+            })
+    })
+}
+
+/// Pointer to pooled/projected sequence embedding for `handle` (`embedding_dim` `f32`s), or null if absent.
+#[no_mangle]
+pub extern "C" fn mw_embedding_ptr_for(handle: u32) -> *const f32 {
+    STATE.with(|s| {
+        s.borrow()
+            .engine_ref(handle)
+            .map_or(core::ptr::null(), |e| {
+                if e.scratch.embedding.is_empty() {
+                    core::ptr::null()
+                } else {
+                    e.scratch.embedding.as_ptr()
+                }
+            })
+    })
+}
+
+/// Length (`f32` element count) of the embedding output buffer for `handle`, or `0` if absent.
+#[no_mangle]
+pub extern "C" fn mw_embedding_dim_for(handle: u32) -> u32 {
+    STATE.with(|s| {
+        s.borrow()
+            .engine_ref(handle)
+            .map_or(0, |e| e.scratch.embedding.len() as u32)
+    })
+}
+
+/// Pointer to per-token auxiliary corruption logits for `handle` (`seq_len * num_corruption_classes` `f32`s),
+/// or null if absent.
+#[no_mangle]
+pub extern "C" fn mw_corruption_logits_ptr_for(handle: u32) -> *const f32 {
+    STATE.with(|s| {
+        s.borrow()
+            .engine_ref(handle)
+            .map_or(core::ptr::null(), |e| {
+                if e.scratch.corruption_logits.is_empty() {
+                    core::ptr::null()
+                } else {
+                    e.scratch.corruption_logits.as_ptr()
+                }
+            })
+    })
+}
+
+// ---------------------------------------------------------------------------
+// Backwards-compatible legacy single-engine C-ABI exports (bound to handle 0)
+// ---------------------------------------------------------------------------
+
+/// Allocates a 16-byte-aligned staging buffer of `byte_len` bytes on the default handle (`0`).
+#[no_mangle]
+pub extern "C" fn mw_stage_weights(byte_len: usize) -> *mut u8 {
+    mw_stage_weights_for(DEFAULT_HANDLE, byte_len)
+}
+
+/// Validates the staged `MWN1` buffer on the default handle (`0`) in place (zero copy).
+#[no_mangle]
+pub extern "C" fn mw_commit_weights() -> i32 {
+    mw_commit_weights_for(DEFAULT_HANDLE)
+}
+
+/// Releases the loaded model weights and scratchpad on the default handle (`0`).
+#[no_mangle]
+pub extern "C" fn mw_release() {
+    let _ = mw_drop_handle(DEFAULT_HANDLE);
+}
+
+/// Reads a `u32` configuration field from the default handle (`0`).
+#[no_mangle]
+pub extern "C" fn mw_config_u32(field: u32) -> u32 {
+    mw_config_u32_for(DEFAULT_HANDLE, field)
+}
+
+/// Returns total pre-allocated scratchpad + staging byte size on the default handle (`0`).
+#[no_mangle]
+pub extern "C" fn mw_scratch_bytes() -> usize {
+    mw_scratch_bytes_for(DEFAULT_HANDLE)
+}
+
+/// Pointer to pre-allocated `byte_ids` staging buffer on the default handle (`0`).
+#[no_mangle]
+pub extern "C" fn mw_byte_ids_ptr() -> *mut u16 {
+    mw_byte_ids_ptr_for(DEFAULT_HANDLE)
+}
+
+/// Pointer to pre-allocated `attn_mask` staging buffer on the default handle (`0`).
+#[no_mangle]
+pub extern "C" fn mw_attn_mask_ptr() -> *mut u8 {
+    mw_attn_mask_ptr_for(DEFAULT_HANDLE)
+}
+
+/// Pointer to pre-allocated `channel_features[channel]` staging buffer on the default handle (`0`).
+#[no_mangle]
+pub extern "C" fn mw_channel_features_ptr(channel: u32) -> *mut f32 {
+    mw_channel_features_ptr_for(DEFAULT_HANDLE, channel)
+}
+
+/// Pointer to pre-allocated `channel_confidence[channel]` staging buffer on the default handle (`0`).
+#[no_mangle]
+pub extern "C" fn mw_channel_confidence_ptr(channel: u32) -> *mut f32 {
+    mw_channel_confidence_ptr_for(DEFAULT_HANDLE, channel)
+}
+
+/// Runs one forward pass over the staged inputs of the default handle (`0`).
+#[no_mangle]
+pub extern "C" fn mw_infer(
+    seq_len: u32,
+    channel_mask: u32,
+    locale_hint: i32,
+    outcome_hint: i32,
+    output_mask: u32,
+) -> i32 {
+    mw_infer_for(
+        DEFAULT_HANDLE,
+        seq_len,
+        channel_mask,
+        locale_hint,
+        outcome_hint,
+        output_mask,
+    )
+}
+
+/// Runs an embedding forward pass on the default handle (`0`).
+#[no_mangle]
+pub extern "C" fn mw_embed(
+    seq_len: u32,
+    channel_mask: u32,
+    locale_hint: i32,
+    outcome_hint: i32,
+) -> i32 {
+    mw_embed_for(
+        DEFAULT_HANDLE,
+        seq_len,
+        channel_mask,
+        locale_hint,
+        outcome_hint,
+    )
+}
+
+/// Pointer to token BIO emission logits on the default handle (`0`), or null if absent.
+#[no_mangle]
+pub extern "C" fn mw_logits_ptr() -> *const f32 {
+    mw_logits_ptr_for(DEFAULT_HANDLE)
+}
+
+/// Pointer to pooled locale logits on the default handle (`0`), or null if absent.
 #[no_mangle]
 pub extern "C" fn mw_locale_logits_ptr() -> *const f32 {
-    STATE.with(|s| {
-        s.borrow().engine.as_ref().map_or(core::ptr::null(), |e| {
-            if e.scratch.locale_logits.is_empty() {
-                core::ptr::null()
-            } else {
-                e.scratch.locale_logits.as_ptr()
-            }
-        })
-    })
+    mw_locale_logits_ptr_for(DEFAULT_HANDLE)
 }
 
-/// Pointer to address-system logits (`num_address_systems` `f32`s), or null if absent.
+/// Pointer to address-system logits on the default handle (`0`), or null if absent.
 #[no_mangle]
 pub extern "C" fn mw_address_system_logits_ptr() -> *const f32 {
-    STATE.with(|s| {
-        s.borrow().engine.as_ref().map_or(core::ptr::null(), |e| {
-            if e.scratch.address_system_logits.is_empty() {
-                core::ptr::null()
-            } else {
-                e.scratch.address_system_logits.as_ptr()
-            }
-        })
-    })
+    mw_address_system_logits_ptr_for(DEFAULT_HANDLE)
 }
 
-/// Pointer to outcome logits (`num_outcomes` `f32`s), or null if absent.
+/// Pointer to outcome logits on the default handle (`0`), or null if absent.
 #[no_mangle]
 pub extern "C" fn mw_outcome_logits_ptr() -> *const f32 {
-    STATE.with(|s| {
-        s.borrow().engine.as_ref().map_or(core::ptr::null(), |e| {
-            if e.scratch.outcome_logits.is_empty() {
-                core::ptr::null()
-            } else {
-                e.scratch.outcome_logits.as_ptr()
-            }
-        })
-    })
+    mw_outcome_logits_ptr_for(DEFAULT_HANDLE)
 }
 
-/// Pointer to layer-2 grammar logits (`num_grammar_families` `f32`s), or null if absent.
+/// Pointer to layer-2 grammar logits on the default handle (`0`), or null if absent.
 #[no_mangle]
 pub extern "C" fn mw_grammar_logits_ptr() -> *const f32 {
-    STATE.with(|s| {
-        s.borrow().engine.as_ref().map_or(core::ptr::null(), |e| {
-            if e.scratch.grammar_logits.is_empty() {
-                core::ptr::null()
-            } else {
-                e.scratch.grammar_logits.as_ptr()
-            }
-        })
-    })
+    mw_grammar_logits_ptr_for(DEFAULT_HANDLE)
 }
 
-/// Pointer to semi-Markov span scores (`seq_len * max_span * span_types` `f32`s), or null if absent.
+/// Pointer to semi-Markov span scores on the default handle (`0`), or null if absent.
 #[no_mangle]
 pub extern "C" fn mw_span_scores_ptr() -> *const f32 {
-    STATE.with(|s| {
-        s.borrow().engine.as_ref().map_or(core::ptr::null(), |e| {
-            if e.scratch.span_scores.is_empty() {
-                core::ptr::null()
-            } else {
-                e.scratch.span_scores.as_ptr()
-            }
-        })
-    })
+    mw_span_scores_ptr_for(DEFAULT_HANDLE)
+}
+
+/// Pointer to sequence embedding on the default handle (`0`), or null if absent.
+#[no_mangle]
+pub extern "C" fn mw_embedding_ptr() -> *const f32 {
+    mw_embedding_ptr_for(DEFAULT_HANDLE)
+}
+
+/// Length (`f32` element count) of the embedding buffer on the default handle (`0`), or `0`.
+#[no_mangle]
+pub extern "C" fn mw_embedding_dim() -> u32 {
+    mw_embedding_dim_for(DEFAULT_HANDLE)
+}
+
+/// Pointer to per-token corruption logits on the default handle (`0`), or null if absent.
+#[no_mangle]
+pub extern "C" fn mw_corruption_logits_ptr() -> *const f32 {
+    mw_corruption_logits_ptr_for(DEFAULT_HANDLE)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::format::{
+        flags, tensor_id, DType, FORMAT_VERSION, HEADER_AND_CONFIG_BYTES, MAGIC, MAX_BYTE_CONVS,
+        TENSOR_ENTRY_BYTES,
+    };
     use crate::math::{
         dynamic_quantize_centered_i16, erf_f32, gelu_inplace, layer_norm_rows, softmax_inplace,
     };
     use crate::simd::{
         add_inplace_f32, dot_i16_i8, dot_i16_i8_x4, linear_qint8_prequant, vec_mat_qint8_prequant,
     };
+
+    struct SyntheticTensor {
+        id: u32,
+        index: u32,
+        dtype: DType,
+        scale: f32,
+        zero_point: i32,
+        dims: [u32; 3],
+        bytes: Vec<u8>,
+    }
+
+    struct SyntheticModelSpec {
+        seed: u32,
+        flags: u32,
+        hidden: usize,
+        num_layers: usize,
+        num_heads: usize,
+        intermediate: usize,
+        max_seq_len: usize,
+        byte_window: usize,
+        num_labels: usize,
+        include_classifier_tensors: bool,
+        embedding_dim: usize,
+        include_embedding_proj: bool,
+        num_corruption_classes: usize,
+        corruption_bottleneck_dim: usize,
+        include_locale_head: bool,
+    }
+
+    fn align16(n: usize) -> usize {
+        (n + 15) & !15
+    }
+
+    struct SyntheticBuilder {
+        rng: u32,
+        tensors: Vec<SyntheticTensor>,
+    }
+
+    impl SyntheticBuilder {
+        fn new(seed: u32) -> Self {
+            Self {
+                rng: seed.max(1),
+                tensors: Vec::new(),
+            }
+        }
+
+        fn next_u32(&mut self) -> u32 {
+            self.rng = self.rng.wrapping_add(0x6d2b_79f5);
+            let mut t = (self.rng ^ (self.rng >> 15)).wrapping_mul(1 | self.rng);
+            t = (t.wrapping_add((t ^ (t >> 7)).wrapping_mul(61 | t))) ^ t;
+            t ^ (t >> 14)
+        }
+
+        fn push_i8(&mut self, id: u32, index: u32, d0: usize, d1: usize, d2: usize) {
+            let len = d0 * d1.max(1) * d2.max(1);
+            let mut bytes = Vec::with_capacity(len);
+            for _ in 0..len {
+                let v = ((self.next_u32() % 61) as i32 - 30) as i8;
+                bytes.push(v as u8);
+            }
+            self.tensors.push(SyntheticTensor {
+                id,
+                index,
+                dtype: DType::I8,
+                scale: 0.01,
+                zero_point: 0,
+                dims: [d0 as u32, d1 as u32, d2 as u32],
+                bytes,
+            });
+        }
+
+        fn push_u8(&mut self, id: u32, index: u32, d0: usize, d1: usize) {
+            let len = d0 * d1;
+            let mut bytes = Vec::with_capacity(len);
+            for _ in 0..len {
+                bytes.push((96 + (self.next_u32() % 64)) as u8);
+            }
+            self.tensors.push(SyntheticTensor {
+                id,
+                index,
+                dtype: DType::U8,
+                scale: 0.01,
+                zero_point: 128,
+                dims: [d0 as u32, d1 as u32, 0],
+                bytes,
+            });
+        }
+
+        fn push_f32(&mut self, id: u32, index: u32, len: usize, constant: Option<f32>) {
+            let mut bytes = Vec::with_capacity(len * 4);
+            for _ in 0..len {
+                let v = constant
+                    .unwrap_or_else(|| ((self.next_u32() % 21) as i32 - 10) as f32 * 0.01);
+                bytes.extend_from_slice(&v.to_le_bytes());
+            }
+            self.tensors.push(SyntheticTensor {
+                id,
+                index,
+                dtype: DType::F32,
+                scale: 1.0,
+                zero_point: 0,
+                dims: [len as u32, 0, 0],
+                bytes,
+            });
+        }
+    }
+
+    fn build_synthetic_mwn1(spec: &SyntheticModelSpec) -> Vec<u8> {
+        let mut b = SyntheticBuilder::new(spec.seed);
+
+        let h = spec.hidden;
+        let inter = spec.intermediate;
+        let byte_vocab = 257usize;
+        let byte_embed = 16usize;
+        let conv_kernels = [1usize, 3usize];
+        let conv_out = [8usize, 8usize];
+        let stem_w = 16usize;
+        let rel_pos_max_dist = 4usize;
+        let num_locales = if spec.include_locale_head { 3usize } else { 0 };
+
+        b.push_u8(tensor_id::BYTE_EMBEDDINGS_WEIGHT, 0, byte_vocab, byte_embed);
+        for i in 0..conv_kernels.len() {
+            b.push_i8(
+                tensor_id::BYTE_CONV_WEIGHT,
+                i as u32,
+                conv_out[i],
+                conv_kernels[i],
+                byte_embed,
+            );
+            b.push_f32(tensor_id::BYTE_CONV_BIAS, i as u32, conv_out[i], None);
+        }
+        b.push_i8(tensor_id::BYTE_PROJ_WEIGHT, 0, h, stem_w, 0);
+        b.push_f32(tensor_id::BYTE_PROJ_BIAS, 0, h, None);
+        b.push_f32(tensor_id::INPUT_LN_WEIGHT, 0, h, Some(1.0));
+        b.push_f32(tensor_id::INPUT_LN_BIAS, 0, h, Some(0.0));
+
+        let has_rel_pos = (spec.flags & flags::REL_POS_BIAS) != 0;
+        for l in 0..spec.num_layers {
+            b.push_f32(tensor_id::BLOCK_LN1_WEIGHT, l as u32, h, Some(1.0));
+            b.push_f32(tensor_id::BLOCK_LN1_BIAS, l as u32, h, Some(0.0));
+            b.push_i8(tensor_id::BLOCK_ATTN_IN_PROJ_WEIGHT, l as u32, 3 * h, h, 0);
+            b.push_f32(tensor_id::BLOCK_ATTN_IN_PROJ_BIAS, l as u32, 3 * h, None);
+            if has_rel_pos {
+                b.push_u8(
+                    tensor_id::BLOCK_ATTN_REL_POS_BIAS,
+                    l as u32,
+                    2 * rel_pos_max_dist + 1,
+                    spec.num_heads,
+                );
+            }
+            b.push_i8(tensor_id::BLOCK_ATTN_OUT_PROJ_WEIGHT, l as u32, h, h, 0);
+            b.push_f32(tensor_id::BLOCK_ATTN_OUT_PROJ_BIAS, l as u32, h, None);
+            b.push_f32(tensor_id::BLOCK_LN2_WEIGHT, l as u32, h, Some(1.0));
+            b.push_f32(tensor_id::BLOCK_LN2_BIAS, l as u32, h, Some(0.0));
+            b.push_i8(tensor_id::BLOCK_FF0_WEIGHT, l as u32, inter, h, 0);
+            b.push_f32(tensor_id::BLOCK_FF0_BIAS, l as u32, inter, None);
+            b.push_i8(tensor_id::BLOCK_FF3_WEIGHT, l as u32, h, inter, 0);
+            b.push_f32(tensor_id::BLOCK_FF3_BIAS, l as u32, h, None);
+        }
+
+        b.push_f32(tensor_id::FINAL_LN_WEIGHT, 0, h, Some(1.0));
+        b.push_f32(tensor_id::FINAL_LN_BIAS, 0, h, Some(0.0));
+
+        if spec.include_locale_head {
+            b.push_i8(tensor_id::LOCALE_HEAD_WEIGHT, 0, num_locales, h, 0);
+            b.push_f32(tensor_id::LOCALE_HEAD_BIAS, 0, num_locales, None);
+            b.push_i8(tensor_id::LOCALE_FILM_WEIGHT, 0, 2 * h, h, 0);
+            b.push_f32(tensor_id::LOCALE_FILM_BIAS, 0, 2 * h, None);
+        }
+
+        if spec.include_classifier_tensors && spec.num_labels > 0 {
+            b.push_i8(tensor_id::CLASSIFIER_WEIGHT, 0, spec.num_labels, h, 0);
+            b.push_f32(tensor_id::CLASSIFIER_BIAS, 0, spec.num_labels, None);
+        }
+
+        if spec.include_embedding_proj && spec.embedding_dim > 0 {
+            b.push_i8(tensor_id::EMBEDDING_PROJ_WEIGHT, 0, spec.embedding_dim, h, 0);
+            b.push_f32(tensor_id::EMBEDDING_PROJ_BIAS, 0, spec.embedding_dim, None);
+        }
+
+        if (spec.flags & flags::CORRUPTION_HEAD) != 0 && spec.num_corruption_classes > 0 {
+            if spec.corruption_bottleneck_dim > 0 {
+                let bn = spec.corruption_bottleneck_dim;
+                b.push_i8(tensor_id::CORRUPTION_BOTTLENECK_WEIGHT, 0, bn, h, 0);
+                b.push_f32(tensor_id::CORRUPTION_BOTTLENECK_BIAS, 0, bn, None);
+                b.push_i8(
+                    tensor_id::CORRUPTION_HEAD_WEIGHT,
+                    0,
+                    spec.num_corruption_classes,
+                    bn,
+                    0,
+                );
+                b.push_f32(
+                    tensor_id::CORRUPTION_HEAD_BIAS,
+                    0,
+                    spec.num_corruption_classes,
+                    None,
+                );
+            } else {
+                b.push_i8(
+                    tensor_id::CORRUPTION_HEAD_WEIGHT,
+                    0,
+                    spec.num_corruption_classes,
+                    h,
+                    0,
+                );
+                b.push_f32(
+                    tensor_id::CORRUPTION_HEAD_BIAS,
+                    0,
+                    spec.num_corruption_classes,
+                    None,
+                );
+            }
+        }
+
+        let tensors = b.tensors;
+
+        let header_bytes = align16(HEADER_AND_CONFIG_BYTES + tensors.len() * TENSOR_ENTRY_BYTES);
+        let mut cursor = header_bytes;
+        let mut offsets = Vec::with_capacity(tensors.len());
+        for t in &tensors {
+            offsets.push(cursor);
+            cursor = align16(cursor + t.bytes.len());
+        }
+
+        let mut out = vec![0u8; cursor];
+        out[0..4].copy_from_slice(&MAGIC);
+        out[4..8].copy_from_slice(&FORMAT_VERSION.to_le_bytes());
+        out[8..12].copy_from_slice(&spec.flags.to_le_bytes());
+        out[12..16].copy_from_slice(&(header_bytes as u32).to_le_bytes());
+
+        let write_u32 = |buf: &mut [u8], idx: usize, val: u32| {
+            let off = 16 + idx * 4;
+            buf[off..off + 4].copy_from_slice(&val.to_le_bytes());
+        };
+        let write_f32 = |buf: &mut [u8], idx: usize, val: f32| {
+            let off = 16 + idx * 4;
+            buf[off..off + 4].copy_from_slice(&val.to_le_bytes());
+        };
+
+        write_u32(&mut out, 0, h as u32);
+        write_u32(&mut out, 1, spec.num_layers as u32);
+        write_u32(&mut out, 2, spec.num_heads as u32);
+        write_u32(&mut out, 3, inter as u32);
+        write_u32(&mut out, 4, spec.max_seq_len as u32);
+        write_u32(&mut out, 5, byte_vocab as u32);
+        write_u32(&mut out, 6, byte_embed as u32);
+        write_u32(&mut out, 7, spec.byte_window as u32);
+        write_u32(&mut out, 8, 256);
+        write_u32(&mut out, 9, conv_kernels.len() as u32);
+        for i in 0..MAX_BYTE_CONVS {
+            write_u32(&mut out, 10 + i, *conv_kernels.get(i).unwrap_or(&0) as u32);
+            write_u32(&mut out, 18 + i, *conv_out.get(i).unwrap_or(&0) as u32);
+        }
+        write_f32(&mut out, 33, 0.5);
+        write_u32(&mut out, 34, rel_pos_max_dist as u32);
+        write_u32(&mut out, 40, num_locales as u32);
+        write_u32(&mut out, 43, spec.num_labels as u32);
+        write_f32(&mut out, 47, 1e-5);
+        write_u32(&mut out, 48, tensors.len() as u32);
+        write_u32(&mut out, 49, spec.embedding_dim as u32);
+        write_u32(&mut out, 50, spec.num_corruption_classes as u32);
+        write_u32(&mut out, 51, spec.corruption_bottleneck_dim as u32);
+
+        for (i, t) in tensors.iter().enumerate() {
+            let base = HEADER_AND_CONFIG_BYTES + i * TENSOR_ENTRY_BYTES;
+            out[base..base + 4].copy_from_slice(&t.id.to_le_bytes());
+            out[base + 4..base + 8].copy_from_slice(&t.index.to_le_bytes());
+            out[base + 8..base + 12].copy_from_slice(&(t.dtype as u32).to_le_bytes());
+            out[base + 12..base + 16].copy_from_slice(&t.scale.to_le_bytes());
+            out[base + 16..base + 20].copy_from_slice(&t.zero_point.to_le_bytes());
+            out[base + 20..base + 24].copy_from_slice(&t.dims[0].to_le_bytes());
+            out[base + 24..base + 28].copy_from_slice(&t.dims[1].to_le_bytes());
+            out[base + 28..base + 32].copy_from_slice(&t.dims[2].to_le_bytes());
+            out[base + 32..base + 40].copy_from_slice(&(offsets[i] as u64).to_le_bytes());
+            out[base + 40..base + 48].copy_from_slice(&(t.bytes.len() as u64).to_le_bytes());
+            out[offsets[i]..offsets[i] + t.bytes.len()].copy_from_slice(&t.bytes);
+        }
+
+        out
+    }
+
+    fn load_into_handle(handle: u32, model_bytes: &[u8]) -> i32 {
+        let ptr = mw_stage_weights_for(handle, model_bytes.len());
+        assert!(!ptr.is_null());
+        unsafe {
+            core::ptr::copy_nonoverlapping(model_bytes.as_ptr(), ptr, model_bytes.len());
+        }
+        mw_commit_weights_for(handle)
+    }
+
+    fn stage_ascii_tokens(handle: u32, tokens: &[&str], byte_window: usize) {
+        let seq_len = tokens.len();
+        let byte_ptr = mw_byte_ids_ptr_for(handle);
+        let mask_ptr = mw_attn_mask_ptr_for(handle);
+        assert!(!byte_ptr.is_null());
+        assert!(!mask_ptr.is_null());
+        let byte_buf = unsafe { core::slice::from_raw_parts_mut(byte_ptr, seq_len * byte_window) };
+        let mask_buf = unsafe { core::slice::from_raw_parts_mut(mask_ptr, seq_len) };
+        byte_buf.fill(256);
+        mask_buf.fill(1);
+        for (u, tok) in tokens.iter().enumerate() {
+            for (b, &byte) in tok.as_bytes().iter().take(byte_window).enumerate() {
+                byte_buf[u * byte_window + b] = u16::from(byte);
+            }
+        }
+    }
 
     #[test]
     fn erf_and_gelu_match_reference() {
@@ -581,5 +1283,319 @@ mod tests {
         assert_eq!(mw_error_code(), error_code::INVALID_FORMAT);
         assert!(mw_error_len() > 0);
         mw_release();
+    }
+
+    #[test]
+    fn parser_retriever_parser_multi_handle_parity_is_bit_identical() {
+        let parser_bytes = build_synthetic_mwn1(&SyntheticModelSpec {
+            seed: 101,
+            flags: flags::REL_POS_BIAS | flags::LOCALE_HEAD,
+            hidden: 16,
+            num_layers: 2,
+            num_heads: 2,
+            intermediate: 32,
+            max_seq_len: 16,
+            byte_window: 8,
+            num_labels: 5,
+            include_classifier_tensors: true,
+            embedding_dim: 0,
+            include_embedding_proj: false,
+            num_corruption_classes: 0,
+            corruption_bottleneck_dim: 0,
+            include_locale_head: true,
+        });
+        let retriever_bytes = build_synthetic_mwn1(&SyntheticModelSpec {
+            seed: 202,
+            flags: flags::REL_POS_BIAS | flags::EMBEDDING_HEAD | flags::EMBEDDING_L2_NORM,
+            hidden: 16,
+            num_layers: 2,
+            num_heads: 2,
+            intermediate: 32,
+            max_seq_len: 16,
+            byte_window: 8,
+            num_labels: 0,
+            include_classifier_tensors: false,
+            embedding_dim: 8,
+            include_embedding_proj: true,
+            num_corruption_classes: 0,
+            corruption_bottleneck_dim: 0,
+            include_locale_head: false,
+        });
+
+        let h_parser = mw_alloc_handle();
+        let h_retriever = mw_alloc_handle();
+        assert_ne!(h_parser, DEFAULT_HANDLE);
+        assert_ne!(h_retriever, DEFAULT_HANDLE);
+        assert_ne!(h_parser, h_retriever);
+
+        assert_eq!(load_into_handle(h_parser, &parser_bytes), 0);
+        assert_eq!(load_into_handle(h_retriever, &retriever_bytes), 0);
+
+        // Verify handle isolation against legacy default handle staging + release.
+        let legacy_ptr = mw_stage_weights(parser_bytes.len());
+        unsafe {
+            core::ptr::copy_nonoverlapping(parser_bytes.as_ptr(), legacy_ptr, parser_bytes.len());
+        }
+        assert_eq!(mw_commit_weights(), 0);
+        mw_release();
+
+        // 1. Parser run #1.
+        let parser_tokens = ["15860", "NE", "One", "Microsoft", "Way"];
+        stage_ascii_tokens(h_parser, &parser_tokens, 8);
+        assert_eq!(
+            mw_infer_for(
+                h_parser,
+                parser_tokens.len() as u32,
+                0,
+                -1,
+                -1,
+                output_mask::ALL,
+            ),
+            0
+        );
+        let logits_1 = unsafe {
+            core::slice::from_raw_parts(mw_logits_ptr_for(h_parser), parser_tokens.len() * 5)
+        }
+        .to_vec();
+        let locale_1 =
+            unsafe { core::slice::from_raw_parts(mw_locale_logits_ptr_for(h_parser), 3) }.to_vec();
+        assert!(mw_embedding_ptr_for(h_parser).is_null());
+        assert_eq!(mw_embedding_dim_for(h_parser), 0);
+
+        // 2. Retriever embedding run on second handle.
+        assert!(mw_logits_ptr_for(h_retriever).is_null());
+        assert_eq!(mw_embedding_dim_for(h_retriever), 8);
+        let query_tokens = ["One", "Microwsoft", "Redmund"];
+        stage_ascii_tokens(h_retriever, &query_tokens, 8);
+        assert_eq!(
+            mw_embed_for(h_retriever, query_tokens.len() as u32, 0, -1, -1),
+            0
+        );
+        let emb_ptr = mw_embedding_ptr_for(h_retriever);
+        assert!(!emb_ptr.is_null());
+        let emb = unsafe { core::slice::from_raw_parts(emb_ptr, 8) };
+        let norm_sq: f32 = emb.iter().map(|v| v * v).sum();
+        assert!(
+            (norm_sq.sqrt() - 1.0).abs() < 1e-5,
+            "expected unit L2 norm, got {}",
+            norm_sq.sqrt()
+        );
+
+        // 3. Parser run #2 on the original handle after retriever execution.
+        stage_ascii_tokens(h_parser, &parser_tokens, 8);
+        assert_eq!(
+            mw_infer_for(
+                h_parser,
+                parser_tokens.len() as u32,
+                0,
+                -1,
+                -1,
+                output_mask::ALL,
+            ),
+            0
+        );
+        let logits_2 = unsafe {
+            core::slice::from_raw_parts(mw_logits_ptr_for(h_parser), parser_tokens.len() * 5)
+        }
+        .to_vec();
+        let locale_2 =
+            unsafe { core::slice::from_raw_parts(mw_locale_logits_ptr_for(h_parser), 3) }.to_vec();
+
+        let bits_1: Vec<u32> = logits_1.iter().map(|v| v.to_bits()).collect();
+        let bits_2: Vec<u32> = logits_2.iter().map(|v| v.to_bits()).collect();
+        assert_eq!(bits_1, bits_2);
+        assert_eq!(
+            locale_1.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+            locale_2.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+        );
+
+        // Dropping retriever must not disturb parser handle.
+        assert_eq!(mw_drop_handle(h_retriever), 0);
+        assert_eq!(mw_drop_handle(h_retriever), -1);
+        assert_eq!(mw_error_code(), error_code::INVALID_ARGUMENT);
+        assert_eq!(
+            mw_infer_for(
+                h_parser,
+                parser_tokens.len() as u32,
+                0,
+                -1,
+                -1,
+                output_mask::ALL,
+            ),
+            0
+        );
+        assert_eq!(mw_drop_handle(h_parser), 0);
+    }
+
+    #[test]
+    fn optional_classifier_validation_accepts_encoder_only_and_rejects_corrupt_parser() {
+        // Valid encoder-only model with mean-pooling directly (no projection tensors).
+        let mean_only = build_synthetic_mwn1(&SyntheticModelSpec {
+            seed: 303,
+            flags: flags::REL_POS_BIAS | flags::EMBEDDING_HEAD,
+            hidden: 16,
+            num_layers: 1,
+            num_heads: 2,
+            intermediate: 32,
+            max_seq_len: 16,
+            byte_window: 8,
+            num_labels: 0,
+            include_classifier_tensors: false,
+            embedding_dim: 0,
+            include_embedding_proj: false,
+            num_corruption_classes: 0,
+            corruption_bottleneck_dim: 0,
+            include_locale_head: false,
+        });
+        let h = mw_alloc_handle();
+        assert_eq!(load_into_handle(h, &mean_only), 0);
+        assert_eq!(mw_embedding_dim_for(h), 16);
+        assert!(mw_logits_ptr_for(h).is_null());
+        stage_ascii_tokens(h, &["Main", "St"], 8);
+        assert_eq!(mw_embed_for(h, 2, 0, -1, -1), 0);
+        let emb = unsafe { core::slice::from_raw_parts(mw_embedding_ptr_for(h), 16) };
+        assert!(emb.iter().all(|v| v.is_finite()));
+        assert_eq!(mw_drop_handle(h), 0);
+
+        // Corrupt parser declaring num_labels > 0 without classifier tensors MUST be rejected.
+        let corrupt_parser = build_synthetic_mwn1(&SyntheticModelSpec {
+            seed: 404,
+            flags: flags::REL_POS_BIAS,
+            hidden: 16,
+            num_layers: 1,
+            num_heads: 2,
+            intermediate: 32,
+            max_seq_len: 16,
+            byte_window: 8,
+            num_labels: 5,
+            include_classifier_tensors: false,
+            embedding_dim: 0,
+            include_embedding_proj: false,
+            num_corruption_classes: 0,
+            corruption_bottleneck_dim: 0,
+            include_locale_head: false,
+        });
+        assert!(ParsedModel::parse(&corrupt_parser).is_err());
+
+        // Corrupt encoder declaring projected embedding_dim != hidden_size without projection tensors MUST be rejected.
+        let corrupt_embed = build_synthetic_mwn1(&SyntheticModelSpec {
+            seed: 505,
+            flags: flags::REL_POS_BIAS | flags::EMBEDDING_HEAD,
+            hidden: 16,
+            num_layers: 1,
+            num_heads: 2,
+            intermediate: 32,
+            max_seq_len: 16,
+            byte_window: 8,
+            num_labels: 0,
+            include_classifier_tensors: false,
+            embedding_dim: 8,
+            include_embedding_proj: false,
+            num_corruption_classes: 0,
+            corruption_bottleneck_dim: 0,
+            include_locale_head: false,
+        });
+        assert!(ParsedModel::parse(&corrupt_embed).is_err());
+    }
+
+    #[test]
+    fn corruption_head_direct_and_bottleneck_preserve_bio_logits() {
+        let base_bytes = build_synthetic_mwn1(&SyntheticModelSpec {
+            seed: 707,
+            flags: flags::REL_POS_BIAS,
+            hidden: 16,
+            num_layers: 1,
+            num_heads: 2,
+            intermediate: 32,
+            max_seq_len: 16,
+            byte_window: 8,
+            num_labels: 5,
+            include_classifier_tensors: true,
+            embedding_dim: 0,
+            include_embedding_proj: false,
+            num_corruption_classes: 0,
+            corruption_bottleneck_dim: 0,
+            include_locale_head: false,
+        });
+        let direct_bytes = build_synthetic_mwn1(&SyntheticModelSpec {
+            seed: 707,
+            flags: flags::REL_POS_BIAS | flags::CORRUPTION_HEAD,
+            hidden: 16,
+            num_layers: 1,
+            num_heads: 2,
+            intermediate: 32,
+            max_seq_len: 16,
+            byte_window: 8,
+            num_labels: 5,
+            include_classifier_tensors: true,
+            embedding_dim: 0,
+            include_embedding_proj: false,
+            num_corruption_classes: 12,
+            corruption_bottleneck_dim: 0,
+            include_locale_head: false,
+        });
+        let bottleneck_bytes = build_synthetic_mwn1(&SyntheticModelSpec {
+            seed: 707,
+            flags: flags::REL_POS_BIAS | flags::CORRUPTION_HEAD,
+            hidden: 16,
+            num_layers: 1,
+            num_heads: 2,
+            intermediate: 32,
+            max_seq_len: 16,
+            byte_window: 8,
+            num_labels: 5,
+            include_classifier_tensors: true,
+            embedding_dim: 0,
+            include_embedding_proj: false,
+            num_corruption_classes: 12,
+            corruption_bottleneck_dim: 8,
+            include_locale_head: false,
+        });
+
+        let h_base = mw_alloc_handle();
+        let h_direct = mw_alloc_handle();
+        let h_bn = mw_alloc_handle();
+        assert_eq!(load_into_handle(h_base, &base_bytes), 0);
+        assert_eq!(load_into_handle(h_direct, &direct_bytes), 0);
+        assert_eq!(load_into_handle(h_bn, &bottleneck_bytes), 0);
+
+        let tokens = ["1600", "Pennsylvania", "Ave"];
+        for &h in &[h_base, h_direct, h_bn] {
+            stage_ascii_tokens(h, &tokens, 8);
+            assert_eq!(
+                mw_infer_for(h, tokens.len() as u32, 0, -1, -1, output_mask::ALL),
+                0
+            );
+        }
+
+        let base_logits =
+            unsafe { core::slice::from_raw_parts(mw_logits_ptr_for(h_base), tokens.len() * 5) };
+        let direct_logits =
+            unsafe { core::slice::from_raw_parts(mw_logits_ptr_for(h_direct), tokens.len() * 5) };
+        let bn_logits =
+            unsafe { core::slice::from_raw_parts(mw_logits_ptr_for(h_bn), tokens.len() * 5) };
+        assert_eq!(base_logits, direct_logits);
+        assert_eq!(base_logits, bn_logits);
+
+        assert!(mw_corruption_logits_ptr_for(h_base).is_null());
+        assert_eq!(mw_config_u32_for(h_direct, 21), 12);
+        assert_eq!(mw_config_u32_for(h_direct, 22), 0);
+        assert_eq!(mw_config_u32_for(h_bn, 21), 12);
+        assert_eq!(mw_config_u32_for(h_bn, 22), 8);
+
+        let direct_corr = unsafe {
+            core::slice::from_raw_parts(mw_corruption_logits_ptr_for(h_direct), tokens.len() * 12)
+        };
+        let bn_corr = unsafe {
+            core::slice::from_raw_parts(mw_corruption_logits_ptr_for(h_bn), tokens.len() * 12)
+        };
+        assert!(direct_corr.iter().all(|v| v.is_finite()));
+        assert!(bn_corr.iter().all(|v| v.is_finite()));
+        assert!(direct_corr.iter().any(|&v| v != 0.0));
+        assert!(bn_corr.iter().any(|&v| v != 0.0));
+
+        assert_eq!(mw_drop_handle(h_base), 0);
+        assert_eq!(mw_drop_handle(h_direct), 0);
+        assert_eq!(mw_drop_handle(h_bn), 0);
     }
 }

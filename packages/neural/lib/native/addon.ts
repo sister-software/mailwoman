@@ -34,6 +34,8 @@ export interface NativeAddonInferOutput {
 	outcomeLogits?: Float32Array | null
 	grammarLogits?: Float32Array | null
 	spanScores?: Float32Array | null
+	embedding?: Float32Array | null
+	corruptionLogits?: Float32Array | null
 }
 
 /**
@@ -54,6 +56,9 @@ export interface NativeEngineMeta {
 	readonly numGrammarFamilies: number
 	readonly maxSpan: number
 	readonly spanTypes: number
+	readonly embeddingDim?: number
+	readonly numCorruptionClasses?: number
+	readonly corruptionBottleneckDim?: number
 	readonly channelDims: readonly number[]
 	readonly scratchBytes: number
 }

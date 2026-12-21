@@ -209,6 +209,8 @@ export class NativeNeuralRunner implements NeuralRunner {
 			numOutcomes: meta.numOutcomes,
 			numGrammarFamilies: meta.numGrammarFamilies,
 			spanTypes: meta.spanTypes,
+			...(meta.embeddingDim != null ? { embeddingDim: meta.embeddingDim } : {}),
+			...(meta.numCorruptionClasses != null ? { numCorruptionClasses: meta.numCorruptionClasses } : {}),
 			channelDims,
 		}
 
@@ -402,6 +404,18 @@ export class NativeNeuralRunner implements NeuralRunner {
 				? { data: raw.spanScores, dims: [1, tensorSeqLen, state.maxSpan, state.summary.spanTypes] }
 				: undefined
 
+		const corruptionClasses = state.summary.numCorruptionClasses ?? 0
+
+		const corruptionLogits: OutputTensor | undefined =
+			(outputMask & NeuralWASMOutputMask.Corruption) !== 0 && raw.corruptionLogits && corruptionClasses > 0
+				? { data: raw.corruptionLogits, dims: [1, tensorSeqLen, corruptionClasses] }
+				: undefined
+
+		const embedding: OutputTensor | undefined =
+			(outputMask & NeuralWASMOutputMask.Embedding) !== 0 && raw.embedding
+				? { data: raw.embedding, dims: [1, raw.embedding.length] }
+				: undefined
+
 		return decodeInferOutput(
 			{
 				logits,
@@ -410,6 +424,8 @@ export class NativeNeuralRunner implements NeuralRunner {
 				...(outcomeLogits ? { outcomeLogits } : {}),
 				...(grammarLogits ? { grammarLogits } : {}),
 				...(spanScores ? { spanScores } : {}),
+				...(corruptionLogits ? { corruptionLogits } : {}),
+				...(embedding ? { embedding } : {}),
 			},
 			seqLen
 		)

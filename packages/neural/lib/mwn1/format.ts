@@ -65,6 +65,9 @@ export const MWN1Flag = {
 	LocaleHint: 1 << 6,
 	OutcomeHint: 1 << 7,
 	SpanScorer: 1 << 8,
+	EmbeddingHead: 1 << 9,
+	EmbeddingL2Norm: 1 << 10,
+	CorruptionHead: 1 << 11,
 } as const
 
 /**
@@ -139,6 +142,12 @@ export const MWN1TensorID = {
 	SpanEndProjBias: 67,
 	SpanTypeOutWeight: 68,
 	SpanTypeOutBias: 69,
+	EmbeddingProjWeight: 70,
+	EmbeddingProjBias: 71,
+	CorruptionBottleneckWeight: 72,
+	CorruptionBottleneckBias: 73,
+	CorruptionHeadWeight: 74,
+	CorruptionHeadBias: 75,
 } as const
 
 export type MWN1TensorIDValue = (typeof MWN1TensorID)[keyof typeof MWN1TensorID]
@@ -175,6 +184,9 @@ export interface MWN1Config {
 	maxSpan: number
 	spanTypes: number
 	layerNormEps: number
+	embeddingDim?: number
+	numCorruptionClasses?: number
+	corruptionBottleneckDim?: number
 }
 
 /**
@@ -271,6 +283,9 @@ export function packMWN1(config: MWN1Config, tensors: readonly MWN1TensorPayload
 	setU32(46, config.spanTypes)
 	setF32(47, config.layerNormEps)
 	setU32(48, tensors.length)
+	setU32(49, config.embeddingDim ?? 0)
+	setU32(50, config.numCorruptionClasses ?? 0)
+	setU32(51, config.corruptionBottleneckDim ?? 0)
 
 	for (let i = 0; i < tensors.length; i++) {
 		const tensor = tensors[i]!
@@ -409,6 +424,8 @@ export interface MWN1HeaderSummary {
 	readonly numOutcomes: number
 	readonly numGrammarFamilies: number
 	readonly spanTypes: number
+	readonly embeddingDim?: number
+	readonly numCorruptionClasses?: number
 	readonly channelDims: readonly number[]
 }
 
@@ -458,6 +475,12 @@ export function mwn1OutputWidth(summary: MWN1HeaderSummary, name: string): numbe
 				: null
 		case "span_scores":
 			return (summary.flags & MWN1Flag.SpanScorer) !== 0 && summary.spanTypes > 0 ? summary.spanTypes : null
+		case "embedding":
+			return (summary.embeddingDim ?? 0) > 0 ? summary.embeddingDim! : null
+		case "corruption_logits":
+			return (summary.flags & MWN1Flag.CorruptionHead) !== 0 && (summary.numCorruptionClasses ?? 0) > 0
+				? summary.numCorruptionClasses!
+				: null
 		default:
 			return null
 	}
