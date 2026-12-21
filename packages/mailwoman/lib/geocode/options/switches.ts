@@ -95,6 +95,25 @@ export interface GeocodeSwitches {
 	 * Refused under `MAILWOMAN_DATA_POLICY=no-share-alike` and `strict`.
 	 */
 	allowOSMStandardization: boolean
+	/**
+	 * Opt-in switch enabling the calibrated GBDT candidate ranker with explicit `no_match` abstention.
+	 *
+	 * Defaults to `false` until Checkpoint 3 passes.
+	 */
+	learnedRanker: boolean
+	/**
+	 * Opt-in switch enabling multi-handle `span-embed.mwn1` + `RBQ1` RaBitQ fallback retrieval.
+	 *
+	 * Defaults to `false` until Checkpoint 3 passes.
+	 */
+	neuralSpanRetrieval: boolean
+	/**
+	 * Opt-in switch enabling `CORRUPTION` head routing for fallback retrieval.
+	 *
+	 * A `CORRUPTION` flag selects fallback retrieval without authorizing rewrites.
+	 * Defaults to `false` until Checkpoint 3 passes.
+	 */
+	corruptionHeadRouting: boolean
 }
 
 /**
@@ -122,6 +141,9 @@ export const GEOCODE_SWITCH_DEFAULTS: Readonly<GeocodeSwitches> = {
 	sourceOrder: SOURCE_ORDER.RegistersFirst,
 	corroborateSources: false,
 	allowOSMStandardization: false,
+	learnedRanker: false,
+	neuralSpanRetrieval: false,
+	corruptionHeadRouting: false,
 }
 
 /**
@@ -225,5 +247,8 @@ export function geocodeSwitches(
 		sourceOrder,
 		corroborateSources: deps.corroborateSources ?? GEOCODE_SWITCH_DEFAULTS.corroborateSources,
 		allowOSMStandardization,
+		learnedRanker: deps.learnedRanker ?? GEOCODE_SWITCH_DEFAULTS.learnedRanker,
+		neuralSpanRetrieval: deps.neuralSpanRetrieval ?? GEOCODE_SWITCH_DEFAULTS.neuralSpanRetrieval,
+		corruptionHeadRouting: deps.corruptionHeadRouting ?? GEOCODE_SWITCH_DEFAULTS.corruptionHeadRouting,
 	}
 }

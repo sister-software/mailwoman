@@ -15,10 +15,12 @@ import type { ShapeExposureLookup } from "@mailwoman/core/geocode/shape-exposure
 import type { ChannelPins, MaskProfile } from "@mailwoman/core/pipeline"
 import { type DefaultCountrySource, type ResolverLookupCacheOptions, ScopeStrength } from "@mailwoman/core/resolver"
 import { DEFAULT_WEIGHTS_LOCALE } from "@mailwoman/neural/weights/families"
+import type { LearnedCandidateRankerArtifact } from "@mailwoman/resolver/ranking/learned-ranker"
 import type { PathBuilderLike } from "path-ts"
 import { z } from "zod"
 
 import { $public } from "#env"
+import type { LearnedSpanRetriever, SharedRetrievalCache } from "#geocode/correction/learned-routing"
 import { resolveDefaultSourceOrder, SOURCE_ORDERS } from "#geocode/options/source-order"
 import {
 	assertOSMStandardizationObligationsAccepted,
@@ -224,6 +226,32 @@ export const GeocodeSessionOptionsSchema = z.strictObject({
 	allowOSMStandardization: switchOption("allowOSMStandardization"),
 
 	/**
+	 * Opt-in switch enabling the calibrated GBDT candidate ranker with explicit `no_match` abstention.
+	 *
+	 * Defaults to `false` until Checkpoint 3 passes.
+	 */
+	learnedRanker: switchOption("learnedRanker"),
+
+	/**
+	 * Opt-in switch enabling multi-handle `span-embed.mwn1` + `RBQ1` RaBitQ fallback retrieval.
+	 *
+	 * Defaults to `false` until Checkpoint 3 passes.
+	 */
+	neuralSpanRetrieval: switchOption("neuralSpanRetrieval"),
+
+	/**
+	 * Opt-in switch enabling `CORRUPTION` head routing to decide whether fallback retrieval runs.
+	 *
+	 * Defaults to `false` until Checkpoint 3 passes.
+	 */
+	corruptionHeadRouting: switchOption("corruptionHeadRouting"),
+
+	/**
+	 * Optional path to a calibrated GBDT ranker JSON artifact, loaded when opted in.
+	 */
+	learnedRankerArtifactPath: z.string().optional(),
+
+	/**
 	 * A parent place that scopes every lookup, such as a borough, city, region or country.
 	 */
 	parentPlace: z
@@ -378,6 +406,21 @@ export interface GeocodeSessionProgramOptions {
 	 * when `resolverCache` is enabled.
 	 */
 	resolverCacheOptions?: ResolverLookupCacheOptions
+
+	/**
+	 * Preloaded calibrated GBDT candidate ranker artifact for Node, Worker, or browser runtimes.
+	 */
+	learnedRankerArtifact?: LearnedCandidateRankerArtifact | null
+
+	/**
+	 * Preloaded multi-handle `span-embed.mwn1` + `RBQ1` RaBitQ retriever for opt-in fallback routing.
+	 */
+	spanEmbedRetriever?: LearnedSpanRetriever | null
+
+	/**
+	 * Optional shared retrieval cache (automatically bypassed for private and BYOD contexts).
+	 */
+	sharedRetrievalCache?: SharedRetrievalCache | null
 }
 
 /**
@@ -417,6 +460,9 @@ export function createGeocodeSessionOptions(input: GeocodeSessionOptionsInput = 
 		profile,
 		shapeExposureLookup,
 		resolverCacheOptions,
+		learnedRankerArtifact,
+		spanEmbedRetriever,
+		sharedRetrievalCache,
 		...stated
 	} = input
 
@@ -442,5 +488,8 @@ export function createGeocodeSessionOptions(input: GeocodeSessionOptionsInput = 
 		...(profile ? { profile } : {}),
 		...(shapeExposureLookup ? { shapeExposureLookup } : {}),
 		...(resolverCacheOptions ? { resolverCacheOptions } : {}),
+		...(learnedRankerArtifact != null ? { learnedRankerArtifact } : {}),
+		...(spanEmbedRetriever != null ? { spanEmbedRetriever } : {}),
+		...(sharedRetrievalCache != null ? { sharedRetrievalCache } : {}),
 	}
 }
