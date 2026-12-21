@@ -17,6 +17,7 @@
  */
 
 import type { ParseTraceLike } from "@mailwoman/browser-runtime/types"
+import { ViterbiTrellis } from "@mailwoman/react/pipeline/ViterbiTrellis"
 import { POINT_QUERY_DESCRIPTIONS } from "@mailwoman/spatial/point/text"
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
@@ -261,6 +262,15 @@ export function LiveModelVisualizer({
 					{trace ? <ReadingsPanel trace={trace} /> : null}
 				</aside>
 			</div>
+
+			{trace ? (
+				<details className={styles.trellisSection} open>
+					<summary className={styles.trellisSummary}>Competing readings &amp; Viterbi decoder</summary>
+					<div className={styles.trellisBody}>
+						<ViterbiTrellis trace={trace} />
+					</div>
+				</details>
+			) : null}
 		</div>
 	)
 }

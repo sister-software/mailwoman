@@ -471,3 +471,23 @@
 	flex-direction: column;
 	gap: 0.25rem;
 }
+
+.trellisSection {
+	width: min(100%, 78rem);
+	margin: 0.5rem auto 0;
+	padding: 1rem 1.25rem;
+	border: 1px solid var(--ss-color-rule);
+	border-radius: calc(var(--ss-radius-tag) * 4);
+	background: var(--ss-color-background-surface);
+}
+
+.trellisSummary {
+	cursor: pointer;
+	font-weight: var(--ss-font-weight-bold);
+	font-size: var(--mw-font-size-subheadline);
+	color: var(--ss-color-content);
+}
+
+.trellisBody {
+	margin-top: 1rem;
+}
