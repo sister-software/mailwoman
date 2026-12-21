@@ -168,6 +168,7 @@ export async function recoverAddressPointFromUnresolvedLocality(
 		region?: string
 		positionPreference?: AddressPositionPreference
 		includePositions?: boolean
+		includeRecord?: boolean
 		formatMetadata: (hit: AddressPointHit) => Record<string, unknown>
 	}
 ): Promise<void> {
@@ -199,6 +200,7 @@ export async function recoverAddressPointFromUnresolvedLocality(
 				bbox: null,
 				...(scope.positionPreference ? { positionPreference: scope.positionPreference } : {}),
 				...(scope.includePositions ? { includePositions: true } : {}),
+				...(scope.includeRecord ? { includeRecord: true } : {}),
 			})
 
 			if (!hit) continue
@@ -228,6 +230,7 @@ export async function recoverAddressPointFromUnresolvedLocality(
 				bbox: null,
 				...(scope.positionPreference ? { positionPreference: scope.positionPreference } : {}),
 				...(scope.includePositions ? { includePositions: true } : {}),
+				...(scope.includeRecord ? { includeRecord: true } : {}),
 			})
 
 			if (!hit) continue
@@ -452,6 +455,7 @@ export async function probeAdjacentStreetTail(
 		subregion: string | undefined
 		positionPreference?: AddressPositionPreference
 		includePositions?: boolean
+		includeRecord?: boolean
 	}
 ): Promise<AddressPointHit | null> {
 	const tailNode = adjacentStreetTailNode(roots, pair.target, scope.directionalUnit)
@@ -487,6 +491,7 @@ export async function probeAdjacentStreetTail(
 		bbox: null,
 		...(scope.positionPreference ? { positionPreference: scope.positionPreference } : {}),
 		...(scope.includePositions ? { includePositions: true } : {}),
+		...(scope.includeRecord ? { includeRecord: true } : {}),
 	})
 }
 
@@ -585,6 +590,7 @@ export async function probeTrimmedStreetTailLocality(
 		subregion: string | undefined
 		positionPreference?: AddressPositionPreference
 		includePositions?: boolean
+		includeRecord?: boolean
 	}
 ): Promise<AddressPointHit | null> {
 	if (!scope.postcode) return null
@@ -596,6 +602,7 @@ export async function probeTrimmedStreetTailLocality(
 	const positionOpts = {
 		...(scope.positionPreference ? { positionPreference: scope.positionPreference } : {}),
 		...(scope.includePositions ? { includePositions: true } : {}),
+		...(scope.includeRecord ? { includeRecord: true } : {}),
 	}
 
 	for (const { street, locality } of candidates) {

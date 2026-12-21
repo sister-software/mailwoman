@@ -366,6 +366,14 @@ async function buildAddressLayerFixture(): Promise<{
 			postcode: "54304",
 			bbox: null,
 		},
+		{
+			street: "Blanchard Street",
+			number: "6840",
+			locality: "Wauwatosa",
+			near: { lat: 43.05, lon: -88 },
+			bbox: null,
+			includeRecord: true,
+		},
 	] as const
 
 	const expected = await Promise.all(queries.map((query) => nodeLookup.find(query)))

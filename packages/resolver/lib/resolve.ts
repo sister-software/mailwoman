@@ -316,10 +316,11 @@ class WOFResolver implements Resolver {
 		const ancestorsOf = this.#backend.ancestors?.bind(this.#backend)
 
 		const addressPointOptions =
-			opts.positionPreference || opts.includePositions
+			opts.positionPreference || opts.includePositions || opts.includeRecord
 				? {
 						...(opts.positionPreference ? { positionPreference: opts.positionPreference } : {}),
 						...(opts.includePositions ? { includePositions: true } : {}),
+						...(opts.includeRecord ? { includeRecord: true } : {}),
 					}
 				: undefined
 

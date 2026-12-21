@@ -837,7 +837,7 @@ test("GET /openapi.json: absent unless the caller passes the document metadata",
 	expect(res.status).toBe(404)
 })
 
-test("GET /openapi.json: documents all 10 native paths, and is not self-referenced", async () => {
+test("GET /openapi.json: documents all 11 native paths, and is not self-referenced", async () => {
 	const app = createMailwomanAPI(fullEngine, { docInfo: MAILWOMAN_API_DOC_INFO })
 
 	const res = await app.request("/openapi.json")
@@ -863,17 +863,21 @@ test("GET /openapi.json: documents all 10 native paths, and is not self-referenc
 			"/reload",
 			"/resolve",
 			"/reverse",
+			"/standardize",
 		].toSorted()
 	)
 
 	expect(doc.paths["/parse/batch"]?.post).toBeDefined()
 	expect(doc.paths["/reverse"]?.get).toBeDefined()
 	expect(doc.paths["/reverse"]?.post).toBeDefined()
+	expect(doc.paths["/standardize"]?.post).toBeDefined()
 	expect(doc.components?.schemas?.["ParseBatchRequest"]).toBeDefined()
 	expect(doc.components?.schemas?.["ParseBatchResponse"]).toBeDefined()
 	expect(doc.components?.schemas?.["ReverseRequest"]).toBeDefined()
 	expect(doc.components?.schemas?.["ReverseResponse"]).toBeDefined()
 	expect(doc.components?.schemas?.["ReversePlace"]).toBeDefined()
+	expect(doc.components?.schemas?.["StandardizeRequest"]).toBeDefined()
+	expect(doc.components?.schemas?.["StandardizeResponse"]).toBeDefined()
 	expect(doc.paths["/openapi.json"]).toBeUndefined()
 })
 

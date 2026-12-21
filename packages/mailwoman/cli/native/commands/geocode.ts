@@ -5,6 +5,7 @@
  * Native `mw geocode`: no React or Ink on the ordinary data path.
  */
 
+import { POSTAL_STANDARDS } from "@mailwoman/codex/address/standardize"
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { GeocodeProfile, type GeocodeResult } from "@mailwoman/core/geocode"
 import type { EngineCoverage } from "@mailwoman/core/license"
@@ -235,6 +236,18 @@ export const spec = {
 			default: defaults.includePositions,
 			description: "Attach ranked address-point positions candidates onto each GeocodeResult.",
 		},
+		"include-standardized": {
+			type: "boolean",
+			default: defaults.includeStandardized,
+			description:
+				"Attach the additive standardized projection with canonical register fields, postal formatting, provenance, and field corrections onto each GeocodeResult.",
+		},
+		"postal-standard": {
+			type: "string",
+			choices: [...POSTAL_STANDARDS],
+			description:
+				"Postal standardization profile used with --include-standardized: national, usps-pub28, afnor-nf-z-10-011, din-5008, or upu-s42.",
+		},
 		profile: {
 			type: "string",
 			choices: [GeocodeProfile.Functional, GeocodeProfile.Legal],
@@ -340,6 +353,11 @@ function formatText(result: GeocodeResult): string {
 
 	if (result.postcode) {
 		lines.push(`postcode:         ${result.postcode}`)
+	}
+
+	if (result.standardized) {
+		lines.push(`standardized_action: ${result.standardized.action}`)
+		lines.push(`standardized:        ${result.standardized.single_line}`)
 	}
 
 	if (result.hierarchy.length) {

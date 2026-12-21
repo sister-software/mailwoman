@@ -115,6 +115,12 @@ export interface MailwomanAPIOptions {
 	 * alongside native routes.
 	 */
 	ogc?: MailwomanAPIOGCOptions
+
+	/**
+	 * Optional `MAILWOMAN_DATA_POLICY` expression enforced at the HTTP boundary for
+	 * `allow_osm_standardization: true` requests.
+	 */
+	dataPolicy?: string | null
 }
 
 /**
@@ -202,6 +208,7 @@ export function createMailwomanAPI(engine: MailwomanAPIEngine, options: Mailwoma
 		batchMax: options.batchMax ?? DEFAULT_BATCH_MAX,
 		engine: options.engine,
 		osmProtection: options.osmProtection,
+		dataPolicy: options.dataPolicy,
 	})
 
 	const openAPIDocInfo = options.ogc ? mergeOGCDocInfo(options.docInfo, options.ogc.baseURL) : options.docInfo

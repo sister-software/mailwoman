@@ -9,7 +9,7 @@
  * answer into Earth's `ParseResult` view without downloading a model, FST or gazetteer database.
  */
 
-import type { GeocodeBiasPoint, GeocodeResponse } from "@mailwoman/api/operations/geocode/address"
+import type { GeocodeBiasPoint, GeocodeRequest, GeocodeResponse } from "@mailwoman/api/operations/geocode/address"
 import { type AddressTree, flattenTreeNodes } from "@mailwoman/core/decoder"
 import type { GeocodeCandidate } from "@mailwoman/core/geocode"
 import type { EngineStamp } from "@mailwoman/core/license"
@@ -124,7 +124,11 @@ export async function remoteGeocode(
 	apiOrClient: URL | MailwomanAPIClient,
 	input: string,
 	bias: readonly GeocodeBiasPoint[],
-	hooks: { onStage: (stage: number) => void },
+	hooks: {
+		onStage: (stage: number) => void
+		includeStandardized?: boolean
+		postalStandard?: GeocodeRequest["postal_standard"]
+	},
 	signal?: AbortSignal
 ): Promise<{ result: ParseResult; engine: EngineStamp | null }> {
 	const client = apiOrClient instanceof URL ? createMailwomanAPIClient({ apiURL: apiOrClient }) : apiOrClient
@@ -134,6 +138,8 @@ export async function remoteGeocode(
 		response = await client.geocode(input, {
 			bias,
 			includeTree: true,
+			...(hooks.includeStandardized ? { includeStandardized: true } : {}),
+			...(hooks.postalStandard ? { postalStandard: hooks.postalStandard } : {}),
 			onStage: hooks.onStage,
 			signal,
 		})
@@ -172,6 +178,7 @@ export async function remoteGeocode(
 			candidates,
 			fstActive: false,
 			fstProvenance: null,
+			...(response.standardized ? { standardized: response.standardized } : {}),
 		},
 		engine: response.engine ?? null,
 	}

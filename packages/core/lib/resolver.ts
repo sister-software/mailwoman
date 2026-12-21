@@ -109,6 +109,8 @@ export type {
 	AddressPointCandidate,
 	AddressPointHit,
 	AddressPointLookup,
+	AddressPointRecord,
+	AddressPointRecordName,
 	AddressPositionPreference,
 	InterpolatedPointHit,
 	InterpolationLookup,

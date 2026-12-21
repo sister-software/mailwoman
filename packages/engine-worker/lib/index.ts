@@ -41,6 +41,11 @@ export interface EngineWorkerEnv {
 	 * forwarded to gazetteer street and crossing lookups and landmark resolution.
 	 */
 	MAILWOMAN_SOURCE_ORDER?: string
+	/**
+	 * Optional data-license policy (`standard`, `strict`, or comma-separated `no-*` rules)
+	 * governing OpenStreetMap standardization requests.
+	 */
+	MAILWOMAN_DATA_POLICY?: string
 }
 
 /**
@@ -85,10 +90,14 @@ export default {
 				findCrossings: (query) => env.GAZETTEER.findCrossings(query),
 			},
 			...(sourceOrder ? { sourceOrder } : {}),
+			...(env.MAILWOMAN_DATA_POLICY != null ? { dataPolicy: env.MAILWOMAN_DATA_POLICY } : {}),
 			modelVersion: `v${mailwomanPackage.version}`,
 			dataVersions: DATA_VERSIONS,
 		})
 
-		return createMailwomanAPI(engine, { engine: ENGINE_STAMP }).fetch(request)
+		return createMailwomanAPI(engine, {
+			engine: ENGINE_STAMP,
+			...(env.MAILWOMAN_DATA_POLICY != null ? { dataPolicy: env.MAILWOMAN_DATA_POLICY } : {}),
+		}).fetch(request)
 	},
 } satisfies ExportedHandler<EngineWorkerEnv>

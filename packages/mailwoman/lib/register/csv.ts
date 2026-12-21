@@ -14,6 +14,7 @@ import { headerColumnIndex } from "@mailwoman/core/fs/delimited"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { makeDirectories, removePath } from "@mailwoman/core/fs/writers"
 import { createLayerManifestTable, LayerFreshnessPolicy, LayerTier, writeLayerManifest } from "@mailwoman/core/layers"
+import type { AddressPointRecordName } from "@mailwoman/core/resolver"
 import { isoDate } from "@mailwoman/core/utils"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { getCountryByAlpha2 } from "@mailwoman/registry/iso3166/records"
@@ -28,7 +29,6 @@ import { CSVSpliterator } from "spliterator"
 import { z } from "zod"
 
 import type { ColumnSelector, CustomAddressPointsColumnMap } from "#data/build/csv-database"
-import type { RegisterNameEntry } from "#register/shared"
 
 /**
  * Recognized standard CSV header layouts inferred when `--column-map` is omitted.
@@ -836,7 +836,7 @@ export async function buildLosslessRegisterDetailDB(
 					" "
 				)
 
-				const names: RegisterNameEntry[] = []
+				const names: AddressPointRecordName[] = []
 				const locality = pickCell(rawRow, cols.locality)
 				const district = pickCell(rawRow, cols.district)
 				const region = pickCell(rawRow, cols.region)

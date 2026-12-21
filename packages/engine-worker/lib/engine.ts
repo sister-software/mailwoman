@@ -33,6 +33,12 @@ import { applyAddressPoint, streetNumberPairs } from "@mailwoman/resolver/street
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import type { SourceOrder } from "mailwoman/geocode/options/source-order"
 import { extractGeocodeResult } from "mailwoman/geocode/result"
+import {
+	buildStandardizedProjection,
+	buildTreeFromComponents,
+	renderComponentInput,
+	validateStandardizationPolicy,
+} from "mailwoman/geocode/result/standardized"
 import { resolvedCountryOf } from "mailwoman/geocode/tree-reads"
 import { assembleStreetName } from "mailwoman/street/name-assembly"
 
@@ -128,6 +134,11 @@ export interface EngineWorkerEngineOptions {
 	sourceOrder?: SourceOrder
 
 	/**
+	 * Optional `MAILWOMAN_DATA_POLICY` expression enforced for `allowOSMStandardization: true`.
+	 */
+	dataPolicy?: string | null
+
+	/**
 	 * Fallback model version reported by `GET /health` before the pipeline loads on the first parse.
 	 */
 	modelVersion?: string
@@ -154,7 +165,12 @@ async function applyWorkerAddressPointLookup(
 	resolved: AddressTree,
 	addressPointLookup: EngineAddressPointLookup,
 	sourceOrder?: SourceOrder,
-	positionOptions?: { includePositions?: boolean; positionPreference?: AddressPositionPreference }
+	positionOptions?: {
+		includePositions?: boolean
+		positionPreference?: AddressPositionPreference
+		includeRecord?: boolean
+		excludeOSMSources?: boolean
+	}
 ): Promise<SourceCorroboration | null> {
 	if (hasStreetResolution(resolved.roots)) return null
 
@@ -188,7 +204,8 @@ async function applyWorkerAddressPointLookup(
 					country,
 					...(subdivision ? { subdivision } : {}),
 					...(!query.near && fallbackNear ? { near: fallbackNear } : {}),
-					...(sourceOrder ? { sourceOrder } : {}),
+					...(sourceOrder && !positionOptions?.excludeOSMSources ? { sourceOrder } : {}),
+					...(positionOptions?.excludeOSMSources ? { excludeOSMSources: true } : {}),
 				})
 
 				if (hit?.corroboration) {
@@ -351,6 +368,7 @@ export function createEngineWorkerEngine({
 	addressPointLookup,
 	streetLookup,
 	sourceOrder,
+	dataPolicy,
 	modelVersion,
 	dataVersions,
 }: EngineWorkerEngineOptions): MailwomanAPIEngine {
@@ -363,6 +381,97 @@ export function createEngineWorkerEngine({
 		loadedModelVersion = loaded.version
 
 		return loaded
+	}
+
+	async function resolveWorkerTree(
+		address: string,
+		tree: AddressTree,
+		opts: {
+			bias?: ReadonlyArray<{ lat: number; lon: number; weight?: number }>
+			parent?: { id: number; scope: "hard" | "soft" } | null
+			defaultCountry?: string | null
+			includePositions?: boolean
+			positionPreference?: AddressPositionPreference
+			includeStandardized?: boolean
+			postalStandard?: NonNullable<Parameters<typeof extractGeocodeResult>[2]>["postalStandard"]
+			allowOSMStandardization?: boolean
+			excludeOSMSources?: boolean
+		}
+	) {
+		const excludeOSM = opts.excludeOSMSources === true
+
+		const activeLandmarks = excludeOSM
+			? landmarkLayers.landmarks
+				? { landmarks: landmarkLayers.landmarks }
+				: {}
+			: landmarkLayers
+
+		const resolved = await resolver.resolveTree(tree, {
+			writtenInput: address,
+			...activeLandmarks,
+			...(sourceOrder && !excludeOSM ? { osmPlaceOrder: sourceOrder } : {}),
+			...(opts.bias?.length ? { bias: opts.bias.map((point) => ({ ...point })) } : {}),
+			...(opts.defaultCountry ? { defaultCountry: { country: opts.defaultCountry, source: "caller" } } : {}),
+			// A backend that can't read the parent's lineage makes the resolve throw rather than answer unscoped.
+			...(opts.parent ? { parentPlace: { id: opts.parent.id, source: "caller", strength: opts.parent.scope } } : {}),
+		})
+
+		let addressCorroboration: SourceCorroboration | null = null
+
+		if (addressPointLookup) {
+			const positionOptions =
+				opts.includePositions || opts.positionPreference || opts.includeStandardized || excludeOSM
+					? {
+							...(opts.includePositions ? { includePositions: true } : {}),
+							...(opts.positionPreference ? { positionPreference: opts.positionPreference } : {}),
+							...(opts.includeStandardized ? { includeRecord: true } : {}),
+							...(excludeOSM ? { excludeOSMSources: true } : {}),
+						}
+					: undefined
+
+			addressCorroboration = await applyWorkerAddressPointLookup(
+				resolved,
+				addressPointLookup,
+				sourceOrder,
+				positionOptions
+			)
+		}
+
+		let streetCorroboration: SourceCorroboration | null = null
+
+		if (streetLookup && !excludeOSM) {
+			try {
+				streetCorroboration = await applyWorkerStreetLookup(resolved, streetLookup, sourceOrder)
+			} catch {
+				// A transient street-table lookup error falls back to the admin resolution already on the tree.
+			}
+		}
+
+		const extracted = extractGeocodeResult(
+			address,
+			resolved,
+			opts.includeStandardized
+				? {
+						includeStandardized: true,
+						...(opts.postalStandard ? { postalStandard: opts.postalStandard } : {}),
+						allowOSMStandardization: Boolean(opts.allowOSMStandardization) && !excludeOSM,
+						...(opts.defaultCountry ? { country: opts.defaultCountry } : {}),
+					}
+				: undefined
+		)
+
+		const corroboration =
+			extracted.resolution_tier === "address_point"
+				? addressCorroboration
+				: extracted.resolution_tier === "intersection" || extracted.resolution_tier === "street"
+					? streetCorroboration
+					: null
+
+		if (corroboration && !extracted.corroboration) {
+			extracted.corroboration = corroboration
+		}
+
+		return { extracted, resolved }
 	}
 
 	return {
@@ -387,60 +496,62 @@ export function createEngineWorkerEngine({
 				)
 			}
 
+			validateStandardizationPolicy(Boolean(init.allowOSMStandardization), dataPolicy)
+
 			const tree = await (await loadPipeline()).parse(address)
 
-			const resolved = await resolver.resolveTree(tree, {
-				writtenInput: address,
-				...landmarkLayers,
-				...(sourceOrder ? { osmPlaceOrder: sourceOrder } : {}),
-				...(init.bias.length ? { bias: init.bias.map((point) => ({ ...point })) } : {}),
-				// A backend that can't read the parent's lineage makes the resolve throw rather than answer unscoped.
-				...(init.parent ? { parentPlace: { id: init.parent.id, source: "caller", strength: init.parent.scope } } : {}),
+			const { extracted } = await resolveWorkerTree(address, tree, {
+				bias: init.bias,
+				parent: init.parent,
+				includePositions: init.includePositions,
+				positionPreference: init.positionPreference,
+				includeStandardized: init.includeStandardized,
+				postalStandard: init.postalStandard,
+				allowOSMStandardization: init.allowOSMStandardization,
+				excludeOSMSources: init.excludeOSMSources,
 			})
 
-			let addressCorroboration: SourceCorroboration | null = null
-
-			if (addressPointLookup) {
-				const positionOptions =
-					init.includePositions || init.positionPreference
-						? {
-								...(init.includePositions ? { includePositions: true } : {}),
-								...(init.positionPreference ? { positionPreference: init.positionPreference } : {}),
-							}
-						: undefined
-
-				addressCorroboration = await applyWorkerAddressPointLookup(
-					resolved,
-					addressPointLookup,
-					sourceOrder,
-					positionOptions
-				)
-			}
-
-			let streetCorroboration: SourceCorroboration | null = null
-
-			if (streetLookup) {
-				try {
-					streetCorroboration = await applyWorkerStreetLookup(resolved, streetLookup, sourceOrder)
-				} catch {
-					// A transient street-table lookup error falls back to the admin resolution already on the tree.
-				}
-			}
-
-			const extracted = extractGeocodeResult(address, resolved)
-
-			const corroboration =
-				extracted.resolution_tier === "address_point"
-					? addressCorroboration
-					: extracted.resolution_tier === "intersection" || extracted.resolution_tier === "street"
-						? streetCorroboration
-						: null
-
-			if (corroboration && !extracted.corroboration) {
-				extracted.corroboration = corroboration
-			}
-
 			return { ...extracted, tree: init.includeTree ? tree : null }
+		},
+
+		standardize: async (input, init) => {
+			validateStandardizationPolicy(init.allowOSMStandardization, dataPolicy)
+
+			const trimmedAddress = input.address?.trim() ?? ""
+			const hasComponents = Boolean(input.components && Object.keys(input.components).length > 0)
+			const rawInput = trimmedAddress || (hasComponents ? renderComponentInput(input.components!, input.country) : "")
+
+			const tree =
+				!trimmedAddress && hasComponents
+					? buildTreeFromComponents(input.components!, rawInput)
+					: await (await loadPipeline()).parse(rawInput)
+
+			const { extracted, resolved } = await resolveWorkerTree(rawInput, tree, {
+				defaultCountry: input.country ?? null,
+				includeStandardized: true,
+				postalStandard: init.postalStandard,
+				allowOSMStandardization: init.allowOSMStandardization,
+				excludeOSMSources: !init.allowOSMStandardization,
+			})
+
+			const standardized =
+				extracted.standardized ??
+				buildStandardizedProjection(extracted, resolved, {
+					standard: init.postalStandard,
+					allowOSMStandardization: init.allowOSMStandardization,
+					...(input.country ? { country: input.country } : {}),
+				})
+
+			return {
+				...standardized,
+				input: rawInput,
+				parsed_components: extracted.components,
+				countryCode: extracted.countryCode,
+				lat: extracted.lat,
+				lon: extracted.lon,
+				resolution_tier: extracted.resolution_tier,
+				epistemic_status: extracted.epistemic_status,
+			}
 		},
 
 		health: async () => ({

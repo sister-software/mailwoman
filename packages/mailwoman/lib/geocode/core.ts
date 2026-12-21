@@ -13,6 +13,7 @@
  * Database access is injected via {@link RegionDatabaseResolver}.
  */
 
+import type { PostalStandard } from "@mailwoman/codex/address/standardize"
 import { placetypeMapForCountry } from "@mailwoman/codex/labels/placetype-map"
 import type { AddressTree } from "@mailwoman/core/decoder"
 import { decodeAsJSON, loneValueNode, walkNodes } from "@mailwoman/core/decoder"
@@ -73,6 +74,7 @@ import { applyOutcomeResult, outcomeHeadOrderOf, resolveOutcomeFor } from "#geoc
 import { applyPlusCodeOverride } from "#geocode/result/plus-code-override"
 import { resolveDirectPointQuery } from "#geocode/result/point-query"
 import { attachShapeExposureDiagnostic } from "#geocode/result/shape-exposure"
+import { attachStandardizedProjection } from "#geocode/result/standardized"
 import {
 	isCoarseGeocodeResult,
 	isFinerGeocodeResult,
@@ -302,6 +304,17 @@ export interface GeocodeDeps extends LayerDesignationRoutes, Partial<GeocodeSwit
 	 * and report `epistemic_status: "unresolved"`.
 	 */
 	profile?: GeocodeProfile
+	/**
+	 * Attaches `standardized` and requests canonical `detail.db` columns on address-point lookups.
+	 *
+	 * Defaults to `false` so single-hit lookups perform zero `detail.db` reads.
+	 */
+	includeStandardized?: boolean
+	/**
+	 * Postal standardization profile (`national`, `usps-pub28`, `afnor-nf-z-10-011`, `din-5008`, `upu-s42`)
+	 * applied when {@link includeStandardized} is true.
+	 */
+	postalStandard?: PostalStandard
 }
 
 /**
@@ -528,19 +541,19 @@ export async function geocodeAddress(
 		const direct = resolveDirectPointQuery(input, { profile: deps.profile })
 
 		if (direct) {
+			const emptyTree: AddressTree = { raw: input, roots: [] }
+
 			if (deps.shapeExposureIndex != null || deps.includeShapeExposure) {
 				const servedModel = (await classifierForInput(deps.classifier, input)).modelIdentity ?? null
 
-				attachShapeExposureDiagnostic(
-					direct,
-					{ raw: input, roots: [] },
-					{
-						index: deps.shapeExposureIndex ?? null,
-						servedModel,
-						defaultCountry: deps.defaultCountry ?? null,
-					}
-				)
+				attachShapeExposureDiagnostic(direct, emptyTree, {
+					index: deps.shapeExposureIndex ?? null,
+					servedModel,
+					defaultCountry: deps.defaultCountry ?? null,
+				})
 			}
+
+			attachStandardizedProjection(direct, emptyTree, deps)
 
 			return direct
 		}
@@ -577,6 +590,8 @@ export async function geocodeAddress(
 					defaultCountry: deps.defaultCountry ?? null,
 				})
 			}
+
+			attachStandardizedProjection(abstained, tree, deps)
 
 			return abstained
 		}
@@ -955,6 +970,7 @@ async function geocodeAddressOnce(
 		...(switches.diagnoseUnreachable ? { diagnoseUnreachable: true } : {}),
 		...(deps.positionPreference ? { positionPreference: deps.positionPreference } : {}),
 		...(deps.includePositions ? { includePositions: true } : {}),
+		...(deps.includeStandardized ? { includeRecord: true } : {}),
 		...(switches.allowOSMStandardization ? { allowOSMStandardization: true } : {}),
 	}
 
@@ -1193,6 +1209,8 @@ async function geocodeAddressOnce(
 			defaultCountry: deps.defaultCountry ?? null,
 		})
 	}
+
+	attachStandardizedProjection(result, resolved, { ...deps, allowOSMStandardization: switches.allowOSMStandardization })
 
 	return { result: trace.attach(result), streetFromNear: hasNearOnlyStreetTier(resolved) }
 }

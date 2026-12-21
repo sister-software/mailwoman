@@ -11,7 +11,14 @@
  */
 
 import { memoizeResettable } from "@mailwoman/core/async/memoize"
-import type { AddressPointLookup } from "@mailwoman/core/resolver"
+import type {
+	AddressLifecycleStatus,
+	AddressPointLookup,
+	AddressPointRecord,
+	NumberMatchKind,
+	PostcodeMatchKind,
+	StreetMatchKind,
+} from "@mailwoman/core/resolver"
 import { parseJSONStrict } from "@mailwoman/core/values/json"
 import { canonicalizeRouteKey, normalizeStreetForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { type LatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
@@ -200,6 +207,22 @@ export interface StreetResolution {
 	 * Publisher certification flag (`true` / `false`) when present on `detail.db`.
 	 */
 	certified?: boolean
+	/**
+	 * Key-match and lifecycle provenance forwarded from {@link AddressPointHit}.
+	 */
+	matchedNumber?: string
+	numberMatch?: NumberMatchKind
+	matchedStreet?: string
+	streetMatch?: StreetMatchKind
+	matchedStatus?: AddressLifecycleStatus
+	currentStreet?: string
+	postcodeMatch?: PostcodeMatchKind
+	neighborSuburb?: boolean
+	neighborSuburbDistanceKm?: number
+	/**
+	 * Full canonical register record read from `detail.db` when `includeRecord: true`.
+	 */
+	record?: AddressPointRecord
 }
 
 /**
@@ -223,6 +246,12 @@ export interface StreetResolveQuery {
 	 */
 	ancestorLocalities?: readonly string[]
 	extent?: LatLonBounds | null
+	/**
+	 * Requests full canonical `detail.db` columns so the caller can build a standardized projection.
+	 *
+	 * Defaults to `false` so single-hit lookups read zero `detail.db` chunks.
+	 */
+	includeRecord?: boolean
 }
 
 interface InterpLike {
@@ -265,6 +294,8 @@ export async function resolveStreet(
 			...(query.placeIDs?.length ? { placeIDs: query.placeIDs } : {}),
 			...(query.near ? { near: query.near } : {}),
 			bbox: query.bbox ?? null,
+			...(query.extent ? { extent: query.extent } : {}),
+			...(query.includeRecord ? { includeRecord: true } : {}),
 		})
 
 		if (hit && !(hit.lat === 0 && hit.lon === 0)) {
@@ -279,6 +310,16 @@ export async function resolveStreet(
 				...(hit.externalIDs && Object.keys(hit.externalIDs).length ? { externalIDs: hit.externalIDs } : {}),
 				...(hit.unitMatched !== undefined ? { unitMatched: hit.unitMatched } : {}),
 				...(hit.certified !== undefined ? { certified: hit.certified } : {}),
+				...(hit.matchedNumber != null ? { matchedNumber: hit.matchedNumber } : {}),
+				...(hit.numberMatch != null ? { numberMatch: hit.numberMatch } : {}),
+				...(hit.matchedStreet != null ? { matchedStreet: hit.matchedStreet } : {}),
+				...(hit.streetMatch != null ? { streetMatch: hit.streetMatch } : {}),
+				...(hit.matchedStatus != null ? { matchedStatus: hit.matchedStatus } : {}),
+				...(hit.currentStreet != null ? { currentStreet: hit.currentStreet } : {}),
+				...(hit.postcodeMatch != null ? { postcodeMatch: hit.postcodeMatch } : {}),
+				...(hit.neighborSuburb ? { neighborSuburb: true } : {}),
+				...(hit.neighborSuburbDistanceKm != null ? { neighborSuburbDistanceKm: hit.neighborSuburbDistanceKm } : {}),
+				...(hit.record ? { record: hit.record } : {}),
 			}
 		}
 
@@ -294,6 +335,8 @@ export async function resolveStreet(
 					...(query.subregion ? { subregion: query.subregion } : {}),
 					...(query.near ? { near: query.near } : {}),
 					bbox: query.bbox ?? null,
+					extent: query.extent,
+					...(query.includeRecord ? { includeRecord: true } : {}),
 				})
 
 				if (
@@ -316,6 +359,18 @@ export async function resolveStreet(
 							: {}),
 						...(candidate.unitMatched !== undefined ? { unitMatched: candidate.unitMatched } : {}),
 						...(candidate.certified !== undefined ? { certified: candidate.certified } : {}),
+						...(candidate.matchedNumber != null ? { matchedNumber: candidate.matchedNumber } : {}),
+						...(candidate.numberMatch != null ? { numberMatch: candidate.numberMatch } : {}),
+						...(candidate.matchedStreet != null ? { matchedStreet: candidate.matchedStreet } : {}),
+						...(candidate.streetMatch != null ? { streetMatch: candidate.streetMatch } : {}),
+						...(candidate.matchedStatus != null ? { matchedStatus: candidate.matchedStatus } : {}),
+						...(candidate.currentStreet != null ? { currentStreet: candidate.currentStreet } : {}),
+						...(candidate.postcodeMatch != null ? { postcodeMatch: candidate.postcodeMatch } : {}),
+						...(candidate.neighborSuburb ? { neighborSuburb: true } : {}),
+						...(candidate.neighborSuburbDistanceKm != null
+							? { neighborSuburbDistanceKm: candidate.neighborSuburbDistanceKm }
+							: {}),
+						...(candidate.record ? { record: candidate.record } : {}),
 					}
 				}
 			}

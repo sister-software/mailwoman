@@ -71,6 +71,7 @@ import {
 	OSM_POI_DATABASE_KEY,
 	OSM_STREET_TABLE_KEY,
 	polygonsDatabaseKey,
+	readAddressPointDetailStats,
 	readCandidateDatabaseStats,
 	resolveOptionalService,
 	STREET_INDEX_KEY,
@@ -417,6 +418,13 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 	 */
 	readStats() {
 		return readCandidateDatabaseStats()
+	}
+
+	/**
+	 * Reports aggregate R2 read counters for opened address-point `detail.db` handles in this isolate.
+	 */
+	readAddressPointDetailStats() {
+		return readAddressPointDetailStats()
 	}
 
 	/**

@@ -46,7 +46,7 @@ import {
 import type { ComponentTag } from "@mailwoman/codex/component"
 import type { EngineStamp } from "@mailwoman/core/license"
 import { OutcomeRequestError } from "@mailwoman/core/resolver/outcome"
-import { OSMStandardizationRefusedError } from "@mailwoman/license/refusals"
+import { assertOSMStandardizationAccepted, OSMStandardizationRefusedError } from "@mailwoman/license/refusals"
 
 import type { MailwomanAPIEngine, ReverseInit } from "#engine"
 import { MAX_REVERSE_LAYERS, MAX_REVERSE_LIMIT } from "#input-limits"
@@ -62,6 +62,7 @@ import { RetrieveHealthOperation } from "#operations/retrieve/health"
 import { RetrieveMetricsOperation } from "#operations/retrieve/metrics"
 import { ReverseGeocodeOperation } from "#operations/reverse/point"
 import { ReverseGeocodeQueryOperation } from "#operations/reverse/query"
+import { type EngineStandardizeResponse, StandardizeAddressOperation } from "#operations/standardize-address"
 import { reportSupport } from "#support"
 
 /**
@@ -99,6 +100,12 @@ export interface RegisterMailwomanAPIRoutesOptions {
 	 * for OpenStreetMap-sourced results.
 	 */
 	osmProtection?: OSMProtectionOptions
+
+	/**
+	 * Optional `MAILWOMAN_DATA_POLICY` expression enforced at the HTTP boundary for
+	 * `allow_osm_standardization: true` requests.
+	 */
+	dataPolicy?: string | null
 }
 
 /**
@@ -169,6 +176,7 @@ export function registerMailwomanAPIRoutes(
 
 	const excludeOSMFromBatch = osmProtection?.excludeFromBatch !== false
 	const clientKeyOf = osmProtection?.clientKey ?? resolveClientKey
+	const dataPolicy = options.dataPolicy ?? null
 
 	app.openapi(toHonoRoute(ParseAddressQueryOperation), async (c) => {
 		if (!engine.parse) return c.json({ error: "parse not implemented", detail: null }, 501)
@@ -285,11 +293,26 @@ export function registerMailwomanAPIRoutes(
 				position_preference,
 				profile,
 				allow_osm_standardization,
+				include_standardized,
+				postal_standard,
 			} = c.req.valid("json")
 
 			const trimmed = address.trim()
 
 			if (!trimmed) return c.json({ error: "address is required", detail: null }, 400)
+
+			if (allow_osm_standardization && dataPolicy != null) {
+				try {
+					assertOSMStandardizationAccepted(true, dataPolicy)
+				} catch (error) {
+					if (error instanceof OSMStandardizationRefusedError) {
+						return c.json({ error: "osm_standardization_refused", detail: error.message }, 403)
+					}
+
+					throw error
+				}
+			}
+
 			const t0 = performance.now()
 
 			return engine
@@ -304,6 +327,8 @@ export function registerMailwomanAPIRoutes(
 					...(position_preference ? { positionPreference: position_preference } : {}),
 					...(profile !== "functional" ? { profile } : {}),
 					...(allow_osm_standardization ? { allowOSMStandardization: true } : {}),
+					...(include_standardized ? { includeStandardized: true } : {}),
+					...(postal_standard ? { postalStandard: postal_standard } : {}),
 					signal: c.req.raw.signal,
 				})
 				.then((result) => {
@@ -375,6 +400,252 @@ export function registerMailwomanAPIRoutes(
 		(result, c) => {
 			if (!result.success) {
 				return c.json({ error: "address is required", detail: null }, 400)
+			}
+
+			return undefined
+		}
+	)
+
+	app.openapi(
+		toHonoRoute(StandardizeAddressOperation),
+		async (c) => {
+			if (!engine.standardize && !engine.geocode) {
+				return geocoderUnavailableError(c)
+			}
+
+			const {
+				address,
+				components: rawComponents,
+				country: rawCountry,
+				postal_standard,
+				input_mode,
+				allow_osm_standardization,
+			} = c.req.valid("json")
+
+			const trimmedAddress = address?.trim() ?? ""
+			const dict = rawComponents ? toComponentDict(rawComponents) : undefined
+			const hasComponents = Boolean(dict && Object.keys(dict).length > 0)
+
+			if (!trimmedAddress && !hasComponents) {
+				return c.json({ error: "either address or non-empty components is required", detail: null }, 400)
+			}
+
+			if (allow_osm_standardization && dataPolicy != null) {
+				try {
+					assertOSMStandardizationAccepted(true, dataPolicy)
+				} catch (error) {
+					if (error instanceof OSMStandardizationRefusedError) {
+						return c.json({ error: "osm_standardization_refused", detail: error.message }, 403)
+					}
+
+					throw error
+				}
+			}
+
+			const countryHint = rawCountry?.trim().toUpperCase() || undefined
+			const t0 = performance.now()
+
+			try {
+				let response: EngineStandardizeResponse
+
+				if (engine.standardize) {
+					response = await engine.standardize(
+						{
+							...(trimmedAddress ? { address: trimmedAddress } : {}),
+							...(hasComponents ? { components: dict } : {}),
+							...(countryHint ? { country: countryHint } : {}),
+						},
+						{
+							inputMode: input_mode,
+							postalStandard: postal_standard,
+							allowOSMStandardization: allow_osm_standardization,
+							signal: c.req.raw.signal,
+						}
+					)
+				} else {
+					const renderedInput =
+						trimmedAddress ||
+						(countryHint ? formatAddress(dict!, countryHint, { singleLine: false }).trim() : "") ||
+						Object.values(dict!).join(" ")
+
+					const geocoded = await engine.geocode!(renderedInput, {
+						inputMode: input_mode,
+						bias: [],
+						parent: null,
+						includeTree: false,
+						includeStandardized: true,
+						postalStandard: postal_standard,
+						allowOSMStandardization: allow_osm_standardization,
+						excludeOSMSources: !allow_osm_standardization,
+						signal: c.req.raw.signal,
+					})
+
+					if (geocoded.standardized) {
+						response = {
+							...geocoded.standardized,
+							input: renderedInput,
+							parsed_components: geocoded.components,
+							countryCode: geocoded.countryCode,
+							lat: geocoded.lat,
+							lon: geocoded.lon,
+							resolution_tier: geocoded.resolution_tier,
+							epistemic_status: geocoded.epistemic_status,
+						}
+					} else {
+						const fallbackCountry = geocoded.countryCode ?? countryHint ?? ""
+						const fallbackDict = hasComponents ? dict! : toComponentDict(geocoded.components as Record<string, string>)
+						const std = standardizeComponents(fallbackDict, fallbackCountry, { standard: postal_standard })
+
+						const stdSingle = standardizeComponents(fallbackDict, fallbackCountry, {
+							standard: postal_standard,
+							singleLine: true,
+						})
+
+						const provenance = Object.fromEntries(
+							Object.keys(std.components).map((tag) => [
+								tag,
+								std.changes.some((change) => change.field === tag) ? ("formatted" as const) : ("input" as const),
+							])
+						)
+
+						response = {
+							action: "ABSTAIN",
+							basis: "input_only",
+							components: std.components,
+							formatted: std.formatted,
+							single_line: stdSingle.formatted,
+							lines: [...std.lines],
+							standard: std.resolvedStandard,
+							field_provenance: provenance,
+							corrections: [],
+							formatting_changes: std.changes.map((change) => ({
+								field: change.field,
+								from: change.before,
+								to: change.after,
+								reason: change.reason,
+							})),
+							issues: std.issues.map((issue) => ({ ...issue })),
+							source_text_disagreement: false,
+							record_source: null,
+							input: renderedInput,
+							parsed_components: geocoded.components,
+							countryCode: geocoded.countryCode,
+							lat: geocoded.lat,
+							lon: geocoded.lon,
+							resolution_tier: geocoded.resolution_tier,
+							epistemic_status: geocoded.epistemic_status,
+						}
+					}
+				}
+
+				// Defense-in-depth: never leak OSM-derived corrections or record sources when disallowed.
+				if (!allow_osm_standardization && resultHasCorrectionOSMSource({ standardized: response })) {
+					const fallbackCountry = response.countryCode ?? countryHint ?? ""
+
+					const fallbackDict = hasComponents
+						? dict!
+						: toComponentDict(response.parsed_components as Record<string, string>)
+
+					const std = standardizeComponents(fallbackDict, fallbackCountry, { standard: postal_standard })
+
+					const stdSingle = standardizeComponents(fallbackDict, fallbackCountry, {
+						standard: postal_standard,
+						singleLine: true,
+					})
+
+					response = {
+						...response,
+						action: "ABSTAIN",
+						basis: "input_only",
+						components: std.components,
+						formatted: std.formatted,
+						single_line: stdSingle.formatted,
+						lines: [...std.lines],
+						standard: std.resolvedStandard,
+						corrections: [],
+						formatting_changes: std.changes.map((change) => ({
+							field: change.field,
+							from: change.before,
+							to: change.after,
+							reason: change.reason,
+						})),
+						issues: [
+							...std.issues.map((issue) => ({ ...issue })),
+							{
+								code: "osm_standardization_disallowed",
+								message:
+									"Backing record is sourced from OpenStreetMap (ODbL-1.0); set allow_osm_standardization: true to enable OSM-assisted standardization.",
+							},
+						],
+						source_text_disagreement: false,
+						record_source: null,
+					}
+				}
+
+				const usesOSM = resultUsesOSMSource({ standardized: response })
+
+				if (usesOSM) {
+					const clientKey = clientKeyOf(c)
+
+					if (osmRateLimiter) {
+						const decision = osmRateLimiter.consume(clientKey)
+
+						c.header(OSM_RATE_LIMIT_REMAINING_HEADER, String(decision.windowRemaining))
+						c.header(OSM_QUOTA_REMAINING_HEADER, String(decision.dayRemaining))
+
+						if (!decision.allowed) {
+							recordTimed(performance.now() - t0, "osm_rate_limited")
+							recordOSMEvent(decision.reason === "daily_quota" ? "quota_exceeded" : "rate_limited")
+							c.header("Retry-After", String(decision.retryAfterSeconds))
+
+							const errorCode =
+								decision.reason === "daily_quota" ? "osm daily quota exceeded" : "osm rate limit exceeded"
+
+							const detail =
+								decision.reason === "daily_quota"
+									? "per-key daily quota for OpenStreetMap-sourced results exceeded; bulk users can build a local database with @mailwoman/osm"
+									: "per-key rate limit for OpenStreetMap-sourced results exceeded; retry after the Retry-After interval"
+
+							return c.json({ error: errorCode, detail }, 429)
+						}
+					}
+
+					if (osmEnumerationDetector) {
+						const enumeration = osmEnumerationDetector.observe(clientKey, {
+							countryCode: response.countryCode,
+							components: response.parsed_components,
+						})
+
+						if (enumeration.flagged) {
+							recordOSMEvent("enumeration_flagged")
+						}
+					}
+
+					attachOSMAttributionHeaders(c, response.record_source?.release ?? null)
+					recordOSMEvent("served")
+				}
+
+				recordTimed(performance.now() - t0, response.resolution_tier ?? "standardize")
+
+				const body = {
+					...response,
+					...(usesOSM ? { attribution: OPENSTREETMAP_ATTRIBUTION } : {}),
+				}
+
+				return c.json(withEngineStamp(body, stamp), 200)
+			} catch (error) {
+				recordTimed(performance.now() - t0, "error")
+
+				if (error instanceof OSMStandardizationRefusedError) {
+					return c.json({ error: "osm_standardization_refused", detail: error.message }, 403)
+				}
+
+				throw error
+			}
+		},
+		(result, c) => {
+			if (!result.success) {
+				return c.json({ error: "either address or non-empty components is required", detail: null }, 400)
 			}
 
 			return undefined

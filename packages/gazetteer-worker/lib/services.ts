@@ -451,3 +451,30 @@ export function gazetteerScope(env: GazetteerWorkerEnv): ServiceRegistry {
 export async function readCandidateDatabaseStats(): Promise<R2DatabaseStats | null> {
 	return isolateCache.candidateDatabase.isOpened ? isolateCache.candidateDatabase.stats() : null
 }
+
+/**
+ * Aggregate R2 read counters across all opened address-point `detail.db` caches in this isolate.
+ *
+ * Returns zero requests and zero bytes while every single-hit address lookup stays on `lookup.db`.
+ */
+export function readAddressPointDetailStats(): {
+	openedDatabases: number
+	requests: number
+	bytes: number
+} {
+	let openedDatabases = 0
+	let requests = 0
+	let bytes = 0
+
+	for (const [key, dbCache] of isolateCache.addressPoints.databases) {
+		if (!key.includes(":detail:") || !dbCache.isOpened) continue
+
+		const stats = dbCache.stats()
+
+		openedDatabases++
+		requests += stats.requests
+		bytes += stats.bytes
+	}
+
+	return { openedDatabases, requests, bytes }
+}

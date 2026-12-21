@@ -1381,4 +1381,248 @@ describe("openAddressLayerLookup", () => {
 
 		expect(await lookup.find({ ...bellevueQuery, street: "Far Rd", number: "999" })).toBeNull()
 	})
+
+	it("performs zero detail.db opens/queries on default single-hit lookups and populates canonical AddressPointHit.record when includeRecord is true", async () => {
+		await using dir = await temporaryDirectory("address-point-include-record-")
+
+		const streetKey = normalizeStreetForKey("Northeast ONE MICROSOFT Way")
+
+		const makeRec = (overrides: Partial<AddressRecord>): AddressRecord => {
+			const rawStreet = overrides.streetRaw ?? "Northeast ONE MICROSOFT Way"
+			const normalizedStreet = overrides.streetKey ?? normalizeStreetForKey(rawStreet)
+			const normalizedRoute = overrides.routeKey ?? canonicalizeRouteKey(normalizedStreet)
+
+			return {
+				source: "usgov-nad",
+				sourceRecordID: "NAD-1197343",
+				country: "US",
+				subdivision: "US-WA",
+				number: "15860",
+				unit: null,
+				streetRaw: rawStreet,
+				streetKey: normalizedStreet,
+				routeKey: normalizedRoute,
+				postcode: "98052",
+				names: [
+					{
+						level: "locality",
+						form: AddressNameForm.Written,
+						value: "City of Redmond",
+						key: normalizeLocalityForKey("City of Redmond"),
+					},
+					{
+						level: "locality",
+						form: AddressNameForm.Bare,
+						value: "Redmond",
+						key: normalizeLocalityForKey("Redmond"),
+					},
+					{
+						level: "locality",
+						form: AddressNameForm.Postal,
+						value: "REDMOND",
+						key: normalizeLocalityForKey("REDMOND"),
+					},
+					{
+						level: "region",
+						form: AddressNameForm.Written,
+						value: "WA",
+						key: normalizeLocalityForKey("WA"),
+					},
+				],
+				adminCode: "5357535",
+				lat: 47.640115,
+				lon: -122.128886,
+				placement: "Structure - Rooftop",
+				authority: "co.king.wa.us",
+				status: "current",
+				...overrides,
+			}
+		}
+
+		await buildAddressLayer({
+			records: stream([
+				// Single-hit Redmond record (no external_ids on usgov-nad, matching production US layers).
+				makeRec({ streetKey }),
+				// Separate source carrying external_ids and superseded lifecycle metadata.
+				makeRec({
+					source: "os-addressbase:us",
+					sourceRecordID: "UPRN-9001",
+					number: "900",
+					streetRaw: "Legacy Way",
+					postcode: "98052",
+					status: "retired",
+					supersededBy: "Modern Way",
+					externalIDs: { uprn: "UPRN-9001" },
+				}),
+				// Multi-source disagreeing postcode on the same locality key.
+				makeRec({
+					source: "usgov-nad",
+					sourceRecordID: "NAD-DISAGREE-1",
+					number: "500",
+					streetRaw: "Main St",
+					postcode: "98052",
+				}),
+				makeRec({
+					source: "openaddresses:us/wa/king",
+					sourceRecordID: "OA-DISAGREE-2",
+					number: "500",
+					streetRaw: "Main St",
+					postcode: "98053",
+				}),
+				// Multi-source agreeing abbreviation (`Oak St` vs `Oak Street`, same postcode).
+				makeRec({
+					source: "usgov-nad",
+					sourceRecordID: "NAD-AGREE-1",
+					number: "600",
+					streetRaw: "Oak St",
+					postcode: "98052",
+				}),
+				makeRec({
+					source: "openaddresses:us/wa/king",
+					sourceRecordID: "OA-AGREE-2",
+					number: "600",
+					streetRaw: "Oak Street",
+					postcode: "98052",
+				}),
+			]),
+			sources: new Map([
+				["usgov-nad", { license: "LicenseRef-USGov-Public-Domain", authority: "co.king.wa.us" }],
+				["openaddresses:us/wa/king", { license: "CC-BY-4.0", authority: null }],
+				["os-addressbase:us", { license: "CC0-1.0", authority: "Test Register" }],
+			]),
+			manifest: {
+				name: "addresses-us-wa",
+				version: "2026-12-21",
+				tier: LayerTier.Shipped,
+				license: "LicenseRef-US-Mixed",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "test",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-21T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		using lookupDB = new DatabaseClient<unknown>(dir.path("lookup.db"), { readOnly: true })
+		using detailDB = new DatabaseClient<unknown>(dir.path("detail.db"), { readOnly: true })
+		const rawDetailRunner = localAddressStatementRunner(detailDB)
+		const detailSQLCalls: string[] = []
+
+		const openDetailSpy = vi.fn(async () => ({
+			query: async <Row>(sql: string, parameters: readonly (string | number)[]): Promise<Row[]> => {
+				detailSQLCalls.push(sql)
+
+				return rawDetailRunner.query<Row>(sql, parameters)
+			},
+		}))
+
+		const lookup = new AddressKeyPointLookup(localAddressStatementRunner(lookupDB), {
+			country: "US",
+			detail: openDetailSpy,
+		})
+
+		// Default single-hit lookup (includeRecord omitted and explicit false) makes zero detail.db opens or queries.
+		const defaultHit = await lookup.find({
+			street: "NE ONE MICROSOFT WAY",
+			number: "15860",
+			locality: "Redmond",
+			bbox: null,
+		})
+
+		expect(defaultHit?.lat).toBeCloseTo(47.640115, 5)
+		expect(defaultHit?.record).toBeUndefined()
+		expect(openDetailSpy).toHaveBeenCalledTimes(0)
+		expect(detailSQLCalls).toHaveLength(0)
+
+		const explicitFalseHit = await lookup.find({
+			street: "NE ONE MICROSOFT WAY",
+			number: "15860",
+			locality: "Redmond",
+			bbox: null,
+			includeRecord: false,
+		})
+
+		expect(explicitFalseHit?.record).toBeUndefined()
+		expect(openDetailSpy).toHaveBeenCalledTimes(0)
+		expect(detailSQLCalls).toHaveLength(0)
+
+		// With includeRecord: true, opens detail.db once and runs a single SELECT query (plus one pragma_table_info check).
+		const withRecord = await lookup.find({
+			street: "NE ONE MICROSOFT WAY",
+			number: "15860",
+			locality: "Redmond",
+			bbox: null,
+			includeRecord: true,
+		})
+
+		expect(openDetailSpy).toHaveBeenCalledTimes(1)
+
+		const addressSelects = detailSQLCalls.filter((sql) => sql.includes("FROM address"))
+
+		expect(addressSelects).toHaveLength(1)
+		expect(withRecord?.postcode).toBe("98052")
+		expect(withRecord?.localityNorm).toBe("redmond")
+
+		// Prefers form: "postal" ("REDMOND") over "bare" ("Redmond") over "written" ("City of Redmond").
+		expect(withRecord?.record).toEqual({
+			streetRaw: "Northeast ONE MICROSOFT Way",
+			number: "15860",
+			unit: null,
+			postcode: "98052",
+			locality: "REDMOND",
+			region: "WA",
+			names: [
+				{ level: "locality", form: "written", value: "City of Redmond" },
+				{ level: "locality", form: "bare", value: "Redmond" },
+				{ level: "locality", form: "postal", value: "REDMOND" },
+				{ level: "region", form: "written", value: "WA" },
+			],
+			adminCode: "5357535",
+			authority: "co.king.wa.us",
+			source: "usgov-nad",
+			license: "LicenseRef-USGov-Public-Domain",
+			sourceRecordID: "NAD-1197343",
+			status: "current",
+			sourceTextDisagreement: false,
+		})
+
+		// A source with external_ids and lifecycle metadata returns them on includeRecord: true.
+		const legacyHit = await lookup.find({
+			street: "Legacy Way",
+			number: "900",
+			locality: "Redmond",
+			bbox: null,
+			includeRecord: true,
+		})
+
+		expect(legacyHit?.record?.externalIDs).toEqual({ uprn: "UPRN-9001" })
+		expect(legacyHit?.record?.status).toBe("retired")
+		expect(legacyHit?.record?.supersededBy).toBe("Modern Way")
+
+		// Multi-source postcode disagreement sets sourceTextDisagreement: true.
+		const disagreeHit = await lookup.find({
+			street: "Main St",
+			number: "500",
+			locality: "Redmond",
+			bbox: null,
+			includeRecord: true,
+		})
+
+		expect(disagreeHit?.record?.sourceTextDisagreement).toBe(true)
+
+		// Multi-source agreeing abbreviation (`Oak St` vs `Oak Street`) keeps sourceTextDisagreement: false.
+		const agreeHit = await lookup.find({
+			street: "Oak St",
+			number: "600",
+			locality: "Redmond",
+			bbox: null,
+			includeRecord: true,
+		})
+
+		expect(agreeHit?.record?.sourceTextDisagreement).toBe(false)
+	})
 })

@@ -63,6 +63,10 @@ export type AddressPointWorkerQuery = Parameters<AddressPointLookup["find"]>[0] 
 	 * When true, probes OpenStreetMap alongside permissive registers and attaches `corroboration`.
 	 */
 	corroborate?: boolean
+	/**
+	 * When true, skips `OSM_PLACES_BUCKET` entirely so OpenStreetMap layers receive zero calls.
+	 */
+	excludeOSMSources?: boolean
 }
 
 /**
@@ -447,6 +451,10 @@ export class R2AddressPointReader {
 	}
 
 	async find(query: AddressPointWorkerQuery): Promise<AddressPointWorkerHit | null> {
+		if (query.excludeOSMSources) {
+			return this.#findInSource("public", query)
+		}
+
 		const sourceOrder = query.sourceOrder ?? this.#defaultSourceOrder
 		const dualProbe = Boolean(query.corroborate) || isOSMFirstOrder(sourceOrder)
 

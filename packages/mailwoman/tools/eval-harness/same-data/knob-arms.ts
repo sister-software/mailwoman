@@ -43,6 +43,7 @@ const KNOB_OPTION_KINDS = {
 	addressPoints: null,
 	positionPreference: "string",
 	includePositions: "boolean",
+	includeRecord: "boolean",
 	interpolation: null,
 	interpolationRadiusCalibration: "number",
 	streetCentroids: null,

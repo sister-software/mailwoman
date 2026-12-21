@@ -586,7 +586,8 @@ export function blockAddressCentroidTarget(
 export function addressPointMetadataOf(
 	hit: NonNullable<Awaited<ReturnType<AddressPointLookup["find"]>>>,
 	isBlockAddress: boolean,
-	includePositions = false
+	includePositions = false,
+	includeRecord = false
 ) {
 	const positions = includePositions
 		? hit.candidates?.length
@@ -642,6 +643,7 @@ export function addressPointMetadataOf(
 		...(typeof hit.neighborSuburbDistanceKm === "number"
 			? { neighbor_suburb_distance_km: hit.neighborSuburbDistanceKm }
 			: {}),
+		...(includeRecord && hit.record ? { record: hit.record } : {}),
 		...(positions ? { positions } : {}),
 	}
 }

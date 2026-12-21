@@ -6,7 +6,12 @@
  * helpers for {@link AddressKeyPointLookup}.
  */
 
-import type { AddressPointLookup } from "@mailwoman/core/resolver"
+import {
+	ADDRESS_LIFECYCLE_STATUSES,
+	type AddressLifecycleStatus,
+	type AddressPointLookup,
+	type AddressPointRecordName,
+} from "@mailwoman/core/resolver"
 import { tryParsingJSON } from "@mailwoman/core/values/json"
 import type { LatLonBounds } from "@mailwoman/spatial/bbox"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
@@ -50,8 +55,92 @@ export interface RawDetailRow {
 	placement: string | null
 	names: string
 	postcode?: string | null
+	street_raw?: string | null
+	number?: string | null
+	admin_code?: string | null
+	authority?: string | null
+	status?: string | null
+	superseded_by?: string | null
 	external_ids?: string | null
 	certified?: number | null
+}
+
+function nameFormRank(form: string): number {
+	switch (form) {
+		case "postal":
+			return 0
+		case "bare":
+			return 1
+		case "written":
+			return 2
+		default:
+			return 3
+	}
+}
+
+/**
+ * Parses `detail.db.names` JSON into trimmed `{ level, form, value }` entries.
+ */
+export function parseDetailNames(rawNames: string | null | undefined): AddressPointRecordName[] {
+	if (!rawNames) return []
+
+	const parsed = tryParsingJSON<Array<{ level?: unknown; form?: unknown; value?: unknown }>>(rawNames)
+
+	if (!Array.isArray(parsed)) return []
+
+	const entries: AddressPointRecordName[] = []
+
+	for (const entry of parsed) {
+		if (
+			typeof entry.level === "string" &&
+			typeof entry.value === "string" &&
+			entry.level.trim() &&
+			entry.value.trim()
+		) {
+			entries.push({
+				level: entry.level.trim(),
+				form: typeof entry.form === "string" && entry.form.trim() ? entry.form.trim() : "written",
+				value: entry.value.trim(),
+			})
+		}
+	}
+
+	return entries
+}
+
+/**
+ * Selects the preferred display value for one administrative level from `detail.db.names`,
+ * ranking `form: "postal"` ahead of `"bare"` ahead of `"written"`.
+ */
+export function selectPreferredRecordName(
+	names: readonly AddressPointRecordName[],
+	levels: readonly string[]
+): string | null {
+	let bestValue: string | null = null
+	let bestRank = Number.POSITIVE_INFINITY
+
+	for (const entry of names) {
+		if (!levels.includes(entry.level)) continue
+
+		const rank = nameFormRank(entry.form)
+
+		if (rank < bestRank) {
+			bestRank = rank
+			bestValue = entry.value
+		}
+	}
+
+	return bestValue
+}
+
+function parseLifecycleStatus(raw: string | null | undefined): AddressLifecycleStatus | null {
+	if (typeof raw !== "string") return null
+
+	const trimmed = raw.trim()
+
+	return (ADDRESS_LIFECYCLE_STATUSES as readonly string[]).includes(trimmed)
+		? (trimmed as AddressLifecycleStatus)
+		: null
 }
 
 function parseExternalIDsJSON(raw: string | null | undefined): Record<string, string> | null {
@@ -102,9 +191,22 @@ export function toAddressHitDetail(row: RawDetailRow): AddressHitDetail {
 
 	const externalIDs = parseExternalIDsJSON(row.external_ids)
 	const certified = row.certified === 1 || row.certified === 0 ? row.certified : null
+	const parsedNames = parseDetailNames(row.names)
 	const localityKeys = localityKeysFromNames(row.names)
-	const localityNorm = localityKeys[0] ?? null
+	const locality = selectPreferredRecordName(parsedNames, ["locality"])
+	const dependentLocality = selectPreferredRecordName(parsedNames, ["dependent_locality"])
+	const region = selectPreferredRecordName(parsedNames, ["region", "prefecture"])
+	const subregion = selectPreferredRecordName(parsedNames, ["subregion", "municipality"])
+	const localityNorm = (locality ? normalizeLocalityForKey(locality) : null) ?? localityKeys[0] ?? null
 	const postcode = typeof row.postcode === "string" && row.postcode.trim() ? row.postcode.trim() : null
+	const streetRaw = typeof row.street_raw === "string" && row.street_raw.trim() ? row.street_raw.trim() : null
+	const number = typeof row.number === "string" && row.number.trim() ? row.number.trim() : null
+	const adminCode = typeof row.admin_code === "string" && row.admin_code.trim() ? row.admin_code.trim() : null
+	const authority = typeof row.authority === "string" && row.authority.trim() ? row.authority.trim() : null
+	const status = parseLifecycleStatus(row.status)
+
+	const supersededBy =
+		typeof row.superseded_by === "string" && row.superseded_by.trim() ? row.superseded_by.trim() : null
 
 	return {
 		addressID: Number(row.address_id),
@@ -116,6 +218,17 @@ export function toAddressHitDetail(row: RawDetailRow): AddressHitDetail {
 		...(localityNorm ? { localityNorm } : {}),
 		...(postcode ? { postcode } : {}),
 		...(localityKeys.length ? { localityKeys } : {}),
+		...(streetRaw != null ? { streetRaw } : {}),
+		...(number != null ? { number } : {}),
+		...(parsedNames.length ? { names: parsedNames } : {}),
+		...(locality != null ? { locality } : {}),
+		...(dependentLocality != null ? { dependentLocality } : {}),
+		...(region != null ? { region } : {}),
+		...(subregion != null ? { subregion } : {}),
+		...(adminCode != null ? { adminCode } : {}),
+		...(authority != null ? { authority } : {}),
+		...(status != null ? { status } : {}),
+		...(supersededBy != null ? { supersededBy } : {}),
 	}
 }
 

@@ -1207,4 +1207,173 @@ describe("createEngineWorkerEngine", () => {
 			coordinate_source: { source: "tiger:us", release: "TIGER2023" },
 		})
 	})
+
+	test("threads include_standardized and postal_standard on POST /geocode and serves POST /standardize with policy enforcement", async () => {
+		const redmondPipeline: ReleasePipeline = {
+			version: "13.1.0",
+			parse: async (input): Promise<AddressTree> => ({
+				raw: input,
+				roots: [
+					node("house_number", "15860", 0, 5),
+					node("street", "NE ONE MICROWSOFT WAY", 6, 27),
+					node("locality", "REDMUND", 28, 35),
+					node("region", "WA", 36, 38),
+				],
+			}),
+		}
+
+		const redmondLookup: MailwomanLookupLike = {
+			findPlace: vi.fn(async (query: LookupQuery) => {
+				const text = query.text.trim().toLowerCase()
+
+				if (text === "redmund" || text === "redmond") {
+					return [
+						{
+							id: 101_729_803,
+							name: "Redmond",
+							placetype: "locality",
+							country: "US",
+							lat: 47.674,
+							lon: -122.1215,
+							score: 1,
+						},
+					]
+				}
+
+				if (text === "wa" || text === "washington") {
+					return [
+						{
+							id: 85_688_623,
+							name: "Washington",
+							placetype: "region",
+							country: "US",
+							lat: 47.4,
+							lon: -120.5,
+							score: 1,
+						},
+					]
+				}
+
+				return []
+			}),
+		}
+
+		const findAddressPoint = vi.fn(async (query: AddressPointWorkerQuery) => ({
+			lat: 47.640115,
+			lon: -122.128886,
+			source: "usgov-nad",
+			release: "2026-12-21",
+			localityNorm: query.includeRecord ? "redmond" : null,
+			postcode: query.includeRecord ? "98052" : null,
+			matchedNumber: "15860",
+			numberMatch: "written" as const,
+			matchedStreet: "northeast one microsoft way",
+			streetMatch: "fuzzy-edit1" as const,
+			...(query.includeRecord
+				? {
+						record: {
+							streetRaw: "Northeast ONE MICROSOFT Way",
+							number: "15860",
+							unit: null,
+							postcode: "98052",
+							locality: "REDMOND",
+							region: "WA",
+							names: [
+								{ level: "locality", form: "postal", value: "REDMOND" },
+								{ level: "region", form: "written", value: "WA" },
+							],
+							adminCode: "5357535",
+							authority: "co.king.wa.us",
+							source: "usgov-nad",
+							license: "LicenseRef-USGov-Public-Domain",
+							sourceRecordID: "NAD-1197343",
+							sourceTextDisagreement: false,
+						},
+					}
+				: {}),
+		}))
+
+		const engine = createEngineWorkerEngine({
+			pipeline: async () => redmondPipeline,
+			lookup: redmondLookup,
+			addressPointLookup: { find: findAddressPoint },
+			dataPolicy: "strict",
+		})
+
+		const app = createMailwomanAPI(engine, { dataPolicy: "strict" })
+
+		// Default /geocode doesn't set includeRecord: true.
+		const defaultRes = await app.request("/geocode", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: stringifyJSON({ address: "15860 NE ONE MICROWSOFT WAY\nREDMUND WA" }),
+		})
+
+		expect(defaultRes.status).toBe(200)
+		expect(findAddressPoint.mock.calls[0]?.[0]?.includeRecord).toBeUndefined()
+		const defaultBody = (await defaultRes.json()) as Record<string, unknown>
+
+		expect(defaultBody["standardized"]).toBeUndefined()
+
+		// /geocode with include_standardized: true requests includeRecord: true and projects canonical USPS Pub 28 output.
+		const stdGeoRes = await app.request("/geocode", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: stringifyJSON({
+				address: "15860 NE ONE MICROWSOFT WAY\nREDMUND WA",
+				include_standardized: true,
+				postal_standard: "usps-pub28",
+			}),
+		})
+
+		expect(stdGeoRes.status).toBe(200)
+		expect(findAddressPoint.mock.calls[1]?.[0]?.includeRecord).toBe(true)
+		const stdGeoBody = (await stdGeoRes.json()) as Record<string, unknown>
+
+		expect(stdGeoBody["locality"]).toBe("REDMUND")
+
+		expect(stdGeoBody["standardized"]).toMatchObject({
+			action: "FIX",
+			basis: "address_point",
+			standard: "usps-pub28",
+			formatted: "15860 NE ONE MICROSOFT WAY\nREDMOND WA  98052",
+			lines: ["15860 NE ONE MICROSOFT WAY", "REDMOND WA  98052"],
+		})
+
+		// /standardize accepts component dictionaries and passes excludeOSMSources: true by default.
+		const stdRes = await app.request("/standardize", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: stringifyJSON({
+				components: {
+					house_number: "15860",
+					street: "NE ONE MICROWSOFT WAY",
+					locality: "REDMUND",
+					region: "WA",
+				},
+				country: "US",
+				postal_standard: "usps-pub28",
+			}),
+		})
+
+		expect(stdRes.status).toBe(200)
+		expect(findAddressPoint.mock.calls[2]?.[0]?.excludeOSMSources).toBe(true)
+		const stdBody = (await stdRes.json()) as Record<string, unknown>
+
+		expect(stdBody["action"]).toBe("FIX")
+		expect(stdBody["formatted"]).toBe("15860 NE ONE MICROSOFT WAY\nREDMOND WA  98052")
+		expect(stdBody["corrections"]).toHaveLength(3)
+
+		// /standardize refuses allow_osm_standardization: true under MAILWOMAN_DATA_POLICY=strict with HTTP 403.
+		const refusedRes = await app.request("/standardize", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: stringifyJSON({
+				address: "15860 NE ONE MICROWSOFT WAY\nREDMUND WA",
+				allow_osm_standardization: true,
+			}),
+		})
+
+		expect(refusedRes.status).toBe(403)
+	})
 })

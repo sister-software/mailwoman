@@ -389,5 +389,24 @@ describe("resolveGeocodeCommandOptions", () => {
 			expect(opted.includePositions).toBe(true)
 			expect(opted.positionPreference).toBe("entrance")
 		})
+
+		test("parses --include-standardized and --postal-standard", async () => {
+			await using directory = await temporaryDirectory("mw-geocode-standardized-")
+
+			const defaulted = await resolveGeocodeCommandOptions(
+				parseCommand(spec, ["15860 NE One Microsoft Way"]),
+				directory.path
+			)
+
+			const opted = await resolveGeocodeCommandOptions(
+				parseCommand(spec, ["--include-standardized", "--postal-standard", "usps-pub28", "15860 NE One Microsoft Way"]),
+				directory.path
+			)
+
+			expect(defaulted.includeStandardized).toBe(false)
+			expect(defaulted.postalStandard).toBeUndefined()
+			expect(opted.includeStandardized).toBe(true)
+			expect(opted.postalStandard).toBe("usps-pub28")
+		})
 	})
 })

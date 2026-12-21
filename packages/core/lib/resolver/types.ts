@@ -625,6 +625,10 @@ export interface ResolveOpts {
 	 */
 	includePositions?: boolean
 	/**
+	 * Requests canonical `detail.db` columns on address-point lookups for standardized projection.
+	 */
+	includeRecord?: boolean
+	/**
 	 * Optional house-number interpolation lookup.
 	 */
 	interpolation?: InterpolationLookup
