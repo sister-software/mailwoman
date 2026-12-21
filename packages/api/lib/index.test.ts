@@ -16,6 +16,8 @@ import type { AddressTree } from "@mailwoman/core/decoder"
 import { type GeocodeResult, OPENSTREETMAP_CREDIT, type SourceCorroboration } from "@mailwoman/core/geocode"
 import { buildEngineStamp, type EngineStamp } from "@mailwoman/core/license"
 import { stringifyJSON } from "@mailwoman/core/values/json"
+import { LicenseObligation } from "@mailwoman/license/obligations"
+import { OSMStandardizationRefusedError } from "@mailwoman/license/refusals"
 import { beforeEach, expect, test } from "vitest"
 
 import {
@@ -1308,6 +1310,128 @@ test("POST /batch: strips OSM corroboration from register rows, excludes primary
 
 	expect(optOutBody.results[0]?.attribution).toEqual(OPENSTREETMAP_ATTRIBUTION)
 	expect(optOutBody.results[1]?.attribution).toBeUndefined()
+})
+
+test("POST /batch excludes rows with OSM entity or corrections[] and sets allowOSMStandardization=false", async () => {
+	const receivedBatchOpts: Array<{ excludeOSMSources?: boolean; allowOSMStandardization?: boolean }> = []
+
+	const batchEngine: MailwomanAPIEngine = {
+		batch: async (addresses, opts) => {
+			receivedBatchOpts.push({
+				excludeOSMSources: opts.excludeOSMSources,
+				allowOSMStandardization: opts.allowOSMStandardization,
+			})
+
+			return {
+				results: addresses.map((address) => {
+					if (address === "osm-entity") {
+						return {
+							...fixtureGeocodeResult(address, null),
+							resolution_tier: "venue",
+							entity: {
+								name: "Corner Cafe",
+								categoryID: "cafe",
+								confidence: 0.9,
+								country: "DE",
+								source: "openstreetmap:de",
+								license: "ODbL-1.0",
+								obligations: [LicenseObligation.Attribution, LicenseObligation.ShareAlike],
+							},
+						}
+					}
+
+					if (address === "osm-correction") {
+						return {
+							...fixtureGeocodeResult(address, { source: "usgov-nad", release: "2026-11-21" }),
+							corrections: [
+								{
+									field: "street",
+									from: "Hauptstr",
+									to: "Hauptstraße",
+									source: "openstreetmap:de",
+									license: "ODbL-1.0",
+									obligations: [LicenseObligation.Attribution, LicenseObligation.ShareAlike],
+								},
+							],
+						} as GeocodeResult
+					}
+
+					return {
+						...fixtureGeocodeResult(address, { source: "usgov-nad", release: "2026-11-21" }),
+						entity: {
+							name: "Chevron",
+							categoryID: "gas_station",
+							confidence: 0.98,
+							country: "US",
+							source: "overture:places",
+							license: "CDLA-Permissive-2.0",
+							obligations: [LicenseObligation.Attribution],
+							brand_wikidata: "Q319642",
+							source_record_id: "gers-1",
+						},
+					}
+				}),
+			}
+		},
+	}
+
+	const app = createMailwomanAPI(batchEngine)
+
+	const res = await app.request("/batch", {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: stringifyJSON({ addresses: ["osm-entity", "osm-correction", "permissive-entity"] }),
+	})
+
+	expect(res.status).toBe(200)
+	expect(res.headers.get(OSM_ATTRIBUTION_HEADER)).toBeNull()
+	expect(receivedBatchOpts).toEqual([{ excludeOSMSources: true, allowOSMStandardization: false }])
+
+	const body = (await res.json()) as {
+		results: Array<GeocodeResult | { input: string; error: string }>
+	}
+
+	expect(body.results[0]).toEqual({ input: "osm-entity", error: OSM_BATCH_EXCLUDED_ERROR })
+	expect(body.results[1]).toEqual({ input: "osm-correction", error: OSM_BATCH_EXCLUDED_ERROR })
+	expect((body.results[2] as GeocodeResult).entity?.license).toBe("CDLA-Permissive-2.0")
+})
+
+test("POST /geocode forwards allow_osm_standardization and maps policy refusal to 403", async () => {
+	const seenFlags: Array<boolean | undefined> = []
+
+	const engine: MailwomanAPIEngine = {
+		geocode: async (address, opts) => {
+			seenFlags.push(opts.allowOSMStandardization)
+
+			if (opts.allowOSMStandardization) {
+				throw new OSMStandardizationRefusedError()
+			}
+
+			return { ...fixtureGeocodeResult(address, null), tree: null }
+		},
+	}
+
+	const app = createMailwomanAPI(engine)
+
+	const defaultRes = await app.request("/geocode", {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: stringifyJSON({ address: "10 Downing St, London" }),
+	})
+
+	expect(defaultRes.status).toBe(200)
+
+	const refusedRes = await app.request("/geocode", {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: stringifyJSON({ address: "10 Downing St, London", allow_osm_standardization: true }),
+	})
+
+	expect(refusedRes.status).toBe(403)
+	const refusedBody = (await refusedRes.json()) as { error: string; detail: string }
+	expect(refusedBody.error).toBe("osm_standardization_refused")
+	expect(refusedBody.detail).toMatch(/MAILWOMAN_DATA_POLICY refuses share-alike/u)
+	expect(seenFlags).toEqual([undefined, true])
 })
 
 test("GET /openapi.json: documents 429 on /geocode and the DataAttribution schema", async () => {

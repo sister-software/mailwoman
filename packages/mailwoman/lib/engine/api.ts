@@ -353,6 +353,7 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 				...(init.includePositions ? { includePositions: true } : {}),
 				...(init.positionPreference ? { positionPreference: init.positionPreference } : {}),
 				...(init.profile ? { profile: init.profile } : {}),
+				...(init.allowOSMStandardization ? { allowOSMStandardization: true } : {}),
 				...(init.signal ? { signal: init.signal } : {}),
 			})
 
@@ -372,7 +373,11 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 				const t0 = performance.now()
 
 				try {
-					const { result } = await session.geocode(input, { inputMode: opts.inputMode })
+					const { result } = await session.geocode(input, {
+						inputMode: opts.inputMode,
+						...(opts.excludeOSMSources ? { excludeOSMSources: true } : {}),
+						...(opts.allowOSMStandardization != null ? { allowOSMStandardization: opts.allowOSMStandardization } : {}),
+					})
 
 					recordTimed(performance.now() - t0, result.resolution_tier)
 					results.push(result)

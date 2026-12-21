@@ -483,11 +483,12 @@ function emptyStreetResponse<Hit>(sourceOrder: SourceOrder): MultiSourceStreetRe
 export async function resolveMultiSourceStreetQuery<Hit extends { lat: number; lon: number }>(options: {
 	sourceOrder: SourceOrder
 	corroborate?: boolean
+	allowOSM?: boolean
 	hasRegisterCatalog: () => Promise<boolean>
 	readRegister: () => Promise<StreetRegisterResult<Hit> | null>
 	readOSM: () => Promise<Hit[] | null>
 }): Promise<MultiSourceStreetResult<Hit>> {
-	const { sourceOrder, corroborate = false, hasRegisterCatalog, readRegister, readOSM } = options
+	const { sourceOrder, corroborate = false, allowOSM = true, hasRegisterCatalog, readRegister, readOSM } = options
 	const dualProbe = corroborate || isOSMFirstOrder(sourceOrder)
 
 	if (!dualProbe) {
@@ -507,7 +508,7 @@ export async function resolveMultiSourceStreetQuery<Hit extends { lat: number; l
 			}
 		}
 
-		const osmHits = await readOSM()
+		const osmHits = allowOSM ? await readOSM() : null
 
 		if (osmHits?.length) {
 			return {
@@ -523,16 +524,16 @@ export async function resolveMultiSourceStreetQuery<Hit extends { lat: number; l
 			}
 		}
 
-		if (osmHits === null && !(await hasRegisterCatalog())) {
+		if (allowOSM && osmHits === null && !(await hasRegisterCatalog())) {
 			throw new Error("No street table is available in R2")
 		}
 
 		return emptyStreetResponse(sourceOrder)
 	}
 
-	const [registerResult, osmHits] = await Promise.all([readRegister(), readOSM()])
+	const [registerResult, osmHits] = await Promise.all([readRegister(), allowOSM ? readOSM() : Promise.resolve(null)])
 
-	if (registerResult === null && osmHits === null && !(await hasRegisterCatalog())) {
+	if (allowOSM && registerResult === null && osmHits === null && !(await hasRegisterCatalog())) {
 		throw new Error("No street table is available in R2")
 	}
 

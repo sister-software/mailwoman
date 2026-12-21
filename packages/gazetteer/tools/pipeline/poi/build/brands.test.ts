@@ -158,6 +158,29 @@ describe("aggregateBrands — dominance floor", () => {
 
 		expect(aggregateBrands(rows, 1, 0.99).map((b) => b.wikidata)).toEqual(["Q1"])
 	})
+
+	it("keeps a global multi-script brand whose per-script modal names clear dominance", () => {
+		const rows: BrandNameCount[] = [
+			{ wikidata: "Q38076", name: "McDonald's", n: 45 },
+			{ wikidata: "Q38076", name: "맥도날드", n: 20 },
+			{ wikidata: "Q38076", name: "麥當勞", n: 10 },
+			{ wikidata: "Q38076", name: "Branch 1", n: 1 },
+			{ wikidata: "Q38076", name: "Branch 2", n: 1 },
+			{ wikidata: "Q38076", name: "Branch 3", n: 1 },
+			{ wikidata: "Q38076", name: "Branch 4", n: 1 },
+			{ wikidata: "Q38076", name: "Branch 5", n: 1 },
+			{ wikidata: "Q38076", name: "Branch 6", n: 20 },
+		]
+
+		const [brand] = aggregateBrands(rows, 25, 0.5)
+
+		expect(brand).toMatchObject({
+			wikidata: "Q38076",
+			name: "McDonald's",
+			aliases: ["Branch 6", "맥도날드", "麥當勞"],
+			rows: 100,
+		})
+	})
 })
 
 describe("buildBrandTable", () => {
@@ -179,6 +202,32 @@ describe("buildBrandTable", () => {
 
 	it("throws when given rows but no sourceLayer/dbPath", async () => {
 		await expect(buildBrandTable({ rows: [] })).rejects.toThrow(/sourceLayer.*dbPath/)
+	})
+
+	it("incorporates brand.names.primary (brandName) clearing the noise floor into aliases", () => {
+		const rows: BrandNameCount[] = [
+			{ wikidata: "Q38076", name: "McDonald's", brandName: "McDonald's Corporation", n: 80 },
+			{ wikidata: "Q38076", name: "McDonalds", brandName: "McDonald's Corporation", n: 10 },
+			{ wikidata: "Q38076", name: "McDonald's", brandName: "Rare Brand Typo", n: 1 },
+		]
+
+		const [brand] = aggregateBrands(rows, 25)
+
+		expect(brand).toMatchObject({
+			wikidata: "Q38076",
+			name: "McDonald's",
+			aliases: ["McDonald's Corporation", "McDonalds"],
+			rows: 91,
+		})
+	})
+
+	it("refuses share-alike source layers such as ODbL-1.0", async () => {
+		await expect(
+			buildBrandTable({
+				rows: [{ wikidata: "Q1", name: "OSM Chain", n: 50 }],
+				sourceLayer: { name: "poi-osm", version: "2026-10-26", sourceVintage: "2026-10-26", license: "ODbL-1.0" },
+			})
+		).rejects.toThrow(/refuses share-alike/u)
 	})
 })
 

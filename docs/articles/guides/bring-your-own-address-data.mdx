@@ -11,7 +11,7 @@ import { NodeRequirement } from "#partials/runtime"
 
 Use this procedure when your organization holds licensed or proprietary address data that shouldn't mix with `ODbL-1.0` OpenStreetMap layers. Mailwoman supports two code-only paths:
 
-1. **Local BYOD SQLite builds** (`mailwoman data build custom-address-points` and `mailwoman data build os-addressbase`) stream a local CSV export into a private, sealed SQLite `address-points-<cc>.db` inside your data root with zero network requests and zero external binaries.
+1. **Local BYOD SQLite builds** (`mailwoman data build custom-address-points`, `mailwoman data build custom-entity-aliases`, and `mailwoman data build os-addressbase`) stream local CSV exports into private, sealed SQLite layers inside your data root with zero network requests and zero external binaries.
 2. **Ordnance Survey API delegation** (`@mailwoman/geocoder-service/os`) runs Mailwoman locally first across `248` non-GB countries and abstains locally on non-address queries before delegating eligible Great Britain queries to your own OS Data Hub API key.
 
 Zero licensed Ordnance Survey or Royal Mail PAF data ships in Mailwoman. Every built database records its own `layer_manifest` license expression and keeps private customer rows separate from published open bundles and OpenStreetMap overlays.
@@ -84,7 +84,40 @@ npx mailwoman data inventory --all
 
 When a query matches a row in a private BYOD or AddressBase SQLite database, `GeocodeResult.rooftop` returns `sourceRecordID` and `externalIDs` (`uprn`, `usrn`, `toid`), and the OGC `/search` endpoint in `@mailwoman/api` projects those fields onto each matching GeoJSON feature together with `source`, `license`, and `attribution`.
 
-## 3. Delegate GB lookups to OS Data Hub APIs (`@mailwoman/geocoder-service/os`)
+## 3. Build a private campus, franchise, or store alias layer (`custom-entity-aliases`)
+
+Use `custom-entity-aliases` to ingest internal campus buildings, franchise codes, or retail store lists into a private SQLite entity-alias layer (`tier: "private"`, `LicenseRef-Customer-Private` by default) that takes precedence ahead of shipped `poi.db` and build-local OpenStreetMap layers.
+
+Create a JSON column-mapping file (`entity-aliases-map.json`) naming `name`, `lat`, and `lon` plus optional `aliases` (pipe- or semicolon-delimited alternate names or codes), `category`, `brand_wikidata`, `street`, `source_record_id`, `confidence`, and `language`:
+
+```json
+{
+	"name": "SITE_NAME",
+	"aliases": "ALIASES",
+	"category": "CATEGORY",
+	"brand_wikidata": "BRAND_QID",
+	"street": "STREET_LINE",
+	"source_record_id": "SITE_ID",
+	"lat": "LATITUDE",
+	"lon": "LONGITUDE"
+}
+```
+
+Build and activate the private entity-alias layer locally without network access:
+
+```sh
+npx mailwoman data build custom-entity-aliases \
+  --countries US \
+  --input /path/to/campus-aliases.csv \
+  --column-map /path/to/entity-aliases-map.json \
+  --license LicenseRef-Customer-Private \
+  --source-id acme:campus-aliases \
+  --activate
+```
+
+When an input matches a canonical name or alias from this layer, Mailwoman resolves the entity ahead of shipped `poi.db` and stamps `entity.source`, `entity.license`, `entity.obligations` (`[]`), `entity.brand_wikidata`, and `entity.source_record_id` on `GeocodeResult.entity`. Under `MAILWOMAN_DATA_POLICY=no-share-alike` or `MAILWOMAN_DATA_POLICY=strict`, `LicenseRef-Customer-Private` layers remain active while `ODbL-1.0` sources and `allowOSMStandardization: true` are refused.
+
+## 4. Delegate GB lookups to OS Data Hub APIs (`@mailwoman/geocoder-service/os`)
 
 Instead of hosting AddressBase Core locally, applications can install `@mailwoman/geocoder-service` and wrap a local Mailwoman `GeocoderProvider` with `OSHybridGeocoderProvider` from `@mailwoman/geocoder-service/os`. Every request runs through Mailwoman's local engine first:
 

@@ -200,6 +200,12 @@ export const spec = {
 			description:
 				"Probe OpenStreetMap alongside permissive registers under registers-first and attach cross-source corroboration evidence to address-point results.",
 		},
+		"allow-osm-standardization": {
+			type: "boolean",
+			default: defaults.allowOSMStandardization,
+			description:
+				"Allow OpenStreetMap-assisted field standardization. Defaults to false and is refused under MAILWOMAN_DATA_POLICY=no-share-alike and strict.",
+		},
 		"shape-exposure": {
 			type: "boolean",
 			default: defaults.shapeExposure,

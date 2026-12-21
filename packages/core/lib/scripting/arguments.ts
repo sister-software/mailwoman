@@ -99,6 +99,7 @@ export const OPTION_INITIALISMS = {
 	json: "JSON",
 	jsonl: "JSONL",
 	km: "KM",
+	osm: "OSM",
 	svg: "SVG",
 	xml: "XML",
 } as const

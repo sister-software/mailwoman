@@ -29,7 +29,7 @@ Beyond the four prebuilt downloadable bundles, Mailwoman supports building local
 
 - **OpenStreetMap address points:** The CLI includes an `osm-address-points` build recipe for <Countries codes="CA DE FR GB ID NL NZ PK PL VN" />.
 - **National Overture registers:** Repository build tooling supports 23 permissively licensed national address registers (<Countries codes="AT BE BR CA CH CZ DK ES FI IT JP LI LU LV MX NL NO NZ PL PT SG SI TW" />, with Japan's MLIT ISJ register at block level).
-- **Bring-your-own CSV and licensed registers:** Build a private layer from any CSV with `custom-address-points` and a `--column-map`, or ingest customer-supplied <Country code="GB" /> Ordnance Survey AddressBase Core CSV files (preserving `UPRN`, `USRN`, and `TOID`) using `os-addressbase`. See [Build private address layers](../guides/bring-your-own-address-data.mdx).
+- **Bring-your-own CSV and licensed registers:** Build a private address layer from any CSV with `custom-address-points` and a `--column-map`, build a private campus, franchise, or store alias layer with `custom-entity-aliases` (`tier: "private"`, `LicenseRef-Customer-Private`, consulted ahead of shipped POI layers), or ingest customer-supplied <Country code="GB" /> Ordnance Survey AddressBase Core CSV files (preserving `UPRN`, `USRN`, and `TOID`) using `os-addressbase`. See [Build private address layers](../guides/bring-your-own-address-data.mdx).
 
 ## Parser models and locales
 

@@ -30,6 +30,7 @@ import { readLayerManifest, type layerschemadatabase } from "@mailwoman/core/lay
 import { workspacePathBuilder } from "@mailwoman/core/paths"
 import { allRows } from "@mailwoman/core/utils"
 import { prettyJSON } from "@mailwoman/core/values/json"
+import { obligationFindings, ObligationRefusal } from "@mailwoman/license/refusals"
 import type { BrandRecord, POIBrandSourceLayer, POIBrandTable } from "@mailwoman/poi-taxonomy"
 import { poiDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { POIDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
@@ -44,7 +45,7 @@ import { DEFAULT_DOMINANCE, DEFAULT_MIN_ROWS } from "#tools/pipeline/poi/default
  * Independent of {@link POIBrandSourceLayer.version}, which tracks the source
  * `poi.db`'s own layer-manifest version.
  */
-export const BRAND_TABLE_VERSION = "0.2.0"
+export const BRAND_TABLE_VERSION = "0.3.0"
 
 /**
  * Default `poi.db` read location.
@@ -71,22 +72,57 @@ export function defaultBrandTableOutPath(): PathBuilder {
 /**
  * One `(brand_wikidata, name)` group from `poi` — the injected-iterator injection
  * point (mirrors `POISourceRow`).
+ *
+ * When the source table stores Overture's `brand.names.primary` (`brand_name`),
+ * {@link brandName} stores it so canonical chain names are captured alongside place names.
  */
 export interface BrandNameCount {
 	wikidata: string
 	name: string
 	n: number
+	brandName?: string | null
+}
+
+/**
+ * Throws when `license` declares any share-alike obligation (such as `ODbL-1.0` or `CC-BY-SA`),
+ * preventing OSM or other share-alike POI layers from entering shipped `brands.json`.
+ */
+function assertPermissiveBrandSource(source: { name: string; license?: string | null }): void {
+	if (!source.license) return
+
+	const findings = obligationFindings(source.license, [ObligationRefusal.ShareAlike])
+
+	if (findings.length) {
+		throw new Error(
+			`buildBrandTable refuses share-alike source layer "${source.name}" (${findings.map((finding) => finding.reason).join("; ")}); shipped brands.json admits permissive sources only.`
+		)
+	}
 }
 
 /**
  * Reads the exact aggregate the design calls for:
- * `select brand_wikidata, name, count(*) n from poi where brand_wikidata is not NULL and name is not NULL group BY brand_wikidata, name`.
+ * `select brand_wikidata, name, count(*) n from poi where brand_wikidata is not NULL and name is not NULL group BY brand_wikidata, name`
+ * (including `brand_name` from Overture `brand.names.primary` when present on the table).
  *
  * Opens `dbPath` read-only.
  * This builder only ever reads a sealed `poi.db`, never writes one.
  */
 export function readBrandNameCounts(dbPath: PathBuilderLike): BrandNameCount[] {
 	using db = new DatabaseClient<POIDatabase>(dbPath, { readOnly: true })
+
+	const tableColumns = allRows<{ name: string }>(db.prepare("PRAGMA table_info(poi)"))
+	const hasBrandName = tableColumns.some((column) => column.name === "brand_name")
+
+	if (hasBrandName) {
+		return allRows<BrandNameCount>(
+			db.prepare(
+				`SELECT brand_wikidata AS wikidata, name, brand_name AS brandName, COUNT(*) AS n
+				 FROM poi
+				 WHERE brand_wikidata IS NOT NULL AND name IS NOT NULL
+				 GROUP BY brand_wikidata, name, brand_name`
+			)
+		)
+	}
 
 	return allRows<BrandNameCount>(
 		db.prepare(
@@ -99,14 +135,22 @@ export function readBrandNameCounts(dbPath: PathBuilderLike): BrandNameCount[] {
 }
 
 /**
- * Reads `dbPath`'s layer manifest and narrows it to what {@link POIBrandSourceLayer} needs.
+ * Reads `dbPath`'s layer manifest and narrows it to what {@link POIBrandSourceLayer} needs,
+ * refusing any layer whose recorded license declares share-alike obligations.
  */
 export async function readSourceLayer(dbPath: PathBuilderLike): Promise<POIBrandSourceLayer> {
 	using kdb = new DatabaseClient<layerschemadatabase>(dbPath, { readOnly: true })
 
 	const manifest = await readLayerManifest(kdb)
 
-	return { name: manifest.name, version: manifest.version, sourceVintage: manifest.sourceVintage }
+	assertPermissiveBrandSource({ name: manifest.name, license: manifest.license })
+
+	return {
+		name: manifest.name,
+		version: manifest.version,
+		sourceVintage: manifest.sourceVintage,
+		license: manifest.license,
+	}
 }
 
 /**
@@ -120,26 +164,36 @@ interface RawBrandAggregate {
 	rows: number
 }
 
+const SCRIPT_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
+	[/\p{Script=Hangul}/u, "Hang"],
+	[/[\p{Script=Hiragana}\p{Script=Katakana}]/u, "Jpan"],
+	[/\p{Script=Han}/u, "Hani"],
+	[/\p{Script=Cyrillic}/u, "Cyrl"],
+	[/\p{Script=Arabic}/u, "Arab"],
+	[/\p{Script=Greek}/u, "Grek"],
+	[/\p{Script=Hebrew}/u, "Hebr"],
+	[/\p{Script=Thai}/u, "Thai"],
+	[/\p{Script=Devanagari}/u, "Deva"],
+	[/\p{Script=Latin}/u, "Latn"],
+]
+
+function primaryScriptOf(name: string): string {
+	for (const [pattern, script] of SCRIPT_PATTERNS) {
+		if (pattern.test(name)) return script
+	}
+
+	return "Other"
+}
+
 /**
- * Pure aggregation core — no sqlite in this function, so it's unit-testable directly against a fixture.
+ * Aggregates per-QID brand name counts without touching SQLite.
  *
- * Per QID: `rows` is the sum of every observed `(wikidata, name)` count;
- * `name` is the modal (highest-count) variant, ties broken alphabetically;
- * `aliases` are every other variant clearing the noise floor `max(3, 1% of rows)`
- * (guards against typo/OCR-noise variants swelling the alias list), sorted alphabetically.
- * QIDs whose total falls under `minRows` are dropped entirely.
+ * Per QID, `rows` sums counts and `name` picks the modal variant.
+ * `aliases` keeps variants clearing `max(3, 1% of rows)`.
+ * QIDs below `minRows` or `dominance` are dropped.
  *
- * QIDs whose modal name covers less than `dominance` of the total
- * (default {@link DEFAULT_DOMINANCE} = 0.5) are also dropped entirely.
- * A modal share under the floor means the QID is systematically mistagged across
- * several unrelated names rather than one real chain with noisy spelling variants,
- * so no single name/alias split is trustworthy.
- *
- * The final list is sorted by `rows` descending, ties broken by QID.
- *
- * The two explicit tie-breaks (alphabetical for name/alias ties, QID for brand-total ties)
- * are what make a rebuild against the same db byte-identical — determinism never
- * depends on SQL row order or `Map` iteration order here.
+ * Canonical share sums each script's case-folded modal name clearing the noise floor.
+ * Multi-script chains pass while mistagged single-script QIDs drop.
  */
 export function aggregateBrands(
 	rows: Iterable<BrandNameCount>,
@@ -147,6 +201,7 @@ export function aggregateBrands(
 	dominance: number = DEFAULT_DOMINANCE
 ): RawBrandAggregate[] {
 	const byBrand = new Map<string, Map<string, number>>()
+	const brandPrimaryNames = new Map<string, Map<string, number>>()
 
 	for (const row of rows) {
 		let variants = byBrand.get(row.wikidata)
@@ -157,6 +212,19 @@ export function aggregateBrands(
 		}
 
 		variants.set(row.name, (variants.get(row.name) ?? 0) + row.n)
+
+		const primaryBrandName = row.brandName?.trim()
+
+		if (primaryBrandName) {
+			let primaries = brandPrimaryNames.get(row.wikidata)
+
+			if (!primaries) {
+				primaries = new Map()
+				brandPrimaryNames.set(row.wikidata, primaries)
+			}
+
+			primaries.set(primaryBrandName, (primaries.get(primaryBrandName) ?? 0) + row.n)
+		}
 	}
 
 	const brands: RawBrandAggregate[] = []
@@ -171,17 +239,56 @@ export function aggregateBrands(
 		)
 
 		const modalName = sortedVariants[0]![0]
-		const modalCount = sortedVariants[0]![1]
-
-		if (modalCount / total < dominance) continue
-
+		const modalScript = primaryScriptOf(modalName)
 		const noiseFloor = Math.max(3, total * 0.01)
 
-		const aliases = sortedVariants
-			.slice(1)
-			.filter(([, n]) => n >= noiseFloor)
-			.map(([name]) => name)
-			.toSorted((a, b) => a.localeCompare(b))
+		// Group case-folded counts by script so multi-script chains keep their share.
+		const byScript = new Map<string, Map<string, number>>()
+
+		for (const [name, n] of variants) {
+			const script = primaryScriptOf(name)
+			let scriptMap = byScript.get(script)
+
+			if (!scriptMap) {
+				scriptMap = new Map()
+				byScript.set(script, scriptMap)
+			}
+
+			const folded = name.toLocaleLowerCase("en")
+
+			scriptMap.set(folded, (scriptMap.get(folded) ?? 0) + n)
+		}
+
+		let canonicalCount = 0
+
+		for (const [script, scriptMap] of byScript) {
+			const scriptModal = Math.max(...scriptMap.values())
+
+			if (script === modalScript || scriptModal >= noiseFloor) {
+				canonicalCount += scriptModal
+			}
+		}
+
+		if (canonicalCount / total < dominance) continue
+
+		const aliasSet = new Set(
+			sortedVariants
+				.slice(1)
+				.filter(([, n]) => n >= noiseFloor)
+				.map(([name]) => name)
+		)
+
+		const primaries = brandPrimaryNames.get(wikidata)
+
+		if (primaries) {
+			for (const [primaryName, count] of primaries) {
+				if (primaryName !== modalName && count >= noiseFloor) {
+					aliasSet.add(primaryName)
+				}
+			}
+		}
+
+		const aliases = [...aliasSet].toSorted((a, b) => a.localeCompare(b))
 
 		brands.push({ wikidata, name: modalName, aliases, rows: total })
 	}
@@ -240,8 +347,11 @@ export async function buildBrandTable(opts: BuildBrandTableOptions = {}): Promis
 		throw new Error("buildBrandTable: pass either `sourceLayer` (test/injected source) or `dbPath` (a built poi.db)")
 	}
 
-	const rows = opts.rows ?? readBrandNameCounts(opts.dbPath!)
 	const sourceLayer = opts.sourceLayer ?? (await readSourceLayer(opts.dbPath!))
+
+	assertPermissiveBrandSource(sourceLayer)
+
+	const rows = opts.rows ?? readBrandNameCounts(opts.dbPath!)
 
 	const brands: BrandRecord[] = aggregateBrands(
 		rows,

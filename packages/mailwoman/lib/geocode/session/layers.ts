@@ -15,6 +15,7 @@ import { dirname, resolvePath, type PathBuilderLike } from "path-ts"
 
 import type { LayerCatalog } from "#data/catalog"
 import type { GeocodeDeps } from "#geocode/core"
+import { openCustomerEntityAliasDatabases } from "#geocode/layers/entity-aliases"
 import { selectedStreetMorphologyPath } from "#geocode/layers/fst"
 import { assertOSMLayerAccepted, openOSMPlaces, openOSMPOIs, openOSMStreets } from "#geocode/layers/osm"
 import { layerDatabasePath, resolveLayerDatabasePath } from "#geocode/layers/paths"
@@ -48,6 +49,7 @@ export const LANDMARK_DATABASE_FILE = "landmarks.db"
 export interface ForkEntityProbe {
 	deps: Pick<
 		GeocodeDeps,
+		| "privatePOILookup"
 		| "poiLookup"
 		| "osmPOILookup"
 		| "osmStreetTable"
@@ -194,16 +196,18 @@ export async function loadForkEntityDeps(
 	// The structures layer sits beside poi.db under the same convention, as its own sealed
 	// database whose manifest states its contributing sources' licenses.
 	const structuresDBPath = resolvePath(dirname(layerDatabasePath(options.dataRoot, "poi")), STRUCTURES_DATABASE_FILE)
-	const paths = []
+	const permissivePaths: string[] = []
+	const osmPOIPaths: string[] = []
 
-	for (const path of [poiDBPath, stationsDBPath, structuresDBPath]) {
+	for (const path of [poiDBPath, structuresDBPath]) {
 		if (await pathExists(path)) {
-			if (path === stationsDBPath) {
-				await assertOSMLayerAccepted(path)
-			}
-
-			paths.push(path)
+			permissivePaths.push(path)
 		}
+	}
+
+	if (await pathExists(stationsDBPath)) {
+		await assertOSMLayerAccepted(stationsDBPath)
+		osmPOIPaths.push(stationsDBPath)
 	}
 
 	// The landmark layer sits beside `poi.db` under the same convention as the stations layer, and answers without it.
@@ -213,26 +217,30 @@ export async function loadForkEntityDeps(
 		? new (await import("@mailwoman/resolver-wof-sqlite/landmark")).LandmarkSqliteLookup(landmarkDBPath)
 		: null
 
-	const [osmPlaces, osmPOIs] = await Promise.all([
+	const [customerEntityAliases, osmPlaces, osmPOIs] = await Promise.all([
+		openCustomerEntityAliasDatabases(options.dataRoot, catalog),
 		openOSMPlaces(options.dataRoot, catalog),
 		openOSMPOIs(options.dataRoot, catalog),
 	])
+
+	const hasAnyPOILookup =
+		permissivePaths.length > 0 || osmPOIPaths.length > 0 || osmPOIs != null || customerEntityAliases.lookup != null
 
 	const baseDeps = {
 		...osmStreetDeps,
 		...(landmarkLayer ? { landmarks: landmarkLayer } : {}),
 		...(osmPlaces ? { osmPlaces } : {}),
-		...(osmPOIs ? { osmPOILookup: osmPOIs } : {}),
 	}
 
 	const disposeBase = (): void => {
+		customerEntityAliases[Symbol.dispose]()
 		osmStreets?.[Symbol.dispose]()
 		landmarkLayer?.[Symbol.dispose]()
 		osmPlaces?.[Symbol.dispose]()
 		osmPOIs?.[Symbol.dispose]()
 	}
 
-	if (!paths.length && !osmPOIs) {
+	if (!hasAnyPOILookup) {
 		return {
 			deps: baseDeps,
 			handle: { [Symbol.dispose]: disposeBase },
@@ -252,15 +260,30 @@ export async function loadForkEntityDeps(
 	// The street-morphology FST the active selection lists, else the loader's own data-root default.
 	const streetMorphologyPath = await selectedStreetMorphologyPath(options.dataRoot, catalog)
 	const morphology = await loadStreetMorphologyFST(streetMorphologyPath ? { artifactPath: streetMorphologyPath } : {})
-	const lookups = paths.map((databasePath) => new POILookup({ databasePath }))
+	const permissiveLookups = permissivePaths.map((databasePath) => new POILookup({ databasePath }))
+	const stationLookups = osmPOIPaths.map((databasePath) => new POILookup({ databasePath }))
+	const allOSMLookups = [...stationLookups, ...(osmPOIs ? [osmPOIs] : [])]
 
 	return {
 		deps: {
-			...(lookups.length
+			...(customerEntityAliases.lookup ? { privatePOILookup: customerEntityAliases.lookup } : {}),
+			...(permissiveLookups.length
 				? {
 						poiLookup: {
-							search: (query) => lookups.flatMap((lookup) => lookup.search(query)),
-							release: lookups[0]?.release ?? null,
+							search: (query) => permissiveLookups.flatMap((lookup) => lookup.search(query)),
+							release: permissiveLookups[0]?.release ?? null,
+							source: permissiveLookups[0]?.source ?? null,
+							license: permissiveLookups[0]?.license ?? null,
+						},
+					}
+				: {}),
+			...(allOSMLookups.length
+				? {
+						osmPOILookup: {
+							search: (query) => allOSMLookups.flatMap((lookup) => lookup.search(query)),
+							release: allOSMLookups[0]?.release ?? null,
+							source: allOSMLookups[0]?.source ?? null,
+							license: allOSMLookups[0]?.license ?? null,
 						},
 					}
 				: {}),
@@ -272,7 +295,11 @@ export async function loadForkEntityDeps(
 		},
 		handle: {
 			[Symbol.dispose]: () => {
-				for (const lookup of lookups) {
+				for (const lookup of permissiveLookups) {
+					lookup[Symbol.dispose]()
+				}
+
+				for (const lookup of stationLookups) {
 					lookup[Symbol.dispose]()
 				}
 

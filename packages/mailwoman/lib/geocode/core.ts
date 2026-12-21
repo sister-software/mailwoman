@@ -59,7 +59,7 @@ import { buildVenueStreetHypothesis, shouldAdoptVenueStreetHypothesis } from "#g
 import { coarserAnswerMarker, declaredAmbiguityMarker } from "#geocode/intent/markers"
 import { nonAddressRefusalMarkers, thingQueryRefusalMarkers } from "#geocode/intent/refusal"
 import { type RegionDatabaseResolver, regionSubdivisionOfTree } from "#geocode/layers/regions"
-import { type GeocodeSwitches, geocodeSwitches } from "#geocode/options/switches"
+import { applyOSMSourceSuppression, type GeocodeSwitches, geocodeSwitches } from "#geocode/options/switches"
 import { parsePriorOptions } from "#geocode/parse-priors"
 import { extractGeocodeResult } from "#geocode/result"
 import { authoritativeQueryFrom, consultAuthoritativeProvider } from "#geocode/result/authoritative"
@@ -105,9 +105,18 @@ type PositionResolveOpts = Pick<ResolveOpts, "positionPreference" | "includePosi
 // Spatial layers are passed as one route bundle.
 export interface GeocodeDeps extends LayerDesignationRoutes, Partial<GeocodeSwitches>, PositionResolveOpts {
 	/**
+	 * Customer-local private entity-alias lookup (`custom-entity-aliases`), consulted first.
+	 */
+	privatePOILookup?: POIExecutorLookup
+	/**
 	 * Poi.db reader for the fork→entity probe.
 	 */
 	poiLookup?: POIExecutorLookup
+	/**
+	 * Suppresses OpenStreetMap lookup, corroboration, and standardization layers upstream.
+	 * Excluded OSM layers receive zero calls.
+	 */
+	excludeOSMSources?: boolean
 	/**
 	 * OpenStreetMap POI reader consulted alongside Overture `poiLookup` per `sourceOrder`.
 	 */
@@ -921,9 +930,11 @@ async function placerDisagreesWithBearer(
 
 async function geocodeAddressOnce(
 	input: string,
-	deps: GeocodeDeps,
+	rawDeps: GeocodeDeps,
 	context: GeocodeRequestContext
 ): Promise<GeocodePassOutcome> {
+	const deps = applyOSMSourceSuppression(rawDeps)
+
 	// Normalize input for parse/placer while keeping raw input for output.
 	const switches = geocodeSwitches(deps)
 	const activeClassifier = await classifierForInput(deps.classifier, input)
@@ -944,6 +955,7 @@ async function geocodeAddressOnce(
 		...(switches.diagnoseUnreachable ? { diagnoseUnreachable: true } : {}),
 		...(deps.positionPreference ? { positionPreference: deps.positionPreference } : {}),
 		...(deps.includePositions ? { includePositions: true } : {}),
+		...(switches.allowOSMStandardization ? { allowOSMStandardization: true } : {}),
 	}
 
 	applyCountryEvidence(opts, tree, deps)

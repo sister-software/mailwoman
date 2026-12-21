@@ -9,6 +9,7 @@ import {
 	type CoordinateSource,
 	type GeocodeCandidate,
 	type GeocodeResult,
+	isOpenStreetMapSource,
 	type MatchedKey,
 	resultKindForTier,
 	type Rooftop,
@@ -31,6 +32,7 @@ import {
 import type { OutcomeMembership } from "@mailwoman/core/resolver/outcome"
 import { isPresent } from "@mailwoman/core/values/objects"
 import type { NameMatch, TranscriptionCandidate } from "@mailwoman/evidence"
+import { summarizeLicense } from "@mailwoman/license/obligations"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 import {
 	adminLadderForNodes,
@@ -772,11 +774,19 @@ function landmarkEntityOf(
 ): GeocodeResult["entity"] {
 	if (tier !== "venue" || !landmarkNode) return null
 
+	const source = (landmarkNode.metadata?.["landmark_source"] as string | undefined) ?? "wikidata"
+	const license = isOpenStreetMapSource(source) ? "ODbL-1.0" : "CC0-1.0"
+
 	return {
 		name: (landmarkNode.metadata?.["resolver_name"] as string | undefined) ?? landmarkNode.value,
 		categoryID: null,
 		confidence: 1,
 		country: countryCode ?? "",
+		source,
+		license,
+		obligations: summarizeLicense(license).obligations,
+		brand_wikidata: null,
+		source_record_id: landmarkNode.placeID ?? null,
 	}
 }
 

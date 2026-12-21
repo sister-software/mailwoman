@@ -89,6 +89,12 @@ export interface GeocodeInit extends Pick<ParseInit, "inputMode"> {
 	 */
 	profile?: GeocodeProfile
 	/**
+	 * Opt-in flag allowing OpenStreetMap-assisted field standardization.
+	 *
+	 * Defaults to `false` and is refused under `MAILWOMAN_DATA_POLICY=no-share-alike` and `strict`.
+	 */
+	allowOSMStandardization?: boolean
+	/**
 	 * The request's signal.
 	 * The server aborts it when it gives up on the request.
 	 *
@@ -108,6 +114,12 @@ export interface BatchInit extends Pick<ParseInit, "inputMode"> {
 	 * The `/batch` route sets this to `true` by default and also enforces the boundary on returned rows.
 	 */
 	excludeOSMSources?: boolean
+	/**
+	 * Opt-in flag allowing OpenStreetMap-assisted field standardization.
+	 *
+	 * Default `POST /batch` always sets this to `false`.
+	 */
+	allowOSMStandardization?: boolean
 }
 
 /**

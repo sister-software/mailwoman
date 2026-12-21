@@ -216,6 +216,14 @@ export interface POISearchHit {
 	 * Name-variant provenance (`kind`, `attestation`, `script`) when matched through `poi_name`.
 	 */
 	match?: NameMatch | null
+	/**
+	 * Layer manifest `source` identifier recorded on the answering POI database, when present.
+	 */
+	source?: string | null
+	/**
+	 * Layer manifest SPDX or `LicenseRef-` license expression recorded on the answering POI database.
+	 */
+	license?: string | null
 }
 
 /**
@@ -302,6 +310,16 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 	 */
 	readonly release: string | null
 
+	/**
+	 * Source identifier read from `layer_manifest.source`, or `null` when absent.
+	 */
+	readonly source: string | null
+
+	/**
+	 * SPDX or `LicenseRef-` license expression read from `layer_manifest.license`, or `null` when absent.
+	 */
+	readonly license: string | null
+
 	constructor(opts: POILookupOpts<DB>) {
 		super(opts)
 
@@ -311,7 +329,13 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 
 		if (hasManifest) {
 			const row = this.database.prepare("SELECT * FROM layer_manifest LIMIT 1").get() as
-				| { version?: string | null; source_snapshot_date?: string | null; source_vintage?: string | null }
+				| {
+						version?: string | null
+						source_snapshot_date?: string | null
+						source_vintage?: string | null
+						source?: string | null
+						license?: string | null
+				  }
 				| undefined
 
 			this.release =
@@ -322,8 +346,13 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 						: typeof row?.source_vintage === "string" && row.source_vintage.trim().length
 							? row.source_vintage.trim()
 							: null
+
+			this.source = typeof row?.source === "string" && row.source.trim().length ? row.source.trim() : null
+			this.license = typeof row?.license === "string" && row.license.trim().length ? row.license.trim() : null
 		} else {
 			this.release = null
+			this.source = null
+			this.license = null
 		}
 
 		// The category dictionary is tiny (poi-taxonomy's category count), so load it once
@@ -452,6 +481,10 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 	 * The lookup drops rows past {@link BRAND_MAX_DISTANCE_KM} (or outside `bbox` when supplied).
 	 * It returns the requested page of rows.
 	 */
+	#layerProvenance(): { source: string | null; license: string | null } {
+		return { source: this.source, license: this.license }
+	}
+
 	#searchBrand(
 		brandWikidata: string,
 		center: { latitude: number; longitude: number },
@@ -473,7 +506,7 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 		const page = filtered.slice(offset, offset + limit)
 
 		return {
-			hits: page.map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet)),
+			hits: page.map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet, this.#layerProvenance())),
 			totalMatched: filtered.length,
 			truncated: offset + page.length < filtered.length,
 			scope: bbox ? "bbox" : "brand",
@@ -549,7 +582,7 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 		const page = ordered.slice(offset, offset + limit)
 
 		return {
-			hits: page.map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet)),
+			hits: page.map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet, this.#layerProvenance())),
 			totalMatched: ordered.length,
 			truncated: offset + page.length < ordered.length,
 			scope: "bbox",
@@ -646,7 +679,7 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 		const page = deduped.slice(offset, offset + limit)
 
 		return {
-			hits: page.map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet)),
+			hits: page.map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet, this.#layerProvenance())),
 			totalMatched: deduped.length,
 			truncated: offset + page.length < deduped.length || stoppedEarly,
 			scope: "radius",
@@ -700,7 +733,7 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 				const page = ordered.slice(offset, offset + limit)
 
 				return {
-					hits: page.map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet)),
+					hits: page.map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet, this.#layerProvenance())),
 					totalMatched: ordered.length,
 					truncated: offset + page.length < ordered.length,
 					scope: "name",
@@ -737,7 +770,7 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 			const page = exactRows.slice(offset, offset + limit)
 
 			return {
-				hits: page.map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet)),
+				hits: page.map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet, this.#layerProvenance())),
 				totalMatched: exactRows.length,
 				truncated: offset + page.length < exactRows.length,
 				scope: "name",
@@ -807,7 +840,7 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 		const page = rows.slice(offset, offset + limit)
 
 		return {
-			hits: page.map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet)),
+			hits: page.map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet, this.#layerProvenance())),
 			totalMatched: rows.length,
 			truncated: offset + page.length < rows.length,
 			scope: "name",
@@ -905,7 +938,8 @@ function toHit(
 	row: POIRow,
 	idToCategory: ReadonlyMap<number, string>,
 	center: { latitude: number; longitude: number } | undefined,
-	hasStreet: boolean
+	hasStreet: boolean,
+	provenance?: { source: string | null; license: string | null }
 ): POISearchHit {
 	const match = parseStoredNameMatch(row.variant_kind, row.variant_attestation, row.variant_script)
 
@@ -922,6 +956,8 @@ function toHit(
 		...(hasStreet ? { street: row.street ?? null } : {}),
 		...(typeof row.matched_name === "string" && row.matched_name.length ? { matchedName: row.matched_name } : {}),
 		...(match ? { match } : {}),
+		...(provenance?.source ? { source: provenance.source } : {}),
+		...(provenance?.license ? { license: provenance.license } : {}),
 	}
 }
 

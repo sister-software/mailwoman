@@ -15,6 +15,7 @@ import {
 	NameMatchSchema,
 	TranscriptionCandidateSchema,
 } from "@mailwoman/evidence"
+import { LicenseObligationSchema } from "@mailwoman/license/obligations"
 import { z } from "zod"
 
 import { DroppedSpanSchema } from "#decoder/serialize/json"
@@ -665,7 +666,7 @@ export function isOpenStreetMapSource(source: string | null | undefined): boolea
 }
 
 /**
- * The poi.db entity that supplied a `venue`-tier coordinate.
+ * The poi.db or entity-alias record that supplied a `venue`-tier coordinate.
  */
 export const GeocodeEntitySchema = z.object({
 	name: z.string(),
@@ -673,9 +674,110 @@ export const GeocodeEntitySchema = z.object({
 	confidence: z.number(),
 	country: z.string(),
 	match: NameMatchSchema.optional(),
+	/**
+	 * Provenance identifier for the entity layer (for example `overture:places`,
+	 * `openstreetmap:gb`, `wikidata`, or `custom:entity-aliases`).
+	 */
+	source: z.string().nullable().optional(),
+	/**
+	 * SPDX or `LicenseRef-` license expression recorded on the answering entity layer.
+	 */
+	license: z.string().nullable().optional(),
+	/**
+	 * Recorded license obligation classes for {@link license}.
+	 */
+	obligations: z.array(LicenseObligationSchema).optional(),
+	/**
+	 * Wikidata QID of the entity's chain brand (for example `Q38076`), when recorded.
+	 */
+	brand_wikidata: z.string().nullable().optional(),
+	/**
+	 * Publisher record identifier (such as an Overture GERS ID, Wikidata QID, or BYOD record ID).
+	 */
+	source_record_id: z.string().nullable().optional(),
 })
 
 export type GeocodeEntity = z.infer<typeof GeocodeEntitySchema>
+
+/**
+ * Categories of field changes emitted in address standardization and correction diffs.
+ *
+ * @public
+ */
+export const FIELD_CORRECTION_KINDS = ["formatting", "semantic", "enrichment", "alias"] as const
+
+/**
+ * One of the {@link FIELD_CORRECTION_KINDS} values.
+ *
+ * @public
+ */
+export type FieldCorrectionKind = (typeof FIELD_CORRECTION_KINDS)[number]
+
+/**
+ * Zod schema for {@link FieldCorrectionKind}.
+ *
+ * @public
+ */
+export const FieldCorrectionKindSchema = z.enum(FIELD_CORRECTION_KINDS).meta({
+	id: "FieldCorrectionKind",
+	description:
+		"Whether a field change is stylistic formatting, a semantic correction, enrichment, or an alias rewrite.",
+})
+
+/**
+ * One standardized or corrected address field stamped with its data source, license, and obligations.
+ *
+ * @public
+ */
+export const FieldCorrectionSchema = z
+	.object({
+		/**
+		 * Address component or field name that changed (for example `street`, `locality`, `postcode`).
+		 */
+		field: z.string(),
+		/**
+		 * Original value parsed from the input, or `null` when the field was inserted.
+		 */
+		from: z.string().nullable(),
+		/**
+		 * Standardized or corrected value, or `null` when removed.
+		 */
+		to: z.string().nullable(),
+		/**
+		 * Whether the edit is stylistic formatting, a semantic correction, enrichment, or an alias rewrite.
+		 */
+		kind: FieldCorrectionKindSchema.optional(),
+		/**
+		 * Machine-readable reason or rule identifier behind the change.
+		 */
+		reason: z.string().optional(),
+		/**
+		 * Provenance identifier of the source that authorized the change.
+		 */
+		source: z.string(),
+		/**
+		 * SPDX or `LicenseRef-` expression for {@link source}.
+		 */
+		license: z.string(),
+		/**
+		 * Recorded license obligation classes for {@link license}.
+		 */
+		obligations: z.array(LicenseObligationSchema),
+		/**
+		 * Wikidata brand QID when an entity or brand catalog contributed the change.
+		 */
+		brand_wikidata: z.string().nullable().optional(),
+		/**
+		 * Publisher record identifier backing the change, when recorded.
+		 */
+		source_record_id: z.string().nullable().optional(),
+	})
+	.meta({
+		id: "FieldCorrection",
+		description: "One standardized or corrected address field stamped with its source, license, and obligations.",
+	})
+
+export type FieldCorrection = z.infer<typeof FieldCorrectionSchema>
 
 /**
  * The input rewrite whose retry produced the returned answer.

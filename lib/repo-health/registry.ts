@@ -13,6 +13,7 @@
 import { checkPassed, type Diagnostic, type RepoCheck, type RepoContext } from "#repo-health/check"
 import { bundleGraphCheck } from "#repo-health/checks/bundle-graph"
 import { cliFlagPropertiesCheck } from "#repo-health/checks/cli-flag-properties"
+import { collectiveDatabaseArtifactsCheck } from "#repo-health/checks/collective-database-artifacts"
 import { corpusSourceInputsCheck } from "#repo-health/checks/corpus-source-inputs"
 import { countryBranchesCheck } from "#repo-health/checks/country/branches"
 import { noSingleCountryFoundationalSlotCheck } from "#repo-health/checks/country/foundational-slots"
@@ -92,6 +93,7 @@ export const checks: ReadonlyArray<RepoCheck> = [
 	weightsReconciliationCheck,
 	weightsMaterializationCheck,
 	dataProvenanceCheck,
+	collectiveDatabaseArtifactsCheck,
 	outcomeKindsCheck,
 	publishedBundlesCheck,
 	testLayoutCheck,

@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest"
 
 import {
 	chooseAlternateNameExpressions,
+	chooseBrandExpressions,
 	chooseCategoryColumn,
 	chooseCountryExpression,
 	chooseStreetExpression,
@@ -75,6 +76,18 @@ describe("hasBrandColumn", () => {
 
 	it("reports absent when the release predates brand", () => {
 		expect(hasBrandColumn(OLDER_RELEASE_COLUMNS)).toBe(false)
+	})
+
+	it("projects both brand.wikidata and brand.names.primary when brand is present", () => {
+		expect(chooseBrandExpressions(NEWER_RELEASE_COLUMNS)).toEqual({
+			wikidataExpr: "brand.wikidata AS brand_wikidata",
+			nameExpr: "NULLIF(TRIM(brand.names.primary), '') AS brand_name",
+		})
+
+		expect(chooseBrandExpressions(OLDER_RELEASE_COLUMNS)).toEqual({
+			wikidataExpr: "CAST(NULL AS VARCHAR) AS brand_wikidata",
+			nameExpr: "CAST(NULL AS VARCHAR) AS brand_name",
+		})
 	})
 })
 

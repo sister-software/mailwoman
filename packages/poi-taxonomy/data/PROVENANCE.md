@@ -50,8 +50,11 @@ Produced by `mailwoman gazetteer build poi-brands`, whose aggregation lives in
 `poi.db` read-only and groups its `(brand_wikidata, name)` pairs into one record per Wikidata QID,
 carrying the most frequently observed name plus the alias spellings that clear a noise floor.
 
-The committed copy declares `version` `0.2.0` over source layer `poi` at vintage `2026-05-20.0`, which
-is the field a reader checks it against.
+The committed copy declares `version` `0.3.0` with `819` global brands (`min-rows=25`, `dominance=0.5`)
+over source layer `poi` version `2026-11-18-global` at vintage `2026-11-18.0` under `CDLA-Permissive-2.0`,
+with zero OpenStreetMap inputs. The builder also supports `brand.names.primary` (`brand_name`) extraction
+when present on newer Overture Places builds and refuses any source layer declaring a `share_alike`
+obligation.
 
 A rebuild against the same `poi.db` is byte-identical. Every ordering decision is an explicit tie-break
 rather than SQL row order or `Map` iteration order: brands by row count descending then QID ascending,

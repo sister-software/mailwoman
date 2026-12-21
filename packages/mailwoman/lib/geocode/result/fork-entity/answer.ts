@@ -6,15 +6,24 @@
  */
 
 import { collectNodes, type AddressNode } from "@mailwoman/core/decoder"
-import { type AdminCoherenceReport, type CoordinateSource, GeocodeResultKind } from "@mailwoman/core/geocode"
+import {
+	type AdminCoherenceReport,
+	type CoordinateSource,
+	type GeocodeEntity,
+	GeocodeResultKind,
+	type SourceCorroboration,
+} from "@mailwoman/core/geocode"
 import type { NameMatch } from "@mailwoman/evidence"
+import { summarizeLicense } from "@mailwoman/license/obligations"
 import { getPOICategory } from "@mailwoman/poi-taxonomy"
 import { isUnitGradePostcodeHit } from "@mailwoman/postcode/systems"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { isProminentAdminNode } from "@mailwoman/resolver/decorate-node"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
+import { isOSMFirstOrder, SOURCE_ORDER, type SourceOrder } from "#geocode/options/source-order"
 import { type AdminCoherenceTreeNode, forkedEntityCoherenceField } from "#geocode/result/admin-coherence"
+import { isCorroborationEnabled, osmPOICoordinateSource, selectVenueSourceMatch } from "#geocode/result/corroboration"
 import { epistemicStatusFor } from "#geocode/result/epistemic-status"
 import type { POIExecutorLookup } from "#poi/executor"
 
@@ -29,6 +38,18 @@ export interface ForkEntityHit {
 	country: string
 	confidence: number
 	match?: NameMatch | null
+	source?: string | null
+	license?: string | null
+	brandWikidata?: string | null
+	sourceRecordID?: string | null
+}
+
+/**
+ * Fallback provenance metadata attached to a matched entity when the hit itself records none.
+ */
+export interface EntityProvenanceDefaults {
+	source?: string | null
+	license?: string | null
 }
 
 /**
@@ -61,7 +82,7 @@ export interface ForkEntityAnswerTarget {
 	uncertainty_m?: number | null
 	countryCode: string | null
 	venue: string | null
-	entity: { name: string; categoryID: string | null; confidence: number; country: string; match?: NameMatch } | null
+	entity: GeocodeEntity | null
 	match?: NameMatch
 	admin_coherence: AdminCoherenceReport | null
 	/**
@@ -190,13 +211,33 @@ export function isBareForeignScriptAdminAnswer(
 	return !isProminentAdminNode(winner)
 }
 
+function entityFromHit(hit: ForkEntityHit, provenance?: EntityProvenanceDefaults): GeocodeEntity {
+	const source = hit.source ?? provenance?.source ?? null
+	const license = hit.license ?? provenance?.license ?? null
+	const obligations = license ? summarizeLicense(license).obligations : undefined
+
+	return {
+		name: hit.name,
+		categoryID: hit.categoryID,
+		confidence: hit.confidence,
+		country: hit.country,
+		...(hit.match ? { match: hit.match } : {}),
+		...(source != null ? { source } : {}),
+		...(license != null ? { license } : {}),
+		...(obligations ? { obligations } : {}),
+		...(hit.brandWikidata !== undefined ? { brand_wikidata: hit.brandWikidata } : {}),
+		...(hit.sourceRecordID !== undefined ? { source_record_id: hit.sourceRecordID } : {}),
+	}
+}
+
 /**
  * Writes the entity's coordinates, venue tier and admin coherence report to the result.
  */
 function applyForkEntityAnswer(
 	result: ForkEntityAnswerTarget,
 	entity: ForkEntityHit,
-	roots: readonly AdminCoherenceTreeNode[]
+	roots: readonly AdminCoherenceTreeNode[],
+	provenance?: EntityProvenanceDefaults
 ): void {
 	result.lat = entity.latitude
 	result.lon = entity.longitude
@@ -209,14 +250,7 @@ function applyForkEntityAnswer(
 	result.uncertainty_m = null
 	result.countryCode = entity.country
 	result.venue = result.venue?.trim() ? result.venue : entity.name
-
-	result.entity = {
-		name: entity.name,
-		categoryID: entity.categoryID,
-		confidence: entity.confidence,
-		country: entity.country,
-		...(entity.match ? { match: entity.match } : {}),
-	}
+	result.entity = entityFromHit(entity, provenance)
 
 	if (entity.match) {
 		result.match = entity.match
@@ -235,8 +269,12 @@ function applyForkEntityAnswer(
  * The parse read the name as admin words, so every component it produced and the hierarchy
  * the resolver built from them describe a place the input doesn't state.
  */
-function answerAsWholeInputEntity(result: ForkEntityAnswerTarget, entity: ForkEntityHit): void {
-	applyForkEntityAnswer(result, entity, [])
+function answerAsWholeInputEntity(
+	result: ForkEntityAnswerTarget,
+	entity: ForkEntityHit,
+	provenance?: EntityProvenanceDefaults
+): void {
+	applyForkEntityAnswer(result, entity, [], provenance)
 
 	for (const key of [
 		"locality",
@@ -267,16 +305,17 @@ function answerAsWholeInputEntity(result: ForkEntityAnswerTarget, entity: ForkEn
 export function applyMatchedEntity(
 	result: ForkEntityAnswerTarget & {
 		resolution_tier: string | null
-		entity: { name: string; categoryID: string | null; confidence: number; country: string } | null
+		entity: GeocodeEntity | null
 	},
 	match: EntityProbeMatch,
 	resolvedRoots: readonly AddressNode[],
-	coordinateSource: CoordinateSource | null
+	coordinateSource: CoordinateSource | null,
+	provenance?: EntityProvenanceDefaults
 ): void {
 	if (match.mode === "whole") {
-		answerAsWholeInputEntity(result, match.entity)
+		answerAsWholeInputEntity(result, match.entity, provenance)
 	} else if (match.mode === "fork") {
-		applyForkEntityAnswer(result, match.entity, resolvedRoots)
+		applyForkEntityAnswer(result, match.entity, resolvedRoots, provenance)
 	} else {
 		result.lat = match.entity.latitude
 		result.lon = match.entity.longitude
@@ -288,14 +327,7 @@ export function applyMatchedEntity(
 		result.uncertainty_m = null
 		result.countryCode = match.entity.country
 		result.venue = result.venue?.trim() ? result.venue : match.entity.name
-
-		result.entity = {
-			name: match.entity.name,
-			categoryID: match.entity.categoryID,
-			confidence: match.entity.confidence,
-			country: match.entity.country,
-			...(match.entity.match ? { match: match.entity.match } : {}),
-		}
+		result.entity = entityFromHit(match.entity, provenance)
 
 		if (match.entity.match) {
 			result.match = match.entity.match
@@ -371,5 +403,110 @@ export function hasHighPrecisionRegisterAnchor(
 		postcode.value,
 		typeof resolverName === "string" ? resolverName : null,
 		typeof country === "string" ? country : null
+	)
+}
+
+/**
+ * Selects between private `custom-entity-aliases`, shipped Overture `poi.db`, and build-local
+ * OpenStreetMap POI lookups, applying provenance and corroboration to `result`.
+ */
+export function selectAndApplyEntityTier(opts: {
+	result: ForkEntityAnswerTarget & {
+		resolution_tier: string | null
+		entity: GeocodeEntity | null
+	}
+	resolvedRoots: readonly AddressNode[]
+	privateLookup?: POIExecutorLookup
+	overtureLookup?: POIExecutorLookup
+	osmLookup?: POIExecutorLookup
+	sourceOrder?: SourceOrder
+	corroborateSources?: boolean
+	onCorroboration?: (record: SourceCorroboration) => void
+	probe: (lookup: POIExecutorLookup) => EntityProbeMatch | null
+}): void {
+	const { result, resolvedRoots, privateLookup, overtureLookup, osmLookup, probe } = opts
+
+	if (privateLookup) {
+		const privateMatch = probe(privateLookup)
+
+		if (privateMatch) {
+			applyMatchedEntity(result, privateMatch, resolvedRoots, null, {
+				source: privateLookup.source ?? "custom:entity-aliases",
+				license: privateLookup.license ?? "LicenseRef-Customer-Private",
+			})
+
+			return
+		}
+	}
+
+	if (!overtureLookup && !osmLookup) return
+
+	const sourceOrder = opts.sourceOrder ?? SOURCE_ORDER.RegistersFirst
+	const osmFirst = isOSMFirstOrder(sourceOrder)
+	const corroborate = isCorroborationEnabled({ sourceOrder, corroborateSources: opts.corroborateSources ?? false })
+	const protectRegisterAnchor = !osmFirst && hasHighPrecisionRegisterAnchor(result, resolvedRoots)
+
+	const overtureProvenance = {
+		source: overtureLookup?.source ?? "overture:places",
+		license: overtureLookup?.license ?? "CDLA-Permissive-2.0",
+	}
+
+	const osmProvenanceOf = (country: string) => ({
+		source: osmLookup?.source ?? osmPOICoordinateSource(country, osmLookup?.release ?? null).source,
+		license: osmLookup?.license ?? "ODbL-1.0",
+	})
+
+	if (!corroborate) {
+		const overtureMatch = overtureLookup ? probe(overtureLookup) : null
+
+		if (overtureMatch) {
+			applyMatchedEntity(result, overtureMatch, resolvedRoots, null, overtureProvenance)
+
+			return
+		}
+
+		const osmMatch = osmLookup ? probe(osmLookup) : null
+
+		if (osmMatch && !(protectRegisterAnchor && osmMatch.mode === "near")) {
+			applyMatchedEntity(
+				result,
+				osmMatch,
+				resolvedRoots,
+				osmPOICoordinateSource(osmMatch.entity.country, osmLookup?.release ?? null),
+				osmProvenanceOf(osmMatch.entity.country)
+			)
+		}
+
+		return
+	}
+
+	const osmMatch = osmFirst && osmLookup ? probe(osmLookup) : null
+	const overtureMatch = overtureLookup ? probe(overtureLookup) : null
+	const resolvedOSMMatch = osmFirst ? osmMatch : osmLookup ? probe(osmLookup) : null
+
+	const usableOSMMatch =
+		resolvedOSMMatch && !(protectRegisterAnchor && !overtureMatch && resolvedOSMMatch.mode === "near")
+			? resolvedOSMMatch
+			: null
+
+	if (!overtureMatch && !usableOSMMatch) return
+
+	const selection = selectVenueSourceMatch({
+		overtureMatch,
+		osmMatch: usableOSMMatch,
+		sourceOrder,
+		overtureRelease: overtureLookup?.release ?? null,
+		osmRelease: osmLookup?.release ?? null,
+		...(opts.onCorroboration ? { onCorroboration: opts.onCorroboration } : {}),
+	})
+
+	const winner = selection.winnerIsOSM ? usableOSMMatch! : overtureMatch!
+
+	applyMatchedEntity(
+		result,
+		winner,
+		resolvedRoots,
+		selection.coordinateSource,
+		selection.winnerIsOSM ? osmProvenanceOf(winner.entity.country) : overtureProvenance
 	)
 }

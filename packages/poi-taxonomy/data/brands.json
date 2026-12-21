@@ -1,692 +1,2757 @@
 {
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"sourceLayer": {
 		"name": "poi",
-		"version": "2026-05-20.0",
-		"sourceVintage": "2026-05-20.0"
+		"version": "2026-11-18-global",
+		"sourceVintage": "2026-11-18.0",
+		"license": "CDLA-Permissive-2.0"
 	},
 	"brands": [
 		{
-			"wikidata": "Q319642",
-			"name": "Chevron",
+			"wikidata": "Q1619375",
+			"name": "Hindustan Petroleum",
 			"aliases": [],
-			"rows": 2194
+			"rows": 21195
+		},
+		{
+			"wikidata": "Q11247682",
+			"name": "ファミリーマート",
+			"aliases": [],
+			"rows": 7949
+		},
+		{
+			"wikidata": "Q2743499",
+			"name": "Punjab National Bank",
+			"aliases": [],
+			"rows": 7166
+		},
+		{
+			"wikidata": "Q259340",
+			"name": "セブン-イレブン",
+			"aliases": ["7-Eleven"],
+			"rows": 6871
+		},
+		{
+			"wikidata": "Q1557223",
+			"name": "ローソン",
+			"aliases": [],
+			"rows": 5754
+		},
+		{
+			"wikidata": "Q113556385",
+			"name": "Costa Express",
+			"aliases": [],
+			"rows": 3778
+		},
+		{
+			"wikidata": "Q1640290",
+			"name": "ENEOS",
+			"aliases": [],
+			"rows": 2696
+		},
+		{
+			"wikidata": "Q866991",
+			"name": "ダイソー",
+			"aliases": [],
+			"rows": 2201
 		},
 		{
 			"wikidata": "Q590952",
 			"name": "Crédit Agricole",
 			"aliases": [],
-			"rows": 1976
+			"rows": 2012
 		},
 		{
-			"wikidata": "Q621532",
-			"name": "Applebee's",
-			"aliases": [],
-			"rows": 781
+			"wikidata": "Q37158",
+			"name": "星巴克",
+			"aliases": ["Starbucks", "ستاربكس", "スターバックス"],
+			"rows": 1876
 		},
 		{
-			"wikidata": "Q2974437",
-			"name": "Citgo",
+			"wikidata": "Q1720713",
+			"name": "Мегафон",
 			"aliases": [],
-			"rows": 776
+			"rows": 1691
 		},
 		{
-			"wikidata": "Q3382454",
-			"name": "Picard",
+			"wikidata": "Q319642",
+			"name": "Chevron",
 			"aliases": [],
-			"rows": 575
+			"rows": 1680
+		},
+		{
+			"wikidata": "Q524757",
+			"name": "KFC",
+			"aliases": ["ケンタッキーフライドチキン"],
+			"rows": 1658
+		},
+		{
+			"wikidata": "Q177054",
+			"name": "Burger King",
+			"aliases": ["Бургер Кинг", "버거킹", "バーガーキング", "汉堡王"],
+			"rows": 1595
+		},
+		{
+			"wikidata": "Q38076",
+			"name": "McDonald's",
+			"aliases": ["ماكدونالدز", "맥도날드", "麥當勞"],
+			"rows": 1498
+		},
+		{
+			"wikidata": "Q43247503",
+			"name": "คาเฟ่ อเมซอน",
+			"aliases": [],
+			"rows": 1378
+		},
+		{
+			"wikidata": "Q6584353",
+			"name": "ヤマト運輸",
+			"aliases": [],
+			"rows": 1334
+		},
+		{
+			"wikidata": "Q114731101",
+			"name": "apollostation",
+			"aliases": [],
+			"rows": 1208
+		},
+		{
+			"wikidata": "Q487292",
+			"name": "Allianz",
+			"aliases": [],
+			"rows": 1186
+		},
+		{
+			"wikidata": "Q631047",
+			"name": "HDFC Bank ATM",
+			"aliases": ["HDFC Bank"],
+			"rows": 1174
+		},
+		{
+			"wikidata": "Q120998343",
+			"name": "메가MGC커피",
+			"aliases": [],
+			"rows": 1104
 		},
 		{
 			"wikidata": "Q244457",
 			"name": "Subway",
-			"aliases": [],
-			"rows": 550
+			"aliases": ["써브웨이"],
+			"rows": 1050
 		},
 		{
-			"wikidata": "Q41171373",
-			"name": "Aldi",
+			"wikidata": "Q11314509",
+			"name": "セリア",
 			"aliases": [],
-			"rows": 542
+			"rows": 1044
+		},
+		{
+			"wikidata": "Q2589061",
+			"name": "Żabka",
+			"aliases": [],
+			"rows": 1043
+		},
+		{
+			"wikidata": "Q160054",
+			"name": "AXA",
+			"aliases": [],
+			"rows": 1025
+		},
+		{
+			"wikidata": "Q610817",
+			"name": "Banco do Brasil",
+			"aliases": [],
+			"rows": 942
+		},
+		{
+			"wikidata": "Q117936896",
+			"name": "chocoZAP",
+			"aliases": [],
+			"rows": 934
+		},
+		{
+			"wikidata": "Q839466",
+			"name": "Domino's",
+			"aliases": ["Domino's Pizza", "ドミノ・ピザ", "達美樂披薩"],
+			"rows": 932
 		},
 		{
 			"wikidata": "Q1547738",
 			"name": "Caisse d'Épargne",
 			"aliases": [],
-			"rows": 541
+			"rows": 878
 		},
 		{
-			"wikidata": "Q7937525",
-			"name": "Vival",
+			"wikidata": "Q110716465",
+			"name": "Shell",
+			"aliases": ["SB Station", "SHELL Station"],
+			"rows": 822
+		},
+		{
+			"wikidata": "Q62605260",
+			"name": "파리바게뜨",
+			"aliases": ["Paris Baguette"],
+			"rows": 809
+		},
+		{
+			"wikidata": "Q45568",
+			"name": "UniCredit",
 			"aliases": [],
-			"rows": 470
+			"rows": 787
 		},
 		{
-			"wikidata": "Q154037",
-			"name": "TotalEnergies",
-			"aliases": ["Station TotalEnergies"],
-			"rows": 460
-		},
-		{
-			"wikidata": "Q38076",
-			"name": "McDonald's",
+			"wikidata": "Q4161561",
+			"name": "Дикси",
 			"aliases": [],
-			"rows": 460
-		},
-		{
-			"wikidata": "Q65087447",
-			"name": "Krispy Krunchy Chicken",
-			"aliases": [],
-			"rows": 454
-		},
-		{
-			"wikidata": "Q259340",
-			"name": "7-Eleven",
-			"aliases": [],
-			"rows": 418
+			"rows": 771
 		},
 		{
 			"wikidata": "Q477222",
 			"name": "Amplifon",
 			"aliases": [],
-			"rows": 414
+			"rows": 764
 		},
 		{
-			"wikidata": "Q1423218",
-			"name": "Sunoco",
+			"wikidata": "Q10850949",
+			"name": "ほっともっと",
 			"aliases": [],
-			"rows": 403
+			"rows": 750
 		},
 		{
-			"wikidata": "Q846647",
-			"name": "Banque Populaire",
+			"wikidata": "Q1754510",
+			"name": "Migros",
 			"aliases": [],
-			"rows": 393
+			"rows": 710
 		},
 		{
-			"wikidata": "Q37158",
-			"name": "Starbucks",
+			"wikidata": "Q1038929",
+			"name": "ミニストップ",
 			"aliases": [],
-			"rows": 389
-		},
-		{
-			"wikidata": "Q839466",
-			"name": "Domino's Pizza",
-			"aliases": ["Domino's"],
-			"rows": 386
-		},
-		{
-			"wikidata": "Q18158741",
-			"name": "Habit Burger & Grill",
-			"aliases": [],
-			"rows": 346
-		},
-		{
-			"wikidata": "Q4826087",
-			"name": "AutoZone",
-			"aliases": [],
-			"rows": 340
-		},
-		{
-			"wikidata": "Q1072948",
-			"name": "Chili's",
-			"aliases": [],
-			"rows": 327
-		},
-		{
-			"wikidata": "Q847743",
-			"name": "Dunkin'",
-			"aliases": [],
-			"rows": 326
-		},
-		{
-			"wikidata": "Q1141226",
-			"name": "DQ Grill & Chill",
-			"aliases": ["Dairy Queen"],
-			"rows": 276
-		},
-		{
-			"wikidata": "Q6466630",
-			"name": "LabCorp",
-			"aliases": [],
-			"rows": 270
-		},
-		{
-			"wikidata": "Q806914",
-			"name": "Banorte",
-			"aliases": [],
-			"rows": 265
-		},
-		{
-			"wikidata": "Q775060",
-			"name": "Texaco",
-			"aliases": [],
-			"rows": 246
+			"rows": 642
 		},
 		{
 			"wikidata": "Q610492",
 			"name": "SPAR",
-			"aliases": [],
-			"rows": 234
+			"aliases": ["Eurospar", "Spar", "Spar Express", "Superspar"],
+			"rows": 634
 		},
 		{
-			"wikidata": "Q177054",
-			"name": "Burger King",
-			"aliases": [],
-			"rows": 226
+			"wikidata": "Q775060",
+			"name": "Texaco",
+			"aliases": ["TEXACO Station"],
+			"rows": 630
 		},
 		{
-			"wikidata": "Q738853",
-			"name": "Coldwell Banker",
+			"wikidata": "Q883965",
+			"name": "KiK",
 			"aliases": [],
-			"rows": 225
+			"rows": 598
+		},
+		{
+			"wikidata": "Q5642504",
+			"name": "Halkbank",
+			"aliases": [],
+			"rows": 596
+		},
+		{
+			"wikidata": "Q46730",
+			"name": "Monte dei Paschi di Siena",
+			"aliases": [],
+			"rows": 586
+		},
+		{
+			"wikidata": "Q2003797",
+			"name": "Bank of Baroda",
+			"aliases": [],
+			"rows": 582
+		},
+		{
+			"wikidata": "Q62564610",
+			"name": "Farmacias Similares",
+			"aliases": [],
+			"rows": 552
+		},
+		{
+			"wikidata": "Q11314123",
+			"name": "セイコーマート",
+			"aliases": [],
+			"rows": 529
+		},
+		{
+			"wikidata": "Q584601",
+			"name": "배스킨라빈스",
+			"aliases": ["Baskin Robbins", "Baskin-Robbins", "Baskin-Robbins™", "サーティワンアイスクリーム"],
+			"rows": 526
+		},
+		{
+			"wikidata": "Q7937525",
+			"name": "Vival",
+			"aliases": [],
+			"rows": 517
 		},
 		{
 			"wikidata": "Q2624442",
 			"name": "MAC Cosmetics",
 			"aliases": [],
-			"rows": 221
+			"rows": 511
 		},
 		{
-			"wikidata": "Q17085454",
-			"name": "Enterprise",
+			"wikidata": "Q11297367",
+			"name": "キャンドゥ",
 			"aliases": [],
-			"rows": 206
+			"rows": 497
+		},
+		{
+			"wikidata": "Q249525",
+			"name": "롯데리아",
+			"aliases": [],
+			"rows": 484
+		},
+		{
+			"wikidata": "Q450180",
+			"name": "Norma",
+			"aliases": [],
+			"rows": 481
+		},
+		{
+			"wikidata": "Q670482",
+			"name": "Generali",
+			"aliases": [],
+			"rows": 467
+		},
+		{
+			"wikidata": "Q55931",
+			"name": "Hyundai",
+			"aliases": [],
+			"rows": 462
+		},
+		{
+			"wikidata": "Q5583655",
+			"name": "Goodwill",
+			"aliases": [],
+			"rows": 458
+		},
+		{
+			"wikidata": "Q5038192",
+			"name": "Card Factory",
+			"aliases": [],
+			"rows": 455
+		},
+		{
+			"wikidata": "Q25212133",
+			"name": "Spirit Halloween",
+			"aliases": [],
+			"rows": 452
+		},
+		{
+			"wikidata": "Q108753388",
+			"name": "Garage AD Expert",
+			"aliases": ["AD Carrosserie", "AD Carrosserie & Garage AD Expert", "Garage AD"],
+			"rows": 440
+		},
+		{
+			"wikidata": "Q846647",
+			"name": "Banque Populaire",
+			"aliases": [],
+			"rows": 440
+		},
+		{
+			"wikidata": "Q7758173",
+			"name": "しまむら",
+			"aliases": [],
+			"rows": 423
+		},
+		{
+			"wikidata": "Q122141",
+			"name": "Vodafone",
+			"aliases": [],
+			"rows": 420
+		},
+		{
+			"wikidata": "Q65087447",
+			"name": "Krispy Krunchy Chicken",
+			"aliases": [],
+			"rows": 420
+		},
+		{
+			"wikidata": "Q19613992",
+			"name": "Şok",
+			"aliases": [],
+			"rows": 414
+		},
+		{
+			"wikidata": "Q377705",
+			"name": "Mercadona",
+			"aliases": [],
+			"rows": 406
+		},
+		{
+			"wikidata": "Q28605813",
+			"name": "Gratis",
+			"aliases": [],
+			"rows": 399
+		},
+		{
+			"wikidata": "Q2006989",
+			"name": "YPF",
+			"aliases": [],
+			"rows": 395
+		},
+		{
+			"wikidata": "Q1799875",
+			"name": "Ladbrokes",
+			"aliases": [],
+			"rows": 380
+		},
+		{
+			"wikidata": "Q64224807",
+			"name": "Autosur",
+			"aliases": [],
+			"rows": 379
+		},
+		{
+			"wikidata": "Q115534014",
+			"name": "Ekomini",
+			"aliases": [],
+			"rows": 378
 		},
 		{
 			"wikidata": "Q465751",
 			"name": "Chipotle Mexican Grill",
 			"aliases": [],
-			"rows": 203
+			"rows": 371
 		},
 		{
-			"wikidata": "Q1330910",
-			"name": "Popeyes",
+			"wikidata": "Q988284",
+			"name": "三菱UFJ銀行",
 			"aliases": [],
-			"rows": 200
+			"rows": 369
 		},
 		{
-			"wikidata": "Q3176626",
-			"name": "Jeff de Bruges",
+			"wikidata": "Q9671713",
+			"name": "Cacau Show",
 			"aliases": [],
-			"rows": 190
+			"rows": 366
 		},
 		{
-			"wikidata": "Q491516",
-			"name": "Chick-fil-A",
+			"wikidata": "Q3382454",
+			"name": "Picard",
 			"aliases": [],
-			"rows": 189
+			"rows": 360
 		},
 		{
-			"wikidata": "Q4807808",
-			"name": "Aspen Dental",
+			"wikidata": "Q2214105",
+			"name": "ソフトバンクショップ",
 			"aliases": [],
-			"rows": 180
+			"rows": 359
 		},
 		{
-			"wikidata": "Q90020480",
-			"name": "CocciMarket",
+			"wikidata": "Q1810389",
+			"name": "ปตท.",
 			"aliases": [],
-			"rows": 180
+			"rows": 356
 		},
 		{
-			"wikidata": "Q191615",
-			"name": "Pizza Hut",
-			"aliases": ["Pizza Hut Express"],
-			"rows": 175
+			"wikidata": "Q1204169",
+			"name": "モスバーガー",
+			"aliases": ["摩斯漢堡"],
+			"rows": 355
 		},
 		{
-			"wikidata": "Q581438",
-			"name": "Bouygues Telecom",
+			"wikidata": "Q64224992",
+			"name": "Sécuritest",
 			"aliases": [],
-			"rows": 173
+			"rows": 355
 		},
 		{
-			"wikidata": "Q3478073",
-			"name": "Selectour",
+			"wikidata": "Q1543874",
+			"name": "Hertz",
 			"aliases": [],
-			"rows": 168
+			"rows": 351
 		},
 		{
-			"wikidata": "Q752941",
-			"name": "Taco Bell",
-			"aliases": ["Taco Bell / KFC"],
-			"rows": 167
-		},
-		{
-			"wikidata": "Q830621",
-			"name": "H-E-B Pharmacy",
-			"aliases": [],
-			"rows": 163
-		},
-		{
-			"wikidata": "Q867662",
-			"name": "Esso",
-			"aliases": ["Station ESSO"],
-			"rows": 161
-		},
-		{
-			"wikidata": "Q110716465",
-			"name": "Shell",
-			"aliases": [],
-			"rows": 158
-		},
-		{
-			"wikidata": "Q5422162",
-			"name": "Extra Space Storage",
-			"aliases": [],
-			"rows": 148
-		},
-		{
-			"wikidata": "Q5289230",
-			"name": "Dollar Tree",
-			"aliases": [],
-			"rows": 144
-		},
-		{
-			"wikidata": "Q791136",
-			"name": "Avis",
-			"aliases": [],
-			"rows": 135
-		},
-		{
-			"wikidata": "Q60964499",
-			"name": "Beauty Success",
-			"aliases": [],
-			"rows": 124
-		},
-		{
-			"wikidata": "Q145168",
-			"name": "Dollar General",
-			"aliases": [],
-			"rows": 121
-		},
-		{
-			"wikidata": "Q524629",
-			"name": "Chase",
-			"aliases": ["Chase ATM"],
-			"rows": 121
-		},
-		{
-			"wikidata": "Q3095006",
-			"name": "GAMM VERT",
-			"aliases": [],
-			"rows": 119
-		},
-		{
-			"wikidata": "Q8025339",
-			"name": "Wingstop",
-			"aliases": [],
-			"rows": 119
-		},
-		{
-			"wikidata": "Q7772938",
-			"name": "Vitamin Shoppe",
-			"aliases": [],
-			"rows": 113
-		},
-		{
-			"wikidata": "Q101830610",
-			"name": "Bleu Libellule",
-			"aliases": [],
-			"rows": 110
-		},
-		{
-			"wikidata": "Q7845817",
-			"name": "Tropical Smoothie Cafe",
-			"aliases": [],
-			"rows": 110
-		},
-		{
-			"wikidata": "Q41171672",
-			"name": "Aldi",
-			"aliases": [],
-			"rows": 107
-		},
-		{
-			"wikidata": "Q550258",
-			"name": "Wendy's",
-			"aliases": [],
-			"rows": 105
-		},
-		{
-			"wikidata": "Q3388303",
-			"name": "Piggly Wiggly",
-			"aliases": [],
-			"rows": 103
-		},
-		{
-			"wikidata": "Q6530568",
-			"name": "Leslie's Pool Supplies",
-			"aliases": [],
-			"rows": 102
-		},
-		{
-			"wikidata": "Q6523209",
-			"name": "LensCrafters",
-			"aliases": ["LensCrafters at Macy's"],
-			"rows": 101
-		},
-		{
-			"wikidata": "Q3424298",
-			"name": "Relay",
-			"aliases": [],
-			"rows": 100
-		},
-		{
-			"wikidata": "Q672170",
-			"name": "Publix",
-			"aliases": [],
-			"rows": 100
-		},
-		{
-			"wikidata": "Q175106",
-			"name": "Tim Hortons",
-			"aliases": [],
-			"rows": 97
-		},
-		{
-			"wikidata": "Q3105439",
-			"name": "GiFi",
-			"aliases": [],
-			"rows": 97
-		},
-		{
-			"wikidata": "Q2634111",
-			"name": "Action",
-			"aliases": [],
-			"rows": 95
-		},
-		{
-			"wikidata": "Q3196299",
-			"name": "Kiabi",
-			"aliases": [],
-			"rows": 94
-		},
-		{
-			"wikidata": "Q5451873",
-			"name": "Firehouse Subs",
-			"aliases": [],
-			"rows": 90
-		},
-		{
-			"wikidata": "Q152057",
-			"name": "BP",
-			"aliases": [],
-			"rows": 89
-		},
-		{
-			"wikidata": "Q2645636",
-			"name": "Allstate",
-			"aliases": [],
-			"rows": 87
-		},
-		{
-			"wikidata": "Q5190093",
-			"name": "Crunch Fitness",
-			"aliases": [],
-			"rows": 87
-		},
-		{
-			"wikidata": "Q735261",
-			"name": "Petro-Canada",
-			"aliases": ["Esso"],
-			"rows": 85
-		},
-		{
-			"wikidata": "Q1156045",
-			"name": "Public Storage",
-			"aliases": [],
-			"rows": 84
-		},
-		{
-			"wikidata": "Q113217378",
-			"name": "Tiendas 3B",
-			"aliases": [],
-			"rows": 83
-		},
-		{
-			"wikidata": "Q3117457",
-			"name": "Jean Coutu",
-			"aliases": [],
-			"rows": 82
-		},
-		{
-			"wikidata": "Q421253",
-			"name": "Apple Store",
-			"aliases": [],
-			"rows": 81
-		},
-		{
-			"wikidata": "Q89029249",
-			"name": "Petit Casino",
-			"aliases": ["Le Petit Casino"],
-			"rows": 81
-		},
-		{
-			"wikidata": "Q3059202",
-			"name": "Etam",
-			"aliases": [],
-			"rows": 79
-		},
-		{
-			"wikidata": "Q89029601",
-			"name": "Casino Shop",
-			"aliases": [],
-			"rows": 78
-		},
-		{
-			"wikidata": "Q7285144",
-			"name": "Raising Cane's Chicken Fingers",
-			"aliases": [],
-			"rows": 77
-		},
-		{
-			"wikidata": "Q2529029",
-			"name": "Station U",
-			"aliases": [],
-			"rows": 75
-		},
-		{
-			"wikidata": "Q4854076",
-			"name": "Banco Azteca",
-			"aliases": [],
-			"rows": 75
-		},
-		{
-			"wikidata": "Q7771029",
-			"name": "The UPS Store",
-			"aliases": [],
-			"rows": 75
-		},
-		{
-			"wikidata": "Q4778364",
-			"name": "Anytime Fitness",
-			"aliases": [],
-			"rows": 74
-		},
-		{
-			"wikidata": "Q5598967",
-			"name": "Great Clips",
-			"aliases": [],
-			"rows": 74
-		},
-		{
-			"wikidata": "Q109824499",
-			"name": "Bitcoin Depot",
-			"aliases": [],
-			"rows": 73
-		},
-		{
-			"wikidata": "Q524757",
-			"name": "KFC",
-			"aliases": ["PFK"],
-			"rows": 72
-		},
-		{
-			"wikidata": "Q62082526",
-			"name": "Nothing Bundt Cakes",
-			"aliases": [],
-			"rows": 71
-		},
-		{
-			"wikidata": "Q4943790",
-			"name": "Boost Mobile",
-			"aliases": [],
-			"rows": 70
-		},
-		{
-			"wikidata": "Q5581670",
-			"name": "Gong Cha",
-			"aliases": [],
-			"rows": 70
-		},
-		{
-			"wikidata": "Q108403242",
-			"name": "Maxi Zoo",
-			"aliases": [],
-			"rows": 69
-		},
-		{
-			"wikidata": "Q3007012",
-			"name": "Cuisinella",
-			"aliases": [],
-			"rows": 69
-		},
-		{
-			"wikidata": "Q5887941",
-			"name": "HomeGoods",
-			"aliases": [],
-			"rows": 69
-		},
-		{
-			"wikidata": "Q105306275",
-			"name": "Undiz",
-			"aliases": [],
-			"rows": 68
-		},
-		{
-			"wikidata": "Q2412064",
-			"name": "Campanile",
-			"aliases": [],
-			"rows": 67
-		},
-		{
-			"wikidata": "Q104890420",
-			"name": "JOTT",
+			"wikidata": "Q1653258",
+			"name": "ICICI Bank",
 			"aliases": [],
-			"rows": 64
+			"rows": 350
 		},
 		{
-			"wikidata": "Q3370417",
-			"name": "Paul",
+			"wikidata": "Q17085454",
+			"name": "Enterprise",
 			"aliases": [],
-			"rows": 64
+			"rows": 347
 		},
 		{
-			"wikidata": "Q40165577",
-			"name": "Basic-Fit",
+			"wikidata": "Q927272",
+			"name": "NKD",
 			"aliases": [],
-			"rows": 64
+			"rows": 345
 		},
 		{
-			"wikidata": "Q6787302",
-			"name": "Mathnasium",
-			"aliases": [],
-			"rows": 64
+			"wikidata": "Q61949318",
+			"name": "Додо Пицца",
+			"aliases": ["Dodo Pizza"],
+			"rows": 343
 		},
 		{
-			"wikidata": "Q795454",
-			"name": "Barnes & Noble",
-			"aliases": [],
-			"rows": 63
+			"wikidata": "Q971649",
+			"name": "ORLEN Station",
+			"aliases": ["LOTOS Station"],
+			"rows": 342
 		},
 		{
-			"wikidata": "Q10860683",
-			"name": "TJ Maxx",
+			"wikidata": "Q136503",
+			"name": "Mango",
 			"aliases": [],
-			"rows": 62
+			"rows": 339
 		},
 		{
-			"wikidata": "Q112359190",
-			"name": "Take 5 Oil Change",
+			"wikidata": "Q1411810",
+			"name": "Fifth Third Bank",
 			"aliases": [],
-			"rows": 61
+			"rows": 339
 		},
 		{
-			"wikidata": "Q2759586",
-			"name": "Papa John's",
-			"aliases": [],
-			"rows": 61
+			"wikidata": "Q847743",
+			"name": "Dunkin Donuts",
+			"aliases": ["دانكن دونتس"],
+			"rows": 337
 		},
 		{
-			"wikidata": "Q15903261",
-			"name": "Marshalls",
+			"wikidata": "Q284688",
+			"name": "Penny",
 			"aliases": [],
-			"rows": 60
+			"rows": 335
 		},
 		{
-			"wikidata": "Q3188386",
-			"name": "Jules",
+			"wikidata": "Q806181",
+			"name": "Bradesco",
 			"aliases": [],
-			"rows": 60
+			"rows": 334
 		},
 		{
-			"wikidata": "Q85751038",
-			"name": "CAVA",
+			"wikidata": "Q738853",
+			"name": "Coldwell Banker",
 			"aliases": [],
-			"rows": 59
+			"rows": 331
 		},
 		{
-			"wikidata": "Q121502262",
-			"name": "The Exercise Coach",
+			"wikidata": "Q2007336",
+			"name": "State Farm",
 			"aliases": [],
-			"rows": 58
+			"rows": 323
 		},
 		{
-			"wikidata": "Q5893363",
-			"name": "Honey Baked Ham",
+			"wikidata": "Q28665980",
+			"name": "СДЭК",
 			"aliases": [],
-			"rows": 58
+			"rows": 322
 		},
 		{
-			"wikidata": "Q6398037",
-			"name": "Key Food",
+			"wikidata": "Q1423218",
+			"name": "Sunoco",
 			"aliases": [],
-			"rows": 57
+			"rows": 315
 		},
 		{
-			"wikidata": "Q465952",
-			"name": "Amoco",
+			"wikidata": "Q133575797",
+			"name": "TGJones",
 			"aliases": [],
-			"rows": 56
+			"rows": 313
 		},
 		{
 			"wikidata": "Q2241604",
 			"name": "Pandora",
 			"aliases": [],
-			"rows": 55
+			"rows": 313
 		},
 		{
-			"wikidata": "Q104844862",
-			"name": "BarBurrito",
+			"wikidata": "Q1549389",
+			"name": "ВТБ",
 			"aliases": [],
-			"rows": 54
+			"rows": 311
 		},
 		{
-			"wikidata": "Q1094923",
-			"name": "Cold Stone Creamery",
+			"wikidata": "Q2645636",
+			"name": "Allstate",
 			"aliases": [],
-			"rows": 54
+			"rows": 310
+		},
+		{
+			"wikidata": "Q1368919",
+			"name": "МТС",
+			"aliases": [],
+			"rows": 305
+		},
+		{
+			"wikidata": "Q62558102",
+			"name": "Roc-Eclerc",
+			"aliases": [],
+			"rows": 305
+		},
+		{
+			"wikidata": "Q80335",
+			"name": "Leonidas",
+			"aliases": [],
+			"rows": 303
+		},
+		{
+			"wikidata": "Q1376256",
+			"name": "Europcar",
+			"aliases": [],
+			"rows": 301
+		},
+		{
+			"wikidata": "Q3895",
+			"name": "Adidas",
+			"aliases": ["Adidas Originals", "Adidas Outlet"],
+			"rows": 299
+		},
+		{
+			"wikidata": "Q23044856",
+			"name": "맘스터치",
+			"aliases": [],
+			"rows": 298
+		},
+		{
+			"wikidata": "Q817139",
+			"name": "United Colors of Benetton",
+			"aliases": [],
+			"rows": 298
+		},
+		{
+			"wikidata": "Q806914",
+			"name": "Banorte",
+			"aliases": [],
+			"rows": 297
+		},
+		{
+			"wikidata": "Q11350960",
+			"name": "ローソンストア100",
+			"aliases": [],
+			"rows": 296
+		},
+		{
+			"wikidata": "Q4778364",
+			"name": "エニタイムフィットネス",
+			"aliases": ["Anytime Fitness"],
+			"rows": 294
+		},
+		{
+			"wikidata": "Q5422162",
+			"name": "Extra Space Storage",
+			"aliases": [],
+			"rows": 293
+		},
+		{
+			"wikidata": "Q55643246",
+			"name": "올리브영",
+			"aliases": [],
+			"rows": 292
+		},
+		{
+			"wikidata": "Q3356080",
+			"name": "Orpi",
+			"aliases": [],
+			"rows": 291
+		},
+		{
+			"wikidata": "Q1035997",
+			"name": "Carglass",
+			"aliases": [],
+			"rows": 290
+		},
+		{
+			"wikidata": "Q63335107",
+			"name": "France Pare-Brise",
+			"aliases": [],
+			"rows": 286
+		},
+		{
+			"wikidata": "Q5581670",
+			"name": "Gong Cha",
+			"aliases": ["공차", "貢茶", "貢茶 Gong Cha"],
+			"rows": 283
+		},
+		{
+			"wikidata": "Q806167",
+			"name": "BPER BANCA S.P.A.",
+			"aliases": [],
+			"rows": 280
+		},
+		{
+			"wikidata": "Q1477321",
+			"name": "Yves Rocher",
+			"aliases": [],
+			"rows": 277
+		},
+		{
+			"wikidata": "Q1136759",
+			"name": "QNB",
+			"aliases": [],
+			"rows": 276
+		},
+		{
+			"wikidata": "Q60741625",
+			"name": "Potato Corner",
+			"aliases": [],
+			"rows": 276
+		},
+		{
+			"wikidata": "Q2040323",
+			"name": "IndusInd Bank",
+			"aliases": [],
+			"rows": 274
+		},
+		{
+			"wikidata": "Q104649177",
+			"name": "Adopt'",
+			"aliases": [],
+			"rows": 272
+		},
+		{
+			"wikidata": "Q126596934",
+			"name": "Assu 2000",
+			"aliases": [],
+			"rows": 272
+		},
+		{
+			"wikidata": "Q5986105",
+			"name": "CoCo壱番屋",
+			"aliases": ["CoCo Ichibanya"],
+			"rows": 262
+		},
+		{
+			"wikidata": "Q791136",
+			"name": "Avis",
+			"aliases": [],
+			"rows": 260
+		},
+		{
+			"wikidata": "Q11322732",
+			"name": "ドトールコーヒーショップ",
+			"aliases": [],
+			"rows": 255
+		},
+		{
+			"wikidata": "Q7598289",
+			"name": "SP+",
+			"aliases": [],
+			"rows": 255
+		},
+		{
+			"wikidata": "Q7862447",
+			"name": "TEB",
+			"aliases": [],
+			"rows": 249
+		},
+		{
+			"wikidata": "Q112326409",
+			"name": "Espaçolaser",
+			"aliases": [],
+			"rows": 248
+		},
+		{
+			"wikidata": "Q1813361",
+			"name": "MTN",
+			"aliases": [],
+			"rows": 243
+		},
+		{
+			"wikidata": "Q714641",
+			"name": "ANZ",
+			"aliases": [],
+			"rows": 239
+		},
+		{
+			"wikidata": "Q24189171",
+			"name": "Proman",
+			"aliases": [],
+			"rows": 236
+		},
+		{
+			"wikidata": "Q688082",
+			"name": "Bata",
+			"aliases": ["Baťa"],
+			"rows": 235
+		},
+		{
+			"wikidata": "Q1374674",
+			"name": "EuroSpin",
+			"aliases": [],
+			"rows": 231
+		},
+		{
+			"wikidata": "Q147662",
+			"name": "Zara",
+			"aliases": [],
+			"rows": 230
+		},
+		{
+			"wikidata": "Q752941",
+			"name": "Taco Bell",
+			"aliases": [],
+			"rows": 229
+		},
+		{
+			"wikidata": "Q11234763",
+			"name": "NewDays",
+			"aliases": [],
+			"rows": 226
+		},
+		{
+			"wikidata": "Q3396087",
+			"name": "PFG",
+			"aliases": [],
+			"rows": 225
+		},
+		{
+			"wikidata": "Q518563",
+			"name": "Konzum",
+			"aliases": ["Maxi Konzum", "Super Konzum"],
+			"rows": 224
+		},
+		{
+			"wikidata": "Q62391701",
+			"name": "Générale d'Optique",
+			"aliases": [],
+			"rows": 224
+		},
+		{
+			"wikidata": "Q691029",
+			"name": "Pull & Bear",
+			"aliases": [],
+			"rows": 223
+		},
+		{
+			"wikidata": "Q3176626",
+			"name": "Jeff de Bruges",
+			"aliases": [],
+			"rows": 221
+		},
+		{
+			"wikidata": "Q7166182",
+			"name": "PEP",
+			"aliases": [],
+			"rows": 219
+		},
+		{
+			"wikidata": "Q1435638",
+			"name": "Foncia",
+			"aliases": [],
+			"rows": 218
+		},
+		{
+			"wikidata": "Q92658990",
+			"name": "キッチンオリジン",
+			"aliases": [],
+			"rows": 218
+		},
+		{
+			"wikidata": "Q15852617",
+			"name": "Vereinigte Lohnsteuerhilfe",
+			"aliases": [],
+			"rows": 216
+		},
+		{
+			"wikidata": "Q168833",
+			"name": "Placówka Pocztowa",
+			"aliases": [],
+			"rows": 216
+		},
+		{
+			"wikidata": "Q4038791",
+			"name": "Fix Price",
+			"aliases": [],
+			"rows": 216
+		},
+		{
+			"wikidata": "Q4258608",
+			"name": "Лента",
+			"aliases": [],
+			"rows": 216
+		},
+		{
+			"wikidata": "Q61070539",
+			"name": "Covirán",
+			"aliases": [],
+			"rows": 214
+		},
+		{
+			"wikidata": "Q353494",
+			"name": "Adecco",
+			"aliases": [],
+			"rows": 212
+		},
+		{
+			"wikidata": "Q4743730",
+			"name": "American Family Insurance",
+			"aliases": [],
+			"rows": 211
+		},
+		{
+			"wikidata": "Q8025339",
+			"name": "Wingstop",
+			"aliases": [],
+			"rows": 211
+		},
+		{
+			"wikidata": "Q858452",
+			"name": "不二家",
+			"aliases": [],
+			"rows": 211
+		},
+		{
+			"wikidata": "Q1065819",
+			"name": "ミスタードーナツ",
+			"aliases": [],
+			"rows": 209
+		},
+		{
+			"wikidata": "Q1330910",
+			"name": "Popeyes",
+			"aliases": ["파파이스"],
+			"rows": 209
+		},
+		{
+			"wikidata": "Q1092539",
+			"name": "Cinnabon",
+			"aliases": [],
+			"rows": 203
+		},
+		{
+			"wikidata": "Q55662627",
+			"name": "Coffee Like",
+			"aliases": [],
+			"rows": 203
+		},
+		{
+			"wikidata": "Q65079407",
+			"name": "Debonairs Pizza",
+			"aliases": [],
+			"rows": 202
+		},
+		{
+			"wikidata": "Q1129073",
+			"name": "Marionnaud",
+			"aliases": [],
+			"rows": 201
+		},
+		{
+			"wikidata": "Q552652",
+			"name": "Netto",
+			"aliases": [],
+			"rows": 201
+		},
+		{
+			"wikidata": "Q267941",
+			"name": "Oxfam",
+			"aliases": [],
+			"rows": 200
+		},
+		{
+			"wikidata": "Q4200546",
+			"name": "Инвитро",
+			"aliases": [],
+			"rows": 198
+		},
+		{
+			"wikidata": "Q99752411",
+			"name": "Morrisons Daily",
+			"aliases": [],
+			"rows": 198
+		},
+		{
+			"wikidata": "Q1431486",
+			"name": "Orange",
+			"aliases": [],
+			"rows": 197
+		},
+		{
+			"wikidata": "Q11351660",
+			"name": "ワークマンプラス",
+			"aliases": ["Workman Colors", "ワークマン", "ワークマンプラス2"],
+			"rows": 196
+		},
+		{
+			"wikidata": "Q3268010",
+			"name": "Circle K",
+			"aliases": ["CIRCLE K Station"],
+			"rows": 195
+		},
+		{
+			"wikidata": "Q263700",
+			"name": "Türk Telekom",
+			"aliases": [],
+			"rows": 192
+		},
+		{
+			"wikidata": "Q6899504",
+			"name": "Monginis",
+			"aliases": [],
+			"rows": 192
+		},
+		{
+			"wikidata": "Q491516",
+			"name": "Chick-fil-A",
+			"aliases": [],
+			"rows": 191
+		},
+		{
+			"wikidata": "Q2843129",
+			"name": "Ameriprise Financial",
+			"aliases": [],
+			"rows": 190
+		},
+		{
+			"wikidata": "Q2882956",
+			"name": "みずほ銀行",
+			"aliases": [],
+			"rows": 190
+		},
+		{
+			"wikidata": "Q11086533",
+			"name": "ニッポンレンタカー",
+			"aliases": [],
+			"rows": 189
+		},
+		{
+			"wikidata": "Q912778",
+			"name": "OTP Bank",
+			"aliases": [],
+			"rows": 189
+		},
+		{
+			"wikidata": "Q1141123",
+			"name": "Роснефть",
+			"aliases": [],
+			"rows": 188
+		},
+		{
+			"wikidata": "Q62390783",
+			"name": "Четыре лапы",
+			"aliases": [],
+			"rows": 188
+		},
+		{
+			"wikidata": "Q7912852",
+			"name": "Valvoline",
+			"aliases": [],
+			"rows": 188
+		},
+		{
+			"wikidata": "Q90020480",
+			"name": "CocciMarket",
+			"aliases": [],
+			"rows": 183
+		},
+		{
+			"wikidata": "Q3478073",
+			"name": "Selectour",
+			"aliases": [],
+			"rows": 182
+		},
+		{
+			"wikidata": "Q483915",
+			"name": "Nike",
+			"aliases": [],
+			"rows": 178
+		},
+		{
+			"wikidata": "Q106298409",
+			"name": "Lovisa",
+			"aliases": [],
+			"rows": 177
 		},
 		{
 			"wikidata": "Q3119538",
 			"name": "Krys",
 			"aliases": [],
+			"rows": 177
+		},
+		{
+			"wikidata": "Q2883376",
+			"name": "Banco Nación",
+			"aliases": [],
+			"rows": 175
+		},
+		{
+			"wikidata": "Q534235",
+			"name": "Jockey Exclusive Store",
+			"aliases": [],
+			"rows": 175
+		},
+		{
+			"wikidata": "Q7202998",
+			"name": "Salon Play",
+			"aliases": ["Stoisko Play"],
+			"rows": 172
+		},
+		{
+			"wikidata": "Q1653985",
+			"name": "Albert Heijn",
+			"aliases": [],
+			"rows": 171
+		},
+		{
+			"wikidata": "Q101830610",
+			"name": "Bleu Libellule",
+			"aliases": [],
+			"rows": 170
+		},
+		{
+			"wikidata": "Q18156373",
+			"name": "설빙",
+			"aliases": [],
+			"rows": 170
+		},
+		{
+			"wikidata": "Q18414551",
+			"name": "Écouter Voir",
+			"aliases": [],
+			"rows": 170
+		},
+		{
+			"wikidata": "Q2646530",
+			"name": "Start People",
+			"aliases": [],
+			"rows": 166
+		},
+		{
+			"wikidata": "Q3059202",
+			"name": "Etam",
+			"aliases": [],
+			"rows": 164
+		},
+		{
+			"wikidata": "Q3114287",
+			"name": "McCafé",
+			"aliases": [],
+			"rows": 164
+		},
+		{
+			"wikidata": "Q28119223",
+			"name": "Wind Tre",
+			"aliases": [],
+			"rows": 163
+		},
+		{
+			"wikidata": "Q5743472",
+			"name": "Heron Foods",
+			"aliases": [],
+			"rows": 163
+		},
+		{
+			"wikidata": "Q64514776",
+			"name": "Fine Wine & Good Spirits",
+			"aliases": [],
+			"rows": 163
+		},
+		{
+			"wikidata": "Q827258",
+			"name": "Bershka",
+			"aliases": [],
+			"rows": 163
+		},
+		{
+			"wikidata": "Q7579661",
+			"name": "Sports Direct",
+			"aliases": [],
+			"rows": 162
+		},
+		{
+			"wikidata": "Q1740534",
+			"name": "Vinmonopolet",
+			"aliases": [],
+			"rows": 161
+		},
+		{
+			"wikidata": "Q1758066",
+			"name": "Pimkie",
+			"aliases": [],
+			"rows": 161
+		},
+		{
+			"wikidata": "Q5175072",
+			"name": "Costcutter",
+			"aliases": [],
+			"rows": 160
+		},
+		{
+			"wikidata": "Q184399",
+			"name": "Zeeman",
+			"aliases": [],
+			"rows": 159
+		},
+		{
+			"wikidata": "Q87724117",
+			"name": "ガスト",
+			"aliases": [],
+			"rows": 159
+		},
+		{
+			"wikidata": "Q3424298",
+			"name": "Relay",
+			"aliases": [],
+			"rows": 158
+		},
+		{
+			"wikidata": "Q116688243",
+			"name": "A+Glass",
+			"aliases": [],
+			"rows": 157
+		},
+		{
+			"wikidata": "Q11693824",
+			"name": "Delikatesy Centrum",
+			"aliases": [],
+			"rows": 157
+		},
+		{
+			"wikidata": "Q2350336",
+			"name": "Station ESSO EXPRESS",
+			"aliases": ["ESSO EXPRESS Station"],
+			"rows": 155
+		},
+		{
+			"wikidata": "Q7190735",
+			"name": "Pick n Pay",
+			"aliases": [],
+			"rows": 154
+		},
+		{
+			"wikidata": "Q919641",
+			"name": "Verizon",
+			"aliases": [],
+			"rows": 152
+		},
+		{
+			"wikidata": "Q3056765",
+			"name": "Steers",
+			"aliases": [],
+			"rows": 150
+		},
+		{
+			"wikidata": "Q3492969",
+			"name": "Speedy",
+			"aliases": [],
+			"rows": 150
+		},
+		{
+			"wikidata": "Q1141226",
+			"name": "Dairy Queen",
+			"aliases": ["DQ Grill & Chill"],
+			"rows": 149
+		},
+		{
+			"wikidata": "Q60997353",
+			"name": "3COINS",
+			"aliases": [],
+			"rows": 149
+		},
+		{
+			"wikidata": "Q1515015",
+			"name": "ПриватБанк",
+			"aliases": [],
+			"rows": 148
+		},
+		{
+			"wikidata": "Q509349",
+			"name": "Decathlon",
+			"aliases": ["迪卡儂"],
+			"rows": 147
+		},
+		{
+			"wikidata": "Q218765",
+			"name": "SFR",
+			"aliases": [],
+			"rows": 146
+		},
+		{
+			"wikidata": "Q3025542",
+			"name": "Devred",
+			"aliases": [],
+			"rows": 146
+		},
+		{
+			"wikidata": "Q4455593",
+			"name": "Теремок",
+			"aliases": [],
+			"rows": 146
+		},
+		{
+			"wikidata": "Q2467627",
+			"name": "Free",
+			"aliases": [],
+			"rows": 145
+		},
+		{
+			"wikidata": "Q7157762",
+			"name": "Peacocks",
+			"aliases": [],
+			"rows": 141
+		},
+		{
+			"wikidata": "Q7536037",
+			"name": "Σκλαβενίτης",
+			"aliases": [],
+			"rows": 140
+		},
+		{
+			"wikidata": "Q1472539",
+			"name": "Manpower",
+			"aliases": [],
+			"rows": 139
+		},
+		{
+			"wikidata": "Q40966",
+			"name": "Opel Rent",
+			"aliases": [],
+			"rows": 139
+		},
+		{
+			"wikidata": "Q1576610",
+			"name": "Standard Bank",
+			"aliases": [],
+			"rows": 135
+		},
+		{
+			"wikidata": "Q113217378",
+			"name": "Tiendas 3B",
+			"aliases": [],
+			"rows": 134
+		},
+		{
+			"wikidata": "Q58641733",
+			"name": "ABSA",
+			"aliases": [],
+			"rows": 133
+		},
+		{
+			"wikidata": "Q120646672",
+			"name": "Vinnies",
+			"aliases": [],
+			"rows": 132
+		},
+		{
+			"wikidata": "Q5196080",
+			"name": "カーブス",
+			"aliases": [],
+			"rows": 132
+		},
+		{
+			"wikidata": "Q3511885",
+			"name": "T-Mobile",
+			"aliases": [],
+			"rows": 130
+		},
+		{
+			"wikidata": "Q6036058",
+			"name": "Kuveyt Türk",
+			"aliases": [],
+			"rows": 128
+		},
+		{
+			"wikidata": "Q7233611",
+			"name": "PostNet",
+			"aliases": [],
+			"rows": 128
+		},
+		{
+			"wikidata": "Q24908166",
+			"name": "Pep&Co",
+			"aliases": [],
+			"rows": 127
+		},
+		{
+			"wikidata": "Q1587563",
+			"name": "Slovnaft",
+			"aliases": ["SLOVNAFT Station"],
+			"rows": 126
+		},
+		{
+			"wikidata": "Q2904039",
+			"name": "Biocoop",
+			"aliases": [],
+			"rows": 126
+		},
+		{
+			"wikidata": "Q806689",
+			"name": "Bank of Ireland",
+			"aliases": [],
+			"rows": 126
+		},
+		{
+			"wikidata": "Q145168",
+			"name": "Dollar General",
+			"aliases": [],
+			"rows": 125
+		},
+		{
+			"wikidata": "Q550258",
+			"name": "Wendy's",
+			"aliases": [],
+			"rows": 123
+		},
+		{
+			"wikidata": "Q565594",
+			"name": "Eni",
+			"aliases": ["AGIP Station", "Station AGIP"],
+			"rows": 122
+		},
+		{
+			"wikidata": "Q9280965",
+			"name": "Groszek",
+			"aliases": [],
+			"rows": 122
+		},
+		{
+			"wikidata": "Q679750",
+			"name": "Würth",
+			"aliases": [],
+			"rows": 121
+		},
+		{
+			"wikidata": "Q1613639",
+			"name": "Kiwi",
+			"aliases": [],
+			"rows": 120
+		},
+		{
+			"wikidata": "Q5187683",
+			"name": "Cromā",
+			"aliases": [],
+			"rows": 120
+		},
+		{
+			"wikidata": "Q7845817",
+			"name": "Tropical Smoothie Cafe",
+			"aliases": [],
+			"rows": 120
+		},
+		{
+			"wikidata": "Q57200940",
+			"name": "Mutuelle de Poitiers Assurances",
+			"aliases": [],
+			"rows": 119
+		},
+		{
+			"wikidata": "Q62082526",
+			"name": "Nothing Bundt Cakes",
+			"aliases": [],
+			"rows": 119
+		},
+		{
+			"wikidata": "Q121537464",
+			"name": "Z-Box",
+			"aliases": [],
+			"rows": 118
+		},
+		{
+			"wikidata": "Q5119055",
+			"name": "Hering",
+			"aliases": ["Hering Kids", "Hering Mega Store"],
+			"rows": 118
+		},
+		{
+			"wikidata": "Q1232873",
+			"name": "Lagerhaus",
+			"aliases": ["RAIFFEISEN Station"],
+			"rows": 115
+		},
+		{
+			"wikidata": "Q3156424",
+			"name": "Ixina",
+			"aliases": [],
+			"rows": 115
+		},
+		{
+			"wikidata": "Q806808",
+			"name": "Bankinter",
+			"aliases": [],
+			"rows": 115
+		},
+		{
+			"wikidata": "Q88485685",
+			"name": "カラオケバンバン",
+			"aliases": [],
+			"rows": 114
+		},
+		{
+			"wikidata": "Q108403242",
+			"name": "Maxi Zoo",
+			"aliases": [],
+			"rows": 113
+		},
+		{
+			"wikidata": "Q42969493",
+			"name": "Billa",
+			"aliases": [],
+			"rows": 113
+		},
+		{
+			"wikidata": "Q967265",
+			"name": "Kohl's",
+			"aliases": [],
+			"rows": 113
+		},
+		{
+			"wikidata": "Q108918028",
+			"name": "Regal Nails, Salon & Spa",
+			"aliases": [],
+			"rows": 112
+		},
+		{
+			"wikidata": "Q2060638",
+			"name": "Banque Misr",
+			"aliases": [],
+			"rows": 111
+		},
+		{
+			"wikidata": "Q27331643",
+			"name": "Banco BPM",
+			"aliases": [],
+			"rows": 111
+		},
+		{
+			"wikidata": "Q276557",
+			"name": "ธนาคารกสิกรไทย",
+			"aliases": [],
+			"rows": 111
+		},
+		{
+			"wikidata": "Q3045978",
+			"name": "Empik",
+			"aliases": [],
+			"rows": 111
+		},
+		{
+			"wikidata": "Q24933714",
+			"name": "Wildberries",
+			"aliases": [],
+			"rows": 110
+		},
+		{
+			"wikidata": "Q3196299",
+			"name": "Kiabi",
+			"aliases": [],
+			"rows": 110
+		},
+		{
+			"wikidata": "Q62131749",
+			"name": "Axion",
+			"aliases": [],
+			"rows": 110
+		},
+		{
+			"wikidata": "Q6530568",
+			"name": "Leslie's Pool Supplies",
+			"aliases": [],
+			"rows": 110
+		},
+		{
+			"wikidata": "Q7771029",
+			"name": "The UPS Store",
+			"aliases": [],
+			"rows": 110
+		},
+		{
+			"wikidata": "Q109907753",
+			"name": "Винлаб",
+			"aliases": [],
+			"rows": 109
+		},
+		{
+			"wikidata": "Q1108172",
+			"name": "Coles",
+			"aliases": [],
+			"rows": 108
+		},
+		{
+			"wikidata": "Q1148521",
+			"name": "Vakıfbank",
+			"aliases": [],
+			"rows": 108
+		},
+		{
+			"wikidata": "Q2877537",
+			"name": "But",
+			"aliases": [],
+			"rows": 108
+		},
+		{
+			"wikidata": "Q98456772",
+			"name": "Tesco Express",
+			"aliases": [],
+			"rows": 108
+		},
+		{
+			"wikidata": "Q4856209",
+			"name": "Banco Provincia",
+			"aliases": [],
+			"rows": 107
+		},
+		{
+			"wikidata": "Q38928",
+			"name": "PNC Bank",
+			"aliases": [],
+			"rows": 105
+		},
+		{
+			"wikidata": "Q6038807",
+			"name": "Natur House",
+			"aliases": [],
+			"rows": 105
+		},
+		{
+			"wikidata": "Q1071712",
+			"name": "千葉銀行",
+			"aliases": [],
+			"rows": 104
+		},
+		{
+			"wikidata": "Q3223839",
+			"name": "Le Kiosque à Pizzas",
+			"aliases": [],
+			"rows": 104
+		},
+		{
+			"wikidata": "Q4721807",
+			"name": "ΑΒ Βασιλόπουλος",
+			"aliases": ["AB Food Market", "AB Shop & Go"],
+			"rows": 104
+		},
+		{
+			"wikidata": "Q19726345",
+			"name": "Holland Bakery",
+			"aliases": [],
+			"rows": 103
+		},
+		{
+			"wikidata": "Q624012",
+			"name": "GS칼텍스",
+			"aliases": [],
+			"rows": 103
+		},
+		{
+			"wikidata": "Q104972220",
+			"name": "Body Minute",
+			"aliases": [],
+			"rows": 102
+		},
+		{
+			"wikidata": "Q104844862",
+			"name": "BarBurrito",
+			"aliases": [],
+			"rows": 101
+		},
+		{
+			"wikidata": "Q27511",
+			"name": "ダイハツ",
+			"aliases": [],
+			"rows": 101
+		},
+		{
+			"wikidata": "Q3105439",
+			"name": "GiFi",
+			"aliases": [],
+			"rows": 101
+		},
+		{
+			"wikidata": "Q57628091",
+			"name": "Havas Voyages",
+			"aliases": [],
+			"rows": 101
+		},
+		{
+			"wikidata": "Q12624386",
+			"name": "할리스",
+			"aliases": [],
+			"rows": 100
+		},
+		{
+			"wikidata": "Q1343118",
+			"name": "INTESA SANPAOLO S.P.A.",
+			"aliases": ["FIDEURAM - INTESA SANPAOLO PRIVATE BANKING SP", "FIDEURAM S.P.A."],
+			"rows": 100
+		},
+		{
+			"wikidata": "Q7088304",
+			"name": "Ollie's Bargain Outlet",
+			"aliases": [],
+			"rows": 100
+		},
+		{
+			"wikidata": "Q3370417",
+			"name": "Paul",
+			"aliases": [],
+			"rows": 98
+		},
+		{
+			"wikidata": "Q101852953",
+			"name": "Gedimat",
+			"aliases": [],
+			"rows": 97
+		},
+		{
+			"wikidata": "Q127598596",
+			"name": "Homebox",
+			"aliases": [],
+			"rows": 97
+		},
+		{
+			"wikidata": "Q3920226",
+			"name": "Россельхозбанк",
+			"aliases": [],
+			"rows": 96
+		},
+		{
+			"wikidata": "Q85751038",
+			"name": "CAVA",
+			"aliases": [],
+			"rows": 96
+		},
+		{
+			"wikidata": "Q110037370",
+			"name": "Верный",
+			"aliases": [],
+			"rows": 95
+		},
+		{
+			"wikidata": "Q188307",
+			"name": "The Salvation Army",
+			"aliases": [],
+			"rows": 95
+		},
+		{
+			"wikidata": "Q104600739",
+			"name": "RougeGorge",
+			"aliases": [],
+			"rows": 94
+		},
+		{
+			"wikidata": "Q2829511",
+			"name": "Alain Afflelou",
+			"aliases": [],
+			"rows": 94
+		},
+		{
+			"wikidata": "Q2759586",
+			"name": "Papa John's",
+			"aliases": [],
+			"rows": 93
+		},
+		{
+			"wikidata": "Q105306275",
+			"name": "Undiz",
+			"aliases": [],
+			"rows": 92
+		},
+		{
+			"wikidata": "Q11868562",
+			"name": "K-Market",
+			"aliases": [],
+			"rows": 92
+		},
+		{
+			"wikidata": "Q28494040",
+			"name": "O'Tacos",
+			"aliases": [],
+			"rows": 92
+		},
+		{
+			"wikidata": "Q3442791",
+			"name": "Ross",
+			"aliases": [],
+			"rows": 92
+		},
+		{
+			"wikidata": "Q56317371",
+			"name": "Dr. Max",
+			"aliases": [],
+			"rows": 92
+		},
+		{
+			"wikidata": "Q62082410",
+			"name": "Marie Blachère",
+			"aliases": [],
+			"rows": 92
+		},
+		{
+			"wikidata": "Q64149010",
+			"name": "Maverik",
+			"aliases": [],
+			"rows": 92
+		},
+		{
+			"wikidata": "Q488048",
+			"name": "PwC",
+			"aliases": [],
+			"rows": 91
+		},
+		{
+			"wikidata": "Q4943790",
+			"name": "Boost Mobile",
+			"aliases": [],
+			"rows": 91
+		},
+		{
+			"wikidata": "Q122959274",
+			"name": "LEGiT",
+			"aliases": [],
+			"rows": 90
+		},
+		{
+			"wikidata": "Q483551",
+			"name": "Walmart Supercenter",
+			"aliases": [],
+			"rows": 90
+		},
+		{
+			"wikidata": "Q6445491",
+			"name": "くら寿司",
+			"aliases": [],
+			"rows": 90
+		},
+		{
+			"wikidata": "Q7285144",
+			"name": "Raising Cane's Chicken Fingers",
+			"aliases": [],
+			"rows": 90
+		},
+		{
+			"wikidata": "Q89029249",
+			"name": "Petit Casino",
+			"aliases": ["Le Petit Casino"],
+			"rows": 90
+		},
+		{
+			"wikidata": "Q104904635",
+			"name": "Audition Conseil",
+			"aliases": [],
+			"rows": 88
+		},
+		{
+			"wikidata": "Q105615834",
+			"name": "In's Mercato",
+			"aliases": [],
+			"rows": 88
+		},
+		{
+			"wikidata": "Q327634",
+			"name": "T-Mobile",
+			"aliases": [],
+			"rows": 88
+		},
+		{
+			"wikidata": "Q509255",
+			"name": "Buffalo Wild Wings",
+			"aliases": [],
+			"rows": 88
+		},
+		{
+			"wikidata": "Q5598967",
+			"name": "Great Clips",
+			"aliases": [],
+			"rows": 88
+		},
+		{
+			"wikidata": "Q7124466",
+			"name": "Pague Menos",
+			"aliases": [],
+			"rows": 88
+		},
+		{
+			"wikidata": "Q716328",
+			"name": "Joker",
+			"aliases": [],
+			"rows": 88
+		},
+		{
+			"wikidata": "Q989437",
+			"name": "Emmaüs",
+			"aliases": [],
+			"rows": 88
+		},
+		{
+			"wikidata": "Q6787302",
+			"name": "Mathnasium",
+			"aliases": [],
+			"rows": 87
+		},
+		{
+			"wikidata": "Q10314624",
+			"name": "Kopenhagen",
+			"aliases": [],
+			"rows": 86
+		},
+		{
+			"wikidata": "Q115898759",
+			"name": "Todomoda",
+			"aliases": [],
+			"rows": 86
+		},
+		{
+			"wikidata": "Q130534919",
+			"name": "Mio Amore",
+			"aliases": [],
+			"rows": 86
+		},
+		{
+			"wikidata": "Q3007012",
+			"name": "Cuisinella",
+			"aliases": [],
+			"rows": 86
+		},
+		{
+			"wikidata": "Q3393358",
+			"name": "Point S",
+			"aliases": [],
+			"rows": 86
+		},
+		{
+			"wikidata": "Q5177282",
+			"name": "Country Financial",
+			"aliases": [],
+			"rows": 86
+		},
+		{
+			"wikidata": "Q113236478",
+			"name": "WinMart+",
+			"aliases": [],
+			"rows": 85
+		},
+		{
+			"wikidata": "Q116474866",
+			"name": "OK Furniture",
+			"aliases": [],
+			"rows": 84
+		},
+		{
+			"wikidata": "Q131983594",
+			"name": "GlassAuto",
+			"aliases": [],
+			"rows": 84
+		},
+		{
+			"wikidata": "Q6268527",
+			"name": "Johnsons",
+			"aliases": [],
+			"rows": 84
+		},
+		{
+			"wikidata": "Q6640658",
+			"name": "Swensen's",
+			"aliases": [],
+			"rows": 84
+		},
+		{
+			"wikidata": "Q89029601",
+			"name": "Casino Shop",
+			"aliases": [],
+			"rows": 84
+		},
+		{
+			"wikidata": "Q127962",
+			"name": "Levi's",
+			"aliases": ["Levi's Outlet"],
+			"rows": 83
+		},
+		{
+			"wikidata": "Q16834657",
+			"name": "The Edinburgh Woollen Mill",
+			"aliases": [],
+			"rows": 83
+		},
+		{
+			"wikidata": "Q389872",
+			"name": "Crelan",
+			"aliases": [],
+			"rows": 83
+		},
+		{
+			"wikidata": "Q61995123",
+			"name": "Jet",
+			"aliases": [],
+			"rows": 83
+		},
+		{
+			"wikidata": "Q110219457",
+			"name": "EUROOIL Station",
+			"aliases": [],
+			"rows": 82
+		},
+		{
+			"wikidata": "Q5190093",
+			"name": "Crunch Fitness",
+			"aliases": [],
+			"rows": 82
+		},
+		{
+			"wikidata": "Q667350",
+			"name": "Swiss Life",
+			"aliases": [],
+			"rows": 82
+		},
+		{
+			"wikidata": "Q11328509",
+			"name": "バースデイ",
+			"aliases": [],
+			"rows": 81
+		},
+		{
+			"wikidata": "Q1135366",
+			"name": "Vans",
+			"aliases": [],
+			"rows": 81
+		},
+		{
+			"wikidata": "Q2052213",
+			"name": "Douglas",
+			"aliases": [],
+			"rows": 81
+		},
+		{
+			"wikidata": "Q6031999",
+			"name": "İstikbal",
+			"aliases": [],
+			"rows": 81
+		},
+		{
+			"wikidata": "Q1527826",
+			"name": "ธนาคารทหารไทย",
+			"aliases": [],
+			"rows": 80
+		},
+		{
+			"wikidata": "Q3345688",
+			"name": "NOZ",
+			"aliases": [],
+			"rows": 80
+		},
+		{
+			"wikidata": "Q598835",
+			"name": "Preem",
+			"aliases": ["PREEM Station"],
+			"rows": 80
+		},
+		{
+			"wikidata": "Q11284759",
+			"name": "アベイル",
+			"aliases": [],
+			"rows": 79
+		},
+		{
+			"wikidata": "Q3178470",
+			"name": "Jewel-Osco Pharmacy",
+			"aliases": [],
+			"rows": 79
+		},
+		{
+			"wikidata": "Q4999220",
+			"name": "Burlington",
+			"aliases": [],
+			"rows": 79
+		},
+		{
+			"wikidata": "Q9645252",
+			"name": "Banco Mercantil do Brasil",
+			"aliases": [],
+			"rows": 79
+		},
+		{
+			"wikidata": "Q608819",
+			"name": "Moeve",
+			"aliases": ["Station CEPSA MOEVE"],
+			"rows": 78
+		},
+		{
+			"wikidata": "Q122964352",
+			"name": "Pick n Pay Clothing",
+			"aliases": [],
+			"rows": 77
+		},
+		{
+			"wikidata": "Q2498318",
+			"name": "コスモ",
+			"aliases": [],
+			"rows": 77
+		},
+		{
+			"wikidata": "Q4985016",
+			"name": "Budgens",
+			"aliases": [],
+			"rows": 77
+		},
+		{
+			"wikidata": "Q706793",
+			"name": "Tamoil",
+			"aliases": ["TAMOIL Station"],
+			"rows": 77
+		},
+		{
+			"wikidata": "Q106686993",
+			"name": "Cerballiance",
+			"aliases": [],
+			"rows": 76
+		},
+		{
+			"wikidata": "Q11755396",
+			"name": "Lewiatan",
+			"aliases": [],
+			"rows": 76
+		},
+		{
+			"wikidata": "Q60964499",
+			"name": "Beauty Success",
+			"aliases": [],
+			"rows": 76
+		},
+		{
+			"wikidata": "Q645708",
+			"name": "ING",
+			"aliases": [],
+			"rows": 76
+		},
+		{
+			"wikidata": "Q1363885",
+			"name": "Qdoba",
+			"aliases": [],
+			"rows": 75
+		},
+		{
+			"wikidata": "Q18158741",
+			"name": "Habit Burger & Grill",
+			"aliases": [],
+			"rows": 75
+		},
+		{
+			"wikidata": "Q489097",
+			"name": "EY",
+			"aliases": [],
+			"rows": 75
+		},
+		{
+			"wikidata": "Q12061542",
+			"name": "מקדונלד'ס",
+			"aliases": [],
+			"rows": 74
+		},
+		{
+			"wikidata": "Q1925685",
+			"name": "Metro by T-Mobile",
+			"aliases": [],
+			"rows": 74
+		},
+		{
+			"wikidata": "Q6108019",
+			"name": "JD Sports",
+			"aliases": [],
+			"rows": 74
+		},
+		{
+			"wikidata": "Q115775082",
+			"name": "Peluquerías Low Cost",
+			"aliases": [],
+			"rows": 73
+		},
+		{
+			"wikidata": "Q11786409",
+			"name": "PSB Mrówka",
+			"aliases": [],
+			"rows": 73
+		},
+		{
+			"wikidata": "Q123194881",
+			"name": "Macrocenter",
+			"aliases": [],
+			"rows": 73
+		},
+		{
+			"wikidata": "Q1654122",
+			"name": "IMO Car Wash",
+			"aliases": [],
+			"rows": 73
+		},
+		{
+			"wikidata": "Q4922570",
+			"name": "Blackberrys",
+			"aliases": [],
+			"rows": 73
+		},
+		{
+			"wikidata": "Q537781",
+			"name": "Billa",
+			"aliases": [],
+			"rows": 73
+		},
+		{
+			"wikidata": "Q2201225",
+			"name": "BNL",
+			"aliases": [],
+			"rows": 72
+		},
+		{
+			"wikidata": "Q2744340",
+			"name": "横浜銀行",
+			"aliases": [],
+			"rows": 72
+		},
+		{
+			"wikidata": "Q4119207",
+			"name": "Q8",
+			"aliases": ["Q8 Station"],
+			"rows": 72
+		},
+		{
+			"wikidata": "Q48747223",
+			"name": "Skiset",
+			"aliases": [],
+			"rows": 72
+		},
+		{
+			"wikidata": "Q686176",
+			"name": "Banca Popolare di Sondrio - Branch",
+			"aliases": [],
+			"rows": 72
+		},
+		{
+			"wikidata": "Q2855257",
+			"name": "かつや",
+			"aliases": [],
+			"rows": 71
+		},
+		{
+			"wikidata": "Q644324",
+			"name": "Swisscom",
+			"aliases": [],
+			"rows": 71
+		},
+		{
+			"wikidata": "Q744149",
+			"name": "Wells Fargo",
+			"aliases": [],
+			"rows": 71
+		},
+		{
+			"wikidata": "Q95916752",
+			"name": "Charter",
+			"aliases": [],
+			"rows": 71
+		},
+		{
+			"wikidata": "Q3322945",
+			"name": "Stradivarius",
+			"aliases": [],
+			"rows": 70
+		},
+		{
+			"wikidata": "Q705664",
+			"name": "Sixt",
+			"aliases": [],
+			"rows": 70
+		},
+		{
+			"wikidata": "Q731123",
+			"name": "Inbursa",
+			"aliases": [],
+			"rows": 70
+		},
+		{
+			"wikidata": "Q113457474",
+			"name": "Cook",
+			"aliases": [],
+			"rows": 69
+		},
+		{
+			"wikidata": "Q158285",
+			"name": "Diesel",
+			"aliases": ["Diesel Outlet"],
+			"rows": 69
+		},
+		{
+			"wikidata": "Q4826087",
+			"name": "AutoZone",
+			"aliases": [],
+			"rows": 69
+		},
+		{
+			"wikidata": "Q5020502",
+			"name": "CFC",
+			"aliases": [],
+			"rows": 69
+		},
+		{
+			"wikidata": "Q5717952",
+			"name": "Galicia",
+			"aliases": [],
+			"rows": 69
+		},
+		{
+			"wikidata": "Q109569586",
+			"name": "Arezzo",
+			"aliases": [],
+			"rows": 68
+		},
+		{
+			"wikidata": "Q1429287",
+			"name": "Alamo",
+			"aliases": [],
+			"rows": 68
+		},
+		{
+			"wikidata": "Q2604175",
+			"name": "Hunkemöller",
+			"aliases": [],
+			"rows": 68
+		},
+		{
+			"wikidata": "Q3788748",
+			"name": "IP",
+			"aliases": [],
+			"rows": 68
+		},
+		{
+			"wikidata": "Q5451873",
+			"name": "Firehouse Subs",
+			"aliases": [],
+			"rows": 68
+		},
+		{
+			"wikidata": "Q175106",
+			"name": "Tim Hortons",
+			"aliases": [],
+			"rows": 67
+		},
+		{
+			"wikidata": "Q25385996",
+			"name": "Lego",
+			"aliases": [],
+			"rows": 67
+		},
+		{
+			"wikidata": "Q3016203",
+			"name": "Darjeeling",
+			"aliases": [],
+			"rows": 67
+		},
+		{
+			"wikidata": "Q5491421",
+			"name": "Smoothie King",
+			"aliases": [],
+			"rows": 67
+		},
+		{
+			"wikidata": "Q128802022",
+			"name": "PEP Home",
+			"aliases": [],
+			"rows": 66
+		},
+		{
+			"wikidata": "Q2003549",
+			"name": "Axis Bank",
+			"aliases": [],
+			"rows": 66
+		},
+		{
+			"wikidata": "Q714491",
+			"name": "M&S Simply Food",
+			"aliases": ["Marks & Spencer"],
+			"rows": 66
+		},
+		{
+			"wikidata": "Q87716489",
+			"name": "BBQ치킨",
+			"aliases": [],
+			"rows": 66
+		},
+		{
+			"wikidata": "Q564213",
+			"name": "Tchibo",
+			"aliases": [],
+			"rows": 65
+		},
+		{
+			"wikidata": "Q6466630",
+			"name": "LabCorp",
+			"aliases": [],
+			"rows": 65
+		},
+		{
+			"wikidata": "Q6496310",
+			"name": "Santander",
+			"aliases": ["Banco Santander"],
+			"rows": 65
+		},
+		{
+			"wikidata": "Q115687683",
+			"name": "imaginarium",
+			"aliases": [],
+			"rows": 64
+		},
+		{
+			"wikidata": "Q62783840",
+			"name": "SoCoo'c",
+			"aliases": [],
+			"rows": 64
+		},
+		{
+			"wikidata": "Q112359190",
+			"name": "Take 5 Oil Change",
+			"aliases": ["Take 5 Car Wash"],
+			"rows": 63
+		},
+		{
+			"wikidata": "Q11402354",
+			"name": "北洋銀行",
+			"aliases": [],
+			"rows": 63
+		},
+		{
+			"wikidata": "Q2589409",
+			"name": "Sbarro",
+			"aliases": [],
+			"rows": 63
+		},
+		{
+			"wikidata": "Q588001",
+			"name": "Geox",
+			"aliases": [],
+			"rows": 63
+		},
+		{
+			"wikidata": "Q62065645",
+			"name": "Blink",
+			"aliases": [],
+			"rows": 63
+		},
+		{
+			"wikidata": "Q7702831",
+			"name": "Terminix",
+			"aliases": [],
+			"rows": 63
+		},
+		{
+			"wikidata": "Q1009104",
+			"name": "BFT Station",
+			"aliases": [],
+			"rows": 62
+		},
+		{
+			"wikidata": "Q116729857",
+			"name": "Sport Vision",
+			"aliases": ["Buzz", "Sport Reality"],
+			"rows": 62
+		},
+		{
+			"wikidata": "Q11683985",
+			"name": "abc",
+			"aliases": [],
+			"rows": 62
+		},
+		{
+			"wikidata": "Q1616858",
+			"name": "Татнефть",
+			"aliases": [],
+			"rows": 62
+		},
+		{
+			"wikidata": "Q16219674",
+			"name": "이마트24",
+			"aliases": [],
+			"rows": 62
+		},
+		{
+			"wikidata": "Q6757382",
+			"name": "Marco's Pizza",
+			"aliases": [],
+			"rows": 62
+		},
+		{
+			"wikidata": "Q7499501",
+			"name": "静岡銀行",
+			"aliases": [],
+			"rows": 62
+		},
+		{
+			"wikidata": "Q1066777",
+			"name": "Charleys Philly Steaks",
+			"aliases": [],
+			"rows": 61
+		},
+		{
+			"wikidata": "Q109329121",
+			"name": "Bricks & Minifigs",
+			"aliases": [],
+			"rows": 61
+		},
+		{
+			"wikidata": "Q1094923",
+			"name": "Cold Stone Creamery",
+			"aliases": [],
+			"rows": 61
+		},
+		{
+			"wikidata": "Q2420096",
+			"name": "Franprix",
+			"aliases": [],
+			"rows": 61
+		},
+		{
+			"wikidata": "Q3204640",
+			"name": "L'Orange Bleue",
+			"aliases": [],
+			"rows": 61
+		},
+		{
+			"wikidata": "Q3314763",
+			"name": "Mind Charity Shop",
+			"aliases": [],
+			"rows": 61
+		},
+		{
+			"wikidata": "Q4644852",
+			"name": "85度C",
+			"aliases": ["85°C Bakery Cafe"],
+			"rows": 61
+		},
+		{
+			"wikidata": "Q4822010",
+			"name": "Auntie Anne's",
+			"aliases": [],
+			"rows": 61
+		},
+		{
+			"wikidata": "Q104825419",
+			"name": "Jimmy Fairly",
+			"aliases": [],
+			"rows": 60
+		},
+		{
+			"wikidata": "Q116748340",
+			"name": "Novus",
+			"aliases": [],
+			"rows": 60
+		},
+		{
+			"wikidata": "Q24233998",
+			"name": "Truworths",
+			"aliases": [],
+			"rows": 60
+		},
+		{
+			"wikidata": "Q5349788",
+			"name": "Einstein Bros. Bagels",
+			"aliases": [],
+			"rows": 60
+		},
+		{
+			"wikidata": "Q1276832",
+			"name": "Hesburger",
+			"aliases": [],
+			"rows": 59
+		},
+		{
+			"wikidata": "Q6042498",
+			"name": "Bellona",
+			"aliases": [],
+			"rows": 59
+		},
+		{
+			"wikidata": "Q106924414",
+			"name": "Crumbl Cookies",
+			"aliases": [],
+			"rows": 58
+		},
+		{
+			"wikidata": "Q2176149",
+			"name": "Primera",
+			"aliases": [],
+			"rows": 58
+		},
+		{
+			"wikidata": "Q3388303",
+			"name": "Piggly Wiggly",
+			"aliases": [],
+			"rows": 58
+		},
+		{
+			"wikidata": "Q5654601",
+			"name": "Harbor Freight Tools",
+			"aliases": [],
+			"rows": 58
+		},
+		{
+			"wikidata": "Q7937522",
+			"name": "Vivacom",
+			"aliases": [],
+			"rows": 58
+		},
+		{
+			"wikidata": "Q98492565",
+			"name": "GAES",
+			"aliases": [],
+			"rows": 58
+		},
+		{
+			"wikidata": "Q117455940",
+			"name": "Körperformen",
+			"aliases": [],
+			"rows": 57
+		},
+		{
+			"wikidata": "Q1673079",
+			"name": "Iron Mountain",
+			"aliases": [],
+			"rows": 57
+		},
+		{
+			"wikidata": "Q2132028",
+			"name": "TinQ",
+			"aliases": ["TINQ Station"],
+			"rows": 57
+		},
+		{
+			"wikidata": "Q297410",
+			"name": "Asda Petrol Station",
+			"aliases": ["Asda Living"],
+			"rows": 57
+		},
+		{
+			"wikidata": "Q3367065",
+			"name": "Fibank",
+			"aliases": [],
+			"rows": 57
+		},
+		{
+			"wikidata": "Q48782120",
+			"name": "Chemist Warehouse",
+			"aliases": [],
+			"rows": 57
+		},
+		{
+			"wikidata": "Q7130852",
+			"name": "Panera Bread",
+			"aliases": [],
+			"rows": 57
+		},
+		{
+			"wikidata": "Q80184403",
+			"name": "Vulco",
+			"aliases": [],
+			"rows": 57
+		},
+		{
+			"wikidata": "Q10801453",
+			"name": "ニトリ",
+			"aliases": [],
+			"rows": 56
+		},
+		{
+			"wikidata": "Q108274179",
+			"name": "Ace Parking",
+			"aliases": [],
+			"rows": 56
+		},
+		{
+			"wikidata": "Q110484131",
+			"name": "Fireaway Pizza",
+			"aliases": [],
+			"rows": 56
+		},
+		{
+			"wikidata": "Q11323850",
+			"name": "ナチュラルローソン",
+			"aliases": [],
+			"rows": 56
+		},
+		{
+			"wikidata": "Q16999069",
+			"name": "Nisa Local",
+			"aliases": ["Nisa"],
+			"rows": 56
+		},
+		{
+			"wikidata": "Q7544536",
+			"name": "Smiggle",
+			"aliases": [],
+			"rows": 56
+		},
+		{
+			"wikidata": "Q106353063",
+			"name": "De Neuville",
+			"aliases": [],
+			"rows": 55
+		},
+		{
+			"wikidata": "Q11286327",
+			"name": "イオン銀行",
+			"aliases": [],
+			"rows": 55
+		},
+		{
+			"wikidata": "Q1143589",
+			"name": "Culver's",
+			"aliases": [],
+			"rows": 55
+		},
+		{
+			"wikidata": "Q121502262",
+			"name": "The Exercise Coach",
+			"aliases": [],
+			"rows": 55
+		},
+		{
+			"wikidata": "Q122731426",
+			"name": "Family Shopper",
+			"aliases": [],
+			"rows": 55
+		},
+		{
+			"wikidata": "Q3407429",
+			"name": "Promod",
+			"aliases": [],
+			"rows": 55
+		},
+		{
+			"wikidata": "Q40165577",
+			"name": "Basic-Fit",
+			"aliases": [],
+			"rows": 55
+		},
+		{
+			"wikidata": "Q4853573",
+			"name": "Banregio",
+			"aliases": [],
+			"rows": 55
+		},
+		{
+			"wikidata": "Q5322604",
+			"name": "EB Games",
+			"aliases": [],
+			"rows": 55
+		},
+		{
+			"wikidata": "Q109598687",
+			"name": "ダイワサイクル",
+			"aliases": ["ダイワサイクルSTYLE"],
 			"rows": 54
 		},
 		{
-			"wikidata": "Q3530375",
-			"name": "Togo's",
+			"wikidata": "Q113215945",
+			"name": "Vertiche",
+			"aliases": [],
+			"rows": 54
+		},
+		{
+			"wikidata": "Q114618507",
+			"name": "Playa Bowls",
+			"aliases": [],
+			"rows": 54
+		},
+		{
+			"wikidata": "Q28680413",
+			"name": "Santa Lolla",
 			"aliases": [],
 			"rows": 54
 		},
@@ -697,118 +2762,442 @@
 			"rows": 54
 		},
 		{
-			"wikidata": "Q1066777",
-			"name": "Charleys Philly Steaks",
+			"wikidata": "Q97599059",
+			"name": "Espressolab",
+			"aliases": [],
+			"rows": 54
+		},
+		{
+			"wikidata": "Q1024518",
+			"name": "CTT",
+			"aliases": [],
+			"rows": 53
+		},
+		{
+			"wikidata": "Q11336224",
+			"name": "PRONTO",
+			"aliases": [],
+			"rows": 53
+		},
+		{
+			"wikidata": "Q126196511",
+			"name": "Press Shop",
+			"aliases": [],
+			"rows": 53
+		},
+		{
+			"wikidata": "Q133445159",
+			"name": "Žabka",
+			"aliases": [],
+			"rows": 53
+		},
+		{
+			"wikidata": "Q142691",
+			"name": "Montblanc",
+			"aliases": [],
+			"rows": 53
+		},
+		{
+			"wikidata": "Q18345898",
+			"name": "PureGym",
+			"aliases": [],
+			"rows": 53
+		},
+		{
+			"wikidata": "Q24315",
+			"name": "Петрол",
+			"aliases": [],
+			"rows": 53
+		},
+		{
+			"wikidata": "Q109329782",
+			"name": "Caliber Auto Glass",
+			"aliases": ["Caliber Collision"],
+			"rows": 52
+		},
+		{
+			"wikidata": "Q11546449",
+			"name": "武蔵野銀行",
 			"aliases": [],
 			"rows": 52
 		},
 		{
-			"wikidata": "Q1363885",
-			"name": "Qdoba",
+			"wikidata": "Q129561257",
+			"name": "Mr Price",
+			"aliases": [],
+			"rows": 52
+		},
+		{
+			"wikidata": "Q309084",
+			"name": "Alstom",
+			"aliases": [],
+			"rows": 52
+		},
+		{
+			"wikidata": "Q5433101",
+			"name": "Family Dollar",
+			"aliases": [],
+			"rows": 52
+		},
+		{
+			"wikidata": "Q62127191",
+			"name": "Cenex",
+			"aliases": [],
+			"rows": 52
+		},
+		{
+			"wikidata": "Q64445174",
+			"name": "Jean Louis David",
+			"aliases": [],
+			"rows": 52
+		},
+		{
+			"wikidata": "Q837851",
+			"name": "The Body Shop",
+			"aliases": [],
+			"rows": 52
+		},
+		{
+			"wikidata": "Q116429178",
+			"name": "Dial-a-Bed",
 			"aliases": [],
 			"rows": 51
 		},
 		{
-			"wikidata": "Q2842931",
-			"name": "American Eagle",
-			"aliases": ["American Eagle & Aerie"],
+			"wikidata": "Q2031485",
+			"name": "Under Armour",
+			"aliases": ["Under Armour Factory House"],
 			"rows": 51
 		},
 		{
-			"wikidata": "Q89208262",
-			"name": "Ristorante Del Arte",
+			"wikidata": "Q2412064",
+			"name": "Campanile",
 			"aliases": [],
 			"rows": 51
 		},
 		{
-			"wikidata": "Q1673079",
-			"name": "Iron Mountain",
+			"wikidata": "Q8063337",
+			"name": "Z",
+			"aliases": [],
+			"rows": 51
+		},
+		{
+			"wikidata": "Q116646221",
+			"name": "Seattle Coffee Company",
 			"aliases": [],
 			"rows": 50
 		},
 		{
-			"wikidata": "Q48970508",
-			"name": "Daylight Donuts",
+			"wikidata": "Q11673981",
+			"name": "魚民",
 			"aliases": [],
 			"rows": 50
 		},
 		{
-			"wikidata": "Q1925685",
-			"name": "Metro by T-Mobile",
+			"wikidata": "Q127515008",
+			"name": "Tollens",
+			"aliases": [],
+			"rows": 50
+		},
+		{
+			"wikidata": "Q16997713",
+			"name": "Jet's Pizza",
+			"aliases": [],
+			"rows": 50
+		},
+		{
+			"wikidata": "Q300147",
+			"name": "Avia",
+			"aliases": [],
+			"rows": 50
+		},
+		{
+			"wikidata": "Q50528754",
+			"name": "KeyStore",
+			"aliases": ["KeyStore Express", "KeyStore More"],
+			"rows": 50
+		},
+		{
+			"wikidata": "Q6117132",
+			"name": "Jackson Hewitt",
+			"aliases": [],
+			"rows": 50
+		},
+		{
+			"wikidata": "Q65058420",
+			"name": "Mavis Tires & Brakes",
+			"aliases": ["Mavis Discount Tire"],
+			"rows": 50
+		},
+		{
+			"wikidata": "Q675808",
+			"name": "Caffè Nero",
+			"aliases": ["Nero Express"],
+			"rows": 50
+		},
+		{
+			"wikidata": "Q140381",
+			"name": "Zagrebačka banka",
 			"aliases": [],
 			"rows": 49
 		},
 		{
-			"wikidata": "Q509349",
-			"name": "Decathlon",
+			"wikidata": "Q2817899",
+			"name": "5àsec",
 			"aliases": [],
 			"rows": 49
 		},
 		{
-			"wikidata": "Q1972120",
-			"name": "Sam's Club",
+			"wikidata": "Q62805922",
+			"name": "Franck Provost",
+			"aliases": [],
+			"rows": 49
+		},
+		{
+			"wikidata": "Q6398037",
+			"name": "Key Food",
+			"aliases": ["Fresh N Save Marketplace"],
+			"rows": 49
+		},
+		{
+			"wikidata": "Q64079345",
+			"name": "Centrakor",
+			"aliases": [],
+			"rows": 49
+		},
+		{
+			"wikidata": "Q738412",
+			"name": "Mercator",
+			"aliases": [],
+			"rows": 49
+		},
+		{
+			"wikidata": "Q8067525",
+			"name": "Zaxby's",
+			"aliases": [],
+			"rows": 49
+		},
+		{
+			"wikidata": "Q116430764",
+			"name": "American Swiss",
 			"aliases": [],
 			"rows": 48
 		},
 		{
-			"wikidata": "Q7130852",
-			"name": "Panera Bread",
+			"wikidata": "Q12518060",
+			"name": "Super Indo",
 			"aliases": [],
 			"rows": 48
 		},
 		{
-			"wikidata": "Q109329782",
-			"name": "Caliber Collision",
-			"aliases": ["Caliber Auto Glass"],
-			"rows": 47
+			"wikidata": "Q2925147",
+			"name": "Bricomarché",
+			"aliases": [],
+			"rows": 48
 		},
 		{
-			"wikidata": "Q3658429",
-			"name": "Super Stop & Shop",
+			"wikidata": "Q383711",
+			"name": "DEKRA",
+			"aliases": [],
+			"rows": 48
+		},
+		{
+			"wikidata": "Q65079427",
+			"name": "Roman's Pizza",
+			"aliases": [],
+			"rows": 48
+		},
+		{
+			"wikidata": "Q715583",
+			"name": "Costco",
+			"aliases": ["コストコ", "好市多"],
+			"rows": 48
+		},
+		{
+			"wikidata": "Q102351191",
+			"name": "Fitness Park",
 			"aliases": [],
 			"rows": 47
 		},
 		{
-			"wikidata": "Q731123",
-			"name": "Inbursa",
+			"wikidata": "Q112064766",
+			"name": "Rapid Pare-Brise",
 			"aliases": [],
 			"rows": 47
 		},
 		{
-			"wikidata": "Q106298409",
-			"name": "Lovisa",
+			"wikidata": "Q116379381",
+			"name": "Exact",
 			"aliases": [],
-			"rows": 46
-		},
-		{
-			"wikidata": "Q1131810",
-			"name": "Five Guys",
-			"aliases": [],
-			"rows": 46
-		},
-		{
-			"wikidata": "Q7912852",
-			"name": "Valvoline",
-			"aliases": [],
-			"rows": 46
+			"rows": 47
 		},
 		{
 			"wikidata": "Q3113677",
 			"name": "GrandOptical",
 			"aliases": [],
-			"rows": 45
+			"rows": 47
 		},
 		{
-			"wikidata": "Q5048636",
-			"name": "Cash America Pawn",
+			"wikidata": "Q3403981",
+			"name": "Greggs",
+			"aliases": [],
+			"rows": 47
+		},
+		{
+			"wikidata": "Q13538661",
+			"name": "Prima banka",
+			"aliases": [],
+			"rows": 46
+		},
+		{
+			"wikidata": "Q3696881",
+			"name": "Credem",
+			"aliases": [],
+			"rows": 46
+		},
+		{
+			"wikidata": "Q5289230",
+			"name": "Dollar Tree",
+			"aliases": [],
+			"rows": 46
+		},
+		{
+			"wikidata": "Q64337426",
+			"name": "Sola Salons",
+			"aliases": [],
+			"rows": 46
+		},
+		{
+			"wikidata": "Q94579553",
+			"name": "Roman",
+			"aliases": [],
+			"rows": 46
+		},
+		{
+			"wikidata": "Q10860683",
+			"name": "TJ Maxx",
 			"aliases": [],
 			"rows": 45
 		},
 		{
-			"wikidata": "Q6757382",
-			"name": "Marco's Pizza",
+			"wikidata": "Q116619823",
+			"name": "Dunns",
 			"aliases": [],
 			"rows": 45
+		},
+		{
+			"wikidata": "Q11751808",
+			"name": "Kyriad",
+			"aliases": [],
+			"rows": 45
+		},
+		{
+			"wikidata": "Q2381223",
+			"name": "MediaMarkt",
+			"aliases": ["MediaWorld"],
+			"rows": 45
+		},
+		{
+			"wikidata": "Q297214",
+			"name": "ASB Bank",
+			"aliases": [],
+			"rows": 45
+		},
+		{
+			"wikidata": "Q3141657",
+			"name": "Mr.Bricolage",
+			"aliases": [],
+			"rows": 45
+		},
+		{
+			"wikidata": "Q3277439",
+			"name": "Co-op Food",
+			"aliases": [],
+			"rows": 45
+		},
+		{
+			"wikidata": "Q451476",
+			"name": "Scotiabank",
+			"aliases": [],
+			"rows": 45
+		},
+		{
+			"wikidata": "Q4854076",
+			"name": "Banco Azteca",
+			"aliases": [],
+			"rows": 45
+		},
+		{
+			"wikidata": "Q67710247",
+			"name": "しゃぶ葉",
+			"aliases": [],
+			"rows": 45
+		},
+		{
+			"wikidata": "Q795454",
+			"name": "Barnes & Noble",
+			"aliases": [],
+			"rows": 45
+		},
+		{
+			"wikidata": "Q11579995",
+			"name": "白洋舎",
+			"aliases": [],
+			"rows": 44
+		},
+		{
+			"wikidata": "Q116619039",
+			"name": "King Pie",
+			"aliases": [],
+			"rows": 44
+		},
+		{
+			"wikidata": "Q15903261",
+			"name": "Marshalls",
+			"aliases": [],
+			"rows": 44
+		},
+		{
+			"wikidata": "Q24934757",
+			"name": "Delko",
+			"aliases": [],
+			"rows": 44
+		},
+		{
+			"wikidata": "Q2925606",
+			"name": "Brioche Dorée",
+			"aliases": [],
+			"rows": 44
+		},
+		{
+			"wikidata": "Q3045312",
+			"name": "Olive Garden",
+			"aliases": [],
+			"rows": 44
+		},
+		{
+			"wikidata": "Q3188386",
+			"name": "Jules",
+			"aliases": [],
+			"rows": 44
+		},
+		{
+			"wikidata": "Q4807808",
+			"name": "Aspen Dental",
+			"aliases": [],
+			"rows": 44
+		},
+		{
+			"wikidata": "Q4855947",
+			"name": "Millennium Bank",
+			"aliases": [],
+			"rows": 44
+		},
+		{
+			"wikidata": "Q48881",
+			"name": "Sherwin-Williams",
+			"aliases": ["Sherwin-Williams Commercial Paint Store"],
+			"rows": 44
 		},
 		{
 			"wikidata": "Q4906876",
@@ -817,194 +3206,572 @@
 			"rows": 44
 		},
 		{
-			"wikidata": "Q5491421",
-			"name": "Smoothie King",
+			"wikidata": "Q5272601",
+			"name": "Dick's Sporting Goods",
+			"aliases": ["Going, Going, Gone!"],
+			"rows": 44
+		},
+		{
+			"wikidata": "Q6059861",
+			"name": "DeFacto",
 			"aliases": [],
 			"rows": 44
 		},
 		{
-			"wikidata": "Q6702957",
-			"name": "Lululemon",
-			"aliases": [],
-			"rows": 44
-		},
-		{
-			"wikidata": "Q1820137",
-			"name": "Shoppers Drug Mart",
-			"aliases": ["Pharmaprix"],
-			"rows": 43
-		},
-		{
-			"wikidata": "Q584601",
-			"name": "Baskin-Robbins™",
+			"wikidata": "Q10517161",
+			"name": "Handlar'n",
 			"aliases": [],
 			"rows": 43
 		},
 		{
-			"wikidata": "Q1185675",
-			"name": "IHOP",
+			"wikidata": "Q11442068",
+			"name": "大黒屋",
+			"aliases": [],
+			"rows": 43
+		},
+		{
+			"wikidata": "Q123166034",
+			"name": "Zema",
+			"aliases": [],
+			"rows": 43
+		},
+		{
+			"wikidata": "Q16998281",
+			"name": "Murco",
+			"aliases": [],
+			"rows": 43
+		},
+		{
+			"wikidata": "Q24190419",
+			"name": "Friendly Grocer",
+			"aliases": [],
+			"rows": 43
+		},
+		{
+			"wikidata": "Q2843884",
+			"name": "Amorino",
+			"aliases": [],
+			"rows": 43
+		},
+		{
+			"wikidata": "Q110801183",
+			"name": "Stokrotka Market",
 			"aliases": [],
 			"rows": 42
 		},
 		{
-			"wikidata": "Q16661975",
-			"name": "Point Vert",
-			"aliases": ["Cultivert", "Magasin Vert"],
-			"rows": 42
-		},
-		{
-			"wikidata": "Q4999220",
-			"name": "Burlington",
+			"wikidata": "Q110922616",
+			"name": "npd",
 			"aliases": [],
 			"rows": 42
 		},
 		{
-			"wikidata": "Q5964551",
-			"name": "Première Classe",
+			"wikidata": "Q1130956",
+			"name": "Copec",
 			"aliases": [],
 			"rows": 42
 		},
 		{
-			"wikidata": "Q62874140",
-			"name": "Rituals",
+			"wikidata": "Q11328598",
+			"name": "バーミヤン",
 			"aliases": [],
 			"rows": 42
 		},
 		{
-			"wikidata": "Q827258",
-			"name": "Bershka",
+			"wikidata": "Q136205449",
+			"name": "Boulangerie Feuillette",
 			"aliases": [],
 			"rows": 42
 		},
 		{
-			"wikidata": "Q184399",
-			"name": "Zeeman",
+			"wikidata": "Q136311",
+			"name": "Sunglass Hut at Macy's",
+			"aliases": ["Sunglass Hut"],
+			"rows": 42
+		},
+		{
+			"wikidata": "Q16770436",
+			"name": "Jiffy",
+			"aliases": [],
+			"rows": 42
+		},
+		{
+			"wikidata": "Q1759255",
+			"name": "O2",
+			"aliases": [],
+			"rows": 42
+		},
+		{
+			"wikidata": "Q2666775",
+			"name": "בנק הפועלים",
+			"aliases": [],
+			"rows": 42
+		},
+		{
+			"wikidata": "Q3114054",
+			"name": "Zara Home",
+			"aliases": [],
+			"rows": 42
+		},
+		{
+			"wikidata": "Q3317571",
+			"name": "Mobalpa",
+			"aliases": [],
+			"rows": 42
+		},
+		{
+			"wikidata": "Q4750477",
+			"name": "ARGOS Station",
+			"aliases": [],
+			"rows": 42
+		},
+		{
+			"wikidata": "Q7201095",
+			"name": "Planet Fitness",
+			"aliases": [],
+			"rows": 42
+		},
+		{
+			"wikidata": "Q788231",
+			"name": "Massimo Dutti",
+			"aliases": [],
+			"rows": 42
+		},
+		{
+			"wikidata": "Q1963643",
+			"name": "Nah & Frisch",
 			"aliases": [],
 			"rows": 41
 		},
 		{
-			"wikidata": "Q3495225",
-			"name": "Restaurant et bar St-Hubert",
-			"aliases": ["Express St-Hubert"],
-			"rows": 41
-		},
-		{
-			"wikidata": "Q451476",
-			"name": "Scotiabank",
+			"wikidata": "Q1972120",
+			"name": "Sam's Club",
 			"aliases": [],
 			"rows": 41
 		},
 		{
-			"wikidata": "Q100146251",
-			"name": "KeepCool",
+			"wikidata": "Q21463374",
+			"name": "Nordstrom Rack",
+			"aliases": [],
+			"rows": 41
+		},
+		{
+			"wikidata": "Q3040318",
+			"name": "Du Pareil au Même",
+			"aliases": [],
+			"rows": 41
+		},
+		{
+			"wikidata": "Q3114675",
+			"name": "Grand Frais",
+			"aliases": [],
+			"rows": 41
+		},
+		{
+			"wikidata": "Q5503087",
+			"name": "フレッシュネスバーガー",
+			"aliases": [],
+			"rows": 41
+		},
+		{
+			"wikidata": "Q639075",
+			"name": "Conad",
+			"aliases": [],
+			"rows": 41
+		},
+		{
+			"wikidata": "Q7235675",
+			"name": "Poundstretcher",
+			"aliases": [],
+			"rows": 41
+		},
+		{
+			"wikidata": "Q7259769",
+			"name": "Puma",
+			"aliases": [],
+			"rows": 41
+		},
+		{
+			"wikidata": "Q13610282",
+			"name": "Metro",
 			"aliases": [],
 			"rows": 40
 		},
 		{
-			"wikidata": "Q1080670",
-			"name": "TD",
+			"wikidata": "Q16130352",
+			"name": "דור אלון",
 			"aliases": [],
 			"rows": 40
 		},
 		{
-			"wikidata": "Q3812045",
-			"name": "Kiko Milano",
+			"wikidata": "Q19604459",
+			"name": "Murphy Express",
+			"aliases": ["Murphy USA"],
+			"rows": 40
+		},
+		{
+			"wikidata": "Q2211731",
+			"name": "פז",
 			"aliases": [],
 			"rows": 40
 		},
 		{
-			"wikidata": "Q48881",
-			"name": "Sherwin-Williams",
+			"wikidata": "Q2811992",
+			"name": "Wimpy",
 			"aliases": [],
 			"rows": 40
 		},
 		{
-			"wikidata": "Q6108019",
-			"name": "JD Sports",
+			"wikidata": "Q5206146",
+			"name": "Банка ДСК",
 			"aliases": [],
 			"rows": 40
 		},
 		{
-			"wikidata": "Q114618507",
-			"name": "Playa Bowls",
+			"wikidata": "Q5576260",
+			"name": "The Goddard School",
+			"aliases": [],
+			"rows": 40
+		},
+		{
+			"wikidata": "Q680727",
+			"name": "Migros",
+			"aliases": [],
+			"rows": 40
+		},
+		{
+			"wikidata": "Q105530937",
+			"name": "Arcaplanet",
 			"aliases": [],
 			"rows": 39
 		},
 		{
-			"wikidata": "Q5349788",
-			"name": "Einstein Bros. Bagels",
+			"wikidata": "Q107089744",
+			"name": "Akena",
 			"aliases": [],
 			"rows": 39
 		},
 		{
-			"wikidata": "Q11751808",
-			"name": "Kyriad",
+			"wikidata": "Q1131810",
+			"name": "Five Guys",
 			"aliases": [],
-			"rows": 38
+			"rows": 39
 		},
 		{
-			"wikidata": "Q1143589",
-			"name": "Culver's",
+			"wikidata": "Q11343504",
+			"name": "メガネスーパー",
 			"aliases": [],
-			"rows": 37
+			"rows": 39
 		},
 		{
-			"wikidata": "Q2877455",
-			"name": "BRED",
+			"wikidata": "Q122764443",
+			"name": "Pick n Pay Express",
 			"aliases": [],
-			"rows": 37
+			"rows": 39
 		},
 		{
-			"wikidata": "Q3439663",
-			"name": "Rogers",
+			"wikidata": "Q124429271",
+			"name": "Solidcore",
 			"aliases": [],
-			"rows": 37
+			"rows": 39
+		},
+		{
+			"wikidata": "Q1689380",
+			"name": "Jimmy John's",
+			"aliases": [],
+			"rows": 39
+		},
+		{
+			"wikidata": "Q1917753",
+			"name": "Meijer Pharmacy",
+			"aliases": [],
+			"rows": 39
+		},
+		{
+			"wikidata": "Q2335199",
+			"name": "Macro",
+			"aliases": [],
+			"rows": 39
+		},
+		{
+			"wikidata": "Q245343",
+			"name": "Barclays",
+			"aliases": [],
+			"rows": 39
+		},
+		{
+			"wikidata": "Q5454064",
+			"name": "First Watch",
+			"aliases": [],
+			"rows": 39
+		},
+		{
+			"wikidata": "Q56320205",
+			"name": "Aésio Mutuelle",
+			"aliases": [],
+			"rows": 39
+		},
+		{
+			"wikidata": "Q7140896",
+			"name": "Party City",
+			"aliases": [],
+			"rows": 39
 		},
 		{
 			"wikidata": "Q7703648",
 			"name": "Terrible's",
 			"aliases": [],
-			"rows": 37
+			"rows": 39
 		},
 		{
-			"wikidata": "Q891163",
-			"name": "Bojangles'",
+			"wikidata": "Q105615038",
+			"name": "Pam",
+			"aliases": ["Pam Superstore", "Panorama"],
+			"rows": 38
+		},
+		{
+			"wikidata": "Q11253593",
+			"name": "夢庵",
+			"aliases": [],
+			"rows": 38
+		},
+		{
+			"wikidata": "Q11634979",
+			"name": "資さんうどん",
+			"aliases": [],
+			"rows": 38
+		},
+		{
+			"wikidata": "Q116498799",
+			"name": "Kauai",
+			"aliases": [],
+			"rows": 38
+		},
+		{
+			"wikidata": "Q116620538",
+			"name": "Liquor City",
+			"aliases": [],
+			"rows": 38
+		},
+		{
+			"wikidata": "Q120645568",
+			"name": "Thyme",
+			"aliases": [],
+			"rows": 38
+		},
+		{
+			"wikidata": "Q126174838",
+			"name": "nextra",
+			"aliases": [],
+			"rows": 38
+		},
+		{
+			"wikidata": "Q16661975",
+			"name": "Point Vert",
+			"aliases": ["Cultivert", "Magasin Vert"],
+			"rows": 38
+		},
+		{
+			"wikidata": "Q16829306",
+			"name": "Chatime",
+			"aliases": [],
+			"rows": 38
+		},
+		{
+			"wikidata": "Q16968817",
+			"name": "Rewe",
+			"aliases": [],
+			"rows": 38
+		},
+		{
+			"wikidata": "Q48970508",
+			"name": "Daylight Donuts",
+			"aliases": [],
+			"rows": 38
+		},
+		{
+			"wikidata": "Q5455836",
+			"name": "Five Below",
+			"aliases": [],
+			"rows": 38
+		},
+		{
+			"wikidata": "Q5893363",
+			"name": "Honey Baked Ham",
+			"aliases": [],
+			"rows": 38
+		},
+		{
+			"wikidata": "Q659224",
+			"name": "OMEGA Boutique",
+			"aliases": ["OMEGA BOUTIQUE"],
+			"rows": 38
+		},
+		{
+			"wikidata": "Q676585",
+			"name": "Fnac",
+			"aliases": [],
+			"rows": 38
+		},
+		{
+			"wikidata": "Q7121857",
+			"name": "PacSun",
+			"aliases": [],
+			"rows": 38
+		},
+		{
+			"wikidata": "Q77971185",
+			"name": "Albert Heijn to go",
+			"aliases": [],
+			"rows": 38
+		},
+		{
+			"wikidata": "Q10489162",
+			"name": "Espresso House",
 			"aliases": [],
 			"rows": 37
 		},
 		{
-			"wikidata": "Q1393809",
-			"name": "Little Caesars",
-			"aliases": ["Little Caesars Pizza"],
-			"rows": 36
+			"wikidata": "Q113365214",
+			"name": "譚仔三哥 TamJai SamGor",
+			"aliases": [],
+			"rows": 37
 		},
 		{
-			"wikidata": "Q1411810",
-			"name": "Fifth Third Bank",
+			"wikidata": "Q12391713",
+			"name": "Lefties",
+			"aliases": [],
+			"rows": 37
+		},
+		{
+			"wikidata": "Q18379067",
+			"name": "Naivas",
+			"aliases": [],
+			"rows": 37
+		},
+		{
+			"wikidata": "Q286494",
+			"name": "Quick",
+			"aliases": [],
+			"rows": 37
+		},
+		{
+			"wikidata": "Q4896532",
+			"name": "Best-one",
+			"aliases": [],
+			"rows": 37
+		},
+		{
+			"wikidata": "Q5430935",
+			"name": "大快活 Fairwood",
+			"aliases": [],
+			"rows": 37
+		},
+		{
+			"wikidata": "Q7246343",
+			"name": "Privredna banka Zagreb",
+			"aliases": [],
+			"rows": 37
+		},
+		{
+			"wikidata": "Q875796",
+			"name": "Fressnapf",
+			"aliases": [],
+			"rows": 37
+		},
+		{
+			"wikidata": "Q9148395",
+			"name": "Alior Bank Oddział",
+			"aliases": [],
+			"rows": 37
+		},
+		{
+			"wikidata": "Q97180096",
+			"name": "Pop Mart",
+			"aliases": [],
+			"rows": 37
+		},
+		{
+			"wikidata": "Q100741414",
+			"name": "Reál",
 			"aliases": [],
 			"rows": 36
 		},
 		{
-			"wikidata": "Q2350336",
-			"name": "Station ESSO EXPRESS",
+			"wikidata": "Q106947294",
+			"name": "Odido",
 			"aliases": [],
 			"rows": 36
 		},
 		{
-			"wikidata": "Q630866",
-			"name": "Arby's",
+			"wikidata": "Q1806948",
+			"name": "Q8 Easy",
 			"aliases": [],
 			"rows": 36
 		},
 		{
-			"wikidata": "Q3333072",
-			"name": "Cinemex",
+			"wikidata": "Q18636431",
+			"name": "Zambrero",
+			"aliases": [],
+			"rows": 36
+		},
+		{
+			"wikidata": "Q4045062",
+			"name": "南都銀行",
+			"aliases": [],
+			"rows": 36
+		},
+		{
+			"wikidata": "Q5964551",
+			"name": "Première Classe",
+			"aliases": [],
+			"rows": 36
+		},
+		{
+			"wikidata": "Q92662226",
+			"name": "れんげ食堂Toshu",
+			"aliases": [],
+			"rows": 36
+		},
+		{
+			"wikidata": "Q1095857",
+			"name": "Clarks",
 			"aliases": [],
 			"rows": 35
 		},
 		{
-			"wikidata": "Q509255",
-			"name": "Buffalo Wild Wings",
+			"wikidata": "Q110278299",
+			"name": "Bonjour",
+			"aliases": [],
+			"rows": 35
+		},
+		{
+			"wikidata": "Q110748491",
+			"name": "Post Abholstation",
+			"aliases": [],
+			"rows": 35
+		},
+		{
+			"wikidata": "Q116193091",
+			"name": "Api",
+			"aliases": [],
+			"rows": 35
+		},
+		{
+			"wikidata": "Q11815580",
+			"name": "Pepco",
+			"aliases": [],
+			"rows": 35
+		},
+		{
+			"wikidata": "Q118555401",
+			"name": "Betts",
+			"aliases": [],
+			"rows": 35
+		},
+		{
+			"wikidata": "Q121435010",
+			"name": "USAVE",
 			"aliases": [],
 			"rows": 35
 		},
@@ -1012,180 +3779,894 @@
 			"wikidata": "Q1290900",
 			"name": "Sinclair Gas Station",
 			"aliases": [],
-			"rows": 34
+			"rows": 35
 		},
 		{
-			"wikidata": "Q6541978",
-			"name": "Liberty Tax",
+			"wikidata": "Q1880676",
+			"name": "L'Occitane",
 			"aliases": [],
-			"rows": 34
+			"rows": 35
 		},
 		{
-			"wikidata": "Q666694",
-			"name": "CIBC Branch with ATM",
-			"aliases": ["CIBC Branch with ATM (Cash at ATM only)"],
-			"rows": 34
-		},
-		{
-			"wikidata": "Q715583",
-			"name": "Costco",
+			"wikidata": "Q322962",
+			"name": "Garanti Bankası",
 			"aliases": [],
-			"rows": 34
+			"rows": 35
 		},
 		{
-			"wikidata": "Q1429287",
-			"name": "Alamo",
+			"wikidata": "Q5576353",
+			"name": "Godfather's Pizza Express",
 			"aliases": [],
-			"rows": 33
+			"rows": 35
 		},
 		{
-			"wikidata": "Q2829511",
-			"name": "Alain Afflelou",
+			"wikidata": "Q6702957",
+			"name": "Lululemon",
 			"aliases": [],
-			"rows": 33
+			"rows": 35
 		},
 		{
-			"wikidata": "Q2843129",
-			"name": "Ameriprise Financial",
+			"wikidata": "Q702656",
+			"name": "國泰世華商業銀行-ATM",
 			"aliases": [],
-			"rows": 33
-		},
-		{
-			"wikidata": "Q115675881",
-			"name": "Brow Art 23",
-			"aliases": [],
-			"rows": 32
-		},
-		{
-			"wikidata": "Q4835754",
-			"name": "BJ's Wholesale Club",
-			"aliases": [],
-			"rows": 32
-		},
-		{
-			"wikidata": "Q1654122",
-			"name": "IMO Car Wash",
-			"aliases": [],
-			"rows": 31
-		},
-		{
-			"wikidata": "Q62521738",
-			"name": "Sergent Major",
-			"aliases": [],
-			"rows": 31
-		},
-		{
-			"wikidata": "Q64224605",
-			"name": "ExtraMile",
-			"aliases": [],
-			"rows": 31
-		},
-		{
-			"wikidata": "Q6779125",
-			"name": "Mary Brown's",
-			"aliases": [],
-			"rows": 31
-		},
-		{
-			"wikidata": "Q7735265",
-			"name": "The Fresh Market",
-			"aliases": [],
-			"rows": 31
-		},
-		{
-			"wikidata": "Q4853573",
-			"name": "Banregio",
-			"aliases": [],
-			"rows": 30
-		},
-		{
-			"wikidata": "Q691029",
-			"name": "Pull & Bear",
-			"aliases": [],
-			"rows": 30
-		},
-		{
-			"wikidata": "Q7561808",
-			"name": "Sonic",
-			"aliases": [],
-			"rows": 30
-		},
-		{
-			"wikidata": "Q7581369",
-			"name": "Sprouts Farmers Market",
-			"aliases": [],
-			"rows": 30
-		},
-		{
-			"wikidata": "Q2078880",
-			"name": "CVS Pharmacy",
-			"aliases": [],
-			"rows": 29
-		},
-		{
-			"wikidata": "Q8067525",
-			"name": "Zaxby's",
-			"aliases": [],
-			"rows": 29
-		},
-		{
-			"wikidata": "Q16983222",
-			"name": "Handel's Homemade Ice Cream",
-			"aliases": [],
-			"rows": 28
-		},
-		{
-			"wikidata": "Q294721",
-			"name": "AMC",
-			"aliases": [],
-			"rows": 28
+			"rows": 35
 		},
 		{
 			"wikidata": "Q7180716",
 			"name": "PharmaChoice",
 			"aliases": [],
-			"rows": 28
+			"rows": 35
 		},
 		{
-			"wikidata": "Q7579310",
-			"name": "Sport Clips",
+			"wikidata": "Q894874",
+			"name": "Bottega Veneta",
+			"aliases": [],
+			"rows": 35
+		},
+		{
+			"wikidata": "Q958053",
+			"name": "Kwik Fit",
+			"aliases": [],
+			"rows": 35
+		},
+		{
+			"wikidata": "Q118185878",
+			"name": "Sheet Street",
+			"aliases": [],
+			"rows": 34
+		},
+		{
+			"wikidata": "Q120752181",
+			"name": "Astron Energy",
+			"aliases": [],
+			"rows": 34
+		},
+		{
+			"wikidata": "Q121289450",
+			"name": "Save",
+			"aliases": [],
+			"rows": 34
+		},
+		{
+			"wikidata": "Q124453575",
+			"name": "Aster Pharmacy",
+			"aliases": [],
+			"rows": 34
+		},
+		{
+			"wikidata": "Q125747982",
+			"name": "Nravizza Pizza",
+			"aliases": [],
+			"rows": 34
+		},
+		{
+			"wikidata": "Q128223693",
+			"name": "Milky Lane",
+			"aliases": [],
+			"rows": 34
+		},
+		{
+			"wikidata": "Q2031726",
+			"name": "Westpac",
+			"aliases": [],
+			"rows": 34
+		},
+		{
+			"wikidata": "Q3472954",
+			"name": "Nando's",
+			"aliases": [],
+			"rows": 34
+		},
+		{
+			"wikidata": "Q5048636",
+			"name": "Cash America Pawn",
+			"aliases": [],
+			"rows": 34
+		},
+		{
+			"wikidata": "Q701755",
+			"name": "Edeka",
+			"aliases": ["nah und gut"],
+			"rows": 34
+		},
+		{
+			"wikidata": "Q7927650",
+			"name": "Vida e Caffè",
+			"aliases": [],
+			"rows": 34
+		},
+		{
+			"wikidata": "Q891163",
+			"name": "Bojangles'",
+			"aliases": [],
+			"rows": 34
+		},
+		{
+			"wikidata": "Q10549422",
+			"name": "Kronans Apotek",
+			"aliases": [],
+			"rows": 33
+		},
+		{
+			"wikidata": "Q115215326",
+			"name": "G500",
+			"aliases": [],
+			"rows": 33
+		},
+		{
+			"wikidata": "Q123376384",
+			"name": "Westside",
+			"aliases": [],
+			"rows": 33
+		},
+		{
+			"wikidata": "Q124359752",
+			"name": "Shell Select",
+			"aliases": [],
+			"rows": 33
+		},
+		{
+			"wikidata": "Q1257477",
+			"name": "Hollister",
+			"aliases": [],
+			"rows": 33
+		},
+		{
+			"wikidata": "Q137916628",
+			"name": "Standard Products",
+			"aliases": [],
+			"rows": 33
+		},
+		{
+			"wikidata": "Q1424142",
+			"name": "National",
+			"aliases": [],
+			"rows": 33
+		},
+		{
+			"wikidata": "Q28008050",
+			"name": "Kahve Dünyası",
+			"aliases": [],
+			"rows": 33
+		},
+		{
+			"wikidata": "Q4728473",
+			"name": "AllSaints",
+			"aliases": [],
+			"rows": 33
+		},
+		{
+			"wikidata": "Q493751",
+			"name": "KPMG",
+			"aliases": [],
+			"rows": 33
+		},
+		{
+			"wikidata": "Q5598629",
+			"name": "Great American Cookies",
+			"aliases": [],
+			"rows": 33
+		},
+		{
+			"wikidata": "Q5609934",
+			"name": "Grocery Outlet",
+			"aliases": [],
+			"rows": 33
+		},
+		{
+			"wikidata": "Q6816528",
+			"name": "Menchie's",
+			"aliases": [],
+			"rows": 33
+		},
+		{
+			"wikidata": "Q6932113",
+			"name": "Mugg & Bean On The Move",
+			"aliases": ["Mugg & Bean"],
+			"rows": 33
+		},
+		{
+			"wikidata": "Q7581546",
+			"name": "Spur",
+			"aliases": [],
+			"rows": 33
+		},
+		{
+			"wikidata": "Q7866331",
+			"name": "USC",
+			"aliases": [],
+			"rows": 33
+		},
+		{
+			"wikidata": "Q106803578",
+			"name": "Mondi",
+			"aliases": [],
+			"rows": 32
+		},
+		{
+			"wikidata": "Q11354808",
+			"name": "メガネの三城",
+			"aliases": [],
+			"rows": 32
+		},
+		{
+			"wikidata": "Q130485369",
+			"name": "Outdoor Warehouse",
+			"aliases": [],
+			"rows": 32
+		},
+		{
+			"wikidata": "Q141345963",
+			"name": "Ambiance & Styles",
+			"aliases": [],
+			"rows": 32
+		},
+		{
+			"wikidata": "Q17635288",
+			"name": "Mondial Tissus",
+			"aliases": [],
+			"rows": 32
+		},
+		{
+			"wikidata": "Q2861975",
+			"name": "Armand Thiery",
+			"aliases": [],
+			"rows": 32
+		},
+		{
+			"wikidata": "Q2877455",
+			"name": "BRED",
+			"aliases": [],
+			"rows": 32
+		},
+		{
+			"wikidata": "Q30647224",
+			"name": "Slim Chickens",
+			"aliases": [],
+			"rows": 32
+		},
+		{
+			"wikidata": "Q3310113",
+			"name": "JB Hi-Fi",
+			"aliases": [],
+			"rows": 32
+		},
+		{
+			"wikidata": "Q5887941",
+			"name": "HomeGoods",
+			"aliases": [],
+			"rows": 32
+		},
+		{
+			"wikidata": "Q620875",
+			"name": "Goodyear",
+			"aliases": [],
+			"rows": 32
+		},
+		{
+			"wikidata": "Q696376",
+			"name": "Versace",
+			"aliases": [],
+			"rows": 32
+		},
+		{
+			"wikidata": "Q116377563",
+			"name": "Tops at Spar",
+			"aliases": [],
+			"rows": 31
+		},
+		{
+			"wikidata": "Q116474606",
+			"name": "Cashbuild",
+			"aliases": [],
+			"rows": 31
+		},
+		{
+			"wikidata": "Q116620895",
+			"name": "Tekkie Town",
+			"aliases": [],
+			"rows": 31
+		},
+		{
+			"wikidata": "Q11702591",
+			"name": "Euro Sklep",
+			"aliases": [],
+			"rows": 31
+		},
+		{
+			"wikidata": "Q12303981",
+			"name": "Bog & idé",
+			"aliases": [],
+			"rows": 31
+		},
+		{
+			"wikidata": "Q141502105",
+			"name": "Ding Fring",
+			"aliases": [],
+			"rows": 31
+		},
+		{
+			"wikidata": "Q2786319",
+			"name": "Flying Tiger Copenhagen",
+			"aliases": [],
+			"rows": 31
+		},
+		{
+			"wikidata": "Q2842931",
+			"name": "American Eagle Outfitters",
+			"aliases": [],
+			"rows": 31
+		},
+		{
+			"wikidata": "Q289704",
+			"name": "Old Mutual Finance",
+			"aliases": [],
+			"rows": 31
+		},
+		{
+			"wikidata": "Q4034834",
+			"name": "Bankomat PKOBP",
+			"aliases": [],
+			"rows": 31
+		},
+		{
+			"wikidata": "Q54621344",
+			"name": "Coral",
+			"aliases": [],
+			"rows": 31
+		},
+		{
+			"wikidata": "Q672170",
+			"name": "Publix",
+			"aliases": [],
+			"rows": 31
+		},
+		{
+			"wikidata": "Q105082567",
+			"name": "Antonelle",
+			"aliases": [],
+			"rows": 30
+		},
+		{
+			"wikidata": "Q11060757",
+			"name": "フレンドマート",
+			"aliases": ["アル・プラザ", "平和堂"],
+			"rows": 30
+		},
+		{
+			"wikidata": "Q11336776",
+			"name": "ベイシア",
+			"aliases": [],
+			"rows": 30
+		},
+		{
+			"wikidata": "Q125623745",
+			"name": "Caprinos Pizza",
+			"aliases": [],
+			"rows": 30
+		},
+		{
+			"wikidata": "Q133461235",
+			"name": "Haus des Döners",
+			"aliases": [],
+			"rows": 30
+		},
+		{
+			"wikidata": "Q135009954",
+			"name": "Shah's Halal Food",
+			"aliases": [],
+			"rows": 30
+		},
+		{
+			"wikidata": "Q138313370",
+			"name": "On Air",
+			"aliases": [],
+			"rows": 30
+		},
+		{
+			"wikidata": "Q1788862",
+			"name": "Rompetrol",
+			"aliases": ["Rompetrol Gas"],
+			"rows": 30
+		},
+		{
+			"wikidata": "Q3408522",
+			"name": "Proxi",
+			"aliases": ["Proxi Super"],
+			"rows": 30
+		},
+		{
+			"wikidata": "Q3437504",
+			"name": "Roche Bobois",
+			"aliases": [],
+			"rows": 30
+		},
+		{
+			"wikidata": "Q57405513",
+			"name": "Men's Wearhouse",
+			"aliases": [],
+			"rows": 30
+		},
+		{
+			"wikidata": "Q63335",
+			"name": "Foot Locker",
+			"aliases": [],
+			"rows": 30
+		},
+		{
+			"wikidata": "Q65557112",
+			"name": "Dune London",
+			"aliases": [],
+			"rows": 30
+		},
+		{
+			"wikidata": "Q7242652",
+			"name": "Priceline Pharmacy",
+			"aliases": [],
+			"rows": 30
+		},
+		{
+			"wikidata": "Q105614389",
+			"name": "Pam Local",
+			"aliases": [],
+			"rows": 29
+		},
+		{
+			"wikidata": "Q109653557",
+			"name": "目利きの銀次",
+			"aliases": [],
+			"rows": 29
+		},
+		{
+			"wikidata": "Q113197454",
+			"name": "Mr. Price",
+			"aliases": [],
+			"rows": 29
+		},
+		{
+			"wikidata": "Q115793950",
+			"name": "Studio 6",
+			"aliases": [],
+			"rows": 29
+		},
+		{
+			"wikidata": "Q117717103",
+			"name": "The Cheesecake Shop",
+			"aliases": [],
+			"rows": 29
+		},
+		{
+			"wikidata": "Q122459380",
+			"name": "TaxAssist Accountants",
+			"aliases": [],
+			"rows": 29
+		},
+		{
+			"wikidata": "Q123807531",
+			"name": "FitActive",
+			"aliases": [],
+			"rows": 29
+		},
+		{
+			"wikidata": "Q128802743",
+			"name": "PEP Cell",
+			"aliases": [],
+			"rows": 29
+		},
+		{
+			"wikidata": "Q130279387",
+			"name": "4all",
+			"aliases": [],
+			"rows": 29
+		},
+		{
+			"wikidata": "Q134932161",
+			"name": "Tops Daily",
+			"aliases": [],
+			"rows": 29
+		},
+		{
+			"wikidata": "Q139567421",
+			"name": "Colizeum",
+			"aliases": [],
+			"rows": 29
+		},
+		{
+			"wikidata": "Q27909675",
+			"name": "Clever fit",
+			"aliases": [],
+			"rows": 29
+		},
+		{
+			"wikidata": "Q3036373",
+			"name": "Hungry Jack's",
+			"aliases": [],
+			"rows": 29
+		},
+		{
+			"wikidata": "Q3054251",
+			"name": "Engen",
+			"aliases": [],
+			"rows": 29
+		},
+		{
+			"wikidata": "Q30591352",
+			"name": "Bo's Coffee",
+			"aliases": [],
+			"rows": 29
+		},
+		{
+			"wikidata": "Q3187152",
+			"name": "JouéClub",
+			"aliases": [],
+			"rows": 29
+		},
+		{
+			"wikidata": "Q3259007",
+			"name": "LongHorn Steakhouse",
+			"aliases": [],
+			"rows": 29
+		},
+		{
+			"wikidata": "Q7692079",
+			"name": "TEBOIL Dieselautomat",
+			"aliases": ["Teboil"],
+			"rows": 29
+		},
+		{
+			"wikidata": "Q7735265",
+			"name": "The Fresh Market",
+			"aliases": [],
+			"rows": 29
+		},
+		{
+			"wikidata": "Q886564",
+			"name": "サイゼリヤ",
+			"aliases": ["Saizeriya"],
+			"rows": 29
+		},
+		{
+			"wikidata": "Q106166703",
+			"name": "EasyFitness",
 			"aliases": [],
 			"rows": 28
 		},
 		{
-			"wikidata": "Q3524695",
-			"name": "Thiriet",
+			"wikidata": "Q107357091",
+			"name": "Wolle Rödel",
 			"aliases": [],
-			"rows": 27
+			"rows": 28
 		},
 		{
-			"wikidata": "Q5422607",
-			"name": "Visionworks",
+			"wikidata": "Q107410579",
+			"name": "Sinsay",
 			"aliases": [],
-			"rows": 27
+			"rows": 28
+		},
+		{
+			"wikidata": "Q108312837",
+			"name": "Go! Games & Toys",
+			"aliases": [],
+			"rows": 28
+		},
+		{
+			"wikidata": "Q110034939",
+			"name": "ТВОЕ",
+			"aliases": [],
+			"rows": 28
+		},
+		{
+			"wikidata": "Q110295342",
+			"name": "Liquorland",
+			"aliases": [],
+			"rows": 28
+		},
+		{
+			"wikidata": "Q114826765",
+			"name": "Cards Direct",
+			"aliases": [],
+			"rows": 28
+		},
+		{
+			"wikidata": "Q126924105",
+			"name": "Tavuk Dünyası",
+			"aliases": [],
+			"rows": 28
+		},
+		{
+			"wikidata": "Q127770873",
+			"name": "EōS Fitness",
+			"aliases": [],
+			"rows": 28
+		},
+		{
+			"wikidata": "Q141301527",
+			"name": "AJP Immobilier",
+			"aliases": [],
+			"rows": 28
+		},
+		{
+			"wikidata": "Q141355112",
+			"name": "AGN Avocats",
+			"aliases": [],
+			"rows": 28
+		},
+		{
+			"wikidata": "Q179433",
+			"name": "Bridgestone",
+			"aliases": [],
+			"rows": 28
+		},
+		{
+			"wikidata": "Q2337964",
+			"name": "Travelex",
+			"aliases": [],
+			"rows": 28
+		},
+		{
+			"wikidata": "Q26070",
+			"name": "Uniqlo",
+			"aliases": [],
+			"rows": 28
+		},
+		{
+			"wikidata": "Q3088784",
+			"name": "Jamba",
+			"aliases": [],
+			"rows": 28
+		},
+		{
+			"wikidata": "Q3415283",
+			"name": "Rona",
+			"aliases": [],
+			"rows": 28
+		},
+		{
+			"wikidata": "Q4854086",
+			"name": "Credicoop",
+			"aliases": [],
+			"rows": 28
+		},
+		{
+			"wikidata": "Q5433457",
+			"name": "Famous Footwear",
+			"aliases": [],
+			"rows": 28
 		},
 		{
 			"wikidata": "Q5874938",
 			"name": "Hobby Lobby",
 			"aliases": [],
+			"rows": 28
+		},
+		{
+			"wikidata": "Q6450420",
+			"name": "Kwik Trip",
+			"aliases": [],
+			"rows": 28
+		},
+		{
+			"wikidata": "Q6529977",
+			"name": "Les Schwab Tire Center",
+			"aliases": [],
+			"rows": 28
+		},
+		{
+			"wikidata": "Q6779125",
+			"name": "Mary Brown's",
+			"aliases": [],
+			"rows": 28
+		},
+		{
+			"wikidata": "Q696003",
+			"name": "Ziraat Bankası",
+			"aliases": [],
+			"rows": 28
+		},
+		{
+			"wikidata": "Q721810",
+			"name": "Iceland",
+			"aliases": [],
+			"rows": 28
+		},
+		{
+			"wikidata": "Q922344",
+			"name": "Morrisons Pharmacy",
+			"aliases": ["Morrisons Café"],
+			"rows": 28
+		},
+		{
+			"wikidata": "Q110299434",
+			"name": "Postie",
+			"aliases": [],
 			"rows": 27
 		},
 		{
-			"wikidata": "Q65058420",
-			"name": "Mavis Tires & Brakes",
-			"aliases": ["Mavis Discount Tire"],
+			"wikidata": "Q11132721",
+			"name": "永豐商業銀行",
+			"aliases": [],
 			"rows": 27
 		},
 		{
-			"wikidata": "Q115898759",
-			"name": "Todomoda",
+			"wikidata": "Q116377890",
+			"name": "Rage",
+			"aliases": [],
+			"rows": 27
+		},
+		{
+			"wikidata": "Q116586275",
+			"name": "Boxer",
+			"aliases": [],
+			"rows": 27
+		},
+		{
+			"wikidata": "Q11821937",
+			"name": "POLOmarket",
+			"aliases": [],
+			"rows": 27
+		},
+		{
+			"wikidata": "Q11995777",
+			"name": "Pizzabakeren",
+			"aliases": [],
+			"rows": 27
+		},
+		{
+			"wikidata": "Q120733770",
+			"name": "Storage Rentals of America",
+			"aliases": [],
+			"rows": 27
+		},
+		{
+			"wikidata": "Q1857639",
+			"name": "Shoprite",
+			"aliases": ["Shoprite Mini"],
+			"rows": 27
+		},
+		{
+			"wikidata": "Q2408041",
+			"name": "Sephora",
+			"aliases": [],
+			"rows": 27
+		},
+		{
+			"wikidata": "Q2671470",
+			"name": "JBC",
+			"aliases": [],
+			"rows": 27
+		},
+		{
+			"wikidata": "Q31188912",
+			"name": "Vakıf Katılım",
+			"aliases": [],
+			"rows": 27
+		},
+		{
+			"wikidata": "Q379911",
+			"name": "Denner",
+			"aliases": [],
+			"rows": 27
+		},
+		{
+			"wikidata": "Q5388314",
+			"name": "Erie Insurance",
+			"aliases": [],
+			"rows": 27
+		},
+		{
+			"wikidata": "Q5719137",
+			"name": "Banco del Bienestar",
+			"aliases": [],
+			"rows": 27
+		},
+		{
+			"wikidata": "Q57417581",
+			"name": "Condis",
+			"aliases": [],
+			"rows": 27
+		},
+		{
+			"wikidata": "Q62297700",
+			"name": "MOYA Station",
+			"aliases": [],
+			"rows": 27
+		},
+		{
+			"wikidata": "Q79239635",
+			"name": "Formula One Autocentres",
+			"aliases": [],
+			"rows": 27
+		},
+		{
+			"wikidata": "Q8254971",
+			"name": "Cajamar",
+			"aliases": [],
+			"rows": 27
+		},
+		{
+			"wikidata": "Q11320661",
+			"name": "デニーズ",
 			"aliases": [],
 			"rows": 26
 		},
 		{
-			"wikidata": "Q127962",
-			"name": "Levi's",
-			"aliases": ["Levi's Outlet"],
+			"wikidata": "Q115593557",
+			"name": "Dulux Decorator Centre",
+			"aliases": [],
+			"rows": 26
+		},
+		{
+			"wikidata": "Q118121277",
+			"name": "Pizza GoGo",
+			"aliases": [],
+			"rows": 26
+		},
+		{
+			"wikidata": "Q1192805",
+			"name": "クリスピー・クリーム・ドーナツ",
+			"aliases": [],
+			"rows": 26
+		},
+		{
+			"wikidata": "Q121435028",
+			"name": "Crash Champions",
+			"aliases": [],
+			"rows": 26
+		},
+		{
+			"wikidata": "Q121738133",
+			"name": "Pizza Salvatoré",
+			"aliases": [],
+			"rows": 26
+		},
+		{
+			"wikidata": "Q123029245",
+			"name": "Kutchenhaus",
+			"aliases": [],
+			"rows": 26
+		},
+		{
+			"wikidata": "Q129632037",
+			"name": "Fit Service",
+			"aliases": [],
+			"rows": 26
+		},
+		{
+			"wikidata": "Q17005157",
+			"name": "Batteries Plus Bulbs",
+			"aliases": [],
+			"rows": 26
+		},
+		{
+			"wikidata": "Q22032058",
+			"name": "Coffee#1",
+			"aliases": [],
+			"rows": 26
+		},
+		{
+			"wikidata": "Q25351738",
+			"name": "Joules",
+			"aliases": [],
 			"rows": 26
 		},
 		{
@@ -1195,38 +4676,248 @@
 			"rows": 26
 		},
 		{
-			"wikidata": "Q5576260",
-			"name": "The Goddard School",
+			"wikidata": "Q3302837",
+			"name": "MAXOL Station",
 			"aliases": [],
 			"rows": 26
 		},
 		{
-			"wikidata": "Q7102943",
-			"name": "Orkin",
+			"wikidata": "Q3433985",
+			"name": "بنك الرياض",
 			"aliases": [],
 			"rows": 26
 		},
 		{
-			"wikidata": "Q7501097",
-			"name": "ShopRite",
+			"wikidata": "Q3524695",
+			"name": "Thiriet",
 			"aliases": [],
 			"rows": 26
 		},
 		{
-			"wikidata": "Q6117132",
-			"name": "Jackson Hewitt",
+			"wikidata": "Q4959217",
+			"name": "Breadtop",
+			"aliases": [],
+			"rows": 26
+		},
+		{
+			"wikidata": "Q524629",
+			"name": "Chase",
+			"aliases": ["Chase ATM"],
+			"rows": 26
+		},
+		{
+			"wikidata": "Q630866",
+			"name": "Arby's",
+			"aliases": [],
+			"rows": 26
+		},
+		{
+			"wikidata": "Q645984",
+			"name": "TAG Heuer",
+			"aliases": [],
+			"rows": 26
+		},
+		{
+			"wikidata": "Q65051429",
+			"name": "Pam Golding Properties",
+			"aliases": [],
+			"rows": 26
+		},
+		{
+			"wikidata": "Q6541978",
+			"name": "Liberty Tax",
+			"aliases": [],
+			"rows": 26
+		},
+		{
+			"wikidata": "Q664543",
+			"name": "Deichmann",
+			"aliases": [],
+			"rows": 26
+		},
+		{
+			"wikidata": "Q666888",
+			"name": "Intersport",
+			"aliases": [],
+			"rows": 26
+		},
+		{
+			"wikidata": "Q739084",
+			"name": "U.S. Bank",
+			"aliases": [],
+			"rows": 26
+		},
+		{
+			"wikidata": "Q7884722",
+			"name": "Unichem",
+			"aliases": [],
+			"rows": 26
+		},
+		{
+			"wikidata": "Q7994069",
+			"name": "Whistles",
+			"aliases": [],
+			"rows": 26
+		},
+		{
+			"wikidata": "Q83743863",
+			"name": "dd's Discounts",
+			"aliases": [],
+			"rows": 26
+		},
+		{
+			"wikidata": "Q86738066",
+			"name": "PUDOステーション",
+			"aliases": [],
+			"rows": 26
+		},
+		{
+			"wikidata": "Q95",
+			"name": "Google",
+			"aliases": [],
+			"rows": 26
+		},
+		{
+			"wikidata": "Q102254456",
+			"name": "Ярче!",
 			"aliases": [],
 			"rows": 25
 		},
 		{
-			"wikidata": "Q63335",
-			"name": "Foot Locker",
+			"wikidata": "Q1080670",
+			"name": "TD",
+			"aliases": [],
+			"rows": 25
+		},
+		{
+			"wikidata": "Q108578003",
+			"name": "L'Isola dei Tesori",
+			"aliases": [],
+			"rows": 25
+		},
+		{
+			"wikidata": "Q11120884",
+			"name": "ロイヤルホスト",
+			"aliases": [],
+			"rows": 25
+		},
+		{
+			"wikidata": "Q113230028",
+			"name": "CUK Ubezpieczenia",
+			"aliases": [],
+			"rows": 25
+		},
+		{
+			"wikidata": "Q116894514",
+			"name": "Signature Cosmetics & Fragrances",
+			"aliases": [],
+			"rows": 25
+		},
+		{
+			"wikidata": "Q11924747",
+			"name": "Bonpreu",
+			"aliases": [],
+			"rows": 25
+		},
+		{
+			"wikidata": "Q122811625",
+			"name": "Strickland Brothers",
+			"aliases": [],
+			"rows": 25
+		},
+		{
+			"wikidata": "Q126916268",
+			"name": "The Fish & Chip Co",
+			"aliases": [],
+			"rows": 25
+		},
+		{
+			"wikidata": "Q127508446",
+			"name": "Space Shop Self Storage",
+			"aliases": [],
+			"rows": 25
+		},
+		{
+			"wikidata": "Q136159038",
+			"name": "Weekend Max Mara",
+			"aliases": [],
+			"rows": 25
+		},
+		{
+			"wikidata": "Q16983222",
+			"name": "Handel's Homemade Ice Cream",
+			"aliases": [],
+			"rows": 25
+		},
+		{
+			"wikidata": "Q183538",
+			"name": "Woolworth",
+			"aliases": [],
+			"rows": 25
+		},
+		{
+			"wikidata": "Q193136",
+			"name": "Prada",
+			"aliases": [],
+			"rows": 25
+		},
+		{
+			"wikidata": "Q4931582",
+			"name": "Bob's Discount Furniture",
+			"aliases": [],
+			"rows": 25
+		},
+		{
+			"wikidata": "Q5093401",
+			"name": "Chester's",
+			"aliases": [],
+			"rows": 25
+		},
+		{
+			"wikidata": "Q5519813",
+			"name": "Game",
+			"aliases": [],
+			"rows": 25
+		},
+		{
+			"wikidata": "Q60245505",
+			"name": "WinMart",
+			"aliases": [],
+			"rows": 25
+		},
+		{
+			"wikidata": "Q62521738",
+			"name": "Sergent Major",
+			"aliases": [],
+			"rows": 25
+		},
+		{
+			"wikidata": "Q695110",
+			"name": "Volksbank",
+			"aliases": [],
+			"rows": 25
+		},
+		{
+			"wikidata": "Q7271953",
+			"name": "QuikTrip",
+			"aliases": [],
+			"rows": 25
+		},
+		{
+			"wikidata": "Q7561808",
+			"name": "Sonic",
 			"aliases": [],
 			"rows": 25
 		},
 		{
 			"wikidata": "Q90020459",
 			"name": "Coccinelle Supermarché",
+			"aliases": [],
+			"rows": 25
+		},
+		{
+			"wikidata": "Q97276073",
+			"name": "Edgars",
 			"aliases": [],
 			"rows": 25
 		}

@@ -35,6 +35,10 @@ export const BuildRecipeName = {
 	 * Address points derived from a customer-supplied Ordnance Survey AddressBase Core CSV export.
 	 */
 	OSAddressBase: "os-addressbase",
+	/**
+	 * Private campus, franchise, and store entity aliases built from a customer-supplied CSV export.
+	 */
+	CustomEntityAliases: "custom-entity-aliases",
 } as const
 
 export type BuildRecipeName = (typeof BuildRecipeName)[keyof typeof BuildRecipeName]

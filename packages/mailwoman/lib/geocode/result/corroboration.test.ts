@@ -1007,4 +1007,103 @@ describe("remaining four resolver tiers in sourceOrder (#3515)", () => {
 		expect(result.lat).toBeCloseTo(nzRegisterStreet.lat, 5)
 		expect(result.coordinate_source?.source).toBe("overture:nz/countrywide")
 	})
+
+	it("makes zero calls to every excluded OSM layer when excludeOSMSources is true (batch CRM isolation)", async () => {
+		const osmAddressPointsSpy = vi.fn(() => null)
+		const osmStreetsSpy = vi.fn(() => null)
+		const osmInterpSpy = vi.fn(() => null)
+		const osmPOISpy = vi.fn(() => [])
+		const osmPlacesSpy = vi.fn(() => [])
+
+		const seenResolveOpts: ResolveOpts[] = []
+
+		const spyResolver: Resolver = {
+			artifactCoverage: null,
+			async resolveTree(tree: AddressTree, opts?: ResolveOpts): Promise<AddressTree> {
+				if (opts) {
+					seenResolveOpts.push(opts)
+				}
+
+				const cloned = structuredClone(tree)
+				const locality = cloned.roots.find((n) => n.tag === "locality")
+
+				if (locality) {
+					locality.lat = 51.5074
+					locality.lon = -0.1278
+					locality.placeID = "wof:101750367"
+					locality.metadata = { resolver_name: "London", resolver_country: "GB" }
+				}
+
+				if (opts?.addressPoints) {
+					await opts.addressPoints.find({ street: "High Street", number: "10", postcode: null, bbox: null })
+				}
+
+				if (opts?.streetCentroids) {
+					opts.streetCentroids("gb")?.find({ street: "High Street", places: [101_750_367] })
+				}
+
+				if (opts?.fallbackStreetCentroids) {
+					opts.fallbackStreetCentroids("gb")?.find({ street: "High Street", places: [101_750_367] })
+				}
+
+				if (opts?.interpolation) {
+					opts.interpolation.find({ street: "High Street", number: "10" })
+				}
+
+				if (opts?.osmPlaces) {
+					await opts.osmPlaces.find("High Street")
+				}
+
+				return cloned
+			},
+		}
+
+		const addressTree: AddressTree = {
+			raw: "10 High Street, London",
+			roots: [
+				{
+					tag: "street",
+					value: "High Street",
+					start: 3,
+					end: 14,
+					confidence: 1,
+					children: [{ tag: "house_number", value: "10", start: 0, end: 2, confidence: 1, children: [] }],
+				},
+				{ tag: "locality", value: "London", start: 16, end: 22, confidence: 1, children: [] },
+			],
+		}
+
+		const result = await geocodeAddress("10 High Street, London", {
+			classifier: STUB_CLASSIFIER,
+			parsedTree: addressTree,
+			resolver: spyResolver,
+			placeCountry: "none",
+			defaultCountry: { country: "GB", source: "caller", strength: ScopeStrength.Hard },
+			sourceOrder: SOURCE_ORDER.OSMFirstStrict,
+			corroborateSources: true,
+			allowOSMStandardization: true,
+			excludeOSMSources: true,
+			nationalDatabases: () => ({}),
+			osmDatabases: () => ({
+				addressPoints: { find: osmAddressPointsSpy },
+				streetCentroids: { find: osmStreetsSpy },
+				interpolation: { radiusCalibration: null, find: osmInterpSpy },
+			}),
+			osmStreetTable: () => ({ find: osmStreetsSpy }),
+			osmInterpolation: { radiusCalibration: null, find: osmInterpSpy },
+			osmPOILookup: { search: osmPOISpy },
+			osmPlaces: { find: osmPlacesSpy },
+			isStreetGeneric: () => false,
+		})
+
+		expect(result.lat).toBe(51.5074)
+		expect(result.coordinate_source).toBeNull()
+		expect(result.corroboration).toBeUndefined()
+		expect(osmAddressPointsSpy).not.toHaveBeenCalled()
+		expect(osmStreetsSpy).not.toHaveBeenCalled()
+		expect(osmInterpSpy).not.toHaveBeenCalled()
+		expect(osmPOISpy).not.toHaveBeenCalled()
+		expect(osmPlacesSpy).not.toHaveBeenCalled()
+		expect(seenResolveOpts.every((opts) => opts.allowOSMStandardization !== true)).toBe(true)
+	})
 })

@@ -104,7 +104,7 @@ mailwoman geocode [options] [address...]
 | `--workers`         | number                                                    | `1`     | With --stdin, the number of worker threads that geocode the lines, each with its own sessions. Results print in input order.                                                                                        |
 
 <details>
-<summary>Additional and advanced flags (37)</summary>
+<summary>Additional and advanced flags (38)</summary>
 
 | Flag                                     | Type                                                   | Default           | Description                                                                                                                                                                                                                                                             |
 | ---------------------------------------- | ------------------------------------------------------ | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -132,6 +132,7 @@ mailwoman geocode [options] [address...]
 | `--venue-whole-name-with-street-generic` | boolean                                                | `false`           | Let the whole-input POI probe answer a query with a street-type word when one physical POI entity holds the entire normalized input as its name key.                                                                                                                    |
 | `--source-order`                         | `registers-first` \| `osm-first` \| `osm-first-strict` | `registers-first` | Retrieval source order across resolver tiers. registers-first keeps permissive registers ahead of OpenStreetMap, osm-first probes both with designated register precedence and corroboration, and osm-first-strict lets OpenStreetMap answer whenever it holds the key. |
 | `--corroborate-sources`                  | boolean                                                | `false`           | Probe OpenStreetMap alongside permissive registers under registers-first and attach cross-source corroboration evidence to address-point results.                                                                                                                       |
+| `--allow-osm-standardization`            | boolean                                                | `false`           | Allow OpenStreetMap-assisted field standardization. Defaults to false and is refused under MAILWOMAN_DATA_POLICY=no-share-alike and strict.                                                                                                                             |
 | `--shape-exposure`                       | boolean                                                | `false`           | Attach diagnostics.shape_exposure to each GeocodeResult and load a co-located shape-exposure-index.json beside the model when present.                                                                                                                                  |
 | `--shape-exposure-index`                 | string                                                 | —                 | Path to a model-bound shape-exposure-index.json artifact. This flag also enables diagnostics.shape_exposure.                                                                                                                                                            |
 | `--resolver-cache`                       | boolean                                                | `false`           | Memoize repeated administrative gazetteer lookups in a bounded in-process LRU cache with second-occurrence admission.                                                                                                                                                   |
@@ -435,25 +436,25 @@ mailwoman data build [options] <recipe>
 
 **Arguments**
 
-- `<recipe>` (required) — The build recipe: osm-address-points, custom-address-points, os-addressbase
+- `<recipe>` (required) — The build recipe: osm-address-points, custom-address-points, os-addressbase, custom-entity-aliases
 
 <details>
 <summary>Show all 12 flags</summary>
 
-| Flag                   | Type    | Default | Description                                                                                                                                                                                 |
-| ---------------------- | ------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--countries`          | string  | —       | Comma-separated ISO 3166-1 alpha-2 codes to build (e.g. --countries DE,NL)                                                                                                                  |
-| `--region`             | string  | —       | One publisher region every requested country is derived from (e.g. europe/dach). Default: each country's own region                                                                         |
-| `--input`              | string  | —       | Path to a local customer CSV file for a BYOD build recipe (custom-address-points, os-addressbase)                                                                                           |
-| `--column-map`         | string  | —       | Path to a JSON column-mapping file for custom-address-points (or to override os-addressbase columns)                                                                                        |
-| `--license`            | string  | —       | SPDX or LicenseRef- identifier recorded in the built layer manifest (default: LicenseRef-Customer-Private for custom-address-points, LicenseRef-OrdnanceSurvey-Customer for os-addressbase) |
-| `--source-id`          | string  | —       | Source identifier stamped on built address-point rows and in the layer manifest                                                                                                             |
-| `--dry-run`            | boolean | `false` | Print the plan and the prerequisite check without network access or data writes                                                                                                             |
-| `--activate`           | boolean | `false` | Select each built layer after it installs, after any source its country already selects                                                                                                     |
-| `--data-root`          | string  | —       | Override the data root (default: $MAILWOMAN_DATA_ROOT or the built-in default)                                                                                                              |
-| `--geofabrik-host`     | string  | —       | A mirror serving Geofabrik's region paths. Default: https://download.geofabrik.de/                                                                                                          |
-| `--geoboundaries-host` | string  | —       | A mirror serving the geoBoundaries API paths. Default: https://www.geoboundaries.org/                                                                                                       |
-| `--json`               | boolean | `false` | Emit the plan, its problems by kind and the build's result as JSON                                                                                                                          |
+| Flag                   | Type    | Default | Description                                                                                                                                                                                                           |
+| ---------------------- | ------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--countries`          | string  | —       | Comma-separated ISO 3166-1 alpha-2 codes to build (e.g. --countries DE,NL)                                                                                                                                            |
+| `--region`             | string  | —       | One publisher region every requested country is derived from (e.g. europe/dach). Default: each country's own region                                                                                                   |
+| `--input`              | string  | —       | Path to a local customer CSV file for a BYOD build recipe (custom-address-points, os-addressbase, custom-entity-aliases)                                                                                              |
+| `--column-map`         | string  | —       | Path to a JSON column-mapping file for custom-address-points or custom-entity-aliases (or to override os-addressbase columns)                                                                                         |
+| `--license`            | string  | —       | SPDX or LicenseRef- identifier recorded in the built layer manifest (default: LicenseRef-Customer-Private for custom-address-points and custom-entity-aliases, LicenseRef-OrdnanceSurvey-Customer for os-addressbase) |
+| `--source-id`          | string  | —       | Source identifier stamped on built address-point rows and in the layer manifest                                                                                                                                       |
+| `--dry-run`            | boolean | `false` | Print the plan and the prerequisite check without network access or data writes                                                                                                                                       |
+| `--activate`           | boolean | `false` | Select each built layer after it installs, after any source its country already selects                                                                                                                               |
+| `--data-root`          | string  | —       | Override the data root (default: $MAILWOMAN_DATA_ROOT or the built-in default)                                                                                                                                        |
+| `--geofabrik-host`     | string  | —       | A mirror serving Geofabrik's region paths. Default: https://download.geofabrik.de/                                                                                                                                    |
+| `--geoboundaries-host` | string  | —       | A mirror serving the geoBoundaries API paths. Default: https://www.geoboundaries.org/                                                                                                                                 |
+| `--json`               | boolean | `false` | Emit the plan, its problems by kind and the build's result as JSON                                                                                                                                                    |
 
 </details>
 

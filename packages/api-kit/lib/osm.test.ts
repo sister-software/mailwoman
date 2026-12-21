@@ -3,6 +3,7 @@
 
 import { OPENSTREETMAP_CREDIT, type SourceCorroboration } from "@mailwoman/core/geocode"
 import { buildEngineStamp } from "@mailwoman/core/license"
+import { LicenseObligation } from "@mailwoman/license/obligations"
 import { Hono } from "hono"
 import { describe, expect, test, vi } from "vitest"
 
@@ -17,6 +18,8 @@ import {
 	OSM_RELEASE_HEADER,
 	type OSMEnumerationEvent,
 	resolveClientKey,
+	resultHasCorrectionOSMSource,
+	resultHasEntityOSMSource,
 	resultHasPrimaryOSMSource,
 	resultHasSecondaryOSMSource,
 	resultOSMRelease,
@@ -87,6 +90,140 @@ describe("OSM source detection", () => {
 				corroboration: makeCorroboration("ban:fr", null),
 			})
 		).toBe(false)
+	})
+
+	test("detects OpenStreetMap and share-alike provenance on entity and corrections[]", () => {
+		const osmEntityBySource = {
+			entity: {
+				name: "Corner Cafe",
+				categoryID: "cafe",
+				confidence: 0.9,
+				country: "DE",
+				source: "openstreetmap:de",
+				license: "ODbL-1.0",
+				obligations: [LicenseObligation.Attribution, LicenseObligation.ShareAlike],
+			},
+		}
+
+		expect(resultHasEntityOSMSource(osmEntityBySource)).toBe(true)
+		expect(resultUsesOSMSource(osmEntityBySource)).toBe(true)
+
+		const shareAlikeEntityByLicense = {
+			entity: {
+				name: "Station",
+				categoryID: "train_station",
+				confidence: 1,
+				country: "GB",
+				source: "stations",
+				license: "ODbL-1.0",
+			},
+		}
+
+		expect(resultHasEntityOSMSource(shareAlikeEntityByLicense)).toBe(true)
+		expect(resultUsesOSMSource(shareAlikeEntityByLicense)).toBe(true)
+
+		const permissiveEntity = {
+			entity: {
+				name: "Chevron",
+				categoryID: "gas_station",
+				confidence: 0.98,
+				country: "US",
+				source: "overture:places",
+				license: "CDLA-Permissive-2.0",
+				obligations: [LicenseObligation.Attribution],
+				brand_wikidata: "Q319642",
+				source_record_id: "gers-1",
+			},
+		}
+
+		expect(resultHasEntityOSMSource(permissiveEntity)).toBe(false)
+		expect(resultUsesOSMSource(permissiveEntity)).toBe(false)
+
+		const privateEntity = {
+			entity: {
+				name: "Building 92",
+				categoryID: "campus",
+				confidence: 1,
+				country: "US",
+				source: "custom:campus",
+				license: "LicenseRef-Customer-Private",
+				obligations: [],
+			},
+		}
+
+		expect(resultHasEntityOSMSource(privateEntity)).toBe(false)
+		expect(resultUsesOSMSource(privateEntity)).toBe(false)
+
+		const osmTopLevelCorrection = {
+			corrections: [
+				{
+					field: "street",
+					from: "Hauptstr",
+					to: "Hauptstraße",
+					source: "openstreetmap:de",
+					license: "ODbL-1.0",
+					obligations: [LicenseObligation.Attribution, LicenseObligation.ShareAlike],
+				},
+			],
+		}
+
+		expect(resultHasCorrectionOSMSource(osmTopLevelCorrection)).toBe(true)
+		expect(resultUsesOSMSource(osmTopLevelCorrection)).toBe(true)
+
+		const osmStandardizedCorrection = {
+			standardized: {
+				corrections: [
+					{
+						field: "postcode",
+						from: null,
+						to: "10117",
+						source: "osm-extract",
+						license: "ODbL-1.0",
+						obligations: [LicenseObligation.Attribution, LicenseObligation.ShareAlike],
+					},
+				],
+			},
+		}
+
+		expect(resultHasCorrectionOSMSource(osmStandardizedCorrection)).toBe(true)
+		expect(resultUsesOSMSource(osmStandardizedCorrection)).toBe(true)
+
+		const osmRecordSource = {
+			standardized: {
+				corrections: [],
+				record_source: {
+					source: "openstreetmap:fr",
+					license: "ODbL-1.0",
+					obligations: [LicenseObligation.Attribution, LicenseObligation.ShareAlike],
+				},
+			},
+		}
+
+		expect(resultHasCorrectionOSMSource(osmRecordSource)).toBe(true)
+		expect(resultUsesOSMSource(osmRecordSource)).toBe(true)
+
+		const permissiveCorrections = {
+			standardized: {
+				corrections: [
+					{
+						field: "street",
+						from: "NE One Microwsoft",
+						to: "NE ONE MICROSOFT WAY",
+						source: "usgov-nad",
+						license: "LicenseRef-USGov-Public-Domain",
+						obligations: [],
+					},
+				],
+				record_source: {
+					source: "usgov-nad",
+					license: "LicenseRef-USGov-Public-Domain",
+					obligations: [],
+				},
+			},
+		}
+
+		expect(resultHasCorrectionOSMSource(permissiveCorrections)).toBe(false)
+		expect(resultUsesOSMSource(permissiveCorrections)).toBe(false)
 	})
 })
 
