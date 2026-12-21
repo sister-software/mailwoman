@@ -52,6 +52,13 @@ interface CheckpointConfigJSON {
 	use_span_scorer?: boolean
 	max_span?: number
 	country_ambiguous_scale?: number
+	num_labels?: number
+	use_embedding_head?: boolean
+	embedding_dim?: number
+	embedding_l2_norm?: boolean
+	use_corruption_head?: boolean
+	num_corruption_classes?: number
+	corruption_bottleneck_dim?: number
 }
 
 const utf8Decoder = new TextDecoder()
@@ -165,6 +172,31 @@ function buildSafetensorsConfig(cfg: CheckpointConfigJSON, reader: SafetensorsRe
 	const hasOutcomeHint = cfg.use_outcome_hint === true || reader.has("outcome_hint_embedding.weight")
 	const hasSpanScorer = cfg.use_span_scorer === true || reader.has("span_scorer.start_proj.weight")
 
+	const hasClassifier = reader.has("classifier.weight")
+	const numLabels = hasClassifier ? reader.readF32("classifier.weight").shape[0]! : (cfg.num_labels ?? 0)
+
+	if (numLabels > 0 && !hasClassifier) {
+		throw new Error(`checkpoint config declares num_labels=${numLabels} without classifier.weight`)
+	}
+
+	const hasEmbeddingProj = reader.has("embedding_proj.weight")
+	const hasEmbeddingHead = cfg.use_embedding_head === true || hasEmbeddingProj || numLabels === 0
+	const hasEmbeddingL2Norm = hasEmbeddingHead && cfg.embedding_l2_norm !== false
+
+	const embeddingDim = hasEmbeddingProj
+		? reader.readF32("embedding_proj.weight").shape[0]!
+		: hasEmbeddingHead
+			? (cfg.embedding_dim ?? cfg.hidden_size)
+			: 0
+
+	const hasCorruptionHead = cfg.use_corruption_head === true || reader.has("corruption_head.weight")
+	const numCorruptionClasses = hasCorruptionHead ? reader.readF32("corruption_head.weight").shape[0]! : 0
+
+	const corruptionBottleneckDim =
+		hasCorruptionHead && reader.has("corruption_bottleneck.weight")
+			? reader.readF32("corruption_bottleneck.weight").shape[0]!
+			: 0
+
 	const numAddressSystems = hasAddressSystem
 		? reader.readF32("address_system_head.weight").shape[0]!
 		: hasLocaleHint
@@ -180,7 +212,10 @@ function buildSafetensorsConfig(cfg: CheckpointConfigJSON, reader: SafetensorsRe
 		(hasOutcomeAttnPool ? MWN1Flag.OutcomeAttnPool : 0) |
 		(hasLocaleHint ? MWN1Flag.LocaleHint : 0) |
 		(hasOutcomeHint ? MWN1Flag.OutcomeHint : 0) |
-		(hasSpanScorer ? MWN1Flag.SpanScorer : 0)
+		(hasSpanScorer ? MWN1Flag.SpanScorer : 0) |
+		(hasEmbeddingHead ? MWN1Flag.EmbeddingHead : 0) |
+		(hasEmbeddingL2Norm ? MWN1Flag.EmbeddingL2Norm : 0) |
+		(hasCorruptionHead ? MWN1Flag.CorruptionHead : 0)
 
 	return {
 		flags,
@@ -206,11 +241,14 @@ function buildSafetensorsConfig(cfg: CheckpointConfigJSON, reader: SafetensorsRe
 		numLocales: hasLocaleHead ? reader.readF32("locale_head.weight").shape[0]! : 0,
 		numOutcomes: hasOutcomeHead ? reader.readF32("outcome_head.weight").shape[0]! : 0,
 		numOutcomeHints: hasOutcomeHint ? reader.readF32("outcome_hint_embedding.weight").shape[0]! - 1 : 0,
-		numLabels: reader.readF32("classifier.weight").shape[0]!,
+		numLabels,
 		spanDim: hasSpanScorer ? reader.readF32("span_scorer.start_proj.weight").shape[0]! : 0,
 		maxSpan: hasSpanScorer ? (cfg.max_span ?? 8) : 0,
 		spanTypes: hasSpanScorer ? reader.readF32("span_scorer.type_out.weight").shape[0]! : 0,
 		layerNormEps: 1e-5,
+		embeddingDim,
+		numCorruptionClasses,
+		corruptionBottleneckDim,
 	}
 }
 
@@ -277,7 +315,12 @@ function appendSafetensorsBlocks(config: MWN1Config, reader: SafetensorsReader, 
 	}
 }
 
-function appendSafetensorsHeads(config: MWN1Config, cfg: CheckpointConfigJSON, out: TensorCollector): void {
+function appendSafetensorsHeads(
+	config: MWN1Config,
+	cfg: CheckpointConfigJSON,
+	reader: SafetensorsReader,
+	out: TensorCollector
+): void {
 	if ((config.flags & MWN1Flag.GrammarSmear) !== 0) {
 		out.pushLinearI8(MWN1TensorID.GrammarHeadWeight, 0, "grammar_head.weight")
 		out.pushF32(MWN1TensorID.GrammarHeadBias, 0, "grammar_head.bias")
@@ -335,8 +378,10 @@ function appendSafetensorsHeads(config: MWN1Config, cfg: CheckpointConfigJSON, o
 		out.pushF32(MWN1TensorID.LocaleFilmBias, 0, "locale_film.bias")
 	}
 
-	out.pushLinearI8(MWN1TensorID.ClassifierWeight, 0, "classifier.weight")
-	out.pushF32(MWN1TensorID.ClassifierBias, 0, "classifier.bias")
+	if (config.numLabels > 0) {
+		out.pushLinearI8(MWN1TensorID.ClassifierWeight, 0, "classifier.weight")
+		out.pushF32(MWN1TensorID.ClassifierBias, 0, "classifier.bias")
+	}
 
 	if ((config.flags & MWN1Flag.SpanScorer) !== 0) {
 		out.pushLinearI8(MWN1TensorID.SpanStartProjWeight, 0, "span_scorer.start_proj.weight")
@@ -345,6 +390,21 @@ function appendSafetensorsHeads(config: MWN1Config, cfg: CheckpointConfigJSON, o
 		out.pushF32(MWN1TensorID.SpanEndProjBias, 0, "span_scorer.end_proj.bias")
 		out.pushLinearI8(MWN1TensorID.SpanTypeOutWeight, 0, "span_scorer.type_out.weight")
 		out.pushF32(MWN1TensorID.SpanTypeOutBias, 0, "span_scorer.type_out.bias")
+	}
+
+	if ((config.flags & MWN1Flag.EmbeddingHead) !== 0 && reader.has("embedding_proj.weight")) {
+		out.pushLinearI8(MWN1TensorID.EmbeddingProjWeight, 0, "embedding_proj.weight")
+		out.pushF32(MWN1TensorID.EmbeddingProjBias, 0, "embedding_proj.bias")
+	}
+
+	if ((config.flags & MWN1Flag.CorruptionHead) !== 0) {
+		if ((config.corruptionBottleneckDim ?? 0) > 0) {
+			out.pushLinearI8(MWN1TensorID.CorruptionBottleneckWeight, 0, "corruption_bottleneck.weight")
+			out.pushF32(MWN1TensorID.CorruptionBottleneckBias, 0, "corruption_bottleneck.bias")
+		}
+
+		out.pushLinearI8(MWN1TensorID.CorruptionHeadWeight, 0, "corruption_head.weight")
+		out.pushF32(MWN1TensorID.CorruptionHeadBias, 0, "corruption_head.bias")
 	}
 }
 
@@ -452,7 +512,7 @@ export function convertSafetensorsToMWN1(
 	}
 
 	appendSafetensorsBlocks(config, reader, out)
-	appendSafetensorsHeads(config, cfg, out)
+	appendSafetensorsHeads(config, cfg, reader, out)
 
 	return packMWN1(config, tensors)
 }

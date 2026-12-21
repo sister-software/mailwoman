@@ -11,12 +11,15 @@
 //! directory.
 
 use crate::authorize::Branch;
+use product_license::keys::signing_key_from_pem;
 use product_license::provenance::{
-	check_record, random_hex24, sha256_hex, RecordedGrant, RunParent, TrainerIdentity, TrainingRecord,
-	VerificationEvent, RECORD_FORMAT, TRAINING_RECORD_FILE,
+	bind_artifacts, check_record, encode_manifest, manifest_path_for, random_hex24, sha256_hex, write_manifest,
+	ProvenancePayload, ProvenanceSigner, RecordedGrant, RunParent, TrainerIdentity, TrainingRecord, VerificationEvent,
+	RECORD_FORMAT, TRAINING_RECORD_FILE,
 };
 use product_license::time::format_utc_instant;
 use product_license::token::TrainingGrantPayload;
+use product_license::{PROVENANCE_KEY_ENV, PROVENANCE_KID_ENV};
 use std::path::{Path, PathBuf};
 use trainer_loop::config::RunConfig;
 
@@ -170,4 +173,130 @@ pub fn prepare(
 	let text = serde_json::to_string_pretty(&record).map_err(|e| e.to_string())? + "\n";
 	std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))?;
 	Ok(record)
+}
+
+/// Writes or extends `TRAINING.json` for a strictly from-scratch `trainer train-embed` run.
+///
+/// Always records `parent: None` so no `span-embed` run claims ancestry from ODbL parser weights.
+pub fn prepare_embed(
+	output_dir: &Path,
+	config_path: &Path,
+	manifest_path: Option<&Path>,
+	grant: Option<&TrainingGrantPayload>,
+	now_ms: i64,
+) -> Result<TrainingRecord, String> {
+	let branch = Branch::compiled();
+	std::fs::create_dir_all(output_dir).map_err(|e| format!("{}: {e}", output_dir.display()))?;
+	let path = output_dir.join(TRAINING_RECORD_FILE);
+	let event = |kind: &str| VerificationEvent {
+		event: kind.to_owned(),
+		at: format_utc_instant(now_ms),
+		grant: grant.map(recorded),
+	};
+	let record = if path.is_file() {
+		let mut record = read_record(&path)?;
+		if record.license_branch != branch.license() {
+			return Err(format!(
+				"{} trained under {}, and this trainer trains under {}; start a fresh output directory",
+				path.display(),
+				record.license_branch,
+				branch.license()
+			));
+		}
+		let recorded_grant = record.grant.as_ref().map(|g| g.grant.as_str());
+		if recorded_grant != grant.map(|g| g.grant.as_str()) {
+			return Err(format!(
+				"{} was admitted under grant {}, and this process holds grant {}; start a fresh output directory",
+				path.display(),
+				recorded_grant.unwrap_or("none"),
+				grant.map_or("none", |g| g.grant.as_str())
+			));
+		}
+		record.verifications.push(event("resume"));
+		record
+	} else {
+		let corpus_manifest_sha256 = manifest_path.filter(|p| p.is_file()).map(file_sha256).transpose()?;
+		TrainingRecord {
+			format: RECORD_FORMAT.to_owned(),
+			run_id: format!("mwrun_{}", random_hex24()?),
+			license_branch: branch.license().to_owned(),
+			grant: grant.map(recorded),
+			trainer: TrainerIdentity {
+				version: env!("CARGO_PKG_VERSION").to_owned(),
+				build: branch.build().to_owned(),
+				image: std::env::var(TRAINER_IMAGE_ENV).ok().filter(|s| !s.is_empty()),
+			},
+			resolved_config_sha256: file_sha256(config_path)?,
+			corpus_manifest_sha256,
+			parent: None,
+			verifications: vec![event("start")],
+		}
+	};
+	check_record(&record)?;
+	let text = serde_json::to_string_pretty(&record).map_err(|e| e.to_string())? + "\n";
+	std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))?;
+	Ok(record)
+}
+
+fn provenance_signer_from_env() -> Result<Option<ProvenanceSigner>, String> {
+	let key = std::env::var(PROVENANCE_KEY_ENV).ok().filter(|v| !v.is_empty());
+	let kid = std::env::var(PROVENANCE_KID_ENV).ok().filter(|v| !v.is_empty());
+	match (key, kid) {
+		(None, None) => Ok(None),
+		(Some(pem), Some(kid)) => {
+			let key = signing_key_from_pem(&pem).map_err(|e| format!("{PROVENANCE_KEY_ENV}: {e}"))?;
+			Ok(Some(ProvenanceSigner::new(&kid, key)?))
+		}
+		_ => Err(format!(
+			"set both {PROVENANCE_KEY_ENV} and {PROVENANCE_KID_ENV}, or neither"
+		)),
+	}
+}
+
+/// Checks before training that a commercial `train-embed` run holds a provenance signer when required.
+pub fn check_embed_provenance_signer(branch: Branch) -> Result<Option<ProvenanceSigner>, String> {
+	let signer = provenance_signer_from_env()?;
+	if branch == Branch::Commercial && signer.is_none() {
+		return Err(format!(
+			"commercial span-embed export requires a signed provenance manifest; set {PROVENANCE_KEY_ENV} and {PROVENANCE_KID_ENV}"
+		));
+	}
+	Ok(signer)
+}
+
+/// Writes `<checkpoint_dir>/model.provenance.json` binding the checkpoint weights,
+/// `config.json`, and `TRAINING.json` to `record` (signed as `managed` when `signer` is present).
+pub fn write_embed_provenance(
+	checkpoint_dir: &Path,
+	record: &TrainingRecord,
+	signer: Option<&ProvenanceSigner>,
+	now_ms: i64,
+) -> Result<PathBuf, String> {
+	if record.license_branch == Branch::Commercial.license() && signer.is_none() {
+		return Err(format!(
+			"the run trained under {}, and its checkpoint exports only with a signed provenance manifest; set \
+			 {PROVENANCE_KEY_ENV} and {PROVENANCE_KID_ENV}",
+			record.license_branch
+		));
+	}
+	let model_path = checkpoint_dir.join(trainer_model::checkpoint::MODEL_FILE);
+	let record_text = serde_json::to_string_pretty(record).map_err(|e| e.to_string())? + "\n";
+	std::fs::write(checkpoint_dir.join(TRAINING_RECORD_FILE), record_text)
+		.map_err(|e| format!("{}: {e}", checkpoint_dir.display()))?;
+	let sidecars = [trainer_model::checkpoint::CONFIG_FILE, TRAINING_RECORD_FILE];
+	let mut bound = vec![trainer_model::checkpoint::MODEL_FILE];
+	bound.extend(sidecars.iter().copied().filter(|s| checkpoint_dir.join(s).is_file()));
+	let payload = ProvenancePayload {
+		v: 1,
+		provenance_id: format!("mwprov_{}", random_hex24()?),
+		created: format_utc_instant(now_ms),
+		attestation: if signer.is_some() { "managed" } else { "unattested" }.to_owned(),
+		artifacts: bind_artifacts(checkpoint_dir, &bound)?,
+		training: Some(record.clone()),
+		parent: None,
+	};
+	let manifest = encode_manifest(&payload, signer)?;
+	let path = manifest_path_for(&model_path);
+	write_manifest(&path, &manifest)?;
+	Ok(path)
 }
