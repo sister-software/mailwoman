@@ -72,6 +72,30 @@ describe("renderCSPHeaders", () => {
 		expect(rendered).toContain("  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'")
 	})
 
+	it("emits per-locale CSP overrides only when a locale differs from root hashes", () => {
+		const rendered = renderCSPHeaders(template, {
+			siteHashes: ["'sha256-EN='"],
+			mapsHashes: ["'sha256-MAP='"],
+			localeHashes: {
+				de: ["'sha256-EN='"],
+				ja: ["'sha256-JA='"],
+			},
+		})
+
+		expect(rendered).not.toContain("/de\n")
+
+		expect(rendered).toContain(
+			[
+				"/ja",
+				"  ! Content-Security-Policy",
+				"  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-JA=' 'wasm-unsafe-eval'",
+				"/ja/*",
+				"  ! Content-Security-Policy",
+				"  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-JA=' 'wasm-unsafe-eval'",
+			].join("\n")
+		)
+	})
+
 	it("throws when distinct inline scripts exceed the configured cap", () => {
 		const tooMany = Array.from({ length: MAX_INLINE_SCRIPT_HASHES + 1 }, (_, i) => `'sha256-${i}'`)
 
@@ -82,11 +106,12 @@ describe("renderCSPHeaders", () => {
 })
 
 describe("stampCSPHeaders", () => {
-	it("separates root site script hashes from standalone /maps/ HTML script hashes", async () => {
+	it("separates root, /maps/, and per-locale HTML script hashes", async () => {
 		await using temp = await temporaryDirectory("mw-csp-headers-")
 		const root = temp.path
 
 		await makeDirectories(root("maps"))
+		await makeDirectories(root("ja"))
 
 		await writeLocalTextFile(
 			[
@@ -101,13 +126,23 @@ describe("stampCSPHeaders", () => {
 
 		await writeLocalTextFile("<script>console.log('site')</script>", root("index.html"))
 		await writeLocalTextFile("<script>console.log('map')</script>", root("maps", "demo.html"))
+		await writeLocalTextFile("<script>console.log('ja')</script>", root("ja", "index.html"))
 
-		const result = await stampCSPHeaders(root)
+		const result = await stampCSPHeaders(root, undefined, new Set(["ja"]))
 		const stamped = await readLocalTextFile(root("_headers"))
 
 		expect(result.siteHashes).toEqual([inlineScriptSHA256("console.log('site')")])
 		expect(result.mapsHashes).toEqual([inlineScriptSHA256("console.log('map')")])
+		expect(result.localeHashes).toEqual({ ja: [inlineScriptSHA256("console.log('ja')")] })
 		expect(stamped).toContain(`script-src 'self' ${inlineScriptSHA256("console.log('site')")}`)
 		expect(stamped).toContain(`script-src 'self' ${inlineScriptSHA256("console.log('map')")}`)
+
+		expect(stamped).toContain(
+			`/ja\n  ! Content-Security-Policy\n  Content-Security-Policy: script-src 'self' ${inlineScriptSHA256("console.log('ja')")}`
+		)
+
+		expect(stamped).toContain(
+			`/ja/*\n  ! Content-Security-Policy\n  Content-Security-Policy: script-src 'self' ${inlineScriptSHA256("console.log('ja')")}`
+		)
 	})
 })
