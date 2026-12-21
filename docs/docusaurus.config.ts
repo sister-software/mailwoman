@@ -31,15 +31,6 @@ import { buildSiteStructuredData, MAILWOMAN_ME_LINKS, serializeJSONLD, SITE_ORIG
  */
 const GLOSSARY_NO_AUTO_LINK = ["state", "tier", "register"] as const
 
-/**
- * Top-level route prefixes owned by the docs preset (`routeBasePath: "/"`).
- *
- * `@docusaurus/plugin-client-redirects` calls `createRedirects` for every route.
- * The prefix check limits `/docs<path>` redirects to doc routes so marketing
- * and research pages don't emit unused `/docs/...` files.
- */
-const DOC_ROUTE_PREFIXES = ["/start", "/guides", "/reference", "/tutorials", "/explanation", "/tags"] as const
-
 const gitHash = (() => {
 	try {
 		return gitSync(["rev-parse", "--short", "HEAD"])
@@ -250,31 +241,6 @@ const config: Config = {
 
 	plugins: [
 		"./plugins/i18n-manifest/plugin.ts",
-		[
-			// Docs serve from `/` (`routeBasePath: "/"`), so redirect `/docs` and `/docs/*`.
-			// Legacy `/solutions/*` routes moved to dedicated `/features/*` pages.
-			"@docusaurus/plugin-client-redirects",
-			{
-				redirects: [
-					{ from: "/docs", to: "/start" },
-					{ from: "/solutions", to: "/features" },
-					{ from: "/solutions/form-address-parsing", to: "/features/form-address-parsing" },
-					{ from: "/solutions/browser-address-parsing", to: "/features/browser-address-parsing" },
-					{ from: "/solutions/address-validation", to: "/features/address-validation" },
-					{ from: "/solutions/record-deduplication", to: "/features/record-deduplication" },
-					{ from: "/solutions/batch-geocoding", to: "/features/batch-geocoding" },
-					{ from: "/solutions/private-self-hosted-geocoding", to: "/features/self-hosted-geocoding" },
-					{ from: "/solutions/drop-in-api-migration", to: "/features/compatible-http-apis" },
-				],
-				createRedirects(existingPath: string) {
-					if (DOC_ROUTE_PREFIXES.some((prefix) => existingPath === prefix || existingPath.startsWith(`${prefix}/`))) {
-						return `/docs${existingPath}`
-					}
-
-					return undefined
-				},
-			},
-		],
 		"./plugins/runtime-assets/plugin.ts",
 		"./plugins/search-index/plugin.ts",
 		"./plugins/agent-docs/plugin.ts",

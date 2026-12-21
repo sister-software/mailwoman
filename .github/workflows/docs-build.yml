@@ -1,4 +1,4 @@
-# Builds the Docusaurus site at mailwoman.post and deploys it to GitHub Pages from main.
+# Builds the Docusaurus site at mailwoman.post on the lab runners and deploys it to Cloudflare Workers Static Assets from main.
 #
 # The Earth, Moon and Mars map apps deploy separately through deploy.yml. This site bundles the
 # runtime embed, the explorers and license pages, and the OpenAPI and CLI references that the
@@ -6,7 +6,8 @@
 #
 # Pull requests build the default English locale plus any locale touched under `docs/i18n/<loc>/`.
 # Push and workflow_dispatch runs on `main` fan out non-default locales across a parallel matrix,
-# merge all built locale outputs into `docs/build/`, and upload the combined GitHub Pages artifact.
+# merge all built locale outputs into `docs/build/`, stamp inline script SHA-256 hashes into
+# `docs/build/_headers`, and deploy via `wrangler deploy --config docs/wrangler.toml`.
 name: Docs
 
 on:
@@ -44,8 +45,6 @@ on:
 permissions:
   contents: read
   pull-requests: read
-  pages: write
-  id-token: write
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
@@ -202,6 +201,12 @@ jobs:
             fi
           done
 
+      # Stamp SHA-256 hashes of every executable inline `<script>` into `docs/build/_headers`
+      # before `wrangler dev` serves `docs/build` for the Playwright browser suite.
+      - name: Stamp CSP inline script hashes
+        if: github.event_name != 'pull_request' || steps.changes.outputs.docs == 'true'
+        run: node docs/scripts/stamp-csp-headers.mts --build-dir docs/build --template docs/static/_headers
+
       - name: Run the search acceptance queries
         if: github.event_name != 'pull_request' || steps.changes.outputs.docs == 'true'
         run: yarn vitest run docs/src/search/search.integration.test.ts
@@ -314,26 +319,68 @@ jobs:
             done
           done
 
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+      - name: Upload merged site artifact
+        uses: actions/upload-artifact@v7
         with:
+          name: docs-site-merged
           path: docs/build
           # The upload skips dot-directories by default. The license key register lives in
           # `.well-known/`, and `mailwoman license verify --online` fails without it.
           include-hidden-files: true
+          retention-days: 1
 
   deploy:
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     needs: package-pages
-    runs-on:
-      - self-hosted
-      - Linux
-      - X64
-    timeout-minutes: 240
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: worker-production
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+
+      - name: Enable Corepack (yarn 4)
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Download merged site artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: docs-site-merged
+          path: docs/build
+
+      # Stamp SHA-256 hashes of every executable inline `<script>` across all merged locales into `docs/build/_headers`.
+      - name: Stamp CSP inline script hashes
+        run: node docs/scripts/stamp-csp-headers.mts --build-dir docs/build --template docs/static/_headers
+
+      - name: Deploy mailwoman-docs to Cloudflare Workers Static Assets
+        working-directory: docs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: yarn wrangler deploy
+
+      - name: Verify live receipt and security headers
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            if headers=$(curl -fsSI --max-time 30 https://mailwoman.post/); then
+              echo "$headers"
+              for required in content-security-policy strict-transport-security x-content-type-options x-frame-options; do
+                if ! printf '%s\n' "$headers" | grep -iq "^${required}:"; then
+                  echo "::error::https://mailwoman.post/ response is missing required header: ${required}"
+                  exit 1
+                fi
+              done
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::https://mailwoman.post/ didn't answer after the deploy"
+          exit 1

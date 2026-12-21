@@ -2,13 +2,20 @@
 /en / 301
 /en/* /:splat 301
 
-# Legacy /docs/* and /solutions/* paths (replaces @docusaurus/plugin-client-redirects at Cloudflare cutover).
+# Legacy /docs/* and /solutions/* paths (replaces @docusaurus/plugin-client-redirects).
 /docs /start 301
+/docs/pricing /pricing 301
+/licenses /license 301
 /docs/start /start 301
+/docs/guides /guides 301
 /docs/guides/* /guides/:splat 301
+/docs/reference /reference 301
 /docs/reference/* /reference/:splat 301
+/docs/tutorials /tutorials 301
 /docs/tutorials/* /tutorials/:splat 301
+/docs/explanation /explanation 301
 /docs/explanation/* /explanation/:splat 301
+/docs/tags /tags 301
 /docs/tags/* /tags/:splat 301
 /solutions /features 301
 /solutions/form-address-parsing /features/form-address-parsing 301

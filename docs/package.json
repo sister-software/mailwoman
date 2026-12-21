@@ -31,7 +31,7 @@
 		}
 	},
 	"scripts": {
-		"build": "yarn prebuild && NODE_OPTIONS=\"--no-experimental-webstorage\" docusaurus build",
+		"build": "yarn prebuild && NODE_OPTIONS=\"--no-experimental-webstorage\" docusaurus build && node ./scripts/stamp-csp-headers.mts --build-dir ./build --template ./static/_headers",
 		"build-storybook": "storybook build",
 		"clear": "docusaurus clear",
 		"docusaurus": "NODE_OPTIONS=\"--no-experimental-webstorage\" docusaurus",
@@ -56,7 +56,6 @@
 	"dependencies": {
 		"@docusaurus/core": "^3.10.2",
 		"@docusaurus/faster": "^3.10.2",
-		"@docusaurus/plugin-client-redirects": "^3.10.2",
 		"@docusaurus/plugin-content-docs": "^3.10.2",
 		"@docusaurus/preset-classic": "^3.10.2",
 		"@docusaurus/remark-plugin-npm2yarn": "^3.10.2",
@@ -117,7 +116,8 @@
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
 		"unist": "^0.0.1",
 		"unist-util-visit": "^5.2.0",
-		"vite": "^8.4.2"
+		"vite": "^8.4.2",
+		"wrangler": "^4.172.1"
 	},
 	"browserslist": {
 		"production": [

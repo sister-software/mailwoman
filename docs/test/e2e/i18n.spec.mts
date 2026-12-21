@@ -56,6 +56,7 @@ test("desktop language dropdown links to all 11 locales in reader-sorted localiz
 test("mobile language switcher opens in the drawer and navigates across locales", async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 })
 	await page.goto("/")
+	await expect(page.locator("html")).toHaveAttribute("data-has-hydrated", "true")
 
 	await page.locator(".navbar__toggle").click()
 	const sidebar = page.locator(".navbar-sidebar")
@@ -75,6 +76,7 @@ test("mobile language switcher opens in the drawer and navigates across locales"
 		await sidebar.locator('a[lang="ja"]').click()
 		await expect(page).toHaveURL(/\/ja\/?$/)
 		await expect(page.locator("html")).toHaveAttribute("lang", "ja")
+		await expect(page.locator("html")).toHaveAttribute("data-has-hydrated", "true")
 
 		await page.locator(".navbar__toggle").click()
 		await expect(sidebar).toBeVisible()
@@ -167,16 +169,21 @@ test("Japanese pages localize chrome, keep monospace code font, and render a com
 		expect(codeFont).toContain("Fira Code")
 		expect(codeFont).not.toContain("Hiragino Sans")
 
-		const inlineCode = page.locator(":not(pre) > code").first()
-		const inlineCodeFont = await inlineCode.evaluate((element) => getComputedStyle(element).fontFamily)
-		expect(inlineCodeFont).toContain("Fira Code")
-		expect(inlineCodeFont).not.toContain("Hiragino Sans")
-
 		const declaredFiraFaces = await page.evaluate(() =>
 			[...document.fonts].filter((face) => face.family.includes("Fira Code")).map((face) => face.family)
 		)
 
 		expect(declaredFiraFaces.length).toBeGreaterThan(0)
+
+		await page.goto("/ja/start")
+		await page.evaluate(() => document.fonts.ready)
+
+		const inlineCode = page.locator(":not(pre) > code").first()
+		await expect(inlineCode).toBeVisible()
+
+		const inlineCodeFont = await inlineCode.evaluate((element) => getComputedStyle(element).fontFamily)
+		expect(inlineCodeFont).toContain("Fira Code")
+		expect(inlineCodeFont).not.toContain("Hiragino Sans")
 		expect(failedAssets).toEqual([])
 	} finally {
 		await context.close()
