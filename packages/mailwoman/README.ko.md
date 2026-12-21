@@ -14,6 +14,14 @@
 
 # mailwoman
 
+<p>
+  <a href="https://www.npmjs.com/package/mailwoman"><img alt="npm version" src="https://img.shields.io/npm/v/mailwoman?color=ff00b0&label=npm"></a>
+  <a href="https://github.com/sister-software/mailwoman/actions/workflows/test.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/sister-software/mailwoman/test.yml?branch=main&label=tests"></a>
+  <a href="https://www.bestpractices.dev/projects/13577"><img alt="OpenSSF Best Practices" src="https://www.bestpractices.dev/projects/13577/badge"></a>
+  <img alt="license" src="https://img.shields.io/npm/l/mailwoman?color=663399">
+  <img alt="node version" src="https://img.shields.io/node/v/mailwoman?color=339933">
+</p>
+
 비정형 우편 주소를 구조화된 구성 요소로 파싱하고 좌표로 변환합니다 — 완전 오프라인 환경에서 보정된 확률과 함께 동작합니다.
 
 Mailwoman은 한 번의 `npm install`만으로 CLI, TypeScript 라이브러리, 그리고 번들된 en-US 신경망 모델을 모두 제공합니다.

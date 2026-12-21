@@ -14,6 +14,14 @@
 
 # mailwoman
 
+<p>
+  <a href="https://www.npmjs.com/package/mailwoman"><img alt="npm version" src="https://img.shields.io/npm/v/mailwoman?color=ff00b0&label=npm"></a>
+  <a href="https://github.com/sister-software/mailwoman/actions/workflows/test.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/sister-software/mailwoman/test.yml?branch=main&label=tests"></a>
+  <a href="https://www.bestpractices.dev/projects/13577"><img alt="OpenSSF Best Practices" src="https://www.bestpractices.dev/projects/13577/badge"></a>
+  <img alt="license" src="https://img.shields.io/npm/l/mailwoman?color=663399">
+  <img alt="node version" src="https://img.shields.io/node/v/mailwoman?color=339933">
+</p>
+
 将杂乱的邮政地址解析为结构化组件并解析为地理坐标 — 完全离线运行，并输出经校准的概率。
 
 只需一次 `npm install`，Mailwoman 即可提供 CLI、TypeScript 库以及内置的 en-US 神经网络模型。
