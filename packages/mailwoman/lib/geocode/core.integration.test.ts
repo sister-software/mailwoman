@@ -861,4 +861,308 @@ describe("geocodeAddress intersection resolution through synthetic streets.db", 
 		expect(dcWithoutPostcode.resolution_tier).toBe("admin")
 		expect(dcWithoutPostcode.matched_key).toBeUndefined()
 	})
+
+	it("recovers wrong postcodes, corroborated one-edit postcodes, and bounded adjacent suburbs with explicit unfollowed provenance", async () => {
+		const span = (raw: string, tag: AddressNode["tag"], value: string, children: AddressNode[] = []): AddressNode => {
+			const start = Math.max(raw.toLowerCase().indexOf(value.toLowerCase()), 0)
+
+			return node({
+				tag,
+				value,
+				start,
+				end: start + value.length,
+				children,
+			})
+		}
+
+		const buildTree = (
+			raw: string,
+			parts: {
+				number?: string
+				street: string
+				locality?: string
+				region: string
+				postcode?: string
+			}
+		): AddressTree => ({
+			raw,
+			roots: [
+				span(raw, "street", parts.street, parts.number ? [span(raw, "house_number", parts.number)] : []),
+				...(parts.locality ? [span(raw, "locality", parts.locality)] : []),
+				span(raw, "region", parts.region),
+				...(parts.postcode ? [span(raw, "postcode", parts.postcode)] : []),
+			],
+		})
+
+		const trees: Record<string, AddressTree> = {
+			"6840 Blanchard St, Wauwatosa, WI 53299": buildTree("6840 Blanchard St, Wauwatosa, WI 53299", {
+				number: "6840",
+				street: "Blanchard St",
+				locality: "Wauwatosa",
+				region: "WI",
+				postcode: "53299",
+			}),
+			"Blanchard St, Wauwatosa, WI 53299": buildTree("Blanchard St, Wauwatosa, WI 53299", {
+				street: "Blanchard St",
+				locality: "Wauwatosa",
+				region: "WI",
+				postcode: "53299",
+			}),
+			"6840 Blanchard St, WI 53231": buildTree("6840 Blanchard St, WI 53231", {
+				number: "6840",
+				street: "Blanchard St",
+				region: "WI",
+				postcode: "53231",
+			}),
+			"15800 NE One Microsoft Way, WA 98O52": buildTree("15800 NE One Microsoft Way, WA 98O52", {
+				number: "15800",
+				street: "NE One Microsoft Way",
+				region: "WA",
+				postcode: "98O52",
+			}),
+			"100 Oak St, WI 53219": buildTree("100 Oak St, WI 53219", {
+				number: "100",
+				street: "Oak St",
+				region: "WI",
+				postcode: "53219",
+			}),
+			"15800 NE One Microsoft Way, Bellevue, WA": buildTree("15800 NE One Microsoft Way, Bellevue, WA", {
+				number: "15800",
+				street: "NE One Microsoft Way",
+				locality: "Bellevue",
+				region: "WA",
+			}),
+			"100 Main St, Bellevue, WA": buildTree("100 Main St, Bellevue, WA", {
+				number: "100",
+				street: "Main St",
+				locality: "Bellevue",
+				region: "WA",
+			}),
+			"999 Far Rd, Bellevue, WA": buildTree("999 Far Rd, Bellevue, WA", {
+				number: "999",
+				street: "Far Rd",
+				locality: "Bellevue",
+				region: "WA",
+			}),
+		}
+
+		const classifier = {
+			parse: async (text: string): Promise<AddressTree> => {
+				const matched = trees[text]
+
+				if (!matched) throw new Error(`unexpected test input: ${text}`)
+
+				return structuredClone(matched)
+			},
+		}
+
+		const makeRecord = (
+			number: string,
+			streetRaw: string,
+			postcode: string,
+			locality: string,
+			subregion: string,
+			subdivision: string,
+			lat: number,
+			lon: number
+		): AddressRecord => {
+			const streetKey = normalizeStreetForKey(streetRaw)
+
+			return {
+				source: "usgov-nad",
+				sourceRecordID: `${subdivision}-${postcode}-${locality}-${number}-${streetRaw}`,
+				country: "US",
+				subdivision,
+				number,
+				unit: null,
+				streetRaw,
+				streetKey,
+				routeKey: canonicalizeRouteKey(streetKey),
+				postcode,
+				names: [
+					{
+						level: "locality",
+						form: AddressNameForm.Written,
+						value: locality,
+						key: normalizeLocalityForKey(locality),
+					},
+					{
+						level: "subregion",
+						form: AddressNameForm.Written,
+						value: subregion,
+						key: normalizeLocalityForKey(subregion),
+					},
+				],
+				adminCode: null,
+				lat,
+				lon,
+				placement: "Structure - Rooftop",
+				authority: null,
+			}
+		}
+
+		await using dir = await temporaryDirectory("geocode-stage4a-recovery-")
+
+		async function* rows() {
+			yield makeRecord("6840", "Blanchard St", "53213", "Wauwatosa", "Milwaukee", "US-WI", 43.0512, -87.9978)
+			yield makeRecord("6844", "Blanchard St", "53213", "Wauwatosa", "Milwaukee", "US-WI", 43.0518, -87.9975)
+			yield makeRecord("100", "Oak St", "53213", "Wauwatosa", "Milwaukee", "US-WI", 43.05, -88)
+			yield makeRecord("100", "Oak St", "53214", "West Allis", "Milwaukee", "US-WI", 43.01, -88.01)
+			yield makeRecord("15800", "NE One Microsoft Way", "98052", "Redmond", "King", "US-WA", 47.640861, -122.129668)
+			yield makeRecord("100", "Main St", "98052", "Redmond", "King", "US-WA", 47.674, -122.121)
+			yield makeRecord("100", "Main St", "98033", "Kirkland", "King", "US-WA", 47.676, -122.206)
+			yield makeRecord("999", "Far Rd", "98072", "Woodinville", "King", "US-WA", 47.765, -122.15)
+		}
+
+		await buildAddressLayer({
+			records: rows(),
+			sources: new Map([["usgov-nad", { license: "CC0-1.0", authority: null }]]),
+			manifest: {
+				name: "addresses-us-stage4a",
+				version: "2026-12-21",
+				tier: LayerTier.Shipped,
+				license: "CC0-1.0",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "test",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-21T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		using addressPoints = openAddressLayerLookup(dir.path("lookup.db"), "US")
+
+		const bellevueBox = { minLat: 47.535, maxLat: 47.661, minLon: -122.223, maxLon: -122.079 }
+		const wauwatosaBox = { minLat: 43.03, maxLat: 43.1, minLon: -88.07, maxLon: -87.98 }
+
+		const places: ResolvedPlace[] = [
+			makePlace({ id: 85_688_623, name: "WA", placetype: "region", lat: 47.4, lon: -120.5, country: "US" }),
+			makePlace({
+				id: 101_730_457,
+				name: "Bellevue",
+				placetype: "locality",
+				lat: 47.6098,
+				lon: -122.1707,
+				bbox: bellevueBox,
+				country: "US",
+			}),
+			makePlace({ id: 85_688_517, name: "WI", placetype: "region", lat: 44.5, lon: -89.5, country: "US" }),
+			makePlace({
+				id: 101_733_089,
+				name: "Wauwatosa",
+				placetype: "locality",
+				lat: 43.0495,
+				lon: -88.0076,
+				bbox: wauwatosaBox,
+				country: "US",
+			}),
+			// Wrong ZIP `53299` resolves ~110 km away to trigger `applyPostcodeConsistency` move + revert.
+			makePlace({ id: 99_953_299, name: "53299", placetype: "postalcode", lat: 43.0731, lon: -89.4012, country: "US" }),
+		]
+
+		const ancestorsByID: Record<number, Array<{ id: number; placetype: string; name: string }>> = {
+			101_730_457: [
+				{ id: 102_086_191, placetype: "county", name: "King" },
+				{ id: 85_688_623, placetype: "region", name: "Washington" },
+			],
+			101_733_089: [
+				{ id: 102_081_837, placetype: "county", name: "Milwaukee" },
+				{ id: 85_688_517, placetype: "region", name: "Wisconsin" },
+			],
+		}
+
+		const resolver = createWOFResolver({
+			findPlace: async (query) => {
+				const needle = query.text.trim().toLowerCase()
+				const types = query.placetype ? (Array.isArray(query.placetype) ? query.placetype : [query.placetype]) : null
+
+				return places.filter(
+					(place) =>
+						place.name.toLowerCase() === needle &&
+						(!types || types.includes(place.placetype)) &&
+						(!query.country || place.country?.toUpperCase() === query.country.toUpperCase())
+				)
+			},
+			ancestors: (id) => ancestorsByID[Number(id)] ?? [],
+		})
+
+		const run = (input: string) =>
+			geocodeAddress(input, {
+				classifier,
+				resolver,
+				databases: () => ({ addressPoints }),
+				placeCountry: "none",
+			})
+
+		// Wrong ZIP `53299` moves locality ~110 km, then reverts when rooftop confirms at Wauwatosa (`53213`).
+		const wrongZipRooftop = GeocodeResultSchema.parse(await run("6840 Blanchard St, Wauwatosa, WI 53299"))
+
+		expect(wrongZipRooftop.resolution_tier).toBe("address_point")
+		expect(wrongZipRooftop.lat).toBeCloseTo(43.0512, 4)
+		expect(wrongZipRooftop.rooftop?.postcode).toBe("53213")
+
+		expect(wrongZipRooftop.unfollowed_components).toEqual([
+			expect.objectContaining({ tag: "postcode", value: "53299", reason: "postcode_unfollowed" }),
+		])
+
+		// Street-only wrong ZIP falls back to street_locality and marks postcode unfollowed.
+		const wrongZipStreet = GeocodeResultSchema.parse(await run("Blanchard St, Wauwatosa, WI 53299"))
+
+		expect(wrongZipStreet.resolution_tier).toBe("street")
+		expect(wrongZipStreet.lat).toBeCloseTo(43.0515, 3)
+
+		expect(wrongZipStreet.unfollowed_components).toEqual([
+			expect.objectContaining({ tag: "postcode", value: "53299", reason: "postcode_unfollowed" }),
+		])
+
+		// Corroborated one-edit postcode recovery (`53231` -> `53213` and `98O52` -> `98052`).
+		const transposedZip = GeocodeResultSchema.parse(await run("6840 Blanchard St, WI 53231"))
+
+		expect(transposedZip.resolution_tier).toBe("address_point")
+		expect(transposedZip.rooftop?.postcode).toBe("53213")
+
+		expect(transposedZip.unfollowed_components).toEqual([
+			{ tag: "postcode", value: "53231", reason: "postcode_edit1_recovered" },
+		])
+
+		const ocrZip = GeocodeResultSchema.parse(await run("15800 NE One Microsoft Way, WA 98O52"))
+
+		expect(ocrZip.resolution_tier).toBe("address_point")
+		expect(ocrZip.rooftop?.postcode).toBe("98052")
+
+		expect(ocrZip.unfollowed_components).toEqual([
+			{ tag: "postcode", value: "98O52", reason: "postcode_edit1_recovered" },
+		])
+
+		// Ambiguous one-edit postcode (`100 Oak St` in both `53213` and `53214`) abstains.
+		const ambiguousZip = GeocodeResultSchema.parse(await run("100 Oak St, WI 53219"))
+
+		expect(ambiguousZip.resolution_tier).toBe("admin")
+
+		// Adjacent-suburb recovery: Bellevue -> Redmond via King County fallback, `locality` in `unfollowed`.
+		const neighborSuburb = GeocodeResultSchema.parse(await run("15800 NE One Microsoft Way, Bellevue, WA"))
+
+		expect(neighborSuburb.resolution_tier).toBe("address_point")
+		expect(neighborSuburb.lat).toBeCloseTo(47.640861, 5)
+		expect(neighborSuburb.rooftop?.localityNorm).toBe("redmond")
+		expect(neighborSuburb.rooftop?.postcode).toBe("98052")
+
+		expect(neighborSuburb.unfollowed_components).toEqual([
+			{ tag: "locality", value: "Bellevue", reason: "locality_neighbor_suburb", distance_km: 0 },
+		])
+
+		// Multi-suburb collision (`100 Main St` in both Redmond and Kirkland) abstains to admin.
+		const suburbCollision = GeocodeResultSchema.parse(await run("100 Main St, Bellevue, WA"))
+
+		expect(suburbCollision.resolution_tier).toBe("admin")
+
+		// Beyond locked 10 km radius (`999 Far Rd` at ~11.5 km outside Bellevue extent) abstains to admin.
+		const beyondRadius = GeocodeResultSchema.parse(await run("999 Far Rd, Bellevue, WA"))
+
+		expect(beyondRadius.resolution_tier).toBe("admin")
+	})
 })

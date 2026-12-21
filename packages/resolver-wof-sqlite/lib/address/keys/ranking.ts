@@ -45,6 +45,8 @@ export interface AddressHitDetail {
 	externalIDs?: Readonly<Record<string, string>> | null
 	certified?: number | null
 	localityNorm?: string | null
+	postcode?: string | null
+	localityKeys?: readonly string[]
 }
 
 /**
@@ -79,6 +81,7 @@ export interface RankedAddressCandidate {
 	externalIDs?: Readonly<Record<string, string>> | null
 	certified?: number | null
 	localityNorm?: string | null
+	postcode?: string | null
 	hasExternalIDs?: boolean
 }
 
@@ -353,6 +356,7 @@ export function rankAddressKeyHits(
 			externalIDs: detail?.externalIDs ?? null,
 			certified: detail?.certified ?? null,
 			localityNorm: detail?.localityNorm ?? null,
+			postcode: detail?.postcode ?? null,
 		}
 	})
 
@@ -383,6 +387,7 @@ export function rankAddressKeyHits(
 		...(entry.externalIDs ? { externalIDs: entry.externalIDs } : {}),
 		...(entry.certified != null ? { certified: entry.certified } : {}),
 		...(entry.localityNorm ? { localityNorm: entry.localityNorm } : {}),
+		...(entry.postcode ? { postcode: entry.postcode } : {}),
 		...(entry.sourceInfo.hasExternalIDs ? { hasExternalIDs: true } : {}),
 	}))
 

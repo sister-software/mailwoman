@@ -11,7 +11,12 @@
  */
 
 import { memoizeResettable } from "@mailwoman/core/async/memoize"
-import type { AddressLifecycleStatus, NumberMatchKind, StreetMatchKind } from "@mailwoman/core/resolver"
+import type {
+	AddressLifecycleStatus,
+	NumberMatchKind,
+	PostcodeMatchKind,
+	StreetMatchKind,
+} from "@mailwoman/core/resolver"
 
 import {
 	type AliasLifecycleColumns,
@@ -20,9 +25,12 @@ import {
 	type KeyRow,
 	orderActiveAliasesFirst,
 	premiseDesignatorPrefixesFor,
+	probeCorroboratedEdit1Postcode,
 	probeLeadingLetterSuffix,
 	probePremiseDesignatorNumbersInScope,
+	probeSubregionLevel,
 	toKeyHit,
+	toStreetHit,
 } from "#address/keys/lookup/probes"
 import {
 	type AliasScopeTarget,
@@ -116,6 +124,10 @@ export interface AddressStreetHit {
 	 * Canonical active street name that superseded the matched `retired` or `historical` alias.
 	 */
 	currentStreet?: string
+	/**
+	 * True when a stated postcode missed `street_postcode` and fell back to locality or place.
+	 */
+	postcodeUnfollowed?: boolean
 }
 
 /**
@@ -192,6 +204,10 @@ export interface AddressKeyAnswer {
 	 * Canonical active street name that superseded the matched `retired` or `historical` alias.
 	 */
 	currentStreet?: string
+	/**
+	 * How the matched postcode relates to a stated query postcode when recovered via a one-edit match.
+	 */
+	postcodeMatch?: PostcodeMatchKind
 }
 
 export interface AddressKeyLookupOptions {
@@ -262,6 +278,16 @@ export class AddressKeyLookup {
 		)
 
 		return new Set(rows.map((row) => String(row.name)))
+	})
+
+	/**
+	 * Checks once per open handle whether `key_postcode` holds at least one row in this layer,
+	 * distinguishing a missing postcode in a postcode-indexed layer from a postcode-less layer.
+	 */
+	readonly #hasAnyPostcodeRows = memoizeResettable(async (): Promise<boolean> => {
+		const rows = await this.#runner.query<{ hit: number }>("SELECT 1 AS hit FROM key_postcode LIMIT 1", [])
+
+		return rows.length > 0
 	})
 
 	/**
@@ -535,6 +561,35 @@ export class AddressKeyLookup {
 			}
 		}
 
+		// Step 5b: corroborated one-edit postcode recovery for unique exact hits.
+		if (query.postcode?.trim()) {
+			const edit1Outcome = await probeCorroboratedEdit1Postcode(
+				this.#runner,
+				this.#country,
+				query.postcode,
+				nonEmptyVariants,
+				numberForms,
+				effectiveCap
+			)
+
+			if (edit1Outcome.status === "hit") return edit1Outcome.answer
+
+			if (edit1Outcome.status === "ambiguous") return null
+		}
+
+		// Step 6: subregion fallback runs after scoped street recovery in the stated locality.
+		if (query.subregion?.trim()) {
+			const subregionAnswer = await probeSubregionLevel(
+				this.#runner,
+				query.subregion,
+				nonEmptyVariants,
+				numberForms,
+				effectiveCap
+			)
+
+			if (subregionAnswer) return subregionAnswer
+		}
+
 		// Region fallback runs only after all scoped exact and recovery steps miss.
 		return this.#probeRegionLevel(nonEmptyVariants, numberForms, effectiveCap)
 	}
@@ -648,11 +703,31 @@ export class AddressKeyLookup {
 	}
 
 	/**
+	 * Reports whether `key_postcode` contains at least one row in this layer.
+	 */
+	async hasAnyPostcodeRows(): Promise<boolean> {
+		return this.#hasAnyPostcodeRows()
+	}
+
+	/**
+	 * Reports whether `key_postcode` contains at least one row for the normalized postcode key.
+	 */
+	async hasPostcodeRows(postcodeKey: string): Promise<boolean> {
+		if (!postcodeKey) return false
+
+		const rows = await this.#runner.query<{ hit: number }>(
+			"SELECT 1 AS hit FROM key_postcode WHERE scope = ? LIMIT 1",
+			[postcodeKey]
+		)
+
+		return rows.length > 0
+	}
+
+	/**
 	 * Finds the precomputed street aggregate row inside a postcode, locality, or place.
 	 *
-	 * When `query.postcode` is supplied, only `street_postcode` is queried.
-	 * When `query.postcode` is absent, `street_locality` is queried first, then `street_place`
-	 * (when present) for each resolved Who's On First place ID.
+	 * Probes `street_postcode` first when `query.postcode` is supplied.
+	 * On a miss, falls through to `street_locality` and `street_place` with `postcodeUnfollowed`.
 	 */
 	async findStreet(query: {
 		street: string
@@ -669,8 +744,6 @@ export class AddressKeyLookup {
 
 		const placeIDs = (query.placeIDs ?? []).filter((id) => Number.isSafeInteger(id) && id > 0)
 
-		if (postcodeRaw && !postcode) return null
-
 		if (!postcode && !localities.length && !placeIDs.length) return null
 
 		const tables = await this.#optionalTables()
@@ -679,16 +752,24 @@ export class AddressKeyLookup {
 
 		if (!variants.length) return null
 
-		if (postcode) {
-			if (!tables.has("street_postcode")) return null
+		if (postcode && tables.has("street_postcode")) {
+			const postcodeHit = await this.#findStreetInTable(
+				"street_postcode",
+				"street_alias_postcode",
+				AddressKeyLevel.Postcode,
+				[postcode],
+				{
+					street: query.street,
+					surfaceLocale,
+					variants,
+					tables,
+				}
+			)
 
-			return this.#findStreetInTable("street_postcode", "street_alias_postcode", AddressKeyLevel.Postcode, [postcode], {
-				street: query.street,
-				surfaceLocale,
-				variants,
-				tables,
-			})
+			if (postcodeHit) return postcodeHit
 		}
+
+		const postcodeUnfollowed = postcodeRaw != null ? { postcodeUnfollowed: true as const } : {}
 
 		if (localities.length && tables.has("street_locality")) {
 			const hit = await this.#findStreetInTable(
@@ -699,7 +780,7 @@ export class AddressKeyLookup {
 				{ street: query.street, surfaceLocale, variants, tables }
 			)
 
-			if (hit) return hit
+			if (hit) return { ...hit, ...postcodeUnfollowed }
 		}
 
 		if (placeIDs.length && tables.has("street_place")) {
@@ -714,6 +795,7 @@ export class AddressKeyLookup {
 						return {
 							...toStreetHit(row, AddressKeyLevel.Place, street),
 							streetMatch: index === 0 ? "written" : "respelled",
+							...postcodeUnfollowed,
 						}
 					}
 				}
@@ -886,7 +968,6 @@ export class AddressKeyLookup {
 			...(scope.postcode ? [AddressKeyLevel.Postcode] : []),
 			...(scope.localityKeys.length ? [AddressKeyLevel.Locality] : []),
 			...(hasPlace ? [AddressKeyLevel.Place] : []),
-			...(scope.subregion ? [AddressKeyLevel.Subregion] : []),
 		]
 
 		for (const level of levels) {
@@ -1003,23 +1084,5 @@ export class AddressKeyLookup {
 		const rows = await this.#runner.query<KeyRow>(SELECT_SCOPED(table, cap), [scope, street, number])
 
 		return rows.map((row) => toKeyHit(row, level))
-	}
-}
-
-function toStreetHit(
-	row: StreetAggregateRow,
-	level: typeof AddressKeyLevel.Postcode | typeof AddressKeyLevel.Locality | typeof AddressKeyLevel.Place,
-	matchedStreet: string
-): AddressStreetHit {
-	return {
-		lat: Number(row.lat),
-		lon: Number(row.lon),
-		minLat: Number(row.min_lat),
-		maxLat: Number(row.max_lat),
-		minLon: Number(row.min_lon),
-		maxLon: Number(row.max_lon),
-		points: Number(row.points),
-		level,
-		matchedStreet,
 	}
 }

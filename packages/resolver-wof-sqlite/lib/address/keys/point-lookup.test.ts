@@ -12,6 +12,10 @@ import { ADDRESS_LAYER_COVERAGE_RESOLUTION, buildAddressLayer } from "#address/k
 import { localAddressStatementRunner } from "#address/keys/local-runner"
 import { openAddressLayerLookup } from "#address/keys/open"
 import { AddressKeyPointLookup } from "#address/keys/point-lookup"
+import {
+	NEIGHBOR_SUBURB_MAX_DISTANCE_KM,
+	NEIGHBOR_SUBURB_MAX_SPREAD_KM,
+} from "#address/keys/point-lookup/neighbor-suburb"
 import { AddressNameForm, type AddressRecord } from "#address/record"
 import { streetLocaleForCountry } from "#labels/street/locale"
 import {
@@ -203,10 +207,14 @@ describe("openAddressLayerLookup", () => {
 
 		expect(byLocality?.lat).toBeCloseTo(43.4, 5)
 
-		// Never falls back to locality when a stated postcode misses.
+		// Falls back to locality when a stated postcode misses, flagging postcodeUnfollowed.
 		expect(
 			await lookup.findStreetCentroid?.({ street: "Main St", postcode: "60199", locality: "Schaumburg" })
-		).toBeNull()
+		).toMatchObject({
+			lat: 42.046,
+			lon: -88,
+			postcodeUnfollowed: true,
+		})
 
 		// Rejects streets spanning more than 25 km (0.5 deg lat ≈ 55.6 km).
 		expect(await lookup.findStreetCentroid?.({ street: "Main St", postcode: "99999", locality: "Farville" })).toBeNull()
@@ -1090,5 +1098,287 @@ describe("openAddressLayerLookup", () => {
 			basis: "source_present",
 			observedRows: 1,
 		})
+	})
+
+	it("recovers wrong postcodes via key_locality, nearby/edit1 conflict resolution, and corroborated one-edit key_postcode", async () => {
+		await using dir = await temporaryDirectory("address-point-wrong-postcode-")
+
+		const mkRow = (
+			id: string,
+			streetRaw: string,
+			number: string,
+			postcode: string | null,
+			locality: string,
+			lat: number,
+			lon: number
+		): AddressRecord => {
+			const streetKey = normalizeStreetForKey(streetRaw)
+
+			return {
+				source: "usgov-nad",
+				sourceRecordID: id,
+				country: "US",
+				subdivision: "US-WI",
+				number,
+				unit: null,
+				streetRaw,
+				streetKey,
+				routeKey: canonicalizeRouteKey(streetKey),
+				postcode,
+				names: [
+					{
+						level: "locality",
+						form: AddressNameForm.Written,
+						value: locality,
+						key: normalizeLocalityForKey(locality),
+					},
+				],
+				adminCode: null,
+				lat,
+				lon,
+				placement: "Structure - Rooftop",
+				authority: null,
+			}
+		}
+
+		await buildAddressLayer({
+			records: stream([
+				mkRow("wauwatosa-6840", "Blanchard St", "6840", "53213", "Wauwatosa", 43.0512, -87.9978),
+				// Postcode `53214` (5 km away) conflicts with Wauwatosa in West Allis.
+				mkRow("west-allis-6840", "Blanchard St", "6840", "53214", "West Allis", 43.012, -88.015),
+				// Distant conflicting postcode `53703` (~110 km away, 2 edits from `53213`) in Madison.
+				mkRow("madison-500", "State St", "500", "53703", "Madison", 43.0747, -89.3941),
+				mkRow("wauwatosa-500", "State St", "500", "53213", "Wauwatosa", 43.051, -88.005),
+				// Unique record for corroborated one-edit postcode recovery (`98O52` -> `98052`).
+				mkRow("redmond-15800", "NE One Microsoft Way", "15800", "98052", "Redmond", 47.6409, -122.1297),
+				// Ambiguous across two one-edit neighbor postcodes (`53213` and `53214`).
+				mkRow("ambig-1", "Oak St", "100", "53213", "Wauwatosa", 43.05, -88),
+				mkRow("ambig-2", "Oak St", "100", "53214", "West Allis", 43.01, -88.01),
+			]),
+			sources: new Map([["usgov-nad", { license: "public-domain", authority: null }]]),
+			manifest: {
+				name: "addresses-us-wi",
+				version: "2026-12-21",
+				tier: LayerTier.Shipped,
+				license: "CC0-1.0",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "test",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-21T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		using lookup = openAddressLayerLookup(dir.path("lookup.db"), "US")
+
+		// Wrong ZIP `53299` falls through to `key_locality`, recovers `53213`, and sets `unfollowed`.
+		expect(
+			await lookup.find({
+				street: "Blanchard St",
+				number: "6840",
+				postcode: "53299",
+				locality: "Wauwatosa",
+				bbox: null,
+			})
+		).toMatchObject({
+			lat: 43.0512,
+			postcode: "53213",
+			postcodeMatch: "unfollowed",
+		})
+
+		// One-edit conflicting postcode `53214` (5 km away) yields to Wauwatosa (`53213`).
+		expect(
+			await lookup.find({
+				street: "Blanchard St",
+				number: "6840",
+				postcode: "53214",
+				locality: "Wauwatosa",
+				near: { lat: 43.0495, lon: -88.0076 },
+				bbox: null,
+			})
+		).toMatchObject({
+			lat: 43.0512,
+			postcode: "53213",
+			postcodeMatch: "unfollowed",
+		})
+
+		// Far (> 50 km) 2-edit conflict (`53703` Madison vs `53213` Wauwatosa) doesn't override postcode.
+		expect(
+			await lookup.find({
+				street: "State St",
+				number: "500",
+				postcode: "53703",
+				locality: "Wauwatosa",
+				near: { lat: 43.0495, lon: -88.0076 },
+				bbox: null,
+			})
+		).toMatchObject({
+			lat: 43.0747,
+			postcode: "53703",
+		})
+
+		// Corroborated one-edit postcode recovery (`98O52` -> `98052`, `53231` -> `53213`).
+		expect(
+			await lookup.find({
+				street: "NE One Microsoft Way",
+				number: "15800",
+				postcode: "98O52",
+				bbox: null,
+			})
+		).toMatchObject({
+			lat: 47.6409,
+			postcode: "98052",
+			postcodeMatch: "edit1",
+		})
+
+		// Ambiguous one-edit postcode (`53219` -> `53213` and `53214`) abstains.
+		expect(
+			await lookup.find({
+				street: "Oak St",
+				number: "100",
+				postcode: "53219",
+				bbox: null,
+			})
+		).toBeNull()
+	})
+
+	it("recovers bounded adjacent-suburb hits via subregion/region, accepts single-building dual localities, and abstains on collisions or threshold breaches", async () => {
+		await using dir = await temporaryDirectory("address-point-neighbor-suburb-")
+
+		const bellevueExtent = { minLat: 47.535, maxLat: 47.661, minLon: -122.223, maxLon: -122.079 }
+
+		const waRow = (
+			id: string,
+			streetRaw: string,
+			number: string,
+			postcode: string,
+			localities: readonly string[],
+			subregion: string | null,
+			lat: number,
+			lon: number
+		): AddressRecord => {
+			const streetKey = normalizeStreetForKey(streetRaw)
+
+			return {
+				source: "usgov-nad",
+				sourceRecordID: id,
+				country: "US",
+				subdivision: "US-WA",
+				number,
+				unit: null,
+				streetRaw,
+				streetKey,
+				routeKey: canonicalizeRouteKey(streetKey),
+				postcode,
+				names: [
+					...localities.map((value) => ({
+						level: "locality" as const,
+						form: AddressNameForm.Written,
+						value,
+						key: normalizeLocalityForKey(value),
+					})),
+					...(subregion
+						? [
+								{
+									level: "subregion" as const,
+									form: AddressNameForm.Written,
+									value: subregion,
+									key: normalizeLocalityForKey(subregion),
+								},
+							]
+						: []),
+				],
+				adminCode: null,
+				lat,
+				lon,
+				placement: "Structure - Rooftop",
+				authority: null,
+			}
+		}
+
+		await buildAddressLayer({
+			records: stream([
+				// Unique adjacent-suburb hit in Redmond (inside Bellevue bbox edge, 0 km from extent edge).
+				waRow("ms-15800", "NE One Microsoft Way", "15800", "98052", ["Redmond"], "King", 47.6409, -122.1297),
+				// Single building carrying both municipal (`Redmond`) and postal (`Kirkland`) locality names.
+				waRow("dual-loc", "133rd Ave NE", "9862", "98033", ["Redmond", "Kirkland"], "King", 47.688, -122.164),
+				// Multi-suburb collision: same street + number in Redmond and Kirkland (~5 km apart).
+				waRow("collide-redmond", "Main St", "100", "98052", ["Redmond"], "King", 47.674, -122.121),
+				waRow("collide-kirkland", "Main St", "100", "98033", ["Kirkland"], "King", 47.676, -122.206),
+				// Multi-suburb collision right across a city border (~0.2 km apart, disjoint locality sets).
+				waRow("border-a", "Border Rd", "50", "98052", ["Redmond"], "King", 47.67, -122.15),
+				waRow("border-b", "Border Rd", "50", "98033", ["Kirkland"], "King", 47.671, -122.151),
+				// Cluster spread breach: two hits in Redmond ~0.8 km apart (> 0.5 km).
+				waRow("spread-a", "Spread Way", "77", "98052", ["Redmond"], "King", 47.67, -122.11),
+				waRow("spread-b", "Spread Way", "77", "98052", ["Redmond"], "King", 47.677, -122.11),
+				// Distance boundary: 9.5 km north of Bellevue maxLat (47.661 + 0.085 ≈ 47.746) -> inside 10 km.
+				waRow("near-9km", "Edge Rd", "10", "98072", ["Woodinville"], "King", 47.746, -122.15),
+				// Distance boundary: 11.5 km north of Bellevue maxLat (47.661 + 0.104 ≈ 47.765) -> past 10 km.
+				waRow("far-11km", "Far Rd", "999", "98072", ["Woodinville"], "King", 47.765, -122.15),
+			]),
+			sources: new Map([["usgov-nad", { license: "public-domain", authority: null }]]),
+			manifest: {
+				name: "addresses-us-wa",
+				version: "2026-12-21",
+				tier: LayerTier.Shipped,
+				license: "CC0-1.0",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "test",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-21T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		using lookup = openAddressLayerLookup(dir.path("lookup.db"), "US")
+
+		expect(NEIGHBOR_SUBURB_MAX_DISTANCE_KM).toBe(10)
+		expect(NEIGHBOR_SUBURB_MAX_SPREAD_KM).toBe(0.5)
+
+		const bellevueQuery = {
+			locality: "Bellevue",
+			subregion: "King",
+			near: { lat: 47.61, lon: -122.17 },
+			bbox: bellevueExtent,
+			extent: bellevueExtent,
+		}
+
+		// Unique adjacent-suburb hit in Redmond recovers with `neighborSuburb: true`.
+		expect(await lookup.find({ ...bellevueQuery, street: "NE One Microsoft Way", number: "15800" })).toMatchObject({
+			lat: 47.6409,
+			postcode: "98052",
+			localityNorm: "redmond",
+			neighborSuburb: true,
+		})
+
+		// Single building with both municipal and postal locality names is accepted.
+		expect(await lookup.find({ ...bellevueQuery, street: "133rd Ave NE", number: "9862" })).toMatchObject({
+			lat: 47.688,
+			neighborSuburb: true,
+		})
+
+		// Multi-suburb collisions abstain (both far-apart and close disjoint-locality border hits).
+		expect(await lookup.find({ ...bellevueQuery, street: "Main St", number: "100" })).toBeNull()
+		expect(await lookup.find({ ...bellevueQuery, street: "Border Rd", number: "50" })).toBeNull()
+
+		// Spread > 0.5 km abstains.
+		expect(await lookup.find({ ...bellevueQuery, street: "Spread Way", number: "77" })).toBeNull()
+
+		// Inside 10 km extent boundary accepts.
+		// Past 10 km extent boundary abstains.
+		expect(await lookup.find({ ...bellevueQuery, street: "Edge Rd", number: "10" })).toMatchObject({
+			lat: 47.746,
+			neighborSuburb: true,
+		})
+
+		expect(await lookup.find({ ...bellevueQuery, street: "Far Rd", number: "999" })).toBeNull()
 	})
 })

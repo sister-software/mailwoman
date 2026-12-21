@@ -2264,4 +2264,41 @@ describe("placement, opt-in positions, and source_snapshot_date forwarding", () 
 		expect(seenQueries[0]?.extent).toEqual(kharkivBox)
 		expect(streetOf(roots).metadata?.["resolution_tier"]).toBe("street")
 	})
+
+	test("passes the locality's WOF county ancestor as fallback subregion in applyAddressPoint without altering locality", async () => {
+		const tree = hoodTree()
+		const seenQueries: Array<Parameters<AddressPointLookup["find"]>[0]> = []
+
+		await applyAddressPoint(
+			tree.roots,
+			{
+				find(query) {
+					seenQueries.push(query)
+
+					return {
+						lat: 40.752,
+						lon: -73.916,
+						source: "test",
+						release: "r",
+						localityNorm: "neighbor",
+						postcode: "11102",
+						neighborSuburb: true,
+						neighborSuburbDistanceKm: 1.8,
+					}
+				},
+			},
+			ancestorsOf
+		)
+
+		expect(seenQueries[0]?.locality).toBe("Hood")
+		expect(seenQueries[0]?.subregion).toBe("County")
+
+		const street = streetOf(tree.roots)
+		expect(street.metadata?.["resolution_tier"]).toBe("address_point")
+
+		expect(street.metadata?.["address_point"]).toMatchObject({
+			neighbor_suburb: true,
+			neighbor_suburb_distance_km: 1.8,
+		})
+	})
 })

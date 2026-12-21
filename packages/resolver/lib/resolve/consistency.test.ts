@@ -275,4 +275,93 @@ describe("resolveTree + rooftop consistency", () => {
 		expect(loc.metadata?.rooftop_outside_locality_km).toBeUndefined()
 		expect(loc.metadata?.rooftop_repicked).toBeUndefined()
 	})
+
+	it("preserves original locality coordinates/extent across applyPostcodeConsistency and reverts the move when applyAddressPoint confirms a rooftop at the original locality", async () => {
+		const wauwatosaBox = { minLat: 43.03, maxLat: 43.1, minLon: -88.07, maxLon: -87.98 }
+
+		const wauwatosa = {
+			...EMPTY_PLACE_FIELDS,
+			id: 101_733_089,
+			name: "Wauwatosa",
+			placetype: "locality",
+			country: "US",
+			lat: 43.0495,
+			lon: -88.0076,
+			bbox: wauwatosaBox,
+			score: 8,
+			exactMatch: true,
+		}
+
+		// Wrong postcode ~110 km away in Madison, WI (between 50 km threshold and 300 km maxMoveKm).
+		const wrongZip = {
+			...EMPTY_PLACE_FIELDS,
+			id: 901,
+			name: "53299",
+			placetype: "postalcode",
+			country: "US",
+			lat: 43.0731,
+			lon: -89.4012,
+			score: 1,
+			exactMatch: true,
+		}
+
+		const seenQueries: Array<Parameters<AddressPointLookup["find"]>[0]> = []
+
+		const lookup: AddressPointLookup = {
+			find(query) {
+				seenQueries.push(query)
+
+				// Simulate a lookup that only finds the rooftop when scoped near the original Wauwatosa coordinates.
+				if (query.near && Math.abs(query.near.lon - -88.0076) < 0.2) {
+					return {
+						lat: 43.0512,
+						lon: -87.9978,
+						source: "usgov-nad",
+						release: "1",
+						localityNorm: "wauwatosa",
+						postcode: "53213",
+						postcodeMatch: "unfollowed",
+					}
+				}
+
+				return null
+			},
+		}
+
+		const resolver = createWOFResolver(await makeBackend([wrongZip, wauwatosa]))
+
+		const inputTree: AddressTree = {
+			raw: "6840 Blanchard St, Wauwatosa, WI 53299",
+			roots: [
+				node({ tag: "house_number", value: "6840", start: 0, end: 4 }),
+				node({ tag: "street", value: "Blanchard St", start: 5, end: 17 }),
+				node({ tag: "locality", value: "Wauwatosa", start: 19, end: 28 }),
+				node({ tag: "postcode", value: "53299", start: 33, end: 38 }),
+			],
+		}
+
+		const out = await resolver.resolveTree(inputTree, {
+			defaultCountry: { country: "US", source: "caller" },
+			addressPoints: lookup,
+		})
+
+		const loc = out.roots.find((n) => n.tag === "locality")!
+		const street = out.roots.find((n) => n.tag === "street")!
+
+		// First query used moved postcode anchor.
+		// Retry checked preserved original Wauwatosa coordinates.
+		expect(seenQueries.length).toBeGreaterThanOrEqual(2)
+		expect(seenQueries[0]?.near?.lon).toBeCloseTo(-89.4012, 3)
+		expect(seenQueries[1]?.near?.lon).toBeCloseTo(-88.0076, 3)
+		expect(seenQueries[1]?.extent).toEqual(wauwatosaBox)
+
+		// Postcode move reverted to Wauwatosa after rooftop confirmation, with no false mismatch flag.
+		expect(street.metadata?.resolution_tier).toBe("address_point")
+		expect(loc.lat).toBeCloseTo(43.0495, 4)
+		expect(loc.lon).toBeCloseTo(-88.0076, 4)
+		expect(loc.metadata?.coordinate_source).toBeUndefined()
+		expect(loc.metadata?.postcode_moved_from).toBeUndefined()
+		expect(loc.metadata?.postcode_move_reverted_km).toBeGreaterThan(100)
+		expect(loc.metadata?.rooftop_outside_locality_km).toBeUndefined()
+	})
 })

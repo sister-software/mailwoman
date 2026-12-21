@@ -101,6 +101,7 @@ export {
 	AddressLifecycleStatus,
 	AddressPlacement,
 	NUMBER_MATCH_KINDS,
+	POSTCODE_MATCH_KINDS,
 	STREET_MATCH_KINDS,
 } from "#resolver/lookup-types"
 
@@ -113,6 +114,7 @@ export type {
 	InterpolationLookup,
 	NumberMatchKind,
 	POIDistanceHit,
+	PostcodeMatchKind,
 	PostcodePlace,
 	PostcodePrefixAncestor,
 	PostcodePrefixNode,
