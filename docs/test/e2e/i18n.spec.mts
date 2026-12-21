@@ -167,16 +167,21 @@ test("Japanese pages localize chrome, keep monospace code font, and render a com
 		expect(codeFont).toContain("Fira Code")
 		expect(codeFont).not.toContain("Hiragino Sans")
 
-		const inlineCode = page.locator(":not(pre) > code").first()
-		const inlineCodeFont = await inlineCode.evaluate((element) => getComputedStyle(element).fontFamily)
-		expect(inlineCodeFont).toContain("Fira Code")
-		expect(inlineCodeFont).not.toContain("Hiragino Sans")
-
 		const declaredFiraFaces = await page.evaluate(() =>
 			[...document.fonts].filter((face) => face.family.includes("Fira Code")).map((face) => face.family)
 		)
 
 		expect(declaredFiraFaces.length).toBeGreaterThan(0)
+
+		await page.goto("/ja/start")
+		await page.evaluate(() => document.fonts.ready)
+
+		const inlineCode = page.locator(":not(pre) > code").first()
+		await expect(inlineCode).toBeVisible()
+
+		const inlineCodeFont = await inlineCode.evaluate((element) => getComputedStyle(element).fontFamily)
+		expect(inlineCodeFont).toContain("Fira Code")
+		expect(inlineCodeFont).not.toContain("Hiragino Sans")
 		expect(failedAssets).toEqual([])
 	} finally {
 		await context.close()

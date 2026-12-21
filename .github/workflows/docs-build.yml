@@ -201,6 +201,12 @@ jobs:
             fi
           done
 
+      # Stamp SHA-256 hashes of every executable inline `<script>` into `docs/build/_headers`
+      # before `wrangler dev` serves `docs/build` for the Playwright browser suite.
+      - name: Stamp CSP inline script hashes
+        if: github.event_name != 'pull_request' || steps.changes.outputs.docs == 'true'
+        run: node docs/scripts/stamp-csp-headers.mts --build-dir docs/build --template docs/static/_headers
+
       - name: Run the search acceptance queries
         if: github.event_name != 'pull_request' || steps.changes.outputs.docs == 'true'
         run: yarn vitest run docs/src/search/search.integration.test.ts
