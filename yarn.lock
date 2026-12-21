@@ -8017,12 +8017,6 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@mailwoman/sentencepiece-wasm@workspace:packages/sentencepiece-wasm":
-  version: 0.0.0-use.local
-  resolution: "@mailwoman/sentencepiece-wasm@workspace:packages/sentencepiece-wasm"
-  languageName: unknown
-  linkType: soft
-
 "@mailwoman/service-worker-cache@workspace:*, @mailwoman/service-worker-cache@workspace:packages/service-worker-cache":
   version: 0.0.0-use.local
   resolution: "@mailwoman/service-worker-cache@workspace:packages/service-worker-cache"

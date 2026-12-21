@@ -60,7 +60,6 @@ console.log(pieces, model.decode(ids))
 ## 관련 패키지
 
 - [`@mailwoman/neural`](https://www.npmjs.com/package/@mailwoman/neural) — `@mailwoman/mtf` 기반 신경망 분류기 런타임
-- [`@mailwoman/sentencepiece-wasm`](https://www.npmjs.com/package/@mailwoman/sentencepiece-wasm) — Google SentencePiece C++ WebAssembly 빌드
 - [Mailwoman 문서](https://mailwoman.post)
 
 ## 라이선스

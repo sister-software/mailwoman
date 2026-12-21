@@ -182,9 +182,19 @@ node packages/mailwoman/out/cli/main.js parse "1600 Amphitheatre Parkway, Mounta
 node packages/mailwoman/out/cli/main.js --help
 ```
 
+## Test policy
+
+Every change that adds major new functionality must include automated tests covering
+that functionality in the repository's test suite (colocated `*.test.ts` files for
+TypeScript packages, or `cargo test` suites for Rust crates). Every bug fix must add a
+regression test that fails without the fix and passes with it. Pull requests that omit
+required tests are held until tests are added or the pull request explains why automated
+testing cannot cover the change.
+
 ## Commits and pull requests
 
 - **Branch off `main`.** Open the PR against `main`.
+- **Add tests for new functionality and fixes.** Follow the [test policy](#test-policy) above.
 - **Conventional commits.** Match the existing history: `feat(scope): …`,
   `fix(scope): …`, `refactor(scope): …`, `docs(scope): …`, `chore(scope): …`.
 - **The pre-commit hook** (Husky + lint-staged) runs oxlint and oxfmt on your staged files. Let it run. It catches the formatting and

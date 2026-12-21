@@ -62,7 +62,6 @@ console.log(pieces, model.decode(ids))
 ## روابط ذات صلة
 
 - [`@mailwoman/neural`](https://www.npmjs.com/package/@mailwoman/neural) — بيئة تشغيل المصنّف العصبي المدعومة بـ `@mailwoman/mtf`
-- [`@mailwoman/sentencepiece-wasm`](https://www.npmjs.com/package/@mailwoman/sentencepiece-wasm) — بناء WebAssembly لمكتبة Google SentencePiece بلغة C++
 - [توثيق Mailwoman](https://mailwoman.post)
 
 ## الترخيص

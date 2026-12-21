@@ -60,7 +60,6 @@ console.log(pieces, model.decode(ids))
 ## 関連パッケージ
 
 - [`@mailwoman/neural`](https://www.npmjs.com/package/@mailwoman/neural) — `@mailwoman/mtf` で動作するニューラル分類器ランタイム
-- [`@mailwoman/sentencepiece-wasm`](https://www.npmjs.com/package/@mailwoman/sentencepiece-wasm) — Google SentencePiece の C++ WebAssembly ビルド
 - [Mailwoman ドキュメント](https://mailwoman.post)
 
 ## ライセンス

@@ -27,6 +27,10 @@ const ciEnvironment = liveEnv(
 		 * The run then fails when any selected test is skipped.
 		 */
 		CI_TEST_REFUSE_SKIPS: z.string().optional(),
+		/**
+		 * Output directory for V8 coverage JSON and summary reports when coverage collection is enabled.
+		 */
+		CI_TEST_COVERAGE_DIR: z.string().optional(),
 	})
 )
 
@@ -93,14 +97,37 @@ export function unrunTests(report: unknown): string[] {
 		)
 }
 
+/**
+ * Vitest V8 coverage flags for a CI leg when a report directory is set.
+ */
+export function coverageArguments(directory: string | undefined): string[] {
+	if (!directory) return []
+
+	return [
+		"--coverage",
+		"--coverage.provider=v8",
+		"--coverage.reporter=json",
+		"--coverage.reporter=text-summary",
+		`--coverage.reportsDirectory=${directory}`,
+		"--coverage.include=packages/*/lib/**/*.ts",
+		"--coverage.exclude=**/*.test.ts",
+	]
+}
+
 export async function runCITests(suite: CITestSuite): Promise<void> {
 	const args = readCITestArguments(suite, ciEnvironment.TEST_FILES, ciEnvironment.FULL_SCOPE)
 	const maxWorkers = ciEnvironment.CI_TEST_MAX_WORKERS
 	const refuseSkips = ciEnvironment.CI_TEST_REFUSE_SKIPS === "true"
+	const coverageArgs = coverageArguments(ciEnvironment.CI_TEST_COVERAGE_DIR)
 
 	await runProcess(
 		"yarn",
-		[...args, ...(maxWorkers ? [`--maxWorkers=${maxWorkers}`] : []), ...(refuseSkips ? REFUSE_SKIPS_REPORTERS : [])],
+		[
+			...args,
+			...(maxWorkers ? [`--maxWorkers=${maxWorkers}`] : []),
+			...(refuseSkips ? REFUSE_SKIPS_REPORTERS : []),
+			...coverageArgs,
+		],
 		{ stdin: "inherit", stdout: "inherit", stderr: "inherit" }
 	)
 

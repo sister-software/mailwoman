@@ -28,7 +28,7 @@ Each compiling workspace sets `rootDir` to `./lib`; TypeScript therefore emits `
 compiler also refuses a library import of an extra root. Every build `tsconfig.json` excludes
 `**/*.test.ts`, and every published `files` list negates it, so a colocated test reaches neither
 `out/` nor a tarball. Test configurations widen `rootDir` because shared helpers under `test/` sit
-outside `lib/`. The ten `neural-weights-*` data packages and `sentencepiece-wasm` compile no
+outside `lib/`. The ten `neural-weights-*` data packages compile no
 TypeScript.
 
 Every workspace except `@mailwoman/core` exports `.`, `./package.json`, `./env` when it has one, and one

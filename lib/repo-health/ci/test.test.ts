@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest"
 
-import { isCITestSuite, readCITestArguments, unrunTests } from "#repo-health/ci/test"
+import { coverageArguments, isCITestSuite, readCITestArguments, unrunTests } from "#repo-health/ci/test"
 
 describe("readCITestArguments", () => {
 	it("passes selected files to the requested root suite", () => {
@@ -53,4 +53,23 @@ it("admits only the fast and slow suites", () => {
 	expect(isCITestSuite("slow")).toBe(true)
 	expect(isCITestSuite("full")).toBe(false)
 	expect(isCITestSuite(undefined)).toBe(false)
+})
+
+describe("coverageArguments", () => {
+	it("returns no flags when coverage directory is omitted or empty", () => {
+		expect(coverageArguments(undefined)).toEqual([])
+		expect(coverageArguments("")).toEqual([])
+	})
+
+	it("returns V8 JSON and summary flags targeting the given directory", () => {
+		expect(coverageArguments("coverage-unit-fast")).toEqual([
+			"--coverage",
+			"--coverage.provider=v8",
+			"--coverage.reporter=json",
+			"--coverage.reporter=text-summary",
+			"--coverage.reportsDirectory=coverage-unit-fast",
+			"--coverage.include=packages/*/lib/**/*.ts",
+			"--coverage.exclude=**/*.test.ts",
+		])
+	})
 })

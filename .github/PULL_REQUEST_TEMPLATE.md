@@ -21,7 +21,7 @@ Delete this section when the change isn't a fix.
 
 ## Completion assertions
 
-- [ ] A test fails without this change (revert the fix and confirm, when the PR is a fix).
+- [ ] A test fails without this change (revert the fix and confirm, when the PR is a fix), and major new functionality includes automated tests ([test policy](../CONTRIBUTING.md#test-policy)).
 - [ ] CI green — `yarn ci:test` passes.
 - [ ] D-rule: no known regression on any tier-1 locale vs shipped, or stated with its per-locale check
       (`docs/engineering/CONTRIBUTING_MODEL_WORK.mdx`).
