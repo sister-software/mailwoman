@@ -102,7 +102,7 @@ describe("mailwoman data build os-addressbase CLI", () => {
 
 		expect(dryReport.ok).toBe(true)
 		expect(dryReport.problems).toEqual([])
-		expect(dryReport.outputs).toEqual([expect.objectContaining({ country: "GB", fileName: "address-points-gb.db" })])
+		expect(dryReport.outputs).toEqual([expect.objectContaining({ country: "GB", fileName: "lookup.db" })])
 
 		const built = await cli("data", "build", "os-addressbase", "--input", csvPath, "--activate", "--json")
 
