@@ -14,14 +14,26 @@ import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { resolveModulePath } from "@mailwoman/core/module/resolvers"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { relative } from "path-ts"
-import ts from "typescript"
+import * as ts from "typescript/ast"
+import {
+	type Checker,
+	isUnionType,
+	JsxEmit,
+	ModuleKind,
+	ModuleResolutionKind,
+	ScriptTarget,
+	type Type,
+} from "typescript/sync"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"
 import { PACKAGE_SOURCE_GLOBS, trackedSourcePaths } from "#repo-health/tracked-sources"
+import { sharedTypeScriptAPI } from "#repo-health/ts-ast"
 
-function isStrictPathBuilderType(checker: ts.TypeChecker, type: ts.Type): boolean {
-	if (type.isUnion()) {
-		return type.types.length > 0 && type.types.every((member) => isStrictPathBuilderType(checker, member))
+function isStrictPathBuilderType(checker: Checker, type: Type): boolean {
+	if (isUnionType(type)) {
+		const members = type.getTypes()
+
+		return members.length > 0 && members.every((member) => isStrictPathBuilderType(checker, member))
 	}
 
 	const rendered = checker.typeToString(type)
@@ -36,13 +48,13 @@ function resolvePathTsDeclaration(): string {
 function findRedundantPathBuilderFrom(repoRoot: string, absoluteFiles: readonly string[]): Diagnostic[] {
 	if (!absoluteFiles.length) return []
 
-	const program = ts.createProgram(absoluteFiles, {
-		target: ts.ScriptTarget.ESNext,
-		module: ts.ModuleKind.NodeNext,
-		moduleResolution: ts.ModuleResolutionKind.NodeNext,
+	using program = sharedTypeScriptAPI().createProgram(absoluteFiles, {
+		target: ScriptTarget.ESNext,
+		module: ModuleKind.NodeNext,
+		moduleResolution: ModuleResolutionKind.NodeNext,
 		allowImportingTsExtensions: true,
 		rewriteRelativeImportExtensions: true,
-		jsx: ts.JsxEmit.ReactJSX,
+		jsx: JsxEmit.ReactJSX,
 		strict: true,
 		skipLibCheck: true,
 		noEmit: true,
@@ -51,7 +63,7 @@ function findRedundantPathBuilderFrom(repoRoot: string, absoluteFiles: readonly 
 		},
 	})
 
-	const checker = program.getTypeChecker()
+	const checker = program.getProject().checker
 	const diagnostics: Diagnostic[] = []
 
 	for (const absolutePath of absoluteFiles) {
@@ -90,7 +102,7 @@ function findRedundantPathBuilderFrom(repoRoot: string, absoluteFiles: readonly 
 				}
 			}
 
-			ts.forEachChild(node, visit)
+			node.forEachChild(visit)
 		}
 
 		visit(sourceFile)

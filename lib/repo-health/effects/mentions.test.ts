@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import ts from "typescript"
 import { expect, it } from "vitest"
 
 import { extractPathMentions } from "#repo-health/effects/mentions"
+import { parseTypeScriptSource } from "#repo-health/ts-ast"
 
 const FILE = "packages/postcode/lib/shapes.test.ts"
 
@@ -22,7 +22,7 @@ it("lists the outermost path each expression builds, and the literal prefix of a
 		label(relative(repoRootPath(), fixture))
 	`
 
-	const mentions = extractPathMentions(ts.createSourceFile(FILE, text, ts.ScriptTarget.Latest, true), FILE)
+	const mentions = extractPathMentions(parseTypeScriptSource(FILE, text), FILE)
 
 	expect(mentions).toEqual([
 		{ root: "repo", path: "packages/postcode/lib/fixtures/rows.json" },

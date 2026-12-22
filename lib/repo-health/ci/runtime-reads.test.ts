@@ -1,16 +1,16 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import ts from "typescript"
 import { describe, expect, it } from "vitest"
 
 import { readsAnyOf, summarizeRuntimeReads } from "#repo-health/ci/runtime-reads"
+import { parseTypeScriptSource } from "#repo-health/ts-ast"
 
 const ROOT = "/repo"
 const TEST = "packages/postcode/lib/shapes.test.ts"
 
 function summarize(text: string, file = "packages/postcode/lib/shapes.ts") {
-	return summarizeRuntimeReads(ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true), file, {
+	return summarizeRuntimeReads(parseTypeScriptSource(file, text), file, {
 		repoRoot: ROOT,
 		packageDirectories: new Map([["@mailwoman/codex", "packages/codex"]]),
 		importedPaths: null,

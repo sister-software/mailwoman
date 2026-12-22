@@ -13,7 +13,7 @@
  *   so a caller sees the call site rather than a missing edge.
  */
 
-import ts from "typescript"
+import * as ts from "typescript/ast"
 
 import { EffectKind, type EffectInterface, PathRoot } from "#repo-health/effects/interfaces"
 import {
@@ -157,7 +157,9 @@ function propertyValue(options: ts.Expression, property: string): ts.Expression 
 			return element.initializer
 		}
 
-		if (ts.isShorthandPropertyAssignment(element) && element.name.text === property) return element.name
+		if (ts.isShorthandPropertyAssignment(element) && ts.isIdentifier(element.name) && element.name.text === property) {
+			return element.name
+		}
 	}
 
 	return null
@@ -292,11 +294,11 @@ function isDeclaredName(identifier: ts.Identifier): boolean {
 
 	return (
 		(ts.isVariableDeclaration(parent) ||
-			ts.isParameter(parent) ||
+			ts.isParameterDeclaration(parent) ||
 			ts.isBindingElement(parent) ||
 			ts.isPropertyAssignment(parent) ||
 			ts.isPropertyDeclaration(parent) ||
-			ts.isPropertySignature(parent) ||
+			ts.isPropertySignatureDeclaration(parent) ||
 			ts.isMethodDeclaration(parent)) &&
 		parent.name === identifier
 	)
@@ -386,7 +388,7 @@ function edgesOfProcessEnvUse(scope: FileScope, node: ts.Node): EffectEdge[] | n
 			return parent.name.elements.map((element) => {
 				const key = element.propertyName ?? element.name
 
-				if (element.dotDotDotToken || !(ts.isIdentifier(key) || ts.isStringLiteral(key))) {
+				if (element.dotDotDotToken || !key || !(ts.isIdentifier(key) || ts.isStringLiteral(key))) {
 					return edgeTo(element, EVERY_VARIABLE)
 				}
 
@@ -481,7 +483,7 @@ export function extractEffectEdges(
 
 	const visit = (node: ts.Node): void => {
 		found.push(...edgesAt(scope, node))
-		ts.forEachChild(node, visit)
+		node.forEachChild(visit)
 	}
 
 	visit(source)

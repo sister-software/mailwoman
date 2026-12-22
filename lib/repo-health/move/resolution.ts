@@ -9,17 +9,21 @@
  *   resolve to `.d.ts` files emitted from the old paths.
  */
 
-import { resolvePath } from "path-ts"
-import ts from "typescript"
+import { readLocalTextFile } from "@mailwoman/core/fs/readers"
+import { isFile } from "@mailwoman/core/fs/readers/stat"
+import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
+import { dirname, resolvePath } from "path-ts"
+import { type FileSystemCallbacks, serverFS } from "typescript/fs"
+import { API, ModuleKind, ModuleResolutionKind, type RawCompilerOptions } from "typescript/sync"
 
 import type { ModuleMove } from "#repo-health/move/types"
 
 /**
  * These options match the workspaces' `tsconfig.json` so that resolution agrees with `tsc`.
  */
-const RESOLUTION_OPTIONS: ts.CompilerOptions = {
-	module: ts.ModuleKind.NodeNext,
-	moduleResolution: ts.ModuleResolutionKind.NodeNext,
+const RESOLUTION_OPTIONS: RawCompilerOptions = {
+	module: ModuleKind.NodeNext,
+	moduleResolution: ModuleResolutionKind.NodeNext,
 	allowImportingTsExtensions: true,
 }
 
@@ -28,12 +32,55 @@ const BUILD_OUTPUT = /(?:^|\/)out\//u
 /**
  * Resolves specifiers to repo-relative source files.
  */
-export interface MoveResolver {
+export interface MoveResolver extends Disposable {
 	/**
 	 * Returns the repo-relative file that `specifier` resolves to from the repo-relative
 	 * `containingFile`, or `undefined` when it doesn't resolve.
 	 */
 	resolve(specifier: string, containingFile: string): string | undefined
+}
+
+/**
+ * Maps `<repoRoot>/node_modules/<pkgName>` to `<repoRoot>/<pkgDir>` for each package directory
+ * touched by `moves` or `contents`, so overlay checks match paths reached through workspace symlinks.
+ */
+async function collectPackageLinks(
+	repoRoot: string,
+	moves: readonly ModuleMove[],
+	contents: ReadonlyMap<string, string>
+): Promise<Array<readonly [linkPrefix: string, targetDir: string]>> {
+	const checkedDirs = new Set<string>()
+	const links = new Map<string, string>()
+
+	const candidates = [...moves.flatMap((move) => [move.from, move.to]), ...contents.keys()]
+
+	for (const candidate of candidates) {
+		let dir = dirname(candidate)
+
+		while (dir && dir !== "." && !checkedDirs.has(dir)) {
+			checkedDirs.add(dir)
+
+			const manifestPath = resolvePath(repoRoot, dir, "package.json")
+
+			if (await isFile(manifestPath)) {
+				const manifest = await readPackageJSON(manifestPath).catch(() => null)
+
+				if (manifest?.name) {
+					links.set(resolvePath(repoRoot, "node_modules", manifest.name), resolvePath(repoRoot, dir))
+				}
+
+				break
+			}
+
+			const parent = dirname(dir)
+
+			if (parent === dir) break
+
+			dir = parent
+		}
+	}
+
+	return [...links].toSorted((a, b) => b[0].length - a[0].length)
 }
 
 /**
@@ -45,11 +92,11 @@ export interface MoveResolver {
  * Callers pass the rewritten manifests here, because a subpath key keeps its name
  * after a move while its target changes.
  */
-export function createMoveResolver(
+export async function createMoveResolver(
 	repoRoot: string,
 	moves: readonly ModuleMove[] = [],
 	contents: ReadonlyMap<string, string> = new Map()
-): MoveResolver {
+): Promise<MoveResolver> {
 	const absolute = (path: string): string => resolvePath(repoRoot, path)
 	const origins = new Map(moves.map((move) => [absolute(move.to), absolute(move.from)]))
 	const removed = new Set(moves.map((move) => absolute(move.from)))
@@ -64,67 +111,76 @@ export function createMoveResolver(
 	}
 
 	const overridden = new Map([...contents].map(([path, text]) => [absolute(path), text]))
-	const canonicalized = new Map<string, string>()
+
+	const originTexts = new Map(
+		await Promise.all(
+			[...origins].map(async ([destination, origin]) => [destination, await readLocalTextFile(origin)] as const)
+		)
+	)
+
+	const packageLinks = moves.length || contents.size ? await collectPackageLinks(repoRoot, moves, contents) : []
 
 	/**
-	 * Converts a path through a `node_modules` symlink to its real path, so it matches the overlay keys.
-	 *
-	 * The path may not exist yet, so the walk trims trailing segments until it reaches an
-	 * existing path, resolves that path and appends the trimmed segments again.
+	 * Converts a path through a workspace `node_modules` symlink to its real path,
+	 * so it matches the overlay keys even when the moved file doesn't yet exist on disk.
 	 */
 	const canonical = (path: string): string => {
-		if (!path.includes("/node_modules/")) return path
+		if (!packageLinks.length || !path.includes("/node_modules/")) return path
 
-		const cached = canonicalized.get(path)
+		for (const [linkPrefix, targetDir] of packageLinks) {
+			if (path === linkPrefix) return targetDir
 
-		if (cached) return cached
-
-		const trimmed: string[] = []
-		let head = path
-
-		while (head.includes("/") && !ts.sys.fileExists(head) && !ts.sys.directoryExists(head)) {
-			const slash = head.lastIndexOf("/")
-
-			trimmed.unshift(head.slice(slash + 1))
-			head = head.slice(0, slash)
+			if (path.startsWith(`${linkPrefix}/`)) return `${targetDir}${path.slice(linkPrefix.length)}`
 		}
 
-		const real = ts.sys.realpath?.(head) ?? head
-		const answer = trimmed.length ? `${real}/${trimmed.join("/")}` : real
-
-		canonicalized.set(path, answer)
-
-		return answer
+		return path
 	}
 
-	const fileExists = (path: string): boolean => {
-		const real = canonical(path)
+	const fs: FileSystemCallbacks = {
+		fileExists: (path) => {
+			const real = canonical(path)
 
-		if (origins.has(real)) return true
+			if (origins.has(real)) return true
 
-		if (removed.has(real) || BUILD_OUTPUT.test(real)) return false
+			if (removed.has(real) || BUILD_OUTPUT.test(real)) return false
 
-		return ts.sys.fileExists(path)
-	}
-
-	const host: ts.ModuleResolutionHost = {
-		...ts.sys,
-		fileExists,
+			return serverFS.useOS
+		},
 		readFile: (path) => {
 			const real = canonical(path)
 
-			return overridden.get(real) ?? ts.sys.readFile(origins.get(real) ?? path)
+			if (overridden.has(real)) return overridden.get(real)
+
+			if (originTexts.has(real)) return originTexts.get(real)
+
+			if (removed.has(real) || BUILD_OUTPUT.test(real)) return undefined
+
+			return serverFS.useOS
 		},
-		directoryExists: (path) =>
-			directories.has(canonical(path)) || (!BUILD_OUTPUT.test(`${path}/`) && ts.sys.directoryExists(path)),
+		directoryExists: (path) => {
+			const real = canonical(path)
+
+			if (directories.has(real)) return true
+
+			if (BUILD_OUTPUT.test(`${real}/`)) return false
+
+			return serverFS.useOS
+		},
 		realpath: (path) => {
 			const real = canonical(path)
 
-			return origins.has(real) ? real : (ts.sys.realpath?.(path) ?? path)
+			if (origins.has(real) || directories.has(real)) return real
+
+			return serverFS.useOS
 		},
+		stat: serverFS.fakeStat,
+		getAccessibleEntries: serverFS.useOS,
+		writeFile: serverFS.noop,
+		removeFile: serverFS.noop,
 	}
 
-	const cache = ts.createModuleResolutionCache(repoRoot, (fileName) => fileName, RESOLUTION_OPTIONS)
+	const api = new API({ cwd: repoRoot, fs })
+	const resolver = api.createModuleResolver(RESOLUTION_OPTIONS)
 	const answers = new Map<string, Map<string, string | undefined>>()
 
 	return {
@@ -139,7 +195,7 @@ export function createMoveResolver(
 
 			if (answered.has(specifier)) return answered.get(specifier)
 
-			const resolved = ts.resolveModuleName(specifier, absolute(containingFile), RESOLUTION_OPTIONS, host, cache)
+			const resolved = resolver.resolveModuleName(specifier, dirname(absolute(containingFile)), ModuleKind.ESNext)
 				.resolvedModule?.resolvedFileName
 
 			const source = resolved?.startsWith(`${repoRoot}/`) ? resolved.slice(repoRoot.length + 1) : resolved
@@ -147,6 +203,10 @@ export function createMoveResolver(
 			answered.set(specifier, source)
 
 			return source
+		},
+		[Symbol.dispose]() {
+			resolver.dispose()
+			api.close()
 		},
 	}
 }

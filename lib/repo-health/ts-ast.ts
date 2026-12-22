@@ -5,7 +5,43 @@
  * @file The one TS-AST import-specifier walk the source-level guards share.
  */
 
-import ts from "typescript"
+import * as ts from "typescript/ast"
+import { API, type ReadConfigFileResponse } from "typescript/sync"
+
+let sharedAPI: API | null = null
+
+/**
+ * Returns the shared synchronous TypeScript 7 compiler API client for this process.
+ *
+ * The native server process is unreferenced and terminated automatically on process exit.
+ */
+export function sharedTypeScriptAPI(): API {
+	sharedAPI ??= new API()
+
+	return sharedAPI
+}
+
+/**
+ * Parses `text` as a TypeScript syntax tree using the shared TypeScript 7 compiler API.
+ *
+ * The remote lease is released immediately after copying the AST into the JS process.
+ */
+export function parseTypeScriptSource(
+	fileName: string,
+	text: string,
+	scriptKind: ts.ScriptKind = fileName.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS
+): ts.SourceFile {
+	using retained = sharedTypeScriptAPI().createSourceFile(fileName, text, { scriptKind })
+
+	return retained.sourceFile
+}
+
+/**
+ * Parses a JSON-with-comments `tsconfig.json` string using the shared TypeScript 7 compiler API.
+ */
+export function parseTypeScriptConfigText(fileName: string, text: string): ReadConfigFileResponse {
+	return sharedTypeScriptAPI().parseConfigFileTextToJson(fileName, text)
+}
 
 export interface ModuleSpecifierOptions {
 	/**
@@ -36,11 +72,11 @@ export interface ModuleSpecifierOptions {
 export function moduleSpecifierLiterals(
 	source: ts.SourceFile,
 	options: ModuleSpecifierOptions = {}
-): ts.StringLiteralLike[] {
-	const specifiers: ts.StringLiteralLike[] = []
+): ts.StringLiteralLikeNode[] {
+	const specifiers: ts.StringLiteralLikeNode[] = []
 
 	const visit = (node: ts.Node): void => {
-		let specifier: ts.Expression | null = null
+		let specifier: ts.Node | null = null
 
 		if (ts.isImportDeclaration(node)) {
 			// `phaseModifier` rather than the deprecated `isTypeOnly`: it also distinguishes `import defer`, which runs.
@@ -57,11 +93,11 @@ export function moduleSpecifierLiterals(
 			specifier = node.argument.literal
 		}
 
-		if (specifier && ts.isStringLiteralLike(specifier)) {
+		if (specifier && ts.isStringLiteralLikeNode(specifier)) {
 			specifiers.push(specifier)
 		}
 
-		ts.forEachChild(node, visit)
+		node.forEachChild(visit)
 	}
 
 	visit(source)

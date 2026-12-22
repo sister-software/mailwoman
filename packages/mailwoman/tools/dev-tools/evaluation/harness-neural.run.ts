@@ -45,7 +45,8 @@ import { loadStreetMorphologyFST } from "@mailwoman/resolver-wof-sqlite/labels/s
 import { basename, PathBuilder, type PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"
 import { Globerator } from "spliterator/node/fs"
-import ts from "typescript"
+import * as ts from "typescript/ast"
+import { API } from "typescript/sync"
 
 import { createRuntimePipeline } from "#engine/runtime-pipeline"
 import { normLoose } from "#tools/dev-tools/evaluation/value-match"
@@ -220,7 +221,7 @@ function objectLiteralToRecord(node: ts.ObjectLiteralExpression): Classification
 
 		if (ts.isIdentifier(name)) {
 			key = name.text
-		} else if (ts.isStringLiteralLike(name)) {
+		} else if (ts.isStringLiteralLikeNode(name)) {
 			key = name.text
 		} else return null
 
@@ -230,7 +231,7 @@ function objectLiteralToRecord(node: ts.ObjectLiteralExpression): Classification
 		const elements: string[] = []
 
 		for (const el of value.elements) {
-			if (ts.isStringLiteralLike(el)) {
+			if (ts.isStringLiteralLikeNode(el)) {
 				elements.push(el.text)
 			} else return null
 		}
@@ -243,7 +244,9 @@ function objectLiteralToRecord(node: ts.ObjectLiteralExpression): Classification
 
 async function extractAssertions(file: string): Promise<ExtractedAssertion[]> {
 	const source = await readLocalTextFile(file)
-	const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true)
+	using api = new API()
+	using retained = api.createSourceFile(file, source)
+	const sf = retained.sourceFile
 	const locale = localeFromFilename(file)
 	const out: ExtractedAssertion[] = []
 
@@ -256,8 +259,8 @@ async function extractAssertions(file: string): Promise<ExtractedAssertion[]> {
 		) {
 			const inputArg = node.arguments[0]
 
-			if (!inputArg || !ts.isStringLiteralLike(inputArg)) {
-				ts.forEachChild(node, visit)
+			if (!inputArg || !ts.isStringLiteralLikeNode(inputArg)) {
+				node.forEachChild(visit)
 
 				return
 			}
@@ -290,7 +293,7 @@ async function extractAssertions(file: string): Promise<ExtractedAssertion[]> {
 			}
 		}
 
-		ts.forEachChild(node, visit)
+		node.forEachChild(visit)
 	}
 
 	visit(sf)

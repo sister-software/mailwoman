@@ -12,7 +12,7 @@
  */
 
 import { dirname, join } from "path-ts"
-import ts from "typescript"
+import * as ts from "typescript/ast"
 
 import {
 	API_CLIENT_MODULES,
@@ -58,7 +58,10 @@ export function enclosingParameter(identifier: ts.Identifier): ts.ParameterDecla
 		if (!ts.isFunctionLike(node)) continue
 
 		const parameter = node.parameters.find(
-			(candidate) => ts.isIdentifier(candidate.name) && candidate.name.text === identifier.text
+			(candidate): candidate is ts.ParameterDeclaration =>
+				ts.isParameterDeclaration(candidate) &&
+				ts.isIdentifier(candidate.name) &&
+				candidate.name.text === identifier.text
 		)
 
 		if (parameter) return parameter
@@ -176,7 +179,9 @@ function collectBindings(source: ts.SourceFile, importedPaths: ImportedPaths | n
 
 		const named = statement.importClause?.namedBindings
 
-		if (!named || !ts.isNamedImports(named) || statement.importClause?.isTypeOnly) continue
+		if (!named || !ts.isNamedImports(named) || statement.importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword) {
+			continue
+		}
 
 		for (const element of named.elements) {
 			if (element.isTypeOnly) continue
@@ -202,7 +207,9 @@ export function extendedName(node: ts.ClassLikeDeclaration): string | null {
 
 		const [type] = clause.types
 
-		return type && ts.isIdentifier(type.expression) ? type.expression.text : null
+		return type && ts.isExpressionWithTypeArguments(type) && ts.isIdentifier(type.expression)
+			? type.expression.text
+			: null
 	}
 
 	return null
@@ -223,7 +230,7 @@ function collectAPIClasses(source: ts.SourceFile, bindings: ReadonlyMap<string, 
 			}
 		}
 
-		ts.forEachChild(node, visit)
+		node.forEachChild(visit)
 	}
 
 	visit(source)
@@ -296,7 +303,10 @@ export function initializerOf(identifier: ts.Identifier): ts.Expression | null {
 
 		if (
 			ts.isFunctionLike(node) &&
-			node.parameters.some((parameter) => ts.isIdentifier(parameter.name) && parameter.name.text === name)
+			node.parameters.some(
+				(parameter) =>
+					ts.isParameterDeclaration(parameter) && ts.isIdentifier(parameter.name) && parameter.name.text === name
+			)
 		) {
 			return null
 		}
@@ -405,7 +415,7 @@ function containsScratchCall(scope: FileScope, node: ts.Node): boolean {
 		return true
 	}
 
-	return ts.forEachChild(node, (child) => containsScratchCall(scope, child) || undefined) ?? false
+	return node.forEachChild((child) => containsScratchCall(scope, child) || undefined) ?? false
 }
 
 /**
@@ -445,7 +455,7 @@ function letValues(identifier: ts.Identifier): ts.Expression[] {
 				values.push(child.right)
 			}
 
-			ts.forEachChild(child, visit)
+			child.forEachChild(visit)
 		}
 
 		visit(node)
@@ -802,7 +812,7 @@ export function summarizeRootedExports(
 
 	const isExported = (statement: ts.Statement): boolean =>
 		ts.canHaveModifiers(statement) &&
-		Boolean(ts.getModifiers(statement)?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword))
+		Boolean(statement.getModifiers()?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword))
 
 	for (const statement of source.statements) {
 		if (!isExported(statement)) continue

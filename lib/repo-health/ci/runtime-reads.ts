@@ -13,7 +13,7 @@
  */
 
 import { basename, isAbsolute, normalize, relative } from "path-ts"
-import ts from "typescript"
+import * as ts from "typescript/ast"
 
 import { type EffectEdge, extractEffectEdges } from "#repo-health/effects/extract"
 import { EffectKind, PathRoot } from "#repo-health/effects/interfaces"
@@ -130,7 +130,7 @@ function unboundedImport(source: ts.SourceFile, test: boolean, loads: Set<string
 		if (loadsModule) {
 			const [specifier] = node.arguments
 
-			if (!specifier || !ts.isStringLiteralLike(specifier)) {
+			if (!specifier || !ts.isStringLiteralLikeNode(specifier)) {
 				const declared = declaredLoads(source, node)
 
 				if (!declared) {
@@ -144,14 +144,14 @@ function unboundedImport(source: ts.SourceFile, test: boolean, loads: Set<string
 				}
 			}
 
-			if (specifier && ts.isStringLiteralLike(specifier) && test && RAW_EFFECT_MODULES.test(specifier.text)) {
+			if (specifier && ts.isStringLiteralLikeNode(specifier) && test && RAW_EFFECT_MODULES.test(specifier.text)) {
 				reason = `loads ${specifier.text}`
 
 				return
 			}
 		}
 
-		ts.forEachChild(node, visit)
+		node.forEachChild(visit)
 	}
 
 	visit(source)

@@ -18,7 +18,7 @@
  */
 
 import { relative } from "path-ts"
-import ts from "typescript"
+import * as ts from "typescript/ast"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck, type RepoContext } from "#repo-health/check"
 import { parseContextSource, readContextSources } from "#repo-health/context"
@@ -107,7 +107,7 @@ function docComments(source: ts.SourceFile): Array<{ pos: number; text: string }
 			}
 		}
 
-		ts.forEachChild(node, visit)
+		node.forEachChild(visit)
 	}
 
 	visit(source)
@@ -164,7 +164,7 @@ function spelledNames(source: ts.SourceFile, into: Set<string>): void {
 			into.add(node.text)
 		}
 
-		ts.forEachChild(node, visit)
+		node.forEachChild(visit)
 	}
 
 	visit(source)
@@ -174,7 +174,7 @@ function spelledNames(source: ts.SourceFile, into: Set<string>): void {
  * A reserved word reads as a call in prose (`` `import()` ``, `` `with()` ``) and is no declaration.
  */
 function isKeyword(name: string): boolean {
-	const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.Standard, name)
+	const scanner = ts.createScanner(false, ts.LanguageVariant.Standard, name)
 
 	const kind = scanner.scan()
 

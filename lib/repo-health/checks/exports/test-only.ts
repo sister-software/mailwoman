@@ -31,7 +31,7 @@ import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { relative, resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
-import ts from "typescript"
+import * as ts from "typescript/ast"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck, type RepoContext } from "#repo-health/check"
 import { EVERY_EXPORT, type ModuleFacts, moduleFacts } from "#repo-health/checks/exports/module-facts"
@@ -262,7 +262,7 @@ export async function findTestOnlyExports(context: RepoContext): Promise<TestOnl
 
 	await readContextSources(context, paths)
 
-	const resolver = createMoveResolver(context.repoRoot)
+	using resolver = await createMoveResolver(context.repoRoot)
 	const facts = new Map<string, ModuleFacts>()
 
 	for (const path of paths) {

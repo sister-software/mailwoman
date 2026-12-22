@@ -20,10 +20,11 @@
 
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { resolvePath } from "path-ts"
-import ts from "typescript"
+import * as ts from "typescript/ast"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"
 import { isTestSource } from "#repo-health/ci/runtime-reads"
+import { parseTypeScriptSource } from "#repo-health/ts-ast"
 
 const STATE_COLUMN = /^[a-z][a-z0-9_]*_state$/u
 
@@ -103,10 +104,10 @@ function comparesState(call: ts.CallExpression): boolean {
 	return (
 		methodName(call) === "where" &&
 		!!column &&
-		ts.isStringLiteralLike(column) &&
+		ts.isStringLiteralLikeNode(column) &&
 		STATE_COLUMN.test(column.text.slice(column.text.lastIndexOf(".") + 1)) &&
 		!!operator &&
-		ts.isStringLiteralLike(operator) &&
+		ts.isStringLiteralLikeNode(operator) &&
 		operator.text === "="
 	)
 }
@@ -114,7 +115,7 @@ function comparesState(call: ts.CallExpression): boolean {
 /**
  * The template's text with each substitution replaced by a placeholder, or a plain string's text.
  */
-function sqlShapeOf(node: ts.StringLiteralLike | ts.TemplateExpression): string {
+function sqlShapeOf(node: ts.StringLiteralLikeNode | ts.TemplateExpression): string {
 	if (!ts.isTemplateExpression(node)) return node.text
 
 	return node.head.text + node.templateSpans.map((span) => `?${span.literal.text}`).join("")
@@ -137,7 +138,7 @@ export function uncomparedStateWrites(source: ts.SourceFile): UncomparedStateWri
 			}
 		}
 
-		if (ts.isStringLiteralLike(node) || ts.isTemplateExpression(node)) {
+		if (ts.isStringLiteralLikeNode(node) || ts.isTemplateExpression(node)) {
 			const match = SQL_UPDATE.exec(sqlShapeOf(node))
 
 			if (match) {
@@ -175,7 +176,7 @@ export const stateColumnWritesCheck: RepoCheck = {
 			// Most sources hold no state column, so a substring search skips them before parsing.
 			if (!text.includes("_state")) continue
 
-			const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
+			const source = parseTypeScriptSource(file, text)
 
 			for (const write of uncomparedStateWrites(source)) {
 				diagnostics.push({

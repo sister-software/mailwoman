@@ -7,7 +7,7 @@
  *   The `test-only-exports` check joins these facts across the tree into an import graph.
  */
 
-import ts from "typescript"
+import * as ts from "typescript/ast"
 
 /**
  * A name that stands for every export of a module: a namespace import,
@@ -72,7 +72,7 @@ export interface ModuleFacts {
 }
 
 function hasModifier(node: ts.Node, kind: ts.SyntaxKind): boolean {
-	return ts.canHaveModifiers(node) && (ts.getModifiers(node) ?? []).some((modifier) => modifier.kind === kind)
+	return ts.canHaveModifiers(node) && (node.getModifiers() ?? []).some((modifier) => modifier.kind === kind)
 }
 
 function hasPublicTag(node: ts.Node): boolean {
@@ -87,7 +87,9 @@ function hasPublicTag(node: ts.Node): boolean {
 function bindingIdentifiers(name: ts.BindingName): ts.Identifier[] {
 	if (ts.isIdentifier(name)) return [name]
 
-	return name.elements.flatMap((element) => (ts.isOmittedExpression(element) ? [] : bindingIdentifiers(element.name)))
+	return name.elements.flatMap((element) =>
+		ts.isOmittedExpression(element) || !element.name ? [] : bindingIdentifiers(element.name)
+	)
 }
 
 /**
@@ -117,15 +119,15 @@ function referenceCounts(source: ts.SourceFile, declarationNames: ReadonlySet<ts
 		if (
 			(ts.isPropertyAssignment(node) ||
 				ts.isPropertyDeclaration(node) ||
-				ts.isPropertySignature(node) ||
+				ts.isPropertySignatureDeclaration(node) ||
 				ts.isMethodDeclaration(node) ||
-				ts.isMethodSignature(node) ||
+				ts.isMethodSignatureDeclaration(node) ||
 				ts.isEnumMember(node) ||
-				ts.isGetAccessor(node) ||
-				ts.isSetAccessor(node)) &&
+				ts.isGetAccessorDeclaration(node) ||
+				ts.isSetAccessorDeclaration(node)) &&
 			ts.isIdentifier(node.name)
 		) {
-			ts.forEachChild(node, (child) => {
+			node.forEachChild((child) => {
 				if (child !== node.name) {
 					visit(child)
 				}
@@ -134,7 +136,7 @@ function referenceCounts(source: ts.SourceFile, declarationNames: ReadonlySet<ts
 			return
 		}
 
-		ts.forEachChild(node, visit)
+		node.forEachChild(visit)
 	}
 
 	visit(source)
@@ -144,12 +146,12 @@ function referenceCounts(source: ts.SourceFile, declarationNames: ReadonlySet<ts
 
 function isDynamicImport(
 	node: ts.Node
-): node is ts.CallExpression & { arguments: readonly [ts.StringLiteralLike, ...ts.Expression[]] } {
+): node is ts.CallExpression & { arguments: readonly [ts.StringLiteralLikeNode, ...ts.Expression[]] } {
 	return (
 		ts.isCallExpression(node) &&
 		node.expression.kind === ts.SyntaxKind.ImportKeyword &&
 		node.arguments[0] != null &&
-		ts.isStringLiteralLike(node.arguments[0])
+		ts.isStringLiteralLikeNode(node.arguments[0])
 	)
 }
 
@@ -217,7 +219,7 @@ function isDeclarationName(node: ts.Identifier): boolean {
 	return (
 		(ts.isVariableDeclaration(parent) ||
 			ts.isBindingElement(parent) ||
-			ts.isParameter(parent) ||
+			ts.isParameterDeclaration(parent) ||
 			ts.isFunctionDeclaration(parent) ||
 			ts.isClassDeclaration(parent) ||
 			ts.isInterfaceDeclaration(parent) ||
@@ -251,7 +253,7 @@ function memberAccesses(source: ts.SourceFile): Map<string, { members: Set<strin
 			accesses.set(node.text, access)
 		}
 
-		ts.forEachChild(node, visit)
+		node.forEachChild(visit)
 	}
 
 	visit(source)
@@ -298,7 +300,7 @@ export function moduleFacts(source: ts.SourceFile, resolve: (specifier: string) 
 
 	for (const statement of source.statements) {
 		if (ts.isImportDeclaration(statement)) {
-			if (!ts.isStringLiteralLike(statement.moduleSpecifier)) continue
+			if (!ts.isStringLiteralLikeNode(statement.moduleSpecifier)) continue
 
 			const target = resolve(statement.moduleSpecifier.text)
 			const clause = statement.importClause
@@ -326,7 +328,7 @@ export function moduleFacts(source: ts.SourceFile, resolve: (specifier: string) 
 			const specifier = statement.moduleSpecifier
 
 			if (specifier) {
-				if (!ts.isStringLiteralLike(specifier)) continue
+				if (!ts.isStringLiteralLikeNode(specifier)) continue
 
 				const target = resolve(specifier.text)
 
@@ -477,7 +479,7 @@ export function moduleFacts(source: ts.SourceFile, resolve: (specifier: string) 
 		return name.elements.map((element) => {
 			const property = element.propertyName ?? element.name
 
-			return element.dotDotDotToken || !ts.isIdentifier(property) ? EVERY_EXPORT : property.text
+			return element.dotDotDotToken || !property || !ts.isIdentifier(property) ? EVERY_EXPORT : property.text
 		})
 	}
 
@@ -508,7 +510,13 @@ export function moduleFacts(source: ts.SourceFile, resolve: (specifier: string) 
 			name.elements.forEach((element, index) => {
 				const item = value.elements[index]
 
-				if (ts.isBindingElement(element) && !element.dotDotDotToken && item && !ts.isSpreadElement(item)) {
+				if (
+					ts.isBindingElement(element) &&
+					!element.dotDotDotToken &&
+					element.name &&
+					item &&
+					!ts.isSpreadElement(item)
+				) {
 					bindImports(element.name, item)
 				}
 			})
@@ -521,14 +529,14 @@ export function moduleFacts(source: ts.SourceFile, resolve: (specifier: string) 
 		for (const element of name.elements) {
 			const property = element.propertyName ?? element.name
 
-			if (element.dotDotDotToken || !ts.isIdentifier(property)) continue
+			if (element.dotDotDotToken || !property || !ts.isIdentifier(property)) continue
 
 			const assignment = value.properties.find(
 				(candidate): candidate is ts.PropertyAssignment =>
 					ts.isPropertyAssignment(candidate) && ts.isIdentifier(candidate.name) && candidate.name.text === property.text
 			)
 
-			if (assignment) {
+			if (assignment && element.name) {
 				bindImports(element.name, assignment.initializer)
 			}
 		}
@@ -539,7 +547,7 @@ export function moduleFacts(source: ts.SourceFile, resolve: (specifier: string) 
 			bindImports(node.name, node.initializer)
 		}
 
-		ts.forEachChild(node, bindVisit)
+		node.forEachChild(bindVisit)
 	}
 
 	bindVisit(source)
@@ -554,7 +562,7 @@ export function moduleFacts(source: ts.SourceFile, resolve: (specifier: string) 
 		} else if (
 			ts.isImportTypeNode(node) &&
 			ts.isLiteralTypeNode(node.argument) &&
-			ts.isStringLiteralLike(node.argument.literal)
+			ts.isStringLiteralLikeNode(node.argument.literal)
 		) {
 			const target = resolve(node.argument.literal.text)
 			const qualifier = node.qualifier
@@ -565,7 +573,7 @@ export function moduleFacts(source: ts.SourceFile, resolve: (specifier: string) 
 			}
 		}
 
-		ts.forEachChild(node, visit)
+		node.forEachChild(visit)
 	}
 
 	visit(source)

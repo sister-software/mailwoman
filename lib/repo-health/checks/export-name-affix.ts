@@ -19,7 +19,7 @@
  */
 
 import { relative } from "path-ts"
-import ts from "typescript"
+import * as ts from "typescript/ast"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck, type RepoContext } from "#repo-health/check"
 import { parseContextSource, readContextSources } from "#repo-health/context"
@@ -95,7 +95,7 @@ function exportedFunctionSites(file: string, source: ts.SourceFile): ExportSite[
 	for (const statement of source.statements) {
 		if (!ts.isFunctionDeclaration(statement) || !statement.name) continue
 
-		if (!(ts.getModifiers(statement) ?? []).some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)) continue
+		if (!(statement.getModifiers() ?? []).some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)) continue
 
 		const leading = ts.getLeadingCommentRanges(text, statement.getFullStart()) ?? []
 

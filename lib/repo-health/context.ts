@@ -17,9 +17,10 @@ import { repoRootPath } from "@mailwoman/core/paths"
 import { trackedFiles } from "@mailwoman/core/repo/git"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 import { parallelMap } from "spliterator"
-import ts from "typescript"
+import * as ts from "typescript/ast"
 
 import type { RepoContext } from "#repo-health/check"
+import { parseTypeScriptSource } from "#repo-health/ts-ast"
 
 /**
  * A `RepoContext` for the checkout at `repoRoot`.
@@ -153,7 +154,7 @@ export async function parseContextSource(
 	let source = byPath.get(key)
 
 	if (!source) {
-		source = ts.createSourceFile(key, text, ts.ScriptTarget.Latest, setParentNodes, scriptKind)
+		source = parseTypeScriptSource(key, text, scriptKind)
 		byPath.set(key, source)
 	}
 

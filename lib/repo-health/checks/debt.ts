@@ -15,7 +15,7 @@ import { repoRootPath } from "@mailwoman/core/paths"
 import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
 import { relative, resolvePath } from "path-ts"
 import { TextSpliterator } from "spliterator"
-import ts from "typescript"
+import * as ts from "typescript/ast"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck, type RepoContext } from "#repo-health/check"
 import { findDanglingLinks } from "#repo-health/checks/doc-link-targets"
@@ -389,7 +389,7 @@ function visit(
 			noteNode(ledger, "filterBoolean", source, node)
 		}
 
-		ts.forEachChild(node, walk)
+		node.forEachChild(walk)
 	}
 
 	walk(source)

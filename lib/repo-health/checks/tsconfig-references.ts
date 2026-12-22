@@ -17,12 +17,11 @@ import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
 import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
 import { escapeRegExp } from "@mailwoman/core/strings/regexp"
 import { dirname, relative, resolvePath } from "path-ts"
-import ts from "typescript"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck, type RepoContext } from "#repo-health/check"
 import { type CompileScope, tsconfigGlob } from "#repo-health/checks/manifest-targets"
 import { parseContextSource, readContextSource, readContextSources } from "#repo-health/context"
-import { moduleSpecifiers } from "#repo-health/ts-ast"
+import { moduleSpecifiers, parseTypeScriptConfigText } from "#repo-health/ts-ast"
 
 const TYPESCRIPT_SOURCE_PATTERN = /\.(?:ts|tsx|mts|cts)$/u
 const DECLARATION_PATTERN = /\.d\.(?:ts|mts|cts)$/u
@@ -70,7 +69,7 @@ async function loadProjectGraph(context: RepoContext, diagnostics: Diagnostic[])
 
 		const absolutePath = resolvePath(context.repoRoot, configPath)
 		const text = await readContextSource(context, configPath)
-		const parsed = ts.parseConfigFileTextToJson(absolutePath, text)
+		const parsed = parseTypeScriptConfigText(absolutePath, text)
 		const raw = (parsed.config ?? {}) as ParsedConfig
 		const scope: CompileScope = {}
 

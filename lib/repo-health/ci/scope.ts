@@ -16,12 +16,13 @@ import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
 import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
 import { dirname, isAbsolute, join, relative, resolvePath } from "path-ts"
-import ts from "typescript"
+import * as ts from "typescript/ast"
 
 import { declaresDataRunner } from "#repo-health/ci/data-runner"
 import type { ManifestDiffMap } from "#repo-health/ci/manifest-diff"
 import { isTestSource, type RuntimeReads, summarizeRuntimeReads } from "#repo-health/ci/runtime-reads"
 import { readImportedPaths } from "#repo-health/effects/census"
+import { parseTypeScriptSource } from "#repo-health/ts-ast"
 
 /**
  * A workspace records the dependencies used to select its consumers.
@@ -249,12 +250,7 @@ export async function readCIWorkspaces(repoRoot: string, files: readonly string[
 			for (let file = queue.shift(); file; file = queue.shift()) {
 				const owner = workspaceForFile(file, workspaces)!
 
-				const source = ts.createSourceFile(
-					file,
-					await readLocalTextFile(resolvePath(repoRoot, file)),
-					ts.ScriptTarget.Latest,
-					true
-				)
+				const source = parseTypeScriptSource(file, await readLocalTextFile(resolvePath(repoRoot, file)))
 
 				const declaredLoads = new Set<string>()
 
@@ -312,7 +308,7 @@ export async function readCIWorkspaces(repoRoot: string, files: readonly string[
 						}
 					}
 
-					ts.forEachChild(node, visit)
+					node.forEachChild(visit)
 				}
 
 				visit(source)

@@ -40,6 +40,6 @@
 		"puppeteer-extra-plugin-stealth": "2.11.2"
 	},
 	"devDependencies": {
-		"@types/node": "^26.6.11"
+		"@types/node": "^26.6.12"
 	}
 }

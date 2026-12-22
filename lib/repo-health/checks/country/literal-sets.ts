@@ -21,7 +21,7 @@
 
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { relative, resolvePath } from "path-ts"
-import ts from "typescript"
+import * as ts from "typescript/ast"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"
 import {
@@ -33,6 +33,7 @@ import {
 	MIN_COLLECTION_CODES,
 } from "#repo-health/checks/country/branches"
 import { trackedSourcePaths } from "#repo-health/tracked-sources"
+import { parseTypeScriptSource } from "#repo-health/ts-ast"
 
 /**
  * The module that defines `CountrySet` and so may cast to it.
@@ -85,7 +86,7 @@ export function findCountryLiteralSets(files: ReadonlyArray<{ file: string; text
 
 		// A `.ts` module parsed as TSX reads a generic arrow function as an element and loses the rest of the file.
 		const scriptKind = file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS
-		const source = ts.createSourceFile(file, text, ts.ScriptTarget.ESNext, true, scriptKind)
+		const source = parseTypeScriptSource(file, text, scriptKind)
 
 		const report = (node: ts.Node, kind: CountryLiteralSet["kind"], label: string): void => {
 			if (isMarkedCountryBranch(source, node)) return
@@ -125,7 +126,7 @@ export function findCountryLiteralSets(files: ReadonlyArray<{ file: string; text
 
 			if (
 				file !== SETS_MODULE &&
-				(ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) &&
+				(ts.isAsExpression(node) || ts.isTypeAssertion(node)) &&
 				isCountrySetType(node.type)
 			) {
 				report(node, "cast", node.getText(source).replaceAll(/\s+/gu, " "))

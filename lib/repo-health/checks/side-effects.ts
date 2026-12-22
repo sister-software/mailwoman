@@ -20,12 +20,13 @@ import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
 import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
 import { resolvePath } from "path-ts"
-import ts from "typescript"
+import * as ts from "typescript/ast"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"
 import { tsconfigGlob } from "#repo-health/checks/manifest-targets"
 import { isTestSource } from "#repo-health/ci/runtime-reads"
 import { bindSourceScope, type FileScope } from "#repo-health/effects/resolve"
+import { parseTypeScriptSource } from "#repo-health/ts-ast"
 
 /**
  * The source roots a workspace keeps exported code under.
@@ -205,7 +206,7 @@ export function importTimeEffects(source: ts.SourceFile, file: string): ImportTi
 			}
 		}
 
-		ts.forEachChild(node, visit)
+		node.forEachChild(visit)
 	}
 
 	const own = moduleScopeNames(source)
@@ -272,7 +273,7 @@ export function pureAnnotatedEffects(source: ts.SourceFile, file: string): Impor
 			}
 		}
 
-		ts.forEachChild(node, visit)
+		node.forEachChild(visit)
 	}
 
 	visit(source)
@@ -356,7 +357,7 @@ export const sideEffectsCheck: RepoCheck = {
 				// The other sources of an undeclaring workspace are most of the tree.
 				if (!annotated && !audited) continue
 
-				const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
+				const source = parseTypeScriptSource(file, text)
 
 				if (annotated) {
 					for (const found of pureAnnotatedEffects(source, file)) {

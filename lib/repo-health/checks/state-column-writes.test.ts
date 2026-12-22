@@ -1,15 +1,15 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import ts from "typescript"
 import { describe, expect, it } from "vitest"
 
 import { stateColumnWritesCheck, uncomparedStateWrites } from "#repo-health/checks/state-column-writes"
 import { collectRepoContext } from "#repo-health/index"
 import { plantFixtureRepository } from "#repo-health/test/fixture-repository"
+import { parseTypeScriptSource } from "#repo-health/ts-ast"
 
 function writesIn(text: string) {
-	return uncomparedStateWrites(ts.createSourceFile("probe.ts", text, ts.ScriptTarget.Latest, true))
+	return uncomparedStateWrites(parseTypeScriptSource("probe.ts", text))
 }
 
 describe("uncomparedStateWrites", () => {

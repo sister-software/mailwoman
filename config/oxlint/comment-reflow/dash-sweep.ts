@@ -17,7 +17,10 @@ import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { cliArguments } from "@mailwoman/core/scripting/arguments"
 import { runCLICommand } from "@mailwoman/core/scripting/command"
-import ts from "typescript"
+import * as ts from "typescript/ast"
+import { API } from "typescript/sync"
+
+let parserAPI: API | null = null
 
 const FINITE =
 	/\b(is|are|was|were|be|been|has|have|had|does|do|did|will|would|can|could|should|must|makes?|leaves?|reads?|names?|holds?|keeps?|gives?|takes?|means?|stays?|comes?|goes?|sits?|carries|carry|returns?|fires?|fails?|needs?|wants?|uses?|writes?|reports?|answers?|drops?|adds?|counts?|costs?|buys?|pays?|prefers?|refuses?|never|only|already|still)\b/i
@@ -300,12 +303,14 @@ function liftTagSentence(body: readonly string[], tags: readonly string[]) {
  */
 function literalSpans(source: string, fileName: string): Array<[number, number]> {
 	const kind = fileName.endsWith("tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS
-	const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, kind)
+	parserAPI ??= new API()
+	using retained = parserAPI.createSourceFile(fileName, source, { scriptKind: kind })
+	const file = retained.sourceFile
 	const spans: Array<[number, number]> = []
 
 	const visit = (node: ts.Node): void => {
 		if (
-			ts.isStringLiteralLike(node) ||
+			ts.isStringLiteralLikeNode(node) ||
 			ts.isTemplateExpression(node) ||
 			ts.isTaggedTemplateExpression(node) ||
 			ts.isRegularExpressionLiteral(node)
@@ -315,10 +320,10 @@ function literalSpans(source: string, fileName: string): Array<[number, number]>
 			return
 		}
 
-		ts.forEachChild(node, visit)
+		node.forEachChild(visit)
 	}
 
-	ts.forEachChild(file, visit)
+	file.forEachChild(visit)
 
 	return spans
 }
