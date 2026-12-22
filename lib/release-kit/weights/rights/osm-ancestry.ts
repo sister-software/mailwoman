@@ -23,7 +23,7 @@
 
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import type { EffectiveSourceRecord, EffectiveTrainingManifest } from "@mailwoman/corpus/source-register"
+import type { EffectiveSourceRecord, EffectiveTrainingManifest } from "@mailwoman/source-register"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 
 import type { AttributionRecord, WeightsRightsRecord } from "#release-kit/weights/rights/record"

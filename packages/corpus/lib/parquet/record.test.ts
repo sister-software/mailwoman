@@ -10,9 +10,10 @@ import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { makeDirectories, removeFile, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { gitSync } from "@mailwoman/core/repo/git"
+import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { committedRowLicenses } from "@mailwoman/source-register/row-license"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
-import { escapeSQLString, openDuckDB } from "#parquet/duckdb"
 import { readParquetRows } from "#parquet/readers"
 import {
 	addToTally,
@@ -29,7 +30,6 @@ import {
 } from "#parquet/record"
 import { rowToParquet } from "#parquet/schema"
 import { writeParquetFile, writeParquetSplits } from "#parquet/writers"
-import { committedRowLicenses } from "#source-register/row-license"
 import { type LabeledRow, SurfaceOrigin } from "#types"
 
 let scratch: TemporaryDirectory

@@ -12,7 +12,7 @@ Botswana signed a K-Address cooperation MOU with South Korea's Ministry of the I
 
 ## Sovereign `build-local` ingestion and addressing regimes
 
-In-country operators and Botswana agencies may parse local ISO 19160-1 and K-Address CSV or GeoJSON extracts through `packages/corpus/lib/k-address/` at layer tier `build-local` or `private` without bundling non-open coordinates into `shipped` artifacts and with zero dependency on South Korean Juso files.
+In-country operators and Botswana agencies may parse local ISO 19160-1 and K-Address CSV or GeoJSON extracts through `packages/corpus/sdk/k-address/` at layer tier `build-local` or `private` without bundling non-open coordinates into `shipped` artifacts and with zero dependency on South Korean Juso files.
 
 Botswana operates a dual addressing regime documented in the UPU S42 Standardized Address Format Description (`bwaEn.pdf`, approved `2014-11`, sha256 `a70cb45bee8574bbe50dee7ae03f24ac4da4140dc49e802579678b0b6a26479c`) and UPU Postal Addressing Systems description (`bwaEn.pdf`, `2004-9`, sha256 `6409e4792a773e2bfabe6ccd9927e2816420e380873632788a6b9b4868f3e666`): legacy plot-number-first and ward addressing (`Plot 74770`, `Portion 1`, `Gaborone`) alongside ISO 19160-1 road-name and building-number addressing (`7 Zanzibar Street, Block 9, Gaborone`). Botswana operates no postcode.
 

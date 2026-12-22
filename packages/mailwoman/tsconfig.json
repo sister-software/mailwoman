@@ -36,7 +36,7 @@
 		{ "path": "../flood/sdk" },
 		{ "path": "../geographic-model" },
 		{ "path": "../resolver" },
-		{ "path": "../corpus" },
+		{ "path": "../source-register" },
 		{ "path": "../kind-classifier" },
 		{ "path": "../locale-hint" },
 		{ "path": "../match" },

@@ -39,8 +39,8 @@ import { snapshotSourceDirectory } from "@mailwoman/core/data-root"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { gbOSOpenCanonicalRowsPath } from "@mailwoman/corpus/gb/adapters/os-open/adapter"
-import { escapeSQLString, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
+import { gbOSOpenCanonicalRowsPath } from "@mailwoman/corpus/sdk/gb/adapters/os-open/adapter"
+import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import {
 	normalizeStreetForKeyLocale,
 	parseStreetLocale,

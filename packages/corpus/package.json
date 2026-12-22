@@ -23,7 +23,11 @@
 		"directory": "packages/corpus"
 	},
 	"files": [
-		"data/**",
+		"data/builds/**",
+		"data/region-slot-second-level.json",
+		"data/reviewed-ve-postcode-tuples.json",
+		"data/sub-venue-lexicon.json",
+		"data/wof-refuted-parents.json",
 		"out/**/*.js",
 		"out/**/*.js.map",
 		"out/**/*.d.ts",
@@ -32,37 +36,23 @@
 		"README.*.md",
 		"lib/**/*.ts",
 		"lib/**/*.tsx",
+		"sdk/**/*.ts",
+		"tools/**/*.ts",
+		"tools/lint-rules.json",
 		"!**/*.test.ts",
 		"!**/*.test.tsx"
 	],
 	"type": "module",
 	"imports": {
-		"#build": {
-			"types": "./out/build.d.ts",
-			"node": "./lib/build.ts",
-			"default": "./out/build.js"
+		"#sdk/*": {
+			"types": "./out/sdk/*.d.ts",
+			"node": "./sdk/*.ts",
+			"default": "./out/sdk/*.js"
 		},
-		"#runner": {
-			"types": "./out/runner.d.ts",
-			"node": "./lib/runner.ts",
-			"default": "./out/runner.js"
-		},
-		"#synthesizers/utils": {
-			"types": "./out/synthesizers/utils.d.ts",
-			"node": "./lib/synthesizers/utils.ts",
-			"default": "./out/synthesizers/utils.js"
-		},
-		"#test-kit": "./lib/test-kit.ts",
-		"#test-kit/corpus-recipe": "./lib/test-kit/corpus-recipe.ts",
-		"#types": {
-			"types": "./out/types.d.ts",
-			"node": "./lib/types.ts",
-			"default": "./out/types.js"
-		},
-		"#utils": {
-			"types": "./out/utils.d.ts",
-			"node": "./lib/utils.ts",
-			"default": "./out/utils.js"
+		"#tools/*": {
+			"types": "./out/tools/*.d.ts",
+			"node": "./tools/*.ts",
+			"default": "./out/tools/*.js"
 		},
 		"#*": {
 			"types": "./out/*.d.ts",
@@ -78,6 +68,16 @@
 			"default": "./out/index.js"
 		},
 		"./data/*": "./data/*",
+		"./sdk/*": {
+			"types": "./out/sdk/*.d.ts",
+			"node": "./sdk/*.ts",
+			"default": "./out/sdk/*.js"
+		},
+		"./tools/*": {
+			"types": "./out/tools/*.d.ts",
+			"node": "./tools/*.ts",
+			"default": "./out/tools/*.js"
+		},
 		"./*": {
 			"types": "./out/*.d.ts",
 			"node": "./lib/*.ts",
@@ -93,7 +93,7 @@
 		"@mailwoman/codex": "workspace:*",
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/dictionaries": "workspace:*",
-		"@mailwoman/evidence": "workspace:*",
+		"@mailwoman/duckdb": "workspace:*",
 		"@mailwoman/gazetteer": "workspace:*",
 		"@mailwoman/license": "workspace:*",
 		"@mailwoman/logger": "workspace:*",
@@ -104,6 +104,7 @@
 		"@mailwoman/record": "workspace:*",
 		"@mailwoman/resolver": "workspace:*",
 		"@mailwoman/resolver-wof-sqlite": "workspace:*",
+		"@mailwoman/source-register": "workspace:*",
 		"@mailwoman/spatial": "workspace:*",
 		"@mailwoman/sqlite": "workspace:*",
 		"@mailwoman/tiger": "workspace:*",

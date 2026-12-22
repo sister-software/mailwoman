@@ -24,8 +24,8 @@ import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import { GEONAMES_POSTAL_COLUMNS } from "@mailwoman/corpus/adapters/geonames/postal/adapter"
-import { COUNTRY_DISPLAY_NAME } from "@mailwoman/corpus/adapters/wof/json-rows"
+import { GEONAMES_POSTAL_COLUMNS } from "@mailwoman/corpus/sdk/adapters/geonames/postal/adapter"
+import { COUNTRY_DISPLAY_NAME } from "@mailwoman/corpus/sdk/adapters/wof/json-rows"
 import { POSTCODE_CONVENTIONS } from "@mailwoman/corpus/tools/postcode/triples"
 import {
 	type FormerDivisionRecord,

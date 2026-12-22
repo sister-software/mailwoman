@@ -7,16 +7,16 @@
  */
 
 import { actionOperations, LicenseAction } from "@mailwoman/license/actions"
-
 import {
 	createSourceRightsAdmission,
 	readCorpusSourceInputs,
 	SourceRightsError,
 	type CorpusSourceInputs,
 	type SourceRightsRecord,
-} from "#source-register/corpus-inputs"
-import { readAddressSourceRegister } from "#source-register/register"
-import type { AddressSourceRegister } from "#source-register/types"
+} from "@mailwoman/source-register/corpus-inputs"
+import { readAddressSourceRegister } from "@mailwoman/source-register/register"
+import type { AddressSourceRegister } from "@mailwoman/source-register/types"
+
 import { trainingCorpusVersion } from "#training/config/load"
 import type { TrainingConfig } from "#training/config/schema"
 

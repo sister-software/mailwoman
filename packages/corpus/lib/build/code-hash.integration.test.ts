@@ -14,10 +14,10 @@ import { createSymbolicLink, writeLocalJSONFile, writeLocalTextFile } from "@mai
 import { repoRootPath } from "@mailwoman/core/paths"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
-import { osmAdapter } from "#adapters/osm/adapter"
-import { wofAdminAdapter } from "#adapters/wof/admin/json/adapter"
 import { adapterModules, cruiseModuleGraph, moduleGraphHashes, reachableModules } from "#build/code-hash"
-import { banAdapter } from "#fr/adapters/ban/adapter"
+import { osmAdapter } from "#sdk/adapters/osm/adapter"
+import { wofAdminAdapter } from "#sdk/adapters/wof/admin/json/adapter"
+import { banAdapter } from "#sdk/fr/adapters/ban/adapter"
 
 let scratch: TemporaryDirectory
 let root: string
@@ -153,8 +153,8 @@ describe("adapterModules", { timeout: 30_000 }, () => {
 	it("keeps each adapter out of another source's reach, the OSM adapter included", async () => {
 		const modules = await adapterModules([banAdapter, wofAdminAdapter, osmAdapter])
 
-		expect(modules.get("ban")).toBe("packages/corpus/lib/fr/adapters/ban/adapter.ts")
-		expect(modules.get("osm")).toBe("packages/corpus/lib/adapters/osm/adapter.ts")
+		expect(modules.get("ban")).toBe("packages/corpus/sdk/fr/adapters/ban/adapter.ts")
+		expect(modules.get("osm")).toBe("packages/corpus/sdk/adapters/osm/adapter.ts")
 
 		const build = "packages/corpus/lib/build.ts"
 		const graph = await cruiseModuleGraph([build, ...modules.values()], repoRootPath())

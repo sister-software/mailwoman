@@ -11,7 +11,7 @@
 # lags). Class-weight B/I-country stays at 2.0 (shipped model had 2.0 and country was 0% → the gap was
 # data). Everything else held — v0.9.3 recipe (anchor on, self-cond on, region-tail German), seed 42.
 #
-# the recipe output (the country-balanced recipe, `packages/corpus/lib/recipes/country-balanced.ts`, 50k): breadth (OA skeletons + varied ISO country forms
+# the recipe output (the country-balanced recipe, `packages/corpus/tools/recipes/country-balanced.ts`, 50k): breadth (OA skeletons + varied ISO country forms
 # + ~25% absent) + homograph contrast (~26%: Georgia/Jordan/Lebanon/Mexico/Peru/Turkey both as
 # country [foreign city] and as US region/locality [US ZIP]) + code-as-region negatives (~10%:
 # CA/GA/IN/MA/PA/AL). The contrast is the signal the over-firing v0.9.9 recipe output lacked.

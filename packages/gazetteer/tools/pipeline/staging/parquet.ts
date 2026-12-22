@@ -9,7 +9,7 @@
  */
 
 import { sortedGlob } from "@mailwoman/core/fs/readers"
-import { type DuckDBConnection, type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
+import { type DuckDBConnection, type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import type {
 	StagingAddressRow,
 	StagingFeatureRow,

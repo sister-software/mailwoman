@@ -2,7 +2,7 @@
 # and value is that config's except these:
 #
 # 1. `data.corpus_dir` is the v0.8.17 overlay: the v0.8.15 retention re-split with `wikidata-vital-places` rendered by
-#    `packages/corpus/lib/tools/vital-places.run.ts`, 222,471 `venue` rows for 17,876 entities. It leaves out the 385
+#    `packages/corpus/tools/vital-places.run.ts`, 222,471 `venue` rows for 17,876 entities. It leaves out the 385
 #    places whose class descends from road (`Q34442`) or street (`Q79007`), decides the place verdict per class, and
 #    stamps the `wikidata` register. 374 entities are held out by QID hash, the famous-places entities exempt.
 # 2. `data.source_reps` gives `wikidata-vital-places` 0.4, half of v8.6.0's 0.8. v8.6.0 regressed 119 of the 1,292

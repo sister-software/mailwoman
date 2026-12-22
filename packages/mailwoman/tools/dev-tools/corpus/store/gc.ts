@@ -17,7 +17,7 @@
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
 import { corpusDirectoryName } from "@mailwoman/corpus/directory"
-import { baseManifestFiles, localManifestFilePath } from "@mailwoman/corpus/tools/overlay/manifest"
+import { baseManifestFiles, localManifestFilePath } from "@mailwoman/corpus/overlay/manifest"
 import { dirname, type PathBuilderLike, resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

@@ -46,7 +46,7 @@ import { APIClient } from "@mailwoman/core/api"
 import { openReadStream, openWriteStream } from "@mailwoman/core/fs/streams"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { inspireGMLChunks } from "@mailwoman/corpus/inspire/archive"
+import { inspireGMLChunks } from "@mailwoman/corpus/sdk/inspire/archive"
 import { basename } from "path-ts"
 
 /**

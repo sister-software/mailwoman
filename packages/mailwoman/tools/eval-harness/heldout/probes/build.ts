@@ -28,8 +28,8 @@ import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { canonicalJSON } from "@mailwoman/core/values/json"
 import { recordIDSQL } from "@mailwoman/corpus/adapters/record-id"
-import { type DisposableDuckDB, type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
-import { baseManifestFiles } from "@mailwoman/corpus/tools/overlay/manifest"
+import { baseManifestFiles } from "@mailwoman/corpus/overlay/manifest"
+import { type DisposableDuckDB, type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { resolvePath } from "path-ts"
 
 import {

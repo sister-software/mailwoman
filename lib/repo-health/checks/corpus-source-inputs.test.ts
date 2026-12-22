@@ -24,7 +24,10 @@ describe("corpusSourceInputsCheck", () => {
 
 		const diagnostics = await corpusSourceInputsCheck.run(context)
 
-		expect(diagnostics.map((diagnostic) => diagnostic.file)).toEqual(["packages/corpus/data/corpus-source-inputs.json"])
+		expect(diagnostics.map((diagnostic) => diagnostic.file)).toEqual([
+			"packages/source-register/data/corpus-source-inputs.json",
+		])
+
 		expect(diagnostics[0]!.message).toContain(UNMAPPED)
 	})
 

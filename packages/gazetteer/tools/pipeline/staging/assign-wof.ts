@@ -25,7 +25,7 @@ import {
 	type DuckDBLimits,
 	escapeSQLString,
 	openDuckDB,
-} from "@mailwoman/corpus/parquet/duckdb"
+} from "@mailwoman/duckdb"
 import type { StagingKind } from "@mailwoman/osm/tools/staging/types"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { PathBuilder, type PathBuilderLike } from "path-ts"

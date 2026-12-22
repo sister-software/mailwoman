@@ -28,12 +28,12 @@
 import type { CountrySet } from "@mailwoman/codex/country/sets"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { recordIDSQL } from "@mailwoman/corpus/adapters/record-id"
-import { type DisposableDuckDB, type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
+import type { CorpusDeletion } from "@mailwoman/corpus/overlay/deletions"
+import { baseManifestFiles, localManifestFilePath } from "@mailwoman/corpus/overlay/manifest"
 import { parquetColumnNames } from "@mailwoman/corpus/parquet/readers"
 import { normalizeDuckDBValue } from "@mailwoman/corpus/parquet/streams"
-import type { CorpusDeletion } from "@mailwoman/corpus/tools/overlay/deletions"
-import { baseManifestFiles, localManifestFilePath } from "@mailwoman/corpus/tools/overlay/manifest"
 import { stageTrainRows, type TrainManifestFile } from "@mailwoman/corpus/tools/support-index"
+import { type DisposableDuckDB, type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 
 import {
 	gazetteerSourceSQL,

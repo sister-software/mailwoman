@@ -127,7 +127,7 @@ const COUNTRY_LICENSES = new Map<string, OvertureCountryLicense>([
 			// BAG (Basisregistratie Adressen en Gebouwen) published by Kadaster through PDOK / NGR.
 			evidence: [
 				"Overture attribution page, Netherlands entry: BAG via PDOK / NGR under CC0 1.0",
-				"Kadaster INSPIRE Addresses ATOM feed via PDOK (packages/corpus/lib/nl/adapters/kadaster/adapter.ts): CC0-1.0",
+				"Kadaster INSPIRE Addresses ATOM feed via PDOK (packages/corpus/sdk/nl/adapters/kadaster/adapter.ts): CC0-1.0",
 			],
 			register: "OpenAddresses/NGR",
 		},

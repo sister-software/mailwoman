@@ -27,7 +27,7 @@ import {
 	SYNTHETIC_ID_RANGES,
 } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
-import { type DisposableDuckDB, escapeSQLString, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
+import { type DisposableDuckDB, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { parallelMap } from "spliterator"
 import { Globerator } from "spliterator/node/fs"

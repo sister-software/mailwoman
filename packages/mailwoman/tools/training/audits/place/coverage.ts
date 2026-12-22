@@ -23,17 +23,16 @@ import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { isFile } from "@mailwoman/core/fs/readers/stat"
 import { parseJSONStrict } from "@mailwoman/core/values/json"
 import { recordIDSQL } from "@mailwoman/corpus/adapters/record-id"
+import type { CorpusDeletion } from "@mailwoman/corpus/overlay/deletions"
+import { baseManifestFiles, localManifestFilePath } from "@mailwoman/corpus/overlay/manifest"
+import { parquetColumnNames } from "@mailwoman/corpus/parquet/readers"
 import {
 	placetypeToTag,
 	rendersWOFAdminPlace,
 	variantsFor,
 	WOF_NO_COUNTRY,
-} from "@mailwoman/corpus/adapters/wof/admin/json/adapter"
-import { COUNTRY_DISPLAY_NAME, renderHierarchy } from "@mailwoman/corpus/adapters/wof/json-rows"
-import { type DisposableDuckDB, type DuckDBLimits, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
-import { parquetColumnNames } from "@mailwoman/corpus/parquet/readers"
-import type { CorpusDeletion } from "@mailwoman/corpus/tools/overlay/deletions"
-import { baseManifestFiles, localManifestFilePath } from "@mailwoman/corpus/tools/overlay/manifest"
+} from "@mailwoman/corpus/sdk/adapters/wof/admin/json/adapter"
+import { COUNTRY_DISPLAY_NAME, renderHierarchy } from "@mailwoman/corpus/sdk/adapters/wof/json-rows"
 import { stageTrainRows, type TrainManifestFile } from "@mailwoman/corpus/tools/support-index"
 import type { TrainingConfig } from "@mailwoman/corpus/training/config/schema"
 import {
@@ -44,6 +43,7 @@ import {
 	type WOFFeature,
 	type WOFRecord,
 } from "@mailwoman/corpus/utils/wof-json"
+import { type DisposableDuckDB, type DuckDBLimits, openDuckDB } from "@mailwoman/duckdb"
 import {
 	openWOFRecordStoreReader,
 	refreshWOFRecordStore,

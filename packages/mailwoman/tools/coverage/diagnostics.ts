@@ -9,7 +9,7 @@
 
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { allRows } from "@mailwoman/core/utils"
-import { type AddressSourceRegister, BackboneState } from "@mailwoman/corpus/source-register"
+import { type AddressSourceRegister, BackboneState } from "@mailwoman/source-register"
 import { LicenseReviewState } from "@mailwoman/license/decision"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { type PathBuilderLike, resolvePathBuilder } from "path-ts"

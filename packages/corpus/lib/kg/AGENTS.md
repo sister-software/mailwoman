@@ -12,7 +12,7 @@ Kyrgyzstan holds a K-Address cooperation agreement with South Korea's Ministry o
 
 ## Sovereign `build-local` ingestion and addressing regimes
 
-In-country operators and Kyrgyz agencies may parse local ISO 19160-1 and K-Address CSV or GeoJSON extracts through `packages/corpus/lib/k-address/` at layer tier `build-local` or `private` without bundling non-open coordinates into `shipped` artifacts and with zero dependency on South Korean Juso files.
+In-country operators and Kyrgyz agencies may parse local ISO 19160-1 and K-Address CSV or GeoJSON extracts through `packages/corpus/sdk/k-address/` at layer tier `build-local` or `private` without bundling non-open coordinates into `shipped` artifacts and with zero dependency on South Korean Juso files.
 
 Kyrgyzstan operates a dual addressing regime documented in the UPU Postal Addressing Systems description (`kgzEn.pdf`, `2019-3`, sha256 `3bbe1f5f962162e0f42d6ab65f66ad6327e468aeec167be351a2b9d16d655ddd`): legacy microdistrict (`микрорайон` / `кичи район`), street (`көчө` / `улица`), building, apartment, and oblast addressing in Kyrgyz and Russian Cyrillic (`Cyrl`) alongside ISO 19160-1 road-name and building-number addressing (`193, Avenue Chuy, apt. 28`, `720001 BISHKEK`). Kyrgyzstan uses six-digit postcodes printed before the locality.
 

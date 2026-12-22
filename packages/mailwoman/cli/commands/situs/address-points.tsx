@@ -11,10 +11,10 @@ import { OVERTURE_ADDRESSES_RELEASE } from "@mailwoman/core/asset/overture-pins"
 import { allKeyed } from "@mailwoman/core/async/promises"
 import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { CommandError } from "@mailwoman/core/scripting/command"
-import { EXCLUDE_SHARE_ALIKE_SOURCES, EXCLUDE_UNREAD_SOURCES } from "@mailwoman/corpus/us/address-records/rights"
 import type { LayerSourceExclusion } from "@mailwoman/license/admission"
 import type { AddressSourceTerms } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import type { AddressRecord } from "@mailwoman/resolver-wof-sqlite/address/record"
+import { EXCLUDE_SHARE_ALIKE_SOURCES, EXCLUDE_UNREAD_SOURCES } from "@mailwoman/source-register/us/rights"
 import { basename, dirname, resolvePath } from "path-ts"
 
 import {
@@ -495,7 +495,7 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 				rights: { readUSAddressSourceAdmission },
 				admission: { createSourceAdmitter },
 			} = await allKeyed({
-				rights: import("@mailwoman/corpus/us/address-records/rights"),
+				rights: import("@mailwoman/source-register/us/rights"),
 				admission: import("@mailwoman/license/admission"),
 			})
 

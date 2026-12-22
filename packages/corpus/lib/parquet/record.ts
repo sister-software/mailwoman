@@ -28,19 +28,18 @@ import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { gitHead, workingTreeStatus } from "@mailwoman/core/repo/git"
 import { canonicalJSON } from "@mailwoman/core/values/json"
 import { isPresent } from "@mailwoman/core/values/objects"
-import { basename, dirname, type PathBuilderLike, resolvePath } from "path-ts"
-import { AsyncSequence } from "spliterator"
-import { Globerator } from "spliterator/node/fs"
-
-import { escapeSQLString, openDuckDB } from "#parquet/duckdb"
+import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import {
 	type CorpusSourceInput,
 	type CorpusSourceInputs,
 	type CorpusSourceInputsFile,
 	corpusSourceInputsPath,
 	indexCorpusSourceInputs,
-} from "#source-register/corpus-inputs"
-import { NO_LICENSE_RECORDED } from "#source-register/training-manifest"
+} from "@mailwoman/source-register/corpus-inputs"
+import { NO_LICENSE_RECORDED } from "@mailwoman/source-register/training-manifest"
+import { basename, dirname, type PathBuilderLike, resolvePath } from "path-ts"
+import { AsyncSequence } from "spliterator"
+import { Globerator } from "spliterator/node/fs"
 
 /**
  * The suffix of a parquet file's record path: `data.parquet` is described by `data.RECORD.json`.

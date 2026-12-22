@@ -11,7 +11,6 @@
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { makeDirectories } from "@mailwoman/core/fs/writers"
 import { createLayerManifestTable, LayerFreshnessPolicy, LayerTier, writeLayerManifest } from "@mailwoman/core/layers"
-import { GNAF_ATTRIBUTION, GNAF_LICENSE, GNAF_SOURCE_NAME } from "@mailwoman/corpus/au/adapters/gnaf/source"
 import { ObligationRefusal } from "@mailwoman/license/refusals"
 import {
 	ADDRESS_POINT_COLUMNS,
@@ -28,6 +27,7 @@ import {
 	normalizeStreetForKeyLocale,
 	streetLocaleForCountry,
 } from "@mailwoman/resolver-wof-sqlite/labels/street"
+import { GNAF_ATTRIBUTION, GNAF_LICENSE, GNAF_SOURCE_NAME } from "@mailwoman/source-register/sources/gnaf"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { dirname, resolvePath } from "path-ts"
 import { afterAll, describe, expect, it } from "vitest"

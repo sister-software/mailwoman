@@ -29,7 +29,7 @@
 import { snapshotSourceDirectory } from "@mailwoman/core/data-root"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { escapeSQLString, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
+import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { Globerator } from "spliterator/node/fs"
 
 /**

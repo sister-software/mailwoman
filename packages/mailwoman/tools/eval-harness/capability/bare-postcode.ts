@@ -9,7 +9,10 @@
  */
 
 import { bareBIOTag } from "@mailwoman/codex/component"
-import { BARE_POSTCODE_EVAL_CASES, type BarePostcodeEvalFamily } from "@mailwoman/corpus/recipes/bare/postcode/eval"
+import {
+	BARE_POSTCODE_EVAL_CASES,
+	type BarePostcodeEvalFamily,
+} from "@mailwoman/corpus/tools/recipes/bare/postcode/eval"
 import type { NeuralParseTrace } from "@mailwoman/neural"
 
 import { buildGauntletDeps, type GauntletDepsOptions } from "#tools/eval-harness/gauntlet/harness"

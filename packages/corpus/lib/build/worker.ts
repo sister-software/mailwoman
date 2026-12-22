@@ -20,6 +20,7 @@ import { removePathIfPresent, writeLocalJSONFile } from "@mailwoman/core/fs/writ
 import { cliArguments } from "@mailwoman/core/scripting/arguments"
 import { heapLimitBytes } from "@mailwoman/core/utils/system"
 import type { LicensePolicy } from "@mailwoman/license/policy"
+import { committedRowLicenses } from "@mailwoman/source-register/row-license"
 import { PathBuilder } from "path-ts"
 import { TextSpliterator } from "spliterator"
 
@@ -55,7 +56,6 @@ import {
 	type AdapterPartitionRecord,
 	type AdapterRunManifest,
 } from "#runner"
-import { committedRowLicenses } from "#source-register/row-license"
 import type { AdapterOptions } from "#types"
 import { SPLIT_NAMES, sortLines, type CountryHoldout, type SplitName } from "#utils/split"
 

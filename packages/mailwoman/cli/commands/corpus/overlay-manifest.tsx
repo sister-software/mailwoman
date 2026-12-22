@@ -8,7 +8,7 @@
 import { allKeyed } from "@mailwoman/core/async/promises"
 import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { CommandError } from "@mailwoman/core/scripting/command"
-import type { DuckDBLimits } from "@mailwoman/corpus/parquet/duckdb"
+import type { DuckDBLimits } from "@mailwoman/duckdb"
 
 import {
 	isCorpusVersion,
@@ -106,8 +106,8 @@ const Cmd: CommandComponent<typeof spec> = ({ options }) => {
 			manifest: { assembleOverlayManifest },
 			deletions: { readDeletionRequests },
 		} = await allKeyed({
-			manifest: import("@mailwoman/corpus/tools/overlay/manifest"),
-			deletions: import("@mailwoman/corpus/tools/overlay/deletions"),
+			manifest: import("@mailwoman/corpus/overlay/manifest"),
+			deletions: import("@mailwoman/corpus/overlay/deletions"),
 		})
 
 		const parquets = extractDelimited(options.parquet)
@@ -117,7 +117,7 @@ const Cmd: CommandComponent<typeof spec> = ({ options }) => {
 			attribute: { readSplitAttribute },
 			pathTs: { resolvePath },
 		} = await allKeyed({
-			attribute: import("@mailwoman/corpus/tools/overlay/split/attribute"),
+			attribute: import("@mailwoman/corpus/overlay/split/attribute"),
 			pathTs: import("path-ts"),
 		})
 

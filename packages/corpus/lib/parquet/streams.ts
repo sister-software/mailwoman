@@ -8,9 +8,8 @@
  *   memory. A caller that wants the rows, or only their count, uses `./readers` instead and awaits a value.
  */
 
+import { type DuckDBLimits, escapeSQLIdentifier, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import type { PathBuilderLike } from "path-ts"
-
-import { type DuckDBLimits, escapeSQLIdentifier, escapeSQLString, openDuckDB } from "#parquet/duckdb"
 
 /**
  * DuckDB hands a list column back as `{ items: [...] }`.

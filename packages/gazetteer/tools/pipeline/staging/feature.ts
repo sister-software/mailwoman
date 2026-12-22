@@ -6,7 +6,7 @@
  * (`<collection>.db`) from enriched `kind=feature` Parquet staging partitions.
  */
 
-import type { DuckDBLimits } from "@mailwoman/corpus/parquet/duckdb"
+import type { DuckDBLimits } from "@mailwoman/duckdb"
 import { buildFeatureCollectionDatabase, type FeatureCollectionBuildResult } from "@mailwoman/osm/tools/staging/feature"
 import {
 	extractProvenanceFromStagingManifest,

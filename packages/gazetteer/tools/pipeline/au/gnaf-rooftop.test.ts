@@ -9,8 +9,8 @@
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { LayerManifestState, probeLayerManifest, type layerschemadatabase } from "@mailwoman/core/layers"
-import { GNAF_ATTRIBUTION, GNAF_LICENSE } from "@mailwoman/corpus/au/adapters/gnaf/source"
 import { openAddressLayerLookup } from "@mailwoman/resolver-wof-sqlite/address/keys/open"
+import { GNAF_ATTRIBUTION, GNAF_LICENSE } from "@mailwoman/source-register/sources/gnaf"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { afterAll, describe, expect, it } from "vitest"
 

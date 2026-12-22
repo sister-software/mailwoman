@@ -53,7 +53,7 @@ const GNAFAssemble: CommandComponent<typeof spec> = ({ options }) => {
 	const progress = useStageProgress()
 
 	const state = useCommandTask(async () => {
-		const { assembleGNAF } = await import("@mailwoman/corpus")
+		const { assembleGNAF } = await import("@mailwoman/corpus/sdk/au/adapters/gnaf/assemble")
 
 		return assembleGNAF({
 			standardDir: options.standardDir,

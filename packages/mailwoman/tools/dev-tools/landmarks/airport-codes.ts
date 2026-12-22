@@ -7,7 +7,7 @@
  *   Wikidata publishes this data under CC0.
  */
 
-import type { SPARQLResults } from "@mailwoman/corpus/tools/fetch/wikidata/subvenue"
+import type { SPARQLResults } from "@mailwoman/corpus/sdk/fetch/wikidata/subvenue"
 import { isLandmarkCode } from "@mailwoman/resolver-wof-sqlite/landmark"
 import { landmarkNameKey, type LandmarkNameTable } from "@mailwoman/resolver-wof-sqlite/landmark/rows"
 

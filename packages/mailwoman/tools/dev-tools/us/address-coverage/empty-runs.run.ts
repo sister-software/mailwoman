@@ -21,13 +21,13 @@ import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { cachedRun, type OpenAddressesPlanEntry } from "@mailwoman/corpus/us/address-records/layer"
-import { EXCLUDE_UNREAD_SOURCES, readUSAddressSourceAdmission } from "@mailwoman/corpus/us/address-records/rights"
+import { cachedRun, type OpenAddressesPlanEntry } from "@mailwoman/corpus/sdk/us/address-records/layer"
 import { createSourceAdmitter } from "@mailwoman/license/admission"
 import {
 	addressLayerManifestPath,
 	type AddressLayerCountryManifest,
 } from "@mailwoman/resolver-wof-sqlite/address/keys/layout"
+import { EXCLUDE_UNREAD_SOURCES, readUSAddressSourceAdmission } from "@mailwoman/source-register/us/rights"
 import { dirname, resolvePath } from "path-ts"
 
 const { values } = parseArguments({

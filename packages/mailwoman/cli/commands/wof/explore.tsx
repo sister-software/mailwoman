@@ -51,7 +51,7 @@ const formatComponents = (components: Record<string, string | undefined>): strin
 const ExploreWOF: CommandComponent<typeof spec, [string]> = ({ options, args }) => {
 	const state = useCommandTask(async () => {
 		const { exploreWOFRecord, augmentExploredRow, findWOFFeaturePath, listWOFRepos } =
-			await import("@mailwoman/corpus/adapters/wof/admin/json/explore")
+			await import("@mailwoman/corpus/sdk/adapters/wof/admin/json/explore")
 
 		const lines: string[] = []
 		const query = args[0].trim()

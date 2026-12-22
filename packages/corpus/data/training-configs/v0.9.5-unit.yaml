@@ -34,8 +34,8 @@
 #   de-order-eval.ts (the DE native/intl × anchor 2x2 regression check).
 #
 # corpus: v0.4.4-unit — v0.4.3-de-regiontail base (686 parquet files) + 1 `synth-unit` parquet file (50K). Reproduce:
-#   built by the unit recipe (packages/corpus/lib/recipes/unit.ts) with --output /tmp/unit-train.jsonl --count 50000 --seed 42
-#   built by the unit recipe (packages/corpus/lib/recipes/unit.ts) with --output /tmp/unit-val.jsonl  --golden --count 2000 --seed 99
+#   built by the unit recipe (packages/corpus/tools/recipes/unit.ts) with --output /tmp/unit-train.jsonl --count 50000 --seed 42
+#   built by the unit recipe (packages/corpus/tools/recipes/unit.ts) with --output /tmp/unit-val.jsonl  --golden --count 2000 --seed 99
 #   mailwoman dev jsonl-to-parquet --input /tmp/unit-train.jsonl --out /tmp/part-unit-train.parquet
 #   # assemble overlay manifest (v0.4.3 base + the unit parquet file), then:
 #   # Not `modal volume put`: a mounted container cannot see what it writes, so a run staged that

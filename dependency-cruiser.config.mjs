@@ -82,7 +82,7 @@ const LIBRARY_TOOLS = "^packages/(?:dev-mcp|mcp)/lib/tools(?:/|[.]tsx?$)"
  * They may import any role.
  */
 const TOOLING_PACKAGES =
-	"^packages/(?:dev-mcp|ops-cli|release-kit|release-mcp|repo-health|storage-kit|site-kit|astrogeology|geocode-oracle|corpus)/"
+	"^packages/(?:dev-mcp|ops-cli|release-kit|release-mcp|repo-health|storage-kit|site-kit|astrogeology|geocode-oracle)/"
 
 /**
  * @type {IConfiguration}

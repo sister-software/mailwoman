@@ -10,13 +10,13 @@
  *   `packages/corpus/data/corpus-source-inputs.json`, whose own reader checks each entry against the register.
  */
 
-import { readAddressSourceRegister } from "@mailwoman/corpus/source-register"
-import { readCorpusSourceInputs } from "@mailwoman/corpus/source-register/corpus-inputs"
+import { readAddressSourceRegister } from "@mailwoman/source-register"
+import { readCorpusSourceInputs } from "@mailwoman/source-register/corpus-inputs"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"
 import { declaredSourceNames } from "#repo-health/checks/wire-identifiers"
 
-const TABLE = "packages/corpus/data/corpus-source-inputs.json"
+const TABLE = "packages/source-register/data/corpus-source-inputs.json"
 
 /**
  * The `corpus-source-inputs` check: one error per declared source the table doesn't map.

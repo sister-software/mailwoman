@@ -30,12 +30,12 @@ import {
 	referentialFromPopulation,
 } from "@mailwoman/core/resolver"
 import { recordIDSQL } from "@mailwoman/corpus/adapters/record-id"
-import { type DisposableDuckDB, type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
+import type { CorpusDeletion } from "@mailwoman/corpus/overlay/deletions"
+import { baseManifestFiles, localManifestFilePath } from "@mailwoman/corpus/overlay/manifest"
 import { parquetColumnNames } from "@mailwoman/corpus/parquet/readers"
-import { PLACE_BANDS, type PlaceBand } from "@mailwoman/corpus/recipes/prominent/places"
-import type { CorpusDeletion } from "@mailwoman/corpus/tools/overlay/deletions"
-import { baseManifestFiles, localManifestFilePath } from "@mailwoman/corpus/tools/overlay/manifest"
+import { PLACE_BANDS, type PlaceBand } from "@mailwoman/corpus/tools/recipes/prominent/places"
 import { foldSurfaceSQL, stageTrainRows, type TrainManifestFile } from "@mailwoman/corpus/tools/support-index"
+import { type DisposableDuckDB, type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { isPostalLocalityPair, readPostalPoints } from "@mailwoman/gazetteer/tools/pipeline/pair/postal-children"
 import { normalizeFSTToken } from "@mailwoman/neural/prior/fst"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
@@ -886,7 +886,7 @@ async function scanListedRows(
 	rowFilter: string,
 	groupOf: (file: TrainManifestFile) => Promise<string>
 ): Promise<NonNullable<ShortAdminScanRecord["listed"]>> {
-	const { deletionTargets } = await import("@mailwoman/corpus/tools/overlay/deletions")
+	const { deletionTargets } = await import("@mailwoman/corpus/overlay/deletions")
 
 	await db.run(
 		"CREATE TEMP TABLE listed_agg (country VARCHAR, source VARCHAR, shape VARCHAR, s1 VARCHAR, s2 VARCHAR, s3 VARCHAR, n BIGINT)"

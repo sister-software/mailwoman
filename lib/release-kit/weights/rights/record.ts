@@ -20,8 +20,8 @@
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import type { EffectiveTrainingManifest, RequiredAttribution } from "@mailwoman/corpus/source-register"
 import { attributionEntries, licenseNamedIn } from "@mailwoman/license/record"
+import type { EffectiveTrainingManifest, RequiredAttribution } from "@mailwoman/source-register"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 
 import { literalFilesEntries } from "#release-kit/pack/verify-tarball"

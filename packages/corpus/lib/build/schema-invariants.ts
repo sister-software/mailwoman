@@ -15,13 +15,13 @@
 import { thoroughfareClassOf } from "@mailwoman/codex/labels/street/thoroughfare-classes"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { isFile } from "@mailwoman/core/fs/readers/stat"
+import { type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { foldNFKCWhitespace } from "@mailwoman/normalize/fold"
 import { dirname, type PathBuilderLike, resolvePath } from "path-ts"
 
 import { PARQUET_MANIFEST_FILE } from "#build/holdout-check"
-import { type DuckDBLimits, escapeSQLString, openDuckDB } from "#parquet/duckdb"
+import { baseManifestFiles, localManifestFilePath } from "#overlay/manifest"
 import { componentAtIndexSQL } from "#parquet/span-sql"
-import { baseManifestFiles, localManifestFilePath } from "#tools/overlay/manifest"
 
 /**
  * Route and non-thoroughfare words disallowed in a US `street_prefix` span.

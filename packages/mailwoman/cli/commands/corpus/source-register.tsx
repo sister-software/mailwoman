@@ -21,7 +21,11 @@ export const spec = {
 	options: {
 		inventory: { type: "string", description: "Jurisdiction inventory CSV" },
 		sources: { type: "string", description: "Functional-authority CSV, discovery lookups included" },
-		out: { type: "string", default: "packages/corpus/data/address-source-register.json", description: "Destination" },
+		out: {
+			type: "string",
+			default: "packages/source-register/data/address-source-register.json",
+			description: "Destination",
+		},
 		decisions: {
 			type: "string",
 			default: "packages/corpus/data/license-decisions.json",
@@ -29,7 +33,7 @@ export const spec = {
 		},
 		resolutions: {
 			type: "string",
-			default: "packages/corpus/data/source-resolutions.json",
+			default: "packages/source-register/data/source-resolutions.json",
 			description: "Source fields a review resolved, applied over the research pass's placeholders",
 		},
 		additions: {

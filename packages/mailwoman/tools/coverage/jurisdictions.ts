@@ -20,7 +20,7 @@ import {
 	type AddressSourceRegister,
 	ingestEligibilityProblems,
 	readAddressSourceRegister,
-} from "@mailwoman/corpus/source-register"
+} from "@mailwoman/source-register"
 import { LicenseAction } from "@mailwoman/license/actions"
 import type { AddressSystemRegistry } from "@mailwoman/neural/tools/address-system-registry"
 import { createFeature, createFeatureCollection } from "@mailwoman/spatial/feature"

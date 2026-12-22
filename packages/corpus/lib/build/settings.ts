@@ -12,6 +12,7 @@ import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { canonicalJSON } from "@mailwoman/core/values/json"
 import { LicensePolicy } from "@mailwoman/license/policy"
+import { committedRowLicenseInputs } from "@mailwoman/source-register/row-license"
 
 import { adapterModules, moduleGraphHashes } from "#build/code-hash"
 import { defaultRegionNameInputs } from "#build/region/names"
@@ -19,7 +20,6 @@ import { BuildProfile, PriorOutput, type BuildCorpusOptions } from "#build/types
 import { extractFingerprint, type FileDerivation, inputCheckouts } from "#parquet/record"
 import { ROWS_PER_FILE } from "#parquet/schema"
 import { DEFAULT_SHUFFLE_SEED, DEFAULT_SHUFFLE_WINDOW } from "#parquet/shuffle"
-import { committedRowLicenseInputs } from "#source-register/row-license"
 import type { AdapterOptions, CorpusAdapter } from "#types"
 import type { CountryHoldout } from "#utils/split"
 

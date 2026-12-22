@@ -14,7 +14,7 @@
  */
 
 import { repoRootPath } from "@mailwoman/core/paths"
-import { readAddressSourceRegister, type AddressSourceRegister } from "@mailwoman/corpus/source-register"
+import { readAddressSourceRegister, type AddressSourceRegister } from "@mailwoman/source-register"
 import { beforeAll, describe, expect, it } from "vitest"
 
 import {

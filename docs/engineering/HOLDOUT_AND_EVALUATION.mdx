@@ -161,7 +161,7 @@ writes `HOLDOUT_CHECK.json` beside it with every finding, and moves it to `MANIF
 corpus the check refuses therefore has no manifest a training run can read, and the top-level manifest records
 when the check ran, the countries it read and the files it counted.
 
-1. **Held-out span check** (`packages/corpus/lib/tools/overlay/held-out-spans.ts`). Two-sided: no train row
+1. **Held-out span check** (`packages/corpus/lib/overlay/held-out-spans.ts`). Two-sided: no train row
    holds a declared locality or postcode prefix, and every first-level region of every declared country keeps a
    train region-span share of at least half its country's median, over all rows and over no-postcode rows. A
    region-name key is refused. It took 1,344 s on v0.8.1 and runs inside the build.

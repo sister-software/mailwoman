@@ -6,13 +6,13 @@
  */
 
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { committedRowLicenses } from "@mailwoman/source-register/row-license"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { openCorpusRowStream } from "#parquet/corpus-rows"
-import { escapeSQLString, openDuckDB } from "#parquet/duckdb"
 import { corpusRowFromParquet, type ParquetRow, rowToParquet } from "#parquet/schema"
 import { writeParquetFile } from "#parquet/writers"
-import { committedRowLicenses } from "#source-register/row-license"
 import { type LabeledRow, SurfaceOrigin } from "#types"
 
 let scratch: TemporaryDirectory

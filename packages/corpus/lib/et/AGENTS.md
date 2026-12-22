@@ -12,7 +12,7 @@ Ethiopia holds a K-Address cooperation agreement with South Korea's Ministry of 
 
 ## Sovereign `build-local` ingestion and addressing regimes
 
-In-country operators and Ethiopian agencies may parse local ISO 19160-1 and K-Address CSV or GeoJSON extracts through `packages/corpus/lib/k-address/` at layer tier `build-local` or `private` without bundling non-open coordinates into `shipped` artifacts and with zero dependency on South Korean Juso files.
+In-country operators and Ethiopian agencies may parse local ISO 19160-1 and K-Address CSV or GeoJSON extracts through `packages/corpus/sdk/k-address/` at layer tier `build-local` or `private` without bundling non-open coordinates into `shipped` artifacts and with zero dependency on South Korean Juso files.
 
 Ethiopia operates a dual addressing regime documented in the UPU Postal Addressing Systems description (`ethEn.pdf`, `2002-7`, sha256 `5a5dd83db210dcabf886b717eae40420d0d92b40e9bde9f2f29e2f682e9b8fc3`): legacy sub-city (`kifle ketema`), woreda, kebele, and house-number addressing (`K. 3 W.47 house no 268`, `1000 ADDIS ABABA`, in Ge'ez `Ethi` and Latin `Latn` scripts) alongside ISO 19160-1 road-name and building-number addressing. Ethiopia uses four-digit postcodes printed before the locality.
 

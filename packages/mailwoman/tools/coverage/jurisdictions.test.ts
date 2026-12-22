@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { BackboneState } from "@mailwoman/corpus/source-register"
+import { BackboneState } from "@mailwoman/source-register"
 import { describe, expect, it } from "vitest"
 
 import {

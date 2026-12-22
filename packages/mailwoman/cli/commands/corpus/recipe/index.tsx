@@ -4,8 +4,8 @@
 import { openWriteStream } from "@mailwoman/core/fs/streams"
 import { movePath, removePathIfPresent, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { CommandError } from "@mailwoman/core/scripting/command"
-import type { RecipeOptions } from "@mailwoman/corpus"
 import { createRecipeLineWriter, admittingRecipeLineWriter } from "@mailwoman/corpus/recipes/scaffold"
+import type { RecipeOptions } from "@mailwoman/corpus/tools/recipes"
 import { Box, Text } from "ink"
 
 import {
@@ -70,7 +70,7 @@ const num = (s: string | null | undefined): number | null => (typeof s === "stri
 
 const CorpusRecipeRun: CommandComponent<typeof spec> = ({ options, args }) => {
 	const state = useCommandTask(async () => {
-		const { getRecipe, listRecipes } = await import("@mailwoman/corpus")
+		const { getRecipe, listRecipes } = await import("@mailwoman/corpus/tools/recipes")
 
 		if (options.list || !args.length) {
 			return [
@@ -139,7 +139,7 @@ const CorpusRecipeRun: CommandComponent<typeof spec> = ({ options, args }) => {
 		const stagedPath = `${options.out}.partial`
 		const stream = openWriteStream(stagedPath, { encoding: "utf8" })
 
-		const { openSourceRightsAdmission } = await import("@mailwoman/corpus/source-register/corpus-inputs")
+		const { openSourceRightsAdmission } = await import("@mailwoman/source-register/corpus-inputs")
 
 		const rights = await openSourceRightsAdmission({
 			context: `recipe ${name}`,

@@ -6902,7 +6902,7 @@ __metadata:
     "@mailwoman/codex": "workspace:*"
     "@mailwoman/core": "workspace:*"
     "@mailwoman/dictionaries": "workspace:*"
-    "@mailwoman/evidence": "workspace:*"
+    "@mailwoman/duckdb": "workspace:*"
     "@mailwoman/gazetteer": "workspace:*"
     "@mailwoman/license": "workspace:*"
     "@mailwoman/logger": "workspace:*"
@@ -6913,6 +6913,7 @@ __metadata:
     "@mailwoman/record": "workspace:*"
     "@mailwoman/resolver": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
+    "@mailwoman/source-register": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     "@mailwoman/tiger": "workspace:*"
@@ -7017,6 +7018,20 @@ __metadata:
   dependencies:
     "@mailwoman/evidence": "workspace:*"
     "@mailwoman/record": "workspace:*"
+  languageName: unknown
+  linkType: soft
+
+"@mailwoman/duckdb@workspace:*, @mailwoman/duckdb@workspace:packages/duckdb":
+  version: 0.0.0-use.local
+  resolution: "@mailwoman/duckdb@workspace:packages/duckdb"
+  dependencies:
+    "@duckdb/node-api": "npm:^2.0.1-r.1"
+    "@mailwoman/core": "workspace:*"
+  peerDependencies:
+    "@duckdb/node-api": ^2.0.1-r.1
+  peerDependenciesMeta:
+    "@duckdb/node-api":
+      optional: true
   languageName: unknown
   linkType: soft
 
@@ -7232,6 +7247,7 @@ __metadata:
     "@mailwoman/core": "workspace:*"
     "@mailwoman/corpus": "workspace:*"
     "@mailwoman/dictionaries": "workspace:*"
+    "@mailwoman/duckdb": "workspace:*"
     "@mailwoman/evidence": "workspace:*"
     "@mailwoman/license": "workspace:*"
     "@mailwoman/match": "workspace:*"
@@ -7242,6 +7258,7 @@ __metadata:
     "@mailwoman/resolver": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
     "@mailwoman/resolver-wof-wasm": "workspace:*"
+    "@mailwoman/source-register": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     "@mailwoman/tiger": "workspace:*"
@@ -7255,6 +7272,11 @@ __metadata:
     path-ts: "npm:^2.5.0"
     spliterator: "npm:^11.0.0"
     zod: "npm:^4.6.7"
+  peerDependencies:
+    "@mailwoman/corpus": "workspace:*"
+  peerDependenciesMeta:
+    "@mailwoman/corpus":
+      optional: true
   languageName: unknown
   linkType: soft
 
@@ -8023,6 +8045,18 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@mailwoman/source-register@workspace:*, @mailwoman/source-register@workspace:packages/source-register":
+  version: 0.0.0-use.local
+  resolution: "@mailwoman/source-register@workspace:packages/source-register"
+  dependencies:
+    "@mailwoman/core": "workspace:*"
+    "@mailwoman/evidence": "workspace:*"
+    "@mailwoman/license": "workspace:*"
+    "@mailwoman/logger": "workspace:*"
+    path-ts: "npm:^2.5.0"
+  languageName: unknown
+  linkType: soft
+
 "@mailwoman/spatial@workspace:*, @mailwoman/spatial@workspace:packages/spatial":
   version: 0.0.0-use.local
   resolution: "@mailwoman/spatial@workspace:packages/spatial"
@@ -8161,6 +8195,7 @@ __metadata:
     "@mailwoman/registry": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
     "@mailwoman/resolver-wof-wasm": "workspace:*"
+    "@mailwoman/source-register": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     "@modelcontextprotocol/sdk": "npm:^1.32.2"
@@ -23050,6 +23085,7 @@ __metadata:
     "@mailwoman/core": "workspace:*"
     "@mailwoman/corpus": "workspace:*"
     "@mailwoman/dictionaries": "workspace:*"
+    "@mailwoman/duckdb": "workspace:*"
     "@mailwoman/entity-resolution": "workspace:*"
     "@mailwoman/evidence": "workspace:*"
     "@mailwoman/filer": "workspace:*"
@@ -23076,6 +23112,7 @@ __metadata:
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
     "@mailwoman/resolver-wof-wasm": "workspace:*"
     "@mailwoman/soil": "workspace:*"
+    "@mailwoman/source-register": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     "@mailwoman/tiger": "workspace:*"
@@ -23101,6 +23138,7 @@ __metadata:
     zod: "npm:^4.6.7"
   peerDependencies:
     "@duckdb/node-api": ^2.0.0-r.1
+    "@mailwoman/corpus": "workspace:*"
     "@mailwoman/osm": "workspace:*"
     onnxruntime-node: ^1.26.0
   dependenciesMeta:
@@ -23110,6 +23148,8 @@ __metadata:
     "@duckdb/node-api":
       optional: true
     "@inkjs/ui":
+      optional: true
+    "@mailwoman/corpus":
       optional: true
     "@mailwoman/osm":
       optional: true

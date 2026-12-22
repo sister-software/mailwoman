@@ -33,7 +33,7 @@
 
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { escapeSQLString, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
+import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { join } from "path-ts"
 
 const { values } = parseArguments({

@@ -19,8 +19,8 @@ import { openWriteStream } from "@mailwoman/core/fs/streams"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import type { ProcessProgress } from "@mailwoman/core/scripting/process"
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import { escapeSQLString, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
-import { baseManifestFiles, localManifestFilePath } from "@mailwoman/corpus/tools/overlay/manifest"
+import { baseManifestFiles, localManifestFilePath } from "@mailwoman/corpus/overlay/manifest"
+import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 
 /**
  * A count of train rows sharing one source, country and span-tag sequence.

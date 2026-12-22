@@ -23,8 +23,8 @@ import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
-import { loadAdmin1 } from "#adapters/geonames/adapter"
 import { subdivisionWrittenForms } from "#adapters/wof/admin/json/region-codes"
+import { loadAdmin1 } from "#build/region/admin1"
 import { codeCountry, SUBDIVISION_OF_SOURCES } from "#utils/wof-json"
 
 /**

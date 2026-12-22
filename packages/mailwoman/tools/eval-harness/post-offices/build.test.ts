@@ -18,8 +18,8 @@ import {
 	USGOV_USGS_STRUCTURES_ADAPTER_ID,
 	USGS_STRUCTURES_FILENAME,
 	type USGSStructureFeature,
-} from "@mailwoman/corpus/us/adapters/usgov/usgs-structures/adapter"
-import { usgsNationalMapStructures } from "@mailwoman/corpus/us/structures/usgs/national-map"
+} from "@mailwoman/corpus/sdk/us/adapters/usgov/usgs-structures/adapter"
+import { usgsNationalMapStructures } from "@mailwoman/corpus/sdk/us/structures/usgs/national-map"
 import { JSONSpliterator } from "spliterator"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 

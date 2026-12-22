@@ -12,7 +12,7 @@
 
 import { sha256File } from "@mailwoman/core/crypto/hash"
 import { workerUserData } from "@mailwoman/core/scripting/workers"
-import { readSplitRetention } from "@mailwoman/corpus/tools/overlay/split/attribute"
+import { readSplitRetention } from "@mailwoman/corpus/overlay/split/attribute"
 import { splitOverlaySlice } from "@mailwoman/corpus/tools/overlay/split/overlay"
 import { readEvaluationGroupPolicy } from "@mailwoman/corpus/utils/validation-groups"
 

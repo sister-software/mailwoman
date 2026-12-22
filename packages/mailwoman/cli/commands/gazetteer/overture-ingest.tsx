@@ -100,7 +100,7 @@ const GazetteerOvertureIngest: CommandComponent<typeof spec> = ({ options }) => 
 			overturePaths: { overtureStagingPath },
 		} = await allKeyed({
 			dataRoot: import("@mailwoman/core/data-root"),
-			overturePaths: import("@mailwoman/corpus/adapters/overture/paths"),
+			overturePaths: import("@mailwoman/corpus/sdk/adapters/overture/paths"),
 		})
 
 		if (!options.countries) {

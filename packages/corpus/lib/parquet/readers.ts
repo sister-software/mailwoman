@@ -9,9 +9,9 @@
  */
 
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import type { PathBuilderLike } from "path-ts"
 
-import { escapeSQLString, openDuckDB } from "#parquet/duckdb"
 import { openParquetRowStream, type ParquetRowStreamOptions, validateRowLimit } from "#parquet/streams"
 
 /**

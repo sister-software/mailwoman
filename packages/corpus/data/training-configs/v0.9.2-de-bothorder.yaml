@@ -29,8 +29,8 @@
 #
 # corpus: v0.4.2-de-bothorder — v0.4.0 (US/FR) base overlaid with a both-order `synth-german` source
 # (200K train + 4K val, real OpenAddresses Berlin/Saxony tuples). Reproduce + deploy to the Modal volume:
-#   built by the German recipe (packages/corpus/lib/de/recipes/locale.ts) with --output /tmp/german-train.jsonl --count 200000 --seed 42 --intl-fraction 0.4
-#   built by the German recipe (packages/corpus/lib/de/recipes/locale.ts) with --output /tmp/german-val.jsonl   --count 4000   --seed 99 --intl-fraction 0.4
+#   built by the German recipe (packages/corpus/tools/de/recipes/locale.ts) with --output /tmp/german-train.jsonl --count 200000 --seed 42 --intl-fraction 0.4
+#   built by the German recipe (packages/corpus/tools/de/recipes/locale.ts) with --output /tmp/german-val.jsonl   --count 4000   --seed 99 --intl-fraction 0.4
 #   mailwoman dev jsonl-to-parquet --input /tmp/german-train.jsonl --out /tmp/part-german-train.parquet
 #   mailwoman dev jsonl-to-parquet --input /tmp/german-val.jsonl   --out /tmp/part-german-val.parquet
 #   # Assemble the overlay manifest (v0.4.0 parquet files + the 2 German parquet files) — mirror v0.4.1-de via

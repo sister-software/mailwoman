@@ -37,10 +37,11 @@ extend-exclude = [
 	"packages/mailwoman/tools/eval-harness/release/specs/",
 	"docs/static/benchmarks/",
 	"packages/corpus/data/",
+	"packages/source-register/data/",
 	"packages/core/data/libpostal/",
 	# Verbatim FINESS and Annuaire de l'éducation records, in French.
-	"packages/corpus/lib/fr/adapters/finess/adapter.test.ts",
-	"packages/corpus/lib/fr/adapters/annuaire-education/adapter.test.ts",
+	"packages/corpus/sdk/fr/adapters/finess/adapter.test.ts",
+	"packages/corpus/sdk/fr/adapters/annuaire-education/adapter.test.ts",
 	"**/model-card.json",
 	"**/PROVENANCE.json",
 	"**/THIRD-PARTY-NOTICES*",

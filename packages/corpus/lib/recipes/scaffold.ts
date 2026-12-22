@@ -12,12 +12,12 @@
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { readZipEntry } from "@mailwoman/core/fs/zip"
 import { parseJSONStrict, tryParsingJSON, stringifyJSON } from "@mailwoman/core/values/json"
+import type { SourceRightsAdmission } from "@mailwoman/source-register/corpus-inputs"
 import type { PathBuilderLike } from "path-ts"
 import type { AsyncChunkIterator, AsyncDataResource } from "spliterator"
 import { AsyncSequence, CSVSpliterator, TextSpliterator } from "spliterator"
 
 import { stableSourceIDFromParts } from "#adapters/source-id"
-import type { SourceRightsAdmission } from "#source-register/corpus-inputs"
 import type { SurfaceOrigin } from "#types"
 import { alignRow } from "#utils"
 
@@ -25,6 +25,7 @@ import { alignRow } from "#utils"
  * {@link stableSourceIDFromParts} under the name the recipes use, for arbitrary
  * disambiguator keys (e.g. a variant index `v`) that are not `ComponentTag`s.
  */
+// repo-health-ignore export-name-affix -- derives a recipe row's runtime source id
 export function recipeSourceID(adapterID: string, parts: Record<string, string | undefined>): string {
 	return stableSourceIDFromParts(adapterID, parts)
 }

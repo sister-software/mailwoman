@@ -501,7 +501,7 @@ impl StreamParts {
 				return Err(Error::Input(format!(
 					"augment_exclude_sources names {} source(s) that no row carries: {}. Each one leaves its \
 					 intended rows augmented while the run reports a clean pass. Check for a retired spelling: \
-					 `packages/corpus/lib/recipes/sources.ts` maps the retired `synth-` names to their current ones.",
+					 `packages/source-register/lib/source-names.ts` maps the retired `synth-` names to their current ones.",
 					unmatched.len(),
 					unmatched.join(", ")
 				)));

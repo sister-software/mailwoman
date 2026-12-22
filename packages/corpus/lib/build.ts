@@ -13,6 +13,7 @@
 
 import { makeDirectories } from "@mailwoman/core/fs/writers"
 import { heapLimitBytes } from "@mailwoman/core/utils/system"
+import { openSourceRightsAdmission } from "@mailwoman/source-register/corpus-inputs"
 import { PathBuilder } from "path-ts"
 
 import { defaultAdapterRegistry } from "#adapters/registry"
@@ -36,7 +37,6 @@ import { BuildProfile, type BuildCorpusManifest, type BuildCorpusOptions } from 
 import { corpusDirectoryName } from "#directory"
 import { shuffleSplitRows, SPLIT_SHUFFLE_SALT } from "#parquet/shuffle"
 import { writeParquetSplits } from "#parquet/writers"
-import { openSourceRightsAdmission } from "#source-register/corpus-inputs"
 import type { LabeledRow } from "#types"
 import { defaultHoldouts, writeSplitManifestsFromLabeledFiles, type SplitName } from "#utils/split"
 

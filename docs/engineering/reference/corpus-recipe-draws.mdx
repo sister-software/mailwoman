@@ -22,7 +22,7 @@ were counted line by line rather than estimated from file size.
 
 Every name below is a filename on disk. Keep the `synth-` filename so the command can find it.
 The `source` string on those rows is set separately:
-`packages/corpus/lib/recipes/sources.ts` maps each one to the operation spelling a corpus assembled
+`packages/source-register/lib/source-names.ts` maps each one to the operation spelling a corpus assembled
 from `v0.7.0-de-holdout` on stores, so `synth-unit-v30.jsonl` holds rows whose `source` reads
 `spliced-unit-v30`.
 
@@ -68,7 +68,7 @@ from `v0.7.0-de-holdout` on stores, so `synth-unit-v30.jsonl` holds rows whose `
 ## Scope of the recovered counts
 
 **GB's 800,000 street rows are a `--count 800000`.** They're not a cap the reader imposes.
-`RESERVOIR_CAP` in `packages/corpus/lib/international/recipes/locale.ts` is 1,200,000 and bounds the
+`RESERVOIR_CAP` in `packages/corpus/tools/international/recipes/locale.ts` is 1,200,000 and bounds the
 pool held in memory while a source is streamed. That bound never constrains a draw of 800,000. The four
 largest locale outputs — ES pedanía, GB, NZ and the FR lieu-dit recipe — were each drawn at that
 same 800,000, so the number is a convention rather than a per-country decision.

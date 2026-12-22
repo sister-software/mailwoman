@@ -43,7 +43,7 @@ import { readUnquotedTSV } from "@mailwoman/core/fs/delimited"
 import { writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
 import { mulberry32 } from "@mailwoman/core/math/random"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { GEONAMES_POSTAL_COLUMNS } from "@mailwoman/corpus/adapters/geonames/postal/adapter"
+import { GEONAMES_POSTAL_COLUMNS } from "@mailwoman/corpus/sdk/adapters/geonames/postal/adapter"
 import {
 	applyLocalityQuota,
 	DEFAULT_LOCALITY_QUOTA,

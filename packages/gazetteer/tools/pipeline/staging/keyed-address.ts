@@ -12,7 +12,7 @@
  */
 
 import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import type { DuckDBLimits } from "@mailwoman/corpus/parquet/duckdb"
+import type { DuckDBLimits } from "@mailwoman/duckdb"
 import { OSM_LICENSE } from "@mailwoman/osm/license"
 import { osmAddressPointLayerManifest, rooftopTransformations } from "@mailwoman/osm/tools/layer-manifest"
 import {

@@ -56,16 +56,16 @@
 import { sha256File, sha256Hex } from "@mailwoman/core/crypto/hash"
 import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { type DisposableDuckDB, type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
 import {
 	PLACE_BANDS,
 	prominentPlaceTag,
 	prominentSecondTag,
 	type PlaceBand,
 	QUERY_SHAPES,
-} from "@mailwoman/corpus/recipes/prominent/places"
+} from "@mailwoman/corpus/tools/recipes/prominent/places"
 import { foldSurfaceSQL } from "@mailwoman/corpus/tools/support-index"
 import type { TrainingConfig } from "@mailwoman/corpus/training/config/schema"
+import { type DisposableDuckDB, type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import type { MTFNode, SourceCount } from "@mailwoman/mtf/tools/sampler/native"
 import { PathBuilder } from "path-ts"
 

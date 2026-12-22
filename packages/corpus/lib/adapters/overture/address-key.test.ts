@@ -9,9 +9,9 @@
 import { writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
 import { describe, expect, it } from "vitest"
 
-import { createOvertureAdapter } from "#adapters/overture/adapter"
 import { overtureAddressBlock, overtureAddressKey } from "#adapters/overture/address-key"
-import { useScratchDir } from "#test-kit"
+import { createOvertureAdapter } from "#sdk/adapters/overture/adapter"
+import { useScratchDir } from "#tools/test-kit"
 import type { CanonicalRow } from "#types"
 import { alignRow } from "#utils"
 

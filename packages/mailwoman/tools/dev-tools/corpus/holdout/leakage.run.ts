@@ -24,11 +24,11 @@
 
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import { escapeSQLString, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
 import { componentAtSpanSQL } from "@mailwoman/corpus/parquet/span-sql"
 import { normalizeDuckDBValue } from "@mailwoman/corpus/parquet/streams"
 import { holdoutComponents } from "@mailwoman/corpus/tools/overlay/split/overlay"
 import { defaultHoldouts, holdoutPolicyFor, splitForRow } from "@mailwoman/corpus/utils/split"
+import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { join } from "path-ts"
 
 const { values } = parseArguments({

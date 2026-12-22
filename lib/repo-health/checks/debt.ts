@@ -435,7 +435,7 @@ const BANNED_VOCABULARY_ALLOWED: ReadonlyArray<readonly [prefix: string, reason:
 	[SELF, "the pattern above has to spell the words it bans"],
 	["config/vale/styles/", "the Vale rules that REFUSE the word must name it"],
 	[
-		"packages/corpus/lib/tools/source-register/build.ts",
+		"packages/corpus/tools/source-register/build.ts",
 		"the substitution that keeps the word out of the address-source register must name what it replaces",
 	],
 	[
@@ -496,7 +496,7 @@ const BANNED_VOCABULARY_ALLOWED: ReadonlyArray<readonly [prefix: string, reason:
 		"the famous-places fixture and its builder's title list carry landmarks' real names: Brandenburg Gate",
 	],
 	[
-		"packages/corpus/lib/no/adapters/matrikkelen/adapter.test.ts",
+		"packages/corpus/sdk/no/adapters/matrikkelen/adapter.test.ts",
 		"the assertions quote the rendered form of those fixture rows, so they carry the same street types",
 	],
 	[
@@ -532,11 +532,12 @@ const BANNED_VOCABULARY_ALLOWED: ReadonlyArray<readonly [prefix: string, reason:
 	],
 	["release.config.json", "the weights lineage cites its promotion receipts by historical path"],
 	["packages/corpus/data/", "the sub-venue lexicon: an airport gate is a real sub-venue token"],
-	["packages/corpus/lib/recipes/sub-venue", "sub-venue recipes name the physical gate"],
-	["packages/corpus/lib/tools/sub-venue", "sub-venue tooling names the physical gate"],
+	["packages/source-register/data/", "the address-source register quotes publisher terms and place names verbatim"],
+	["packages/corpus/tools/recipes/sub-venue", "sub-venue recipes name the physical gate"],
+	["packages/corpus/tools/sub-venue", "sub-venue tooling names the physical gate"],
 	["packages/corpus/lib/subvenue/", "the sub-venue lexicon readers name the physical gate"],
-	["packages/corpus/lib/tools/overture-subvenue.ts", "sub-venue extraction names the physical gate"],
-	["packages/corpus/lib/tools/fetch/", "sub-venue source fetchers name the physical gate"],
+	["packages/corpus/tools/overture-subvenue.ts", "sub-venue extraction names the physical gate"],
+	["packages/corpus/sdk/fetch/", "sub-venue source fetchers name the physical gate"],
 	["packages/osm/taginfo.json", "the taginfo project file lists OpenStreetMap tag values verbatim: `aeroway=gate`"],
 	["packages/osm/sdk/extract/subvenue.ts", "sub-venue extraction names the physical gate"],
 	["packages/osm/sdk/extract/subvenue/rules.ts", "the sub-venue tag rules name the physical gate"],

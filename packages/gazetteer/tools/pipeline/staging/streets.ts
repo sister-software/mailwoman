@@ -11,7 +11,7 @@
 
 import { readFileSize } from "@mailwoman/core/fs/readers/stat"
 import { tryParsingJSON } from "@mailwoman/core/values/json"
-import { type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
+import { type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { osmDerivedLayerManifest } from "@mailwoman/osm/tools/layer-manifest"
 import {
 	combineStagingTransformations,

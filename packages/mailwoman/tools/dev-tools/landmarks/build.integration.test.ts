@@ -3,7 +3,7 @@
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import type { VitalPlace } from "@mailwoman/corpus/tools/fetch/wikidata/vital-places/inventory"
+import type { VitalPlace } from "@mailwoman/corpus/sdk/fetch/wikidata/vital-places/inventory"
 import { LandmarkSqliteLookup } from "@mailwoman/resolver-wof-sqlite/landmark"
 import { landmarkNameKey } from "@mailwoman/resolver-wof-sqlite/landmark/rows"
 import { afterAll, describe, expect, it } from "vitest"

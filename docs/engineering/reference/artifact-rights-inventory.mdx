@@ -326,8 +326,8 @@ separate adapter and is unmeasured here.
 `src:geom`. `WOFRecord` in `packages/corpus/lib/utils/wof-json.ts` projects a feature to id, parent,
 name, placetype, country and name variants. The provenance properties are dropped at that projection.
 
-**What the adapters assert.** `packages/corpus/lib/adapters/wof/admin/json/adapter.ts` and
-`packages/corpus/lib/adapters/wof/postalcode-json/adapter.ts` both set
+**What the adapters assert.** `packages/corpus/sdk/adapters/wof/admin/json/adapter.ts` and
+`packages/corpus/sdk/adapters/wof/postalcode-json/adapter.ts` both set
 `defaultLicense: "CC0-1.0"`, so every `wof-*` row has that label, and
 `packages/license/lib/obligations.ts` reads `CC0-1.0` as having no obligation. The bundles'
 `LICENSE.md` states that Creative Commons Zero covers Mapzen's original work, that the dataset is also a

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
+import { openDuckDB } from "@mailwoman/duckdb"
 import { describe, expect, it } from "vitest"
 
 import { overlayDuckDBLimits, spec } from "./overlay-manifest.tsx"

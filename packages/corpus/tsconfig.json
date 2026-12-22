@@ -13,16 +13,17 @@
 		{ "path": "../gazetteer" },
 		{ "path": "../ban/sdk" },
 		{ "path": "../bdc" },
+		{ "path": "../duckdb" },
 		{ "path": "../sqlite" },
 		{ "path": "../core" },
 		{ "path": "../logger" },
 		{ "path": "../postcode" },
 		{ "path": "../codex" },
 		{ "path": "../dictionaries" },
-		{ "path": "../evidence" },
 		{ "path": "../license" },
 		{ "path": "../poi-taxonomy" },
 		{ "path": "../recognizer" },
+		{ "path": "../source-register" },
 		{ "path": "../spatial" }
 	]
 }

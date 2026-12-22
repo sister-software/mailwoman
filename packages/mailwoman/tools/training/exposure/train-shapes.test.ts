@@ -3,7 +3,7 @@
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
+import { openDuckDB } from "@mailwoman/duckdb"
 import { afterAll, describe, expect, test } from "vitest"
 
 import { countTrainShapes } from "./train-shapes.ts"

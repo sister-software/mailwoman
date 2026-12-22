@@ -31,7 +31,7 @@
 
 import { readUnquotedTSV } from "@mailwoman/core/fs/delimited"
 import { geonamesPlaceID } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import { FORMER_DIVISION_SHAPES, type FormerDivisionTuple } from "@mailwoman/corpus/recipes/former-divisions"
+import { FORMER_DIVISION_SHAPES, type FormerDivisionTuple } from "@mailwoman/corpus/tools/recipes/former-divisions"
 import type { FormerDivisionLink, FormerDivisionRecord } from "@mailwoman/resolver-wof-sqlite/lookup/former-divisions"
 import { FormerDivisionEvidence } from "@mailwoman/resolver-wof-sqlite/lookup/former-divisions"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"

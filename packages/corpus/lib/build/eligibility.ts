@@ -7,9 +7,13 @@
 
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { LicenseAction } from "@mailwoman/license/actions"
+import {
+	ingestEligibilityProblems,
+	readAddressSourceRegister,
+	type SourceDecisionTable,
+} from "@mailwoman/source-register"
+import { readCorpusSourceInputs } from "@mailwoman/source-register/corpus-inputs"
 
-import { ingestEligibilityProblems, readAddressSourceRegister, type SourceDecisionTable } from "#source-register"
-import { readCorpusSourceInputs } from "#source-register/corpus-inputs"
 import type { CanonicalRow } from "#types"
 
 /**

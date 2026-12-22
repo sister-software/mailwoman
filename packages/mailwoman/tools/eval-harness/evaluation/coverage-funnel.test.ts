@@ -6,6 +6,8 @@
  *   denominator would drop a jurisdiction that has no row there at all.
  */
 
+import { AssertedProposition } from "@mailwoman/evidence/status"
+import { LicenseReviewState } from "@mailwoman/license/decision"
 import {
 	type AddressSourceRecord,
 	type AddressSourceRegister,
@@ -15,9 +17,7 @@ import {
 	ResearchPass,
 	SourceGeometry,
 	SourceStatus,
-} from "@mailwoman/corpus/source-register"
-import { AssertedProposition } from "@mailwoman/evidence/status"
-import { LicenseReviewState } from "@mailwoman/license/decision"
+} from "@mailwoman/source-register"
 import { describe, expect, it } from "vitest"
 
 import type { CountryCoverage } from "#coverage"
