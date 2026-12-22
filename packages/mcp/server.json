@@ -1,6 +1,6 @@
 {
 	"$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-	"name": "io.github.sister-software/mailwoman",
+	"name": "post.mailwoman/mailwoman",
 	"title": "Mailwoman",
 	"description": "Offline address parsing, geocoding, POI search, spatial aggregation, and OverpassQL export.",
 	"websiteUrl": "https://mailwoman.post/guides/use-mcp",
