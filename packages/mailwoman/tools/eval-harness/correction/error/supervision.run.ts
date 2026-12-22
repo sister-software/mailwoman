@@ -25,12 +25,14 @@ import { PathBuilder } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 
 import {
-	DEFAULT_GEMINI_CORRUPTION_MODEL,
-	generateDeterministicCorruptions,
-	generateGeminiCorruptions,
 	loadErrorSupervisionExclusionFilter,
 	writeCorruptionSupervisionDataset,
 } from "#tools/eval-harness/correction/error/supervision"
+import {
+	DEFAULT_GEMINI_CORRUPTION_MODEL,
+	generateGeminiCorruptions,
+} from "#tools/eval-harness/correction/error/supervision/gemini"
+import { generateDeterministicCorruptions } from "#tools/eval-harness/correction/error/supervision/generators"
 import { defaultCorrectionSplitDir } from "#tools/eval-harness/correction/freeze"
 import { type CorrectionEvalCase, CorrectionEvalCaseSchema } from "#tools/eval-harness/correction/schema"
 

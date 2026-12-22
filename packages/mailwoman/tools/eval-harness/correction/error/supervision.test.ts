@@ -8,13 +8,16 @@ import { CORRUPTION_CLASSES, CorruptionClass } from "@mailwoman/neural/mwn1/corr
 import { describe, expect, it } from "vitest"
 
 import {
-	alignCorruptionTokenLabels,
 	assertZeroSupervisionOverlap,
-	generateDeterministicCorruptions,
-	generateGeminiCorruptions,
 	loadErrorSupervisionExclusionFilter,
 	writeCorruptionSupervisionDataset,
 } from "#tools/eval-harness/correction/error/supervision"
+import { alignCorruptionTokenLabels } from "#tools/eval-harness/correction/error/supervision/align"
+import {
+	generateGeminiCorruptions,
+	type GeminiHTTPClient,
+} from "#tools/eval-harness/correction/error/supervision/gemini"
+import { generateDeterministicCorruptions } from "#tools/eval-harness/correction/error/supervision/generators"
 import {
 	AtlasSearchableStatus,
 	CorrectionCategory,
@@ -285,26 +288,25 @@ describe("correction/error-supervision", () => {
 			}),
 		]
 
-		const mockClient = {
-			fetch: async () =>
-				({
-					data: {
-						candidates: [
-							{
-								content: {
-									parts: [
-										{
-											text: stringifyJSON([
-												{ index: 0, corrupted: "123 Malpe Street, Redmond, WA 98O52" },
-												{ index: 1, corrupted: "456 Cedar Road, Kirkland, WA 98033" }, // unchanged -> skipped
-											]),
-										},
-									],
-								},
+		const mockClient: GeminiHTTPClient = {
+			fetch: async <T>() => ({
+				data: {
+					candidates: [
+						{
+							content: {
+								parts: [
+									{
+										text: stringifyJSON([
+											{ index: 0, corrupted: "123 Malpe Street, Redmond, WA 98O52" },
+											{ index: 1, corrupted: "456 Cedar Road, Kirkland, WA 98033" }, // unchanged -> skipped
+										]),
+									},
+								],
 							},
-						],
-					},
-				}) as never,
+						},
+					],
+				} as T,
+			}),
 		}
 
 		const result = await generateGeminiCorruptions(trainCases, {

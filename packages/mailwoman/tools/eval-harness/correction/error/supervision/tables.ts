@@ -204,7 +204,6 @@ export const THOROUGHFARE_SUFFIX_TOKENS = new Set([
 	"veien",
 	"vegen",
 	"gata",
-	"gate",
 	"丁",
 	"目",
 	"通",
@@ -292,16 +291,6 @@ export const KEYBOARD_NEIGHBORS_QWERTZ: Readonly<Record<string, string>> = {
 	z: "tugh",
 	y: "asx",
 }
-
-/**
- * ISO-3166 alpha-2 countries using AZERTY keyboard adjacency for synthetic typos.
- */
-export const AZERTY_COUNTRIES = new Set(["FR", "BE"])
-
-/**
- * ISO-3166 alpha-2 countries using QWERTZ keyboard adjacency for synthetic typos.
- */
-export const QWERTZ_COUNTRIES = new Set(["DE", "AT", "CH"])
 
 /**
  * Latin phonetic and double-letter orthographic substitution pairs.

@@ -231,11 +231,16 @@ function queryAdminPreferredNames(
 		const chunk = ids.slice(offset, offset + SQLITE_IN_CHUNK)
 		const placeholders = chunk.map(() => "?").join(", ")
 
-		const rows = adminDB
+		const rows: AdminNameRow[] = adminDB
 			.prepare(
 				`SELECT id, name, kind FROM names WHERE id IN (${placeholders}) AND source = 'wof' AND kind IN ('preferred', 'variant')`
 			)
-			.all(...chunk) as unknown as AdminNameRow[]
+			.all(...chunk)
+			.map((raw) => ({
+				id: Number(raw.id),
+				name: String(raw.name ?? ""),
+				kind: String(raw.kind ?? ""),
+			}))
 
 		for (const row of rows) {
 			if (!targetScripts.some((script) => isCleanNativePlaceName(row.name, script))) continue
@@ -263,12 +268,16 @@ function queryPrimaryRegionAncestors(
 		const chunk = sprIDs.slice(offset, offset + SQLITE_IN_CHUNK)
 		const placeholders = chunk.map(() => "?").join(", ")
 
-		const rows = candidateDB
+		const rows: AncestorRegionRow[] = candidateDB
 			.prepare(
 				`SELECT spr_id, parent_spr_id FROM candidate_ancestor ` +
 					`WHERE spr_id IN (${placeholders}) AND parent_placetype_id = 1 AND is_primary = 1`
 			)
-			.all(...chunk) as unknown as AncestorRegionRow[]
+			.all(...chunk)
+			.map((raw) => ({
+				spr_id: Number(raw.spr_id),
+				parent_spr_id: Number(raw.parent_spr_id),
+			}))
 
 		for (const row of rows) {
 			if (!parentByChild.has(row.spr_id)) {
@@ -388,7 +397,7 @@ export async function loadWOFScriptExpansionCases(
 			const startChar = String.fromCodePoint(startCode)
 			const endChar = String.fromCodePoint(endCode)
 
-			const rows = candidateDB
+			const rows: CandidateScriptRow[] = candidateDB
 				.prepare(
 					"SELECT c.spr_id, c.name_key, c.name, cc.code AS country_code, pc.placetype, c.name_kind, c.is_primary " +
 						"FROM candidate c " +
@@ -400,7 +409,16 @@ export async function loadWOFScriptExpansionCases(
 						"AND (c.name_kind IN ('preferred', 'variant') OR c.name_kind IS NULL) " +
 						"LIMIT ?"
 				)
-				.all(startChar, endChar, WOF_ID_CEILING, rawLimitPerRange) as unknown as CandidateScriptRow[]
+				.all(startChar, endChar, WOF_ID_CEILING, rawLimitPerRange)
+				.map((raw) => ({
+					spr_id: Number(raw.spr_id),
+					name_key: String(raw.name_key ?? ""),
+					name: typeof raw.name === "string" ? raw.name : null,
+					country_code: String(raw.country_code ?? ""),
+					placetype: String(raw.placetype ?? ""),
+					name_kind: typeof raw.name_kind === "string" ? raw.name_kind : null,
+					is_primary: typeof raw.is_primary === "number" ? raw.is_primary : null,
+				}))
 
 			for (const row of rows) {
 				const sprID = Number(row.spr_id)

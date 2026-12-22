@@ -482,12 +482,20 @@ function sampleSeedStreets(handle: AddressLayerDBHandle, limit: number): SeedStr
 	using lookupDB = new DatabaseClient<Record<string, never>>(handle.lookupPath, { readOnly: true })
 	using detailDB = new DatabaseClient<Record<string, never>>(handle.detailPath, { readOnly: true })
 
-	const sourceRows = lookupDB.prepare("SELECT source_id, name, license FROM source").all() as unknown as SourceRow[]
+	const sourceRows: SourceRow[] = lookupDB
+		.prepare("SELECT source_id, name, license FROM source")
+		.all()
+		.map((raw) => ({
+			source_id: Number(raw.source_id),
+			name: String(raw.name ?? ""),
+			license: typeof raw.license === "string" ? raw.license : null,
+		}))
+
 	const allowedSourceIDs = new Set(sourceRows.filter(isSourceZeroODbL).map((row) => row.source_id))
 
 	if (!allowedSourceIDs.size) return []
 
-	const rows = detailDB
+	const rows: AddressDetailRow[] = detailDB
 		.prepare(
 			"SELECT source_id, number, street_raw, postcode, names FROM address " +
 				"WHERE postcode IS NOT NULL AND length(trim(postcode)) >= 4 " +
@@ -495,7 +503,14 @@ function sampleSeedStreets(handle: AddressLayerDBHandle, limit: number): SeedStr
 				"AND number IS NOT NULL AND length(trim(number)) >= 1 " +
 				"LIMIT ?"
 		)
-		.all(limit * 18) as unknown as AddressDetailRow[]
+		.all(limit * 18)
+		.map((raw) => ({
+			source_id: Number(raw.source_id),
+			number: String(raw.number ?? ""),
+			street_raw: String(raw.street_raw ?? ""),
+			postcode: typeof raw.postcode === "string" ? raw.postcode : null,
+			names: String(raw.names ?? "[]"),
+		}))
 
 	const records: SeedStreetRecord[] = []
 	const seenStreets = new Set<string>()

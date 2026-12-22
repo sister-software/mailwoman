@@ -21,22 +21,6 @@ import {
 } from "#tools/eval-harness/correction/error/supervision/generators"
 import { foldCorrectionInputText } from "#tools/eval-harness/correction/schema"
 
-export {
-	alignCorruptionTokenLabels,
-	type AlignCorruptionInput,
-	type AlignedCorruptionResult,
-	type AlignedCorruptionToken,
-} from "#tools/eval-harness/correction/error/supervision/align"
-
-export {
-	DEFAULT_GEMINI_CORRUPTION_MODEL,
-	generateDeterministicCorruptions,
-	generateGeminiCorruptions,
-	isExcludedFromSupervision,
-	type CorruptionSupervisionRecord,
-	type ErrorSupervisionExclusionFilter,
-} from "#tools/eval-harness/correction/error/supervision/generators"
-
 /**
  * Schema version written to error-supervision manifests.
  */
