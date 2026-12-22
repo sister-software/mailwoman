@@ -26,7 +26,7 @@ import { type EvaluationGroupPolicy, evaluationGroupPolicyIdentity } from "#util
  */
 const opened = vi.hoisted(() => [] as Array<{ memoryLimit: string; threads: string }>)
 
-vi.mock("#parquet/duckdb", async (importOriginal) => {
+vi.mock("@mailwoman/duckdb", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("@mailwoman/duckdb")>()
 
 	return {
@@ -531,7 +531,7 @@ describe("assembleOverlayManifest", () => {
 			opened.length = 0
 
 			// The suite shares each worker's module cache, so a file earlier in the worker
-			// may have loaded the overlay modules over the real `#parquet/duckdb`.
+			// may have loaded the overlay modules over the real `@mailwoman/duckdb`.
 			// The test reloads them here to make them open connections through the mock.
 			vi.resetModules()
 

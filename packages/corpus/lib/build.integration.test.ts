@@ -705,7 +705,7 @@ describe("buildCorpus resume", { timeout: 120_000 }, () => {
 // Who's On First's committed decision is elected, so these tests refuse its
 // register row in a copy of the register.
 // They measure how a build treats a refused row, regardless of the committed decision.
-vi.mock("#source-register/register", async (importOriginal) => {
+vi.mock("@mailwoman/source-register/register", async (importOriginal) => {
 	const original = await importOriginal<typeof import("@mailwoman/source-register/register")>()
 
 	return {
