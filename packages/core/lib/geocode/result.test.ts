@@ -6,6 +6,8 @@ import { LicenseObligation } from "@mailwoman/license/obligations"
 import { describe, expect, it } from "vitest"
 
 import {
+	ComponentMatchGrade,
+	ComponentMatchGradeSchema,
 	FieldCorrectionSchema,
 	GeocodeEntitySchema,
 	GeocodeProfile,
@@ -13,6 +15,8 @@ import {
 	GeocodeResultKind,
 	GeocodeResultKindSchema,
 	resultKindForTier,
+	RooftopSchema,
+	StandardizedAddressProjectionSchema,
 } from "#geocode/result"
 
 describe("resultKindForTier", () => {
@@ -115,5 +119,49 @@ describe("GeocodeEntitySchema and FieldCorrectionSchema provenance stamps", () =
 				obligations: ["not-a-valid-obligation"],
 			})
 		).toThrow(/not-a-valid-obligation|Invalid option/iu)
+	})
+})
+
+describe("ComponentMatchGradeSchema and disputed provenance fields", () => {
+	it("accepts all five ComponentMatchGrade values and rejects unknown grades", () => {
+		expect(ComponentMatchGradeSchema.parse("verified")).toBe(ComponentMatchGrade.Verified)
+		expect(ComponentMatchGradeSchema.parse("corrected")).toBe(ComponentMatchGrade.Corrected)
+		expect(ComponentMatchGradeSchema.parse("appended")).toBe(ComponentMatchGrade.Appended)
+		expect(ComponentMatchGradeSchema.parse("unmatched")).toBe(ComponentMatchGrade.Unmatched)
+		expect(ComponentMatchGradeSchema.parse("absent")).toBe(ComponentMatchGrade.Absent)
+		expect(() => ComponentMatchGradeSchema.parse("partial")).toThrow(/Invalid option/u)
+	})
+
+	it("validates componentMatchGrades and disputed on StandardizedAddressProjection and Rooftop", () => {
+		const projection = StandardizedAddressProjectionSchema.parse({
+			action: "CONFIRM",
+			basis: "address_point",
+			components: { house_number: "100", street: "MAIN ST", locality: "REDMOND", postcode: "98052" },
+			formatted: "100 MAIN ST\nREDMOND WA  98052",
+			single_line: "100 MAIN ST REDMOND WA  98052",
+			lines: ["100 MAIN ST", "REDMOND WA  98052"],
+			standard: "usps-pub28",
+			field_provenance: { house_number: "verified", street: "corrected", postcode: "enriched", unit: "unverified" },
+			componentMatchGrades: {
+				house_number: ComponentMatchGrade.Verified,
+				street: ComponentMatchGrade.Corrected,
+				postcode: ComponentMatchGrade.Appended,
+				unit: ComponentMatchGrade.Unmatched,
+				building_name: ComponentMatchGrade.Absent,
+			},
+			corrections: [],
+			formatting_changes: [],
+			issues: [{ code: "disputed_source_coordinates", message: "Disputed coordinates" }],
+			source_text_disagreement: false,
+			disputed: true,
+			record_source: null,
+		})
+
+		expect(projection.disputed).toBe(true)
+		expect(projection.componentMatchGrades?.building_name).toBe(ComponentMatchGrade.Absent)
+
+		const rooftop = RooftopSchema.parse({ localityNorm: "redmond", postcode: "98052", disputed: true })
+
+		expect(rooftop.disputed).toBe(true)
 	})
 })

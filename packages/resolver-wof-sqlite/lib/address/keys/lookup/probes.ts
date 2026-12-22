@@ -34,6 +34,53 @@ export interface KeyRow {
 	lon: number
 	address_id: number
 	source_id: number
+	disputed?: number | null
+}
+
+/**
+ * Returns the `SELECT` column list for `key_*` tables based on whether the `disputed` column exists.
+ */
+export function keyRowSelectColumns(hasDisputedColumn: boolean): string {
+	return hasDisputedColumn ? "lat, lon, address_id, source_id, disputed" : "lat, lon, address_id, source_id"
+}
+
+const ALIAS_LIFECYCLE_TABLES = [
+	"street_alias_postcode",
+	"street_alias_locality",
+	"street_core_postcode",
+	"street_core_locality",
+	"street_skel_postcode",
+	"street_skel_locality",
+] as const
+
+/**
+ * Inspects optional `status` and `superseded_by` columns on street alias, core, and skeleton tables.
+ */
+export async function probeAliasLifecycleColumns(
+	runner: AddressStatementRunner,
+	tables: ReadonlySet<string>
+): Promise<ReadonlyMap<string, AliasLifecycleColumns>> {
+	const columnsByTable = new Map<string, AliasLifecycleColumns>()
+
+	for (const table of ALIAS_LIFECYCLE_TABLES) {
+		if (!tables.has(table)) continue
+
+		const rows = await runner.query<{ name: string }>(`SELECT name FROM pragma_table_info('${table}')`, [])
+		const names = new Set(rows.map((row) => String(row.name)))
+
+		columnsByTable.set(table, { status: names.has("status"), supersededBy: names.has("superseded_by") })
+	}
+
+	return columnsByTable
+}
+
+/**
+ * Reports whether `key_postcode` declares the optional build-time `disputed` column.
+ */
+export async function probeKeyDisputedColumn(runner: AddressStatementRunner): Promise<boolean> {
+	const rows = await runner.query<{ name: string }>("SELECT name FROM pragma_table_info('key_postcode')", [])
+
+	return rows.some((row) => String(row.name) === "disputed")
 }
 
 interface PrefixedKeyRow extends KeyRow {
@@ -213,6 +260,7 @@ export function toKeyHit(row: KeyRow, level: AddressKeyLevel): AddressKeyHit {
 		addressID: Number(row.address_id),
 		sourceID: Number(row.source_id),
 		level,
+		...(Number(row.disputed ?? 0) === 1 ? { disputed: true } : {}),
 	}
 }
 
@@ -242,6 +290,11 @@ export function premiseDesignatorPrefixesFor(locale: StreetLocale, number: strin
 	return LOCALE_PREMISE_DESIGNATOR_PREFIXES[locale] ?? null
 }
 
+export interface ProbeQueryLimits {
+	cap: number
+	hasDisputedColumn?: boolean
+}
+
 export async function probeLeadingLetterSuffix(
 	runner: AddressStatementRunner,
 	scopes: readonly ScopedProbeTarget[],
@@ -250,7 +303,7 @@ export async function probeLeadingLetterSuffix(
 	rawStreet: string,
 	number: string,
 	surfaceLocale: StreetLocale,
-	cap: number
+	limits: ProbeQueryLimits
 ): Promise<AddressKeyAnswer | null> {
 	if (!DIGITS_ONLY.test(number)) return null
 
@@ -261,6 +314,8 @@ export async function probeLeadingLetterSuffix(
 	const letter = match[1].toLowerCase()
 	const suffixedNumbers = [`${number}${letter}`, `${number} ${letter}`]
 	const strippedVariants = streetKeyVariants(match[2], surfaceLocale)
+	const { cap } = limits
+	const cols = keyRowSelectColumns(Boolean(limits.hasDisputedColumn))
 
 	for (const street of strippedVariants) {
 		if (!street) continue
@@ -268,7 +323,7 @@ export async function probeLeadingLetterSuffix(
 		for (const suffixedNumber of suffixedNumbers) {
 			for (const scope of scopes) {
 				const rows = await runner.query<KeyRow>(
-					`SELECT lat, lon, address_id, source_id FROM ${scope.keyTable} WHERE scope = ? AND street = ? AND number = ? LIMIT ${cap}`,
+					`SELECT ${cols} FROM ${scope.keyTable} WHERE scope = ? AND street = ? AND number = ? LIMIT ${cap}`,
 					[scope.value, street, suffixedNumber]
 				)
 
@@ -288,7 +343,7 @@ export async function probeLeadingLetterSuffix(
 			if (placeIDs.length && tables.has("key_place")) {
 				for (const wofID of placeIDs) {
 					const rows = await runner.query<KeyRow>(
-						`SELECT lat, lon, address_id, source_id FROM key_place WHERE wof_id = ? AND street = ? AND number = ? LIMIT ${cap}`,
+						`SELECT ${cols} FROM key_place WHERE wof_id = ? AND street = ? AND number = ? LIMIT ${cap}`,
 						[wofID, street, suffixedNumber]
 					)
 
@@ -319,11 +374,13 @@ export async function probePremiseDesignatorNumbersInScope(
 	variants: readonly string[],
 	number: string,
 	prefixes: readonly string[],
-	cap: number
+	limits: ProbeQueryLimits
 ): Promise<AddressKeyAnswer | null> {
+	const { cap } = limits
 	const candidates = prefixes.map((prefix) => `${prefix}${number}`)
 	const placeholders = candidates.map(() => "?").join(", ")
 	const rowLimit = Math.max(cap * 2, 16)
+	const cols = keyRowSelectColumns(Boolean(limits.hasDisputedColumn))
 
 	const pickUnique = (
 		rows: readonly PrefixedKeyRow[],
@@ -360,7 +417,7 @@ export async function probePremiseDesignatorNumbersInScope(
 
 		for (const scope of scopes) {
 			const rows = await runner.query<PrefixedKeyRow>(
-				`SELECT number, lat, lon, address_id, source_id FROM ${scope.keyTable} WHERE scope = ? AND street = ? AND number IN (${placeholders}) LIMIT ${rowLimit}`,
+				`SELECT number, ${cols} FROM ${scope.keyTable} WHERE scope = ? AND street = ? AND number IN (${placeholders}) LIMIT ${rowLimit}`,
 				[scope.value, street, ...candidates]
 			)
 
@@ -372,7 +429,7 @@ export async function probePremiseDesignatorNumbersInScope(
 		if (placeIDs.length && tables.has("key_place")) {
 			for (const wofID of placeIDs) {
 				const rows = await runner.query<PrefixedKeyRow>(
-					`SELECT number, lat, lon, address_id, source_id FROM key_place WHERE wof_id = ? AND street = ? AND number IN (${placeholders}) LIMIT ${rowLimit}`,
+					`SELECT number, ${cols} FROM key_place WHERE wof_id = ? AND street = ? AND number IN (${placeholders}) LIMIT ${rowLimit}`,
 					[wofID, street, ...candidates]
 				)
 
@@ -396,7 +453,8 @@ export async function probeCorroboratedEdit1Postcode(
 	rawPostcode: string,
 	variants: ReadonlyArray<{ street: string; streetMatch: StreetMatchKind }>,
 	numberForms: ReadonlyArray<{ number: string; match: AddressKeyAnswer["numberMatch"] }>,
-	cap: number
+	cap: number,
+	hasDisputedColumn = false
 ): Promise<{ status: "hit"; answer: AddressKeyAnswer } | { status: "ambiguous" | "miss" }> {
 	const candidates = postcodeEdit1Candidates(country, rawPostcode)
 
@@ -442,8 +500,10 @@ export async function probeCorroboratedEdit1Postcode(
 
 	if (matchedScopes.size !== 1 || !firstMatch) return { status: "miss" }
 
+	const cols = keyRowSelectColumns(hasDisputedColumn)
+
 	const rows = await runner.query<KeyRow>(
-		`SELECT lat, lon, address_id, source_id FROM key_postcode WHERE scope = ? AND street = ? AND number = ? LIMIT ${cap}`,
+		`SELECT ${cols} FROM key_postcode WHERE scope = ? AND street = ? AND number = ? LIMIT ${cap}`,
 		[firstMatch.scope, firstMatch.street, firstMatch.number]
 	)
 
@@ -472,7 +532,8 @@ export async function probeSubregionLevel(
 	rawSubregion: string,
 	variants: ReadonlyArray<{ street: string; streetMatch: StreetMatchKind }>,
 	numberForms: ReadonlyArray<{ number: string; match: AddressKeyAnswer["numberMatch"] }>,
-	cap: number
+	cap: number,
+	hasDisputedColumn = false
 ): Promise<AddressKeyAnswer | null> {
 	const primary = normalizeLocalityForKey(rawSubregion)
 
@@ -480,12 +541,13 @@ export async function probeSubregionLevel(
 
 	const stripped = primary.replace(/\s+(?:county|parish|borough)$/u, "").trim()
 	const scopes = stripped && stripped !== primary ? [primary, stripped] : [primary]
+	const cols = keyRowSelectColumns(hasDisputedColumn)
 
 	for (const scopeValue of scopes) {
 		for (const { street, streetMatch } of variants) {
 			for (const form of numberForms) {
 				const rows = await runner.query<KeyRow>(
-					`SELECT lat, lon, address_id, source_id FROM key_subregion WHERE scope = ? AND street = ? AND number = ? LIMIT ${cap}`,
+					`SELECT ${cols} FROM key_subregion WHERE scope = ? AND street = ? AND number = ? LIMIT ${cap}`,
 					[scopeValue, street, form.number]
 				)
 

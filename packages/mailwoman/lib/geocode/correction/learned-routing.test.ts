@@ -1579,4 +1579,142 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 		expect(viterbiInput.emissions).toEqual(emissionsSnapshot)
 		expect(stringifyJSON(nonExactResult)).not.toContain("viterbiInput")
 	})
+
+	it("exposes isDisputedCoordinate in learned routing and downgrades disputed FIX to CONFIRM", async () => {
+		const disputedResult = makeResult({
+			disputed: true,
+			rooftop: { localityNorm: "redmond", postcode: "98052", disputed: true },
+			candidates: [
+				{
+					name: "NE ONE MICROSOFT WAY",
+					tag: "street",
+					value: "NE ONE MICROSOFT WAY",
+					placetype: "address_point",
+					lat: 47.640115,
+					lon: -122.128886,
+					countryCode: "US",
+					placeID: "nad:1197343",
+					score: 9.5,
+				},
+			],
+		})
+
+		const disputedTree = makeExactTree()
+
+		// Disputed coordinates do not take the exact-match short-circuit when learned routing is opted in.
+		expect(isExactDeterministicMatch(disputedResult, disputedTree)).toBe(false)
+
+		const highConfidenceArtifact = {
+			...makeRankerArtifact(),
+			model: {
+				base: 0,
+				lr: 1,
+				trees: [{ f: 0, thr: 0.5, lo: { leaf: 3 }, hi: { leaf: -3 } }],
+			},
+			calibrator: { xs: [0, 0.5, 1], ys: [0, 0.6, 0.99] },
+			fixThreshold: 0.85,
+			confirmThreshold: 0.4,
+		}
+
+		const routing = await runLearnedCorrectionRouting(disputedResult, disputedTree, {
+			learnedRanker: true,
+			learnedRankerArtifact: highConfidenceArtifact,
+		})
+
+		expect(routing.invoked).toBe(true)
+		expect(routing.rankerCandidates[0]?.isDisputedCoordinate).toBe(true)
+		expect(routing.rankerResult?.action).toBe(LearnedRankerAction.Confirm)
+		expect(routing.rankerResult?.decisionReason).toBe("disputed_source_coordinates")
+		expect(routing.rankerResult?.ranked[0]?.features).toHaveLength(26)
+		expect(routing.rankerResult?.ranked[0]?.features[25]).toBe(1)
+
+		// finalizeLearned downgrades disputed FIX to CONFIRM even when learned switches stay off.
+		const disputedForStandardize = makeResult({
+			input: "15860 NE One Microwsoft Way, Redmund, WA",
+			street: "NE One Microwsoft Way",
+			locality: "Redmund",
+			postcode: null,
+			components: {
+				house_number: "15860",
+				street: "NE One Microwsoft Way",
+				locality: "Redmund",
+				region: "WA",
+			},
+			disputed: true,
+			rooftop: { localityNorm: "redmond", postcode: "98052", disputed: true },
+		})
+
+		const disputedStdTree: AddressTree = {
+			raw: disputedForStandardize.input,
+			roots: [
+				{
+					tag: "street",
+					value: "NE One Microwsoft Way",
+					start: 6,
+					end: 27,
+					confidence: 0.99,
+					children: [
+						{
+							tag: "house_number",
+							value: "15860",
+							start: 0,
+							end: 5,
+							confidence: 0.99,
+							children: [],
+							metadata: { resolution_tier: "address_point" },
+						},
+					],
+					metadata: {
+						resolution_tier: "address_point",
+						address_point: {
+							lat: 47.640115,
+							lon: -122.128886,
+							source: "usgov-nad",
+							release: "2026-12-21",
+							matched_number: "15860",
+							number_match: "written",
+							matched_street: "northeast one microsoft way",
+							street_match: "fuzzy-edit1",
+							disputed: true,
+							record: {
+								streetRaw: "Northeast ONE MICROSOFT Way",
+								number: "15860",
+								unit: null,
+								postcode: "98052",
+								locality: "REDMOND",
+								region: "WA",
+								names: [
+									{ level: "locality", form: "postal", value: "REDMOND" },
+									{ level: "region", form: "written", value: "WA" },
+								],
+								adminCode: "5357535",
+								authority: "co.king.wa.us",
+								source: "usgov-nad",
+								license: "LicenseRef-USGov-Public-Domain",
+								sourceRecordID: "NAD-1197343",
+								sourceTextDisagreement: false,
+								disputed: true,
+							},
+						},
+					},
+				},
+			],
+		}
+
+		await finalizeLearned(
+			disputedForStandardize,
+			disputedStdTree,
+			{
+				learnedRanker: false,
+				neuralSpanRetrieval: false,
+				corruptionHeadRouting: false,
+				allowOSMStandardization: false,
+			},
+			{ includeStandardized: true, postalStandard: "usps-pub28" }
+		)
+
+		expect(disputedForStandardize.standardized?.action).toBe("CONFIRM")
+		expect(disputedForStandardize.standardized?.disputed).toBe(true)
+		expect(disputedForStandardize.standardized?.issues.some((i) => i.code === "disputed_source_coordinates")).toBe(true)
+	})
 })

@@ -564,6 +564,7 @@ interface StreetTierSelection {
 	answeringBasis: string | null
 	coordinateSource: CoordinateSource | null
 	matchedKey: MatchedKey | null
+	disputed: boolean
 }
 
 function externalIDsOf(value: unknown): Record<string, string> | undefined {
@@ -596,6 +597,8 @@ function selectStreetTierCoordinate(
 					external_ids?: Record<string, string>
 					matched_status?: unknown
 					current_street?: unknown
+					disputed?: unknown
+					record?: { disputed?: unknown }
 			  })
 			| undefined
 
@@ -610,6 +613,8 @@ function selectStreetTierCoordinate(
 
 			const currentStreet =
 				typeof ap.current_street === "string" && ap.current_street.trim() ? ap.current_street.trim() : undefined
+
+			const disputed = ap.disputed === true || ap.record?.disputed === true
 
 			return {
 				lat: ap.lat,
@@ -627,7 +632,8 @@ function selectStreetTierCoordinate(
 					sourceRecordID ||
 					externalIDs ||
 					matchedStatus ||
-					currentStreet
+					currentStreet ||
+					disputed
 						? {
 								localityNorm: ap.locality_norm || null,
 								postcode: ap.postcode || null,
@@ -636,9 +642,11 @@ function selectStreetTierCoordinate(
 								...(externalIDs ? { externalIDs } : {}),
 								...(matchedStatus ? { matched_status: matchedStatus } : {}),
 								...(currentStreet ? { current_street: currentStreet } : {}),
+								...(disputed ? { disputed: true } : {}),
 							}
 						: null,
 				matchedKey: matchedKeysOf(ap),
+				disputed,
 			}
 		}
 	}
@@ -658,6 +666,7 @@ function selectStreetTierCoordinate(
 				answeringBasis: null,
 				coordinateSource: coordinateSourceOf(ip),
 				matchedKey: matchedStreetKeyOf(ip),
+				disputed: false,
 			}
 		}
 	}
@@ -676,6 +685,7 @@ function selectStreetTierCoordinate(
 			answeringBasis: null,
 			coordinateSource: coordinateSourceOf(crossing.point),
 			matchedKey: null,
+			disputed: false,
 		}
 	}
 
@@ -693,10 +703,24 @@ function selectStreetTierCoordinate(
 			answeringBasis: null,
 			coordinateSource: coordinateSourceOf(sc),
 			matchedKey: matchedStreetKeyOf(sc),
+			disputed: false,
 		}
 	}
 
 	return null
+}
+
+function streetTierExtraFields(
+	selection: StreetTierSelection | null
+): Pick<GeocodeResult, "placement" | "positions" | "disputed" | "matched_key"> {
+	if (!selection) return {}
+
+	return {
+		...(selection.placement ? { placement: selection.placement } : {}),
+		...(selection.positions ? { positions: selection.positions } : {}),
+		...(selection.disputed ? { disputed: true } : {}),
+		...(selection.matchedKey ? { matched_key: selection.matchedKey } : {}),
+	}
 }
 
 /**
@@ -834,8 +858,6 @@ export function extractGeocodeResult(
 	let tier: ResolutionTier = streetSelection?.tier ?? "admin"
 	let uncertaintyM: number | null = streetSelection?.uncertaintyM ?? null
 	const rooftop = streetSelection?.rooftop ?? null
-	const placement = streetSelection?.placement ?? null
-	const positions = streetSelection?.positions ?? null
 	const answeringBasis = streetSelection?.answeringBasis ?? null
 	let coordinateSource: CoordinateSource | null = streetSelection?.coordinateSource ?? null
 	const matchedKey = streetSelection?.matchedKey ?? null
@@ -967,11 +989,9 @@ export function extractGeocodeResult(
 		countryCode,
 		hierarchy,
 		candidates,
-		...(placement ? { placement } : {}),
-		...(positions ? { positions } : {}),
+		...streetTierExtraFields(streetSelection),
 		rooftop,
 		coordinate_source: coordinateSource,
-		...(matchedKey ? { matched_key: matchedKey } : {}),
 		...(placeCorroboration ? { corroboration: placeCorroboration } : {}),
 
 		admin_coherence: adminCoherenceField(allNodes, adminWinnerNode, primaryNode),

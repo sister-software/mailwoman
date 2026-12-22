@@ -64,6 +64,7 @@ export interface AddressHitDetail {
 	authority?: string | null
 	status?: AddressLifecycleStatus | null
 	supersededBy?: string | null
+	disputed?: boolean
 }
 
 /**
@@ -111,6 +112,7 @@ export interface RankedAddressCandidate {
 	adminCode?: string | null
 	status?: AddressLifecycleStatus | null
 	supersededBy?: string | null
+	disputed?: boolean
 }
 
 /**
@@ -396,6 +398,7 @@ export function rankAddressKeyHits(
 			detailAuthority: detail?.authority ?? null,
 			status: detail?.status ?? null,
 			supersededBy: detail?.supersededBy ?? null,
+			disputed: Boolean(hit.disputed || detail?.disputed),
 		}
 	})
 
@@ -439,6 +442,7 @@ export function rankAddressKeyHits(
 		...(entry.adminCode != null ? { adminCode: entry.adminCode } : {}),
 		...(entry.status != null ? { status: entry.status } : {}),
 		...(entry.supersededBy != null ? { supersededBy: entry.supersededBy } : {}),
+		...(entry.disputed ? { disputed: true } : {}),
 	}))
 
 	const chosen = candidates[0]!

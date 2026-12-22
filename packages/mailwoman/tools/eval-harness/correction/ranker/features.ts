@@ -281,7 +281,7 @@ export type RankerObservationInput = Pick<
 	GeocodeResult,
 	"lat" | "lon" | "countryCode" | "locality" | "street" | "postcode" | "region" | "hierarchy"
 > &
-	Partial<Pick<GeocodeResult, "resolution_tier" | "house_number" | "components">> & {
+	Partial<Pick<GeocodeResult, "resolution_tier" | "house_number" | "components" | "disputed" | "rooftop">> & {
 		readonly candidates: readonly (GeocodeResult["candidates"][number] & { readonly population?: number | null })[]
 	}
 
@@ -322,6 +322,7 @@ export function extractCandidateListExample(
 	)
 
 	const populationByPlaceID = options.populationByPlaceID ?? null
+	const obsDisputed = Boolean(obs.disputed || obs.rooftop?.disputed)
 	const byID = new Map<string, number>()
 	const matchable: MatchableCandidate[] = []
 
@@ -375,6 +376,7 @@ export function extractCandidateListExample(
 			matchedAlias: cand.matchedAlias === true,
 			outsideScope: cand.outsideScope === true,
 			isCoarseAdmin: isCoarseAdminPlacetype(cand.placetype),
+			isDisputedCoordinate: obsDisputed && (cand.placetype === "address_point" || cand.placetype === "street"),
 		}
 	})
 
@@ -382,6 +384,11 @@ export function extractCandidateListExample(
 	// so train, calibration, dev, and serving share identical candidate features.
 	for (const hit of retrievedCandidates) {
 		const existingIdx = byID.get(hit.id)
+
+		const hitDisputed =
+			hit.isDisputedCoordinate != null
+				? hit.isDisputedCoordinate === true
+				: obsDisputed && (hit.placetype === "address_point" || hit.placetype === "street")
 
 		if (existingIdx != null) {
 			const existing = candidates[existingIdx]!
@@ -393,6 +400,7 @@ export function extractCandidateListExample(
 				...(hit.population != null ? { population: hit.population } : {}),
 				...(hit.lat != null ? { lat: hit.lat } : {}),
 				...(hit.lon != null ? { lon: hit.lon } : {}),
+				isDisputedCoordinate: existing.isDisputedCoordinate === true || hitDisputed,
 			}
 		} else {
 			byID.set(hit.id, candidates.length)
@@ -419,6 +427,7 @@ export function extractCandidateListExample(
 				embedCosine: hit.embedCosine,
 				fuzzyMatch: true,
 				isCoarseAdmin: isCoarseAdminPlacetype(hit.placetype),
+				isDisputedCoordinate: hitDisputed,
 			})
 		}
 	}

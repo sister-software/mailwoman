@@ -19,13 +19,15 @@ import type {
 } from "@mailwoman/core/resolver"
 
 import {
-	type AliasLifecycleColumns,
 	aliasLifecycleMetadata,
 	aliasSelectList,
 	type KeyRow,
+	keyRowSelectColumns,
 	orderActiveAliasesFirst,
 	premiseDesignatorPrefixesFor,
+	probeAliasLifecycleColumns,
 	probeCorroboratedEdit1Postcode,
+	probeKeyDisputedColumn,
 	probeLeadingLetterSuffix,
 	probePremiseDesignatorNumbersInScope,
 	probeSubregionLevel,
@@ -97,6 +99,10 @@ export interface AddressKeyHit {
 	addressID: number
 	sourceID: number
 	level: AddressKeyLevel
+	/**
+	 * True when build-time cross-source deduplication marked this record as disputed.
+	 */
+	disputed?: boolean
 }
 
 /**
@@ -243,9 +249,6 @@ interface StreetAliasRow {
 	superseded_by?: unknown
 }
 
-const SELECT_SCOPED = (table: string, cap: number) =>
-	`SELECT lat, lon, address_id, source_id FROM ${table} WHERE scope = ? AND street = ? AND number = ? LIMIT ${cap}`
-
 const SELECT_STREET = (table: "street_postcode" | "street_locality" | "street_place") =>
 	`SELECT lat, lon, min_lat, max_lat, min_lon, max_lon, points FROM ${table} WHERE scope = ? AND street = ? LIMIT 1`
 
@@ -290,36 +293,11 @@ export class AddressKeyLookup {
 		return rows.length > 0
 	})
 
-	/**
-	 * Checks once per open handle for optional `status` and `superseded_by` columns.
-	 *
-	 * Sealed legacy databases without those columns keep answering unchanged.
-	 */
-	readonly #aliasColumns = memoizeResettable(async (): Promise<ReadonlyMap<string, AliasLifecycleColumns>> => {
-		const tables = await this.#optionalTables()
-		const columnsByTable = new Map<string, AliasLifecycleColumns>()
+	readonly #hasDisputedColumn = memoizeResettable(() => probeKeyDisputedColumn(this.#runner))
 
-		for (const table of [
-			"street_alias_postcode",
-			"street_alias_locality",
-			"street_core_postcode",
-			"street_core_locality",
-			"street_skel_postcode",
-			"street_skel_locality",
-		] as const) {
-			if (!tables.has(table)) continue
-
-			const rows = await this.#runner.query<{ name: string }>(`SELECT name FROM pragma_table_info('${table}')`, [])
-			const names = new Set(rows.map((row) => String(row.name)))
-
-			columnsByTable.set(table, {
-				status: names.has("status"),
-				supersededBy: names.has("superseded_by"),
-			})
-		}
-
-		return columnsByTable
-	})
+	readonly #aliasColumns = memoizeResettable(async () =>
+		probeAliasLifecycleColumns(this.#runner, await this.#optionalTables())
+	)
 
 	constructor(runner: AddressStatementRunner, options: AddressKeyLookupOptions) {
 		this.#runner = runner
@@ -527,6 +505,8 @@ export class AddressKeyLookup {
 			// Step 4: recover a displaced single-letter house-number suffix prefixed to the street
 			// (for example `C Finkeldeweg 78` to `finkeldeweg` and `78c`, or `56 e St-5` to `st-5` and `56 e`),
 			// strictly within postcode, locality, or place scope.
+			const limits = { cap: effectiveCap, hasDisputedColumn: await this.#hasDisputedColumn() }
+
 			const suffixAnswer = await probeLeadingLetterSuffix(
 				this.#runner,
 				scopes,
@@ -535,14 +515,11 @@ export class AddressKeyLookup {
 				query.street,
 				number,
 				surfaceLocale,
-				effectiveCap
+				limits
 			)
 
 			if (suffixAnswer) return suffixAnswer
 
-			// Step 5: for layers with literal premise designator prefixes
-			// (`house 11`, `plot # 13/a`, `shop # 6`, `building no 69`, `số 6`, `lô 1`, `nhà 28`),
-			// probe prefixed forms strictly in scope and accept only one stored key per scope.
 			const premisePrefixes = premiseDesignatorPrefixesFor(this.#locale, number)
 
 			if (premisePrefixes) {
@@ -554,14 +531,15 @@ export class AddressKeyLookup {
 					variants,
 					number,
 					premisePrefixes,
-					effectiveCap
+					limits
 				)
 
 				if (premiseAnswer) return premiseAnswer
 			}
 		}
 
-		// Step 5b: corroborated one-edit postcode recovery for unique exact hits.
+		const hasDisputed = await this.#hasDisputedColumn()
+
 		if (query.postcode?.trim()) {
 			const edit1Outcome = await probeCorroboratedEdit1Postcode(
 				this.#runner,
@@ -569,7 +547,8 @@ export class AddressKeyLookup {
 				query.postcode,
 				nonEmptyVariants,
 				numberForms,
-				effectiveCap
+				effectiveCap,
+				hasDisputed
 			)
 
 			if (edit1Outcome.status === "hit") return edit1Outcome.answer
@@ -577,20 +556,19 @@ export class AddressKeyLookup {
 			if (edit1Outcome.status === "ambiguous") return null
 		}
 
-		// Step 6: subregion fallback runs after scoped street recovery in the stated locality.
 		if (query.subregion?.trim()) {
 			const subregionAnswer = await probeSubregionLevel(
 				this.#runner,
 				query.subregion,
 				nonEmptyVariants,
 				numberForms,
-				effectiveCap
+				effectiveCap,
+				hasDisputed
 			)
 
 			if (subregionAnswer) return subregionAnswer
 		}
 
-		// Region fallback runs only after all scoped exact and recovery steps miss.
 		return this.#probeRegionLevel(nonEmptyVariants, numberForms, effectiveCap)
 	}
 
@@ -621,22 +599,20 @@ export class AddressKeyLookup {
 		if (level === AddressKeyLevel.Place && scopeValue) {
 			const wofID = Number(scopeValue)
 
-			if (!Number.isSafeInteger(wofID) || wofID <= 0) return []
-
-			const rows = await this.#runner.query<KeyRow>(
-				`SELECT lat, lon, address_id, source_id FROM key_place WHERE wof_id = ? AND street = ? AND number = ? LIMIT ${rowCap}`,
-				[wofID, street, number]
-			)
-
-			return rows.map((row) => toKeyHit(row, level))
+			return Number.isSafeInteger(wofID) && wofID > 0
+				? this.#queryKeyRows(
+						`FROM key_place WHERE wof_id = ? AND street = ? AND number = ? LIMIT ${rowCap}`,
+						[wofID, street, number],
+						AddressKeyLevel.Place
+					)
+				: []
 		}
 
-		const rows = await this.#runner.query<KeyRow>(
-			`SELECT lat, lon, address_id, source_id FROM key_region WHERE street = ? AND number = ? LIMIT ${rowCap}`,
-			[street, number]
+		return this.#queryKeyRows(
+			`FROM key_region WHERE street = ? AND number = ? LIMIT ${rowCap}`,
+			[street, number],
+			AddressKeyLevel.Region
 		)
-
-		return rows.map((row) => toKeyHit(row, AddressKeyLevel.Region))
 	}
 
 	/**
@@ -1056,26 +1032,40 @@ export class AddressKeyLookup {
 
 		if (level === AddressKeyLevel.Place) {
 			for (const wofID of scope.placeIDs) {
-				const rows = await this.#runner.query<KeyRow>(
-					`SELECT lat, lon, address_id, source_id FROM key_place WHERE wof_id = ? AND street = ? AND number = ? LIMIT ${cap}`,
-					[wofID, street, number]
+				const hits = await this.#queryKeyRows(
+					`FROM key_place WHERE wof_id = ? AND street = ? AND number = ? LIMIT ${cap}`,
+					[wofID, street, number],
+					AddressKeyLevel.Place
 				)
 
-				if (rows.length) return { hits: rows.map((row) => toKeyHit(row, level)), scopeValue: String(wofID) }
+				if (hits.length) return { hits, scopeValue: String(wofID) }
 			}
 
 			return { hits: [], scopeValue: null }
 		}
 
-		const rows = await this.#runner.query<KeyRow>(
-			`SELECT lat, lon, address_id, source_id FROM key_region WHERE street = ? AND number = ? LIMIT ${cap}`,
-			[street, number]
-		)
-
-		return { hits: rows.map((row) => toKeyHit(row, level)), scopeValue: null }
+		return {
+			hits: await this.#queryKeyRows(
+				`FROM key_region WHERE street = ? AND number = ? LIMIT ${cap}`,
+				[street, number],
+				AddressKeyLevel.Region
+			),
+			scopeValue: null,
+		}
 	}
 
-	async #scoped(
+	async #queryKeyRows(
+		sql: string,
+		params: readonly (string | number)[],
+		level: AddressKeyLevel
+	): Promise<AddressKeyHit[]> {
+		const cols = keyRowSelectColumns(await this.#hasDisputedColumn())
+		const rows = await this.#runner.query<KeyRow>(`SELECT ${cols} ${sql}`, params)
+
+		return rows.map((row) => toKeyHit(row, level))
+	}
+
+	#scoped(
 		table: "key_postcode" | "key_locality" | "key_subregion",
 		level: AddressKeyLevel,
 		scope: string,
@@ -1083,8 +1073,10 @@ export class AddressKeyLookup {
 		number: string,
 		cap = this.#cap
 	): Promise<AddressKeyHit[]> {
-		const rows = await this.#runner.query<KeyRow>(SELECT_SCOPED(table, cap), [scope, street, number])
-
-		return rows.map((row) => toKeyHit(row, level))
+		return this.#queryKeyRows(
+			`FROM ${table} WHERE scope = ? AND street = ? AND number = ? LIMIT ${cap}`,
+			[scope, street, number],
+			level
+		)
 	}
 }

@@ -67,6 +67,11 @@ export interface AddressKeyTable {
 	lat: number
 	lon: number
 	source_id: number
+	/**
+	 * `1` when distinct sources sharing this canonical address key disagreed on coordinates
+	 * within `(50 m, 500 m)` at build time, or `0` otherwise.
+	 */
+	disputed?: number | null
 }
 
 /**
@@ -246,6 +251,10 @@ export interface AddressDetailTable {
 	 * such as French BAN's `certification_commune`.
 	 */
 	certified?: number | null
+	/**
+	 * Build-time coordinate disagreement flag (`1` when disputed in `(50 m, 500 m)`, `0` otherwise).
+	 */
+	disputed?: number | null
 }
 
 /**
@@ -286,6 +295,7 @@ export async function createAddressScopedKeyTable(
 		.addColumn("lat", "real", (c) => c.notNull())
 		.addColumn("lon", "real", (c) => c.notNull())
 		.addColumn("source_id", "integer", (c) => c.notNull())
+		.addColumn("disputed", "integer", (c) => c.notNull().defaultTo(0))
 		.addPrimaryKeyConstraint(`${table}_pk`, ["scope", "street", "number", "address_id"])
 		// `without rowid` has no first-class builder. The raw modifier is the idiomatic fallback.
 		.modifyEnd(sql`without rowid`)
@@ -305,6 +315,7 @@ export async function createAddressPlaceKeyTable(db: Kysely<AddressLookupDatabas
 		.addColumn("lat", "real", (c) => c.notNull())
 		.addColumn("lon", "real", (c) => c.notNull())
 		.addColumn("source_id", "integer", (c) => c.notNull())
+		.addColumn("disputed", "integer", (c) => c.notNull().defaultTo(0))
 		.addPrimaryKeyConstraint("key_place_pk", ["wof_id", "street", "number", "address_id"])
 		.modifyEnd(sql`without rowid`)
 		.execute()
@@ -322,6 +333,7 @@ export async function createAddressRegionKeyTable(db: Kysely<AddressLookupDataba
 		.addColumn("lat", "real", (c) => c.notNull())
 		.addColumn("lon", "real", (c) => c.notNull())
 		.addColumn("source_id", "integer", (c) => c.notNull())
+		.addColumn("disputed", "integer", (c) => c.notNull().defaultTo(0))
 		.addPrimaryKeyConstraint("key_region_pk", ["street", "number", "address_id"])
 		.modifyEnd(sql`without rowid`)
 		.execute()
@@ -436,5 +448,6 @@ export async function createAddressDetailTable(db: Kysely<AddressDetailDatabase>
 		.addColumn("superseded_by", "text")
 		.addColumn("external_ids", "text")
 		.addColumn("certified", "integer")
+		.addColumn("disputed", "integer", (c) => c.notNull().defaultTo(0))
 		.execute()
 }

@@ -63,6 +63,7 @@ export interface RawDetailRow {
 	superseded_by?: string | null
 	external_ids?: string | null
 	certified?: number | null
+	disputed?: number | null
 }
 
 function nameFormRank(form: string): number {
@@ -191,6 +192,7 @@ export function toAddressHitDetail(row: RawDetailRow): AddressHitDetail {
 
 	const externalIDs = parseExternalIDsJSON(row.external_ids)
 	const certified = row.certified === 1 || row.certified === 0 ? row.certified : null
+	const disputed = row.disputed === 1 ? true : row.disputed === 0 ? false : undefined
 	const parsedNames = parseDetailNames(row.names)
 	const localityKeys = localityKeysFromNames(row.names)
 	const locality = selectPreferredRecordName(parsedNames, ["locality"])
@@ -215,6 +217,7 @@ export function toAddressHitDetail(row: RawDetailRow): AddressHitDetail {
 		...(sourceRecordID ? { sourceRecordID } : {}),
 		...(externalIDs ? { externalIDs } : {}),
 		...(certified != null ? { certified } : {}),
+		...(disputed != null ? { disputed } : {}),
 		...(localityNorm ? { localityNorm } : {}),
 		...(postcode ? { postcode } : {}),
 		...(localityKeys.length ? { localityKeys } : {}),

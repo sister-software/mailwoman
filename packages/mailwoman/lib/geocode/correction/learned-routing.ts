@@ -272,6 +272,7 @@ export interface LearnedSpanRetrievalCandidate {
 	readonly unitMatched?: boolean | null
 	readonly directional?: string | null
 	readonly source?: string | null
+	readonly isDisputedCoordinate?: boolean | null
 	readonly embedCosine: number
 	readonly isBYOD?: boolean
 }
@@ -565,6 +566,8 @@ export function isExactDeterministicMatch(
 	if (corruptionVerdict?.invokeFallbackRetrieval) return false
 
 	if (result.resolution_tier === "address_point") {
+		if (result.disputed === true || result.rooftop?.disputed === true) return false
+
 		const matched = result.matched_key
 
 		if (matched?.streetMatch != null && matched.streetMatch !== "written") return false
@@ -575,6 +578,12 @@ export function isExactDeterministicMatch(
 			const apMeta = node.metadata?.["address_point"] as Record<string, unknown> | undefined
 
 			if (!apMeta) continue
+
+			if (apMeta["disputed"] === true) return false
+
+			const apRecord = apMeta["record"] as Record<string, unknown> | undefined
+
+			if (apRecord?.["disputed"] === true) return false
 
 			if (apMeta["street_match"] != null && apMeta["street_match"] !== "written") return false
 
@@ -1004,11 +1013,14 @@ async function runAppliedOptInLearnedCorrection(
 }
 
 /**
- * Downgrades `standardized.action` from `FIX` to `CONFIRM` when the ranker refuses `FIX`.
+ * Downgrades `standardized.action` from `FIX` to `CONFIRM` when the ranker refuses `FIX`
+ * or when the backing coordinate is disputed across sources.
  */
 export function applyLearnedStandardizationCap(result: GeocodeResult, rankerAction: LearnedRankerAction | null): void {
+	const isDisputed = Boolean(result.disputed || result.rooftop?.disputed || result.standardized?.disputed)
+
 	if (
-		(rankerAction === LearnedRankerAction.Confirm || rankerAction === LearnedRankerAction.Abstain) &&
+		(isDisputed || rankerAction === LearnedRankerAction.Confirm || rankerAction === LearnedRankerAction.Abstain) &&
 		result.standardized?.action === StandardizationAction.Fix
 	) {
 		result.standardized.action = StandardizationAction.Confirm

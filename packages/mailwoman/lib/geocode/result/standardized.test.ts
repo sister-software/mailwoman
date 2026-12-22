@@ -3,7 +3,7 @@
 
 import { resultUsesOSMSource } from "@mailwoman/api-kit"
 import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
-import type { GeocodeResult } from "@mailwoman/core/geocode"
+import { ComponentMatchGrade, ComponentMatchGradeSchema, type GeocodeResult } from "@mailwoman/core/geocode"
 import type { AddressPointRecord } from "@mailwoman/core/resolver"
 import { LicenseObligation } from "@mailwoman/license/obligations"
 import { describe, expect, it } from "vitest"
@@ -1547,5 +1547,218 @@ describe("buildStandardizedProjection", () => {
 
 		expect(std.corrections.filter((c) => c.kind === "semantic")).toEqual([])
 		expect(std.field_provenance.postcode).toBe("enriched")
+
+		expect(std.componentMatchGrades).toEqual({
+			house_number: ComponentMatchGrade.Verified,
+			street: ComponentMatchGrade.Verified,
+			locality: ComponentMatchGrade.Verified,
+			region: ComponentMatchGrade.Verified,
+			postcode: ComponentMatchGrade.Appended,
+		})
+	})
+
+	it("derives verified, corrected, appended, and unmatched componentMatchGrades and enforces ODbL isolation", () => {
+		// 1. Valid address with formatting-only USPS rewrites: all stated components are `verified`.
+		const validRaw = "15860 Northeast One Microsoft Way, Redmond, Washington 98052"
+
+		const validTree = makeResolvedTree({
+			raw: validRaw,
+			houseNumber: "15860",
+			street: "Northeast One Microsoft Way",
+			locality: "Redmond",
+			region: "Washington",
+			postcode: "98052",
+			country: "US",
+			apMeta: {
+				lat: 47.640115,
+				lon: -122.128886,
+				source: "usgov-nad",
+				release: "2026-12-21",
+				matched_number: "15860",
+				number_match: "written",
+				matched_street: "northeast one microsoft way",
+				street_match: "written",
+				record: REDMOND_RECORD,
+			},
+		})
+
+		const validStd = extractGeocodeResult(validRaw, validTree, {
+			includeStandardized: true,
+			postalStandard: "usps-pub28",
+		}).standardized!
+
+		expect(validStd.componentMatchGrades).toEqual({
+			house_number: ComponentMatchGrade.Verified,
+			street: ComponentMatchGrade.Verified,
+			locality: ComponentMatchGrade.Verified,
+			region: ComponentMatchGrade.Verified,
+			postcode: ComponentMatchGrade.Verified,
+		})
+
+		// Absent components are omitted from the compact partial map.
+		// ComponentMatchGradeSchema accepts ComponentMatchGrade.Absent.
+		expect(validStd.componentMatchGrades?.unit).toBeUndefined()
+		expect(ComponentMatchGradeSchema.parse(ComponentMatchGrade.Absent)).toBe("absent")
+
+		// 2. Typo-recovered street and locality become `corrected`.
+		// Omitted postcode becomes `appended` and unverified unit becomes `unmatched`.
+		const mixedRaw = "15860 NE One Microwsoft Way Apt 99, Redmund, WA"
+
+		const mixedTree = makeResolvedTree({
+			raw: mixedRaw,
+			houseNumber: "15860",
+			street: "NE One Microwsoft Way",
+			unit: "Apt 99",
+			locality: "Redmund",
+			region: "WA",
+			country: "US",
+			apMeta: {
+				lat: 47.640115,
+				lon: -122.128886,
+				source: "usgov-nad",
+				release: "2026-12-21",
+				matched_number: "15860",
+				number_match: "written",
+				matched_street: "northeast one microsoft way",
+				street_match: "fuzzy-edit1",
+				unit_matched: false,
+				record: REDMOND_RECORD,
+			},
+			resolvedLocalityName: "Redmond",
+		})
+
+		const mixedStd = extractGeocodeResult(mixedRaw, mixedTree, {
+			includeStandardized: true,
+			postalStandard: "usps-pub28",
+		}).standardized!
+
+		expect(mixedStd.componentMatchGrades).toEqual({
+			house_number: ComponentMatchGrade.Verified,
+			street: ComponentMatchGrade.Corrected,
+			unit: ComponentMatchGrade.Unmatched,
+			locality: ComponentMatchGrade.Corrected,
+			region: ComponentMatchGrade.Verified,
+			postcode: ComponentMatchGrade.Appended,
+		})
+
+		// 3. ODbL isolation: allowOSMStandardization: false emits input_only and ABSTAIN
+		// with zero OSM-derived appended or corrected grades.
+		const osmRaw = "100 Friedrichstrase, Berlin"
+
+		const osmRecord: AddressPointRecord = {
+			streetRaw: "Friedrichstraße",
+			number: "100",
+			unit: null,
+			postcode: "10117",
+			locality: "Berlin",
+			names: [{ level: "locality", form: "written", value: "Berlin" }],
+			adminCode: null,
+			authority: "OpenStreetMap contributors",
+			source: "openstreetmap:de",
+			license: "ODbL-1.0",
+			sourceRecordID: "osm:N100",
+			sourceTextDisagreement: false,
+		}
+
+		const osmTree = makeResolvedTree({
+			raw: osmRaw,
+			houseNumber: "100",
+			street: "Friedrichstrase",
+			locality: "Berlin",
+			country: "DE",
+			apMeta: {
+				lat: 52.5208,
+				lon: 13.3883,
+				source: "openstreetmap:de",
+				release: "2026-10-26",
+				matched_number: "100",
+				number_match: "written",
+				matched_street: "friedrichstrasse",
+				street_match: "fuzzy-edit1",
+				record: osmRecord,
+			},
+		})
+
+		const osmBlockedStd = extractGeocodeResult(osmRaw, osmTree, {
+			includeStandardized: true,
+			allowOSMStandardization: false,
+		}).standardized!
+
+		expect(osmBlockedStd.action).toBe("ABSTAIN")
+		expect(osmBlockedStd.basis).toBe("input_only")
+		expect(osmBlockedStd.corrections).toEqual([])
+
+		expect(osmBlockedStd.componentMatchGrades).toEqual({
+			house_number: ComponentMatchGrade.Unmatched,
+			street: ComponentMatchGrade.Unmatched,
+			locality: ComponentMatchGrade.Unmatched,
+		})
+
+		expect(Object.values(osmBlockedStd.componentMatchGrades ?? {})).not.toContain(ComponentMatchGrade.Appended)
+		expect(Object.values(osmBlockedStd.componentMatchGrades ?? {})).not.toContain(ComponentMatchGrade.Corrected)
+	})
+
+	it("downgrades disputed address-point FIX to non-mutating CONFIRM with disputed_source_coordinates", () => {
+		const raw = "15860 NE One Microwsoft Way, Redmund, WA"
+
+		const disputedRecord: AddressPointRecord = {
+			...REDMOND_RECORD,
+			disputed: true,
+		}
+
+		const tree = makeResolvedTree({
+			raw,
+			houseNumber: "15860",
+			street: "NE One Microwsoft Way",
+			locality: "Redmund",
+			region: "WA",
+			country: "US",
+			apMeta: {
+				lat: 47.640115,
+				lon: -122.128886,
+				source: "usgov-nad",
+				release: "2026-12-21",
+				matched_number: "15860",
+				number_match: "written",
+				matched_street: "northeast one microsoft way",
+				street_match: "fuzzy-edit1",
+				disputed: true,
+				record: disputedRecord,
+			},
+			resolvedLocalityName: "Redmond",
+		})
+
+		const result = extractGeocodeResult(raw, tree, {
+			includeStandardized: true,
+			postalStandard: "usps-pub28",
+		})
+
+		expect(result.disputed).toBe(true)
+		expect(result.rooftop?.disputed).toBe(true)
+
+		const std = result.standardized!
+
+		expect(std.action).toBe("CONFIRM")
+		expect(std.disputed).toBe(true)
+		expect(std.corrections).toEqual([])
+		expect(std.components.street).toBe("NE ONE MICROWSOFT WAY")
+		expect(std.components.locality).toBe("REDMUND")
+		expect(std.components.postcode).toBeUndefined()
+		expect(std.issues.some((issue) => issue.code === "disputed_source_coordinates")).toBe(true)
+
+		expect(std.suggestions?.[0]).toMatchObject({
+			reason: "disputed_source_coordinates",
+			basis: "address_point",
+			source: "usgov-nad",
+		})
+
+		expect(std.suggestions?.[0]?.components?.postcode).toBe("98052")
+
+		expect(std.componentMatchGrades).toEqual({
+			house_number: ComponentMatchGrade.Verified,
+			street: ComponentMatchGrade.Unmatched,
+			locality: ComponentMatchGrade.Unmatched,
+			region: ComponentMatchGrade.Verified,
+		})
 	})
 })

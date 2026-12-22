@@ -101,6 +101,7 @@ export function buildAddressPointRecord(
 		...(chosen.status != null ? { status: chosen.status } : {}),
 		...(chosen.supersededBy != null ? { supersededBy: chosen.supersededBy } : {}),
 		sourceTextDisagreement: detectSourceTextDisagreement(chosen, candidates, country),
+		...(chosen.disputed ? { disputed: true } : {}),
 	}
 }
 
@@ -114,6 +115,7 @@ export interface DetailOptionalColumns {
 	certified: boolean
 	status: boolean
 	supersededBy: boolean
+	disputed: boolean
 }
 
 /**
@@ -122,7 +124,7 @@ export interface DetailOptionalColumns {
 export async function probeDetailOptionalColumns(
 	detail: AddressStatementRunner | null
 ): Promise<DetailOptionalColumns> {
-	if (!detail) return { externalIDs: false, certified: false, status: false, supersededBy: false }
+	if (!detail) return { externalIDs: false, certified: false, status: false, supersededBy: false, disputed: false }
 
 	const rows = await detail.query<{ name: string }>("SELECT name FROM pragma_table_info('address')", [])
 	const names = new Set(rows.map((row) => String(row.name)))
@@ -132,6 +134,7 @@ export async function probeDetailOptionalColumns(
 		certified: names.has("certified"),
 		status: names.has("status"),
 		supersededBy: names.has("superseded_by"),
+		disputed: names.has("disputed"),
 	}
 }
 
@@ -157,6 +160,7 @@ export async function queryDetailRowsForIDs(
 		...(includeRecord ? ["street_raw", "number", "admin_code", "authority"] : []),
 		...(optionalCols.externalIDs ? ["external_ids"] : []),
 		...(optionalCols.certified ? ["certified"] : []),
+		...(optionalCols.disputed ? ["disputed"] : []),
 		...(includeRecord && optionalCols.status ? ["status"] : []),
 		...(includeRecord && optionalCols.supersededBy ? ["superseded_by"] : []),
 	].join(", ")

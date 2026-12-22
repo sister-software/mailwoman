@@ -532,6 +532,24 @@ function buildScopeKey(result: GeocodeResult): string {
 	return `${cc}:global`
 }
 
+function treeHasDisputedAddressPoint(tree: AddressTree | null | undefined): boolean {
+	if (!tree) return false
+
+	for (const node of walkNodes(tree.roots)) {
+		const apMeta = node.metadata?.["address_point"] as Record<string, unknown> | undefined
+
+		if (!apMeta) continue
+
+		if (apMeta["disputed"] === true) return true
+
+		const apRecord = apMeta["record"] as Record<string, unknown> | undefined
+
+		if (apRecord?.["disputed"] === true) return true
+	}
+
+	return false
+}
+
 /**
  * Merges deterministic geocode candidates and retrieved span-embed hits into ranker inputs.
  */
@@ -546,6 +564,7 @@ export function buildRankerCandidatesFromResult(
 	const populationsByPlaceID = collectCandidatePopulationsFromTree(tree)
 	const queryRegion = result.region?.trim() || null
 	const countryScope = result.countryCode?.trim().toUpperCase() || null
+	const resultDisputed = Boolean(result.disputed || result.rooftop?.disputed || treeHasDisputedAddressPoint(tree))
 
 	const winningHierarchyIDs = new Set(
 		result.hierarchy
@@ -584,6 +603,7 @@ export function buildRankerCandidatesFromResult(
 			matchedAlias: cand.matchedAlias ?? false,
 			outsideScope: cand.outsideScope ?? false,
 			isCoarseAdmin: isCoarseAdminPlacetype(cand.placetype),
+			isDisputedCoordinate: resultDisputed && (cand.placetype === "address_point" || cand.placetype === "street"),
 		})
 	}
 
@@ -595,6 +615,11 @@ export function buildRankerCandidatesFromResult(
 		} else if (!sourceByID.has(hit.id)) {
 			sourceByID.set(hit.id, hit.id.startsWith("wof:") ? "whosonfirst" : null)
 		}
+
+		const hitDisputed =
+			hit.isDisputedCoordinate != null
+				? hit.isDisputedCoordinate === true
+				: resultDisputed && (hit.placetype === "address_point" || hit.placetype === "street")
 
 		if (existingIdx != null) {
 			const existing = out[existingIdx]!
@@ -608,6 +633,7 @@ export function buildRankerCandidatesFromResult(
 				...(hit.lon != null ? { lon: hit.lon } : {}),
 				...(hit.h3Cell != null ? { h3Cell: hit.h3Cell } : {}),
 				...(hit.spatialContext != null ? { spatialContext: hit.spatialContext } : {}),
+				isDisputedCoordinate: existing.isDisputedCoordinate === true || hitDisputed,
 			}
 		} else {
 			byID.set(hit.id, out.length)
@@ -627,6 +653,7 @@ export function buildRankerCandidatesFromResult(
 				embedCosine: hit.embedCosine,
 				fuzzyMatch: true,
 				isCoarseAdmin: isCoarseAdminPlacetype(hit.placetype),
+				isDisputedCoordinate: hitDisputed,
 			})
 		}
 	}

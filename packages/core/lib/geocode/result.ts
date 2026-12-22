@@ -552,6 +552,11 @@ export const RooftopSchema = z.object({
 	 * Canonical active street name that superseded the matched `retired` or `historical` alias.
 	 */
 	current_street: z.string().optional(),
+	/**
+	 * True when build-time multi-source deduplication marked this coordinate as disputed
+	 * due to cross-source disagreement in `(50 m, 500 m)`.
+	 */
+	disputed: z.boolean().optional(),
 })
 
 export type Rooftop = z.infer<typeof RooftopSchema>
@@ -891,6 +896,51 @@ export const FieldProvenanceKindSchema = z.enum(FIELD_PROVENANCE_KINDS).meta({
 })
 
 /**
+ * Per-component verification grade inside a standardized address projection.
+ *
+ * - `verified`: stated in input and matches the corroborated register or gazetteer value,
+ *   including formatting-only normalizations classified as non-semantic.
+ * - `corrected`: stated in input with a semantic correction or fuzzy recovery.
+ * - `appended`: absent from input and supplied by the corroborated register or gazetteer.
+ * - `unmatched`: stated in input and contradicted or uncorroborated by the resolved record.
+ * - `absent`: absent from both input and resolved output.
+ *
+ * @public
+ */
+export const ComponentMatchGrade = {
+	Verified: "verified",
+	Corrected: "corrected",
+	Appended: "appended",
+	Unmatched: "unmatched",
+	Absent: "absent",
+} as const
+
+/**
+ * One of the {@link ComponentMatchGrade} values.
+ *
+ * @public
+ */
+export type ComponentMatchGrade = (typeof ComponentMatchGrade)[keyof typeof ComponentMatchGrade]
+
+/**
+ * Zod schema for {@link ComponentMatchGrade}.
+ *
+ * @public
+ */
+export const ComponentMatchGradeSchema = z
+	.enum([
+		ComponentMatchGrade.Verified,
+		ComponentMatchGrade.Corrected,
+		ComponentMatchGrade.Appended,
+		ComponentMatchGrade.Unmatched,
+		ComponentMatchGrade.Absent,
+	])
+	.meta({
+		id: "ComponentMatchGrade",
+		description: "Per-component verification grade: verified, corrected, appended, unmatched, or absent.",
+	})
+
+/**
  * One postal-profile formatting rewrite applied by `@mailwoman/codex` `standardizeComponents()`,
  * kept separate from register-backed semantic edits in `corrections[]`.
  *
@@ -923,6 +973,7 @@ export const STANDARDIZED_PROJECTION_ISSUE_CODES = [
 	"unverified_unit",
 	"house_number_suffix_unverified",
 	"source_text_disagreement",
+	"disputed_source_coordinates",
 	"postcode_unfollowed",
 	"osm_standardization_disallowed",
 	"vetoed_by_ranker",
@@ -1048,10 +1099,12 @@ export const StandardizedAddressProjectionSchema = z
 		lines: z.array(z.string()),
 		standard: z.enum(POSTAL_STANDARDS),
 		field_provenance: z.partialRecord(ComponentTagSchema, FieldProvenanceKindSchema),
+		componentMatchGrades: z.partialRecord(ComponentTagSchema, ComponentMatchGradeSchema).optional(),
 		corrections: z.array(FieldCorrectionSchema),
 		formatting_changes: z.array(FormattingChangeSchema),
 		issues: z.array(StandardizedProjectionIssueSchema),
 		source_text_disagreement: z.boolean(),
+		disputed: z.boolean().optional(),
 		record_source: StandardizedRecordSourceSchema.nullable(),
 		suggestions: z.array(StandardizedSuggestionSchema).optional(),
 	})
@@ -1280,6 +1333,12 @@ export const GeocodeResultSchema = z
 		 * Consumers may display them but mustn't filter on them.
 		 */
 		rooftop: RooftopSchema.nullable(),
+
+		/**
+		 * True when the answering address-point record stores build-time disputed coordinate
+		 * provenance from multi-source coordinate disagreement in `(50 m, 500 m)`.
+		 */
+		disputed: z.boolean().optional(),
 
 		/**
 		 * The register or street-table row that supplied the coordinate, with its source and release.

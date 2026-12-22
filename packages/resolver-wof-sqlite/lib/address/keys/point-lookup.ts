@@ -762,6 +762,7 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			...(candidate.placementClass != null ? { placementClass: candidate.placementClass } : {}),
 			distanceM: candidate.distanceM,
 			chosen: candidate.chosen,
+			...(candidate.disputed ? { disputed: true } : {}),
 		}))
 
 		const includeRecord = Boolean(query.includeRecord)
@@ -808,6 +809,7 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			...(record ? { record } : {}),
 			candidates: projectedCandidates,
 			sourceDisagreementM,
+			...(chosen.disputed ? { disputed: true } : {}),
 		}
 	}
 

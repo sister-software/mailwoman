@@ -16,6 +16,7 @@ import {
 	NEIGHBOR_SUBURB_MAX_DISTANCE_KM,
 	NEIGHBOR_SUBURB_MAX_SPREAD_KM,
 } from "#address/keys/point-lookup/neighbor-suburb"
+import type { AddressDetailDatabase, AddressLookupDatabase } from "#address/keys/schema"
 import { AddressNameForm, type AddressRecord } from "#address/record"
 import { streetLocaleForCountry } from "#labels/street/locale"
 import {
@@ -1624,5 +1625,130 @@ describe("openAddressLayerLookup", () => {
 		})
 
 		expect(agreeHit?.record?.sourceTextDisagreement).toBe(false)
+	})
+
+	it("reads build-time disputed coordinate provenance and opens legacy databases without the disputed column", async () => {
+		await using dir = await temporaryDirectory("point-lookup-disputed-")
+		const oa = "openaddresses:us/wi/statewide"
+
+		await buildAddressLayer({
+			records: stream([
+				record("200", "53211", "Milwaukee", 43.08, null, { lon: -87.88 }),
+				record("200", "53211", "Milwaukee", 43.0815, null, { source: oa, lon: -87.88 }),
+				record("100", "53211", "Milwaukee", 43.07, null, { lon: -87.88 }),
+			]),
+			sources: new Map([
+				["usgov-nad", { license: "LicenseRef-USGov-Public-Domain", authority: "US DOT" }],
+				[oa, { license: null, authority: null }],
+			]),
+			manifest: {
+				name: "addresses-us-wi",
+				version: "2026-12-22",
+				tier: LayerTier.Shipped,
+				license: "CC0-1.0",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "test",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-22T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+			duplicates: {
+				rank: (source) => (source === "usgov-nad" ? 0 : 1),
+				unitIdentifier: () => null,
+			},
+		})
+
+		using lookupDB = new DatabaseClient<AddressLookupDatabase>(dir.path("lookup.db"), { readOnly: true })
+		using detailDB = new DatabaseClient<AddressDetailDatabase>(dir.path("detail.db"), { readOnly: true })
+
+		const pointLookup = new AddressKeyPointLookup(localAddressStatementRunner(lookupDB), {
+			country: "US",
+			detail: localAddressStatementRunner(detailDB),
+		})
+
+		// Single-hit disputed lookup surfaces `disputed: true` even without opening detail.db.
+		const disputedHit = await pointLookup.find({
+			street: "Main St",
+			number: "200",
+			postcode: "53211",
+			bbox: null,
+		})
+
+		expect(disputedHit?.disputed).toBe(true)
+
+		// With includeRecord: true, disputed propagates onto AddressPointRecord as well.
+		const disputedWithRecord = await pointLookup.find({
+			street: "Main St",
+			number: "200",
+			postcode: "53211",
+			bbox: null,
+			includeRecord: true,
+		})
+
+		expect(disputedWithRecord?.disputed).toBe(true)
+		expect(disputedWithRecord?.record?.disputed).toBe(true)
+
+		const normalHit = await pointLookup.find({
+			street: "Main St",
+			number: "100",
+			postcode: "53211",
+			bbox: null,
+			includeRecord: true,
+		})
+
+		expect(normalHit?.disputed).toBeUndefined()
+		expect(normalHit?.record?.disputed).toBeUndefined()
+
+		// Pre-existing schema without `disputed` column opens without error and defaults disputed to false/absent.
+		const legacyLookupPath = dir.path("legacy-lookup.db")
+		const legacyDetailPath = dir.path("legacy-detail.db")
+
+		{
+			using legacyLookup = new DatabaseClient<AddressLookupDatabase>(legacyLookupPath)
+
+			legacyLookup.exec(`
+				CREATE TABLE source (source_id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, license TEXT, authority TEXT, records INTEGER NOT NULL);
+				INSERT INTO source VALUES (1, 'usgov-nad', 'LicenseRef-USGov-Public-Domain', 'US DOT', 1);
+				CREATE TABLE layer_manifest (name TEXT, version TEXT, tier TEXT, license TEXT, attribution TEXT, source TEXT, source_vintage TEXT, build_cmd TEXT, build_sha TEXT, freshness_policy TEXT, created_at TEXT, schema_version INTEGER);
+				INSERT INTO layer_manifest VALUES ('legacy', '2026-11-01', 'shipped', 'CC0-1.0', NULL, 'fixture', '2026-11-01', 'test', '0', 'sealed', '2026-11-01T00:00:00Z', 1);
+				CREATE TABLE key_postcode (scope TEXT NOT NULL, street TEXT NOT NULL, number TEXT NOT NULL, address_id INTEGER NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL, source_id INTEGER NOT NULL, PRIMARY KEY (scope, street, number, address_id)) WITHOUT ROWID;
+				INSERT INTO key_postcode VALUES ('53211', '${normalizeStreetForKey("N Downer Ave")}', '100', 1, 43.07, -87.88, 1);
+				CREATE TABLE key_locality (scope TEXT NOT NULL, street TEXT NOT NULL, number TEXT NOT NULL, address_id INTEGER NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL, source_id INTEGER NOT NULL, PRIMARY KEY (scope, street, number, address_id)) WITHOUT ROWID;
+				CREATE TABLE key_subregion (scope TEXT NOT NULL, street TEXT NOT NULL, number TEXT NOT NULL, address_id INTEGER NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL, source_id INTEGER NOT NULL, PRIMARY KEY (scope, street, number, address_id)) WITHOUT ROWID;
+				CREATE TABLE key_region (street TEXT NOT NULL, number TEXT NOT NULL, address_id INTEGER NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL, source_id INTEGER NOT NULL, PRIMARY KEY (street, number, address_id)) WITHOUT ROWID;
+			`)
+
+			using legacyDetail = new DatabaseClient<AddressDetailDatabase>(legacyDetailPath)
+
+			legacyDetail.exec(`
+				CREATE TABLE address (address_id INTEGER PRIMARY KEY, source_id INTEGER NOT NULL, source_record_id TEXT NOT NULL, country TEXT NOT NULL, number TEXT NOT NULL, unit TEXT, street_raw TEXT NOT NULL, postcode TEXT, names TEXT NOT NULL, admin_code TEXT, lat REAL NOT NULL, lon REAL NOT NULL, placement TEXT, authority TEXT);
+				INSERT INTO address VALUES (1, 1, 'legacy-100', 'US', '100', NULL, 'N Downer Ave', '53211', '[{"level":"locality","form":"bare","value":"Milwaukee"}]', NULL, 43.07, -87.88, 'Rooftop', 'milwaukee.gov');
+			`)
+		}
+
+		using openedLegacyLookup = new DatabaseClient<AddressLookupDatabase>(legacyLookupPath, { readOnly: true })
+		using openedLegacyDetail = new DatabaseClient<AddressDetailDatabase>(legacyDetailPath, { readOnly: true })
+
+		const legacyPointLookup = new AddressKeyPointLookup(localAddressStatementRunner(openedLegacyLookup), {
+			country: "US",
+			detail: localAddressStatementRunner(openedLegacyDetail),
+		})
+
+		const legacyHit = await legacyPointLookup.find({
+			street: "N Downer Ave",
+			number: "100",
+			postcode: "53211",
+			bbox: null,
+			includeRecord: true,
+		})
+
+		expect(legacyHit).not.toBeNull()
+		expect(legacyHit?.lat).toBe(43.07)
+		expect(Boolean(legacyHit?.disputed)).toBe(false)
+		expect(Boolean(legacyHit?.record?.disputed)).toBe(false)
 	})
 })
