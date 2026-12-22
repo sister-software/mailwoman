@@ -454,7 +454,7 @@ async function corroborateCountryByPostcodeRooftop(
 	tree: AddressTree,
 	resolved: AddressTree,
 	opts: ResolveOpts,
-	nationalDatabases: (country: string) => RegionDatabases
+	inputs: Pick<RooftopResolveInputs, "regionDatabases" | "nationalDatabases">
 ): Promise<{ country: string; lookup: AddressPointLookup } | null> {
 	if (!canCorroborateCountryAcrossBorders(tree, resolved, opts)) return null
 
@@ -473,7 +473,9 @@ async function corroborateCountryByPostcodeRooftop(
 	const matches: Array<{ country: string; lookup: AddressPointLookup }> = []
 
 	for (const country of accepted) {
-		const lookup = nationalDatabases(country.toLowerCase())?.addressPoints
+		const lookup =
+			inputs.regionDatabases?.(country.toUpperCase())?.addressPoints ??
+			inputs.nationalDatabases?.(country.toLowerCase())?.addressPoints
 
 		if (!lookup) continue
 
@@ -633,7 +635,11 @@ async function corroborateCountryByLocalityRooftop(
 	for (const country of candidateCountries) {
 		const slug = country.toLowerCase()
 
-		const lookup = inputs.nationalDatabases?.(slug)?.addressPoints ?? inputs.osmDatabases?.(slug)?.addressPoints ?? null
+		const lookup =
+			inputs.regionDatabases?.(country.toUpperCase())?.addressPoints ??
+			inputs.nationalDatabases?.(slug)?.addressPoints ??
+			inputs.osmDatabases?.(slug)?.addressPoints ??
+			null
 
 		if (!lookup) continue
 
@@ -898,13 +904,13 @@ export function rooftopResolveStage(
 			if (
 				!hasResolvedAddressPoint(resolved) &&
 				!hasResolvedTier(resolved, "interpolated") &&
-				(inputs.nationalDatabases || inputs.osmDatabases)
+				(inputs.regionDatabases || inputs.nationalDatabases || inputs.osmDatabases)
 			) {
 				const activeCountry = (resolvedCountryOf(resolved) ?? postcodeCountryScopeOf(resolved))?.toUpperCase() ?? null
 
 				const corroborated =
-					(inputs.nationalDatabases
-						? await corroborateCountryByPostcodeRooftop(tree, resolved, opts, inputs.nationalDatabases)
+					(inputs.regionDatabases || inputs.nationalDatabases
+						? await corroborateCountryByPostcodeRooftop(tree, resolved, opts, inputs)
 						: null) ?? (await corroborateCountryByLocalityRooftop(tree, resolved, opts, activeCountry, inputs))
 
 				if (corroborated && corroborated.country !== activeCountry) {

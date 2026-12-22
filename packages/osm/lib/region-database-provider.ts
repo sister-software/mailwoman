@@ -39,19 +39,13 @@ import type {
 	RegionDatabases,
 	RegionLayerDatabase,
 } from "@mailwoman/core/resolver"
-import {
-	AddressPointSqliteLookup,
-	isAddressLayerLookupDatabase,
-	openAddressLayerLookup,
-} from "@mailwoman/resolver-wof-sqlite"
-import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street"
+import { openAddressLayerLookup } from "@mailwoman/resolver-wof-sqlite"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { basename, dirname, type PathBuilder } from "path-ts"
 
 import { osmDatabaseRoot } from "#paths"
 import { OSM_SOURCE_LOCATIONS } from "#source"
 
-const OSM_EXTRACT_FILENAME = /^address-points-([a-z]{2})-\1\.db$/u
 const COUNTRY_CODE_PATTERN = /^[a-z]{2}$/u
 
 /**
@@ -203,10 +197,7 @@ export class OSMRegionDatabaseProvider implements RegionDatabaseProvider<string,
 
 		const root = osmDatabaseRoot(this.#dataRoot)
 
-		return [
-			root("address", countryCode, "lookup.db").toString(),
-			root(`address-points-${countryCode}-${countryCode}.db`).toString(),
-		]
+		return [root("address", countryCode, "lookup.db").toString()]
 	}
 
 	/**
@@ -236,14 +227,6 @@ export class OSMRegionDatabaseProvider implements RegionDatabaseProvider<string,
 
 				if (COUNTRY_CODE_PATTERN.test(cc)) {
 					countries.add(cc)
-				}
-			}
-
-			for (const entry of await sortedGlob(root, "address-points-*-*.db")) {
-				const match = OSM_EXTRACT_FILENAME.exec(basename(entry.toString()))
-
-				if (match?.[1]) {
-					countries.add(match[1])
 				}
 			}
 		}
@@ -338,16 +321,7 @@ export class OSMRegionDatabaseProvider implements RegionDatabaseProvider<string,
 			}
 		}
 
-		// Keyed address layers (`lookup.db` + sibling `detail.db`) open via `openAddressLayerLookup`.
-		// Flat `address_point` extracts store `addr:suburb` before `addr:city`,
-		// so a stored locality can be part of a place.
-		const lookup = isAddressLayerLookupDatabase(path)
-			? openAddressLayerLookup(path, cc)
-			: new AddressPointSqliteLookup(path, {
-					streetLocale: streetLocaleForCountry(cc),
-					localityLevel: "finest",
-					cacheSizeKiB: this.#cacheSizeKiB,
-				})
+		const lookup = openAddressLayerLookup(path, cc, { cacheSizeKiB: this.#cacheSizeKiB })
 
 		this.#openHandles.set(cc, lookup)
 

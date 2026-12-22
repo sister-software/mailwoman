@@ -19,13 +19,11 @@ import { isDirectory, pathExists } from "@mailwoman/core/fs/readers/stat"
 import { ServingRole } from "@mailwoman/core/layers"
 import type { AddressPointLookup, InterpolationLookup } from "@mailwoman/core/resolver"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
-import { isAddressLayerLookupDatabase } from "@mailwoman/resolver-wof-sqlite/address/keys/open"
 import {
 	type InterpolationLayerManifest,
 	parseInterpolationIndex,
 	parseInterpolationLayerManifest,
 } from "@mailwoman/resolver-wof-sqlite/labels/street/interpolation/manifest"
-import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street/locale"
 import { addressPointDatabaseRoot, interpolationDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
 import { basename, dirname, resolvePath, type PathBuilderLike } from "path-ts"
 
@@ -204,7 +202,7 @@ async function locateManifestInterpolationPaths(dataRoot: string): Promise<Map<s
  * @throws From `locate`, when the selection or a selected artifact exists and can't be read.
  */
 export function subdivisionFileSources(
-	factory: Pick<RegionDatabaseFactory, "AddressPointSqliteLookup" | "StreetInterpolator" | "openAddressLayerLookup">,
+	factory: Pick<RegionDatabaseFactory, "StreetInterpolator" | "openAddressLayerLookup">,
 	dataRoot: PathBuilderLike,
 	catalog?: LayerCatalog
 ): RegionFileSource[] {
@@ -223,10 +221,7 @@ export function subdivisionFileSources(
 
 					files.set(subdivision, {
 						path,
-						open: () =>
-							factory.openAddressLayerLookup && (basename(path) === "lookup.db" || isAddressLayerLookupDatabase(path))
-								? factory.openAddressLayerLookup(path, country)
-								: new factory.AddressPointSqliteLookup(path, { streetLocale: streetLocaleForCountry(country) }),
+						open: () => factory.openAddressLayerLookup(path, country),
 					})
 				}
 

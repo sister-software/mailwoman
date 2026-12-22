@@ -9,11 +9,18 @@
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { createSymbolicLink, makeDirectories, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { ServingRole } from "@mailwoman/core/layers"
+import { DatabaseClient } from "@mailwoman/sqlite/client"
+import type { PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 import { describe, expect, it } from "vitest"
 
 import { MigrationClass, planMigration } from "#data/install/migrate"
-import { writeFixtureAddressPoints, writeFixtureInterpolation } from "#test-kit/fixture-registry"
+import { writeFixtureInterpolation } from "#test-kit/fixture-registry"
+
+function writeUnmanifestedSQLite(path: PathBuilderLike): void {
+	using db = new DatabaseClient<unknown>(path)
+	db.exec("CREATE TABLE stub (id INTEGER PRIMARY KEY)")
+}
 
 async function listTree(root: string): Promise<string[]> {
 	return (await Globerator.from("**/*", { cwd: root, onlyFiles: false }).toArray()).toSorted()
@@ -26,14 +33,14 @@ describe("planMigration", () => {
 		await makeDirectories(root.path("store"), root.path("db", "interpolation"), root.path("db", "osm"))
 
 		// A candidate gazetteer at its conventional path, with no layer_manifest.
-		await writeFixtureAddressPoints(root.path("store", "candidate.db"))
+		writeUnmanifestedSQLite(root.path("store", "candidate.db"))
 		await createSymbolicLink(root.path("store", "candidate.db"), root.path("db", "wof", "candidate.db"))
 		// The District of Columbia's legacy per-state name, and Alabama's with a WAL sidecar.
 		await writeFixtureInterpolation(root.path("db", "interpolation", "interpolation-us-dc.db"))
 		await writeFixtureInterpolation(root.path("db", "interpolation", "interpolation-us-al.db"))
 		await writeLocalTextFile("wal", root.path("db", "interpolation", "interpolation-us-al.db-wal"))
 		// An OpenStreetMap extract with no layer_manifest.
-		await writeFixtureAddressPoints(root.path("db", "osm", "address-points-nz-nz.db"))
+		writeUnmanifestedSQLite(root.path("db", "osm", "address-points-nz-nz.db"))
 
 		const before = await listTree(root.path.toString())
 		const plan = await planMigration(root.path)

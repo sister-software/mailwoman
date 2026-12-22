@@ -9,26 +9,23 @@
  */
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
+import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
 import { LicenseObligation, summarizeLicense } from "@mailwoman/license/obligations"
+import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
+import { AddressNameForm } from "@mailwoman/resolver-wof-sqlite/address/record"
 import {
-	ADDRESS_POINT_COLUMNS,
-	type AddressPointDatabase,
-	createAddressPointTable,
-} from "@mailwoman/resolver-wof-sqlite/address"
-import {
+	canonicalizeRouteKey,
 	normalizeHouseNumberForKey,
 	normalizeLocalityForKeyLocale,
 	normalizeStreetForKeyLocale,
 	streetLocaleForCountry,
 } from "@mailwoman/resolver-wof-sqlite/labels/street"
-import { DatabaseClient } from "@mailwoman/sqlite/client"
-import { dirname } from "path-ts"
+import { dirname, resolvePath } from "path-ts"
 import { afterAll, describe, expect, it } from "vitest"
 
 import {
 	licenseForOvertureCountry,
-	nationalAddressPointsPath,
+	nationalAddressLayerPath,
 	overtureCountryLicense,
 	OvertureNationalDatabaseProvider,
 	streetLocaleForOvertureCountry,
@@ -166,35 +163,61 @@ describe("OvertureNationalDatabaseProvider", () => {
 
 	it("opens the on-disk database with the country's street locale, so a 台/臺 query reaches the register's row", async () => {
 		const root = fixtures.use(await temporaryDirectory("overture-national-")).path
-		const path = nationalAddressPointsPath(root, "tw")
+		const lookupPath = nationalAddressLayerPath(root, "tw")
+		const detailPath = resolvePath(dirname(lookupPath), "detail.db")
+		const twLocale = streetLocaleForOvertureCountry("tw")
+		const streetKey = normalizeStreetForKeyLocale("重慶南路一段", twLocale)
 
-		await makeDirectories(dirname(path))
-
-		{
-			using kdb = new DatabaseClient<AddressPointDatabase>(path)
-
-			await createAddressPointTable(kdb)
-
-			const street = normalizeStreetForKeyLocale("重慶南路一段", streetLocaleForOvertureCountry("tw"))
-
-			kdb
-				.prepare(`INSERT INTO address_point VALUES (${ADDRESS_POINT_COLUMNS.map(() => "?").join(", ")})`)
-				.run(
-					street,
-					street,
-					normalizeHouseNumberForKey("１２２號", streetLocaleForOvertureCountry("tw")),
-					null,
-					null,
-					normalizeLocalityForKeyLocale("臺北市中正區", streetLocaleForOvertureCountry("tw")),
-					"重慶南路一段",
-					25.0399658,
-					121.5124584,
+		await buildAddressLayer({
+			records: (async function* () {
+				yield {
+					source: "overture:OpenAddresses/Taipei City Government Civil Affairs Bureau",
+					sourceRecordID: "tw-1",
+					country: "TW",
+					subdivision: null,
+					number: normalizeHouseNumberForKey("１２２號", twLocale),
+					unit: null,
+					streetRaw: "重慶南路一段",
+					streetKey,
+					routeKey: canonicalizeRouteKey(streetKey),
+					postcode: null,
+					names: [
+						{
+							level: "locality",
+							form: AddressNameForm.Written,
+							value: "臺北市中正區",
+							key: normalizeLocalityForKeyLocale("臺北市中正區", twLocale),
+						},
+					],
+					adminCode: "建國里",
+					lat: 25.0399658,
+					lon: 121.5124584,
+					placement: null,
+					authority: null,
+				}
+			})(),
+			sources: new Map([
+				[
 					"overture:OpenAddresses/Taipei City Government Civil Affairs Bureau",
-					"2026-06-17.0",
-					"建國里",
-					null
-				)
-		}
+					{ license: "CC-BY-4.0 AND OGDL-Taiwan-1.0", authority: null },
+				],
+			]),
+			manifest: {
+				name: "address-points-tw",
+				version: "2026-06-17.0",
+				tier: LayerTier.BuildLocal,
+				license: "CC-BY-4.0 AND OGDL-Taiwan-1.0",
+				attribution: null,
+				source: "overture-addresses",
+				sourceVintage: "2026-06-17.0",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-21T00:00:00Z",
+			},
+			lookupPath,
+			detailPath,
+		})
 
 		const provider = fixtures.use(await OvertureNationalDatabaseProvider.create(root))
 		const lookup = provider.for("tw").addressPoints
@@ -202,7 +225,7 @@ describe("OvertureNationalDatabaseProvider", () => {
 		expect(lookup).toBeDefined()
 
 		expect(
-			lookup?.find({ street: "重慶南路一段", number: "122號", region: "台北市", subregion: "中正區", bbox: null })
+			await lookup?.find({ street: "重慶南路一段", number: "122號", region: "台北市", subregion: "中正區", bbox: null })
 		).toMatchObject({ lat: 25.0399658, lon: 121.5124584 })
 
 		expect(provider.for("TW")).toBe(provider.for("tw"))
@@ -210,42 +233,63 @@ describe("OvertureNationalDatabaseProvider", () => {
 
 	it("discovers any on-disk national address-point database without a hand-kept country list", async () => {
 		const root = fixtures.use(await temporaryDirectory("overture-national-any-")).path
-		const path = nationalAddressPointsPath(root, "kr")
+		const lookupPath = nationalAddressLayerPath(root, "kr")
+		const detailPath = resolvePath(dirname(lookupPath), "detail.db")
+		const krLocale = streetLocaleForCountry("kr")
+		const streetKey = normalizeStreetForKeyLocale("Sejong-daero", krLocale)
 
-		await makeDirectories(dirname(path))
-
-		{
-			using kdb = new DatabaseClient<AddressPointDatabase>(path)
-
-			await createAddressPointTable(kdb)
-
-			const street = normalizeStreetForKeyLocale("Sejong-daero", streetLocaleForCountry("kr"))
-
-			kdb
-				.prepare(`INSERT INTO address_point VALUES (${ADDRESS_POINT_COLUMNS.map(() => "?").join(", ")})`)
-				.run(
-					street,
-					street,
-					"110",
-					null,
-					"04524",
-					"seoul",
-					"Sejong-daero",
-					37.5663,
-					126.9779,
-					"overture:kr",
-					"2026-12-01.0",
-					null,
-					null
-				)
-		}
+		await buildAddressLayer({
+			records: (async function* () {
+				yield {
+					source: "overture:kr",
+					sourceRecordID: "kr-1",
+					country: "KR",
+					subdivision: null,
+					number: "110",
+					unit: null,
+					streetRaw: "Sejong-daero",
+					streetKey,
+					routeKey: canonicalizeRouteKey(streetKey),
+					postcode: "04524",
+					names: [
+						{
+							level: "locality",
+							form: AddressNameForm.Written,
+							value: "Seoul",
+							key: normalizeLocalityForKeyLocale("Seoul", krLocale),
+						},
+					],
+					adminCode: null,
+					lat: 37.5663,
+					lon: 126.9779,
+					placement: null,
+					authority: null,
+				}
+			})(),
+			sources: new Map([["overture:kr", { license: "CC-BY-4.0", authority: null }]]),
+			manifest: {
+				name: "address-points-kr",
+				version: "2026-12-01.0",
+				tier: LayerTier.BuildLocal,
+				license: "CC-BY-4.0",
+				attribution: null,
+				source: "overture-addresses",
+				sourceVintage: "2026-12-01.0",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-21T00:00:00Z",
+			},
+			lookupPath,
+			detailPath,
+		})
 
 		const provider = fixtures.use(await OvertureNationalDatabaseProvider.create(root))
 		const lookup = provider.for("KR").addressPoints
 
 		expect(lookup).toBeDefined()
 
-		expect(lookup?.find({ street: "Sejong-daero", number: "110", postcode: "04524", bbox: null })).toMatchObject({
+		expect(await lookup?.find({ street: "Sejong-daero", number: "110", postcode: "04524", bbox: null })).toMatchObject({
 			lat: 37.5663,
 			lon: 126.9779,
 		})

@@ -12,7 +12,7 @@ import {
 	SourceCorroborationSchema,
 	type SourceCorroboration,
 } from "@mailwoman/core/geocode"
-import { writeLayerManifest, type LayerManifest } from "@mailwoman/core/layers"
+import { createLayerManifestTable, writeLayerManifest, type LayerManifest } from "@mailwoman/core/layers"
 import {
 	type AddressPointHit,
 	type AddressPointLookup,
@@ -30,9 +30,9 @@ import { OSM_ATTRIBUTION, OSM_LICENSE } from "@mailwoman/osm/license"
 import { osmDatabaseRoot } from "@mailwoman/osm/paths"
 import {
 	ADDRESS_POINT_H3_RESOLUTION,
-	createSpineAddressPointTables,
-	type SpineAddressPointDatabase,
-} from "@mailwoman/resolver-wof-sqlite/address/point/spine-schema"
+	type AddressLookupDatabase,
+	createAddressScopedKeyTable,
+} from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
 import { applyLandmark } from "@mailwoman/resolver/resolve/landmark"
 import {
 	applyAddressPoint,
@@ -401,9 +401,14 @@ describe("geocodeAddress end-to-end sourceOrder and corroboration", () => {
 		}
 
 		{
-			using db = new DatabaseClient<SpineAddressPointDatabase>(root("address-points-fr-fr.db").toString())
+			const frDir = root("address", "fr")
 
-			await createSpineAddressPointTables(db)
+			await makeDirectories(frDir)
+
+			using db = new DatabaseClient<AddressLookupDatabase>(frDir("lookup.db").toString())
+
+			await createAddressScopedKeyTable(db, "key_postcode")
+			await createLayerManifestTable(db)
 			await writeLayerManifest(db, manifest)
 		}
 

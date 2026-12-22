@@ -18,6 +18,14 @@ import type { AddressLifecycleStatus } from "@mailwoman/core/resolver"
 import { type Kysely, sql } from "kysely"
 
 /**
+ * Jitter-stable address/POI H3 join cell resolution.
+ * Matches `@mailwoman/address-id`.
+ *
+ * @public
+ */
+export const ADDRESS_POINT_H3_RESOLUTION = 9
+
+/**
  * One source of address points: its wire id, publisher and terms.
  */
 export interface AddressSourceTable {

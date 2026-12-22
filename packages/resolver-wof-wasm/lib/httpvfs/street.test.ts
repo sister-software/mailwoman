@@ -14,7 +14,6 @@ import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
 import type { AddressPointLookup } from "@mailwoman/core/resolver"
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import type { AddressPointDatabase } from "@mailwoman/resolver-wof-sqlite/address"
 import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import { localAddressStatementRunner } from "@mailwoman/resolver-wof-sqlite/address/keys/local-runner"
 import { AddressKeyPointLookup } from "@mailwoman/resolver-wof-sqlite/address/keys/point-lookup"
@@ -32,15 +31,15 @@ import { registerOpenDatabases, stubRangeDatabase, trackDatabase } from "#test/r
 
 registerOpenDatabases()
 
-function db(setup: (d: DatabaseClient<AddressPointDatabase>) => void): DatabaseClient<AddressPointDatabase> {
-	const d = DatabaseClient.temp<AddressPointDatabase>()
+function db(setup: (d: DatabaseClient<unknown>) => void): DatabaseClient<unknown> {
+	const d = DatabaseClient.temp<unknown>()
 
 	setup(d)
 
 	return trackDatabase(d)
 }
 
-function interpDB(): DatabaseClient<AddressPointDatabase> {
+function interpDB(): DatabaseClient<unknown> {
 	return db((d) => {
 		d.exec(
 			"CREATE TABLE street_segment(street_norm TEXT, from_hn INTEGER, to_hn INTEGER, min_hn INTEGER, max_hn INTEGER, parity TEXT, postcode TEXT, geometry TEXT, source TEXT, release TEXT)"

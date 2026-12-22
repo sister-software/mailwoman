@@ -14,12 +14,7 @@ import type {
 	RegionDatabases,
 	RegionLayerDatabase,
 } from "@mailwoman/core/resolver"
-import {
-	AddressPointSqliteLookup,
-	isAddressLayerLookupDatabase,
-	openAddressLayerLookup,
-	StreetCentroidSqliteLookup,
-} from "@mailwoman/resolver-wof-sqlite"
+import { openAddressLayerLookup, StreetCentroidSqliteLookup } from "@mailwoman/resolver-wof-sqlite"
 import { resolvePath, type PathBuilder } from "path-ts"
 
 import { banDatabaseRoot } from "#paths"
@@ -59,8 +54,8 @@ export class BANRegionDatabaseProvider implements RegionDatabaseProvider<string,
 	readonly #selected: BANSelectedPaths
 	readonly #cache = new Map<string, BANExtracts>()
 	/**
-	 * Resolved address-point path per country code {@linkcode warm} observed on disk,
-	 * preferring keyed `address-points-<cc>/lookup.db` ahead of legacy `address-points-<cc>.db`.
+	 * Resolved address-point path per country code {@linkcode warm} observed on disk
+	 * (`address-points-<cc>/lookup.db` or active selection path).
 	 */
 	readonly #addressPointPaths = new Map<string, string>()
 	/**
@@ -94,10 +89,7 @@ export class BANRegionDatabaseProvider implements RegionDatabaseProvider<string,
 
 		const root = banDatabaseRoot(this.#dataRoot)
 
-		return [
-			root(`address-points-${countryCode}`, "lookup.db").toString(),
-			root(`address-points-${countryCode}.db`).toString(),
-		]
+		return [root(`address-points-${countryCode}`, "lookup.db").toString()]
 	}
 
 	#streetCentroidPath(countryCode: string): PathBuilder | string {
@@ -157,9 +149,7 @@ export class BANRegionDatabaseProvider implements RegionDatabaseProvider<string,
 		const path = this.#addressPointPaths.get(cc)
 
 		if (path) {
-			entry.addressPoints = isAddressLayerLookupDatabase(path)
-				? openAddressLayerLookup(path, cc)
-				: new AddressPointSqliteLookup(path, { streetLocale: locale })
+			entry.addressPoints = openAddressLayerLookup(path, cc)
 		}
 
 		// The derived street tier is additive and opens only when its artifact is on disk.

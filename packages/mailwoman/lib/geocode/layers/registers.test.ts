@@ -2,24 +2,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Verifies that `NationalRegisterDatabaseProvider` and `openNationalRegisterDatabases`
- *   serve Australia's G-NAF database under `db/address-points/address-points-au.db`,
- *   admit `LicenseRef-Open-GNAF-EULA-2016` under `share-alike` and `unresolved` refusals,
- *   and reject share-alike or unmanifested databases under an obligation refusal.
+ * Verifies that `NationalRegisterDatabaseProvider` and `openNationalRegisterDatabases` serve
+ * Australia's keyed G-NAF layer under `db/address-points/address-points-au/lookup.db`.
+ *
+ * Checks that `LicenseRef-Open-GNAF-EULA-2016` passes `share-alike` and `unresolved` refusals,
+ * while share-alike or unmanifested databases fail under an obligation refusal.
  */
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { makeDirectories } from "@mailwoman/core/fs/writers"
-import { createLayerManifestTable, LayerFreshnessPolicy, LayerTier, writeLayerManifest } from "@mailwoman/core/layers"
+import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
 import { ObligationRefusal } from "@mailwoman/license/refusals"
-import {
-	ADDRESS_POINT_COLUMNS,
-	createAddressPointIndexes,
-	createAddressPointTable,
-	createStreetScopeIndex,
-	type AddressPointDatabase,
-} from "@mailwoman/resolver-wof-sqlite/address"
 import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
+import {
+	type AddressLookupDatabase,
+	createAddressScopedKeyTable,
+} from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
 import { AddressNameForm } from "@mailwoman/resolver-wof-sqlite/address/record"
 import {
 	canonicalizeRouteKey,
@@ -33,7 +31,7 @@ import { dirname, resolvePath } from "path-ts"
 import { afterAll, describe, expect, it } from "vitest"
 
 import { assertLayerObligationsAccepted } from "#data/terms/obligations"
-import { nationalAddressLayerPath, nationalAddressPointsPath } from "#geocode/layers/national-overture"
+import { nationalAddressLayerPath } from "#geocode/layers/national-overture"
 import { NationalRegisterDatabaseProvider, openNationalRegisterDatabases } from "#geocode/layers/registers"
 
 const fixtures = new AsyncDisposableStack()
@@ -41,44 +39,56 @@ const fixtures = new AsyncDisposableStack()
 afterAll(() => fixtures.disposeAsync())
 
 async function writeAUFixture(root: string, options: { license?: string | null } = {}): Promise<string> {
-	const path = nationalAddressPointsPath(root, "au")
+	const lookupPath = nationalAddressLayerPath(root, "au")
+	const detailPath = resolvePath(dirname(lookupPath), "detail.db")
 
-	await makeDirectories(dirname(path))
+	if (options.license === null) {
+		await makeDirectories(dirname(lookupPath))
 
-	using kdb = new DatabaseClient<AddressPointDatabase>(path)
+		using db = new DatabaseClient<AddressLookupDatabase>(lookupPath)
 
-	await createAddressPointTable(kdb)
+		await createAddressScopedKeyTable(db, "key_postcode")
 
-	kdb
-		.prepare(`INSERT INTO address_point VALUES (${ADDRESS_POINT_COLUMNS.map(() => "?").join(", ")})`)
-		.run(
-			"bunda street",
-			"bunda street",
-			"125",
-			"83",
-			"2601",
-			"city",
-			"Bunda Street",
-			-35.27776335,
-			149.13254498,
-			"gnaf:au",
-			"may26-gda2020",
-			null,
-			null
-		)
+		return lookupPath
+	}
 
-	await createAddressPointIndexes(kdb)
-	await createStreetScopeIndex(kdb, streetLocaleForCountry("AU"), { country: "AU" })
+	const streetKey = normalizeStreetForKeyLocale("Bunda Street", streetLocaleForCountry("AU"))
+	const license = options.license ?? GNAF_LICENSE
 
-	if (options.license !== null) {
-		await createLayerManifestTable(kdb)
-
-		await writeLayerManifest(kdb, {
+	await buildAddressLayer({
+		records: (async function* () {
+			yield {
+				source: `${GNAF_SOURCE_NAME}:au`,
+				sourceRecordID: "GAACT714845933",
+				country: "AU",
+				subdivision: "AU-ACT",
+				number: "125",
+				unit: "83",
+				streetRaw: "Bunda Street",
+				streetKey,
+				routeKey: canonicalizeRouteKey(streetKey),
+				postcode: "2601",
+				names: [
+					{
+						level: "locality",
+						form: AddressNameForm.Written,
+						value: "City",
+						key: normalizeLocalityForKey("City"),
+					},
+				],
+				adminCode: null,
+				lat: -35.27776335,
+				lon: 149.13254498,
+				placement: "rooftop",
+				authority: "Geoscape Australia",
+			}
+		})(),
+		sources: new Map([[`${GNAF_SOURCE_NAME}:au`, { license, authority: "Geoscape Australia" }]]),
+		manifest: {
 			name: "gnaf-address-points-au",
 			version: "may26-gda2020",
-			schemaVersion: 1,
 			tier: LayerTier.BuildLocal,
-			license: options.license ?? GNAF_LICENSE,
+			license,
 			attribution: GNAF_ATTRIBUTION,
 			source: `${GNAF_SOURCE_NAME}:au`,
 			sourceVintage: "may26-gda2020",
@@ -87,13 +97,13 @@ async function writeAUFixture(root: string, options: { license?: string | null }
 			buildCmd: "mailwoman gazetteer build gnaf-rooftop",
 			buildSHA: "0000000000000000000000000000000000000000",
 			freshnessPolicy: LayerFreshnessPolicy.Sealed,
-			spineKeys: { h3: { column: "h3_cell", resolution: 9 } },
-			createdAt: "2026-12-02T00:00:00.000Z",
-			sourceRecords: null,
-		})
-	}
+			createdAt: "2026-12-21T00:00:00.000Z",
+		},
+		lookupPath,
+		detailPath,
+	})
 
-	return path
+	return lookupPath
 }
 
 describe("NationalRegisterDatabaseProvider", () => {
@@ -107,7 +117,7 @@ describe("NationalRegisterDatabaseProvider", () => {
 		expect(provider.layerDatabases("au")).toEqual([])
 	})
 
-	it("opens db/address-points/address-points-au.db with en street keying and finest locality level", async () => {
+	it("opens keyed db/address-points/address-points-au/lookup.db with en street keying and unit matching", async () => {
 		const root = fixtures.use(await temporaryDirectory("national-registers-au-")).path
 		const path = await writeAUFixture(root.toString())
 		const provider = fixtures.use(await openNationalRegisterDatabases(root))
@@ -116,16 +126,16 @@ describe("NationalRegisterDatabaseProvider", () => {
 		expect(lookup).toBeDefined()
 		expect(provider.for("au")).toBe(provider.for("AU"))
 
-		// Matches both the G-NAF suburb (`City`) and the parent city (`Canberra`) via `localityLevel: "finest"`.
 		expect(
-			lookup?.find({
+			await lookup?.find({
 				street: "Bunda St",
 				number: "125",
+				unit: "83",
 				postcode: "2601",
 				locality: "Canberra",
 				bbox: { minLat: -35.35, maxLat: -35.2, minLon: 149.05, maxLon: 149.2 },
 			})
-		).toMatchObject({ lat: -35.27776335, lon: 149.13254498, source: "gnaf:au" })
+		).toMatchObject({ lat: -35.27776335, lon: 149.13254498, source: "gnaf:au", unitMatched: true })
 
 		expect(provider.layerDatabases("au")).toEqual([
 			{
@@ -177,81 +187,5 @@ describe("NationalRegisterDatabaseProvider", () => {
 				admit: (manifest, path) => assertLayerObligationsAccepted(manifest, path, [ObligationRefusal.ShareAlike]),
 			})
 		).rejects.toThrow(/MAILWOMAN_DATA_POLICY is set/u)
-	})
-
-	it("prefers keyed db/address-points/address-points-au/lookup.db ahead of legacy flat address-points-au.db", async () => {
-		const root = fixtures.use(await temporaryDirectory("national-registers-keyed-au-")).path
-		const lookupPath = nationalAddressLayerPath(root, "au")
-		const detailPath = resolvePath(dirname(lookupPath), "detail.db")
-		const streetKey = normalizeStreetForKeyLocale("Bunda Street", streetLocaleForCountry("AU"))
-
-		// Write both a legacy flat file and a keyed layer at slightly distinct coordinates.
-		await writeAUFixture(root.toString())
-
-		await buildAddressLayer({
-			records: (async function* () {
-				yield {
-					source: "gnaf:au",
-					sourceRecordID: "GAACT714845933",
-					country: "AU",
-					subdivision: "AU-ACT",
-					number: "125",
-					unit: "83",
-					streetRaw: "Bunda Street",
-					streetKey,
-					routeKey: canonicalizeRouteKey(streetKey),
-					postcode: "2601",
-					names: [
-						{
-							level: "locality",
-							form: AddressNameForm.Written,
-							value: "City",
-							key: normalizeLocalityForKey("City"),
-						},
-					],
-					adminCode: null,
-					lat: -35.2781,
-					lon: 149.1329,
-					placement: "rooftop",
-					authority: "Geoscape Australia",
-				}
-			})(),
-			sources: new Map([["gnaf:au", { license: GNAF_LICENSE, authority: "Geoscape Australia" }]]),
-			manifest: {
-				name: "gnaf-address-points-au",
-				version: "may26-gda2020",
-				tier: LayerTier.BuildLocal,
-				license: GNAF_LICENSE,
-				attribution: GNAF_ATTRIBUTION,
-				source: `${GNAF_SOURCE_NAME}:au`,
-				sourceVintage: "may26-gda2020",
-				sourceURL: "https://data.gov.au/data/dataset/geocoded-national-address-file-g-naf",
-				buildCmd: "mailwoman gazetteer build gnaf-rooftop",
-				buildSHA: "0000000000000000000000000000000000000000",
-				freshnessPolicy: LayerFreshnessPolicy.Sealed,
-				createdAt: "2026-12-21T00:00:00.000Z",
-			},
-			lookupPath,
-			detailPath,
-		})
-
-		const provider = fixtures.use(await openNationalRegisterDatabases(root))
-
-		const hit = await provider.for("AU").addressPoints?.find({
-			street: "Bunda St",
-			number: "125",
-			unit: "83",
-			postcode: "2601",
-			bbox: null,
-		})
-
-		expect(hit).toMatchObject({
-			lat: -35.2781,
-			lon: 149.1329,
-			source: "gnaf:au",
-			unitMatched: true,
-		})
-
-		expect(provider.layerDatabases("au")[0]?.path).toBe(lookupPath)
 	})
 })

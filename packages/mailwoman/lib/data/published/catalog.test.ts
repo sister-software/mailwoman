@@ -65,7 +65,7 @@ describe("published catalog manifest", () => {
 		expect(Object.keys(parsed.bundles)).toEqual([...Object.keys(BUNDLES), "licensedDemo"])
 		expect(parsed.aliases).toEqual({ candidate: "places" })
 		expect(parsed.bundles["places"]?.rights.parts).toEqual(BUNDLES["places"]?.rights.parts)
-		expect(parsed.bundles["fr"]?.sourceCensus).toEqual(BUNDLES["fr"]?.sourceCensus)
+		expect(parsed.bundles["poi"]?.sourceCensus).toEqual(BUNDLES["poi"]?.sourceCensus)
 		expect(parsed.bundles["licensedDemo"]?.access).toBe("licensed")
 		expect(parsed.bundles["licensedDemo"]?.tier).toBe("tier:demo-streets")
 	})
@@ -75,7 +75,7 @@ describe("published catalog manifest", () => {
 			{
 				...BUNDLES,
 				no: {
-					...BUNDLES["fr"]!,
+					...BUNDLES["us"]!,
 					name: "no",
 					countries: ["NO"],
 					description: "Norwegian national address-point register.",

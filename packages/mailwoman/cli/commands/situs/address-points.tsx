@@ -607,7 +607,7 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 
 					if (!number) continue
 
-					const names = collectAddressNames()
+					const names = collectAddressNames(streetLocale)
 
 					if (r.locality) {
 						names.add("locality", AddressNameForm.Written, String(r.locality))

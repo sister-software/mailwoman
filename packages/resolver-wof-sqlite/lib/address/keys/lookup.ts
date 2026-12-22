@@ -60,7 +60,7 @@ import {
 import { streetLocaleForCountry } from "#labels/street/locale"
 import {
 	normalizeHouseNumberForKey,
-	normalizeLocalityForKey,
+	normalizeLocalityForKeyLocale,
 	splitStreetEdgeDirectionals,
 	streetKeyRulesOf,
 	type StreetLocale,
@@ -645,7 +645,7 @@ export class AddressKeyLookup {
 	 */
 	async hasScopedRows(query: { localities?: readonly string[]; placeIDs?: readonly number[] }): Promise<boolean> {
 		for (const locality of query.localities ?? []) {
-			const key = normalizeLocalityForKey(locality)
+			const key = normalizeLocalityForKeyLocale(locality, this.#locale)
 
 			if (!key) continue
 
@@ -690,7 +690,7 @@ export class AddressKeyLookup {
 		rowCap = this.#cap
 	): Promise<AddressKeyHit[]> {
 		for (const locality of localities) {
-			const key = normalizeLocalityForKey(locality)
+			const key = normalizeLocalityForKeyLocale(locality, this.#locale)
 
 			if (!key) continue
 
@@ -739,7 +739,7 @@ export class AddressKeyLookup {
 		const postcode = postcodeRaw ? addressPostcodeKey(this.#country, postcodeRaw) : ""
 
 		const localities = (query.localities ?? [])
-			.map((locality) => normalizeLocalityForKey(locality))
+			.map((locality) => normalizeLocalityForKeyLocale(locality, this.#locale))
 			.filter((key) => key.length > 0)
 
 		const placeIDs = (query.placeIDs ?? []).filter((id) => Number.isSafeInteger(id) && id > 0)
@@ -912,7 +912,7 @@ export class AddressKeyLookup {
 		}
 
 		for (const locality of query.localities ?? []) {
-			const key = normalizeLocalityForKey(locality)
+			const key = normalizeLocalityForKeyLocale(locality, this.#locale)
 
 			if (!key) continue
 
@@ -957,9 +957,11 @@ export class AddressKeyLookup {
 	): Promise<AddressKeyAnswer | null> {
 		const scope = {
 			postcode: addressPostcodeKey(this.#country, query.postcode),
-			localityKeys: (query.localities ?? []).map((l) => normalizeLocalityForKey(l)).filter((key) => key.length > 0),
+			localityKeys: (query.localities ?? [])
+				.map((l) => normalizeLocalityForKeyLocale(l, this.#locale))
+				.filter((key) => key.length > 0),
 			placeIDs: (query.placeIDs ?? []).filter((id) => Number.isSafeInteger(id) && id > 0),
-			subregion: query.subregion?.trim() ? normalizeLocalityForKey(query.subregion) : "",
+			subregion: query.subregion?.trim() ? normalizeLocalityForKeyLocale(query.subregion, this.#locale) : "",
 		}
 
 		const hasPlace = scope.placeIDs.length > 0 && (await this.#optionalTables()).has("key_place")

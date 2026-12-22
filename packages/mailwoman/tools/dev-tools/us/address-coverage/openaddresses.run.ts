@@ -31,7 +31,7 @@ import { makeDirectories, movePath, removePathIfPresent } from "@mailwoman/core/
 import { extractZipEntry } from "@mailwoman/core/fs/zip"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { createSourceAdmitter } from "@mailwoman/license/admission"
-import { ADDRESS_POINT_H3_RESOLUTION } from "@mailwoman/resolver-wof-sqlite/address/point/spine-schema"
+import { ADDRESS_POINT_H3_RESOLUTION } from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
 import { addressPointDatabasePath, interpolationDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { EXCLUDE_UNREAD_SOURCES, readUSAddressSourceAdmission } from "@mailwoman/source-register/us/rights"
 import { shortCellToInt } from "@mailwoman/spatial"

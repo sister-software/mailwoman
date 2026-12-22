@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * @file Samples rows of a keyed address layer (`detail.db` + sibling `lookup.db`) or a legacy
- *   flat `address_point` database by random primary-key probe.
+ * @file Samples rows of a keyed address layer (`detail.db` + sibling `lookup.db`)
+ *   by random primary-key probe.
  *
- *   Each probe draws one `randrange(1, MAX(id) + 1)` from the caller's generator,
+ *   Each probe draws one `randrange(1, MAX(address_id) + 1)` from the caller's generator,
  *   in the order of the Python sampler (`corpora/address_points.py`).
  */
 
@@ -13,14 +13,12 @@ import { isDirectory, pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { SeededRandom } from "@mailwoman/core/math/random"
 import { tryParsingJSON } from "@mailwoman/core/values/json"
 import type { AddressDetailDatabase, AddressLookupDatabase } from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
-import type { AddressPointDatabase } from "@mailwoman/resolver-wof-sqlite/address/point/schema"
 import {
 	normalizeLocalityForKey,
 	normalizeStreetForKeyLocale,
 	streetLocaleForCountry,
 	streetLocaleForSurface,
 } from "@mailwoman/resolver-wof-sqlite/labels/street"
-import { tableExists } from "@mailwoman/sqlite/introspection"
 import { openBuiltClient } from "@mailwoman/sqlite/sealed"
 import { sql } from "kysely"
 import { basename, dirname, resolvePath, type PathBuilderLike } from "path-ts"
@@ -50,14 +48,6 @@ export interface SampleAddressPointsOptions {
 	 * @defaultValue {@linkcode ADDRESS_POINT_PROBE_BUDGET}
 	 */
 	probeBudget?: number
-}
-
-interface ProbedFlatRow {
-	street_norm: string | null
-	number: string | null
-	postcode: string | null
-	locality_norm: string | null
-	source: string | null
 }
 
 interface ProbedDetailRow {
@@ -122,7 +112,7 @@ function firstLocalityKeyFromNames(rawNames: string | null): string | null {
 /**
  * Up to `count` rows, each with all four fields, in probe order.
  *
- * Supports keyed `detail.db` (or a keyed layer directory) and legacy flat `address_point` files.
+ * Reads a keyed `detail.db` (or a keyed layer directory containing `detail.db` and `lookup.db`).
  * `ORDER BY RANDOM()` scans the whole table, so the sample is drawn by primary-key probe.
  * A row missing a field is skipped.
  *
@@ -140,84 +130,38 @@ export async function sampleAddressPoints(
 
 	if (!(await pathExists(detailPath))) throw new Error(`No address-point database at ${path.toString()}`)
 
-	using db = await openBuiltClient<AddressDetailDatabase & AddressPointDatabase>(detailPath)
+	using db = await openBuiltClient<AddressDetailDatabase>(detailPath)
 
-	if (tableExists(db, "address")) {
-		const allowedSourceIDs = new Set<number>()
+	const allowedSourceIDs = new Set<number>()
 
-		if (options.sources) {
-			if (!lookupPath) {
-				throw new Error(`Cannot filter keyed detail.db ${detailPath} by source without sibling lookup.db`)
-			}
-
-			using lookupDB = await openBuiltClient<AddressLookupDatabase>(lookupPath)
-
-			for (const row of lookupDB.prepare("SELECT source_id, name FROM source").all() as Array<{
-				source_id: number
-				name: string
-			}>) {
-				if (options.sources.has(row.name)) {
-					allowedSourceIDs.add(Number(row.source_id))
-				}
-			}
-
-			if (!allowedSourceIDs.size) return []
+	if (options.sources) {
+		if (!lookupPath) {
+			throw new Error(`Cannot filter keyed detail.db ${detailPath} by source without sibling lookup.db`)
 		}
 
-		const { max } = await db
-			.selectFrom("address")
-			.select(sql<number | null>`max(address_id)`.as("max"))
-			.executeTakeFirstOrThrow()
+		using lookupDB = await openBuiltClient<AddressLookupDatabase>(lookupPath)
 
-		if (!max) return []
-
-		const probe = db.prepare(
-			"SELECT source_id, country, street_raw, number, postcode, names FROM address WHERE address_id = ?"
-		)
-
-		const budget = count * (options.probeBudget ?? ADDRESS_POINT_PROBE_BUDGET)
-		const rows: AddressPoint[] = []
-		const seen = new Set<number>()
-
-		for (let attempts = 0; rows.length < count && attempts < budget; attempts++) {
-			const addressID = rng.randrange(1, max + 1)
-
-			if (seen.has(addressID)) continue
-
-			seen.add(addressID)
-
-			const row = probe.get(addressID) as ProbedDetailRow | undefined
-
-			if (!row) continue
-
-			if (options.sources && !allowedSourceIDs.has(Number(row.source_id))) continue
-
-			const locale = streetLocaleForCountry(row.country)
-
-			const streetNorm = row.street_raw
-				? normalizeStreetForKeyLocale(row.street_raw, streetLocaleForSurface(row.street_raw, locale))
-				: ""
-
-			const localityNorm = firstLocalityKeyFromNames(row.names)
-
-			if (streetNorm && row.number && row.postcode && localityNorm) {
-				rows.push([streetNorm, row.number, row.postcode, localityNorm])
+		for (const row of lookupDB.prepare("SELECT source_id, name FROM source").all() as Array<{
+			source_id: number
+			name: string
+		}>) {
+			if (options.sources.has(row.name)) {
+				allowedSourceIDs.add(Number(row.source_id))
 			}
 		}
 
-		return rows
+		if (!allowedSourceIDs.size) return []
 	}
 
 	const { max } = await db
-		.selectFrom("address_point")
-		.select(sql<number | null>`max(rowid)`.as("max"))
+		.selectFrom("address")
+		.select(sql<number | null>`max(address_id)`.as("max"))
 		.executeTakeFirstOrThrow()
 
 	if (!max) return []
 
-	// The probe is the sampler's throughput path, so it runs as one prepared statement.
 	const probe = db.prepare(
-		"SELECT street_norm, number, postcode, locality_norm, source FROM address_point WHERE rowid = ?"
+		"SELECT source_id, country, street_raw, number, postcode, names FROM address WHERE address_id = ?"
 	)
 
 	const budget = count * (options.probeBudget ?? ADDRESS_POINT_PROBE_BUDGET)
@@ -225,20 +169,28 @@ export async function sampleAddressPoints(
 	const seen = new Set<number>()
 
 	for (let attempts = 0; rows.length < count && attempts < budget; attempts++) {
-		const rowid = rng.randrange(1, max + 1)
+		const addressID = rng.randrange(1, max + 1)
 
-		if (seen.has(rowid)) continue
+		if (seen.has(addressID)) continue
 
-		seen.add(rowid)
+		seen.add(addressID)
 
-		const row = probe.get(rowid) as ProbedFlatRow | undefined
+		const row = probe.get(addressID) as ProbedDetailRow | undefined
 
 		if (!row) continue
 
-		if (options.sources && !options.sources.has(row.source!)) continue
+		if (options.sources && !allowedSourceIDs.has(Number(row.source_id))) continue
 
-		if (row.street_norm && row.number && row.postcode && row.locality_norm) {
-			rows.push([row.street_norm, row.number, row.postcode, row.locality_norm])
+		const locale = streetLocaleForCountry(row.country)
+
+		const streetNorm = row.street_raw
+			? normalizeStreetForKeyLocale(row.street_raw, streetLocaleForSurface(row.street_raw, locale))
+			: ""
+
+		const localityNorm = firstLocalityKeyFromNames(row.names)
+
+		if (streetNorm && row.number && row.postcode && localityNorm) {
+			rows.push([streetNorm, row.number, row.postcode, localityNorm])
 		}
 	}
 

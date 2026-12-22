@@ -54,7 +54,10 @@ class FakeInterp {
 	}
 }
 
-const factory = { AddressPointSqliteLookup: FakeAddressPoints, StreetInterpolator: FakeInterp }
+const factory = {
+	openAddressLayerLookup: (dbPath: string) => new FakeAddressPoints(dbPath),
+	StreetInterpolator: FakeInterp,
+}
 
 async function dirEnsure(d: PathBuilder): Promise<PathBuilder> {
 	await makeDirectories(d)

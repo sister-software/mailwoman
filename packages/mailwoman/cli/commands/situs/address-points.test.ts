@@ -6,15 +6,12 @@
  */
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
 import { CommandError } from "@mailwoman/core/scripting/command"
 import { openDuckDB } from "@mailwoman/duckdb"
-import { AddressPointSqliteLookup } from "@mailwoman/resolver-wof-sqlite"
-import {
-	ADDRESS_POINT_COLUMNS,
-	type AddressPointDatabase,
-	createAddressPointTable,
-	createStreetScopeIndex,
-} from "@mailwoman/resolver-wof-sqlite/address"
+import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
+import { openAddressLayerLookup } from "@mailwoman/resolver-wof-sqlite/address/keys/open"
+import { AddressNameForm } from "@mailwoman/resolver-wof-sqlite/address/record"
 import {
 	canonicalizeRouteKey,
 	normalizeHouseNumberForKey,
@@ -23,7 +20,6 @@ import {
 	streetLocaleForCountry,
 	streetLocaleForSurface,
 } from "@mailwoman/resolver-wof-sqlite/labels/street"
-import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, test } from "vitest"
 
 import { overtureAddressLevelsProjection } from "./address-points.tsx"
@@ -361,72 +357,101 @@ describe("overtureAddressLevelsProjection", () => {
 })
 
 describe("surface-routed street indexing parity", () => {
-	test("indexes Quebec French streets under the same key AddressPointSqliteLookup queries under CA en", async () => {
+	test("indexes Quebec French streets under the same key openAddressLayerLookup queries under CA en", async () => {
 		await using scratch = await temporaryDirectory("situs-ca-surface-")
-		const dbPath = scratch.path("address-points-ca.db")
+		const lookupPath = scratch.path("ca", "lookup.db")
+		const detailPath = scratch.path("ca", "detail.db")
 		const caLocale = streetLocaleForCountry("CA")
 
 		expect(caLocale).toBe("en")
 
-		{
-			using kdb = new DatabaseClient<AddressPointDatabase>(dbPath)
+		const rows = [
+			{
+				street: "Rue Sainte-Catherine",
+				number: "1200",
+				postcode: "H3B 1K2",
+				locality: "Montréal",
+				lat: 45.5017,
+				lon: -73.5719,
+			},
+			{
+				street: "ch. de la Carrière-à-Chaux",
+				number: "42",
+				postcode: "J9V 1G3",
+				locality: "Duhamel-Ouest",
+				lat: 47.345,
+				lon: -79.412,
+			},
+		]
 
-			await createAddressPointTable(kdb)
+		await buildAddressLayer({
+			records: (async function* () {
+				for (let index = 0; index < rows.length; index++) {
+					const row = rows[index]!
+					const streetKey = normalizeStreetForKeyLocale(row.street, streetLocaleForSurface(row.street, caLocale))
 
-			const insert = kdb.prepare(
-				`INSERT INTO address_point (${ADDRESS_POINT_COLUMNS.join(", ")}) VALUES (${ADDRESS_POINT_COLUMNS.map(() => "?").join(", ")})`
-			)
-
-			for (const row of [
-				{
-					street: "Rue Sainte-Catherine",
-					number: "1200",
-					postcode: "H3B 1K2",
-					locality: "Montréal",
-					lat: 45.5017,
-					lon: -73.5719,
-				},
-				{
-					street: "ch. de la Carrière-à-Chaux",
-					number: "42",
-					postcode: "J9V 1G3",
-					locality: "Duhamel-Ouest",
-					lat: 47.345,
-					lon: -79.412,
-				},
-			]) {
-				const streetNorm = normalizeStreetForKeyLocale(row.street, streetLocaleForSurface(row.street, caLocale))
-
-				insert.run(
-					streetNorm,
-					canonicalizeRouteKey(streetNorm),
-					normalizeHouseNumberForKey(row.number, caLocale),
-					null,
-					row.postcode,
-					normalizeLocalityForKeyLocale(row.locality, caLocale),
-					row.street,
-					row.lat,
-					row.lon,
+					yield {
+						source: "overture:OpenAddresses/Le ministère des Ressources naturelles et des Forêts",
+						sourceRecordID: `ca-${index}`,
+						country: "CA",
+						subdivision: null,
+						number: normalizeHouseNumberForKey(row.number, caLocale),
+						unit: null,
+						streetRaw: row.street,
+						streetKey,
+						routeKey: canonicalizeRouteKey(streetKey),
+						postcode: row.postcode,
+						names: [
+							{
+								level: "locality",
+								form: AddressNameForm.Written,
+								value: row.locality,
+								key: normalizeLocalityForKeyLocale(row.locality, caLocale),
+							},
+						],
+						adminCode: null,
+						lat: row.lat,
+						lon: row.lon,
+						placement: null,
+						authority: null,
+					}
+				}
+			})(),
+			sources: new Map([
+				[
 					"overture:OpenAddresses/Le ministère des Ressources naturelles et des Forêts",
-					"2026-05-20.0",
-					null,
-					null
-				)
-			}
-		}
+					{ license: "CC-BY-4.0", authority: null },
+				],
+			]),
+			manifest: {
+				name: "address-points-ca",
+				version: "2026-05-20.0",
+				tier: LayerTier.BuildLocal,
+				license: "CC-BY-4.0",
+				attribution: null,
+				source: "overture-addresses",
+				sourceVintage: "2026-05-20.0",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-21T00:00:00Z",
+			},
+			lookupPath,
+			detailPath,
+		})
 
 		// Without streetLocaleForSurface, "Rue Sainte-Catherine" folds with its hyphen under `en`
-		// and misses the `fr`-routed query key produced by AddressPointSqliteLookup.find.
+		// and misses the `fr`-routed query key produced by openAddressLayerLookup.
 		expect(normalizeStreetForKeyLocale("Rue Sainte-Catherine", caLocale)).toBe("rue sainte-catherine")
 
 		expect(
 			normalizeStreetForKeyLocale("Rue Sainte-Catherine", streetLocaleForSurface("Rue Sainte-Catherine", caLocale))
 		).toBe("rue sainte catherine")
 
-		using lookup = new AddressPointSqliteLookup(dbPath, { streetLocale: caLocale })
+		using lookup = openAddressLayerLookup(lookupPath, "CA")
 
 		expect(
-			lookup.find({
+			await lookup.find({
 				street: "Rue Ste-Catherine",
 				number: "1200",
 				postcode: "H3B 1K2",
@@ -436,7 +461,7 @@ describe("surface-routed street indexing parity", () => {
 		).toMatchObject({ lat: 45.5017, lon: -73.5719 })
 
 		expect(
-			lookup.find({
+			await lookup.find({
 				street: "Chemin de la Carrière-à-Chaux",
 				number: "42",
 				postcode: "J9V 1G3",
@@ -446,66 +471,88 @@ describe("surface-routed street indexing parity", () => {
 		).toMatchObject({ lat: 47.345, lon: -79.412 })
 	})
 
-	test("indexes Brazilian Portuguese streets under BR pt and resolves abbreviated queries via street_scope_index", async () => {
+	test("indexes Brazilian Portuguese streets under BR pt and resolves abbreviated queries via canonical aliases", async () => {
 		await using scratch = await temporaryDirectory("situs-br-surface-")
-		const dbPath = scratch.path("address-points-br.db")
+		const lookupPath = scratch.path("br", "lookup.db")
+		const detailPath = scratch.path("br", "detail.db")
 		const brLocale = streetLocaleForCountry("BR")
 
 		expect(brLocale).toBe("pt")
 
-		{
-			using kdb = new DatabaseClient<AddressPointDatabase>(dbPath)
+		const rows = [
+			{
+				street: "RUA AUGUSTA",
+				number: "1001",
+				postcode: "01305-100",
+				locality: "São Paulo",
+				lat: -23.553461,
+				lon: -46.655411,
+			},
+			{
+				street: "AVENIDA PAULISTA",
+				number: "1578",
+				postcode: "01310-200",
+				locality: "São Paulo",
+				lat: -23.561414,
+				lon: -46.655881,
+			},
+		]
 
-			await createAddressPointTable(kdb)
+		await buildAddressLayer({
+			records: (async function* () {
+				for (let index = 0; index < rows.length; index++) {
+					const row = rows[index]!
+					const streetKey = normalizeStreetForKeyLocale(row.street, streetLocaleForSurface(row.street, brLocale))
 
-			const insert = kdb.prepare(
-				`INSERT INTO address_point (${ADDRESS_POINT_COLUMNS.join(", ")}) VALUES (${ADDRESS_POINT_COLUMNS.map(() => "?").join(", ")})`
-			)
+					yield {
+						source: "overture:br_ibge",
+						sourceRecordID: `br-${index}`,
+						country: "BR",
+						subdivision: null,
+						number: normalizeHouseNumberForKey(row.number, brLocale),
+						unit: null,
+						streetRaw: row.street,
+						streetKey,
+						routeKey: canonicalizeRouteKey(streetKey),
+						postcode: row.postcode,
+						names: [
+							{
+								level: "locality",
+								form: AddressNameForm.Written,
+								value: row.locality,
+								key: normalizeLocalityForKeyLocale(row.locality, brLocale),
+							},
+						],
+						adminCode: null,
+						lat: row.lat,
+						lon: row.lon,
+						placement: null,
+						authority: null,
+					}
+				}
+			})(),
+			sources: new Map([["overture:br_ibge", { license: "LicenseRef-BR-IBGE-Open-Data", authority: null }]]),
+			manifest: {
+				name: "address-points-br",
+				version: "2026-05-20.0",
+				tier: LayerTier.BuildLocal,
+				license: "LicenseRef-BR-IBGE-Open-Data",
+				attribution: null,
+				source: "overture-addresses",
+				sourceVintage: "2026-05-20.0",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-21T00:00:00Z",
+			},
+			lookupPath,
+			detailPath,
+		})
 
-			for (const row of [
-				{
-					street: "RUA AUGUSTA",
-					number: "1001",
-					postcode: "01305-100",
-					locality: "São Paulo",
-					lat: -23.553461,
-					lon: -46.655411,
-				},
-				{
-					street: "AVENIDA PAULISTA",
-					number: "1578",
-					postcode: "01310-200",
-					locality: "São Paulo",
-					lat: -23.561414,
-					lon: -46.655881,
-				},
-			]) {
-				const streetNorm = normalizeStreetForKeyLocale(row.street, streetLocaleForSurface(row.street, brLocale))
-
-				insert.run(
-					streetNorm,
-					canonicalizeRouteKey(streetNorm),
-					normalizeHouseNumberForKey(row.number, brLocale),
-					null,
-					row.postcode,
-					normalizeLocalityForKeyLocale(row.locality, brLocale),
-					row.street,
-					row.lat,
-					row.lon,
-					"overture:br_ibge",
-					"2026-05-20.0",
-					null,
-					null
-				)
-			}
-
-			await createStreetScopeIndex(kdb, brLocale, { country: "BR" })
-		}
-
-		using lookup = new AddressPointSqliteLookup(dbPath, { streetLocale: brLocale })
+		using lookup = openAddressLayerLookup(lookupPath, "BR")
 
 		expect(
-			lookup.find({
+			await lookup.find({
 				street: "Rua Augusta",
 				number: "1001",
 				locality: "São Paulo",
@@ -514,7 +561,7 @@ describe("surface-routed street indexing parity", () => {
 		).toMatchObject({ lat: -23.553461, lon: -46.655411, streetMatch: "written" })
 
 		expect(
-			lookup.find({
+			await lookup.find({
 				street: "R. Augusta",
 				number: "1001",
 				locality: "São Paulo",
@@ -523,7 +570,7 @@ describe("surface-routed street indexing parity", () => {
 		).toMatchObject({ lat: -23.553461, lon: -46.655411, streetMatch: "canonical-alias" })
 
 		expect(
-			lookup.find({
+			await lookup.find({
 				street: "Av. Paulista",
 				number: "1578",
 				postcode: "01310-200",
@@ -590,41 +637,61 @@ describe("surface-routed street indexing parity", () => {
 		await using scratch = await temporaryDirectory("situs-eu-sg-surface-")
 
 		for (const row of fixtures) {
-			const dbPath = scratch.path(`address-points-${row.cc.toLowerCase()}.db`)
+			const lookupPath = scratch.path(row.cc.toLowerCase(), "lookup.db")
+			const detailPath = scratch.path(row.cc.toLowerCase(), "detail.db")
 			const locale = streetLocaleForCountry(row.cc)
+			const streetKey = normalizeStreetForKeyLocale(row.street, streetLocaleForSurface(row.street, locale))
 
-			{
-				using kdb = new DatabaseClient<AddressPointDatabase>(dbPath)
+			await buildAddressLayer({
+				records: (async function* () {
+					yield {
+						source: `overture:test-${row.cc.toLowerCase()}`,
+						sourceRecordID: `${row.cc.toLowerCase()}-1`,
+						country: row.cc,
+						subdivision: null,
+						number: normalizeHouseNumberForKey(row.number, locale),
+						unit: null,
+						streetRaw: row.street,
+						streetKey,
+						routeKey: canonicalizeRouteKey(streetKey),
+						postcode: row.postcode,
+						names: [
+							{
+								level: "locality",
+								form: AddressNameForm.Written,
+								value: row.locality,
+								key: normalizeLocalityForKeyLocale(row.locality, locale),
+							},
+						],
+						adminCode: null,
+						lat: row.lat,
+						lon: row.lon,
+						placement: null,
+						authority: null,
+					}
+				})(),
+				sources: new Map([[`overture:test-${row.cc.toLowerCase()}`, { license: "CC-BY-4.0", authority: null }]]),
+				manifest: {
+					name: `address-points-${row.cc.toLowerCase()}`,
+					version: "2026-06-17.0",
+					tier: LayerTier.BuildLocal,
+					license: "CC-BY-4.0",
+					attribution: null,
+					source: "overture-addresses",
+					sourceVintage: "2026-06-17.0",
+					buildCmd: "vitest",
+					buildSHA: "0000000",
+					freshnessPolicy: LayerFreshnessPolicy.Sealed,
+					createdAt: "2026-12-21T00:00:00Z",
+				},
+				lookupPath,
+				detailPath,
+			})
 
-				await createAddressPointTable(kdb)
-
-				const streetNorm = normalizeStreetForKeyLocale(row.street, streetLocaleForSurface(row.street, locale))
-
-				kdb
-					.prepare(
-						`INSERT INTO address_point (${ADDRESS_POINT_COLUMNS.join(", ")}) VALUES (${ADDRESS_POINT_COLUMNS.map(() => "?").join(", ")})`
-					)
-					.run(
-						streetNorm,
-						canonicalizeRouteKey(streetNorm),
-						normalizeHouseNumberForKey(row.number, locale),
-						null,
-						row.postcode,
-						normalizeLocalityForKeyLocale(row.locality, locale),
-						row.street,
-						row.lat,
-						row.lon,
-						`overture:test-${row.cc.toLowerCase()}`,
-						"2026-06-17.0",
-						null,
-						null
-					)
-			}
-
-			using lookup = new AddressPointSqliteLookup(dbPath, { streetLocale: locale, localityLevel: "finest" })
+			using lookup = openAddressLayerLookup(lookupPath, row.cc)
 
 			expect(
-				lookup.find({
+				await lookup.find({
 					street: row.queryStreet,
 					number: row.number,
 					postcode: row.postcode,

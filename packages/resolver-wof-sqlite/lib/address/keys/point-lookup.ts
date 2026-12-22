@@ -59,7 +59,8 @@ import {
 	rankAddressKeyHits,
 	type RankedAddressResult,
 } from "#address/keys/ranking"
-import { normalizeLocalityForKey, normalizeStreetForKey } from "#labels/street/normalize"
+import { streetLocaleForCountry } from "#labels/street/locale"
+import { normalizeLocalityForKeyLocale, normalizeStreetForKey } from "#labels/street/normalize"
 
 /**
  * Either an already-open `detail.db` statement runner or a lazy opener invoked only when
@@ -386,7 +387,11 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			includeRecord
 		)
 
-		const queriedKeys = new Set(localities.map((value) => normalizeLocalityForKey(value)).filter((key) => key.length))
+		const locale = streetLocaleForCountry(this.#country)
+
+		const queriedKeys = new Set(
+			localities.map((value) => normalizeLocalityForKeyLocale(value, locale)).filter((key) => key.length)
+		)
 
 		if (!queriedKeys.size) return null
 
@@ -407,7 +412,7 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			}
 
 			for (const name of localityNames) {
-				const key = normalizeLocalityForKey(name.value ?? "")
+				const key = normalizeLocalityForKeyLocale(name.value ?? "", locale)
 
 				if (key && localityKeysAgree(queriedKeys, key)) {
 					anyCompatible = true
@@ -594,7 +599,11 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			if (!subregionHits) return null
 
 			const subregionDetails = await this.#readDetails(subregionHits, true, true, includeRecord)
-			const queriedKeys = new Set(localities.map((value) => normalizeLocalityForKey(value)).filter((key) => key.length))
+			const locale = streetLocaleForCountry(this.#country)
+
+			const queriedKeys = new Set(
+				localities.map((value) => normalizeLocalityForKeyLocale(value, locale)).filter((key) => key.length)
+			)
 
 			const compatible: AddressKeyHit[] = []
 
@@ -884,7 +893,7 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 		}
 
 		if (!rows.length && query.locality) {
-			const locKey = normalizeLocalityForKey(query.locality)
+			const locKey = normalizeLocalityForKeyLocale(query.locality, streetLocaleForCountry(this.#country))
 
 			if (locKey) {
 				rows = await this.#runner.query<KeyRow>(

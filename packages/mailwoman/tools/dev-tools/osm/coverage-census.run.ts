@@ -6,28 +6,24 @@
  *   Per-country coverage census across OpenStreetMap address-point databases
  *   and installed permissive registers.
  *
- *   Each layer is read through its own SQLite reader (`AddressPointSqliteLookup`) for
+ *   Each layer is read through its keyed SQLite reader (`openAddressLayerLookup`) for
  *   manifest, coverage table, row count, and bidirectional shared-key overlap.
  *   An absent layer is reported separately from a built layer with zero rows.
  */
 
-import { banDatabaseRoot } from "@mailwoman/ban/paths"
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { LayerManifestState, probeLayerManifest, type layerschemadatabase } from "@mailwoman/core/layers"
 import { median, percentile } from "@mailwoman/core/math/stats"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { prettyJSON } from "@mailwoman/core/values/json"
+import { prettyJSON, tryParsingJSON } from "@mailwoman/core/values/json"
 import { osmDatabaseRoot } from "@mailwoman/osm/paths"
-import { streetLocaleForOSMCountry, supportedOSMCountries } from "@mailwoman/osm/street-locale"
-import { AddressPointSqliteLookup } from "@mailwoman/resolver-wof-sqlite"
-import { addressPointDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
+import { supportedOSMCountries } from "@mailwoman/osm/street-locale"
+import { openAddressLayerLookup, readLatestAddressLayerManifest } from "@mailwoman/resolver-wof-sqlite"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
-import { PathBuilder } from "path-ts"
-
-import { streetLocaleForOvertureCountry } from "#geocode/layers/national-overture"
+import { dirname, PathBuilder, resolvePath } from "path-ts"
 
 const AGREEMENT_THRESHOLD_M = 50
 const DEFAULT_SAMPLE_SIZE = 2000
@@ -86,18 +82,34 @@ interface RawPointRow {
 	lon: number
 }
 
-function registerPathFor(root: PathBuilder, cc: string): string {
-	// country-branch: France's BAN address-point database lives under `db/ban/` rather than `db/address-points/`.
-	if (cc === "fr") return banDatabaseRoot(root)("address-points-fr.db").toString()
+async function registerPathFor(root: PathBuilder, cc: string): Promise<string> {
+	const layerRoot = root("db")
+	const manifest = await readLatestAddressLayerManifest(layerRoot, cc.toUpperCase())
+	const region = manifest?.regions.find((entry) => entry.subdivision === null) ?? manifest?.regions[0]
 
-	return addressPointDatabaseRoot(root)(`address-points-${cc}.db`).toString()
+	if (region) {
+		return resolvePath(layerRoot, region.lookup.path)
+	}
+
+	return root("db", "address-points", `address-points-${cc}`, "lookup.db").toString()
 }
 
-function registerLocaleFor(cc: string) {
-	// country-branch: AU uses G-NAF and FR uses BAN, while the remaining national files come from national-overture.
-	if (cc === "fr" || cc === "au") return streetLocaleForOSMCountry(cc)
+function firstLocalityFromNames(rawNames: string | null): string | null {
+	if (!rawNames) return null
 
-	return streetLocaleForOvertureCountry(cc)
+	const parsed = tryParsingJSON<Array<{ level?: string; value?: string }>>(rawNames)
+
+	if (!Array.isArray(parsed)) return null
+
+	for (const entry of parsed) {
+		if ((entry.level === "locality" || entry.level === "dependent_locality") && typeof entry.value === "string") {
+			const trimmed = entry.value.trim()
+
+			if (trimmed) return trimmed
+		}
+	}
+
+	return null
 }
 
 async function inspectLayer(filePath: string): Promise<LayerSummary> {
@@ -126,16 +138,14 @@ async function inspectLayer(filePath: string): Promise<LayerSummary> {
 	let rows = 0
 	let rowSources: string[] = []
 
-	if (tables.has("address_point")) {
-		const countRow = db.prepare("SELECT COUNT(*) AS n FROM address_point").get() as { n: number }
+	if (tables.has("source")) {
+		const sourceRows = db.prepare("SELECT name, records FROM source ORDER BY records DESC").all() as Array<{
+			name: string
+			records: number
+		}>
 
-		rows = Number(countRow.n)
-
-		if (rows > 0) {
-			rowSources = (
-				db.prepare("SELECT DISTINCT source FROM address_point LIMIT 5").all() as Array<{ source: string }>
-			).map((r) => r.source)
-		}
+		rows = sourceRows.reduce((sum, entry) => sum + Number(entry.records), 0)
+		rowSources = sourceRows.slice(0, 5).map((entry) => entry.name)
 	}
 
 	let coverageBases: Record<string, number> | "unread" = "unread"
@@ -167,16 +177,18 @@ async function inspectLayer(filePath: string): Promise<LayerSummary> {
 	}
 }
 
-function sampleRowsEvenly(filePath: string, totalRows: number, sampleSize: number): RawPointRow[] {
-	using db = new DatabaseClient<never>(filePath, { readOnly: true })
-	const maxRowID = (db.prepare("SELECT MAX(rowid) AS m FROM address_point").get() as { m: number | null })?.m ?? 0
+function sampleRowsEvenly(lookupPath: string, totalRows: number, sampleSize: number): RawPointRow[] {
+	const detailPath = resolvePath(dirname(lookupPath), "detail.db")
+
+	using db = new DatabaseClient<never>(detailPath, { readOnly: true })
+	const maxRowID = (db.prepare("SELECT MAX(address_id) AS m FROM address").get() as { m: number | null })?.m ?? 0
 
 	if (maxRowID <= 0) return []
 
 	const stride = Math.max(1, Math.floor(totalRows / sampleSize))
 
 	const selectOne = db.prepare(
-		"SELECT street_raw, number, postcode, locality_norm, lat, lon FROM address_point WHERE rowid >= ? LIMIT 1"
+		"SELECT street_raw, number, postcode, names, lat, lon FROM address WHERE address_id >= ? LIMIT 1"
 	)
 
 	const out: RawPointRow[] = []
@@ -187,10 +199,20 @@ function sampleRowsEvenly(filePath: string, totalRows: number, sampleSize: numbe
 
 		if (target <= lastRowID) continue
 
-		const row = selectOne.get(target) as RawPointRow | undefined
+		const row = selectOne.get(target) as
+			| { street_raw: string; number: string; postcode: string | null; names: string | null; lat: number; lon: number }
+			| undefined
 
 		if (row && row.street_raw && row.number) {
-			out.push(row)
+			out.push({
+				street_raw: row.street_raw,
+				number: row.number,
+				postcode: row.postcode,
+				locality_norm: firstLocalityFromNames(row.names),
+				lat: row.lat,
+				lon: row.lon,
+			})
+
 			lastRowID = target
 		}
 	}
@@ -198,24 +220,16 @@ function sampleRowsEvenly(filePath: string, totalRows: number, sampleSize: numbe
 	return out
 }
 
-function measureOverlap(
+async function measureOverlap(
 	cc: string,
 	osmPath: string,
 	osmRows: number,
 	registerPath: string,
 	registerRows: number,
 	sampleSize: number
-): OverlapSummary {
-	const osmLocale = streetLocaleForOSMCountry(cc)
-	const regLocale = registerLocaleFor(cc)
-
-	using osmLookup = new AddressPointSqliteLookup(osmPath, { streetLocale: osmLocale, localityLevel: "finest" })
-
-	using regLookup = new AddressPointSqliteLookup(registerPath, {
-		streetLocale: regLocale,
-		// country-branch: AU G-NAF stores suburb-level locality names in `locality_norm`.
-		localityLevel: cc === "au" ? "finest" : "place",
-	})
+): Promise<OverlapSummary> {
+	using osmLookup = openAddressLayerLookup(osmPath, cc)
+	using regLookup = openAddressLayerLookup(registerPath, cc)
 
 	const regSample = sampleRowsEvenly(registerPath, registerRows, sampleSize)
 	const osmSample = sampleRowsEvenly(osmPath, osmRows, sampleSize)
@@ -224,7 +238,7 @@ function measureOverlap(
 	const distancesM: number[] = []
 
 	for (const row of regSample) {
-		const hit = osmLookup.find({
+		const hit = await osmLookup.find({
 			street: row.street_raw,
 			number: row.number,
 			...(row.postcode ? { postcode: row.postcode } : {}),
@@ -241,7 +255,7 @@ function measureOverlap(
 	let osmMatchedInRegister = 0
 
 	for (const row of osmSample) {
-		const hit = regLookup.find({
+		const hit = await regLookup.find({
 			street: row.street_raw,
 			number: row.number,
 			...(row.postcode ? { postcode: row.postcode } : {}),
@@ -298,15 +312,15 @@ async function main(): Promise<void> {
 	const rows: CountryCensusRow[] = []
 
 	for (const cc of countries) {
-		const osmPath = osmDatabaseRoot(root)(`address-points-${cc}-${cc}.db`).toString()
-		const regPath = registerPathFor(root, cc)
+		const osmPath = osmDatabaseRoot(root)("address", cc, "lookup.db").toString()
+		const regPath = await registerPathFor(root, cc)
 
 		const osm = await inspectLayer(osmPath)
 		const register = await inspectLayer(regPath)
 
 		const overlap =
 			osm.state === "present" && register.state === "present"
-				? measureOverlap(cc, osmPath, osm.rows!, regPath, register.rows!, sampleSize)
+				? await measureOverlap(cc, osmPath, osm.rows!, regPath, register.rows!, sampleSize)
 				: null
 
 		rows.push({ country: cc.toUpperCase(), osm, register, overlap })

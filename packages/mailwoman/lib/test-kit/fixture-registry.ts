@@ -12,7 +12,12 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from "node:net"
 
 import { md5Hex, sha256Hex } from "@mailwoman/core/crypto/hash"
-import { writeLocalBuffer, writeLocalJSONFileAtomically, writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import {
+	removePathIfPresent,
+	writeLocalBuffer,
+	writeLocalJSONFileAtomically,
+	writeLocalTextFile,
+} from "@mailwoman/core/fs/writers"
 import {
 	type ArtifactManifest,
 	ArtifactFormat,
@@ -21,18 +26,21 @@ import {
 	type LayerInstallation,
 	type LayerInstallationID,
 	layerInstallationID,
+	LayerFreshnessPolicy,
+	LayerTier,
 	type SelectionEntry,
 	NormalizationRequirement,
 	ROLE_REQUIREMENTS,
 	ServingRole,
 } from "@mailwoman/core/layers"
 import { stringifyJSON } from "@mailwoman/core/values/json"
+import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
+import { AddressNameForm } from "@mailwoman/resolver-wof-sqlite/address/record"
 import {
-	ADDRESS_POINT_COLUMNS,
-	type AddressPointDatabase,
-	createAddressPointTable,
-} from "@mailwoman/resolver-wof-sqlite/address"
-import { canonicalizeRouteKey, normalizeStreetForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
+	canonicalizeRouteKey,
+	normalizeLocalityForKey,
+	normalizeStreetForKey,
+} from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import {
 	createStreetSegmentIndexes,
 	createStreetSegmentTable,
@@ -177,30 +185,61 @@ export const FIXTURE_DC_STREET = "Pennsylvania Avenue NW"
 export const FIXTURE_DC_POINT = { lat: 38.8964, lon: -77.0297 } as const
 
 /**
- * Write an address-point database holding the one District of Columbia fixture point.
+ * Write a keyed address-point `lookup.db` holding the one District of Columbia fixture point.
  */
 export async function writeFixtureAddressPoints(path: PathBuilderLike): Promise<void> {
-	using db = new DatabaseClient<AddressPointDatabase>(path)
+	const detailPath = `${path.toString()}.detail.db`
+	const streetKey = normalizeStreetForKey(FIXTURE_DC_STREET)
 
-	await createAddressPointTable(db)
-
-	const key = normalizeStreetForKey(FIXTURE_DC_STREET)
-
-	db.prepare(`INSERT INTO address_point VALUES (${ADDRESS_POINT_COLUMNS.map(() => "?").join(", ")})`).run(
-		key,
-		key,
-		"1275",
-		null,
-		"20004",
-		"washington",
-		FIXTURE_DC_STREET,
-		FIXTURE_DC_POINT.lat,
-		FIXTURE_DC_POINT.lon,
-		"fixture",
-		"r1",
-		null,
-		null
-	)
+	try {
+		await buildAddressLayer({
+			records: (async function* () {
+				yield {
+					source: "fixture",
+					sourceRecordID: "dc-1275",
+					country: "US",
+					subdivision: "US-DC",
+					number: "1275",
+					unit: null,
+					streetRaw: FIXTURE_DC_STREET,
+					streetKey,
+					routeKey: canonicalizeRouteKey(streetKey),
+					postcode: "20004",
+					names: [
+						{
+							level: "locality",
+							form: AddressNameForm.Written,
+							value: "Washington",
+							key: normalizeLocalityForKey("Washington"),
+						},
+					],
+					adminCode: null,
+					lat: FIXTURE_DC_POINT.lat,
+					lon: FIXTURE_DC_POINT.lon,
+					placement: null,
+					authority: null,
+				}
+			})(),
+			sources: new Map([["fixture", { license: "CC0-1.0", authority: null }]]),
+			manifest: {
+				name: "fixture-us-dc",
+				version: "r1",
+				tier: LayerTier.Shipped,
+				license: "CC0-1.0",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "r1",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-10-29T00:00:00Z",
+			},
+			lookupPath: path,
+			detailPath,
+		})
+	} finally {
+		await removePathIfPresent(detailPath)
+	}
 }
 
 /**

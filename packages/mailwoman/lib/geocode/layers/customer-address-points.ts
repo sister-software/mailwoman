@@ -21,12 +21,7 @@ import {
 } from "@mailwoman/core/layers"
 import type { RegionDatabaseProvider, RegionDatabases, RegionLayerDatabase } from "@mailwoman/core/resolver"
 import { parseDataPolicy } from "@mailwoman/license/refusals"
-import {
-	AddressPointSqliteLookup,
-	isAddressLayerLookupDatabase,
-	openAddressLayerLookup,
-} from "@mailwoman/resolver-wof-sqlite"
-import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street"
+import { openAddressLayerLookup } from "@mailwoman/resolver-wof-sqlite"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { resolvePath, resolvePathBuilder, type PathBuilderLike } from "path-ts"
 
@@ -145,12 +140,7 @@ export class CustomerAddressPointDatabaseProvider implements RegionDatabaseProvi
 		const path = this.#selected.get(cc)
 
 		if (path) {
-			entry.addressPoints = isAddressLayerLookupDatabase(path)
-				? openAddressLayerLookup(path, cc)
-				: new AddressPointSqliteLookup(path, {
-						streetLocale: streetLocaleForCountry(cc),
-						localityLevel: "finest",
-					})
+			entry.addressPoints = openAddressLayerLookup(path, cc)
 		}
 
 		this.#cache.set(cc, entry)

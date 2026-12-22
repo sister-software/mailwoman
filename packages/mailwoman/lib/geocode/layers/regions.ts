@@ -24,7 +24,6 @@ import type {
 } from "@mailwoman/core/resolver"
 import type { AddressLayerCountryManifest } from "@mailwoman/resolver-wof-sqlite/address/keys/layout"
 import { subdivisionOfResolvedTree } from "@mailwoman/resolver-wof-sqlite/address/keys/select"
-import type { StreetLocale } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { resolvePath, type PathBuilderLike } from "path-ts"
 
 import type { LayerCatalog } from "#data/catalog"
@@ -92,16 +91,10 @@ export interface AddressLayerFactory {
 }
 
 /**
- * The lookup classes and readers that {@link createRegionDatabaseProvider} needs
- * from `@mailwoman/resolver-wof-sqlite`.
- *
- * A factory without the two address-layer members reads only the older per-state files.
+ * The lookup readers that {@link createRegionDatabaseProvider} needs from `@mailwoman/resolver-wof-sqlite`.
  */
 export interface RegionDatabaseFactory extends Partial<AddressLayerFactory> {
-	AddressPointSqliteLookup: new (
-		dbPath: string,
-		opts: { streetLocale: StreetLocale }
-	) => AddressPointLookup & Disposable
+	openAddressLayerLookup: (lookupPath: string, country: string) => AddressPointLookup & Disposable
 	StreetInterpolator: new (opts: { dbPath: string }) => InterpolationLookup & Disposable
 }
 
@@ -300,7 +293,7 @@ export async function createRegionDatabaseProvider(
 	const { openAddressLayerLookup, readLatestAddressLayerManifests } = factory
 
 	return SubdivisionDatabaseProvider.create([
-		...(openAddressLayerLookup && readLatestAddressLayerManifests
+		...(readLatestAddressLayerManifests
 			? [addressLayerSource({ openAddressLayerLookup, readLatestAddressLayerManifests }, dataRoot)]
 			: []),
 		...subdivisionFileSources(factory, dataRoot, catalog),

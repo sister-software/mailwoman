@@ -23,12 +23,12 @@
  */
 
 import { OVERTURE_ADDRESSES_RELEASE } from "@mailwoman/core/asset/overture-pins"
+import { sortedGlob } from "@mailwoman/core/fs/readers"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { allRows } from "@mailwoman/core/utils"
-import type { AddressPointDatabase } from "@mailwoman/resolver-wof-sqlite/address"
+import type { AddressLookupDatabase } from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
-import { PathBuilder } from "path-ts"
-import { Globerator } from "spliterator/node/fs"
+import { basename, dirname, PathBuilder } from "path-ts"
 
 import {
 	type CommandSpec,
@@ -114,11 +114,9 @@ const SitusAttributionManifest: CommandComponent<typeof spec> = ({ options }) =>
 
 		const outDir = PathBuilder.from(options.outDir ?? addressPointDatabasePath)
 
-		// Canonical per-state databases only: address-points-us-<2-letter-slug>.db.
-		// Excludes county-scoped dev artifacts (e.g. Address-points-us-il-cook.db) that
-		// overlap a state database and the CLI never selects.
-		const databaseFiles = (await Globerator.files("db", { cwd: outDir, absolute: false, recursive: false }).toArray())
-			.filter((f) => /^address-points-us-[a-z]{2}\.db$/.test(f))
+		// Canonical per-state keyed databases only: address-points-us-<2-letter-slug>/lookup.db.
+		const databaseFiles = (await sortedGlob(outDir, "address-points-us-*/lookup.db"))
+			.filter((entry) => /^address-points-us-[a-z]{2}$/u.test(basename(dirname(entry))))
 			.toSorted()
 
 		const manifest: {
@@ -136,11 +134,11 @@ const SitusAttributionManifest: CommandComponent<typeof spec> = ({ options }) =>
 		}
 
 		for (const file of databaseFiles) {
-			const slug = file.replace(/^address-points-us-/, "").replace(/\.db$/, "")
-			let db: DatabaseClient<AddressPointDatabase>
+			const slug = basename(dirname(file)).replace(/^address-points-us-/u, "")
+			let db: DatabaseClient<AddressLookupDatabase>
 
 			try {
-				db = new DatabaseClient<AddressPointDatabase>(outDir(file), { readOnly: true })
+				db = new DatabaseClient<AddressLookupDatabase>(file, { readOnly: true })
 			} catch {
 				manifest.states[slug] = { ok: false, error: "unreadable" }
 
@@ -148,18 +146,16 @@ const SitusAttributionManifest: CommandComponent<typeof spec> = ({ options }) =>
 			}
 
 			try {
-				const rows = allRows<{ source: string; n: number }>(
-					db.prepare("SELECT source, count(*) AS n FROM address_point GROUP BY source")
-				)
+				const rows = allRows<{ name: string; records: number }>(db.prepare("SELECT name, records FROM source"))
 
 				const datasets: Record<string, number> = {}
 				let points = 0
 
-				for (const { source, n } of rows) {
-					const ds = source.replace(/^overture:/, "")
-					datasets[ds] = Number(n)
-					manifest.datasetTotals[ds] = (manifest.datasetTotals[ds] ?? 0) + Number(n)
-					points += Number(n)
+				for (const { name, records } of rows) {
+					const ds = name.replace(/^overture:/u, "")
+					datasets[ds] = Number(records)
+					manifest.datasetTotals[ds] = (manifest.datasetTotals[ds] ?? 0) + Number(records)
+					points += Number(records)
 				}
 
 				manifest.states[slug] = { ok: true, points, datasets }
