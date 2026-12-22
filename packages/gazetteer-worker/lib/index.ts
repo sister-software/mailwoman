@@ -96,9 +96,6 @@ export interface StreetSourceOptions {
 	corroborate?: boolean
 }
 
-/**
- * HTTP status for cacheable `caches.default` entries.
- */
 const HTTP_OK = 200
 
 /**
@@ -850,11 +847,6 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 		return answerAutocompleteRoute(this.env, url, { crossOrigin: CROSS_ORIGIN, osm: OSM_RESPONSE_HEADERS })
 	}
 
-	/**
-	 * Serves a GET route through Cloudflare's edge cache (`caches.default`) when available.
-	 *
-	 * Only 200 responses are written to `caches.default`, leaving transient errors and 204 misses out.
-	 */
 	async #answerCached(request: Request, produce: () => Promise<Response>, cacheVersion?: string): Promise<Response> {
 		const cacheStorage = Reflect.get(globalThis, "caches") as { default?: Cache } | undefined
 		const edgeCache = cacheStorage?.default

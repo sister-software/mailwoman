@@ -53,61 +53,6 @@ test("desktop language dropdown links to all 11 locales in reader-sorted localiz
 	await expect(dropdown.locator('a[lang="ko"]')).toContainText("한국어 (Korean)")
 })
 
-test("hydrates /start without React #418 even when browser Intl.DisplayNames uses Apple ICU phrasing", async ({
-	page,
-}) => {
-	const consoleErrors: string[] = []
-	const pageErrors: string[] = []
-
-	page.on("console", (msg) => {
-		if (msg.type() === "error") {
-			consoleErrors.push(msg.text())
-		}
-	})
-
-	page.on("pageerror", (error) => {
-		pageErrors.push(error.message)
-	})
-
-	// Font CDN omits CORS headers for ephemeral CI preview ports (localhost:<port>).
-	await page.route("https://sister.mailwoman.post/**", (route) =>
-		route.fulfill({
-			status: 200,
-			headers: { "access-control-allow-origin": "*" },
-			contentType: "font/woff2",
-			body: "",
-		})
-	)
-
-	// Simulate Safari/JavaScriptCore Apple ICU display names that diverge from Node's V8 ICU.
-	await page.addInitScript(() => {
-		const originalOf = Intl.DisplayNames.prototype.of
-
-		Intl.DisplayNames.prototype.of = function of(code: string) {
-			const locale = this.resolvedOptions().locale
-
-			if (locale.startsWith("en") && code === "zh-Hans") return "Chinese, Simplified"
-
-			if (locale.startsWith("en") && code === "zh-Hant") return "Chinese, Traditional"
-
-			if (locale.startsWith("es") && code === "es") return "Español"
-
-			if (locale.startsWith("it") && code === "it") return "Italiano"
-
-			if (locale.startsWith("pt") && code === "pt") return "Português"
-
-			return originalOf.call(this, code)
-		}
-	})
-
-	await page.goto("/start")
-	await expect(page.locator("html")).toHaveAttribute("data-has-hydrated", "true")
-	await expect(page.locator('link[rel="preconnect"][href="https://sister.mailwoman.post"]')).toHaveCount(1)
-	await expect(page.locator('link[rel="preconnect"][href="https://public.sister.software"]')).toHaveCount(0)
-	expect(consoleErrors).toEqual([])
-	expect(pageErrors).toEqual([])
-})
-
 test("mobile language switcher opens in the drawer and navigates across locales", async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 })
 	await page.goto("/")

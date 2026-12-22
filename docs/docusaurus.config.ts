@@ -174,7 +174,6 @@ const config: Config = {
 			tagName: "link",
 			attributes: {
 				rel: "preconnect",
-				// Fira Code (`src/css/fira-code.css`) loads from the same-site R2 CNAME with CORS.
 				href: "https://sister.mailwoman.post",
 				crossorigin: "anonymous",
 			},

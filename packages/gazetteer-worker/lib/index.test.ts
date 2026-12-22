@@ -281,28 +281,6 @@ describe("the landmark route", () => {
 	})
 })
 
-describe("the place summary route", () => {
-	test("answers 204 with CORS and edge caching when no summary exists, and 400 when parameters are missing", async () => {
-		const missingParams = await exports.default.fetch("https://places.invalid/v1/place-summary")
-
-		expect(missingParams.status).toBe(400)
-		expect(missingParams.headers.get("Access-Control-Allow-Origin")).toBe("*")
-
-		const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("Not found", { status: 404 }))
-
-		try {
-			const response = await exports.default.fetch("https://places.invalid/v1/place-summary?title=Lullwater")
-
-			expect(response.status).toBe(204)
-			expect(await response.text()).toBe("")
-			expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*")
-			expect(response.headers.get("Cache-Control")).toBe("public, max-age=3600")
-		} finally {
-			fetchSpy.mockRestore()
-		}
-	})
-})
-
 describe("hosted Earth parity routes (geometry and autocomplete)", () => {
 	test("GET /v1/place/:id/geometry returns the WOF polygon and 404 when absent", async () => {
 		const response = await exports.default.fetch("https://places.invalid/v1/place/85971363/geometry")

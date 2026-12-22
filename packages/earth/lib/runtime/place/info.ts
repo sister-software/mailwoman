@@ -61,11 +61,6 @@ export function regionForCoordinates(lon: number, lat: number): HighlightsRegion
 	return "world"
 }
 
-/**
- * Fetches a normalized place summary via `places.mailwoman.post/v1/place-summary`.
- *
- * Caches empty responses (`204` or `404`) so repeat views skip missing places.
- */
 export async function fetchEarthPlaceSummary(
 	placesAPIURL: URL,
 	query: { qid?: string | null; title?: string | null },
@@ -113,9 +108,6 @@ export async function fetchEarthPlaceSummary(
 	return null
 }
 
-/**
- * Fetches cached news highlights from `places.mailwoman.post/v1/highlights`.
- */
 export async function fetchEarthHighlights(
 	placesAPIURL: URL,
 	query: { region: HighlightsRegion; placeName?: string | null },

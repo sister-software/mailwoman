@@ -1,17 +1,6 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-/**
- * Wrapper around `@sister.software/docusaurus-theme`.
- *
- * The upstream theme unconditionally loads `@sister.software/fonts/apply.css`.
- * That entry declares `@font-face` rules for the full Sister Software font suite
- * (Go, Go Musubi, Archivo, M PLUS U, OpenMoji, and Fira Code).
- *
- * This site uses system UI fonts for sans and display text and keeps only Fira Code for monospace.
- * The wrapper swaps `apply.css` for `src/css/fira-code.css` on the same-site `sister.mailwoman.post` origin.
- */
-
 import type { LoadContext, Plugin } from "@docusaurus/types"
 import themeSisterSoftware from "@sister.software/docusaurus-theme"
 import { resolvePath } from "path-ts"

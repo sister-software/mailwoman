@@ -43,10 +43,6 @@ const ROOT_ONLY_STATIC_ENTRIES = [
 	"robots.txt",
 ] as const
 
-/**
- * Global plugin data consumed by `SiteMetadata`, `DocItem/Content`,
- * `LocaleDropdownNavbarItem`, and `LocaleSuggestionBanner`.
- */
 export interface I18nManifestGlobalData {
 	defaultLocale: string
 	locales: string[]
