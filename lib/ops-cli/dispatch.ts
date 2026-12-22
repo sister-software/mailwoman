@@ -26,7 +26,7 @@ import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { describeCheckoutLeak, readCheckoutLocality } from "@mailwoman/core/module/checkout-locality"
 import { filesAtRef, renamesSince } from "@mailwoman/core/repo/git"
 import { findOperation, type Operation, type OperationContext } from "@mailwoman/core/scripting"
-import { parseArguments, type ParseArgsOptionsConfig } from "@mailwoman/core/scripting/arguments"
+import type { ParseArgsOptionsConfig } from "@mailwoman/core/scripting/arguments"
 import { parseJSONStrict, prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { shopOperations } from "@mailwoman/license-worker/shop/operations"
@@ -50,6 +50,7 @@ import {
 import { checkCommands, findCheckCommand } from "#check-kit/registry"
 import { type WorktreeContext, worktreeExitCode, worktreeOperations } from "#check-kit/worktree/operations"
 import { runCIDataRoot } from "#ops-cli/ci-data-root"
+import { COMMON_OPTIONS, type ParsedFlags, parseFlags, runResolvedOperation } from "#ops-cli/run-operation"
 import { printUsage } from "#ops-cli/usage"
 import { operations, type ReleaseContext } from "#release-kit"
 import {
@@ -108,14 +109,6 @@ export interface DispatchIO {
 	watchInterrupts?: () => AbortSignal
 }
 
-/**
- * The flags every operation and health command accepts.
- */
-const COMMON_OPTIONS = {
-	json: { type: "boolean" },
-	"dry-run": { type: "boolean" },
-} as const satisfies ParseArgsOptionsConfig
-
 const HEALTH_OPTIONS = {
 	...COMMON_OPTIONS,
 	moves: { type: "string" },
@@ -123,33 +116,6 @@ const HEALTH_OPTIONS = {
 	except: { type: "string" },
 	"errors-only": { type: "boolean" },
 } as const satisfies ParseArgsOptionsConfig
-
-/**
- * Parsed flag values, keyed by long name.
- */
-export type ParsedFlags = Record<string, string | boolean | undefined>
-
-/**
- * Parse `args` against the declared `options` with `parseArgs` from `node:util`.
- *
- * An undeclared flag, or a string flag without its value, throws.
- * A boolean flag is turned off with its `--no-` form.
- * Arguments that are not flags come back in `rest`, in order.
- */
-export function parseFlags(
-	args: readonly string[],
-	options: ParseArgsOptionsConfig
-): { options: ParsedFlags; rest: string[] } {
-	const { values, positionals } = parseArguments({
-		args: [...args],
-		options,
-		strict: true,
-		allowPositionals: true,
-		allowNegative: true,
-	})
-
-	return { options: { ...values } as ParsedFlags, rest: positionals }
-}
 
 function usage(io: DispatchIO): number {
 	return printUsage(io.stderr)
@@ -246,52 +212,14 @@ async function runOperation<TContext extends OperationContext>(
 		return 2
 	}
 
-	let options: ParsedFlags
-
-	try {
-		const parsedFlags = parseFlags(flags, { ...operation.options, ...COMMON_OPTIONS })
-
-		if (parsedFlags.rest.length) throw new Error(`unexpected argument ${stringifyJSON(parsedFlags.rest[0])}`)
-
-		options = parsedFlags.options
-	} catch (error) {
-		io.stderr(`mwops ${view.verb} ${operation.id}: ${error instanceof Error ? error.message : String(error)}\n`)
-
-		return 2
-	}
-
-	const json = options.json === true
-
-	const context = view.context(
-		{
-			dryRun: options["dry-run"] === true,
-			log: json ? () => {} : (line) => io.stderr(`${line}\n`),
-		},
-		io
-	)
-
-	const { json: _json, "dry-run": _dryRun, ...input } = options
-	const parsed = operation.inputSchema.safeParse(input)
-
-	if (!parsed.success) {
-		io.stderr(`mwops ${view.verb} ${operation.id}: invalid input — ${parsed.error.message}\n`)
-
-		return 2
-	}
-
-	const output = await operation.run(parsed.data, context)
-
-	const renderedOutput = json
-		? prettyJSON(output)
-		: operation.formatOutput
-			? operation.formatOutput(output)
-			: String(!output ? "ok" : prettyJSON(output))
-
-	if (renderedOutput) {
-		io.stdout(`${renderedOutput}\n`)
-	}
-
-	return view.exitCode?.(output) ?? 0
+	return runResolvedOperation({
+		verb: view.verb,
+		operation,
+		flags,
+		io,
+		buildContext: (base) => view.context(base, io),
+		exitCode: view.exitCode,
+	})
 }
 
 /**

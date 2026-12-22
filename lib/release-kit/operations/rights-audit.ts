@@ -5,15 +5,6 @@ import { OperationEffect } from "@mailwoman/core/scripting"
 import { z } from "zod"
 
 import { defineOperation } from "#release-kit/operation"
-import {
-	auditRights,
-	KNOWN_TRAINING_RIGHTS_VIOLATIONS,
-	modelReleaseRefusals,
-	packagesMissingOpenStreetMapAttribution,
-	packagesWithoutFrozenManifest,
-	renderRightsAudit,
-	trainingRightsRefusals,
-} from "#release-kit/release/rights-audit"
 
 const trainingRightsViolation = z.object({
 	package: z.string(),
@@ -129,6 +120,16 @@ export const rightsAudit = defineOperation({
 		unresolved: z.array(z.string()),
 	}),
 	run: async (_input, context) => {
+		const {
+			auditRights,
+			KNOWN_TRAINING_RIGHTS_VIOLATIONS,
+			modelReleaseRefusals,
+			packagesMissingOpenStreetMapAttribution,
+			packagesWithoutFrozenManifest,
+			renderRightsAudit,
+			trainingRightsRefusals,
+		} = await import("#release-kit/release/rights-audit")
+
 		const audit = await auditRights(context.repoRoot)
 
 		for (const line of renderRightsAudit(audit)) {

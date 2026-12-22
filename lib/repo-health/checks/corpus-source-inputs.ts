@@ -7,11 +7,8 @@
  *   The corpus build and training launch refuse an unmapped source when they run. That check can happen hours after the
  *   change that added it. This check reports the same omission at lint time: each adapter id, each Python builder's
  *   `SOURCE` constant and each spelling in `RECIPE_SOURCES` and `CARRIED_SOURCES` must resolve to an entry in
- *   `packages/corpus/data/corpus-source-inputs.json`, whose own reader checks each entry against the register.
+ *   `packages/source-register/data/corpus-source-inputs.json`, whose own reader checks each entry against the register.
  */
-
-import { readAddressSourceRegister } from "@mailwoman/source-register"
-import { readCorpusSourceInputs } from "@mailwoman/source-register/corpus-inputs"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"
 import { declaredSourceNames } from "#repo-health/checks/wire-identifiers"
@@ -26,6 +23,11 @@ export const corpusSourceInputsCheck: RepoCheck = {
 	description:
 		"Every corpus source an adapter, recipe, carried overlay or Python builder emits maps to the register sources its rows are built from.",
 	async run(context) {
+		const [{ readAddressSourceRegister }, { readCorpusSourceInputs }] = await Promise.all([
+			import("@mailwoman/source-register"),
+			import("@mailwoman/source-register/corpus-inputs"),
+		])
+
 		const inputs = await readCorpusSourceInputs(await readAddressSourceRegister())
 		const diagnostics: Diagnostic[] = []
 

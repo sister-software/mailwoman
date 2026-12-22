@@ -22,7 +22,6 @@
  */
 
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { knownOverlaySourceNames } from "@mailwoman/source-register/source-names"
 import { relative } from "path-ts"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"
@@ -131,6 +130,7 @@ const ADAPTER_ID = /_ADAPTER_ID\s*=\s*"([a-z0-9-]+)"/g
  * from `RECIPE_SOURCES` and `CARRIED_SOURCES`.
  */
 export async function declaredSourceNames(context: Parameters<RepoCheck["run"]>[0]): Promise<Set<string>> {
+	const { knownOverlaySourceNames } = await import("@mailwoman/source-register/source-names")
 	const declared = new Set(knownOverlaySourceNames())
 
 	for (const path of await trackedSourcePaths(context, { globs: ADAPTERS, existingOnly: true })) {

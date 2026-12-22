@@ -33,22 +33,45 @@ process.exitCode =
 	(await runCLICommand(async () => {
 		await assertCheckoutLocality(import.meta.dirname)
 
-		const [{ trackedFiles }, { repoRootPath }, { cliArguments }, { dispatch }, storage, sudo] = await Promise.all([
-			import("@mailwoman/core/repo/git"),
+		const [{ repoRootPath }, { cliArguments }] = await Promise.all([
 			import("@mailwoman/core/paths"),
 			import("@mailwoman/core/scripting/arguments"),
+		])
+
+		const repoRoot = repoRootPath()
+		const args = [...cliArguments()]
+		const [verb, name] = args
+
+		// `yarn clean` runs after a pull and before `yarn install` links newly added workspaces,
+		// so load only the clean operation instead of every release and repo-health registry.
+		if (verb === "release" && (name === "clean" || name === "release.clean")) {
+			const [{ cleanOperation }, { runResolvedOperation }] = await Promise.all([
+				import("#release-kit/operations/clean"),
+				import("#ops-cli/run-operation"),
+			])
+
+			return runResolvedOperation({
+				verb: "release",
+				operation: cleanOperation,
+				flags: args.slice(2),
+				io: {
+					stdout: (text) => process.stdout.write(text),
+					stderr: (text) => process.stderr.write(text),
+				},
+				buildContext: (base) => ({ ...base, repoRoot }),
+			})
+		}
+
+		const [{ trackedFiles }, { dispatch }, storage, sudo] = await Promise.all([
+			import("@mailwoman/core/repo/git"),
 			import("#ops-cli/dispatch"),
 			import("#storage-kit"),
 			import("#storage-kit/sudo"),
 		])
 
-		const repoRoot = repoRootPath()
-		const args = [...cliArguments()]
-
 		// Acquire root before dispatching, when the requested operation declares a host write.
 		// `--dry-run` describes the work without doing it, so it stays unprivileged.
 		const argv: readonly string[] = args
-		const [verb, name] = argv
 
 		if (
 			verb === "storage" &&
