@@ -45,11 +45,18 @@ export const LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1 = 1
 export const LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2 = 2
 
 /**
+ * Legacy v3 feature vector layout version supported for backward-compatible artifact loading.
+ *
+ * @public
+ */
+export const LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V3 = 3
+
+/**
  * Current feature vector layout version emitted by training and accepted by artifact loading.
  *
  * @public
  */
-export const LEARNED_RANKER_FEATURE_SCHEMA_VERSION = 3
+export const LEARNED_RANKER_FEATURE_SCHEMA_VERSION = 4
 
 /**
  * Supported feature schema versions for {@link validateLearnedRankerArtifact} and scoring.
@@ -59,6 +66,7 @@ export const LEARNED_RANKER_FEATURE_SCHEMA_VERSION = 3
 export type LearnedRankerFeatureSchemaVersion =
 	| typeof LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1
 	| typeof LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2
+	| typeof LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V3
 	| typeof LEARNED_RANKER_FEATURE_SCHEMA_VERSION
 
 /**
@@ -114,6 +122,7 @@ export type RankerAddressScript = (typeof RANKER_ADDRESS_SCRIPTS)[number]
 export const LearnedRankerDecisionReason = {
 	HighConfidenceFix: "high_confidence_fix",
 	LowDistinguishabilityMargin: "low_distinguishability_margin",
+	DisputedSourceCoordinates: "disputed_source_coordinates",
 	BelowFixThreshold: "below_fix_threshold",
 	NoMatchWon: "no_match_won",
 	BelowConfirmThreshold: "below_confirm_threshold",
@@ -163,16 +172,23 @@ export const LEARNED_RANKER_FEATURE_NAMES_V2 = [
 ] as const
 
 /**
+ * Ordered v3 feature names retained for loading and scoring `featureSchemaVersion = 3` artifacts.
+ *
+ * @public
+ */
+export const LEARNED_RANKER_FEATURE_NAMES_V3 = [
+	...LEARNED_RANKER_FEATURE_NAMES_V2,
+	"constrainedDecodeGap",
+	"hasConstrainedDecodeSignal",
+] as const
+
+/**
  * Ordered feature names matching the columns extracted by {@link extractRankerFeatureMatrix}
  * under {@link LEARNED_RANKER_FEATURE_SCHEMA_VERSION}.
  *
  * @public
  */
-export const LEARNED_RANKER_FEATURE_NAMES = [
-	...LEARNED_RANKER_FEATURE_NAMES_V2,
-	"constrainedDecodeGap",
-	"hasConstrainedDecodeSignal",
-] as const
+export const LEARNED_RANKER_FEATURE_NAMES = [...LEARNED_RANKER_FEATURE_NAMES_V3, "isDisputedCoordinate"] as const
 
 /**
  * Decision emitted by the calibrated GBDT candidate ranker.
@@ -305,27 +321,31 @@ export interface RankerCandidateInput {
 	 */
 	readonly hasConstrainedDecodeSignal?: boolean | null
 	/**
+	 * Whether the candidate's answering address-point record has build-time disputed coordinate provenance.
+	 */
+	readonly isDisputedCoordinate?: boolean | null
+	/**
 	 * Optional WGS-84 latitude bridge field for future spatial-prior feature schemas.
 	 *
-	 * Ignored under `featureSchemaVersion` 1, 2, and 3.
+	 * Ignored under `featureSchemaVersion` 1, 2, 3, and 4.
 	 */
 	readonly lat?: number | null
 	/**
 	 * Optional WGS-84 longitude bridge field for future spatial-prior feature schemas.
 	 *
-	 * Ignored under `featureSchemaVersion` 1, 2, and 3.
+	 * Ignored under `featureSchemaVersion` 1, 2, 3, and 4.
 	 */
 	readonly lon?: number | null
 	/**
 	 * Optional H3 cell identifier bridge field for future spatial-prior feature schemas.
 	 *
-	 * Ignored under `featureSchemaVersion` 1, 2, and 3.
+	 * Ignored under `featureSchemaVersion` 1, 2, 3, and 4.
 	 */
 	readonly h3Cell?: string | null
 	/**
 	 * Optional spatial-prior feature bag (for example GHSL or TESSERA signals) for future schemas.
 	 *
-	 * Ignored under `featureSchemaVersion` 1, 2, and 3.
+	 * Ignored under `featureSchemaVersion` 1, 2, 3, and 4.
 	 */
 	readonly spatialContext?: Readonly<Record<string, number>>
 }
@@ -528,11 +548,12 @@ export function validateLearnedRankerArtifact(raw: unknown): LearnedCandidateRan
 	if (
 		schemaVersion !== LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1 &&
 		schemaVersion !== LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2 &&
+		schemaVersion !== LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V3 &&
 		schemaVersion !== LEARNED_RANKER_FEATURE_SCHEMA_VERSION
 	) {
 		throw new Error(
 			`Unsupported learned ranker featureSchemaVersion ${String(schemaVersion)}; ` +
-				`expected ${LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1}, ${LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2}, or ${LEARNED_RANKER_FEATURE_SCHEMA_VERSION}`
+				`expected ${LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1}, ${LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2}, ${LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V3}, or ${LEARNED_RANKER_FEATURE_SCHEMA_VERSION}`
 		)
 	}
 
@@ -541,7 +562,9 @@ export function validateLearnedRankerArtifact(raw: unknown): LearnedCandidateRan
 			? LEARNED_RANKER_FEATURE_NAMES_V1
 			: schemaVersion === LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2
 				? LEARNED_RANKER_FEATURE_NAMES_V2
-				: LEARNED_RANKER_FEATURE_NAMES
+				: schemaVersion === LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V3
+					? LEARNED_RANKER_FEATURE_NAMES_V3
+					: LEARNED_RANKER_FEATURE_NAMES
 
 	const featureNames = doc["featureNames"]
 
@@ -829,14 +852,21 @@ function buildCandidateFeatureRow(cand: RankerCandidateInput, index: number, ctx
 			: 0
 
 	const constrainedDecodeGap = clampedGap === 0 ? 0 : clampedGap
+	const v3Row = [...v2Row, constrainedDecodeGap, hasConstrainedSignal ? 1 : 0]
 
-	return [...v2Row, constrainedDecodeGap, hasConstrainedSignal ? 1 : 0]
+	if (ctx.featureSchemaVersion === LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V3) {
+		return v3Row
+	}
+
+	const isDisputedCoordinate = cand.isDisputedCoordinate === true ? 1 : 0
+
+	return [...v3Row, isDisputedCoordinate]
 }
 
 /**
  * Extracts feature vectors for every candidate plus a trailing synthetic `no_match` row.
  *
- * Defaults to schema version 3 and emits 21-column or 23-column vectors for v1 or v2 artifacts.
+ * Defaults to schema version 4 and emits 21-, 23-, or 25-column vectors for v1, v2, or v3 artifacts.
  *
  * @public
  */
@@ -932,7 +962,9 @@ export function extractRankerFeatureMatrix(
 			? noMatchBase
 			: featureSchemaVersion === LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2
 				? [...noMatchBase, query.hasUnresolvedPremise === true ? 1 : 0, topRow?.[22] ?? 0]
-				: [...noMatchBase, query.hasUnresolvedPremise === true ? 1 : 0, topRow?.[22] ?? 0, 0, 0]
+				: featureSchemaVersion === LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V3
+					? [...noMatchBase, query.hasUnresolvedPremise === true ? 1 : 0, topRow?.[22] ?? 0, 0, 0]
+					: [...noMatchBase, query.hasUnresolvedPremise === true ? 1 : 0, topRow?.[22] ?? 0, 0, 0, 0]
 
 	return { candidateFeatures, noMatchFeatures }
 }
@@ -1035,7 +1067,10 @@ export function rankCandidatesWithGBDT(
 		action = LearnedRankerAction.Abstain
 		decisionReason = LearnedRankerDecisionReason.BelowConfirmThreshold
 	} else if (calibratedConfidence >= artifact.fixThreshold) {
-		if (runnerUp != null && calibratedMarginToSecond < minDistinguishabilityMargin) {
+		if (candidates[best.index]?.isDisputedCoordinate === true) {
+			action = LearnedRankerAction.Confirm
+			decisionReason = LearnedRankerDecisionReason.DisputedSourceCoordinates
+		} else if (runnerUp != null && calibratedMarginToSecond < minDistinguishabilityMargin) {
 			action = LearnedRankerAction.Confirm
 			decisionReason = LearnedRankerDecisionReason.LowDistinguishabilityMargin
 		} else {

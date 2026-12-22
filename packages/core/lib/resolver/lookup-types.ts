@@ -137,6 +137,10 @@ export interface AddressPointCandidate {
 	 * True for the single winning candidate selected by the ranking policy.
 	 */
 	chosen: boolean
+	/**
+	 * True when build-time cross-source deduplication recorded coordinate disagreement in `(50 m, 500 m)`.
+	 */
+	disputed?: boolean
 }
 
 /**
@@ -232,6 +236,11 @@ export interface AddressPointRecord {
 	 * meaningfully on `street_raw`, `postcode`, or postal locality text.
 	 */
 	sourceTextDisagreement?: boolean
+	/**
+	 * True when distinct sources for the same canonical address disagreed on coordinates
+	 * within the `(50 m, 500 m)` build-time dispute band.
+	 */
+	disputed?: boolean
 }
 
 /**
@@ -302,6 +311,11 @@ export interface AddressPointHit {
 	 * source under the same key, or `null` when fewer than two distinct sources answered.
 	 */
 	sourceDisagreementM?: number | null
+	/**
+	 * True when the chosen row stores the build-time disputed coordinate flag from
+	 * multi-source coordinate disagreement in `(50 m, 500 m)`.
+	 */
+	disputed?: boolean
 	/**
 	 * Publisher canonical record identifier for the matched point
 	 * (for example a UK `UPRN` or a customer record ID), when stored by the answering layer.

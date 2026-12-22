@@ -9,6 +9,7 @@ import type { ComponentDict } from "@mailwoman/codex/address/render"
 import type { PostalStandard } from "@mailwoman/codex/address/standardize"
 import type { ComponentTag } from "@mailwoman/codex/component"
 import {
+	ComponentMatchGrade,
 	type FieldProvenanceKind,
 	type FormattingChange,
 	type GeocodeCandidate,
@@ -301,6 +302,26 @@ export function buildStandardizedSuggestions(params: {
 	return suggestions
 }
 
+function deriveUnmutatedComponentMatchGrades(
+	stdInputComponents: ComponentDict,
+	baseGrades?: Partial<Record<ComponentTag, ComponentMatchGrade>>,
+	unmatchedTags?: ReadonlySet<ComponentTag>
+): Partial<Record<ComponentTag, ComponentMatchGrade>> {
+	const grades: Partial<Record<ComponentTag, ComponentMatchGrade>> = {}
+
+	for (const tag of Object.keys(stdInputComponents) as ComponentTag[]) {
+		if (unmatchedTags?.has(tag)) {
+			grades[tag] = ComponentMatchGrade.Unmatched
+		} else if (baseGrades?.[tag] === ComponentMatchGrade.Verified) {
+			grades[tag] = ComponentMatchGrade.Verified
+		} else {
+			grades[tag] = ComponentMatchGrade.Unmatched
+		}
+	}
+
+	return grades
+}
+
 /**
  * Demotes a deterministic `FIX` projection to `CONFIRM` after a calibrated ranker veto.
  *
@@ -320,6 +341,8 @@ export function buildRankerVetoedProjection(params: {
 	requestedStandard: PostalStandard
 	allowOSMStandardization: boolean
 	sourceTextDisagreement: boolean
+	disputed?: boolean
+	componentMatchGrades?: Partial<Record<ComponentTag, ComponentMatchGrade>>
 	recordSource: StandardizedRecordSource
 	projectionIssues: readonly StandardizedProjectionIssue[]
 	rankerDecision: StandardizedRankerDecision
@@ -337,6 +360,8 @@ export function buildRankerVetoedProjection(params: {
 		requestedStandard,
 		allowOSMStandardization,
 		sourceTextDisagreement,
+		disputed,
+		componentMatchGrades,
 		recordSource,
 		projectionIssues,
 		rankerDecision,
@@ -406,10 +431,111 @@ export function buildRankerVetoedProjection(params: {
 		lines: unmutatedLines,
 		standard: stdInput.resolvedStandard,
 		field_provenance: unmutatedProvenance,
+		componentMatchGrades: deriveUnmutatedComponentMatchGrades(stdInput.components, componentMatchGrades),
 		corrections: [],
 		formatting_changes: unmutatedFormattingChanges,
 		issues: vetoIssues,
 		source_text_disagreement: sourceTextDisagreement,
+		...(disputed ? { disputed: true } : {}),
+		record_source: recordSource,
+		...(suggestions.length ? { suggestions } : {}),
+	}
+}
+
+/**
+ * Demotes a disputed address-point `FIX` projection to `CONFIRM` without mutating caller components.
+ *
+ * Preserves caller components un-mutated, records `disputed_source_coordinates`,
+ * and surfaces the proposed canonical standardization in `suggestions[]`.
+ */
+export function buildDisputedCoordinateProjection(params: {
+	result: GeocodeResult
+	inputDict: ComponentDict
+	stdInput: ReturnType<typeof runStandardization>
+	stdCanonical: ReturnType<typeof runStandardization>
+	finalFormatted: string
+	finalSingleLine: string
+	fallbackLabel: string
+	basis: StandardizationBasis
+	country: string
+	requestedStandard: PostalStandard
+	allowOSMStandardization: boolean
+	sourceTextDisagreement: boolean
+	componentMatchGrades?: Partial<Record<ComponentTag, ComponentMatchGrade>>
+	recordSource: StandardizedRecordSource
+	projectionIssues: readonly StandardizedProjectionIssue[]
+	rankerDecision?: StandardizedRankerDecision | null
+}): StandardizedAddressProjection {
+	const {
+		result,
+		inputDict,
+		stdInput,
+		stdCanonical,
+		finalFormatted,
+		finalSingleLine,
+		fallbackLabel,
+		basis,
+		country,
+		requestedStandard,
+		allowOSMStandardization,
+		sourceTextDisagreement,
+		componentMatchGrades,
+		recordSource,
+		projectionIssues,
+		rankerDecision,
+	} = params
+
+	const unmutatedFormattingChanges: FormattingChange[] = stdInput.changes.map((change) => ({
+		field: change.field,
+		from: change.before,
+		to: change.after,
+		reason: change.reason,
+	}))
+
+	const formattedInputFields = new Set<ComponentTag>(stdInput.changes.map((change) => change.field))
+	const unmutatedProvenance: Partial<Record<ComponentTag, FieldProvenanceKind>> = {}
+
+	for (const tag of Object.keys(stdInput.components) as ComponentTag[]) {
+		unmutatedProvenance[tag] = formattedInputFields.has(tag) ? "formatted" : "input"
+	}
+
+	const unmutatedLines = stdInput.lines.length ? stdInput.lines : fallbackLabel ? [fallbackLabel] : []
+	const unmutatedFormatted = stdInput.formatted.trim() ? stdInput.formatted : fallbackLabel
+	const unmutatedSingleLine = stdInput.singleLine.trim() ? stdInput.singleLine : fallbackLabel
+
+	const suggestions = buildStandardizedSuggestions({
+		result,
+		action: StandardizationAction.Confirm,
+		inputDict,
+		country,
+		requestedStandard,
+		allowOSM: allowOSMStandardization,
+		rankerDecision: rankerDecision ?? null,
+		proposed: {
+			label: finalSingleLine,
+			formatted: finalFormatted,
+			components: stdCanonical.components,
+			basis,
+			reason: "disputed_source_coordinates",
+			source: recordSource.source,
+		},
+	})
+
+	return {
+		action: StandardizationAction.Confirm,
+		basis,
+		components: stdInput.components,
+		formatted: unmutatedFormatted,
+		single_line: unmutatedSingleLine,
+		lines: unmutatedLines,
+		standard: stdInput.resolvedStandard,
+		field_provenance: unmutatedProvenance,
+		componentMatchGrades: deriveUnmutatedComponentMatchGrades(stdInput.components, componentMatchGrades),
+		corrections: [],
+		formatting_changes: unmutatedFormattingChanges,
+		issues: [...stdInput.issues, ...projectionIssues],
+		source_text_disagreement: sourceTextDisagreement,
+		disputed: true,
 		record_source: recordSource,
 		...(suggestions.length ? { suggestions } : {}),
 	}
@@ -433,6 +559,8 @@ export function buildUnfollowedPostcodeProjection(params: {
 	requestedStandard: PostalStandard
 	allowOSMStandardization: boolean
 	sourceTextDisagreement: boolean
+	disputed?: boolean
+	componentMatchGrades?: Partial<Record<ComponentTag, ComponentMatchGrade>>
 	recordSource: StandardizedRecordSource
 	projectionIssues: readonly StandardizedProjectionIssue[]
 	registerPostcode: string
@@ -451,6 +579,8 @@ export function buildUnfollowedPostcodeProjection(params: {
 		requestedStandard,
 		allowOSMStandardization,
 		sourceTextDisagreement,
+		disputed,
+		componentMatchGrades,
 		recordSource,
 		projectionIssues,
 		registerPostcode,
@@ -509,10 +639,16 @@ export function buildUnfollowedPostcodeProjection(params: {
 		lines: unmutatedLines,
 		standard: stdInput.resolvedStandard,
 		field_provenance: unmutatedProvenance,
+		componentMatchGrades: deriveUnmutatedComponentMatchGrades(
+			stdInput.components,
+			componentMatchGrades,
+			new Set<ComponentTag>(["postcode"])
+		),
 		corrections: [],
 		formatting_changes: unmutatedFormattingChanges,
 		issues: [...stdInput.issues, ...projectionIssues, postcodeIssue],
 		source_text_disagreement: sourceTextDisagreement,
+		...(disputed ? { disputed: true } : {}),
 		record_source: recordSource,
 		...(suggestions.length ? { suggestions } : {}),
 	}

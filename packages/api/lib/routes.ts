@@ -508,6 +508,10 @@ export function registerMailwomanAPIRoutes(
 							])
 						)
 
+						const componentMatchGrades = Object.fromEntries(
+							Object.keys(std.components).map((tag) => [tag, "unmatched" as const])
+						)
+
 						response = {
 							action: "ABSTAIN",
 							basis: "input_only",
@@ -517,6 +521,7 @@ export function registerMailwomanAPIRoutes(
 							lines: [...std.lines],
 							standard: std.resolvedStandard,
 							field_provenance: provenance,
+							componentMatchGrades,
 							corrections: [],
 							formatting_changes: std.changes.map((change) => ({
 								field: change.field,
@@ -562,6 +567,10 @@ export function registerMailwomanAPIRoutes(
 							})
 					)
 
+					const safeComponentMatchGrades = Object.fromEntries(
+						Object.keys(std.components).map((tag) => [tag, "unmatched" as const])
+					)
+
 					response = {
 						...baseResponse,
 						action: "ABSTAIN",
@@ -571,6 +580,7 @@ export function registerMailwomanAPIRoutes(
 						single_line: stdSingle.formatted,
 						lines: [...std.lines],
 						standard: std.resolvedStandard,
+						componentMatchGrades: safeComponentMatchGrades,
 						corrections: [],
 						formatting_changes: std.changes.map((change) => ({
 							field: change.field,

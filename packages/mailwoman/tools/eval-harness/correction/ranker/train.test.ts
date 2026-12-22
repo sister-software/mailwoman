@@ -409,7 +409,7 @@ describe("correction/ranker train + calibrate + evaluate", () => {
 		const matrix = buildRankerTrainingMatrix([skippedAddressPoint, b1Example])
 
 		expect(matrix.queryCount).toBe(1)
-		expect(matrix.X[0]).toHaveLength(25)
+		expect(matrix.X[0]).toHaveLength(26)
 
 		const trained = trainAndCalibrateRanker(
 			[...makeSyntheticExamples("tr", 40), skippedAddressPoint],
@@ -422,7 +422,7 @@ describe("correction/ranker train + calibrate + evaluate", () => {
 		)
 
 		expect(trained.artifact.featureSchemaVersion).toBe(LEARNED_RANKER_FEATURE_SCHEMA_VERSION)
-		expect(trained.artifact.featureNames).toHaveLength(25)
+		expect(trained.artifact.featureNames).toHaveLength(26)
 		expect(trained.trainStats.queryCount).toBe(40)
 		expect(trained.calibrationReport.calibrationQueryCount).toBe(30)
 	})
@@ -597,5 +597,50 @@ describe("correction/ranker train + calibrate + evaluate", () => {
 		expect(servingOutcome.rankerCandidates[1]?.hasConstrainedDecodeSignal).toBe(
 			extracted.candidates[1]?.hasConstrainedDecodeSignal
 		)
+
+		// Offline feature extraction aligns `isDisputedCoordinate` with live serving on disputed premise candidates.
+		const disputedPremiseResult: GeocodeResult = {
+			...geocodeResult,
+			resolution_tier: "address_point",
+			disputed: true,
+			rooftop: { localityNorm: "london", postcode: "SW1A 1AA", disputed: true },
+			candidates: [
+				{
+					name: "Paris St",
+					tag: "street",
+					value: "Paris St",
+					placetype: "address_point",
+					lat: 51.5074,
+					lon: -0.1278,
+					countryCode: "GB",
+					placeID: "os:1",
+					score: 9.2,
+				},
+			],
+		}
+
+		const disputedExtracted = extractCandidateListExample(evalCase, disputedPremiseResult, {
+			wofRecord: null,
+			truthLat: 51.5074,
+			truthLon: -0.1278,
+			truthGeohash10: null,
+			coordinateToleranceM: 50,
+			expectTier: null,
+			expectPlaceName: "London",
+			defaultCountry: "GB",
+			allowedAddressLayerInstalled: true,
+			nearbyAddressRecordFound: null,
+			expectedScopeInCandidateDB: true,
+		})
+
+		const disputedServing = await runLearnedCorrectionRouting(
+			structuredClone(disputedPremiseResult),
+			{ raw: disputedPremiseResult.input, roots: [] },
+			{ learnedRanker: true, learnedRankerArtifact: stubArtifact }
+		)
+
+		expect(disputedExtracted.candidates[0]?.isDisputedCoordinate).toBe(true)
+		expect(disputedServing.rankerCandidates[0]?.isDisputedCoordinate).toBe(true)
+		expect(disputedServing.rankerResult?.ranked[0]?.features[25]).toBe(1)
 	})
 })

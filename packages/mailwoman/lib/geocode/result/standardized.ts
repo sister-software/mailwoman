@@ -13,7 +13,7 @@ import { PostalStandard } from "@mailwoman/codex/address/standardize"
 import type { ComponentTag } from "@mailwoman/codex/component"
 import { walkNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
 import {
-	type FieldCorrection,
+	ComponentMatchGrade,
 	type FieldProvenanceKind,
 	type FormattingChange,
 	type GeocodeResult,
@@ -29,9 +29,12 @@ import { LicenseObligation, summarizeLicense } from "@mailwoman/license/obligati
 import { assertOSMStandardizationAccepted } from "@mailwoman/license/refusals"
 
 import {
+	type CorrectionStamp,
+	deriveComponentMatchGrades,
+	diffStandardizedFields,
+} from "#geocode/result/standardized/grades"
+import {
 	type AddressPointMetadataView,
-	correctionReasonFor,
-	fieldsSemanticallyDiffer,
 	isEvidencedLocalityTypo,
 	isEvidencedStreetRecovery,
 	localityMatchesRecordNames,
@@ -39,6 +42,7 @@ import {
 	runStandardization,
 } from "#geocode/result/standardized/matching"
 import {
+	buildDisputedCoordinateProjection,
 	buildRankerVetoedProjection,
 	buildStandardizedSuggestions,
 	buildUnfollowedPostcodeProjection,
@@ -165,6 +169,7 @@ function buildInputOnlyProjection(
 	const inputDict = buildInputComponentDict(result, false)
 	const std = runStandardization(inputDict, country, requestedStandard)
 	const provenance: Partial<Record<ComponentTag, FieldProvenanceKind>> = {}
+	const componentMatchGrades: Partial<Record<ComponentTag, ComponentMatchGrade>> = {}
 	const formattingChanges: FormattingChange[] = []
 	const formattedFields = new Set<ComponentTag>()
 
@@ -181,6 +186,7 @@ function buildInputOnlyProjection(
 
 	for (const tag of Object.keys(std.components) as ComponentTag[]) {
 		provenance[tag] = formattedFields.has(tag) ? "formatted" : "input"
+		componentMatchGrades[tag] = ComponentMatchGrade.Unmatched
 	}
 
 	const suggestions = buildStandardizedSuggestions({
@@ -202,6 +208,7 @@ function buildInputOnlyProjection(
 		lines: std.lines,
 		standard: std.resolvedStandard,
 		field_provenance: provenance,
+		componentMatchGrades,
 		corrections: [],
 		formatting_changes: formattingChanges,
 		issues: [...std.issues, ...extraIssues],
@@ -229,13 +236,6 @@ function hasDisallowedOSMBacking(result: GeocodeResult, apRecord: AddressPointRe
 	}
 
 	return false
-}
-
-interface CorrectionStamp {
-	source: string
-	license: string
-	obligations: LicenseObligation[]
-	sourceRecordID: string | null
 }
 
 interface ResolvedBackingEvidence {
@@ -319,16 +319,18 @@ interface CanonicalEvidenceState {
 	unitVerified: boolean
 }
 
-function applyBackingEvidence(
-	result: GeocodeResult,
-	tree: AddressTree,
-	inputDict: ComponentDict,
-	basis: StandardizationBasis,
-	apMeta: AddressPointMetadataView | null,
-	apRecord: AddressPointRecord | null,
-	sourceTextDisagreement: boolean,
+function applyBackingEvidence(params: {
+	result: GeocodeResult
+	tree: AddressTree
+	inputDict: ComponentDict
+	basis: StandardizationBasis
+	apMeta: AddressPointMetadataView | null
+	apRecord: AddressPointRecord | null
+	sourceTextDisagreement: boolean
+	disputed: boolean
 	country: string
-): CanonicalEvidenceState {
+}): CanonicalEvidenceState {
+	const { result, tree, inputDict, basis, apMeta, apRecord, sourceTextDisagreement, disputed, country } = params
 	const canonicalDict: ComponentDict = { ...inputDict }
 	const projectionIssues: StandardizedProjectionIssue[] = []
 	let houseNumberBaseFallback = false
@@ -340,6 +342,14 @@ function applyBackingEvidence(
 			code: "source_text_disagreement",
 			message:
 				"Multiple sources under the matched address key disagree on canonical street, locality, or postcode text.",
+		})
+	}
+
+	if (disputed) {
+		projectionIssues.push({
+			code: "disputed_source_coordinates",
+			message:
+				"Multiple sources for the matched address disagree on coordinates; automatic FIX was downgraded to CONFIRM.",
 		})
 	}
 
@@ -431,151 +441,6 @@ function applyBackingEvidence(
 	return { canonicalDict, projectionIssues, houseNumberBaseFallback, unitUnverified, unitVerified }
 }
 
-function recordUnverifiedFormatting(
-	tag: ComponentTag,
-	inputChangeByField: ReadonlyMap<ComponentTag, { before: string; after: string; reason: string }>,
-	formattingChanges: FormattingChange[]
-): void {
-	const fmt = inputChangeByField.get(tag)
-
-	if (fmt && fmt.before !== fmt.after) {
-		formattingChanges.push({ field: tag, from: fmt.before, to: fmt.after, reason: fmt.reason })
-	}
-}
-
-function diffStandardizedFields(params: {
-	result: GeocodeResult
-	inputDict: ComponentDict
-	stdInput: ReturnType<typeof runStandardization>
-	stdCanonical: ReturnType<typeof runStandardization>
-	basis: StandardizationBasis
-	country: string
-	apMeta: AddressPointMetadataView | null
-	correctionStamp: CorrectionStamp
-	houseNumberBaseFallback: boolean
-	unitUnverified: boolean
-	unitVerified: boolean
-}): {
-	corrections: FieldCorrection[]
-	formattingChanges: FormattingChange[]
-	provenance: Partial<Record<ComponentTag, FieldProvenanceKind>>
-} {
-	const {
-		result,
-		inputDict,
-		stdInput,
-		stdCanonical,
-		basis,
-		country,
-		apMeta,
-		correctionStamp,
-		houseNumberBaseFallback,
-		unitUnverified,
-		unitVerified,
-	} = params
-
-	const corrections: FieldCorrection[] = []
-	const formattingChanges: FormattingChange[] = []
-	const provenance: Partial<Record<ComponentTag, FieldProvenanceKind>> = {}
-	const inputChangeByField = new Map<ComponentTag, { before: string; after: string; reason: string }>()
-
-	for (const change of stdInput.changes) {
-		inputChangeByField.set(change.field, change)
-	}
-
-	const allTags = new Set<ComponentTag>([
-		...(Object.keys(stdCanonical.components) as ComponentTag[]),
-		...(Object.keys(stdInput.components) as ComponentTag[]),
-	])
-
-	for (const tag of allTags) {
-		const rawInputVal = inputDict[tag]?.trim() ?? null
-		const stdInputVal = stdInput.components[tag]?.trim() ?? null
-		const stdCanonVal = stdCanonical.components[tag]?.trim() ?? null
-
-		if (!stdCanonVal) continue
-
-		if ((tag === "house_number" && houseNumberBaseFallback) || (tag === "unit" && unitUnverified)) {
-			provenance[tag] = "unverified"
-			recordUnverifiedFormatting(tag, inputChangeByField, formattingChanges)
-
-			continue
-		}
-
-		if (!rawInputVal) {
-			const { kind, reason } = correctionReasonFor(tag, true, basis, apMeta)
-
-			corrections.push({
-				field: tag,
-				from: null,
-				to: stdCanonVal,
-				kind,
-				reason,
-				source: correctionStamp.source,
-				license: correctionStamp.license,
-				obligations: correctionStamp.obligations,
-				...(correctionStamp.sourceRecordID ? { source_record_id: correctionStamp.sourceRecordID } : {}),
-			})
-
-			provenance[tag] = "enriched"
-
-			continue
-		}
-
-		const semanticallyChanged =
-			stdInputVal != null && fieldsSemanticallyDiffer(tag, stdInputVal, stdCanonVal, country, apMeta)
-
-		if (semanticallyChanged) {
-			const { kind, reason } = correctionReasonFor(tag, false, basis, apMeta)
-
-			corrections.push({
-				field: tag,
-				from: rawInputVal,
-				to: stdCanonVal,
-				kind,
-				reason,
-				source: correctionStamp.source,
-				license: correctionStamp.license,
-				obligations: correctionStamp.obligations,
-				...(correctionStamp.sourceRecordID ? { source_record_id: correctionStamp.sourceRecordID } : {}),
-			})
-
-			provenance[tag] = "corrected"
-
-			continue
-		}
-
-		if (rawInputVal !== stdCanonVal) {
-			const fmt = inputChangeByField.get(tag)
-
-			formattingChanges.push({
-				field: tag,
-				from: rawInputVal,
-				to: stdCanonVal,
-				reason: fmt?.reason ?? `${stdCanonical.resolvedStandard}-format`,
-			})
-		}
-
-		const isVerifiedByRecord =
-			basis === "address_point" &&
-			(tag === "street" ||
-				tag === "house_number" ||
-				tag === "locality" ||
-				tag === "region" ||
-				tag === "postcode" ||
-				(tag === "unit" && unitVerified))
-
-		const isVerifiedByHierarchy =
-			(basis === "admin" || basis === "street") &&
-			result.hierarchy.some((entry) => entry.tag === tag && entry.in_winner_lineage !== false)
-
-		provenance[tag] =
-			isVerifiedByRecord || isVerifiedByHierarchy ? "verified" : rawInputVal !== stdCanonVal ? "formatted" : "input"
-	}
-
-	return { corrections, formattingChanges, provenance }
-}
-
 /**
  * Builds an additive {@link StandardizedAddressProjection} from a resolved tree and verbatim result.
  *
@@ -628,9 +493,20 @@ export function buildStandardizedProjection(
 	const collapseStreet = basis === "address_point" && apRecord != null
 	const inputDict = buildInputComponentDict(result, collapseStreet)
 	const sourceTextDisagreement = Boolean(apRecord?.sourceTextDisagreement)
+	const disputed = Boolean(result.disputed || result.rooftop?.disputed || apMeta?.disputed || apRecord?.disputed)
 
 	const { canonicalDict, projectionIssues, houseNumberBaseFallback, unitUnverified, unitVerified } =
-		applyBackingEvidence(result, tree, inputDict, basis, apMeta, apRecord, sourceTextDisagreement, country)
+		applyBackingEvidence({
+			result,
+			tree,
+			inputDict,
+			basis,
+			apMeta,
+			apRecord,
+			sourceTextDisagreement,
+			disputed,
+			country,
+		})
 
 	const stdInput = runStandardization(inputDict, country, requestedStandard)
 	const stdCanonical = runStandardization(canonicalDict, country, requestedStandard)
@@ -659,6 +535,14 @@ export function buildStandardizedProjection(
 		houseNumberBaseFallback,
 		unitUnverified,
 		unitVerified,
+	})
+
+	const componentMatchGrades = deriveComponentMatchGrades({
+		result,
+		tree,
+		inputDict,
+		provenance,
+		apMeta,
 	})
 
 	const statedStreetPremise = Boolean(
@@ -733,9 +617,33 @@ export function buildStandardizedProjection(
 			requestedStandard,
 			allowOSMStandardization,
 			sourceTextDisagreement,
+			disputed,
+			componentMatchGrades,
 			recordSource,
 			projectionIssues,
 			registerPostcode: stdCanonical.components.postcode?.trim() ?? apRecord?.postcode?.trim() ?? "",
+			rankerDecision: rankerMatchesCandidateSpace ? rankerDecision : null,
+		})
+	}
+
+	// Downgrade automatic `FIX` to non-mutating `CONFIRM` when sources disagree on coordinates.
+	if (deterministicAction === StandardizationAction.Fix && disputed) {
+		return buildDisputedCoordinateProjection({
+			result,
+			inputDict,
+			stdInput,
+			stdCanonical,
+			finalFormatted,
+			finalSingleLine,
+			fallbackLabel,
+			basis,
+			country,
+			requestedStandard,
+			allowOSMStandardization,
+			sourceTextDisagreement,
+			componentMatchGrades,
+			recordSource,
+			projectionIssues,
 			rankerDecision: rankerMatchesCandidateSpace ? rankerDecision : null,
 		})
 	}
@@ -759,21 +667,25 @@ export function buildStandardizedProjection(
 			requestedStandard,
 			allowOSMStandardization,
 			sourceTextDisagreement,
+			disputed,
+			componentMatchGrades,
 			recordSource,
 			projectionIssues,
 			rankerDecision,
 		})
 	}
 
-	const confirmReason = sourceTextDisagreement
-		? "source_text_disagreement"
-		: unitUnverified
-			? "unverified_unit"
-			: houseNumberBaseFallback
-				? "house_number_suffix_unverified"
-				: hasUncorroboratedDisagreement
-					? "uncorroborated_disagreement"
-					: "confirm_candidate"
+	const confirmReason = disputed
+		? "disputed_source_coordinates"
+		: sourceTextDisagreement
+			? "source_text_disagreement"
+			: unitUnverified
+				? "unverified_unit"
+				: houseNumberBaseFallback
+					? "house_number_suffix_unverified"
+					: hasUncorroboratedDisagreement
+						? "uncorroborated_disagreement"
+						: "confirm_candidate"
 
 	const suggestions = buildStandardizedSuggestions({
 		result,
@@ -805,10 +717,12 @@ export function buildStandardizedProjection(
 		lines: finalLines,
 		standard: stdCanonical.resolvedStandard,
 		field_provenance: provenance,
+		componentMatchGrades,
 		corrections,
 		formatting_changes: formattingChanges,
 		issues: [...stdCanonical.issues, ...projectionIssues],
 		source_text_disagreement: sourceTextDisagreement,
+		...(disputed ? { disputed: true } : {}),
 		record_source: recordSource,
 		...(suggestions.length ? { suggestions } : {}),
 	}

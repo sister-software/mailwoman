@@ -492,4 +492,121 @@ describe("buildAddressLayer", () => {
 			},
 		])
 	})
+
+	it("marks disputed coordinates in (50 m, 500 m), treats <= 50 m as normal jitter, and preserves >= 500 m as distinct", async () => {
+		await using dir = await temporaryDirectory("address-layer-disputed-")
+		const oa = "openaddresses:us/wi/statewide"
+
+		// At lat 43.07: 1 deg lat ~ 111,195 m.
+		// - 100 Downer Ave: d ~ 22 m (<= 50 m) -> normal jitter, OA dropped, NAD disputed = 0.
+		// - 200 Downer Ave: d ~ 167 m (50 m < d < 500 m) -> OA dropped, NAD disputed = 1.
+		// - 300 Downer Ave: d ~ 778 m (>= 500 m) -> distinct/unmergeable, both kept, disputed = 0.
+		const summary = await buildAddressLayer({
+			records: stream([
+				record({ number: "100", streetRaw: "N Downer Ave", lat: 43.07, lon: -87.88 }),
+				record({
+					number: "100",
+					streetRaw: "N Downer Ave",
+					source: oa,
+					sourceRecordID: "oa-100",
+					lat: 43.0702,
+					lon: -87.88,
+				}),
+				record({ number: "200", streetRaw: "N Downer Ave", lat: 43.08, lon: -87.88 }),
+				record({
+					number: "200",
+					streetRaw: "N Downer Ave",
+					source: oa,
+					sourceRecordID: "oa-200",
+					lat: 43.0815,
+					lon: -87.88,
+				}),
+				record({ number: "300", streetRaw: "N Downer Ave", lat: 43.09, lon: -87.88 }),
+				record({
+					number: "300",
+					streetRaw: "N Downer Ave",
+					source: oa,
+					sourceRecordID: "oa-300",
+					lat: 43.097,
+					lon: -87.88,
+				}),
+			]),
+			sources: new Map([
+				["usgov-nad", { license: "public-domain", authority: "US DOT" }],
+				[oa, { license: null, authority: null }],
+			]),
+			manifest: MANIFEST,
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+			duplicates: {
+				rank: (source) => (source === "usgov-nad" ? 0 : 1),
+				unitIdentifier: () => null,
+			},
+		})
+
+		expect(summary.refused).toEqual({ [oa]: { duplicate: 2 } })
+		expect(summary.records).toBe(4)
+		expect(summary.disputedCoordinates.disputedRecords).toBe(1)
+		expect(summary.disputedCoordinates.disagreementPairs).toBe(1)
+		expect(summary.disputedCoordinates.unmergeableDistinctPairs).toBe(1)
+		expect(summary.disputedCoordinates.maxDisagreementDistanceM).toBeGreaterThan(150)
+		expect(summary.disputedCoordinates.maxDisagreementDistanceM).toBeLessThan(180)
+
+		using detail = new DatabaseClient<AddressDetailDatabase>(dir.path("detail.db"), { readOnly: true })
+
+		const detailRows = await detail
+			.selectFrom("address")
+			.select(["source_record_id", "disputed"])
+			.orderBy("source_record_id")
+			.execute()
+
+		expect(detailRows).toEqual([
+			{ source_record_id: "nad-100", disputed: 0 },
+			{ source_record_id: "nad-200", disputed: 1 },
+			{ source_record_id: "nad-300", disputed: 0 },
+			{ source_record_id: "oa-300", disputed: 0 },
+		])
+
+		using lookup = new DatabaseClient<AddressLookupDatabase>(dir.path("lookup.db"), { readOnly: true })
+
+		const keyRows = await lookup.selectFrom("key_postcode").select(["number", "disputed"]).orderBy("number").execute()
+
+		expect(keyRows).toEqual([
+			{ number: "100", disputed: 0 },
+			{ number: "200", disputed: 1 },
+			{ number: "300", disputed: 0 },
+			{ number: "300", disputed: 0 },
+		])
+	})
+
+	it("marks disputed coordinates in (50 m, 500 m) even when deduplication is disabled", async () => {
+		await using dir = await temporaryDirectory("address-layer-disputed-nodedup-")
+		const oa = "openaddresses:us/wi/statewide"
+
+		const summary = await buildAddressLayer({
+			records: stream([
+				record({ number: "400", streetRaw: "N Downer Ave", lat: 43.07, lon: -87.88 }),
+				record({
+					number: "400",
+					streetRaw: "N Downer Ave",
+					source: oa,
+					sourceRecordID: "oa-400",
+					lat: 43.072,
+					lon: -87.88,
+				}),
+			]),
+			sources: new Map([
+				["usgov-nad", { license: "public-domain", authority: "US DOT" }],
+				[oa, { license: null, authority: null }],
+			]),
+			manifest: MANIFEST,
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		expect(summary.records).toBe(2)
+		expect(summary.disputedCoordinates.disputedRecords).toBe(2)
+		expect(summary.disputedCoordinates.disagreementPairs).toBe(1)
+		expect(summary.disputedCoordinates.maxDisagreementDistanceM).toBeGreaterThan(200)
+	})
 })

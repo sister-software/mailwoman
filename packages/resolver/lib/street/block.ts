@@ -632,6 +632,7 @@ export function addressPointMetadataOf(
 		...(hit.matchedStreet != null ? { matched_street: hit.matchedStreet } : {}),
 		...(hit.streetMatch != null ? { street_match: hit.streetMatch } : {}),
 		...(hit.sourceDisagreementM != null ? { source_disagreement_m: hit.sourceDisagreementM } : {}),
+		...(hit.disputed ? { disputed: true } : {}),
 		...(hit.sourceRecordID ? { source_record_id: hit.sourceRecordID } : {}),
 		...(hit.externalIDs && Object.keys(hit.externalIDs).length ? { external_ids: hit.externalIDs } : {}),
 		...(hit.unitMatched != null ? { unit_matched: hit.unitMatched } : {}),

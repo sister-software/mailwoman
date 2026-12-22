@@ -14,9 +14,11 @@ import {
 	LEARNED_RANKER_FEATURE_NAMES,
 	LEARNED_RANKER_FEATURE_NAMES_V1,
 	LEARNED_RANKER_FEATURE_NAMES_V2,
+	LEARNED_RANKER_FEATURE_NAMES_V3,
 	LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
 	LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1,
 	LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2,
+	LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V3,
 	LearnedRankerAction,
 	LearnedRankerDecisionReason,
 	normalizeConstrainedDecodeGap,
@@ -363,11 +365,13 @@ describe("ranking/learned-ranker", () => {
 		expect(jittered).toEqual(exact)
 	})
 
-	it("extracts schema v3 constrainedDecodeGap and hasConstrainedDecodeSignal features and preserves v1 and v2 artifact compatibility", () => {
-		expect(LEARNED_RANKER_FEATURE_SCHEMA_VERSION).toBe(3)
-		expect(LEARNED_RANKER_FEATURE_NAMES).toHaveLength(25)
+	it("extracts schema v4 isDisputedCoordinate feature, downgrades disputed FIX to CONFIRM, and preserves v1, v2, and v3 artifact compatibility", () => {
+		expect(LEARNED_RANKER_FEATURE_SCHEMA_VERSION).toBe(4)
+		expect(LEARNED_RANKER_FEATURE_NAMES).toHaveLength(26)
+		expect(LEARNED_RANKER_FEATURE_NAMES_V3).toHaveLength(25)
 		expect(LEARNED_RANKER_FEATURE_NAMES_V2).toHaveLength(23)
 		expect(LEARNED_RANKER_FEATURE_NAMES_V1).toHaveLength(21)
+		expect(LEARNED_RANKER_FEATURE_NAMES[25]).toBe("isDisputedCoordinate")
 		expect(isCoarseAdminPlacetype("country")).toBe(true)
 		expect(isCoarseAdminPlacetype("macroregion")).toBe(true)
 		expect(isCoarseAdminPlacetype("region")).toBe(true)
@@ -378,7 +382,7 @@ describe("ranking/learned-ranker", () => {
 		expect(normalizeConstrainedDecodeGap(-6, 2)).toBe(-3)
 		expect(normalizeConstrainedDecodeGap(-100, 2)).toBe(-10)
 
-		const v3Matrix = extractRankerFeatureMatrix({ text: "Redmond", countryScope: "US", hasUnresolvedPremise: true }, [
+		const v4Matrix = extractRankerFeatureMatrix({ text: "Redmond", countryScope: "US", hasUnresolvedPremise: true }, [
 			{
 				id: "wof:us",
 				name: "United States",
@@ -387,6 +391,7 @@ describe("ranking/learned-ranker", () => {
 				baseScore: 8,
 				constrainedDecodeGap: -14,
 				hasConstrainedDecodeSignal: true,
+				isDisputedCoordinate: true,
 			},
 			{
 				id: "wof:redmond",
@@ -396,6 +401,7 @@ describe("ranking/learned-ranker", () => {
 				baseScore: 5,
 				constrainedDecodeGap: 0,
 				hasConstrainedDecodeSignal: true,
+				isDisputedCoordinate: false,
 			},
 			{
 				id: "wof:no-signal",
@@ -406,28 +412,32 @@ describe("ranking/learned-ranker", () => {
 			},
 		])
 
-		expect(v3Matrix.candidateFeatures[0]).toHaveLength(25)
-		expect(v3Matrix.candidateFeatures[0]?.[21]).toBe(1) // hasUnresolvedPremise
-		expect(v3Matrix.candidateFeatures[0]?.[22]).toBe(1) // isCoarseAdmin (`country`)
-		expect(v3Matrix.candidateFeatures[0]?.[23]).toBe(-10) // constrainedDecodeGap clamped to -10
-		expect(v3Matrix.candidateFeatures[0]?.[24]).toBe(1) // hasConstrainedDecodeSignal
-		expect(v3Matrix.candidateFeatures[1]?.[21]).toBe(1) // hasUnresolvedPremise
-		expect(v3Matrix.candidateFeatures[1]?.[22]).toBe(0) // isCoarseAdmin (`locality`)
-		expect(v3Matrix.candidateFeatures[1]?.[23]).toBe(0) // constrainedDecodeGap
-		expect(v3Matrix.candidateFeatures[1]?.[24]).toBe(1) // hasConstrainedDecodeSignal
-		expect(v3Matrix.candidateFeatures[2]?.[23]).toBe(0) // absent cached emissions
-		expect(v3Matrix.candidateFeatures[2]?.[24]).toBe(0) // hasConstrainedDecodeSignal = 0
-		expect(v3Matrix.noMatchFeatures).toHaveLength(25)
-		expect(v3Matrix.noMatchFeatures[21]).toBe(1)
-		expect(v3Matrix.noMatchFeatures[22]).toBe(1)
-		expect(v3Matrix.noMatchFeatures[23]).toBe(0) // no_match constrainedDecodeGap = 0
-		expect(v3Matrix.noMatchFeatures[24]).toBe(0) // no_match hasConstrainedDecodeSignal = 0
+		expect(v4Matrix.candidateFeatures[0]).toHaveLength(26)
+		expect(v4Matrix.candidateFeatures[0]?.[21]).toBe(1) // hasUnresolvedPremise
+		expect(v4Matrix.candidateFeatures[0]?.[22]).toBe(1) // isCoarseAdmin (`country`)
+		expect(v4Matrix.candidateFeatures[0]?.[23]).toBe(-10) // constrainedDecodeGap clamped to -10
+		expect(v4Matrix.candidateFeatures[0]?.[24]).toBe(1) // hasConstrainedDecodeSignal
+		expect(v4Matrix.candidateFeatures[0]?.[25]).toBe(1) // isDisputedCoordinate
+		expect(v4Matrix.candidateFeatures[1]?.[21]).toBe(1) // hasUnresolvedPremise
+		expect(v4Matrix.candidateFeatures[1]?.[22]).toBe(0) // isCoarseAdmin (`locality`)
+		expect(v4Matrix.candidateFeatures[1]?.[23]).toBe(0) // constrainedDecodeGap
+		expect(v4Matrix.candidateFeatures[1]?.[24]).toBe(1) // hasConstrainedDecodeSignal
+		expect(v4Matrix.candidateFeatures[1]?.[25]).toBe(0) // isDisputedCoordinate = 0
+		expect(v4Matrix.candidateFeatures[2]?.[23]).toBe(0) // absent cached emissions
+		expect(v4Matrix.candidateFeatures[2]?.[24]).toBe(0) // hasConstrainedDecodeSignal = 0
+		expect(v4Matrix.candidateFeatures[2]?.[25]).toBe(0) // default isDisputedCoordinate = 0
+		expect(v4Matrix.noMatchFeatures).toHaveLength(26)
+		expect(v4Matrix.noMatchFeatures[21]).toBe(1)
+		expect(v4Matrix.noMatchFeatures[22]).toBe(1)
+		expect(v4Matrix.noMatchFeatures[23]).toBe(0) // no_match constrainedDecodeGap = 0
+		expect(v4Matrix.noMatchFeatures[24]).toBe(0) // no_match hasConstrainedDecodeSignal = 0
+		expect(v4Matrix.noMatchFeatures[25]).toBe(0) // no_match isDisputedCoordinate = 0
 
 		// Legacy v1 artifact validates and scores using 21-column v1 vectors without error.
-		const baseV3 = makeSyntheticTrainedArtifact()
+		const baseV4 = makeSyntheticTrainedArtifact()
 
 		const legacyV1Artifact: LearnedCandidateRankerArtifact = {
-			...baseV3,
+			...baseV4,
 			featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1,
 			featureNames: [...LEARNED_RANKER_FEATURE_NAMES_V1],
 			model: {
@@ -460,7 +470,7 @@ describe("ranking/learned-ranker", () => {
 
 		// Legacy v2 artifact validates and scores using 23-column v2 vectors without error.
 		const legacyV2Artifact: LearnedCandidateRankerArtifact = {
-			...baseV3,
+			...baseV4,
 			featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2,
 			featureNames: [...LEARNED_RANKER_FEATURE_NAMES_V2],
 			model: {
@@ -493,5 +503,96 @@ describe("ranking/learned-ranker", () => {
 
 		expect(v2Scored.ranked[0]?.features).toHaveLength(23)
 		expect(v2Scored.abstained).toBe(false)
+
+		// Legacy v3 artifact validates and scores using 25-column v3 vectors without error.
+		const legacyV3Artifact: LearnedCandidateRankerArtifact = {
+			...baseV4,
+			featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V3,
+			featureNames: [...LEARNED_RANKER_FEATURE_NAMES_V3],
+			model: {
+				base: 0,
+				lr: 1,
+				trees: [
+					{ f: 0, thr: 0.5, lo: { leaf: 2 }, hi: { leaf: -2 } },
+					{ f: 24, thr: 0.5, lo: { leaf: 0 }, hi: { leaf: 1 } },
+				],
+			},
+		}
+
+		expect(validateLearnedRankerArtifact(legacyV3Artifact)).toEqual(legacyV3Artifact)
+
+		const v3Scored = rankCandidatesWithGBDT(
+			legacyV3Artifact,
+			{ text: "Redmond", countryScope: "US", hasUnresolvedPremise: true },
+			[
+				{
+					id: "wof:redmond",
+					name: "Redmond",
+					placetype: "locality",
+					countryCode: "US",
+					baseScore: 5,
+					constrainedDecodeGap: 0,
+					hasConstrainedDecodeSignal: true,
+					isDisputedCoordinate: false,
+				},
+			]
+		)
+
+		expect(v3Scored.ranked[0]?.features).toHaveLength(25)
+		expect(v3Scored.abstained).toBe(false)
+
+		// A disputed top candidate never emits automatic FIX.
+		// It downgrades to CONFIRM with disputed_source_coordinates.
+		const highConfidenceV4Artifact: LearnedCandidateRankerArtifact = {
+			...baseV4,
+			featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
+			featureNames: [...LEARNED_RANKER_FEATURE_NAMES],
+			model: {
+				base: 0,
+				lr: 1,
+				trees: [{ f: 0, thr: 0.5, lo: { leaf: 3 }, hi: { leaf: -3 } }],
+			},
+			calibrator: { xs: [0, 0.5, 1], ys: [0, 0.6, 0.99] },
+			fixThreshold: 0.85,
+			confirmThreshold: 0.4,
+		}
+
+		const undisputedResult = rankCandidatesWithGBDT(
+			highConfidenceV4Artifact,
+			{ text: "Main St", countryScope: "US", isStreet: true },
+			[
+				{
+					id: "ap:1",
+					name: "Main St",
+					placetype: "address_point",
+					countryCode: "US",
+					baseScore: 9,
+					isDisputedCoordinate: false,
+				},
+			]
+		)
+
+		expect(undisputedResult.action).toBe(LearnedRankerAction.Fix)
+		expect(undisputedResult.decisionReason).toBe(LearnedRankerDecisionReason.HighConfidenceFix)
+
+		const disputedResult = rankCandidatesWithGBDT(
+			highConfidenceV4Artifact,
+			{ text: "Main St", countryScope: "US", isStreet: true },
+			[
+				{
+					id: "ap:1",
+					name: "Main St",
+					placetype: "address_point",
+					countryCode: "US",
+					baseScore: 9,
+					isDisputedCoordinate: true,
+				},
+			]
+		)
+
+		expect(disputedResult.action).toBe(LearnedRankerAction.Confirm)
+		expect(disputedResult.decisionReason).toBe(LearnedRankerDecisionReason.DisputedSourceCoordinates)
+		expect(disputedResult.ranked[0]?.features).toHaveLength(26)
+		expect(disputedResult.ranked[0]?.features[25]).toBe(1)
 	})
 })

@@ -54,6 +54,7 @@ export interface AddressPointMetadataView {
 	neighbor_suburb?: boolean
 	matched_status?: AddressLifecycleStatus
 	current_street?: string
+	disputed?: boolean
 }
 
 const FALLBACK_ORDERED_TAGS: ReadonlySet<ComponentTag> = new Set([

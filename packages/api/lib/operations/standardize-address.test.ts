@@ -41,6 +41,13 @@ const REDMOND_PROJECTION: StandardizedAddressProjection = {
 		region: "verified",
 		postcode: "enriched",
 	},
+	componentMatchGrades: {
+		house_number: "verified",
+		street: "corrected",
+		locality: "corrected",
+		region: "verified",
+		postcode: "appended",
+	},
 	corrections: [
 		{
 			field: "street",
@@ -103,6 +110,12 @@ const OSM_PROJECTION: StandardizedAddressProjection = {
 	lines: ["Friedrichstraße 100", "10117 Berlin"],
 	standard: "din-5008",
 	field_provenance: {
+		house_number: "verified",
+		street: "corrected",
+		postcode: "verified",
+		locality: "verified",
+	},
+	componentMatchGrades: {
 		house_number: "verified",
 		street: "corrected",
 		postcode: "verified",
@@ -336,6 +349,11 @@ describe("POST /standardize and POST /geocode standardized projection", () => {
 		expect(defaultBody["corrections"]).toEqual([])
 		expect(defaultBody["record_source"]).toBeNull()
 		expect(defaultBody["attribution"]).toBeUndefined()
+
+		const defaultGrades = Object.values((defaultBody["componentMatchGrades"] as Record<string, string>) ?? {})
+
+		expect(defaultGrades).not.toContain("corrected")
+		expect(defaultGrades).not.toContain("appended")
 		expect(resultUsesOSMSource({ standardized: StandardizedAddressProjectionSchema.parse(defaultBody) })).toBe(false)
 
 		// 2. allow_osm_standardization: true under MAILWOMAN_DATA_POLICY=strict returns 403.

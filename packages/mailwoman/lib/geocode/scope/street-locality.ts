@@ -185,6 +185,7 @@ function stampAddressPointHit(
 			release: hit.release,
 			...(hit.localityNorm != null ? { locality_norm: hit.localityNorm } : {}),
 			...(hit.postcode != null ? { postcode: hit.postcode } : {}),
+			...(hit.disputed ? { disputed: true } : {}),
 		},
 		resolution_tier: "address_point",
 		uncertainty_m: 15,
