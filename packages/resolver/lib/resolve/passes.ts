@@ -498,8 +498,8 @@ export async function applySpanRescore(
 	backend: ResolverBackend,
 	opts: ResolvedOpts,
 	softCountry: string | null = null
-): Promise<void> {
-	if (hasResolvedPlace(roots)) return
+): Promise<boolean> {
+	if (hasResolvedPlace(roots)) return false
 
 	const hardCountry = hardCountryOf(opts.defaultCountry)
 
@@ -519,16 +519,16 @@ export async function applySpanRescore(
 			...(opts.isVenueCategoryWord ? { isVenueCategoryWord: opts.isVenueCategoryWord } : {}),
 		})
 	} catch {
-		return
+		return false
 	}
 
 	if (!hit) {
 		try {
-			await recoverPostcodeNode(roots, backend, hardCountry, opts.traceSink)
-		} catch {}
+			return await recoverPostcodeNode(roots, backend, hardCountry, opts.traceSink)
+		} catch {
+			return false
+		}
 	}
-
-	if (!hit) return
 
 	const node: AddressNode = {
 		tag: "locality",
@@ -562,6 +562,8 @@ export async function applySpanRescore(
 		rec.stage("rescore", [hit.place, ...hit.alternatives])
 		rec.emit({ id: hit.place.id, name: hit.place.name, source: "span_rescore" })
 	}
+
+	return true
 }
 
 async function recoverPostcodeNode(
@@ -569,7 +571,9 @@ async function recoverPostcodeNode(
 	backend: ResolverBackend,
 	country: string | null,
 	traceSink?: ((record: ResolveNodeTrace) => void) | null
-): Promise<void> {
+): Promise<boolean> {
+	let recovered = false
+
 	for (const n of walkNodes(roots)) {
 		if (n.tag === "postcode" && !n.placeID && n.value.trim()) {
 			const code = postcodeCodeSubset(n.value)
@@ -588,6 +592,7 @@ async function recoverPostcodeNode(
 			if (top) {
 				decorateNode(n, top, [])
 				n.metadata = { ...n.metadata, postal_compound_recovered: true }
+				recovered = true
 
 				if (traceSink) {
 					const rec = createNodeTraceRecorder(traceSink)
@@ -599,9 +604,11 @@ async function recoverPostcodeNode(
 				}
 			}
 
-			return
+			return recovered
 		}
 	}
+
+	return recovered
 }
 
 /**
@@ -812,7 +819,10 @@ export async function applyPostcodeConsistency(
 export async function applyStreetResolutionTiers(
 	roots: AddressNode[],
 	rawInput: string,
-	opts: Pick<ResolveOpts, "streetCentroids" | "fallbackStreetCentroids" | "addressPoints" | "streetCountryHints">,
+	opts: Pick<
+		ResolveOpts,
+		"streetCentroids" | "fallbackStreetCentroids" | "addressPoints" | "streetCountryHints" | "budget"
+	>,
 	resolveSublocality: () => Promise<void>
 ): Promise<void> {
 	const hints = opts.streetCountryHints ?? []
@@ -829,7 +839,7 @@ export async function applyStreetResolutionTiers(
 	await resolveSublocality()
 
 	if (opts.addressPoints) {
-		await applyAddressPointStreetCentroid(roots, opts.addressPoints)
+		await applyAddressPointStreetCentroid(roots, opts.addressPoints, opts.budget)
 	}
 
 	if (opts.fallbackStreetCentroids) {

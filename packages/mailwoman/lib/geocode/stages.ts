@@ -35,6 +35,7 @@ import {
 	type ResolveOpts,
 	type Resolver,
 	ScopeStrength,
+	type WorkBudgetTracker,
 } from "@mailwoman/core/resolver"
 import type { NeuralParseTrace } from "@mailwoman/neural"
 import { postcodeAcceptedCountries } from "@mailwoman/postcode/postcode-format"
@@ -263,6 +264,10 @@ export interface RooftopResolveInputs {
 	sourceOrder?: SourceOrder
 	corroborateSources?: boolean
 	onCorroboration?: (record: SourceCorroboration) => void
+	/**
+	 * Optional deterministic per-request work budget limiting secondary recovery passes and queries.
+	 */
+	budget?: WorkBudgetTracker
 }
 
 const STREET_COMPONENT_TAGS = new Set(["street", "street_prefix", "street_prefix_particle", "street_suffix"])
@@ -454,7 +459,7 @@ async function corroborateCountryByPostcodeRooftop(
 	tree: AddressTree,
 	resolved: AddressTree,
 	opts: ResolveOpts,
-	inputs: Pick<RooftopResolveInputs, "regionDatabases" | "nationalDatabases">
+	inputs: Pick<RooftopResolveInputs, "regionDatabases" | "nationalDatabases" | "budget">
 ): Promise<{ country: string; lookup: AddressPointLookup } | null> {
 	if (!canCorroborateCountryAcrossBorders(tree, resolved, opts)) return null
 
@@ -470,25 +475,40 @@ async function corroborateCountryByPostcodeRooftop(
 
 	if (!accepted.length) return null
 
-	const matches: Array<{ country: string; lookup: AddressPointLookup }> = []
+	const candidateLookups: Array<{ country: string; lookup: AddressPointLookup }> = []
 
 	for (const country of accepted) {
 		const lookup =
 			inputs.regionDatabases?.(country.toUpperCase())?.addressPoints ??
 			inputs.nationalDatabases?.(country.toLowerCase())?.addressPoints
 
-		if (!lookup) continue
+		if (lookup) {
+			candidateLookups.push({ country: country.toUpperCase(), lookup })
+		}
+	}
+
+	if (!candidateLookups.length) return null
+
+	if (inputs.budget && !inputs.budget.allowFallbackPass()) return null
+
+	const matches: Array<{ country: string; lookup: AddressPointLookup }> = []
+
+	for (const { country, lookup } of candidateLookups) {
+		if (inputs.budget?.isSpent()) break
 
 		for (const pair of pairs) {
+			if (inputs.budget?.isSpent()) break
+
 			const hit = await lookup.find({
 				street: assembledStreetSurface(pair.street),
 				number: pair.houseNumber.value,
 				postcode,
 				bbox: null,
+				...(inputs.budget ? { budget: inputs.budget } : {}),
 			})
 
 			if (hit) {
-				matches.push({ country: country.toUpperCase(), lookup })
+				matches.push({ country, lookup })
 
 				break
 			}
@@ -568,7 +588,7 @@ async function corroborateCountryByLocalityRooftop(
 	resolved: AddressTree,
 	opts: ResolveOpts,
 	activeCountry: string | null,
-	inputs: Pick<RooftopResolveInputs, "resolver" | "regionDatabases" | "nationalDatabases" | "osmDatabases">
+	inputs: Pick<RooftopResolveInputs, "resolver" | "regionDatabases" | "nationalDatabases" | "osmDatabases" | "budget">
 ): Promise<{ country: string; lookup: AddressPointLookup } | null> {
 	if (!canCorroborateCountryAcrossBorders(tree, resolved, opts)) return null
 
@@ -583,6 +603,8 @@ async function corroborateCountryByLocalityRooftop(
 
 	if (!localities.length) return null
 
+	if (inputs.budget && !inputs.budget.allowFallbackPass()) return null
+
 	// Check the active country's region database before probing foreign countries.
 	// A state database isn't preloaded when the query omits its region.
 	if (activeCountry && inputs.regionDatabases) {
@@ -591,13 +613,18 @@ async function corroborateCountryByLocalityRooftop(
 
 		if (activeRegionLookup) {
 			for (const locality of localities) {
+				if (inputs.budget?.isSpent()) return null
+
 				for (const pair of pairs) {
+					if (inputs.budget?.isSpent()) return null
+
 					const hit = await activeRegionLookup.find({
 						street: assembledStreetSurface(pair.street),
 						number: pair.houseNumber.value,
 						postcode: null,
 						locality,
 						bbox: null,
+						...(inputs.budget ? { budget: inputs.budget } : {}),
 					})
 
 					if (isExactCorroborationHit(hit)) return null
@@ -605,6 +632,8 @@ async function corroborateCountryByLocalityRooftop(
 			}
 		}
 	}
+
+	if (inputs.budget?.isSpent()) return null
 
 	const candidateCountries = new Set<string>()
 
@@ -633,6 +662,8 @@ async function corroborateCountryByLocalityRooftop(
 	const matches: Array<{ country: string; lookup: AddressPointLookup }> = []
 
 	for (const country of candidateCountries) {
+		if (inputs.budget?.isSpent()) break
+
 		const slug = country.toLowerCase()
 
 		const lookup =
@@ -646,13 +677,18 @@ async function corroborateCountryByLocalityRooftop(
 		let matchedCountry = false
 
 		for (const locality of localities) {
+			if (inputs.budget?.isSpent()) break
+
 			for (const pair of pairs) {
+				if (inputs.budget?.isSpent()) break
+
 				const hit = await lookup.find({
 					street: assembledStreetSurface(pair.street),
 					number: pair.houseNumber.value,
 					postcode: null,
 					locality,
 					bbox: null,
+					...(inputs.budget ? { budget: inputs.budget } : {}),
 				})
 
 				if (isExactCorroborationHit(hit)) {
@@ -894,7 +930,7 @@ export function rooftopResolveStage(
 					ancestorSubdivision
 				)
 
-				if (plan.changed.length) {
+				if (plan.changed.length && (!inputs.budget || inputs.budget.allowFallbackPass())) {
 					resolved = await runStage(resolveStage, tree, context)
 					second = { country: scopeCountry, source: plan.source, changed: plan.changed }
 				}
@@ -904,6 +940,7 @@ export function rooftopResolveStage(
 			if (
 				!hasResolvedAddressPoint(resolved) &&
 				!hasResolvedTier(resolved, "interpolated") &&
+				!inputs.budget?.isSpent() &&
 				(inputs.regionDatabases || inputs.nationalDatabases || inputs.osmDatabases)
 			) {
 				const activeCountry = (resolvedCountryOf(resolved) ?? postcodeCountryScopeOf(resolved))?.toUpperCase() ?? null
@@ -954,7 +991,7 @@ export function rooftopResolveStage(
 
 			// Probe same-name localities and displaced regional address-point keys when a street
 			// address without a postcode still fell back to the admin tier or missed.
-			if (!hasResolvedAddressPoint(resolved)) {
+			if (!hasResolvedAddressPoint(resolved) && !inputs.budget?.isSpent()) {
 				const corroborated = await corroborateLocalityByStreet({
 					tree,
 					resolved,
@@ -963,6 +1000,7 @@ export function rooftopResolveStage(
 					rooftopFor,
 					regionAddressPoints,
 					regionCountry,
+					...(inputs.budget ? { budget: inputs.budget } : {}),
 				})
 
 				if (corroborated) {

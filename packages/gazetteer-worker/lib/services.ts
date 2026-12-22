@@ -23,6 +23,7 @@ import {
 	osmStreetTableKey,
 	WOF_POLYGONS_VERSION,
 } from "@mailwoman/browser-runtime/resources"
+import type { WorkBudgetTracker } from "@mailwoman/core/resolver/work-budget"
 import type { CandidateAutocompleteMetadataCache } from "@mailwoman/resolver-wof-sqlite/candidate/autocomplete"
 import { RangeLandmarkLookup } from "@mailwoman/resolver-wof-wasm/httpvfs/landmark"
 import { makeRangePolygonLookup, WOFCandidateTableLookup } from "@mailwoman/resolver-wof-wasm/httpvfs/resolver"
@@ -34,7 +35,7 @@ import { createToken, ServiceRegistry, type ServiceToken } from "async-init"
 import { createR2AddressPointCache, type R2AddressPointCache, R2AddressPointReader } from "#address-points"
 import { CandidateAutocompleteLookup } from "#autocomplete"
 import { type POIMetadataCache, RangePOILookup } from "#poi"
-import { isShareAlikeDeclined } from "#policy"
+import { createWorkerWorkBudget, isShareAlikeDeclined } from "#policy"
 import {
 	openR2Database,
 	R2DatabaseCache,
@@ -260,14 +261,20 @@ export async function resolveOptionalService<T>(scope: ServiceRegistry, token: S
 	}
 }
 
-function buildGazetteerScope(env: GazetteerWorkerEnv, cache: GazetteerIsolateCache): ServiceRegistry {
+function buildGazetteerScope(
+	env: GazetteerWorkerEnv,
+	cache: GazetteerIsolateCache,
+	budget: WorkBudgetTracker = createWorkerWorkBudget()
+): ServiceRegistry {
 	const scope = new ServiceRegistry()
+	const secondaryOptions = { ...SECONDARY_DATABASE_CACHE, budget }
 
 	scope.define(GazetteerServices.candidateDatabase, {
 		build: () =>
 			openR2Database(env.PUBLIC_BUCKET, candidateDatabaseKey(), {
 				cache: cache.candidateDatabase,
 				maxConcurrency: CANDIDATE_DATABASE_CONCURRENCY,
+				budget,
 			}),
 	})
 
@@ -345,7 +352,7 @@ function buildGazetteerScope(env: GazetteerWorkerEnv, cache: GazetteerIsolateCac
 		build: async () => {
 			const lookup = makeRangePolygonLookup(
 				await openR2Database(env.PUBLIC_BUCKET, polygonsDatabaseKey(), {
-					...SECONDARY_DATABASE_CACHE,
+					...secondaryOptions,
 					cache: cache.polygonsDatabase,
 				})
 			)
@@ -360,7 +367,7 @@ function buildGazetteerScope(env: GazetteerWorkerEnv, cache: GazetteerIsolateCac
 		build: async () =>
 			new RangeLandmarkLookup(
 				await openR2Database(env.PUBLIC_BUCKET, LANDMARK_DATABASE_KEY, {
-					...SECONDARY_DATABASE_CACHE,
+					...secondaryOptions,
 					cache: cache.wikidataLandmarksDatabase,
 				}),
 				LANDMARK_ROW_LIMIT
@@ -371,7 +378,7 @@ function buildGazetteerScope(env: GazetteerWorkerEnv, cache: GazetteerIsolateCac
 		build: async () =>
 			new RangeLandmarkLookup(
 				await openR2Database(env.OSM_PLACES_BUCKET, OSM_PLACES_DATABASE_KEY, {
-					...SECONDARY_DATABASE_CACHE,
+					...secondaryOptions,
 					cache: cache.osmLandmarksDatabase,
 				}),
 				LANDMARK_ROW_LIMIT
@@ -385,7 +392,7 @@ function buildGazetteerScope(env: GazetteerWorkerEnv, cache: GazetteerIsolateCac
 			return new R2AddressPointReader(env.PUBLIC_BUCKET, {
 				...(refuseShareAlike ? {} : { osmBucket: env.OSM_PLACES_BUCKET }),
 				osmRelease: OSM_RELEASE,
-				databaseOptions: SECONDARY_DATABASE_CACHE,
+				databaseOptions: secondaryOptions,
 				cache: cache.addressPoints,
 			})
 		},
@@ -395,7 +402,7 @@ function buildGazetteerScope(env: GazetteerWorkerEnv, cache: GazetteerIsolateCac
 		build: () =>
 			new R2StreetTableReader(env.PUBLIC_BUCKET, {
 				indexKey: STREET_INDEX_KEY,
-				databaseOptions: SECONDARY_DATABASE_CACHE,
+				databaseOptions: secondaryOptions,
 				maxOpenTables: PERMISSIVE_STREET_TABLE_LIMIT,
 				cache: cache.streetTables,
 			}),
@@ -405,7 +412,7 @@ function buildGazetteerScope(env: GazetteerWorkerEnv, cache: GazetteerIsolateCac
 		build: async () =>
 			new RangeStreetTable(
 				await openR2Database(env.OSM_PLACES_BUCKET, OSM_STREET_TABLE_KEY, {
-					...SECONDARY_DATABASE_CACHE,
+					...secondaryOptions,
 					cache: cache.osmStreetDatabase,
 				})
 			),
@@ -415,7 +422,7 @@ function buildGazetteerScope(env: GazetteerWorkerEnv, cache: GazetteerIsolateCac
 		build: async () =>
 			new RangePOILookup(
 				await openR2Database(env.OSM_PLACES_BUCKET, OSM_POI_DATABASE_KEY, {
-					...SECONDARY_DATABASE_CACHE,
+					...secondaryOptions,
 					cache: cache.osmPOIDatabase,
 				}),
 				cache.poiMetadata
@@ -426,10 +433,20 @@ function buildGazetteerScope(env: GazetteerWorkerEnv, cache: GazetteerIsolateCac
 }
 
 /**
+ * Options for per-request gazetteer scope construction.
+ */
+export interface GazetteerScopeOptions {
+	/**
+	 * Optional per-request deterministic work budget overriding {@link createWorkerWorkBudget}.
+	 */
+	budget?: WorkBudgetTracker
+}
+
+/**
  * Defines the Worker's services on a new isolated registry, reading each database from `env`'s buckets.
  */
-export function createGazetteerScope(env: GazetteerWorkerEnv): ServiceRegistry {
-	return buildGazetteerScope(env, createGazetteerIsolateCache())
+export function createGazetteerScope(env: GazetteerWorkerEnv, options?: GazetteerScopeOptions): ServiceRegistry {
+	return buildGazetteerScope(env, createGazetteerIsolateCache(), options?.budget)
 }
 
 const isolateCache = createGazetteerIsolateCache()
@@ -437,12 +454,12 @@ const isolateCache = createGazetteerIsolateCache()
 /**
  * Creates a request-scoped service registry backed by the isolate's pure-data cache.
  *
- * Every request binds its own `env` R2 buckets so concurrent or aborted requests
- * never share in-flight I/O promises.
+ * Every request binds its own `env` R2 buckets and per-request {@link WorkBudgetTracker}
+ * so concurrent or aborted requests never share in-flight I/O promises or work counters.
  * Warm requests still reuse cached chunks, decoded tries, manifests, and idle SQLite handles.
  */
-export function gazetteerScope(env: GazetteerWorkerEnv): ServiceRegistry {
-	return buildGazetteerScope(env, isolateCache)
+export function gazetteerScope(env: GazetteerWorkerEnv, options?: GazetteerScopeOptions): ServiceRegistry {
+	return buildGazetteerScope(env, isolateCache, options?.budget)
 }
 
 /**

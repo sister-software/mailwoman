@@ -78,6 +78,15 @@ function traceOf(overrides: Partial<GeocodeTrace["parse"]> = {}): GeocodeTrace {
 		resolver: [],
 		stages: [],
 		stageTiming: {},
+		budgetTruncated: false,
+		workBudgetUsage: {
+			queries: 0,
+			rowsScanned: 0,
+			rangeFetches: 0,
+			fallbackPasses: 0,
+			truncated: false,
+			budgetTruncated: false,
+		},
 	}
 }
 

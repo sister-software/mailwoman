@@ -31,7 +31,12 @@ import {
 	type ParentPlaceScope,
 	type ResolveNodeTrace,
 	type ResolveOpts,
+	resolveWorkBudgetTracker,
 	ScopeStrength,
+	WORK_BUDGET_NODE_DEFAULT,
+	type WorkBudget,
+	type WorkBudgetTracker,
+	type WorkBudgetUsage,
 } from "@mailwoman/core/resolver"
 import { hasOutcomeOptions, type OutcomeOptions } from "@mailwoman/core/resolver/outcome"
 import { CommandError } from "@mailwoman/core/scripting/command"
@@ -125,6 +130,16 @@ export interface GeocodeTrace {
 	 * The milliseconds of each stage the request ran, keyed by stage identifier.
 	 */
 	stageTiming: PipelineTiming
+
+	/**
+	 * True when any work-budget ceiling stopped further queries, range fetches, or fallbacks.
+	 */
+	budgetTruncated: boolean
+
+	/**
+	 * Deterministic counter-based work-budget usage recorded for this request.
+	 */
+	workBudgetUsage: WorkBudgetUsage
 }
 
 /**
@@ -197,6 +212,16 @@ export interface GeocodeRun {
 	 * The debug evidence, present only when the session traces and the classifier traced its decode.
 	 */
 	trace?: GeocodeTrace
+
+	/**
+	 * True when any work-budget ceiling stopped further queries, range fetches, or fallbacks.
+	 */
+	budgetTruncated: boolean
+
+	/**
+	 * Deterministic counter-based work-budget usage recorded for this request.
+	 */
+	workBudgetUsage: WorkBudgetUsage
 }
 
 /**
@@ -336,6 +361,11 @@ export interface GeocodeRequestOptions extends OutcomeOptions {
 	 * Stays strictly internal and is never serialized into public `GeocodeResult` JSON.
 	 */
 	onViterbiDecodeState?: (state: CachedViterbiDecodeState) => void
+
+	/**
+	 * Optional deterministic work budget (or pre-allocated tracker) for this request.
+	 */
+	workBudget?: WorkBudget | WorkBudgetTracker
 
 	/**
 	 * Cancels the request.
@@ -760,6 +790,7 @@ export async function createGeocodeSession(
 		request.signal?.throwIfAborted()
 
 		const startedAt = performance.now()
+		const workBudget = resolveWorkBudgetTracker(request.workBudget ?? options.workBudget, WORK_BUDGET_NODE_DEFAULT)
 
 		const direct = request.parsedTree
 			? null
@@ -790,6 +821,7 @@ export async function createGeocodeSession(
 			}
 
 			const finishedAt = performance.now()
+			const directUsage = workBudget.snapshot()
 
 			return {
 				result: direct,
@@ -801,6 +833,8 @@ export async function createGeocodeSession(
 					total: finishedAt - startedAt,
 				},
 				faults: [],
+				budgetTruncated: directUsage.budgetTruncated,
+				workBudgetUsage: directUsage,
 			}
 		}
 
@@ -961,6 +995,7 @@ export async function createGeocodeSession(
 				...(includeStandardized ? { includeStandardized: true } : {}),
 				...(postalStandard ? { postalStandard } : {}),
 				...(request.profile ? { profile: request.profile } : {}),
+				workBudget,
 
 				...outcomeDepsOf(request, options),
 			},
@@ -968,6 +1003,7 @@ export async function createGeocodeSession(
 		)
 
 		const finishedAt = performance.now()
+		const workBudgetUsage = workBudget.snapshot()
 
 		if (options.profile && capturedShape) {
 			options.profile.record({
@@ -987,6 +1023,8 @@ export async function createGeocodeSession(
 				total: finishedAt - startedAt,
 			},
 			faults: context.faults,
+			budgetTruncated: workBudgetUsage.budgetTruncated,
+			workBudgetUsage,
 			...(trace
 				? {
 						trace: {
@@ -997,6 +1035,8 @@ export async function createGeocodeSession(
 							resolver: resolverTrace,
 							stages: stageRecords,
 							stageTiming: context.timing,
+							budgetTruncated: workBudgetUsage.budgetTruncated,
+							workBudgetUsage,
 						},
 					}
 				: {}),

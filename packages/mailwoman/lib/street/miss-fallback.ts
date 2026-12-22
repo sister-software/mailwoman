@@ -41,6 +41,8 @@ export async function applyStreetMissFallback(
 
 	if (!bare || /\s/.test(bare.trim())) return result
 
+	if (opts.budget && !opts.budget.allowFallbackPass()) return result
+
 	const localityTree: AddressTree = {
 		raw: tree.raw,
 		roots: [{ tag: "locality", value: bare, start: 0, end: bare.length, confidence: 1, children: [] }],

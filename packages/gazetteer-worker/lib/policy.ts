@@ -9,10 +9,19 @@
  * and unrecognized policy tokens fail explicitly instead of silently admitting ODbL sources.
  */
 
+import { WORK_BUDGET_WORKER_DEFAULT, type WorkBudget, WorkBudgetTracker } from "@mailwoman/core/resolver/work-budget"
 import { type ObligationRefusal, parseDataPolicy, refusesShareAlike } from "@mailwoman/license/refusals"
 import { isOSMFirstOrder, SOURCE_ORDER, type SourceOrder } from "mailwoman/geocode/options/source-order"
 
 import type { GazetteerWorkerEnv } from "#services"
+
+/**
+ * Allocates a per-request {@link WorkBudgetTracker} with {@link WORK_BUDGET_WORKER_DEFAULT}
+ * ceilings aligned with Cloudflare Workers subrequest and CPU limits.
+ */
+export function createWorkerWorkBudget(overrides?: Partial<WorkBudget>): WorkBudgetTracker {
+	return new WorkBudgetTracker(overrides ? { ...WORK_BUDGET_WORKER_DEFAULT, ...overrides } : WORK_BUDGET_WORKER_DEFAULT)
+}
 
 /**
  * Parses `env.MAILWOMAN_DATA_POLICY` into the active refused obligation classes.

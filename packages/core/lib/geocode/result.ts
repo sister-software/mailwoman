@@ -1224,6 +1224,23 @@ export const ShapeExposureDiagnosticSchema = z
 export type ShapeExposureDiagnostic = z.infer<typeof ShapeExposureDiagnosticSchema>
 
 /**
+ * Deterministic counter-based work-budget usage recorded for one geocode request.
+ */
+export const WorkBudgetUsageSchema = z
+	.object({
+		queries: z.number().int().nonnegative(),
+		rowsScanned: z.number().int().nonnegative(),
+		rangeFetches: z.number().int().nonnegative(),
+		fallbackPasses: z.number().int().nonnegative(),
+		truncated: z.boolean(),
+		budgetTruncated: z.boolean(),
+	})
+	.meta({
+		id: "WorkBudgetUsage",
+		description: "Deterministic counter-based work-budget usage recorded for one geocode request.",
+	})
+
+/**
  * Optional non-behavioral diagnostics attached to a {@link GeocodeResult}.
  */
 export const GeocodeDiagnosticsSchema = z
@@ -1234,6 +1251,14 @@ export const GeocodeDiagnosticsSchema = z
 		 * Absent when shape-exposure diagnostics are not configured.
 		 */
 		shape_exposure: ShapeExposureDiagnosticSchema.optional(),
+		/**
+		 * True when any work-budget ceiling stopped further queries, range fetches, or fallbacks.
+		 */
+		budget_truncated: z.boolean().optional(),
+		/**
+		 * Counter usage snapshot recorded by the request's work-budget tracker.
+		 */
+		work_budget_usage: WorkBudgetUsageSchema.optional(),
 	})
 	.meta({
 		id: "GeocodeDiagnostics",

@@ -557,6 +557,11 @@
 			"node": "./lib/resolver/outcome.ts",
 			"default": "./out/resolver/outcome.js"
 		},
+		"./resolver/work-budget": {
+			"types": "./out/resolver/work-budget.d.ts",
+			"node": "./lib/resolver/work-budget.ts",
+			"default": "./out/resolver/work-budget.js"
+		},
 		"./pipeline/span-proposer": {
 			"types": "./out/pipeline/span-proposer.d.ts",
 			"node": "./lib/pipeline/span-proposer.ts",

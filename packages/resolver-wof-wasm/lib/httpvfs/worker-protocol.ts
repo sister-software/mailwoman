@@ -60,6 +60,13 @@ export interface QueryRequest {
 	fileID: string
 	sql: string
 	parameters: readonly SQLValue[]
+	/**
+	 * Optional ceiling on uncached HTTP range requests this statement may trigger.
+	 *
+	 * Cached chunks never count against this ceiling.
+	 * When reached, the worker stops fetching and replies with `[]` and `budgetTruncated: true`.
+	 */
+	maxRangeFetches?: number
 }
 
 /**
@@ -125,7 +132,18 @@ export type RangeWorkerCall = RangeWorkerRequest & { id: number }
  * The worker's reply to the call with the same `id`.
  */
 export type RangeWorkerReply =
-	| { id: number; result: RangeWorkerResults[keyof RangeWorkerResults] }
+	| {
+			id: number
+			result: RangeWorkerResults[keyof RangeWorkerResults]
+			/**
+			 * Uncached HTTP range requests issued while answering this call.
+			 */
+			rangeFetches?: number
+			/**
+			 * True when this call stopped because `maxRangeFetches` was reached.
+			 */
+			budgetTruncated?: boolean
+	  }
 	| {
 			id: number
 			error: string
@@ -134,6 +152,8 @@ export type RangeWorkerReply =
 			 * such as 266 for `SQLITE_IOERR_READ`, and `null` otherwise.
 			 */
 			resultCode: number | null
+			rangeFetches?: number
+			budgetTruncated?: boolean
 	  }
 
 /**

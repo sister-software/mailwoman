@@ -666,4 +666,78 @@ describe("multiplexed range-worker", () => {
 
 		await callWorker({ type: "close", fileID: "fallback" })
 	})
+
+	test("stops uncached range fetches at maxRangeFetches while cache hits cost zero fetches", async () => {
+		const budgetBytes = await makeSQLiteBytes("budget", 160)
+
+		vi.stubGlobal("crossOriginIsolated", false)
+
+		const { rangeRequests } = installByteRangeTransport({
+			"https://example.test/budget.db": budgetBytes,
+		})
+
+		const opened = await callWorker({
+			type: "open",
+			fileID: "budget-db",
+			strategy: "range",
+			databaseURL: "https://example.test/budget.db",
+			runtimeModuleURL: NODE_RUNTIME_MODULE_URL,
+			helperWorkerURL: HELPER_MODULE_URL,
+			chunkSize: CHUNK_BYTES,
+			chunkCacheBytes: CHUNK_BYTES * 64,
+		})
+
+		expect(opened).toMatchObject({ result: { sqliteVersion: expect.any(String) } })
+
+		const requestsAfterOpen = rangeRequests.length
+
+		// Full table scan needs multiple uncached chunks.
+		// Cap this query at 1 uncached range fetch.
+		const truncatedReply = await callWorker({
+			type: "query",
+			fileID: "budget-db",
+			sql: "SELECT count(*) AS n FROM items",
+			parameters: [],
+			maxRangeFetches: 1,
+		})
+
+		expect(truncatedReply).toMatchObject({
+			result: [],
+			rangeFetches: 1,
+			budgetTruncated: true,
+		})
+
+		expect(rangeRequests).toHaveLength(requestsAfterOpen + 1)
+
+		// Uncapped scan populates the shared chunk cache.
+		const fullReply = await callWorker({
+			type: "query",
+			fileID: "budget-db",
+			sql: "SELECT count(*) AS n FROM items",
+			parameters: [],
+		})
+
+		expect(fullReply).toMatchObject({ result: [{ n: 160 }] })
+
+		const requestsAfterWarm = rangeRequests.length
+
+		// Subsequent read over cached chunks succeeds with maxRangeFetches = 0 and costs zero fetches.
+		const cachedReply = await callWorker({
+			type: "query",
+			fileID: "budget-db",
+			sql: "SELECT label FROM items WHERE id = ?",
+			parameters: [100],
+			maxRangeFetches: 0,
+		})
+
+		expect(cachedReply).toMatchObject({
+			result: [{ label: "budget-100" }],
+			rangeFetches: 0,
+		})
+
+		expect(cachedReply.budgetTruncated).toBeUndefined()
+		expect(rangeRequests).toHaveLength(requestsAfterWarm)
+
+		await callWorker({ type: "close", fileID: "budget-db" })
+	})
 })

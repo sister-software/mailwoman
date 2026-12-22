@@ -316,11 +316,12 @@ class WOFResolver implements Resolver {
 		const ancestorsOf = this.#backend.ancestors?.bind(this.#backend)
 
 		const addressPointOptions =
-			opts.positionPreference || opts.includePositions || opts.includeRecord
+			opts.positionPreference || opts.includePositions || opts.includeRecord || opts.budget
 				? {
 						...(opts.positionPreference ? { positionPreference: opts.positionPreference } : {}),
 						...(opts.includePositions ? { includePositions: true } : {}),
 						...(opts.includeRecord ? { includeRecord: true } : {}),
+						...(opts.budget ? { budget: opts.budget } : {}),
 					}
 				: undefined
 
@@ -336,8 +337,10 @@ class WOFResolver implements Resolver {
 
 		// Span-rescore fallback tier.
 		// Skip when a min-score refusal already occurred.
+		let rescored = false
+
 		if (state.minScoreRefusals === 0) {
-			await applySpanRescore(
+			rescored = await applySpanRescore(
 				newRoots,
 				tree.raw,
 				this.#backend,
@@ -356,9 +359,12 @@ class WOFResolver implements Resolver {
 			})
 		}
 
-		// Retry exact address points after span-rescore recovery, then check rooftop consistency.
+		// Retry address points when span-rescore added a place node, then check rooftop consistency.
 		if (opts.addressPoints) {
-			await streetTier.applyAddressPoint(newRoots, opts.addressPoints, ancestorsOf, addressPointOptions)
+			if (rescored) {
+				await streetTier.applyAddressPoint(newRoots, opts.addressPoints, ancestorsOf, addressPointOptions)
+			}
+
 			await applyRooftopConsistency(newRoots, consistencyThresholdKm, this.#backend)
 		}
 

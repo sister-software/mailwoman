@@ -10,6 +10,7 @@
  */
 
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { WORK_BUDGET_NODE_DEFAULT, WORK_BUDGET_WORKER_DEFAULT } from "@mailwoman/core/resolver"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { describe, expect, it } from "vitest"
 
@@ -364,5 +365,41 @@ describe.skipIf(!haveGazetteer)("extentAdminWinner session switch and admin_choi
 			rule: "smaller_extent",
 			containment: "point_in_bbox",
 		})
+	}, 120_000)
+})
+
+describe.skipIf(!haveGazetteer)("deterministic WorkBudget session telemetry and non-truncation (#4116)", () => {
+	it("completes normal multi-country panel queries with budgetTruncated false under both Node and Worker presets", async () => {
+		await using session = await createGeocodeSession(createGeocodeSessionOptions({ trace: true }))
+
+		const panel = [
+			"1600 Pennsylvania Avenue NW, Washington, DC 20500",
+			"350 5th Ave, New York, NY 10118",
+			"1 Infinite Loop, Cupertino, CA 95014",
+			"10 Downing Street, London SW1A 2AA",
+			"221B Baker Street, London NW1 6XE",
+			"55 Rue du Faubourg Saint-Honoré, 75008 Paris, France",
+			"1001 Boulevard Saint-Laurent, Montréal",
+			"10 Meragi Close S(487972)",
+			"Paris",
+			"90210",
+			"SW1A 1AA",
+			"Unit 2050 Box 4190, DPO AP 96278",
+		]
+
+		for (const input of panel) {
+			const nodeRun = await session.geocode(input, { workBudget: WORK_BUDGET_NODE_DEFAULT })
+			const workerRun = await session.geocode(input, { workBudget: WORK_BUDGET_WORKER_DEFAULT })
+
+			expect(nodeRun.budgetTruncated, `node preset truncated on: ${input}`).toBe(false)
+			expect(workerRun.budgetTruncated, `worker preset truncated on: ${input}`).toBe(false)
+			expect(nodeRun.workBudgetUsage.budgetTruncated).toBe(false)
+			expect(workerRun.workBudgetUsage.budgetTruncated).toBe(false)
+			expect(nodeRun.trace?.budgetTruncated).toBe(false)
+			expect(nodeRun.trace?.workBudgetUsage).toEqual(nodeRun.workBudgetUsage)
+			expect(workerRun.trace?.budgetTruncated).toBe(false)
+			expect(workerRun.trace?.workBudgetUsage).toEqual(workerRun.workBudgetUsage)
+			expect(workerRun.result).toEqual(nodeRun.result)
+		}
 	}, 120_000)
 })

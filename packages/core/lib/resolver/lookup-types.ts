@@ -11,6 +11,8 @@
  *   `InterpolationLookup` and `StreetCentroidLookup` stay synchronous until their layers migrate.
  */
 
+import type { WorkBudgetTracker } from "#resolver/work-budget"
+
 /**
  * How an address-point hit's stored house number relates to the query's normalized house number.
  *
@@ -445,6 +447,10 @@ export interface AddressPointLookup {
 		 * Omitted or `false` keeps default single-hit lookups at zero `detail.db` reads.
 		 */
 		includeRecord?: boolean
+		/**
+		 * Optional deterministic per-request work budget metering queries, scanned rows, and fallback passes.
+		 */
+		budget?: WorkBudgetTracker
 	}): AddressPointHit | null | Promise<AddressPointHit | null>
 
 	/**
@@ -468,6 +474,7 @@ export interface AddressPointLookup {
 		region?: string | null
 		subregion?: string | null
 		placeIDs?: readonly number[]
+		budget?: WorkBudgetTracker
 	}): StreetCentroidHit | null | Promise<StreetCentroidHit | null>
 
 	/**

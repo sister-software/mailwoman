@@ -326,6 +326,8 @@ export class R2StreetTableReader {
 		}
 
 		for (const code of countries) {
+			if (this.#databaseOptions.budget?.isSpent()) return null
+
 			const entry = index.countries[code]
 
 			if (!entry) continue
@@ -337,6 +339,8 @@ export class R2StreetTableReader {
 			const regions = selectStreetLayerRegions(manifest, { point: scope.near ?? null })
 
 			for (const region of regions) {
+				if (this.#databaseOptions.budget?.isSpent()) return null
+
 				const table = await this.#openTable(region.file.path, manifest.capabilities)
 
 				if (!table) continue

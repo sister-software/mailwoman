@@ -409,7 +409,11 @@ export class R2AddressPointReader {
 						}
 					: null
 
-				return new AddressKeyPointLookup(lookupDB, { country, detail })
+				return new AddressKeyPointLookup(lookupDB, {
+					country,
+					detail,
+					...(this.#databaseOptions.budget ? { budget: this.#databaseOptions.budget } : {}),
+				})
 			} catch (error) {
 				if (error instanceof R2ObjectAbsentError) return null
 
@@ -462,6 +466,10 @@ export class R2AddressPointReader {
 			const registerHit = await this.#findInSource("public", query)
 
 			if (registerHit) return registerHit
+
+			const budget = query.budget ?? this.#databaseOptions.budget
+
+			if (budget && !budget.allowFallbackPass()) return null
 
 			return this.#findInSource("osm", query)
 		}

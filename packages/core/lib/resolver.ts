@@ -128,3 +128,13 @@ export type {
 } from "#resolver/lookup-types"
 
 export type { CountryBBoxFact, CountryCoverageFact, GazetteerArtifactCoverage } from "#resolver/coverage-facts"
+
+export {
+	resolveWorkBudgetTracker,
+	WORK_BUDGET_NODE_DEFAULT,
+	WORK_BUDGET_UNLIMITED,
+	WORK_BUDGET_WORKER_DEFAULT,
+	WorkBudgetTracker,
+} from "#resolver/work-budget"
+
+export type { WorkBudget, WorkBudgetUsage } from "#resolver/work-budget"

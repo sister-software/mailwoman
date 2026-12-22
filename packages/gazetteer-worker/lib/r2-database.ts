@@ -21,6 +21,7 @@ import SQLiteESMFactory from "@journeyapps/wa-sqlite/dist/wa-sqlite-jspi.mjs"
 import sqliteModule from "@journeyapps/wa-sqlite/dist/wa-sqlite-jspi.wasm"
 import { FacadeVFS } from "@journeyapps/wa-sqlite/src/FacadeVFS.js"
 import * as VFS from "@journeyapps/wa-sqlite/src/VFS.js"
+import type { WorkBudgetTracker } from "@mailwoman/core/resolver/work-budget"
 import type { RangeDatabase } from "@mailwoman/resolver-wof-wasm/httpvfs/database"
 import type { SQLValue } from "@mailwoman/resolver-wof-wasm/httpvfs/worker-protocol"
 
@@ -101,6 +102,20 @@ export interface R2DatabaseOptions {
 	 * Optional isolate-level pure-data cache shared across request-scoped handles.
 	 */
 	cache?: R2DatabaseCache
+	/**
+	 * Optional deterministic work budget metering uncached R2 range reads for this request handle.
+	 *
+	 * Cache hits consume zero range fetches.
+	 * When spent, reads stop without throwing and queries return `[]`.
+	 */
+	budget?: WorkBudgetTracker
+}
+
+class R2RangeBudgetExceededError extends Error {
+	constructor(key: string) {
+		super(`R2 range fetch budget exceeded while reading ${key}`)
+		this.name = "R2RangeBudgetExceededError"
+	}
 }
 
 /**
@@ -244,7 +259,8 @@ async function readChunk(
 	state: R2DatabaseCacheState,
 	bucket: R2Bucket,
 	index: number,
-	inFlight: Map<number, Promise<Uint8Array>> | null
+	inFlight: Map<number, Promise<Uint8Array>> | null,
+	budget: WorkBudgetTracker | null
 ): Promise<Uint8Array> {
 	const cached = state.chunks.get(index)
 
@@ -258,6 +274,10 @@ async function readChunk(
 	const existing = inFlight?.get(index)
 
 	if (existing) return existing
+
+	if (budget && !budget.allowRangeFetch()) {
+		throw new R2RangeBudgetExceededError(state.key)
+	}
 
 	const load = (async (): Promise<Uint8Array> => {
 		const size = state.size
@@ -315,17 +335,29 @@ class R2VFS extends FacadeVFS {
 	readonly #state: R2DatabaseCacheState
 	#bucket: R2Bucket | null = null
 	#inFlight: Map<number, Promise<Uint8Array>> | null = null
+	#budget: WorkBudgetTracker | null = null
 	#hadIOError = false
+	#budgetExceeded = false
 
 	constructor(module: object, state: R2DatabaseCacheState) {
 		super("r2", module)
 		this.#state = state
 	}
 
-	bindBucket(bucket: R2Bucket, inFlight: Map<number, Promise<Uint8Array>>): void {
+	get budgetExceeded(): boolean {
+		return this.#budgetExceeded
+	}
+
+	bindBucket(
+		bucket: R2Bucket,
+		inFlight: Map<number, Promise<Uint8Array>>,
+		budget: WorkBudgetTracker | null = null
+	): void {
 		this.#bucket = bucket
 		this.#inFlight = inFlight
+		this.#budget = budget
 		this.#hadIOError = false
+		this.#budgetExceeded = false
 	}
 
 	releaseBucket(): boolean {
@@ -333,7 +365,9 @@ class R2VFS extends FacadeVFS {
 
 		this.#bucket = null
 		this.#inFlight = null
+		this.#budget = null
 		this.#hadIOError = false
+		this.#budgetExceeded = false
 
 		return hadIOError
 	}
@@ -365,7 +399,7 @@ class R2VFS extends FacadeVFS {
 				const position = iOffset + written
 				const index = Math.floor(position / state.chunkSize)
 				const within = position - index * state.chunkSize
-				const chunk = await readChunk(state, bucket, index, this.#inFlight)
+				const chunk = await readChunk(state, bucket, index, this.#inFlight, this.#budget)
 				const take = Math.min(available - written, chunk.byteLength - within)
 
 				pData.set(chunk.subarray(within, within + take), written)
@@ -373,6 +407,11 @@ class R2VFS extends FacadeVFS {
 			}
 		} catch (error) {
 			this.#hadIOError = true
+
+			if (error instanceof R2RangeBudgetExceededError) {
+				this.#budgetExceeded = true
+			}
+
 			throw error
 		}
 
@@ -405,7 +444,8 @@ class R2VFS extends FacadeVFS {
 async function openPooledConnection(
 	state: R2DatabaseCacheState,
 	bucket: R2Bucket,
-	inFlight: Map<number, Promise<Uint8Array>>
+	inFlight: Map<number, Promise<Uint8Array>>,
+	budget: WorkBudgetTracker | null
 ): Promise<PooledSQLiteConnection> {
 	const module = await SQLiteESMFactory({
 		// Without `locateFile` the loader resolves its binary against `import.meta.url`, which a bundle leaves invalid.
@@ -421,7 +461,7 @@ async function openPooledConnection(
 	const sqlite3 = SQLite.Factory(module)
 	const vfs = new R2VFS(module, state)
 
-	vfs.bindBucket(bucket, inFlight)
+	vfs.bindBucket(bucket, inFlight, budget)
 	sqlite3.vfs_register(vfs, false)
 
 	const db = await sqlite3.open_v2(FILE_NAME, SQLite.SQLITE_OPEN_READONLY, "r2")
@@ -593,6 +633,7 @@ export async function openR2Database(
 		state.size = head.size
 	}
 
+	const budget = options.budget ?? null
 	const concurrency = Math.max(1, Math.trunc(options.maxConcurrency ?? 1))
 	const inFlightChunks = new Map<number, Promise<Uint8Array>>()
 	let activeQueries = 0
@@ -626,14 +667,30 @@ export async function openR2Database(
 
 		try {
 			const pooled = state.idle.pop()
-			const conn = pooled ?? (await openPooledConnection(state, bucket, inFlightChunks))
+			let conn: PooledSQLiteConnection
+
+			try {
+				conn = pooled ?? (await openPooledConnection(state, bucket, inFlightChunks, budget))
+			} catch (error) {
+				if (error instanceof R2RangeBudgetExceededError || budget?.truncated) {
+					return []
+				}
+
+				throw error
+			}
 
 			if (pooled) {
-				conn.vfs.bindBucket(bucket, inFlightChunks)
+				conn.vfs.bindBucket(bucket, inFlightChunks, budget)
 			}
 
 			try {
 				return await runOnConnection<Row>(conn, state, sql, parameters)
+			} catch (error) {
+				if (conn.vfs.budgetExceeded || error instanceof R2RangeBudgetExceededError) {
+					return []
+				}
+
+				throw error
 			} finally {
 				const hadIOError = conn.vfs.releaseBucket()
 

@@ -16,14 +16,12 @@ import type {
 	NumberMatchKind,
 	PostcodeMatchKind,
 	StreetMatchKind,
+	WorkBudgetTracker,
 } from "@mailwoman/core/resolver"
 
 import {
-	aliasLifecycleMetadata,
-	aliasSelectList,
 	type KeyRow,
 	keyRowSelectColumns,
-	orderActiveAliasesFirst,
 	premiseDesignatorPrefixesFor,
 	probeAliasLifecycleColumns,
 	probeCorroboratedEdit1Postcode,
@@ -32,13 +30,10 @@ import {
 	probePremiseDesignatorNumbersInScope,
 	probeSubregionLevel,
 	toKeyHit,
-	toStreetHit,
 } from "#address/keys/lookup/probes"
 import {
 	type AliasScopeTarget,
 	confirmUniqueCandidateInScope,
-	findSingleBareCoreStreet,
-	findSingleDirectionalStreet,
 	type FuzzyStreetAliasRow,
 	loadBoundedScopeRows,
 	probeBareCoreInScope,
@@ -46,8 +41,8 @@ import {
 	probeDirectionalRelaxedInScopes,
 	probePigeonholeEdit1InScope,
 	probeStreetSkelInScope,
-	type StreetAggregateRow,
 } from "#address/keys/lookup/recovery"
+import { findStreetInKeyTables } from "#address/keys/lookup/street"
 import { addressPostcodeKey } from "#address/keys/postcode"
 import { houseNumberForms } from "#address/number-forms"
 import {
@@ -75,6 +70,31 @@ import {
  */
 export interface AddressStatementRunner {
 	query<Row>(sql: string, parameters: readonly (string | number)[]): Promise<Row[]>
+}
+
+/**
+ * Wraps `runner` with deterministic query and scanned-row metering against `budget`.
+ *
+ * Checks {@link WorkBudgetTracker.allowQuery} before each query and returns `[]` when spent.
+ * Charges each admitted query's returned row count via {@link WorkBudgetTracker.recordRows}.
+ *
+ * @public
+ */
+export function createMeteredStatementRunner(
+	runner: AddressStatementRunner,
+	budget: WorkBudgetTracker
+): AddressStatementRunner {
+	return {
+		async query<Row>(sql: string, parameters: readonly (string | number)[]): Promise<Row[]> {
+			if (!budget.allowQuery()) return []
+
+			const rows = await runner.query<Row>(sql, parameters)
+
+			budget.recordRows(rows.length)
+
+			return rows
+		},
+	}
 }
 
 /**
@@ -169,6 +189,10 @@ export interface AddressKeyQuery {
 	 */
 	placeIDs?: readonly number[]
 	subregion?: string | null
+	/**
+	 * Optional deterministic per-request work budget overriding any constructor-level budget.
+	 */
+	budget?: WorkBudgetTracker
 }
 
 /**
@@ -240,17 +264,11 @@ export interface AddressKeyLookupOptions {
 	 * @defaultValue {@link STREET_SKEL_ROW_CAP}
 	 */
 	skeletonRowCap?: number
+	/**
+	 * Optional deterministic work budget applied to lookups unless overridden per query.
+	 */
+	budget?: WorkBudgetTracker
 }
-
-interface StreetAliasRow {
-	street: string
-	street_canon?: string
-	status?: unknown
-	superseded_by?: unknown
-}
-
-const SELECT_STREET = (table: "street_postcode" | "street_locality" | "street_place") =>
-	`SELECT lat, lon, min_lat, max_lat, min_lon, max_lon, points FROM ${table} WHERE scope = ? AND street = ? LIMIT 1`
 
 /**
  * Finds address points by the most precise level a parse states: postcode,
@@ -267,6 +285,7 @@ export class AddressKeyLookup {
 	readonly #cap: number
 	readonly #fuzzyRangeRowCap: number
 	readonly #skeletonRowCap: number
+	readonly #budget: WorkBudgetTracker | null
 
 	/**
 	 * Checks once (lazily, on the first exact miss) which alias, Pigeonhole core, skeleton,
@@ -306,6 +325,15 @@ export class AddressKeyLookup {
 		this.#cap = options.rowCap ?? DEFAULT_ADDRESS_KEY_ROW_CAP
 		this.#fuzzyRangeRowCap = options.fuzzyRangeRowCap ?? PIGEONHOLE_RANGE_ROW_CAP
 		this.#skeletonRowCap = options.skeletonRowCap ?? STREET_SKEL_ROW_CAP
+		this.#budget = options.budget ?? null
+	}
+
+	#metered(budget?: WorkBudgetTracker): { runner: AddressStatementRunner; budget: WorkBudgetTracker | null } {
+		const activeBudget = budget ?? this.#budget
+
+		return activeBudget
+			? { runner: createMeteredStatementRunner(this.#runner, activeBudget), budget: activeBudget }
+			: { runner: this.#runner, budget: null }
 	}
 
 	/**
@@ -323,6 +351,7 @@ export class AddressKeyLookup {
 
 		if (!number) return null
 
+		const { runner, budget } = this.#metered(query.budget)
 		const effectiveCap = query.unit?.trim() ? Math.max(this.#cap, MDU_ADDRESS_KEY_ROW_CAP) : this.#cap
 		const surfaceLocale = streetLocaleForSurface(query.street, this.#locale)
 		const variants = streetKeyVariants(query.street, surfaceLocale)
@@ -335,25 +364,36 @@ export class AddressKeyLookup {
 
 		// Step 1 probes scoped levels across every street variant before dropping to a coarser level.
 		// Region fallback runs after Steps 2–5 so distant rows cannot preempt scoped recovery.
-		const stepOne = await this.#stepOneScopedLadder(query, nonEmptyVariants, numberForms, effectiveCap)
+		const stepOne = await this.#stepOneScopedLadder(runner, budget, query, nonEmptyVariants, numberForms, effectiveCap)
 
 		if (stepOne) return stepOne
 
 		const scopes = this.#aliasScopes(query)
 		const validPlaceIDs = (query.placeIDs ?? []).filter((id) => Number.isSafeInteger(id) && id > 0)
+		const hadScopedPrimary = scopes.length > 0 || validPlaceIDs.length > 0
 
-		if (scopes.length || validPlaceIDs.length) {
+		if (hadScopedPrimary) {
+			if (budget && !budget.allowFallbackPass()) return null
+
 			const tables = await this.#optionalTables()
 			const canon = canonicalStreetKey(query.street, surfaceLocale)
 			const rules = streetKeyRulesOf(surfaceLocale)
 			const tried = new Set<string>(variants)
 
-			const probeNumberForms = this.#probeScopedNumberForms.bind(this)
+			const probeNumberForms = (
+				table: "key_postcode" | "key_locality",
+				level: AddressKeyLevel,
+				scope: string,
+				street: string,
+				probeNumber: string,
+				cap: number
+			) => this.#probeScopedNumberForms(runner, table, level, scope, street, probeNumber, cap)
+
 			const getAliasColumns = () => this.#aliasColumns()
 
 			// Step 2 probes canonical aliases and trailing parenthetical disambiguators.
 			if (canon.key) {
-				const aliasAnswer = await probeCanonicalAliasInScopes(this.#runner, {
+				const aliasAnswer = await probeCanonicalAliasInScopes(runner, {
 					scopes,
 					tables,
 					canon,
@@ -365,13 +405,15 @@ export class AddressKeyLookup {
 				})
 
 				if (aliasAnswer) return aliasAnswer
+
+				if (budget?.isSpent()) return null
 			}
 
 			// Step 2a probes relaxed directional keys via `street_core_*` or `street_*`.
 			// It requires one street in scope, or one confirmed house number inside a postcode.
 			if (rules.englishRespellings && scopes.length) {
 				const directionalOutcome = await probeDirectionalRelaxedInScopes(
-					this.#runner,
+					runner,
 					scopes,
 					tables,
 					nonEmptyVariants.map((entry) => entry.street),
@@ -384,6 +426,8 @@ export class AddressKeyLookup {
 				if (directionalOutcome.status === "hit") return directionalOutcome.answer
 
 				if (directionalOutcome.status === "ambiguous") return null
+
+				if (budget?.isSpent()) return null
 			}
 
 			// Share one bounded legacy scope scan across Step 2b and Step 3 when `street_core_*` is absent.
@@ -396,7 +440,7 @@ export class AddressKeyLookup {
 					return scopeRowsCache.get(cacheKey) ?? null
 				}
 
-				const loaded = await loadBoundedScopeRows(this.#runner, scope, tables, getAliasColumns, surfaceLocale)
+				const loaded = await loadBoundedScopeRows(runner, scope, tables, getAliasColumns, surfaceLocale)
 
 				scopeRowsCache.set(cacheKey, loaded)
 
@@ -411,7 +455,9 @@ export class AddressKeyLookup {
 				const queryOmittedDirectional = !qSplit || (qSplit.leading === null && qSplit.trailing === null)
 
 				for (const scope of scopes) {
-					const bareOutcome = await probeBareCoreInScope(this.#runner, {
+					if (budget?.isSpent()) return null
+
+					const bareOutcome = await probeBareCoreInScope(runner, {
 						scope,
 						tables,
 						canon,
@@ -435,8 +481,10 @@ export class AddressKeyLookup {
 			// (falling back to the bounded legacy scan on older layers), unique confirmed street only.
 			if (canon.key && [...canon.core].length >= MIN_FUZZY_CORE_LENGTH) {
 				for (const scope of scopes) {
+					if (budget?.isSpent()) return null
+
 					if (tables.has(scope.coreTable)) {
-						const pigeonholeResult = await probePigeonholeEdit1InScope(this.#runner, {
+						const pigeonholeResult = await probePigeonholeEdit1InScope(runner, {
 							scope,
 							canon,
 							surfaceLocale,
@@ -482,9 +530,11 @@ export class AddressKeyLookup {
 			// Step 3b: multilingual skeleton fallback via `street_skel_*`, abstaining on ambiguity or truncation.
 			if (canon.key && canon.core) {
 				for (const scope of scopes) {
+					if (budget?.isSpent()) return null
+
 					if (!tables.has(scope.skelTable)) continue
 
-					const skelResult = await probeStreetSkelInScope(this.#runner, {
+					const skelResult = await probeStreetSkelInScope(runner, {
 						scope,
 						canon,
 						surfaceLocale,
@@ -502,13 +552,15 @@ export class AddressKeyLookup {
 				}
 			}
 
+			if (budget?.isSpent()) return null
+
 			// Step 4: recover a displaced single-letter house-number suffix prefixed to the street
 			// (for example `C Finkeldeweg 78` to `finkeldeweg` and `78c`, or `56 e St-5` to `st-5` and `56 e`),
 			// strictly within postcode, locality, or place scope.
 			const limits = { cap: effectiveCap, hasDisputedColumn: await this.#hasDisputedColumn() }
 
 			const suffixAnswer = await probeLeadingLetterSuffix(
-				this.#runner,
+				runner,
 				scopes,
 				validPlaceIDs,
 				tables,
@@ -520,11 +572,13 @@ export class AddressKeyLookup {
 
 			if (suffixAnswer) return suffixAnswer
 
+			if (budget?.isSpent()) return null
+
 			const premisePrefixes = premiseDesignatorPrefixesFor(this.#locale, number)
 
 			if (premisePrefixes) {
 				const premiseAnswer = await probePremiseDesignatorNumbersInScope(
-					this.#runner,
+					runner,
 					scopes,
 					validPlaceIDs,
 					tables,
@@ -536,13 +590,15 @@ export class AddressKeyLookup {
 
 				if (premiseAnswer) return premiseAnswer
 			}
+
+			if (budget && !budget.allowFallbackPass()) return null
 		}
 
 		const hasDisputed = await this.#hasDisputedColumn()
 
 		if (query.postcode?.trim()) {
 			const edit1Outcome = await probeCorroboratedEdit1Postcode(
-				this.#runner,
+				runner,
 				this.#country,
 				query.postcode,
 				nonEmptyVariants,
@@ -554,11 +610,13 @@ export class AddressKeyLookup {
 			if (edit1Outcome.status === "hit") return edit1Outcome.answer
 
 			if (edit1Outcome.status === "ambiguous") return null
+
+			if (budget?.isSpent()) return null
 		}
 
 		if (query.subregion?.trim()) {
 			const subregionAnswer = await probeSubregionLevel(
-				this.#runner,
+				runner,
 				query.subregion,
 				nonEmptyVariants,
 				numberForms,
@@ -567,9 +625,11 @@ export class AddressKeyLookup {
 			)
 
 			if (subregionAnswer) return subregionAnswer
+
+			if (budget?.isSpent()) return null
 		}
 
-		return this.#probeRegionLevel(nonEmptyVariants, numberForms, effectiveCap)
+		return this.#probeRegionLevel(runner, budget, nonEmptyVariants, numberForms, effectiveCap)
 	}
 
 	/**
@@ -582,18 +642,21 @@ export class AddressKeyLookup {
 		scopeValue: string | null,
 		street: string,
 		number: string,
-		rowCap = MDU_ADDRESS_KEY_ROW_CAP
+		rowCap = MDU_ADDRESS_KEY_ROW_CAP,
+		budget?: WorkBudgetTracker
 	): Promise<AddressKeyHit[]> {
+		const { runner } = this.#metered(budget)
+
 		if (level === AddressKeyLevel.Postcode && scopeValue) {
-			return this.#scoped("key_postcode", level, scopeValue, street, number, rowCap)
+			return this.#scoped(runner, "key_postcode", level, scopeValue, street, number, rowCap)
 		}
 
 		if (level === AddressKeyLevel.Locality && scopeValue) {
-			return this.#scoped("key_locality", level, scopeValue, street, number, rowCap)
+			return this.#scoped(runner, "key_locality", level, scopeValue, street, number, rowCap)
 		}
 
 		if (level === AddressKeyLevel.Subregion && scopeValue) {
-			return this.#scoped("key_subregion", level, scopeValue, street, number, rowCap)
+			return this.#scoped(runner, "key_subregion", level, scopeValue, street, number, rowCap)
 		}
 
 		if (level === AddressKeyLevel.Place && scopeValue) {
@@ -601,6 +664,7 @@ export class AddressKeyLookup {
 
 			return Number.isSafeInteger(wofID) && wofID > 0
 				? this.#queryKeyRows(
+						runner,
 						`FROM key_place WHERE wof_id = ? AND street = ? AND number = ? LIMIT ${rowCap}`,
 						[wofID, street, number],
 						AddressKeyLevel.Place
@@ -609,6 +673,7 @@ export class AddressKeyLookup {
 		}
 
 		return this.#queryKeyRows(
+			runner,
 			`FROM key_region WHERE street = ? AND number = ? LIMIT ${rowCap}`,
 			[street, number],
 			AddressKeyLevel.Region
@@ -619,16 +684,21 @@ export class AddressKeyLookup {
 	 * Reports whether `lookup.db` holds at least one row in `key_locality` or `key_place`
 	 * for any of the queried locality names or Who's On First place IDs.
 	 */
-	async hasScopedRows(query: { localities?: readonly string[]; placeIDs?: readonly number[] }): Promise<boolean> {
+	async hasScopedRows(query: {
+		localities?: readonly string[]
+		placeIDs?: readonly number[]
+		budget?: WorkBudgetTracker
+	}): Promise<boolean> {
+		const { runner } = this.#metered(query.budget)
+
 		for (const locality of query.localities ?? []) {
 			const key = normalizeLocalityForKeyLocale(locality, this.#locale)
 
 			if (!key) continue
 
-			const rows = await this.#runner.query<{ hit: number }>(
-				"SELECT 1 AS hit FROM key_locality WHERE scope = ? LIMIT 1",
-				[key]
-			)
+			const rows = await runner.query<{ hit: number }>("SELECT 1 AS hit FROM key_locality WHERE scope = ? LIMIT 1", [
+				key,
+			])
 
 			if (rows.length) return true
 		}
@@ -640,10 +710,9 @@ export class AddressKeyLookup {
 
 			if (tables.has("key_place")) {
 				for (const wofID of validPlaceIDs) {
-					const rows = await this.#runner.query<{ hit: number }>(
-						"SELECT 1 AS hit FROM key_place WHERE wof_id = ? LIMIT 1",
-						[wofID]
-					)
+					const rows = await runner.query<{ hit: number }>("SELECT 1 AS hit FROM key_place WHERE wof_id = ? LIMIT 1", [
+						wofID,
+					])
 
 					if (rows.length) return true
 				}
@@ -663,14 +732,17 @@ export class AddressKeyLookup {
 		localities: readonly string[],
 		street: string,
 		number: string,
-		rowCap = this.#cap
+		rowCap = this.#cap,
+		budget?: WorkBudgetTracker
 	): Promise<AddressKeyHit[]> {
+		const { runner } = this.#metered(budget)
+
 		for (const locality of localities) {
 			const key = normalizeLocalityForKeyLocale(locality, this.#locale)
 
 			if (!key) continue
 
-			const hits = await this.#scoped("key_locality", AddressKeyLevel.Locality, key, street, number, rowCap)
+			const hits = await this.#scoped(runner, "key_locality", AddressKeyLevel.Locality, key, street, number, rowCap)
 
 			if (hits.length) return hits
 		}
@@ -688,13 +760,14 @@ export class AddressKeyLookup {
 	/**
 	 * Reports whether `key_postcode` contains at least one row for the normalized postcode key.
 	 */
-	async hasPostcodeRows(postcodeKey: string): Promise<boolean> {
+	async hasPostcodeRows(postcodeKey: string, budget?: WorkBudgetTracker): Promise<boolean> {
 		if (!postcodeKey) return false
 
-		const rows = await this.#runner.query<{ hit: number }>(
-			"SELECT 1 AS hit FROM key_postcode WHERE scope = ? LIMIT 1",
-			[postcodeKey]
-		)
+		const { runner } = this.#metered(budget)
+
+		const rows = await runner.query<{ hit: number }>("SELECT 1 AS hit FROM key_postcode WHERE scope = ? LIMIT 1", [
+			postcodeKey,
+		])
 
 		return rows.length > 0
 	}
@@ -710,164 +783,21 @@ export class AddressKeyLookup {
 		postcode?: string | null
 		localities?: readonly string[]
 		placeIDs?: readonly number[]
+		budget?: WorkBudgetTracker
 	}): Promise<AddressStreetHit | null> {
-		const postcodeRaw = query.postcode?.trim() || null
-		const postcode = postcodeRaw ? addressPostcodeKey(this.#country, postcodeRaw) : ""
+		const { runner, budget } = this.#metered(query.budget)
 
-		const localities = (query.localities ?? [])
-			.map((locality) => normalizeLocalityForKeyLocale(locality, this.#locale))
-			.filter((key) => key.length > 0)
-
-		const placeIDs = (query.placeIDs ?? []).filter((id) => Number.isSafeInteger(id) && id > 0)
-
-		if (!postcode && !localities.length && !placeIDs.length) return null
-
-		const tables = await this.#optionalTables()
-		const surfaceLocale = streetLocaleForSurface(query.street, this.#locale)
-		const variants = streetKeyVariants(query.street, surfaceLocale).filter((key) => key.length > 0)
-
-		if (!variants.length) return null
-
-		if (postcode && tables.has("street_postcode")) {
-			const postcodeHit = await this.#findStreetInTable(
-				"street_postcode",
-				"street_alias_postcode",
-				AddressKeyLevel.Postcode,
-				[postcode],
-				{
-					street: query.street,
-					surfaceLocale,
-					variants,
-					tables,
-				}
-			)
-
-			if (postcodeHit) return postcodeHit
-		}
-
-		const postcodeUnfollowed = postcodeRaw != null ? { postcodeUnfollowed: true as const } : {}
-
-		if (localities.length && tables.has("street_locality")) {
-			const hit = await this.#findStreetInTable(
-				"street_locality",
-				"street_alias_locality",
-				AddressKeyLevel.Locality,
-				localities,
-				{ street: query.street, surfaceLocale, variants, tables }
-			)
-
-			if (hit) return { ...hit, ...postcodeUnfollowed }
-		}
-
-		if (placeIDs.length && tables.has("street_place")) {
-			for (const wofID of placeIDs) {
-				const scope = String(wofID)
-
-				for (let index = 0; index < variants.length; index++) {
-					const street = variants[index]!
-					const [row] = await this.#runner.query<StreetAggregateRow>(SELECT_STREET("street_place"), [scope, street])
-
-					if (row && Number(row.points) > 0) {
-						return {
-							...toStreetHit(row, AddressKeyLevel.Place, street),
-							streetMatch: index === 0 ? "written" : "respelled",
-							...postcodeUnfollowed,
-						}
-					}
-				}
-			}
-		}
-
-		return null
-	}
-
-	async #findStreetInTable(
-		streetTable: "street_postcode" | "street_locality",
-		aliasTable: "street_alias_postcode" | "street_alias_locality",
-		level: typeof AddressKeyLevel.Postcode | typeof AddressKeyLevel.Locality,
-		scopeValues: readonly string[],
-		context: {
-			street: string
-			surfaceLocale: StreetLocale
-			variants: readonly string[]
-			tables: ReadonlySet<string>
-		}
-	): Promise<AddressStreetHit | null> {
-		const rules = streetKeyRulesOf(context.surfaceLocale)
-		const canon = canonicalStreetKey(context.street, context.surfaceLocale)
-		const getAliasColumns = () => this.#aliasColumns()
-
-		for (const scope of scopeValues) {
-			for (let index = 0; index < context.variants.length; index++) {
-				const street = context.variants[index]!
-				const [row] = await this.#runner.query<StreetAggregateRow>(SELECT_STREET(streetTable), [scope, street])
-
-				if (row && Number(row.points) > 0) {
-					return { ...toStreetHit(row, level, street), streetMatch: index === 0 ? "written" : "respelled" }
-				}
-			}
-
-			if (canon.key && context.tables.has(aliasTable)) {
-				const aliasColumns = await this.#aliasColumns()
-				const scopeAliasCols = aliasColumns.get(aliasTable)
-
-				const aliasRows = await this.#runner.query<StreetAliasRow>(
-					`SELECT ${aliasSelectList("street", scopeAliasCols)} FROM ${aliasTable} WHERE scope = ? AND street_canon = ?`,
-					[scope, canon.key]
-				)
-
-				for (const aliasRow of orderActiveAliasesFirst(aliasRows)) {
-					const [row] = await this.#runner.query<StreetAggregateRow>(SELECT_STREET(streetTable), [
-						scope,
-						aliasRow.street,
-					])
-
-					if (row && Number(row.points) > 0) {
-						return {
-							...toStreetHit(row, level, aliasRow.street),
-							streetMatch: "canonical-alias",
-							...aliasLifecycleMetadata(aliasRow),
-						}
-					}
-				}
-			}
-
-			if (rules.englishRespellings) {
-				const directionalHit = await findSingleDirectionalStreet(
-					this.#runner,
-					streetTable,
-					level,
-					scope,
-					context.variants
-				)
-
-				if (directionalHit) return directionalHit
-			}
-
-			if (canon.key && canon.thoroughfareClass === null && canon.core.length >= MIN_BARE_CORE_LENGTH) {
-				const coreTable = level === AddressKeyLevel.Postcode ? "street_core_postcode" : "street_core_locality"
-				const skelTable = level === AddressKeyLevel.Postcode ? "street_skel_postcode" : "street_skel_locality"
-
-				const bareCoreOutcome = await findSingleBareCoreStreet(this.#runner, {
-					streetTable,
-					aliasTable,
-					coreTable,
-					skelTable,
-					level,
-					scope,
-					canon,
-					surfaceLocale: context.surfaceLocale,
-					tables: context.tables,
-					getAliasColumns,
-				})
-
-				if (bareCoreOutcome.status === "hit") return bareCoreOutcome.hit
-
-				if (bareCoreOutcome.status === "ambiguous") return null
-			}
-		}
-
-		return null
+		return findStreetInKeyTables(
+			{
+				runner,
+				budget,
+				country: this.#country,
+				locale: this.#locale,
+				tables: await this.#optionalTables(),
+				getAliasColumns: () => this.#aliasColumns(),
+			},
+			query
+		)
 	}
 
 	#aliasScopes(query: AddressKeyQuery): AliasScopeTarget[] {
@@ -907,6 +837,7 @@ export class AddressKeyLookup {
 	}
 
 	async #probeScopedNumberForms(
+		runner: AddressStatementRunner,
 		table: "key_postcode" | "key_locality",
 		level: AddressKeyLevel,
 		scope: string,
@@ -915,7 +846,7 @@ export class AddressKeyLookup {
 		cap: number
 	): Promise<Omit<AddressKeyAnswer, "matchedStreet" | "streetMatch"> | null> {
 		for (const form of houseNumberForms(number, this.#locale)) {
-			const hits = await this.#scoped(table, level, scope, street, form.number, cap)
+			const hits = await this.#scoped(runner, table, level, scope, street, form.number, cap)
 
 			if (hits.length) {
 				return { level, scopeValue: scope, hits, matchedNumber: form.number, numberMatch: form.match }
@@ -926,6 +857,8 @@ export class AddressKeyLookup {
 	}
 
 	async #stepOneScopedLadder(
+		runner: AddressStatementRunner,
+		budget: WorkBudgetTracker | null,
 		query: AddressKeyQuery,
 		variants: ReadonlyArray<{ street: string; streetMatch: StreetMatchKind }>,
 		numberForms: ReadonlyArray<{ number: string; match: AddressKeyAnswer["numberMatch"] }>,
@@ -951,7 +884,13 @@ export class AddressKeyLookup {
 		for (const level of levels) {
 			for (const { street, streetMatch } of variants) {
 				for (const form of numberForms) {
-					const probed = await this.#probeLevel(level, street, form.number, scope, cap)
+					if (budget?.isSpent()) {
+						budget.allowQuery()
+
+						return null
+					}
+
+					const probed = await this.#probeLevel(runner, level, street, form.number, scope, cap)
 
 					if (probed.hits.length) {
 						return {
@@ -972,6 +911,8 @@ export class AddressKeyLookup {
 	}
 
 	async #probeRegionLevel(
+		runner: AddressStatementRunner,
+		budget: WorkBudgetTracker | null,
 		variants: ReadonlyArray<{ street: string; streetMatch: StreetMatchKind }>,
 		numberForms: ReadonlyArray<{ number: string; match: AddressKeyAnswer["numberMatch"] }>,
 		cap: number
@@ -980,7 +921,13 @@ export class AddressKeyLookup {
 
 		for (const { street, streetMatch } of variants) {
 			for (const form of numberForms) {
-				const probed = await this.#probeLevel(AddressKeyLevel.Region, street, form.number, emptyScope, cap)
+				if (budget?.isSpent()) {
+					budget.allowQuery()
+
+					return null
+				}
+
+				const probed = await this.#probeLevel(runner, AddressKeyLevel.Region, street, form.number, emptyScope, cap)
 
 				if (probed.hits.length) {
 					return {
@@ -1000,6 +947,7 @@ export class AddressKeyLookup {
 	}
 
 	async #probeLevel(
+		runner: AddressStatementRunner,
 		level: AddressKeyLevel,
 		street: string,
 		number: string,
@@ -1008,21 +956,21 @@ export class AddressKeyLookup {
 	): Promise<{ hits: AddressKeyHit[]; scopeValue: string | null }> {
 		if (level === AddressKeyLevel.Postcode) {
 			return {
-				hits: await this.#scoped("key_postcode", level, scope.postcode!, street, number, cap),
+				hits: await this.#scoped(runner, "key_postcode", level, scope.postcode!, street, number, cap),
 				scopeValue: scope.postcode!,
 			}
 		}
 
 		if (level === AddressKeyLevel.Subregion) {
 			return {
-				hits: await this.#scoped("key_subregion", level, scope.subregion, street, number, cap),
+				hits: await this.#scoped(runner, "key_subregion", level, scope.subregion, street, number, cap),
 				scopeValue: scope.subregion,
 			}
 		}
 
 		if (level === AddressKeyLevel.Locality) {
 			for (const key of scope.localityKeys) {
-				const hits = await this.#scoped("key_locality", level, key, street, number, cap)
+				const hits = await this.#scoped(runner, "key_locality", level, key, street, number, cap)
 
 				if (hits.length) return { hits, scopeValue: key }
 			}
@@ -1033,6 +981,7 @@ export class AddressKeyLookup {
 		if (level === AddressKeyLevel.Place) {
 			for (const wofID of scope.placeIDs) {
 				const hits = await this.#queryKeyRows(
+					runner,
 					`FROM key_place WHERE wof_id = ? AND street = ? AND number = ? LIMIT ${cap}`,
 					[wofID, street, number],
 					AddressKeyLevel.Place
@@ -1046,6 +995,7 @@ export class AddressKeyLookup {
 
 		return {
 			hits: await this.#queryKeyRows(
+				runner,
 				`FROM key_region WHERE street = ? AND number = ? LIMIT ${cap}`,
 				[street, number],
 				AddressKeyLevel.Region
@@ -1055,17 +1005,19 @@ export class AddressKeyLookup {
 	}
 
 	async #queryKeyRows(
+		runner: AddressStatementRunner,
 		sql: string,
 		params: readonly (string | number)[],
 		level: AddressKeyLevel
 	): Promise<AddressKeyHit[]> {
 		const cols = keyRowSelectColumns(await this.#hasDisputedColumn())
-		const rows = await this.#runner.query<KeyRow>(`SELECT ${cols} ${sql}`, params)
+		const rows = await runner.query<KeyRow>(`SELECT ${cols} ${sql}`, params)
 
 		return rows.map((row) => toKeyHit(row, level))
 	}
 
 	#scoped(
+		runner: AddressStatementRunner,
 		table: "key_postcode" | "key_locality" | "key_subregion",
 		level: AddressKeyLevel,
 		scope: string,
@@ -1074,6 +1026,7 @@ export class AddressKeyLookup {
 		cap = this.#cap
 	): Promise<AddressKeyHit[]> {
 		return this.#queryKeyRows(
+			runner,
 			`FROM ${table} WHERE scope = ? AND street = ? AND number = ? LIMIT ${cap}`,
 			[scope, street, number],
 			level

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { R2Bucket } from "@cloudflare/workers-types"
+import { WORK_BUDGET_WORKER_DEFAULT, WorkBudgetTracker } from "@mailwoman/core/resolver/work-budget"
 import { env } from "cloudflare:workers"
 import { beforeAll, describe, expect, test } from "vitest"
 
@@ -222,5 +223,73 @@ describe("openR2Database", () => {
 		expect(peakGets).toBeGreaterThan(1)
 		// Each cold chunk offset should be fetched at most once across the 4 parallel queries.
 		expect(new Set(requestedOffsets).size).toBe(requestedOffsets.length)
+	})
+
+	test("charges uncached R2 range reads against WorkBudgetTracker, stops cleanly at cap, and bills cache hits zero", async () => {
+		const cache = new R2DatabaseCache(KEY, { chunkSize: 4096 })
+
+		// Tight range-fetch cap stops cold full-table scan without throwing.
+		const tightBudget = new WorkBudgetTracker({
+			maxQueries: 24,
+			maxRowsScanned: 10_000,
+			maxRangeFetches: 1,
+			maxFallbackPasses: 4,
+		})
+
+		const cappedDB = await openR2Database(env.PUBLIC_BUCKET, KEY, {
+			chunkSize: 4096,
+			cache,
+			budget: tightBudget,
+		})
+
+		const truncatedRows = await cappedDB.query<{ rows: number }>("SELECT count(*) AS rows FROM padding")
+
+		expect(truncatedRows).toEqual([])
+		expect(tightBudget.snapshot().rangeFetches).toBe(1)
+		expect(tightBudget.snapshot().budgetTruncated).toBe(true)
+		expect(cache.stats().requests).toBe(1)
+
+		// Warm the chunk cache under WORK_BUDGET_WORKER_DEFAULT with zero truncation.
+		const workerBudget = new WorkBudgetTracker(WORK_BUDGET_WORKER_DEFAULT)
+
+		const warmDB = await openR2Database(env.PUBLIC_BUCKET, KEY, {
+			chunkSize: 4096,
+			cache,
+			budget: workerBudget,
+		})
+
+		const warmRows = await warmDB.query<{ spr_id: number }>(
+			"SELECT spr_id FROM candidate WHERE name_key = ? ORDER BY spr_id",
+			["springfield"]
+		)
+
+		expect(warmRows.map((row) => row.spr_id)).toEqual([85_940_195, 85_950_393, 85_971_363])
+		expect(workerBudget.snapshot().budgetTruncated).toBe(false)
+
+		const requestsAfterWarm = cache.stats().requests
+
+		// Cached query succeeds even with maxRangeFetches = 0 (cache hits cost 0 range fetches).
+		const zeroRangeBudget = new WorkBudgetTracker({
+			maxQueries: 24,
+			maxRowsScanned: 10_000,
+			maxRangeFetches: 0,
+			maxFallbackPasses: 4,
+		})
+
+		const cachedDB = await openR2Database(env.PUBLIC_BUCKET, KEY, {
+			chunkSize: 4096,
+			cache,
+			budget: zeroRangeBudget,
+		})
+
+		const cachedRows = await cachedDB.query<{ spr_id: number }>(
+			"SELECT spr_id FROM candidate WHERE name_key = ? ORDER BY spr_id",
+			["springfield"]
+		)
+
+		expect(cachedRows.map((row) => row.spr_id)).toEqual([85_940_195, 85_950_393, 85_971_363])
+		expect(zeroRangeBudget.snapshot().rangeFetches).toBe(0)
+		expect(zeroRangeBudget.snapshot().budgetTruncated).toBe(false)
+		expect(cache.stats().requests).toBe(requestsAfterWarm)
 	})
 })
