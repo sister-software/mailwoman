@@ -1,0 +1,35 @@
+{
+	"$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+	"name": "io.github.sister-software/mailwoman",
+	"title": "Mailwoman",
+	"description": "Offline address parsing, geocoding, POI search, spatial aggregation, and OverpassQL export.",
+	"websiteUrl": "https://mailwoman.post/guides/use-mcp",
+	"repository": {
+		"url": "https://github.com/sister-software/mailwoman",
+		"source": "github",
+		"id": "879072703",
+		"subfolder": "packages/mcp"
+	},
+	"version": "13.1.0",
+	"packages": [
+		{
+			"registryType": "npm",
+			"registryBaseUrl": "https://registry.npmjs.org",
+			"identifier": "@mailwoman/mcp",
+			"version": "13.1.0",
+			"runtimeHint": "npx",
+			"transport": {
+				"type": "stdio"
+			},
+			"environmentVariables": [
+				{
+					"name": "MAILWOMAN_DATA_ROOT",
+					"description": "Directory containing local Mailwoman SQLite databases (gazetteer, POI, and admin layers).",
+					"format": "filepath",
+					"isRequired": false,
+					"isSecret": false
+				}
+			]
+		}
+	]
+}
