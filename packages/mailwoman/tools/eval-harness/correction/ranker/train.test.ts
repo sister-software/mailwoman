@@ -1,9 +1,25 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { LEARNED_RANKER_FEATURE_SCHEMA_VERSION } from "@mailwoman/resolver/ranking/learned-ranker"
+import type { GeocodeResult } from "@mailwoman/core/geocode"
+import {
+	buildBIOEndMask,
+	buildBIOStartMask,
+	buildBIOTransitionMask,
+	STAGE3_BIO_LABELS,
+	viterbi,
+} from "@mailwoman/neural"
+import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
+import {
+	LEARNED_RANKER_ARTIFACT_VERSION,
+	LEARNED_RANKER_FEATURE_NAMES,
+	LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
+	type LearnedCandidateRankerArtifact,
+} from "@mailwoman/resolver/ranking/learned-ranker"
 import { describe, expect, it } from "vitest"
 
+import { runLearnedCorrectionRouting } from "#geocode/correction/learned-routing"
+import { extractGeocodeResult } from "#geocode/result"
 import {
 	buildRankerTrainingMatrix,
 	extractCandidateListExample,
@@ -393,7 +409,7 @@ describe("correction/ranker train + calibrate + evaluate", () => {
 		const matrix = buildRankerTrainingMatrix([skippedAddressPoint, b1Example])
 
 		expect(matrix.queryCount).toBe(1)
-		expect(matrix.X[0]).toHaveLength(23)
+		expect(matrix.X[0]).toHaveLength(25)
 
 		const trained = trainAndCalibrateRanker(
 			[...makeSyntheticExamples("tr", 40), skippedAddressPoint],
@@ -406,8 +422,180 @@ describe("correction/ranker train + calibrate + evaluate", () => {
 		)
 
 		expect(trained.artifact.featureSchemaVersion).toBe(LEARNED_RANKER_FEATURE_SCHEMA_VERSION)
-		expect(trained.artifact.featureNames).toHaveLength(23)
+		expect(trained.artifact.featureNames).toHaveLength(25)
 		expect(trained.trainStats.queryCount).toBe(40)
 		expect(trained.calibrationReport.calibrationQueryCount).toBe(30)
+	})
+
+	it("computes identical constrainedDecodeGap and hasConstrainedDecodeSignal in offline extraction and live serving", async () => {
+		const labels: readonly string[] = STAGE3_BIO_LABELS
+		const tokens = ["123", "Paris", "St", "London"]
+
+		const emissions = (
+			[
+				["B-house_number", 6],
+				["B-street", 5.2],
+				["B-street_suffix", 4.5],
+				["B-locality", 5.8],
+			] as const
+		).map(([label, score]) => {
+			const row = new Array<number>(labels.length).fill(-2)
+			row[labels.indexOf(label)] = score
+
+			return row
+		})
+
+		const viterbiInput = {
+			emissions,
+			transitions: buildBIOTransitionMask(labels),
+			startTransitions: buildBIOStartMask(labels),
+			endTransitions: buildBIOEndMask(labels),
+		}
+
+		const cachedViterbiDecodeState: CachedViterbiDecodeState = {
+			viterbiInput,
+			labels,
+			unconstrainedScore: viterbi(viterbiInput).score,
+			tokens,
+		}
+
+		const baseResult = extractGeocodeResult("123 Paris St London", { raw: "123 Paris St London", roots: [] })
+
+		const geocodeResult: GeocodeResult = {
+			...baseResult,
+			lat: 48.8566,
+			lon: 2.3522,
+			countryCode: "GB",
+			resolution_tier: "admin",
+			house_number: "123",
+			unit: null,
+			street: "Paris St",
+			locality: "London",
+			region: null,
+			postcode: null,
+			components: { house_number: "123", street: "Paris St", locality: "London" },
+			hierarchy: [],
+			candidates: [
+				{
+					name: "Paris",
+					tag: "locality",
+					value: "Paris",
+					placetype: "locality",
+					lat: 48.8566,
+					lon: 2.3522,
+					countryCode: "FR",
+					placeID: "wof:101751119",
+					score: 6,
+				},
+				{
+					name: "London",
+					tag: "locality",
+					value: "London",
+					placetype: "locality",
+					lat: 51.5074,
+					lon: -0.1278,
+					countryCode: "GB",
+					placeID: "wof:101750367",
+					score: 5.5,
+				},
+			],
+			intent_markers: [],
+		}
+
+		const evalCase: CorrectionEvalCase = {
+			caseID: "parity:constrained:1",
+			source: "synthetic",
+			input: geocodeResult.input,
+			country: "GB",
+			script: "Latin",
+			category: CorrectionCategory.Clean,
+			entityGroupID: "ent:parity:1",
+			linkedAliasGroupIDs: [],
+			acceptableRecordIDs: ["wof:101750367"],
+			expectAbstain: false,
+			acceptableFieldChanges: [],
+			expectedComponents: { street: "Paris St", locality: "London" },
+			addressKey: null,
+			atlas_searchable: AtlasSearchableStatus.Searchable,
+			atlasEvidence: null,
+			trainingExposure: TrainingExposureStatus.Unknown,
+			trainingExposureEvidence: null,
+			pinnedSplit: null,
+			notes: null,
+		}
+
+		const extracted = extractCandidateListExample(
+			evalCase,
+			geocodeResult,
+			{
+				wofRecord: null,
+				truthLat: 51.5074,
+				truthLon: -0.1278,
+				truthGeohash10: null,
+				coordinateToleranceM: 5000,
+				expectTier: null,
+				expectPlaceName: "London",
+				defaultCountry: "GB",
+				allowedAddressLayerInstalled: true,
+				nearbyAddressRecordFound: null,
+				expectedScopeInCandidateDB: true,
+			},
+			[],
+			{ cachedViterbiDecodeState }
+		)
+
+		const stubArtifact: LearnedCandidateRankerArtifact = {
+			version: LEARNED_RANKER_ARTIFACT_VERSION,
+			featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
+			featureNames: [...LEARNED_RANKER_FEATURE_NAMES],
+			model: { base: 0, lr: 1, trees: [{ f: 23, thr: -1, lo: { leaf: -2 }, hi: { leaf: 2 } }] },
+			calibrator: { xs: [0, 0.5, 1], ys: [0, 0.6, 0.99] },
+			fixThreshold: 0.85,
+			confirmThreshold: 0.4,
+			provenance: {
+				trainedAt: "2026-12-22T00:00:00.000Z",
+				trainSplitSHA256: "a".repeat(64),
+				calibrationSplitSHA256: "b".repeat(64),
+				trainQueryCount: 10,
+				trainRowCount: 30,
+				calibrationQueryCount: 10,
+				retrieverVersion: null,
+				quantizationMode: "none",
+				zeroODbLAttested: true,
+				excludedSources: ["openstreetmap"],
+				calibrationECE: 0.01,
+				calibrationBrier: 0.01,
+				lockedPrecisionAtFixThreshold: 0.99,
+				targetFixPrecision: 0.98,
+			},
+		}
+
+		const servingOutcome = await runLearnedCorrectionRouting(
+			structuredClone(geocodeResult),
+			{ raw: geocodeResult.input, roots: [] },
+			{
+				learnedRanker: true,
+				learnedRankerArtifact: stubArtifact,
+				cachedViterbiDecodeState,
+			}
+		)
+
+		expect(extracted.candidates).toHaveLength(2)
+		expect(servingOutcome.rankerCandidates).toHaveLength(2)
+		expect(extracted.candidates[0]?.hasConstrainedDecodeSignal).toBe(true)
+		expect(extracted.candidates[1]?.hasConstrainedDecodeSignal).toBe(true)
+		// Swapped candidate ("Paris" as locality while parsed as street) has a negative gap; "London" agrees (0).
+		expect(extracted.candidates[0]?.constrainedDecodeGap).toBeLessThan(0)
+		expect(extracted.candidates[1]?.constrainedDecodeGap).toBe(0)
+		expect(servingOutcome.rankerCandidates[0]?.constrainedDecodeGap).toBe(extracted.candidates[0]?.constrainedDecodeGap)
+		expect(servingOutcome.rankerCandidates[1]?.constrainedDecodeGap).toBe(extracted.candidates[1]?.constrainedDecodeGap)
+
+		expect(servingOutcome.rankerCandidates[0]?.hasConstrainedDecodeSignal).toBe(
+			extracted.candidates[0]?.hasConstrainedDecodeSignal
+		)
+
+		expect(servingOutcome.rankerCandidates[1]?.hasConstrainedDecodeSignal).toBe(
+			extracted.candidates[1]?.hasConstrainedDecodeSignal
+		)
 	})
 })

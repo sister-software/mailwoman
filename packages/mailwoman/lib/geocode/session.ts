@@ -38,6 +38,7 @@ import { CommandError } from "@mailwoman/core/scripting/command"
 import { OUTCOME_VOCABULARY } from "@mailwoman/gazetteer/whosonfirst/outcomes/vocabulary"
 import { ConsoleLogger } from "@mailwoman/logger"
 import type { NeuralParseTrace } from "@mailwoman/neural"
+import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
 import type { QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 import { createWOFResolver } from "@mailwoman/resolver"
 import {
@@ -330,6 +331,13 @@ export interface GeocodeRequestOptions extends OutcomeOptions {
 	learnedRoutingTelemetry?: LearnedRoutingTelemetry
 
 	/**
+	 * Receives the parse's cached Viterbi objective and unconstrained score for constrained decoding.
+	 *
+	 * Stays strictly internal and is never serialized into public `GeocodeResult` JSON.
+	 */
+	onViterbiDecodeState?: (state: CachedViterbiDecodeState) => void
+
+	/**
 	 * Cancels the request.
 	 *
 	 * The geocode rejects with the signal's reason before its next stage starts,
@@ -540,6 +548,63 @@ function parseBiasPoints(raw: string | null): NonNullable<GeocodeDeps["bias"]> {
 			return { lat: lat!, lon: lon!, ...(w ? { weight: Number(w) } : {}) }
 		})
 		.toArray()
+}
+
+function attachSessionParseCallbacks(
+	requestParseDeps: GeocodeSessionParseDeps,
+	hooks: {
+		readonly onQueryShape?: (shape: QueryShape) => void
+		readonly onViterbiDecodeState?: (state: CachedViterbiDecodeState) => void
+	}
+): GeocodeSessionParseDeps & {
+	onQueryShape?: (shape: QueryShape) => void
+	onViterbiDecodeState?: (state: CachedViterbiDecodeState) => void
+} {
+	if (!hooks.onQueryShape && !hooks.onViterbiDecodeState) return requestParseDeps
+
+	return {
+		...requestParseDeps,
+		...(hooks.onQueryShape ? { onQueryShape: hooks.onQueryShape } : {}),
+		...(hooks.onViterbiDecodeState ? { onViterbiDecodeState: hooks.onViterbiDecodeState } : {}),
+	}
+}
+
+function buildRequestLearnedDeps(
+	request: GeocodeRequestOptions,
+	options: GeocodeSessionOptions,
+	learnedRankerArtifact: LearnedCandidateRankerArtifact | null,
+	capturedViterbiDecodeState: CachedViterbiDecodeState | null
+): Pick<
+	GeocodeDeps,
+	| "learnedRanker"
+	| "neuralSpanRetrieval"
+	| "corruptionHeadRouting"
+	| "cachedViterbiDecodeState"
+	| "learnedRankerArtifact"
+	| "spanEmbedRetriever"
+	| "sharedRetrievalCache"
+	| "allowedScripts"
+	| "isPrivateOrBYODQuery"
+	| "onLearnedRoutingDiagnostic"
+	| "learnedRoutingTelemetry"
+> {
+	const rankerArtifact = request.learnedRankerArtifact ?? learnedRankerArtifact
+	const spanRetriever = request.spanEmbedRetriever ?? options.spanEmbedRetriever
+	const retrievalCache = request.sharedRetrievalCache ?? options.sharedRetrievalCache
+
+	return {
+		learnedRanker: request.learnedRanker ?? options.learnedRanker,
+		neuralSpanRetrieval: request.neuralSpanRetrieval ?? options.neuralSpanRetrieval,
+		corruptionHeadRouting: request.corruptionHeadRouting ?? options.corruptionHeadRouting,
+		...(capturedViterbiDecodeState != null ? { cachedViterbiDecodeState: capturedViterbiDecodeState } : {}),
+		...(rankerArtifact != null ? { learnedRankerArtifact: rankerArtifact } : {}),
+		...(spanRetriever != null ? { spanEmbedRetriever: spanRetriever } : {}),
+		...(retrievalCache != null ? { sharedRetrievalCache: retrievalCache } : {}),
+		...(request.allowedScripts != null ? { allowedScripts: request.allowedScripts } : {}),
+		...(request.isPrivateOrBYODQuery === true ? { isPrivateOrBYODQuery: true } : {}),
+		...(request.onLearnedRoutingDiagnostic ? { onLearnedRoutingDiagnostic: request.onLearnedRoutingDiagnostic } : {}),
+		...(request.learnedRoutingTelemetry ? { learnedRoutingTelemetry: request.learnedRoutingTelemetry } : {}),
+	}
 }
 
 /**
@@ -780,21 +845,28 @@ export async function createGeocodeSession(
 		})
 
 		let capturedShape: QueryShape | null = null
+		let capturedViterbiDecodeState: CachedViterbiDecodeState | null = null
+		const effectiveLearnedRanker = request.learnedRanker ?? options.learnedRanker
 
-		const parsedTree =
-			request.parsedTree ??
-			(await parseForGeocode(
-				input,
-				options.profile
-					? {
-							...requestParseDeps,
-							onQueryShape: (shape) => {
-								capturedShape = shape
-							},
-						}
-					: requestParseDeps,
-				context
-			))
+		const parseDepsWithHooks = attachSessionParseCallbacks(requestParseDeps, {
+			...(options.profile
+				? {
+						onQueryShape: (shape) => {
+							capturedShape = shape
+						},
+					}
+				: {}),
+			...(effectiveLearnedRanker || request.onViterbiDecodeState != null
+				? {
+						onViterbiDecodeState: (state) => {
+							capturedViterbiDecodeState = state
+							request.onViterbiDecodeState?.(state)
+						},
+					}
+				: {}),
+		})
+
+		const parsedTree = request.parsedTree ?? (await parseForGeocode(input, parseDepsWithHooks, context))
 
 		const parsedAt = performance.now()
 
@@ -872,24 +944,7 @@ export async function createGeocodeSession(
 				sourceOrder: excludeOSM ? SOURCE_ORDER.RegistersFirst : options.sourceOrder,
 				corroborateSources: excludeOSM ? false : options.corroborateSources,
 				allowOSMStandardization,
-				learnedRanker: request.learnedRanker ?? options.learnedRanker,
-				neuralSpanRetrieval: request.neuralSpanRetrieval ?? options.neuralSpanRetrieval,
-				corruptionHeadRouting: request.corruptionHeadRouting ?? options.corruptionHeadRouting,
-				...((request.learnedRankerArtifact ?? learnedRankerArtifact) != null
-					? { learnedRankerArtifact: request.learnedRankerArtifact ?? learnedRankerArtifact }
-					: {}),
-				...((request.spanEmbedRetriever ?? options.spanEmbedRetriever) != null
-					? { spanEmbedRetriever: request.spanEmbedRetriever ?? options.spanEmbedRetriever }
-					: {}),
-				...((request.sharedRetrievalCache ?? options.sharedRetrievalCache) != null
-					? { sharedRetrievalCache: request.sharedRetrievalCache ?? options.sharedRetrievalCache }
-					: {}),
-				...(request.allowedScripts != null ? { allowedScripts: request.allowedScripts } : {}),
-				...(request.isPrivateOrBYODQuery === true ? { isPrivateOrBYODQuery: true } : {}),
-				...(request.onLearnedRoutingDiagnostic
-					? { onLearnedRoutingDiagnostic: request.onLearnedRoutingDiagnostic }
-					: {}),
-				...(request.learnedRoutingTelemetry ? { learnedRoutingTelemetry: request.learnedRoutingTelemetry } : {}),
+				...buildRequestLearnedDeps(request, options, learnedRankerArtifact, capturedViterbiDecodeState),
 
 				...(designationRoute ? { authorityDesignationRoute: designationRoute } : {}),
 

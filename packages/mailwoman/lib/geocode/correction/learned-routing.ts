@@ -15,6 +15,7 @@
 
 import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
 import { type GeocodeResult, StandardizationAction } from "@mailwoman/core/geocode"
+import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
 import {
 	CORRUPTION_CLASS_NAMES,
 	isCorruptionErrorClass,
@@ -41,9 +42,11 @@ import {
 
 import {
 	applyLearnedCandidateOrderingToResult,
+	attachConstrainedDecodeSignals,
 	buildQuerySpanForRetrieval,
 	buildRankerCandidatesFromResult,
 	buildRankerQuerySpan,
+	buildVetoRankerQuery,
 	computeHasUnresolvedPremise,
 	extractCanonicalDirectional,
 	extractCountryFromScopeKey,
@@ -52,9 +55,11 @@ import {
 	mergeLearnedRoutingTelemetry,
 	normalizeHouseNumberToken,
 	normalizeUnitToken,
+	OPPOSITE_DIRECTIONALS,
 	resolveEffectiveAllowedScripts,
 	retrieveSpanCandidates,
 	shouldConsultRankerForResult,
+	sourceMapForRankerCandidates,
 } from "#geocode/correction/learned-routing/helpers"
 import { attachStandardizedProjection } from "#geocode/result/standardized"
 import type { StandardizedRankerDecision } from "#geocode/result/standardized/suggestions"
@@ -231,20 +236,6 @@ export class ScopedRBQ1IndexMap implements LearnedSpanRetriever {
 }
 
 /**
- * Opposite directional pairs that embedding similarity or GBDT ranker scores may never override.
- */
-const OPPOSITE_DIRECTIONALS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
-	["north", new Set(["south", "southeast", "southwest"])],
-	["south", new Set(["north", "northeast", "northwest"])],
-	["east", new Set(["west", "northwest", "southwest"])],
-	["west", new Set(["east", "northeast", "southeast"])],
-	["northeast", new Set(["southwest", "south", "west"])],
-	["southwest", new Set(["northeast", "north", "east"])],
-	["northwest", new Set(["southeast", "south", "east"])],
-	["southeast", new Set(["northwest", "north", "west"])],
-])
-
-/**
  * Result of inspecting the parser's `CORRUPTION` head logits for routing.
  *
  * `authorizesMutation` stays `false` because corruption flags never mutate fields.
@@ -349,6 +340,7 @@ export interface LearnedRoutingTelemetry {
 	spanEmbedCalls: number
 	rabitqBlobReads: number
 	detailDBReads: number
+	constrainedDecodeCalls?: number
 	degradedFromRaBitQError: boolean
 	privacyBypassedSharedCache: boolean
 	hardInvariantBlocks: number
@@ -366,6 +358,7 @@ export interface LearnedCorrectionRoutingOptions {
 	readonly learnedRankerArtifact?: LearnedCandidateRankerArtifact | null
 	readonly spanEmbedRetriever?: LearnedSpanRetriever | null
 	readonly sharedRetrievalCache?: SharedRetrievalCache | null
+	readonly cachedViterbiDecodeState?: CachedViterbiDecodeState | null
 	readonly corruptionLogits?: readonly (readonly number[])[] | null
 	readonly corruptionClasses?: readonly string[]
 	readonly corruptionThreshold?: number
@@ -646,6 +639,7 @@ export function createLearnedRoutingTelemetry(): LearnedRoutingTelemetry {
 		spanEmbedCalls: 0,
 		rabitqBlobReads: 0,
 		detailDBReads: 0,
+		constrainedDecodeCalls: 0,
 		degradedFromRaBitQError: false,
 		privacyBypassedSharedCache: false,
 		hardInvariantBlocks: 0,
@@ -833,6 +827,15 @@ export async function runLearnedCorrectionRouting(
 		rankerCandidates = built.candidates
 
 		if (shouldConsultRankerForResult(result, rankerCandidates)) {
+			if (options.cachedViterbiDecodeState != null) {
+				rankerCandidates = attachConstrainedDecodeSignals(rankerCandidates, {
+					cachedViterbiDecodeState: options.cachedViterbiDecodeState,
+					resultCandidates: result.candidates,
+					retrievedCandidates: admissibleRetrieved,
+					telemetry,
+				})
+			}
+
 			const isPremiseCandidateSpace = hasPremiseRankerCandidates(rankerCandidates)
 
 			const queryCtx: RankerQueryContext = {
@@ -911,6 +914,10 @@ export interface LearnedDeps {
 	 */
 	sharedRetrievalCache?: SharedRetrievalCache | null
 	/**
+	 * Lightweight read-only handle to the parse's cached Viterbi objective and unconstrained score.
+	 */
+	cachedViterbiDecodeState?: CachedViterbiDecodeState | null
+	/**
 	 * Optional per-token `CORRUPTION` head logits when `corruptionHeadRouting: true`.
 	 */
 	corruptionLogits?: readonly (readonly number[])[] | null
@@ -969,6 +976,7 @@ async function runAppliedOptInLearnedCorrection(
 		...(deps.learnedRankerArtifact != null ? { learnedRankerArtifact: deps.learnedRankerArtifact } : {}),
 		...(deps.spanEmbedRetriever != null ? { spanEmbedRetriever: deps.spanEmbedRetriever } : {}),
 		...(deps.sharedRetrievalCache != null ? { sharedRetrievalCache: deps.sharedRetrievalCache } : {}),
+		...(deps.cachedViterbiDecodeState != null ? { cachedViterbiDecodeState: deps.cachedViterbiDecodeState } : {}),
 		...(deps.corruptionLogits != null ? { corruptionLogits: deps.corruptionLogits } : {}),
 		...(deps.allowedScripts != null ? { allowedScripts: deps.allowedScripts } : {}),
 		...(deps.isPrivateOrBYODQuery === true ? { isPrivateOrBYODQuery: true } : {}),
@@ -984,25 +992,11 @@ async function runAppliedOptInLearnedCorrection(
 		}
 	}
 
-	const sourceByID = new Map<string, string | null>()
-
-	for (const cand of result.candidates) {
-		const id = cand.placeID ?? `${cand.tag}:${cand.name}:${cand.countryCode ?? ""}`
-
-		sourceByID.set(id, cand.placeID?.startsWith("wof:") ? "whosonfirst" : null)
-	}
-
-	for (const hit of routing.retrievedCandidates) {
-		if (hit.source != null) {
-			sourceByID.set(hit.id, hit.source)
-		}
-	}
-
 	return {
 		rankerDecision: {
 			result: routing.rankerResult,
 			candidates: routing.rankerCandidates,
-			sourceByID,
+			sourceByID: sourceMapForRankerCandidates(result, routing.retrievedCandidates),
 		},
 		scriptBlocked: false,
 		detectedScript: routing.detectedScript,
@@ -1062,21 +1056,16 @@ export async function finalizeLearned(
 		switches.learnedRanker &&
 		deps.learnedRankerArtifact != null
 	) {
-		const { candidates, sourceByID } = buildRankerCandidatesFromResult(result, [], resolved)
+		const { candidates: rawCandidates, sourceByID } = buildRankerCandidatesFromResult(result, [], resolved)
 
-		if (shouldConsultRankerForResult(result, candidates)) {
-			const isPremiseCandidateSpace = hasPremiseRankerCandidates(candidates)
-			const querySpan = buildRankerQuerySpan(result, candidates)
+		if (shouldConsultRankerForResult(result, rawCandidates)) {
+			const candidates = attachConstrainedDecodeSignals(rawCandidates, {
+				cachedViterbiDecodeState: deps.cachedViterbiDecodeState,
+				resultCandidates: result.candidates,
+				...(activeTelemetry ? { telemetry: activeTelemetry } : {}),
+			})
 
-			const queryCtx: RankerQueryContext = {
-				text: querySpan,
-				countryScope: result.countryCode,
-				script: applied.detectedScript ?? detectRankerScript(result.input || querySpan),
-				postcode: result.postcode,
-				regionQualifier: result.region,
-				isStreet: isPremiseCandidateSpace,
-				hasUnresolvedPremise: computeHasUnresolvedPremise(result, candidates),
-			}
+			const queryCtx = buildVetoRankerQuery(result, candidates, applied.detectedScript, detectRankerScript)
 
 			if (activeTelemetry) {
 				activeTelemetry.gbdtRankerCalls += 1

@@ -10,6 +10,7 @@ import type { DecoderToken, OutcomeProbability } from "@mailwoman/core/decoder"
 import type { ChannelPins, InputMode } from "@mailwoman/core/pipeline"
 
 import type { SoftFeatureChannel } from "#channels/soft-features"
+import type { CachedViterbiDecodeState } from "#decode/constrained"
 import type { DecodeExplanation } from "#decode/explanation"
 import type { TokenizedPiece } from "#input/tokenizer"
 import type { PlacetypeCensusObservation } from "#placetype/pair-prior"
@@ -101,6 +102,10 @@ export interface DecodeOutput {
 	 * The outcome head's distribution, or `null` when the graph has no head.
 	 */
 	outcomeDistribution: readonly OutcomeProbability[] | null
+	/**
+	 * Lightweight read-only Viterbi objective snapshot captured when requested by `onViterbiDecodeState`.
+	 */
+	viterbiDecodeState?: CachedViterbiDecodeState
 	/**
 	 * The intermediates that a trace needs, present only when the decode ran with `trace` set.
 	 */
@@ -286,4 +291,11 @@ export interface NeuralParseTrace {
 	 * The final tokens, matching those `parse()` builds its tree from.
 	 */
 	tokens: DecoderToken[]
+}
+
+/**
+ * Builds a trace record for a prior with no probe path or census observations.
+ */
+export function untracedPrior(kind: TracePriorKind, applied: boolean): TracePrior {
+	return { kind, applied, probePath: null, census: null, censusProbedParents: null }
 }

@@ -5,7 +5,16 @@ import type { AddressTree } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import { repoRootPath } from "@mailwoman/core/paths"
 import type { AddressPointRecord, Resolver } from "@mailwoman/core/resolver"
+import { stringifyJSON } from "@mailwoman/core/values/json"
 import { trainGBT } from "@mailwoman/match/gbt"
+import {
+	buildBIOEndMask,
+	buildBIOStartMask,
+	buildBIOTransitionMask,
+	STAGE3_BIO_LABELS,
+	viterbi,
+} from "@mailwoman/neural"
+import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
 import { CORRUPTION_CLASS_NAMES, CorruptionClass } from "@mailwoman/neural/mwn1/corruption"
 import { buildRaBitQIndex, createRaBitQRotation, type RaBitQExpectedBinding } from "@mailwoman/neural/rabitq"
 import {
@@ -1422,5 +1431,152 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 		})
 
 		expect(computeHasUnresolvedPremise(localityOnly, candidates)).toBe(false)
+	})
+
+	it("skips constrained Viterbi scoring on exact matches and address_point skips while scoring non-exact candidates without mutating cached emissions", async () => {
+		const labels: readonly string[] = STAGE3_BIO_LABELS
+		const tokens = ["123", "Paris", "St", "London"]
+
+		const emissions = (
+			[
+				["B-house_number", 6],
+				["B-street", 5.2],
+				["B-street_suffix", 4.5],
+				["B-locality", 5.8],
+			] as const
+		).map(([label, score]) => {
+			const row = new Array<number>(labels.length).fill(-2)
+			row[labels.indexOf(label)] = score
+
+			return row
+		})
+
+		const emissionsSnapshot = emissions.map((row) => [...row])
+
+		const viterbiInput = {
+			emissions,
+			transitions: buildBIOTransitionMask(labels),
+			startTransitions: buildBIOStartMask(labels),
+			endTransitions: buildBIOEndMask(labels),
+		}
+
+		const cachedViterbiDecodeState: CachedViterbiDecodeState = {
+			viterbiInput,
+			labels,
+			unconstrainedScore: viterbi(viterbiInput).score,
+			tokens,
+		}
+
+		const artifact = makeRankerArtifact()
+
+		// Exact-match fast path: zero constrained Viterbi calls.
+		const exactTelemetry = createLearnedRoutingTelemetry()
+
+		const exactOutcome = await runLearnedCorrectionRouting(makeResult(), makeExactTree(), {
+			learnedRanker: true,
+			learnedRankerArtifact: artifact,
+			cachedViterbiDecodeState,
+			telemetry: exactTelemetry,
+		})
+
+		expect(exactOutcome.invoked).toBe(false)
+		expect(exactTelemetry.exactPathShortCircuited).toBe(true)
+		expect(exactTelemetry.constrainedDecodeCalls).toBe(0)
+		expect(exactTelemetry.gbdtRankerCalls).toBe(0)
+
+		// Non-exact address_point with only WOF admin candidates (`shouldConsultRankerForResult === false`): zero calls.
+		const skippedAPTelemetry = createLearnedRoutingTelemetry()
+
+		const skippedAPResult = makeResult({
+			resolution_tier: "address_point",
+			matched_key: {
+				matchedNumber: "15860",
+				numberMatch: "written",
+				matchedStreet: "northeast one microsoft way",
+				streetMatch: "fuzzy-edit1",
+			},
+			candidates: [
+				{
+					name: "London",
+					tag: "locality",
+					value: "London",
+					placetype: "locality",
+					lat: 51.5074,
+					lon: -0.1278,
+					countryCode: "GB",
+					placeID: "wof:101750367",
+					score: 5.5,
+				},
+			],
+		})
+
+		await runLearnedCorrectionRouting(
+			skippedAPResult,
+			{ raw: skippedAPResult.input, roots: [] },
+			{
+				learnedRanker: true,
+				learnedRankerArtifact: artifact,
+				cachedViterbiDecodeState,
+				telemetry: skippedAPTelemetry,
+			}
+		)
+
+		expect(skippedAPTelemetry.constrainedDecodeCalls).toBe(0)
+		expect(skippedAPTelemetry.gbdtRankerCalls).toBe(0)
+
+		// Non-exact admin candidate list: constrained Viterbi runs once per candidate without mutating emissions.
+		const nonExactTelemetry = createLearnedRoutingTelemetry()
+
+		const nonExactResult = makeResult({
+			input: "123 Paris St London",
+			resolution_tier: "admin",
+			street: "Paris St",
+			house_number: "123",
+			locality: "London",
+			countryCode: "GB",
+			candidates: [
+				{
+					name: "Paris",
+					tag: "locality",
+					value: "Paris",
+					placetype: "locality",
+					lat: 48.8566,
+					lon: 2.3522,
+					countryCode: "FR",
+					placeID: "wof:101751119",
+					score: 6,
+				},
+				{
+					name: "London",
+					tag: "locality",
+					value: "London",
+					placetype: "locality",
+					lat: 51.5074,
+					lon: -0.1278,
+					countryCode: "GB",
+					placeID: "wof:101750367",
+					score: 5.5,
+				},
+			],
+		})
+
+		const nonExactOutcome = await runLearnedCorrectionRouting(
+			nonExactResult,
+			{ raw: nonExactResult.input, roots: [] },
+			{
+				learnedRanker: true,
+				learnedRankerArtifact: artifact,
+				cachedViterbiDecodeState,
+				telemetry: nonExactTelemetry,
+			}
+		)
+
+		expect(nonExactTelemetry.constrainedDecodeCalls).toBe(2)
+		expect(nonExactOutcome.rankerCandidates[0]?.hasConstrainedDecodeSignal).toBe(true)
+		expect(nonExactOutcome.rankerCandidates[0]?.constrainedDecodeGap).toBeLessThan(0)
+		expect(nonExactOutcome.rankerCandidates[1]?.hasConstrainedDecodeSignal).toBe(true)
+		expect(nonExactOutcome.rankerCandidates[1]?.constrainedDecodeGap).toBe(0)
+		expect(viterbiInput.emissions).toEqual(emissionsSnapshot)
+		expect(stringifyJSON(nonExactResult)).not.toContain("viterbiInput")
 	})
 })

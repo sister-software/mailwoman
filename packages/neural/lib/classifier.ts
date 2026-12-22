@@ -44,17 +44,11 @@ import { containmentCountry, parsePairPrior } from "#classifier/parse-country"
 import { addTransitionMatrices, applyPostDecodeRepairs } from "#classifier/repairs"
 import type { ScriptRoutedClassifier } from "#classifier/script-router"
 import { countedPieces, decodeViterbi } from "#decode/cardinality-filter"
+import type { CachedViterbiDecodeState } from "#decode/constrained"
 import { explainDecode, type DecodeObjective, type EmissionPriorTerm } from "#decode/explanation"
 import { decodeSemiMarkov, type SemiCRFTransitions } from "#decode/semi-markov"
-import { TRACE_PRIOR_KINDS } from "#decode/trace"
-import type {
-	DecodeOutput,
-	NeuralParseTrace,
-	TracePrior,
-	TracePriorKind,
-	TraceRepair,
-	TraceRepairPass,
-} from "#decode/trace"
+import { TRACE_PRIOR_KINDS, untracedPrior } from "#decode/trace"
+import type { DecodeOutput, NeuralParseTrace, TracePrior, TraceRepair, TraceRepairPass } from "#decode/trace"
 import {
 	argmaxWithConfidence,
 	buildBIOEndMask,
@@ -63,6 +57,7 @@ import {
 	emissionRunnerUp,
 	pathMargins,
 	softmax,
+	type ViterbiInput,
 } from "#decode/viterbi"
 import { enforceWordConsistency } from "#decode/word-consistency"
 import { segmentByteUnits, type ByteUnit } from "#input/byte-units"
@@ -360,6 +355,10 @@ export class NeuralAddressClassifier {
 		const decoded = await this.#decode(modelText, opts, opts?.onTrace != null)
 		const { tokens, localeCountry, outcomeDistribution } = decoded
 
+		if (decoded.viterbiDecodeState != null) {
+			opts?.onViterbiDecodeState?.(decoded.viterbiDecodeState)
+		}
+
 		// The trace is of the decode that builds the returned tree, so the two can't disagree.
 		// The receiver builds it, so a failure to build one is the receiver's to catch
 		// and the tree still returns.
@@ -601,6 +600,7 @@ export class NeuralAddressClassifier {
 		let decodedPath: number[] | null
 		let explanation: DecodeObjective extends never ? never : ReturnType<typeof explainDecode> | null = null
 		let cardinality: { rank: number; fellBack: boolean } | null = null
+		let viterbiDecodeState: CachedViterbiDecodeState | undefined
 
 		if (useSemiCRF) {
 			if (tracePriors) {
@@ -817,25 +817,31 @@ export class NeuralAddressClassifier {
 
 			const effectiveDecodeMode: "viterbi" | "argmax" = this.decodeMode === "argmax" ? "argmax" : "viterbi"
 
-			const viterbiOut =
+			const viterbiInput: ViterbiInput | null =
 				effectiveDecodeMode === "viterbi"
-					? decodeViterbi(
-							{
-								emissions,
-								transitions: this.transitions,
-								startTransitions: this.startTransitions,
-								endTransitions: this.endTransitions,
-								// Argmax decoding has no transitions, so it ignores the placetype-pair
-								// prior's per-position transition bonuses.
-								...(pairTransitionAdjustments ? { transitionAdjustments: pairTransitionAdjustments } : {}),
-							},
-							this.labels,
-							opts?.cardinalityFilter ? countedPieces(text, pieces) : null
-						)
-					: { result: null, cardinality: null }
+					? {
+							emissions,
+							transitions: this.transitions,
+							startTransitions: this.startTransitions,
+							endTransitions: this.endTransitions,
+							...(pairTransitionAdjustments ? { transitionAdjustments: pairTransitionAdjustments } : {}),
+						}
+					: null
 
-			const viterbiResult = viterbiOut.result
-			cardinality = viterbiOut.cardinality
+			const { result: viterbiResult, cardinality: viterbiCard } = viterbiInput
+				? decodeViterbi(viterbiInput, this.labels, opts?.cardinalityFilter ? countedPieces(text, pieces) : null)
+				: { result: null, cardinality: null }
+
+			cardinality = viterbiCard
+
+			if (opts?.onViterbiDecodeState != null && viterbiInput != null && viterbiResult != null) {
+				viterbiDecodeState = {
+					viterbiInput,
+					labels: this.labels,
+					unconstrainedScore: viterbiResult.score,
+					tokens: pieces.map((piece) => piece.piece),
+				}
+			}
 
 			labelIndices = viterbiResult ? viterbiResult.path : emissions.map((row) => argmaxWithConfidence(row).idx)
 
@@ -930,6 +936,7 @@ export class NeuralAddressClassifier {
 			localeCountry: confidentLocaleCountry(localeLogits),
 			outcomeDistribution:
 				outcomeLogits && this.cfg.outcomes ? headDistribution(this.cfg.outcomes, outcomeLogits) : null,
+			...(viterbiDecodeState != null ? { viterbiDecodeState } : {}),
 			...(trace
 				? {
 						trace: {
@@ -1043,11 +1050,4 @@ export class NeuralAddressClassifier {
 			)
 		}
 	}
-}
-
-/**
- * A trace record for a prior with no probe path or census observations.
- */
-function untracedPrior(kind: TracePriorKind, applied: boolean): TracePrior {
-	return { kind, applied, probePath: null, census: null, censusProbedParents: null }
 }

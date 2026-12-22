@@ -8,15 +8,20 @@
  * Imports no `node:` modules so it runs on Node, Workers, and browsers.
  */
 
-import {
-	expandSaintAbbreviation,
-	foldArabicPersian,
-	foldJapaneseVariants,
-	foldLatinNonNFKD,
-} from "@mailwoman/codex/names/script-folds"
 import { isEligibleSkeleton, placeSkeleton, streetSkeleton } from "@mailwoman/codex/names/skeleton"
 import { gbtScore, type GBT } from "@mailwoman/match/gbt"
 import { keyboardLayoutForLocale, weightedEditSimilarity } from "@mailwoman/match/weighted-edit"
+
+import {
+	agreementToNumber,
+	bestOtherValue,
+	clampUnit,
+	foldForRankerComparison,
+	normalizeEmbedCosine,
+	RANKER_SCRIPT_PATTERNS,
+	rankerPostcodeKey,
+	roundEmbedDelta,
+} from "#ranking/learned-ranker/helpers"
 
 /**
  * Schema version for {@link LearnedCandidateRankerArtifact}.
@@ -33,11 +38,18 @@ export const LEARNED_RANKER_ARTIFACT_VERSION = 1
 export const LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1 = 1
 
 /**
+ * Legacy v2 feature vector layout version supported for backward-compatible artifact loading.
+ *
+ * @public
+ */
+export const LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2 = 2
+
+/**
  * Current feature vector layout version emitted by training and accepted by artifact loading.
  *
  * @public
  */
-export const LEARNED_RANKER_FEATURE_SCHEMA_VERSION = 2
+export const LEARNED_RANKER_FEATURE_SCHEMA_VERSION = 3
 
 /**
  * Supported feature schema versions for {@link validateLearnedRankerArtifact} and scoring.
@@ -46,6 +58,7 @@ export const LEARNED_RANKER_FEATURE_SCHEMA_VERSION = 2
  */
 export type LearnedRankerFeatureSchemaVersion =
 	| typeof LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1
+	| typeof LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2
 	| typeof LEARNED_RANKER_FEATURE_SCHEMA_VERSION
 
 /**
@@ -139,15 +152,26 @@ export const LEARNED_RANKER_FEATURE_NAMES_V1 = [
 ] as const
 
 /**
+ * Ordered v2 feature names retained for loading and scoring `featureSchemaVersion = 2` artifacts.
+ *
+ * @public
+ */
+export const LEARNED_RANKER_FEATURE_NAMES_V2 = [
+	...LEARNED_RANKER_FEATURE_NAMES_V1,
+	"hasUnresolvedPremise",
+	"isCoarseAdmin",
+] as const
+
+/**
  * Ordered feature names matching the columns extracted by {@link extractRankerFeatureMatrix}
  * under {@link LEARNED_RANKER_FEATURE_SCHEMA_VERSION}.
  *
  * @public
  */
 export const LEARNED_RANKER_FEATURE_NAMES = [
-	...LEARNED_RANKER_FEATURE_NAMES_V1,
-	"hasUnresolvedPremise",
-	"isCoarseAdmin",
+	...LEARNED_RANKER_FEATURE_NAMES_V2,
+	"constrainedDecodeGap",
+	"hasConstrainedDecodeSignal",
 ] as const
 
 /**
@@ -272,27 +296,36 @@ export interface RankerCandidateInput {
 	 */
 	readonly isCoarseAdmin?: boolean | null
 	/**
+	 * Normalized negative Viterbi gap `Math.max(-10, gap / Math.max(1, constrainedTokenCount))`
+	 * from constrained joint decoding, or `null` when cached emissions were absent.
+	 */
+	readonly constrainedDecodeGap?: number | null
+	/**
+	 * Whether {@link constrainedDecodeGap} was computed from cached parse emissions.
+	 */
+	readonly hasConstrainedDecodeSignal?: boolean | null
+	/**
 	 * Optional WGS-84 latitude bridge field for future spatial-prior feature schemas.
 	 *
-	 * Ignored under `featureSchemaVersion` 1 and 2.
+	 * Ignored under `featureSchemaVersion` 1, 2, and 3.
 	 */
 	readonly lat?: number | null
 	/**
 	 * Optional WGS-84 longitude bridge field for future spatial-prior feature schemas.
 	 *
-	 * Ignored under `featureSchemaVersion` 1 and 2.
+	 * Ignored under `featureSchemaVersion` 1, 2, and 3.
 	 */
 	readonly lon?: number | null
 	/**
 	 * Optional H3 cell identifier bridge field for future spatial-prior feature schemas.
 	 *
-	 * Ignored under `featureSchemaVersion` 1 and 2.
+	 * Ignored under `featureSchemaVersion` 1, 2, and 3.
 	 */
 	readonly h3Cell?: string | null
 	/**
 	 * Optional spatial-prior feature bag (for example GHSL or TESSERA signals) for future schemas.
 	 *
-	 * Ignored under `featureSchemaVersion` 1 and 2.
+	 * Ignored under `featureSchemaVersion` 1, 2, and 3.
 	 */
 	readonly spatialContext?: Readonly<Record<string, number>>
 }
@@ -336,9 +369,24 @@ const MAX_NORMALIZED_CANDIDATES = 20
 const MAX_SAME_POSTCODE_COUNT = 10
 const MAX_POPULATION_LOG10 = 8
 const LOGIT_CLAMP = 40
-const EMBED_COSINE_ROUND_SCALE = 1000
+const MIN_CONSTRAINED_DECODE_GAP = -10
 
 const COARSE_ADMIN_PLACETYPES: ReadonlySet<string> = new Set(["country", "macroregion", "region", "dependency"])
+
+/**
+ * Normalizes a constrained Viterbi score gap per constrained token, clamped to `[-10, 0]`.
+ *
+ * @public
+ */
+export function normalizeConstrainedDecodeGap(gap: number, constrainedTokenCount: number): number {
+	if (!Number.isFinite(gap)) return 0
+
+	const clampedGap = Math.min(0, gap)
+	const denom = Math.max(1, Number.isFinite(constrainedTokenCount) ? constrainedTokenCount : 1)
+	const normalized = Math.max(MIN_CONSTRAINED_DECODE_GAP, clampedGap / denom)
+
+	return normalized === 0 ? 0 : normalized
+}
 
 /**
  * Reports whether `placetype` is a coarse admin fallback (`country`, `region`, etc.).
@@ -350,46 +398,6 @@ export function isCoarseAdminPlacetype(placetype: string | null | undefined): bo
 
 	return COARSE_ADMIN_PLACETYPES.has(placetype.trim().toLowerCase())
 }
-
-/**
- * Clamps a finite embedding cosine into `[-1, 1]` and rounds it to `1e-3`.
- *
- * Removes `int8` quantization overshoot (`1.0002..1.0007`) so trees cannot split on noise above `1.0`.
- */
-function normalizeEmbedCosine(raw: number | null | undefined): number | null {
-	if (typeof raw !== "number" || !Number.isFinite(raw)) return null
-
-	const clamped = Math.max(-1, Math.min(1, raw))
-
-	return Math.round(clamped * EMBED_COSINE_ROUND_SCALE) / EMBED_COSINE_ROUND_SCALE
-}
-
-function roundEmbedDelta(delta: number): number {
-	return Math.round(delta * EMBED_COSINE_ROUND_SCALE) / EMBED_COSINE_ROUND_SCALE
-}
-
-const SCRIPT_PATTERNS: ReadonlyArray<readonly [string, RegExp]> = [
-	["Latin", /\p{Script=Latin}/u],
-	["Cyrillic", /\p{Script=Cyrillic}/u],
-	["Arabic", /\p{Script=Arabic}/u],
-	["Han", /\p{Script=Han}/u],
-	["Hiragana", /\p{Script=Hiragana}/u],
-	["Katakana", /\p{Script=Katakana}/u],
-	["Hangul", /\p{Script=Hangul}/u],
-	["Devanagari", /\p{Script=Devanagari}/u],
-	["Bengali", /\p{Script=Bengali}/u],
-	["Tamil", /\p{Script=Tamil}/u],
-	["Telugu", /\p{Script=Telugu}/u],
-	["Gujarati", /\p{Script=Gujarati}/u],
-	["Kannada", /\p{Script=Kannada}/u],
-	["Malayalam", /\p{Script=Malayalam}/u],
-	["Gurmukhi", /\p{Script=Gurmukhi}/u],
-	["Greek", /\p{Script=Greek}/u],
-	["Hebrew", /\p{Script=Hebrew}/u],
-	["Thai", /\p{Script=Thai}/u],
-	["Armenian", /\p{Script=Armenian}/u],
-	["Georgian", /\p{Script=Georgian}/u],
-]
 
 /**
  * Classifies the dominant writing script of an address or place string.
@@ -412,7 +420,7 @@ export function detectRankerScript(text: string): RankerAddressScript {
 
 		let matched: RankerAddressScript = "Other"
 
-		for (const [script, pattern] of SCRIPT_PATTERNS) {
+		for (const [script, pattern] of RANKER_SCRIPT_PATTERNS) {
 			if (pattern.test(character)) {
 				if (script === "Hiragana" || script === "Katakana") {
 					hasKana = true
@@ -449,51 +457,6 @@ export function detectRankerScript(text: string): RankerAddressScript {
 	}
 
 	return best
-}
-
-/**
- * Folds a candidate or query span for deterministic similarity comparison across scripts.
- */
-function foldForRankerComparison(text: string): string {
-	const expanded = expandSaintAbbreviation(text.normalize("NFKC"))
-	const folded = foldJapaneseVariants(foldArabicPersian(foldLatinNonNFKD(expanded)))
-
-	return folded
-		.normalize("NFKD")
-		.replaceAll(/[\u0300-\u036F]/gu, "")
-		.toLowerCase()
-		.replaceAll(/[^\p{L}\p{N}\s]+/gu, " ")
-		.replaceAll(/\s+/gu, " ")
-		.trim()
-}
-
-function normalizePostcodeToken(raw: string | null | undefined): string | null {
-	if (raw == null) return null
-
-	const cleaned = raw
-		.trim()
-		.toUpperCase()
-		.replaceAll(/[\s-]+/gu, "")
-
-	return cleaned.length ? cleaned : null
-}
-
-function agreementToNumber(value: boolean | null | undefined): number {
-	if (value === true) return 1
-
-	if (value === false) return -1
-
-	return 0
-}
-
-function clampUnit(value: number): number {
-	if (!Number.isFinite(value)) return 0
-
-	if (value < 0) return 0
-
-	if (value > 1) return 1
-
-	return value
 }
 
 /**
@@ -564,18 +527,21 @@ export function validateLearnedRankerArtifact(raw: unknown): LearnedCandidateRan
 
 	if (
 		schemaVersion !== LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1 &&
+		schemaVersion !== LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2 &&
 		schemaVersion !== LEARNED_RANKER_FEATURE_SCHEMA_VERSION
 	) {
 		throw new Error(
 			`Unsupported learned ranker featureSchemaVersion ${String(schemaVersion)}; ` +
-				`expected ${LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1} or ${LEARNED_RANKER_FEATURE_SCHEMA_VERSION}`
+				`expected ${LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1}, ${LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2}, or ${LEARNED_RANKER_FEATURE_SCHEMA_VERSION}`
 		)
 	}
 
 	const expectedFeatureNames: readonly string[] =
 		schemaVersion === LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1
 			? LEARNED_RANKER_FEATURE_NAMES_V1
-			: LEARNED_RANKER_FEATURE_NAMES
+			: schemaVersion === LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2
+				? LEARNED_RANKER_FEATURE_NAMES_V2
+				: LEARNED_RANKER_FEATURE_NAMES
 
 	const featureNames = doc["featureNames"]
 
@@ -716,7 +682,7 @@ function summarizeCandidateListStats(candidates: readonly RankerCandidateInput[]
 	const postcodeCounts = new Map<string, number>()
 
 	for (const cand of candidates) {
-		const pc = normalizePostcodeToken(cand.postcode)
+		const pc = rankerPostcodeKey(cand.postcode)
 
 		if (pc) {
 			postcodeCounts.set(pc, (postcodeCounts.get(pc) ?? 0) + 1)
@@ -735,18 +701,6 @@ function summarizeCandidateListStats(candidates: readonly RankerCandidateInput[]
 		normCandidateCount: Math.min(count, MAX_NORMALIZED_CANDIDATES) / MAX_NORMALIZED_CANDIDATES,
 		isSingleton: count === 1 ? 1 : 0,
 	}
-}
-
-function bestOtherValue(values: readonly number[], skipIndex: number): number {
-	let best = Number.NEGATIVE_INFINITY
-
-	for (let j = 0; j < values.length; j++) {
-		if (j !== skipIndex && values[j]! > best) {
-			best = values[j]!
-		}
-	}
-
-	return best
 }
 
 interface CandidateRowContext {
@@ -771,7 +725,7 @@ function buildCandidateFeatureRow(cand: RankerCandidateInput, index: number, ctx
 	const bestOtherScore = stats.count > 1 ? bestOtherValue(stats.numericScores, index) : Number.NEGATIVE_INFINITY
 	const scoreGapToSecond = stats.count > 1 && Number.isFinite(bestOtherScore) ? baseScore - bestOtherScore : 0
 
-	const candPostcode = normalizePostcodeToken(cand.postcode)
+	const candPostcode = rankerPostcodeKey(cand.postcode)
 	const samePostcodeRaw = candPostcode ? (stats.postcodeCounts.get(candPostcode) ?? 1) : 0
 	const samePostcodeNorm = Math.min(samePostcodeRaw, MAX_SAME_POSTCODE_COUNT) / MAX_SAME_POSTCODE_COUNT
 
@@ -858,13 +812,31 @@ function buildCandidateFeatureRow(cand: RankerCandidateInput, index: number, ctx
 		return v1Row
 	}
 
-	return [...v1Row, hasUnresolvedPremise, isCoarseAdmin]
+	const v2Row = [...v1Row, hasUnresolvedPremise, isCoarseAdmin]
+
+	if (ctx.featureSchemaVersion === LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2) {
+		return v2Row
+	}
+
+	const hasFiniteGap = typeof cand.constrainedDecodeGap === "number" && Number.isFinite(cand.constrainedDecodeGap)
+
+	const hasConstrainedSignal =
+		cand.hasConstrainedDecodeSignal === true || (cand.hasConstrainedDecodeSignal == null && hasFiniteGap)
+
+	const clampedGap =
+		hasConstrainedSignal && hasFiniteGap
+			? Math.max(MIN_CONSTRAINED_DECODE_GAP, Math.min(0, cand.constrainedDecodeGap!))
+			: 0
+
+	const constrainedDecodeGap = clampedGap === 0 ? 0 : clampedGap
+
+	return [...v2Row, constrainedDecodeGap, hasConstrainedSignal ? 1 : 0]
 }
 
 /**
  * Extracts feature vectors for every candidate plus a trailing synthetic `no_match` row.
  *
- * Defaults to schema version 2 and emits 21-column vectors when `options.featureSchemaVersion` is 1.
+ * Defaults to schema version 3 and emits 21-column or 23-column vectors for v1 or v2 artifacts.
  *
  * @public
  */
@@ -881,7 +853,7 @@ export function extractRankerFeatureMatrix(
 	const foldedQuery = foldForRankerComparison(query.text)
 	const queryScript = query.script?.trim() || detectRankerScript(query.text)
 	const queryCountry = query.countryScope?.trim().toUpperCase() || null
-	const queryPostcode = normalizePostcodeToken(query.postcode)
+	const queryPostcode = rankerPostcodeKey(query.postcode)
 	const layout = keyboardLayoutForLocale(query.locale ?? queryCountry ?? undefined)
 
 	const querySkel = query.isStreet
@@ -958,7 +930,9 @@ export function extractRankerFeatureMatrix(
 	const noMatchFeatures: number[] =
 		featureSchemaVersion === LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1
 			? noMatchBase
-			: [...noMatchBase, query.hasUnresolvedPremise === true ? 1 : 0, topRow?.[22] ?? 0]
+			: featureSchemaVersion === LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2
+				? [...noMatchBase, query.hasUnresolvedPremise === true ? 1 : 0, topRow?.[22] ?? 0]
+				: [...noMatchBase, query.hasUnresolvedPremise === true ? 1 : 0, topRow?.[22] ?? 0, 0, 0]
 
 	return { candidateFeatures, noMatchFeatures }
 }

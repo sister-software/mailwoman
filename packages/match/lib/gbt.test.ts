@@ -69,6 +69,15 @@ describe("buildThresholds", () => {
 	it("gives a feature with one unique value no thresholds", () => {
 		expect(buildThresholds([[5], [5], [5]])).toEqual([[]])
 	})
+
+	it("emits negative-tail split thresholds for zero-inflated features", () => {
+		const X: number[][] = [[-8], [-6], [-4], [-2], [-1], [-0.5], ...Array.from({ length: 94 }, () => [0])]
+
+		const thr = buildThresholds(X)[0]!
+
+		expect(thr.length).toBeGreaterThan(1)
+		expect(thr.some((t) => t < 0)).toBe(true)
+	})
 })
 
 describe("trainGBT / gbtScore", () => {

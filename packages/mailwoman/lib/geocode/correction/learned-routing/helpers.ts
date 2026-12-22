@@ -5,16 +5,25 @@
  * Internal candidate-building, retrieval, and result-ordering helpers for learned routing.
  */
 
+import type { ComponentTag } from "@mailwoman/codex/component"
+import { ISO2_TO_NAME } from "@mailwoman/codex/country"
 import { AbbreviationToDirectional } from "@mailwoman/codex/us"
 import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
 import { type GeocodeCandidate, type GeocodeResult, StandardizationAction } from "@mailwoman/core/geocode"
 import { formatPlaceID, type ResolvedPlace } from "@mailwoman/core/resolver"
+import {
+	CONSTRAINED_CANDIDATE_FIELD_TAGS,
+	scoreConstrainedCandidateDecode,
+	type CachedViterbiDecodeState,
+	type ConstrainedDecodeFields,
+} from "@mailwoman/neural/decode/constrained"
 import { openRaBitQIndex, RaBitQFormatError, RaBitQHeaderMismatchError } from "@mailwoman/neural/rabitq"
 import { regionKeys } from "@mailwoman/resolver-wof-sqlite/labels/region"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import {
 	isCoarseAdminPlacetype,
 	LearnedRankerAction,
+	normalizeConstrainedDecodeGap,
 	type LearnedRankerResult,
 	type RankerAddressScript,
 	type RankerCandidateInput,
@@ -29,6 +38,176 @@ import type {
 
 const DEFAULT_RETRIEVAL_TOP_K = 8
 const PREMISE_PLACETYPES: ReadonlySet<string> = new Set(["address_point", "street", "venue"])
+
+const CONSTRAINED_FIELD_TAG_SET: ReadonlySet<string> = new Set<string>(CONSTRAINED_CANDIDATE_FIELD_TAGS)
+
+const PLACETYPE_TO_COMPONENT_TAG: Readonly<Record<string, ComponentTag>> = {
+	locality: "locality",
+	localadmin: "locality",
+	borough: "locality",
+	town: "locality",
+	city: "locality",
+	neighbourhood: "dependent_locality",
+	neighborhood: "dependent_locality",
+	microhood: "dependent_locality",
+	macrohood: "dependent_locality",
+	dependent_locality: "dependent_locality",
+	suburb: "dependent_locality",
+	district: "dependent_locality",
+	county: "subregion",
+	macrocounty: "subregion",
+	subregion: "subregion",
+	region: "region",
+	macroregion: "region",
+	state: "region",
+	province: "region",
+	prefecture: "region",
+	country: "country",
+	dependency: "country",
+	postalcode: "postcode",
+	postcode: "postcode",
+	street: "street",
+	address_point: "street",
+	venue: "venue",
+	poi: "venue",
+	landmark: "venue",
+	building: "building_name",
+	building_name: "building_name",
+}
+
+function addCandidateFieldValue(
+	fields: Partial<Record<ComponentTag, string[]>>,
+	tag: ComponentTag,
+	value: string | null | undefined
+): void {
+	const trimmed = value?.trim()
+
+	if (!trimmed) return
+
+	const existing = fields[tag]
+
+	if (!existing) {
+		fields[tag] = [trimmed]
+
+		return
+	}
+
+	if (!existing.includes(trimmed)) {
+		existing.push(trimmed)
+	}
+}
+
+/**
+ * Builds structured candidate fields for {@link scoreConstrainedCandidateDecode} using only
+ * the candidate's own attributes so training and serving compute identical constraints.
+ */
+function candidateFieldsForConstrainedDecode(
+	candidate: Pick<RankerCandidateInput, "name" | "placetype" | "postcode" | "countryCode" | "matchedAlias">,
+	sourceCandidate?: Pick<GeocodeCandidate, "tag" | "value" | "matchedAlias"> | null,
+	retrievedCandidate?: Pick<LearnedSpanRetrievalCandidate, "houseNumber" | "unit"> | null
+): ConstrainedDecodeFields {
+	const fields: Partial<Record<ComponentTag, string[]>> = {}
+	const placetypeKey = candidate.placetype?.trim().toLowerCase() ?? ""
+
+	const primaryTag: ComponentTag | null =
+		PLACETYPE_TO_COMPONENT_TAG[placetypeKey] ??
+		(sourceCandidate?.tag != null && CONSTRAINED_FIELD_TAG_SET.has(sourceCandidate.tag)
+			? (sourceCandidate.tag as ComponentTag)
+			: null)
+
+	if (primaryTag != null) {
+		addCandidateFieldValue(fields, primaryTag, candidate.name)
+
+		if ((candidate.matchedAlias === true || sourceCandidate?.matchedAlias === true) && sourceCandidate?.value) {
+			addCandidateFieldValue(fields, primaryTag, sourceCandidate.value)
+		}
+	}
+
+	addCandidateFieldValue(fields, "postcode", candidate.postcode)
+	addCandidateFieldValue(fields, "house_number", retrievedCandidate?.houseNumber)
+	addCandidateFieldValue(fields, "unit", retrievedCandidate?.unit)
+
+	const countryCode = candidate.countryCode?.trim().toUpperCase()
+
+	if (primaryTag === "country" && countryCode) {
+		const canonicalCountry = ISO2_TO_NAME.get(countryCode)
+
+		if (canonicalCountry) {
+			addCandidateFieldValue(fields, "country", canonicalCountry)
+		}
+
+		addCandidateFieldValue(fields, "country", countryCode)
+	}
+
+	return fields
+}
+
+/**
+ * Attaches `constrainedDecodeGap` and `hasConstrainedDecodeSignal` when cached emissions exist.
+ *
+ * Shared by live serving (`learned-routing.ts`) and offline feature extraction (`features.ts`).
+ */
+export function attachConstrainedDecodeSignals(
+	candidates: readonly RankerCandidateInput[],
+	options: {
+		readonly cachedViterbiDecodeState?: CachedViterbiDecodeState | null
+		readonly resultCandidates?: readonly Pick<
+			GeocodeCandidate,
+			"placeID" | "tag" | "name" | "value" | "countryCode" | "matchedAlias"
+		>[]
+		readonly retrievedCandidates?: readonly LearnedSpanRetrievalCandidate[]
+		readonly telemetry?: LearnedRoutingTelemetry
+	}
+): RankerCandidateInput[] {
+	const decodeState = options.cachedViterbiDecodeState
+
+	if (decodeState == null || !candidates.length) {
+		return [...candidates]
+	}
+
+	const resultCandidates = options.resultCandidates ?? []
+	const retrievedByID = new Map<string, LearnedSpanRetrievalCandidate>()
+
+	for (const hit of options.retrievedCandidates ?? []) {
+		retrievedByID.set(hit.id, hit)
+	}
+
+	const resultByPlaceID = new Map<string, (typeof resultCandidates)[number]>()
+
+	for (const entry of resultCandidates) {
+		if (entry.placeID != null && !resultByPlaceID.has(entry.placeID)) {
+			resultByPlaceID.set(entry.placeID, entry)
+		}
+	}
+
+	return candidates.map((cand, index) => {
+		const byIndex = index < resultCandidates.length ? resultCandidates[index] : undefined
+
+		const sourceCandidate =
+			(byIndex != null && byIndex.name === cand.name ? byIndex : undefined) ?? resultByPlaceID.get(cand.id) ?? null
+
+		const retrievedCandidate = retrievedByID.get(cand.id) ?? null
+		const candidateFields = candidateFieldsForConstrainedDecode(cand, sourceCandidate, retrievedCandidate)
+
+		const scored = scoreConstrainedCandidateDecode({
+			viterbiInput: decodeState.viterbiInput,
+			labels: decodeState.labels,
+			unconstrainedScore: decodeState.unconstrainedScore,
+			tokens: decodeState.tokens,
+			candidateFields,
+		})
+
+		if (options.telemetry != null) {
+			options.telemetry.constrainedDecodeCalls = (options.telemetry.constrainedDecodeCalls ?? 0) + 1
+		}
+
+		return {
+			...cand,
+			constrainedDecodeGap: normalizeConstrainedDecodeGap(scored.gap, scored.constrainedTokenCount),
+			hasConstrainedDecodeSignal: true,
+		}
+	})
+}
 
 /**
  * Reports whether a query stated a street or house number without premise-level resolution.
@@ -166,6 +345,20 @@ export function computeCandidateParentAgreement(params: {
 
 	return null
 }
+
+/**
+ * Opposite directional pairs that embedding similarity or GBDT ranker scores may never override.
+ */
+export const OPPOSITE_DIRECTIONALS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+	["north", new Set(["south", "southeast", "southwest"])],
+	["south", new Set(["north", "northeast", "northwest"])],
+	["east", new Set(["west", "northwest", "southwest"])],
+	["west", new Set(["east", "northeast", "southeast"])],
+	["northeast", new Set(["southwest", "south", "west"])],
+	["southwest", new Set(["northeast", "north", "east"])],
+	["northwest", new Set(["southeast", "south", "east"])],
+	["southeast", new Set(["northwest", "north", "west"])],
+])
 
 /**
  * Normalizes a house-number string for hard-invariant comparison.
@@ -553,7 +746,8 @@ export function hasLearnedRoutingCalls(telemetry: LearnedRoutingTelemetry): bool
 		telemetry.gbdtRankerCalls > 0 ||
 		telemetry.spanEmbedCalls > 0 ||
 		telemetry.rabitqBlobReads > 0 ||
-		telemetry.detailDBReads > 0
+		telemetry.detailDBReads > 0 ||
+		(telemetry.constrainedDecodeCalls ?? 0) > 0
 	)
 }
 
@@ -569,6 +763,7 @@ export function mergeLearnedRoutingTelemetry(
 	target.spanEmbedCalls += pass.spanEmbedCalls
 	target.rabitqBlobReads += pass.rabitqBlobReads
 	target.detailDBReads += pass.detailDBReads
+	target.constrainedDecodeCalls = (target.constrainedDecodeCalls ?? 0) + (pass.constrainedDecodeCalls ?? 0)
 	target.hardInvariantBlocks += pass.hardInvariantBlocks
 	target.degradedFromRaBitQError ||= pass.degradedFromRaBitQError
 	target.privacyBypassedSharedCache ||= pass.privacyBypassedSharedCache
@@ -637,5 +832,60 @@ export function applyLearnedCandidateOrderingToResult(
 		rankerResult.action === LearnedRankerAction.Confirm
 	) {
 		result.standardized.action = StandardizationAction.Confirm
+	}
+}
+
+/**
+ * Builds the `sourceByID` map pairing geocode and retrieved candidate IDs with their source label.
+ */
+export function sourceMapForRankerCandidates(
+	result: GeocodeResult,
+	retrievedCandidates: readonly LearnedSpanRetrievalCandidate[]
+): Map<string, string | null> {
+	const sourceByID = new Map<string, string | null>()
+
+	for (const cand of result.candidates) {
+		const id = cand.placeID ?? `${cand.tag}:${cand.name}:${cand.countryCode ?? ""}`
+
+		sourceByID.set(id, cand.placeID?.startsWith("wof:") ? "whosonfirst" : null)
+	}
+
+	for (const hit of retrievedCandidates) {
+		if (hit.source != null) {
+			sourceByID.set(hit.id, hit.source)
+		}
+	}
+
+	return sourceByID
+}
+
+/**
+ * Evaluates a candidate list with the GBDT ranker during the standardization `FIX` veto pass.
+ */
+export function buildVetoRankerQuery(
+	result: GeocodeResult,
+	candidates: readonly RankerCandidateInput[],
+	detectedScript: RankerAddressScript | null,
+	detectScript: (text: string) => RankerAddressScript
+): {
+	readonly text: string
+	readonly countryScope: string | null
+	readonly script: RankerAddressScript
+	readonly postcode: string | null
+	readonly regionQualifier: string | null
+	readonly isStreet: boolean
+	readonly hasUnresolvedPremise: boolean
+} {
+	const isPremiseCandidateSpace = hasPremiseRankerCandidates(candidates)
+	const querySpan = buildRankerQuerySpan(result, candidates)
+
+	return {
+		text: querySpan,
+		countryScope: result.countryCode,
+		script: detectedScript ?? detectScript(result.input || querySpan),
+		postcode: result.postcode,
+		regionQualifier: result.region,
+		isStreet: isPremiseCandidateSpace,
+		hasUnresolvedPremise: computeHasUnresolvedPremise(result, candidates),
 	}
 }

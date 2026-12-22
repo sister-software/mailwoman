@@ -13,7 +13,7 @@
 
 import { addressSystemKey, layoutForCountry } from "@mailwoman/codex/address/layouts"
 import type { AddressTree } from "@mailwoman/core/decoder"
-import { collectNodes, firstNodeWhere, loneValueNode, walkNodes } from "@mailwoman/core/decoder"
+import { collectNodes, decodeAsJSON, firstNodeWhere, loneValueNode, walkNodes } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import { isBareLocalityTree, isBarePostcodeTree } from "@mailwoman/core/pipeline"
 import {
@@ -466,4 +466,67 @@ export async function resolveTreeWithCountryScope(
 	}
 
 	return resolved
+}
+
+/**
+ * Reports whether the tree's dominant exact locality or region bearer disagrees with `placedCountry`.
+ *
+ * When a locality node has an exact bearer, that bearer decides agreement.
+ * When no exact locality bearer answers and a region node is present, every exact region bearer
+ * lying outside `placedCountry` counts as disagreement so a misfired placer cannot pin the lookup.
+ */
+export async function placerDisagreesWithBearer(
+	tree: AddressTree,
+	placedCountry: string,
+	findPlace: Resolver["findPlace"]
+): Promise<boolean> {
+	if (!findPlace) return false
+
+	const parsed = decodeAsJSON(tree)
+	const target = placedCountry.toUpperCase()
+
+	const queryExact = (text: string, placetype: "locality" | "region", limit: number) =>
+		findPlace({ text, placetype, limit, exactOnly: true }).catch(() => [])
+
+	if (typeof parsed.locality === "string") {
+		const [dominant] = await queryExact(parsed.locality, "locality", 1)
+
+		if (dominant?.country && dominant.exactMatch !== false) {
+			return dominant.country.toUpperCase() !== target
+		}
+	}
+
+	if (typeof parsed.region !== "string") return false
+
+	const exactRegionCountries = (await queryExact(parsed.region, "region", 10))
+		.filter((hit) => hit.country && hit.exactMatch !== false)
+		.map((hit) => hit.country!.toUpperCase())
+
+	return exactRegionCountries.length > 0 && !exactRegionCountries.includes(target)
+}
+
+/**
+ * Applies country scope, parent place, postcode-format countries, and capital callback to `opts`.
+ */
+export function applyCountryEvidence(
+	opts: ResolveOpts,
+	tree: AddressTree,
+	deps: {
+		readonly defaultCountry?: DefaultCountry
+		readonly softCountryWeight?: number
+		readonly parentPlace?: ResolveOpts["parentPlace"]
+		readonly fuzzyCountryScope?: string
+		readonly capitalLevel?: ResolveOpts["capitalLevel"]
+	}
+): void {
+	const formatCountries = countriesFromPostcodeFormat(treePostcodeValue(tree))
+
+	Object.assign(opts, {
+		...(deps.defaultCountry ? { defaultCountry: deps.defaultCountry } : {}),
+		...(deps.softCountryWeight != null ? { softCountryWeight: deps.softCountryWeight } : {}),
+		...(deps.parentPlace ? { parentPlace: deps.parentPlace } : {}),
+		...(formatCountries.length ? { postcodeFormatCountries: formatCountries } : {}),
+		...(deps.fuzzyCountryScope ? { fuzzyCountryScope: deps.fuzzyCountryScope } : {}),
+		...(deps.capitalLevel ? { capitalLevel: deps.capitalLevel } : {}),
+	})
 }

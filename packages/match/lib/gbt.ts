@@ -43,7 +43,22 @@ export function buildThresholds(X: number[][]): number[][] {
 				t.push(sorted[Math.floor((q / 7) * (sorted.length - 1))]!)
 			}
 
-			out.push([...new Set(t)])
+			const deduped = [...new Set(t)]
+
+			// Fall back to distinct-value midpoints when skewed quantiles collapse to one endpoint.
+			if (deduped.length <= 1) {
+				const uniqueThresholds: number[] = []
+
+				for (let q = 1; q <= QUANTILE_SPLIT_COUNT; q++) {
+					const idx = Math.floor((q / (QUANTILE_SPLIT_COUNT + 1)) * (uniq.length - 1))
+					const nextIdx = Math.min(idx + 1, uniq.length - 1)
+					uniqueThresholds.push((uniq[idx]! + uniq[nextIdx]!) / 2)
+				}
+
+				out.push([...new Set(uniqueThresholds)])
+			} else {
+				out.push(deduped)
+			}
 		}
 	}
 

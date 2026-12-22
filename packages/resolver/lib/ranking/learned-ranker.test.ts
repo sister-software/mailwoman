@@ -13,10 +13,13 @@ import {
 	LEARNED_RANKER_ARTIFACT_VERSION,
 	LEARNED_RANKER_FEATURE_NAMES,
 	LEARNED_RANKER_FEATURE_NAMES_V1,
+	LEARNED_RANKER_FEATURE_NAMES_V2,
 	LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
 	LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1,
+	LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2,
 	LearnedRankerAction,
 	LearnedRankerDecisionReason,
+	normalizeConstrainedDecodeGap,
 	rankCandidatesWithGBDT,
 	validateLearnedRankerArtifact,
 	type LearnedCandidateRankerArtifact,
@@ -360,35 +363,71 @@ describe("ranking/learned-ranker", () => {
 		expect(jittered).toEqual(exact)
 	})
 
-	it("extracts schema v2 hasUnresolvedPremise and isCoarseAdmin features and preserves v1 artifact compatibility", () => {
-		expect(LEARNED_RANKER_FEATURE_SCHEMA_VERSION).toBe(2)
-		expect(LEARNED_RANKER_FEATURE_NAMES).toHaveLength(23)
+	it("extracts schema v3 constrainedDecodeGap and hasConstrainedDecodeSignal features and preserves v1 and v2 artifact compatibility", () => {
+		expect(LEARNED_RANKER_FEATURE_SCHEMA_VERSION).toBe(3)
+		expect(LEARNED_RANKER_FEATURE_NAMES).toHaveLength(25)
+		expect(LEARNED_RANKER_FEATURE_NAMES_V2).toHaveLength(23)
 		expect(LEARNED_RANKER_FEATURE_NAMES_V1).toHaveLength(21)
 		expect(isCoarseAdminPlacetype("country")).toBe(true)
 		expect(isCoarseAdminPlacetype("macroregion")).toBe(true)
 		expect(isCoarseAdminPlacetype("region")).toBe(true)
 		expect(isCoarseAdminPlacetype("dependency")).toBe(true)
 		expect(isCoarseAdminPlacetype("locality")).toBe(false)
+		expect(normalizeConstrainedDecodeGap(0, 3)).toBe(0)
+		expect(normalizeConstrainedDecodeGap(0.001, 2)).toBe(0)
+		expect(normalizeConstrainedDecodeGap(-6, 2)).toBe(-3)
+		expect(normalizeConstrainedDecodeGap(-100, 2)).toBe(-10)
 
-		const v2Matrix = extractRankerFeatureMatrix({ text: "Redmond", countryScope: "US", hasUnresolvedPremise: true }, [
-			{ id: "wof:us", name: "United States", placetype: "country", countryCode: "US", baseScore: 8 },
-			{ id: "wof:redmond", name: "Redmond", placetype: "locality", countryCode: "US", baseScore: 5 },
+		const v3Matrix = extractRankerFeatureMatrix({ text: "Redmond", countryScope: "US", hasUnresolvedPremise: true }, [
+			{
+				id: "wof:us",
+				name: "United States",
+				placetype: "country",
+				countryCode: "US",
+				baseScore: 8,
+				constrainedDecodeGap: -14,
+				hasConstrainedDecodeSignal: true,
+			},
+			{
+				id: "wof:redmond",
+				name: "Redmond",
+				placetype: "locality",
+				countryCode: "US",
+				baseScore: 5,
+				constrainedDecodeGap: 0,
+				hasConstrainedDecodeSignal: true,
+			},
+			{
+				id: "wof:no-signal",
+				name: "Redondo",
+				placetype: "locality",
+				countryCode: "US",
+				baseScore: 4,
+			},
 		])
 
-		expect(v2Matrix.candidateFeatures[0]).toHaveLength(23)
-		expect(v2Matrix.candidateFeatures[0]?.[21]).toBe(1) // hasUnresolvedPremise
-		expect(v2Matrix.candidateFeatures[0]?.[22]).toBe(1) // isCoarseAdmin (`country`)
-		expect(v2Matrix.candidateFeatures[1]?.[21]).toBe(1) // hasUnresolvedPremise
-		expect(v2Matrix.candidateFeatures[1]?.[22]).toBe(0) // isCoarseAdmin (`locality`)
-		expect(v2Matrix.noMatchFeatures).toHaveLength(23)
-		expect(v2Matrix.noMatchFeatures[21]).toBe(1)
-		expect(v2Matrix.noMatchFeatures[22]).toBe(1)
+		expect(v3Matrix.candidateFeatures[0]).toHaveLength(25)
+		expect(v3Matrix.candidateFeatures[0]?.[21]).toBe(1) // hasUnresolvedPremise
+		expect(v3Matrix.candidateFeatures[0]?.[22]).toBe(1) // isCoarseAdmin (`country`)
+		expect(v3Matrix.candidateFeatures[0]?.[23]).toBe(-10) // constrainedDecodeGap clamped to -10
+		expect(v3Matrix.candidateFeatures[0]?.[24]).toBe(1) // hasConstrainedDecodeSignal
+		expect(v3Matrix.candidateFeatures[1]?.[21]).toBe(1) // hasUnresolvedPremise
+		expect(v3Matrix.candidateFeatures[1]?.[22]).toBe(0) // isCoarseAdmin (`locality`)
+		expect(v3Matrix.candidateFeatures[1]?.[23]).toBe(0) // constrainedDecodeGap
+		expect(v3Matrix.candidateFeatures[1]?.[24]).toBe(1) // hasConstrainedDecodeSignal
+		expect(v3Matrix.candidateFeatures[2]?.[23]).toBe(0) // absent cached emissions
+		expect(v3Matrix.candidateFeatures[2]?.[24]).toBe(0) // hasConstrainedDecodeSignal = 0
+		expect(v3Matrix.noMatchFeatures).toHaveLength(25)
+		expect(v3Matrix.noMatchFeatures[21]).toBe(1)
+		expect(v3Matrix.noMatchFeatures[22]).toBe(1)
+		expect(v3Matrix.noMatchFeatures[23]).toBe(0) // no_match constrainedDecodeGap = 0
+		expect(v3Matrix.noMatchFeatures[24]).toBe(0) // no_match hasConstrainedDecodeSignal = 0
 
 		// Legacy v1 artifact validates and scores using 21-column v1 vectors without error.
-		const baseV2 = makeSyntheticTrainedArtifact()
+		const baseV3 = makeSyntheticTrainedArtifact()
 
 		const legacyV1Artifact: LearnedCandidateRankerArtifact = {
-			...baseV2,
+			...baseV3,
 			featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1,
 			featureNames: [...LEARNED_RANKER_FEATURE_NAMES_V1],
 			model: {
@@ -403,10 +442,56 @@ describe("ranking/learned-ranker", () => {
 		const v1Scored = rankCandidatesWithGBDT(
 			legacyV1Artifact,
 			{ text: "Redmond", countryScope: "US", hasUnresolvedPremise: true },
-			[{ id: "wof:redmond", name: "Redmond", placetype: "locality", countryCode: "US", baseScore: 5 }]
+			[
+				{
+					id: "wof:redmond",
+					name: "Redmond",
+					placetype: "locality",
+					countryCode: "US",
+					baseScore: 5,
+					constrainedDecodeGap: -2.5,
+					hasConstrainedDecodeSignal: true,
+				},
+			]
 		)
 
 		expect(v1Scored.ranked[0]?.features).toHaveLength(21)
 		expect(v1Scored.abstained).toBe(false)
+
+		// Legacy v2 artifact validates and scores using 23-column v2 vectors without error.
+		const legacyV2Artifact: LearnedCandidateRankerArtifact = {
+			...baseV3,
+			featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2,
+			featureNames: [...LEARNED_RANKER_FEATURE_NAMES_V2],
+			model: {
+				base: 0,
+				lr: 1,
+				trees: [
+					{ f: 0, thr: 0.5, lo: { leaf: 2 }, hi: { leaf: -2 } },
+					{ f: 22, thr: 0.5, lo: { leaf: 1 }, hi: { leaf: -3 } },
+				],
+			},
+		}
+
+		expect(validateLearnedRankerArtifact(legacyV2Artifact)).toEqual(legacyV2Artifact)
+
+		const v2Scored = rankCandidatesWithGBDT(
+			legacyV2Artifact,
+			{ text: "Redmond", countryScope: "US", hasUnresolvedPremise: true },
+			[
+				{
+					id: "wof:redmond",
+					name: "Redmond",
+					placetype: "locality",
+					countryCode: "US",
+					baseScore: 5,
+					constrainedDecodeGap: -2.5,
+					hasConstrainedDecodeSignal: true,
+				},
+			]
+		)
+
+		expect(v2Scored.ranked[0]?.features).toHaveLength(23)
+		expect(v2Scored.abstained).toBe(false)
 	})
 })
