@@ -1,17 +1,6 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-/**
- * Wrapper around `@sister.software/docusaurus-theme`.
- *
- * The upstream theme unconditionally loads `@sister.software/fonts/apply.css`.
- * That entry declares `@font-face` rules for the full Sister Software font suite
- * (Go, Go Musubi, Archivo, M PLUS U, OpenMoji, and Fira Code).
- *
- * This site uses system UI fonts for sans and display text and keeps only Fira Code for
- * monospace, so the wrapper swaps `apply.css` for `FiraCode/faces.css`.
- */
-
 import type { LoadContext, Plugin } from "@docusaurus/types"
 import themeSisterSoftware from "@sister.software/docusaurus-theme"
 import { resolvePath } from "path-ts"
@@ -24,7 +13,7 @@ const { createRequire } = process.getBuiltinModule("node:module")
 export default function mailwomanThemePlugin(context: LoadContext, options: themeSisterSoftware.Options = {}): Plugin {
 	const siteRequire = createRequire(resolvePath(context.siteDir, "package.json").toString())
 	const upstreamFontsEntry = siteRequire.resolve("@sister.software/fonts/apply.css")
-	const firaCodeFaces = siteRequire.resolve("@sister.software/fonts/FiraCode/faces.css")
+	const firaCodeFaces = resolvePath(context.siteDir, "src", "css", "fira-code.css").toString()
 	const typographyStylesheet = resolvePath(context.siteDir, "src", "css", "typography.css").toString()
 	const base = themeSisterSoftware(context, options)
 

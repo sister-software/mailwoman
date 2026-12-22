@@ -11,6 +11,7 @@ import type { LoadContext, Plugin } from "@docusaurus/types"
 import { readLocalTextFile, sortedGlob } from "@mailwoman/core/fs/readers"
 import { isDirectory, isFileSync } from "@mailwoman/core/fs/readers/stat"
 import { removePathIfPresent, writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { formatLocaleDisplayNames, type LocaleDisplay } from "@mailwoman/core/locale/display"
 import { relative, resolvePath } from "path-ts"
 
 import { normalizeOrigin } from "../../src/shared/seo.ts"
@@ -42,13 +43,11 @@ const ROOT_ONLY_STATIC_ENTRIES = [
 	"robots.txt",
 ] as const
 
-/**
- * Global plugin data consumed by `SiteMetadata`, `DocItem/Content`, and `LocaleSuggestionBanner`.
- */
 export interface I18nManifestGlobalData {
 	defaultLocale: string
 	locales: string[]
 	translatedRoutesByLocale: Record<string, string[]>
+	displayLocales: LocaleDisplay[]
 }
 
 function fileToRoute(relativeFile: string): string {
@@ -124,6 +123,7 @@ export default function i18nManifestPlugin(context: LoadContext): Plugin<I18nMan
 				defaultLocale,
 				locales: [...locales],
 				translatedRoutesByLocale,
+				displayLocales: formatLocaleDisplayNames(currentLocale, locales),
 			}
 		},
 

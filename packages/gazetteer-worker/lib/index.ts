@@ -96,6 +96,8 @@ export interface StreetSourceOptions {
 	corroborate?: boolean
 }
 
+const HTTP_OK = 200
+
 /**
  * The longest name a lookup route reads.
  * A longer name answers 400 and reads no R2 object.
@@ -845,10 +847,6 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 		return answerAutocompleteRoute(this.env, url, { crossOrigin: CROSS_ORIGIN, osm: OSM_RESPONSE_HEADERS })
 	}
 
-	/**
-	 * Serves a GET route through Cloudflare's edge cache (`caches.default`) when available,
-	 * caching only 200 responses so transient upstream failures are never pinned.
-	 */
 	async #answerCached(request: Request, produce: () => Promise<Response>, cacheVersion?: string): Promise<Response> {
 		const cacheStorage = Reflect.get(globalThis, "caches") as { default?: Cache } | undefined
 		const edgeCache = cacheStorage?.default
@@ -862,7 +860,7 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 
 		const response = await produce()
 
-		if (edgeCache && response.ok) {
+		if (edgeCache && response.status === HTTP_OK) {
 			this.ctx.waitUntil(edgeCache.put(cacheKey, response.clone()))
 		}
 
@@ -887,8 +885,8 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 			const summary = await fetchPlaceSummary({ qid, title })
 
 			if (!summary) {
-				return new Response("No summary found for this place.", {
-					status: 404,
+				return new Response(null, {
+					status: 204,
 					headers: { ...CROSS_ORIGIN, "Cache-Control": "public, max-age=3600" },
 				})
 			}

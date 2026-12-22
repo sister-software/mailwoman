@@ -1,0 +1,12 @@
+/* SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors */
+/* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
+
+@font-face {
+	font-family: "Fira Code Web";
+	font-display: swap;
+	font-weight: 300 700;
+	font-style: normal;
+	src:
+		local("Fira Code"),
+		url("https://sister.mailwoman.post/fonts/FiraCode/WOFF2/FiraCode-VF.woff2") format("woff2");
+}

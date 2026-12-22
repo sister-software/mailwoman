@@ -174,8 +174,7 @@ const config: Config = {
 			tagName: "link",
 			attributes: {
 				rel: "preconnect",
-				// Fira Code (`@sister.software/fonts/FiraCode/faces.css`) loads from here with CORS.
-				href: "https://public.sister.software",
+				href: "https://sister.mailwoman.post",
 				crossorigin: "anonymous",
 			},
 		},
