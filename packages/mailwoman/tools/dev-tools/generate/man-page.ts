@@ -6,9 +6,10 @@
  *
  * The command descriptions already live once in each command module.
  * A hand-written man page would duplicate every sentence and drift on the first edit.
+ *
  * Root help supplies name, synopsis, and commands.
- * Each user-facing command's `--help` supplies its own section.
- * npm links `package.json#man` on a global install.
+ * Each user-facing command's `--help` supplies its own section. npm links
+ * `package.json#man` on a global install.
  * That link makes `man mailwoman` answer.
  *
  * The page is generated into the tree and committed, matching the committed `mtf.wasm` build.
