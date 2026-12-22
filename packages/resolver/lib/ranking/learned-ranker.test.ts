@@ -9,9 +9,12 @@ import {
 	DEFAULT_MIN_DISTINGUISHABILITY_MARGIN,
 	detectRankerScript,
 	extractRankerFeatureMatrix,
+	isCoarseAdminPlacetype,
 	LEARNED_RANKER_ARTIFACT_VERSION,
 	LEARNED_RANKER_FEATURE_NAMES,
+	LEARNED_RANKER_FEATURE_NAMES_V1,
 	LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
+	LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1,
 	LearnedRankerAction,
 	LearnedRankerDecisionReason,
 	rankCandidatesWithGBDT,
@@ -336,5 +339,74 @@ describe("ranking/learned-ranker", () => {
 		expect(detectRankerScript("北京市朝阳区建国门外大街1号")).toBe("Han")
 		expect(detectRankerScript("กรุงเทพมหานคร 10200")).toBe("Thai")
 		expect(detectRankerScript("12345")).toBe("Numeric")
+	})
+
+	it("clamps embedCosine to [-1, 1] and rounds to 1e-3 to eliminate int8 quantization jitter", () => {
+		const query: RankerQueryContext = { text: "Redmond", countryScope: "US" }
+
+		const jittered = extractRankerFeatureMatrix(query, [
+			{ id: "a", name: "Redmond", placetype: "locality", countryCode: "US", baseScore: 5, embedCosine: 1.0007 },
+			{ id: "b", name: "Redmond", placetype: "locality", countryCode: "US", baseScore: 4, embedCosine: -1.0004 },
+		])
+
+		const exact = extractRankerFeatureMatrix(query, [
+			{ id: "a", name: "Redmond", placetype: "locality", countryCode: "US", baseScore: 5, embedCosine: 1 },
+			{ id: "b", name: "Redmond", placetype: "locality", countryCode: "US", baseScore: 4, embedCosine: -1 },
+		])
+
+		expect(jittered.candidateFeatures[0]?.[18]).toBe(1)
+		expect(jittered.candidateFeatures[1]?.[18]).toBe(-1)
+		expect(jittered.noMatchFeatures[18]).toBe(1)
+		expect(jittered).toEqual(exact)
+	})
+
+	it("extracts schema v2 hasUnresolvedPremise and isCoarseAdmin features and preserves v1 artifact compatibility", () => {
+		expect(LEARNED_RANKER_FEATURE_SCHEMA_VERSION).toBe(2)
+		expect(LEARNED_RANKER_FEATURE_NAMES).toHaveLength(23)
+		expect(LEARNED_RANKER_FEATURE_NAMES_V1).toHaveLength(21)
+		expect(isCoarseAdminPlacetype("country")).toBe(true)
+		expect(isCoarseAdminPlacetype("macroregion")).toBe(true)
+		expect(isCoarseAdminPlacetype("region")).toBe(true)
+		expect(isCoarseAdminPlacetype("dependency")).toBe(true)
+		expect(isCoarseAdminPlacetype("locality")).toBe(false)
+
+		const v2Matrix = extractRankerFeatureMatrix({ text: "Redmond", countryScope: "US", hasUnresolvedPremise: true }, [
+			{ id: "wof:us", name: "United States", placetype: "country", countryCode: "US", baseScore: 8 },
+			{ id: "wof:redmond", name: "Redmond", placetype: "locality", countryCode: "US", baseScore: 5 },
+		])
+
+		expect(v2Matrix.candidateFeatures[0]).toHaveLength(23)
+		expect(v2Matrix.candidateFeatures[0]?.[21]).toBe(1) // hasUnresolvedPremise
+		expect(v2Matrix.candidateFeatures[0]?.[22]).toBe(1) // isCoarseAdmin (`country`)
+		expect(v2Matrix.candidateFeatures[1]?.[21]).toBe(1) // hasUnresolvedPremise
+		expect(v2Matrix.candidateFeatures[1]?.[22]).toBe(0) // isCoarseAdmin (`locality`)
+		expect(v2Matrix.noMatchFeatures).toHaveLength(23)
+		expect(v2Matrix.noMatchFeatures[21]).toBe(1)
+		expect(v2Matrix.noMatchFeatures[22]).toBe(1)
+
+		// Legacy v1 artifact validates and scores using 21-column v1 vectors without error.
+		const baseV2 = makeSyntheticTrainedArtifact()
+
+		const legacyV1Artifact: LearnedCandidateRankerArtifact = {
+			...baseV2,
+			featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1,
+			featureNames: [...LEARNED_RANKER_FEATURE_NAMES_V1],
+			model: {
+				base: 0,
+				lr: 1,
+				trees: [{ f: 0, thr: 0.5, lo: { leaf: 2 }, hi: { leaf: -2 } }],
+			},
+		}
+
+		expect(validateLearnedRankerArtifact(legacyV1Artifact)).toEqual(legacyV1Artifact)
+
+		const v1Scored = rankCandidatesWithGBDT(
+			legacyV1Artifact,
+			{ text: "Redmond", countryScope: "US", hasUnresolvedPremise: true },
+			[{ id: "wof:redmond", name: "Redmond", placetype: "locality", countryCode: "US", baseScore: 5 }]
+		)
+
+		expect(v1Scored.ranked[0]?.features).toHaveLength(21)
+		expect(v1Scored.abstained).toBe(false)
 	})
 })

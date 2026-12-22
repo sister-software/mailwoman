@@ -10,10 +10,12 @@
 
 import { sha256File } from "@mailwoman/core/crypto/hash"
 import { dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
+import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/core/values/json"
+import { readRaBitQHeader } from "@mailwoman/neural/rabitq/format"
+import { LEARNED_RANKER_FEATURE_SCHEMA_VERSION } from "@mailwoman/resolver/ranking/learned-ranker"
 import { PathBuilder } from "path-ts"
 import { JSONSpliterator, parallelMapWorkers } from "spliterator"
 
@@ -21,7 +23,10 @@ import type { CountryRBQ1DirectoryManifest } from "#geocode/correction/learned-r
 import { defaultCorrectionSplitDir } from "#tools/eval-harness/correction/freeze"
 import { loadHeadroomTruthSidecars } from "#tools/eval-harness/correction/headroom/sidecars"
 import { assertNotConfirmSplitPath } from "#tools/eval-harness/correction/headroom/types"
-import type { CandidateListExample } from "#tools/eval-harness/correction/ranker/features"
+import {
+	isRankerTrainingExampleEligible,
+	type CandidateListExample,
+} from "#tools/eval-harness/correction/ranker/features"
 import {
 	DEFAULT_RANKER_GBT_OPTS,
 	evaluateRankerOnExamples,
@@ -48,12 +53,20 @@ const { values } = parseArguments({
 		"dev-limit": { type: "string", description: "Optional cap on dev rows" },
 		"neural-span-retrieval": {
 			type: "boolean",
-			description: "Enable identical per-country RBQ1 span retrieval across train, calibration, and dev",
+			description: "Enable identical RBQ1 span retrieval across train, calibration, and dev",
 		},
-		"span-embed-model": { type: "string", description: "Path to span-embed.mwn1 when --neural-span-retrieval is set" },
+		"span-embed-model": { type: "string", description: "Path to span-embed.mwn1 when RBQ1 retrieval is enabled" },
+		"rbq1-dir": {
+			type: "string",
+			description: "Path to per-country <cc>.rbq1 directory (preferred serving layout)",
+		},
 		"rabitq-dir": {
 			type: "string",
-			description: "Path to per-country RBQ1 directory when --neural-span-retrieval is set",
+			description: "Alias for --rbq1-dir (per-country RBQ1 directory)",
+		},
+		rbq1: {
+			type: "string",
+			description: "Path to a single-file RBQ1 index blob",
 		},
 		"top-k": { type: "string", default: "8", description: "Top-K retrieved candidates per query" },
 	},
@@ -76,23 +89,35 @@ assertNotConfirmSplitPath(devPath)
 const workers = Math.max(1, Number(values.workers))
 const rounds = Math.max(1, Number(values.rounds))
 const depth = Math.max(1, Number(values.depth))
-const useNeuralSpanRetrieval = values["neural-span-retrieval"] === true
+const rbq1Dir = values["rbq1-dir"] ?? values["rabitq-dir"] ?? null
+const rbq1File = values.rbq1 ?? null
+const useNeuralSpanRetrieval = values["neural-span-retrieval"] === true || rbq1Dir != null || rbq1File != null
 const retrievalTopK = Math.max(1, Number(values["top-k"]))
+
+if (rbq1Dir != null && rbq1File != null) {
+	throw new Error("Pass either --rbq1-dir (or --rabitq-dir) or --rbq1, not both")
+}
 
 let retrieverVersion: string | null = null
 let quantizationMode: "none" | "rbq1-1bit" | "rbq1-2bit" | "rbq1-4bit" | "rbq1-8bit" = "none"
 
 if (useNeuralSpanRetrieval) {
-	if (!values["span-embed-model"] || !values["rabitq-dir"]) {
-		throw new Error("--neural-span-retrieval requires both --span-embed-model and --rabitq-dir")
+	if (!values["span-embed-model"] || (!rbq1Dir && !rbq1File)) {
+		throw new Error("RBQ1 retrieval requires --span-embed-model and either --rbq1-dir or --rbq1")
 	}
 
-	const manifest = await readLocalJSONFile<CountryRBQ1DirectoryManifest>(
-		PathBuilder.from(values["rabitq-dir"])("manifest.json")
-	)
+	if (rbq1Dir) {
+		const manifest = await readLocalJSONFile<CountryRBQ1DirectoryManifest>(PathBuilder.from(rbq1Dir)("manifest.json"))
 
-	retrieverVersion = manifest.encoderVersion
-	quantizationMode = `rbq1-${manifest.bitDepth}bit`
+		retrieverVersion = manifest.encoderVersion
+		quantizationMode = `rbq1-${manifest.bitDepth}bit`
+	} else if (rbq1File) {
+		const bytes = new Uint8Array(await readLocalBuffer(PathBuilder.from(rbq1File)))
+		const header = readRaBitQHeader(bytes)
+
+		retrieverVersion = header.encoderVersion
+		quantizationMode = `rbq1-${header.bitDepth}bit`
+	}
 }
 
 // One shared worker configuration guarantees identical retrieval features across train, calibration, and dev.
@@ -100,7 +125,8 @@ const sharedWorkerData: RankerExtractWorkerData = {
 	dataRoot: dataRoot.toString(),
 	useNeuralSpanRetrieval,
 	spanEmbedModelPath: useNeuralSpanRetrieval ? (values["span-embed-model"] ?? null) : null,
-	rabitqDir: useNeuralSpanRetrieval ? (values["rabitq-dir"] ?? null) : null,
+	rabitqDir: useNeuralSpanRetrieval ? rbq1Dir : null,
+	rabitqFile: useNeuralSpanRetrieval ? rbq1File : null,
 	retrievalTopK,
 }
 
@@ -157,7 +183,15 @@ const [trainSplit, calSplit, devSplit] = [
 	await extractSplitExamples("dev", devPath, values["dev-limit"]),
 ]
 
-console.error(`Training GBDT ranker (rounds=${rounds}, depth=${depth}) on ${trainSplit.examples.length} train queries…`)
+const trainEligibleCount = trainSplit.examples.filter(isRankerTrainingExampleEligible).length
+const calEligibleCount = calSplit.examples.filter(isRankerTrainingExampleEligible).length
+const devEligibleCount = devSplit.examples.filter(isRankerTrainingExampleEligible).length
+
+console.error(
+	`Training GBDT ranker (schema=v${LEARNED_RANKER_FEATURE_SCHEMA_VERSION}, rounds=${rounds}, depth=${depth}) ` +
+		`on ${trainEligibleCount}/${trainSplit.examples.length} eligible train queries ` +
+		`(cal=${calEligibleCount}/${calSplit.examples.length}, dev=${devEligibleCount}/${devSplit.examples.length})…`
+)
 
 const { artifact, calibrationReport, trainStats } = trainAndCalibrateRanker(trainSplit.examples, calSplit.examples, {
 	gbtOpts: { ...DEFAULT_RANKER_GBT_OPTS, rounds, depth },
@@ -179,9 +213,18 @@ const devEval = evaluateRankerOnExamples(artifact, devSplit.examples)
 const receipt = {
 	artifactPath: outPath.toString(),
 	artifactBytes,
+	featureSchemaVersion: artifact.featureSchemaVersion,
 	useNeuralSpanRetrieval,
 	retrieverVersion,
 	quantizationMode,
+	scopeFiltering: {
+		trainExtracted: trainSplit.examples.length,
+		trainEligible: trainEligibleCount,
+		calibrationExtracted: calSplit.examples.length,
+		calibrationEligible: calEligibleCount,
+		devExtracted: devSplit.examples.length,
+		devEligible: devEligibleCount,
+	},
 	gbtOpts: { ...DEFAULT_RANKER_GBT_OPTS, rounds, depth },
 	trainStats,
 	calibration: {

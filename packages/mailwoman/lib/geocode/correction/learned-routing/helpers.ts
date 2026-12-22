@@ -6,9 +6,14 @@
  */
 
 import { AbbreviationToDirectional } from "@mailwoman/codex/us"
+import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
 import { type GeocodeCandidate, type GeocodeResult, StandardizationAction } from "@mailwoman/core/geocode"
+import { formatPlaceID, type ResolvedPlace } from "@mailwoman/core/resolver"
 import { openRaBitQIndex, RaBitQFormatError, RaBitQHeaderMismatchError } from "@mailwoman/neural/rabitq"
+import { regionKeys } from "@mailwoman/resolver-wof-sqlite/labels/region"
+import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import {
+	isCoarseAdminPlacetype,
 	LearnedRankerAction,
 	type LearnedRankerResult,
 	type RankerAddressScript,
@@ -23,6 +28,144 @@ import type {
 } from "#geocode/correction/learned-routing"
 
 const DEFAULT_RETRIEVAL_TOP_K = 8
+const PREMISE_PLACETYPES: ReadonlySet<string> = new Set(["address_point", "street", "venue"])
+
+/**
+ * Reports whether a query stated a street or house number without premise-level resolution.
+ */
+export function computeHasUnresolvedPremise(
+	result: {
+		readonly street?: string | null
+		readonly house_number?: string | null
+		readonly components?: Readonly<Record<string, string | undefined>> | null
+		readonly resolution_tier?: GeocodeResult["resolution_tier"] | null
+	},
+	candidates: readonly Pick<RankerCandidateInput, "placetype">[]
+): boolean {
+	const statedPremise = Boolean(
+		result.street?.trim() ||
+		result.house_number?.trim() ||
+		result.components?.["street"]?.trim() ||
+		result.components?.["house_number"]?.trim()
+	)
+
+	if (!statedPremise) return false
+
+	if (result.resolution_tier === "admin" || result.resolution_tier === "postcode") {
+		return true
+	}
+
+	if (
+		candidates.length &&
+		candidates.every((cand) => cand.placetype != null && !PREMISE_PLACETYPES.has(cand.placetype))
+	) {
+		return true
+	}
+
+	return false
+}
+
+/**
+ * Collects positive WOF `population` values from a resolved {@link AddressTree}'s nodes,
+ * alternatives, and considered places keyed by `placeID`.
+ */
+export function collectCandidatePopulationsFromTree(tree: AddressTree | null | undefined): Map<string, number> {
+	const populations = new Map<string, number>()
+
+	if (!tree) return populations
+
+	const record = (placeID: string | null | undefined, pop: unknown): void => {
+		if (!placeID || typeof pop !== "number" || !Number.isFinite(pop) || pop <= 0) return
+
+		if (!populations.has(placeID)) {
+			populations.set(placeID, pop)
+		}
+	}
+
+	for (const node of walkNodes(tree.roots)) {
+		record(node.placeID, node.metadata?.["resolver_population"])
+
+		for (const list of [node.alternatives, node.considered]) {
+			if (!Array.isArray(list)) continue
+
+			for (const entry of list as readonly Partial<ResolvedPlace>[]) {
+				if (entry?.id == null || entry.id === 0 || entry.id === "") continue
+
+				const placeID = typeof entry.id === "number" ? formatPlaceID(entry.id) : `wof:${entry.id}`
+
+				record(placeID, entry.population)
+			}
+		}
+	}
+
+	return populations
+}
+
+/**
+ * Reports whether two region surface forms refer to the same subdivision.
+ *
+ * Expands ISO and postal abbreviations such as `PA` and `Pennsylvania` or `ON` and `Ontario`.
+ */
+export function rankerRegionsAgree(
+	left: string | null | undefined,
+	right: string | null | undefined,
+	countryAlpha2?: string | null
+): boolean {
+	if (!left?.trim() || !right?.trim()) return false
+
+	const leftKeys = regionKeys(left, countryAlpha2)
+	const rightKeys = regionKeys(right, countryAlpha2)
+
+	for (const key of leftKeys) {
+		if (key && rightKeys.has(key)) return true
+	}
+
+	const leftNorm = normalizeLocalityForKey(left)
+	const rightNorm = normalizeLocalityForKey(right)
+
+	return Boolean(leftNorm && rightNorm && leftNorm === rightNorm)
+}
+
+/**
+ * Evaluates whether a candidate's winning hierarchy lineage agrees with the query's region qualifier.
+ */
+export function computeCandidateParentAgreement(params: {
+	readonly placeID: string | null
+	readonly queryRegion: string | null
+	readonly countryScope: string | null
+	readonly hierarchy: readonly {
+		readonly tag: string
+		readonly value: string
+		readonly name: string
+		readonly placeID: string | null
+		readonly in_winner_lineage?: boolean | null
+	}[]
+	readonly winningHierarchyIDs: ReadonlySet<string>
+}): boolean | null {
+	const { placeID, queryRegion, countryScope, hierarchy, winningHierarchyIDs } = params
+
+	if (queryRegion == null || !queryRegion.trim()) return null
+
+	if (placeID == null || !winningHierarchyIDs.has(placeID)) return null
+
+	const regionEntries = hierarchy.filter(
+		(entry) => entry.tag === "region" || entry.tag === "prefecture" || entry.tag === "subregion"
+	)
+
+	const matchesQuery = (entry: { readonly name: string; readonly value: string }): boolean =>
+		rankerRegionsAgree(entry.name, queryRegion, countryScope) ||
+		rankerRegionsAgree(entry.value, queryRegion, countryScope)
+
+	if (regionEntries.some((entry) => entry.in_winner_lineage !== false && matchesQuery(entry))) {
+		return true
+	}
+
+	if (regionEntries.some((entry) => entry.in_winner_lineage === false && matchesQuery(entry))) {
+		return false
+	}
+
+	return null
+}
 
 /**
  * Normalizes a house-number string for hard-invariant comparison.
@@ -201,11 +344,21 @@ function buildScopeKey(result: GeocodeResult): string {
  */
 export function buildRankerCandidatesFromResult(
 	result: GeocodeResult,
-	retrieved: readonly LearnedSpanRetrievalCandidate[]
+	retrieved: readonly LearnedSpanRetrievalCandidate[],
+	tree?: AddressTree | null
 ): { readonly candidates: RankerCandidateInput[]; readonly sourceByID: Map<string, string | null> } {
 	const out: RankerCandidateInput[] = []
 	const byID = new Map<string, number>()
 	const sourceByID = new Map<string, string | null>()
+	const populationsByPlaceID = collectCandidatePopulationsFromTree(tree)
+	const queryRegion = result.region?.trim() || null
+	const countryScope = result.countryCode?.trim().toUpperCase() || null
+
+	const winningHierarchyIDs = new Set(
+		result.hierarchy
+			.filter((entry) => entry.in_winner_lineage !== false && entry.placeID != null)
+			.map((entry) => entry.placeID!)
+	)
 
 	for (const cand of result.candidates) {
 		const id = cand.placeID ?? `${cand.tag}:${cand.name}:${cand.countryCode ?? ""}`
@@ -213,17 +366,31 @@ export function buildRankerCandidatesFromResult(
 		byID.set(id, out.length)
 		sourceByID.set(id, cand.placeID?.startsWith("wof:") ? "whosonfirst" : null)
 
+		const population = cand.placeID != null ? (populationsByPlaceID.get(cand.placeID) ?? null) : null
+
+		const parentAgreement = computeCandidateParentAgreement({
+			placeID: cand.placeID,
+			queryRegion,
+			countryScope,
+			hierarchy: result.hierarchy,
+			winningHierarchyIDs,
+		})
+
 		out.push({
 			id,
 			name: cand.name,
 			placetype: cand.placetype,
 			countryCode: cand.countryCode,
 			baseScore: cand.score,
+			population,
+			postcode: cand.placetype === "postalcode" ? cand.name : null,
+			parentAgreement,
 			lat: cand.lat,
 			lon: cand.lon,
 			exactMatch: cand.matchedAlias ? false : true,
 			matchedAlias: cand.matchedAlias ?? false,
 			outsideScope: cand.outsideScope ?? false,
+			isCoarseAdmin: isCoarseAdminPlacetype(cand.placetype),
 		})
 	}
 
@@ -266,6 +433,7 @@ export function buildRankerCandidatesFromResult(
 				...(hit.spatialContext != null ? { spatialContext: hit.spatialContext } : {}),
 				embedCosine: hit.embedCosine,
 				fuzzyMatch: true,
+				isCoarseAdmin: isCoarseAdminPlacetype(hit.placetype),
 			})
 		}
 	}

@@ -26,11 +26,27 @@ import { keyboardLayoutForLocale, weightedEditSimilarity } from "@mailwoman/matc
 export const LEARNED_RANKER_ARTIFACT_VERSION = 1
 
 /**
- * Feature vector layout version checked when loading a ranker artifact.
+ * Legacy v1 feature vector layout version supported for backward-compatible artifact loading.
  *
  * @public
  */
-export const LEARNED_RANKER_FEATURE_SCHEMA_VERSION = 1
+export const LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1 = 1
+
+/**
+ * Current feature vector layout version emitted by training and accepted by artifact loading.
+ *
+ * @public
+ */
+export const LEARNED_RANKER_FEATURE_SCHEMA_VERSION = 2
+
+/**
+ * Supported feature schema versions for {@link validateLearnedRankerArtifact} and scoring.
+ *
+ * @public
+ */
+export type LearnedRankerFeatureSchemaVersion =
+	| typeof LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1
+	| typeof LEARNED_RANKER_FEATURE_SCHEMA_VERSION
 
 /**
  * Default minimum calibrated probability gap between top-1 and top-2 required for `FIX`.
@@ -94,11 +110,11 @@ export const LearnedRankerDecisionReason = {
 export type LearnedRankerDecisionReason = (typeof LearnedRankerDecisionReason)[keyof typeof LearnedRankerDecisionReason]
 
 /**
- * Ordered feature names matching the columns extracted by {@link extractRankerFeatureMatrix}.
+ * Ordered v1 feature names retained for loading and scoring `featureSchemaVersion = 1` artifacts.
  *
  * @public
  */
-export const LEARNED_RANKER_FEATURE_NAMES = [
+export const LEARNED_RANKER_FEATURE_NAMES_V1 = [
 	"isNoMatch",
 	"normalizedBaseScore",
 	"rankIndex",
@@ -120,6 +136,18 @@ export const LEARNED_RANKER_FEATURE_NAMES = [
 	"optionalEmbedCosine",
 	"optionalEmbedGap",
 	"hasEmbedSignal",
+] as const
+
+/**
+ * Ordered feature names matching the columns extracted by {@link extractRankerFeatureMatrix}
+ * under {@link LEARNED_RANKER_FEATURE_SCHEMA_VERSION}.
+ *
+ * @public
+ */
+export const LEARNED_RANKER_FEATURE_NAMES = [
+	...LEARNED_RANKER_FEATURE_NAMES_V1,
+	"hasUnresolvedPremise",
+	"isCoarseAdmin",
 ] as const
 
 /**
@@ -178,7 +206,7 @@ export interface LearnedRankerProvenance {
  */
 export interface LearnedCandidateRankerArtifact {
 	readonly version: typeof LEARNED_RANKER_ARTIFACT_VERSION
-	readonly featureSchemaVersion: typeof LEARNED_RANKER_FEATURE_SCHEMA_VERSION
+	readonly featureSchemaVersion: LearnedRankerFeatureSchemaVersion
 	readonly featureNames: readonly string[]
 	readonly model: GBT
 	readonly calibrator: IsotonicCurve
@@ -211,6 +239,10 @@ export interface RankerQueryContext {
 	readonly parentPlaceID?: string | null
 	readonly isStreet?: boolean
 	readonly locale?: string | null
+	/**
+	 * Whether the query stated a `street` or `house_number` without premise-level resolution.
+	 */
+	readonly hasUnresolvedPremise?: boolean | null
 }
 
 /**
@@ -234,27 +266,33 @@ export interface RankerCandidateInput {
 	readonly outsideScope?: boolean | null
 	readonly embedCosine?: number | null
 	/**
+	 * Explicit indicator for coarse admin units (`country`, `macroregion`, `region`, `dependency`).
+	 *
+	 * Derived automatically from `placetype` when omitted.
+	 */
+	readonly isCoarseAdmin?: boolean | null
+	/**
 	 * Optional WGS-84 latitude bridge field for future spatial-prior feature schemas.
 	 *
-	 * Ignored under `featureSchemaVersion = 1`.
+	 * Ignored under `featureSchemaVersion` 1 and 2.
 	 */
 	readonly lat?: number | null
 	/**
 	 * Optional WGS-84 longitude bridge field for future spatial-prior feature schemas.
 	 *
-	 * Ignored under `featureSchemaVersion = 1`.
+	 * Ignored under `featureSchemaVersion` 1 and 2.
 	 */
 	readonly lon?: number | null
 	/**
 	 * Optional H3 cell identifier bridge field for future spatial-prior feature schemas.
 	 *
-	 * Ignored under `featureSchemaVersion = 1`.
+	 * Ignored under `featureSchemaVersion` 1 and 2.
 	 */
 	readonly h3Cell?: string | null
 	/**
 	 * Optional spatial-prior feature bag (for example GHSL or TESSERA signals) for future schemas.
 	 *
-	 * Ignored under `featureSchemaVersion = 1`.
+	 * Ignored under `featureSchemaVersion` 1 and 2.
 	 */
 	readonly spatialContext?: Readonly<Record<string, number>>
 }
@@ -298,6 +336,37 @@ const MAX_NORMALIZED_CANDIDATES = 20
 const MAX_SAME_POSTCODE_COUNT = 10
 const MAX_POPULATION_LOG10 = 8
 const LOGIT_CLAMP = 40
+const EMBED_COSINE_ROUND_SCALE = 1000
+
+const COARSE_ADMIN_PLACETYPES: ReadonlySet<string> = new Set(["country", "macroregion", "region", "dependency"])
+
+/**
+ * Reports whether `placetype` is a coarse admin fallback (`country`, `region`, etc.).
+ *
+ * @public
+ */
+export function isCoarseAdminPlacetype(placetype: string | null | undefined): boolean {
+	if (placetype == null) return false
+
+	return COARSE_ADMIN_PLACETYPES.has(placetype.trim().toLowerCase())
+}
+
+/**
+ * Clamps a finite embedding cosine into `[-1, 1]` and rounds it to `1e-3`.
+ *
+ * Removes `int8` quantization overshoot (`1.0002..1.0007`) so trees cannot split on noise above `1.0`.
+ */
+function normalizeEmbedCosine(raw: number | null | undefined): number | null {
+	if (typeof raw !== "number" || !Number.isFinite(raw)) return null
+
+	const clamped = Math.max(-1, Math.min(1, raw))
+
+	return Math.round(clamped * EMBED_COSINE_ROUND_SCALE) / EMBED_COSINE_ROUND_SCALE
+}
+
+function roundEmbedDelta(delta: number): number {
+	return Math.round(delta * EMBED_COSINE_ROUND_SCALE) / EMBED_COSINE_ROUND_SCALE
+}
 
 const SCRIPT_PATTERNS: ReadonlyArray<readonly [string, RegExp]> = [
 	["Latin", /\p{Script=Latin}/u],
@@ -491,21 +560,31 @@ export function validateLearnedRankerArtifact(raw: unknown): LearnedCandidateRan
 		)
 	}
 
-	if (doc["featureSchemaVersion"] !== LEARNED_RANKER_FEATURE_SCHEMA_VERSION) {
+	const schemaVersion = doc["featureSchemaVersion"]
+
+	if (
+		schemaVersion !== LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1 &&
+		schemaVersion !== LEARNED_RANKER_FEATURE_SCHEMA_VERSION
+	) {
 		throw new Error(
-			`Unsupported learned ranker featureSchemaVersion ${String(doc["featureSchemaVersion"])}; ` +
-				`expected ${LEARNED_RANKER_FEATURE_SCHEMA_VERSION}`
+			`Unsupported learned ranker featureSchemaVersion ${String(schemaVersion)}; ` +
+				`expected ${LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1} or ${LEARNED_RANKER_FEATURE_SCHEMA_VERSION}`
 		)
 	}
+
+	const expectedFeatureNames: readonly string[] =
+		schemaVersion === LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1
+			? LEARNED_RANKER_FEATURE_NAMES_V1
+			: LEARNED_RANKER_FEATURE_NAMES
 
 	const featureNames = doc["featureNames"]
 
 	if (
 		!Array.isArray(featureNames) ||
-		featureNames.length !== LEARNED_RANKER_FEATURE_NAMES.length ||
-		featureNames.some((name, idx) => name !== LEARNED_RANKER_FEATURE_NAMES[idx])
+		featureNames.length !== expectedFeatureNames.length ||
+		featureNames.some((name, idx) => name !== expectedFeatureNames[idx])
 	) {
-		throw new Error("Learned ranker featureNames do not match LEARNED_RANKER_FEATURE_NAMES")
+		throw new Error(`Learned ranker featureNames do not match expected schema v${schemaVersion} feature list`)
 	}
 
 	const model = doc["model"] as Record<string, unknown> | null
@@ -615,16 +694,15 @@ function summarizeCandidateListStats(candidates: readonly RankerCandidateInput[]
 		maxScore = 0
 	}
 
-	const hasEmbedSignal = candidates.some(
-		(cand) => typeof cand.embedCosine === "number" && Number.isFinite(cand.embedCosine)
-	)
+	const normalizedEmbeds = candidates.map((cand) => normalizeEmbedCosine(cand.embedCosine))
+	const hasEmbedSignal = normalizedEmbeds.some((val) => val != null)
 
 	let maxEmbed = Number.NEGATIVE_INFINITY
 	let secondEmbed = Number.NEGATIVE_INFINITY
 
 	if (hasEmbedSignal) {
-		for (const cand of candidates) {
-			const val = typeof cand.embedCosine === "number" && Number.isFinite(cand.embedCosine) ? cand.embedCosine : 0
+		for (const rawVal of normalizedEmbeds) {
+			const val = rawVal ?? 0
 
 			if (val >= maxEmbed) {
 				secondEmbed = maxEmbed
@@ -682,6 +760,7 @@ interface CandidateRowContext {
 	readonly querySkelEligible: boolean
 	readonly stats: ListFeatureStats
 	readonly embedValues: readonly number[]
+	readonly featureSchemaVersion: LearnedRankerFeatureSchemaVersion
 }
 
 function buildCandidateFeatureRow(cand: RankerCandidateInput, index: number, ctx: CandidateRowContext): number[] {
@@ -742,9 +821,16 @@ function buildCandidateFeatureRow(cand: RankerCandidateInput, index: number, ctx
 		stats.hasEmbedSignal && stats.count > 1 ? bestOtherValue(ctx.embedValues, index) : Number.NEGATIVE_INFINITY
 
 	const embedGap =
-		stats.hasEmbedSignal && stats.count > 1 && Number.isFinite(bestOtherEmbed) ? embedCosine - bestOtherEmbed : 0
+		stats.hasEmbedSignal && stats.count > 1 && Number.isFinite(bestOtherEmbed)
+			? roundEmbedDelta(embedCosine - bestOtherEmbed)
+			: 0
 
-	return [
+	const hasUnresolvedPremise = ctx.query.hasUnresolvedPremise === true ? 1 : 0
+
+	const isCoarseAdmin =
+		cand.isCoarseAdmin != null ? (cand.isCoarseAdmin ? 1 : 0) : isCoarseAdminPlacetype(cand.placetype) ? 1 : 0
+
+	const v1Row = [
 		0, // isNoMatch
 		normalizedBaseScore,
 		rankIndex,
@@ -767,21 +853,30 @@ function buildCandidateFeatureRow(cand: RankerCandidateInput, index: number, ctx
 		embedGap,
 		stats.hasEmbedSignal ? 1 : 0,
 	]
+
+	if (ctx.featureSchemaVersion === LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1) {
+		return v1Row
+	}
+
+	return [...v1Row, hasUnresolvedPremise, isCoarseAdmin]
 }
 
 /**
- * Extracts deterministic feature vectors for every candidate in `candidates` plus a trailing
- * synthetic `no_match` feature vector summarizing list-level ambiguity and evidence strength.
+ * Extracts feature vectors for every candidate plus a trailing synthetic `no_match` row.
+ *
+ * Defaults to schema version 2 and emits 21-column vectors when `options.featureSchemaVersion` is 1.
  *
  * @public
  */
 export function extractRankerFeatureMatrix(
 	query: RankerQueryContext,
-	candidates: readonly RankerCandidateInput[]
+	candidates: readonly RankerCandidateInput[],
+	options: { readonly featureSchemaVersion?: LearnedRankerFeatureSchemaVersion } = {}
 ): {
 	readonly candidateFeatures: number[][]
 	readonly noMatchFeatures: number[]
 } {
+	const featureSchemaVersion = options.featureSchemaVersion ?? LEARNED_RANKER_FEATURE_SCHEMA_VERSION
 	const stats = summarizeCandidateListStats(candidates)
 	const foldedQuery = foldForRankerComparison(query.text)
 	const queryScript = query.script?.trim() || detectRankerScript(query.text)
@@ -793,9 +888,7 @@ export function extractRankerFeatureMatrix(
 		? streetSkeleton(query.text, query.locale ?? queryCountry ?? undefined)
 		: placeSkeleton(query.text)
 
-	const embedValues = candidates.map((cand) =>
-		typeof cand.embedCosine === "number" && Number.isFinite(cand.embedCosine) ? cand.embedCosine : 0
-	)
+	const embedValues = candidates.map((cand) => normalizeEmbedCosine(cand.embedCosine) ?? 0)
 
 	const ctx: CandidateRowContext = {
 		query,
@@ -808,6 +901,7 @@ export function extractRankerFeatureMatrix(
 		querySkelEligible: isEligibleSkeleton(querySkel),
 		stats,
 		embedValues,
+		featureSchemaVersion,
 	}
 
 	const candidateFeatures = candidates.map((cand, index) => buildCandidateFeatureRow(cand, index, ctx))
@@ -834,10 +928,10 @@ export function extractRankerFeatureMatrix(
 
 	const topEmbedGap =
 		stats.hasEmbedSignal && stats.count > 1 && Number.isFinite(stats.secondEmbed)
-			? stats.maxEmbed - stats.secondEmbed
+			? roundEmbedDelta(stats.maxEmbed - stats.secondEmbed)
 			: 0
 
-	const noMatchFeatures: number[] = [
+	const noMatchBase: number[] = [
 		1, // isNoMatch
 		stats.maxScore,
 		1, // rankIndex
@@ -861,6 +955,11 @@ export function extractRankerFeatureMatrix(
 		stats.hasEmbedSignal ? 1 : 0,
 	]
 
+	const noMatchFeatures: number[] =
+		featureSchemaVersion === LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1
+			? noMatchBase
+			: [...noMatchBase, query.hasUnresolvedPremise === true ? 1 : 0, topRow?.[22] ?? 0]
+
 	return { candidateFeatures, noMatchFeatures }
 }
 
@@ -876,7 +975,10 @@ export function rankCandidatesWithGBDT(
 	query: RankerQueryContext,
 	candidates: readonly RankerCandidateInput[]
 ): LearnedRankerResult {
-	const { candidateFeatures, noMatchFeatures } = extractRankerFeatureMatrix(query, candidates)
+	const { candidateFeatures, noMatchFeatures } = extractRankerFeatureMatrix(query, candidates, {
+		featureSchemaVersion: artifact.featureSchemaVersion,
+	})
+
 	const noMatchLogit = gbtScore(artifact.model, noMatchFeatures)
 
 	if (!candidates.length) {

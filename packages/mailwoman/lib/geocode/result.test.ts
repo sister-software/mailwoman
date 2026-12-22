@@ -313,6 +313,68 @@ describe("candidates across spans and re-picks", () => {
 			["region", "New Jersey", "county", "wof:1108804011"],
 		])
 	})
+
+	it("prefers the finest resolved admin node over an earlier country node on address_point hits", () => {
+		const raw = "United States, 15860 NE One Microsoft Way, Redmond, WA 98052"
+
+		const country: AddressNode = {
+			tag: "country",
+			value: "United States",
+			start: 0,
+			end: 13,
+			confidence: 0.99,
+			children: [],
+		}
+
+		const street: AddressNode = {
+			tag: "street",
+			value: "NE One Microsoft Way",
+			start: 21,
+			end: 41,
+			confidence: 0.99,
+			children: [{ tag: "house_number", value: "15860", start: 15, end: 20, confidence: 0.99, children: [] }],
+			metadata: {
+				resolution_tier: "address_point",
+				address_point: {
+					lat: 47.640115,
+					lon: -122.128886,
+					source: "usgov-nad",
+					release: "2026-12-21",
+				},
+			},
+		}
+
+		const locality: AddressNode = {
+			tag: "locality",
+			value: "Redmond",
+			start: 43,
+			end: 50,
+			confidence: 0.99,
+			children: [],
+		}
+
+		const region: AddressNode = {
+			tag: "region",
+			value: "WA",
+			start: 52,
+			end: 54,
+			confidence: 0.99,
+			children: [],
+		}
+
+		decorateNode(country, { ...camden(85_633_793, "country", 39.8, -98.5), name: "United States", score: 8.5 }, [])
+
+		decorateNode(region, { ...camden(85_688_623, "region", 47.4, -120.5), name: "Washington", score: 6.8 }, [])
+		decorateNode(locality, { ...camden(101_729_803, "locality", 47.674, -122.1215), name: "Redmond", score: 4.9 }, [])
+
+		const result = extractGeocodeResult(raw, { raw, roots: [country, street, region, locality] })
+
+		expect(result.resolution_tier).toBe("address_point")
+		expect(result.lat).toBeCloseTo(47.640115, 5)
+		expect(result.candidates[0]?.placetype).toBe("locality")
+		expect(result.candidates[0]?.name).toBe("Redmond")
+		expect(result.candidates[0]?.placeID).toBe("wof:101729803")
+	})
 })
 
 describe("coordinate_source", () => {

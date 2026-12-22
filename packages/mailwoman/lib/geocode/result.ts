@@ -54,19 +54,72 @@ import { capitalPromotionOf, postcodeCountryScopeOf, variantAliasExemptionOf } f
 import { assembleStreetName } from "#street/name-assembly"
 
 /**
- * The node the resolver labeled at the answer's coordinate, else the first
- * resolver-labeled node with a coordinate.
+ * Ranks resolver-labeled admin nodes from finest settlement to coarsest country fallback.
+ *
+ * Used when the answer's coordinate came from a street, address point, or venue rather than
+ * an admin centroid so a resolved locality precedes a country node regardless of tree order.
+ */
+function resolverNamedAdminRank(node: AddressNode): number {
+	const placetype = node.sourceID?.split(":")[0] || node.tag
+
+	switch (placetype) {
+		case "locality":
+		case "municipality":
+			return 0
+		case "localadmin":
+			return 1
+		case "neighbourhood":
+		case "dependent_locality":
+		case "borough":
+		case "district":
+			return 2
+		case "county":
+		case "subregion":
+		case "macrocounty":
+			return 3
+		case "region":
+		case "prefecture":
+		case "macroregion":
+			return 4
+		case "postalcode":
+		case "postcode":
+			return 5
+		case "country":
+		case "dependency":
+			return 6
+		default:
+			return 7
+	}
+}
+
+/**
+ * The node the resolver labeled at the answer's coordinate, else the finest
+ * resolver-labeled admin node with a coordinate.
  */
 function resolverNamedNode(
 	allNodes: readonly AddressNode[],
 	lat: number | null,
 	lon: number | null
 ): AddressNode | null {
-	return (
-		allNodes.find((n) => n.metadata?.["resolver_name"] && n.lat === lat && n.lon === lon) ??
-		allNodes.find((n) => n.metadata?.["resolver_name"] && n.lat != null) ??
-		null
-	)
+	const exactCoord = allNodes.find((n) => n.metadata?.["resolver_name"] && n.lat === lat && n.lon === lon)
+
+	if (exactCoord) return exactCoord
+
+	let best: AddressNode | null = null
+	let bestRank = Number.POSITIVE_INFINITY
+
+	for (const node of allNodes) {
+		if (!node.metadata?.["resolver_name"] || node.lat == null) continue
+
+		const rank = resolverNamedAdminRank(node)
+
+		if (rank < bestRank) {
+			best = node
+			bestRank = rank
+		}
+	}
+
+	return best
 }
 
 function hierarchySourceNodeOf(node: AddressNode): HierarchySourceNode {

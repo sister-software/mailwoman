@@ -1,13 +1,20 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { LEARNED_RANKER_FEATURE_SCHEMA_VERSION } from "@mailwoman/resolver/ranking/learned-ranker"
 import { describe, expect, it } from "vitest"
 
-import { extractCandidateListExample, type CandidateListExample } from "#tools/eval-harness/correction/ranker/features"
+import {
+	buildRankerTrainingMatrix,
+	extractCandidateListExample,
+	isRankerTrainingExampleEligible,
+	type CandidateListExample,
+} from "#tools/eval-harness/correction/ranker/features"
 import { evaluateRankerOnExamples, trainAndCalibrateRanker } from "#tools/eval-harness/correction/ranker/train"
 import {
 	AtlasSearchableStatus,
 	CorrectionCategory,
+	type CorrectionEvalCase,
 	TrainingExposureStatus,
 } from "#tools/eval-harness/correction/schema"
 
@@ -206,5 +213,201 @@ describe("correction/ranker train + calibrate + evaluate", () => {
 		expect(extracted.positiveCandidateIndices).toEqual([0])
 		expect(extracted.anyTopKCorrect).toBe(true)
 		expect(extracted.deterministicTop1Correct).toBe(false)
+	})
+
+	it("removes fabricated candidate postcode, skips address_point rows without premise candidates, fixes B1/B2 gold matching, expands abbreviated parentAgreement, populates population, and emits schema v2", () => {
+		const baseCase = (overrides: Partial<CorrectionEvalCase>): CorrectionEvalCase => ({
+			caseID: "case:1",
+			source: "wof-postalcode",
+			input: "Pittsburgh, PA 15213",
+			country: "US",
+			script: "Latin",
+			category: CorrectionCategory.Clean,
+			entityGroupID: "ent:1",
+			linkedAliasGroupIDs: [],
+			acceptableRecordIDs: [],
+			expectAbstain: false,
+			acceptableFieldChanges: [],
+			expectedComponents: { locality: "Pittsburgh", region: "PA", postcode: "15213" },
+			addressKey: null,
+			atlas_searchable: AtlasSearchableStatus.Searchable,
+			atlasEvidence: null,
+			trainingExposure: TrainingExposureStatus.Unknown,
+			trainingExposureEvidence: null,
+			pinnedSplit: null,
+			notes: null,
+			...overrides,
+		})
+
+		const baseTruth = {
+			wofRecord: null,
+			truthLat: null,
+			truthLon: null,
+			truthGeohash10: null,
+			coordinateToleranceM: null,
+			expectTier: null,
+			expectPlaceName: null,
+			defaultCountry: "US",
+			allowedAddressLayerInstalled: true,
+			nearbyAddressRecordFound: null,
+			expectedScopeInCandidateDB: true,
+		}
+
+		// B1: wof-postalcode case with postalcode acceptableRecordIDs and only a locality candidate.
+		const b1Example = extractCandidateListExample(
+			baseCase({
+				caseID: "wof-postalcode-15213",
+				source: "wof-postalcode",
+				acceptableRecordIDs: ["wof:558732011"],
+			}),
+			{
+				lat: 40.4406,
+				lon: -79.9959,
+				countryCode: "US",
+				resolution_tier: "admin",
+				locality: "Pittsburgh",
+				street: null,
+				postcode: "15213",
+				region: "PA",
+				hierarchy: [
+					{
+						tag: "locality",
+						value: "Pittsburgh",
+						name: "Pittsburgh",
+						lat: 40.4406,
+						lon: -79.9959,
+						placeID: "wof:101718805",
+						in_winner_lineage: true,
+					},
+					{
+						tag: "region",
+						value: "PA",
+						name: "Pennsylvania",
+						lat: 40.9,
+						lon: -77.8,
+						placeID: "wof:85688481",
+						in_winner_lineage: true,
+					},
+				],
+				candidates: [
+					{
+						name: "Pittsburgh",
+						tag: "locality",
+						value: "Pittsburgh",
+						placetype: "locality",
+						lat: 40.4406,
+						lon: -79.9959,
+						countryCode: "US",
+						placeID: "wof:101718805",
+						score: 5.48,
+					},
+				],
+			},
+			baseTruth,
+			[],
+			{ populationByPlaceID: new Map([["wof:101718805", 302_971]]) }
+		)
+
+		expect(b1Example.candidates[0]?.postcode).toBeNull()
+		expect(b1Example.candidates[0]?.parentAgreement).toBe(true)
+		expect(b1Example.candidates[0]?.population).toBe(302_971)
+		expect(b1Example.candidates[0]?.isCoarseAdmin).toBe(false)
+		expect(b1Example.query.hasUnresolvedPremise).toBe(false)
+		expect(b1Example.positiveCandidateIndices).toEqual([0])
+		expect(b1Example.isMissingGold).toBe(false)
+
+		// B2: city-state gleif-lei record omitting locality in expectedComponents (Singapore SG).
+		const b2Example = extractCandidateListExample(
+			baseCase({
+				caseID: "gleif-lei:sg:1",
+				source: "gleif-lei",
+				input: "10 Marina Blvd, 018983, Singapore",
+				country: "SG",
+				expectedComponents: { street: "Marina Blvd", house_number: "10", postcode: "018983", country: "SG" },
+			}),
+			{
+				lat: 1.2897,
+				lon: 103.8501,
+				countryCode: "SG",
+				resolution_tier: "admin",
+				locality: "Singapore",
+				street: "Marina Blvd",
+				house_number: "10",
+				postcode: "018983",
+				region: null,
+				hierarchy: [],
+				candidates: [
+					{
+						name: "Singapore",
+						tag: "locality",
+						value: "Singapore",
+						placetype: "locality",
+						lat: 1.2897,
+						lon: 103.8501,
+						countryCode: "SG",
+						placeID: "wof:102030663",
+						score: 6.76,
+					},
+				],
+			},
+			{ ...baseTruth, defaultCountry: "SG" }
+		)
+
+		expect(b2Example.positiveCandidateIndices).toEqual([0])
+		expect(b2Example.query.hasUnresolvedPremise).toBe(true)
+
+		// Scope alignment: address_point row without premise candidates is skipped by training/calibration/eval.
+		const skippedAddressPoint = extractCandidateListExample(
+			baseCase({ caseID: "ap:skip:1", source: "usgov-nad" }),
+			{
+				lat: 47.6401,
+				lon: -122.1288,
+				countryCode: "US",
+				resolution_tier: "address_point",
+				locality: "Redmond",
+				street: "NE One Microsoft Way",
+				house_number: "15860",
+				postcode: "98052",
+				region: "WA",
+				hierarchy: [],
+				candidates: [
+					{
+						name: "Redmond",
+						tag: "locality",
+						value: "Redmond",
+						placetype: "locality",
+						lat: 47.674,
+						lon: -122.1215,
+						countryCode: "US",
+						placeID: "wof:101729803",
+						score: 4.88,
+					},
+				],
+			},
+			baseTruth
+		)
+
+		expect(isRankerTrainingExampleEligible(skippedAddressPoint)).toBe(false)
+		expect(isRankerTrainingExampleEligible(b1Example)).toBe(true)
+
+		const matrix = buildRankerTrainingMatrix([skippedAddressPoint, b1Example])
+
+		expect(matrix.queryCount).toBe(1)
+		expect(matrix.X[0]).toHaveLength(23)
+
+		const trained = trainAndCalibrateRanker(
+			[...makeSyntheticExamples("tr", 40), skippedAddressPoint],
+			[...makeSyntheticExamples("ca", 30), skippedAddressPoint],
+			{
+				gbtOpts: { rounds: 10, depth: 2, lr: 0.2, minLeaf: 2 },
+				trainSplitSHA256: "a".repeat(64),
+				calibrationSplitSHA256: "b".repeat(64),
+			}
+		)
+
+		expect(trained.artifact.featureSchemaVersion).toBe(LEARNED_RANKER_FEATURE_SCHEMA_VERSION)
+		expect(trained.artifact.featureNames).toHaveLength(23)
+		expect(trained.trainStats.queryCount).toBe(40)
+		expect(trained.calibrationReport.calibrationQueryCount).toBe(30)
 	})
 })

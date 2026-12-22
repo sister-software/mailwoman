@@ -16,7 +16,12 @@ import { segmentByteUnits } from "@mailwoman/neural/input/byte-units"
 import { readMWN1 } from "@mailwoman/neural/mwn1/corruption"
 import { buildRaBitQIndex, openRaBitQIndex, type RaBitQSearchHit } from "@mailwoman/neural/rabitq/codec"
 import { compareRaBitQQuantization, type RaBitQComparisonReport } from "@mailwoman/neural/rabitq/compare"
-import type { RaBitQBitDepth, RaBitQExpectedBinding, RaBitQHeader } from "@mailwoman/neural/rabitq/format"
+import {
+	readRaBitQHeader,
+	type RaBitQBitDepth,
+	type RaBitQExpectedBinding,
+	type RaBitQHeader,
+} from "@mailwoman/neural/rabitq/format"
 import { createRaBitQRotation, type RaBitQRotation } from "@mailwoman/neural/rabitq/rotation"
 import { WebNeuralWASMRunner, type WebNeuralWASMInstance } from "@mailwoman/neural/web/wasm-runner"
 import { openBuiltClient } from "@mailwoman/sqlite/sealed"
@@ -28,6 +33,7 @@ import {
 	type CountryRBQ1DirectoryManifest,
 	type CountryRBQ1IndexEntry,
 	type LearnedSpanRetrievalCandidate,
+	type LearnedSpanRetriever,
 } from "#geocode/correction/learned-routing"
 import type { CandidateDBSchema } from "#tools/training/span-embed/pairs/extract"
 
@@ -657,6 +663,63 @@ export async function openCountryRBQ1Directory(opts: {
 	return {
 		retriever,
 		manifest,
+		release: () => runner.release(),
+	}
+}
+
+/**
+ * Opens a single-file `RBQ1` blob backed by `WebNeuralWASMRunner` as a {@link LearnedSpanRetriever}.
+ */
+export async function openSingleFileRBQ1Index(opts: {
+	readonly filePath: PathBuilderLike
+	readonly mwn1Bytes: Uint8Array
+	readonly resolveHit: (hit: RaBitQSearchHit) => LearnedSpanRetrievalCandidate | null
+	readonly rotationSeed?: string | number
+	readonly wasmBytes?: Uint8Array
+}): Promise<{
+	readonly retriever: LearnedSpanRetriever
+	readonly header: RaBitQHeader
+	readonly release: () => Promise<void>
+}> {
+	const bytes = new Uint8Array(await readLocalBuffer(PathBuilder.from(opts.filePath.toString())))
+	const header = readRaBitQHeader(bytes)
+	const parsed = readMWN1(opts.mwn1Bytes)
+	const byteWindow = parsed.config.byteWindow
+	const rotationSeed = opts.rotationSeed ?? `mailwoman-rabitq-${header.encoderVersion}`
+	const rotation = await createRaBitQRotation(header.dim, rotationSeed)
+
+	const expectedBinding: RaBitQExpectedBinding = {
+		encoderVersion: header.encoderVersion,
+		normalizerVersion: header.normalizerVersion,
+		rotationSeedHash: header.rotationSeedHash,
+		bitDepth: header.bitDepth,
+		sourceSnapshotHash: header.sourceSnapshotHash,
+		dim: header.dim,
+	}
+
+	// Verify header binding at open time before serving any retrieval queries.
+	openRaBitQIndex(bytes, expectedBinding, rotation)
+
+	const runner = await WebNeuralWASMRunner.fromBytes(
+		opts.mwn1Bytes,
+		opts.wasmBytes ? { wasmBytes: opts.wasmBytes } : undefined
+	)
+
+	const scopeBlob = {
+		bytes,
+		expectedBinding,
+		rotation,
+		resolveHit: opts.resolveHit,
+	}
+
+	const retriever: LearnedSpanRetriever = {
+		embedSpan: (text) => runner.embedByteStem(segmentByteUnits(text), byteWindow),
+		loadScopeBlob: async () => scopeBlob,
+	}
+
+	return {
+		retriever,
+		header,
 		release: () => runner.release(),
 	}
 }

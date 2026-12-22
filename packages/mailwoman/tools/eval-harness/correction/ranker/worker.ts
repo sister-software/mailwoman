@@ -19,13 +19,14 @@ import {
 	type LearnedSpanRetrievalCandidate,
 	type LearnedSpanRetriever,
 } from "#geocode/correction/learned-routing"
+import { collectCandidatePopulationsFromTree } from "#geocode/correction/learned-routing/helpers"
 import { createGeocodeSessionOptions } from "#geocode/options"
 import { createGeocodeSession } from "#geocode/session"
 import type { HeadroomCaseTruth } from "#tools/eval-harness/correction/headroom/types"
 import { type CandidateListExample, extractCandidateListExample } from "#tools/eval-harness/correction/ranker/features"
 import type { CorrectionEvalCase } from "#tools/eval-harness/correction/schema"
 import type { CandidateDBSchema } from "#tools/training/span-embed/pairs/extract"
-import { openCountryRBQ1Directory } from "#tools/training/span-embed/rabitq-index"
+import { openCountryRBQ1Directory, openSingleFileRBQ1Index } from "#tools/training/span-embed/rabitq-index"
 
 /**
  * Static initialization parameters broadcast to each ranker extraction worker.
@@ -35,6 +36,7 @@ export interface RankerExtractWorkerData {
 	useNeuralSpanRetrieval: boolean
 	spanEmbedModelPath?: string | null
 	rabitqDir?: string | null
+	rabitqFile?: string | null
 	retrievalTopK?: number
 }
 
@@ -66,15 +68,15 @@ interface WOFRecordSummary {
 }
 
 let spanEmbedRetriever: LearnedSpanRetriever | null = null
+const wofByRecordID = new Map<number, WOFRecordSummary>()
 
 if (useNeuralSpanRetrieval) {
-	if (!workerData.spanEmbedModelPath || !workerData.rabitqDir) {
-		throw new Error("useNeuralSpanRetrieval requires both spanEmbedModelPath and rabitqDir")
+	if (!workerData.spanEmbedModelPath || (!workerData.rabitqDir && !workerData.rabitqFile)) {
+		throw new Error("useNeuralSpanRetrieval requires spanEmbedModelPath and either rabitqDir or rabitqFile")
 	}
 
 	const root = PathBuilder.from(dataRoot)
 	const candidateDBPath = root("db", "wof", "candidate.db")
-	const wofByRecordID = new Map<number, WOFRecordSummary>()
 
 	using db = await openBuiltClient<CandidateDBSchema>(candidateDBPath)
 
@@ -107,27 +109,51 @@ if (useNeuralSpanRetrieval) {
 
 	const mwn1Bytes = new Uint8Array(await readLocalBuffer(PathBuilder.from(workerData.spanEmbedModelPath)))
 
-	const opened = await openCountryRBQ1Directory({
-		dirPath: PathBuilder.from(workerData.rabitqDir),
-		mwn1Bytes,
-		resolveHit: (country, hit): LearnedSpanRetrievalCandidate | null => {
-			const record = wofByRecordID.get(hit.recordID >>> 0)
+	if (workerData.rabitqDir) {
+		const opened = await openCountryRBQ1Directory({
+			dirPath: PathBuilder.from(workerData.rabitqDir),
+			mwn1Bytes,
+			resolveHit: (country, hit): LearnedSpanRetrievalCandidate | null => {
+				const record = wofByRecordID.get(hit.recordID >>> 0)
 
-			if (!record) return null
+				if (!record) return null
 
-			return {
-				recordID: hit.recordID,
-				id: `wof:${hit.recordID}`,
-				name: record.name,
-				countryCode: record.countryCode ?? country,
-				placetype: record.placetype,
-				population: record.population,
-				embedCosine: hit.score,
-			}
-		},
-	})
+				return {
+					recordID: hit.recordID,
+					id: `wof:${hit.recordID}`,
+					name: record.name,
+					countryCode: record.countryCode ?? country,
+					placetype: record.placetype,
+					population: record.population,
+					embedCosine: hit.score,
+				}
+			},
+		})
 
-	spanEmbedRetriever = opened.retriever
+		spanEmbedRetriever = opened.retriever
+	} else if (workerData.rabitqFile) {
+		const opened = await openSingleFileRBQ1Index({
+			filePath: PathBuilder.from(workerData.rabitqFile),
+			mwn1Bytes,
+			resolveHit: (hit): LearnedSpanRetrievalCandidate | null => {
+				const record = wofByRecordID.get(hit.recordID >>> 0)
+
+				if (!record) return null
+
+				return {
+					recordID: hit.recordID,
+					id: `wof:${hit.recordID}`,
+					name: record.name,
+					countryCode: record.countryCode,
+					placetype: record.placetype,
+					population: record.population,
+					embedCosine: hit.score,
+				}
+			},
+		})
+
+		spanEmbedRetriever = opened.retriever
+	}
 }
 
 /**
@@ -155,5 +181,25 @@ export async function handleItem(work: RankerExtractWorkItem): Promise<Candidate
 		retrievedCandidates = routed.retrievedCandidates
 	}
 
-	return extractCandidateListExample(work.evalCase, run.result, work.truth, retrievedCandidates)
+	const populationByPlaceID = collectCandidatePopulationsFromTree(run.tree)
+
+	if (wofByRecordID.size) {
+		for (const cand of run.result.candidates) {
+			if (!cand.placeID || populationByPlaceID.has(cand.placeID)) continue
+
+			const match = /^wof:(\d+)$/u.exec(cand.placeID)
+
+			if (!match) continue
+
+			const pop = wofByRecordID.get(Number(match[1]) >>> 0)?.population
+
+			if (typeof pop === "number" && Number.isFinite(pop) && pop > 0) {
+				populationByPlaceID.set(cand.placeID, pop)
+			}
+		}
+	}
+
+	return extractCandidateListExample(work.evalCase, run.result, work.truth, retrievedCandidates, {
+		populationByPlaceID,
+	})
 }

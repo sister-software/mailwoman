@@ -8,22 +8,44 @@
  * Labels wrong-scope, singleton-mismatch, same-postcode, and missing-gold lists as `no_match`.
  */
 
+import { ISO2_TO_NAME } from "@mailwoman/codex/country"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import { foldKeyText } from "@mailwoman/corpus/utils/address-key"
 import { addressPostcodeKey } from "@mailwoman/resolver-wof-sqlite/address/keys/postcode"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import {
 	extractRankerFeatureMatrix,
+	isCoarseAdminPlacetype,
+	LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
+	type LearnedRankerFeatureSchemaVersion,
 	type RankerCandidateInput,
 	type RankerQueryContext,
 } from "@mailwoman/resolver/ranking/learned-ranker"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
 import type { LearnedSpanRetrievalCandidate } from "#geocode/correction/learned-routing"
+import {
+	computeCandidateParentAgreement,
+	computeHasUnresolvedPremise,
+	hasPremiseRankerCandidates,
+} from "#geocode/correction/learned-routing/helpers"
 import type { HeadroomCaseTruth } from "#tools/eval-harness/correction/headroom/types"
 import type { CorrectionCategory, CorrectionEvalCase, ExpectedComponents } from "#tools/eval-harness/correction/schema"
 
 const LOCALITY_CENTROID_TOLERANCE_M = 25_000
+
+// country-branch: City-state jurisdictions omit a separate locality line in postal and LEI records,
+// so a locality candidate matching the jurisdiction name is accepted when country and postcode agree.
+// Replace with a codex table when city-state postal conventions are cataloged in `@mailwoman/codex`.
+const CITY_STATE_ALIASES: Readonly<Record<string, readonly string[]>> = {
+	SG: ["Singapore"],
+	MC: ["Monaco"],
+	VA: ["Vatican City", "Holy See", "Citta del Vaticano"],
+	SM: ["San Marino"],
+	GI: ["Gibraltar"],
+	HK: ["Hong Kong"],
+	MO: ["Macao", "Macau"],
+}
 
 /**
  * One extracted production candidate list with gold labels for training, calibration, or evaluation.
@@ -36,6 +58,7 @@ export interface CandidateListExample {
 	readonly script: string
 	readonly category: CorrectionCategory
 	readonly expectAbstain: boolean
+	readonly resolutionTier?: GeocodeResult["resolution_tier"]
 	readonly query: RankerQueryContext
 	readonly candidates: readonly RankerCandidateInput[]
 	readonly positiveCandidateIndices: readonly number[]
@@ -98,6 +121,21 @@ function rankerPostcodesAgree(
 	return Boolean(a && b && a === b)
 }
 
+/**
+ * Reports whether `example` falls inside the admin-place ranker's serving scope.
+ *
+ * Skips `address_point` rows without premise candidates, matching `shouldConsultRankerForResult`.
+ */
+export function isRankerTrainingExampleEligible(
+	example: Pick<CandidateListExample, "resolutionTier" | "candidates">
+): boolean {
+	if (example.resolutionTier === "address_point" && !hasPremiseRankerCandidates(example.candidates)) {
+		return false
+	}
+
+	return true
+}
+
 interface MatchableCandidate {
 	readonly placeID: string | null
 	readonly name: string
@@ -108,7 +146,39 @@ interface MatchableCandidate {
 	readonly outsideScope?: boolean
 }
 
-function candidateMatchesGold(cand: MatchableCandidate, item: CorrectionEvalCase, truth: HeadroomCaseTruth): boolean {
+interface GoldMatchObservationContext {
+	readonly obsPostcode: string | null
+	readonly hasPostalcodeCandidate: boolean
+}
+
+function isWOFPostalcodeCase(item: CorrectionEvalCase, truth: HeadroomCaseTruth): boolean {
+	if (truth.wofRecord?.placetype === "postalcode") return true
+
+	if (item.source === "wof-postalcode" || item.source.startsWith("wof-postalcode-")) return true
+
+	if (item.caseID.startsWith("wof-postalcode") || item.entityGroupID.startsWith("wof-postalcode")) return true
+
+	return false
+}
+
+function matchesCityStateLocality(countryCode: string, candidateName: string): boolean {
+	const aliases = CITY_STATE_ALIASES[countryCode]
+
+	if (!aliases) return false
+
+	if (aliases.some((alias) => foldedNameMatches(candidateName, alias))) return true
+
+	const canonical = ISO2_TO_NAME.get(countryCode)
+
+	return canonical != null && foldedNameMatches(candidateName, canonical)
+}
+
+function candidateMatchesGold(
+	cand: MatchableCandidate,
+	item: CorrectionEvalCase,
+	truth: HeadroomCaseTruth,
+	obsCtx: GoldMatchObservationContext
+): boolean {
 	if (item.expectAbstain) return false
 
 	if (cand.outsideScope === true) return false
@@ -119,8 +189,33 @@ function candidateMatchesGold(cand: MatchableCandidate, item: CorrectionEvalCase
 		return false
 	}
 
+	const expectedLocality =
+		firstExpectedComponent(item.expectedComponents, "locality") ??
+		firstExpectedComponent(item.expectedComponents, "dependent_locality")
+
+	const expectedPostcode = firstExpectedComponent(item.expectedComponents, "postcode")
+	const expectedRegion = firstExpectedComponent(item.expectedComponents, "region")
+
 	if (item.acceptableRecordIDs.length) {
-		return cand.placeID != null && item.acceptableRecordIDs.includes(cand.placeID)
+		if (cand.placeID != null && item.acceptableRecordIDs.includes(cand.placeID)) {
+			return true
+		}
+
+		// WOF postalcode rows can resolve to their enclosing locality when no postalcode candidate
+		// appears in `obs.candidates`; accept that locality when both locality and postcode agree.
+		if (
+			isWOFPostalcodeCase(item, truth) &&
+			!obsCtx.hasPostalcodeCandidate &&
+			(cand.placetype === "locality" || cand.placetype === "localadmin") &&
+			expectedLocality != null &&
+			foldedNameMatches(cand.name, expectedLocality) &&
+			expectedPostcode != null &&
+			rankerPostcodesAgree(item.country, obsCtx.obsPostcode, expectedPostcode)
+		) {
+			return true
+		}
+
+		return false
 	}
 
 	const distM =
@@ -131,13 +226,6 @@ function candidateMatchesGold(cand: MatchableCandidate, item: CorrectionEvalCase
 	const placeRadiusM = Math.max(truth.coordinateToleranceM ?? 0, LOCALITY_CENTROID_TOLERANCE_M)
 	const withinPlaceRadius = distM == null || distM <= placeRadiusM
 
-	const expectedLocality =
-		firstExpectedComponent(item.expectedComponents, "locality") ??
-		firstExpectedComponent(item.expectedComponents, "dependent_locality")
-
-	const expectedPostcode = firstExpectedComponent(item.expectedComponents, "postcode")
-	const expectedRegion = firstExpectedComponent(item.expectedComponents, "region")
-
 	if (
 		cand.placetype === "postalcode" &&
 		expectedPostcode &&
@@ -147,6 +235,19 @@ function candidateMatchesGold(cand: MatchableCandidate, item: CorrectionEvalCase
 	}
 
 	if (expectedLocality && foldedNameMatches(cand.name, expectedLocality) && withinPlaceRadius) {
+		return true
+	}
+
+	// City-state records (such as `gleif-lei` in `SG`, `MC`, `VA`, `SM`, `GI`) omit `locality`.
+	// Accept the matching city-state locality candidate when country and postcode agree.
+	if (
+		!expectedLocality &&
+		expectedPostcode != null &&
+		rankerPostcodesAgree(item.country, obsCtx.obsPostcode, expectedPostcode) &&
+		(cand.placetype === "locality" || cand.placetype === "localadmin") &&
+		matchesCityStateLocality(itemCountry, cand.name) &&
+		withinPlaceRadius
+	) {
 		return true
 	}
 
@@ -172,6 +273,17 @@ function candidateMatchesGold(cand: MatchableCandidate, item: CorrectionEvalCase
 }
 
 /**
+ * Observation subset consumed by {@link extractCandidateListExample}.
+ */
+export type RankerObservationInput = Pick<
+	GeocodeResult,
+	"lat" | "lon" | "countryCode" | "locality" | "street" | "postcode" | "region" | "hierarchy"
+> &
+	Partial<Pick<GeocodeResult, "resolution_tier" | "house_number" | "components">> & {
+		readonly candidates: readonly (GeocodeResult["candidates"][number] & { readonly population?: number | null })[]
+	}
+
+/**
  * Extracts one {@link CandidateListExample} from a production geocode observation and ground truth.
  *
  * Counts valid alternate names and acceptable record IDs as positives while preserving wrong-scope,
@@ -179,12 +291,10 @@ function candidateMatchesGold(cand: MatchableCandidate, item: CorrectionEvalCase
  */
 export function extractCandidateListExample(
 	item: CorrectionEvalCase,
-	obs: Pick<
-		GeocodeResult,
-		"lat" | "lon" | "countryCode" | "locality" | "street" | "postcode" | "region" | "hierarchy" | "candidates"
-	>,
+	obs: RankerObservationInput,
 	truth: HeadroomCaseTruth,
-	retrievedCandidates: readonly LearnedSpanRetrievalCandidate[] = []
+	retrievedCandidates: readonly LearnedSpanRetrievalCandidate[] = [],
+	options: { readonly populationByPlaceID?: ReadonlyMap<string, number> | null } = {}
 ): CandidateListExample {
 	const querySpan =
 		obs.candidates[0]?.value?.trim() ||
@@ -200,21 +310,13 @@ export function extractCandidateListExample(
 	// Use only query/runtime-observable scope (never leak ground-truth country when runtime didn't supply it).
 	const runtimeCountryScope = truth.defaultCountry ?? obs.countryCode ?? null
 
-	const query: RankerQueryContext = {
-		text: querySpan,
-		countryScope: runtimeCountryScope,
-		script: item.script,
-		postcode: queryPostcode,
-		regionQualifier: queryRegion,
-		isStreet: Boolean(obs.street && !obs.locality),
-	}
-
 	const winningHierarchyIDs = new Set(
 		obs.hierarchy
 			.filter((entry) => entry.in_winner_lineage !== false && entry.placeID != null)
 			.map((entry) => entry.placeID!)
 	)
 
+	const populationByPlaceID = options.populationByPlaceID ?? null
 	const byID = new Map<string, number>()
 	const matchable: MatchableCandidate[] = []
 
@@ -233,22 +335,25 @@ export function extractCandidateListExample(
 			...(cand.outsideScope ? { outsideScope: true } : {}),
 		})
 
-		const inWinnerHierarchy = cand.placeID != null && winningHierarchyIDs.has(cand.placeID)
-
-		const parentAgreement =
-			queryRegion != null
-				? obs.hierarchy.some(
-						(entry) =>
-							entry.tag === "region" && entry.in_winner_lineage !== false && foldedNameMatches(entry.name, queryRegion)
-					) && inWinnerHierarchy
-					? true
-					: null
-				: null
+		const parentAgreement = computeCandidateParentAgreement({
+			placeID: cand.placeID,
+			queryRegion,
+			countryScope: runtimeCountryScope,
+			hierarchy: obs.hierarchy,
+			winningHierarchyIDs,
+		})
 
 		const postcodeAgreement =
 			queryPostcode != null && cand.placetype === "postalcode"
 				? rankerPostcodesAgree(runtimeCountryScope ?? "", cand.name, queryPostcode)
 				: null
+
+		const rawPop =
+			typeof cand.population === "number" && Number.isFinite(cand.population) && cand.population > 0
+				? cand.population
+				: cand.placeID != null
+					? (populationByPlaceID?.get(cand.placeID) ?? null)
+					: null
 
 		return {
 			id,
@@ -256,14 +361,15 @@ export function extractCandidateListExample(
 			placetype: cand.placetype,
 			countryCode: cand.countryCode,
 			baseScore: typeof cand.score === "number" && Number.isFinite(cand.score) ? cand.score : null,
-			population: null,
-			postcode: cand.placetype === "postalcode" ? cand.name : queryPostcode,
+			population: rawPop,
+			postcode: cand.placetype === "postalcode" ? cand.name : null,
 			parentAgreement,
 			postcodeAgreement,
 			exactMatch: foldedNameMatches(cand.name, cand.value || querySpan),
 			fuzzyMatch: !foldedNameMatches(cand.name, cand.value || querySpan) && !cand.matchedAlias,
 			matchedAlias: cand.matchedAlias === true,
 			outsideScope: cand.outsideScope === true,
+			isCoarseAdmin: isCoarseAdminPlacetype(cand.placetype),
 		}
 	})
 
@@ -307,14 +413,27 @@ export function extractCandidateListExample(
 				lon: hit.lon ?? null,
 				embedCosine: hit.embedCosine,
 				fuzzyMatch: true,
+				isCoarseAdmin: isCoarseAdminPlacetype(hit.placetype),
 			})
 		}
 	}
 
+	const query: RankerQueryContext = {
+		text: querySpan,
+		countryScope: runtimeCountryScope,
+		script: item.script,
+		postcode: queryPostcode,
+		regionQualifier: queryRegion,
+		isStreet: Boolean(obs.street && !obs.locality),
+		hasUnresolvedPremise: computeHasUnresolvedPremise(obs, candidates),
+	}
+
+	const hasPostalcodeCandidate = matchable.some((cand) => cand.placetype === "postalcode")
+	const obsCtx: GoldMatchObservationContext = { obsPostcode: queryPostcode, hasPostalcodeCandidate }
 	const positiveCandidateIndices: number[] = []
 
 	for (let i = 0; i < matchable.length; i++) {
-		if (candidateMatchesGold(matchable[i]!, item, truth)) {
+		if (candidateMatchesGold(matchable[i]!, item, truth, obsCtx)) {
 			positiveCandidateIndices.push(i)
 		}
 	}
@@ -335,6 +454,7 @@ export function extractCandidateListExample(
 		script: item.script,
 		category: item.category,
 		expectAbstain: item.expectAbstain,
+		...(obs.resolution_tier != null ? { resolutionTier: obs.resolution_tier } : {}),
 		query,
 		candidates,
 		positiveCandidateIndices,
@@ -346,19 +466,33 @@ export function extractCandidateListExample(
 
 /**
  * Builds the `(X, y, w)` training matrix across candidate rows and explicit `no_match` rows.
+ *
+ * Skips `address_point` rows without premise candidates so training matches serving 1:1.
  */
-export function buildRankerTrainingMatrix(examples: readonly CandidateListExample[]): RankerTrainingMatrix {
+export function buildRankerTrainingMatrix(
+	examples: readonly CandidateListExample[],
+	options: { readonly featureSchemaVersion?: LearnedRankerFeatureSchemaVersion } = {}
+): RankerTrainingMatrix {
+	const featureSchemaVersion = options.featureSchemaVersion ?? LEARNED_RANKER_FEATURE_SCHEMA_VERSION
 	const X: number[][] = []
 	const y: number[] = []
 	const rowKind: Array<"pos_cand" | "neg_cand" | "pos_nomatch" | "neg_nomatch"> = []
 
+	let eligibleQueryCount = 0
 	let positiveCandidateRows = 0
 	let negativeCandidateRows = 0
 	let noMatchPositiveRows = 0
 	let noMatchNegativeRows = 0
 
 	for (const example of examples) {
-		const { candidateFeatures, noMatchFeatures } = extractRankerFeatureMatrix(example.query, example.candidates)
+		if (!isRankerTrainingExampleEligible(example)) continue
+
+		eligibleQueryCount += 1
+
+		const { candidateFeatures, noMatchFeatures } = extractRankerFeatureMatrix(example.query, example.candidates, {
+			featureSchemaVersion,
+		})
+
 		const posSet = new Set(example.positiveCandidateIndices)
 
 		for (let i = 0; i < candidateFeatures.length; i++) {
@@ -407,7 +541,7 @@ export function buildRankerTrainingMatrix(examples: readonly CandidateListExampl
 		X,
 		y,
 		w,
-		queryCount: examples.length,
+		queryCount: eligibleQueryCount,
 		positiveCandidateRows,
 		negativeCandidateRows,
 		noMatchPositiveRows,
