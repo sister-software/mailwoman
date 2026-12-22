@@ -442,3 +442,51 @@ export function shouldAdoptVenueStreetHypothesis(
 
 	return candidate.resolution_tier === "venue"
 }
+
+/**
+ * Runs a primary geocode pass and, when an alternate venue/street hypothesis exists and `allowFallback`
+ * permits another pass, evaluates the alternate tree and adopts it only on atlas corroboration.
+ */
+export async function runWithVenueStreetArbitration<Outcome extends { result: GeocodeResult }, TraceRecord>(options: {
+	tree: AddressTree
+	runPass: (tree: AddressTree, traceSink?: (record: TraceRecord) => void) => Promise<Outcome>
+	resolveTraceSink?: ((record: TraceRecord) => void) | null
+	allowFallback: () => boolean
+}): Promise<Outcome> {
+	const { tree, runPass, resolveTraceSink, allowFallback } = options
+	const firstTrace: TraceRecord[] = []
+
+	const flush = (records: readonly TraceRecord[]) => {
+		if (!resolveTraceSink) return
+
+		for (const record of records) {
+			resolveTraceSink(record)
+		}
+	}
+
+	const first = await runPass(tree, resolveTraceSink ? (record) => void firstTrace.push(record) : undefined)
+	const hypothesis = buildVenueStreetHypothesis(tree, first.result)
+
+	if (!hypothesis || !allowFallback()) {
+		flush(firstTrace)
+
+		return first
+	}
+
+	const altTrace: TraceRecord[] = []
+
+	const candidate = await runPass(
+		hypothesis.tree,
+		resolveTraceSink ? (record) => void altTrace.push(record) : undefined
+	)
+
+	if (shouldAdoptVenueStreetHypothesis(hypothesis.kind, candidate.result, first.result)) {
+		flush(altTrace)
+
+		return candidate
+	}
+
+	flush(firstTrace)
+
+	return first
+}

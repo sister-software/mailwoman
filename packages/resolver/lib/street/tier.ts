@@ -10,6 +10,7 @@ import type {
 	Ancestor,
 	InterpolationLookup,
 	StreetCentroidLookup,
+	WorkBudgetTracker,
 } from "@mailwoman/core/resolver"
 import type { TranscriptionCandidate } from "@mailwoman/evidence"
 import { latLonBoundsContain } from "@mailwoman/spatial/bbox"
@@ -45,9 +46,7 @@ import {
 import {
 	collectStreetCentroidLocalities,
 	primaryLocalityForAddressPoint,
-	probeAdjacentStreetTail,
 	probeTrimmedStreetCentroidTail,
-	probeTrimmedStreetTailLocality,
 	recoverAddressPointFromUnresolvedLocality,
 	recoverStreetCentroidFromUnresolvedLocality,
 } from "#street/locality-recovery"
@@ -61,6 +60,7 @@ import {
 	type StreetNumberPair,
 	stripStreetDesignatorTail,
 } from "#street/pairs"
+import { probeSecondaryAddressPointPairs } from "#street/secondary-probes"
 import { hasKatakana, proposeNarrowedTranscriptions } from "#transcription"
 
 const isDirectionalUnit = (value: string): boolean => isStreetDirectionalToken(value.replaceAll(".", ""))
@@ -97,42 +97,7 @@ export interface ApplyAddressPointOptions {
 	positionPreference?: AddressPositionPreference | null
 	includePositions?: boolean
 	includeRecord?: boolean
-}
-
-interface AddressPointLookupPair {
-	target: AddressNode
-	surface: string
-	numberSurface: string
-	houseNumber: AddressNode
-	streetPair: StreetNumberPair | null
-}
-
-async function probeCommaSecondaryUnitPairs(
-	lookup: AddressPointLookup,
-	lookupPairs: readonly AddressPointLookupPair[],
-	scope: Omit<Parameters<AddressPointLookup["find"]>[0], "street" | "number">
-): Promise<{ pair: AddressPointLookupPair; hit: NonNullable<Awaited<ReturnType<AddressPointLookup["find"]>>> } | null> {
-	for (const pair of lookupPairs) {
-		const strippedStreet = stripCommaSecondaryUnit(pair.surface)
-		const strippedNumber = stripCommaSecondaryUnit(pair.numberSurface)
-
-		if (!strippedStreet && !strippedNumber) continue
-
-		const cleanedUnit = scope.unit ?? strippedNumber?.unit ?? strippedStreet?.unit
-
-		const hit = await lookup.find({
-			...scope,
-			street: strippedStreet?.base ?? pair.surface,
-			number: strippedNumber?.base ?? pair.numberSurface,
-			...(cleanedUnit ? { unit: cleanedUnit } : {}),
-		})
-
-		if (hit) {
-			return { pair, hit }
-		}
-	}
-
-	return null
+	budget?: WorkBudgetTracker
 }
 
 /**
@@ -156,11 +121,13 @@ export async function applyAddressPoint(
 	const includePositions = Boolean(options?.includePositions)
 	const includeRecord = Boolean(options?.includeRecord)
 	const positionPreference = options?.positionPreference ?? null
+	const budget = options?.budget
 
 	const queryPositionOpts = {
 		...(positionPreference ? { positionPreference } : {}),
 		...(includePositions ? { includePositions: true } : {}),
 		...(includeRecord ? { includeRecord: true } : {}),
+		...(budget ? { budget } : {}),
 	}
 
 	const streetPairs = streetNumberPairs(roots)
@@ -250,125 +217,32 @@ export async function applyAddressPoint(
 		}
 	}
 
-	// Retry when a secondary unit was glued onto `street` or `house_number` after a comma
-	// (such as `539, Piso 3B`, `130, Depto 4`, or `Avenue du 11 Novembre 1918, Bât B App 4`).
-	if (!hit && !isBlockAddress) {
-		const cleaned = await probeCommaSecondaryUnitPairs(lookup, lookupPairs, baseScope)
-
-		if (cleaned) {
-			hit = cleaned.hit
-			matchedPair = cleaned.pair.streetPair
-			street = cleaned.pair.target
-			houseNumber = cleaned.pair.houseNumber
-		}
-	}
-
-	if (!hit && !isBlockAddress) {
-		for (const pair of lookupPairs) {
-			hit = await probeAdjacentStreetTail(roots, lookup, pair, {
-				directionalUnit,
-				unit,
-				postcode,
-				locality,
-				localities,
-				placeIDs,
-				near,
-				region: effectiveRegion,
-				subregion: effectiveSubregion ?? undefined,
-				...queryPositionOpts,
-			})
-
-			if (hit) {
-				matchedPair = pair.streetPair
-				street = pair.target
-				houseNumber = pair.houseNumber
-
-				break
-			}
-		}
-	}
-
-	if (!hit && !isBlockAddress && postcode && !localityNode?.placeID) {
-		for (const pair of lookupPairs) {
-			hit = await probeTrimmedStreetTailLocality(lookup, pair, {
-				unit,
-				postcode,
-				region: effectiveRegion,
-				subregion: effectiveSubregion ?? undefined,
-				...queryPositionOpts,
-			})
-
-			if (hit) {
-				matchedPair = pair.streetPair
-				street = pair.target
-				houseNumber = pair.houseNumber
-
-				break
-			}
-		}
-	}
-
-	// Narrowed query-time transcription: runs only after postcode or locality narrowing
-	// when a Katakana street misses exact lookup and the reader exposes narrowed area streets.
-	if (!hit && !isBlockAddress && (postcode || locality) && lookup.listStreets) {
-		const searchedWithin = postcode
-			? `postcode:${postcode}`
-			: localityNode?.placeID
-				? `locality:${localityNode.placeID}`
-				: `locality:${locality}`
-
-		const areaNames = await lookup.listStreets({
-			...(postcode ? { postcode } : {}),
-			...(locality ? { locality } : {}),
+	if (!hit && !isBlockAddress && !budget?.isSpent()) {
+		const recovered = await probeSecondaryAddressPointPairs(roots, lookup, lookupPairs, baseScope, {
+			directionalUnit,
+			localityNode,
+			unit,
+			postcode,
+			locality,
+			localities,
+			placeIDs,
+			near,
+			effectiveRegion,
+			effectiveSubregion,
+			queryPositionOpts,
 		})
 
-		if (areaNames.length) {
-			transcribed: for (const pair of lookupPairs) {
-				const rawStreet = pair.surface
-
-				if (!hasKatakana(rawStreet)) continue
-
-				const proposals = proposeNarrowedTranscriptions({
-					original: rawStreet,
-					script: "Kana",
-					targetScript: "Latn",
-					searchedWithin,
-					areaNames,
-				})
-
-				for (const proposed of proposals) {
-					const candidate = await lookup.find({
-						street: proposed.candidate,
-						number: pair.numberSurface,
-						...(unit ? { unit } : {}),
-						postcode: postcode ?? null,
-						locality: locality ?? null,
-						...(localities.length ? { localities } : {}),
-						...(placeIDs.length ? { placeIDs } : {}),
-						...(near ? { near } : {}),
-						region: effectiveRegion,
-						subregion: effectiveSubregion,
-						bbox,
-						...(extent ? { extent } : {}),
-						...queryPositionOpts,
-					})
-
-					if (candidate) {
-						hit = candidate
-						matchedPair = pair.streetPair
-						street = pair.target
-						houseNumber = pair.houseNumber
-						streetTranscription = proposed
-
-						break transcribed
-					}
-				}
-			}
+		if (recovered) {
+			hit = recovered.hit
+			matchedPair = recovered.pair.streetPair
+			street = recovered.pair.target
+			houseNumber = recovered.pair.houseNumber
+			streetTranscription = recovered.transcription ?? null
 		}
 	}
 
 	// Retry at the preserved original locality after a postcode consistency move misses.
-	if (!hit && movedFrom) {
+	if (!hit && movedFrom && !budget?.isSpent()) {
 		const recovered = await retryMovedLocalityAddressPoint(
 			lookup,
 			lookupPairs,
@@ -389,7 +263,7 @@ export async function applyAddressPoint(
 
 	let ancestorLocality: string | null = null
 
-	if (!hit && locality && extent) {
+	if (!hit && locality && extent && !budget?.isSpent()) {
 		const ancestorHit = await retryAncestorLocalityAddressPoint(
 			lookup,
 			lookupPairs,
@@ -824,8 +698,12 @@ function numberedDistrictBase(locality: string | null | undefined): string | nul
  *
  * Requires a postcode or locality scope so bare streets without geographic context stay unplaced.
  */
-export async function applyAddressPointStreetCentroid(roots: AddressNode[], lookup: AddressPointLookup): Promise<void> {
-	if (!lookup.findStreetCentroid) return
+export async function applyAddressPointStreetCentroid(
+	roots: AddressNode[],
+	lookup: AddressPointLookup,
+	budget?: WorkBudgetTracker
+): Promise<void> {
+	if (!lookup.findStreetCentroid || budget?.isSpent()) return
 
 	if (resolvedUnitPostcodeNode(roots)) return
 
@@ -883,17 +761,21 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 		...(region ? { region } : {}),
 		...(subregion ? { subregion } : {}),
 		...(placeIDs.length ? { placeIDs } : {}),
+		...(budget ? { budget } : {}),
 	})
 
 	for (let i = 1; !hit && i < candidateLocalities.length; i++) {
+		if (budget?.isSpent()) break
+
 		hit = await lookup.findStreetCentroid({
 			street,
 			...(postcode ? { postcode } : {}),
 			locality: candidateLocalities[i]!,
+			...(budget ? { budget } : {}),
 		})
 	}
 
-	if (!hit && primaryLocality) {
+	if (!hit && primaryLocality && !budget?.isSpent()) {
 		const baseCity = numberedDistrictBase(primaryLocality)
 
 		if (baseCity) {
@@ -901,6 +783,7 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 				street,
 				...(postcode ? { postcode } : {}),
 				locality: baseCity,
+				...(budget ? { budget } : {}),
 			})
 		}
 	}

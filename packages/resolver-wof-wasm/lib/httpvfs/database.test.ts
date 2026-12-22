@@ -6,6 +6,7 @@
  *   handle lifecycle, shared worker reuse, telemetry, and multi-file crash recovery.
  */
 
+import { WorkBudgetTracker } from "@mailwoman/core/resolver/work-budget"
 import { afterEach, describe, expect, test, vi } from "vitest"
 
 import {
@@ -490,5 +491,96 @@ describe("a failed worker", () => {
 
 		await expect(openRangeDatabase("/data.db", "/sqlite/")).rejects.toThrow("script failed to load")
 		expect(FakeWorker.created).toHaveLength(1)
+	})
+})
+
+describe("work-budget range-fetch metering on RangeDatabase", () => {
+	test("forwards remainingRangeFetches to the worker and charges uncached range fetches onto budget", async () => {
+		class MeteredReplyWorker extends FakeWorker {
+			override postMessage(call: RangeWorkerCall): void {
+				FakeWorker.posted.push(call)
+
+				if (call.type === "open") {
+					this.openFiles.add(call.fileID)
+
+					queueMicrotask(() =>
+						this.dispatchEvent(
+							new MessageEvent("message", { data: { id: call.id, result: { sqliteVersion: "3.53.0" } } })
+						)
+					)
+
+					return
+				}
+
+				if (call.type === "query") {
+					if (call.sql.includes("sqlite_master")) {
+						queueMicrotask(() =>
+							this.dispatchEvent(
+								new MessageEvent("message", { data: { id: call.id, result: [{ n: 1 }], rangeFetches: 0 } })
+							)
+						)
+
+						return
+					}
+
+					const fetches = call.sql.includes("uncached_first") ? 2 : call.sql.includes("cached_only") ? 0 : 0
+					const truncated = call.sql.includes("over_cap")
+
+					queueMicrotask(() =>
+						this.dispatchEvent(
+							new MessageEvent("message", {
+								data: {
+									id: call.id,
+									result: truncated ? [] : [{ ok: 1 }],
+									rangeFetches: fetches,
+									...(truncated ? { budgetTruncated: true } : {}),
+								},
+							})
+						)
+					)
+
+					return
+				}
+
+				super.postMessage(call)
+			}
+		}
+
+		vi.stubGlobal("Worker", MeteredReplyWorker)
+		vi.stubGlobal("location", { href: "https://example.test/page" })
+
+		const budget = new WorkBudgetTracker({
+			maxQueries: 16,
+			maxRowsScanned: 1000,
+			maxRangeFetches: 2,
+			maxFallbackPasses: 4,
+		})
+
+		const database = await trackRange("/data.db", "/sqlite/", { budget })
+
+		await expect(database.query("SELECT 1 AS ok /* uncached_first */")).resolves.toEqual([{ ok: 1 }])
+
+		expect(budget.snapshot()).toEqual({
+			queries: 0,
+			rowsScanned: 0,
+			rangeFetches: 2,
+			fallbackPasses: 0,
+			truncated: false,
+			budgetTruncated: false,
+		})
+
+		// Cached read succeeds with 0 remaining uncached range fetches without marking truncated.
+		await expect(database.query("SELECT 1 AS ok /* cached_only */")).resolves.toEqual([{ ok: 1 }])
+		expect(budget.snapshot().budgetTruncated).toBe(false)
+
+		// Next query forwards maxRangeFetches = 0 and marks truncated when the worker stops at the boundary.
+		await expect(database.query("SELECT 1 AS ok /* over_cap */")).resolves.toEqual([])
+
+		const queryCalls = FakeWorker.posted.filter(
+			(call): call is Extract<RangeWorkerCall, { type: "query" }> => call.type === "query"
+		)
+
+		expect(queryCalls.at(-1)?.maxRangeFetches).toBe(0)
+		expect(budget.snapshot().budgetTruncated).toBe(true)
 	})
 })

@@ -4,6 +4,7 @@
 import type { R2Bucket } from "@cloudflare/workers-types"
 import { OSM_RELEASE, osmAddressLayerManifestKey, osmAddressLayerObjectKey } from "@mailwoman/browser-runtime/resources"
 import { CORROBORATION_STATUS } from "@mailwoman/core/geocode"
+import { WORK_BUDGET_WORKER_DEFAULT } from "@mailwoman/core/resolver/work-budget"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { AutocompleteRouteResponse } from "@mailwoman/resolver-wof-wasm/remote/autocomplete"
 import { LandmarkSource } from "@mailwoman/resolver-wof-wasm/remote/landmark"
@@ -13,8 +14,11 @@ import { env } from "cloudflare:workers"
 import { beforeAll, describe, expect, test, vi } from "vitest"
 
 import GazetteerWorker from "#index"
+import { createWorkerWorkBudget } from "#policy"
 import {
 	candidateDatabaseKey,
+	createGazetteerScope,
+	GazetteerServices,
 	type GazetteerWorkerEnv,
 	LANDMARK_DATABASE_KEY,
 	OSM_PLACES_DATABASE_KEY,
@@ -350,5 +354,26 @@ describe("MAILWOMAN_DATA_POLICY enforcement across gazetteer-worker HTTP and RPC
 		await expect(
 			worker.findAddressPoint({ country: "US", subdivision: "US-WI", street: "11th Ave", number: "1140", bbox: null })
 		).rejects.toThrow(/unknown data policy "copyleft-invalid"/u)
+	})
+
+	test("applies WORK_BUDGET_WORKER_DEFAULT in createWorkerWorkBudget and completes normal lookups without truncation", async () => {
+		const budget = createWorkerWorkBudget()
+
+		expect(budget.limits).toEqual(WORK_BUDGET_WORKER_DEFAULT)
+
+		const scope = createGazetteerScope(
+			{
+				PUBLIC_BUCKET: env.PUBLIC_BUCKET,
+				OSM_PLACES_BUCKET: env.OSM_PLACES_BUCKET,
+			},
+			{ budget }
+		)
+
+		const lookup = await scope.resolve(GazetteerServices.candidateLookup)
+		const hits = await lookup.findPlace({ text: "springfield", placetype: "locality", limit: 5 })
+
+		expect(hits.length).toBeGreaterThan(0)
+		expect(budget.snapshot().rangeFetches).toBeGreaterThan(0)
+		expect(budget.snapshot().budgetTruncated).toBe(false)
 	})
 })

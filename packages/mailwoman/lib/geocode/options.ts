@@ -13,7 +13,13 @@ import { dataRootPath } from "@mailwoman/core/data-root"
 import { AddressPositionPreferenceSchema } from "@mailwoman/core/geocode"
 import type { ShapeExposureLookup } from "@mailwoman/core/geocode/shape-exposure"
 import type { ChannelPins, MaskProfile } from "@mailwoman/core/pipeline"
-import { type DefaultCountrySource, type ResolverLookupCacheOptions, ScopeStrength } from "@mailwoman/core/resolver"
+import {
+	type DefaultCountrySource,
+	type ResolverLookupCacheOptions,
+	ScopeStrength,
+	type WorkBudget,
+	type WorkBudgetTracker,
+} from "@mailwoman/core/resolver"
 import { DEFAULT_WEIGHTS_LOCALE } from "@mailwoman/neural/weights/families"
 import type { LearnedCandidateRankerArtifact } from "@mailwoman/resolver/ranking/learned-ranker"
 import type { PathBuilderLike } from "path-ts"
@@ -421,6 +427,13 @@ export interface GeocodeSessionProgramOptions {
 	 * Optional shared retrieval cache (automatically bypassed for private and BYOD contexts).
 	 */
 	sharedRetrievalCache?: SharedRetrievalCache | null
+
+	/**
+	 * Optional deterministic counter-based work budget (or pre-allocated tracker) applied per request.
+	 *
+	 * Defaults to `WORK_BUDGET_NODE_DEFAULT`.
+	 */
+	workBudget?: WorkBudget | WorkBudgetTracker
 }
 
 /**
@@ -463,6 +476,7 @@ export function createGeocodeSessionOptions(input: GeocodeSessionOptionsInput = 
 		learnedRankerArtifact,
 		spanEmbedRetriever,
 		sharedRetrievalCache,
+		workBudget,
 		...stated
 	} = input
 
@@ -491,5 +505,6 @@ export function createGeocodeSessionOptions(input: GeocodeSessionOptionsInput = 
 		...(learnedRankerArtifact != null ? { learnedRankerArtifact } : {}),
 		...(spanEmbedRetriever != null ? { spanEmbedRetriever } : {}),
 		...(sharedRetrievalCache != null ? { sharedRetrievalCache } : {}),
+		...(workBudget != null ? { workBudget } : {}),
 	}
 }

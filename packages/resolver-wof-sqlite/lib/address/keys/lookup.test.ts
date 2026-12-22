@@ -3,12 +3,14 @@
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
+import { WORK_BUDGET_NODE_DEFAULT, WORK_BUDGET_WORKER_DEFAULT, WorkBudgetTracker } from "@mailwoman/core/resolver"
+import { sleep } from "@mailwoman/core/utils/sleep"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"
 
 import { buildAddressLayer } from "#address/keys/build"
 import { localAddressStatementRunner } from "#address/keys/local-runner"
-import { AddressKeyLookup } from "#address/keys/lookup"
+import { AddressKeyLookup, type AddressStatementRunner, createMeteredStatementRunner } from "#address/keys/lookup"
 import {
 	ADDRESS_SCOPED_KEY_TABLES,
 	type AddressLookupDatabase,
@@ -1554,5 +1556,198 @@ describe("AddressKeyLookup", () => {
 		expect(await lookup.find({ street: "Blanchard St", number: "6840A", postcode: "53231" })).toMatchObject({
 			level: "region",
 		})
+	})
+})
+
+describe("createMeteredStatementRunner and deterministic WorkBudget metering", () => {
+	it("stops executing statements at maxQueries without throwing and records scanned rows", async () => {
+		const { dir, db } = await lookupOver([
+			record("6840", "Blanchard St", "53213", "Wauwatosa", 43.051),
+			record("6844", "Blanchard St", "53213", "Wauwatosa", 43.052),
+		])
+
+		await using _dir = dir
+		using _db = db
+
+		let rawCalls = 0
+		const base = localAddressStatementRunner(db)
+
+		const spyRunner: AddressStatementRunner = {
+			async query<Row>(sql: string, params: readonly (string | number)[]): Promise<Row[]> {
+				rawCalls += 1
+
+				return base.query<Row>(sql, params)
+			},
+		}
+
+		const budget = new WorkBudgetTracker({
+			maxQueries: 1,
+			maxRowsScanned: 100,
+			maxRangeFetches: 16,
+			maxFallbackPasses: 4,
+		})
+
+		const metered = createMeteredStatementRunner(spyRunner, budget)
+
+		const first = await metered.query("SELECT lat, lon FROM key_postcode WHERE scope = ?", ["53213"])
+
+		expect(first).toHaveLength(2)
+		expect(budget.truncated).toBe(false)
+
+		const second = await metered.query("SELECT lat, lon FROM key_postcode WHERE scope = ?", ["53213"])
+
+		expect(second).toEqual([])
+		expect(rawCalls).toBe(1)
+
+		expect(budget.snapshot()).toEqual({
+			queries: 1,
+			rowsScanned: 2,
+			rangeFetches: 0,
+			fallbackPasses: 0,
+			truncated: true,
+			budgetTruncated: true,
+		})
+	})
+
+	it("stops fuzzy and coarse fallback passes at maxFallbackPasses while exact Step 1 stays non-truncated", async () => {
+		const { dir, db, lookup } = await lookupOver([
+			record("6840", "Blanchard St", "53213", "Wauwatosa", 43.051),
+			record("100", "Elmwood Ave", "53213", "Wauwatosa", 43.055),
+		])
+
+		await using _dir = dir
+		using _db = db
+
+		// Exact hit in Step 1 consumes zero fallback passes under both Node and Worker presets.
+		const exactBudget = new WorkBudgetTracker(WORK_BUDGET_WORKER_DEFAULT)
+
+		const exactHit = await lookup.find({
+			street: "Blanchard St",
+			number: "6840",
+			postcode: "53213",
+			localities: ["Wauwatosa"],
+			budget: exactBudget,
+		})
+
+		expect(exactHit).toMatchObject({ level: "postcode", streetMatch: "written" })
+		expect(exactBudget.snapshot().fallbackPasses).toBe(0)
+		expect(exactBudget.snapshot().budgetTruncated).toBe(false)
+
+		// A 1-edit typo misses Step 1 and needs scoped recovery (fallback pass 1).
+		// With maxFallbackPasses = 0, scoped recovery stops before fuzzy/pigeonhole probes run.
+		const zeroFallbackBudget = new WorkBudgetTracker({
+			maxQueries: 64,
+			maxRowsScanned: 10_000,
+			maxRangeFetches: 32,
+			maxFallbackPasses: 0,
+		})
+
+		const blockedFuzzy = await lookup.find({
+			street: "Blanchrd St",
+			number: "6840",
+			postcode: "53213",
+			localities: ["Wauwatosa"],
+			budget: zeroFallbackBudget,
+		})
+
+		expect(blockedFuzzy).toBeNull()
+		expect(zeroFallbackBudget.snapshot().fallbackPasses).toBe(0)
+		expect(zeroFallbackBudget.snapshot().budgetTruncated).toBe(true)
+
+		// With maxFallbackPasses = 1, scoped fuzzy recovery succeeds without truncation.
+		const oneFallbackBudget = new WorkBudgetTracker({
+			maxQueries: 64,
+			maxRowsScanned: 10_000,
+			maxRangeFetches: 32,
+			maxFallbackPasses: 1,
+		})
+
+		const recoveredFuzzy = await lookup.find({
+			street: "Blanchrd St",
+			number: "6840",
+			postcode: "53213",
+			localities: ["Wauwatosa"],
+			budget: oneFallbackBudget,
+		})
+
+		expect(recoveredFuzzy).toMatchObject({ level: "postcode", streetMatch: "fuzzy-edit1" })
+		expect(oneFallbackBudget.snapshot().fallbackPasses).toBe(1)
+		expect(oneFallbackBudget.snapshot().budgetTruncated).toBe(false)
+	})
+
+	it("produces bit-identical answers and identical workBudgetUsage with 25 ms vs 0 ms per-query delay", async () => {
+		const { dir, db } = await lookupOver([
+			record("6840", "Blanchard St", "53213", "Wauwatosa", 43.051),
+			record("100", "Elmwood Ave", "53213", "Wauwatosa", 43.055),
+		])
+
+		await using _dir = dir
+		using _db = db
+
+		const makeDelayedRunner = (delayMs: number): AddressStatementRunner => {
+			const base = localAddressStatementRunner(db)
+
+			return {
+				async query<Row>(sql: string, params: readonly (string | number)[]): Promise<Row[]> {
+					if (delayMs > 0) {
+						await sleep(delayMs)
+					}
+
+					return base.query<Row>(sql, params)
+				},
+			}
+		}
+
+		const fastLookup = new AddressKeyLookup(makeDelayedRunner(0), { country: "US" })
+		const slowLookup = new AddressKeyLookup(makeDelayedRunner(25), { country: "US" })
+
+		const queries = [
+			{ street: "Blanchard St", number: "6840", postcode: "53213", localities: ["Wauwatosa"] },
+			{ street: "Blanchrd St", number: "6840", postcode: "53213", localities: ["Wauwatosa"] },
+			{ street: "Nonexistent Rd", number: "999", postcode: "53213", localities: ["Wauwatosa"] },
+		]
+
+		for (const query of queries) {
+			const fastBudget = new WorkBudgetTracker(WORK_BUDGET_NODE_DEFAULT)
+			const slowBudget = new WorkBudgetTracker(WORK_BUDGET_NODE_DEFAULT)
+
+			const fastAnswer = await fastLookup.find({ ...query, budget: fastBudget })
+			const slowAnswer = await slowLookup.find({ ...query, budget: slowBudget })
+
+			expect(slowAnswer).toEqual(fastAnswer)
+			expect(slowBudget.snapshot()).toEqual(fastBudget.snapshot())
+		}
+
+		// Verify identical truncation boundary under a tight maxQueries cap despite 25 ms latency.
+		const tightBudgetSpec = {
+			maxQueries: 2,
+			maxRowsScanned: 500,
+			maxRangeFetches: 16,
+			maxFallbackPasses: 4,
+		}
+
+		const fastTight = new WorkBudgetTracker(tightBudgetSpec)
+		const slowTight = new WorkBudgetTracker(tightBudgetSpec)
+
+		const fastTruncated = await fastLookup.find({
+			street: "Blanchrd St",
+			number: "6840",
+			postcode: "53213",
+			localities: ["Wauwatosa"],
+			budget: fastTight,
+		})
+
+		const slowTruncated = await slowLookup.find({
+			street: "Blanchrd St",
+			number: "6840",
+			postcode: "53213",
+			localities: ["Wauwatosa"],
+			budget: slowTight,
+		})
+
+		expect(slowTruncated).toEqual(fastTruncated)
+		expect(slowTight.snapshot()).toEqual(fastTight.snapshot())
+		expect(slowTight.snapshot().queries).toBe(2)
+		expect(slowTight.snapshot().budgetTruncated).toBe(true)
 	})
 })

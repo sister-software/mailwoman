@@ -490,6 +490,24 @@ function acceptRange(
 }
 
 /**
+ * Internal sentinel thrown when a query exhausts its per-call uncached range-fetch allowance.
+ */
+class RangeFetchBudgetExceededError extends Error {
+	constructor() {
+		super("Range fetch budget exceeded")
+		this.name = "RangeFetchBudgetExceededError"
+	}
+}
+
+interface ActiveRangeBudget {
+	readonly maxRangeFetches: number
+	fetches: number
+	truncated: boolean
+}
+
+let activeRangeBudget: ActiveRangeBudget | null = null
+
+/**
  * Returns chunk `index` of `file`, fetching it when absent from the shared LRU.
  *
  * Every request covers one whole chunk at an offset that's a multiple of the chunk size, so the same
@@ -508,6 +526,15 @@ function chunkAt(file: RemoteFile, index: number): Uint8Array {
 		sharedChunks.set(key, held)
 
 		return held
+	}
+
+	if (activeRangeBudget != null) {
+		if (activeRangeBudget.fetches >= activeRangeBudget.maxRangeFetches) {
+			activeRangeBudget.truncated = true
+			throw new RangeFetchBudgetExceededError()
+		}
+
+		activeRangeBudget.fetches += 1
 	}
 
 	const start = index * file.chunkSize
@@ -583,7 +610,9 @@ function ensureRangeVFS(sqlite3: Sqlite3Static): void {
 
 						return capi.SQLITE_OK
 					} catch (error) {
-						console.error(error)
+						if (!(error instanceof RangeFetchBudgetExceededError)) {
+							console.error(error)
+						}
 
 						return capi.SQLITE_IOERR_READ
 					}
@@ -823,9 +852,13 @@ function prepared(entry: OpenDatabase, sql: string): PreparedStatement {
 	return statement
 }
 
-async function queryDatabase(
-	request: Extract<RangeWorkerCall, { type: "query" }>
-): Promise<RangeWorkerResults["query"]> {
+interface QueryWithBudgetMeta {
+	rows: RangeWorkerResults["query"]
+	rangeFetches: number
+	budgetTruncated: boolean
+}
+
+async function queryDatabase(request: Extract<RangeWorkerCall, { type: "query" }>): Promise<QueryWithBudgetMeta> {
 	const entry = openFiles.get(request.fileID)
 
 	if (!entry) throw new Error(`The range database ${request.fileID} is not open`)
@@ -839,10 +872,20 @@ async function queryDatabase(
 		}
 	}
 
-	const statement = prepared(entry, request.sql)
-	const rows: Record<string, SQLValue>[] = []
+	const budgetState: ActiveRangeBudget = {
+		maxRangeFetches:
+			request.maxRangeFetches != null ? Math.max(0, Math.trunc(request.maxRangeFetches)) : Number.POSITIVE_INFINITY,
+		fetches: 0,
+		truncated: false,
+	}
+
+	activeRangeBudget = budgetState
+	let statement: PreparedStatement | null = null
+	const rows: RangeWorkerResults["query"] = []
 
 	try {
+		statement = prepared(entry, request.sql)
+
 		if (request.parameters.length) {
 			statement.bind(request.parameters as SQLValue[])
 		}
@@ -850,11 +893,29 @@ async function queryDatabase(
 		while (statement.step()) {
 			rows.push(statement.get({}) as Record<string, SQLValue>)
 		}
+	} catch (error) {
+		if (budgetState.truncated) {
+			return { rows: [], rangeFetches: budgetState.fetches, budgetTruncated: true }
+		}
+
+		throw error
 	} finally {
-		statement.reset(true)
+		activeRangeBudget = null
+
+		if (statement) {
+			try {
+				statement.reset(true)
+			} catch {
+				// `sqlite3_reset` repeats an IO error code after resetting the statement.
+			}
+		}
 	}
 
-	return rows
+	return {
+		rows,
+		rangeFetches: budgetState.fetches,
+		budgetTruncated: budgetState.truncated,
+	}
 }
 
 function closeDatabase(request: Extract<RangeWorkerCall, { type: "close" }>): RangeWorkerResults["close"] {
@@ -921,16 +982,29 @@ function readStats(request: Extract<RangeWorkerCall, { type: "stats" }>): RangeW
 	}
 }
 
-async function answer(call: RangeWorkerCall): Promise<RangeWorkerResults[keyof RangeWorkerResults]> {
+interface AnswerReply {
+	result: RangeWorkerResults[keyof RangeWorkerResults]
+	rangeFetches?: number
+	budgetTruncated?: boolean
+}
+
+async function answer(call: RangeWorkerCall): Promise<AnswerReply> {
 	switch (call.type) {
 		case "open":
-			return openDatabase(call)
-		case "query":
-			return queryDatabase(call)
+			return { result: await openDatabase(call) }
+		case "query": {
+			const { rows, rangeFetches, budgetTruncated } = await queryDatabase(call)
+
+			return {
+				result: rows,
+				rangeFetches,
+				...(budgetTruncated ? { budgetTruncated: true } : {}),
+			}
+		}
 		case "close":
-			return closeDatabase(call)
+			return { result: closeDatabase(call) }
 		case "stats":
-			return readStats(call)
+			return { result: readStats(call) }
 	}
 }
 
@@ -939,7 +1013,13 @@ globalThis.addEventListener("message", (event: MessageEvent<RangeWorkerCall>) =>
 	const reply = (message: RangeWorkerReply): void => globalThis.postMessage(message)
 
 	answer(call).then(
-		(result) => reply({ id: call.id, result }),
+		({ result, rangeFetches, budgetTruncated }) =>
+			reply({
+				id: call.id,
+				result,
+				...(rangeFetches != null ? { rangeFetches } : {}),
+				...(budgetTruncated ? { budgetTruncated: true } : {}),
+			}),
 		(error: unknown) => {
 			// sqlite-wasm's `SQLite3Error` sets `resultCode` to SQLite's extended code, such as 266.
 			// The page branches on the number, so the reply copies it beside the message.

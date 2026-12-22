@@ -10,6 +10,8 @@
  * The browser lookups in this directory take the {@link RangeDatabase} each opener returns.
  */
 
+import type { WorkBudgetTracker } from "@mailwoman/core/resolver/work-budget"
+
 import type {
 	OpenRequest,
 	RangeStats,
@@ -65,6 +67,13 @@ export interface RangeDatabaseOptions {
 	 * it is fetched again, from the service worker's cache when one stored it.
 	 */
 	chunkCacheBytes?: number
+
+	/**
+	 * Optional deterministic work budget metering uncached HTTP range fetches issued by this handle.
+	 *
+	 * Cached chunks consume zero range fetches.
+	 */
+	budget?: WorkBudgetTracker
 }
 
 /**
@@ -236,6 +245,10 @@ interface PendingCall {
 	 * Whether this call is an internal replay or cleanup call owned by the client rather than a caller.
 	 */
 	internal: boolean
+	/**
+	 * Optional work-budget tracker charged with uncached range fetches reported on the reply.
+	 */
+	budget?: WorkBudgetTracker
 }
 
 function requestFileID(request: RangeWorkerRequest): string | null {
@@ -296,6 +309,18 @@ class MultiplexedRangeWorkerClient {
 			if (!waiter || worker !== this.#worker) return
 
 			this.#pending.delete(reply.id)
+
+			if (waiter.budget) {
+				const fetches = reply.rangeFetches ?? 0
+
+				for (let index = 0; index < fetches; index++) {
+					waiter.budget.allowRangeFetch()
+				}
+
+				if (reply.budgetTruncated) {
+					waiter.budget.markTruncated()
+				}
+			}
 
 			if ("error" in reply) {
 				waiter.reject(new RangeWorkerError(reply.error, reply.resultCode))
@@ -459,7 +484,10 @@ class MultiplexedRangeWorkerClient {
 		})
 	}
 
-	call<Request extends RangeWorkerRequest>(request: Request): Promise<RangeWorkerResults[Request["type"]]> {
+	call<Request extends RangeWorkerRequest>(
+		request: Request,
+		budget?: WorkBudgetTracker
+	): Promise<RangeWorkerResults[Request["type"]]> {
 		const reply = new Promise<unknown>((resolve, reject) => {
 			if (this.#failure) {
 				reject(this.#failure)
@@ -467,7 +495,14 @@ class MultiplexedRangeWorkerClient {
 				return
 			}
 
-			const call: PendingCall = { request, resolve, reject, reissued: false, internal: false }
+			const call: PendingCall = {
+				request,
+				resolve,
+				reject,
+				reissued: false,
+				internal: false,
+				...(budget ? { budget } : {}),
+			}
 
 			if (this.#reopening) {
 				this.#held.push(call)
@@ -482,13 +517,13 @@ class MultiplexedRangeWorkerClient {
 		return reply as Promise<RangeWorkerResults[Request["type"]]>
 	}
 
-	async openHandle(request: Omit<OpenRequest, "fileID">): Promise<RangeDatabaseHandle> {
+	async openHandle(request: Omit<OpenRequest, "fileID">, budget?: WorkBudgetTracker): Promise<RangeDatabaseHandle> {
 		const fileID = `f${++nextFileID}`
 		const openRequest: OpenRequest = { ...request, fileID }
 
 		this.#handles.add(fileID)
 
-		const handle = new RangeDatabaseHandle(this, fileID)
+		const handle = new RangeDatabaseHandle(this, fileID, budget ?? null)
 
 		try {
 			await this.call(openRequest)
@@ -549,17 +584,30 @@ class MultiplexedRangeWorkerClient {
 class RangeDatabaseHandle implements RangeDatabase {
 	readonly #client: MultiplexedRangeWorkerClient
 	readonly #fileID: string
+	readonly #budget: WorkBudgetTracker | null
 	#closed = false
 
-	constructor(client: MultiplexedRangeWorkerClient, fileID: string) {
+	constructor(client: MultiplexedRangeWorkerClient, fileID: string, budget: WorkBudgetTracker | null = null) {
 		this.#client = client
 		this.#fileID = fileID
+		this.#budget = budget
 	}
 
 	query<Row = Record<string, SQLValue>>(sql: string, parameters: readonly SQLValue[] = []): Promise<Row[]> {
 		if (this.#closed) return Promise.reject(new Error("The range database is closed"))
 
-		return this.#client.call({ type: "query", fileID: this.#fileID, sql, parameters }) as Promise<Row[]>
+		const maxRangeFetches = this.#budget ? this.#budget.remainingRangeFetches() : undefined
+
+		return this.#client.call(
+			{
+				type: "query",
+				fileID: this.#fileID,
+				sql,
+				parameters,
+				...(maxRangeFetches != null ? { maxRangeFetches } : {}),
+			},
+			this.#budget ?? undefined
+		) as Promise<Row[]>
 	}
 
 	async bytesRead(): Promise<number> {
@@ -658,15 +706,18 @@ export async function openRangeDatabase(
 	const openOnce = async (url: string): Promise<RangeDatabase> => {
 		const client = sharedClientFor(workerURL)
 
-		const handle = await client.openHandle({
-			type: "open",
-			strategy: "range",
-			databaseURL: new URL(url, globalThis.location.href).href,
-			runtimeModuleURL: new URL(SQLITE_RUNTIME_MODULE_FILE, base).href,
-			helperWorkerURL: new URL(RANGE_FETCH_HELPER_FILE, base).href,
-			chunkSize: options.chunkSize ?? DEFAULT_CHUNK_SIZE,
-			chunkCacheBytes: options.chunkCacheBytes ?? DEFAULT_CHUNK_CACHE_BYTES,
-		})
+		const handle = await client.openHandle(
+			{
+				type: "open",
+				strategy: "range",
+				databaseURL: new URL(url, globalThis.location.href).href,
+				runtimeModuleURL: new URL(SQLITE_RUNTIME_MODULE_FILE, base).href,
+				helperWorkerURL: new URL(RANGE_FETCH_HELPER_FILE, base).href,
+				chunkSize: options.chunkSize ?? DEFAULT_CHUNK_SIZE,
+				chunkCacheBytes: options.chunkCacheBytes ?? DEFAULT_CHUNK_CACHE_BYTES,
+			},
+			options.budget
+		)
 
 		try {
 			await handle.query("SELECT count(*) FROM sqlite_master")

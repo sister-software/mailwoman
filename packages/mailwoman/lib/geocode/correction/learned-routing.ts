@@ -15,6 +15,7 @@
 
 import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
 import { type GeocodeResult, StandardizationAction } from "@mailwoman/core/geocode"
+import type { WorkBudgetTracker } from "@mailwoman/core/resolver"
 import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
 import {
 	CORRUPTION_CLASS_NAMES,
@@ -325,6 +326,7 @@ export interface LearnedRoutingDiagnostic {
 		| "privacy_cache_bypassed"
 		| "corruption_head_routed"
 		| "ranker_applied"
+		| "work_budget_exhausted"
 	readonly message: string
 	readonly degradedToDeterministic?: boolean
 	readonly mismatches?: readonly RaBitQHeaderMismatchDetail[]
@@ -368,6 +370,7 @@ export interface LearnedCorrectionRoutingOptions {
 	readonly isPrivateOrBYODQuery?: boolean
 	readonly onDiagnostic?: (diagnostic: LearnedRoutingDiagnostic) => void
 	readonly telemetry?: LearnedRoutingTelemetry
+	readonly budget?: WorkBudgetTracker
 }
 
 /**
@@ -694,23 +697,27 @@ export async function runLearnedCorrectionRouting(
 		options.onDiagnostic?.(diagnostic)
 	}
 
+	const skippedOutcome = (
+		scriptBlocked: boolean,
+		detectedScript: RankerAddressScript | null,
+		corruptionVerdict: CorruptionRoutingVerdict | null
+	): LearnedCorrectionRoutingOutcome => ({
+		invoked: false,
+		scriptBlocked,
+		detectedScript,
+		corruptionVerdict,
+		retrievedCandidates: [],
+		rankerCandidates: [],
+		rankerResult: null,
+		adoptedCandidate: null,
+		diagnostics,
+		telemetry,
+	})
+
 	const anyEnabled =
 		options.learnedRanker === true || options.neuralSpanRetrieval === true || options.corruptionHeadRouting === true
 
-	if (!anyEnabled) {
-		return {
-			invoked: false,
-			scriptBlocked: false,
-			detectedScript: null,
-			corruptionVerdict: null,
-			retrievedCandidates: [],
-			rankerCandidates: [],
-			rankerResult: null,
-			adoptedCandidate: null,
-			diagnostics,
-			telemetry,
-		}
-	}
+	if (!anyEnabled) return skippedOutcome(false, null, null)
 
 	const detectedScript = detectRankerScript(result.input || buildQuerySpanForRetrieval(result))
 
@@ -725,18 +732,7 @@ export async function runLearnedCorrectionRouting(
 			message: `Detected script "${detectedScript}" is outside allowedScripts; staying strictly deterministic.`,
 		})
 
-		return {
-			invoked: false,
-			scriptBlocked: true,
-			detectedScript,
-			corruptionVerdict: null,
-			retrievedCandidates: [],
-			rankerCandidates: [],
-			rankerResult: null,
-			adoptedCandidate: null,
-			diagnostics,
-			telemetry,
-		}
+		return skippedOutcome(true, detectedScript, null)
 	}
 
 	const corruptionVerdict =
@@ -764,21 +760,19 @@ export async function runLearnedCorrectionRouting(
 			message: "Deterministic exact match succeeded; skipped GBDT ranker, span-embed, and RBQ1 retrieval.",
 		})
 
-		return {
-			invoked: false,
-			scriptBlocked: false,
-			detectedScript,
-			corruptionVerdict,
-			retrievedCandidates: [],
-			rankerCandidates: [],
-			rankerResult: null,
-			adoptedCandidate: null,
-			diagnostics,
-			telemetry,
-		}
+		return skippedOutcome(false, detectedScript, corruptionVerdict)
 	}
 
 	telemetry.exactPathShortCircuited = false
+
+	if (options.budget && !options.budget.allowFallbackPass()) {
+		emit({
+			code: "work_budget_exhausted",
+			message: "Work budget exhausted before learned routing pass; staying strictly deterministic.",
+		})
+
+		return skippedOutcome(false, detectedScript, corruptionVerdict)
+	}
 
 	const privateOrBYOD = isPrivateOrBYODContext(result, options)
 
@@ -946,6 +940,10 @@ export interface LearnedDeps {
 	 * Optional counter object tracking learned routing calls for zero-overhead verification.
 	 */
 	learnedRoutingTelemetry?: LearnedRoutingTelemetry
+	/**
+	 * Optional deterministic per-request work budget limiting learned fallback passes.
+	 */
+	budget?: WorkBudgetTracker
 }
 
 interface AppliedLearnedRouting {
@@ -991,6 +989,7 @@ async function runAppliedOptInLearnedCorrection(
 		...(deps.isPrivateOrBYODQuery === true ? { isPrivateOrBYODQuery: true } : {}),
 		...(deps.onLearnedRoutingDiagnostic ? { onDiagnostic: deps.onLearnedRoutingDiagnostic } : {}),
 		...(deps.learnedRoutingTelemetry ? { telemetry: deps.learnedRoutingTelemetry } : {}),
+		...(deps.budget ? { budget: deps.budget } : {}),
 	})
 
 	if (routing.rankerResult == null) {

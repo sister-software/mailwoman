@@ -38,17 +38,21 @@ import {
 	StageID,
 	WORD_CONSISTENCY_SHIP_DEFAULT,
 } from "@mailwoman/core/pipeline"
-import type {
-	AuthoritativeProvider,
-	DefaultCountry,
-	InterpolationLookup,
-	ParentPlaceScope,
-	RegionDatabases,
-	ResolveOpts,
-	Resolver,
-	StreetCentroidLookup,
+import {
+	type AuthoritativeProvider,
+	type DefaultCountry,
+	hardCountryOf,
+	type InterpolationLookup,
+	type ParentPlaceScope,
+	type RegionDatabases,
+	type ResolveOpts,
+	type Resolver,
+	resolveWorkBudgetTracker,
+	type StreetCentroidLookup,
+	WORK_BUDGET_NODE_DEFAULT,
+	type WorkBudget,
+	type WorkBudgetTracker,
 } from "@mailwoman/core/resolver"
-import { hardCountryOf } from "@mailwoman/core/resolver"
 import type { OutcomeOptions, OutcomeVocabularyLike, ResolveOutcome } from "@mailwoman/core/resolver/outcome"
 import { classifyKindSync } from "@mailwoman/kind-classifier"
 import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
@@ -63,7 +67,7 @@ import {
 	normalizeGeocodeInput,
 } from "#geocode/classifier"
 import { finalizeLearned, withScopedLearnedTelemetry, type LearnedDeps } from "#geocode/correction/learned-routing"
-import { buildVenueStreetHypothesis, shouldAdoptVenueStreetHypothesis } from "#geocode/hypothesis-arbitration"
+import { runWithVenueStreetArbitration } from "#geocode/hypothesis-arbitration"
 import { coarserAnswerMarker, declaredAmbiguityMarker } from "#geocode/intent/markers"
 import { nonAddressRefusalMarkers, thingQueryRefusalMarkers } from "#geocode/intent/refusal"
 import { type RegionDatabaseResolver, regionSubdivisionOfTree } from "#geocode/layers/regions"
@@ -324,6 +328,17 @@ export interface GeocodeDeps extends LayerDesignationRoutes, Partial<GeocodeSwit
 	 * applied when {@link includeStandardized} is true.
 	 */
 	postalStandard?: PostalStandard
+	/**
+	 * Optional deterministic counter-based per-request work budget (or pre-allocated tracker).
+	 *
+	 * Defaults to `WORK_BUDGET_NODE_DEFAULT`.
+	 */
+	workBudget?: WorkBudget | WorkBudgetTracker
+	/**
+	 * Attaches `result.diagnostics.budget_truncated` and `result.diagnostics.work_budget_usage`
+	 * even when the request completed without hitting a budget ceiling.
+	 */
+	includeWorkBudgetDiagnostics?: boolean
 }
 
 /**
@@ -540,6 +555,28 @@ export async function parseForGeocode(
  * Returns a result.
  * It throws only on a fatal parse or resolve error, or on an aborted request.
  */
+function flushTraceRecords<Record>(records: readonly Record[], sink?: ((record: Record) => void) | null): void {
+	if (!sink) return
+
+	for (const record of records) {
+		sink(record)
+	}
+}
+
+function attachWorkBudgetDiagnostic(
+	result: GeocodeResult,
+	budget: WorkBudgetTracker,
+	includeAlways = false
+): GeocodeResult {
+	const usage = budget.snapshot()
+
+	if (!usage.budgetTruncated && !includeAlways) return result
+
+	result.diagnostics = { ...result.diagnostics, budget_truncated: usage.budgetTruncated, work_budget_usage: usage }
+
+	return result
+}
+
 export async function geocodeAddress(
 	input: string,
 	deps: GeocodeDeps,
@@ -547,46 +584,52 @@ export async function geocodeAddress(
 ): Promise<GeocodeResult> {
 	context.signal?.throwIfAborted()
 
+	const budget = resolveWorkBudgetTracker(deps.workBudget, WORK_BUDGET_NODE_DEFAULT)
+	const budgetedDeps: GeocodeDeps = { ...deps, workBudget: budget }
+
+	const attachDiag = (result: GeocodeResult) =>
+		attachWorkBudgetDiagnostic(result, budget, Boolean(deps.includeWorkBudgetDiagnostics))
+
 	// Direct deterministic resolution for standalone coordinates, H3 cells, prefixed geohashes,
 	// display-form DIGIPINs, and full plus codes skips neural parsing and gazetteer/POI lookups.
-	if (!deps.parsedTree) {
-		const direct = resolveDirectPointQuery(input, { profile: deps.profile })
+	if (!budgetedDeps.parsedTree) {
+		const direct = resolveDirectPointQuery(input, { profile: budgetedDeps.profile })
 
 		if (direct) {
 			const emptyTree: AddressTree = { raw: input, roots: [] }
 
-			if (deps.shapeExposureIndex != null || deps.includeShapeExposure) {
-				const servedModel = (await classifierForInput(deps.classifier, input)).modelIdentity ?? null
+			if (budgetedDeps.shapeExposureIndex != null || budgetedDeps.includeShapeExposure) {
+				const servedModel = (await classifierForInput(budgetedDeps.classifier, input)).modelIdentity ?? null
 
 				attachShapeExposureDiagnostic(direct, emptyTree, {
-					index: deps.shapeExposureIndex ?? null,
+					index: budgetedDeps.shapeExposureIndex ?? null,
 					servedModel,
-					defaultCountry: deps.defaultCountry ?? null,
+					defaultCountry: budgetedDeps.defaultCountry ?? null,
 				})
 			}
 
-			attachStandardizedProjection(direct, emptyTree, deps)
+			attachStandardizedProjection(direct, emptyTree, budgetedDeps)
 
-			return direct
+			return attachDiag(direct)
 		}
 	}
 
 	// Early refusal check for structural non-address inputs and thing queries.
-	if ((deps.inputMode ?? "auto") === "auto") {
-		const activeClassifier = await classifierForInput(deps.classifier, input)
+	if ((budgetedDeps.inputMode ?? "auto") === "auto") {
+		const activeClassifier = await classifierForInput(budgetedDeps.classifier, input)
 		const parseInput = normalizeGeocodeInput(input, activeClassifier).normalized
 
 		const refusal =
 			nonAddressRefusalMarkers(input) ??
 			nonAddressRefusalMarkers(parseInput) ??
-			(deps.classifyKind ? await thingQueryRefusalMarkers(deps.classifyKind, parseInput) : null)
+			(budgetedDeps.classifyKind ? await thingQueryRefusalMarkers(budgetedDeps.classifyKind, parseInput) : null)
 
 		if (refusal) {
 			// Return abstain with parsed components but no resolved coordinates.
-			const tree = deps.parsedTree ?? (await parseForGeocode(input, deps, context))
+			const tree = budgetedDeps.parsedTree ?? (await parseForGeocode(input, budgetedDeps, context))
 
 			// A refused outcome request is refused here too, though the address stages abstain.
-			const outcome = outcomeRequestOf(deps, parseInput, tree)
+			const outcome = outcomeRequestOf(budgetedDeps, parseInput, tree)
 			const abstained = extractGeocodeResult(input, tree)
 
 			abstained.intent_markers = refusal
@@ -595,25 +638,27 @@ export async function geocodeAddress(
 				abstained.outcome_hint_model = tree.outcomeDistribution?.length ? "applied" : "unsupported"
 			}
 
-			if (deps.shapeExposureIndex !== undefined || deps.includeShapeExposure) {
+			if (budgetedDeps.shapeExposureIndex !== undefined || budgetedDeps.includeShapeExposure) {
 				attachShapeExposureDiagnostic(abstained, tree, {
-					index: deps.shapeExposureIndex ?? null,
+					index: budgetedDeps.shapeExposureIndex ?? null,
 					servedModel: activeClassifier.modelIdentity ?? null,
-					defaultCountry: deps.defaultCountry ?? null,
+					defaultCountry: budgetedDeps.defaultCountry ?? null,
 				})
 			}
 
-			attachStandardizedProjection(abstained, tree, deps)
+			attachStandardizedProjection(abstained, tree, budgetedDeps)
 
-			return abstained
+			return attachDiag(abstained)
 		}
 	}
 
 	const rewritten = rewriteGluedHouseNumber(input)
 
-	if (!rewritten) return geocodeAddressResolved(input, withScopedLearnedTelemetry(deps), context)
+	if (!rewritten) {
+		return attachDiag(await geocodeAddressResolved(input, withScopedLearnedTelemetry(budgetedDeps), budget, context))
+	}
 
-	const { parsedTree, resolveTraceSink, ...retryBaseDeps } = withScopedLearnedTelemetry(deps)
+	const { parsedTree, resolveTraceSink, ...retryBaseDeps } = withScopedLearnedTelemetry(budgetedDeps)
 	const firstTrace: Parameters<NonNullable<typeof resolveTraceSink>>[0][] = []
 
 	const first = await geocodeAddressResolved(
@@ -623,15 +668,14 @@ export async function geocodeAddress(
 			...(parsedTree ? { parsedTree } : {}),
 			...(resolveTraceSink ? { resolveTraceSink: (record) => void firstTrace.push(record) } : {}),
 		},
+		budget,
 		context
 	)
 
-	if (!isCoarseGeocodeResult(first)) {
-		for (const record of firstTrace) {
-			resolveTraceSink?.(record)
-		}
+	if (!isCoarseGeocodeResult(first) || !budget.allowFallbackPass()) {
+		flushTraceRecords(firstTrace, resolveTraceSink)
 
-		return first
+		return attachDiag(first)
 	}
 
 	const retryTrace: Parameters<NonNullable<typeof resolveTraceSink>>[0][] = []
@@ -643,30 +687,23 @@ export async function geocodeAddress(
 			...retryBaseDeps,
 			...(resolveTraceSink ? { resolveTraceSink: (record) => void retryTrace.push(record) } : {}),
 		},
+		budget,
 		context
 	)
 
 	if (isFinerGeocodeResult(retried, first)) {
-		for (const record of retryTrace) {
-			resolveTraceSink?.(record)
-		}
+		flushTraceRecords(retryTrace, resolveTraceSink)
 
-		return {
+		return attachDiag({
 			...retried,
 			input,
-			input_rewrite: {
-				kind: "glued_house_number",
-				from: input,
-				to: rewritten,
-			},
-		}
+			input_rewrite: { kind: "glued_house_number", from: input, to: rewritten },
+		})
 	}
 
-	for (const record of firstTrace) {
-		resolveTraceSink?.(record)
-	}
+	flushTraceRecords(firstTrace, resolveTraceSink)
 
-	return first
+	return attachDiag(first)
 }
 
 interface GeocodePassOutcome {
@@ -678,61 +715,29 @@ async function geocodeAddressWithArbitration(
 	input: string,
 	tree: AddressTree,
 	deps: GeocodeDeps,
+	budget: WorkBudgetTracker,
 	context: GeocodeRequestContext
 ): Promise<GeocodePassOutcome> {
 	const { resolveTraceSink, ...baseDeps } = deps
-	const firstTrace: Parameters<NonNullable<typeof resolveTraceSink>>[0][] = []
 
-	const first = await geocodeAddressOnce(
-		input,
-		{
-			...baseDeps,
-			parsedTree: tree,
-			...(resolveTraceSink ? { resolveTraceSink: (record) => void firstTrace.push(record) } : {}),
-		},
-		context
-	)
-
-	const hypothesis = buildVenueStreetHypothesis(tree, first.result)
-
-	if (!hypothesis) {
-		for (const record of firstTrace) {
-			resolveTraceSink?.(record)
-		}
-
-		return first
-	}
-
-	const altTrace: Parameters<NonNullable<typeof resolveTraceSink>>[0][] = []
-
-	const candidate = await geocodeAddressOnce(
-		input,
-		{
-			...baseDeps,
-			parsedTree: hypothesis.tree,
-			...(resolveTraceSink ? { resolveTraceSink: (record) => void altTrace.push(record) } : {}),
-		},
-		context
-	)
-
-	if (shouldAdoptVenueStreetHypothesis(hypothesis.kind, candidate.result, first.result)) {
-		for (const record of altTrace) {
-			resolveTraceSink?.(record)
-		}
-
-		return candidate
-	}
-
-	for (const record of firstTrace) {
-		resolveTraceSink?.(record)
-	}
-
-	return first
+	return runWithVenueStreetArbitration({
+		tree,
+		resolveTraceSink,
+		allowFallback: () => budget.allowFallbackPass(),
+		runPass: (passTree, passTraceSink) =>
+			geocodeAddressOnce(
+				input,
+				{ ...baseDeps, parsedTree: passTree, ...(passTraceSink ? { resolveTraceSink: passTraceSink } : {}) },
+				budget,
+				context
+			),
+	})
 }
 
 async function geocodeAddressResolved(
 	input: string,
 	deps: GeocodeDeps,
+	budget: WorkBudgetTracker,
 	context: GeocodeRequestContext
 ): Promise<GeocodeResult> {
 	const switches = geocodeSwitches(deps)
@@ -780,6 +785,7 @@ async function geocodeAddressResolved(
 			...(firstPassScope ? { defaultCountry: firstPassScope } : {}),
 			...(resolveTraceSink ? { resolveTraceSink: (record) => void firstPassTrace.push(record) } : {}),
 		},
+		budget,
 		context
 	)
 
@@ -787,10 +793,13 @@ async function geocodeAddressResolved(
 		if (resolvedStreetInCountry(result, given.country, { streetFromNear })) {
 			// The address matched a street or premise inside the locale's country, so the inferred scope stands.
 			context.trace?.(countryScopeRecord({ resolver: given, withheld: null }))
+			flushTraceRecords(firstPassTrace, resolveTraceSink)
 
-			for (const record of firstPassTrace) {
-				resolveTraceSink?.(record)
-			}
+			return result
+		}
+
+		if (!budget.allowFallbackPass()) {
+			flushTraceRecords(firstPassTrace, resolveTraceSink)
 
 			return result
 		}
@@ -802,13 +811,11 @@ async function geocodeAddressResolved(
 			...(resolveTraceSink ? { resolveTraceSink } : {}),
 		}
 
-		return (await geocodeAddressWithArbitration(input, tree, fallbackOpts, context)).result
+		return (await geocodeAddressWithArbitration(input, tree, fallbackOpts, budget, context)).result
 	}
 
-	if (result.lat != null || !scope.resolver || !inferredScopeYieldsOnMiss(tree, scope)) {
-		for (const record of firstPassTrace) {
-			resolveTraceSink?.(record)
-		}
+	if (result.lat != null || !scope.resolver || !inferredScopeYieldsOnMiss(tree, scope) || !budget.allowFallbackPass()) {
+		flushTraceRecords(firstPassTrace, resolveTraceSink)
 
 		return result
 	}
@@ -824,7 +831,7 @@ async function geocodeAddressResolved(
 
 	const retryOpts = { ...unscoped, ...(resolveTraceSink ? { resolveTraceSink } : {}) }
 
-	return (await geocodeAddressWithArbitration(input, tree, retryOpts, context)).result
+	return (await geocodeAddressWithArbitration(input, tree, retryOpts, budget, context)).result
 }
 
 /**
@@ -916,6 +923,7 @@ function extractWithoutNameDroppingRescore(
 async function geocodeAddressOnce(
 	input: string,
 	rawDeps: GeocodeDeps,
+	budget: WorkBudgetTracker,
 	context: GeocodeRequestContext
 ): Promise<GeocodePassOutcome> {
 	const deps = applyOSMSourceSuppression(rawDeps)
@@ -936,6 +944,7 @@ async function geocodeAddressOnce(
 
 	const opts: ResolveOpts = {
 		includeAncestors: true,
+		budget,
 		...(trace.traceSink ? { traceSink: trace.traceSink } : {}),
 		...(switches.diagnoseUnreachable ? { diagnoseUnreachable: true } : {}),
 		...(deps.positionPreference ? { positionPreference: deps.positionPreference } : {}),
@@ -992,9 +1001,9 @@ async function geocodeAddressOnce(
 	// Skip placer anchoring on bare locality/region/postcode trees.
 	if (placeCountry && placerResult && !bareAdmin && !isBarePostcodeTree(tree)) {
 		const placed = placerResult
-		placedCountry = placed.country && placed.country !== "OTHER" ? placed.country : null
 
 		if (placed.country && placed.country !== "OTHER" && !opts.anchorPosterior) {
+			placedCountry = placed.country
 			const dominantDisagreesWithPlacer = await placerDisagreesWithBearer(tree, placed.country, deps.resolver.findPlace)
 
 			// Apply anchor only when placer doesn't contradict dominant locality or region bearer.
@@ -1085,6 +1094,7 @@ async function geocodeAddressOnce(
 			...(deps.databases ? { regionDatabases: deps.databases } : {}),
 			...(deps.nationalDatabases ? { nationalDatabases: deps.nationalDatabases } : {}),
 			...(deps.osmDatabases ? { osmDatabases: deps.osmDatabases } : {}),
+			budget,
 		}),
 		tree,
 		context
@@ -1180,7 +1190,7 @@ async function geocodeAddressOnce(
 		})
 	}
 
-	await finalizeLearned(result, resolved, switches, deps)
+	await finalizeLearned(result, resolved, switches, { ...deps, budget })
 
 	return { result: trace.attach(result), streetFromNear: hasNearOnlyStreetTier(resolved) }
 }

@@ -14,6 +14,7 @@ import { type AddressNode, type AddressTree, decodeAsTuples, decodeAsXML, walkNo
 import type { SourceCorroboration } from "@mailwoman/core/geocode"
 import type { AddressPositionPreference, ResolveOpts } from "@mailwoman/core/resolver"
 import { OutcomeRefusal, OutcomeRequestError } from "@mailwoman/core/resolver/outcome"
+import { WORK_BUDGET_WORKER_DEFAULT, WorkBudgetTracker } from "@mailwoman/core/resolver/work-budget"
 import type { AddressPointWorkerHit, AddressPointWorkerQuery } from "@mailwoman/gazetteer-worker/address-points"
 import { subdivisionOfResolvedTree } from "@mailwoman/resolver-wof-sqlite/address/keys/select"
 import {
@@ -399,6 +400,7 @@ export function createEngineWorkerEngine({
 		}
 	) {
 		const excludeOSM = opts.excludeOSMSources === true
+		const budget = new WorkBudgetTracker(WORK_BUDGET_WORKER_DEFAULT)
 
 		const activeLandmarks = excludeOSM
 			? landmarkLayers.landmarks
@@ -408,6 +410,7 @@ export function createEngineWorkerEngine({
 
 		const resolved = await resolver.resolveTree(tree, {
 			writtenInput: address,
+			budget,
 			...activeLandmarks,
 			...(sourceOrder && !excludeOSM ? { osmPlaceOrder: sourceOrder } : {}),
 			...(opts.bias?.length ? { bias: opts.bias.map((point) => ({ ...point })) } : {}),
@@ -418,7 +421,7 @@ export function createEngineWorkerEngine({
 
 		let addressCorroboration: SourceCorroboration | null = null
 
-		if (addressPointLookup) {
+		if (addressPointLookup && !budget.isSpent()) {
 			const positionOptions =
 				opts.includePositions || opts.positionPreference || opts.includeStandardized || excludeOSM
 					? {
@@ -439,7 +442,7 @@ export function createEngineWorkerEngine({
 
 		let streetCorroboration: SourceCorroboration | null = null
 
-		if (streetLookup && !excludeOSM) {
+		if (streetLookup && !excludeOSM && !hasStreetResolution(resolved.roots) && budget.allowFallbackPass()) {
 			try {
 				streetCorroboration = await applyWorkerStreetLookup(resolved, streetLookup, sourceOrder)
 			} catch {

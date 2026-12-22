@@ -19,6 +19,7 @@ import {
 	ScopeStrength,
 	sprIDFromPlaceID,
 	type StreetCentroidHit,
+	type WorkBudgetTracker,
 } from "@mailwoman/core/resolver"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { decorateNode } from "@mailwoman/resolver/decorate-node"
@@ -229,6 +230,7 @@ export interface StreetLocalityCorroborationInputs {
 	) => { lookup: AddressPointLookup; source: string } | null
 	regionAddressPoints: AddressPointLookup | null
 	regionCountry: string | null
+	budget?: WorkBudgetTracker
 }
 
 /**
@@ -419,6 +421,9 @@ export async function corroborateLocalityByStreet(
 	const pairs = streetNumberPairs(resolved.roots)
 	const regionNode = firstNodeOfTag(resolved.roots, "region")
 	const pinnedCountry = explicitPinnedCountry(resolved, opts)
+	const { budget } = inputs
+
+	if (budget && !budget.allowFallbackPass()) return null
 
 	// Step 1: Direct regional `key_locality` rescue when a displaced locality coordinate
 	// masked an exact township or locality rooftop hit.
@@ -429,6 +434,8 @@ export async function corroborateLocalityByStreet(
 		(!pinnedCountry || pinnedCountry === regionCountry.toUpperCase())
 	) {
 		for (const pair of pairs) {
+			if (budget?.isSpent()) return null
+
 			const pairStreet = assembledStreetSurface(pair.street)
 
 			const hit = await regionAddressPoints.find({
@@ -439,6 +446,7 @@ export async function corroborateLocalityByStreet(
 				localities: [localityText],
 				region: regionNode?.value.trim() ?? null,
 				bbox: null,
+				...(budget ? { budget } : {}),
 			})
 
 			// Split address layers refuse `key_region` when `bbox` and `extent` are absent, so a hit
@@ -477,6 +485,8 @@ export async function corroborateLocalityByStreet(
 	}
 
 	for (const place of toProbe) {
+		if (budget?.isSpent()) break
+
 		const cc = place.country.toUpperCase()
 		const slug = cc.toLowerCase()
 		const rooftop = getRooftop(cc, slug)
@@ -491,6 +501,8 @@ export async function corroborateLocalityByStreet(
 
 		if (rooftop && pairs.length) {
 			for (const pair of pairs) {
+				if (budget?.isSpent()) break
+
 				const pairStreet = assembledStreetSurface(pair.street)
 
 				let hit = await rooftop.lookup.find({
@@ -503,10 +515,11 @@ export async function corroborateLocalityByStreet(
 					near: { lat: place.lat, lon: place.lon },
 					bbox: candBbox,
 					...(place.bbox ? { extent: place.bbox } : {}),
+					...(budget ? { budget } : {}),
 				})
 
 				// National registers such as Denmark's DAR key neighborhood rows under the parent city.
-				if (!hit && place.placetype === "neighbourhood") {
+				if (!hit && place.placetype === "neighbourhood" && !budget?.isSpent()) {
 					const tightBox = {
 						minLat: place.lat - NEIGHBORHOOD_BBOX_DEG,
 						maxLat: place.lat + NEIGHBORHOOD_BBOX_DEG,
@@ -521,6 +534,7 @@ export async function corroborateLocalityByStreet(
 						locality: null,
 						near: { lat: place.lat, lon: place.lon },
 						bbox: tightBox,
+						...(budget ? { budget } : {}),
 					})
 				}
 
@@ -560,11 +574,12 @@ export async function corroborateLocalityByStreet(
 			}
 		}
 
-		if (!streetHit && rooftop?.lookup.findStreetCentroid) {
+		if (!streetHit && rooftop?.lookup.findStreetCentroid && !budget?.isSpent()) {
 			const candidateHit = await rooftop.lookup.findStreetCentroid({
 				street: streetSurface,
 				locality: place.name,
 				...(placeID != null ? { placeIDs: [placeID] } : {}),
+				...(budget ? { budget } : {}),
 			})
 
 			if (

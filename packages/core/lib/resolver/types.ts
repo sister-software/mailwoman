@@ -13,6 +13,7 @@ import type {
 	StreetCentroidLookup,
 } from "#resolver/lookup-types"
 import type { OutcomeLayer, OutcomeMembership, OutcomeQuery, ResolveOutcome } from "#resolver/outcome"
+import type { WorkBudgetTracker } from "#resolver/work-budget"
 
 /**
  * Why a place's ranking score is a rank without a measurement behind it.
@@ -790,6 +791,11 @@ export interface ResolveOpts {
 	 * and `MAILWOMAN_DATA_POLICY=strict`, and is excluded from default `POST /batch`.
 	 */
 	allowOSMStandardization?: boolean
+	/**
+	 * Optional deterministic counter-based per-request work budget threaded into
+	 * address-point and street-centroid lookups.
+	 */
+	budget?: WorkBudgetTracker
 }
 
 /**
