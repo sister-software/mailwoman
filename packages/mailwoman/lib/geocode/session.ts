@@ -43,6 +43,7 @@ import { createWOFResolver } from "@mailwoman/resolver"
 import {
 	validateLearnedRankerArtifact,
 	type LearnedCandidateRankerArtifact,
+	type RankerAddressScript,
 } from "@mailwoman/resolver/ranking/learned-ranker"
 import { ServiceRegistry } from "async-init"
 import { dirname, type PathBuilderLike, resolvePath } from "path-ts"
@@ -307,6 +308,11 @@ export interface GeocodeRequestOptions extends OutcomeOptions {
 	 * Optional shared retrieval cache override for this request.
 	 */
 	sharedRetrievalCache?: SharedRetrievalCache | null
+
+	/**
+	 * Optional per-script allowlist restricting learned routing and ranker promotion to verified scripts.
+	 */
+	allowedScripts?: readonly RankerAddressScript[]
 
 	/**
 	 * Marks this request as private or BYOD so it never enters shared caches, logs, or training/mining sinks.
@@ -878,6 +884,7 @@ export async function createGeocodeSession(
 				...((request.sharedRetrievalCache ?? options.sharedRetrievalCache) != null
 					? { sharedRetrievalCache: request.sharedRetrievalCache ?? options.sharedRetrievalCache }
 					: {}),
+				...(request.allowedScripts != null ? { allowedScripts: request.allowedScripts } : {}),
 				...(request.isPrivateOrBYODQuery === true ? { isPrivateOrBYODQuery: true } : {}),
 				...(request.onLearnedRoutingDiagnostic
 					? { onLearnedRoutingDiagnostic: request.onLearnedRoutingDiagnostic }

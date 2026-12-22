@@ -553,8 +553,17 @@ export function registerMailwomanAPIRoutes(
 						singleLine: true,
 					})
 
+					const { suggestions: rawSuggestions, ...baseResponse } = response
+
+					const safeSuggestions = rawSuggestions?.filter(
+						(entry) =>
+							!resultHasCorrectionOSMSource({
+								standardized: { record_source: { source: entry.source ?? null } },
+							})
+					)
+
 					response = {
-						...response,
+						...baseResponse,
 						action: "ABSTAIN",
 						basis: "input_only",
 						components: std.components,
@@ -579,6 +588,7 @@ export function registerMailwomanAPIRoutes(
 						],
 						source_text_disagreement: false,
 						record_source: null,
+						...(safeSuggestions?.length ? { suggestions: safeSuggestions } : {}),
 					}
 				}
 

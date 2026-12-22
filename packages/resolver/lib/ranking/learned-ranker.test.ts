@@ -6,11 +6,14 @@ import { describe, expect, it } from "vitest"
 
 import {
 	applyIsotonicCurve,
+	DEFAULT_MIN_DISTINGUISHABILITY_MARGIN,
+	detectRankerScript,
 	extractRankerFeatureMatrix,
 	LEARNED_RANKER_ARTIFACT_VERSION,
 	LEARNED_RANKER_FEATURE_NAMES,
 	LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
 	LearnedRankerAction,
+	LearnedRankerDecisionReason,
 	rankCandidatesWithGBDT,
 	validateLearnedRankerArtifact,
 	type LearnedCandidateRankerArtifact,
@@ -232,6 +235,106 @@ describe("ranking/learned-ranker", () => {
 
 		expect(empty.abstained).toBe(true)
 		expect(empty.action).toBe(LearnedRankerAction.Abstain)
+		expect(empty.decisionReason).toBe(LearnedRankerDecisionReason.EmptyCandidates)
 		expect(empty.winner).toBeNull()
+	})
+
+	it("accepts spatial-prior bridge fields without changing schema v1 feature vectors", () => {
+		const query: RankerQueryContext = { text: "Redmond", countryScope: "US", postcode: "98052" }
+
+		const plain: RankerCandidateInput = {
+			id: "wof:redmond",
+			name: "Redmond",
+			countryCode: "US",
+			baseScore: 5.2,
+			population: 75_000,
+			postcode: "98052",
+			exactMatch: true,
+		}
+
+		const withSpatialBridge: RankerCandidateInput = {
+			...plain,
+			lat: 47.674,
+			lon: -122.1215,
+			h3Cell: "8828d54289fffff",
+			spatialContext: { ghslBuiltUpDensity: 0.72, tesseraUrbanScore: 0.88 },
+		}
+
+		const plainFeatures = extractRankerFeatureMatrix(query, [plain])
+		const bridgeFeatures = extractRankerFeatureMatrix(query, [withSpatialBridge])
+
+		expect(bridgeFeatures).toEqual(plainFeatures)
+	})
+
+	it("refuses FIX and emits CONFIRM with low_distinguishability_margin when top-1 and top-2 calibrated probabilities are close", () => {
+		const base = makeSyntheticTrainedArtifact()
+
+		// Calibrator maps two near-tied candidates (~0.50 vs ~0.49 softmax prob) to 0.98 and 0.97,
+		// matching UK Address Matcher's `14 Oak Street 98%` vs `14 Oak Avenue 97%` distinguishability rule.
+		const closePairArtifact: LearnedCandidateRankerArtifact = {
+			...base,
+			model: {
+				base: 0,
+				lr: 1,
+				trees: [
+					// Feature 0 is `isNoMatch`: push `no_match` logit low so both real candidates beat `no_match`.
+					{ f: 0, thr: 0.5, lo: { leaf: 2 }, hi: { leaf: -4 } },
+					// Feature 2 is `rankIndex`: give candidate 0 a tiny logit lead over candidate 1.
+					{ f: 2, thr: 0.25, lo: { leaf: 0.04 }, hi: { leaf: 0 } },
+				],
+			},
+			calibrator: {
+				xs: [0, 0.45, 0.49, 0.51, 1],
+				ys: [0, 0.95, 0.97, 0.98, 0.99],
+			},
+			fixThreshold: 0.9,
+			confirmThreshold: 0.5,
+			minDistinguishabilityMargin: DEFAULT_MIN_DISTINGUISHABILITY_MARGIN,
+		}
+
+		expect(validateLearnedRankerArtifact(closePairArtifact)).toEqual(closePairArtifact)
+
+		const closeResult = rankCandidatesWithGBDT(
+			closePairArtifact,
+			{ text: "14 Oak", countryScope: "GB", isStreet: true },
+			[
+				{ id: "street:oak-st", name: "14 Oak Street", placetype: "street", countryCode: "GB", baseScore: 5 },
+				{ id: "street:oak-ave", name: "14 Oak Avenue", placetype: "street", countryCode: "GB", baseScore: 4.98 },
+			]
+		)
+
+		expect(closeResult.calibratedConfidence).toBeGreaterThanOrEqual(closePairArtifact.fixThreshold)
+		expect(closeResult.calibratedMarginToSecond).toBeLessThan(DEFAULT_MIN_DISTINGUISHABILITY_MARGIN)
+		expect(closeResult.action).toBe(LearnedRankerAction.Confirm)
+		expect(closeResult.decisionReason).toBe(LearnedRankerDecisionReason.LowDistinguishabilityMargin)
+		expect(closeResult.ranked.map((entry) => entry.id)).toEqual(["street:oak-st", "street:oak-ave"])
+	})
+
+	it("validates allowedScripts and minDistinguishabilityMargin and detects dominant writing scripts", () => {
+		const valid = makeSyntheticTrainedArtifact()
+
+		expect(
+			validateLearnedRankerArtifact({
+				...valid,
+				minDistinguishabilityMargin: 0.15,
+				allowedScripts: ["Latin", "Cyrillic", "Japanese", "Arabic", "Han"],
+			})
+		).toBeDefined()
+
+		expect(() => validateLearnedRankerArtifact({ ...valid, minDistinguishabilityMargin: -0.1 })).toThrow(
+			/minDistinguishabilityMargin/iu
+		)
+
+		const invalidScripts: unknown = { ...valid, allowedScripts: [""] }
+
+		expect(() => validateLearnedRankerArtifact(invalidScripts)).toThrow(/allowedScripts/iu)
+
+		expect(detectRankerScript("15860 NE One Microsoft Way, Redmond WA")).toBe("Latin")
+		expect(detectRankerScript("Москва, Тверская улица, 12")).toBe("Cyrillic")
+		expect(detectRankerScript("〒100-0005 東京都千代田区丸の内")).toBe("Japanese")
+		expect(detectRankerScript("600, النعيمية")).toBe("Arabic")
+		expect(detectRankerScript("北京市朝阳区建国门外大街1号")).toBe("Han")
+		expect(detectRankerScript("กรุงเทพมหานคร 10200")).toBe("Thai")
+		expect(detectRankerScript("12345")).toBe("Numeric")
 	})
 })

@@ -416,4 +416,62 @@ describe("POST /standardize and POST /geocode standardized projection", () => {
 			error: OSM_BATCH_EXCLUDED_ERROR,
 		})
 	})
+
+	it("returns suggestions[] on POST /standardize CONFIRM/ABSTAIN and strips OSM suggestions under strict policy", async () => {
+		const engine: MailwomanAPIEngine = {
+			standardize: async (input) => ({
+				...OSM_PROJECTION,
+				action: "CONFIRM",
+				basis: "admin",
+				corrections: [],
+				record_source: { source: "whosonfirst", license: "CC0-1.0", obligations: [] },
+				suggestions: [
+					{
+						label: "Mississauga, ON",
+						formatted: "Mississauga, ON",
+						score: 9.2,
+						marginToTop: 0,
+						basis: "admin",
+						reason: "confirm_candidate",
+						source: "whosonfirst",
+					},
+					{
+						label: "OSM Candidate",
+						formatted: "OSM Candidate",
+						score: 9.1,
+						marginToTop: 0.1,
+						basis: "address_point",
+						reason: "confirm_candidate",
+						source: "openstreetmap:ca",
+					},
+				],
+				input: input.address ?? "Missis",
+				parsed_components: { locality: "Missis" },
+				countryCode: "CA",
+				lat: 43.589,
+				lon: -79.6441,
+				resolution_tier: "admin",
+				epistemic_status: "observed",
+			}),
+		}
+
+		const strictApp = createMailwomanAPI(engine, { dataPolicy: "strict" })
+
+		const res = await strictApp.request("/standardize", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: stringifyJSON({ address: "Missis" }),
+		})
+
+		expect(res.status).toBe(200)
+		expect(res.headers.get(OSM_ATTRIBUTION_HEADER)).toBeNull()
+
+		const body = (await res.json()) as {
+			action: string
+			suggestions?: Array<{ label: string; source?: string | null }>
+		}
+
+		expect(body.suggestions?.map((entry) => entry.label)).toEqual(["Mississauga, ON"])
+		expect(resultUsesOSMSource({ standardized: StandardizedAddressProjectionSchema.parse(body) })).toBe(false)
+	})
 })

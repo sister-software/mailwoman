@@ -97,6 +97,7 @@ export type OSMSourceBearingResult = Readonly<
 				license?: string | null
 				obligations?: readonly string[] | null
 			} | null
+			suggestions?: ReadonlyArray<{ source?: string | null }> | null
 		} | null
 	}
 >
@@ -170,6 +171,10 @@ export function resultHasCorrectionOSMSource(result: OSMSourceBearingResult | nu
 	}
 
 	if (result.standardized?.corrections?.some((entry) => provenanceEntryUsesOSMOrShareAlike(entry))) {
+		return true
+	}
+
+	if (result.standardized?.suggestions?.some((entry) => provenanceEntryUsesOSMOrShareAlike(entry))) {
 		return true
 	}
 

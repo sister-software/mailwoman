@@ -2,10 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Extended RaBitQ (1-bit, 2-bit, and 4-bit) binary index builder and search engine.
+ * Extended RaBitQ (1-bit, 2-bit, 4-bit) and symmetric 8-bit (`int8`) binary index codec.
  *
- * Packs centroid, record IDs, centroid dots, scaling factors, and codes in `RBQ1`.
- * Imports no `node:` modules.
+ * Packs version-bound `RBQ1` payloads with zero `node:` imports for Node, Workers, and browsers.
  */
 
 import {
@@ -26,6 +25,12 @@ import { rotateVector, type RaBitQRotation } from "#rabitq/rotation"
 const MIN_NORM_SQ = 1e-24
 const MIN_QUANT_EPS = 1e-12
 const BYTE_VALUE_COUNT = 256
+const INT8_MIN = -127
+const INT8_MAX = 127
+/**
+ * Bit depth selector for symmetric per-vector `int8` quantization inside `RBQ1`.
+ */
+const INT8_BIT_DEPTH: RaBitQBitDepth = 8
 const SCALE_SEARCH_FACTORS = [0.65, 0.8, 0.95, 1.1, 1.25, 1.45, 1.7, 2] as const
 
 /**
@@ -50,7 +55,7 @@ export interface BuildRaBitQIndexOpts {
 	readonly rotation: RaBitQRotation
 
 	/**
-	 * Quantization bit depth (`1`, `2`, or `4`).
+	 * Quantization bit depth (`1`, `2`, `4`, or `8` for symmetric per-vector `int8`).
 	 */
 	readonly bitDepth: RaBitQBitDepth
 
@@ -255,6 +260,112 @@ function buildQueryLUT(queryResidual: Float32Array, bitDepth: RaBitQBitDepth): F
 	return lut
 }
 
+function insertTopK(
+	topScores: Float64Array,
+	topIndices: Int32Array,
+	filled: number,
+	limit: number,
+	score: number,
+	index: number
+): number {
+	if (filled < limit) {
+		let pos = filled
+
+		while (pos > 0 && score > topScores[pos - 1]!) {
+			topScores[pos] = topScores[pos - 1]!
+			topIndices[pos] = topIndices[pos - 1]!
+
+			pos--
+		}
+
+		topScores[pos] = score
+		topIndices[pos] = index
+
+		return filled + 1
+	}
+
+	if (score > topScores[limit - 1]!) {
+		let pos = limit - 1
+
+		while (pos > 0 && score > topScores[pos - 1]!) {
+			topScores[pos] = topScores[pos - 1]!
+			topIndices[pos] = topIndices[pos - 1]!
+
+			pos--
+		}
+
+		topScores[pos] = score
+		topIndices[pos] = index
+	}
+
+	return filled
+}
+
+function buildInt8RBQ1Payload(
+	headerBytes: Uint8Array<ArrayBuffer>,
+	headerByteLength: number,
+	recordIDs: ArrayLike<number>,
+	vectors: ReadonlyArray<ArrayLike<number>>,
+	dim: number
+): Uint8Array<ArrayBuffer> {
+	const recordCount = recordIDs.length
+	const recordIDsOffset = headerByteLength
+	const scalesOffset = alignRaBitQ16(recordIDsOffset + recordCount * 4)
+	const codesOffset = alignRaBitQ16(scalesOffset + recordCount * 4)
+	const totalBytes = alignRaBitQ16(codesOffset + recordCount * dim)
+
+	const out = new Uint8Array(new ArrayBuffer(totalBytes))
+	const view = new DataView(out.buffer)
+	const int8Codes = new Int8Array(out.buffer, codesOffset, recordCount * dim)
+	const unitBuf = new Float32Array(dim)
+
+	out.set(headerBytes, 0)
+
+	for (let i = 0; i < recordCount; i++) {
+		const id = recordIDs[i]!
+
+		if (!Number.isInteger(id) || id < 0 || id > 0xff_ff_ff_ff) {
+			throw new RaBitQFormatError(`recordIDs[${i}] (${id}) must be a uint32 integer`)
+		}
+
+		const vec = vectors[i]!
+
+		if (vec.length !== dim) {
+			throw new RaBitQFormatError(`vector ${i} has length ${vec.length}; expected ${dim}`)
+		}
+
+		view.setUint32(recordIDsOffset + i * 4, id >>> 0, true)
+		normalizeVector(vec, unitBuf)
+
+		let maxAbs = 0
+
+		for (let j = 0; j < dim; j++) {
+			const a = Math.abs(unitBuf[j]!)
+
+			if (a > maxAbs) {
+				maxAbs = a
+			}
+		}
+
+		const scale = maxAbs > MIN_QUANT_EPS ? maxAbs / INT8_MAX : 0
+
+		view.setFloat32(scalesOffset + i * 4, scale, true)
+
+		if (scale > 0) {
+			const invScale = 1 / scale
+			const base = i * dim
+
+			for (let j = 0; j < dim; j++) {
+				const qVal = Math.round(unitBuf[j]! * invScale)
+
+				int8Codes[base + j] = qVal < INT8_MIN ? INT8_MIN : qVal > INT8_MAX ? INT8_MAX : qVal
+			}
+		}
+	}
+
+	return out
+}
+
 /**
  * Builds a compact, 16-byte-aligned, version-bound `RBQ1` binary index buffer from `opts`.
  *
@@ -283,6 +394,10 @@ export function buildRaBitQIndex(opts: BuildRaBitQIndexOpts): Uint8Array<ArrayBu
 		sourceSnapshotHash: opts.sourceSnapshotHash,
 		flags: 0,
 	})
+
+	if (bitDepth === INT8_BIT_DEPTH) {
+		return buildInt8RBQ1Payload(headerBytes, headerByteLength, recordIDs, vectors, dim)
+	}
 
 	// Normalize and rotate all database vectors first so we can compute the exact rotated centroid.
 	const rotated = new Float32Array(recordCount * dim)
@@ -450,6 +565,72 @@ export function openRaBitQIndex(
 	}
 
 	const { dim, recordCount, bitDepth, headerByteLength } = header
+
+	if (bitDepth === INT8_BIT_DEPTH) {
+		const recordIDsOffset = headerByteLength
+		const scalesOffset = alignRaBitQ16(recordIDsOffset + recordCount * 4)
+		const codesOffset = alignRaBitQ16(scalesOffset + recordCount * 4)
+		const requiredBytes = codesOffset + recordCount * dim
+
+		if (bytes.byteLength < requiredBytes) {
+			throw new RaBitQFormatError(
+				`RaBitQ payload truncated: buffer has ${bytes.byteLength} bytes, requires at least ${requiredBytes}`
+			)
+		}
+
+		const recordIDs = readLittleEndianUint32Slice(bytes, recordIDsOffset, recordCount)
+		const scales = readLittleEndianFloat32Slice(bytes, scalesOffset, recordCount)
+		const int8Codes = new Int8Array(bytes.buffer, bytes.byteOffset + codesOffset, recordCount * dim)
+		const queryUnit = new Float32Array(dim)
+
+		return {
+			header,
+			byteLength: bytes.byteLength,
+			search(query: ArrayLike<number>, k: number): RaBitQSearchHit[] {
+				if (query.length !== dim) {
+					throw new RangeError(`query length ${query.length} does not match index dim ${dim}`)
+				}
+
+				if (recordCount === 0 || k <= 0) {
+					return []
+				}
+
+				const limit = Math.min(Math.floor(k), recordCount)
+
+				normalizeVector(query, queryUnit)
+
+				const topScores = new Float64Array(limit)
+				const topIndices = new Int32Array(limit)
+				let filled = 0
+
+				for (let i = 0; i < recordCount; i++) {
+					const codeBase = i * dim
+					let dot = 0
+
+					for (let j = 0; j < dim; j++) {
+						dot += queryUnit[j]! * int8Codes[codeBase + j]!
+					}
+
+					filled = insertTopK(topScores, topIndices, filled, limit, scales[i]! * dot, i)
+				}
+
+				const hits: RaBitQSearchHit[] = new Array(filled)
+
+				for (let i = 0; i < filled; i++) {
+					const idx = topIndices[i]!
+
+					hits[i] = {
+						recordID: recordIDs[idx]!,
+						score: topScores[i]!,
+						index: idx,
+					}
+				}
+
+				return hits
+			},
+		}
+	}
+
 	const bytesPerCode = raBitQCodeBytesPerRecord(dim, bitDepth)
 	const centroidOffset = headerByteLength
 	const recordIDsOffset = alignRaBitQ16(centroidOffset + dim * 4)
@@ -518,33 +699,7 @@ export function openRaBitQIndex(
 
 				const score = queryCentroidDot + centroidDots[i]! + factors[i]! * dot
 
-				if (filled < limit) {
-					let pos = filled
-
-					while (pos > 0 && score > topScores[pos - 1]!) {
-						topScores[pos] = topScores[pos - 1]!
-						topIndices[pos] = topIndices[pos - 1]!
-
-						pos--
-					}
-
-					topScores[pos] = score
-					topIndices[pos] = i
-
-					filled++
-				} else if (score > topScores[limit - 1]!) {
-					let pos = limit - 1
-
-					while (pos > 0 && score > topScores[pos - 1]!) {
-						topScores[pos] = topScores[pos - 1]!
-						topIndices[pos] = topIndices[pos - 1]!
-
-						pos--
-					}
-
-					topScores[pos] = score
-					topIndices[pos] = i
-				}
+				filled = insertTopK(topScores, topIndices, filled, limit, score, i)
 			}
 
 			const hits: RaBitQSearchHit[] = new Array(filled)

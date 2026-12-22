@@ -1036,4 +1036,264 @@ describe("buildStandardizedProjection", () => {
 			extractGeocodeResult(adminFuzzyTree.raw, adminFuzzyTree, { includeStandardized: true }).standardized?.action
 		).toBe("CONFIRM")
 	})
+
+	it("emits CONFIRM rather than FIX on uncorroborated Latin street disagreements while preserving omitted-directional FIX", () => {
+		// Uncorroborated street disagreement (exact lookup marked `written`, not `fuzzy-edit1`/`bare-core`) -> CONFIRM.
+		const uncorroboratedStreetRecord: AddressPointRecord = {
+			streetRaw: "Oak Avenue",
+			number: "14",
+			unit: null,
+			postcode: "98052",
+			locality: "REDMOND",
+			region: "WA",
+			names: [{ level: "locality", form: "postal", value: "REDMOND" }],
+			adminCode: null,
+			authority: "co.king.wa.us",
+			source: "usgov-nad",
+			license: "LicenseRef-USGov-Public-Domain",
+			sourceRecordID: "NAD-14-OAK",
+			sourceTextDisagreement: false,
+		}
+
+		const uncorroboratedTree = makeResolvedTree({
+			raw: "14 Oak Street, Redmond, WA 98052",
+			houseNumber: "14",
+			street: "Oak Street",
+			locality: "Redmond",
+			region: "WA",
+			postcode: "98052",
+			country: "US",
+			apMeta: {
+				lat: 47.674,
+				lon: -122.1215,
+				source: "usgov-nad",
+				release: "2026-12-21",
+				matched_number: "14",
+				number_match: "written",
+				matched_street: "oak avenue",
+				street_match: "written",
+				record: uncorroboratedStreetRecord,
+			},
+		})
+
+		const uncorroboratedStd = extractGeocodeResult(uncorroboratedTree.raw, uncorroboratedTree, {
+			includeStandardized: true,
+			postalStandard: "usps-pub28",
+		}).standardized!
+
+		expect(uncorroboratedStd.action).toBe("CONFIRM")
+		expect(uncorroboratedStd.suggestions?.length).toBeGreaterThanOrEqual(1)
+
+		// A caller-stated directional differing from the register (`N Main St` vs `S Main St`) emits CONFIRM.
+		const conflictDirRecord: AddressPointRecord = {
+			streetRaw: "S Main St",
+			number: "100",
+			unit: null,
+			postcode: "98052",
+			locality: "REDMOND",
+			region: "WA",
+			names: [{ level: "locality", form: "postal", value: "REDMOND" }],
+			adminCode: null,
+			authority: "co.king.wa.us",
+			source: "usgov-nad",
+			license: "LicenseRef-USGov-Public-Domain",
+			sourceRecordID: "NAD-100-S-MAIN",
+			sourceTextDisagreement: false,
+		}
+
+		const conflictDirTree = makeResolvedTree({
+			raw: "100 N Main St, Redmond, WA 98052",
+			houseNumber: "100",
+			street: "N Main St",
+			locality: "Redmond",
+			region: "WA",
+			postcode: "98052",
+			country: "US",
+			apMeta: {
+				lat: 47.674,
+				lon: -122.1215,
+				source: "usgov-nad",
+				release: "2026-12-21",
+				matched_number: "100",
+				number_match: "written",
+				matched_street: "south main street",
+				street_match: "directional-relaxed",
+				record: conflictDirRecord,
+			},
+		})
+
+		expect(
+			extractGeocodeResult(conflictDirTree.raw, conflictDirTree, {
+				includeStandardized: true,
+				postalStandard: "usps-pub28",
+			}).standardized?.action
+		).toBe("CONFIRM")
+
+		// Omitted directional (`One Microsoft Way` -> `NE One Microsoft Way`) remains corroborated FIX.
+		const omittedDirTree = makeResolvedTree({
+			raw: "15860 One Microsoft Way, Redmond, WA 98052",
+			houseNumber: "15860",
+			street: "One Microsoft Way",
+			locality: "Redmond",
+			region: "WA",
+			postcode: "98052",
+			country: "US",
+			apMeta: {
+				lat: 47.640115,
+				lon: -122.128886,
+				source: "usgov-nad",
+				release: "2026-12-21",
+				matched_number: "15860",
+				number_match: "written",
+				matched_street: "northeast one microsoft way",
+				street_match: "directional-relaxed",
+				record: REDMOND_RECORD,
+			},
+		})
+
+		const omittedDirStd = extractGeocodeResult(omittedDirTree.raw, omittedDirTree, {
+			includeStandardized: true,
+			postalStandard: "usps-pub28",
+		}).standardized!
+
+		expect(omittedDirStd.action).toBe("FIX")
+		expect(omittedDirStd.formatted).toBe("15860 NE ONE MICROSOFT WAY\nREDMOND WA  98052")
+	})
+
+	it("populates unified Did-You-Mean suggestions[] on CONFIRM/ABSTAIN, omits them on ACCEPT, and blocks OSM suggestions when disallowed", () => {
+		// Clean ACCEPT keeps suggestions absent.
+		const cleanTree = makeResolvedTree({
+			raw: "15860 Northeast One Microsoft Way, Redmond, WA 98052",
+			houseNumber: "15860",
+			street: "Northeast One Microsoft Way",
+			locality: "Redmond",
+			region: "WA",
+			postcode: "98052",
+			country: "US",
+			apMeta: {
+				lat: 47.640115,
+				lon: -122.128886,
+				source: "usgov-nad",
+				release: "2026-12-21",
+				matched_number: "15860",
+				number_match: "written",
+				matched_street: "northeast one microsoft way",
+				street_match: "written",
+				record: REDMOND_RECORD,
+			},
+		})
+
+		const cleanStd = extractGeocodeResult(cleanTree.raw, cleanTree, {
+			includeStandardized: true,
+			postalStandard: "usps-pub28",
+		}).standardized!
+
+		expect(cleanStd.action).toBe("ACCEPT")
+		expect(cleanStd.suggestions).toBeUndefined()
+
+		// ABSTAIN populates top-N ranked suggestions capped at 5, filtering out OSM candidates when disallowed.
+		const emptyTree: AddressTree = { raw: "Missis", roots: [] }
+		const ambiguousResult = extractGeocodeResult("Missis", emptyTree)
+
+		ambiguousResult.candidates = [
+			{
+				name: "Mississauga, ON",
+				tag: "locality",
+				value: "Missis",
+				placetype: "locality",
+				lat: 43.589,
+				lon: -79.6441,
+				countryCode: "CA",
+				placeID: "wof:101736545",
+				score: 9.2,
+			},
+			{
+				name: "OSM Secret Place",
+				tag: "locality",
+				value: "Missis",
+				placetype: "locality",
+				lat: 44,
+				lon: -80,
+				countryCode: "CA",
+				placeID: "openstreetmap:ca:12345",
+				score: 9.1,
+			},
+			{
+				name: "Mississippi, US",
+				tag: "region",
+				value: "Missis",
+				placetype: "region",
+				lat: 32.3547,
+				lon: -89.3985,
+				countryCode: "US",
+				placeID: "wof:85688615",
+				score: 8.7,
+			},
+			{
+				name: "Missoula, MT",
+				tag: "locality",
+				value: "Missis",
+				placetype: "locality",
+				lat: 46.8721,
+				lon: -113.994,
+				countryCode: "US",
+				placeID: "wof:101718323",
+				score: 7.9,
+			},
+			{
+				name: "Mission, TX",
+				tag: "locality",
+				value: "Missis",
+				placetype: "locality",
+				lat: 26.2159,
+				lon: -98.3253,
+				countryCode: "US",
+				placeID: "wof:101725311",
+				score: 7.4,
+			},
+			{
+				name: "Mission Viejo, CA",
+				tag: "locality",
+				value: "Missis",
+				placetype: "locality",
+				lat: 33.6,
+				lon: -117.672,
+				countryCode: "US",
+				placeID: "wof:85923517",
+				score: 7.1,
+			},
+			{
+				name: "Missillac, FR",
+				tag: "locality",
+				value: "Missis",
+				placetype: "locality",
+				lat: 47.482,
+				lon: -2.158,
+				countryCode: "FR",
+				placeID: "wof:101750001",
+				score: 6,
+			},
+		]
+
+		const strictProjection = buildStandardizedProjection(ambiguousResult, emptyTree, {
+			allowOSMStandardization: false,
+			excludeOSMSources: true,
+		})
+
+		expect(strictProjection.action).toBe("ABSTAIN")
+		expect(strictProjection.suggestions).toHaveLength(5)
+
+		expect(strictProjection.suggestions?.map((s) => s.label)).toEqual([
+			"Mississauga, ON",
+			"Mississippi, US",
+			"Missoula, MT",
+			"Mission, TX",
+			"Mission Viejo, CA",
+		])
+
+		expect(strictProjection.suggestions?.some((s) => s.label.includes("OSM"))).toBe(false)
+		expect(strictProjection.suggestions?.[0]?.marginToTop).toBe(0)
+		expect(strictProjection.suggestions?.[1]?.marginToTop).toBeCloseTo(0.5, 4)
+		expect(resultUsesOSMSource({ standardized: strictProjection })).toBe(false)
+	})
 })
