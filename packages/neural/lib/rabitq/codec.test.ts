@@ -269,6 +269,80 @@ describe("Extended RaBitQ version-bound codec and search", () => {
 		expect(b4!.totalIndexBytes).toBeLessThan(report.int8.totalIndexBytes)
 	})
 
+	test("encodes and searches RBQ1 bitDepth: 8 (int8) with >= 99% top-1 retention and full header-mismatch rejection", async () => {
+		const dim = 128
+		const rotation = await createRaBitQRotation(dim, "rabitq-int8-v1")
+		const otherRotation = await createRaBitQRotation(dim, "rabitq-int8-other")
+		const { recordIDs, vectors, queries } = generateClusteredVectors(256, 64, dim, 4079)
+
+		const blob = buildRaBitQIndex({
+			recordIDs,
+			vectors,
+			rotation,
+			bitDepth: 8,
+			...BASE_BINDING,
+		})
+
+		expect(blob.byteLength % 16).toBe(0)
+
+		const header = readRaBitQHeader(blob)
+
+		expect(header.magic).toBe(RABITQ_MAGIC)
+		expect(header.formatVersion).toBe(RABITQ_FORMAT_VERSION)
+		expect(header.bitDepth).toBe(8)
+		expect(header.dim).toBe(dim)
+		expect(header.recordCount).toBe(256)
+		expect(header.rotationSeedHash).toBe(rotation.seedHash)
+
+		const expected: RaBitQExpectedBinding = {
+			...BASE_BINDING,
+			rotationSeedHash: rotation.seedHash,
+			bitDepth: 8,
+			dim,
+		}
+
+		const opened = openRaBitQIndex(blob, expected, rotation)
+		const topHits = opened.search(queries[0]!, 5)
+
+		expect(topHits).toHaveLength(5)
+		expect(topHits[0]!.score).toBeGreaterThanOrEqual(topHits[1]!.score)
+
+		// Reject every mismatched header binding field and truncated payloads.
+		expect(() => openRaBitQIndex(blob, { ...expected, encoderVersion: "span-embed-v2" }, rotation)).toThrow(
+			RaBitQHeaderMismatchError
+		)
+
+		expect(() => openRaBitQIndex(blob, { ...expected, normalizerVersion: "norm-v2" }, rotation)).toThrow(
+			RaBitQHeaderMismatchError
+		)
+
+		expect(() => openRaBitQIndex(blob, { ...expected, bitDepth: 4 }, rotation)).toThrow(RaBitQHeaderMismatchError)
+		expect(() => openRaBitQIndex(blob, expected, otherRotation)).toThrow(RaBitQHeaderMismatchError)
+
+		expect(() => openRaBitQIndex(blob, { ...expected, sourceSnapshotHash: "sha256:bad" }, rotation)).toThrow(
+			RaBitQHeaderMismatchError
+		)
+
+		expect(() => openRaBitQIndex(blob.subarray(0, blob.byteLength - 64), expected, rotation)).toThrow(RaBitQFormatError)
+
+		// Compare RBQ1 bitDepth: 8 against exact float32 on identical index IDs.
+		const report = compareRaBitQQuantization({
+			recordIDs,
+			vectors,
+			queries,
+			k: 8,
+			bitDepths: [2, 4, 8],
+			rotation,
+			...BASE_BINDING,
+		})
+
+		const b8 = report.rabitq.find((entry) => entry.bitDepth === 8)!
+
+		expect(b8.recallAt1).toBeGreaterThanOrEqual(0.99)
+		expect(b8.recallAtK).toBeGreaterThanOrEqual(0.99)
+		expect(b8.bytesPerRecord).toBeCloseTo(dim + 8, -1)
+	})
+
 	test("workerd bundle of @mailwoman/neural/rabitq contains zero node builtins", async () => {
 		const result = await build({
 			stdin: {

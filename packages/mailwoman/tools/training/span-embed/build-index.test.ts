@@ -20,9 +20,16 @@ import {
 } from "@mailwoman/neural/mwn1/format"
 import { openRaBitQIndex } from "@mailwoman/neural/rabitq/codec"
 import { RaBitQHeaderMismatchError } from "@mailwoman/neural/rabitq/format"
+import { buildSealedArtifact } from "@mailwoman/sqlite/sealed/build"
 import { describe, expect, test } from "vitest"
 
-import { buildSpanEmbedRaBitQIndex, SPAN_EMBED_NORMALIZER_VERSION } from "#tools/training/span-embed/rabitq-index"
+import {
+	buildSpanEmbedRaBitQIndex,
+	DEFAULT_SPAN_INDEX_BIT_DEPTH,
+	loadScopedWOFCandidates,
+	parseSpanIndexScope,
+	SPAN_EMBED_NORMALIZER_VERSION,
+} from "#tools/training/span-embed/rabitq-index"
 
 function buildSyntheticSpanEmbedMWN1(dim = 16, seed = 777): Uint8Array<ArrayBuffer> {
 	const hidden = 32
@@ -242,5 +249,144 @@ describe("span-embed RBQ1 index builder", () => {
 
 		expect(isProcessError(badError)).toBe(true)
 		expect(isProcessError(badError) ? badError.stderr : "").toContain("--k must be an integer, got nope")
+	})
+
+	test("defaults to bitDepth 8 (int8) and supports --scope country:US / global-places and --max-wof over candidate.db", async () => {
+		const wasmBytes = await readLocalBuffer(workspacePath("neural", "wasm", "neural-infer-simd.wasm"))
+		const mwn1Bytes = buildSyntheticSpanEmbedMWN1(16, 4079)
+
+		const defaultBuilt = await buildSpanEmbedRaBitQIndex({
+			mwn1Bytes,
+			candidates: [
+				{ recordID: 1, text: "Redmond" },
+				{ recordID: 2, text: "Seattle" },
+				{ recordID: 3, text: "Bellevue" },
+			],
+			k: 2,
+			wasmBytes,
+		})
+
+		expect(DEFAULT_SPAN_INDEX_BIT_DEPTH).toBe(8)
+		expect(defaultBuilt.header.bitDepth).toBe(8)
+		expect(defaultBuilt.manifest.bitDepth).toBe(8)
+		expect(defaultBuilt.comparison.rabitq.some((entry) => entry.bitDepth === 8)).toBe(true)
+
+		await using scratch = await temporaryDirectory("span-embed-scoped-wof-")
+		const candidateDBPath = scratch.path("candidate.db")
+		const modelPath = scratch.path("span-embed.mwn1").toString()
+		const outUSPath = scratch.path("us.rbq1").toString()
+		const reportUSPath = scratch.path("us.manifest.json").toString()
+		const outGlobalPath = scratch.path("global.rbq1").toString()
+		const reportGlobalPath = scratch.path("global.manifest.json").toString()
+		const script = workspacePath("mailwoman", "tools", "training", "span-embed", "build-index.run.ts").toString()
+
+		await buildSealedArtifact({
+			out: candidateDBPath,
+			createTables: async (db) => {
+				db.exec("CREATE TABLE country_codes (id INTEGER PRIMARY KEY, code TEXT NOT NULL)")
+				db.exec("CREATE TABLE placetype_codes (id INTEGER PRIMARY KEY, placetype TEXT NOT NULL)")
+
+				db.exec(
+					"CREATE TABLE candidate (" +
+						"spr_id INTEGER NOT NULL, " +
+						"name TEXT, " +
+						"name_key TEXT NOT NULL, " +
+						"country_id INTEGER NOT NULL, " +
+						"placetype_id INTEGER NOT NULL, " +
+						"is_primary INTEGER, " +
+						"population INTEGER, " +
+						"name_kind TEXT, " +
+						"name_attestation TEXT)"
+				)
+			},
+			ingest: async (db) => {
+				db.exec("INSERT INTO country_codes (id, code) VALUES (1, 'US'), (2, 'FR'), (3, 'JP')")
+				db.exec("INSERT INTO placetype_codes (id, placetype) VALUES (1, 'locality')")
+
+				db.exec(
+					"INSERT INTO candidate (spr_id, name, name_key, country_id, placetype_id, is_primary, population) VALUES " +
+						"(101, 'Seattle', 'seattle', 1, 1, 1, 750000), " +
+						"(102, 'Redmond', 'redmond', 1, 1, 1, 75000), " +
+						"(103, 'Bellevue', 'bellevue', 1, 1, 1, 150000), " +
+						"(201, 'Paris', 'paris', 2, 1, 1, 2100000), " +
+						"(301, 'Tokyo', 'tokyo', 3, 1, 1, 14000000)"
+				)
+
+				return true
+			},
+			finish: async () => undefined,
+		})
+
+		const usLoaded = await loadScopedWOFCandidates({
+			candidateDBPath,
+			scope: parseSpanIndexScope("country:US"),
+			maxWOF: 2,
+		})
+
+		expect(usLoaded.map((c) => c.text)).toEqual(["Seattle", "Bellevue"])
+
+		const globalLoaded = await loadScopedWOFCandidates({
+			candidateDBPath,
+			scope: parseSpanIndexScope("global-places"),
+			maxWOF: 3,
+		})
+
+		expect(globalLoaded.map((c) => c.text)).toEqual(["Tokyo", "Paris", "Seattle"])
+
+		await writeLocalFile(mwn1Bytes, modelPath)
+
+		// CLI default bit-depth is 8 (int8) with --scope country:US and --max-wof.
+		await runFile(process.execPath, [
+			script,
+			"--model",
+			modelPath,
+			"--candidate-db",
+			candidateDBPath.toString(),
+			"--scope",
+			"country:US",
+			"--max-wof",
+			"2",
+			"--out",
+			outUSPath,
+			"--report",
+			reportUSPath,
+			"--k",
+			"2",
+		])
+
+		const usReport = await readLocalJSONFile<{ bitDepth: number; recordCount: number; scope: string }>(reportUSPath)
+
+		expect(usReport.bitDepth).toBe(8)
+		expect(usReport.recordCount).toBe(2)
+		expect(usReport.scope).toBe("country:US")
+
+		// CLI also supports --bit-depth 4 and --scope global-places.
+		await runFile(process.execPath, [
+			script,
+			"--model",
+			modelPath,
+			"--candidate-db",
+			candidateDBPath.toString(),
+			"--scope",
+			"global-places",
+			"--max-wof",
+			"4",
+			"--bit-depth",
+			"4",
+			"--out",
+			outGlobalPath,
+			"--report",
+			reportGlobalPath,
+			"--k",
+			"2",
+		])
+
+		const globalReport = await readLocalJSONFile<{ bitDepth: number; recordCount: number; scope: string }>(
+			reportGlobalPath
+		)
+
+		expect(globalReport.bitDepth).toBe(4)
+		expect(globalReport.recordCount).toBe(4)
+		expect(globalReport.scope).toBe("global-places")
 	})
 })

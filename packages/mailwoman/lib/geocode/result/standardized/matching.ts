@@ -472,6 +472,44 @@ function isDirectionalReorderOnly(leftKey: string, rightKey: string): boolean {
 }
 
 /**
+ * Reports whether a semantic street change has explicit lookup recovery evidence.
+ *
+ * Corroborated recoveries include `fuzzy-edit1`, `bare-core`, `canonical-alias`,
+ * and `directional-relaxed` when the caller omitted a directional.
+ */
+export function isEvidencedStreetRecovery(
+	inputStreet: string,
+	canonicalStreet: string,
+	country: string,
+	apMeta: AddressPointMetadataView | null
+): boolean {
+	const streetMatch = apMeta?.street_match
+
+	if (streetMatch === "fuzzy-edit1" || streetMatch === "bare-core" || streetMatch === "canonical-alias") {
+		return true
+	}
+
+	if (streetMatch === "directional-relaxed") {
+		const baseLocale = streetLocaleForCountry(country)
+		const cleanInput = foldLatinNonNFKD(inputStreet).replace(STREET_PAREN_QUALIFIER_RE, "").trim()
+		const cleanCanon = foldLatinNonNFKD(canonicalStreet).replace(STREET_PAREN_QUALIFIER_RE, "").trim()
+		const leftKey = normalizeStreetForKeyLocale(cleanInput, streetLocaleForSurface(cleanInput, baseLocale))
+		const rightKey = normalizeStreetForKeyLocale(cleanCanon, streetLocaleForSurface(cleanCanon, baseLocale))
+
+		if (!leftKey || !rightKey) return false
+
+		const leftSplit = splitStreetEdgeDirectionals(leftKey)
+		const rightSplit = splitStreetEdgeDirectionals(rightKey)
+		const callerHadDirectional = leftSplit.leading != null || leftSplit.trailing != null
+		const canonHasDirectional = rightSplit.leading != null || rightSplit.trailing != null
+
+		return !callerHadDirectional && canonHasDirectional && leftSplit.base === rightSplit.base
+	}
+
+	return false
+}
+
+/**
  * Reports whether `inputValue` and `canonicalValue` differ semantically for `field`.
  *
  * Separates register edits from casing, spacing, prefix, diacritic/ligature, and abbreviation diffs.

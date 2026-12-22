@@ -924,6 +924,8 @@ export const STANDARDIZED_PROJECTION_ISSUE_CODES = [
 	"house_number_suffix_unverified",
 	"source_text_disagreement",
 	"osm_standardization_disallowed",
+	"vetoed_by_ranker",
+	"low_distinguishability_margin",
 ] as const
 
 /**
@@ -982,6 +984,53 @@ export const StandardizedRecordSourceSchema = z
 export type StandardizedRecordSource = z.infer<typeof StandardizedRecordSourceSchema>
 
 /**
+ * One ranked alternative candidate suggested when standardization emits `CONFIRM` or `ABSTAIN`.
+ *
+ * @public
+ */
+export const StandardizedSuggestionSchema = z
+	.object({
+		/**
+		 * Single-line display label for the suggested candidate.
+		 */
+		label: z.string(),
+		/**
+		 * Postal-formatted rendering of the suggested candidate.
+		 */
+		formatted: z.string(),
+		/**
+		 * Structured components for the suggested candidate, when available.
+		 */
+		components: z.partialRecord(ComponentTagSchema, z.string()).optional(),
+		/**
+		 * Calibrated confidence or ranking score for the candidate, when available.
+		 */
+		score: z.number().optional(),
+		/**
+		 * Score or probability gap below the top-ranked candidate (`0` for the leading suggestion).
+		 */
+		marginToTop: z.number().nonnegative().optional(),
+		/**
+		 * Evidence tier backing this suggestion.
+		 */
+		basis: StandardizationBasisSchema,
+		/**
+		 * Machine-readable reason this suggestion was surfaced.
+		 */
+		reason: z.string(),
+		/**
+		 * Data source provenance identifier for this suggestion, when known.
+		 */
+		source: z.string().nullable().optional(),
+	})
+	.meta({
+		id: "StandardizedSuggestion",
+		description: "One ranked alternative candidate suggested on CONFIRM or ABSTAIN projections.",
+	})
+
+export type StandardizedSuggestion = z.infer<typeof StandardizedSuggestionSchema>
+
+/**
  * Opt-in canonicalized and postal-standardized address projection.
  *
  * Keeps top-level parsed fields verbatim and separates formatting from register edits.
@@ -1003,6 +1052,7 @@ export const StandardizedAddressProjectionSchema = z
 		issues: z.array(StandardizedProjectionIssueSchema),
 		source_text_disagreement: z.boolean(),
 		record_source: StandardizedRecordSourceSchema.nullable(),
+		suggestions: z.array(StandardizedSuggestionSchema).optional(),
 	})
 	.meta({
 		id: "StandardizedAddressProjection",

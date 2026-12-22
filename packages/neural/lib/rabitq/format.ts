@@ -31,13 +31,13 @@ export const RABITQ_FORMAT_VERSION = 1
 export const RABITQ_FIXED_HEADER_BYTES = 32
 
 /**
- * Supported quantization bit depths for Extended RaBitQ code packing.
+ * Supported bit depths for `RBQ1` indexes (`1`/`2`/`4`-bit RaBitQ and `8`-bit `int8`).
  *
  * @public
  */
-export type RaBitQBitDepth = 1 | 2 | 4
+export type RaBitQBitDepth = 1 | 2 | 4 | 8
 
-const VALID_BIT_DEPTHS = new Set<number>([1, 2, 4])
+const VALID_BIT_DEPTHS = new Set<number>([1, 2, 4, 8])
 const SHA256_HEX_RE = /^[0-9a-f]{64}$/u
 const MAX_METADATA_STRING_BYTES = 65_535
 
@@ -159,11 +159,11 @@ export function raBitQCodeBytesPerRecord(dim: number, bitDepth: RaBitQBitDepth):
 }
 
 /**
- * Validates that `bitDepth` is one of `1`, `2`, or `4`.
+ * Validates that `bitDepth` is one of `1`, `2`, `4`, or `8`.
  */
 export function assertValidBitDepth(bitDepth: number): asserts bitDepth is RaBitQBitDepth {
 	if (!VALID_BIT_DEPTHS.has(bitDepth)) {
-		throw new RaBitQFormatError(`unsupported RaBitQ bitDepth ${bitDepth}; expected 1, 2, or 4`)
+		throw new RaBitQFormatError(`unsupported RaBitQ bitDepth ${bitDepth}; expected 1, 2, 4, or 8`)
 	}
 }
 

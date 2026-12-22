@@ -1,0 +1,403 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+/**
+ * Internal candidate-building, retrieval, and result-ordering helpers for learned routing.
+ */
+
+import { AbbreviationToDirectional } from "@mailwoman/codex/us"
+import { type GeocodeCandidate, type GeocodeResult, StandardizationAction } from "@mailwoman/core/geocode"
+import { openRaBitQIndex, RaBitQFormatError, RaBitQHeaderMismatchError } from "@mailwoman/neural/rabitq"
+import {
+	LearnedRankerAction,
+	type LearnedRankerResult,
+	type RankerAddressScript,
+	type RankerCandidateInput,
+} from "@mailwoman/resolver/ranking/learned-ranker"
+
+import type {
+	LearnedCorrectionRoutingOptions,
+	LearnedRoutingDiagnostic,
+	LearnedRoutingTelemetry,
+	LearnedSpanRetrievalCandidate,
+} from "#geocode/correction/learned-routing"
+
+const DEFAULT_RETRIEVAL_TOP_K = 8
+
+/**
+ * Normalizes a house-number string for hard-invariant comparison.
+ */
+export function normalizeHouseNumberToken(value: string | null | undefined): string | null {
+	if (value == null) return null
+
+	const cleaned = value.trim().toLowerCase().replaceAll(/\s+/gu, "")
+
+	return cleaned.length ? cleaned : null
+}
+
+/**
+ * Normalizes a unit designator string for hard-invariant comparison.
+ */
+export function normalizeUnitToken(value: string | null | undefined): string | null {
+	if (value == null) return null
+
+	const cleaned = value
+		.trim()
+		.toLowerCase()
+		.replace(/^(?:apt|apartment|suite|ste|unit|lot|fl|floor|rm|room|bldg|building|#)\.?\s*/u, "")
+		.replaceAll(/\s+/gu, "")
+
+	return cleaned.length ? cleaned : null
+}
+
+/**
+ * Extracts a canonical leading or trailing directional word from a street or directional span.
+ */
+export function extractCanonicalDirectional(streetOrDir: string | null | undefined): string | null {
+	if (streetOrDir == null) return null
+
+	const trimmed = streetOrDir.trim()
+
+	if (!trimmed) return null
+
+	const direct = AbbreviationToDirectional.get(trimmed.toUpperCase())
+
+	if (direct) return direct.toLowerCase().replaceAll(" ", "")
+
+	const tokens = trimmed
+		.replaceAll(/[.,]/gu, " ")
+		.split(/\s+/u)
+		.filter((token) => token.length > 0)
+
+	if (!tokens.length) return null
+
+	const first = AbbreviationToDirectional.get(tokens[0]!.toUpperCase())
+
+	if (first && tokens.length > 1) {
+		return first.toLowerCase().replaceAll(" ", "")
+	}
+
+	const last = AbbreviationToDirectional.get(tokens.at(-1)!.toUpperCase())
+
+	if (last && tokens.length > 1) {
+		return last.toLowerCase().replaceAll(" ", "")
+	}
+
+	return null
+}
+
+/**
+ * Computes the effective per-script allowlist from routing options and artifact metadata.
+ */
+export function resolveEffectiveAllowedScripts(
+	optionScripts?: readonly RankerAddressScript[] | null,
+	artifactScripts?: readonly RankerAddressScript[] | null
+): ReadonlySet<RankerAddressScript> | null {
+	if (optionScripts != null && artifactScripts != null) {
+		const artifactSet = new Set<RankerAddressScript>(artifactScripts)
+
+		return new Set<RankerAddressScript>(optionScripts.filter((script) => artifactSet.has(script)))
+	}
+
+	if (optionScripts != null) return new Set<RankerAddressScript>(optionScripts)
+
+	if (artifactScripts != null) return new Set<RankerAddressScript>(artifactScripts)
+
+	return null
+}
+
+/**
+ * Builds the short text span queried against `span-embed.mwn1` and the GBDT ranker.
+ */
+export function buildQuerySpanForRetrieval(result: GeocodeResult): string {
+	return result.street?.trim() || result.locality?.trim() || result.input.trim()
+}
+
+function buildScopeKey(result: GeocodeResult): string {
+	const cc = (result.countryCode ?? "ZZ").trim().toUpperCase()
+	const pc = result.postcode?.trim().toUpperCase().replaceAll(/\s+/gu, "")
+
+	if (pc) return `${cc}:pc:${pc}`
+
+	const loc = result.locality?.trim().toLowerCase()
+
+	if (loc) return `${cc}:loc:${loc}`
+
+	return `${cc}:global`
+}
+
+/**
+ * Merges deterministic geocode candidates and retrieved span-embed hits into ranker inputs.
+ */
+export function buildRankerCandidatesFromResult(
+	result: GeocodeResult,
+	retrieved: readonly LearnedSpanRetrievalCandidate[]
+): { readonly candidates: RankerCandidateInput[]; readonly sourceByID: Map<string, string | null> } {
+	const out: RankerCandidateInput[] = []
+	const byID = new Map<string, number>()
+	const sourceByID = new Map<string, string | null>()
+
+	for (const cand of result.candidates) {
+		const id = cand.placeID ?? `${cand.tag}:${cand.name}:${cand.countryCode ?? ""}`
+
+		byID.set(id, out.length)
+		sourceByID.set(id, cand.placeID?.startsWith("wof:") ? "whosonfirst" : null)
+
+		out.push({
+			id,
+			name: cand.name,
+			placetype: cand.placetype,
+			countryCode: cand.countryCode,
+			baseScore: cand.score,
+			lat: cand.lat,
+			lon: cand.lon,
+			exactMatch: cand.matchedAlias ? false : true,
+			matchedAlias: cand.matchedAlias ?? false,
+			outsideScope: cand.outsideScope ?? false,
+		})
+	}
+
+	for (const hit of retrieved) {
+		const existingIdx = byID.get(hit.id)
+
+		if (hit.source != null) {
+			sourceByID.set(hit.id, hit.source)
+		} else if (!sourceByID.has(hit.id)) {
+			sourceByID.set(hit.id, hit.id.startsWith("wof:") ? "whosonfirst" : null)
+		}
+
+		if (existingIdx != null) {
+			const existing = out[existingIdx]!
+
+			out[existingIdx] = {
+				...existing,
+				embedCosine: hit.embedCosine,
+				...(hit.postcode != null ? { postcode: hit.postcode } : {}),
+				...(hit.population != null ? { population: hit.population } : {}),
+				...(hit.lat != null ? { lat: hit.lat } : {}),
+				...(hit.lon != null ? { lon: hit.lon } : {}),
+				...(hit.h3Cell != null ? { h3Cell: hit.h3Cell } : {}),
+				...(hit.spatialContext != null ? { spatialContext: hit.spatialContext } : {}),
+			}
+		} else {
+			byID.set(hit.id, out.length)
+
+			out.push({
+				id: hit.id,
+				name: hit.name,
+				placetype: hit.placetype ?? null,
+				countryCode: hit.countryCode ?? null,
+				baseScore: null,
+				postcode: hit.postcode ?? null,
+				population: hit.population ?? null,
+				lat: hit.lat ?? null,
+				lon: hit.lon ?? null,
+				...(hit.h3Cell != null ? { h3Cell: hit.h3Cell } : {}),
+				...(hit.spatialContext != null ? { spatialContext: hit.spatialContext } : {}),
+				embedCosine: hit.embedCosine,
+				fuzzyMatch: true,
+			})
+		}
+	}
+
+	return { candidates: out, sourceByID }
+}
+
+/**
+ * Executes scoped `span-embed.mwn1` + `RBQ1` retrieval with privacy-cache bypass and error degradation.
+ */
+export async function retrieveSpanCandidates(
+	result: GeocodeResult,
+	options: LearnedCorrectionRoutingOptions,
+	privateOrBYOD: boolean,
+	telemetry: LearnedRoutingTelemetry,
+	emit: (diagnostic: LearnedRoutingDiagnostic) => void,
+	isPrivateContext: (
+		res: GeocodeResult,
+		opts: Pick<LearnedCorrectionRoutingOptions, "isPrivateOrBYODQuery">,
+		cands?: readonly LearnedSpanRetrievalCandidate[]
+	) => boolean
+): Promise<LearnedSpanRetrievalCandidate[]> {
+	const retriever = options.spanEmbedRetriever
+
+	if (!retriever) return []
+
+	const spanText = buildQuerySpanForRetrieval(result)
+	const scopeKey = buildScopeKey(result)
+	const cacheKey = `${scopeKey}|${spanText}`
+
+	if (options.sharedRetrievalCache != null) {
+		if (privateOrBYOD) {
+			telemetry.privacyBypassedSharedCache = true
+
+			emit({
+				code: "privacy_cache_bypassed",
+				message: "Bypassed shared retrieval cache for private or BYOD query context.",
+			})
+		} else {
+			const cachedHits = options.sharedRetrievalCache.get(cacheKey)
+
+			if (cachedHits) return [...cachedHits]
+		}
+	}
+
+	telemetry.spanEmbedCalls += 1
+	const queryVec = await retriever.embedSpan(spanText)
+
+	telemetry.rabitqBlobReads += 1
+	const scopeBlob = await retriever.loadScopeBlob(scopeKey)
+
+	if (!scopeBlob) return []
+
+	const retrieved: LearnedSpanRetrievalCandidate[] = []
+
+	try {
+		const index = openRaBitQIndex(scopeBlob.bytes, scopeBlob.expectedBinding, scopeBlob.rotation)
+		const topK = options.topK ?? DEFAULT_RETRIEVAL_TOP_K
+
+		for (const hit of index.search(queryVec, topK)) {
+			const resolved = scopeBlob.resolveHit(hit)
+
+			if (resolved != null) {
+				retrieved.push(resolved)
+			}
+		}
+	} catch (error) {
+		if (error instanceof RaBitQHeaderMismatchError) {
+			telemetry.degradedFromRaBitQError = true
+
+			emit({
+				code: "rabitq_header_mismatch",
+				message: error.message,
+				degradedToDeterministic: true,
+				mismatches: error.mismatches,
+			})
+
+			return []
+		}
+
+		if (error instanceof RaBitQFormatError) {
+			telemetry.degradedFromRaBitQError = true
+
+			emit({
+				code: "rabitq_format_error",
+				message: error.message,
+				degradedToDeterministic: true,
+			})
+
+			return []
+		}
+
+		throw error
+	}
+
+	const hasBYODHit = isPrivateContext(result, options, retrieved)
+
+	if (options.sharedRetrievalCache != null && !privateOrBYOD && !hasBYODHit) {
+		options.sharedRetrievalCache.set(cacheKey, [...retrieved])
+	} else if (options.sharedRetrievalCache != null && hasBYODHit && !privateOrBYOD) {
+		telemetry.privacyBypassedSharedCache = true
+
+		emit({
+			code: "privacy_cache_bypassed",
+			message: "Bypassed shared retrieval cache write because retrieved candidates contain BYOD records.",
+		})
+	}
+
+	return retrieved
+}
+
+/**
+ * Reports whether `telemetry` recorded any learned-routing call.
+ */
+export function hasLearnedRoutingCalls(telemetry: LearnedRoutingTelemetry): boolean {
+	return (
+		telemetry.gbdtRankerCalls > 0 ||
+		telemetry.spanEmbedCalls > 0 ||
+		telemetry.rabitqBlobReads > 0 ||
+		telemetry.detailDBReads > 0
+	)
+}
+
+/**
+ * Merges one geocode pass's telemetry into the request-level accumulator.
+ */
+export function mergeLearnedRoutingTelemetry(
+	target: LearnedRoutingTelemetry,
+	pass: LearnedRoutingTelemetry,
+	hasPriorPass: boolean
+): void {
+	target.gbdtRankerCalls += pass.gbdtRankerCalls
+	target.spanEmbedCalls += pass.spanEmbedCalls
+	target.rabitqBlobReads += pass.rabitqBlobReads
+	target.detailDBReads += pass.detailDBReads
+	target.hardInvariantBlocks += pass.hardInvariantBlocks
+	target.degradedFromRaBitQError ||= pass.degradedFromRaBitQError
+	target.privacyBypassedSharedCache ||= pass.privacyBypassedSharedCache
+
+	const zeroCallsAcrossRequest = !hasLearnedRoutingCalls(target)
+
+	target.exactPathShortCircuited = hasPriorPass
+		? target.exactPathShortCircuited && pass.exactPathShortCircuited && zeroCallsAcrossRequest
+		: pass.exactPathShortCircuited && zeroCallsAcrossRequest
+}
+
+/**
+ * Reorders `result.candidates` and updates coordinates when the ranker adopts a winning candidate.
+ */
+export function applyLearnedCandidateOrderingToResult(
+	result: GeocodeResult,
+	rankerResult: LearnedRankerResult,
+	admissibleRetrieved: readonly LearnedSpanRetrievalCandidate[]
+): void {
+	if (rankerResult.abstained || !rankerResult.winner) return
+
+	const winnerID = rankerResult.winner.id
+
+	const existingIdx = result.candidates.findIndex(
+		(cand) => (cand.placeID ?? `${cand.tag}:${cand.name}:${cand.countryCode ?? ""}`) === winnerID
+	)
+
+	if (existingIdx > 0) {
+		const promoted = result.candidates[existingIdx]!
+
+		const reordered: GeocodeCandidate[] = [
+			promoted,
+			...result.candidates.slice(0, existingIdx),
+			...result.candidates.slice(existingIdx + 1),
+		]
+
+		result.candidates = reordered
+		result.lat = promoted.lat
+		result.lon = promoted.lon
+		result.countryCode = promoted.countryCode ?? result.countryCode
+	} else if (existingIdx === -1) {
+		const hit = admissibleRetrieved.find((cand) => cand.id === winnerID)
+
+		if (hit && hit.lat != null && hit.lon != null) {
+			const promoted: GeocodeCandidate = {
+				name: hit.name,
+				tag: result.street ? "street" : "locality",
+				value: buildQuerySpanForRetrieval(result),
+				placetype: hit.placetype ?? (result.street ? "street" : "locality"),
+				lat: hit.lat,
+				lon: hit.lon,
+				countryCode: hit.countryCode ?? result.countryCode,
+				placeID: hit.id,
+				score: rankerResult.winner.rawLogit,
+			}
+
+			result.candidates = [promoted, ...result.candidates]
+			result.lat = hit.lat
+			result.lon = hit.lon
+			result.countryCode = hit.countryCode ?? result.countryCode
+		}
+	}
+
+	if (
+		result.standardized?.action === StandardizationAction.Fix &&
+		rankerResult.action === LearnedRankerAction.Confirm
+	) {
+		result.standardized.action = StandardizationAction.Confirm
+	}
+}

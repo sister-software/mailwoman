@@ -4,7 +4,7 @@
 import type { AddressTree } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import { repoRootPath } from "@mailwoman/core/paths"
-import type { Resolver } from "@mailwoman/core/resolver"
+import type { AddressPointRecord, Resolver } from "@mailwoman/core/resolver"
 import { trainGBT } from "@mailwoman/match/gbt"
 import { buildRaBitQIndex, createRaBitQRotation, type RaBitQExpectedBinding } from "@mailwoman/neural/rabitq"
 import {
@@ -12,6 +12,8 @@ import {
 	LEARNED_RANKER_ARTIFACT_VERSION,
 	LEARNED_RANKER_FEATURE_NAMES,
 	LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
+	LearnedRankerAction,
+	LearnedRankerDecisionReason,
 	type LearnedCandidateRankerArtifact,
 } from "@mailwoman/resolver/ranking/learned-ranker"
 import { build } from "esbuild"
@@ -22,6 +24,7 @@ import {
 	CORRUPTION_HEAD_CLASSES,
 	createLearnedRoutingTelemetry,
 	evaluateCorruptionRouting,
+	finalizeLearned,
 	isExactDeterministicMatch,
 	runLearnedCorrectionRouting,
 	violatesHardComponentInvariants,
@@ -671,5 +674,396 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 
 		expect(exactThenNonExact.gbdtRankerCalls).toBe(1)
 		expect(exactThenNonExact.exactPathShortCircuited).toBe(false)
+	})
+
+	it("gives the ranker real veto power over deterministic FIX on narrow distinguishability margin (14 Oak St 98% vs 14 Oak Ave 97%)", async () => {
+		const baseArtifact = makeRankerArtifact()
+
+		// Map candidate 0 to ~98% and candidate 1 to ~97%.
+		// Top-1 clears fixThreshold (0.90) and fails minDistinguishabilityMargin (0.15).
+		const closeMarginArtifact: LearnedCandidateRankerArtifact = {
+			...baseArtifact,
+			model: {
+				base: 0,
+				lr: 1,
+				trees: [
+					{ f: 0, thr: 0.5, lo: { leaf: 2 }, hi: { leaf: -4 } },
+					{ f: 2, thr: 0.25, lo: { leaf: 0.04 }, hi: { leaf: 0 } },
+				],
+			},
+			calibrator: {
+				xs: [0, 0.45, 0.49, 0.51, 1],
+				ys: [0, 0.95, 0.97, 0.98, 0.99],
+			},
+			fixThreshold: 0.9,
+			confirmThreshold: 0.5,
+			minDistinguishabilityMargin: 0.15,
+		}
+
+		const oakRecord: AddressPointRecord = {
+			streetRaw: "Oak Street",
+			number: "14",
+			unit: null,
+			postcode: "98052",
+			locality: "REDMOND",
+			region: "WA",
+			names: [{ level: "locality", form: "postal", value: "REDMOND" }],
+			adminCode: null,
+			authority: "co.king.wa.us",
+			source: "usgov-nad",
+			license: "LicenseRef-USGov-Public-Domain",
+			sourceRecordID: "NAD-14-OAK-ST",
+			sourceTextDisagreement: false,
+		}
+
+		const raw = "14 Oak, Redmond, WA 98052"
+
+		const tree: AddressTree = {
+			raw,
+			roots: [
+				{
+					tag: "street",
+					value: "Oak",
+					start: 3,
+					end: 6,
+					confidence: 0.98,
+					children: [
+						{
+							tag: "house_number",
+							value: "14",
+							start: 0,
+							end: 2,
+							confidence: 0.99,
+							children: [],
+							metadata: { resolution_tier: "address_point" },
+						},
+					],
+					metadata: {
+						resolution_tier: "address_point",
+						address_point: {
+							lat: 47.674,
+							lon: -122.1215,
+							source: "usgov-nad",
+							release: "2026-12-21",
+							matched_number: "14",
+							number_match: "written",
+							matched_street: "oak street",
+							street_match: "bare-core",
+							record: oakRecord,
+						},
+					},
+				},
+				{
+					tag: "locality",
+					value: "Redmond",
+					start: 8,
+					end: 15,
+					confidence: 0.99,
+					lat: 47.674,
+					lon: -122.1215,
+					placeID: "wof:101729803",
+					children: [],
+					metadata: { resolver_name: "Redmond", resolver_country: "US" },
+				},
+				{
+					tag: "region",
+					value: "WA",
+					start: 17,
+					end: 19,
+					confidence: 0.99,
+					children: [],
+				},
+				{
+					tag: "postcode",
+					value: "98052",
+					start: 20,
+					end: 25,
+					confidence: 0.99,
+					children: [],
+				},
+			],
+		}
+
+		const result = extractGeocodeResult(raw, tree)
+
+		result.candidates = [
+			{
+				name: "14 Oak Street",
+				tag: "street",
+				value: "Oak",
+				placetype: "street",
+				lat: 47.674,
+				lon: -122.1215,
+				countryCode: "US",
+				placeID: "nad:oak-st",
+				score: 5,
+			},
+			{
+				name: "14 Oak Avenue",
+				tag: "street",
+				value: "Oak",
+				placetype: "street",
+				lat: 47.675,
+				lon: -122.122,
+				countryCode: "US",
+				placeID: "nad:oak-ave",
+				score: 4.98,
+			},
+		]
+
+		await finalizeLearned(
+			result,
+			tree,
+			{
+				learnedRanker: true,
+				neuralSpanRetrieval: false,
+				corruptionHeadRouting: false,
+				allowOSMStandardization: false,
+			},
+			{
+				includeStandardized: true,
+				postalStandard: "usps-pub28",
+				learnedRankerArtifact: closeMarginArtifact,
+			}
+		)
+
+		const std = result.standardized!
+
+		// Deterministic bare-core would have emitted FIX.
+		// The ranker vetoes it to CONFIRM and leaves caller fields unchanged.
+		expect(std.action).toBe("CONFIRM")
+		expect(std.components.street).toBe("OAK")
+		expect(std.corrections).toEqual([])
+		expect(std.issues.some((issue) => issue.code === "vetoed_by_ranker")).toBe(true)
+		expect(std.issues.some((issue) => issue.code === "low_distinguishability_margin")).toBe(true)
+
+		const labels = std.suggestions?.map((entry) => entry.label) ?? []
+
+		expect(labels).toContain("14 Oak Street")
+		expect(labels).toContain("14 Oak Avenue")
+		expect(std.suggestions?.[0]?.reason).toBe(LearnedRankerDecisionReason.LowDistinguishabilityMargin)
+	})
+
+	it("demotes deterministic FIX to CONFIRM with vetoed_by_ranker when ranker abstains (no_match wins)", async () => {
+		const baseArtifact = makeRankerArtifact()
+
+		// Push no_match logit above every candidate so the ranker emits ABSTAIN.
+		const abstainArtifact: LearnedCandidateRankerArtifact = {
+			...baseArtifact,
+			model: {
+				base: 0,
+				lr: 1,
+				trees: [{ f: 0, thr: 0.5, lo: { leaf: -3 }, hi: { leaf: 4 } }],
+			},
+		}
+
+		const redmondRecord: AddressPointRecord = {
+			streetRaw: "Northeast ONE MICROSOFT Way",
+			number: "15860",
+			unit: null,
+			postcode: "98052",
+			locality: "REDMOND",
+			region: "WA",
+			names: [{ level: "locality", form: "postal", value: "REDMOND" }],
+			adminCode: null,
+			authority: "co.king.wa.us",
+			source: "usgov-nad",
+			license: "LicenseRef-USGov-Public-Domain",
+			sourceRecordID: "NAD-1197343",
+			sourceTextDisagreement: false,
+		}
+
+		const raw = "15860 NE One Microwsoft Way, Redmund, WA 98052"
+
+		const tree: AddressTree = {
+			raw,
+			roots: [
+				{
+					tag: "street",
+					value: "NE One Microwsoft Way",
+					start: 6,
+					end: 27,
+					confidence: 0.98,
+					children: [
+						{
+							tag: "house_number",
+							value: "15860",
+							start: 0,
+							end: 5,
+							confidence: 0.99,
+							children: [],
+							metadata: { resolution_tier: "address_point" },
+						},
+					],
+					metadata: {
+						resolution_tier: "address_point",
+						address_point: {
+							lat: 47.640115,
+							lon: -122.128886,
+							source: "usgov-nad",
+							release: "2026-12-21",
+							matched_number: "15860",
+							number_match: "written",
+							matched_street: "northeast one microsoft way",
+							street_match: "fuzzy-edit1",
+							record: redmondRecord,
+						},
+					},
+				},
+				{
+					tag: "locality",
+					value: "Redmund",
+					start: 29,
+					end: 36,
+					confidence: 0.98,
+					lat: 47.674,
+					lon: -122.1215,
+					placeID: "wof:101729803",
+					children: [],
+					metadata: { resolver_name: "Redmond", resolver_country: "US" },
+				},
+				{ tag: "region", value: "WA", start: 38, end: 40, confidence: 0.99, children: [] },
+				{ tag: "postcode", value: "98052", start: 41, end: 46, confidence: 0.99, children: [] },
+			],
+		}
+
+		const result = extractGeocodeResult(raw, tree)
+
+		await finalizeLearned(
+			result,
+			tree,
+			{
+				learnedRanker: true,
+				neuralSpanRetrieval: false,
+				corruptionHeadRouting: false,
+				allowOSMStandardization: false,
+			},
+			{
+				includeStandardized: true,
+				postalStandard: "usps-pub28",
+				learnedRankerArtifact: abstainArtifact,
+			}
+		)
+
+		const std = result.standardized!
+
+		expect(std.action).toBe("CONFIRM")
+		expect(std.components.street).toBe("NE ONE MICROWSOFT WAY")
+		expect(std.components.locality).toBe("REDMUND")
+		expect(std.corrections).toEqual([])
+		expect(std.issues.some((issue) => issue.code === "vetoed_by_ranker")).toBe(true)
+		expect(std.suggestions?.some((entry) => entry.formatted.includes("NE ONE MICROSOFT WAY"))).toBe(true)
+	})
+
+	it("restricts learned routing and ranker promotion per verified script via allowedScripts", async () => {
+		const artifact: LearnedCandidateRankerArtifact = {
+			...makeRankerArtifact(),
+			allowedScripts: ["Latin", "Cyrillic", "Japanese", "Arabic", "Han"],
+		}
+
+		const embedSpy = vi.fn(async () => new Float32Array(16))
+		const blobSpy = vi.fn(async () => null)
+
+		const retriever: LearnedSpanRetriever = {
+			embedSpan: embedSpy,
+			loadScopeBlob: blobSpy,
+		}
+
+		// Allowed script (Latin) invokes the ranker.
+		const latinResult = makeResult({
+			input: "Redmund, WA",
+			lat: null,
+			lon: null,
+			resolution_tier: "admin",
+			matched_key: undefined,
+		})
+
+		const latinTelemetry = createLearnedRoutingTelemetry()
+
+		const latinOutcome = await runLearnedCorrectionRouting(
+			latinResult,
+			{ raw: latinResult.input, roots: [] },
+			{
+				learnedRanker: true,
+				neuralSpanRetrieval: true,
+				learnedRankerArtifact: artifact,
+				spanEmbedRetriever: retriever,
+				telemetry: latinTelemetry,
+			}
+		)
+
+		expect(latinOutcome.invoked).toBe(true)
+		expect(latinOutcome.scriptBlocked).toBe(false)
+		expect(latinOutcome.detectedScript).toBe("Latin")
+		expect(latinTelemetry.gbdtRankerCalls).toBe(1)
+
+		// Disallowed script (Thai) stays strictly deterministic with 0 learned calls.
+		embedSpy.mockClear()
+		blobSpy.mockClear()
+
+		const thaiResult = makeResult({
+			input: "กรุงเทพมหานคร 10200",
+			locality: "กรุงเทพมหานคร",
+			street: null,
+			house_number: null,
+			lat: null,
+			lon: null,
+			resolution_tier: "admin",
+			matched_key: undefined,
+		})
+
+		const thaiTelemetry = createLearnedRoutingTelemetry()
+		const thaiDiagnostics: LearnedRoutingDiagnostic[] = []
+
+		const thaiOutcome = await runLearnedCorrectionRouting(
+			thaiResult,
+			{ raw: thaiResult.input, roots: [] },
+			{
+				learnedRanker: true,
+				neuralSpanRetrieval: true,
+				learnedRankerArtifact: artifact,
+				spanEmbedRetriever: retriever,
+				onDiagnostic: (diag) => thaiDiagnostics.push(diag),
+				telemetry: thaiTelemetry,
+			}
+		)
+
+		expect(thaiOutcome.invoked).toBe(false)
+		expect(thaiOutcome.scriptBlocked).toBe(true)
+		expect(thaiOutcome.detectedScript).toBe("Thai")
+		expect(thaiOutcome.rankerResult).toBeNull()
+		expect(thaiTelemetry.gbdtRankerCalls).toBe(0)
+		expect(thaiTelemetry.spanEmbedCalls).toBe(0)
+		expect(thaiTelemetry.rabitqBlobReads).toBe(0)
+		expect(embedSpy).not.toHaveBeenCalled()
+		expect(blobSpy).not.toHaveBeenCalled()
+		expect(thaiDiagnostics.some((d) => d.code === "script_not_allowed")).toBe(true)
+
+		// Option-level allowedScripts further narrows the artifact allowlist (intersection).
+		const cyrillicResult = makeResult({
+			input: "Москва, Тверская улица, 12",
+			locality: "Москва",
+			street: "Тверская улица",
+			lat: null,
+			lon: null,
+			resolution_tier: "admin",
+			matched_key: undefined,
+		})
+
+		const narrowedOutcome = await runLearnedCorrectionRouting(
+			cyrillicResult,
+			{ raw: cyrillicResult.input, roots: [] },
+			{
+				learnedRanker: true,
+				learnedRankerArtifact: artifact,
+				allowedScripts: ["Latin"],
+			}
+		)
+
+		expect(narrowedOutcome.invoked).toBe(false)
+		expect(narrowedOutcome.scriptBlocked).toBe(true)
+		expect(narrowedOutcome.detectedScript).toBe("Cyrillic")
+		expect(narrowedOutcome.telemetry.gbdtRankerCalls).toBe(0)
+		expect(LearnedRankerAction.Fix).toBe("FIX")
 	})
 })

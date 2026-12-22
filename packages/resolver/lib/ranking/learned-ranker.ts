@@ -33,6 +33,67 @@ export const LEARNED_RANKER_ARTIFACT_VERSION = 1
 export const LEARNED_RANKER_FEATURE_SCHEMA_VERSION = 1
 
 /**
+ * Default minimum calibrated probability gap between top-1 and top-2 required for `FIX`.
+ *
+ * Emits `CONFIRM` with `low_distinguishability_margin` when the top two are closer than this gap.
+ *
+ * @public
+ */
+export const DEFAULT_MIN_DISTINGUISHABILITY_MARGIN = 0.15
+
+/**
+ * Dominant writing-script labels recognized by the ranker and per-script routing guards.
+ *
+ * @public
+ */
+export const RANKER_ADDRESS_SCRIPTS = [
+	"Latin",
+	"Cyrillic",
+	"Arabic",
+	"Han",
+	"Japanese",
+	"Hangul",
+	"Devanagari",
+	"Bengali",
+	"Tamil",
+	"Telugu",
+	"Gujarati",
+	"Kannada",
+	"Malayalam",
+	"Gurmukhi",
+	"Greek",
+	"Hebrew",
+	"Thai",
+	"Armenian",
+	"Georgian",
+	"Numeric",
+	"Other",
+] as const
+
+/**
+ * One writing-script label recognized by {@link detectRankerScript} and `allowedScripts` guards.
+ *
+ * @public
+ */
+export type RankerAddressScript = (typeof RANKER_ADDRESS_SCRIPTS)[number]
+
+/**
+ * Reason code explaining the {@link LearnedRankerAction} emitted by `rankCandidatesWithGBDT`.
+ *
+ * @public
+ */
+export const LearnedRankerDecisionReason = {
+	HighConfidenceFix: "high_confidence_fix",
+	LowDistinguishabilityMargin: "low_distinguishability_margin",
+	BelowFixThreshold: "below_fix_threshold",
+	NoMatchWon: "no_match_won",
+	BelowConfirmThreshold: "below_confirm_threshold",
+	EmptyCandidates: "empty_candidates",
+} as const
+
+export type LearnedRankerDecisionReason = (typeof LearnedRankerDecisionReason)[keyof typeof LearnedRankerDecisionReason]
+
+/**
  * Ordered feature names matching the columns extracted by {@link extractRankerFeatureMatrix}.
  *
  * @public
@@ -101,7 +162,7 @@ export interface LearnedRankerProvenance {
 	readonly trainRowCount: number
 	readonly calibrationQueryCount: number
 	readonly retrieverVersion: string | null
-	readonly quantizationMode: "none" | "fp32" | "int8" | "rbq1-1bit" | "rbq1-2bit" | "rbq1-4bit"
+	readonly quantizationMode: "none" | "fp32" | "int8" | "rbq1-1bit" | "rbq1-2bit" | "rbq1-4bit" | "rbq1-8bit"
 	readonly zeroODbLAttested: boolean
 	readonly excludedSources: readonly string[]
 	readonly calibrationECE: number
@@ -123,6 +184,16 @@ export interface LearnedCandidateRankerArtifact {
 	readonly calibrator: IsotonicCurve
 	readonly fixThreshold: number
 	readonly confirmThreshold: number
+	/**
+	 * Minimum calibrated probability gap between top-1 and top-2 required before emitting `FIX`.
+	 *
+	 * Defaults to {@link DEFAULT_MIN_DISTINGUISHABILITY_MARGIN} when omitted.
+	 */
+	readonly minDistinguishabilityMargin?: number
+	/**
+	 * Optional per-script allowlist restricting learned routing and ranker promotion to verified scripts.
+	 */
+	readonly allowedScripts?: readonly RankerAddressScript[]
 	readonly provenance: LearnedRankerProvenance
 }
 
@@ -162,6 +233,30 @@ export interface RankerCandidateInput {
 	readonly matchedAlias?: boolean | null
 	readonly outsideScope?: boolean | null
 	readonly embedCosine?: number | null
+	/**
+	 * Optional WGS-84 latitude bridge field for future spatial-prior feature schemas.
+	 *
+	 * Ignored under `featureSchemaVersion = 1`.
+	 */
+	readonly lat?: number | null
+	/**
+	 * Optional WGS-84 longitude bridge field for future spatial-prior feature schemas.
+	 *
+	 * Ignored under `featureSchemaVersion = 1`.
+	 */
+	readonly lon?: number | null
+	/**
+	 * Optional H3 cell identifier bridge field for future spatial-prior feature schemas.
+	 *
+	 * Ignored under `featureSchemaVersion = 1`.
+	 */
+	readonly h3Cell?: string | null
+	/**
+	 * Optional spatial-prior feature bag (for example GHSL or TESSERA signals) for future schemas.
+	 *
+	 * Ignored under `featureSchemaVersion = 1`.
+	 */
+	readonly spatialContext?: Readonly<Record<string, number>>
 }
 
 /**
@@ -185,6 +280,7 @@ export interface ScoredRankerCandidate {
  */
 export interface LearnedRankerResult {
 	readonly action: LearnedRankerAction
+	readonly decisionReason: LearnedRankerDecisionReason
 	readonly abstained: boolean
 	readonly winner: ScoredRankerCandidate | null
 	readonly ranked: readonly ScoredRankerCandidate[]
@@ -192,6 +288,7 @@ export interface LearnedRankerResult {
 	readonly noMatchProbability: number
 	readonly rawWinnerProbability: number
 	readonly calibratedConfidence: number
+	readonly calibratedMarginToSecond: number
 	readonly scoreMarginToSecond: number
 	readonly scoreMarginOverNoMatch: number
 	readonly changedTop1: boolean
@@ -207,25 +304,82 @@ const SCRIPT_PATTERNS: ReadonlyArray<readonly [string, RegExp]> = [
 	["Cyrillic", /\p{Script=Cyrillic}/u],
 	["Arabic", /\p{Script=Arabic}/u],
 	["Han", /\p{Script=Han}/u],
-	["Japanese", /[\p{Script=Hiragana}\p{Script=Katakana}]/u],
+	["Hiragana", /\p{Script=Hiragana}/u],
+	["Katakana", /\p{Script=Katakana}/u],
 	["Hangul", /\p{Script=Hangul}/u],
+	["Devanagari", /\p{Script=Devanagari}/u],
+	["Bengali", /\p{Script=Bengali}/u],
+	["Tamil", /\p{Script=Tamil}/u],
+	["Telugu", /\p{Script=Telugu}/u],
+	["Gujarati", /\p{Script=Gujarati}/u],
+	["Kannada", /\p{Script=Kannada}/u],
+	["Malayalam", /\p{Script=Malayalam}/u],
+	["Gurmukhi", /\p{Script=Gurmukhi}/u],
 	["Greek", /\p{Script=Greek}/u],
 	["Hebrew", /\p{Script=Hebrew}/u],
-	["Devanagari", /\p{Script=Devanagari}/u],
 	["Thai", /\p{Script=Thai}/u],
 	["Armenian", /\p{Script=Armenian}/u],
 	["Georgian", /\p{Script=Georgian}/u],
 ]
 
 /**
- * Detects a coarse script tag for short place or street names without allocating regex objects.
+ * Classifies the dominant writing script of an address or place string.
+ *
+ * Hiragana and Katakana map to `Japanese`.
+ * A string with Kana and Han letters maps to `Japanese` when CJK letters equal or exceed Latin letters.
+ * Strings with zero Unicode letters return `Numeric`.
+ *
+ * @public
  */
-function detectCoarseScript(text: string): string {
-	for (const [script, pattern] of SCRIPT_PATTERNS) {
-		if (pattern.test(text)) return script
+export function detectRankerScript(text: string): RankerAddressScript {
+	const counts = new Map<RankerAddressScript, number>()
+	let hasKana = false
+	let letterCount = 0
+
+	for (const character of text) {
+		if (!/\p{L}/u.test(character)) continue
+
+		letterCount += 1
+
+		let matched: RankerAddressScript = "Other"
+
+		for (const [script, pattern] of SCRIPT_PATTERNS) {
+			if (pattern.test(character)) {
+				if (script === "Hiragana" || script === "Katakana") {
+					hasKana = true
+					matched = "Japanese"
+				} else {
+					matched = script as RankerAddressScript
+				}
+
+				break
+			}
+		}
+
+		counts.set(matched, (counts.get(matched) ?? 0) + 1)
 	}
 
-	return "Numeric"
+	if (!letterCount) return "Numeric"
+
+	const kanaCount = counts.get("Japanese") ?? 0
+	const hanCount = counts.get("Han") ?? 0
+	const latinCount = counts.get("Latin") ?? 0
+
+	if (hasKana && kanaCount + hanCount >= latinCount) {
+		return "Japanese"
+	}
+
+	let best: RankerAddressScript = "Other"
+	let most = 0
+
+	for (const [script, count] of counts) {
+		if (count > most) {
+			best = script
+			most = count
+		}
+	}
+
+	return best
 }
 
 /**
@@ -395,6 +549,27 @@ export function validateLearnedRankerArtifact(raw: unknown): LearnedCandidateRan
 		throw new Error(`Invalid learned ranker confirmThreshold: ${String(confirmThreshold)}`)
 	}
 
+	const minDistinguishabilityMargin = doc["minDistinguishabilityMargin"]
+
+	if (
+		minDistinguishabilityMargin != null &&
+		(typeof minDistinguishabilityMargin !== "number" ||
+			!Number.isFinite(minDistinguishabilityMargin) ||
+			minDistinguishabilityMargin < 0 ||
+			minDistinguishabilityMargin > 1)
+	) {
+		throw new Error(`Invalid learned ranker minDistinguishabilityMargin: ${String(minDistinguishabilityMargin)}`)
+	}
+
+	const allowedScripts = doc["allowedScripts"]
+
+	if (
+		allowedScripts != null &&
+		(!Array.isArray(allowedScripts) || allowedScripts.some((entry) => typeof entry !== "string" || !entry.trim()))
+	) {
+		throw new Error("Invalid learned ranker allowedScripts: expected an array of non-empty script names")
+	}
+
 	const provenance = doc["provenance"] as Record<string, unknown> | null
 
 	if (!provenance || typeof provenance !== "object" || provenance["zeroODbLAttested"] !== true) {
@@ -523,7 +698,7 @@ function buildCandidateFeatureRow(cand: RankerCandidateInput, index: number, ctx
 
 	const candCountry = cand.countryCode?.trim().toUpperCase() || null
 	const scopeMatch = ctx.queryCountry != null && candCountry != null ? (candCountry === ctx.queryCountry ? 1 : -1) : 0
-	const candScript = detectCoarseScript(cand.name)
+	const candScript = detectRankerScript(cand.name)
 
 	const scriptMatch =
 		ctx.queryScript === "Numeric" || candScript === "Numeric" ? 0 : ctx.queryScript === candScript ? 1 : -1
@@ -609,7 +784,7 @@ export function extractRankerFeatureMatrix(
 } {
 	const stats = summarizeCandidateListStats(candidates)
 	const foldedQuery = foldForRankerComparison(query.text)
-	const queryScript = query.script?.trim() || detectCoarseScript(query.text)
+	const queryScript = query.script?.trim() || detectRankerScript(query.text)
 	const queryCountry = query.countryScope?.trim().toUpperCase() || null
 	const queryPostcode = normalizePostcodeToken(query.postcode)
 	const layout = keyboardLayoutForLocale(query.locale ?? queryCountry ?? undefined)
@@ -707,6 +882,7 @@ export function rankCandidatesWithGBDT(
 	if (!candidates.length) {
 		return {
 			action: LearnedRankerAction.Abstain,
+			decisionReason: LearnedRankerDecisionReason.EmptyCandidates,
 			abstained: true,
 			winner: null,
 			ranked: [],
@@ -714,6 +890,7 @@ export function rankCandidatesWithGBDT(
 			noMatchProbability: 1,
 			rawWinnerProbability: 0,
 			calibratedConfidence: 0,
+			calibratedMarginToSecond: 0,
 			scoreMarginToSecond: 0,
 			scoreMarginOverNoMatch: Number.NEGATIVE_INFINITY,
 			changedTop1: false,
@@ -765,20 +942,40 @@ export function rankCandidatesWithGBDT(
 	const scoreMarginOverNoMatch = best.rawLogit - noMatchLogit
 	const calibratedConfidence = best.calibratedConfidence
 
-	let action: LearnedRankerAction
+	const calibratedMarginToSecond =
+		runnerUp != null
+			? Math.max(0, best.calibratedConfidence - runnerUp.calibratedConfidence)
+			: best.calibratedConfidence
 
-	if (noMatchLogit >= best.rawLogit || calibratedConfidence < artifact.confirmThreshold) {
+	const minDistinguishabilityMargin = artifact.minDistinguishabilityMargin ?? DEFAULT_MIN_DISTINGUISHABILITY_MARGIN
+
+	let action: LearnedRankerAction
+	let decisionReason: LearnedRankerDecisionReason
+
+	if (noMatchLogit >= best.rawLogit) {
 		action = LearnedRankerAction.Abstain
+		decisionReason = LearnedRankerDecisionReason.NoMatchWon
+	} else if (calibratedConfidence < artifact.confirmThreshold) {
+		action = LearnedRankerAction.Abstain
+		decisionReason = LearnedRankerDecisionReason.BelowConfirmThreshold
 	} else if (calibratedConfidence >= artifact.fixThreshold) {
-		action = LearnedRankerAction.Fix
+		if (runnerUp != null && calibratedMarginToSecond < minDistinguishabilityMargin) {
+			action = LearnedRankerAction.Confirm
+			decisionReason = LearnedRankerDecisionReason.LowDistinguishabilityMargin
+		} else {
+			action = LearnedRankerAction.Fix
+			decisionReason = LearnedRankerDecisionReason.HighConfidenceFix
+		}
 	} else {
 		action = LearnedRankerAction.Confirm
+		decisionReason = LearnedRankerDecisionReason.BelowFixThreshold
 	}
 
 	const abstained = action === LearnedRankerAction.Abstain
 
 	return {
 		action,
+		decisionReason,
 		abstained,
 		winner: abstained ? null : best,
 		ranked,
@@ -786,6 +983,7 @@ export function rankCandidatesWithGBDT(
 		noMatchProbability,
 		rawWinnerProbability: best.probability,
 		calibratedConfidence,
+		calibratedMarginToSecond,
 		scoreMarginToSecond,
 		scoreMarginOverNoMatch,
 		changedTop1: !abstained && best.index !== 0,

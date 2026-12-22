@@ -33,10 +33,16 @@ import {
 	correctionReasonFor,
 	fieldsSemanticallyDiffer,
 	isEvidencedLocalityTypo,
+	isEvidencedStreetRecovery,
 	localityMatchesRecordNames,
 	localityWasRecoveredByFuzzy,
 	runStandardization,
 } from "#geocode/result/standardized/matching"
+import {
+	buildRankerVetoedProjection,
+	buildStandardizedSuggestions,
+	type StandardizedRankerDecision,
+} from "#geocode/result/standardized/suggestions"
 
 /**
  * Options controlling {@link buildStandardizedProjection}.
@@ -59,9 +65,19 @@ export interface StandardizedProjectionOptions {
 	 */
 	allowOSMStandardization?: boolean
 	/**
+	 * Suppresses OpenStreetMap-sourced suggestions even if candidates have OSM IDs.
+	 *
+	 * @defaultValue `false`
+	 */
+	excludeOSMSources?: boolean
+	/**
 	 * Optional ISO 3166-1 alpha-2 country hint used when the resolved result lacks `countryCode`.
 	 */
 	country?: string | null
+	/**
+	 * Optional calibrated GBDT ranker decision authorizing or vetoing deterministic `FIX` mutations.
+	 */
+	rankerDecision?: StandardizedRankerDecision | null
 }
 
 const STREET_SUBPART_TAGS: ReadonlySet<ComponentTag> = new Set([
@@ -139,7 +155,11 @@ function buildInputOnlyProjection(
 	result: GeocodeResult,
 	country: string,
 	requestedStandard: PostalStandard,
-	extraIssues: readonly StandardizedProjectionIssue[]
+	extraIssues: readonly StandardizedProjectionIssue[],
+	suggestionContext?: {
+		readonly allowOSM: boolean
+		readonly rankerDecision?: StandardizedRankerDecision | null
+	}
 ): StandardizedAddressProjection {
 	const inputDict = buildInputComponentDict(result, false)
 	const std = runStandardization(inputDict, country, requestedStandard)
@@ -162,6 +182,16 @@ function buildInputOnlyProjection(
 		provenance[tag] = formattedFields.has(tag) ? "formatted" : "input"
 	}
 
+	const suggestions = buildStandardizedSuggestions({
+		result,
+		action: StandardizationAction.Abstain,
+		inputDict,
+		country,
+		requestedStandard,
+		allowOSM: suggestionContext?.allowOSM ?? false,
+		rankerDecision: suggestionContext?.rankerDecision ?? null,
+	})
+
 	return {
 		action: StandardizationAction.Abstain,
 		basis: "input_only",
@@ -176,6 +206,7 @@ function buildInputOnlyProjection(
 		issues: [...std.issues, ...extraIssues],
 		source_text_disagreement: false,
 		record_source: null,
+		...(suggestions.length ? { suggestions } : {}),
 	}
 }
 
@@ -558,28 +589,38 @@ export function buildStandardizedProjection(
 	options: StandardizedProjectionOptions = {}
 ): StandardizedAddressProjection {
 	const requestedStandard = options.standard ?? PostalStandard.National
-	const allowOSMStandardization = options.allowOSMStandardization === true
+	const allowOSMStandardization = options.allowOSMStandardization === true && options.excludeOSMSources !== true
 	const country = (result.countryCode ?? options.country ?? "").trim().toUpperCase()
+	const rankerDecision = options.rankerDecision ?? null
 
 	const hasRefusalMarker = result.intent_markers.some(
 		(marker) => marker.code === "non_address_input" || marker.code === "grid_reference_withheld"
 	)
 
 	if (result.lat == null || result.lon == null || result.kind === "grid_reference" || hasRefusalMarker) {
-		return buildInputOnlyProjection(result, country, requestedStandard, [])
+		return buildInputOnlyProjection(result, country, requestedStandard, [], {
+			allowOSM: allowOSMStandardization,
+			rankerDecision: hasRefusalMarker || result.kind === "grid_reference" ? null : rankerDecision,
+		})
 	}
 
 	const apMeta = result.resolution_tier === "address_point" ? extractAddressPointMetadata(tree) : null
 	const apRecord = apMeta?.record ?? null
 
 	if (!allowOSMStandardization && hasDisallowedOSMBacking(result, apRecord)) {
-		return buildInputOnlyProjection(result, country, requestedStandard, [
-			{
-				code: "osm_standardization_disallowed",
-				message:
-					"Backing record is sourced from OpenStreetMap (ODbL-1.0); set allow_osm_standardization: true to enable OSM-assisted standardization.",
-			},
-		])
+		return buildInputOnlyProjection(
+			result,
+			country,
+			requestedStandard,
+			[
+				{
+					code: "osm_standardization_disallowed",
+					message:
+						"Backing record is sourced from OpenStreetMap (ODbL-1.0); set allow_osm_standardization: true to enable OSM-assisted standardization.",
+				},
+			],
+			{ allowOSM: false, rankerDecision }
+		)
 	}
 
 	const { basis, recordSource, correctionStamp } = resolveBackingEvidence(result, apMeta, apRecord)
@@ -641,7 +682,15 @@ export function buildStandardizedProjection(
 			return apMeta?.postcode_match !== "edit1" && apMeta?.postcode_match !== "unfollowed"
 		}
 
-		return false
+		if (corr.field === "street") {
+			return !isEvidencedStreetRecovery(corr.from, corr.to, country, apMeta)
+		}
+
+		if (corr.field === "house_number") {
+			return apMeta?.number_match !== "respelled"
+		}
+
+		return true
 	})
 
 	const needsConfirm =
@@ -653,14 +702,70 @@ export function buildStandardizedProjection(
 		hasUncorroboratedDisagreement ||
 		(statedStreetPremise && basis !== "address_point")
 
-	const action: StandardizationAction = needsConfirm
+	const deterministicAction: StandardizationAction = needsConfirm
 		? StandardizationAction.Confirm
 		: corrections.length
 			? StandardizationAction.Fix
 			: StandardizationAction.Accept
 
+	// Demote deterministic `FIX` to `CONFIRM` when the calibrated ranker refuses `FIX`.
+	if (
+		deterministicAction === StandardizationAction.Fix &&
+		rankerDecision != null &&
+		rankerDecision.result.action !== "FIX"
+	) {
+		return buildRankerVetoedProjection({
+			result,
+			inputDict,
+			stdInput,
+			stdCanonical,
+			finalFormatted,
+			finalSingleLine,
+			fallbackLabel,
+			basis,
+			country,
+			requestedStandard,
+			allowOSMStandardization,
+			sourceTextDisagreement,
+			recordSource,
+			projectionIssues,
+			rankerDecision,
+		})
+	}
+
+	const confirmReason = sourceTextDisagreement
+		? "source_text_disagreement"
+		: unitUnverified
+			? "unverified_unit"
+			: houseNumberBaseFallback
+				? "house_number_suffix_unverified"
+				: hasUncorroboratedDisagreement
+					? "uncorroborated_disagreement"
+					: "confirm_candidate"
+
+	const suggestions = buildStandardizedSuggestions({
+		result,
+		action: deterministicAction,
+		inputDict,
+		country,
+		requestedStandard,
+		allowOSM: allowOSMStandardization,
+		rankerDecision,
+		proposed:
+			deterministicAction === StandardizationAction.Confirm
+				? {
+						label: finalSingleLine,
+						formatted: finalFormatted,
+						components: stdCanonical.components,
+						basis,
+						reason: confirmReason,
+						source: recordSource.source,
+					}
+				: null,
+	})
+
 	return {
-		action,
+		action: deterministicAction,
 		basis,
 		components: stdCanonical.components,
 		formatted: finalFormatted,
@@ -673,6 +778,7 @@ export function buildStandardizedProjection(
 		issues: [...stdCanonical.issues, ...projectionIssues],
 		source_text_disagreement: sourceTextDisagreement,
 		record_source: recordSource,
+		...(suggestions.length ? { suggestions } : {}),
 	}
 }
 
@@ -686,8 +792,10 @@ export function attachStandardizedProjection(
 		includeStandardized?: boolean
 		postalStandard?: PostalStandard
 		allowOSMStandardization?: boolean
+		excludeOSMSources?: boolean
 		country?: string | null
 		defaultCountry?: { country?: string } | null
+		rankerDecision?: StandardizedRankerDecision | null
 	}
 ): void {
 	if (!options?.includeStandardized) return
@@ -697,7 +805,9 @@ export function attachStandardizedProjection(
 	result.standardized = buildStandardizedProjection(result, tree, {
 		...(options.postalStandard ? { standard: options.postalStandard } : {}),
 		...(options.allowOSMStandardization ? { allowOSMStandardization: true } : {}),
+		...(options.excludeOSMSources ? { excludeOSMSources: true } : {}),
 		...(country ? { country } : {}),
+		...(options.rankerDecision != null ? { rankerDecision: options.rankerDecision } : {}),
 	})
 }
 
