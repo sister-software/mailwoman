@@ -14,7 +14,6 @@ import {
 	HIGHLIGHTS_ROUTE,
 	type HighlightsRegion,
 	type HighlightsResponse,
-	type NewsHighlight,
 	PLACE_SUMMARY_ROUTE,
 	type PlaceSummaryResponse,
 } from "@mailwoman/resolver-wof-wasm/remote/place-info"
@@ -25,6 +24,7 @@ import { setBoundedLRU } from "#runtime/bounded-lru"
 const MAX_SUMMARY_MEMORY = 16
 const MAX_HIGHLIGHTS_MEMORY = 8
 const HIGHLIGHTS_TTL_MS = 15 * 60 * 1000
+const HTTP_NO_CONTENT = 204
 const HTTP_NOT_FOUND = 404
 
 /**
@@ -62,66 +62,9 @@ export function regionForCoordinates(lon: number, lat: number): HighlightsRegion
 }
 
 /**
- * Direct CORS fallback to Wikipedia REST summary when the Worker route isn't yet deployed.
- */
-async function fetchWikipediaSummaryFallback(
-	query: { qid: string | null; title: string | null },
-	signal?: AbortSignal
-): Promise<PlaceSummaryResponse | null> {
-	let wikiTitle = query.title
-
-	if (!wikiTitle && query.qid) {
-		const wdURL =
-			`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${encodeURIComponent(query.qid)}` +
-			"&props=labels|descriptions|sitelinks&languages=en&sitefilter=enwiki&format=json&origin=*"
-
-		const wdRes = await fetch(wdURL, { signal })
-
-		if (wdRes.ok) {
-			const data = (await wdRes.json()) as {
-				entities?: Record<string, { sitelinks?: { enwiki?: { title?: string } }; labels?: { en?: { value?: string } } }>
-			}
-
-			const entity = data.entities?.[query.qid]
-
-			wikiTitle = entity?.sitelinks?.enwiki?.title ?? entity?.labels?.en?.value ?? null
-		}
-	}
-
-	if (!wikiTitle) return null
-
-	const wpURL = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiTitle.replaceAll(" ", "_"))}`
-	const wpRes = await fetch(wpURL, { signal })
-
-	if (!wpRes.ok) return null
-
-	const payload = (await wpRes.json()) as {
-		title?: string
-		description?: string
-		extract?: string
-		wikibase_item?: string
-		thumbnail?: { source?: string }
-		content_urls?: { desktop?: { page?: string } }
-	}
-
-	if (!payload.title) return null
-
-	return {
-		qid: query.qid ?? payload.wikibase_item ?? null,
-		title: payload.title,
-		description: payload.description ?? null,
-		extract: payload.extract ? payload.extract.slice(0, 420) : null,
-		thumbnailURL: payload.thumbnail?.source ?? null,
-		wikipediaURL: payload.content_urls?.desktop?.page ?? null,
-		facts: { population: null, areaKm2: null, elevationM: null, website: null },
-		attribution: "Wikipedia contributors",
-		license: "CC BY-SA 4.0",
-	}
-}
-
-/**
- * Fetches a normalized Wikipedia/Wikidata place summary via `places.mailwoman.post/v1/place-summary`,
- * falling back to Wikimedia's CORS API if the Worker returns 404.
+ * Fetches a normalized place summary via `places.mailwoman.post/v1/place-summary`.
+ *
+ * Caches empty responses (`204` or `404`) so repeat views skip missing places.
  */
 export async function fetchEarthPlaceSummary(
 	placesAPIURL: URL,
@@ -150,6 +93,12 @@ export async function fetchEarthPlaceSummary(
 	try {
 		const response = await fetch(url, { signal })
 
+		if (response.status === HTTP_NO_CONTENT || response.status === HTTP_NOT_FOUND) {
+			setBoundedLRU(summaryMemory, key, null, MAX_SUMMARY_MEMORY)
+
+			return null
+		}
+
 		if (response.ok) {
 			const summary = (await response.json()) as PlaceSummaryResponse
 
@@ -157,69 +106,15 @@ export async function fetchEarthPlaceSummary(
 
 			return summary
 		}
-
-		if (response.status === HTTP_NOT_FOUND) {
-			const fallback = await fetchWikipediaSummaryFallback({ qid, title }, signal)
-
-			setBoundedLRU(summaryMemory, key, fallback, MAX_SUMMARY_MEMORY)
-
-			return fallback
-		}
 	} catch {
-		if (signal?.aborted) return null
-
-		try {
-			const fallback = await fetchWikipediaSummaryFallback({ qid, title }, signal)
-
-			setBoundedLRU(summaryMemory, key, fallback, MAX_SUMMARY_MEMORY)
-
-			return fallback
-		} catch {
-			return null
-		}
+		return null
 	}
 
 	return null
 }
 
 /**
- * Direct CORS fallback to Wikinews recent published headlines when `/v1/highlights` is unavailable.
- */
-async function fetchWikinewsFallback(signal?: AbortSignal): Promise<HighlightsResponse | null> {
-	const url =
-		"https://en.wikinews.org/w/api.php?action=query&list=categorymembers&cmtitle=Category:Published" +
-		"&cmsort=timestamp&cmdir=desc&cmnamespace=0&cmlimit=5&format=json&origin=*"
-
-	const response = await fetch(url, { signal })
-
-	if (!response.ok) return null
-
-	const payload = (await response.json()) as {
-		query?: { categorymembers?: Array<{ title?: string; timestamp?: string }> }
-	}
-
-	const items: NewsHighlight[] = (payload.query?.categorymembers ?? [])
-		.filter((member): member is { title: string; timestamp?: string } => Boolean(member.title))
-		.map((member) => ({
-			title: member.title,
-			source: "Wikinews",
-			url: `https://en.wikinews.org/wiki/${encodeURIComponent(member.title.replaceAll(" ", "_"))}`,
-			publishedAt: member.timestamp ?? null,
-		}))
-
-	if (!items.length) return null
-
-	return {
-		scope: "world",
-		regionLabel: "World",
-		items,
-		fetchedAt: new Date().toISOString(),
-	}
-}
-
-/**
- * Fetches cached news highlights from the places API.
- * Only world requests may fall back to Wikinews.
+ * Fetches cached news highlights from `places.mailwoman.post/v1/highlights`.
  */
 export async function fetchEarthHighlights(
 	placesAPIURL: URL,
@@ -227,7 +122,6 @@ export async function fetchEarthHighlights(
 	signal?: AbortSignal
 ): Promise<HighlightsResponse | null> {
 	const place = query.placeName?.trim() || null
-	const allowWorldFallback = !place && query.region === "world"
 	const key = `${query.region}:${place?.toLowerCase() ?? ""}`
 	const cached = highlightsMemory.get(key)
 
@@ -244,6 +138,10 @@ export async function fetchEarthHighlights(
 	try {
 		const response = await fetch(url, { signal })
 
+		if (response.status === HTTP_NO_CONTENT || response.status === HTTP_NOT_FOUND) {
+			return null
+		}
+
 		if (response.ok) {
 			const feed = (await response.json()) as HighlightsResponse
 
@@ -259,40 +157,8 @@ export async function fetchEarthHighlights(
 
 			return feed
 		}
-
-		if (allowWorldFallback && response.status === HTTP_NOT_FOUND) {
-			const fallback = await fetchWikinewsFallback(signal)
-
-			if (fallback) {
-				setBoundedLRU(
-					highlightsMemory,
-					key,
-					{ value: fallback, expiresAt: Date.now() + HIGHLIGHTS_TTL_MS },
-					MAX_HIGHLIGHTS_MEMORY
-				)
-			}
-
-			return fallback
-		}
 	} catch {
-		if (signal?.aborted || !allowWorldFallback) return null
-
-		try {
-			const fallback = await fetchWikinewsFallback(signal)
-
-			if (fallback) {
-				setBoundedLRU(
-					highlightsMemory,
-					key,
-					{ value: fallback, expiresAt: Date.now() + HIGHLIGHTS_TTL_MS },
-					MAX_HIGHLIGHTS_MEMORY
-				)
-			}
-
-			return fallback
-		} catch {
-			return null
-		}
+		return null
 	}
 
 	return null

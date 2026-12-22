@@ -8,8 +8,8 @@
  * That entry declares `@font-face` rules for the full Sister Software font suite
  * (Go, Go Musubi, Archivo, M PLUS U, OpenMoji, and Fira Code).
  *
- * This site uses system UI fonts for sans and display text and keeps only Fira Code for
- * monospace, so the wrapper swaps `apply.css` for `FiraCode/faces.css`.
+ * This site uses system UI fonts for sans and display text and keeps only Fira Code for monospace.
+ * The wrapper swaps `apply.css` for `src/css/fira-code.css` on the same-site `sister.mailwoman.post` origin.
  */
 
 import type { LoadContext, Plugin } from "@docusaurus/types"
@@ -24,7 +24,7 @@ const { createRequire } = process.getBuiltinModule("node:module")
 export default function mailwomanThemePlugin(context: LoadContext, options: themeSisterSoftware.Options = {}): Plugin {
 	const siteRequire = createRequire(resolvePath(context.siteDir, "package.json").toString())
 	const upstreamFontsEntry = siteRequire.resolve("@sister.software/fonts/apply.css")
-	const firaCodeFaces = siteRequire.resolve("@sister.software/fonts/FiraCode/faces.css")
+	const firaCodeFaces = resolvePath(context.siteDir, "src", "css", "fira-code.css").toString()
 	const typographyStylesheet = resolvePath(context.siteDir, "src", "css", "typography.css").toString()
 	const base = themeSisterSoftware(context, options)
 

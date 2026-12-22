@@ -12,7 +12,9 @@ import { useLocation } from "@docusaurus/router"
 import { mergeSearchStrings, useHistorySelector } from "@docusaurus/theme-common"
 import { translate } from "@docusaurus/Translate"
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
+import { usePluginData } from "@docusaurus/useGlobalData"
 import { formatLocaleDisplayNames, formatRelativeLocaleDisplayName } from "@mailwoman/core/locale/display"
+import type { I18nManifestGlobalData } from "@site/plugins/i18n-manifest/plugin.ts"
 import { buildLocalePathname, stripLocalePrefix } from "@site/src/shared/locale-path.ts"
 import IconLanguage from "@theme/Icon/Language"
 import DropdownNavbarItem from "@theme/NavbarItem/DropdownNavbarItem"
@@ -39,7 +41,10 @@ export default function LocaleDropdownNavbarItem({
 	const canonicalPath = stripLocalePrefix(pathname, currentLocale, defaultLocale)
 	const finalSearch = mergeSearchStrings([search, queryString], "append")
 
-	const sortedDisplayLocales = formatLocaleDisplayNames(currentLocale, locales)
+	// Read build-time formatted locale labels so Node SSR and Safari hydration agree.
+	// V8 ICU and Apple ICU diverge on casing and Han dialect phrasing in `Intl.DisplayNames`.
+	const manifest = usePluginData("mailwoman-i18n-manifest") as I18nManifestGlobalData | undefined
+	const sortedDisplayLocales = manifest?.displayLocales ?? formatLocaleDisplayNames(currentLocale, locales)
 
 	const localeItems = sortedDisplayLocales.map(([locale, localizedName, relativeName]) => {
 		const config = localeConfigs[locale]

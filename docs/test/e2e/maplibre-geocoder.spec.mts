@@ -20,8 +20,8 @@ for (const theme of ["light", "dark"] as const) {
 			pageErrors.push(error.message)
 		})
 
-		// Third-party font CDN omits CORS headers for ephemeral CI preview ports (localhost:<port>).
-		await page.route("https://public.sister.software/**", (route) =>
+		// Font CDN omits CORS headers for ephemeral CI preview ports (localhost:<port>).
+		await page.route("https://sister.mailwoman.post/**", (route) =>
 			route.fulfill({
 				status: 200,
 				headers: { "access-control-allow-origin": "*" },

@@ -1,0 +1,20 @@
+/* SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors */
+/* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
+
+/**
+ * Fira Code by Nikita Prokopov and the Fira Code Project Authors (SIL Open Font License 1.1),
+ * served from the same-site R2 CNAME (`sister.mailwoman.post`) so cross-site content blockers
+ * do not block monospace font loading on `mailwoman.post`.
+ *
+ * One variable face, "Fira Code Web", spans weights 300 to 700; there is no italic.
+ */
+
+@font-face {
+	font-family: "Fira Code Web";
+	font-display: swap;
+	font-weight: 300 700;
+	font-style: normal;
+	src:
+		local("Fira Code"),
+		url("https://sister.mailwoman.post/fonts/FiraCode/WOFF2/FiraCode-VF.woff2") format("woff2");
+}
