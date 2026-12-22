@@ -3,9 +3,13 @@
 
 import { describe, expect, it } from "vitest"
 
-import type { CandidateListExample } from "#tools/eval-harness/correction/ranker/features"
+import { extractCandidateListExample, type CandidateListExample } from "#tools/eval-harness/correction/ranker/features"
 import { evaluateRankerOnExamples, trainAndCalibrateRanker } from "#tools/eval-harness/correction/ranker/train"
-import { CorrectionCategory } from "#tools/eval-harness/correction/schema"
+import {
+	AtlasSearchableStatus,
+	CorrectionCategory,
+	TrainingExposureStatus,
+} from "#tools/eval-harness/correction/schema"
 
 function makeSyntheticExamples(prefix: string, count: number): CandidateListExample[] {
 	const out: CandidateListExample[] = []
@@ -110,5 +114,97 @@ describe("correction/ranker train + calibrate + evaluate", () => {
 		expect(devEval.fixPrecision).toBeGreaterThanOrEqual(0.98)
 		expect(devEval.missingGoldAbstentionRate).toBeGreaterThanOrEqual(0.9)
 		expect(devEval.cleanWrongFixCount).toBe(0)
+	})
+
+	it("enforces aligned useNeuralSpanRetrieval provenance and merges retrieved embedCosine identically to serving", () => {
+		const train = makeSyntheticExamples("train-align", 60)
+		const cal = makeSyntheticExamples("cal-align", 40)
+
+		expect(() =>
+			trainAndCalibrateRanker(train, cal, {
+				gbtOpts: { rounds: 10, depth: 2, lr: 0.2, minLeaf: 2 },
+				trainSplitSHA256: "a".repeat(64),
+				calibrationSplitSHA256: "b".repeat(64),
+				useNeuralSpanRetrieval: true,
+			})
+		).toThrow(/retrieverVersion/u)
+
+		const aligned = trainAndCalibrateRanker(train, cal, {
+			gbtOpts: { rounds: 10, depth: 2, lr: 0.2, minLeaf: 2 },
+			trainSplitSHA256: "a".repeat(64),
+			calibrationSplitSHA256: "b".repeat(64),
+			useNeuralSpanRetrieval: true,
+			retrieverVersion: "span-embed-v1",
+			quantizationMode: "rbq1-8bit",
+		})
+
+		expect(aligned.artifact.provenance.retrieverVersion).toBe("span-embed-v1")
+		expect(aligned.artifact.provenance.quantizationMode).toBe("rbq1-8bit")
+
+		const extracted = extractCandidateListExample(
+			{
+				caseID: "align:1",
+				source: "synthetic",
+				input: "Redmund, WA",
+				country: "US",
+				script: "Latin",
+				category: CorrectionCategory.MixedError,
+				entityGroupID: "ent:align:1",
+				linkedAliasGroupIDs: [],
+				acceptableRecordIDs: ["wof:101729803"],
+				expectAbstain: false,
+				acceptableFieldChanges: [],
+				expectedComponents: { locality: "Redmond", region: "WA" },
+				addressKey: null,
+				atlas_searchable: AtlasSearchableStatus.Searchable,
+				atlasEvidence: null,
+				trainingExposure: TrainingExposureStatus.Unknown,
+				trainingExposureEvidence: null,
+				pinnedSplit: null,
+				notes: null,
+			},
+			{
+				lat: null,
+				lon: null,
+				countryCode: "US",
+				locality: "Redmund",
+				street: null,
+				postcode: null,
+				region: "WA",
+				hierarchy: [],
+				candidates: [],
+			},
+			{
+				wofRecord: null,
+				truthLat: 47.674,
+				truthLon: -122.1215,
+				truthGeohash10: null,
+				coordinateToleranceM: 5000,
+				expectTier: null,
+				expectPlaceName: "Redmond",
+				defaultCountry: "US",
+				allowedAddressLayerInstalled: true,
+				nearbyAddressRecordFound: null,
+				expectedScopeInCandidateDB: true,
+			},
+			[
+				{
+					recordID: 101_729_803,
+					id: "wof:101729803",
+					name: "Redmond",
+					countryCode: "US",
+					placetype: "locality",
+					lat: 47.674,
+					lon: -122.1215,
+					embedCosine: 0.94,
+				},
+			]
+		)
+
+		expect(extracted.candidates).toHaveLength(1)
+		expect(extracted.candidates[0]?.embedCosine).toBe(0.94)
+		expect(extracted.positiveCandidateIndices).toEqual([0])
+		expect(extracted.anyTopKCorrect).toBe(true)
+		expect(extracted.deterministicTop1Correct).toBe(false)
 	})
 })

@@ -20,7 +20,7 @@ import { dataRootPath } from "@mailwoman/core/data-root"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { prettyJSON } from "@mailwoman/core/values/json"
-import { CORRUPTION_CLASSES } from "@mailwoman/neural/mwn1/corruption"
+import { CORRUPTION_CLASS_NAMES } from "@mailwoman/neural/mwn1/corruption"
 import { PathBuilder } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 
@@ -150,7 +150,7 @@ if (values.json === true) {
 	)
 	console.log(`Tokens: total=${m.totalTokens}, error=${m.errorTokens} (${errorSharePct}%)`)
 
-	for (const cls of CORRUPTION_CLASSES) {
+	for (const cls of CORRUPTION_CLASS_NAMES) {
 		console.log(`  ${cls}: ${m.classTokenCounts[cls]}`)
 	}
 }

@@ -4,7 +4,7 @@
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import { CORRUPTION_CLASSES, CorruptionClass } from "@mailwoman/neural/mwn1/corruption"
+import { CORRUPTION_CLASS_NAMES, CorruptionClass } from "@mailwoman/neural/mwn1/corruption"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -255,7 +255,7 @@ describe("correction/error-supervision", () => {
 		expect(generated.droppedByExclusionCount).toBeGreaterThanOrEqual(1)
 		expect(generated.records.some((r) => r.entityGroupID === "ent:heldout-confirm-1")).toBe(false)
 
-		for (const cls of CORRUPTION_CLASSES) {
+		for (const cls of CORRUPTION_CLASS_NAMES) {
 			expect(generated.classTokenCounts[cls], `expected nonzero tokens for ${cls}`).toBeGreaterThan(0)
 		}
 

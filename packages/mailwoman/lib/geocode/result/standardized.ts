@@ -41,6 +41,7 @@ import {
 import {
 	buildRankerVetoedProjection,
 	buildStandardizedSuggestions,
+	buildUnfollowedPostcodeProjection,
 	type StandardizedRankerDecision,
 } from "#geocode/result/standardized/suggestions"
 
@@ -679,7 +680,7 @@ export function buildStandardizedProjection(
 		}
 
 		if (corr.field === "postcode") {
-			return apMeta?.postcode_match !== "edit1" && apMeta?.postcode_match !== "unfollowed"
+			return apMeta?.postcode_match !== "edit1"
 		}
 
 		if (corr.field === "street") {
@@ -692,6 +693,10 @@ export function buildStandardizedProjection(
 
 		return true
 	})
+
+	const hasUnfollowedPostcodeDisagreement =
+		apMeta?.postcode_match === "unfollowed" &&
+		corrections.some((corr) => corr.field === "postcode" && corr.kind === "semantic")
 
 	const needsConfirm =
 		sourceTextDisagreement ||
@@ -708,10 +713,37 @@ export function buildStandardizedProjection(
 			? StandardizationAction.Fix
 			: StandardizationAction.Accept
 
-	// Demote deterministic `FIX` to `CONFIRM` when the calibrated ranker refuses `FIX`.
+	const rankerMatchesCandidateSpace =
+		rankerDecision != null &&
+		(basis !== "address_point" ||
+			rankerDecision.candidates.some((cand) => cand.placetype === "address_point" || cand.placetype === "street"))
+
+	// Suggest the matched register record in `suggestions[]` without mutating caller components.
+	if (hasUnfollowedPostcodeDisagreement) {
+		return buildUnfollowedPostcodeProjection({
+			result,
+			inputDict,
+			stdInput,
+			stdCanonical,
+			finalFormatted,
+			finalSingleLine,
+			fallbackLabel,
+			basis,
+			country,
+			requestedStandard,
+			allowOSMStandardization,
+			sourceTextDisagreement,
+			recordSource,
+			projectionIssues,
+			registerPostcode: stdCanonical.components.postcode?.trim() ?? apRecord?.postcode?.trim() ?? "",
+			rankerDecision: rankerMatchesCandidateSpace ? rankerDecision : null,
+		})
+	}
+
+	// Demote deterministic `FIX` to `CONFIRM` when a candidate-space-matched calibrated ranker refuses `FIX`.
 	if (
 		deterministicAction === StandardizationAction.Fix &&
-		rankerDecision != null &&
+		rankerMatchesCandidateSpace &&
 		rankerDecision.result.action !== "FIX"
 	) {
 		return buildRankerVetoedProjection({

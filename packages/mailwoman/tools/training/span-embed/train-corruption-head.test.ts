@@ -9,7 +9,7 @@ import { workspacePath } from "@mailwoman/core/paths"
 import { isProcessError, runFile } from "@mailwoman/core/scripting/process"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { segmentByteUnits } from "@mailwoman/neural/input/byte-units"
-import { CORRUPTION_CLASSES, CorruptionClass, isCorruptionErrorClass } from "@mailwoman/neural/mwn1/corruption"
+import { CORRUPTION_CLASS_NAMES, CorruptionClass, isCorruptionErrorClass } from "@mailwoman/neural/mwn1/corruption"
 import {
 	MWN1DType,
 	MWN1Flag,
@@ -270,7 +270,7 @@ describe("frozen-backbone CORRUPTION head trainer", () => {
 
 		expect(result.parserParityVerified).toBe(true)
 		expect(result.maxParserLogitDiff).toBe(0)
-		expect(result.classes).toEqual(CORRUPTION_CLASSES)
+		expect(result.classes).toEqual(CORRUPTION_CLASS_NAMES)
 		expect(result.baseModelLineage.hasODbLTrainingSources).toBe(true)
 		expect(result.metrics.finalLoss).toBeLessThan(result.metrics.initialLoss)
 		expect(result.attached.weightBytes).toBe(32 * 12)

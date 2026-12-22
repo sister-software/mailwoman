@@ -19,7 +19,7 @@ import {
 	attachCorruptionHeadToMWN1,
 	attachIdentityHiddenProbe,
 	CORRUPTION_CLASS_INDEX,
-	CORRUPTION_CLASSES,
+	CORRUPTION_CLASS_NAMES,
 	CorruptionClass,
 	readMWN1,
 	type AttachedCorruptionHeadResult,
@@ -189,7 +189,7 @@ function editDistanceAtMostOne(a: string, b: string): boolean {
 }
 
 /**
- * Assigns each segmented byte unit to one of the 12 explicit {@linkcode CORRUPTION_CLASSES}.
+ * Assigns each segmented byte unit to one of the 12 explicit {@linkcode CORRUPTION_CLASS_NAMES}.
  *
  * Separates valid attributes (`clean`, `valid_non_latin`, `valid_exonym`, `valid_abbreviation`) from errors.
  */
@@ -412,7 +412,11 @@ async function extractFrozenHiddenSamples(opts: {
 	})
 
 	const samples: HiddenTokenSample[] = []
-	const classTokenCounts = Object.fromEntries(CORRUPTION_CLASSES.map((c) => [c, 0])) as Record<CorruptionClass, number>
+
+	const classTokenCounts = Object.fromEntries(CORRUPTION_CLASS_NAMES.map((c) => [c, 0])) as Record<
+		CorruptionClass,
+		number
+	>
 
 	try {
 		for (const item of opts.trainCases) {
@@ -656,7 +660,7 @@ export async function trainFrozenBackboneCorruptionHead(
 	const parsed = readMWN1(options.baseMWN1Bytes)
 	const hidden = parsed.config.hiddenSize
 	const byteWindow = parsed.config.byteWindow
-	const numClasses = CORRUPTION_CLASSES.length
+	const numClasses = CORRUPTION_CLASS_NAMES.length
 	const bottleneckDim = options.bottleneckDim ?? 0
 	const epochs = options.epochs ?? 8
 	const lr = options.learningRate ?? 0.05
@@ -747,7 +751,7 @@ export async function trainFrozenBackboneCorruptionHead(
 		attachedModelSHA256: sha256Hex(attached.bytes),
 		parserParityVerified: true,
 		maxParserLogitDiff,
-		classes: CORRUPTION_CLASSES,
+		classes: CORRUPTION_CLASS_NAMES,
 		hiddenSize: hidden,
 		bottleneckDim,
 		headWeight: fitted.headWeight,

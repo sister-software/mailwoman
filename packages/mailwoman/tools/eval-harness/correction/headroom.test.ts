@@ -714,4 +714,63 @@ describe("correction/headroom", () => {
 		expect(audit.failureExamples.ranking_error).toHaveLength(1)
 		expect(audit.failureExamples.missing_top_k_candidate).toHaveLength(1)
 	})
+
+	it("keeps pure enrichment (omitted postcode fill with zero semantic edits) distinct from clean semantic fixes", () => {
+		const cleanCase = makeEvalCase({
+			caseID: "clean-enrich:1",
+			input: "15860 NE One Microsoft Way, Redmond, WA",
+			country: "US",
+			category: CorrectionCategory.Clean,
+			expectedComponents: {
+				house_number: "15860",
+				street: "NE One Microsoft Way",
+				locality: "Redmond",
+				region: "WA",
+			},
+		})
+
+		const res = classifyHeadroomCase(
+			cleanCase,
+			makeObs({
+				resolution_tier: "address_point",
+				street: "NE One Microsoft Way",
+				house_number: "15860",
+				standardized: {
+					action: "FIX",
+					basis: "address_point",
+					formatted: "15860 NE ONE MICROSOFT WAY\nREDMOND WA  98052",
+					single_line: "15860 NE ONE MICROSOFT WAY REDMOND WA  98052",
+					components: {
+						house_number: "15860",
+						street: "NE ONE MICROSOFT WAY",
+						locality: "REDMOND",
+						region: "WA",
+						postcode: "98052",
+					},
+					corrections: [
+						{
+							field: "postcode",
+							from: null,
+							to: "98052",
+							kind: "enrichment",
+							reason: "register_postcode_enrichment",
+							source: "usgov-nad",
+							license: "CC0-1.0",
+							obligations: [],
+						},
+					],
+					record_source: {
+						source: "usgov-nad",
+						license: "CC0-1.0",
+						obligations: [],
+					},
+				},
+			}),
+			makeTruth({ allowedAddressLayerInstalled: true })
+		)
+
+		expect(res.outcome).toBe(HeadroomOutcome.Pass)
+		expect(res.cleanSemanticFix).toBe(false)
+		expect(res.projectionIssueCode).toBeNull()
+	})
 })

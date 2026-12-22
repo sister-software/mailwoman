@@ -10,7 +10,7 @@ import { sha256File, sha256Hex } from "@mailwoman/core/crypto/hash"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { makeDirectories, writeLocalJSONFileAtomically, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import { CORRUPTION_CLASSES, type CorruptionClass, isCorruptionErrorClass } from "@mailwoman/neural/mwn1/corruption"
+import { CORRUPTION_CLASS_NAMES, type CorruptionClass, isCorruptionErrorClass } from "@mailwoman/neural/mwn1/corruption"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 
@@ -178,7 +178,11 @@ export async function writeCorruptionSupervisionDataset(input: {
 
 	const outputSHA256 = sha256Hex(jsonlText)
 
-	const classTokenCounts = Object.fromEntries(CORRUPTION_CLASSES.map((c) => [c, 0])) as Record<CorruptionClass, number>
+	const classTokenCounts = Object.fromEntries(CORRUPTION_CLASS_NAMES.map((c) => [c, 0])) as Record<
+		CorruptionClass,
+		number
+	>
+
 	const recordsByPerturbation: Record<string, number> = {}
 	let totalTokens = 0
 	let errorTokens = 0

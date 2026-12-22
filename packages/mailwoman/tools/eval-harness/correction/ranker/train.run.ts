@@ -10,12 +10,14 @@
 
 import { sha256File } from "@mailwoman/core/crypto/hash"
 import { dataRootPath } from "@mailwoman/core/data-root"
+import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { PathBuilder } from "path-ts"
 import { JSONSpliterator, parallelMapWorkers } from "spliterator"
 
+import type { CountryRBQ1DirectoryManifest } from "#geocode/correction/learned-routing"
 import { defaultCorrectionSplitDir } from "#tools/eval-harness/correction/freeze"
 import { loadHeadroomTruthSidecars } from "#tools/eval-harness/correction/headroom/sidecars"
 import { assertNotConfirmSplitPath } from "#tools/eval-harness/correction/headroom/types"
@@ -44,6 +46,16 @@ const { values } = parseArguments({
 		"train-limit": { type: "string", description: "Optional cap on train rows" },
 		"cal-limit": { type: "string", description: "Optional cap on calibration rows" },
 		"dev-limit": { type: "string", description: "Optional cap on dev rows" },
+		"neural-span-retrieval": {
+			type: "boolean",
+			description: "Enable identical per-country RBQ1 span retrieval across train, calibration, and dev",
+		},
+		"span-embed-model": { type: "string", description: "Path to span-embed.mwn1 when --neural-span-retrieval is set" },
+		"rabitq-dir": {
+			type: "string",
+			description: "Path to per-country RBQ1 directory when --neural-span-retrieval is set",
+		},
+		"top-k": { type: "string", default: "8", description: "Top-K retrieved candidates per query" },
 	},
 })
 
@@ -64,6 +76,33 @@ assertNotConfirmSplitPath(devPath)
 const workers = Math.max(1, Number(values.workers))
 const rounds = Math.max(1, Number(values.rounds))
 const depth = Math.max(1, Number(values.depth))
+const useNeuralSpanRetrieval = values["neural-span-retrieval"] === true
+const retrievalTopK = Math.max(1, Number(values["top-k"]))
+
+let retrieverVersion: string | null = null
+let quantizationMode: "none" | "rbq1-1bit" | "rbq1-2bit" | "rbq1-4bit" | "rbq1-8bit" = "none"
+
+if (useNeuralSpanRetrieval) {
+	if (!values["span-embed-model"] || !values["rabitq-dir"]) {
+		throw new Error("--neural-span-retrieval requires both --span-embed-model and --rabitq-dir")
+	}
+
+	const manifest = await readLocalJSONFile<CountryRBQ1DirectoryManifest>(
+		PathBuilder.from(values["rabitq-dir"])("manifest.json")
+	)
+
+	retrieverVersion = manifest.encoderVersion
+	quantizationMode = `rbq1-${manifest.bitDepth}bit`
+}
+
+// One shared worker configuration guarantees identical retrieval features across train, calibration, and dev.
+const sharedWorkerData: RankerExtractWorkerData = {
+	dataRoot: dataRoot.toString(),
+	useNeuralSpanRetrieval,
+	spanEmbedModelPath: useNeuralSpanRetrieval ? (values["span-embed-model"] ?? null) : null,
+	rabitqDir: useNeuralSpanRetrieval ? (values["rabitq-dir"] ?? null) : null,
+	retrievalTopK,
+}
 
 async function extractSplitExamples(
 	label: string,
@@ -76,7 +115,9 @@ async function extractSplitExamples(
 	const limit = limitStr != null ? Math.max(1, Number(limitStr)) : null
 	const cases = limit != null ? parsed.slice(0, limit) : parsed
 
-	console.error(`[${label}] Loading sidecars for ${cases.length} cases from ${path.toString()}…`)
+	console.error(
+		`[${label}] Loading sidecars for ${cases.length} cases from ${path.toString()} (useNeuralSpanRetrieval=${useNeuralSpanRetrieval})…`
+	)
 
 	const sidecars = await loadHeadroomTruthSidecars(cases, { dataRoot })
 
@@ -85,7 +126,6 @@ async function extractSplitExamples(
 		truth: sidecars.truthByCaseID.get(evalCase.caseID)!,
 	}))
 
-	const workerData: RankerExtractWorkerData = { dataRoot: dataRoot.toString() }
 	const byID = new Map<string, CandidateListExample>()
 	const started = performance.now()
 
@@ -93,7 +133,7 @@ async function extractSplitExamples(
 		worker: WORKER_URL,
 		concurrency: workers,
 		batchSize: 16,
-		workerData,
+		workerData: sharedWorkerData,
 	})) {
 		byID.set(example.caseID, example)
 
@@ -123,6 +163,9 @@ const { artifact, calibrationReport, trainStats } = trainAndCalibrateRanker(trai
 	gbtOpts: { ...DEFAULT_RANKER_GBT_OPTS, rounds, depth },
 	trainSplitSHA256: trainSplit.sha256,
 	calibrationSplitSHA256: calSplit.sha256,
+	useNeuralSpanRetrieval,
+	retrieverVersion,
+	quantizationMode,
 })
 
 const artifactBytes = Buffer.byteLength(stringifyJSON(artifact), "utf8")
@@ -136,6 +179,9 @@ const devEval = evaluateRankerOnExamples(artifact, devSplit.examples)
 const receipt = {
 	artifactPath: outPath.toString(),
 	artifactBytes,
+	useNeuralSpanRetrieval,
+	retrieverVersion,
+	quantizationMode,
 	gbtOpts: { ...DEFAULT_RANKER_GBT_OPTS, rounds, depth },
 	trainStats,
 	calibration: {

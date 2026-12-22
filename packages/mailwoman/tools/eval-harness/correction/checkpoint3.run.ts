@@ -74,6 +74,14 @@ const { values } = parseArguments({
 			type: "string",
 			description: "Exact span-embed.mwn1 retriever version recorded in the Checkpoint 3 tuple",
 		},
+		"corruption-head-routing": {
+			type: "boolean",
+			description: "Enable opt-in CORRUPTION head routing during learned evaluation (defaults to false)",
+		},
+		"corruption-head-version": {
+			type: "string",
+			description: "Exact CORRUPTION head artifact version (recorded only when --corruption-head-routing executes)",
+		},
 		out: {
 			type: "string",
 			description: "Path to write the Checkpoint 3 JSON receipt",
@@ -109,6 +117,8 @@ if (!(await pathExists(rankerPath))) {
 
 const rankerArtifact = validateLearnedRankerArtifact(await readLocalJSONFile<unknown>(rankerPath))
 const rankerArtifactSHA256 = await sha256File(rankerPath)
+
+const corruptionHeadRouting = values["corruption-head-routing"] === true
 
 const rawRows = await Array.fromAsync(JSONSpliterator.fromAsync<unknown>(inputPath))
 const parsedCases: CorrectionEvalCase[] = rawRows.map((row) => CorrectionEvalCaseSchema.parse(row))
@@ -194,6 +204,7 @@ for (let i = 0; i < cases.length; i++) {
 		excludeOSMSources: true,
 		allowOSMStandardization: false,
 		learnedRanker: true,
+		corruptionHeadRouting,
 		learnedRoutingTelemetry: rowTelemetry,
 		...(truth.defaultCountry ? { defaultCountry: truth.defaultCountry } : {}),
 	})
@@ -306,9 +317,10 @@ const receipt = evaluateCheckpoint3({
 		totalQueries: cases.length,
 		peakResidentRSSBytes,
 	},
+	corruptionHeadRoutingExecuted: corruptionHeadRouting,
 	artifactTuple: {
 		parserVersion: values["parser-version"],
-		corruptionHeadVersion: null,
+		corruptionHeadVersion: corruptionHeadRouting ? (values["corruption-head-version"] ?? null) : null,
 		retrieverVersion: values["retriever-version"] ?? rankerArtifact.provenance.retrieverVersion,
 		rabitqIndexSnapshot: null,
 		rankerArtifactSHA256,

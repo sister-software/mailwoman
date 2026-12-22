@@ -15,11 +15,18 @@
 
 import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
 import { type GeocodeResult, StandardizationAction } from "@mailwoman/core/geocode"
-import type {
-	RaBitQExpectedBinding,
-	RaBitQHeaderMismatchDetail,
-	RaBitQRotation,
-	RaBitQSearchHit,
+import {
+	CORRUPTION_CLASS_NAMES,
+	isCorruptionErrorClass,
+	isCorruptionValidAttributeClass,
+} from "@mailwoman/neural/mwn1/corruption"
+import {
+	createRaBitQRotation,
+	type RaBitQBitDepth,
+	type RaBitQExpectedBinding,
+	type RaBitQHeaderMismatchDetail,
+	type RaBitQRotation,
+	type RaBitQSearchHit,
 } from "@mailwoman/neural/rabitq"
 import {
 	detectRankerScript,
@@ -36,53 +43,191 @@ import {
 	applyLearnedCandidateOrderingToResult,
 	buildQuerySpanForRetrieval,
 	buildRankerCandidatesFromResult,
+	buildRankerQuerySpan,
 	extractCanonicalDirectional,
+	extractCountryFromScopeKey,
 	hasLearnedRoutingCalls,
+	hasPremiseRankerCandidates,
 	mergeLearnedRoutingTelemetry,
 	normalizeHouseNumberToken,
 	normalizeUnitToken,
 	resolveEffectiveAllowedScripts,
 	retrieveSpanCandidates,
+	shouldConsultRankerForResult,
 } from "#geocode/correction/learned-routing/helpers"
 import { attachStandardizedProjection } from "#geocode/result/standardized"
 import type { StandardizedRankerDecision } from "#geocode/result/standardized/suggestions"
 
 /**
- * Valid surface attributes emitted by the `CORRUPTION` head that do not indicate an error.
+ * Default maximum per-country `RBQ1` file size (`2 MiB`) enforced by {@link ScopedRBQ1IndexMap}.
  *
- * Valid cross-script spellings, abbreviations, and aliases are clean inputs rather than corruptions.
+ * Keeps country-scoped retrieval compact on Workers and browsers instead of scanning a 27 MB global blob.
  *
  * @public
  */
-export const CORRUPTION_CLEAN_ATTRIBUTES = ["CLEAN", "VALID_ABBREVIATION", "VALID_CROSS_SCRIPT", "VALID_ALIAS"] as const
+export const DEFAULT_MAX_COUNTRY_RBQ1_BYTES = 2 * 1024 * 1024
 
 /**
- * Error classes emitted by the `CORRUPTION` head that may select fallback retrieval.
- *
- * These classes never authorize a field rewrite on their own.
+ * Manifest metadata for one per-country `int8` `RBQ1` file.
  *
  * @public
  */
-export const CORRUPTION_ERROR_CLASSES = [
-	"SUSPECTED_TYPO",
-	"NOISE_DROP",
-	"OMITTED_SUFFIX",
-	"OMITTED_DIRECTIONAL",
-	"WRONG_POSTCODE",
-	"PHONETIC_MISSPELLING",
-	"TRANSLITERATION_NOISE",
-	"COMPOUND_ERROR",
-] as const
+export interface CountryRBQ1IndexEntry {
+	readonly country: string
+	readonly file: string
+	readonly recordCount: number
+	readonly blobByteLength: number
+	readonly blobSHA256: string
+	readonly bitDepth: RaBitQBitDepth
+	readonly dim: number
+	readonly encoderVersion: string
+	readonly normalizerVersion: string
+	readonly rotationSeed: string
+	readonly rotationSeedHash: string
+	readonly sourceSnapshotHash: string
+}
 
 /**
- * Ordered `CORRUPTION` head class labels matching the auxiliary head logits.
+ * Directory manifest describing per-country `RBQ1` files (`<cc>.rbq1`).
  *
  * @public
  */
-export const CORRUPTION_HEAD_CLASSES = [...CORRUPTION_CLEAN_ATTRIBUTES, ...CORRUPTION_ERROR_CLASSES] as const
+export interface CountryRBQ1DirectoryManifest {
+	readonly schemaVersion: 1
+	readonly createdAt: string
+	readonly encoderVersion: string
+	readonly encoderSHA256: string
+	readonly normalizerVersion: string
+	readonly bitDepth: RaBitQBitDepth
+	readonly dim: number
+	readonly maxRecordsPerCountry: number
+	readonly totalCountries: number
+	readonly totalRecords: number
+	readonly maxBlobBytes: number
+	readonly entries: Readonly<Record<string, CountryRBQ1IndexEntry>>
+}
 
-const CORRUPTION_ERROR_SET: ReadonlySet<string> = new Set(CORRUPTION_ERROR_CLASSES)
-const CORRUPTION_CLEAN_SET: ReadonlySet<string> = new Set(CORRUPTION_CLEAN_ATTRIBUTES)
+/**
+ * Loader options for {@link ScopedRBQ1IndexMap}.
+ *
+ * Node callers pass a local file reader.
+ * Workers and browsers fetch `<cc>.rbq1` files from R2 or Cache.
+ *
+ * @public
+ */
+export interface ScopedRBQ1IndexMapOptions {
+	readonly manifest: CountryRBQ1DirectoryManifest
+	readonly embedSpan: (text: string) => Promise<Float32Array>
+	readonly loadCountryBlob: (country: string, entry: CountryRBQ1IndexEntry) => Promise<Uint8Array | null>
+	readonly resolveHit: (country: string, hit: RaBitQSearchHit) => LearnedSpanRetrievalCandidate | null
+	readonly maxBlobBytes?: number
+}
+
+interface LoadedCountryIndex {
+	readonly bytes: Uint8Array
+	readonly expectedBinding: RaBitQExpectedBinding
+	readonly rotation: RaBitQRotation
+	readonly resolveHit: (hit: RaBitQSearchHit) => LearnedSpanRetrievalCandidate | null
+}
+
+/**
+ * Country-scoped `RBQ1` index map implementing {@link LearnedSpanRetriever}.
+ *
+ * Resolves a query scoped to country `CC` against only that country's `< 2 MiB` `RBQ1` file.
+ * Returns `null` when no file covers the country so routing stays deterministic.
+ *
+ * @public
+ */
+export class ScopedRBQ1IndexMap implements LearnedSpanRetriever {
+	readonly #manifest: CountryRBQ1DirectoryManifest
+	readonly #embedSpan: (text: string) => Promise<Float32Array>
+	readonly #loadCountryBlob: (country: string, entry: CountryRBQ1IndexEntry) => Promise<Uint8Array | null>
+	readonly #resolveHit: (country: string, hit: RaBitQSearchHit) => LearnedSpanRetrievalCandidate | null
+	readonly #maxBlobBytes: number
+	readonly #loaded = new Map<string, LoadedCountryIndex | null>()
+
+	constructor(options: ScopedRBQ1IndexMapOptions) {
+		this.#manifest = options.manifest
+		this.#embedSpan = options.embedSpan
+		this.#loadCountryBlob = options.loadCountryBlob
+		this.#resolveHit = options.resolveHit
+		this.#maxBlobBytes = options.maxBlobBytes ?? DEFAULT_MAX_COUNTRY_RBQ1_BYTES
+	}
+
+	/**
+	 * Lists the ISO 3166-1 alpha-2 country codes present in this per-country manifest.
+	 */
+	countries(): string[] {
+		return Object.keys(this.#manifest.entries).toSorted()
+	}
+
+	/**
+	 * Returns the manifest entry for `country`, or `null` when absent.
+	 */
+	countryEntry(country: string): CountryRBQ1IndexEntry | null {
+		const cc = country.trim().toUpperCase()
+
+		return this.#manifest.entries[cc] ?? null
+	}
+
+	/**
+	 * Encodes `text` with the backing `span-embed.mwn1` handle.
+	 */
+	embedSpan(text: string): Promise<Float32Array> {
+		return this.#embedSpan(text)
+	}
+
+	/**
+	 * Loads the per-country `RBQ1` file matching `scopeKey`, or returns `null` when absent.
+	 */
+	async loadScopeBlob(scopeKey: string): Promise<LoadedCountryIndex | null> {
+		const country = extractCountryFromScopeKey(scopeKey)
+
+		if (!country) return null
+
+		if (this.#loaded.has(country)) {
+			return this.#loaded.get(country) ?? null
+		}
+
+		const entry = this.#manifest.entries[country]
+
+		if (!entry || entry.blobByteLength > this.#maxBlobBytes) {
+			this.#loaded.set(country, null)
+
+			return null
+		}
+
+		const bytes = await this.#loadCountryBlob(country, entry)
+
+		if (!bytes || bytes.byteLength > this.#maxBlobBytes) {
+			this.#loaded.set(country, null)
+
+			return null
+		}
+
+		const rotation = await createRaBitQRotation(entry.dim, entry.rotationSeed)
+
+		const expectedBinding: RaBitQExpectedBinding = {
+			encoderVersion: entry.encoderVersion,
+			normalizerVersion: entry.normalizerVersion,
+			rotationSeedHash: entry.rotationSeedHash,
+			bitDepth: entry.bitDepth,
+			sourceSnapshotHash: entry.sourceSnapshotHash,
+			dim: entry.dim,
+		}
+
+		const loaded: LoadedCountryIndex = {
+			bytes,
+			expectedBinding,
+			rotation,
+			resolveHit: (hit) => this.#resolveHit(country, hit),
+		}
+
+		this.#loaded.set(country, loaded)
+
+		return loaded
+	}
+}
 
 /**
  * Opposite directional pairs that embedding similarity or GBDT ranker scores may never override.
@@ -342,7 +487,7 @@ export function evaluateCorruptionRouting(
 		}
 	}
 
-	const classes = options.classes ?? CORRUPTION_HEAD_CLASSES
+	const classes = options.classes ?? CORRUPTION_CLASS_NAMES
 	const threshold = options.threshold ?? DEFAULT_CORRUPTION_THRESHOLD
 	const flaggedErrors = new Set<string>()
 	const validAttributes = new Set<string>()
@@ -382,7 +527,7 @@ export function evaluateCorruptionRouting(
 
 			const label = classes[i]
 
-			if (label != null && CORRUPTION_ERROR_SET.has(label) && p > maxErrorProbability) {
+			if (label != null && isCorruptionErrorClass(label) && p > maxErrorProbability) {
 				maxErrorProbability = p
 			}
 		}
@@ -390,9 +535,9 @@ export function evaluateCorruptionRouting(
 		const predictedLabel = classes[bestIdx]
 
 		if (predictedLabel != null) {
-			if (CORRUPTION_ERROR_SET.has(predictedLabel) && bestProb >= threshold) {
+			if (isCorruptionErrorClass(predictedLabel) && bestProb >= threshold) {
 				flaggedErrors.add(predictedLabel)
-			} else if (CORRUPTION_CLEAN_SET.has(predictedLabel)) {
+			} else if (isCorruptionValidAttributeClass(predictedLabel)) {
 				validAttributes.add(predictedLabel)
 			}
 		}
@@ -686,14 +831,16 @@ export async function runLearnedCorrectionRouting(
 
 		rankerCandidates = built.candidates
 
-		if (rankerCandidates.length) {
+		if (shouldConsultRankerForResult(result, rankerCandidates)) {
+			const isPremiseCandidateSpace = hasPremiseRankerCandidates(rankerCandidates)
+
 			const queryCtx: RankerQueryContext = {
-				text: buildQuerySpanForRetrieval(result),
+				text: buildRankerQuerySpan(result, rankerCandidates),
 				countryScope: result.countryCode,
 				script: detectedScript,
 				postcode: result.postcode,
 				regionQualifier: result.region,
-				isStreet: Boolean(result.street),
+				isStreet: isPremiseCandidateSpace,
 			}
 
 			telemetry.gbdtRankerCalls += 1
@@ -905,8 +1052,7 @@ export async function finalizeLearned(
 		...(rankerDecision != null ? { rankerDecision } : {}),
 	})
 
-	// If exact-path short-circuit skipped the ranker yet deterministic standardization still emitted `FIX`,
-	// consult the calibrated ranker (for allowed scripts) so it retains full veto power over `FIX`.
+	// Consult the ranker when exact-path short-circuit skipped it yet standardization emitted `FIX`.
 	if (
 		result.standardized?.action === StandardizationAction.Fix &&
 		rankerDecision == null &&
@@ -916,14 +1062,17 @@ export async function finalizeLearned(
 	) {
 		const { candidates, sourceByID } = buildRankerCandidatesFromResult(result, [])
 
-		if (candidates.length) {
+		if (shouldConsultRankerForResult(result, candidates)) {
+			const isPremiseCandidateSpace = hasPremiseRankerCandidates(candidates)
+			const querySpan = buildRankerQuerySpan(result, candidates)
+
 			const queryCtx: RankerQueryContext = {
-				text: buildQuerySpanForRetrieval(result),
+				text: querySpan,
 				countryScope: result.countryCode,
-				script: applied.detectedScript ?? detectRankerScript(result.input || buildQuerySpanForRetrieval(result)),
+				script: applied.detectedScript ?? detectRankerScript(result.input || querySpan),
 				postcode: result.postcode,
 				regionQualifier: result.region,
-				isStreet: Boolean(result.street),
+				isStreet: isPremiseCandidateSpace,
 			}
 
 			if (activeTelemetry) {
@@ -950,5 +1099,11 @@ export async function finalizeLearned(
 		scope.hasPriorPass = true
 	}
 
-	applyLearnedStandardizationCap(result, rankerDecision?.result.action ?? null)
+	const effectiveRankerAction =
+		rankerDecision != null &&
+		(result.standardized?.basis !== "address_point" || hasPremiseRankerCandidates(rankerDecision.candidates))
+			? rankerDecision.result.action
+			: null
+
+	applyLearnedStandardizationCap(result, effectiveRankerAction)
 }

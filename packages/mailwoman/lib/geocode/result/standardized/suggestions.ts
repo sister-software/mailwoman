@@ -414,3 +414,106 @@ export function buildRankerVetoedProjection(params: {
 		...(suggestions.length ? { suggestions } : {}),
 	}
 }
+
+/**
+ * Demotes an unfollowed postcode disagreement to `CONFIRM` without mutating caller components.
+ *
+ * Preserves the caller's stated postcode and suggests the matched register record in `suggestions[]`.
+ */
+export function buildUnfollowedPostcodeProjection(params: {
+	result: GeocodeResult
+	inputDict: ComponentDict
+	stdInput: ReturnType<typeof runStandardization>
+	stdCanonical: ReturnType<typeof runStandardization>
+	finalFormatted: string
+	finalSingleLine: string
+	fallbackLabel: string
+	basis: StandardizationBasis
+	country: string
+	requestedStandard: PostalStandard
+	allowOSMStandardization: boolean
+	sourceTextDisagreement: boolean
+	recordSource: StandardizedRecordSource
+	projectionIssues: readonly StandardizedProjectionIssue[]
+	registerPostcode: string
+	rankerDecision?: StandardizedRankerDecision | null
+}): StandardizedAddressProjection {
+	const {
+		result,
+		inputDict,
+		stdInput,
+		stdCanonical,
+		finalFormatted,
+		finalSingleLine,
+		fallbackLabel,
+		basis,
+		country,
+		requestedStandard,
+		allowOSMStandardization,
+		sourceTextDisagreement,
+		recordSource,
+		projectionIssues,
+		registerPostcode,
+		rankerDecision,
+	} = params
+
+	const unmutatedFormattingChanges: FormattingChange[] = stdInput.changes.map((change) => ({
+		field: change.field,
+		from: change.before,
+		to: change.after,
+		reason: change.reason,
+	}))
+
+	const formattedInputFields = new Set<ComponentTag>(stdInput.changes.map((change) => change.field))
+	const unmutatedProvenance: Partial<Record<ComponentTag, FieldProvenanceKind>> = {}
+
+	for (const tag of Object.keys(stdInput.components) as ComponentTag[]) {
+		unmutatedProvenance[tag] = formattedInputFields.has(tag) ? "formatted" : "input"
+	}
+
+	const unmutatedLines = stdInput.lines.length ? stdInput.lines : fallbackLabel ? [fallbackLabel] : []
+	const unmutatedFormatted = stdInput.formatted.trim() ? stdInput.formatted : fallbackLabel
+	const unmutatedSingleLine = stdInput.singleLine.trim() ? stdInput.singleLine : fallbackLabel
+	const statedPostcode = inputDict.postcode?.trim() ?? ""
+
+	const postcodeIssue: StandardizedProjectionIssue = {
+		code: "postcode_unfollowed",
+		field: "postcode",
+		message: `Stated postcode "${statedPostcode}" disagreed with matched register postcode "${registerPostcode}" and was preserved un-mutated.`,
+	}
+
+	const suggestions = buildStandardizedSuggestions({
+		result,
+		action: StandardizationAction.Confirm,
+		inputDict,
+		country,
+		requestedStandard,
+		allowOSM: allowOSMStandardization,
+		rankerDecision: rankerDecision ?? null,
+		proposed: {
+			label: finalSingleLine,
+			formatted: finalFormatted,
+			components: stdCanonical.components,
+			basis,
+			reason: "postcode_unfollowed",
+			source: recordSource.source,
+		},
+	})
+
+	return {
+		action: StandardizationAction.Confirm,
+		basis,
+		components: stdInput.components,
+		formatted: unmutatedFormatted,
+		single_line: unmutatedSingleLine,
+		lines: unmutatedLines,
+		standard: stdInput.resolvedStandard,
+		field_provenance: unmutatedProvenance,
+		corrections: [],
+		formatting_changes: unmutatedFormattingChanges,
+		issues: [...stdInput.issues, ...projectionIssues, postcodeIssue],
+		source_text_disagreement: sourceTextDisagreement,
+		record_source: recordSource,
+		...(suggestions.length ? { suggestions } : {}),
+	}
+}

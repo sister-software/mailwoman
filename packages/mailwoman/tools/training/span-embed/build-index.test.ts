@@ -27,6 +27,7 @@ import {
 	buildSpanEmbedRaBitQIndex,
 	DEFAULT_SPAN_INDEX_BIT_DEPTH,
 	loadScopedWOFCandidates,
+	openCountryRBQ1Directory,
 	parseSpanIndexScope,
 	SPAN_EMBED_NORMALIZER_VERSION,
 } from "#tools/training/span-embed/rabitq-index"
@@ -388,5 +389,53 @@ describe("span-embed RBQ1 index builder", () => {
 		expect(globalReport.bitDepth).toBe(4)
 		expect(globalReport.recordCount).toBe(4)
 		expect(globalReport.scope).toBe("global-places")
+
+		// CLI supports per-country `<cc>.rbq1` output readable via `openCountryRBQ1Directory`.
+		const byCountryDir = scratch.path("by-country")
+
+		await runFile(process.execPath, [
+			script,
+			"--model",
+			modelPath,
+			"--candidate-db",
+			candidateDBPath.toString(),
+			"--scope",
+			"by-country",
+			"--countries",
+			"US,FR",
+			"--max-per-country",
+			"2",
+			"--out",
+			byCountryDir.toString(),
+		])
+
+		const opened = await openCountryRBQ1Directory({
+			dirPath: byCountryDir,
+			mwn1Bytes,
+			wasmBytes,
+			resolveHit: (country, hit) => ({
+				recordID: hit.recordID,
+				id: `wof:${hit.recordID}`,
+				name: `${country}:${hit.recordID}`,
+				countryCode: country,
+				placetype: "locality",
+				embedCosine: hit.score,
+			}),
+		})
+
+		try {
+			expect(opened.manifest.totalCountries).toBe(2)
+			expect(opened.manifest.entries["US"]?.recordCount).toBe(2)
+			expect(opened.manifest.entries["FR"]?.recordCount).toBe(1)
+			expect(opened.manifest.entries["JP"]).toBeUndefined()
+			expect(opened.manifest.maxBlobBytes).toBeLessThan(2 * 1024 * 1024)
+
+			const usBlob = await opened.retriever.loadScopeBlob("US:pc:98052")
+
+			expect(usBlob).not.toBeNull()
+			expect(await opened.retriever.loadScopeBlob("JP:global")).toBeNull()
+		} finally {
+			await opened.release()
+		}
 	})
 })
