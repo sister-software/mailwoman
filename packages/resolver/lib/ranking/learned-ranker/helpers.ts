@@ -79,7 +79,7 @@ export function foldForRankerComparison(text: string): string {
 /**
  * Normalizes a postcode string for exact equality and same-postcode counts.
  */
-export function normalizePostcodeToken(raw: string | null | undefined): string | null {
+export function rankerPostcodeKey(raw: string | null | undefined): string | null {
 	if (raw == null) return null
 
 	const cleaned = raw

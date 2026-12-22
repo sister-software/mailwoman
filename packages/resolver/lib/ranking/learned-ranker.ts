@@ -18,8 +18,8 @@ import {
 	clampUnit,
 	foldForRankerComparison,
 	normalizeEmbedCosine,
-	normalizePostcodeToken,
 	RANKER_SCRIPT_PATTERNS,
+	rankerPostcodeKey,
 	roundEmbedDelta,
 } from "#ranking/learned-ranker/helpers"
 
@@ -682,7 +682,7 @@ function summarizeCandidateListStats(candidates: readonly RankerCandidateInput[]
 	const postcodeCounts = new Map<string, number>()
 
 	for (const cand of candidates) {
-		const pc = normalizePostcodeToken(cand.postcode)
+		const pc = rankerPostcodeKey(cand.postcode)
 
 		if (pc) {
 			postcodeCounts.set(pc, (postcodeCounts.get(pc) ?? 0) + 1)
@@ -725,7 +725,7 @@ function buildCandidateFeatureRow(cand: RankerCandidateInput, index: number, ctx
 	const bestOtherScore = stats.count > 1 ? bestOtherValue(stats.numericScores, index) : Number.NEGATIVE_INFINITY
 	const scoreGapToSecond = stats.count > 1 && Number.isFinite(bestOtherScore) ? baseScore - bestOtherScore : 0
 
-	const candPostcode = normalizePostcodeToken(cand.postcode)
+	const candPostcode = rankerPostcodeKey(cand.postcode)
 	const samePostcodeRaw = candPostcode ? (stats.postcodeCounts.get(candPostcode) ?? 1) : 0
 	const samePostcodeNorm = Math.min(samePostcodeRaw, MAX_SAME_POSTCODE_COUNT) / MAX_SAME_POSTCODE_COUNT
 
@@ -853,7 +853,7 @@ export function extractRankerFeatureMatrix(
 	const foldedQuery = foldForRankerComparison(query.text)
 	const queryScript = query.script?.trim() || detectRankerScript(query.text)
 	const queryCountry = query.countryScope?.trim().toUpperCase() || null
-	const queryPostcode = normalizePostcodeToken(query.postcode)
+	const queryPostcode = rankerPostcodeKey(query.postcode)
 	const layout = keyboardLayoutForLocale(query.locale ?? queryCountry ?? undefined)
 
 	const querySkel = query.isStreet
