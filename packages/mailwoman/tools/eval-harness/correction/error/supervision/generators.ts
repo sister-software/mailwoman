@@ -9,7 +9,7 @@
 import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { mulberry32 } from "@mailwoman/core/math/random"
 import { segmentByteUnits, type ByteUnit } from "@mailwoman/neural/input/byte-units"
-import { CORRUPTION_CLASSES, CorruptionClass } from "@mailwoman/neural/mwn1/corruption"
+import { CORRUPTION_CLASS_NAMES, CorruptionClass } from "@mailwoman/neural/mwn1/corruption"
 
 import {
 	alignCorruptionTokenLabels,
@@ -530,7 +530,10 @@ export function generateDeterministicCorruptions(
 	const seenRecordKeys = new Set<string>()
 	const recordsByPerturbation: Record<string, number> = {}
 
-	const classTokenCounts = Object.fromEntries(CORRUPTION_CLASSES.map((c) => [c, 0])) as Record<CorruptionClass, number>
+	const classTokenCounts = Object.fromEntries(CORRUPTION_CLASS_NAMES.map((c) => [c, 0])) as Record<
+		CorruptionClass,
+		number
+	>
 
 	const errorClassRecordCounts: Record<string, number> = {
 		[CorruptionClass.TypoEdit1]: 0,

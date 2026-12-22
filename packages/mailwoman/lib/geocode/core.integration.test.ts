@@ -30,6 +30,12 @@ import {
 	STREET_TABLE_DDL,
 	type StreetTableDatabase,
 } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
+import {
+	LEARNED_RANKER_ARTIFACT_VERSION,
+	LEARNED_RANKER_FEATURE_NAMES,
+	LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
+	type LearnedCandidateRankerArtifact,
+} from "@mailwoman/resolver/ranking/learned-ranker"
 import { createWOFResolver } from "@mailwoman/resolver/resolve"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"
@@ -903,6 +909,59 @@ describe("geocodeAddress intersection resolution through synthetic streets.db", 
 			expect(std.field_provenance.postcode).toBe("enriched")
 			expect(std.field_provenance.house_number).toBe("verified")
 			expect(std.field_provenance.street).toBe(redmondCase.expectedStreetCorrection ? "corrected" : "verified")
+		}
+
+		// All 4 corroborated Redmond `address_point` FIX cases must stay `FIX` even with an abstaining WOF ranker.
+		const abstainingWOFArtifact: LearnedCandidateRankerArtifact = {
+			version: LEARNED_RANKER_ARTIFACT_VERSION,
+			featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
+			featureNames: [...LEARNED_RANKER_FEATURE_NAMES],
+			model: {
+				base: 0,
+				lr: 1,
+				trees: [{ f: 0, thr: 0.5, lo: { leaf: -3 }, hi: { leaf: 4 } }],
+			},
+			calibrator: { xs: [0, 0.5, 1], ys: [0, 0.6, 0.99] },
+			fixThreshold: 0.85,
+			confirmThreshold: 0.4,
+			provenance: {
+				trainedAt: "2026-12-22T00:00:00.000Z",
+				trainSplitSHA256: "a".repeat(64),
+				calibrationSplitSHA256: "b".repeat(64),
+				trainQueryCount: 10,
+				trainRowCount: 30,
+				calibrationQueryCount: 10,
+				retrieverVersion: null,
+				quantizationMode: "none",
+				zeroODbLAttested: true,
+				excludedSources: ["openstreetmap"],
+				calibrationECE: 0.01,
+				calibrationBrier: 0.01,
+				lockedPrecisionAtFixThreshold: 0.99,
+				targetFixPrecision: 0.98,
+			},
+		}
+
+		for (const redmondCase of redmondStandardizedCases) {
+			const learnedGeocoded = GeocodeResultSchema.parse(
+				await geocodeAddress(redmondCase.input, {
+					classifier,
+					resolver,
+					databases: () => ({ addressPoints }),
+					placeCountry: "none",
+					includeStandardized: true,
+					postalStandard: "usps-pub28",
+					learnedRanker: true,
+					learnedRankerArtifact: abstainingWOFArtifact,
+				})
+			)
+
+			expect(learnedGeocoded.resolution_tier, redmondCase.input).toBe("address_point")
+			expect(learnedGeocoded.standardized?.action, redmondCase.input).toBe("FIX")
+
+			expect(learnedGeocoded.standardized?.formatted, redmondCase.input).toBe(
+				"15860 NE ONE MICROSOFT WAY\nREDMOND WA  98052"
+			)
 		}
 
 		const redmondTypo = GeocodeResultSchema.parse(await run("15860 NE ONE MICROWSOFT WAY\nREDMUND WA"))

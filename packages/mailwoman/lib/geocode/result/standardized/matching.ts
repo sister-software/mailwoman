@@ -9,6 +9,7 @@
 import type { ComponentDict } from "@mailwoman/codex/address/render"
 import { type PostalStandard, standardizeComponents } from "@mailwoman/codex/address/standardize"
 import type { ComponentTag } from "@mailwoman/codex/component"
+import { OFFICIAL_LANGUAGES } from "@mailwoman/codex/country/official-languages"
 import { POSTCODE_PREFIX_RECORDS } from "@mailwoman/codex/labels/postcode/documented-forms"
 import { foldLatinNonNFKD } from "@mailwoman/codex/names/script-folds"
 import { walkNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
@@ -32,11 +33,13 @@ import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/st
 import {
 	normalizeLocalityForKey,
 	normalizeStreetForKeyLocale,
+	parseStreetLocale,
 	splitStreetEdgeDirectionals,
 	streetKeyRulesOf,
 	streetKeyVariants,
 	streetLocaleForSurface,
 	stripArrondissement,
+	type StreetLocale,
 } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 
 /**
@@ -92,6 +95,41 @@ const MUNICIPAL_TRAILING_FORM = /\s+(?:city|town|village|borough|township|munici
 const MIN_ADMIN_FUZZY_TYPO_LENGTH = 5
 const MAX_POSTCODE_PREFIX_STRIP_PASSES = 4
 const STREET_PAREN_QUALIFIER_RE = /\s*\([A-Za-z0-9.\s/-]{1,8}\)\s*$/u
+const GERMAN_STR_ABBREV_RE = /(^|\p{L})str\.(?=$|[\s,-])/giu
+const GERMAN_GASSE_ABBREV_RE = /(^|\p{L})g\.(?=$|[\s,-])/giu
+const GERMAN_PLATZ_ABBREV_RE = /(^|\p{L})pl\.(?=$|[\s,-])/giu
+
+function foldStreetEquivalenceKey(raw: string, country: string, baseLocale: StreetLocale): string {
+	const official = OFFICIAL_LANGUAGES[country.trim().toUpperCase()]?.official ?? []
+	const hasGerman = official.includes("de")
+
+	const hasDanishOrNorwegian =
+		official.includes("da") || official.includes("no") || official.includes("nb") || official.includes("nn")
+
+	let surface = foldLatinNonNFKD(raw).replace(STREET_PAREN_QUALIFIER_RE, "").trim()
+
+	if (hasGerman) {
+		surface = surface
+			.replaceAll(GERMAN_STR_ABBREV_RE, "$1strasse")
+			.replaceAll(GERMAN_GASSE_ABBREV_RE, "$1gasse")
+			.replaceAll(GERMAN_PLATZ_ABBREV_RE, "$1platz")
+	}
+
+	const locale = hasGerman ? parseStreetLocale("de") : streetLocaleForSurface(surface, baseLocale)
+	let key: string = normalizeStreetForKeyLocale(surface, locale)
+
+	if (hasGerman) {
+		// Unify German compound boundary contractions such as `Mertenstrasse` and `Mertensstraße`.
+		key = key.replaceAll(/s+strasse(?=$|\s)/gu, "strasse")
+	}
+
+	if (hasDanishOrNorwegian) {
+		// Unify Danish and Norwegian historical `aa` with modern `å` (NFKD-folded to `a`).
+		key = key.replaceAll("aa", "a")
+	}
+
+	return key
+}
 
 const REPETITION_ABBREV_MAP: Readonly<Record<string, string>> = {
 	b: "bis",
@@ -536,6 +574,11 @@ export function fieldsSemanticallyDiffer(
 			const rightKey = normalizeStreetForKeyLocale(cleanCanon, rightLocale)
 
 			if (leftKey && rightKey && leftKey === rightKey) return false
+
+			const leftEqKey = foldStreetEquivalenceKey(inputValue, country, baseLocale)
+			const rightEqKey = foldStreetEquivalenceKey(canonicalValue, country, baseLocale)
+
+			if (leftEqKey && rightEqKey && leftEqKey === rightEqKey) return false
 
 			if (apMeta?.street_match === "directional-relaxed") {
 				if (leftKey && rightKey && isDirectionalReorderOnly(leftKey, rightKey)) {

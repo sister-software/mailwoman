@@ -8,18 +8,27 @@
  */
 
 import { sha256Hex } from "@mailwoman/core/crypto/hash"
+import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
+import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { isoSecondsUTC } from "@mailwoman/core/utils"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { segmentByteUnits } from "@mailwoman/neural/input/byte-units"
 import { readMWN1 } from "@mailwoman/neural/mwn1/corruption"
-import { buildRaBitQIndex, openRaBitQIndex } from "@mailwoman/neural/rabitq/codec"
+import { buildRaBitQIndex, openRaBitQIndex, type RaBitQSearchHit } from "@mailwoman/neural/rabitq/codec"
 import { compareRaBitQQuantization, type RaBitQComparisonReport } from "@mailwoman/neural/rabitq/compare"
 import type { RaBitQBitDepth, RaBitQExpectedBinding, RaBitQHeader } from "@mailwoman/neural/rabitq/format"
 import { createRaBitQRotation, type RaBitQRotation } from "@mailwoman/neural/rabitq/rotation"
 import { WebNeuralWASMRunner, type WebNeuralWASMInstance } from "@mailwoman/neural/web/wasm-runner"
 import { openBuiltClient } from "@mailwoman/sqlite/sealed"
-import type { PathBuilderLike } from "path-ts"
+import { PathBuilder, type PathBuilderLike } from "path-ts"
 
+import {
+	DEFAULT_MAX_COUNTRY_RBQ1_BYTES,
+	ScopedRBQ1IndexMap,
+	type CountryRBQ1DirectoryManifest,
+	type CountryRBQ1IndexEntry,
+	type LearnedSpanRetrievalCandidate,
+} from "#geocode/correction/learned-routing"
 import type { CandidateDBSchema } from "#tools/training/span-embed/pairs/extract"
 
 /**
@@ -37,6 +46,11 @@ export const DEFAULT_SPAN_INDEX_BIT_DEPTH: RaBitQBitDepth = 8
  */
 export const DEFAULT_SPAN_INDEX_MAX_WOF = 200_000
 
+/**
+ * Default maximum WOF places per country `RBQ1` file so each `int8` blob stays `< 2 MiB`.
+ */
+export const DEFAULT_MAX_RECORDS_PER_COUNTRY_INDEX = 12_000
+
 const PROMINENT_WOF_PLACETYPES = new Set([
 	"locality",
 	"region",
@@ -49,20 +63,25 @@ const PROMINENT_WOF_PLACETYPES = new Set([
 ])
 
 /**
- * Parsed scope selector for building scoped `RBQ1` indexes (`global-places` or `country:<CC>`).
+ * Parsed scope selector for building scoped `RBQ1` indexes.
  */
 export type SpanIndexScope =
 	| { readonly kind: "global-places"; readonly label: "global-places" }
 	| { readonly kind: "country"; readonly country: string; readonly label: string }
+	| { readonly kind: "by-country"; readonly label: "by-country" }
 
 /**
- * Parses a CLI `--scope` selector (`global-places` or `country:<ISO2>`).
+ * Parses a CLI `--scope` selector (`global-places`, `country:<ISO2>`, or `by-country`).
  */
 export function parseSpanIndexScope(raw: string): SpanIndexScope {
 	const trimmed = raw.trim()
 
 	if (trimmed === "global-places") {
 		return { kind: "global-places", label: "global-places" }
+	}
+
+	if (trimmed === "by-country") {
+		return { kind: "by-country", label: "by-country" }
 	}
 
 	const countryMatch = /^country:([A-Za-z]{2})$/u.exec(trimmed)
@@ -73,7 +92,9 @@ export function parseSpanIndexScope(raw: string): SpanIndexScope {
 		return { kind: "country", country, label: `country:${country}` }
 	}
 
-	throw new Error(`unsupported --scope "${raw}"; expected "global-places" or "country:<ISO2>" (for example country:US)`)
+	throw new Error(
+		`unsupported --scope "${raw}"; expected "global-places", "country:<ISO2>" (for example country:US), or "by-country"`
+	)
 }
 
 /**
@@ -367,5 +388,275 @@ export async function buildSpanEmbedRaBitQIndex(opts: BuildSpanIndexOptions): Pr
 				rabitq: comparison.rabitq,
 			},
 		},
+	}
+}
+
+/**
+ * Loads prominent zero-ODbL WOF places from `candidate.db` grouped by ISO 3166-1 alpha-2 country code.
+ */
+export async function loadByCountryWOFCandidates(opts: {
+	readonly candidateDBPath: PathBuilderLike
+	readonly countries?: readonly string[] | null
+	readonly maxPerCountry?: number
+}): Promise<Map<string, SpanIndexCandidate[]>> {
+	const maxPerCountry = opts.maxPerCountry ?? DEFAULT_MAX_RECORDS_PER_COUNTRY_INDEX
+	const out = new Map<string, SpanIndexCandidate[]>()
+
+	if (maxPerCountry <= 0) return out
+
+	using db = await openBuiltClient<CandidateDBSchema>(opts.candidateDBPath)
+
+	const [countries, placetypes] = await Promise.all([
+		db.selectFrom("country_codes").select(["id", "code"]).execute(),
+		db.selectFrom("placetype_codes").select(["id", "placetype"]).execute(),
+	])
+
+	const placetypeByID = new Map(placetypes.map((p) => [p.id, p.placetype]))
+
+	const targetPlacetypeIDs = [...placetypeByID.entries()]
+		.filter(([, pt]) => PROMINENT_WOF_PLACETYPES.has(pt))
+		.map(([id]) => id)
+
+	if (!targetPlacetypeIDs.length) return out
+
+	const filterSet = opts.countries?.length ? new Set(opts.countries.map((cc) => cc.trim().toUpperCase())) : null
+
+	for (const countryRow of countries) {
+		const cc = countryRow.code.trim().toUpperCase()
+
+		if (!/^[A-Z]{2}$/u.test(cc) || cc === "ZZ") continue
+
+		if (filterSet && !filterSet.has(cc)) continue
+
+		const rows = await db
+			.selectFrom("candidate")
+			.select(["spr_id", "name", "country_id", "placetype_id", "is_primary", "population"])
+			.where("placetype_id", "in", targetPlacetypeIDs)
+			.where("is_primary", "=", 1)
+			.where("country_id", "=", countryRow.id)
+			.where("name", "is not", null)
+			.orderBy("population", "desc")
+			.limit(Math.ceil(maxPerCountry * 1.25))
+			.execute()
+
+		const seen = new Set<number>()
+		const bucket: SpanIndexCandidate[] = []
+
+		for (const row of rows) {
+			if (bucket.length >= maxPerCountry) break
+
+			const text = row.name?.trim()
+
+			if (!text || seen.has(row.spr_id)) continue
+
+			seen.add(row.spr_id)
+
+			bucket.push({
+				recordID: row.spr_id >>> 0,
+				text,
+				country: cc,
+				placetype: placetypeByID.get(row.placetype_id) ?? null,
+				population: row.population ?? null,
+			})
+		}
+
+		if (bucket.length) {
+			out.set(cc, bucket)
+		}
+	}
+
+	return out
+}
+
+/**
+ * Options for {@link buildByCountryRaBitQIndexes}.
+ */
+export interface BuildByCountryIndexOptions {
+	readonly mwn1Bytes: Uint8Array
+	readonly candidatesByCountry: ReadonlyMap<string, readonly SpanIndexCandidate[]>
+	readonly bitDepth?: RaBitQBitDepth
+	readonly rotationSeedPrefix?: string
+	readonly encoderVersion?: string
+	readonly normalizerVersion?: string
+	readonly maxRecordsPerCountry?: number
+	readonly wasmInstance?: WebNeuralWASMInstance
+	readonly wasmBytes?: Uint8Array
+}
+
+/**
+ * Built directory manifest and per-country `RBQ1` blobs from {@link buildByCountryRaBitQIndexes}.
+ */
+export interface BuiltByCountryRaBitQIndexes {
+	readonly manifest: CountryRBQ1DirectoryManifest
+	readonly entries: ReadonlyMap<
+		string,
+		{ readonly entry: CountryRBQ1IndexEntry; readonly blob: Uint8Array<ArrayBuffer> }
+	>
+}
+
+/**
+ * Encodes per-country candidate sets through one warm `span-embed.mwn1` WASM runner.
+ *
+ * Packs compact `< 2 MiB` per-country `int8` `RBQ1` blobs with a unified directory manifest.
+ */
+export async function buildByCountryRaBitQIndexes(
+	opts: BuildByCountryIndexOptions
+): Promise<BuiltByCountryRaBitQIndexes> {
+	const parsed = readMWN1(opts.mwn1Bytes)
+	const byteWindow = parsed.config.byteWindow
+	const dim = parsed.config.embeddingDim || parsed.config.hiddenSize
+	const encoderSHA256 = sha256Hex(opts.mwn1Bytes)
+	const encoderVersion = opts.encoderVersion ?? `span-embed:${encoderSHA256.slice(0, 16)}`
+	const normalizerVersion = opts.normalizerVersion ?? SPAN_EMBED_NORMALIZER_VERSION
+	const bitDepth: RaBitQBitDepth = opts.bitDepth ?? DEFAULT_SPAN_INDEX_BIT_DEPTH
+	const maxRecordsPerCountry = opts.maxRecordsPerCountry ?? DEFAULT_MAX_RECORDS_PER_COUNTRY_INDEX
+	const rotationSeedPrefix = opts.rotationSeedPrefix ?? `mailwoman-rabitq-${encoderVersion}`
+
+	const runner = await WebNeuralWASMRunner.fromBytes(opts.mwn1Bytes, {
+		...(opts.wasmInstance ? { wasmInstance: opts.wasmInstance } : {}),
+		...(opts.wasmBytes ? { wasmBytes: opts.wasmBytes } : {}),
+	})
+
+	const entries = new Map<string, { readonly entry: CountryRBQ1IndexEntry; readonly blob: Uint8Array<ArrayBuffer> }>()
+	const manifestEntries: Record<string, CountryRBQ1IndexEntry> = {}
+	let totalRecords = 0
+	let maxBlobBytes = 0
+
+	try {
+		const sortedCountries = [...opts.candidatesByCountry.keys()].map((cc) => cc.trim().toUpperCase()).toSorted()
+
+		for (const country of sortedCountries) {
+			const rawList = opts.candidatesByCountry.get(country) ?? opts.candidatesByCountry.get(country.toLowerCase()) ?? []
+			const capped = rawList.slice(0, maxRecordsPerCountry)
+
+			if (!capped.length) continue
+
+			const recordIDs = new Uint32Array(capped.length)
+			const vectors: Float32Array[] = []
+
+			for (let i = 0; i < capped.length; i++) {
+				const candidate = capped[i]!
+
+				recordIDs[i] = candidate.recordID >>> 0
+				const units = segmentByteUnits(candidate.text)
+
+				vectors.push(await runner.embedByteStem(units, byteWindow))
+			}
+
+			const rotationSeed = `${rotationSeedPrefix}:${country}`
+			const rotation = await createRaBitQRotation(dim, rotationSeed)
+
+			const sourceSnapshotHash = sha256Hex(stringifyJSON(capped.map((c) => ({ recordID: c.recordID, text: c.text }))))
+
+			const blob = buildRaBitQIndex({
+				recordIDs,
+				vectors,
+				rotation,
+				bitDepth,
+				encoderVersion,
+				normalizerVersion,
+				sourceSnapshotHash,
+			})
+
+			const expectedBinding: RaBitQExpectedBinding = {
+				encoderVersion,
+				normalizerVersion,
+				rotationSeedHash: rotation.seedHash,
+				bitDepth,
+				sourceSnapshotHash,
+				dim,
+			}
+
+			// Self-verify header binding immediately after packing.
+			openRaBitQIndex(blob, expectedBinding, rotation)
+
+			const entry: CountryRBQ1IndexEntry = {
+				country,
+				file: `${country.toLowerCase()}.rbq1`,
+				recordCount: capped.length,
+				blobByteLength: blob.byteLength,
+				blobSHA256: sha256Hex(blob),
+				bitDepth,
+				dim,
+				encoderVersion,
+				normalizerVersion,
+				rotationSeed,
+				rotationSeedHash: rotation.seedHash,
+				sourceSnapshotHash,
+			}
+
+			entries.set(country, { entry, blob })
+			manifestEntries[country] = entry
+			totalRecords += capped.length
+
+			if (blob.byteLength > maxBlobBytes) {
+				maxBlobBytes = blob.byteLength
+			}
+		}
+	} finally {
+		await runner.release()
+	}
+
+	const manifest: CountryRBQ1DirectoryManifest = {
+		schemaVersion: 1,
+		createdAt: isoSecondsUTC(),
+		encoderVersion,
+		encoderSHA256,
+		normalizerVersion,
+		bitDepth,
+		dim,
+		maxRecordsPerCountry,
+		totalCountries: entries.size,
+		totalRecords,
+		maxBlobBytes,
+		entries: manifestEntries,
+	}
+
+	return { manifest, entries }
+}
+
+/**
+ * Opens a per-country `RBQ1` directory (`manifest.json` + `<cc>.rbq1`) backed by `WebNeuralWASMRunner`.
+ */
+export async function openCountryRBQ1Directory(opts: {
+	readonly dirPath: PathBuilderLike
+	readonly mwn1Bytes: Uint8Array
+	readonly resolveHit: (country: string, hit: RaBitQSearchHit) => LearnedSpanRetrievalCandidate | null
+	readonly maxBlobBytes?: number
+	readonly wasmBytes?: Uint8Array
+}): Promise<{
+	readonly retriever: ScopedRBQ1IndexMap
+	readonly manifest: CountryRBQ1DirectoryManifest
+	readonly release: () => Promise<void>
+}> {
+	const dir = PathBuilder.from(opts.dirPath.toString())
+	const manifestPath = dir("manifest.json")
+	const manifest = await readLocalJSONFile<CountryRBQ1DirectoryManifest>(manifestPath)
+	const parsed = readMWN1(opts.mwn1Bytes)
+	const byteWindow = parsed.config.byteWindow
+
+	const runner = await WebNeuralWASMRunner.fromBytes(
+		opts.mwn1Bytes,
+		opts.wasmBytes ? { wasmBytes: opts.wasmBytes } : undefined
+	)
+
+	const retriever = new ScopedRBQ1IndexMap({
+		manifest,
+		embedSpan: (text) => runner.embedByteStem(segmentByteUnits(text), byteWindow),
+		loadCountryBlob: async (_country, entry) => {
+			const blobPath = dir(entry.file)
+
+			if (!(await pathExists(blobPath))) return null
+
+			return new Uint8Array(await readLocalBuffer(blobPath))
+		},
+		resolveHit: opts.resolveHit,
+		maxBlobBytes: opts.maxBlobBytes ?? DEFAULT_MAX_COUNTRY_RBQ1_BYTES,
+	})
+
+	return {
+		retriever,
+		manifest,
+		release: () => runner.release(),
 	}
 }

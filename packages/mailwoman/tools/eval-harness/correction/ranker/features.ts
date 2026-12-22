@@ -19,6 +19,7 @@ import {
 } from "@mailwoman/resolver/ranking/learned-ranker"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
+import type { LearnedSpanRetrievalCandidate } from "#geocode/correction/learned-routing"
 import type { HeadroomCaseTruth } from "#tools/eval-harness/correction/headroom/types"
 import type { CorrectionCategory, CorrectionEvalCase, ExpectedComponents } from "#tools/eval-harness/correction/schema"
 
@@ -97,11 +98,17 @@ function rankerPostcodesAgree(
 	return Boolean(a && b && a === b)
 }
 
-function candidateMatchesGold(
-	cand: GeocodeResult["candidates"][number],
-	item: CorrectionEvalCase,
-	truth: HeadroomCaseTruth
-): boolean {
+interface MatchableCandidate {
+	readonly placeID: string | null
+	readonly name: string
+	readonly placetype: string | null
+	readonly countryCode: string | null
+	readonly lat: number | null
+	readonly lon: number | null
+	readonly outsideScope?: boolean
+}
+
+function candidateMatchesGold(cand: MatchableCandidate, item: CorrectionEvalCase, truth: HeadroomCaseTruth): boolean {
 	if (item.expectAbstain) return false
 
 	if (cand.outsideScope === true) return false
@@ -117,7 +124,7 @@ function candidateMatchesGold(
 	}
 
 	const distM =
-		truth.truthLat != null && truth.truthLon != null
+		cand.lat != null && cand.lon != null && truth.truthLat != null && truth.truthLon != null
 			? haversine(cand.lat, cand.lon, truth.truthLat, truth.truthLon) * 1000
 			: null
 
@@ -176,7 +183,8 @@ export function extractCandidateListExample(
 		GeocodeResult,
 		"lat" | "lon" | "countryCode" | "locality" | "street" | "postcode" | "region" | "hierarchy" | "candidates"
 	>,
-	truth: HeadroomCaseTruth
+	truth: HeadroomCaseTruth,
+	retrievedCandidates: readonly LearnedSpanRetrievalCandidate[] = []
 ): CandidateListExample {
 	const querySpan =
 		obs.candidates[0]?.value?.trim() ||
@@ -207,8 +215,23 @@ export function extractCandidateListExample(
 			.map((entry) => entry.placeID!)
 	)
 
+	const byID = new Map<string, number>()
+	const matchable: MatchableCandidate[] = []
+
 	const candidates: RankerCandidateInput[] = obs.candidates.map((cand, idx) => {
 		const id = cand.placeID ?? `${cand.tag}:${cand.name}:${cand.countryCode ?? ""}:${idx}`
+
+		byID.set(id, idx)
+
+		matchable.push({
+			placeID: cand.placeID,
+			name: cand.name,
+			placetype: cand.placetype,
+			countryCode: cand.countryCode,
+			lat: cand.lat,
+			lon: cand.lon,
+			...(cand.outsideScope ? { outsideScope: true } : {}),
+		})
 
 		const inWinnerHierarchy = cand.placeID != null && winningHierarchyIDs.has(cand.placeID)
 
@@ -244,10 +267,54 @@ export function extractCandidateListExample(
 		}
 	})
 
+	// Merge neural span-retrieval hits with the same semantics as `buildRankerCandidatesFromResult`
+	// so train, calibration, dev, and serving share identical candidate features.
+	for (const hit of retrievedCandidates) {
+		const existingIdx = byID.get(hit.id)
+
+		if (existingIdx != null) {
+			const existing = candidates[existingIdx]!
+
+			candidates[existingIdx] = {
+				...existing,
+				embedCosine: hit.embedCosine,
+				...(hit.postcode != null ? { postcode: hit.postcode } : {}),
+				...(hit.population != null ? { population: hit.population } : {}),
+				...(hit.lat != null ? { lat: hit.lat } : {}),
+				...(hit.lon != null ? { lon: hit.lon } : {}),
+			}
+		} else {
+			byID.set(hit.id, candidates.length)
+
+			matchable.push({
+				placeID: hit.id,
+				name: hit.name,
+				placetype: hit.placetype ?? null,
+				countryCode: hit.countryCode ?? null,
+				lat: hit.lat ?? null,
+				lon: hit.lon ?? null,
+			})
+
+			candidates.push({
+				id: hit.id,
+				name: hit.name,
+				placetype: hit.placetype ?? null,
+				countryCode: hit.countryCode ?? null,
+				baseScore: null,
+				population: hit.population ?? null,
+				postcode: hit.postcode ?? null,
+				lat: hit.lat ?? null,
+				lon: hit.lon ?? null,
+				embedCosine: hit.embedCosine,
+				fuzzyMatch: true,
+			})
+		}
+	}
+
 	const positiveCandidateIndices: number[] = []
 
-	for (let i = 0; i < obs.candidates.length; i++) {
-		if (candidateMatchesGold(obs.candidates[i]!, item, truth)) {
+	for (let i = 0; i < matchable.length; i++) {
+		if (candidateMatchesGold(matchable[i]!, item, truth)) {
 			positiveCandidateIndices.push(i)
 		}
 	}
@@ -256,7 +323,7 @@ export function extractCandidateListExample(
 
 	const deterministicTop1Correct = item.expectAbstain
 		? obs.lat == null || obs.lon == null
-		: positiveCandidateIndices.includes(0)
+		: obs.candidates.length > 0 && positiveCandidateIndices.includes(0)
 
 	const anyTopKCorrect = item.expectAbstain ? true : positiveCandidateIndices.length > 0
 

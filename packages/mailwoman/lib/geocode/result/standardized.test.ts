@@ -1296,4 +1296,256 @@ describe("buildStandardizedProjection", () => {
 		expect(strictProjection.suggestions?.[1]?.marginToTop).toBeCloseTo(0.5, 4)
 		expect(resultUsesOSMSource({ standardized: strictProjection })).toBe(false)
 	})
+
+	it("demotes postcode_unfollowed to CONFIRM with register suggestion without mutating caller components while keeping postcode_edit1_recovered as FIX", () => {
+		const wiRecord: AddressPointRecord = {
+			streetRaw: "Blanchard St",
+			number: "6840",
+			unit: null,
+			postcode: "53213",
+			locality: "WAUWATOSA",
+			region: "WI",
+			names: [{ level: "locality", form: "postal", value: "WAUWATOSA" }],
+			adminCode: null,
+			authority: "co.milwaukee.wi.us",
+			source: "usgov-nad",
+			license: "LicenseRef-USGov-Public-Domain",
+			sourceRecordID: "NAD-6840",
+			sourceTextDisagreement: false,
+		}
+
+		// postcode_unfollowed -> CONFIRM, caller postcode preserved, register postcode in suggestions[].
+		const unfollowedTree = makeResolvedTree({
+			raw: "6840 Blanchard St, Wauwatosa, WI 53299",
+			houseNumber: "6840",
+			street: "Blanchard St",
+			locality: "Wauwatosa",
+			region: "WI",
+			postcode: "53299",
+			country: "US",
+			apMeta: {
+				lat: 43.0512,
+				lon: -88.005,
+				source: "usgov-nad",
+				release: "2026-12-21",
+				matched_number: "6840",
+				number_match: "written",
+				matched_street: "blanchard street",
+				street_match: "written",
+				postcode_match: "unfollowed",
+				record: wiRecord,
+			},
+		})
+
+		const unfollowedStd = extractGeocodeResult(unfollowedTree.raw, unfollowedTree, {
+			includeStandardized: true,
+			postalStandard: "usps-pub28",
+		}).standardized!
+
+		expect(unfollowedStd.action).toBe("CONFIRM")
+		expect(unfollowedStd.components.postcode).toBe("53299")
+		expect(unfollowedStd.formatted).toContain("53299")
+		expect(unfollowedStd.corrections).toEqual([])
+		expect(unfollowedStd.issues.some((issue) => issue.code === "postcode_unfollowed")).toBe(true)
+
+		expect(unfollowedStd.suggestions?.[0]).toMatchObject({
+			reason: "postcode_unfollowed",
+			basis: "address_point",
+			source: "usgov-nad",
+			components: expect.objectContaining({ postcode: "53213" }),
+		})
+
+		// Corroborated 1-edit postcode typo (`53231` -> `53213`) stays automatic FIX.
+		const edit1Tree = makeResolvedTree({
+			raw: "6840 Blanchard St, Wauwatosa, WI 53231",
+			houseNumber: "6840",
+			street: "Blanchard St",
+			locality: "Wauwatosa",
+			region: "WI",
+			postcode: "53231",
+			country: "US",
+			apMeta: {
+				lat: 43.0512,
+				lon: -88.005,
+				source: "usgov-nad",
+				release: "2026-12-21",
+				matched_number: "6840",
+				number_match: "written",
+				matched_street: "blanchard street",
+				street_match: "written",
+				postcode_match: "edit1",
+				record: wiRecord,
+			},
+		})
+
+		const edit1Std = extractGeocodeResult(edit1Tree.raw, edit1Tree, {
+			includeStandardized: true,
+			postalStandard: "usps-pub28",
+		}).standardized!
+
+		expect(edit1Std.action).toBe("FIX")
+		expect(edit1Std.components.postcode).toBe("53213")
+
+		expect(edit1Std.corrections).toContainEqual(
+			expect.objectContaining({
+				field: "postcode",
+				from: "53231",
+				to: "53213",
+				kind: "semantic",
+				reason: "postcode_edit1_recovered",
+			})
+		)
+	})
+
+	it("treats Danish/Norwegian aa/å, German/Austrian/Swiss ss/ß, and g./str./pl. abbreviations as formatting-only ACCEPT", () => {
+		const cases = [
+			{
+				label: "DK aa <-> å",
+				country: "DK",
+				inputStreet: "Dalsgaardsvej",
+				canonStreet: "Dalsgårdsvej",
+				locality: "Aalborg",
+				postcode: "9000",
+				streetMatch: "fuzzy-edit1",
+			},
+			{
+				label: "NO aa <-> å",
+				country: "NO",
+				inputStreet: "Aasveien",
+				canonStreet: "Åsveien",
+				locality: "Oslo",
+				postcode: "0150",
+				streetMatch: "fuzzy-edit1",
+			},
+			{
+				label: "DE ss <-> sß compound contraction",
+				country: "DE",
+				inputStreet: "Mertenstrasse",
+				canonStreet: "Mertensstraße",
+				locality: "Köln",
+				postcode: "50667",
+				streetMatch: "fuzzy-edit1",
+			},
+			{
+				label: "CH Strasse <-> Straße",
+				country: "CH",
+				inputStreet: "Bahnhofstrasse",
+				canonStreet: "Bahnhofstraße",
+				locality: "Zürich",
+				postcode: "8001",
+				streetMatch: "written",
+			},
+			{
+				label: "AT g. <-> gasse",
+				country: "AT",
+				inputStreet: "Geßlg.",
+				canonStreet: "Geßlgasse",
+				locality: "Wien",
+				postcode: "1230",
+				streetMatch: "fuzzy-edit1",
+			},
+			{
+				label: "DE str. <-> straße",
+				country: "DE",
+				inputStreet: "Hauptstr.",
+				canonStreet: "Hauptstraße",
+				locality: "Berlin",
+				postcode: "10115",
+				streetMatch: "written",
+			},
+			{
+				label: "AT pl. <-> platz",
+				country: "AT",
+				inputStreet: "Stephanspl.",
+				canonStreet: "Stephansplatz",
+				locality: "Wien",
+				postcode: "1010",
+				streetMatch: "fuzzy-edit1",
+			},
+		] as const
+
+		for (const item of cases) {
+			const record: AddressPointRecord = {
+				streetRaw: item.canonStreet,
+				number: "12",
+				unit: null,
+				postcode: item.postcode,
+				locality: item.locality,
+				names: [{ level: "locality", form: "written", value: item.locality }],
+				adminCode: null,
+				authority: null,
+				source: `register:${item.country.toLowerCase()}`,
+				license: "CC0-1.0",
+				sourceRecordID: `${item.country}-12`,
+				sourceTextDisagreement: false,
+			}
+
+			const tree = makeResolvedTree({
+				raw: `${item.inputStreet} 12, ${item.postcode} ${item.locality}`,
+				houseNumber: "12",
+				street: item.inputStreet,
+				locality: item.locality,
+				postcode: item.postcode,
+				country: item.country,
+				apMeta: {
+					lat: 48.2,
+					lon: 16.3,
+					source: record.source,
+					release: "2026-12-22",
+					matched_number: "12",
+					number_match: "written",
+					matched_street: item.canonStreet.toLowerCase(),
+					street_match: item.streetMatch,
+					record,
+				},
+			})
+
+			const std = extractGeocodeResult(tree.raw, tree, { includeStandardized: true }).standardized!
+
+			expect(std.action, item.label).toBe("ACCEPT")
+			expect(std.corrections, item.label).toEqual([])
+		}
+	})
+
+	it("keeps pure omitted-postcode enrichment distinct from semantic edits", () => {
+		const raw = "15860 NE One Microsoft Way, Redmond, WA"
+
+		const tree = makeResolvedTree({
+			raw,
+			houseNumber: "15860",
+			street: "NE One Microsoft Way",
+			locality: "Redmond",
+			region: "WA",
+			country: "US",
+			apMeta: {
+				lat: 47.640115,
+				lon: -122.128886,
+				source: "usgov-nad",
+				release: "2026-12-21",
+				matched_number: "15860",
+				number_match: "written",
+				matched_street: "northeast one microsoft way",
+				street_match: "written",
+				record: REDMOND_RECORD,
+			},
+		})
+
+		const std = extractGeocodeResult(raw, tree, {
+			includeStandardized: true,
+			postalStandard: "usps-pub28",
+		}).standardized!
+
+		expect(std.corrections).toHaveLength(1)
+
+		expect(std.corrections[0]).toMatchObject({
+			field: "postcode",
+			from: null,
+			to: "98052",
+			kind: "enrichment",
+			reason: "register_postcode_enrichment",
+		})
+
+		expect(std.corrections.filter((c) => c.kind === "semantic")).toEqual([])
+		expect(std.field_provenance.postcode).toBe("enriched")
+	})
 })

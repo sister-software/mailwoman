@@ -13,6 +13,7 @@ import {
 	evaluateCheckpoint3,
 	evaluateCleanErrorBoundsByScript,
 	evaluateHardNegativePanel,
+	evaluatePerScriptPromotionVerdicts,
 	type Checkpoint3HardNegativeQuery,
 	type Checkpoint3PairedQueryResult,
 } from "#tools/eval-harness/correction/checkpoint3"
@@ -342,5 +343,142 @@ describe("correction/checkpoint3 confirmation evaluator", () => {
 		expect(receipt.rankerVetoSummary.hardInvariantBlocks).toBe(1)
 		expect(receipt.rankerVetoSummary.byReason).toEqual({ downgraded_fix_to_abstain: 1 })
 		expect(receipt.rankerVetoSummary.byScript).toEqual({ Latin: 1 })
+
+		const greekRow = receipt.perScriptPromotion.find((entry) => entry.script === "Greek")
+
+		expect(greekRow?.hardNegativeSupportMissing).toBe(true)
+		expect(greekRow?.hardNegativeQueryCount).toBe(0)
+	})
+
+	it("fails blanket refusal (0 FIXes) in both evaluateHardNegativePanel and evaluatePerScriptPromotionVerdicts even when ACCEPT/CONFIRM pass", () => {
+		const acceptAndConfirmOnlyPanel: Checkpoint3HardNegativeQuery[] = [
+			...Array.from({ length: 100 }, (_, i) => ({
+				queryID: `neg:${i}`,
+				script: "Latin",
+				isHardNegative: true,
+				action: "ABSTAIN" as const,
+				correct: true,
+			})),
+			...Array.from({ length: 30 }, (_, i) => ({
+				queryID: `pos-accept:${i}`,
+				script: "Latin",
+				isHardNegative: false,
+				action: "ACCEPT" as const,
+				correct: true,
+			})),
+			...Array.from({ length: 20 }, (_, i) => ({
+				queryID: `pos-confirm:${i}`,
+				script: "Latin",
+				isHardNegative: false,
+				action: "CONFIRM" as const,
+				correct: true,
+			})),
+		]
+
+		const hnSummary = evaluateHardNegativePanel(acceptAndConfirmOnlyPanel)
+
+		expect(hnSummary.positiveCorrectFixCount).toBe(0)
+		expect(hnSummary.positiveConfirmCorrectCount).toBe(20)
+		expect(hnSummary.positiveRecall).toBe(0)
+		expect(hnSummary.blanketRefusalDetected).toBe(true)
+		expect(hnSummary.verdict).toBe(Checkpoint3Verdict.Fail)
+
+		// Per-script promotion refuses a script with 0 FIXes even with >= 1,497 clean clusters.
+		const zeroFixPaired: Checkpoint3PairedQueryResult[] = [
+			...makeCleanBatch("Latin", CHECKPOINT3_MIN_CLEAN_CLUSTERS, 0),
+			...Array.from({ length: 40 }, (_, idx) => ({
+				caseID: `messy-confirm:${idx}`,
+				entityGroupID: `messy-cluster:${idx}`,
+				script: "Latin",
+				category: CorrectionCategory.MixedError,
+				needsCorrection: true,
+				deterministic: { action: "FIX" as const, correct: true, cleanErroneousSemanticFix: false, latencyMs: 3 },
+				learned: {
+					action: "CONFIRM" as const,
+					correct: true,
+					cleanErroneousSemanticFix: false,
+					invokedFallback: true,
+					latencyMs: 4,
+				},
+			})),
+		]
+
+		const cleanErrorByScript = evaluateCleanErrorBoundsByScript(zeroFixPaired)
+
+		const zeroFixPromo = evaluatePerScriptPromotionVerdicts({
+			pairedResults: zeroFixPaired,
+			cleanErrorByScript,
+			hardNegativeQueries: acceptAndConfirmOnlyPanel,
+			globalHardNegative: hnSummary,
+			exactPathQueriesChecked: CHECKPOINT3_MIN_CLEAN_CLUSTERS,
+			zeroOverheadVerified: true,
+		})
+
+		expect(zeroFixPromo.promotedScripts).toEqual([])
+		expect(zeroFixPromo.heldScripts).toEqual(["Latin"])
+		expect(zeroFixPromo.perScriptPromotion[0]?.fixPrecisionPassed).toBe(false)
+
+		// Even if global hard-negative passed on another script, a script with 0 FIXes or 0 hard negatives never promotes.
+		const passingGlobalHN = evaluateHardNegativePanel([
+			...Array.from({ length: 100 }, (_, i) => ({
+				queryID: `neg:${i}`,
+				script: "Cyrillic",
+				isHardNegative: true,
+				action: "ABSTAIN" as const,
+				correct: true,
+			})),
+			...Array.from({ length: 40 }, (_, i) => ({
+				queryID: `pos:${i}`,
+				script: "Cyrillic",
+				isHardNegative: false,
+				action: "FIX" as const,
+				correct: true,
+			})),
+		])
+
+		const underSupportedPromo = evaluatePerScriptPromotionVerdicts({
+			pairedResults: makeCleanBatch("Latin", CHECKPOINT3_MIN_CLEAN_CLUSTERS, 0),
+			cleanErrorByScript: evaluateCleanErrorBoundsByScript(makeCleanBatch("Latin", CHECKPOINT3_MIN_CLEAN_CLUSTERS, 0)),
+			hardNegativeQueries: [],
+			globalHardNegative: passingGlobalHN,
+			exactPathQueriesChecked: CHECKPOINT3_MIN_CLEAN_CLUSTERS,
+			zeroOverheadVerified: true,
+		})
+
+		expect(underSupportedPromo.promotedScripts).toEqual([])
+		expect(underSupportedPromo.insufficientEvidenceScripts).toEqual(["Latin"])
+		expect(underSupportedPromo.perScriptPromotion[0]?.fixPrecisionPassed).toBe(false)
+		expect(underSupportedPromo.perScriptPromotion[0]?.hardNegativeSupportMissing).toBe(true)
+	})
+
+	it("records artifactTuple.corruptionHeadVersion as null when corruptionHeadRouting did not execute and keeps pure enrichment separate from clean semantic errors", () => {
+		const receipt = evaluateCheckpoint3({
+			pairedResults: makeCleanBatch("Latin", 10, 0),
+			hardNegativeQueries: [],
+			exactPathQueriesChecked: 10,
+			exactPathTelemetry: makeZeroTelemetry(),
+			quantization: null,
+			runtimeBench: {
+				coldLatenciesMs: [5],
+				warmLatenciesMs: [3],
+				bytesTransferred: 0,
+				requestsCount: 0,
+				fallbackInvocations: 0,
+				totalQueries: 10,
+				peakResidentRSSBytes: 40 * 1024 * 1024,
+			},
+			corruptionHeadRoutingExecuted: false,
+			artifactTuple: {
+				parserVersion: "v13.1.0",
+				corruptionHeadVersion: "corr-v2",
+				retrieverVersion: null,
+				rabitqIndexSnapshot: null,
+				rankerArtifactSHA256: "e".repeat(64),
+				routingPolicyVersion: "stage6b-v2",
+			},
+		})
+
+		expect(receipt.artifactTuple.corruptionHeadVersion).toBeNull()
+		expect(receipt.cleanErrorByScript[0]?.erroneousClusterCount).toBe(0)
 	})
 })

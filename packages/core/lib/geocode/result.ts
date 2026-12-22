@@ -923,6 +923,7 @@ export const STANDARDIZED_PROJECTION_ISSUE_CODES = [
 	"unverified_unit",
 	"house_number_suffix_unverified",
 	"source_text_disagreement",
+	"postcode_unfollowed",
 	"osm_standardization_disallowed",
 	"vetoed_by_ranker",
 	"low_distinguishability_margin",

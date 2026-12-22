@@ -65,7 +65,7 @@ export type CorruptionClass = (typeof CorruptionClass)[keyof typeof CorruptionCl
  *
  * @public
  */
-export const CORRUPTION_CLASSES: readonly CorruptionClass[] = [
+export const CORRUPTION_CLASS_NAMES = [
 	CorruptionClass.Clean,
 	CorruptionClass.ValidNonLatin,
 	CorruptionClass.ValidExonym,
@@ -78,7 +78,35 @@ export const CORRUPTION_CLASSES: readonly CorruptionClass[] = [
 	CorruptionClass.WrongPostcode,
 	CorruptionClass.AdjacentSuburb,
 	CorruptionClass.MalformedOrAmbiguous,
-] as const
+] as const satisfies readonly CorruptionClass[]
+
+/**
+ * Ordered list of the four valid non-error attribute classes (indices `0..3`).
+ *
+ * @public
+ */
+export const CORRUPTION_VALID_ATTRIBUTE_CLASS_NAMES = [
+	CorruptionClass.Clean,
+	CorruptionClass.ValidNonLatin,
+	CorruptionClass.ValidExonym,
+	CorruptionClass.ValidAbbreviation,
+] as const satisfies readonly CorruptionClass[]
+
+/**
+ * Ordered list of the eight concrete corruption error classes (indices `4..11`).
+ *
+ * @public
+ */
+export const CORRUPTION_ERROR_CLASS_NAMES = [
+	CorruptionClass.TypoEdit1,
+	CorruptionClass.Transposition,
+	CorruptionClass.PhoneticOrOrthographic,
+	CorruptionClass.OmittedSuffix,
+	CorruptionClass.OmittedDirectional,
+	CorruptionClass.WrongPostcode,
+	CorruptionClass.AdjacentSuburb,
+	CorruptionClass.MalformedOrAmbiguous,
+] as const satisfies readonly CorruptionClass[]
 
 /**
  * Valid non-error attribute classes.
@@ -86,28 +114,16 @@ export const CORRUPTION_CLASSES: readonly CorruptionClass[] = [
  *
  * @public
  */
-export const VALID_ATTRIBUTE_CORRUPTION_CLASSES: ReadonlySet<CorruptionClass> = new Set([
-	CorruptionClass.Clean,
-	CorruptionClass.ValidNonLatin,
-	CorruptionClass.ValidExonym,
-	CorruptionClass.ValidAbbreviation,
-])
+export const VALID_ATTRIBUTE_CORRUPTION_CLASSES: ReadonlySet<CorruptionClass> = new Set(
+	CORRUPTION_VALID_ATTRIBUTE_CLASS_NAMES
+)
 
 /**
  * Concrete corruption error classes (indices 4–11).
  *
  * @public
  */
-export const ERROR_CORRUPTION_CLASSES: ReadonlySet<CorruptionClass> = new Set([
-	CorruptionClass.TypoEdit1,
-	CorruptionClass.Transposition,
-	CorruptionClass.PhoneticOrOrthographic,
-	CorruptionClass.OmittedSuffix,
-	CorruptionClass.OmittedDirectional,
-	CorruptionClass.WrongPostcode,
-	CorruptionClass.AdjacentSuburb,
-	CorruptionClass.MalformedOrAmbiguous,
-])
+export const ERROR_CORRUPTION_CLASSES: ReadonlySet<CorruptionClass> = new Set(CORRUPTION_ERROR_CLASS_NAMES)
 
 /**
  * Lookup map from {@linkcode CorruptionClass} name to its logit index `0..11`.
@@ -135,8 +151,18 @@ export const CORRUPTION_CLASS_INDEX: Readonly<Record<CorruptionClass, number>> =
  *
  * @public
  */
-export function isCorruptionErrorClass(label: CorruptionClass): boolean {
-	return ERROR_CORRUPTION_CLASSES.has(label)
+export function isCorruptionErrorClass(label: string): boolean {
+	return ERROR_CORRUPTION_CLASSES.has(label as CorruptionClass)
+}
+
+/**
+ * Returns `true` only for valid non-error attribute classes
+ * (`clean`, `valid_non_latin`, `valid_exonym`, `valid_abbreviation`).
+ *
+ * @public
+ */
+export function isCorruptionValidAttributeClass(label: string): boolean {
+	return VALID_ATTRIBUTE_CORRUPTION_CLASSES.has(label as CorruptionClass)
 }
 
 /**

@@ -159,6 +159,7 @@ export interface Checkpoint3HardNegativeSummary {
 	readonly negativeDiscriminationRate: number | null
 	readonly positiveQueryCount: number
 	readonly positiveCorrectFixCount: number
+	readonly positiveConfirmCorrectCount: number
 	readonly positiveAbstainedCount: number
 	readonly positiveRecall: number | null
 	readonly blanketRefusalDetected: boolean
@@ -197,6 +198,7 @@ export interface PerScriptPromotionVerdict {
 	readonly hardNegativeQueryCount: number
 	readonly hardNegativeWrongFixCount: number
 	readonly hardNegativeDiscriminationRate: number | null
+	readonly hardNegativeSupportMissing: boolean
 	readonly hardNegativeVerdict: Checkpoint3Verdict
 	readonly reasons: readonly string[]
 }
@@ -484,6 +486,7 @@ export function evaluateHardNegativePanel(
 	let negativeConfirmCount = 0
 	let positiveQueryCount = 0
 	let positiveCorrectFixCount = 0
+	let positiveConfirmCorrectCount = 0
 	let positiveAbstainedCount = 0
 
 	for (const q of queries) {
@@ -500,8 +503,10 @@ export function evaluateHardNegativePanel(
 		} else {
 			positiveQueryCount += 1
 
-			if ((q.action === "FIX" || q.action === "ACCEPT") && q.correct) {
+			if (q.action === "FIX" && q.correct) {
 				positiveCorrectFixCount += 1
+			} else if (q.action === "CONFIRM" && q.correct) {
+				positiveConfirmCorrectCount += 1
 			} else if (q.action === "ABSTAIN") {
 				positiveAbstainedCount += 1
 			}
@@ -513,7 +518,8 @@ export function evaluateHardNegativePanel(
 	const positiveRecall = positiveQueryCount > 0 ? positiveCorrectFixCount / positiveQueryCount : null
 
 	const blanketRefusalDetected =
-		positiveQueryCount > 0 && (positiveRecall == null || positiveRecall < minPositiveRecall)
+		positiveQueryCount > 0 &&
+		(positiveCorrectFixCount === 0 || positiveRecall == null || positiveRecall < minPositiveRecall)
 
 	let verdict: Checkpoint3Verdict
 
@@ -537,6 +543,7 @@ export function evaluateHardNegativePanel(
 		negativeDiscriminationRate,
 		positiveQueryCount,
 		positiveCorrectFixCount,
+		positiveConfirmCorrectCount,
 		positiveAbstainedCount,
 		positiveRecall,
 		blanketRefusalDetected,
@@ -548,8 +555,7 @@ export function evaluateHardNegativePanel(
  * Evaluates independent per-script promotion verdicts alongside global safety checks.
  *
  * A script promotes only when it passes clean cluster sufficiency (`>= 1,497`, UB95 `< 0.2%`).
- * It also requires `FIX` precision (`>= 98%`, or zero erroneous `FIX` actions),
- * hard-negative discrimination, and exact-path zero-overhead verification.
+ * It also requires at least one `FIX` at `>= 98%` precision, per-script hard negatives, and zero overhead.
  */
 export function evaluatePerScriptPromotionVerdicts(input: {
 	readonly pairedResults: readonly Checkpoint3PairedQueryResult[]
@@ -613,19 +619,27 @@ export function evaluatePerScriptPromotionVerdicts(input: {
 		const cleanEntry = cleanByScript.get(script) ?? null
 		const arm = summarizeCheckpoint3Arm(rows, "learned")
 		const cleanBoundVerdict = cleanEntry?.verdict ?? Checkpoint3Verdict.InsufficientEvidence
-		const fixPrecisionPassed = arm.fixCount === 0 || (arm.fixPrecision != null && arm.fixPrecision >= minFixPrecision)
+		const fixPrecisionPassed = arm.fixCount > 0 && arm.fixPrecision != null && arm.fixPrecision >= minFixPrecision
 
 		const scriptHardNegQueries = (hardNegByScript.get(script) ?? []).filter((q) => q.isHardNegative)
 		const scriptHardNegWrongFixes = scriptHardNegQueries.filter((q) => q.action === "FIX").length
+		const hardNegativeSupportMissing = scriptHardNegQueries.length === 0
 
 		const scriptHardNegRate = scriptHardNegQueries.length
 			? 1 - scriptHardNegWrongFixes / scriptHardNegQueries.length
 			: null
 
-		let hardNegativeVerdict: Checkpoint3Verdict = input.globalHardNegative.verdict
+		let hardNegativeVerdict: Checkpoint3Verdict
 
-		if (scriptHardNegRate != null && scriptHardNegRate < minHardNegDisc) {
+		if (
+			input.globalHardNegative.verdict === Checkpoint3Verdict.Fail ||
+			(scriptHardNegRate != null && scriptHardNegRate < minHardNegDisc)
+		) {
 			hardNegativeVerdict = Checkpoint3Verdict.Fail
+		} else if (hardNegativeSupportMissing) {
+			hardNegativeVerdict = Checkpoint3Verdict.InsufficientEvidence
+		} else {
+			hardNegativeVerdict = input.globalHardNegative.verdict
 		}
 
 		const reasons: string[] = []
@@ -651,10 +665,17 @@ export function evaluatePerScriptPromotionVerdicts(input: {
 		}
 
 		if (!fixPrecisionPassed) {
-			downgrade(
-				Checkpoint3Verdict.Fail,
-				`Script FIX precision ${((arm.fixPrecision ?? 0) * 100).toFixed(2)}% (${arm.fixCorrectCount}/${arm.fixCount}) is below ${(minFixPrecision * 100).toFixed(1)}% floor.`
-			)
+			if (arm.fixCount === 0) {
+				downgrade(
+					Checkpoint3Verdict.InsufficientEvidence,
+					"Zero automatic FIX decisions emitted for script; cannot verify FIX precision."
+				)
+			} else {
+				downgrade(
+					Checkpoint3Verdict.Fail,
+					`Script FIX precision ${((arm.fixPrecision ?? 0) * 100).toFixed(2)}% (${arm.fixCorrectCount}/${arm.fixCount}) is below ${(minFixPrecision * 100).toFixed(1)}% floor.`
+				)
+			}
 		}
 
 		if (hardNegativeVerdict !== Checkpoint3Verdict.Pass) {
@@ -662,7 +683,9 @@ export function evaluatePerScriptPromotionVerdicts(input: {
 				hardNegativeVerdict,
 				scriptHardNegRate != null && scriptHardNegRate < minHardNegDisc
 					? `Script hard-negative discrimination ${(scriptHardNegRate * 100).toFixed(2)}% (wrong fixes=${scriptHardNegWrongFixes}/${scriptHardNegQueries.length}) is below ${(minHardNegDisc * 100).toFixed(1)}%.`
-					: `Global hard-negative panel verdict is ${input.globalHardNegative.verdict}.`
+					: hardNegativeSupportMissing
+						? "No per-script hard-negative queries observed for script (hardNegativeQueryCount=0)."
+						: `Global hard-negative panel verdict is ${input.globalHardNegative.verdict}.`
 			)
 		}
 
@@ -699,6 +722,7 @@ export function evaluatePerScriptPromotionVerdicts(input: {
 			hardNegativeQueryCount: scriptHardNegQueries.length,
 			hardNegativeWrongFixCount: scriptHardNegWrongFixes,
 			hardNegativeDiscriminationRate: scriptHardNegRate,
+			hardNegativeSupportMissing,
 			hardNegativeVerdict,
 			reasons,
 		})
@@ -779,6 +803,7 @@ export function evaluateCheckpoint3(input: {
 	readonly quantization: Checkpoint3QuantizationReceipt | null
 	readonly runtimeBench: Checkpoint3RuntimeBenchReceipt
 	readonly artifactTuple: Checkpoint3Receipt["artifactTuple"]
+	readonly corruptionHeadRoutingExecuted?: boolean
 	readonly minCleanClustersPerScript?: number
 	readonly maxCleanErrorUpperBound?: number
 	readonly minFixPrecision?: number
@@ -885,6 +910,12 @@ export function evaluateCheckpoint3(input: {
 	const rankerVetoSummary = summarizeRankerVetoes(input.pairedResults, input.exactPathTelemetry)
 	const rb = input.runtimeBench
 
+	const recordedArtifactTuple: Checkpoint3Receipt["artifactTuple"] = {
+		...input.artifactTuple,
+		corruptionHeadVersion:
+			input.corruptionHeadRoutingExecuted === false ? null : input.artifactTuple.corruptionHeadVersion,
+	}
+
 	return {
 		verdict,
 		reasons,
@@ -893,7 +924,7 @@ export function evaluateCheckpoint3(input: {
 		insufficientEvidenceScripts: scriptPromotion.insufficientEvidenceScripts,
 		perScriptPromotion: scriptPromotion.perScriptPromotion,
 		rankerVetoSummary,
-		artifactTuple: input.artifactTuple,
+		artifactTuple: recordedArtifactTuple,
 		deterministic,
 		learned,
 		fixPrecisionCheckPassed,

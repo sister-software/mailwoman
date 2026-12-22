@@ -6,6 +6,7 @@ import type { GeocodeResult } from "@mailwoman/core/geocode"
 import { repoRootPath } from "@mailwoman/core/paths"
 import type { AddressPointRecord, Resolver } from "@mailwoman/core/resolver"
 import { trainGBT } from "@mailwoman/match/gbt"
+import { CORRUPTION_CLASS_NAMES, CorruptionClass } from "@mailwoman/neural/mwn1/corruption"
 import { buildRaBitQIndex, createRaBitQRotation, type RaBitQExpectedBinding } from "@mailwoman/neural/rabitq"
 import {
 	extractRankerFeatureMatrix,
@@ -21,13 +22,14 @@ import { describe, expect, it, vi } from "vitest"
 
 import { geocodeAddress, type GeocodeClassifier } from "#geocode"
 import {
-	CORRUPTION_HEAD_CLASSES,
 	createLearnedRoutingTelemetry,
 	evaluateCorruptionRouting,
 	finalizeLearned,
 	isExactDeterministicMatch,
 	runLearnedCorrectionRouting,
+	ScopedRBQ1IndexMap,
 	violatesHardComponentInvariants,
+	type CountryRBQ1DirectoryManifest,
 	type LearnedRoutingDiagnostic,
 	type LearnedRoutingTelemetry,
 	type LearnedSpanRetrievalCandidate,
@@ -274,25 +276,45 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 		).toEqual({ violated: false, reason: null })
 	})
 
-	it("Invariant 3: CORRUPTION head keeps valid attributes separate from error classes and never authorizes a mutation alone", () => {
-		// VALID_CROSS_SCRIPT (index 2) denotes a clean surface attribute.
-		const crossScriptRow = new Array<number>(CORRUPTION_HEAD_CLASSES.length).fill(-5)
-		crossScriptRow[2] = 8
-		const crossScript = evaluateCorruptionRouting([crossScriptRow])
+	it("Invariant 3: CORRUPTION head keeps valid attributes separate from error classes and matches corruption-head.json vocabulary", () => {
+		// Index 1 (`valid_non_latin`) denotes a clean surface attribute.
+		const nonLatinRow = new Array<number>(CORRUPTION_CLASS_NAMES.length).fill(-5)
+		nonLatinRow[1] = 8
+		const nonLatin = evaluateCorruptionRouting([nonLatinRow])
 
-		expect(crossScript.invokeFallbackRetrieval).toBe(false)
-		expect(crossScript.validAttributes).toEqual(["VALID_CROSS_SCRIPT"])
-		expect(crossScript.flaggedErrorClasses).toEqual([])
-		expect(crossScript.authorizesMutation).toBe(false)
+		expect(nonLatin.invokeFallbackRetrieval).toBe(false)
+		expect(nonLatin.validAttributes).toEqual([CorruptionClass.ValidNonLatin])
+		expect(nonLatin.flaggedErrorClasses).toEqual([])
+		expect(nonLatin.authorizesMutation).toBe(false)
 
-		// SUSPECTED_TYPO (index 4) selects fallback retrieval without authorizing a field mutation.
-		const typoRow = new Array<number>(CORRUPTION_HEAD_CLASSES.length).fill(-5)
+		// Index 4 (`typo_edit1`) selects fallback retrieval without authorizing a field mutation.
+		const typoRow = new Array<number>(CORRUPTION_CLASS_NAMES.length).fill(-5)
 		typoRow[4] = 8
 		const typo = evaluateCorruptionRouting([typoRow])
 
 		expect(typo.invokeFallbackRetrieval).toBe(true)
-		expect(typo.flaggedErrorClasses).toEqual(["SUSPECTED_TYPO"])
+		expect(typo.flaggedErrorClasses).toEqual([CorruptionClass.TypoEdit1])
 		expect(typo.authorizesMutation).toBe(false)
+
+		// Explicit `meta.classes` from `corruption-head.json` produces identical routing.
+		const metaClasses = [
+			"clean",
+			"valid_non_latin",
+			"valid_exonym",
+			"valid_abbreviation",
+			"typo_edit1",
+			"transposition",
+			"phonetic_or_orthographic",
+			"omitted_suffix",
+			"omitted_directional",
+			"wrong_postcode",
+			"adjacent_suburb",
+			"malformed_or_ambiguous",
+		]
+
+		expect(evaluateCorruptionRouting([nonLatinRow, typoRow], { classes: metaClasses })).toEqual(
+			evaluateCorruptionRouting([nonLatinRow, typoRow])
+		)
 	})
 
 	it("Invariant 4: degrades cleanly to deterministic service on RaBitQHeaderMismatchError with a warning diagnostic", async () => {
@@ -844,7 +866,7 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 		expect(std.suggestions?.[0]?.reason).toBe(LearnedRankerDecisionReason.LowDistinguishabilityMargin)
 	})
 
-	it("demotes deterministic FIX to CONFIRM with vetoed_by_ranker when ranker abstains (no_match wins)", async () => {
+	it("demotes admin/place deterministic FIX to CONFIRM on ranker abstain while preserving corroborated address_point FIXes when only WOF admin candidates exist", async () => {
 		const baseArtifact = makeRankerArtifact()
 
 		// Push no_match logit above every candidate so the ranker emits ABSTAIN.
@@ -857,6 +879,67 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 			},
 		}
 
+		// Admin/place deterministic FIX (`Redmund, WA`) is vetoed to CONFIRM when the WOF ranker abstains.
+		const adminTree: AddressTree = {
+			raw: "Redmund, WA",
+			roots: [
+				{
+					tag: "locality",
+					value: "Redmund",
+					start: 0,
+					end: 7,
+					confidence: 0.98,
+					lat: 47.674,
+					lon: -122.1215,
+					placeID: "wof:101729803",
+					children: [],
+					metadata: {
+						resolver_name: "Redmond",
+						resolver_country: "US",
+						resolver_exact_match: false,
+						resolver_fuzzy_match: true,
+					},
+				},
+				{
+					tag: "region",
+					value: "WA",
+					start: 9,
+					end: 11,
+					confidence: 0.99,
+					lat: 47.4,
+					lon: -120.5,
+					placeID: "wof:85688623",
+					children: [],
+					metadata: { resolver_name: "Washington", resolver_country: "US" },
+				},
+			],
+		}
+
+		const adminResult = extractGeocodeResult("Redmund, WA", adminTree)
+
+		await finalizeLearned(
+			adminResult,
+			adminTree,
+			{
+				learnedRanker: true,
+				neuralSpanRetrieval: false,
+				corruptionHeadRouting: false,
+				allowOSMStandardization: false,
+			},
+			{
+				includeStandardized: true,
+				postalStandard: "usps-pub28",
+				learnedRankerArtifact: abstainArtifact,
+			}
+		)
+
+		expect(adminResult.standardized?.action).toBe("CONFIRM")
+		expect(adminResult.standardized?.components.locality).toBe("REDMUND")
+		expect(adminResult.standardized?.corrections).toEqual([])
+		expect(adminResult.standardized?.issues.some((issue) => issue.code === "vetoed_by_ranker")).toBe(true)
+		expect(adminResult.standardized?.suggestions?.some((entry) => entry.formatted.includes("REDMOND"))).toBe(true)
+
+		// Corroborated `address_point` FIX with only WOF admin candidates stays `FIX`.
 		const redmondRecord: AddressPointRecord = {
 			streetRaw: "Northeast ONE MICROSOFT Way",
 			number: "15860",
@@ -927,10 +1010,10 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 			],
 		}
 
-		const result = extractGeocodeResult(raw, tree)
+		const apResult = extractGeocodeResult(raw, tree)
 
 		await finalizeLearned(
-			result,
+			apResult,
 			tree,
 			{
 				learnedRanker: true,
@@ -945,14 +1028,152 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 			}
 		)
 
-		const std = result.standardized!
+		expect(apResult.standardized?.action).toBe("FIX")
+		expect(apResult.standardized?.formatted).toBe("15860 NE ONE MICROSOFT WAY\nREDMOND WA  98052")
 
-		expect(std.action).toBe("CONFIRM")
-		expect(std.components.street).toBe("NE ONE MICROWSOFT WAY")
-		expect(std.components.locality).toBe("REDMUND")
-		expect(std.corrections).toEqual([])
-		expect(std.issues.some((issue) => issue.code === "vetoed_by_ranker")).toBe(true)
-		expect(std.suggestions?.some((entry) => entry.formatted.includes("NE ONE MICROSOFT WAY"))).toBe(true)
+		// Explicit street/address-point candidates still allow the ranker to veto to CONFIRM.
+		const apWithStreetCandidates = extractGeocodeResult(raw, tree)
+
+		apWithStreetCandidates.candidates = [
+			{
+				name: "15860 NE One Microsoft Way",
+				tag: "street",
+				value: "NE One Microwsoft Way",
+				placetype: "street",
+				lat: 47.640115,
+				lon: -122.128886,
+				countryCode: "US",
+				placeID: "nad:1197343",
+				score: 4.5,
+			},
+		]
+
+		await finalizeLearned(
+			apWithStreetCandidates,
+			tree,
+			{
+				learnedRanker: true,
+				neuralSpanRetrieval: false,
+				corruptionHeadRouting: false,
+				allowOSMStandardization: false,
+			},
+			{
+				includeStandardized: true,
+				postalStandard: "usps-pub28",
+				learnedRankerArtifact: abstainArtifact,
+			}
+		)
+
+		const vetoedStd = apWithStreetCandidates.standardized!
+
+		expect(vetoedStd.action).toBe("CONFIRM")
+		expect(vetoedStd.components.street).toBe("NE ONE MICROWSOFT WAY")
+		expect(vetoedStd.components.locality).toBe("REDMUND")
+		expect(vetoedStd.corrections).toEqual([])
+		expect(vetoedStd.issues.some((issue) => issue.code === "vetoed_by_ranker")).toBe(true)
+		expect(vetoedStd.suggestions?.some((entry) => entry.formatted.includes("NE ONE MICROSOFT WAY"))).toBe(true)
+	})
+
+	it("ScopedRBQ1IndexMap loads only the target country RBQ1 file and degrades when a country is absent", async () => {
+		const rotation = await createRaBitQRotation(16, "country-seed-us")
+		const usVec = new Float32Array(16)
+		usVec[0] = 1
+
+		const usBlob = buildRaBitQIndex({
+			recordIDs: [101_729_803],
+			vectors: [Array.from(usVec)],
+			rotation,
+			bitDepth: 8,
+			encoderVersion: "span-embed-v1",
+			normalizerVersion: "byte-units-v1",
+			sourceSnapshotHash: "us-snap-1",
+		})
+
+		const manifest: CountryRBQ1DirectoryManifest = {
+			schemaVersion: 1,
+			createdAt: "2026-12-22T00:00:00Z",
+			encoderVersion: "span-embed-v1",
+			encoderSHA256: "a".repeat(64),
+			normalizerVersion: "byte-units-v1",
+			bitDepth: 8,
+			dim: 16,
+			maxRecordsPerCountry: 12_000,
+			totalCountries: 1,
+			totalRecords: 1,
+			maxBlobBytes: usBlob.byteLength,
+			entries: {
+				US: {
+					country: "US",
+					file: "us.rbq1",
+					recordCount: 1,
+					blobByteLength: usBlob.byteLength,
+					blobSHA256: "b".repeat(64),
+					bitDepth: 8,
+					dim: 16,
+					encoderVersion: "span-embed-v1",
+					normalizerVersion: "byte-units-v1",
+					rotationSeed: "country-seed-us",
+					rotationSeedHash: rotation.seedHash,
+					sourceSnapshotHash: "us-snap-1",
+				},
+			},
+		}
+
+		const loadCountrySpy = vi.fn(async (country: string) => (country === "US" ? usBlob : null))
+
+		const countryMap = new ScopedRBQ1IndexMap({
+			manifest,
+			embedSpan: async () => usVec,
+			loadCountryBlob: loadCountrySpy,
+			resolveHit: (country, hit) => ({
+				recordID: hit.recordID,
+				id: `wof:${hit.recordID}`,
+				name: "Redmond",
+				countryCode: country,
+				placetype: "locality",
+				embedCosine: hit.score,
+			}),
+		})
+
+		expect(countryMap.countries()).toEqual(["US"])
+
+		// US query loads only `us.rbq1` and returns the hit.
+		const usResult = makeResult({
+			lat: null,
+			lon: null,
+			resolution_tier: "admin",
+			matched_key: undefined,
+			countryCode: "US",
+		})
+
+		const usOutcome = await runLearnedCorrectionRouting(
+			usResult,
+			{ raw: usResult.input, roots: [] },
+			{ neuralSpanRetrieval: true, spanEmbedRetriever: countryMap }
+		)
+
+		expect(loadCountrySpy).toHaveBeenCalledTimes(1)
+		expect(loadCountrySpy).toHaveBeenCalledWith("US", manifest.entries["US"])
+		expect(usOutcome.retrievedCandidates).toHaveLength(1)
+		expect(usOutcome.retrievedCandidates[0]?.id).toBe("wof:101729803")
+
+		// Absent country (JP) returns null without loading any blob and stays deterministic.
+		const jpResult = makeResult({
+			lat: null,
+			lon: null,
+			resolution_tier: "admin",
+			matched_key: undefined,
+			countryCode: "JP",
+		})
+
+		const jpOutcome = await runLearnedCorrectionRouting(
+			jpResult,
+			{ raw: jpResult.input, roots: [] },
+			{ neuralSpanRetrieval: true, spanEmbedRetriever: countryMap }
+		)
+
+		expect(loadCountrySpy).toHaveBeenCalledTimes(1)
+		expect(jpOutcome.retrievedCandidates).toEqual([])
 	})
 
 	it("restricts learned routing and ranker promotion per verified script via allowedScripts", async () => {

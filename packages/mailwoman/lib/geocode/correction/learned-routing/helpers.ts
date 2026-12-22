@@ -113,6 +113,76 @@ export function buildQuerySpanForRetrieval(result: GeocodeResult): string {
 	return result.street?.trim() || result.locality?.trim() || result.input.trim()
 }
 
+/**
+ * Reports whether `candidates` includes street or address-point entries in the premise candidate space.
+ */
+export function hasPremiseRankerCandidates(candidates: readonly RankerCandidateInput[]): boolean {
+	return candidates.some((cand) => cand.placetype === "address_point" || cand.placetype === "street")
+}
+
+/**
+ * Reports whether the calibrated GBDT ranker applies to `result` and `candidates`.
+ *
+ * Scopes the WOF admin-place ranker away from overriding corroborated `address_point` results
+ * unless a premise-level (`address_point` or `street`) candidate set is present.
+ */
+export function shouldConsultRankerForResult(
+	result: GeocodeResult,
+	candidates: readonly RankerCandidateInput[]
+): boolean {
+	if (!candidates.length) return false
+
+	if (result.resolution_tier === "address_point" && !hasPremiseRankerCandidates(candidates)) {
+		return false
+	}
+
+	return true
+}
+
+/**
+ * Selects the query span aligned with the candidate space being ranked.
+ *
+ * Uses the street span for premise candidates and the matched locality or admin span for WOF places.
+ */
+export function buildRankerQuerySpan(result: GeocodeResult, candidates: readonly RankerCandidateInput[]): string {
+	if (hasPremiseRankerCandidates(candidates)) {
+		return buildQuerySpanForRetrieval(result)
+	}
+
+	return (
+		result.candidates[0]?.value?.trim() ||
+		result.locality?.trim() ||
+		result.postcode?.trim() ||
+		result.street?.trim() ||
+		result.input.trim()
+	)
+}
+
+/**
+ * Extracts an ISO 3166-1 alpha-2 country code from `scopeKey`, or `null` when unscoped.
+ */
+export function extractCountryFromScopeKey(scopeKey: string): string | null {
+	const trimmed = scopeKey.trim()
+
+	const prefixed = /^country:([A-Za-z]{2})$/u.exec(trimmed)
+
+	if (prefixed) {
+		const cc = prefixed[1]!.toUpperCase()
+
+		return cc === "ZZ" ? null : cc
+	}
+
+	const scoped = /^([A-Za-z]{2})(?::|$)/u.exec(trimmed)
+
+	if (scoped) {
+		const cc = scoped[1]!.toUpperCase()
+
+		return cc === "ZZ" ? null : cc
+	}
+
+	return null
+}
+
 function buildScopeKey(result: GeocodeResult): string {
 	const cc = (result.countryCode ?? "ZZ").trim().toUpperCase()
 	const pc = result.postcode?.trim().toUpperCase().replaceAll(/\s+/gu, "")

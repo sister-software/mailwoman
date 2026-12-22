@@ -44,8 +44,9 @@ export interface TrainRankerOptions {
 	readonly calibrationOpts?: CalibrateRankerOptions
 	readonly trainSplitSHA256: string
 	readonly calibrationSplitSHA256: string
+	readonly useNeuralSpanRetrieval?: boolean
 	readonly retrieverVersion?: string | null
-	readonly quantizationMode?: "none" | "fp32" | "int8" | "rbq1-1bit" | "rbq1-2bit" | "rbq1-4bit"
+	readonly quantizationMode?: "none" | "fp32" | "int8" | "rbq1-1bit" | "rbq1-2bit" | "rbq1-4bit" | "rbq1-8bit"
 }
 
 /**
@@ -110,6 +111,15 @@ export function trainAndCalibrateRanker(
 		readonly noMatchNegativeRows: number
 	}
 } {
+	const useNeuralSpanRetrieval = options.useNeuralSpanRetrieval === true
+
+	if (useNeuralSpanRetrieval && !options.retrieverVersion) {
+		throw new Error("useNeuralSpanRetrieval is true; supply retrieverVersion to prevent train/serve skew")
+	}
+
+	const resolvedRetrieverVersion = useNeuralSpanRetrieval ? (options.retrieverVersion ?? null) : null
+	const resolvedQuantizationMode = useNeuralSpanRetrieval ? (options.quantizationMode ?? "rbq1-8bit") : "none"
+
 	const matrix = buildRankerTrainingMatrix(trainExamples)
 	const gbtOpts = options.gbtOpts ?? DEFAULT_RANKER_GBT_OPTS
 	const model = trainGBT(matrix.X, matrix.y, matrix.w, gbtOpts)
@@ -130,8 +140,8 @@ export function trainAndCalibrateRanker(
 			trainQueryCount: matrix.queryCount,
 			trainRowCount: matrix.X.length,
 			calibrationQueryCount: calibrationReport.calibrationQueryCount,
-			retrieverVersion: options.retrieverVersion ?? null,
-			quantizationMode: options.quantizationMode ?? "none",
+			retrieverVersion: resolvedRetrieverVersion,
+			quantizationMode: resolvedQuantizationMode,
 			zeroODbLAttested: true,
 			excludedSources: ["openstreetmap"],
 			calibrationECE: calibrationReport.calibratedECE,

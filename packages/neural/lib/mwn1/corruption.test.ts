@@ -10,9 +10,12 @@ import { segmentByteUnits } from "#input/byte-units"
 import {
 	attachCorruptionHeadToMWN1,
 	attachIdentityHiddenProbe,
-	CORRUPTION_CLASSES,
+	CORRUPTION_CLASS_NAMES,
+	CORRUPTION_ERROR_CLASS_NAMES,
+	CORRUPTION_VALID_ATTRIBUTE_CLASS_NAMES,
 	CorruptionClass,
 	isCorruptionErrorClass,
+	isCorruptionValidAttributeClass,
 	readMWN1,
 } from "#mwn1/corruption"
 import {
@@ -170,7 +173,7 @@ function makeWeights(len: number, seed: number): Float32Array {
 
 describe("frozen-backbone CORRUPTION head attachment and byte deltas", () => {
 	test("defines 12 explicit classes separating valid attributes from actual errors", () => {
-		expect(CORRUPTION_CLASSES).toEqual([
+		expect(CORRUPTION_CLASS_NAMES).toEqual([
 			"clean",
 			"valid_non_latin",
 			"valid_exonym",
@@ -185,12 +188,25 @@ describe("frozen-backbone CORRUPTION head attachment and byte deltas", () => {
 			"malformed_or_ambiguous",
 		])
 
-		expect(CORRUPTION_CLASSES).toHaveLength(12)
+		expect(CORRUPTION_CLASS_NAMES).toHaveLength(12)
+
+		expect(CORRUPTION_VALID_ATTRIBUTE_CLASS_NAMES).toEqual([
+			"clean",
+			"valid_non_latin",
+			"valid_exonym",
+			"valid_abbreviation",
+		])
+
+		expect(CORRUPTION_ERROR_CLASS_NAMES).toHaveLength(8)
 
 		expect(isCorruptionErrorClass(CorruptionClass.Clean)).toBe(false)
 		expect(isCorruptionErrorClass(CorruptionClass.ValidNonLatin)).toBe(false)
 		expect(isCorruptionErrorClass(CorruptionClass.ValidExonym)).toBe(false)
 		expect(isCorruptionErrorClass(CorruptionClass.ValidAbbreviation)).toBe(false)
+		expect(isCorruptionValidAttributeClass(CorruptionClass.Clean)).toBe(true)
+		expect(isCorruptionValidAttributeClass(CorruptionClass.ValidNonLatin)).toBe(true)
+		expect(isCorruptionValidAttributeClass(CorruptionClass.TypoEdit1)).toBe(false)
+		expect(isCorruptionErrorClass("UNKNOWN_CLASS")).toBe(false)
 
 		expect(isCorruptionErrorClass(CorruptionClass.TypoEdit1)).toBe(true)
 		expect(isCorruptionErrorClass(CorruptionClass.Transposition)).toBe(true)
