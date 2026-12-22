@@ -22,7 +22,7 @@ Look up the Environment Agency's Flood Map for Planning designations for England
 npm install @mailwoman/flood
 ```
 
-Requires Node.js `^24.22.3 || >=26.13.1`.
+Requires Node.js `^24.24 || >=26.15.1`.
 
 ## Quick start
 

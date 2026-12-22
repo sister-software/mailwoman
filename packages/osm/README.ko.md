@@ -22,7 +22,7 @@ Geofabrik `.osm.pbf` 추출본으로부터 국가별 OpenStreetMap 건물 지붕
 npm install mailwoman @mailwoman/osm
 ```
 
-Node.js `^24.22.3 || >=26.13.1`이 필요합니다. `.osm.pbf` 추출본에서 데이터베이스를 빌드하려면 `PATH`에 GDAL(`ogr2ogr`)도 설치되어 있어야 합니다.
+Node.js `^24.24 || >=26.15.1`이 필요합니다. `.osm.pbf` 추출본에서 데이터베이스를 빌드하려면 `PATH`에 GDAL(`ogr2ogr`)도 설치되어 있어야 합니다.
 
 ## 빠른 시작
 

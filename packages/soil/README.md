@@ -22,7 +22,7 @@ Look up USDA NRCS SSURGO soil land-capability distributions at any US coordinate
 npm install @mailwoman/soil
 ```
 
-Requires Node.js `^24.22.3 || >=26.13.1`.
+Requires Node.js `^24.24 || >=26.15.1`.
 
 ## Quick start
 

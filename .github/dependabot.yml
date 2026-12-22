@@ -113,7 +113,7 @@ updates:
 
   # Docker
   # - Tracks the digest-pinned base images in the root Dockerfile
-  #   (`node:24.22.3-trixie-slim@sha256:...` and `gcr.io/distroless/nodejs24-debian13:nonroot@sha256:...`).
+  #   (`node:24.24-trixie-slim@sha256:...` and `gcr.io/distroless/nodejs24-debian13:nonroot@sha256:...`).
   - package-ecosystem: "docker"
     directory: "/"
     schedule:

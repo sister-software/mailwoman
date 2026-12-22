@@ -22,7 +22,7 @@ Node.js 組み込みの `node:sqlite` 上で動作する型付き [Kysely](https
 npm install @mailwoman/sqlite
 ```
 
-Node.js `^24.22.3 || >=26.13.1` が必要です。
+Node.js `^24.24 || >=26.15.1` が必要です。
 
 ## クイックスタート
 

@@ -22,7 +22,7 @@ Assemble auditable, point-in-time building dossiers from property records, spati
 npm install @mailwoman/dossier
 ```
 
-Requires Node.js `^24.22.3 || >=26.13.1`.
+Requires Node.js `^24.24 || >=26.15.1`.
 
 ## Quick start
 

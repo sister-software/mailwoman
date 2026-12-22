@@ -22,7 +22,7 @@ Add rooftop address-point precision across France from the official Base Adresse
 npm install @mailwoman/ban
 ```
 
-Requires Node.js `^24.22.3 || >=26.13.1`.
+Requires Node.js `^24.24 || >=26.15.1`.
 
 ## Quick start
 

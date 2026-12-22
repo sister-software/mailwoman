@@ -22,7 +22,7 @@ Ajoutez une précision de géocodage à l'adresse sur toute la France grâce au 
 npm install @mailwoman/ban
 ```
 
-Nécessite Node.js `^24.22.3 || >=26.13.1`.
+Nécessite Node.js `^24.24 || >=26.15.1`.
 
 ## Démarrage rapide
 

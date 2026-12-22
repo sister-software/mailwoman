@@ -22,7 +22,7 @@ Build and query per-country OpenStreetMap rooftop address-point databases locall
 npm install mailwoman @mailwoman/osm
 ```
 
-Requires Node.js `^24.22.3 || >=26.13.1`. Building databases from `.osm.pbf` extracts also requires GDAL (`ogr2ogr`) on your `PATH`.
+Requires Node.js `^24.24 || >=26.15.1`. Building databases from `.osm.pbf` extracts also requires GDAL (`ogr2ogr`) on your `PATH`.
 
 ## Quick start
 

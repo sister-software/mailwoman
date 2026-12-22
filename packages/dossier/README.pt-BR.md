@@ -22,7 +22,7 @@ Monte dossiês prediais auditáveis e referenciados a uma data específica a par
 npm install @mailwoman/dossier
 ```
 
-Requer Node.js `^24.22.3 || >=26.13.1`.
+Requer Node.js `^24.24 || >=26.15.1`.
 
 ## Início rápido
 

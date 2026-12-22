@@ -22,7 +22,7 @@
 npm install mailwoman @mailwoman/osm
 ```
 
-需要 Node.js `^24.22.3 || >=26.13.1`。從 `.osm.pbf` 擷取檔建置資料庫還需要在您的 `PATH` 中安裝 GDAL（`ogr2ogr`）。
+需要 Node.js `^24.24 || >=26.15.1`。從 `.osm.pbf` 擷取檔建置資料庫還需要在您的 `PATH` 中安裝 GDAL（`ogr2ogr`）。
 
 ## 快速開始
 

@@ -32,7 +32,7 @@ npx @mailwoman/map-tui --tiles planet.pmtiles --lat 45.5034 --lon -122.6023 --zo
 npm install @mailwoman/map-tui
 ```
 
-需要 Node.js 24+（`^24.22.3 || >=26.13.1`）。
+需要 Node.js 24+（`^24.24 || >=26.15.1`）。
 
 ## 程式化使用方式
 

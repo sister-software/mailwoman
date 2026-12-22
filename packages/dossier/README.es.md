@@ -22,7 +22,7 @@ Ensambla expedientes de edificios auditables y referidos a una fecha concreta a 
 npm install @mailwoman/dossier
 ```
 
-Requiere Node.js `^24.22.3 || >=26.13.1`.
+Requiere Node.js `^24.24 || >=26.15.1`.
 
 ## Inicio rápido
 

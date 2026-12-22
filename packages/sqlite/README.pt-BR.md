@@ -22,7 +22,7 @@ Um cliente tipado do [Kysely](https://kysely.dev/) sobre o módulo nativo `node:
 npm install @mailwoman/sqlite
 ```
 
-Requer Node.js `^24.22.3 || >=26.13.1`.
+Requer Node.js `^24.24 || >=26.15.1`.
 
 ## Início rápido
 

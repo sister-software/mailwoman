@@ -22,7 +22,7 @@ Crie estilos de mapas vetoriais MapLibre GL com mapas base do Protomaps, temas c
 npm install @mailwoman/cartographer
 ```
 
-Requer Node.js `^24.22.3 || >=26.13.1`.
+Requer Node.js `^24.24 || >=26.15.1`.
 
 ## Início rápido
 

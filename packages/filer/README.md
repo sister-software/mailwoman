@@ -22,7 +22,7 @@ Resolve and cross-reference US broadband and telecommunications filers across FC
 npm install @mailwoman/filer
 ```
 
-Requires Node.js `^24.22.3 || >=26.13.1`.
+Requires Node.js `^24.24 || >=26.15.1`.
 
 ## Quick start
 

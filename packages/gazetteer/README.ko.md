@@ -24,7 +24,7 @@ Who's On First (WOF) 레코드를 읽고, 지명 유형의 세분화 수준을 �
 npm install @mailwoman/gazetteer
 ```
 
-Node.js `^24.22.3 || >=26.13.1`이 필요합니다.
+Node.js `^24.24 || >=26.15.1`이 필요합니다.
 
 ## 빠른 시작
 

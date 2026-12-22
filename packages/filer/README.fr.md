@@ -22,7 +22,7 @@ Résolvez et croisez les déclarants américains du haut débit et des télécom
 npm install @mailwoman/filer
 ```
 
-Nécessite Node.js `^24.22.3 || >=26.13.1`.
+Nécessite Node.js `^24.24 || >=26.15.1`.
 
 ## Démarrage rapide
 

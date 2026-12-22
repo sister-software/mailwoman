@@ -22,7 +22,7 @@ Construa e consulte localmente bancos de dados por país de pontos de endereço 
 npm install mailwoman @mailwoman/osm
 ```
 
-Requer Node.js `^24.22.3 || >=26.13.1`. A construção de bancos de dados a partir de extrações `.osm.pbf` também requer GDAL (`ogr2ogr`) no seu `PATH`.
+Requer Node.js `^24.24 || >=26.15.1`. A construção de bancos de dados a partir de extrações `.osm.pbf` também requer GDAL (`ogr2ogr`) no seu `PATH`.
 
 ## Início rápido
 

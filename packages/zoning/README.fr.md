@@ -22,7 +22,7 @@ Interrogez les plans de zonage adoptés par les collectivités locales irlandais
 npm install @mailwoman/zoning
 ```
 
-Nécessite Node.js `^24.22.3 || >=26.13.1`.
+Nécessite Node.js `^24.24 || >=26.15.1`.
 
 ## Démarrage rapide
 

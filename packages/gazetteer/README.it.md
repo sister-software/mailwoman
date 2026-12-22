@@ -24,7 +24,7 @@ Per le query SQLite sui luoghi a runtime, vedi [`@mailwoman/resolver-wof-sqlite`
 npm install @mailwoman/gazetteer
 ```
 
-Richiede Node.js `^24.22.3 || >=26.13.1`.
+Richiede Node.js `^24.24 || >=26.15.1`.
 
 ## Avvio rapido
 

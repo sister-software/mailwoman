@@ -22,7 +22,7 @@ Interrogez les distributions de capacité des sols USDA NRCS SSURGO pour n'impor
 npm install @mailwoman/soil
 ```
 
-Nécessite Node.js `^24.22.3 || >=26.13.1`.
+Nécessite Node.js `^24.24 || >=26.15.1`.
 
 ## Démarrage rapide
 

@@ -28,7 +28,7 @@ COPY . .
 RUN cargo build --release -p hrt-cli
 
 # ---- app: the compiled monorepo ----
-FROM docker.io/library/node:24.22.3-bookworm AS app
+FROM docker.io/library/node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS app
 
 WORKDIR /repo
 
@@ -44,7 +44,8 @@ RUN corepack enable \
 RUN yarn workspaces focus --production @mailwoman/overlay-tiles-image
 
 # ---- runtime ----
-FROM docker.io/library/node:24.22.3-bookworm-slim AS runtime
+FROM docker.io/library/node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS runtime
+
 
 # git clones the repositories, aws copies the admin database from S3, and rclone uploads to R2.
 RUN apt-get update \

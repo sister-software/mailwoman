@@ -22,7 +22,7 @@ Node.js 내장 `node:sqlite` 기반의 타입 지정 [Kysely](https://kysely.dev
 npm install @mailwoman/sqlite
 ```
 
-Node.js `^24.22.3 || >=26.13.1`이 필요합니다.
+Node.js `^24.24 || >=26.15.1`이 필요합니다.
 
 ## 빠른 시작
 

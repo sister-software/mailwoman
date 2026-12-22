@@ -30,7 +30,7 @@ Ou passez des options pour générer le projet sans invite interactive :
 npm create mailwoman my-app -- --template checkout-browser --yes
 ```
 
-Nécessite Node.js 24+ (`^24.22.3 || >=26.13.1`).
+Nécessite Node.js 24+ (`^24.24 || >=26.15.1`).
 
 ## Modèles
 

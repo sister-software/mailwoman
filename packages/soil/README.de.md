@@ -22,7 +22,7 @@ Abfrage von USDA-NRCS-SSURGO-Boden-Nutzungsfähigkeitsverteilungen an beliebigen
 npm install @mailwoman/soil
 ```
 
-Erfordert Node.js `^24.22.3 || >=26.13.1`.
+Erfordert Node.js `^24.24 || >=26.15.1`.
 
 ## Schnellstart
 

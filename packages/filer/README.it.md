@@ -22,7 +22,7 @@ Risolvi e incrocia i dichiaranti statunitensi di banda larga e telecomunicazioni
 npm install @mailwoman/filer
 ```
 
-Richiede Node.js `^24.22.3 || >=26.13.1`.
+Richiede Node.js `^24.24 || >=26.15.1`.
 
 ## Avvio rapido
 

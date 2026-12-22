@@ -22,7 +22,7 @@ Build MapLibre GL vector map styles powered by Protomaps basemaps, Mailwoman lig
 npm install @mailwoman/cartographer
 ```
 
-Requires Node.js `^24.22.3 || >=26.13.1`.
+Requires Node.js `^24.24 || >=26.15.1`.
 
 ## Quick start
 

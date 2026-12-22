@@ -22,7 +22,7 @@ Protomaps 베이스맵, Mailwoman 라이트 및 다크 테마, 바로 사용할 
 npm install @mailwoman/cartographer
 ```
 
-Node.js `^24.22.3 || >=26.13.1`이 필요합니다.
+Node.js `^24.24 || >=26.15.1`이 필요합니다.
 
 ## 빠른 시작
 

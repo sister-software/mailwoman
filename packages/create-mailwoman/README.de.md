@@ -30,7 +30,7 @@ Oder übergeben Sie Optionen, um ein Projekt ohne Rückfragen zu erzeugen:
 npm create mailwoman my-app -- --template checkout-browser --yes
 ```
 
-Erfordert Node.js 24+ (`^24.22.3 || >=26.13.1`).
+Erfordert Node.js 24+ (`^24.24 || >=26.15.1`).
 
 ## Vorlagen
 

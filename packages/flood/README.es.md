@@ -22,7 +22,7 @@ Consulte las designaciones del mapa de inundaciones para planificación (Flood M
 npm install @mailwoman/flood
 ```
 
-Requiere Node.js `^24.22.3 || >=26.13.1`.
+Requiere Node.js `^24.24 || >=26.15.1`.
 
 ## Inicio rápido
 

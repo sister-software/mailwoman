@@ -22,7 +22,7 @@ Geofabrik の `.osm.pbf` 抽出ファイルから、国別の OpenStreetMap 建�
 npm install mailwoman @mailwoman/osm
 ```
 
-Node.js `^24.22.3 || >=26.13.1` が必要です。`.osm.pbf` 抽出ファイルからデータベースを構築するには、`PATH` 上に GDAL（`ogr2ogr`）も必要です。
+Node.js `^24.24 || >=26.15.1` が必要です。`.osm.pbf` 抽出ファイルからデータベースを構築するには、`PATH` 上に GDAL（`ogr2ogr`）も必要です。
 
 ## クイックスタート
 

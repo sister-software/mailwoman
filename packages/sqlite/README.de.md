@@ -22,7 +22,7 @@ Ein typisierter [Kysely](https://kysely.dev/)-Client auf Basis des integrierten 
 npm install @mailwoman/sqlite
 ```
 
-Erfordert Node.js `^24.22.3 || >=26.13.1`.
+Erfordert Node.js `^24.24 || >=26.15.1`.
 
 ## Schnellstart
 

@@ -22,7 +22,7 @@ Construisez et interrogez localement des bases de données par pays de points d'
 npm install mailwoman @mailwoman/osm
 ```
 
-Nécessite Node.js `^24.22.3 || >=26.13.1`. La construction de bases de données à partir d'extraits `.osm.pbf` nécessite également GDAL (`ogr2ogr`) dans votre `PATH`.
+Nécessite Node.js `^24.24 || >=26.15.1`. La construction de bases de données à partir d'extraits `.osm.pbf` nécessite également GDAL (`ogr2ogr`) dans votre `PATH`.
 
 ## Démarrage rapide
 

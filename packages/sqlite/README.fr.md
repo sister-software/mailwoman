@@ -22,7 +22,7 @@ Un client [Kysely](https://kysely.dev/) typé au-dessus du module intégré `nod
 npm install @mailwoman/sqlite
 ```
 
-Nécessite Node.js `^24.22.3 || >=26.13.1`.
+Nécessite Node.js `^24.24 || >=26.15.1`.
 
 ## Démarrage rapide
 

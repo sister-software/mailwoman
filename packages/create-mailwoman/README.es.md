@@ -30,7 +30,7 @@ O pase opciones para generar el proyecto sin preguntas interactivas:
 npm create mailwoman my-app -- --template checkout-browser --yes
 ```
 
-Requiere Node.js 24+ (`^24.22.3 || >=26.13.1`).
+Requiere Node.js 24+ (`^24.24 || >=26.15.1`).
 
 ## Plantillas
 

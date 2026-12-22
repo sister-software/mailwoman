@@ -22,7 +22,7 @@ Un client tipizzato [Kysely](https://kysely.dev/) sopra il modulo integrato `nod
 npm install @mailwoman/sqlite
 ```
 
-Richiede Node.js `^24.22.3 || >=26.13.1`.
+Richiede Node.js `^24.24 || >=26.15.1`.
 
 ## Avvio rapido
 

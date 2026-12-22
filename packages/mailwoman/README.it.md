@@ -53,7 +53,7 @@ console.log(decodeAsJSON(tree))
 // }
 ```
 
-Richiede Node.js 24+ (`^24.22.3 || >=26.13.1`).
+Richiede Node.js 24+ (`^24.24 || >=26.15.1`).
 
 ## Come funziona
 

@@ -22,7 +22,7 @@ Abfrage der Ausweisungen aus der „Flood Map for Planning“ der Environment Ag
 npm install @mailwoman/flood
 ```
 
-Erfordert Node.js `^24.22.3 || >=26.13.1`.
+Erfordert Node.js `^24.24 || >=26.15.1`.
 
 ## Schnellstart
 

@@ -22,7 +22,7 @@ Consulte el National Coastal Erosion Risk Mapping (NCERM) de la Environment Agen
 npm install @mailwoman/coastal
 ```
 
-Requiere Node.js `^24.22.3 || >=26.13.1`.
+Requiere Node.js `^24.24 || >=26.15.1`.
 
 ## Inicio rápido
 

@@ -19,7 +19,7 @@
 # is required.
 #
 # Targets:
-#   - runtime (default, last stage): node:24.22.3-trixie-slim, UID 1000 (`node`), CMD ["node", "server.ts"]
+#   - runtime (default, last stage): node:24.24-trixie-slim, UID 1000 (`node`), CMD ["node", "server.ts"]
 #   - runtime-distroless (opt-in):   gcr.io/distroless/nodejs24-debian13:nonroot, UID 65532, CMD ["server.ts"]
 
 # ---- install stage: resolve + fetch the published npm packages ----

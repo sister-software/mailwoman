@@ -22,7 +22,7 @@ Consulta le distribuzioni di capacità d'uso del suolo USDA NRCS SSURGO a qualsi
 npm install @mailwoman/soil
 ```
 
-Richiede Node.js `^24.22.3 || >=26.13.1`.
+Richiede Node.js `^24.24 || >=26.15.1`.
 
 ## Avvio rapido
 

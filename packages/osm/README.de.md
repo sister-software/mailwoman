@@ -22,7 +22,7 @@ Erstellen und abfragen Sie länderspezifische OpenStreetMap-Adresspunkt-Datenban
 npm install mailwoman @mailwoman/osm
 ```
 
-Erfordert Node.js `^24.22.3 || >=26.13.1`. Das Erstellen von Datenbanken aus `.osm.pbf`-Auszügen erfordert außerdem GDAL (`ogr2ogr`) in Ihrem `PATH`.
+Erfordert Node.js `^24.24 || >=26.15.1`. Das Erstellen von Datenbanken aus `.osm.pbf`-Auszügen erfordert außerdem GDAL (`ogr2ogr`) in Ihrem `PATH`.
 
 ## Schnellstart
 

@@ -24,7 +24,7 @@ Who's On First (WOF) レコードの読み込み、地名種別の詳細度比�
 npm install @mailwoman/gazetteer
 ```
 
-Node.js `^24.22.3 || >=26.13.1` が必要です。
+Node.js `^24.24 || >=26.15.1` が必要です。
 
 ## クイックスタート
 

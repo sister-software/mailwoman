@@ -22,7 +22,7 @@ Añade precisión de puntos de dirección a nivel de edificio en toda Francia a 
 npm install @mailwoman/ban
 ```
 
-Requiere Node.js `^24.22.3 || >=26.13.1`.
+Requiere Node.js `^24.24 || >=26.15.1`.
 
 ## Inicio rápido
 

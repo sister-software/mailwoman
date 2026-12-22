@@ -30,7 +30,7 @@ npm create mailwoman
 npm create mailwoman my-app -- --template checkout-browser --yes
 ```
 
-需要 Node.js 24+（`^24.22.3 || >=26.13.1`）。
+需要 Node.js 24+（`^24.24 || >=26.15.1`）。
 
 ## 模板
 

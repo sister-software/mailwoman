@@ -22,7 +22,7 @@ Analysez et formatez les GEOID du recensement américain (US Census), validez le
 npm install @mailwoman/tiger
 ```
 
-Nécessite Node.js `^24.22.3 || >=26.13.1`.
+Nécessite Node.js `^24.24 || >=26.15.1`.
 
 ## Démarrage rapide
 

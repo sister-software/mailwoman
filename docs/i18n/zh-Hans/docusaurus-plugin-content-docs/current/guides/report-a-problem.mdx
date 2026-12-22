@@ -74,7 +74,7 @@ npx --no-install mailwoman doctor --json > doctor.json 2> doctor.stderr
 | Observed result           | `tree.roots[0]` 为 `tag: "dependent_locality", value: "Exampletown"`；`tree.roots[1]` 为 `tag: "region", value: "ZZ"`。请附上完整追踪信息。                             |
 | First stage that diverges | `Unknown`。解析树是最早可见的差异，当前追踪信息无法隔离模型还是解码阶段导致该结果。                                                                                     |
 | Evidence and scope        | 追踪信息中可见原始输入、规范化文本和 `structured_address` 类型。`Exampletown` 标签与练习预期不符。此处仅为单条合成样本复现，未宣称任何准确率指标。                      |
-| Artifacts under test      | `mailwoman@11.3.0`、`@mailwoman/neural-weights-en-us@11.3.0`、Node.js `v24.22.3`、Linux x64、`--locale en-US`。`doctor.json` 报告缺少地名词典。                         |
+| Artifacts under test      | `mailwoman@11.3.0`、`@mailwoman/neural-weights-en-us@11.3.0`、Node.js `v24.24`、Linux x64、`--locale en-US`。`doctor.json` 报告缺少地名词典。                           |
 | Reproduction              | `npx --no-install mailwoman parse --locale en-US --debug '17 Imaginary Lane, Exampletown, ZZ 00000'`                                                                    |
 | Why chain                 | `1. Observed: the returned tree assigns Exampletown to dependent_locality. 2. Unknown: this trace doesn't identify the model or decode decision that produced the tag.` |
 

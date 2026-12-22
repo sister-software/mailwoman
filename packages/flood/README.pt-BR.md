@@ -22,7 +22,7 @@ Consulte as designações do Flood Map for Planning da Environment Agency para a
 npm install @mailwoman/flood
 ```
 
-Requer Node.js `^24.22.3 || >=26.13.1`.
+Requer Node.js `^24.24 || >=26.15.1`.
 
 ## Início rápido
 

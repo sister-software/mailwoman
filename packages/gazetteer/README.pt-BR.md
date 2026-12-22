@@ -24,7 +24,7 @@ Para consultas de lugares em SQLite em tempo de execução, veja [`@mailwoman/re
 npm install @mailwoman/gazetteer
 ```
 
-Requer Node.js `^24.22.3 || >=26.13.1`.
+Requer Node.js `^24.24 || >=26.15.1`.
 
 ## Início rápido
 

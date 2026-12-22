@@ -30,7 +30,7 @@ Ou passe flags para gerar a estrutura do projeto sem prompts interativos:
 npm create mailwoman my-app -- --template checkout-browser --yes
 ```
 
-Requer Node.js 24+ (`^24.22.3 || >=26.13.1`).
+Requer Node.js 24+ (`^24.24 || >=26.15.1`).
 
 ## Modelos
 

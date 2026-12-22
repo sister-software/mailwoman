@@ -22,7 +22,7 @@ Parse and format US Census GEOIDs, validate state and territory FIPS codes, buil
 npm install @mailwoman/tiger
 ```
 
-Requires Node.js `^24.22.3 || >=26.13.1`.
+Requires Node.js `^24.24 || >=26.15.1`.
 
 ## Quick start
 

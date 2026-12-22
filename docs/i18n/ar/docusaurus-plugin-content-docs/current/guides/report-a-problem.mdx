@@ -66,17 +66,17 @@ npx --no-install mailwoman doctor --json > doctor.json 2> doctor.stderr
 
 يملأ المثال الخيالي الحقول الأساسية كما يلي. الصق محتوى `trace.json` كاملًا تحت **Observed result** أو أرفقه بالبلاغ بعد مراجعته للتأكد من خلوه من البيانات الخاصة.
 
-| حقل النموذج               | إدخال تجريبي                                                                                                                                                                 |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Area                      | `locality`                                                                                                                                                                   |
-| `Failing input`           | `17 Imaginary Lane, Exampletown, ZZ 00000`                                                                                                                                   |
-| Expected result           | لهذا التمرين، `Exampletown` هي `locality` و`ZZ` هي `region`. هذه توقعات تجريبية لأسماء مخترعة.                                                                               |
-| Observed result           | يحتوي `tree.roots[0]` على `tag: "dependent_locality", value: "Exampletown"`. ويحتوي `tree.roots[1]` على `tag: "region", value: "ZZ"`. أدرج التتبّع كاملًا.                     |
-| First stage that diverges | `Unknown`. الشجرة هي أول عدم تطابق ظاهر. لا يعزل التتبّع النموذج عن مفكّك التشفير.                                                                                             |
-| Evidence and scope        | تظهر المدخلة والنص المُطبَّع ونوع `structured_address` في التتبّع. ويختلف تصنيف `Exampletown` عن توقع التمرين. هذه حالة إعادة إنتاج اصطناعية واحدة دون ادعاء أي معدل دقة.        |
-| Artifacts under test      | `mailwoman@11.3.0`، و`@mailwoman/neural-weights-en-us@11.3.0`، وNode.js `v24.22.3`، وLinux x64، و`--locale en-US`. يفيد `doctor.json` بأن المعجم الجغرافي (Gazetteer) مفقود. |
-| Reproduction              | `npx --no-install mailwoman parse --locale en-US --debug '17 Imaginary Lane, Exampletown, ZZ 00000'`                                                                         |
-| Why chain                 | `1. Observed: the returned tree assigns Exampletown to dependent_locality. 2. Unknown: this trace doesn't identify the model or decode decision that produced the tag.`      |
+| حقل النموذج               | إدخال تجريبي                                                                                                                                                               |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Area                      | `locality`                                                                                                                                                                 |
+| `Failing input`           | `17 Imaginary Lane, Exampletown, ZZ 00000`                                                                                                                                 |
+| Expected result           | لهذا التمرين، `Exampletown` هي `locality` و`ZZ` هي `region`. هذه توقعات تجريبية لأسماء مخترعة.                                                                             |
+| Observed result           | يحتوي `tree.roots[0]` على `tag: "dependent_locality", value: "Exampletown"`. ويحتوي `tree.roots[1]` على `tag: "region", value: "ZZ"`. أدرج التتبّع كاملًا.                   |
+| First stage that diverges | `Unknown`. الشجرة هي أول عدم تطابق ظاهر. لا يعزل التتبّع النموذج عن مفكّك التشفير.                                                                                           |
+| Evidence and scope        | تظهر المدخلة والنص المُطبَّع ونوع `structured_address` في التتبّع. ويختلف تصنيف `Exampletown` عن توقع التمرين. هذه حالة إعادة إنتاج اصطناعية واحدة دون ادعاء أي معدل دقة.      |
+| Artifacts under test      | `mailwoman@11.3.0`، و`@mailwoman/neural-weights-en-us@11.3.0`، وNode.js `v24.24`، وLinux x64، و`--locale en-US`. يفيد `doctor.json` بأن المعجم الجغرافي (Gazetteer) مفقود. |
+| Reproduction              | `npx --no-install mailwoman parse --locale en-US --debug '17 Imaginary Lane, Exampletown, ZZ 00000'`                                                                       |
+| Why chain                 | `1. Observed: the returned tree assigns Exampletown to dependent_locality. 2. Unknown: this trace doesn't identify the model or decode decision that produced the tag.`    |
 
 تحقق من مربعات الاختيار المطلوبة في النموذج مقارنةً ببلاغك الفعلي. ضع كل رقم مُقاس بجانب مقامه ومقارنته عند تقديم أي ادعاء حول الأداء أو الدقة؛ ولا يقدّم المثال الخيالي أي ادعاء من هذا النوع. أرسل البلاغ فقط بعد التأكد من أن المدخلة والمخرجات المرفقة آمنة للنشر.
 

@@ -74,7 +74,7 @@ npx --no-install mailwoman doctor --json > doctor.json 2> doctor.stderr
 | Observed result           | `tree.roots[0]`은 `tag: "dependent_locality", value: "Exampletown"`입니다. `tree.roots[1]`은 `tag: "region", value: "ZZ"`입니다. 전체 트레이스를 포함합니다.                    |
 | First stage that diverges | `Unknown`. 트리가 눈에 띄는 첫 번째 불일치입니다. 트레이스만으로는 모델과 디코더 중 원인을 분리할 수 없습니다.                                                                  |
 | Evidence and scope        | 입력, 정규화 텍스트, `structured_address` 종류가 트레이스에 나타납니다. `Exampletown` 레이블이 연습 기대값과 다릅니다. 단일 합성 재현 사례이며 정확도 수치는 주장하지 않습니다. |
-| Artifacts under test      | `mailwoman@11.3.0`, `@mailwoman/neural-weights-en-us@11.3.0`, Node.js `v24.22.3`, Linux x64, `--locale en-US`. `doctor.json`에서 지명 사전(가제티어) 누락이 보고됩니다.         |
+| Artifacts under test      | `mailwoman@11.3.0`, `@mailwoman/neural-weights-en-us@11.3.0`, Node.js `v24.24`, Linux x64, `--locale en-US`. `doctor.json`에서 지명 사전(가제티어) 누락이 보고됩니다.           |
 | Reproduction              | `npx --no-install mailwoman parse --locale en-US --debug '17 Imaginary Lane, Exampletown, ZZ 00000'`                                                                            |
 | Why chain                 | `1. Observed: the returned tree assigns Exampletown to dependent_locality. 2. Unknown: this trace doesn't identify the model or decode decision that produced the tag.`         |
 

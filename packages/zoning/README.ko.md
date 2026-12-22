@@ -22,7 +22,7 @@
 npm install @mailwoman/zoning
 ```
 
-Node.js `^24.22.3 || >=26.13.1`이 필요합니다.
+Node.js `^24.24 || >=26.15.1`이 필요합니다.
 
 ## 빠른 시작
 

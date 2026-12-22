@@ -26,7 +26,7 @@
 npm install @mailwoman/gazetteer
 ```
 
-يتطلب Node.js `^24.22.3 || >=26.13.1`.
+يتطلب Node.js `^24.24 || >=26.15.1`.
 
 ## البدء السريع
 

@@ -32,7 +32,7 @@ Ou installez-le comme bibliothèque :
 npm install @mailwoman/map-tui
 ```
 
-Nécessite Node.js 24+ (`^24.22.3 || >=26.13.1`).
+Nécessite Node.js 24+ (`^24.24 || >=26.15.1`).
 
 ## Utilisation programmatique
 

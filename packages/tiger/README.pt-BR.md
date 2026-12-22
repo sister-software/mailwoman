@@ -22,7 +22,7 @@ Analise e formate GEOIDs do Censo dos Estados Unidos (US Census), valide código
 npm install @mailwoman/tiger
 ```
 
-Requer Node.js `^24.22.3 || >=26.13.1`.
+Requer Node.js `^24.24 || >=26.15.1`.
 
 ## Início rápido
 

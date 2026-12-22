@@ -22,7 +22,7 @@ Erstellen Sie MapLibre-GL-Vektorkartenstile auf Basis von Protomaps-Basiskarten,
 npm install @mailwoman/cartographer
 ```
 
-Erfordert Node.js `^24.22.3 || >=26.13.1`.
+Erfordert Node.js `^24.24 || >=26.15.1`.
 
 ## Schnellstart
 

@@ -24,7 +24,7 @@ Für SQLite-Ortsabfragen zur Laufzeit siehe [`@mailwoman/resolver-wof-sqlite`](h
 npm install @mailwoman/gazetteer
 ```
 
-Erfordert Node.js `^24.22.3 || >=26.13.1`.
+Erfordert Node.js `^24.24 || >=26.15.1`.
 
 ## Schnellstart
 

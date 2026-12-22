@@ -30,7 +30,7 @@ Or pass flags to scaffold without prompts:
 npm create mailwoman my-app -- --template checkout-browser --yes
 ```
 
-Requires Node.js 24+ (`^24.22.3 || >=26.13.1`).
+Requires Node.js 24+ (`^24.24 || >=26.15.1`).
 
 ## Templates
 

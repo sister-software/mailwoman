@@ -22,7 +22,7 @@ Analice y formatee GEOIDs del Censo de Estados Unidos, valide códigos FIPS de e
 npm install @mailwoman/tiger
 ```
 
-Requiere Node.js `^24.22.3 || >=26.13.1`.
+Requiere Node.js `^24.24 || >=26.15.1`.
 
 ## Inicio rápido
 

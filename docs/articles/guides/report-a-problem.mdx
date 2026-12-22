@@ -74,7 +74,7 @@ The fictional example fills the core fields as follows. Paste the complete `trac
 | Observed result           | `tree.roots[0]` has `tag: "dependent_locality", value: "Exampletown"`. `tree.roots[1]` has `tag: "region", value: "ZZ"`. Include the full trace.                                                                 |
 | First stage that diverges | `Unknown`. The tree is the first visible mismatch. The trace doesn't isolate the model or decoder.                                                                                                               |
 | Evidence and scope        | The input, normalized text, and `structured_address` kind appear in the trace. The `Exampletown` label differs from the exercise expectation. This is one synthetic reproduction, with no accuracy rate claimed. |
-| Artifacts under test      | `mailwoman@11.3.0`, `@mailwoman/neural-weights-en-us@11.3.0`, Node.js `v24.22.3`, Linux x64, `--locale en-US`. `doctor.json` reports the gazetteer missing.                                                      |
+| Artifacts under test      | `mailwoman@11.3.0`, `@mailwoman/neural-weights-en-us@11.3.0`, Node.js `v24.24`, Linux x64, `--locale en-US`. `doctor.json` reports the gazetteer missing.                                                        |
 | Reproduction              | `npx --no-install mailwoman parse --locale en-US --debug '17 Imaginary Lane, Exampletown, ZZ 00000'`                                                                                                             |
 | Why chain                 | `1. Observed: the returned tree assigns Exampletown to dependent_locality. 2. Unknown: this trace doesn't identify the model or decode decision that produced the tag.`                                          |
 

@@ -7,7 +7,7 @@ read-only at `/data`.
 
 Each release publishes two multi-arch (`linux/amd64`, `linux/arm64`) OCI image variants:
 
-- **Default slim (`:<version>`, `:latest`):** Built on `node:24.22.3-trixie-slim`, runs as UID `1000` (`node`), `CMD ["node", "server.ts"]`. Keeps existing drop-in `node <script>` command overrides intact.
+- **Default slim (`:<version>`, `:latest`):** Built on `node:24.24-trixie-slim`, runs as UID `1000` (`node`), `CMD ["node", "server.ts"]`. Keeps existing drop-in `node <script>` command overrides intact.
 - **Opt-in distroless (`:<version>-distroless`, `:distroless`):** Built on `gcr.io/distroless/nodejs24-debian13:nonroot`, runs as UID `65532`, no shell or package manager, `ENTRYPOINT ["/nodejs/bin/node"]`, `CMD ["server.ts"]`.
 
 To build an image locally from a checkout (passing `MAILWOMAN_VERSION` to pin a release, or omitting it
