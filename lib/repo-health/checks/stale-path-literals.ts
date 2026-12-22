@@ -16,10 +16,11 @@
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { movedAwayPaths } from "@mailwoman/core/repo/git"
 import { relative, resolvePath } from "path-ts"
-import ts from "typescript"
+import * as ts from "typescript/ast"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"
 import { trackedSourcePaths } from "#repo-health/tracked-sources"
+import { parseTypeScriptSource } from "#repo-health/ts-ast"
 
 /**
  * The first segments that mark a literal as a repository path instead of a package specifier.
@@ -94,7 +95,7 @@ export async function findStalePathLiterals(context: {
 		// Most files contain no repository path, so a substring search skips them before parsing.
 		if (!REPOSITORY_ROOTS.some((root) => text.includes(root))) continue
 
-		const source = ts.createSourceFile(file, text, ts.ScriptTarget.ESNext, true, ts.ScriptKind.TSX)
+		const source = parseTypeScriptSource(file, text, ts.ScriptKind.TSX)
 		const lineOf = (position: number) => source.getLineAndCharacterOfPosition(position).line + 1
 
 		const visit = (node: ts.Node): void => {

@@ -1,16 +1,16 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import ts from "typescript"
 import { describe, expect, it } from "vitest"
 
 import { extractEffectEdges } from "#repo-health/effects/extract"
 import { type ImportedPaths, summarizeRootedExports } from "#repo-health/effects/resolve"
+import { parseTypeScriptSource } from "#repo-health/ts-ast"
 
 const FILE = "packages/postcode/lib/shapes.ts"
 
 function edges(text: string, file = FILE, importedPaths: ImportedPaths | null = null) {
-	return extractEffectEdges(ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true), file, importedPaths)
+	return extractEffectEdges(parseTypeScriptSource(file, text), file, importedPaths)
 }
 
 describe("extractEffectEdges", () => {
@@ -300,10 +300,7 @@ describe("extractEffectEdges", () => {
 			export const uprnDatabasePath = databaseRootPath(dataRootPath())("uprn")
 		`
 
-		const exported = summarizeRootedExports(
-			ts.createSourceFile(pathsFile, pathsSource, ts.ScriptTarget.Latest, true),
-			pathsFile
-		)
+		const exported = summarizeRootedExports(parseTypeScriptSource(pathsFile, pathsSource), pathsFile)
 
 		expect(Object.fromEntries(exported)).toEqual({
 			banDatabaseRoot: { kind: "function", suffix: "db/ban" },

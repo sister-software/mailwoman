@@ -10,7 +10,8 @@
  *   recorded as its source text with `nonLiteral: true`.
  */
 
-import ts from "typescript"
+import * as ts from "typescript/ast"
+import { API } from "typescript/sync"
 
 export interface ParityCase {
 	/**
@@ -33,7 +34,7 @@ export interface ParityCase {
 }
 
 function literalToJSON(node: ts.Expression): { ok: true; value: unknown } | { ok: false } {
-	if (ts.isStringLiteralLike(node)) return { ok: true, value: node.text }
+	if (ts.isStringLiteralLikeNode(node)) return { ok: true, value: node.text }
 
 	if (ts.isNumericLiteral(node)) return { ok: true, value: Number(node.text) }
 
@@ -62,7 +63,8 @@ function literalToJSON(node: ts.Expression): { ok: true; value: unknown } | { ok
 		for (const property of node.properties) {
 			if (!ts.isPropertyAssignment(property)) return { ok: false }
 
-			const name = ts.isIdentifier(property.name) || ts.isStringLiteralLike(property.name) ? property.name.text : null
+			const name =
+				ts.isIdentifier(property.name) || ts.isStringLiteralLikeNode(property.name) ? property.name.text : null
 
 			if (!name) return { ok: false }
 
@@ -82,14 +84,16 @@ function literalToJSON(node: ts.Expression): { ok: true; value: unknown } | { ok
  * Extract every top-level-or-nested `assert("input", ...records)` call from one source text.
  */
 export function extractAssertCalls(sourceText: string, fileName: string): ParityCase[] {
-	const source = ts.createSourceFile(fileName, sourceText, ts.ScriptTarget.Latest, true)
+	using api = new API()
+	using retained = api.createSourceFile(fileName, sourceText)
+	const source = retained.sourceFile
 	const cases: ParityCase[] = []
 
 	const visit = (node: ts.Node): void => {
 		if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "assert") {
 			const firstArg = node.arguments[0]
 
-			if (firstArg && ts.isStringLiteralLike(firstArg)) {
+			if (firstArg && ts.isStringLiteralLikeNode(firstArg)) {
 				const input = firstArg.text
 				const expected: unknown[] = []
 				let nonLiteral = false
@@ -109,7 +113,7 @@ export function extractAssertCalls(sourceText: string, fileName: string): Parity
 			}
 		}
 
-		ts.forEachChild(node, visit)
+		node.forEachChild(visit)
 	}
 
 	visit(source)

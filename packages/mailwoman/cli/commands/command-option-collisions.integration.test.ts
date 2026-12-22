@@ -9,7 +9,8 @@ import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { workspacePath } from "@mailwoman/core/paths"
 import { relative, sep } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
-import ts from "typescript"
+import * as ts from "typescript/ast"
+import { API } from "typescript/sync"
 import { describe, expect, test } from "vitest"
 
 const RESERVED_FLAGS = new Set(["version", "help"])
@@ -45,6 +46,8 @@ function unwrap(expression: ts.Expression): ts.Expression {
 }
 
 function propertyName(property: ts.ObjectLiteralElementLike): string | null {
+	if (ts.isSpreadAssignment(property)) return null
+
 	return property.name && (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))
 		? property.name.text
 		: null
@@ -70,19 +73,18 @@ describe("command option names never collide with root flags", () => {
 	test("every command has an inspectable spec with no reserved flags", async () => {
 		const collisions: string[] = []
 		const missing: string[] = []
+		using api = new API()
 
 		for (const file of await listCommandModules()) {
 			const text = await readLocalTextFile(file)
 
 			if (!/export default |export async function run/u.test(text)) continue
 
-			const source = ts.createSourceFile(
-				file,
-				text,
-				ts.ScriptTarget.ESNext,
-				true,
-				file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS
-			)
+			using retained = api.createSourceFile(file, text, {
+				scriptKind: file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+			})
+
+			const source = retained.sourceFile
 
 			const spec = commandSpec(source)
 

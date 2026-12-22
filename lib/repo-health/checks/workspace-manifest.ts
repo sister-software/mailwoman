@@ -23,11 +23,11 @@ import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
 import { parseJSONStrict, prettyJSON } from "@mailwoman/core/values/json"
 import { resolvePath } from "path-ts"
-import ts from "typescript"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck, type RepoContext } from "#repo-health/check"
 import type { RepoFix } from "#repo-health/fix"
 import type { ManifestReplacement } from "#repo-health/move/types"
+import { parseTypeScriptConfigText } from "#repo-health/ts-ast"
 
 const EXPORTS_CHECK_ID = "workspace-exports"
 const FILES_CHECK_ID = "workspace-files"
@@ -207,9 +207,10 @@ async function readRootDirectory(repoRoot: string, workspace: string, tracked: R
 	if (!tracked.has(configFile)) return null
 
 	const path = resolvePath(repoRoot, configFile)
-	const { config } = ts.parseConfigFileTextToJson(path.toString(), await readLocalTextFile(path))
+	const parsed = parseTypeScriptConfigText(path.toString(), await readLocalTextFile(path))
+	const config = parsed.config as { compilerOptions?: { rootDir?: unknown } } | undefined
 
-	return typeof config?.compilerOptions?.rootDir === "string" ? (config.compilerOptions.rootDir as string) : null
+	return typeof config?.compilerOptions?.rootDir === "string" ? config.compilerOptions.rootDir : null
 }
 
 interface CompilingWorkspace {

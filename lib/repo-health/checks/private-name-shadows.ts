@@ -16,7 +16,7 @@
  */
 
 import { relative } from "path-ts"
-import ts from "typescript"
+import * as ts from "typescript/ast"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck, type RepoContext } from "#repo-health/check"
 import { parseContextSource, readContextSources } from "#repo-health/context"
@@ -74,7 +74,7 @@ interface FunctionSite {
 }
 
 function hasExportModifier(node: ts.FunctionDeclaration): boolean {
-	return (ts.getModifiers(node) ?? []).some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)
+	return (node.getModifiers() ?? []).some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)
 }
 
 function functionSites(file: string, source: ts.SourceFile): FunctionSite[] {

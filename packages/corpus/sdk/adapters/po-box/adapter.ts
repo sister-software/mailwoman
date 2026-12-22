@@ -94,12 +94,10 @@ export function createPoBoxAdapter(opts: PoBoxAdapterOptions = {}): CorpusAdapte
 		async *rows(options: AdapterOptions): AsyncIterable<CanonicalRow> {
 			const random = makeLcg(opts.seed ?? Date.now())
 
-			// A non-throwing parse (the `skipped++` below) tolerates malformed rows,
-			// unlike `JSONSpliterator`, which would throw on the first bad line.
+			// A non-throwing parse tolerates malformed rows, unlike `JSONSpliterator`, which throws on the first bad line.
 			const lines = TextSpliterator.fromAsync(options.inputPath)
 
 			let emitted = 0
-			let skipped = 0
 			let militarySeq = 0
 
 			for await (const line of lines) {
@@ -113,21 +111,13 @@ export function createPoBoxAdapter(opts: PoBoxAdapterOptions = {}): CorpusAdapte
 
 				const input = tryParsingJSON<PoBoxInputRow>(trimmed)
 
-				if (!input) {
-					skipped++
-
-					continue
-				}
+				if (!input) continue
 
 				// Region is required except for region-less locales (NZ: `Private Bag 12, Auckland 1010` has
 				// no region token), where the guard mustn't discard the tuple as missing region.
 				const regionOptional = input.country ? REGION_OPTIONAL_LOCALES.has(poBoxTemplateLocale(input.country)) : false
 
-				if (!input.locality || !input.postcode || !input.country || (!input.region && !regionOptional)) {
-					skipped++
-
-					continue
-				}
+				if (!input.locality || !input.postcode || !input.country || (!input.region && !regionOptional)) continue
 
 				if (options.country && options.country !== input.country) continue
 

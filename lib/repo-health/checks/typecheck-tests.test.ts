@@ -34,7 +34,7 @@ describe("typecheckTestsCheck", () => {
 
 		expect(mocks.resolveCommand).toHaveBeenCalledWith(
 			"file:///checkout%20with%20spaces/package.json",
-			"@typescript/native",
+			"typescript",
 			"tsc"
 		)
 

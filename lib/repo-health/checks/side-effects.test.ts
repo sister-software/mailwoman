@@ -1,17 +1,18 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import ts from "typescript"
+import type * as ts from "typescript/ast"
 import { describe, expect, test } from "vitest"
 
 import { importTimeEffects, pureAnnotatedEffects, sideEffectsCheck } from "#repo-health/checks/side-effects"
 import { collectRepoContext } from "#repo-health/index"
 import { plantFixtureRepository } from "#repo-health/test/fixture-repository"
+import { parseTypeScriptSource } from "#repo-health/ts-ast"
 
 const FILE = "packages/postcode/lib/shapes.ts"
 
 function parse(text: string): ts.SourceFile {
-	return ts.createSourceFile(FILE, text, ts.ScriptTarget.Latest, true)
+	return parseTypeScriptSource(FILE, text)
 }
 
 describe("importTimeEffects", () => {

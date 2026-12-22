@@ -16,7 +16,7 @@
  */
 
 import { relative } from "path-ts"
-import ts from "typescript"
+import * as ts from "typescript/ast"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck, type RepoContext } from "#repo-health/check"
 import { parseContextSource, readContextSources } from "#repo-health/context"
@@ -106,7 +106,7 @@ export function moduleReexports(file: string, source: ts.SourceFile): ModuleReex
 
 		if (
 			ts.canHaveModifiers(statement) &&
-			(ts.getModifiers(statement) ?? []).some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)
+			(statement.getModifiers() ?? []).some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)
 		) {
 			ownExports = true
 		}

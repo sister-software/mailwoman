@@ -5,7 +5,7 @@
  *   The rooted paths a source builds, whether or not an effect interface in the same file receives them.
  */
 
-import ts from "typescript"
+import * as ts from "typescript/ast"
 
 import { PathRoot } from "#repo-health/effects/interfaces"
 import {
@@ -175,7 +175,7 @@ export function extractPathMentions(
 			return
 		}
 
-		ts.forEachChild(node, visit)
+		node.forEachChild(visit)
 	}
 
 	visit(source)

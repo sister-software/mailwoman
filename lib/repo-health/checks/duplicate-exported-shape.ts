@@ -20,11 +20,12 @@
  */
 
 import { relative } from "path-ts"
-import ts from "typescript"
+import * as ts from "typescript/ast"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck, type RepoContext } from "#repo-health/check"
 import { parseContextSource, readContextSources } from "#repo-health/context"
 import { PACKAGE_SOURCE_GLOBS, trackedSourcePaths } from "#repo-health/tracked-sources"
+import { parseTypeScriptSource, sharedTypeScriptAPI } from "#repo-health/ts-ast"
 
 /**
  * One exported shape declaration and the key its body reduces to.
@@ -57,22 +58,20 @@ export interface DuplicateShape {
  */
 const MEMBER_FLOOR = 2
 
-const printer = ts.createPrinter({ removeComments: true, newLine: ts.NewLineKind.LineFeed })
-
 /**
  * The text of a node with comments dropped and whitespace collapsed to single spaces.
  */
-function normalized(node: ts.Node, source: ts.SourceFile): string {
-	return printer.printNode(ts.EmitHint.Unspecified, node, source).replaceAll(/\s+/gu, " ").trim()
+function normalized(node: ts.Node): string {
+	return sharedTypeScriptAPI().printer.printNode(node).replaceAll(/\s+/gu, " ").trim()
 }
 
 /**
  * The sorted, normalized members of a type literal or interface body, or undefined below the floor.
  */
-function memberKey(members: ts.NodeArray<ts.TypeElement>, source: ts.SourceFile): string | null {
+function memberKey(members: ts.NodeArray<ts.TypeElement>): string | null {
 	if (members.length < MEMBER_FLOOR) return null
 
-	const parts = members.map((member) => normalized(member, source).replace(/;$/u, ""))
+	const parts = members.map((member) => normalized(member).replace(/;$/u, ""))
 
 	return `{ ${parts.toSorted().join("; ")} }`
 }
@@ -80,11 +79,11 @@ function memberKey(members: ts.NodeArray<ts.TypeElement>, source: ts.SourceFile)
 /**
  * The type parameters and heritage clauses on a declaration, so `Foo<T>` and `Foo` stay apart.
  */
-function headerKey(node: ts.InterfaceDeclaration | ts.TypeAliasDeclaration, source: ts.SourceFile): string {
-	const parameters = node.typeParameters?.map((parameter) => normalized(parameter, source)).join(", ") ?? ""
+function headerKey(node: ts.InterfaceDeclaration | ts.TypeAliasDeclaration): string {
+	const parameters = node.typeParameters?.map((parameter) => normalized(parameter)).join(", ") ?? ""
 
 	const heritage = ts.isInterfaceDeclaration(node)
-		? (node.heritageClauses?.map((clause) => normalized(clause, source)).join(" ") ?? "")
+		? (node.heritageClauses?.map((clause) => normalized(clause)).join(" ") ?? "")
 		: ""
 
 	return `${parameters ? `<${parameters}>` : ""}${heritage ? ` ${heritage}` : ""}`
@@ -96,17 +95,17 @@ function headerKey(node: ts.InterfaceDeclaration | ts.TypeAliasDeclaration, sour
  * An interface and a type-literal alias with the same members share a key,
  * since the two spellings declare one shape.
  */
-function shapeKey(node: ts.InterfaceDeclaration | ts.TypeAliasDeclaration, source: ts.SourceFile): string | null {
-	const header = headerKey(node, source)
+function shapeKey(node: ts.InterfaceDeclaration | ts.TypeAliasDeclaration): string | null {
+	const header = headerKey(node)
 
 	if (ts.isInterfaceDeclaration(node)) {
-		const body = memberKey(node.members, source)
+		const body = memberKey(node.members)
 
 		return body ? `shape${header} ${body}` : null
 	}
 
 	if (ts.isTypeLiteralNode(node.type)) {
-		const body = memberKey(node.type.members, source)
+		const body = memberKey(node.type.members)
 
 		return body ? `shape${header} ${body}` : null
 	}
@@ -114,7 +113,7 @@ function shapeKey(node: ts.InterfaceDeclaration | ts.TypeAliasDeclaration, sourc
 	if (ts.isUnionTypeNode(node.type)) {
 		if (node.type.types.length < MEMBER_FLOOR) return null
 
-		const parts = node.type.types.map((member) => normalized(member, source))
+		const parts = node.type.types.map((member) => normalized(member))
 
 		return `union${header} ${parts.toSorted().join(" | ")}`
 	}
@@ -122,21 +121,15 @@ function shapeKey(node: ts.InterfaceDeclaration | ts.TypeAliasDeclaration, sourc
 	return null
 }
 
-function hasExportModifier(node: ts.HasModifiers): boolean {
-	return (ts.getModifiers(node) ?? []).some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)
+function hasExportModifier(node: ts.Node): boolean {
+	return (node.getModifiers() ?? []).some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)
 }
 
 /**
  * Every exported shape declaration in one file with the key its body reduces to.
  */
 export function shapeSites(file: string, text: string): ShapeSite[] {
-	const source = ts.createSourceFile(
-		file,
-		text,
-		ts.ScriptTarget.Latest,
-		false,
-		file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS
-	)
+	const source = parseTypeScriptSource(file, text, file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
 
 	return declaredShapeSites(file, source)
 }
@@ -153,7 +146,7 @@ function declaredShapeSites(file: string, source: ts.SourceFile): ShapeSite[] {
 
 		if (!hasExportModifier(statement)) continue
 
-		const key = shapeKey(statement, source)
+		const key = shapeKey(statement)
 
 		if (!key) continue
 

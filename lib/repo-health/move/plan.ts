@@ -20,7 +20,6 @@ import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers
 import { parseJSONStrict } from "@mailwoman/core/values/json"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { basename, dirname, resolvePath } from "path-ts"
-import ts from "typescript"
 
 import type { RepoContext } from "#repo-health/check"
 import { planPathLiteralRewrites } from "#repo-health/move/literals"
@@ -44,7 +43,7 @@ import type {
 	UnresolvedSpecifier,
 } from "#repo-health/move/types"
 import { trackedSourcePaths } from "#repo-health/tracked-sources"
-import { moduleSpecifierLiterals } from "#repo-health/ts-ast"
+import { moduleSpecifierLiterals, parseTypeScriptSource } from "#repo-health/ts-ast"
 
 const SOURCE_STEM = /\.(?:m|c)?[jt]sx?$/u
 
@@ -222,8 +221,8 @@ export async function planModuleMoves(
 		return { ...manifest, imports: parsed.imports, exports: parsed.exports }
 	})
 
-	const before = createMoveResolver(context.repoRoot, [])
-	const after = createMoveResolver(context.repoRoot, moves, rewrittenManifests)
+	using before = await createMoveResolver(context.repoRoot, [])
+	using after = await createMoveResolver(context.repoRoot, moves, rewrittenManifests)
 
 	// A replaced manifest can change the target of any bare specifier naming its package, and of
 	// any `#` specifier written inside it, so those files are read whatever text they contain.
@@ -252,7 +251,7 @@ export async function planModuleMoves(
 		read++
 
 		const containing = moved ?? file
-		const source = ts.createSourceFile(file, text, ts.ScriptTarget.ESNext, true)
+		const source = parseTypeScriptSource(file, text)
 
 		for (const literal of moduleSpecifierLiterals(source, { includeTypeOnly: true })) {
 			const specifier = literal.text

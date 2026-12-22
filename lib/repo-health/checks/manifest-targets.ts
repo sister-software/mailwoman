@@ -17,9 +17,9 @@ import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
 import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
 import { resolvePath } from "path-ts"
-import ts from "typescript"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"
+import { parseTypeScriptConfigText } from "#repo-health/ts-ast"
 
 type ExportValue = string | null | ExportValue[] | { [condition: string]: ExportValue }
 
@@ -90,7 +90,8 @@ async function readCompileScope(repoRoot: string, workspace: string): Promise<Co
 
 	if (!(await pathExists(configPath))) return {}
 
-	const { config } = ts.parseConfigFileTextToJson(configPath, await readLocalTextFile(configPath))
+	const parsed = parseTypeScriptConfigText(configPath, await readLocalTextFile(configPath))
+	const config = parsed.config as { include?: unknown; exclude?: unknown } | undefined
 	const scope: CompileScope = {}
 
 	if (Array.isArray(config?.include)) {

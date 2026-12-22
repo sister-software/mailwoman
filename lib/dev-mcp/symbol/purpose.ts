@@ -14,7 +14,9 @@ import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { gitHead, trackedFiles, workingTreeStatus } from "@mailwoman/core/repo/git"
 import type { PathBuilder } from "path-ts"
-import ts from "typescript"
+import * as ts from "typescript/ast"
+
+import { parseTypeScriptSource } from "#repo-health/ts-ast"
 
 /**
  * One exported function and the first sentence of its docstring.
@@ -40,7 +42,7 @@ export interface PurposeEntry {
 function exportedName(statement: ts.Statement): string | null {
 	if (!ts.canHaveModifiers(statement)) return null
 
-	const exported = (ts.getModifiers(statement) ?? []).some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)
+	const exported = (statement.getModifiers() ?? []).some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)
 
 	if (!exported) return null
 
@@ -174,7 +176,7 @@ async function readEntries(repoRoot: PathBuilder): Promise<PurposeEntry[]> {
 		if (!file.includes("/lib/") || !file.endsWith(".ts") || file.endsWith(".test.ts")) continue
 
 		const text = await readLocalTextFile(repoRoot(file))
-		const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS)
+		const source = parseTypeScriptSource(file, text, ts.ScriptKind.TS)
 
 		for (const statement of source.statements) {
 			const name = exportedName(statement)

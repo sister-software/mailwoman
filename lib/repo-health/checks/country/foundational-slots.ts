@@ -24,7 +24,7 @@
 
 import { hasCountry, worldCountries } from "@mailwoman/codex/country/sets"
 import { relative } from "path-ts"
-import ts from "typescript"
+import * as ts from "typescript/ast"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"
 import { collectionLiteral } from "#repo-health/checks/country/branches"
@@ -244,7 +244,7 @@ function declaredBindingName(node: ts.Node): string | null {
 	if (
 		(ts.isVariableDeclaration(node) ||
 			ts.isFunctionDeclaration(node) ||
-			ts.isPropertySignature(node) ||
+			ts.isPropertySignatureDeclaration(node) ||
 			ts.isPropertyDeclaration(node) ||
 			ts.isPropertyAssignment(node) ||
 			ts.isShorthandPropertyAssignment(node)) &&
@@ -285,7 +285,7 @@ function isStaticOneOrTwoCountryMap(initializer: ts.Expression): string[] | null
 	const codes: string[] = []
 
 	for (const element of array.elements) {
-		if (!ts.isStringLiteralLike(element) || !isKnownCountryCode(element.text)) return null
+		if (!ts.isStringLiteralLikeNode(element) || !isKnownCountryCode(element.text)) return null
 
 		codes.push(element.text.toUpperCase())
 	}
@@ -323,7 +323,7 @@ function findFoundationalSlots(
 
 		const visit = (node: ts.Node): void => {
 			// 1. Country- or publisher-specific artifact keys, URLs, and filenames.
-			if (ts.isStringLiteralLike(node) && !isModuleSpecifier(node) && !ts.isLiteralTypeNode(node.parent)) {
+			if (ts.isStringLiteralLikeNode(node) && !isModuleSpecifier(node) && !ts.isLiteralTypeNode(node.parent)) {
 				const text = node.text
 
 				for (const { pattern, reason } of ARTIFACT_KEY_PATTERNS) {
@@ -358,7 +358,7 @@ function findFoundationalSlots(
 					ts.isIdentifier(call.expression) &&
 					call.expression.text === "createToken" &&
 					call.arguments[0] &&
-					ts.isStringLiteralLike(call.arguments[0]) &&
+					ts.isStringLiteralLikeNode(call.arguments[0]) &&
 					SINGLE_COUNTRY_PUBLISHER_TOKENS.has(call.arguments[0].text.toLowerCase())
 				) {
 					report(

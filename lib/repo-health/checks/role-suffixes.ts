@@ -19,7 +19,7 @@
  */
 
 import { relative } from "path-ts"
-import ts from "typescript"
+import * as ts from "typescript/ast"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck, type RepoContext } from "#repo-health/check"
 import { parseContextSource, readContextSources } from "#repo-health/context"
@@ -78,7 +78,11 @@ const ROLE_RULES: readonly RoleRule[] = [
 function heritageNames(source: ts.SourceFile, declaration: ts.ClassDeclaration, kind: ts.SyntaxKind): string[] {
 	return (declaration.heritageClauses ?? [])
 		.filter((clause) => clause.token === kind)
-		.flatMap((clause) => clause.types.map((type) => type.expression.getText(source)))
+		.flatMap((clause) =>
+			clause.types.map((type) =>
+				ts.isExpressionWithTypeArguments(type) ? type.expression.getText(source) : type.typeName.getText(source)
+			)
+		)
 }
 
 function keepsItsName(text: string, declaration: ts.ClassDeclaration): boolean {
@@ -103,7 +107,7 @@ function roleSuffixDiagnostics(file: string, source: ts.SourceFile): Diagnostic[
 	for (const statement of source.statements) {
 		if (!ts.isClassDeclaration(statement) || !statement.name) continue
 
-		if (!(ts.getModifiers(statement) ?? []).some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)) continue
+		if (!(statement.getModifiers() ?? []).some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)) continue
 
 		const name = statement.name.text
 		const rule = ROLE_RULES.find((entry) => name.endsWith(entry.suffix))

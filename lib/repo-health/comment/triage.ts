@@ -9,7 +9,9 @@ import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { relative, resolvePath, type PathBuilderLike } from "path-ts"
-import ts from "typescript"
+import * as ts from "typescript/ast"
+
+import { parseTypeScriptSource } from "#repo-health/ts-ast"
 
 type CommentKind = "line" | "block" | "jsdoc"
 
@@ -93,13 +95,7 @@ function digest(value: string): string {
 }
 
 function sourceFileFor(path: string, text: string): ts.SourceFile {
-	return ts.createSourceFile(
-		path,
-		text,
-		ts.ScriptTarget.Latest,
-		false,
-		path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS
-	)
+	return parseTypeScriptSource(path, text, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
 }
 
 /**
@@ -107,14 +103,14 @@ function sourceFileFor(path: string, text: string): ts.SourceFile {
  */
 export function sourceComments(path: string, text: string): SourceComment[] {
 	const source = sourceFileFor(path, text)
-	const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, source.languageVariant, text)
+	const scanner = ts.createScanner(false, source.languageVariant, text)
 	const comments: SourceComment[] = []
 
-	for (let token = scanner.scan(); token !== ts.SyntaxKind.EndOfFileToken; token = scanner.scan()) {
+	for (let token = scanner.scan(); token !== ts.SyntaxKind.EndOfFile; token = scanner.scan()) {
 		if (token !== ts.SyntaxKind.SingleLineCommentTrivia && token !== ts.SyntaxKind.MultiLineCommentTrivia) continue
 
-		const start = scanner.getTokenPos()
-		const end = scanner.getTextPos()
+		const start = scanner.getTokenStart()
+		const end = scanner.getTokenEnd()
 		const commentText = text.slice(start, end)
 		const startPosition = source.getLineAndCharacterOfPosition(start)
 		const endPosition = source.getLineAndCharacterOfPosition(end)

@@ -102,7 +102,7 @@ export const typecheckTestsCheck: RepoCheck = {
 		try {
 			const base = pathToFileURL(join(context.repoRoot, "package.json")).href
 
-			command = await resolvePackageCommand(base, "@typescript/native", "tsc")
+			command = await resolvePackageCommand(base, "typescript", "tsc")
 		} catch (error) {
 			return [
 				{

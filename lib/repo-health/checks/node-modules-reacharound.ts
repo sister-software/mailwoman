@@ -18,11 +18,12 @@
 
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { join, relative } from "path-ts"
-import ts from "typescript"
+import * as ts from "typescript/ast"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck, type RepoContext } from "#repo-health/check"
 import { readContextSource, readContextSources } from "#repo-health/context"
 import { trackedSourcePaths } from "#repo-health/tracked-sources"
+import { parseTypeScriptSource } from "#repo-health/ts-ast"
 
 /**
  * The shortest allowlist reason a reviewer can read as a reason rather than a label.
@@ -100,6 +101,8 @@ const ALLOWED: Record<string, string> = {
 	// Builds a scratch workspace's node_modules link so a bare `@fixture/recipes` specifier resolves.
 	// A fixture without an install layout cannot test Yarn's resolution behavior.
 	"lib/repo-health/move/plan.test.ts": "builds the scratch workspace's install link; nothing exists to resolve yet",
+	"lib/repo-health/move/resolution.ts":
+		"maps virtual overlay paths through workspace node_modules symlinks before files exist on disk",
 	"lib/repo-health/checks/exports/test-only.test.ts":
 		"builds the scratch workspace's install link; nothing exists to resolve yet",
 	// Writes a fixture cache in the npm-prefix layout `weightsCachePackageDir` reads,
@@ -165,13 +168,13 @@ async function listCandidateSources(context: RepoContext): Promise<string[]> {
  * what a "make it dynamic" refactor reaches for first.
  */
 export function findReachArounds(source: string, fileName: string): Array<{ line: number; text: string }> {
-	const sourceFile = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true)
+	const sourceFile = parseTypeScriptSource(fileName, source)
 	const hits: Array<{ line: number; text: string }> = []
 	const reported: Array<{ start: number; end: number }> = []
 
 	const argumentText = (node: ts.Node): string | null => {
 		// `isStringLiteralLike` already covers a no-substitution template.
-		if (ts.isStringLiteralLike(node)) return node.text
+		if (ts.isStringLiteralLikeNode(node)) return node.text
 
 		// An interpolated template is spliced with a NUL for each `${…}` expression.
 		// The segment test then sees the chunks.
@@ -237,7 +240,7 @@ export function findReachArounds(source: string, fileName: string): Array<{ line
 		if (
 			ts.isVariableDeclaration(node) &&
 			node.initializer &&
-			ts.isStringLiteralLike(node.initializer) &&
+			ts.isStringLiteralLikeNode(node.initializer) &&
 			isInstallPath(node.initializer.text)
 		) {
 			report(node.initializer)
@@ -247,7 +250,7 @@ export function findReachArounds(source: string, fileName: string): Array<{ line
 			report(node)
 		}
 
-		ts.forEachChild(node, visit)
+		node.forEachChild(visit)
 	}
 
 	visit(sourceFile)

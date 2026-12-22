@@ -8,7 +8,7 @@
  */
 
 import { relative } from "path-ts"
-import ts from "typescript"
+import * as ts from "typescript/ast"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck, type RepoContext } from "#repo-health/check"
 import { parseContextSource, readContextSources } from "#repo-health/context"
@@ -120,7 +120,7 @@ function importedBindings(source: ts.SourceFile): Map<string, string> {
 
 		if (statement.importClause.phaseModifier === ts.SyntaxKind.TypeKeyword) continue
 
-		if (!ts.isStringLiteralLike(statement.moduleSpecifier)) continue
+		if (!ts.isStringLiteralLikeNode(statement.moduleSpecifier)) continue
 
 		const specifier = statement.moduleSpecifier.text
 		const clause = statement.importClause
@@ -256,10 +256,10 @@ function moduleCohesion(source: ts.SourceFile): ModuleCohesion {
 				}
 			}
 
-			ts.forEachChild(node, visit)
+			node.forEachChild(visit)
 		}
 
-		ts.forEachChild(declaration.node, visit)
+		declaration.node.forEachChild(visit)
 	})
 
 	const { modularity, groups } = partitionByModularity(adjacency)

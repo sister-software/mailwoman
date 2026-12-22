@@ -1,14 +1,15 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import ts from "typescript"
+import type * as ts from "typescript/ast"
 import { describe, expect, test } from "vitest"
 
 import { isBarrelModule, moduleReexports, moduleReexportsCheck } from "#repo-health/checks/module/reexports"
 import { plantFixtureRepository } from "#repo-health/test/fixture-repository"
+import { parseTypeScriptSource } from "#repo-health/ts-ast"
 
 function parse(text: string): ts.SourceFile {
-	return ts.createSourceFile("module.ts", text, ts.ScriptTarget.Latest, true)
+	return parseTypeScriptSource("module.ts", text)
 }
 
 describe("module-reexports", () => {

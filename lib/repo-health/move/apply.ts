@@ -175,7 +175,7 @@ export async function applyModuleMoves(
 		await writeLocalTextFile(replacement.text, resolvePath(context.repoRoot, replacement.file))
 	}
 
-	const resolver = createMoveResolver(context.repoRoot, [])
+	using resolver = await createMoveResolver(context.repoRoot, [])
 
 	const wrong = plan.rewrites.filter(
 		(rewrite) => resolver.resolve(rewrite.replacement, rewrite.file) !== rewrite.target

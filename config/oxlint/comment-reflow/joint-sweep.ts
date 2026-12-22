@@ -23,7 +23,10 @@ import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { cliArguments } from "@mailwoman/core/scripting/arguments"
 import { runCLICommand } from "@mailwoman/core/scripting/command"
-import ts from "typescript"
+import * as ts from "typescript/ast"
+import { API } from "typescript/sync"
+
+let parserAPI: API | null = null
 
 /**
  * Finite verbs used by the rule token.
@@ -343,12 +346,14 @@ function applyEdit(text: string, at: number, punct: string, capitalize: boolean)
  */
 function literalSpans(source: string, fileName: string): [number, number][] {
 	const kind = fileName.endsWith("tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS
-	const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, kind)
+	parserAPI ??= new API()
+	using retained = parserAPI.createSourceFile(fileName, source, { scriptKind: kind })
+	const file = retained.sourceFile
 	const spans: [number, number][] = []
 
 	const visit = (node: ts.Node): void => {
 		if (
-			ts.isStringLiteralLike(node) ||
+			ts.isStringLiteralLikeNode(node) ||
 			ts.isTemplateExpression(node) ||
 			ts.isTaggedTemplateExpression(node) ||
 			ts.isRegularExpressionLiteral(node)
@@ -358,10 +363,10 @@ function literalSpans(source: string, fileName: string): [number, number][] {
 			return
 		}
 
-		ts.forEachChild(node, visit)
+		node.forEachChild(visit)
 	}
 
-	ts.forEachChild(file, visit)
+	file.forEachChild(visit)
 
 	return spans
 }

@@ -92,11 +92,7 @@ export interface TokenLabelRow {
  * run reads only the row groups it needs.
  */
 export async function* streamTokenLabelRows(parquetPath: string, limit?: number): AsyncIterable<TokenLabelRow> {
-	let emitted = 0
-
 	for await (const row of openParquetRowStream<TokenLabelRow>(parquetPath, { columns: ["tokens", "labels"], limit })) {
 		yield row
-
-		emitted++
 	}
 }

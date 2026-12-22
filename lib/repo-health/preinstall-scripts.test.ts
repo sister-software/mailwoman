@@ -12,10 +12,9 @@
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { repoRootPath } from "@mailwoman/core/paths"
 import { dirname, join, relative, resolvePath } from "path-ts"
-import ts from "typescript"
 import { describe, expect, test } from "vitest"
 
-import { moduleSpecifiers } from "#repo-health/ts-ast"
+import { moduleSpecifiers, parseTypeScriptSource } from "#repo-health/ts-ast"
 
 const REPO_ROOT = repoRootPath()
 
@@ -49,7 +48,7 @@ async function collectReachableExternals(entryPoint: string): Promise<Array<{ fi
 		const source = await readLocalTextFile(filePath)
 
 		// `moduleSpecifiers` skips type-only imports by default, because Node's type stripping erases them.
-		for (const specifier of moduleSpecifiers(ts.createSourceFile(filePath, source, ts.ScriptTarget.Latest, true))) {
+		for (const specifier of moduleSpecifiers(parseTypeScriptSource(filePath, source))) {
 			if (!specifier.startsWith(".")) {
 				externals.push({ file: relative(REPO_ROOT, filePath), specifier })
 

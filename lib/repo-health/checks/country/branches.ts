@@ -52,7 +52,7 @@
 
 import { hasCountry, worldCountries } from "@mailwoman/codex/country/sets"
 import { relative } from "path-ts"
-import ts from "typescript"
+import * as ts from "typescript/ast"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"
 import { parseContextSource, readContextSources } from "#repo-health/context"
@@ -315,7 +315,7 @@ function readOperand(node: ts.Expression): Operand {
 
 	if (ts.isPropertyAccessExpression(current)) return { name: current.name.text.replace(/^#/u, ""), caseCall }
 
-	if (ts.isElementAccessExpression(current) && ts.isStringLiteralLike(current.argumentExpression)) {
+	if (ts.isElementAccessExpression(current) && ts.isStringLiteralLikeNode(current.argumentExpression)) {
 		return { name: current.argumentExpression.text, caseCall }
 	}
 
@@ -336,7 +336,7 @@ function isRegionTag(text: string): boolean {
  * Returns the form of a literal compared with an operand, or `null` when the pair is no country branch.
  */
 function comparisonForm(literal: ts.Expression, operand: ts.Expression): CountryBranchForm | null {
-	if (!ts.isStringLiteralLike(literal)) return null
+	if (!ts.isStringLiteralLikeNode(literal)) return null
 
 	const { name, caseCall } = readOperand(operand)
 
@@ -364,7 +364,7 @@ function comparisonForm(literal: ts.Expression, operand: ts.Expression): Country
 function isDefaultCountryValue(node: ts.Expression, maxCodes: number): boolean {
 	const inner = unwrapExpression(node)
 
-	if (ts.isStringLiteralLike(inner)) {
+	if (ts.isStringLiteralLikeNode(inner)) {
 		return UPPERCASE_CODE.test(inner.text) && inner.text !== SYNTHETIC_COUNTRY && isKnownCountry(inner.text)
 	}
 
@@ -375,7 +375,7 @@ function isDefaultCountryValue(node: ts.Expression, maxCodes: number): boolean {
 		array.elements.length > 0 &&
 		array.elements.length < maxCodes &&
 		array.elements.every(
-			(element) => ts.isStringLiteralLike(element) && isCountryCode(element.text) && isKnownCountry(element.text)
+			(element) => ts.isStringLiteralLikeNode(element) && isCountryCode(element.text) && isKnownCountry(element.text)
 		)
 	)
 }
@@ -392,7 +392,7 @@ function isDefaultFor(name: string, value: ts.Expression): boolean {
 
 	const inner = unwrapExpression(value)
 
-	return ts.isStringLiteralLike(inner) && (isRegionTag(inner.text) || LOWERCASE_CODE.test(inner.text))
+	return ts.isStringLiteralLikeNode(inner) && (isRegionTag(inner.text) || LOWERCASE_CODE.test(inner.text))
 }
 
 function declaredName(node: ts.Node): string | null {
@@ -400,8 +400,9 @@ function declaredName(node: ts.Node): string | null {
 		(ts.isVariableDeclaration(node) ||
 			ts.isPropertyAssignment(node) ||
 			ts.isPropertyDeclaration(node) ||
-			ts.isParameter(node) ||
+			ts.isParameterDeclaration(node) ||
 			ts.isBindingElement(node)) &&
+		node.name != null &&
 		(ts.isIdentifier(node.name) || ts.isStringLiteral(node.name) || ts.isPrivateIdentifier(node.name))
 	) {
 		return node.name.text.replace(/^#/u, "")
@@ -423,13 +424,13 @@ function isDefaultDeclaration(node: ts.Node): boolean {
 
 	if (name == null || !initializer) return false
 
-	if (ts.isParameter(node) || ts.isBindingElement(node)) return isDefaultFor(name, initializer)
+	if (ts.isParameterDeclaration(node) || ts.isBindingElement(node)) return isDefaultFor(name, initializer)
 
 	if (DEFAULT_NAME.test(name)) {
 		const inner = unwrapExpression(initializer)
 
 		// A bare `defaultLocale: "en"` is a site's interface language, so a locale default counts only as a tag.
-		if (LOCALE_OPERAND.test(name)) return ts.isStringLiteralLike(inner) && isRegionTag(inner.text)
+		if (LOCALE_OPERAND.test(name)) return ts.isStringLiteralLikeNode(inner) && isRegionTag(inner.text)
 
 		if (isDefaultFor(name, initializer)) return true
 	}

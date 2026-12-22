@@ -92,7 +92,6 @@ function inferColumnType(samples: (string | null)[]): ColumnInfo {
 	let nullCount = 0
 	let intCount = 0
 	let realCount = 0
-	let textCount = 0
 
 	for (const s of samples) {
 		if (!s) {
@@ -105,8 +104,6 @@ function inferColumnType(samples: (string | null)[]): ColumnInfo {
 			intCount++
 		} else if (/^-?\d+\.?\d+$/.test(s)) {
 			realCount++
-		} else {
-			textCount++
 		}
 	}
 
