@@ -42,7 +42,7 @@ test("CLI secrets stay private and package-owned", () => {
  * A blank environment variable must mean the same as an absent one: `z.coerce` turns
  * it into `0`, which a `.positive()` or `.min()` constraint then rejects.
  */
-const COERCED_NUMERIC_KEYS = ["MAILWOMAN_BATCH_MAX"] as const
+const COERCED_NUMERIC_KEYS = ["MAILWOMAN_BATCH_MAX", "MAILWOMAN_PORT", "PORT"] as const
 
 describe("blank env values are treated as absent", () => {
 	for (const key of COERCED_NUMERIC_KEYS) {

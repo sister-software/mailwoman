@@ -2,7 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Container entrypoint serving the unified Mailwoman HTTP and OGC API on `0.0.0.0:9895`.
+ * Container entrypoint serving the unified Mailwoman HTTP and OGC API.
+ *
+ * The server binds `::` (dual-stack IPv6 and IPv4) on port `9895` by default.
+ * `MAILWOMAN_HOST` (or `HOST`) overrides the bind host.
+ * `MAILWOMAN_PORT` (or `PORT`) overrides the TCP port.
  *
  * The engine is the one `mailwoman serve` builds.
  * `createServeEngine` composes one geocode session shared by the native and OGC routes.
@@ -12,16 +16,16 @@
  * Geocode and batch need a gazetteer at `$MAILWOMAN_DATA_ROOT` and return `503` without one.
  */
 
-import { createMailwomanAPI, MAILWOMAN_API_DEFAULT_PORT, MAILWOMAN_API_DOC_INFO } from "@mailwoman/api"
+import { createMailwomanAPI, MAILWOMAN_API_DOC_INFO } from "@mailwoman/api"
 import { serveNode } from "@mailwoman/api-kit"
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { createServeEngine } from "mailwoman/engine/api"
 import { createStatelessOGCEngine } from "mailwoman/engine/ogc"
 import { resolveCandidateDBPath } from "mailwoman/engine/resolver-backend"
 import { $public } from "mailwoman/env"
+import { resolveContainerListenOptions } from "mailwoman/env/listen"
 
-const PORT = MAILWOMAN_API_DEFAULT_PORT
-const HOST = "0.0.0.0"
+const { hostname: HOST, port: PORT } = resolveContainerListenOptions()
 const DATA_ROOT = dataRootPath()
 
 const candidateDB = await resolveCandidateDBPath()

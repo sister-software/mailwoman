@@ -43,8 +43,12 @@ export type ServerHandle = ServerType &
 		readonly port: number
 	}
 
+function formatListenAddress(address: string): string {
+	return address.includes(":") && !address.startsWith("[") ? `[${address}]` : address
+}
+
 const defaultOnListen = ({ port, address }: { port: number; address: string }) =>
-	ConsoleLogger.prefix("mailwoman").info(`HTTP + OGC API listening on http://${address}:${port}`)
+	ConsoleLogger.prefix("mailwoman").info(`HTTP + OGC API listening on http://${formatListenAddress(address)}:${port}`)
 
 /**
  * Boot a node http listener for a Hono app.
