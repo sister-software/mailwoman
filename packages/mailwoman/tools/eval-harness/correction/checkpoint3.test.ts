@@ -9,15 +9,23 @@ import {
 	CHECKPOINT3_MAX_CLEAN_ERROR_UPPER_BOUND,
 	CHECKPOINT3_MIN_CLEAN_CLUSTERS,
 	Checkpoint3Verdict,
+	classifyCheckpoint3FixKind,
 	clopperPearsonUpperBound,
 	evaluateCheckpoint3,
 	evaluateCleanErrorBoundsByScript,
 	evaluateHardNegativePanel,
 	evaluatePerScriptPromotionVerdicts,
+	isCheckpoint3FixEligible,
 	type Checkpoint3HardNegativeQuery,
 	type Checkpoint3PairedQueryResult,
 } from "#tools/eval-harness/correction/checkpoint3"
-import { CorrectionCategory } from "#tools/eval-harness/correction/schema"
+import {
+	AtlasSearchableStatus,
+	CorrectionCategory,
+	type CorrectionEvalCase,
+	FieldChangeKind,
+	TrainingExposureStatus,
+} from "#tools/eval-harness/correction/schema"
 
 function makeZeroTelemetry(overrides: Partial<LearnedRoutingTelemetry> = {}): LearnedRoutingTelemetry {
 	return {
@@ -480,5 +488,214 @@ describe("correction/checkpoint3 confirmation evaluator", () => {
 
 		expect(receipt.artifactTuple.corruptionHeadVersion).toBeNull()
 		expect(receipt.cleanErrorByScript[0]?.erroneousClusterCount).toBe(0)
+	})
+
+	it("computes positiveRecall over isFixEligible queries, still fails 0-FIX blanket refusal, and separates semantic vs enrichment FIXes", () => {
+		// Mix 100 rejected hard negatives, 400 non-FIX-eligible positives, and 50 FIX-eligible
+		// positives (40 correct FIXes gives 80% eligible recall, above the 50% floor).
+		const scopedPanel: Checkpoint3HardNegativeQuery[] = [
+			...Array.from({ length: 100 }, (_, i) => ({
+				queryID: `neg:${i}`,
+				script: "Latin",
+				isHardNegative: true,
+				isFixEligible: false,
+				action: "ABSTAIN" as const,
+				correct: true,
+			})),
+			...Array.from({ length: 400 }, (_, i) => ({
+				queryID: `non-eligible:${i}`,
+				script: "Latin",
+				isHardNegative: false,
+				isFixEligible: false,
+				action: "CONFIRM" as const,
+				correct: true,
+			})),
+			...Array.from({ length: 50 }, (_, i) => ({
+				queryID: `eligible:${i}`,
+				script: "Latin",
+				isHardNegative: false,
+				isFixEligible: true,
+				action: i < 40 ? ("FIX" as const) : ("CONFIRM" as const),
+				correct: true,
+			})),
+		]
+
+		const scopedSummary = evaluateHardNegativePanel(scopedPanel)
+
+		expect(scopedSummary.positiveQueryCount).toBe(450)
+		expect(scopedSummary.positiveEligibleCount).toBe(50)
+		expect(scopedSummary.positiveRecall).toBeCloseTo(0.8, 5)
+		expect(scopedSummary.blanketRefusalDetected).toBe(false)
+		expect(scopedSummary.verdict).toBe(Checkpoint3Verdict.Pass)
+
+		// Blanket refusal (learnedFixCount === 0) still fails even if every positive has isFixEligible: false.
+		const zeroFixPanel: Checkpoint3HardNegativeQuery[] = [
+			...Array.from({ length: 100 }, (_, i) => ({
+				queryID: `neg:${i}`,
+				isHardNegative: true,
+				isFixEligible: false,
+				action: "ABSTAIN" as const,
+				correct: true,
+			})),
+			...Array.from({ length: 20 }, (_, i) => ({
+				queryID: `pos:${i}`,
+				isHardNegative: false,
+				isFixEligible: false,
+				action: "CONFIRM" as const,
+				correct: true,
+			})),
+		]
+
+		const zeroFixSummary = evaluateHardNegativePanel(zeroFixPanel, { learnedFixCount: 0 })
+
+		expect(zeroFixSummary.blanketRefusalDetected).toBe(true)
+		expect(zeroFixSummary.verdict).toBe(Checkpoint3Verdict.Fail)
+
+		// Verify semantic vs enrichment FIX separation on Checkpoint3ArmSummary.
+		const pairedWithKinds: Checkpoint3PairedQueryResult[] = [
+			...makeCleanBatch("Latin", CHECKPOINT3_MIN_CLEAN_CLUSTERS, 0),
+			...Array.from({ length: 30 }, (_, i) => ({
+				caseID: `sem:${i}`,
+				entityGroupID: `sem-g:${i}`,
+				script: "Latin",
+				category: CorrectionCategory.MixedError,
+				needsCorrection: true,
+				isFixEligible: true,
+				deterministic: {
+					action: "FIX" as const,
+					correct: true,
+					cleanErroneousSemanticFix: false,
+					fixKind: "semantic" as const,
+					latencyMs: 3,
+				},
+				learned: {
+					action: "FIX" as const,
+					correct: i < 29,
+					cleanErroneousSemanticFix: false,
+					fixKind: "semantic" as const,
+					invokedFallback: true,
+					latencyMs: 4,
+				},
+			})),
+			...Array.from({ length: 70 }, (_, i) => ({
+				caseID: `enr:${i}`,
+				entityGroupID: `enr-g:${i}`,
+				script: "Latin",
+				category: CorrectionCategory.MixedError,
+				needsCorrection: true,
+				isFixEligible: true,
+				deterministic: {
+					action: "FIX" as const,
+					correct: true,
+					cleanErroneousSemanticFix: false,
+					fixKind: "enrichment" as const,
+					latencyMs: 3,
+				},
+				learned: {
+					action: "FIX" as const,
+					correct: true,
+					cleanErroneousSemanticFix: false,
+					fixKind: "enrichment" as const,
+					invokedFallback: true,
+					latencyMs: 4,
+				},
+			})),
+		]
+
+		const receipt = evaluateCheckpoint3({
+			pairedResults: pairedWithKinds,
+			hardNegativeQueries: scopedPanel,
+			exactPathQueriesChecked: CHECKPOINT3_MIN_CLEAN_CLUSTERS,
+			exactPathTelemetry: makeZeroTelemetry(),
+			quantization: null,
+			runtimeBench: {
+				coldLatenciesMs: [5],
+				warmLatenciesMs: [3],
+				bytesTransferred: 0,
+				requestsCount: 0,
+				fallbackInvocations: 100,
+				totalQueries: pairedWithKinds.length,
+				peakResidentRSSBytes: 40 * 1024 * 1024,
+			},
+			artifactTuple: {
+				parserVersion: "v13.1.0",
+				corruptionHeadVersion: null,
+				retrieverVersion: null,
+				rabitqIndexSnapshot: null,
+				rankerArtifactSHA256: "f".repeat(64),
+				routingPolicyVersion: "stage6b-v2",
+			},
+		})
+
+		expect(receipt.learned.fixCount).toBe(100)
+		expect(receipt.learned.fixCorrectCount).toBe(99)
+		expect(receipt.learned.fixPrecision).toBeCloseTo(0.99, 5)
+		expect(receipt.learned.semanticFixCount).toBe(30)
+		expect(receipt.learned.semanticFixCorrectCount).toBe(29)
+		expect(receipt.learned.semanticFixPrecision).toBeCloseTo(29 / 30, 5)
+		expect(receipt.learned.enrichmentFixCount).toBe(70)
+		expect(receipt.learned.enrichmentFixCorrectCount).toBe(70)
+		expect(receipt.learned.enrichmentFixPrecision).toBe(1)
+		expect(classifyCheckpoint3FixKind("FIX", [{ kind: "enrichment" }])).toBe("enrichment")
+		expect(classifyCheckpoint3FixKind("FIX", [{ kind: "enrichment" }, { kind: "semantic" }])).toBe("semantic")
+		expect(classifyCheckpoint3FixKind("CONFIRM", [{ kind: "enrichment" }])).toBeNull()
+
+		// Verify isCheckpoint3FixEligible excludes transliterated, colloquial, clean, and uncovered-register rows.
+		const makeEvalCase = (overrides: Partial<CorrectionEvalCase>): CorrectionEvalCase => ({
+			caseID: "elig:1",
+			source: "messy-streets",
+			input: "15860 NE One Microwsoft Way, Redmund, WA",
+			country: "US",
+			script: "Latin",
+			category: CorrectionCategory.MixedError,
+			entityGroupID: "elig-g:1",
+			linkedAliasGroupIDs: [],
+			acceptableRecordIDs: [],
+			expectAbstain: false,
+			acceptableFieldChanges: [
+				{ field: "locality", from: "Redmund", to: "Redmond", kind: FieldChangeKind.LocalityRepair },
+			],
+			expectedComponents: { house_number: "15860", street: "NE One Microsoft Way", locality: "Redmond" },
+			addressKey: null,
+			atlas_searchable: AtlasSearchableStatus.Searchable,
+			atlasEvidence: null,
+			trainingExposure: TrainingExposureStatus.Unknown,
+			trainingExposureEvidence: null,
+			pinnedSplit: null,
+			notes: null,
+			...overrides,
+		})
+
+		const coveredTruth = {
+			wofRecord: null,
+			truthLat: null,
+			truthLon: null,
+			truthGeohash10: null,
+			coordinateToleranceM: null,
+			expectTier: null,
+			expectPlaceName: null,
+			defaultCountry: "US",
+			allowedAddressLayerInstalled: true,
+			nearbyAddressRecordFound: true,
+			expectedScopeInCandidateDB: true,
+		}
+
+		expect(isCheckpoint3FixEligible(makeEvalCase({}), coveredTruth)).toBe(true)
+
+		expect(isCheckpoint3FixEligible(makeEvalCase({}), { ...coveredTruth, allowedAddressLayerInstalled: false })).toBe(
+			false
+		)
+
+		expect(isCheckpoint3FixEligible(makeEvalCase({}), { ...coveredTruth, nearbyAddressRecordFound: false })).toBe(false)
+
+		expect(isCheckpoint3FixEligible(makeEvalCase({ category: CorrectionCategory.Transliterated }), coveredTruth)).toBe(
+			false
+		)
+
+		expect(isCheckpoint3FixEligible(makeEvalCase({ category: CorrectionCategory.Colloquial }), coveredTruth)).toBe(
+			false
+		)
+
+		expect(isCheckpoint3FixEligible(makeEvalCase({ category: CorrectionCategory.Clean }), coveredTruth)).toBe(false)
 	})
 })

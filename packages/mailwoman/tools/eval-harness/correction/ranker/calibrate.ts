@@ -12,12 +12,17 @@ import { gbtScore, type GBT } from "@mailwoman/match/gbt"
 import {
 	applyIsotonicCurve,
 	extractRankerFeatureMatrix,
+	LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
 	type IsotonicCurve,
+	type LearnedRankerFeatureSchemaVersion,
 } from "@mailwoman/resolver/ranking/learned-ranker"
 
 import { brier, ece, fitIsotonic, type ReliabilityBin } from "#tools/eval-harness/calibration/isotonic"
 import { numpyInterp, numpyLinspace } from "#tools/eval-harness/calibration/numpy"
-import type { CandidateListExample } from "#tools/eval-harness/correction/ranker/features"
+import {
+	isRankerTrainingExampleEligible,
+	type CandidateListExample,
+} from "#tools/eval-harness/correction/ranker/features"
 
 const DEFAULT_TARGET_FIX_PRECISION = 0.98
 const DEFAULT_CONFIRM_PRECISION = 0.8
@@ -80,17 +85,22 @@ export interface CalibrateRankerOptions {
 	readonly targetConfirmPrecision?: number
 	readonly curveKnots?: number
 	readonly eceBins?: number
+	readonly featureSchemaVersion?: LearnedRankerFeatureSchemaVersion
 }
 
 function scoreWinnerProbability(
 	model: GBT,
-	example: CandidateListExample
+	example: CandidateListExample,
+	featureSchemaVersion: LearnedRankerFeatureSchemaVersion
 ): { rawWinnerProb: number; winnerIsCorrect: boolean; winnerBeatNoMatch: boolean } {
 	if (!example.candidates.length) {
 		return { rawWinnerProb: 0, winnerIsCorrect: false, winnerBeatNoMatch: false }
 	}
 
-	const { candidateFeatures, noMatchFeatures } = extractRankerFeatureMatrix(example.query, example.candidates)
+	const { candidateFeatures, noMatchFeatures } = extractRankerFeatureMatrix(example.query, example.candidates, {
+		featureSchemaVersion,
+	})
+
 	const noMatchLogit = gbtScore(model, noMatchFeatures)
 	const logits = candidateFeatures.map((features) => gbtScore(model, features))
 
@@ -181,18 +191,21 @@ export function calibrateRankerModel(
 	calibrationExamples: readonly CandidateListExample[],
 	options: CalibrateRankerOptions = {}
 ): RankerCalibrationReport {
-	if (!calibrationExamples.length) {
-		throw new Error("calibrateRankerModel requires at least one calibration example")
+	const eligibleExamples = calibrationExamples.filter(isRankerTrainingExampleEligible)
+
+	if (!eligibleExamples.length) {
+		throw new Error("calibrateRankerModel requires at least one eligible calibration example")
 	}
 
 	const targetFixPrecision = options.targetFixPrecision ?? DEFAULT_TARGET_FIX_PRECISION
 	const targetConfirmPrecision = options.targetConfirmPrecision ?? DEFAULT_CONFIRM_PRECISION
 	const curveKnots = options.curveKnots ?? DEFAULT_CURVE_KNOTS
 	const eceBins = options.eceBins ?? DEFAULT_ECE_BINS
+	const featureSchemaVersion = options.featureSchemaVersion ?? LEARNED_RANKER_FEATURE_SCHEMA_VERSION
 
-	const scored = calibrationExamples.map((example) => ({
+	const scored = eligibleExamples.map((example) => ({
 		script: example.script,
-		...scoreWinnerProbability(model, example),
+		...scoreWinnerProbability(model, example, featureSchemaVersion),
 	}))
 
 	const rawProbs = scored.map((row) => row.rawWinnerProb)

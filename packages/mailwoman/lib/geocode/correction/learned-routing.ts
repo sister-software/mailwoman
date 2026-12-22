@@ -44,6 +44,7 @@ import {
 	buildQuerySpanForRetrieval,
 	buildRankerCandidatesFromResult,
 	buildRankerQuerySpan,
+	computeHasUnresolvedPremise,
 	extractCanonicalDirectional,
 	extractCountryFromScopeKey,
 	hasLearnedRoutingCalls,
@@ -827,7 +828,7 @@ export async function runLearnedCorrectionRouting(
 	let rankerCandidates: RankerCandidateInput[] = []
 
 	if (options.learnedRanker === true && options.learnedRankerArtifact != null) {
-		const built = buildRankerCandidatesFromResult(result, admissibleRetrieved)
+		const built = buildRankerCandidatesFromResult(result, admissibleRetrieved, tree)
 
 		rankerCandidates = built.candidates
 
@@ -841,6 +842,7 @@ export async function runLearnedCorrectionRouting(
 				postcode: result.postcode,
 				regionQualifier: result.region,
 				isStreet: isPremiseCandidateSpace,
+				hasUnresolvedPremise: computeHasUnresolvedPremise(result, rankerCandidates),
 			}
 
 			telemetry.gbdtRankerCalls += 1
@@ -1060,7 +1062,7 @@ export async function finalizeLearned(
 		switches.learnedRanker &&
 		deps.learnedRankerArtifact != null
 	) {
-		const { candidates, sourceByID } = buildRankerCandidatesFromResult(result, [])
+		const { candidates, sourceByID } = buildRankerCandidatesFromResult(result, [], resolved)
 
 		if (shouldConsultRankerForResult(result, candidates)) {
 			const isPremiseCandidateSpace = hasPremiseRankerCandidates(candidates)
@@ -1073,6 +1075,7 @@ export async function finalizeLearned(
 				postcode: result.postcode,
 				regionQualifier: result.region,
 				isStreet: isPremiseCandidateSpace,
+				hasUnresolvedPremise: computeHasUnresolvedPremise(result, candidates),
 			}
 
 			if (activeTelemetry) {

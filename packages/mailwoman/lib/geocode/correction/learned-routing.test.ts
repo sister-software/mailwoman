@@ -36,6 +36,10 @@ import {
 	type LearnedSpanRetriever,
 	type SharedRetrievalCache,
 } from "#geocode/correction/learned-routing"
+import {
+	buildRankerCandidatesFromResult,
+	computeHasUnresolvedPremise,
+} from "#geocode/correction/learned-routing/helpers"
 import { GEOCODE_SWITCH_DEFAULTS, geocodeSwitches } from "#geocode/options/switches"
 import { extractGeocodeResult } from "#geocode/result"
 
@@ -1286,5 +1290,137 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 		expect(narrowedOutcome.detectedScript).toBe("Cyrillic")
 		expect(narrowedOutcome.telemetry.gbdtRankerCalls).toBe(0)
 		expect(LearnedRankerAction.Fix).toBe("FIX")
+	})
+
+	it("threads real population, region-abbreviation parentAgreement, hasUnresolvedPremise, and isCoarseAdmin without fabricating candidate postcodes", () => {
+		const raw = "999 Fake St, Pittsburgh, PA 15213"
+
+		const tree: AddressTree = {
+			raw,
+			roots: [
+				{
+					tag: "locality",
+					value: "Pittsburgh",
+					start: 13,
+					end: 23,
+					confidence: 0.99,
+					lat: 40.4406,
+					lon: -79.9959,
+					placeID: "wof:101718805",
+					children: [],
+					metadata: {
+						resolver_name: "Pittsburgh",
+						resolver_country: "US",
+						resolver_score: 5.48,
+						resolver_population: 302_971,
+					},
+					alternatives: [
+						{
+							id: 85_688_481,
+							name: "Pennsylvania",
+							placetype: "region",
+							country: "US",
+							lat: 40.9,
+							lon: -77.8,
+							score: 7.11,
+							population: 13_002_700,
+						},
+					],
+				},
+				{
+					tag: "region",
+					value: "PA",
+					start: 25,
+					end: 27,
+					confidence: 0.99,
+					lat: 40.9,
+					lon: -77.8,
+					placeID: "wof:85688481",
+					children: [],
+					metadata: { resolver_name: "Pennsylvania", resolver_country: "US" },
+				},
+			],
+		}
+
+		const result = makeResult({
+			input: raw,
+			resolution_tier: "admin",
+			street: "Fake St",
+			house_number: "999",
+			locality: "Pittsburgh",
+			region: "PA",
+			postcode: "15213",
+			components: {
+				house_number: "999",
+				street: "Fake St",
+				locality: "Pittsburgh",
+				region: "PA",
+				postcode: "15213",
+			},
+			hierarchy: [
+				{
+					tag: "locality",
+					value: "Pittsburgh",
+					name: "Pittsburgh",
+					lat: 40.4406,
+					lon: -79.9959,
+					placeID: "wof:101718805",
+					in_winner_lineage: true,
+				},
+				{
+					tag: "region",
+					value: "PA",
+					name: "Pennsylvania",
+					lat: 40.9,
+					lon: -77.8,
+					placeID: "wof:85688481",
+					in_winner_lineage: true,
+				},
+			],
+			candidates: [
+				{
+					name: "Pittsburgh",
+					tag: "locality",
+					value: "Pittsburgh",
+					placetype: "locality",
+					lat: 40.4406,
+					lon: -79.9959,
+					countryCode: "US",
+					placeID: "wof:101718805",
+					score: 5.48,
+				},
+				{
+					name: "Pennsylvania",
+					tag: "region",
+					value: "PA",
+					placetype: "region",
+					lat: 40.9,
+					lon: -77.8,
+					countryCode: "US",
+					placeID: "wof:85688481",
+					score: 7.11,
+				},
+			],
+		})
+
+		const { candidates } = buildRankerCandidatesFromResult(result, [], tree)
+
+		expect(candidates[0]?.postcode).toBeNull()
+		expect(candidates[0]?.population).toBe(302_971)
+		expect(candidates[0]?.parentAgreement).toBe(true)
+		expect(candidates[0]?.isCoarseAdmin).toBe(false)
+		expect(candidates[1]?.population).toBe(13_002_700)
+		expect(candidates[1]?.isCoarseAdmin).toBe(true)
+
+		expect(computeHasUnresolvedPremise(result, candidates)).toBe(true)
+
+		const localityOnly = makeResult({
+			resolution_tier: "admin",
+			street: null,
+			house_number: null,
+			components: { locality: "Pittsburgh", region: "PA" },
+		})
+
+		expect(computeHasUnresolvedPremise(localityOnly, candidates)).toBe(false)
 	})
 })

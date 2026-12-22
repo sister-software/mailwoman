@@ -1,0 +1,253 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+/**
+ * Internal statistical and arm-aggregation helpers for Checkpoint 3 evaluation.
+ */
+
+import type { LearnedRoutingTelemetry } from "#geocode/correction/learned-routing"
+import type {
+	Checkpoint3ArmSummary,
+	Checkpoint3PairedQueryResult,
+	Checkpoint3RankerVetoSummary,
+} from "#tools/eval-harness/correction/checkpoint3"
+import { CorrectionCategory, type ExpectedComponents } from "#tools/eval-harness/correction/schema"
+
+const CLOPPER_PEARSON_BISECTION_STEPS = 80
+
+function logBinomialCoeff(n: number, k: number): number {
+	const m = Math.min(k, n - k)
+	let sum = 0
+
+	for (let i = 1; i <= m; i++) {
+		sum += Math.log(n - m + i) - Math.log(i)
+	}
+
+	return sum
+}
+
+/**
+ * Evaluates the binomial lower tail `P(X <= k)` for `X ~ Binomial(n, p)` using log-space summation.
+ */
+function binomialCDF(k: number, n: number, p: number): number {
+	if (p <= 0) return 1
+
+	if (p >= 1) return k >= n ? 1 : 0
+
+	const logP = Math.log(p)
+	const logQ = Math.log(1 - p)
+	let maxLog = Number.NEGATIVE_INFINITY
+	const terms: number[] = []
+
+	for (let i = 0; i <= k; i++) {
+		const lt = logBinomialCoeff(n, i) + i * logP + (n - i) * logQ
+
+		terms.push(lt)
+
+		if (lt > maxLog) {
+			maxLog = lt
+		}
+	}
+
+	let sum = 0
+
+	for (const lt of terms) {
+		sum += Math.exp(lt - maxLog)
+	}
+
+	return Math.exp(maxLog) * sum
+}
+
+/**
+ * Computes the one-sided Clopper-Pearson upper bound for `k` events in `n` trials.
+ */
+export function computeClopperPearsonUpperBound(k: number, n: number, alpha = 0.05): number | null {
+	if (n <= 0) return null
+
+	if (k <= 0) return 1 - Math.pow(alpha, 1 / n)
+
+	if (k >= n) return 1
+
+	let lo = k / n
+	let hi = 1
+
+	for (let iter = 0; iter < CLOPPER_PEARSON_BISECTION_STEPS; iter++) {
+		const mid = 0.5 * (lo + hi)
+		const cdf = binomialCDF(k, n, mid)
+
+		if (cdf > alpha) {
+			lo = mid
+		} else {
+			hi = mid
+		}
+	}
+
+	return 0.5 * (lo + hi)
+}
+
+/**
+ * Reports whether `components[key]` holds a non-empty string or string array.
+ */
+export function hasExpectedComponentValue(components: ExpectedComponents | null, key: string): boolean {
+	if (components == null) return false
+
+	const raw = components[key]
+
+	if (raw == null) return false
+
+	if (Array.isArray(raw)) {
+		return raw.some((entry) => entry.trim().length > 0)
+	}
+
+	return raw.trim().length > 0
+}
+
+/**
+ * Summarizes precision, recall, and semantic vs. enrichment `FIX` counts for one Checkpoint 3 arm.
+ */
+export function summarizeCheckpoint3ArmRows(
+	rows: readonly Checkpoint3PairedQueryResult[],
+	arm: "deterministic" | "learned"
+): Checkpoint3ArmSummary {
+	let needsCorrectionCount = 0
+	let fixCount = 0
+	let fixCorrectCount = 0
+	let needsCorrectionFixedCorrectCount = 0
+	let semanticFixCount = 0
+	let semanticFixCorrectCount = 0
+	let enrichmentFixCount = 0
+	let enrichmentFixCorrectCount = 0
+	let confirmCount = 0
+	let confirmCorrectCount = 0
+	let acceptCount = 0
+	let abstainCount = 0
+	let overallCorrect = 0
+
+	for (const row of rows) {
+		const obs = row[arm]
+
+		if (row.needsCorrection) {
+			needsCorrectionCount += 1
+		}
+
+		if (obs.correct) {
+			overallCorrect += 1
+		}
+
+		if (obs.action === "FIX") {
+			fixCount += 1
+
+			if (obs.fixKind === "enrichment") {
+				enrichmentFixCount += 1
+
+				if (obs.correct) {
+					enrichmentFixCorrectCount += 1
+				}
+			} else {
+				semanticFixCount += 1
+
+				if (obs.correct) {
+					semanticFixCorrectCount += 1
+				}
+			}
+
+			if (obs.correct) {
+				fixCorrectCount += 1
+
+				if (row.needsCorrection) {
+					needsCorrectionFixedCorrectCount += 1
+				}
+			}
+		} else if (obs.action === "CONFIRM") {
+			confirmCount += 1
+
+			if (obs.correct) {
+				confirmCorrectCount += 1
+			}
+		} else if (obs.action === "ACCEPT") {
+			acceptCount += 1
+		} else {
+			abstainCount += 1
+		}
+	}
+
+	const totalQueries = rows.length
+
+	return {
+		totalQueries,
+		needsCorrectionCount,
+		fixCount,
+		fixCorrectCount,
+		fixPrecision: fixCount > 0 ? fixCorrectCount / fixCount : null,
+		fixRecallOverNeedsCorrection:
+			needsCorrectionCount > 0 ? needsCorrectionFixedCorrectCount / needsCorrectionCount : null,
+		semanticFixCount,
+		semanticFixCorrectCount,
+		semanticFixPrecision: semanticFixCount > 0 ? semanticFixCorrectCount / semanticFixCount : null,
+		enrichmentFixCount,
+		enrichmentFixCorrectCount,
+		enrichmentFixPrecision: enrichmentFixCount > 0 ? enrichmentFixCorrectCount / enrichmentFixCount : null,
+		confirmCount,
+		confirmCorrectCount,
+		confirmPrecision: confirmCount > 0 ? confirmCorrectCount / confirmCount : null,
+		acceptCount,
+		abstainCount,
+		overallCorrectRate: totalQueries > 0 ? overallCorrect / totalQueries : 0,
+	}
+}
+
+/**
+ * Aggregates learned-ranker vetoes and hard-invariant blocks across paired Checkpoint 3 rows.
+ */
+export function summarizeCheckpoint3RankerVetoes(
+	rows: readonly Checkpoint3PairedQueryResult[],
+	exactPathTelemetry: LearnedRoutingTelemetry
+): Checkpoint3RankerVetoSummary {
+	let totalVetoedQueries = 0
+	let vetoedCleanQueries = 0
+	let vetoedNeedsCorrectionQueries = 0
+	let vetoedHardNegativeQueries = 0
+	let hardInvariantBlocks = exactPathTelemetry.hardInvariantBlocks
+	const byReason: Record<string, number> = {}
+	const byScript: Record<string, number> = {}
+
+	for (const row of rows) {
+		if (row.learned.hardInvariantBlocks != null && row.learned.hardInvariantBlocks > 0) {
+			hardInvariantBlocks += row.learned.hardInvariantBlocks
+		}
+
+		const vetoed =
+			row.learned.rankerVetoed === true || (row.learned.vetoReason != null && row.learned.vetoReason.length > 0)
+
+		if (!vetoed) continue
+
+		totalVetoedQueries += 1
+
+		if (row.category === CorrectionCategory.Clean) {
+			vetoedCleanQueries += 1
+		}
+
+		if (row.needsCorrection) {
+			vetoedNeedsCorrectionQueries += 1
+		}
+
+		if (row.category === CorrectionCategory.AbsentFromRegister) {
+			vetoedHardNegativeQueries += 1
+		}
+
+		const reason = row.learned.vetoReason?.trim() || "ranker_veto"
+
+		byReason[reason] = (byReason[reason] ?? 0) + 1
+		byScript[row.script] = (byScript[row.script] ?? 0) + 1
+	}
+
+	return {
+		totalVetoedQueries,
+		vetoedCleanQueries,
+		vetoedNeedsCorrectionQueries,
+		vetoedHardNegativeQueries,
+		hardInvariantBlocks,
+		byReason,
+		byScript,
+	}
+}

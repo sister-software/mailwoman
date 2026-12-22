@@ -11,11 +11,14 @@ import { trainGBT, type GBTOpts } from "@mailwoman/match/gbt"
 import {
 	LEARNED_RANKER_ARTIFACT_VERSION,
 	LEARNED_RANKER_FEATURE_NAMES,
+	LEARNED_RANKER_FEATURE_NAMES_V1,
 	LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
+	LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1,
 	LearnedRankerAction,
 	rankCandidatesWithGBDT,
 	validateLearnedRankerArtifact,
 	type LearnedCandidateRankerArtifact,
+	type LearnedRankerFeatureSchemaVersion,
 } from "@mailwoman/resolver/ranking/learned-ranker"
 
 import {
@@ -23,7 +26,11 @@ import {
 	type CalibrateRankerOptions,
 	type RankerCalibrationReport,
 } from "#tools/eval-harness/correction/ranker/calibrate"
-import { buildRankerTrainingMatrix, type CandidateListExample } from "#tools/eval-harness/correction/ranker/features"
+import {
+	buildRankerTrainingMatrix,
+	isRankerTrainingExampleEligible,
+	type CandidateListExample,
+} from "#tools/eval-harness/correction/ranker/features"
 import { CorrectionCategory } from "#tools/eval-harness/correction/schema"
 
 /**
@@ -47,6 +54,7 @@ export interface TrainRankerOptions {
 	readonly useNeuralSpanRetrieval?: boolean
 	readonly retrieverVersion?: string | null
 	readonly quantizationMode?: "none" | "fp32" | "int8" | "rbq1-1bit" | "rbq1-2bit" | "rbq1-4bit" | "rbq1-8bit"
+	readonly featureSchemaVersion?: LearnedRankerFeatureSchemaVersion
 }
 
 /**
@@ -119,16 +127,26 @@ export function trainAndCalibrateRanker(
 
 	const resolvedRetrieverVersion = useNeuralSpanRetrieval ? (options.retrieverVersion ?? null) : null
 	const resolvedQuantizationMode = useNeuralSpanRetrieval ? (options.quantizationMode ?? "rbq1-8bit") : "none"
+	const featureSchemaVersion = options.featureSchemaVersion ?? LEARNED_RANKER_FEATURE_SCHEMA_VERSION
 
-	const matrix = buildRankerTrainingMatrix(trainExamples)
+	const featureNames =
+		featureSchemaVersion === LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1
+			? [...LEARNED_RANKER_FEATURE_NAMES_V1]
+			: [...LEARNED_RANKER_FEATURE_NAMES]
+
+	const matrix = buildRankerTrainingMatrix(trainExamples, { featureSchemaVersion })
 	const gbtOpts = options.gbtOpts ?? DEFAULT_RANKER_GBT_OPTS
 	const model = trainGBT(matrix.X, matrix.y, matrix.w, gbtOpts)
-	const calibrationReport = calibrateRankerModel(model, calibrationExamples, options.calibrationOpts)
+
+	const calibrationReport = calibrateRankerModel(model, calibrationExamples, {
+		...options.calibrationOpts,
+		featureSchemaVersion,
+	})
 
 	const artifact: LearnedCandidateRankerArtifact = validateLearnedRankerArtifact({
 		version: LEARNED_RANKER_ARTIFACT_VERSION,
-		featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
-		featureNames: [...LEARNED_RANKER_FEATURE_NAMES],
+		featureSchemaVersion,
+		featureNames,
 		model,
 		calibrator: calibrationReport.curve,
 		fixThreshold: calibrationReport.fixThreshold,
@@ -203,7 +221,9 @@ export function evaluateRankerOnExamples(
 		}
 	>()
 
-	for (const example of examples) {
+	const eligibleExamples = examples.filter(isRankerTrainingExampleEligible)
+
+	for (const example of eligibleExamples) {
 		const bucket = scriptBuckets.get(example.script) ?? {
 			total: 0,
 			detHits: 0,
@@ -295,7 +315,7 @@ export function evaluateRankerOnExamples(
 		scriptBuckets.set(example.script, bucket)
 	}
 
-	const totalQueries = examples.length
+	const totalQueries = eligibleExamples.length
 	const denom = Math.max(1, totalQueries)
 
 	const byScript: Record<

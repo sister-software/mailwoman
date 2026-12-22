@@ -14,7 +14,19 @@ import { median, percentile } from "@mailwoman/core/math/stats"
 import type { RaBitQComparisonReport } from "@mailwoman/neural/rabitq"
 
 import type { LearnedRoutingTelemetry } from "#geocode/correction/learned-routing"
-import { CorrectionCategory } from "#tools/eval-harness/correction/schema"
+import {
+	computeClopperPearsonUpperBound,
+	hasExpectedComponentValue,
+	summarizeCheckpoint3ArmRows,
+	summarizeCheckpoint3RankerVetoes,
+} from "#tools/eval-harness/correction/checkpoint3/helpers"
+import type { HeadroomCaseTruth } from "#tools/eval-harness/correction/headroom/types"
+import {
+	AtlasSearchableStatus,
+	CorrectionCategory,
+	type CorrectionEvalCase,
+	FieldChangeKind,
+} from "#tools/eval-harness/correction/schema"
 
 /**
  * Minimum independent clean clusters per script for a one-sided 95% bound below 0.2%.
@@ -58,6 +70,11 @@ export type Checkpoint3Verdict = (typeof Checkpoint3Verdict)[keyof typeof Checkp
 export type Checkpoint3ArmAction = "ACCEPT" | "CONFIRM" | "FIX" | "ABSTAIN"
 
 /**
+ * Distinguishes semantic mutations from pure field enrichments (such as filling an omitted postcode).
+ */
+export type Checkpoint3FixKind = "semantic" | "enrichment"
+
+/**
  * One paired observation comparing the deterministic baseline against the learned pipeline.
  */
 export interface Checkpoint3PairedQueryResult {
@@ -66,16 +83,22 @@ export interface Checkpoint3PairedQueryResult {
 	readonly script: string
 	readonly category: CorrectionCategory
 	readonly needsCorrection: boolean
+	/**
+	 * Whether this query is a uniquely-resolvable typo or omission in a covered register.
+	 */
+	readonly isFixEligible?: boolean
 	readonly deterministic: {
 		readonly action: Checkpoint3ArmAction
 		readonly correct: boolean
 		readonly cleanErroneousSemanticFix: boolean
+		readonly fixKind?: Checkpoint3FixKind | null
 		readonly latencyMs: number
 	}
 	readonly learned: {
 		readonly action: Checkpoint3ArmAction
 		readonly correct: boolean
 		readonly cleanErroneousSemanticFix: boolean
+		readonly fixKind?: Checkpoint3FixKind | null
 		readonly invokedFallback: boolean
 		readonly latencyMs: number
 		readonly rankerVetoed?: boolean
@@ -91,6 +114,12 @@ export interface Checkpoint3HardNegativeQuery {
 	readonly queryID: string
 	readonly script?: string
 	readonly isHardNegative: boolean
+	/**
+	 * Whether a positive query belongs to the `FIX`-eligible positive recall denominator.
+	 *
+	 * Defaults to `!isHardNegative` when omitted.
+	 */
+	readonly isFixEligible?: boolean
 	readonly action: Checkpoint3ArmAction
 	readonly correct: boolean
 }
@@ -140,6 +169,12 @@ export interface Checkpoint3ArmSummary {
 	readonly fixCorrectCount: number
 	readonly fixPrecision: number | null
 	readonly fixRecallOverNeedsCorrection: number | null
+	readonly semanticFixCount: number
+	readonly semanticFixCorrectCount: number
+	readonly semanticFixPrecision: number | null
+	readonly enrichmentFixCount: number
+	readonly enrichmentFixCorrectCount: number
+	readonly enrichmentFixPrecision: number | null
 	readonly confirmCount: number
 	readonly confirmCorrectCount: number
 	readonly confirmPrecision: number | null
@@ -158,6 +193,7 @@ export interface Checkpoint3HardNegativeSummary {
 	readonly negativeConfirmCount: number
 	readonly negativeDiscriminationRate: number | null
 	readonly positiveQueryCount: number
+	readonly positiveEligibleCount: number
 	readonly positiveCorrectFixCount: number
 	readonly positiveConfirmCorrectCount: number
 	readonly positiveAbstainedCount: number
@@ -256,147 +292,76 @@ export interface Checkpoint3Receipt {
 }
 
 /**
- * Iteration count for Clopper-Pearson bisection (`2^-80 < 1e-24` width).
- */
-const CLOPPER_PEARSON_BISECTION_STEPS = 80
-
-function logBinomialCoeff(n: number, k: number): number {
-	const m = Math.min(k, n - k)
-	let sum = 0
-
-	for (let i = 1; i <= m; i++) {
-		sum += Math.log(n - m + i) - Math.log(i)
-	}
-
-	return sum
-}
-
-/**
- * Evaluates the binomial lower tail `P(X <= k)` for `X ~ Binomial(n, p)` using log-space summation.
- */
-function binomialCDF(k: number, n: number, p: number): number {
-	if (p <= 0) return 1
-
-	if (p >= 1) return k >= n ? 1 : 0
-
-	const logP = Math.log(p)
-	const logQ = Math.log(1 - p)
-	let maxLog = Number.NEGATIVE_INFINITY
-	const terms: number[] = []
-
-	for (let i = 0; i <= k; i++) {
-		const lt = logBinomialCoeff(n, i) + i * logP + (n - i) * logQ
-
-		terms.push(lt)
-
-		if (lt > maxLog) {
-			maxLog = lt
-		}
-	}
-
-	let sum = 0
-
-	for (const lt of terms) {
-		sum += Math.exp(lt - maxLog)
-	}
-
-	return Math.exp(maxLog) * sum
-}
-
-/**
  * Computes the one-sided Clopper-Pearson upper bound for `k` events in `n` trials.
  *
  * Defaults to `alpha = 0.05` (95% one-sided bound) and returns `null` when `n <= 0`.
  */
 export function clopperPearsonUpperBound(k: number, n: number, alpha = 0.05): number | null {
-	if (n <= 0) return null
-
-	if (k <= 0) return 1 - Math.pow(alpha, 1 / n)
-
-	if (k >= n) return 1
-
-	let lo = k / n
-	let hi = 1
-
-	for (let iter = 0; iter < CLOPPER_PEARSON_BISECTION_STEPS; iter++) {
-		const mid = 0.5 * (lo + hi)
-		const cdf = binomialCDF(k, n, mid)
-
-		if (cdf > alpha) {
-			lo = mid
-		} else {
-			hi = mid
-		}
-	}
-
-	return 0.5 * (lo + hi)
+	return computeClopperPearsonUpperBound(k, n, alpha)
 }
 
-function summarizeCheckpoint3Arm(
-	rows: readonly Checkpoint3PairedQueryResult[],
-	arm: "deterministic" | "learned"
-): Checkpoint3ArmSummary {
-	let needsCorrectionCount = 0
-	let fixCount = 0
-	let fixCorrectCount = 0
-	let needsCorrectionFixedCorrectCount = 0
-	let confirmCount = 0
-	let confirmCorrectCount = 0
-	let acceptCount = 0
-	let abstainCount = 0
-	let overallCorrect = 0
+/**
+ * Reports whether an evaluation case is eligible for automatic `FIX` recall grading.
+ *
+ * Excludes transliterated, colloquial, ambiguous, clean, and uncovered-register rows.
+ */
+export function isCheckpoint3FixEligible(item: CorrectionEvalCase, truth: HeadroomCaseTruth): boolean {
+	if (item.expectAbstain) return false
 
-	for (const row of rows) {
-		const obs = row[arm]
-
-		if (row.needsCorrection) {
-			needsCorrectionCount += 1
-		}
-
-		if (obs.correct) {
-			overallCorrect += 1
-		}
-
-		if (obs.action === "FIX") {
-			fixCount += 1
-
-			if (obs.correct) {
-				fixCorrectCount += 1
-
-				if (row.needsCorrection) {
-					needsCorrectionFixedCorrectCount += 1
-				}
-			}
-		} else if (obs.action === "CONFIRM") {
-			confirmCount += 1
-
-			if (obs.correct) {
-				confirmCorrectCount += 1
-			}
-		} else if (obs.action === "ACCEPT") {
-			acceptCount += 1
-		} else {
-			abstainCount += 1
-		}
+	if (
+		item.category === CorrectionCategory.Clean ||
+		item.category === CorrectionCategory.Transliterated ||
+		item.category === CorrectionCategory.Colloquial ||
+		item.category === CorrectionCategory.Ambiguous ||
+		item.category === CorrectionCategory.AbsentFromRegister
+	) {
+		return false
 	}
 
-	const totalQueries = rows.length
+	const hasRepairChange = item.acceptableFieldChanges.some(
+		(change) =>
+			change.kind === FieldChangeKind.PostcodeRepair ||
+			change.kind === FieldChangeKind.LocalityRepair ||
+			change.kind === FieldChangeKind.CanonicalRewrite
+	)
 
-	return {
-		totalQueries,
-		needsCorrectionCount,
-		fixCount,
-		fixCorrectCount,
-		fixPrecision: fixCount > 0 ? fixCorrectCount / fixCount : null,
-		fixRecallOverNeedsCorrection:
-			needsCorrectionCount > 0 ? needsCorrectionFixedCorrectCount / needsCorrectionCount : null,
-		confirmCount,
-		confirmCorrectCount,
-		confirmPrecision: confirmCount > 0 ? confirmCorrectCount / confirmCount : null,
-		acceptCount,
-		abstainCount,
-		overallCorrectRate: totalQueries > 0 ? overallCorrect / totalQueries : 0,
+	if (item.category !== CorrectionCategory.MixedError && !hasRepairChange) {
+		return false
 	}
+
+	const isStreetPremise =
+		item.source === "messy-streets" ||
+		hasExpectedComponentValue(item.expectedComponents, "street") ||
+		hasExpectedComponentValue(item.expectedComponents, "house_number")
+
+	if (isStreetPremise) {
+		return truth.allowedAddressLayerInstalled === true && truth.nearbyAddressRecordFound !== false
+	}
+
+	if (item.acceptableRecordIDs.length) {
+		return truth.wofRecord != null
+			? truth.wofRecord.present
+			: item.atlas_searchable === AtlasSearchableStatus.Searchable
+	}
+
+	return truth.expectedScopeInCandidateDB !== false && item.atlas_searchable !== AtlasSearchableStatus.Absent
+}
+
+/**
+ * Classifies one `FIX` decision as pure enrichment (all corrections have `kind === "enrichment"`)
+ * or semantic mutation, returning `null` for non-`FIX` actions.
+ */
+export function classifyCheckpoint3FixKind(
+	action: Checkpoint3ArmAction,
+	corrections: readonly { readonly kind?: string }[] | undefined
+): Checkpoint3FixKind | null {
+	if (action !== "FIX") return null
+
+	if (corrections?.length && corrections.every((corr) => corr.kind === "enrichment")) {
+		return "enrichment"
+	}
+
+	return "semantic"
 }
 
 /**
@@ -471,11 +436,13 @@ export function evaluateCleanErrorBoundsByScript(
 /**
  * Evaluates the query-level 99% hard-negative test with positive cases included.
  *
- * Reports wrong fixes and abstentions separately and fails blanket refusal when positive recall collapses.
+ * Computes `positiveRecall` over `isFixEligible` positive queries (`positiveEligibleCount`),
+ * defaulting `isFixEligible` to `!isHardNegative` when omitted, and fails blanket refusal
+ * whenever zero `FIX` decisions are emitted or eligible positive recall collapses.
  */
 export function evaluateHardNegativePanel(
 	queries: readonly Checkpoint3HardNegativeQuery[],
-	options: { minDiscrimination?: number; minPositiveRecall?: number } = {}
+	options: { minDiscrimination?: number; minPositiveRecall?: number; learnedFixCount?: number } = {}
 ): Checkpoint3HardNegativeSummary {
 	const minDiscrimination = options.minDiscrimination ?? CHECKPOINT3_MIN_HARD_NEGATIVE_DISCRIMINATION
 	const minPositiveRecall = options.minPositiveRecall ?? CHECKPOINT3_MIN_HARD_NEGATIVE_POSITIVE_RECALL
@@ -485,6 +452,8 @@ export function evaluateHardNegativePanel(
 	let negativeAbstainedCount = 0
 	let negativeConfirmCount = 0
 	let positiveQueryCount = 0
+	let positiveEligibleCount = 0
+	let positiveEligibleCorrectFixCount = 0
 	let positiveCorrectFixCount = 0
 	let positiveConfirmCorrectCount = 0
 	let positiveAbstainedCount = 0
@@ -502,6 +471,15 @@ export function evaluateHardNegativePanel(
 			}
 		} else {
 			positiveQueryCount += 1
+			const isEligible = q.isFixEligible ?? true
+
+			if (isEligible) {
+				positiveEligibleCount += 1
+
+				if (q.action === "FIX" && q.correct) {
+					positiveEligibleCorrectFixCount += 1
+				}
+			}
 
 			if (q.action === "FIX" && q.correct) {
 				positiveCorrectFixCount += 1
@@ -515,21 +493,22 @@ export function evaluateHardNegativePanel(
 
 	const negativeDiscriminationRate = negativeQueryCount > 0 ? 1 - negativeWrongFixCount / negativeQueryCount : null
 
-	const positiveRecall = positiveQueryCount > 0 ? positiveCorrectFixCount / positiveQueryCount : null
+	const positiveRecall = positiveEligibleCount > 0 ? positiveEligibleCorrectFixCount / positiveEligibleCount : null
+
+	const zeroLearnedFixes = options.learnedFixCount === 0
 
 	const blanketRefusalDetected =
-		positiveQueryCount > 0 &&
-		(positiveCorrectFixCount === 0 || positiveRecall == null || positiveRecall < minPositiveRecall)
+		(positiveQueryCount > 0 && (zeroLearnedFixes || positiveCorrectFixCount === 0)) ||
+		(positiveEligibleCount > 0 &&
+			(positiveEligibleCorrectFixCount === 0 || positiveRecall == null || positiveRecall < minPositiveRecall))
 
 	let verdict: Checkpoint3Verdict
 
-	if (negativeQueryCount === 0 || positiveQueryCount === 0) {
+	if (blanketRefusalDetected) {
+		verdict = Checkpoint3Verdict.Fail
+	} else if (negativeQueryCount === 0 || positiveEligibleCount === 0) {
 		verdict = Checkpoint3Verdict.InsufficientEvidence
-	} else if (
-		!blanketRefusalDetected &&
-		negativeDiscriminationRate != null &&
-		negativeDiscriminationRate >= minDiscrimination
-	) {
+	} else if (negativeDiscriminationRate != null && negativeDiscriminationRate >= minDiscrimination) {
 		verdict = Checkpoint3Verdict.Pass
 	} else {
 		verdict = Checkpoint3Verdict.Fail
@@ -542,6 +521,7 @@ export function evaluateHardNegativePanel(
 		negativeConfirmCount,
 		negativeDiscriminationRate,
 		positiveQueryCount,
+		positiveEligibleCount,
 		positiveCorrectFixCount,
 		positiveConfirmCorrectCount,
 		positiveAbstainedCount,
@@ -617,7 +597,7 @@ export function evaluatePerScriptPromotionVerdicts(input: {
 	for (const script of allScripts) {
 		const rows = rowsByScript.get(script) ?? []
 		const cleanEntry = cleanByScript.get(script) ?? null
-		const arm = summarizeCheckpoint3Arm(rows, "learned")
+		const arm = summarizeCheckpoint3ArmRows(rows, "learned")
 		const cleanBoundVerdict = cleanEntry?.verdict ?? Checkpoint3Verdict.InsufficientEvidence
 		const fixPrecisionPassed = arm.fixCount > 0 && arm.fixPrecision != null && arm.fixPrecision >= minFixPrecision
 
@@ -743,53 +723,7 @@ export function summarizeRankerVetoes(
 	rows: readonly Checkpoint3PairedQueryResult[],
 	exactPathTelemetry: LearnedRoutingTelemetry
 ): Checkpoint3RankerVetoSummary {
-	let totalVetoedQueries = 0
-	let vetoedCleanQueries = 0
-	let vetoedNeedsCorrectionQueries = 0
-	let vetoedHardNegativeQueries = 0
-	let hardInvariantBlocks = exactPathTelemetry.hardInvariantBlocks
-	const byReason: Record<string, number> = {}
-	const byScript: Record<string, number> = {}
-
-	for (const row of rows) {
-		if (row.learned.hardInvariantBlocks != null && row.learned.hardInvariantBlocks > 0) {
-			hardInvariantBlocks += row.learned.hardInvariantBlocks
-		}
-
-		const vetoed =
-			row.learned.rankerVetoed === true || (row.learned.vetoReason != null && row.learned.vetoReason.length > 0)
-
-		if (!vetoed) continue
-
-		totalVetoedQueries += 1
-
-		if (row.category === CorrectionCategory.Clean) {
-			vetoedCleanQueries += 1
-		}
-
-		if (row.needsCorrection) {
-			vetoedNeedsCorrectionQueries += 1
-		}
-
-		if (row.category === CorrectionCategory.AbsentFromRegister) {
-			vetoedHardNegativeQueries += 1
-		}
-
-		const reason = row.learned.vetoReason?.trim() || "ranker_veto"
-
-		byReason[reason] = (byReason[reason] ?? 0) + 1
-		byScript[row.script] = (byScript[row.script] ?? 0) + 1
-	}
-
-	return {
-		totalVetoedQueries,
-		vetoedCleanQueries,
-		vetoedNeedsCorrectionQueries,
-		vetoedHardNegativeQueries,
-		hardInvariantBlocks,
-		byReason,
-		byScript,
-	}
+	return summarizeCheckpoint3RankerVetoes(rows, exactPathTelemetry)
 }
 
 /**
@@ -809,8 +743,8 @@ export function evaluateCheckpoint3(input: {
 	readonly minFixPrecision?: number
 }): Checkpoint3Receipt {
 	const minFixPrecision = input.minFixPrecision ?? CHECKPOINT3_MIN_FIX_PRECISION
-	const deterministic = summarizeCheckpoint3Arm(input.pairedResults, "deterministic")
-	const learned = summarizeCheckpoint3Arm(input.pairedResults, "learned")
+	const deterministic = summarizeCheckpoint3ArmRows(input.pairedResults, "deterministic")
+	const learned = summarizeCheckpoint3ArmRows(input.pairedResults, "learned")
 
 	const cleanErrorByScript = evaluateCleanErrorBoundsByScript(input.pairedResults, {
 		...(input.minCleanClustersPerScript != null ? { minClusters: input.minCleanClustersPerScript } : {}),
@@ -829,7 +763,9 @@ export function evaluateCheckpoint3(input: {
 		cleanErrorOverallVerdict = Checkpoint3Verdict.Pass
 	}
 
-	const hardNegative = evaluateHardNegativePanel(input.hardNegativeQueries)
+	const hardNegative = evaluateHardNegativePanel(input.hardNegativeQueries, {
+		learnedFixCount: learned.fixCount,
+	})
 
 	const t = input.exactPathTelemetry
 

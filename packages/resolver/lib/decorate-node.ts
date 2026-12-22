@@ -84,6 +84,7 @@ export const PICK_METADATA_KEYS = [
 	"resolver_score_unmeasured",
 	"resolver_name",
 	"resolver_prominence",
+	"resolver_population",
 	"resolver_country",
 	"resolver_referential",
 	"resolver_encyclopedic",
@@ -148,6 +149,7 @@ export function placeOfNode(node: AddressNode): ResolvedPlace | null {
 					? ScoreUnmeasuredReason.Unrecorded
 					: null,
 		prominence: number("resolver_prominence"),
+		population: number("resolver_population"),
 		importance: number("resolver_importance"),
 		...(meta["resolver_matched_alias"] ? { matchedAlias: true as const } : {}),
 		...(typeof meta["resolver_name_role"] === "string" ? { nameRole: meta["resolver_name_role"] } : {}),
@@ -231,6 +233,10 @@ export function decorateNode(
 	// No part of the resolve reads it back.
 	if (resolved.prominence != null) {
 		node.metadata["resolver_prominence"] = resolved.prominence
+	}
+
+	if (typeof resolved.population === "number" && Number.isFinite(resolved.population) && resolved.population > 0) {
+		node.metadata["resolver_population"] = resolved.population
 	}
 
 	// `resolver_score` keeps the ranking key the passes compare.

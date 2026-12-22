@@ -31,7 +31,9 @@ import {
 	type Checkpoint3ArmAction,
 	type Checkpoint3HardNegativeQuery,
 	type Checkpoint3PairedQueryResult,
+	classifyCheckpoint3FixKind,
 	evaluateCheckpoint3,
+	isCheckpoint3FixEligible,
 } from "#tools/eval-harness/correction/checkpoint3"
 import { defaultCorrectionSplitDir } from "#tools/eval-harness/correction/freeze"
 import { classifyHeadroomCase } from "#tools/eval-harness/correction/headroom"
@@ -239,8 +241,11 @@ for (let i = 0; i < cases.length; i++) {
 		item.category === CorrectionCategory.Transliterated ||
 		item.acceptableFieldChanges.length > 0
 
+	const isFixEligible = isCheckpoint3FixEligible(item, truth)
 	const detAction = normalizeAction(detObs.standardized?.action)
 	const learnedAction = normalizeAction(learnedObs.standardized?.action)
+	const detFixKind = classifyCheckpoint3FixKind(detAction, detObs.standardized?.corrections)
+	const learnedFixKind = classifyCheckpoint3FixKind(learnedAction, learnedObs.standardized?.corrections)
 
 	const rankerVetoed =
 		rowTelemetry.hardInvariantBlocks > 0 ||
@@ -259,16 +264,19 @@ for (let i = 0; i < cases.length; i++) {
 		script: item.script,
 		category: item.category,
 		needsCorrection,
+		isFixEligible,
 		deterministic: {
 			action: detAction,
 			correct: detClass.outcome === HeadroomOutcome.Pass,
 			cleanErroneousSemanticFix: detClass.cleanSemanticFix,
+			fixKind: detFixKind,
 			latencyMs: detMs,
 		},
 		learned: {
 			action: learnedAction,
 			correct: learnedClass.outcome === HeadroomOutcome.Pass,
 			cleanErroneousSemanticFix: learnedClass.cleanSemanticFix,
+			fixKind: learnedFixKind,
 			invokedFallback,
 			latencyMs: learnedMs,
 			rankerVetoed,
@@ -282,6 +290,7 @@ for (let i = 0; i < cases.length; i++) {
 			queryID: item.caseID,
 			script: item.script,
 			isHardNegative: true,
+			isFixEligible: false,
 			action: learnedAction,
 			correct: learnedClass.outcome === HeadroomOutcome.Pass,
 		})
@@ -290,6 +299,7 @@ for (let i = 0; i < cases.length; i++) {
 			queryID: item.caseID,
 			script: item.script,
 			isHardNegative: false,
+			isFixEligible,
 			action: learnedAction,
 			correct: learnedClass.outcome === HeadroomOutcome.Pass,
 		})
@@ -339,6 +349,11 @@ if (values.json === true) {
 	console.log(`Promoted scripts: ${receipt.promotedScripts.join(", ") || "none"}`)
 	console.log(`Held scripts: ${receipt.heldScripts.join(", ") || "none"}`)
 	console.log(`Insufficient-evidence scripts: ${receipt.insufficientEvidenceScripts.join(", ") || "none"}`)
+	console.log(
+		`Learned FIX breakdown: total=${receipt.learned.fixCorrectCount}/${receipt.learned.fixCount}, ` +
+			`semantic=${receipt.learned.semanticFixCorrectCount}/${receipt.learned.semanticFixCount}, ` +
+			`enrichment=${receipt.learned.enrichmentFixCorrectCount}/${receipt.learned.enrichmentFixCount}`
+	)
 	console.log(
 		`Ranker vetoes: total=${receipt.rankerVetoSummary.totalVetoedQueries}, hard_invariant_blocks=${receipt.rankerVetoSummary.hardInvariantBlocks}`
 	)
