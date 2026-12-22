@@ -66,7 +66,7 @@ describe("MCP registry manifest", () => {
 		const server = parseJSONStrict<MCPServerJSON>(rawServerJSON)
 
 		expect(server.$schema).toBe(OFFICIAL_SCHEMA_URL)
-		expect(manifest.mcpName).toBe("io.github.sister-software/mailwoman")
+		expect(manifest.mcpName).toBe("post.mailwoman/mailwoman")
 		expect(server.name).toBe(manifest.mcpName)
 		expect(server.name).toMatch(SERVER_NAME_PATTERN)
 		expect(server.name.length).toBeGreaterThanOrEqual(3)

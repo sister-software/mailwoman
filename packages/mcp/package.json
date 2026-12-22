@@ -88,5 +88,5 @@
 		"path-ts": "^2.5.0",
 		"zod": "^4.6.7"
 	},
-	"mcpName": "io.github.sister-software/mailwoman"
+	"mcpName": "post.mailwoman/mailwoman"
 }
