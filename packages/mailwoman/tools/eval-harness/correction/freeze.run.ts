@@ -19,19 +19,26 @@ import { JSONSpliterator } from "spliterator"
 
 import {
 	DEFAULT_CORRECTION_FREEZE_SEED,
+	DEFAULT_CORRECTION_SPLIT_VERSION,
 	defaultCorrectionSplitDir,
 	freezeCorrectionSplits,
 } from "#tools/eval-harness/correction/freeze"
 import { DEFAULT_SPLIT_RATIOS, type SplitRatios } from "#tools/eval-harness/correction/grouping"
 import { ALL_CORRECTION_SPLITS, type CorrectionEvalCase } from "#tools/eval-harness/correction/schema"
 import { loadLocalCorrectionSources } from "#tools/eval-harness/correction/sources"
+import { DEFAULT_HARD_NEGATIVE_TARGET_COUNT } from "#tools/eval-harness/correction/sources/hard-negatives"
 import type { LoadedSourceSummary } from "#tools/eval-harness/correction/sources/repo"
 
 const { values } = parseArguments({
 	options: {
 		out: {
 			type: "string",
-			description: "Output directory (defaults to $MAILWOMAN_DATA_ROOT/eval/correction-splits/v1)",
+			description: "Output directory (defaults to $MAILWOMAN_DATA_ROOT/eval/correction-splits/<version>)",
+		},
+		version: {
+			type: "string",
+			default: DEFAULT_CORRECTION_SPLIT_VERSION,
+			description: "Split version subdirectory name (default: v2)",
 		},
 		"data-root": {
 			type: "string",
@@ -39,8 +46,8 @@ const { values } = parseArguments({
 		},
 		"dataset-id": {
 			type: "string",
-			default: "correction-splits-v1",
-			description: "Identifier recorded in MANIFEST.json and AUDIT_RECEIPT.json",
+			description:
+				"Identifier recorded in MANIFEST.json and AUDIT_RECEIPT.json (defaults to correction-splits-<version>)",
 		},
 		seed: {
 			type: "string",
@@ -59,6 +66,38 @@ const { values } = parseArguments({
 		"no-heldout-collections": {
 			type: "boolean",
 			description: "Exclude frozen corpus held-out multilingual collections",
+		},
+		"hard-negatives": {
+			type: "boolean",
+			default: true,
+			description: "Include live-verified absent_from_register hard negatives from keyed address layers",
+		},
+		"no-hard-negatives": {
+			type: "boolean",
+			description: "Exclude verified absent_from_register hard negatives",
+		},
+		"hard-negative-target": {
+			type: "string",
+			default: String(DEFAULT_HARD_NEGATIVE_TARGET_COUNT),
+			description: "Target count of verified absent_from_register hard negatives across splits",
+		},
+		"wof-expansion": {
+			type: "boolean",
+			default: true,
+			description: "Include zero-ODbL WOF native-script clean-cluster expansion from candidate.db",
+		},
+		"no-wof-expansion": {
+			type: "boolean",
+			description: "Exclude zero-ODbL WOF native-script clean-cluster expansion",
+		},
+		"preserve-v1-pins": {
+			type: "boolean",
+			default: true,
+			description: "Preserve prior v1 train/dev/calibration/confirm split assignments for base cases",
+		},
+		"no-preserve-v1-pins": {
+			type: "boolean",
+			description: "Do not pin base cases to their prior v1 split assignments",
 		},
 		"atlas-verify": {
 			type: "boolean",
@@ -103,8 +142,13 @@ const ratios: SplitRatios = {
 	confirm: Number(values["confirm-share"]),
 }
 
-const outDir = values.out ?? defaultCorrectionSplitDir(values["data-root"])
+const version = values.version
+const datasetID = values["dataset-id"] ?? `correction-splits-${version}`
+const outDir = values.out ?? defaultCorrectionSplitDir(values["data-root"], version)
 const includeHeldout = values["no-heldout-collections"] !== true && values["heldout-collections"] !== false
+const includeHardNegatives = values["no-hard-negatives"] !== true && values["hard-negatives"] !== false
+const includeWOFExpansion = values["no-wof-expansion"] !== true && values["wof-expansion"] !== false
+const preserveV1Pins = values["no-preserve-v1-pins"] !== true && values["preserve-v1-pins"] !== false
 const verifyAtlas = values["no-atlas-verify"] !== true && values["atlas-verify"] !== false
 
 let cases: CorrectionEvalCase[]
@@ -126,6 +170,10 @@ if (values.input != null) {
 	const loaded = await loadLocalCorrectionSources({
 		...(values["data-root"] != null ? { dataRoot: values["data-root"] } : {}),
 		includeHeldoutCollections: includeHeldout,
+		includeHardNegatives,
+		hardNegativeTargetCount: Number(values["hard-negative-target"]),
+		includeWOFScriptExpansion: includeWOFExpansion,
+		preserveV1SplitPins: preserveV1Pins,
 	})
 
 	cases = loaded.cases
@@ -136,7 +184,7 @@ const result = await freezeCorrectionSplits({
 	cases,
 	sources,
 	outDir,
-	datasetID: values["dataset-id"],
+	datasetID,
 	seed: values.seed,
 	ratios,
 	verifyAtlas,
@@ -163,6 +211,10 @@ if (values.json === true) {
 
 	console.log(
 		`Overlap audit: passed=${receipt.overlapAudit.passed} (group=${receipt.overlapAudit.collisionsByKind.group}, folded_text=${receipt.overlapAudit.collisionsByKind.folded_text}, address_key=${receipt.overlapAudit.collisionsByKind.address_key}, synthetic_stress_isolation=${receipt.overlapAudit.syntheticStressIsolationPassed})`
+	)
+
+	console.log(
+		`Hard-negative audit (required >= ${receipt.hardNegativeAudit.minConfirmHardNegatives} independent absent/abstain groups in confirm): confirm_groups=${receipt.hardNegativeAudit.confirmIndependentHardNegativeGroups} (absent=${receipt.hardNegativeAudit.confirmAbsentCount}, expectAbstain=${receipt.hardNegativeAudit.confirmExpectAbstainCount}) -> ${receipt.hardNegativeAudit.status}`
 	)
 
 	console.log(

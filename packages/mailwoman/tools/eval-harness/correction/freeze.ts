@@ -21,9 +21,11 @@ import {
 	assertZeroCorrectionOverlap,
 	auditCleanScriptPower,
 	auditCorrectionSplitOverlap,
+	auditHardNegativePower,
 	type CleanScriptPowerAuditResult,
 	DEFAULT_CLEAN_CONFIDENCE,
 	DEFAULT_CLEAN_MAX_ERROR_RATE,
+	type HardNegativeSplitAuditResult,
 	type OverlapAuditResult,
 } from "#tools/eval-harness/correction/audit"
 import {
@@ -47,19 +49,27 @@ import {
 import type { LoadedSourceSummary } from "#tools/eval-harness/correction/sources/repo"
 
 /**
+ * Default split version directory under `$MAILWOMAN_DATA_ROOT/eval/correction-splits/`.
+ */
+export const DEFAULT_CORRECTION_SPLIT_VERSION = "v2"
+
+/**
  * Default seed used when freezing correction evaluation splits.
  */
-export const DEFAULT_CORRECTION_FREEZE_SEED = "correction-splits-v1-2026-12-21"
+export const DEFAULT_CORRECTION_FREEZE_SEED = "correction-splits-v2-2026-12-22"
 
 /**
  * Default output directory under `$MAILWOMAN_DATA_ROOT`.
  */
-export function defaultCorrectionSplitDir(dataRoot?: PathBuilderLike): PathBuilder {
+export function defaultCorrectionSplitDir(
+	dataRoot?: PathBuilderLike,
+	version: string = DEFAULT_CORRECTION_SPLIT_VERSION
+): PathBuilder {
 	if (dataRoot != null) {
-		return PathBuilder.from(dataRoot)("eval", "correction-splits", "v1")
+		return PathBuilder.from(dataRoot)("eval", "correction-splits", version)
 	}
 
-	return dataRootPath("eval", "correction-splits", "v1")
+	return dataRootPath("eval", "correction-splits", version)
 }
 
 /**
@@ -122,6 +132,7 @@ export interface CorrectionSplitAuditReceipt {
 	createdAt: string
 	overlapAudit: OverlapAuditResult
 	cleanScriptPowerAudit: CleanScriptPowerAuditResult
+	hardNegativeAudit: HardNegativeSplitAuditResult
 }
 
 /**
@@ -142,6 +153,7 @@ export interface VerifyFrozenCorrectionSplitsResult {
 	manifest: CorrectionSplitManifest
 	overlapAudit: OverlapAuditResult
 	cleanScriptPowerAudit: CleanScriptPowerAuditResult
+	hardNegativeAudit: HardNegativeSplitAuditResult
 	checksumsVerified: number
 }
 
@@ -307,7 +319,7 @@ export async function freezeCorrectionSplits(input: {
 	cleanConfidence?: number
 	targetScripts?: readonly string[]
 }): Promise<FreezeCorrectionSplitsResult> {
-	const datasetID = input.datasetID ?? "correction-splits-v1"
+	const datasetID = input.datasetID ?? "correction-splits-v2"
 	const seed = input.seed ?? DEFAULT_CORRECTION_FREEZE_SEED
 	const ratios = input.ratios ?? DEFAULT_SPLIT_RATIOS
 	const createdAt = input.createdAt ?? new Date().toISOString()
@@ -350,6 +362,8 @@ export async function freezeCorrectionSplits(input: {
 		confidence: input.cleanConfidence ?? DEFAULT_CLEAN_CONFIDENCE,
 		...(input.targetScripts != null ? { targetScripts: input.targetScripts } : {}),
 	})
+
+	const hardNegativeAudit = auditHardNegativePower(grouped.splits)
 
 	await makeDirectories(outDir)
 
@@ -396,6 +410,7 @@ export async function freezeCorrectionSplits(input: {
 		createdAt,
 		overlapAudit,
 		cleanScriptPowerAudit,
+		hardNegativeAudit,
 	}
 
 	const receiptFilename = "AUDIT_RECEIPT.json"
@@ -559,6 +574,8 @@ export async function verifyFrozenCorrectionSplits(
 		...(options.targetScripts != null ? { targetScripts: options.targetScripts } : {}),
 	})
 
+	const hardNegativeAudit = auditHardNegativePower(splits)
+
 	// Sanity-check that every real split count matches the manifest counts.
 	for (const split of REAL_CORRECTION_SPLITS) {
 		if (splits[split].length !== manifest.counts.bySplit[split]) {
@@ -573,6 +590,7 @@ export async function verifyFrozenCorrectionSplits(
 		manifest,
 		overlapAudit,
 		cleanScriptPowerAudit,
+		hardNegativeAudit,
 		checksumsVerified,
 	}
 }

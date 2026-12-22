@@ -7,6 +7,8 @@ import {
 	assertZeroCorrectionOverlap,
 	auditCleanScriptPower,
 	auditCorrectionSplitOverlap,
+	auditHardNegativePower,
+	MIN_CONFIRM_HARD_NEGATIVES,
 	MIN_INDEPENDENT_CLEAN_GROUPS_PER_SCRIPT,
 	requiredCleanGroupsForUpperBound,
 	ScriptPowerStatus,
@@ -251,5 +253,34 @@ describe("correction/audit", () => {
 		expect(byScript.get("Devanagari")!.confirmIndependentCleanGroups).toBe(0)
 		expect(byScript.get("Devanagari")!.zeroErrorUpperBound95).toBe(1)
 		expect(byScript.get("Devanagari")!.status).toBe(ScriptPowerStatus.InsufficientEvidence)
+	})
+
+	it("audits verifiable absent_from_register hard-negative coverage against the >= 500 confirmation floor", () => {
+		const splits = emptySplits()
+
+		for (let i = 0; i < MIN_CONFIRM_HARD_NEGATIVES; i++) {
+			splits.confirm.push(
+				makeCase({
+					caseID: `absent-${i}`,
+					input: `${50_000 + i} Aldercrest Way, Redmond, WA 98052`,
+					category: CorrectionCategory.AbsentFromRegister,
+					expectAbstain: true,
+					entityGroupID: `absent-ent:${i}`,
+					atlas_searchable: AtlasSearchableStatus.Absent,
+				})
+			)
+		}
+
+		const sufficient = auditHardNegativePower(splits)
+
+		expect(sufficient.status).toBe(ScriptPowerStatus.Sufficient)
+		expect(sufficient.confirmAbsentCount).toBe(MIN_CONFIRM_HARD_NEGATIVES)
+		expect(sufficient.confirmIndependentHardNegativeGroups).toBe(MIN_CONFIRM_HARD_NEGATIVES)
+
+		splits.confirm.pop()
+		const underpowered = auditHardNegativePower(splits)
+
+		expect(underpowered.status).toBe(ScriptPowerStatus.InsufficientEvidence)
+		expect(underpowered.confirmIndependentHardNegativeGroups).toBe(MIN_CONFIRM_HARD_NEGATIVES - 1)
 	})
 })

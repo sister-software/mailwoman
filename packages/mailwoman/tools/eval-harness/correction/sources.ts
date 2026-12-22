@@ -24,16 +24,26 @@ import {
 	type CorrectionEvalCase,
 	type ExpectedComponents,
 	FieldChangeKind,
+	foldCorrectionInputText,
 	parseWOFRecordKey,
 	RealCorrectionSplit,
 	TrainingExposureStatus,
 } from "#tools/eval-harness/correction/schema"
+import {
+	DEFAULT_HARD_NEGATIVE_TARGET_COUNT,
+	loadVerifiedAbsentHardNegatives,
+} from "#tools/eval-harness/correction/sources/hard-negatives"
 import {
 	isForeignScriptForCountry,
 	type LoadedSourceSummary,
 	loadRepoEvalCases,
 	resolveCorrectionCountryISO2,
 } from "#tools/eval-harness/correction/sources/repo"
+import { applyPriorV1SplitPins } from "#tools/eval-harness/correction/sources/v1-pins"
+import {
+	loadWOFScriptExpansionCases,
+	type ScriptWOFExpansionSpec,
+} from "#tools/eval-harness/correction/sources/wof-expansion"
 import type { GauntletDatabase } from "#tools/eval-harness/gauntlet/schema"
 import { readHeldoutDatasetRows } from "#tools/eval-harness/heldout/dataset/manifest"
 import type { OverlapProvenanceFile } from "#tools/eval-harness/heldout/dataset/overlap"
@@ -716,11 +726,19 @@ export async function loadLocalCorrectionSources(
 		dataRoot?: PathBuilderLike
 		repoRoot?: PathBuilderLike
 		includeHeldoutCollections?: boolean
+		includeHardNegatives?: boolean
+		hardNegativeTargetCount?: number
+		includeWOFScriptExpansion?: boolean
+		wofExpansionSpecs?: readonly ScriptWOFExpansionSpec[]
+		preserveV1SplitPins?: boolean
 	} = {}
 ): Promise<LoadedCorrectionSources> {
 	const dataRoot = PathBuilder.from(options.dataRoot ?? dataRootPath())
 	const repoRoot = PathBuilder.from(options.repoRoot ?? repoRootPath())
 	const includeHeldout = options.includeHeldoutCollections ?? true
+	const includeHardNegatives = options.includeHardNegatives ?? true
+	const includeWOFExpansion = options.includeWOFScriptExpansion ?? true
+	const preserveV1Pins = options.preserveV1SplitPins ?? true
 
 	const [messy, gauntlet, golden, structure, repoEval] = await Promise.all([
 		loadMessyStreetsCases(dataRoot),
@@ -730,7 +748,7 @@ export async function loadLocalCorrectionSources(
 		loadRepoEvalCases(repoRoot),
 	])
 
-	const cases: CorrectionEvalCase[] = [
+	let baseCases: CorrectionEvalCase[] = [
 		...messy.cases,
 		...gauntlet.cases,
 		...golden.cases,
@@ -750,9 +768,76 @@ export async function loadLocalCorrectionSources(
 		for (const spec of DEFAULT_HELDOUT_COLLECTIONS) {
 			const collection = await loadHeldoutCollectionCases(dataRoot, spec)
 
-			cases.push(...collection.cases)
+			baseCases.push(...collection.cases)
 			sources.push(collection.summary)
 		}
+	}
+
+	if (preserveV1Pins) {
+		baseCases = await applyPriorV1SplitPins(dataRoot, baseCases)
+	}
+
+	const existingWOFIDs = new Set<number>()
+	const existingFoldedTexts = new Set<string>()
+	const existingAddressKeys = new Set<string>()
+
+	const recordExisting = (item: CorrectionEvalCase) => {
+		const folded = foldCorrectionInputText(item.input)
+
+		if (folded.length) {
+			existingFoldedTexts.add(folded)
+		}
+
+		if (item.addressKey != null) {
+			existingAddressKeys.add(item.addressKey)
+		}
+
+		for (const ref of [item.entityGroupID, ...item.linkedAliasGroupIDs, ...item.acceptableRecordIDs]) {
+			const wof = parseWOFRecordKey(ref)
+
+			if (wof != null) {
+				const num = Number(wof.slice("wof:".length))
+
+				if (Number.isSafeInteger(num) && num > 0) {
+					existingWOFIDs.add(num)
+				}
+			}
+		}
+	}
+
+	for (const item of baseCases) {
+		recordExisting(item)
+	}
+
+	const cases: CorrectionEvalCase[] = [...baseCases]
+
+	if (includeWOFExpansion) {
+		const expanded = await loadWOFScriptExpansionCases({
+			dataRoot,
+			...(options.wofExpansionSpecs != null ? { specs: options.wofExpansionSpecs } : {}),
+			excludeWOFIDs: existingWOFIDs,
+			excludeFoldedTexts: existingFoldedTexts,
+			excludeAddressKeys: existingAddressKeys,
+		})
+
+		for (const item of expanded.cases) {
+			recordExisting(item)
+			cases.push(item)
+		}
+
+		sources.push(expanded.summary)
+	}
+
+	if (includeHardNegatives) {
+		const hardNegatives = await loadVerifiedAbsentHardNegatives({
+			dataRoot,
+			targetCount: options.hardNegativeTargetCount ?? DEFAULT_HARD_NEGATIVE_TARGET_COUNT,
+			excludeFoldedTexts: existingFoldedTexts,
+			excludeAddressKeys: existingAddressKeys,
+		})
+
+		cases.push(...hardNegatives.cases)
+		sources.push(hardNegatives.summary)
 	}
 
 	return { cases, sources }

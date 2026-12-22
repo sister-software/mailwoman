@@ -244,5 +244,103 @@ describe("correction/checkpoint3 confirmation evaluator", () => {
 
 		expect(overheadFailReceipt.verdict).toBe(Checkpoint3Verdict.Fail)
 		expect(overheadFailReceipt.exactPath.zeroOverheadVerified).toBe(false)
+		expect(overheadFailReceipt.promotedScripts).toEqual([])
+		expect(overheadFailReceipt.heldScripts).toEqual(["Latin"])
+	})
+
+	it("reports independent per-script promotion verdicts and ranker veto summaries", () => {
+		const pairedResults: Checkpoint3PairedQueryResult[] = [
+			// Cyrillic passes: >= 1,497 clean clusters with 0 errors + 100% FIX precision (50/50).
+			...makeCleanBatch("Cyrillic", CHECKPOINT3_MIN_CLEAN_CLUSTERS, 0),
+			...Array.from({ length: 50 }, (_, idx) => ({
+				caseID: `cyrl-fix:${idx}`,
+				entityGroupID: `cyrl-fix-cluster:${idx}`,
+				script: "Cyrillic",
+				category: CorrectionCategory.MixedError,
+				needsCorrection: true,
+				deterministic: { action: "ABSTAIN" as const, correct: false, cleanErroneousSemanticFix: false, latencyMs: 3 },
+				learned: {
+					action: "FIX" as const,
+					correct: true,
+					cleanErroneousSemanticFix: false,
+					invokedFallback: true,
+					latencyMs: 5,
+				},
+			})),
+			// Latin fails: 5 clean errors (> 0.2% UB) + 1 ranker veto recorded.
+			...makeCleanBatch("Latin", CHECKPOINT3_MIN_CLEAN_CLUSTERS, 5),
+			{
+				caseID: "latin-veto:0",
+				entityGroupID: "latin-veto-cluster:0",
+				script: "Latin",
+				category: CorrectionCategory.AbsentFromRegister,
+				needsCorrection: false,
+				deterministic: { action: "FIX", correct: false, cleanErroneousSemanticFix: false, latencyMs: 4 },
+				learned: {
+					action: "ABSTAIN",
+					correct: true,
+					cleanErroneousSemanticFix: false,
+					invokedFallback: true,
+					latencyMs: 6,
+					rankerVetoed: true,
+					vetoReason: "downgraded_fix_to_abstain",
+					hardInvariantBlocks: 1,
+				},
+			},
+			// Greek has only 25 clean clusters -> insufficient_evidence.
+			...makeCleanBatch("Greek", 25, 0),
+		]
+
+		const hardNegativeQueries: Checkpoint3HardNegativeQuery[] = [
+			...Array.from({ length: 100 }, (_, i) => ({
+				queryID: `neg:${i}`,
+				script: i < 50 ? "Cyrillic" : "Latin",
+				isHardNegative: true,
+				action: "ABSTAIN" as const,
+				correct: true,
+			})),
+			...Array.from({ length: 50 }, (_, i) => ({
+				queryID: `pos:${i}`,
+				script: "Cyrillic",
+				isHardNegative: false,
+				action: "FIX" as const,
+				correct: true,
+			})),
+		]
+
+		const receipt = evaluateCheckpoint3({
+			pairedResults,
+			hardNegativeQueries,
+			exactPathQueriesChecked: 1500,
+			exactPathTelemetry: makeZeroTelemetry(),
+			quantization: null,
+			runtimeBench: {
+				coldLatenciesMs: [10],
+				warmLatenciesMs: [4],
+				bytesTransferred: 0,
+				requestsCount: 0,
+				fallbackInvocations: 51,
+				totalQueries: pairedResults.length,
+				peakResidentRSSBytes: 50 * 1024 * 1024,
+			},
+			artifactTuple: {
+				parserVersion: "v13.1.0",
+				corruptionHeadVersion: "corr-v2",
+				retrieverVersion: "span-embed-v2",
+				rabitqIndexSnapshot: "snap-v2",
+				rankerArtifactSHA256: "d".repeat(64),
+				routingPolicyVersion: "stage6b-v2",
+			},
+		})
+
+		expect(receipt.verdict).toBe(Checkpoint3Verdict.Fail)
+		expect(receipt.promotedScripts).toEqual(["Cyrillic"])
+		expect(receipt.heldScripts).toEqual(["Latin"])
+		expect(receipt.insufficientEvidenceScripts).toEqual(["Greek"])
+		expect(receipt.rankerVetoSummary.totalVetoedQueries).toBe(1)
+		expect(receipt.rankerVetoSummary.vetoedHardNegativeQueries).toBe(1)
+		expect(receipt.rankerVetoSummary.hardInvariantBlocks).toBe(1)
+		expect(receipt.rankerVetoSummary.byReason).toEqual({ downgraded_fix_to_abstain: 1 })
+		expect(receipt.rankerVetoSummary.byScript).toEqual({ Latin: 1 })
 	})
 })

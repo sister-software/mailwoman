@@ -228,7 +228,19 @@ for (let i = 0; i < cases.length; i++) {
 		item.category === CorrectionCategory.Transliterated ||
 		item.acceptableFieldChanges.length > 0
 
+	const detAction = normalizeAction(detObs.standardized?.action)
 	const learnedAction = normalizeAction(learnedObs.standardized?.action)
+
+	const rankerVetoed =
+		rowTelemetry.hardInvariantBlocks > 0 ||
+		(detAction === "FIX" && (learnedAction === "ABSTAIN" || learnedAction === "CONFIRM" || learnedAction === "ACCEPT"))
+
+	const vetoReason =
+		rowTelemetry.hardInvariantBlocks > 0
+			? "hard_invariant_block"
+			: detAction === "FIX" && learnedAction !== "FIX"
+				? `downgraded_fix_to_${learnedAction.toLowerCase()}`
+				: null
 
 	pairedResults.push({
 		caseID: item.caseID,
@@ -237,7 +249,7 @@ for (let i = 0; i < cases.length; i++) {
 		category: item.category,
 		needsCorrection,
 		deterministic: {
-			action: normalizeAction(detObs.standardized?.action),
+			action: detAction,
 			correct: detClass.outcome === HeadroomOutcome.Pass,
 			cleanErroneousSemanticFix: detClass.cleanSemanticFix,
 			latencyMs: detMs,
@@ -248,12 +260,16 @@ for (let i = 0; i < cases.length; i++) {
 			cleanErroneousSemanticFix: learnedClass.cleanSemanticFix,
 			invokedFallback,
 			latencyMs: learnedMs,
+			rankerVetoed,
+			vetoReason,
+			hardInvariantBlocks: rowTelemetry.hardInvariantBlocks,
 		},
 	})
 
 	if (item.expectAbstain || item.category === CorrectionCategory.AbsentFromRegister) {
 		hardNegativeQueries.push({
 			queryID: item.caseID,
+			script: item.script,
 			isHardNegative: true,
 			action: learnedAction,
 			correct: learnedClass.outcome === HeadroomOutcome.Pass,
@@ -261,6 +277,7 @@ for (let i = 0; i < cases.length; i++) {
 	} else if (needsCorrection) {
 		hardNegativeQueries.push({
 			queryID: item.caseID,
+			script: item.script,
 			isHardNegative: false,
 			action: learnedAction,
 			correct: learnedClass.outcome === HeadroomOutcome.Pass,
@@ -307,6 +324,12 @@ if (values.json === true) {
 	console.log(prettyJSON(receipt, false, 2))
 } else {
 	console.log(`Checkpoint 3 verdict: ${receipt.verdict}`)
+	console.log(`Promoted scripts: ${receipt.promotedScripts.join(", ") || "none"}`)
+	console.log(`Held scripts: ${receipt.heldScripts.join(", ") || "none"}`)
+	console.log(`Insufficient-evidence scripts: ${receipt.insufficientEvidenceScripts.join(", ") || "none"}`)
+	console.log(
+		`Ranker vetoes: total=${receipt.rankerVetoSummary.totalVetoedQueries}, hard_invariant_blocks=${receipt.rankerVetoSummary.hardInvariantBlocks}`
+	)
 
 	if (receipt.reasons.length) {
 		for (const reason of receipt.reasons) {
