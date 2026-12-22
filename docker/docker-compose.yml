@@ -31,7 +31,7 @@ services:
       - no-new-privileges:true
     # Declared explicitly so Podman Compose retains the check on OCI-typed manifests.
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9895/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "((p=process.env.MAILWOMAN_PORT||process.env.PORT||9895,h=(process.env.MAILWOMAN_HOST||process.env.HOST||'').trim().replace(/^\\[([^\\]]*:[^\\]]*)\\]$/,'$1'))=>Promise.any((h&&h!=='::'?[`http://${h==='0.0.0.0'?'127.0.0.1':h.includes(':')?`[${h}]`:h}:${p}/health`]:[`http://127.0.0.1:${p}/health`,`http://[::1]:${p}/health`]).map(u=>fetch(u).then(r=>r.ok||Promise.reject()))).then(()=>process.exit(0),()=>process.exit(1)))()"]
       interval: 30s
       timeout: 5s
       start_period: 60s

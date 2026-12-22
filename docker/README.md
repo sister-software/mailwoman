@@ -121,12 +121,21 @@ podman run -d --name mailwoman -p 127.0.0.1:9895:9895 \
 | `/search`                                                    | GET       | yes        | OGC API Search (`503` when no gazetteer)                                             |
 | `/dggs`, `/dggs/{dggrsId}`, `/dggs/{dggrsId}/zones/{zoneId}` | GET       | no         | OGC API - DGGS Part 1 discrete global grid routes                                    |
 
-The container always listens on port **9895** internally. Remap it with `-p <host>:9895`.
+The container defaults to binding `::` (dual-stack IPv6 and IPv4) on port **9895**. Remap it with `-p <host>:9895`, or override the in-container listener with environment variables:
+
+| Variable         | Default | Precedence                              | Notes                                                                      |
+| ---------------- | ------- | --------------------------------------- | -------------------------------------------------------------------------- |
+| `MAILWOMAN_PORT` | `9895`  | `MAILWOMAN_PORT` → `PORT` → `9895`      | Integer TCP port (`1`–`65535`). Blank values fall through to the next.     |
+| `PORT`           | `9895`  | Fallback when `MAILWOMAN_PORT` is unset | Standard platform port variable (Docker, TrueNAS Apps, Render, Fly.io).    |
+| `MAILWOMAN_HOST` | `::`    | `MAILWOMAN_HOST` → `HOST` → `::`        | Bind interface. Set `0.0.0.0` on kernels with IPv6 disabled.               |
+| `HOST`           | `::`    | Fallback when `MAILWOMAN_HOST` is unset | Standard bind host variable. Outer brackets on IPv6 literals are stripped. |
+
+The image's built-in `HEALTHCHECK` reads `MAILWOMAN_PORT` / `PORT` and `MAILWOMAN_HOST` / `HOST` with the same precedence and probes both `127.0.0.1` and `[::1]` when bound to `::`.
 
 ## Drop-in servers (alternative commands)
 
 The same image includes the drop-in replacement servers. Override the command to run one. Each server
-uses its own port. The image's default HEALTHCHECK requests `:9895/health`, so override or disable it
+uses its own port. The image's default `HEALTHCHECK` targets `/health` on the unified server port (`9895` by default), so override or disable it
 when you change the command. The [`docker-compose.yml`](./docker-compose.yml) does this for each
 service. (When using `:distroless`, omit the leading `node` because `/nodejs/bin/node` is the entrypoint.)
 

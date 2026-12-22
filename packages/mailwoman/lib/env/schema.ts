@@ -11,6 +11,9 @@
 import { blankAsAbsent } from "@mailwoman/core/env/utils"
 import { z } from "zod"
 
+const MIN_TCP_PORT = 1
+const MAX_TCP_PORT = 65_535
+
 const RuntimeEnvSchema = z.object({
 	/**
 	 * Operator locale override used when a request supplies no locale.
@@ -96,6 +99,32 @@ const RuntimeEnvSchema = z.object({
 			"Set to `1` or `true` to fingerprint street names and client IP addresses in `mailwoman serve` " +
 			"OSM enumeration warnings so structured server logs never emit plaintext street or IP values.",
 		examples: ["1", "true"],
+	}),
+	MAILWOMAN_PORT: blankAsAbsent(z.coerce.number().int().min(MIN_TCP_PORT).max(MAX_TCP_PORT).optional()).meta({
+		title: "Container server port",
+		description:
+			"TCP port the Mailwoman container server listens on. Takes precedence over `PORT` and defaults to `9895`.",
+		examples: ["9895", "8080"],
+	}),
+	PORT: blankAsAbsent(z.coerce.number().int().min(MIN_TCP_PORT).max(MAX_TCP_PORT).optional()).meta({
+		title: "Fallback server port",
+		description:
+			"Standard TCP port environment variable read by the Mailwoman container server when `MAILWOMAN_PORT` is unset. " +
+			"Defaults to `9895`.",
+		examples: ["9895", "8080"],
+	}),
+	MAILWOMAN_HOST: blankAsAbsent(z.string().trim().min(1).optional()).meta({
+		title: "Container server bind host",
+		description:
+			"Network interface address the Mailwoman container server binds to. Takes precedence over `HOST` and defaults to `::` for dual-stack IPv6 and IPv4.",
+		examples: ["::", "0.0.0.0", "127.0.0.1"],
+	}),
+	HOST: blankAsAbsent(z.string().trim().min(1).optional()).meta({
+		title: "Fallback server bind host",
+		description:
+			"Standard bind host environment variable read by the Mailwoman container server when `MAILWOMAN_HOST` is unset. " +
+			"Defaults to `::` for dual-stack IPv6 and IPv4.",
+		examples: ["::", "0.0.0.0", "127.0.0.1"],
 	}),
 })
 

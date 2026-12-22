@@ -90,3 +90,19 @@ test("serveNode: binds, answers over real HTTP, closes cleanly", async () => {
 	const res = await fetch(`http://127.0.0.1:${server.port}/ping`)
 	await expect(res.json()).resolves.toEqual({ ok: true })
 })
+
+test("serveNode: binds dual-stack :: and answers both IPv4 and IPv6 loopback", async () => {
+	const app = createPingApp()
+
+	await using server = await serveNode({
+		fetch: app.fetch,
+		port: 0,
+		hostname: "::",
+	})
+
+	expect(server.port).toBeGreaterThan(0)
+	const ipv4Res = await fetch(`http://127.0.0.1:${server.port}/ping`)
+	await expect(ipv4Res.json()).resolves.toEqual({ ok: true })
+	const ipv6Res = await fetch(`http://[::1]:${server.port}/ping`)
+	await expect(ipv6Res.json()).resolves.toEqual({ ok: true })
+})

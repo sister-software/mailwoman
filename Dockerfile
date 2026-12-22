@@ -61,7 +61,7 @@ USER 65532:65532
 EXPOSE 9895
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-	CMD ["/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:9895/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+	CMD ["/nodejs/bin/node", "-e", "((p=process.env.MAILWOMAN_PORT||process.env.PORT||9895,h=(process.env.MAILWOMAN_HOST||process.env.HOST||'').trim().replace(/^\\[([^\\]]*:[^\\]]*)\\]$/,'$1'))=>Promise.any((h&&h!=='::'?[`http://${h==='0.0.0.0'?'127.0.0.1':h.includes(':')?`[${h}]`:h}:${p}/health`]:[`http://127.0.0.1:${p}/health`,`http://[::1]:${p}/health`]).map(u=>fetch(u).then(r=>r.ok||Promise.reject()))).then(()=>process.exit(0),()=>process.exit(1)))()"]
 
 LABEL org.opencontainers.image.title="mailwoman" \
 	org.opencontainers.image.description="Mailwoman postal-address parser + geocoder (distroless variant) — unified HTTP and OGC API (parse, geocode, batch, format, OGC API Common/Features/Search/DGGS). Weights baked in; gazetteer volume-mounted at /data." \
@@ -101,12 +101,12 @@ VOLUME ["/data"]
 # node:24-slim ships an unprivileged `node` user (uid 1000) — run as it, never root.
 USER node
 
-# The container always listens on 9895; remap the host side with `docker run -p <host>:9895`.
+# Default port is 9895 (override with MAILWOMAN_PORT or PORT); binds `::` by default (override with MAILWOMAN_HOST or HOST).
 EXPOSE 9895
 
 # Node 24 has global fetch, so the healthcheck needs no curl/wget in the slim image.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-	CMD ["node", "-e", "fetch('http://127.0.0.1:9895/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+	CMD ["node", "-e", "((p=process.env.MAILWOMAN_PORT||process.env.PORT||9895,h=(process.env.MAILWOMAN_HOST||process.env.HOST||'').trim().replace(/^\\[([^\\]]*:[^\\]]*)\\]$/,'$1'))=>Promise.any((h&&h!=='::'?[`http://${h==='0.0.0.0'?'127.0.0.1':h.includes(':')?`[${h}]`:h}:${p}/health`]:[`http://127.0.0.1:${p}/health`,`http://[::1]:${p}/health`]).map(u=>fetch(u).then(r=>r.ok||Promise.reject()))).then(()=>process.exit(0),()=>process.exit(1)))()"]
 
 LABEL org.opencontainers.image.title="mailwoman" \
 	org.opencontainers.image.description="Mailwoman postal-address parser + geocoder — unified HTTP and OGC API (parse, geocode, batch, format, OGC API Common/Features/Search/DGGS). Weights baked in; gazetteer volume-mounted at /data." \
