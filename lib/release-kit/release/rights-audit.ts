@@ -26,6 +26,9 @@
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
 import { stringifyJSON } from "@mailwoman/core/values/json"
+import { actionOperations, actionPurposes, LicenseAction } from "@mailwoman/license/actions"
+import type { UsePurpose } from "@mailwoman/license/decision"
+import type { SourceOperation } from "@mailwoman/license/operations"
 import {
 	auditTrainingManifest,
 	ingestEligibilityProblems,
@@ -33,16 +36,13 @@ import {
 	readAddressSourceRegister,
 	type EffectiveTrainingManifest,
 	type TrainingManifest,
-} from "@mailwoman/corpus/source-register"
+} from "@mailwoman/source-register"
 import {
 	describeSourceRightsGap,
 	readCorpusSourceInputs,
 	sourceRightsGaps,
 	type SourceRightsGap,
-} from "@mailwoman/corpus/source-register/corpus-inputs"
-import { actionOperations, actionPurposes, LicenseAction } from "@mailwoman/license/actions"
-import type { UsePurpose } from "@mailwoman/license/decision"
-import type { SourceOperation } from "@mailwoman/license/operations"
+} from "@mailwoman/source-register/corpus-inputs"
 import { dataBOMPath, LicenseBasis, type DataBOM } from "mailwoman/data/terms/bom"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 

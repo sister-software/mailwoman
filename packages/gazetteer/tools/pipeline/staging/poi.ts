@@ -11,7 +11,7 @@
 
 import { wofReposPath } from "@mailwoman/core/data-root"
 import { readFileSize } from "@mailwoman/core/fs/readers/stat"
-import type { DuckDBLimits } from "@mailwoman/corpus/parquet/duckdb"
+import type { DuckDBLimits } from "@mailwoman/duckdb"
 import type { POISourceRow } from "@mailwoman/osm/sdk/extract/poi"
 import { osmDerivedLayerManifest } from "@mailwoman/osm/tools/layer-manifest"
 import {

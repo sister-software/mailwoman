@@ -14,8 +14,8 @@
  */
 
 import { isIdentical } from "@mailwoman/core/values/identical"
-import type { RequiredAttribution } from "@mailwoman/corpus/source-register"
 import { AGREEMENT_VERSION, agreementPath } from "@mailwoman/license/product/agreement"
+import type { RequiredAttribution } from "@mailwoman/source-register"
 
 import { MODEL_GRAPH_FILE, describeModelGraph } from "#release-kit/weights/rights/model-graph"
 import { declaresOpenStreetMapAttribution } from "#release-kit/weights/rights/osm-ancestry"

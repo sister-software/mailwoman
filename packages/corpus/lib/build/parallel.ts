@@ -32,6 +32,7 @@ import { makeDirectories, removePathIfPresent, writeLocalJSONFile } from "@mailw
 import { forkProcess, type ChildProcess } from "@mailwoman/core/scripting/process"
 import { childEnv } from "@mailwoman/core/scripting/utils"
 import { sleep } from "@mailwoman/core/utils/sleep"
+import type { SourceRightsAdmission } from "@mailwoman/source-register/corpus-inputs"
 import type { PathBuilder, PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"
 
@@ -63,7 +64,6 @@ import { workerModulePath, type AlignTaskSettings, type WorkerMessage, type Work
 import { corpusDirectoryName } from "#directory"
 import { resolveDerivation } from "#parquet/record"
 import { parquetManifestOf } from "#parquet/writers"
-import type { SourceRightsAdmission } from "#source-register/corpus-inputs"
 import type { AdapterOptions, CorpusAdapter } from "#types"
 import { defaultHoldouts, SPLIT_NAMES, writeSplitManifestsFromLabeledFiles, type SplitName } from "#utils/split"
 

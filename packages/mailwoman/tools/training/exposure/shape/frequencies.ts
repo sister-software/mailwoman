@@ -17,15 +17,15 @@ import { readLocalJSONFile, sortedGlob, tryReadLocalJSONFile } from "@mailwoman/
 import { isFile } from "@mailwoman/core/fs/readers/stat"
 import { countInto } from "@mailwoman/core/math/stats"
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import { type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
-import type { CorpusDeletion } from "@mailwoman/corpus/tools/overlay/deletions"
-import { baseManifestFiles } from "@mailwoman/corpus/tools/overlay/manifest"
+import type { CorpusDeletion } from "@mailwoman/corpus/overlay/deletions"
+import { baseManifestFiles } from "@mailwoman/corpus/overlay/manifest"
 import {
 	readSupportIndexRecord,
 	stageTrainRows,
 	supportIndexDirectoryFor,
 	type TrainManifestFile,
 } from "@mailwoman/corpus/tools/support-index"
+import { type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { basename, dirname, join, resolvePath } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 

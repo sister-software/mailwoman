@@ -33,7 +33,7 @@ import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { compareByCodePoint } from "@mailwoman/core/strings/compare"
 import { parseJSONStrict } from "@mailwoman/core/values/json"
-import { baseManifestFiles } from "@mailwoman/corpus/tools/overlay/manifest"
+import { baseManifestFiles } from "@mailwoman/corpus/overlay/manifest"
 import { normalizeFSTToken } from "@mailwoman/neural/prior/fst"
 import type {
 	VenueHeadBiases,

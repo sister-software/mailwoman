@@ -351,7 +351,7 @@ export async function loadAdapterFromModule(
 /**
  * The module of this package that registers every built-in adapter, repository-relative.
  */
-export const ADAPTER_REGISTRATION_MODULE = "packages/corpus/lib/adapters.ts"
+export const ADAPTER_REGISTRATION_MODULE = "packages/corpus/sdk/adapters.ts"
 
 /**
  * The module that exports each adapter, read from the imports of {@linkcode ADAPTER_REGISTRATION_MODULE}.

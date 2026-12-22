@@ -13,9 +13,9 @@
 import { BAN_SOURCE_LOCATIONS } from "@mailwoman/ban/source"
 import type { SourceLocator } from "@mailwoman/core/layers/provenance"
 import type { SourceLocation } from "@mailwoman/core/resolver"
-import { GNAF_SOURCE_LOCATIONS } from "@mailwoman/corpus/au/adapters/gnaf/source"
-import { US_ADDRESS_LAYER_SOURCE_LOCATIONS } from "@mailwoman/corpus/us/address-records/sources"
 import { GAZETTEER_SOURCE_LOCATIONS } from "@mailwoman/resolver-wof-sqlite/build/sources"
+import { GNAF_SOURCE_LOCATIONS } from "@mailwoman/source-register/sources/gnaf"
+import { US_ADDRESS_LAYER_SOURCE_LOCATIONS } from "@mailwoman/source-register/us/sources"
 
 /**
  * The joined source tables, and the owners whose table couldn't be loaded.

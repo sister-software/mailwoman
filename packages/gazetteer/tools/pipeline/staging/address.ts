@@ -7,7 +7,7 @@
  */
 
 import { makeDirectories } from "@mailwoman/core/fs/writers"
-import type { DuckDBLimits } from "@mailwoman/corpus/parquet/duckdb"
+import type { DuckDBLimits } from "@mailwoman/duckdb"
 import {
 	DEFAULT_STAGING_RECOVERY_RADIUS_KM,
 	type StagingAddressBuildCounts,

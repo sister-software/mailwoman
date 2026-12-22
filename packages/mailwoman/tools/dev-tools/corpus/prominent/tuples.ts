@@ -43,14 +43,14 @@
 
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import { type DisposableDuckDB, type DuckDBLimits, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
+import { createDisplayCountryName } from "@mailwoman/corpus/sdk/fetch/wikidata/vital-places/render"
 import {
 	PROMINENT_PLACES_SOURCE,
 	type PlaceBand,
 	type ProminentPlaceTuple,
 	type QueryShape,
-} from "@mailwoman/corpus/recipes/prominent/places"
-import { createDisplayCountryName } from "@mailwoman/corpus/tools/fetch/wikidata/vital-places/render"
+} from "@mailwoman/corpus/tools/recipes/prominent/places"
+import { type DisposableDuckDB, type DuckDBLimits, openDuckDB } from "@mailwoman/duckdb"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import { openBuiltClient } from "@mailwoman/sqlite/sealed"
 

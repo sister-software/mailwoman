@@ -9,9 +9,9 @@
 
 import { sha256File } from "@mailwoman/core/crypto/hash"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import type { SourceRightsRecord } from "@mailwoman/source-register/corpus-inputs"
 import { resolvePath, type PathBuilderLike } from "path-ts"
 
-import type { SourceRightsRecord } from "#source-register/corpus-inputs"
 import { admitTrainingConfig, admittedTrainingSources, type TrainingAdmissionInputs } from "#training/config/admission"
 import {
 	readTrainingConfig,

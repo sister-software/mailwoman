@@ -10,7 +10,7 @@ import {
 	createOpenRoadsReadStats,
 	readOpenRoadsNetwork,
 	type OpenRoadsReadStats,
-} from "@mailwoman/corpus/gb/os-open/open/roads"
+} from "@mailwoman/corpus/sdk/gb/os-open/open/roads"
 import { STAGING_COVERAGE_H3_RESOLUTION } from "@mailwoman/osm/tools/staging/types"
 import { osgb36ToWGS84 } from "@mailwoman/spatial/osgb36"
 import type { PathBuilderLike } from "path-ts"

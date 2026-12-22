@@ -82,7 +82,7 @@ A smoke answers **only** whether the recipe survives sustained peak LR for the s
 
 Run these v0.4.0 diagnostic tools against every v0.5.0 smoke / full-run pair. All three were in the tree as of 2026-05-23. `regression_diagnostic.py` has since been deleted.
 
-- **`mailwoman corpus audit`** ([`packages/corpus/lib/tools/audit.ts`](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/lib/tools/audit.ts)) — per-source parquet-file-count × source-weight diagnostic. Run it before training to verify that the sampled mix matches intent. It catches misconfigurations like the v0.3.0 "NAD = 35% effective sample" case before they cost a training cycle.
+- **`mailwoman corpus audit`** ([`packages/corpus/tools/audit.ts`](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/tools/audit.ts)) — per-source parquet-file-count × source-weight diagnostic. Run it before training to verify that the sampled mix matches intent. It catches misconfigurations like the v0.3.0 "NAD = 35% effective sample" case before they cost a training cycle.
 
   ```sh
   mailwoman corpus audit /data/corpus/versioned/<rev>/corpus-<rev> \

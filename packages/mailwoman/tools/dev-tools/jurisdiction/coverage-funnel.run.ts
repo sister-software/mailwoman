@@ -24,7 +24,7 @@ import { dirtyTrackedFiles, gitHead } from "@mailwoman/core/repo/git"
 import { readScopeConfig } from "@mailwoman/core/repo/scope-config"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { isoSeconds } from "@mailwoman/core/utils"
-import { epochMixtureAuditPath } from "@mailwoman/corpus/source-register"
+import { epochMixtureAuditPath } from "@mailwoman/source-register"
 import { resolvePath } from "path-ts"
 
 import { censusCoverage, newestManifest } from "#coverage"

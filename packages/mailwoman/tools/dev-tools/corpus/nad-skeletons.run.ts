@@ -16,13 +16,13 @@
 
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { nadReleaseParquetPath } from "@mailwoman/corpus/sdk/us/fetch/nad"
+import { buildNADSkeletons, writeNADSkeletonSummary } from "@mailwoman/corpus/tools/us/nad-skeletons"
 import {
 	NAD_SKELETON_DIRECTORY,
 	NAD_SKELETON_STATES,
 	NAD_ZIP_CITY_COUNTIES,
-} from "@mailwoman/corpus/us/recipes/skeleton-sources"
-import { nadReleaseParquetPath } from "@mailwoman/corpus/us/tools/fetch/nad"
-import { buildNADSkeletons, writeNADSkeletonSummary } from "@mailwoman/corpus/us/tools/nad-skeletons"
+} from "@mailwoman/corpus/tools/us/recipes/skeleton-sources"
 
 const { values } = parseArguments({
 	options: {

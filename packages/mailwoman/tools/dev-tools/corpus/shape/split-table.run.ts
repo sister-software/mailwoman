@@ -22,9 +22,9 @@ import { formatPercent } from "@mailwoman/core/math/stats"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { recordIDSQL } from "@mailwoman/corpus/adapters/record-id"
-import { escapeSQLString, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
-import { localManifestFilePath } from "@mailwoman/corpus/tools/overlay/manifest"
+import { localManifestFilePath } from "@mailwoman/corpus/overlay/manifest"
 import { defaultHoldouts, HASHED_PLACE_HOLDOUT_SHARE } from "@mailwoman/corpus/utils/split"
+import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 
 const { values: args } = parseArguments({
 	options: {

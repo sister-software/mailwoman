@@ -15,13 +15,13 @@
 
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { recordIDSQL } from "@mailwoman/corpus/adapters/record-id"
-import { escapeSQLString, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
+import { localManifestFilePath } from "@mailwoman/corpus/overlay/manifest"
 import { parquetColumnNames } from "@mailwoman/corpus/parquet/readers"
-import { localManifestFilePath } from "@mailwoman/corpus/tools/overlay/manifest"
 import { weightedCountries } from "@mailwoman/corpus/training/config/load"
 import type { TrainingConfig } from "@mailwoman/corpus/training/config/schema"
 import type { EvaluationGroups, RequiredGroupSkip } from "@mailwoman/corpus/utils/evaluation-groups"
 import type { ValidationCandidate, ValidationFloor } from "@mailwoman/corpus/utils/validation-groups"
+import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 
 import {
 	createRequiredGroupsTable,

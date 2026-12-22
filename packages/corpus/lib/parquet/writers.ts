@@ -46,12 +46,13 @@ import {
 } from "@mailwoman/core/fs/writers"
 import { once } from "@mailwoman/core/utils/events"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
+import { type DuckDBLimits, escapeSQLIdentifier, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { committedRowLicenses, type RowLicenses } from "@mailwoman/source-register/row-license"
 import { Field, Int32, Int64, List, Null, Table as ArrowTable, tableToIPC, Utf8, vectorFromArray } from "apache-arrow"
 import { Compression, Table as WasmTable, WriterPropertiesBuilder, writeParquet } from "parquet-wasm"
 import { type PathBuilderLike, resolvePathBuilder } from "path-ts"
 
 import { corpusDirectoryName } from "#directory"
-import { type DuckDBLimits, escapeSQLIdentifier, escapeSQLString, openDuckDB } from "#parquet/duckdb"
 import {
 	addToTally,
 	type DerivationInputs,
@@ -72,7 +73,6 @@ import {
 	rowToParquet,
 	ROWS_PER_FILE,
 } from "#parquet/schema"
-import { committedRowLicenses, type RowLicenses } from "#source-register/row-license"
 import type { LabeledRow } from "#types"
 import type { SplitName } from "#utils/split"
 

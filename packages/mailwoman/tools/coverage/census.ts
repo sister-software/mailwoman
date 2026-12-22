@@ -20,7 +20,7 @@ import {
 } from "@mailwoman/core/repo/scope-config"
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
-import { baseManifestFiles, localManifestFilePath } from "@mailwoman/corpus/tools/overlay/manifest"
+import { baseManifestFiles, localManifestFilePath } from "@mailwoman/corpus/overlay/manifest"
 import { allRows } from "@mailwoman/core/utils"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

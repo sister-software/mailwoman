@@ -188,7 +188,7 @@ an existing one of the same `iso2` and sector renumbers the later row and reatta
 insert.
 
 `ASSERTS_BY_ROLE`, `SOURCE_STATUS_BY_NAME`, `GEOMETRY_BY_NAME` and `RESEARCH_PASS_BY_ORIGIN` in
-`packages/corpus/lib/tools/source-register/build.ts` are closed tables, and a CSV spelling outside one
+`packages/corpus/tools/source-register/build.ts` are closed tables, and a CSV spelling outside one
 fails the build. The sector column is the one mapped spelling: the research CSV writes
 `property_building`, the register declares `property-building`, and the build replaces the underscore.
 `ingestEligibilityProblems(source, register)` takes the whole register rather than the license record.
@@ -708,7 +708,7 @@ postcode-to-place join unchanged.
 
 ## `region-slot-second-level.json` — countries whose rows write a second-level name in the region slot (#2898)
 
-`packages/corpus/lib/tools/region-slot-census.run.ts` writes the file when it is run with `--table`. For
+`packages/corpus/tools/region-slot-census.run.ts` writes the file when it is run with `--table`. For
 every country it counts a corpus's base rows that have a region (`withRegion`), and those whose region
 is a second-level (WOF `county`) name of the country and no region name of it (`secondLevelOnly`). The
 file's `manifest` field records the corpus manifest the counts were taken from.

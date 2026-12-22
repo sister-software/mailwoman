@@ -12,7 +12,7 @@
 # 2. Every recipe-output source key uses the operation spelling. The corpus stores it: the assembly
 #    rewrote each routed overlay file before the manifest computed its digest, and the per-file record
 #    beside those files states the row count and the ordered source_id digest verified on both sides.
-#    The mapping is a prefix swap recorded in packages/corpus/lib/recipes/sources.ts, and the tail of
+#    The mapping is a prefix swap recorded in packages/source-register/lib/source-names.ts, and the tail of
 #    each name is unchanged except for Germany. The retired German name spelled a language word where
 #    every other locale read as an ISO code. The 54 keys below are the same 54 sources v6.0.0 weighted, and
 #    the weights and reps targets are unchanged value for value.

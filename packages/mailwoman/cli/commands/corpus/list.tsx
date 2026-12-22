@@ -23,7 +23,7 @@ export const spec = { name: "list", description: "List registered corpus adapter
  */
 const CorpusList = () => {
 	const state = useCommandTask(async () => {
-		const { defaultAdapterRegistry } = await import("@mailwoman/corpus")
+		const { defaultAdapterRegistry } = await import("@mailwoman/corpus/sdk/adapters")
 
 		return defaultAdapterRegistry.list()
 	})

@@ -24,8 +24,8 @@
  */
 
 import { compareByCodePoint } from "@mailwoman/core/strings/compare"
-import { GEONAMES_MAIN_COLUMNS } from "@mailwoman/corpus/adapters/geonames/adapter"
-import { GEONAMES_POSTAL_COLUMNS } from "@mailwoman/corpus/adapters/geonames/postal/adapter"
+import { GEONAMES_MAIN_COLUMNS } from "@mailwoman/corpus/sdk/adapters/geonames/adapter"
+import { GEONAMES_POSTAL_COLUMNS } from "@mailwoman/corpus/sdk/adapters/geonames/postal/adapter"
 import { TSVSpliterator } from "spliterator"
 
 import {

@@ -12,11 +12,11 @@
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { repoRootPath } from "@mailwoman/core/paths"
+import { readCorpusSourceInputs, SourceRightsError } from "@mailwoman/source-register/corpus-inputs"
+import { readAddressSourceRegister } from "@mailwoman/source-register/register"
 import { resolvePath } from "path-ts"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
-import { readCorpusSourceInputs, SourceRightsError } from "#source-register/corpus-inputs"
-import { readAddressSourceRegister } from "#source-register/register"
 import { admitTrainingConfig, admittedTrainingSources, type TrainingAdmissionInputs } from "#training/config/admission"
 import {
 	ConfigErrorKind,

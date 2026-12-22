@@ -22,11 +22,19 @@ import { sha256File } from "@mailwoman/core/crypto/hash"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { resolveModulePath } from "@mailwoman/core/module/resolvers"
 
-import { OVERTURE_LATAM_SOURCE } from "#adapters/overture/adapter"
-import { overtureAddressBlock, overtureAddressBlockSQL, overtureAddressKey } from "#adapters/overture/address-key"
+import {
+	OVERTURE_LATAM_SOURCE,
+	overtureAddressBlock,
+	overtureAddressBlockSQL,
+	overtureAddressKey,
+} from "#adapters/overture/address-key"
 import { recordIDOf } from "#adapters/record-id"
-import { USGOV_NAD_ADAPTER_ID } from "#us/adapters/usgov/nad/adapter"
-import { nadAddressBlock, nadAddressBlockSQL, nadAddressKey } from "#us/adapters/usgov/nad/address-key"
+import {
+	nadAddressBlock,
+	nadAddressBlockSQL,
+	nadAddressKey,
+	USGOV_NAD_ADAPTER_ID,
+} from "#us/adapters/usgov/nad/address-key"
 import type { AddressKeyRow } from "#utils/address-key"
 
 /**

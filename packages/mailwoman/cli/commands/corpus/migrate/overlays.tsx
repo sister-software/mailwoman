@@ -40,7 +40,7 @@ const Cmd: CommandComponent<typeof spec> = ({ options }) => {
 			overlayParquet: { migrateOverlayParquet },
 		} = await allKeyed({
 			readers: import("@mailwoman/core/fs/readers"),
-			manifest: import("@mailwoman/corpus/tools/overlay/manifest"),
+			manifest: import("@mailwoman/corpus/overlay/manifest"),
 			overlayParquet: import("@mailwoman/corpus/tools/migrate/overlay-parquet"),
 		})
 

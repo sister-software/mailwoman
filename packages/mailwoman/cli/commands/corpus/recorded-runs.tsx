@@ -46,8 +46,17 @@ const RecordedRuns: CommandComponent<typeof spec> = ({ options }) => {
 	const progress = useStageProgress()
 
 	const state = useCommandTask(async () => {
-		const [{ defaultAdapterRegistry, runAdapter }, { readSourceRuns, sourceRunDirectoryName }, { resolvePathBuilder }] =
-			await Promise.all([import("@mailwoman/corpus"), import("@mailwoman/corpus/build/inputs"), import("path-ts")])
+		const [
+			{ defaultAdapterRegistry },
+			{ runAdapter },
+			{ readSourceRuns, sourceRunDirectoryName },
+			{ resolvePathBuilder },
+		] = await Promise.all([
+			import("@mailwoman/corpus/sdk/adapters"),
+			import("@mailwoman/corpus/runner"),
+			import("@mailwoman/corpus/build/inputs"),
+			import("path-ts"),
+		])
 
 		const runs = await readSourceRuns(options.inputs).catch((error: Error) => {
 			throw new CommandError(error.message)

@@ -34,9 +34,9 @@ import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import { openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
-import { CARRIED_SOURCES, currentSourceName } from "@mailwoman/corpus/recipes/sources"
-import { baseManifestFiles } from "@mailwoman/corpus/tools/overlay/manifest"
+import { baseManifestFiles } from "@mailwoman/corpus/overlay/manifest"
+import { openDuckDB } from "@mailwoman/duckdb"
+import { CARRIED_SOURCES, currentSourceName } from "@mailwoman/source-register/source-names"
 import { basename, dirname, join } from "path-ts"
 import { TextSpliterator } from "spliterator"
 import { Globerator } from "spliterator/node/fs"
@@ -277,7 +277,7 @@ if (unmappable.length) {
 	}
 
 	console.log()
-	console.log("Add it to RECIPE_SOURCES or CARRIED_SOURCES in packages/corpus/lib/recipes/sources.ts.")
+	console.log("Add it to RECIPE_SOURCES or CARRIED_SOURCES in packages/source-register/lib/source-names.ts.")
 }
 
 const renamed = originals.filter((original) => original.retiredSource)

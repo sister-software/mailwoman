@@ -9,11 +9,11 @@ import { appendLocalTextFile, removeFile, removePath, writeLocalJSONFile } from 
 import { workspacePath } from "@mailwoman/core/paths"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { LicensePolicy, LicenseRefusalKind } from "@mailwoman/license/policy"
+import { committedRowLicenses } from "@mailwoman/source-register/row-license"
 import type { PathBuilder } from "path-ts"
 import { JSONSpliterator, TextSpliterator } from "spliterator"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { wofAdminAdapter } from "#adapters/wof/admin/json/adapter"
 import { buildCorpus, BuildProfile, PriorOutput, type BuildStage } from "#build"
 import type { AlignCheckpoint } from "#build/checkpoint"
 import { readParquetRecord } from "#parquet/record"
@@ -21,7 +21,7 @@ import type { ParquetRow } from "#parquet/schema"
 import { openParquetRowStream } from "#parquet/streams"
 import type { ParquetManifest } from "#parquet/writers"
 import { SourceRegister } from "#registers"
-import { committedRowLicenses } from "#source-register/row-license"
+import { wofAdminAdapter } from "#sdk/adapters/wof/admin/json/adapter"
 import { AddressRole, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 import { compileLicenseExcludes } from "#utils/license"
 import { defaultHoldouts, writeSplitManifestsFromLabeledFiles } from "#utils/split"
@@ -706,7 +706,7 @@ describe("buildCorpus resume", { timeout: 120_000 }, () => {
 // register row in a copy of the register.
 // They measure how a build treats a refused row, regardless of the committed decision.
 vi.mock("#source-register/register", async (importOriginal) => {
-	const original = await importOriginal<typeof import("#source-register/register")>()
+	const original = await importOriginal<typeof import("@mailwoman/source-register/register")>()
 
 	return {
 		...original,

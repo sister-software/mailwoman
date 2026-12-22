@@ -26,6 +26,11 @@ import {
 import { type AddressKeyRow, aliasedSpanSQL, foldKeyText, labeledSpanText } from "#utils/address-key"
 
 /**
+ * The adapter stamps this id on every emitted NAD row.
+ */
+export const USGOV_NAD_ADAPTER_ID = "usgov-nad"
+
+/**
  * The street tags whose spans make up the street, in the order a row writes them.
  */
 const STREET_TAGS: ReadonlySet<string> = new Set(["street_prefix", "street", "street_suffix"])

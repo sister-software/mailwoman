@@ -10,6 +10,9 @@
 
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import type { LicensePolicy } from "@mailwoman/license/policy"
+import type { SourceRightsAdmission } from "@mailwoman/source-register/corpus-inputs"
+import { committedRowLicenses } from "@mailwoman/source-register/row-license"
+import { freezeTrainingManifest, type SourceDecisionTable } from "@mailwoman/source-register/training-manifest"
 import type { PathBuilder } from "path-ts"
 
 import type { AlignTotals } from "#build/align/totals"
@@ -18,9 +21,6 @@ import type { HoldoutCheckRecord } from "#build/holdout-check"
 import { TRAINING_MANIFEST_FILE, type BuildCorpusManifest, type BuildProfile, type BuildStage } from "#build/types"
 import type { ParquetManifest } from "#parquet/writers"
 import type { AdapterRunManifest } from "#runner"
-import type { SourceRightsAdmission } from "#source-register/corpus-inputs"
-import { committedRowLicenses } from "#source-register/row-license"
-import { freezeTrainingManifest, type SourceDecisionTable } from "#source-register/training-manifest"
 import type { CountryHoldout, SplitManifest } from "#utils/split"
 
 export interface BuildManifestInputs {

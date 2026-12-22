@@ -17,8 +17,8 @@ import { currentSourcePath } from "@mailwoman/core/data-root"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { buildOpenAddressesPlan, createOpenAddressesClient } from "@mailwoman/corpus/tools/fetch/openaddresses"
-import { cachedRun, type OpenAddressesPlanEntry } from "@mailwoman/corpus/us/address-records/layer"
+import { buildOpenAddressesPlan, createOpenAddressesClient } from "@mailwoman/corpus/sdk/fetch/openaddresses"
+import { cachedRun, type OpenAddressesPlanEntry } from "@mailwoman/corpus/sdk/us/address-records/layer"
 
 const { values } = parseArguments({ options: { out: { type: "string" }, previous: { type: "string" } } })
 

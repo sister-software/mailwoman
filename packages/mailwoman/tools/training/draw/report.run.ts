@@ -19,8 +19,8 @@
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { escapeSQLString, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
-import { baseManifestFiles } from "@mailwoman/corpus/tools/overlay/manifest"
+import { baseManifestFiles } from "@mailwoman/corpus/overlay/manifest"
+import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { mtfNode } from "@mailwoman/mtf/tools/sampler/native"
 
 import { loadTrainingConfig, rerootToHost } from "../config.ts"

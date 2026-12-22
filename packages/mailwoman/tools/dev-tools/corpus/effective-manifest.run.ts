@@ -35,7 +35,7 @@ import {
 	readConfigView,
 	type EpochMixtureAudit,
 	type TrainingManifest,
-} from "@mailwoman/corpus/source-register"
+} from "@mailwoman/source-register"
 import { dirname, resolvePath } from "path-ts"
 
 const { values } = parseArguments({

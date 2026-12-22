@@ -224,13 +224,15 @@ const CorpusBuild: CommandComponent<typeof spec> = ({ options }) => {
 	const state = useCommandTask(async () => {
 		const {
 			json: { parseJSONStrict },
-			corpus: { buildCorpus, defaultAdapterRegistry },
+			build: { buildCorpus },
+			adapters: { defaultAdapterRegistry },
 			budget: { defaultBuildJobs },
 			inputs: { readBuildInputs },
 			license: { compileLicenseExcludes },
 		} = await allKeyed({
 			json: import("@mailwoman/core/values/json"),
-			corpus: import("@mailwoman/corpus"),
+			build: import("@mailwoman/corpus/build"),
+			adapters: import("@mailwoman/corpus/sdk/adapters"),
 			budget: import("@mailwoman/corpus/build/budget"),
 			inputs: import("@mailwoman/corpus/build/inputs"),
 			license: import("@mailwoman/corpus/utils/license"),

@@ -27,7 +27,7 @@ rows were fabricated. A recipe-output source is now spelled `<operation>-<tail>`
 unchanged, and the prefix states what the recipe did to attested data: `rendered-de`, `fragment-fr`,
 `spliced-unit-v30`, `invented-po-box-cedex`, `codex-bare-postcode`, `reviewed-postcode-tail`. The
 prefix never restates `surface` or the register.
-`packages/corpus/lib/recipes/sources.ts` records every source under both spellings, with the file
+`packages/source-register/lib/source-names.ts` records every source under both spellings, with the file
 that writes it. `v0.7.0-de-holdout` is the first corpus whose rows store the current spelling. Every
 corpus assembled before it, and every training config that targets one, keeps the `synth-` spelling,
 because a source id is the string stored on every row of a built corpus and a config keys on what its
@@ -104,7 +104,7 @@ tag, so every GB street row the model sees is a `synth-gb` rendering of a Price 
 
 Price Paid holds 25,674,049 rows and the recipe emits 800,000 of them (3.1%). The 800,000 is the
 `--count` the recipe was run with, and the reader imposes no such limit: `count` defaults to 4,000 in
-`packages/corpus/lib/international/recipes/locale.ts`. The recipe reads
+`packages/corpus/tools/international/recipes/locale.ts`. The recipe reads
 them through Algorithm-R reservoir sampling with a reservoir of `RESERVOIR_CAP`, 1,200,000 per
 part, so memory stays bounded on a 1.5 GB input.
 
@@ -139,7 +139,7 @@ read for training rows.
 
 These five locales were added on 2026-09-22.
 
-Read by `COUNTRY_SOURCES` in `packages/corpus/lib/international/recipes/locale.ts` for the first
+Read by `COUNTRY_SOURCES` in `packages/corpus/tools/international/recipes/locale.ts` for the first
 time. These are pool sizes reported by the recipe's own reader on the run that generated each
 output, rather than corpus row counts. The first corpus to include these sources is
 `v0.6.0-register-surface`. Its training config, `v6.0.0-register-surface-60k.yaml`, lists 800,000 PT,

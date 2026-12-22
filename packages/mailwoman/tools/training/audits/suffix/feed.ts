@@ -23,8 +23,8 @@ import { openRawRows } from "../../sampler.ts"
 /**
  * Both spellings of the suffix-boundary source.
  *
- * `packages/corpus/lib/recipes/sources.ts` records the pair, and a corpus stores
- * the spelling of the build that assembled it.
+ * `packages/source-register/lib/source-names.ts` records the pair.
+ * A corpus stores the spelling of the build that assembled it.
  */
 export const TARGET_SOURCES = ["synth-suffix-boundary", "spliced-suffix-boundary"] as const
 

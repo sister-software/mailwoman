@@ -18,14 +18,14 @@
 
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { parseJSONStrict } from "@mailwoman/core/values/json"
-import { poBoxCedexRecipe } from "@mailwoman/corpus/recipes/po/box/cedex/recipe"
+import { poBoxCedexRecipe } from "@mailwoman/corpus/tools/recipes/po/box/cedex/recipe"
 import {
 	generatePostalGuidelineRows,
 	POSTAL_GUIDELINE_LEGS,
 	readPostalGuidelinePlaces,
-} from "@mailwoman/corpus/recipes/postal/guideline"
-import type { PostalGuidelineLeg, PostalGuidelinePlace } from "@mailwoman/corpus/recipes/postal/guideline/leg"
-import { POSTAL_UNIT_GUIDELINE_LEGS } from "@mailwoman/corpus/recipes/postal/unit-guideline"
+} from "@mailwoman/corpus/tools/recipes/postal/guideline"
+import type { PostalGuidelineLeg, PostalGuidelinePlace } from "@mailwoman/corpus/tools/recipes/postal/guideline/leg"
+import { POSTAL_UNIT_GUIDELINE_LEGS } from "@mailwoman/corpus/tools/recipes/postal/unit-guideline"
 
 import { heldoutRowGroup, type HeldoutRow } from "#tools/eval-harness/heldout/per/country"
 import {

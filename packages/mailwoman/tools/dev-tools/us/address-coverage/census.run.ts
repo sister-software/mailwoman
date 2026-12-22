@@ -22,7 +22,7 @@ import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { US_FIPS_STATE } from "@mailwoman/corpus/us/fips-state"
+import { US_FIPS_STATE } from "@mailwoman/corpus/sdk/us/fips-state"
 import {
 	addressLayerManifestPath,
 	type AddressLayerCountryManifest,

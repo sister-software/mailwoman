@@ -12,9 +12,9 @@
 import { allKeyed } from "@mailwoman/core/async/promises"
 import { currentSourcePath } from "@mailwoman/core/data-root"
 import { extractDelimited } from "@mailwoman/core/scripting/arguments"
-import type { FetchSourceID } from "@mailwoman/corpus/tools/fetch"
-import type { FetchSummary } from "@mailwoman/corpus/tools/fetch/download/network"
-import type { FetchDestinations } from "@mailwoman/corpus/tools/fetch/storage"
+import type { FetchSourceID } from "@mailwoman/corpus/sdk/fetch"
+import type { FetchSummary } from "@mailwoman/corpus/sdk/fetch/download/network"
+import type { FetchDestinations } from "@mailwoman/corpus/sdk/fetch/storage"
 import { Text } from "ink"
 
 import {
@@ -181,23 +181,22 @@ const delimited = (value: string | undefined): string[] | null => (value ? extra
  * A computed specifier would leave that list unstated.
  */
 const FETCHERS = {
-	"acra-sg": async (base) => (await import("@mailwoman/corpus/sg/tools/fetch/acra")).fetchACRASG(base, reportToStderr),
-	"ads-ee": async (base) => (await import("@mailwoman/corpus/ee/tools/fetch/ads")).fetchADSEE(base, reportToStderr),
-	ban: async (base) => (await import("@mailwoman/corpus/fr/tools/fetch/ban")).fetchBan(base, reportToStderr),
+	"acra-sg": async (base) => (await import("@mailwoman/corpus/sdk/sg/fetch/acra")).fetchACRASG(base, reportToStderr),
+	"ads-ee": async (base) => (await import("@mailwoman/corpus/sdk/ee/fetch/ads")).fetchADSEE(base, reportToStderr),
+	ban: async (base) => (await import("@mailwoman/corpus/sdk/fr/fetch/ban")).fetchBan(base, reportToStderr),
 	"bd-adresses": async (base) =>
-		(await import("@mailwoman/corpus/lu/tools/fetch/bd-adresses")).fetchBDAdresses(base, reportToStderr),
+		(await import("@mailwoman/corpus/sdk/lu/fetch/bd-adresses")).fetchBDAdresses(base, reportToStderr),
 	brussels: async (base) =>
-		(await import("@mailwoman/corpus/be/tools/fetch/brussels")).fetchBrussels(base, reportToStderr),
-	cordis: async (base) => (await import("@mailwoman/corpus/tools/fetch/cordis")).fetchCORDIS(base, reportToStderr),
-	"cz-cuzk": async (base) => (await import("@mailwoman/corpus/cz/tools/fetch/cuzk")).fetchCzCuzk(base, reportToStderr),
+		(await import("@mailwoman/corpus/sdk/be/fetch/brussels")).fetchBrussels(base, reportToStderr),
+	cordis: async (base) => (await import("@mailwoman/corpus/sdk/fetch/cordis")).fetchCORDIS(base, reportToStderr),
+	"cz-cuzk": async (base) => (await import("@mailwoman/corpus/sdk/cz/fetch/cuzk")).fetchCzCuzk(base, reportToStderr),
 	"dk-inspire": async (base) =>
-		(await import("@mailwoman/corpus/dk/tools/fetch/inspire")).fetchDKAddresses(base, reportToStderr),
-	"emuia-pl": async (base) =>
-		(await import("@mailwoman/corpus/pl/tools/fetch/emuia")).fetchEMUiAPL(base, reportToStderr),
+		(await import("@mailwoman/corpus/sdk/dk/fetch/inspire")).fetchDKAddresses(base, reportToStderr),
+	"emuia-pl": async (base) => (await import("@mailwoman/corpus/sdk/pl/fetch/emuia")).fetchEMUiAPL(base, reportToStderr),
 	"es-bizkaia": async (base) =>
-		(await import("@mailwoman/corpus/es/tools/fetch/bizkaia")).fetchESBizkaia(base, reportToStderr),
+		(await import("@mailwoman/corpus/sdk/es/fetch/bizkaia")).fetchESBizkaia(base, reportToStderr),
 	"es-catastro": async (base, options) =>
-		(await import("@mailwoman/corpus/es/tools/fetch/catastro")).fetchESCatastro(
+		(await import("@mailwoman/corpus/sdk/es/fetch/catastro")).fetchESCatastro(
 			{
 				...base,
 				provinces: delimited(options.provinces),
@@ -207,63 +206,60 @@ const FETCHERS = {
 			reportToStderr
 		),
 	"es-gipuzkoa": async (base) =>
-		(await import("@mailwoman/corpus/es/tools/fetch/gipuzkoa")).fetchESGipuzkoa(base, reportToStderr),
+		(await import("@mailwoman/corpus/sdk/es/fetch/gipuzkoa")).fetchESGipuzkoa(base, reportToStderr),
 	"es-navarra": async (base, options) =>
-		(await import("@mailwoman/corpus/es/tools/fetch/navarra")).fetchESNavarra(
+		(await import("@mailwoman/corpus/sdk/es/fetch/navarra")).fetchESNavarra(
 			{ ...base, partitions: delimited(options.partitions), limit: options.limit },
 			reportToStderr
 		),
 	"fr-annuaire-education-overseas": async (base) =>
-		(await import("@mailwoman/corpus/fr/tools/fetch/annuaire-education")).fetchAnnuaireEducationOverseas(
+		(await import("@mailwoman/corpus/sdk/fr/fetch/annuaire-education")).fetchAnnuaireEducationOverseas(
 			base,
 			reportToStderr
 		),
 	"fr-finess-overseas": async (base) =>
-		(await import("@mailwoman/corpus/fr/tools/fetch/finess")).fetchFinessOverseas(base, reportToStderr),
+		(await import("@mailwoman/corpus/sdk/fr/fetch/finess")).fetchFinessOverseas(base, reportToStderr),
 	"fr-laposte-poincont": async (base) =>
-		(await import("@mailwoman/corpus/fr/tools/fetch/laposte-poincont")).fetchLaPostePoincont(base, reportToStderr),
+		(await import("@mailwoman/corpus/sdk/fr/fetch/laposte-poincont")).fetchLaPostePoincont(base, reportToStderr),
 	"gb-os-open": async (base) =>
-		(await import("@mailwoman/corpus/gb/tools/fetch/os-open")).fetchGBOSOpen(base, reportToStderr),
-	"gcis-tw": async (base) => (await import("@mailwoman/corpus/tw/tools/fetch/gcis")).fetchGCISTW(base, reportToStderr),
-	gleif: async (base) => (await import("@mailwoman/corpus/tools/fetch/gleif")).fetchGLEIF(base, reportToStderr),
+		(await import("@mailwoman/corpus/sdk/gb/fetch/os-open")).fetchGBOSOpen(base, reportToStderr),
+	"gcis-tw": async (base) => (await import("@mailwoman/corpus/sdk/tw/fetch/gcis")).fetchGCISTW(base, reportToStderr),
+	gleif: async (base) => (await import("@mailwoman/corpus/sdk/fetch/gleif")).fetchGLEIF(base, reportToStderr),
 	"houjin-jp": async (base) =>
-		(await import("@mailwoman/corpus/jp/tools/fetch/houjin")).fetchHoujinJP(base, reportToStderr),
+		(await import("@mailwoman/corpus/sdk/jp/fetch/houjin")).fetchHoujinJP(base, reportToStderr),
 	"it-anac": async (base, options) =>
-		(await import("@mailwoman/corpus/it/tools/fetch/anac")).fetchITANAC(
+		(await import("@mailwoman/corpus/sdk/it/fetch/anac")).fetchITANAC(
 			{ ...base, editions: delimited(options.editions) },
 			reportToStderr
 		),
-	"juso-kr": async (base) => (await import("@mailwoman/corpus/kr/tools/fetch/juso")).fetchJusoKR(base, reportToStderr),
+	"juso-kr": async (base) => (await import("@mailwoman/corpus/sdk/kr/fetch/juso")).fetchJusoKR(base, reportToStderr),
 	"localdata-kr": async (base, options) =>
-		(await import("@mailwoman/corpus/kr/tools/fetch/localdata")).fetchLocaldataKR(
+		(await import("@mailwoman/corpus/sdk/kr/fetch/localdata")).fetchLocaldataKR(
 			{ ...base, categories: delimited(options.categories) },
 			reportToStderr
 		),
-	"lv-varis": async (base) => (await import("@mailwoman/corpus/lv/tools/fetch/varis")).fetchVaris(base, reportToStderr),
+	"lv-varis": async (base) => (await import("@mailwoman/corpus/sdk/lv/fetch/varis")).fetchVaris(base, reportToStderr),
 	// Null takes both areas the address-source register holds rows for, `0000` for the mainland and `2100` for Svalbard.
 	matrikkelen: async (base, options) =>
-		(await import("@mailwoman/corpus/no/tools/fetch/matrikkelen")).fetchMatrikkelen(
+		(await import("@mailwoman/corpus/sdk/no/fetch/matrikkelen")).fetchMatrikkelen(
 			{ ...base, areas: delimited(options.areas) },
 			reportToStderr
 		),
 	nad: async (base, options) =>
-		(await import("@mailwoman/corpus/us/tools/fetch/nad")).fetchNAD(
-			{ ...base, nadURL: options.nadUrl },
-			reportToStderr
-		),
+		(await import("@mailwoman/corpus/sdk/us/fetch/nad")).fetchNAD({ ...base, nadURL: options.nadUrl }, reportToStderr),
 	"nc-opt-agences": async (base) =>
-		(await import("@mailwoman/corpus/nc/tools/fetch/opt-nc")).fetchOPTNCAgences(base, reportToStderr),
+		(await import("@mailwoman/corpus/sdk/nc/fetch/opt-nc")).fetchOPTNCAgences(base, reportToStderr),
 	"nl-kadaster": async (base) =>
-		(await import("@mailwoman/corpus/nl/tools/fetch/kadaster")).fetchNLKadaster(base, reportToStderr),
+		(await import("@mailwoman/corpus/sdk/nl/fetch/kadaster")).fetchNLKadaster(base, reportToStderr),
 	"ro-retea-scolara": async (base) =>
-		(await import("@mailwoman/corpus/ro/tools/fetch/retea-scolara")).fetchReteaScolara(base, reportToStderr),
-	ryhti: async (base) => (await import("@mailwoman/corpus/fi/tools/fetch/ryhti")).fetchRyhti(base, reportToStderr),
+		(await import("@mailwoman/corpus/sdk/ro/fetch/retea-scolara")).fetchReteaScolara(base, reportToStderr),
+	ryhti: async (base) => (await import("@mailwoman/corpus/sdk/fi/fetch/ryhti")).fetchRyhti(base, reportToStderr),
 	"sk-inspire": async (base) =>
-		(await import("@mailwoman/corpus/sk/tools/fetch/inspire")).fetchSKInspire(base, reportToStderr),
+		(await import("@mailwoman/corpus/sdk/sk/fetch/inspire")).fetchSKInspire(base, reportToStderr),
 	// Null means every country the source's own countryInfo.txt catalogs.
 	// Present dumps are skipped.
 	"geonames-dump": async (base, options) =>
-		(await import("@mailwoman/corpus/tools/fetch/geonames/dump")).fetchGeonamesDumps(
+		(await import("@mailwoman/corpus/sdk/fetch/geonames/dump")).fetchGeonamesDumps(
 			{
 				...base,
 				// The dump fetcher writes `<CC>.txt` straight into its root, beside any hand-fetched
@@ -274,23 +270,22 @@ const FETCHERS = {
 			reportToStderr
 		),
 	"geonames-hierarchy": async (base) =>
-		(await import("@mailwoman/corpus/tools/fetch/geonames/hierarchy")).fetchGeonamesHierarchy(base, reportToStderr),
+		(await import("@mailwoman/corpus/sdk/fetch/geonames/hierarchy")).fetchGeonamesHierarchy(base, reportToStderr),
 	// Null when the flag is absent takes the module's own default set, the countries the corpus wants.
 	// An empty array would fetch no countries while looking deliberate.
 	"geonames-postal": async (base, options) =>
-		(await import("@mailwoman/corpus/tools/fetch/geonames/postal")).fetchGeonamesPostal(
+		(await import("@mailwoman/corpus/sdk/fetch/geonames/postal")).fetchGeonamesPostal(
 			{ ...base, countries: delimited(options.countries) },
 			reportToStderr
 		),
-	hrsa: async (base) => (await import("@mailwoman/corpus/us/tools/fetch/hrsa")).fetchHRSA(base, reportToStderr),
+	hrsa: async (base) => (await import("@mailwoman/corpus/sdk/us/fetch/hrsa")).fetchHRSA(base, reportToStderr),
 	"imls-pls": async (base) =>
-		(await import("@mailwoman/corpus/us/tools/fetch/imls-pls")).fetchIMLSPLS(base, reportToStderr),
-	"nga-wpi": async (base) =>
-		(await import("@mailwoman/corpus/us/tools/fetch/nga-wpi")).fetchNGAWPI(base, reportToStderr),
-	nppes: async (base) => (await import("@mailwoman/corpus/us/tools/fetch/nppes")).fetchNPPES(base, reportToStderr),
+		(await import("@mailwoman/corpus/sdk/us/fetch/imls-pls")).fetchIMLSPLS(base, reportToStderr),
+	"nga-wpi": async (base) => (await import("@mailwoman/corpus/sdk/us/fetch/nga-wpi")).fetchNGAWPI(base, reportToStderr),
+	nppes: async (base) => (await import("@mailwoman/corpus/sdk/us/fetch/nppes")).fetchNPPES(base, reportToStderr),
 	openaddresses: async (base, options) => {
 		const { openaddresses, readers } = await allKeyed({
-			openaddresses: import("@mailwoman/corpus/tools/fetch/openaddresses"),
+			openaddresses: import("@mailwoman/corpus/sdk/fetch/openaddresses"),
 			readers: import("@mailwoman/core/fs/readers"),
 		})
 
@@ -314,16 +309,16 @@ const FETCHERS = {
 		)
 	},
 	ourairports: async (base) =>
-		(await import("@mailwoman/corpus/tools/fetch/ourairports")).fetchOurAirports(base, reportToStderr),
+		(await import("@mailwoman/corpus/sdk/fetch/ourairports")).fetchOurAirports(base, reportToStderr),
 	// The Overture release copied is --vintage, or the release the gazetteer's places build pins when it is absent.
 	"overture-places-in": async (base) =>
-		(await import("@mailwoman/corpus/tools/fetch/overture-places-in")).fetchOverturePlacesIN(base, reportToStderr),
+		(await import("@mailwoman/corpus/sdk/fetch/overture-places-in")).fetchOverturePlacesIN(base, reportToStderr),
 	"state-sources": async (base) =>
-		(await import("@mailwoman/corpus/us/tools/fetch/state/sources")).fetchStateSources(base, reportToStderr),
+		(await import("@mailwoman/corpus/sdk/us/fetch/state/sources")).fetchStateSources(base, reportToStderr),
 	"state-hi-schools": async (base) =>
-		(await import("@mailwoman/corpus/us/tools/fetch/state/hi-schools")).fetchStateHISchools(base, reportToStderr),
+		(await import("@mailwoman/corpus/sdk/us/fetch/state/hi-schools")).fetchStateHISchools(base, reportToStderr),
 	"tiger-full": async (base, options) =>
-		(await import("@mailwoman/corpus/us/tools/fetch/tiger-full")).fetchTigerFull(
+		(await import("@mailwoman/corpus/sdk/us/fetch/tiger-full")).fetchTigerFull(
 			{
 				...base,
 				skipStateFips: options.skipStateFips,
@@ -334,20 +329,20 @@ const FETCHERS = {
 			reportToStderr
 		),
 	"tw-chunghwa-post-offices": async (base) =>
-		(await import("@mailwoman/corpus/tw/tools/fetch/chunghwa-post")).fetchTWChunghwaPost(base, reportToStderr),
+		(await import("@mailwoman/corpus/sdk/tw/fetch/chunghwa-post")).fetchTWChunghwaPost(base, reportToStderr),
 	"usgs-gnis": async (base) =>
-		(await import("@mailwoman/corpus/us/tools/fetch/usgs/gnis")).fetchUSGSGNIS(base, reportToStderr),
+		(await import("@mailwoman/corpus/sdk/us/fetch/usgs/gnis")).fetchUSGSGNIS(base, reportToStderr),
 	"usgs-structures": async (base) =>
-		(await import("@mailwoman/corpus/us/tools/fetch/usgs/structures")).fetchUSGSStructures(base, reportToStderr),
+		(await import("@mailwoman/corpus/sdk/us/fetch/usgs/structures")).fetchUSGSStructures(base, reportToStderr),
 	vlaanderen: async (base) =>
-		(await import("@mailwoman/corpus/tools/fetch/vlaanderen-ad")).fetchVlaanderenAD(base, reportToStderr),
+		(await import("@mailwoman/corpus/sdk/fetch/vlaanderen-ad")).fetchVlaanderenAD(base, reportToStderr),
 	wallonie: async (base) =>
-		(await import("@mailwoman/corpus/be/tools/fetch/wallonie")).fetchWallonie(base, reportToStderr),
+		(await import("@mailwoman/corpus/sdk/be/fetch/wallonie")).fetchWallonie(base, reportToStderr),
 	"wikidata-subvenue": async (base) =>
-		(await import("@mailwoman/corpus/tools/fetch/wikidata/subvenue")).fetchWikidataSubVenue(base, reportToStderr),
+		(await import("@mailwoman/corpus/sdk/fetch/wikidata/subvenue")).fetchWikidataSubVenue(base, reportToStderr),
 	// Null languages take the module's own ten.
 	"wikidata-vital-places": async (base, options) =>
-		(await import("@mailwoman/corpus/tools/fetch/wikidata/vital-places")).fetchWikidataVitalPlaces(
+		(await import("@mailwoman/corpus/sdk/fetch/wikidata/vital-places")).fetchWikidataVitalPlaces(
 			{
 				...base,
 				top: options.top,
@@ -360,7 +355,7 @@ const FETCHERS = {
 } as const satisfies Record<(typeof sources)[number], SourceFetcher>
 
 async function runSource(source: (typeof sources)[number], options: Options): Promise<FetchSummary> {
-	const { resolveFetchDestinations } = await import("@mailwoman/corpus/tools/fetch/storage")
+	const { resolveFetchDestinations } = await import("@mailwoman/corpus/sdk/fetch/storage")
 
 	const base = resolveFetchDestinations(source, {
 		outRoot: options.outRoot,

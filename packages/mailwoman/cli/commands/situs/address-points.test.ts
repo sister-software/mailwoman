@@ -7,7 +7,7 @@
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { CommandError } from "@mailwoman/core/scripting/command"
-import { openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
+import { openDuckDB } from "@mailwoman/duckdb"
 import { AddressPointSqliteLookup } from "@mailwoman/resolver-wof-sqlite"
 import {
 	ADDRESS_POINT_COLUMNS,

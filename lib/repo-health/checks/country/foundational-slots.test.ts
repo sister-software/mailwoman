@@ -31,7 +31,7 @@ describe("no-single-country-foundational-slot", () => {
 		const diagnostics = await runFoundationalSlotCheck({
 			"packages/gazetteer-worker/lib/streets.test.ts": `const bad = "mailwoman/streets/gb-os-open-roads.db"\n`,
 			"packages/codex/lib/us/state.ts": `export const ADDRESS_LAYER_VERSIONS = { US: "2026-12-03" }\n`,
-			"packages/corpus/lib/gb/adapters/open-roads.ts": `const key = "streets/gb-open-roads.db"\n`,
+			"packages/corpus/sdk/gb/adapters/open-roads.ts": `const key = "streets/gb-open-roads.db"\n`,
 			"packages/gazetteer/tools/pipeline/streets/us-tiger.ts": `const key = "street/us/ny/interp.db"\n`,
 			"packages/mailwoman/lib/geocode/layers/us/new-bad.ts": `export function usStreetTablePath() { return "" }\n`,
 		})

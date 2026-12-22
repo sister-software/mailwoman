@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { RegisterTermsBasis } from "@mailwoman/corpus/source-register/terms"
 import { ObligationClass } from "@mailwoman/license/mixed"
+import { RegisterTermsBasis } from "@mailwoman/source-register/terms"
 import { describe, expect, it } from "vitest"
 
 import { Provenance, type InventoryReport } from "#data/catalog/inventory"

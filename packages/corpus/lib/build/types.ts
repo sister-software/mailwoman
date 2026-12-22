@@ -10,11 +10,11 @@
  */
 
 import type { LicensePolicy, LicenseRefusalKind } from "@mailwoman/license/policy"
+import type { SourceRightsRecord } from "@mailwoman/source-register/corpus-inputs"
 import type { PathBuilderLike } from "path-ts"
 
 import type { ParquetManifest } from "#parquet/writers"
 import type { AdapterRunManifest } from "#runner"
-import type { SourceRightsRecord } from "#source-register/corpus-inputs"
 import type { AdapterOptions, CorpusAdapter } from "#types"
 import type { SplitManifest } from "#utils/split"
 

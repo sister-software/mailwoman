@@ -22,11 +22,11 @@
 # knob (NaN protocol).
 #
 # corpus: v0.4.1-de — the v0.4.0 (US/FR) base overlaid with the German `synth-german` source (200K train
-# + 4K val rows, real OpenAddresses Berlin/Saxony tuples rendered German-order by the German recipe (`packages/corpus/lib/de/recipes/locale.ts`),
+# + 4K val rows, real OpenAddresses Berlin/Saxony tuples rendered German-order by the German recipe (`packages/corpus/tools/de/recipes/locale.ts`),
 # 40x the v0.8.0 continue-train supplement so a from-scratch model can learn German). Assembled
 # 2026-06-04. Reproduce + deploy to the Modal volume:
-#   built by the German recipe (packages/corpus/lib/de/recipes/locale.ts) with --output /tmp/german-train.jsonl --count 200000 --seed 42
-#   built by the German recipe (packages/corpus/lib/de/recipes/locale.ts) with --output /tmp/german-val.jsonl   --count 4000   --seed 99
+#   built by the German recipe (packages/corpus/tools/de/recipes/locale.ts) with --output /tmp/german-train.jsonl --count 200000 --seed 42
+#   built by the German recipe (packages/corpus/tools/de/recipes/locale.ts) with --output /tmp/german-val.jsonl   --count 4000   --seed 99
 #   mailwoman dev jsonl-to-parquet --input /tmp/german-train.jsonl --out /tmp/part-german-train.parquet
 #   mailwoman dev jsonl-to-parquet --input /tmp/german-val.jsonl   --out /tmp/part-german-val.parquet
 #   # then the overlay manifest (v0.4.0 parquet files + the 2 German parquet files) — see the build-log doc — and:

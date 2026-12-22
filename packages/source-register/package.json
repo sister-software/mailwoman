@@ -1,0 +1,81 @@
+{
+	"name": "@mailwoman/source-register",
+	"version": "13.1.0",
+	"description": "Address-source register readers, provenance metadata, US situs source terms, and training-manifest rights checks for Mailwoman.",
+	"keywords": [
+		"attribution",
+		"compliance",
+		"data-license",
+		"geocoding",
+		"mailwoman",
+		"provenance",
+		"source-register"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"contributors": [
+		{
+			"name": "Teffen Ellis",
+			"email": "teffen@sister.software"
+		}
+	],
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sister-software/mailwoman.git",
+		"directory": "packages/source-register"
+	},
+	"files": [
+		"data/address-source-register.json",
+		"data/corpus-source-inputs.json",
+		"data/source-resolutions.json",
+		"data/us-situs-sources.json",
+		"README.md",
+		"README.*.md",
+		"out/**/*.js",
+		"out/**/*.js.map",
+		"out/**/*.d.ts",
+		"out/**/*.d.ts.map",
+		"lib/**/*.ts",
+		"!**/*.test.ts",
+		"!**/*.test.tsx"
+	],
+	"type": "module",
+	"sideEffects": false,
+	"imports": {
+		"#*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"exports": {
+		"./package.json": "./package.json",
+		".": {
+			"types": "./out/index.d.ts",
+			"node": "./lib/index.ts",
+			"default": "./out/index.js"
+		},
+		"./data/*": "./data/*",
+		"./*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"dependencies": {
+		"@mailwoman/core": "workspace:*",
+		"@mailwoman/evidence": "workspace:*",
+		"@mailwoman/license": "workspace:*",
+		"@mailwoman/logger": "workspace:*",
+		"path-ts": "^2.5.0"
+	},
+	"engines": {
+		"node": "^24.22.3 || >=26.13.1"
+	}
+}

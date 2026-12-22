@@ -4,11 +4,10 @@
 import { sha256File } from "@mailwoman/core/crypto/hash"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { makeDirectories, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
 import type { ParquetRow } from "@mailwoman/corpus/parquet/schema"
 import { writeParquetFile } from "@mailwoman/corpus/parquet/writers"
-import { gbOverlayRow } from "@mailwoman/corpus/test-kit"
 import { splitOverlaySlice } from "@mailwoman/corpus/tools/overlay/split/overlay"
+import { gbOverlayRow } from "@mailwoman/corpus/tools/test-kit"
 import {
 	buildEvaluationGroupsFile,
 	evaluationGroupsIdentity,
@@ -21,6 +20,7 @@ import {
 	VALIDATION_GROUPS_ATTRIBUTE,
 	validationTarget,
 } from "@mailwoman/corpus/utils/validation-groups"
+import { openDuckDB } from "@mailwoman/duckdb"
 import { afterAll, describe, expect, it } from "vitest"
 
 import { readValidationPool } from "#tools/dev-tools/corpus/validation/quota"

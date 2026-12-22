@@ -22,7 +22,7 @@ import {
 	type layerschemadatabase,
 } from "@mailwoman/core/layers"
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import type { DuckDBLimits } from "@mailwoman/corpus/parquet/duckdb"
+import type { DuckDBLimits } from "@mailwoman/duckdb"
 import { osmDerivedLayerManifest } from "@mailwoman/osm/tools/layer-manifest"
 import {
 	combineStagingTransformations,

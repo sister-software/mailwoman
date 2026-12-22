@@ -9,7 +9,7 @@ import { OVERTURE_ADDRESSES_RELEASE } from "@mailwoman/core/asset/overture-pins"
 import { allKeyed } from "@mailwoman/core/async/promises"
 import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { CommandError } from "@mailwoman/core/scripting/command"
-import { EXCLUDE_SHARE_ALIKE_SOURCES, EXCLUDE_UNREAD_SOURCES } from "@mailwoman/corpus/us/address-records/rights"
+import { EXCLUDE_SHARE_ALIKE_SOURCES, EXCLUDE_UNREAD_SOURCES } from "@mailwoman/source-register/us/rights"
 
 import {
 	type CommandSpec,
@@ -101,8 +101,8 @@ const SitusAddressLayer: CommandComponent<typeof spec> = ({ options }) => {
 			readers: import("@mailwoman/core/fs/readers"),
 			paths: import("@mailwoman/core/paths"),
 			stampManifest: import("@mailwoman/gazetteer/tools/pipeline/manifest/stamp-manifest"),
-			nad: import("@mailwoman/corpus/us/tools/fetch/nad"),
-			layer: import("@mailwoman/corpus/us/address-records/layer"),
+			nad: import("@mailwoman/corpus/sdk/us/fetch/nad"),
+			layer: import("@mailwoman/corpus/sdk/us/address-records/layer"),
 			paths2: import("@mailwoman/resolver-wof-sqlite/paths"),
 		})
 

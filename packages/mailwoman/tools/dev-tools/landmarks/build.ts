@@ -7,13 +7,13 @@
 
 import { OFFICIAL_LANGUAGES } from "@mailwoman/codex/country/official-languages"
 import { GEONAMES_LANDMARK_PREFIX } from "@mailwoman/core/resolver"
-import type { ClassRoots } from "@mailwoman/corpus/tools/fetch/wikidata/vital-places/classify"
-import type { VitalPlace } from "@mailwoman/corpus/tools/fetch/wikidata/vital-places/inventory"
+import type { ClassRoots } from "@mailwoman/corpus/sdk/fetch/wikidata/vital-places/classify"
+import type { VitalPlace } from "@mailwoman/corpus/sdk/fetch/wikidata/vital-places/inventory"
 import {
 	VITAL_PLACE_RENDERINGS,
 	vitalPlaceCountry,
 	vitalPlaceRendering,
-} from "@mailwoman/corpus/tools/fetch/wikidata/vital-places/render"
+} from "@mailwoman/corpus/sdk/fetch/wikidata/vital-places/render"
 import {
 	createOutcomeEvidenceTable,
 	type OutcomeAssertion,

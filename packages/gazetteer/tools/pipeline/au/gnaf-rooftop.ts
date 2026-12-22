@@ -33,7 +33,6 @@
 
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
-import { GNAF_ATTRIBUTION, GNAF_LICENSE, GNAF_SOURCE_NAME } from "@mailwoman/corpus/au/adapters/gnaf/source"
 import { type AddressSourceTerms, buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import { AddressNameForm, type AddressRecord, collectAddressNames } from "@mailwoman/resolver-wof-sqlite/address/record"
 import {
@@ -42,6 +41,7 @@ import {
 	streetLocaleForCountry,
 } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { addressPointDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
+import { GNAF_ATTRIBUTION, GNAF_LICENSE, GNAF_SOURCE_NAME } from "@mailwoman/source-register/sources/gnaf"
 import { basename, dirname, PathBuilder, resolvePath } from "path-ts"
 import { TextSpliterator, titleCase } from "spliterator"
 import { Globerator } from "spliterator/node/fs"

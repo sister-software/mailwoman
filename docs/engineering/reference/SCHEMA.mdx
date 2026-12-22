@@ -67,7 +67,7 @@ Two conventions follow from the table, and measurement established both:
 
 - A trailing **post-directional joins the suffix**: `Pennsylvania Avenue NW` is
   `street: "Pennsylvania"`, `street_suffix: "Avenue NW"`. There's no post-directional tag, and this
-  is what the corpus adapter emits (`packages/corpus/lib/us/adapters/tiger/street-decompose.ts`).
+  is what the corpus adapter emits (`packages/corpus/sdk/us/adapters/tiger/street-decompose.ts`).
   The golden relabel emits the same two-word suffix (row class `split-suffix-postdirectional`). The
   rule above limits a suffix span to one word, and the two haven't been reconciled.
 - A **bare** post-directional with no type before it isn't a suffix: the golden relabel leaves

@@ -8,9 +8,9 @@
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { type DisposableDuckDB, escapeSQLString, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
+import { baseManifestFiles } from "@mailwoman/corpus/overlay/manifest"
 import type { ParquetManifest } from "@mailwoman/corpus/parquet/writers"
-import { baseManifestFiles } from "@mailwoman/corpus/tools/overlay/manifest"
+import { type DisposableDuckDB, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 /**

@@ -461,9 +461,9 @@ resolver mechanism ships.
   One package for the family, `@mailwoman/neural-weights-cjk`; `release.config.json` `charWeights.<family>` names the
   graph and the sealed vocabulary, and the package's `scripts/link-dev-weights.ts` links them into the data-root
   overlay for a dev checkout.
-- **Corpus.** `packages/corpus/lib/jp/corpus/` renders the Overture-JP rows in registers (the postal form, Arabic chōme, the
+- **Corpus.** `packages/corpus/tools/jp/corpus/` renders the Overture-JP rows in registers (the postal form, Arabic chōme, the
   compact folded number, the designator form, the municipality's kana reading) and holds out whole municipalities;
-  `packages/corpus/lib/cjk/overlay.ts` adds the Chinese organizational-unit rows and re-seals the vocabulary over the union. A new
+  `packages/corpus/sdk/cjk/overlay.ts` adds the Chinese organizational-unit rows and re-seals the vocabulary over the union. A new
   register is a renderer entry with a weight and a build report that states the row count it landed on.
 - **The board read.** `node packages/mailwoman/tools/eval-harness/cjk/board/board.run.ts --weights <package> --board <jp-board.jsonl.zst>`
   over the 20,000-row JP board, reading the package's `model.onnx`: the check

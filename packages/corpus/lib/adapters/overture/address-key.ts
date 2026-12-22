@@ -19,6 +19,13 @@
 import { type AddressKeyRow, aliasedSpanSQL, foldKeyText, labeledSpanText } from "#utils/address-key"
 
 /**
+ * The `source` the Brazilian, Mexican and Canadian runs of the Overture adapter
+ * stamp on their rows (`corpus run overture --source-name overture-latam`),
+ * which training configs weight apart from `overture`.
+ */
+export const OVERTURE_LATAM_SOURCE = "overture-latam"
+
+/**
  * The street tags whose spans make up the street.
  *
  * The affix relabel may split a street keyword into its own span,

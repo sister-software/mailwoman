@@ -17,7 +17,7 @@ import {
 	readOpenAddressesGeoJSONRunRecords,
 	readOpenAddressesRunRecords,
 } from "#address-records/openaddresses"
-import { useScratchDir } from "#test-kit"
+import { useScratchDir } from "#tools/test-kit"
 
 const scratch = useScratchDir("address-records-openaddresses")
 const US = parseStreetLocale("us")

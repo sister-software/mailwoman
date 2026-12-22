@@ -29,8 +29,8 @@
 import { sha256File } from "@mailwoman/core/crypto/hash"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { osmAdapter } from "@mailwoman/corpus/adapters/osm/adapter"
-import { baseManifestFiles } from "@mailwoman/corpus/tools/overlay/manifest"
+import { baseManifestFiles } from "@mailwoman/corpus/overlay/manifest"
+import { osmAdapter } from "@mailwoman/corpus/sdk/adapters/osm/adapter"
 import { Globerator } from "spliterator/node/fs"
 
 import { writeHeldoutDataset } from "#tools/eval-harness/heldout/dataset/manifest"

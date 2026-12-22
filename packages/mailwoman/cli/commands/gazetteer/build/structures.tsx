@@ -47,7 +47,7 @@ const GazetteerBuildStructures: CommandComponent<typeof spec> = ({ options }) =>
 			build: import("@mailwoman/gazetteer/tools/pipeline/structures/build"),
 			layers: import("#geocode/session/layers"),
 			paths: import("@mailwoman/resolver-wof-sqlite/paths"),
-			registry: import("@mailwoman/corpus/structures/sources"),
+			registry: import("@mailwoman/corpus/sdk/structures/sources"),
 		})
 
 		const out = options.out ?? paths.poiDatabasePath(layers.STRUCTURES_DATABASE_FILE)

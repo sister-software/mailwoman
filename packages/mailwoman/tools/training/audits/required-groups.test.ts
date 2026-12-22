@@ -4,7 +4,7 @@
 import { sha256File } from "@mailwoman/core/crypto/hash"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
+import { openDuckDB } from "@mailwoman/duckdb"
 import { describe, expect, it } from "vitest"
 
 import { PROMINENT_PLACES_RECORD_VERSION } from "#tools/training/audits/prominent/coverage"

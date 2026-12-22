@@ -4,7 +4,7 @@
 # locality.
 #
 # The v0.4.3-de-regiontail corpus overlays a synth-german source on the v0.4.0 US and FR base.
-# The German recipe in packages/corpus/lib/de/recipes/locale.ts built 200,000 training rows and
+# The German recipe in packages/corpus/tools/de/recipes/locale.ts built 200,000 training rows and
 # 4,000 validation rows from OpenAddresses Berlin and Saxony tuples, with 40% in international order.
 # The recipe sets the Bundesland itself because the OpenAddresses region column is empty for DE.
 #

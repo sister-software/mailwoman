@@ -45,14 +45,14 @@ async function reportedLines(lines: readonly string[]): Promise<string[]> {
 
 describe("isCountryHome", () => {
 	it("admits a country directory, a country file name and the codex", () => {
-		expect(isCountryHome("packages/corpus/lib/us/adapters/tiger/adapter.ts")).toBe(true)
+		expect(isCountryHome("packages/corpus/sdk/us/adapters/tiger/adapter.ts")).toBe(true)
 		expect(isCountryHome("packages/gazetteer/tools/pipeline/postcode/locality/jp.ts")).toBe(true)
 		expect(isCountryHome("packages/mailwoman/tools/dev-tools/gb/probe.run.ts")).toBe(true)
 		expect(isCountryHome("packages/codex/lib/country.ts")).toBe(true)
 	})
 
 	it("refuses a shared module", () => {
-		expect(isCountryHome("packages/corpus/lib/recipes/venue.ts")).toBe(false)
+		expect(isCountryHome("packages/corpus/tools/recipes/venue.ts")).toBe(false)
 		expect(isCountryHome("packages/corpus/lib/synthesizers/utils.ts")).toBe(false)
 	})
 
@@ -210,7 +210,7 @@ describe("countryBranchesCheck", () => {
 	it("admits every branch under a country directory, and none under two letters that are no country", async () => {
 		await expect(
 			reported({
-				"packages/corpus/lib/fr/recipes/order.ts": `if (country === "FR") render()\n`,
+				"packages/corpus/tools/fr/recipes/order.ts": `if (country === "FR") render()\n`,
 				"packages/osm/lib/vn.ts": `if (country === "VN") render()\n`,
 				"packages/codex/lib/postcode.ts": `if (country === "GB") render()\n`,
 				"packages/core/lib/fs/readers.ts": `if (country === "US") render()\n`,

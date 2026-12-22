@@ -12,7 +12,7 @@ import {
 	type OutcomeVocabularyLike,
 	type ResolveOutcome,
 } from "@mailwoman/core/resolver/outcome"
-import { escapeSQLString, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
+import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { STAGING_MANIFEST_FILE } from "@mailwoman/osm/tools/staging/manifest"
 import { createWOFResolver } from "@mailwoman/resolver"
 import {

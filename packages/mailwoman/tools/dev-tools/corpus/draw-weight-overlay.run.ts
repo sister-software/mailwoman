@@ -30,12 +30,8 @@ import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { referentialFromPopulation } from "@mailwoman/core/resolver"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/core/values/json"
+import { assembleOverlayManifest, baseManifestFiles, localManifestFilePath } from "@mailwoman/corpus/overlay/manifest"
 import { writeDrawWeightedFiles } from "@mailwoman/corpus/tools/overlay/draw-weight"
-import {
-	assembleOverlayManifest,
-	baseManifestFiles,
-	localManifestFilePath,
-} from "@mailwoman/corpus/tools/overlay/manifest"
 import { readImportanceSource } from "@mailwoman/resolver-wof-sqlite/schema/importance-source"
 import type { PlaceImportanceDatabase } from "@mailwoman/resolver-wof-sqlite/schema/place-importance"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

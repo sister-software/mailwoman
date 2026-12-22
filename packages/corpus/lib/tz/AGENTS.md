@@ -12,7 +12,7 @@ Tanzania holds a K-Address cooperation agreement with South Korea's Ministry of 
 
 ## Sovereign `build-local` ingestion and addressing regimes
 
-In-country operators and Tanzanian agencies may parse local ISO 19160-1 and K-Address CSV or GeoJSON extracts through `packages/corpus/lib/k-address/` at layer tier `build-local` or `private` without bundling non-open coordinates into `shipped` artifacts and with zero dependency on South Korean Juso files.
+In-country operators and Tanzanian agencies may parse local ISO 19160-1 and K-Address CSV or GeoJSON extracts through `packages/corpus/sdk/k-address/` at layer tier `build-local` or `private` without bundling non-open coordinates into `shipped` artifacts and with zero dependency on South Korean Juso files.
 
 Tanzania operates a dual addressing regime documented in the UPU S42 Standardized Address Format Description (`tzaEn.pdf`, approved `2013-4`, reviewed `2017-5`, sha256 `b1aff63b6cb605436c8099bdc91eff1404d080fa479a01741e3d4607acc0e475`) and UPU Postal Addressing Systems description (`tzaEn.pdf`, `2013-6`, sha256 `aa6220c9b4af3ca2f16cc1868b92db37532a6b52985a37ffb438d49971b7bbd1`): legacy informal-settlement, hamlet, village, ward (`kata`), district (`wilaya`), and region (`mkoa`) addressing (`15 Shiri`, `Kimashuku Village`, `25204 Machame Kusini`, `HAI`, `KILIMANJARO`) alongside ISO 19160-1 road-name and house-number addressing (`22 Samora Avenue`, `11101 Kivukoni`, `DAR ES SALAAM`). Tanzania uses five-digit postcodes printed before the ward.
 

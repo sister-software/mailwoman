@@ -5,7 +5,7 @@ import { sha256File } from "@mailwoman/core/crypto/hash"
 import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
+import { openDuckDB } from "@mailwoman/duckdb"
 import { afterAll, describe, expect, it } from "vitest"
 
 import {

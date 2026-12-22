@@ -1,5 +1,5 @@
 # This recipe is v0_7_2-intersection-bare.yaml plus the synth-street-bare source at weight 0.2.
-# The source comes from packages/corpus/lib/recipes/street/bare.ts. It teaches the model to label a
+# The source comes from packages/corpus/tools/recipes/street/bare.ts. It teaches the model to label a
 # street name without a city or postcode tail, such as "Main St", as a street.
 #
 # Launch it with:

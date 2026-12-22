@@ -17,7 +17,7 @@ import {
 	type AdapterRunManifest,
 	type RunnerProgress,
 } from "#runner"
-import { readCanonicalRows } from "#test-kit"
+import { readCanonicalRows } from "#tools/test-kit"
 import { AddressRole, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 function makeAdapter(opts: {

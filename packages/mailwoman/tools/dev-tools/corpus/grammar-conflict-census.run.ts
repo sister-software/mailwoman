@@ -32,7 +32,7 @@
 
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { escapeSQLString, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
+import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { classifyToken } from "@mailwoman/recognizer/query-shape/charset"
 import { resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"

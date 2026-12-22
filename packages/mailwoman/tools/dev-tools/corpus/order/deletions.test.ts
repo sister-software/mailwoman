@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
+import { readDeletionIDs } from "@mailwoman/corpus/overlay/deletions"
 import { readParquetRows } from "@mailwoman/corpus/parquet/readers"
-import { readDeletionIDs } from "@mailwoman/corpus/tools/overlay/deletions"
+import { openDuckDB } from "@mailwoman/duckdb"
 import { postcodePlacement } from "@mailwoman/postcode/country-formats"
 import { afterAll, describe, expect, test } from "vitest"
 

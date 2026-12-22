@@ -5,6 +5,7 @@
  * @file A rendered row's `source_id` is unique within its split, and its record is the part before the last `#`.
  */
 
+import { openDuckDB } from "@mailwoman/duckdb"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -16,7 +17,6 @@ import {
 	rowSourceID,
 } from "#adapters/record-id"
 import { stableSourceID } from "#adapters/source-id"
-import { openDuckDB } from "#parquet/duckdb"
 import { type SplitName, splitForRow } from "#utils/split"
 
 describe("rowSourceID", () => {

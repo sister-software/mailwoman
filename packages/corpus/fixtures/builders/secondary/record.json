@@ -1,6 +1,6 @@
 {
 	"README": [
-		"The rows corpora/secondary.py generate() wrote before the module moved to packages/corpus/lib/recipes/secondary.ts.",
+		"The rows corpora/secondary.py generate() wrote before the module moved to packages/corpus/tools/recipes/secondary.ts.",
 		"rows: every row for cap 1, in emission order. full_rows_sha256: SHA-256 of the canonical JSON lines for cap 400,",
 		"each line keys-sorted, compact and newline-terminated. A cap-1 run is the first 24 rows of a cap-400 run."
 	],

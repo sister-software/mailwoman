@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { registerRowTerms, type RegisterTermsInput } from "@mailwoman/corpus/source-register/terms"
-import type { USAddressSourceTermsReader } from "@mailwoman/corpus/us/address-records/source-terms"
 import type { LicenseDecision } from "@mailwoman/license/decision"
 import { isMixedLicenseExpression, ObligationClass } from "@mailwoman/license/mixed"
+import { registerRowTerms, type RegisterTermsInput } from "@mailwoman/source-register/terms"
+import type { USAddressSourceTermsReader } from "@mailwoman/source-register/us/source-terms"
 import { describe, expect, it } from "vitest"
 
 import {

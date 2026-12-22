@@ -82,7 +82,10 @@ const CorpusRun: CommandComponent<typeof spec, [string]> = ({ options, args }) =
 	const progress = useStageProgress<RunCounts>({ describe: describeCounts })
 
 	const state = useCommandTask(async () => {
-		const { defaultAdapterRegistry, runAdapter } = await import("@mailwoman/corpus")
+		const [{ defaultAdapterRegistry }, { runAdapter }] = await Promise.all([
+			import("@mailwoman/corpus/sdk/adapters"),
+			import("@mailwoman/corpus/runner"),
+		])
 
 		const adapterID = args[0]
 

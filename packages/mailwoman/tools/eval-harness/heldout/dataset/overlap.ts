@@ -56,10 +56,9 @@ import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { canonicalJSON } from "@mailwoman/core/values/json"
 import { recordIDOf, recordIDSQL } from "@mailwoman/corpus/adapters/record-id"
-import { type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
+import { baseManifestFiles } from "@mailwoman/corpus/overlay/manifest"
+import { readSplitAttribute } from "@mailwoman/corpus/overlay/split/attribute"
 import { parquetColumnNames } from "@mailwoman/corpus/parquet/readers"
-import { baseManifestFiles } from "@mailwoman/corpus/tools/overlay/manifest"
-import { readSplitAttribute } from "@mailwoman/corpus/tools/overlay/split/attribute"
 import { readTrainingConfig, trainingCorpusVersion, typedTrainingConfig } from "@mailwoman/corpus/training/config/load"
 import {
 	type AddressKeyedRow,
@@ -67,6 +66,7 @@ import {
 	GROUP_ADDRESS_KEY_SOURCES,
 	groupAddressKeyOf,
 } from "@mailwoman/corpus/utils/evaluation-groups"
+import { type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 
 import type { HeldoutDatasetManifest } from "#tools/eval-harness/heldout/dataset/manifest"
 import type { HeldoutProvenance, ProvenanceRecord } from "#tools/eval-harness/heldout/per/country"

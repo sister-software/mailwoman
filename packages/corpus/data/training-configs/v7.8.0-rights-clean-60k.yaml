@@ -69,7 +69,7 @@
 #   copy v0.7.7-no-ppd's three rendered-gb-os-open.<split>.parquet files
 #   copy v0.7.0-de-holdout's train/part-house-venue-intl-v27.train.parquet into train as
 #     invented-house-venue-intl-v27.parquet
-#   node packages/corpus/lib/tools/fragment-assay.run.ts --oa-root $MAILWOMAN_DATA_ROOT/openaddresses/extracted \
+#   node packages/corpus/tools/fragment-assay.run.ts --oa-root $MAILWOMAN_DATA_ROOT/openaddresses/extracted \
 #     --corpus-parquet-glob '$MAILWOMAN_DATA_ROOT/corpus/versioned/v0.5.0/**/train/part-000*.parquet' \
 #     --out-parquet <dir>/part-fragment.parquet --out-dev <dir>/fragment-dev.jsonl. The --locality-parquet-glob and
 #     --ryhti-file defaults refer to LOCALITY_PARQUET_GLOB and RYHTI_FILE.

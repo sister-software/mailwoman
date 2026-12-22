@@ -24,14 +24,14 @@ import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { recordIDSQL } from "@mailwoman/corpus/adapters/record-id"
-import { openDuckDB, escapeSQLString } from "@mailwoman/corpus/parquet/duckdb"
-import { localManifestFilePath } from "@mailwoman/corpus/tools/overlay/manifest"
+import { localManifestFilePath } from "@mailwoman/corpus/overlay/manifest"
 import {
 	readSplitRetention,
 	SPLIT_RETENTION_ATTRIBUTE,
 	type SplitRetentionFile,
-} from "@mailwoman/corpus/tools/overlay/split/attribute"
+} from "@mailwoman/corpus/overlay/split/attribute"
 import type { ShapeSupplyEntry } from "@mailwoman/corpus/utils/retention"
+import { openDuckDB, escapeSQLString } from "@mailwoman/duckdb"
 
 interface ManifestFile {
 	path: string

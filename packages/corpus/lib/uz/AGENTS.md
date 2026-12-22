@@ -12,7 +12,7 @@ Uzbekistan holds a K-Address cooperation agreement with South Korea's Ministry o
 
 ## Sovereign `build-local` ingestion and addressing regimes
 
-In-country operators and Uzbek agencies may parse local ISO 19160-1 and K-Address CSV or GeoJSON extracts through `packages/corpus/lib/k-address/` at layer tier `build-local` or `private` without bundling non-open coordinates into `shipped` artifacts and with zero dependency on South Korean Juso files.
+In-country operators and Uzbek agencies may parse local ISO 19160-1 and K-Address CSV or GeoJSON extracts through `packages/corpus/sdk/k-address/` at layer tier `build-local` or `private` without bundling non-open coordinates into `shipped` artifacts and with zero dependency on South Korean Juso files.
 
 Uzbekistan operates a dual addressing regime documented in the UPU S42 Standardized Address Format Description (`uzbEn.pdf`, approved `2015-4`, reviewed `2018-9`, sha256 `968d2ecfeccf2d4c03159ec709d4108f49eada91e674ca6d97636077196c5979`) and UPU Postal Addressing Systems description (`uzbEn.pdf`, `2019-7`, sha256 `0a38a376f135d444bb1bd70906ac7ec176d5d757ffcf6f48e40353350e801fdd`): legacy mahalla, qishloq (`кишлак`), tuman (`район`), and viloyat (`область`) addressing alongside ISO 19160-1 road-name and building-number addressing in parallel Uzbek Latin (`Amir Temur shohko'chasi, 18 uy, 35 xonadon`, `100047, Toshkent shahri`) and Russian Cyrillic (`пр-т Амира Темура, д.18, кв. 35`, `100047, г. Ташкент`) scripts. Uzbekistan uses six-digit postcodes printed before the locality.
 

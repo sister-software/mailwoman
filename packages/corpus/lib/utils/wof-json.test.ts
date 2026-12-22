@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { openDuckDB } from "@mailwoman/duckdb"
 import { expect, test } from "vitest"
 
-import { openDuckDB } from "#parquet/duckdb"
-import { useScratchDir } from "#test-kit"
+import { useScratchDir } from "#tools/test-kit"
 import type { AncestorNames, WOFFeature, WOFRecord } from "#utils/wof-json"
 import {
 	ancestorNamesOf,

@@ -14,11 +14,11 @@
 
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { movePath, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import type { DuckDBLimits } from "@mailwoman/duckdb"
 import type { PathBuilder } from "path-ts"
 
 import type { BuildStage } from "#build/types"
-import type { DuckDBLimits } from "#parquet/duckdb"
-import { countHoldoutSpans, type HoldoutSpanFinding, holdoutSpanFindings } from "#tools/overlay/held-out-spans"
+import { countHoldoutSpans, type HoldoutSpanFinding, holdoutSpanFindings } from "#overlay/held-out-spans"
 import type { CountryHoldout } from "#utils/split"
 
 /**

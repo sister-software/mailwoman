@@ -10,11 +10,11 @@
  *   Both pass a type check, so the behavior is pinned here.
  */
 
+import { readAddressSourceRegister } from "@mailwoman/source-register"
+import type { AddressSourceRegister } from "@mailwoman/source-register/types"
 import { beforeAll, describe, expect, it } from "vitest"
 
 import { createIneligibilityReader, readSourceEligibility, sourceEligibilityKey } from "#build/eligibility"
-import { readAddressSourceRegister } from "#source-register"
-import type { AddressSourceRegister } from "#source-register/types"
 import type { CanonicalRow } from "#types"
 
 /**

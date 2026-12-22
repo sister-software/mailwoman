@@ -20,6 +20,7 @@ import { openReadStream, openWriteStream, type WriteStream } from "@mailwoman/co
 import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { createLicenseVerdictCache, type LicensePolicy } from "@mailwoman/license/policy"
+import { committedRowLicenses } from "@mailwoman/source-register/row-license"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 
@@ -32,7 +33,6 @@ import { tryReadDefaultRegionNames } from "#build/region/names"
 import type { BuildProfile } from "#build/types"
 import { encodeStagedRow, stageRow } from "#parquet/writers"
 import { flushStream, once } from "#runner"
-import { committedRowLicenses } from "#source-register/row-license"
 import type { CanonicalRow } from "#types"
 import { SPLIT_NAMES, type CountryHoldout, type SplitName } from "#utils/split"
 

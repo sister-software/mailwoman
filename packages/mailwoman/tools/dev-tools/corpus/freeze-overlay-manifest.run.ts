@@ -42,9 +42,9 @@ import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { readSourceDecisionTable } from "@mailwoman/corpus/build/eligibility"
+import { baseManifestFiles, localManifestFilePath } from "@mailwoman/corpus/overlay/manifest"
 import { foldSourceLicenses, rowsBySourceFromTally } from "@mailwoman/corpus/parquet/record"
-import { freezeTrainingManifest, type TrainingManifest } from "@mailwoman/corpus/source-register"
-import { baseManifestFiles, localManifestFilePath } from "@mailwoman/corpus/tools/overlay/manifest"
+import { freezeTrainingManifest, type TrainingManifest } from "@mailwoman/source-register"
 import { dirname, resolvePath } from "path-ts"
 
 const { values } = parseArguments({

@@ -14,7 +14,7 @@
 import { currentSourcesRoot } from "@mailwoman/core/data-root"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import { STRUCTURE_SOURCES } from "@mailwoman/corpus/structures/sources"
+import { STRUCTURE_SOURCES } from "@mailwoman/corpus/sdk/structures/sources"
 import { PathBuilder } from "path-ts"
 
 import { buildPostOfficeSuite } from "#tools/eval-harness/post-offices/build"

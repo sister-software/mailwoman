@@ -27,7 +27,7 @@
 import { writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
 import { workspacePath } from "@mailwoman/core/paths"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { GB_OS_OPEN_ADAPTER_ID, gbOSOpenCanonicalRowsPath } from "@mailwoman/corpus/gb/adapters/os-open/adapter"
+import { GB_OS_OPEN_ADAPTER_ID, gbOSOpenCanonicalRowsPath } from "@mailwoman/corpus/sdk/gb/adapters/os-open/adapter"
 import { JSONSpliterator } from "spliterator"
 
 const { values } = parseArguments({

@@ -27,11 +27,11 @@ Where automated extraction from web sources is proposed or used to gather geogra
 
 Mailwoman corpora built after 2026-09-30 include organization addresses and public geographic records and exclude addresses of identifiable natural persons, as stated in our [Privacy Policy](/privacy#where-our-training-data-comes-from).
 
-Every candidate source in `packages/corpus/data/address-source-register.json` undergoes a personal-data review before ingest. Sources that contain records identifying natural persons (such as sole-trader registers without a documented public-body address boundary) and sources that haven't been reviewed are refused by the corpus build pipeline.
+Every candidate source in `packages/source-register/data/address-source-register.json` undergoes a personal-data review before ingest. Sources that contain records identifying natural persons (such as sole-trader registers without a documented public-body address boundary) and sources that haven't been reviewed are refused by the corpus build pipeline.
 
 ## 4. License election and database rights
 
-Before any dataset enters a Mailwoman training corpus or hosted reference-data bundle, its terms must be recorded and elected in `packages/corpus/data/address-source-register.json`:
+Before any dataset enters a Mailwoman training corpus or hosted reference-data bundle, its terms must be recorded and elected in `packages/source-register/data/address-source-register.json`:
 
 - **Explicit operation coverage:** An elected license decision records whether the publisher's grant covers each operation performed (`transform`, `train`, `distribute-rows`, `distribute-derived`, and `distribute-model`) and whether commercial use is permitted.
 - **Jurisdiction-specific database rights:** In jurisdictions that recognize sui generis database rights (including the European Union, the European Economic Area, and the United Kingdom), rows require an explicit grant from the publisher. Public-domain or no-copyright rules for factual data apply only where documented for that jurisdiction and never override restrictive publisher terms.

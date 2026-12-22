@@ -22,14 +22,19 @@
  */
 
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { knownOverlaySourceNames } from "@mailwoman/corpus/recipes/sources"
+import { knownOverlaySourceNames } from "@mailwoman/source-register/source-names"
 import { relative } from "path-ts"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"
 import { trackedSourcePaths } from "#repo-health/tracked-sources"
 
 const CONFIGS = "packages/corpus/data/training-configs/*.yaml"
-const ADAPTERS = "packages/corpus/lib/*adapter.ts"
+
+const ADAPTERS = [
+	"packages/corpus/lib/*adapter.ts",
+	"packages/corpus/sdk/*adapter.ts",
+	"packages/corpus/lib/*address-key.ts",
+]
 
 /**
  * The config fields whose mapping keys are source ids.
@@ -61,7 +66,7 @@ export interface ConfigSourceName {
  * The configs use a small hand-written subset of YAML: two-space indentation and one entry per line.
  * They allow `#` comments and omit flow syntax.
  *
- * This scanner reads the subset by indentation, matching `packages/corpus/lib/tools/audit.ts`
+ * This scanner reads the subset by indentation, matching `packages/corpus/tools/audit.ts`
  * applies to `source_weights`.
  *
  * An unrecognized field produces no source ids here.
@@ -128,7 +133,7 @@ const ADAPTER_ID = /_ADAPTER_ID\s*=\s*"([a-z0-9-]+)"/g
 export async function declaredSourceNames(context: Parameters<RepoCheck["run"]>[0]): Promise<Set<string>> {
 	const declared = new Set(knownOverlaySourceNames())
 
-	for (const path of await trackedSourcePaths(context, { globs: [ADAPTERS], existingOnly: true })) {
+	for (const path of await trackedSourcePaths(context, { globs: ADAPTERS, existingOnly: true })) {
 		const text = await readLocalTextFile(path)
 
 		for (const match of text.matchAll(ADAPTER_ID)) {
@@ -165,7 +170,7 @@ export const wireIdentifiersCheck: RepoCheck = {
 					message:
 						`\`${name}\` in \`${field}\` is not a source any adapter, recipe or carried overlay emits. ` +
 						"A source id is the string stored on every row of a built corpus, so a config keys on the spelling its corpus stores. " +
-						"If a sweep renamed it, restore the stored spelling. If it is new, add it to RECIPE_SOURCES or CARRIED_SOURCES in packages/corpus/lib/recipes/sources.ts.",
+						"If a sweep renamed it, restore the stored spelling. If it is new, add it to RECIPE_SOURCES or CARRIED_SOURCES in packages/source-register/lib/source-names.ts.",
 					details: null,
 				})
 			}

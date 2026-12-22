@@ -26,7 +26,7 @@
 
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
+import { openDuckDB } from "@mailwoman/duckdb"
 import { WOFCandidateTableLookup } from "@mailwoman/resolver-wof-sqlite/candidate/lookup"
 
 import { resolveCandidateDBPath } from "#engine/resolver-backend"

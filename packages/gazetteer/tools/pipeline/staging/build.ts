@@ -7,7 +7,7 @@
  */
 
 import { makeDirectories, writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
-import type { DuckDBLimits } from "@mailwoman/corpus/parquet/duckdb"
+import type { DuckDBLimits } from "@mailwoman/duckdb"
 import type { FeatureCollectionBuildResult } from "@mailwoman/osm/tools/staging/feature"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
