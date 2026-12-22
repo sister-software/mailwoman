@@ -14,13 +14,22 @@
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { prettyJSON } from "@mailwoman/core/values/json"
 
-import { defaultCorrectionSplitDir, verifyFrozenCorrectionSplits } from "#tools/eval-harness/correction/freeze"
+import {
+	DEFAULT_CORRECTION_SPLIT_VERSION,
+	defaultCorrectionSplitDir,
+	verifyFrozenCorrectionSplits,
+} from "#tools/eval-harness/correction/freeze"
 
 const { values } = parseArguments({
 	options: {
 		dir: {
 			type: "string",
-			description: "Frozen split directory (defaults to $MAILWOMAN_DATA_ROOT/eval/correction-splits/v1)",
+			description: "Frozen split directory (defaults to $MAILWOMAN_DATA_ROOT/eval/correction-splits/<version>)",
+		},
+		version: {
+			type: "string",
+			default: DEFAULT_CORRECTION_SPLIT_VERSION,
+			description: "Split version subdirectory when --dir is omitted (default: v2)",
 		},
 		json: {
 			type: "boolean",
@@ -29,7 +38,7 @@ const { values } = parseArguments({
 	},
 })
 
-const targetDir = values.dir ?? defaultCorrectionSplitDir()
+const targetDir = values.dir ?? defaultCorrectionSplitDir(undefined, values.version)
 const result = await verifyFrozenCorrectionSplits(targetDir)
 
 if (values.json === true) {
@@ -42,6 +51,7 @@ if (values.json === true) {
 				checksumsVerified: result.checksumsVerified,
 				overlapAudit: result.overlapAudit,
 				cleanScriptPowerAudit: result.cleanScriptPowerAudit,
+				hardNegativeAudit: result.hardNegativeAudit,
 			},
 			false,
 			2
@@ -54,6 +64,10 @@ if (values.json === true) {
 
 	console.log(
 		`Overlap audit: passed=${result.overlapAudit.passed} (group=${result.overlapAudit.collisionsByKind.group}, folded_text=${result.overlapAudit.collisionsByKind.folded_text}, address_key=${result.overlapAudit.collisionsByKind.address_key})`
+	)
+
+	console.log(
+		`Hard-negative audit (required >= ${result.hardNegativeAudit.minConfirmHardNegatives}): confirm_groups=${result.hardNegativeAudit.confirmIndependentHardNegativeGroups} (absent=${result.hardNegativeAudit.confirmAbsentCount}) -> ${result.hardNegativeAudit.status}`
 	)
 
 	console.log(

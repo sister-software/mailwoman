@@ -78,6 +78,9 @@ export interface Checkpoint3PairedQueryResult {
 		readonly cleanErroneousSemanticFix: boolean
 		readonly invokedFallback: boolean
 		readonly latencyMs: number
+		readonly rankerVetoed?: boolean
+		readonly vetoReason?: string | null
+		readonly hardInvariantBlocks?: number
 	}
 }
 
@@ -86,6 +89,7 @@ export interface Checkpoint3PairedQueryResult {
  */
 export interface Checkpoint3HardNegativeQuery {
 	readonly queryID: string
+	readonly script?: string
 	readonly isHardNegative: boolean
 	readonly action: Checkpoint3ArmAction
 	readonly correct: boolean
@@ -171,11 +175,56 @@ export interface Checkpoint3ExactPathReceipt {
 }
 
 /**
+ * Per-script promotion eligibility summary.
+ *
+ * Scripts meeting every safety floor can promote independently while others stay deterministic.
+ */
+export interface PerScriptPromotionVerdict {
+	readonly script: string
+	readonly verdict: Checkpoint3Verdict
+	readonly cleanQueryCount: number
+	readonly independentCleanClusterCount: number
+	readonly erroneousCleanClusterCount: number
+	readonly cleanUpperBound95: number | null
+	readonly cleanBoundVerdict: Checkpoint3Verdict
+	readonly fixCount: number
+	readonly fixCorrectCount: number
+	readonly fixPrecision: number | null
+	readonly fixPrecisionPassed: boolean
+	readonly confirmCount: number
+	readonly acceptCount: number
+	readonly abstainCount: number
+	readonly hardNegativeQueryCount: number
+	readonly hardNegativeWrongFixCount: number
+	readonly hardNegativeDiscriminationRate: number | null
+	readonly hardNegativeVerdict: Checkpoint3Verdict
+	readonly reasons: readonly string[]
+}
+
+/**
+ * Aggregate counts of learned-ranker vetoes and hard-invariant blocks observed in Checkpoint 3.
+ */
+export interface Checkpoint3RankerVetoSummary {
+	readonly totalVetoedQueries: number
+	readonly vetoedCleanQueries: number
+	readonly vetoedNeedsCorrectionQueries: number
+	readonly vetoedHardNegativeQueries: number
+	readonly hardInvariantBlocks: number
+	readonly byReason: Readonly<Record<string, number>>
+	readonly byScript: Readonly<Record<string, number>>
+}
+
+/**
  * Complete Checkpoint 3 confirmation evaluation receipt.
  */
 export interface Checkpoint3Receipt {
 	readonly verdict: Checkpoint3Verdict
 	readonly reasons: readonly string[]
+	readonly promotedScripts: readonly string[]
+	readonly heldScripts: readonly string[]
+	readonly insufficientEvidenceScripts: readonly string[]
+	readonly perScriptPromotion: readonly PerScriptPromotionVerdict[]
+	readonly rankerVetoSummary: Checkpoint3RankerVetoSummary
 	readonly artifactTuple: {
 		readonly parserVersion: string
 		readonly corruptionHeadVersion: string | null
@@ -496,6 +545,230 @@ export function evaluateHardNegativePanel(
 }
 
 /**
+ * Evaluates independent per-script promotion verdicts alongside global safety checks.
+ *
+ * A script promotes only when it passes clean cluster sufficiency (`>= 1,497`, UB95 `< 0.2%`).
+ * It also requires `FIX` precision (`>= 98%`, or zero erroneous `FIX` actions),
+ * hard-negative discrimination, and exact-path zero-overhead verification.
+ */
+export function evaluatePerScriptPromotionVerdicts(input: {
+	readonly pairedResults: readonly Checkpoint3PairedQueryResult[]
+	readonly cleanErrorByScript: readonly PerScriptCleanErrorBound[]
+	readonly hardNegativeQueries: readonly Checkpoint3HardNegativeQuery[]
+	readonly globalHardNegative: Checkpoint3HardNegativeSummary
+	readonly exactPathQueriesChecked: number
+	readonly zeroOverheadVerified: boolean
+	readonly minFixPrecision?: number
+	readonly minHardNegativeDiscrimination?: number
+}): {
+	readonly perScriptPromotion: readonly PerScriptPromotionVerdict[]
+	readonly promotedScripts: readonly string[]
+	readonly heldScripts: readonly string[]
+	readonly insufficientEvidenceScripts: readonly string[]
+} {
+	const minFixPrecision = input.minFixPrecision ?? CHECKPOINT3_MIN_FIX_PRECISION
+	const minHardNegDisc = input.minHardNegativeDiscrimination ?? CHECKPOINT3_MIN_HARD_NEGATIVE_DISCRIMINATION
+
+	const cleanByScript = new Map(input.cleanErrorByScript.map((entry) => [entry.script, entry] as const))
+	const rowsByScript = new Map<string, Checkpoint3PairedQueryResult[]>()
+
+	for (const row of input.pairedResults) {
+		const list = rowsByScript.get(row.script)
+
+		if (list != null) {
+			list.push(row)
+		} else {
+			rowsByScript.set(row.script, [row])
+		}
+	}
+
+	const hardNegByScript = new Map<string, Checkpoint3HardNegativeQuery[]>()
+
+	for (const query of input.hardNegativeQueries) {
+		if (!query.script) continue
+
+		const list = hardNegByScript.get(query.script)
+
+		if (list != null) {
+			list.push(query)
+		} else {
+			hardNegByScript.set(query.script, [query])
+		}
+	}
+
+	const allScripts = [...new Set([...rowsByScript.keys(), ...cleanByScript.keys()])].toSorted((left, right) => {
+		const leftClusters = cleanByScript.get(left)?.independentClusterCount ?? 0
+		const rightClusters = cleanByScript.get(right)?.independentClusterCount ?? 0
+
+		return rightClusters - leftClusters || left.localeCompare(right)
+	})
+
+	const perScriptPromotion: PerScriptPromotionVerdict[] = []
+	const promotedScripts: string[] = []
+	const heldScripts: string[] = []
+	const insufficientEvidenceScripts: string[] = []
+
+	for (const script of allScripts) {
+		const rows = rowsByScript.get(script) ?? []
+		const cleanEntry = cleanByScript.get(script) ?? null
+		const arm = summarizeCheckpoint3Arm(rows, "learned")
+		const cleanBoundVerdict = cleanEntry?.verdict ?? Checkpoint3Verdict.InsufficientEvidence
+		const fixPrecisionPassed = arm.fixCount === 0 || (arm.fixPrecision != null && arm.fixPrecision >= minFixPrecision)
+
+		const scriptHardNegQueries = (hardNegByScript.get(script) ?? []).filter((q) => q.isHardNegative)
+		const scriptHardNegWrongFixes = scriptHardNegQueries.filter((q) => q.action === "FIX").length
+
+		const scriptHardNegRate = scriptHardNegQueries.length
+			? 1 - scriptHardNegWrongFixes / scriptHardNegQueries.length
+			: null
+
+		let hardNegativeVerdict: Checkpoint3Verdict = input.globalHardNegative.verdict
+
+		if (scriptHardNegRate != null && scriptHardNegRate < minHardNegDisc) {
+			hardNegativeVerdict = Checkpoint3Verdict.Fail
+		}
+
+		const reasons: string[] = []
+		let verdict: Checkpoint3Verdict = Checkpoint3Verdict.Pass
+
+		const downgrade = (next: Checkpoint3Verdict, reason: string): void => {
+			reasons.push(reason)
+
+			if (next === Checkpoint3Verdict.Fail) {
+				verdict = Checkpoint3Verdict.Fail
+			} else if (next === Checkpoint3Verdict.InsufficientEvidence && verdict !== Checkpoint3Verdict.Fail) {
+				verdict = Checkpoint3Verdict.InsufficientEvidence
+			}
+		}
+
+		if (cleanBoundVerdict !== Checkpoint3Verdict.Pass) {
+			downgrade(
+				cleanBoundVerdict,
+				cleanEntry != null
+					? `Clean bound ${cleanEntry.verdict} (n=${cleanEntry.independentClusterCount}, k=${cleanEntry.erroneousClusterCount}, ub95=${cleanEntry.upperBound95?.toFixed(5) ?? "n/a"}).`
+					: "No clean queries observed for script."
+			)
+		}
+
+		if (!fixPrecisionPassed) {
+			downgrade(
+				Checkpoint3Verdict.Fail,
+				`Script FIX precision ${((arm.fixPrecision ?? 0) * 100).toFixed(2)}% (${arm.fixCorrectCount}/${arm.fixCount}) is below ${(minFixPrecision * 100).toFixed(1)}% floor.`
+			)
+		}
+
+		if (hardNegativeVerdict !== Checkpoint3Verdict.Pass) {
+			downgrade(
+				hardNegativeVerdict,
+				scriptHardNegRate != null && scriptHardNegRate < minHardNegDisc
+					? `Script hard-negative discrimination ${(scriptHardNegRate * 100).toFixed(2)}% (wrong fixes=${scriptHardNegWrongFixes}/${scriptHardNegQueries.length}) is below ${(minHardNegDisc * 100).toFixed(1)}%.`
+					: `Global hard-negative panel verdict is ${input.globalHardNegative.verdict}.`
+			)
+		}
+
+		if (!input.zeroOverheadVerified) {
+			downgrade(
+				input.exactPathQueriesChecked === 0 ? Checkpoint3Verdict.InsufficientEvidence : Checkpoint3Verdict.Fail,
+				"Exact-path zero-overhead check did not pass."
+			)
+		}
+
+		if (verdict === Checkpoint3Verdict.Pass) {
+			promotedScripts.push(script)
+		} else if (verdict === Checkpoint3Verdict.Fail) {
+			heldScripts.push(script)
+		} else {
+			insufficientEvidenceScripts.push(script)
+		}
+
+		perScriptPromotion.push({
+			script,
+			verdict,
+			cleanQueryCount: cleanEntry?.cleanQueryCount ?? 0,
+			independentCleanClusterCount: cleanEntry?.independentClusterCount ?? 0,
+			erroneousCleanClusterCount: cleanEntry?.erroneousClusterCount ?? 0,
+			cleanUpperBound95: cleanEntry?.upperBound95 ?? null,
+			cleanBoundVerdict,
+			fixCount: arm.fixCount,
+			fixCorrectCount: arm.fixCorrectCount,
+			fixPrecision: arm.fixPrecision,
+			fixPrecisionPassed,
+			confirmCount: arm.confirmCount,
+			acceptCount: arm.acceptCount,
+			abstainCount: arm.abstainCount,
+			hardNegativeQueryCount: scriptHardNegQueries.length,
+			hardNegativeWrongFixCount: scriptHardNegWrongFixes,
+			hardNegativeDiscriminationRate: scriptHardNegRate,
+			hardNegativeVerdict,
+			reasons,
+		})
+	}
+
+	return {
+		perScriptPromotion,
+		promotedScripts,
+		heldScripts,
+		insufficientEvidenceScripts,
+	}
+}
+
+/**
+ * Aggregates learned-ranker vetoes and hard-invariant blocks across paired Checkpoint 3 rows.
+ */
+export function summarizeRankerVetoes(
+	rows: readonly Checkpoint3PairedQueryResult[],
+	exactPathTelemetry: LearnedRoutingTelemetry
+): Checkpoint3RankerVetoSummary {
+	let totalVetoedQueries = 0
+	let vetoedCleanQueries = 0
+	let vetoedNeedsCorrectionQueries = 0
+	let vetoedHardNegativeQueries = 0
+	let hardInvariantBlocks = exactPathTelemetry.hardInvariantBlocks
+	const byReason: Record<string, number> = {}
+	const byScript: Record<string, number> = {}
+
+	for (const row of rows) {
+		if (row.learned.hardInvariantBlocks != null && row.learned.hardInvariantBlocks > 0) {
+			hardInvariantBlocks += row.learned.hardInvariantBlocks
+		}
+
+		const vetoed =
+			row.learned.rankerVetoed === true || (row.learned.vetoReason != null && row.learned.vetoReason.length > 0)
+
+		if (!vetoed) continue
+
+		totalVetoedQueries += 1
+
+		if (row.category === CorrectionCategory.Clean) {
+			vetoedCleanQueries += 1
+		}
+
+		if (row.needsCorrection) {
+			vetoedNeedsCorrectionQueries += 1
+		}
+
+		if (row.category === CorrectionCategory.AbsentFromRegister) {
+			vetoedHardNegativeQueries += 1
+		}
+
+		const reason = row.learned.vetoReason?.trim() || "ranker_veto"
+
+		byReason[reason] = (byReason[reason] ?? 0) + 1
+		byScript[row.script] = (byScript[row.script] ?? 0) + 1
+	}
+
+	return {
+		totalVetoedQueries,
+		vetoedCleanQueries,
+		vetoedNeedsCorrectionQueries,
+		vetoedHardNegativeQueries,
+		hardInvariantBlocks,
+		byReason,
+		byScript,
+	}
+}
+
+/**
  * Evaluates all Checkpoint 3 promotion criteria and produces a complete {@link Checkpoint3Receipt}.
  */
 export function evaluateCheckpoint3(input: {
@@ -599,11 +872,27 @@ export function evaluateCheckpoint3(input: {
 		)
 	}
 
+	const scriptPromotion = evaluatePerScriptPromotionVerdicts({
+		pairedResults: input.pairedResults,
+		cleanErrorByScript,
+		hardNegativeQueries: input.hardNegativeQueries,
+		globalHardNegative: hardNegative,
+		exactPathQueriesChecked: input.exactPathQueriesChecked,
+		zeroOverheadVerified,
+		minFixPrecision,
+	})
+
+	const rankerVetoSummary = summarizeRankerVetoes(input.pairedResults, input.exactPathTelemetry)
 	const rb = input.runtimeBench
 
 	return {
 		verdict,
 		reasons,
+		promotedScripts: scriptPromotion.promotedScripts,
+		heldScripts: scriptPromotion.heldScripts,
+		insufficientEvidenceScripts: scriptPromotion.insufficientEvidenceScripts,
+		perScriptPromotion: scriptPromotion.perScriptPromotion,
+		rankerVetoSummary,
 		artifactTuple: input.artifactTuple,
 		deterministic,
 		learned,

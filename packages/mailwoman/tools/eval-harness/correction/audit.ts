@@ -36,6 +36,25 @@ export const DEFAULT_CLEAN_CONFIDENCE = 0.95
 export const MIN_INDEPENDENT_CLEAN_GROUPS_PER_SCRIPT = 1497
 
 /**
+ * Minimum verifiable `absent_from_register` (`expectAbstain: true`) clusters in `confirm.jsonl`
+ * required to evaluate the 99% hard-negative discrimination panel with statistical power.
+ */
+export const MIN_CONFIRM_HARD_NEGATIVES = 500
+
+/**
+ * Per-split summary of verifiable `absent_from_register` / `expectAbstain` hard negatives.
+ */
+export interface HardNegativeSplitAuditResult {
+	minConfirmHardNegatives: number
+	confirmAbsentCount: number
+	confirmExpectAbstainCount: number
+	confirmIndependentHardNegativeGroups: number
+	bySplitAbsentCount: Record<CorrectionSplit, number>
+	bySplitExpectAbstainCount: Record<CorrectionSplit, number>
+	status: ScriptPowerStatus
+}
+
+/**
  * Collision dimension checked across splits.
  */
 export const CorrectionOverlapKind = {
@@ -439,5 +458,68 @@ export function auditCleanScriptPower(
 			.filter((entry) => entry.status === ScriptPowerStatus.InsufficientEvidence)
 			.map((entry) => entry.script),
 		byScript,
+	}
+}
+
+/**
+ * Audits verifiable `absent_from_register` hard-negative coverage across splits.
+ *
+ * Checks confirmation-split independent groups against the `>= 500` floor.
+ */
+export function auditHardNegativePower(
+	splits: Record<CorrectionSplit, readonly CorrectionEvalCase[]>,
+	options: {
+		minConfirmHardNegatives?: number
+	} = {}
+): HardNegativeSplitAuditResult {
+	const minConfirmHardNegatives = options.minConfirmHardNegatives ?? MIN_CONFIRM_HARD_NEGATIVES
+
+	const bySplitAbsentCount: Record<CorrectionSplit, number> = {
+		train: 0,
+		dev: 0,
+		calibration: 0,
+		confirm: 0,
+		synthetic_stress: 0,
+	}
+
+	const bySplitExpectAbstainCount: Record<CorrectionSplit, number> = {
+		train: 0,
+		dev: 0,
+		calibration: 0,
+		confirm: 0,
+		synthetic_stress: 0,
+	}
+
+	for (const split of ALL_CORRECTION_SPLITS) {
+		for (const item of splits[split]) {
+			if (item.category === CorrectionCategory.AbsentFromRegister) {
+				bySplitAbsentCount[split] += 1
+			}
+
+			if (item.expectAbstain) {
+				bySplitExpectAbstainCount[split] += 1
+			}
+		}
+	}
+
+	const confirmHardNegatives = splits.confirm.filter(
+		(item) => item.expectAbstain || item.category === CorrectionCategory.AbsentFromRegister
+	)
+
+	const confirmIndependentHardNegativeGroups = buildEntityClusters(confirmHardNegatives).length
+
+	const status =
+		confirmIndependentHardNegativeGroups >= minConfirmHardNegatives
+			? ScriptPowerStatus.Sufficient
+			: ScriptPowerStatus.InsufficientEvidence
+
+	return {
+		minConfirmHardNegatives,
+		confirmAbsentCount: bySplitAbsentCount.confirm,
+		confirmExpectAbstainCount: bySplitExpectAbstainCount.confirm,
+		confirmIndependentHardNegativeGroups,
+		bySplitAbsentCount,
+		bySplitExpectAbstainCount,
+		status,
 	}
 }
