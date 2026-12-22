@@ -17,6 +17,7 @@ import type { AddressTree } from "@mailwoman/core/decoder"
 import type { ModelArtifactIdentity } from "@mailwoman/core/geocode/shape-exposure"
 import type { CaseNormalization, ClassifierOpts, InputMode } from "@mailwoman/core/pipeline"
 import type { NeuralParseTrace } from "@mailwoman/neural"
+import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
 import { normalize } from "@mailwoman/normalize"
 import type { QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 
@@ -77,6 +78,11 @@ export interface GeocodeClassifier {
 			 * A classifier that can't trace never calls it, and the geocode then has no decode record.
 			 */
 			onTrace?: (buildTrace: () => NeuralParseTrace) => void
+			/**
+			 * Receives a lightweight read-only handle to the parse's cached Viterbi objective
+			 * and unconstrained score for opt-in constrained candidate rescoring.
+			 */
+			onViterbiDecodeState?: (state: CachedViterbiDecodeState) => void
 		}
 	): Promise<AddressTree>
 }
@@ -115,4 +121,23 @@ export function normalizeGeocodeInput(
 		locale: "und",
 		postalMark: keepsPostalMark(classifier) ? "keep" : "strip",
 	})
+}
+
+/**
+ * Attaches optional trace and cached-Viterbi callbacks onto classifier parse options.
+ */
+export function attachClassifierDecodeCallbacks<T extends NonNullable<Parameters<GeocodeClassifier["parse"]>[1]>>(
+	opts: T,
+	callbacks: {
+		readonly onTrace?: ((buildTrace: () => NeuralParseTrace) => void) | undefined
+		readonly onViterbiDecodeState?: ((state: CachedViterbiDecodeState) => void) | undefined
+	}
+): T {
+	if (!callbacks.onTrace && !callbacks.onViterbiDecodeState) return opts
+
+	return {
+		...opts,
+		...(callbacks.onTrace ? { onTrace: callbacks.onTrace } : {}),
+		...(callbacks.onViterbiDecodeState ? { onViterbiDecodeState: callbacks.onViterbiDecodeState } : {}),
+	}
 }

@@ -11,6 +11,7 @@
 
 import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { workerUserData } from "@mailwoman/core/scripting/workers"
+import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
 import { openBuiltClient } from "@mailwoman/sqlite/sealed"
 import { PathBuilder } from "path-ts"
 
@@ -160,10 +161,15 @@ if (useNeuralSpanRetrieval) {
  * Extracts one zero-ODbL production candidate list for `work.evalCase`.
  */
 export async function handleItem(work: RankerExtractWorkItem): Promise<CandidateListExample> {
+	let cachedViterbiDecodeState: CachedViterbiDecodeState | null = null
+
 	const run = await session.geocode(work.evalCase.input, {
 		includeStandardized: false,
 		excludeOSMSources: true,
 		allowOSMStandardization: false,
+		onViterbiDecodeState: (state) => {
+			cachedViterbiDecodeState = state
+		},
 		...(work.truth.defaultCountry ? { defaultCountry: work.truth.defaultCountry } : {}),
 	})
 
@@ -201,5 +207,6 @@ export async function handleItem(work: RankerExtractWorkItem): Promise<Candidate
 
 	return extractCandidateListExample(work.evalCase, run.result, work.truth, retrievedCandidates, {
 		populationByPlaceID,
+		cachedViterbiDecodeState,
 	})
 }

@@ -12,8 +12,10 @@ import {
 	LEARNED_RANKER_ARTIFACT_VERSION,
 	LEARNED_RANKER_FEATURE_NAMES,
 	LEARNED_RANKER_FEATURE_NAMES_V1,
+	LEARNED_RANKER_FEATURE_NAMES_V2,
 	LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
 	LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1,
+	LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2,
 	LearnedRankerAction,
 	rankCandidatesWithGBDT,
 	validateLearnedRankerArtifact,
@@ -132,7 +134,9 @@ export function trainAndCalibrateRanker(
 	const featureNames =
 		featureSchemaVersion === LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1
 			? [...LEARNED_RANKER_FEATURE_NAMES_V1]
-			: [...LEARNED_RANKER_FEATURE_NAMES]
+			: featureSchemaVersion === LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2
+				? [...LEARNED_RANKER_FEATURE_NAMES_V2]
+				: [...LEARNED_RANKER_FEATURE_NAMES]
 
 	const matrix = buildRankerTrainingMatrix(trainExamples, { featureSchemaVersion })
 	const gbtOpts = options.gbtOpts ?? DEFAULT_RANKER_GBT_OPTS

@@ -15,7 +15,12 @@ import { writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { readRaBitQHeader } from "@mailwoman/neural/rabitq/format"
-import { LEARNED_RANKER_FEATURE_SCHEMA_VERSION } from "@mailwoman/resolver/ranking/learned-ranker"
+import {
+	LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
+	LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1,
+	LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2,
+	type LearnedRankerFeatureSchemaVersion,
+} from "@mailwoman/resolver/ranking/learned-ranker"
 import { PathBuilder } from "path-ts"
 import { JSONSpliterator, parallelMapWorkers } from "spliterator"
 
@@ -69,6 +74,11 @@ const { values } = parseArguments({
 			description: "Path to a single-file RBQ1 index blob",
 		},
 		"top-k": { type: "string", default: "8", description: "Top-K retrieved candidates per query" },
+		"schema-version": {
+			type: "string",
+			default: String(LEARNED_RANKER_FEATURE_SCHEMA_VERSION),
+			description: "Feature schema version to train (1, 2, or 3)",
+		},
 	},
 })
 
@@ -93,6 +103,18 @@ const rbq1Dir = values["rbq1-dir"] ?? values["rabitq-dir"] ?? null
 const rbq1File = values.rbq1 ?? null
 const useNeuralSpanRetrieval = values["neural-span-retrieval"] === true || rbq1Dir != null || rbq1File != null
 const retrievalTopK = Math.max(1, Number(values["top-k"]))
+
+const rawSchemaVersion = Number(values["schema-version"])
+
+if (
+	rawSchemaVersion !== LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1 &&
+	rawSchemaVersion !== LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2 &&
+	rawSchemaVersion !== LEARNED_RANKER_FEATURE_SCHEMA_VERSION
+) {
+	throw new Error(`Unsupported --schema-version ${String(values["schema-version"])}; expected 1, 2, or 3`)
+}
+
+const featureSchemaVersion: LearnedRankerFeatureSchemaVersion = rawSchemaVersion
 
 if (rbq1Dir != null && rbq1File != null) {
 	throw new Error("Pass either --rbq1-dir (or --rabitq-dir) or --rbq1, not both")
@@ -188,7 +210,7 @@ const calEligibleCount = calSplit.examples.filter(isRankerTrainingExampleEligibl
 const devEligibleCount = devSplit.examples.filter(isRankerTrainingExampleEligible).length
 
 console.error(
-	`Training GBDT ranker (schema=v${LEARNED_RANKER_FEATURE_SCHEMA_VERSION}, rounds=${rounds}, depth=${depth}) ` +
+	`Training GBDT ranker (schema=v${featureSchemaVersion}, rounds=${rounds}, depth=${depth}) ` +
 		`on ${trainEligibleCount}/${trainSplit.examples.length} eligible train queries ` +
 		`(cal=${calEligibleCount}/${calSplit.examples.length}, dev=${devEligibleCount}/${devSplit.examples.length})…`
 )
@@ -200,6 +222,7 @@ const { artifact, calibrationReport, trainStats } = trainAndCalibrateRanker(trai
 	useNeuralSpanRetrieval,
 	retrieverVersion,
 	quantizationMode,
+	featureSchemaVersion,
 })
 
 const artifactBytes = Buffer.byteLength(stringifyJSON(artifact), "utf8")

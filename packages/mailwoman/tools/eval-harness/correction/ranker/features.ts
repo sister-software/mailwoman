@@ -11,6 +11,7 @@
 import { ISO2_TO_NAME } from "@mailwoman/codex/country"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import { foldKeyText } from "@mailwoman/corpus/utils/address-key"
+import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
 import { addressPostcodeKey } from "@mailwoman/resolver-wof-sqlite/address/keys/postcode"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import {
@@ -25,6 +26,7 @@ import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
 import type { LearnedSpanRetrievalCandidate } from "#geocode/correction/learned-routing"
 import {
+	attachConstrainedDecodeSignals,
 	computeCandidateParentAgreement,
 	computeHasUnresolvedPremise,
 	hasPremiseRankerCandidates,
@@ -294,7 +296,10 @@ export function extractCandidateListExample(
 	obs: RankerObservationInput,
 	truth: HeadroomCaseTruth,
 	retrievedCandidates: readonly LearnedSpanRetrievalCandidate[] = [],
-	options: { readonly populationByPlaceID?: ReadonlyMap<string, number> | null } = {}
+	options: {
+		readonly populationByPlaceID?: ReadonlyMap<string, number> | null
+		readonly cachedViterbiDecodeState?: CachedViterbiDecodeState | null
+	} = {}
 ): CandidateListExample {
 	const querySpan =
 		obs.candidates[0]?.value?.trim() ||
@@ -418,6 +423,15 @@ export function extractCandidateListExample(
 		}
 	}
 
+	const candidatesWithSignals =
+		options.cachedViterbiDecodeState != null
+			? attachConstrainedDecodeSignals(candidates, {
+					cachedViterbiDecodeState: options.cachedViterbiDecodeState,
+					resultCandidates: obs.candidates,
+					retrievedCandidates,
+				})
+			: candidates
+
 	const query: RankerQueryContext = {
 		text: querySpan,
 		countryScope: runtimeCountryScope,
@@ -425,7 +439,7 @@ export function extractCandidateListExample(
 		postcode: queryPostcode,
 		regionQualifier: queryRegion,
 		isStreet: Boolean(obs.street && !obs.locality),
-		hasUnresolvedPremise: computeHasUnresolvedPremise(obs, candidates),
+		hasUnresolvedPremise: computeHasUnresolvedPremise(obs, candidatesWithSignals),
 	}
 
 	const hasPostalcodeCandidate = matchable.some((cand) => cand.placetype === "postalcode")
@@ -456,7 +470,7 @@ export function extractCandidateListExample(
 		expectAbstain: item.expectAbstain,
 		...(obs.resolution_tier != null ? { resolutionTier: obs.resolution_tier } : {}),
 		query,
-		candidates,
+		candidates: candidatesWithSignals,
 		positiveCandidateIndices,
 		isMissingGold,
 		deterministicTop1Correct,

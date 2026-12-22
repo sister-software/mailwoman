@@ -12,6 +12,7 @@ import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { describe, expect, it } from "vitest"
 
 import { NeuralAddressClassifier, type NeuralRunner } from "#classifier"
+import { scoreConstrainedCandidateDecode, type CachedViterbiDecodeState } from "#decode/constrained"
 import { DECODE_TERMS, type DecodeTermValues } from "#decode/explanation"
 import type { NeuralParseTrace } from "#decode/trace"
 import { buildBIOEndMask, buildBIOStartMask, buildBIOTransitionMask, viterbi } from "#decode/viterbi"
@@ -140,4 +141,36 @@ it("omits span scores on default Viterbi parse and requests them on traceParse",
 
 	expect(seenOpts[0]).toMatchObject({ includeSpanScores: false, includeAddressSystemLogits: false })
 	expect(seenOpts[1]).toMatchObject({ includeSpanScores: true, includeAddressSystemLogits: false })
+})
+
+it("hands cached Viterbi decode state to onViterbiDecodeState without building a full trace", async () => {
+	const classifier = new NeuralAddressClassifier({ tokenizer, runner })
+	const captured: CachedViterbiDecodeState[] = []
+
+	const tree = await classifier.parse(ADDRESSES[1]!, {
+		onViterbiDecodeState: (state) => {
+			captured.push(state)
+		},
+	})
+
+	expect(tree).toEqual(await classifier.parse(ADDRESSES[1]!))
+	expect(captured).toHaveLength(1)
+
+	const state = captured[0]!
+	const trace = await classifier.traceParse(ADDRESSES[1]!)
+
+	expect(state.viterbiInput.emissions).toEqual(trace.emissions)
+	expect(state.unconstrainedScore).toBe(trace.explanation!.decoderScore)
+	expect(state.tokens).toEqual(trace.pieces.map((p) => p.piece))
+
+	const constrained = scoreConstrainedCandidateDecode({
+		viterbiInput: state.viterbiInput,
+		labels: state.labels,
+		unconstrainedScore: state.unconstrainedScore,
+		tokens: state.tokens,
+		candidateFields: { locality: "New York", postcode: "10118" },
+	})
+
+	expect(constrained.gap).toBeLessThanOrEqual(0)
+	expect(constrained.constrainedTokenCount).toBeGreaterThan(0)
 })

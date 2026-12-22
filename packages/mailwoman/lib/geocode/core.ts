@@ -51,11 +51,17 @@ import type {
 import { hardCountryOf } from "@mailwoman/core/resolver"
 import type { OutcomeOptions, OutcomeVocabularyLike, ResolveOutcome } from "@mailwoman/core/resolver/outcome"
 import { classifyKindSync } from "@mailwoman/kind-classifier"
+import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
 import { countriesFromPostcodeFormat, countryFromPostcodeFormat } from "@mailwoman/postcode/postcode-format"
 import { computeQueryShape, type QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 
 import type { PlaceCountryFn } from "#default/placer"
-import { classifierForInput, type GeocodeClassifier, normalizeGeocodeInput } from "#geocode/classifier"
+import {
+	attachClassifierDecodeCallbacks,
+	classifierForInput,
+	type GeocodeClassifier,
+	normalizeGeocodeInput,
+} from "#geocode/classifier"
 import { finalizeLearned, withScopedLearnedTelemetry, type LearnedDeps } from "#geocode/correction/learned-routing"
 import { buildVenueStreetHypothesis, shouldAdoptVenueStreetHypothesis } from "#geocode/hypothesis-arbitration"
 import { coarserAnswerMarker, declaredAmbiguityMarker } from "#geocode/intent/markers"
@@ -82,9 +88,11 @@ import {
 	rewriteGluedHouseNumber,
 } from "#geocode/rewrites/glued-house-number"
 import {
+	applyCountryEvidence,
 	hasNearOnlyStreetTier,
 	inferredScopeYieldsOnMiss,
 	largerNamesakeChecksInCountryStreet,
+	placerDisagreesWithBearer,
 	resolvedStreetInCountry,
 	ScopeWithheldReason,
 } from "#geocode/scope/inferred"
@@ -471,6 +479,7 @@ export async function parseForGeocode(
 		GeocodeDecoderSettingDeps &
 		Partial<Pick<GeocodeDeps, "outcome" | "outcomeHeadOrdering">> & {
 			onQueryShape?: (shape: QueryShape) => void
+			onViterbiDecodeState?: (state: CachedViterbiDecodeState) => void
 		},
 	context: GeocodeRequestContext = createRequestContext()
 ): Promise<AddressTree> {
@@ -480,24 +489,26 @@ export async function parseForGeocode(
 	deps.onQueryShape?.(queryShape)
 	const { trace } = context
 
-	// A request that traces in detail takes the trace from this decode,
-	// the one that builds the answer's tree.
-	// A trace that can't be built is a fault of the request, and the decode's tree is the answer all the same.
-	const decodeOpts: typeof opts =
-		trace && context.detail
-			? {
-					...opts,
-					onTrace: (buildTrace) => {
+	const decodeOpts = attachClassifierDecodeCallbacks(opts, {
+		onTrace:
+			trace && context.detail
+				? (buildTrace) => {
 						try {
-							const parse = buildTrace()
-
-							trace({ kind: "decode", stage: StageID.TokenClassify, parse, queryShape, queryKind: kind, inputMode })
+							trace({
+								kind: "decode",
+								stage: StageID.TokenClassify,
+								parse: buildTrace(),
+								queryShape,
+								queryKind: kind,
+								inputMode,
+							})
 						} catch (error) {
 							recordFault(context, DECODE_TRACE_FAULT, error)
 						}
-					},
-				}
-			: opts
+					}
+				: undefined,
+		onViterbiDecodeState: deps.onViterbiDecodeState,
+	})
 
 	const decoded = await runStage(
 		{ id: StageID.TokenClassify, run: (text: string) => classifier.parse(text, decodeOpts) },
@@ -724,9 +735,23 @@ async function geocodeAddressResolved(
 	deps: GeocodeDeps,
 	context: GeocodeRequestContext
 ): Promise<GeocodeResult> {
-	const tree = deps.parsedTree ?? (await parseForGeocode(input, deps, context))
-	const { defaultCountry: given, resolveTraceSink, ...unscoped } = deps
 	const switches = geocodeSwitches(deps)
+	let capturedDecodeState: CachedViterbiDecodeState | null = null
+
+	const tree =
+		deps.parsedTree ??
+		(await parseForGeocode(
+			input,
+			switches.learnedRanker && deps.cachedViterbiDecodeState == null
+				? { ...deps, onViterbiDecodeState: (state: CachedViterbiDecodeState) => void (capturedDecodeState = state) }
+				: deps,
+			context
+		))
+
+	const { defaultCountry: given, resolveTraceSink, ...unscopedBase } = deps
+
+	const unscoped =
+		capturedDecodeState != null ? { ...unscopedBase, cachedViterbiDecodeState: capturedDecodeState } : unscopedBase
 
 	const scope = await runStage(
 		countryScopeStage(given ?? null, {
@@ -843,24 +868,6 @@ function statedPlaceCountry(source: GeocodeDeps["placeCountry"]): PlaceCountryFn
 }
 
 /**
- * Apply country-related evidence to resolver options.
- */
-function applyCountryEvidence(opts: ResolveOpts, tree: AddressTree, deps: GeocodeDeps): void {
-	// Countries implied by postcode format.
-	const formatCountries = countriesFromPostcodeFormat(treePostcodeValue(tree))
-
-	// `geocodeAddress` decided the scope, so this pass's default country is the resolver's.
-	Object.assign(opts, {
-		...(deps.defaultCountry ? { defaultCountry: deps.defaultCountry } : {}),
-		...(deps.softCountryWeight != null ? { softCountryWeight: deps.softCountryWeight } : {}),
-		...(deps.parentPlace ? { parentPlace: deps.parentPlace } : {}),
-		...(formatCountries.length ? { postcodeFormatCountries: formatCountries } : {}),
-		...(deps.fuzzyCountryScope ? { fuzzyCountryScope: deps.fuzzyCountryScope } : {}),
-		...(deps.capitalLevel ? { capitalLevel: deps.capitalLevel } : {}),
-	})
-}
-
-/**
  * The geocode switches the resolver reads under the same name, each forwarded as an explicit value.
  */
 const FORWARDED_RESOLVER_SWITCHES = [
@@ -904,43 +911,6 @@ function extractWithoutNameDroppingRescore(
 	resolved.roots.splice(resolved.roots.indexOf(withdrawn), 1)
 
 	return extractGeocodeResult(input, resolved)
-}
-
-/**
- * Reports whether the tree's dominant exact locality or region bearer disagrees with `placedCountry`.
- *
- * When a locality node has an exact bearer, that bearer decides agreement.
- * When no exact locality bearer answers and a region node is present, every exact region bearer
- * lying outside `placedCountry` counts as disagreement so a misfired placer cannot pin the lookup.
- */
-async function placerDisagreesWithBearer(
-	tree: AddressTree,
-	placedCountry: string,
-	findPlace: Resolver["findPlace"]
-): Promise<boolean> {
-	if (!findPlace) return false
-
-	const parsed = decodeAsJSON(tree)
-	const target = placedCountry.toUpperCase()
-
-	const queryExact = (text: string, placetype: "locality" | "region", limit: number) =>
-		findPlace({ text, placetype, limit, exactOnly: true }).catch(() => [])
-
-	if (typeof parsed.locality === "string") {
-		const [dominant] = await queryExact(parsed.locality, "locality", 1)
-
-		if (dominant?.country && dominant.exactMatch !== false) {
-			return dominant.country.toUpperCase() !== target
-		}
-	}
-
-	if (typeof parsed.region !== "string") return false
-
-	const exactRegionCountries = (await queryExact(parsed.region, "region", 10))
-		.filter((hit) => hit.country && hit.exactMatch !== false)
-		.map((hit) => hit.country!.toUpperCase())
-
-	return exactRegionCountries.length > 0 && !exactRegionCountries.includes(target)
 }
 
 async function geocodeAddressOnce(

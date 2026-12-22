@@ -24,6 +24,7 @@ import type { AnchorLookup, AnchorSpanMode } from "#channels/anchor-inference"
 import type { CountryLexicon } from "#channels/country-inference"
 import type { GazetteerLexicon } from "#channels/gazetteer-inference"
 import type { NeuralRunner } from "#classifier"
+import type { CachedViterbiDecodeState } from "#decode/constrained"
 import type { SemiCRFTransitions } from "#decode/semi-markov"
 import type { NeuralParseTrace } from "#decode/trace"
 import type { ByteStemInterface } from "#input/byte-units"
@@ -537,6 +538,13 @@ export interface ParseOpts {
 	 * Only `parse` reads this option.
 	 */
 	onTrace?: (buildTrace: () => NeuralParseTrace) => void
+
+	/**
+	 * Receives a read-only handle to the parse's cached Viterbi objective and unconstrained score.
+	 *
+	 * Called once per Viterbi decode without constructing a full {@link NeuralParseTrace}.
+	 */
+	onViterbiDecodeState?: (state: CachedViterbiDecodeState) => void
 
 	/**
 	 * Decodes the 20 best label paths and takes the first that opens at most one span
