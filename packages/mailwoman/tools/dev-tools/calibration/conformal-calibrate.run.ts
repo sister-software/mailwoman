@@ -57,7 +57,6 @@ import { median } from "@mailwoman/core/math/stats"
 import { runIfScript } from "@mailwoman/core/scripting"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { createWOFResolver } from "@mailwoman/resolver"
-import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street/locale"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { JSONSpliterator } from "spliterator"
 
@@ -229,7 +228,7 @@ async function buildCascade(paths: {
 
 	const neural = new NeuralAddressClassifier({ tokenizer, runner, labels: modelCard.labels })
 
-	const { WOFCandidateTableLookup, AddressPointSqliteLookup, StreetInterpolator } =
+	const { WOFCandidateTableLookup, openAddressLayerLookup, StreetInterpolator } =
 		await import("@mailwoman/resolver-wof-sqlite")
 
 	const backend = new WOFCandidateTableLookup({ databasePath: paths.candidateDB })
@@ -237,8 +236,8 @@ async function buildCascade(paths: {
 	return {
 		neural,
 		resolver: createWOFResolver(backend),
-		// The calibration reads a United States state's address points.
-		addressPoints: new AddressPointSqliteLookup(paths.addressPointsDB, { streetLocale: streetLocaleForCountry("US") }),
+		// The calibration reads a United States state's keyed address layer (`lookup.db`).
+		addressPoints: openAddressLayerLookup(paths.addressPointsDB, "US"),
 		interpolation: new StreetInterpolator({ dbPath: paths.interpolationDB }),
 	}
 }

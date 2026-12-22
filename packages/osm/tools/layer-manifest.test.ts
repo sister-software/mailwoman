@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { readLayerManifest, writeLayerManifest } from "@mailwoman/core/layers"
-import { summarizeLicense } from "@mailwoman/license/obligations"
 import {
-	createSpineAddressPointTables,
-	type SpineAddressPointDatabase,
-} from "@mailwoman/resolver-wof-sqlite/address/point/spine-schema"
+	createLayerManifestTable,
+	type layerschemadatabase,
+	readLayerManifest,
+	writeLayerManifest,
+} from "@mailwoman/core/layers"
+import { summarizeLicense } from "@mailwoman/license/obligations"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"
 
@@ -39,9 +40,9 @@ const BUILD: OSMAddressPointBuild = {
 
 describe("osmAddressPointLayerManifest", () => {
 	it("records the license, credit, extract provenance, snapshot date, transformations, and build revision in the sealed row", async () => {
-		using db = DatabaseClient.temp<SpineAddressPointDatabase>()
+		using db = DatabaseClient.temp<layerschemadatabase>()
 
-		await createSpineAddressPointTables(db)
+		await createLayerManifestTable(db)
 		await writeLayerManifest(db, osmAddressPointLayerManifest(BUILD))
 
 		const manifest = await readLayerManifest(db)
@@ -110,9 +111,9 @@ describe("osmAddressPointLayerManifest", () => {
 
 describe("osmDerivedLayerManifest", () => {
 	it("writes the same extract provenance schema for hrt extract planet consumers", async () => {
-		using db = DatabaseClient.temp<SpineAddressPointDatabase>()
+		using db = DatabaseClient.temp<layerschemadatabase>()
 
-		await createSpineAddressPointTables(db)
+		await createLayerManifestTable(db)
 
 		const manifest = osmDerivedLayerManifest({
 			name: "osm-streets-global",

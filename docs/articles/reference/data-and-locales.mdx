@@ -18,14 +18,13 @@ Install published bundles with `mailwoman data pull <bundle>`. Each bundle store
 | ----------- | ---------------------------------------------------------------------------------------- | ------------ | -------------------------------------------------------------------------------- |
 | `candidate` | Administrative places and postcodes across 244 countries                                 | None         | Who's On First, GeoNames, Overture Divisions, and OSM Northern Ireland postcodes |
 | `poi`       | Points of interest in <Countries codes="US CA MX FR" />                                  | None         | Overture Places                                                                  |
-| `fr`        | French building-level address points                                                     | `candidate`  | Base Adresse Nationale                                                           |
 | `us`        | United States street interpolation (51 per-state files, filterable with `--only <slug>`) | `candidate`  | US Census TIGER/Line                                                             |
 
 For bundle download sizes, see [release limits and status](/product/limits-and-status#downloadable-data-in-the-published-registry). For source license terms, see [Data and licensing](/product/data-and-licensing). For environment-variable path precedence, see [Packages and runtime](./packages-and-runtime.mdx#runtime-variables-and-path-precedence).
 
 ### Additional countries and private address registers
 
-Beyond the four prebuilt downloadable bundles, Mailwoman supports building local SQLite layers from three additional sources:
+Beyond the three prebuilt downloadable bundles, Mailwoman supports building local SQLite layers from additional sources:
 
 - **OpenStreetMap address points:** The CLI includes an `osm-address-points` build recipe for <Countries codes="CA DE FR GB ID NL NZ PK PL VN" />.
 - **National Overture registers:** Repository build tooling supports 23 permissively licensed national address registers (<Countries codes="AT BE BR CA CH CZ DK ES FI IT JP LI LU LV MX NL NO NZ PL PT SG SI TW" />, with Japan's MLIT ISJ register at block level).

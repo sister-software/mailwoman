@@ -18,27 +18,33 @@
 import { sha256File } from "@mailwoman/core/crypto/hash"
 import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { copyFileTo, makeDirectories, removePath, writeLocalBuffer } from "@mailwoman/core/fs/writers"
+import {
+	copyFileTo,
+	makeDirectories,
+	removePath,
+	removePathIfPresent,
+	writeLocalBuffer,
+} from "@mailwoman/core/fs/writers"
 import {
 	artifactSetID,
 	ArtifactFormat,
 	BuildRecipeName,
+	LayerFreshnessPolicy,
+	LayerTier,
 	type SelectionEntry,
 	ServingRole,
 } from "@mailwoman/core/layers"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { WOFReverseGeocoder } from "@mailwoman/resolver-wof-sqlite"
-import {
-	ADDRESS_POINT_COLUMNS,
-	type AddressPointDatabase,
-	AddressPointSqliteLookup,
-	createAddressPointTable,
-} from "@mailwoman/resolver-wof-sqlite/address"
+import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
+import { openAddressLayerLookup } from "@mailwoman/resolver-wof-sqlite/address/keys/open"
+import { AddressNameForm } from "@mailwoman/resolver-wof-sqlite/address/record"
 import { deserializeFST, serializeFST } from "@mailwoman/resolver-wof-sqlite/fst"
 import { buildPlaceSearchFTS } from "@mailwoman/resolver-wof-sqlite/fts"
 import { loadStreetMorphologyFST } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street/locale"
 import {
+	canonicalizeRouteKey,
 	normalizeLocalityForKey,
 	normalizeStreetForKeyLocale,
 } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
@@ -54,7 +60,7 @@ import { activateInstallation, LayerCatalog, replaceActiveSelection } from "#dat
 import { existingWOFDatabasePaths } from "#engine/resolver-backend"
 import { openBANRegionDatabases } from "#geocode/layers/ban"
 import { gazetteerFSTScope, selectedParsePriorArtifacts } from "#geocode/layers/fst"
-import { nationalAddressPointsPath, OvertureNationalDatabaseProvider } from "#geocode/layers/national-overture"
+import { nationalAddressLayerPath, OvertureNationalDatabaseProvider } from "#geocode/layers/national-overture"
 import { openOSMRegionDatabases } from "#geocode/layers/osm"
 import { layerDatabasePath, layerDatabases, resolveLayerDatabasePath } from "#geocode/layers/paths"
 import { createGeocodeSessionOptions } from "#geocode/options"
@@ -64,7 +70,8 @@ import { installFixtureArtifact } from "#test-kit/fixture-registry"
 import { buildFixtureFST, FIXTURE_FST_PLACES } from "#test-kit/fst-fixture"
 
 /**
- * Write an address-point database with one point per row, keyed under the street locale of `country`.
+ * Writes a keyed address-point `lookup.db` with one point per row.
+ * Each street is keyed under the street locale of `country`.
  */
 async function writePoints(
 	path: PathBuilder,
@@ -73,31 +80,61 @@ async function writePoints(
 	rows: ReadonlyArray<{ street: string; number: string; postcode: string; locality: string; lat: number; lon: number }>
 ): Promise<void> {
 	const locale = streetLocaleForCountry(country)
+	const detailPath = `${path.toString()}.detail.db`
 
-	using db = new DatabaseClient<AddressPointDatabase>(path)
+	try {
+		await buildAddressLayer({
+			records: (async function* () {
+				for (let index = 0; index < rows.length; index++) {
+					const row = rows[index]!
+					const streetKey = normalizeStreetForKeyLocale(row.street, locale)
 
-	await createAddressPointTable(db)
-
-	const insert = db.prepare(`INSERT INTO address_point VALUES (${ADDRESS_POINT_COLUMNS.map(() => "?").join(", ")})`)
-
-	for (const row of rows) {
-		const key = normalizeStreetForKeyLocale(row.street, locale)
-
-		insert.run(
-			key,
-			key,
-			row.number,
-			null,
-			row.postcode,
-			normalizeLocalityForKey(row.locality),
-			row.street,
-			row.lat,
-			row.lon,
-			source,
-			"r1",
-			null,
-			null
-		)
+					yield {
+						source,
+						sourceRecordID: `${country}-${index}`,
+						country: country.toUpperCase(),
+						subdivision: null,
+						number: row.number,
+						unit: null,
+						streetRaw: row.street,
+						streetKey,
+						routeKey: canonicalizeRouteKey(streetKey),
+						postcode: row.postcode,
+						names: [
+							{
+								level: "locality",
+								form: AddressNameForm.Written,
+								value: row.locality,
+								key: normalizeLocalityForKey(row.locality),
+							},
+						],
+						adminCode: null,
+						lat: row.lat,
+						lon: row.lon,
+						placement: null,
+						authority: null,
+					}
+				}
+			})(),
+			sources: new Map([[source, { license: "CC0-1.0", authority: null }]]),
+			manifest: {
+				name: `fixture-${country}`,
+				version: "r1",
+				tier: LayerTier.Shipped,
+				license: "CC0-1.0",
+				attribution: null,
+				source,
+				sourceVintage: "r1",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-21T00:00:00Z",
+			},
+			lookupPath: path,
+			detailPath,
+		})
+	} finally {
+		await removePathIfPresent(detailPath)
 	}
 }
 
@@ -143,33 +180,33 @@ describe("BAN on the active selection, against its conventional path on the same
 		const legacy = scratch.path("legacy")
 		const selected = scratch.path("selected")
 
-		await copyFileTo(scratch.path("fixtures", "ban-fr.db"), legacy("db", "ban", "address-points-fr.db"))
+		await copyFileTo(scratch.path("fixtures", "ban-fr.db"), legacy("db", "ban", "address-points-fr", "lookup.db"))
 
-		const installed = await installFixtureArtifact(
-			selected,
-			ServingRole.AddressPoints,
-			"address-points-fr.db",
-			banBytes,
-			{
-				scope: FR_SCOPE,
-				entryScope: FR_ENTRY,
-				locale: "fr",
-			}
-		)
+		const installed = await installFixtureArtifact(selected, ServingRole.AddressPoints, "lookup.db", banBytes, {
+			scope: FR_SCOPE,
+			entryScope: FR_ENTRY,
+			locale: "fr",
+		})
 
 		await replaceActiveSelection(selected, { basedOn: null, set: [installed.entry] })
 
 		using before = await openBANRegionDatabases(legacy)
 		using after = await openBANRegionDatabases(selected)
 
-		const differences = FR_QUERIES.flatMap((query) => {
-			const was = before.for("fr").addressPoints?.find(query) ?? null
-			const now = after.for("fr").addressPoints?.find(query) ?? null
+		const differences = (
+			await Promise.all(
+				FR_QUERIES.map(async (query) => {
+					const was = (await before.for("fr").addressPoints?.find(query)) ?? null
+					const now = (await after.for("fr").addressPoints?.find(query)) ?? null
 
-			return stringifyJSON(was) === stringifyJSON(now) ? [] : [{ query, was, now }]
-		})
+					return stringifyJSON(was) === stringifyJSON(now) ? [] : [{ query, was, now }]
+				})
+			)
+		).flat()
 
-		const answered = FR_QUERIES.filter((query) => after.for("fr").addressPoints?.find(query))
+		const answered = (await Promise.all(FR_QUERIES.map((query) => after.for("fr").addressPoints?.find(query)))).filter(
+			(hit) => hit != null
+		)
 
 		expect(differences).toEqual([])
 		// The comparison covers hits as well as misses.
@@ -233,17 +270,17 @@ describe("overlapping national sources", () => {
 		{
 			using provider = await openBANRegionDatabases(root)
 
-			expect(provider.for("fr").addressPoints?.find(FR_QUERIES[0]!)).toMatchObject({ source: "ban:fr" })
+			expect(await provider.for("fr").addressPoints?.find(FR_QUERIES[0]!)).toMatchObject({ source: "ban:fr" })
 			// A miss in the first source is its answer.
 			// The second isn't consulted.
-			expect(provider.for("fr").addressPoints?.find(FR_QUERIES[2]!) ?? null).toBeNull()
+			expect((await provider.for("fr").addressPoints?.find(FR_QUERIES[2]!)) ?? null).toBeNull()
 		}
 
 		await removePath(resolveDirectory(ban.path))
 
 		using fallback = await openBANRegionDatabases(root)
 
-		expect(fallback.for("fr").addressPoints?.find(FR_QUERIES[0]!)).toMatchObject({ source: "openstreetmap:fr" })
+		expect(await fallback.for("fr").addressPoints?.find(FR_QUERIES[0]!)).toMatchObject({ source: "openstreetmap:fr" })
 	})
 })
 
@@ -282,13 +319,15 @@ describe("a multi-country source", () => {
 			)
 		}
 
-		using lookup = new AddressPointSqliteLookup(installed.path, { streetLocale: streetLocaleForCountry("de") })
+		using lookup = openAddressLayerLookup(installed.path, "DE")
 
-		expect(lookup.find({ street: "Unter den Linden", number: "77", postcode: "10117", bbox: null })).toMatchObject({
+		expect(
+			await lookup.find({ street: "Unter den Linden", number: "77", postcode: "10117", bbox: null })
+		).toMatchObject({
 			lat: 52.5163,
 		})
 
-		expect(lookup.find({ street: "Stephansplatz", number: "1", postcode: "1010", bbox: null })).toMatchObject({
+		expect(await lookup.find({ street: "Stephansplatz", number: "1", postcode: "1010", bbox: null })).toMatchObject({
 			lat: 48.2085,
 		})
 	})
@@ -379,9 +418,9 @@ describe("national Overture on the active selection, against its conventional pa
 
 		const bytes = await readLocalBuffer(scratch.path("fixtures", "overture-it.db"))
 
-		await copyFileTo(scratch.path("fixtures", "overture-it.db"), nationalAddressPointsPath(legacy, "it"))
+		await copyFileTo(scratch.path("fixtures", "overture-it.db"), nationalAddressLayerPath(legacy, "it"))
 
-		const installed = await installFixtureArtifact(selected, ServingRole.AddressPoints, "address-points-it.db", bytes, {
+		const installed = await installFixtureArtifact(selected, ServingRole.AddressPoints, "lookup.db", bytes, {
 			scope: { countries: ["IT"], subdivisions: null },
 			entryScope: { country: "IT", subdivision: null },
 			locale: "it",
@@ -400,15 +439,24 @@ describe("national Overture on the active selection, against its conventional pa
 			{ street: "Via Roma", number: "10", locality: "Torino", bbox: null },
 		]
 
-		const differences = queries.flatMap((query) => {
-			const was = before.for("it").addressPoints?.find(query) ?? null
-			const now = after.for("it").addressPoints?.find(query) ?? null
+		const differences = (
+			await Promise.all(
+				queries.map(async (query) => {
+					const was = (await before.for("it").addressPoints?.find(query)) ?? null
+					const now = (await after.for("it").addressPoints?.find(query)) ?? null
 
-			return stringifyJSON(was) === stringifyJSON(now) ? [] : [{ query, was, now }]
-		})
+					return stringifyJSON(was) === stringifyJSON(now) ? [] : [{ query, was, now }]
+				})
+			)
+		).flat()
 
 		expect(differences).toEqual([])
-		expect(queries.filter((query) => after.for("it").addressPoints?.find(query)).length).toBeGreaterThan(0)
+
+		const matched = (await Promise.all(queries.map((query) => after.for("it").addressPoints?.find(query)))).filter(
+			(hit) => hit != null
+		)
+
+		expect(matched.length).toBeGreaterThan(0)
 	})
 })
 
@@ -482,13 +530,21 @@ async function openRooftopLayers(root: PathBuilderLike) {
 	}
 }
 
-function differencesOf<Q, A>(queries: readonly Q[], before: (query: Q) => A, after: (query: Q) => A) {
-	return queries.flatMap((query) => {
-		const was = before(query) ?? null
-		const now = after(query) ?? null
+async function differencesOf<Q, A>(
+	queries: readonly Q[],
+	before: (query: Q) => A | Promise<A>,
+	after: (query: Q) => A | Promise<A>
+) {
+	return (
+		await Promise.all(
+			queries.map(async (query) => {
+				const was = (await before(query)) ?? null
+				const now = (await after(query)) ?? null
 
-		return stringifyJSON(was) === stringifyJSON(now) ? [] : [{ query, was, now }]
-	})
+				return stringifyJSON(was) === stringifyJSON(now) ? [] : [{ query, was, now }]
+			})
+		)
+	).flat()
 }
 
 const DE_ROWS = [
@@ -517,12 +573,12 @@ describe("the OpenStreetMap extract provider on the active selection, against it
 		const selected = scratch.path("osm-selected")
 
 		await writePoints(scratch.path("fixtures", "osm-de.db"), "de", "openstreetmap:de", DE_ROWS)
-		await copyFileTo(scratch.path("fixtures", "osm-de.db"), legacy("db", "osm", "address-points-de-de.db"))
+		await copyFileTo(scratch.path("fixtures", "osm-de.db"), legacy("db", "osm", "address", "de", "lookup.db"))
 
 		const installed = await installFixtureArtifact(
 			selected,
 			ServingRole.AddressPoints,
-			"address-points-de.db",
+			"lookup.db",
 			await readLocalBuffer(scratch.path("fixtures", "osm-de.db")),
 			OSM_DE_SCOPE
 		)
@@ -532,14 +588,19 @@ describe("the OpenStreetMap extract provider on the active selection, against it
 		using before = (await openOSMRegionDatabases(legacy))!
 		using after = (await openOSMRegionDatabases(selected))!
 
-		const differences = differencesOf(
+		const differences = await differencesOf(
 			DE_QUERIES,
 			(query) => before.for("de").addressPoints?.find(query),
 			(query) => after.for("de").addressPoints?.find(query)
 		)
 
 		expect(differences).toEqual([])
-		expect(DE_QUERIES.filter((query) => after.for("de").addressPoints?.find(query))).toHaveLength(3)
+
+		const matched = (await Promise.all(DE_QUERIES.map((query) => after.for("de").addressPoints?.find(query)))).filter(
+			(hit) => hit != null
+		)
+
+		expect(matched).toHaveLength(3)
 		// A country omitted from the selection uses its conventional path.
 		// That path has no file here.
 		expect(after.for("nl")).toEqual({})
@@ -572,11 +633,11 @@ describe("the OpenStreetMap extract provider on the active selection, against it
 			await using providers = await openRooftopLayers(root)
 
 			// The national tier reads BAN, and a miss there stays its answer.
-			expect(providers.national.for("fr").addressPoints?.find(FR_QUERIES[0]!)).toMatchObject({ source: "ban:fr" })
-			expect(providers.national.for("fr").addressPoints?.find(FR_QUERIES[2]!) ?? null).toBeNull()
+			expect(await providers.national.for("fr").addressPoints?.find(FR_QUERIES[0]!)).toMatchObject({ source: "ban:fr" })
+			expect((await providers.national.for("fr").addressPoints?.find(FR_QUERIES[2]!)) ?? null).toBeNull()
 
 			// The OpenStreetMap tier reads the build, as it read its own file beside BAN's before the selection.
-			expect(providers.osm?.for("fr").addressPoints?.find(FR_QUERIES[2]!)).toMatchObject({
+			expect(await providers.osm?.for("fr").addressPoints?.find(FR_QUERIES[2]!)).toMatchObject({
 				source: "openstreetmap:fr",
 			})
 		}
@@ -596,22 +657,16 @@ describe("the BAN and OpenStreetMap layers of one generation scope, against thei
 		const selected = scratch.path("serving-selected")
 		const osmBytes = await readLocalBuffer(scratch.path("fixtures", "osm-de.db"))
 
-		await copyFileTo(scratch.path("fixtures", "ban-fr.db"), legacy("db", "ban", "address-points-fr.db"))
-		await copyFileTo(scratch.path("fixtures", "osm-de.db"), legacy("db", "osm", "address-points-de-de.db"))
+		await copyFileTo(scratch.path("fixtures", "ban-fr.db"), legacy("db", "ban", "address-points-fr", "lookup.db"))
+		await copyFileTo(scratch.path("fixtures", "osm-de.db"), legacy("db", "osm", "address", "de", "lookup.db"))
 
-		const ban = await installFixtureArtifact(selected, ServingRole.AddressPoints, "address-points-fr.db", banBytes, {
+		const ban = await installFixtureArtifact(selected, ServingRole.AddressPoints, "lookup.db", banBytes, {
 			scope: FR_SCOPE,
 			entryScope: FR_ENTRY,
 			locale: "fr",
 		})
 
-		const osm = await installFixtureArtifact(
-			selected,
-			ServingRole.AddressPoints,
-			"address-points-de.db",
-			osmBytes,
-			OSM_DE_SCOPE
-		)
+		const osm = await installFixtureArtifact(selected, ServingRole.AddressPoints, "lookup.db", osmBytes, OSM_DE_SCOPE)
 
 		await replaceActiveSelection(selected, { basedOn: null, set: [ban.entry, osm.entry] })
 
@@ -621,13 +676,13 @@ describe("the BAN and OpenStreetMap layers of one generation scope, against thei
 		expect(before.generation).toBeNull()
 		expect(after.generation).toBe(1)
 
-		const banDifferences = differencesOf(
+		const banDifferences = await differencesOf(
 			FR_QUERIES,
 			(query) => before.national.for("fr").addressPoints?.find(query),
 			(query) => after.national.for("fr").addressPoints?.find(query)
 		)
 
-		const osmDifferences = differencesOf(
+		const osmDifferences = await differencesOf(
 			DE_QUERIES,
 			(query) => before.osm?.for("de").addressPoints?.find(query),
 			(query) => after.osm?.for("de").addressPoints?.find(query)
@@ -724,7 +779,7 @@ describe("the WOF extract set on the active selection, against the conventional 
 		const now = await answers(after)
 
 		expect(
-			differencesOf(
+			await differencesOf(
 				[...queries.keys()],
 				(index) => was[index],
 				(index) => now[index]
@@ -766,7 +821,7 @@ describe("the FSTs on the active selection, against the files beside the weights
 		const now = await run(selectedPath)
 
 		expect(
-			differencesOf(
+			await differencesOf(
 				[...prefixes.keys()],
 				(index) => was[index],
 				(index) => now[index]
@@ -827,7 +882,7 @@ describe("the FSTs on the active selection, against the files beside the weights
 		const now = await walk(chosen.fstPath!)
 
 		expect(
-			differencesOf(
+			await differencesOf(
 				[...tokens.keys()],
 				(index) => was[index],
 				(index) => now[index]
@@ -838,7 +893,7 @@ describe("the FSTs on the active selection, against the files beside the weights
 		const morphologyNow = (await loadStreetMorphologyFST({ artifactPath: chosen.streetMorphologyPath! })).matcher
 
 		expect(
-			differencesOf(
+			await differencesOf(
 				tokens,
 				(sequence) => morphologyWas.walk(sequence),
 				(sequence) => morphologyNow.walk(sequence)

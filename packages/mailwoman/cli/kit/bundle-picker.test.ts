@@ -20,9 +20,9 @@ describe("formatBundleOptionLabel", () => {
 
 		expect(installedPlaces).toContain("[installed]")
 
-		const frLabel = formatBundleOptionLabel(BUNDLES["fr"]!, false)
+		const usLabel = formatBundleOptionLabel(BUNDLES["us"]!, false)
 
-		expect(frLabel).toContain("fr")
-		expect(frLabel).toContain("FR")
+		expect(usLabel).toContain("us")
+		expect(usLabel).toContain("US")
 	})
 })

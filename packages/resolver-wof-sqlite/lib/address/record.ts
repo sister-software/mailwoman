@@ -8,7 +8,14 @@
 import type { ADMIN_HIERARCHY_TAGS } from "@mailwoman/codex/component"
 import type { AddressLifecycleStatus } from "@mailwoman/core/resolver"
 
-import { type NameKey, normalizeLocalityForKey, type RouteKey, type StreetKey } from "#labels/street/normalize"
+import {
+	type NameKey,
+	normalizeLocalityForKey,
+	normalizeLocalityForKeyLocale,
+	type RouteKey,
+	type StreetKey,
+	type StreetLocale,
+} from "#labels/street/normalize"
 
 /**
  * The hierarchy level a place name on an address record states, as the encoder model tags it.
@@ -63,7 +70,7 @@ export interface AddressName {
  * Each value is trimmed and keyed with `normalizeLocalityForKey`.
  * A value whose key is empty, or whose level and key an earlier name already holds, is skipped.
  */
-export function collectAddressNames(): {
+export function collectAddressNames(locale?: StreetLocale): {
 	names: AddressName[]
 	add(level: AddressNameLevel, form: AddressNameForm, value: string | null | undefined): void
 } {
@@ -77,7 +84,7 @@ export function collectAddressNames(): {
 
 			if (!trimmed) return
 
-			const key = normalizeLocalityForKey(trimmed)
+			const key = locale ? normalizeLocalityForKeyLocale(trimmed, locale) : normalizeLocalityForKey(trimmed)
 			const identity = `${level}|${key}`
 
 			if (!key || seen.has(identity)) return

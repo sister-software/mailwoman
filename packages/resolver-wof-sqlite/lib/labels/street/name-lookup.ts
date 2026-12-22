@@ -10,7 +10,7 @@
  *   It is sync-by-interface and read-only, uses prepared statements.
  *
  *   It also degrades gracefully on a tableless extract, following the same reader
- *   discipline as `AddressPointSqliteLookup`.
+ *   discipline as `AddressKeyPointLookup`.
  *
  *   The fold interface: the surface is folded with {@link foldStreetSurface}
  *   (the shared function), so the DB's `street_norm` column must have been built with

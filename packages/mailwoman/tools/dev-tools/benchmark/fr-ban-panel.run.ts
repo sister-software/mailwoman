@@ -18,9 +18,11 @@ import { median, percentile } from "@mailwoman/core/math/stats"
 import { repoRootPath } from "@mailwoman/core/paths"
 import { gitHead } from "@mailwoman/core/repo/git"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
+import { prettyJSON, stringifyJSON, tryParsingJSON } from "@mailwoman/core/values/json"
 import { resolveWeights } from "@mailwoman/neural/weights"
-import type { AddressPointDatabase } from "@mailwoman/resolver-wof-sqlite/address"
+import { readLatestAddressLayerManifest } from "@mailwoman/resolver-wof-sqlite/address/keys/layout"
+import type { AddressDetailDatabase } from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
+import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { wofDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
@@ -52,8 +54,19 @@ const { values: flags } = parseArguments({
 })
 
 const DATA_ROOT = flags["data-root"] ? PathBuilder.from(flags["data-root"]) : dataRootPath()
-const banPath = banDatabaseRoot(DATA_ROOT)("address-points-fr.db")
 const candidatePath = wofDatabaseRoot(DATA_ROOT)("candidate.db")
+
+async function resolveBANDetailPath(): Promise<{ detailPath: string; release: string | null }> {
+	const layerRoot = DATA_ROOT("db")
+	const manifest = await readLatestAddressLayerManifest(layerRoot, "FR")
+	const region = manifest?.regions.find((entry) => entry.subdivision === null) ?? manifest?.regions[0]
+
+	if (region) {
+		return { detailPath: resolvePath(layerRoot, region.detail.path), release: manifest?.version ?? null }
+	}
+
+	return { detailPath: banDatabaseRoot(DATA_ROOT)("address-points-fr", "detail.db").toString(), release: null }
+}
 
 interface PanelFile {
 	source: string
@@ -95,16 +108,17 @@ function reorderedForm(row: PanelRow): string {
 }
 
 async function resample(): Promise<void> {
-	using db = new DatabaseClient<AddressPointDatabase>(banPath, { readOnly: true })
+	const { detailPath, release } = await resolveBANDetailPath()
 
-	const { m: maxRowid } = db.prepare("SELECT max(rowid) m FROM address_point").get() as { m: number }
-	const release = (db.prepare("SELECT release FROM address_point LIMIT 1").get() as { release: string | null }).release
+	using db = new DatabaseClient<AddressDetailDatabase>(detailPath, { readOnly: true })
+
+	const { m: maxRowid } = db.prepare("SELECT max(address_id) m FROM address").get() as { m: number }
 
 	const rowStatement = db.prepare(
-		"SELECT number, street_raw, postcode, locality_norm, lat, lon FROM address_point WHERE rowid = ?"
+		"SELECT number, street_raw, postcode, names, lat, lon FROM address WHERE address_id = ?"
 	)
 
-	const centroidStatement = db.prepare(`SELECT lat, lon FROM address_point WHERE postcode = ? LIMIT ${CENTROID_SAMPLE}`)
+	const centroidStatement = db.prepare(`SELECT lat, lon FROM address WHERE postcode = ? LIMIT ${CENTROID_SAMPLE}`)
 
 	const random = mulberry32(SEED)
 	const seenPostcode = new Set<string>()
@@ -114,10 +128,14 @@ async function resample(): Promise<void> {
 		const rowid = 1 + Math.floor(random() * maxRowid)
 
 		const hit = rowStatement.get(rowid) as
-			| { number?: string; street_raw?: string; postcode?: string; locality_norm?: string; lat: number; lon: number }
+			| { number?: string; street_raw?: string; postcode?: string; names?: string; lat: number; lon: number }
 			| undefined
 
-		if (!hit?.postcode || !hit.locality_norm || !hit.street_raw || !hit.number) continue
+		const parsedNames = hit?.names ? tryParsingJSON<Array<{ level?: string; value?: string }>>(hit.names) : null
+		const localityRaw = parsedNames?.find((entry) => entry.level === "locality" && entry.value)?.value
+		const localityNorm = localityRaw ? normalizeLocalityForKey(localityRaw) : null
+
+		if (!hit?.postcode || !localityNorm || !hit.street_raw || !hit.number) continue
 
 		if (seenPostcode.has(hit.postcode)) continue
 
@@ -135,7 +153,7 @@ async function resample(): Promise<void> {
 			number: hit.number,
 			street: hit.street_raw,
 			postcode: hit.postcode,
-			locality: hit.locality_norm,
+			locality: localityNorm,
 			lat: hit.lat,
 			lon: hit.lon,
 			postcodeCentroid: centroid,
@@ -168,13 +186,15 @@ async function versionStamp() {
 
 	const card = await readLocalJSONFile<{ name: string; version: string }>(resolved.modelCardPath)
 
+	const { detailPath } = await resolveBANDetailPath()
+
 	return {
 		gitHead: await gitHead(repoRootPath()),
 		mailwoman: manifest.version,
 		model: basename(await realPath(resolved.modelPath)),
 		modelCard: `${card.name}@${card.version}`,
 		gazetteer: basename(await realPath(candidatePath)),
-		nationalExtract: basename(await realPath(banPath)),
+		nationalExtract: basename(await realPath(detailPath)),
 	}
 }
 

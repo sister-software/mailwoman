@@ -7,22 +7,27 @@
  */
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { makeDirectories } from "@mailwoman/core/fs/writers"
 import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
 import { SeededRandom } from "@mailwoman/core/math/random"
 import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { stringifyJSON } from "@mailwoman/core/values/json"
 import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
-import { type AddressPointDatabase, createAddressPointTable } from "@mailwoman/resolver-wof-sqlite/address/point/schema"
+import {
+	type AddressDetailDatabase,
+	type AddressLookupDatabase,
+	createAddressDetailTable,
+	createAddressSourceTable,
+} from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
 import { AddressNameForm, type AddressRecord } from "@mailwoman/resolver-wof-sqlite/address/record"
 import {
 	canonicalizeRouteKey,
-	type NameKey,
 	normalizeLocalityForKey,
 	normalizeStreetForKeyLocale,
-	type RouteKey,
-	type StreetKey,
 	streetLocaleForCountry,
 } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { resolvePath } from "path-ts"
 import { describe, expect, it } from "vitest"
 
 import { sampleAddressPoints } from "#tools/recipes/address-points"
@@ -31,42 +36,60 @@ import { ReferenceFixture } from "#tools/test-kit"
 const FIXTURE_ROWS = 60
 
 /**
- * Sixty rows, one in seven without a postcode, two sources, and rowids 10 to 19 deleted so probes miss.
+ * Writes sixty rows across keyed `detail.db` and `lookup.db`.
+ *
+ * One in seven rows omits a postcode, two sources populate the rows, and ids 10 to
+ * 19 are deleted so primary-key probes match the reference fixture.
  */
-async function writeFixture(path: string): Promise<void> {
-	const db = new DatabaseClient<AddressPointDatabase>(path)
+async function writeFixture(dir: string): Promise<void> {
+	await makeDirectories(dir)
 
-	try {
-		await createAddressPointTable(db)
+	using lookupDB = new DatabaseClient<AddressLookupDatabase>(resolvePath(dir, "lookup.db"))
 
-		for (let i = 1; i <= FIXTURE_ROWS; i++) {
-			await db
-				.insertInto("address_point")
-				.values({
-					street_norm: `rue ${i}` as StreetKey,
-					street_key: `rue ${i}` as RouteKey,
-					number: String(i),
-					unit: null,
-					postcode: i % 7 === 0 ? null : `750${i}`,
-					locality_norm: (i % 2 ? "paris" : "lyon") as NameKey,
-					street_raw: `Rue ${i}`,
-					lat: 0,
-					lon: 0,
-					source: i % 3 === 0 ? "b" : "a",
-					release: "test",
-					admin_code: null,
-					certified: null,
-				})
-				.execute()
-		}
+	await createAddressSourceTable(lookupDB)
 
-		await db
-			.deleteFrom("address_point")
-			.where("number", "in", ["10", "11", "12", "13", "14", "15", "16", "17", "18", "19"])
+	await lookupDB
+		.insertInto("source")
+		.values([
+			{ source_id: 1, name: "a", license: "CC0-1.0", authority: null, records: 40, has_external_ids: 0 },
+			{ source_id: 2, name: "b", license: "CC0-1.0", authority: null, records: 20, has_external_ids: 0 },
+		])
+		.execute()
+
+	using detailDB = new DatabaseClient<AddressDetailDatabase>(resolvePath(dir, "detail.db"))
+
+	await createAddressDetailTable(detailDB)
+
+	for (let i = 1; i <= FIXTURE_ROWS; i++) {
+		await detailDB
+			.insertInto("address")
+			.values({
+				address_id: i,
+				source_id: i % 3 === 0 ? 2 : 1,
+				source_record_id: `rec-${i}`,
+				country: "FR",
+				number: String(i),
+				unit: null,
+				street_raw: `Rue ${i}`,
+				postcode: i % 7 === 0 ? null : `750${i}`,
+				names: stringifyJSON([{ level: "locality", form: "written", value: i % 2 ? "Paris" : "Lyon" }]),
+				admin_code: null,
+				lat: 0,
+				lon: 0,
+				placement: null,
+				authority: null,
+				status: null,
+				superseded_by: null,
+				external_ids: null,
+				certified: null,
+			})
 			.execute()
-	} finally {
-		await db.destroy()
 	}
+
+	await detailDB
+		.deleteFrom("address")
+		.where("number", "in", ["10", "11", "12", "13", "14", "15", "16", "17", "18", "19"])
+		.execute()
 }
 
 const REFERENCE = resolvePackagePath(
@@ -88,14 +111,14 @@ describe("sampleAddressPoints", async () => {
 
 	it("draws the recorded rows, with and without a source filter", async () => {
 		await using scratch = await temporaryDirectory("mailwoman-address-points-")
-		const path = scratch.path("address-points.db").toString()
+		const dir = scratch.path("address-points").toString()
 
-		await writeFixture(path)
+		await writeFixture(dir)
 
-		const all = await sampleAddressPoints(path, 12, new SeededRandom(7))
-		const sourceA = await sampleAddressPoints(path, 12, new SeededRandom(7), { sources: new Set(["a"]) })
+		const all = await sampleAddressPoints(dir, 12, new SeededRandom(7))
+		const sourceA = await sampleAddressPoints(dir, 12, new SeededRandom(7), { sources: new Set(["a"]) })
 		// The budget of one probe per requested row runs out before 60 rows are found, so fewer come back.
-		const oneProbe = await sampleAddressPoints(path, 60, new SeededRandom(3), { probeBudget: 1 })
+		const oneProbe = await sampleAddressPoints(dir, 60, new SeededRandom(3), { probeBudget: 1 })
 
 		expect([all.length, sourceA.length]).toEqual([12, 12])
 		expect(oneProbe.length).toBeLessThan(60)

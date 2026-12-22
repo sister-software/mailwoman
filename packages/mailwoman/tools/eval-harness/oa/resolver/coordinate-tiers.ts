@@ -9,7 +9,6 @@
 import { allKeyed } from "@mailwoman/core/async/promises"
 import { dataRootPath } from "@mailwoman/core/data-root"
 import type { AddressPointLookup, InterpolationLookup, RegionDatabaseProvider } from "@mailwoman/core/resolver"
-import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street/locale"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { TextSpliterator } from "spliterator"
 
@@ -55,9 +54,9 @@ export async function buildCoordinateTiers(options: OAResolverEvalOptions) {
 	let addressPoints: AddressPointLookup | null = null
 
 	if (addressPointsDB) {
-		const { AddressPointSqliteLookup } = await import("@mailwoman/resolver-wof-sqlite")
-		// The OpenAddresses harness reads a United States state's address points.
-		addressPoints = new AddressPointSqliteLookup(addressPointsDB, { streetLocale: streetLocaleForCountry("US") })
+		const { openAddressLayerLookup } = await import("@mailwoman/resolver-wof-sqlite")
+		// The OpenAddresses harness reads a United States state's keyed address layer (`lookup.db`).
+		addressPoints = openAddressLayerLookup(addressPointsDB, "US")
 	}
 
 	// `--interpolation <segments-db>`: the house-number interpolation tier (StreetInterpolator, tiger-range).
@@ -88,14 +87,16 @@ export async function buildCoordinateTiers(options: OAResolverEvalOptions) {
 	if (cascadeOn) {
 		const {
 			regions: { createRegionDatabaseProvider },
-			resolverWofSqlite: { AddressPointSqliteLookup, StreetInterpolator },
+			resolverWofSqlite: { openAddressLayerLookup, readLatestAddressLayerManifests, StreetInterpolator },
 		} = await allKeyed({
 			regions: import("#geocode/layers/regions"),
 			resolverWofSqlite: import("@mailwoman/resolver-wof-sqlite"),
 		})
 
-		// The factory states no address-layer reader, so the arm reads only the older per-state files.
-		cascadeProvider = await createRegionDatabaseProvider({ AddressPointSqliteLookup, StreetInterpolator }, dataRoot)
+		cascadeProvider = await createRegionDatabaseProvider(
+			{ openAddressLayerLookup, readLatestAddressLayerManifests, StreetInterpolator },
+			dataRoot
+		)
 	}
 
 	// The addrpt + interp arms run when either a single-state database was given or --cascade is on.

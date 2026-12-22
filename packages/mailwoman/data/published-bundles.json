@@ -3,29 +3,6 @@
 	"bucket": "https://public.mailwoman.post/mailwoman/",
 	"bundles": [
 		{
-			"bundle": "fr",
-			"rights": {
-				"database": {
-					"status": "unmeasured",
-					"reason": "no published artifact records a database-level license apart from its flat layer_manifest expression"
-				},
-				"components": []
-			},
-			"artifacts": [
-				{
-					"remotePath": "street/fr/2026-07-10/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 6952509440
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/ban/address-points-fr.db is 7141761024 bytes and the published artifact is 6952509440 bytes, so its manifest describes a different build"
-					}
-				}
-			]
-		},
-		{
 			"bundle": "places",
 			"rights": {
 				"database": {

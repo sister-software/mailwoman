@@ -211,18 +211,18 @@ corrupt, transfer, cancelled, sibling failed, activation, insufficient disk), in
 Traced from `data pull`, `data status`, `setup`, the BOM, `doctor` and the geocode session to their
 shared readers, on 2026-10-29.
 
-| Interface                                    | Change                                                                        |
-| -------------------------------------------- | ----------------------------------------------------------------------------- |
-| `existingLocalPath`, `resolveDatabasePath`   | Extended: consult the active selection first                                  |
-| `resolveCandidateDBPath`                     | Extended: consults the active selection after the pins                        |
-| `installedBundleNames`                       | Extended: counts selected artifacts as installed                              |
-| `streamToDisk` (`@mailwoman/core/utils`)     | Extended: `partialPath`, `resumeFrom`, `retainPartial`, `signal`              |
-| `APIClient.fetch`                            | Extended: accepts the cache interceptor's per-request `cache: false`          |
-| `acquireBuildLock` (corpus)                  | Reimplemented on `acquireDirectoryLock` in `@mailwoman/core/fs/lock`          |
-| `takeInventory`                              | Extended: `installation` marks catalog artifacts active or inactive           |
-| `readInstalledTiers` (setup)                 | Retired: `readInstallationPlan` reads the shared plan                         |
-| `observeArtifactTerms`, `probeRemote` (pull) | Retired: moved into the planner and `readRemoteIdentity`                      |
-| `@mailwoman/osm/address-point-schema`        | Retired: moved to `@mailwoman/resolver-wof-sqlite/address/point/spine-schema` |
+| Interface                                    | Change                                                                          |
+| -------------------------------------------- | ------------------------------------------------------------------------------- |
+| `existingLocalPath`, `resolveDatabasePath`   | Extended: consult the active selection first                                    |
+| `resolveCandidateDBPath`                     | Extended: consults the active selection after the pins                          |
+| `installedBundleNames`                       | Extended: counts selected artifacts as installed                                |
+| `streamToDisk` (`@mailwoman/core/utils`)     | Extended: `partialPath`, `resumeFrom`, `retainPartial`, `signal`                |
+| `APIClient.fetch`                            | Extended: accepts the cache interceptor's per-request `cache: false`            |
+| `acquireBuildLock` (corpus)                  | Reimplemented on `acquireDirectoryLock` in `@mailwoman/core/fs/lock`            |
+| `takeInventory`                              | Extended: `installation` marks catalog artifacts active or inactive             |
+| `readInstalledTiers` (setup)                 | Retired: `readInstallationPlan` reads the shared plan                           |
+| `observeArtifactTerms`, `probeRemote` (pull) | Retired: moved into the planner and `readRemoteIdentity`                        |
+| `@mailwoman/osm/address-point-schema`        | Retired: replaced by keyed `@mailwoman/resolver-wof-sqlite/address/keys/schema` |
 
 ## Every reader on the selection
 

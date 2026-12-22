@@ -9,12 +9,16 @@ import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { workspacePath } from "@mailwoman/core/paths"
 import { allRows } from "@mailwoman/core/utils"
-import { parseJSONStrict, prettyJSON } from "@mailwoman/core/values/json"
+import { parseJSONStrict, prettyJSON, tryParsingJSON } from "@mailwoman/core/values/json"
 import { NeuralAddressClassifier } from "@mailwoman/neural"
 import { createScorer } from "@mailwoman/neural/classifier/scorer"
 import { weightsCachePackageDir } from "@mailwoman/neural/weights"
-import type { SpineAddressPointDatabase } from "@mailwoman/resolver-wof-sqlite/address/point/spine-schema"
-import { normalizeStreetForKeyLocale, streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street"
+import type { AddressDetailDatabase } from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
+import {
+	normalizeLocalityForKey,
+	normalizeStreetForKeyLocale,
+	streetLocaleForCountry,
+} from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"
@@ -184,17 +188,36 @@ export async function frParseRecall(
 
 	const rows: FRRow[] = args.fromDB
 		? (() => {
-				const db = new DatabaseClient<SpineAddressPointDatabase>(`${dataRootPath()}/osm/address-points-fr-fr.db`, {
+				using db = new DatabaseClient<AddressDetailDatabase>(`${dataRootPath()}/db/osm/address/fr/detail.db`, {
 					readOnly: true,
 				})
 
-				return allRows<FRRow>(
+				const raw = allRows<{ street_raw: string; number: string; names: string; postcode: string }>(
 					db.prepare(
-						`SELECT street_raw, number, locality_norm, postcode FROM address_point
-						 WHERE locality_norm IS NOT NULL AND postcode IS NOT NULL AND street_raw LIKE '% %'
-						 GROUP BY street_norm ORDER BY number LIMIT 40`
+						`SELECT street_raw, number, names, postcode FROM address
+						 WHERE postcode IS NOT NULL AND street_raw LIKE '% %'
+						 GROUP BY street_raw ORDER BY number LIMIT 40`
 					)
 				)
+
+				return raw.flatMap((row) => {
+					const parsed = tryParsingJSON<Array<{ level?: string; value?: string }>>(row.names)
+
+					const locality = parsed?.find(
+						(entry) => (entry.level === "locality" || entry.level === "dependent_locality") && entry.value
+					)?.value
+
+					return locality
+						? [
+								{
+									street_raw: row.street_raw,
+									number: row.number,
+									locality_norm: normalizeLocalityForKey(locality),
+									postcode: row.postcode,
+								},
+							]
+						: []
+				})
 			})()
 		: TextSpliterator.from(await readLocalTextFile(args.fixture))
 				.map((l) => parseJSONStrict<FRRow>(l))

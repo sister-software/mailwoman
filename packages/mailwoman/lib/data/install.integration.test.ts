@@ -18,7 +18,7 @@ import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/
 import { movePath, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { ServingRole } from "@mailwoman/core/layers"
 import { runProcess } from "@mailwoman/core/scripting/process"
-import { AddressPointSqliteLookup } from "@mailwoman/resolver-wof-sqlite/address"
+import { openAddressLayerLookup } from "@mailwoman/resolver-wof-sqlite/address/keys/open"
 import { StreetInterpolator } from "@mailwoman/resolver-wof-sqlite/labels/street/interpolation"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { dirname, type PathBuilder } from "path-ts"
@@ -166,7 +166,7 @@ async function pull(bundles: string[], only?: string): Promise<InstallationResul
 
 const DC_QUERY = { street: FIXTURE_DC_STREET, number: "1275", postcode: "20004", bbox: null }
 
-const factory: RegionDatabaseFactory = { AddressPointSqliteLookup, StreetInterpolator }
+const factory: RegionDatabaseFactory = { openAddressLayerLookup, StreetInterpolator }
 
 describe("the published installation path", () => {
 	it("plans without writing anything, then installs the candidate into an immutable location and selects it", async () => {
@@ -257,7 +257,7 @@ describe("the published installation path", () => {
 		using provider = await createRegionDatabaseProvider(factory, scratch.path)
 		const dc = provider.for("US-DC")
 
-		expect(dc.addressPoints?.find(DC_QUERY)).toMatchObject(FIXTURE_DC_POINT)
+		expect(await dc.addressPoints?.find(DC_QUERY)).toMatchObject(FIXTURE_DC_POINT)
 		expect(dc.interpolation).toBeTruthy()
 		expect(provider.for("US-AL").addressPoints).toBeFalsy()
 	})
@@ -326,7 +326,7 @@ describe("the published installation path", () => {
 
 		using after = await createRegionDatabaseProvider(factory, scratch.path)
 
-		expect(after.for("US-DC").addressPoints?.find(DC_QUERY)).toMatchObject(FIXTURE_DC_POINT)
+		expect(await after.for("US-DC").addressPoints?.find(DC_QUERY)).toMatchObject(FIXTURE_DC_POINT)
 	})
 
 	it("reports a cancelled transfer as cancelled, keeps its bytes and the selection, and resumes it next time", async () => {

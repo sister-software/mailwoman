@@ -41,7 +41,6 @@ import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { isoSeconds } from "@mailwoman/core/utils"
 import { tryParsingJSON, prettyJSON } from "@mailwoman/core/values/json"
 import { foldStreetSurface } from "@mailwoman/resolver"
-import type { AddressPointDatabase } from "@mailwoman/resolver-wof-sqlite/address"
 import type { AddressDetailDatabase } from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
 import {
 	createStreetCentroidIndexes,
@@ -49,13 +48,11 @@ import {
 	createStreetCentroidTable,
 	STREET_CENTROID_COLUMNS,
 	type StreetCentroidDatabase,
-	type NameKey,
 	normalizeLocalityForKey,
 	normalizeStreetForKeyLocale,
 	stripArrondissement,
 } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
-import { tableExists } from "@mailwoman/sqlite/introspection"
 import { sealDatabase, swapDatabaseIntoPlace } from "@mailwoman/sqlite/sealed/db"
 import { basename, dirname, resolvePath } from "path-ts"
 
@@ -96,11 +93,7 @@ async function resolveBANSourcePath(country: string, explicitSource?: string): P
 		return resolved
 	}
 
-	const keyedDetail = resolvePath(banDatabasePath(`address-points-${country}`), "detail.db")
-
-	if (await pathExists(keyedDetail)) return keyedDetail
-
-	return resolvePath(banDatabasePath(`address-points-${country}.db`))
+	return resolvePath(banDatabasePath(`address-points-${country}`), "detail.db")
 }
 
 async function parse(): Promise<BuildArgs> {
@@ -172,16 +165,8 @@ async function main(): Promise<void> {
 		await removePathIfPresent(tmp + sfx)
 	}
 
-	using src = new DatabaseClient<AddressDetailDatabase & AddressPointDatabase>(args.source, { readOnly: true })
+	using src = new DatabaseClient<AddressDetailDatabase>(args.source, { readOnly: true })
 	const locale = streetLocaleForBANCountry(args.country)
-	const isKeyedDetail = tableExists(src, "address")
-
-	// SQLite passes the argument as `unknown`.
-	// The value is `locality_norm`, which the schema declares a `NameKey`; the cast restores
-	// that brand without applying a second normalization pass that could change the key.
-	src.function("ban_base_commune", { deterministic: true }, (loc: unknown): string =>
-		typeof loc === "string" && loc ? stripArrondissement(loc as NameKey) : ""
-	)
 
 	src.function("ban_street_norm", { deterministic: true }, (streetRaw: unknown): string =>
 		typeof streetRaw === "string" && streetRaw ? normalizeStreetForKeyLocale(streetRaw, locale) : ""
@@ -191,7 +176,6 @@ async function main(): Promise<void> {
 		firstBaseCommuneFromNames(namesJSON)
 	)
 
-	const sourceTable = isKeyedDetail ? "address" : "address_point"
 	let written = 0
 
 	{
@@ -204,31 +188,17 @@ async function main(): Promise<void> {
 			`INSERT INTO street_centroid VALUES (${STREET_CENTROID_COLUMNS.map(() => "?").join(", ")})`
 		)
 
-		// The point count weights the reader's average across groups, and the SELECT list
-		// runs `ban_base_commune` once per group instead of once per point.
-		const agg = isKeyedDetail
-			? src.prepare(
-					`SELECT ban_street_norm(street_raw) AS street_norm,
-					        postcode,
-					        ban_names_base_commune(names) AS locality_base,
-					        AVG(lat) AS lat, AVG(lon) AS lon,
-					        MIN(lat) AS min_lat, MAX(lat) AS max_lat, MIN(lon) AS min_lon, MAX(lon) AS max_lon,
-					        COUNT(*) AS n,
-					        MIN(street_raw) AS street_raw
-					 FROM address
-					 GROUP BY street_norm, postcode, locality_base`
-				)
-			: src.prepare(
-					`SELECT street_norm,
-					        postcode,
-					        ban_base_commune(locality_norm) AS locality_base,
-					        AVG(lat) AS lat, AVG(lon) AS lon,
-					        MIN(lat) AS min_lat, MAX(lat) AS max_lat, MIN(lon) AS min_lon, MAX(lon) AS max_lon,
-					        COUNT(*) AS n,
-					        MIN(street_raw) AS street_raw
-					 FROM address_point
-					 GROUP BY street_norm, postcode, locality_norm`
-				)
+		const agg = src.prepare(
+			`SELECT ban_street_norm(street_raw) AS street_norm,
+			        postcode,
+			        ban_names_base_commune(names) AS locality_base,
+			        AVG(lat) AS lat, AVG(lon) AS lon,
+			        MIN(lat) AS min_lat, MAX(lat) AS max_lat, MIN(lon) AS min_lon, MAX(lon) AS max_lon,
+			        COUNT(*) AS n,
+			        MIN(street_raw) AS street_raw
+			 FROM address
+			 GROUP BY street_norm, postcode, locality_base`
+		)
 
 		const BATCH = 50_000
 
@@ -295,8 +265,8 @@ async function main(): Promise<void> {
 
 		for (const row of src
 			.prepare(
-				`SELECT admin_code, MIN(COALESCE(certified, -1)) AS minimum FROM ${sourceTable}
-				 WHERE admin_code IS NOT NULL GROUP BY admin_code`
+				"SELECT admin_code, MIN(COALESCE(certified, -1)) AS minimum FROM address " +
+					"WHERE admin_code IS NOT NULL GROUP BY admin_code"
 			)
 			.iterate() as Iterable<{ admin_code: string; minimum: number }>) {
 			flags.set(row.admin_code, row.minimum < 0 ? null : row.minimum)
@@ -306,7 +276,7 @@ async function main(): Promise<void> {
 
 		const cells = certifiedCoverageCells(
 			(function* points(): Iterable<CoveragePoint> {
-				for (const row of src.prepare(`SELECT lat, lon, admin_code FROM ${sourceTable}`).iterate() as Iterable<{
+				for (const row of src.prepare("SELECT lat, lon, admin_code FROM address").iterate() as Iterable<{
 					lat: number
 					lon: number
 					admin_code: string | null

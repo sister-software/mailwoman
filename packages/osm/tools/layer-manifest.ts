@@ -17,7 +17,7 @@ import {
 	type LayerManifest,
 	type SpineKeys,
 } from "@mailwoman/core/layers"
-import { ADDRESS_POINT_H3_RESOLUTION } from "@mailwoman/resolver-wof-sqlite/address/point/spine-schema"
+import { ADDRESS_POINT_H3_RESOLUTION } from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
 
 import { OSM_ATTRIBUTION, OSM_LICENSE } from "#license"
 import { assertExtractProvenance, type ExtractProvenance } from "#sdk/extract/receipt"

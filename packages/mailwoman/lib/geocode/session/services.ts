@@ -37,7 +37,6 @@ import { CommandError } from "@mailwoman/core/scripting/command"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { readLibPostalSingleWordStopwords } from "@mailwoman/dictionaries/libpostal"
 import { createKindClassifier } from "@mailwoman/kind-classifier"
-import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street/locale"
 import {
 	createToken,
 	optional,
@@ -183,13 +182,7 @@ export function registerLocaleServices(registry: ServiceRegistry, options: Geoco
 		build: ({ mod }) => {
 			if (!options.addressPointsDB) return null
 
-			if (mod.isAddressLayerLookupDatabase(options.addressPointsDB)) {
-				return mod.openAddressLayerLookup(options.addressPointsDB, explicitAddressPointRegion)
-			}
-
-			return new mod.AddressPointSqliteLookup(options.addressPointsDB, {
-				streetLocale: streetLocaleForCountry(explicitAddressPointRegion),
-			})
+			return mod.openAddressLayerLookup(options.addressPointsDB, explicitAddressPointRegion)
 		},
 	})
 

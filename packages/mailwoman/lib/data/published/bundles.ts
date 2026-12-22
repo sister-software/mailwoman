@@ -468,40 +468,6 @@ export const BUNDLES: Record<string, DataBundle> = {
 		},
 		sourceCensus: { table: "layer_manifest", column: "source", shape: "manifest" },
 	},
-	fr: {
-		name: "fr",
-		role: ServingRole.AddressPoints,
-		activation: "selection",
-		dependencies: ["places"],
-		countries: ["FR"],
-		description:
-			"French national rooftop address-point database (BAN), with situs points only and no interpolation tier.",
-		artifacts: [
-			{
-				remotePath: "street/fr/2026-07-10/situs.db",
-				localPath: "ban/address-points-fr.db",
-				md5Sidecar: false,
-				approxBytes: 6_952_509_440,
-			},
-		],
-		rights: {
-			publishers: ["DINUM and IGN, for Base Adresse Nationale"],
-			// Assigned from the elected half of BAN's dual grant.
-			// The lab host's copy of the artifact has no `layer_manifest`, measured 2026-09-27.
-			expression: "etalab-2.0",
-			terms: [
-				"Licence Ouverte 2.0, the attribution-only half of BAN's dual grant. The text as retrieved on 2026-09-21 is archived at packages/corpus/data/licenses/licence-ouverte-2.0.md.",
-			],
-			conditions: [
-				"Name the source, at minimum the licensor, and the date of the last update — the condition the license states in those words.",
-				"Do not suggest the licensor endorses the use.",
-			],
-			unresolved: [
-				"Whether the election of the attribution-only half binds a redistributor of this database, since BAN is dual-licensed and the other half carries share-alike.",
-			],
-		},
-		sourceCensus: { table: "address_point", column: "source", shape: "per-row" },
-	},
 	us: {
 		name: "us",
 		activation: "selection",

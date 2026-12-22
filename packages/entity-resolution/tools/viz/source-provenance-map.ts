@@ -7,13 +7,14 @@
  *   The output requires an http origin because the tile server doesn't serve `file:` origins.
  */
 
-import { tempRootPath } from "@mailwoman/core/data-root"
+import { dataRootPath, tempRootPath } from "@mailwoman/core/data-root"
 import { writeLocalFile } from "@mailwoman/core/fs/writers"
 import { isPresent } from "@mailwoman/core/values/objects"
-import type { AddressPointDatabase } from "@mailwoman/resolver-wof-sqlite/address"
-import { addressPointDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
+import { readLatestAddressLayerManifest } from "@mailwoman/resolver-wof-sqlite/address/keys/layout"
+import type { AddressDetailDatabase } from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
 import type { GeoFeature, GeoFeatureCollection, PointLiteral } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { basename, dirname, resolvePath } from "path-ts"
 
 import { type MapFeatureData, toMapHTML } from "#index"
 
@@ -89,13 +90,31 @@ export async function sourceProvenanceMap(
 	report?: (line: string) => void
 ): Promise<{ outHTML: string; points: number }> {
 	const STATE = (options.state || "ny").toLowerCase()
-	const DB = options.db || addressPointDatabasePath(`address-points-us-${STATE}.db`)
+	const layerRoot = dataRootPath("db")
+	let detailPath = options.db ? resolvePath(options.db) : null
+
+	if (!detailPath) {
+		const manifest = await readLatestAddressLayerManifest(layerRoot, "US")
+		const region = manifest?.regions.find((entry) => entry.subdivision === `US-${STATE.toUpperCase()}`)
+
+		if (!region) {
+			throw new Error(`No keyed US-${STATE.toUpperCase()} address layer found under ${layerRoot}`)
+		}
+
+		detailPath = resolvePath(layerRoot, region.detail.path)
+	} else if (basename(detailPath) === "lookup.db") {
+		detailPath = resolvePath(dirname(detailPath), "detail.db")
+	}
+
+	const lookupPath = resolvePath(dirname(detailPath), "lookup.db")
 	const OUT = options.outHTML || tempRootPath("source-provenance.html")
 	const NAD_MOD = options.nadMod ?? 700 // keep ~1/700 of NAD points
 	const OA_MOD = options.oaMod ?? 120 // keep ~1/120 of OpenAddresses points
 	const CAP = options.cap ?? 7000 // per-source marker cap
 
-	using db = new DatabaseClient<AddressPointDatabase>(DB, { readOnly: true })
+	using db = new DatabaseClient<AddressDetailDatabase>(detailPath, { readOnly: true })
+
+	db.exec(`ATTACH DATABASE '${lookupPath.replaceAll("'", "''")}' AS lookup_db`)
 
 	// Two stratified samples so the smaller source (OpenAddresses, ~1/6 of NY) stays visible
 	// next to NAD. abs(random()) % mod == 0 keeps a spatially-uniform ~1/mod fraction.
@@ -103,15 +122,17 @@ export async function sourceProvenanceMap(
 	const sample = (where: string, mod: number): Row[] =>
 		db
 			.prepare(
-				`SELECT lat, lon, source, number, street_raw FROM address_point
-			 WHERE ${where} AND lat IS NOT NULL AND lon IS NOT NULL AND abs(random()) % ${mod} = 0
+				`SELECT a.lat, a.lon, s.name AS source, a.number, a.street_raw
+			 FROM address a
+			 JOIN lookup_db.source s ON s.source_id = a.source_id
+			 WHERE ${where} AND a.lat IS NOT NULL AND a.lon IS NOT NULL AND abs(random()) % ${mod} = 0
 			 LIMIT ${CAP}`
 			)
 			.all() as Row[]
 
 	const rows = [
-		...sample("source = 'overture:NAD'", NAD_MOD),
-		...sample("source LIKE 'overture:OpenAddresses%'", OA_MOD),
+		...sample("s.name IN ('usgov-nad', 'overture:NAD')", NAD_MOD),
+		...sample("s.name LIKE 'openaddresses:%' OR s.name LIKE 'overture:OpenAddresses%'", OA_MOD),
 	]
 
 	const counts = new Map<string, number>()

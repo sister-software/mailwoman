@@ -76,7 +76,7 @@ describe("generate-cli-reference", () => {
 
 			**Arguments**
 
-			- \`[bundle...]\` (optional) — Bundle name(s) to pull: places, poi, fr, us (omit on a terminal for interactive selection)
+			- \`[bundle...]\` (optional) — Bundle name(s) to pull: places, poi, us (omit on a terminal for interactive selection)
 
 			| Flag          | Type     | Default | Description                                                                                                                                                                                                                                       |
 			| ------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

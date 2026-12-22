@@ -3,15 +3,20 @@
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { makeDirectories } from "@mailwoman/core/fs/writers"
-import { LayerFreshnessPolicy, LayerTier, writeLayerManifest, type LayerManifest } from "@mailwoman/core/layers"
-import { AddressPointSqliteLookup } from "@mailwoman/resolver-wof-sqlite"
-import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
-import { createAddressPointTable, type AddressPointDatabase } from "@mailwoman/resolver-wof-sqlite/address/point/schema"
 import {
-	createSpineAddressPointTables,
+	createLayerManifestTable,
+	LayerFreshnessPolicy,
+	LayerTier,
+	writeLayerManifest,
+	type LayerManifest,
+	type layerschemadatabase,
+} from "@mailwoman/core/layers"
+import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
+import {
 	ADDRESS_POINT_H3_RESOLUTION,
-	type SpineAddressPointDatabase,
-} from "@mailwoman/resolver-wof-sqlite/address/point/spine-schema"
+	type AddressLookupDatabase,
+	createAddressScopedKeyTable,
+} from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
 import { AddressNameForm, type AddressRecord } from "@mailwoman/resolver-wof-sqlite/address/record"
 import {
 	canonicalizeRouteKey,
@@ -50,17 +55,78 @@ const MANIFEST: LayerManifest = {
 }
 
 /**
- * A data root holding one New Zealand extract with {@link MANIFEST} and no rows.
+ * A data root holding one New Zealand keyed extract with {@link MANIFEST} and no rows.
  */
 async function dataRootWithExtract(directory: Awaited<ReturnType<typeof temporaryDirectory>>): Promise<void> {
-	const root = osmDatabaseRoot(directory.path)
+	const dir = osmDatabaseRoot(directory.path)("address", "nz")
 
-	await makeDirectories(root)
+	await makeDirectories(dir)
 
-	using db = new DatabaseClient<SpineAddressPointDatabase>(root("address-points-nz-nz.db").toString())
+	using db = new DatabaseClient<AddressLookupDatabase & layerschemadatabase>(dir("lookup.db").toString())
 
-	await createSpineAddressPointTables(db)
+	await createAddressScopedKeyTable(db, "key_postcode")
+	await createLayerManifestTable(db)
 	await writeLayerManifest(db, MANIFEST)
+}
+
+async function seedCountryExtract(
+	directory: Awaited<ReturnType<typeof temporaryDirectory>>,
+	country: string,
+	row: { street_raw: string; number: string; postcode: string; locality: string; lat: number; lon: number }
+): Promise<void> {
+	const keyedDir = osmDatabaseRoot(directory.path)("address", country)
+	const locale = streetLocaleForCountry(country)
+	const streetKey = normalizeStreetForKeyLocale(row.street_raw, locale)
+
+	await makeDirectories(keyedDir)
+
+	const record: AddressRecord = {
+		source: `openstreetmap:${country}`,
+		sourceRecordID: `node/${country}/1`,
+		country: country.toUpperCase(),
+		subdivision: null,
+		number: row.number,
+		unit: null,
+		streetRaw: row.street_raw,
+		streetKey,
+		routeKey: canonicalizeRouteKey(streetKey),
+		postcode: row.postcode,
+		names: [
+			{
+				level: "locality",
+				form: AddressNameForm.Written,
+				value: row.locality,
+				key: normalizeLocalityForKey(row.locality),
+			},
+		],
+		adminCode: null,
+		lat: row.lat,
+		lon: row.lon,
+		placement: "rooftop",
+		authority: null,
+	}
+
+	await buildAddressLayer({
+		records: (async function* () {
+			yield record
+		})(),
+		sources: new Map([[`openstreetmap:${country}`, { license: OSM_LICENSE, authority: null }]]),
+		manifest: {
+			name: `osm-address-points-${country}-${country}`,
+			version: "2026-12-01",
+			tier: LayerTier.BuildLocal,
+			license: OSM_LICENSE,
+			attribution: OSM_ATTRIBUTION,
+			source: `openstreetmap:${country}`,
+			sourceVintage: "2026-12-01",
+			buildCmd: "vitest",
+			buildSHA: "0000000",
+			freshnessPolicy: LayerFreshnessPolicy.Sealed,
+			createdAt: "2026-12-01T00:00:00Z",
+		},
+		lookupPath: keyedDir("lookup.db"),
+		detailPath: keyedDir("detail.db"),
+	})
 }
 
 describe("OSMRegionDatabaseProvider admission", () => {
@@ -92,7 +158,7 @@ describe("OSMRegionDatabaseProvider admission", () => {
 					throw new Error(`refused ${manifest.license} at ${path}`)
 				},
 			})
-		).rejects.toThrow(/refused ODbL-1\.0 at .*address-points-nz-nz\.db/)
+		).rejects.toThrow(/refused ODbL-1\.0 at .*address\/nz\/lookup\.db/)
 	})
 
 	it("lists an extract without a layer_manifest table as unread and attaches the others", async () => {
@@ -100,13 +166,15 @@ describe("OSMRegionDatabaseProvider admission", () => {
 
 		await dataRootWithExtract(directory)
 
-		const unmanifested = osmDatabaseRoot(directory.path)("address-points-fr-fr.db").toString()
+		const frDir = osmDatabaseRoot(directory.path)("address", "fr")
+		const unmanifested = frDir("lookup.db").toString()
 
-		// The table layout of an extract built before the layer interface, with no `layer_manifest`.
+		await makeDirectories(frDir)
+
 		{
-			using db = new DatabaseClient<AddressPointDatabase>(unmanifested)
+			using db = new DatabaseClient<AddressLookupDatabase>(unmanifested)
 
-			await createAddressPointTable(db)
+			await createAddressScopedKeyTable(db, "key_postcode")
 		}
 
 		const admitted: string[] = []
@@ -165,78 +233,19 @@ describe("OSMRegionDatabaseProvider admission", () => {
 		expect(provider.layerDatabases("lu")).toHaveLength(1)
 	})
 
-	it("discovers keyed db/osm/address/<cc>/lookup.db extracts, prefers them over flat extracts, and enforces admit", async () => {
+	it("discovers keyed db/osm/address/<cc>/lookup.db extracts and enforces admit", async () => {
 		await using directory = await temporaryDirectory("mw-osm-keyed-")
 
-		// Seed a legacy flat extract at a different coordinate to verify precedence.
 		await seedCountryExtract(directory, "de", {
 			street_raw: "Schmitzweg",
 			number: "109",
 			postcode: "13437",
 			locality: "Berlin",
-			lat: 52.5,
-			lon: 13.3,
+			lat: 52.5852,
+			lon: 13.33845,
 		})
 
 		const keyedDir = osmDatabaseRoot(directory.path)("address", "de")
-
-		await makeDirectories(keyedDir)
-
-		const streetKey = normalizeStreetForKeyLocale("Schmitzweg", streetLocaleForCountry("DE"))
-
-		const records: AddressRecord[] = [
-			{
-				source: "openstreetmap:de",
-				sourceRecordID: "node/1",
-				country: "DE",
-				subdivision: null,
-				number: "109",
-				unit: null,
-				streetRaw: "Schmitzweg",
-				streetKey,
-				routeKey: canonicalizeRouteKey(streetKey),
-				postcode: "13437",
-				names: [
-					{
-						level: "locality",
-						form: AddressNameForm.Written,
-						value: "Berlin",
-						key: normalizeLocalityForKey("Berlin"),
-					},
-				],
-				adminCode: null,
-				lat: 52.5852,
-				lon: 13.33845,
-				placement: "rooftop",
-				authority: null,
-			},
-		]
-
-		async function* stream(items: readonly AddressRecord[]): AsyncGenerator<AddressRecord> {
-			for (const item of items) {
-				yield item
-			}
-		}
-
-		await buildAddressLayer({
-			records: stream(records),
-			sources: new Map([["openstreetmap:de", { license: OSM_LICENSE, authority: null }]]),
-			manifest: {
-				name: "osm-address-points-de-de",
-				version: "2026-10-26",
-				tier: LayerTier.BuildLocal,
-				license: OSM_LICENSE,
-				attribution: OSM_ATTRIBUTION,
-				source: "openstreetmap:de",
-				sourceVintage: "2026-10-26",
-				buildCmd: "vitest",
-				buildSHA: "0000000",
-				freshnessPolicy: LayerFreshnessPolicy.Sealed,
-				createdAt: "2026-10-26T00:00:00Z",
-			},
-			lookupPath: keyedDir("lookup.db"),
-			detailPath: keyedDir("detail.db"),
-		})
 
 		// Admission refusal applies to keyed lookup.db manifests.
 		await expect(
@@ -265,41 +274,6 @@ describe("OSMRegionDatabaseProvider admission", () => {
 		])
 	})
 })
-
-async function seedCountryExtract(
-	directory: Awaited<ReturnType<typeof temporaryDirectory>>,
-	country: string,
-	row: { street_raw: string; number: string; postcode: string; locality: string; lat: number; lon: number }
-): Promise<void> {
-	const root = osmDatabaseRoot(directory.path)
-	const locale = streetLocaleForCountry(country)
-	const streetNorm = normalizeStreetForKeyLocale(row.street_raw, locale)
-
-	await makeDirectories(root)
-
-	using db = new DatabaseClient<AddressPointDatabase>(root(`address-points-${country}-${country}.db`).toString())
-
-	await createAddressPointTable(db)
-
-	await db
-		.insertInto("address_point")
-		.values({
-			street_norm: streetNorm,
-			street_key: canonicalizeRouteKey(streetNorm),
-			street_raw: row.street_raw,
-			number: row.number,
-			unit: null,
-			postcode: row.postcode,
-			locality_norm: normalizeLocalityForKey(row.locality),
-			lat: row.lat,
-			lon: row.lon,
-			source: `openstreetmap:${country}`,
-			release: "2026-12-01",
-			admin_code: null,
-			certified: null,
-		})
-		.execute()
-}
 
 describe("OSMRegionDatabaseProvider LRU handle cap", () => {
 	it("defaults to 16 open files at 8 MiB (8192 KiB) page cache each", () => {
@@ -337,61 +311,56 @@ describe("OSMRegionDatabaseProvider LRU handle cap", () => {
 			lon: 13.3888,
 		})
 
-		const disposeSpy = vi.spyOn(AddressPointSqliteLookup.prototype, Symbol.dispose)
+		using provider = await OSMRegionDatabaseProvider.create(directory.path, { maxOpenFiles: 2, cacheSizeKiB: 8192 })
 
-		try {
-			using provider = await OSMRegionDatabaseProvider.create(directory.path, { maxOpenFiles: 2, cacheSizeKiB: 8192 })
+		expect(provider.openFileCount).toBe(0)
 
-			expect(provider.openFileCount).toBe(0)
+		// A country without an extract on disk consumes zero LRU slots.
+		expect(provider.for("gb")).toEqual({})
+		expect(provider.openFileCount).toBe(0)
 
-			// A country without an extract on disk consumes zero LRU slots.
-			expect(provider.for("gb")).toEqual({})
-			expect(provider.openFileCount).toBe(0)
+		const nzFirst = provider.for("nz").addressPoints
+		const frFirst = provider.for("fr").addressPoints
 
-			const nzFirst = provider.for("nz").addressPoints
-			const frFirst = provider.for("fr").addressPoints
+		expect(nzFirst).toBeDefined()
+		expect(frFirst).toBeDefined()
+		expect(provider.openFileCount).toBe(2)
 
-			expect(nzFirst).toBeDefined()
-			expect(frFirst).toBeDefined()
-			expect(provider.openFileCount).toBe(2)
+		const frDisposeSpy = vi.spyOn(frFirst!, Symbol.dispose)
+		const frHitBefore = await frFirst!.find({ street: "Rue de Rivoli", number: "10", postcode: "75004", bbox: null })
 
-			const frHitBefore = await frFirst!.find({ street: "Rue de Rivoli", number: "10", postcode: "75004", bbox: null })
+		expect(frHitBefore?.lat).toBeCloseTo(48.8556, 4)
 
-			expect(frHitBefore?.lat).toBeCloseTo(48.8556, 4)
+		// Refresh NZ so FR becomes the least recently used handle.
+		expect(provider.for("nz").addressPoints).toBe(nzFirst)
+		expect(frDisposeSpy).toHaveBeenCalledTimes(0)
 
-			// Refresh NZ so FR becomes the least recently used handle.
-			expect(provider.for("nz").addressPoints).toBe(nzFirst)
-			expect(disposeSpy).toHaveBeenCalledTimes(0)
+		// A third country exceeds maxOpenFiles=2 and evicts FR synchronously.
+		const deFirst = provider.for("de").addressPoints
 
-			// A third country exceeds maxOpenFiles=2 and evicts FR synchronously.
-			const deFirst = provider.for("de").addressPoints
+		expect(deFirst).toBeDefined()
+		expect(provider.openFileCount).toBe(2)
+		expect(frDisposeSpy).toHaveBeenCalledTimes(1)
+		expect(provider.for("nz").addressPoints).toBe(nzFirst)
 
-			expect(deFirst).toBeDefined()
-			expect(provider.openFileCount).toBe(2)
-			expect(disposeSpy).toHaveBeenCalledTimes(1)
-			expect(disposeSpy.mock.instances[0]).toBe(frFirst)
-			expect(provider.for("nz").addressPoints).toBe(nzFirst)
+		const deDisposeSpy = vi.spyOn(deFirst!, Symbol.dispose)
 
-			// A fresh lookup for FR evicts DE and returns the same address-point row.
-			const frReopened = provider.for("fr").addressPoints
+		// A fresh lookup for FR evicts DE and returns the same address-point row.
+		const frReopened = provider.for("fr").addressPoints
 
-			expect(frReopened).toBeDefined()
-			expect(frReopened).not.toBe(frFirst)
-			expect(provider.openFileCount).toBe(2)
-			expect(disposeSpy).toHaveBeenCalledTimes(2)
-			expect(disposeSpy.mock.instances[1]).toBe(deFirst)
+		expect(frReopened).toBeDefined()
+		expect(frReopened).not.toBe(frFirst)
+		expect(provider.openFileCount).toBe(2)
+		expect(deDisposeSpy).toHaveBeenCalledTimes(1)
 
-			const frHitAfter = await frReopened!.find({
-				street: "Rue de Rivoli",
-				number: "10",
-				postcode: "75004",
-				bbox: null,
-			})
+		const frHitAfter = await frReopened!.find({
+			street: "Rue de Rivoli",
+			number: "10",
+			postcode: "75004",
+			bbox: null,
+		})
 
-			expect(frHitAfter).toEqual(frHitBefore)
-		} finally {
-			disposeSpy.mockRestore()
-		}
+		expect(frHitAfter).toEqual(frHitBefore)
 	})
 
 	it("rejects non-positive or non-integer maxOpenFiles and cacheSizeKiB options", async () => {

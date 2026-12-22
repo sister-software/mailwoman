@@ -6,14 +6,32 @@
  *   It groups address-point rows by street.
  */
 
-import type { Kysely } from "kysely"
+import type { DatabaseClient } from "@mailwoman/sqlite/client"
+import { type Kysely, sql } from "kysely"
 
-import {
-	populateStreetScopeIndex,
-	type StreetScopeIndexHandle,
-	type StreetScopeIndexTable,
-} from "#address/point/schema"
-import type { NameKey, StreetKey, StreetLocale } from "#labels/street/normalize"
+import { addressPostcodeKey } from "#address/keys/postcode"
+import { canonicalStreetKey } from "#labels/street/canonical"
+import { type NameKey, type StreetKey, streetKeyRulesOf, type StreetLocale } from "#labels/street/normalize"
+
+/**
+ * Compact `WITHOUT ROWID` scope-to-street index for `canonical-alias` and scoped `fuzzy-edit1` lookup.
+ *
+ * Clustered on `(scope_kind, scope, street_canon, street_norm)` so a canonical alias probe is
+ * one B-tree seek and a scoped 1-edit scan reads contiguous pages for one postcode or locality.
+ */
+export interface StreetScopeIndexTable {
+	scope_kind: "postcode" | "locality"
+	scope: string
+	street_canon: string
+	street_norm: StreetKey
+}
+
+/**
+ * The subset of a `DatabaseClient` needed to create and populate `street_scope_index`.
+ */
+export type StreetScopeIndexHandle = Pick<DatabaseClient<StreetCentroidDatabase>, "schema" | "exec" | "prepare">
+
+const DEFAULT_SCOPE_INDEX_BATCH_SIZE = 100_000
 
 /**
  * One row per street, postcode and commune.
@@ -155,17 +173,130 @@ export async function createStreetCentroidIndexes(db: Kysely<StreetCentroidDatab
 }
 
 /**
+ * Creates the empty `street_scope_index` `WITHOUT ROWID` table.
+ */
+export async function createStreetScopeIndexTable(db: Pick<Kysely<StreetCentroidDatabase>, "schema">): Promise<void> {
+	await db.schema
+		.createTable("street_scope_index")
+		.addColumn("scope_kind", "text", (c) => c.notNull())
+		.addColumn("scope", "text", (c) => c.notNull())
+		.addColumn("street_canon", "text", (c) => c.notNull())
+		.addColumn("street_norm", "text", (c) => c.notNull())
+		.addPrimaryKeyConstraint("street_scope_index_pk", ["scope_kind", "scope", "street_canon", "street_norm"])
+		.modifyEnd(sql`without rowid`)
+		.execute()
+}
+
+function streamScopeRows(params: {
+	db: StreetScopeIndexHandle
+	selectSQL: string
+	scopeKind: "postcode" | "locality"
+	streetLocale: StreetLocale
+	batchSize: number
+	formatScope: (raw: unknown) => string
+}): void {
+	const { db, selectSQL, scopeKind, streetLocale, batchSize, formatScope } = params
+	const select = db.prepare(selectSQL)
+
+	const insert = db.prepare(
+		"INSERT OR IGNORE INTO street_scope_index (scope_kind, scope, street_canon, street_norm) VALUES (?, ?, ?, ?)"
+	)
+
+	let inTransaction = false
+	let inBatch = 0
+
+	try {
+		db.exec("BEGIN")
+		inTransaction = true
+
+		for (const row of select.iterate()) {
+			const scope = formatScope(row["scope_raw"])
+
+			if (!scope) continue
+
+			const streetRaw = typeof row["street_raw"] === "string" ? row["street_raw"] : ""
+
+			if (!streetRaw) continue
+
+			const canon = canonicalStreetKey(streetRaw, streetLocale).key
+
+			if (!canon) continue
+
+			const streetNorm = typeof row["street_norm"] === "string" ? row["street_norm"] : ""
+
+			if (!streetNorm) continue
+
+			insert.run(scopeKind, scope, canon, streetNorm)
+
+			inBatch++
+
+			if (inBatch >= batchSize) {
+				db.exec("COMMIT")
+				inTransaction = false
+				db.exec("BEGIN")
+				inTransaction = true
+				inBatch = 0
+			}
+		}
+
+		db.exec("COMMIT")
+		inTransaction = false
+	} catch (error) {
+		if (inTransaction) {
+			db.exec("ROLLBACK")
+		}
+
+		throw error
+	}
+}
+
+/**
  * Creates and populates `street_scope_index` from `street_centroid`, keying postcode
  * scopes with `addressPostcodeKey` and locality scopes from `locality_base`.
  */
 export async function createStreetCentroidScopeIndex(
 	db: StreetScopeIndexHandle,
 	streetLocale: StreetLocale,
-	options?: { country?: string }
+	options?: { country?: string; batchSize?: number }
 ): Promise<void> {
-	await populateStreetScopeIndex(db, streetLocale, {
-		sourceTable: "street_centroid",
-		localityColumn: "locality_base",
-		...options,
+	const batchSize = options?.batchSize ?? DEFAULT_SCOPE_INDEX_BATCH_SIZE
+
+	if (!Number.isInteger(batchSize) || batchSize < 1) {
+		throw new RangeError(`createStreetCentroidScopeIndex: batchSize must be a positive integer, got ${batchSize}`)
+	}
+
+	await createStreetScopeIndexTable(db)
+
+	const rules = streetKeyRulesOf(streetLocale)
+	const country = options?.country
+
+	streamScopeRows({
+		db,
+		selectSQL: `
+			SELECT DISTINCT postcode AS scope_raw, street_raw, street_norm
+			FROM street_centroid
+			WHERE postcode IS NOT NULL AND postcode != ''
+		`,
+		scopeKind: "postcode",
+		streetLocale,
+		batchSize,
+		formatScope: (raw) => {
+			if (typeof raw !== "string") return ""
+
+			return (country ? addressPostcodeKey(country, raw) : rules.postcodeKey(raw)) ?? ""
+		},
+	})
+
+	streamScopeRows({
+		db,
+		selectSQL: `
+			SELECT DISTINCT locality_base AS scope_raw, street_raw, street_norm
+			FROM street_centroid
+			WHERE locality_base IS NOT NULL AND locality_base != ''
+		`,
+		scopeKind: "locality",
+		streetLocale,
+		batchSize,
+		formatScope: (raw) => (typeof raw === "string" ? raw : ""),
 	})
 }

@@ -64,20 +64,7 @@ export { SQLiteStreetNameLookup, type SQLiteStreetNameLookupOpts } from "#labels
 
 export { type GeonamesIngestProgress, ingestGeonamesAliases, purgeGeonamesAliasRange } from "#geonames/aliases"
 
-export {
-	ADDRESS_POINT_COLUMNS,
-	createAddressPointIndexes,
-	createAddressPointTable,
-	createStreetScopeIndex,
-	createStreetScopeIndexTable,
-} from "#address/point/schema"
-
-export type {
-	AddressPointDatabase,
-	AddressPointTable,
-	StreetScopeIndexHandle,
-	StreetScopeIndexTable,
-} from "#address/point/schema"
+export { ADDRESS_POINT_H3_RESOLUTION } from "#address/keys/schema"
 
 export type { PostalCityAliasDatabase, PostalCityAliasTable } from "#labels/locality/postal-city/alias/schema"
 
@@ -153,7 +140,6 @@ export {
 	type WOFReverseGeocoderOpts,
 } from "#lookup/reverse"
 
-export { AddressPointSqliteLookup } from "#address/point"
 export { isAddressLayerLookupDatabase, openAddressLayerLookup } from "#address/keys/open"
 export { readLatestAddressLayerManifest, readLatestAddressLayerManifests } from "#address/keys/layout"
 
@@ -162,9 +148,16 @@ export {
 	createStreetCentroidIndexes,
 	createStreetCentroidScopeIndex,
 	createStreetCentroidTable,
+	createStreetScopeIndexTable,
 } from "#labels/street/centroid/schema"
 
-export type { StreetCentroidDatabase, StreetCentroidTable } from "#labels/street/centroid/schema"
+export type {
+	StreetCentroidDatabase,
+	StreetCentroidTable,
+	StreetScopeIndexHandle,
+	StreetScopeIndexTable,
+} from "#labels/street/centroid/schema"
+
 export { StreetCentroidSqliteLookup } from "#labels/street/centroid"
 
 export {
