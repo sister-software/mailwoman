@@ -10,6 +10,7 @@ import { resolvePath } from "path-ts"
 import semver from "semver"
 
 import { bumpReleaseConfigVersion } from "#release-kit/release/config-version"
+import { bumpMCPServerVersion } from "#release-kit/release/mcp-server-version"
 import { bumpPublicCodeVersion } from "#release-kit/release/publiccode-version"
 import { releaseWorkspaces } from "#release-kit/release/stage"
 
@@ -41,7 +42,7 @@ export interface PrepareReleaseVersionReport {
 
 	/**
 	 * The number of versioned files written, counting the root, each release workspace,
-	 * `release.config.json` and `publiccode.yml`; zero under `checkOnly`.
+	 * `release.config.json`, `publiccode.yml`, and `packages/mcp/server.json`; zero under `checkOnly`.
 	 */
 	filesWritten: number
 }
@@ -51,8 +52,8 @@ function fail(message: string): never {
 }
 
 /**
- * Bumps the root manifest, every release workspace manifest, `release.config.json`
- * and `publiccode.yml` to one target version, and sets `publiccode.yml`'s release date.
+ * Bumps the root manifest, every release workspace manifest, `release.config.json`, `publiccode.yml`,
+ * and `packages/mcp/server.json` to one target version, and sets `publiccode.yml`'s release date.
  *
  * @throws When the target isn't greater than the current version, or when any of
  * those files already disagree on the current version.
@@ -138,6 +139,15 @@ export async function prepareReleaseVersion(
 		options.releaseDate ?? isoDate()
 	)
 
+	const mcpServerPath = resolvePath(repoRoot, "packages/mcp/server.json")
+
+	// Computed before any write, so a drifted or unparseable MCP registry manifest refuses the whole bump.
+	const mcpServerText = bumpMCPServerVersion(
+		await readLocalTextFile(mcpServerPath),
+		rootManifest.version,
+		targetVersion
+	)
+
 	let filesWritten = 0
 
 	if (!options.checkOnly) {
@@ -152,11 +162,12 @@ export async function prepareReleaseVersion(
 		)
 
 		await writeLocalTextFile(publicCodeText, publicCodePath)
+		await writeLocalTextFile(mcpServerText, mcpServerPath)
 
-		filesWritten = parsed.length + 2
+		filesWritten = parsed.length + 3
 
 		log(
-			`bumped ${filesWritten} versioned files (root + ${workspaces.length} workspaces + release.config.json + publiccode.yml) to ${targetVersion}`
+			`bumped ${filesWritten} versioned files (root + ${workspaces.length} workspaces + release.config.json + publiccode.yml + packages/mcp/server.json) to ${targetVersion}`
 		)
 	}
 
