@@ -111,8 +111,8 @@ describe("databaseContentDigest", () => {
 			db.exec("CREATE TABLE t (id INTEGER PRIMARY KEY, v)")
 		}
 
-		integer.prepare("INSERT INTO t VALUES (9007199254740993, 1)").run()
-		real.prepare("INSERT INTO t VALUES (9007199254740993, 1.0)").run()
+		integer.exec("INSERT INTO t VALUES (9007199254740993, 1)")
+		real.exec("INSERT INTO t VALUES (9007199254740993, 1.0)")
 
 		expect(databaseContentDigest(real).root).not.toBe(databaseContentDigest(integer).root)
 		expect(Object.keys(databaseContentDigest(integer).tables)).toEqual(["t"])
