@@ -128,4 +128,25 @@ describe.skipIf(!present)("Node↔browser candidate parity over the real artifac
 			}
 		}
 	})
+
+	test("scoped locality qualifier recovery matches identically across Node and browser/Worker", async () => {
+		const cases = [
+			{ text: "Chemnitz Sachs", placetype: "locality" as const, country: "DE" },
+			{ text: "Borna b Leipzig", placetype: "locality" as const, country: "DE" },
+			{ text: "Borsdorf a d Parthe", placetype: "locality" as const, country: "DE" },
+			{ text: "Valle de Egüés / Eguesibar", placetype: "locality" as const, country: "ES", parentID: 85_682_795 },
+			{ text: "Mutilva / Mutiloa", placetype: "locality" as const, country: "ES", parentID: 85_682_795 },
+		]
+
+		for (const query of cases) {
+			const nodeHits = await node!.findPlace({ ...query, limit: 5 })
+			const browserHits = await browser!.findPlace({ ...query, limit: 5 })
+
+			expect(browserHits, query.text).toHaveLength(nodeHits.length)
+
+			if (nodeHits.length) {
+				expect(Number(browserHits[0]?.id), query.text).toBe(Number(nodeHits[0]?.id))
+			}
+		}
+	})
 })

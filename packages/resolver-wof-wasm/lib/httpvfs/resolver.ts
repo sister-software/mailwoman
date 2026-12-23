@@ -18,20 +18,22 @@ import {
 	CANDIDATE_KEY_FOLD_TABLE,
 	composeCandidateKeyFold,
 } from "@mailwoman/resolver-wof-sqlite/candidate/key-fold/apply"
+import {
+	prepareStructuredRetries,
+	runStructuredRetriesAsync,
+} from "@mailwoman/resolver-wof-sqlite/candidate/lookup/qualifier-retry"
 import type { CandidateTable } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import {
 	CANDIDATE_SKEL_MAX_MATCHED_KEYS,
 	CANDIDATE_SKEL_TABLE,
 	candidateSkelKey,
 } from "@mailwoman/resolver-wof-sqlite/candidate/skel/keys"
-import {
-	type NameKey,
-	normalizeLocalityForKey,
-	stripLocalityQualifier,
-} from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
+import { REGION_CLASS_PLACETYPES, regionQualifierProbeKeys } from "@mailwoman/resolver-wof-sqlite/labels/region"
+import { type NameKey, normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import {
 	rankByPrimaryPreference,
 	type RankedRow,
+	regionAliasMargin,
 	RERANK_FETCH,
 } from "@mailwoman/resolver-wof-sqlite/ranking/primary-preference"
 import { applyProximityRerank } from "@mailwoman/resolver-wof-sqlite/ranking/proximity-rerank"
@@ -45,6 +47,7 @@ type CandidateProbeRow = Pick<
 	| "spr_id"
 	| "name"
 	| "country_id"
+	| "region_id"
 	| "placetype_id"
 	| "latitude"
 	| "longitude"
@@ -54,12 +57,12 @@ type CandidateProbeRow = Pick<
 	| "max_lon"
 	| "neg_rank"
 > &
-	Partial<Pick<CandidateTable, "population" | "is_primary" | "importance" | "name_role">>
+	Partial<Pick<CandidateTable, "population" | "is_primary" | "importance" | "name_role" | "name_script">>
 
 const CANDIDATE_PROBE_COLUMNS =
-	"spr_id, name, country_id, placetype_id, latitude, longitude, min_lat, min_lon, max_lat, max_lon, neg_rank"
+	"spr_id, name, country_id, region_id, placetype_id, latitude, longitude, min_lat, min_lon, max_lat, max_lon, neg_rank"
 
-const OPTIONAL_CANDIDATE_COLUMNS = ["population", "is_primary", "importance", "name_role"] as const
+const OPTIONAL_CANDIDATE_COLUMNS = ["population", "is_primary", "importance", "name_role", "name_script"] as const
 
 const DEL1_MAX_MATCHED_KEYS = 128
 
@@ -130,9 +133,14 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 		return composeCandidateKeyFold(rows.map((row) => String(row.fold)))
 	})
 
-	readonly #optionalColumns = memoizeResettable(async (): Promise<string> => {
+	readonly #optionalColumnSet = memoizeResettable(async (): Promise<ReadonlySet<string>> => {
 		const rows = await this.#database.query<{ name: string }>("SELECT name FROM pragma_table_info('candidate')")
-		const present = new Set(rows.map((row) => row.name))
+
+		return new Set(rows.map((row) => row.name))
+	})
+
+	readonly #optionalColumns = memoizeResettable(async (): Promise<string> => {
+		const present = await this.#optionalColumnSet()
 
 		return OPTIONAL_CANDIDATE_COLUMNS.filter((column) => present.has(column))
 			.map((column) => `, ${column}`)
@@ -270,6 +278,148 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 			.map((entry) => entry.nk)
 	}
 
+	async #ancestorIDsOf(sprID: number): Promise<Set<number>> {
+		const ids = new Set<number>()
+
+		if (!(await this.#candidateAncestorPresent())) return ids
+
+		const rows = await this.#database.query<{ parent_spr_id: number }>(
+			"SELECT parent_spr_id FROM candidate_ancestor WHERE spr_id = ?",
+			[sprID]
+		)
+
+		for (const row of rows) {
+			ids.add(Number(row.parent_spr_id))
+		}
+
+		return ids
+	}
+
+	async #regionIDsOfPlace(placeID: number, regionPlacetypeID: number | undefined): Promise<Set<number>> {
+		const ids = new Set<number>()
+
+		if (typeof regionPlacetypeID !== "number") return ids
+
+		if (await this.#candidateAncestorPresent()) {
+			const rows = await this.#database.query<{ parent_spr_id: number }>(
+				"SELECT parent_spr_id FROM candidate_ancestor WHERE spr_id = ? AND parent_placetype_id = ?",
+				[placeID, regionPlacetypeID]
+			)
+
+			for (const row of rows) {
+				ids.add(Number(row.parent_spr_id))
+			}
+		}
+
+		if (!ids.size) {
+			const [selfRow] = await this.#database.query<{ placetype_id: number }>(
+				"SELECT placetype_id FROM candidate WHERE spr_id = ? ORDER BY is_primary DESC LIMIT 1",
+				[placeID]
+			)
+
+			if (selfRow && Number(selfRow.placetype_id) === regionPlacetypeID) {
+				ids.add(placeID)
+			}
+		}
+
+		return ids
+	}
+
+	async #qualifierRegionIDs(
+		qualifier: string,
+		country: string | null,
+		placetypeToID: ReadonlyMap<string, number>,
+		queryKeyFold: (key: NameKey) => NameKey
+	): Promise<Set<number>> {
+		const ids = new Set<number>()
+
+		const bandIDs = [...REGION_CLASS_PLACETYPES, "country"]
+			.map((placetype) => placetypeToID.get(placetype))
+			.filter((id): id is number => typeof id === "number")
+
+		if (!bandIDs.length) return ids
+
+		const placeholders = bandIDs.map(() => "?").join(", ")
+
+		for (const key of regionQualifierProbeKeys(qualifier, country)) {
+			if (!key) continue
+
+			const rows = await this.#database.query<{ spr_id: number }>(
+				`SELECT DISTINCT spr_id FROM candidate WHERE name_key = ? AND placetype_id IN (${placeholders}) LIMIT 8`,
+				[queryKeyFold(key as NameKey), ...bandIDs]
+			)
+
+			for (const row of rows) {
+				ids.add(Number(row.spr_id))
+			}
+		}
+
+		return ids
+	}
+
+	async #rowContainedInIDs(row: CandidateProbeRow, containerIDs: ReadonlySet<number>): Promise<boolean> {
+		const sprID = Number(row.spr_id)
+
+		if (containerIDs.has(sprID)) return true
+
+		if (row.region_id > 0 && containerIDs.has(Number(row.region_id))) return true
+
+		const ancestors = await this.#ancestorIDsOf(sprID)
+
+		for (const id of containerIDs) {
+			if (ancestors.has(id)) return true
+		}
+
+		return false
+	}
+
+	async #qualifierPlaceCoordinates(
+		placeQualifier: string,
+		countryID: number | undefined,
+		queryKeyFold: (key: NameKey) => NameKey
+	): Promise<{ lat: number; lon: number } | null> {
+		const key = queryKeyFold(normalizeLocalityForKey(placeQualifier))
+
+		if (!key) return null
+
+		const [row] =
+			typeof countryID === "number"
+				? await this.#database.query<{ latitude: number; longitude: number }>(
+						"SELECT latitude, longitude FROM candidate WHERE name_key = ? AND country_id = ? AND is_primary = 1 ORDER BY neg_rank ASC LIMIT 1",
+						[key, countryID]
+					)
+				: await this.#database.query<{ latitude: number; longitude: number }>(
+						"SELECT latitude, longitude FROM candidate WHERE name_key = ? AND is_primary = 1 ORDER BY neg_rank ASC LIMIT 1",
+						[key]
+					)
+
+		if (!row || (row.latitude === 0 && row.longitude === 0)) return null
+
+		return { lat: Number(row.latitude), lon: Number(row.longitude) }
+	}
+
+	async #filterContainedByQualifierName(
+		rows: Array<RankedRow<CandidateProbeRow>>,
+		qualifier: string,
+		country: string | null,
+		placetypeToID: ReadonlyMap<string, number>,
+		queryKeyFold: (key: NameKey) => NameKey
+	): Promise<Array<RankedRow<CandidateProbeRow>>> {
+		const ids = await this.#qualifierRegionIDs(qualifier, country, placetypeToID, queryKeyFold)
+
+		if (!ids.size) return rows
+
+		const contained: Array<RankedRow<CandidateProbeRow>> = []
+
+		for (const row of rows) {
+			if (await this.#rowContainedInIDs(row, ids)) {
+				contained.push(row)
+			}
+		}
+
+		return contained.length ? contained : rows
+	}
+
 	async findPlace(query: Parameters<MailwomanLookupLike["findPlace"]>[0]) {
 		let text = (query.text ?? "").trim()
 
@@ -289,6 +439,17 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 		const nameKey = queryKeyFold(normalizeLocalityForKey(text))
 
 		if (!nameKey) return []
+
+		const effectiveCountry = query.country?.toUpperCase() ?? null
+
+		const preparedRetries = prepareStructuredRetries(
+			text,
+			nameKey,
+			wantsPostcode,
+			effectiveCountry,
+			query.parentQualifierID,
+			queryKeyFold
+		)
 
 		const wantsLocality =
 			requestedPlacetypes.length === 0 || expandPlacetypeFilter(requestedPlacetypes).includes("locality")
@@ -317,14 +478,18 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 		}
 
 		const limit = Math.max(1, query.limit ?? 10)
-		const { countryToID, idToCountry, placetypeToID, idToPlacetype } = await this.#codeMaps()
+
+		const [{ countryToID, idToCountry, placetypeToID, idToPlacetype }, optionalCols, optionalColSet] =
+			await Promise.all([this.#codeMaps(), this.#optionalColumns(), this.#optionalColumnSet()])
 
 		const filters: Conditions = { sql: [], parameters: [] }
+		let queryCountryID: number | undefined
 
 		if (query.country) {
 			const countryID = countryToID.get(query.country.toUpperCase())
 
 			if (typeof countryID !== "number") return []
+			queryCountryID = countryID
 			filters.sql.push("country_id = ?")
 			filters.parameters.push(countryID)
 		}
@@ -346,34 +511,107 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 			filters.parameters.push(Number(minLat), Number(maxLat), Number(minLon), Number(maxLon))
 		}
 
-		const optionalCols = await this.#optionalColumns()
-		const selectPrefix = `SELECT ${CANDIDATE_PROBE_COLUMNS}${optionalCols} FROM candidate WHERE `
-
-		const probe = async (key: string): Promise<Array<RankedRow<CandidateProbeRow>>> => {
-			const sql = `${selectPrefix}${["name_key = ?", ...filters.sql].join(" AND ")} ORDER BY neg_rank ASC LIMIT ?`
-
-			const fetched = await this.#database.query<CandidateProbeRow>(sql, [
-				key,
-				...filters.parameters,
-				Math.max(limit, RERANK_FETCH),
-			])
-
-			return rankByPrimaryPreference(fetched, limit, undefined, idToPlacetype)
+		if (query.primaryOnly && optionalColSet.has("is_primary")) {
+			filters.sql.push("is_primary = 1")
 		}
 
-		const probeKeys = async (keys: readonly string[]): Promise<Array<RankedRow<CandidateProbeRow>>> => {
+		if (query.excludeNameRoles?.length && optionalColSet.has("name_role")) {
+			filters.sql.push(`(name_role IS NULL OR name_role NOT IN (${query.excludeNameRoles.map(() => "?").join(", ")}))`)
+			filters.parameters.push(...query.excludeNameRoles)
+		}
+
+		if (query.script?.trim() && optionalColSet.has("name_script")) {
+			filters.sql.push("name_script = ?")
+			filters.parameters.push(query.script.trim())
+		}
+
+		const regionParentID = query.parentID || null
+		const parentIDSet = regionParentID !== null ? new Set([regionParentID]) : null
+
+		const parentQualifierRegionIDs =
+			typeof query.parentQualifierID === "number"
+				? await this.#regionIDsOfPlace(query.parentQualifierID, placetypeToID.get("region"))
+				: null
+
+		const statedRegionQualifierIDs = query.regionQualifier?.trim()
+			? await this.#qualifierRegionIDs(query.regionQualifier.trim(), query.country ?? null, placetypeToID, queryKeyFold)
+			: null
+
+		const filterByParentConstraint = async (
+			candidates: Array<RankedRow<CandidateProbeRow>>,
+			activeRegionID: number | null
+		): Promise<Array<RankedRow<CandidateProbeRow>>> => {
+			if (
+				!(regionParentID !== null && activeRegionID === null) &&
+				!parentQualifierRegionIDs?.size &&
+				!statedRegionQualifierIDs?.size
+			) {
+				return candidates
+			}
+
+			const kept: Array<RankedRow<CandidateProbeRow>> = []
+
+			for (const row of candidates) {
+				if (regionParentID !== null && activeRegionID === null && !(await this.#rowContainedInIDs(row, parentIDSet!))) {
+					continue
+				}
+
+				if (parentQualifierRegionIDs?.size) {
+					const rowRegionID = Number(row.region_id)
+
+					if (rowRegionID > 0 && !parentQualifierRegionIDs.has(rowRegionID)) continue
+				}
+
+				if (statedRegionQualifierIDs?.size && !(await this.#rowContainedInIDs(row, statedRegionQualifierIDs))) {
+					continue
+				}
+
+				kept.push(row)
+			}
+
+			return kept
+		}
+
+		const selectPrefix = `SELECT ${CANDIDATE_PROBE_COLUMNS}${optionalCols} FROM candidate WHERE `
+
+		const probe = async (key: string, regionID: number | null): Promise<Array<RankedRow<CandidateProbeRow>>> => {
+			const conds = ["name_key = ?", ...filters.sql]
+			const params: SQLValue[] = [key, ...filters.parameters]
+
+			if (regionID !== null) {
+				conds.push("region_id = ?")
+				params.push(regionID)
+			}
+
+			const sql = `${selectPrefix}${conds.join(" AND ")} ORDER BY neg_rank ASC LIMIT ?`
+
+			const fetched = await this.#database.query<CandidateProbeRow>(sql, [...params, Math.max(limit, RERANK_FETCH)])
+
+			return regionID === null
+				? rankByPrimaryPreference(fetched, limit, undefined, idToPlacetype, true)
+				: rankByPrimaryPreference(fetched, limit, regionAliasMargin, idToPlacetype)
+		}
+
+		const probeKeys = async (
+			keys: readonly string[],
+			regionID: number | null
+		): Promise<Array<RankedRow<CandidateProbeRow>>> => {
 			if (!keys.length) return []
 
-			if (keys.length === 1) return probe(keys[0]!)
+			if (keys.length === 1) return probe(keys[0]!, regionID)
 
 			const placeholders = keys.map(() => "?").join(", ")
-			const sql = `${selectPrefix}${[`name_key IN (${placeholders})`, ...filters.sql].join(" AND ")} ORDER BY neg_rank ASC LIMIT ?`
+			const conds = [`name_key IN (${placeholders})`, ...filters.sql]
+			const params: SQLValue[] = [...keys, ...filters.parameters]
 
-			const fetched = await this.#database.query<CandidateProbeRow>(sql, [
-				...keys,
-				...filters.parameters,
-				Math.max(limit, RERANK_FETCH),
-			])
+			if (regionID !== null) {
+				conds.push("region_id = ?")
+				params.push(regionID)
+			}
+
+			const sql = `${selectPrefix}${conds.join(" AND ")} ORDER BY neg_rank ASC LIMIT ?`
+
+			const fetched = await this.#database.query<CandidateProbeRow>(sql, [...params, Math.max(limit, RERANK_FETCH)])
 
 			const bySPR = new Map<number, CandidateProbeRow>()
 
@@ -386,49 +624,106 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 				}
 			}
 
-			return rankByPrimaryPreference([...bySPR.values()], limit, undefined, idToPlacetype)
+			return regionID === null
+				? rankByPrimaryPreference([...bySPR.values()], limit, undefined, idToPlacetype, true)
+				: rankByPrimaryPreference([...bySPR.values()], limit, regionAliasMargin, idToPlacetype)
 		}
 
-		let rows = await probe(nameKey)
+		let qualifierBiasPoint: { lat: number; lon: number; weight: number } | null = null
 
-		if (!rows.length) {
-			const strippedKey = queryKeyFold(normalizeLocalityForKey(stripLocalityQualifier(text)))
+		const cascade = async (regionID: number | null): Promise<Array<RankedRow<CandidateProbeRow>>> => {
+			let rows = await probe(nameKey, regionID)
 
-			if (strippedKey && strippedKey !== nameKey) {
-				rows = (await probe(strippedKey)).filter((row) => row.is_primary === 1)
-			}
-		}
+			const hasCountryEvidence = Boolean(
+				query.country ||
+				query.bbox ||
+				regionID !== null ||
+				regionParentID !== null ||
+				typeof query.parentQualifierID === "number"
+			)
 
-		// Typo-tolerant and skeleton fallback for true name misses only, skipping postcodes.
-		if (!rows.length && !wantsPostcode) {
-			const [hasDel1, hasSkel] = await Promise.all([this.#del1Present(), this.#skelPresent()])
-
-			if (hasDel1 || hasSkel) {
-				const existing = await this.#database.query<{ found: number }>(
-					"SELECT 1 AS found FROM candidate WHERE name_key = ? LIMIT 1",
-					[nameKey]
+			if (!rows.length && !wantsPostcode) {
+				const retried = await runStructuredRetriesAsync(
+					nameKey,
+					preparedRetries,
+					{
+						regionID,
+						limit,
+						idToPlacetype,
+						primaryOnly: Boolean(query.primaryOnly),
+						hasCountryEvidence,
+					},
+					{
+						probe,
+						filterByParent: filterByParentConstraint,
+						// country-branch: `regionName` is populated only by German regional postal disambiguators.
+						filterByRegionName: (candidates, regionName) =>
+							this.#filterContainedByQualifierName(
+								candidates,
+								regionName,
+								effectiveCountry ?? "DE",
+								placetypeToID,
+								queryKeyFold
+							),
+						filterByPlaceContainer: (candidates, placeQualifier) =>
+							this.#filterContainedByQualifierName(
+								candidates,
+								placeQualifier,
+								effectiveCountry,
+								placetypeToID,
+								queryKeyFold
+							),
+						placeCoordinates: (placeQualifier) =>
+							this.#qualifierPlaceCoordinates(placeQualifier, queryCountryID, queryKeyFold),
+					}
 				)
 
-				if (!existing.length) {
-					const hasCountryEvidence = Boolean(query.country || query.bbox)
+				rows = retried.rows
 
-					if (hasDel1) {
-						const matchedKeys = await this.#del1MatchedNameKeys(nameKey, hasCountryEvidence, queryKeyFold)
+				if (retried.qualifierBiasPoint) {
+					qualifierBiasPoint = retried.qualifierBiasPoint
+				}
+			}
 
-						if (matchedKeys.length) {
-							rows = (await probeKeys(matchedKeys)).map((row) => ({ ...row, fuzzy: true }))
+			// Typo-tolerant and skeleton fallback for true name misses only, skipping postcodes.
+			if (!rows.length && !query.exactOnly && !wantsPostcode) {
+				const [hasDel1, hasSkel] = await Promise.all([this.#del1Present(), this.#skelPresent()])
+
+				if (hasDel1 || hasSkel) {
+					const existing = await this.#database.query<{ found: number }>(
+						"SELECT 1 AS found FROM candidate WHERE name_key = ? LIMIT 1",
+						[nameKey]
+					)
+
+					if (!existing.length) {
+						const fuzzyHasCountryEvidence = Boolean(query.country || query.bbox || regionID !== null)
+
+						if (hasDel1) {
+							const matchedKeys = await this.#del1MatchedNameKeys(nameKey, fuzzyHasCountryEvidence, queryKeyFold)
+
+							if (matchedKeys.length) {
+								rows = (await probeKeys(matchedKeys, regionID)).map((row) => ({ ...row, fuzzy: true }))
+							}
 						}
-					}
 
-					if (!rows.length && hasSkel) {
-						const skelKeys = await this.#skelMatchedNameKeys(nameKey, queryKeyFold)
+						if (!rows.length && hasSkel) {
+							const skelKeys = await this.#skelMatchedNameKeys(nameKey, queryKeyFold)
 
-						if (skelKeys.length) {
-							rows = (await probeKeys(skelKeys)).map((row) => ({ ...row, fuzzy: true }))
+							if (skelKeys.length) {
+								rows = (await probeKeys(skelKeys, regionID)).map((row) => ({ ...row, fuzzy: true }))
+							}
 						}
 					}
 				}
 			}
+
+			return rows
+		}
+
+		let rows = await cascade(regionParentID)
+
+		if (!rows.length && regionParentID !== null) {
+			rows = await cascade(null)
 		}
 
 		const candidates = rows.map((row) => {
@@ -473,6 +768,8 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 
 		if (query.bias && query.bias.length) {
 			applyProximityRerank(candidates, query.bias)
+		} else if (qualifierBiasPoint && candidates.length > 1) {
+			applyProximityRerank(candidates, [qualifierBiasPoint])
 		}
 
 		return candidates

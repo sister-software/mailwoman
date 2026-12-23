@@ -11,6 +11,7 @@ import { AbbreviationToDirectional, US_STREET_SUFFIX_LOOKUP } from "@mailwoman/c
 import type { Tagged } from "type-fest"
 
 import { addressPostcodeKey } from "#address/keys/postcode"
+import { stripLocalityQualifierForCountry } from "#labels/locality/qualifier"
 import { appendTwoTokenDirectionalVariants, INTERIOR_FEATURE_CANONICALS } from "#labels/street/normalize/variants"
 
 /**
@@ -714,52 +715,7 @@ export function stripArrondissement(localityNorm: NameKey): NameKey {
  * The result must be refolded with {@link normalizeLocalityForKey} before probing.
  */
 export function stripLocalityQualifier(locality: string): string {
-	let s = locality.trim()
-
-	if (s.includes("/")) {
-		s = s.split("/")[0]!.trim()
-	}
-
-	const words = [...s.matchAll(/\S+/gu)].map((match) => ({ value: match[0], index: match.index }))
-	let qualifierStart: number | null = null
-
-	for (let index = 1; index < words.length; index++) {
-		const word = words[index]!
-		const first = word.value[0] ?? ""
-		const abbreviated = /[a-zà-ÿ]/iu.test(first) && word.value[1] === "." && word.value.length > 2
-		const oneWordQualifier = ["im", "ob", "bei", "unter", "vor"].includes(word.value.toLowerCase())
-
-		const twoWordQualifier =
-			["an", "in"].includes(word.value.toLowerCase()) && words[index + 1]?.value.toLowerCase() === "der"
-
-		const hasQualifierValue = oneWordQualifier ? index + 1 < words.length : index + 2 < words.length
-
-		if (abbreviated || ((oneWordQualifier || twoWordQualifier) && hasQualifierValue)) {
-			qualifierStart = word.index
-
-			break
-		}
-	}
-
-	const suffix = words.at(-1)
-
-	if (
-		qualifierStart === null &&
-		suffix &&
-		words.length > 1 &&
-		(["S", "N", "E", "W", "V", "Ø", "Sø", "Fyn", "Thy", "Sjælland", "Jylland"].includes(suffix.value) ||
-			/^[A-ZÅÄÖ]{2}$/u.test(suffix.value))
-	) {
-		qualifierStart = suffix.index
-	}
-
-	if (qualifierStart !== null) {
-		s = s.slice(0, qualifierStart).trimEnd()
-	}
-
-	s = s.trim()
-
-	return s === locality.trim() ? "" : s
+	return stripLocalityQualifierForCountry(locality)
 }
 
 /**

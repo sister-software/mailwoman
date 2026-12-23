@@ -2,13 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { expandPlacetypeFilter } from "@mailwoman/codex/labels/placetype-map"
-import {
-	type Ancestor,
-	type GazetteerArtifactCoverage,
-	isSyntheticPostcodeID,
-	populationScoreUnmeasured,
-	referentialFromPopulation,
-} from "@mailwoman/core/resolver"
+import { type Ancestor, type GazetteerArtifactCoverage, isSyntheticPostcodeID } from "@mailwoman/core/resolver"
 import { refuseMissingOutcomeTables } from "@mailwoman/core/resolver/outcome"
 import { allRows } from "@mailwoman/core/utils"
 import { levenshteinSimilarity } from "@mailwoman/match/comparators"
@@ -27,11 +21,30 @@ import { readGazetteerCoverageManifest } from "#candidate/coverage-manifest"
 import { CANDIDATE_DEL1_TABLE } from "#candidate/del1/keys"
 import { CANDIDATE_FTS_TABLE } from "#candidate/fts"
 import { candidateQueryKeyFold } from "#candidate/key-fold"
-import { matchDel1NameKeys, matchSkeletonNameKeys, wordFuzzySimilarity } from "#candidate/lookup/fuzzy"
+import {
+	type CandidateRow,
+	compileQueryFilters,
+	dedupeCandidateRowsBySPR,
+	formatAncestorLineage,
+	formatCandidateRow,
+	formatPostalCityCandidate,
+} from "#candidate/lookup/format"
+import {
+	ftsTrigramQuery,
+	matchDel1NameKeys,
+	matchSkeletonNameKeys,
+	wordCount,
+	wordFuzzySimilarity,
+} from "#candidate/lookup/fuzzy"
+import {
+	buildContainmentRetryKeys,
+	type ContainmentRetryKey,
+	prepareStructuredRetries,
+	runStructuredRetriesSync,
+} from "#candidate/lookup/qualifier-retry"
 import {
 	CANDIDATE_SITELINKS_TABLE,
 	type CandidateDatabase,
-	type CandidateTable,
 	type CountryCodeTable,
 	type PlacetypeCodeTable,
 } from "#candidate/schema"
@@ -40,38 +53,26 @@ import {
 	POSTAL_CITY_CANDIDATE_TABLE,
 	type PostalCityCandidateTable,
 } from "#labels/locality/postal-city/candidate-schema"
+import { extractSlashSegments, isGermanPostalCountry, parseLocalityQualifier } from "#labels/locality/qualifier"
 import { REGION_CLASS_PLACETYPES, regionQualifierProbeKeys } from "#labels/region"
-import { type NameKey, normalizeLocalityForKey, stripLocalityQualifier } from "#labels/street/normalize"
-import type { FindPlaceQuery, PlaceCandidate, PlaceLookup, WOFPlacetype } from "#lookup/types"
+import { type NameKey, normalizeLocalityForKey } from "#labels/street/normalize"
+import type { FindPlaceQuery, PlaceCandidate, PlaceLookup } from "#lookup/types"
 import { missingOutcomeTablesIn, OutcomeMembershipReader, outcomeAdmitPredicate } from "#outcome/memberships"
 import { rankByPrimaryPreference, type RankedRow, regionAliasMargin, RERANK_FETCH } from "#ranking/primary-preference"
 import { applyProximityRerank } from "#ranking/proximity-rerank"
-import { parseStoredNameMatch } from "#schema/name-variant"
 import { hasColumn, hasTable } from "#sqlite-utils"
+
+/**
+ * A {@link PlaceCandidate} extended with cross-layer sitelink prominence when recorded.
+ */
+export type CandidatePlace = PlaceCandidate & {
+	sitelinkProminence?: number | null
+}
 
 /**
  * Database path or caller-held connection for {@link WOFCandidateTableLookup}.
  */
 export type WOFCandidateTableLookupOpts = SQLiteLookupOptions<CandidateDatabase>
-
-type CandidateRow = Pick<
-	CandidateTable,
-	| "spr_id"
-	| "name"
-	| "country_id"
-	| "placetype_id"
-	| "latitude"
-	| "longitude"
-	| "min_lat"
-	| "min_lon"
-	| "max_lat"
-	| "max_lon"
-	| "neg_rank"
-	| "is_primary"
-	| "population"
-> &
-	// Optional because older artifacts may not include `importance`, `name_role`, or name-variant columns.
-	Partial<Pick<CandidateTable, "importance" | "name_role" | "name_script" | "name_kind" | "name_attestation">>
 
 /**
  * What a containment re-rank needs beside the rows: the keys to inject contained
@@ -79,9 +80,11 @@ type CandidateRow = Pick<
  */
 interface ContainmentOptions {
 	nameKey: NameKey
-	strippedKey: NameKey
+	retryKeys: readonly ContainmentRetryKey[]
 	shapeFilters: string[]
 	shapeParams: Array<string | number>
+	bandShapeFilters: string[]
+	bandShapeParams: Array<string | number>
 	limit: number
 	/**
 	 * The outcome filter's predicate, also among `shapeFilters`, for the injections
@@ -112,36 +115,6 @@ const FTS_FUZZY_MIN_KEY_LENGTH = 4
 const FTS_FUZZY_UNSCOPED_MIN_POP = 5000
 
 const FTS_UNCONDITIONAL_PLACETYPES: ReadonlySet<string> = new Set(["country", "region", "macroregion"])
-
-/**
- * The number of words in a folded name key.
- * A folded key separates its words with single spaces.
- */
-function wordCount(key: string): number {
-	return key ? key.split(" ").length : 0
-}
-
-function ftsTrigramQuery(s: string): string {
-	const grams = new Set<string>()
-
-	for (let i = 0; i + 3 <= s.length; i++) {
-		const g = s.slice(i, i + 3)
-
-		if (/^[\p{L}\p{N} ]{3}$/u.test(g)) {
-			grams.add(g)
-		}
-	}
-
-	return [...grams].map((g) => `"${g}"`).join(" OR ")
-}
-
-/**
- * A {@link PlaceCandidate} extended with cross-layer sitelink prominence
- * when the artifact includes `candidate_sitelinks`.
- */
-export type CandidatePlace = PlaceCandidate & {
-	sitelinkProminence?: number | null
-}
 
 /**
  * Node {@link PlaceLookup} over `candidate.db`.
@@ -184,6 +157,9 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 	readonly #intervalCache = new Map<number, IntervalLabel | null>()
 
 	readonly #qualifierProbe: ReturnType<DatabaseClient["prepare"]> | undefined
+
+	readonly #placeQualifierCoordProbe: ReturnType<DatabaseClient["prepare"]>
+	readonly #placeQualifierCoordInCountryProbe: ReturnType<DatabaseClient["prepare"]>
 
 	#placeProbe: ReturnType<DatabaseClient["prepare"]> | undefined
 
@@ -241,6 +217,14 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 		}
 
 		this.#countriesForNameProbe = this.database.prepare("SELECT DISTINCT country_id FROM candidate WHERE name_key = ?")
+
+		this.#placeQualifierCoordProbe = this.database.prepare(
+			"SELECT latitude, longitude FROM candidate WHERE name_key = ? AND is_primary = 1 ORDER BY neg_rank ASC LIMIT 1"
+		)
+
+		this.#placeQualifierCoordInCountryProbe = this.database.prepare(
+			"SELECT latitude, longitude FROM candidate WHERE name_key = ? AND country_id = ? AND is_primary = 1 ORDER BY neg_rank ASC LIMIT 1"
+		)
 
 		// Optional columns are detected once here for hot-path reads.
 		this.#importanceSelect = hasColumn(this.database, "candidate", "importance") ? ", importance" : ""
@@ -369,30 +353,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 			}
 		>(this.#ancestorsProbe, pid)
 
-		const placetypeCounts = new Map<string, number>()
-
-		if (this.#hasAncestorPrimary) {
-			for (const r of rows) {
-				const placetype = this.#idToPlacetype.get(Number(r.parent_placetype_id)) ?? ""
-				placetypeCounts.set(placetype, (placetypeCounts.get(placetype) ?? 0) + 1)
-			}
-		}
-
-		const lineage: Ancestor[] = rows.map((r) => {
-			const placetype = this.#idToPlacetype.get(Number(r.parent_placetype_id)) ?? ""
-
-			const base: Ancestor = {
-				id: Number(r.parent_spr_id),
-				placetype,
-				name: String(r.parent_name ?? ""),
-			}
-
-			if (this.#hasAncestorPrimary && ((placetypeCounts.get(placetype) ?? 0) > 1 || r.is_primary === 0)) {
-				base.isPrimary = r.is_primary === 1
-			}
-
-			return base
-		})
+		const lineage = formatAncestorLineage(rows, this.#idToPlacetype, this.#hasAncestorPrimary)
 
 		this.#ancestorsCache.set(pid, lineage)
 
@@ -498,7 +459,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 		const injected: Array<RankedRow<CandidateRow>> = []
 
 		const injectSQL = (primaryOnly: boolean): string =>
-			"SELECT spr_id, name, country_id, placetype_id, latitude, longitude, min_lat, min_lon, max_lat, max_lon, neg_rank, is_primary, population" +
+			"SELECT spr_id, name, country_id, region_id, placetype_id, latitude, longitude, min_lat, min_lon, max_lat, max_lon, neg_rank, is_primary, population" +
 			`${this.#importanceSelect}${this.#roleSelect}${this.#variantSelect} FROM candidate WHERE ${["name_key = ?", ...opts.shapeFilters, ...(primaryOnly ? ["is_primary = 1"] : [])].join(" AND ")} ` +
 			"ORDER BY neg_rank ASC LIMIT ?"
 
@@ -531,23 +492,31 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 			.map((placetype) => this.#placetypeToID.get(placetype))
 			.filter((id) => typeof id === "number")
 
-		if (bandIDs.length) {
-			const bandNames = this.#hasNameRole ? "(is_primary = 1 OR name_role = 'abbr')" : "is_primary = 1"
+		const injectBandFrom = (key: NameKey, primaryOnly: boolean): void => {
+			if (!bandIDs.length) return
+
+			const bandNames = !primaryOnly && this.#hasNameRole ? "(is_primary = 1 OR name_role = 'abbr')" : "is_primary = 1"
+
+			const bandConds = [
+				"name_key = ?",
+				`placetype_id IN (${bandIDs.map(() => "?").join(",")})`,
+				bandNames,
+				...opts.bandShapeFilters,
+			]
 
 			const bandSQL =
-				"SELECT spr_id, name, country_id, placetype_id, latitude, longitude, min_lat, min_lon, max_lat, max_lon, neg_rank, is_primary, population" +
-				`${this.#importanceSelect}${this.#roleSelect}${this.#variantSelect} FROM candidate WHERE name_key = ? AND placetype_id IN (${bandIDs.map(() => "?").join(",")}) AND ${bandNames} ` +
-				`${opts.outcomeFilter ? `AND ${opts.outcomeFilter.sql} ` : ""}ORDER BY neg_rank ASC LIMIT ?`
+				"SELECT spr_id, name, country_id, region_id, placetype_id, latitude, longitude, min_lat, min_lon, max_lat, max_lon, neg_rank, is_primary, population" +
+				`${this.#importanceSelect}${this.#roleSelect}${this.#variantSelect} FROM candidate WHERE ${bandConds.join(" AND ")} ORDER BY neg_rank ASC LIMIT ?`
 
 			const fetched = allRows<CandidateRow>(
 				this.database.prepare(bandSQL),
-				opts.nameKey,
+				key,
 				...bandIDs,
-				...(opts.outcomeFilter?.params ?? []),
+				...opts.bandShapeParams,
 				RERANK_FETCH
 			)
 
-			const queryWords = wordCount(opts.nameKey)
+			const queryWords = wordCount(key)
 
 			for (const row of fetched) {
 				const sprID = Number(row.spr_id)
@@ -561,14 +530,18 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 			}
 		}
 
-		// Try stripped-key injection only when exact-key containment found no row.
-		if (
-			!injected.length &&
-			!rows.some((row) => row.containedByQualifier) &&
-			opts.strippedKey &&
-			opts.strippedKey !== opts.nameKey
-		) {
-			injectFrom(opts.strippedKey, true)
+		injectBandFrom(opts.nameKey, false)
+
+		// Try structured retry-key injection only when exact-key containment found no row.
+		if (!injected.length && !rows.some((row) => row.containedByQualifier)) {
+			for (const retry of opts.retryKeys) {
+				if (!retry.key || retry.key === opts.nameKey) continue
+
+				injectFrom(retry.key, retry.primaryOnly)
+				injectBandFrom(retry.key, true)
+
+				if (injected.length) break
+			}
 		}
 
 		if (!injected.length && !rows.some((row) => row.containedByQualifier)) return rows
@@ -615,27 +588,115 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 
 		const codes = new Set<string>()
 
-		const collect = (key: NameKey): void => {
+		const collect = (key: NameKey, restrictGermanPostal = false): void => {
 			for (const row of allRows<{ country_id: number }>(this.#countriesForNameProbe, key)) {
 				const code = this.#idToCountry.get(Number(row.country_id))
 
-				if (code && /^[A-Z]{2}$/u.test(code) && code !== "XX") {
-					codes.add(code)
-				}
+				if (!code || !/^[A-Z]{2}$/u.test(code) || code === "XX") continue
+
+				if (restrictGermanPostal && !isGermanPostalCountry(code)) continue
+
+				codes.add(code)
 			}
 		}
 
 		collect(nameKey)
 
 		if (!codes.size) {
-			const strippedKey = this.#queryKeyFold(normalizeLocalityForKey(stripLocalityQualifier(trimmed)))
+			for (const segment of extractSlashSegments(trimmed)) {
+				const segmentKey = this.#queryKeyFold(normalizeLocalityForKey(segment))
 
-			if (strippedKey && strippedKey !== nameKey) {
-				collect(strippedKey)
+				if (!segmentKey || segmentKey === nameKey) continue
+
+				collect(segmentKey)
+
+				if (codes.size) break
+			}
+		}
+
+		if (!codes.size) {
+			const parsed = parseLocalityQualifier(trimmed)
+
+			if (parsed) {
+				const strippedKey = this.#queryKeyFold(normalizeLocalityForKey(parsed.base))
+
+				if (strippedKey && strippedKey !== nameKey) {
+					collect(strippedKey, parsed.germanRegional)
+				}
 			}
 		}
 
 		return [...codes]
+	}
+
+	/**
+	 * Looks up primary coordinates for a connector place qualifier such as `Leipzig`.
+	 *
+	 * Scopes the lookup to `countryID` when supplied.
+	 */
+	#qualifierPlaceCoordinates(placeQualifier: string, countryID?: number): { lat: number; lon: number } | null {
+		const key = this.#queryKeyFold(normalizeLocalityForKey(placeQualifier))
+
+		if (!key) return null
+
+		const row = (
+			typeof countryID === "number"
+				? this.#placeQualifierCoordInCountryProbe.get(key, countryID)
+				: this.#placeQualifierCoordProbe.get(key)
+		) as { latitude: number; longitude: number } | undefined
+
+		if (!row || (row.latitude === 0 && row.longitude === 0)) return null
+
+		return { lat: Number(row.latitude), lon: Number(row.longitude) }
+	}
+
+	/**
+	 * Resolves the region ancestor ids of a parent place id, or the id itself when it is a region.
+	 */
+	#regionIDsOfPlace(placeID: number): Set<number> {
+		const ids = new Set<number>()
+
+		if (!this.#ancestorsProbe) return ids
+
+		for (const ancestor of this.#ancestorLineage(placeID)) {
+			if (ancestor.placetype === "region") {
+				ids.add(Number(ancestor.id))
+			}
+		}
+
+		if (!ids.size) {
+			const selfPlace = this.place(placeID)
+
+			if (selfPlace?.placetype === "region") {
+				ids.add(placeID)
+			}
+		}
+
+		return ids
+	}
+
+	/**
+	 * Filters candidate rows to those contained in a qualifier name's resolved admin rows,
+	 * returning the original rows when zero rows are contained.
+	 */
+	#filterContainedByQualifierName(
+		rows: Array<RankedRow<CandidateRow>>,
+		qualifier: string,
+		country: string | null
+	): Array<RankedRow<CandidateRow>> {
+		if (!this.#qualifierProbe) return rows
+
+		const ids = this.#qualifierRegionIDs(qualifier, country)
+
+		if (!ids.size) return rows
+
+		const labels = [...ids]
+			.map((id) => this.#intervalLabel(id))
+			.filter((label): label is IntervalLabel => label !== null)
+
+		const contained = rows.filter((row) => this.#containedByQualifier(Number(row.spr_id), ids, labels))
+
+		return contained.length ? contained : rows
 	}
 
 	async findPlace(query: FindPlaceQuery): Promise<CandidatePlace[]> {
@@ -651,9 +712,19 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 		}
 
 		const nameKey = this.#queryKeyFold(normalizeLocalityForKey(text))
-		const strippedNameKey = this.#queryKeyFold(normalizeLocalityForKey(stripLocalityQualifier(text)))
 
 		if (!nameKey) return []
+
+		const effectiveCountry = query.country?.toUpperCase() ?? query.fuzzyCountry?.toUpperCase() ?? null
+
+		const preparedRetries = prepareStructuredRetries(
+			text,
+			nameKey,
+			wantsPostcode,
+			effectiveCountry,
+			query.parentQualifierID,
+			this.#queryKeyFold
+		)
 
 		// The postal-city probe reads no outcome tables, so an outcome query skips it.
 		if (query.postcode && !query.outcome && this.#postalCityProbe && this.#wantsLocality(query.placetype)) {
@@ -661,99 +732,74 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 				| Pick<PostalCityCandidateTable, "spr_id" | "name" | "latitude" | "longitude">
 				| undefined
 
-			if (hit) {
-				return [
-					{
-						id: Number(hit.spr_id),
-						name: String(hit.name ?? ""),
-						placetype: "locality" as WOFPlacetype,
-						country: query.country?.toUpperCase() ?? "",
-						lat: Number(hit.latitude),
-						lon: Number(hit.longitude),
-						parent_id: null,
-						score: 1,
-						distanceKm: null,
-						exactMatch: true,
-						prominence: null,
-						population: null,
-						referential: null,
-						encyclopedic: null,
-						importance: null,
-						bbox: null,
-						mismatch: null,
-						containedByQualifier: null,
-						regionScopeMiss: null,
-						variantAliasExempted: null,
-					},
-				]
-			}
+			if (hit) return [formatPostalCityCandidate(hit, query.country)]
 		}
 
 		const limit = Math.max(1, query.limit ?? 10)
-
-		// Shape filters are tracked separately from the shared country scope for exact and stripped probes.
-		const filters: string[] = []
-		const filterParams: Array<string | number> = []
-		const shapeFilters: string[] = []
-		const shapeParams: Array<string | number> = []
-
-		if (query.country) {
-			const cid = this.#countryToID.get(query.country.toUpperCase())
-
-			if (typeof cid !== "number") return [] // Unknown country in this artifact.
-			filters.push("country_id = ?")
-			filterParams.push(cid)
-		}
-
-		if (query.placetype) {
-			// Expand placetype equivalents (e.g. locality includes borough/localadmin).
-			const want = Array.isArray(query.placetype) ? query.placetype : [query.placetype]
-
-			const ids = expandPlacetypeFilter(want as readonly string[])
-				.map((t) => this.#placetypeToID.get(t))
-				.filter((v) => typeof v === "number")
-
-			if (!ids.length) return []
-			shapeFilters.push(`placetype_id IN (${ids.map(() => "?").join(",")})`)
-			shapeParams.push(...ids)
-		}
-
-		if (query.bbox) {
-			const b = query.bbox
-			shapeFilters.push("latitude BETWEEN ? AND ? AND longitude BETWEEN ? AND ?")
-			shapeParams.push(b.minLat, b.maxLat, b.minLon, b.maxLon)
-		}
-
-		// Optional guard: restrict to primary rows for token-extracted probes.
-		if (query.primaryOnly) {
-			shapeFilters.push("is_primary = 1")
-		}
-
-		// The role filter is skipped on an artifact lacking `name_role`.
-		if (query.excludeNameRoles?.length && this.#hasNameRole) {
-			shapeFilters.push(`(name_role IS NULL OR name_role NOT IN (${query.excludeNameRoles.map(() => "?").join(",")}))`)
-			shapeParams.push(...query.excludeNameRoles)
-		}
-
-		// The script filter is skipped on an artifact lacking `name_script`.
-		if (query.script?.trim() && this.#hasNameScript) {
-			shapeFilters.push("name_script = ?")
-			shapeParams.push(query.script.trim())
-		}
-
-		// The outcome filter is a predicate of the fetch, so a matching row is never lost to the row limit.
 		const outcomeFilter = this.#outcomeFilter(query)
 
-		if (outcomeFilter) {
-			shapeFilters.push(outcomeFilter.sql)
-			shapeParams.push(...outcomeFilter.params)
-		}
+		const compiled = compileQueryFilters(query, outcomeFilter, {
+			countryToID: this.#countryToID,
+			placetypeToID: this.#placetypeToID,
+			hasNameRole: this.#hasNameRole,
+			hasNameScript: this.#hasNameScript,
+		})
 
-		filters.push(...shapeFilters)
-		filterParams.push(...shapeParams)
+		if (!compiled) return []
+
+		const { queryCountryID, filters, filterParams, shapeFilters, shapeParams, bandShapeFilters, bandShapeParams } =
+			compiled
 
 		// Region scope is optional (`region_id = parentID`); the fallback stays unscoped.
 		const regionParentID = query.parentID || null
+
+		// Precomputed parent/region constraints enforced on every structured retry
+		// so conflicting parents are rejected even during the unscoped `cascade(null)` pass.
+		const parentIDSet = regionParentID !== null ? new Set([regionParentID]) : null
+
+		const parentIDLabels =
+			regionParentID !== null
+				? [this.#intervalLabel(regionParentID)].filter((label): label is IntervalLabel => label !== null)
+				: []
+
+		const parentQualifierRegionIDs =
+			typeof query.parentQualifierID === "number" ? this.#regionIDsOfPlace(query.parentQualifierID) : null
+
+		const statedRegionQualifierIDs =
+			query.regionQualifier?.trim() && this.#qualifierProbe
+				? this.#qualifierRegionIDs(query.regionQualifier.trim(), query.country ?? null)
+				: null
+
+		const statedRegionQualifierLabels = statedRegionQualifierIDs?.size
+			? [...statedRegionQualifierIDs]
+					.map((id) => this.#intervalLabel(id))
+					.filter((label): label is IntervalLabel => label !== null)
+			: []
+
+		const rowAgreesWithParentConstraint = (row: CandidateRow, activeRegionID: number | null): boolean => {
+			if (regionParentID !== null && activeRegionID === null) {
+				if (this.#ancestorsProbe) {
+					if (!this.#containedByQualifier(Number(row.spr_id), parentIDSet!, parentIDLabels)) return false
+				} else if (Number(row.region_id) !== regionParentID) {
+					return false
+				}
+			}
+
+			if (parentQualifierRegionIDs?.size) {
+				const rowRegionID = Number(row.region_id)
+
+				if (rowRegionID > 0 && !parentQualifierRegionIDs.has(rowRegionID)) return false
+			}
+
+			if (
+				statedRegionQualifierIDs?.size &&
+				!this.#containedByQualifier(Number(row.spr_id), statedRegionQualifierIDs, statedRegionQualifierLabels)
+			) {
+				return false
+			}
+
+			return true
+		}
 
 		const probe = (nk: string, regionID: number | null, countryID?: number): Array<RankedRow<CandidateRow>> => {
 			const conds = ["name_key = ?", ...filters]
@@ -771,7 +817,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 
 			// Population-ordered fetch over-fetches for the bounded primary-preference rerank.
 			const sql =
-				"SELECT spr_id, name, country_id, placetype_id, latitude, longitude, min_lat, min_lon, max_lat, max_lon, neg_rank, is_primary, population" +
+				"SELECT spr_id, name, country_id, region_id, placetype_id, latitude, longitude, min_lat, min_lon, max_lat, max_lon, neg_rank, is_primary, population" +
 				`${this.#importanceSelect}${this.#roleSelect}${this.#variantSelect} FROM candidate WHERE ${conds.join(" AND ")} ORDER BY neg_rank ASC LIMIT ?`
 
 			const fetched = allRows<CandidateRow>(this.database.prepare(sql), ...params, Math.max(limit, RERANK_FETCH))
@@ -806,47 +852,69 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 			}
 
 			const sql =
-				"SELECT spr_id, name, country_id, placetype_id, latitude, longitude, min_lat, min_lon, max_lat, max_lon, neg_rank, is_primary, population" +
+				"SELECT spr_id, name, country_id, region_id, placetype_id, latitude, longitude, min_lat, min_lon, max_lat, max_lon, neg_rank, is_primary, population" +
 				`${this.#importanceSelect}${this.#roleSelect}${this.#variantSelect} FROM candidate WHERE ${conds.join(" AND ")} ORDER BY neg_rank ASC LIMIT ?`
 
 			const fetched = allRows<CandidateRow>(this.database.prepare(sql), ...params, Math.max(limit, RERANK_FETCH))
 
-			// A place can appear under multiple 1-edit keys (such as primary and alias).
-			// Keep its best row per spr_id.
-			const bySPR = new Map<number, CandidateRow>()
-
-			for (const row of fetched) {
-				const sprID = Number(row.spr_id)
-				const prev = bySPR.get(sprID)
-
-				if (!prev || (prev.is_primary !== 1 && row.is_primary === 1)) {
-					bySPR.set(sprID, row)
-				}
-			}
-
-			const deduped = [...bySPR.values()]
+			const deduped = dedupeCandidateRowsBySPR(fetched)
 
 			return regionID === null
 				? rankByPrimaryPreference(deduped, limit, undefined, this.#idToPlacetype, true)
 				: rankByPrimaryPreference(deduped, limit, regionAliasMargin, this.#idToPlacetype)
 		}
 
+		let qualifierBiasPoint: { lat: number; lon: number; weight: number } | null = null
+
+		const fuzzyCountryID =
+			!query.country && query.fuzzyCountry ? this.#countryToID.get(query.fuzzyCountry.toUpperCase()) : undefined
+
 		const cascade = (regionID: number | null): Array<RankedRow<CandidateRow>> => {
 			let rows = probe(nameKey, regionID)
 
-			// Stripped probes only accept primary rows to avoid alias-scrape matches.
-			if (!rows.length && strippedNameKey && strippedNameKey !== nameKey) {
-				rows = probe(strippedNameKey, regionID).filter((r) => r.is_primary === 1)
+			const hasCountryEvidence =
+				!!query.country ||
+				regionID !== null ||
+				regionParentID !== null ||
+				typeof fuzzyCountryID === "number" ||
+				typeof query.parentQualifierID === "number"
+
+			if (!rows.length && !wantsPostcode) {
+				const retried = runStructuredRetriesSync(
+					nameKey,
+					preparedRetries,
+					{
+						regionID,
+						limit,
+						idToPlacetype: this.#idToPlacetype,
+						primaryOnly: Boolean(query.primaryOnly),
+						hasCountryEvidence,
+					},
+					{
+						probe: (key, rid) => probe(key, rid),
+						agreesWithParent: rowAgreesWithParentConstraint,
+						// country-branch: `regionName` is populated only by German regional postal disambiguators.
+						filterByRegionName: (candidates, regionName) =>
+							this.#filterContainedByQualifierName(candidates, regionName, effectiveCountry ?? "DE"),
+						filterByPlaceContainer: (candidates, placeQualifier) =>
+							this.#filterContainedByQualifierName(candidates, placeQualifier, effectiveCountry),
+						placeCoordinates: (placeQualifier) =>
+							this.#qualifierPlaceCoordinates(placeQualifier, queryCountryID ?? fuzzyCountryID),
+					}
+				)
+
+				rows = retried.rows
+
+				if (retried.qualifierBiasPoint) {
+					qualifierBiasPoint = retried.qualifierBiasPoint
+				}
 			}
 
 			// Typo-tolerant fallback for true name misses only, skipping postcodes.
 			// With no stated country, locale hint or parent to search within,
 			// a correction keeps its first letter.
 			// `Aucklnad` reaches Auckland, and `Anal Island` stays away from `Capual Island` in the Philippines.
-			const fuzzyCountryID =
-				!query.country && query.fuzzyCountry ? this.#countryToID.get(query.fuzzyCountry.toUpperCase()) : undefined
-
-			const hasCountryEvidence = !!query.country || regionID !== null || typeof fuzzyCountryID === "number"
+			const fuzzyHasCountryEvidence = !!query.country || regionID !== null || typeof fuzzyCountryID === "number"
 
 			if (
 				!rows.length &&
@@ -858,7 +926,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 				!this.#nameKeyExistsProbe.get(nameKey)
 			) {
 				if (this.#hasDel1Table) {
-					const matchedKeys = this.#del1MatchedNameKeys(nameKey, hasCountryEvidence)
+					const matchedKeys = this.#del1MatchedNameKeys(nameKey, fuzzyHasCountryEvidence)
 
 					if (matchedKeys.length) {
 						rows = probeKeys(matchedKeys, regionID, fuzzyCountryID).map((r) => ({ ...r, fuzzy: true }))
@@ -899,13 +967,13 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 								(h) =>
 									h.s >= WORD_FUZZY_MIN &&
 									h.lv >= FTS_FUZZY_MIN_LEVENSHTEIN &&
-									(hasCountryEvidence || h.nk[0] === nameKey[0])
+									(fuzzyHasCountryEvidence || h.nk[0] === nameKey[0])
 							)
 							// oxlint-disable-next-line unicorn/no-array-sort -- sorts a freshly-built array. toSorted would double-allocate on a hot path
 							.sort((a, b) => b.s - a.s)
 
 						const seen = new Set<string>()
-						const requireProminent = !hasCountryEvidence && this.#hasDel1Table
+						const requireProminent = !fuzzyHasCountryEvidence && this.#hasDel1Table
 
 						for (const h of ranked) {
 							if (seen.has(h.nk)) continue
@@ -946,11 +1014,19 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 		// Admin-containment re-rank runs last.
 		// Test the more specific resolved parent id before falling back to the region qualifier's name.
 		if (this.#wantsLocality(query.placetype)) {
+			const hasCountryEvidence =
+				!!query.country ||
+				regionParentID !== null ||
+				typeof fuzzyCountryID === "number" ||
+				typeof query.parentQualifierID === "number"
+
 			const containmentOptions: ContainmentOptions = {
 				nameKey,
-				strippedKey: strippedNameKey,
+				retryKeys: buildContainmentRetryKeys(nameKey, preparedRetries, hasCountryEvidence, Boolean(query.primaryOnly)),
 				shapeFilters,
 				shapeParams,
+				bandShapeFilters,
+				bandShapeParams,
 				limit,
 				outcomeFilter,
 			}
@@ -984,6 +1060,8 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 
 		if (query.bias && query.bias.length) {
 			applyProximityRerank(candidates, query.bias)
+		} else if (qualifierBiasPoint && candidates.length > 1) {
+			applyProximityRerank(candidates, [qualifierBiasPoint])
 		}
 
 		return candidates
@@ -996,7 +1074,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 		if (!Number.isInteger(id)) return null
 
 		this.#placeProbe ??= this.database.prepare(
-			"SELECT spr_id, name, country_id, placetype_id, latitude, longitude, min_lat, min_lon, max_lat, max_lon, neg_rank, is_primary, population" +
+			"SELECT spr_id, name, country_id, region_id, placetype_id, latitude, longitude, min_lat, min_lon, max_lat, max_lon, neg_rank, is_primary, population" +
 				`${this.#importanceSelect}${this.#roleSelect}${this.#variantSelect} FROM candidate WHERE spr_id = ? ORDER BY is_primary DESC LIMIT 1`
 		)
 
@@ -1007,62 +1085,14 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 
 	#toCandidate(row: RankedRow<CandidateRow>, regionScopeMiss: boolean): CandidatePlace {
 		const sprID = Number(row.spr_id)
-		const hasBbox = row.min_lat != null && row.max_lat != null && row.min_lon != null && row.max_lon != null
 		const parent = this.#ancestorLineage(sprID)[0]
-		const hasPopulation = row.population !== null && row.population > 0
-		const wikidata = this.#wikidataProbe ? this.#wikidataOf(sprID) : null
-		const sitelinkProminence = this.#sitelinkProbe ? this.#sitelinkProminenceOf(sprID) : null
-		const match = parseStoredNameMatch(row.name_kind, row.name_attestation, row.name_script)
 
-		return {
-			id: sprID,
-			name: String(row.name ?? ""),
-			placetype: (this.#idToPlacetype.get(Number(row.placetype_id)) ?? "") as WOFPlacetype,
-
-			country: this.#idToCountry.get(Number(row.country_id)) ?? "",
-			lat: Number(row.latitude),
-			lon: Number(row.longitude),
-
-			parent_id: parent ? Number(parent.id) : null,
-
-			score: -Number(row.neg_rank),
-			// `neg_rank` is -log10(population + 1), so a place without a population ranks at
-			// 0 unmeasured, unless the build ranked it by a population estimate.
-			scoreUnmeasured: populationScoreUnmeasured(row.population, Number(row.neg_rank)),
-			distanceKm: null,
-
-			prominence: -Number(row.effectiveNegRank),
-
-			exactMatch: !row.demoted && !row.fuzzy,
-			...(row.fuzzy ? { fuzzyMatch: true as const } : {}),
-
-			regionScopeMiss: regionScopeMiss ? true : null,
-
-			containedByQualifier: row.containedByQualifier ?? null,
-
-			variantAliasExempted: row.variantExempted ? true : null,
-
-			matchedAlias: row.is_primary === 0 ? true : null,
-
-			nameRole: typeof row.name_role === "string" ? row.name_role : null,
-
-			population: hasPopulation ? row.population : null,
-			referential: hasPopulation ? referentialFromPopulation(row.population) : null,
-			encyclopedic: null,
-
-			importance: typeof row.importance === "number" && Number.isFinite(row.importance) ? row.importance : null,
-			bbox: hasBbox
-				? {
-						minLat: Number(row.min_lat),
-						maxLat: Number(row.max_lat),
-						minLon: Number(row.min_lon),
-						maxLon: Number(row.max_lon),
-					}
-				: null,
-			mismatch: null,
-			...(wikidata ? { wikidata } : {}),
-			...(sitelinkProminence != null ? { sitelinkProminence } : {}),
-			...(match ? { match } : {}),
-		}
+		return formatCandidateRow(row, regionScopeMiss, {
+			idToPlacetype: this.#idToPlacetype,
+			idToCountry: this.#idToCountry,
+			parentID: parent ? Number(parent.id) : null,
+			wikidata: this.#wikidataProbe ? this.#wikidataOf(sprID) : null,
+			sitelinkProminence: this.#sitelinkProbe ? this.#sitelinkProminenceOf(sprID) : null,
+		})
 	}
 }

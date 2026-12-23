@@ -1310,3 +1310,323 @@ describe("foreign-script ranking and containment through buildCandidateTable + f
 		expect(lk.countriesForName("   ")).toEqual([])
 	})
 })
+
+describe("scoped locality qualifier recovery (#4050 / #4079)", () => {
+	let qualifierScratch: TemporaryDirectory
+	let qualifierCandidatePath: PathBuilder
+
+	beforeAll(async () => {
+		qualifierScratch = await temporaryDirectory("mailwoman-qualifier-recovery-")
+		const adminPath = qualifierScratch.path("admin.db")
+		qualifierCandidatePath = qualifierScratch.path("candidate.db")
+
+		using db = new DatabaseClient<WOFDatabase>(adminPath)
+
+		db.exec(`
+			CREATE TABLE spr (
+				id INTEGER PRIMARY KEY, parent_id INTEGER, name TEXT, placetype TEXT, country TEXT,
+				latitude REAL, longitude REAL, min_latitude REAL, min_longitude REAL, max_latitude REAL, max_longitude REAL,
+				is_current INTEGER, is_deprecated INTEGER, is_ceased INTEGER, is_superseded INTEGER, is_superseding INTEGER,
+				lastmodified INTEGER
+			);
+			CREATE TABLE place_population (id INTEGER PRIMARY KEY, population INTEGER);
+			CREATE TABLE place_search (wof_id INTEGER PRIMARY KEY, alt_names TEXT);
+			CREATE TABLE place_abbr (id INTEGER, abbr TEXT);
+			CREATE TABLE ancestors (id INTEGER, ancestor_id INTEGER, ancestor_placetype TEXT);
+			CREATE TABLE names (id INTEGER, name TEXT, language TEXT, privateuse TEXT, official INTEGER);
+
+			-- Spain: Navarra (85682795) and Gipuzkoa (85682741)
+			INSERT INTO spr VALUES (85633129, 0, 'Spain', 'country', 'ES', 40.4, -3.7, 36.0, -9.3, 43.8, 4.3, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (85682795, 85633129, 'Navarre', 'region', 'ES', 42.72, -1.71, 41.9, -2.5, 43.3, -0.7, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (85682741, 85633129, 'Gipuzkoa', 'region', 'ES', 43.14, -2.16, 42.9, -2.6, 43.4, -1.7, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (101850485, 85682795, 'Sarriguren', 'locality', 'ES', 42.81, -1.60, 42.8, -1.62, 42.82, -1.58, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (101774713, 85682795, 'Noáin', 'locality', 'ES', 42.77, -1.64, 42.75, -1.66, 42.79, -1.62, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (404339489, 85682795, 'Aranguren', 'localadmin', 'ES', 42.77, -1.55, 42.74, -1.62, 42.80, -1.50, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (1310630579, 85682741, 'Mutiloa', 'locality', 'ES', 43.02, -2.27, 43.0, -2.29, 43.04, -2.25, 1, 0, 0, 0, 0, 0);
+
+			INSERT INTO place_search VALUES (85682795, 'Navarre${ALIAS_SEPARATOR}Navarra');
+			INSERT INTO place_search VALUES (101850485, 'Sarriguren${ALIAS_SEPARATOR}Valle de Egüés${ALIAS_SEPARATOR}Eguesibar');
+			INSERT INTO place_search VALUES (101774713, 'Noáin${ALIAS_SEPARATOR}Elortzibar');
+
+			INSERT INTO ancestors VALUES (85682795, 85633129, 'country');
+			INSERT INTO ancestors VALUES (85682741, 85633129, 'country');
+			INSERT INTO ancestors VALUES (101850485, 85682795, 'region');
+			INSERT INTO ancestors VALUES (101850485, 85633129, 'country');
+			INSERT INTO ancestors VALUES (101774713, 85682795, 'region');
+			INSERT INTO ancestors VALUES (101774713, 85633129, 'country');
+			INSERT INTO ancestors VALUES (404339489, 85682795, 'region');
+			INSERT INTO ancestors VALUES (404339489, 85633129, 'country');
+			INSERT INTO ancestors VALUES (1310630579, 85682741, 'region');
+			INSERT INTO ancestors VALUES (1310630579, 85633129, 'country');
+
+			-- Germany: Saxony (85682523) and NRW (85682513), Borna multi-record, Bernsdorf proximity, Lichtenau state disambiguation
+			INSERT INTO spr VALUES (85633111, 0, 'Germany', 'country', 'DE', 51.1, 10.4, 47.2, 5.8, 55.1, 15.1, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (85682523, 85633111, 'Saxony', 'region', 'DE', 51.0, 13.3, 50.1, 11.8, 51.7, 15.1, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (85682513, 85633111, 'North Rhine-Westphalia', 'region', 'DE', 51.5, 7.6, 50.3, 5.8, 52.5, 9.5, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (102064227, 85682523, 'Leipzig', 'county', 'DE', 51.2, 12.6, 51.0, 12.1, 51.5, 13.0, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (101748601, 85682523, 'Chemnitz', 'locality', 'DE', 50.83, 12.92, 50.75, 12.80, 50.90, 13.05, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (101841305, 102064227, 'Borna', 'locality', 'DE', 51.12, 12.50, 51.10, 12.46, 51.15, 12.54, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (1377687705, 102064227, 'Borna', 'localadmin', 'DE', 51.11, 12.50, 51.08, 12.44, 51.16, 12.56, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (85899025, 85682523, 'Borna', 'neighbourhood', 'DE', 51.12, 12.51, 51.11, 12.50, 51.13, 12.52, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (1393573573, 85682523, 'Borna', 'neighbourhood', 'DE', 51.30, 13.20, 51.29, 13.19, 51.31, 13.21, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (1393583549, 85682523, 'Borna', 'neighbourhood', 'DE', 50.90, 13.90, 50.89, 13.89, 50.91, 13.91, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (101822023, 85682523, 'Borsdorf', 'locality', 'DE', 51.35, 12.53, 51.33, 12.51, 51.37, 12.56, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (101822143, 85682523, 'Bernsdorf', 'locality', 'DE', 51.38, 14.07, 51.36, 14.04, 51.40, 14.10, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (101874363, 85682523, 'Bernsdorf', 'locality', 'DE', 50.77, 12.66, 50.75, 12.64, 50.79, 12.68, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (101874999, 85682523, 'Hohenstein-Ernstthal', 'locality', 'DE', 50.80, 12.71, 50.78, 12.69, 50.82, 12.74, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (101808939, 85682513, 'Lichtenau', 'locality', 'DE', 51.62, 8.90, 51.58, 8.85, 51.66, 8.96, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (101823437, 85682523, 'Lichtenau', 'locality', 'DE', 50.91, 12.96, 50.89, 12.93, 50.94, 13.00, 1, 0, 0, 0, 0, 0);
+
+			INSERT INTO place_search VALUES (85682523, 'Saxony${ALIAS_SEPARATOR}Sachsen');
+			INSERT INTO place_search VALUES (85682513, 'North Rhine-Westphalia${ALIAS_SEPARATOR}Nordrhein-Westfalen');
+
+			INSERT INTO ancestors VALUES (85682523, 85633111, 'country');
+			INSERT INTO ancestors VALUES (85682513, 85633111, 'country');
+			INSERT INTO ancestors VALUES (102064227, 85682523, 'region');
+			INSERT INTO ancestors VALUES (101748601, 85682523, 'region');
+			INSERT INTO ancestors VALUES (101841305, 102064227, 'county');
+			INSERT INTO ancestors VALUES (101841305, 85682523, 'region');
+			INSERT INTO ancestors VALUES (1377687705, 102064227, 'county');
+			INSERT INTO ancestors VALUES (1377687705, 85682523, 'region');
+			INSERT INTO ancestors VALUES (85899025, 85682523, 'region');
+			INSERT INTO ancestors VALUES (1393573573, 85682523, 'region');
+			INSERT INTO ancestors VALUES (1393583549, 85682523, 'region');
+			INSERT INTO ancestors VALUES (101822023, 85682523, 'region');
+			INSERT INTO ancestors VALUES (101822143, 85682523, 'region');
+			INSERT INTO ancestors VALUES (101874363, 85682523, 'region');
+			INSERT INTO ancestors VALUES (101874999, 85682523, 'region');
+			INSERT INTO ancestors VALUES (101808939, 85682513, 'region');
+			INSERT INTO ancestors VALUES (101823437, 85682523, 'region');
+
+			-- India: Haryana (85672133), Tamil Nadu (85672245), Kerala (85672149), Jharkhand (85672213), Delhi (85672123)
+			INSERT INTO spr VALUES (85632469, 0, 'India', 'country', 'IN', 20.5, 78.9, 6.7, 68.1, 35.5, 97.4, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (85672133, 85632469, 'Haryana', 'region', 'IN', 29.0, 76.0, 27.6, 74.4, 30.9, 77.6, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (85672245, 85632469, 'Tamil Nadu', 'region', 'IN', 11.1, 78.6, 8.0, 76.2, 13.6, 80.3, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (85672149, 85632469, 'Kerala', 'region', 'IN', 10.8, 76.2, 8.2, 74.8, 12.8, 77.4, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (85672213, 85632469, 'Jharkhand', 'region', 'IN', 23.6, 85.2, 21.9, 83.3, 25.3, 87.9, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (85672123, 85632469, 'Delhi', 'region', 'IN', 28.6, 77.2, 28.4, 76.8, 28.9, 77.3, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (890501451, 85672133, 'Palwal', 'locality', 'IN', 28.14, 77.33, 28.10, 77.30, 28.18, 77.36, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (102028433, 85672245, 'Tirunelveli', 'locality', 'IN', 8.71, 77.75, 8.68, 77.70, 8.76, 77.80, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (102029537, 85672245, 'Chennai', 'locality', 'IN', 13.08, 80.27, 12.90, 80.10, 13.25, 80.35, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (85931769, 102029537, 'Kilpauk', 'neighbourhood', 'IN', 13.08, 80.24, 13.07, 80.23, 13.09, 80.25, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (102028409, 85672149, 'Thrissur', 'locality', 'IN', 10.52, 76.21, 10.48, 76.17, 10.56, 76.25, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (1779878307, 102028409, 'Viyyur', 'neighbourhood', 'IN', 10.55, 76.22, 10.54, 76.21, 10.56, 76.23, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (1830746099, 85672149, 'Viyyur', 'locality', 'IN', 11.45, 75.70, 11.44, 75.69, 11.46, 75.71, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (102028861, 85672213, 'Ranchi', 'locality', 'IN', 23.34, 85.31, 23.28, 85.25, 23.40, 85.37, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (85928099, 85672123, 'Chandni Chowk', 'neighbourhood', 'IN', 28.65, 77.23, 28.64, 77.22, 28.66, 77.24, 1, 0, 0, 0, 0, 0);
+
+			INSERT INTO ancestors VALUES (890501451, 85672133, 'region');
+			INSERT INTO ancestors VALUES (102028433, 85672245, 'region');
+			INSERT INTO ancestors VALUES (102029537, 85672245, 'region');
+			INSERT INTO ancestors VALUES (85931769, 102029537, 'locality');
+			INSERT INTO ancestors VALUES (85931769, 85672245, 'region');
+			INSERT INTO ancestors VALUES (102028409, 85672149, 'region');
+			INSERT INTO ancestors VALUES (1779878307, 102028409, 'locality');
+			INSERT INTO ancestors VALUES (1779878307, 85672149, 'region');
+			INSERT INTO ancestors VALUES (1830746099, 85672149, 'region');
+			INSERT INTO ancestors VALUES (102028861, 85672213, 'region');
+			INSERT INTO ancestors VALUES (85928099, 85672123, 'region');
+
+			INSERT INTO place_population VALUES (101850485, 14779);
+			INSERT INTO place_population VALUES (1310630579, 154);
+			INSERT INTO place_population VALUES (101748601, 246334);
+			INSERT INTO place_population VALUES (101841305, 19118);
+			INSERT INTO place_population VALUES (101822023, 8230);
+			INSERT INTO place_population VALUES (101822143, 6422);
+			INSERT INTO place_population VALUES (101874363, 2208);
+			INSERT INTO place_population VALUES (101874999, 14500);
+			INSERT INTO place_population VALUES (101808939, 10570);
+			INSERT INTO place_population VALUES (101823437, 7076);
+			INSERT INTO place_population VALUES (890501451, 404136);
+			INSERT INTO place_population VALUES (102028433, 411831);
+		`)
+
+		await buildCandidateTable({ input: adminPath, output: qualifierCandidatePath })
+	})
+
+	afterAll(async () => {
+		await qualifierScratch[Symbol.asyncDispose]()
+	})
+
+	test("bilingual slash probes recover corroborated Navarra aliases while rejecting conflicting parents on unscoped retries", async () => {
+		using lk = new WOFCandidateTableLookup({ databasePath: qualifierCandidatePath })
+
+		const egues = await lk.findPlace({
+			text: "Valle de Egüés / Eguesibar",
+			placetype: "locality",
+			country: "ES",
+			parentID: 85_682_795,
+		})
+
+		expect(egues[0]?.id).toBe(101_850_485)
+		expect(egues[0]?.name).toBe("Sarriguren")
+
+		// primaryOnly prevents alias-only corroborated matches.
+		await expect(
+			lk.findPlace({
+				text: "Valle de Egüés / Eguesibar",
+				placetype: "locality",
+				country: "ES",
+				parentID: 85_682_795,
+				primaryOnly: true,
+			})
+		).resolves.toHaveLength(0)
+
+		// Segment-1 alias resolves under country evidence when aliases are allowed.
+		const elorz = await lk.findPlace({
+			text: "Valle de Elorz / Elortzibar",
+			placetype: "locality",
+			country: "ES",
+			parentID: 85_682_795,
+		})
+
+		expect(elorz[0]?.id).toBe(101_774_713)
+
+		// Mutiloa lies in Gipuzkoa (85682741), outside Navarra (85682795).
+		// Reject it under parentID (even on unscoped retry), regionQualifier, and parentQualifierID.
+		await expect(
+			lk.findPlace({
+				text: "Mutilva / Mutiloa",
+				placetype: "locality",
+				country: "ES",
+				parentID: 85_682_795,
+			})
+		).resolves.toHaveLength(0)
+
+		await expect(
+			lk.findPlace({
+				text: "Mutilva / Mutiloa",
+				placetype: "locality",
+				country: "ES",
+				regionQualifier: "Navarra",
+			})
+		).resolves.toHaveLength(0)
+
+		await expect(
+			lk.findPlace({
+				text: "Mutilva / Mutiloa",
+				placetype: "locality",
+				country: "ES",
+				parentQualifierID: 404_339_489,
+			})
+		).resolves.toHaveLength(0)
+	})
+
+	test("German postal disambiguators retain place and region context across multi-record namesakes", async () => {
+		using lk = new WOFCandidateTableLookup({ databasePath: qualifierCandidatePath })
+
+		// Borna has 5 primary records in Saxony (1 locality, 1 localadmin, 3 neighborhoods).
+		// Locality Borna inside county Leipzig wins.
+		const borna = await lk.findPlace({ text: "Borna b Leipzig", placetype: "locality", country: "DE", limit: 5 })
+		expect(borna[0]?.id).toBe(101_841_305)
+		expect(borna[0]?.placetype).toBe("locality")
+
+		// Proximity to Hohenstein-Ernstthal selects Bernsdorf (101874363) over higher-population Bernsdorf (101822143).
+		const bernsdorf = await lk.findPlace({
+			text: "Bernsdorf b Hohenstein-Ernstthal",
+			placetype: "locality",
+			country: "DE",
+			limit: 5,
+		})
+
+		expect(bernsdorf[0]?.id).toBe(101_874_363)
+
+		// Extracted `Sachs` selects Saxony Lichtenau (101823437) over higher-population NRW.
+		const lichtenau = await lk.findPlace({
+			text: "Lichtenau b Chemnitz, Sachs",
+			placetype: "locality",
+			country: "DE",
+			limit: 5,
+		})
+
+		expect(lichtenau[0]?.id).toBe(101_823_437)
+
+		const chemnitz = await lk.findPlace({ text: "Chemnitz Sachs", placetype: "locality", country: "DE" })
+		expect(chemnitz[0]?.id).toBe(101_748_601)
+
+		const borsdorf = await lk.findPlace({ text: "Borsdorf a d Parthe", placetype: "locality", country: "DE" })
+		expect(borsdorf[0]?.id).toBe(101_822_023)
+
+		// Country discovery stays consistent with structured qualifier recovery.
+		expect(lk.countriesForName("Chemnitz Sachs")).toEqual(["DE"])
+		expect(lk.countriesForName("Borna b Leipzig")).toEqual(["DE"])
+		expect(lk.countriesForName("Valle de Egüés / Eguesibar")).toEqual(["ES"])
+		expect(lk.countriesForName("Valle de Elorz / Elortzibar")).toEqual(["ES"])
+	})
+
+	test("country-scoped IN comma clauses and sublocality suffixes require parent evidence and reject cross-state conflicts", async () => {
+		using lk = new WOFCandidateTableLookup({ databasePath: qualifierCandidatePath })
+
+		// Without dependent-locality parent evidence, IN suffixes do not substitute the parent city.
+		await expect(lk.findPlace({ text: "Palwal H O", placetype: "locality", country: "IN" })).resolves.toHaveLength(0)
+
+		await expect(
+			lk.findPlace({ text: "Tirunelveli Junction", placetype: "locality", country: "IN" })
+		).resolves.toHaveLength(0)
+
+		// With matching parentQualifierID, Palwal H O and Tirunelveli Junction resolve to their parent cities.
+		const palwal = await lk.findPlace({
+			text: "Palwal H O",
+			placetype: "locality",
+			country: "IN",
+			parentQualifierID: 890_501_451,
+		})
+
+		expect(palwal[0]?.id).toBe(890_501_451)
+
+		const tirunelveli = await lk.findPlace({
+			text: "Tirunelveli Junction",
+			placetype: "locality",
+			country: "IN",
+			parentQualifierID: 102_028_433,
+		})
+
+		expect(tirunelveli[0]?.id).toBe(102_028_433)
+
+		// Cross-state parentQualifierID rejects Palwal (Haryana) when Chennai (Tamil Nadu) is the parent.
+		await expect(
+			lk.findPlace({
+				text: "Palwal H O",
+				placetype: "locality",
+				country: "IN",
+				parentQualifierID: 102_029_537,
+			})
+		).resolves.toHaveLength(0)
+
+		// Contained neighborhood beats distant namesake locality (`Viyyur Bridge` under Thrissur).
+		const viyyur = await lk.findPlace({
+			text: "Viyyur Bridge",
+			placetype: "locality",
+			country: "IN",
+			parentQualifierID: 102_028_409,
+		})
+
+		expect(viyyur[0]?.id).toBe(1_779_878_307)
+		expect(viyyur[0]?.containedByQualifier).toBe(true)
+
+		// Country-scoped comma clause injects contained neighborhood (`Kilpauk, Kilpauk` under Chennai).
+		const kilpauk = await lk.findPlace({
+			text: "Kilpauk, Kilpauk",
+			placetype: "locality",
+			country: "IN",
+			parentQualifierID: 102_029_537,
+		})
+
+		expect(kilpauk[0]?.id).toBe(85_931_769)
+		expect(kilpauk[0]?.containedByQualifier).toBe(true)
+
+		// Cross-state comma clause (`Chandni Chowk` in Delhi under Ranchi, Jharkhand) is rejected.
+		await expect(
+			lk.findPlace({
+				text: "Chandni Chowk, Kankhe Road",
+				placetype: "locality",
+				country: "IN",
+				parentQualifierID: 102_028_861,
+				regionQualifier: "Jharkhand",
+			})
+		).resolves.toHaveLength(0)
+
+		// Unscoped comma clause without country evidence stays empty.
+		await expect(lk.findPlace({ text: "Unknown, Palwal", placetype: "locality" })).resolves.toHaveLength(0)
+	})
+})
