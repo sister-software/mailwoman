@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
+import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { mulberry32 } from "@mailwoman/core/math/random"
 import { workspacePath } from "@mailwoman/core/paths"
+import { GEONAMES_ID_BASE, MAILWOMAN_WOF_ID_BASE, NI_OSM_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { isProcessError, runFile } from "@mailwoman/core/scripting/process"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import {
@@ -20,17 +22,24 @@ import {
 } from "@mailwoman/neural/mwn1/format"
 import { openRaBitQIndex } from "@mailwoman/neural/rabitq/codec"
 import { RaBitQHeaderMismatchError } from "@mailwoman/neural/rabitq/format"
+import { RaBitQSidecarError } from "@mailwoman/neural/rabitq/sidecar"
 import { buildSealedArtifact } from "@mailwoman/sqlite/sealed/build"
 import { describe, expect, test } from "vitest"
 
+import type { CountryRBQ1DirectoryManifest } from "#geocode/correction/learned-routing/scoped-index"
 import {
+	buildByCountryRaBitQIndexes,
 	buildSpanEmbedRaBitQIndex,
 	DEFAULT_SPAN_INDEX_BIT_DEPTH,
-	loadScopedWOFCandidates,
-	openCountryRBQ1Directory,
 	parseSpanIndexScope,
 	SPAN_EMBED_NORMALIZER_VERSION,
 } from "#tools/training/span-embed/rabitq-index"
+import {
+	loadByCountryWOFCandidates,
+	loadScopedWOFCandidates,
+	type LoadedCandidateDBStats,
+} from "#tools/training/span-embed/rabitq-index/provenance"
+import { openCountryRBQ1Directory, openSingleFileRBQ1Index } from "#tools/training/span-embed/rabitq-index/readers"
 
 function buildSyntheticSpanEmbedMWN1(dim = 16, seed = 777): Uint8Array<ArrayBuffer> {
 	const hidden = 32
@@ -184,7 +193,11 @@ describe("span-embed RBQ1 index builder", () => {
 		const hits = index.search(built.vectors[1]!, 3)
 
 		expect(hits).toHaveLength(3)
-		expect(hits.map((h) => h.recordID)).toContain(102)
+		// RBQ1 stores dense 0..N-1 ordinals, and the sidecar maps ordinal 1 to fullID "wof:102".
+		expect(hits.map((h) => h.recordID)).toContain(1)
+		expect(hits.map((h) => built.sidecar.getByOrdinal(h.recordID)?.fullID)).toContain("wof:102")
+		expect(built.manifest.identityMode).toBe("dense-ordinal-v1")
+		expect(built.manifest.zeroODbLVerified).toBe(true)
 
 		// Any mismatched header binding field must throw RaBitQHeaderMismatchError.
 		expect(() =>
@@ -390,8 +403,10 @@ describe("span-embed RBQ1 index builder", () => {
 		expect(globalReport.recordCount).toBe(4)
 		expect(globalReport.scope).toBe("global-places")
 
-		// CLI supports per-country `<cc>.rbq1` output readable via `openCountryRBQ1Directory`.
+		// CLI supports per-country `<cc>.rbq1` + `<cc>.meta.rbm1` output readable via
+		// `openCountryRBQ1Directory`, publishing `manifest.json` even when `--report` is also passed.
 		const byCountryDir = scratch.path("by-country")
+		const byCountryReport = scratch.path("by-country-report.json")
 
 		await runFile(process.execPath, [
 			script,
@@ -407,25 +422,31 @@ describe("span-embed RBQ1 index builder", () => {
 			"2",
 			"--out",
 			byCountryDir.toString(),
+			"--report",
+			byCountryReport.toString(),
 		])
+
+		expect(await pathExists(byCountryDir("manifest.json"))).toBe(true)
+		expect(await pathExists(byCountryReport)).toBe(true)
+		expect(await pathExists(byCountryDir("us.meta.rbm1"))).toBe(true)
+		expect(await pathExists(byCountryDir("fr.meta.rbm1"))).toBe(true)
 
 		const opened = await openCountryRBQ1Directory({
 			dirPath: byCountryDir,
 			mwn1Bytes,
 			wasmBytes,
-			resolveHit: (country, hit) => ({
-				recordID: hit.recordID,
-				id: `wof:${hit.recordID}`,
-				name: `${country}:${hit.recordID}`,
-				countryCode: country,
-				placetype: "locality",
-				embedCosine: hit.score,
-			}),
 		})
 
 		try {
+			expect(opened.manifest.schemaVersion).toBe(2)
+			expect(opened.manifest.identityMode).toBe("dense-ordinal-v1")
+			expect(opened.manifest.zeroODbLVerified).toBe(true)
+			expect(opened.manifest.quantization).not.toBeNull()
+			expect(opened.manifest.quantization?.totalQueries).toBeGreaterThan(0)
+			expect(opened.manifest.quantization?.recallAt1).toBeGreaterThan(0)
 			expect(opened.manifest.totalCountries).toBe(2)
 			expect(opened.manifest.entries["US"]?.recordCount).toBe(2)
+			expect(opened.manifest.entries["US"]?.sidecarFile).toBe("us.meta.rbm1")
 			expect(opened.manifest.entries["FR"]?.recordCount).toBe(1)
 			expect(opened.manifest.entries["JP"]).toBeUndefined()
 			expect(opened.manifest.maxBlobBytes).toBeLessThan(2 * 1024 * 1024)
@@ -433,9 +454,324 @@ describe("span-embed RBQ1 index builder", () => {
 			const usBlob = await opened.retriever.loadScopeBlob("US:pc:98052")
 
 			expect(usBlob).not.toBeNull()
+			const usHit = usBlob!.resolveHit({ recordID: 0, score: 0.99, index: 0 })
+
+			expect(usHit?.id).toBe("wof:101")
+			expect(usHit?.name).toBe("Seattle")
+			expect(usHit?.countryCode).toBe("US")
+			expect(usHit?.population).toBe(750_000)
 			expect(await opened.retriever.loadScopeBlob("JP:global")).toBeNull()
 		} finally {
 			await opened.release()
 		}
+	})
+
+	test("preserves wide spr_id > 2^32 IDs and both Codex collision pairs without truncation and enforces real zero-ODbL provenance", async () => {
+		const wasmBytes = await readLocalBuffer(workspacePath("neural", "wasm", "neural-infer-simd.wasm"))
+		const mwn1Bytes = buildSyntheticSpanEmbedMWN1(16, 4079)
+
+		// Verify low-32-bit collisions for both Codex pairs:
+		// 1) Afghanistan Akhundzadahgan (1309759521) vs Indonesia Perumahanjalio (8282006706209)
+		// 2) Peru Cabildo Pata (8591211431777) vs Canchapata (1276839777)
+		expect(8_282_006_706_209 >>> 0).toBe(1_309_759_521)
+		expect(8_591_211_431_777 >>> 0).toBe(1_276_839_777)
+
+		// Default zero-ODbL verification refuses Overture IDs (8282006706209 / 8591211431777).
+		await expect(
+			buildSpanEmbedRaBitQIndex({
+				mwn1Bytes,
+				candidates: [
+					{ recordID: 1_309_759_521, text: "Akhundzadahgan", country: "AF", placetype: "locality" },
+					{ recordID: 8_282_006_706_209, text: "Perumahanjalio", country: "ID", placetype: "locality" },
+				],
+				k: 2,
+				wasmBytes,
+			})
+		).rejects.toThrow(/zero-ODbL provenance check refused/u)
+
+		// Explicit allowNonZeroODbL tests dense-ordinal resolution on both Codex
+		// collision pairs and stamps zeroODbLVerified=false.
+		const singleCollision = await buildSpanEmbedRaBitQIndex({
+			mwn1Bytes,
+			allowNonZeroODbL: true,
+			candidates: [
+				{
+					recordID: 1_309_759_521,
+					text: "Akhundzadahgan",
+					country: "AF",
+					parentID: "wof:85667891",
+					placetype: "locality",
+					lat: 34.5,
+					lon: 69.2,
+					population: 1200,
+				},
+				{
+					recordID: 8_282_006_706_209,
+					text: "Perumahanjalio",
+					country: "ID",
+					parentID: "wof:85672133",
+					placetype: "locality",
+					lat: -6.2,
+					lon: 106.8,
+					population: 500,
+				},
+				{
+					recordID: 8_591_211_431_777,
+					text: "Cabildo Pata",
+					country: "PE",
+					parentID: "wof:85676105",
+					placetype: "locality",
+					lat: -13.5,
+					lon: -71.9,
+					population: 900,
+				},
+				{
+					recordID: 1_276_839_777,
+					text: "Canchapata",
+					country: "PE",
+					parentID: "wof:85676105",
+					placetype: "locality",
+					lat: -13.52,
+					lon: -71.97,
+					population: 850,
+				},
+			],
+			k: 4,
+			wasmBytes,
+		})
+
+		expect(singleCollision.manifest.zeroODbLVerified).toBe(false)
+		expect(singleCollision.manifest.provenance.nonZeroODbLSourceLineages).toEqual(["overture-divisions"])
+
+		expect(singleCollision.sidecar.getByOrdinal(0)).toMatchObject({
+			fullID: "wof:1309759521",
+			name: "Akhundzadahgan",
+			country: "AF",
+		})
+
+		expect(singleCollision.sidecar.getByOrdinal(1)).toMatchObject({
+			fullID: "overture:8282006706209",
+			name: "Perumahanjalio",
+			country: "ID",
+		})
+
+		expect(singleCollision.sidecar.getByOrdinal(2)).toMatchObject({
+			fullID: "overture:8591211431777",
+			name: "Cabildo Pata",
+			country: "PE",
+		})
+
+		expect(singleCollision.sidecar.getByOrdinal(3)).toMatchObject({
+			fullID: "wof:1276839777",
+			name: "Canchapata",
+			country: "PE",
+		})
+
+		// By-country builder resolves Peru's intra-country 32-bit collision pair to distinct dense ordinals.
+		const byCountryCollision = await buildByCountryRaBitQIndexes({
+			mwn1Bytes,
+			allowNonZeroODbL: true,
+			candidatesByCountry: new Map([
+				[
+					"PE",
+					[
+						{ recordID: 8_591_211_431_777, text: "Cabildo Pata", country: "PE", placetype: "locality" },
+						{ recordID: 1_276_839_777, text: "Canchapata", country: "PE", placetype: "locality" },
+					],
+				],
+			]),
+			wasmBytes,
+		})
+
+		const peBuilt = byCountryCollision.entries.get("PE")!
+
+		expect(peBuilt.sidecar.getByOrdinal(0)?.fullID).toBe("overture:8591211431777")
+		expect(peBuilt.sidecar.getByOrdinal(0)?.name).toBe("Cabildo Pata")
+		expect(peBuilt.sidecar.getByOrdinal(1)?.fullID).toBe("wof:1276839777")
+		expect(peBuilt.sidecar.getByOrdinal(1)?.name).toBe("Canchapata")
+		expect(byCountryCollision.manifest.zeroODbLVerified).toBe(false)
+
+		// Wide zero-ODbL IDs (> 2^32) in collective candidate.db (with overture_wof_match) are
+		// preserved while ODbL Overture and NI-OSM rows are excluded by provenance verification.
+		await using scratch = await temporaryDirectory("span-embed-wide-zero-odbl-")
+		const collectiveDBPath = scratch.path("candidate-collective.db")
+		const wideMailwomanWOFID = MAILWOMAN_WOF_ID_BASE + 12_345
+		// Construct a wide GeoNames ID that shares the exact low 32 bits of 1_309_759_521.
+		const collidingGeonamesID = GEONAMES_ID_BASE + ((1_309_759_521 - (GEONAMES_ID_BASE >>> 0)) >>> 0)
+
+		expect(wideMailwomanWOFID).toBeGreaterThan(0xff_ff_ff_ff)
+		expect(collidingGeonamesID >>> 0).toBe(1_309_759_521)
+
+		await buildSealedArtifact({
+			out: collectiveDBPath,
+			createTables: async (db) => {
+				db.exec("CREATE TABLE country_codes (id INTEGER PRIMARY KEY, code TEXT NOT NULL)")
+				db.exec("CREATE TABLE placetype_codes (id INTEGER PRIMARY KEY, placetype TEXT NOT NULL)")
+
+				db.exec(
+					"CREATE TABLE overture_wof_match (overture_id INTEGER PRIMARY KEY, wof_id INTEGER NOT NULL, match_by TEXT NOT NULL)"
+				)
+
+				db.exec(
+					"CREATE TABLE candidate (" +
+						"spr_id INTEGER NOT NULL, name TEXT, name_key TEXT NOT NULL, country_id INTEGER NOT NULL, " +
+						"region_id INTEGER, placetype_id INTEGER NOT NULL, is_primary INTEGER, population INTEGER, " +
+						"latitude REAL, longitude REAL, name_kind TEXT, name_attestation TEXT)"
+				)
+			},
+			ingest: async (db) => {
+				db.exec("INSERT INTO country_codes (id, code) VALUES (1, 'AF'), (2, 'ID'), (3, 'PE'), (4, 'US')")
+				db.exec("INSERT INTO placetype_codes (id, placetype) VALUES (1, 'locality')")
+
+				db.exec(
+					`INSERT INTO candidate (spr_id, name, name_key, country_id, region_id, placetype_id, is_primary, population, latitude, longitude) VALUES ` +
+						`(1309759521, 'Akhundzadahgan', 'akhundzadahgan', 1, 85667891, 1, 1, 1200, 34.5, 69.2), ` +
+						`(8282006706209, 'Perumahanjalio', 'perumahanjalio', 2, 85672133, 1, 1, 5000, -6.2, 106.8), ` +
+						`(8591211431777, 'Cabildo Pata', 'cabildo pata', 3, 85676105, 1, 1, 900, -13.5, -71.9), ` +
+						`(1276839777, 'Canchapata', 'canchapata', 3, 85676105, 1, 1, 850, -13.52, -71.97), ` +
+						`(${wideMailwomanWOFID}, 'Mailwoman Wide Town', 'mailwoman wide town', 4, 85688623, 1, 1, 45000, 47.6, -122.1), ` +
+						`(${collidingGeonamesID}, 'GeoNames Colliding Place', 'geonames colliding place', 1, 0, 1, 1, 900, 34.4, 69.1), ` +
+						`(${NI_OSM_ID_BASE + 7}, 'Belfast OSM Postcode', 'bt1', 4, 0, 1, 1, 100000, 54.6, -5.9)`
+				)
+
+				return true
+			},
+			finish: async () => undefined,
+		})
+
+		const statsBox: { stats?: LoadedCandidateDBStats } = {}
+		const byCountry = await loadByCountryWOFCandidates({ candidateDBPath: collectiveDBPath, statsOut: statsBox })
+
+		expect(statsBox.stats?.rejectedODbLRowCount).toBe(3)
+		expect(byCountry.get("ID")).toBeUndefined()
+		expect(byCountry.get("PE")?.map((c) => c.fullID)).toEqual(["wof:1276839777"])
+		expect(byCountry.get("US")?.map((c) => c.fullID)).toEqual([`wof:${wideMailwomanWOFID}`])
+		expect(byCountry.get("AF")?.map((c) => c.fullID)).toEqual(["wof:1309759521", `geonames:${collidingGeonamesID}`])
+
+		const builtZeroODbL = await buildByCountryRaBitQIndexes({
+			mwn1Bytes,
+			candidatesByCountry: byCountry,
+			wasmBytes,
+		})
+
+		expect(builtZeroODbL.manifest.zeroODbLVerified).toBe(true)
+		expect(builtZeroODbL.manifest.quantization).not.toBeNull()
+		expect(builtZeroODbL.entries.get("AF")?.sidecar.getByOrdinal(0)?.fullID).toBe("wof:1309759521")
+		expect(builtZeroODbL.entries.get("AF")?.sidecar.getByOrdinal(1)?.fullID).toBe(`geonames:${collidingGeonamesID}`)
+		expect(builtZeroODbL.entries.get("US")?.sidecar.getByOrdinal(0)?.fullID).toBe(`wof:${wideMailwomanWOFID}`)
+		expect(builtZeroODbL.entries.get("US")?.sidecar.getByOrdinal(0)?.parentID).toBe("wof:85688623")
+
+		// Reject a non-collective candidate.db containing Overture rows without overture_wof_match.
+		const derivativeDBPath = scratch.path("candidate-odbl-derivative.db")
+
+		await buildSealedArtifact({
+			out: derivativeDBPath,
+			createTables: async (db) => {
+				db.exec("CREATE TABLE country_codes (id INTEGER PRIMARY KEY, code TEXT NOT NULL)")
+				db.exec("CREATE TABLE placetype_codes (id INTEGER PRIMARY KEY, placetype TEXT NOT NULL)")
+
+				db.exec(
+					"CREATE TABLE candidate (spr_id INTEGER NOT NULL, name TEXT, name_key TEXT NOT NULL, country_id INTEGER NOT NULL, placetype_id INTEGER NOT NULL, is_primary INTEGER, population INTEGER)"
+				)
+			},
+			ingest: async (db) => {
+				db.exec("INSERT INTO country_codes (id, code) VALUES (1, 'ID')")
+				db.exec("INSERT INTO placetype_codes (id, placetype) VALUES (1, 'locality')")
+				db.exec("INSERT INTO candidate VALUES (8282006706209, 'Perumahanjalio', 'perumahanjalio', 1, 1, 1, 5000)")
+
+				return true
+			},
+			finish: async () => undefined,
+		})
+
+		await expect(loadByCountryWOFCandidates({ candidateDBPath: derivativeDBPath })).rejects.toThrow(
+			/overture_wof_match/u
+		)
+	})
+
+	test("rejects missing or tampered metadata sidecars on open for both directory and single-file indexes", async () => {
+		const wasmBytes = await readLocalBuffer(workspacePath("neural", "wasm", "neural-infer-simd.wasm"))
+		const mwn1Bytes = buildSyntheticSpanEmbedMWN1(16, 4079)
+
+		await using scratch = await temporaryDirectory("span-embed-sidecar-mismatch-")
+		const dir = scratch.path("dir")
+
+		const builtDir = await buildByCountryRaBitQIndexes({
+			mwn1Bytes,
+			candidatesByCountry: new Map([
+				["US", [{ recordID: 101, text: "Redmond", country: "US", placetype: "locality" }]],
+			]),
+			wasmBytes,
+		})
+
+		const us = builtDir.entries.get("US")!
+
+		await writeLocalFile(us.blob, dir(us.entry.file))
+		await writeLocalTextFile(stringifyJSON(builtDir.manifest), dir("manifest.json"))
+
+		// Missing sidecar file must throw RaBitQSidecarError on loadScopeBlob.
+		const openedMissing = await openCountryRBQ1Directory({ dirPath: dir, mwn1Bytes, wasmBytes })
+
+		try {
+			await expect(openedMissing.retriever.loadScopeBlob("US:global")).rejects.toBeInstanceOf(RaBitQSidecarError)
+		} finally {
+			await openedMissing.release()
+		}
+
+		// Tampered sidecar bytes fail SHA-256 verification.
+		const tampered = us.sidecarBytes.slice()
+		tampered[tampered.byteLength - 1] = tampered[tampered.byteLength - 1]! ^ 0xff
+		await writeLocalFile(tampered, dir(us.entry.sidecarFile!))
+
+		const openedTampered = await openCountryRBQ1Directory({ dirPath: dir, mwn1Bytes, wasmBytes })
+
+		try {
+			await expect(openedTampered.retriever.loadScopeBlob("US:global")).rejects.toThrow(/SHA-256 mismatch/u)
+		} finally {
+			await openedTampered.release()
+		}
+
+		// Single-file index rejects missing or tampered sidecar on open.
+		const singleBlobPath = scratch.path("single.rbq1")
+
+		const singleBuilt = await buildSpanEmbedRaBitQIndex({
+			mwn1Bytes,
+			candidates: [{ recordID: 101, text: "Redmond", country: "US" }],
+			sidecarFile: "single.rbq1.meta.rbm1",
+			k: 1,
+			wasmBytes,
+		})
+
+		await writeLocalFile(singleBuilt.blob, singleBlobPath)
+		await writeLocalTextFile(stringifyJSON(singleBuilt.manifest), scratch.path("single.rbq1.manifest.json"))
+
+		await expect(openSingleFileRBQ1Index({ filePath: singleBlobPath, mwn1Bytes, wasmBytes })).rejects.toBeInstanceOf(
+			RaBitQSidecarError
+		)
+
+		const singleTampered = singleBuilt.sidecarBytes.slice()
+		singleTampered[singleTampered.byteLength - 1] = singleTampered[singleTampered.byteLength - 1]! ^ 0xff
+		await writeLocalFile(singleTampered, scratch.path("single.rbq1.meta.rbm1"))
+
+		await expect(openSingleFileRBQ1Index({ filePath: singleBlobPath, mwn1Bytes, wasmBytes })).rejects.toThrow(
+			/SHA-256 mismatch/u
+		)
+
+		// A valid sidecar lets openSingleFileRBQ1Index resolve dense ordinal 0 to "wof:101".
+		await writeLocalFile(singleBuilt.sidecarBytes, scratch.path("single.rbq1.meta.rbm1"))
+		const validSingle = await openSingleFileRBQ1Index({ filePath: singleBlobPath, mwn1Bytes, wasmBytes })
+
+		try {
+			const blob = await validSingle.retriever.loadScopeBlob("US:global")
+
+			expect(blob?.resolveHit({ recordID: 0, score: 0.99, index: 0 })?.id).toBe("wof:101")
+		} finally {
+			await validSingle.release()
+		}
+
+		// Ensure CountryRBQ1DirectoryManifest type is exercised.
+		const manifestCheck: CountryRBQ1DirectoryManifest = builtDir.manifest
+
+		expect(manifestCheck.totalSidecarBytes).toBe(us.sidecarBytes.byteLength)
 	})
 })

@@ -11,14 +11,18 @@
  */
 
 import { median, percentile } from "@mailwoman/core/math/stats"
+import type { WorkBudgetUsage } from "@mailwoman/core/resolver"
 import type { RaBitQComparisonReport } from "@mailwoman/neural/rabitq"
 
 import type { LearnedRoutingTelemetry } from "#geocode/correction/learned-routing"
+import type { ScopedRBQ1CacheDiagnostics } from "#geocode/correction/learned-routing/scoped-index"
 import {
+	buildCleanClusterIDMap,
 	computeClopperPearsonUpperBound,
 	hasExpectedComponentValue,
 	summarizeCheckpoint3ArmRows,
 	summarizeCheckpoint3RankerVetoes,
+	summarizeCheckpoint3WorkBudget,
 } from "#tools/eval-harness/correction/checkpoint3/helpers"
 import type { HeadroomCaseTruth } from "#tools/eval-harness/correction/headroom/types"
 import {
@@ -66,8 +70,39 @@ export type Checkpoint3Verdict = (typeof Checkpoint3Verdict)[keyof typeof Checkp
 
 /**
  * Decision action observed for one evaluated query on one arm.
+ *
+ * Missing or unrecognizable observations are recorded as `"UNGRADED"` rather than `"ABSTAIN"`.
  */
-export type Checkpoint3ArmAction = "ACCEPT" | "CONFIRM" | "FIX" | "ABSTAIN"
+export type Checkpoint3ArmAction = "ACCEPT" | "CONFIRM" | "FIX" | "ABSTAIN" | "UNGRADED"
+
+/**
+ * Maps a raw standardization action string to a {@link Checkpoint3ArmAction}.
+ *
+ * Returns `"UNGRADED"` when the observation is missing or unrecognized instead of substituting `"ABSTAIN"`.
+ */
+export function normalizeCheckpoint3Action(action: string | null | undefined): Checkpoint3ArmAction {
+	if (action === "FIX" || action === "CONFIRM" || action === "ACCEPT" || action === "ABSTAIN") {
+		return action
+	}
+
+	return "UNGRADED"
+}
+
+/**
+ * Returns the process exit code for a Checkpoint 3 verdict
+ * (`0` only on `pass`, `1` on `fail` or `insufficient_evidence`).
+ */
+export function checkpoint3ExitCode(verdict: Checkpoint3Verdict): number {
+	return verdict === Checkpoint3Verdict.Pass ? 0 : 1
+}
+
+/**
+ * Builds the connected-component clean cluster ID map matching
+ * `AUDIT_RECEIPT.json` `devIndependentCleanGroups`.
+ */
+export function buildCleanClusterIDByCaseID(cases: readonly CorrectionEvalCase[]): Map<string, string> {
+	return buildCleanClusterIDMap(cases)
+}
 
 /**
  * Distinguishes semantic mutations from pure field enrichments (such as filling an omitted postcode).
@@ -80,6 +115,11 @@ export type Checkpoint3FixKind = "semantic" | "enrichment"
 export interface Checkpoint3PairedQueryResult {
 	readonly caseID: string
 	readonly entityGroupID: string
+	/**
+	 * Connected-component cluster ID from `buildEntityClusters`
+	 * (preferred over raw `entityGroupID` when present).
+	 */
+	readonly clusterID?: string
 	readonly script: string
 	readonly category: CorrectionCategory
 	readonly needsCorrection: boolean
@@ -93,6 +133,8 @@ export interface Checkpoint3PairedQueryResult {
 		readonly cleanErroneousSemanticFix: boolean
 		readonly fixKind?: Checkpoint3FixKind | null
 		readonly latencyMs: number
+		readonly budgetTruncated?: boolean
+		readonly workBudgetUsage?: WorkBudgetUsage
 	}
 	readonly learned: {
 		readonly action: Checkpoint3ArmAction
@@ -104,6 +146,8 @@ export interface Checkpoint3PairedQueryResult {
 		readonly rankerVetoed?: boolean
 		readonly vetoReason?: string | null
 		readonly hardInvariantBlocks?: number
+		readonly budgetTruncated?: boolean
+		readonly workBudgetUsage?: WorkBudgetUsage
 	}
 }
 
@@ -180,6 +224,7 @@ export interface Checkpoint3ArmSummary {
 	readonly confirmPrecision: number | null
 	readonly acceptCount: number
 	readonly abstainCount: number
+	readonly ungradedCount: number
 	readonly overallCorrectRate: number
 }
 
@@ -197,9 +242,25 @@ export interface Checkpoint3HardNegativeSummary {
 	readonly positiveCorrectFixCount: number
 	readonly positiveConfirmCorrectCount: number
 	readonly positiveAbstainedCount: number
+	readonly ungradedCount: number
 	readonly positiveRecall: number | null
 	readonly blanketRefusalDetected: boolean
 	readonly verdict: Checkpoint3Verdict
+}
+
+/**
+ * Aggregate `WorkBudget` truncation and peak usage counters across deterministic and learned arms.
+ */
+export interface Checkpoint3WorkBudgetSummary {
+	readonly totalQueries: number
+	readonly deterministicTruncatedCount: number
+	readonly learnedTruncatedCount: number
+	readonly deterministicMaxQueries: number
+	readonly learnedMaxQueries: number
+	readonly deterministicMaxRowsScanned: number
+	readonly learnedMaxRowsScanned: number
+	readonly deterministicMaxFallbackPasses: number
+	readonly learnedMaxFallbackPasses: number
 }
 
 /**
@@ -264,10 +325,15 @@ export interface Checkpoint3Receipt {
 	readonly perScriptPromotion: readonly PerScriptPromotionVerdict[]
 	readonly rankerVetoSummary: Checkpoint3RankerVetoSummary
 	readonly artifactTuple: {
+		readonly gitCommitSHA?: string | null
+		readonly inputSplitSHA256?: string | null
 		readonly parserVersion: string
 		readonly corruptionHeadVersion: string | null
 		readonly retrieverVersion: string | null
+		readonly spanEmbedModelSHA256?: string | null
 		readonly rabitqIndexSnapshot: string | null
+		readonly retrievalTopK?: number | null
+		readonly neuralSpanRetrievalExecuted?: boolean
 		readonly rankerArtifactSHA256: string | null
 		readonly routingPolicyVersion: string
 	}
@@ -278,6 +344,8 @@ export interface Checkpoint3Receipt {
 	readonly cleanErrorOverallVerdict: Checkpoint3Verdict
 	readonly hardNegative: Checkpoint3HardNegativeSummary
 	readonly exactPath: Checkpoint3ExactPathReceipt
+	readonly workBudgetSummary: Checkpoint3WorkBudgetSummary
+	readonly retrieverCacheDiagnostics?: ScopedRBQ1CacheDiagnostics | null
 	readonly quantization: Checkpoint3QuantizationReceipt | null
 	readonly runtime: {
 		readonly coldP50Ms: number | null
@@ -381,6 +449,8 @@ export function evaluateCleanErrorBoundsByScript(
 	for (const row of rows) {
 		if (row.category !== CorrectionCategory.Clean) continue
 
+		if (row.learned.action === "UNGRADED") continue
+
 		let entry = byScript.get(row.script)
 
 		if (!entry) {
@@ -388,10 +458,12 @@ export function evaluateCleanErrorBoundsByScript(
 			byScript.set(row.script, entry)
 		}
 
-		entry.queryCount += 1
-		const prevBad = entry.clusters.get(row.entityGroupID) ?? false
+		const clusterKey = row.clusterID ?? row.entityGroupID
 
-		entry.clusters.set(row.entityGroupID, prevBad || row.learned.cleanErroneousSemanticFix)
+		entry.queryCount += 1
+		const prevBad = entry.clusters.get(clusterKey) ?? false
+
+		entry.clusters.set(clusterKey, prevBad || row.learned.cleanErroneousSemanticFix)
 	}
 
 	const out: PerScriptCleanErrorBound[] = []
@@ -457,8 +529,15 @@ export function evaluateHardNegativePanel(
 	let positiveCorrectFixCount = 0
 	let positiveConfirmCorrectCount = 0
 	let positiveAbstainedCount = 0
+	let ungradedCount = 0
 
 	for (const q of queries) {
+		if (q.action === "UNGRADED") {
+			ungradedCount += 1
+
+			continue
+		}
+
 		if (q.isHardNegative) {
 			negativeQueryCount += 1
 
@@ -525,6 +604,7 @@ export function evaluateHardNegativePanel(
 		positiveCorrectFixCount,
 		positiveConfirmCorrectCount,
 		positiveAbstainedCount,
+		ungradedCount,
 		positiveRecall,
 		blanketRefusalDetected,
 		verdict,
@@ -737,6 +817,7 @@ export function evaluateCheckpoint3(input: {
 	readonly quantization: Checkpoint3QuantizationReceipt | null
 	readonly runtimeBench: Checkpoint3RuntimeBenchReceipt
 	readonly artifactTuple: Checkpoint3Receipt["artifactTuple"]
+	readonly retrieverCacheDiagnostics?: ScopedRBQ1CacheDiagnostics | null
 	readonly corruptionHeadRoutingExecuted?: boolean
 	readonly minCleanClustersPerScript?: number
 	readonly maxCleanErrorUpperBound?: number
@@ -774,7 +855,9 @@ export function evaluateCheckpoint3(input: {
 		t.gbdtRankerCalls === 0 &&
 		t.spanEmbedCalls === 0 &&
 		t.rabitqBlobReads === 0 &&
-		t.detailDBReads === 0
+		t.detailDBReads === 0 &&
+		(t.constrainedDecodeCalls ?? 0) === 0 &&
+		(t.rankerVetoCalls ?? 0) === 0
 
 	const fixPrecisionCheckPassed =
 		learned.fixCount > 0 && learned.fixPrecision != null && learned.fixPrecision >= minFixPrecision
@@ -826,10 +909,17 @@ export function evaluateCheckpoint3(input: {
 		)
 	}
 
+	if (deterministic.ungradedCount > 0 || learned.ungradedCount > 0) {
+		downgrade(
+			Checkpoint3Verdict.InsufficientEvidence,
+			`Missing standardization observations left ungraded (deterministic=${deterministic.ungradedCount}, learned=${learned.ungradedCount}).`
+		)
+	}
+
 	if (!zeroOverheadVerified) {
 		downgrade(
 			input.exactPathQueriesChecked === 0 ? Checkpoint3Verdict.InsufficientEvidence : Checkpoint3Verdict.Fail,
-			`Exact-path zero-overhead check failed (checked=${input.exactPathQueriesChecked}, gbdt=${t.gbdtRankerCalls}, embed=${t.spanEmbedCalls}, rbq1=${t.rabitqBlobReads}, detail=${t.detailDBReads}).`
+			`Exact-path zero-overhead check failed (checked=${input.exactPathQueriesChecked}, gbdt=${t.gbdtRankerCalls}, embed=${t.spanEmbedCalls}, rbq1=${t.rabitqBlobReads}, detail=${t.detailDBReads}, constrained=${t.constrainedDecodeCalls ?? 0}, veto=${t.rankerVetoCalls ?? 0}).`
 		)
 	}
 
@@ -844,6 +934,7 @@ export function evaluateCheckpoint3(input: {
 	})
 
 	const rankerVetoSummary = summarizeRankerVetoes(input.pairedResults, input.exactPathTelemetry)
+	const workBudgetSummary = summarizeCheckpoint3WorkBudget(input.pairedResults)
 	const rb = input.runtimeBench
 
 	const recordedArtifactTuple: Checkpoint3Receipt["artifactTuple"] = {
@@ -872,6 +963,10 @@ export function evaluateCheckpoint3(input: {
 			telemetry: { ...t },
 			zeroOverheadVerified,
 		},
+		workBudgetSummary,
+		...(input.retrieverCacheDiagnostics !== undefined
+			? { retrieverCacheDiagnostics: input.retrieverCacheDiagnostics }
+			: {}),
 		quantization: input.quantization,
 		runtime: {
 			coldP50Ms: rb.coldLatenciesMs.length ? (median(rb.coldLatenciesMs) ?? null) : null,

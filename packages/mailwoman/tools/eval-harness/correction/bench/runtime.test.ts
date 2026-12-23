@@ -215,6 +215,9 @@ describe("correction/runtime-bench side-by-side Node, WASM, and workerd benchmar
 			warmupIterations: 3,
 		})
 
+		expect(report.benchmarkScope).toBe("in_memory_kernel")
+		expect(report.measuresRemoteColdFetch).toBe(false)
+		expect(report.measuresEndToEndGeocode).toBe(false)
 		expect(report.indexRecordCount).toBe(256)
 		expect(report.indexBitDepth).toBe(8)
 		expect(report.workerdBundleBytes).toBeGreaterThan(0)
@@ -222,6 +225,9 @@ describe("correction/runtime-bench side-by-side Node, WASM, and workerd benchmar
 		expect(report.budgets.workerdMemoryBytes).toBe(RUNTIME_BENCH_WORKERD_MEMORY_BUDGET_BYTES)
 
 		for (const target of [report.node, report.wasm, report.workerd]) {
+			expect(target.benchmarkScope).toBe("in_memory_kernel")
+			expect(target.measuresRemoteColdFetch).toBe(false)
+			expect(target.measuresEndToEndGeocode).toBe(false)
 			expect(target.iterations).toBe(15)
 			expect(target.coldMs).toBeGreaterThanOrEqual(0)
 			expect(target.warmP50Ms).toBeGreaterThanOrEqual(0)

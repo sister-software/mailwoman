@@ -107,7 +107,7 @@ export interface RaBitQHeaderMismatchDetail {
  * @public
  */
 export class RaBitQFormatError extends Error {
-	public override readonly name = "RaBitQFormatError"
+	public override readonly name: string = "RaBitQFormatError"
 
 	constructor(message: string) {
 		super(message)

@@ -36,9 +36,7 @@ import {
 	finalizeLearned,
 	isExactDeterministicMatch,
 	runLearnedCorrectionRouting,
-	ScopedRBQ1IndexMap,
 	violatesHardComponentInvariants,
-	type CountryRBQ1DirectoryManifest,
 	type LearnedRoutingDiagnostic,
 	type LearnedRoutingTelemetry,
 	type LearnedSpanRetrievalCandidate,
@@ -49,6 +47,7 @@ import {
 	buildRankerCandidatesFromResult,
 	computeHasUnresolvedPremise,
 } from "#geocode/correction/learned-routing/helpers"
+import { ScopedRBQ1IndexMap, type CountryRBQ1DirectoryManifest } from "#geocode/correction/learned-routing/scoped-index"
 import { GEOCODE_SWITCH_DEFAULTS, geocodeSwitches } from "#geocode/options/switches"
 import { extractGeocodeResult } from "#geocode/result"
 
@@ -661,7 +660,8 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 		expect(geocoded.resolution_tier).toBe("address_point")
 		expect(telemetry.gbdtRankerCalls).toBe(1)
 		expect(telemetry.spanEmbedCalls).toBe(1)
-		expect(telemetry.rabitqBlobReads).toBe(1)
+		expect(blobSpy).toHaveBeenCalledTimes(1)
+		expect(telemetry.rabitqBlobReads).toBe(0)
 		expect(telemetry.exactPathShortCircuited).toBe(false)
 	})
 
@@ -1716,5 +1716,282 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 		expect(disputedForStandardize.standardized?.action).toBe("CONFIRM")
 		expect(disputedForStandardize.standardized?.disputed).toBe(true)
 		expect(disputedForStandardize.standardized?.issues.some((i) => i.code === "disputed_source_coordinates")).toBe(true)
+	})
+
+	it("binds retrieval cache keys to index version and topK, counts rabitqBlobReads only on misses, bounds LRU cache, and degrades on load/embed failures", async () => {
+		const rotUS = await createRaBitQRotation(16, "cache-seed-us")
+		const rotFR = await createRaBitQRotation(16, "cache-seed-fr")
+		const rotDE = await createRaBitQRotation(16, "cache-seed-de")
+
+		const vec = new Float32Array(16)
+		vec[0] = 1
+
+		const makeBlob = (rot: typeof rotUS, snap: string) =>
+			buildRaBitQIndex({
+				recordIDs: [0, 1],
+				vectors: [Array.from(vec), Array.from(vec)],
+				rotation: rot,
+				bitDepth: 8,
+				encoderVersion: "span-embed-v1",
+				normalizerVersion: "byte-units-v1",
+				sourceSnapshotHash: snap,
+			})
+
+		const usBlobV1 = makeBlob(rotUS, "snap-us-v1")
+		const usBlobV2 = makeBlob(rotUS, "snap-us-v2")
+		const frBlob = makeBlob(rotFR, "snap-fr-v1")
+		const deBlob = makeBlob(rotDE, "snap-de-v1")
+
+		const makeManifest = (usSnap: string, usHash: string): CountryRBQ1DirectoryManifest => ({
+			schemaVersion: 1,
+			createdAt: "2026-12-23T00:00:00Z",
+			encoderVersion: "span-embed-v1",
+			encoderSHA256: "a".repeat(64),
+			normalizerVersion: "byte-units-v1",
+			bitDepth: 8,
+			dim: 16,
+			maxRecordsPerCountry: 12_000,
+			totalCountries: 3,
+			totalRecords: 6,
+			maxBlobBytes: usBlobV1.byteLength,
+			entries: {
+				US: {
+					country: "US",
+					file: "us.rbq1",
+					recordCount: 2,
+					blobByteLength: usBlobV1.byteLength,
+					blobSHA256: usHash,
+					bitDepth: 8,
+					dim: 16,
+					encoderVersion: "span-embed-v1",
+					normalizerVersion: "byte-units-v1",
+					rotationSeed: "cache-seed-us",
+					rotationSeedHash: rotUS.seedHash,
+					sourceSnapshotHash: usSnap,
+				},
+				FR: {
+					country: "FR",
+					file: "fr.rbq1",
+					recordCount: 2,
+					blobByteLength: frBlob.byteLength,
+					blobSHA256: "c".repeat(64),
+					bitDepth: 8,
+					dim: 16,
+					encoderVersion: "span-embed-v1",
+					normalizerVersion: "byte-units-v1",
+					rotationSeed: "cache-seed-fr",
+					rotationSeedHash: rotFR.seedHash,
+					sourceSnapshotHash: "snap-fr-v1",
+				},
+				DE: {
+					country: "DE",
+					file: "de.rbq1",
+					recordCount: 2,
+					blobByteLength: deBlob.byteLength,
+					blobSHA256: "d".repeat(64),
+					bitDepth: 8,
+					dim: 16,
+					encoderVersion: "span-embed-v1",
+					normalizerVersion: "byte-units-v1",
+					rotationSeed: "cache-seed-de",
+					rotationSeedHash: rotDE.seedHash,
+					sourceSnapshotHash: "snap-de-v1",
+				},
+			},
+		})
+
+		const mapV1 = new ScopedRBQ1IndexMap({
+			manifest: makeManifest("snap-us-v1", "1".repeat(64)),
+			maxLoadedCountries: 2,
+			embedSpan: async () => vec,
+			loadCountryBlob: async (cc) => (cc === "US" ? usBlobV1 : cc === "FR" ? frBlob : cc === "DE" ? deBlob : null),
+			resolveHit: (country, hit) => ({
+				recordID: hit.recordID,
+				id: `wof:${country}:v1:${hit.recordID}`,
+				name: `${country}-v1-${hit.recordID}`,
+				countryCode: country,
+				placetype: "locality",
+				embedCosine: hit.score,
+			}),
+		})
+
+		const mapV2 = new ScopedRBQ1IndexMap({
+			manifest: makeManifest("snap-us-v2", "2".repeat(64)),
+			maxLoadedCountries: 2,
+			embedSpan: async () => vec,
+			loadCountryBlob: async (cc) => (cc === "US" ? usBlobV2 : null),
+			resolveHit: (country, hit) => ({
+				recordID: hit.recordID,
+				id: `wof:${country}:v2:${hit.recordID}`,
+				name: `${country}-v2-${hit.recordID}`,
+				countryCode: country,
+				placetype: "locality",
+				embedCosine: hit.score,
+			}),
+		})
+
+		const backingCache = new Map<string, readonly LearnedSpanRetrievalCandidate[]>()
+
+		const sharedCache: SharedRetrievalCache = {
+			get: (k) => backingCache.get(k),
+			set: (k, v) => {
+				backingCache.set(k, v)
+			},
+		}
+
+		const nonExactUS = () =>
+			makeResult({
+				lat: null,
+				lon: null,
+				resolution_tier: "admin",
+				matched_key: undefined,
+				countryCode: "US",
+				street: null,
+				house_number: null,
+				locality: "Redmund",
+			})
+
+		// 1. Cold query (topK=1, v1): 1 embed, 1 blob read.
+		const t1 = createLearnedRoutingTelemetry()
+
+		const o1 = await runLearnedCorrectionRouting(
+			nonExactUS(),
+			{ raw: "Redmund", roots: [] },
+			{
+				neuralSpanRetrieval: true,
+				spanEmbedRetriever: mapV1,
+				sharedRetrievalCache: sharedCache,
+				topK: 1,
+				telemetry: t1,
+			}
+		)
+
+		expect(o1.retrievedCandidates).toHaveLength(1)
+		expect(o1.retrievedCandidates[0]?.id).toBe("wof:US:v1:0")
+		expect(t1.spanEmbedCalls).toBe(1)
+		expect(t1.rabitqBlobReads).toBe(1)
+
+		// 2. Identical query + topK + index version hits sharedRetrievalCache: 0 embed calls, 0 blob reads.
+		const t2 = createLearnedRoutingTelemetry()
+
+		const o2 = await runLearnedCorrectionRouting(
+			nonExactUS(),
+			{ raw: "Redmund", roots: [] },
+			{
+				neuralSpanRetrieval: true,
+				spanEmbedRetriever: mapV1,
+				sharedRetrievalCache: sharedCache,
+				topK: 1,
+				telemetry: t2,
+			}
+		)
+
+		expect(o2.retrievedCandidates).toHaveLength(1)
+		expect(t2.spanEmbedCalls).toBe(0)
+		expect(t2.rabitqBlobReads).toBe(0)
+
+		// 3. A topK change to 2 misses sharedRetrievalCache because the key binds topK.
+		//    ScopedRBQ1IndexMap serves the cached blob (1 embed, 0 blob reads).
+		const t3 = createLearnedRoutingTelemetry()
+
+		const o3 = await runLearnedCorrectionRouting(
+			nonExactUS(),
+			{ raw: "Redmund", roots: [] },
+			{
+				neuralSpanRetrieval: true,
+				spanEmbedRetriever: mapV1,
+				sharedRetrievalCache: sharedCache,
+				topK: 2,
+				telemetry: t3,
+			}
+		)
+
+		expect(o3.retrievedCandidates).toHaveLength(2)
+		expect(t3.spanEmbedCalls).toBe(1)
+		expect(t3.rabitqBlobReads).toBe(0)
+
+		// 4. A different index version (mapV2) misses sharedRetrievalCache because the key binds index version.
+		const t4 = createLearnedRoutingTelemetry()
+
+		const o4 = await runLearnedCorrectionRouting(
+			nonExactUS(),
+			{ raw: "Redmund", roots: [] },
+			{
+				neuralSpanRetrieval: true,
+				spanEmbedRetriever: mapV2,
+				sharedRetrievalCache: sharedCache,
+				topK: 1,
+				telemetry: t4,
+			}
+		)
+
+		expect(o4.retrievedCandidates[0]?.id).toBe("wof:US:v2:0")
+		expect(t4.spanEmbedCalls).toBe(1)
+		expect(t4.rabitqBlobReads).toBe(1)
+
+		// 5. LRU eviction in ScopedRBQ1IndexMap (maxLoadedCountries = 2): loading FR and DE evicts US.
+		await mapV1.loadScopeBlob("FR:global")
+		await mapV1.loadScopeBlob("DE:global")
+		const diag = mapV1.diagnostics()
+
+		expect(diag.loadedCountryCount).toBe(2)
+		expect(diag.maxLoadedCountries).toBe(2)
+		expect(diag.evictionCount).toBe(1)
+		expect(diag.loadedCountries).toEqual(["FR", "DE"])
+		expect(diag.loadedBlobBytes).toBe(frBlob.byteLength + deBlob.byteLength)
+
+		// 6. Embed and load failures degrade to deterministic service without crashing.
+		//    Private-query cache bypass remains preserved.
+		const failingEmbedDiagnostics: LearnedRoutingDiagnostic[] = []
+		const failingEmbedTelemetry = createLearnedRoutingTelemetry()
+
+		const failedEmbedOutcome = await runLearnedCorrectionRouting(
+			nonExactUS(),
+			{ raw: "Redmund", roots: [] },
+			{
+				neuralSpanRetrieval: true,
+				isPrivateOrBYODQuery: true,
+				sharedRetrievalCache: sharedCache,
+				spanEmbedRetriever: {
+					embedSpan: async () => {
+						throw new Error("simulated WASM embed failure")
+					},
+					loadScopeBlob: async () => null,
+				},
+				onDiagnostic: (d) => failingEmbedDiagnostics.push(d),
+				telemetry: failingEmbedTelemetry,
+			}
+		)
+
+		expect(failedEmbedOutcome.retrievedCandidates).toEqual([])
+		expect(failingEmbedTelemetry.degradedFromRaBitQError).toBe(true)
+		expect(failingEmbedTelemetry.privacyBypassedSharedCache).toBe(true)
+
+		expect(failingEmbedDiagnostics.some((d) => d.code === "rabitq_format_error" && d.degradedToDeterministic)).toBe(
+			true
+		)
+
+		const failingLoadDiagnostics: LearnedRoutingDiagnostic[] = []
+		const failingLoadTelemetry = createLearnedRoutingTelemetry()
+
+		const failedLoadOutcome = await runLearnedCorrectionRouting(
+			nonExactUS(),
+			{ raw: "Redmund", roots: [] },
+			{
+				neuralSpanRetrieval: true,
+				spanEmbedRetriever: {
+					embedSpan: async () => vec,
+					loadScopeBlob: async () => {
+						throw new Error("simulated R2 sidecar fetch error")
+					},
+				},
+				onDiagnostic: (d) => failingLoadDiagnostics.push(d),
+				telemetry: failingLoadTelemetry,
+			}
+		)
+
+		expect(failedLoadOutcome.retrievedCandidates).toEqual([])
+		expect(failingLoadTelemetry.degradedFromRaBitQError).toBe(true)
+		expect(failingLoadDiagnostics.some((d) => d.code === "rabitq_format_error" && d.degradedToDeterministic)).toBe(true)
 	})
 })

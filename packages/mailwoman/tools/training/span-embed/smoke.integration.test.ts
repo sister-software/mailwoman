@@ -329,7 +329,8 @@ describe("span-embed CPU end-to-end smoke pipeline (zero GPU spend)", () => {
 			const topK = index.search(queryVec, 3)
 
 			expect(topK).toHaveLength(3)
-			expect(topK[0]!.recordID).toBe(2000)
+			expect(topK[0]!.recordID).toBe(0)
+			expect(built.sidecar.getByOrdinal(topK[0]!.recordID)?.fullID).toBe("wof:2000")
 
 			const parserAfter = await parserRunner.inferByteStem(probeUnits, 16)
 
@@ -477,7 +478,8 @@ describe("span-embed CPU end-to-end smoke pipeline (zero GPU spend)", () => {
 				const topK = index.search(queryVec, 4)
 
 				expect(topK).toHaveLength(4)
-				expect(topK[0]!.recordID).toBe(1000)
+				expect(topK[0]!.recordID).toBe(0)
+				expect(built.sidecar.getByOrdinal(topK[0]!.recordID)?.fullID).toBe("wof:1000")
 
 				const parserAfter = await parserRunner.inferByteStem(probeUnits, 16)
 

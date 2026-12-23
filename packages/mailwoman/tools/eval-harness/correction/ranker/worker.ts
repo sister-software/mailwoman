@@ -6,13 +6,13 @@
  *
  * Runs one warm {@link GeocodeSession} with `excludeOSMSources: true` and an identical
  * `useNeuralSpanRetrieval` configuration across train, calibration, and dev splits.
- * Zero ODbL candidates enter the ranker training or calibration splits.
+ * Resolves `RBQ1` hits directly through the verified dense-ordinal `RBM1` metadata sidecar
+ * without scanning `candidate.db`, and uses the same tree-only population policy as serving.
  */
 
 import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { workerUserData } from "@mailwoman/core/scripting/workers"
 import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
-import { openBuiltClient } from "@mailwoman/sqlite/sealed"
 import { PathBuilder } from "path-ts"
 
 import {
@@ -26,8 +26,7 @@ import { createGeocodeSession } from "#geocode/session"
 import type { HeadroomCaseTruth } from "#tools/eval-harness/correction/headroom/types"
 import { type CandidateListExample, extractCandidateListExample } from "#tools/eval-harness/correction/ranker/features"
 import type { CorrectionEvalCase } from "#tools/eval-harness/correction/schema"
-import type { CandidateDBSchema } from "#tools/training/span-embed/pairs/extract"
-import { openCountryRBQ1Directory, openSingleFileRBQ1Index } from "#tools/training/span-embed/rabitq-index"
+import { openCountryRBQ1Directory, openSingleFileRBQ1Index } from "#tools/training/span-embed/rabitq-index/readers"
 
 /**
  * Static initialization parameters broadcast to each ranker extraction worker.
@@ -39,6 +38,7 @@ export interface RankerExtractWorkerData {
 	rabitqDir?: string | null
 	rabitqFile?: string | null
 	retrievalTopK?: number
+	maxLoadedCountries?: number
 }
 
 /**
@@ -61,51 +61,11 @@ const session = await createGeocodeSession(
 	})
 )
 
-interface WOFRecordSummary {
-	readonly name: string
-	readonly countryCode: string | null
-	readonly placetype: string | null
-	readonly population: number | null
-}
-
 let spanEmbedRetriever: LearnedSpanRetriever | null = null
-const wofByRecordID = new Map<number, WOFRecordSummary>()
 
 if (useNeuralSpanRetrieval) {
 	if (!workerData.spanEmbedModelPath || (!workerData.rabitqDir && !workerData.rabitqFile)) {
 		throw new Error("useNeuralSpanRetrieval requires spanEmbedModelPath and either rabitqDir or rabitqFile")
-	}
-
-	const root = PathBuilder.from(dataRoot)
-	const candidateDBPath = root("db", "wof", "candidate.db")
-
-	using db = await openBuiltClient<CandidateDBSchema>(candidateDBPath)
-
-	const [countries, placetypes, rows] = await Promise.all([
-		db.selectFrom("country_codes").select(["id", "code"]).execute(),
-		db.selectFrom("placetype_codes").select(["id", "placetype"]).execute(),
-		db
-			.selectFrom("candidate")
-			.select(["spr_id", "name", "country_id", "placetype_id", "population"])
-			.where("is_primary", "=", 1)
-			.where("name", "is not", null)
-			.execute(),
-	])
-
-	const countryByID = new Map(countries.map((c) => [c.id, c.code.toUpperCase()]))
-	const placetypeByID = new Map(placetypes.map((p) => [p.id, p.placetype]))
-
-	for (const row of rows) {
-		const name = row.name?.trim()
-
-		if (!name || wofByRecordID.has(row.spr_id)) continue
-
-		wofByRecordID.set(row.spr_id >>> 0, {
-			name,
-			countryCode: countryByID.get(row.country_id) ?? null,
-			placetype: placetypeByID.get(row.placetype_id) ?? null,
-			population: row.population ?? null,
-		})
 	}
 
 	const mwn1Bytes = new Uint8Array(await readLocalBuffer(PathBuilder.from(workerData.spanEmbedModelPath)))
@@ -114,21 +74,7 @@ if (useNeuralSpanRetrieval) {
 		const opened = await openCountryRBQ1Directory({
 			dirPath: PathBuilder.from(workerData.rabitqDir),
 			mwn1Bytes,
-			resolveHit: (country, hit): LearnedSpanRetrievalCandidate | null => {
-				const record = wofByRecordID.get(hit.recordID >>> 0)
-
-				if (!record) return null
-
-				return {
-					recordID: hit.recordID,
-					id: `wof:${hit.recordID}`,
-					name: record.name,
-					countryCode: record.countryCode ?? country,
-					placetype: record.placetype,
-					population: record.population,
-					embedCosine: hit.score,
-				}
-			},
+			...(workerData.maxLoadedCountries != null ? { maxLoadedCountries: workerData.maxLoadedCountries } : {}),
 		})
 
 		spanEmbedRetriever = opened.retriever
@@ -136,21 +82,6 @@ if (useNeuralSpanRetrieval) {
 		const opened = await openSingleFileRBQ1Index({
 			filePath: PathBuilder.from(workerData.rabitqFile),
 			mwn1Bytes,
-			resolveHit: (hit): LearnedSpanRetrievalCandidate | null => {
-				const record = wofByRecordID.get(hit.recordID >>> 0)
-
-				if (!record) return null
-
-				return {
-					recordID: hit.recordID,
-					id: `wof:${hit.recordID}`,
-					name: record.name,
-					countryCode: record.countryCode,
-					placetype: record.placetype,
-					population: record.population,
-					embedCosine: hit.score,
-				}
-			},
 		})
 
 		spanEmbedRetriever = opened.retriever
@@ -187,23 +118,8 @@ export async function handleItem(work: RankerExtractWorkItem): Promise<Candidate
 		retrievedCandidates = routed.retrievedCandidates
 	}
 
+	// Deterministic candidates outside the index use the same tree-derived population policy as live serving.
 	const populationByPlaceID = collectCandidatePopulationsFromTree(run.tree)
-
-	if (wofByRecordID.size) {
-		for (const cand of run.result.candidates) {
-			if (!cand.placeID || populationByPlaceID.has(cand.placeID)) continue
-
-			const match = /^wof:(\d+)$/u.exec(cand.placeID)
-
-			if (!match) continue
-
-			const pop = wofByRecordID.get(Number(match[1]) >>> 0)?.population
-
-			if (typeof pop === "number" && Number.isFinite(pop) && pop > 0) {
-				populationByPlaceID.set(cand.placeID, pop)
-			}
-		}
-	}
 
 	return extractCandidateListExample(work.evalCase, run.result, work.truth, retrievedCandidates, {
 		populationByPlaceID,

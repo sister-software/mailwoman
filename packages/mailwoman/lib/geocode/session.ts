@@ -331,6 +331,11 @@ export interface GeocodeRequestOptions extends OutcomeOptions {
 	spanEmbedRetriever?: LearnedSpanRetriever | null
 
 	/**
+	 * Optional top-K candidate count override for `spanEmbedRetriever`.
+	 */
+	retrievalTopK?: number
+
+	/**
 	 * Optional shared retrieval cache override for this request.
 	 */
 	sharedRetrievalCache?: SharedRetrievalCache | null
@@ -612,6 +617,7 @@ function buildRequestLearnedDeps(
 	| "cachedViterbiDecodeState"
 	| "learnedRankerArtifact"
 	| "spanEmbedRetriever"
+	| "retrievalTopK"
 	| "sharedRetrievalCache"
 	| "allowedScripts"
 	| "isPrivateOrBYODQuery"
@@ -620,6 +626,7 @@ function buildRequestLearnedDeps(
 > {
 	const rankerArtifact = request.learnedRankerArtifact ?? learnedRankerArtifact
 	const spanRetriever = request.spanEmbedRetriever ?? options.spanEmbedRetriever
+	const retrievalTopK = request.retrievalTopK ?? options.retrievalTopK
 	const retrievalCache = request.sharedRetrievalCache ?? options.sharedRetrievalCache
 
 	return {
@@ -629,6 +636,7 @@ function buildRequestLearnedDeps(
 		...(capturedViterbiDecodeState != null ? { cachedViterbiDecodeState: capturedViterbiDecodeState } : {}),
 		...(rankerArtifact != null ? { learnedRankerArtifact: rankerArtifact } : {}),
 		...(spanRetriever != null ? { spanEmbedRetriever: spanRetriever } : {}),
+		...(retrievalTopK != null ? { retrievalTopK } : {}),
 		...(retrievalCache != null ? { sharedRetrievalCache: retrievalCache } : {}),
 		...(request.allowedScripts != null ? { allowedScripts: request.allowedScripts } : {}),
 		...(request.isPrivateOrBYODQuery === true ? { isPrivateOrBYODQuery: true } : {}),

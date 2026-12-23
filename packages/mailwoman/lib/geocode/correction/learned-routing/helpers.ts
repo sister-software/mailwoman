@@ -682,7 +682,9 @@ export async function retrieveSpanCandidates(
 
 	const spanText = buildQuerySpanForRetrieval(result)
 	const scopeKey = buildScopeKey(result)
-	const cacheKey = `${scopeKey}|${spanText}`
+	const topK = options.topK ?? DEFAULT_RETRIEVAL_TOP_K
+	const indexVersion = retriever.scopeIndexVersion?.(scopeKey) ?? retriever.indexVersion ?? "unversioned"
+	const cacheKey = `${indexVersion}|topK=${topK}|${scopeKey}|${spanText}`
 
 	if (options.sharedRetrievalCache != null) {
 		if (privateOrBYOD) {
@@ -699,19 +701,21 @@ export async function retrieveSpanCandidates(
 		}
 	}
 
-	telemetry.spanEmbedCalls += 1
-	const queryVec = await retriever.embedSpan(spanText)
-
-	telemetry.rabitqBlobReads += 1
-	const scopeBlob = await retriever.loadScopeBlob(scopeKey)
-
-	if (!scopeBlob) return []
-
 	const retrieved: LearnedSpanRetrievalCandidate[] = []
 
 	try {
+		telemetry.spanEmbedCalls += 1
+		const queryVec = await retriever.embedSpan(spanText)
+
+		const scopeBlob = await retriever.loadScopeBlob(scopeKey)
+
+		if (!scopeBlob) return []
+
+		if (scopeBlob.fromCache !== true) {
+			telemetry.rabitqBlobReads += 1
+		}
+
 		const index = openRaBitQIndex(scopeBlob.bytes, scopeBlob.expectedBinding, scopeBlob.rotation)
-		const topK = options.topK ?? DEFAULT_RETRIEVAL_TOP_K
 
 		for (const hit of index.search(queryVec, topK)) {
 			const resolved = scopeBlob.resolveHit(hit)
@@ -746,7 +750,15 @@ export async function retrieveSpanCandidates(
 			return []
 		}
 
-		throw error
+		telemetry.degradedFromRaBitQError = true
+
+		emit({
+			code: "rabitq_format_error",
+			message: error instanceof Error ? error.message : String(error),
+			degradedToDeterministic: true,
+		})
+
+		return []
 	}
 
 	const hasBYODHit = isPrivateContext(result, options, retrieved)
@@ -774,7 +786,8 @@ export function hasLearnedRoutingCalls(telemetry: LearnedRoutingTelemetry): bool
 		telemetry.spanEmbedCalls > 0 ||
 		telemetry.rabitqBlobReads > 0 ||
 		telemetry.detailDBReads > 0 ||
-		(telemetry.constrainedDecodeCalls ?? 0) > 0
+		(telemetry.constrainedDecodeCalls ?? 0) > 0 ||
+		(telemetry.rankerVetoCalls ?? 0) > 0
 	)
 }
 
@@ -791,6 +804,7 @@ export function mergeLearnedRoutingTelemetry(
 	target.rabitqBlobReads += pass.rabitqBlobReads
 	target.detailDBReads += pass.detailDBReads
 	target.constrainedDecodeCalls = (target.constrainedDecodeCalls ?? 0) + (pass.constrainedDecodeCalls ?? 0)
+	target.rankerVetoCalls = (target.rankerVetoCalls ?? 0) + (pass.rankerVetoCalls ?? 0)
 	target.hardInvariantBlocks += pass.hardInvariantBlocks
 	target.degradedFromRaBitQError ||= pass.degradedFromRaBitQError
 	target.privacyBypassedSharedCache ||= pass.privacyBypassedSharedCache

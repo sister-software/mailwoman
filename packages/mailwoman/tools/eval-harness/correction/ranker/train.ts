@@ -36,6 +36,86 @@ import {
 	type CandidateListExample,
 } from "#tools/eval-harness/correction/ranker/features"
 import { CorrectionCategory } from "#tools/eval-harness/correction/schema"
+import { checkZeroODbLRowOrigin } from "#tools/training/span-embed/pairs/policy"
+import { EXCLUDED_ODBL_GAZETTEER_SOURCES } from "#tools/training/span-embed/rabitq-index/provenance"
+
+const ODBL_SOURCE_OR_ID_RE =
+	/(?:^|[-_:/])(?:osm|openstreetmap|odbl|overture|overture-divisions|overture-postal|ni-osm)(?:$|[-_:/])/iu
+
+/**
+ * Verifies that every eligible training and calibration example and candidate
+ * is free of OSM and ODbL provenance.
+ *
+ * Throws before stamping `zeroODbLAttested: true` if any row, candidate ID,
+ * or retriever fails verification.
+ */
+export function verifyRankerTrainingZeroODbL(
+	trainExamples: readonly CandidateListExample[],
+	calibrationExamples: readonly CandidateListExample[],
+	options: {
+		readonly useNeuralSpanRetrieval?: boolean
+		readonly retrieverZeroODbLVerified?: boolean
+	} = {}
+): {
+	readonly verified: true
+	readonly inspectedExamples: number
+	readonly inspectedCandidates: number
+	readonly excludedSources: readonly string[]
+} {
+	if (options.useNeuralSpanRetrieval === true && options.retrieverZeroODbLVerified === false) {
+		throw new Error(
+			"zero-ODbL verification failed: neural span retriever manifest does not verify zeroODbLVerified === true"
+		)
+	}
+
+	let inspectedExamples = 0
+	let inspectedCandidates = 0
+
+	for (const [splitName, examples] of [
+		["train", trainExamples],
+		["calibration", calibrationExamples],
+	] as const) {
+		for (const example of examples) {
+			if (!isRankerTrainingExampleEligible(example)) continue
+
+			inspectedExamples += 1
+
+			if (ODBL_SOURCE_OR_ID_RE.test(example.source)) {
+				throw new Error(
+					`zero-ODbL verification failed on ${splitName} case "${example.caseID}": forbidden source "${example.source}"`
+				)
+			}
+
+			const originRefusal = checkZeroODbLRowOrigin({
+				entityGroupID: example.entityGroupID,
+				sourceRecordID: example.caseID,
+			})
+
+			if (originRefusal != null) {
+				throw new Error(
+					`zero-ODbL verification failed on ${splitName} case "${example.caseID}": ${originRefusal.reason}`
+				)
+			}
+
+			for (const cand of example.candidates) {
+				inspectedCandidates += 1
+
+				if (ODBL_SOURCE_OR_ID_RE.test(cand.id)) {
+					throw new Error(
+						`zero-ODbL verification failed on ${splitName} case "${example.caseID}": candidate "${cand.id}" carries ODbL/OSM provenance`
+					)
+				}
+			}
+		}
+	}
+
+	return {
+		verified: true,
+		inspectedExamples,
+		inspectedCandidates,
+		excludedSources: EXCLUDED_ODBL_GAZETTEER_SOURCES,
+	}
+}
 
 /**
  * Default compact GBDT hyperparameters keeping the JSON artifact well below 100 KB.
@@ -57,6 +137,7 @@ export interface TrainRankerOptions {
 	readonly calibrationSplitSHA256: string
 	readonly useNeuralSpanRetrieval?: boolean
 	readonly retrieverVersion?: string | null
+	readonly retrieverZeroODbLVerified?: boolean
 	readonly quantizationMode?: "none" | "fp32" | "int8" | "rbq1-1bit" | "rbq1-2bit" | "rbq1-4bit" | "rbq1-8bit"
 	readonly featureSchemaVersion?: LearnedRankerFeatureSchemaVersion
 }
@@ -142,6 +223,13 @@ export function trainAndCalibrateRanker(
 					? [...LEARNED_RANKER_FEATURE_NAMES_V3]
 					: [...LEARNED_RANKER_FEATURE_NAMES]
 
+	const zeroODbLAudit = verifyRankerTrainingZeroODbL(trainExamples, calibrationExamples, {
+		useNeuralSpanRetrieval,
+		...(options.retrieverZeroODbLVerified != null
+			? { retrieverZeroODbLVerified: options.retrieverZeroODbLVerified }
+			: {}),
+	})
+
 	const matrix = buildRankerTrainingMatrix(trainExamples, { featureSchemaVersion })
 	const gbtOpts = options.gbtOpts ?? DEFAULT_RANKER_GBT_OPTS
 	const model = trainGBT(matrix.X, matrix.y, matrix.w, gbtOpts)
@@ -168,8 +256,8 @@ export function trainAndCalibrateRanker(
 			calibrationQueryCount: calibrationReport.calibrationQueryCount,
 			retrieverVersion: resolvedRetrieverVersion,
 			quantizationMode: resolvedQuantizationMode,
-			zeroODbLAttested: true,
-			excludedSources: ["openstreetmap"],
+			zeroODbLAttested: zeroODbLAudit.verified,
+			excludedSources: zeroODbLAudit.excludedSources,
 			calibrationECE: calibrationReport.calibratedECE,
 			calibrationBrier: calibrationReport.calibratedBrier,
 			lockedPrecisionAtFixThreshold: calibrationReport.achievedFixPrecision,
