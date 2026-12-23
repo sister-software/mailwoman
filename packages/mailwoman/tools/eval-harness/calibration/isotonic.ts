@@ -130,19 +130,45 @@ export function pava(y: readonly number[], w: readonly number[]): number[] {
 }
 
 /**
- * The sorted confidences and their isotonic fitted values.
+ * The sorted unique confidences and their permutation-invariant isotonic fitted values.
+ *
+ * Pools tied confidences into their sample mean and count before running PAVA.
+ * Equal scores then produce the same output regardless of input row order.
  */
 export function fitIsotonic(conf: readonly number[], correct: readonly number[]): { xs: number[]; g: number[] } {
+	if (!conf.length) return { xs: [], g: [] }
+
 	const order = stableArgsort(conf)
-	const xs = order.map((i) => conf[i]!)
-	const ys = order.map((i) => correct[i]!)
+	const xs: number[] = []
+	const meanYs: number[] = []
+	const weights: number[] = []
+
+	for (let i = 0; i < order.length;) {
+		const x = conf[order[i]!]!
+		const tiedYs: number[] = []
+
+		while (i < order.length && conf[order[i]!] === x) {
+			tiedYs.push(correct[order[i]!]!)
+			i += 1
+		}
+
+		// Sort tied targets before summing so floating-point accumulation stays invariant across permutations.
+		tiedYs.sort((a, b) => a - b)
+
+		let sumY = 0
+
+		for (const y of tiedYs) {
+			sumY += y
+		}
+
+		xs.push(x)
+		meanYs.push(sumY / tiedYs.length)
+		weights.push(tiedYs.length)
+	}
 
 	return {
 		xs,
-		g: pava(
-			ys,
-			ys.map(() => 1)
-		),
+		g: pava(meanYs, weights),
 	}
 }
 

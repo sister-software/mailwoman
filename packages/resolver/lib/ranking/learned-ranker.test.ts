@@ -207,7 +207,8 @@ describe("ranking/learned-ranker", () => {
 		expect(result.action).toBe(LearnedRankerAction.Fix)
 		expect(result.winner?.id).toBe("wof:redmond")
 		expect(result.changedTop1).toBe(true)
-		expect(result.calibratedConfidence).toBeGreaterThanOrEqual(artifact.fixThreshold)
+		expect(artifact.fixThreshold).not.toBeNull()
+		expect(result.calibratedConfidence).toBeGreaterThanOrEqual(artifact.fixThreshold!)
 		expect(result.scoreMarginOverNoMatch).toBeGreaterThan(0)
 	})
 
@@ -311,7 +312,8 @@ describe("ranking/learned-ranker", () => {
 			]
 		)
 
-		expect(closeResult.calibratedConfidence).toBeGreaterThanOrEqual(closePairArtifact.fixThreshold)
+		expect(closePairArtifact.fixThreshold).not.toBeNull()
+		expect(closeResult.calibratedConfidence).toBeGreaterThanOrEqual(closePairArtifact.fixThreshold!)
 		expect(closeResult.calibratedMarginToSecond).toBeLessThan(DEFAULT_MIN_DISTINGUISHABILITY_MARGIN)
 		expect(closeResult.action).toBe(LearnedRankerAction.Confirm)
 		expect(closeResult.decisionReason).toBe(LearnedRankerDecisionReason.LowDistinguishabilityMargin)
@@ -594,5 +596,147 @@ describe("ranking/learned-ranker", () => {
 		expect(disputedResult.decisionReason).toBe(LearnedRankerDecisionReason.DisputedSourceCoordinates)
 		expect(disputedResult.ranked[0]?.features).toHaveLength(26)
 		expect(disputedResult.ranked[0]?.features[25]).toBe(1)
+	})
+
+	it("refuses FIX on unresolved non-premise targets, outside-scope hits, missing evidence, and disabled FIX even when isotonic reaches 1.0", () => {
+		const base = makeSyntheticTrainedArtifact()
+
+		// Artifact whose isotonic curve reaches 1.0 and gives candidate 0 high raw margin over no_match.
+		const perfectCurveArtifact: LearnedCandidateRankerArtifact = {
+			...base,
+			model: {
+				base: 0,
+				lr: 1,
+				trees: [{ f: 0, thr: 0.5, lo: { leaf: 4 }, hi: { leaf: -4 } }],
+			},
+			calibrator: { xs: [0, 0.5, 1], ys: [0, 0.7, 1] },
+			allowFix: true,
+			fixThreshold: 0.9,
+			confirmThreshold: 0.4,
+		}
+
+		// 1. Unresolved premise with non-premise top candidate (`locality` or `postalcode`)
+		// demotes FIX to CONFIRM.
+		const unresolvedLocality = rankCandidatesWithGBDT(
+			perfectCurveArtifact,
+			{ text: "DN2 4PE", countryScope: "GB", postcode: "DN2 4PE", hasUnresolvedPremise: true },
+			[
+				{
+					id: "codepoint:9700000422767",
+					name: "DN24PE",
+					placetype: "postalcode",
+					countryCode: "GB",
+					baseScore: 7.5,
+					postcode: "DN24PE",
+				},
+			]
+		)
+
+		expect(unresolvedLocality.action).toBe(LearnedRankerAction.Confirm)
+		expect(unresolvedLocality.decisionReason).toBe(LearnedRankerDecisionReason.UnresolvedPremise)
+
+		// Premise-level top candidate (`address_point`) still qualifies for FIX when unresolved premise flag is true.
+		const premiseCandidate = rankCandidatesWithGBDT(
+			perfectCurveArtifact,
+			{ text: "15860 NE One Microsoft Way", countryScope: "US", isStreet: true, hasUnresolvedPremise: true },
+			[
+				{
+					id: "nad:1",
+					name: "15860 NE One Microsoft Way",
+					placetype: "address_point",
+					countryCode: "US",
+					baseScore: 9,
+				},
+			]
+		)
+
+		expect(premiseCandidate.action).toBe(LearnedRankerAction.Fix)
+		expect(premiseCandidate.decisionReason).toBe(LearnedRankerDecisionReason.HighConfidenceFix)
+
+		// 2. Outside-scope or cross-country top candidate demotes FIX -> CONFIRM with `outside_scope`.
+		const outsideScope = rankCandidatesWithGBDT(perfectCurveArtifact, { text: "Paris", countryScope: "US" }, [
+			{
+				id: "wof:101751119",
+				name: "Paris",
+				placetype: "locality",
+				countryCode: "FR",
+				baseScore: 8,
+				outsideScope: true,
+			},
+		])
+
+		expect(outsideScope.action).toBe(LearnedRankerAction.Confirm)
+		expect(outsideScope.decisionReason).toBe(LearnedRankerDecisionReason.OutsideScope)
+
+		const crossCountry = rankCandidatesWithGBDT(perfectCurveArtifact, { text: "Paris", countryScope: "US" }, [
+			{
+				id: "wof:101751119",
+				name: "Paris",
+				placetype: "locality",
+				countryCode: "FR",
+				baseScore: 8,
+			},
+		])
+
+		expect(crossCountry.action).toBe(LearnedRankerAction.Confirm)
+		expect(crossCountry.decisionReason).toBe(LearnedRankerDecisionReason.OutsideScope)
+
+		// 3. Candidate lacking scoring evidence (`baseScore: null` and no `embedCosine`) refuses FIX.
+		const missingEvidence = rankCandidatesWithGBDT(perfectCurveArtifact, { text: "Redmond", countryScope: "US" }, [
+			{
+				id: "wof:101729803",
+				name: "Redmond",
+				placetype: "locality",
+				countryCode: "US",
+				baseScore: null,
+			},
+		])
+
+		expect(missingEvidence.action).toBe(LearnedRankerAction.Confirm)
+		expect(missingEvidence.decisionReason).toBe(LearnedRankerDecisionReason.MissingRequiredEvidence)
+
+		// 4. Explicit `allowFix: false` (`fixThreshold: null` or `1`)
+		// never emits FIX even when calibratedConfidence reaches 1.0.
+		const disabledNullThreshold: LearnedCandidateRankerArtifact = {
+			...perfectCurveArtifact,
+			allowFix: false,
+			fixThreshold: null,
+			provenance: { ...perfectCurveArtifact.provenance, lockedPrecisionAtFixThreshold: null },
+		}
+
+		expect(validateLearnedRankerArtifact(disabledNullThreshold)).toEqual(disabledNullThreshold)
+
+		const disabledOneThreshold: LearnedCandidateRankerArtifact = {
+			...perfectCurveArtifact,
+			allowFix: false,
+			fixThreshold: 1,
+		}
+
+		expect(validateLearnedRankerArtifact(disabledOneThreshold)).toEqual(disabledOneThreshold)
+
+		// `fixThreshold: null` without `allowFix: false` is refused by artifact validation.
+		expect(() =>
+			validateLearnedRankerArtifact({
+				...perfectCurveArtifact,
+				allowFix: true,
+				fixThreshold: null,
+			})
+		).toThrow(/fixThreshold/iu)
+
+		for (const disabledArtifact of [disabledNullThreshold, disabledOneThreshold]) {
+			const result = rankCandidatesWithGBDT(disabledArtifact, { text: "Redmond", countryScope: "US" }, [
+				{
+					id: "wof:101729803",
+					name: "Redmond",
+					placetype: "locality",
+					countryCode: "US",
+					baseScore: 8,
+				},
+			])
+
+			expect(result.calibratedConfidence).toBeCloseTo(1, 3)
+			expect(result.action).toBe(LearnedRankerAction.Confirm)
+			expect(result.decisionReason).toBe(LearnedRankerDecisionReason.FixDisabled)
+		}
 	})
 })
