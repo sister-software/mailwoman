@@ -9,14 +9,13 @@
 //!   infrastructure features into ZSTD-compressed Parquet partitions (`kind=<k>/country=<cc>/part-*.parquet`) with a
 //!   `staging-manifest.json` provenance file. Passing `tiles=<output.pmtiles>` builds the PMTiles basemap archive in
 //!   the same pass 1 and pass 2 scan.
-//! - `hrt render-test <input.osm.pbf> <output.pmtiles>` builds an archive with the parity profile.
 //! - `hrt basemap-test <input.osm.pbf> <output.pmtiles> layer=<name>[,<name>] [borders=<borders.json>] [raw]
 //!   [places=<places.csv>] [qrank=<qrank.csv.gz>] [ne=<gpkg or zip>] [osm-water=<zip>] [osm-land=<zip>]
 //!   [landcover=<daylight-landcover.gpkg>] [worldcover=<worldcover.parquet>] [treetops=<treetops.parquet>]
 //!   [clip=<polygon.geojson>] [clip-buffer=<pixels>] [pgf=<pgf-encoding.zip>]
 //!   [overture-buildings=<theme=buildings directory>] [overture-divisions=<theme=divisions directory>] [no-footprints]
 //!   [bounds=<west,south,east,north>] [chunk-mb=<n>] [gzip-level=<0..9>]`
-//!   builds ported layers of the basemap profile as `packages/hrt/parity/LayerDump.java` builds the fork's own. An
+//!   builds layers of the basemap profile. An
 //!   input of `-` reads no OpenStreetMap file. `overture-buildings` takes the `buildings` layer's footprints from
 //!   Overture instead of OpenStreetMap, `no-footprints` keeps only its address points, and `bounds` replaces the
 //!   OpenStreetMap header's bounds, which a build without an OpenStreetMap file otherwise lacks. `raw`
@@ -43,10 +42,6 @@
 //!   gazetteer overlay from a `mailwoman gazetteer build geoparquet` export: its boundaries and label points, each
 //!   with the place's id and columns. The archive covers the world unless `bounds` limits it. With `postcodes-only`
 //!   it holds only the export's postcodes, and without it every other placetype.
-//! - `hrt pgf-probe <pgf-encoding.zip> <names.txt> <out.tsv>` writes each name beside its `pgf:` encoding, for
-//!   comparison with `packages/hrt/parity/PgfProbe.java`.
-//! - `hrt render-dump <input.osm.pbf>` prints every tile piece the parity profile renders, in the line format of
-//!   `packages/hrt/parity/RenderDump.java`.
 //! - `hrt clock <a.pmtiles> <b.pmtiles> [max details]` compares two archives tile by tile and exits 1 when any tile
 //!   differs.
 //! - `hrt record <archive.pmtiles> <out.jsonl>` writes the per-tile parity record: each layer's feature count and the
@@ -78,16 +73,12 @@ mod geojson_cmd;
 mod ghsl;
 mod inspect;
 mod land_texture;
-mod merge_probe;
 mod nature_profile;
 mod osm_style_store;
 mod overlay_profile;
-mod parity_profile;
-mod pgf_probe;
 mod pipeline;
 mod progress;
 mod record;
-mod render_dump;
 mod titrate;
 
 use std::path::PathBuf;
@@ -170,7 +161,6 @@ fn usage() -> ExitCode {
 	eprintln!(
 		"usage: hrt extract <input.osm.pbf> <staging-dir> [borders=<path>] [flush-rows=<n>] [tiles=<output.pmtiles> [layer=<name>[,<name>]] ...]"
 	);
-	eprintln!("       hrt render-test <input.osm.pbf> <output.pmtiles>");
 	eprintln!(
 		"       hrt basemap-test <input.osm.pbf> <output.pmtiles> layer=<name>[,<name>] [borders=<path>] [places=<path>] [qrank=<path>] [raw] [ne=<path>] [osm-water=<path>] [osm-land=<path>] [landcover=<path>] [worldcover=<path>] [treetops=<path>] [commercial-areas=<path>] [clip=<path>] [clip-buffer=<pixels>] [pgf=<path>] [overture-buildings=<dir>] [overture-divisions=<dir>] [no-footprints] [bounds=<w,s,e,n>] [chunk-mb=<n>] [gzip-level=<0..9>]"
 	);
@@ -200,8 +190,6 @@ fn usage() -> ExitCode {
 	eprintln!(
 		"       hrt geojson <input.geojson> <output.pmtiles> layer=<name> [max-zoom=<z>] [name=<title>] [attribution=<text>]"
 	);
-	eprintln!("       hrt pgf-probe <pgf-encoding.zip> <names.txt> <out.tsv>");
-	eprintln!("       hrt render-dump <input.osm.pbf>");
 	eprintln!("       hrt clock <a.pmtiles> <b.pmtiles> [max details]");
 	eprintln!("       hrt record <archive.pmtiles> <out.jsonl>");
 	eprintln!("       hrt extract-cells <input.osm.pbf> <cells-dir> [zoom=6] [bounds=<w,s,e,n>] [chunk-mb=<n>]");
@@ -222,28 +210,6 @@ fn main() -> ExitCode {
 		Some("coverage") if args.len() >= 2 => coverage_cmd::run(&args[1..]),
 		Some("geojson") if args.len() >= 3 => geojson_cmd::run(&args[1..]),
 		Some("extract") if args.len() >= 3 => extract_cmd::run(&args[1..]),
-		Some("render-test") if args.len() == 3 => build(&args[1], None, &[], &args[2], &parity_profile::ParityProfile),
-		Some("merge-probe") if args.len() == 6 => {
-			let tile: Vec<u32> = args[2].split('/').filter_map(|part| part.parse().ok()).collect();
-			if tile.len() != 3 {
-				return usage();
-			}
-			match merge_probe::probe(
-				&PathBuf::from(&args[1]),
-				tile[0] as u8,
-				tile[1],
-				tile[2],
-				&args[3],
-				&args[4],
-				&PathBuf::from(&args[5]),
-			) {
-				Ok(()) => ExitCode::SUCCESS,
-				Err(error) => {
-					eprintln!("merge-probe failed: {error}");
-					ExitCode::FAILURE
-				}
-			}
-		}
 		Some("building-tiles") if (3..=6).contains(&args.len()) => {
 			let mut bounds = None;
 			let mut osm = None;
@@ -734,22 +700,6 @@ fn main() -> ExitCode {
 				},
 			)
 		}
-		Some("pgf-probe") if args.len() == 4 => {
-			match pgf_probe::probe(
-				&PathBuf::from(&args[1]),
-				&PathBuf::from(&args[2]),
-				&PathBuf::from(&args[3]),
-			) {
-				Ok((lines, missing)) => {
-					eprintln!("encoded {lines} names; {missing} glyphs missing from the table");
-					ExitCode::SUCCESS
-				}
-				Err(error) => {
-					eprintln!("pgf-probe failed: {error}");
-					ExitCode::FAILURE
-				}
-			}
-		}
 		Some("basemap-test") if args.len() >= 4 => {
 			let mut raw = false;
 			let mut layers: Vec<String> = Vec::new();
@@ -968,18 +918,6 @@ fn main() -> ExitCode {
 				eprintln!("pgf glyphs missing from the table: {:?}", fonts.missing_glyphs);
 			}
 			code
-		}
-		Some("render-dump") if args.len() == 2 => {
-			match render_dump::dump(&PathBuf::from(&args[1]), &parity_profile::ParityProfile) {
-				Ok(counts) => {
-					eprintln!("{counts:?}");
-					ExitCode::SUCCESS
-				}
-				Err(error) => {
-					eprintln!("render-dump failed: {error}");
-					ExitCode::FAILURE
-				}
-			}
 		}
 		Some("record") if args.len() == 3 => {
 			match record::write_record(&PathBuf::from(&args[1]), &PathBuf::from(&args[2])) {
