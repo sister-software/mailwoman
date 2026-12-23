@@ -773,4 +773,210 @@ describe("correction/headroom", () => {
 		expect(res.cleanSemanticFix).toBe(false)
 		expect(res.projectionIssueCode).toBeNull()
 	})
+
+	it("rejects bogus untargeted postcode repairs (EH1 1AA London -> 00000), disguised clean mutations, and wrong-locality address_point matches", () => {
+		// 1. A postcode edit from "EH1 1AA" to "00000" on "EH1 1AA London" fails checkFieldProjection.
+		const londonConflict = makeEvalCase({
+			caseID: "falsehoods-postcode-city-conflicts:15",
+			source: "falsehoods-postcode-city-conflicts",
+			input: "EH1 1AA London",
+			country: "GB",
+			category: CorrectionCategory.MixedError,
+			expectedComponents: { locality: "London", postcode: "EH1 1AA" },
+			acceptableFieldChanges: [{ field: "postcode", from: null, to: null, kind: FieldChangeKind.PostcodeRepair }],
+		})
+
+		const bogusPostcodeRes = classifyHeadroomCase(
+			londonConflict,
+			makeObs({
+				countryCode: "GB",
+				locality: "London",
+				postcode: "EH1 1AA",
+				hierarchy: [
+					{ tag: "locality", value: "London", name: "London", placeID: "wof:101750367", in_winner_lineage: true },
+				],
+				candidates: [
+					{
+						name: "London",
+						tag: "locality",
+						placetype: "locality",
+						lat: 51.5074,
+						lon: -0.1278,
+						countryCode: "GB",
+						placeID: "wof:101750367",
+					},
+				],
+				standardized: {
+					action: "FIX",
+					basis: "admin",
+					formatted: "LONDON 00000",
+					single_line: "LONDON 00000",
+					components: { locality: "LONDON", postcode: "00000" },
+					corrections: [
+						{
+							field: "postcode",
+							from: "EH1 1AA",
+							to: "00000",
+							kind: "semantic",
+							reason: "register_postcode_correction",
+							source: "whosonfirst",
+							license: "CC0-1.0",
+							obligations: [],
+						},
+					],
+					record_source: { source: "whosonfirst", license: "CC0-1.0", obligations: [] },
+				},
+			}),
+			makeTruth()
+		)
+
+		expect(bogusPostcodeRes.outcome).toBe(HeadroomOutcome.IncorrectFieldProjection)
+		expect(bogusPostcodeRes.projectionIssueCode).toBe("invalid_required_postcode_repair")
+
+		// 2. A clean bare-core street mutation labeled `kind: "enrichment"` still
+		//    fails the clean semantic check.
+		const cleanBareCore = makeEvalCase({
+			caseID: "clean-bare-core:tx",
+			input: "Dana De Winn, 700 West Reiman, Seymour, TX 76380",
+			country: "US",
+			category: CorrectionCategory.Clean,
+			expectedComponents: {
+				house_number: "700",
+				street: "West Reiman",
+				locality: "Seymour",
+				region: "TX",
+				postcode: "76380",
+			},
+		})
+
+		const disguisedMutationRes = classifyHeadroomCase(
+			cleanBareCore,
+			makeObs({
+				countryCode: "US",
+				resolution_tier: "address_point",
+				house_number: "700",
+				street: "West Reiman",
+				locality: "Seymour",
+				region: "TX",
+				postcode: "76380",
+				hierarchy: [
+					{ tag: "locality", value: "Seymour", name: "Seymour", placeID: "wof:101724315", in_winner_lineage: true },
+				],
+				standardized: {
+					action: "FIX",
+					basis: "address_point",
+					formatted: "700 W REIMAN ST\nSEYMOUR TX  76380",
+					single_line: "700 W REIMAN ST SEYMOUR TX  76380",
+					components: {
+						house_number: "700",
+						street: "W REIMAN ST",
+						locality: "SEYMOUR",
+						region: "TX",
+						postcode: "76380",
+					},
+					corrections: [
+						{
+							field: "street",
+							from: "West Reiman",
+							to: "W REIMAN ST",
+							kind: "enrichment",
+							reason: "street_bare_core",
+							source: "usgov-nad",
+							license: "CC0-1.0",
+							obligations: [],
+						},
+					],
+					record_source: { source: "usgov-nad", license: "CC0-1.0", obligations: [] },
+				},
+			}),
+			makeTruth({ allowedAddressLayerInstalled: true })
+		)
+
+		expect(disguisedMutationRes.outcome).toBe(HeadroomOutcome.IncorrectFieldProjection)
+		expect(disguisedMutationRes.cleanSemanticFix).toBe(true)
+		expect(disguisedMutationRes.projectionIssueCode).toBe("clean_semantic_fix_street")
+
+		// 3. Explicit permitted target mismatch fails checkFieldProjection.
+		const targetedRepair = makeEvalCase({
+			caseID: "targeted:1",
+			input: "Redmund, WA",
+			country: "US",
+			category: CorrectionCategory.MixedError,
+			expectedComponents: { locality: "Redmond", region: "WA" },
+			acceptableFieldChanges: [
+				{ field: "locality", from: "Redmund", to: "Redmond", kind: FieldChangeKind.LocalityRepair },
+			],
+		})
+
+		const wrongTargetRes = classifyHeadroomCase(
+			targetedRepair,
+			makeObs({
+				standardized: {
+					action: "FIX",
+					basis: "admin",
+					formatted: "RENTON WA",
+					single_line: "RENTON WA",
+					components: { locality: "RENTON", region: "WA" },
+					corrections: [
+						{
+							field: "locality",
+							from: "Redmund",
+							to: "RENTON",
+							kind: "semantic",
+							reason: "gazetteer_locality_correction",
+							source: "whosonfirst",
+							license: "CC0-1.0",
+							obligations: [],
+						},
+					],
+					record_source: { source: "whosonfirst", license: "CC0-1.0", obligations: [] },
+				},
+			}),
+			makeTruth()
+		)
+
+		expect(wrongTargetRes.outcome).toBe(HeadroomOutcome.IncorrectFieldProjection)
+		expect(wrongTargetRes.projectionIssueCode).toBe("invalid_required_locality_repair")
+
+		// 4. A same-country address_point in the wrong locality/postcode doesn't
+		//    pass classifyAddressLayerStreet.
+		const streetCase = makeEvalCase({
+			caseID: "street-scope:1",
+			input: "15860 NE One Microsoft Way, Redmond, WA 98052",
+			country: "US",
+			category: CorrectionCategory.Clean,
+			expectedComponents: {
+				house_number: "15860",
+				street: "NE One Microsoft Way",
+				locality: "Redmond",
+				region: "WA",
+				postcode: "98052",
+			},
+		})
+
+		const wrongCityAddressPoint = classifyHeadroomCase(
+			streetCase,
+			makeObs({
+				countryCode: "US",
+				resolution_tier: "address_point",
+				house_number: "15860",
+				street: "NE One Microsoft Way",
+				locality: "Miami",
+				postcode: "33101",
+				hierarchy: [{ tag: "locality", value: "Miami", name: "Miami", placeID: "wof:1", in_winner_lineage: true }],
+				standardized: {
+					action: "ACCEPT",
+					basis: "address_point",
+					formatted: "15860 MAIN ST\nMIAMI FL  33101",
+					single_line: "15860 MAIN ST MIAMI FL  33101",
+					components: { house_number: "15860", street: "MAIN ST", locality: "MIAMI", postcode: "33101" },
+					corrections: [],
+					record_source: { source: "usgov-nad", license: "CC0-1.0", obligations: [] },
+				},
+			}),
+			makeTruth({ allowedAddressLayerInstalled: true })
+		)
+
+		expect(wrongCityAddressPoint.outcome).toBe(HeadroomOutcome.WrongScope)
+	})
 })

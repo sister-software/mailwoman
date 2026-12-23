@@ -151,6 +151,7 @@ export interface HeadroomCaseTruth {
 	expectTier: string | null
 	expectPlaceName: string | null
 	defaultCountry: string | null
+	locale?: string | null
 	allowedAddressLayerInstalled: boolean
 	nearbyAddressRecordFound: boolean | null
 	expectedScopeInCandidateDB: boolean | null

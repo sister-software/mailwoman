@@ -40,7 +40,6 @@ import {
 } from "@mailwoman/resolver/ranking/learned-ranker"
 
 import {
-	applyLearnedCandidateOrderingToResult,
 	attachConstrainedDecodeSignals,
 	buildQuerySpanForRetrieval,
 	buildRankerCandidatesFromResult,
@@ -59,17 +58,21 @@ import {
 	shouldConsultRankerForResult,
 	sourceMapForRankerCandidates,
 } from "#geocode/correction/learned-routing/helpers"
+import { recordExplicitRankerVeto, tryAtomicallyAdoptAdminWinner } from "#geocode/correction/learned-routing/promotion"
 import { attachStandardizedProjection } from "#geocode/result/standardized"
 import type { StandardizedRankerDecision } from "#geocode/result/standardized/suggestions"
 
 /**
  * Result of inspecting the parser's `CORRUPTION` head logits for routing.
  *
+ * `available` is `false` when logits were omitted or empty so missing logits
+ * never suppress fallback retrieval.
  * `authorizesMutation` stays `false` because corruption flags never mutate fields.
  *
  * @public
  */
 export interface CorruptionRoutingVerdict {
+	readonly available: boolean
 	readonly invokeFallbackRetrieval: boolean
 	readonly flaggedErrorClasses: readonly string[]
 	readonly validAttributes: readonly string[]
@@ -181,6 +184,8 @@ export interface LearnedRoutingTelemetry {
 	detailDBReads: number
 	constrainedDecodeCalls?: number
 	rankerVetoCalls?: number
+	rankerVetoed?: boolean
+	rankerVetoReason?: string | null
 	degradedFromRaBitQError: boolean
 	privacyBypassedSharedCache: boolean
 	hardInvariantBlocks: number
@@ -224,6 +229,7 @@ export interface LearnedCorrectionRoutingOutcome {
 	readonly rankerCandidates: readonly RankerCandidateInput[]
 	readonly rankerResult: LearnedRankerResult | null
 	readonly adoptedCandidate: RankerCandidateInput | null
+	readonly winnerBlocked?: boolean
 	readonly diagnostics: readonly LearnedRoutingDiagnostic[]
 	readonly telemetry: LearnedRoutingTelemetry
 }
@@ -314,6 +320,7 @@ export function evaluateCorruptionRouting(
 ): CorruptionRoutingVerdict {
 	if (!corruptionLogits || !corruptionLogits.length) {
 		return {
+			available: false,
 			invokeFallbackRetrieval: false,
 			flaggedErrorClasses: [],
 			validAttributes: [],
@@ -327,9 +334,12 @@ export function evaluateCorruptionRouting(
 	const flaggedErrors = new Set<string>()
 	const validAttributes = new Set<string>()
 	let maxErrorProbability = 0
+	let evaluatedRows = 0
 
 	for (const row of corruptionLogits) {
 		if (!row.length) continue
+
+		evaluatedRows += 1
 
 		let maxLogit = Number.NEGATIVE_INFINITY
 
@@ -378,7 +388,19 @@ export function evaluateCorruptionRouting(
 		}
 	}
 
+	if (evaluatedRows === 0) {
+		return {
+			available: false,
+			invokeFallbackRetrieval: false,
+			flaggedErrorClasses: [],
+			validAttributes: [],
+			maxErrorProbability: 0,
+			authorizesMutation: false,
+		}
+	}
+
 	return {
+		available: true,
 		invokeFallbackRetrieval: flaggedErrors.size > 0,
 		flaggedErrorClasses: [...flaggedErrors].toSorted(),
 		validAttributes: [...validAttributes].toSorted(),
@@ -391,19 +413,18 @@ export function evaluateCorruptionRouting(
  * Reports whether `result` and `tree` succeeded on the deterministic exact path.
  *
  * When true, learned routing executes zero GBDT, embedding, `RBQ1`, or `detail.db` calls.
+ * Deterministic exact matches always short-circuit before consulting the corruption head.
  *
  * @public
  */
 export function isExactDeterministicMatch(
 	result: GeocodeResult,
 	tree: AddressTree,
-	corruptionVerdict?: CorruptionRoutingVerdict | null
+	_corruptionVerdict?: CorruptionRoutingVerdict | null
 ): boolean {
 	if (result.lat == null || result.lon == null) return false
 
 	if (result.unfollowed_components?.length) return false
-
-	if (corruptionVerdict?.invokeFallbackRetrieval) return false
 
 	if (result.resolution_tier === "address_point") {
 		if (result.disputed === true || result.rooftop?.disputed === true) return false
@@ -490,6 +511,8 @@ export function createLearnedRoutingTelemetry(): LearnedRoutingTelemetry {
 		detailDBReads: 0,
 		constrainedDecodeCalls: 0,
 		rankerVetoCalls: 0,
+		rankerVetoed: false,
+		rankerVetoReason: null,
 		degradedFromRaBitQError: false,
 		privacyBypassedSharedCache: false,
 		hardInvariantBlocks: 0,
@@ -573,23 +596,8 @@ export async function runLearnedCorrectionRouting(
 		return skippedOutcome(true, detectedScript, null)
 	}
 
-	const corruptionVerdict =
-		options.corruptionHeadRouting === true
-			? evaluateCorruptionRouting(options.corruptionLogits, {
-					...(options.corruptionClasses ? { classes: options.corruptionClasses } : {}),
-					...(options.corruptionThreshold != null ? { threshold: options.corruptionThreshold } : {}),
-				})
-			: null
-
-	if (corruptionVerdict?.invokeFallbackRetrieval) {
-		emit({
-			code: "corruption_head_routed",
-			message: `CORRUPTION head flagged ${corruptionVerdict.flaggedErrorClasses.join(", ")} for fallback retrieval selection.`,
-		})
-	}
-
-	// Invariant 1: zero extra learned calls on deterministic exact matches.
-	if (isExactDeterministicMatch(result, tree, corruptionVerdict)) {
+	// Invariant 1: deterministic exact matches skip all learned work before consulting the corruption head.
+	if (isExactDeterministicMatch(result, tree)) {
 		// Report exact-path short-circuit only when the request has made zero learned calls.
 		telemetry.exactPathShortCircuited = !hasLearnedRoutingCalls(telemetry)
 
@@ -598,7 +606,25 @@ export async function runLearnedCorrectionRouting(
 			message: "Deterministic exact match succeeded; skipped GBDT ranker, span-embed, and RBQ1 retrieval.",
 		})
 
-		return skippedOutcome(false, detectedScript, corruptionVerdict)
+		return skippedOutcome(false, detectedScript, null)
+	}
+
+	const evaluatedCorruption =
+		options.corruptionHeadRouting === true
+			? evaluateCorruptionRouting(options.corruptionLogits, {
+					...(options.corruptionClasses ? { classes: options.corruptionClasses } : {}),
+					...(options.corruptionThreshold != null ? { threshold: options.corruptionThreshold } : {}),
+				})
+			: null
+
+	// Treat missing or empty `corruptionLogits` as unavailable so retrieval is never suppressed by absence.
+	const corruptionVerdict = evaluatedCorruption?.available ? evaluatedCorruption : null
+
+	if (corruptionVerdict?.invokeFallbackRetrieval) {
+		emit({
+			code: "corruption_head_routed",
+			message: `CORRUPTION head flagged ${corruptionVerdict.flaggedErrorClasses.join(", ")} for fallback retrieval selection.`,
+		})
 	}
 
 	telemetry.exactPathShortCircuited = false
@@ -619,6 +645,7 @@ export async function runLearnedCorrectionRouting(
 		options.spanEmbedRetriever != null &&
 		(options.corruptionHeadRouting !== true ||
 			corruptionVerdict == null ||
+			!corruptionVerdict.available ||
 			corruptionVerdict.invokeFallbackRetrieval ||
 			result.lat == null)
 
@@ -660,6 +687,7 @@ export async function runLearnedCorrectionRouting(
 
 	let rankerResult: LearnedRankerResult | null = null
 	let adoptedCandidate: RankerCandidateInput | null = null
+	let winnerBlocked = false
 	let rankerCandidates: RankerCandidateInput[] = []
 
 	if (options.learnedRanker === true && options.learnedRankerArtifact != null) {
@@ -711,14 +739,26 @@ export async function runLearnedCorrectionRouting(
 
 				if (winnerCheck.violated) {
 					telemetry.hardInvariantBlocks += 1
+					winnerBlocked = true
 
 					emit({
 						code: "hard_component_invariant_blocked",
 						message: `Blocked GBDT winner "${winnerInput.id}" due to hard component invariant: ${winnerCheck.reason}.`,
 					})
-				} else {
-					adoptedCandidate = winnerInput
-					applyLearnedCandidateOrderingToResult(result, rankerResult, admissibleRetrieved)
+				} else if (rankerResult.action === LearnedRankerAction.Fix) {
+					const topCandidate = result.candidates[0]
+
+					const topCandidateID = topCandidate
+						? (topCandidate.placeID ?? `${topCandidate.tag}:${topCandidate.name}:${topCandidate.countryCode ?? ""}`)
+						: null
+
+					if (topCandidateID === rankerResult.winner.id) {
+						adoptedCandidate = winnerInput
+					} else if (
+						tryAtomicallyAdoptAdminWinner(result, winnerInput, rankerResult, admissibleRetrieved, options.budget)
+					) {
+						adoptedCandidate = winnerInput
+					}
 				}
 			}
 		}
@@ -733,6 +773,7 @@ export async function runLearnedCorrectionRouting(
 		rankerCandidates,
 		rankerResult,
 		adoptedCandidate,
+		...(winnerBlocked ? { winnerBlocked: true } : {}),
 		diagnostics,
 		telemetry,
 	}
@@ -845,6 +886,7 @@ async function runAppliedOptInLearnedCorrection(
 			result: routing.rankerResult,
 			candidates: routing.rankerCandidates,
 			sourceByID: sourceMapForRankerCandidates(result, routing.retrievedCandidates),
+			...(routing.winnerBlocked ? { winnerBlocked: true } : {}),
 		},
 		scriptBlocked: false,
 		detectedScript: routing.detectedScript,
@@ -902,6 +944,10 @@ export async function finalizeLearned(
 
 	attachProjection(rankerDecision != null ? { rankerDecision } : undefined)
 
+	if (rankerDecision != null && result.standardized?.issues.some((issue) => issue.code === "vetoed_by_ranker")) {
+		recordExplicitRankerVeto(result, rankerDecision, activeTelemetry)
+	}
+
 	// Consult the ranker when exact-path short-circuit skipped it yet standardization emitted `FIX`.
 	// Never spend a pass that `WorkBudget` already refused, and honor `allowFallbackPass()` before vetoing.
 	const shouldRunVeto =
@@ -943,6 +989,7 @@ export async function finalizeLearned(
 
 				if (vetoRankerResult.action !== LearnedRankerAction.Fix) {
 					attachProjection({ rankerDecision })
+					recordExplicitRankerVeto(result, rankerDecision, activeTelemetry)
 				}
 			}
 		}
@@ -950,13 +997,21 @@ export async function finalizeLearned(
 
 	if (scope && passTelemetry) {
 		mergeLearnedRoutingTelemetry(scope.target, passTelemetry, scope.hasPriorPass)
+
+		if (passTelemetry.rankerVetoed) {
+			scope.target.rankerVetoed = true
+			scope.target.rankerVetoReason = passTelemetry.rankerVetoReason ?? scope.target.rankerVetoReason ?? null
+		}
+
 		scope.hasPriorPass = true
 	}
 
 	const effectiveRankerAction =
 		rankerDecision != null &&
 		(result.standardized?.basis !== "address_point" || hasPremiseRankerCandidates(rankerDecision.candidates))
-			? rankerDecision.result.action
+			? rankerDecision.winnerBlocked
+				? LearnedRankerAction.Confirm
+				: rankerDecision.result.action
 			: null
 
 	applyLearnedStandardizationCap(result, effectiveRankerAction)

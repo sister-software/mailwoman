@@ -1,0 +1,329 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+/**
+ * Narrow opt-in admin promotion and bare-venue safety predicates for standardized projections.
+ */
+
+import type { ComponentDict } from "@mailwoman/codex/address/render"
+import {
+	type FieldCorrection,
+	type GeocodeResult,
+	isOpenStreetMapSource,
+	StandardizationAction,
+	type StandardizationBasis,
+	type StandardizedRecordSource,
+} from "@mailwoman/core/geocode"
+import type { AddressPointRecord } from "@mailwoman/core/resolver"
+import { LicenseObligation, summarizeLicense } from "@mailwoman/license/obligations"
+
+import type { CorrectionStamp } from "#geocode/result/standardized/grades"
+import {
+	type AddressPointMetadataView,
+	isEvidencedAdminLocalityRepair,
+	localityKeysFoldEqual,
+} from "#geocode/result/standardized/matching"
+import type { StandardizedRankerDecision } from "#geocode/result/standardized/suggestions"
+
+function fallbackLicenseForSource(source: string): string {
+	const lowered = source.trim().toLowerCase()
+
+	if (isOpenStreetMapSource(lowered)) return "ODbL-1.0"
+
+	if (lowered === "usgov-nad") return "LicenseRef-USGov-Public-Domain"
+
+	if (lowered.startsWith("ban:")) return "etalab-2.0"
+
+	if (lowered.startsWith("overture:")) return "CDLA-Permissive-2.0"
+
+	if (lowered === "whosonfirst") return "CC0-1.0"
+
+	return "LicenseRef-Unknown"
+}
+
+function resolveLicenseAndObligations(
+	source: string,
+	recordedLicense: string | null | undefined
+): { license: string; obligations: LicenseObligation[]; usesShareAlike: boolean } {
+	const license = recordedLicense?.trim() || fallbackLicenseForSource(source)
+	const summary = summarizeLicense(license)
+	const obligations = [...summary.obligations]
+
+	if (isOpenStreetMapSource(source) && !obligations.includes(LicenseObligation.ShareAlike)) {
+		obligations.push(LicenseObligation.ShareAlike)
+	}
+
+	const usesShareAlike = isOpenStreetMapSource(source) || obligations.includes(LicenseObligation.ShareAlike)
+
+	return { license, obligations, usesShareAlike }
+}
+
+/**
+ * Reports whether `result` or `apRecord` depends on an OpenStreetMap or share-alike source.
+ */
+export function hasDisallowedOSMBacking(result: GeocodeResult, apRecord: AddressPointRecord | null): boolean {
+	if (apRecord) {
+		const { usesShareAlike } = resolveLicenseAndObligations(apRecord.source, apRecord.license)
+
+		if (usesShareAlike) return true
+	}
+
+	if (isOpenStreetMapSource(result.coordinate_source?.source)) return true
+
+	if (result.entity) {
+		const entityUsesOSM =
+			isOpenStreetMapSource(result.entity.source) ||
+			Boolean(result.entity.obligations?.includes(LicenseObligation.ShareAlike))
+
+		if (entityUsesOSM) return true
+	}
+
+	return false
+}
+
+/**
+ * Resolved backing basis, record source provenance, and correction stamp for standardization.
+ */
+export interface ResolvedBackingEvidence {
+	basis: StandardizationBasis
+	recordSource: StandardizedRecordSource
+	correctionStamp: CorrectionStamp
+}
+
+/**
+ * Resolves the standardization basis, record source metadata, and correction stamp for `result`.
+ */
+export function resolveBackingEvidence(
+	result: GeocodeResult,
+	apMeta: AddressPointMetadataView | null,
+	apRecord: AddressPointRecord | null
+): ResolvedBackingEvidence {
+	if (result.resolution_tier === "address_point" && apRecord) {
+		const { license, obligations } = resolveLicenseAndObligations(apRecord.source, apRecord.license)
+
+		const recordSource: StandardizedRecordSource = {
+			source: apRecord.source,
+			license,
+			obligations,
+			authority: apRecord.authority,
+			release: result.coordinate_source?.release ?? null,
+			source_record_id: apRecord.sourceRecordID || null,
+			admin_code: apRecord.adminCode,
+			...(apRecord.externalIDs ? { external_ids: { ...apRecord.externalIDs } } : {}),
+			...(apRecord.status != null || apMeta?.matched_status != null
+				? { status: apRecord.status ?? apMeta?.matched_status ?? null }
+				: {}),
+			...(apRecord.supersededBy != null || apMeta?.current_street != null
+				? { superseded_by: apRecord.supersededBy ?? apMeta?.current_street ?? null }
+				: {}),
+		}
+
+		return {
+			basis: "address_point",
+			recordSource,
+			correctionStamp: {
+				source: apRecord.source,
+				license,
+				obligations,
+				sourceRecordID: apRecord.sourceRecordID || null,
+			},
+		}
+	}
+
+	if (
+		result.resolution_tier === "street" ||
+		result.resolution_tier === "interpolated" ||
+		result.resolution_tier === "intersection"
+	) {
+		const src = result.coordinate_source?.source ?? "address-layer"
+		const { license, obligations } = resolveLicenseAndObligations(src, null)
+
+		return {
+			basis: "street",
+			recordSource: {
+				source: src,
+				license,
+				obligations,
+				release: result.coordinate_source?.release ?? null,
+			},
+			correctionStamp: { source: src, license, obligations, sourceRecordID: null },
+		}
+	}
+
+	const src = "whosonfirst"
+	const { license, obligations } = resolveLicenseAndObligations(src, "CC0-1.0")
+
+	return {
+		basis: "admin",
+		recordSource: { source: src, license, obligations, release: null },
+		correctionStamp: { source: src, license, obligations, sourceRecordID: null },
+	}
+}
+
+/**
+ * Reports whether `result` is a bare `venue` hit whose input supplied zero geographic qualifiers.
+ */
+export function isBareVenueResult(result: GeocodeResult): boolean {
+	if (result.resolution_tier !== "venue") return false
+
+	const hasGeographicQualifier = Boolean(
+		result.locality?.trim() ||
+		result.dependent_locality?.trim() ||
+		result.region?.trim() ||
+		result.postcode?.trim() ||
+		result.components.locality?.trim() ||
+		result.components.dependent_locality?.trim() ||
+		result.components.subregion?.trim() ||
+		result.components.region?.trim() ||
+		result.components.postcode?.trim() ||
+		result.components.country?.trim()
+	)
+
+	return !hasGeographicQualifier
+}
+
+/**
+ * Selects the machine-readable suggestion reason code for a non-mutating `CONFIRM` projection.
+ */
+export function selectConfirmReason(flags: {
+	disputed: boolean
+	budgetTruncated: boolean
+	sourceTextDisagreement: boolean
+	unitUnverified: boolean
+	houseNumberBaseFallback: boolean
+	hasUncorroboratedDisagreement: boolean
+}): string {
+	if (flags.disputed) return "disputed_source_coordinates"
+
+	if (flags.budgetTruncated) return "incomplete_work_budget"
+
+	if (flags.sourceTextDisagreement) return "source_text_disagreement"
+
+	if (flags.unitUnverified) return "unverified_unit"
+
+	if (flags.houseNumberBaseFallback) return "house_number_suffix_unverified"
+
+	if (flags.hasUncorroboratedDisagreement) return "uncorroborated_disagreement"
+
+	return "confirm_candidate"
+}
+
+/**
+ * Reports whether an admin `CONFIRM` projection satisfies every precondition for narrow
+ * opt-in `CONFIRM -> FIX` promotion backed by a calibrated ranker decision.
+ */
+export function canPromoteAdminConfirmToFix(params: {
+	result: GeocodeResult
+	inputDict: ComponentDict
+	basis: StandardizationBasis
+	country: string
+	deterministicAction: StandardizationAction
+	budgetTruncated: boolean
+	disputed: boolean
+	sourceTextDisagreement: boolean
+	hasUnfollowedConflict: boolean
+	rankerMatchesCandidateSpace: boolean
+	rankerDecision: StandardizedRankerDecision | null
+	recordSource: StandardizedRecordSource
+	corrections: readonly FieldCorrection[]
+}): boolean {
+	const {
+		result,
+		inputDict,
+		basis,
+		country,
+		deterministicAction,
+		budgetTruncated,
+		disputed,
+		sourceTextDisagreement,
+		hasUnfollowedConflict,
+		rankerMatchesCandidateSpace,
+		rankerDecision,
+		recordSource,
+		corrections,
+	} = params
+
+	if (deterministicAction !== StandardizationAction.Confirm || basis !== "admin") return false
+
+	if (result.resolution_tier !== "admin") return false
+
+	if (budgetTruncated || disputed || sourceTextDisagreement || hasUnfollowedConflict) return false
+
+	if (result.unfollowed_components?.length) return false
+
+	if (result.admin_coherence?.region === "contradicted" || result.admin_coherence?.country === "contradicted") {
+		return false
+	}
+
+	const hasDisqualifyingComponent = Boolean(
+		result.venue?.trim() ||
+		inputDict.venue?.trim() ||
+		result.entity != null ||
+		result.street?.trim() ||
+		inputDict.street?.trim() ||
+		inputDict.street_prefix?.trim() ||
+		inputDict.street_prefix_particle?.trim() ||
+		inputDict.street_suffix?.trim() ||
+		result.house_number?.trim() ||
+		inputDict.house_number?.trim() ||
+		result.unit?.trim() ||
+		inputDict.unit?.trim()
+	)
+
+	if (hasDisqualifyingComponent) return false
+
+	if (
+		!rankerMatchesCandidateSpace ||
+		rankerDecision == null ||
+		rankerDecision.winnerBlocked === true ||
+		rankerDecision.result.action !== "FIX" ||
+		rankerDecision.result.winner == null ||
+		rankerDecision.result.decisionReason === "low_distinguishability_margin"
+	) {
+		return false
+	}
+
+	if (rankerDecision.result.ranked.length > 1 && !(rankerDecision.result.calibratedMarginToSecond > 0)) {
+		return false
+	}
+
+	const winnerInput = rankerDecision.candidates[rankerDecision.result.winner.index]
+
+	if (!winnerInput || winnerInput.placetype !== "locality") return false
+
+	if (!winnerInput.id.startsWith("wof:") || recordSource.source !== "whosonfirst") return false
+
+	if (winnerInput.countryCode && country && winnerInput.countryCode.toUpperCase() !== country) return false
+
+	const winningLocality = result.hierarchy.find(
+		(entry) => entry.tag === "locality" && entry.in_winner_lineage !== false
+	)
+
+	if (!winningLocality || winningLocality.placeID !== winnerInput.id) return false
+
+	if (
+		winningLocality.lat == null ||
+		winningLocality.lon == null ||
+		winningLocality.lat !== result.lat ||
+		winningLocality.lon !== result.lon
+	) {
+		return false
+	}
+
+	if (!localityKeysFoldEqual(winningLocality.name, winnerInput.name)) return false
+
+	if (corrections.length !== 1) return false
+
+	const onlyCorrection = corrections[0]!
+
+	if (
+		onlyCorrection.field !== "locality" ||
+		onlyCorrection.kind !== "semantic" ||
+		onlyCorrection.from == null ||
+		onlyCorrection.to == null
+	) {
+		return false
+	}
+
+	return isEvidencedAdminLocalityRepair(onlyCorrection.from, onlyCorrection.to, result)
+}

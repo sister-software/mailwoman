@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest"
 
 import {
 	canonicalStreetKey,
+	canonicalStreetsEquivalent,
 	findBareCoreStreets,
 	findFuzzyEdit1Streets,
 	FUZZY_SCOPE_ROW_LIMIT,
@@ -345,6 +346,67 @@ describe("canonicalStreetKey", () => {
 			thoroughfareClass: "alley",
 			core: "paranthe wali",
 		})
+	})
+
+	it("matches bilingual hyphen-vs-space cores when explicit thoroughfare classes agree while preserving directional and numeric distinctions", () => {
+		const CA = streetLocaleForCountry("CA")
+
+		expect(
+			canonicalStreetsEquivalent(
+				canonicalStreetKey("Marie-Victorin Boulevard", CA),
+				canonicalStreetKey("boul. Marie-Victorin", FR)
+			)
+		).toBe(true)
+
+		expect(
+			canonicalStreetsEquivalent(
+				canonicalStreetKey("Saint-Laurent Boulevard", CA),
+				canonicalStreetKey("boul. Saint-Laurent", FR)
+			)
+		).toBe(true)
+
+		// Omitted thoroughfare class never qualifies as equivalent.
+		expect(
+			canonicalStreetsEquivalent(
+				canonicalStreetKey("Marie-Victorin", CA),
+				canonicalStreetKey("boul. Marie-Victorin", FR)
+			)
+		).toBe(false)
+
+		// Distinct explicit thoroughfare classes stay separate.
+		expect(
+			canonicalStreetsEquivalent(
+				canonicalStreetKey("Marie-Victorin Street", CA),
+				canonicalStreetKey("boul. Marie-Victorin", FR)
+			)
+		).toBe(false)
+
+		// Directional and numeric distinctions stay distinct.
+		expect(
+			canonicalStreetsEquivalent(
+				canonicalStreetKey("West Marie-Victorin Boulevard", CA),
+				canonicalStreetKey("East Marie-Victorin Boulevard", CA)
+			)
+		).toBe(false)
+
+		expect(
+			canonicalStreetsEquivalent(
+				canonicalStreetKey("Marie-Victorin Boulevard", CA),
+				canonicalStreetKey("North Marie-Victorin Boulevard", CA)
+			)
+		).toBe(false)
+
+		expect(canonicalStreetsEquivalent(canonicalStreetKey("1st Avenue", US), canonicalStreetKey("2nd Avenue", US))).toBe(
+			false
+		)
+
+		expect(
+			canonicalStreetsEquivalent(canonicalStreetKey("Highway 10-20", US), canonicalStreetKey("Highway 10-21", US))
+		).toBe(false)
+
+		expect(
+			canonicalStreetsEquivalent(canonicalStreetKey("Highway 10-20", US), canonicalStreetKey("Highway 1020", US))
+		).toBe(false)
 	})
 })
 

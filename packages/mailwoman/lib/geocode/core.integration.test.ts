@@ -786,15 +786,21 @@ describe("geocodeAddress intersection resolution through synthetic streets.db", 
 		})
 
 		// Verify canonical record, USPS Pub 28 formatting, and corrections diff on all 4 Redmond cases.
+		// Cases with explicit thoroughfare class (`WAY`) stay automatic FIX.
+		// Cases omitting `WAY` emit non-mutating CONFIRM with the register expansion in `suggestions[]`.
 		const redmondStandardizedCases = [
 			{
 				input: "15860 NE ONE MICROSOFT WAY\nREDMUND WA",
+				expectedAction: "FIX" as const,
 				expectedStreetMatch: "written",
+				expectedWrittenStreet: "NE ONE MICROSOFT WAY",
 				expectedStreetCorrection: null,
 			},
 			{
 				input: "15860 NE ONE MICROWSOFT WAY\nREDMUND WA",
+				expectedAction: "FIX" as const,
 				expectedStreetMatch: "fuzzy-edit1",
+				expectedWrittenStreet: "NE ONE MICROWSOFT WAY",
 				expectedStreetCorrection: {
 					field: "street",
 					from: "NE One Microwsoft Way",
@@ -805,25 +811,17 @@ describe("geocodeAddress intersection resolution through synthetic streets.db", 
 			},
 			{
 				input: "15860 NE ONE MICROSOFT\nREDMUND WA",
+				expectedAction: "CONFIRM" as const,
 				expectedStreetMatch: "bare-core",
-				expectedStreetCorrection: {
-					field: "street",
-					from: "NE One Microsoft",
-					to: "NE ONE MICROSOFT WAY",
-					kind: "semantic",
-					reason: "street_bare_core",
-				},
+				expectedWrittenStreet: "NE ONE MICROSOFT",
+				expectedStreetCorrection: null,
 			},
 			{
 				input: "15860 NE ONE MICROWSOFT\nREDMUND WA",
+				expectedAction: "CONFIRM" as const,
 				expectedStreetMatch: "fuzzy-edit1",
-				expectedStreetCorrection: {
-					field: "street",
-					from: "NE One Microwsoft",
-					to: "NE ONE MICROSOFT WAY",
-					kind: "semantic",
-					reason: "street_fuzzy_edit1",
-				},
+				expectedWrittenStreet: "NE ONE MICROWSOFT",
+				expectedStreetCorrection: null,
 			},
 		] as const
 
@@ -848,7 +846,7 @@ describe("geocodeAddress intersection resolution through synthetic streets.db", 
 			const std = geocoded.standardized!
 
 			// 2. Canonical matched record assertions (separate from formatting and diff).
-			expect(std.action).toBe("FIX")
+			expect(std.action, redmondCase.input).toBe(redmondCase.expectedAction)
 			expect(std.basis).toBe("address_point")
 			expect(std.source_text_disagreement).toBe(false)
 
@@ -859,8 +857,29 @@ describe("geocodeAddress intersection resolution through synthetic streets.db", 
 				source_record_id: "nad-US-WA-98052-northeast one microsoft way-15860",
 			})
 
-			// 3. Formatted USPS Pub 28 envelope assertions (separate from record and diff).
 			expect(std.standard).toBe("usps-pub28")
+
+			if (redmondCase.expectedAction === "CONFIRM") {
+				// Omitted thoroughfare class keeps the caller's written street and locality intact
+				// and places the full canonical register expansion in `suggestions[]`.
+				expect(std.components.street).toBe(redmondCase.expectedWrittenStreet)
+				expect(std.components.locality).toBe("REDMUND")
+				expect(std.components.postcode).toBeUndefined()
+				expect(std.corrections).toEqual([])
+				expect(std.suggestions?.[0]?.formatted).toBe("15860 NE ONE MICROSOFT WAY\nREDMOND WA  98052")
+
+				expect(std.suggestions?.[0]?.components).toMatchObject({
+					house_number: "15860",
+					street: "NE ONE MICROSOFT WAY",
+					locality: "REDMOND",
+					region: "WA",
+					postcode: "98052",
+				})
+
+				continue
+			}
+
+			// 3. Formatted USPS Pub 28 envelope assertions (separate from record and diff).
 			expect(std.formatted).toBe("15860 NE ONE MICROSOFT WAY\nREDMOND WA  98052")
 			expect(std.lines).toEqual(["15860 NE ONE MICROSOFT WAY", "REDMOND WA  98052"])
 			expect(std.single_line).toBe("15860 NE ONE MICROSOFT WAY REDMOND WA  98052")
@@ -911,7 +930,9 @@ describe("geocodeAddress intersection resolution through synthetic streets.db", 
 			expect(std.field_provenance.street).toBe(redmondCase.expectedStreetCorrection ? "corrected" : "verified")
 		}
 
-		// All 4 corroborated Redmond `address_point` FIX cases must stay `FIX` even with an abstaining WOF ranker.
+		// Explicit-thoroughfare Redmond `address_point` FIX cases stay `FIX` even with
+		// an abstaining WOF ranker, while omitted-thoroughfare cases stay non-mutating
+		// `CONFIRM` with the register expansion in `suggestions[]`.
 		const abstainingWOFArtifact: LearnedCandidateRankerArtifact = {
 			version: LEARNED_RANKER_ARTIFACT_VERSION,
 			featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
@@ -957,11 +978,24 @@ describe("geocodeAddress intersection resolution through synthetic streets.db", 
 			)
 
 			expect(learnedGeocoded.resolution_tier, redmondCase.input).toBe("address_point")
-			expect(learnedGeocoded.standardized?.action, redmondCase.input).toBe("FIX")
+			expect(learnedGeocoded.standardized?.action, redmondCase.input).toBe(redmondCase.expectedAction)
 
-			expect(learnedGeocoded.standardized?.formatted, redmondCase.input).toBe(
-				"15860 NE ONE MICROSOFT WAY\nREDMOND WA  98052"
-			)
+			if (redmondCase.expectedAction === "FIX") {
+				expect(learnedGeocoded.standardized?.formatted, redmondCase.input).toBe(
+					"15860 NE ONE MICROSOFT WAY\nREDMOND WA  98052"
+				)
+			} else {
+				expect(learnedGeocoded.standardized?.components.street, redmondCase.input).toBe(
+					redmondCase.expectedWrittenStreet
+				)
+
+				expect(
+					learnedGeocoded.standardized?.suggestions?.some(
+						(entry) => entry.formatted === "15860 NE ONE MICROSOFT WAY\nREDMOND WA  98052"
+					),
+					redmondCase.input
+				).toBe(true)
+			}
 		}
 
 		const redmondTypo = GeocodeResultSchema.parse(await run("15860 NE ONE MICROWSOFT WAY\nREDMUND WA"))

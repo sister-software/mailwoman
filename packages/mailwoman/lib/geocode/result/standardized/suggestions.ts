@@ -39,6 +39,10 @@ export interface StandardizedRankerDecision {
 	readonly result: LearnedRankerResult
 	readonly candidates: readonly RankerCandidateInput[]
 	readonly sourceByID?: ReadonlyMap<string, string | null>
+	/**
+	 * True when hard component invariants blocked the ranker's winning candidate from authorizing `FIX`.
+	 */
+	readonly winnerBlocked?: boolean
 }
 
 function isOSMIdentifierOrSource(value: string | null | undefined): boolean {
@@ -752,6 +756,115 @@ export function buildIncompleteBudgetProjection(params: {
 		corrections: [],
 		formatting_changes: unmutatedFormattingChanges,
 		issues: [...stdInput.issues, ...projectionIssues, budgetIssue],
+		source_text_disagreement: sourceTextDisagreement,
+		...(disputed ? { disputed: true } : {}),
+		record_source: recordSource,
+		...(suggestions.length ? { suggestions } : {}),
+	}
+}
+
+/**
+ * Builds a non-mutating `CONFIRM` projection that preserves the caller's written fields,
+ * provenance, and unverified markers while placing the canonical candidate in `suggestions[]`.
+ */
+export function buildNonMutatingConfirmProjection(params: {
+	result: GeocodeResult
+	inputDict: ComponentDict
+	stdInput: ReturnType<typeof runStandardization>
+	stdCanonical: ReturnType<typeof runStandardization>
+	finalFormatted: string
+	finalSingleLine: string
+	fallbackLabel: string
+	basis: StandardizationBasis
+	country: string
+	requestedStandard: PostalStandard
+	allowOSMStandardization: boolean
+	sourceTextDisagreement: boolean
+	disputed?: boolean
+	confirmReason: string
+	baseProvenance: Partial<Record<ComponentTag, FieldProvenanceKind>>
+	componentMatchGrades?: Partial<Record<ComponentTag, ComponentMatchGrade>>
+	recordSource: StandardizedRecordSource
+	projectionIssues: readonly StandardizedProjectionIssue[]
+	rankerDecision?: StandardizedRankerDecision | null
+}): StandardizedAddressProjection {
+	const {
+		result,
+		inputDict,
+		stdInput,
+		stdCanonical,
+		finalFormatted,
+		finalSingleLine,
+		fallbackLabel,
+		basis,
+		country,
+		requestedStandard,
+		allowOSMStandardization,
+		sourceTextDisagreement,
+		disputed,
+		confirmReason,
+		baseProvenance,
+		componentMatchGrades,
+		recordSource,
+		projectionIssues,
+		rankerDecision,
+	} = params
+
+	const unmutatedFormattingChanges: FormattingChange[] = stdInput.changes.map((change) => ({
+		field: change.field,
+		from: change.before,
+		to: change.after,
+		reason: change.reason,
+	}))
+
+	const formattedInputFields = new Set<ComponentTag>(stdInput.changes.map((change) => change.field))
+	const unmutatedProvenance: Partial<Record<ComponentTag, FieldProvenanceKind>> = {}
+
+	for (const tag of Object.keys(stdInput.components) as ComponentTag[]) {
+		const baseKind = baseProvenance[tag]
+
+		if (baseKind === "unverified" || baseKind === "verified") {
+			unmutatedProvenance[tag] = baseKind
+		} else {
+			unmutatedProvenance[tag] = formattedInputFields.has(tag) ? "formatted" : "input"
+		}
+	}
+
+	const unmutatedLines = stdInput.lines.length ? stdInput.lines : fallbackLabel ? [fallbackLabel] : []
+	const unmutatedFormatted = stdInput.formatted.trim() ? stdInput.formatted : fallbackLabel
+	const unmutatedSingleLine = stdInput.singleLine.trim() ? stdInput.singleLine : fallbackLabel
+
+	const suggestions = buildStandardizedSuggestions({
+		result,
+		action: StandardizationAction.Confirm,
+		inputDict,
+		country,
+		requestedStandard,
+		allowOSM: allowOSMStandardization,
+		rankerDecision: rankerDecision ?? null,
+		proposed: {
+			label: finalSingleLine,
+			formatted: finalFormatted,
+			components: stdCanonical.components,
+			basis,
+			reason: confirmReason,
+			source: recordSource.source,
+		},
+	})
+
+	return {
+		action: StandardizationAction.Confirm,
+		basis,
+		components: stdInput.components,
+		formatted: unmutatedFormatted,
+		single_line: unmutatedSingleLine,
+		lines: unmutatedLines,
+		standard: stdInput.resolvedStandard,
+		field_provenance: unmutatedProvenance,
+		componentMatchGrades: deriveUnmutatedComponentMatchGrades(stdInput.components, componentMatchGrades),
+		corrections: [],
+		formatting_changes: unmutatedFormattingChanges,
+		issues: [...stdInput.issues, ...projectionIssues],
 		source_text_disagreement: sourceTextDisagreement,
 		...(disputed ? { disputed: true } : {}),
 		record_source: recordSource,

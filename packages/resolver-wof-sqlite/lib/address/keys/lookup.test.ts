@@ -1564,6 +1564,44 @@ describe("AddressKeyLookup", () => {
 			level: "region",
 		})
 	})
+
+	it("downgrades 1-edit neighbor postcode matches to unfollowed when the written postcode already exists in key_postcode", async () => {
+		const { dir, db, lookup } = await lookupOver([
+			record("1972", "East Craftsbury Road", "05826", "Craftsbury", 44.6365),
+			record("459", "Allen Hill Road", "05827", "Craftsbury Common", 44.6512),
+		])
+
+		await using _dir = dir
+		using _db = db
+
+		// Written postcode `05827` is a valid populated postcode in `key_postcode`,
+		// so matching `05826` marks `postcodeMatch: "unfollowed"` rather than automatic `"edit1"`.
+		expect(
+			await lookup.find({
+				street: "E Craftsbury Rd",
+				number: "1972",
+				postcode: "05827",
+				localities: ["Craftsbury Common"],
+			})
+		).toMatchObject({
+			level: "postcode",
+			scopeValue: "05826",
+			postcodeMatch: "unfollowed",
+		})
+
+		// An unpopulated OCR typo (`O5826` -> `05826`) continues to recover with `postcodeMatch: "edit1"`.
+		expect(
+			await lookup.find({
+				street: "E Craftsbury Rd",
+				number: "1972",
+				postcode: "O5826",
+			})
+		).toMatchObject({
+			level: "postcode",
+			scopeValue: "05826",
+			postcodeMatch: "edit1",
+		})
+	})
 })
 
 describe("createMeteredStatementRunner and deterministic WorkBudget metering", () => {

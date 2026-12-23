@@ -538,6 +538,31 @@ export function canonicalStreetKey(streetRaw: string, locale: StreetLocale): Can
 	return { key: core, thoroughfareClass: null, core }
 }
 
+function normalizeCanonicalCoreBoundaries(core: string): string {
+	return core.replaceAll(/-+/gu, " ").replaceAll(/\s+/gu, " ").trim()
+}
+
+/**
+ * Reports whether two canonical street keys agree on both an explicit thoroughfare class
+ * and their proper-name core after aligning hyphen-versus-space token boundaries.
+ *
+ * Aligns English trailing-type cores (which preserve hyphens, such as `marie-victorin`)
+ * with Romance and Germanic cores (which split hyphens to spaces, such as `marie victorin`)
+ * while keeping omitted thoroughfare classes, directional tokens, and numeric tokens distinct.
+ *
+ * @public
+ */
+export function canonicalStreetsEquivalent(left: CanonicalStreetKey, right: CanonicalStreetKey): boolean {
+	if (left.thoroughfareClass == null || right.thoroughfareClass == null) return false
+
+	if (left.thoroughfareClass !== right.thoroughfareClass) return false
+
+	const leftCore = normalizeCanonicalCoreBoundaries(left.core)
+	const rightCore = normalizeCanonicalCoreBoundaries(right.core)
+
+	return Boolean(leftCore && rightCore && leftCore === rightCore)
+}
+
 /**
  * Parses a stored `street_canon` string back into its thoroughfare class and proper-name core.
  *

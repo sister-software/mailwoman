@@ -1244,6 +1244,22 @@ export const WorkBudgetUsageSchema = z
 	})
 
 /**
+ * Explicit record of a calibrated ranker veto that downgraded a deterministic `FIX` to `CONFIRM`.
+ */
+export const RankerVetoDiagnosticSchema = z
+	.object({
+		vetoed: z.boolean(),
+		reason: z.string(),
+		ranker_action: z.enum(["FIX", "CONFIRM", "ABSTAIN"]),
+	})
+	.meta({
+		id: "RankerVetoDiagnostic",
+		description: "Explicit record of a calibrated ranker veto transition on one geocode request.",
+	})
+
+export type RankerVetoDiagnostic = z.infer<typeof RankerVetoDiagnosticSchema>
+
+/**
  * Optional non-behavioral diagnostics attached to a {@link GeocodeResult}.
  */
 export const GeocodeDiagnosticsSchema = z
@@ -1262,6 +1278,10 @@ export const GeocodeDiagnosticsSchema = z
 		 * Counter usage snapshot recorded by the request's work-budget tracker.
 		 */
 		work_budget_usage: WorkBudgetUsageSchema.optional(),
+		/**
+		 * Explicit ranker-caused veto transition recorded when the calibrated ranker downgraded a `FIX`.
+		 */
+		ranker_veto: RankerVetoDiagnosticSchema.optional(),
 	})
 	.meta({
 		id: "GeocodeDiagnostics",

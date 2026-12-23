@@ -1600,8 +1600,48 @@ describe("buildStandardizedProjection", () => {
 		expect(validStd.componentMatchGrades?.unit).toBeUndefined()
 		expect(ComponentMatchGradeSchema.parse(ComponentMatchGrade.Absent)).toBe("absent")
 
-		// 2. Typo-recovered street and locality become `corrected`.
-		// Omitted postcode becomes `appended` and unverified unit becomes `unmatched`.
+		// 2a.
+		// Typo-recovered street and locality become `corrected` and omitted postcode becomes `appended` on FIX.
+		const fixRaw = "15860 NE One Microwsoft Way, Redmund, WA"
+
+		const fixTree = makeResolvedTree({
+			raw: fixRaw,
+			houseNumber: "15860",
+			street: "NE One Microwsoft Way",
+			locality: "Redmund",
+			region: "WA",
+			country: "US",
+			apMeta: {
+				lat: 47.640115,
+				lon: -122.128886,
+				source: "usgov-nad",
+				release: "2026-12-21",
+				matched_number: "15860",
+				number_match: "written",
+				matched_street: "northeast one microsoft way",
+				street_match: "fuzzy-edit1",
+				record: REDMOND_RECORD,
+			},
+			resolvedLocalityName: "Redmond",
+		})
+
+		const fixStd = extractGeocodeResult(fixRaw, fixTree, {
+			includeStandardized: true,
+			postalStandard: "usps-pub28",
+		}).standardized!
+
+		expect(fixStd.action).toBe("FIX")
+
+		expect(fixStd.componentMatchGrades).toEqual({
+			house_number: ComponentMatchGrade.Verified,
+			street: ComponentMatchGrade.Corrected,
+			locality: ComponentMatchGrade.Corrected,
+			region: ComponentMatchGrade.Verified,
+			postcode: ComponentMatchGrade.Appended,
+		})
+
+		// 2b.
+		// Unverified unit emits non-mutating CONFIRM with unit marked `unmatched` and caller fields intact.
 		const mixedRaw = "15860 NE One Microwsoft Way Apt 99, Redmund, WA"
 
 		const mixedTree = makeResolvedTree({
@@ -1632,13 +1672,18 @@ describe("buildStandardizedProjection", () => {
 			postalStandard: "usps-pub28",
 		}).standardized!
 
+		expect(mixedStd.action).toBe("CONFIRM")
+		expect(mixedStd.components.street).toBe("NE ONE MICROWSOFT WAY")
+		expect(mixedStd.components.locality).toBe("REDMUND")
+		expect(mixedStd.components.postcode).toBeUndefined()
+		expect(mixedStd.corrections).toEqual([])
+
 		expect(mixedStd.componentMatchGrades).toEqual({
 			house_number: ComponentMatchGrade.Verified,
-			street: ComponentMatchGrade.Corrected,
+			street: ComponentMatchGrade.Unmatched,
 			unit: ComponentMatchGrade.Unmatched,
-			locality: ComponentMatchGrade.Corrected,
+			locality: ComponentMatchGrade.Unmatched,
 			region: ComponentMatchGrade.Verified,
-			postcode: ComponentMatchGrade.Appended,
 		})
 
 		// 3. ODbL isolation: allowOSMStandardization: false emits input_only and ABSTAIN
@@ -1760,5 +1805,398 @@ describe("buildStandardizedProjection", () => {
 			locality: ComponentMatchGrade.Unmatched,
 			region: ComponentMatchGrade.Verified,
 		})
+	})
+
+	it("classifies bilingual hyphen-vs-space Marie-Victorin Boulevard -> boul. Marie-Victorin as formatting-only ACCEPT", () => {
+		const qcRecord: AddressPointRecord = {
+			streetRaw: "boul. Marie-Victorin",
+			number: "1000",
+			unit: null,
+			postcode: "J4G 1A1",
+			locality: "Longueuil",
+			region: "QC",
+			names: [{ level: "locality", form: "written", value: "Longueuil" }],
+			adminCode: null,
+			authority: null,
+			source: "overture:OpenAddresses/MRNF",
+			license: "CC-BY-4.0",
+			sourceRecordID: "ca:13326264",
+			sourceTextDisagreement: false,
+		}
+
+		const tree = makeResolvedTree({
+			raw: "1000 marie-victorin boulevard, longueuil qc j4g 1a1",
+			houseNumber: "1000",
+			street: "marie-victorin boulevard",
+			locality: "longueuil",
+			region: "qc",
+			postcode: "j4g 1a1",
+			country: "CA",
+			apMeta: {
+				lat: 45.55,
+				lon: -73.49,
+				source: qcRecord.source,
+				release: "2026-12-21",
+				matched_number: "1000",
+				number_match: "written",
+				matched_street: "boulevard marie victorin",
+				street_match: "fuzzy-edit1",
+				record: qcRecord,
+			},
+		})
+
+		const std = extractGeocodeResult(tree.raw, tree, { includeStandardized: true }).standardized!
+
+		expect(std.action).toBe("ACCEPT")
+		expect(std.corrections).toEqual([])
+	})
+
+	it("emits non-mutating CONFIRM with register expansion in suggestions[] when street omits thoroughfare class", () => {
+		const cases = [
+			{
+				label: "TX West Reiman -> W REIMAN ST",
+				raw: "700 West Reiman, Seymour, TX 76380",
+				number: "700",
+				street: "West Reiman",
+				canonStreet: "W REIMAN ST",
+				locality: "Seymour",
+				region: "TX",
+				postcode: "76380",
+				country: "US",
+				streetMatch: "bare-core" as const,
+				expectedWrittenStreet: "W REIMAN",
+				expectedSuggestionFragment: "W REIMAN ST",
+			},
+			{
+				label: "CA Côte-de-Liesse -> ch. de la Côte-de-Liesse",
+				raw: "10636 Côte-de-Liesse, Montreal QC H8T 1A5",
+				number: "10636",
+				street: "Côte-de-Liesse",
+				canonStreet: "ch. de la Côte-de-Liesse",
+				locality: "Montreal",
+				region: "QC",
+				postcode: "H8T 1A5",
+				country: "CA",
+				streetMatch: "bare-core" as const,
+				expectedWrittenStreet: "CÔTE-DE-LIESSE",
+				expectedSuggestionFragment: "CH DE LA CÔTE-DE-LIESSE",
+			},
+			{
+				label: "VT Mill HL -> MILL HILL RD",
+				raw: "17 MILL HL, HIGHGATE, VT 05459",
+				number: "17",
+				street: "Mill HL",
+				canonStreet: "MILL HILL RD",
+				locality: "HIGHGATE",
+				region: "VT",
+				postcode: "05459",
+				country: "US",
+				streetMatch: "bare-core" as const,
+				expectedWrittenStreet: "MILL HL",
+				expectedSuggestionFragment: "MILL HILL RD",
+			},
+			{
+				label: "WA NE ONE MICROWSOFT -> NE ONE MICROSOFT WAY (fuzzy-edit1 without thoroughfare class)",
+				raw: "15860 NE ONE MICROWSOFT\nREDMUND WA",
+				number: "15860",
+				street: "NE One Microwsoft",
+				canonStreet: "NE One Microsoft Way",
+				locality: "Redmund",
+				region: "WA",
+				postcode: undefined,
+				country: "US",
+				streetMatch: "fuzzy-edit1" as const,
+				expectedWrittenStreet: "NE ONE MICROWSOFT",
+				expectedSuggestionFragment: "NE ONE MICROSOFT WAY",
+			},
+		]
+
+		for (const item of cases) {
+			const record: AddressPointRecord = {
+				streetRaw: item.canonStreet,
+				number: item.number,
+				unit: null,
+				postcode: item.postcode ?? "98052",
+				locality: item.locality === "Redmund" ? "REDMOND" : item.locality.toUpperCase(),
+				region: item.region,
+				names: [{ level: "locality", form: "postal", value: item.locality === "Redmund" ? "REDMOND" : item.locality }],
+				adminCode: null,
+				authority: null,
+				source: "usgov-nad",
+				license: "LicenseRef-USGov-Public-Domain",
+				sourceRecordID: `REC-${item.number}`,
+				sourceTextDisagreement: false,
+			}
+
+			const tree = makeResolvedTree({
+				raw: item.raw,
+				houseNumber: item.number,
+				street: item.street,
+				locality: item.locality,
+				region: item.region,
+				...(item.postcode ? { postcode: item.postcode } : {}),
+				country: item.country,
+				apMeta: {
+					lat: 44.5,
+					lon: -73,
+					source: record.source,
+					release: "2026-12-21",
+					matched_number: item.number,
+					number_match: "written",
+					matched_street: item.canonStreet.toLowerCase(),
+					street_match: item.streetMatch,
+					record,
+				},
+			})
+
+			const std = extractGeocodeResult(tree.raw, tree, {
+				includeStandardized: true,
+				postalStandard: item.country === "US" ? "usps-pub28" : "national",
+			}).standardized!
+
+			expect(std.action, item.label).toBe("CONFIRM")
+			expect(std.corrections, item.label).toEqual([])
+			expect(std.components.street?.toUpperCase(), item.label).toBe(item.expectedWrittenStreet)
+			expect(std.suggestions?.length, item.label).toBeGreaterThanOrEqual(1)
+			expect(std.suggestions?.[0]?.formatted.toUpperCase(), item.label).toContain(item.expectedSuggestionFragment)
+		}
+	})
+
+	it("downgrades postcode_edit1_recovered to CONFIRM when written locality/postcode conflicts with the matched record", () => {
+		const vtRecord: AddressPointRecord = {
+			streetRaw: "East CRAFTSBURY Road",
+			number: "1972",
+			unit: null,
+			postcode: "05826",
+			locality: "CRAFTSBURY",
+			region: "VT",
+			names: [{ level: "locality", form: "postal", value: "CRAFTSBURY" }],
+			adminCode: null,
+			authority: null,
+			source: "usgov-nad",
+			license: "LicenseRef-USGov-Public-Domain",
+			sourceRecordID: "VT-201225",
+			sourceTextDisagreement: false,
+		}
+
+		const tree = makeResolvedTree({
+			raw: "John W Simpson Memorial, 1972 E Craftsbury Rd, Craftsbury Common, VT 05827",
+			houseNumber: "1972",
+			street: "E Craftsbury Rd",
+			locality: "Craftsbury Common",
+			region: "VT",
+			postcode: "05827",
+			country: "US",
+			apMeta: {
+				lat: 44.6365,
+				lon: -72.3712,
+				source: "usgov-nad",
+				release: "2026-12-21",
+				matched_number: "1972",
+				number_match: "written",
+				matched_street: "east craftsbury road",
+				street_match: "written",
+				postcode_match: "edit1",
+				record: vtRecord,
+			},
+		})
+
+		const std = extractGeocodeResult(tree.raw, tree, {
+			includeStandardized: true,
+			postalStandard: "usps-pub28",
+		}).standardized!
+
+		expect(std.action).toBe("CONFIRM")
+		expect(std.components.postcode).toBe("05827")
+		expect(std.corrections).toEqual([])
+		expect(std.suggestions?.[0]?.components?.postcode).toBe("05826")
+	})
+
+	it("excludes bare venue hits with zero geographic qualifiers from admin enrichment FIX", () => {
+		const tree: AddressTree = {
+			raw: "Laguna  San  José",
+			roots: [
+				{
+					tag: "venue",
+					value: "Laguna  San  José",
+					start: 0,
+					end: 17,
+					confidence: 0.99,
+					lat: 18.426,
+					lon: -66.026,
+					placeID: "overture:laguna-pr",
+					children: [],
+					metadata: {
+						resolution_tier: "venue",
+						resolver_name: "Laguna San José",
+						resolver_country: "PR",
+					},
+				},
+			],
+		}
+
+		const result: GeocodeResult = {
+			...extractGeocodeResult(tree.raw, tree),
+			lat: 18.426,
+			lon: -66.026,
+			countryCode: "PR",
+			resolution_tier: "venue",
+			venue: "Laguna  San  José",
+			locality: null,
+			region: null,
+			postcode: null,
+			components: { venue: "Laguna  San  José" },
+		}
+
+		const std = buildStandardizedProjection(result, tree, { standard: "usps-pub28" })
+
+		expect(std.action).toBe("ABSTAIN")
+		expect(std.basis).toBe("input_only")
+		expect(std.components.region).toBeUndefined()
+		expect(std.corrections).toEqual([])
+		expect(std.formatted).not.toContain("PR")
+	})
+
+	it("supports narrow opt-in admin CONFIRM -> FIX promotion only when all safety preconditions hold", () => {
+		const raw = "Sacremento, CA"
+
+		const tree: AddressTree = {
+			raw,
+			roots: [
+				{
+					tag: "locality",
+					value: "Sacremento",
+					start: 0,
+					end: 10,
+					confidence: 0.98,
+					lat: 38.5816,
+					lon: -121.4944,
+					placeID: "wof:85922583",
+					children: [],
+					metadata: {
+						resolver_name: "Sacramento",
+						resolver_country: "US",
+					},
+				},
+				{
+					tag: "region",
+					value: "CA",
+					start: 12,
+					end: 14,
+					confidence: 0.99,
+					lat: 36.7783,
+					lon: -119.4179,
+					placeID: "wof:85688637",
+					children: [],
+					metadata: {
+						resolver_name: "California",
+						resolver_country: "US",
+					},
+				},
+			],
+		}
+
+		const baseResult = extractGeocodeResult(raw, tree)
+
+		const fixRankerDecision = {
+			result: {
+				action: "FIX" as const,
+				abstained: false,
+				winner: {
+					index: 0,
+					id: "wof:85922583",
+					rawLogit: 4.5,
+					probability: 0.99,
+					calibratedConfidence: 0.995,
+					features: [],
+				},
+				ranked: [
+					{
+						index: 0,
+						id: "wof:85922583",
+						rawLogit: 4.5,
+						probability: 0.99,
+						calibratedConfidence: 0.995,
+						features: [],
+					},
+				],
+				noMatchLogit: -2,
+				noMatchProbability: 0.01,
+				rawWinnerProbability: 0.99,
+				calibratedConfidence: 0.995,
+				calibratedMarginToSecond: 0.995,
+				scoreMarginToSecond: 6.5,
+				scoreMarginOverNoMatch: 6.5,
+				changedTop1: false,
+				decisionReason: "high_confidence_fix" as const,
+			},
+			candidates: [
+				{
+					id: "wof:85922583",
+					name: "Sacramento",
+					countryCode: "US",
+					placetype: "locality",
+					baseScore: 5.5,
+				},
+			],
+		}
+
+		// Eligible single-edit locality repair with corroborating region qualifier promotes CONFIRM -> FIX.
+		const promoted = buildStandardizedProjection(baseResult, tree, {
+			standard: "usps-pub28",
+			rankerDecision: fixRankerDecision,
+		})
+
+		expect(promoted.action).toBe("FIX")
+		expect(promoted.components.locality).toBe("SACRAMENTO")
+		expect(promoted.corrections).toHaveLength(1)
+
+		expect(promoted.corrections[0]).toMatchObject({
+			field: "locality",
+			from: "Sacremento",
+			to: "SACRAMENTO",
+			kind: "semantic",
+		})
+
+		// Refuses promotion when budgetTruncated is true.
+		const budgetRefused = buildStandardizedProjection(baseResult, tree, {
+			standard: "usps-pub28",
+			rankerDecision: fixRankerDecision,
+			budgetTruncated: true,
+		})
+
+		expect(budgetRefused.action).toBe("CONFIRM")
+		expect(budgetRefused.components.locality).toBe("SACREMENTO")
+		expect(budgetRefused.corrections).toEqual([])
+
+		// Refuses promotion when a venue or street component is present.
+		const withVenueResult: GeocodeResult = {
+			...baseResult,
+			venue: "State Capitol",
+			components: { ...baseResult.components, venue: "State Capitol" },
+		}
+
+		const venueRefused = buildStandardizedProjection(withVenueResult, tree, {
+			standard: "usps-pub28",
+			rankerDecision: fixRankerDecision,
+		})
+
+		expect(venueRefused.action).toBe("CONFIRM")
+		expect(venueRefused.components.locality).toBe("SACREMENTO")
+		expect(venueRefused.corrections).toEqual([])
+
+		// Refuses promotion when coordinates disagree between winner hierarchy and result.
+		const coordMismatchResult: GeocodeResult = {
+			...baseResult,
+			lat: 39,
+		}
+
+		const coordMismatchRefused = buildStandardizedProjection(coordMismatchResult, tree, {
+			standard: "usps-pub28",
+			rankerDecision: fixRankerDecision,
+		})
+
+		expect(coordMismatchRefused.action).toBe("CONFIRM")
+		expect(coordMismatchRefused.corrections).toEqual([])
 	})
 })

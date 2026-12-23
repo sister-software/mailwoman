@@ -28,7 +28,7 @@ import type {
 } from "@mailwoman/core/resolver"
 import { oneEditDistance } from "@mailwoman/match/comparators"
 import { addressPostcodeKey } from "@mailwoman/resolver-wof-sqlite/address/keys/postcode"
-import { canonicalStreetKey } from "@mailwoman/resolver-wof-sqlite/labels/street/canonical"
+import { canonicalStreetKey, canonicalStreetsEquivalent } from "@mailwoman/resolver-wof-sqlite/labels/street/canonical"
 import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street/locale"
 import {
 	normalizeLocalityForKey,
@@ -320,11 +320,20 @@ function bareMunicipalKey(key: string): string {
 }
 
 /**
- * Reports whether `inputLocality` matches an attested locality name on `apRecord`.
- *
- * Includes arrondissement base-city equivalence and bare municipal-form equivalence.
+ * Reports whether two locality strings fold to the same normalized equivalence key.
  */
-export function localityMatchesRecordNames(
+export function localityKeysFoldEqual(left: string, right: string): boolean {
+	const leftKey = foldLocalityEquivalenceKey(left)
+	const rightKey = foldLocalityEquivalenceKey(right)
+
+	return Boolean(leftKey && rightKey && leftKey === rightKey)
+}
+
+/**
+ * Reports whether `inputLocality` matches an attested locality name on `apRecord` without stripping trailing
+ * qualifier words (so distinct villages such as `Craftsbury Common` and `CRAFTSBURY` remain separate).
+ */
+export function localityStrictlyMatchesRecordNames(
 	inputLocality: string,
 	apRecord: AddressPointRecord,
 	country: string
@@ -366,11 +375,124 @@ export function localityMatchesRecordNames(
 		const candidateEqBare = bareMunicipalKey(candidateEq)
 
 		if (candidateEq && (candidateEq === inputEq || candidateEqBare === inputEqBare)) return true
-
-		if (stripTrailingRegionOrSlashQualifier(inputEq, candidateEq)) return true
 	}
 
 	return false
+}
+
+/**
+ * Reports whether `inputLocality` matches an attested locality name on `apRecord`.
+ *
+ * Includes arrondissement base-city equivalence and bare municipal-form equivalence.
+ */
+export function localityMatchesRecordNames(
+	inputLocality: string,
+	apRecord: AddressPointRecord,
+	country: string
+): boolean {
+	if (localityStrictlyMatchesRecordNames(inputLocality, apRecord, country)) return true
+
+	const inputEq = foldLocalityEquivalenceKey(inputLocality)
+
+	if (!inputEq) return false
+
+	const candidates: string[] = []
+
+	if (apRecord.locality?.trim()) {
+		candidates.push(apRecord.locality.trim())
+	}
+
+	for (const entry of apRecord.names) {
+		if ((entry.level === "locality" || entry.level === "dependent_locality") && entry.value.trim()) {
+			candidates.push(entry.value.trim())
+		}
+	}
+
+	for (const candidate of candidates) {
+		const candidateEq = foldLocalityEquivalenceKey(candidate)
+
+		if (candidateEq && stripTrailingRegionOrSlashQualifier(inputEq, candidateEq)) return true
+	}
+
+	return false
+}
+
+/**
+ * Reports whether the caller's written postcode and locality provide
+ * conflicting evidence against accepting an automatic 1-edit postcode overwrite
+ * (such as `Craftsbury Common, VT 05827` conflicting with a `05826` record in `CRAFTSBURY`).
+ */
+export function hasStatedPostcodeConflict(
+	inputDict: ComponentDict,
+	apRecord: AddressPointRecord | null,
+	country: string,
+	result: GeocodeResult
+): boolean {
+	const statedPostcode = inputDict.postcode?.trim()
+	const recordPostcode = apRecord?.postcode?.trim()
+
+	if (statedPostcode && recordPostcode) {
+		const statedKey = normalizePostcodeForSemanticDiff(country, statedPostcode)
+		const recordKey = normalizePostcodeForSemanticDiff(country, recordPostcode)
+
+		if (statedKey && recordKey && statedKey !== recordKey) {
+			const resolvedWrittenPostcode = result.hierarchy.some(
+				(entry) =>
+					entry.tag === "postcode" &&
+					entry.in_winner_lineage !== false &&
+					entry.placeID != null &&
+					normalizePostcodeForSemanticDiff(country, entry.value || entry.name) === statedKey
+			)
+
+			if (resolvedWrittenPostcode) return true
+		}
+	}
+
+	const statedLocality = inputDict.locality?.trim()
+
+	if (
+		statedLocality &&
+		apRecord?.locality?.trim() &&
+		!localityStrictlyMatchesRecordNames(statedLocality, apRecord, country)
+	) {
+		return true
+	}
+
+	return false
+}
+
+function hasCorroboratingAdminQualifier(result: GeocodeResult): boolean {
+	return Boolean(
+		result.region?.trim() ||
+		result.postcode?.trim() ||
+		result.hierarchy.some(
+			(entry) =>
+				(entry.tag === "region" || entry.tag === "postcode") &&
+				entry.in_winner_lineage !== false &&
+				Boolean(entry.name.trim() || entry.value.trim())
+		)
+	)
+}
+
+/**
+ * Reports whether an admin locality change is a single-edit typo of at least
+ * {@link MIN_ADMIN_FUZZY_TYPO_LENGTH} characters corroborated by a region or postcode qualifier.
+ */
+export function isEvidencedAdminLocalityRepair(
+	inputLocality: string,
+	canonicalLocality: string,
+	result: GeocodeResult
+): boolean {
+	const left = foldLocalityEquivalenceKey(inputLocality)
+	const right = foldLocalityEquivalenceKey(canonicalLocality)
+
+	if (!left || !right || left === right) return false
+
+	if (oneEditDistance(left, right) !== 1 || Math.min(left.length, right.length) < MIN_ADMIN_FUZZY_TYPO_LENGTH) {
+		return false
+	}
+
+	return hasCorroboratingAdminQualifier(result)
 }
 
 /**
@@ -405,22 +527,7 @@ export function isEvidencedLocalityTypo(
 
 	if (!localityWasRecoveredByFuzzy(tree, result)) return false
 
-	if (editDist !== 1 || Math.min(left.length, right.length) < MIN_ADMIN_FUZZY_TYPO_LENGTH) {
-		return false
-	}
-
-	const hasCorroboratingQualifier = Boolean(
-		result.region?.trim() ||
-		result.postcode?.trim() ||
-		result.hierarchy.some(
-			(entry) =>
-				(entry.tag === "region" || entry.tag === "postcode") &&
-				entry.in_winner_lineage !== false &&
-				Boolean(entry.name.trim() || entry.value.trim())
-		)
-	)
-
-	return hasCorroboratingQualifier
+	return isEvidencedAdminLocalityRepair(inputLocality, canonicalLocality, result)
 }
 
 /**
@@ -510,11 +617,45 @@ function isDirectionalReorderOnly(leftKey: string, rightKey: string): boolean {
 	return leftDirs.length > 0 && leftDirs.length === rightDirs.length && leftDirs.every((d, i) => d === rightDirs[i])
 }
 
+function proposesOmittedThoroughfareClass(inputStreet: string, canonicalStreet: string, country: string): boolean {
+	const baseLocale = streetLocaleForCountry(country)
+	const cleanInput = foldLatinNonNFKD(inputStreet).replace(STREET_PAREN_QUALIFIER_RE, "").trim()
+	const cleanCanon = foldLatinNonNFKD(canonicalStreet).replace(STREET_PAREN_QUALIFIER_RE, "").trim()
+	const leftLocale = streetLocaleForSurface(cleanInput, baseLocale)
+	const rightLocale = streetLocaleForSurface(cleanCanon, baseLocale)
+	const leftCanon = canonicalStreetKey(cleanInput, leftLocale)
+	const rightCanon = canonicalStreetKey(cleanCanon, rightLocale)
+
+	if (leftCanon.thoroughfareClass !== null || rightCanon.thoroughfareClass === null) {
+		return false
+	}
+
+	// A 1-edit typo inside a fused Germanic/Nordic thoroughfare suffix
+	// (such as `Friedrichstrase` -> `Friedrichstraße`) leaves `leftKey` within 1 edit of
+	// `rightKey` while differing from the stripped `rightCanon.core` by the suffix length.
+	const leftKey = normalizeStreetForKeyLocale(cleanInput, leftLocale)
+	const rightKey = normalizeStreetForKeyLocale(cleanCanon, rightLocale)
+
+	if (
+		leftKey &&
+		rightKey &&
+		oneEditDistance(leftKey, rightKey) === 1 &&
+		Math.abs(leftCanon.core.length - rightCanon.core.length) > 1
+	) {
+		return false
+	}
+
+	return true
+}
+
 /**
  * Reports whether a semantic street change has explicit lookup recovery evidence.
  *
- * Corroborated recoveries include `fuzzy-edit1`, `bare-core`, `canonical-alias`,
+ * Corroborated recoveries include `fuzzy-edit1`, `canonical-alias`,
  * and `directional-relaxed` when the caller omitted a directional.
+ * Matches that depend on adding an omitted thoroughfare
+ * class (including `bare-core` and thoroughfare-less `fuzzy-edit1` hits) return `false` so
+ * standardization emits non-mutating `CONFIRM` with the register expansion in `suggestions[]`.
  */
 export function isEvidencedStreetRecovery(
 	inputStreet: string,
@@ -524,7 +665,15 @@ export function isEvidencedStreetRecovery(
 ): boolean {
 	const streetMatch = apMeta?.street_match
 
-	if (streetMatch === "fuzzy-edit1" || streetMatch === "bare-core" || streetMatch === "canonical-alias") {
+	if (streetMatch === "bare-core") {
+		return false
+	}
+
+	if (proposesOmittedThoroughfareClass(inputStreet, canonicalStreet, country)) {
+		return false
+	}
+
+	if (streetMatch === "fuzzy-edit1" || streetMatch === "canonical-alias") {
 		return true
 	}
 
@@ -581,6 +730,15 @@ export function fieldsSemanticallyDiffer(
 
 			if (leftEqKey && rightEqKey && leftEqKey === rightEqKey) return false
 
+			// Check bilingual surface-order and hyphen-vs-space equivalence when both explicit
+			// thoroughfare classes agree (such as `Marie-Victorin Boulevard` vs `boul. Marie-Victorin`).
+			const leftCanon = canonicalStreetKey(cleanInput, leftLocale)
+			const rightCanon = canonicalStreetKey(cleanCanon, rightLocale)
+
+			if (canonicalStreetsEquivalent(leftCanon, rightCanon)) {
+				return false
+			}
+
 			if (apMeta?.street_match === "directional-relaxed") {
 				if (leftKey && rightKey && isDirectionalReorderOnly(leftKey, rightKey)) {
 					return false
@@ -590,19 +748,6 @@ export function fieldsSemanticallyDiffer(
 			}
 
 			if (apMeta?.street_match === "fuzzy-edit1" || apMeta?.street_match === "bare-core") {
-				// Check bilingual surface-order equivalence (e.g. `Saint-Laurent Boulevard` vs `boul. Saint-Laurent`).
-				const leftCanon = canonicalStreetKey(cleanInput, leftLocale)
-				const rightCanon = canonicalStreetKey(cleanCanon, rightLocale)
-
-				if (
-					leftCanon.core &&
-					leftCanon.core === rightCanon.core &&
-					leftCanon.thoroughfareClass != null &&
-					leftCanon.thoroughfareClass === rightCanon.thoroughfareClass
-				) {
-					return false
-				}
-
 				return true
 			}
 
@@ -615,10 +760,7 @@ export function fieldsSemanticallyDiffer(
 			}
 
 			if (apMeta?.street_match === "canonical-alias") {
-				const leftCanon = canonicalStreetKey(cleanInput, leftLocale).key
-				const rightCanon = canonicalStreetKey(cleanCanon, rightLocale).key
-
-				if (leftCanon && rightCanon && leftCanon === rightCanon) return false
+				if (leftCanon.key && rightCanon.key && leftCanon.key === rightCanon.key) return false
 
 				return true
 			}

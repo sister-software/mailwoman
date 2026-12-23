@@ -676,9 +676,9 @@ extend-glob = ["publiccode.yml"]
 check-file = false
 
 [type.thoroughfare-terms]
-# Multilingual thoroughfare abbreviations and words: ES `cll`, NL `singel`, Nordic `alle`, Indic `chawk`, and USPS `bypas`.
+# Multilingual thoroughfare abbreviations and words: ES `cll`, NL `singel`, Nordic `alle`, Indic `chawk`, USPS `bypas`, and Quebec `victorin`.
 extend-glob = ["thoroughfare-classes.ts", "canonical.ts", "normalize.ts"]
-extend-words = { cll = "cll", singel = "singel", alle = "alle", chawk = "chawk", bypas = "bypas" }
+extend-words = { cll = "cll", singel = "singel", alle = "alle", chawk = "chawk", bypas = "bypas", victorin = "victorin" }
 
 [type.overture-publishers]
 # Upstream Overture address publisher names: Portugal's Instituto Nacional de Estatística (INE)
@@ -695,3 +695,9 @@ extend-words = { Blok = "Blok", blok = "blok" }
 # Spanish Puerto Rico Pub 28 §291 indicator `RESIDENCIAL` and French AFNOR NF Z 10-011 `ZONE ACTIVITE`.
 extend-glob = ["usps.ts", "afnor.ts"]
 extend-words = { RESIDENCIAL = "RESIDENCIAL", ACTIVITE = "ACTIVITE" }
+
+[type.standardization-fixtures]
+# Real Quebec street name (`boul. Marie-Victorin`), Texas fixture surname (`Dana De Winn`),
+# and deliberate typo fixture (`Sacremento` -> `Sacramento`) in standardization tests and comments.
+extend-glob = ["canonical.test.ts", "matching.ts", "standardized.test.ts", "headroom.test.ts"]
+extend-words = { Victorin = "Victorin", victorin = "victorin", Sacremento = "Sacremento", SACREMENTO = "SACREMENTO", Winn = "Winn" }
