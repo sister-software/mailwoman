@@ -8,7 +8,7 @@
  *   reads a flag's default from here without loading the geocode pipeline.
  */
 
-import { RESOLVE_SWITCH_DEFAULTS } from "@mailwoman/core/resolver"
+import { isODbLPlaceID, RESOLVE_SWITCH_DEFAULTS, type Resolver } from "@mailwoman/core/resolver"
 import { assertOSMStandardizationAccepted, ObligationRefusal, parseDataPolicy } from "@mailwoman/license/refusals"
 
 import { $public } from "#env"
@@ -180,13 +180,47 @@ export function assertOSMStandardizationObligationsAccepted(
 	assertOSMStandardizationAccepted(allowOSMStandardization, policyRaw)
 }
 
+const ODBL_EXCLUDED_RESOLVERS = new WeakMap<Resolver, Resolver>()
+const ODBL_EXCLUDED_WRAPPERS = new WeakSet<Resolver>()
+
+function wrapResolverExcludingOSMSources(resolver: Resolver): Resolver {
+	if (ODBL_EXCLUDED_WRAPPERS.has(resolver)) return resolver
+
+	const cached = ODBL_EXCLUDED_RESOLVERS.get(resolver)
+
+	if (cached != null) return cached
+
+	const wrapped: Resolver = {
+		resolveTree(tree, opts) {
+			return resolver.resolveTree(tree, { ...opts, excludeOSMSources: true })
+		},
+		...(resolver.findPlace
+			? {
+					async findPlace(query) {
+						const hits = await resolver.findPlace!({ ...query, excludeOSMSources: true })
+
+						return hits.filter((place) => !isODbLPlaceID(place.id))
+					},
+				}
+			: {}),
+		...(resolver.countriesForName ? { countriesForName: resolver.countriesForName.bind(resolver) } : {}),
+		artifactCoverage: resolver.artifactCoverage,
+	}
+
+	ODBL_EXCLUDED_RESOLVERS.set(resolver, wrapped)
+	ODBL_EXCLUDED_WRAPPERS.add(wrapped)
+
+	return wrapped
+}
+
 /**
- * Strips OpenStreetMap lookup providers when `excludeOSMSources` is true.
+ * Strips OpenStreetMap lookup providers and excludes ODbL gazetteer rows when `excludeOSMSources` is true.
  * Forces register-only, non-corroborated execution.
  */
 export function applyOSMSourceSuppression<
 	T extends {
 		excludeOSMSources?: boolean
+		resolver?: Resolver
 		osmDatabases?: unknown
 		osmStreetTable?: unknown
 		osmInterpolation?: unknown
@@ -201,6 +235,7 @@ export function applyOSMSourceSuppression<
 
 	return {
 		...deps,
+		...(deps.resolver != null ? { resolver: wrapResolverExcludingOSMSources(deps.resolver) } : {}),
 		osmDatabases: undefined,
 		osmStreetTable: undefined,
 		osmInterpolation: undefined,

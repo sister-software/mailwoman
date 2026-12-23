@@ -11,7 +11,13 @@ import type { ComponentTag } from "@mailwoman/codex/component"
 import { ISO2_TO_NAME } from "@mailwoman/codex/country"
 import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
 import type { GeocodeCandidate, GeocodeResult } from "@mailwoman/core/geocode"
-import { formatPlaceID, landmarkPlaceID, type ResolvedPlace } from "@mailwoman/core/resolver"
+import {
+	formatPlaceID,
+	isODbLPlaceID,
+	isODbLSyntheticPlaceID,
+	landmarkPlaceID,
+	type ResolvedPlace,
+} from "@mailwoman/core/resolver"
 import {
 	CONSTRAINED_CANDIDATE_FIELD_TAGS,
 	scoreConstrainedCandidateDecode,
@@ -36,6 +42,9 @@ import { foldForRankerComparison } from "@mailwoman/resolver/ranking/learned-ran
 import type { LearnedRoutingTelemetry, LearnedSpanRetrievalCandidate } from "#geocode/correction/learned-routing"
 
 const CONSTRAINED_FIELD_TAG_SET: ReadonlySet<string> = new Set<string>(CONSTRAINED_CANDIDATE_FIELD_TAGS)
+
+const ODBL_RETRIEVED_SOURCE_RE =
+	/(?:^|[-_:/])(?:osm|openstreetmap|odbl|overture-divisions|overture-postal|ni-osm)(?:$|[-_:/])/iu
 
 const PLACETYPE_TO_COMPONENT_TAG: Readonly<Record<string, ComponentTag>> = {
 	locality: "locality",
@@ -117,6 +126,7 @@ export interface BuildRankerInputOptions {
 	readonly detectedScript?: RankerAddressScript | null
 	readonly cachedViterbiDecodeState?: CachedViterbiDecodeState | null
 	readonly populationByPlaceID?: ReadonlyMap<string, number> | null
+	readonly excludeOSMSources?: boolean
 	readonly telemetry?: LearnedRoutingTelemetry
 }
 
@@ -800,6 +810,21 @@ export function buildRankerInputFromResult(
 	retrieved: readonly LearnedSpanRetrievalCandidate[] = [],
 	options: BuildRankerInputOptions = {}
 ): BuiltRankerInput {
+	const excludeOSMSources = options.excludeOSMSources === true
+
+	const visibleResultCandidates = excludeOSMSources
+		? result.candidates.filter((cand) => !isODbLPlaceID(cand.placeID) && !isODbLPlaceID(rankerCandidateID(cand)))
+		: result.candidates
+
+	const visibleRetrieved = excludeOSMSources
+		? retrieved.filter(
+				(hit) =>
+					!isODbLPlaceID(hit.id) &&
+					!isODbLSyntheticPlaceID(hit.recordID) &&
+					!(hit.source != null && ODBL_RETRIEVED_SOURCE_RE.test(hit.source))
+			)
+		: retrieved
+
 	const out: RankerCandidateInput[] = []
 	const byID = new Map<string, number>()
 	const sourceByID = new Map<string, string | null>()
@@ -817,7 +842,7 @@ export function buildRankerInputFromResult(
 		countryScope: (options.countryScope ?? result.countryCode)?.trim().toUpperCase() || null,
 		resultDisputed: Boolean(result.disputed || result.rooftop?.disputed || treeHasDisputedAddressPoint(options.tree)),
 		fallbackComparisonSpan:
-			result.candidates[0]?.value?.trim() ||
+			visibleResultCandidates[0]?.value?.trim() ||
 			result.locality?.trim() ||
 			result.postcode?.trim() ||
 			result.street?.trim() ||
@@ -828,7 +853,7 @@ export function buildRankerInputFromResult(
 		matchSignalsByPlaceID: collectCandidateMatchSignalsFromTree(options.tree),
 	}
 
-	for (const cand of result.candidates) {
+	for (const cand of visibleResultCandidates) {
 		const id = rankerCandidateID(cand)
 
 		if (byID.has(id)) continue
@@ -838,7 +863,7 @@ export function buildRankerInputFromResult(
 		out.push(buildDeterministicCandidate(cand, id, ctx))
 	}
 
-	for (const hit of retrieved) {
+	for (const hit of visibleRetrieved) {
 		if (hit.source != null) {
 			sourceByID.set(hit.id, hit.source)
 		} else if (!sourceByID.has(hit.id)) {
@@ -861,13 +886,13 @@ export function buildRankerInputFromResult(
 		shouldConsultRanker && options.cachedViterbiDecodeState != null
 			? attachConstrainedDecodeSignals(out, {
 					cachedViterbiDecodeState: options.cachedViterbiDecodeState,
-					resultCandidates: result.candidates,
-					retrievedCandidates: retrieved,
+					resultCandidates: visibleResultCandidates,
+					retrievedCandidates: visibleRetrieved,
 					...(options.telemetry != null ? { telemetry: options.telemetry } : {}),
 				})
 			: out
 
-	const querySpan = buildRankerQuerySpan(result, candidates)
+	const querySpan = buildRankerQuerySpan({ ...result, candidates: visibleResultCandidates }, candidates)
 	const scriptInput = result.input?.trim() || buildQuerySpanForRetrieval(result) || querySpan
 	const script = options.detectedScript ?? detectRankerScript(scriptInput)
 

@@ -6,10 +6,17 @@
  */
 
 import { expandPlacetypeFilter } from "@mailwoman/codex/labels/placetype-map"
-import { type Ancestor, populationScoreUnmeasured, referentialFromPopulation } from "@mailwoman/core/resolver"
+import {
+	type Ancestor,
+	ODBL_SYNTHETIC_ID_RANGES,
+	populationScoreUnmeasured,
+	referentialFromPopulation,
+} from "@mailwoman/core/resolver"
+import { allRows } from "@mailwoman/core/utils"
+import type { DatabaseClient } from "@mailwoman/sqlite/client"
 
 import type { CandidateAncestorTable } from "#candidate/ancestors/schema"
-import type { CandidateTable } from "#candidate/schema"
+import type { CandidateDatabase, CandidateTable } from "#candidate/schema"
 import type { PostalCityCandidateTable } from "#labels/locality/postal-city/candidate-schema"
 import type { FindPlaceQuery, PlaceCandidate, WOFPlacetype } from "#lookup/types"
 import type { RankedRow } from "#ranking/primary-preference"
@@ -49,6 +56,121 @@ export interface CompiledQueryFilters {
 	shapeParams: Array<string | number>
 	bandShapeFilters: string[]
 	bandShapeParams: Array<string | number>
+}
+
+/**
+ * SQL predicate excluding ODbL-1.0 synthetic `spr_id` ranges (`overture`, `ni-osm`, and `overture-postal`).
+ */
+export const EXCLUDE_ODBL_SPR_ID_SQL = ODBL_SYNTHETIC_ID_RANGES.map(() => "NOT (spr_id >= ? AND spr_id < ?)").join(
+	" AND "
+)
+
+/**
+ * Positional parameters bound to {@link EXCLUDE_ODBL_SPR_ID_SQL}.
+ */
+export const EXCLUDE_ODBL_SPR_ID_PARAMS: readonly number[] = ODBL_SYNTHETIC_ID_RANGES.flatMap((range) => [
+	range.base,
+	range.end,
+])
+
+/**
+ * Prepared SQLite probes supporting default and `excludeOSMSources` candidate lookups.
+ */
+export interface CandidateAuxProbes {
+	readonly hasNameKeyExists: boolean
+	readonly hasQualifierProbe: boolean
+	nameKeyExists(nameKey: string, excludeOSMSources: boolean): boolean
+	qualifierSPRIDs(nameKey: string, excludeOSMSources: boolean): number[]
+	qualifierPlaceCoordinates(
+		nameKey: string,
+		countryID: number | undefined,
+		excludeOSMSources: boolean
+	): { lat: number; lon: number } | null
+}
+
+/**
+ * Prepares auxiliary existence, qualifier, and coordinate probes once per `candidate.db` connection.
+ */
+export function prepareCandidateAuxProbes(
+	database: DatabaseClient<CandidateDatabase>,
+	options: {
+		readonly needsNameKeyExists: boolean
+		readonly qualifierBandIDs: readonly number[]
+	}
+): CandidateAuxProbes {
+	const nameKeyExistsDefault = options.needsNameKeyExists
+		? database.prepare("SELECT 1 FROM candidate WHERE name_key = ? LIMIT 1")
+		: undefined
+
+	const nameKeyExistsNoODbL = options.needsNameKeyExists
+		? database.prepare(`SELECT 1 FROM candidate WHERE name_key = ? AND ${EXCLUDE_ODBL_SPR_ID_SQL} LIMIT 1`)
+		: undefined
+
+	const qualifierDefault = options.qualifierBandIDs.length
+		? database.prepare(
+				`SELECT DISTINCT spr_id FROM candidate WHERE name_key = ? AND placetype_id IN (${options.qualifierBandIDs.join(",")}) LIMIT 8`
+			)
+		: undefined
+
+	const qualifierNoODbL = options.qualifierBandIDs.length
+		? database.prepare(
+				`SELECT DISTINCT spr_id FROM candidate WHERE name_key = ? AND placetype_id IN (${options.qualifierBandIDs.join(",")}) AND ${EXCLUDE_ODBL_SPR_ID_SQL} LIMIT 8`
+			)
+		: undefined
+
+	const coordDefault = database.prepare(
+		"SELECT latitude, longitude FROM candidate WHERE name_key = ? AND is_primary = 1 ORDER BY neg_rank ASC LIMIT 1"
+	)
+
+	const coordInCountryDefault = database.prepare(
+		"SELECT latitude, longitude FROM candidate WHERE name_key = ? AND country_id = ? AND is_primary = 1 ORDER BY neg_rank ASC LIMIT 1"
+	)
+
+	const coordNoODbL = database.prepare(
+		`SELECT latitude, longitude FROM candidate WHERE name_key = ? AND is_primary = 1 AND ${EXCLUDE_ODBL_SPR_ID_SQL} ORDER BY neg_rank ASC LIMIT 1`
+	)
+
+	const coordInCountryNoODbL = database.prepare(
+		`SELECT latitude, longitude FROM candidate WHERE name_key = ? AND country_id = ? AND is_primary = 1 AND ${EXCLUDE_ODBL_SPR_ID_SQL} ORDER BY neg_rank ASC LIMIT 1`
+	)
+
+	return {
+		hasNameKeyExists: nameKeyExistsDefault != null,
+		hasQualifierProbe: qualifierDefault != null,
+		nameKeyExists(nameKey, excludeOSMSources) {
+			if (!nameKeyExistsDefault) return false
+
+			return Boolean(
+				excludeOSMSources
+					? nameKeyExistsNoODbL!.get(nameKey, ...EXCLUDE_ODBL_SPR_ID_PARAMS)
+					: nameKeyExistsDefault.get(nameKey)
+			)
+		},
+		qualifierSPRIDs(nameKey, excludeOSMSources) {
+			if (!qualifierDefault) return []
+
+			const rows = excludeOSMSources
+				? allRows<{ spr_id: number }>(qualifierNoODbL!, nameKey, ...EXCLUDE_ODBL_SPR_ID_PARAMS)
+				: allRows<{ spr_id: number }>(qualifierDefault, nameKey)
+
+			return rows.map((row) => Number(row.spr_id))
+		},
+		qualifierPlaceCoordinates(nameKey, countryID, excludeOSMSources) {
+			const row = (
+				excludeOSMSources
+					? typeof countryID === "number"
+						? coordInCountryNoODbL.get(nameKey, countryID, ...EXCLUDE_ODBL_SPR_ID_PARAMS)
+						: coordNoODbL.get(nameKey, ...EXCLUDE_ODBL_SPR_ID_PARAMS)
+					: typeof countryID === "number"
+						? coordInCountryDefault.get(nameKey, countryID)
+						: coordDefault.get(nameKey)
+			) as { latitude: number; longitude: number } | undefined
+
+			if (!row || (row.latitude === 0 && row.longitude === 0)) return null
+
+			return { lat: Number(row.latitude), lon: Number(row.longitude) }
+		},
+	}
 }
 
 /**
@@ -129,6 +251,13 @@ export function compileQueryFilters(
 		shapeParams.push(...outcomeFilter.params)
 		bandShapeFilters.push(outcomeFilter.sql)
 		bandShapeParams.push(...outcomeFilter.params)
+	}
+
+	if (query.excludeOSMSources) {
+		shapeFilters.push(EXCLUDE_ODBL_SPR_ID_SQL)
+		shapeParams.push(...EXCLUDE_ODBL_SPR_ID_PARAMS)
+		bandShapeFilters.push(EXCLUDE_ODBL_SPR_ID_SQL)
+		bandShapeParams.push(...EXCLUDE_ODBL_SPR_ID_PARAMS)
 	}
 
 	filters.push(...shapeFilters)

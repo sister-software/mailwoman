@@ -8,6 +8,7 @@
  * breaking down performance by script, candidate list length, and missing-gold status.
  */
 
+import { isODbLPlaceID } from "@mailwoman/core/resolver"
 import { trainGBT, type GBTOpts } from "@mailwoman/match/gbt"
 import {
 	LEARNED_RANKER_ARTIFACT_VERSION,
@@ -37,12 +38,163 @@ import {
 	RankerQueryWeighting,
 	type CandidateListExample,
 } from "#tools/eval-harness/correction/ranker/features"
-import { CorrectionCategory } from "#tools/eval-harness/correction/schema"
-import { checkZeroODbLRowOrigin } from "#tools/training/span-embed/pairs/policy"
+import { CorrectionCategory, type CorrectionEvalCase } from "#tools/eval-harness/correction/schema"
+import { checkZeroODbLRowOrigin, checkZeroODbLSourceAdmission } from "#tools/training/span-embed/pairs/policy"
 import { EXCLUDED_ODBL_GAZETTEER_SOURCES } from "#tools/training/span-embed/rabitq-index/provenance"
 
 const ODBL_SOURCE_OR_ID_RE =
 	/(?:^|[-_:/])(?:osm|openstreetmap|odbl|overture|overture-divisions|overture-postal|ni-osm)(?:$|[-_:/])/iu
+
+const ODBL_ORIGIN_TOKEN_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
+	[/(?:^|[^a-z0-9])(rendered-(?:in|pk|bd|vn)-register)(?:$|[^a-z0-9])/iu, "$1"],
+	[/(?:^|[^a-z0-9])(spliced-sub-venue)(?:$|[^a-z0-9])/iu, "$1"],
+	[/(?:^|[^a-z0-9])(coarse-placer-cn-units)(?:$|[^a-z0-9])/iu, "$1"],
+	[/(?:^|[-_:/])(overture-latam)(?:$|[-_:/])/iu, "overture-latam"],
+	[/(?:^|[-_:/])(overture-divisions)(?:$|[-_:/])/iu, "overture-divisions"],
+	[/(?:^|[-_:/])(overture-postal)(?:$|[-_:/])/iu, "overture-postal"],
+	[/(?:^|[-_:/])(ni-osm)(?:$|[-_:/])/iu, "ni-osm"],
+	[/(?:^|[-_:/])(overture)(?:$|[-_:/])/iu, "overture"],
+	[/(?:^|[^a-z0-9])(openstreetmap)(?:$|[^a-z0-9])/iu, "openstreetmap"],
+	[/(?:^|[^a-z0-9])(osm)(?:$|[^a-z0-9])/iu, "osm"],
+	[/(?:^|[^a-z0-9])(odbl)(?:$|[^a-z0-9])/iu, "odbl"],
+]
+
+function extractODbLOriginToken(value: string): string {
+	for (const [pattern, replacement] of ODBL_ORIGIN_TOKEN_PATTERNS) {
+		const match = pattern.exec(value)
+
+		if (match != null) {
+			return replacement === "$1" ? match[1]!.toLowerCase() : replacement
+		}
+	}
+
+	return "odbl"
+}
+
+/**
+ * Audit counts of rows kept and dropped from one correction split by {@link filterZeroODbLRankerSplitRows}.
+ */
+export interface ZeroODbLSplitFilterReport {
+	readonly inputCount: number
+	readonly keptCount: number
+	readonly droppedCount: number
+	readonly droppedBySource: Readonly<Record<string, number>>
+	readonly droppedByReason: Readonly<Record<string, number>>
+}
+
+/**
+ * Minimal fields inspected by {@link checkZeroODbLRankerSplitRow} and {@link filterZeroODbLRankerSplitRows}.
+ */
+export type ZeroODbLRankerSplitRowInput = Pick<
+	CorrectionEvalCase,
+	"caseID" | "source" | "entityGroupID" | "linkedAliasGroupIDs" | "acceptableRecordIDs"
+>
+
+/**
+ * Checks whether a raw correction-split row has non-zero-ODbL provenance.
+ *
+ * Inspects source, case, entity group, alias group, and acceptable record IDs.
+ * Skips free-form `notes`, where permissive rows record `wof_zero_odbl=true`.
+ *
+ * Returns `null` when admissible, or a refusal reason key when excluded.
+ */
+export function checkZeroODbLRankerSplitRow(row: ZeroODbLRankerSplitRowInput): string | null {
+	const sourceRefusal = checkZeroODbLSourceAdmission({ source: row.source, license: "CC0-1.0" })
+
+	if (sourceRefusal != null) {
+		return `source_admission:${row.source}`
+	}
+
+	if (ODBL_SOURCE_OR_ID_RE.test(row.source)) {
+		return `odbl_source:${row.source}`
+	}
+
+	const originRefusal = checkZeroODbLRowOrigin({
+		entityGroupID: row.entityGroupID,
+		sourceRecordID: row.caseID,
+		linkedAliasGroupIDs: row.linkedAliasGroupIDs,
+		acceptableRecordIDs: row.acceptableRecordIDs,
+	})
+
+	if (originRefusal != null) {
+		return `row_origin:${extractODbLOriginToken(originRefusal.value)}`
+	}
+
+	if (ODBL_SOURCE_OR_ID_RE.test(row.caseID)) {
+		return `case_id_odbl:${extractODbLOriginToken(row.caseID)}`
+	}
+
+	if (ODBL_SOURCE_OR_ID_RE.test(row.entityGroupID)) {
+		return `entity_group_odbl:${extractODbLOriginToken(row.entityGroupID)}`
+	}
+
+	for (const aliasID of row.linkedAliasGroupIDs) {
+		if (ODBL_SOURCE_OR_ID_RE.test(aliasID)) {
+			return `linked_alias_group_odbl:${extractODbLOriginToken(aliasID)}`
+		}
+	}
+
+	for (const recordID of row.acceptableRecordIDs) {
+		if (ODBL_SOURCE_OR_ID_RE.test(recordID) || isODbLPlaceID(recordID)) {
+			return `acceptable_record_id_odbl:${extractODbLOriginToken(recordID)}`
+		}
+	}
+
+	return null
+}
+
+function sortedCountRecord(counts: ReadonlyMap<string, number>): Readonly<Record<string, number>> {
+	const entries = [...counts.entries()].toSorted((left, right) =>
+		right[1] !== left[1] ? right[1] - left[1] : left[0].localeCompare(right[0])
+	)
+
+	return Object.fromEntries(entries)
+}
+
+/**
+ * Filters non-zero-ODbL rows out of a correction split without modifying frozen split files.
+ *
+ * Returns surviving rows, dropped rows, and exact dropped counts by source and refusal reason.
+ */
+// repo-health-ignore export-name-affix -- filters split rows by provenance
+export function filterZeroODbLRankerSplitRows<T extends ZeroODbLRankerSplitRowInput>(
+	rows: readonly T[]
+): {
+	readonly kept: T[]
+	readonly dropped: T[]
+	readonly report: ZeroODbLSplitFilterReport
+} {
+	const kept: T[] = []
+	const dropped: T[] = []
+	const droppedBySource = new Map<string, number>()
+	const droppedByReason = new Map<string, number>()
+
+	for (const row of rows) {
+		const reason = checkZeroODbLRankerSplitRow(row)
+
+		if (reason == null) {
+			kept.push(row)
+
+			continue
+		}
+
+		dropped.push(row)
+		droppedBySource.set(row.source, (droppedBySource.get(row.source) ?? 0) + 1)
+		droppedByReason.set(reason, (droppedByReason.get(reason) ?? 0) + 1)
+	}
+
+	return {
+		kept,
+		dropped,
+		report: {
+			inputCount: rows.length,
+			keptCount: kept.length,
+			droppedCount: dropped.length,
+			droppedBySource: sortedCountRecord(droppedBySource),
+			droppedByReason: sortedCountRecord(droppedByReason),
+		},
+	}
+}
 
 /**
  * Verifies that every eligible training and calibration example and candidate
@@ -82,7 +234,9 @@ export function verifyRankerTrainingZeroODbL(
 
 			inspectedExamples += 1
 
-			if (ODBL_SOURCE_OR_ID_RE.test(example.source)) {
+			const sourceRefusal = checkZeroODbLSourceAdmission({ source: example.source, license: "CC0-1.0" })
+
+			if (sourceRefusal != null || ODBL_SOURCE_OR_ID_RE.test(example.source)) {
 				throw new Error(
 					`zero-ODbL verification failed on ${splitName} case "${example.caseID}": forbidden source "${example.source}"`
 				)
@@ -91,6 +245,7 @@ export function verifyRankerTrainingZeroODbL(
 			const originRefusal = checkZeroODbLRowOrigin({
 				entityGroupID: example.entityGroupID,
 				sourceRecordID: example.caseID,
+				...(example.linkedAliasGroupIDs != null ? { linkedAliasGroupIDs: example.linkedAliasGroupIDs } : {}),
 			})
 
 			if (originRefusal != null) {
@@ -99,10 +254,20 @@ export function verifyRankerTrainingZeroODbL(
 				)
 			}
 
+			if (
+				ODBL_SOURCE_OR_ID_RE.test(example.caseID) ||
+				ODBL_SOURCE_OR_ID_RE.test(example.entityGroupID) ||
+				example.linkedAliasGroupIDs?.some((aliasID) => ODBL_SOURCE_OR_ID_RE.test(aliasID))
+			) {
+				throw new Error(
+					`zero-ODbL verification failed on ${splitName} case "${example.caseID}": row origin carries ODbL/OSM provenance`
+				)
+			}
+
 			for (const cand of example.candidates) {
 				inspectedCandidates += 1
 
-				if (ODBL_SOURCE_OR_ID_RE.test(cand.id)) {
+				if (ODBL_SOURCE_OR_ID_RE.test(cand.id) || isODbLPlaceID(cand.id)) {
 					throw new Error(
 						`zero-ODbL verification failed on ${splitName} case "${example.caseID}": candidate "${cand.id}" carries ODbL/OSM provenance`
 					)

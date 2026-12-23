@@ -45,7 +45,9 @@ import {
 	compareQueryWeightingModes,
 	DEFAULT_RANKER_GBT_OPTS,
 	evaluateRankerOnExamples,
+	filterZeroODbLRankerSplitRows,
 	trainAndCalibrateRanker,
+	type ZeroODbLSplitFilterReport,
 } from "#tools/eval-harness/correction/ranker/train"
 import type { RankerExtractWorkerData, RankerExtractWorkItem } from "#tools/eval-harness/correction/ranker/worker"
 import { type CorrectionEvalCase, CorrectionEvalCaseSchema } from "#tools/eval-harness/correction/schema"
@@ -208,13 +210,29 @@ const sharedWorkerData: RankerExtractWorkerData = {
 async function extractSplitExamples(
 	label: string,
 	path: PathBuilder,
-	limitStr: string | undefined
-): Promise<{ examples: CandidateListExample[]; sha256: string }> {
+	limitStr: string | undefined,
+	options: { readonly filterZeroODbL: boolean }
+): Promise<{
+	examples: CandidateListExample[]
+	sha256: string
+	zeroODbLFilter: ZeroODbLSplitFilterReport
+	zeroODbLCaseIDs: ReadonlySet<string>
+}> {
 	const sha256 = await sha256File(path)
 	const raw = await Array.fromAsync(JSONSpliterator.fromAsync<unknown>(path))
 	const parsed: CorrectionEvalCase[] = raw.map((row) => CorrectionEvalCaseSchema.parse(row))
+	const filtered = filterZeroODbLRankerSplitRows(parsed)
+	const zeroODbLCaseIDs = new Set(filtered.kept.map((row) => row.caseID))
+	const eligiblePool = options.filterZeroODbL ? filtered.kept : parsed
 	const limit = limitStr != null ? Math.max(1, Number(limitStr)) : null
-	const cases = limit != null ? parsed.slice(0, limit) : parsed
+	const cases = limit != null ? eligiblePool.slice(0, limit) : eligiblePool
+
+	if (options.filterZeroODbL) {
+		console.error(
+			`[${label}] Zero-ODbL split filter kept ${filtered.report.keptCount}/${filtered.report.inputCount} rows ` +
+				`(dropped ${filtered.report.droppedCount}; extracted ${cases.length})`
+		)
+	}
 
 	console.error(
 		`[${label}] Loading sidecars for ${cases.length} cases from ${path.toString()} (useNeuralSpanRetrieval=${useNeuralSpanRetrieval})…`
@@ -254,13 +272,15 @@ async function extractSplitExamples(
 	return {
 		examples: cases.map((c) => byID.get(c.caseID)!),
 		sha256,
+		zeroODbLFilter: filtered.report,
+		zeroODbLCaseIDs,
 	}
 }
 
 const [trainSplit, calSplit, devSplit] = [
-	await extractSplitExamples("train", trainPath, values["train-limit"]),
-	await extractSplitExamples("calibration", calPath, values["cal-limit"]),
-	await extractSplitExamples("dev", devPath, values["dev-limit"]),
+	await extractSplitExamples("train", trainPath, values["train-limit"], { filterZeroODbL: true }),
+	await extractSplitExamples("calibration", calPath, values["cal-limit"], { filterZeroODbL: true }),
+	await extractSplitExamples("dev", devPath, values["dev-limit"], { filterZeroODbL: false }),
 ]
 
 const trainEligibleCount = trainSplit.examples.filter(isRankerTrainingExampleEligible).length
@@ -313,6 +333,11 @@ console.error(
 
 const devEval = evaluateRankerOnExamples(artifact, devSplit.examples)
 
+const devEvalZeroODbL = evaluateRankerOnExamples(
+	artifact,
+	devSplit.examples.filter((example) => devSplit.zeroODbLCaseIDs.has(example.caseID))
+)
+
 const receipt = {
 	artifactPath: outPath.toString(),
 	artifactBytes: artifactCompactJSONBytes,
@@ -324,6 +349,13 @@ const receipt = {
 	useNeuralSpanRetrieval,
 	retrieverVersion,
 	quantizationMode,
+	zeroODbLFilteredTrainRows: trainSplit.zeroODbLFilter.droppedCount,
+	zeroODbLFilteredCalibrationRows: calSplit.zeroODbLFilter.droppedCount,
+	zeroODbLSplitFiltering: {
+		train: trainSplit.zeroODbLFilter,
+		calibration: calSplit.zeroODbLFilter,
+		dev: devSplit.zeroODbLFilter,
+	},
 	scopeFiltering: {
 		trainExtracted: trainSplit.examples.length,
 		trainEligible: trainEligibleCount,
@@ -369,6 +401,7 @@ const receipt = {
 		perScript: calibrationReport.perScript,
 	},
 	devEval,
+	devEvalZeroODbL,
 	...(queryWeightingComparison != null ? { queryWeightingComparison } : {}),
 }
 
@@ -383,6 +416,10 @@ console.log(
 		`compact-JSON=${artifactCompactJSONBytes} bytes sha256=${artifactCompactJSONSHA256})`
 )
 console.log(
+	`Zero-ODbL Filter: train dropped ${trainSplit.zeroODbLFilter.droppedCount}/${trainSplit.zeroODbLFilter.inputCount}, ` +
+		`calibration dropped ${calSplit.zeroODbLFilter.droppedCount}/${calSplit.zeroODbLFilter.inputCount}`
+)
+console.log(
 	`Calibration (N=${calibrationReport.calibrationQueryCount}, fit=${calibrationReport.fitFoldQueryCount}, select=${calibrationReport.selectFoldQueryCount}): ` +
 		`ECE ${calibrationReport.rawECE.toFixed(4)} -> ${calibrationReport.calibratedECE.toFixed(4)}, ` +
 		`Brier ${calibrationReport.rawBrier.toFixed(4)} -> ${calibrationReport.calibratedBrier.toFixed(4)}, ` +
@@ -391,7 +428,7 @@ console.log(
 		`confirmThreshold=${calibrationReport.confirmThreshold} (confirmOnlyPrec=${pct(calibrationReport.confirmOnlyPrecision)})`
 )
 console.log(
-	`Dev Eval (N=${devEval.totalQueries}): ` +
+	`Dev Eval (full, N=${devEval.totalQueries}): ` +
 		`det R@1=${pct(devEval.deterministicRecallAt1)}, ` +
 		`GBDT R@1=${pct(devEval.learnedRecallAt1Unconstrained)}, ` +
 		`R@K ceiling=${pct(devEval.topKRecallCeiling)}, ` +
@@ -399,4 +436,14 @@ console.log(
 		`CONFIRM=${devEval.confirmCount} (prec=${pct(devEval.confirmPrecision)}), ` +
 		`ABSTAIN=${devEval.abstainCount}, ` +
 		`missingGoldAbstain=${pct(devEval.missingGoldAbstentionRate)}`
+)
+console.log(
+	`Dev Eval (zero-ODbL, N=${devEvalZeroODbL.totalQueries}): ` +
+		`det R@1=${pct(devEvalZeroODbL.deterministicRecallAt1)}, ` +
+		`GBDT R@1=${pct(devEvalZeroODbL.learnedRecallAt1Unconstrained)}, ` +
+		`R@K ceiling=${pct(devEvalZeroODbL.topKRecallCeiling)}, ` +
+		`FIX=${devEvalZeroODbL.fixCount} (prec=${pct(devEvalZeroODbL.fixPrecision)}, cov=${pct(devEvalZeroODbL.fixCoverage)}), ` +
+		`CONFIRM=${devEvalZeroODbL.confirmCount} (prec=${pct(devEvalZeroODbL.confirmPrecision)}), ` +
+		`ABSTAIN=${devEvalZeroODbL.abstainCount}, ` +
+		`missingGoldAbstain=${pct(devEvalZeroODbL.missingGoldAbstentionRate)}`
 )

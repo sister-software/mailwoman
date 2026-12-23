@@ -48,6 +48,7 @@ import { auditGoldLabelDiff } from "#tools/eval-harness/correction/ranker/gold-g
 import {
 	compareQueryWeightingModes,
 	evaluateRankerOnExamples,
+	filterZeroODbLRankerSplitRows,
 	trainAndCalibrateRanker,
 	verifyRankerTrainingZeroODbL,
 } from "#tools/eval-harness/correction/ranker/train"
@@ -1625,5 +1626,149 @@ describe("correction/ranker train + calibrate + evaluate", () => {
 		expect(comparison.equal.evaluation.byMissingGoldStatus.has_gold.total).toBeGreaterThan(0)
 		expect(comparison.equal.evaluation.byMissingGoldStatus.missing_gold_or_abstain.total).toBeGreaterThan(0)
 		expect(comparison.row.evaluation.totalQueries).toBe(comparison.equal.evaluation.totalQueries)
+	})
+
+	it("filters non-zero-ODbL rows with exact counts while keeping verifyRankerTrainingZeroODbL fail-closed", () => {
+		const makeRow = (overrides: Partial<CorrectionEvalCase>): CorrectionEvalCase => ({
+			caseID: "golden:us:1",
+			source: "golden-v0.1.3-us",
+			input: "Redmond, WA 98052",
+			country: "US",
+			script: "Latin",
+			category: CorrectionCategory.Clean,
+			entityGroupID: "ent:us:1",
+			linkedAliasGroupIDs: [],
+			acceptableRecordIDs: ["wof:101729803"],
+			expectAbstain: false,
+			acceptableFieldChanges: [],
+			expectedComponents: { locality: "Redmond", region: "WA", postcode: "98052" },
+			addressKey: null,
+			atlas_searchable: AtlasSearchableStatus.Searchable,
+			atlasEvidence: null,
+			trainingExposure: TrainingExposureStatus.Unknown,
+			trainingExposureEvidence: null,
+			pinnedSplit: null,
+			notes: null,
+			...overrides,
+		})
+
+		const rows: CorrectionEvalCase[] = [
+			makeRow({
+				caseID: "wof-script-expansion:arabic:101921351",
+				source: "wof-script-expansion",
+				entityGroupID: "wof:101921351",
+				acceptableRecordIDs: ["wof:101921351"],
+				notes: "placetype=locality; wof_zero_odbl=true",
+			}),
+			makeRow({
+				caseID: "gauntlet:ao-cs-huambo",
+				source: "gauntlet-regression",
+				entityGroupID: "gauntlet:ao-cs-huambo",
+			}),
+			makeRow({ caseID: "jp-overture-gold:0", source: "jp-overture-gold", entityGroupID: "jp-overture:100-0001:0" }),
+			makeRow({
+				caseID: "heldout-dev-v0.8.18.v4:overture:overture-000a578b50b2",
+				source: "heldout-dev-v0.8.18.v4",
+				entityGroupID: "overture:overture-000a578b50b2",
+				acceptableRecordIDs: [],
+			}),
+			makeRow({
+				caseID: "heldout-dev-v0.8.18.v4:overture-latam:overture-004b3c11a210",
+				source: "heldout-dev-v0.8.18.v4",
+				entityGroupID: "overture-latam:overture-004b3c11a210",
+				acceptableRecordIDs: [],
+			}),
+			makeRow({
+				caseID: "heldout-dev-v0.8.18.v4:osm-ae:osm-4b98280eec78",
+				source: "heldout-dev-v0.8.18.v4",
+				entityGroupID: "osm-ae:osm-4b98280eec78",
+				acceptableRecordIDs: [],
+			}),
+			makeRow({
+				caseID: "heldout-dev-v0.8.18.v4:rendered-pk-register:synth-pk-register-02eae1c60c4c",
+				source: "heldout-dev-v0.8.18.v4",
+				entityGroupID: "rendered-pk-register:synth-pk-register-02eae1c60c4c",
+				acceptableRecordIDs: [],
+			}),
+			makeRow({
+				caseID: "heldout-dev-v0.8.18.v4:rendered-bd-register:synth-bd-register-0150540494cf",
+				source: "heldout-dev-v0.8.18.v4",
+				entityGroupID: "rendered-bd-register:synth-bd-register-0150540494cf",
+				acceptableRecordIDs: [],
+			}),
+			makeRow({
+				caseID: "heldout-dev-v0.8.18.v4:spliced-sub-venue:spliced-sub-venue-012e48814723",
+				source: "heldout-dev-v0.8.18.v4",
+				entityGroupID: "spliced-sub-venue:spliced-sub-venue-012e48814723",
+				acceptableRecordIDs: [],
+			}),
+			makeRow({
+				caseID: "custom:record-id-check",
+				source: "golden-v0.1.3-us",
+				entityGroupID: "ent:record-id-check",
+				acceptableRecordIDs: ["overture:8827432997701"],
+			}),
+		]
+
+		const filtered = filterZeroODbLRankerSplitRows(rows)
+
+		expect(filtered.kept.map((row) => row.caseID)).toEqual([
+			"wof-script-expansion:arabic:101921351",
+			"gauntlet:ao-cs-huambo",
+		])
+
+		expect(filtered.report.inputCount).toBe(10)
+		expect(filtered.report.keptCount).toBe(2)
+		expect(filtered.report.droppedCount).toBe(8)
+
+		expect(filtered.report.droppedBySource).toEqual({
+			"heldout-dev-v0.8.18.v4": 6,
+			"golden-v0.1.3-us": 1,
+			"jp-overture-gold": 1,
+		})
+
+		expect(filtered.report.droppedByReason).toEqual({
+			"acceptable_record_id_odbl:overture": 1,
+			"case_id_odbl:overture": 1,
+			"case_id_odbl:overture-latam": 1,
+			"odbl_source:jp-overture-gold": 1,
+			"row_origin:osm": 1,
+			"row_origin:rendered-bd-register": 1,
+			"row_origin:rendered-pk-register": 1,
+			"row_origin:spliced-sub-venue": 1,
+		})
+
+		// verifyRankerTrainingZeroODbL stays strictly fail-closed if any ODbL row or candidate slips past filtering.
+		const clean = makeSyntheticExamples("tr-clean", 4)
+		const cleanCal = makeSyntheticExamples("ca-clean", 4)
+
+		expect(() =>
+			verifyRankerTrainingZeroODbL(
+				[
+					...clean,
+					{
+						...clean[0]!,
+						caseID: "heldout-dev-v0.8.18.v4:overture:overture-000a578b50b2",
+						source: "heldout-dev-v0.8.18.v4",
+						entityGroupID: "overture:overture-000a578b50b2",
+					},
+				],
+				cleanCal
+			)
+		).toThrow(/ODbL\/OSM provenance/u)
+
+		expect(() =>
+			verifyRankerTrainingZeroODbL(
+				[
+					...clean,
+					{
+						...clean[0]!,
+						caseID: "gauntlet:ao-cs-huambo",
+						candidates: [{ ...clean[0]!.candidates[0]!, id: "overture:8827432997701" }],
+					},
+				],
+				cleanCal
+			)
+		).toThrow(/candidate "overture:8827432997701" carries ODbL\/OSM provenance/u)
 	})
 })

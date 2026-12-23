@@ -4,6 +4,7 @@
 import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { copyFileTo } from "@mailwoman/core/fs/writers"
+import { NI_OSM_ID_BASE, OVERTURE_POSTAL_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { createWOFResolver } from "@mailwoman/resolver"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilder, PathBuilderLike } from "path-ts"
@@ -11,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest"
 
 import { buildCandidateTable } from "#build/candidate"
 import { WOFCandidateTableLookup } from "#candidate/lookup"
+import type { CandidateDatabase } from "#candidate/schema"
 import { ALIAS_SEPARATOR } from "#fts"
 import { rankByPrimaryPreference } from "#ranking/primary-preference"
 import type { WOFDatabase } from "#schema"
@@ -1628,5 +1630,100 @@ describe("scoped locality qualifier recovery (#4050 / #4079)", () => {
 
 		// Unscoped comma clause without country evidence stays empty.
 		await expect(lk.findPlace({ text: "Unknown, Palwal", placetype: "locality" })).resolves.toHaveLength(0)
+	})
+})
+
+describe("WOFCandidateTableLookup excludeOSMSources ODbL suppression", () => {
+	test("excludes Overture division, Overture postal, and NI-OSM rows when excludeOSMSources is true while preserving default results", async () => {
+		await using dir = await temporaryDirectory("mw-candidate-odbl-")
+		const dbPath = dir.path("candidate.db")
+		const overtureHuamboID = 8_827_432_997_701
+		const overturePostalID = OVERTURE_POSTAL_ID_BASE + 12_345
+		const niOSMPostalID = NI_OSM_ID_BASE + 6789
+
+		using db = new DatabaseClient<CandidateDatabase>(dbPath)
+
+		db.exec(`
+			CREATE TABLE country_codes (id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE);
+			CREATE TABLE placetype_codes (id INTEGER PRIMARY KEY, placetype TEXT NOT NULL UNIQUE);
+			CREATE TABLE candidate (
+				name_key TEXT NOT NULL,
+				country_id INTEGER NOT NULL,
+				region_id INTEGER NOT NULL,
+				placetype_id INTEGER NOT NULL,
+				neg_rank REAL NOT NULL,
+				spr_id INTEGER NOT NULL,
+				name TEXT NOT NULL,
+				latitude REAL NOT NULL,
+				longitude REAL NOT NULL,
+				min_lat REAL, min_lon REAL, max_lat REAL, max_lon REAL,
+				population INTEGER,
+				is_primary INTEGER NOT NULL DEFAULT 1,
+				PRIMARY KEY (name_key, country_id, region_id, placetype_id, neg_rank, spr_id)
+			) WITHOUT ROWID;
+			INSERT INTO country_codes VALUES (1, 'AO'), (2, 'PE'), (3, 'GB');
+			INSERT INTO placetype_codes VALUES (1, 'locality'), (2, 'postalcode');
+			INSERT INTO candidate VALUES
+				('huambo', 1, 0, 1, -6.10, 421188309, 'Huambo', -12.7761, 15.7392, NULL, NULL, NULL, NULL, 1269542, 1),
+				('huambo', 2, 0, 1, -3.50, ${overtureHuamboID}, 'Huambo', -15.7310, -72.1060, NULL, NULL, NULL, NULL, 3162, 1),
+				('15001', 2, 0, 2, -2.00, ${overturePostalID}, '15001', -12.0464, -77.0428, NULL, NULL, NULL, NULL, NULL, 1),
+				('bt11aa', 3, 0, 2, -2.00, ${niOSMPostalID}, 'BT1 1AA', 54.5973, -5.9301, NULL, NULL, NULL, NULL, NULL, 1);
+		`)
+
+		db[Symbol.dispose]()
+
+		using lk = new WOFCandidateTableLookup({ databasePath: dbPath })
+
+		// Default (excludeOSMSources omitted or false) keeps Overture and NI-OSM rows unchanged.
+		const defaultHuambo = await lk.findPlace({ text: "Huambo", placetype: "locality" })
+
+		expect(defaultHuambo.map((row) => row.id)).toEqual([421_188_309, overtureHuamboID])
+
+		const defaultPostal = await lk.findPlace({ text: "15001", placetype: "postalcode", country: "PE" })
+
+		expect(defaultPostal.map((row) => row.id)).toEqual([overturePostalID])
+
+		const defaultNI = await lk.findPlace({ text: "BT1 1AA", placetype: "postalcode", country: "GB" })
+
+		expect(defaultNI.map((row) => row.id)).toEqual([niOSMPostalID])
+
+		// excludeOSMSources: true excludes Overture divisions, Overture postcodes, and NI-OSM postcodes.
+		const filteredHuambo = await lk.findPlace({
+			text: "Huambo",
+			placetype: "locality",
+			excludeOSMSources: true,
+		})
+
+		expect(filteredHuambo.map((row) => row.id)).toEqual([421_188_309])
+
+		await expect(
+			lk.findPlace({ text: "15001", placetype: "postalcode", country: "PE", excludeOSMSources: true })
+		).resolves.toEqual([])
+
+		await expect(
+			lk.findPlace({ text: "BT1 1AA", placetype: "postalcode", country: "GB", excludeOSMSources: true })
+		).resolves.toEqual([])
+
+		// WOFResolver memoizes default and excludeOSMSources queries under distinct cache keys.
+		const resolver = createWOFResolver(lk, { cache: true })
+
+		const makeTree = (): AddressTree => ({
+			raw: "Huambo",
+			roots: [{ tag: "locality", value: "Huambo", start: 0, end: 6, confidence: 1, children: [] }],
+		})
+
+		const resolvedDefault = await resolver.resolveTree(makeTree(), {})
+
+		const defaultAltIDs = (resolvedDefault.roots[0]?.alternatives ?? []).map((alt) => (alt as { id?: number }).id)
+
+		expect(resolvedDefault.roots[0]?.placeID).toBe("wof:421188309")
+		expect(defaultAltIDs).toContain(overtureHuamboID)
+
+		const resolvedFiltered = await resolver.resolveTree(makeTree(), { excludeOSMSources: true })
+
+		const filteredAltIDs = (resolvedFiltered.roots[0]?.alternatives ?? []).map((alt) => (alt as { id?: number }).id)
+
+		expect(resolvedFiltered.roots[0]?.placeID).toBe("wof:421188309")
+		expect(filteredAltIDs).not.toContain(overtureHuamboID)
 	})
 })

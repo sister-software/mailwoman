@@ -67,6 +67,10 @@ export interface MailwomanLookupLike {
 		 * Parsed region qualifier name for locality containment and retry verification.
 		 */
 		regionQualifier?: string
+		/**
+		 * Excludes ODbL-1.0 synthetic gazetteer rows (`overture`, `overture-postal`, and `ni-osm`).
+		 */
+		excludeOSMSources?: boolean
 	}) => Promise<
 		Array<{
 			id: number

@@ -584,8 +584,9 @@ export async function geocodeAddress(
 ): Promise<GeocodeResult> {
 	context.signal?.throwIfAborted()
 
-	const budget = resolveWorkBudgetTracker(deps.workBudget, WORK_BUDGET_NODE_DEFAULT)
-	const budgetedDeps: GeocodeDeps = { ...deps, workBudget: budget }
+	const suppressedDeps = applyOSMSourceSuppression(deps)
+	const budget = resolveWorkBudgetTracker(suppressedDeps.workBudget, WORK_BUDGET_NODE_DEFAULT)
+	const budgetedDeps: GeocodeDeps = { ...suppressedDeps, workBudget: budget }
 
 	const attachDiag = (result: GeocodeResult) =>
 		attachWorkBudgetDiagnostic(result, budget, Boolean(deps.includeWorkBudgetDiagnostics))
@@ -951,6 +952,7 @@ async function geocodeAddressOnce(
 		...(deps.includePositions ? { includePositions: true } : {}),
 		...(deps.includeStandardized ? { includeRecord: true } : {}),
 		...(switches.allowOSMStandardization ? { allowOSMStandardization: true } : {}),
+		...(deps.excludeOSMSources ? { excludeOSMSources: true } : {}),
 	}
 
 	applyCountryEvidence(opts, tree, deps)

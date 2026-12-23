@@ -41,7 +41,10 @@ export type {
 
 export {
 	formatPlaceID,
+	isODbLPlaceID,
+	isODbLSyntheticPlaceID,
 	isSyntheticPostcodeID,
+	ODBL_SYNTHETIC_ID_RANGES,
 	parsePlaceID,
 	placeIDSource,
 	sprIDFromPlaceID,

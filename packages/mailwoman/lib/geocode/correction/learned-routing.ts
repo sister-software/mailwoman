@@ -15,7 +15,7 @@
 
 import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
 import { type GeocodeResult, StandardizationAction } from "@mailwoman/core/geocode"
-import type { WorkBudgetTracker } from "@mailwoman/core/resolver"
+import { isODbLPlaceID, isODbLSyntheticPlaceID, type WorkBudgetTracker } from "@mailwoman/core/resolver"
 import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
 import {
 	CORRUPTION_CLASS_NAMES,
@@ -205,6 +205,7 @@ export interface LearnedCorrectionRoutingOptions {
 	readonly corruptionThreshold?: number
 	readonly topK?: number
 	readonly allowedScripts?: readonly RankerAddressScript[]
+	readonly excludeOSMSources?: boolean
 	readonly isPrivateOrBYODQuery?: boolean
 	readonly onDiagnostic?: (diagnostic: LearnedRoutingDiagnostic) => void
 	readonly telemetry?: LearnedRoutingTelemetry
@@ -659,6 +660,10 @@ export async function runLearnedCorrectionRouting(
 	const admissibleRetrieved: LearnedSpanRetrievalCandidate[] = []
 
 	for (const cand of retrievedCandidates) {
+		if (options.excludeOSMSources === true && (isODbLPlaceID(cand.id) || isODbLSyntheticPlaceID(cand.recordID))) {
+			continue
+		}
+
 		const check = violatesHardComponentInvariants(querySubject, {
 			houseNumber: cand.houseNumber,
 			unit: cand.unit,
@@ -691,6 +696,7 @@ export async function runLearnedCorrectionRouting(
 			tree,
 			detectedScript,
 			cachedViterbiDecodeState: options.cachedViterbiDecodeState,
+			...(options.excludeOSMSources === true ? { excludeOSMSources: true } : {}),
 			telemetry,
 		})
 
@@ -793,6 +799,10 @@ export interface LearnedDeps {
 	 */
 	allowedScripts?: readonly RankerAddressScript[]
 	/**
+	 * Excludes ODbL-origin candidates from learned retrieval and ranker inputs.
+	 */
+	excludeOSMSources?: boolean
+	/**
 	 * Marks a query as private or BYOD so it never enters shared caches, logs, or training sinks.
 	 */
 	isPrivateOrBYODQuery?: boolean
@@ -851,6 +861,7 @@ async function runAppliedOptInLearnedCorrection(
 		...(deps.cachedViterbiDecodeState != null ? { cachedViterbiDecodeState: deps.cachedViterbiDecodeState } : {}),
 		...(deps.corruptionLogits != null ? { corruptionLogits: deps.corruptionLogits } : {}),
 		...(deps.allowedScripts != null ? { allowedScripts: deps.allowedScripts } : {}),
+		...(deps.excludeOSMSources === true ? { excludeOSMSources: true } : {}),
 		...(deps.isPrivateOrBYODQuery === true ? { isPrivateOrBYODQuery: true } : {}),
 		...(deps.onLearnedRoutingDiagnostic ? { onDiagnostic: deps.onLearnedRoutingDiagnostic } : {}),
 		...(deps.learnedRoutingTelemetry ? { telemetry: deps.learnedRoutingTelemetry } : {}),
@@ -942,6 +953,7 @@ export async function finalizeLearned(
 		const preview = buildRankerInputFromResult(result, [], {
 			tree: resolved,
 			detectedScript: applied.detectedScript,
+			...(deps.excludeOSMSources === true ? { excludeOSMSources: true } : {}),
 		})
 
 		if (preview.shouldConsultRanker) {
@@ -959,6 +971,7 @@ export async function finalizeLearned(
 								tree: resolved,
 								detectedScript: applied.detectedScript,
 								cachedViterbiDecodeState: deps.cachedViterbiDecodeState,
+								...(deps.excludeOSMSources === true ? { excludeOSMSources: true } : {}),
 								...(activeTelemetry ? { telemetry: activeTelemetry } : {}),
 							})
 						: preview

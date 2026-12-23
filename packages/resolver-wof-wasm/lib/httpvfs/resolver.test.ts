@@ -347,4 +347,42 @@ describe("browser/Worker WOFCandidateTableLookup key folds, del1, and skeleton p
 
 		expect(tirunelveli[0]?.id).toBe(102_028_433)
 	})
+
+	test("excludes ODbL synthetic rows when excludeOSMSources is true while keeping default lookups unchanged", async () => {
+		const db = trackDatabase(DatabaseClient.temp<CandidateDatabase>())
+
+		db.exec(`
+			CREATE TABLE country_codes (id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE);
+			CREATE TABLE placetype_codes (id INTEGER PRIMARY KEY, placetype TEXT NOT NULL UNIQUE);
+			CREATE TABLE candidate (
+				name_key TEXT NOT NULL,
+				country_id INTEGER NOT NULL,
+				region_id INTEGER NOT NULL,
+				placetype_id INTEGER NOT NULL,
+				neg_rank REAL NOT NULL,
+				spr_id INTEGER NOT NULL,
+				name TEXT NOT NULL,
+				latitude REAL NOT NULL,
+				longitude REAL NOT NULL,
+				min_lat REAL, min_lon REAL, max_lat REAL, max_lon REAL,
+				population INTEGER,
+				is_primary INTEGER NOT NULL DEFAULT 1
+			);
+			INSERT INTO country_codes VALUES (1, 'AO'), (2, 'PE');
+			INSERT INTO placetype_codes VALUES (1, 'locality');
+			INSERT INTO candidate VALUES
+				('huambo', 1, 0, 1, -6.10, 421188309, 'Huambo', -12.7761, 15.7392, NULL, NULL, NULL, NULL, 1269542, 1),
+				('huambo', 2, 0, 1, -3.50, 8827432997701, 'Huambo', -15.7310, -72.1060, NULL, NULL, NULL, NULL, 3162, 1);
+		`)
+
+		const lk = new WOFCandidateTableLookup(stubRangeDatabase(db))
+
+		const defaultHits = await lk.findPlace({ text: "Huambo", placetype: "locality" })
+
+		expect(defaultHits.map((row) => row.id)).toEqual([421_188_309, 8_827_432_997_701])
+
+		const filteredHits = await lk.findPlace({ text: "Huambo", placetype: "locality", excludeOSMSources: true })
+
+		expect(filteredHits.map((row) => row.id)).toEqual([421_188_309])
+	})
 })
