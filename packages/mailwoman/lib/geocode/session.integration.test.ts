@@ -441,4 +441,21 @@ describe.skipIf(!haveGazetteer)("deterministic WorkBudget session telemetry and 
 			expect(redmond.result.standardized?.action).not.toBe("FIX")
 		}
 	}, 120_000)
+
+	it("returns zero ODbL overture or osm candidates on Huambo when excludeOSMSources is true", async () => {
+		await using session = await createGeocodeSession(
+			createGeocodeSessionOptions({ includeStandardized: false, countryScope: "none" })
+		)
+
+		const run = await session.geocode("Huambo", {
+			excludeOSMSources: true,
+			allowOSMStandardization: false,
+		})
+
+		expect(run.result.candidates.length).toBeGreaterThan(0)
+
+		for (const cand of run.result.candidates) {
+			expect(cand.placeID ?? "").not.toMatch(/^(?:overture|overture-postal|ni-osm|osm|openstreetmap):/iu)
+		}
+	}, 60_000)
 })

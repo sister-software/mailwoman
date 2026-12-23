@@ -2,7 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { expandPlacetypeFilter } from "@mailwoman/codex/labels/placetype-map"
-import { type Ancestor, type GazetteerArtifactCoverage, isSyntheticPostcodeID } from "@mailwoman/core/resolver"
+import {
+	type Ancestor,
+	type GazetteerArtifactCoverage,
+	isODbLSyntheticPlaceID,
+	isSyntheticPostcodeID,
+} from "@mailwoman/core/resolver"
 import { refuseMissingOutcomeTables } from "@mailwoman/core/resolver/outcome"
 import { allRows } from "@mailwoman/core/utils"
 import { levenshteinSimilarity } from "@mailwoman/match/comparators"
@@ -22,12 +27,14 @@ import { CANDIDATE_DEL1_TABLE } from "#candidate/del1/keys"
 import { CANDIDATE_FTS_TABLE } from "#candidate/fts"
 import { candidateQueryKeyFold } from "#candidate/key-fold"
 import {
+	type CandidateAuxProbes,
 	type CandidateRow,
 	compileQueryFilters,
 	dedupeCandidateRowsBySPR,
 	formatAncestorLineage,
 	formatCandidateRow,
 	formatPostalCityCandidate,
+	prepareCandidateAuxProbes,
 } from "#candidate/lookup/format"
 import {
 	ftsTrigramQuery,
@@ -131,11 +138,8 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 	readonly #del1Probes = new Map<number, ReturnType<DatabaseClient["prepare"]>>()
 	readonly #skelProbe: ReturnType<DatabaseClient["prepare"]> | undefined
 	readonly #ftsProbe: ReturnType<DatabaseClient["prepare"]> | undefined
-	/**
-	 * Prepared unfiltered `name_key` existence probe, so fuzzy fallback runs only for true name misses.
-	 */
-	readonly #nameKeyExistsProbe: ReturnType<DatabaseClient["prepare"]> | undefined
 	readonly #countriesForNameProbe: ReturnType<DatabaseClient["prepare"]>
+	readonly #auxProbes: CandidateAuxProbes
 
 	readonly artifactCoverage: GazetteerArtifactCoverage | null
 
@@ -155,11 +159,6 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 
 	readonly #intervalProbe: ReturnType<DatabaseClient["prepare"]> | undefined
 	readonly #intervalCache = new Map<number, IntervalLabel | null>()
-
-	readonly #qualifierProbe: ReturnType<DatabaseClient["prepare"]> | undefined
-
-	readonly #placeQualifierCoordProbe: ReturnType<DatabaseClient["prepare"]>
-	readonly #placeQualifierCoordInCountryProbe: ReturnType<DatabaseClient["prepare"]>
 
 	#placeProbe: ReturnType<DatabaseClient["prepare"]> | undefined
 
@@ -212,19 +211,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 			)
 		}
 
-		if (this.#hasDel1Table || this.#skelProbe || this.#ftsProbe) {
-			this.#nameKeyExistsProbe = this.database.prepare("SELECT 1 FROM candidate WHERE name_key = ? LIMIT 1")
-		}
-
 		this.#countriesForNameProbe = this.database.prepare("SELECT DISTINCT country_id FROM candidate WHERE name_key = ?")
-
-		this.#placeQualifierCoordProbe = this.database.prepare(
-			"SELECT latitude, longitude FROM candidate WHERE name_key = ? AND is_primary = 1 ORDER BY neg_rank ASC LIMIT 1"
-		)
-
-		this.#placeQualifierCoordInCountryProbe = this.database.prepare(
-			"SELECT latitude, longitude FROM candidate WHERE name_key = ? AND country_id = ? AND is_primary = 1 ORDER BY neg_rank ASC LIMIT 1"
-		)
 
 		// Optional columns are detected once here for hot-path reads.
 		this.#importanceSelect = hasColumn(this.database, "candidate", "importance") ? ", importance" : ""
@@ -254,19 +241,20 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 			this.#hasAncestorPrimary = false
 		}
 
+		let qualifierBandIDs: number[] = []
+
 		if (this.#ancestorsProbe && hasTable(this.database, CANDIDATE_INTERVAL_TABLE)) {
 			this.#intervalProbe = this.database.prepare(`SELECT pre, post FROM ${CANDIDATE_INTERVAL_TABLE} WHERE spr_id = ?`)
 
-			const bandIDs = [...REGION_CLASS_PLACETYPES, "country"]
+			qualifierBandIDs = [...REGION_CLASS_PLACETYPES, "country"]
 				.map((placetype) => this.#placetypeToID.get(placetype))
 				.filter((id) => typeof id === "number")
-
-			if (bandIDs.length) {
-				this.#qualifierProbe = this.database.prepare(
-					`SELECT DISTINCT spr_id FROM candidate WHERE name_key = ? AND placetype_id IN (${bandIDs.join(",")}) LIMIT 8`
-				)
-			}
 		}
+
+		this.#auxProbes = prepareCandidateAuxProbes(this.database, {
+			needsNameKeyExists: Boolean(this.#hasDel1Table || this.#skelProbe || this.#ftsProbe),
+			qualifierBandIDs,
+		})
 
 		this.artifactCoverage = readGazetteerCoverageManifest(this.database)
 
@@ -375,16 +363,16 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 		return label
 	}
 
-	#qualifierRegionIDs(qualifier: string, country: string | null): Set<number> {
+	#qualifierRegionIDs(qualifier: string, country: string | null, excludeOSMSources = false): Set<number> {
 		const ids = new Set<number>()
 
-		if (!this.#qualifierProbe) return ids
+		if (!this.#auxProbes.hasQualifierProbe) return ids
 
 		for (const key of regionQualifierProbeKeys(qualifier, country)) {
 			if (!key) continue
 
-			for (const row of allRows<{ spr_id: number }>(this.#qualifierProbe, this.#queryKeyFold(key as NameKey))) {
-				ids.add(Number(row.spr_id))
+			for (const sprID of this.#auxProbes.qualifierSPRIDs(this.#queryKeyFold(key as NameKey), excludeOSMSources)) {
+				ids.add(sprID)
 			}
 		}
 
@@ -413,9 +401,10 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 		rows: Array<RankedRow<CandidateRow>>,
 		qualifier: string,
 		country: string | null,
-		opts: ContainmentOptions
+		opts: ContainmentOptions,
+		excludeOSMSources = false
 	): Array<RankedRow<CandidateRow>> {
-		return this.#applyContainment(rows, this.#qualifierRegionIDs(qualifier, country), opts)
+		return this.#applyContainment(rows, this.#qualifierRegionIDs(qualifier, country, excludeOSMSources), opts)
 	}
 
 	/**
@@ -634,20 +623,16 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 	 *
 	 * Scopes the lookup to `countryID` when supplied.
 	 */
-	#qualifierPlaceCoordinates(placeQualifier: string, countryID?: number): { lat: number; lon: number } | null {
+	#qualifierPlaceCoordinates(
+		placeQualifier: string,
+		countryID?: number,
+		excludeOSMSources = false
+	): { lat: number; lon: number } | null {
 		const key = this.#queryKeyFold(normalizeLocalityForKey(placeQualifier))
 
 		if (!key) return null
 
-		const row = (
-			typeof countryID === "number"
-				? this.#placeQualifierCoordInCountryProbe.get(key, countryID)
-				: this.#placeQualifierCoordProbe.get(key)
-		) as { latitude: number; longitude: number } | undefined
-
-		if (!row || (row.latitude === 0 && row.longitude === 0)) return null
-
-		return { lat: Number(row.latitude), lon: Number(row.longitude) }
+		return this.#auxProbes.qualifierPlaceCoordinates(key, countryID, excludeOSMSources)
 	}
 
 	/**
@@ -682,11 +667,12 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 	#filterContainedByQualifierName(
 		rows: Array<RankedRow<CandidateRow>>,
 		qualifier: string,
-		country: string | null
+		country: string | null,
+		excludeOSMSources = false
 	): Array<RankedRow<CandidateRow>> {
-		if (!this.#qualifierProbe) return rows
+		if (!this.#auxProbes.hasQualifierProbe) return rows
 
-		const ids = this.#qualifierRegionIDs(qualifier, country)
+		const ids = this.#qualifierRegionIDs(qualifier, country, excludeOSMSources)
 
 		if (!ids.size) return rows
 
@@ -726,13 +712,17 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 			this.#queryKeyFold
 		)
 
+		const excludeOSMSources = query.excludeOSMSources === true
+
 		// The postal-city probe reads no outcome tables, so an outcome query skips it.
 		if (query.postcode && !query.outcome && this.#postalCityProbe && this.#wantsLocality(query.placetype)) {
 			const hit = this.#postalCityProbe.get(nameKey, query.postcode.trim()) as
 				| Pick<PostalCityCandidateTable, "spr_id" | "name" | "latitude" | "longitude">
 				| undefined
 
-			if (hit) return [formatPostalCityCandidate(hit, query.country)]
+			if (hit && !(excludeOSMSources && isODbLSyntheticPlaceID(Number(hit.spr_id)))) {
+				return [formatPostalCityCandidate(hit, query.country)]
+			}
 		}
 
 		const limit = Math.max(1, query.limit ?? 10)
@@ -766,8 +756,8 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 			typeof query.parentQualifierID === "number" ? this.#regionIDsOfPlace(query.parentQualifierID) : null
 
 		const statedRegionQualifierIDs =
-			query.regionQualifier?.trim() && this.#qualifierProbe
-				? this.#qualifierRegionIDs(query.regionQualifier.trim(), query.country ?? null)
+			query.regionQualifier?.trim() && this.#auxProbes.hasQualifierProbe
+				? this.#qualifierRegionIDs(query.regionQualifier.trim(), query.country ?? null, excludeOSMSources)
 				: null
 
 		const statedRegionQualifierLabels = statedRegionQualifierIDs?.size
@@ -895,11 +885,11 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 						agreesWithParent: rowAgreesWithParentConstraint,
 						// country-branch: `regionName` is populated only by German regional postal disambiguators.
 						filterByRegionName: (candidates, regionName) =>
-							this.#filterContainedByQualifierName(candidates, regionName, effectiveCountry ?? "DE"),
+							this.#filterContainedByQualifierName(candidates, regionName, effectiveCountry ?? "DE", excludeOSMSources),
 						filterByPlaceContainer: (candidates, placeQualifier) =>
-							this.#filterContainedByQualifierName(candidates, placeQualifier, effectiveCountry),
+							this.#filterContainedByQualifierName(candidates, placeQualifier, effectiveCountry, excludeOSMSources),
 						placeCoordinates: (placeQualifier) =>
-							this.#qualifierPlaceCoordinates(placeQualifier, queryCountryID ?? fuzzyCountryID),
+							this.#qualifierPlaceCoordinates(placeQualifier, queryCountryID ?? fuzzyCountryID, excludeOSMSources),
 					}
 				)
 
@@ -921,9 +911,8 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 				!query.exactOnly &&
 				!wantsPostcode &&
 				!(query.fuzzyCountry && !query.country && typeof fuzzyCountryID !== "number") &&
-				(this.#hasDel1Table || this.#skelProbe != null || this.#ftsProbe != null) &&
-				this.#nameKeyExistsProbe != null &&
-				!this.#nameKeyExistsProbe.get(nameKey)
+				this.#auxProbes.hasNameKeyExists &&
+				!this.#auxProbes.nameKeyExists(nameKey, excludeOSMSources)
 			) {
 				if (this.#hasDel1Table) {
 					const matchedKeys = this.#del1MatchedNameKeys(nameKey, fuzzyHasCountryEvidence)
@@ -1039,12 +1028,13 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 				parentMatched = rows.some((row) => row.containedByQualifier === true)
 			}
 
-			if (!parentMatched && query.regionQualifier?.trim() && this.#qualifierProbe) {
+			if (!parentMatched && query.regionQualifier?.trim() && this.#auxProbes.hasQualifierProbe) {
 				rows = this.#applyAdminContainment(
 					rows,
 					query.regionQualifier.trim(),
 					query.country ?? null,
-					containmentOptions
+					containmentOptions,
+					excludeOSMSources
 				)
 			}
 		}

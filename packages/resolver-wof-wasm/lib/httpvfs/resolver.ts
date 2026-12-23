@@ -3,7 +3,13 @@
 
 import { expandPlacetypeFilter } from "@mailwoman/codex/labels/placetype-map"
 import { memoizeResettable } from "@mailwoman/core/async/memoize"
-import { isSyntheticPostcodeID, populationScoreUnmeasured, referentialFromPopulation } from "@mailwoman/core/resolver"
+import {
+	isODbLSyntheticPlaceID,
+	isSyntheticPostcodeID,
+	ODBL_SYNTHETIC_ID_RANGES,
+	populationScoreUnmeasured,
+	referentialFromPopulation,
+} from "@mailwoman/core/resolver"
 import { tryParsingJSON } from "@mailwoman/core/values/json"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { jaroWinkler, levenshteinSimilarity, oneEditDistance } from "@mailwoman/match/comparators"
@@ -65,6 +71,13 @@ const CANDIDATE_PROBE_COLUMNS =
 const OPTIONAL_CANDIDATE_COLUMNS = ["population", "is_primary", "importance", "name_role", "name_script"] as const
 
 const DEL1_MAX_MATCHED_KEYS = 128
+
+const EXCLUDE_ODBL_SPR_ID_SQL = ODBL_SYNTHETIC_ID_RANGES.map(() => "NOT (spr_id >= ? AND spr_id < ?)").join(" AND ")
+
+const EXCLUDE_ODBL_SPR_ID_PARAMS: readonly number[] = ODBL_SYNTHETIC_ID_RANGES.flatMap((range) => [
+	range.base,
+	range.end,
+])
 
 interface CandidateCodeMaps {
 	countryToID: Map<string, number>
@@ -329,7 +342,8 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 		qualifier: string,
 		country: string | null,
 		placetypeToID: ReadonlyMap<string, number>,
-		queryKeyFold: (key: NameKey) => NameKey
+		queryKeyFold: (key: NameKey) => NameKey,
+		excludeOSMSources = false
 	): Promise<Set<number>> {
 		const ids = new Set<number>()
 
@@ -340,13 +354,15 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 		if (!bandIDs.length) return ids
 
 		const placeholders = bandIDs.map(() => "?").join(", ")
+		const odblClause = excludeOSMSources ? ` AND ${EXCLUDE_ODBL_SPR_ID_SQL}` : ""
+		const odblParams = excludeOSMSources ? EXCLUDE_ODBL_SPR_ID_PARAMS : []
 
 		for (const key of regionQualifierProbeKeys(qualifier, country)) {
 			if (!key) continue
 
 			const rows = await this.#database.query<{ spr_id: number }>(
-				`SELECT DISTINCT spr_id FROM candidate WHERE name_key = ? AND placetype_id IN (${placeholders}) LIMIT 8`,
-				[queryKeyFold(key as NameKey), ...bandIDs]
+				`SELECT DISTINCT spr_id FROM candidate WHERE name_key = ? AND placetype_id IN (${placeholders})${odblClause} LIMIT 8`,
+				[queryKeyFold(key as NameKey), ...bandIDs, ...odblParams]
 			)
 
 			for (const row of rows) {
@@ -376,21 +392,25 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 	async #qualifierPlaceCoordinates(
 		placeQualifier: string,
 		countryID: number | undefined,
-		queryKeyFold: (key: NameKey) => NameKey
+		queryKeyFold: (key: NameKey) => NameKey,
+		excludeOSMSources = false
 	): Promise<{ lat: number; lon: number } | null> {
 		const key = queryKeyFold(normalizeLocalityForKey(placeQualifier))
 
 		if (!key) return null
 
+		const odblClause = excludeOSMSources ? ` AND ${EXCLUDE_ODBL_SPR_ID_SQL}` : ""
+		const odblParams = excludeOSMSources ? EXCLUDE_ODBL_SPR_ID_PARAMS : []
+
 		const [row] =
 			typeof countryID === "number"
 				? await this.#database.query<{ latitude: number; longitude: number }>(
-						"SELECT latitude, longitude FROM candidate WHERE name_key = ? AND country_id = ? AND is_primary = 1 ORDER BY neg_rank ASC LIMIT 1",
-						[key, countryID]
+						`SELECT latitude, longitude FROM candidate WHERE name_key = ? AND country_id = ? AND is_primary = 1${odblClause} ORDER BY neg_rank ASC LIMIT 1`,
+						[key, countryID, ...odblParams]
 					)
 				: await this.#database.query<{ latitude: number; longitude: number }>(
-						"SELECT latitude, longitude FROM candidate WHERE name_key = ? AND is_primary = 1 ORDER BY neg_rank ASC LIMIT 1",
-						[key]
+						`SELECT latitude, longitude FROM candidate WHERE name_key = ? AND is_primary = 1${odblClause} ORDER BY neg_rank ASC LIMIT 1`,
+						[key, ...odblParams]
 					)
 
 		if (!row || (row.latitude === 0 && row.longitude === 0)) return null
@@ -403,9 +423,10 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 		qualifier: string,
 		country: string | null,
 		placetypeToID: ReadonlyMap<string, number>,
-		queryKeyFold: (key: NameKey) => NameKey
+		queryKeyFold: (key: NameKey) => NameKey,
+		excludeOSMSources = false
 	): Promise<Array<RankedRow<CandidateProbeRow>>> {
-		const ids = await this.#qualifierRegionIDs(qualifier, country, placetypeToID, queryKeyFold)
+		const ids = await this.#qualifierRegionIDs(qualifier, country, placetypeToID, queryKeyFold, excludeOSMSources)
 
 		if (!ids.size) return rows
 
@@ -454,13 +475,15 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 		const wantsLocality =
 			requestedPlacetypes.length === 0 || expandPlacetypeFilter(requestedPlacetypes).includes("locality")
 
+		const excludeOSMSources = query.excludeOSMSources === true
+
 		if (query.postcode && wantsLocality && (await this.#postalCityPresent())) {
 			const [hit] = await this.#database.query<{ spr_id: number; name: string; latitude: number; longitude: number }>(
 				"SELECT spr_id, name, latitude, longitude FROM postal_city_candidate WHERE name_key = ? AND postcode = ? LIMIT 1",
 				[nameKey, query.postcode.trim()]
 			)
 
-			if (hit) {
+			if (hit && !(excludeOSMSources && isODbLSyntheticPlaceID(Number(hit.spr_id)))) {
 				return [
 					{
 						id: Number(hit.spr_id),
@@ -525,6 +548,11 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 			filters.parameters.push(query.script.trim())
 		}
 
+		if (excludeOSMSources) {
+			filters.sql.push(EXCLUDE_ODBL_SPR_ID_SQL)
+			filters.parameters.push(...EXCLUDE_ODBL_SPR_ID_PARAMS)
+		}
+
 		const regionParentID = query.parentID || null
 		const parentIDSet = regionParentID !== null ? new Set([regionParentID]) : null
 
@@ -534,7 +562,13 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 				: null
 
 		const statedRegionQualifierIDs = query.regionQualifier?.trim()
-			? await this.#qualifierRegionIDs(query.regionQualifier.trim(), query.country ?? null, placetypeToID, queryKeyFold)
+			? await this.#qualifierRegionIDs(
+					query.regionQualifier.trim(),
+					query.country ?? null,
+					placetypeToID,
+					queryKeyFold,
+					excludeOSMSources
+				)
 			: null
 
 		const filterByParentConstraint = async (
@@ -663,7 +697,8 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 								regionName,
 								effectiveCountry ?? "DE",
 								placetypeToID,
-								queryKeyFold
+								queryKeyFold,
+								excludeOSMSources
 							),
 						filterByPlaceContainer: (candidates, placeQualifier) =>
 							this.#filterContainedByQualifierName(
@@ -671,10 +706,11 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 								placeQualifier,
 								effectiveCountry,
 								placetypeToID,
-								queryKeyFold
+								queryKeyFold,
+								excludeOSMSources
 							),
 						placeCoordinates: (placeQualifier) =>
-							this.#qualifierPlaceCoordinates(placeQualifier, queryCountryID, queryKeyFold),
+							this.#qualifierPlaceCoordinates(placeQualifier, queryCountryID, queryKeyFold, excludeOSMSources),
 					}
 				)
 
@@ -690,10 +726,15 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 				const [hasDel1, hasSkel] = await Promise.all([this.#del1Present(), this.#skelPresent()])
 
 				if (hasDel1 || hasSkel) {
-					const existing = await this.#database.query<{ found: number }>(
-						"SELECT 1 AS found FROM candidate WHERE name_key = ? LIMIT 1",
-						[nameKey]
-					)
+					const existing = excludeOSMSources
+						? await this.#database.query<{ found: number }>(
+								`SELECT 1 AS found FROM candidate WHERE name_key = ? AND ${EXCLUDE_ODBL_SPR_ID_SQL} LIMIT 1`,
+								[nameKey, ...EXCLUDE_ODBL_SPR_ID_PARAMS]
+							)
+						: await this.#database.query<{ found: number }>(
+								"SELECT 1 AS found FROM candidate WHERE name_key = ? LIMIT 1",
+								[nameKey]
+							)
 
 					if (!existing.length) {
 						const fuzzyHasCountryEvidence = Boolean(query.country || query.bbox || regionID !== null)

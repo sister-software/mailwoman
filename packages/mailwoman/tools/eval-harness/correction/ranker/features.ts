@@ -10,6 +10,7 @@
 
 import type { AddressTree } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
+import { isODbLPlaceID } from "@mailwoman/core/resolver"
 import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
 import {
 	extractRankerFeatureMatrix,
@@ -127,6 +128,7 @@ export function extractCandidateListExample(
 		readonly populationByPlaceID?: ReadonlyMap<string, number> | null
 		readonly cachedViterbiDecodeState?: CachedViterbiDecodeState | null
 		readonly aliasVerificationIndex?: WOFAliasVerificationIndex | null
+		readonly excludeOSMSources?: boolean
 	} = {}
 ): CandidateListExample {
 	// 1. Build runtime-only ranker input identically to live serving (zero expectedComponents leakage).
@@ -140,6 +142,7 @@ export function extractCandidateListExample(
 		countryScope: options.countryScope,
 		populationByPlaceID: options.populationByPlaceID,
 		cachedViterbiDecodeState: options.cachedViterbiDecodeState,
+		...(options.excludeOSMSources === true ? { excludeOSMSources: true } : {}),
 	})
 
 	// 2. Construct gold labels strictly after runtime features are built.
@@ -212,9 +215,14 @@ export function extractCandidateListExample(
 
 	const isMissingGold = positiveCandidateIndices.length === 0
 
+	const visibleObsCandidateCount =
+		options.excludeOSMSources === true
+			? obs.candidates.filter((cand) => !isODbLPlaceID(cand.placeID) && !isODbLPlaceID(rankerCandidateID(cand))).length
+			: obs.candidates.length
+
 	const deterministicTop1Correct = item.expectAbstain
 		? obs.lat == null || obs.lon == null
-		: obs.candidates.length > 0 && positiveCandidateIndices.includes(0)
+		: visibleObsCandidateCount > 0 && positiveCandidateIndices.includes(0)
 
 	const anyTopKCorrect = item.expectAbstain ? true : positiveCandidateIndices.length > 0
 

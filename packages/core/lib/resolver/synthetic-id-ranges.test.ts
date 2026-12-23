@@ -24,6 +24,8 @@ import {
 	INDIA_POST_POSTAL_ID_END,
 	indiaPostPINID,
 	isMailwomanWOFID,
+	isODbLPlaceID,
+	isODbLSyntheticPlaceID,
 	isOverturePartID,
 	isOverturePostalID,
 	isSyntheticPlaceID,
@@ -38,6 +40,7 @@ import {
 	NI_OSM_ID_BASE,
 	NL_PC6_ID_BASE,
 	NZ_LOCALITY_ID_BASE,
+	ODBL_SYNTHETIC_ID_RANGES,
 	OVERTURE_ID_BASE,
 	OVERTURE_POSTAL_ID_BASE,
 	parsePlaceID,
@@ -273,5 +276,33 @@ describe("synthetic postcode ranges and source classification", () => {
 		expect(() => indiaPostPINID("060092")).toThrow("India Post PIN")
 		expect(() => indiaPostPINID("960092")).toThrow("India Post PIN")
 		expect(() => indiaPostPINID("56009A")).toThrow("India Post PIN")
+	})
+
+	test("classifies ODbL synthetic ranges and formatted place IDs without flagging permissive Overture Places", () => {
+		expect(ODBL_SYNTHETIC_ID_RANGES.map((range) => range.name)).toEqual(["overture", "ni-osm", "overture-postal"])
+
+		for (const id of [8_827_432_997_701, 8_993_610_587_523, NI_OSM_ID_BASE + 1, OVERTURE_POSTAL_ID_BASE + 9]) {
+			expect(isODbLSyntheticPlaceID(id)).toBe(true)
+			expect(isODbLPlaceID(id)).toBe(true)
+			expect(isODbLPlaceID(String(id))).toBe(true)
+			expect(isODbLPlaceID(formatPlaceID(id))).toBe(true)
+		}
+
+		expect(isODbLPlaceID("openstreetmap:W427818536")).toBe(true)
+		expect(isODbLPlaceID("osm:node:12345")).toBe(true)
+		expect(isODbLPlaceID("overture-divisions:123")).toBe(true)
+
+		for (const id of [101_729_803, GEONAMES_ID_BASE + 1, CODEPOINT_ID_BASE + 1, FR_BAN_LOCALITY_ID_BASE + 1]) {
+			expect(isODbLSyntheticPlaceID(id)).toBe(false)
+			expect(isODbLPlaceID(id)).toBe(false)
+			expect(isODbLPlaceID(formatPlaceID(id))).toBe(false)
+		}
+
+		// Overture Places and Overture address layers use CDLA-Permissive-2.0 rather than ODbL-1.0.
+		expect(isODbLPlaceID("overture:places")).toBe(false)
+		expect(isODbLPlaceID("overture:fi/countrywide-fi")).toBe(false)
+		expect(isODbLPlaceID("overture-places:123")).toBe(false)
+		expect(isODbLPlaceID(null)).toBe(false)
+		expect(isODbLPlaceID("")).toBe(false)
 	})
 })

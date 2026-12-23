@@ -112,6 +112,7 @@ export async function handleItem(work: RankerExtractWorkItem): Promise<Candidate
 			learnedRanker: false,
 			neuralSpanRetrieval: true,
 			corruptionHeadRouting: false,
+			excludeOSMSources: true,
 			spanEmbedRetriever,
 			...(workerData.retrievalTopK != null ? { topK: workerData.retrievalTopK } : {}),
 		})
@@ -124,5 +125,6 @@ export async function handleItem(work: RankerExtractWorkItem): Promise<Candidate
 		tree: run.tree,
 		cachedViterbiDecodeState,
 		aliasVerificationIndex: work.aliasVerificationIndex ?? null,
+		excludeOSMSources: true,
 	})
 }

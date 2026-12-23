@@ -63,6 +63,7 @@ import {
 	readRegionCodeAsCountry,
 	retagTrailingCountryLocality,
 } from "#resolve/country-code"
+import { excludeOSMSourcesFromBackend } from "#resolve/exclude-osm"
 import { applyLandmark } from "#resolve/landmark"
 import {
 	agreesWithParent,
@@ -138,13 +139,16 @@ function isCallerScope(scope: DefaultCountry | null): boolean {
 
 class WOFResolver implements Resolver {
 	readonly #backend: ResolverBackend
+	readonly #excludingOSMSources: boolean
+	#excludingOSMSourcesResolver: WOFResolver | null = null
 	/**
 	 * Coverage metadata surfaced from the backend artifact.
 	 */
 	readonly artifactCoverage: Resolver["artifactCoverage"]
 
-	constructor(backend: ResolverBackend) {
+	constructor(backend: ResolverBackend, excludingOSMSources = false) {
 		this.#backend = backend
+		this.#excludingOSMSources = excludingOSMSources
 		this.artifactCoverage = backend.artifactCoverage ?? null
 
 		Object.assign(this, backend.countriesForName ? { countriesForName: backend.countriesForName.bind(backend) } : {})
@@ -161,6 +165,12 @@ class WOFResolver implements Resolver {
 	countriesForName?: Resolver["countriesForName"]
 
 	async resolveTree(parsed: AddressTree, callerOpts: ResolveOpts = {}): Promise<AddressTree> {
+		if (callerOpts.excludeOSMSources === true && !this.#excludingOSMSources) {
+			this.#excludingOSMSourcesResolver ??= new WOFResolver(excludeOSMSourcesFromBackend(this.#backend), true)
+
+			return this.#excludingOSMSourcesResolver.resolveTree(parsed, callerOpts)
+		}
+
 		const tree = await retagTrailingCountryLocality(readRegionCodeAsCountry(parsed), this.#backend)
 
 		// Every on/off switch resolves against the one defaults table, so the reads below are plain truthiness.

@@ -252,6 +252,11 @@ export interface ResolverBackend {
 		 * Reads each place's outcome set, and with `admit` keeps only the rows that hold an admitted id.
 		 */
 		outcome?: OutcomeQuery
+		/**
+		 * Excludes ODbL-1.0 synthetic gazetteer rows (`overture`, `overture-postal`, and `ni-osm`)
+		 * from `candidate.db` lookups.
+		 */
+		excludeOSMSources?: boolean
 		limit?: number
 	}): Promise<ResolvedPlace[]>
 	/**
@@ -791,6 +796,11 @@ export interface ResolveOpts {
 	 * and `MAILWOMAN_DATA_POLICY=strict`, and is excluded from default `POST /batch`.
 	 */
 	allowOSMStandardization?: boolean
+	/**
+	 * Excludes ODbL-1.0 synthetic gazetteer rows (`overture`, `overture-postal`, and `ni-osm`)
+	 * from administrative and postcode resolution.
+	 */
+	excludeOSMSources?: boolean
 	/**
 	 * Optional deterministic counter-based per-request work budget threaded into
 	 * address-point and street-centroid lookups.

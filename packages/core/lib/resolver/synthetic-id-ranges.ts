@@ -367,6 +367,12 @@ const SYNTHETIC_POSTCODE_RANGE_NAMES: ReadonlySet<SyntheticIDRangeName> = new Se
 ])
 
 /**
+ * Synthetic ranges backed by ODbL-1.0 sources (`overture` divisions, `ni-osm` postcodes,
+ * and `overture-postal` centroids).
+ */
+const ODBL_SYNTHETIC_RANGE_NAMES: ReadonlySet<SyntheticIDRangeName> = new Set(["overture", "ni-osm", "overture-postal"])
+
+/**
  * Range bounds derived from {@link SYNTHETIC_ID_RANGES} in ascending base order.
  */
 const SYNTHETIC_ID_BOUNDS: readonly SyntheticIDRangeBound[] = SYNTHETIC_ID_RANGES.map((range, index) => ({
@@ -374,6 +380,15 @@ const SYNTHETIC_ID_BOUNDS: readonly SyntheticIDRangeBound[] = SYNTHETIC_ID_RANGE
 	base: range.base,
 	end: SYNTHETIC_ID_RANGES[index + 1]?.base ?? INDIA_POST_POSTAL_ID_END,
 }))
+
+/**
+ * Registered synthetic place-id ranges carrying an ODbL-1.0 obligation in `candidate.db`.
+ */
+export const ODBL_SYNTHETIC_ID_RANGES: readonly SyntheticIDRangeBound[] = SYNTHETIC_ID_BOUNDS.filter((bound) =>
+	ODBL_SYNTHETIC_RANGE_NAMES.has(bound.name)
+)
+
+const ODBL_EXPLICIT_PLACE_ID_PREFIX_RE = /^(?:osm|openstreetmap|overture-divisions|overture-postal|ni-osm):/iu
 
 /**
  * All valid prefixes of a gazetteer place identifier (`wof`, every synthetic range name, and `place`).
@@ -431,6 +446,49 @@ export function isSyntheticPostcodeID(id: number): boolean {
  */
 export function isOverturePostalID(id: number): boolean {
 	return Number.isInteger(id) && id >= OVERTURE_POSTAL_ID_BASE && id < GEONAMES_INTL_POSTAL_ID_BASE
+}
+
+/**
+ * Reports whether `id` belongs to an ODbL-1.0 synthetic range in `candidate.db`
+ * (`overture`, `ni-osm`, or `overture-postal`).
+ */
+export function isODbLSyntheticPlaceID(id: number): boolean {
+	const range = syntheticIDRangeOf(id)
+
+	return range !== null && ODBL_SYNTHETIC_RANGE_NAMES.has(range.name)
+}
+
+/**
+ * Reports whether a numeric `spr_id` or formatted place identifier has ODbL or OpenStreetMap provenance.
+ *
+ * Matches ODbL `overture:<spr_id>` division rows (ids in `[OVERTURE_ID_BASE, GEONAMES_ID_BASE)`),
+ * `overture-postal:` and `ni-osm:` synthetic ranges, and `osm:` / `openstreetmap:` identifiers.
+ * Leaves permissive Overture Places (`overture:places`) and address layers unaffected.
+ */
+export function isODbLPlaceID(placeID: number | string | null | undefined): boolean {
+	if (placeID == null) return false
+
+	if (typeof placeID === "number") {
+		return isODbLSyntheticPlaceID(placeID)
+	}
+
+	const trimmed = placeID.trim()
+
+	if (!trimmed) return false
+
+	if (/^\d+$/u.test(trimmed)) {
+		const numeric = Number(trimmed)
+
+		return Number.isSafeInteger(numeric) && isODbLSyntheticPlaceID(numeric)
+	}
+
+	const parsed = parsePlaceID(trimmed)
+
+	if (parsed != null) {
+		return isODbLSyntheticPlaceID(parsed.id)
+	}
+
+	return ODBL_EXPLICIT_PLACE_ID_PREFIX_RE.test(trimmed)
 }
 
 /**

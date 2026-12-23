@@ -2202,4 +2202,89 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 		expect(result.candidates[0]?.placeID).toBe("wof:101711867")
 		expect(result.hierarchy[0]?.placeID).toBe("wof:101711867")
 	})
+
+	it("excludes ODbL-origin candidates from buildRankerInputFromResult when excludeOSMSources is true", () => {
+		const result = makeResult({
+			input: "Huambo",
+			street: null,
+			house_number: null,
+			postcode: null,
+			region: null,
+			locality: "Huambo",
+			countryCode: "AO",
+			lat: -12.7761,
+			lon: 15.7392,
+			resolution_tier: "admin",
+			candidates: [
+				{
+					name: "Huambo",
+					tag: "locality",
+					value: "Huambo",
+					placetype: "locality",
+					lat: -12.7761,
+					lon: 15.7392,
+					countryCode: "AO",
+					placeID: "wof:421188309",
+					score: 6.1,
+				},
+				{
+					name: "Huambo",
+					tag: "locality",
+					value: "Huambo",
+					placetype: "locality",
+					lat: -15.731,
+					lon: -72.106,
+					countryCode: "PE",
+					placeID: "overture:8827432997701",
+					score: 3.5,
+				},
+				{
+					name: "BT1 1AA",
+					tag: "postcode",
+					value: "BT1 1AA",
+					placetype: "postalcode",
+					lat: 54.5973,
+					lon: -5.9301,
+					countryCode: "GB",
+					placeID: "ni-osm:9800000000001",
+					score: 2,
+				},
+			],
+		})
+
+		const retrieved = [
+			{
+				recordID: 8_993_610_587_523,
+				id: "overture:8993610587523",
+				name: "Lobito",
+				countryCode: "AO",
+				placetype: "locality",
+				embedCosine: 0.91,
+				source: "overture-divisions",
+			},
+			{
+				recordID: 421_188_310,
+				id: "wof:421188310",
+				name: "Huambo Province",
+				countryCode: "AO",
+				placetype: "region",
+				embedCosine: 0.88,
+				source: "whosonfirst",
+			},
+		]
+
+		const defaultBuilt = buildRankerInputFromResult(result, retrieved)
+
+		expect(defaultBuilt.candidates.map((cand) => cand.id)).toEqual([
+			"wof:421188309",
+			"overture:8827432997701",
+			"ni-osm:9800000000001",
+			"overture:8993610587523",
+			"wof:421188310",
+		])
+
+		const filteredBuilt = buildRankerInputFromResult(result, retrieved, { excludeOSMSources: true })
+
+		expect(filteredBuilt.candidates.map((cand) => cand.id)).toEqual(["wof:421188309", "wof:421188310"])
+	})
 })

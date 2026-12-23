@@ -265,6 +265,12 @@ export interface FindPlaceQuery {
 	outcome?: OutcomeQuery
 
 	/**
+	 * Excludes ODbL-1.0 synthetic gazetteer rows (`overture`, `overture-postal`, and `ni-osm`)
+	 * from `candidate.db` lookups.
+	 */
+	excludeOSMSources?: boolean
+
+	/**
 	 * The maximum number of candidates to return, defaulting to 10.
 	 */
 	limit?: number
