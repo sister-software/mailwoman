@@ -29,10 +29,13 @@ import {
 	type BlindedAddressRegisterCandidate,
 	type BlindedRegisterLookup,
 	type BlindedWOFCandidate,
-	normalizeAddressRegisterPostcodeScope,
 	readExpectedComponent,
-	resolveAddressRegisterCountry,
 } from "#tools/eval-harness/correction/adjudicate/register/lookup"
+import {
+	postcodeComparisonCore,
+	normalizeAddressRegisterPostcodeScope,
+	resolveAddressRegisterCountry,
+} from "#tools/eval-harness/correction/adjudicate/register/postcode"
 import {
 	lookupAliasStreetsByCanon,
 	distinctStreetsInPostcodeScope,
@@ -603,17 +606,30 @@ function classifyExactLocalityMatches(
 	for (const record of acc.exactLocalityRecords) {
 		if (!record.postcode) continue
 
-		const normalizedPC = normalizeAddressRegisterPostcodeScope(fields.registerCountry, record.postcode)
+		const compactRegPC = postcodeComparisonCore(fields.registerCountry, record.postcode)
 
-		if (normalizedPC.length && !distinctPostcodes.has(normalizedPC)) {
-			distinctPostcodes.set(normalizedPC, record.postcode)
+		if (compactRegPC.length && !distinctPostcodes.has(compactRegPC)) {
+			distinctPostcodes.set(compactRegPC, record.postcode)
 		}
 	}
 
-	if (distinctPostcodes.size === 1) {
-		const [[regPCScope, regPCRaw]] = [...distinctPostcodes.entries()] as [[string, string]]
+	const compactWrittenPC = postcodeComparisonCore(fields.registerCountry, fields.rawPostcode)
 
-		if (oneEditDistance(fields.postcodeScope, regPCScope) === 1) {
+	if (distinctPostcodes.size === 1 && compactWrittenPC.length) {
+		const [[compactRegPC, regPCRaw]] = [...distinctPostcodes.entries()] as [[string, string]]
+
+		if (compactWrittenPC === compactRegPC) {
+			return buildTriageRowResult(
+				row,
+				fields.country,
+				RegisterTriageBucket.ExactClean,
+				"exact_locality_number_street_match",
+				consulted,
+				evidence
+			)
+		}
+
+		if (oneEditDistance(compactWrittenPC, compactRegPC) === 1) {
 			return buildTriageRowResult(
 				row,
 				fields.country,

@@ -5,7 +5,11 @@ import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { makeDirectories, writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
 import { workspacePath } from "@mailwoman/core/paths"
-import { OVERTURE_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
+import {
+	GEONAMES_POSTAL_ID_BASE,
+	OVERTURE_ID_BASE,
+	OVERTURE_POSTAL_ID_BASE,
+} from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"
@@ -17,6 +21,12 @@ import {
 	lookupBlindedAdjudicationRow,
 	openBlindedRegisterLookup,
 } from "#tools/eval-harness/correction/adjudicate/register/lookup"
+import {
+	postcodeComparisonCore,
+	hasDoubledCountryPostcodePrefix,
+	normalizeAddressRegisterPostcodeScope,
+	stripCountryPostcodePrefix,
+} from "#tools/eval-harness/correction/adjudicate/register/postcode"
 
 describe("correction/adjudicate/register/lookup", () => {
 	it("surfaces dated zero-ODbL address-layer and WOF candidate records while excluding OSM and Overture rows", async () => {
@@ -195,6 +205,85 @@ describe("correction/adjudicate/register/lookup", () => {
 		expect(isAddressRegisterSourceZeroODbL("openstreetmap:us", "ODbL-1.0")).toBe(false)
 		expect(canonicalAddressRegisterRecordID("nl", "overture:OpenAddresses/NGR", "NGR-1")).toBe("addresses:nl:NGR-1")
 		expect(canonicalAddressRegisterRecordID("fr", "ban:fr", "BAN-1")).toBe("ban:fr:BAN-1")
+	})
+
+	it("normalizes hyphenated, doubled, and unhyphenated UPU postcode prefixes and queries zero-ODbL WOF aliases and postcodes", async () => {
+		expect(stripCountryPostcodePrefix("FI", "FI-FI-62200")).toBe("62200")
+		expect(stripCountryPostcodePrefix("LU", "L-L-8301")).toBe("8301")
+		expect(stripCountryPostcodePrefix("LI", "FL-9490")).toBe("9490")
+		expect(stripCountryPostcodePrefix("BE", "B-3001")).toBe("3001")
+		expect(stripCountryPostcodePrefix("BE", "B3001")).toBe("3001")
+		expect(stripCountryPostcodePrefix("NO", "N7014")).toBe("7014")
+		expect(stripCountryPostcodePrefix("LU", "L8301")).toBe("8301")
+		expect(stripCountryPostcodePrefix("AT", "A4020")).toBe("4020")
+		expect(stripCountryPostcodePrefix("DE", "D10115")).toBe("10115")
+		expect(stripCountryPostcodePrefix("FR", "F75008")).toBe("75008")
+		expect(stripCountryPostcodePrefix("SE", "S11122")).toBe("11122")
+		expect(stripCountryPostcodePrefix("CH", "CH1202")).toBe("1202")
+		expect(stripCountryPostcodePrefix("DK", "DK6700")).toBe("6700")
+		expect(stripCountryPostcodePrefix("FI", "FI00120")).toBe("00120")
+		expect(stripCountryPostcodePrefix("SI", "SI2000")).toBe("2000")
+		expect(stripCountryPostcodePrefix("LV", "LV3007")).toBe("3007")
+		expect(stripCountryPostcodePrefix("LI", "FL9490")).toBe("9490")
+		expect(stripCountryPostcodePrefix("CA", "L8R 3M8")).toBe("L8R3M8")
+
+		expect(normalizeAddressRegisterPostcodeScope("FI", "FI-FI-62200")).toBe("62200")
+		expect(normalizeAddressRegisterPostcodeScope("LI", "FL-9490")).toBe("9490")
+		expect(normalizeAddressRegisterPostcodeScope("LV", "LV-3007")).toBe("LV-3007")
+		expect(normalizeAddressRegisterPostcodeScope("LV", "LV3007")).toBe("LV-3007")
+		expect(normalizeAddressRegisterPostcodeScope("PL", "44 101")).toBe("44-101")
+		expect(normalizeAddressRegisterPostcodeScope("PT", "1100 441")).toBe("1100-441")
+		expect(postcodeComparisonCore("LV", "LV-4200")).toBe("4200")
+		expect(postcodeComparisonCore("BE", "B3001")).toBe("3001")
+
+		expect(hasDoubledCountryPostcodePrefix("LU", "FONDATION LIGUE, 82 ROUTE D'ARLON, L-L-8301 CAPELLEN")).toBe(true)
+		expect(hasDoubledCountryPostcodePrefix("FI", "PALJEKUJA 2, FI-FI-62200 KAUHAVA")).toBe(true)
+		expect(hasDoubledCountryPostcodePrefix("SI", "OB MEZI 11, SI-2932 MEZICA")).toBe(false)
+
+		await using temp = await temporaryDirectory("adjudicate-wof-alias-pc-")
+		const dataRoot = temp.path("data-root")
+
+		await makeDirectories(dataRoot("db", "wof"))
+
+		using candidateDB = new DatabaseClient<Record<string, never>>(dataRoot("db", "wof", "candidate.db"))
+
+		candidateDB.exec(`
+			CREATE TABLE country_codes (id INTEGER PRIMARY KEY, code TEXT UNIQUE);
+			CREATE TABLE placetype_codes (id INTEGER PRIMARY KEY, placetype TEXT UNIQUE);
+			CREATE TABLE candidate_ancestor (spr_id INTEGER NOT NULL, depth INTEGER NOT NULL, parent_spr_id INTEGER NOT NULL, parent_placetype_id INTEGER NOT NULL, parent_name TEXT NOT NULL, parent_name_key TEXT NOT NULL, is_primary INTEGER NOT NULL);
+			CREATE TABLE candidate (
+				name_key TEXT NOT NULL,
+				country_id INTEGER NOT NULL,
+				region_id INTEGER NOT NULL,
+				placetype_id INTEGER NOT NULL,
+				neg_rank REAL NOT NULL,
+				spr_id INTEGER NOT NULL,
+				name TEXT,
+				latitude REAL,
+				longitude REAL,
+				population INTEGER
+			);
+			INSERT INTO country_codes VALUES (1, 'CH'), (2, 'FR'), (3, 'SI');
+			INSERT INTO placetype_codes VALUES (4, 'locality'), (11, 'postalcode');
+			INSERT INTO candidate VALUES ('geneva', 1, 85682291, 4, -8.0, 101748445, 'Geneva', 46.204, 6.143, 200000);
+			INSERT INTO candidate VALUES ('geneve', 1, 85682291, 4, -8.0, 101748445, 'Genève', 46.204, 6.143, 200000);
+			INSERT INTO candidate VALUES ('odbl_a', 1, 85682291, 4, -8.0, ${OVERTURE_ID_BASE + 1}, 'ODbL A', 46.2, 6.1, 100);
+			INSERT INTO candidate VALUES ('odbl_b', 1, 85682291, 4, -8.0, ${OVERTURE_ID_BASE + 1}, 'ODbL B', 46.2, 6.1, 100);
+			INSERT INTO candidate VALUES ('21006', 2, 0, 11, -1.0, 421316095, '21006', 47.32, 5.04, 0);
+			INSERT INTO candidate VALUES ('00121', 2, 0, 11, -1.0, ${GEONAMES_POSTAL_ID_BASE + 3}, '00121', 47.32, 5.04, 0);
+			INSERT INTO candidate VALUES ('2932', 3, 0, 11, -1.0, ${OVERTURE_POSTAL_ID_BASE + 9}, '2932', 46.52, 14.85, 0);
+		`)
+
+		using session = await openBlindedRegisterLookup({ dataRoot })
+
+		expect(session.areZeroODbLPlaceAliases("CH", "GENEVA", "geneve")).toBe(true)
+		expect(session.areZeroODbLPlaceAliases("CH", "odbl_a", "odbl_b")).toBe(false)
+		expect(session.areZeroODbLPlaceAliases("CH", "GENEVA", "Zurich")).toBe(false)
+
+		expect(session.hasZeroODbLPostcode("FR", "21006")).toBe(true)
+		expect(session.hasZeroODbLPostcode("FR", "F21006")).toBe(true)
+		expect(session.hasZeroODbLPostcode("FR", "00121")).toBe(true)
+		expect(session.hasZeroODbLPostcode("SI", "2932")).toBe(false)
 	})
 
 	it("never imports Mailwoman parser, geocoder, or ranker modules", async () => {

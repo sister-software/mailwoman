@@ -72,11 +72,93 @@ export function normalizeLocalityForComparison(value: string): string {
 	return foldKeyText(normalizeLocalityForKey(folded)) || foldKeyText(folded)
 }
 
+const PUNCTUATION_AND_WHITESPACE_RE = /[\s\-–—/'’‘`ʻʼ.]+/gu
+const NUMERIC_SPECIAL_POSTCODE_RE = /^\d{4,5}$/u
+
+const PREPOSITION_CONTRACTION_PAIRS: ReadonlySet<string> = new Set([
+	"a|al",
+	"da|de",
+	"das|de",
+	"de|del",
+	"de|den",
+	"de|des",
+	"de|do",
+	"de|dos",
+	"de|du",
+	"del|dels",
+	"el|els",
+	"la|las",
+	"le|les",
+])
+
 /**
  * Reports whether two strings differ only by whitespace boundaries (`lasalle` vs `la salle`).
  */
 export function isWhitespaceOnlyDifference(left: string, right: string): boolean {
 	return left.replaceAll(/\s+/gu, "") === right.replaceAll(/\s+/gu, "")
+}
+
+/**
+ * Reports whether two strings agree after collapsing hyphens, slashes, apostrophes, periods, and whitespace.
+ *
+ * Prevents punctuation and spacing differences (`west i 35 frontage` vs `west i-35 frontage`)
+ * from being classified as spelling typos.
+ */
+export function isPunctuationOrWhitespaceOnlyDifference(left: string, right: string): boolean {
+	return left.replaceAll(PUNCTUATION_AND_WHITESPACE_RE, "") === right.replaceAll(PUNCTUATION_AND_WHITESPACE_RE, "")
+}
+
+/**
+ * Reports whether two folded locality names differ solely by one Romance or Dutch preposition
+ * or article contraction (`cornella del llobregat` vs `cornella de llobregat`,
+ * `alphen aan de rijn` vs `alphen aan den rijn`).
+ */
+export function isPrepositionOrContractionOnlyDifference(left: string, right: string): boolean {
+	const leftTokens = left.split(PUNCTUATION_AND_WHITESPACE_RE).filter((token) => token.length > 0)
+	const rightTokens = right.split(PUNCTUATION_AND_WHITESPACE_RE).filter((token) => token.length > 0)
+
+	if (leftTokens.length < 2 || leftTokens.length !== rightTokens.length) return false
+
+	let differingIndex = -1
+
+	for (let i = 0; i < leftTokens.length; i++) {
+		if (leftTokens[i] !== rightTokens[i]) {
+			if (differingIndex !== -1) return false
+
+			differingIndex = i
+		}
+	}
+
+	if (differingIndex === -1) return false
+
+	const leftToken = leftTokens[differingIndex]!
+	const rightToken = rightTokens[differingIndex]!
+	const pairKey = leftToken < rightToken ? `${leftToken}|${rightToken}` : `${rightToken}|${leftToken}`
+
+	return PREPOSITION_CONTRACTION_PAIRS.has(pairKey)
+}
+
+/**
+ * Reports whether two 4- or 5-digit numeric postcodes match a postal-box or special-code convention.
+ *
+ * Matches same-stem pairs differing only in the trailing digit with one side ending in `0`
+ * (such as `21006 -> 21000`, `4021 -> 4020`, `1015 -> 1010`, `44101 -> 44100`, or `4200 -> 4201`).
+ */
+export function isPostalBoxOrSpecialPostcodeConvention(compactWrittenPC: string, compactRegPC: string): boolean {
+	if (
+		compactWrittenPC.length !== compactRegPC.length ||
+		!NUMERIC_SPECIAL_POSTCODE_RE.test(compactWrittenPC) ||
+		!NUMERIC_SPECIAL_POSTCODE_RE.test(compactRegPC)
+	) {
+		return false
+	}
+
+	if (compactWrittenPC.slice(0, -1) !== compactRegPC.slice(0, -1)) return false
+
+	const writtenLast = compactWrittenPC.at(-1)
+	const regLast = compactRegPC.at(-1)
+
+	return (regLast === "0" && writtenLast !== "0") || (writtenLast === "0" && regLast !== "0")
 }
 
 /**

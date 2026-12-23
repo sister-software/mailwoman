@@ -9,17 +9,19 @@
  * Makes zero calls to the Mailwoman parser, geocoder, or learned ranker.
  */
 
-import { isFrenchOverseasTerritory } from "@mailwoman/codex/fr"
 import { lookupUSState } from "@mailwoman/codex/us"
 import { databaseRootPath, dataRootPath } from "@mailwoman/core/data-root"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { isOpenStreetMapSource } from "@mailwoman/core/geocode"
-import { WOF_ID_CEILING } from "@mailwoman/core/resolver/synthetic-id-ranges"
+import {
+	isODbLSyntheticPlaceID,
+	ODBL_SYNTHETIC_ID_RANGES,
+	WOF_ID_CEILING,
+} from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { tryParsingJSON } from "@mailwoman/core/values/json"
 import { foldKeyText } from "@mailwoman/corpus/utils/address-key"
 import { LicensePolicy, licenseVerdict } from "@mailwoman/license/policy"
-import { addressPostcodeKey } from "@mailwoman/resolver-wof-sqlite/address/keys/postcode"
 import { candidateQueryKeyFold } from "@mailwoman/resolver-wof-sqlite/candidate/key-fold"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street/locale"
@@ -32,6 +34,12 @@ import { wofDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
+import {
+	postcodeComparisonCore,
+	normalizeAddressRegisterPostcodeScope,
+	resolveAddressRegisterCountry,
+	stripCountryPostcodePrefix,
+} from "#tools/eval-harness/correction/adjudicate/register/postcode"
 import type { ExpectedComponents } from "#tools/eval-harness/correction/schema"
 
 /**
@@ -210,62 +218,9 @@ export function canonicalAddressRegisterRecordID(
 	return `${sourceName}:${sourceRecordID}`
 }
 
-/**
- * Resolves the installed address-register country code for an ISO-2 country or French overseas territory.
- */
-export function resolveAddressRegisterCountry(country: string): string {
-	const upper = country.trim().toUpperCase()
-
-	if (!upper.length) return "ZZ"
-
-	if (isFrenchOverseasTerritory(upper)) return "FR"
-
-	return upper
-}
-
-const SINGLE_LETTER_UPU_PREFIX: Readonly<Record<string, string>> = {
-	AT: "A",
-	BE: "B",
-	CH: "CH",
-	DE: "D",
-	DK: "DK",
-	ES: "E",
-	FI: "FI",
-	FR: "F",
-	IT: "I",
-	LU: "L",
-	NL: "NL",
-	NO: "N",
-	PL: "PL",
-	PT: "P",
-	SE: "S",
-}
-
-/**
- * Strips one standard UPU country courtesy prefix (`L-1717`, `F-75008`, `AT-1010`)
- * before delegating to {@link addressPostcodeKey}.
- */
-export function normalizeAddressRegisterPostcodeScope(country: string, postcode: string): string {
-	const registerCountry = resolveAddressRegisterCountry(country)
-	let compact = postcode.trim().toUpperCase().replaceAll(/\s+/gu, "")
-
-	if (!compact.length) return ""
-
-	const isoPrefix = `${registerCountry}-`
-	const upuLetter = SINGLE_LETTER_UPU_PREFIX[registerCountry]
-
-	if (compact.startsWith(isoPrefix) && /^\d/u.test(compact.slice(isoPrefix.length))) {
-		compact = compact.slice(isoPrefix.length)
-	} else if (
-		upuLetter != null &&
-		compact.startsWith(`${upuLetter}-`) &&
-		/^\d/u.test(compact.slice(upuLetter.length + 1))
-	) {
-		compact = compact.slice(upuLetter.length + 1)
-	}
-
-	return addressPostcodeKey(registerCountry, compact) || foldKeyText(compact).replaceAll(" ", "")
-}
+const ODBL_SQL_EXCLUSION_CLAUSE = ODBL_SYNTHETIC_ID_RANGES.map(
+	(range) => `NOT (c.spr_id >= ${range.base} AND c.spr_id < ${range.end})`
+).join(" AND ")
 
 /**
  * Reads one string or string-array entry from {@link ExpectedComponents}, returning `null` when absent.
@@ -335,6 +290,7 @@ export class BlindedRegisterLookup {
 	readonly #candidateDB: DatabaseClient<CandidateDatabase> | null
 	readonly #foldCandidateKey: ((key: ReturnType<typeof normalizeLocalityForKey>) => string) | null
 	readonly #countryIDByCode: Map<string, number>
+	readonly #postalcodePlacetypeID: number | null
 	readonly #maxAddressCandidates: number
 	readonly #maxWOFCandidates: number
 
@@ -348,6 +304,7 @@ export class BlindedRegisterLookup {
 		this.#candidateDB = params.candidateDB
 		this.#foldCandidateKey = params.candidateDB ? candidateQueryKeyFold(params.candidateDB) : null
 		this.#countryIDByCode = new Map()
+		this.#postalcodePlacetypeID = null
 		this.#maxAddressCandidates = params.maxAddressCandidates
 		this.#maxWOFCandidates = params.maxWOFCandidates
 
@@ -360,6 +317,12 @@ export class BlindedRegisterLookup {
 			for (const row of rows) {
 				this.#countryIDByCode.set(String(row.code ?? "").toUpperCase(), Number(row.id))
 			}
+
+			const placetypeRow = this.#candidateDB
+				.prepare("SELECT id FROM placetype_codes WHERE placetype = 'postalcode' LIMIT 1")
+				.get() as { id: number } | undefined
+
+			this.#postalcodePlacetypeID = placetypeRow != null ? Number(placetypeRow.id) : null
 		}
 	}
 
@@ -533,9 +496,7 @@ export class BlindedRegisterLookup {
 		const streetKey = rawStreet ? normalizeStreetForKeyLocale(rawStreet, locale) || foldKeyText(rawStreet) : ""
 		const numberKey = rawNumber ? normalizeHouseNumberForKey(rawNumber, locale) || rawNumber.trim() : ""
 
-		const postcodeScope = rawPostcode
-			? addressPostcodeKey(registerCountry, rawPostcode) || foldKeyText(rawPostcode).replaceAll(" ", "")
-			: ""
+		const postcodeScope = rawPostcode ? normalizeAddressRegisterPostcodeScope(registerCountry, rawPostcode) : ""
 
 		const localityScope = rawLocality ? normalizeLocalityForKey(rawLocality) || foldKeyText(rawLocality) : ""
 
@@ -740,6 +701,108 @@ export class BlindedRegisterLookup {
 		}
 
 		return candidates
+	}
+
+	#collectZeroODbLPlaceSprIDs(countryID: number, term: string): Set<number> {
+		const ids = new Set<number>()
+
+		if (this.#candidateDB == null) return ids
+
+		const normalizedLocality = normalizeLocalityForKey(term)
+		const foldedLocality = this.#foldCandidateKey ? this.#foldCandidateKey(normalizedLocality) : normalizedLocality
+		const rawKeys = new Set<string>([foldedLocality, foldKeyText(term), term.trim().toLowerCase()])
+
+		const excludePostalClause =
+			this.#postalcodePlacetypeID != null ? ` AND c.placetype_id != ${this.#postalcodePlacetypeID}` : ""
+
+		const stmt = this.#candidateDB.prepare(
+			"SELECT DISTINCT c.spr_id FROM candidate c " +
+				`WHERE c.name_key = ? AND c.country_id = ? AND c.spr_id > 0 AND ${ODBL_SQL_EXCLUSION_CLAUSE}${excludePostalClause} LIMIT 50`
+		)
+
+		for (const key of rawKeys) {
+			if (!key.length) continue
+
+			const rows = stmt.all(key, countryID) as Array<{ spr_id: number }>
+
+			for (const row of rows) {
+				const sprID = Number(row.spr_id)
+
+				if (sprID > 0 && !isODbLSyntheticPlaceID(sprID)) {
+					ids.add(sprID)
+				}
+			}
+		}
+
+		return ids
+	}
+
+	/**
+	 * Reports whether `leftName` and `rightName` share a zero-ODbL `spr_id` in `candidate.db`.
+	 *
+	 * Shared IDs identify attested alternate names and bilingual exonyms for the same place.
+	 */
+	areZeroODbLPlaceAliases(country: string, leftName: string, rightName: string): boolean {
+		if (this.#candidateDB == null) return false
+
+		const upperCountry = country.trim().toUpperCase()
+		const countryID = this.#countryIDByCode.get(upperCountry)
+
+		if (countryID == null) return false
+
+		const leftIDs = this.#collectZeroODbLPlaceSprIDs(countryID, leftName)
+
+		if (!leftIDs.size) return false
+
+		const rightIDs = this.#collectZeroODbLPlaceSprIDs(countryID, rightName)
+
+		for (const id of leftIDs) {
+			if (rightIDs.has(id)) return true
+		}
+
+		return false
+	}
+
+	/**
+	 * Reports whether `postcode` exists as a zero-ODbL `postalcode` row in `candidate.db`.
+	 *
+	 * Strips leading UPU country prefixes and checks upstream WOF, GeoNames, and national extracts.
+	 */
+	hasZeroODbLPostcode(country: string, postcode: string): boolean {
+		if (this.#candidateDB == null || this.#postalcodePlacetypeID == null) return false
+
+		const upperCountry = country.trim().toUpperCase()
+		const countryID = this.#countryIDByCode.get(upperCountry)
+
+		if (countryID == null) return false
+
+		const registerCountry = resolveAddressRegisterCountry(upperCountry)
+		const stripped = stripCountryPostcodePrefix(registerCountry, postcode)
+		const scope = normalizeAddressRegisterPostcodeScope(registerCountry, postcode)
+		const compact = postcodeComparisonCore(registerCountry, postcode)
+
+		const probeKeys = new Set<string>(
+			[stripped, scope, compact, postcode.trim()]
+				.map((value) => value.toLowerCase())
+				.filter((value) => value.length > 0)
+		)
+
+		if (!probeKeys.size) return false
+
+		const stmt = this.#candidateDB.prepare(
+			"SELECT c.spr_id FROM candidate c " +
+				`WHERE c.placetype_id = ? AND c.country_id = ? AND c.name_key = ? AND c.spr_id > 0 AND ${ODBL_SQL_EXCLUSION_CLAUSE} LIMIT 5`
+		)
+
+		for (const key of probeKeys) {
+			const rows = stmt.all(this.#postalcodePlacetypeID, countryID, key) as Array<{ spr_id: number }>
+
+			if (rows.some((row) => Number(row.spr_id) > 0 && !isODbLSyntheticPlaceID(Number(row.spr_id)))) {
+				return true
+			}
+		}
+
+		return false
 	}
 
 	#lookupWOFCandidates(
