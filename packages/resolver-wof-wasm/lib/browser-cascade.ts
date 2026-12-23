@@ -39,6 +39,34 @@ export interface MailwomanLookupLike {
 		 * never a hard filter, with population-first order when absent.
 		 */
 		bias?: Array<{ lat: number; lon: number; weight?: number }>
+		/**
+		 * Restricts matches to primary names only.
+		 */
+		primaryOnly?: boolean
+		/**
+		 * Skips typo-fuzzy fallback when exact and structured retries miss.
+		 */
+		exactOnly?: boolean
+		/**
+		 * Alias name roles excluded from matches.
+		 */
+		excludeNameRoles?: readonly string[]
+		/**
+		 * Restricts matches to rows whose recorded `name_script` equals this ISO 15924 code.
+		 */
+		script?: string
+		/**
+		 * Restricts matches to descendants of this WOF place id.
+		 */
+		parentID?: number
+		/**
+		 * Resolved parent place id providing dependent-locality and containment context.
+		 */
+		parentQualifierID?: number
+		/**
+		 * Parsed region qualifier name for locality containment and retry verification.
+		 */
+		regionQualifier?: string
 	}) => Promise<
 		Array<{
 			id: number
@@ -190,6 +218,12 @@ export class CandidateResolverBackend implements ResolverBackend {
 				postcode: query.postcode,
 				limit: query.limit,
 				bias: query.bias,
+				...(query.primaryOnly ? { primaryOnly: true } : {}),
+				...(query.exactOnly ? { exactOnly: true } : {}),
+				...(query.excludeNameRoles?.length ? { excludeNameRoles: query.excludeNameRoles } : {}),
+				...(query.script ? { script: query.script } : {}),
+				...(typeof query.parentQualifierID === "number" ? { parentQualifierID: query.parentQualifierID } : {}),
+				...(query.regionQualifier ? { regionQualifier: query.regionQualifier } : {}),
 			})
 
 		let hits = await lookup(query.placetype)

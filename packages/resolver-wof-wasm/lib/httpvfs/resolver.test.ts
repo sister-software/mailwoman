@@ -203,4 +203,148 @@ describe("browser/Worker WOFCandidateTableLookup key folds, del1, and skeleton p
 		expect(kasumi[0]?.name).toBe("霞が関")
 		expect(kasumi[0]?.exactMatch).toBe(false)
 	})
+
+	test("handles bilingual slash probes, German disambiguators, and scoped IN retries identically to Node", async () => {
+		const db = trackDatabase(DatabaseClient.temp<CandidateDatabase>())
+
+		db.exec(`
+			CREATE TABLE country_codes (id INTEGER PRIMARY KEY, code TEXT);
+			INSERT INTO country_codes VALUES (1, 'ES'), (2, 'DE'), (3, 'IN');
+			CREATE TABLE placetype_codes (id INTEGER PRIMARY KEY, placetype TEXT);
+			INSERT INTO placetype_codes VALUES (1, 'locality'), (2, 'region'), (3, 'county'), (4, 'neighbourhood'), (5, 'localadmin');
+			CREATE TABLE candidate (
+				name_key TEXT NOT NULL, country_id INTEGER NOT NULL, region_id INTEGER NOT NULL,
+				placetype_id INTEGER NOT NULL, neg_rank REAL NOT NULL, spr_id INTEGER NOT NULL,
+				name TEXT, latitude REAL, longitude REAL, min_lat REAL, min_lon REAL, max_lat REAL, max_lon REAL,
+				population INTEGER, is_primary INTEGER, name_role TEXT,
+				PRIMARY KEY (name_key, country_id, region_id, placetype_id, neg_rank, spr_id)
+			) WITHOUT ROWID;
+			CREATE TABLE candidate_ancestor (
+				spr_id INTEGER NOT NULL, depth INTEGER NOT NULL, parent_spr_id INTEGER NOT NULL,
+				parent_placetype_id INTEGER NOT NULL, parent_name TEXT NOT NULL, parent_name_key TEXT NOT NULL,
+				PRIMARY KEY (spr_id, depth)
+			);
+		`)
+
+		const insert = db.prepare(
+			"INSERT INTO candidate (name_key, country_id, region_id, placetype_id, neg_rank, spr_id, name, latitude, longitude, population, is_primary, name_role) " +
+				"VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)"
+		)
+
+		const insertAnc = db.prepare(
+			"INSERT INTO candidate_ancestor (spr_id, depth, parent_spr_id, parent_placetype_id, parent_name, parent_name_key) VALUES (?, ?, ?, ?, ?, ?)"
+		)
+
+		// ES: Navarra (85682795) and Gipuzkoa (85682741)
+		insert.run("navarra", 1, 85_682_795, 2, -5.8, 85_682_795, "Navarre", 42.72, -1.71, 659_155, 0)
+		insert.run("valle de egues", 1, 85_682_795, 1, -4.17, 101_850_485, "Sarriguren", 42.81, -1.6, 14_779, 0)
+		insert.run("eguesibar", 1, 85_682_795, 1, -4.17, 101_850_485, "Sarriguren", 42.81, -1.6, 14_779, 0)
+		insert.run("mutiloa", 1, 85_682_741, 1, -2.19, 1_310_630_579, "Mutiloa", 43.02, -2.27, 154, 1)
+		insertAnc.run(101_850_485, 1, 85_682_795, 2, "Navarre", "navarre")
+		insertAnc.run(1_310_630_579, 1, 85_682_741, 2, "Gipuzkoa", "gipuzkoa")
+		insertAnc.run(404_339_489, 1, 85_682_795, 2, "Navarre", "navarre")
+
+		// DE: Saxony (85682523) and NRW (85682513)
+		insert.run("sachsen", 2, 85_682_523, 2, -6.6, 85_682_523, "Saxony", 51, 13.3, 4_000_000, 0)
+		insert.run("chemnitz", 2, 85_682_523, 1, -5.39, 101_748_601, "Chemnitz", 50.83, 12.92, 246_334, 1)
+		insert.run("borna", 2, 85_682_523, 1, -4.28, 101_841_305, "Borna", 51.12, 12.5, 19_118, 1)
+		insert.run("borna", 2, 85_682_523, 4, 0, 85_899_025, "Borna", 51.12, 12.51, 0, 1)
+		insert.run("leipzig", 2, 85_682_523, 3, -5.77, 102_064_227, "Leipzig", 51.2, 12.6, 601_866, 1)
+		insert.run("bernsdorf", 2, 85_682_523, 1, -3.81, 101_822_143, "Bernsdorf", 51.38, 14.07, 6422, 1)
+		insert.run("bernsdorf", 2, 85_682_523, 1, -3.34, 101_874_363, "Bernsdorf", 50.77, 12.66, 2208, 1)
+
+		insert.run(
+			"hohenstein-ernstthal",
+			2,
+			85_682_523,
+			1,
+			-4.16,
+			101_874_999,
+			"Hohenstein-Ernstthal",
+			50.8,
+			12.71,
+			14_500,
+			1
+		)
+
+		insert.run("lichtenau", 2, 85_682_513, 1, -4.02, 101_808_939, "Lichtenau", 51.62, 8.9, 10_570, 1)
+		insert.run("lichtenau", 2, 85_682_523, 1, -3.85, 101_823_437, "Lichtenau", 50.91, 12.96, 7076, 1)
+		insertAnc.run(101_841_305, 1, 102_064_227, 3, "Leipzig", "leipzig")
+		insertAnc.run(101_841_305, 2, 85_682_523, 2, "Saxony", "saxony")
+
+		// IN: Haryana (85672133), Tamil Nadu (85672245)
+		insert.run("palwal", 3, 85_672_133, 1, -5.6, 890_501_451, "Palwal", 28.14, 77.33, 404_136, 1)
+		insert.run("tirunelveli", 3, 85_672_245, 1, -5.61, 102_028_433, "Tirunelveli", 8.71, 77.75, 411_831, 1)
+		insertAnc.run(890_501_451, 1, 85_672_133, 2, "Haryana", "haryana")
+		insertAnc.run(102_028_433, 1, 85_672_245, 2, "Tamil Nadu", "tamil nadu")
+
+		const lk = new WOFCandidateTableLookup(stubRangeDatabase(db))
+
+		const egues = await lk.findPlace({
+			text: "Valle de Egüés / Eguesibar",
+			placetype: "locality",
+			country: "ES",
+			parentID: 85_682_795,
+		})
+
+		expect(egues[0]?.id).toBe(101_850_485)
+
+		await expect(
+			lk.findPlace({
+				text: "Valle de Egüés / Eguesibar",
+				placetype: "locality",
+				country: "ES",
+				parentID: 85_682_795,
+				primaryOnly: true,
+			})
+		).resolves.toHaveLength(0)
+
+		await expect(
+			lk.findPlace({
+				text: "Mutilva / Mutiloa",
+				placetype: "locality",
+				country: "ES",
+				parentID: 85_682_795,
+			})
+		).resolves.toHaveLength(0)
+
+		const borna = await lk.findPlace({ text: "Borna b Leipzig", placetype: "locality", country: "DE" })
+		expect(borna[0]?.id).toBe(101_841_305)
+
+		const bernsdorf = await lk.findPlace({
+			text: "Bernsdorf b Hohenstein-Ernstthal",
+			placetype: "locality",
+			country: "DE",
+		})
+
+		expect(bernsdorf[0]?.id).toBe(101_874_363)
+
+		const lichtenau = await lk.findPlace({
+			text: "Lichtenau b Chemnitz, Sachs",
+			placetype: "locality",
+			country: "DE",
+		})
+
+		expect(lichtenau[0]?.id).toBe(101_823_437)
+
+		await expect(lk.findPlace({ text: "Palwal H O", placetype: "locality", country: "IN" })).resolves.toHaveLength(0)
+
+		const palwal = await lk.findPlace({
+			text: "Palwal H O",
+			placetype: "locality",
+			country: "IN",
+			parentQualifierID: 890_501_451,
+		})
+
+		expect(palwal[0]?.id).toBe(890_501_451)
+
+		const tirunelveli = await lk.findPlace({
+			text: "Tirunelveli Junction",
+			placetype: "locality",
+			country: "IN",
+			parentQualifierID: 102_028_433,
+		})
+
+		expect(tirunelveli[0]?.id).toBe(102_028_433)
+	})
 })

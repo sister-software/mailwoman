@@ -22,6 +22,30 @@ export function wordFuzzySimilarity(a: string, b: string): number {
 }
 
 /**
+ * Counts space-separated words in a folded name key.
+ */
+export function wordCount(key: string): number {
+	return key ? key.split(" ").length : 0
+}
+
+/**
+ * Builds an FTS5 trigram `OR` query string for `s`.
+ */
+export function ftsTrigramQuery(s: string): string {
+	const grams = new Set<string>()
+
+	for (let i = 0; i + 3 <= s.length; i++) {
+		const g = s.slice(i, i + 3)
+
+		if (/^[\p{L}\p{N} ]{3}$/u.test(g)) {
+			grams.add(g)
+		}
+	}
+
+	return [...grams].map((g) => `"${g}"`).join(" OR ")
+}
+
+/**
  * Probes `candidate_del1` in one sorted `del_key IN (...)` batch and returns verified
  * 1-edit `name_key` candidates, ranked by edit and weighted similarity when capped.
  */
