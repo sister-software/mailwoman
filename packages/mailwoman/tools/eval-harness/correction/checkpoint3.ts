@@ -371,7 +371,8 @@ export function clopperPearsonUpperBound(k: number, n: number, alpha = 0.05): nu
 /**
  * Reports whether an evaluation case is eligible for automatic `FIX` recall grading.
  *
- * Excludes transliterated, colloquial, ambiguous, clean, and uncovered-register rows.
+ * Excludes transliterated, colloquial, ambiguous, clean, zero-change, null-target
+ * conflict, and unverified or uncovered-register rows.
  */
 export function isCheckpoint3FixEligible(item: CorrectionEvalCase, truth: HeadroomCaseTruth): boolean {
 	if (item.expectAbstain) return false
@@ -386,14 +387,25 @@ export function isCheckpoint3FixEligible(item: CorrectionEvalCase, truth: Headro
 		return false
 	}
 
-	const hasRepairChange = item.acceptableFieldChanges.some(
-		(change) =>
-			change.kind === FieldChangeKind.PostcodeRepair ||
-			change.kind === FieldChangeKind.LocalityRepair ||
-			change.kind === FieldChangeKind.CanonicalRewrite
-	)
+	const hasConcreteRepairTarget = item.acceptableFieldChanges.some((change) => {
+		if (
+			change.kind !== FieldChangeKind.PostcodeRepair &&
+			change.kind !== FieldChangeKind.LocalityRepair &&
+			change.kind !== FieldChangeKind.CanonicalRewrite
+		) {
+			return false
+		}
 
-	if (item.category !== CorrectionCategory.MixedError && !hasRepairChange) {
+		const target = change.to?.trim() ?? ""
+
+		if (!target) return false
+
+		const source = change.from?.trim() ?? ""
+
+		return !source || source.toLowerCase() !== target.toLowerCase()
+	})
+
+	if (!hasConcreteRepairTarget) {
 		return false
 	}
 
@@ -403,7 +415,7 @@ export function isCheckpoint3FixEligible(item: CorrectionEvalCase, truth: Headro
 		hasExpectedComponentValue(item.expectedComponents, "house_number")
 
 	if (isStreetPremise) {
-		return truth.allowedAddressLayerInstalled === true && truth.nearbyAddressRecordFound !== false
+		return truth.allowedAddressLayerInstalled === true && truth.nearbyAddressRecordFound === true
 	}
 
 	if (item.acceptableRecordIDs.length) {
@@ -412,7 +424,10 @@ export function isCheckpoint3FixEligible(item: CorrectionEvalCase, truth: Headro
 			: item.atlas_searchable === AtlasSearchableStatus.Searchable
 	}
 
-	return truth.expectedScopeInCandidateDB !== false && item.atlas_searchable !== AtlasSearchableStatus.Absent
+	return (
+		truth.expectedScopeInCandidateDB === true ||
+		(truth.expectedScopeInCandidateDB !== false && item.atlas_searchable === AtlasSearchableStatus.Searchable)
+	)
 }
 
 /**

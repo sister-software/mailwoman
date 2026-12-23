@@ -691,6 +691,50 @@ describe("correction/checkpoint3 confirmation evaluator", () => {
 
 		expect(isCheckpoint3FixEligible(makeEvalCase({}), { ...coveredTruth, nearbyAddressRecordFound: false })).toBe(false)
 
+		// Unverified nearbyAddressRecordFound: null is never FIX-eligible.
+		expect(isCheckpoint3FixEligible(makeEvalCase({}), { ...coveredTruth, nearbyAddressRecordFound: null })).toBe(false)
+
+		// Zero-change rows (`mx-us-order-*` and clean `messy-streets` with empty acceptableFieldChanges) are excluded.
+		expect(
+			isCheckpoint3FixEligible(
+				makeEvalCase({
+					caseID: "structure-heldout-v2:mx-us-order-14",
+					source: "structure-heldout-v2",
+					input: "1 CALLE BOSQUE DEL REY, Huixquilucan 52784",
+					country: "MX",
+					acceptableFieldChanges: [],
+				}),
+				coveredTruth
+			)
+		).toBe(false)
+
+		expect(
+			isCheckpoint3FixEligible(
+				makeEvalCase({
+					caseID: "messy-streets:2214656",
+					source: "messy-streets",
+					acceptableFieldChanges: [],
+					expectedComponents: null,
+				}),
+				coveredTruth
+			)
+		).toBe(false)
+
+		// Contradictory postcode-city conflicts with null target values are excluded.
+		expect(
+			isCheckpoint3FixEligible(
+				makeEvalCase({
+					caseID: "falsehoods-postcode-city-conflicts:15",
+					source: "falsehoods-postcode-city-conflicts",
+					input: "EH1 1AA London",
+					country: "GB",
+					expectedComponents: { locality: "London", postcode: "EH1 1AA" },
+					acceptableFieldChanges: [{ field: "postcode", from: null, to: null, kind: FieldChangeKind.PostcodeRepair }],
+				}),
+				coveredTruth
+			)
+		).toBe(false)
+
 		expect(isCheckpoint3FixEligible(makeEvalCase({ category: CorrectionCategory.Transliterated }), coveredTruth)).toBe(
 			false
 		)

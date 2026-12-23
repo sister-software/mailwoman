@@ -15,7 +15,7 @@ import type {
 	AddressStreetHit,
 } from "#address/keys/lookup"
 import type { StreetAggregateRow } from "#address/keys/lookup/recovery"
-import { postcodeEdit1Candidates } from "#address/keys/postcode"
+import { addressPostcodeKey, postcodeEdit1Candidates } from "#address/keys/postcode"
 import {
 	normalizeLocalityForKey,
 	splitStreetEdgeDirectionals,
@@ -530,6 +530,27 @@ export async function probeCorroboratedEdit1Postcode(
 
 	if (!rows.length) return { status: "miss" }
 
+	// When the caller's written postcode already holds rows in `key_postcode`, treat a 1-edit
+	// neighbor hit as an unfollowed postcode disagreement rather than an automatic edit-1 typo
+	// recovery so valid neighboring postal codes (such as VT `05827` vs `05826`) require CONFIRM.
+	const writtenPostcodeKey = addressPostcodeKey(country, rawPostcode)
+	let postcodeMatch: AddressKeyAnswer["postcodeMatch"] = "edit1"
+
+	if (writtenPostcodeKey && writtenPostcodeKey !== firstMatch.scope) {
+		if (budget?.stopIfReadIncomplete(deniedBefore)) return { status: "truncated" }
+
+		const writtenRows = await runner.query<{ hit: number }>(
+			"SELECT 1 AS hit FROM key_postcode WHERE scope = ? LIMIT 1",
+			[writtenPostcodeKey]
+		)
+
+		if (budget && budget.deniedReads > deniedBefore) return { status: "truncated" }
+
+		if (writtenRows.length) {
+			postcodeMatch = "unfollowed"
+		}
+	}
+
 	return {
 		status: "hit",
 		answer: {
@@ -540,7 +561,7 @@ export async function probeCorroboratedEdit1Postcode(
 			numberMatch: firstMatch.numberMatch,
 			matchedStreet: firstMatch.street,
 			streetMatch: firstMatch.streetMatch,
-			postcodeMatch: "edit1",
+			postcodeMatch,
 		},
 	}
 }

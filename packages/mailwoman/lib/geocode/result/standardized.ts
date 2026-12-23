@@ -17,24 +17,18 @@ import {
 	type FieldProvenanceKind,
 	type FormattingChange,
 	type GeocodeResult,
-	isOpenStreetMapSource,
 	StandardizationAction,
 	type StandardizationBasis,
 	type StandardizedAddressProjection,
 	type StandardizedProjectionIssue,
-	type StandardizedRecordSource,
 } from "@mailwoman/core/geocode"
 import type { AddressPointRecord, WorkBudgetTracker } from "@mailwoman/core/resolver"
-import { LicenseObligation, summarizeLicense } from "@mailwoman/license/obligations"
 import { assertOSMStandardizationAccepted } from "@mailwoman/license/refusals"
 
-import {
-	type CorrectionStamp,
-	deriveComponentMatchGrades,
-	diffStandardizedFields,
-} from "#geocode/result/standardized/grades"
+import { deriveComponentMatchGrades, diffStandardizedFields } from "#geocode/result/standardized/grades"
 import {
 	type AddressPointMetadataView,
+	hasStatedPostcodeConflict,
 	isEvidencedLocalityTypo,
 	isEvidencedStreetRecovery,
 	localityMatchesRecordNames,
@@ -42,8 +36,16 @@ import {
 	runStandardization,
 } from "#geocode/result/standardized/matching"
 import {
+	canPromoteAdminConfirmToFix,
+	hasDisallowedOSMBacking,
+	isBareVenueResult,
+	resolveBackingEvidence,
+	selectConfirmReason,
+} from "#geocode/result/standardized/promotion"
+import {
 	buildDisputedCoordinateProjection,
 	buildIncompleteBudgetProjection,
+	buildNonMutatingConfirmProjection,
 	buildRankerVetoedProjection,
 	buildStandardizedSuggestions,
 	buildUnfollowedPostcodeProjection,
@@ -97,39 +99,6 @@ const STREET_SUBPART_TAGS: ReadonlySet<ComponentTag> = new Set([
 	"street_prefix_particle",
 	"street_suffix",
 ])
-
-function fallbackLicenseForSource(source: string): string {
-	const lowered = source.trim().toLowerCase()
-
-	if (isOpenStreetMapSource(lowered)) return "ODbL-1.0"
-
-	if (lowered === "usgov-nad") return "LicenseRef-USGov-Public-Domain"
-
-	if (lowered.startsWith("ban:")) return "etalab-2.0"
-
-	if (lowered.startsWith("overture:")) return "CDLA-Permissive-2.0"
-
-	if (lowered === "whosonfirst") return "CC0-1.0"
-
-	return "LicenseRef-Unknown"
-}
-
-function resolveLicenseAndObligations(
-	source: string,
-	recordedLicense: string | null | undefined
-): { license: string; obligations: LicenseObligation[]; usesShareAlike: boolean } {
-	const license = recordedLicense?.trim() || fallbackLicenseForSource(source)
-	const summary = summarizeLicense(license)
-	const obligations = [...summary.obligations]
-
-	if (isOpenStreetMapSource(source) && !obligations.includes(LicenseObligation.ShareAlike)) {
-		obligations.push(LicenseObligation.ShareAlike)
-	}
-
-	const usesShareAlike = isOpenStreetMapSource(source) || obligations.includes(LicenseObligation.ShareAlike)
-
-	return { license, obligations, usesShareAlike }
-}
 
 function extractAddressPointMetadata(tree: AddressTree): AddressPointMetadataView | null {
 	for (const node of walkNodes(tree.roots)) {
@@ -225,99 +194,6 @@ function buildInputOnlyProjection(
 	}
 }
 
-function hasDisallowedOSMBacking(result: GeocodeResult, apRecord: AddressPointRecord | null): boolean {
-	if (apRecord) {
-		const { usesShareAlike } = resolveLicenseAndObligations(apRecord.source, apRecord.license)
-
-		if (usesShareAlike) return true
-	}
-
-	if (isOpenStreetMapSource(result.coordinate_source?.source)) return true
-
-	if (result.entity) {
-		const entityUsesOSM =
-			isOpenStreetMapSource(result.entity.source) ||
-			Boolean(result.entity.obligations?.includes(LicenseObligation.ShareAlike))
-
-		if (entityUsesOSM) return true
-	}
-
-	return false
-}
-
-interface ResolvedBackingEvidence {
-	basis: StandardizationBasis
-	recordSource: StandardizedRecordSource
-	correctionStamp: CorrectionStamp
-}
-
-function resolveBackingEvidence(
-	result: GeocodeResult,
-	apMeta: AddressPointMetadataView | null,
-	apRecord: AddressPointRecord | null
-): ResolvedBackingEvidence {
-	if (result.resolution_tier === "address_point" && apRecord) {
-		const { license, obligations } = resolveLicenseAndObligations(apRecord.source, apRecord.license)
-
-		const recordSource: StandardizedRecordSource = {
-			source: apRecord.source,
-			license,
-			obligations,
-			authority: apRecord.authority,
-			release: result.coordinate_source?.release ?? null,
-			source_record_id: apRecord.sourceRecordID || null,
-			admin_code: apRecord.adminCode,
-			...(apRecord.externalIDs ? { external_ids: { ...apRecord.externalIDs } } : {}),
-			...(apRecord.status != null || apMeta?.matched_status != null
-				? { status: apRecord.status ?? apMeta?.matched_status ?? null }
-				: {}),
-			...(apRecord.supersededBy != null || apMeta?.current_street != null
-				? { superseded_by: apRecord.supersededBy ?? apMeta?.current_street ?? null }
-				: {}),
-		}
-
-		return {
-			basis: "address_point",
-			recordSource,
-			correctionStamp: {
-				source: apRecord.source,
-				license,
-				obligations,
-				sourceRecordID: apRecord.sourceRecordID || null,
-			},
-		}
-	}
-
-	if (
-		result.resolution_tier === "street" ||
-		result.resolution_tier === "interpolated" ||
-		result.resolution_tier === "intersection"
-	) {
-		const src = result.coordinate_source?.source ?? "address-layer"
-		const { license, obligations } = resolveLicenseAndObligations(src, null)
-
-		return {
-			basis: "street",
-			recordSource: {
-				source: src,
-				license,
-				obligations,
-				release: result.coordinate_source?.release ?? null,
-			},
-			correctionStamp: { source: src, license, obligations, sourceRecordID: null },
-		}
-	}
-
-	const src = "whosonfirst"
-	const { license, obligations } = resolveLicenseAndObligations(src, "CC0-1.0")
-
-	return {
-		basis: "admin",
-		recordSource: { source: src, license, obligations, release: null },
-		correctionStamp: { source: src, license, obligations, sourceRecordID: null },
-	}
-}
-
 interface CanonicalEvidenceState {
 	canonicalDict: ComponentDict
 	projectionIssues: StandardizedProjectionIssue[]
@@ -336,8 +212,21 @@ function applyBackingEvidence(params: {
 	sourceTextDisagreement: boolean
 	disputed: boolean
 	country: string
+	rankerDecision?: StandardizedRankerDecision | null
 }): CanonicalEvidenceState {
-	const { result, tree, inputDict, basis, apMeta, apRecord, sourceTextDisagreement, disputed, country } = params
+	const {
+		result,
+		tree,
+		inputDict,
+		basis,
+		apMeta,
+		apRecord,
+		sourceTextDisagreement,
+		disputed,
+		country,
+		rankerDecision,
+	} = params
+
 	const canonicalDict: ComponentDict = { ...inputDict }
 	const projectionIssues: StandardizedProjectionIssue[] = []
 	let houseNumberBaseFallback = false
@@ -440,7 +329,20 @@ function applyBackingEvidence(params: {
 			(entry) => entry.tag === "locality" && entry.in_winner_lineage !== false && entry.name.trim()
 		)
 
-		if (resolvedLocality && inputDict.locality && localityWasRecoveredByFuzzy(tree, result)) {
+		const rankerAdmittedResolvedLocality =
+			basis === "admin" &&
+			resolvedLocality?.placeID != null &&
+			rankerDecision != null &&
+			rankerDecision.winnerBlocked !== true &&
+			rankerDecision.result.action === "FIX" &&
+			rankerDecision.result.winner != null &&
+			rankerDecision.candidates[rankerDecision.result.winner.index]?.id === resolvedLocality.placeID
+
+		if (
+			resolvedLocality &&
+			inputDict.locality &&
+			(localityWasRecoveredByFuzzy(tree, result) || rankerAdmittedResolvedLocality)
+		) {
 			canonicalDict.locality = resolvedLocality.name.trim()
 		}
 	}
@@ -483,6 +385,14 @@ export function buildStandardizedProjection(
 		})
 	}
 
+	// Exclude bare venue hits (zero caller geographic qualifiers) from admin enrichment FIX and promotion.
+	if (isBareVenueResult(result)) {
+		return buildInputOnlyProjection(result, "", requestedStandard, [], {
+			allowOSM: allowOSMStandardization,
+			rankerDecision,
+		})
+	}
+
 	const apMeta = result.resolution_tier === "address_point" ? extractAddressPointMetadata(tree) : null
 	const apRecord = apMeta?.record ?? null
 
@@ -519,6 +429,7 @@ export function buildStandardizedProjection(
 			sourceTextDisagreement,
 			disputed,
 			country,
+			rankerDecision,
 		})
 
 	const stdInput = runStandardization(inputDict, country, requestedStandard)
@@ -577,7 +488,7 @@ export function buildStandardizedProjection(
 		}
 
 		if (corr.field === "postcode") {
-			return apMeta?.postcode_match !== "edit1"
+			return apMeta?.postcode_match !== "edit1" || hasStatedPostcodeConflict(inputDict, apRecord, country, result)
 		}
 
 		if (corr.field === "street") {
@@ -684,11 +595,12 @@ export function buildStandardizedProjection(
 		})
 	}
 
-	// Demote deterministic `FIX` to `CONFIRM` when a candidate-space-matched calibrated ranker refuses `FIX`.
+	// Demote deterministic `FIX` to `CONFIRM` when a candidate-space-matched calibrated ranker
+	// refuses `FIX` or when hard component invariants blocked the ranker's winning candidate.
 	if (
 		deterministicAction === StandardizationAction.Fix &&
 		rankerMatchesCandidateSpace &&
-		rankerDecision.result.action !== "FIX"
+		(rankerDecision.winnerBlocked === true || rankerDecision.result.action !== "FIX")
 	) {
 		return buildRankerVetoedProjection({
 			result,
@@ -711,50 +623,66 @@ export function buildStandardizedProjection(
 		})
 	}
 
-	if (deterministicAction === StandardizationAction.Confirm && budgetTruncated) {
-		projectionIssues.push({
-			code: "incomplete_work_budget",
-			message: "Work budget stopped candidate lookup or recovery before uniqueness was established.",
+	const promotedAdminConfirmToFix = canPromoteAdminConfirmToFix({
+		result,
+		inputDict,
+		basis,
+		country,
+		deterministicAction,
+		budgetTruncated,
+		disputed,
+		sourceTextDisagreement,
+		hasUnfollowedConflict,
+		rankerMatchesCandidateSpace,
+		rankerDecision,
+		recordSource,
+		corrections,
+	})
+
+	if (deterministicAction === StandardizationAction.Confirm && !promotedAdminConfirmToFix) {
+		if (budgetTruncated) {
+			projectionIssues.push({
+				code: "incomplete_work_budget",
+				message: "Work budget stopped candidate lookup or recovery before uniqueness was established.",
+			})
+		}
+
+		const confirmReason = selectConfirmReason({
+			disputed,
+			budgetTruncated,
+			sourceTextDisagreement,
+			unitUnverified,
+			houseNumberBaseFallback,
+			hasUncorroboratedDisagreement,
+		})
+
+		return buildNonMutatingConfirmProjection({
+			result,
+			inputDict,
+			stdInput,
+			stdCanonical,
+			finalFormatted,
+			finalSingleLine,
+			fallbackLabel,
+			basis,
+			country,
+			requestedStandard,
+			allowOSMStandardization,
+			sourceTextDisagreement,
+			disputed,
+			confirmReason,
+			baseProvenance: provenance,
+			componentMatchGrades,
+			recordSource,
+			projectionIssues,
+			rankerDecision,
 		})
 	}
 
-	const confirmReason = disputed
-		? "disputed_source_coordinates"
-		: budgetTruncated
-			? "incomplete_work_budget"
-			: sourceTextDisagreement
-				? "source_text_disagreement"
-				: unitUnverified
-					? "unverified_unit"
-					: houseNumberBaseFallback
-						? "house_number_suffix_unverified"
-						: hasUncorroboratedDisagreement
-							? "uncorroborated_disagreement"
-							: "confirm_candidate"
-
-	const suggestions = buildStandardizedSuggestions({
-		result,
-		action: deterministicAction,
-		inputDict,
-		country,
-		requestedStandard,
-		allowOSM: allowOSMStandardization,
-		rankerDecision,
-		proposed:
-			deterministicAction === StandardizationAction.Confirm
-				? {
-						label: finalSingleLine,
-						formatted: finalFormatted,
-						components: stdCanonical.components,
-						basis,
-						reason: confirmReason,
-						source: recordSource.source,
-					}
-				: null,
-	})
+	const finalAction: StandardizationAction = promotedAdminConfirmToFix ? StandardizationAction.Fix : deterministicAction
 
 	return {
-		action: deterministicAction,
+		action: finalAction,
 		basis,
 		components: stdCanonical.components,
 		formatted: finalFormatted,
@@ -769,7 +697,6 @@ export function buildStandardizedProjection(
 		source_text_disagreement: sourceTextDisagreement,
 		...(disputed ? { disputed: true } : {}),
 		record_source: recordSource,
-		...(suggestions.length ? { suggestions } : {}),
 	}
 }
 

@@ -751,16 +751,16 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 			sourceTextDisagreement: false,
 		}
 
-		const raw = "14 Oak, Redmond, WA 98052"
+		const raw = "14 Oake Street, Redmond, WA 98052"
 
 		const tree: AddressTree = {
 			raw,
 			roots: [
 				{
 					tag: "street",
-					value: "Oak",
+					value: "Oake Street",
 					start: 3,
-					end: 6,
+					end: 14,
 					confidence: 0.98,
 					children: [
 						{
@@ -783,7 +783,7 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 							matched_number: "14",
 							number_match: "written",
 							matched_street: "oak street",
-							street_match: "bare-core",
+							street_match: "fuzzy-edit1",
 							record: oakRecord,
 						},
 					},
@@ -791,8 +791,8 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 				{
 					tag: "locality",
 					value: "Redmond",
-					start: 8,
-					end: 15,
+					start: 16,
+					end: 23,
 					confidence: 0.99,
 					lat: 47.674,
 					lon: -122.1215,
@@ -803,16 +803,16 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 				{
 					tag: "region",
 					value: "WA",
-					start: 17,
-					end: 19,
+					start: 25,
+					end: 27,
 					confidence: 0.99,
 					children: [],
 				},
 				{
 					tag: "postcode",
 					value: "98052",
-					start: 20,
-					end: 25,
+					start: 28,
+					end: 33,
 					confidence: 0.99,
 					children: [],
 				},
@@ -825,7 +825,7 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 			{
 				name: "14 Oak Street",
 				tag: "street",
-				value: "Oak",
+				value: "Oake Street",
 				placetype: "street",
 				lat: 47.674,
 				lon: -122.1215,
@@ -834,17 +834,19 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 				score: 5,
 			},
 			{
-				name: "14 Oak Avenue",
+				name: "14 Oaks Street",
 				tag: "street",
-				value: "Oak",
+				value: "Oake Street",
 				placetype: "street",
 				lat: 47.675,
 				lon: -122.122,
 				countryCode: "US",
-				placeID: "nad:oak-ave",
+				placeID: "nad:oaks-st",
 				score: 4.98,
 			},
 		]
+
+		const vetoTelemetry = createLearnedRoutingTelemetry()
 
 		await finalizeLearned(
 			result,
@@ -859,23 +861,34 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 				includeStandardized: true,
 				postalStandard: "usps-pub28",
 				learnedRankerArtifact: closeMarginArtifact,
+				learnedRoutingTelemetry: vetoTelemetry,
 			}
 		)
 
 		const std = result.standardized!
 
-		// Deterministic bare-core would have emitted FIX.
-		// The ranker vetoes it to CONFIRM and leaves caller fields unchanged.
+		// Deterministic fuzzy-edit1 with explicit thoroughfare class would have emitted FIX.
+		// The ranker vetoes it to CONFIRM, records explicit veto telemetry/diagnostics,
+		// and leaves caller fields intact.
 		expect(std.action).toBe("CONFIRM")
-		expect(std.components.street).toBe("OAK")
+		expect(std.components.street).toBe("OAKE ST")
 		expect(std.corrections).toEqual([])
 		expect(std.issues.some((issue) => issue.code === "vetoed_by_ranker")).toBe(true)
 		expect(std.issues.some((issue) => issue.code === "low_distinguishability_margin")).toBe(true)
+		expect(vetoTelemetry.rankerVetoed).toBe(true)
+		expect(vetoTelemetry.rankerVetoReason).toBe(LearnedRankerDecisionReason.LowDistinguishabilityMargin)
+		expect(vetoTelemetry.rankerVetoCalls).toBe(1)
+
+		expect(result.diagnostics?.ranker_veto).toEqual({
+			vetoed: true,
+			reason: LearnedRankerDecisionReason.LowDistinguishabilityMargin,
+			ranker_action: LearnedRankerAction.Confirm,
+		})
 
 		const labels = std.suggestions?.map((entry) => entry.label) ?? []
 
 		expect(labels).toContain("14 Oak Street")
-		expect(labels).toContain("14 Oak Avenue")
+		expect(labels).toContain("14 Oaks Street")
 		expect(std.suggestions?.[0]?.reason).toBe(LearnedRankerDecisionReason.LowDistinguishabilityMargin)
 	})
 
@@ -1993,5 +2006,187 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 		expect(failedLoadOutcome.retrievedCandidates).toEqual([])
 		expect(failingLoadTelemetry.degradedFromRaBitQError).toBe(true)
 		expect(failingLoadDiagnostics.some((d) => d.code === "rabitq_format_error" && d.degradedToDeterministic)).toBe(true)
+	})
+
+	it("Decision 3A: treats missing corruptionLogits as unavailable and skips exact matches before consulting the corruption head", async () => {
+		// Missing or empty corruptionLogits reports available=false.
+		expect(evaluateCorruptionRouting(null).available).toBe(false)
+		expect(evaluateCorruptionRouting(undefined).available).toBe(false)
+		expect(evaluateCorruptionRouting([]).available).toBe(false)
+		expect(evaluateCorruptionRouting([[]]).available).toBe(false)
+
+		// Missing corruptionLogits with corruptionHeadRouting: true and non-null lat keeps retrieval active.
+		const embedSpy = vi.fn(async () => new Float32Array(16).fill(0.1))
+		const blobSpy = vi.fn(async () => null)
+
+		const nonExactWithLat = makeResult({
+			input: "Redmund, WA",
+			street: null,
+			house_number: null,
+			locality: "Redmund",
+			region: "WA",
+			lat: 47.674,
+			lon: -122.1215,
+			resolution_tier: "admin",
+			matched_key: undefined,
+		})
+
+		const fuzzyTree: AddressTree = {
+			raw: "Redmund, WA",
+			roots: [
+				{
+					tag: "locality",
+					value: "Redmund",
+					start: 0,
+					end: 7,
+					confidence: 0.98,
+					lat: 47.674,
+					lon: -122.1215,
+					placeID: "wof:101729803",
+					children: [],
+					metadata: { resolver_fuzzy_match: true, resolver_name: "Redmond", resolver_country: "US" },
+				},
+			],
+		}
+
+		const missingLogitsOutcome = await runLearnedCorrectionRouting(nonExactWithLat, fuzzyTree, {
+			neuralSpanRetrieval: true,
+			corruptionHeadRouting: true,
+			corruptionLogits: null,
+			spanEmbedRetriever: { embedSpan: embedSpy, loadScopeBlob: blobSpy },
+		})
+
+		expect(missingLogitsOutcome.invoked).toBe(true)
+		expect(missingLogitsOutcome.corruptionVerdict).toBeNull()
+		expect(embedSpy).toHaveBeenCalledTimes(1)
+
+		// Positive error logits never defeat the deterministic exact-match short-circuit.
+		embedSpy.mockClear()
+		blobSpy.mockClear()
+
+		const typoRow = new Array<number>(CORRUPTION_CLASS_NAMES.length).fill(-5)
+		typoRow[4] = 8
+		const exactTelemetry = createLearnedRoutingTelemetry()
+
+		const exactOutcome = await runLearnedCorrectionRouting(makeResult(), makeExactTree(), {
+			learnedRanker: true,
+			neuralSpanRetrieval: true,
+			corruptionHeadRouting: true,
+			learnedRankerArtifact: makeRankerArtifact(),
+			spanEmbedRetriever: { embedSpan: embedSpy, loadScopeBlob: blobSpy },
+			corruptionLogits: [typoRow],
+			telemetry: exactTelemetry,
+		})
+
+		expect(exactOutcome.invoked).toBe(false)
+		expect(exactOutcome.corruptionVerdict).toBeNull()
+		expect(exactTelemetry.exactPathShortCircuited).toBe(true)
+		expect(exactTelemetry.gbdtRankerCalls).toBe(0)
+		expect(exactTelemetry.spanEmbedCalls).toBe(0)
+		expect(embedSpy).not.toHaveBeenCalled()
+		expect(blobSpy).not.toHaveBeenCalled()
+	})
+
+	it("keeps coordinates, countryCode, candidates, and hierarchy intact on ranker CONFIRM", async () => {
+		const baseArtifact = makeRankerArtifact()
+
+		// Produce a CONFIRM decision favoring candidate index 1 over candidate index 0.
+		const confirmRunnerUpArtifact: LearnedCandidateRankerArtifact = {
+			...baseArtifact,
+			model: {
+				base: 0,
+				lr: 1,
+				trees: [
+					{ f: 0, thr: 0.5, lo: { leaf: 0.5 }, hi: { leaf: -2 } },
+					{ f: 2, thr: 0.5, lo: { leaf: 0 }, hi: { leaf: 1.5 } },
+				],
+			},
+			calibrator: { xs: [0, 0.5, 1], ys: [0.1, 0.55, 0.7] },
+			fixThreshold: 0.95,
+			confirmThreshold: 0.4,
+		}
+
+		const raw = "Springfield, US"
+
+		const tree: AddressTree = {
+			raw,
+			roots: [
+				{
+					tag: "locality",
+					value: "Springfield",
+					start: 0,
+					end: 11,
+					confidence: 0.98,
+					lat: 39.7817,
+					lon: -89.6501,
+					placeID: "wof:101711867",
+					children: [],
+					metadata: { resolver_name: "Springfield", resolver_country: "US" },
+				},
+			],
+		}
+
+		const result = makeResult({
+			input: raw,
+			street: null,
+			house_number: null,
+			postcode: null,
+			region: null,
+			locality: "Springfield",
+			countryCode: "US",
+			lat: 39.7817,
+			lon: -89.6501,
+			resolution_tier: "admin",
+			matched_key: undefined,
+			components: { locality: "Springfield" },
+			hierarchy: [
+				{
+					tag: "locality",
+					value: "Springfield",
+					name: "Springfield",
+					lat: 39.7817,
+					lon: -89.6501,
+					placeID: "wof:101711867",
+					in_winner_lineage: true,
+				},
+			],
+			candidates: [
+				{
+					name: "Springfield",
+					tag: "locality",
+					value: "Springfield",
+					placetype: "locality",
+					lat: 39.7817,
+					lon: -89.6501,
+					countryCode: "US",
+					placeID: "wof:101711867",
+					score: 5,
+				},
+				{
+					name: "Springfield",
+					tag: "locality",
+					value: "Springfield",
+					placetype: "locality",
+					lat: 42.1015,
+					lon: -72.5898,
+					countryCode: "CA",
+					placeID: "wof:85950651",
+					score: 4.8,
+				},
+			],
+		})
+
+		const outcome = await runLearnedCorrectionRouting(result, tree, {
+			learnedRanker: true,
+			learnedRankerArtifact: confirmRunnerUpArtifact,
+		})
+
+		expect(outcome.rankerResult?.action).toBe(LearnedRankerAction.Confirm)
+		expect(outcome.adoptedCandidate).toBeNull()
+		expect(result.lat).toBe(39.7817)
+		expect(result.lon).toBe(-89.6501)
+		expect(result.countryCode).toBe("US")
+		expect(result.candidates[0]?.placeID).toBe("wof:101711867")
+		expect(result.hierarchy[0]?.placeID).toBe("wof:101711867")
 	})
 })

@@ -64,7 +64,7 @@ import type {
 } from "#geocode/correction/learned-routing"
 import type { LayerContribution } from "#geocode/layers/contributions"
 import { type RegionDatabaseResolver, regionSubdivisionOfTree } from "#geocode/layers/regions"
-import type { GeocodeSessionOptions, SessionOptionSource } from "#geocode/options"
+import { type GeocodeSessionOptions, SessionOptionSource } from "#geocode/options"
 import { SOURCE_ORDER } from "#geocode/options/source-order"
 import { assertOSMStandardizationObligationsAccepted } from "#geocode/options/switches"
 import { resolveDirectPointQuery } from "#geocode/result/point-query"
@@ -244,6 +244,12 @@ export interface GeocodeRequestOptions extends OutcomeOptions {
 	parentPlace?: ParentPlaceScope
 
 	/**
+	 * Optional BCP-47 locale override for this request (such as `en-NZ`), deriving soft country
+	 * and fuzzy-lookup scope when `defaultCountry` is omitted.
+	 */
+	locale?: string
+
+	/**
 	 * An ISO 3166-1 country the caller restricts this input's resolver to,
 	 * in place of the session's `defaultCountry`.
 	 *
@@ -319,6 +325,11 @@ export interface GeocodeRequestOptions extends OutcomeOptions {
 	 * Opt-in per-request override enabling `CORRUPTION` head routing.
 	 */
 	corruptionHeadRouting?: boolean
+
+	/**
+	 * Optional per-token `CORRUPTION` head logits supplied when `corruptionHeadRouting` is enabled.
+	 */
+	corruptionLogits?: readonly (readonly number[])[] | null
 
 	/**
 	 * Preloaded calibrated GBDT ranker artifact override for this request.
@@ -614,6 +625,7 @@ function buildRequestLearnedDeps(
 	| "learnedRanker"
 	| "neuralSpanRetrieval"
 	| "corruptionHeadRouting"
+	| "corruptionLogits"
 	| "cachedViterbiDecodeState"
 	| "learnedRankerArtifact"
 	| "spanEmbedRetriever"
@@ -633,6 +645,7 @@ function buildRequestLearnedDeps(
 		learnedRanker: request.learnedRanker ?? options.learnedRanker,
 		neuralSpanRetrieval: request.neuralSpanRetrieval ?? options.neuralSpanRetrieval,
 		corruptionHeadRouting: request.corruptionHeadRouting ?? options.corruptionHeadRouting,
+		...(request.corruptionLogits != null ? { corruptionLogits: request.corruptionLogits } : {}),
 		...(capturedViterbiDecodeState != null ? { cachedViterbiDecodeState: capturedViterbiDecodeState } : {}),
 		...(rankerArtifact != null ? { learnedRankerArtifact: rankerArtifact } : {}),
 		...(spanRetriever != null ? { spanEmbedRetriever: spanRetriever } : {}),
@@ -919,8 +932,16 @@ export async function createGeocodeSession(
 
 		const routedAway = (await routed.forInput(input)) !== routed.primary
 
-		// A request's country takes the place of the session's default country for this input.
-		const scopeOptions = request.defaultCountry ? { ...options, defaultCountry: request.defaultCountry } : options
+		// A request's country or locale takes the place of the session's default scope for this input.
+		const scopeOptions =
+			request.defaultCountry || request.locale
+				? {
+						...options,
+						...(request.locale ? { locale: request.locale, localeSource: SessionOptionSource.Caller } : {}),
+						...(request.defaultCountry ? { defaultCountry: request.defaultCountry } : {}),
+					}
+				: options
+
 		const countryScope = scopedDefaultCountry(scopeOptions, routedAway)
 		const fuzzyCountryScope = request.fuzzyCountryScope ?? countryScope?.country ?? null
 
@@ -1024,7 +1045,13 @@ export async function createGeocodeSession(
 		return {
 			result,
 			tree: parsedTree,
-			applied: { locale: { locale: options.locale, source: options.localeSource }, countryScope: appliedScope },
+			applied: {
+				locale: {
+					locale: request.locale ?? options.locale,
+					source: request.locale ? SessionOptionSource.Caller : options.localeSource,
+				},
+				countryScope: appliedScope,
+			},
 			timing: {
 				parse: parsedAt - startedAt,
 				resolve: finishedAt - parsedAt,

@@ -10,11 +10,15 @@
 
 import { isOpenStreetMapSource } from "@mailwoman/core/geocode"
 import { foldKeyText } from "@mailwoman/corpus/utils/address-key"
-import { LicenseObligation } from "@mailwoman/license/obligations"
-import { addressPostcodeKey } from "@mailwoman/resolver-wof-sqlite/address/keys/postcode"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
+import {
+	checkFieldProjection,
+	fieldValueEquals,
+	firstComponentString,
+	postcodeMatches,
+} from "#tools/eval-harness/correction/headroom/projection"
 import {
 	classifyScriptDirection,
 	COARSE_SCOPE_DISTANCE_M,
@@ -27,15 +31,7 @@ import {
 	HUNDRED_M_THRESHOLD_M,
 	ONE_KM_THRESHOLD_M,
 } from "#tools/eval-harness/correction/headroom/types"
-import {
-	AtlasSearchableStatus,
-	CorrectionCategory,
-	type CorrectionEvalCase,
-	type ExpectedComponents,
-	FieldChangeKind,
-} from "#tools/eval-harness/correction/schema"
-
-const GRID_REFERENCE_TIERS = new Set<string>(["plus_code", "digipin", "spatial_id", "h3", "geohash", "coordinate"])
+import { AtlasSearchableStatus, type CorrectionEvalCase, FieldChangeKind } from "#tools/eval-harness/correction/schema"
 
 interface OutcomeDecision {
 	outcome: HeadroomOutcome
@@ -54,28 +50,6 @@ interface ClassifyContext {
 	observedTopPlaceID: string | null
 	enforceNoShareAlike: boolean
 	coordinateToleranceM: number
-}
-
-function firstComponentString(components: ExpectedComponents | null, key: string): string | null {
-	if (components == null) {
-		return null
-	}
-
-	const raw = components[key]
-
-	if (raw == null) {
-		return null
-	}
-
-	if (Array.isArray(raw)) {
-		const joined = raw.join(" ").trim()
-
-		return joined.length ? joined : null
-	}
-
-	const trimmed = raw.trim()
-
-	return trimmed.length ? trimmed : null
 }
 
 function determineGroundTruthKind(item: CorrectionEvalCase, truth: HeadroomCaseTruth): GroundTruthKind {
@@ -115,85 +89,6 @@ function computeDistanceM(
 	return Math.round(haversine(latA, lonA, latB, lonB) * 1000)
 }
 
-function checkFieldProjection(
-	item: CorrectionEvalCase,
-	obs: HeadroomGeocodeObservation,
-	enforceNoShareAlike: boolean
-): { ok: boolean; issueCode: string | null; cleanSemanticFix: boolean } {
-	if (GRID_REFERENCE_TIERS.has(obs.resolution_tier)) {
-		return { ok: true, issueCode: null, cleanSemanticFix: false }
-	}
-
-	const std = obs.standardized
-
-	if (std == null || !std.formatted.trim() || !std.single_line.trim()) {
-		return { ok: false, issueCode: "missing_standardized_output", cleanSemanticFix: false }
-	}
-
-	if (enforceNoShareAlike) {
-		const recordSourceViolated =
-			std.record_source != null &&
-			(isOpenStreetMapSource(std.record_source.source) ||
-				std.record_source.obligations.includes(LicenseObligation.ShareAlike))
-
-		const correctionViolated = std.corrections.some(
-			(corr) => isOpenStreetMapSource(corr.source) || corr.obligations.includes(LicenseObligation.ShareAlike)
-		)
-
-		if (recordSourceViolated || correctionViolated) {
-			return { ok: false, issueCode: "osm_share_alike_leak", cleanSemanticFix: false }
-		}
-	}
-
-	for (const requiredChange of item.acceptableFieldChanges) {
-		if (requiredChange.kind === FieldChangeKind.Abstain) {
-			continue
-		}
-
-		const touched = std.corrections.some((corr) => corr.field === requiredChange.field)
-
-		if (!touched) {
-			return {
-				ok: false,
-				issueCode: `missing_required_${requiredChange.field}_repair`,
-				cleanSemanticFix: false,
-			}
-		}
-	}
-
-	const semanticFixes = std.corrections.filter((corr) => corr.kind === "semantic")
-
-	const isCleanSemanticFix =
-		item.category === CorrectionCategory.Clean && std.action === "FIX" && Boolean(semanticFixes.length)
-
-	if (isCleanSemanticFix) {
-		const firstField = semanticFixes[0]?.field ?? "field"
-
-		return {
-			ok: false,
-			issueCode: `clean_semantic_fix_${firstField}`,
-			cleanSemanticFix: true,
-		}
-	}
-
-	const expectedHouseNumber = firstComponentString(item.expectedComponents, "house_number")
-
-	if (
-		item.category === CorrectionCategory.Clean &&
-		expectedHouseNumber != null &&
-		std.components.house_number == null &&
-		!std.single_line.includes(expectedHouseNumber)
-	) {
-		return {
-			ok: false,
-			issueCode: "dropped_clean_house_number",
-			cleanSemanticFix: false,
-		}
-	}
-
-	return { ok: true, issueCode: null, cleanSemanticFix: false }
-}
-
 function decidePassOrProjectionError(ctx: ClassifyContext, passReason: string): OutcomeDecision {
 	const proj = checkFieldProjection(ctx.item, ctx.obs, ctx.enforceNoShareAlike)
 
@@ -225,17 +120,6 @@ function foldedEquals(left: string | null | undefined, right: string | null | un
 	const b = normalizeLocalityForKey(right) || foldKeyText(right)
 
 	return Boolean(a && b && (a === b || a.includes(b) || b.includes(a)))
-}
-
-function postcodeMatches(country: string, left: string | null | undefined, right: string | null | undefined): boolean {
-	if (!left || !right) {
-		return false
-	}
-
-	const a = addressPostcodeKey(country, left) || foldKeyText(left).replaceAll(" ", "")
-	const b = addressPostcodeKey(country, right) || foldKeyText(right).replaceAll(" ", "")
-
-	return Boolean(a && b && a === b)
 }
 
 function hasExpectedCountryMismatch(itemCountry: string, observedCountry: string | null): boolean {
@@ -569,6 +453,80 @@ function classifyAddressLayerStreet(ctx: ClassifyContext): OutcomeDecision {
 			}
 		}
 
+		const repairedFields = new Set(
+			item.acceptableFieldChanges
+				.filter((change) => change.kind !== FieldChangeKind.Abstain)
+				.map((change) => change.field)
+		)
+
+		const expectedHouseNumber = firstComponentString(item.expectedComponents, "house_number")
+
+		const observedHouseNumber =
+			obs.standardized?.components.house_number ?? obs.house_number ?? obs.components.house_number ?? null
+
+		if (
+			expectedHouseNumber != null &&
+			!repairedFields.has("house_number") &&
+			observedHouseNumber != null &&
+			!fieldValueEquals(item.country, "house_number", observedHouseNumber, expectedHouseNumber)
+		) {
+			return {
+				outcome: HeadroomOutcome.IncorrectFieldProjection,
+				reason: `address_point_house_number_mismatch:${observedHouseNumber}!=${expectedHouseNumber}`,
+				top1Hit: false,
+				topKHit: false,
+			}
+		}
+
+		const expectedPostcode = firstComponentString(item.expectedComponents, "postcode")
+		const observedPostcode = obs.standardized?.components.postcode ?? obs.postcode ?? null
+
+		if (
+			expectedPostcode != null &&
+			!repairedFields.has("postcode") &&
+			observedPostcode != null &&
+			!postcodeMatches(item.country, observedPostcode, expectedPostcode)
+		) {
+			return {
+				outcome: HeadroomOutcome.WrongScope,
+				reason: `address_point_postcode_mismatch:${observedPostcode}!=${expectedPostcode}`,
+				top1Hit: false,
+				topKHit: false,
+			}
+		}
+
+		const expectedLocality =
+			firstComponentString(item.expectedComponents, "locality") ??
+			firstComponentString(item.expectedComponents, "dependent_locality")
+
+		if (expectedLocality != null && !repairedFields.has("locality") && !repairedFields.has("dependent_locality")) {
+			const winningHierarchy = obs.hierarchy.filter((entry) => entry.in_winner_lineage !== false)
+
+			const observedLocalityPresent =
+				Boolean(obs.standardized?.components.locality?.trim()) ||
+				Boolean(obs.locality?.trim()) ||
+				winningHierarchy.some((entry) => entry.tag === "locality" || entry.tag === "dependent_locality")
+
+			const localityMatches =
+				!observedLocalityPresent ||
+				foldedEquals(obs.standardized?.components.locality, expectedLocality) ||
+				foldedEquals(obs.locality, expectedLocality) ||
+				winningHierarchy.some(
+					(entry) =>
+						(entry.tag === "locality" || entry.tag === "dependent_locality") &&
+						(foldedEquals(entry.name, expectedLocality) || foldedEquals(entry.value, expectedLocality))
+				)
+
+			if (!localityMatches) {
+				return {
+					outcome: HeadroomOutcome.WrongScope,
+					reason: `address_point_locality_mismatch:${obs.standardized?.components.locality ?? obs.locality ?? "none"}!=${expectedLocality}`,
+					top1Hit: false,
+					topKHit: false,
+				}
+			}
+		}
+
 		return decidePassOrProjectionError(ctx, `address_point_resolved:${obs.coordinate_source?.source ?? "register"}`)
 	}
 
@@ -685,6 +643,12 @@ function classifyComponentsScope(ctx: ClassifyContext): OutcomeDecision {
 	const wrongCountry = hasExpectedCountryMismatch(item.country, obs.countryCode)
 	const winningHierarchy = obs.hierarchy.filter((entry) => entry.in_winner_lineage !== false)
 
+	const repairedFields = new Set(
+		item.acceptableFieldChanges
+			.filter((change) => change.kind !== FieldChangeKind.Abstain)
+			.map((change) => change.field)
+	)
+
 	const localityMatched =
 		expectedLocality == null ||
 		winningHierarchy.some(
@@ -693,9 +657,15 @@ function classifyComponentsScope(ctx: ClassifyContext): OutcomeDecision {
 		foldedEquals(obs.locality, expectedLocality) ||
 		(obs.candidates[0] != null && foldedEquals(obs.candidates[0].name, expectedLocality))
 
+	const observedPostcodePresent =
+		Boolean(obs.postcode?.trim()) ||
+		winningHierarchy.some((entry) => entry.tag === "postcode") ||
+		Boolean(obs.standardized?.components.postcode?.trim())
+
 	const postcodeMatched =
 		expectedPostcode == null ||
 		postcodeMatches(item.country, obs.postcode, expectedPostcode) ||
+		postcodeMatches(item.country, obs.standardized?.components.postcode, expectedPostcode) ||
 		winningHierarchy.some((entry) => postcodeMatches(item.country, entry.name, expectedPostcode))
 
 	const regionMatched =
@@ -705,13 +675,20 @@ function classifyComponentsScope(ctx: ClassifyContext): OutcomeDecision {
 		) ||
 		foldedEquals(obs.region, expectedRegion)
 
+	const requireLocality =
+		expectedLocality != null && !repairedFields.has("locality") && !repairedFields.has("dependent_locality")
+
+	const requirePostcode = expectedPostcode != null && !repairedFields.has("postcode")
+
 	const scopeMatched =
 		!wrongCountry &&
-		(expectedLocality != null
-			? localityMatched || (expectedPostcode != null && postcodeMatched)
-			: expectedPostcode != null
-				? postcodeMatched
-				: regionMatched)
+		(requireLocality && requirePostcode
+			? localityMatched && (!observedPostcodePresent || postcodeMatched)
+			: requireLocality
+				? localityMatched
+				: requirePostcode
+					? postcodeMatched
+					: regionMatched)
 
 	if (scopeMatched) {
 		return decidePassOrProjectionError(ctx, `scope_matched:tier=${obs.resolution_tier}`)

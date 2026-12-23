@@ -31,6 +31,7 @@ import {
 	type LearnedSpanRetriever,
 } from "#geocode/correction/learned-routing"
 import type { ScopedRBQ1CacheDiagnostics } from "#geocode/correction/learned-routing/scoped-index"
+import { regionSubdivisionOfTree } from "#geocode/layers/regions"
 import { createGeocodeSessionOptions } from "#geocode/options"
 import { createGeocodeSession } from "#geocode/session"
 import {
@@ -45,7 +46,10 @@ import {
 } from "#tools/eval-harness/correction/checkpoint3"
 import { defaultCorrectionSplitDir } from "#tools/eval-harness/correction/freeze"
 import { classifyHeadroomCase } from "#tools/eval-harness/correction/headroom"
-import { loadHeadroomTruthSidecars } from "#tools/eval-harness/correction/headroom/sidecars"
+import {
+	createAddressLayerReachabilityProber,
+	loadHeadroomTruthSidecars,
+} from "#tools/eval-harness/correction/headroom/sidecars"
 import {
 	assertNotConfirmSplitPath,
 	HeadroomOutcome,
@@ -262,6 +266,8 @@ try {
 		})
 	)
 
+	using reachabilityProber = createAddressLayerReachabilityProber(sidecars.lookupDBPathBySubdivision)
+
 	const pairedResults: Checkpoint3PairedQueryResult[] = []
 	const hardNegativeQueries: Checkpoint3HardNegativeQuery[] = []
 	const coldLatenciesMs: number[] = []
@@ -273,7 +279,8 @@ try {
 
 	for (let i = 0; i < cases.length; i++) {
 		const item = cases[i]!
-		const truth = sidecars.truthByCaseID.get(item.caseID)!
+		const baseTruth = sidecars.truthByCaseID.get(item.caseID)!
+		const truth = { ...baseTruth }
 
 		const tDet = performance.now()
 
@@ -285,10 +292,21 @@ try {
 			neuralSpanRetrieval: false,
 			corruptionHeadRouting: false,
 			...(truth.defaultCountry ? { defaultCountry: truth.defaultCountry } : {}),
+			...(truth.locale ? { locale: truth.locale } : {}),
 		})
 
 		const detMs = performance.now() - tDet
 		const detObs = observeGeocodeResult(detRun.result, detMs)
+
+		if (truth.nearbyAddressRecordFound == null && truth.allowedAddressLayerInstalled) {
+			truth.nearbyAddressRecordFound = reachabilityProber.probeCase(item, truth, {
+				treeSubdivision: regionSubdivisionOfTree(detRun.tree),
+				observedRegion: detObs.region,
+				observedPostcode: detObs.postcode,
+				observedHierarchy: detObs.hierarchy,
+			})
+		}
+
 		const detClass = classifyHeadroomCase(item, detObs, truth, { enforceNoShareAlike: true })
 
 		// Classify exact-path requests independently on the deterministic arm before running learned routing.
@@ -307,6 +325,7 @@ try {
 			...(neuralSpanRetrieval ? { retrievalTopK } : {}),
 			learnedRoutingTelemetry: rowTelemetry,
 			...(truth.defaultCountry ? { defaultCountry: truth.defaultCountry } : {}),
+			...(truth.locale ? { locale: truth.locale } : {}),
 		})
 
 		const learnedMs = performance.now() - tLearned
@@ -322,13 +341,24 @@ try {
 		const detAction = normalizeCheckpoint3Action(detObs.standardized?.action)
 		const learnedAction = normalizeCheckpoint3Action(learnedObs.standardized?.action)
 
+		// Read explicit ranker-caused veto records from telemetry and result diagnostics
+		// rather than inferring causation from action differences between arms.
+		const explicitVetoReason =
+			rowTelemetry.rankerVetoReason ??
+			learnedRun.result.diagnostics?.ranker_veto?.reason ??
+			(learnedRun.result.standardized?.issues.some((issue) => issue.code === "low_distinguishability_margin")
+				? "low_distinguishability_margin"
+				: learnedRun.result.standardized?.issues.some((issue) => issue.code === "vetoed_by_ranker")
+					? "vetoed_by_ranker"
+					: null)
+
 		const rankerVetoed =
 			rowTelemetry.hardInvariantBlocks > 0 ||
-			(detAction === "FIX" &&
-				(learnedAction === "ABSTAIN" || learnedAction === "CONFIRM" || learnedAction === "ACCEPT"))
+			rowTelemetry.rankerVetoed === true ||
+			learnedRun.result.diagnostics?.ranker_veto?.vetoed === true ||
+			explicitVetoReason != null
 
-		const rowVetoCalls =
-			(rowTelemetry.rankerVetoCalls ?? 0) + (rankerVetoed && rowTelemetry.gbdtRankerCalls > 0 ? 1 : 0)
+		const rowVetoCalls = rowTelemetry.rankerVetoCalls ?? 0
 
 		if (isDeterministicExact) {
 			exactPathQueriesChecked += 1
@@ -362,12 +392,7 @@ try {
 		const detFixKind = classifyCheckpoint3FixKind(detAction, detObs.standardized?.corrections)
 		const learnedFixKind = classifyCheckpoint3FixKind(learnedAction, learnedObs.standardized?.corrections)
 
-		const vetoReason =
-			rowTelemetry.hardInvariantBlocks > 0
-				? "hard_invariant_block"
-				: detAction === "FIX" && learnedAction !== "FIX"
-					? `downgraded_fix_to_${learnedAction.toLowerCase()}`
-					: null
+		const vetoReason = rowTelemetry.hardInvariantBlocks > 0 ? "hard_invariant_block" : explicitVetoReason
 
 		const cleanClusterID = cleanClusterByCaseID.get(item.caseID)
 
