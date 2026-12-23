@@ -196,7 +196,7 @@ describe("JSON-LD builders", () => {
 			inLanguage: "de",
 			canonicalPath: "/compare/precisely",
 			headline: "Alternative zu Precisely Geo Addressing — Mailwoman",
-			description: "Vergleichen Sie Mailwoman mit Precisely Geo Addressing.",
+			description: "Mailwoman im Vergleich zu Precisely Geo Addressing.",
 			homeLabel: "Startseite",
 			compareLabel: "Vergleich",
 			competitorLabel: "Precisely",
