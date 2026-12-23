@@ -2012,6 +2012,101 @@ describe("buildStandardizedProjection", () => {
 		expect(std.suggestions?.[0]?.components?.postcode).toBe("05826")
 	})
 
+	it("allows evidenced 1-edit locality typo alongside invalid postcode_edit1_recovered while blocking valid resolved postcode conflicts", () => {
+		// Case 1: 1-edit locality typo (`Redmund` -> `Redmond`) + invalid/unresolved postcode (`98O52` -> `98052`) -> FIX.
+		const invalidPostcodeTree = makeResolvedTree({
+			raw: "15860 NE One Microsoft Way, Redmund, WA 98O52",
+			houseNumber: "15860",
+			street: "NE One Microsoft Way",
+			locality: "Redmund",
+			resolvedLocalityName: "Redmond",
+			region: "WA",
+			postcode: "98O52",
+			country: "US",
+			apMeta: {
+				lat: 47.6401,
+				lon: -122.1288,
+				source: "usgov-nad",
+				release: "2026-12-21",
+				matched_number: "15860",
+				number_match: "written",
+				matched_street: "northeast one microsoft way",
+				street_match: "written",
+				postcode_match: "edit1",
+				record: REDMOND_RECORD,
+			},
+		})
+
+		const fixedStd = extractGeocodeResult(invalidPostcodeTree.raw, invalidPostcodeTree, {
+			includeStandardized: true,
+			postalStandard: "usps-pub28",
+		}).standardized!
+
+		expect(fixedStd.action).toBe("FIX")
+		expect(fixedStd.components.locality).toBe("REDMOND")
+		expect(fixedStd.components.postcode).toBe("98052")
+
+		expect(fixedStd.corrections).toContainEqual(
+			expect.objectContaining({
+				field: "postcode",
+				from: "98O52",
+				to: "98052",
+				kind: "semantic",
+				reason: "postcode_edit1_recovered",
+			})
+		)
+
+		expect(fixedStd.corrections).toContainEqual(
+			expect.objectContaining({
+				field: "locality",
+				from: "Redmund",
+				to: "REDMOND",
+				kind: "semantic",
+			})
+		)
+
+		// Case 2: Same 1-edit locality typo (`Redmund`) paired with a valid resolved postcode (`98053`) -> CONFIRM.
+		const validPostcodeTree = makeResolvedTree({
+			raw: "15860 NE One Microsoft Way, Redmund, WA 98053",
+			houseNumber: "15860",
+			street: "NE One Microsoft Way",
+			locality: "Redmund",
+			resolvedLocalityName: "Redmond",
+			region: "WA",
+			postcode: "98053",
+			country: "US",
+			apMeta: {
+				lat: 47.6401,
+				lon: -122.1288,
+				source: "usgov-nad",
+				release: "2026-12-21",
+				matched_number: "15860",
+				number_match: "written",
+				matched_street: "northeast one microsoft way",
+				street_match: "written",
+				postcode_match: "edit1",
+				record: REDMOND_RECORD,
+			},
+		})
+
+		const postcodeNode = validPostcodeTree.roots.find((node) => node.tag === "postcode")!
+
+		postcodeNode.lat = 47.69
+		postcodeNode.lon = -122.02
+		postcodeNode.placeID = "wof:558732053"
+		postcodeNode.metadata = { resolver_name: "98053", resolver_country: "US" }
+
+		const blockedStd = extractGeocodeResult(validPostcodeTree.raw, validPostcodeTree, {
+			includeStandardized: true,
+			postalStandard: "usps-pub28",
+		}).standardized!
+
+		expect(blockedStd.action).toBe("CONFIRM")
+		expect(blockedStd.components.postcode).toBe("98053")
+		expect(blockedStd.corrections).toEqual([])
+		expect(blockedStd.suggestions?.[0]?.components?.postcode).toBe("98052")
+	})
+
 	it("excludes bare venue hits with zero geographic qualifiers from admin enrichment FIX", () => {
 		const tree: AddressTree = {
 			raw: "Laguna  San  José",

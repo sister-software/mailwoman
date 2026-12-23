@@ -35,6 +35,7 @@ import {
 	preloadWOFAliasVerificationIndex,
 	type WOFAliasVerificationIndex,
 } from "#tools/eval-harness/correction/ranker/alias-index"
+import type { RankerExtractWorkItem } from "#tools/eval-harness/correction/ranker/extract"
 import {
 	isRankerTrainingExampleEligible,
 	RankerQueryWeighting,
@@ -49,7 +50,7 @@ import {
 	trainAndCalibrateRanker,
 	type ZeroODbLSplitFilterReport,
 } from "#tools/eval-harness/correction/ranker/train"
-import type { RankerExtractWorkerData, RankerExtractWorkItem } from "#tools/eval-harness/correction/ranker/worker"
+import type { RankerExtractWorkerData } from "#tools/eval-harness/correction/ranker/worker"
 import { type CorrectionEvalCase, CorrectionEvalCaseSchema } from "#tools/eval-harness/correction/schema"
 
 const WORKER_URL = new URL(import.meta.url.endsWith(".ts") ? "./worker.ts" : "./worker.js", import.meta.url)
