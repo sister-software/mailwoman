@@ -299,6 +299,9 @@
 	"pricing.meta.description": {
 		"message": "AGPL なら無料、商用ライセンスは月額 {price} 定額。どの処理件数でも住所あたりの従量課金はありません。"
 	},
+	"pricing.meta.keywords": {
+		"message": "料金, 価格, コスト, 無料, 商用ライセンス, エンタープライズ, SLA, pricing"
+	},
 	"pricing.hero.title": {
 		"message": "定額ライセンス。住所あたりの従量課金ゼロ。"
 	},

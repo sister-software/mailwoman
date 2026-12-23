@@ -299,6 +299,9 @@
 	"pricing.meta.description": {
 		"message": "Gratuito sob AGPL ou {price} por mês para licença comercial. Sem taxas por endereço em qualquer volume."
 	},
+	"pricing.meta.keywords": {
+		"message": "preços, custo, gratuito, licença comercial, enterprise, sla, suporte, pricing"
+	},
 	"pricing.hero.title": {
 		"message": "Licenciamento fixo. Zero taxa por endereço."
 	},

@@ -68,7 +68,8 @@ describe("extractRecords", () => {
 
 		const glossary = `<html><body><main>
 			<h1>Glossary</h1>
-			<h2 id="postal">Postal terms</h2>
+			<h2 id="postal">Postal terms<span class="categoryCount_abc">12</span></h2>
+			<p>Postal terms overview.</p>
 			<dl>
 				<div id="address-management-system">
 					<dt>Address Management System (AMS)</dt>
@@ -78,17 +79,60 @@ describe("extractRecords", () => {
 		</main></body></html>`
 
 		const glossaryRecords = extractRecords(glossary, "/glossary")
-		const term = glossaryRecords.find((record) => record.level === TABLE_ROW_LEVEL)
+		const categoryHeading = glossaryRecords.find((record) => record.anchor === "postal")
+		const term = glossaryRecords.find((record) => record.anchor === "address-management-system")
 
-		expect(term?.anchor).toBe("address-management-system")
-		expect(term?.hierarchy[TABLE_ROW_LEVEL]).toBe("Address Management System (AMS)")
+		expect(categoryHeading?.hierarchy[2]).toBe("Postal terms")
+		expect(term?.level).toBe(4)
+		expect(term?.hierarchy[4]).toBe("Address Management System (AMS)")
 		expect(term?.content).toBe("USPS deliverable address database.")
 	})
 
 	test("resets deeper hierarchy entries when a shallower heading follows", () => {
-		const records = extractRecords(page(`<h1>A</h1><h2>B</h2><h3>C</h3><h2>D</h2>`), "/a")
+		const records = extractRecords(
+			page(`<h1>A</h1><p>a</p><h2>B</h2><p>b</p><h3>C</h3><p>c</p><h2>D</h2><p>d</p>`),
+			"/a"
+		)
 
 		expect(records.at(-1)?.hierarchy).toEqual(["Reference", "A", "D", null, null, null, null])
+	})
+
+	test("captures external hero h1, meta keywords, meta description, and skips data-search-ignore and empty subsections", () => {
+		const html = `<html><head>
+			<title>Pricing | Mailwoman</title>
+			<meta name="description" content="Flat-rate licensing for any address volume.">
+			<meta name="keywords" content="pricing, cost, commercial license">
+		</head><body>
+			<header><h1>Flat-rate licensing</h1><p>Predictable costs at any volume.</p></header>
+			<main>
+				<section><h2 id="purchase">Purchase</h2><p>Monthly plan.</p></section>
+				<section data-search-ignore="true"><h2>Enterprise deployment guides</h2><p>Links only.</p></section>
+				<section><h2>Empty wrapper</h2></section>
+				<div id="verdict"><section><h2>Choose Competitor when…</h2><p>Details.</p></section></div>
+			</main>
+		</body></html>`
+
+		const records = extractRecords(html, "/pricing")
+
+		expect(records[0]?.position).toBe(0)
+		expect(records[0]?.hierarchy[1]).toBe("Flat-rate licensing")
+		expect(records[0]?.keywords).toBe("pricing, cost, commercial license")
+		expect(records[0]?.content).toContain("Flat-rate licensing for any address volume.")
+		expect(records.map((record) => record.hierarchy[2])).not.toContain("Enterprise deployment guides")
+		expect(records.map((record) => record.hierarchy[2])).not.toContain("Empty wrapper")
+		expect(records.find((record) => record.hierarchy[2] === "Choose Competitor when…")?.anchor).toBe("verdict")
+	})
+
+	test("drops localized link-list headings such as Japanese Related documents", () => {
+		const records = extractRecords(
+			page(
+				`<h1>逆ジオコーディング</h1><p>座標を住所に変換します。</p><h2 id="関連ドキュメント">関連ドキュメント</h2><ul><li><a href="/ja/a">ガイド</a></li></ul>`
+			),
+			"/ja/guides/reverse-geocode"
+		)
+
+		expect(records).toHaveLength(1)
+		expect(records[0]?.anchor).toBe("")
 	})
 
 	test("counts a list item's paragraph text once", () => {
@@ -111,9 +155,13 @@ describe("extractRecords", () => {
 	})
 
 	test("gives distinct ids to headings that share an id or have none", () => {
-		const records = extractRecords(page(`<h1>A</h1><h2 id="x">B</h2><h2 id="x">C</h2><h2>D</h2>`), "/a")
+		const records = extractRecords(
+			page(`<h1>A</h1><p>a</p><h2 id="x">B</h2><p>b</p><h2 id="x">C</h2><p>c</p><h2>D</h2><p>d</p>`),
+			"/a"
+		)
 
 		expect(new Set(records.map((record) => record.id)).size).toBe(records.length)
+		expect(records.at(-1)?.anchor).toBe("")
 	})
 
 	test("gives the same id to the same heading across builds", () => {
@@ -137,7 +185,7 @@ describe("extractRecords", () => {
 	test("drops a heading's hash link and its zero-width space from the heading text", () => {
 		const records = extractRecords(
 			page(
-				`<h1>A</h1><h2 class="anchor" id="scope">Scope<a href="#scope" class="hash-link" aria-label="Direct link to Scope">​</a></h2>`
+				`<h1>A</h1><p>Intro.</p><h2 class="anchor" id="scope">Scope<a href="#scope" class="hash-link" aria-label="Direct link to Scope">​</a></h2><p>Body.</p>`
 			),
 			"/a"
 		)

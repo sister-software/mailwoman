@@ -299,6 +299,9 @@
 	"pricing.meta.description": {
 		"message": "遵循 AGPL 免费使用，或 {price}/月获取商业许可证。任何调用量下均无按地址计费。"
 	},
+	"pricing.meta.keywords": {
+		"message": "定价, 价格, 费用, 免费, 商业许可, 企业版, SLA, pricing"
+	},
 	"pricing.hero.title": {
 		"message": "统一许可定价，零按地址收费。"
 	},

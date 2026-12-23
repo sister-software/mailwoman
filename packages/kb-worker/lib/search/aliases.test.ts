@@ -29,9 +29,11 @@ describe("expandQueryAliases", () => {
 	})
 
 	test("expands known multi-token phrase aliases", () => {
-		expect(expandQueryAliases(["cloudflare", "workers"])).toEqual(["workers"])
+		expect(expandQueryAliases(["fine", "tune"])).toEqual(["custom", "models"])
 		expect(expandQueryAliases(["usps", "cass"])).toEqual(["address", "validation"])
 		expect(expandQueryAliases(["rate", "limits"])).toEqual(["rate", "limit"])
+		expect(expandQueryAliases(["quickstart"])).toEqual(["start", "install"])
+		expect(expandQueryAliases(["k8s"])).toEqual(["kubernetes"])
 	})
 
 	test("returns null when no alias applies", () => {

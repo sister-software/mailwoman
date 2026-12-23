@@ -73,10 +73,10 @@ function slugWords(url: string): string {
 	return last.replaceAll(/[-_]+/g, " ")
 }
 
-function headingsText(record: Pick<SearchRecord, "hierarchy" | "url" | "anchor">): string {
+function headingsText(record: Pick<SearchRecord, "hierarchy" | "url" | "position">): string {
 	const names = record.hierarchy.filter((entry): entry is string => entry !== null)
 
-	return (record.anchor === "" ? [...names, slugWords(record.url)] : names).join("\n")
+	return (record.position === 0 ? [...names, slugWords(record.url)] : names).join("\n")
 }
 
 // country-branch: English is the default Docusaurus docs locale for fixture search indexes.

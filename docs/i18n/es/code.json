@@ -299,6 +299,9 @@
 	"pricing.meta.description": {
 		"message": "Gratis bajo la AGPL, o {price} al mes para una licencia comercial. Sin cargos por dirección con cualquier volumen."
 	},
+	"pricing.meta.keywords": {
+		"message": "precios, costo, gratis, licencia comercial, enterprise, sla, soporte, pricing"
+	},
 	"pricing.hero.title": {
 		"message": "Licencia fija. Cero cargos por dirección."
 	},

@@ -299,6 +299,9 @@
 	"pricing.meta.description": {
 		"message": "مجاني بموجب AGPL، أو {price} شهريًا للترخيص التجاري. لا رسوم لكل عنوان مهما كان الحجم."
 	},
+	"pricing.meta.keywords": {
+		"message": "التسعير, الأسعار, التكلفة, مجاني, رخصة تجارية, المؤسسات, SLA, pricing"
+	},
 	"pricing.hero.title": {
 		"message": "ترخيص بسعر ثابت. صفر رسوم لكل عنوان."
 	},

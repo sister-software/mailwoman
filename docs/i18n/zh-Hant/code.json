@@ -299,6 +299,9 @@
 	"pricing.meta.description": {
 		"message": "依 AGPL 免費使用，或以每月 {price} 取得商業授權。不限查詢量，零單筆地址費用。"
 	},
+	"pricing.meta.keywords": {
+		"message": "定價, 價格, 費用, 免費, 商業授權, 企業版, SLA, pricing"
+	},
 	"pricing.hero.title": {
 		"message": "固定授權費，零單筆地址計費。"
 	},

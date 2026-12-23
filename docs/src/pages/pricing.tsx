@@ -9,6 +9,7 @@
  * Every figure comes from the shop constants or `rates.ts`.
  */
 
+import Head from "@docusaurus/Head"
 import Link from "@docusaurus/Link"
 import Translate, { translate } from "@docusaurus/Translate"
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
@@ -280,6 +281,15 @@ export default function Pricing(): ReactNode {
 				{ price: PRICE_MONTHLY }
 			)}
 		>
+			<Head>
+				<meta
+					name="keywords"
+					content={translate({
+						id: "pricing.meta.keywords",
+						message: "pricing, cost, free, commercial license, enterprise, sla, support",
+					})}
+				/>
+			</Head>
 			<StructuredData data={structuredData} />
 			<header className={styles.hero}>
 				<div className={clsx("container", styles.heroInner)}>
@@ -510,7 +520,7 @@ export default function Pricing(): ReactNode {
 					</p>
 				</section>
 
-				<section className={clsx("container", styles.section)}>
+				<section className={clsx("container", styles.section)} data-search-ignore="true">
 					<Heading as="h2" className={styles.sectionTitle}>
 						<Translate id="pricing.guides.heading">Enterprise deployment guides</Translate>
 					</Heading>

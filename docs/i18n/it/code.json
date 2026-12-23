@@ -299,6 +299,9 @@
 	"pricing.meta.description": {
 		"message": "Gratuito sotto AGPL, oppure {price} al mese per una licenza commerciale. Nessun costo per indirizzo a qualsiasi volume."
 	},
+	"pricing.meta.keywords": {
+		"message": "prezzi, costi, gratuito, licenza commerciale, enterprise, sla, supporto, pricing"
+	},
 	"pricing.hero.title": {
 		"message": "Licenza a tariffa fissa. Zero costi per indirizzo."
 	},

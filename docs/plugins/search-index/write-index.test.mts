@@ -39,9 +39,13 @@ describe("writeSearchIndex", () => {
 
 		expect(db.prepare("SELECT documents FROM terms WHERE term = 'viterbi'").get()).toEqual({ documents: 2 })
 
-		expect(db.prepare(`SELECT count(*) AS n FROM terms_trigram WHERE terms_trigram MATCH '"ter"'`).get()).toEqual({
-			n: 1,
-		})
+		expect(
+			db
+				.prepare(
+					`SELECT t.term FROM terms_trigram JOIN terms t ON t.rowid = terms_trigram.rowid WHERE terms_trigram MATCH '"ter"' ORDER BY t.term`
+				)
+				.all()
+		).toEqual([{ term: "register" }, { term: "viterbi" }])
 
 		expect(db.prepare("SELECT commit_sha, records FROM build").get()).toEqual({
 			commit_sha: "abc1234",
@@ -49,14 +53,20 @@ describe("writeSearchIndex", () => {
 		})
 	})
 
-	test("indexes a page's slug words with its top-of-page headings only", () => {
+	test("indexes a page's slug words and keywords with its root record only", () => {
 		const url = "/explanation/decoding-and-viterbi"
 
-		const top = headingsText({ hierarchy: ["Docs", "A page", null], url, anchor: "" })
-		const section = headingsText({ hierarchy: ["Docs", "A page", "Part"], url, anchor: "part" })
+		const top = headingsText({
+			hierarchy: ["Docs", "A page", null],
+			url,
+			position: 0,
+			keywords: "viterbi, neural parser",
+		})
+
+		const section = headingsText({ hierarchy: ["Docs", "A page", "Part"], url, position: 1 })
 
 		expect(slugWords(url)).toBe("decoding and viterbi")
-		expect(top).toBe("Docs\nA page\ndecoding and viterbi")
+		expect(top).toBe("Docs\nA page\ndecoding and viterbi\nviterbi neural parser")
 		expect(section).toBe("Docs\nA page\nPart")
 	})
 

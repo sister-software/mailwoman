@@ -268,7 +268,7 @@ export function CompareNav({ sections }: CompareNavProps): ReactNode {
  */
 export function VerdictSplit({ competitorName, competitorPoints, mailwomanPoints }: VerdictSplitProps): ReactNode {
 	return (
-		<div className={styles.verdictGrid}>
+		<div id="verdict" className={styles.verdictGrid}>
 			<section className={styles.verdictCard} aria-label={`When to choose ${competitorName}`}>
 				<Heading as="h2" className={styles.verdictTitle}>
 					Choose {competitorName} when…

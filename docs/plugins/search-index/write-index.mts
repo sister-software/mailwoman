@@ -14,9 +14,10 @@ import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalFile } from "@mailwoman/core/fs/writers"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { FILL_SQL, schemaSQLForLocale, type SearchIndexDatabase } from "@mailwoman/kb-worker/search/schema"
-import type { SearchRecord } from "@mailwoman/react/search/types"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { type PathBuilderLike, resolvePath } from "path-ts"
+
+import type { ExtractedSearchRecord } from "./extract.mts"
 
 /**
  * The index is read whole into memory in the browser, so the page size is tuned for
@@ -43,15 +44,25 @@ export function slugWords(url: string): string {
 }
 
 /**
- * The text of the headings column: the heading path, plus the page's slug words on its top-of-page record.
+ * The text of the headings column: the heading path, plus the page's slug words
+ * and frontmatter keywords on its root record (`position === 0`).
  *
- * A page whose URL holds a term that its headings lack then matches that term in the weighted column.
- * Without the slug, BM25's length normalization ranks a short mention elsewhere above the page's long body.
+ * The root check inspects `position === 0` rather than `anchor === ""` so un-anchored
+ * subsections never inherit the page's slug words or keywords.
  */
-export function headingsText(record: Pick<SearchRecord, "hierarchy" | "url" | "anchor">): string {
+export function headingsText(
+	record: Pick<ExtractedSearchRecord, "hierarchy" | "url" | "position" | "keywords">
+): string {
 	const names = record.hierarchy.filter((entry): entry is string => entry !== null)
 
-	return (record.anchor === "" ? [...names, slugWords(record.url)] : names).join("\n")
+	if (record.position !== 0) return names.join("\n")
+
+	const extras = [
+		slugWords(record.url),
+		...(record.keywords ? [record.keywords.replaceAll(/\s*,\s*/g, " ")] : []),
+	].filter((entry) => entry !== "")
+
+	return [...names, ...extras].join("\n")
 }
 
 /**
@@ -61,7 +72,7 @@ export function headingsText(record: Pick<SearchRecord, "hierarchy" | "url" | "a
  */
 function insertRecords(
 	db: Pick<DatabaseClient, "exec" | "prepare">,
-	records: readonly SearchRecord[],
+	records: readonly ExtractedSearchRecord[],
 	build: BuildStamp
 ): void {
 	const insert = db.prepare("INSERT INTO records VALUES (?, ?, ?, ?, ?, ?, ?)")
@@ -85,7 +96,7 @@ function insertRecords(
 }
 
 export async function writeSearchIndex(
-	records: readonly SearchRecord[],
+	records: readonly ExtractedSearchRecord[],
 	output: PathBuilderLike,
 	build: BuildStamp
 ): Promise<{ bytes: number; gzipBytes: number }> {
