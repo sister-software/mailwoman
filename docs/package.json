@@ -109,6 +109,7 @@
 		"@types/react-is": "^19",
 		"@types/react-map-gl": "^6.1.10",
 		"@vitejs/plugin-react": "^6.3.1",
+		"aws4fetch": "^1.0.20",
 		"find-free-ports": "^3.1.1",
 		"playwright": "^1.65.2",
 		"spliterator": "^11.0.0",
@@ -117,7 +118,8 @@
 		"unist": "^0.0.1",
 		"unist-util-visit": "^5.2.0",
 		"vite": "^8.4.4",
-		"wrangler": "^4.172.1"
+		"wrangler": "^4.172.1",
+		"zod": "^4.6.7"
 	},
 	"browserslist": {
 		"production": [

@@ -362,31 +362,14 @@ jobs:
       - name: Stamp CSP inline script hashes
         run: node docs/scripts/stamp-csp-headers.mts --build-dir docs/build --template docs/static/_headers
 
-      # Upload uncompressed per-locale SQLite search indexes to R2 for kb.mailwoman.post.
+      # Upload uncompressed per-locale SQLite search indexes to the dedicated mailwoman-kb EU R2 bucket
+      # using a bucket-scoped R2 S3 API token (Object Read & Write on mailwoman-kb only).
       - name: Upload knowledge-base search indexes to R2
-        working-directory: docs
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          tmp_dir="$(mktemp -d)"
-          trap 'rm -rf "$tmp_dir"' EXIT
-          upload_locale() {
-            loc="$1"
-            gz="$2"
-            [ -f "$gz" ] || return 0
-            out="${tmp_dir}/${loc}-search-index.db"
-            gzip -dc "$gz" > "$out"
-            yarn wrangler r2 object put "mailwoman-public/kb/${loc}/search-index.db" \
-              --jurisdiction eu \
-              --file "$out" \
-              --content-type application/vnd.sqlite3 \
-              --remote
-          }
-          upload_locale en build/search-index.db.gz
-          for loc in de es fr it pt-BR ar zh-Hans zh-Hant ja ko; do
-            upload_locale "$loc" "build/${loc}/search-index.db.gz"
-          done
+          KB_R2_ACCESS_KEY_ID: ${{ secrets.KB_R2_ACCESS_KEY_ID }}
+          KB_R2_SECRET_ACCESS_KEY: ${{ secrets.KB_R2_SECRET_ACCESS_KEY }}
+        run: node docs/scripts/upload-kb-indexes.mts --build-dir docs/build
 
       - name: Deploy mailwoman-docs to Cloudflare Workers Static Assets
         working-directory: docs
