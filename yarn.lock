@@ -7224,6 +7224,7 @@ __metadata:
     "@mailwoman/core": "workspace:*"
     "@mailwoman/license": "workspace:*"
     "@mailwoman/logger": "workspace:*"
+    "@mailwoman/neural": "workspace:*"
     "@mailwoman/resolver": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
     "@mailwoman/resolver-wof-wasm": "workspace:*"

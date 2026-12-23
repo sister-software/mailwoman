@@ -44,6 +44,13 @@ import {
 	type R2DatabaseStats,
 } from "#r2-database"
 import {
+	createR2SpanIndexCache,
+	type R2SpanIndexCache,
+	R2SpanIndexReader,
+	readR2SpanIndexCacheStats,
+	type SpanIndexCacheStats,
+} from "#span-index"
+import {
 	createR2StreetTableCache,
 	DEFAULT_STREET_INDEX_KEY,
 	type R2StreetTableCache,
@@ -201,6 +208,7 @@ interface GazetteerIsolateCache {
 	readonly ancestriePartitions: Map<string, Ancestrie>
 	readonly streetTables: R2StreetTableCache
 	readonly addressPoints: R2AddressPointCache
+	readonly spanIndex: R2SpanIndexCache
 	readonly poiMetadata: POIMetadataCache
 	readonly candidateAutocompleteMeta: CandidateAutocompleteMetadataCache
 }
@@ -218,6 +226,7 @@ function createGazetteerIsolateCache(): GazetteerIsolateCache {
 		ancestriePartitions: new Map(),
 		streetTables: createR2StreetTableCache(),
 		addressPoints: createR2AddressPointCache(),
+		spanIndex: createR2SpanIndexCache(),
 		poiMetadata: {},
 		candidateAutocompleteMeta: {},
 	}
@@ -233,6 +242,7 @@ export const GazetteerServices = {
 	candidateAutocomplete: createToken<CandidateAutocompleteLookup>("candidate-autocomplete"),
 	polygonLookup: createToken<PolygonLookup>("polygon-lookup"),
 	addressPoints: createToken<R2AddressPointReader>("address-points"),
+	spanIndex: createToken<R2SpanIndexReader>("span-index"),
 	streetTables: createToken<R2StreetTableReader>("street-tables"),
 	osmStreetTable: createToken<RangeStreetTable>("osm-street-table"),
 	osmPOILookup: createToken<RangePOILookup>("osm-poi-lookup"),
@@ -398,6 +408,14 @@ function buildGazetteerScope(
 		},
 	})
 
+	scope.define(GazetteerServices.spanIndex, {
+		build: () =>
+			new R2SpanIndexReader(env.PUBLIC_BUCKET, {
+				cache: cache.spanIndex,
+				budget,
+			}),
+	})
+
 	scope.define(GazetteerServices.streetTables, {
 		build: () =>
 			new R2StreetTableReader(env.PUBLIC_BUCKET, {
@@ -494,4 +512,11 @@ export function readAddressPointDetailStats(): {
 	}
 
 	return { openedDatabases, requests, bytes }
+}
+
+/**
+ * Resident LRU residency and R2 read counters for the isolate's per-country span-index cache.
+ */
+export function readSpanIndexStats(): SpanIndexCacheStats {
+	return readR2SpanIndexCacheStats(isolateCache.spanIndex)
 }
