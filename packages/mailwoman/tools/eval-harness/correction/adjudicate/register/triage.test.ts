@@ -341,6 +341,184 @@ describe("correction/adjudicate/register/triage", () => {
 		expect(mdText).toContain("Redmond Way")
 	})
 
+	it("triages FI-FI doubled prefixes, LV-prefixed register scopes, and FL prefixes in LI as register_exact_clean", async () => {
+		await using temp = await temporaryDirectory("adjudicate-register-triage-upu-")
+		const dataRoot = temp.path("data-root")
+
+		const countries: Array<{
+			cc: string
+			region: string
+			scope: string
+			streetNorm: string
+			streetRaw: string
+			number: string
+			postcodeRaw: string
+			locality: string
+		}> = [
+			{
+				cc: "FI",
+				region: "fi",
+				scope: "62200",
+				streetNorm: "paljekuja",
+				streetRaw: "Paljekuja",
+				number: "2",
+				postcodeRaw: "62200",
+				locality: "Kauhava",
+			},
+			{
+				cc: "LV",
+				region: "lv",
+				scope: "LV-3007",
+				streetNorm: "pulkveza brieza iela",
+				streetRaw: "Pulkveža Brieža iela",
+				number: "29",
+				postcodeRaw: "LV-3007",
+				locality: "Jelgava",
+			},
+			{
+				cc: "LI",
+				region: "li",
+				scope: "9490",
+				streetNorm: "herrengasse",
+				streetRaw: "Herrengasse",
+				number: "21",
+				postcodeRaw: "9490",
+				locality: "Vaduz",
+			},
+		]
+
+		const indexCountries: Record<string, { version: string; manifest: string }> = {}
+
+		for (const item of countries) {
+			await makeDirectories(dataRoot("db", "addresses", item.region, "2026-12-21"))
+
+			const lookupPath = dataRoot("db", "addresses", item.region, "2026-12-21", "lookup.db")
+			const detailPath = dataRoot("db", "addresses", item.region, "2026-12-21", "detail.db")
+
+			using lookupDB = new DatabaseClient<Record<string, never>>(lookupPath)
+
+			lookupDB.exec(`
+				CREATE TABLE source (source_id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, license TEXT, authority TEXT, records INTEGER NOT NULL, has_external_ids INTEGER);
+				CREATE TABLE key_postcode (scope TEXT NOT NULL, street TEXT NOT NULL, number TEXT NOT NULL, address_id INTEGER NOT NULL, lat REAL, lon REAL, source_id INTEGER, PRIMARY KEY (scope, street, number, address_id));
+				CREATE TABLE key_locality (scope TEXT NOT NULL, street TEXT NOT NULL, number TEXT NOT NULL, address_id INTEGER NOT NULL, lat REAL, lon REAL, source_id INTEGER, PRIMARY KEY (scope, street, number, address_id));
+				INSERT INTO source VALUES (1, 'overture:${item.region}', 'CC0-1.0', 'NAT', 1, 0);
+			`)
+
+			lookupDB
+				.prepare("INSERT INTO key_postcode VALUES (?, ?, ?, 1, 60.0, 20.0, 1)")
+				.run(item.scope, item.streetNorm, item.number)
+
+			lookupDB
+				.prepare("INSERT INTO key_locality VALUES (?, ?, ?, 1, 60.0, 20.0, 1)")
+				.run(item.locality.toLowerCase(), item.streetNorm, item.number)
+
+			using detailDB = new DatabaseClient<Record<string, never>>(detailPath)
+
+			detailDB.exec(`
+				CREATE TABLE address (
+					address_id INTEGER PRIMARY KEY,
+					source_id INTEGER NOT NULL,
+					source_record_id TEXT NOT NULL,
+					country TEXT NOT NULL,
+					number TEXT NOT NULL,
+					unit TEXT,
+					street_raw TEXT NOT NULL,
+					postcode TEXT,
+					names TEXT NOT NULL,
+					lat REAL NOT NULL,
+					lon REAL NOT NULL
+				);
+			`)
+
+			detailDB
+				.prepare("INSERT INTO address VALUES (1, 1, 'REC-1', ?, ?, NULL, ?, ?, ?, 60.0, 20.0)")
+				.run(
+					item.cc,
+					item.number,
+					item.streetRaw,
+					item.postcodeRaw,
+					stringifyJSON([{ level: "locality", form: "postal", value: item.locality }])
+				)
+
+			await writeLocalJSONFileAtomically(
+				{
+					country: item.cc,
+					version: "2026-12-21",
+					regions: [
+						{
+							region: item.region,
+							subdivision: null,
+							lookup: { path: `addresses/${item.region}/2026-12-21/lookup.db` },
+							detail: { path: `addresses/${item.region}/2026-12-21/detail.db` },
+						},
+					],
+				},
+				dataRoot("db", "addresses", item.region, "2026-12-21", "manifest.json")
+			)
+
+			indexCountries[item.cc] = {
+				version: "2026-12-21",
+				manifest: `addresses/${item.region}/2026-12-21/manifest.json`,
+			}
+		}
+
+		await writeLocalJSONFileAtomically(
+			{ schemaVersion: 1, countries: indexCountries },
+			dataRoot("db", "addresses", "index.json")
+		)
+
+		const { results } = await triageBlindedAdjudicationRows(
+			[
+				{
+					caseID: "case:fi-doubled",
+					country: "FI",
+					stratum: "gleif_clean",
+					currentCategory: "clean",
+					input: "MARKKINOINTI OY, PALJEKUJA 2, FI-FI-62200 KAUHAVA",
+					expectedComponents: {
+						house_number: "2",
+						street: "PALJEKUJA",
+						locality: "KAUHAVA",
+						postcode: "FI-FI-62200",
+					},
+				},
+				{
+					caseID: "case:lv-prefix",
+					country: "LV",
+					stratum: "other_clean_latin",
+					currentCategory: "clean",
+					input: "Pulkveža Brieža iela 29, Jelgava, LV-3007",
+					expectedComponents: {
+						house_number: "29",
+						street: "Pulkveža Brieža iela",
+						locality: "Jelgava",
+						postcode: "LV-3007",
+					},
+				},
+				{
+					caseID: "case:li-fl-prefix",
+					country: "LI",
+					stratum: "gleif_clean",
+					currentCategory: "clean",
+					input: "Fondation RCW, Herrengasse 21, FL-9490 Vaduz",
+					expectedComponents: {
+						house_number: "21",
+						street: "Herrengasse",
+						locality: "Vaduz",
+						postcode: "FL-9490",
+					},
+				},
+			],
+			{ dataRoot, auditCleanSampleSize: 0 }
+		)
+
+		const byID = new Map(results.map((item) => [item.caseID, item] as const))
+
+		expect(byID.get("case:fi-doubled")?.triageBucket).toBe(RegisterTriageBucket.ExactClean)
+		expect(byID.get("case:lv-prefix")?.triageBucket).toBe(RegisterTriageBucket.ExactClean)
+		expect(byID.get("case:li-fl-prefix")?.triageBucket).toBe(RegisterTriageBucket.ExactClean)
+	})
+
 	it("never imports Mailwoman parser, geocoder, or ranker modules", async () => {
 		const sourcePath = workspacePath(
 			"mailwoman",

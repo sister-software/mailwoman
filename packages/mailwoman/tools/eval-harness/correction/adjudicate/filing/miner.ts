@@ -51,16 +51,22 @@ import {
 	BlindedAddressMatchBasis,
 	type BlindedAddressRegisterCandidate,
 	type BlindedRegisterLookup,
-	normalizeAddressRegisterPostcodeScope,
 	type OpenAddressRegionDBs,
 	openBlindedRegisterLookup,
-	resolveAddressRegisterCountry,
 } from "#tools/eval-harness/correction/adjudicate/register/lookup"
+import {
+	compactPostcodeCore,
+	hasDoubledCountryPostcodePrefix,
+	normalizeAddressRegisterPostcodeScope,
+	resolveAddressRegisterCountry,
+} from "#tools/eval-harness/correction/adjudicate/register/postcode"
 import {
 	findScopedEdit1StreetCandidates,
 	isGermanicNordicDigraphVariant,
 	isNumericOnlySingleEdit,
-	isWhitespaceOnlyDifference,
+	isPostalBoxOrSpecialPostcodeConvention,
+	isPrepositionOrContractionOnlyDifference,
+	isPunctuationOrWhitespaceOnlyDifference,
 	lookupAliasStreetsByCanon,
 	MIN_LOCALITY_EDIT1_LENGTH,
 	normalizeLocalityForComparison,
@@ -134,10 +140,6 @@ function emptyRepairTypeCounts(): Record<FilingRepairType, number> {
 		locality_typo_edit1: 0,
 		postcode_typo_edit1: 0,
 	}
-}
-
-function compactPostcodeForEditDistance(scope: string): string {
-	return scope.replaceAll(/[^A-Z0-9]/gu, "")
 }
 
 function collectExactPostcodeMatches(params: {
@@ -222,6 +224,7 @@ function collectExactLocalityMatches(params: {
 }
 
 function checkLocalityEdit1Repair(params: {
+	readonly session: BlindedRegisterLookup
 	readonly exactPostcodeMatches: readonly BlindedAddressRegisterCandidate[]
 	readonly country: string
 	readonly postcodeScope: string
@@ -232,6 +235,7 @@ function checkLocalityEdit1Repair(params: {
 	readonly checkOverlap: () => boolean
 }): DetectedFilingRepair | null {
 	const {
+		session,
 		exactPostcodeMatches,
 		country,
 		postcodeScope,
@@ -272,8 +276,10 @@ function checkLocalityEdit1Repair(params: {
 		foldedRegLoc.length < MIN_LOCALITY_EDIT1_LENGTH ||
 		oneEditDistance(foldedWrittenLocality, foldedRegLoc) !== 1 ||
 		isNumericOnlySingleEdit(foldedWrittenLocality, foldedRegLoc) ||
-		isWhitespaceOnlyDifference(foldedWrittenLocality, foldedRegLoc) ||
-		isGermanicNordicDigraphVariant(foldedWrittenLocality, foldedRegLoc)
+		isPunctuationOrWhitespaceOnlyDifference(foldedWrittenLocality, foldedRegLoc) ||
+		isGermanicNordicDigraphVariant(foldedWrittenLocality, foldedRegLoc) ||
+		isPrepositionOrContractionOnlyDifference(foldedWrittenLocality, foldedRegLoc) ||
+		session.areZeroODbLPlaceAliases(country, rawLocality, rawRegLoc)
 	) {
 		return null
 	}
@@ -292,25 +298,30 @@ function checkLocalityEdit1Repair(params: {
 }
 
 function checkInvalidPostcodeEdit1Repair(params: {
+	readonly session: BlindedRegisterLookup
 	readonly exactLocalityMatches: readonly BlindedAddressRegisterCandidate[]
 	readonly country: string
 	readonly registerCountry: string
-	readonly postcodeScope: string
+	readonly rawInput: string
 	readonly rawPostcode: string
 	readonly locale: ReturnType<typeof streetLocaleForCountry>
 }): DetectedFilingRepair | null {
-	const { exactLocalityMatches, country, registerCountry, postcodeScope, rawPostcode, locale } = params
-	const compactWrittenPC = compactPostcodeForEditDistance(postcodeScope)
+	const { session, exactLocalityMatches, country, registerCountry, rawInput, rawPostcode, locale } = params
+
+	if (hasDoubledCountryPostcodePrefix(registerCountry, rawInput)) return null
+
+	const compactWrittenPC = compactPostcodeCore(registerCountry, rawPostcode)
 
 	if (compactWrittenPC.length < MIN_POSTCODE_EDIT1_LENGTH) return null
+
+	if (session.hasZeroODbLPostcode(country, rawPostcode)) return null
 
 	const distinctRegisterPostcodes = new Map<string, string>()
 
 	for (const record of exactLocalityMatches) {
 		if (!record.postcode) continue
 
-		const normalizedRegPC = normalizeAddressRegisterPostcodeScope(registerCountry, record.postcode)
-		const compactRegPC = compactPostcodeForEditDistance(normalizedRegPC)
+		const compactRegPC = compactPostcodeCore(registerCountry, record.postcode)
 
 		if (compactRegPC.length && !distinctRegisterPostcodes.has(compactRegPC)) {
 			distinctRegisterPostcodes.set(compactRegPC, record.postcode)
@@ -325,7 +336,8 @@ function checkInvalidPostcodeEdit1Repair(params: {
 		compactRegPC.length < MIN_POSTCODE_EDIT1_LENGTH ||
 		compactWrittenPC === compactRegPC ||
 		compactWrittenPC.replace(/^0+/u, "") === compactRegPC.replace(/^0+/u, "") ||
-		oneEditDistance(compactWrittenPC, compactRegPC) !== 1
+		oneEditDistance(compactWrittenPC, compactRegPC) !== 1 ||
+		isPostalBoxOrSpecialPostcodeConvention(compactWrittenPC, compactRegPC)
 	) {
 		return null
 	}
@@ -396,6 +408,7 @@ export function evaluateFilingAgainstRegister(
 
 	if (exactPostcodeMatches.length) {
 		return checkLocalityEdit1Repair({
+			session,
 			exactPostcodeMatches,
 			country,
 			postcodeScope,
@@ -424,10 +437,11 @@ export function evaluateFilingAgainstRegister(
 		if (!exactLocalityMatches.length) return null
 
 		return checkInvalidPostcodeEdit1Repair({
+			session,
 			exactLocalityMatches,
 			country,
 			registerCountry,
-			postcodeScope,
+			rawInput: filing.input,
 			rawPostcode,
 			locale,
 		})
@@ -459,8 +473,8 @@ export function evaluateFilingAgainstRegister(
 
 	if (
 		foldedWrittenStreet === foldedRegisterStreet ||
-		isWhitespaceOnlyDifference(foldedWrittenStreet, foldedRegisterStreet) ||
-		isWhitespaceOnlyDifference(writtenCanon.core, primaryCanon.core) ||
+		isPunctuationOrWhitespaceOnlyDifference(foldedWrittenStreet, foldedRegisterStreet) ||
+		isPunctuationOrWhitespaceOnlyDifference(writtenCanon.core, primaryCanon.core) ||
 		isGermanicNordicDigraphVariant(writtenCanon.core, primaryCanon.core)
 	) {
 		return null
