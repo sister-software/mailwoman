@@ -34,7 +34,7 @@ import {
 	resolveAddressRegisterCountry,
 } from "#tools/eval-harness/correction/adjudicate/register/lookup"
 import {
-	aliasStreetsForCanonicalKey,
+	lookupAliasStreetsByCanon,
 	distinctStreetsInPostcodeScope,
 	findScopedEdit1StreetCandidates,
 	localityScopeExistsInRegion,
@@ -86,7 +86,7 @@ interface PremiseScanAccumulator {
 /**
  * Formats one address-layer candidate into compact dated register evidence.
  */
-export function formatAddressEvidence(record: BlindedAddressRegisterCandidate): TriageRegisterEvidenceRecord {
+export function summarizeRegisterEvidence(record: BlindedAddressRegisterCandidate): TriageRegisterEvidenceRecord {
 	const parts = [record.number, record.streetRaw, record.locality, record.region, record.postcode]
 		.filter((part): part is string => part != null && part.trim().length > 0)
 		.join(", ")
@@ -213,7 +213,7 @@ function findUnexpectedRegisterMatchesForAbsentRow(
 				const postcodeStreets = new Set<string>([fields.streetKey])
 
 				if (fields.writtenCanon?.thoroughfareClass != null) {
-					for (const alias of aliasStreetsForCanonicalKey(
+					for (const alias of lookupAliasStreetsByCanon(
 						handle,
 						"street_alias_postcode",
 						fields.postcodeScope,
@@ -243,7 +243,7 @@ function findUnexpectedRegisterMatchesForAbsentRow(
 				const localityStreets = new Set<string>([fields.streetKey])
 
 				if (fields.writtenCanon?.thoroughfareClass != null) {
-					for (const alias of aliasStreetsForCanonicalKey(
+					for (const alias of lookupAliasStreetsByCanon(
 						handle,
 						"street_alias_locality",
 						fields.localityScope,
@@ -321,7 +321,7 @@ export function triageVerifiedAbsentRow(
 				RegisterTriageBucket.AmbiguousOrConflict,
 				"absent_row_matched_authoritative_register",
 				consulted,
-				unexpectedMatches.slice(0, MAX_EVIDENCE_RECORDS).map(formatAddressEvidence)
+				unexpectedMatches.slice(0, MAX_EVIDENCE_RECORDS).map(summarizeRegisterEvidence)
 			)
 		}
 
@@ -387,7 +387,7 @@ function scanRegionsForPremise(
 		}
 
 		if (fields.writtenCanon?.thoroughfareClass != null && fields.postcodeScope.length) {
-			for (const alias of aliasStreetsForCanonicalKey(
+			for (const alias of lookupAliasStreetsByCanon(
 				handle,
 				"street_alias_postcode",
 				fields.postcodeScope,
@@ -450,7 +450,7 @@ function scanRegionsForPremise(
 			const localityStreetKeys = new Set<string>([fields.streetKey])
 
 			if (fields.writtenCanon?.thoroughfareClass != null) {
-				for (const alias of aliasStreetsForCanonicalKey(
+				for (const alias of lookupAliasStreetsByCanon(
 					handle,
 					"street_alias_locality",
 					fields.localityScope,
@@ -493,7 +493,7 @@ function classifyExactPostcodeMatches(
 	acc: PremiseScanAccumulator,
 	consulted: ReadonlySet<string>
 ): RegisterTriageRowResult {
-	const evidence = acc.exactPostcodeRecords.slice(0, MAX_EVIDENCE_RECORDS).map(formatAddressEvidence)
+	const evidence = acc.exactPostcodeRecords.slice(0, MAX_EVIDENCE_RECORDS).map(summarizeRegisterEvidence)
 
 	if (!fields.foldedWrittenLocality.length || acc.postcodeLocalityOverlapAnyRegion) {
 		return buildTriageRowResult(
@@ -574,7 +574,7 @@ function classifyExactLocalityMatches(
 	acc: PremiseScanAccumulator,
 	consulted: ReadonlySet<string>
 ): RegisterTriageRowResult {
-	const evidence = acc.exactLocalityRecords.slice(0, MAX_EVIDENCE_RECORDS).map(formatAddressEvidence)
+	const evidence = acc.exactLocalityRecords.slice(0, MAX_EVIDENCE_RECORDS).map(summarizeRegisterEvidence)
 
 	if (!fields.postcodeScope.length) {
 		return buildTriageRowResult(
@@ -710,7 +710,7 @@ function checkOmittedThoroughfareClass(
 		RegisterTriageBucket.AmbiguousOrConflict,
 		"omitted_thoroughfare_class",
 		consulted,
-		competingEvidence.slice(0, MAX_EVIDENCE_RECORDS).map(formatAddressEvidence)
+		competingEvidence.slice(0, MAX_EVIDENCE_RECORDS).map(summarizeRegisterEvidence)
 	)
 }
 
@@ -754,7 +754,7 @@ export function triagePremiseRowWithRegister(
 			const [[, matchedRecords]] = [...edit1AtPremiseByCanon.entries()] as [[string, BlindedAddressRegisterCandidate[]]]
 
 			const primary = matchedRecords[0]!
-			const evidence = matchedRecords.slice(0, MAX_EVIDENCE_RECORDS).map(formatAddressEvidence)
+			const evidence = matchedRecords.slice(0, MAX_EVIDENCE_RECORDS).map(summarizeRegisterEvidence)
 
 			const localityConflicts =
 				Boolean(fields.foldedWrittenLocality.length) &&
@@ -793,7 +793,7 @@ export function triagePremiseRowWithRegister(
 			const allEvidence = [...edit1AtPremiseByCanon.values()]
 				.flat()
 				.slice(0, MAX_EVIDENCE_RECORDS)
-				.map(formatAddressEvidence)
+				.map(summarizeRegisterEvidence)
 
 			return buildTriageRowResult(
 				row,

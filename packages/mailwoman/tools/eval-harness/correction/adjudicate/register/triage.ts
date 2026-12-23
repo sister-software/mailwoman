@@ -24,7 +24,7 @@ import {
 import {
 	buildTriageRowResult,
 	extractRawStreet,
-	formatAddressEvidence,
+	summarizeRegisterEvidence,
 	formatWOFEvidence,
 	triagePremiseRowWithRegister,
 	triageVerifiedAbsentRow,
@@ -193,7 +193,7 @@ export function triageBlindedAdjudicationRow(
 		})
 
 		const evidence: TriageRegisterEvidenceRecord[] = [
-			...rawLookup.addressCandidates.slice(0, WOF_FALLBACK_PROBE_LIMIT).map(formatAddressEvidence),
+			...rawLookup.addressCandidates.slice(0, WOF_FALLBACK_PROBE_LIMIT).map(summarizeRegisterEvidence),
 			...rawLookup.wofCandidates.slice(0, 2).map(formatWOFEvidence),
 		]
 

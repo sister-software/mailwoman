@@ -238,6 +238,7 @@ async function* iterateUSGovNPPESSource(
 
 		const countryCode = (countryIdx != null ? cells[countryIdx] : "US")?.trim().toUpperCase() || "US"
 
+		// country-branch: CMS NPPES is a US federal registry with US ZIP codes.
 		if (countryCode !== "US") continue
 
 		const line1 = (cells[line1Idx] ?? "").trim()

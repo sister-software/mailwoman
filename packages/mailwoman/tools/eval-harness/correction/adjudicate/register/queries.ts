@@ -45,10 +45,7 @@ const DEFAULT_KEY_QUERY_LIMIT = 15
 
 const REGION_TABLE_CACHE = new WeakMap<object, Set<string>>()
 
-/**
- * Reports whether `lookupDB` contains `tableName`, caching `sqlite_master` per database handle.
- */
-export function regionHasTable(handle: OpenAddressRegionDBs, tableName: string): boolean {
+function regionHasTable(handle: OpenAddressRegionDBs, tableName: string): boolean {
 	let cached = REGION_TABLE_CACHE.get(handle.lookupDB)
 
 	if (cached == null) {
@@ -76,7 +73,7 @@ export function normalizeLocalityForComparison(value: string): string {
 }
 
 /**
- * Reports whether two strings differ only by whitespace boundaries (`hausmannsgate` vs `hausmanns gate`).
+ * Reports whether two strings differ only by whitespace boundaries (`lasalle` vs `la salle`).
  */
 export function isWhitespaceOnlyDifference(left: string, right: string): boolean {
 	return left.replaceAll(/\s+/gu, "") === right.replaceAll(/\s+/gu, "")
@@ -171,7 +168,7 @@ export function escapeMarkdownCell(value: string): string {
  * Lists stored normalized streets in `street_alias_postcode` or `street_alias_locality`
  * matching one canonical street key.
  */
-export function aliasStreetsForCanonicalKey(
+export function lookupAliasStreetsByCanon(
 	handle: OpenAddressRegionDBs,
 	table: "street_alias_postcode" | "street_alias_locality",
 	scope: string,

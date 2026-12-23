@@ -57,11 +57,11 @@ import {
 	resolveAddressRegisterCountry,
 } from "#tools/eval-harness/correction/adjudicate/register/lookup"
 import {
-	aliasStreetsForCanonicalKey,
 	findScopedEdit1StreetCandidates,
 	isGermanicNordicDigraphVariant,
 	isNumericOnlySingleEdit,
 	isWhitespaceOnlyDifference,
+	lookupAliasStreetsByCanon,
 	MIN_LOCALITY_EDIT1_LENGTH,
 	normalizeLocalityForComparison,
 	postcodeScopeExistsInRegion,
@@ -158,7 +158,7 @@ function collectExactPostcodeMatches(params: {
 		let ids = queryKeyTableAddressIDs(handle, "key_postcode", postcodeScope, [streetKey], numberKey, KEY_PROBE_LIMIT)
 
 		if (!ids.length && canonicalKey != null) {
-			const aliases = aliasStreetsForCanonicalKey(handle, "street_alias_postcode", postcodeScope, canonicalKey)
+			const aliases = lookupAliasStreetsByCanon(handle, "street_alias_postcode", postcodeScope, canonicalKey)
 
 			if (aliases.length) {
 				ids = queryKeyTableAddressIDs(handle, "key_postcode", postcodeScope, aliases, numberKey, KEY_PROBE_LIMIT)
@@ -195,7 +195,7 @@ function collectExactLocalityMatches(params: {
 		const streetKeys = new Set<string>([streetKey])
 
 		if (canonicalKey != null) {
-			for (const alias of aliasStreetsForCanonicalKey(handle, "street_alias_locality", localityScope, canonicalKey)) {
+			for (const alias of lookupAliasStreetsByCanon(handle, "street_alias_locality", localityScope, canonicalKey)) {
 				streetKeys.add(alias)
 			}
 		}
