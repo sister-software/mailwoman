@@ -488,7 +488,7 @@ export function buildStandardizedProjection(
 		}
 
 		if (corr.field === "postcode") {
-			return apMeta?.postcode_match !== "edit1" || hasStatedPostcodeConflict(inputDict, apRecord, country, result)
+			return apMeta?.postcode_match !== "edit1" || hasStatedPostcodeConflict(inputDict, apRecord, country, result, tree)
 		}
 
 		if (corr.field === "street") {

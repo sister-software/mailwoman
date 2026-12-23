@@ -418,33 +418,113 @@ export function localityMatchesRecordNames(
 }
 
 /**
+ * Reports whether `inputLocality` is a single-edit typo of an attested locality name on `apRecord`.
+ *
+ * Both folded keys must be at least {@link MIN_ADMIN_FUZZY_TYPO_LENGTH} characters long.
+ */
+function isEvidencedRegisterLocalityTypo(
+	inputLocality: string,
+	apRecord: AddressPointRecord,
+	country: string
+): boolean {
+	const rules = streetKeyRulesOf(streetLocaleForCountry(country))
+
+	const foldComparable = (value: string): string => {
+		const eq = foldLocalityEquivalenceKey(value)
+
+		if (rules.arrondissementAtBaseCity) {
+			const stripped = stripArrondissement(normalizeLocalityForKey(value))
+
+			return bareMunicipalKey(foldLocalityEquivalenceKey(stripped))
+		}
+
+		return bareMunicipalKey(eq)
+	}
+
+	const inputBare = foldComparable(inputLocality)
+
+	if (inputBare.length < MIN_ADMIN_FUZZY_TYPO_LENGTH) return false
+
+	const candidates: string[] = []
+
+	if (apRecord.locality?.trim()) {
+		candidates.push(apRecord.locality.trim())
+	}
+
+	for (const entry of apRecord.names) {
+		if ((entry.level === "locality" || entry.level === "dependent_locality") && entry.value.trim()) {
+			candidates.push(entry.value.trim())
+		}
+	}
+
+	for (const candidate of candidates) {
+		const candidateBare = foldComparable(candidate)
+
+		if (candidateBare.length < MIN_ADMIN_FUZZY_TYPO_LENGTH) continue
+
+		if (oneEditDistance(inputBare, candidateBare) === 1) return true
+	}
+
+	return false
+}
+
+/**
  * Reports whether the caller's written postcode and locality provide
  * conflicting evidence against accepting an automatic 1-edit postcode overwrite
  * (such as `Craftsbury Common, VT 05827` conflicting with a `05826` record in `CRAFTSBURY`).
+ *
+ * Permits an evidenced 1-edit locality typo (such as `Redmund` + invalid `98O52` -> `Redmond` + `98052`)
+ * only when the written postcode didn't resolve to a valid postcode in the hierarchy or candidates.
  */
 export function hasStatedPostcodeConflict(
 	inputDict: ComponentDict,
 	apRecord: AddressPointRecord | null,
 	country: string,
-	result: GeocodeResult
+	result: GeocodeResult,
+	tree?: AddressTree | null
 ): boolean {
 	const statedPostcode = inputDict.postcode?.trim()
 	const recordPostcode = apRecord?.postcode?.trim()
+	let writtenPostcodeResolved = false
 
 	if (statedPostcode && recordPostcode) {
 		const statedKey = normalizePostcodeForSemanticDiff(country, statedPostcode)
 		const recordKey = normalizePostcodeForSemanticDiff(country, recordPostcode)
 
 		if (statedKey && recordKey && statedKey !== recordKey) {
-			const resolvedWrittenPostcode = result.hierarchy.some(
+			const resolvedInHierarchy = result.hierarchy.some(
 				(entry) =>
 					entry.tag === "postcode" &&
-					entry.in_winner_lineage !== false &&
 					entry.placeID != null &&
 					normalizePostcodeForSemanticDiff(country, entry.value || entry.name) === statedKey
 			)
 
-			if (resolvedWrittenPostcode) return true
+			const resolvedInCandidates = result.candidates.some(
+				(cand) =>
+					(cand.tag === "postcode" || cand.placetype === "postalcode" || cand.placetype === "postcode") &&
+					cand.placeID != null &&
+					normalizePostcodeForSemanticDiff(country, cand.value || cand.name) === statedKey
+			)
+
+			let resolvedInTree = false
+
+			if (tree != null) {
+				for (const node of walkNodes(tree.roots)) {
+					if (node.tag !== "postcode") continue
+
+					if (node.placeID == null && (node.lat == null || node.lon == null)) continue
+
+					if (normalizePostcodeForSemanticDiff(country, node.value) === statedKey) {
+						resolvedInTree = true
+
+						break
+					}
+				}
+			}
+
+			writtenPostcodeResolved = resolvedInHierarchy || resolvedInCandidates || resolvedInTree
+
+			if (writtenPostcodeResolved) return true
 		}
 	}
 
@@ -455,6 +535,10 @@ export function hasStatedPostcodeConflict(
 		apRecord?.locality?.trim() &&
 		!localityStrictlyMatchesRecordNames(statedLocality, apRecord, country)
 	) {
+		if (!writtenPostcodeResolved && isEvidencedRegisterLocalityTypo(statedLocality, apRecord, country)) {
+			return false
+		}
+
 		return true
 	}
 
