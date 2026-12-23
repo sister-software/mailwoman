@@ -299,6 +299,9 @@
 	"pricing.meta.description": {
 		"message": "Kostenlos unter der AGPL oder {price} im Monat für eine kommerzielle Lizenz. Keine Gebühren pro Adresse bei jedem Volumen."
 	},
+	"pricing.meta.keywords": {
+		"message": "Preise, Kosten, kostenlos, kommerzielle Lizenz, Enterprise, SLA, Support, pricing"
+	},
 	"pricing.hero.title": {
 		"message": "Pauschale Lizenzierung. Keine Gebühren pro Adresse."
 	},

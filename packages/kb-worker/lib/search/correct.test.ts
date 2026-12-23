@@ -73,7 +73,27 @@ describe("correctTokens", () => {
 
 		const misspelled = ["rev", "rse"].join("")
 
-		await expect(correctTokens(tieDB, [misspelled, "geocode"])).resolves.toEqual(["revers", "geocode"])
+		await expect(correctTokens(tieDB, [misspelled, "geocode"])).resolves.toEqual(["reverse", "geocode"])
+	})
+
+	test("corrects one-character omissions on inflected words against the unstemmed vocabulary", async () => {
+		const surfaceDB = fixtureDatabase([
+			{
+				id: "norm",
+				url: "/guides/normalize-input",
+				anchor: "",
+				hierarchy: ["Guides", "Normalize input", null],
+				content: "Normalize addresses before geocoding them.",
+				level: 1,
+				position: 0,
+			},
+		])
+
+		const normTypo = ["norm", "lize"].join("")
+		const geoTypo = ["geocod", "ng"].join("")
+
+		await expect(correctTokens(surfaceDB, [normTypo])).resolves.toEqual(["normalize"])
+		await expect(correctTokens(surfaceDB, [geoTypo])).resolves.toEqual(["geocoding"])
 	})
 
 	test("accepts one edit only for a token under six characters", async () => {

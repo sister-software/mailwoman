@@ -5,8 +5,8 @@
  * The search index schema shared by the Docusaurus index writer and runtime readers.
  *
  * The FTS5 virtual tables are external-content tables over `records` and `terms`, so text is stored once.
- * `porter unicode61` folds English plurals; `trigram` over the vocabulary supports
- * typo correction against indexed terms rather than against page content.
+ * `porter unicode61` folds English plurals; `terms` stores unstemmed `unicode61` surface words so
+ * trigram typo correction matches real surface words like `normalize` and `geocoding` within 1-2 edits.
  */
 
 /**
@@ -78,15 +78,19 @@ CREATE TABLE build (commit_sha TEXT NOT NULL, built_at TEXT NOT NULL, records IN
 }
 
 /**
- * Fills both FTS tables and the vocabulary after `records` holds every row.
+ * Fills both FTS tables and the surface-word vocabulary after `records` holds every row.
  *
- * `fts5vocab` in `row` mode yields each term once with the number of rows containing it.
+ * A temporary unstemmed `unicode61` FTS5 table yields each surface word with its document count
+ * so typo correction compares user typos against surface words rather than Porter stems.
  */
 export const FILL_SQL = `
 INSERT INTO records_fts (rowid, headings, content) SELECT rowid, headings, content FROM records;
-CREATE VIRTUAL TABLE temp.vocab USING fts5vocab(main, records_fts, row);
+CREATE VIRTUAL TABLE temp.surface_fts USING fts5(headings, content, tokenize='unicode61');
+INSERT INTO temp.surface_fts (rowid, headings, content) SELECT rowid, headings, content FROM records;
+CREATE VIRTUAL TABLE temp.vocab USING fts5vocab(temp, surface_fts, row);
 INSERT INTO terms (term, documents) SELECT term, doc FROM temp.vocab WHERE length(term) >= 3;
 DROP TABLE temp.vocab;
+DROP TABLE temp.surface_fts;
 INSERT INTO terms_trigram (rowid, term) SELECT rowid, term FROM terms;
 INSERT INTO records_fts (records_fts) VALUES ('optimize');
 INSERT INTO terms_trigram (terms_trigram) VALUES ('optimize');

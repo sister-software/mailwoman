@@ -11,6 +11,8 @@
 import { parseJSONStrict } from "@mailwoman/core/values/json"
 import { type SearchRecord, TABLE_ROW_LEVEL } from "@mailwoman/react/search/types"
 
+import { SUPPORTED_KB_LOCALES } from "#r2/cache"
+
 import type { SearchDatabase } from "./database.ts"
 
 /**
@@ -24,27 +26,30 @@ export const LEXICAL_ROWS = 40
 const EXACT_SUFFICIENT_PAGES = 3
 
 /**
+ * Minimum character length on the last token before merging prefix-wildcard expansions
+ * when exact matching already returned rows (prevents `"sla"` from expanding into `"slash"`).
+ */
+const MIN_PREFIX_EXPAND_LENGTH = 4
+
+/**
  * `bm25` column weights: a heading match counts ten times a body match.
  */
 const HEADINGS_WEIGHT = 10
 const CONTENT_WEIGHT = 1
 
-/**
- * The share of its `bm25` score a table row keeps.
- *
- * A row's headings column is short, so length normalization inflates its score.
- * This factor keeps matching pages and sections above matching option names.
- */
 const TABLE_ROW_SCORE_FACTOR = 0.5
-
-/**
- * The share of its `bm25` score a comparison or legal-terms subsection keeps.
- *
- * Comparison cards and dated agreement clauses repeat product terms inside short headings.
- * Page roots (`anchor = ''`) keep full weight so competitor and agreement queries
- * still land on their target page first.
- */
-const SUBSECTION_DEMOTE_SCORE_FACTOR = 0.35
+const PAGE_ROOT_SCORE_FACTOR = 1.35
+const DEEP_SECTION_SCORE_FACTOR = 0.88
+const PRIMARY_ROOT_SCORE_FACTOR = 1.15
+const HOMEPAGE_SCORE_FACTOR = 0.75
+const CLI_SUBCOMMAND_SCORE_FACTOR = 0.7
+const COMPARE_ROOT_SCORE_FACTOR = 0.85
+const TRAINING_WIDGET_SCORE_FACTOR = 0.65
+const RESEARCH_SCORE_FACTOR = 0.55
+const LEGAL_ROOT_SCORE_FACTOR = 0.75
+const COMPARE_SUBSECTION_SCORE_FACTOR = 0.3
+const LEGAL_SUBSECTION_SCORE_FACTOR = 0.3
+const QUESTION_EXPLANATION_BOOST = 1.35
 
 interface RecordRow {
 	id: number
@@ -56,15 +61,103 @@ interface RecordRow {
 	position: number
 }
 
-const DEMOTED_SUBSECTION_SQL =
-	"(r.url = '/compare' OR r.url LIKE '/compare/%' OR r.url LIKE '/%/compare' OR r.url LIKE '/%/compare/%' OR r.url LIKE '/license/terms/%' OR r.url LIKE '/%/license/terms/%') AND r.anchor != ''"
+function sqlPath(path: string): string {
+	return `r.url = '${path}' OR r.url LIKE '/%${path}'`
+}
 
-const SQL = `SELECT r.rowid AS id, r.url, r.anchor, r.hierarchy, r.content, r.level, r.position
+function sqlPrefix(prefix: string): string {
+	return `r.url = '${prefix}' OR r.url LIKE '${prefix}/%' OR r.url LIKE '/%${prefix}' OR r.url LIKE '/%${prefix}/%'`
+}
+
+const COMPARE_SQL = sqlPrefix("/compare")
+const RESEARCH_SQL = sqlPrefix("/research")
+const CLI_REF_SQL = sqlPath("/reference/cli")
+const TRAINING_SQL = sqlPrefix("/training")
+
+const LEGAL_SQL = [
+	sqlPath("/terms-of-service"),
+	sqlPath("/privacy"),
+	sqlPath("/copyright-takedown"),
+	sqlPath("/data-takedown"),
+	sqlPath("/community-guidelines"),
+	sqlPrefix("/license/terms"),
+].join(" OR ")
+
+const PRIMARY_ROOT_SQL = [
+	sqlPath("/start"),
+	sqlPath("/pricing"),
+	sqlPath("/license"),
+	sqlPrefix("/product"),
+	sqlPrefix("/deployments"),
+	sqlPrefix("/guides"),
+	sqlPrefix("/tutorials"),
+	sqlPrefix("/explanation"),
+	sqlPrefix("/features"),
+	sqlPath("/reference/http"),
+	sqlPath("/reference/library"),
+	sqlPath("/reference/browser-runtime"),
+	sqlPath("/reference/packages-and-runtime"),
+	sqlPath("/reference/data-and-locales"),
+	sqlPath("/reference/schema"),
+].join(" OR ")
+
+const EXPLANATION_OR_GUIDE_SQL = [sqlPrefix("/explanation"), sqlPrefix("/guides"), sqlPrefix("/tutorials")].join(" OR ")
+
+const HOMEPAGE_URLS = ["/", ...SUPPORTED_KB_LOCALES.flatMap((locale) => [`/${locale}`, `/${locale}/`])]
+	.map((entry) => `'${entry}'`)
+	.join(", ")
+
+const HOMEPAGE_SQL = `r.url IN (${HOMEPAGE_URLS})`
+
+const ROUTE_FACTOR_SQL = `(CASE
+   WHEN (${COMPARE_SQL}) AND r.position > 0 THEN ${COMPARE_SUBSECTION_SCORE_FACTOR}
+   WHEN (${LEGAL_SQL}) AND r.position > 0 THEN ${LEGAL_SUBSECTION_SCORE_FACTOR}
+   WHEN (${LEGAL_SQL}) AND r.position = 0 THEN ${LEGAL_ROOT_SCORE_FACTOR}
+   WHEN ${RESEARCH_SQL} THEN ${RESEARCH_SCORE_FACTOR}
+   WHEN ${TRAINING_SQL} THEN ${TRAINING_WIDGET_SCORE_FACTOR}
+   WHEN (${COMPARE_SQL}) AND r.position = 0 THEN ${COMPARE_ROOT_SCORE_FACTOR}
+   WHEN (${CLI_REF_SQL}) AND r.position > 0 THEN ${CLI_SUBCOMMAND_SCORE_FACTOR}
+   WHEN ${HOMEPAGE_SQL} THEN ${HOMEPAGE_SCORE_FACTOR}
+   WHEN (${PRIMARY_ROOT_SQL}) AND r.position = 0 THEN ${PRIMARY_ROOT_SCORE_FACTOR}
+   ELSE 1
+ END)`
+
+const DEPTH_FACTOR_SQL = `(CASE
+   WHEN r.position = 0 THEN ${PAGE_ROOT_SCORE_FACTOR}
+   WHEN r.level = ${TABLE_ROW_LEVEL} THEN ${TABLE_ROW_SCORE_FACTOR}
+   WHEN r.level >= 3 AND r.level != 4 THEN ${DEEP_SECTION_SCORE_FACTOR}
+   ELSE 1
+ END)`
+
+function buildLexicalSQL(preferExplanations: boolean): string {
+	const explanationBoost = preferExplanations
+		? ` * (CASE WHEN ${EXPLANATION_OR_GUIDE_SQL} THEN ${QUESTION_EXPLANATION_BOOST} ELSE 1 END)`
+		: ""
+
+	return `SELECT r.rowid AS id, r.url, r.anchor, r.hierarchy, r.content, r.level, r.position
  FROM records_fts JOIN records r ON r.rowid = records_fts.rowid
  WHERE records_fts MATCH ?
  ORDER BY bm25(records_fts, ${HEADINGS_WEIGHT}, ${CONTENT_WEIGHT})
-   * (CASE WHEN r.level = ${TABLE_ROW_LEVEL} THEN ${TABLE_ROW_SCORE_FACTOR} ELSE 1 END)
-   * (CASE WHEN ${DEMOTED_SUBSECTION_SQL} THEN ${SUBSECTION_DEMOTE_SCORE_FACTOR} ELSE 1 END),
+   * ${DEPTH_FACTOR_SQL}
+   * ${ROUTE_FACTOR_SQL}${explanationBoost},
+   r.position, r.level
+ LIMIT ${LEXICAL_ROWS}`
+}
+
+const DEFAULT_SQL = buildLexicalSQL(false)
+const EXPLANATION_SQL = buildLexicalSQL(true)
+
+const FALLBACK_LIKE_SQL = `SELECT r.rowid AS id, r.url, r.anchor, r.hierarchy, r.content, r.level, r.position
+ FROM records r
+ WHERE r.headings LIKE ? OR r.content LIKE ?
+ ORDER BY
+   (CASE WHEN r.headings LIKE ? THEN 0 ELSE 1 END),
+   (CASE
+     WHEN (${COMPARE_SQL}) OR (${LEGAL_SQL}) THEN 2
+     WHEN (${RESEARCH_SQL}) OR (${TRAINING_SQL}) OR ((${CLI_REF_SQL}) AND r.position > 0) THEN 1
+     ELSE 0
+   END),
+   (CASE WHEN r.position = 0 THEN 0 ELSE 1 END),
    r.level, r.position
  LIMIT ${LEXICAL_ROWS}`
 
@@ -97,9 +190,6 @@ export function matchExpression(tokens: readonly string[]): string | null {
 
 /**
  * Builds a prefix FTS5 `MATCH` expression with a trailing `*` on every token.
- *
- * Used when querying Porter-stemmed terms returned by typo correction, because passing an
- * already-stemmed word like `"revers"` without `*` causes Porter to stem it a second time.
  */
 export function prefixAllMatchExpression(tokens: readonly string[]): string | null {
 	if (!tokens.length) return null
@@ -115,13 +205,11 @@ export interface LexicalQueryOptions {
 	 * Applies a trailing `*` prefix wildcard to every token instead of exact-first matching.
 	 */
 	prefixAll?: boolean
+	/**
+	 * Boosts `/explanation/*`, `/guides/*`, and `/tutorials/*` pages for question queries.
+	 */
+	preferExplanations?: boolean
 }
-
-const FALLBACK_LIKE_SQL = `SELECT r.rowid AS id, r.url, r.anchor, r.hierarchy, r.content, r.level, r.position
- FROM records r
- WHERE r.headings LIKE ? OR r.content LIKE ?
- ORDER BY (CASE WHEN r.headings LIKE ? THEN 0 ELSE 1 END), r.level, r.position
- LIMIT ${LEXICAL_ROWS}`
 
 const CJK_SCRIPT = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u
 
@@ -161,12 +249,14 @@ export async function lexicalRows(
 	tokens: readonly string[],
 	options: LexicalQueryOptions = {}
 ): Promise<SearchRecord[]> {
+	const sql = options.preferExplanations ? EXPLANATION_SQL : DEFAULT_SQL
+
 	if (options.prefixAll) {
 		const prefixAllExpression = prefixAllMatchExpression(tokens)
 
 		if (!prefixAllExpression) return []
 
-		const rows = await db.query<RecordRow>(SQL, [prefixAllExpression])
+		const rows = await db.query<RecordRow>(sql, [prefixAllExpression])
 
 		return mapRows(rows)
 	}
@@ -176,10 +266,14 @@ export async function lexicalRows(
 
 	if (!exactExpression || !prefixExpression) return []
 
-	let rows = await db.query<RecordRow>(SQL, [exactExpression])
+	let rows = await db.query<RecordRow>(sql, [exactExpression])
 
-	if (distinctPageCount(rows) < EXACT_SUFFICIENT_PAGES) {
-		const prefixRows = await db.query<RecordRow>(SQL, [prefixExpression])
+	const lastTokenLength = [...(tokens.at(-1) ?? "")].length
+	const allowPrefixMerge = rows.length === 0 || lastTokenLength >= MIN_PREFIX_EXPAND_LENGTH
+
+	if (allowPrefixMerge && distinctPageCount(rows) < EXACT_SUFFICIENT_PAGES) {
+		const prefixRows = await db.query<RecordRow>(sql, [prefixExpression])
+
 		rows = mergeUniqueRows(rows, prefixRows)
 	}
 
@@ -187,6 +281,7 @@ export async function lexicalRows(
 	// Short CJK queries fall back to LIKE.
 	if (!rows.length && tokens.some((token) => CJK_SCRIPT.test(token))) {
 		const pattern = `%${tokens.join("%")}%`
+
 		rows = await db.query<RecordRow>(FALLBACK_LIKE_SQL, [pattern, pattern, pattern])
 	}
 

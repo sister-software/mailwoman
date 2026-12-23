@@ -299,6 +299,9 @@
 	"pricing.meta.description": {
 		"message": "AGPL 하에서는 무료, 상용 라이선스는 월 {price}. 처리량과 무관하게 주소당 요금이 없습니다."
 	},
+	"pricing.meta.keywords": {
+		"message": "가격, 요금, 요금제, 비용, 무료, 상업용 라이선스, 엔터프라이즈, SLA, pricing"
+	},
 	"pricing.hero.title": {
 		"message": "정액제 라이선스. 주소당 요금 제로."
 	},

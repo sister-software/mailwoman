@@ -45,14 +45,24 @@ const TOKEN_ALIASES: Readonly<Record<string, readonly string[]>> = {
 	standardization: ["normalize"],
 	byod: ["bring", "your", "own"],
 	gdpr: ["sovereignty"],
-	cloudflare: ["workers"],
+	quickstart: ["start", "install"],
+	k8s: ["kubernetes"],
+	finetune: ["custom", "models"],
+	ts: ["typescript"],
+	sla: ["enterprise", "support"],
 }
+
+/**
+ * Tokens whose Porter stem collides with an unrelated common word (`standardize -> standard`),
+ * so alias matches should lead exact lexical matches.
+ */
+const PRIORITY_ALIAS_TOKENS: ReadonlySet<string> = new Set(["standardize", "standardization"])
 
 /**
  * Multi-token phrase aliases applied when the exact phrase appears in the query.
  */
 const PHRASE_ALIASES: readonly { readonly from: readonly string[]; readonly to: readonly string[] }[] = [
-	{ from: ["cloudflare", "workers"], to: ["workers"] },
+	{ from: ["fine", "tune"], to: ["custom", "models"] },
 	{ from: ["usps", "cass"], to: ["address", "validation"] },
 	{ from: ["rate", "limits"], to: ["rate", "limit"] },
 ]
@@ -83,6 +93,13 @@ const MIN_QUESTION_TOKENS = 3
  */
 export function isQuestionQuery(tokens: readonly string[]): boolean {
 	return tokens.length >= MIN_QUESTION_TOKENS && QUESTION_LEADERS.has(tokens[0]!.toLowerCase())
+}
+
+/**
+ * Reports whether `tokens` includes a domain alias whose Porter stem collides with an unrelated word.
+ */
+export function hasPriorityAlias(tokens: readonly string[]): boolean {
+	return tokens.some((token) => PRIORITY_ALIAS_TOKENS.has(token.toLowerCase()))
 }
 
 /**

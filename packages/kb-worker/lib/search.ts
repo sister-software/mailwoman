@@ -9,7 +9,7 @@
 import { queryTokens } from "@mailwoman/react/search/tokens"
 import type { SearchRecord, SearchResponse } from "@mailwoman/react/search/types"
 
-import { expandQueryAliases, isQuestionQuery, stripQuestionStopwords } from "#search/aliases"
+import { expandQueryAliases, hasPriorityAlias, isQuestionQuery, stripQuestionStopwords } from "#search/aliases"
 import { correctTokens } from "#search/correct"
 import type { SearchDatabase } from "#search/database"
 import { lexicalRows } from "#search/lexical"
@@ -127,29 +127,28 @@ export async function searchKnowledgeBase(
 
 	if (!tokens.length) return { query: text, corrected: null, hits: [] }
 
-	let rows = await lexicalRows(db, tokens)
+	const question = isQuestionQuery(typed)
+	let rows = await lexicalRows(db, tokens, { preferExplanations: question })
 	let replacement: string[] | null = null
 
 	const aliased = expandQueryAliases(typed)
 
 	if (aliased) {
-		const aliasRows = await lexicalRows(db, aliased)
+		const aliasRows = await lexicalRows(db, aliased, { preferExplanations: question })
 
 		if (aliasRows.length) {
-			rows =
-				distinctPages(rows) < SPARSE_RESULT_THRESHOLD
-					? appendUniqueRecords(rows, aliasRows)
-					: appendUniqueRecords(aliasRows, rows)
+			const aliasLeads = hasPriorityAlias(typed) || distinctPages(rows) < SPARSE_RESULT_THRESHOLD
 
+			rows = aliasLeads ? appendUniqueRecords(aliasRows, rows) : appendUniqueRecords(rows, aliasRows)
 			tokens = [...tokens, ...aliased]
 		}
 	}
 
-	if (isQuestionQuery(typed) || distinctPages(rows) < SPARSE_RESULT_THRESHOLD) {
+	if (question || distinctPages(rows) < SPARSE_RESULT_THRESHOLD) {
 		const stripped = stripQuestionStopwords(typed)
 
 		if (stripped) {
-			const strippedRows = await lexicalRows(db, stripped)
+			const strippedRows = await lexicalRows(db, stripped, { preferExplanations: question })
 
 			if (strippedRows.length) {
 				// Keep full-query hits first when the exact phrasing already matched well,
@@ -167,7 +166,11 @@ export async function searchKnowledgeBase(
 
 		if (replacement) {
 			tokens = replacement
-			rows = await lexicalRows(db, tokens, { prefixAll: true })
+			rows = await lexicalRows(db, tokens, { preferExplanations: question })
+
+			if (!rows.length) {
+				rows = await lexicalRows(db, tokens, { prefixAll: true, preferExplanations: question })
+			}
 		}
 	}
 

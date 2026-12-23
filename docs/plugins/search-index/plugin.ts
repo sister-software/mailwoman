@@ -9,10 +9,10 @@
 import type { LoadContext, Plugin } from "@docusaurus/types"
 import { ByteFormatter } from "@mailwoman/core/fs/formatters"
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import type { SearchRecord } from "@mailwoman/react/search/types"
 import { resolvePath } from "path-ts"
 
 import { SEARCH_INDEX_FILENAME } from "../../src/search/constants.ts"
+import type { ExtractedSearchRecord } from "./extract.mts"
 
 /**
  * Docusaurus loads this file through jiti.
@@ -48,7 +48,7 @@ export default function searchIndexPlugin(context: LoadContext): Plugin {
 				"./plugins/search-index/write-index.mts"
 			) as typeof import("./write-index.mts")
 
-			const records: SearchRecord[] = []
+			const records: ExtractedSearchRecord[] = []
 			let pages = 0
 
 			for (const route of routesPaths) {
