@@ -12,11 +12,13 @@ import { describe, expect, it } from "vitest"
 
 import {
 	BlindedAddressMatchBasis,
+	canonicalAddressRegisterRecordID,
+	isAddressRegisterSourceZeroODbL,
 	lookupBlindedAdjudicationRow,
 	openBlindedRegisterLookup,
-} from "#tools/eval-harness/correction/adjudicate/register-lookup"
+} from "#tools/eval-harness/correction/adjudicate/register/lookup"
 
-describe("correction/adjudicate/register-lookup", () => {
+describe("correction/adjudicate/register/lookup", () => {
 	it("surfaces dated zero-ODbL address-layer and WOF candidate records while excluding OSM and Overture rows", async () => {
 		await using temp = await temporaryDirectory("adjudicate-register-lookup-")
 		const dataRoot = temp.path("data-root")
@@ -184,6 +186,17 @@ describe("correction/adjudicate/register-lookup", () => {
 		expect(rawOnly.wofCandidates[0]?.recordID).toBe("wof:101729803")
 	})
 
+	it("admits permissive national overture address extracts while refusing ODbL, OSM, and unlicensed overture sources", () => {
+		expect(isAddressRegisterSourceZeroODbL("usgov-nad", "public-domain")).toBe(true)
+		expect(isAddressRegisterSourceZeroODbL("overture:OpenAddresses/NGR", "CC0-1.0")).toBe(true)
+		expect(isAddressRegisterSourceZeroODbL("overture:at/countrywide", "CC-BY-4.0")).toBe(true)
+		expect(isAddressRegisterSourceZeroODbL("overture:unlicensed", null)).toBe(false)
+		expect(isAddressRegisterSourceZeroODbL("overture-divisions:fr", "CC-BY-4.0")).toBe(false)
+		expect(isAddressRegisterSourceZeroODbL("openstreetmap:us", "ODbL-1.0")).toBe(false)
+		expect(canonicalAddressRegisterRecordID("nl", "overture:OpenAddresses/NGR", "NGR-1")).toBe("addresses:nl:NGR-1")
+		expect(canonicalAddressRegisterRecordID("fr", "ban:fr", "BAN-1")).toBe("ban:fr:BAN-1")
+	})
+
 	it("never imports Mailwoman parser, geocoder, or ranker modules", async () => {
 		const sourcePath = workspacePath(
 			"mailwoman",
@@ -191,7 +204,8 @@ describe("correction/adjudicate/register-lookup", () => {
 			"eval-harness",
 			"correction",
 			"adjudicate",
-			"register-lookup.ts"
+			"register",
+			"lookup.ts"
 		)
 
 		const sourceText = await readLocalTextFile(sourcePath)
