@@ -357,9 +357,11 @@ export function truncateMetaDescription(text: string, maxLength = 160): string {
 
 	const slice = clean.slice(0, maxLength - 1)
 	const lastSpace = slice.lastIndexOf(" ")
-	const cut = lastSpace >= Math.floor(maxLength * MIN_TRUNCATION_BOUNDARY_RATIO) ? slice.slice(0, lastSpace) : slice
 
-	return `${cut.replace(/[,;:\-–—]+$/u, "").trimEnd()}…`
+	const truncated =
+		lastSpace >= Math.floor(maxLength * MIN_TRUNCATION_BOUNDARY_RATIO) ? slice.slice(0, lastSpace) : slice
+
+	return `${truncated.replace(/[,;:\-–—]+$/u, "").trimEnd()}…`
 }
 
 /**
