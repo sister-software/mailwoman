@@ -132,9 +132,10 @@ export type { CountryBBoxFact, CountryCoverageFact, GazetteerArtifactCoverage } 
 export {
 	resolveWorkBudgetTracker,
 	WORK_BUDGET_NODE_DEFAULT,
+	WORK_BUDGET_OPERATIONS,
 	WORK_BUDGET_UNLIMITED,
 	WORK_BUDGET_WORKER_DEFAULT,
 	WorkBudgetTracker,
 } from "#resolver/work-budget"
 
-export type { WorkBudget, WorkBudgetUsage } from "#resolver/work-budget"
+export type { WorkBudget, WorkBudgetOperation, WorkBudgetUsage } from "#resolver/work-budget"

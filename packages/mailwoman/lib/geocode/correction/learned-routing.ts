@@ -993,11 +993,7 @@ async function runAppliedOptInLearnedCorrection(
 	})
 
 	if (routing.rankerResult == null) {
-		return {
-			rankerDecision: null,
-			scriptBlocked: routing.scriptBlocked,
-			detectedScript: routing.detectedScript,
-		}
+		return { rankerDecision: null, scriptBlocked: routing.scriptBlocked, detectedScript: routing.detectedScript }
 	}
 
 	return {
@@ -1053,46 +1049,57 @@ export async function finalizeLearned(
 
 	let rankerDecision = applied.rankerDecision
 
-	attachStandardizedProjection(result, resolved, {
-		...deps,
-		allowOSMStandardization: switches.allowOSMStandardization,
-		...(rankerDecision != null ? { rankerDecision } : {}),
-	})
+	const attachProjection = (extra?: { rankerDecision?: StandardizedRankerDecision; budgetTruncated?: boolean }) =>
+		attachStandardizedProjection(result, resolved, {
+			...deps,
+			allowOSMStandardization: switches.allowOSMStandardization,
+			...extra,
+		})
+
+	attachProjection(rankerDecision != null ? { rankerDecision } : undefined)
 
 	// Consult the ranker when exact-path short-circuit skipped it yet standardization emitted `FIX`.
-	if (
+	// Never spend a pass that `WorkBudget` already refused, and honor `allowFallbackPass()` before vetoing.
+	const shouldRunVeto =
 		result.standardized?.action === StandardizationAction.Fix &&
 		rankerDecision == null &&
 		!applied.scriptBlocked &&
+		!deps.budget?.isTruncated() &&
 		switches.learnedRanker &&
 		deps.learnedRankerArtifact != null
-	) {
+
+	if (shouldRunVeto) {
 		const { candidates: rawCandidates, sourceByID } = buildRankerCandidatesFromResult(result, [], resolved)
 
 		if (shouldConsultRankerForResult(result, rawCandidates)) {
-			const candidates = attachConstrainedDecodeSignals(rawCandidates, {
-				cachedViterbiDecodeState: deps.cachedViterbiDecodeState,
-				resultCandidates: result.candidates,
-				...(activeTelemetry ? { telemetry: activeTelemetry } : {}),
-			})
-
-			const queryCtx = buildVetoRankerQuery(result, candidates, applied.detectedScript, detectRankerScript)
-
-			if (activeTelemetry) {
-				activeTelemetry.gbdtRankerCalls += 1
-				activeTelemetry.exactPathShortCircuited = false
-			}
-
-			const vetoRankerResult = rankCandidatesWithGBDT(deps.learnedRankerArtifact, queryCtx, candidates)
-
-			rankerDecision = { result: vetoRankerResult, candidates, sourceByID }
-
-			if (vetoRankerResult.action !== LearnedRankerAction.Fix) {
-				attachStandardizedProjection(result, resolved, {
-					...deps,
-					allowOSMStandardization: switches.allowOSMStandardization,
-					rankerDecision,
+			if (deps.budget && !deps.budget.allowFallbackPass()) {
+				deps.onLearnedRoutingDiagnostic?.({
+					code: "work_budget_exhausted",
+					message: "Work budget exhausted before ranker veto pass; downgrading automatic FIX to CONFIRM.",
 				})
+
+				attachProjection({ budgetTruncated: true })
+			} else {
+				const candidates = attachConstrainedDecodeSignals(rawCandidates, {
+					cachedViterbiDecodeState: deps.cachedViterbiDecodeState,
+					resultCandidates: result.candidates,
+					...(activeTelemetry ? { telemetry: activeTelemetry } : {}),
+				})
+
+				const queryCtx = buildVetoRankerQuery(result, candidates, applied.detectedScript, detectRankerScript)
+
+				if (activeTelemetry) {
+					activeTelemetry.gbdtRankerCalls += 1
+					activeTelemetry.exactPathShortCircuited = false
+				}
+
+				const vetoRankerResult = rankCandidatesWithGBDT(deps.learnedRankerArtifact!, queryCtx, candidates)
+
+				rankerDecision = { result: vetoRankerResult, candidates, sourceByID }
+
+				if (vetoRankerResult.action !== LearnedRankerAction.Fix) {
+					attachProjection({ rankerDecision })
+				}
 			}
 		}
 	}

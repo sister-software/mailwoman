@@ -61,6 +61,9 @@ describe("WorkBudgetTracker", () => {
 
 			expect(tracker.allowQuery()).toBe(false)
 			expect(tracker.truncated).toBe(true)
+			expect(tracker.isTruncated()).toBe(true)
+			expect(tracker.hasDeniedRead()).toBe(true)
+			expect(tracker.deniedReads).toBe(1)
 
 			expect(tracker.snapshot()).toEqual({
 				queries: 2,
@@ -69,6 +72,7 @@ describe("WorkBudgetTracker", () => {
 				fallbackPasses: 0,
 				truncated: true,
 				budgetTruncated: true,
+				firstDeniedOperation: "query",
 			})
 
 			expect(dateNowSpy).not.toHaveBeenCalled()
@@ -116,6 +120,7 @@ describe("WorkBudgetTracker", () => {
 			fallbackPasses: 0,
 			truncated: true,
 			budgetTruncated: true,
+			firstDeniedOperation: "rows",
 		})
 	})
 
@@ -132,6 +137,8 @@ describe("WorkBudgetTracker", () => {
 		expect(tracker.remainingRows()).toBe(0)
 		expect(tracker.isSpent()).toBe(true)
 		expect(tracker.truncated).toBe(true)
+		expect(tracker.hasDeniedRead()).toBe(true)
+		expect(tracker.firstDeniedOperation).toBe("rows")
 	})
 
 	test("meters uncached range fetches and blocks further fetches or fallbacks at cap", () => {
@@ -159,6 +166,7 @@ describe("WorkBudgetTracker", () => {
 			fallbackPasses: 0,
 			truncated: true,
 			budgetTruncated: true,
+			firstDeniedOperation: "range_fetch",
 		})
 	})
 
@@ -185,7 +193,43 @@ describe("WorkBudgetTracker", () => {
 			fallbackPasses: 1,
 			truncated: true,
 			budgetTruncated: true,
+			firstDeniedOperation: "fallback_pass",
 		})
+
+		expect(tracker.isTruncated()).toBe(true)
+		expect(tracker.hasDeniedRead()).toBe(false)
+	})
+
+	test("preserves firstDeniedOperation across subsequent denials and infers operation in markTruncated", () => {
+		const tracker = new WorkBudgetTracker({
+			maxQueries: 5,
+			maxRowsScanned: 100,
+			maxRangeFetches: 1,
+			maxFallbackPasses: 1,
+		})
+
+		expect(tracker.allowRangeFetch()).toBe(true)
+		expect(tracker.isSpent()).toBe(true)
+		expect(tracker.isTruncated()).toBe(false)
+
+		// markTruncated records range_fetch without incrementing queries.
+		tracker.markTruncated()
+
+		expect(tracker.snapshot()).toEqual({
+			queries: 0,
+			rowsScanned: 0,
+			rangeFetches: 1,
+			fallbackPasses: 0,
+			truncated: true,
+			budgetTruncated: true,
+			firstDeniedOperation: "range_fetch",
+		})
+
+		expect(tracker.hasDeniedRead()).toBe(true)
+
+		// Subsequent fallback-pass denial preserves the first denied operation.
+		expect(tracker.allowFallbackPass()).toBe(false)
+		expect(tracker.firstDeniedOperation).toBe("range_fetch")
 	})
 
 	test("normalizes negative or non-finite limits deterministically", () => {

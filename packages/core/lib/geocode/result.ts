@@ -30,6 +30,7 @@ import {
 	STREET_MATCH_KINDS,
 } from "#resolver/lookup-types"
 import { ScoreUnmeasuredReason } from "#resolver/types"
+import { WORK_BUDGET_OPERATIONS } from "#resolver/work-budget"
 
 /**
  * The geocoder resolution tier that produced a coordinate.
@@ -978,6 +979,7 @@ export const STANDARDIZED_PROJECTION_ISSUE_CODES = [
 	"osm_standardization_disallowed",
 	"vetoed_by_ranker",
 	"low_distinguishability_margin",
+	"incomplete_work_budget",
 ] as const
 
 /**
@@ -1234,6 +1236,7 @@ export const WorkBudgetUsageSchema = z
 		fallbackPasses: z.number().int().nonnegative(),
 		truncated: z.boolean(),
 		budgetTruncated: z.boolean(),
+		firstDeniedOperation: z.enum(WORK_BUDGET_OPERATIONS).nullable(),
 	})
 	.meta({
 		id: "WorkBudgetUsage",

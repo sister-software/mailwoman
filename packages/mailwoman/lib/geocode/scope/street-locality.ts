@@ -390,6 +390,62 @@ async function gatherCandidateLocalities(args: {
 	return candidates.slice(0, MAX_CANDIDATE_PROBES)
 }
 
+async function rescueRegionalAddressPoint(args: {
+	regionAddressPoints: AddressPointLookup
+	regionCountry: string
+	pairs: readonly { street: AddressNode; houseNumber: AddressNode }[]
+	localityText: string
+	localityKey: string
+	regionValue: string | null
+	budget: WorkBudgetTracker | undefined
+	deniedBefore: number
+	admitPass: () => boolean
+}): Promise<"incomplete" | StreetLocalityCorroborationResult | null> {
+	const {
+		regionAddressPoints,
+		regionCountry,
+		pairs,
+		localityText,
+		localityKey,
+		regionValue,
+		budget,
+		deniedBefore,
+		admitPass,
+	} = args
+
+	if (!admitPass()) return "incomplete"
+
+	for (const pair of pairs) {
+		if (budget?.stopIfReadIncomplete(deniedBefore)) return "incomplete"
+
+		const pairStreet = assembledStreetSurface(pair.street)
+
+		const hit = await regionAddressPoints.find({
+			street: pairStreet,
+			number: pair.houseNumber.value,
+			postcode: null,
+			locality: localityText,
+			localities: [localityText],
+			region: regionValue,
+			bbox: null,
+			fallbackPassOwned: true,
+			...(budget ? { budget } : {}),
+		})
+
+		if (budget && budget.deniedReads > deniedBefore) return "incomplete"
+
+		// Split address layers refuse `key_region` when `bbox` and `extent` are absent, so a hit
+		// with `localityNorm == null` came from an explicit `key_locality` match on `localityText`.
+		if (hit && (hit.localityNorm == null || normalizeLocalityForKey(hit.localityNorm) === localityKey)) {
+			stampAddressPointHit(pair.street, pair.houseNumber, hit, pairStreet)
+
+			return { country: regionCountry.toUpperCase(), tier: "address_point", source: "region" }
+		}
+	}
+
+	return null
+}
+
 /**
  * Probes alternative same-name localities when a missing-postcode street missed fine tiers.
  *
@@ -423,7 +479,19 @@ export async function corroborateLocalityByStreet(
 	const pinnedCountry = explicitPinnedCountry(resolved, opts)
 	const { budget } = inputs
 
-	if (budget && !budget.allowFallbackPass()) return null
+	let fallbackAdmitted = false
+
+	const admitPass = (): boolean => {
+		if (fallbackAdmitted) return true
+
+		if (budget && !budget.allowFallbackPass()) return false
+
+		fallbackAdmitted = true
+
+		return true
+	}
+
+	const deniedBefore = budget?.deniedReads ?? 0
 
 	// Step 1: Direct regional `key_locality` rescue when a displaced locality coordinate
 	// masked an exact township or locality rooftop hit.
@@ -433,30 +501,21 @@ export async function corroborateLocalityByStreet(
 		pairs.length &&
 		(!pinnedCountry || pinnedCountry === regionCountry.toUpperCase())
 	) {
-		for (const pair of pairs) {
-			if (budget?.isSpent()) return null
+		const rescued = await rescueRegionalAddressPoint({
+			regionAddressPoints,
+			regionCountry,
+			pairs,
+			localityText,
+			localityKey,
+			regionValue: regionNode?.value.trim() ?? null,
+			budget,
+			deniedBefore,
+			admitPass,
+		})
 
-			const pairStreet = assembledStreetSurface(pair.street)
+		if (rescued === "incomplete") return null
 
-			const hit = await regionAddressPoints.find({
-				street: pairStreet,
-				number: pair.houseNumber.value,
-				postcode: null,
-				locality: localityText,
-				localities: [localityText],
-				region: regionNode?.value.trim() ?? null,
-				bbox: null,
-				...(budget ? { budget } : {}),
-			})
-
-			// Split address layers refuse `key_region` when `bbox` and `extent` are absent, so a hit
-			// with `localityNorm == null` came from an explicit `key_locality` match on `localityText`.
-			if (hit && (hit.localityNorm == null || normalizeLocalityForKey(hit.localityNorm) === localityKey)) {
-				stampAddressPointHit(pair.street, pair.houseNumber, hit, pairStreet)
-
-				return { country: regionCountry.toUpperCase(), tier: "address_point", source: "region" }
-			}
-		}
+		if (rescued) return rescued
 	}
 
 	// Step 2: Gather candidate same-name localities across countries (or within pinnedCountry).
@@ -484,8 +543,10 @@ export async function corroborateLocalityByStreet(
 		return rooftopCache.get(cc) ?? null
 	}
 
+	const readWasDenied = () => Boolean(budget && budget.deniedReads > deniedBefore)
+
 	for (const place of toProbe) {
-		if (budget?.isSpent()) break
+		if (budget?.stopIfReadIncomplete(deniedBefore)) return null
 
 		const cc = place.country.toUpperCase()
 		const slug = cc.toLowerCase()
@@ -494,6 +555,8 @@ export async function corroborateLocalityByStreet(
 
 		if (!rooftop && !streetLookup) continue
 
+		if (!admitPass()) return null
+
 		const candBbox = bboxForCandidate(place)
 		const placeID = sprIDFromPlaceID(place.id ? `wof:${place.id}` : null)
 
@@ -501,7 +564,7 @@ export async function corroborateLocalityByStreet(
 
 		if (rooftop && pairs.length) {
 			for (const pair of pairs) {
-				if (budget?.isSpent()) break
+				if (budget?.stopIfReadIncomplete(deniedBefore)) return null
 
 				const pairStreet = assembledStreetSurface(pair.street)
 
@@ -515,11 +578,16 @@ export async function corroborateLocalityByStreet(
 					near: { lat: place.lat, lon: place.lon },
 					bbox: candBbox,
 					...(place.bbox ? { extent: place.bbox } : {}),
+					fallbackPassOwned: true,
 					...(budget ? { budget } : {}),
 				})
 
+				if (readWasDenied()) return null
+
 				// National registers such as Denmark's DAR key neighborhood rows under the parent city.
-				if (!hit && place.placetype === "neighbourhood" && !budget?.isSpent()) {
+				if (!hit && place.placetype === "neighbourhood") {
+					if (budget?.stopIfSpent()) return null
+
 					const tightBox = {
 						minLat: place.lat - NEIGHBORHOOD_BBOX_DEG,
 						maxLat: place.lat + NEIGHBORHOOD_BBOX_DEG,
@@ -534,8 +602,11 @@ export async function corroborateLocalityByStreet(
 						locality: null,
 						near: { lat: place.lat, lon: place.lon },
 						bbox: tightBox,
+						fallbackPassOwned: true,
 						...(budget ? { budget } : {}),
 					})
+
+					if (readWasDenied()) return null
 				}
 
 				if (hit && hitWithinCandidate(place, hit.lat, hit.lon)) {
@@ -574,13 +645,17 @@ export async function corroborateLocalityByStreet(
 			}
 		}
 
-		if (!streetHit && rooftop?.lookup.findStreetCentroid && !budget?.isSpent()) {
+		if (!streetHit && rooftop?.lookup.findStreetCentroid) {
+			if (budget?.stopIfReadIncomplete(deniedBefore)) return null
+
 			const candidateHit = await rooftop.lookup.findStreetCentroid({
 				street: streetSurface,
 				locality: place.name,
 				...(placeID != null ? { placeIDs: [placeID] } : {}),
 				...(budget ? { budget } : {}),
 			})
+
+			if (readWasDenied()) return null
 
 			if (
 				candidateHit &&
@@ -602,6 +677,8 @@ export async function corroborateLocalityByStreet(
 			})
 		}
 	}
+
+	if (readWasDenied()) return null
 
 	const winner = uniqueClusterWinner(addressMatches) ?? uniqueClusterWinner(streetMatches)
 

@@ -144,6 +144,7 @@ const TRACE = {
 		fallbackPasses: 0,
 		truncated: false,
 		budgetTruncated: false,
+		firstDeniedOperation: null,
 	},
 } as GeocodeTrace
 

@@ -70,6 +70,10 @@ import {
  */
 export interface AddressStatementRunner {
 	query<Row>(sql: string, parameters: readonly (string | number)[]): Promise<Row[]>
+	/**
+	 * Optional work-budget tracker bound by {@link createMeteredStatementRunner}.
+	 */
+	readonly budget?: WorkBudgetTracker
 }
 
 /**
@@ -85,6 +89,7 @@ export function createMeteredStatementRunner(
 	budget: WorkBudgetTracker
 ): AddressStatementRunner {
 	return {
+		budget,
 		async query<Row>(sql: string, parameters: readonly (string | number)[]): Promise<Row[]> {
 			if (!budget.allowQuery()) return []
 
@@ -193,6 +198,17 @@ export interface AddressKeyQuery {
 	 * Optional deterministic per-request work budget overriding any constructor-level budget.
 	 */
 	budget?: WorkBudgetTracker
+	/**
+	 * When true, probes only the exact written street key and full house number in scope.
+	 *
+	 * Skips respelled variants, number variants, fuzzy recovery, and coarse region scans.
+	 */
+	exactOnly?: boolean
+	/**
+	 * When true, an enclosing logical retry already admitted a fallback pass on `budget`,
+	 * so nested recovery shares that pass without double-charging `allowFallbackPass()`.
+	 */
+	fallbackPassOwned?: boolean
 }
 
 /**
@@ -356,24 +372,30 @@ export class AddressKeyLookup {
 		const surfaceLocale = streetLocaleForSurface(query.street, this.#locale)
 		const variants = streetKeyVariants(query.street, surfaceLocale)
 
-		const numberForms = [...houseNumberForms(number, this.#locale)]
+		const numberForms = query.exactOnly
+			? [{ number, match: "written" as const }]
+			: [...houseNumberForms(number, this.#locale)]
 
-		const nonEmptyVariants = variants
-			.map((street, index) => ({ street, streetMatch: (index === 0 ? "written" : "respelled") as StreetMatchKind }))
-			.filter((entry) => entry.street.length > 0)
+		const nonEmptyVariants = query.exactOnly
+			? variants[0]
+				? [{ street: variants[0], streetMatch: "written" as StreetMatchKind }]
+				: []
+			: variants
+					.map((street, index) => ({ street, streetMatch: (index === 0 ? "written" : "respelled") as StreetMatchKind }))
+					.filter((entry) => entry.street.length > 0)
 
 		// Step 1 probes scoped levels across every street variant before dropping to a coarser level.
 		// Region fallback runs after Steps 2–5 so distant rows cannot preempt scoped recovery.
 		const stepOne = await this.#stepOneScopedLadder(runner, budget, query, nonEmptyVariants, numberForms, effectiveCap)
 
-		if (stepOne) return stepOne
+		if (stepOne || query.exactOnly) return stepOne
 
 		const scopes = this.#aliasScopes(query)
 		const validPlaceIDs = (query.placeIDs ?? []).filter((id) => Number.isSafeInteger(id) && id > 0)
 		const hadScopedPrimary = scopes.length > 0 || validPlaceIDs.length > 0
 
 		if (hadScopedPrimary) {
-			if (budget && !budget.allowFallbackPass()) return null
+			if (budget && (query.fallbackPassOwned ? budget.stopIfSpent() : !budget.allowFallbackPass())) return null
 
 			const tables = await this.#optionalTables()
 			const canon = canonicalStreetKey(query.street, surfaceLocale)
@@ -406,7 +428,7 @@ export class AddressKeyLookup {
 
 				if (aliasAnswer) return aliasAnswer
 
-				if (budget?.isSpent()) return null
+				if (budget?.stopIfSpent()) return null
 			}
 
 			// Step 2a probes relaxed directional keys via `street_core_*` or `street_*`.
@@ -425,9 +447,7 @@ export class AddressKeyLookup {
 
 				if (directionalOutcome.status === "hit") return directionalOutcome.answer
 
-				if (directionalOutcome.status === "ambiguous") return null
-
-				if (budget?.isSpent()) return null
+				if (directionalOutcome.status !== "miss" || budget?.stopIfSpent()) return null
 			}
 
 			// Share one bounded legacy scope scan across Step 2b and Step 3 when `street_core_*` is absent.
@@ -455,7 +475,7 @@ export class AddressKeyLookup {
 				const queryOmittedDirectional = !qSplit || (qSplit.leading === null && qSplit.trailing === null)
 
 				for (const scope of scopes) {
-					if (budget?.isSpent()) return null
+					if (budget?.stopIfSpent()) return null
 
 					const bareOutcome = await probeBareCoreInScope(runner, {
 						scope,
@@ -473,7 +493,7 @@ export class AddressKeyLookup {
 
 					if (bareOutcome.status === "hit") return bareOutcome.answer
 
-					if (bareOutcome.status === "ambiguous" || bareOutcome.status === "truncated") return null
+					if (bareOutcome.status !== "miss") return null
 				}
 			}
 
@@ -481,7 +501,7 @@ export class AddressKeyLookup {
 			// (falling back to the bounded legacy scan on older layers), unique confirmed street only.
 			if (canon.key && [...canon.core].length >= MIN_FUZZY_CORE_LENGTH) {
 				for (const scope of scopes) {
-					if (budget?.isSpent()) return null
+					if (budget?.stopIfSpent()) return null
 
 					if (tables.has(scope.coreTable)) {
 						const pigeonholeResult = await probePigeonholeEdit1InScope(runner, {
@@ -497,12 +517,15 @@ export class AddressKeyLookup {
 
 						if (pigeonholeResult.status === "hit") return pigeonholeResult.answer
 
-						if (pigeonholeResult.status === "ambiguous" || pigeonholeResult.status === "truncated") return null
+						if (pigeonholeResult.status !== "miss") return null
 
 						continue
 					}
 
+					const deniedBefore = budget?.deniedReads ?? 0
 					const scopeRows = await loadScopeRows(scope)
+
+					if (budget && budget.deniedReads > deniedBefore) return null
 
 					if (!scopeRows || scopeRows.length > FUZZY_SCOPE_ROW_LIMIT) continue
 
@@ -518,19 +541,19 @@ export class AddressKeyLookup {
 						effectiveCap,
 						"fuzzy-edit1",
 						probeNumberForms,
-						(row) => findFuzzyEdit1Streets(canon, [row]).length > 0
+						{ rowFilter: (row) => findFuzzyEdit1Streets(canon, [row]).length > 0, budget }
 					)
 
 					if (fuzzyResult.status === "hit") return fuzzyResult.answer
 
-					if (fuzzyResult.status === "ambiguous") return null
+					if (fuzzyResult.status !== "miss") return null
 				}
 			}
 
 			// Step 3b: multilingual skeleton fallback via `street_skel_*`, abstaining on ambiguity or truncation.
 			if (canon.key && canon.core) {
 				for (const scope of scopes) {
-					if (budget?.isSpent()) return null
+					if (budget?.stopIfSpent()) return null
 
 					if (!tables.has(scope.skelTable)) continue
 
@@ -548,11 +571,11 @@ export class AddressKeyLookup {
 
 					if (skelResult.status === "hit") return skelResult.answer
 
-					if (skelResult.status === "ambiguous" || skelResult.status === "truncated") return null
+					if (skelResult.status !== "miss") return null
 				}
 			}
 
-			if (budget?.isSpent()) return null
+			if (budget?.stopIfSpent()) return null
 
 			// Step 4: recover a displaced single-letter house-number suffix prefixed to the street
 			// (for example `C Finkeldeweg 78` to `finkeldeweg` and `78c`, or `56 e St-5` to `st-5` and `56 e`),
@@ -572,7 +595,7 @@ export class AddressKeyLookup {
 
 			if (suffixAnswer) return suffixAnswer
 
-			if (budget?.isSpent()) return null
+			if (budget?.stopIfSpent()) return null
 
 			const premisePrefixes = premiseDesignatorPrefixesFor(this.#locale, number)
 
@@ -591,7 +614,7 @@ export class AddressKeyLookup {
 				if (premiseAnswer) return premiseAnswer
 			}
 
-			if (budget && !budget.allowFallbackPass()) return null
+			if (budget?.stopIfSpent()) return null
 		}
 
 		const hasDisputed = await this.#hasDisputedColumn()
@@ -609,9 +632,7 @@ export class AddressKeyLookup {
 
 			if (edit1Outcome.status === "hit") return edit1Outcome.answer
 
-			if (edit1Outcome.status === "ambiguous") return null
-
-			if (budget?.isSpent()) return null
+			if (edit1Outcome.status !== "miss" || budget?.stopIfSpent()) return null
 		}
 
 		if (query.subregion?.trim()) {
@@ -626,7 +647,7 @@ export class AddressKeyLookup {
 
 			if (subregionAnswer) return subregionAnswer
 
-			if (budget?.isSpent()) return null
+			if (budget?.stopIfSpent()) return null
 		}
 
 		return this.#probeRegionLevel(runner, budget, nonEmptyVariants, numberForms, effectiveCap)
@@ -885,7 +906,7 @@ export class AddressKeyLookup {
 			for (const { street, streetMatch } of variants) {
 				for (const form of numberForms) {
 					if (budget?.isSpent()) {
-						budget.allowQuery()
+						budget.markTruncated()
 
 						return null
 					}
@@ -922,7 +943,7 @@ export class AddressKeyLookup {
 		for (const { street, streetMatch } of variants) {
 			for (const form of numberForms) {
 				if (budget?.isSpent()) {
-					budget.allowQuery()
+					budget.markTruncated()
 
 					return null
 				}

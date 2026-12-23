@@ -3,6 +3,7 @@
 
 import type { AddressTree } from "@mailwoman/core/decoder"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { StandardizationAction } from "@mailwoman/core/geocode"
 import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
 import {
 	type AddressPointLookup,
@@ -25,16 +26,25 @@ import {
 	normalizeLocalityForKey,
 	normalizeStreetForKey,
 } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
+import {
+	LEARNED_RANKER_ARTIFACT_VERSION,
+	LEARNED_RANKER_FEATURE_NAMES,
+	LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
+	type LearnedCandidateRankerArtifact,
+} from "@mailwoman/resolver/ranking/learned-ranker"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it, vi } from "vitest"
 
 import { geocodeAddress } from "#geocode/core"
 import {
+	createLearnedRoutingTelemetry,
+	finalizeLearned,
 	type LearnedRoutingDiagnostic,
 	type LearnedSpanRetriever,
 	runLearnedCorrectionRouting,
 } from "#geocode/correction/learned-routing"
 import { GEOCODE_SESSION_DEFAULTS } from "#geocode/options"
+import { buildStandardizedProjection } from "#geocode/result/standardized"
 
 function makeAddressRecord(
 	number: string,
@@ -437,6 +447,247 @@ describe("deterministic WorkBudget integration in geocodeAddress", () => {
 		expect(embedSpy).not.toHaveBeenCalled()
 		expect(loadBlobSpy).not.toHaveBeenCalled()
 		expect(spentBudget.snapshot().budgetTruncated).toBe(true)
+		expect(spentBudget.snapshot().firstDeniedOperation).toBe("fallback_pass")
+		expect(diagnostics.some((d) => d.code === "work_budget_exhausted")).toBe(true)
+	})
+
+	it("refuses automatic FIX on 100 Main vs 100 Main Ave and 100 Main St in both orders when a sibling read is denied", async () => {
+		const buildOrderDB = async (streets: readonly [string, string]) => {
+			const dir = await temporaryDirectory("mw-incomplete-unique-")
+
+			await buildAddressLayer({
+				records: (async function* () {
+					yield makeAddressRecord("100", streets[0], "12345", "Testville", 43.051, -87.997)
+					yield makeAddressRecord("100", streets[1], "12345", "Testville", 43.052, -87.998)
+				})(),
+				sources: new Map([["usgov-nad", { license: "CC0-1.0", authority: null }]]),
+				manifest: {
+					name: "addresses-us-test",
+					version: "test",
+					tier: LayerTier.Shipped,
+					license: "CC0-1.0",
+					attribution: null,
+					source: "usgov-nad",
+					sourceVintage: "test",
+					buildCmd: "vitest",
+					buildSHA: "0000000",
+					freshnessPolicy: LayerFreshnessPolicy.Sealed,
+					createdAt: "2026-12-23T00:00:00Z",
+				},
+				lookupPath: dir.path("lookup.db"),
+				detailPath: dir.path("detail.db"),
+			})
+
+			const lookupDB = new DatabaseClient<unknown>(dir.path("lookup.db"), { readOnly: true })
+			const detailDB = new DatabaseClient<unknown>(dir.path("detail.db"), { readOnly: true })
+
+			return { dir, lookupDB, detailDB }
+		}
+
+		const testville = makePlace({ id: 85_950_201, name: "Testville", placetype: "locality" })
+		const zip12345 = makePlace({ id: 900_012_345, name: "12345", placetype: "postalcode" })
+		const wisconsin = makePlace({ id: 85_688_517, name: "Wisconsin", placetype: "region" })
+
+		const resolver = createWOFResolver({
+			findPlace: async (query) => {
+				const text = query.text.toLowerCase()
+
+				if (text === "testville") return [testville]
+
+				if (text === "wi" || text === "wisconsin") return [wisconsin]
+
+				if (text === "12345") return [zip12345]
+
+				return []
+			},
+			ancestors: (id) =>
+				id === testville.id || id === zip12345.id
+					? [{ id: wisconsin.id, name: "Wisconsin", placetype: "region", country: "US" }]
+					: [],
+		})
+
+		const input = "100 Main, Testville, WI 12345"
+
+		const tree: AddressTree = {
+			raw: input,
+			roots: [
+				{ tag: "house_number", value: "100", start: 0, end: 3, confidence: 0.99, children: [] },
+				{ tag: "street", value: "Main", start: 4, end: 8, confidence: 0.99, children: [] },
+				{ tag: "locality", value: "Testville", start: 10, end: 19, confidence: 0.99, children: [] },
+				{ tag: "region", value: "WI", start: 21, end: 23, confidence: 0.99, children: [] },
+				{ tag: "postcode", value: "12345", start: 24, end: 29, confidence: 0.99, children: [] },
+			],
+		}
+
+		for (const streets of [
+			["Main Ave", "Main St"],
+			["Main St", "Main Ave"],
+		] as const) {
+			const { dir, lookupDB, detailDB } = await buildOrderDB(streets)
+
+			await using _dir = dir
+			using _lookupDB = lookupDB
+			using _detailDB = detailDB
+
+			const lookup = makeDelayedAddressLookup(lookupDB, detailDB, 0)
+
+			// Tight query budget allows Step 1 + bare-core enumeration + first sibling probe, denying the second sibling.
+			const tightBudget = new WorkBudgetTracker({
+				maxQueries: 4,
+				maxRowsScanned: 10_000,
+				maxRangeFetches: 32,
+				maxFallbackPasses: 4,
+			})
+
+			const res = await geocodeAddress(input, {
+				classifier: stubClassifier,
+				resolver,
+				placeCountry: "none",
+				parsedTree: tree,
+				databases: () => ({ addressPoints: lookup }),
+				includeStandardized: true,
+				workBudget: tightBudget,
+			})
+
+			expect(res.resolution_tier, streets.join(",")).not.toBe("address_point")
+			expect(res.standardized?.action, streets.join(",")).toBe(StandardizationAction.Confirm)
+			expect(res.standardized?.corrections, streets.join(",")).toEqual([])
+			expect(res.diagnostics?.budget_truncated, streets.join(",")).toBe(true)
+			expect(res.diagnostics?.work_budget_usage?.firstDeniedOperation, streets.join(",")).toBe("query")
+			expect(res.standardized?.issues.some((issue) => issue.code === "incomplete_work_budget")).toBe(true)
+		}
+	})
+
+	it("downgrades an automatic FIX projection to non-mutating CONFIRM with incomplete_work_budget when truncated", async () => {
+		const { dir, lookupDB, detailDB } = await buildFixtureAddressDB()
+
+		await using _dir = dir
+		using _lookupDB = lookupDB
+		using _detailDB = detailDB
+
+		const addressPoints = makeDelayedAddressLookup(lookupDB, detailDB, 0)
+		const resolver = makeFixtureResolver()
+		const input = "6840 Blanchrd St, Wauwatosa, WI 53213"
+		const tree = makeParsedStreetTree(input, "6840", "Blanchrd St")
+
+		const resolved = await geocodeAddress(input, {
+			classifier: stubClassifier,
+			resolver,
+			placeCountry: "none",
+			parsedTree: tree,
+			databases: () => ({ addressPoints }),
+			includeStandardized: true,
+		})
+
+		expect(resolved.resolution_tier).toBe("address_point")
+		expect(resolved.standardized?.action).toBe(StandardizationAction.Fix)
+
+		const resolvedTree = await resolver.resolveTree(tree, {
+			addressPoints,
+			includeRecord: true,
+			includeAncestors: true,
+		})
+
+		const downgraded = buildStandardizedProjection(resolved, resolvedTree, {
+			budgetTruncated: true,
+		})
+
+		expect(downgraded.action).toBe(StandardizationAction.Confirm)
+		expect(downgraded.corrections).toEqual([])
+		expect(downgraded.components.street?.toUpperCase()).toContain("BLANCHRD")
+		expect(downgraded.issues.some((issue) => issue.code === "incomplete_work_budget")).toBe(true)
+		expect(downgraded.suggestions?.some((suggestion) => suggestion.reason === "incomplete_work_budget")).toBe(true)
+	})
+
+	it("prevents the learned-routing veto path from spending a refused fallback pass and refuses unvetoed FIX", async () => {
+		const { dir, lookupDB, detailDB } = await buildFixtureAddressDB()
+
+		await using _dir = dir
+		using _lookupDB = lookupDB
+		using _detailDB = detailDB
+
+		const addressPoints = makeDelayedAddressLookup(lookupDB, detailDB, 0)
+		const resolver = makeFixtureResolver()
+		const input = "6840 Blanchrd St, Wauwatosa, WI 53213"
+		const tree = makeParsedStreetTree(input, "6840", "Blanchrd St")
+
+		const resolvedTree = await resolver.resolveTree(tree, {
+			addressPoints,
+			includeRecord: true,
+			includeAncestors: true,
+		})
+
+		const result = await geocodeAddress(input, {
+			classifier: stubClassifier,
+			resolver,
+			placeCountry: "none",
+			parsedTree: resolvedTree,
+			databases: () => ({ addressPoints }),
+		})
+
+		// Minimal GBDT artifact used to prove finalizeLearned never runs GBDT when budget refuses fallback passes.
+		const stubArtifact: LearnedCandidateRankerArtifact = {
+			version: LEARNED_RANKER_ARTIFACT_VERSION,
+			featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
+			featureNames: [...LEARNED_RANKER_FEATURE_NAMES],
+			model: { base: 0, lr: 0.1, trees: [] },
+			calibrator: { xs: [0, 1], ys: [0, 1] },
+			fixThreshold: 0.9,
+			confirmThreshold: 0.5,
+			minDistinguishabilityMargin: 0.05,
+			provenance: {
+				trainedAt: "2026-12-23T00:00:00Z",
+				trainSplitSHA256: "test",
+				calibrationSplitSHA256: "test",
+				trainQueryCount: 1,
+				trainRowCount: 1,
+				calibrationQueryCount: 1,
+				retrieverVersion: null,
+				quantizationMode: "none",
+				zeroODbLAttested: true,
+				excludedSources: [],
+				calibrationECE: 0,
+				calibrationBrier: 0,
+				lockedPrecisionAtFixThreshold: 1,
+				targetFixPrecision: 0.98,
+			},
+		}
+
+		const zeroFallbackBudget = new WorkBudgetTracker({
+			maxQueries: 64,
+			maxRowsScanned: 50_000,
+			maxRangeFetches: 128,
+			maxFallbackPasses: 0,
+		})
+
+		const telemetry = createLearnedRoutingTelemetry()
+		const diagnostics: LearnedRoutingDiagnostic[] = []
+
+		await finalizeLearned(
+			result,
+			resolvedTree,
+			{
+				learnedRanker: true,
+				neuralSpanRetrieval: false,
+				corruptionHeadRouting: false,
+				allowOSMStandardization: false,
+			},
+			{
+				includeStandardized: true,
+				learnedRankerArtifact: stubArtifact,
+				learnedRoutingTelemetry: telemetry,
+				onLearnedRoutingDiagnostic: (diag) => diagnostics.push(diag),
+				budget: zeroFallbackBudget,
+			}
+		)
+
+		expect(telemetry.gbdtRankerCalls).toBe(0)
+		expect(zeroFallbackBudget.snapshot().fallbackPasses).toBe(0)
+		expect(zeroFallbackBudget.snapshot().budgetTruncated).toBe(true)
+		expect(zeroFallbackBudget.snapshot().firstDeniedOperation).toBe("fallback_pass")
+		expect(result.standardized?.action).toBe(StandardizationAction.Confirm)
+		expect(result.standardized?.corrections).toEqual([])
+		expect(result.standardized?.issues.some((issue) => issue.code === "incomplete_work_budget")).toBe(true)
 		expect(diagnostics.some((d) => d.code === "work_budget_exhausted")).toBe(true)
 	})
 })

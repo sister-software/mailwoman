@@ -814,6 +814,7 @@ export interface ExtractGeocodeResultOptions {
 	postalStandard?: PostalStandard
 	allowOSMStandardization?: boolean
 	country?: string | null
+	budgetTruncated?: boolean
 }
 
 /**

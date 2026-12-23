@@ -318,7 +318,7 @@ class MultiplexedRangeWorkerClient {
 				}
 
 				if (reply.budgetTruncated) {
-					waiter.budget.markTruncated()
+					waiter.budget.markTruncated("range_fetch")
 				}
 			}
 

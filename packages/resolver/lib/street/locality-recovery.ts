@@ -9,6 +9,7 @@ import {
 	type AddressPositionPreference,
 	sprIDFromPlaceID,
 	type StreetCentroidHit,
+	type WorkBudgetTracker,
 } from "@mailwoman/core/resolver"
 
 import { foldName } from "#fold-name"
@@ -169,6 +170,7 @@ export async function recoverAddressPointFromUnresolvedLocality(
 		positionPreference?: AddressPositionPreference
 		includePositions?: boolean
 		includeRecord?: boolean
+		budget?: WorkBudgetTracker
 		formatMetadata: (hit: AddressPointHit) => Record<string, unknown>
 	}
 ): Promise<void> {
@@ -181,6 +183,17 @@ export async function recoverAddressPointFromUnresolvedLocality(
 	if (!unresolvedLocalities.length) return
 
 	const existingHouseNumber = firstNodeOfTag(roots, "house_number")
+	let fallbackAdmitted = false
+
+	const admitPass = (): boolean => {
+		if (fallbackAdmitted) return true
+
+		if (scope.budget && !scope.budget.allowFallbackPass()) return false
+
+		fallbackAdmitted = true
+
+		return true
+	}
 
 	for (const candidate of unresolvedLocalities) {
 		const scopeLocalities = scopingLocalitiesExcluding(roots, candidate)
@@ -188,6 +201,8 @@ export async function recoverAddressPointFromUnresolvedLocality(
 		if (!scope.postcode && !scopeLocalities.length) continue
 
 		if (existingHouseNumber) {
+			if (scope.budget?.isSpent() || !admitPass()) return
+
 			const hit = await lookup.find({
 				street: candidate.value.trim(),
 				number: existingHouseNumber.value.trim(),
@@ -201,6 +216,7 @@ export async function recoverAddressPointFromUnresolvedLocality(
 				...(scope.positionPreference ? { positionPreference: scope.positionPreference } : {}),
 				...(scope.includePositions ? { includePositions: true } : {}),
 				...(scope.includeRecord ? { includeRecord: true } : {}),
+				...(scope.budget ? { budget: scope.budget, fallbackPassOwned: true } : {}),
 			})
 
 			if (!hit) continue
@@ -218,6 +234,8 @@ export async function recoverAddressPointFromUnresolvedLocality(
 		}
 
 		for (const split of splitStreetAndHouseNumber(candidate.value)) {
+			if (scope.budget?.isSpent() || !admitPass()) return
+
 			const hit = await lookup.find({
 				street: split.street,
 				number: split.number,
@@ -231,6 +249,7 @@ export async function recoverAddressPointFromUnresolvedLocality(
 				...(scope.positionPreference ? { positionPreference: scope.positionPreference } : {}),
 				...(scope.includePositions ? { includePositions: true } : {}),
 				...(scope.includeRecord ? { includeRecord: true } : {}),
+				...(scope.budget ? { budget: scope.budget, fallbackPassOwned: true } : {}),
 			})
 
 			if (!hit) continue
@@ -456,6 +475,9 @@ export async function probeAdjacentStreetTail(
 		positionPreference?: AddressPositionPreference
 		includePositions?: boolean
 		includeRecord?: boolean
+		budget?: WorkBudgetTracker
+		fallbackPassOwned?: boolean
+		admitFallbackPass?: () => boolean
 	}
 ): Promise<AddressPointHit | null> {
 	const tailNode = adjacentStreetTailNode(roots, pair.target, scope.directionalUnit)
@@ -473,6 +495,8 @@ export async function probeAdjacentStreetTail(
 	const outerPlaceIDs = tailPlaceID != null ? scope.placeIDs.filter((id) => id !== tailPlaceID) : scope.placeIDs
 
 	if (!scope.postcode && !outerLocalities.length && !outerPlaceIDs.length) return null
+
+	if (scope.admitFallbackPass && !scope.admitFallbackPass()) return null
 
 	const outerLocality = outerLocalities[0] ?? scope.locality ?? null
 	const candidateUnit = tailNode.tag === "unit" ? undefined : scope.unit
@@ -492,6 +516,8 @@ export async function probeAdjacentStreetTail(
 		...(scope.positionPreference ? { positionPreference: scope.positionPreference } : {}),
 		...(scope.includePositions ? { includePositions: true } : {}),
 		...(scope.includeRecord ? { includeRecord: true } : {}),
+		...(scope.budget ? { budget: scope.budget } : {}),
+		...(scope.fallbackPassOwned ? { fallbackPassOwned: true } : {}),
 	})
 }
 
@@ -591,6 +617,9 @@ export async function probeTrimmedStreetTailLocality(
 		positionPreference?: AddressPositionPreference
 		includePositions?: boolean
 		includeRecord?: boolean
+		budget?: WorkBudgetTracker
+		fallbackPassOwned?: boolean
+		admitFallbackPass?: () => boolean
 	}
 ): Promise<AddressPointHit | null> {
 	if (!scope.postcode) return null
@@ -599,13 +628,23 @@ export async function probeTrimmedStreetTailLocality(
 
 	if (!candidates.length) return null
 
+	if (scope.admitFallbackPass && !scope.admitFallbackPass()) return null
+
 	const positionOpts = {
 		...(scope.positionPreference ? { positionPreference: scope.positionPreference } : {}),
 		...(scope.includePositions ? { includePositions: true } : {}),
 		...(scope.includeRecord ? { includeRecord: true } : {}),
+		...(scope.budget ? { budget: scope.budget } : {}),
+		...(scope.fallbackPassOwned ? { fallbackPassOwned: true } : {}),
 	}
 
 	for (const { street, locality } of candidates) {
+		if (scope.budget?.isSpent()) {
+			scope.budget.markTruncated()
+
+			return null
+		}
+
 		const hit = await lookup.find({
 			street,
 			number: pair.numberSurface,
@@ -622,6 +661,12 @@ export async function probeTrimmedStreetTailLocality(
 	}
 
 	for (const { street, locality } of candidates) {
+		if (scope.budget?.isSpent()) {
+			scope.budget.markTruncated()
+
+			return null
+		}
+
 		const hit = await lookup.find({
 			street,
 			number: pair.numberSurface,

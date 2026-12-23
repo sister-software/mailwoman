@@ -567,6 +567,7 @@ describe("work-budget range-fetch metering on RangeDatabase", () => {
 			fallbackPasses: 0,
 			truncated: false,
 			budgetTruncated: false,
+			firstDeniedOperation: null,
 		})
 
 		// Cached read succeeds with 0 remaining uncached range fetches without marking truncated.
@@ -582,5 +583,6 @@ describe("work-budget range-fetch metering on RangeDatabase", () => {
 
 		expect(queryCalls.at(-1)?.maxRangeFetches).toBe(0)
 		expect(budget.snapshot().budgetTruncated).toBe(true)
+		expect(budget.snapshot().firstDeniedOperation).toBe("range_fetch")
 	})
 })

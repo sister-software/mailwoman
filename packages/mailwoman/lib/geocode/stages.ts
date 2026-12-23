@@ -491,21 +491,26 @@ async function corroborateCountryByPostcodeRooftop(
 
 	if (inputs.budget && !inputs.budget.allowFallbackPass()) return null
 
+	const deniedBefore = inputs.budget?.deniedReads ?? 0
 	const matches: Array<{ country: string; lookup: AddressPointLookup }> = []
 
 	for (const { country, lookup } of candidateLookups) {
-		if (inputs.budget?.isSpent()) break
+		if (inputs.budget?.stopIfReadIncomplete(deniedBefore)) return null
 
 		for (const pair of pairs) {
-			if (inputs.budget?.isSpent()) break
+			if (inputs.budget?.stopIfReadIncomplete(deniedBefore)) return null
 
 			const hit = await lookup.find({
 				street: assembledStreetSurface(pair.street),
 				number: pair.houseNumber.value,
 				postcode,
 				bbox: null,
+				exactOnly: true,
+				fallbackPassOwned: true,
 				...(inputs.budget ? { budget: inputs.budget } : {}),
 			})
+
+			if (inputs.budget && inputs.budget.deniedReads > deniedBefore) return null
 
 			if (hit) {
 				matches.push({ country, lookup })
@@ -516,6 +521,8 @@ async function corroborateCountryByPostcodeRooftop(
 
 		if (matches.length > 1) return null
 	}
+
+	if (inputs.budget && inputs.budget.deniedReads > deniedBefore) return null
 
 	return matches.length === 1 ? matches[0]! : null
 }
@@ -603,7 +610,19 @@ async function corroborateCountryByLocalityRooftop(
 
 	if (!localities.length) return null
 
-	if (inputs.budget && !inputs.budget.allowFallbackPass()) return null
+	let fallbackAdmitted = false
+
+	const admitPass = (): boolean => {
+		if (fallbackAdmitted) return true
+
+		if (inputs.budget && !inputs.budget.allowFallbackPass()) return false
+
+		fallbackAdmitted = true
+
+		return true
+	}
+
+	const deniedBefore = inputs.budget?.deniedReads ?? 0
 
 	// Check the active country's region database before probing foreign countries.
 	// A state database isn't preloaded when the query omits its region.
@@ -612,11 +631,13 @@ async function corroborateCountryByLocalityRooftop(
 		const activeRegionLookup = activeSubdivision ? inputs.regionDatabases(activeSubdivision)?.addressPoints : null
 
 		if (activeRegionLookup) {
+			if (!admitPass()) return null
+
 			for (const locality of localities) {
-				if (inputs.budget?.isSpent()) return null
+				if (inputs.budget?.stopIfReadIncomplete(deniedBefore)) return null
 
 				for (const pair of pairs) {
-					if (inputs.budget?.isSpent()) return null
+					if (inputs.budget?.stopIfReadIncomplete(deniedBefore)) return null
 
 					const hit = await activeRegionLookup.find({
 						street: assembledStreetSurface(pair.street),
@@ -624,8 +645,11 @@ async function corroborateCountryByLocalityRooftop(
 						postcode: null,
 						locality,
 						bbox: null,
+						fallbackPassOwned: true,
 						...(inputs.budget ? { budget: inputs.budget } : {}),
 					})
+
+					if (inputs.budget && inputs.budget.deniedReads > deniedBefore) return null
 
 					if (isExactCorroborationHit(hit)) return null
 				}
@@ -633,7 +657,7 @@ async function corroborateCountryByLocalityRooftop(
 		}
 	}
 
-	if (inputs.budget?.isSpent()) return null
+	if (inputs.budget?.stopIfReadIncomplete(deniedBefore)) return null
 
 	const candidateCountries = new Set<string>()
 
@@ -659,11 +683,9 @@ async function corroborateCountryByLocalityRooftop(
 
 	if (!candidateCountries.size) return null
 
-	const matches: Array<{ country: string; lookup: AddressPointLookup }> = []
+	const candidateLookups: Array<{ country: string; lookup: AddressPointLookup }> = []
 
 	for (const country of candidateCountries) {
-		if (inputs.budget?.isSpent()) break
-
 		const slug = country.toLowerCase()
 
 		const lookup =
@@ -672,15 +694,27 @@ async function corroborateCountryByLocalityRooftop(
 			inputs.osmDatabases?.(slug)?.addressPoints ??
 			null
 
-		if (!lookup) continue
+		if (lookup) {
+			candidateLookups.push({ country, lookup })
+		}
+	}
+
+	if (!candidateLookups.length) return null
+
+	if (!admitPass()) return null
+
+	const matches: Array<{ country: string; lookup: AddressPointLookup }> = []
+
+	for (const { country, lookup } of candidateLookups) {
+		if (inputs.budget?.stopIfReadIncomplete(deniedBefore)) return null
 
 		let matchedCountry = false
 
 		for (const locality of localities) {
-			if (inputs.budget?.isSpent()) break
+			if (inputs.budget?.stopIfReadIncomplete(deniedBefore)) return null
 
 			for (const pair of pairs) {
-				if (inputs.budget?.isSpent()) break
+				if (inputs.budget?.stopIfReadIncomplete(deniedBefore)) return null
 
 				const hit = await lookup.find({
 					street: assembledStreetSurface(pair.street),
@@ -688,8 +722,11 @@ async function corroborateCountryByLocalityRooftop(
 					postcode: null,
 					locality,
 					bbox: null,
+					fallbackPassOwned: true,
 					...(inputs.budget ? { budget: inputs.budget } : {}),
 				})
+
+				if (inputs.budget && inputs.budget.deniedReads > deniedBefore) return null
 
 				if (isExactCorroborationHit(hit)) {
 					matches.push({ country, lookup })
@@ -704,6 +741,8 @@ async function corroborateCountryByLocalityRooftop(
 
 		if (matches.length > 1) return null
 	}
+
+	if (inputs.budget && inputs.budget.deniedReads > deniedBefore) return null
 
 	return matches.length === 1 ? matches[0]! : null
 }

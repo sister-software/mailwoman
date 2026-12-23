@@ -36,6 +36,20 @@ export interface WorkBudget {
 }
 
 /**
+ * Budget operation names identifying which counter ceiling stopped work first.
+ *
+ * @public
+ */
+export const WORK_BUDGET_OPERATIONS = ["query", "rows", "range_fetch", "fallback_pass"] as const
+
+/**
+ * One of the {@link WORK_BUDGET_OPERATIONS} values.
+ *
+ * @public
+ */
+export type WorkBudgetOperation = (typeof WORK_BUDGET_OPERATIONS)[number]
+
+/**
  * Deterministic work counters captured for one request.
  *
  * @public
@@ -70,6 +84,11 @@ export interface WorkBudgetUsage {
 	 * Alias of {@link truncated} matching trace and response telemetry naming.
 	 */
 	readonly budgetTruncated: boolean
+
+	/**
+	 * First operation denied by a counter ceiling on this request, or `null` when never truncated.
+	 */
+	readonly firstDeniedOperation: WorkBudgetOperation | null
 }
 
 /**
@@ -139,9 +158,23 @@ export class WorkBudgetTracker {
 	#rangeFetches = 0
 	#fallbackPasses = 0
 	#truncated = false
+	#firstDeniedOperation: WorkBudgetOperation | null = null
+	#deniedReads = 0
 
 	constructor(budget: WorkBudget = WORK_BUDGET_NODE_DEFAULT) {
 		this.#limits = freezeBudget(budget)
+	}
+
+	#recordTruncation(operation: WorkBudgetOperation | null, isReadDenial: boolean): void {
+		this.#truncated = true
+
+		if (this.#firstDeniedOperation === null && operation !== null) {
+			this.#firstDeniedOperation = operation
+		}
+
+		if (isReadDenial) {
+			this.#deniedReads += 1
+		}
 	}
 
 	/**
@@ -159,13 +192,50 @@ export class WorkBudgetTracker {
 	}
 
 	/**
+	 * First operation denied by a counter ceiling, or `null` when no denial occurred.
+	 */
+	get firstDeniedOperation(): WorkBudgetOperation | null {
+		return this.#firstDeniedOperation
+	}
+
+	/**
+	 * Cumulative count of denied or overflowed read operations (queries, rows, or range fetches).
+	 *
+	 * Uniqueness and corroboration loops compare this counter before and after a probe
+	 * so an omitted read is never mistaken for an empty table.
+	 */
+	get deniedReads(): number {
+		return this.#deniedReads
+	}
+
+	/**
+	 * Returns whether any counter ceiling stopped work, including fallback-pass exhaustion.
+	 */
+	isTruncated(): boolean {
+		return this.#truncated
+	}
+
+	/**
+	 * Returns whether any SQL query, scanned-row ceiling, or range fetch was denied or overflowed.
+	 */
+	hasDeniedRead(): boolean {
+		return this.#deniedReads > 0
+	}
+
+	/**
 	 * Records one query attempt and returns whether the statement may execute.
 	 *
 	 * Returns `false` and marks the tracker truncated when `maxQueries` or `maxRowsScanned` is spent.
 	 */
 	allowQuery(): boolean {
-		if (this.#queries >= this.#limits.maxQueries || this.#rowsScanned >= this.#limits.maxRowsScanned) {
-			this.#truncated = true
+		if (this.#queries >= this.#limits.maxQueries) {
+			this.#recordTruncation("query", true)
+
+			return false
+		}
+
+		if (this.#rowsScanned >= this.#limits.maxRowsScanned) {
+			this.#recordTruncation("rows", true)
 
 			return false
 		}
@@ -186,7 +256,7 @@ export class WorkBudgetTracker {
 		this.#rowsScanned += Math.trunc(count)
 
 		if (this.#rowsScanned > this.#limits.maxRowsScanned) {
-			this.#truncated = true
+			this.#recordTruncation("rows", true)
 		}
 	}
 
@@ -197,7 +267,7 @@ export class WorkBudgetTracker {
 	 */
 	allowRangeFetch(): boolean {
 		if (this.#rangeFetches >= this.#limits.maxRangeFetches) {
-			this.#truncated = true
+			this.#recordTruncation("range_fetch", true)
 
 			return false
 		}
@@ -214,8 +284,26 @@ export class WorkBudgetTracker {
 	 * or when query, row, or range-fetch budgets are already spent.
 	 */
 	allowFallbackPass(): boolean {
-		if (this.isSpent() || this.#fallbackPasses >= this.#limits.maxFallbackPasses) {
-			this.#truncated = true
+		if (this.#queries >= this.#limits.maxQueries) {
+			this.#recordTruncation("query", false)
+
+			return false
+		}
+
+		if (this.#rowsScanned >= this.#limits.maxRowsScanned) {
+			this.#recordTruncation("rows", false)
+
+			return false
+		}
+
+		if (this.#rangeFetches >= this.#limits.maxRangeFetches) {
+			this.#recordTruncation("range_fetch", false)
+
+			return false
+		}
+
+		if (this.#fallbackPasses >= this.#limits.maxFallbackPasses) {
+			this.#recordTruncation("fallback_pass", false)
 
 			return false
 		}
@@ -251,10 +339,44 @@ export class WorkBudgetTracker {
 	}
 
 	/**
-	 * Marks the tracker truncated when a remote worker stops a read at its counter boundary.
+	 * Marks the tracker truncated when a read or remote worker stops at a counter boundary.
 	 */
-	markTruncated(): void {
-		this.#truncated = true
+	markTruncated(operation?: WorkBudgetOperation): void {
+		const resolvedOperation: WorkBudgetOperation | null =
+			operation ??
+			(this.#queries >= this.#limits.maxQueries
+				? "query"
+				: this.#rowsScanned >= this.#limits.maxRowsScanned
+					? "rows"
+					: this.#rangeFetches >= this.#limits.maxRangeFetches
+						? "range_fetch"
+						: this.#fallbackPasses >= this.#limits.maxFallbackPasses
+							? "fallback_pass"
+							: null)
+
+		this.#recordTruncation(resolvedOperation, resolvedOperation !== "fallback_pass")
+	}
+
+	/**
+	 * Marks the tracker truncated and returns `true` when query, row, or range ceilings are spent.
+	 */
+	stopIfSpent(): boolean {
+		if (!this.isSpent()) return false
+
+		this.markTruncated()
+
+		return true
+	}
+
+	/**
+	 * Returns `true` when any read was denied since `deniedBefore` or a read ceiling is spent.
+	 *
+	 * Marks the tracker truncated when a spent ceiling stops further work.
+	 */
+	stopIfReadIncomplete(deniedBefore: number): boolean {
+		if (this.#deniedReads > deniedBefore) return true
+
+		return this.stopIfSpent()
 	}
 
 	/**
@@ -268,6 +390,7 @@ export class WorkBudgetTracker {
 			fallbackPasses: this.#fallbackPasses,
 			truncated: this.#truncated,
 			budgetTruncated: this.#truncated,
+			firstDeniedOperation: this.#firstDeniedOperation,
 		}
 	}
 }
