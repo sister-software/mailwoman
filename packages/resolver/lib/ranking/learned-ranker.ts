@@ -8,20 +8,9 @@
  * Imports no `node:` modules so it runs on Node, Workers, and browsers.
  */
 
-import { isEligibleSkeleton, placeSkeleton, streetSkeleton } from "@mailwoman/codex/names/skeleton"
 import { gbtScore, type GBT } from "@mailwoman/match/gbt"
-import { keyboardLayoutForLocale, weightedEditSimilarity } from "@mailwoman/match/weighted-edit"
 
-import {
-	agreementToNumber,
-	bestOtherValue,
-	clampUnit,
-	foldForRankerComparison,
-	normalizeEmbedCosine,
-	RANKER_SCRIPT_PATTERNS,
-	rankerPostcodeKey,
-	roundEmbedDelta,
-} from "#ranking/learned-ranker/helpers"
+import { clampUnit, computeRankerFeatureMatrix, RANKER_SCRIPT_PATTERNS } from "#ranking/learned-ranker/helpers"
 
 /**
  * Schema version for {@link LearnedCandidateRankerArtifact}.
@@ -79,6 +68,20 @@ export type LearnedRankerFeatureSchemaVersion =
 export const DEFAULT_MIN_DISTINGUISHABILITY_MARGIN = 0.15
 
 /**
+ * Placetypes representing street-level or address-point premise records.
+ *
+ * @public
+ */
+export const STREET_PREMISE_PLACETYPES: ReadonlySet<string> = new Set(["address_point", "street"])
+
+/**
+ * Placetypes representing premise-level targets (address points, streets, and venues).
+ *
+ * @public
+ */
+export const PREMISE_PLACETYPES: ReadonlySet<string> = new Set(["address_point", "street", "venue"])
+
+/**
  * Dominant writing-script labels recognized by the ranker and per-script routing guards.
  *
  * @public
@@ -123,6 +126,10 @@ export const LearnedRankerDecisionReason = {
 	HighConfidenceFix: "high_confidence_fix",
 	LowDistinguishabilityMargin: "low_distinguishability_margin",
 	DisputedSourceCoordinates: "disputed_source_coordinates",
+	UnresolvedPremise: "unresolved_premise",
+	OutsideScope: "outside_scope",
+	MissingRequiredEvidence: "missing_required_evidence",
+	FixDisabled: "fix_disabled",
 	BelowFixThreshold: "below_fix_threshold",
 	NoMatchWon: "no_match_won",
 	BelowConfirmThreshold: "below_confirm_threshold",
@@ -235,7 +242,7 @@ export interface LearnedRankerProvenance {
 	readonly excludedSources: readonly string[]
 	readonly calibrationECE: number
 	readonly calibrationBrier: number
-	readonly lockedPrecisionAtFixThreshold: number
+	readonly lockedPrecisionAtFixThreshold: number | null
 	readonly targetFixPrecision: number
 }
 
@@ -250,7 +257,16 @@ export interface LearnedCandidateRankerArtifact {
 	readonly featureNames: readonly string[]
 	readonly model: GBT
 	readonly calibrator: IsotonicCurve
-	readonly fixThreshold: number
+	/**
+	 * Explicit switch disabling automatic `FIX` when calibration lacked qualifying support.
+	 *
+	 * Defaults to `true` when omitted for backward compatibility with v1–v4 artifacts.
+	 */
+	readonly allowFix?: boolean
+	/**
+	 * Calibrated confidence threshold required for `FIX`, or `null` when `allowFix` is `false`.
+	 */
+	readonly fixThreshold: number | null
 	readonly confirmThreshold: number
 	/**
 	 * Minimum calibrated probability gap between top-1 and top-2 required before emitting `FIX`.
@@ -280,7 +296,7 @@ export interface RankerQueryContext {
 	readonly isStreet?: boolean
 	readonly locale?: string | null
 	/**
-	 * Whether the query stated a `street` or `house_number` without premise-level resolution.
+	 * Whether the query stated a `street`, `house_number`, or `venue` without premise-level resolution.
 	 */
 	readonly hasUnresolvedPremise?: boolean | null
 }
@@ -305,48 +321,13 @@ export interface RankerCandidateInput {
 	readonly matchedAlias?: boolean | null
 	readonly outsideScope?: boolean | null
 	readonly embedCosine?: number | null
-	/**
-	 * Explicit indicator for coarse admin units (`country`, `macroregion`, `region`, `dependency`).
-	 *
-	 * Derived automatically from `placetype` when omitted.
-	 */
 	readonly isCoarseAdmin?: boolean | null
-	/**
-	 * Normalized negative Viterbi gap `Math.max(-10, gap / Math.max(1, constrainedTokenCount))`
-	 * from constrained joint decoding, or `null` when cached emissions were absent.
-	 */
 	readonly constrainedDecodeGap?: number | null
-	/**
-	 * Whether {@link constrainedDecodeGap} was computed from cached parse emissions.
-	 */
 	readonly hasConstrainedDecodeSignal?: boolean | null
-	/**
-	 * Whether the candidate's answering address-point record has build-time disputed coordinate provenance.
-	 */
 	readonly isDisputedCoordinate?: boolean | null
-	/**
-	 * Optional WGS-84 latitude bridge field for future spatial-prior feature schemas.
-	 *
-	 * Ignored under `featureSchemaVersion` 1, 2, 3, and 4.
-	 */
 	readonly lat?: number | null
-	/**
-	 * Optional WGS-84 longitude bridge field for future spatial-prior feature schemas.
-	 *
-	 * Ignored under `featureSchemaVersion` 1, 2, 3, and 4.
-	 */
 	readonly lon?: number | null
-	/**
-	 * Optional H3 cell identifier bridge field for future spatial-prior feature schemas.
-	 *
-	 * Ignored under `featureSchemaVersion` 1, 2, 3, and 4.
-	 */
 	readonly h3Cell?: string | null
-	/**
-	 * Optional spatial-prior feature bag (for example GHSL or TESSERA signals) for future schemas.
-	 *
-	 * Ignored under `featureSchemaVersion` 1, 2, 3, and 4.
-	 */
 	readonly spatialContext?: Readonly<Record<string, number>>
 }
 
@@ -385,13 +366,31 @@ export interface LearnedRankerResult {
 	readonly changedTop1: boolean
 }
 
-const MAX_NORMALIZED_CANDIDATES = 20
-const MAX_SAME_POSTCODE_COUNT = 10
-const MAX_POPULATION_LOG10 = 8
 const LOGIT_CLAMP = 40
 const MIN_CONSTRAINED_DECODE_GAP = -10
-
 const COARSE_ADMIN_PLACETYPES: ReadonlySet<string> = new Set(["country", "macroregion", "region", "dependency"])
+
+/**
+ * Reports whether `placetype` is a street-level premise (`address_point` or `street`).
+ *
+ * @public
+ */
+export function isStreetPremisePlacetype(placetype: string | null | undefined): boolean {
+	if (placetype == null) return false
+
+	return STREET_PREMISE_PLACETYPES.has(placetype.trim().toLowerCase())
+}
+
+/**
+ * Reports whether `placetype` is a premise-level target (`address_point`, `street`, or `venue`).
+ *
+ * @public
+ */
+export function isPremisePlacetype(placetype: string | null | undefined): boolean {
+	if (placetype == null) return false
+
+	return PREMISE_PLACETYPES.has(placetype.trim().toLowerCase())
+}
 
 /**
  * Normalizes a constrained Viterbi score gap per constrained token, clamped to `[-10, 0]`.
@@ -462,9 +461,7 @@ export function detectRankerScript(text: string): RankerAddressScript {
 	const hanCount = counts.get("Han") ?? 0
 	const latinCount = counts.get("Latin") ?? 0
 
-	if (hasKana && kanaCount + hanCount >= latinCount) {
-		return "Japanese"
-	}
+	if (hasKana && kanaCount + hanCount >= latinCount) return "Japanese"
 
 	let best: RankerAddressScript = "Other"
 	let most = 0
@@ -487,9 +484,7 @@ export function detectRankerScript(text: string): RankerAddressScript {
 export function applyIsotonicCurve(curve: IsotonicCurve, rawProbability: number): number {
 	const { xs, ys } = curve
 
-	if (!xs.length || xs.length !== ys.length) {
-		return clampUnit(rawProbability)
-	}
+	if (!xs.length || xs.length !== ys.length) return clampUnit(rawProbability)
 
 	const x = clampUnit(rawProbability)
 
@@ -519,9 +514,7 @@ export function applyIsotonicCurve(curve: IsotonicCurve, rawProbability: number)
 
 	if (x1 === x0) return clampUnit(y0)
 
-	const t = (x - x0) / (x1 - x0)
-
-	return clampUnit(y0 + t * (y1 - y0))
+	return clampUnit(y0 + ((x - x0) / (x1 - x0)) * (y1 - y0))
 }
 
 /**
@@ -601,18 +594,34 @@ export function validateLearnedRankerArtifact(raw: unknown): LearnedCandidateRan
 		throw new Error("Learned ranker artifact is missing a valid isotonic calibrator curve")
 	}
 
+	const allowFix = doc["allowFix"]
+
+	if (allowFix != null && typeof allowFix !== "boolean") {
+		throw new Error(`Invalid learned ranker allowFix: ${String(allowFix)}`)
+	}
+
+	const fixEnabled = allowFix !== false
 	const fixThreshold = doc["fixThreshold"]
 	const confirmThreshold = doc["confirmThreshold"]
 
-	if (typeof fixThreshold !== "number" || !Number.isFinite(fixThreshold) || fixThreshold < 0 || fixThreshold > 1) {
+	if (fixEnabled) {
+		if (typeof fixThreshold !== "number" || !Number.isFinite(fixThreshold) || fixThreshold < 0 || fixThreshold > 1) {
+			throw new Error(`Invalid learned ranker fixThreshold: ${String(fixThreshold)}`)
+		}
+	} else if (
+		fixThreshold != null &&
+		(typeof fixThreshold !== "number" || !Number.isFinite(fixThreshold) || fixThreshold < 0 || fixThreshold > 1)
+	) {
 		throw new Error(`Invalid learned ranker fixThreshold: ${String(fixThreshold)}`)
 	}
+
+	const confirmUpperBound = typeof fixThreshold === "number" ? fixThreshold : 1
 
 	if (
 		typeof confirmThreshold !== "number" ||
 		!Number.isFinite(confirmThreshold) ||
 		confirmThreshold < 0 ||
-		confirmThreshold > fixThreshold
+		confirmThreshold > confirmUpperBound
 	) {
 		throw new Error(`Invalid learned ranker confirmThreshold: ${String(confirmThreshold)}`)
 	}
@@ -647,222 +656,6 @@ export function validateLearnedRankerArtifact(raw: unknown): LearnedCandidateRan
 	return raw as LearnedCandidateRankerArtifact
 }
 
-interface ListFeatureStats {
-	readonly count: number
-	readonly numericScores: readonly number[]
-	readonly maxScore: number
-	readonly secondScore: number
-	readonly hasEmbedSignal: boolean
-	readonly maxEmbed: number
-	readonly secondEmbed: number
-	readonly postcodeCounts: ReadonlyMap<string, number>
-	readonly normCandidateCount: number
-	readonly isSingleton: number
-}
-
-function summarizeCandidateListStats(candidates: readonly RankerCandidateInput[]): ListFeatureStats {
-	const count = candidates.length
-
-	const numericScores = candidates.map((cand) =>
-		typeof cand.baseScore === "number" && Number.isFinite(cand.baseScore) ? cand.baseScore : 0
-	)
-
-	let maxScore = count > 0 ? Number.NEGATIVE_INFINITY : 0
-	let secondScore = Number.NEGATIVE_INFINITY
-
-	for (const score of numericScores) {
-		if (score >= maxScore) {
-			secondScore = maxScore
-			maxScore = score
-		} else if (score > secondScore) {
-			secondScore = score
-		}
-	}
-
-	if (!Number.isFinite(maxScore)) {
-		maxScore = 0
-	}
-
-	const normalizedEmbeds = candidates.map((cand) => normalizeEmbedCosine(cand.embedCosine))
-	const hasEmbedSignal = normalizedEmbeds.some((val) => val != null)
-
-	let maxEmbed = Number.NEGATIVE_INFINITY
-	let secondEmbed = Number.NEGATIVE_INFINITY
-
-	if (hasEmbedSignal) {
-		for (const rawVal of normalizedEmbeds) {
-			const val = rawVal ?? 0
-
-			if (val >= maxEmbed) {
-				secondEmbed = maxEmbed
-				maxEmbed = val
-			} else if (val > secondEmbed) {
-				secondEmbed = val
-			}
-		}
-	}
-
-	const postcodeCounts = new Map<string, number>()
-
-	for (const cand of candidates) {
-		const pc = rankerPostcodeKey(cand.postcode)
-
-		if (pc) {
-			postcodeCounts.set(pc, (postcodeCounts.get(pc) ?? 0) + 1)
-		}
-	}
-
-	return {
-		count,
-		numericScores,
-		maxScore,
-		secondScore,
-		hasEmbedSignal,
-		maxEmbed,
-		secondEmbed,
-		postcodeCounts,
-		normCandidateCount: Math.min(count, MAX_NORMALIZED_CANDIDATES) / MAX_NORMALIZED_CANDIDATES,
-		isSingleton: count === 1 ? 1 : 0,
-	}
-}
-
-interface CandidateRowContext {
-	readonly query: RankerQueryContext
-	readonly foldedQuery: string
-	readonly queryScript: string
-	readonly queryCountry: string | null
-	readonly queryPostcode: string | null
-	readonly layout: ReturnType<typeof keyboardLayoutForLocale>
-	readonly querySkel: string
-	readonly querySkelEligible: boolean
-	readonly stats: ListFeatureStats
-	readonly embedValues: readonly number[]
-	readonly featureSchemaVersion: LearnedRankerFeatureSchemaVersion
-}
-
-function buildCandidateFeatureRow(cand: RankerCandidateInput, index: number, ctx: CandidateRowContext): number[] {
-	const { stats } = ctx
-	const baseScore = stats.numericScores[index]!
-	const normalizedBaseScore = stats.count > 0 ? baseScore - stats.maxScore : 0
-	const rankIndex = stats.count > 0 ? index / stats.count : 0
-	const bestOtherScore = stats.count > 1 ? bestOtherValue(stats.numericScores, index) : Number.NEGATIVE_INFINITY
-	const scoreGapToSecond = stats.count > 1 && Number.isFinite(bestOtherScore) ? baseScore - bestOtherScore : 0
-
-	const candPostcode = rankerPostcodeKey(cand.postcode)
-	const samePostcodeRaw = candPostcode ? (stats.postcodeCounts.get(candPostcode) ?? 1) : 0
-	const samePostcodeNorm = Math.min(samePostcodeRaw, MAX_SAME_POSTCODE_COUNT) / MAX_SAME_POSTCODE_COUNT
-
-	const candCountry = cand.countryCode?.trim().toUpperCase() || null
-	const scopeMatch = ctx.queryCountry != null && candCountry != null ? (candCountry === ctx.queryCountry ? 1 : -1) : 0
-	const candScript = detectRankerScript(cand.name)
-
-	const scriptMatch =
-		ctx.queryScript === "Numeric" || candScript === "Numeric" ? 0 : ctx.queryScript === candScript ? 1 : -1
-
-	const foldedCand = foldForRankerComparison(cand.name)
-
-	const weightedEditSim =
-		ctx.foldedQuery.length && foldedCand.length
-			? weightedEditSimilarity(ctx.foldedQuery, foldedCand, { layout: ctx.layout })
-			: 0
-
-	const candSkel = ctx.query.isStreet
-		? streetSkeleton(cand.name, ctx.query.locale ?? candCountry ?? undefined)
-		: placeSkeleton(cand.name)
-
-	const skeletonMatch = ctx.querySkelEligible && candSkel === ctx.querySkel ? 1 : 0
-
-	const popLog =
-		typeof cand.population === "number" && cand.population > 0
-			? Math.min(1, Math.log10(cand.population + 1) / MAX_POPULATION_LOG10)
-			: 0
-
-	const parentAgreement = agreementToNumber(cand.parentAgreement)
-
-	const postcodeAgreement =
-		cand.postcodeAgreement != null
-			? agreementToNumber(cand.postcodeAgreement)
-			: ctx.queryPostcode != null && candPostcode != null
-				? ctx.queryPostcode === candPostcode
-					? 1
-					: -1
-				: 0
-
-	const hasFuzzyMatch = cand.fuzzyMatch === true ? 1 : 0
-	const exactNameMatch = cand.exactMatch === true || (ctx.foldedQuery.length && ctx.foldedQuery === foldedCand) ? 1 : 0
-	const matchedAlias = cand.matchedAlias === true ? 1 : 0
-	const outsideScope = cand.outsideScope === true ? 1 : 0
-	const embedCosine = stats.hasEmbedSignal ? ctx.embedValues[index]! : 0
-
-	const bestOtherEmbed =
-		stats.hasEmbedSignal && stats.count > 1 ? bestOtherValue(ctx.embedValues, index) : Number.NEGATIVE_INFINITY
-
-	const embedGap =
-		stats.hasEmbedSignal && stats.count > 1 && Number.isFinite(bestOtherEmbed)
-			? roundEmbedDelta(embedCosine - bestOtherEmbed)
-			: 0
-
-	const hasUnresolvedPremise = ctx.query.hasUnresolvedPremise === true ? 1 : 0
-
-	const isCoarseAdmin =
-		cand.isCoarseAdmin != null ? (cand.isCoarseAdmin ? 1 : 0) : isCoarseAdminPlacetype(cand.placetype) ? 1 : 0
-
-	const v1Row = [
-		0, // isNoMatch
-		normalizedBaseScore,
-		rankIndex,
-		scoreGapToSecond,
-		stats.normCandidateCount,
-		stats.isSingleton,
-		samePostcodeNorm,
-		scopeMatch,
-		scriptMatch,
-		weightedEditSim,
-		skeletonMatch,
-		popLog,
-		parentAgreement,
-		postcodeAgreement,
-		hasFuzzyMatch,
-		exactNameMatch,
-		matchedAlias,
-		outsideScope,
-		embedCosine,
-		embedGap,
-		stats.hasEmbedSignal ? 1 : 0,
-	]
-
-	if (ctx.featureSchemaVersion === LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1) {
-		return v1Row
-	}
-
-	const v2Row = [...v1Row, hasUnresolvedPremise, isCoarseAdmin]
-
-	if (ctx.featureSchemaVersion === LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2) {
-		return v2Row
-	}
-
-	const hasFiniteGap = typeof cand.constrainedDecodeGap === "number" && Number.isFinite(cand.constrainedDecodeGap)
-
-	const hasConstrainedSignal =
-		cand.hasConstrainedDecodeSignal === true || (cand.hasConstrainedDecodeSignal == null && hasFiniteGap)
-
-	const clampedGap =
-		hasConstrainedSignal && hasFiniteGap
-			? Math.max(MIN_CONSTRAINED_DECODE_GAP, Math.min(0, cand.constrainedDecodeGap!))
-			: 0
-
-	const constrainedDecodeGap = clampedGap === 0 ? 0 : clampedGap
-	const v3Row = [...v2Row, constrainedDecodeGap, hasConstrainedSignal ? 1 : 0]
-
-	if (ctx.featureSchemaVersion === LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V3) {
-		return v3Row
-	}
-
-	const isDisputedCoordinate = cand.isDisputedCoordinate === true ? 1 : 0
-
-	return [...v3Row, isDisputedCoordinate]
-}
-
 /**
  * Extracts feature vectors for every candidate plus a trailing synthetic `no_match` row.
  *
@@ -879,94 +672,60 @@ export function extractRankerFeatureMatrix(
 	readonly noMatchFeatures: number[]
 } {
 	const featureSchemaVersion = options.featureSchemaVersion ?? LEARNED_RANKER_FEATURE_SCHEMA_VERSION
-	const stats = summarizeCandidateListStats(candidates)
-	const foldedQuery = foldForRankerComparison(query.text)
-	const queryScript = query.script?.trim() || detectRankerScript(query.text)
-	const queryCountry = query.countryScope?.trim().toUpperCase() || null
-	const queryPostcode = rankerPostcodeKey(query.postcode)
-	const layout = keyboardLayoutForLocale(query.locale ?? queryCountry ?? undefined)
 
-	const querySkel = query.isStreet
-		? streetSkeleton(query.text, query.locale ?? queryCountry ?? undefined)
-		: placeSkeleton(query.text)
-
-	const embedValues = candidates.map((cand) => normalizeEmbedCosine(cand.embedCosine) ?? 0)
-
-	const ctx: CandidateRowContext = {
+	return computeRankerFeatureMatrix({
 		query,
-		foldedQuery,
-		queryScript,
-		queryCountry,
-		queryPostcode,
-		layout,
-		querySkel,
-		querySkelEligible: isEligibleSkeleton(querySkel),
-		stats,
-		embedValues,
+		candidates,
 		featureSchemaVersion,
+		detectScript: detectRankerScript,
+	})
+}
+
+/**
+ * Evaluates serving invariants that refuse automatic `FIX` above `fixThreshold`.
+ *
+ * Shared by {@link rankCandidatesWithGBDT} and offline calibration.
+ *
+ * @public
+ */
+export function evaluateRankerFixEligibility(params: {
+	readonly query: RankerQueryContext
+	readonly winner: RankerCandidateInput | null | undefined
+	readonly hasRunnerUp: boolean
+	readonly calibratedMarginToSecond: number
+	readonly minDistinguishabilityMargin: number
+}): LearnedRankerDecisionReason | null {
+	const { query, winner, hasRunnerUp, calibratedMarginToSecond, minDistinguishabilityMargin } = params
+
+	if (
+		winner == null ||
+		!winner.id.trim() ||
+		!winner.name.trim() ||
+		(winner.baseScore == null && winner.embedCosine == null)
+	) {
+		return LearnedRankerDecisionReason.MissingRequiredEvidence
 	}
 
-	const candidateFeatures = candidates.map((cand, index) => buildCandidateFeatureRow(cand, index, ctx))
-
-	let maxEditSim = 0
-	let maxSkelMatch = 0
-	let maxExactMatch = 0
-	let bestScopeMatch = candidateFeatures[0]?.[7] ?? 0
-	let bestScriptMatch = candidateFeatures[0]?.[8] ?? 0
-	let maxSamePostcode = 0
-
-	for (const row of candidateFeatures) {
-		maxSamePostcode = Math.max(maxSamePostcode, row[6]!)
-		bestScopeMatch = Math.max(bestScopeMatch, row[7]!)
-		bestScriptMatch = Math.max(bestScriptMatch, row[8]!)
-		maxEditSim = Math.max(maxEditSim, row[9]!)
-		maxSkelMatch = Math.max(maxSkelMatch, row[10]!)
-		maxExactMatch = Math.max(maxExactMatch, row[15]!)
+	if (winner.isDisputedCoordinate === true) {
+		return LearnedRankerDecisionReason.DisputedSourceCoordinates
 	}
 
-	const topRow = candidateFeatures[0]
-	const topScoreGap = stats.count > 1 && Number.isFinite(stats.secondScore) ? stats.maxScore - stats.secondScore : 0
-	const topEmbedMax = stats.hasEmbedSignal && Number.isFinite(stats.maxEmbed) ? stats.maxEmbed : 0
+	if (query.hasUnresolvedPremise === true && !isPremisePlacetype(winner.placetype)) {
+		return LearnedRankerDecisionReason.UnresolvedPremise
+	}
 
-	const topEmbedGap =
-		stats.hasEmbedSignal && stats.count > 1 && Number.isFinite(stats.secondEmbed)
-			? roundEmbedDelta(stats.maxEmbed - stats.secondEmbed)
-			: 0
+	const queryCountry = query.countryScope?.trim().toUpperCase() || null
+	const candCountry = winner.countryCode?.trim().toUpperCase() || null
 
-	const noMatchBase: number[] = [
-		1, // isNoMatch
-		stats.maxScore,
-		1, // rankIndex
-		topScoreGap,
-		stats.normCandidateCount,
-		stats.isSingleton,
-		maxSamePostcode,
-		bestScopeMatch,
-		bestScriptMatch,
-		maxEditSim,
-		maxSkelMatch,
-		topRow?.[11] ?? 0,
-		topRow?.[12] ?? 0,
-		topRow?.[13] ?? 0,
-		topRow?.[14] ?? 0,
-		maxExactMatch,
-		topRow?.[16] ?? 0,
-		topRow?.[17] ?? 0,
-		topEmbedMax,
-		topEmbedGap,
-		stats.hasEmbedSignal ? 1 : 0,
-	]
+	if (winner.outsideScope === true || (queryCountry != null && candCountry != null && candCountry !== queryCountry)) {
+		return LearnedRankerDecisionReason.OutsideScope
+	}
 
-	const noMatchFeatures: number[] =
-		featureSchemaVersion === LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1
-			? noMatchBase
-			: featureSchemaVersion === LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2
-				? [...noMatchBase, query.hasUnresolvedPremise === true ? 1 : 0, topRow?.[22] ?? 0]
-				: featureSchemaVersion === LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V3
-					? [...noMatchBase, query.hasUnresolvedPremise === true ? 1 : 0, topRow?.[22] ?? 0, 0, 0]
-					: [...noMatchBase, query.hasUnresolvedPremise === true ? 1 : 0, topRow?.[22] ?? 0, 0, 0, 0]
+	if (hasRunnerUp && calibratedMarginToSecond < minDistinguishabilityMargin) {
+		return LearnedRankerDecisionReason.LowDistinguishabilityMargin
+	}
 
-	return { candidateFeatures, noMatchFeatures }
+	return null
 }
 
 /**
@@ -1006,8 +765,6 @@ export function rankCandidatesWithGBDT(
 	}
 
 	const rawLogits = candidateFeatures.map((features) => gbtScore(artifact.model, features))
-
-	// Numerically stable softmax across every candidate plus the explicit `no_match` option.
 	let maxLogit = noMatchLogit
 
 	for (const logit of rawLogits) {
@@ -1057,6 +814,9 @@ export function rankCandidatesWithGBDT(
 
 	const minDistinguishabilityMargin = artifact.minDistinguishabilityMargin ?? DEFAULT_MIN_DISTINGUISHABILITY_MARGIN
 
+	const fixEnabled =
+		artifact.allowFix !== false && artifact.fixThreshold != null && Number.isFinite(artifact.fixThreshold)
+
 	let action: LearnedRankerAction
 	let decisionReason: LearnedRankerDecisionReason
 
@@ -1066,13 +826,21 @@ export function rankCandidatesWithGBDT(
 	} else if (calibratedConfidence < artifact.confirmThreshold) {
 		action = LearnedRankerAction.Abstain
 		decisionReason = LearnedRankerDecisionReason.BelowConfirmThreshold
-	} else if (calibratedConfidence >= artifact.fixThreshold) {
-		if (candidates[best.index]?.isDisputedCoordinate === true) {
+	} else if (!fixEnabled) {
+		action = LearnedRankerAction.Confirm
+		decisionReason = LearnedRankerDecisionReason.FixDisabled
+	} else if (calibratedConfidence >= artifact.fixThreshold!) {
+		const refusalReason = evaluateRankerFixEligibility({
+			query,
+			winner: candidates[best.index],
+			hasRunnerUp: runnerUp != null,
+			calibratedMarginToSecond,
+			minDistinguishabilityMargin,
+		})
+
+		if (refusalReason != null) {
 			action = LearnedRankerAction.Confirm
-			decisionReason = LearnedRankerDecisionReason.DisputedSourceCoordinates
-		} else if (runnerUp != null && calibratedMarginToSecond < minDistinguishabilityMargin) {
-			action = LearnedRankerAction.Confirm
-			decisionReason = LearnedRankerDecisionReason.LowDistinguishabilityMargin
+			decisionReason = refusalReason
 		} else {
 			action = LearnedRankerAction.Fix
 			decisionReason = LearnedRankerDecisionReason.HighConfidenceFix

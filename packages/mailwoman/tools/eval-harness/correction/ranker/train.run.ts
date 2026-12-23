@@ -31,10 +31,18 @@ import { defaultCorrectionSplitDir } from "#tools/eval-harness/correction/freeze
 import { loadHeadroomTruthSidecars } from "#tools/eval-harness/correction/headroom/sidecars"
 import { assertNotConfirmSplitPath } from "#tools/eval-harness/correction/headroom/types"
 import {
+	filterWOFAliasIndexForCase,
+	preloadWOFAliasVerificationIndex,
+	type WOFAliasVerificationIndex,
+} from "#tools/eval-harness/correction/ranker/alias-index"
+import {
 	isRankerTrainingExampleEligible,
+	RankerQueryWeighting,
 	type CandidateListExample,
 } from "#tools/eval-harness/correction/ranker/features"
+import { auditGoldLabelDiff } from "#tools/eval-harness/correction/ranker/gold-grading"
 import {
+	compareQueryWeightingModes,
 	DEFAULT_RANKER_GBT_OPTS,
 	evaluateRankerOnExamples,
 	trainAndCalibrateRanker,
@@ -81,6 +89,15 @@ const { values } = parseArguments({
 			default: String(LEARNED_RANKER_FEATURE_SCHEMA_VERSION),
 			description: "Feature schema version to train (1, 2, 3, or 4)",
 		},
+		"query-weighting": {
+			type: "string",
+			default: RankerQueryWeighting.Row,
+			description: "Training sample weighting mode: equal (equal total weight per query) or row (row-weighted)",
+		},
+		"compare-query-weighting": {
+			type: "boolean",
+			description: "Run and record side-by-side equal vs. row query-weighting comparison in the receipt",
+		},
 	},
 })
 
@@ -125,6 +142,15 @@ if (
 }
 
 const featureSchemaVersion: LearnedRankerFeatureSchemaVersion = rawSchemaVersion
+
+const rawQueryWeighting = values["query-weighting"]
+
+if (rawQueryWeighting !== RankerQueryWeighting.Equal && rawQueryWeighting !== RankerQueryWeighting.Row) {
+	throw new Error(`Unsupported --query-weighting ${String(rawQueryWeighting)}; expected equal or row`)
+}
+
+const queryWeighting: RankerQueryWeighting = rawQueryWeighting
+const compareQueryWeighting = values["compare-query-weighting"] === true
 
 if (rbq1Dir != null && rbq1File != null) {
 	throw new Error("Pass either --rbq1-dir (or --rabitq-dir) or --rbq1, not both")
@@ -196,9 +222,14 @@ async function extractSplitExamples(
 
 	const sidecars = await loadHeadroomTruthSidecars(cases, { dataRoot })
 
+	const aliasIndex: WOFAliasVerificationIndex | null = sidecars.candidateDBPath
+		? await preloadWOFAliasVerificationIndex(sidecars.candidateDBPath, cases)
+		: null
+
 	const workItems: RankerExtractWorkItem[] = cases.map((evalCase) => ({
 		evalCase,
 		truth: sidecars.truthByCaseID.get(evalCase.caseID)!,
+		aliasVerificationIndex: filterWOFAliasIndexForCase(aliasIndex, evalCase),
 	}))
 
 	const byID = new Map<string, CandidateListExample>()
@@ -235,14 +266,17 @@ const [trainSplit, calSplit, devSplit] = [
 const trainEligibleCount = trainSplit.examples.filter(isRankerTrainingExampleEligible).length
 const calEligibleCount = calSplit.examples.filter(isRankerTrainingExampleEligible).length
 const devEligibleCount = devSplit.examples.filter(isRankerTrainingExampleEligible).length
+const trainEmptyCount = trainSplit.examples.filter((ex) => !ex.candidates.length).length
+const calEmptyCount = calSplit.examples.filter((ex) => !ex.candidates.length).length
+const devEmptyCount = devSplit.examples.filter((ex) => !ex.candidates.length).length
 
 console.error(
-	`Training GBDT ranker (schema=v${featureSchemaVersion}, rounds=${rounds}, depth=${depth}) ` +
+	`Training GBDT ranker (schema=v${featureSchemaVersion}, weighting=${queryWeighting}, rounds=${rounds}, depth=${depth}) ` +
 		`on ${trainEligibleCount}/${trainSplit.examples.length} eligible train queries ` +
 		`(cal=${calEligibleCount}/${calSplit.examples.length}, dev=${devEligibleCount}/${devSplit.examples.length})…`
 )
 
-const { artifact, calibrationReport, trainStats } = trainAndCalibrateRanker(trainSplit.examples, calSplit.examples, {
+const trainOptions = {
 	gbtOpts: { ...DEFAULT_RANKER_GBT_OPTS, rounds, depth },
 	trainSplitSHA256: trainSplit.sha256,
 	calibrationSplitSHA256: calSplit.sha256,
@@ -251,7 +285,16 @@ const { artifact, calibrationReport, trainStats } = trainAndCalibrateRanker(trai
 	...(retrieverZeroODbLVerified != null ? { retrieverZeroODbLVerified } : {}),
 	quantizationMode,
 	featureSchemaVersion,
+} as const
+
+const { artifact, calibrationReport, trainStats } = trainAndCalibrateRanker(trainSplit.examples, calSplit.examples, {
+	...trainOptions,
+	queryWeighting,
 })
+
+const queryWeightingComparison = compareQueryWeighting
+	? compareQueryWeightingModes(trainSplit.examples, calSplit.examples, devSplit.examples, trainOptions)
+	: null
 
 const compactJSON = stringifyJSON(artifact)
 const artifactCompactJSONBytes = Buffer.byteLength(compactJSON, "utf8")
@@ -284,19 +327,40 @@ const receipt = {
 	scopeFiltering: {
 		trainExtracted: trainSplit.examples.length,
 		trainEligible: trainEligibleCount,
+		trainEmptyCandidateSkipped: trainEmptyCount,
 		calibrationExtracted: calSplit.examples.length,
 		calibrationEligible: calEligibleCount,
+		calibrationEmptyCandidateSkipped: calEmptyCount,
 		devExtracted: devSplit.examples.length,
 		devEligible: devEligibleCount,
+		devEmptyCandidateSkipped: devEmptyCount,
+	},
+	goldLabelDiff: {
+		train: auditGoldLabelDiff(trainSplit.examples),
+		calibration: auditGoldLabelDiff(calSplit.examples),
+		dev: auditGoldLabelDiff(devSplit.examples),
 	},
 	gbtOpts: { ...DEFAULT_RANKER_GBT_OPTS, rounds, depth },
+	queryWeighting,
 	trainStats,
 	calibration: {
 		queryCount: calibrationReport.calibrationQueryCount,
+		fitFoldQueryCount: calibrationReport.fitFoldQueryCount,
+		selectFoldQueryCount: calibrationReport.selectFoldQueryCount,
+		fitFoldClusterCount: calibrationReport.fitFoldClusterCount,
+		selectFoldClusterCount: calibrationReport.selectFoldClusterCount,
+		allowFix: calibrationReport.allowFix,
 		fixThreshold: calibrationReport.fixThreshold,
 		confirmThreshold: calibrationReport.confirmThreshold,
+		minDistinguishabilityMargin: calibrationReport.minDistinguishabilityMargin,
+		minFixSupportCount: calibrationReport.minFixSupportCount,
 		targetFixPrecision: calibrationReport.targetFixPrecision,
 		achievedFixPrecision: calibrationReport.achievedFixPrecision,
+		fixSupportCount: calibrationReport.fixSupportCount,
+		confirmOnlyCount: calibrationReport.confirmOnlyCount,
+		confirmOnlyCorrectCount: calibrationReport.confirmOnlyCorrectCount,
+		confirmOnlyPrecision: calibrationReport.confirmOnlyPrecision,
+		confirmOnlyCoverage: calibrationReport.confirmOnlyCoverage,
 		rawECE: calibrationReport.rawECE,
 		calibratedECE: calibrationReport.calibratedECE,
 		rawBrier: calibrationReport.rawBrier,
@@ -305,6 +369,7 @@ const receipt = {
 		perScript: calibrationReport.perScript,
 	},
 	devEval,
+	...(queryWeightingComparison != null ? { queryWeightingComparison } : {}),
 }
 
 await writeLocalJSONFileAtomically(receipt, receiptPath)
@@ -318,11 +383,12 @@ console.log(
 		`compact-JSON=${artifactCompactJSONBytes} bytes sha256=${artifactCompactJSONSHA256})`
 )
 console.log(
-	`Calibration (N=${calibrationReport.calibrationQueryCount}): ` +
+	`Calibration (N=${calibrationReport.calibrationQueryCount}, fit=${calibrationReport.fitFoldQueryCount}, select=${calibrationReport.selectFoldQueryCount}): ` +
 		`ECE ${calibrationReport.rawECE.toFixed(4)} -> ${calibrationReport.calibratedECE.toFixed(4)}, ` +
 		`Brier ${calibrationReport.rawBrier.toFixed(4)} -> ${calibrationReport.calibratedBrier.toFixed(4)}, ` +
-		`fixThreshold=${calibrationReport.fixThreshold} (prec=${pct(calibrationReport.achievedFixPrecision)}), ` +
-		`confirmThreshold=${calibrationReport.confirmThreshold}`
+		`allowFix=${calibrationReport.allowFix}, ` +
+		`fixThreshold=${calibrationReport.fixThreshold ?? "disabled"} (prec=${pct(calibrationReport.achievedFixPrecision)}, support=${calibrationReport.fixSupportCount}), ` +
+		`confirmThreshold=${calibrationReport.confirmThreshold} (confirmOnlyPrec=${pct(calibrationReport.confirmOnlyPrecision)})`
 )
 console.log(
 	`Dev Eval (N=${devEval.totalQueries}): ` +

@@ -36,29 +36,25 @@ import {
 	type LearnedRankerResult,
 	type RankerAddressScript,
 	type RankerCandidateInput,
-	type RankerQueryContext,
 } from "@mailwoman/resolver/ranking/learned-ranker"
 
 import {
-	attachConstrainedDecodeSignals,
-	buildQuerySpanForRetrieval,
-	buildRankerCandidatesFromResult,
-	buildRankerQuerySpan,
-	buildVetoRankerQuery,
-	computeHasUnresolvedPremise,
 	extractCanonicalDirectional,
 	hasLearnedRoutingCalls,
-	hasPremiseRankerCandidates,
 	mergeLearnedRoutingTelemetry,
 	normalizeHouseNumberToken,
 	normalizeUnitToken,
 	OPPOSITE_DIRECTIONALS,
 	resolveEffectiveAllowedScripts,
 	retrieveSpanCandidates,
-	shouldConsultRankerForResult,
 	sourceMapForRankerCandidates,
 } from "#geocode/correction/learned-routing/helpers"
 import { recordExplicitRankerVeto, tryAtomicallyAdoptAdminWinner } from "#geocode/correction/learned-routing/promotion"
+import {
+	buildQuerySpanForRetrieval,
+	buildRankerInputFromResult,
+	hasPremiseRankerCandidates,
+} from "#geocode/correction/learned-routing/ranker-input"
 import { attachStandardizedProjection } from "#geocode/result/standardized"
 import type { StandardizedRankerDecision } from "#geocode/result/standardized/suggestions"
 
@@ -691,34 +687,18 @@ export async function runLearnedCorrectionRouting(
 	let rankerCandidates: RankerCandidateInput[] = []
 
 	if (options.learnedRanker === true && options.learnedRankerArtifact != null) {
-		const built = buildRankerCandidatesFromResult(result, admissibleRetrieved, tree)
+		const built = buildRankerInputFromResult(result, admissibleRetrieved, {
+			tree,
+			detectedScript,
+			cachedViterbiDecodeState: options.cachedViterbiDecodeState,
+			telemetry,
+		})
 
 		rankerCandidates = built.candidates
 
-		if (shouldConsultRankerForResult(result, rankerCandidates)) {
-			if (options.cachedViterbiDecodeState != null) {
-				rankerCandidates = attachConstrainedDecodeSignals(rankerCandidates, {
-					cachedViterbiDecodeState: options.cachedViterbiDecodeState,
-					resultCandidates: result.candidates,
-					retrievedCandidates: admissibleRetrieved,
-					telemetry,
-				})
-			}
-
-			const isPremiseCandidateSpace = hasPremiseRankerCandidates(rankerCandidates)
-
-			const queryCtx: RankerQueryContext = {
-				text: buildRankerQuerySpan(result, rankerCandidates),
-				countryScope: result.countryCode,
-				script: detectedScript,
-				postcode: result.postcode,
-				regionQualifier: result.region,
-				isStreet: isPremiseCandidateSpace,
-				hasUnresolvedPremise: computeHasUnresolvedPremise(result, rankerCandidates),
-			}
-
+		if (built.shouldConsultRanker) {
 			telemetry.gbdtRankerCalls += 1
-			rankerResult = rankCandidatesWithGBDT(options.learnedRankerArtifact, queryCtx, rankerCandidates)
+			rankerResult = rankCandidatesWithGBDT(options.learnedRankerArtifact, built.query, rankerCandidates)
 
 			emit({
 				code: "ranker_applied",
@@ -959,9 +939,12 @@ export async function finalizeLearned(
 		deps.learnedRankerArtifact != null
 
 	if (shouldRunVeto) {
-		const { candidates: rawCandidates, sourceByID } = buildRankerCandidatesFromResult(result, [], resolved)
+		const preview = buildRankerInputFromResult(result, [], {
+			tree: resolved,
+			detectedScript: applied.detectedScript,
+		})
 
-		if (shouldConsultRankerForResult(result, rawCandidates)) {
+		if (preview.shouldConsultRanker) {
 			if (deps.budget && !deps.budget.allowFallbackPass()) {
 				deps.onLearnedRoutingDiagnostic?.({
 					code: "work_budget_exhausted",
@@ -970,22 +953,32 @@ export async function finalizeLearned(
 
 				attachProjection({ budgetTruncated: true })
 			} else {
-				const candidates = attachConstrainedDecodeSignals(rawCandidates, {
-					cachedViterbiDecodeState: deps.cachedViterbiDecodeState,
-					resultCandidates: result.candidates,
-					...(activeTelemetry ? { telemetry: activeTelemetry } : {}),
-				})
-
-				const queryCtx = buildVetoRankerQuery(result, candidates, applied.detectedScript, detectRankerScript)
+				const vetoInput =
+					deps.cachedViterbiDecodeState != null
+						? buildRankerInputFromResult(result, [], {
+								tree: resolved,
+								detectedScript: applied.detectedScript,
+								cachedViterbiDecodeState: deps.cachedViterbiDecodeState,
+								...(activeTelemetry ? { telemetry: activeTelemetry } : {}),
+							})
+						: preview
 
 				if (activeTelemetry) {
 					activeTelemetry.gbdtRankerCalls += 1
 					activeTelemetry.exactPathShortCircuited = false
 				}
 
-				const vetoRankerResult = rankCandidatesWithGBDT(deps.learnedRankerArtifact!, queryCtx, candidates)
+				const vetoRankerResult = rankCandidatesWithGBDT(
+					deps.learnedRankerArtifact!,
+					vetoInput.query,
+					vetoInput.candidates
+				)
 
-				rankerDecision = { result: vetoRankerResult, candidates, sourceByID }
+				rankerDecision = {
+					result: vetoRankerResult,
+					candidates: vetoInput.candidates,
+					sourceByID: vetoInput.sourceByID,
+				}
 
 				if (vetoRankerResult.action !== LearnedRankerAction.Fix) {
 					attachProjection({ rankerDecision })

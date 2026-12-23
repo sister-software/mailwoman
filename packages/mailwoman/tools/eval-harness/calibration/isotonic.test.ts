@@ -23,6 +23,7 @@ import { describe, expect, test } from "vitest"
 import {
 	buildPayload,
 	fitAndMeasure,
+	fitIsotonic,
 	pava,
 	recordedPermutation,
 	renderCalibrationReport,
@@ -96,6 +97,39 @@ test("too few records for an evaluation split are refused, and a source with non
 
 test("PAVA pools a decreasing run into its weighted mean", () => {
 	expect(pava([1, 0, 0, 1], [1, 1, 1, 1])).toEqual([1 / 3, 1 / 3, 1 / 3, 1])
+})
+
+test("fitIsotonic pools tied scores before PAVA and stays invariant under input permutations", () => {
+	const asc = fitIsotonic([0.8, 0.8], [0, 1])
+	const desc = fitIsotonic([0.8, 0.8], [1, 0])
+
+	expect(asc).toEqual({ xs: [0.8], g: [0.5] })
+	expect(desc).toEqual({ xs: [0.8], g: [0.5] })
+	expect(numpyInterp(0.8, asc.xs, asc.g)).toBe(0.5)
+	expect(numpyInterp(0.8, desc.xs, desc.g)).toBe(0.5)
+
+	const baseConf = [0.2, 0.5, 0.5, 0.5, 0.8, 0.8, 0.95, 0.95, 0.95, 0.95]
+	const baseCorr = [0, 1, 0, 1, 0, 1, 1, 1, 0, 1]
+	const baseline = fitIsotonic(baseConf, baseCorr)
+
+	const permutations = [
+		[9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
+		[4, 0, 8, 2, 6, 1, 9, 3, 7, 5],
+		[2, 5, 8, 1, 4, 7, 0, 3, 6, 9],
+	]
+
+	for (const perm of permutations) {
+		const fitted = fitIsotonic(
+			perm.map((i) => baseConf[i]!),
+			perm.map((i) => baseCorr[i]!)
+		)
+
+		expect(fitted).toEqual(baseline)
+
+		for (const probe of [0.2, 0.5, 0.65, 0.8, 0.95]) {
+			expect(numpyInterp(probe, fitted.xs, fitted.g)).toBe(numpyInterp(probe, baseline.xs, baseline.g))
+		}
+	}
 })
 
 test("the fit reproduces the Python fitter's table and report on the committed v4.13.0 confidences", async () => {

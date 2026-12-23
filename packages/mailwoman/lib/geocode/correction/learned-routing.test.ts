@@ -44,9 +44,10 @@ import {
 	type SharedRetrievalCache,
 } from "#geocode/correction/learned-routing"
 import {
-	buildRankerCandidatesFromResult,
+	buildRankerInputFromResult,
+	classifyQueryPremise,
 	computeHasUnresolvedPremise,
-} from "#geocode/correction/learned-routing/helpers"
+} from "#geocode/correction/learned-routing/ranker-input"
 import { ScopedRBQ1IndexMap, type CountryRBQ1DirectoryManifest } from "#geocode/correction/learned-routing/scoped-index"
 import { GEOCODE_SWITCH_DEFAULTS, geocodeSwitches } from "#geocode/options/switches"
 import { extractGeocodeResult } from "#geocode/result"
@@ -1425,7 +1426,7 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 			],
 		})
 
-		const { candidates } = buildRankerCandidatesFromResult(result, [], tree)
+		const { candidates } = buildRankerInputFromResult(result, [], { tree })
 
 		expect(candidates[0]?.postcode).toBeNull()
 		expect(candidates[0]?.population).toBe(302_971)
@@ -1435,6 +1436,8 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 		expect(candidates[1]?.isCoarseAdmin).toBe(true)
 
 		expect(computeHasUnresolvedPremise(result, candidates)).toBe(true)
+		expect(classifyQueryPremise(result, candidates).hasStatedStreetAndNumber).toBe(true)
+		expect(classifyQueryPremise(result, candidates).hasUnresolvedPremise).toBe(true)
 
 		const localityOnly = makeResult({
 			resolution_tier: "admin",
@@ -1444,6 +1447,16 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 		})
 
 		expect(computeHasUnresolvedPremise(localityOnly, candidates)).toBe(false)
+
+		const bareVenueAdmin = makeResult({
+			resolution_tier: "admin",
+			street: null,
+			house_number: null,
+			components: { venue: "Upati", region: "KwaZulu-Natal" },
+		})
+
+		expect(classifyQueryPremise(bareVenueAdmin, candidates).hasStatedVenue).toBe(true)
+		expect(computeHasUnresolvedPremise(bareVenueAdmin, candidates)).toBe(true)
 	})
 
 	it("skips constrained Viterbi scoring on exact matches and address_point skips while scoring non-exact candidates without mutating cached emissions", async () => {

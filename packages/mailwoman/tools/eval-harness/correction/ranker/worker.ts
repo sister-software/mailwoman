@@ -20,10 +20,10 @@ import {
 	type LearnedSpanRetrievalCandidate,
 	type LearnedSpanRetriever,
 } from "#geocode/correction/learned-routing"
-import { collectCandidatePopulationsFromTree } from "#geocode/correction/learned-routing/helpers"
 import { createGeocodeSessionOptions } from "#geocode/options"
 import { createGeocodeSession } from "#geocode/session"
 import type { HeadroomCaseTruth } from "#tools/eval-harness/correction/headroom/types"
+import type { WOFAliasVerificationIndex } from "#tools/eval-harness/correction/ranker/alias-index"
 import { type CandidateListExample, extractCandidateListExample } from "#tools/eval-harness/correction/ranker/features"
 import type { CorrectionEvalCase } from "#tools/eval-harness/correction/schema"
 import { openCountryRBQ1Directory, openSingleFileRBQ1Index } from "#tools/training/span-embed/rabitq-index/readers"
@@ -47,6 +47,7 @@ export interface RankerExtractWorkerData {
 export interface RankerExtractWorkItem {
 	evalCase: CorrectionEvalCase
 	truth: HeadroomCaseTruth
+	aliasVerificationIndex?: WOFAliasVerificationIndex | null
 }
 
 const workerData = workerUserData<RankerExtractWorkerData>()
@@ -118,11 +119,10 @@ export async function handleItem(work: RankerExtractWorkItem): Promise<Candidate
 		retrievedCandidates = routed.retrievedCandidates
 	}
 
-	// Deterministic candidates outside the index use the same tree-derived population policy as live serving.
-	const populationByPlaceID = collectCandidatePopulationsFromTree(run.tree)
-
+	// Share the exact tree-derived population, match-flag, and disputed-coordinate signals with live serving.
 	return extractCandidateListExample(work.evalCase, run.result, work.truth, retrievedCandidates, {
-		populationByPlaceID,
+		tree: run.tree,
 		cachedViterbiDecodeState,
+		aliasVerificationIndex: work.aliasVerificationIndex ?? null,
 	})
 }

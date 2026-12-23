@@ -4,7 +4,8 @@
 /**
  * Trains a GBDT candidate ranker on `train.jsonl` and calibrates it on `calibration.jsonl`.
  *
- * Evaluates deterministic baseline top-1 against learned ranking on `dev.jsonl`.
+ * Evaluates deterministic baseline top-1 against learned ranking on `dev.jsonl`,
+ * breaking down performance by script, candidate list length, and missing-gold status.
  */
 
 import { trainGBT, type GBTOpts } from "@mailwoman/match/gbt"
@@ -33,6 +34,7 @@ import {
 import {
 	buildRankerTrainingMatrix,
 	isRankerTrainingExampleEligible,
+	RankerQueryWeighting,
 	type CandidateListExample,
 } from "#tools/eval-harness/correction/ranker/features"
 import { CorrectionCategory } from "#tools/eval-harness/correction/schema"
@@ -133,6 +135,7 @@ export const DEFAULT_RANKER_GBT_OPTS: Readonly<GBTOpts> = {
 export interface TrainRankerOptions {
 	readonly gbtOpts?: GBTOpts
 	readonly calibrationOpts?: CalibrateRankerOptions
+	readonly queryWeighting?: RankerQueryWeighting
 	readonly trainSplitSHA256: string
 	readonly calibrationSplitSHA256: string
 	readonly useNeuralSpanRetrieval?: boolean
@@ -140,6 +143,21 @@ export interface TrainRankerOptions {
 	readonly retrieverZeroODbLVerified?: boolean
 	readonly quantizationMode?: "none" | "fp32" | "int8" | "rbq1-1bit" | "rbq1-2bit" | "rbq1-4bit" | "rbq1-8bit"
 	readonly featureSchemaVersion?: LearnedRankerFeatureSchemaVersion
+}
+
+/**
+ * Per-stratum accuracy and decision breakdown reported by {@link evaluateRankerOnExamples}.
+ */
+export interface RankerStratumMetrics {
+	readonly total: number
+	readonly deterministicRecallAt1: number
+	readonly learnedRecallAt1Unconstrained: number
+	readonly fixCount: number
+	readonly fixPrecision: number | null
+	readonly confirmCount: number
+	readonly confirmPrecision: number | null
+	readonly abstainCount: number
+	readonly missingGoldCount: number
 }
 
 /**
@@ -183,10 +201,49 @@ export interface RankerEvalSummary {
 			}
 		>
 	>
+	readonly byCandidateListLength: Readonly<Record<string, RankerStratumMetrics>>
+	readonly byMissingGoldStatus: Readonly<{
+		readonly has_gold: RankerStratumMetrics
+		readonly missing_gold_or_abstain: RankerStratumMetrics
+	}>
 }
 
 /**
- * Trains the GBDT ranker on `trainExamples` and fits isotonic calibration on `calibrationExamples`.
+ * Side-by-side diagnostic comparing equal total weight per query vs. row-weighted GBT training.
+ */
+export interface QueryWeightingComparisonReport {
+	readonly equal: {
+		readonly calibration: Pick<
+			RankerCalibrationReport,
+			| "allowFix"
+			| "fixThreshold"
+			| "confirmThreshold"
+			| "achievedFixPrecision"
+			| "fixSupportCount"
+			| "confirmOnlyPrecision"
+			| "calibratedECE"
+			| "calibratedBrier"
+		>
+		readonly evaluation: RankerEvalSummary
+	}
+	readonly row: {
+		readonly calibration: Pick<
+			RankerCalibrationReport,
+			| "allowFix"
+			| "fixThreshold"
+			| "confirmThreshold"
+			| "achievedFixPrecision"
+			| "fixSupportCount"
+			| "confirmOnlyPrecision"
+			| "calibratedECE"
+			| "calibratedBrier"
+		>
+		readonly evaluation: RankerEvalSummary
+	}
+}
+
+/**
+ * Trains the GBDT ranker on `trainExamples` and fits group-split calibration on `calibrationExamples`.
  */
 export function trainAndCalibrateRanker(
 	trainExamples: readonly CandidateListExample[],
@@ -196,6 +253,7 @@ export function trainAndCalibrateRanker(
 	readonly artifact: LearnedCandidateRankerArtifact
 	readonly calibrationReport: RankerCalibrationReport
 	readonly trainStats: {
+		readonly queryWeighting: RankerQueryWeighting
 		readonly queryCount: number
 		readonly rowCount: number
 		readonly positiveCandidateRows: number
@@ -213,6 +271,7 @@ export function trainAndCalibrateRanker(
 	const resolvedRetrieverVersion = useNeuralSpanRetrieval ? (options.retrieverVersion ?? null) : null
 	const resolvedQuantizationMode = useNeuralSpanRetrieval ? (options.quantizationMode ?? "rbq1-8bit") : "none"
 	const featureSchemaVersion = options.featureSchemaVersion ?? LEARNED_RANKER_FEATURE_SCHEMA_VERSION
+	const queryWeighting = options.queryWeighting ?? RankerQueryWeighting.Row
 
 	const featureNames =
 		featureSchemaVersion === LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1
@@ -230,7 +289,7 @@ export function trainAndCalibrateRanker(
 			: {}),
 	})
 
-	const matrix = buildRankerTrainingMatrix(trainExamples, { featureSchemaVersion })
+	const matrix = buildRankerTrainingMatrix(trainExamples, { featureSchemaVersion, queryWeighting })
 	const gbtOpts = options.gbtOpts ?? DEFAULT_RANKER_GBT_OPTS
 	const model = trainGBT(matrix.X, matrix.y, matrix.w, gbtOpts)
 
@@ -245,8 +304,10 @@ export function trainAndCalibrateRanker(
 		featureNames,
 		model,
 		calibrator: calibrationReport.curve,
+		allowFix: calibrationReport.allowFix,
 		fixThreshold: calibrationReport.fixThreshold,
 		confirmThreshold: calibrationReport.confirmThreshold,
+		minDistinguishabilityMargin: calibrationReport.minDistinguishabilityMargin,
 		provenance: {
 			trainedAt: new Date().toISOString(),
 			trainSplitSHA256: options.trainSplitSHA256,
@@ -269,6 +330,7 @@ export function trainAndCalibrateRanker(
 		artifact,
 		calibrationReport,
 		trainStats: {
+			queryWeighting: matrix.queryWeighting,
 			queryCount: matrix.queryCount,
 			rowCount: matrix.X.length,
 			positiveCandidateRows: matrix.positiveCandidateRows,
@@ -277,6 +339,59 @@ export function trainAndCalibrateRanker(
 			noMatchNegativeRows: matrix.noMatchNegativeRows,
 		},
 	}
+}
+
+interface StratumAccumulator {
+	total: number
+	detHits: number
+	learnedHits: number
+	fixCount: number
+	fixCorrect: number
+	confirmCount: number
+	confirmCorrect: number
+	abstainCount: number
+	missingGoldCount: number
+}
+
+function createStratumAccumulator(): StratumAccumulator {
+	return {
+		total: 0,
+		detHits: 0,
+		learnedHits: 0,
+		fixCount: 0,
+		fixCorrect: 0,
+		confirmCount: 0,
+		confirmCorrect: 0,
+		abstainCount: 0,
+		missingGoldCount: 0,
+	}
+}
+
+function finalizeStratum(acc: StratumAccumulator): RankerStratumMetrics {
+	return {
+		total: acc.total,
+		deterministicRecallAt1: acc.total > 0 ? acc.detHits / acc.total : 0,
+		learnedRecallAt1Unconstrained: acc.total > 0 ? acc.learnedHits / acc.total : 0,
+		fixCount: acc.fixCount,
+		fixPrecision: acc.fixCount > 0 ? acc.fixCorrect / acc.fixCount : null,
+		confirmCount: acc.confirmCount,
+		confirmPrecision: acc.confirmCount > 0 ? acc.confirmCorrect / acc.confirmCount : null,
+		abstainCount: acc.abstainCount,
+		missingGoldCount: acc.missingGoldCount,
+	}
+}
+
+const SMALL_CANDIDATE_LIST_MAX = 3
+const MEDIUM_CANDIDATE_LIST_MAX = 7
+
+function candidateListLengthBucket(length: number): string {
+	if (length <= 1) return "1"
+
+	if (length <= SMALL_CANDIDATE_LIST_MAX) return "2-3"
+
+	if (length <= MEDIUM_CANDIDATE_LIST_MAX) return "4-7"
+
+	return "8+"
 }
 
 /**
@@ -304,33 +419,42 @@ export function evaluateRankerOnExamples(
 	let cleanQueryCount = 0
 	let cleanWrongFixCount = 0
 
-	const scriptBuckets = new Map<
-		string,
-		{
-			total: number
-			detHits: number
-			learnedHits: number
-			fixCount: number
-			fixCorrect: number
-			confirmCount: number
-			abstainCount: number
-		}
-	>()
+	const scriptBuckets = new Map<string, StratumAccumulator>()
+
+	const lengthBuckets = new Map<string, StratumAccumulator>([
+		["1", createStratumAccumulator()],
+		["2-3", createStratumAccumulator()],
+		["4-7", createStratumAccumulator()],
+		["8+", createStratumAccumulator()],
+	])
+
+	const hasGoldBucket = createStratumAccumulator()
+	const missingGoldBucket = createStratumAccumulator()
 
 	const eligibleExamples = examples.filter(isRankerTrainingExampleEligible)
 
 	for (const example of eligibleExamples) {
-		const bucket = scriptBuckets.get(example.script) ?? {
-			total: 0,
-			detHits: 0,
-			learnedHits: 0,
-			fixCount: 0,
-			fixCorrect: 0,
-			confirmCount: 0,
-			abstainCount: 0,
+		const scriptAcc = scriptBuckets.get(example.script) ?? createStratumAccumulator()
+
+		scriptBuckets.set(example.script, scriptAcc)
+
+		const lengthAcc = lengthBuckets.get(candidateListLengthBucket(example.candidates.length))!
+		const isMissingOrAbstain = example.isMissingGold || example.expectAbstain
+		const goldAcc = isMissingOrAbstain ? missingGoldBucket : hasGoldBucket
+
+		const recordBoth = (fn: (acc: StratumAccumulator) => void): void => {
+			fn(scriptAcc)
+			fn(lengthAcc)
+			fn(goldAcc)
 		}
 
-		bucket.total += 1
+		recordBoth((acc) => {
+			acc.total += 1
+
+			if (isMissingOrAbstain) {
+				acc.missingGoldCount += 1
+			}
+		})
 
 		if (example.candidates.length) {
 			queriesWithCandidates += 1
@@ -342,7 +466,10 @@ export function evaluateRankerOnExamples(
 
 		if (example.deterministicTop1Correct) {
 			deterministicTop1Hits += 1
-			bucket.detHits += 1
+
+			recordBoth((acc) => {
+				acc.detHits += 1
+			})
 		}
 
 		const isClean = example.category === CorrectionCategory.Clean
@@ -369,10 +496,13 @@ export function evaluateRankerOnExamples(
 
 		if (unconstrainedCorrect) {
 			learnedTop1HitsUnconstrained += 1
-			bucket.learnedHits += 1
+
+			recordBoth((acc) => {
+				acc.learnedHits += 1
+			})
 		}
 
-		if (example.isMissingGold || example.expectAbstain) {
+		if (isMissingOrAbstain) {
 			missingGoldQueryCount += 1
 
 			if (scored.abstained) {
@@ -382,13 +512,19 @@ export function evaluateRankerOnExamples(
 
 		if (scored.action === LearnedRankerAction.Fix && scored.winner != null) {
 			fixCount += 1
-			bucket.fixCount += 1
 
 			const correct = !example.expectAbstain && example.positiveCandidateIndices.includes(scored.winner.index)
 
+			recordBoth((acc) => {
+				acc.fixCount += 1
+
+				if (correct) {
+					acc.fixCorrect += 1
+				}
+			})
+
 			if (correct) {
 				fixCorrectCount += 1
-				bucket.fixCorrect += 1
 
 				if (needsCorrection) {
 					needsCorrectionFixedCount += 1
@@ -398,17 +534,27 @@ export function evaluateRankerOnExamples(
 			}
 		} else if (scored.action === LearnedRankerAction.Confirm && scored.winner != null) {
 			confirmCount += 1
-			bucket.confirmCount += 1
 
-			if (!example.expectAbstain && example.positiveCandidateIndices.includes(scored.winner.index)) {
+			const correct = !example.expectAbstain && example.positiveCandidateIndices.includes(scored.winner.index)
+
+			recordBoth((acc) => {
+				acc.confirmCount += 1
+
+				if (correct) {
+					acc.confirmCorrect += 1
+				}
+			})
+
+			if (correct) {
 				confirmCorrectCount += 1
 			}
 		} else {
 			abstainCount += 1
-			bucket.abstainCount += 1
-		}
 
-		scriptBuckets.set(example.script, bucket)
+			recordBoth((acc) => {
+				acc.abstainCount += 1
+			})
+		}
 	}
 
 	const totalQueries = eligibleExamples.length
@@ -439,6 +585,12 @@ export function evaluateRankerOnExamples(
 		}
 	}
 
+	const byCandidateListLength: Record<string, RankerStratumMetrics> = {}
+
+	for (const [bucket, acc] of lengthBuckets) {
+		byCandidateListLength[bucket] = finalizeStratum(acc)
+	}
+
 	return {
 		totalQueries,
 		queriesWithCandidates,
@@ -464,5 +616,51 @@ export function evaluateRankerOnExamples(
 		cleanWrongFixCount,
 		cleanQueryCount,
 		byScript,
+		byCandidateListLength,
+		byMissingGoldStatus: {
+			has_gold: finalizeStratum(hasGoldBucket),
+			missing_gold_or_abstain: finalizeStratum(missingGoldBucket),
+		},
+	}
+}
+
+/**
+ * Trains and evaluates both `equal` and `row` GBT sample-weighting modes on identical splits.
+ *
+ * Reports calibration and evaluation metrics broken down by list length and missing-gold status.
+ */
+export function compareQueryWeightingModes(
+	trainExamples: readonly CandidateListExample[],
+	calibrationExamples: readonly CandidateListExample[],
+	evalExamples: readonly CandidateListExample[],
+	options: Omit<TrainRankerOptions, "queryWeighting">
+): QueryWeightingComparisonReport {
+	const runMode = (queryWeighting: RankerQueryWeighting) => {
+		const trained = trainAndCalibrateRanker(trainExamples, calibrationExamples, {
+			...options,
+			queryWeighting,
+		})
+
+		const evaluation = evaluateRankerOnExamples(trained.artifact, evalExamples)
+		const cal = trained.calibrationReport
+
+		return {
+			calibration: {
+				allowFix: cal.allowFix,
+				fixThreshold: cal.fixThreshold,
+				confirmThreshold: cal.confirmThreshold,
+				achievedFixPrecision: cal.achievedFixPrecision,
+				fixSupportCount: cal.fixSupportCount,
+				confirmOnlyPrecision: cal.confirmOnlyPrecision,
+				calibratedECE: cal.calibratedECE,
+				calibratedBrier: cal.calibratedBrier,
+			},
+			evaluation,
+		}
+	}
+
+	return {
+		equal: runMode(RankerQueryWeighting.Equal),
+		row: runMode(RankerQueryWeighting.Row),
 	}
 }
