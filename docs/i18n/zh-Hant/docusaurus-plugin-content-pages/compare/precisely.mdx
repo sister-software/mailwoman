@@ -1,0 +1,246 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Precisely Geo Addressing 替代方案 — Mailwoman
+description: 比較 Mailwoman 與 Precisely Geo Addressing、Spectrum 及 PreciselyID 在邊緣與瀏覽器解析、ODbL 隔離、校準排序與定價上的差異。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Precisely"
+	title="Precisely Geo Addressing 替代方案"
+	subtitle="Precisely 是郵政主管機關認證（USPS CASS/DPV、SERP、AMAS、PAF）、PreciselyID 房產資料強化與 Spectrum 管線的企業級標竿。當團隊需要 21.8 MiB 瀏覽器與 Worker 神經網路解析器、明確的 FIX/CONFIRM/ABSTAIN 動作、預設無 ODbL 圖層以及公開固定費率授權時，便會搭配或改用 Mailwoman。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "檢視功能比較 ↓", to: "#compare", variant: "secondary" },
+		{ label: "依 AGPL 免費開始使用", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "解析器資源佔用",
+			competitorLabel: "Precisely Spectrum / SDK",
+			competitorValue: "伺服器／JVM 叢集",
+			mailwomanValue: "21.8 MiB WASM",
+		},
+		{
+			label: "郵政認證",
+			competitorLabel: "Precisely",
+			competitorValue: "CASS · SERP · AMAS · PAF",
+			mailwomanValue: "非 CASS/PAF",
+		},
+		{
+			label: "公開授權模式",
+			competitorLabel: "Precisely",
+			competitorValue: "企業報價",
+			mailwomanValue: "AGPL / $250/月",
+		},
+		{
+			label: "瀏覽器與 128 MiB Worker",
+			competitorLabel: "Precisely",
+			competitorValue: "遠端 API／伺服器",
+			mailwomanValue: "處理程序內直接執行",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "比較總覽" },
+		{ id: "cost", label: "授權比較" },
+		{ id: "why-switch", label: "Mailwoman 適用情境" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Precisely Geo Addressing"
+	competitorPoints={[
+		"您的合規郵寄作業或郵資折扣需要 USPS CASS/DPV、Canada Post SERP、Australia Post AMAS 或 Royal Mail PAF 等官方郵政機構認證。",
+		"您的核保、電信或風險評估流程高度依賴 PreciselyID 持久位置鍵與 Precisely 專有的房產、地籍、邊界與人口統計強化目錄。",
+		"您已在企業合約下於 Spark、Snowflake 或 Databricks 中維運 Precisely Spectrum Technology Platform 或 Geo Addressing SDK 管線。",
+	]}
+	mailwomanPoints={[
+		"您需要不仰賴 JVM 或企業伺服器叢集、可直接於瀏覽器分頁、128 MiB Cloudflare Workers 與 Node.js 服務中執行的 21.8 MiB int8 神經網路解析器。",
+		"您的輸入資料流包含雜亂店名、前置室號、非拉丁文字或非地址備註，需要經校準的 GBDT 候選排序與明確的 `FIX`、`CONFIRM`、`ABSTAIN` 動作。",
+		"您的法務團隊要求嚴格隔離寬鬆授權的國家地址名錄與 OpenStreetMap ODbL 資料（預設 `allowOSMStandardization: false`）。",
+		"您希望享有公開透明的固定費率授權（符合資格團隊每月 $250、更大規模採 Enterprise 合約，或依 AGPL 授權），並搭配原生 TypeScript、CLI 與 MCP 工具。",
+	]}
+/>
+
+## 比較總覽 {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Precisely"
+	caption="Precisely Geo Addressing 對比 Mailwoman"
+	groups={[
+		{
+			title: "郵政認證與資料強化",
+			rows: [
+				{
+					topic: "郵政主管機關認證",
+					competitor: {
+						value: "✓ CASS、DPV、SERP、AMAS、PAF",
+						detail: "維護涵蓋超過 240 個國家與地區的認證郵政參考資料集，確保實體郵件可投遞性。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ 非郵政認證供應商",
+						detail: "以神經網路解析、郵遞區號語法檢查與開放名錄本機地理編碼為主，不提供 CASS 或 PAF 信箱級認證。",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "持久位置 ID 與資料強化",
+					competitor: {
+						value: "✓ PreciselyID 與強化目錄",
+						detail: "將地址串連至專有地籍邊界、建物輪廓、災害風險與人口統計資料集。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "開放名錄 + 私有 BYOD 圖層",
+						detail:
+							"解析 26 份寬鬆授權國家地址名錄（包含透過 BYOD OS AddressBase 支援 UPRN 等官方 ID）與自訂 SQLite 資料表。",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+		{
+			title: "執行環境、解析與校準",
+			rows: [
+				{
+					topic: "瀏覽器與邊緣部署",
+					competitor: {
+						value: "伺服器 SDK／託管 Geo Addressing API",
+						detail:
+							"Spectrum 與 Geo Addressing SDK 針對伺服器、JVM 與大數據叢集設計，並非針對瀏覽器分頁或邊緣隔離環境。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 21.8 MiB int8 WASM 核心",
+						detail:
+							"以 25.31 MiB 固定線性記憶體，於瀏覽器、128 MiB Cloudflare Workers 與 Node.js 中執行 `model.mwn1` 神經網路解析器。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "雜亂輸入與決策動作",
+					competitor: {
+						value: "比對碼與標準化規則",
+						detail: "回傳專為參考檔比對與企業 ETL 規則設計的 Spectrum 比對碼與位置碼。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 校準 GBDT + FIX/CONFIRM/ABSTAIN",
+						detail:
+							"結合多語系神經網路解析、90.50% 非地址拒識、校準候選排序與明確的 `FIX`、`CONFIRM`、`ABSTAIN` 動作。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "資料授權、定價與開發者體驗",
+			rows: [
+				{
+					topic: "ODbL 與寬鬆授權隔離",
+					competitor: {
+						value: "專有商業資料包",
+						detail: "依 Precisely 商業資料合約按國家與資料集分別授權。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 分離圖層 · OSM 選用啟用",
+						detail:
+							"將 26 份寬鬆授權國家名錄與選用 OpenStreetMap 圖層分離，預設 `allowOSMStandardization: false`，並提供 `MAILWOMAN_DATA_POLICY=no-share-alike`。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "定價與開發者介面",
+					competitor: {
+						value: "企業報價 · Spectrum / Java SDK",
+						detail: "依國家資料包、使用量與部署層級簽訂年度企業合約。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 公開固定定價 · npm / CLI / MCP",
+						detail:
+							"依 AGPL 免費，或符合資格團隊每月 $250（年付 $2,400），更大規模採 Enterprise 合約，隨附 TypeScript SDK、CLI 與 `@mailwoman/mcp`。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 企業授權與成本脈絡 {/* #cost */}
+
+Precisely Geo Addressing 與 Spectrum 採企業合約議價而非自助公開階梯價。下方計算機將公開按量計費的驗證 API 與 Mailwoman 固定費率商業授權對照，協助您評估解析、地理編碼與前置過濾工作負載的成本基準。
+
+<PricingCalculator providerIDs={["loqate-capture", "google-address-validation", "lob-verification"]} compact />
+
+<AddressDiff
+	heading="Mailwoman 如何在模糊輸入下避免靜默覆寫？"
+	intro="當輸入字串混雜店家名稱、拼字錯誤或未經驗證的公寓室號時，管線需要明確判斷應該自動修正、請求複核或拒絕處理："
+	input="Joe's Coffee 350 5th Ave Apt 99Z NY 10118"
+	competitorName="Precisely Geo Addressing"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 99Z" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="遠端 API 或 Spectrum 叢集工作"
+	competitorMeta="於 Spectrum 伺服器或雲端端點對照授權郵政參考包進行評估，回傳 Precisely 比對碼與位置碼。"
+	mailwomanOutcome="21.8 MiB WASM 本機解析 · 動作：CONFIRM"
+	mailwomanMeta="在瀏覽器或 Worker 本機分離店家與未驗證室號，只解析主建物而不憑空捏造室號比對，並連同完整資料來源溯源輸出 `CONFIRM`。"
+/>
+
+## Mailwoman 補強或取代 Precisely 的情境 {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "在進入企業叢集前先於瀏覽器與邊緣端執行",
+			body: "Mailwoman 的 21.8 MiB int8 神經網路模型無需伺服器往返即可在瀏覽器 WebAssembly 與 128 MiB Cloudflare Workers 中執行。於本機解析表單、分離地點與室號並拒識 90.50% 非地址文字——可直接取代伺服器呼叫，或在送往 Spectrum 前先完成清理。",
+		},
+		{
+			title: "明確的 FIX、CONFIRM 與 ABSTAIN 校準決策",
+			body: "Mailwoman 將神經網路解析器與經校準的 GBDT 候選排序及明確 `standardized.action`（`FIX`、`CONFIRM`、`ABSTAIN`）結合。主建物比對絕不會靜默確認缺失的室號，模糊輸入則會呈現排序候選清單供複核。",
+		},
+		{
+			title: "預設嚴格維持無 ODbL 的寬鬆資料邊界",
+			body: "國家地址名錄與選用 OpenStreetMap 圖層分別存放於獨立的唯讀 SQLite 資料庫中。`allowOSMStandardization` 預設為 `false`，且 `MAILWOMAN_DATA_POLICY=no-share-alike` 會於啟動時阻擋 ODbL 圖層，確保專有主資料庫潔淨無虞。",
+		},
+		{
+			title: "透明授權與 TypeScript 優先的開發體驗",
+			body: "透過 `npm install mailwoman` 安裝，從 CLI 執行批次工作，或以 `@mailwoman/mcp` 串接 AI 代理。符合資格的團隊可享每月 $250 固定商業授權，Enterprise 合約則支援大型組織與 OEM 合作。",
+		},
+	]}
+/>
+
+延伸閱讀：[Precisely Geo Addressing](https://www.precisely.com/product/precisely-location-intelligence/geo-addressing) 與 [Mailwoman 資料與授權](/product/data-and-licensing)。
+
+<CompareCTA
+	heading="為技術堆疊加入本機神經網路解析與無 ODbL 地理編碼"
+	lead="依 AGPL、公開固定商業定價或 Enterprise 合約，在瀏覽器、Cloudflare Workers 或私有 VPC 部署 Mailwoman。"
+	links={[
+		{ label: "資料來源與寬鬆模式", to: "/product/data-and-licensing" },
+		{ label: "安全性與資料主權", to: "/features/security-and-sovereignty" },
+		{ label: "地址驗證 API 比較總覽", to: "/compare/address-validation-apis" },
+	]}
+/>

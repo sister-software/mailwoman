@@ -1442,11 +1442,35 @@
 	"theme.megaMenu.compare.item.mapbox.description": {
 		"message": "$5/1K の Geocoding v6 課金なしで永続保存と表記揺れ住所のパースを利用できます。"
 	},
+	"theme.megaMenu.compare.item.precisely.label": {
+		"message": "Precisely"
+	},
+	"theme.megaMenu.compare.item.precisely.description": {
+		"message": "21.8 MiB のブラウザ/Worker パーサー、ODbL 分離、定額ライセンスを Spectrum の個別見積もりと比較。"
+	},
 	"theme.megaMenu.compare.item.smarty.label": {
 		"message": "Smarty"
 	},
 	"theme.megaMenu.compare.item.smarty.description": {
 		"message": "30 日削除条項や細分化された SKU なしで、ルーフトップ座標を永続保存できます。"
+	},
+	"theme.megaMenu.compare.item.loqate.label": {
+		"message": "Loqate"
+	},
+	"theme.megaMenu.compare.item.loqate.description": {
+		"message": "$41/1K の公開キャプチャクレジットを、定額ローカルパースと VPC プライバシーで置き換えまたは前段フィルタ。"
+	},
+	"theme.megaMenu.compare.item.lob.label": {
+		"message": "Lob"
+	},
+	"theme.megaMenu.compare.item.lob.description": {
+		"message": "$10/1K の米国 DPV 呼び出しを、グローバルパース、ルーフトップジオコーディング、定額料金で前段フィルタまたは代替。"
+	},
+	"theme.megaMenu.compare.item.melissa.label": {
+		"message": "Melissa"
+	},
+	"theme.megaMenu.compare.item.melissa.description": {
+		"message": "ブラウザ WASM と 1 GB 未満の SQLite、公開定額ライセンスを、見積もり制のグローバル検証と比較。"
 	},
 	"theme.megaMenu.compare.item.postcoder.label": {
 		"message": "Postcoder"
@@ -1591,6 +1615,18 @@
 	},
 	"theme.megaMenu.compare.item.maptiler.description": {
 		"message": "MapTiler Cloud・Server と並べて比較できる、オープンソースのセルフホストパーサー＆ジオコーダー。"
+	},
+	"theme.megaMenu.compare.item.open-geocode.label": {
+		"message": "open-geocode"
+	},
+	"theme.megaMenu.compare.item.open-geocode.description": {
+		"message": "21.8 MiB のブラウザ/Worker WASM パーサーと ODbL 非依存の既定レイヤーを Rust Pack サーバーエンジンと比較。"
+	},
+	"theme.megaMenu.compare.item.airmail.label": {
+		"message": "Airmail"
+	},
+	"theme.megaMenu.compare.item.airmail.description": {
+		"message": "移植性の高い 64 KiB レンジ読み取りとニューラルパースを Linux 専用の userfaultfd S3 ページングと比較。"
 	},
 	"theme.megaMenu.compare.footer.label": {
 		"message": "すべてのジオコーダーを比較"
@@ -1984,5 +2020,11 @@
 	},
 	"pricingCalc.tab.all": {
 		"message": "すべてのプロバイダー"
+	},
+	"compare.breadcrumb.home": {
+		"message": "ホーム"
+	},
+	"compare.breadcrumb.compare": {
+		"message": "比較"
 	}
 }

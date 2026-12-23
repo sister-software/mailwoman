@@ -1,7 +1,7 @@
 ---
 hide_table_of_contents: true
 wrapperClassName: mw-comparison-overview
-title: Mailwoman 与 Pelias 及 libpostal 对比
+title: Pelias 与 libpostal 替代方案 — Mailwoman
 description: 从内存占用、搭建时间、真实场景精度、浏览器端解析与即插即用 libpostal REST 兼容性等方面，对比 Mailwoman 与 Pelias 及 C 版 libpostal。
 ---
 
@@ -19,7 +19,7 @@ import {
 <CompareHero
 	category="self-hosted"
 	competitorName="Pelias & libpostal"
-	title="Pelias 与 libpostal vs Mailwoman"
+	title="Pelias 与 libpostal 替代方案"
 	subtitle="Pelias 需要同时编排六个容器、一套 75 GB 的 Elasticsearch 集群以及 C 版 libpostal 编译环境。Mailwoman 仅用单个进程与只读 SQLite 文件即可替代整套技术栈——内存占用减少 95 倍，几分钟即可启动，并在全球精度上大幅领先。"
 	actions={[
 		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", variant: "primary" },

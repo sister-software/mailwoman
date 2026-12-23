@@ -1,0 +1,231 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Airmail 地理編碼器替代方案 — Mailwoman
+description: 比較 Mailwoman 與 Airmail（Rust Tantivy + Linux userfaultfd S3 分頁）在可攜式 64 KiB 範圍讀取、神經網路解析、瀏覽器支援與成熟度上的差異。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="Airmail"
+	title="Airmail 地理編碼器替代方案"
+	subtitle="Airmail 是一款建置於 Tantivy 上的實驗性 MIT/Apache-2.0 Rust 地理編碼器，透過 Linux userfaultfd 以 2 MiB 區塊對遠端 S3 索引進行分頁。當團隊需要橫跨 Linux、macOS、Workers 與瀏覽器的可攜式 64 KiB HTTP 與 R2 範圍讀取，並搭配 21.8 MiB int8 神經網路地址解析器與預先建置 SQLite 圖層時，便會選擇 Mailwoman。"
+	actions={[
+		{ label: "在本機安裝 Mailwoman", to: "/start", variant: "primary" },
+		{ label: "比較遠端分頁架構 ↓", to: "#compare", variant: "secondary" },
+		{ label: "所有自架引擎", to: "/compare/self-hosted", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "遠端索引分頁",
+			competitorLabel: "Airmail",
+			competitorValue: "Linux userfaultfd（2 MiB）",
+			mailwomanValue: "可攜式 64 KiB HTTP/R2",
+		},
+		{
+			label: "支援的執行環境",
+			competitorLabel: "Airmail",
+			competitorValue: "僅限 Linux 伺服器",
+			mailwomanValue: "Linux、macOS、Workers、瀏覽器",
+		},
+		{
+			label: "結構化地址解析器",
+			competitorLabel: "Airmail",
+			competitorValue: "無（詞元子序列搜尋）",
+			mailwomanValue: "21.8 MiB int8 神經網路解析器",
+		},
+		{
+			label: "索引建置需求",
+			competitorLabel: "Airmail",
+			competitorValue: "約 16 GB 記憶體 · 10–100 GB 磁碟",
+			mailwomanValue: "0 分鐘（預建 SQLite）",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "比較總覽" },
+		{ id: "paging", label: "遠端分頁架構" },
+		{ id: "why-switch", label: "團隊選擇 Mailwoman 的原因" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Airmail"
+	competitorPoints={[
+		"您想要一套精簡的 MIT/Apache-2.0 Rust 原型，在允許 `userfaultfd` 的 Linux 主機上研究透過 `tantivy-uffd` 進行 S3 遠端 Tantivy 分頁。",
+		"您的工作負載只需透過 `GET /search?q=...` 執行 OpenStreetMap POI 與地址正向搜尋，不需要結構化欄位解析、逆向地理編碼或行政區查詢。",
+		"您願意執行早期階段軟體（`v0.1.0`），並自行從 OSM `.pbf` 與 Who's On First SpatiaLite 輸入建置 Tantivy 索引。",
+	]}
+	mailwomanPoints={[
+		"您需要不仰賴 Linux `userfaultfd` 權限，可在 Linux、macOS、Windows、強化容器、128 MiB Cloudflare Workers 與瀏覽器間一致運作的遠端位元組範圍查詢。",
+		"您需要在地理編碼前進行結構化地址解析（街道、門牌號、室號、地點、郵遞區號、郵政信箱），並具備 90.50% 非地址拒識能力。",
+		"您希望無需本機建置索引，即可於 26 份寬鬆授權國家地址名錄與選用 OpenStreetMap 圖層上進行正向、逆向、自動完成與批次地理編碼。",
+		"您需要正式環境發布品質關卡、經校準信心分數以及無縫相容的 Nominatim、Photon 與 libpostal HTTP 伺服器。",
+	]}
+/>
+
+## 比較總覽 {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Airmail"
+	caption="Airmail 對比 Mailwoman"
+	groups={[
+		{
+			title: "遠端儲存與可攜性",
+			rows: [
+				{
+					topic: "遠端物件儲存分頁",
+					competitor: {
+						value: "Linux `userfaultfd`（2 MiB 分頁）",
+						detail:
+							"透過 `tantivy_uffd::RemoteDirectory::<2 MiB>` 開啟遠端 Tantivy 索引，需仰賴 Linux 核心的 `userfaultfd` 系統呼叫（`linux4_14` / `linux5_7`）。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 可攜式 64 KiB HTTP / R2 範圍讀取",
+						detail:
+							"透過標準 HTTP `Range` 或 R2 API，以 64 KiB 範圍視窗讀取遠端 SQLite 資料庫（`wa-sqlite` / `@sqlite.org/sqlite-wasm`）與 `PCB1` 郵遞區號二進位檔。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "容器、作業系統與邊緣可攜性",
+					competitor: {
+						value: "僅限啟用 uffd 的 Linux 主機",
+						detail:
+							"強化容器與設為 `vm.unprivileged_userfaultfd=0` 的 Linux 發行版會停用非特權 `userfaultfd`；無法於 macOS、Windows、Cloudflare Workers 或瀏覽器上執行。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Linux、macOS、Windows、Workers 與網頁",
+						detail:
+							"零特權系統呼叫。可於標準 Node.js、非特權容器、128 MiB Cloudflare Workers 與瀏覽器 Web Workers 中執行。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "解析能力、地理編碼範圍與成熟度",
+			rows: [
+				{
+					topic: "地址解析與正規化",
+					competitor: {
+						value: "✕ 無地址解析器",
+						detail:
+							"套用 `deunicode` 與小寫轉換後將詞彙邊界展開為所有子序列，再執行 Tantivy `PhraseQuery` / `TermQuery`（僅對長度 `>= 8` 字元的詞元容許拼字錯誤）。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 21.8 MiB int8 神經網路解析器",
+						detail: "涵蓋 247 國與拉丁／中日韓文字，標註 26 種元件標籤並附帶精確字元偏移與 90.50% 非地址拒識。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "地理編碼端點與功能",
+					competitor: {
+						value: "單一 `GET /search` 路由",
+						detail:
+							"僅提供具備 S2 邊界框與標籤過濾的 OSM 正向搜尋；行政區查詢、焦點座標、OpenAddresses 與逆向地理編碼在路線圖上尚未完成。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 正向、逆向、批次與自動完成",
+						detail:
+							"完整地理編碼套件加上空間編碼（Plus Codes、H3、Geohash、DIGIPIN）、26 份國家名錄、BYOD SQLite 與無縫相容 Nominatim/Photon/libpostal 伺服器。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "設定與索引建置",
+					competitor: {
+						value: "本機 Rust + SpatiaLite 建置（約 16 GB RAM）",
+						detail:
+							"需搭配 `capnproto` 與 `libsqlite3-mod-spatialite` 編譯、下載 OSM `.pbf` 與 WOF SpatiaLite，並於本機建置 10–100 GB 索引。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 0 分鐘預先建置資料包",
+						detail:
+							"執行 `npm install mailwoman` 後立即開始解析，並於低於 1 GB 記憶體中掛載預先建置的唯讀國家或全球 SQLite 圖層。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 可攜式 64 KiB 範圍讀取 vs Linux userfaultfd {/* #paging */}
+
+Airmail 證明了遠端物件儲存能以每月約 `$5` 的儲存費用提供全球規模地理編碼索引，而不必佈建大型記憶體叢集。其實作透過 `userfaultfd` 在 Linux 使用者空間攔截虛擬記憶體分頁錯誤，並經由 `tantivy-uffd` 從 S3 抓取 `2 MiB` 區塊。由於 `userfaultfd` 是正式環境容器中經常遭 `seccomp` 與 `vm.unprivileged_userfaultfd=0` 封鎖的 Linux 核心功能，此做法無法在 macOS 開發機、Windows 主機、Cloudflare Workers 或網頁瀏覽器中運作。
+
+Mailwoman 不需任何核心掛鉤便達成相同的低成本遠端儲存模式。無論是 Cloudflare Worker 地名庫（R2 上的 `@journeyapps/wa-sqlite`）或瀏覽器執行環境（具備 64 MiB 區塊 LRU 的 `@mailwoman/resolver-wof-wasm`），都使用標準 `64 KiB` HTTP `Range` 或 R2 位元組範圍讀取存取不可變 SQLite 資料庫與 `PCB1` 二進位郵遞區號表。相較於 `2 MiB` 分頁錯誤區塊，更小的 `64 KiB` 視窗可將單次查詢傳輸放大降低達 `32×`，並在每種 JavaScript 與邊緣執行環境上表現完全一致。
+
+<AddressDiff
+	heading="兩套引擎如何處理夾雜商家與室號的雜亂輸入？"
+	intro="當使用者在街道地址前貼上商家名稱與公寓室號時，子序列文字搜尋與神經網路解析的行為截然不同："
+	input="Joe's Coffee 350 5th Ave Apt 4B, New York NY 10118"
+	competitorName="Airmail"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="Tantivy 全子序列搜尋 · 無結構欄位"
+	competitorMeta="透過 `deunicode` 轉寫並針對 OSM 文件對所有詞元子序列建立布林查詢，不會回傳任何結構化地址元件。"
+	mailwomanOutcome="完成解析並以 64 KiB 範圍讀取定位"
+	mailwomanMeta="在 21.8 MiB WASM 中分離出 `venue`、`unit`、`house_number`、`street`、`locality`、`region` 與 `postcode`，再透過本機 SQLite 或 64 KiB R2 範圍讀取解析屋頂座標。"
+/>
+
+## 團隊選擇 Mailwoman 而非 Airmail 的原因 {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "無需 Linux userfaultfd 的可攜式 64 KiB 範圍讀取",
+			body: "標準 HTTP 與 R2 位元組範圍讀取可於強化容器、macOS、Windows、128 MiB Cloudflare Workers 與瀏覽器中運作，零 `seccomp` 例外設定，也沒有 2 MiB 分頁錯誤傳輸放大。",
+		},
+		{
+			title: "檢索前先行進行真正的神經網路地址解析",
+			body: "Mailwoman 不靠將原始 `deunicode` 詞元子序列直接比對 OSM 標籤，而是由 21.8 MiB int8 神經網路解析器擷取結構化欄位、處理短詞錯字與非拉丁文字，並拒識 90.50% 非地址文字。",
+		},
+		{
+			title: "26 份國家地址名錄加上逆向、批次與自動完成",
+			body: "超越早期 OSM 正向搜尋，提供官方國家地址名錄、逆向地理編碼、批次管線、統一自動完成與預設無 ODbL 圖層。",
+		},
+		{
+			title: "免除本機建置管線並通過正式環境驗證",
+			body: "免去安裝 `capnproto`、`libsqlite3-mod-spatialite` 及於本機建置 10–100 GB 索引的負擔，直接掛載通過自動化發布評測驗證的預建 SQLite 資料包。",
+		},
+	]}
+/>
+
+延伸閱讀：[Airmail 程式碼庫](https://github.com/ellenhp/airmail) 與 [Mailwoman 自架比較](/compare/self-hosted)。
+
+<CompareCTA
+	heading="在任何環境執行可攜式遠端範圍地理編碼與神經網路解析"
+	lead="以 64 KiB HTTP/R2 SQLite 讀取、21.8 MiB WASM 解析器與預建全球圖層，取代僅限 Linux 的 userfaultfd 原型。"
+	links={[
+		{ label: "選擇自架地理編碼器", to: "/compare/self-hosted" },
+		{ label: "瀏覽器地址解析", to: "/features/browser-address-parsing" },
+		{ label: "在本機安裝 Mailwoman", to: "/start" },
+	]}
+/>

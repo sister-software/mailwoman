@@ -1,0 +1,233 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: بديل Melissa Address Verification — Mailwoman
+description: قارن Mailwoman مع Melissa Global Address Verification من حيث بصمة الاستضافة الذاتية وتحليل WASM بالمتصفح والتسعير الثابت الشفاف وحدود USPS CASS.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Melissa"
+	title="بديل Melissa Address Verification"
+	subtitle="توفر Melissa التحقق البريدي USPS CASS/DPV/NCOA، وخدمة Global Address Verification، ومكتبات مؤسسية تقليدية داخلية بعرض سعر مخصص. وتختار الفرق Mailwoman للحصول على محلل عصبي int8 للمتصفح وWorker بحجم 21.8 MiB، وطبقات SQLite للقراءة فقط بأقل من 1 GB، وإعدادات افتراضية خالية من ODbL، وترخيص ثابت مُعلَن."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "قارن القدرات ↓", to: "#compare", variant: "secondary" },
+		{ label: "ابدأ مجانًا بموجب AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "ترخيص الاستضافة الذاتية",
+			competitorLabel: "Melissa",
+			competitorValue: "عرض سعر للمؤسسات",
+			mailwomanValue: "AGPL / $250/شهريًا",
+		},
+		{
+			label: "USPS CASS / NCOA",
+			competitorLabel: "Melissa",
+			competitorValue: "CASS/NCOA معتمد",
+			mailwomanValue: "ليس CASS/NCOA",
+		},
+		{
+			label: "التحليل في المتصفح وEdge",
+			competitorLabel: "Melissa",
+			competitorValue: "API سحابي / ثنائيات داخلية",
+			mailwomanValue: "21.8 MiB WASM",
+		},
+		{
+			label: "حزم المطورين",
+			competitorLabel: "Melissa",
+			competitorValue: "C++ / Java / .NET / SaaS",
+			mailwomanValue: "npm · CLI · MCP · SQLite",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "cost", label: "مقياس التكلفة" },
+		{ id: "why-switch", label: "لماذا تنتقل الفرق" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Melissa"
+	competitorPoints={[
+		"ترسل بريدًا فعليًا بكميات كبيرة وتحتاج إلى اعتماد USPS CASS/DPV أو معالجة تغيير العنوان NCOA أو إثراء تجاري للهوية والهاتف والبريد الإلكتروني من مزوّد واحد.",
+		"ترخّص بالفعل الكائنات الأصلية الداخلية لـ Melissa وحزم البيانات المرجعية للدول بموجب عقد مؤسسي قائم.",
+		"تحتاج إلى رموز قابلية التسليم التجارية من الجهات البريدية بدلًا من التحليل الهيكلي والترميز الجغرافي عبر السجلات المفتوحة.",
+	]}
+	mailwomanPoints={[
+		"تريد تحليلًا وترميزًا جغرافيًا مُستضافًا ذاتيًا بتسعير ثابت مُعلَن ($250/شهريًا للفرق المؤهَّلة، واتفاقيات Enterprise لما فوق ذلك، أو AGPL) بدلًا من حزم بيانات بعروض أسعار فقط.",
+		"تحتاج إلى محلل عصبي int8 بحجم 21.8 MiB يعمل في WebAssembly بالمتصفح وCloudflare Workers بسعة 128 MiB وNode.js بعد أمر واحد `npm install mailwoman`.",
+		"تريد إجراءات `FIX` و`CONFIRM` و`ABSTAIN` صريحة، وامتناعًا بنسبة 90.50% عن غير العناوين، وطبقات افتراضية خالية من ODbL (`allowOSMStandardization: false`).",
+		"تريد ربط طبقات SQLite غير قابلة للتعديل عبر 26 سجلًا وطنيًا مفتوحًا للعناوين بالإضافة إلى جداول BYOD خاصة دون أي احتكار لمزوّد.",
+	]}
+/>
+
+## أوجه المقارنة {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Melissa"
+	caption="مقارنة Melissa مع Mailwoman"
+	groups={[
+		{
+			title: "النشر وتجربة المطورين",
+			rows: [
+				{
+					topic: "بيئة تشغيل الاستضافة الذاتية وبصمتها",
+					competitor: {
+						value: "SaaS سحابي أو ثنائيات داخلية تقليدية",
+						detail: "يعتمد النشر الداخلي على مكتبات أصلية تجارية وملفات بيانات دول مُرخَّصة تُحدَّد بعرض سعر مؤسسي مخصص.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ npm + WASM 21.8 MiB + SQLite بأقل من 1 GB",
+						detail:
+							"تُثبَّت عبر npm، وتشغّل التحليل العصبي في المتصفحات وCloudflare Workers بسعة 128 MiB، وتخدم SQLite للكوكب كاملًا بأقل من 1 GB من RAM.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "شفافية التسعير",
+					competitor: {
+						value: "شرائح أرصدة وعروض أسعار للمؤسسات",
+						detail:
+							"يتطلب التحقق العالمي للمؤسسات والنشر الداخلي عروض أسعار مخصصة من المبيعات حسب حزمة الدولة وحجم الطلبات.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ ترخيص ثابت مُعلَن",
+						detail:
+							"مجانية بموجب AGPL أو $250/شهريًا ($2,400/سنويًا) للفرق المؤهَّلة لأي حجم استعلامات، مع اتفاقيات Enterprise لما فوق ذلك.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "الاعتماد والتغطية والتحكم في البيانات",
+			rows: [
+				{
+					topic: "USPS CASS / DPV / NCOA",
+					competitor: {
+						value: "✓ مجموعة بريدية وNCOA معتمدة",
+						detail: "تدعم USPS CASS/DPV وتحديثات الانتقال NCOA والتحقق البريدي الدولي التجاري.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ ليست أداة تحقق CASS/NCOA",
+						detail:
+							"تركّز على التحليل العصبي والتحقق الهيكلي وإزالة التكرار والترميز الجغرافي المحلي بدلًا من تحديثات انتقال USPS أو اعتماد صناديق البريد.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "تغطية APAC وبيانات BYOD الخاصة",
+					competitor: {
+						value: "عقارات `AV-4` · إحداثيات `G-5`/`G-4`",
+						detail:
+							"تسجّل الوثائق المُتحقَّق منها مستوى `AV-4` (أدنى من `AV-5` لنقطة التسليم) في IN وID وTH وVN وPH (ومستوى `G-4` مُستكمَل لمستوى المبنى في PH) ضمن حزم مؤسسية بعرض سعر فقط.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 26 سجلًا مفتوحًا + BYOD بالخدمة الذاتية",
+						detail:
+							"تجمع 26 سجلًا وطنيًا متساهلًا، وفك ترميز India Post DIGIPIN دون اتصال، وOpenStreetMap الاختياري، وجداول SQLite خاصة بالخدمة الذاتية.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "فصل ODbL والإجراءات المُعايَرة",
+					competitor: {
+						value: "حزم تجارية مملوكة",
+						detail: "تخضع حقوق البيانات والاحتفاظ بها لشروط عقد المزوّد لكل حزمة دولة مُرخَّصة.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ ODbL اختياري + FIX/CONFIRM/ABSTAIN",
+						detail:
+							"تضبط `allowOSMStandardization: false` افتراضيًا مع `MAILWOMAN_DATA_POLICY=no-share-alike` وتعيد إجراءات `FIX` و`CONFIRM` و`ABSTAIN` صريحة.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## مقياس التكلفة مقابل واجهات التحقق المُعلَنة {/* #cost */}
+
+تسعّر Melissa عمليات النشر العالمية والداخلية عبر عرض سعر مؤسسي مخصص بدلًا من شريحة قائمة ثابتة واحدة. استخدم الحاسبة أدناه لقياس الأسعار المُعلَنة لواجهات التحقق السحابية (`Loqate` و`Lob` و`Smarty`) مقابل الترخيص التجاري الثابت لـ Mailwoman.
+
+<PricingCalculator
+	providerIDs={["loqate-capture", "lob-verification", "smarty-us-verification"]}
+	defaultRequests={100000}
+	compact
+/>
+
+<AddressDiff
+	heading="كيف تتعامل Mailwoman مع الإدخالات غير المنسّقة ذات السطر الواحد محليًا؟"
+	intro="عندما يحتاج التطبيق إلى استخراج فوري للحقول على جانب العميل وإزالة تكرار قابلة للتكرار محليًا دون استدعاءات سحابية أو مُثبِّتات حزم بيانات أصلية ثقيلة:"
+	input="Apt 4B 350 5th Ave New York NY 10118"
+	competitorName="Melissa"
+	chips={[
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="رصيد API سحابي أو حزمة داخلية بعرض سعر"
+	competitorMeta="تتطلب إما طلب تحقق سحابي خارجي أو توفير ثنائيات داخلية أصلية مُرخَّصة وحزم بيانات تجارية للدول."
+	mailwomanOutcome="تم التحليل في 21.8 MiB WASM · ترميز جغرافي محلي"
+	mailwomanMeta="تستخرج رقم الشقة المتقدم دون اتصال في WebAssembly بالمتصفح أو Node.js، وتحلّ الموقع محليًا مقابل US National Address Database، وتخزّن الإحداثيات بشكل دائم."
+/>
+
+## لماذا تنتقل الفرق من Melissa — أو تضع Mailwoman أمامها {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "استضف ذاتيًا من اليوم الأول دون دورات مبيعات أو مُثبِّتات C++ أصلية",
+			body: "شغّل `npm install mailwoman` لتحليل العناوين العالمية فورًا في Node.js أو WebAssembly بالمتصفح أو Cloudflare Workers بسعة 128 MiB، ثم اربط طبقات SQLite الجاهزة للقراءة فقط بأقل من 1 GB من RAM.",
+		},
+		{
+			title: "ترخيص ثابت مُعلَن بدلًا من عروض الأسعار لكل حزمة",
+			body: "تدفع الفرق المؤهَّلة $250/شهريًا ($2,400/سنويًا) ثابتًا لأي حجم استخدام، أو تعمل مجانًا بموجب AGPL. وتستخدم عمليات النشر الأكبر اتفاقيات Enterprise مباشرة دون أي احتساب لكل سجل.",
+		},
+		{
+			title: "صفِّ الإدخالات غير النظيفة مسبقًا قبل استدعاءات NCOA أو CASS",
+			body: "عندما لا تزال سير عمل البريد الفعلي تتطلب تحديثات USPS CASS أو NCOA من Melissa، تنظّف Mailwoman نصوص الإدخال غير المنسّقة وتزيل التكرار وترفض 90.50% من النصوص غير العنوانية محليًا أولًا.",
+		},
+		{
+			title: "مصدر بيانات قابل للفحص وضوابط صارمة لـ ODbL",
+			body: "يحمل كل إحداثي مطابق سجلّه المصدر وفئة تموضعه. أبقِ 26 سجلًا وطنيًا متساهلًا معزولةً عن طبقات OpenStreetMap الاختيارية مع `allowOSMStandardization: false` افتراضيًا.",
+		},
+	]}
+/>
+
+راجع [تغطية بيانات Melissa حسب الدولة](https://docs.melissa.com/other/data-coverage-by-country-index.html).
+
+<CompareCTA
+	heading="شغّل تحليلًا وترميزًا جغرافيًا حديثًا ومُستضافًا ذاتيًا بتكلفة ثابتة"
+	lead="انشر محللًا عصبيًا بحجم 21.8 MiB ومُرمِّزًا جغرافيًا على SQLite بأقل من 1 GB في المتصفحات أو Workers أو شبكات VPC الخاصة بترخيص شفاف."
+	links={[
+		{ label: "مقارنة جميع واجهات API للتحقق من العناوين", to: "/compare/address-validation-apis" },
+		{ label: "بديل Precisely Geo Addressing", to: "/compare/precisely" },
+		{ label: "حاسبة التسعير الكاملة", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

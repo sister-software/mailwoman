@@ -1,8 +1,8 @@
 ---
 hide_table_of_contents: true
 wrapperClassName: mw-comparison-overview
-title: Mailwoman vs Pelias and libpostal
-description: Compare Mailwoman with Pelias and C libpostal on memory footprint, setup time, real-world accuracy, browser parsing, and drop-in libpostal REST compatibility.
+title: Pelias and libpostal alternative — Mailwoman
+description: Compare Mailwoman with Pelias and C libpostal on memory footprint, setup time, real-world accuracy, browser parsing, and drop-in libpostal compatibility.
 ---
 
 import { AccuracyChart, ComparisonBarChart, HostingFitGrid } from "@site/src/components/Comparison/Charts.tsx"
@@ -19,7 +19,7 @@ import {
 <CompareHero
 	category="self-hosted"
 	competitorName="Pelias & libpostal"
-	title="Pelias and libpostal vs Mailwoman"
+	title="Pelias and libpostal alternative"
 	subtitle="Pelias pairs six containers, a 75 GB Elasticsearch cluster, and a C libpostal build. Mailwoman replaces that entire stack with one process and read-only SQLite files—using 95× less RAM, starting in minutes, and delivering far stronger global accuracy."
 	actions={[
 		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },

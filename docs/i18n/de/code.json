@@ -1442,11 +1442,35 @@
 	"theme.megaMenu.compare.item.mapbox.description": {
 		"message": "Dauerhafte Speicherung und Parsing ungeordneter Adressen ohne 5 USD/1.000 Geocoding-v6-Gebühren."
 	},
+	"theme.megaMenu.compare.item.precisely.label": {
+		"message": "Precisely"
+	},
+	"theme.megaMenu.compare.item.precisely.description": {
+		"message": "21,8-MiB-Browser-/Worker-Parser, ODbL-Trennung und Pauschallizenz statt Spectrum-Enterprise-Angeboten."
+	},
 	"theme.megaMenu.compare.item.smarty.label": {
 		"message": "Smarty"
 	},
 	"theme.megaMenu.compare.item.smarty.description": {
 		"message": "Hauskoordinaten dauerhaft behalten – ohne 30-Tage-Löschklauseln oder getrennte SKUs."
+	},
+	"theme.megaMenu.compare.item.loqate.label": {
+		"message": "Loqate"
+	},
+	"theme.megaMenu.compare.item.loqate.description": {
+		"message": "41-USD/1.000-Listen-Credits durch lokales Pauschal-Parsing und VPC-Datenschutz ersetzen oder vorfiltern."
+	},
+	"theme.megaMenu.compare.item.lob.label": {
+		"message": "Lob"
+	},
+	"theme.megaMenu.compare.item.lob.description": {
+		"message": "10-USD/1.000-US-DPV-Aufrufe mit globalem Parsing, Hauskoordinaten-Geokodierung und Pauschalpreis vorfiltern oder ersetzen."
+	},
+	"theme.megaMenu.compare.item.melissa.label": {
+		"message": "Melissa"
+	},
+	"theme.megaMenu.compare.item.melissa.description": {
+		"message": "Browser-WASM und SQLite unter 1 GB mit veröffentlichter Pauschallizenz statt globaler Verifizierung nur auf Angebot."
 	},
 	"theme.megaMenu.compare.item.postcoder.label": {
 		"message": "Postcoder"
@@ -1591,6 +1615,18 @@
 	},
 	"theme.megaMenu.compare.item.maptiler.description": {
 		"message": "Open-Source-Self-Hosted-Parser und -Geocoder neben MapTiler Cloud und Server."
+	},
+	"theme.megaMenu.compare.item.open-geocode.label": {
+		"message": "open-geocode"
+	},
+	"theme.megaMenu.compare.item.open-geocode.description": {
+		"message": "21,8-MiB-Browser-/Worker-WASM-Parser und standardmäßig ODbL-freie Ebenen statt reiner Rust-Pack-Server-Engine."
+	},
+	"theme.megaMenu.compare.item.airmail.label": {
+		"message": "Airmail"
+	},
+	"theme.megaMenu.compare.item.airmail.description": {
+		"message": "Portable 64-KiB-Range-Reads und neuronales Parsing statt Linux-exklusivem userfaultfd-S3-Paging."
 	},
 	"theme.megaMenu.compare.footer.label": {
 		"message": "Alle Geocoder vergleichen"
@@ -1984,5 +2020,11 @@
 	},
 	"pricingCalc.tab.all": {
 		"message": "Alle Anbieter"
+	},
+	"compare.breadcrumb.home": {
+		"message": "Startseite"
+	},
+	"compare.breadcrumb.compare": {
+		"message": "Vergleich"
 	}
 }

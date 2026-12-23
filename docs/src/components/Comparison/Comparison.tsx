@@ -7,14 +7,23 @@
  * Uses boxless CSS Grid layouts, competitor-first ordering, and before-and-after hero cards.
  */
 
+import Head from "@docusaurus/Head"
 import Link from "@docusaurus/Link"
+import { useLocation } from "@docusaurus/router"
+import { translate } from "@docusaurus/Translate"
+import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
+import { usePluginData } from "@docusaurus/useGlobalData"
 import { PRICE_MONTHLY } from "@mailwoman/license/product/plans"
+import type { I18nManifestGlobalData } from "@site/plugins/i18n-manifest/plugin.ts"
 import Heading from "@theme/Heading"
 import clsx from "clsx"
 import { Fragment, useState, type ReactNode } from "react"
 
 import { renderInlineCode } from "../../shared/inline-code.tsx"
+import { stripLocalePrefix } from "../../shared/locale-path.ts"
+import { buildComparePageStructuredData, formatCompareSEOTitle, truncateMetaDescription } from "../../shared/seo.ts"
 import { ScheduleCallButton } from "../ScheduleCall/ScheduleCallButton.tsx"
+import { StructuredData } from "../StructuredData/StructuredData.tsx"
 import { COMPETITORS, type BadgeTone, type CompetitorCategory } from "./competitors.ts"
 
 import styles from "./styles.module.css"
@@ -39,6 +48,8 @@ export interface CompareHeroProps {
 	competitorName: string
 	title: string
 	subtitle: string
+	seoTitle?: string
+	seoDescription?: string
 	stats: readonly StatComparison[]
 	actions?: readonly CompareAction[]
 }
@@ -119,59 +130,116 @@ export interface CompareCTAProps {
 
 /**
  * Full-bleed rail hero paired with explicit Competitor → Mailwoman comparison cards.
+ *
+ * Emits page-specific OpenGraph, Twitter Card, `BreadcrumbList`, and JSON-LD metadata.
+ * Leaves site-wide tags (`og:url`, `og:locale`, `og:image`, `canonical`) to `SiteMetadata`.
  */
-export function CompareHero({ category, title, subtitle, stats, actions }: CompareHeroProps): ReactNode {
+export function CompareHero({
+	category,
+	competitorName,
+	title,
+	subtitle,
+	seoTitle,
+	seoDescription,
+	stats,
+	actions,
+}: CompareHeroProps): ReactNode {
+	const {
+		siteConfig: { url, title: siteTitle },
+		i18n: { currentLocale, defaultLocale, localeConfigs },
+	} = useDocusaurusContext()
+
+	const { pathname } = useLocation()
+	const manifest = usePluginData("mailwoman-i18n-manifest") as I18nManifestGlobalData | undefined
+	const canonicalPath = stripLocalePrefix(pathname, currentLocale, defaultLocale)
+	const translatedMap = manifest?.translatedRoutesByLocale ?? {}
+	const isTranslated = currentLocale === defaultLocale || (translatedMap[currentLocale] ?? []).includes(canonicalPath)
+	const isHub = category === "overview" || canonicalPath === "/compare"
+	const inLanguage = localeConfigs[currentLocale]?.htmlLang ?? currentLocale
+	const resolvedSEOTitle = seoTitle ?? formatCompareSEOTitle(title, siteTitle)
+	const resolvedSEODescription = seoDescription ?? truncateMetaDescription(subtitle)
+
+	const homeLabel = translate({ id: "compare.breadcrumb.home", message: "Home" })
+	const compareLabel = translate({ id: "compare.breadcrumb.compare", message: "Compare" })
+
+	const structuredData = isTranslated
+		? buildComparePageStructuredData({
+				origin: url,
+				locale: currentLocale,
+				defaultLocale,
+				inLanguage,
+				canonicalPath,
+				headline: resolvedSEOTitle,
+				description: resolvedSEODescription,
+				homeLabel,
+				compareLabel,
+				competitorLabel: isHub ? undefined : competitorName,
+				isHub,
+			})
+		: null
+
 	const resolvedActions: readonly CompareAction[] = actions ?? [
 		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
 		{ label: "Install locally", to: "/start", variant: "secondary" },
 	]
 
 	return (
-		<header className={styles.hero}>
-			<div className={styles.heroRail}>
-				<div className={styles.heroInner}>
-					<p className={styles.categoryLabel}>
-						{category === "overview"
-							? "Geocoder comparisons"
-							: category === "hosted"
-								? "Hosted API comparison"
-								: "Self-hosted comparison"}
-					</p>
-					<Heading as="h1" className={styles.heroTitle}>
-						{title}
-					</Heading>
-					<p className={styles.heroLead}>{subtitle}</p>
-					<div className={styles.heroActions}>
-						{resolvedActions.map((action) => (
-							<Link
-								key={action.label}
-								to={action.to}
-								className={clsx("button", action.variant === "primary" ? "button--primary" : "button--secondary")}
-							>
-								{action.label}
-							</Link>
-						))}
-					</div>
-				</div>
-			</div>
-			<div className={styles.statGrid}>
-				{stats.map((stat) => (
-					<div key={stat.label} className={clsx(styles.statCard, "mw-glass-surface")}>
-						<span className={styles.statLabel}>{stat.label}</span>
-						<div className={styles.statCompareRows}>
-							<div className={styles.statRowTheirs}>
-								<span className={styles.statRowName}>{stat.competitorLabel}</span>
-								<span className={styles.statRowValTheirs}>{stat.competitorValue}</span>
-							</div>
-							<div className={styles.statRowOurs}>
-								<span className={styles.statRowNameOurs}>Mailwoman</span>
-								<span className={styles.statRowValOurs}>{stat.mailwomanValue}</span>
-							</div>
+		<>
+			<Head>
+				<title>{resolvedSEOTitle}</title>
+				<meta property="og:type" content={isHub ? "website" : "article"} />
+				<meta property="og:title" content={resolvedSEOTitle} />
+				<meta property="og:description" content={resolvedSEODescription} />
+				<meta name="twitter:title" content={resolvedSEOTitle} />
+				<meta name="twitter:description" content={resolvedSEODescription} />
+			</Head>
+			{structuredData ? <StructuredData data={structuredData} /> : null}
+			<header className={styles.hero}>
+				<div className={styles.heroRail}>
+					<div className={styles.heroInner}>
+						<p className={styles.categoryLabel}>
+							{category === "overview"
+								? "Geocoder comparisons"
+								: category === "hosted"
+									? "Hosted API comparison"
+									: "Self-hosted comparison"}
+						</p>
+						<Heading as="h1" className={styles.heroTitle}>
+							{title}
+						</Heading>
+						<p className={styles.heroLead}>{subtitle}</p>
+						<div className={styles.heroActions}>
+							{resolvedActions.map((action) => (
+								<Link
+									key={action.label}
+									to={action.to}
+									className={clsx("button", action.variant === "primary" ? "button--primary" : "button--secondary")}
+								>
+									{action.label}
+								</Link>
+							))}
 						</div>
 					</div>
-				))}
-			</div>
-		</header>
+				</div>
+				<div className={styles.statGrid}>
+					{stats.map((stat) => (
+						<div key={stat.label} className={clsx(styles.statCard, "mw-glass-surface")}>
+							<span className={styles.statLabel}>{stat.label}</span>
+							<div className={styles.statCompareRows}>
+								<div className={styles.statRowTheirs}>
+									<span className={styles.statRowName}>{stat.competitorLabel}</span>
+									<span className={styles.statRowValTheirs}>{stat.competitorValue}</span>
+								</div>
+								<div className={styles.statRowOurs}>
+									<span className={styles.statRowNameOurs}>Mailwoman</span>
+									<span className={styles.statRowValOurs}>{stat.mailwomanValue}</span>
+								</div>
+							</div>
+						</div>
+					))}
+				</div>
+			</header>
+		</>
 	)
 }
 

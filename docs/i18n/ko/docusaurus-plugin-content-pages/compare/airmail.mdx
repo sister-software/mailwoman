@@ -1,0 +1,232 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Airmail 지오코더 대안 — Mailwoman
+description: 이식 가능한 64 KiB 범위 읽기, 신경망 파싱, 브라우저 지원 및 성숙도 측면에서 Mailwoman과 Airmail(Rust Tantivy + Linux userfaultfd S3 페이징)을 비교합니다.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="Airmail"
+	title="Airmail 지오코더 대안"
+	subtitle="Airmail은 Linux userfaultfd를 이용해 원격 S3 인덱스를 2 MiB 청크 단위로 페이징하는 Tantivy 기반의 실험적 MIT/Apache-2.0 Rust 지오코더입니다. 반면 Linux, macOS, Workers 및 브라우저 전반에서 동작하는 이식 가능한 64 KiB HTTP·R2 범위 읽기, 21.8 MiB int8 신경망 주소 파서 및 사전 빌드된 SQLite 레이어가 필요한 팀은 Mailwoman을 선택합니다."
+	actions={[
+		{ label: "로컬에 Mailwoman 설치", to: "/start", variant: "primary" },
+		{ label: "원격 페이징 비교하기 ↓", to: "#compare", variant: "secondary" },
+		{ label: "모든 자체 호스팅 엔진", to: "/compare/self-hosted", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "원격 인덱스 페이징",
+			competitorLabel: "Airmail",
+			competitorValue: "Linux userfaultfd (2 MiB)",
+			mailwomanValue: "이식 가능한 64 KiB HTTP/R2",
+		},
+		{
+			label: "지원 런타임",
+			competitorLabel: "Airmail",
+			competitorValue: "Linux 서버 전용",
+			mailwomanValue: "Linux, macOS, Workers, 브라우저",
+		},
+		{
+			label: "구조화 주소 파서",
+			competitorLabel: "Airmail",
+			competitorValue: "없음 (토큰 부분열 검색)",
+			mailwomanValue: "21.8 MiB int8 신경망 파서",
+		},
+		{
+			label: "인덱스 빌드 요구 사항",
+			competitorLabel: "Airmail",
+			competitorValue: "~16 GB RAM · 10–100 GB 디스크",
+			mailwomanValue: "0분 (사전 빌드 SQLite)",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "상세 비교" },
+		{ id: "paging", label: "원격 페이징 아키텍처" },
+		{ id: "why-switch", label: "Mailwoman을 선택하는 이유" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Airmail"
+	competitorPoints={[
+		"`userfaultfd`를 허용하는 Linux 호스트에서 `tantivy-uffd`를 통한 S3 원격 Tantivy 페이징을 연구하기 위한 최소한의 MIT/Apache-2.0 Rust 프로토타입을 원합니다.",
+		"구조화 필드 파싱, 역방향 지오코딩 또는 행정구역 조회 없이 `GET /search?q=...`로 OpenStreetMap POI와 주소 정방향 검색만 필요합니다.",
+		"초기 단계 소프트웨어(`v0.1.0`)를 운영하며 OSM `.pbf`와 Who's On First SpatiaLite 입력으로 자체 Tantivy 인덱스를 직접 빌드해도 무방합니다.",
+	]}
+	mailwomanPoints={[
+		"Linux `userfaultfd` 권한 없이 Linux, macOS, Windows, 보안 강화 컨테이너, 128 MiB Cloudflare Workers 및 브라우저에서 이식성 있게 동작하는 원격 바이트 범위 조회가 필요합니다.",
+		"지오코딩 전에 90.50% 비주소 기권을 갖춘 구조화 주소 파싱(도로명, 건물번호, 호수, 상호명, 우편번호, 사서함)이 필요합니다.",
+		"로컬 인덱스 빌드 없이 26개 허용적 국가 주소 대장과 선택적 OpenStreetMap 레이어에 대한 정방향, 역방향, 자동완성 및 배치 지오코딩을 원합니다.",
+		"프로덕션 릴리스 게이트, 보정된 신뢰도 및 즉시 교체형 Nominatim·Photon·libpostal HTTP 호환성이 필요합니다.",
+	]}
+/>
+
+## 상세 비교 {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Airmail"
+	caption="Airmail vs Mailwoman 비교"
+	groups={[
+		{
+			title: "원격 스토리지 및 이식성",
+			rows: [
+				{
+					topic: "원격 오브젝트 스토리지 페이징",
+					competitor: {
+						value: "Linux `userfaultfd` (2 MiB 페이지)",
+						detail:
+							"`tantivy_uffd::RemoteDirectory::<2 MiB>`를 통해 원격 Tantivy 인덱스를 열며 Linux `userfaultfd` 커널 시스템 호출(`linux4_14` / `linux5_7`)을 필요로 합니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 이식 가능한 64 KiB HTTP / R2 범위",
+						detail:
+							"표준 HTTP `Range` 또는 R2 API를 사용해 원격 SQLite 데이터베이스(`wa-sqlite` / `@sqlite.org/sqlite-wasm`)와 `PCB1` 우편번호 바이너리를 64 KiB 범위 창으로 읽습니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "컨테이너, OS 및 엣지 이식성",
+					competitor: {
+						value: "uffd가 활성화된 Linux 호스트",
+						detail:
+							"보안 강화 컨테이너와 `vm.unprivileged_userfaultfd=0` 설정이 적용된 Linux 배포판에서는 비특권 `userfaultfd`가 비활성화됩니다. macOS, Windows, Cloudflare Workers, 브라우저에서는 실행되지 않습니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Linux, macOS, Windows, Workers 및 웹",
+						detail:
+							"특권 시스템 호출이 필요 없습니다. 표준 Node.js, 비특권 컨테이너, 128 MiB Cloudflare Workers 및 브라우저 Web Workers에서 실행됩니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "파싱, 지오코딩 범위 및 성숙도",
+			rows: [
+				{
+					topic: "주소 파싱 및 정규화",
+					competitor: {
+						value: "✕ 주소 파서 없음",
+						detail:
+							"`deunicode` + 소문자 변환 후 단어 경계를 모든 부분열로 분할해 Tantivy `PhraseQuery` / `TermQuery`를 실행합니다(오타 허용은 `>= 8`자 토큰에만 적용).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 21.8 MiB int8 신경망 파서",
+						detail:
+							"정확한 문자 오프셋과 90.50% 비주소 기권 기능으로 247개국 및 라틴/CJK 문자에 걸쳐 26개 구성 요소 태그를 라벨링합니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "지오코딩 엔드포인트 및 기능",
+					competitor: {
+						value: "단일 `GET /search` 경로",
+						detail:
+							"S2 경계 상자와 태그 필터가 있는 OSM 정방향 검색만 지원합니다. 행정구역 쿼리, 포커스 포인트, OpenAddresses 및 역방향 지오코딩은 로드맵상 미완성 상태입니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 정방향, 역방향, 배치 및 자동완성",
+						detail:
+							"전체 지오코딩 스위트와 공간 코드(Plus Codes, H3, 지오해시, DIGIPIN), 26개 국가 주소 대장, BYOD SQLite 및 즉시 교체형 Nominatim/Photon/libpostal 서버를 제공합니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "설정 및 인덱스 빌드",
+					competitor: {
+						value: "로컬 Rust + SpatiaLite 빌드(~16 GB RAM)",
+						detail:
+							"`capnproto`와 `libsqlite3-mod-spatialite`로 컴파일하고 OSM `.pbf`와 WOF SpatiaLite를 내려받아 로컬에서 10–100 GB를 인덱싱해야 합니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 0분 사전 빌드 번들",
+						detail:
+							"`npm install mailwoman` 직후 바로 파싱을 시작하고 1 GB 미만 RAM에서 사전 빌드된 읽기 전용 국가 또는 전 세계 SQLite 레이어를 마운트합니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 이식 가능한 64 KiB 범위 읽기 vs Linux userfaultfd {/* #paging */}
+
+Airmail은 대규모 메모리 클러스터를 프로비저닝하는 대신 월 약 `$5` 수준의 스토리지 비용으로 원격 오브젝트 스토리지에서 전 세계 규모의 지오코더 인덱스를 제공할 수 있음을 입증했습니다. 이 구현은 Linux 사용자 공간에서 `userfaultfd`로 가상 메모리 페이지 폴트를 가로채고 `tantivy-uffd`를 통해 S3에서 `2 MiB` 블록을 가져옵니다. 하지만 `userfaultfd`는 프로덕션 컨테이너에서 `seccomp`와 `vm.unprivileged_userfaultfd=0`에 의해 자주 차단되는 Linux 커널 기능이므로 macOS 개발 머신, Windows 호스트, Cloudflare Workers 또는 웹 브라우저에서는 실행할 수 없습니다.
+
+Mailwoman은 커널 훅 없이 동일한 저비용 원격 스토리지 모델을 달성합니다. Cloudflare Worker 지명사전(R2 위의 `@journeyapps/wa-sqlite`)과 브라우저 런타임(64 MiB 청크 LRU를 갖춘 `@mailwoman/resolver-wof-wasm`) 모두 불변 SQLite 데이터베이스와 `PCB1` 바이너리 우편번호 테이블에 대해 표준 `64 KiB` HTTP `Range` 또는 R2 바이트 범위 읽기를 수행합니다. 더 작은 `64 KiB` 창은 `2 MiB` 폴트 페이지 대비 쿼리당 전송 증폭을 최대 `32×` 줄여 주며 모든 JavaScript 및 엣지 런타임에서 동일하게 동작합니다.
+
+<AddressDiff
+	heading="두 엔진은 상호명과 호수가 섞인 비정형 입력을 어떻게 처리하나요?"
+	intro="사용자가 도로명 주소 앞에 상호명과 아파트 호수를 붙여넣을 때 부분열 텍스트 검색과 신경망 파싱은 매우 다르게 동작합니다."
+	input="Joe's Coffee 350 5th Ave Apt 4B, New York NY 10118"
+	competitorName="Airmail"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="Tantivy 전체 부분열 검색 · 필드 없음"
+	competitorMeta="`deunicode`로 음역한 뒤 OSM 문서에 대해 모든 토큰 부분열의 불리언 쿼리를 구성하며 구조화된 주소 구성 요소를 반환하지 않습니다."
+	mailwomanOutcome="파싱 완료 및 64 KiB 범위로 해석"
+	mailwomanMeta="21.8 MiB WASM에서 `venue`, `unit`, `house_number`, `street`, `locality`, `region`, `postcode`를 분리한 뒤 로컬 SQLite 또는 64 KiB R2 범위 읽기로 루프톱 좌표를 해석합니다."
+/>
+
+## 팀들이 Airmail 대신 Mailwoman을 선택하는 이유 {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Linux userfaultfd 없는 이식 가능한 64 KiB 범위 읽기",
+			body: "표준 HTTP 및 R2 바이트 범위 읽기는 `seccomp` 예외나 2 MiB 폴트 페이지 증폭 없이 보안 강화 컨테이너, macOS, Windows, 128 MiB Cloudflare Workers 및 브라우저에서 실행됩니다.",
+		},
+		{
+			title: "검색 전 실제 신경망 주소 파싱 수행",
+			body: "원시 `deunicode` 토큰 부분열을 OSM 태그와 매칭하는 대신 Mailwoman의 21.8 MiB int8 신경망 파서가 구조화 필드를 추출하고 짧은 오타와 비라틴 문자를 처리하며 비주소 텍스트의 90.50%를 기권합니다.",
+		},
+		{
+			title: "26개 국가 주소 대장과 역방향·배치·자동완성 지원",
+			body: "초기 단계 OSM 정방향 검색을 넘어 공식 국가 주소 대장, 역방향 지오코딩, 배치 파이프라인, 통합 자동완성 및 ODbL 비포함 기본 레이어를 활용할 수 있습니다.",
+		},
+		{
+			title: "로컬 빌드 파이프라인 불필요 및 프로덕션 검증 완료",
+			body: "`capnproto`와 `libsqlite3-mod-spatialite`를 설치하고 로컬에서 10–100 GB 인덱스를 빌드할 필요가 없습니다. 자동화된 릴리스 평가를 통과한 사전 빌드 SQLite 번들을 바로 마운트하세요.",
+		},
+	]}
+/>
+
+[Airmail 저장소](https://github.com/ellenhp/airmail)와 [Mailwoman 자체 호스팅 비교](/compare/self-hosted)를 함께 살펴보세요.
+
+<CompareCTA
+	heading="어디서나 이식 가능한 원격 범위 지오코딩과 신경망 파싱을 실행하세요"
+	lead="Linux 전용 userfaultfd 프로토타입을 64 KiB HTTP/R2 SQLite 읽기, 21.8 MiB WASM 파서 및 사전 빌드된 글로벌 레이어로 대체하세요."
+	links={[
+		{ label: "자체 호스팅 지오코더 선택하기", to: "/compare/self-hosted" },
+		{ label: "브라우저 주소 파싱", to: "/features/browser-address-parsing" },
+		{ label: "로컬에 Mailwoman 설치", to: "/start" },
+	]}
+/>

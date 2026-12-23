@@ -177,10 +177,45 @@ const sidebars: SidebarsConfig = {
 				},
 				{
 					type: "link",
+					label: "Precisely",
+					href: "/compare/precisely",
+					customProps: {
+						description:
+							"21.8 MiB browser/Worker parser, ODbL separation, and flat licensing vs Spectrum enterprise quotes.",
+					},
+				},
+				{
+					type: "link",
 					label: "Smarty",
 					href: "/compare/smarty",
 					customProps: {
 						description: "Keep rooftop coordinates forever without 30-day deletion clauses or split SKUs.",
+					},
+				},
+				{
+					type: "link",
+					label: "Loqate",
+					href: "/compare/loqate",
+					customProps: {
+						description: "Replace or pre-filter $41/1K list capture credits with flat local parsing and VPC privacy.",
+					},
+				},
+				{
+					type: "link",
+					label: "Lob",
+					href: "/compare/lob",
+					customProps: {
+						description:
+							"Pre-filter or replace $10/1K US DPV calls with global parsing, rooftop geocoding, and flat pricing.",
+					},
+				},
+				{
+					type: "link",
+					label: "Melissa",
+					href: "/compare/melissa",
+					customProps: {
+						description:
+							"Browser WASM and sub-1 GB SQLite with published flat licensing vs quote-only global verification.",
 					},
 				},
 				{
@@ -353,6 +388,22 @@ const sidebars: SidebarsConfig = {
 					href: "/compare/maptiler",
 					customProps: {
 						description: "Open-source self-hosted parser and geocoder alongside MapTiler Cloud and Server.",
+					},
+				},
+				{
+					type: "link",
+					label: "open-geocode",
+					href: "/compare/open-geocode",
+					customProps: {
+						description: "21.8 MiB browser/Worker WASM parser and ODbL-free default layers vs Rust Pack server engine.",
+					},
+				},
+				{
+					type: "link",
+					label: "Airmail",
+					href: "/compare/airmail",
+					customProps: {
+						description: "Portable 64 KiB range reads and neural parsing vs Linux-only userfaultfd S3 paging.",
 					},
 				},
 			],

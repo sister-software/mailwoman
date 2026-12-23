@@ -1442,11 +1442,35 @@
 	"theme.megaMenu.compare.item.mapbox.description": {
 		"message": "Archiviazione permanente e analisi di indirizzi disordinati senza costi Geocoding v6 da 5 $/1K."
 	},
+	"theme.megaMenu.compare.item.precisely.label": {
+		"message": "Precisely"
+	},
+	"theme.megaMenu.compare.item.precisely.description": {
+		"message": "Parser browser/Worker da 21,8 MiB, separazione ODbL e licenza fissa rispetto ai preventivi Spectrum."
+	},
 	"theme.megaMenu.compare.item.smarty.label": {
 		"message": "Smarty"
 	},
 	"theme.megaMenu.compare.item.smarty.description": {
 		"message": "Conserva per sempre le coordinate a livello di edificio senza clausole di cancellazione a 30 giorni né SKU separati."
+	},
+	"theme.megaMenu.compare.item.loqate.label": {
+		"message": "Loqate"
+	},
+	"theme.megaMenu.compare.item.loqate.description": {
+		"message": "Sostituisci o prefiltra i crediti di listino da 41 $/1K con analisi locale fissa e privacy in VPC."
+	},
+	"theme.megaMenu.compare.item.lob.label": {
+		"message": "Lob"
+	},
+	"theme.megaMenu.compare.item.lob.description": {
+		"message": "Prefiltra o sostituisci chiamate US DPV da 10 $/1K con analisi globale, geocodifica di edificio e tariffa fissa."
+	},
+	"theme.megaMenu.compare.item.melissa.label": {
+		"message": "Melissa"
+	},
+	"theme.megaMenu.compare.item.melissa.description": {
+		"message": "WASM nel browser e SQLite sotto 1 GB con licenza fissa pubblicata rispetto alla verifica globale solo su preventivo."
 	},
 	"theme.megaMenu.compare.item.postcoder.label": {
 		"message": "Postcoder"
@@ -1591,6 +1615,18 @@
 	},
 	"theme.megaMenu.compare.item.maptiler.description": {
 		"message": "Parser e geocodificatore open source auto-ospitato accanto a MapTiler Cloud e Server."
+	},
+	"theme.megaMenu.compare.item.open-geocode.label": {
+		"message": "open-geocode"
+	},
+	"theme.megaMenu.compare.item.open-geocode.description": {
+		"message": "Parser WASM browser/Worker da 21,8 MiB e strati predefiniti privi di ODbL rispetto al motore server Rust Pack."
+	},
+	"theme.megaMenu.compare.item.airmail.label": {
+		"message": "Airmail"
+	},
+	"theme.megaMenu.compare.item.airmail.description": {
+		"message": "Letture portabili per intervalli da 64 KiB e analisi neurale rispetto al paging S3 userfaultfd solo per Linux."
 	},
 	"theme.megaMenu.compare.footer.label": {
 		"message": "Confronta tutti i geocodificatori"
@@ -1984,5 +2020,11 @@
 	},
 	"pricingCalc.tab.all": {
 		"message": "Tutti i provider"
+	},
+	"compare.breadcrumb.home": {
+		"message": "Home"
+	},
+	"compare.breadcrumb.compare": {
+		"message": "Confronta"
 	}
 }

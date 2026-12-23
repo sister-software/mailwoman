@@ -1,7 +1,7 @@
 ---
 hide_table_of_contents: true
 wrapperClassName: mw-comparison-overview
-title: Mailwoman vs OpenGeocoding
+title: OpenGeocoding 替代方案 — Mailwoman
 description: 從自架記憶體佔用（低於 1 GB vs 約 6.3 GiB）、22 MB 瀏覽器／Node 神經網路解析器 vs C 版 libpostal、OSI AGPL vs PolyForm Shield、託管定價與無縫相容協定等面向，比較 Mailwoman 與 OpenGeocoding。
 ---
 
@@ -19,7 +19,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 <CompareHero
 	category="hosted"
 	competitorName="OpenGeocoding"
-	title="OpenGeocoding vs Mailwoman"
+	title="OpenGeocoding 替代方案"
 	subtitle="OpenGeocoding 提供平價的託管開放資料 API（每月 $0–$99，最高涵蓋 150 萬點數），底層採用搭配 C 版 libpostal 的原始碼公開 Rust 引擎。團隊選擇 Mailwoman 是為了無須 libpostal 即可在 Node.js 與瀏覽器 WebAssembly 中進行處理程序內解析、免 Kubernetes 的低於 1 GB 自架部署、OSI AGPL 授權，以及突破每月 150 萬次查詢後的無上限本機吞吐量。"
 	actions={[
 		{ label: "購買商業授權", to: "/pricing#purchase-a-license", variant: "primary" },

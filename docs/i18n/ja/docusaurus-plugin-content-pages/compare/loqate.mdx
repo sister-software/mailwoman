@@ -1,0 +1,229 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Loqateの代替 — Mailwoman
+description: Mailwoman と Loqate（GBG）Address Capture / Verify を、$41/1K の公開クレジット単価、ローカルブラウザパース、VPC 内 PII 保持、CASS の境界条件で比較します。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Loqate"
+	title="Loqateの代替"
+	subtitle="Loqate（GBG）は、商用 CASS や Royal Mail PAF 照合が必要なビジネス向けに 240 以上の国と地域で郵便当局検証とインタラクティブな Address Capture を提供しています。一方で、$41/1K の公開クレジットパックがパース、重複排除、ルーフトップジオコーディングの予算を超えたチームが、Mailwoman へ乗り換えるか Loqate の前段に Mailwoman を配置しています。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Loqate コスト削減額を計算 ↓", to: "#cost", variant: "secondary" },
+		{ label: "AGPL で無料開始", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "月間 100 万クレジット（公開単価）",
+			competitorLabel: "Loqate 米国/カナダ公開価格",
+			competitorValue: "$41,000/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "USPS CASS / PAF",
+			competitorLabel: "Loqate",
+			competitorValue: "認証済み郵便 SaaS",
+			mailwomanValue: "CASS/PAF 非対応",
+		},
+		{
+			label: "顧客 PII の送信先",
+			competitorLabel: "Loqate",
+			competitorValue: "ベンダークラウド API",
+			mailwomanValue: "自社 VPC / ブラウザ",
+		},
+		{
+			label: "非住所ノイズの棄却",
+			competitorLabel: "Loqate",
+			competitorValue: "課金されるリモート呼び出し",
+			mailwomanValue: "90.50% ローカル棄却",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "機能・条件の比較" },
+		{ id: "cost", label: "コスト計算ツール" },
+		{ id: "why-switch", label: "乗り換えられる理由" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Loqate"
+	competitorPoints={[
+		"世界中で物理郵便を発送しており、商用の郵便当局認証（USPS CASS/DPV、Royal Mail PAF、または GBG が保有する各国郵便データセット）が必須である。",
+		"単一の SaaS ベンダーが管理するホスト型グローバルチェックアウト補完を望み、利用量が個別交渉のエンタープライズクレジット枠に収まっている。",
+		"構造パースやオープン台帳ジオコーディングではなく、商用の郵便受け実在確認が必要である。",
+	]}
+	mailwomanPoints={[
+		"1 行フォームの分割、レコード標準化、CRM 重複排除、ルーフトップ座標取得のためだけに Loqate の公開クレジット（米国/カナダパックで約 $41/1K）を消費している。",
+		"ローカルでパース、重複排除、非住所フィルタリング（90.50% 棄却）を行い、発送対象の一意な最終住所にだけ Loqate を呼び出したい。",
+		"医療、フィンテック、保険、データ主権の要件により、顧客の氏名や住所を外部の検証 SaaS へ送信できない。",
+		"月額 $250 定額の単一ライセンスで、21.8 MiB のブラウザ WebAssembly・Node.js パーサーと 26 の寛容な公的住所台帳を使いたい。",
+	]}
+/>
+
+## 機能・条件の比較 {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Loqate"
+	caption="Loqate と Mailwoman の比較"
+	groups={[
+		{
+			title: "料金体系とクレジットの仕組み",
+			rows: [
+				{
+					topic: "公開定価",
+					competitor: {
+						value: "約 $41/1K クレジットパック",
+						detail:
+							"米国/カナダ向け Address Capture クレジットパックの公開価格は 1,000 件あたり約 $41 です。エンタープライズ向けのボリューム割引には個別見積もりが必要です。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "無料（AGPL）または月額 $250 定額",
+						detail:
+							"対象チームは件数無制限の定額料金（年払いで年額 $2,400）、大規模向けには Enterprise 契約を用意しています。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ルーフトップジオコーディングと国際パック",
+					competitor: {
+						value: "別 SKU / クレジット倍率",
+						detail:
+							"Loqate Geocode は上位ティアに位置し、南アジア・東南アジアのカバレッジは IN/ID/TH/VN で `L4-`（建物単位 `< 50%`）、PH で街路レベルの `L3` にとどまります。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ グローバルレイヤー同梱 + BYOD",
+						detail:
+							"26 のオープン公的台帳、任意の OpenStreetMap、オフライン India Post DIGIPIN デコード、セルフサービスのプライベート SQLite テーブルを含みます。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "郵便認証、パース、プライバシー",
+			rows: [
+				{
+					topic: "USPS CASS / Royal Mail PAF",
+					competitor: {
+						value: "✓ 商用郵便データセット",
+						detail: "USPS CASS/DPV、Royal Mail PAF、世界各国の郵便事業者の商用ライセンスを保有しています。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ CASS/PAF バリデーターではない",
+						detail:
+							"配送業者の郵便受け実在確認ではなく、ニューラルパース、郵便番号構文チェック、ローカルジオコーディングを行います（BYOD の OS AddressBase Core に対応）。",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "顧客 PII の保管場所",
+					competitor: {
+						value: "サードパーティクラウド SaaS",
+						detail: "フォームの入力操作やバッチ検証照合のたびに、顧客住所テキストが Loqate の API へ送信されます。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ ローカル VPC・エアギャップ・ブラウザ WASM",
+						detail:
+							"21.8 MiB のパーサーをユーザーのブラウザタブ内または自社の `--network none` コンテナ内で直接実行します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ノイズ入力と棄却判定",
+					competitor: {
+						value: "ノイズ呼び出しでもクレジット消費",
+						detail: "繰り返される ETL 実行、タイポ、API に送信された非住所メモでもクレジットが消費されます。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 90.50% の非住所棄却",
+						detail:
+							"非住所メモをオフラインで拒否し、追加コストゼロで明示的な `FIX`、`CONFIRM`、`ABSTAIN` アクションを返します。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## インタラクティブなコスト比較 {/* #cost */}
+
+Loqate の公開米国/カナダ Address Capture 単価（約 `$41/1K`、`2026-12-14` 取得）および Google Address Validation Pro と、Mailwoman の定額商用ライセンスを比較できます。
+
+<PricingCalculator providerIDs={["loqate-capture", "google-address-validation"]} defaultRequests={100000} compact />
+
+<AddressDiff
+	heading="雑多な 1 行チェックアウト文字列を Loqate はどう処理するか？"
+	intro="ユーザーが店舗名、部屋番号、または繰り返しの修正をチェックアウトや CRM 入力フォームに貼り付けると、クレジット制 API は検証試行のたびに課金します。"
+	input="Joe's Coffee 350 5th Ave Apt 4B NY 10118"
+	competitorName="Loqate"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="有料の Capture/Verify クレジットを消費"
+	competitorMeta="公開キャプチャクレジット（エンタープライズ割引前で約 $41/1K）を消費し、生の顧客入力を外部クラウドサーバーへ送信します。"
+	mailwomanOutcome="ローカルでパース・ジオコーディング（$0/回）"
+	mailwomanMeta="ブラウザ WebAssembly または Node.js 内で店舗名、部屋番号、通り名、郵便番号を分離し、US National Address Database に対してローカル解決します。"
+/>
+
+## Loqate から乗り換える（または前段に配置する）理由 {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "パースと重複排除への $41/1K 公開クレジット消費を止める",
+			body: "多くのチームが、1 行チェックアウト項目の分割、レコード正規化、CRM テーブルの重複排除、座標取得のためだけに Loqate を呼び出しています。Mailwoman は照合回数に応じて膨らむ課金ではなく、月額 $250 定額でこれら 4 つすべてをローカル処理します。",
+		},
+		{
+			title: "郵便検証に課金する前にノイズ入力を前段フィルタリング",
+			body: "出荷パイプラインの最終送り状で Loqate の CASS や PAF チェックが本当に必要な場合は、Mailwoman を前段に配置してください。ローカルパース、重複排除、90.50% の非住所棄却により、無駄なベンダー照合を大幅に削減できます。",
+		},
+		{
+			title: "規制対象の顧客 PII をブラウザまたは VPC 内に留める",
+			body: "送信前にブラウザ WebAssembly でチェックアウトフォームをパースし、外部のサブプロセッサーへ通信することなく自社ネットワーク境界内でジオコーディングします。",
+		},
+		{
+			title: "オープンデータの永続保存と監査可能な出典系統",
+			body: "一致したすべての座標に元の公的台帳または任意の OpenStreetMap レイヤーが記録され、既定で `allowOSMStandardization: false`、かつ永続保存が含まれます。",
+		},
+	]}
+/>
+
+[Loqate の料金ページ](https://www.loqate.com/en-us/pricing/) と [Loqate の国別データカバレッジ](https://docs.loqate.com/data-coverage/introduction) もあわせてご確認ください。
+
+<CompareCTA
+	heading="従量キャプチャクレジットを定額ローカルパースに置き換える"
+	lead="ブラウザ WebAssembly または Node.js で Mailwoman を実行し、無制限のパース、重複排除、オープン台帳ジオコーディングを実現しましょう。"
+	links={[
+		{ label: "すべての住所検証 API を比較", to: "/compare/address-validation-apis" },
+		{ label: "Smartyの代替", to: "/compare/smarty" },
+		{ label: "詳細な料金計算ツール", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

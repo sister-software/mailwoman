@@ -1,0 +1,234 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Melissa Address Verification alternative — Mailwoman
+description: Compare Mailwoman with Melissa Global Address Verification on self-hosted footprint, browser WASM parsing, transparent flat pricing, and USPS CASS limits.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Melissa"
+	title="Melissa Address Verification alternative"
+	subtitle="Melissa provides USPS CASS/DPV/NCOA postal verification, Global Address Verification, and legacy on-premise enterprise libraries by custom quote. Teams choose Mailwoman for a 21.8 MiB browser and Worker int8 neural parser, sub-1 GB read-only SQLite layers, ODbL-free defaults, and published flat licensing."
+	actions={[
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Compare capabilities ↓", to: "#compare", variant: "secondary" },
+		{ label: "Start free under AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Self-hosted licensing",
+			competitorLabel: "Melissa",
+			competitorValue: "Enterprise quote",
+			mailwomanValue: "AGPL / $250/mo",
+		},
+		{
+			label: "USPS CASS / NCOA",
+			competitorLabel: "Melissa",
+			competitorValue: "Certified CASS/NCOA",
+			mailwomanValue: "Not CASS/NCOA",
+		},
+		{
+			label: "Browser & edge parsing",
+			competitorLabel: "Melissa",
+			competitorValue: "Cloud API / on-prem bins",
+			mailwomanValue: "21.8 MiB WASM",
+		},
+		{
+			label: "Developer packaging",
+			competitorLabel: "Melissa",
+			competitorValue: "C++ / Java / .NET / SaaS",
+			mailwomanValue: "npm · CLI · MCP · SQLite",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "How they compare" },
+		{ id: "cost", label: "Cost benchmark" },
+		{ id: "why-switch", label: "Why teams switch" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Melissa"
+	competitorPoints={[
+		"You send bulk physical mail and require USPS CASS/DPV certification, NCOA change-of-address processing, or commercial identity and phone/email enrichment from one vendor.",
+		"You already license Melissa's on-premise native objects and country reference packs under an existing enterprise contract.",
+		"You need commercial postal-authority deliverability codes rather than structural parsing and open-register geocoding.",
+	]}
+	mailwomanPoints={[
+		"You want self-hosted address parsing and geocoding with published flat pricing ($250/month for qualifying teams, Enterprise agreements above, or AGPL) rather than quote-only data packs.",
+		"You need a 21.8 MiB int8 neural parser that runs in browser WebAssembly, 128 MiB Cloudflare Workers, and Node.js after a single `npm install mailwoman`.",
+		"You want explicit `FIX`, `CONFIRM`, and `ABSTAIN` actions, 90.50% non-address abstention, and ODbL-free default layers (`allowOSMStandardization: false`).",
+		"You want to mount immutable SQLite layers across 26 open national address registers plus private BYOD tables with zero vendor lock-in.",
+	]}
+/>
+
+## How they compare {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Melissa"
+	caption="Melissa vs Mailwoman comparison"
+	groups={[
+		{
+			title: "Deployment and developer experience",
+			rows: [
+				{
+					topic: "Self-hosted runtime & footprint",
+					competitor: {
+						value: "Cloud SaaS or legacy on-prem binaries",
+						detail:
+							"On-premise deployment relies on commercial native libraries and licensed country data files scoped by custom enterprise quote.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ npm + 21.8 MiB WASM + sub-1 GB SQLite",
+						detail:
+							"Installs via npm, runs neural parsing in browsers and 128 MiB Cloudflare Workers, and serves full-planet SQLite in under 1 GB RAM.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Pricing transparency",
+					competitor: {
+						value: "Credit tiers & enterprise quotes",
+						detail:
+							"Enterprise global verification and on-premise deployments require custom sales quotes by country pack and volume.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Published flat licensing",
+						detail:
+							"Free under AGPL or $250/month ($2,400/year) for qualifying teams at any lookup volume, with Enterprise agreements above.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Certification, coverage, and data control",
+			rows: [
+				{
+					topic: "USPS CASS / DPV / NCOA",
+					competitor: {
+						value: "✓ Certified postal & NCOA suite",
+						detail: "Supports USPS CASS/DPV, NCOA move updates, and commercial international postal verification.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ Not a CASS/NCOA validator",
+						detail:
+							"Focuses on neural parsing, structural validation, deduplication, and local geocoding rather than USPS move updates or mailbox certification.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "APAC coverage & private BYOD data",
+					competitor: {
+						value: "`AV-4` premises · `G-5`/`G-4` geo",
+						detail:
+							"Verified docs list `AV-4` (below `AV-5` Delivery Point) in IN, ID, TH, VN, and PH (`G-4` interpolated rooftop in PH) under quote-only enterprise packs.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 26 open registers + self-serve BYOD",
+						detail:
+							"Combines 26 permissive national registers, offline India Post DIGIPIN decoding, optional OpenStreetMap, and self-service private SQLite tables.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ODbL separation & calibrated actions",
+					competitor: {
+						value: "Proprietary commercial packs",
+						detail: "Data rights and retention follow vendor contract terms per licensed country pack.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ ODbL opt-in + FIX/CONFIRM/ABSTAIN",
+						detail:
+							"Defaults `allowOSMStandardization: false` with `MAILWOMAN_DATA_POLICY=no-share-alike` and returns explicit `FIX`, `CONFIRM`, and `ABSTAIN` actions.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Cost benchmark against published validation APIs {/* #cost */}
+
+Melissa prices global and on-premise deployments by custom enterprise quote rather than a single flat list tier. Use the calculator below to benchmark published cloud validation API list rates (`Loqate`, `Lob`, and `Smarty`) against Mailwoman's flat commercial license.
+
+<PricingCalculator
+	providerIDs={["loqate-capture", "lob-verification", "smarty-us-verification"]}
+	defaultRequests={100000}
+	compact
+/>
+
+<AddressDiff
+	heading="How does Mailwoman handle messy single-line inputs locally?"
+	intro="When an application needs instant client-side field extraction and repeatable local deduplication without cloud calls or heavy native data-pack installers:"
+	input="Apt 4B 350 5th Ave New York NY 10118"
+	competitorName="Melissa"
+	chips={[
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="Cloud API credit or quoted on-prem pack"
+	competitorMeta="Requires either an external cloud validation request or provisioning licensed native on-premise binaries and commercial country data packs."
+	mailwomanOutcome="Parsed in 21.8 MiB WASM · Geocoded locally"
+	mailwomanMeta="Extracts the leading apartment unit offline in browser WebAssembly or Node.js, resolves locally against the US National Address Database, and stores coordinates permanently."
+/>
+
+## Why teams switch from Melissa—or pair Mailwoman ahead of it {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Self-host on day one without sales cycles or native C++ installers",
+			body: "Run `npm install mailwoman` to parse global addresses immediately in Node.js, browser WebAssembly, or 128 MiB Cloudflare Workers, then mount prebuilt read-only SQLite layers in under 1 GB RAM.",
+		},
+		{
+			title: "Published flat licensing instead of per-pack quotes",
+			body: "Qualifying teams pay $250/month ($2,400/year) flat at any volume, or run free under AGPL. Larger deployments use straightforward Enterprise agreements with zero per-record metering.",
+		},
+		{
+			title: "Pre-filter dirty intake before NCOA or CASS calls",
+			body: "When physical mail workflows still require Melissa's USPS CASS or NCOA updates, Mailwoman cleans messy intake text, deduplicates repeats, and rejects 90.50% of non-address junk locally first.",
+		},
+		{
+			title: "Inspectable provenance and strict ODbL controls",
+			body: "Every matched coordinate carries its source register and placement class. Keep 26 permissive national registers isolated from optional OpenStreetMap layers with `allowOSMStandardization: false` by default.",
+		},
+	]}
+/>
+
+Review [Melissa data coverage by country](https://docs.melissa.com/other/data-coverage-by-country-index.html).
+
+<CompareCTA
+	heading="Run modern self-hosted parsing and geocoding at flat cost"
+	lead="Deploy a 21.8 MiB neural parser and sub-1 GB SQLite geocoder in browsers, Workers, or private VPCs with transparent licensing."
+	links={[
+		{ label: "All address validation APIs compared", to: "/compare/address-validation-apis" },
+		{ label: "Precisely Geo Addressing alternative", to: "/compare/precisely" },
+		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

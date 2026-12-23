@@ -1,0 +1,230 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Loqate-Alternative — Mailwoman
+description: Vergleichen Sie Mailwoman mit Loqate (GBG) Address Capture und Verify bei $41/1K-Listenpreisen für Credits, lokalem Browser-Parsing, VPC-PII-Residenz und CASS-Grenzen.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Loqate"
+	title="Loqate-Alternative"
+	subtitle="Loqate (GBG) bietet weltweite Postbehörden-Validierung und interaktives Address Capture in über 240 Ländern, wenn Ihr Unternehmen kommerzielle CASS- oder Royal-Mail-PAF-Prüfungen benötigt. Teams wechseln zu Mailwoman – oder schalten Mailwoman vor Loqate –, wenn Credit-Pakete zum Listenpreis von $41/1K das Budget für Parsing, Deduplizierung und Hauskoordinaten-Geokodierung sprengen."
+	actions={[
+		{ label: "Kommerzielle Lizenz kaufen", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Loqate-Ersparnis berechnen ↓", to: "#cost", variant: "secondary" },
+		{ label: "Kostenlos unter AGPL starten", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Bei 1M Listen-Credits/Mo.",
+			competitorLabel: "Loqate US/CA-Liste",
+			competitorValue: "$41,000/Mo.",
+			mailwomanValue: "$250/Mo.",
+		},
+		{
+			label: "USPS CASS / PAF",
+			competitorLabel: "Loqate",
+			competitorValue: "Zertifiziertes Post-SaaS",
+			mailwomanValue: "Kein CASS/PAF",
+		},
+		{
+			label: "Wohin Kunden-PII fließen",
+			competitorLabel: "Loqate",
+			competitorValue: "Anbieter-Cloud-API",
+			mailwomanValue: "Ihre VPC / Browser",
+		},
+		{
+			label: "Abweisung von Nicht-Adressen",
+			competitorLabel: "Loqate",
+			competitorValue: "Kostenpflichtiger API-Aufruf",
+			mailwomanValue: "90,50 % lokal abgewiesen",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Direktvergleich" },
+		{ id: "cost", label: "Kostenrechner" },
+		{ id: "why-switch", label: "Warum Teams wechseln" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Loqate"
+	competitorPoints={[
+		"Sie versenden physische Post weltweit und benötigen kommerzielle Postbehörden-Zertifizierung (USPS CASS/DPV, Royal Mail PAF oder nationale Postdatensätze von GBG).",
+		"Sie wünschen eine gehostete weltweite Checkout-Autovervollständigung von einem SaaS-Anbieter und Ihr Volumen passt in ausgehandelte Enterprise-Credit-Stufen.",
+		"Sie benötigen eine kommerzielle Briefkasten-Existenzprüfung statt strukturellem Parsing oder Geokodierung über offene Register.",
+	]}
+	mailwomanPoints={[
+		"Sie verbrauchen Loqate-Listen-Credits (~$41/1K bei US/CA-Credit-Paketen), um einzeilige Formulare zu parsen, Datensätze zu standardisieren, CRMs zu deduplizieren oder Hauskoordinaten zu ermitteln.",
+		"Sie möchten Nicht-Adresstext lokal parsen, deduplizieren und herausfiltern (90,50 % Enthaltung), damit Loqate nur für eindeutige, versandfertige Postadressen aufgerufen wird.",
+		"Vorgaben in Gesundheitswesen, Fintech, Versicherungen oder Datensouveränität untersagen die Übermittlung von Kundennamen und -adressen an einen externen Validierungs-SaaS.",
+		"Sie wünschen einen 21,8 MiB großen Browser-WebAssembly- und Node.js-Parser plus 26 permissive nationale Adressregister in einer Pauschallizenz für $250/Monat.",
+	]}
+/>
+
+## Direktvergleich {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Loqate"
+	caption="Vergleich von Loqate und Mailwoman"
+	groups={[
+		{
+			title: "Preise und Credit-Mechanik",
+			rows: [
+				{
+					topic: "Veröffentlichte Listenpreise",
+					competitor: {
+						value: "~$41/1K Credit-Pakete",
+						detail:
+							"US/CA-Address-Capture-Credit-Pakete liegen laut Liste bei rund $41/1K Abfragen. Enterprise-Mengenrabatte erfordern ein individuelles Vertriebsangebot.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Kostenlos (AGPL) oder $250/Mo. pauschal",
+						detail:
+							"Pauschalpreis bei jedem Volumen für berechtigte Teams ($2,400/Jahr bei jährlicher Abrechnung), mit Enterprise-Vereinbarungen darüber hinaus.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Hauskoordinaten & internationale Pakete",
+					competitor: {
+						value: "Separate SKU / Credit-Multiplikatoren",
+						detail:
+							"Loqate Geocode liegt in höherpreisigen Stufen, und die Abdeckung in Süd- und Südostasien steht bei `L4-` (unter 50 % Gebäudeebene) in IN/ID/TH/VN sowie `L3`-Straßenebene in PH.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Globale Ebenen inklusive + BYOD",
+						detail:
+							"Enthält 26 offene nationale Register, optionales OpenStreetMap, Offline-Dekodierung für India Post DIGIPIN und selbst verwaltete private SQLite-Tabellen.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Postzertifizierung, Parsing und Datenschutz",
+			rows: [
+				{
+					topic: "USPS CASS / Royal Mail PAF",
+					competitor: {
+						value: "✓ Kommerzielle Postdatensätze",
+						detail:
+							"Verfügt über kommerzielle Postbehörden-Lizenzen für USPS CASS/DPV, Royal Mail PAF und internationale Postgesellschaften.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ Kein CASS/PAF-Validator",
+						detail:
+							"Führt neuronales Parsing, Postleitzahlen-Syntaxprüfungen und lokale Geokodierung statt Zusteller-Briefkastenprüfungen aus (unterstützt BYOD OS AddressBase Core).",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "Verbleib von Kunden-PII",
+					competitor: {
+						value: "Cloud-SaaS eines Drittanbieters",
+						detail: "Jeder Formular-Tastendruck und jede Batch-Validierung sendet Kundenadresstext an die Loqate-API.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Lokale VPC, Air-Gap oder Browser-WASM",
+						detail:
+							"Führt den 21,8 MiB großen Parser direkt im Browser-Tab des Nutzers oder in Ihrem eigenen `--network none`-Container aus.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Unsaubere Eingaben & Enthaltung",
+					competitor: {
+						value: "Verbraucht Credits bei fehlerhaften Aufrufen",
+						detail: "Berechnet Credits auch für wiederholte ETL-Läufe, Tippfehler oder Nicht-Adressnotizen an die API.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 90,50 % Enthaltung bei Nicht-Adressen",
+						detail:
+							"Weist Nicht-Adressnotizen offline ab und liefert explizite `FIX`-, `CONFIRM`- oder `ABSTAIN`-Aktionen ohne Grenzkosten.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Interaktiver Kostenvergleich {/* #cost */}
+
+Vergleichen Sie den veröffentlichten US/CA-Address-Capture-Listenpreis von Loqate (`~$41/1K`, abgerufen am `2026-12-14`) zusammen mit Google Address Validation Pro gegen die kommerzielle Pauschallizenz von Mailwoman.
+
+<PricingCalculator providerIDs={["loqate-capture", "google-address-validation"]} defaultRequests={100000} compact />
+
+<AddressDiff
+	heading="Wie verarbeitet Loqate unsaubere einzeilige Checkout-Eingaben?"
+	intro="Wenn Nutzer Ladennamen, Wohnungsnummern oder wiederholte Korrekturen in Checkout- oder CRM-Formulare einfügen, berechnen Credit-basierte APIs jeden einzelnen Prüfvorgang:"
+	input="Joe's Coffee 350 5th Ave Apt 4B NY 10118"
+	competitorName="Loqate"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="Verbraucht kostenpflichtigen Capture-/Verify-Credit"
+	competitorMeta="Berechnet Listen-Capture-Credits (~$41/1K vor Enterprise-Rabatten) und übermittelt rohe Kundeneingaben an externe Cloud-Server."
+	mailwomanOutcome="Lokal geparst & geokodiert für $0/Aufruf"
+	mailwomanMeta="Trennt Ladenname, Wohneinheit, Straße und Postleitzahl in Browser-WebAssembly oder Node.js und löst lokal gegen die US National Address Database auf."
+/>
+
+## Warum Teams von Loqate wechseln – oder Mailwoman vorschalten {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Keine $41/1K-Listen-Credits mehr für Parsing und Deduplizierung verbrennen",
+			body: "Viele Teams rufen Loqate lediglich auf, um einzeilige Checkout-Felder aufzuteilen, Datensätze zu normalisieren, CRM-Tabellen zu deduplizieren oder Koordinaten nachzuschlagen. Mailwoman erledigt alle vier Aufgaben lokal für $250/Monat pauschal statt pro Abfrage zu skalieren.",
+		},
+		{
+			title: "Unsaubere Eingaben vor kostenpflichtiger Postprüfung vorfiltern",
+			body: "Wenn Ihre Versand-Pipeline auf finalen Versandetiketten tatsächlich Loqates CASS- oder PAF-Prüfungen benötigt, schalten Sie Mailwoman davor. Lokales Parsing, Deduplizierung und 90,50 % Enthaltung bei Nicht-Adressen senken überflüssige Anbieterabfragen deutlich.",
+		},
+		{
+			title: "Regulierte Kunden-PII im Browser oder in Ihrer VPC behalten",
+			body: "Parsen Sie Checkout-Formulare vor dem Absenden in Browser-WebAssembly und geokodieren Sie innerhalb Ihrer eigenen Netzwerkgrenze ohne Datenverkehr zu externen Auftragsverarbeitern.",
+		},
+		{
+			title: "Dauerhafte Open-Data-Speicherung und prüfbare Quellenherkunft",
+			body: "Jede zugeordnete Koordinate dokumentiert ihr Ursprungs-Nationalregister oder die optionale OpenStreetMap-Ebene – standardmäßig mit `allowOSMStandardization: false` und dauerhafter Speicherung inklusive.",
+		},
+	]}
+/>
+
+Prüfen Sie die [Loqate-Preise](https://www.loqate.com/en-us/pricing/) und die [Loqate-Länderdatenabdeckung](https://docs.loqate.com/data-coverage/introduction).
+
+<CompareCTA
+	heading="Verbrauchsabhängige Capture-Credits durch lokales Pauschal-Parsing ersetzen"
+	lead="Betreiben Sie Mailwoman in Browser-WebAssembly oder Node.js für unbegrenztes Parsing, Deduplizierung und Geokodierung über offene Register."
+	links={[
+		{ label: "Alle Adressvalidierungs-APIs im Vergleich", to: "/compare/address-validation-apis" },
+		{ label: "Smarty-Alternative", to: "/compare/smarty" },
+		{ label: "Vollständiger Preisrechner", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

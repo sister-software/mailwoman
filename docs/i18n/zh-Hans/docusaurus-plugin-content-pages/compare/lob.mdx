@@ -1,0 +1,221 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Lob Address Verification 替代方案 — Mailwoman
+description: 从 $10/千次美国目录价、全球解析、屋顶地理编码、本地隐私与 USPS DPV 边界等维度，对比 Mailwoman 与 Lob Address Verification。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Lob"
+	title="Lob Address Verification 替代方案"
+	subtitle="当美国实体直邮需要 USPS DPV 可投递性确认时，Lob Address Verification 能与 Lob 的直邮打印和寄递 API 顺畅衔接。当每千次 $10 的目录调用费在表单解析、CRM 去重、国际记录或屋顶地理编码上迅速累积时，团队通常会选择 Mailwoman——或在 Lob 之前运行 Mailwoman。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "测算 Lob 节省空间 ↓", to: "#cost", variant: "secondary" },
+		{ label: "遵循 AGPL 免费开始", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "每月 100 万次美国目录调用",
+			competitorLabel: "Lob US Growth",
+			competitorValue: "$10,000/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "USPS DPV 可投递性",
+			competitorLabel: "Lob",
+			competitorValue: "认证 USPS DPV",
+			mailwomanValue: "不含 CASS/DPV",
+		},
+		{
+			label: "解析器地域范围",
+			competitorLabel: "Lob 美国目录版",
+			competitorValue: "以美国为主 · 国际另购",
+			mailwomanValue: "内含 215+ 地区",
+		},
+		{
+			label: "客户 PII 留存边界",
+			competitorLabel: "Lob",
+			competitorValue: "云端 SaaS API",
+			mailwomanValue: "自有 VPC / 浏览器",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "对比详情" },
+		{ id: "cost", label: "成本计算器" },
+		{ id: "why-switch", label: "为什么切换" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Lob Address Verification"
+	competitorPoints={[
+		"您通过 Lob Print & Mail 寄送实体邮件，印刷前需要 USPS CASS/DPV 可投递确认、空置标记或邮递路线码。",
+		"您每月的美国地址校验量较小，希望使用直接对接直邮流程的托管 SaaS 接口。",
+		"您明确需要 USPS 信箱存在性验证（例如确认某单元是否空置或可收件）。",
+	]}
+	mailwomanPoints={[
+		"您正支付约 $10/千次的美国校验目录价，却只用于单行表单解析、清洗 CRM 数据表、去重或附加屋顶坐标。",
+		"您需要在 Node.js、128 MiB Cloudflare Workers 或浏览器 WebAssembly 中对 215 多个地区（涵盖拉丁与中日韩文字）进行多语言解析。",
+		"您希望在为最终待打印地址调用 Lob DPV 之前，先在本地完成前置过滤、去重与非地址垃圾拒识（90.50% 拒识）。",
+		"合规或数据主权规则要求将客户姓名与地址保留在自有 VPC 或物理隔离环境中。",
+	]}
+/>
+
+## 对比详情 {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Lob"
+	caption="Lob Address Verification 对比 Mailwoman"
+	groups={[
+		{
+			title: "定价与地域范围",
+			rows: [
+				{
+					topic: "公开目录价",
+					competitor: {
+						value: "约 $10/千次（US Growth 目录价）",
+						detail:
+							"US Address Verification 目录价约 $10/千次查询（100 万次达 $10,000/月）；更高调用量与国际校验需单独档位或报价。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "免费（AGPL）或 $250/月固定费率",
+						detail: "符合条件的团队不限调用量享固定许可（按年付费 $2,400/年），更大规模采用 Enterprise 协议。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "全球解析与地理编码",
+					competitor: {
+						value: "聚焦美国直邮",
+						detail: "围绕 USPS 邮件投递构建，国际校验需单独计费。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 215+ 地区与 26 个国家名录",
+						detail:
+							"单个 21.8 MiB 全球神经网络解析器，搭配 26 个宽松许可国家地址名录、可选 OpenStreetMap 与 BYOD SQLite 图层。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "认证、运行时与隐私",
+			rows: [
+				{
+					topic: "USPS CASS / DPV",
+					competitor: {
+						value: "✓ 认证 USPS DPV",
+						detail: "确认实体邮件对应的有效 USPS 投递点、空置标记与可投递状态。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ 非 CASS/DPV 校验器",
+						detail: "负责结构化解析、邮编语法检查、去重与本地屋顶地理编码，而非 USPS 信箱认证。",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "客户端与 VPC 执行",
+					competitor: {
+						value: "仅限云端 SaaS API",
+						detail: "每次查询都会通过网络将客户地址字符串发送至 Lob 托管 API。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 浏览器 WASM、Node.js 与物理隔离",
+						detail: "在浏览器标签页或私有容器内本地解析，无外部遥测或 PII 外泄。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "脏数据输入与拒识",
+					competitor: {
+						value: "每次 API 调用均计费",
+						detail: "重复 ETL 作业、拼写错误与非地址备注都会消耗付费校验次数。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 90.50% 非地址拒识",
+						detail: "在任何下游邮寄调用之前，离线过滤非地址备注并输出显式 `FIX`、`CONFIRM` 或 `ABSTAIN` 动作。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 交互式成本对比 {/* #cost */}
+
+将 Lob 公开 US Address Verification 目录价（约 `$10/千次`，采集于 `2026-12-14`）连同 Smarty US Verification 与 Google Address Validation Pro，与 Mailwoman 固定费率许可证进行对比。
+
+<PricingCalculator
+	providerIDs={["lob-verification", "smarty-us-verification", "google-address-validation"]}
+	defaultRequests={100000}
+	compact
+/>
+
+<AddressDiff
+	heading="Mailwoman 如何在结账与 CRM 流水线中削减 Lob DPV 开销？"
+	intro="当客户输入配送备注而非邮寄地址，或重复提交未变更表单时，远程校验器仍会对调用计费："
+	input="please leave package with front desk"
+	competitorName="Lob"
+	chips={[]}
+	competitorOutcome="按次计费的远程校验请求"
+	competitorMeta="通过 HTTPS 将原始字符串发送至 Lob 云端 API，消耗一次付费美国校验调用以返回不可投递结果。"
+	mailwomanOutcome="本地判定为 non_address 并拒识（$0）"
+	mailwomanMeta="在 21.8 MiB WebAssembly 或 Node.js 中离线拒绝非地址文本，确保只有结构完整且已去重的地址才会进入下游 USPS DPV 检查。"
+/>
+
+## 团队从 Lob 切换——或在 Lob 前置 Mailwoman 的原因 {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "以本地固定费率完成解析、去重与地理编码",
+			body: "按约 $10/千次的目录价计算，校验 100 万条 CRM 或分析记录每月需花费 $10,000。Mailwoman 以 $250/月固定费用在本地不限量完成解析、规范化、去重与地理编码。",
+		},
+		{
+			title: "在 Lob Print & Mail 前端增加本地预清洗",
+			body: "对真正需要 USPS DPV 确认的实体邮件保留 Lob，在其前端部署 Mailwoman，在本地完成单行地址拆分、重复记录去重以及 90.50% 非地址垃圾拒识。",
+		},
+		{
+			title: "单个 21.8 MiB 解析器覆盖 215+ 地区",
+			body: "在单一许可下从美国邮政校验扩展至拉丁与中日韩国际地址、26 个开放国家地址名录以及私有 BYOD SQLite 表。",
+		},
+		{
+			title: "将客户 PII 保留在自有基础设施内",
+			body: "在浏览器 WebAssembly 或自有 VPC 内运行解析，除非实际寄出实体信件，否则患者、金融与客户记录绝不离开您的网络。",
+		},
+	]}
+/>
+
+延伸阅读：[Lob 定价](https://www.lob.com/pricing)。
+
+<CompareCTA
+	heading="以固定成本在本地完成解析、去重与地理编码"
+	lead="在决定是否需要下游 USPS DPV 查询前，先在 Node.js、浏览器 WebAssembly 或物理隔离容器中运行 Mailwoman。"
+	links={[
+		{ label: "全部地址校验 API 对比", to: "/compare/address-validation-apis" },
+		{ label: "Loqate 替代方案", to: "/compare/loqate" },
+		{ label: "完整价格计算器", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

@@ -1,0 +1,233 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Melissa Address Verification 대안 — Mailwoman
+description: 자체 호스팅 리소스 규모, 브라우저 WASM 파싱, 투명한 정액 가격 및 USPS CASS 한계 측면에서 Mailwoman과 Melissa Global Address Verification을 비교합니다.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Melissa"
+	title="Melissa Address Verification 대안"
+	subtitle="Melissa는 USPS CASS/DPV/NCOA 우편 검증, Global Address Verification 및 맞춤 견적 기반의 레거시 온프레미스 엔터프라이즈 라이브러리를 제공합니다. 반면 21.8 MiB 브라우저·Worker int8 신경망 파서, 1 GB 미만 읽기 전용 SQLite 레이어, ODbL 비포함 기본 설정 및 공개 정액 라이선스가 필요한 팀은 Mailwoman을 선택합니다."
+	actions={[
+		{ label: "상용 라이선스 구매", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "기능 비교하기 ↓", to: "#compare", variant: "secondary" },
+		{ label: "AGPL로 무료 시작", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "자체 호스팅 라이선스",
+			competitorLabel: "Melissa",
+			competitorValue: "엔터프라이즈 견적",
+			mailwomanValue: "AGPL / 월 $250",
+		},
+		{
+			label: "USPS CASS / NCOA",
+			competitorLabel: "Melissa",
+			competitorValue: "인증 CASS/NCOA",
+			mailwomanValue: "CASS/NCOA 미지원",
+		},
+		{
+			label: "브라우저 및 엣지 파싱",
+			competitorLabel: "Melissa",
+			competitorValue: "클라우드 API / 온프레미스 바이너리",
+			mailwomanValue: "21.8 MiB WASM",
+		},
+		{
+			label: "개발자 패키징",
+			competitorLabel: "Melissa",
+			competitorValue: "C++ / Java / .NET / SaaS",
+			mailwomanValue: "npm · CLI · MCP · SQLite",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "상세 비교" },
+		{ id: "cost", label: "비용 벤치마크" },
+		{ id: "why-switch", label: "전환하는 이유" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Melissa"
+	competitorPoints={[
+		"대량 실물 우편을 발송하며 단일 공급자로부터 USPS CASS/DPV 인증, NCOA 주소 변경 처리 또는 상용 신원·전화·이메일 데이터 보강을 함께 받아야 합니다.",
+		"기존 엔터프라이즈 계약 하에 Melissa의 온프레미스 네이티브 오브젝트와 국가별 참조 팩을 이미 라이선스하고 있습니다.",
+		"구조적 파싱과 오픈 대장 지오코딩이 아니라 상용 우편 당국 배송 가능성 코드가 필요합니다.",
+	]}
+	mailwomanPoints={[
+		"견적 전용 데이터 팩이 아니라 공개 정액 요금(자격 충족 팀 월 $250, 그 이상은 Enterprise 계약 또는 AGPL)으로 자체 호스팅 주소 파싱과 지오코딩을 원합니다.",
+		"`npm install mailwoman` 한 번으로 브라우저 WebAssembly, 128 MiB Cloudflare Workers 및 Node.js에서 실행되는 21.8 MiB int8 신경망 파서가 필요합니다.",
+		"명시적 `FIX`, `CONFIRM`, `ABSTAIN` 액션, 90.50% 비주소 기권 및 ODbL 비포함 기본 레이어(`allowOSMStandardization: false`)를 원합니다.",
+		"공급자 종속 없이 26개 오픈 국가 주소 대장과 비공개 BYOD 테이블에 걸친 불변 SQLite 레이어를 마운트하고 싶습니다.",
+	]}
+/>
+
+## 상세 비교 {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Melissa"
+	caption="Melissa vs Mailwoman 비교"
+	groups={[
+		{
+			title: "배포 및 개발자 경험",
+			rows: [
+				{
+					topic: "자체 호스팅 런타임 및 규모",
+					competitor: {
+						value: "클라우드 SaaS 또는 레거시 온프레미스 바이너리",
+						detail:
+							"온프레미스 배포는 맞춤 엔터프라이즈 견적으로 범위가 정해지는 상용 네이티브 라이브러리와 라이선스 국가 데이터 파일에 의존합니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ npm + 21.8 MiB WASM + 1 GB 미만 SQLite",
+						detail:
+							"npm으로 설치하고 브라우저와 128 MiB Cloudflare Workers에서 신경망 파싱을 실행하며 1 GB 미만 RAM으로 전 세계 SQLite를 제공합니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "가격 투명성",
+					competitor: {
+						value: "크레딧 등급 및 엔터프라이즈 견적",
+						detail: "엔터프라이즈 글로벌 검증 및 온프레미스 배포는 국가 팩과 처리량별 맞춤 영업 견적이 필요합니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 공개 정액 라이선스",
+						detail:
+							"AGPL 무료 또는 자격 충족 팀은 조회량 무제한으로 월 $250(연 $2,400)이며, 그 이상은 Enterprise 계약을 제공합니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "인증, 커버리지 및 데이터 통제",
+			rows: [
+				{
+					topic: "USPS CASS / DPV / NCOA",
+					competitor: {
+						value: "✓ 인증 우편 및 NCOA 스위트",
+						detail: "USPS CASS/DPV, NCOA 주소 이전 업데이트 및 상용 국제 우편 검증을 지원합니다.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ CASS/NCOA 검증기 아님",
+						detail:
+							"USPS 주소 이전 업데이트나 우편함 인증 대신 신경망 파싱, 구조 검증, 중복 제거 및 로컬 지오코딩에 집중합니다.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "APAC 커버리지 및 비공개 BYOD 데이터",
+					competitor: {
+						value: "`AV-4` 건물 · `G-5`/`G-4` 지오코딩",
+						detail:
+							"확인된 문서상 견적 전용 엔터프라이즈 팩에서 IN, ID, TH, VN, PH는 `AV-4`(`AV-5` 배송 지점 미만), PH는 보간 루프톱 `G-4`로 명시됩니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 26개 오픈 대장 + 셀프서비스 BYOD",
+						detail:
+							"26개 허용적 국가 대장, 오프라인 India Post DIGIPIN 디코딩, 선택적 OpenStreetMap 및 셀프서비스 비공개 SQLite 테이블을 결합합니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ODbL 분리 및 보정된 액션",
+					competitor: {
+						value: "독점 상용 팩",
+						detail: "데이터 권리와 보존 기간은 라이선스된 국가 팩별 공급자 계약 조건을 따릅니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ ODbL 선택 활성화 + FIX/CONFIRM/ABSTAIN",
+						detail:
+							"기본값으로 `allowOSMStandardization: false` 및 `MAILWOMAN_DATA_POLICY=no-share-alike`를 적용하고 명시적 `FIX`, `CONFIRM`, `ABSTAIN` 액션을 반환합니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 공개 검증 API 대비 비용 벤치마크 {/* #cost */}
+
+Melissa는 단일 정액 요금제 대신 맞춤 엔터프라이즈 견적으로 글로벌 및 온프레미스 배포 가격을 책정합니다. 아래 계산기에서 공개 클라우드 검증 API 정가(`Loqate`, `Lob`, `Smarty`)와 Mailwoman 정액 상용 라이선스를 비교해 보세요.
+
+<PricingCalculator
+	providerIDs={["loqate-capture", "lob-verification", "smarty-us-verification"]}
+	defaultRequests={100000}
+	compact
+/>
+
+<AddressDiff
+	heading="Mailwoman은 비정형 한 줄 입력을 로컬에서 어떻게 처리하나요?"
+	intro="클라우드 호출이나 무거운 네이티브 데이터 팩 설치 프로그램 없이 즉각적인 클라이언트 측 필드 추출과 재현 가능한 로컬 중복 제거가 필요할 때:"
+	input="Apt 4B 350 5th Ave New York NY 10118"
+	competitorName="Melissa"
+	chips={[
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="클라우드 API 크레딧 또는 견적 온프레미스 팩"
+	competitorMeta="외부 클라우드 검증 요청을 보내거나 라이선스된 네이티브 온프레미스 바이너리와 상용 국가 데이터 팩을 프로비저닝해야 합니다."
+	mailwomanOutcome="21.8 MiB WASM에서 파싱 · 로컬 지오코딩"
+	mailwomanMeta="브라우저 WebAssembly 또는 Node.js에서 앞쪽에 위치한 호수를 오프라인 추출하고 US National Address Database로 로컬 해석해 좌표를 영구 저장합니다."
+/>
+
+## 팀들이 Melissa에서 전환하거나 앞단에 Mailwoman을 결합하는 이유 {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "영업 절차나 네이티브 C++ 설치 프로그램 없이 첫날부터 자체 호스팅",
+			body: "`npm install mailwoman`을 실행해 Node.js, 브라우저 WebAssembly 또는 128 MiB Cloudflare Workers에서 즉시 글로벌 주소를 파싱하고 1 GB 미만 RAM으로 사전 빌드된 읽기 전용 SQLite 레이어를 마운트하세요.",
+		},
+		{
+			title: "팩별 개별 견적 대신 공개 정액 라이선스",
+			body: "자격 충족 팀은 사용량과 무관하게 월 $250(연 $2,400) 정액을 지불하거나 AGPL로 무료 실행합니다. 대규모 배포에는 레코드당 과금이 없는 명료한 Enterprise 계약을 제공합니다.",
+		},
+		{
+			title: "NCOA 또는 CASS 호출 전에 비정형 입력을 사전 필터링",
+			body: "실물 우편 워크플로에 Melissa의 USPS CASS 또는 NCOA 업데이트가 여전히 필요하더라도 Mailwoman이 먼저 로컬에서 비정형 입력 텍스트를 정제하고 중복을 제거하며 비주소 노이즈의 90.50%를 거부합니다.",
+		},
+		{
+			title: "검증 가능한 출처 정보와 엄격한 ODbL 제어",
+			body: "일치한 모든 좌표에는 원본 대장과 배치 등급이 함께 기록됩니다. 기본값 `allowOSMStandardization: false`로 26개 허용적 국가 대장을 선택적 OpenStreetMap 레이어로부터 격리해 유지하세요.",
+		},
+	]}
+/>
+
+[Melissa 국가별 데이터 커버리지](https://docs.melissa.com/other/data-coverage-by-country-index.html)를 함께 확인하세요.
+
+<CompareCTA
+	heading="정액 비용으로 현대적인 자체 호스팅 파싱과 지오코딩을 운영하세요"
+	lead="투명한 라이선스로 브라우저, Workers 또는 비공개 VPC에 21.8 MiB 신경망 파서와 1 GB 미만 SQLite 지오코더를 배포하세요."
+	links={[
+		{ label: "모든 주소 검증 API 비교", to: "/compare/address-validation-apis" },
+		{ label: "Precisely Geo Addressing 대안", to: "/compare/precisely" },
+		{ label: "전체 가격 계산기", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

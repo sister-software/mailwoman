@@ -1,8 +1,8 @@
 ---
 hide_table_of_contents: true
 wrapperClassName: mw-comparison-overview
-title: Mailwoman と住所検証 API（Smarty、Loqate、Melissa、Lob）の比較
-description: Mailwoman と Smarty、Loqate、Melissa、Informatica AddressDoctor、Lob、Delhivery、Shiprocket を、住所パース、インドおよび東南アジアのカバレッジ、ルーフトップジオコーディングのコスト（$10〜$41+/1,000 件 vs $250/月）、USPS CASS/DPV の適用範囲で比較します。
+title: 住所検証 APIの代替 — Mailwoman
+description: Mailwoman と Smarty、Loqate、Melissa、Lob、Precisely、および APAC バリデーターを、住所パース、ルーフトップジオコーディング（$10〜$41+/1K vs $250/月）、CASS の境界条件で比較します。
 ---
 
 import {
@@ -19,7 +19,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 <CompareHero
 	category="hosted"
 	competitorName="検証 API"
-	title="Smarty、Loqate、Melissa、Lob と Mailwoman の比較"
+	title="住所検証 APIの代替"
 	subtitle="専用の郵便住所検証サービスは、物理郵便物の発送に USPS CASS/DPV の配達可否認証や Royal Mail PAF の照合が必要な場合に強みを発揮します。一方で、雑多な入力文字列のパース、CRM の重複排除、ルーフトップ座標の取得だけのために 1,000 回あたり $10〜$41+ を支払っているチームが、Mailwoman へ移行しています。"
 	actions={[
 		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
@@ -191,7 +191,7 @@ India Post は欧米型の通りレベル PAF を公開していないため、�
 
 ## インタラクティブなコスト比較 \{#cost\}
 
-Smarty US Address Verification、Postcoder UK PAF、Loqate Address Capture、Lob US Address Verification、Google Address Validation Pro、および Radar Validation の公開単価と Mailwoman の定額ライセンスを比較できます。[Smarty と Mailwoman の比較](/compare/smarty)や [Postcoder と Mailwoman の比較](/compare/postcoder)の詳細ページもあわせて参照してください。
+Smarty US Address Verification、Postcoder UK PAF、Loqate Address Capture、Lob US Address Verification、Google Address Validation Pro、および Radar Validation の公開単価と Mailwoman の定額ライセンスを比較できます。[Smarty](/compare/smarty)、[Loqate](/compare/loqate)、[Lob](/compare/lob)、[Melissa](/compare/melissa)、[Precisely](/compare/precisely)、[Postcoder](/compare/postcoder) の各専用比較ページもあわせて参照してください。
 
 <PricingCalculator
 	providerIDs={[

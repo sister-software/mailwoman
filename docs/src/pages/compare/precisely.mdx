@@ -1,0 +1,250 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Precisely Geo Addressing alternative — Mailwoman
+description: Compare Mailwoman with Precisely Geo Addressing, Spectrum, and PreciselyID on edge and browser parsing, ODbL separation, calibrated ranking, and pricing.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Precisely"
+	title="Precisely Geo Addressing alternative"
+	subtitle="Precisely sets the enterprise standard for postal-authority certification (USPS CASS/DPV, SERP, AMAS, PAF), PreciselyID property enrichment, and Spectrum pipelines. Teams add or choose Mailwoman for a 21.8 MiB browser and Worker neural parser, explicit FIX/CONFIRM/ABSTAIN actions, ODbL-free default layers, and flat published licensing."
+	actions={[
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Review capabilities ↓", to: "#compare", variant: "secondary" },
+		{ label: "Start free under AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Parser footprint",
+			competitorLabel: "Precisely Spectrum / SDK",
+			competitorValue: "Server / JVM cluster",
+			mailwomanValue: "21.8 MiB WASM",
+		},
+		{
+			label: "Postal certifications",
+			competitorLabel: "Precisely",
+			competitorValue: "CASS · SERP · AMAS · PAF",
+			mailwomanValue: "Not CASS/PAF",
+		},
+		{
+			label: "Published licensing",
+			competitorLabel: "Precisely",
+			competitorValue: "Enterprise quote",
+			mailwomanValue: "AGPL / $250/mo",
+		},
+		{
+			label: "Browser & 128 MiB Worker",
+			competitorLabel: "Precisely",
+			competitorValue: "Remote API / server",
+			mailwomanValue: "Runs in-process",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "How they compare" },
+		{ id: "cost", label: "Licensing comparison" },
+		{ id: "why-switch", label: "Where Mailwoman fits" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Precisely Geo Addressing"
+	competitorPoints={[
+		"You require official postal-authority certification across USPS CASS/DPV, Canada Post SERP, Australia Post AMAS, or Royal Mail PAF for regulated mailings and postal discounts.",
+		"Your underwriting, telecom, or risk workflows depend on PreciselyID persistent location keys and Precisely's proprietary property, parcel, boundary, and demographic enrichment catalogs.",
+		"You already operate Precisely Spectrum Technology Platform or Geo Addressing SDK pipelines across Spark, Snowflake, or Databricks under an enterprise contract.",
+	]}
+	mailwomanPoints={[
+		"You need a 21.8 MiB int8 neural parser that runs directly in browser tabs, 128 MiB Cloudflare Workers, and Node.js services without a JVM or enterprise server footprint.",
+		"Your intake streams include messy storefronts, leading units, non-Latin scripts, or non-address notes that need calibrated GBDT ranking and explicit `FIX`, `CONFIRM`, or `ABSTAIN` actions.",
+		"Your legal team requires strict separation between permissive national registers and OpenStreetMap ODbL data (`allowOSMStandardization: false` by default).",
+		"You want published flat licensing ($250/month for qualifying teams, Enterprise agreements above, or AGPL) alongside native TypeScript, CLI, and MCP tooling.",
+	]}
+/>
+
+## How they compare {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Precisely"
+	caption="Precisely Geo Addressing vs Mailwoman comparison"
+	groups={[
+		{
+			title: "Postal certification and enrichment",
+			rows: [
+				{
+					topic: "Postal-authority certifications",
+					competitor: {
+						value: "✓ CASS, DPV, SERP, AMAS, PAF",
+						detail:
+							"Maintains certified postal reference datasets across 240+ countries and territories for physical mail deliverability.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ Not a postal-certification vendor",
+						detail:
+							"Performs neural parsing, postcode syntax checks, and local geocoding over open registers rather than CASS or PAF mailbox certification.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "Persistent location ID & enrichment",
+					competitor: {
+						value: "✓ PreciselyID & enrichment catalog",
+						detail:
+							"Links addresses to proprietary parcel boundaries, building footprints, hazard risk, and demographic datasets.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "Open registers + private BYOD layers",
+						detail:
+							"Resolves 26 permissive national address registers (including official IDs such as UPRN via BYOD OS AddressBase) and custom SQLite tables.",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+		{
+			title: "Runtime, parsing, and calibration",
+			rows: [
+				{
+					topic: "Browser & edge deployment",
+					competitor: {
+						value: "Server SDK / hosted Geo Addressing API",
+						detail:
+							"Spectrum and Geo Addressing SDK target server, JVM, and big-data cluster runtimes rather than browser tabs or edge isolates.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 21.8 MiB int8 WASM kernel",
+						detail:
+							"Runs the `model.mwn1` neural parser inside browsers, 128 MiB Cloudflare Workers, and Node.js with 25.31 MiB fixed linear memory.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Messy intake & decision actions",
+					competitor: {
+						value: "Match codes & standardization rules",
+						detail:
+							"Returns Spectrum match and location codes tailored to reference-file matching and enterprise ETL rules.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Calibrated GBDT + FIX/CONFIRM/ABSTAIN",
+						detail:
+							"Combines multilingual neural parsing, 90.50% non-address abstention, calibrated candidate ranking, and explicit `FIX`, `CONFIRM`, and `ABSTAIN` actions.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Data licensing, pricing, and developer ergonomics",
+			rows: [
+				{
+					topic: "ODbL vs. permissive separation",
+					competitor: {
+						value: "Proprietary commercial data packs",
+						detail: "Licensed per country and dataset under commercial Precisely data agreements.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Separate layers · OSM opt-in",
+						detail:
+							"Keeps 26 permissive national registers separate from optional OpenStreetMap layers, with `allowOSMStandardization: false` by default and `MAILWOMAN_DATA_POLICY=no-share-alike`.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Pricing & developer interface",
+					competitor: {
+						value: "Enterprise quote · Spectrum / Java SDK",
+						detail: "Sold via annual enterprise contracts scoped by country packs, volume, and deployment tier.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Published flat pricing · npm / CLI / MCP",
+						detail:
+							"Free under AGPL or $250/month ($2,400/year) for qualifying teams, Enterprise agreements above, with TypeScript SDK, CLI, and `@mailwoman/mcp`.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Enterprise licensing and cost context {/* #cost */}
+
+Precisely Geo Addressing and Spectrum are priced through enterprise contracts rather than self-serve list tiers. The calculator below contrasts published metered validation APIs against Mailwoman's flat commercial license so you can benchmark parse, geocode, and pre-filter workloads.
+
+<PricingCalculator providerIDs={["loqate-capture", "google-address-validation", "lob-verification"]} compact />
+
+<AddressDiff
+	heading="How does Mailwoman guard against silent overwrites on ambiguous input?"
+	intro="When an intake string mixes a storefront name, a typo, or an unverified apartment number, your pipeline needs to know whether to auto-correct, ask for review, or refuse:"
+	input="Joe's Coffee 350 5th Ave Apt 99Z NY 10118"
+	competitorName="Precisely Geo Addressing"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 99Z" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="Remote API or Spectrum cluster job"
+	competitorMeta="Evaluates against licensed postal reference packs on a Spectrum server or cloud endpoint and returns Precisely match and location codes."
+	mailwomanOutcome="Parsed in 21.8 MiB WASM · Action: CONFIRM"
+	mailwomanMeta="Separates the venue and unverified unit locally in the browser or Worker, resolves the base building without inventing a unit match, and emits `CONFIRM` with full source provenance."
+/>
+
+## Where Mailwoman complements—or replaces—Precisely {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Run at the browser and edge before touching an enterprise cluster",
+			body: "Mailwoman's 21.8 MiB int8 neural model runs in browser WebAssembly and 128 MiB Cloudflare Workers with zero server round-trips. Parse forms, split venues and units, and abstain on 90.50% of non-address text locally—either replacing a server call entirely or cleaning inputs before Spectrum.",
+		},
+		{
+			title: "Explicit FIX, CONFIRM, and ABSTAIN calibration",
+			body: "Mailwoman pairs its neural parser with calibrated GBDT candidate ranking and an explicit `standardized.action` decision (`FIX`, `CONFIRM`, or `ABSTAIN`). Base-building matches never silently confirm missing units, and ambiguous inputs surface ranked suggestions for review.",
+		},
+		{
+			title: "Strict ODbL-free permissive boundary by default",
+			body: "National registers stay in separate read-only SQLite databases from optional OpenStreetMap layers. `allowOSMStandardization` defaults to `false`, and `MAILWOMAN_DATA_POLICY=no-share-alike` blocks ODbL layers at startup so proprietary master databases stay clean.",
+		},
+		{
+			title: "Transparent licensing and TypeScript-first ergonomics",
+			body: "Install with `npm install mailwoman`, run batch jobs from the CLI, or connect AI agents via `@mailwoman/mcp`. Qualifying teams license commercially at $250/month flat, and Enterprise agreements support larger organizations and OEM partnerships.",
+		},
+	]}
+/>
+
+Review [Precisely Geo Addressing](https://www.precisely.com/product/precisely-location-intelligence/geo-addressing) and [Mailwoman data and licensing](/product/data-and-licensing).
+
+<CompareCTA
+	heading="Add local neural parsing and ODbL-free geocoding to your stack"
+	lead="Deploy Mailwoman in browsers, Cloudflare Workers, or private VPCs under AGPL, published flat commercial pricing, or an Enterprise agreement."
+	links={[
+		{ label: "Data sources and permissive mode", to: "/product/data-and-licensing" },
+		{ label: "Security & data sovereignty", to: "/features/security-and-sovereignty" },
+		{ label: "Address validation APIs overview", to: "/compare/address-validation-apis" },
+	]}
+/>

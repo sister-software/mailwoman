@@ -136,11 +136,13 @@ Quer as tabelas brutas e os números por país? Leia o [apêndice completo de be
 
 ## Compare cada motor em detalhes \{#deep-dives\}
 
-- **[Nominatim vs Mailwoman](/compare/nominatim)** — Consumo global do PostgreSQL, tratamento de endereços desorganizados e compatibilidade drop-in com `@mailwoman/nominatim`.
-- **[Pelias e libpostal vs Mailwoman](/compare/pelias-and-libpostal)** — Stack Elasticsearch de seis contêineres vs. um único processo SQLite, além de análise no navegador e `@mailwoman/libpostal` drop-in.
-- **[libpostal em C vs Mailwoman](/compare/libpostal)** — Sidecars nativos em C de 2–4 GB vs. modelo global byte-stem de 22 MB do Mailwoman em Node.js e WebAssembly.
-- **[Photon vs Mailwoman](/compare/photon)** — Velocidade local, memória, cobertura global de cadastros nacionais e `@mailwoman/photon` drop-in.
-- **[MapTiler vs Mailwoman](/compare/maptiler)** — Combinação de blocos vetoriais do MapTiler ou Protomaps com o analisador local e o licenciamento auto-hospedado fixo publicado do Mailwoman.
+- **[Alternativa ao Nominatim](/compare/nominatim)** — Consumo global do PostgreSQL, tratamento de endereços desorganizados e compatibilidade drop-in com `@mailwoman/nominatim`.
+- **[Alternativa ao Pelias e libpostal](/compare/pelias-and-libpostal)** — Stack Elasticsearch de seis contêineres vs. um único processo SQLite, além de análise no navegador e `@mailwoman/libpostal` drop-in.
+- **[Alternativa ao libpostal](/compare/libpostal)** — Sidecars nativos em C de 2–4 GB vs. modelo global byte-stem de 22 MB do Mailwoman em Node.js e WebAssembly.
+- **[Alternativa ao geocodificador Photon](/compare/photon)** — Velocidade local, memória, cobertura global de cadastros nacionais e `@mailwoman/photon` drop-in.
+- **[Alternativa ao MapTiler Geocoding](/compare/maptiler)** — Combinação de blocos vetoriais do MapTiler ou Protomaps com o analisador local e o licenciamento auto-hospedado fixo publicado do Mailwoman.
+- **[Alternativa ao open-geocode](/compare/open-geocode)** — Análise WASM de 21,8 MiB no navegador/Worker e cadastros padrão livres de ODbL vs. um binário servidor Rust Pack.
+- **[Alternativa ao geocodificador Airmail](/compare/airmail)** — Leituras portáteis por faixa HTTP/R2 de 64 KiB e análise neural vs. paginação S3 `userfaultfd` somente no Linux.
 
 <CompareCTA
 	heading="Implante geocodificação para o planeta inteiro em menos de 1 GB de RAM"

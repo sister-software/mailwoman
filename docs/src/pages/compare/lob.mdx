@@ -1,0 +1,225 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Lob Address Verification alternative — Mailwoman
+description: Compare Mailwoman with Lob Address Verification on $10/1K US list rates, global parsing, rooftop geocoding, local privacy, and USPS DPV boundaries.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Lob"
+	title="Lob Address Verification alternative"
+	subtitle="Lob Address Verification pairs cleanly with Lob's direct-mail print and fulfillment APIs when you need USPS DPV deliverability confirmation on US mailpieces. Teams choose Mailwoman—or run Mailwoman ahead of Lob—when $10/1K list calls add up on form parsing, CRM deduplication, international records, or rooftop geocoding."
+	actions={[
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Calculate Lob savings ↓", to: "#cost", variant: "secondary" },
+		{ label: "Start free under AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "At 1M US list calls/mo",
+			competitorLabel: "Lob US Growth",
+			competitorValue: "$10,000/mo",
+			mailwomanValue: "$250/mo",
+		},
+		{
+			label: "USPS DPV deliverability",
+			competitorLabel: "Lob",
+			competitorValue: "Certified USPS DPV",
+			mailwomanValue: "Not CASS/DPV",
+		},
+		{
+			label: "Geographic parser scope",
+			competitorLabel: "Lob US list",
+			competitorValue: "US-first · Intl add-on",
+			mailwomanValue: "215+ regions included",
+		},
+		{
+			label: "Customer PII residency",
+			competitorLabel: "Lob",
+			competitorValue: "Cloud SaaS API",
+			mailwomanValue: "Your VPC / browser",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "How they compare" },
+		{ id: "cost", label: "Cost calculator" },
+		{ id: "why-switch", label: "Why teams switch" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Lob Address Verification"
+	competitorPoints={[
+		"You send physical mail through Lob Print & Mail and need USPS CASS/DPV deliverability confirmation, vacancy flags, or carrier-route codes before printing.",
+		"Your monthly US verification volume stays small and you want a managed SaaS endpoint tied directly to direct-mail workflows.",
+		"You specifically need USPS mailbox-existence verification (such as confirming whether a unit is vacant or receives mail).",
+	]}
+	mailwomanPoints={[
+		"You are paying ~$10/1K US list verification rates just to parse single-line forms, clean CRM tables, deduplicate records, or attach rooftop coordinates.",
+		"You need global multilingual parsing across 215+ regions (including Latin and CJK scripts) inside Node.js, 128 MiB Cloudflare Workers, or browser WebAssembly.",
+		"You want to pre-filter, deduplicate, and reject non-address junk locally (90.50% abstention) before calling Lob DPV on final print-bound addresses.",
+		"Compliance or sovereignty rules keep customer names and addresses inside your own VPC or air-gapped environment.",
+	]}
+/>
+
+## How they compare {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Lob"
+	caption="Lob Address Verification vs Mailwoman comparison"
+	groups={[
+		{
+			title: "Pricing and geographic scope",
+			rows: [
+				{
+					topic: "Published list pricing",
+					competitor: {
+						value: "~$10/1K (US Growth list)",
+						detail:
+							"US Address Verification lists near $10/1K lookups ($10,000/month at 1M calls). Higher volumes and international verification use separate tiers or quotes.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Free (AGPL) or $250/mo flat",
+						detail:
+							"Flat license at any volume for qualifying teams ($2,400/year billed annually), with Enterprise agreements above.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Global parsing & geocoding",
+					competitor: {
+						value: "US direct-mail focus",
+						detail: "Built around USPS mail delivery; international verification is billed separately.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 215+ regions & 26 national registers",
+						detail:
+							"One 21.8 MiB global neural parser plus 26 permissive national address registers, optional OpenStreetMap, and BYOD SQLite layers.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Certification, runtime, and privacy",
+			rows: [
+				{
+					topic: "USPS CASS / DPV",
+					competitor: {
+						value: "✓ Certified USPS DPV",
+						detail: "Confirms active USPS delivery points, vacancy flags, and deliverability status for physical mail.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ Not a CASS/DPV validator",
+						detail:
+							"Handles structural parsing, postcode syntax checks, deduplication, and local rooftop geocoding rather than USPS mailbox certification.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "Client-side & VPC execution",
+					competitor: {
+						value: "Cloud SaaS API only",
+						detail: "Every lookup sends customer address strings over the network to Lob's hosted API.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Browser WASM, Node.js & air-gap",
+						detail:
+							"Parses locally in browser tabs or inside private containers with zero external telemetry or PII egress.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Dirty intake & abstention",
+					competitor: {
+						value: "Meters every API call",
+						detail: "Repeated ETL runs, typos, and non-address notes consume paid verification lookups.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 90.50% non-address abstention",
+						detail:
+							"Filters non-address notes offline and emits explicit `FIX`, `CONFIRM`, or `ABSTAIN` actions before any downstream mail call.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Interactive cost comparison {/* #cost */}
+
+Compare Lob's published US Address Verification list rate (`~$10/1K`, retrieved `2026-12-14`) alongside Smarty US Verification and Google Address Validation Pro against Mailwoman's flat license.
+
+<PricingCalculator
+	providerIDs={["lob-verification", "smarty-us-verification", "google-address-validation"]}
+	defaultRequests={100000}
+	compact
+/>
+
+<AddressDiff
+	heading="How does Mailwoman reduce Lob DPV spend on checkout and CRM pipelines?"
+	intro="When a customer types a delivery note instead of a mailing address—or resubmits an unchanged form—a remote validator still bills the call:"
+	input="please leave package with front desk"
+	competitorName="Lob"
+	chips={[]}
+	competitorOutcome="Billed remote verification attempt"
+	competitorMeta="Sends the raw string over HTTPS to Lob's cloud API and consumes a paid US verification call to report an undeliverable input."
+	mailwomanOutcome="Abstains locally as non_address ($0)"
+	mailwomanMeta="Rejects non-address text offline in 21.8 MiB WebAssembly or Node.js so only structurally complete, deduplicated addresses ever reach a downstream USPS DPV check."
+/>
+
+## Why teams switch from Lob—or front Lob with Mailwoman {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Pay flat local rates for parsing, deduplication, and geocoding",
+			body: "At ~$10/1K list pricing, validating 1M CRM or analytics rows costs $10,000/month. Mailwoman parses, normalizes, deduplicates, and geocodes unlimited records locally for $250/month flat.",
+		},
+		{
+			title: "Front Lob Print & Mail with local pre-cleaning",
+			body: "Keep Lob for physical mailpieces that genuinely require USPS DPV confirmation, and put Mailwoman ahead of it to split single-line addresses, deduplicate repeats, and abstain on 90.50% of non-address junk locally.",
+		},
+		{
+			title: "Cover 215+ regions with one 21.8 MiB parser",
+			body: "Expand beyond US-centric mail verification to international Latin and CJK addresses, 26 open national address registers, and private BYOD SQLite tables under one license.",
+		},
+		{
+			title: "Keep customer PII inside your own infrastructure",
+			body: "Run parsing in browser WebAssembly or inside your VPC so patient, financial, and customer records never leave your network unless a physical letter is dispatched.",
+		},
+	]}
+/>
+
+Review [Lob pricing](https://www.lob.com/pricing).
+
+<CompareCTA
+	heading="Parse, deduplicate, and geocode locally at flat cost"
+	lead="Run Mailwoman in Node.js, browser WebAssembly, or an air-gapped container before deciding whether a downstream USPS DPV lookup is needed."
+	links={[
+		{ label: "All address validation APIs compared", to: "/compare/address-validation-apis" },
+		{ label: "Loqate alternative", to: "/compare/loqate" },
+		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

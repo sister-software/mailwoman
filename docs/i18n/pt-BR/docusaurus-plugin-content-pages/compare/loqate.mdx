@@ -1,0 +1,232 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Alternativa ao Loqate — Mailwoman
+description: Compare o Mailwoman com o Loqate (GBG) Address Capture e Verify em pacotes de créditos de $41/1K, análise local no navegador, residência de PII na VPC e limites CASS.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Loqate"
+	title="Alternativa ao Loqate"
+	subtitle="O Loqate (GBG) oferece validação global por autoridades postais e Address Capture interativo em mais de 240 países quando seu negócio precisa de consultas comerciais CASS ou Royal Mail PAF. As equipes migram para o Mailwoman — ou posicionam o Mailwoman na frente do Loqate — quando pacotes públicos de créditos de $41/1K estouram os orçamentos de análise, deduplicação e geocodificação de telhado."
+	actions={[
+		{ label: "Comprar licença comercial", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Calcular economia no Loqate ↓", to: "#cost", variant: "secondary" },
+		{ label: "Começar grátis sob AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Com 1M créditos públicos/mês",
+			competitorLabel: "Tabela US/CA Loqate",
+			competitorValue: "$41,000/mês",
+			mailwomanValue: "$250/mês",
+		},
+		{
+			label: "USPS CASS / PAF",
+			competitorLabel: "Loqate",
+			competitorValue: "SaaS postal certificado",
+			mailwomanValue: "Sem CASS/PAF",
+		},
+		{
+			label: "Para onde vão as PII dos clientes",
+			competitorLabel: "Loqate",
+			competitorValue: "API em nuvem do fornecedor",
+			mailwomanValue: "Sua VPC / navegador",
+		},
+		{
+			label: "Recusa de não-endereços",
+			competitorLabel: "Loqate",
+			competitorValue: "Chamada remota cobrada",
+			mailwomanValue: "90,50% abstenção local",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Como se comparam" },
+		{ id: "cost", label: "Calculadora de custos" },
+		{ id: "why-switch", label: "Por que as equipes migram" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Loqate"
+	competitorPoints={[
+		"Você envia correspondência física globalmente e precisa de certificação comercial de autoridades postais (USPS CASS/DPV, Royal Mail PAF ou bases postais nacionais mantidas pela GBG).",
+		"Você quer autocompletar global de checkout gerenciado por um único fornecedor SaaS e seu volume se encaixa em faixas corporativas negociadas de créditos.",
+		"Você precisa de verificação comercial de existência de caixa postal em vez de análise estrutural ou geocodificação sobre cadastros abertos.",
+	]}
+	mailwomanPoints={[
+		"Você está gastando créditos de tabela do Loqate (~$41/1K em pacotes US/CA) para analisar formulários de linha única, padronizar registros, deduplicar CRMs ou obter coordenadas de telhado.",
+		"Você quer analisar, deduplicar e filtrar textos que não são endereços localmente (90,50% de abstenção) para acionar o Loqate apenas em endereços únicos destinados a envio postal.",
+		"Regras de saúde, fintech, seguros ou soberania proíbem enviar nomes e endereços de clientes a um SaaS de validação de terceiros.",
+		"Você quer um analisador WebAssembly de 21,8 MiB para navegador e Node.js mais 26 cadastros nacionais permissivos sob uma licença fixa de $250/mês.",
+	]}
+/>
+
+## Como se comparam {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Loqate"
+	caption="Comparação entre Loqate e Mailwoman"
+	groups={[
+		{
+			title: "Preços e mecânica de créditos",
+			rows: [
+				{
+					topic: "Preços de tabela publicados",
+					competitor: {
+						value: "~$41/1K em pacotes de créditos",
+						detail:
+							"Pacotes de créditos do US/CA Address Capture custam cerca de $41/1K consultas na tabela. Descontos corporativos por volume exigem cotação comercial.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Gratuito (AGPL) ou $250/mês fixo",
+						detail:
+							"Valor fixo em qualquer volume para equipes elegíveis ($2,400/ano no plano anual), com contratos Enterprise acima disso.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Geocodificação de telhado e pacotes internacionais",
+					competitor: {
+						value: "SKU separado / multiplicadores de crédito",
+						detail:
+							"O Loqate Geocode fica em faixas mais caras, e a cobertura no Sul e Sudeste Asiático fica em `L4-` (menos de 50% por imóvel) em IN/ID/TH/VN e `L3` em nível de rua em PH.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Camadas globais incluídas + BYOD",
+						detail:
+							"Inclui 26 cadastros nacionais abertos, OpenStreetMap opcional, decodificação offline de India Post DIGIPIN e tabelas SQLite privadas em autoatendimento.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Certificação postal, análise e privacidade",
+			rows: [
+				{
+					topic: "USPS CASS / Royal Mail PAF",
+					competitor: {
+						value: "✓ Bases de dados postais comerciais",
+						detail:
+							"Detém licenças comerciais de autoridades postais para USPS CASS/DPV, Royal Mail PAF e correios globais.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ Não é validador CASS/PAF",
+						detail:
+							"Executa análise neural, validação sintática de códigos postais e geocodificação local em vez de checagem de caixa postal da transportadora (suporta BYOD OS AddressBase Core).",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "Residência de PII dos clientes",
+					competitor: {
+						value: "SaaS na nuvem de terceiros",
+						detail:
+							"Cada tecla digitada no formulário e cada validação em lote envia o endereço do cliente à API do Loqate.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ VPC local, air-gap ou WASM no navegador",
+						detail:
+							"Executa o analisador de 21,8 MiB diretamente na aba do navegador do usuário ou dentro do seu próprio contêiner `--network none`.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Entradas com ruído e abstenção",
+					competitor: {
+						value: "Consome créditos em chamadas ruidosas",
+						detail:
+							"Cobra créditos em execuções ETL repetidas, erros de digitação ou notas que não são endereços enviadas à API.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 90,50% de abstenção em não-endereços",
+						detail:
+							"Rejeita notas que não são endereços offline e emite ações explícitas `FIX`, `CONFIRM` ou `ABSTAIN` a custo marginal zero.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Comparação interativa de custos {/* #cost */}
+
+Compare a tarifa de tabela publicada do Loqate US/CA Address Capture (`~$41/1K`, obtida em `2026-12-14`) junto com o Google Address Validation Pro em relação à licença comercial fixa do Mailwoman.
+
+<PricingCalculator providerIDs={["loqate-capture", "google-address-validation"]} defaultRequests={100000} compact />
+
+<AddressDiff
+	heading="Como o Loqate lida com entradas bagunçadas de linha única no checkout?"
+	intro="Quando usuários colam nomes comerciais, apartamentos ou edições repetidas em formulários de checkout ou CRM, APIs baseadas em créditos cobram cada tentativa de verificação:"
+	input="Joe's Coffee 350 5th Ave Apt 4B NY 10118"
+	competitorName="Loqate"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="Consome crédito pago de captura/verificação"
+	competitorMeta="Cobra créditos de tabela (~$41/1K antes de descontos corporativos) e transmite a entrada bruta do cliente a servidores externos na nuvem."
+	mailwomanOutcome="Analisado e geocodificado localmente a $0/chamada"
+	mailwomanMeta="Separa estabelecimento, unidade, rua e código postal em WebAssembly no navegador ou Node.js e resolve localmente contra o US National Address Database."
+/>
+
+## Por que as equipes migram do Loqate — ou colocam o Mailwoman na frente {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Pare de queimar créditos de tabela de $41/1K em análise e deduplicação",
+			body: "Muitas equipes chamam o Loqate apenas para dividir campos de checkout de linha única, normalizar registros, deduplicar tabelas de CRM ou obter coordenadas. O Mailwoman executa as quatro tarefas localmente por $250/mês fixos em vez de escalar a cada consulta.",
+		},
+		{
+			title: "Pré-filtre entradas sujas antes de pagar por verificação postal",
+			body: "Se o seu fluxo de envio realmente precisa das checagens CASS ou PAF do Loqate nas etiquetas finais, rode o Mailwoman na frente. Análise local, deduplicação e 90,50% de abstenção em não-endereços cortam drasticamente chamadas redundantes.",
+		},
+		{
+			title: "Mantenha PII reguladas dentro do seu navegador ou VPC",
+			body: "Analise formulários de checkout em WebAssembly no navegador antes do envio e geocodifique dentro do seu próprio perímetro de rede sem tráfego para suboperadores terceiros.",
+		},
+		{
+			title: "Armazenamento permanente de dados abertos e linhagem auditável",
+			body: "Cada coordenada correspondida registra seu cadastro nacional de origem ou camada opcional do OpenStreetMap, com `allowOSMStandardization: false` por padrão e armazenamento permanente incluído.",
+		},
+	]}
+/>
+
+Consulte os [preços do Loqate](https://www.loqate.com/en-us/pricing/) e a [cobertura de dados por país do Loqate](https://docs.loqate.com/data-coverage/introduction).
+
+<CompareCTA
+	heading="Substitua créditos tarifados de captura por análise local a preço fixo"
+	lead="Execute o Mailwoman em WebAssembly no navegador ou em Node.js para análise, deduplicação e geocodificação ilimitadas sobre cadastros abertos."
+	links={[
+		{ label: "Todas as APIs de validação de endereços comparadas", to: "/compare/address-validation-apis" },
+		{ label: "Alternativa ao Smarty", to: "/compare/smarty" },
+		{ label: "Calculadora completa de preços", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

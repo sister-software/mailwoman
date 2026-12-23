@@ -1,0 +1,230 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Melissa Address Verification 替代方案 — Mailwoman
+description: 从自托管资源占用、浏览器 WASM 解析、透明固定定价与 USPS CASS 边界等维度，对比 Mailwoman 与 Melissa Global Address Verification。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Melissa"
+	title="Melissa Address Verification 替代方案"
+	subtitle="Melissa 提供 USPS CASS/DPV/NCOA 邮政校验、Global Address Verification 以及按需报价的传统本地部署企业库。当团队需要 21.8 MiB 浏览器与 Worker int8 神经网络解析器、不足 1 GB 的只读 SQLite 图层、默认无 ODbL 配置以及公开固定费率许可时，通常会选择 Mailwoman。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "对比功能特性 ↓", to: "#compare", variant: "secondary" },
+		{ label: "遵循 AGPL 免费开始", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "自托管许可",
+			competitorLabel: "Melissa",
+			competitorValue: "企业报价",
+			mailwomanValue: "AGPL / $250/月",
+		},
+		{
+			label: "USPS CASS / NCOA",
+			competitorLabel: "Melissa",
+			competitorValue: "认证 CASS/NCOA",
+			mailwomanValue: "不含 CASS/NCOA",
+		},
+		{
+			label: "浏览器与边缘解析",
+			competitorLabel: "Melissa",
+			competitorValue: "云端 API / 本地二进制",
+			mailwomanValue: "21.8 MiB WASM",
+		},
+		{
+			label: "开发者交付形式",
+			competitorLabel: "Melissa",
+			competitorValue: "C++ / Java / .NET / SaaS",
+			mailwomanValue: "npm · CLI · MCP · SQLite",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "对比详情" },
+		{ id: "cost", label: "成本基准" },
+		{ id: "why-switch", label: "为什么切换" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Melissa"
+	competitorPoints={[
+		"您大批量寄送实体邮件，需要由同一供应商提供 USPS CASS/DPV 认证、NCOA 迁址更新或商业身份及电话/邮箱增强服务。",
+		"您已在现有企业合同下采购 Melissa 的本地原生组件与国家参考数据包。",
+		"您需要商业邮政机构可投递状态码，而非结构化解析与开放名录地理编码。",
+	]}
+	mailwomanPoints={[
+		"您希望采用公开固定定价（符合条件团队 $250/月、更大规模签订 Enterprise 协议或遵循 AGPL）进行自托管地址解析与地理编码，而非仅限报价的数据包。",
+		"您希望仅需一条 `npm install mailwoman` 命令，即可在浏览器 WebAssembly、128 MiB Cloudflare Workers 与 Node.js 中运行 21.8 MiB int8 神经网络解析器。",
+		"您需要显式 `FIX`、`CONFIRM`、`ABSTAIN` 动作、90.50% 非地址拒识以及默认无 ODbL 的图层（`allowOSMStandardization: false`）。",
+		"您希望挂载覆盖 26 个开放国家地址名录与私有 BYOD 表的不可变 SQLite 图层，摆脱供应商锁定。",
+	]}
+/>
+
+## 对比详情 {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Melissa"
+	caption="Melissa 对比 Mailwoman"
+	groups={[
+		{
+			title: "部署与开发者体验",
+			rows: [
+				{
+					topic: "自托管运行时与占用",
+					competitor: {
+						value: "云端 SaaS 或传统本地二进制",
+						detail: "本地部署依赖商业原生库及按定制企业报价授权的国家数据文件。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ npm + 21.8 MiB WASM + 不足 1 GB SQLite",
+						detail:
+							"通过 npm 安装，在浏览器与 128 MiB Cloudflare Workers 中运行神经网络解析，并以不足 1 GB 内存提供全球 SQLite 服务。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "定价透明度",
+					competitor: {
+						value: "额度档位与企业报价",
+						detail: "企业级全球校验与本地部署需按国家数据包与调用量向销售获取定制报价。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 公开固定费率许可",
+						detail: "遵循 AGPL 免费，或符合条件团队不限查询量 $250/月（年付 $2,400），更大规模采用 Enterprise 协议。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "认证、覆盖度与数据控制",
+			rows: [
+				{
+					topic: "USPS CASS / DPV / NCOA",
+					competitor: {
+						value: "✓ 认证邮政与 NCOA 套件",
+						detail: "支持 USPS CASS/DPV、NCOA 迁址更新及商业国际邮政校验。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ 非 CASS/NCOA 校验器",
+						detail: "专注神经网络解析、结构校验、去重与本地地理编码，而非 USPS 迁址更新或信箱认证。",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "亚太覆盖与私有 BYOD 数据",
+					competitor: {
+						value: "`AV-4` 建筑级 · `G-5`/`G-4` 定位",
+						detail:
+							"已核验文档显示，仅限报价的企业包在 IN、ID、TH、VN 与 PH 处于 `AV-4`（低于 `AV-5` 投递点），PH 为插值屋顶 `G-4`。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 26 个开放名录 + 自助 BYOD",
+						detail:
+							"整合 26 个宽松许可国家名录、离线 India Post DIGIPIN 解码、可选 OpenStreetMap 及自助私有 SQLite 表。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ODbL 隔离与校准动作",
+					competitor: {
+						value: "专有商业数据包",
+						detail: "数据使用权与留存期受所购各国家数据包的供应商合同条款约束。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ ODbL 按需启用 + FIX/CONFIRM/ABSTAIN",
+						detail:
+							"默认启用 `allowOSMStandardization: false` 与 `MAILWOMAN_DATA_POLICY=no-share-alike`，并返回显式 `FIX`、`CONFIRM`、`ABSTAIN` 动作。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 与公开校验 API 的成本基准对比 {/* #cost */}
+
+Melissa 面向全球与本地部署采用定制企业报价，而非单一公开固定档位。使用下方计算器，可将公开云端校验 API 目录价（`Loqate`、`Lob` 与 `Smarty`）与 Mailwoman 固定费率商业许可证进行对照。
+
+<PricingCalculator
+	providerIDs={["loqate-capture", "lob-verification", "smarty-us-verification"]}
+	defaultRequests={100000}
+	compact
+/>
+
+<AddressDiff
+	heading="Mailwoman 如何在本地处理杂乱的单行输入？"
+	intro="当应用希望无需云端调用或笨重的原生数据包安装器，即可实现即时客户端字段提取与可复现本地去重时："
+	input="Apt 4B 350 5th Ave New York NY 10118"
+	competitorName="Melissa"
+	chips={[
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="云端 API 额度或报价本地包"
+	competitorMeta="需要发起外部云端校验请求，或部署经授权的本地原生二进制文件与商业国家数据包。"
+	mailwomanOutcome="21.8 MiB WASM 解析 · 本地地理编码"
+	mailwomanMeta="在浏览器 WebAssembly 或 Node.js 中离线提取前置公寓号，对照 US National Address Database 本地解析并永久保存坐标。"
+/>
+
+## 团队从 Melissa 切换——或在前端搭配 Mailwoman 的原因 {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "首日即可自托管，无需销售周期或原生 C++ 安装程序",
+			body: "运行 `npm install mailwoman` 即可立即在 Node.js、浏览器 WebAssembly 或 128 MiB Cloudflare Workers 中解析全球地址，并在不足 1 GB 内存下挂载预构建只读 SQLite 图层。",
+		},
+		{
+			title: "公开固定费率许可，告别按包议价",
+			body: "符合条件的团队不限调用量均享 $250/月（年付 $2,400）固定价格，或遵循 AGPL 免费运行；更大规模部署采用简洁的 Enterprise 协议，零按条计费。",
+		},
+		{
+			title: "在调用 NCOA 或 CASS 前先行过滤脏数据",
+			body: "若实体邮寄流程仍需 Melissa 的 USPS CASS 或 NCOA 更新，可先由 Mailwoman 在本地清洗杂乱录入文本、去除重复并拦截 90.50% 的非地址垃圾内容。",
+		},
+		{
+			title: "可审计来源溯源与严格 ODbL 控制",
+			body: "每个匹配坐标均附带来源名录与落点等级。借助默认 `allowOSMStandardization: false`，将 26 个宽松许可国家名录与可选 OpenStreetMap 图层严格隔离。",
+		},
+	]}
+/>
+
+延伸阅读：[Melissa 各国数据覆盖文档](https://docs.melissa.com/other/data-coverage-by-country-index.html)。
+
+<CompareCTA
+	heading="以固定成本运行现代化自托管解析与地理编码"
+	lead="以透明许可在浏览器、Workers 或私有 VPC 中部署 21.8 MiB 神经网络解析器与不足 1 GB 的 SQLite 地理编码器。"
+	links={[
+		{ label: "全部地址校验 API 对比", to: "/compare/address-validation-apis" },
+		{ label: "Precisely Geo Addressing 替代方案", to: "/compare/precisely" },
+		{ label: "完整价格计算器", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

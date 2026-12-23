@@ -1,0 +1,251 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Alternative à Precisely Geo Addressing — Mailwoman
+description: Comparez Mailwoman à Precisely Geo Addressing, Spectrum et PreciselyID sur l'analyse navigateur et edge, l'isolation ODbL, le classement calibré et les tarifs.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Precisely"
+	title="Alternative à Precisely Geo Addressing"
+	subtitle="Precisely fait référence en entreprise pour la certification postale officielle (USPS CASS/DPV, SERP, AMAS, PAF), l'enrichissement foncier PreciselyID et les pipelines Spectrum. Les équipes ajoutent ou choisissent Mailwoman pour son analyseur neuronal de 21,8 Mio dans le navigateur et les Workers, ses actions explicites FIX/CONFIRM/ABSTAIN, ses couches par défaut sans ODbL et sa licence forfaitaire publique."
+	actions={[
+		{ label: "Acheter une licence commerciale", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Comparer les capacités ↓", to: "#compare", variant: "secondary" },
+		{ label: "Démarrer gratuitement sous AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Empreinte de l'analyseur",
+			competitorLabel: "Precisely Spectrum / SDK",
+			competitorValue: "Serveur / cluster JVM",
+			mailwomanValue: "21,8 Mio WASM",
+		},
+		{
+			label: "Certifications postales",
+			competitorLabel: "Precisely",
+			competitorValue: "CASS · SERP · AMAS · PAF",
+			mailwomanValue: "Pas de CASS/PAF",
+		},
+		{
+			label: "Licence publique",
+			competitorLabel: "Precisely",
+			competitorValue: "Devis entreprise",
+			mailwomanValue: "AGPL / 250 $/mois",
+		},
+		{
+			label: "Navigateur & Worker 128 Mio",
+			competitorLabel: "Precisely",
+			competitorValue: "API distante / serveur",
+			mailwomanValue: "Exécution in-process",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Comparaison" },
+		{ id: "cost", label: "Comparaison des licences" },
+		{ id: "why-switch", label: "Où Mailwoman s'intègre" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Precisely Geo Addressing"
+	competitorPoints={[
+		"Vous avez besoin d'une certification officielle d'autorité postale sur USPS CASS/DPV, Postes Canada SERP, Australia Post AMAS ou Royal Mail PAF pour des envois réglementés et des tarifs postaux préférentiels.",
+		"Vos flux de souscription, de télécoms ou d'analyse des risques reposent sur les clés persistantes PreciselyID et les catalogues propriétaires de parcelles, d'emprises bâties, de limites et de démographie de Precisely.",
+		"Vous exploitez déjà des pipelines Precisely Spectrum Technology Platform ou Geo Addressing SDK sur Spark, Snowflake ou Databricks dans le cadre d'un contrat entreprise.",
+	]}
+	mailwomanPoints={[
+		"Vous cherchez un analyseur neuronal int8 de 21,8 Mio qui s'exécute directement dans les onglets navigateur, les Cloudflare Workers de 128 Mio et les services Node.js sans JVM ni empreinte serveur lourde.",
+		"Vos flux d'entrée contiennent des noms d'enseignes, des numéros de lot en tête, des écritures non latines ou des notes hors adresse nécessitant un classement GBDT calibré et des actions explicites `FIX`, `CONFIRM` ou `ABSTAIN`.",
+		"Votre équipe juridique exige une séparation stricte entre registres nationaux permissifs et données OpenStreetMap sous ODbL (`allowOSMStandardization: false` par défaut).",
+		"Vous souhaitez une licence forfaitaire publique (250 $/mois pour les équipes éligibles, contrat Enterprise au-delà, ou AGPL) accompagnée d'outils natifs TypeScript, CLI et MCP.",
+	]}
+/>
+
+## Comparaison {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Precisely"
+	caption="Comparaison entre Precisely Geo Addressing et Mailwoman"
+	groups={[
+		{
+			title: "Certification postale et enrichissement",
+			rows: [
+				{
+					topic: "Certifications des autorités postales",
+					competitor: {
+						value: "✓ CASS, DPV, SERP, AMAS, PAF",
+						detail:
+							"Maintient des référentiels postaux certifiés dans plus de 240 pays et territoires pour la délivrabilité du courrier physique.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ Pas un fournisseur de certification postale",
+						detail:
+							"Assure l'analyse neuronale, la vérification syntaxique des codes postaux et le géocodage local sur registres ouverts plutôt que la certification de boîte aux lettres CASS ou PAF.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "Identifiant de lieu persistant & enrichissement",
+					competitor: {
+						value: "✓ PreciselyID & catalogue d'enrichissement",
+						detail:
+							"Relie les adresses à des limites parcellaires, emprises de bâtiments, risques naturels et jeux démographiques propriétaires.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "Registres ouverts + couches privées BYOD",
+						detail:
+							"Résout 26 registres nationaux d'adresses permissifs (y compris des identifiants officiels comme UPRN via OS AddressBase en BYOD) et des tables SQLite personnalisées.",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+		{
+			title: "Exécution, analyse et calibration",
+			rows: [
+				{
+					topic: "Déploiement navigateur & edge",
+					competitor: {
+						value: "SDK serveur / API hébergée Geo Addressing",
+						detail:
+							"Spectrum et Geo Addressing SDK ciblent les serveurs, les JVM et les clusters big data plutôt que les onglets navigateur ou les isolats edge.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Noyau WASM int8 de 21,8 Mio",
+						detail:
+							"Exécute l'analyseur neuronal `model.mwn1` dans les navigateurs, Cloudflare Workers de 128 Mio et Node.js avec 25,31 Mio de mémoire linéaire fixe.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Entrées bruitées & actions de décision",
+					competitor: {
+						value: "Codes de correspondance & règles de normalisation",
+						detail:
+							"Renvoie les codes de correspondance et de localisation Spectrum conçus pour l'appariement sur fichiers de référence et les règles ETL d'entreprise.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ GBDT calibré + FIX/CONFIRM/ABSTAIN",
+						detail:
+							"Combine analyse neuronale multilingue, 90,50 % d'abstention sur les textes hors adresse, classement calibré des candidats et actions explicites `FIX`, `CONFIRM` et `ABSTAIN`.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Licences de données, tarification et ergonomie développeur",
+			rows: [
+				{
+					topic: "Séparation ODbL vs données permissives",
+					competitor: {
+						value: "Packs de données commerciaux propriétaires",
+						detail: "Licenciés par pays et par jeu de données selon les contrats commerciaux de Precisely.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Couches séparées · OSM sur option",
+						detail:
+							"Sépare 26 registres nationaux permissifs des couches OpenStreetMap optionnelles, avec `allowOSMStandardization: false` par défaut et `MAILWOMAN_DATA_POLICY=no-share-alike`.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Tarification & interface développeur",
+					competitor: {
+						value: "Devis entreprise · Spectrum / SDK Java",
+						detail:
+							"Commercialisé par contrats annuels entreprise dimensionnés selon les packs pays, les volumes et le niveau de déploiement.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Forfait public · npm / CLI / MCP",
+						detail:
+							"Gratuit sous AGPL ou 250 $/mois (2 400 $/an) pour les équipes éligibles, accords Enterprise au-delà, avec SDK TypeScript, CLI et `@mailwoman/mcp`.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Licence entreprise et repères de coûts {/* #cost */}
+
+Precisely Geo Addressing et Spectrum sont tarifés sur contrat entreprise plutôt que selon une grille publique en libre-service. Le calculateur ci-dessous met en regard les tarifs publics d'API de validation à l'usage et la licence commerciale forfaitaire de Mailwoman afin d'évaluer vos charges d'analyse, de géocodage et de préfiltrage.
+
+<PricingCalculator providerIDs={["loqate-capture", "google-address-validation", "lob-verification"]} compact />
+
+<AddressDiff
+	heading="Comment Mailwoman évite-t-il les écrasements silencieux sur une entrée ambiguë ?"
+	intro="Lorsqu'une chaîne combine un nom d'enseigne, une faute de frappe ou un numéro d'appartement non vérifié, votre pipeline doit savoir s'il faut corriger automatiquement, demander confirmation ou s'abstenir :"
+	input="Joe's Coffee 350 5th Ave Apt 99Z NY 10118"
+	competitorName="Precisely Geo Addressing"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 99Z" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="API distante ou job sur cluster Spectrum"
+	competitorMeta="Évalue la chaîne contre des packs de référence postale sous licence sur un serveur Spectrum ou un point de terminaison cloud et renvoie des codes de correspondance Precisely."
+	mailwomanOutcome="Analysé en 21,8 Mio WASM · Action : CONFIRM"
+	mailwomanMeta="Sépare l'enseigne et l'unité non vérifiée en local dans le navigateur ou un Worker, résout le bâtiment de base sans inventer de correspondance d'unité et émet `CONFIRM` avec la provenance complète."
+/>
+
+## Où Mailwoman complète — ou remplace — Precisely {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Exécuter dans le navigateur et à l'edge avant de solliciter un cluster entreprise",
+			body: "Le modèle neuronal int8 de 21,8 Mio de Mailwoman s'exécute en WebAssembly dans le navigateur et dans les Cloudflare Workers de 128 Mio sans aller-retour serveur. Analysez les formulaires, séparez enseignes et unités et rejetez localement 90,50 % des textes hors adresse — pour remplacer l'appel serveur ou nettoyer les entrées avant Spectrum.",
+		},
+		{
+			title: "Calibration explicite FIX, CONFIRM et ABSTAIN",
+			body: "Mailwoman associe son analyseur neuronal à un classement calibré GBDT et à une décision explicite `standardized.action` (`FIX`, `CONFIRM` ou `ABSTAIN`). Une correspondance au bâtiment ne confirme jamais silencieusement une unité absente, et les cas ambigus exposent des suggestions classées pour revue.",
+		},
+		{
+			title: "Frontière permissive sans ODbL par défaut",
+			body: "Les registres nationaux restent dans des bases SQLite en lecture seule distinctes des couches OpenStreetMap optionnelles. `allowOSMStandardization` vaut `false` par défaut et `MAILWOMAN_DATA_POLICY=no-share-alike` bloque les couches ODbL au démarrage afin de préserver vos référentiels propriétaires.",
+		},
+		{
+			title: "Licence transparente et ergonomie TypeScript native",
+			body: "Installez via `npm install mailwoman`, lancez des traitements par lots en CLI ou connectez des agents IA avec `@mailwoman/mcp`. Les équipes éligibles bénéficient d'une licence commerciale forfaitaire à 250 $/mois, et les accords Enterprise couvrent les grandes organisations et partenariats OEM.",
+		},
+	]}
+/>
+
+Consultez [Precisely Geo Addressing](https://www.precisely.com/product/precisely-location-intelligence/geo-addressing) et [Données et licences Mailwoman](/product/data-and-licensing).
+
+<CompareCTA
+	heading="Ajoutez l'analyse neuronale locale et le géocodage sans ODbL à votre pile"
+	lead="Déployez Mailwoman dans les navigateurs, les Cloudflare Workers ou des VPC privés sous AGPL, licence commerciale forfaitaire publique ou contrat Enterprise."
+	links={[
+		{ label: "Sources de données et mode permissif", to: "/product/data-and-licensing" },
+		{ label: "Sécurité et souveraineté des données", to: "/features/security-and-sovereignty" },
+		{ label: "Panorama des API de validation d'adresses", to: "/compare/address-validation-apis" },
+	]}
+/>

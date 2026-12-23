@@ -1,7 +1,7 @@
 ---
 hide_table_of_contents: true
 wrapperClassName: mw-comparison-overview
-title: Mailwoman と libpostal の比較
+title: libpostalの代替 — Mailwoman
 description: Mailwoman と C 版 libpostal を、モデルサイズ（22 MB vs 約 2 GB）、Node.js およびブラウザ WebAssembly 対応、雑多な住所のパース、非住所テキスト棄却、ドロップイン REST 互換性の観点で比較します。
 ---
 
@@ -19,7 +19,7 @@ import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPl
 <CompareHero
 	category="self-hosted"
 	competitorName="libpostal"
-	title="libpostal と Mailwoman の比較"
+	title="libpostalの代替"
 	subtitle="C 版 libpostal は 10 年前にオープンソース住所パースの標準を築きましたが、約 2 GB のメモリ消費、C ビルドツールチェーン、ブラウザ非対応といった制約が現代の TypeScript やコンテナ開発チームの足かせになっています。Mailwoman は 22 MB のグローバル・ニューラルパーサーを npm で配布し、Node.js とブラウザ WebAssembly の両方で動作し、ドロップイン互換の libpostal HTTP サーバーも提供します。"
 	actions={[
 		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },

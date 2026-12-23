@@ -1,0 +1,246 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Alternativa a open-geocode — Mailwoman
+description: Compara Mailwoman con open-geocode (motor Rust Pack) en análisis WASM en navegador y Worker, capas predeterminadas sin ODbL, API multivendedor y ecosistema.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="open-geocode"
+	title="Alternativa a open-geocode"
+	subtitle="open-geocode es un geocodificador rápido en Rust bajo Apache-2.0 que compila OpenStreetMap y OpenAddresses en un único archivo Pack mapeado en memoria con endpoints compatibles con Google, Mapbox, HERE y Precisely. Los equipos eligen Mailwoman por un analizador neuronal int8 de 21,8 MiB para navegadores y Workers, capas permisivas predeterminadas sin ODbL y herramientas nativas de npm, MCP y MapLibre."
+	actions={[
+		{ label: "Instalar Mailwoman en local", to: "/start", variant: "primary" },
+		{ label: "Comparar arquitecturas ↓", to: "#compare", variant: "secondary" },
+		{ label: "Todos los motores autoalojados", to: "/compare/self-hosted", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Navegador y Worker 128 MiB",
+			competitorLabel: "open-geocode",
+			competitorValue: "Binario nativo de servidor",
+			mailwomanValue: "21,8 MiB WASM",
+		},
+		{
+			label: "Aislamiento de licencias de datos",
+			competitorLabel: "open-geocode",
+			competitorValue: "Pack OSM fusionado",
+			mailwomanValue: "Capas separadas · OSM opcional",
+		},
+		{
+			label: "API HTTP compatibles",
+			competitorLabel: "open-geocode",
+			competitorValue: "Google · Mapbox · HERE · Precisely",
+			mailwomanValue: "Nominatim · Photon · libpostal · OGC",
+		},
+		{
+			label: "Ecosistema SDK e IA",
+			competitorLabel: "open-geocode",
+			competitorValue: "Crate Rust · HTTP · TUI",
+			mailwomanValue: "npm · CLI · MapLibre · MCP",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Cómo se comparan" },
+		{ id: "architecture", label: "Diseño de analizador y datos" },
+		{ id: "why-switch", label: "Por qué los equipos eligen Mailwoman" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="open-geocode"
+	competitorPoints={[
+		"Quieres un binario de servidor puro en Rust bajo Apache-2.0 que atienda búsquedas directas, inversas, autocompletado y lotes CSV/JSONL desde un único archivo Pack mapeado en memoria.",
+		"Necesitas rutas HTTP de compatibilidad directa para clientes existentes de las API de Google, Mapbox, HERE o Precisely (`/compat/google`, `/compat/mapbox`, `/compat/here`, `/compat/precisely`).",
+		"No te supone un problema compilar extractos de OpenStreetMap, OpenAddresses, US TIGER o chiban de Japón en un solo Pack y gestionar la atribución ODbL de OpenStreetMap sobre ese índice combinado.",
+	]}
+	mailwomanPoints={[
+		"Necesitas análisis de direcciones en WebAssembly en el navegador, Cloudflare Workers de 128 MiB o Node.js sin compilar ni mapear en memoria un archivo Pack de servidor.",
+		"Exiges separación estricta entre 26 registros nacionales permisivos de direcciones y capas ODbL de OpenStreetMap (`allowOSMStandardization: false` por defecto y `MAILWOMAN_DATA_POLICY=no-share-alike`).",
+		"Quieres un servidor compatible directo con Nominatim, Photon o libpostal junto con paquetes nativos TypeScript/npm, `@mailwoman/maplibre` y `@mailwoman/mcp`.",
+		"Necesitas abstención frente a texto que no es dirección (90,50 %) y acciones explícitas `FIX`, `CONFIRM` y `ABSTAIN` para formularios de compra o CRM con ruido.",
+	]}
+/>
+
+## Cómo se comparan {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="open-geocode"
+	caption="Comparativa entre open-geocode y Mailwoman"
+	groups={[
+		{
+			title: "Entorno de ejecución y huella de despliegue",
+			rows: [
+				{
+					topic: "Entorno y empaquetado",
+					competitor: {
+						value: "Binario de servidor Rust + Pack mmap",
+						detail:
+							"Usa `memmap2`, Tantivy, diccionarios FST y árboles R de Hilbert en un único archivo Pack binario (0,275 GB y 1,36 GiB de pico de RAM en su prueba publicada de 9,6M en Países Bajos).",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ Node.js, navegadores y Workers 128 MiB",
+						detail:
+							"Incluye un analizador neuronal int8 `model.mwn1` de 21,8 MiB sobre un núcleo Rust `wasm32-simd128` de 83,6 KB más capas SQLite de solo lectura por debajo de 1 GB de RAM.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Análisis autónomo sin índice",
+					competitor: {
+						value: "✕ Analizador ligado a la compilación del Pack",
+						detail:
+							"Entrena su analizador de retículo semi-Markov CRF al construir el Pack a partir de los propios registros del Pack e incrusta los pesos dentro del archivo.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Analizador global sin base de datos",
+						detail:
+							"Analiza direcciones de inmediato tras `npm install mailwoman` en Node.js, Cloudflare Workers o pestañas del navegador sin archivos Pack ni bases de datos.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Licencia de software",
+					competitor: {
+						value: "Apache-2.0",
+						detail: "Licencia permisiva de código abierto para el motor Rust y la CLI.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "AGPL-3.0-only o Comercial",
+						detail:
+							"Código abierto aprobado por la OSI (listado en Interoperable Europe y openCode.de) o licencia comercial de $250/mes para equipos elegibles.",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+		{
+			title: "Análisis, licenciamiento de datos y superficie de API",
+			rows: [
+				{
+					topic: "Arquitectura del analizador",
+					competitor: {
+						value: "Semi-Markov CRF sobre retículo",
+						detail:
+							"Genera N mejores lecturas (`N_BEST = 3`) con decodificación restringida (`CONSTRAINED_PATHS = 8`) sobre diccionarios del Pack, además de clasificador y confianza por Pack.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "Modelo neuronal int8 + GBDT calibrado",
+						detail:
+							"Etiquetador secuencial neuronal preentrenado basado en byte-stems en 1.311 formatos de dirección y 247 países con 90,50 % de abstención en no-direcciones y acciones `FIX`/`CONFIRM`/`ABSTAIN`.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ODbL y separación de fuentes de datos",
+					competitor: {
+						value: "Archivo Pack único fusionado",
+						detail:
+							"Combina OpenStreetMap y OpenAddresses en un solo Pack manteniendo metadatos de origen para atribución. Quien lo ejecuta gestiona los términos ODbL de esa compilación.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Capas predeterminadas libres de ODbL",
+						detail:
+							"Mantiene 26 registros nacionales permisivos de direcciones en bases SQLite separadas de las capas opcionales de OpenStreetMap, con `allowOSMStandardization: false` por defecto.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Compatibilidad y ecosistema",
+					competitor: {
+						value: "Compatibilidad con Google, Mapbox, HERE y Precisely",
+						detail:
+							"Incluye adaptadores `/compat/*` para cuatro API comerciales además de HTTP nativo, trabajos por lotes CSV/JSONL y la interfaz de terminal `og`.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ npm, MCP, MapLibre y compatibilidad OSS",
+						detail:
+							"Ofrece paquetes TypeScript nativos, `@mailwoman/maplibre`, `@mailwoman/mcp`, complemento para QGIS y servidores compatibles directos para Nominatim, Photon, libpostal y OGC.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Compromisos de diseño del analizador y los datos {/* #architecture */}
+
+Ambos motores evitan los clústeres de bases de datos de 75–128 GB que exigen Pelias y Nominatim, pero optimizan fronteras distintas. `open-geocode` acopla su analizador semi-Markov CRF de retículo y su índice Tantivy dentro de un archivo Pack nativo mapeado en memoria. Ese diseño consigue un alto rendimiento en un solo nodo Rust (`5,843 req/s` directa y `41,440 req/s` inversa en su prueba publicada de Países Bajos) junto con compatibilidad HTTP multivendedor para clientes de Google, Mapbox, HERE Geocoding y Precisely.
+
+Mailwoman desacopla deliberadamente su analizador neuronal int8 de `21,8 MiB` de su atlas geográfico SQLite de solo lectura. Esa separación permite que el mismo analizador se ejecute en la pestaña del navegador de un visitante, dentro de un Cloudflare Worker de `128 MiB` o en un worker ETL de Node.js antes de abrir ninguna base de datos geográfica, al tiempo que mantiene los registros nacionales permisivos legalmente aislados de las tablas ODbL de OpenStreetMap.
+
+<AddressDiff
+	heading="¿Cómo gestionan ambos motores el análisis en formularios de compra en el navegador?"
+	intro="Cuando una aplicación web quiere dividir una dirección pegada en una sola línea en campos de formulario sin enviar el texto del usuario a un servidor backend:"
+	input="Joe's Coffee 350 5th Ave Apt 4B, New York NY 10118"
+	competitorName="open-geocode"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="Requiere una llamada HTTP a un servidor con Pack"
+	competitorMeta="Se ejecuta como servidor nativo Rust sobre un archivo Pack mapeado en memoria, por lo que los formularios del navegador deben transmitir el texto del usuario a un endpoint backend."
+	mailwomanOutcome="Analizado sin conexión en WASM en el navegador"
+	mailwomanMeta="Ejecuta el analizador neuronal `model.mwn1` de 21,8 MiB dentro de un Web Worker del navegador con cero tráfico de red e intervalos exactos de desplazamiento de caracteres."
+/>
+
+## Por qué los equipos eligen Mailwoman frente a open-geocode {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Ejecuta el analizador en navegadores y Cloudflare Workers de 128 MiB",
+			body: "Como `open-geocode` depende del mapeo nativo de memoria del sistema operativo (`memmap2`) sobre un archivo Pack, queda ligado al servidor. El núcleo `wasm32-simd128` de 83,6 KB y el modelo int8 de 21,8 MiB de Mailwoman se ejecutan directamente en navegadores, Cloudflare Workers y Node.js.",
+		},
+		{
+			title: "Mantén las bases de datos propietarias libres de ODbL por defecto",
+			body: "Mailwoman mantiene 26 registros nacionales permisivos de direcciones en bases SQLite separadas de las capas opcionales de OpenStreetMap. `allowOSMStandardization` es `false` por defecto y `MAILWOMAN_DATA_POLICY=no-share-alike` garantiza automáticamente una frontera permisiva limpia.",
+		},
+		{
+			title: "Analiza texto global desordenado sin ningún paso de compilación de Pack",
+			body: "El modelo preentrenado de Mailwoman cubre 1.311 formatos de dirección en 247 países inmediatamente después de `npm install mailwoman`, con un 90,50 % de abstención en texto que no es dirección y acciones explícitas `FIX`, `CONFIRM` y `ABSTAIN`.",
+		},
+		{
+			title: "Ecosistema TypeScript, MapLibre y MCP listo para usar",
+			body: "Integra Mailwoman directamente en pilas JavaScript y TypeScript con `@mailwoman/maplibre`, `@mailwoman/mcp`, enlaces para Web Worker en el navegador y servidores HTTP compatibles con Nominatim, Photon y libpostal.",
+		},
+	]}
+/>
+
+Revisa el [repositorio de open-geocode](https://github.com/open-geocode-rs/open-geocode) y las [comparativas autoalojadas de Mailwoman](/compare/self-hosted).
+
+<CompareCTA
+	heading="Ejecuta análisis neuronal de direcciones en navegadores, Workers y Node.js"
+	lead="Empieza a analizar de inmediato con `npm install mailwoman` y monta capas SQLite permisivas de direcciones sin implicaciones ODbL."
+	links={[
+		{ label: "Elegir un geocodificador autoalojado", to: "/compare/self-hosted" },
+		{ label: "Análisis de direcciones en el navegador", to: "/features/browser-address-parsing" },
+		{ label: "Fuentes de datos y modo permisivo", to: "/product/data-and-licensing" },
+	]}
+/>

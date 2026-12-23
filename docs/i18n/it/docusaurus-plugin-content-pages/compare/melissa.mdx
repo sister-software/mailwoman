@@ -1,0 +1,236 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Alternativa a Melissa Address Verification — Mailwoman
+description: Confronta Mailwoman con Melissa Global Address Verification su impronta auto-ospitata, analisi WASM nel browser, tariffa fissa trasparente e limiti USPS CASS.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Melissa"
+	title="Alternativa a Melissa Address Verification"
+	subtitle="Melissa fornisce verifica postale USPS CASS/DPV/NCOA, Global Address Verification e librerie enterprise on-premise tradizionali su preventivo personalizzato. I team scelgono Mailwoman per un parser neurale int8 da 21,8 MiB per browser e Worker, strati SQLite in sola lettura sotto 1 GB, impostazioni predefinite prive di ODbL e licenza fissa pubblicata."
+	actions={[
+		{ label: "Acquista licenza commerciale", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Confronta le funzionalità ↓", to: "#compare", variant: "secondary" },
+		{ label: "Inizia gratis sotto AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Licenza auto-ospitata",
+			competitorLabel: "Melissa",
+			competitorValue: "Preventivo enterprise",
+			mailwomanValue: "AGPL / 250 $/mese",
+		},
+		{
+			label: "USPS CASS / NCOA",
+			competitorLabel: "Melissa",
+			competitorValue: "CASS/NCOA certificato",
+			mailwomanValue: "Senza CASS/NCOA",
+		},
+		{
+			label: "Analisi browser ed edge",
+			competitorLabel: "Melissa",
+			competitorValue: "API cloud / binari on-prem",
+			mailwomanValue: "21,8 MiB WASM",
+		},
+		{
+			label: "Packaging sviluppatori",
+			competitorLabel: "Melissa",
+			competitorValue: "C++ / Java / .NET / SaaS",
+			mailwomanValue: "npm · CLI · MCP · SQLite",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Come si confrontano" },
+		{ id: "cost", label: "Benchmark dei costi" },
+		{ id: "why-switch", label: "Perché i team cambiano" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Melissa"
+	competitorPoints={[
+		"Spedisci posta fisica massiva e ti servono certificazione USPS CASS/DPV, aggiornamenti di cambio indirizzo NCOA o arricchimento commerciale di identità, telefono ed e-mail da un unico fornitore.",
+		"Hai già in licenza gli oggetti nativi on-premise e i pacchetti di riferimento paese di Melissa con un contratto enterprise esistente.",
+		"Ti servono codici commerciali di recapitabilità delle autorità postali anziché analisi strutturale e geocodifica su registri aperti.",
+	]}
+	mailwomanPoints={[
+		"Vuoi analisi e geocodifica degli indirizzi auto-ospitate con tariffa fissa pubblicata (250 $/mese per team idonei, accordi Enterprise oltre tale soglia o AGPL) invece di pacchetti dati solo su preventivo.",
+		"Ti serve un parser neurale int8 da 21,8 MiB che giri in WebAssembly nel browser, nei Cloudflare Worker da 128 MiB e in Node.js dopo un singolo `npm install mailwoman`.",
+		"Vuoi azioni esplicite `FIX`, `CONFIRM` e `ABSTAIN`, il 90,50% di astensione su testi non-indirizzo e strati predefiniti privi di ODbL (`allowOSMStandardization: false`).",
+		"Vuoi montare strati SQLite immutabili su 26 registri nazionali aperti più tabelle private BYOD senza vincoli di fornitore.",
+	]}
+/>
+
+## Come si confrontano {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Melissa"
+	caption="Confronto tra Melissa e Mailwoman"
+	groups={[
+		{
+			title: "Distribuzione ed esperienza per sviluppatori",
+			rows: [
+				{
+					topic: "Runtime auto-ospitato e impronta",
+					competitor: {
+						value: "SaaS cloud o binari on-prem tradizionali",
+						detail:
+							"La distribuzione on-premise si basa su librerie native commerciali e file dati per paese concessi in licenza tramite preventivo enterprise personalizzato.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ npm + 21,8 MiB WASM + SQLite sotto 1 GB",
+						detail:
+							"Si installa via npm, esegue analisi neurale nei browser e nei Cloudflare Worker da 128 MiB e serve SQLite per l'intero pianeta in meno di 1 GB di RAM.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Trasparenza dei prezzi",
+					competitor: {
+						value: "Fasce a crediti e preventivi enterprise",
+						detail:
+							"La verifica globale enterprise e le installazioni on-premise richiedono preventivi commerciali personalizzati per pacchetto paese e volume.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Licenza fissa pubblicata",
+						detail:
+							"Gratuito sotto AGPL o 250 $/mese (2.400 $/anno) per team idonei a qualsiasi volume di ricerche, con accordi Enterprise oltre tale soglia.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Certificazione, copertura e controllo dei dati",
+			rows: [
+				{
+					topic: "USPS CASS / DPV / NCOA",
+					competitor: {
+						value: "✓ Suite postale e NCOA certificata",
+						detail:
+							"Supporta USPS CASS/DPV, aggiornamenti di trasferimento NCOA e verifica postale internazionale commerciale.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ Non è un validatore CASS/NCOA",
+						detail:
+							"Si concentra su analisi neurale, validazione strutturale, deduplicazione e geocodifica locale anziché aggiornamenti NCOA o certificazione di caselle.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "Copertura APAC e dati privati BYOD",
+					competitor: {
+						value: "Edifici `AV-4` · geo `G-5`/`G-4`",
+						detail:
+							"La documentazione verificata indica `AV-4` (sotto `AV-5` Delivery Point) in IN, ID, TH, VN e PH (`G-4` edificio interpolato in PH) con pacchetti enterprise su preventivo.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 26 registri aperti + BYOD self-service",
+						detail:
+							"Unisce 26 registri nazionali permissivi, decodifica offline India Post DIGIPIN, OpenStreetMap opzionale e tabelle SQLite private self-service.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Separazione ODbL e azioni calibrate",
+					competitor: {
+						value: "Pacchetti commerciali proprietari",
+						detail:
+							"I diritti sui dati e la conservazione dipendono dai termini contrattuali di ciascun pacchetto paese in licenza.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ ODbL opzionale + FIX/CONFIRM/ABSTAIN",
+						detail:
+							"Imposta `allowOSMStandardization: false` di default con `MAILWOMAN_DATA_POLICY=no-share-alike` e restituisce azioni esplicite `FIX`, `CONFIRM` e `ABSTAIN`.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Benchmark dei costi rispetto alle API di validazione pubblicate {/* #cost */}
+
+Melissa quota le distribuzioni globali e on-premise tramite preventivo enterprise anziché con un'unica tariffa di listino. Usa il calcolatore seguente per confrontare i listini pubblicati delle API cloud di validazione (`Loqate`, `Lob` e `Smarty`) con la licenza commerciale fissa di Mailwoman.
+
+<PricingCalculator
+	providerIDs={["loqate-capture", "lob-verification", "smarty-us-verification"]}
+	defaultRequests={100000}
+	compact
+/>
+
+<AddressDiff
+	heading="Come gestisce Mailwoman gli input disordinati su riga singola in locale?"
+	intro="Quando un'applicazione necessita di estrazione istantanea dei campi lato client e deduplicazione locale ripetibile senza chiamate cloud né pesanti installer nativi di pacchetti dati:"
+	input="Apt 4B 350 5th Ave New York NY 10118"
+	competitorName="Melissa"
+	chips={[
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="Credito API cloud o pacchetto on-prem su preventivo"
+	competitorMeta="Richiede una richiesta di validazione esterna nel cloud oppure la distribuzione di binari nativi on-premise in licenza e pacchetti dati commerciali per paese."
+	mailwomanOutcome="Analizzato in 21,8 MiB WASM · Geocodificato in locale"
+	mailwomanMeta="Estrae l'interno iniziale offline in WebAssembly nel browser o Node.js, risolve in locale sulla US National Address Database e archivia le coordinate permanentemente."
+/>
+
+## Perché i team abbandonano Melissa — o antepongono Mailwoman {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Auto-ospita dal primo giorno senza cicli commerciali né installer C++",
+			body: "Esegui `npm install mailwoman` per analizzare indirizzi globali subito in Node.js, WebAssembly nel browser o Cloudflare Worker da 128 MiB, poi monta strati SQLite precompilati in sola lettura in meno di 1 GB di RAM.",
+		},
+		{
+			title: "Licenza fissa pubblicata anziché preventivi per pacchetto",
+			body: "I team idonei pagano 250 $/mese (2.400 $/anno) fissi a qualsiasi volume, oppure usano Mailwoman gratis sotto AGPL. Le distribuzioni più ampie usano accordi Enterprise lineari senza tariffazione per record.",
+		},
+		{
+			title: "Prefiltra gli input sporchi prima delle chiamate NCOA o CASS",
+			body: "Quando i flussi postali fisici richiedono ancora gli aggiornamenti USPS CASS o NCOA di Melissa, Mailwoman ripulisce prima gli input disordinati, elimina i duplicati e scarta in locale il 90,50% dei testi non-indirizzo.",
+		},
+		{
+			title: "Provenienza verificabile e controlli ODbL rigorosi",
+			body: "Ogni coordinata abbinata riporta il registro di origine e la classe di posizionamento. Mantieni 26 registri nazionali permissivi isolati dagli strati opzionali OpenStreetMap con `allowOSMStandardization: false` di default.",
+		},
+	]}
+/>
+
+Consulta la [copertura dati per paese di Melissa](https://docs.melissa.com/other/data-coverage-by-country-index.html).
+
+<CompareCTA
+	heading="Esegui analisi e geocodifica auto-ospitate moderne a costo fisso"
+	lead="Distribuisci un parser neurale da 21,8 MiB e un geocodificatore SQLite sotto 1 GB in browser, Worker o VPC private con licenze trasparenti."
+	links={[
+		{ label: "Tutte le API di validazione indirizzi a confronto", to: "/compare/address-validation-apis" },
+		{ label: "Alternativa a Precisely Geo Addressing", to: "/compare/precisely" },
+		{ label: "Calcolatore dei prezzi completo", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

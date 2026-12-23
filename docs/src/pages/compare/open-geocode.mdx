@@ -1,0 +1,246 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: open-geocode alternative — Mailwoman
+description: Compare Mailwoman with open-geocode (Rust Pack engine) on browser and Worker WASM parsing, ODbL-free default layers, multi-vendor APIs, and ecosystem.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="open-geocode"
+	title="open-geocode alternative"
+	subtitle="open-geocode is a fast, Apache-2.0 Rust geocoder that compiles OpenStreetMap and OpenAddresses into a single memory-mapped Pack file with Google, Mapbox, HERE, and Precisely compatibility endpoints. Teams choose Mailwoman for a 21.8 MiB browser and Worker int8 neural parser, ODbL-free permissive default layers, and native npm, MCP, and MapLibre tooling."
+	actions={[
+		{ label: "Install Mailwoman locally", to: "/start", variant: "primary" },
+		{ label: "Compare architectures ↓", to: "#compare", variant: "secondary" },
+		{ label: "All self-hosted engines", to: "/compare/self-hosted", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Browser & 128 MiB Worker",
+			competitorLabel: "open-geocode",
+			competitorValue: "Native server binary",
+			mailwomanValue: "21.8 MiB WASM",
+		},
+		{
+			label: "Data license isolation",
+			competitorLabel: "open-geocode",
+			competitorValue: "Merged OSM Pack",
+			mailwomanValue: "Separate layers · OSM opt-in",
+		},
+		{
+			label: "Compatible HTTP APIs",
+			competitorLabel: "open-geocode",
+			competitorValue: "Google · Mapbox · HERE · Precisely",
+			mailwomanValue: "Nominatim · Photon · libpostal · OGC",
+		},
+		{
+			label: "SDK & AI ecosystem",
+			competitorLabel: "open-geocode",
+			competitorValue: "Rust crate · HTTP · TUI",
+			mailwomanValue: "npm · CLI · MapLibre · MCP",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "How they compare" },
+		{ id: "architecture", label: "Parser & data design" },
+		{ id: "why-switch", label: "Why teams choose Mailwoman" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="open-geocode"
+	competitorPoints={[
+		"You want a pure-Rust server binary under Apache-2.0 that serves forward, reverse, autocomplete, and CSV/JSONL batch jobs from a single memory-mapped Pack file.",
+		"You need drop-in HTTP compatibility routes for existing Google, Mapbox, HERE, or Precisely API clients (`/compat/google`, `/compat/mapbox`, `/compat/here`, `/compat/precisely`).",
+		"You are comfortable compiling OpenStreetMap, OpenAddresses, US TIGER, or Japan chiban extracts into a single Pack and handling OpenStreetMap ODbL attribution on that combined index.",
+	]}
+	mailwomanPoints={[
+		"You need address parsing in browser WebAssembly, 128 MiB Cloudflare Workers, or Node.js without compiling or memory-mapping a server Pack file.",
+		"You require strict separation between 26 permissive national address registers and OpenStreetMap ODbL layers (`allowOSMStandardization: false` by default and `MAILWOMAN_DATA_POLICY=no-share-alike`).",
+		"You want a drop-in Nominatim, Photon, or libpostal server alongside native TypeScript/npm packages, `@mailwoman/maplibre`, and `@mailwoman/mcp`.",
+		"You need non-address junk abstention (90.50%) and explicit `FIX`, `CONFIRM`, and `ABSTAIN` actions for noisy checkout or CRM forms.",
+	]}
+/>
+
+## How they compare {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="open-geocode"
+	caption="open-geocode vs Mailwoman comparison"
+	groups={[
+		{
+			title: "Runtime and deployment footprint",
+			rows: [
+				{
+					topic: "Runtime & packaging",
+					competitor: {
+						value: "Rust server binary + mmap Pack",
+						detail:
+							"Uses `memmap2`, Tantivy, FST dictionaries, and Hilbert R-trees in one binary Pack file (0.275 GB and 1.36 GiB peak RAM in its 9.6M Netherlands benchmark).",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ Node.js, browsers & 128 MiB Workers",
+						detail:
+							"Ships a 21.8 MiB int8 `model.mwn1` neural parser on an 83.6 KB Rust `wasm32-simd128` kernel plus read-only SQLite layers under 1 GB RAM.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Standalone parsing without an index",
+					competitor: {
+						value: "✕ Parser tied to Pack build",
+						detail:
+							"Trains its semi-Markov CRF lattice parser at Pack build time from the Pack's own records and embeds weights inside the Pack.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Zero-database global parser",
+						detail:
+							"Parse addresses immediately after `npm install mailwoman` in Node.js, Cloudflare Workers, or browser tabs with zero Pack or database files.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Software license",
+					competitor: {
+						value: "Apache-2.0",
+						detail: "Permissive open-source license for the Rust engine and CLI.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "AGPL-3.0-only or Commercial",
+						detail:
+							"OSI-approved open source (listed on Interoperable Europe and openCode.de) or $250/month commercial license for qualifying teams.",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+		{
+			title: "Parsing, data licensing, and API surface",
+			rows: [
+				{
+					topic: "Parser architecture",
+					competitor: {
+						value: "Lattice semi-Markov CRF",
+						detail:
+							"Generates N-best readings (`N_BEST = 3`) with constrained decoding (`CONSTRAINED_PATHS = 8`) over Pack dictionaries, plus per-Pack ranker and confidence.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "Int8 neural model + calibrated GBDT",
+						detail:
+							"Pretrained byte-stem neural sequence labeler across 1,311 address shapes and 247 countries with 90.50% non-address abstention and `FIX`/`CONFIRM`/`ABSTAIN` actions.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ODbL & data-source separation",
+					competitor: {
+						value: "Single merged Pack file",
+						detail:
+							"Combines OpenStreetMap and OpenAddresses into one Pack while keeping source metadata for attribution. Callers manage ODbL terms on the build.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ ODbL-free default layers",
+						detail:
+							"Keeps 26 permissive national address registers in separate SQLite databases from optional OpenStreetMap layers, with `allowOSMStandardization: false` by default.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Compatibility & ecosystem",
+					competitor: {
+						value: "Google, Mapbox, HERE & Precisely compat",
+						detail:
+							"Includes `/compat/*` adapters for four commercial APIs plus native HTTP, batch CSV/JSONL jobs, and the `og` terminal interface.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ npm, MCP, MapLibre & OSS compat",
+						detail:
+							"Ships native TypeScript packages, `@mailwoman/maplibre`, `@mailwoman/mcp`, QGIS plugin, and drop-in Nominatim, Photon, libpostal, and OGC servers.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Parser and data design tradeoffs {/* #architecture */}
+
+Both engines avoid the 75–128 GB database clusters required by Pelias and Nominatim, yet they optimize for different boundaries. `open-geocode` couples its lattice semi-Markov CRF parser and Tantivy index inside a native, memory-mapped Pack file. That design delivers high single-node Rust server throughput (`5,843 req/s` forward and `41,440 req/s` reverse in its published Netherlands benchmark) alongside multi-vendor HTTP compatibility for Google, Mapbox, HERE Geocoding, and Precisely clients.
+
+Mailwoman deliberately decouples its `21.8 MiB` int8 neural parser from its read-only SQLite geographic atlas. That split lets the exact same parser run in a visitor's browser tab, inside a `128 MiB` Cloudflare Worker, or in a Node.js ETL worker before any geographic database opens, while keeping permissive national registers legally isolated from OpenStreetMap ODbL tables.
+
+<AddressDiff
+	heading="How do the two engines handle browser checkout parsing?"
+	intro="When a web app wants to split a pasted single-line address into form fields without sending user text to a backend server:"
+	input="Joe's Coffee 350 5th Ave Apt 4B, New York NY 10118"
+	competitorName="open-geocode"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="Requires a server HTTP call to a Pack"
+	competitorMeta="Runs as a native Rust server over a memory-mapped Pack file, so browser forms must transmit user text to a backend endpoint."
+	mailwomanOutcome="Parsed offline in browser WASM"
+	mailwomanMeta="Runs the 21.8 MiB `model.mwn1` neural parser inside a browser Web Worker with zero network traffic and exact character offset spans."
+/>
+
+## Why teams choose Mailwoman over open-geocode {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Run the parser inside browsers and 128 MiB Cloudflare Workers",
+			body: "Because `open-geocode` relies on native OS memory mapping (`memmap2`) over a Pack file, it stays on servers. Mailwoman's 83.6 KB `wasm32-simd128` kernel and 21.8 MiB int8 model run directly inside browsers, Cloudflare Workers, and Node.js.",
+		},
+		{
+			title: "Keep proprietary databases free of ODbL by default",
+			body: "Mailwoman keeps 26 permissive national address registers in separate SQLite databases from optional OpenStreetMap layers. `allowOSMStandardization` defaults to `false`, and `MAILWOMAN_DATA_POLICY=no-share-alike` enforces a clean permissive boundary automatically.",
+		},
+		{
+			title: "Parse messy global text with zero Pack build step",
+			body: "Mailwoman's pretrained model covers 1,311 address shapes across 247 countries immediately after `npm install mailwoman`, with 90.50% non-address abstention and explicit `FIX`, `CONFIRM`, and `ABSTAIN` actions.",
+		},
+		{
+			title: "TypeScript, MapLibre, and MCP ecosystem out of the box",
+			body: "Drop Mailwoman straight into JavaScript and TypeScript stacks with `@mailwoman/maplibre`, `@mailwoman/mcp`, browser Web Worker bindings, and compatible Nominatim, Photon, and libpostal HTTP servers.",
+		},
+	]}
+/>
+
+Review the [open-geocode repository](https://github.com/open-geocode-rs/open-geocode) and [Mailwoman self-hosted comparisons](/compare/self-hosted).
+
+<CompareCTA
+	heading="Run neural address parsing in browsers, Workers, and Node.js"
+	lead="Start parsing immediately with `npm install mailwoman` and mount permissive SQLite address layers without ODbL entanglement."
+	links={[
+		{ label: "Choosing a self-hosted geocoder", to: "/compare/self-hosted" },
+		{ label: "Browser address parsing", to: "/features/browser-address-parsing" },
+		{ label: "Data sources and permissive mode", to: "/product/data-and-licensing" },
+	]}
+/>

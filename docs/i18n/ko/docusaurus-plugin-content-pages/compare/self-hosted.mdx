@@ -126,11 +126,13 @@ import { CompareCTA, CompareHero, CompareNav } from "@site/src/components/Compar
 
 ## 엔진별 상세 비교 \{#deep-dives\}
 
-- **[Nominatim vs Mailwoman](/compare/nominatim)** — PostgreSQL 전 세계 리소스 사용량, 비정형 주소 처리 및 즉시 교체 `@mailwoman/nominatim` 호환성.
-- **[Pelias 및 libpostal vs Mailwoman](/compare/pelias-and-libpostal)** — 6개 컨테이너 Elasticsearch 스택 vs. 단일 SQLite 프로세스, 브라우저 파싱 및 즉시 교체 `@mailwoman/libpostal`.
-- **[C libpostal vs Mailwoman](/compare/libpostal)** — 2–4 GB 네이티브 C 파서 사이드카 vs. Node.js 및 WebAssembly용 Mailwoman 22 MB 글로벌 바이트-스템 모델.
-- **[Photon vs Mailwoman](/compare/photon)** — 로컬 속도, 메모리, 글로벌 국가 주소 대장 커버리지 및 즉시 교체 `@mailwoman/photon`.
-- **[MapTiler vs Mailwoman](/compare/maptiler)** — MapTiler 또는 Protomaps 벡터 타일과 Mailwoman 로컬 파서 및 공개 정액 자체 호스팅 라이선스 결합.
+- **[Nominatim 대안](/compare/nominatim)** — PostgreSQL 전 세계 리소스 사용량, 비정형 주소 처리 및 즉시 교체 `@mailwoman/nominatim` 호환성.
+- **[Pelias 및 libpostal 대안](/compare/pelias-and-libpostal)** — 6개 컨테이너 Elasticsearch 스택 vs. 단일 SQLite 프로세스, 브라우저 파싱 및 즉시 교체 `@mailwoman/libpostal`.
+- **[libpostal 대안](/compare/libpostal)** — 2–4 GB 네이티브 C 파서 사이드카 vs. Node.js 및 WebAssembly용 Mailwoman 22 MB 글로벌 바이트-스템 모델.
+- **[Photon 지오코더 대안](/compare/photon)** — 로컬 속도, 메모리, 글로벌 국가 주소 대장 커버리지 및 즉시 교체 `@mailwoman/photon`.
+- **[MapTiler Geocoding 대안](/compare/maptiler)** — MapTiler 또는 Protomaps 벡터 타일과 Mailwoman 로컬 파서 및 공개 정액 자체 호스팅 라이선스 결합.
+- **[open-geocode 대안](/compare/open-geocode)** — 21.8 MiB 브라우저/Worker WASM 파싱 및 ODbL 비포함 기본 대장 vs. 서버 전용 Rust Pack 바이너리.
+- **[Airmail 지오코더 대안](/compare/airmail)** — 이식 가능한 64 KiB HTTP/R2 범위 읽기 및 신경망 파싱 vs. Linux 전용 `userfaultfd` S3 페이징.
 
 <CompareCTA
 	heading="1 GB 미만의 RAM으로 전 세계 지오코딩을 배포하세요"

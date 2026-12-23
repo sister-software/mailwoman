@@ -1,0 +1,249 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: بديل Precisely Geo Addressing — Mailwoman
+description: قارن Mailwoman مع Precisely Geo Addressing وSpectrum وPreciselyID من حيث التحليل في المتصفح وEdge وفصل ODbL والترتيب المُعايَر والتسعير.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Precisely"
+	title="بديل Precisely Geo Addressing"
+	subtitle="تضع Precisely معيار المؤسسات لاعتماد الجهات البريدية (USPS CASS/DPV وSERP وAMAS وPAF)، وإثراء العقارات عبر PreciselyID، وخطوط معالجة Spectrum. وتضيف الفرق Mailwoman أو تختارها للحصول على محلل عصبي للمتصفح وWorker بحجم 21.8 MiB، وإجراءات FIX/CONFIRM/ABSTAIN الصريحة، وطبقات افتراضية خالية من ODbL، وترخيص ثابت مُعلَن."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "راجع القدرات ↓", to: "#compare", variant: "secondary" },
+		{ label: "ابدأ مجانًا بموجب AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "حجم المحلل",
+			competitorLabel: "Precisely Spectrum / SDK",
+			competitorValue: "خادم / عنقود JVM",
+			mailwomanValue: "21.8 MiB WASM",
+		},
+		{
+			label: "الشهادات البريدية",
+			competitorLabel: "Precisely",
+			competitorValue: "CASS · SERP · AMAS · PAF",
+			mailwomanValue: "ليس CASS/PAF",
+		},
+		{
+			label: "الترخيص المُعلَن",
+			competitorLabel: "Precisely",
+			competitorValue: "عرض سعر للمؤسسات",
+			mailwomanValue: "AGPL / $250/شهريًا",
+		},
+		{
+			label: "المتصفح وWorker بسعة 128 MiB",
+			competitorLabel: "Precisely",
+			competitorValue: "API عن بُعد / خادم",
+			mailwomanValue: "يعمل داخل العملية",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "cost", label: "مقارنة الترخيص" },
+		{ id: "why-switch", label: "أين تناسب Mailwoman" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Precisely Geo Addressing"
+	competitorPoints={[
+		"تحتاج إلى اعتماد رسمي من الجهات البريدية عبر USPS CASS/DPV أو Canada Post SERP أو Australia Post AMAS أو Royal Mail PAF للمراسلات المنظَّمة وخصومات البريد.",
+		"تعتمد سير عمل التأمين أو الاتصالات أو المخاطر لديك على مفاتيح المواقع الدائمة PreciselyID وكتالوجات الإثراء المملوكة لشركة Precisely للعقارات والقطع والحدود والبيانات الديموغرافية.",
+		"تشغّل بالفعل خطوط معالجة Precisely Spectrum Technology Platform أو Geo Addressing SDK عبر Spark أو Snowflake أو Databricks بموجب عقد مؤسسي.",
+	]}
+	mailwomanPoints={[
+		"تحتاج إلى محلل عصبي int8 بحجم 21.8 MiB يعمل مباشرةً في علامات تبويب المتصفح وCloudflare Workers بسعة 128 MiB وخدمات Node.js دون JVM أو بصمة خوادم مؤسسية.",
+		"تتضمن تدفقات الإدخال لديك أسماء متاجر غير منسّقة أو أرقام وحدات متقدمة أو نصوصًا غير لاتينية أو ملاحظات ليست عناوين، وتحتاج إلى ترتيب GBDT مُعايَر وإجراءات `FIX` أو `CONFIRM` أو `ABSTAIN` صريحة.",
+		"يتطلب فريقك القانوني فصلًا صارمًا بين السجلات الوطنية المتساهلة وبيانات OpenStreetMap ODbL (`allowOSMStandardization: false` افتراضيًا).",
+		"تريد ترخيصًا ثابتًا مُعلَنًا ($250/شهريًا للفرق المؤهَّلة، واتفاقيات Enterprise لما فوق ذلك، أو AGPL) إلى جانب أدوات TypeScript الأصلية وCLI وMCP.",
+	]}
+/>
+
+## أوجه المقارنة {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Precisely"
+	caption="مقارنة Precisely Geo Addressing مع Mailwoman"
+	groups={[
+		{
+			title: "الاعتماد البريدي والإثراء",
+			rows: [
+				{
+					topic: "شهادات الجهات البريدية",
+					competitor: {
+						value: "✓ CASS وDPV وSERP وAMAS وPAF",
+						detail:
+							"توفّر مجموعات بيانات مرجعية بريدية معتمدة عبر أكثر من 240 دولة وإقليمًا لضمان قابلية تسليم البريد الفعلي.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ ليست مزوّد اعتماد بريدي",
+						detail:
+							"تجري التحليل العصبي وفحص بنية الرمز البريدي والترميز الجغرافي المحلي على السجلات المفتوحة بدلًا من اعتماد صناديق البريد عبر CASS أو PAF.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "معرّف الموقع الدائم والإثراء",
+					competitor: {
+						value: "✓ PreciselyID وكتالوج الإثراء",
+						detail: "تربط العناوين بحدود القطع المملوكة وبصمات المباني ومخاطر الكوارث ومجموعات البيانات الديموغرافية.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "سجلات مفتوحة + طبقات BYOD خاصة",
+						detail:
+							"تحلّ 26 سجلًا وطنيًا متساهلًا للعناوين (بما في ذلك المعرّفات الرسمية مثل UPRN عبر BYOD OS AddressBase) وجداول SQLite مخصصة.",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+		{
+			title: "بيئة التشغيل والتحليل والمعايرة",
+			rows: [
+				{
+					topic: "النشر في المتصفح وEdge",
+					competitor: {
+						value: "SDK للخادم / Geo Addressing API مُستضاف",
+						detail:
+							"يستهدف Spectrum وGeo Addressing SDK خوادم المؤسسات وJVM وعناقيد البيانات الضخمة بدلًا من علامات تبويب المتصفح أو عزلات Edge.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ نواة WASM int8 بحجم 21.8 MiB",
+						detail:
+							"تشغّل المحلل العصبي `model.mwn1` داخل المتصفحات وCloudflare Workers بسعة 128 MiB وNode.js بذاكرة خطية ثابتة قدرها 25.31 MiB.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "الإدخالات غير المنسّقة وإجراءات القرار",
+					competitor: {
+						value: "رموز المطابقة وقواعد التوحيد",
+						detail:
+							"تعيد رموز المطابقة والموقع الخاصة بـ Spectrum المصممة لمطابقة الملفات المرجعية وقواعد ETL المؤسسية.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ GBDT مُعايَر + FIX/CONFIRM/ABSTAIN",
+						detail:
+							"تجمع بين التحليل العصبي متعدد اللغات، والامتناع بنسبة 90.50% عن النصوص غير العنوانية، والترتيب المُعايَر للمرشحين، وإجراءات `FIX` و`CONFIRM` و`ABSTAIN` الصريحة.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "ترخيص البيانات والتسعير وتجربة المطورين",
+			rows: [
+				{
+					topic: "فصل ODbL عن البيانات المتساهلة",
+					competitor: {
+						value: "حزم بيانات تجارية مملوكة",
+						detail: "تُرخَّص حسب الدولة ومجموعة البيانات بموجب اتفاقيات بيانات Precisely التجارية.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ طبقات منفصلة · OSM اختياري",
+						detail:
+							"تحفظ 26 سجلًا وطنيًا متساهلًا منفصلةً عن طبقات OpenStreetMap الاختيارية، مع `allowOSMStandardization: false` افتراضيًا و`MAILWOMAN_DATA_POLICY=no-share-alike`.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "التسعير وواجهة المطورين",
+					competitor: {
+						value: "عرض سعر للمؤسسات · Spectrum / Java SDK",
+						detail: "تُباع عبر عقود مؤسسية سنوية تُحدَّد حسب حزم الدول وحجم الطلبات ومستوى النشر.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ تسعير ثابت مُعلَن · npm / CLI / MCP",
+						detail:
+							"مجانية بموجب AGPL أو $250/شهريًا ($2,400/سنويًا) للفرق المؤهَّلة، مع اتفاقيات Enterprise لما فوق ذلك، وTypeScript SDK وCLI و`@mailwoman/mcp`.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## سياق الترخيص المؤسسي والتكلفة {/* #cost */}
+
+تُحدَّد أسعار Precisely Geo Addressing وSpectrum عبر عقود مؤسسية بدلًا من شرائح قائمة ذاتية الخدمة. تقارن الحاسبة أدناه واجهات API المُعلَنة للتحقق بالاستعلام مقابل الترخيص التجاري الثابت لـ Mailwoman حتى تتمكن من قياس أعباء التحليل والترميز الجغرافي والتصفية المسبقة.
+
+<PricingCalculator providerIDs={["loqate-capture", "google-address-validation", "lob-verification"]} compact />
+
+<AddressDiff
+	heading="كيف تمنع Mailwoman الكتابة الفوقية الصامتة على الإدخالات الغامضة؟"
+	intro="عندما يمزج نص الإدخال اسم متجر أو خطأً إملائيًا أو رقم شقة غير مُتحقَّق منه، يحتاج خط المعالجة لديك إلى معرفة متى يصحّح تلقائيًا أو يطلب المراجعة أو يمتنع:"
+	input="Joe's Coffee 350 5th Ave Apt 99Z NY 10118"
+	competitorName="Precisely Geo Addressing"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 99Z" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="API عن بُعد أو مهمة عنقود Spectrum"
+	competitorMeta="تقيّم الإدخال مقابل حزم مرجعية بريدية مُرخَّصة على خادم Spectrum أو نقطة نهاية سحابية وتعيد رموز المطابقة والموقع من Precisely."
+	mailwomanOutcome="تم التحليل في 21.8 MiB WASM · الإجراء: CONFIRM"
+	mailwomanMeta="تفصل اسم المتجر والوحدة غير المُتحقَّق منها محليًا في المتصفح أو Worker، وتحلّ المبنى الأساسي دون اختلاق مطابقة للوحدة، وتُصدِر `CONFIRM` مع مصدر البيانات الكامل."
+/>
+
+## أين تُكمِّل Mailwoman عمل Precisely — أو تحلّ محلها {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "شغّل التحليل في المتصفح وEdge قبل الوصول إلى عنقود المؤسسات",
+			body: "يعمل نموذج Mailwoman العصبي int8 بحجم 21.8 MiB داخل WebAssembly في المتصفح وCloudflare Workers بسعة 128 MiB دون أي رحلات إلى الخادم. حلّل النماذج، وافصل أسماء الأماكن والوحدات، وامتنع عن 90.50% من النصوص غير العنوانية محليًا — إما للاستغناء عن استدعاء الخادم كليًا أو لتنظيف الإدخالات قبل Spectrum.",
+		},
+		{
+			title: "معايرة صريحة لإجراءات FIX وCONFIRM وABSTAIN",
+			body: "تقرن Mailwoman محللها العصبي بترتيب GBDT مُعايَر للمرشحين وقرار `standardized.action` صريح (`FIX` أو `CONFIRM` أو `ABSTAIN`). لا تؤكّد مطابقات المبنى الأساسي الوحدات المفقودة بصمت، وتُظهِر الإدخالات الغامضة اقتراحات مرتّبة للمراجعة.",
+		},
+		{
+			title: "حد صارم خالٍ من ODbL ومتساهل افتراضيًا",
+			body: "تبقى السجلات الوطنية في قواعد بيانات SQLite منفصلة للقراءة فقط عن طبقات OpenStreetMap الاختيارية. تكون القيمة الافتراضية لـ `allowOSMStandardization` هي `false`، ويحظر `MAILWOMAN_DATA_POLICY=no-share-alike` طبقات ODbL عند التشغيل حتى تبقى قواعد البيانات الرئيسية المملوكة نظيفة.",
+		},
+		{
+			title: "ترخيص شفاف وتجربة تطوير موجَّهة لـ TypeScript",
+			body: "ثبّت الحزمة عبر `npm install mailwoman`، وشغّل المهام الدفعية من CLI، أو اربط وكلاء الذكاء الاصطناعي عبر `@mailwoman/mcp`. تحصل الفرق المؤهَّلة على ترخيص تجاري بسعر ثابت قدره $250/شهريًا، بينما تدعم اتفاقيات Enterprise المؤسسات الأكبر وشراكات OEM.",
+		},
+	]}
+/>
+
+راجع [Precisely Geo Addressing](https://www.precisely.com/product/precisely-location-intelligence/geo-addressing) و[البيانات والترخيص في Mailwoman](/product/data-and-licensing).
+
+<CompareCTA
+	heading="أضف التحليل العصبي المحلي والترميز الجغرافي الخالي من ODbL إلى منظومتك"
+	lead="انشر Mailwoman في المتصفحات أو Cloudflare Workers أو شبكات VPC الخاصة بموجب AGPL أو التسعير التجاري الثابت المُعلَن أو اتفاقية Enterprise."
+	links={[
+		{ label: "مصادر البيانات والوضع المتساهل", to: "/product/data-and-licensing" },
+		{ label: "الأمان وسيادة البيانات", to: "/features/security-and-sovereignty" },
+		{ label: "نظرة عامة على واجهات API للتحقق من العناوين", to: "/compare/address-validation-apis" },
+	]}
+/>

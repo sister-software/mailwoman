@@ -1,0 +1,224 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Lob Address Verification 대안 — Mailwoman
+description: 1,000건당 $10 미국 정가, 글로벌 파싱, 루프톱 지오코딩, 로컬 프라이버시 및 USPS DPV 경계 측면에서 Mailwoman과 Lob Address Verification을 비교합니다.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Lob"
+	title="Lob Address Verification 대안"
+	subtitle="Lob Address Verification은 미국 우편물에 USPS DPV 배송 가능성 확인이 필요할 때 Lob의 다이렉트 메일 인쇄·발송 API와 깔끔하게 연계됩니다. 반면 폼 파싱, CRM 중복 제거, 국제 레코드 또는 루프톱 지오코딩에서 1,000건당 $10 정가 호출 비용이 누적될 때 팀들은 Mailwoman을 선택하거나 Lob 앞단에 Mailwoman을 실행합니다."
+	actions={[
+		{ label: "상용 라이선스 구매", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Lob 절감액 계산하기 ↓", to: "#cost", variant: "secondary" },
+		{ label: "AGPL로 무료 시작", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "월 100만 건 미국 정가 호출",
+			competitorLabel: "Lob US Growth",
+			competitorValue: "월 $10,000",
+			mailwomanValue: "월 $250",
+		},
+		{
+			label: "USPS DPV 배송 가능성",
+			competitorLabel: "Lob",
+			competitorValue: "인증 USPS DPV",
+			mailwomanValue: "CASS/DPV 미지원",
+		},
+		{
+			label: "파서 지역 커버리지",
+			competitorLabel: "Lob 미국 정가",
+			competitorValue: "미국 중심 · 국제 추가 과금",
+			mailwomanValue: "215개 이상 지역 포함",
+		},
+		{
+			label: "고객 PII 상주 위치",
+			competitorLabel: "Lob",
+			competitorValue: "클라우드 SaaS API",
+			mailwomanValue: "자체 VPC / 브라우저",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "상세 비교" },
+		{ id: "cost", label: "비용 계산기" },
+		{ id: "why-switch", label: "전환하는 이유" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Lob Address Verification"
+	competitorPoints={[
+		"Lob Print & Mail을 통해 실물 우편을 발송하며 인쇄 전에 USPS CASS/DPV 배송 가능성 확인, 공실 플래그 또는 우편 배달 경로 코드가 필요합니다.",
+		"월간 미국 검증 물량이 적고 다이렉트 메일 워크플로에 직접 연결되는 관리형 SaaS 엔드포인트를 원합니다.",
+		"호실이 비어 있는지 또는 우편을 수령할 수 있는지 등 USPS 우편함 실재 여부 검증이 구체적으로 필요합니다.",
+	]}
+	mailwomanPoints={[
+		"한 줄 폼 파싱, CRM 테이블 정제, 중복 제거 또는 루프톱 좌표 부착만을 위해 1,000건당 약 $10의 미국 검증 정가를 지불하고 있습니다.",
+		"Node.js, 128 MiB Cloudflare Workers 또는 브라우저 WebAssembly 내부에서 라틴 및 CJK 문자를 포함한 215개 이상 지역의 다국어 파싱이 필요합니다.",
+		"최종 인쇄 대상 주소에 Lob DPV를 호출하기 전에 로컬에서 사전 필터링, 중복 제거 및 비주소 노이즈 거부(90.50% 기권)를 수행하고 싶습니다.",
+		"컴플라이언스나 데이터 주권 규정으로 인해 고객 이름과 주소를 자체 VPC 또는 에어갭 환경 내부에 유지해야 합니다.",
+	]}
+/>
+
+## 상세 비교 {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Lob"
+	caption="Lob Address Verification vs Mailwoman 비교"
+	groups={[
+		{
+			title: "가격 및 지역 범위",
+			rows: [
+				{
+					topic: "공개 정가",
+					competitor: {
+						value: "약 $10/1K (US Growth 정가)",
+						detail:
+							"US Address Verification 정가는 1,000건당 약 $10(100만 건 기준 월 $10,000)입니다. 대량 사용 및 국제 검증은 별도 등급이나 견적이 적용됩니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "무료(AGPL) 또는 월 $250 정액",
+						detail:
+							"자격 충족 팀은 사용량과 무관하게 정액 라이선스(연간 결제 시 연 $2,400)이며, 그 이상은 Enterprise 계약을 제공합니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "글로벌 파싱 및 지오코딩",
+					competitor: {
+						value: "미국 다이렉트 메일 중심",
+						detail: "USPS 우편 배달을 중심으로 구축되었으며 국제 검증은 별도로 과금됩니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 215개 이상 지역 및 26개 국가 대장",
+						detail:
+							"단일 21.8 MiB 글로벌 신경망 파서와 26개 허용적 국가 주소 대장, 선택적 OpenStreetMap 및 BYOD SQLite 레이어를 제공합니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "인증, 런타임 및 프라이버시",
+			rows: [
+				{
+					topic: "USPS CASS / DPV",
+					competitor: {
+						value: "✓ 인증 USPS DPV",
+						detail: "실물 우편을 위해 활성 USPS 배송 지점, 공실 플래그 및 배송 가능 상태를 확인합니다.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ CASS/DPV 검증기 아님",
+						detail:
+							"USPS 우편함 인증 대신 구조적 파싱, 우편번호 구문 검사, 중복 제거 및 로컬 루프톱 지오코딩을 처리합니다.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "클라이언트 측 및 VPC 실행",
+					competitor: {
+						value: "클라우드 SaaS API 전용",
+						detail: "모든 조회에서 고객 주소 문자열이 네트워크를 통해 Lob 호스팅 API로 전송됩니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 브라우저 WASM, Node.js 및 에어갭",
+						detail: "외부 텔레메트리나 PII 유출 없이 브라우저 탭이나 비공개 컨테이너 내부에서 로컬 파싱합니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "비정형 입력 및 기권 처리",
+					competitor: {
+						value: "모든 API 호출 과금",
+						detail: "반복된 ETL 실행, 오타 및 비주소 메모도 유료 검증 조회를 소진합니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 90.50% 비주소 기권",
+						detail:
+							"후속 우편 API 호출 전에 비주소 메모를 오프라인에서 걸러내고 명시적 `FIX`, `CONFIRM`, `ABSTAIN` 액션을 출력합니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 대화형 비용 비교 {/* #cost */}
+
+Lob의 공개 US Address Verification 정가(약 `$10/1K`, `2026-12-14` 기준)를 Smarty US Verification 및 Google Address Validation Pro와 함께 Mailwoman 정액 라이선스와 비교해 보세요.
+
+<PricingCalculator
+	providerIDs={["lob-verification", "smarty-us-verification", "google-address-validation"]}
+	defaultRequests={100000}
+	compact
+/>
+
+<AddressDiff
+	heading="Mailwoman은 결제 및 CRM 파이프라인에서 Lob DPV 지출을 어떻게 줄이나요?"
+	intro="고객이 우편 주소 대신 배송 메모를 입력하거나 변경 없는 폼을 다시 제출해도 원격 검증기는 호출 비용을 청구합니다."
+	input="please leave package with front desk"
+	competitorName="Lob"
+	chips={[]}
+	competitorOutcome="과금되는 원격 검증 시도"
+	competitorMeta="원시 문자열을 HTTPS로 Lob 클라우드 API에 전송하고 배송 불가 입력임을 보고하기 위해 유료 미국 검증 호출 1건을 소진합니다."
+	mailwomanOutcome="non_address로 로컬 기권 ($0)"
+	mailwomanMeta="21.8 MiB WebAssembly 또는 Node.js에서 비주소 텍스트를 오프라인 거부하므로 구조가 완전하고 중복 제거된 주소만 후속 USPS DPV 검사에 도달합니다."
+/>
+
+## 팀들이 Lob에서 전환하거나 Lob 앞단에 Mailwoman을 두는 이유 {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "파싱, 중복 제거 및 지오코딩에 로컬 정액 요금 적용",
+			body: "약 $10/1K 정가 기준 100만 건의 CRM 또는 분석 행을 검증하면 월 $10,000가 듭니다. Mailwoman은 월 $250 정액으로 무제한 레코드를 로컬에서 파싱, 정규화, 중복 제거 및 지오코딩합니다.",
+		},
+		{
+			title: "Lob Print & Mail 앞단에 로컬 사전 정제 배치",
+			body: "USPS DPV 확인이 꼭 필요한 실물 우편물에는 Lob을 유지하고, 앞단에 Mailwoman을 두어 한 줄 주소 분리, 중복 제거 및 90.50% 비주소 노이즈 기권을 로컬에서 처리하세요.",
+		},
+		{
+			title: "단일 21.8 MiB 파서로 215개 이상 지역 지원",
+			body: "미국 중심 우편 검증을 넘어 라틴·CJK 문자 국제 주소, 26개 오픈 국가 주소 대장 및 비공개 BYOD SQLite 테이블을 하나의 라이선스로 포괄할 수 있습니다.",
+		},
+		{
+			title: "고객 PII를 자체 인프라 내부에 유지",
+			body: "브라우저 WebAssembly 또는 자체 VPC 내부에서 파싱을 실행해 실제 실물 우편을 발송하기 전까지 환자, 금융 및 고객 기록이 네트워크 외부로 나가지 않도록 유지합니다.",
+		},
+	]}
+/>
+
+[Lob 가격 정책](https://www.lob.com/pricing)을 함께 확인하세요.
+
+<CompareCTA
+	heading="정액 비용으로 로컬 파싱, 중복 제거 및 지오코딩을 실행하세요"
+	lead="후속 USPS DPV 조회가 필요한지 판단하기 전에 Node.js, 브라우저 WebAssembly 또는 에어갭 컨테이너에서 Mailwoman을 실행하세요."
+	links={[
+		{ label: "모든 주소 검증 API 비교", to: "/compare/address-validation-apis" },
+		{ label: "Loqate 대안", to: "/compare/loqate" },
+		{ label: "전체 가격 계산기", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>
