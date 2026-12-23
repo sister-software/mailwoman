@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { AddressTree } from "@mailwoman/core/decoder"
-import type { GeocodeResult } from "@mailwoman/core/geocode"
+import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
+import { GeocodeResultSchema, type GeocodeResult } from "@mailwoman/core/geocode"
 import { repoRootPath } from "@mailwoman/core/paths"
-import type { AddressPointRecord, Resolver } from "@mailwoman/core/resolver"
+import { ScopeStrength, type AddressPointRecord, type Resolver } from "@mailwoman/core/resolver"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { trainGBT } from "@mailwoman/match/gbt"
 import {
@@ -480,7 +480,7 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 		expect(bundled.outputFiles[0]?.contents.byteLength ?? 0).toBeGreaterThan(0)
 	})
 
-	it("keeps exactPathShortCircuited false when a multi-pass geocode retry runs a non-exact pass before an exact pass", async () => {
+	it("defers learned routing until the winning deterministic pass so a discarded coarse first pass executes zero learned calls", async () => {
 		const classifier: GeocodeClassifier = {
 			parse: async (text) => {
 				if (text.startsWith("130Baird")) {
@@ -643,6 +643,8 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 		const blobSpy = vi.fn(async () => null)
 		const telemetry = createLearnedRoutingTelemetry()
 
+		let resolvedTree: AddressTree | null = null
+
 		const geocoded = await geocodeAddress("130Baird Street, Redmond, WA 98052", {
 			classifier,
 			resolver,
@@ -655,15 +657,290 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 				loadScopeBlob: blobSpy,
 			},
 			learnedRoutingTelemetry: telemetry,
+			onResolvedTree: (tree) => {
+				resolvedTree = tree
+			},
 		})
 
 		expect(geocoded.input_rewrite?.kind).toBe("glued_house_number")
 		expect(geocoded.resolution_tier).toBe("address_point")
-		expect(telemetry.gbdtRankerCalls).toBe(1)
-		expect(telemetry.spanEmbedCalls).toBe(1)
-		expect(blobSpy).toHaveBeenCalledTimes(1)
+		expect(resolvedTree).not.toBeNull()
+		expect(isExactDeterministicMatch(geocoded, resolvedTree!)).toBe(true)
+		expect(telemetry.gbdtRankerCalls).toBe(0)
+		expect(telemetry.spanEmbedCalls).toBe(0)
+		expect(blobSpy).not.toHaveBeenCalled()
 		expect(telemetry.rabitqBlobReads).toBe(0)
+		expect(telemetry.exactPathShortCircuited).toBe(true)
+		expect("resolvedTree" in geocoded).toBe(false)
+		expect(() => GeocodeResultSchema.parse(geocoded)).not.toThrow()
+	})
+
+	it("exposes winning resolved metadata via onResolvedTree and runs zero learned calls across inferred-scope retry on exact foreign matches", async () => {
+		const raw = "18 Rue des Papillons, 98859 Koné"
+
+		const parsedTree: AddressTree = {
+			raw,
+			roots: [
+				{ tag: "house_number", value: "18", start: 0, end: 2, confidence: 0.99, children: [] },
+				{ tag: "street", value: "des Papillons", start: 7, end: 20, confidence: 0.99, children: [] },
+				{ tag: "postcode", value: "98859", start: 22, end: 27, confidence: 0.99, children: [] },
+				{ tag: "locality", value: "Koné", start: 28, end: 32, confidence: 0.99, children: [] },
+			],
+		}
+
+		const classifier: GeocodeClassifier = {
+			parse: async () => parsedTree,
+		}
+
+		const resolver: Resolver = {
+			artifactCoverage: null,
+			resolveTree: async (tree, opts) => {
+				// First pass under inferred US scope misses in US.
+				// The unscoped retry resolves an exact NC rooftop match.
+				if (opts?.defaultCountry?.country === "US") {
+					return { raw: tree.raw, roots: tree.roots.map((root) => ({ ...root })) }
+				}
+
+				return {
+					raw: tree.raw,
+					roots: tree.roots.map((root) => {
+						if (root.tag === "street") {
+							return {
+								...root,
+								lat: -21.0595,
+								lon: 164.8658,
+								metadata: {
+									resolution_tier: "address_point",
+									address_point: {
+										lat: -21.0595,
+										lon: 164.8658,
+										source: "ban:etalab",
+										release: "2026-12-21",
+										street_match: "written",
+										number_match: "written",
+										postcode_match: "exact",
+									},
+								},
+							}
+						}
+
+						if (root.tag === "locality") {
+							return {
+								...root,
+								lat: -21.0595,
+								lon: 164.8658,
+								placeID: "wof:101850001",
+								metadata: {
+									resolver_name: "Koné",
+									resolver_country: "NC",
+									resolver_exact_match: true,
+								},
+							}
+						}
+
+						return root
+					}),
+				}
+			},
+		}
+
+		const embedSpy = vi.fn(async () => new Float32Array(16))
+		const blobSpy = vi.fn(async () => null)
+		const telemetry = createLearnedRoutingTelemetry()
+		let capturedResolvedTree: AddressTree | null = null
+
+		const result = await geocodeAddress(raw, {
+			classifier,
+			resolver,
+			placeCountry: "none",
+			parsedTree,
+			defaultCountry: { country: "US", source: "inferred", strength: ScopeStrength.Hard },
+			learnedRanker: true,
+			neuralSpanRetrieval: true,
+			learnedRankerArtifact: makeRankerArtifact(),
+			spanEmbedRetriever: { embedSpan: embedSpy, loadScopeBlob: blobSpy },
+			learnedRoutingTelemetry: telemetry,
+			onResolvedTree: (tree) => {
+				capturedResolvedTree = tree
+			},
+		})
+
+		expect(result.resolution_tier).toBe("address_point")
+		expect(result.countryCode).toBe("NC")
+		expect(capturedResolvedTree).not.toBeNull()
+		expect(capturedResolvedTree).not.toBe(parsedTree)
+
+		const parsedHasMeta = [...walkNodes(parsedTree.roots)].some(
+			(node) => node.metadata?.["address_point"] != null || node.metadata?.["resolver_exact_match"] != null
+		)
+
+		const resolvedHasMeta = [...walkNodes(capturedResolvedTree!.roots)].some(
+			(node) => node.metadata?.["address_point"] != null
+		)
+
+		const resolvedHasExactFlag = [...walkNodes(capturedResolvedTree!.roots)].some(
+			(node) => node.metadata?.["resolver_exact_match"] === true
+		)
+
+		expect(parsedHasMeta).toBe(false)
+		expect(resolvedHasMeta).toBe(true)
+		expect(resolvedHasExactFlag).toBe(true)
+		expect(isExactDeterministicMatch(result, capturedResolvedTree!)).toBe(true)
+		expect(telemetry.exactPathShortCircuited).toBe(true)
+		expect(telemetry.gbdtRankerCalls).toBe(0)
+		expect(telemetry.spanEmbedCalls).toBe(0)
+		expect(telemetry.rabitqBlobReads).toBe(0)
+		expect(telemetry.detailDBReads).toBe(0)
+		expect(telemetry.constrainedDecodeCalls ?? 0).toBe(0)
+		expect(telemetry.rankerVetoCalls ?? 0).toBe(0)
+		expect(embedSpy).not.toHaveBeenCalled()
+		expect(blobSpy).not.toHaveBeenCalled()
+		expect("resolvedTree" in result).toBe(false)
+	})
+
+	it("preserves exact-path short-circuit when deterministic exact admin enrichment emits FIX", async () => {
+		const baseArtifact = makeRankerArtifact()
+
+		// Push no_match logit above every candidate so any unintended veto call would demote FIX to CONFIRM.
+		const abstainArtifact: LearnedCandidateRankerArtifact = {
+			...baseArtifact,
+			model: {
+				base: 0,
+				lr: 1,
+				trees: [{ f: 0, thr: 0.5, lo: { leaf: -3 }, hi: { leaf: 4 } }],
+			},
+		}
+
+		const raw = "Colonia Paulina"
+
+		const exactAdminTree: AddressTree = {
+			raw,
+			roots: [
+				{
+					tag: "locality",
+					value: "Colonia Paulina",
+					start: 0,
+					end: raw.length,
+					confidence: 0.99,
+					lat: 18.211,
+					lon: -66.59,
+					placeID: "wof:1260215219",
+					children: [],
+					metadata: {
+						resolver_name: "Colonia Paulina",
+						resolver_country: "PR",
+						resolver_exact_match: true,
+					},
+				},
+			],
+		}
+
+		const result = extractGeocodeResult(raw, exactAdminTree)
+		const telemetry = createLearnedRoutingTelemetry()
+
+		expect(isExactDeterministicMatch(result, exactAdminTree)).toBe(true)
+
+		await finalizeLearned(
+			result,
+			exactAdminTree,
+			{
+				learnedRanker: true,
+				neuralSpanRetrieval: false,
+				corruptionHeadRouting: false,
+				allowOSMStandardization: false,
+			},
+			{
+				includeStandardized: true,
+				learnedRankerArtifact: abstainArtifact,
+				learnedRoutingTelemetry: telemetry,
+			}
+		)
+
+		expect(result.standardized?.action).toBe("FIX")
+		expect(result.standardized?.corrections.every((corr) => corr.kind === "enrichment")).toBe(true)
+		expect(telemetry.exactPathShortCircuited).toBe(true)
+		expect(telemetry.gbdtRankerCalls).toBe(0)
+		expect(telemetry.constrainedDecodeCalls ?? 0).toBe(0)
+		expect(telemetry.rankerVetoCalls ?? 0).toBe(0)
+		expect(telemetry.rankerVetoed).toBe(false)
+	})
+
+	it("agrees with finalizeLearned on non-exact resolved metadata that the unresolved parsed tree lacks", async () => {
+		const raw = "Redmund, WA"
+
+		const parsedTree: AddressTree = {
+			raw,
+			roots: [
+				{ tag: "locality", value: "Redmund", start: 0, end: 7, confidence: 0.98, children: [] },
+				{ tag: "region", value: "WA", start: 9, end: 11, confidence: 0.99, children: [] },
+			],
+		}
+
+		const resolvedTree: AddressTree = {
+			raw,
+			roots: [
+				{
+					tag: "locality",
+					value: "Redmund",
+					start: 0,
+					end: 7,
+					confidence: 0.98,
+					lat: 47.674,
+					lon: -122.1215,
+					placeID: "wof:101729803",
+					children: [],
+					metadata: {
+						resolver_name: "Redmond",
+						resolver_country: "US",
+						resolver_exact_match: false,
+						resolver_fuzzy_match: true,
+					},
+				},
+				{
+					tag: "region",
+					value: "WA",
+					start: 9,
+					end: 11,
+					confidence: 0.99,
+					lat: 47.4,
+					lon: -120.5,
+					placeID: "wof:85688623",
+					children: [],
+					metadata: { resolver_name: "Washington", resolver_country: "US", resolver_exact_match: true },
+				},
+			],
+		}
+
+		const result = extractGeocodeResult(raw, resolvedTree)
+
+		// The unresolved parsed tree omits fuzzy resolver metadata and would falsely classify as exact.
+		expect(isExactDeterministicMatch(result, parsedTree)).toBe(true)
+		expect(isExactDeterministicMatch(result, resolvedTree)).toBe(false)
+
+		const embedSpy = vi.fn(async () => new Float32Array(16))
+		const blobSpy = vi.fn(async () => null)
+		const telemetry = createLearnedRoutingTelemetry()
+
+		await finalizeLearned(
+			result,
+			resolvedTree,
+			{
+				learnedRanker: true,
+				neuralSpanRetrieval: true,
+				corruptionHeadRouting: false,
+				allowOSMStandardization: false,
+			},
+			{
+				includeStandardized: true,
+				learnedRankerArtifact: makeRankerArtifact(),
+				spanEmbedRetriever: { embedSpan: embedSpy, loadScopeBlob: blobSpy },
+				learnedRoutingTelemetry: telemetry,
+			}
+		)
+
 		expect(telemetry.exactPathShortCircuited).toBe(false)
+		expect(telemetry.spanEmbedCalls).toBe(1)
+		expect(telemetry.gbdtRankerCalls).toBe(1)
 	})
 
 	it("keeps exactPathShortCircuited false across direct shared-telemetry calls in either pass order", async () => {

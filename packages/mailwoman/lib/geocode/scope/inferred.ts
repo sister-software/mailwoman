@@ -15,9 +15,15 @@ import { addressSystemKey, layoutForCountry } from "@mailwoman/codex/address/lay
 import type { AddressTree } from "@mailwoman/core/decoder"
 import { collectNodes, decodeAsJSON, firstNodeWhere, loneValueNode, walkNodes } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
-import { isBareLocalityTree, isBarePostcodeTree } from "@mailwoman/core/pipeline"
+import {
+	COARSE_PLACER_ANCHOR_WEIGHT,
+	hardCountryFor,
+	isBareLocalityTree,
+	isBarePostcodeTree,
+} from "@mailwoman/core/pipeline"
 import {
 	type DefaultCountry,
+	hardCountryOf,
 	RESOLVE_SWITCH_DEFAULTS,
 	type ResolveOpts,
 	type Resolver,
@@ -25,9 +31,10 @@ import {
 	ScopeStrength,
 } from "@mailwoman/core/resolver"
 import { LOCALE_COUNTRIES } from "@mailwoman/neural/labels"
-import { countriesFromPostcodeFormat } from "@mailwoman/postcode/postcode-format"
+import { countriesFromPostcodeFormat, countryFromPostcodeFormat } from "@mailwoman/postcode/postcode-format"
 import { type CapitalLevelFn, promoteScopedCountry } from "@mailwoman/resolver/toponym-prior"
 
+import type { PlaceCountryFn } from "#default/placer"
 import { treePostcodeValue } from "#geocode/tree-reads"
 
 /**
@@ -529,4 +536,74 @@ export function applyCountryEvidence(
 		...(deps.fuzzyCountryScope ? { fuzzyCountryScope: deps.fuzzyCountryScope } : {}),
 		...(deps.capitalLevel ? { capitalLevel: deps.capitalLevel } : {}),
 	})
+}
+
+/**
+ * Applies postcode-format and coarse-placer country anchors to `opts`.
+ *
+ * Returns the placed country and street-placer country reused by tier selection.
+ */
+export async function applyCountryAnchors(
+	opts: ResolveOpts,
+	tree: AddressTree,
+	parseInput: string,
+	deps: {
+		readonly placeCountry: PlaceCountryFn | null
+		readonly findPlace?: Resolver["findPlace"]
+		readonly hardCountrySafelist: ReadonlySet<string> | null
+	}
+): Promise<{ placedCountry: string | null; streetPlacerCountry: string | null }> {
+	let placedCountry: string | null = null
+	const placerResult = deps.placeCountry ? deps.placeCountry(parseInput) : null
+
+	const streetPlacerCountry =
+		placerResult?.country && placerResult.country !== "OTHER" ? placerResult.country.toLowerCase() : null
+
+	const bareAdmin = isBareLocalityTree(tree) || loneValueNode(tree)?.tag === "region"
+	const hardSetting = { safelist: deps.hardCountrySafelist }
+
+	if (!hardCountryOf(opts.defaultCountry) && !opts.anchorPosterior && !bareAdmin) {
+		const pcCountry = countryFromPostcodeFormat(decodeAsJSON(tree).postcode as string | null)
+
+		if (pcCountry) {
+			placedCountry = pcCountry
+			opts.anchorPosterior = { [pcCountry]: 1 }
+			opts.anchorWeight = COARSE_PLACER_ANCHOR_WEIGHT
+
+			const hardCountry = hardCountryFor({ country: pcCountry, confidence: 1 }, opts, hardSetting)
+
+			if (hardCountry) {
+				opts.hardCountry = hardCountry
+			}
+		}
+	}
+
+	if (
+		deps.placeCountry &&
+		placerResult?.country &&
+		placerResult.country !== "OTHER" &&
+		!opts.anchorPosterior &&
+		!bareAdmin &&
+		!isBarePostcodeTree(tree)
+	) {
+		placedCountry = placerResult.country
+		const dominantDisagrees = await placerDisagreesWithBearer(tree, placerResult.country, deps.findPlace)
+
+		if (!dominantDisagrees) {
+			opts.anchorPosterior = placerResult.posterior ?? { [placerResult.country]: placerResult.confidence }
+			opts.anchorWeight = COARSE_PLACER_ANCHOR_WEIGHT
+		}
+
+		const hardCountry = hardCountryFor(
+			{ country: placerResult.country, confidence: placerResult.confidence },
+			opts,
+			hardSetting
+		)
+
+		if (hardCountry && !dominantDisagrees) {
+			opts.hardCountry = hardCountry
+		}
+	}
+
+	return { placedCountry, streetPlacerCountry }
 }

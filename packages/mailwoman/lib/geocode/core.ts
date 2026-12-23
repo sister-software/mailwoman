@@ -16,11 +16,10 @@
 import type { PostalStandard } from "@mailwoman/codex/address/standardize"
 import { placetypeMapForCountry } from "@mailwoman/codex/labels/placetype-map"
 import type { AddressTree } from "@mailwoman/core/decoder"
-import { decodeAsJSON, loneValueNode, walkNodes } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import type { GeocodeProfile, GeocodeResult } from "@mailwoman/core/geocode"
 import type { ShapeExposureLookup } from "@mailwoman/core/geocode/shape-exposure"
 import {
-	COARSE_PLACER_ANCHOR_WEIGHT,
 	type CaseNormalization,
 	type ClassifierOpts,
 	createRequestContext,
@@ -28,9 +27,6 @@ import {
 	deriveInputMode,
 	type InputMode,
 	type InputModeSelection,
-	hardCountryFor,
-	isBareLocalityTree,
-	isBarePostcodeTree,
 	type QueryKindResult,
 	recordFault,
 	runStage,
@@ -56,7 +52,7 @@ import {
 import type { OutcomeOptions, OutcomeVocabularyLike, ResolveOutcome } from "@mailwoman/core/resolver/outcome"
 import { classifyKindSync } from "@mailwoman/kind-classifier"
 import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
-import { countriesFromPostcodeFormat, countryFromPostcodeFormat } from "@mailwoman/postcode/postcode-format"
+import { countriesFromPostcodeFormat } from "@mailwoman/postcode/postcode-format"
 import { computeQueryShape, type QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 
 import type { PlaceCountryFn } from "#default/placer"
@@ -92,11 +88,11 @@ import {
 	rewriteGluedHouseNumber,
 } from "#geocode/rewrites/glued-house-number"
 import {
+	applyCountryAnchors,
 	applyCountryEvidence,
 	hasNearOnlyStreetTier,
 	inferredScopeYieldsOnMiss,
 	largerNamesakeChecksInCountryStreet,
-	placerDisagreesWithBearer,
 	resolvedStreetInCountry,
 	ScopeWithheldReason,
 } from "#geocode/scope/inferred"
@@ -334,6 +330,12 @@ export interface GeocodeDeps extends LayerDesignationRoutes, Partial<GeocodeSwit
 	 * Defaults to `WORK_BUDGET_NODE_DEFAULT`.
 	 */
 	workBudget?: WorkBudget | WorkBudgetTracker
+	/**
+	 * Receives the winning resolved {@link AddressTree} produced by this geocode request.
+	 *
+	 * Stays internal to the caller and is never serialized into public `GeocodeResult` JSON.
+	 */
+	onResolvedTree?: (tree: AddressTree) => void
 	/**
 	 * Attaches `result.diagnostics.budget_truncated` and `result.diagnostics.work_budget_usage`
 	 * even when the request completed without hitting a budget ceiling.
@@ -584,7 +586,8 @@ export async function geocodeAddress(
 ): Promise<GeocodeResult> {
 	context.signal?.throwIfAborted()
 
-	const suppressedDeps = applyOSMSourceSuppression(deps)
+	const { onResolvedTree, ...rawDepsWithoutTreeHook } = deps
+	const suppressedDeps = applyOSMSourceSuppression(rawDepsWithoutTreeHook)
 	const budget = resolveWorkBudgetTracker(suppressedDeps.workBudget, WORK_BUDGET_NODE_DEFAULT)
 	const budgetedDeps: GeocodeDeps = { ...suppressedDeps, workBudget: budget }
 
@@ -610,6 +613,7 @@ export async function geocodeAddress(
 			}
 
 			attachStandardizedProjection(direct, emptyTree, budgetedDeps)
+			onResolvedTree?.(emptyTree)
 
 			return attachDiag(direct)
 		}
@@ -648,15 +652,31 @@ export async function geocodeAddress(
 			}
 
 			attachStandardizedProjection(abstained, tree, budgetedDeps)
+			onResolvedTree?.(tree)
 
 			return attachDiag(abstained)
 		}
 	}
 
+	const finalizeWinner = async (outcome: ResolvedGeocodeOutcome): Promise<GeocodeResult> => {
+		const finalizeSwitches = geocodeSwitches(outcome.finalizeDeps)
+
+		await finalizeLearned(outcome.result, outcome.resolvedTree, finalizeSwitches, {
+			...outcome.finalizeDeps,
+			budget,
+		})
+
+		onResolvedTree?.(outcome.resolvedTree)
+
+		return attachDiag(outcome.result)
+	}
+
 	const rewritten = rewriteGluedHouseNumber(input)
 
 	if (!rewritten) {
-		return attachDiag(await geocodeAddressResolved(input, withScopedLearnedTelemetry(budgetedDeps), budget, context))
+		const outcome = await geocodeAddressResolved(input, withScopedLearnedTelemetry(budgetedDeps), budget, context)
+
+		return finalizeWinner(outcome)
 	}
 
 	const { parsedTree, resolveTraceSink, ...retryBaseDeps } = withScopedLearnedTelemetry(budgetedDeps)
@@ -673,10 +693,10 @@ export async function geocodeAddress(
 		context
 	)
 
-	if (!isCoarseGeocodeResult(first) || !budget.allowFallbackPass()) {
+	if (!isCoarseGeocodeResult(first.result) || !budget.allowFallbackPass()) {
 		flushTraceRecords(firstTrace, resolveTraceSink)
 
-		return attachDiag(first)
+		return finalizeWinner(first)
 	}
 
 	const retryTrace: Parameters<NonNullable<typeof resolveTraceSink>>[0][] = []
@@ -692,25 +712,33 @@ export async function geocodeAddress(
 		context
 	)
 
-	if (isFinerGeocodeResult(retried, first)) {
+	if (isFinerGeocodeResult(retried.result, first.result)) {
 		flushTraceRecords(retryTrace, resolveTraceSink)
 
-		return attachDiag({
-			...retried,
-			input,
-			input_rewrite: { kind: "glued_house_number", from: input, to: rewritten },
+		return finalizeWinner({
+			result: {
+				...retried.result,
+				input,
+				input_rewrite: { kind: "glued_house_number", from: input, to: rewritten },
+			},
+			resolvedTree: retried.resolvedTree,
+			finalizeDeps: retried.finalizeDeps,
 		})
 	}
 
 	flushTraceRecords(firstTrace, resolveTraceSink)
 
-	return attachDiag(first)
+	return finalizeWinner(first)
 }
 
 interface GeocodePassOutcome {
 	result: GeocodeResult
+	resolvedTree: AddressTree
+	finalizeDeps: GeocodeDeps
 	streetFromNear: boolean
 }
+
+type ResolvedGeocodeOutcome = Pick<GeocodePassOutcome, "result" | "resolvedTree" | "finalizeDeps">
 
 async function geocodeAddressWithArbitration(
 	input: string,
@@ -740,7 +768,7 @@ async function geocodeAddressResolved(
 	deps: GeocodeDeps,
 	budget: WorkBudgetTracker,
 	context: GeocodeRequestContext
-): Promise<GeocodeResult> {
+): Promise<ResolvedGeocodeOutcome> {
 	const switches = geocodeSwitches(deps)
 	let capturedDecodeState: CachedViterbiDecodeState | null = null
 
@@ -778,7 +806,7 @@ async function geocodeAddressResolved(
 	// The first pass's resolver records reach the caller only when its answer is the one returned.
 	const firstPassTrace: Parameters<NonNullable<typeof resolveTraceSink>>[0][] = []
 
-	const { result, streetFromNear } = await geocodeAddressWithArbitration(
+	const { result, resolvedTree, finalizeDeps, streetFromNear } = await geocodeAddressWithArbitration(
 		input,
 		tree,
 		{
@@ -796,13 +824,13 @@ async function geocodeAddressResolved(
 			context.trace?.(countryScopeRecord({ resolver: given, withheld: null }))
 			flushTraceRecords(firstPassTrace, resolveTraceSink)
 
-			return result
+			return { result, resolvedTree, finalizeDeps }
 		}
 
 		if (!budget.allowFallbackPass()) {
 			flushTraceRecords(firstPassTrace, resolveTraceSink)
 
-			return result
+			return { result, resolvedTree, finalizeDeps }
 		}
 
 		// The locale's country had no street or premise match, so the withheld decision from the stage stands.
@@ -812,13 +840,15 @@ async function geocodeAddressResolved(
 			...(resolveTraceSink ? { resolveTraceSink } : {}),
 		}
 
-		return (await geocodeAddressWithArbitration(input, tree, fallbackOpts, budget, context)).result
+		const fallback = await geocodeAddressWithArbitration(input, tree, fallbackOpts, budget, context)
+
+		return { result: fallback.result, resolvedTree: fallback.resolvedTree, finalizeDeps: fallback.finalizeDeps }
 	}
 
 	if (result.lat != null || !scope.resolver || !inferredScopeYieldsOnMiss(tree, scope) || !budget.allowFallbackPass()) {
 		flushTraceRecords(firstPassTrace, resolveTraceSink)
 
-		return result
+		return { result, resolvedTree, finalizeDeps }
 	}
 
 	// The address has zero match inside the locale's country, so it resolves once more without the scope.
@@ -831,8 +861,9 @@ async function geocodeAddressResolved(
 	)
 
 	const retryOpts = { ...unscoped, ...(resolveTraceSink ? { resolveTraceSink } : {}) }
+	const retry = await geocodeAddressWithArbitration(input, tree, retryOpts, budget, context)
 
-	return (await geocodeAddressWithArbitration(input, tree, retryOpts, budget, context)).result
+	return { result: retry.result, resolvedTree: retry.resolvedTree, finalizeDeps: retry.finalizeDeps }
 }
 
 /**
@@ -971,61 +1002,11 @@ async function geocodeAddressOnce(
 	// Coarse country router: default loader, custom function, or disabled.
 	const placeCountry = statedPlaceCountry(deps.placeCountry)
 
-	// Placer country reused for later country-dependent steps.
-	let placedCountry: string | null = null
-
-	// Compute placer prediction once and reuse it.
-	const placerResult = placeCountry ? placeCountry(parseInput) : null
-
-	const streetPlacerCountry =
-		placerResult?.country && placerResult.country !== "OTHER" ? placerResult.country.toLowerCase() : null
-
-	const bareAdmin = isBareLocalityTree(tree) || loneValueNode(tree)?.tag === "region"
-
-	// Prefer postcode-format country prior when eligible.
-	if (!hardCountryOf(opts.defaultCountry) && !opts.anchorPosterior && !bareAdmin) {
-		const pcCountry = countryFromPostcodeFormat(decodeAsJSON(tree).postcode as string | null)
-
-		if (pcCountry) {
-			placedCountry = pcCountry
-			opts.anchorPosterior = { [pcCountry]: 1 }
-			opts.anchorWeight = COARSE_PLACER_ANCHOR_WEIGHT
-
-			// Hard-country safelist precedence: override -> artifact -> fallback.
-			const hardCountry = hardCountryFor({ country: pcCountry, confidence: 1 }, opts, hardCountrySetting(deps))
-
-			if (hardCountry) {
-				opts.hardCountry = hardCountry
-			}
-		}
-	}
-
-	// Skip placer anchoring on bare locality/region/postcode trees.
-	if (placeCountry && placerResult && !bareAdmin && !isBarePostcodeTree(tree)) {
-		const placed = placerResult
-
-		if (placed.country && placed.country !== "OTHER" && !opts.anchorPosterior) {
-			placedCountry = placed.country
-			const dominantDisagreesWithPlacer = await placerDisagreesWithBearer(tree, placed.country, deps.resolver.findPlace)
-
-			// Apply anchor only when placer doesn't contradict dominant locality or region bearer.
-			if (!dominantDisagreesWithPlacer) {
-				opts.anchorPosterior = placed.posterior ?? { [placed.country]: placed.confidence }
-				opts.anchorWeight = COARSE_PLACER_ANCHOR_WEIGHT
-			}
-
-			// Hard-country filter with shared coverage guard.
-			const hardCountry = hardCountryFor(
-				{ country: placed.country, confidence: placed.confidence },
-				opts,
-				hardCountrySetting(deps)
-			)
-
-			if (hardCountry && !dominantDisagreesWithPlacer) {
-				opts.hardCountry = hardCountry
-			}
-		}
-	}
+	const { placedCountry, streetPlacerCountry } = await applyCountryAnchors(opts, tree, parseInput, {
+		placeCountry,
+		...(deps.resolver.findPlace ? { findPlace: deps.resolver.findPlace } : {}),
+		hardCountrySafelist: hardCountrySetting(deps).safelist,
+	})
 
 	// Non-US rooftop selection: national DB first, then OSM fallback.
 	// Pre-resolve country: explicit default first, then placer.
@@ -1192,7 +1173,10 @@ async function geocodeAddressOnce(
 		})
 	}
 
-	await finalizeLearned(result, resolved, switches, { ...deps, budget })
-
-	return { result: trace.attach(result), streetFromNear: hasNearOnlyStreetTier(resolved) }
+	return {
+		result: trace.attach(result),
+		resolvedTree: resolved,
+		finalizeDeps: deps,
+		streetFromNear: hasNearOnlyStreetTier(resolved),
+	}
 }
