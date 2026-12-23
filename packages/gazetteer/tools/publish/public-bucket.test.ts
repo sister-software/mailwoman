@@ -48,14 +48,17 @@ describe("publishToPublicBucket", () => {
 		])
 	})
 
-	it("gzip-encodes whole-fetch binaries including .mwn1 and leaves range-read databases identity-encoded", async () => {
+	it("gzip-encodes whole-fetch binaries including .mwn1, .rbq1, and .rbm1 and leaves range-read databases identity-encoded", async () => {
 		await using directory = await temporaryDirectory("mw-public-bucket-")
 		await makeDirectories(directory.path("en-us", "v12.2.0"))
+		await makeDirectories(directory.path("span-embed", "v1", "by-country-v2"))
 		await writeLocalFile("fst", directory.path("en-us", "v12.2.0", "fst-en-US-slim.bin"))
 		await writeLocalFile("db", directory.path("en-us", "v12.2.0", "candidate.db"))
 		await writeLocalFile("model", directory.path("en-us", "v12.2.0", "model.onnx"))
 		await writeLocalFile("MWN1", directory.path("en-us", "v12.2.0", "model.mwn1"))
 		await writeLocalFile("rows", directory.path("en-us", "v12.2.0", "embeddings.rows"))
+		await writeLocalFile("RBQ1", directory.path("span-embed", "v1", "by-country-v2", "us.rbq1"))
+		await writeLocalFile("RBM1", directory.path("span-embed", "v1", "by-country-v2", "us.meta.rbm1"))
 
 		const uploads = await planPublicBucketUploads(directory.path, "mailwoman")
 		const encodings = Object.fromEntries(uploads.map((upload) => [upload.relativePath, upload.contentEncoding]))
@@ -66,15 +69,44 @@ describe("publishToPublicBucket", () => {
 			"en-us/v12.2.0/fst-en-US-slim.bin": "gzip",
 			"en-us/v12.2.0/model.mwn1": "gzip",
 			"en-us/v12.2.0/model.onnx": "gzip",
+			"span-embed/v1/by-country-v2/us.meta.rbm1": "gzip",
+			"span-embed/v1/by-country-v2/us.rbq1": "gzip",
 		})
 
 		const mwn1 = uploads.find((upload) => upload.relativePath === "en-us/v12.2.0/model.mwn1")
+		const rbq1 = uploads.find((upload) => upload.relativePath === "span-embed/v1/by-country-v2/us.rbq1")
+		const rbm1 = uploads.find((upload) => upload.relativePath === "span-embed/v1/by-country-v2/us.meta.rbm1")
 
 		expect(mwn1).toMatchObject({
 			contentType: "application/octet-stream",
 			cacheControl: IMMUTABLE_CACHE_CONTROL,
 			contentEncoding: "gzip",
 		})
+
+		expect(rbq1).toMatchObject({
+			contentType: "application/octet-stream",
+			cacheControl: IMMUTABLE_CACHE_CONTROL,
+			contentEncoding: "gzip",
+		})
+
+		expect(rbm1).toMatchObject({
+			contentType: "application/octet-stream",
+			cacheControl: IMMUTABLE_CACHE_CONTROL,
+			contentEncoding: "gzip",
+		})
+	})
+
+	it("refuses a precompressed .rbq1 or .rbm1 file before invoking the upload transport", async () => {
+		await using directory = await temporaryDirectory("mw-public-bucket-")
+		await makeDirectories(directory.path("span-embed", "v1", "by-country-v2"))
+		await writeLocalFile(await gzip("RBQ1"), directory.path("span-embed", "v1", "by-country-v2", "us.rbq1"))
+		const upload = vi.fn()
+
+		await expect(publishToPublicBucket({ src: directory.path, upload })).rejects.toThrow(
+			/span-embed\/v1\/by-country-v2\/us\.rbq1: the staged file is already gzip data/
+		)
+
+		expect(upload).not.toHaveBeenCalled()
 	})
 
 	it("refuses a precompressed .mwn1 file before invoking the upload transport", async () => {

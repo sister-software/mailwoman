@@ -73,6 +73,8 @@ const KEYS_WITHOUT_FLAG: Record<string, string> = {
 	neuralSpanRetrieval: "Program-only: opt-in experimental switch awaiting Checkpoint 3 before CLI exposure.",
 	corruptionHeadRouting: "Program-only: opt-in experimental switch awaiting Checkpoint 3 before CLI exposure.",
 	learnedRankerArtifactPath: "Program-only: opt-in ranker artifact path awaiting Checkpoint 3 before CLI exposure.",
+	autoDiscoverCorrectionArtifacts:
+		"Program-only: opt-in local model-directory discovery awaiting Checkpoint 3 before CLI exposure.",
 }
 
 const flags = Object.keys(spec.options)

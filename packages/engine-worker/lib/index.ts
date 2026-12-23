@@ -89,6 +89,9 @@ export default {
 				findStreets: (query) => env.GAZETTEER.findStreets(query),
 				findCrossings: (query) => env.GAZETTEER.findCrossings(query),
 			},
+			spanIndexLookup: {
+				search: (query) => env.GAZETTEER.searchSpanIndex(query),
+			},
 			...(sourceOrder ? { sourceOrder } : {}),
 			...(env.MAILWOMAN_DATA_POLICY != null ? { dataPolicy: env.MAILWOMAN_DATA_POLICY } : {}),
 			modelVersion: `v${mailwomanPackage.version}`,

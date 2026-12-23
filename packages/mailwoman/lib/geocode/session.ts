@@ -10,7 +10,6 @@
 
 import type { PostalStandard } from "@mailwoman/codex/address/standardize"
 import type { AddressTree } from "@mailwoman/core/decoder"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { GeocodeProfile, GeocodeResult } from "@mailwoman/core/geocode"
 import type { ShapeExposureLookup } from "@mailwoman/core/geocode/shape-exposure"
@@ -46,16 +45,13 @@ import type { NeuralParseTrace } from "@mailwoman/neural"
 import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
 import type { QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 import { createWOFResolver } from "@mailwoman/resolver"
-import {
-	validateLearnedRankerArtifact,
-	type LearnedCandidateRankerArtifact,
-	type RankerAddressScript,
-} from "@mailwoman/resolver/ranking/learned-ranker"
+import type { LearnedCandidateRankerArtifact, RankerAddressScript } from "@mailwoman/resolver/ranking/learned-ranker"
 import { ServiceRegistry } from "async-init"
 import { dirname, type PathBuilderLike, resolvePath } from "path-ts"
 import { TextSpliterator } from "spliterator"
 
 import { geocodeAddress, parseForGeocode, type GeocodeDecoderSettingDeps, type GeocodeDeps } from "#geocode/core"
+import { resolveSessionCorrectionArtifacts } from "#geocode/correction/artifact-discovery"
 import type {
 	LearnedRoutingDiagnostic,
 	LearnedRoutingTelemetry,
@@ -627,6 +623,7 @@ function buildRequestLearnedDeps(
 	request: GeocodeRequestOptions,
 	options: GeocodeSessionOptions,
 	learnedRankerArtifact: LearnedCandidateRankerArtifact | null,
+	sessionSpanEmbedRetriever: LearnedSpanRetriever | null,
 	capturedViterbiDecodeState: CachedViterbiDecodeState | null
 ): Pick<
 	GeocodeDeps,
@@ -645,7 +642,7 @@ function buildRequestLearnedDeps(
 	| "learnedRoutingTelemetry"
 > {
 	const rankerArtifact = request.learnedRankerArtifact ?? learnedRankerArtifact
-	const spanRetriever = request.spanEmbedRetriever ?? options.spanEmbedRetriever
+	const spanRetriever = request.spanEmbedRetriever ?? sessionSpanEmbedRetriever
 	const retrievalTopK = request.retrievalTopK ?? options.retrievalTopK
 	const retrievalCache = request.sharedRetrievalCache ?? options.sharedRetrievalCache
 
@@ -772,18 +769,28 @@ export async function createGeocodeSession(
 		}
 	}
 
-	let learnedRankerArtifact: LearnedCandidateRankerArtifact | null = options.learnedRankerArtifact ?? null
+	let learnedRankerArtifact: LearnedCandidateRankerArtifact | null = null
+	let sessionSpanEmbedRetriever: LearnedSpanRetriever | null = null
+	let releaseCorrectionArtifacts: () => Promise<void> = async () => {}
 
-	if (!learnedRankerArtifact && options.learnedRankerArtifactPath) {
-		try {
-			const rawArtifact = await readLocalJSONFile<unknown>(options.learnedRankerArtifactPath)
+	try {
+		const resolvedCorrection = await resolveSessionCorrectionArtifacts({
+			dataRoot: options.dataRoot,
+			autoDiscoverCorrectionArtifacts: options.autoDiscoverCorrectionArtifacts,
+			learnedRanker: options.learnedRanker,
+			neuralSpanRetrieval: options.neuralSpanRetrieval,
+			learnedRankerArtifact: options.learnedRankerArtifact,
+			learnedRankerArtifactPath: options.learnedRankerArtifactPath,
+			spanEmbedRetriever: options.spanEmbedRetriever,
+		})
 
-			learnedRankerArtifact = validateLearnedRankerArtifact(rawArtifact)
-		} catch (error) {
-			await registry[Symbol.asyncDispose]().catch(() => {})
+		learnedRankerArtifact = resolvedCorrection.learnedRankerArtifact
+		sessionSpanEmbedRetriever = resolvedCorrection.spanEmbedRetriever
+		releaseCorrectionArtifacts = resolvedCorrection.release
+	} catch (error) {
+		await registry[Symbol.asyncDispose]().catch(() => {})
 
-			throw error
-		}
+		throw error
 	}
 
 	const databases: RegionDatabaseResolver =
@@ -1021,7 +1028,13 @@ export async function createGeocodeSession(
 				sourceOrder: excludeOSM ? SOURCE_ORDER.RegistersFirst : options.sourceOrder,
 				corroborateSources: excludeOSM ? false : options.corroborateSources,
 				allowOSMStandardization,
-				...buildRequestLearnedDeps(request, options, learnedRankerArtifact, capturedViterbiDecodeState),
+				...buildRequestLearnedDeps(
+					request,
+					options,
+					learnedRankerArtifact,
+					sessionSpanEmbedRetriever,
+					capturedViterbiDecodeState
+				),
 
 				...(designationRoute ? { authorityDesignationRoute: designationRoute } : {}),
 
@@ -1134,6 +1147,9 @@ export async function createGeocodeSession(
 		clearResolverCache: () => {
 			clearResolverBackendCache(lookup)
 		},
-		[Symbol.asyncDispose]: () => registry[Symbol.asyncDispose](),
+		[Symbol.asyncDispose]: async () => {
+			await releaseCorrectionArtifacts().catch(() => {})
+			await registry[Symbol.asyncDispose]()
+		},
 	}
 }

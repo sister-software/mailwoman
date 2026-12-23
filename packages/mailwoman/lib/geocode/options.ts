@@ -258,6 +258,15 @@ export const GeocodeSessionOptionsSchema = z.strictObject({
 	learnedRankerArtifactPath: z.string().optional(),
 
 	/**
+	 * Opt-in switch enabling local discovery under `$MAILWOMAN_DATA_ROOT/models/` for
+	 * `correction-ranker-v5.json` (or `correction-ranker.json`), `span-embed-v1.mwn1`,
+	 * and `span-embed-v1-by-country-v2/`.
+	 *
+	 * Defaults to `false` so default sessions perform zero model-directory probes.
+	 */
+	autoDiscoverCorrectionArtifacts: z.boolean().default(false),
+
+	/**
 	 * A parent place that scopes every lookup, such as a borough, city, region or country.
 	 */
 	parentPlace: z

@@ -59,7 +59,12 @@ import { answerAutocompleteRoute, buildQuantizedAutocompleteCacheURL, runWorkerA
 import { fetchHighlights, parseHighlightsRegion } from "#highlights"
 import { fetchPlaceSummary, parseQID, parseSummaryTitle } from "#place-summary"
 import { POI_MAX_LIMIT } from "#poi"
-import { assertWorkerSourceOrderAllowed, parseWorkerDataPolicy, isShareAlikeDeclined } from "#policy"
+import {
+	assertWorkerSourceOrderAllowed,
+	createWorkerWorkBudget,
+	isShareAlikeDeclined,
+	parseWorkerDataPolicy,
+} from "#policy"
 import {
 	candidateDatabaseKey,
 	GazetteerServices,
@@ -73,9 +78,11 @@ import {
 	polygonsDatabaseKey,
 	readAddressPointDetailStats,
 	readCandidateDatabaseStats,
+	readSpanIndexStats,
 	resolveOptionalService,
 	STREET_INDEX_KEY,
 } from "#services"
+import type { SpanIndexCacheStats, SpanIndexSearchHit, SpanIndexSearchQuery } from "#span-index"
 import { OPENSTREETMAP_LICENSE, resolveMultiSourceStreetQuery } from "#streets"
 
 /**
@@ -415,6 +422,19 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 	}
 
 	/**
+	 * Searches the per-country `RBQ1` + `RBM1` span index in `PUBLIC_BUCKET`.
+	 *
+	 * Enforces a 4-country isolate LRU ceiling and charges uncached R2 reads against `WorkBudget`.
+	 */
+	async searchSpanIndex(query: SpanIndexSearchQuery): Promise<SpanIndexSearchHit[]> {
+		const scope = gazetteerScope(this.env, query.budget ? { budget: createWorkerWorkBudget(query.budget) } : undefined)
+
+		const reader = await scope.resolve(GazetteerServices.spanIndex)
+
+		return reader.search(query)
+	}
+
+	/**
 	 * Reports the open candidate database's read and statement-cache counters,
 	 * or `null` before the first query opens it.
 	 */
@@ -427,6 +447,13 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 	 */
 	readAddressPointDetailStats() {
 		return readAddressPointDetailStats()
+	}
+
+	/**
+	 * Reports isolate LRU residency and R2 read counters for the per-country span-index cache.
+	 */
+	readSpanIndexStats(): SpanIndexCacheStats {
+		return readSpanIndexStats()
 	}
 
 	/**

@@ -16,6 +16,7 @@ import type { AddressPositionPreference, ResolveOpts } from "@mailwoman/core/res
 import { OutcomeRefusal, OutcomeRequestError } from "@mailwoman/core/resolver/outcome"
 import { WORK_BUDGET_WORKER_DEFAULT, WorkBudgetTracker } from "@mailwoman/core/resolver/work-budget"
 import type { AddressPointWorkerHit, AddressPointWorkerQuery } from "@mailwoman/gazetteer-worker/address-points"
+import type { SpanIndexSearchHit } from "@mailwoman/gazetteer-worker/span-index"
 import { subdivisionOfResolvedTree } from "@mailwoman/resolver-wof-sqlite/address/keys/select"
 import {
 	CandidateResolverBackend,
@@ -42,6 +43,8 @@ import {
 } from "mailwoman/geocode/result/standardized"
 import { resolvedCountryOf } from "mailwoman/geocode/tree-reads"
 import { assembleStreetName } from "mailwoman/street/name-assembly"
+
+import { applyWorkerSpanIndexFallback, type EngineSpanIndexLookup } from "#span-index"
 
 type StreetQuery = Parameters<RemoteStreetTable["findStreets"]>[0] & { sourceOrder?: SourceOrder }
 
@@ -128,6 +131,35 @@ export interface EngineWorkerEngineOptions {
 	 * Optional street and crossing RPC lookup (such as `GAZETTEER.findStreets` / `findCrossings`).
 	 */
 	streetLookup?: EngineStreetLookup
+
+	/**
+	 * Optional per-country span-index RPC lookup (such as `GAZETTEER.searchSpanIndex`).
+	 *
+	 * Called lazily only on non-exact fallback misses when `neuralSpanRetrieval` is `true`.
+	 */
+	spanIndexLookup?: EngineSpanIndexLookup
+
+	/**
+	 * Optional lazy span encoder used with `spanIndexLookup` when `neuralSpanRetrieval` is `true`.
+	 */
+	embedSpan?: (text: string) => Promise<Float32Array>
+
+	/**
+	 * Opt-in switch enabling `GAZETTEER.searchSpanIndex` fallback retrieval on non-exact misses.
+	 *
+	 * Defaults to `false` so default requests perform zero span-index calls.
+	 */
+	neuralSpanRetrieval?: boolean
+
+	/**
+	 * Optional top-K candidate count requested from `spanIndexLookup` when `neuralSpanRetrieval` is `true`.
+	 */
+	retrievalTopK?: number
+
+	/**
+	 * Optional callback receiving admissible `searchSpanIndex` hits on opt-in fallback passes.
+	 */
+	onSpanRetrievalHits?: (hits: readonly SpanIndexSearchHit[]) => void
 
 	/**
 	 * Optional retrieval source order forwarded to street, crossing, and landmark lookups when set.
@@ -368,6 +400,11 @@ export function createEngineWorkerEngine({
 	landmarkLayers = {},
 	addressPointLookup,
 	streetLookup,
+	spanIndexLookup,
+	embedSpan,
+	neuralSpanRetrieval = false,
+	retrievalTopK,
+	onSpanRetrievalHits,
 	sourceOrder,
 	dataPolicy,
 	modelVersion,
@@ -473,6 +510,19 @@ export function createEngineWorkerEngine({
 
 		if (corroboration && !extracted.corroboration) {
 			extracted.corroboration = corroboration
+		}
+
+		if (neuralSpanRetrieval && spanIndexLookup && embedSpan) {
+			await applyWorkerSpanIndexFallback(extracted, resolved, {
+				neuralSpanRetrieval: true,
+				spanIndexLookup,
+				embedSpan,
+				...(retrievalTopK != null ? { topK: retrievalTopK } : {}),
+				defaultCountry: opts.defaultCountry ?? null,
+				excludeOSMSources: excludeOSM,
+				budget,
+				...(onSpanRetrievalHits ? { onSpanRetrievalHits } : {}),
+			})
 		}
 
 		return { extracted, resolved, budget }

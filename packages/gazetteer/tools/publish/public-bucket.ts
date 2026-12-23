@@ -5,10 +5,10 @@
  * @file Publishes the gazetteer's built artifacts and the browser runtime's assets to the public R2 bucket.
  *
  *   The staged directory mirrors the object layout below the configured prefix. Versioned objects receive a long,
- *   immutable cache lifetime. Mutable release manifests receive a short lifetime. A `.bin`, `.onnx`, `.anct`, or
- *   `.mwn1` object is fetched whole, so it is stored gzip-compressed with `Content-Encoding: gzip` and the browser
- *   decodes it transparently. Every other binary stays identity-encoded, because a byte-range read of an encoded
- *   object returns encoded bytes.
+ *   immutable cache lifetime. Mutable release manifests receive a short lifetime. A `.bin`, `.onnx`, `.anct`,
+ *   `.mwn1`, `.rbq1`, or `.rbm1` object is fetched whole, so it is stored gzip-compressed with
+ *   `Content-Encoding: gzip` and the browser decodes it transparently. Every other binary stays identity-encoded,
+ *   because a byte-range read of an encoded object returns encoded bytes.
  */
 
 import { $public } from "@mailwoman/core/env"
@@ -59,6 +59,8 @@ const CONTENT_TYPES = new Map([
 	[".db", "application/octet-stream"],
 	[".onnx", "application/octet-stream"],
 	[".mwn1", "application/octet-stream"],
+	[".rbq1", "application/octet-stream"],
+	[".rbm1", "application/octet-stream"],
 	[".bin", "application/octet-stream"],
 	[".model", "application/octet-stream"],
 	[".anct", "application/octet-stream"],
@@ -71,10 +73,9 @@ const CONTENT_TYPES = new Map([
  * Extensions whose objects are always fetched whole and are therefore stored gzip-encoded.
  *
  * A database (`.db`) and an embedding row file (`.rows`) are read by HTTP range and stay identity-encoded.
- * An autocomplete index file (`.anct`) and packed `MWN1` weights (`.mwn1`)
- * are fetched whole and compress well.
+ * Whole-fetch binaries (`.anct`, `.mwn1`, `.rbq1`, and `.rbm1`) compress well and are stored gzip-encoded.
  */
-const WHOLE_FETCH_ENCODED_EXTENSIONS = new Set([".bin", ".onnx", ".anct", ".mwn1"])
+const WHOLE_FETCH_ENCODED_EXTENSIONS = new Set([".bin", ".onnx", ".anct", ".mwn1", ".rbq1", ".rbm1"])
 
 export interface PublicBucketUpload {
 	file: string
@@ -520,19 +521,16 @@ function objectLine(asset: PublicBucketUpload, dryRun: boolean): string {
 }
 
 /**
- * Publishes every file below `src` while preserving the demo's cache and range-request metadata.
+ * Executes a planned list of public-bucket uploads in order, honoring `dryRun` and `skipUnchanged`.
+ *
+ * Callers that require manifest-last upload ordering pass an already-ordered array.
  */
-export async function publishToPublicBucket(
-	options: PublishToPublicBucketOptions
+export async function executePublicBucketUploads(
+	uploads: readonly PublicBucketUpload[],
+	options: Omit<PublishToPublicBucketOptions, "src"> = {}
 ): Promise<PublishToPublicBucketResult> {
 	const bucket = options.bucket ?? $public.MAILWOMAN_PUBLIC_BUCKET
 	const prefix = options.prefix ?? "mailwoman"
-
-	// The manifests are derived from the staged binaries on every publish, so a staged
-	// generation never reaches the bucket with a list that disagrees with its files.
-	await writePairIndexManifests(options.src)
-
-	const uploads = await planPublicBucketUploads(options.src, prefix)
 	const dryRun = options.dryRun ?? false
 
 	const env = dryRun ? null : (options.env ?? (await defaultEnvironment()))
@@ -564,6 +562,23 @@ export async function publishToPublicBucket(
 		uploaded,
 		uploadedBytes,
 	}
+}
+
+/**
+ * Publishes every file below `src` while preserving the demo's cache and range-request metadata.
+ */
+export async function publishToPublicBucket(
+	options: PublishToPublicBucketOptions
+): Promise<PublishToPublicBucketResult> {
+	const prefix = options.prefix ?? "mailwoman"
+
+	// The manifests are derived from the staged binaries on every publish, so a staged
+	// generation never reaches the bucket with a list that disagrees with its files.
+	await writePairIndexManifests(options.src)
+
+	const uploads = await planPublicBucketUploads(options.src, prefix)
+
+	return executePublicBucketUploads(uploads, { ...options, prefix })
 }
 
 /**
