@@ -6985,6 +6985,7 @@ __metadata:
     "@types/react-is": "npm:^19"
     "@types/react-map-gl": "npm:^6.1.10"
     "@vitejs/plugin-react": "npm:^6.3.1"
+    aws4fetch: "npm:^1.0.20"
     clsx: "npm:^2.1.1"
     docusaurus-plugin-glossary: "npm:^3.4.0"
     domhandler: "npm:^6.0.1"
@@ -7009,6 +7010,7 @@ __metadata:
     unist-util-visit: "npm:^5.2.0"
     vite: "npm:^8.4.4"
     wrangler: "npm:^4.172.1"
+    zod: "npm:^4.6.7"
   languageName: unknown
   linkType: soft
 
