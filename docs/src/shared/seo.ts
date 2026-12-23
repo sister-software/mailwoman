@@ -210,7 +210,7 @@ export interface TechArticleSchemaOptions {
 	readonly description?: string
 	readonly inLanguage?: string
 	readonly isPartOf?: SchemaRef
-	readonly about?: Record<string, unknown>
+	readonly about?: Record<string, unknown> | SchemaRef
 }
 
 /**
@@ -312,4 +312,117 @@ export function buildSoftwareOffersGraph(
 		},
 		...offerNodes
 	)
+}
+
+/**
+ * Formats a comparison page title with the site name once, avoiding double suffixes.
+ */
+export function formatCompareSEOTitle(heroTitle: string, siteTitle = "Mailwoman"): string {
+	const trimmed = heroTitle.trim()
+
+	if (!trimmed) return siteTitle
+
+	if (trimmed.toLowerCase().includes(siteTitle.toLowerCase())) return trimmed
+
+	return `${trimmed} — ${siteTitle}`
+}
+
+/**
+ * Shortest standalone first sentence accepted before falling back to word-boundary truncation.
+ */
+const MIN_FIRST_SENTENCE_CHARS = 60
+
+/**
+ * Earliest word-boundary split ratio used when truncating a long meta description.
+ */
+const MIN_TRUNCATION_BOUNDARY_RATIO = 0.6
+
+/**
+ * Normalizes and bounds a page lead into a concise meta description for OpenGraph and Twitter cards.
+ */
+export function truncateMetaDescription(text: string, maxLength = 160): string {
+	const clean = text.replaceAll(/\s+/g, " ").trim()
+
+	if (clean.length <= maxLength) return clean
+
+	const firstSentenceMatch = /^[^.!?]+[.!?]/.exec(clean)
+
+	if (
+		firstSentenceMatch &&
+		firstSentenceMatch[0].length >= MIN_FIRST_SENTENCE_CHARS &&
+		firstSentenceMatch[0].length <= maxLength
+	) {
+		return firstSentenceMatch[0]
+	}
+
+	const slice = clean.slice(0, maxLength - 1)
+	const lastSpace = slice.lastIndexOf(" ")
+	const cut = lastSpace >= Math.floor(maxLength * MIN_TRUNCATION_BOUNDARY_RATIO) ? slice.slice(0, lastSpace) : slice
+
+	return `${cut.replace(/[,;:\-–—]+$/u, "").trimEnd()}…`
+}
+
+/**
+ * Input fields for comparison-page Schema.org JSON-LD (`TechArticle` or `WebPage` plus `BreadcrumbList`).
+ */
+export interface ComparePageSchemaOptions {
+	readonly origin?: string
+	readonly locale: string
+	readonly defaultLocale: string
+	readonly inLanguage: string
+	readonly canonicalPath: string
+	readonly headline: string
+	readonly description: string
+	readonly homeLabel: string
+	readonly compareLabel: string
+	readonly competitorLabel?: string
+	readonly isHub?: boolean
+}
+
+/**
+ * Builds the Schema.org JSON-LD graph for `/compare` and `/compare/*` pages in the active locale.
+ */
+export function buildComparePageStructuredData(options: ComparePageSchemaOptions): Record<string, unknown> {
+	const origin = options.origin ?? SITE_ORIGIN
+	const homePath = buildLocalePathname(options.locale, options.defaultLocale, "/")
+	const comparePath = buildLocalePathname(options.locale, options.defaultLocale, "/compare")
+	const pagePath = buildLocalePathname(options.locale, options.defaultLocale, options.canonicalPath)
+	const pageURL = siteURL(pagePath, origin)
+	const websiteRef = entityRef(entityID("website", origin))
+	const softwareRef = entityRef(entityID("software", origin))
+	const isHub = options.isHub === true || options.canonicalPath === "/compare"
+
+	const crumbs: BreadcrumbItem[] = [
+		{ name: options.homeLabel, path: homePath },
+		{ name: options.compareLabel, path: comparePath },
+	]
+
+	if (!isHub && options.competitorLabel) {
+		crumbs.push({ name: options.competitorLabel, path: pagePath })
+	}
+
+	const pageNode = isHub
+		? {
+				"@type": "WebPage",
+				"@id": `${pageURL}#webpage`,
+				url: pageURL,
+				name: options.headline,
+				description: options.description,
+				inLanguage: options.inLanguage,
+				isPartOf: websiteRef,
+				about: softwareRef,
+				publisher: SCHEMA_REFS.organization,
+			}
+		: buildTechArticleSchema({
+				id: `${pageURL}#article`,
+				url: pageURL,
+				mainEntityOfPage: pageURL,
+				headline: options.headline,
+				description: options.description,
+				inLanguage: options.inLanguage,
+				isPartOf: websiteRef,
+				about: softwareRef,
+			})
+
+	return schemaGraph(pageNode, buildBreadcrumbListSchema(crumbs, origin))
 }

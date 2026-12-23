@@ -1,0 +1,245 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: بديل open-geocode — Mailwoman
+description: قارن Mailwoman مع open-geocode (محرك Rust Pack) من حيث تحليل WASM في المتصفح وWorker والطبقات الافتراضية الخالية من ODbL وواجهات API متعددة المزوّدين والمنظومة البرمجية.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="open-geocode"
+	title="بديل open-geocode"
+	subtitle="open-geocode هو مُرمِّز جغرافي سريع بلغة Rust بموجب Apache-2.0 يجمع OpenStreetMap وOpenAddresses في ملف Pack واحد مُعنون بالذاكرة مع نقاط نهاية متوافقة مع Google وMapbox وHERE وPrecisely. وتختار الفرق Mailwoman للحصول على محلل عصبي int8 بحجم 21.8 MiB للمتصفح وWorker، وطبقات افتراضية متساهلة خالية من ODbL، وأدوات npm وMCP وMapLibre الأصلية."
+	actions={[
+		{ label: "ثبّت Mailwoman محليًا", to: "/start", variant: "primary" },
+		{ label: "قارن المعماريات ↓", to: "#compare", variant: "secondary" },
+		{ label: "جميع المحركات المُستضافة ذاتيًا", to: "/compare/self-hosted", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "المتصفح وWorker بسعة 128 MiB",
+			competitorLabel: "open-geocode",
+			competitorValue: "تنفيذي خادم أصلي",
+			mailwomanValue: "21.8 MiB WASM",
+		},
+		{
+			label: "عزل تراخيص البيانات",
+			competitorLabel: "open-geocode",
+			competitorValue: "ملف Pack مدمج مع OSM",
+			mailwomanValue: "طبقات منفصلة · OSM اختياري",
+		},
+		{
+			label: "واجهات HTTP API المتوافقة",
+			competitorLabel: "open-geocode",
+			competitorValue: "Google · Mapbox · HERE · Precisely",
+			mailwomanValue: "Nominatim · Photon · libpostal · OGC",
+		},
+		{
+			label: "منظومة SDK والذكاء الاصطناعي",
+			competitorLabel: "open-geocode",
+			competitorValue: "حزمة Rust · HTTP · TUI",
+			mailwomanValue: "npm · CLI · MapLibre · MCP",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "architecture", label: "تصميم المحلل والبيانات" },
+		{ id: "why-switch", label: "لماذا تختار الفرق Mailwoman" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="open-geocode"
+	competitorPoints={[
+		"تريد ملفًا تنفيذيًا خالصًا بلغة Rust بموجب Apache-2.0 يقدّم الترميز الأمامي والعكسي والإكمال التلقائي ومهام CSV/JSONL الدفعية من ملف Pack واحد مُعنون بالذاكرة.",
+		"تحتاج إلى مسارات توافق HTTP جاهزة لعملاء واجهات Google أو Mapbox أو HERE أو Precisely الحاليين (`/compat/google` و`/compat/mapbox` و`/compat/here` و`/compat/precisely`).",
+		"لا مانع لديك من تجميع مستخرجات OpenStreetMap وOpenAddresses وUS TIGER أو chiban اليابانية في ملف Pack واحد وإدارة إسناد OpenStreetMap ODbL على ذلك الفهرس المدمج.",
+	]}
+	mailwomanPoints={[
+		"تحتاج إلى تحليل العناوين في WebAssembly داخل المتصفح أو Cloudflare Workers بسعة 128 MiB أو Node.js دون تجميع ملف Pack للخادم أو عنونته بالذاكرة.",
+		"تتطلب فصلًا صارمًا بين 26 سجلًا وطنيًا متساهلًا للعناوين وطبقات OpenStreetMap ODbL (`allowOSMStandardization: false` افتراضيًا و`MAILWOMAN_DATA_POLICY=no-share-alike`).",
+		"تريد خادم Nominatim أو Photon أو libpostal بديلًا مباشرًا إلى جانب حزم TypeScript/npm الأصلية و`@mailwoman/maplibre` و`@mailwoman/mcp`.",
+		"تحتاج إلى الامتناع عن النصوص غير العنوانية (90.50%) وإجراءات `FIX` و`CONFIRM` و`ABSTAIN` الصريحة لنماذج الدفع أو CRM غير المنسّقة.",
+	]}
+/>
+
+## أوجه المقارنة {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="open-geocode"
+	caption="مقارنة open-geocode مع Mailwoman"
+	groups={[
+		{
+			title: "بيئة التشغيل وبصمة النشر",
+			rows: [
+				{
+					topic: "بيئة التشغيل والتغليف",
+					competitor: {
+						value: "تنفيذي خادم Rust + ملف Pack عبر mmap",
+						detail:
+							"يستخدم `memmap2` وTantivy وقواميس FST وأشجار Hilbert R-tree في ملف Pack ثنائي واحد (0.275 GB وذروة 1.36 GiB RAM في اختبار هولندا لـ 9.6 مليون سجل).",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ Node.js والمتصفحات وWorkers بسعة 128 MiB",
+						detail:
+							"تشحن محللًا عصبيًا int8 `model.mwn1` بحجم 21.8 MiB على نواة Rust `wasm32-simd128` بحجم 83.6 KB بالإضافة إلى طبقات SQLite للقراءة فقط بأقل من 1 GB من RAM.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "التحليل المستقل دون فهرس",
+					competitor: {
+						value: "✕ المحلل مرتبط ببناء Pack",
+						detail: "يدرّب محلل lattice semi-Markov CRF أثناء بناء Pack من سجلات الملف نفسه ويدمج الأوزان داخل Pack.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ محلل عالمي دون قاعدة بيانات",
+						detail:
+							"حلّل العناوين فورًا بعد `npm install mailwoman` في Node.js أو Cloudflare Workers أو علامات تبويب المتصفح دون أي ملفات Pack أو قواعد بيانات.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ترخيص البرمجيات",
+					competitor: {
+						value: "Apache-2.0",
+						detail: "ترخيص مفتوح المصدر متساهل لمحرك Rust وواجهة سطر الأوامر.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "AGPL-3.0-only أو ترخيص تجاري",
+						detail:
+							"مفتوح المصدر ومعتمد من OSI (مدرج على Interoperable Europe وopenCode.de) أو ترخيص تجاري بقيمة $250/شهريًا للفرق المؤهَّلة.",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+		{
+			title: "التحليل وترخيص البيانات وسطح واجهة API",
+			rows: [
+				{
+					topic: "معمارية المحلل",
+					competitor: {
+						value: "Lattice semi-Markov CRF",
+						detail:
+							"يولّد أفضل N قراءة (`N_BEST = 3`) مع فك ترميز مقيَّد (`CONSTRAINED_PATHS = 8`) عبر قواميس Pack، إضافة إلى مُرتِّب ومؤشر ثقة لكل Pack.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "نموذج عصبي Int8 + GBDT مُعايَر",
+						detail:
+							"مصنِّف تسلسلات عصبي مُدرَّب مسبقًا بنهج byte-stem يغطي 1,311 نمط عنوان عبر 247 دولة مع امتناع بنسبة 90.50% عن غير العناوين وإجراءات `FIX`/`CONFIRM`/`ABSTAIN`.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "فصل ODbL ومصادر البيانات",
+					competitor: {
+						value: "ملف Pack واحد مدمج",
+						detail:
+							"يدمج OpenStreetMap وOpenAddresses في ملف Pack واحد مع الاحتفاظ ببيانات المصدر الوصفية للإسناد، ويتولى المستدعون إدارة شروط ODbL على البناء.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ طبقات افتراضية خالية من ODbL",
+						detail:
+							"تحفظ 26 سجلًا وطنيًا متساهلًا للعناوين في قواعد بيانات SQLite منفصلة عن طبقات OpenStreetMap الاختيارية، مع `allowOSMStandardization: false` افتراضيًا.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "التوافق والمنظومة البرمجية",
+					competitor: {
+						value: "توافق Google وMapbox وHERE وPrecisely",
+						detail:
+							"يضم محوّلات `/compat/*` لأربع واجهات API تجارية بالإضافة إلى HTTP الأصلي ومهام CSV/JSONL الدفعية وواجهة الطرفية `og`.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ npm وMCP وMapLibre وتوافق مفتوح المصدر",
+						detail:
+							"تقدّم حزم TypeScript أصلية و`@mailwoman/maplibre` و`@mailwoman/mcp` وإضافة QGIS وخوادم Nominatim وPhoton وlibpostal وOGC جاهزة للاستبدال المباشر.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## مفاضلات تصميم المحلل والبيانات {/* #architecture */}
+
+يتجنب كلا المحركين عناقيد قواعد البيانات التي تتطلب 75–128 GB لدى Pelias وNominatim، لكنهما يُحسِّنان لحدود مختلفة. يربط `open-geocode` محلل lattice semi-Markov CRF وفهرس Tantivy داخل ملف Pack أصلي مُعنون بالذاكرة. يمنح هذا التصميم إنتاجية عالية لخادم Rust أحادي العقدة (`5,843 req/s` أماميًا و`41,440 req/s` عكسيًا في اختبار هولندا المنشور) إلى جانب توافق HTTP متعدد المزوّدين لعملاء Google وMapbox وHERE Geocoding وPrecisely.
+
+تفصل Mailwoman عمدًا محللها العصبي int8 بحجم `21.8 MiB` عن أطلسها الجغرافي القائم على SQLite للقراءة فقط. يتيح هذا الفصل تشغيل المحلل نفسه في علامة تبويب متصفح الزائر، أو داخل Cloudflare Worker بسعة `128 MiB`، أو في عامل Node.js ETL قبل فتح أي قاعدة بيانات جغرافية، مع إبقاء السجلات الوطنية المتساهلة معزولةً قانونيًا عن جداول OpenStreetMap ODbL.
+
+<AddressDiff
+	heading="كيف يتعامل المحركان مع تحليل العناوين عند الدفع في المتصفح؟"
+	intro="عندما يريد تطبيق ويب تقسيم عنوان من سطر واحد ملصوق إلى حقول نموذج دون إرسال نص المستخدم إلى خادم خلفي:"
+	input="Joe's Coffee 350 5th Ave Apt 4B, New York NY 10118"
+	competitorName="open-geocode"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="يتطلب استدعاء HTTP للخادم إلى ملف Pack"
+	competitorMeta="يعمل كخادم Rust أصلي فوق ملف Pack مُعنون بالذاكرة، لذا يجب على نماذج المتصفح إرسال نص المستخدم إلى نقطة نهاية خلفية."
+	mailwomanOutcome="تم التحليل دون اتصال في WASM بالمتصفح"
+	mailwomanMeta="يشغّل المحلل العصبي `model.mwn1` بحجم 21.8 MiB داخل Web Worker بالمتصفح دون أي حركة شبكة وبنطاقات إزاحة حرفية دقيقة."
+/>
+
+## لماذا تختار الفرق Mailwoman بدلًا من open-geocode {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "شغّل المحلل داخل المتصفحات وCloudflare Workers بسعة 128 MiB",
+			body: "لأن `open-geocode` يعتمد على عنونة الذاكرة الأصلية لنظام التشغيل (`memmap2`) فوق ملف Pack، فإنه يقتصر على الخوادم. تعمل نواة `wasm32-simd128` بحجم 83.6 KB ونموذج int8 بحجم 21.8 MiB في Mailwoman مباشرةً داخل المتصفحات وCloudflare Workers وNode.js.",
+		},
+		{
+			title: "أبقِ قواعد البيانات المملوكة خاليةً من ODbL افتراضيًا",
+			body: "تحفظ Mailwoman 26 سجلًا وطنيًا متساهلًا للعناوين في قواعد بيانات SQLite منفصلة عن طبقات OpenStreetMap الاختيارية. تكون `allowOSMStandardization` مضبوطة على `false` افتراضيًا، ويفرض `MAILWOMAN_DATA_POLICY=no-share-alike` حدًا متساهلًا نظيفًا تلقائيًا.",
+		},
+		{
+			title: "حلّل النصوص العالمية غير المنسّقة دون خطوة بناء Pack",
+			body: "يغطي نموذج Mailwoman المُدرَّب مسبقًا 1,311 نمط عنوان عبر 247 دولة فور تشغيل `npm install mailwoman`، مع امتناع بنسبة 90.50% عن غير العناوين وإجراءات `FIX` و`CONFIRM` و`ABSTAIN` الصريحة.",
+		},
+		{
+			title: "منظومة TypeScript وMapLibre وMCP جاهزة من البداية",
+			body: "أدرج Mailwoman مباشرةً في حزم JavaScript وTypeScript مع `@mailwoman/maplibre` و`@mailwoman/mcp` وروابط Web Worker للمتصفح وخوادم HTTP متوافقة مع Nominatim وPhoton وlibpostal.",
+		},
+	]}
+/>
+
+راجع [مستودع open-geocode](https://github.com/open-geocode-rs/open-geocode) و[مقارنات المحركات المُستضافة ذاتيًا في Mailwoman](/compare/self-hosted).
+
+<CompareCTA
+	heading="شغّل التحليل العصبي للعناوين في المتصفحات وWorkers وNode.js"
+	lead="ابدأ التحليل فورًا عبر `npm install mailwoman` واربط طبقات عناوين SQLite المتساهلة دون تشابك ODbL."
+	links={[
+		{ label: "اختيار مُرمِّز جغرافي مُستضاف ذاتيًا", to: "/compare/self-hosted" },
+		{ label: "تحليل العناوين في المتصفح", to: "/features/browser-address-parsing" },
+		{ label: "مصادر البيانات والوضع المتساهل", to: "/product/data-and-licensing" },
+	]}
+/>

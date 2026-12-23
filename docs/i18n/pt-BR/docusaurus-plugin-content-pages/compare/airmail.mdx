@@ -1,0 +1,232 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Alternativa ao geocodificador Airmail — Mailwoman
+description: Compare o Mailwoman com o Airmail (Rust Tantivy + paginação S3 com Linux userfaultfd) em leituras portáteis por faixa de 64 KiB, análise neural, suporte a navegadores e maturidade.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="Airmail"
+	title="Alternativa ao geocodificador Airmail"
+	subtitle="O Airmail é um geocodificador experimental em Rust sob MIT/Apache-2.0 construído sobre Tantivy que pagina índices remotos no S3 usando Linux userfaultfd em blocos de 2 MiB. As equipes escolhem o Mailwoman por leituras portáteis HTTP e R2 por faixa de 64 KiB no Linux, macOS, Workers e navegadores, combinadas com um analisador neural int8 de 21,8 MiB e camadas SQLite pré-compiladas."
+	actions={[
+		{ label: "Instalar o Mailwoman localmente", to: "/start", variant: "primary" },
+		{ label: "Comparar paginação remota ↓", to: "#compare", variant: "secondary" },
+		{ label: "Todos os motores auto-hospedados", to: "/compare/self-hosted", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Paginação de índice remoto",
+			competitorLabel: "Airmail",
+			competitorValue: "Linux userfaultfd (2 MiB)",
+			mailwomanValue: "HTTP/R2 portátil de 64 KiB",
+		},
+		{
+			label: "Runtimes suportados",
+			competitorLabel: "Airmail",
+			competitorValue: "Apenas servidor Linux",
+			mailwomanValue: "Linux, macOS, Workers, navegador",
+		},
+		{
+			label: "Analisador estruturado",
+			competitorLabel: "Airmail",
+			competitorValue: "Nenhum (busca por subsequências)",
+			mailwomanValue: "Analisador neural int8 de 21,8 MiB",
+		},
+		{
+			label: "Requisito para gerar índice",
+			competitorLabel: "Airmail",
+			competitorValue: "~16 GB RAM · 10–100 GB disco",
+			mailwomanValue: "0 min (SQLite pré-compilado)",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Como se comparam" },
+		{ id: "paging", label: "Arquitetura de paginação remota" },
+		{ id: "why-switch", label: "Por que escolher o Mailwoman" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Airmail"
+	competitorPoints={[
+		"Você quer um protótipo enxuto em Rust sob MIT/Apache-2.0 para estudar paginação remota do Tantivy sobre S3 via `tantivy-uffd` em hosts Linux que permitem `userfaultfd`.",
+		"Sua carga precisa apenas de busca direta de POIs e endereços do OpenStreetMap via `GET /search?q=...`, sem análise estruturada de campos, geocodificação reversa nem consultas administrativas.",
+		"Você aceita operar software em estágio inicial (`v0.1.0`) e compilar seu próprio índice Tantivy a partir de entradas OSM `.pbf` e SpatiaLite do Who's On First.",
+	]}
+	mailwomanPoints={[
+		"Você precisa de consultas remotas por faixa de bytes portáteis no Linux, macOS, Windows, contêineres endurecidos, Cloudflare Workers de 128 MiB e navegadores sem privilégios `userfaultfd` do Linux.",
+		"Você precisa de análise estruturada de endereços (ruas, números, unidades, estabelecimentos, códigos postais, caixas postais) com 90,50% de abstenção em não-endereços antes da geocodificação.",
+		"Você quer geocodificação direta, reversa, autocompletar e processamento em lote sobre 26 cadastros nacionais permissivos mais camadas opcionais do OpenStreetMap sem construir índices locais.",
+		"Você quer critérios de liberação em produção, confiança calibrada e compatibilidade HTTP drop-in com Nominatim, Photon e libpostal.",
+	]}
+/>
+
+## Como se comparam {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Airmail"
+	caption="Comparação entre Airmail e Mailwoman"
+	groups={[
+		{
+			title: "Armazenamento remoto e portabilidade",
+			rows: [
+				{
+					topic: "Paginação em armazenamento de objetos",
+					competitor: {
+						value: "Linux `userfaultfd` (páginas de 2 MiB)",
+						detail:
+							"Abre índices Tantivy remotos via `tantivy_uffd::RemoteDirectory::<2 MiB>`, exigindo a chamada de sistema do kernel Linux `userfaultfd` (`linux4_14` / `linux5_7`).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Faixas portáteis HTTP / R2 de 64 KiB",
+						detail:
+							"Lê bancos SQLite remotos (`wa-sqlite` / `@sqlite.org/sqlite-wasm`) e binários postais `PCB1` em janelas de 64 KiB usando requisições padrão HTTP `Range` ou APIs do R2.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Portabilidade em contêiner, SO e borda",
+					competitor: {
+						value: "Hosts Linux com uffd habilitado",
+						detail:
+							"Contêineres endurecidos e distribuições Linux com `vm.unprivileged_userfaultfd=0` bloqueiam `userfaultfd` sem privilégios. Não roda em macOS, Windows, Cloudflare Workers nem navegadores.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Linux, macOS, Windows, Workers e Web",
+						detail:
+							"Zero chamadas privilegiadas ao kernel. Roda em Node.js padrão, contêineres sem privilégios, Cloudflare Workers de 128 MiB e Web Workers no navegador.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Análise, escopo de geocodificação e maturidade",
+			rows: [
+				{
+					topic: "Análise e normalização de endereços",
+					competitor: {
+						value: "✕ Sem analisador de endereços",
+						detail:
+							"Aplica `deunicode` + minúsculas, divide limites de palavras em todas as subsequências e executa `PhraseQuery` / `TermQuery` no Tantivy (tolerância a erros só para tokens de 8 ou mais caracteres).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Analisador neural int8 de 21,8 MiB",
+						detail:
+							"Rotula 26 componentes em 247 países e escritas latinas/CJK com deslocamentos exatos de caracteres e 90,50% de abstenção em não-endereços.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Endpoints e recursos de geocodificação",
+					competitor: {
+						value: "Rota única `GET /search`",
+						detail:
+							"Busca direta em OSM com caixa delimitadora S2 e filtros de tags. Consultas administrativas, pontos de foco, OpenAddresses e geocodificação reversa seguem pendentes no roadmap.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Direta, reversa, lote e autocompletar",
+						detail:
+							"Suíte completa de geocodificação mais códigos espaciais (Plus Codes, H3, geohashes, DIGIPIN), 26 cadastros nacionais, SQLite BYOD e servidores drop-in Nominatim/Photon/libpostal.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Configuração e geração de índice",
+					competitor: {
+						value: "Build local Rust + SpatiaLite (~16 GB RAM)",
+						detail:
+							"Exige compilar com `capnproto` e `libsqlite3-mod-spatialite`, baixar OSM `.pbf` e WOF SpatiaLite e indexar 10–100 GB localmente.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Pacotes pré-compilados em 0 minutos",
+						detail:
+							"Comece a analisar logo após `npm install mailwoman` e monte camadas SQLite pré-compiladas somente leitura por país ou planeta em menos de 1 GB de RAM.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Leituras portáteis por faixa de 64 KiB vs. Linux userfaultfd {/* #paging */}
+
+O Airmail mostrou que o armazenamento remoto de objetos pode servir índices de geocodificação em escala planetária por cerca de `$5/mês` em armazenamento, em vez de provisionar grandes clusters em memória. Sua implementação intercepta page faults de memória virtual no espaço de usuário do Linux via `userfaultfd` e busca blocos de `2 MiB` do S3 com `tantivy-uffd`. Como `userfaultfd` é um recurso do kernel Linux frequentemente bloqueado por `seccomp` e `vm.unprivileged_userfaultfd=0` em contêineres de produção, essa abordagem não funciona em máquinas de desenvolvimento macOS, hosts Windows, Cloudflare Workers nem navegadores web.
+
+O Mailwoman alcança o mesmo modelo econômico de armazenamento remoto sem ganchos de kernel. Tanto o dicionário geográfico em Cloudflare Worker (`@journeyapps/wa-sqlite` sobre R2) quanto o runtime de navegador (`@mailwoman/resolver-wof-wasm` com cache LRU de blocos de 64 MiB) fazem leituras padrão HTTP `Range` ou por faixa de bytes no R2 de `64 KiB` contra bancos SQLite imutáveis e tabelas postais binárias `PCB1`. Janelas menores de `64 KiB` reduzem a amplificação de transferência por consulta em até `32×` em comparação a páginas de falha de `2 MiB` e rodam de maneira idêntica em qualquer runtime JavaScript ou de borda.
+
+<AddressDiff
+	heading="Como os dois motores lidam com uma entrada bagunçada com apartamento e comércio?"
+	intro="Quando um usuário cola o nome de um comércio e o número de um apartamento antes de um endereço, busca textual por subsequências e análise neural se comportam de formas muito diferentes:"
+	input="Joe's Coffee 350 5th Ave Apt 4B, New York NY 10118"
+	competitorName="Airmail"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="Busca Tantivy de todas as subsequências · Sem campos"
+	competitorMeta="Translitera com `deunicode`, monta consultas booleanas sobre cada subsequência de tokens contra documentos OSM e não retorna componentes estruturados de endereço."
+	mailwomanOutcome="Analisado e resolvido via faixas de 64 KiB"
+	mailwomanMeta="Separa `venue`, `unit`, `house_number`, `street`, `locality`, `region` e `postcode` em 21,8 MiB WASM e resolve o telhado via SQLite local ou leituras por faixa R2 de 64 KiB."
+/>
+
+## Por que as equipes escolhem o Mailwoman em vez do Airmail {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Leituras portáteis de 64 KiB sem Linux userfaultfd",
+			body: "Leituras padrão por faixa de bytes HTTP e R2 rodam dentro de contêineres endurecidos, macOS, Windows, Cloudflare Workers de 128 MiB e navegadores sem exceções `seccomp` nem amplificação por páginas de falha de 2 MiB.",
+		},
+		{
+			title: "Análise neural real de endereços antes da recuperação",
+			body: "Em vez de combinar subsequências brutas de `deunicode` contra tags OSM, o analisador neural int8 de 21,8 MiB do Mailwoman extrai campos estruturados, trata erros curtos de digitação e escritas não latinas e se abstém em 90,50% dos textos que não são endereços.",
+		},
+		{
+			title: "26 cadastros nacionais mais reversa, lote e autocompletar",
+			body: "Vá além da busca direta experimental em OSM com cadastros nacionais oficiais, geocodificação reversa, pipelines em lote, autocompletar unificado e camadas padrão livres de ODbL.",
+		},
+		{
+			title: "Zero pipeline de build local e verificação de produção",
+			body: "Dispense instalar `capnproto`, `libsqlite3-mod-spatialite` e gerar índices locais de 10–100 GB. Monte pacotes SQLite pré-compilados validados por avaliações automatizadas de lançamento.",
+		},
+	]}
+/>
+
+Consulte o [repositório do Airmail](https://github.com/ellenhp/airmail) e as [comparações auto-hospedadas do Mailwoman](/compare/self-hosted).
+
+<CompareCTA
+	heading="Execute geocodificação remota por faixas e análise neural em qualquer lugar"
+	lead="Substitua protótipos restritos a Linux userfaultfd por leituras SQLite HTTP/R2 de 64 KiB, um analisador WASM de 21,8 MiB e camadas globais pré-compiladas."
+	links={[
+		{ label: "Escolhendo um geocodificador auto-hospedado", to: "/compare/self-hosted" },
+		{ label: "Análise de endereços no navegador", to: "/features/browser-address-parsing" },
+		{ label: "Instalar o Mailwoman localmente", to: "/start" },
+	]}
+/>

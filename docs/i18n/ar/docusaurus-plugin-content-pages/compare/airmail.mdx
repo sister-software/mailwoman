@@ -1,0 +1,232 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: بديل Airmail — Mailwoman
+description: قارن Mailwoman مع Airmail (Rust Tantivy + تصفّح S3 عبر Linux userfaultfd) من حيث قراءات نطاقات 64 KiB المحمولة والتحليل العصبي ودعم المتصفح والنضج الإنتاجي.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="Airmail"
+	title="بديل Airmail"
+	subtitle="Airmail هو مُرمِّز جغرافي تجريبي بلغة Rust بموجب MIT/Apache-2.0 مبني على Tantivy يتصفّح فهارس S3 البعيدة باستخدام Linux userfaultfd في مقاطع بحجم 2 MiB. وتختار الفرق Mailwoman للحصول على قراءات نطاقات HTTP وR2 المحمولة بحجم 64 KiB عبر Linux وmacOS وWorkers والمتصفحات، مقترنةً بمحلل عناوين عصبي int8 بحجم 21.8 MiB وطبقات SQLite جاهزة مسبقًا."
+	actions={[
+		{ label: "ثبّت Mailwoman محليًا", to: "/start", variant: "primary" },
+		{ label: "قارن التصفّح عن بُعد ↓", to: "#compare", variant: "secondary" },
+		{ label: "جميع المحركات المُستضافة ذاتيًا", to: "/compare/self-hosted", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "تصفّح الفهارس عن بُعد",
+			competitorLabel: "Airmail",
+			competitorValue: "Linux userfaultfd (2 MiB)",
+			mailwomanValue: "نطاقات 64 KiB محمولة عبر HTTP/R2",
+		},
+		{
+			label: "بيئات التشغيل المدعومة",
+			competitorLabel: "Airmail",
+			competitorValue: "خادم Linux فقط",
+			mailwomanValue: "Linux وmacOS وWorkers والمتصفح",
+		},
+		{
+			label: "محلل العناوين المهيكلة",
+			competitorLabel: "Airmail",
+			competitorValue: "لا يوجد (بحث تسلسل الرموز)",
+			mailwomanValue: "محلل عصبي int8 بحجم 21.8 MiB",
+		},
+		{
+			label: "متطلب بناء الفهرس",
+			competitorLabel: "Airmail",
+			competitorValue: "~16 GB RAM · 10–100 GB قرص",
+			mailwomanValue: "0 دقيقة (SQLite جاهز مسبقًا)",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "paging", label: "معمارية التصفّح عن بُعد" },
+		{ id: "why-switch", label: "لماذا تختار الفرق Mailwoman" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Airmail"
+	competitorPoints={[
+		"تريد نموذجًا أوليًا مبسّطًا بلغة Rust بموجب MIT/Apache-2.0 لدراسة تصفّح Tantivy عن بُعد فوق S3 عبر `tantivy-uffd` على مضيفي Linux الذين يسمحون بـ `userfaultfd`.",
+		"يقتصر عبء عملك على البحث الأمامي في نقاط الاهتمام والعناوين في OpenStreetMap عبر `GET /search?q=...` دون تحليل الحقول المهيكلة أو الترميز الجغرافي العكسي أو استعلامات المناطق الإدارية.",
+		"لا مانع لديك من تشغيل برمجية في مرحلة مبكرة (`v0.1.0`) وبناء فهرس Tantivy الخاص بك من ملفات OSM `.pbf` ومدخلات Who's On First SpatiaLite.",
+	]}
+	mailwomanPoints={[
+		"تحتاج إلى عمليات بحث عن بُعد بنطاقات البايت تعمل بقابلية حمل كاملة عبر Linux وmacOS وWindows والحاويات المحصَّنة وCloudflare Workers بسعة 128 MiB والمتصفحات دون امتيازات `userfaultfd` في Linux.",
+		"تحتاج إلى تحليل مهيكل للعناوين (الشوارع وأرقام المباني والوحدات والأماكن والرموز البريدية وصناديق البريد) مع امتناع بنسبة 90.50% عن غير العناوين قبل الترميز الجغرافي.",
+		"تريد الترميز الجغرافي الأمامي والعكسي والإكمال التلقائي والمعالجة الدفعية عبر 26 سجلًا وطنيًا متساهلًا للعناوين بالإضافة إلى طبقات OpenStreetMap الاختيارية دون أي بناء محلي للفهارس.",
+		"تريد بوابات إصدار إنتاجية ومؤشرات ثقة مُعايَرة وتوافق HTTP بديلًا مباشرًا مع Nominatim وPhoton وlibpostal.",
+	]}
+/>
+
+## أوجه المقارنة {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Airmail"
+	caption="مقارنة Airmail مع Mailwoman"
+	groups={[
+		{
+			title: "التخزين عن بُعد وقابلية الحمل",
+			rows: [
+				{
+					topic: "تصفّح تخزين الكائنات عن بُعد",
+					competitor: {
+						value: "Linux `userfaultfd` (صفحات 2 MiB)",
+						detail:
+							"يفتح فهارس Tantivy البعيدة عبر `tantivy_uffd::RemoteDirectory::<2 MiB>`، مما يتطلب استدعاء نواة Linux `userfaultfd` (`linux4_14` / `linux5_7`).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ نطاقات 64 KiB محمولة عبر HTTP / R2",
+						detail:
+							"تقرأ قواعد بيانات SQLite البعيدة (`wa-sqlite` / `@sqlite.org/sqlite-wasm`) وملفات الرموز البريدية الثنائية `PCB1` في نوافذ نطاق 64 KiB باستخدام واجهات HTTP `Range` القياسية أو R2.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "قابلية الحمل عبر الحاويات والأنظمة وEdge",
+					competitor: {
+						value: "مضيفو Linux مع تفعيل uffd",
+						detail:
+							"تعطّل الحاويات المحصَّنة وتوزيعات Linux المزوَّدة بـ `vm.unprivileged_userfaultfd=0` استخدام `userfaultfd` غير المميز. لا يعمل على macOS أو Windows أو Cloudflare Workers أو المتصفحات.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Linux وmacOS وWindows وWorkers والويب",
+						detail:
+							"دون أي استدعاءات نظام مميزة. تعمل في Node.js القياسي والحاويات غير المميزة وCloudflare Workers بسعة 128 MiB وWeb Workers في المتصفح.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "التحليل ونطاق الترميز الجغرافي والنضج",
+			rows: [
+				{
+					topic: "تحليل العناوين وتوحيدها",
+					competitor: {
+						value: "✕ لا يوجد محلل عناوين",
+						detail:
+							"يطبّق `deunicode` + الأحرف الصغيرة، ويقسّم حدود الكلمات إلى جميع التسلسلات الفرعية، ويشغّل استعلامات Tantivy `PhraseQuery` / `TermQuery` (مع التسامح مع الأخطاء الإملائية فقط للرموز ذات `>= 8` أحرف).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ محلل عصبي int8 بحجم 21.8 MiB",
+						detail:
+							"يوسم 26 علامة مكوّن عبر 247 دولة والكتابات اللاتينية وCJK بإزاحات حرفية دقيقة وامتناع بنسبة 90.50% عن غير العناوين.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "نقاط نهاية الترميز الجغرافي وميزاته",
+					competitor: {
+						value: "مسار `GET /search` واحد",
+						detail:
+							"بحث OSM أمامي مع مربع إحاطة S2 وفلاتر الوسوم. ولا تزال الاستعلامات الإدارية ونقاط التركيز وOpenAddresses والترميز الجغرافي العكسي غير مكتملة على خارطة طريقه.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ أمامي وعكسي ودفعي وإكمال تلقائي",
+						detail:
+							"مجموعة ترميز جغرافي كاملة بالإضافة إلى الرموز المكانية (Plus Codes وH3 وgeohashes وDIGIPIN) و26 سجلًا وطنيًا وBYOD SQLite وخوادم Nominatim/Photon/libpostal جاهزة للاستبدال المباشر.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "الإعداد وبناء الفهرس",
+					competitor: {
+						value: "بناء محلي بـ Rust + SpatiaLite (~16 GB RAM)",
+						detail:
+							"يتطلب التجميع باستخدام `capnproto` و`libsqlite3-mod-spatialite` وتنزيل OSM `.pbf` وWOF SpatiaLite وفهرسة 10–100 GB محليًا.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ حزم جاهزة مسبقًا في 0 دقيقة",
+						detail:
+							"ابدأ التحليل فورًا بعد `npm install mailwoman` واربط طبقات SQLite الجاهزة للقراءة فقط لدولة أو للكوكب كاملًا بأقل من 1 GB من RAM.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## قراءات نطاقات 64 KiB المحمولة مقابل Linux userfaultfd {/* #paging */}
+
+أثبت Airmail أن تخزين الكائنات عن بُعد قادر على خدمة فهارس ترميز جغرافي على نطاق الكوكب مقابل نحو `$5/شهريًا` في التخزين بدلًا من توفير عناقيد ذاكرة ضخمة. يلتقط تطبيقه أخطاء صفحات الذاكرة الافتراضية في مساحة مستخدم Linux عبر `userfaultfd` ويجلب كتلًا بحجم `2 MiB` من S3 بواسطة `tantivy-uffd`. ولأن `userfaultfd` ميزة في نواة Linux غالبًا ما تُحظَر بواسطة `seccomp` و`vm.unprivileged_userfaultfd=0` في حاويات الإنتاج، يتعذّر تشغيل هذا النهج على أجهزة تطوير macOS أو مضيفي Windows أو Cloudflare Workers أو متصفحات الويب.
+
+تحقق Mailwoman نموذج التخزين البعيد منخفض التكلفة نفسه دون أي خطافات نواة. يصدر كل من معجم Cloudflare Worker (`@journeyapps/wa-sqlite` فوق R2) وبيئة تشغيل المتصفح (`@mailwoman/resolver-wof-wasm` مع ذاكرة LRU بحجم 64 MiB) قراءات نطاقات بايت قياسية بحجم `64 KiB` عبر HTTP `Range` أو R2 مقابل قواعد بيانات SQLite غير قابلة للتعديل وجداول الرموز البريدية الثنائية `PCB1`. تقلّل النوافذ الأصغر بحجم `64 KiB` تضخّم النقل لكل استعلام بمقدار يصل إلى `32×` مقارنةً بصفحات خطأ بحجم `2 MiB`، وتعمل بالطريقة نفسها عبر كل بيئات JavaScript وEdge.
+
+<AddressDiff
+	heading="كيف يتعامل المحركان مع إدخال غير منسّق يتضمن اسم نشاط تجاري وشقة؟"
+	intro="عندما يلصق مستخدم اسم نشاط تجاري ورقم شقة قبل عنوان الشارع، يتصرف البحث النصي بالتسلسلات الفرعية والتحليل العصبي بشكل مختلف تمامًا:"
+	input="Joe's Coffee 350 5th Ave Apt 4B, New York NY 10118"
+	competitorName="Airmail"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="بحث Tantivy لكل التسلسلات الفرعية · بلا حقول"
+	competitorMeta="يحوّل النص عبر `deunicode`، ويبني استعلامات منطقية على كل تسلسل فرعي للرموز مقابل مستندات OSM، ولا يعيد أي مكونات عنوان مهيكلة."
+	mailwomanOutcome="تم التحليل والحل عبر نطاقات 64 KiB"
+	mailwomanMeta="يفصل `venue` و`unit` و`house_number` و`street` و`locality` و`region` و`postcode` في 21.8 MiB WASM، ثم يحلّ موقع المبنى عبر SQLite المحلي أو قراءات نطاقات R2 بحجم 64 KiB."
+/>
+
+## لماذا تختار الفرق Mailwoman بدلًا من Airmail {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "قراءات نطاقات 64 KiB محمولة دون Linux userfaultfd",
+			body: "تعمل قراءات نطاقات البايت القياسية عبر HTTP وR2 داخل الحاويات المحصَّنة وmacOS وWindows وCloudflare Workers بسعة 128 MiB والمتصفحات دون أي استثناءات `seccomp` أو تضخّم صفحات خطأ بحجم 2 MiB.",
+		},
+		{
+			title: "تحليل عصبي حقيقي للعناوين قبل الاسترجاع",
+			body: "بدلًا من مطابقة تسلسلات رموز `deunicode` الخام مقابل وسوم OSM، يستخرج محلل Mailwoman العصبي int8 بحجم 21.8 MiB الحقول المهيكلة، ويتعامل مع الأخطاء الإملائية القصيرة والكتابات غير اللاتينية، ويمتنع عن 90.50% من النصوص غير العنوانية.",
+		},
+		{
+			title: "26 سجلًا وطنيًا للعناوين بالإضافة إلى العكسي والدفعي والإكمال التلقائي",
+			body: "تجاوز البحث الأمامي الأولي في OSM باستخدام السجلات الوطنية الرسمية للعناوين والترميز الجغرافي العكسي وخطوط المعالجة الدفعية والإكمال التلقائي الموحَّد والطبقات الافتراضية الخالية من ODbL.",
+		},
+		{
+			title: "دون خط بناء محلي ومع تحقق إنتاجي",
+			body: "تجاوز تثبيت `capnproto` و`libsqlite3-mod-spatialite` وبناء فهارس بحجم 10–100 GB محليًا. اربط حزم SQLite الجاهزة مسبقًا والمُتحقَّق منها عبر تقييمات الإصدار الآلية.",
+		},
+	]}
+/>
+
+راجع [مستودع Airmail](https://github.com/ellenhp/airmail) و[مقارنات المحركات المُستضافة ذاتيًا في Mailwoman](/compare/self-hosted).
+
+<CompareCTA
+	heading="شغّل الترميز الجغرافي بنطاقات البايت المحمولة والتحليل العصبي في أي مكان"
+	lead="استبدل النماذج الأولية الحصرية لـ Linux userfaultfd بقراءات SQLite بحجم 64 KiB عبر HTTP/R2 ومحلل WASM بحجم 21.8 MiB وطبقات عالمية جاهزة مسبقًا."
+	links={[
+		{ label: "اختيار مُرمِّز جغرافي مُستضاف ذاتيًا", to: "/compare/self-hosted" },
+		{ label: "تحليل العناوين في المتصفح", to: "/features/browser-address-parsing" },
+		{ label: "ثبّت Mailwoman محليًا", to: "/start" },
+	]}
+/>

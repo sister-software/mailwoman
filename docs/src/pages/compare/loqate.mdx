@@ -1,0 +1,230 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Loqate alternative — Mailwoman
+description: Compare Mailwoman with Loqate (GBG) Address Capture and Verify on $41/1K list credit pricing, local browser parsing, VPC PII residency, and CASS limits.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Loqate"
+	title="Loqate alternative"
+	subtitle="Loqate (GBG) delivers global postal-authority validation and interactive Address Capture across 240+ countries when your business requires commercial CASS or Royal Mail PAF lookups. Teams switch to Mailwoman—or place Mailwoman in front of Loqate—when $41/1K list credit packs outgrow parsing, deduplication, and rooftop geocoding budgets."
+	actions={[
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Calculate Loqate savings ↓", to: "#cost", variant: "secondary" },
+		{ label: "Start free under AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "At 1M list credits/mo",
+			competitorLabel: "Loqate US/CA list",
+			competitorValue: "$41,000/mo",
+			mailwomanValue: "$250/mo",
+		},
+		{
+			label: "USPS CASS / PAF",
+			competitorLabel: "Loqate",
+			competitorValue: "Certified postal SaaS",
+			mailwomanValue: "Not CASS/PAF",
+		},
+		{
+			label: "Where customer PII goes",
+			competitorLabel: "Loqate",
+			competitorValue: "Vendor cloud API",
+			mailwomanValue: "Your VPC / browser",
+		},
+		{
+			label: "Non-address junk refusal",
+			competitorLabel: "Loqate",
+			competitorValue: "Billed remote call",
+			mailwomanValue: "90.50% local abstain",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "How they compare" },
+		{ id: "cost", label: "Cost calculator" },
+		{ id: "why-switch", label: "Why teams switch" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Loqate"
+	competitorPoints={[
+		"You send physical mail globally and require commercial postal-authority certification (USPS CASS/DPV, Royal Mail PAF, or national postal datasets held by GBG).",
+		"You want hosted global checkout autocomplete managed by one SaaS vendor and your volume fits negotiated enterprise credit tiers.",
+		"You need commercial mailbox-existence verification rather than structural parsing or open-register geocoding.",
+	]}
+	mailwomanPoints={[
+		"You are spending Loqate list credits (~$41/1K on US/CA credit packs) to parse single-line forms, standardize records, deduplicate CRMs, or obtain rooftop coordinates.",
+		"You want to parse, deduplicate, and filter non-address text locally (90.50% abstention) so you only invoke Loqate on unique, final mail-bound addresses.",
+		"Healthcare, fintech, insurance, or sovereign rules prohibit sending customer names and addresses to a third-party validation SaaS.",
+		"You want a 21.8 MiB browser WebAssembly and Node.js parser plus 26 permissive national address registers under one flat $250/month license.",
+	]}
+/>
+
+## How they compare {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Loqate"
+	caption="Loqate vs Mailwoman comparison"
+	groups={[
+		{
+			title: "Pricing and credit mechanics",
+			rows: [
+				{
+					topic: "Published list pricing",
+					competitor: {
+						value: "~$41/1K credit packs",
+						detail:
+							"US/CA Address Capture credit packs list around $41/1K lookups. Enterprise volume discounts require a custom sales quote.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Free (AGPL) or $250/mo flat",
+						detail:
+							"Flat rate at any volume for qualifying teams ($2,400/year billed annually), with Enterprise agreements above.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Rooftop geocoding & international packs",
+					competitor: {
+						value: "Separate SKU / credit multipliers",
+						detail:
+							"Loqate Geocode sits in higher-priced tiers, and South/Southeast Asian coverage sits at `L4-` (`< 50%` premise) in IN/ID/TH/VN and `L3` street level in PH.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Included global layers + BYOD",
+						detail:
+							"Ships 26 open national registers, optional OpenStreetMap, offline India Post DIGIPIN decoding, and self-service private SQLite tables.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Postal certification, parsing, and privacy",
+			rows: [
+				{
+					topic: "USPS CASS / Royal Mail PAF",
+					competitor: {
+						value: "✓ Commercial postal datasets",
+						detail:
+							"Holds commercial postal-authority licenses across USPS CASS/DPV, Royal Mail PAF, and global posts.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ Not a CASS/PAF validator",
+						detail:
+							"Performs neural parsing, postcode syntax checks, and local geocoding rather than carrier mailbox-existence checks (supports BYOD OS AddressBase Core).",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "Customer PII residency",
+					competitor: {
+						value: "Third-party cloud SaaS",
+						detail: "Every form keystroke and batch validation lookup transmits customer address text to Loqate's API.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Local VPC, air-gap, or browser WASM",
+						detail:
+							"Runs the 21.8 MiB parser directly inside the user's browser tab or inside your own `--network none` container.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Noisy intake & abstention",
+					competitor: {
+						value: "Consumes credits on noisy calls",
+						detail: "Charges credits on repeated ETL runs, typos, or non-address notes submitted to the API.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 90.50% non-address abstention",
+						detail:
+							"Rejects non-address notes offline and emits explicit `FIX`, `CONFIRM`, or `ABSTAIN` actions at zero marginal cost.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Interactive cost comparison {/* #cost */}
+
+Compare Loqate's published US/CA Address Capture list rate (`~$41/1K`, retrieved `2026-12-14`) alongside Google Address Validation Pro against Mailwoman's flat commercial license.
+
+<PricingCalculator providerIDs={["loqate-capture", "google-address-validation"]} defaultRequests={100000} compact />
+
+<AddressDiff
+	heading="How does Loqate handle noisy single-line checkout strings?"
+	intro="When users paste storefront names, apartments, or repeated edits into checkout or CRM intake forms, credit-based APIs bill every verification attempt:"
+	input="Joe's Coffee 350 5th Ave Apt 4B NY 10118"
+	competitorName="Loqate"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="Consumes paid capture/verify credit"
+	competitorMeta="Bills list capture credits (~$41/1K before enterprise discounts) and transmits raw customer input to external cloud servers."
+	mailwomanOutcome="Parsed & geocoded locally at $0/call"
+	mailwomanMeta="Splits venue, unit, street, and postcode inside browser WebAssembly or Node.js and resolves locally against the US National Address Database."
+/>
+
+## Why teams switch from Loqate—or put Mailwoman in front of it {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Stop burning $41/1K list credits on parsing and deduplication",
+			body: "Many teams call Loqate merely to split single-line checkout fields, normalize records, deduplicate CRM tables, or look up coordinates. Mailwoman handles all four locally for $250/month flat instead of scaling with every lookup.",
+		},
+		{
+			title: "Pre-filter dirty inputs before paying for postal verification",
+			body: "If your fulfillment pipeline genuinely needs Loqate's CASS or PAF checks on final shipping labels, run Mailwoman in front of it. Local parsing, deduplication, and 90.50% non-address abstention cut redundant vendor lookups sharply.",
+		},
+		{
+			title: "Keep regulated customer PII inside your browser or VPC",
+			body: "Parse checkout forms in browser WebAssembly before submission and geocode inside your own network boundary with zero third-party subprocessor traffic.",
+		},
+		{
+			title: "Permanent open-data storage and auditable source lineage",
+			body: "Every matched coordinate records its originating national register or optional OpenStreetMap layer, with `allowOSMStandardization: false` by default and permanent storage included.",
+		},
+	]}
+/>
+
+Review [Loqate pricing](https://www.loqate.com/en-us/pricing/) and [Loqate country data coverage](https://docs.loqate.com/data-coverage/introduction).
+
+<CompareCTA
+	heading="Replace metered capture credits with flat local parsing"
+	lead="Run Mailwoman in browser WebAssembly or Node.js for unlimited parsing, deduplication, and open-register geocoding."
+	links={[
+		{ label: "All address validation APIs compared", to: "/compare/address-validation-apis" },
+		{ label: "Smarty alternative", to: "/compare/smarty" },
+		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

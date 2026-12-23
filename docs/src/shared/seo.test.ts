@@ -6,10 +6,12 @@ import { describe, expect, test } from "vitest"
 
 import {
 	buildBreadcrumbListSchema,
+	buildComparePageStructuredData,
 	buildSiteStructuredData,
 	buildSoftwareOffersGraph,
 	buildTechArticleSchema,
 	entityID,
+	formatCompareSEOTitle,
 	localizedSiteURL,
 	normalizeOrigin,
 	SCHEMA_CONTEXT,
@@ -18,6 +20,7 @@ import {
 	serializeJSONLD,
 	SITE_ORIGIN,
 	siteURL,
+	truncateMetaDescription,
 } from "./seo.ts"
 
 describe("SEO URL helpers", () => {
@@ -153,5 +156,90 @@ describe("JSON-LD builders", () => {
 			"@type": "TechArticle",
 			headline: "</script><script>alert(1)</script>",
 		})
+	})
+
+	test("formatCompareSEOTitle appends Mailwoman once without duplicating it", () => {
+		expect(formatCompareSEOTitle("Mapbox Geocoding alternative")).toBe("Mapbox Geocoding alternative — Mailwoman")
+
+		expect(formatCompareSEOTitle("Compare Mailwoman with other geocoders")).toBe(
+			"Compare Mailwoman with other geocoders"
+		)
+
+		expect(formatCompareSEOTitle("Mapbox Geocoding alternative — Mailwoman")).toBe(
+			"Mapbox Geocoding alternative — Mailwoman"
+		)
+	})
+
+	test("truncateMetaDescription keeps concise first sentences and trims long leads cleanly", () => {
+		const short = "Compare Mailwoman with Mapbox on permanent coordinate storage and local parsing."
+
+		expect(truncateMetaDescription(short)).toBe(short)
+
+		const twoSentences =
+			"Mapbox pairs clean vector maps with Search Box and Geocoding v6 APIs for consumer apps. Teams switch to Mailwoman when Mapbox permanent storage outgrows their monthly budget or they move to MapLibre."
+
+		expect(truncateMetaDescription(twoSentences)).toBe(
+			"Mapbox pairs clean vector maps with Search Box and Geocoding v6 APIs for consumer apps."
+		)
+
+		const longSingle =
+			"Compare Mailwoman with enterprise address validation platforms across local WebAssembly parsing, permanent open-data coordinate storage, private VPC residency, and flat predictable licensing"
+
+		expect(truncateMetaDescription(longSingle, 120).endsWith("…")).toBe(true)
+		expect(truncateMetaDescription(longSingle, 120).length).toBeLessThanOrEqual(120)
+	})
+
+	test("buildComparePageStructuredData emits localized WebPage or TechArticle plus BreadcrumbList", () => {
+		const articleGraph = buildComparePageStructuredData({
+			locale: "de",
+			defaultLocale: "en",
+			inLanguage: "de",
+			canonicalPath: "/compare/precisely",
+			headline: "Alternative zu Precisely Geo Addressing — Mailwoman",
+			description: "Vergleichen Sie Mailwoman mit Precisely Geo Addressing.",
+			homeLabel: "Startseite",
+			compareLabel: "Vergleich",
+			competitorLabel: "Precisely",
+		}) as { "@context": string; "@graph": Record<string, unknown>[] }
+
+		expect(articleGraph["@context"]).toBe(SCHEMA_CONTEXT)
+		expect(articleGraph["@graph"]).toHaveLength(2)
+
+		expect(articleGraph["@graph"][0]).toMatchObject({
+			"@type": "TechArticle",
+			"@id": "https://mailwoman.post/de/compare/precisely#article",
+			url: "https://mailwoman.post/de/compare/precisely",
+			inLanguage: "de",
+			headline: "Alternative zu Precisely Geo Addressing — Mailwoman",
+		})
+
+		expect(articleGraph["@graph"][1]).toEqual({
+			"@type": "BreadcrumbList",
+			itemListElement: [
+				{ "@type": "ListItem", position: 1, name: "Startseite", item: "https://mailwoman.post/de/" },
+				{ "@type": "ListItem", position: 2, name: "Vergleich", item: "https://mailwoman.post/de/compare" },
+				{ "@type": "ListItem", position: 3, name: "Precisely", item: "https://mailwoman.post/de/compare/precisely" },
+			],
+		})
+
+		const hubGraph = buildComparePageStructuredData({
+			locale: "en",
+			defaultLocale: "en",
+			inLanguage: "en",
+			canonicalPath: "/compare",
+			headline: "Compare Mailwoman with other geocoders",
+			description: "Compare Mailwoman with hosted and self-hosted geocoders.",
+			homeLabel: "Home",
+			compareLabel: "Compare",
+			isHub: true,
+		}) as { "@graph": Record<string, unknown>[] }
+
+		expect(hubGraph["@graph"][0]).toMatchObject({
+			"@type": "WebPage",
+			"@id": "https://mailwoman.post/compare#webpage",
+			url: "https://mailwoman.post/compare",
+		})
+
+		expect((hubGraph["@graph"][1] as { itemListElement: unknown[] }).itemListElement).toHaveLength(2)
 	})
 })

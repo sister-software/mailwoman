@@ -126,11 +126,13 @@ import { CompareCTA, CompareHero, CompareNav } from "@site/src/components/Compar
 
 ## 深入比較各款引擎 \{#deep-dives\}
 
-- **[Nominatim vs Mailwoman](/compare/nominatim)** —— PostgreSQL 全球資源佔用、雜亂地址處理能力，以及無縫相容的 `@mailwoman/nominatim`。
-- **[Pelias 與 libpostal vs Mailwoman](/compare/pelias-and-libpostal)** —— 六容器 Elasticsearch 架構對比單一 SQLite 處理程序，加上瀏覽器解析與無縫相容的 `@mailwoman/libpostal`。
-- **[C libpostal vs Mailwoman](/compare/libpostal)** —— 2–4 GB 原生 C 解析器邊車服務對比 Mailwoman 可執行於 Node.js 與 WebAssembly 的 22 MB 全球位元組詞幹模型。
-- **[Photon vs Mailwoman](/compare/photon)** —— 本機速度、記憶體佔用、全球國家名錄覆蓋率，以及無縫相容的 `@mailwoman/photon`。
-- **[MapTiler vs Mailwoman](/compare/maptiler)** —— 將 MapTiler 或 Protomaps 向量圖磚與 Mailwoman 的本機解析器及公開固定費率自架授權搭配使用。
+- **[Nominatim 替代方案](/compare/nominatim)** —— PostgreSQL 全球資源佔用、雜亂地址處理能力，以及無縫相容的 `@mailwoman/nominatim`。
+- **[Pelias 與 libpostal 替代方案](/compare/pelias-and-libpostal)** —— 六容器 Elasticsearch 架構對比單一 SQLite 處理程序，加上瀏覽器解析與無縫相容的 `@mailwoman/libpostal`。
+- **[libpostal 替代方案](/compare/libpostal)** —— 2–4 GB 原生 C 解析器邊車服務對比 Mailwoman 可執行於 Node.js 與 WebAssembly 的 22 MB 全球位元組詞幹模型。
+- **[Photon 地理編碼器替代方案](/compare/photon)** —— 本機速度、記憶體佔用、全球國家名錄覆蓋率，以及無縫相容的 `@mailwoman/photon`。
+- **[MapTiler Geocoding 替代方案](/compare/maptiler)** —— 將 MapTiler 或 Protomaps 向量圖磚與 Mailwoman 的本機解析器及公開固定費率自架授權搭配使用。
+- **[open-geocode 替代方案](/compare/open-geocode)** —— 21.8 MiB 瀏覽器／Worker WASM 解析與預設無 ODbL 地址名錄，對比僅限伺服器的 Rust Pack 二進位檔。
+- **[Airmail 地理編碼器替代方案](/compare/airmail)** —— 可攜式 64 KiB HTTP/R2 範圍讀取與神經網路解析，對比僅限 Linux 的 `userfaultfd` S3 分頁。
 
 <CompareCTA
 	heading="以不到 1 GB RAM 部署全球地理編碼"

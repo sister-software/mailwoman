@@ -1,0 +1,246 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: open-geocodeの代替 — Mailwoman
+description: Mailwoman と open-geocode（Rust Pack エンジン）を、ブラウザおよび Worker での WASM パース、ODbL 非依存の既定レイヤー、マルチベンダー API、エコシステムの観点で比較します。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="open-geocode"
+	title="open-geocodeの代替"
+	subtitle="open-geocode は、OpenStreetMap と OpenAddresses を単一のメモリマップド Pack ファイルにコンパイルし、Google・Mapbox・HERE・Precisely 互換エンドポイントを提供する高速な Apache-2.0 Rust ジオコーダーです。一方で、21.8 MiB のブラウザおよび Worker 対応 int8 ニューラルパーサー、ODbL 非依存の寛容な既定レイヤー、ネイティブな npm・MCP・MapLibre ツールを求めるチームが Mailwoman を選んでいます。"
+	actions={[
+		{ label: "ローカルに Mailwoman をインストール", to: "/start", variant: "primary" },
+		{ label: "アーキテクチャを比較 ↓", to: "#compare", variant: "secondary" },
+		{ label: "すべてのセルフホストエンジン", to: "/compare/self-hosted", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "ブラウザ・128 MiB Worker",
+			competitorLabel: "open-geocode",
+			competitorValue: "ネイティブサーバーバイナリ",
+			mailwomanValue: "21.8 MiB WASM",
+		},
+		{
+			label: "データライセンス分離",
+			competitorLabel: "open-geocode",
+			competitorValue: "統合 OSM Pack",
+			mailwomanValue: "レイヤー分離・OSM オプトイン",
+		},
+		{
+			label: "互換 HTTP API",
+			competitorLabel: "open-geocode",
+			competitorValue: "Google・Mapbox・HERE・Precisely",
+			mailwomanValue: "Nominatim・Photon・libpostal・OGC",
+		},
+		{
+			label: "SDK・AI エコシステム",
+			competitorLabel: "open-geocode",
+			competitorValue: "Rust クレート・HTTP・TUI",
+			mailwomanValue: "npm・CLI・MapLibre・MCP",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "機能・条件の比較" },
+		{ id: "architecture", label: "パーサーとデータ設計" },
+		{ id: "why-switch", label: "Mailwoman が選ばれる理由" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="open-geocode"
+	competitorPoints={[
+		"単一のメモリマップド Pack ファイルから正引き、逆引き、オートコンプリート、CSV/JSONL バッチ処理を提供する Apache-2.0 の純粋な Rust サーバーバイナリが欲しい。",
+		"既存の Google、Mapbox、HERE、Precisely API クライアント向けにドロップインの HTTP 互換ルート（`/compat/google`、`/compat/mapbox`、`/compat/here`、`/compat/precisely`）が必要である。",
+		"OpenStreetMap、OpenAddresses、US TIGER、日本の地番抽出データを単一の Pack にコンパイルし、統合インデックスに対する OpenStreetMap ODbL の帰属表示を自社で管理できる。",
+	]}
+	mailwomanPoints={[
+		"サーバー用 Pack ファイルのコンパイルやメモリマッピングなしで、ブラウザ WebAssembly、128 MiB Cloudflare Workers、Node.js 上で住所をパースしたい。",
+		"26 の寛容な公的住所台帳と OpenStreetMap ODbL レイヤーとの厳格な分離（既定の `allowOSMStandardization: false` および `MAILWOMAN_DATA_POLICY=no-share-alike`）が必要である。",
+		"ネイティブな TypeScript/npm パッケージ、`@mailwoman/maplibre`、`@mailwoman/mcp` に加えて、ドロップイン互換の Nominatim、Photon、libpostal サーバーを求めている。",
+		"雑多なチェックアウトや CRM フォーム向けに、90.50% の非住所棄却と明示的な `FIX`、`CONFIRM`、`ABSTAIN` アクションが必要である。",
+	]}
+/>
+
+## 機能・条件の比較 {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="open-geocode"
+	caption="open-geocode と Mailwoman の比較"
+	groups={[
+		{
+			title: "ランタイムとデプロイ規模",
+			rows: [
+				{
+					topic: "ランタイムとパッケージ形態",
+					competitor: {
+						value: "Rust サーバーバイナリ + mmap Pack",
+						detail:
+							"`memmap2`、Tantivy、FST 辞書、Hilbert R-tree を 1 つのバイナリ Pack ファイルに統合します（オランダ 960 万件ベンチマークで 0.275 GB、ピーク RAM 1.36 GiB）。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ Node.js・ブラウザ・128 MiB Workers",
+						detail:
+							"83.6 KB の Rust `wasm32-simd128` カーネル上で動作する 21.8 MiB int8 `model.mwn1` ニューラルパーサーと、1 GB 未満の RAM で動く読み取り専用 SQLite レイヤーを提供します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "インデックスなしの単体パース",
+					competitor: {
+						value: "✕ パーサーが Pack ビルドに依存",
+						detail:
+							"Pack ビルド時に自身のレコードから semi-Markov CRF ラティスパーサーを学習し、重みを Pack 内部に埋め込みます。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ データベース不要のグローバルパーサー",
+						detail:
+							"Pack やデータベースファイルなしで、`npm install mailwoman` 直後から Node.js、Cloudflare Workers、ブラウザタブで住所をパースできます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ソフトウェアライセンス",
+					competitor: {
+						value: "Apache-2.0",
+						detail: "Rust エンジンと CLI に対する寛容なオープンソースライセンスです。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "AGPL-3.0-only または商用ライセンス",
+						detail:
+							"OSI 承認のオープンソース（Interoperable Europe および openCode.de に掲載）、または対象チーム向け月額 $250 の商用ライセンスです。",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+		{
+			title: "パース、データライセンス、API サーフェス",
+			rows: [
+				{
+					topic: "パーサーアーキテクチャ",
+					competitor: {
+						value: "ラティス semi-Markov CRF",
+						detail:
+							"Pack 辞書上で制約付きデコーディング（`CONSTRAINED_PATHS = 8`）を用いた N-best 候補（`N_BEST = 3`）を生成し、Pack ごとのランカーと信頼度を付与します。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "Int8 ニューラルモデル + 校正済み GBDT",
+						detail:
+							"247 か国・1,311 種類の住所形式を網羅する事前学習済み byte-stem ニューラル系列ラベラーで、90.50% の非住所棄却と `FIX`/`CONFIRM`/`ABSTAIN` アクションを備えます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ODbL とデータソースの分離",
+					competitor: {
+						value: "単一の統合 Pack ファイル",
+						detail:
+							"帰属表示用の出典メタデータを保持しつつ OpenStreetMap と OpenAddresses を 1 つの Pack に統合します。ビルドに対する ODbL 条件は利用側で管理します。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ ODbL 非依存の既定レイヤー",
+						detail:
+							"26 の寛容な公的住所台帳を任意の OpenStreetMap レイヤーとは別の SQLite データベースに保持し、既定で `allowOSMStandardization: false` に設定しています。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "互換性とエコシステム",
+					competitor: {
+						value: "Google・Mapbox・HERE・Precisely 互換",
+						detail:
+							"4 つの商用 API 向け `/compat/*` アダプターに加え、ネイティブ HTTP、バッチ CSV/JSONL ジョブ、`og` ターミナル UI を搭載します。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ npm・MCP・MapLibre・OSS 互換",
+						detail:
+							"ネイティブ TypeScript パッケージ、`@mailwoman/maplibre`、`@mailwoman/mcp`、QGIS プラグイン、ドロップイン互換の Nominatim・Photon・libpostal・OGC サーバーを提供します。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## パーサーとデータ設計のトレードオフ {/* #architecture */}
+
+両エンジンとも Pelias や Nominatim が要する 75〜128 GB のデータベースクラスタを回避しますが、最適化する境界が異なります。`open-geocode` はラティス semi-Markov CRF パーサーと Tantivy インデックスをネイティブのメモリマップド Pack ファイル内部に密結合します。この設計により、Google、Mapbox、HERE Geocoding、Precisely クライアント向けのマルチベンダー HTTP 互換性とともに、単一ノード Rust サーバーの高いスループット（公開されているオランダベンチマークで正引き `5,843 req/s`、逆引き `41,440 req/s`）を実現しています。
+
+Mailwoman は、`21.8 MiB` の int8 ニューラルパーサーを読み取り専用の SQLite 地理アトラスから意図的に分離しています。この分離により、地理データベースを一切開く前に、まったく同じパーサーを訪問者のブラウザタブ、`128 MiB` の Cloudflare Worker、または Node.js ETL ワーカー上で実行でき、同時に寛容な公的住所台帳を OpenStreetMap ODbL テーブルから法的に隔離できます。
+
+<AddressDiff
+	heading="ブラウザでのチェックアウト住所パースを両エンジンはどう扱うか？"
+	intro="Web アプリがユーザー入力をバックエンドサーバーへ送信せずに、貼り付けられた 1 行住所をフォーム項目へ分割したい場合："
+	input="Joe's Coffee 350 5th Ave Apt 4B, New York NY 10118"
+	competitorName="open-geocode"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="Pack へのサーバー HTTP 呼び出しが必要"
+	competitorMeta="メモリマップド Pack ファイル上のネイティブ Rust サーバーとして動作するため、ブラウザフォームからバックエンドエンドポイントへユーザーテキストを送信する必要があります。"
+	mailwomanOutcome="ブラウザ WASM でオフラインパース"
+	mailwomanMeta="ネットワーク通信ゼロかつ正確な文字オフセット範囲付きで、ブラウザの Web Worker 内で 21.8 MiB の `model.mwn1` ニューラルパーサーを実行します。"
+/>
+
+## チームが open-geocode ではなく Mailwoman を選ぶ理由 {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "ブラウザと 128 MiB Cloudflare Workers 内でパーサーを実行",
+			body: "`open-geocode` は Pack ファイルに対する OS ネイティブのメモリマッピング（`memmap2`）に依存するためサーバー実行に限られます。Mailwoman の 83.6 KB `wasm32-simd128` カーネルと 21.8 MiB int8 モデルは、ブラウザ、Cloudflare Workers、Node.js 内で直接動作します。",
+		},
+		{
+			title: "既定で独自データベースを ODbL 非依存に保つ",
+			body: "Mailwoman は 26 の寛容な公的住所台帳を任意の OpenStreetMap レイヤーとは別の SQLite データベースに保持します。既定で `allowOSMStandardization` は `false` であり、`MAILWOMAN_DATA_POLICY=no-share-alike` がクリーンな寛容境界を自動強制します。",
+		},
+		{
+			title: "Pack ビルド手順なしで世界中の雑多なテキストをパース",
+			body: "Mailwoman の事前学習済みモデルは `npm install mailwoman` 直後から 247 か国・1,311 種類の住所形式に対応し、90.50% の非住所棄却と明示的な `FIX`、`CONFIRM`、`ABSTAIN` アクションを提供します。",
+		},
+		{
+			title: "TypeScript、MapLibre、MCP エコシステムをそのまま活用",
+			body: "`@mailwoman/maplibre`、`@mailwoman/mcp`、ブラウザ Web Worker バインディング、および互換 Nominatim・Photon・libpostal HTTP サーバーにより、JavaScript/TypeScript スタックへそのまま組み込めます。",
+		},
+	]}
+/>
+
+[open-geocode リポジトリ](https://github.com/open-geocode-rs/open-geocode) と [Mailwoman セルフホスト比較一覧](/compare/self-hosted) もあわせてご覧ください。
+
+<CompareCTA
+	heading="ブラウザ、Workers、Node.js でニューラル住所パースを実行"
+	lead="`npm install mailwoman` で即座にパースを始め、ODbL の制約を受けずに寛容な SQLite 住所レイヤーをマウントできます。"
+	links={[
+		{ label: "セルフホストジオコーダーの選び方", to: "/compare/self-hosted" },
+		{ label: "ブラウザでの住所パース", to: "/features/browser-address-parsing" },
+		{ label: "データソースと寛容モード", to: "/product/data-and-licensing" },
+	]}
+/>

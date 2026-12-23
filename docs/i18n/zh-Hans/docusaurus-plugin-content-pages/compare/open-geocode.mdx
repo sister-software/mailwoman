@@ -1,0 +1,244 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: open-geocode 替代方案 — Mailwoman
+description: 从浏览器与 Worker WASM 解析、默认无 ODbL 图层、多厂商 API 与生态工具等维度，对比 Mailwoman 与 open-geocode（Rust Pack 引擎）。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="open-geocode"
+	title="open-geocode 替代方案"
+	subtitle="open-geocode 是一款基于 Apache-2.0 协议的高性能 Rust 地理编码器，可将 OpenStreetMap 与 OpenAddresses 编译为单个内存映射 Pack 文件，并提供 Google、Mapbox、HERE 与 Precisely 兼容接口。当团队需要 21.8 MiB 浏览器与 Worker int8 神经网络解析器、默认无 ODbL 的宽松图层以及原生 npm、MCP 与 MapLibre 工具时，通常会选择 Mailwoman。"
+	actions={[
+		{ label: "本地安装 Mailwoman", to: "/start", variant: "primary" },
+		{ label: "对比架构差异 ↓", to: "#compare", variant: "secondary" },
+		{ label: "全部自托管引擎", to: "/compare/self-hosted", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "浏览器与 128 MiB Worker",
+			competitorLabel: "open-geocode",
+			competitorValue: "原生服务端二进制",
+			mailwomanValue: "21.8 MiB WASM",
+		},
+		{
+			label: "数据许可隔离",
+			competitorLabel: "open-geocode",
+			competitorValue: "合并 OSM Pack",
+			mailwomanValue: "分离图层 · OSM 按需启用",
+		},
+		{
+			label: "兼容 HTTP API",
+			competitorLabel: "open-geocode",
+			competitorValue: "Google · Mapbox · HERE · Precisely",
+			mailwomanValue: "Nominatim · Photon · libpostal · OGC",
+		},
+		{
+			label: "SDK 与 AI 生态",
+			competitorLabel: "open-geocode",
+			competitorValue: "Rust crate · HTTP · TUI",
+			mailwomanValue: "npm · CLI · MapLibre · MCP",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "对比详情" },
+		{ id: "architecture", label: "解析器与数据设计" },
+		{ id: "why-switch", label: "为什么选择 Mailwoman" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="open-geocode"
+	competitorPoints={[
+		"您需要基于 Apache-2.0 的纯 Rust 服务端二进制文件，从单个内存映射 Pack 文件提供正向、逆向、自动补全与 CSV/JSONL 批处理服务。",
+		"您需要面向现有 Google、Mapbox、HERE 或 Precisely API 客户端的即插即用 HTTP 兼容路由（`/compat/google`、`/compat/mapbox`、`/compat/here`、`/compat/precisely`）。",
+		"您接受将 OpenStreetMap、OpenAddresses、US TIGER 或日本地番（chiban）数据编译进单个 Pack，并自行承担该合并索引上的 OpenStreetMap ODbL 署名义务。",
+	]}
+	mailwomanPoints={[
+		"您需要在浏览器 WebAssembly、128 MiB Cloudflare Workers 或 Node.js 中解析地址，而无需编译或内存映射服务端 Pack 文件。",
+		"您要求严格隔离 26 个宽松许可的国家地址名录与 OpenStreetMap ODbL 图层（默认 `allowOSMStandardization: false` 且支持 `MAILWOMAN_DATA_POLICY=no-share-alike`）。",
+		"您希望拥有即插即用的 Nominatim、Photon 或 libpostal 服务器，并配套原生 TypeScript/npm 包、`@mailwoman/maplibre` 与 `@mailwoman/mcp`。",
+		"您需要针对杂乱结账或 CRM 表单的非地址垃圾文本拒识（90.50%）与显式 `FIX`、`CONFIRM`、`ABSTAIN` 动作。",
+	]}
+/>
+
+## 对比详情 {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="open-geocode"
+	caption="open-geocode 对比 Mailwoman"
+	groups={[
+		{
+			title: "运行时与部署占用",
+			rows: [
+				{
+					topic: "运行时与打包形式",
+					competitor: {
+						value: "Rust 服务端二进制 + mmap Pack",
+						detail:
+							"在单个二进制 Pack 文件中结合 `memmap2`、Tantivy、FST 词典与 Hilbert R-tree（其 960 万条荷兰基准测试占 0.275 GB，峰值内存 1.36 GiB）。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ Node.js、浏览器与 128 MiB Workers",
+						detail:
+							"提供基于 83.6 KB Rust `wasm32-simd128` 内核的 21.8 MiB int8 `model.mwn1` 神经网络解析器，以及内存不足 1 GB 的只读 SQLite 图层。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "无索引独立解析",
+					competitor: {
+						value: "✕ 解析器绑定于 Pack 构建",
+						detail: "在构建 Pack 时利用 Pack 内记录训练 semi-Markov CRF 格图解析器，并将权重嵌入 Pack 内部。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 零数据库全球解析器",
+						detail:
+							"执行 `npm install mailwoman` 后无需任何 Pack 或数据库文件，即可立即在 Node.js、Cloudflare Workers 或浏览器标签页中解析地址。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "软件许可证",
+					competitor: {
+						value: "Apache-2.0",
+						detail: "面向 Rust 引擎与 CLI 的宽松开源许可证。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "AGPL-3.0-only 或商业许可",
+						detail:
+							"经 OSI 认证的开源许可（收录于 Interoperable Europe 与 openCode.de），或符合条件团队 $250/月商业许可。",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+		{
+			title: "解析能力、数据许可与 API 接口",
+			rows: [
+				{
+					topic: "解析器架构",
+					competitor: {
+						value: "格图 semi-Markov CRF",
+						detail:
+							"在 Pack 词典上通过受限解码（`CONSTRAINED_PATHS = 8`）生成 N-best 切分（`N_BEST = 3`），并附带单 Pack 排序器与置信度。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "Int8 神经网络模型 + 校准 GBDT",
+						detail:
+							"预训练字节干神经网络序列标注器，覆盖 247 个国家与 1,311 种地址形态，具备 90.50% 非地址拒识与 `FIX`/`CONFIRM`/`ABSTAIN` 动作。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ODbL 与数据源隔离",
+					competitor: {
+						value: "单个合并 Pack 文件",
+						detail:
+							"将 OpenStreetMap 与 OpenAddresses 合并至单个 Pack 并保留来源元数据用于署名，由调用方负责构建产物的 ODbL 合规。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 默认无 ODbL 图层",
+						detail:
+							"将 26 个宽松许可国家地址名录与可选 OpenStreetMap 图层存放于各自独立的 SQLite 数据库，默认 `allowOSMStandardization: false`。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "兼容性与生态",
+					competitor: {
+						value: "兼容 Google、Mapbox、HERE 与 Precisely",
+						detail: "内置四家商业 API 的 `/compat/*` 适配器，以及原生 HTTP、CSV/JSONL 批处理任务与 `og` 终端界面。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ npm、MCP、MapLibre 与开源兼容",
+						detail:
+							"提供原生 TypeScript 包、`@mailwoman/maplibre`、`@mailwoman/mcp`、QGIS 插件以及即插即用的 Nominatim、Photon、libpostal 与 OGC 服务器。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 解析器与数据设计权衡 {/* #architecture */}
+
+两款引擎都避开了 Pelias 与 Nominatim 所需的 75–128 GB 数据库集群，但各自优化的边界不同。`open-geocode` 将格图 semi-Markov CRF 解析器与 Tantivy 索引紧耦合在原生内存映射 Pack 文件中。这种设计带来了极高的单节点 Rust 服务端吞吐量（公开的荷兰基准测试中正向达 `5,843 req/s`，逆向达 `41,440 req/s`），并支持面向 Google、Mapbox、HERE Geocoding 与 Precisely 客户端的多厂商 HTTP 兼容接口。
+
+Mailwoman 有意将 `21.8 MiB` 的 int8 神经网络解析器与只读 SQLite 地理图集解耦。这种拆分使同一个解析器可以在打开任何地理数据库之前，直接运行于访客浏览器标签页、`128 MiB` Cloudflare Worker 或 Node.js ETL 进程中，同时让宽松许可的国家地址名录与 OpenStreetMap ODbL 数据表保持清晰的法律隔离。
+
+<AddressDiff
+	heading="两款引擎如何处理浏览器结账页的地址解析？"
+	intro="当 Web 应用希望在不把用户输入发往后端服务器的情况下，将粘贴的单行地址拆分到表单各字段时："
+	input="Joe's Coffee 350 5th Ave Apt 4B, New York NY 10118"
+	competitorName="open-geocode"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="需要向 Pack 发起服务端 HTTP 请求"
+	competitorMeta="作为运行在内存映射 Pack 文件之上的原生 Rust 服务器，浏览器表单必须将用户文本传输至后端接口。"
+	mailwomanOutcome="在浏览器 WASM 中离线解析"
+	mailwomanMeta="在浏览器 Web Worker 内运行 21.8 MiB `model.mwn1` 神经网络解析器，零网络流量并输出精确字符偏移范围。"
+/>
+
+## 团队选择 Mailwoman 而非 open-geocode 的原因 {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "在浏览器与 128 MiB Cloudflare Workers 内直接运行解析器",
+			body: "由于 `open-geocode` 依赖面向 Pack 文件的操作系统原生内存映射（`memmap2`），它仅能运行在服务端。Mailwoman 的 83.6 KB `wasm32-simd128` 内核与 21.8 MiB int8 模型可直接运行在浏览器、Cloudflare Workers 与 Node.js 中。",
+		},
+		{
+			title: "默认保持专有数据库远离 ODbL 感染",
+			body: "Mailwoman 将 26 个宽松许可国家地址名录与可选 OpenStreetMap 图层分库存于独立 SQLite 中。`allowOSMStandardization` 默认为 `false`，`MAILWOMAN_DATA_POLICY=no-share-alike` 自动强制保持干净的宽松许可边界。",
+		},
+		{
+			title: "无需构建 Pack 即可解析全球杂乱文本",
+			body: "执行 `npm install mailwoman` 后，Mailwoman 预训练模型立即可覆盖 247 个国家的 1,311 种地址形态，具备 90.50% 非地址拒识与显式 `FIX`、`CONFIRM`、`ABSTAIN` 动作。",
+		},
+		{
+			title: "开箱即用的 TypeScript、MapLibre 与 MCP 生态",
+			body: "通过 `@mailwoman/maplibre`、`@mailwoman/mcp`、浏览器 Web Worker 绑定以及兼容 Nominatim、Photon 与 libpostal 的 HTTP 服务器，直接融入 JavaScript 与 TypeScript 技术栈。",
+		},
+	]}
+/>
+
+延伸阅读：[open-geocode 仓库](https://github.com/open-geocode-rs/open-geocode) 与 [Mailwoman 自托管对比](/compare/self-hosted)。
+
+<CompareCTA
+	heading="在浏览器、Workers 与 Node.js 中运行神经网络地址解析"
+	lead="通过 `npm install mailwoman` 立即开始解析，并挂载无 ODbL 牵连的宽松许可 SQLite 地址图层。"
+	links={[
+		{ label: "选择自托管地理编码器", to: "/compare/self-hosted" },
+		{ label: "浏览器端地址解析", to: "/features/browser-address-parsing" },
+		{ label: "数据源与宽松模式", to: "/product/data-and-licensing" },
+	]}
+/>

@@ -1442,11 +1442,35 @@
 	"theme.megaMenu.compare.item.mapbox.description": {
 		"message": "享有永久儲存與雜亂地址解析，免付每千筆 $5 的 Geocoding v6 費用。"
 	},
+	"theme.megaMenu.compare.item.precisely.label": {
+		"message": "Precisely"
+	},
+	"theme.megaMenu.compare.item.precisely.description": {
+		"message": "21.8 MiB 瀏覽器／Worker 解析器、ODbL 隔離與固定費率授權，對比 Spectrum 企業報價。"
+	},
 	"theme.megaMenu.compare.item.smarty.label": {
 		"message": "Smarty"
 	},
 	"theme.megaMenu.compare.item.smarty.description": {
 		"message": "永久保留屋頂座標，沒有 30 天刪除條款或繁雜的拆分 SKU。"
+	},
+	"theme.megaMenu.compare.item.loqate.label": {
+		"message": "Loqate"
+	},
+	"theme.megaMenu.compare.item.loqate.description": {
+		"message": "以固定費率本機解析與 VPC 隱私保護，取代或前置過濾每千筆 $41 的牌價擷取額度。"
+	},
+	"theme.megaMenu.compare.item.lob.label": {
+		"message": "Lob"
+	},
+	"theme.megaMenu.compare.item.lob.description": {
+		"message": "以全球解析、屋頂地理編碼與固定定價，前置過濾或取代每千筆 $10 的美國 DPV 呼叫。"
+	},
+	"theme.megaMenu.compare.item.melissa.label": {
+		"message": "Melissa"
+	},
+	"theme.megaMenu.compare.item.melissa.description": {
+		"message": "瀏覽器 WASM、低於 1 GB 的 SQLite 與公開固定費率授權，對比僅限報價的全球驗證方案。"
 	},
 	"theme.megaMenu.compare.item.postcoder.label": {
 		"message": "Postcoder"
@@ -1591,6 +1615,18 @@
 	},
 	"theme.megaMenu.compare.item.maptiler.description": {
 		"message": "可與 MapTiler Cloud 及 Server 搭配使用的開源自架解析器與地理編碼器。"
+	},
+	"theme.megaMenu.compare.item.open-geocode.label": {
+		"message": "open-geocode"
+	},
+	"theme.megaMenu.compare.item.open-geocode.description": {
+		"message": "21.8 MiB 瀏覽器／Worker WASM 解析器與預設無 ODbL 圖層，對比 Rust Pack 伺服器引擎。"
+	},
+	"theme.megaMenu.compare.item.airmail.label": {
+		"message": "Airmail"
+	},
+	"theme.megaMenu.compare.item.airmail.description": {
+		"message": "可攜式 64 KiB 範圍讀取與神經網路解析，對比僅限 Linux 的 userfaultfd S3 分頁。"
 	},
 	"theme.megaMenu.compare.footer.label": {
 		"message": "比較所有地理編碼器"
@@ -1984,5 +2020,11 @@
 	},
 	"pricingCalc.tab.all": {
 		"message": "所有服務商"
+	},
+	"compare.breadcrumb.home": {
+		"message": "首頁"
+	},
+	"compare.breadcrumb.compare": {
+		"message": "比較"
 	}
 }

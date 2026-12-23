@@ -1,8 +1,8 @@
 ---
 hide_table_of_contents: true
 wrapperClassName: mw-comparison-overview
-title: Mailwoman vs libpostal
-description: Compare Mailwoman with C libpostal on model size (22 MB vs ~2 GB), Node.js and browser WebAssembly support, messy-address parsing, non-address abstention, and drop-in REST compatibility.
+title: libpostal alternative — Mailwoman
+description: Compare Mailwoman with C libpostal on model size (22 MB vs ~2 GB), Node.js and browser WASM parsing, non-address abstention, and drop-in REST compatibility.
 ---
 
 import {
@@ -19,7 +19,7 @@ import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPl
 <CompareHero
 	category="self-hosted"
 	competitorName="libpostal"
-	title="libpostal vs Mailwoman"
+	title="libpostal alternative"
 	subtitle="C libpostal set the open-source standard for address parsing a decade ago, but its ~2 GB memory footprint, C build toolchain, and lack of browser support slow down modern TypeScript and container teams. Mailwoman ships a 22 MB global neural parser via npm, runs in Node.js and browser WebAssembly, and provides a drop-in libpostal HTTP server."
 	actions={[
 		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },

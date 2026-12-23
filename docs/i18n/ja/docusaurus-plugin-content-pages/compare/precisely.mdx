@@ -1,0 +1,249 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Precisely Geo Addressingの代替 — Mailwoman
+description: Mailwoman と Precisely Geo Addressing、Spectrum、PreciselyID を、エッジおよびブラウザでのパース、ODbL 分離、校正済みランキング、料金体系の観点で比較します。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Precisely"
+	title="Precisely Geo Addressingの代替"
+	subtitle="Precisely は郵便当局認証（USPS CASS/DPV、SERP、AMAS、PAF）、PreciselyID による物件エンリッチメント、Spectrum パイプラインにおけるエンタープライズ標準です。一方で、21.8 MiB のブラウザおよび Worker 対応ニューラルパーサー、明示的な FIX/CONFIRM/ABSTAIN アクション、ODbL 非依存の既定レイヤー、公開定額ライセンスを求めるチームが Mailwoman を併用または採用しています。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "機能を確認する ↓", to: "#compare", variant: "secondary" },
+		{ label: "AGPL で無料開始", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "パーサーのフットプリント",
+			competitorLabel: "Precisely Spectrum / SDK",
+			competitorValue: "サーバー / JVM クラスタ",
+			mailwomanValue: "21.8 MiB WASM",
+		},
+		{
+			label: "郵便認証",
+			competitorLabel: "Precisely",
+			competitorValue: "CASS・SERP・AMAS・PAF",
+			mailwomanValue: "CASS/PAF 非対応",
+		},
+		{
+			label: "公開ライセンス体系",
+			competitorLabel: "Precisely",
+			competitorValue: "個別見積もり",
+			mailwomanValue: "AGPL / $250/月",
+		},
+		{
+			label: "ブラウザ・128 MiB Worker",
+			competitorLabel: "Precisely",
+			competitorValue: "リモート API / サーバー",
+			mailwomanValue: "インプロセス実行",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "機能・条件の比較" },
+		{ id: "cost", label: "ライセンス比較" },
+		{ id: "why-switch", label: "Mailwoman が適する場面" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Precisely Geo Addressing"
+	competitorPoints={[
+		"規制対象の郵送物や郵便割引のために、USPS CASS/DPV、Canada Post SERP、Australia Post AMAS、Royal Mail PAF などの公式郵便当局認証が必須である。",
+		"引受審査、通信、リスク分析のワークフローが、PreciselyID の永続ロケーションキーおよび Precisely 独自の物件・区画・境界・人口統計エンリッチメントカタログに依存している。",
+		"すでにエンタープライズ契約のもとで、Spark、Snowflake、Databricks 上の Precisely Spectrum Technology Platform または Geo Addressing SDK パイプラインを運用している。",
+	]}
+	mailwomanPoints={[
+		"JVM やエンタープライズサーバー構成なしで、ブラウザタブ、128 MiB の Cloudflare Workers、Node.js サービス上で直接動作する 21.8 MiB の int8 ニューラルパーサーが必要である。",
+		"入力ストリームに雑多な店舗名、先頭の部屋番号、非ラテン文字、住所ではないメモが含まれ、校正済み GBDT ランキングと明示的な `FIX`、`CONFIRM`、`ABSTAIN` アクションが必要である。",
+		"法務要件として、寛容な公的住所台帳と OpenStreetMap ODbL データとの厳格な分離（既定で `allowOSMStandardization: false`）が求められる。",
+		"ネイティブ TypeScript、CLI、MCP ツールに加えて、公開の定額ライセンス（対象チームは月額 $250、それ以上は Enterprise 契約、または AGPL）を求めている。",
+	]}
+/>
+
+## 機能・条件の比較 {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Precisely"
+	caption="Precisely Geo Addressing と Mailwoman の比較"
+	groups={[
+		{
+			title: "郵便認証とエンリッチメント",
+			rows: [
+				{
+					topic: "郵便当局認証",
+					competitor: {
+						value: "✓ CASS、DPV、SERP、AMAS、PAF",
+						detail:
+							"物理郵便の配達可能性を支えるため、240 以上の国と地域にわたる認証済み郵便リファレンスデータセットを維持しています。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ 郵便認証ベンダーではない",
+						detail:
+							"CASS や PAF による郵便受け認証ではなく、ニューラルパース、郵便番号構文チェック、オープン台帳上のローカルジオコーディングを実行します。",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "永続ロケーション ID とエンリッチメント",
+					competitor: {
+						value: "✓ PreciselyID・エンリッチメントカタログ",
+						detail: "住所を独自の区画境界、建物フットプリント、災害リスク、人口統計データセットに紐付けます。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "オープン台帳 + プライベート BYOD レイヤー",
+						detail:
+							"26 の寛容な公的住所台帳（BYOD の OS AddressBase を介した UPRN などの公式 ID を含む）とカスタム SQLite テーブルを解決します。",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+		{
+			title: "ランタイム、パース、校正",
+			rows: [
+				{
+					topic: "ブラウザ・エッジデプロイ",
+					competitor: {
+						value: "サーバー SDK / ホスト型 Geo Addressing API",
+						detail:
+							"Spectrum と Geo Addressing SDK はブラウザタブやエッジアイソレートではなく、サーバー、JVM、ビッグデータクラスタ環境を前提としています。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 21.8 MiB int8 WASM カーネル",
+						detail:
+							"固定リニアメモリ 25.31 MiB で、ブラウザ、128 MiB Cloudflare Workers、Node.js 内で `model.mwn1` ニューラルパーサーを実行します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "雑多な入力と判定アクション",
+					competitor: {
+						value: "マッチコード・標準化ルール",
+						detail:
+							"リファレンスファイル照合やエンタープライズ ETL ルール向けに設計された Spectrum のマッチコードとロケーションコードを返します。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 校正済み GBDT + FIX/CONFIRM/ABSTAIN",
+						detail:
+							"多言語ニューラルパース、90.50% の非住所棄却、校正済み候補ランキング、明示的な `FIX`・`CONFIRM`・`ABSTAIN` アクションを組み合わせます。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "データライセンス、料金、開発者体験",
+			rows: [
+				{
+					topic: "ODbL と寛容データの分離",
+					competitor: {
+						value: "プロプライエタリ商用データパック",
+						detail: "Precisely の商用データ契約に基づき、国およびデータセット単位でライセンスされます。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ レイヤー分離・OSM オプトイン",
+						detail:
+							"26 の寛容な公的住所台帳を任意の OpenStreetMap レイヤーから分離し、既定の `allowOSMStandardization: false` と `MAILWOMAN_DATA_POLICY=no-share-alike` を備えます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "料金と開発者インターフェース",
+					competitor: {
+						value: "個別見積もり・Spectrum / Java SDK",
+						detail: "国別パック、処理量、デプロイ層に応じた年間エンタープライズ契約で販売されます。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 公開定額料金・npm / CLI / MCP",
+						detail:
+							"AGPL で無料、対象チームは月額 $250（年額 $2,400）、大規模向けは Enterprise 契約。TypeScript SDK、CLI、`@mailwoman/mcp` を同梱します。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## エンタープライズライセンスとコストの目安 {/* #cost */}
+
+Precisely Geo Addressing と Spectrum はセルフサービスの定価ティアではなくエンタープライズ契約で価格設定されます。以下の計算ツールでは、公開されている従量課金型の住所検証 API と Mailwoman の定額商用ライセンスを比較し、パース、ジオコーディング、前段フィルタリングの負荷を見積もることができます。
+
+<PricingCalculator providerIDs={["loqate-capture", "google-address-validation", "lob-verification"]} compact />
+
+<AddressDiff
+	heading="曖昧な入力で意図しない上書きを Mailwoman はどう防ぐか？"
+	intro="入力文字列に店舗名、誤記、未検証の部屋番号が混在している場合、パイプラインは自動補正すべきか、確認を求めるべきか、棄却すべきかを判断する必要があります。"
+	input="Joe's Coffee 350 5th Ave Apt 99Z NY 10118"
+	competitorName="Precisely Geo Addressing"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 99Z" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="リモート API または Spectrum クラスタジョブ"
+	competitorMeta="Spectrum サーバーまたはクラウドエンドポイント上でライセンス済み郵便リファレンスパックと照合し、Precisely のマッチコードとロケーションコードを返します。"
+	mailwomanOutcome="21.8 MiB WASM でパース・アクション: CONFIRM"
+	mailwomanMeta="ブラウザまたは Worker 内で店舗名と未検証の部屋番号をローカル分離し、存在しない部屋の一致を捏造せずに建物本体を解決したうえで、完全な出典情報付きで `CONFIRM` を返します。"
+/>
+
+## Mailwoman が Precisely を補完・代替する場面 {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "エンタープライズクラスタに触れる前にブラウザとエッジで実行",
+			body: "Mailwoman の 21.8 MiB int8 ニューラルモデルは、サーバー往復ゼロでブラウザ WebAssembly と 128 MiB Cloudflare Workers 上で動作します。フォームをパースし、施設名や部屋番号を分離し、非住所テキストの 90.50% をローカルで棄却することで、サーバー呼び出し自体を置き換えるか Spectrum への入力を前処理できます。",
+		},
+		{
+			title: "明示的な FIX、CONFIRM、ABSTAIN の校正判定",
+			body: "Mailwoman はニューラルパーサーに校正済み GBDT 候補ランキングと明示的な `standardized.action`（`FIX`、`CONFIRM`、`ABSTAIN`）を組み合わせています。建物単位の一致で欠落した部屋番号を暗黙に確定することはなく、曖昧な入力では確認用の順位付き候補を提示します。",
+		},
+		{
+			title: "既定で厳格な ODbL 非依存の寛容境界",
+			body: "公的住所台帳は任意の OpenStreetMap レイヤーとは別の読み取り専用 SQLite データベースに隔離されます。既定で `allowOSMStandardization` は `false` であり、`MAILWOMAN_DATA_POLICY=no-share-alike` が起動時に ODbL レイヤーをブロックして独自マスターデータベースをクリーンに保ちます。",
+		},
+		{
+			title: "透明なライセンスと TypeScript 中心の開発体験",
+			body: "`npm install mailwoman` で導入し、CLI からバッチ処理を実行し、`@mailwoman/mcp` で AI エージェントと連携できます。対象チームは月額 $250 定額で商用ライセンスを利用でき、大規模組織や OEM パートナーシップには Enterprise 契約を用意しています。",
+		},
+	]}
+/>
+
+[Precisely Geo Addressing](https://www.precisely.com/product/precisely-location-intelligence/geo-addressing) と [Mailwoman のデータとライセンス](/product/data-and-licensing) もあわせてご覧ください。
+
+<CompareCTA
+	heading="ローカルニューラルパースと ODbL 非依存ジオコーディングをスタックに追加"
+	lead="AGPL、公開定額の商用料金、または Enterprise 契約で、ブラウザ、Cloudflare Workers、プライベート VPC に Mailwoman をデプロイできます。"
+	links={[
+		{ label: "データソースと寛容モード", to: "/product/data-and-licensing" },
+		{ label: "セキュリティとデータ主権", to: "/features/security-and-sovereignty" },
+		{ label: "住所検証 API の比較概要", to: "/compare/address-validation-apis" },
+	]}
+/>

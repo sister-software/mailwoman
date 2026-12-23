@@ -1442,11 +1442,35 @@
 	"theme.megaMenu.compare.item.mapbox.description": {
 		"message": "Stockage permanent et analyse d'adresses imparfaites sans frais Geocoding v6 à 5 $/1K."
 	},
+	"theme.megaMenu.compare.item.precisely.label": {
+		"message": "Precisely"
+	},
+	"theme.megaMenu.compare.item.precisely.description": {
+		"message": "Analyseur navigateur/Worker de 21,8 Mio, séparation ODbL et forfait public face aux devis Spectrum."
+	},
 	"theme.megaMenu.compare.item.smarty.label": {
 		"message": "Smarty"
 	},
 	"theme.megaMenu.compare.item.smarty.description": {
 		"message": "Conservez les coordonnées au bâtiment sans limite de durée, sans clause de suppression à 30 jours ni références scindées."
+	},
+	"theme.megaMenu.compare.item.loqate.label": {
+		"message": "Loqate"
+	},
+	"theme.megaMenu.compare.item.loqate.description": {
+		"message": "Remplacez ou préfiltrez les crédits publics à 41 $/1K par l'analyse locale au forfait et la confidentialité VPC."
+	},
+	"theme.megaMenu.compare.item.lob.label": {
+		"message": "Lob"
+	},
+	"theme.megaMenu.compare.item.lob.description": {
+		"message": "Préfiltrez ou remplacez les appels US DPV à 10 $/1K par l'analyse mondiale, le géocodage au bâtiment et un tarif forfaitaire."
+	},
+	"theme.megaMenu.compare.item.melissa.label": {
+		"message": "Melissa"
+	},
+	"theme.megaMenu.compare.item.melissa.description": {
+		"message": "WASM navigateur et SQLite sous 1 Go à forfait public face à la vérification mondiale uniquement sur devis."
 	},
 	"theme.megaMenu.compare.item.postcoder.label": {
 		"message": "Postcoder"
@@ -1591,6 +1615,18 @@
 	},
 	"theme.megaMenu.compare.item.maptiler.description": {
 		"message": "Analyseur et géocodeur open source auto-hébergés aux côtés de MapTiler Cloud et Server."
+	},
+	"theme.megaMenu.compare.item.open-geocode.label": {
+		"message": "open-geocode"
+	},
+	"theme.megaMenu.compare.item.open-geocode.description": {
+		"message": "Analyseur WASM navigateur/Worker de 21,8 Mio et couches par défaut sans ODbL face au moteur serveur Rust Pack."
+	},
+	"theme.megaMenu.compare.item.airmail.label": {
+		"message": "Airmail"
+	},
+	"theme.megaMenu.compare.item.airmail.description": {
+		"message": "Lectures portables par plages de 64 Kio et analyse neuronale face à la pagination S3 userfaultfd réservée à Linux."
 	},
 	"theme.megaMenu.compare.footer.label": {
 		"message": "Comparer tous les géocodeurs"
@@ -1984,5 +2020,11 @@
 	},
 	"pricingCalc.tab.all": {
 		"message": "Tous les fournisseurs"
+	},
+	"compare.breadcrumb.home": {
+		"message": "Accueil"
+	},
+	"compare.breadcrumb.compare": {
+		"message": "Comparer"
 	}
 }

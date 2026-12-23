@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Shared catalog of the twenty-six geocoder comparison pages rendered on `/compare`.
+ * Shared catalog of the thirty-two geocoder comparison pages rendered on `/compare`.
  */
 
 export type CompetitorCategory = "hosted" | "self-hosted"
@@ -24,7 +24,7 @@ export interface CompetitorEntry {
 }
 
 /**
- * The twenty-six geocoder comparison pages rendered on `/compare`.
+ * The thirty-two geocoder comparison pages rendered on `/compare`.
  *
  * Each entry pairs a competitor's headline constraint with Mailwoman's corresponding figure.
  */
@@ -69,6 +69,20 @@ export const COMPETITORS: readonly CompetitorEntry[] = [
 		summary: "Pair permanent local geocoding and browser WASM parsing with MapLibre instead of Mapbox Permanent fees.",
 	},
 	{
+		slug: "precisely",
+		name: "Precisely Geo Addressing",
+		shortName: "Precisely",
+		category: "hosted",
+		competitorMetric: "Enterprise quote",
+		mailwomanMetric: "AGPL / $250",
+		metricLabel: "Published licensing",
+		priceOrFootprint: "Spectrum / SDK · Enterprise quote",
+		storageBadge: "CASS · SERP · PAF",
+		storageTone: "neutral",
+		summary:
+			"Add a 21.8 MiB browser/Worker neural parser, explicit FIX/CONFIRM/ABSTAIN actions, and ODbL-free default registers beside or in place of Spectrum.",
+	},
+	{
 		slug: "smarty",
 		name: "Smarty",
 		shortName: "Smarty",
@@ -80,6 +94,48 @@ export const COMPETITORS: readonly CompetitorEntry[] = [
 		storageBadge: "CASS · 30d geo delete",
 		storageTone: "caution",
 		summary: "Keep rooftop coordinates permanently without 30-day deletion clauses or four separate US/global SKUs.",
+	},
+	{
+		slug: "loqate",
+		name: "Loqate (GBG)",
+		shortName: "Loqate",
+		category: "hosted",
+		competitorMetric: "$41,000/mo",
+		mailwomanMetric: "$250/mo",
+		metricLabel: "At 1M list credits/mo",
+		priceOrFootprint: "~$41/1K list · Enterprise quote",
+		storageBadge: "CASS / postal SaaS",
+		storageTone: "caution",
+		summary:
+			"Replace or pre-filter $41/1K capture credits with offline browser WASM parsing, VPC PII residency, and flat licensing.",
+	},
+	{
+		slug: "lob",
+		name: "Lob Address Verification",
+		shortName: "Lob",
+		category: "hosted",
+		competitorMetric: "$10,000/mo",
+		mailwomanMetric: "$250/mo",
+		metricLabel: "At 1M US list calls/mo",
+		priceOrFootprint: "~$10/1K US list · Direct mail",
+		storageBadge: "USPS DPV · US focus",
+		storageTone: "neutral",
+		summary:
+			"Pre-filter noisy intake locally or replace $10/1K US DPV calls for global parsing, deduplication, and rooftop geocoding.",
+	},
+	{
+		slug: "melissa",
+		name: "Melissa Address Verification",
+		shortName: "Melissa",
+		category: "hosted",
+		competitorMetric: "Enterprise quote",
+		mailwomanMetric: "AGPL / $250",
+		metricLabel: "Self-hosted licensing",
+		priceOrFootprint: "Cloud credits · Legacy on-prem",
+		storageBadge: "CASS / NCOA · Quote",
+		storageTone: "neutral",
+		summary:
+			"Deploy a 21.8 MiB browser/Node parser and sub-1 GB SQLite layers with published flat pricing instead of quote-only on-prem packs.",
 	},
 	{
 		slug: "postcoder",
@@ -378,5 +434,33 @@ export const COMPETITORS: readonly CompetitorEntry[] = [
 		storageBadge: "OpenStreetMap only",
 		storageTone: "neutral",
 		summary: "Answer 35× faster in less memory while handling business names, suites, and non-European addresses.",
+	},
+	{
+		slug: "open-geocode",
+		name: "open-geocode",
+		shortName: "open-geocode",
+		category: "self-hosted",
+		competitorMetric: "Server binary only",
+		mailwomanMetric: "Browser + Worker",
+		metricLabel: "Runtime footprint",
+		priceOrFootprint: "Rust Pack · mmap · Apache-2.0",
+		storageBadge: "Merged OSM Pack",
+		storageTone: "neutral",
+		summary:
+			"Run a 21.8 MiB int8 neural parser in browsers and Cloudflare Workers with ODbL-free default registers and npm/MCP tooling.",
+	},
+	{
+		slug: "airmail",
+		name: "Airmail",
+		shortName: "Airmail",
+		category: "self-hosted",
+		competitorMetric: "Linux userfaultfd",
+		mailwomanMetric: "64 KiB HTTP/R2",
+		metricLabel: "Remote index paging",
+		priceOrFootprint: "Rust Tantivy · 2 MiB uffd · Early",
+		storageBadge: "OSM only · No parser",
+		storageTone: "neutral",
+		summary:
+			"Read remote SQLite layers in portable 64 KiB ranges across Linux, macOS, Workers, and browsers with full neural parsing.",
 	},
 ]

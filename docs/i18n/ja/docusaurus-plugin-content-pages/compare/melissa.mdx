@@ -1,0 +1,234 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Melissa Address Verificationの代替 — Mailwoman
+description: Mailwoman と Melissa Global Address Verification を、セルフホスト規模、ブラウザ WASM パース、透明な定額料金、USPS CASS の境界条件で比較します。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Melissa"
+	title="Melissa Address Verificationの代替"
+	subtitle="Melissa は、USPS CASS/DPV/NCOA 郵便検証、Global Address Verification、および個別見積もりによる従来型オンプレミスエンタープライズライブラリを提供しています。一方で、21.8 MiB のブラウザおよび Worker 対応 int8 ニューラルパーサー、1 GB 未満の読み取り専用 SQLite レイヤー、ODbL 非依存の既定設定、公開定額ライセンスを求めるチームが Mailwoman を選んでいます。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "機能を比較する ↓", to: "#compare", variant: "secondary" },
+		{ label: "AGPL で無料開始", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "セルフホストライセンス",
+			competitorLabel: "Melissa",
+			competitorValue: "個別見積もり",
+			mailwomanValue: "AGPL / $250/月",
+		},
+		{
+			label: "USPS CASS / NCOA",
+			competitorLabel: "Melissa",
+			competitorValue: "認証済み CASS/NCOA",
+			mailwomanValue: "CASS/NCOA 非対応",
+		},
+		{
+			label: "ブラウザ・エッジパース",
+			competitorLabel: "Melissa",
+			competitorValue: "クラウド API / オンプレバイナリ",
+			mailwomanValue: "21.8 MiB WASM",
+		},
+		{
+			label: "開発者向けパッケージ",
+			competitorLabel: "Melissa",
+			competitorValue: "C++ / Java / .NET / SaaS",
+			mailwomanValue: "npm・CLI・MCP・SQLite",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "機能・条件の比較" },
+		{ id: "cost", label: "コスト比較の目安" },
+		{ id: "why-switch", label: "乗り換えられる理由" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Melissa"
+	competitorPoints={[
+		"大量の物理郵便を発送しており、単一ベンダーから USPS CASS/DPV 認証、NCOA 転居情報更新、商用の本人確認や電話・メールエンリッチメントを一括で調達する必要がある。",
+		"既存のエンタープライズ契約のもとで、Melissa のオンプレミスネイティブオブジェクトと国別リファレンスパックをすでにライセンスしている。",
+		"構造パースやオープン台帳ジオコーディングではなく、商用の郵便当局配達可能性コードが必要である。",
+	]}
+	mailwomanPoints={[
+		"個別見積もり専用のデータパックではなく、公開定額料金（対象チームは月額 $250、それ以上は Enterprise 契約、または AGPL）でセルフホスト型の住所パースとジオコーディングを行いたい。",
+		"`npm install mailwoman` の 1 コマンドだけで、ブラウザ WebAssembly、128 MiB Cloudflare Workers、Node.js 上で動作する 21.8 MiB int8 ニューラルパーサーが必要である。",
+		"明示的な `FIX`、`CONFIRM`、`ABSTAIN` アクション、90.50% の非住所棄却、ODbL 非依存の既定レイヤー（`allowOSMStandardization: false`）を求めている。",
+		"ベンダーロックインなしで、26 のオープン公的住所台帳とプライベート BYOD テーブルにわたる不変 SQLite レイヤーをマウントしたい。",
+	]}
+/>
+
+## 機能・条件の比較 {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Melissa"
+	caption="Melissa と Mailwoman の比較"
+	groups={[
+		{
+			title: "デプロイと開発者体験",
+			rows: [
+				{
+					topic: "セルフホストランタイムと規模",
+					competitor: {
+						value: "クラウド SaaS または従来型オンプレバイナリ",
+						detail:
+							"オンプレミス展開では、個別のエンタープライズ見積もりで契約する商用ネイティブライブラリとライセンス済み国別データファイルに依存します。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ npm + 21.8 MiB WASM + 1 GB 未満 SQLite",
+						detail:
+							"npm で導入でき、ブラウザや 128 MiB Cloudflare Workers でニューラルパースを実行し、1 GB 未満の RAM で全世界 SQLite を配信します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "料金の透明性",
+					competitor: {
+						value: "クレジットティアと個別見積もり",
+						detail:
+							"エンタープライズ向けのグローバル検証やオンプレミス展開は、国別パックと処理量に応じた個別営業見積もりが必要です。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 公開定額ライセンス",
+						detail:
+							"AGPL で無料、または対象チームは照合件数無制限で月額 $250（年額 $2,400）。大規模向けには Enterprise 契約を用意しています。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "認証、カバレッジ、データ管理",
+			rows: [
+				{
+					topic: "USPS CASS / DPV / NCOA",
+					competitor: {
+						value: "✓ 認証済み郵便・NCOA スイート",
+						detail: "USPS CASS/DPV、NCOA 転居更新、商用の国際郵便検証をサポートします。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ CASS/NCOA バリデーターではない",
+						detail:
+							"USPS 転居更新や郵便受け認証ではなく、ニューラルパース、構造検証、重複排除、ローカルジオコーディングに特化しています。",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "APAC カバレッジとプライベート BYOD データ",
+					competitor: {
+						value: "`AV-4` 建物・`G-5`/`G-4` 座標",
+						detail:
+							"検証済みドキュメントでは、見積もり専用のエンタープライズパックにおいて IN、ID、TH、VN、PH が `AV-4`（`AV-5` 配達ポイント未満）、PH の座標が補間ルーフトップ `G-4` となっています。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 26 のオープン台帳 + セルフサービス BYOD",
+						detail:
+							"26 の寛容な公的台帳、オフライン India Post DIGIPIN デコード、任意の OpenStreetMap、セルフサービスのプライベート SQLite テーブルを組み合わせます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ODbL 分離と校正済みアクション",
+					competitor: {
+						value: "プロプライエタリ商用パック",
+						detail: "データの利用権と保持期間は、ライセンスされた国別パックごとのベンダー契約条件に従います。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ ODbL オプトイン + FIX/CONFIRM/ABSTAIN",
+						detail:
+							"既定で `allowOSMStandardization: false` および `MAILWOMAN_DATA_POLICY=no-share-alike` を設定し、明示的な `FIX`、`CONFIRM`、`ABSTAIN` アクションを返します。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 公開検証 API とのコストベンチマーク {/* #cost */}
+
+Melissa は単一の公開定額ティアではなく、グローバル展開やオンプレミス展開を個別のエンタープライズ見積もりで価格設定しています。下の計算ツールで、公開されているクラウド検証 API の定価（`Loqate`、`Lob`、`Smarty`）と Mailwoman の定額商用ライセンスを比較できます。
+
+<PricingCalculator
+	providerIDs={["loqate-capture", "lob-verification", "smarty-us-verification"]}
+	defaultRequests={100000}
+	compact
+/>
+
+<AddressDiff
+	heading="雑多な 1 行入力を Mailwoman はローカルでどう処理するか？"
+	intro="クラウド呼び出しや重量級のネイティブデータパックインストーラーなしで、即座のクライアント側フィールド抽出と再現性の高いローカル重複排除が必要な場合："
+	input="Apt 4B 350 5th Ave New York NY 10118"
+	competitorName="Melissa"
+	chips={[
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="クラウド API クレジットまたは見積もりオンプレパック"
+	competitorMeta="外部クラウド検証リクエストを送信するか、ライセンス済みのネイティブオンプレミスバイナリと商用国別データパックを配備する必要があります。"
+	mailwomanOutcome="21.8 MiB WASM でパース・ローカルジオコーディング"
+	mailwomanMeta="ブラウザ WebAssembly または Node.js で先頭の部屋番号をオフライン抽出し、US National Address Database に対してローカル解決したうえで座標を永続保存します。"
+/>
+
+## Melissa から乗り換える（または前段に併用する）理由 {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "営業見積もりやネイティブ C++ インストーラーなしで初日からセルフホスト",
+			body: "`npm install mailwoman` を実行するだけで Node.js、ブラウザ WebAssembly、128 MiB Cloudflare Workers 上で即座に世界の住所をパースでき、1 GB 未満の RAM で事前構築済みの読み取り専用 SQLite レイヤーをマウントできます。",
+		},
+		{
+			title: "パックごとの個別見積もりではなく公開定額ライセンス",
+			body: "対象チームは件数無制限で月額 $250（年額 $2,400）定額、または AGPL で無料利用できます。大規模導入にはレコード課金ゼロの明快な Enterprise 契約を用意しています。",
+		},
+		{
+			title: "NCOA や CASS 呼び出しの前にノイズ入力を前処理",
+			body: "物理郵便のワークフローで Melissa の USPS CASS や NCOA 更新が引き続き必要な場合でも、まず Mailwoman がローカルで雑多な入力テキストを整え、重複を除き、90.50% の非住所ノイズを棄却します。",
+		},
+		{
+			title: "検証可能な出典情報と厳格な ODbL 制御",
+			body: "一致したすべての座標に出典台帳と位置精度区分が付与されます。既定の `allowOSMStandardization: false` により、26 の寛容な公的台帳を任意の OpenStreetMap レイヤーから隔離して維持できます。",
+		},
+	]}
+/>
+
+[Melissa の国別データカバレッジ](https://docs.melissa.com/other/data-coverage-by-country-index.html) もあわせてご確認ください。
+
+<CompareCTA
+	heading="モダンなセルフホストパースとジオコーディングを定額コストで運用"
+	lead="透明なライセンス体系のもと、ブラウザ、Workers、プライベート VPC に 21.8 MiB ニューラルパーサーと 1 GB 未満 SQLite ジオコーダーをデプロイしましょう。"
+	links={[
+		{ label: "すべての住所検証 API を比較", to: "/compare/address-validation-apis" },
+		{ label: "Precisely Geo Addressingの代替", to: "/compare/precisely" },
+		{ label: "詳細な料金計算ツール", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

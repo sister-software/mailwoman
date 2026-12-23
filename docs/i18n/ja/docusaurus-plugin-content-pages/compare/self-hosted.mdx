@@ -131,11 +131,13 @@ import { CompareCTA, CompareHero, CompareNav } from "@site/src/components/Compar
 
 ## 各エンジンとの詳細比較 \{#deep-dives\}
 
-- **[Nominatim vs Mailwoman](/compare/nominatim)** — PostgreSQL 全世界構成の規模、表記ゆれ住所への対応、ドロップイン互換 `@mailwoman/nominatim` の比較。
-- **[Pelias・libpostal vs Mailwoman](/compare/pelias-and-libpostal)** — 6 コンテナ Elasticsearch スタックと単一 SQLite プロセスの比較、ブラウザパース、ドロップイン互換 `@mailwoman/libpostal`。
-- **[C libpostal vs Mailwoman](/compare/libpostal)** — 2〜4 GB のネイティブ C パーサーサイドカーと、Node.js・WebAssembly で動作する Mailwoman の 22 MB グローバル byte-stem モデルの比較。
-- **[Photon vs Mailwoman](/compare/photon)** — ローカル応答速度、メモリ、世界各国の公的台帳カバレッジ、ドロップイン互換 `@mailwoman/photon` の比較。
-- **[MapTiler vs Mailwoman](/compare/maptiler)** — MapTiler や Protomaps のベクタータイルと、Mailwoman のローカルパーサーおよび公開価格の定額セルフホストライセンスの組み合わせ。
+- **[Nominatimの代替](/compare/nominatim)** — PostgreSQL 全世界構成の規模、表記ゆれ住所への対応、ドロップイン互換 `@mailwoman/nominatim` の比較。
+- **[Pelias・libpostalの代替](/compare/pelias-and-libpostal)** — 6 コンテナ Elasticsearch スタックと単一 SQLite プロセスの比較、ブラウザパース、ドロップイン互換 `@mailwoman/libpostal`。
+- **[libpostalの代替](/compare/libpostal)** — 2〜4 GB のネイティブ C パーサーサイドカーと、Node.js・WebAssembly で動作する Mailwoman の 22 MB グローバル byte-stem モデルの比較。
+- **[Photonジオコーダーの代替](/compare/photon)** — ローカル応答速度、メモリ、世界各国の公的台帳カバレッジ、ドロップイン互換 `@mailwoman/photon` の比較。
+- **[MapTiler Geocodingの代替](/compare/maptiler)** — MapTiler や Protomaps のベクタータイルと、Mailwoman のローカルパーサーおよび公開価格の定額セルフホストライセンスの組み合わせ。
+- **[open-geocodeの代替](/compare/open-geocode)** — 21.8 MiB のブラウザ/Worker WASM パースと ODbL 非依存の既定台帳、対するサーバー専用 Rust Pack バイナリ。
+- **[Airmailジオコーダーの代替](/compare/airmail)** — 移植性の高い 64 KiB HTTP/R2 レンジ読み取りとニューラルパース、対する Linux 専用 `userfaultfd` S3 ページング。
 
 <CompareCTA
 	heading="1 GB 未満の RAM で全世界対応ジオコーディングをデプロイする"

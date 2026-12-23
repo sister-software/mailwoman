@@ -1,0 +1,224 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: بديل Lob Address Verification — Mailwoman
+description: قارن Mailwoman مع Lob Address Verification من حيث أسعار القائمة الأمريكية البالغة $10/1K والتحليل العالمي والترميز لمستوى المبنى والخصوصية المحلية وحدود USPS DPV.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Lob"
+	title="بديل Lob Address Verification"
+	subtitle="تتكامل Lob Address Verification بسلاسة مع واجهات الطباعة والشحن البريدي المباشر لدى Lob عندما تحتاج إلى تأكيد قابلية التسليم عبر USPS DPV للمراسلات الأمريكية. وتختار الفرق Mailwoman — أو تشغّل Mailwoman قبل Lob — عندما تتراكم تكلفة الاستدعاءات المُعلَنة البالغة $10/1K على تحليل النماذج أو إزالة تكرار CRM أو السجلات الدولية أو الترميز الجغرافي لمستوى المبنى."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "احسب وفورات Lob ↓", to: "#cost", variant: "secondary" },
+		{ label: "ابدأ مجانًا بموجب AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "عند مليون استدعاء أمريكي مُعلَن/شهريًا",
+			competitorLabel: "Lob US Growth",
+			competitorValue: "$10,000/شهريًا",
+			mailwomanValue: "$250/شهريًا",
+		},
+		{
+			label: "قابلية التسليم USPS DPV",
+			competitorLabel: "Lob",
+			competitorValue: "USPS DPV معتمد",
+			mailwomanValue: "ليس CASS/DPV",
+		},
+		{
+			label: "النطاق الجغرافي للمحلل",
+			competitorLabel: "قائمة Lob US",
+			competitorValue: "أمريكي أولًا · الدولي إضافة مدفوعة",
+			mailwomanValue: "أكثر من 215 منطقة مضمَّنة",
+		},
+		{
+			label: "إقامة بيانات PII للعملاء",
+			competitorLabel: "Lob",
+			competitorValue: "API سحابي SaaS",
+			mailwomanValue: "VPC لديك / المتصفح",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "cost", label: "حاسبة التكلفة" },
+		{ id: "why-switch", label: "لماذا تنتقل الفرق" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Lob Address Verification"
+	competitorPoints={[
+		"ترسل بريدًا فعليًا عبر Lob Print & Mail وتحتاج إلى تأكيد قابلية التسليم عبر USPS CASS/DPV أو علامات الشغور أو رموز مسارات الناقل قبل الطباعة.",
+		"يبقى حجم التحقق الشهري في الولايات المتحدة لديك صغيرًا وتريد نقطة نهاية SaaS مُدارة مرتبطة مباشرةً بسير عمل البريد المباشر.",
+		"تحتاج تحديدًا إلى التحقق من وجود صندوق بريد USPS (مثل تأكيد ما إذا كانت الوحدة شاغرة أو تستقبل البريد).",
+	]}
+	mailwomanPoints={[
+		"تدفع أسعار تحقق أمريكية مُعلَنة بنحو ~$10/1K لمجرد تحليل نماذج السطر الواحد أو تنظيف جداول CRM أو إزالة التكرار أو إلحاق إحداثيات مستوى المبنى.",
+		"تحتاج إلى تحليل عالمي متعدد اللغات عبر أكثر من 215 منطقة (بما في ذلك الكتابات اللاتينية وCJK) داخل Node.js أو Cloudflare Workers بسعة 128 MiB أو WebAssembly في المتصفح.",
+		"تريد التصفية المسبقة وإزالة التكرار ورفض النصوص غير العنوانية محليًا (امتناع 90.50%) قبل استدعاء Lob DPV للعناوين النهائية الموجَّهة للطباعة.",
+		"تُبقي قواعد الامتثال أو السيادة أسماء العملاء وعناوينهم داخل شبكتك الخاصة VPC أو بيئتك المعزولة هوائيًا.",
+	]}
+/>
+
+## أوجه المقارنة {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Lob"
+	caption="مقارنة Lob Address Verification مع Mailwoman"
+	groups={[
+		{
+			title: "التسعير والنطاق الجغرافي",
+			rows: [
+				{
+					topic: "التسعير المُعلَن",
+					competitor: {
+						value: "نحو ~$10/1K (قائمة US Growth)",
+						detail:
+							"تُدرَج خدمة US Address Verification بنحو $10 لكل 1,000 استعلام ($10,000/شهريًا لمليون استدعاء). وتستخدم الأحجام الأعلى والتحقق الدولي شرائح أو عروض أسعار منفصلة.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "مجانية (AGPL) أو $250/شهريًا ثابتًا",
+						detail:
+							"ترخيص ثابت لأي حجم استخدام للفرق المؤهَّلة ($2,400/سنويًا عند الدفع السنوي)، مع اتفاقيات Enterprise لما فوق ذلك.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "التحليل العالمي والترميز الجغرافي",
+					competitor: {
+						value: "تركيز على البريد المباشر الأمريكي",
+						detail: "مبنية حول تسليم بريد USPS، بينما يُفوتَر التحقق الدولي بشكل منفصل.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ أكثر من 215 منطقة و26 سجلًا وطنيًا",
+						detail:
+							"محلل عصبي عالمي واحد بحجم 21.8 MiB بالإضافة إلى 26 سجلًا وطنيًا متساهلًا للعناوين وOpenStreetMap الاختياري وطبقات SQLite بنظام BYOD.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "الاعتماد وبيئة التشغيل والخصوصية",
+			rows: [
+				{
+					topic: "USPS CASS / DPV",
+					competitor: {
+						value: "✓ USPS DPV معتمد",
+						detail: "يؤكد نقاط تسليم USPS النشطة وعلامات الشغور وحالة قابلية التسليم للبريد الفعلي.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ ليست أداة تحقق CASS/DPV",
+						detail:
+							"تتولى التحليل الهيكلي وفحص بنية الرمز البريدي وإزالة التكرار والترميز الجغرافي المحلي لمستوى المبنى بدلًا من اعتماد صناديق بريد USPS.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "التنفيذ على جانب العميل وداخل VPC",
+					competitor: {
+						value: "API سحابي SaaS فقط",
+						detail: "يرسل كل استعلام نصوص عناوين العملاء عبر الشبكة إلى واجهة Lob المُستضافة.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ WASM بالمتصفح وNode.js وعزل هوائي",
+						detail: "تحلّل محليًا في علامات تبويب المتصفح أو داخل حاويات خاصة دون أي تتبّع خارجي أو خروج لبيانات PII.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "الإدخالات غير النظيفة والامتناع",
+					competitor: {
+						value: "تحسب كل استدعاء API",
+						detail: "تستهلك عمليات ETL المتكررة والأخطاء الإملائية والملاحظات غير العنوانية استعلامات تحقق مدفوعة.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ امتناع 90.50% عن غير العناوين",
+						detail:
+							"تصفّي الملاحظات غير العنوانية دون اتصال وتُصدِر إجراءات `FIX` أو `CONFIRM` أو `ABSTAIN` صريحة قبل أي استدعاء بريدي لاحق.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## مقارنة التكلفة التفاعلية {/* #cost */}
+
+قارن السعر المُعلَن لخدمة Lob US Address Verification (`~$10/1K`، تم جلبه في `2026-12-14`) إلى جانب Smarty US Verification وGoogle Address Validation Pro مقابل الترخيص الثابت لـ Mailwoman.
+
+<PricingCalculator
+	providerIDs={["lob-verification", "smarty-us-verification", "google-address-validation"]}
+	defaultRequests={100000}
+	compact
+/>
+
+<AddressDiff
+	heading="كيف تخفض Mailwoman إنفاق Lob DPV على خطوط الدفع وCRM؟"
+	intro="عندما يكتب عميل ملاحظة توصيل بدلًا من عنوان بريدي — أو يعيد إرسال نموذج لم يتغيّر — يظل المدقق البعيد يحسب الاستدعاء:"
+	input="please leave package with front desk"
+	competitorName="Lob"
+	chips={[]}
+	competitorOutcome="محاولة تحقق عن بُعد مدفوعة"
+	competitorMeta="ترسل النص الخام عبر HTTPS إلى واجهة Lob السحابية وتستهلك استدعاء تحقق أمريكي مدفوعًا للإبلاغ عن إدخال غير قابل للتسليم."
+	mailwomanOutcome="تمتنع محليًا بصفته non_address ($0)"
+	mailwomanMeta="ترفض النص غير العنواني دون اتصال في WebAssembly بحجم 21.8 MiB أو Node.js بحيث لا تصل إلى فحص USPS DPV اللاحق إلا العناوين المكتملة هيكليًا وغير المكررة."
+/>
+
+## لماذا تنتقل الفرق من Lob — أو تضع Mailwoman أمامها {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "ادفع أسعارًا محلية ثابتة للتحليل وإزالة التكرار والترميز الجغرافي",
+			body: "بسعر قائمة يبلغ نحو ~$10/1K، يكلف التحقق من مليون صف في CRM أو التحليلات $10,000/شهريًا. تحلّل Mailwoman وتوحّد وتزيل التكرار وتُرمِّز جغرافيًا عددًا غير محدود من السجلات محليًا مقابل $250/شهريًا ثابتًا.",
+		},
+		{
+			title: "قدّم تنظيفًا محليًا مسبقًا قبل Lob Print & Mail",
+			body: "احتفظ بـ Lob للمراسلات الفعلية التي تحتاج حقًا إلى تأكيد USPS DPV، وضع Mailwoman أمامها لتقسيم عناوين السطر الواحد وإزالة التكرار والامتناع محليًا عن 90.50% من النصوص غير العنوانية.",
+		},
+		{
+			title: "غطِّ أكثر من 215 منطقة بمحلل واحد بحجم 21.8 MiB",
+			body: "توسّع خارج التحقق البريدي المتمحور حول الولايات المتحدة إلى العناوين الدولية بالكتابات اللاتينية وCJK، و26 سجلًا وطنيًا مفتوحًا للعناوين، وجداول SQLite الخاصة بنظام BYOD تحت ترخيص واحد.",
+		},
+		{
+			title: "أبقِ بيانات PII للعملاء داخل بنيتك التحتية",
+			body: "شغّل التحليل في WebAssembly بالمتصفح أو داخل شبكتك الخاصة VPC بحيث لا تغادر سجلات المرضى والسجلات المالية وسجلات العملاء شبكتك إلا عند إرسال خطاب فعلي.",
+		},
+	]}
+/>
+
+راجع [تسعير Lob](https://www.lob.com/pricing).
+
+<CompareCTA
+	heading="حلّل وأزل التكرار ورمِّز جغرافيًا محليًا بتكلفة ثابتة"
+	lead="شغّل Mailwoman في Node.js أو WebAssembly بالمتصفح أو حاوية معزولة هوائيًا قبل تقرير ما إذا كان استعلام USPS DPV لاحقًا ضروريًا."
+	links={[
+		{ label: "مقارنة جميع واجهات API للتحقق من العناوين", to: "/compare/address-validation-apis" },
+		{ label: "بديل Loqate", to: "/compare/loqate" },
+		{ label: "حاسبة التسعير الكاملة", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

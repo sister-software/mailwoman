@@ -136,11 +136,13 @@ import { CompareCTA, CompareHero, CompareNav } from "@site/src/components/Compar
 
 ## قارن كل محرك بالتفصيل \{#deep-dives\}
 
-- **[مقارنة Nominatim مع Mailwoman](/compare/nominatim)** — بصمة كوكب PostgreSQL، ومعالجة العناوين غير المنسّقة، والتوافق المباشر عبر `@mailwoman/nominatim`.
-- **[مقارنة Pelias وlibpostal مع Mailwoman](/compare/pelias-and-libpostal)** — منظومة Elasticsearch ذات الست حاويات مقابل عملية SQLite واحدة، بالإضافة إلى التحليل في المتصفح والبديل المباشر `@mailwoman/libpostal`.
-- **[مقارنة C libpostal مع Mailwoman](/compare/libpostal)** — حاويات محلل C الأصلية بحجم 2–4 جيجابايت مقابل نموذج Mailwoman العالمي بحجم 22 ميجابايت في Node.js وWebAssembly.
-- **[مقارنة Photon مع Mailwoman](/compare/photon)** — السرعة المحلية، والذاكرة، وتغطية السجلات الوطنية العالمية، والبديل المباشر `@mailwoman/photon`.
-- **[مقارنة MapTiler مع Mailwoman](/compare/maptiler)** — إقران بلاطات MapTiler أو Protomaps المتجهية مع المحلل المحلي لـ Mailwoman والترخيص الثابت المعلن للاستضافة الذاتية.
+- **[بديل Nominatim](/compare/nominatim)** — بصمة كوكب PostgreSQL، ومعالجة العناوين غير المنسّقة، والتوافق المباشر عبر `@mailwoman/nominatim`.
+- **[بديل Pelias وlibpostal](/compare/pelias-and-libpostal)** — منظومة Elasticsearch ذات الست حاويات مقابل عملية SQLite واحدة، بالإضافة إلى التحليل في المتصفح والبديل المباشر `@mailwoman/libpostal`.
+- **[بديل libpostal](/compare/libpostal)** — حاويات محلل C الأصلية بحجم 2–4 جيجابايت مقابل نموذج Mailwoman العالمي بحجم 22 ميجابايت في Node.js وWebAssembly.
+- **[بديل Photon](/compare/photon)** — السرعة المحلية، والذاكرة، وتغطية السجلات الوطنية العالمية، والبديل المباشر `@mailwoman/photon`.
+- **[بديل MapTiler Geocoding](/compare/maptiler)** — إقران بلاطات MapTiler أو Protomaps المتجهية مع المحلل المحلي لـ Mailwoman والترخيص الثابت المعلن للاستضافة الذاتية.
+- **[بديل open-geocode](/compare/open-geocode)** — تحليل WASM في المتصفح وWorker بحجم 21.8 MiB وسجلات افتراضية خالية من ODbL مقابل تنفيذي خادم Rust Pack فقط.
+- **[بديل Airmail](/compare/airmail)** — قراءات نطاقات 64 KiB محمولة عبر HTTP/R2 وتحليل عصبي مقابل تصفّح S3 عبر `userfaultfd` الحصري لنظام Linux.
 
 <CompareCTA
 	heading="انشر الترميز الجغرافي للكوكب كاملًا بأقل من 1 جيجابايت من RAM"

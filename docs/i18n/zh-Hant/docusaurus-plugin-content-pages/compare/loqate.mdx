@@ -1,0 +1,225 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Loqate 替代方案 — Mailwoman
+description: 比較 Mailwoman 與 Loqate（GBG）Address Capture 及 Verify 在每千筆 $41 牌價額度、本機瀏覽器解析、VPC 內 PII 留存與 CASS 界線上的差異。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Loqate"
+	title="Loqate 替代方案"
+	subtitle="當業務需要商業 CASS 或 Royal Mail PAF 查詢時，Loqate（GBG）可在超過 240 個國家提供全球郵政機構驗證與互動式 Address Capture。當每千筆 $41 的牌價額度包超出解析、去重與屋頂地理編碼預算時，團隊便會轉向 Mailwoman，或將 Mailwoman 置於 Loqate 前端。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "計算 Loqate 節省金額 ↓", to: "#cost", variant: "secondary" },
+		{ label: "依 AGPL 免費開始使用", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "每月 100 萬牌價額度",
+			competitorLabel: "Loqate 美加牌價",
+			competitorValue: "$41,000/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "USPS CASS / PAF",
+			competitorLabel: "Loqate",
+			competitorValue: "認證郵政 SaaS",
+			mailwomanValue: "非 CASS/PAF",
+		},
+		{
+			label: "客戶 PII 去向",
+			competitorLabel: "Loqate",
+			competitorValue: "供應商雲端 API",
+			mailwomanValue: "自有 VPC／瀏覽器",
+		},
+		{
+			label: "非地址雜訊拒絕",
+			competitorLabel: "Loqate",
+			competitorValue: "計費遠端呼叫",
+			mailwomanValue: "90.50% 本機拒識",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "比較總覽" },
+		{ id: "cost", label: "成本計算機" },
+		{ id: "why-switch", label: "團隊轉換的原因" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Loqate"
+	competitorPoints={[
+		"您跨國寄送實體郵件，必須使用商業郵政機構認證（USPS CASS/DPV、Royal Mail PAF 或 GBG 持有的各國郵政資料集）。",
+		"您希望由單一 SaaS 供應商託管全球結帳自動完成，且使用量符合已議價的企業額度方案。",
+		"您需要商業信箱存在性驗證，而非結構解析或開放名錄地理編碼。",
+	]}
+	mailwomanPoints={[
+		"您正消耗 Loqate 牌價額度（美加額度包約每千筆 $41），只為了拆分單行表單、標準化記錄、清理 CRM 重複資料或取得屋頂座標。",
+		"您希望先於本機完成解析、去重與非地址過濾（90.50% 拒識），只針對最終需要寄送的唯一地址呼叫 Loqate。",
+		"醫療、金融科技、保險或資料主權規範禁止將客戶姓名與地址送往第三方驗證 SaaS。",
+		"您希望以單一每月 $250 固定授權取得 21.8 MiB 瀏覽器 WebAssembly 與 Node.js 解析器，加上 26 份寬鬆授權國家地址名錄。",
+	]}
+/>
+
+## 比較總覽 {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Loqate"
+	caption="Loqate 對比 Mailwoman"
+	groups={[
+		{
+			title: "定價與額度機制",
+			rows: [
+				{
+					topic: "公開牌價",
+					competitor: {
+						value: "約每千筆 $41 額度包",
+						detail: "美加 Address Capture 額度包牌價約為每千筆 $41，企業大量折扣需另行洽詢業務報價。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "免費（AGPL）或每月 $250 固定費率",
+						detail: "符合資格團隊不限用量均為固定費率（年付 $2,400/年），更大規模則採 Enterprise 合約。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "屋頂地理編碼與國際套件",
+					competitor: {
+						value: "獨立 SKU／額度倍率",
+						detail:
+							"Loqate Geocode 位於較高價階梯，且南亞與東南亞覆蓋率於 IN/ID/TH/VN 為 `L4-`（門牌覆蓋 `< 50%`）、於 PH 為街道級 `L3`。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 內含全球圖層 + BYOD",
+						detail:
+							"內建 26 份開放國家名錄、選用 OpenStreetMap、離線 India Post DIGIPIN 解碼與自助式私有 SQLite 資料表。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "郵政認證、解析與隱私",
+			rows: [
+				{
+					topic: "USPS CASS / Royal Mail PAF",
+					competitor: {
+						value: "✓ 商業郵政資料集",
+						detail: "持有 USPS CASS/DPV、Royal Mail PAF 與各國郵政機構的商業授權。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ 非 CASS/PAF 驗證器",
+						detail:
+							"執行神經網路解析、郵遞區號語法檢查與本機地理編碼，而非承運商信箱存在性查核（支援 BYOD OS AddressBase Core）。",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "客戶 PII 留存位置",
+					competitor: {
+						value: "第三方雲端 SaaS",
+						detail: "每次表單按鍵與批次驗證查詢都會將客戶地址文字傳送至 Loqate API。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 本機 VPC、實體隔離或瀏覽器 WASM",
+						detail: "直接於使用者瀏覽器分頁或自有 `--network none` 容器中執行 21.8 MiB 解析器。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "雜訊輸入與拒識",
+					competitor: {
+						value: "雜訊呼叫同樣消耗額度",
+						detail: "重複 ETL 作業、拼字錯誤或送入 API 的非地址備註皆會扣除額度。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 90.50% 非地址拒識",
+						detail: "離線拒絕非地址備註，以零邊際成本輸出明確的 `FIX`、`CONFIRM` 或 `ABSTAIN` 動作。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 互動式成本比較 {/* #cost */}
+
+將 Loqate 公開美加 Address Capture 牌價（約 `$41/1K`，擷取日期 `2026-12-14`）及 Google Address Validation Pro，與 Mailwoman 固定費率商業授權進行比較。
+
+<PricingCalculator providerIDs={["loqate-capture", "google-address-validation"]} defaultRequests={100000} compact />
+
+<AddressDiff
+	heading="Loqate 如何處理雜亂的單行結帳字串？"
+	intro="當使用者在結帳或 CRM 表單貼上店名、室號或反覆修改內容時，按額度計費的 API 會對每次驗證嘗試扣款："
+	input="Joe's Coffee 350 5th Ave Apt 4B NY 10118"
+	competitorName="Loqate"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="消耗付費擷取／驗證額度"
+	competitorMeta="按牌價擷取額度計費（企業折扣前約每千筆 $41），並將原始客戶輸入傳送至外部雲端伺服器。"
+	mailwomanOutcome="以 $0/次 於本機解析與地理編碼"
+	mailwomanMeta="在瀏覽器 WebAssembly 或 Node.js 內拆分商家、室號、街道與郵遞區號，並對照 US National Address Database 完成本機解析。"
+/>
+
+## 團隊從 Loqate 轉換——或於前端部署 Mailwoman 的原因 {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "停止在解析與去重上消耗每千筆 $41 的牌價額度",
+			body: "許多團隊呼叫 Loqate 僅是為了拆分單行結帳欄位、正規化記錄、清除 CRM 重複資料或查詢座標。Mailwoman 以每月 $250 固定費率於本機完成全部四項工作，不再隨查詢次數膨脹。",
+		},
+		{
+			title: "在付費郵政驗證前先過濾雜亂輸入",
+			body: "若出貨管線於最終運單上確實需要 Loqate 的 CASS 或 PAF 查核，請將 Mailwoman 放在前端。本機解析、去重與 90.50% 非地址拒識可大幅減少重複的供應商呼叫。",
+		},
+		{
+			title: "將受監管客戶 PII 留在瀏覽器或 VPC 內",
+			body: "送出前即在瀏覽器 WebAssembly 解析結帳表單，並於自有網路邊界內進行地理編碼，完全不經過第三方複委託處理者。",
+		},
+		{
+			title: "開放資料永久儲存與可稽核來源譜系",
+			body: "每個比對座標皆記錄其來源國家地址名錄或選用 OpenStreetMap 圖層，預設 `allowOSMStandardization: false`，並內含永久儲存權。",
+		},
+	]}
+/>
+
+延伸閱讀：[Loqate 定價](https://www.loqate.com/en-us/pricing/) 與 [Loqate 各國資料覆蓋率](https://docs.loqate.com/data-coverage/introduction)。
+
+<CompareCTA
+	heading="以固定費率本機解析取代按量擷取額度"
+	lead="於瀏覽器 WebAssembly 或 Node.js 執行 Mailwoman，享有無限次解析、去重與開放名錄地理編碼。"
+	links={[
+		{ label: "所有地址驗證 API 比較", to: "/compare/address-validation-apis" },
+		{ label: "Smarty 替代方案", to: "/compare/smarty" },
+		{ label: "完整價格計算機", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

@@ -136,11 +136,13 @@ Las direcciones limpias son fáciles. Los usuarios reales pegan nombres de comer
 
 ## Compara cada motor en detalle \{#deep-dives\}
 
-- **[Nominatim vs Mailwoman](/compare/nominatim)** — Huella planetaria en PostgreSQL, tratamiento de direcciones desordenadas y compatibilidad directa con `@mailwoman/nominatim`.
-- **[Pelias y libpostal vs Mailwoman](/compare/pelias-and-libpostal)** — Pila Elasticsearch de seis contenedores frente a un único proceso SQLite, más análisis en navegador y `@mailwoman/libpostal` compatible directo.
-- **[C libpostal vs Mailwoman](/compare/libpostal)** — Contenedores laterales nativos de C de 2–4 GB frente al modelo global de 22 MB de Mailwoman en Node.js y WebAssembly.
-- **[Photon vs Mailwoman](/compare/photon)** — Velocidad local, memoria, cobertura global con registros nacionales y `@mailwoman/photon` compatible directo.
-- **[MapTiler vs Mailwoman](/compare/maptiler)** — Combinación de teselas vectoriales de MapTiler o Protomaps con el analizador local y la licencia plana autoalojada de Mailwoman.
+- **[Alternativa a Nominatim](/compare/nominatim)** — Huella planetaria en PostgreSQL, tratamiento de direcciones desordenadas y compatibilidad directa con `@mailwoman/nominatim`.
+- **[Alternativa a Pelias y libpostal](/compare/pelias-and-libpostal)** — Pila Elasticsearch de seis contenedores frente a un único proceso SQLite, más análisis en navegador y `@mailwoman/libpostal` compatible directo.
+- **[Alternativa a libpostal](/compare/libpostal)** — Contenedores laterales nativos de C de 2–4 GB frente al modelo global de 22 MB de Mailwoman en Node.js y WebAssembly.
+- **[Alternativa al geocodificador Photon](/compare/photon)** — Velocidad local, memoria, cobertura global con registros nacionales y `@mailwoman/photon` compatible directo.
+- **[Alternativa a MapTiler Geocoding](/compare/maptiler)** — Combinación de teselas vectoriales de MapTiler o Protomaps con el analizador local y la licencia plana autoalojada de Mailwoman.
+- **[Alternativa a open-geocode](/compare/open-geocode)** — Análisis WASM de 21,8 MiB en navegador/Worker y registros predeterminados sin ODbL frente a un binario Rust Pack solo para servidor.
+- **[Alternativa al geocodificador Airmail](/compare/airmail)** — Lecturas portables por rangos HTTP/R2 de 64 KiB y análisis neuronal frente a paginación S3 con `userfaultfd` solo en Linux.
 
 <CompareCTA
 	heading="Despliega geocodificación planetaria en menos de 1 GB de RAM"

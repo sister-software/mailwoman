@@ -126,11 +126,13 @@ Möchten Sie die Rohtabellen und Länderwerte einsehen? Lesen Sie den [vollstän
 
 ## Jede Engine im Detail vergleichen {/* #deep-dives */}
 
-- **[Nominatim vs. Mailwoman](/compare/nominatim)** – Weltweiter PostgreSQL-Ressourcenbedarf, Umgang mit unsauberen Adressen und Drop-in-Kompatibilität über `@mailwoman/nominatim`.
-- **[Pelias und libpostal vs. Mailwoman](/compare/pelias-and-libpostal)** – Sechs-Container-Elasticsearch-Stack vs. einzelner SQLite-Prozess, plus Browser-Parsing und Drop-in-`@mailwoman/libpostal`.
-- **[C libpostal vs. Mailwoman](/compare/libpostal)** – 2–4 GB native C-Parser-Sidecars vs. Mailwomans 22 MB großes globales Byte-Stem-Modell in Node.js und WebAssembly.
-- **[Photon vs. Mailwoman](/compare/photon)** – Lokale Geschwindigkeit, Speicherbedarf, weltweite Abdeckung durch Nationalregister und Drop-in-`@mailwoman/photon`.
-- **[MapTiler vs. Mailwoman](/compare/maptiler)** – Kombination aus MapTiler- oder Protomaps-Vektorkacheln mit Mailwomans lokalem Parser und veröffentlichter pauschaler Lizenz für selbst gehosteten Betrieb.
+- **[Nominatim-Alternative](/compare/nominatim)** – Weltweiter PostgreSQL-Ressourcenbedarf, Umgang mit unsauberen Adressen und Drop-in-Kompatibilität über `@mailwoman/nominatim`.
+- **[Alternative zu Pelias und libpostal](/compare/pelias-and-libpostal)** – Sechs-Container-Elasticsearch-Stack vs. einzelner SQLite-Prozess, plus Browser-Parsing und Drop-in-`@mailwoman/libpostal`.
+- **[libpostal-Alternative](/compare/libpostal)** – 2–4 GB native C-Parser-Sidecars vs. Mailwomans 22 MB großes globales Byte-Stem-Modell in Node.js und WebAssembly.
+- **[Photon-Geokodierer-Alternative](/compare/photon)** – Lokale Geschwindigkeit, Speicherbedarf, weltweite Abdeckung durch Nationalregister und Drop-in-`@mailwoman/photon`.
+- **[MapTiler Geocoding-Alternative](/compare/maptiler)** – Kombination aus MapTiler- oder Protomaps-Vektorkacheln mit Mailwomans lokalem Parser und veröffentlichter pauschaler Lizenz für selbst gehosteten Betrieb.
+- **[open-geocode-Alternative](/compare/open-geocode)** – 21,8-MiB-Browser-/Worker-WASM-Parsing und standardmäßig ODbL-freie Register vs. ein reines Rust-Pack-Server-Binary.
+- **[Airmail-Geokodierer-Alternative](/compare/airmail)** – Portable 64-KiB-HTTP-/R2-Range-Reads und neuronales Parsing vs. Linux-exklusives `userfaultfd`-S3-Paging.
 
 <CompareCTA
 	heading="Weltweite Geokodierung in unter 1 GB RAM bereitstellen"
