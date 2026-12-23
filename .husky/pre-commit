@@ -87,6 +87,10 @@ if [ -n "$STAGED" ]; then
 
 	# Prose lint (Vale), staged-scoped.
 	node config/vale/lint-prose.ts --staged --deny-warnings -s docs -s docs-vocab -s code
+
+	# Spelling check (typos), staged-scoped with `--force-exclude` so `typos.toml` exclusions
+	# (such as `docs/i18n/**` and `*.fixture.*`) still apply to explicit paths.
+	printf '%s\n' "$STAGED" | yarn typos --force-exclude --file-list -
 fi
 
 # CLI reference + man-page drift prevention:
