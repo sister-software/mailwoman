@@ -1,0 +1,23 @@
+name = "mailwoman-kb"
+main = "./lib/index.ts"
+compatibility_date = "2026-10-24"
+workers_dev = false
+
+routes = [{ pattern = "kb.mailwoman.post", custom_domain = true }]
+
+# Co-locate execution near the EU R2 bucket (`mailwoman-public`) for multi-page FTS5 reads.
+[placement]
+mode = "smart"
+
+# Per-IP request budget for public search requests (`env.LIMITER`).
+# `period` must match `LIMIT_PERIOD_SECONDS` in `lib/index.ts`.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "3696"
+simple = { limit = 120, period = 60 }
+
+# Public asset bucket holding per-locale uncompressed SQLite FTS5 indexes under `kb/<locale>/search-index.db`.
+[[r2_buckets]]
+binding = "KB_BUCKET"
+bucket_name = "mailwoman-public"
+jurisdiction = "eu"

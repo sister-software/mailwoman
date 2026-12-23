@@ -2,19 +2,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   The excerpt a hit displays, with the character ranges that matched a query token.
+ * The excerpt a search hit displays, with character ranges matching query tokens.
  *
- *   The match here is a case-insensitive substring search.
- *   It marks what to emphasize and takes no part in ranking.
+ * The match is a case-insensitive substring scan that highlights text without affecting ranking.
  */
 
 /**
- * The most characters a hit's excerpt holds.
+ * Maximum characters included in one hit excerpt.
  */
 export const SNIPPET_LENGTH = 160
 
 /**
- * Characters of context kept before the first match.
+ * Context characters preserved before the first match.
  */
 const LEAD = 40
 
@@ -24,6 +23,9 @@ function needles(tokens: readonly string[]): string[] {
 		.filter((token) => token !== "")
 }
 
+/**
+ * Builds a bounded excerpt and sorted `[start, end]` highlight ranges for `content`.
+ */
 export function snippet(
 	content: string,
 	tokens: readonly string[]

@@ -146,6 +146,8 @@
 		{ "path": "./packages/license-worker/tsconfig.test.json" },
 		{ "path": "./packages/gazetteer-worker" },
 		{ "path": "./packages/gazetteer-worker/tsconfig.test.json" },
+		{ "path": "./packages/kb-worker" },
+		{ "path": "./packages/kb-worker/tsconfig.test.json" },
 		{ "path": "./packages/engine-worker" },
 		{ "path": "./packages/engine-worker/tsconfig.test.json" },
 		{ "path": "./packages/map-tui" },

@@ -2,32 +2,32 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Typo correction against the index vocabulary.
+ * Typo correction against the index vocabulary.
  *
- *   The trigram table over `terms` proposes candidates that share character windows with the token.
- *   The edit distance decides whether one is close enough.
- *
- *   A term that shares no three-character window with the token is never proposed,
- *   so a transposition inside a word of four letters or fewer isn't corrected.
+ * The trigram table over `terms` proposes candidates sharing character windows with a token.
+ * Edit distance selects the closest candidate, breaking ties by highest document
+ * frequency so common domain stems beat rare stems.
  */
 
 import type { SearchDatabase } from "./database.ts"
 import { quoteTerm } from "./lexical.ts"
 
 const MIN_TOKEN = 3
-const CANDIDATES = 10
+const CANDIDATES = 64
 const SHORT_TOKEN = 6
 const MAX_EDITS = 2
 const MAX_EDITS_SHORT = 1
 const TRIGRAM = 3
 
-const CANDIDATE_SQL = `SELECT t.term FROM terms_trigram JOIN terms t ON t.rowid = terms_trigram.rowid
+const CANDIDATE_SQL = `SELECT t.term, t.documents FROM terms_trigram JOIN terms t ON t.rowid = terms_trigram.rowid
  WHERE terms_trigram MATCH ? ORDER BY bm25(terms_trigram), t.documents DESC LIMIT ${CANDIDATES}`
 
+const TOKEN_EXISTS_SQL = `SELECT 1 AS hit FROM records_fts WHERE records_fts MATCH ? LIMIT 1`
+
 /**
- * Edit distance counting insertions, deletions, substitutions and adjacent transpositions as one edit each.
+ * Edit distance counting insertions, deletions, substitutions, and adjacent transpositions as one edit each.
  */
-export function damerauLevenshtein(a: string, b: string): number {
+export function typoEditDistance(a: string, b: string): number {
 	const rows = a.length + 1
 	const cols = b.length + 1
 
@@ -61,28 +61,40 @@ function trigramExpression(token: string): string | null {
 	return windows.size ? [...windows].map(quoteTerm).join(" OR ") : null
 }
 
+async function tokenMatchesIndex(db: SearchDatabase, token: string): Promise<boolean> {
+	const rows = await db.query<{ hit: number }>(TOKEN_EXISTS_SQL, [quoteTerm(token)])
+
+	return rows.length > 0
+}
+
 async function correctToken(db: SearchDatabase, token: string): Promise<string | null> {
-	// Lengths count code points, as the trigram windows do.
 	const length = [...token].length
 
 	if (length < MIN_TOKEN) return null
+
+	// Leave tokens that already match indexed text untouched so valid unstemmed words
+	// like "geocode" are not rewritten alongside a misspelled neighbor.
+	if (await tokenMatchesIndex(db, token)) return null
 
 	const expression = trigramExpression(token)
 
 	if (!expression) return null
 
-	const candidates = await db.query<{ term: string }>(CANDIDATE_SQL, [expression])
+	const candidates = await db.query<{ term: string; documents: number }>(CANDIDATE_SQL, [expression])
 	const lower = token.toLowerCase()
 	const allowed = length < SHORT_TOKEN ? MAX_EDITS_SHORT : MAX_EDITS
-	let best: { term: string; distance: number } | null = null
+	let best: { term: string; distance: number; documents: number } | null = null
 
-	for (const { term } of candidates) {
-		const distance = damerauLevenshtein(lower, term)
+	for (const { term, documents } of candidates) {
+		const distance = typoEditDistance(lower, term)
 
 		if (distance === 0) return null
 
-		if (distance <= allowed && (!best || distance < best.distance)) {
-			best = { term, distance }
+		if (
+			distance <= allowed &&
+			(!best || distance < best.distance || (distance === best.distance && documents > best.documents))
+		) {
+			best = { term, distance, documents }
 		}
 	}
 
@@ -90,8 +102,8 @@ async function correctToken(db: SearchDatabase, token: string): Promise<string |
 }
 
 /**
- * The tokens with each correctable token replaced by its nearest vocabulary term.
- * `null` when no token changed.
+ * Returns tokens with each misspelled token replaced by its nearest vocabulary term,
+ * or `null` when no token changed.
  */
 export async function correctTokens(db: SearchDatabase, tokens: readonly string[]): Promise<string[] | null> {
 	const corrected = await Promise.all(tokens.map(async (token) => (await correctToken(db, token)) ?? token))

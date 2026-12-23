@@ -1,0 +1,51 @@
+{
+	"name": "@mailwoman/kb-worker",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Cloudflare Worker (Hono + SQLite FTS5 over R2) serving Mailwoman knowledge-base search at kb.mailwoman.post.",
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"type": "module",
+	"imports": {
+		"#*": {
+			"types": "./out/*.d.ts",
+			"workerd": "./lib/*.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"exports": {
+		"./package.json": "./package.json",
+		".": {
+			"types": "./out/index.d.ts",
+			"workerd": "./lib/index.ts",
+			"node": "./lib/index.ts",
+			"default": "./out/index.js"
+		},
+		"./*": {
+			"types": "./out/*.d.ts",
+			"workerd": "./lib/*.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"scripts": {
+		"test": "vitest run lib",
+		"deploy:dry-run": "wrangler deploy --dry-run"
+	},
+	"dependencies": {
+		"@journeyapps/wa-sqlite": "2.0.11",
+		"@mailwoman/core": "workspace:*",
+		"@mailwoman/react": "workspace:*",
+		"hono": "^4.13.24"
+	},
+	"devDependencies": {
+		"@cloudflare/workers-types": "^5.20261208.1",
+		"@mailwoman/sqlite": "workspace:*",
+		"vite": "^8.4.4",
+		"vitest": "^5.1.2",
+		"wrangler": "^4.172.1"
+	},
+	"engines": {
+		"node": "^24.24 || >=26.15.1"
+	}
+}

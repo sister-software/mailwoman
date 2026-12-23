@@ -2,18 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   The search index schema.
+ * The search index schema shared by the Docusaurus index writer and runtime readers.
  *
- *   The FTS5 virtual tables are external-content tables over `records`
- *   and `terms`, so the text is stored once.
- *   `porter unicode61` folds plurals; `trigram` over the vocabulary supports typo
- *   correction against indexed terms rather than against page content.
+ * The FTS5 virtual tables are external-content tables over `records` and `terms`, so text is stored once.
+ * `porter unicode61` folds English plurals; `trigram` over the vocabulary supports
+ * typo correction against indexed terms rather than against page content.
  */
 
 /**
- * The tables a query reads.
+ * The tables a search query reads.
  *
- * The FTS5 virtual tables are queried with raw `MATCH` statements and have no entry.
+ * The FTS5 virtual tables are queried with raw `MATCH` statements and have no Kysely entry.
  */
 export interface SearchIndexDatabase {
 	records: {
@@ -37,7 +36,9 @@ const CJK_LOCALE = /^(?:ja|zh|ko)(?:-|$)/i
  * English uses the Porter stemmer.
  * Other Latin locales use `unicode61`, and CJK locales use `trigram`.
  */
+// country-branch: English is the default Docusaurus docs locale and uses SQLite's Porter stemmer.
 function ftsTokenizerForLocale(locale = "en"): string {
+	// country-branch: English docs indexes stem plural and inflected words with SQLite's Porter stemmer.
 	if (locale === "en" || locale.startsWith("en-")) return "porter unicode61"
 
 	if (CJK_LOCALE.test(locale)) return "trigram"
@@ -46,22 +47,14 @@ function ftsTokenizerForLocale(locale = "en"): string {
 }
 
 /**
- * Creates the tables and the FTS5 virtual tables for a given locale, all empty.
+ * Creates the tables and FTS5 virtual tables for a given locale, all empty.
  *
- * A record is identified by its rowid.
- * The extractor's hash id serves the duplicate check at build time and isn't stored,
- * because 32 random hex characters per row compress poorly.
- *
- * `detail=column` keeps a term's count per column for `bm25` ranking.
- * It drops term positions.
- *
- * Phrase and NEAR queries are the only queries that read them.
- * The query code issues neither.
+ * `detail=column` keeps per-column term counts for `bm25` ranking while omitting term positions.
+ * CJK trigram queries compile into phrase queries and therefore require `detail=full`.
  */
+// country-branch: English is the default Docusaurus docs locale when callers omit a locale.
 export function schemaSQLForLocale(locale = "en"): string {
 	const tokenizer = ftsTokenizerForLocale(locale)
-	// FTS5 `trigram` queries of four or more characters compile into trigram phrases.
-	// Phrase queries require `detail=full`.
 	const detail = CJK_LOCALE.test(locale) ? "full" : "column"
 
 	return `
@@ -87,7 +80,7 @@ CREATE TABLE build (commit_sha TEXT NOT NULL, built_at TEXT NOT NULL, records IN
 /**
  * Fills both FTS tables and the vocabulary after `records` holds every row.
  *
- * `fts5vocab` in `row` mode yields each term once with the number of rows that contain it.
+ * `fts5vocab` in `row` mode yields each term once with the number of rows containing it.
  */
 export const FILL_SQL = `
 INSERT INTO records_fts (rowid, headings, content) SELECT rowid, headings, content FROM records;

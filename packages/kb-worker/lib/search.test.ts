@@ -4,17 +4,16 @@
 import type { SearchRecord } from "@mailwoman/react/search/types"
 import { describe, expect, test } from "vitest"
 
-import { fixtureDatabase } from "./database.node.ts"
-import type { SearchDatabase, SQLValue } from "./database.ts"
-import { FIXTURE_RECORDS } from "./fixtures.ts"
-import { collapseBySection, search, surfaceWord } from "./search.ts"
+import { collapseBySection, searchKnowledgeBase, surfaceWord } from "#search"
+import type { SearchDatabase, SQLValue } from "#search/database"
+
+import { FIXTURE_RECORDS, fixtureDatabase } from "../test/fixture-db.ts"
 
 const db = fixtureDatabase(FIXTURE_RECORDS)
 
-describe("search", () => {
+describe("searchKnowledgeBase", () => {
 	test("returns one hit per section, so a page's matching sections each appear", async () => {
-		const response = await search(db, "viterbi")
-
+		const response = await searchKnowledgeBase(db, "viterbi")
 		const anchors = response.hits.filter((hit) => hit.url === "/kb/decoding-and-viterbi").map((hit) => hit.anchor)
 
 		expect(anchors).toEqual(["", "objective"])
@@ -23,10 +22,39 @@ describe("search", () => {
 	})
 
 	test("corrects a misspelled token and reports the corrected text as a word from the hits", async () => {
-		const response = await search(db, "vitrebi")
+		const response = await searchKnowledgeBase(db, "vitrebi")
 
 		expect(response.corrected).toBe("viterbi")
 		expect(response.hits[0]?.url).toBe("/kb/decoding-and-viterbi")
+	})
+
+	test("falls back to question stopword stripping and domain aliases on sparse queries", async () => {
+		const aliasDB = fixtureDatabase([
+			{
+				id: "parsing",
+				url: "/explanation/parsing",
+				anchor: "",
+				hierarchy: ["Explanation", "Parsing", null],
+				content: "Neural parsing splits an address string into structured fields.",
+				level: 1,
+				position: 0,
+			},
+			{
+				id: "library",
+				url: "/reference/library",
+				anchor: "",
+				hierarchy: ["Reference", "TypeScript library", null],
+				content: "Import mailwoman in TypeScript and Node.js.",
+				level: 1,
+				position: 0,
+			},
+		])
+
+		const question = await searchKnowledgeBase(aliasDB, "how does parsing work")
+		expect(question.hits[0]?.url).toBe("/explanation/parsing")
+
+		const sdk = await searchKnowledgeBase(aliasDB, "typescript sdk")
+		expect(sdk.hits[0]?.url).toBe("/reference/library")
 	})
 
 	test("returns zero hits for text without a letter or digit, and runs no query", async () => {
@@ -40,16 +68,16 @@ describe("search", () => {
 			},
 		}
 
-		expect((await search(counting, "-- ***")).hits).toEqual([])
+		expect((await searchKnowledgeBase(counting, "-- ***")).hits).toEqual([])
 		expect(queries).toBe(0)
 	})
 
 	test("honors the limit", async () => {
-		expect((await search(db, "the", 1)).hits).toHaveLength(1)
+		expect((await searchKnowledgeBase(db, "the", 1)).hits).toHaveLength(1)
 	})
 
 	test("returns zero hits when nothing matches and no correction is close", async () => {
-		await expect(search(db, "zzzzzzz")).resolves.toEqual({ query: "zzzzzzz", corrected: null, hits: [] })
+		await expect(searchKnowledgeBase(db, "zzzzzzz")).resolves.toEqual({ query: "zzzzzzz", corrected: null, hits: [] })
 	})
 })
 

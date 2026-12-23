@@ -4,18 +4,12 @@
 import { queryTokens } from "@mailwoman/react/search/tokens"
 import { describe, expect, test } from "vitest"
 
-import { fixtureDatabase } from "./database.node.ts"
-import { FIXTURE_RECORDS } from "./fixtures.ts"
-import { lexicalRows, matchExpression } from "./lexical.ts"
+import { exactMatchExpression, lexicalRows, matchExpression } from "#search/lexical"
+
+import { FIXTURE_RECORDS, fixtureDatabase } from "../../test/fixture-db.ts"
 
 const db = fixtureDatabase(FIXTURE_RECORDS)
 
-/**
- * The fixture id of each row.
- *
- * The index identifies a record by its rowid.
- * The rowid follows the fixtures' insertion order.
- */
 async function fixtureIDs(tokens: readonly string[]): Promise<string[]> {
 	return (await lexicalRows(db, tokens)).map((row) => FIXTURE_RECORDS[Number(row.id) - 1]?.id ?? row.id)
 }
@@ -23,14 +17,17 @@ async function fixtureIDs(tokens: readonly string[]): Promise<string[]> {
 describe("matchExpression", () => {
 	test("quotes every token and marks the last one as a prefix", () => {
 		expect(matchExpression(["decoder", "gram"])).toBe('"decoder" "gram"*')
+		expect(exactMatchExpression(["decoder", "gram"])).toBe('"decoder" "gram"')
 	})
 
 	test("doubles a quote character inside a token", () => {
 		expect(matchExpression(['say"hi'])).toBe('"say""hi"*')
+		expect(exactMatchExpression(['say"hi'])).toBe('"say""hi"')
 	})
 
 	test("returns null for zero tokens", () => {
 		expect(matchExpression([])).toBeNull()
+		expect(exactMatchExpression([])).toBeNull()
 	})
 })
 
@@ -49,6 +46,52 @@ describe("lexicalRows", () => {
 
 	test("matches a singular query against a plural word", async () => {
 		await expect(fixtureIDs(["parser"])).resolves.toEqual(["parsers"])
+	})
+
+	test("prefers exact matches ahead of prefix expansions when enough exact pages exist", async () => {
+		const exactDB = fixtureDatabase([
+			{
+				id: "cli-ref",
+				url: "/reference/cli",
+				anchor: "",
+				hierarchy: ["Reference", "CLI", null],
+				content: "Command-line interface for parsing addresses.",
+				level: 1,
+				position: 0,
+			},
+			{
+				id: "cli-guide",
+				url: "/guides/cli-batch",
+				anchor: "",
+				hierarchy: ["Guides", "CLI batch", null],
+				content: "Stream records through the CLI.",
+				level: 1,
+				position: 0,
+			},
+			{
+				id: "cli-install",
+				url: "/guides/install",
+				anchor: "",
+				hierarchy: ["Guides", "Install CLI", null],
+				content: "Install the CLI binary globally.",
+				level: 1,
+				position: 0,
+			},
+			{
+				id: "client-doc",
+				url: "/guides/client",
+				anchor: "",
+				hierarchy: ["Guides", "Client client client", null],
+				content: "Client library client configuration client options.",
+				level: 1,
+				position: 0,
+			},
+		])
+
+		const hits = await lexicalRows(exactDB, ["cli"])
+
+		expect(hits.map((row) => row.url)).toContain("/reference/cli")
+		expect(hits.map((row) => row.url)).not.toContain("/guides/client")
 	})
 
 	test("returns an empty list for zero tokens", async () => {
@@ -85,7 +128,7 @@ describe("lexicalRows", () => {
 		expect(longHits.map((row) => row.url)).toEqual(["/ja/start"])
 	})
 
-	test("demotes comparison subsections below core documentation while keeping comparison page roots first for competitor queries", async () => {
+	test("demotes comparison and legal-terms subsections below core docs while keeping roots first", async () => {
 		const compareDB = fixtureDatabase([
 			{
 				id: "compare-root",
@@ -104,6 +147,24 @@ describe("lexicalRows", () => {
 				content: "Mailwoman adds reverse geocoding alongside forward search.",
 				level: 3,
 				position: 1,
+			},
+			{
+				id: "terms-clause",
+				url: "/license/terms/commercial-2027-01",
+				anchor: "commercial-license-grant",
+				hierarchy: ["License", "Commercial license agreement", "Commercial license grant"],
+				content: "Commercial license grant terms and definitions.",
+				level: 2,
+				position: 1,
+			},
+			{
+				id: "license-root",
+				url: "/license",
+				anchor: "",
+				hierarchy: ["License", "Licensing overview", null],
+				content: "Commercial license and AGPL-3.0 overview.",
+				level: 1,
+				position: 0,
 			},
 			{
 				id: "core-doc",
@@ -126,5 +187,8 @@ describe("lexicalRows", () => {
 		const competitorHits = await lexicalRows(compareDB, queryTokens("airmail"))
 		expect(competitorHits[0]?.url).toBe("/compare/airmail")
 		expect(competitorHits[0]?.anchor).toBe("")
+
+		const licenseHits = await lexicalRows(compareDB, queryTokens("commercial license"))
+		expect(licenseHits[0]?.url).toBe("/license")
 	})
 })

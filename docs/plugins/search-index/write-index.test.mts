@@ -5,13 +5,13 @@ import { gunzip } from "@mailwoman/core/fs/compression"
 import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalFile } from "@mailwoman/core/fs/writers"
+import type { SearchIndexDatabase } from "@mailwoman/kb-worker/search/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { resolvePath } from "path-ts"
 import { describe, expect, test } from "vitest"
 
 import { SEARCH_INDEX_FILENAME } from "../../src/search/constants.ts"
 import { FIXTURE_RECORDS } from "../../src/search/fixtures.ts"
-import type { SearchIndexDatabase } from "./schema.mts"
 import { headingsText, slugWords, writeSearchIndex } from "./write-index.mts"
 
 const STAMP = { commit: "abc1234", builtAt: "2026-10-03T00:00:00Z" }

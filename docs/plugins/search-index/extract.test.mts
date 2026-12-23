@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { AGREEMENT_VERSION, agreementPath, TRAINING_AGREEMENT_VERSION } from "@mailwoman/license/product/agreement"
 import { TABLE_ROW_LEVEL } from "@mailwoman/react/search/types"
 import { describe, expect, test } from "vitest"
 
@@ -28,22 +29,60 @@ describe("extractRecords", () => {
 		expect(records.map((record) => record.position)).toEqual([0, 1])
 	})
 
-	test("yields one level-5 record per table row, under the enclosing heading", () => {
+	test("yields one level-5 record per table row and preserves all remaining columns", () => {
 		const records = extractRecords(
 			page(`<h1>Coverage</h1><h2 id="rows">Rows</h2><table><tbody>
-				<tr><td>Norway</td><td>ignored middle</td><td>Elected</td></tr>
-				<tr><td>Sweden</td><td>x</td><td>Refused</td></tr></tbody></table>`),
+				<tr><td>Norway</td><td>Kartverket register</td><td>Elected</td></tr>
+				<tr><td>Sweden</td><td>Open data</td><td>Refused</td></tr></tbody></table>`),
 			"/coverage"
 		)
 
 		const rows = records.filter((record) => record.level === TABLE_ROW_LEVEL)
 
 		expect(rows.map((record) => [record.hierarchy[5], record.content, record.anchor])).toEqual([
-			["Norway", "Elected", "rows"],
-			["Sweden", "Refused", "rows"],
+			["Norway", "Kartverket register Elected", "rows"],
+			["Sweden", "Open data Refused", "rows"],
 		])
 
 		expect(rows[0]?.hierarchy.slice(0, 3)).toEqual(["Reference", "Coverage", "Rows"])
+	})
+
+	test("falls back to main when a page has zero or multiple articles and skips nav chrome", () => {
+		const multiArticle = `<html><body><main>
+			<nav class="theme-doc-breadcrumbs"><ul><li>Breadcrumb</li></ul></nav>
+			<h1>Pricing</h1><p>Choose a tier.</p>
+			<article><h2>Open Source</h2><p>AGPL-3.0 self-hosted.</p></article>
+			<article><h2>Commercial</h2><p>Proprietary runtime license.</p></article>
+			<article><h2>Enterprise</h2><p>Dedicated support and SLA.</p></article>
+			<footer><p>Footer notice.</p></footer>
+		</main></body></html>`
+
+		const pricingRecords = extractRecords(multiArticle, "/pricing")
+
+		expect(pricingRecords.map((record) => [record.hierarchy[1], record.hierarchy[2], record.content])).toEqual([
+			["Pricing", null, "Choose a tier."],
+			["Pricing", "Open Source", "AGPL-3.0 self-hosted."],
+			["Pricing", "Commercial", "Proprietary runtime license."],
+			["Pricing", "Enterprise", "Dedicated support and SLA."],
+		])
+
+		const glossary = `<html><body><main>
+			<h1>Glossary</h1>
+			<h2 id="postal">Postal terms</h2>
+			<dl>
+				<div id="address-management-system">
+					<dt>Address Management System (AMS)</dt>
+					<dd>USPS deliverable address database.<button type="button">postal</button></dd>
+				</div>
+			</dl>
+		</main></body></html>`
+
+		const glossaryRecords = extractRecords(glossary, "/glossary")
+		const term = glossaryRecords.find((record) => record.level === TABLE_ROW_LEVEL)
+
+		expect(term?.anchor).toBe("address-management-system")
+		expect(term?.hierarchy[TABLE_ROW_LEVEL]).toBe("Address Management System (AMS)")
+		expect(term?.content).toBe("USPS deliverable address database.")
 	})
 
 	test("resets deeper hierarchy entries when a shallower heading follows", () => {
@@ -90,7 +129,7 @@ describe("extractRecords", () => {
 		expect(records[0]?.hierarchy[0]).toBe("Documentation")
 	})
 
-	test("yields zero records for a noindex page and for a page without an article", () => {
+	test("yields zero records for a noindex page and for a page without an article or main", () => {
 		expect(extractRecords(page(`<h1>A</h1>`, `<meta name="robots" content="noindex, nofollow">`), "/a")).toEqual([])
 		expect(extractRecords(`<html><body><h1>A</h1></body></html>`, "/a")).toEqual([])
 	})
@@ -148,17 +187,29 @@ describe("extractRecords", () => {
 })
 
 describe("isIndexedRoute", () => {
-	test("admits pages and refuses the research listings and the 404 page", () => {
-		expect(["/", "/reference/cli", "/research/2026/05/27/fst-ships-to-browser"].map(isIndexedRoute)).toEqual([
-			true,
-			true,
-			true,
-		])
+	test("admits pages and active agreements while refusing research listings, 404, and superseded terms", () => {
+		expect(
+			[
+				"/",
+				"/reference/cli",
+				"/research/2026/05/27/fst-ships-to-browser",
+				agreementPath(AGREEMENT_VERSION),
+				agreementPath(TRAINING_AGREEMENT_VERSION),
+			].map(isIndexedRoute)
+		).toEqual([true, true, true, true, true])
 
 		expect(
-			["/404", "/404.html", "/research/archive", "/research/tags", "/research/tags/hybrid", "/research/page/2"].map(
-				isIndexedRoute
-			)
-		).toEqual([false, false, false, false, false, false])
+			[
+				"/404",
+				"/404.html",
+				"/research/archive",
+				"/research/tags",
+				"/research/tags/hybrid",
+				"/research/page/2",
+				"/license/terms/commercial-2026-10",
+				"/license/terms/commercial-2026-11",
+				"/license/terms/commercial-2026-12",
+			].map(isIndexedRoute)
+		).toEqual([false, false, false, false, false, false, false, false, false])
 	})
 })

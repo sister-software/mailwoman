@@ -13,11 +13,10 @@ import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalFile } from "@mailwoman/core/fs/writers"
 import { stringifyJSON } from "@mailwoman/core/values/json"
+import { FILL_SQL, schemaSQLForLocale, type SearchIndexDatabase } from "@mailwoman/kb-worker/search/schema"
 import type { SearchRecord } from "@mailwoman/react/search/types"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { type PathBuilderLike, resolvePath } from "path-ts"
-
-import { FILL_SQL, schemaSQLForLocale, type SearchIndexDatabase } from "./schema.mts"
 
 /**
  * The index is read whole into memory in the browser, so the page size is tuned for
@@ -60,7 +59,7 @@ export function headingsText(record: Pick<SearchRecord, "hierarchy" | "url" | "a
  *
  * A `DatabaseClient` or a bare `node:sqlite` connection both satisfy the parameter.
  */
-export function insertRecords(
+function insertRecords(
 	db: Pick<DatabaseClient, "exec" | "prepare">,
 	records: readonly SearchRecord[],
 	build: BuildStamp
