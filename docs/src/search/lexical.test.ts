@@ -84,4 +84,47 @@ describe("lexicalRows", () => {
 		expect(shortHits.map((row) => row.url)).toEqual(["/ja/start"])
 		expect(longHits.map((row) => row.url)).toEqual(["/ja/start"])
 	})
+
+	test("demotes comparison subsections below core documentation while keeping comparison page roots first for competitor queries", async () => {
+		const compareDB = fixtureDatabase([
+			{
+				id: "compare-root",
+				url: "/compare/airmail",
+				anchor: "",
+				hierarchy: ["Compare", "Airmail geocoder alternative", null],
+				content: "Compare Airmail and Mailwoman on remote range reads and neural parsing.",
+				level: 1,
+				position: 0,
+			},
+			{
+				id: "compare-why",
+				url: "/compare/airmail",
+				anchor: "why-switch",
+				hierarchy: ["Compare", "Airmail geocoder alternative", "Reverse geocoding and batch support"],
+				content: "Mailwoman adds reverse geocoding alongside forward search.",
+				level: 3,
+				position: 1,
+			},
+			{
+				id: "core-doc",
+				url: "/explanation/geocoding",
+				anchor: "what-a-coordinate-cannot-establish",
+				hierarchy: [
+					"Explanation",
+					"Why a geocode coordinate has a precision tier",
+					"What a coordinate cannot establish",
+				],
+				content: "Reverse geocoding returns the administrative hierarchy containing a coordinate.",
+				level: 2,
+				position: 0,
+			},
+		])
+
+		const topicHits = await lexicalRows(compareDB, queryTokens("reverse geocoding"))
+		expect(topicHits[0]?.url).toBe("/explanation/geocoding")
+
+		const competitorHits = await lexicalRows(compareDB, queryTokens("airmail"))
+		expect(competitorHits[0]?.url).toBe("/compare/airmail")
+		expect(competitorHits[0]?.anchor).toBe("")
+	})
 })

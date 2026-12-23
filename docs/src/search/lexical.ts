@@ -32,6 +32,15 @@ const CONTENT_WEIGHT = 1
  */
 const TABLE_ROW_SCORE_FACTOR = 0.5
 
+/**
+ * The share of its `bm25` score a comparison-page subsection keeps.
+ *
+ * Comparison cards repeat product terms inside short headings that otherwise outrank core documentation.
+ * Page roots (`anchor = ''`) keep full weight so competitor queries still land
+ * on their comparison page first.
+ */
+const COMPARE_SUBSECTION_SCORE_FACTOR = 0.5
+
 interface RecordRow {
 	id: number
 	url: string
@@ -46,7 +55,9 @@ const SQL = `SELECT r.rowid AS id, r.url, r.anchor, r.hierarchy, r.content, r.le
  FROM records_fts JOIN records r ON r.rowid = records_fts.rowid
  WHERE records_fts MATCH ?
  ORDER BY bm25(records_fts, ${HEADINGS_WEIGHT}, ${CONTENT_WEIGHT})
-   * (CASE WHEN r.level = ${TABLE_ROW_LEVEL} THEN ${TABLE_ROW_SCORE_FACTOR} ELSE 1 END), r.level, r.position
+   * (CASE WHEN r.level = ${TABLE_ROW_LEVEL} THEN ${TABLE_ROW_SCORE_FACTOR} ELSE 1 END)
+   * (CASE WHEN (r.url = '/compare' OR r.url LIKE '/compare/%' OR r.url LIKE '/%/compare' OR r.url LIKE '/%/compare/%') AND r.anchor != '' THEN ${COMPARE_SUBSECTION_SCORE_FACTOR} ELSE 1 END),
+   r.level, r.position
  LIMIT ${LEXICAL_ROWS}`
 
 export function quoteTerm(text: string): string {
