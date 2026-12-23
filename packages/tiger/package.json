@@ -98,7 +98,7 @@
 		"@mailwoman/spatial": "workspace:*",
 		"@mailwoman/sqlite": "workspace:*",
 		"@turf/boolean-contains": "^7.5.1",
-		"kysely": "^0.29.9",
+		"kysely": "^0.29.10",
 		"path-ts": "^2.5.0",
 		"spliterator": "^11.0.0",
 		"type-fest": "^6.0.3"
