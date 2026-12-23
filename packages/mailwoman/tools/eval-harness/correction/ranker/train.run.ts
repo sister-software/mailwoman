@@ -8,9 +8,10 @@
  * Refuses `confirm.jsonl` unconditionally.
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
+import { sha256File, sha256Hex } from "@mailwoman/core/crypto/hash"
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
+import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/core/values/json"
@@ -25,7 +26,7 @@ import {
 import { PathBuilder } from "path-ts"
 import { JSONSpliterator, parallelMapWorkers } from "spliterator"
 
-import type { CountryRBQ1DirectoryManifest } from "#geocode/correction/learned-routing"
+import type { CountryRBQ1DirectoryManifest } from "#geocode/correction/learned-routing/scoped-index"
 import { defaultCorrectionSplitDir } from "#tools/eval-harness/correction/freeze"
 import { loadHeadroomTruthSidecars } from "#tools/eval-harness/correction/headroom/sidecars"
 import { assertNotConfirmSplitPath } from "#tools/eval-harness/correction/headroom/types"
@@ -49,7 +50,7 @@ const { values } = parseArguments({
 		train: { type: "string", description: "Path to train.jsonl" },
 		calibration: { type: "string", description: "Path to calibration.jsonl" },
 		dev: { type: "string", description: "Path to dev.jsonl" },
-		out: { type: "string", description: "Output path for correction-ranker-v1.json" },
+		out: { type: "string", description: "Required output path for the trained ranker JSON artifact" },
 		receipt: { type: "string", description: "Output path for training/calibration/dev receipt JSON" },
 		workers: { type: "string", default: "12", description: "Worker threads for candidate extraction" },
 		rounds: { type: "string", default: String(DEFAULT_RANKER_GBT_OPTS.rounds), description: "GBDT boosting rounds" },
@@ -88,7 +89,14 @@ const splitDir = defaultCorrectionSplitDir(dataRoot)
 const trainPath = values.train != null ? PathBuilder.from(values.train) : splitDir("train.jsonl")
 const calPath = values.calibration != null ? PathBuilder.from(values.calibration) : splitDir("calibration.jsonl")
 const devPath = values.dev != null ? PathBuilder.from(values.dev) : splitDir("dev.jsonl")
-const outPath = values.out != null ? PathBuilder.from(values.out) : dataRoot("models", "correction-ranker-v1.json")
+
+if (values.out == null || !values.out.trim()) {
+	throw new Error(
+		"missing required --out <path> (pass an explicit ranker artifact path to avoid overwriting existing models)"
+	)
+}
+
+const outPath = PathBuilder.from(values.out)
 
 const receiptPath =
 	values.receipt != null ? PathBuilder.from(values.receipt) : dataRoot("audits", "stage6b-gbdt-ranker-dev-receipt.json")
@@ -123,6 +131,7 @@ if (rbq1Dir != null && rbq1File != null) {
 }
 
 let retrieverVersion: string | null = null
+let retrieverZeroODbLVerified: boolean | undefined
 let quantizationMode: "none" | "rbq1-1bit" | "rbq1-2bit" | "rbq1-4bit" | "rbq1-8bit" = "none"
 
 if (useNeuralSpanRetrieval) {
@@ -133,11 +142,27 @@ if (useNeuralSpanRetrieval) {
 	if (rbq1Dir) {
 		const manifest = await readLocalJSONFile<CountryRBQ1DirectoryManifest>(PathBuilder.from(rbq1Dir)("manifest.json"))
 
+		if (manifest.schemaVersion >= 2 && manifest.zeroODbLVerified !== true) {
+			throw new Error(`RBQ1 directory manifest at ${rbq1Dir} does not verify zeroODbLVerified === true`)
+		}
+
 		retrieverVersion = manifest.encoderVersion
+		retrieverZeroODbLVerified = manifest.zeroODbLVerified === true
 		quantizationMode = `rbq1-${manifest.bitDepth}bit`
 	} else if (rbq1File) {
 		const bytes = new Uint8Array(await readLocalBuffer(PathBuilder.from(rbq1File)))
 		const header = readRaBitQHeader(bytes)
+		const singleManifestPath = PathBuilder.from(`${rbq1File}.manifest.json`)
+
+		if (await pathExists(singleManifestPath)) {
+			const singleManifest = await readLocalJSONFile<{ readonly zeroODbLVerified?: boolean }>(singleManifestPath)
+
+			if (singleManifest.zeroODbLVerified === false) {
+				throw new Error(`RBQ1 manifest at ${singleManifestPath.toString()} reports zeroODbLVerified === false`)
+			}
+
+			retrieverZeroODbLVerified = singleManifest.zeroODbLVerified === true
+		}
 
 		retrieverVersion = header.encoderVersion
 		quantizationMode = `rbq1-${header.bitDepth}bit`
@@ -223,21 +248,35 @@ const { artifact, calibrationReport, trainStats } = trainAndCalibrateRanker(trai
 	calibrationSplitSHA256: calSplit.sha256,
 	useNeuralSpanRetrieval,
 	retrieverVersion,
+	...(retrieverZeroODbLVerified != null ? { retrieverZeroODbLVerified } : {}),
 	quantizationMode,
 	featureSchemaVersion,
 })
 
-const artifactBytes = Buffer.byteLength(stringifyJSON(artifact), "utf8")
+const compactJSON = stringifyJSON(artifact)
+const artifactCompactJSONBytes = Buffer.byteLength(compactJSON, "utf8")
+const artifactCompactJSONSHA256 = sha256Hex(compactJSON)
 
 await writeLocalJSONFileAtomically(artifact, outPath)
 
-console.error(`Wrote calibrated GBDT ranker artifact (${artifactBytes} bytes) to ${outPath.toString()}`)
+const artifactPrettyJSONBytes = (await statPath(outPath)).size
+const artifactPrettyJSONSHA256 = await sha256File(outPath)
+
+console.error(
+	`Wrote calibrated GBDT ranker artifact to ${outPath.toString()} ` +
+		`(pretty-JSON=${artifactPrettyJSONBytes} bytes sha256=${artifactPrettyJSONSHA256}; ` +
+		`compact-JSON=${artifactCompactJSONBytes} bytes sha256=${artifactCompactJSONSHA256})`
+)
 
 const devEval = evaluateRankerOnExamples(artifact, devSplit.examples)
 
 const receipt = {
 	artifactPath: outPath.toString(),
-	artifactBytes,
+	artifactBytes: artifactCompactJSONBytes,
+	artifactPrettyJSONBytes,
+	artifactPrettyJSONSHA256,
+	artifactCompactJSONBytes,
+	artifactCompactJSONSHA256,
 	featureSchemaVersion: artifact.featureSchemaVersion,
 	useNeuralSpanRetrieval,
 	retrieverVersion,
@@ -274,7 +313,10 @@ console.error(`Wrote ranker training/calibration/dev receipt to ${receiptPath.to
 
 const pct = (v: number | null) => (v == null ? "n/a" : `${(v * 100).toFixed(2)}%`)
 
-console.log(`Artifact: ${outPath.toString()} (${artifactBytes} bytes)`)
+console.log(
+	`Artifact: ${outPath.toString()} (pretty-JSON=${artifactPrettyJSONBytes} bytes sha256=${artifactPrettyJSONSHA256}; ` +
+		`compact-JSON=${artifactCompactJSONBytes} bytes sha256=${artifactCompactJSONSHA256})`
+)
 console.log(
 	`Calibration (N=${calibrationReport.calibrationQueryCount}): ` +
 		`ECE ${calibrationReport.rawECE.toFixed(4)} -> ${calibrationReport.calibratedECE.toFixed(4)}, ` +

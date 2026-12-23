@@ -51,16 +51,25 @@ export const DEFAULT_RUNTIME_BENCH_WARM_ITERATIONS = 50
 export const DEFAULT_RUNTIME_BENCH_WARMUP_ITERATIONS = 5
 
 /**
+ * Scope label distinguishing in-memory kernel microbenchmarks from end-to-end geocode runs.
+ */
+export type RuntimeBenchScope = "in_memory_kernel" | "end_to_end_geocode"
+
+/**
  * One runtime target's latency, memory, and budget compliance measurement.
  */
 export interface RuntimeBenchTargetResult {
 	readonly runtime: "node" | "wasm" | "workerd"
+	readonly benchmarkScope: RuntimeBenchScope
+	readonly measuresRemoteColdFetch: boolean
+	readonly measuresEndToEndGeocode: boolean
 	readonly iterations: number
 	readonly coldMs: number
 	readonly warmP50Ms: number
 	readonly warmP95Ms: number
 	readonly warmMeanMs: number
 	readonly memoryBytes: number
+	readonly memoryMeasurementKind: "working_set_estimate" | "static_payload_estimate"
 	readonly memoryBudgetBytes: number
 	readonly latencyBudgetMs: number
 	readonly passedLatencyBudget: boolean
@@ -70,12 +79,21 @@ export interface RuntimeBenchTargetResult {
 }
 
 /**
- * Complete side-by-side Node, WASM, and `workerd` benchmark report.
+ * Complete side-by-side Node, WASM, and `workerd` kernel benchmark report.
+ *
+ * Measures in-memory `RBQ1` search and GBDT ranking (plus WASM embedding on the `wasm` arm).
+ * Excludes cold remote R2/HTTP fetch latency and full end-to-end geocode `warmP95Ms`,
+ * which `checkpoint3.run.ts` measures separately over full addresses.
  */
 export interface RuntimeBenchReport {
 	readonly createdAt: string
+	readonly benchmarkScope: "in_memory_kernel"
+	readonly measuresRemoteColdFetch: false
+	readonly measuresEndToEndGeocode: false
+	readonly scopeDescription: string
 	readonly indexRecordCount: number
 	readonly indexByteLength: number
+	readonly sidecarByteLength: number
 	readonly indexBitDepth: RaBitQBitDepth
 	readonly workerdBundleBytes: number
 	readonly budgets: {
@@ -96,6 +114,7 @@ export interface PreparedRuntimeBenchFixture {
 	readonly queryContext: RankerQueryContext
 	readonly candidates: readonly RankerCandidateInput[]
 	readonly indexBlob: Uint8Array
+	readonly sidecarBytes?: Uint8Array | null
 	readonly expectedBinding: RaBitQExpectedBinding
 	readonly rotation: RaBitQRotation
 	readonly rotationSeed: string
@@ -122,6 +141,7 @@ function summarizeTarget(params: {
 	readonly coldMs: number
 	readonly warmLatenciesMs: readonly number[]
 	readonly memoryBytes: number
+	readonly memoryMeasurementKind: "working_set_estimate" | "static_payload_estimate"
 	readonly memoryBudgetBytes: number
 	readonly latencyBudgetMs: number
 	readonly notes?: readonly string[]
@@ -138,12 +158,16 @@ function summarizeTarget(params: {
 
 	return {
 		runtime: params.runtime,
+		benchmarkScope: "in_memory_kernel",
+		measuresRemoteColdFetch: false,
+		measuresEndToEndGeocode: false,
 		iterations: params.warmLatenciesMs.length,
 		coldMs: Number(params.coldMs.toFixed(4)),
 		warmP50Ms: Number(warmP50Ms.toFixed(4)),
 		warmP95Ms: Number(warmP95Ms.toFixed(4)),
 		warmMeanMs: Number(warmMeanMs.toFixed(4)),
 		memoryBytes: params.memoryBytes,
+		memoryMeasurementKind: params.memoryMeasurementKind,
 		memoryBudgetBytes: params.memoryBudgetBytes,
 		latencyBudgetMs: params.latencyBudgetMs,
 		passedLatencyBudget,
@@ -260,17 +284,25 @@ export function runNodeRuntimeBench(opts: RunCorrectionRuntimeBenchmarkOptions):
 		warmLatenciesMs.push(performance.now() - t0)
 	}
 
+	const sidecarBytesLen = fixture.sidecarBytes?.byteLength ?? 0
+
 	const workingSetBytes =
-		fixture.indexBlob.byteLength + Buffer.byteLength(stringifyJSON(fixture.rankerArtifact), "utf8")
+		fixture.indexBlob.byteLength + sidecarBytesLen + Buffer.byteLength(stringifyJSON(fixture.rankerArtifact), "utf8")
 
 	return summarizeTarget({
 		runtime: "node",
 		coldMs,
 		warmLatenciesMs,
 		memoryBytes: workingSetBytes,
+		memoryMeasurementKind: "working_set_estimate",
 		memoryBudgetBytes,
 		latencyBudgetMs,
-		notes: [`topK=${coldHits.length}`, `processRSSBytes=${process.memoryUsage.rss()}`],
+		notes: [
+			`topK=${coldHits.length}`,
+			`sidecarBytes=${sidecarBytesLen}`,
+			`processRSSBytes=${process.memoryUsage.rss()}`,
+			"in-memory RBQ1 + GBDT kernel only (excludes remote fetch and end-to-end geocode)",
+		],
 	})
 }
 
@@ -336,10 +368,13 @@ export async function runWASMRuntimeBench(
 			warmLatenciesMs.push(performance.now() - t0)
 		}
 
+		const sidecarBytesLen = fixture.sidecarBytes?.byteLength ?? 0
+
 		const artifactFootprintBytes =
 			fixture.mwn1Bytes.byteLength +
 			wasmBytes.byteLength +
 			fixture.indexBlob.byteLength +
+			sidecarBytesLen +
 			Buffer.byteLength(stringifyJSON(fixture.rankerArtifact), "utf8")
 
 		return summarizeTarget({
@@ -347,12 +382,15 @@ export async function runWASMRuntimeBench(
 			coldMs,
 			warmLatenciesMs,
 			memoryBytes: artifactFootprintBytes,
+			memoryMeasurementKind: "working_set_estimate",
 			memoryBudgetBytes,
 			latencyBudgetMs,
 			notes: [
 				`mwn1Bytes=${fixture.mwn1Bytes.byteLength}`,
 				`wasmBytes=${wasmBytes.byteLength}`,
 				`indexBytes=${fixture.indexBlob.byteLength}`,
+				`sidecarBytes=${sidecarBytesLen}`,
+				"in-memory WASM embed + RBQ1 + GBDT kernel only (excludes remote fetch and end-to-end geocode)",
 			],
 		})
 	} finally {
@@ -486,8 +524,11 @@ export default {
 			warmLatenciesMs.push(performance.now() - t0)
 		}
 
-		// Estimate static isolate payload (bundled worker + ranker JSON + binary index + decoded base64 buffer).
-		const isolatePayloadBytes = bundleBytes + Buffer.byteLength(rankerJSON, "utf8") + fixture.indexBlob.byteLength * 2
+		const sidecarBytesLen = fixture.sidecarBytes?.byteLength ?? 0
+
+		// Estimate static isolate payload (bundled worker + ranker JSON + binary index + decoded base64 + sidecar).
+		const isolatePayloadBytes =
+			bundleBytes + Buffer.byteLength(rankerJSON, "utf8") + fixture.indexBlob.byteLength * 2 + sidecarBytesLen
 
 		return {
 			bundleBytes,
@@ -496,9 +537,15 @@ export default {
 				coldMs,
 				warmLatenciesMs,
 				memoryBytes: isolatePayloadBytes,
+				memoryMeasurementKind: "static_payload_estimate",
 				memoryBudgetBytes,
 				latencyBudgetMs,
-				notes: [`bundleBytes=${bundleBytes}`, `indexBytes=${fixture.indexBlob.byteLength}`],
+				notes: [
+					`bundleBytes=${bundleBytes}`,
+					`indexBytes=${fixture.indexBlob.byteLength}`,
+					`sidecarBytes=${sidecarBytesLen}`,
+					"in-memory base64 workerd kernel only (excludes cold R2/HTTP fetch, isolate peak heap, and end-to-end geocode)",
+				],
 			}),
 		}
 	} finally {
@@ -521,9 +568,15 @@ export async function runCorrectionRuntimeBenchmark(
 
 	return {
 		createdAt: isoSecondsUTC(),
+		benchmarkScope: "in_memory_kernel",
+		measuresRemoteColdFetch: false,
+		measuresEndToEndGeocode: false,
+		scopeDescription:
+			"In-memory RBQ1 + GBDT kernel microbenchmark (base64 binding in workerd); excludes cold remote R2/HTTP fetch latency and full end-to-end geocode warmP95Ms measured by checkpoint3.run.ts.",
 		indexRecordCount: openRaBitQIndex(opts.fixture.indexBlob, opts.fixture.expectedBinding, opts.fixture.rotation)
 			.header.recordCount,
 		indexByteLength: opts.fixture.indexBlob.byteLength,
+		sidecarByteLength: opts.fixture.sidecarBytes?.byteLength ?? 0,
 		indexBitDepth: opts.fixture.expectedBinding.bitDepth,
 		workerdBundleBytes,
 		budgets: {

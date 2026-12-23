@@ -21,7 +21,7 @@ import {
 } from "@mailwoman/resolver/ranking/learned-ranker"
 import { PathBuilder, resolvePath } from "path-ts"
 
-import type { CountryRBQ1DirectoryManifest } from "#geocode/correction/learned-routing"
+import type { CountryRBQ1DirectoryManifest } from "#geocode/correction/learned-routing/scoped-index"
 import {
 	buildSyntheticBenchIndex,
 	DEFAULT_RUNTIME_BENCH_WARM_ITERATIONS,
@@ -97,6 +97,7 @@ if (values.model != null) {
 }
 
 let indexBlob: Uint8Array
+let sidecarBytes: Uint8Array | null = null
 let expectedBinding: RaBitQExpectedBinding
 let rotationSeed: string
 let rotation: Awaited<ReturnType<typeof createRaBitQRotation>>
@@ -113,6 +114,11 @@ if (values["index-dir"] != null) {
 	}
 
 	indexBlob = new Uint8Array(await readLocalBuffer(indexDir(entry.file)))
+
+	if (entry.sidecarFile && (await pathExists(indexDir(entry.sidecarFile)))) {
+		sidecarBytes = new Uint8Array(await readLocalBuffer(indexDir(entry.sidecarFile)))
+	}
+
 	rotationSeed = entry.rotationSeed
 	rotation = await createRaBitQRotation(entry.dim, rotationSeed)
 
@@ -163,6 +169,7 @@ const fixture: PreparedRuntimeBenchFixture = {
 		},
 	],
 	indexBlob,
+	sidecarBytes,
 	expectedBinding,
 	rotation,
 	rotationSeed,
@@ -183,11 +190,15 @@ if (values.out != null) {
 if (values.json === true) {
 	console.log(prettyJSON(report, false, 2))
 } else {
+	console.log(
+		`Benchmark scope: ${report.benchmarkScope} (remoteColdFetch=${report.measuresRemoteColdFetch}, endToEndGeocode=${report.measuresEndToEndGeocode}; sidecarBytes=${report.sidecarByteLength})`
+	)
+
 	for (const target of [report.node, report.wasm, report.workerd]) {
 		console.log(
-			`[${target.runtime}] cold=${target.coldMs.toFixed(2)}ms warm p50=${target.warmP50Ms.toFixed(2)}ms ` +
+			`[${target.runtime}/${target.benchmarkScope}] cold=${target.coldMs.toFixed(2)}ms warm p50=${target.warmP50Ms.toFixed(2)}ms ` +
 				`p95=${target.warmP95Ms.toFixed(2)}ms (budget <${target.latencyBudgetMs}ms) ` +
-				`mem=${(target.memoryBytes / (1024 * 1024)).toFixed(2)} MiB (budget <${(target.memoryBudgetBytes / (1024 * 1024)).toFixed(0)} MiB) ` +
+				`${target.memoryMeasurementKind}=${(target.memoryBytes / (1024 * 1024)).toFixed(2)} MiB (budget <${(target.memoryBudgetBytes / (1024 * 1024)).toFixed(0)} MiB) ` +
 				`passed=${target.passed}`
 		)
 	}

@@ -22,13 +22,11 @@ import {
 	isCorruptionErrorClass,
 	isCorruptionValidAttributeClass,
 } from "@mailwoman/neural/mwn1/corruption"
-import {
-	createRaBitQRotation,
-	type RaBitQBitDepth,
-	type RaBitQExpectedBinding,
-	type RaBitQHeaderMismatchDetail,
-	type RaBitQRotation,
-	type RaBitQSearchHit,
+import type {
+	RaBitQExpectedBinding,
+	RaBitQHeaderMismatchDetail,
+	RaBitQRotation,
+	RaBitQSearchHit,
 } from "@mailwoman/neural/rabitq"
 import {
 	detectRankerScript,
@@ -50,7 +48,6 @@ import {
 	buildVetoRankerQuery,
 	computeHasUnresolvedPremise,
 	extractCanonicalDirectional,
-	extractCountryFromScopeKey,
 	hasLearnedRoutingCalls,
 	hasPremiseRankerCandidates,
 	mergeLearnedRoutingTelemetry,
@@ -64,177 +61,6 @@ import {
 } from "#geocode/correction/learned-routing/helpers"
 import { attachStandardizedProjection } from "#geocode/result/standardized"
 import type { StandardizedRankerDecision } from "#geocode/result/standardized/suggestions"
-
-/**
- * Default maximum per-country `RBQ1` file size (`2 MiB`) enforced by {@link ScopedRBQ1IndexMap}.
- *
- * Keeps country-scoped retrieval compact on Workers and browsers instead of scanning a 27 MB global blob.
- *
- * @public
- */
-export const DEFAULT_MAX_COUNTRY_RBQ1_BYTES = 2 * 1024 * 1024
-
-/**
- * Manifest metadata for one per-country `int8` `RBQ1` file.
- *
- * @public
- */
-export interface CountryRBQ1IndexEntry {
-	readonly country: string
-	readonly file: string
-	readonly recordCount: number
-	readonly blobByteLength: number
-	readonly blobSHA256: string
-	readonly bitDepth: RaBitQBitDepth
-	readonly dim: number
-	readonly encoderVersion: string
-	readonly normalizerVersion: string
-	readonly rotationSeed: string
-	readonly rotationSeedHash: string
-	readonly sourceSnapshotHash: string
-}
-
-/**
- * Directory manifest describing per-country `RBQ1` files (`<cc>.rbq1`).
- *
- * @public
- */
-export interface CountryRBQ1DirectoryManifest {
-	readonly schemaVersion: 1
-	readonly createdAt: string
-	readonly encoderVersion: string
-	readonly encoderSHA256: string
-	readonly normalizerVersion: string
-	readonly bitDepth: RaBitQBitDepth
-	readonly dim: number
-	readonly maxRecordsPerCountry: number
-	readonly totalCountries: number
-	readonly totalRecords: number
-	readonly maxBlobBytes: number
-	readonly entries: Readonly<Record<string, CountryRBQ1IndexEntry>>
-}
-
-/**
- * Loader options for {@link ScopedRBQ1IndexMap}.
- *
- * Node callers pass a local file reader.
- * Workers and browsers fetch `<cc>.rbq1` files from R2 or Cache.
- *
- * @public
- */
-export interface ScopedRBQ1IndexMapOptions {
-	readonly manifest: CountryRBQ1DirectoryManifest
-	readonly embedSpan: (text: string) => Promise<Float32Array>
-	readonly loadCountryBlob: (country: string, entry: CountryRBQ1IndexEntry) => Promise<Uint8Array | null>
-	readonly resolveHit: (country: string, hit: RaBitQSearchHit) => LearnedSpanRetrievalCandidate | null
-	readonly maxBlobBytes?: number
-}
-
-interface LoadedCountryIndex {
-	readonly bytes: Uint8Array
-	readonly expectedBinding: RaBitQExpectedBinding
-	readonly rotation: RaBitQRotation
-	readonly resolveHit: (hit: RaBitQSearchHit) => LearnedSpanRetrievalCandidate | null
-}
-
-/**
- * Country-scoped `RBQ1` index map implementing {@link LearnedSpanRetriever}.
- *
- * Resolves a query scoped to country `CC` against only that country's `< 2 MiB` `RBQ1` file.
- * Returns `null` when no file covers the country so routing stays deterministic.
- *
- * @public
- */
-export class ScopedRBQ1IndexMap implements LearnedSpanRetriever {
-	readonly #manifest: CountryRBQ1DirectoryManifest
-	readonly #embedSpan: (text: string) => Promise<Float32Array>
-	readonly #loadCountryBlob: (country: string, entry: CountryRBQ1IndexEntry) => Promise<Uint8Array | null>
-	readonly #resolveHit: (country: string, hit: RaBitQSearchHit) => LearnedSpanRetrievalCandidate | null
-	readonly #maxBlobBytes: number
-	readonly #loaded = new Map<string, LoadedCountryIndex | null>()
-
-	constructor(options: ScopedRBQ1IndexMapOptions) {
-		this.#manifest = options.manifest
-		this.#embedSpan = options.embedSpan
-		this.#loadCountryBlob = options.loadCountryBlob
-		this.#resolveHit = options.resolveHit
-		this.#maxBlobBytes = options.maxBlobBytes ?? DEFAULT_MAX_COUNTRY_RBQ1_BYTES
-	}
-
-	/**
-	 * Lists the ISO 3166-1 alpha-2 country codes present in this per-country manifest.
-	 */
-	countries(): string[] {
-		return Object.keys(this.#manifest.entries).toSorted()
-	}
-
-	/**
-	 * Returns the manifest entry for `country`, or `null` when absent.
-	 */
-	countryEntry(country: string): CountryRBQ1IndexEntry | null {
-		const cc = country.trim().toUpperCase()
-
-		return this.#manifest.entries[cc] ?? null
-	}
-
-	/**
-	 * Encodes `text` with the backing `span-embed.mwn1` handle.
-	 */
-	embedSpan(text: string): Promise<Float32Array> {
-		return this.#embedSpan(text)
-	}
-
-	/**
-	 * Loads the per-country `RBQ1` file matching `scopeKey`, or returns `null` when absent.
-	 */
-	async loadScopeBlob(scopeKey: string): Promise<LoadedCountryIndex | null> {
-		const country = extractCountryFromScopeKey(scopeKey)
-
-		if (!country) return null
-
-		if (this.#loaded.has(country)) {
-			return this.#loaded.get(country) ?? null
-		}
-
-		const entry = this.#manifest.entries[country]
-
-		if (!entry || entry.blobByteLength > this.#maxBlobBytes) {
-			this.#loaded.set(country, null)
-
-			return null
-		}
-
-		const bytes = await this.#loadCountryBlob(country, entry)
-
-		if (!bytes || bytes.byteLength > this.#maxBlobBytes) {
-			this.#loaded.set(country, null)
-
-			return null
-		}
-
-		const rotation = await createRaBitQRotation(entry.dim, entry.rotationSeed)
-
-		const expectedBinding: RaBitQExpectedBinding = {
-			encoderVersion: entry.encoderVersion,
-			normalizerVersion: entry.normalizerVersion,
-			rotationSeedHash: entry.rotationSeedHash,
-			bitDepth: entry.bitDepth,
-			sourceSnapshotHash: entry.sourceSnapshotHash,
-			dim: entry.dim,
-		}
-
-		const loaded: LoadedCountryIndex = {
-			bytes,
-			expectedBinding,
-			rotation,
-			resolveHit: (hit) => this.#resolveHit(country, hit),
-		}
-
-		this.#loaded.set(country, loaded)
-
-		return loaded
-	}
-}
 
 /**
  * Result of inspecting the parser's `CORRUPTION` head logits for routing.
@@ -261,6 +87,7 @@ export interface LearnedSpanRetrievalCandidate {
 	readonly id: string
 	readonly name: string
 	readonly countryCode?: string | null
+	readonly parentID?: string | null
 	readonly placetype?: string | null
 	readonly lat?: number | null
 	readonly lon?: number | null
@@ -285,6 +112,14 @@ export interface LearnedSpanRetrievalCandidate {
  */
 export interface LearnedSpanRetriever {
 	/**
+	 * Optional static index version/hash identifier bound into shared retrieval cache keys.
+	 */
+	readonly indexVersion?: string
+	/**
+	 * Optional per-scope index version/hash identifier bound into shared retrieval cache keys.
+	 */
+	scopeIndexVersion?(scopeKey: string): string | null
+	/**
 	 * Encodes `text` with an isolated `span-embed.mwn1` engine handle.
 	 */
 	embedSpan(text: string): Promise<Float32Array>
@@ -296,6 +131,7 @@ export interface LearnedSpanRetriever {
 		readonly expectedBinding: RaBitQExpectedBinding
 		readonly rotation: RaBitQRotation
 		readonly resolveHit: (hit: RaBitQSearchHit) => LearnedSpanRetrievalCandidate | null
+		readonly fromCache?: boolean
 	} | null>
 }
 
@@ -344,6 +180,7 @@ export interface LearnedRoutingTelemetry {
 	rabitqBlobReads: number
 	detailDBReads: number
 	constrainedDecodeCalls?: number
+	rankerVetoCalls?: number
 	degradedFromRaBitQError: boolean
 	privacyBypassedSharedCache: boolean
 	hardInvariantBlocks: number
@@ -652,6 +489,7 @@ export function createLearnedRoutingTelemetry(): LearnedRoutingTelemetry {
 		rabitqBlobReads: 0,
 		detailDBReads: 0,
 		constrainedDecodeCalls: 0,
+		rankerVetoCalls: 0,
 		degradedFromRaBitQError: false,
 		privacyBypassedSharedCache: false,
 		hardInvariantBlocks: 0,
@@ -913,6 +751,11 @@ export interface LearnedDeps {
 	 */
 	spanEmbedRetriever?: LearnedSpanRetriever | null
 	/**
+	 * Optional top-K candidate count requested from `spanEmbedRetriever`
+	 * when `neuralSpanRetrieval` is enabled.
+	 */
+	retrievalTopK?: number
+	/**
 	 * Optional shared retrieval cache (automatically bypassed for private and BYOD contexts).
 	 */
 	sharedRetrievalCache?: SharedRetrievalCache | null
@@ -982,6 +825,7 @@ async function runAppliedOptInLearnedCorrection(
 		corruptionHeadRouting: switches.corruptionHeadRouting,
 		...(deps.learnedRankerArtifact != null ? { learnedRankerArtifact: deps.learnedRankerArtifact } : {}),
 		...(deps.spanEmbedRetriever != null ? { spanEmbedRetriever: deps.spanEmbedRetriever } : {}),
+		...(deps.retrievalTopK != null ? { topK: deps.retrievalTopK } : {}),
 		...(deps.sharedRetrievalCache != null ? { sharedRetrievalCache: deps.sharedRetrievalCache } : {}),
 		...(deps.cachedViterbiDecodeState != null ? { cachedViterbiDecodeState: deps.cachedViterbiDecodeState } : {}),
 		...(deps.corruptionLogits != null ? { corruptionLogits: deps.corruptionLogits } : {}),

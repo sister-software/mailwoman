@@ -4,29 +4,39 @@
 /**
  * Encodes zero-ODbL candidate strings through `span-embed.mwn1` via `neural-infer`.
  *
- * Writes either one `RBQ1` file or a per-country `<cc>.rbq1` directory (defaulting to `8`-bit `int8`).
+ * Writes either one dense-ordinal `RBQ1` file + `RBM1` sidecar or a per-country directory
+ * (`<cc>.rbq1`, `<cc>.meta.rbm1`, and `manifest.json` published last).
  */
 
 import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { makeDirectories, writeLocalFile, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import {
+	makeDirectories,
+	movePath,
+	removePathIfPresent,
+	writeLocalFile,
+	writeLocalJSONFileAtomically,
+} from "@mailwoman/core/fs/writers"
 import { integerArgument, parseArguments } from "@mailwoman/core/scripting/arguments"
 import type { RaBitQBitDepth } from "@mailwoman/neural/rabitq/format"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
-import { PathBuilder, resolvePath } from "path-ts"
+import { basename, PathBuilder, resolvePath } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 
 import {
 	buildByCountryRaBitQIndexes,
 	buildSpanEmbedRaBitQIndex,
-	DEFAULT_MAX_RECORDS_PER_COUNTRY_INDEX,
 	DEFAULT_SPAN_INDEX_BIT_DEPTH,
-	DEFAULT_SPAN_INDEX_MAX_WOF,
 	filterSpanIndexCandidates,
-	loadByCountryWOFCandidates,
-	loadScopedWOFCandidates,
 	parseSpanIndexScope,
 	type SpanIndexCandidate,
 } from "#tools/training/span-embed/rabitq-index"
+import {
+	DEFAULT_MAX_RECORDS_PER_COUNTRY_INDEX,
+	DEFAULT_SPAN_INDEX_MAX_WOF,
+	loadByCountryWOFCandidates,
+	loadScopedWOFCandidates,
+	type LoadedCandidateDBStats,
+} from "#tools/training/span-embed/rabitq-index/provenance"
 
 const { values } = parseArguments({
 	options: {
@@ -81,6 +91,7 @@ if (parsedScope?.kind === "by-country") {
 		: null
 
 	let candidatesByCountry: Map<string, SpanIndexCandidate[]>
+	const statsBox: { stats?: LoadedCandidateDBStats } = {}
 
 	if (values.candidates) {
 		const loaded = await Array.fromAsync(
@@ -113,6 +124,7 @@ if (parsedScope?.kind === "by-country") {
 			candidateDBPath,
 			countries: countriesFilter,
 			maxPerCountry,
+			statsOut: statsBox,
 		})
 	}
 
@@ -121,26 +133,54 @@ if (parsedScope?.kind === "by-country") {
 		candidatesByCountry,
 		bitDepth: rawBitDepth as RaBitQBitDepth,
 		maxRecordsPerCountry: maxPerCountry,
+		candidateDBStats: statsBox.stats ?? null,
+		quantizationK: integerArgument("k", values.k),
 		...(values["rotation-seed"] ? { rotationSeedPrefix: values["rotation-seed"] } : {}),
 		...(values["encoder-version"] ? { encoderVersion: values["encoder-version"] } : {}),
 	})
 
 	const outDir = PathBuilder.from(resolvePath(values.out).toString())
+	const stageDir = outDir(`.staging-${process.pid}-${Date.now()}`)
 
-	await makeDirectories(outDir)
+	await makeDirectories(outDir, stageDir)
 
-	for (const { entry, blob } of built.entries.values()) {
-		await writeLocalFile(blob, outDir(entry.file))
+	try {
+		// Stage every blob and sidecar before moving them into place, then publish manifest.json last.
+		for (const { entry, blob, sidecarBytes } of built.entries.values()) {
+			await writeLocalFile(blob, stageDir(entry.file))
+
+			if (entry.sidecarFile) {
+				await writeLocalFile(sidecarBytes, stageDir(entry.sidecarFile))
+			}
+		}
+
+		for (const { entry } of built.entries.values()) {
+			await movePath(stageDir(entry.file), outDir(entry.file))
+
+			if (entry.sidecarFile) {
+				await movePath(stageDir(entry.sidecarFile), outDir(entry.sidecarFile))
+			}
+		}
+	} finally {
+		await removePathIfPresent(stageDir)
 	}
 
-	const manifestPath = values.report ? resolvePath(values.report) : outDir("manifest.json")
+	const manifestPath = outDir("manifest.json")
 
-	await writeLocalJSONFile(built.manifest, manifestPath)
+	await writeLocalJSONFileAtomically(built.manifest, manifestPath)
+
+	if (values.report) {
+		const reportPath = resolvePath(values.report)
+
+		await writeLocalJSONFileAtomically(built.manifest, reportPath)
+	}
 
 	console.log(
-		`wrote ${built.manifest.totalCountries} country RBQ1 files to ${outDir.toString()}: ` +
+		`wrote ${built.manifest.totalCountries} country RBQ1 + RBM1 files to ${outDir.toString()}: ` +
 			`${built.manifest.totalRecords} records, maxBlobBytes=${built.manifest.maxBlobBytes}, ` +
-			`${built.manifest.bitDepth}-bit, encoder=${built.manifest.encoderVersion}; manifest ${manifestPath.toString()}`
+			`maxSidecarBytes=${built.manifest.maxSidecarBytes ?? 0}, ${built.manifest.bitDepth}-bit, ` +
+			`zeroODbLVerified=${built.manifest.zeroODbLVerified}, encoder=${built.manifest.encoderVersion}; ` +
+			`manifest ${manifestPath.toString()}${values.report ? `; report ${resolvePath(values.report).toString()}` : ""}`
 	)
 } else {
 	const maxWOF = integerArgument("max-wof", values["max-wof"])
@@ -172,25 +212,40 @@ if (parsedScope?.kind === "by-country") {
 		})
 	}
 
+	const outFile = resolvePath(values.out)
+	const sidecarFileName = `${basename(outFile.toString())}.meta.rbm1`
+	const sidecarPath = resolvePath(`${outFile.toString()}.meta.rbm1`)
+	const manifestPath = resolvePath(`${outFile.toString()}.manifest.json`)
+
 	const built = await buildSpanEmbedRaBitQIndex({
 		mwn1Bytes,
 		candidates,
 		bitDepth: rawBitDepth as RaBitQBitDepth,
 		k: integerArgument("k", values.k),
 		scope: parsedScope?.label ?? (values.candidates ? null : "global-places"),
+		sidecarFile: sidecarFileName,
 		...(values["rotation-seed"] ? { rotationSeed: values["rotation-seed"] } : {}),
 		...(values["encoder-version"] ? { encoderVersion: values["encoder-version"] } : {}),
 	})
 
-	await writeLocalFile(built.blob, resolvePath(values.out))
+	// Write blob and RBM1 sidecar first, then publish the manifest atomically last.
+	await writeLocalFile(built.blob, outFile)
+	await writeLocalFile(built.sidecarBytes, sidecarPath)
+	await writeLocalJSONFileAtomically(built.manifest, manifestPath)
 
-	const reportPath = values.report ? resolvePath(values.report) : resolvePath(`${values.out}.manifest.json`)
+	if (values.report) {
+		const reportPath = resolvePath(values.report)
 
-	await writeLocalJSONFile(built.manifest, reportPath)
+		if (reportPath.toString() !== manifestPath.toString()) {
+			await writeLocalJSONFileAtomically(built.manifest, reportPath)
+		}
+	}
 
 	console.log(
-		`wrote ${values.out}: ${built.blob.byteLength} bytes (${built.header.recordCount} records, dim=${built.header.dim}, ` +
-			`${built.header.bitDepth}-bit, scope=${built.manifest.scope ?? "unscoped"}, encoder=${built.header.encoderVersion}); ` +
-			`report ${reportPath}`
+		`wrote ${outFile.toString()}: ${built.blob.byteLength} bytes + sidecar ${built.sidecarBytes.byteLength} bytes ` +
+			`(${built.header.recordCount} records, dim=${built.header.dim}, ${built.header.bitDepth}-bit, ` +
+			`scope=${built.manifest.scope ?? "unscoped"}, zeroODbLVerified=${built.manifest.zeroODbLVerified}, ` +
+			`encoder=${built.header.encoderVersion}); manifest ${manifestPath.toString()}` +
+			`${values.report ? `; report ${resolvePath(values.report).toString()}` : ""}`
 	)
 }

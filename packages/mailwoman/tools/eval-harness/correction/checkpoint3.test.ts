@@ -6,8 +6,10 @@ import { describe, expect, it } from "vitest"
 
 import type { LearnedRoutingTelemetry } from "#geocode/correction/learned-routing"
 import {
+	buildCleanClusterIDByCaseID,
 	CHECKPOINT3_MAX_CLEAN_ERROR_UPPER_BOUND,
 	CHECKPOINT3_MIN_CLEAN_CLUSTERS,
+	checkpoint3ExitCode,
 	Checkpoint3Verdict,
 	classifyCheckpoint3FixKind,
 	clopperPearsonUpperBound,
@@ -16,6 +18,7 @@ import {
 	evaluateHardNegativePanel,
 	evaluatePerScriptPromotionVerdicts,
 	isCheckpoint3FixEligible,
+	normalizeCheckpoint3Action,
 	type Checkpoint3HardNegativeQuery,
 	type Checkpoint3PairedQueryResult,
 } from "#tools/eval-harness/correction/checkpoint3"
@@ -697,5 +700,162 @@ describe("correction/checkpoint3 confirmation evaluator", () => {
 		)
 
 		expect(isCheckpoint3FixEligible(makeEvalCase({ category: CorrectionCategory.Clean }), coveredTruth)).toBe(false)
+	})
+
+	it("collapses grouped entity variants into connected buildEntityClusters denominators, marks missing actions UNGRADED, checks all exact-path counters, and sets non-zero exit codes on non-pass verdicts", () => {
+		const makeCleanCase = (idx: number, overrides: Partial<CorrectionEvalCase> = {}): CorrectionEvalCase => ({
+			caseID: `clean-var:${idx}`,
+			source: "cordis",
+			input: `Unique Address ${idx}, 78000 Banja Luka`,
+			country: "BA",
+			script: "Latin",
+			category: CorrectionCategory.Clean,
+			entityGroupID: `cordis:ent-${idx}`,
+			linkedAliasGroupIDs: [],
+			acceptableRecordIDs: [],
+			expectAbstain: false,
+			acceptableFieldChanges: [],
+			expectedComponents: null,
+			addressKey: null,
+			atlas_searchable: AtlasSearchableStatus.Unverified,
+			atlasEvidence: null,
+			trainingExposure: TrainingExposureStatus.Unknown,
+			trainingExposureEvidence: null,
+			pinnedSplit: null,
+			notes: null,
+			...overrides,
+		})
+
+		// Two different entityGroupIDs sharing identical folded input text collapse into one connected cluster.
+		const cases: CorrectionEvalCase[] = [
+			makeCleanCase(0, {
+				entityGroupID: "cordis:cordis-446eec9cf292",
+				input: "markez nikola savo, sime miljusa 78, 78000 banja luka",
+			}),
+			makeCleanCase(1, {
+				entityGroupID: "cordis:cordis-ec27f02763ce",
+				input: "Markez Nikola Savo, Sime Miljusa 78, 78000 Banja Luka",
+			}),
+			makeCleanCase(2, {
+				entityGroupID: "cordis:alias-a",
+				linkedAliasGroupIDs: ["cordis:shared-alias"],
+				input: "Address Alpha 1",
+			}),
+			makeCleanCase(3, {
+				entityGroupID: "cordis:alias-b",
+				linkedAliasGroupIDs: ["cordis:shared-alias"],
+				input: "Address Beta 2",
+			}),
+			makeCleanCase(4, {
+				entityGroupID: "cordis:solo",
+				input: "Address Gamma 3",
+			}),
+		]
+
+		const clusterByCaseID = buildCleanClusterIDByCaseID(cases)
+
+		expect(clusterByCaseID.get("clean-var:0")).toBe(clusterByCaseID.get("clean-var:1"))
+		expect(clusterByCaseID.get("clean-var:2")).toBe(clusterByCaseID.get("clean-var:3"))
+		expect(clusterByCaseID.get("clean-var:4")).not.toBe(clusterByCaseID.get("clean-var:0"))
+
+		const paired: Checkpoint3PairedQueryResult[] = cases.map((item, idx) => ({
+			caseID: item.caseID,
+			entityGroupID: item.entityGroupID,
+			clusterID: clusterByCaseID.get(item.caseID)!,
+			script: item.script,
+			category: item.category,
+			needsCorrection: false,
+			deterministic: { action: "ACCEPT", correct: true, cleanErroneousSemanticFix: false, latencyMs: 2 },
+			learned: {
+				action: idx === 0 ? "FIX" : "ACCEPT",
+				correct: idx !== 0,
+				cleanErroneousSemanticFix: idx === 0,
+				invokedFallback: false,
+				latencyMs: 2,
+			},
+		}))
+
+		// 5 raw entityGroupIDs collapse to 3 connected clusters via buildEntityClusters.
+		const groupedBounds = evaluateCleanErrorBoundsByScript(paired, { minClusters: 3 })
+
+		expect(groupedBounds[0]?.cleanQueryCount).toBe(5)
+		expect(groupedBounds[0]?.independentClusterCount).toBe(3)
+		expect(groupedBounds[0]?.erroneousClusterCount).toBe(1)
+
+		// Missing observations return UNGRADED (never ABSTAIN) and prevent passing.
+		expect(normalizeCheckpoint3Action(undefined)).toBe("UNGRADED")
+		expect(normalizeCheckpoint3Action(null)).toBe("UNGRADED")
+		expect(normalizeCheckpoint3Action("BOGUS")).toBe("UNGRADED")
+		expect(normalizeCheckpoint3Action("ABSTAIN")).toBe("ABSTAIN")
+
+		const ungradedHN = evaluateHardNegativePanel([
+			{ queryID: "neg:ungraded", isHardNegative: true, action: "UNGRADED", correct: false },
+		])
+
+		expect(ungradedHN.negativeQueryCount).toBe(0)
+		expect(ungradedHN.negativeAbstainedCount).toBe(0)
+		expect(ungradedHN.ungradedCount).toBe(1)
+
+		// Non-zero constrainedDecodeCalls or rankerVetoCalls fail exact-path zero-overhead check.
+		const constrainedFail = evaluateCheckpoint3({
+			pairedResults: makeCleanBatch("Latin", 10, 0),
+			hardNegativeQueries: [],
+			exactPathQueriesChecked: 10,
+			exactPathTelemetry: makeZeroTelemetry({ constrainedDecodeCalls: 1 }),
+			quantization: null,
+			runtimeBench: {
+				coldLatenciesMs: [5],
+				warmLatenciesMs: [3],
+				bytesTransferred: 0,
+				requestsCount: 0,
+				fallbackInvocations: 0,
+				totalQueries: 10,
+				peakResidentRSSBytes: 40 * 1024 * 1024,
+			},
+			artifactTuple: {
+				parserVersion: "v13.1.0",
+				corruptionHeadVersion: null,
+				retrieverVersion: null,
+				rabitqIndexSnapshot: null,
+				rankerArtifactSHA256: "a".repeat(64),
+				routingPolicyVersion: "stage6b-opt-in-v2",
+			},
+		})
+
+		expect(constrainedFail.exactPath.zeroOverheadVerified).toBe(false)
+		expect(constrainedFail.verdict).toBe(Checkpoint3Verdict.Fail)
+
+		const vetoFail = evaluateCheckpoint3({
+			pairedResults: makeCleanBatch("Latin", 10, 0),
+			hardNegativeQueries: [],
+			exactPathQueriesChecked: 10,
+			exactPathTelemetry: makeZeroTelemetry({ rankerVetoCalls: 1 }),
+			quantization: null,
+			runtimeBench: {
+				coldLatenciesMs: [5],
+				warmLatenciesMs: [3],
+				bytesTransferred: 0,
+				requestsCount: 0,
+				fallbackInvocations: 0,
+				totalQueries: 10,
+				peakResidentRSSBytes: 40 * 1024 * 1024,
+			},
+			artifactTuple: {
+				parserVersion: "v13.1.0",
+				corruptionHeadVersion: null,
+				retrieverVersion: null,
+				rabitqIndexSnapshot: null,
+				rankerArtifactSHA256: "a".repeat(64),
+				routingPolicyVersion: "stage6b-opt-in-v2",
+			},
+		})
+
+		expect(vetoFail.exactPath.zeroOverheadVerified).toBe(false)
+		expect(vetoFail.verdict).toBe(Checkpoint3Verdict.Fail)
+
+		// Non-zero exit code on fail or insufficient_evidence, and 0 only on pass.
+		expect(checkpoint3ExitCode(Checkpoint3Verdict.Pass)).toBe(0)
+		expect(checkpoint3ExitCode(Checkpoint3Verdict.Fail)).toBe(1)
+		expect(checkpoint3ExitCode(Checkpoint3Verdict.InsufficientEvidence)).toBe(1)
 	})
 })

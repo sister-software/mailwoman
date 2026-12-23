@@ -10,8 +10,14 @@ import type {
 	Checkpoint3ArmSummary,
 	Checkpoint3PairedQueryResult,
 	Checkpoint3RankerVetoSummary,
+	Checkpoint3WorkBudgetSummary,
 } from "#tools/eval-harness/correction/checkpoint3"
-import { CorrectionCategory, type ExpectedComponents } from "#tools/eval-harness/correction/schema"
+import { buildEntityClusters } from "#tools/eval-harness/correction/grouping"
+import {
+	CorrectionCategory,
+	type CorrectionEvalCase,
+	type ExpectedComponents,
+} from "#tools/eval-harness/correction/schema"
 
 const CLOPPER_PEARSON_BISECTION_STEPS = 80
 
@@ -121,10 +127,17 @@ export function summarizeCheckpoint3ArmRows(
 	let confirmCorrectCount = 0
 	let acceptCount = 0
 	let abstainCount = 0
+	let ungradedCount = 0
 	let overallCorrect = 0
 
 	for (const row of rows) {
 		const obs = row[arm]
+
+		if (obs.action === "UNGRADED") {
+			ungradedCount += 1
+
+			continue
+		}
 
 		if (row.needsCorrection) {
 			needsCorrectionCount += 1
@@ -172,6 +185,7 @@ export function summarizeCheckpoint3ArmRows(
 	}
 
 	const totalQueries = rows.length
+	const gradedQueries = totalQueries - ungradedCount
 
 	return {
 		totalQueries,
@@ -192,7 +206,97 @@ export function summarizeCheckpoint3ArmRows(
 		confirmPrecision: confirmCount > 0 ? confirmCorrectCount / confirmCount : null,
 		acceptCount,
 		abstainCount,
-		overallCorrectRate: totalQueries > 0 ? overallCorrect / totalQueries : 0,
+		ungradedCount,
+		overallCorrectRate: gradedQueries > 0 ? overallCorrect / gradedQueries : 0,
+	}
+}
+
+/**
+ * Maps each clean evaluation case ID to its connected-component cluster ID from `buildEntityClusters`.
+ *
+ * Matches the denominator used by `auditCleanScriptPower` (`devIndependentCleanGroups`).
+ */
+export function buildCleanClusterIDMap(cases: readonly CorrectionEvalCase[]): Map<string, string> {
+	const cleanCases = cases.filter((item) => item.category === CorrectionCategory.Clean)
+	const clusters = buildEntityClusters(cleanCases)
+	const byCaseID = new Map<string, string>()
+
+	for (const cluster of clusters) {
+		for (const item of cluster.cases) {
+			byCaseID.set(item.caseID, cluster.clusterID)
+		}
+	}
+
+	return byCaseID
+}
+
+/**
+ * Summarizes deterministic vs. learned `WorkBudget` truncation and counter maxima across paired rows.
+ */
+export function summarizeCheckpoint3WorkBudget(
+	rows: readonly Checkpoint3PairedQueryResult[]
+): Checkpoint3WorkBudgetSummary {
+	let deterministicTruncatedCount = 0
+	let learnedTruncatedCount = 0
+	let deterministicMaxQueries = 0
+	let learnedMaxQueries = 0
+	let deterministicMaxRowsScanned = 0
+	let learnedMaxRowsScanned = 0
+	let deterministicMaxFallbackPasses = 0
+	let learnedMaxFallbackPasses = 0
+
+	for (const row of rows) {
+		if (row.deterministic.budgetTruncated === true || row.deterministic.workBudgetUsage?.budgetTruncated === true) {
+			deterministicTruncatedCount += 1
+		}
+
+		if (row.learned.budgetTruncated === true || row.learned.workBudgetUsage?.budgetTruncated === true) {
+			learnedTruncatedCount += 1
+		}
+
+		const detUsage = row.deterministic.workBudgetUsage
+
+		if (detUsage) {
+			if (detUsage.queries > deterministicMaxQueries) {
+				deterministicMaxQueries = detUsage.queries
+			}
+
+			if (detUsage.rowsScanned > deterministicMaxRowsScanned) {
+				deterministicMaxRowsScanned = detUsage.rowsScanned
+			}
+
+			if (detUsage.fallbackPasses > deterministicMaxFallbackPasses) {
+				deterministicMaxFallbackPasses = detUsage.fallbackPasses
+			}
+		}
+
+		const learnedUsage = row.learned.workBudgetUsage
+
+		if (learnedUsage) {
+			if (learnedUsage.queries > learnedMaxQueries) {
+				learnedMaxQueries = learnedUsage.queries
+			}
+
+			if (learnedUsage.rowsScanned > learnedMaxRowsScanned) {
+				learnedMaxRowsScanned = learnedUsage.rowsScanned
+			}
+
+			if (learnedUsage.fallbackPasses > learnedMaxFallbackPasses) {
+				learnedMaxFallbackPasses = learnedUsage.fallbackPasses
+			}
+		}
+	}
+
+	return {
+		totalQueries: rows.length,
+		deterministicTruncatedCount,
+		learnedTruncatedCount,
+		deterministicMaxQueries,
+		learnedMaxQueries,
+		deterministicMaxRowsScanned,
+		learnedMaxRowsScanned,
+		deterministicMaxFallbackPasses,
+		learnedMaxFallbackPasses,
 	}
 }
 

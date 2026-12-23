@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { GeocodeResult } from "@mailwoman/core/geocode"
+import { workspacePath } from "@mailwoman/core/paths"
+import { isProcessError, runFile } from "@mailwoman/core/scripting/process"
 import {
 	buildBIOEndMask,
 	buildBIOStartMask,
@@ -26,7 +28,11 @@ import {
 	isRankerTrainingExampleEligible,
 	type CandidateListExample,
 } from "#tools/eval-harness/correction/ranker/features"
-import { evaluateRankerOnExamples, trainAndCalibrateRanker } from "#tools/eval-harness/correction/ranker/train"
+import {
+	evaluateRankerOnExamples,
+	trainAndCalibrateRanker,
+	verifyRankerTrainingZeroODbL,
+} from "#tools/eval-harness/correction/ranker/train"
 import {
 	AtlasSearchableStatus,
 	CorrectionCategory,
@@ -642,5 +648,60 @@ describe("correction/ranker train + calibrate + evaluate", () => {
 		expect(disputedExtracted.candidates[0]?.isDisputedCoordinate).toBe(true)
 		expect(disputedServing.rankerCandidates[0]?.isDisputedCoordinate).toBe(true)
 		expect(disputedServing.rankerResult?.ranked[0]?.features[25]).toBe(1)
+	})
+
+	it("verifies real zero-ODbL provenance during ranker training and requires explicit --out in train.run.ts", async () => {
+		const train = makeSyntheticExamples("tr-prov", 30)
+		const cal = makeSyntheticExamples("cal-prov", 20)
+
+		// Overture candidate ID is rejected before training.
+		const poisonedTrain = [
+			...train,
+			{
+				...train[0]!,
+				caseID: "poison:overture:1",
+				candidates: [{ ...train[0]!.candidates[0]!, id: "overture:8282006706209" }],
+			},
+		]
+
+		expect(() => verifyRankerTrainingZeroODbL(poisonedTrain, cal)).toThrow(/ODbL\/OSM provenance/u)
+
+		expect(() =>
+			trainAndCalibrateRanker(poisonedTrain, cal, {
+				gbtOpts: { rounds: 8, depth: 2, lr: 0.2, minLeaf: 2 },
+				trainSplitSHA256: "a".repeat(64),
+				calibrationSplitSHA256: "b".repeat(64),
+			})
+		).toThrow(/ODbL\/OSM provenance/u)
+
+		// Unverified neural retriever manifest is rejected when neural span retrieval is enabled.
+		expect(() =>
+			trainAndCalibrateRanker(train, cal, {
+				gbtOpts: { rounds: 8, depth: 2, lr: 0.2, minLeaf: 2 },
+				trainSplitSHA256: "a".repeat(64),
+				calibrationSplitSHA256: "b".repeat(64),
+				useNeuralSpanRetrieval: true,
+				retrieverVersion: "span-embed-v1",
+				retrieverZeroODbLVerified: false,
+			})
+		).toThrow(/zeroODbLVerified/u)
+
+		// train.run.ts refuses to run without explicit --out <path>.
+		const trainScript = workspacePath(
+			"mailwoman",
+			"tools",
+			"eval-harness",
+			"correction",
+			"ranker",
+			"train.run.ts"
+		).toString()
+
+		const missingOutErr = await runFile(process.execPath, [trainScript]).then(
+			() => null,
+			(error: unknown) => error
+		)
+
+		expect(isProcessError(missingOutErr)).toBe(true)
+		expect(isProcessError(missingOutErr) ? missingOutErr.stderr : "").toContain("missing required --out")
 	})
 })

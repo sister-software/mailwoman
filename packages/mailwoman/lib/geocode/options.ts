@@ -424,6 +424,12 @@ export interface GeocodeSessionProgramOptions {
 	spanEmbedRetriever?: LearnedSpanRetriever | null
 
 	/**
+	 * Optional top-K candidate count requested from `spanEmbedRetriever`
+	 * when `neuralSpanRetrieval` is enabled.
+	 */
+	retrievalTopK?: number
+
+	/**
 	 * Optional shared retrieval cache (automatically bypassed for private and BYOD contexts).
 	 */
 	sharedRetrievalCache?: SharedRetrievalCache | null
@@ -475,6 +481,7 @@ export function createGeocodeSessionOptions(input: GeocodeSessionOptionsInput = 
 		resolverCacheOptions,
 		learnedRankerArtifact,
 		spanEmbedRetriever,
+		retrievalTopK,
 		sharedRetrievalCache,
 		workBudget,
 		...stated
@@ -504,6 +511,7 @@ export function createGeocodeSessionOptions(input: GeocodeSessionOptionsInput = 
 		...(resolverCacheOptions ? { resolverCacheOptions } : {}),
 		...(learnedRankerArtifact != null ? { learnedRankerArtifact } : {}),
 		...(spanEmbedRetriever != null ? { spanEmbedRetriever } : {}),
+		...(retrievalTopK != null ? { retrievalTopK } : {}),
 		...(sharedRetrievalCache != null ? { sharedRetrievalCache } : {}),
 		...(workBudget != null ? { workBudget } : {}),
 	}
