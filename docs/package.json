@@ -66,6 +66,7 @@
 		"@mailwoman/cartographer": "workspace:*",
 		"@mailwoman/codex": "workspace:*",
 		"@mailwoman/core": "workspace:*",
+		"@mailwoman/kb-worker": "workspace:*",
 		"@mailwoman/license": "workspace:*",
 		"@mailwoman/license-worker": "workspace:*",
 		"@mailwoman/maplibre-geocoder": "workspace:*",

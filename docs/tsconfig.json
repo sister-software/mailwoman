@@ -73,6 +73,7 @@
 		{ "path": "../packages/cartographer" },
 		{ "path": "../packages/codex" },
 		{ "path": "../packages/core" },
+		{ "path": "../packages/kb-worker" },
 		{ "path": "../packages/license-worker" },
 		{ "path": "../packages/mailwoman" },
 		{ "path": "../packages/mailwoman/cli" },

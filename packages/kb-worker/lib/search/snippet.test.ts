@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from "vitest"
 
-import { snippet, SNIPPET_LENGTH } from "./snippet.ts"
+import { snippet, SNIPPET_LENGTH } from "#search/snippet"
 
 describe("snippet", () => {
 	test("returns short content whole with the range of each token match", () => {

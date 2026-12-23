@@ -4,11 +4,12 @@
 /**
  *   Reads one built docs page into search records.
  *
- *   A heading starts a record, a table row is a level-5 record whose text is its first cell,
- *   and paragraph and list text joins the record of the heading above it.
+ *   A heading starts a record, a text-keyed table row or definition term is a level-5 record,
+ *   and paragraph, list, and definition text joins the active record above it.
  */
 
 import { sha256Hex } from "@mailwoman/core/crypto/hash"
+import { AGREEMENT_VERSION, agreementPath, TRAINING_AGREEMENT_VERSION } from "@mailwoman/license/product/agreement"
 import { HIERARCHY_DEPTH, type SearchRecord, TABLE_ROW_LEVEL } from "@mailwoman/react/search/types"
 import { type AnyNode, type Document, type Element, isTag, isText } from "domhandler"
 import { findAll, findOne, getAttributeValue } from "domutils"
@@ -25,11 +26,24 @@ const HEADING = /^h([1-6])$/
 const LINK_LIST_HEADINGS = new Set(["related", "see also", "next"])
 
 /**
- * Whether a route is a page of its own rather than a listing of other pages.
+ * Current commercial agreement routes that remain searchable under `/license/terms/*`.
  *
- * The research archive, its tag pages and its pagination repeat the posts' titles and excerpts.
+ * Superseded snapshots stay published for existing key holders but stay out of search.
+ */
+const ACTIVE_LICENSE_TERMS_ROUTES: ReadonlySet<string> = new Set([
+	agreementPath(AGREEMENT_VERSION),
+	agreementPath(TRAINING_AGREEMENT_VERSION),
+])
+
+/**
+ * Whether a route is a page of its own rather than a listing of other pages
+ * or a superseded historical agreement snapshot.
  */
 export function isIndexedRoute(route: string): boolean {
+	if (route.startsWith("/license/terms/") && !ACTIVE_LICENSE_TERMS_ROUTES.has(route)) {
+		return false
+	}
+
 	return !(
 		route === "/404" ||
 		route === "/404.html" ||
@@ -54,10 +68,31 @@ function hasClass(element: Element, name: string): boolean {
  * Whether an element's text belongs to a control or a popup rather than to the page.
  *
  * A glossary term's tooltip repeats the definition beside the term.
- * A heading's hash link holds only a zero-width space.
+ * A heading's hash link holds only a zero-width space, and buttons hold interactive labels.
  */
 function isAside(element: Element): boolean {
-	return getAttributeValue(element, "role") === "tooltip" || hasClass(element, "hash-link")
+	return element.name === "button" || getAttributeValue(element, "role") === "tooltip" || hasClass(element, "hash-link")
+}
+
+/**
+ * Whether an element lies inside page navigation or layout chrome when indexing `<main>`.
+ */
+function insideChrome(element: Element, root: Element): boolean {
+	for (let current: AnyNode | null = element; current && current !== root; current = current.parent) {
+		if (!isTag(current)) continue
+
+		if (
+			current.name === "nav" ||
+			current.name === "footer" ||
+			current.name === "aside" ||
+			hasClass(current, "theme-doc-breadcrumbs") ||
+			hasClass(current, "pagination-nav")
+		) {
+			return true
+		}
+	}
+
+	return false
 }
 
 function visibleText(node: AnyNode): string {
@@ -87,6 +122,14 @@ function insideTableRow(element: Element): boolean {
 	return false
 }
 
+function insideDefinition(element: Element): boolean {
+	for (let parent = element.parent; parent; parent = parent.parent) {
+		if ("name" in parent && (parent.name === "dt" || parent.name === "dd")) return true
+	}
+
+	return false
+}
+
 function category(document: Document): string {
 	const active = findAll(
 		(element) =>
@@ -107,6 +150,21 @@ function isNoIndex(document: Document): boolean {
 	).some((meta) => (getAttributeValue(meta, "content") ?? "").includes("noindex"))
 }
 
+/**
+ * Selects the content container for a built page.
+ *
+ * Standard doc pages have one `<article>`.
+ * Custom landing, pricing, glossary, and training pages have zero or multiple
+ * `<article>` cards inside `<main>`, so they fall back to `<main>`.
+ */
+function contentRoot(document: Document): Element | null {
+	const articles = findAll((element) => element.name === "article", document.children)
+
+	if (articles.length === 1) return articles[0]!
+
+	return findOne((element) => element.name === "main", document.children)
+}
+
 interface Draft {
 	anchor: string
 	hierarchy: (string | null)[]
@@ -116,9 +174,9 @@ interface Draft {
 
 export function extractRecords(html: string, url: string): SearchRecord[] {
 	const document = parseDocument(html)
-	const article = findOne((element) => element.name === "article", document.children)
+	const root = contentRoot(document)
 
-	if (!article || isNoIndex(document)) return []
+	if (!root || isNoIndex(document)) return []
 
 	const hierarchy: (string | null)[] = Array.from({ length: HIERARCHY_DEPTH }, () => null)
 
@@ -129,16 +187,26 @@ export function extractRecords(html: string, url: string): SearchRecord[] {
 	let section: Draft | null = null
 
 	const elements = findAll(
-		(element) => HEADING.test(element.name) || element.name === "tr" || element.name === "p" || element.name === "li",
-		article.children
+		(element) =>
+			HEADING.test(element.name) ||
+			element.name === "tr" ||
+			element.name === "dt" ||
+			element.name === "dd" ||
+			element.name === "p" ||
+			element.name === "li",
+		root.children
 	)
 
 	for (const element of elements) {
+		if (insideChrome(element, root)) continue
+
 		const heading = HEADING.exec(element.name)
 
 		if (heading) {
 			const level = Number(heading[1])
 			const name = cleanText(element)
+
+			if (!name) continue
 
 			hierarchy[level] = name
 			hierarchy.fill(null, level + 1)
@@ -152,12 +220,39 @@ export function extractRecords(html: string, url: string): SearchRecord[] {
 
 			section = { anchor, hierarchy: [...hierarchy], level, parts: [] }
 			drafts.push(section)
+		} else if (element.name === "dt") {
+			const term = cleanText(element)
+
+			if (!term) continue
+
+			const parentID = element.parent && isTag(element.parent) ? getAttributeValue(element.parent, "id") : undefined
+			const termAnchor = getAttributeValue(element, "id") ?? parentID ?? anchor
+			const termHierarchy = [...hierarchy]
+
+			termHierarchy[TABLE_ROW_LEVEL] = term
+			termHierarchy.fill(null, TABLE_ROW_LEVEL + 1)
+
+			section = {
+				anchor: termAnchor,
+				hierarchy: termHierarchy,
+				level: TABLE_ROW_LEVEL,
+				parts: [],
+			}
+
+			drafts.push(section)
+		} else if (element.name === "dd") {
+			if (!section) continue
+
+			const text = cleanText(element)
+
+			if (text !== "") {
+				section.parts.push(text)
+			}
 		} else if (element.name === "tr") {
 			const cells = findAll((cell) => cell.name === "td", element.children)
 			const first = cells[0]
-			const last = cells.at(-1)
 
-			if (!first || !last) continue
+			if (!first) continue
 
 			const name = cleanText(first)
 
@@ -180,18 +275,23 @@ export function extractRecords(html: string, url: string): SearchRecord[] {
 			rowHierarchy[TABLE_ROW_LEVEL] = name
 			rowHierarchy.fill(null, TABLE_ROW_LEVEL + 1)
 
+			const remainingCells = cells
+				.slice(1)
+				.map(cleanText)
+				.filter((cell) => cell !== "")
+
 			drafts.push({
 				anchor,
 				hierarchy: rowHierarchy,
 				level: TABLE_ROW_LEVEL,
-				parts: cells.length > 1 ? [cleanText(last)] : [],
+				parts: remainingCells,
 			})
 		} else if (section) {
 			// A list item that holds a paragraph would add the same text twice.
 			if (element.name === "li" && findOne((child) => child.name === "p", element.children)) continue
 
-			// Text inside a table cell belongs to the row's record.
-			if (insideTableRow(element)) continue
+			// Text inside a table cell or definition term belongs to that item's record.
+			if (insideTableRow(element) || insideDefinition(element)) continue
 
 			const text = cleanText(element)
 

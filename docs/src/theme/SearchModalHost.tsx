@@ -2,23 +2,25 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Lazy-loaded search modal and SQLite runtime host.
+ * Lazy-loaded search modal host.
  *
- * Keeps the modal component and SQLite worker bindings out of the navbar's initial bundle.
- * Pages load this chunk only when a reader opens search.
+ * Queries the hosted knowledge-base Worker (`kb.mailwoman.post`) on production origins
+ * so visitors do not download the full SQLite index on modal open.
+ * Automatically falls back to the local in-browser SQLite index when running on localhost,
+ * when `?search=local` is set, or when the remote Worker is unavailable.
  */
 
 import "@mailwoman/react/styles.css"
 import { useHistory } from "@docusaurus/router"
 import useBaseUrl from "@docusaurus/useBaseUrl"
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
+import { searchKnowledgeBase } from "@mailwoman/kb-worker/search"
 import { SearchModal } from "@mailwoman/react/search/SearchModal"
 import type { SearchResponse } from "@mailwoman/react/search/types"
 import { openWholeDatabase, type RangeDatabase } from "@mailwoman/resolver-wof-wasm/httpvfs/database"
 import { useCallback, useEffect, useRef } from "react"
 
-import { SEARCH_INDEX_PATH, SQLITE_RUNTIME_PATH } from "../search/constants.ts"
-import { search } from "../search/search.ts"
+import { KB_SEARCH_PATH, KB_WORKER_ORIGIN, SEARCH_INDEX_PATH, SQLITE_RUNTIME_PATH } from "../search/constants.ts"
 
 /**
  * Recent queries are kept per viewer under this `localStorage` key prefix.
@@ -28,6 +30,20 @@ const RECENT_KEY = "mailwoman.docs-search.recent"
 export interface SearchModalHostProps {
 	open: boolean
 	onClose: () => void
+}
+
+function shouldUseRemoteWorker(): boolean {
+	if (globalThis.location === undefined) return false
+
+	const override = new URLSearchParams(globalThis.location.search).get("search")
+
+	if (override === "local") return false
+
+	if (override === "remote") return true
+
+	const host = globalThis.location.hostname
+
+	return host !== "localhost" && host !== "127.0.0.1" && host !== "[::1]"
 }
 
 export default function SearchModalHost({ open, onClose }: SearchModalHostProps) {
@@ -40,6 +56,7 @@ export default function SearchModalHost({ open, onClose }: SearchModalHostProps)
 	const indexURL = useBaseUrl(SEARCH_INDEX_PATH)
 	const recentKey = currentLocale === defaultLocale ? RECENT_KEY : `${RECENT_KEY}.${currentLocale}`
 	const database = useRef<Promise<RangeDatabase> | null>(null)
+	const remotePreferred = shouldUseRemoteWorker()
 
 	const openDatabase = useCallback((): Promise<RangeDatabase> => {
 		// A failed open clears the memo so the next open retries.
@@ -51,22 +68,53 @@ export default function SearchModalHost({ open, onClose }: SearchModalHostProps)
 		return database.current
 	}, [indexURL])
 
-	// The index download starts when the modal opens, so the first query need not wait for all of it.
+	// Preload the local SQLite archive only when local mode is active.
 	useEffect(() => {
-		if (open) {
+		if (open && !remotePreferred) {
 			openDatabase().catch(() => {})
 		}
-	}, [open, openDatabase])
+	}, [open, openDatabase, remotePreferred])
 
-	const runSearch = useCallback(
+	const runLocalSearch = useCallback(
 		async (q: string, signal: AbortSignal): Promise<SearchResponse> => {
 			const db = await openDatabase()
 
 			if (signal.aborted) throw new DOMException("aborted", "AbortError")
 
-			return search(db, q)
+			return searchKnowledgeBase(db, q)
 		},
 		[openDatabase]
+	)
+
+	const runSearch = useCallback(
+		async (q: string, signal: AbortSignal): Promise<SearchResponse> => {
+			if (!remotePreferred) {
+				return runLocalSearch(q, signal)
+			}
+
+			const url = new URL(KB_SEARCH_PATH, KB_WORKER_ORIGIN)
+
+			url.searchParams.set("q", q)
+			url.searchParams.set("locale", currentLocale)
+
+			try {
+				const response = await fetch(url.toString(), {
+					signal,
+					headers: { Accept: "application/json" },
+				})
+
+				if (!response.ok) {
+					return await runLocalSearch(q, signal)
+				}
+
+				return (await response.json()) as SearchResponse
+			} catch (error) {
+				if (signal.aborted) throw error
+
+				return runLocalSearch(q, signal)
+			}
+		},
+		[currentLocale, remotePreferred, runLocalSearch]
 	)
 
 	return (

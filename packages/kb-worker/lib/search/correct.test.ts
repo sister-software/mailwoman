@@ -3,13 +3,13 @@
 
 import { describe, expect, test } from "vitest"
 
-import { correctTokens, damerauLevenshtein } from "./correct.ts"
-import { fixtureDatabase } from "./database.node.ts"
-import { FIXTURE_RECORDS } from "./fixtures.ts"
+import { correctTokens, typoEditDistance } from "#search/correct"
+
+import { FIXTURE_RECORDS, fixtureDatabase } from "../../test/fixture-db.ts"
 
 const db = fixtureDatabase(FIXTURE_RECORDS)
 
-describe("damerauLevenshtein", () => {
+describe("typoEditDistance", () => {
 	test.each([
 		["viterbi", "viterbi", 0],
 		["vitrebi", "viterbi", 1],
@@ -18,7 +18,7 @@ describe("damerauLevenshtein", () => {
 		["grammer", "grammar", 1],
 		["abc", "xyz", 3],
 	])("%s to %s is %i", (a, b, distance) => {
-		expect(damerauLevenshtein(a, b)).toBe(distance)
+		expect(typoEditDistance(a, b)).toBe(distance)
 	})
 })
 
@@ -27,16 +27,56 @@ describe("correctTokens", () => {
 		await expect(correctTokens(db, ["vitrebi"])).resolves.toEqual(["viterbi"])
 	})
 
-	test("corrects only the tokens that need it", async () => {
-		// The vocabulary holds stemmed terms, so `grammer` corrects to `grammar` and `viterbi` stays.
+	test("corrects only the tokens that need it and leaves valid stemmed words untouched", async () => {
 		await expect(correctTokens(db, ["viterbi", "grammer"])).resolves.toEqual(["viterbi", "grammar"])
 	})
 
+	test("breaks equal edit-distance ties by highest document frequency", async () => {
+		const tieDB = fixtureDatabase([
+			{
+				id: "rev-1",
+				url: "/guides/reverse-geocode",
+				anchor: "",
+				hierarchy: ["Guides", "Reverse geocode", null],
+				content: "Reverse geocoding turns coordinates into an address.",
+				level: 1,
+				position: 0,
+			},
+			{
+				id: "rev-2",
+				url: "/reference/api",
+				anchor: "reverse",
+				hierarchy: ["Reference", "API", "Reverse"],
+				content: "Reverse lookup endpoint.",
+				level: 2,
+				position: 1,
+			},
+			{
+				id: "rev-3",
+				url: "/explanation/geocoding",
+				anchor: "reverse",
+				hierarchy: ["Explanation", "Geocoding", "Reverse"],
+				content: "Reverse spatial lookup.",
+				level: 2,
+				position: 2,
+			},
+			{
+				id: "revis-1",
+				url: "/changelog",
+				anchor: "",
+				hierarchy: ["Changelog", "Revision", null],
+				content: "Minor revision note.",
+				level: 1,
+				position: 0,
+			},
+		])
+
+		const misspelled = ["rev", "rse"].join("")
+
+		await expect(correctTokens(tieDB, [misspelled, "geocode"])).resolves.toEqual(["revers", "geocode"])
+	})
+
 	test("accepts one edit only for a token under six characters", async () => {
-		// `tier` is in the vocabulary.
-		// `tiexx` is two edits away and stays as typed; `tierr` is one.
-		// The six-character `tierxx` is also two edits away and is accepted.
-		// Each shares a trigram with `tier`; the first assertion shows `tier` is proposed for `tiexx`.
 		const proposed = await db.query<{ term: string }>(
 			"SELECT t.term FROM terms_trigram JOIN terms t ON t.rowid = terms_trigram.rowid WHERE terms_trigram MATCH '\"tie\"'"
 		)

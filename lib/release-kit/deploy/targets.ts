@@ -16,7 +16,7 @@ import type { PathBuilderLike } from "path-ts"
 
 import { walkWorkspaceClosure, workspaceDirectories } from "#release-kit/release/workspace-closure"
 
-export type DeployTargetID = "tiles" | "license" | "places" | "engine" | "api" | "earth" | "moon" | "mars"
+export type DeployTargetID = "tiles" | "license" | "places" | "kb" | "engine" | "api" | "earth" | "moon" | "mars"
 
 export interface DeployTarget {
 	id: DeployTargetID
@@ -85,6 +85,16 @@ export const DEPLOY_TARGETS: readonly DeployTarget[] = [
 		body: "",
 		deployArgs: "",
 		receipt: "https://places.mailwoman.post/v1/landmarks?name=Central%20Park&source=wikidata",
+	},
+	{
+		id: "kb",
+		worker: "mailwoman-kb",
+		workspace: "@mailwoman/kb-worker",
+		cwd: "packages/kb-worker",
+		build: "",
+		body: "",
+		deployArgs: "",
+		receipt: "https://kb.mailwoman.post/health",
 	},
 	{
 		id: "engine",

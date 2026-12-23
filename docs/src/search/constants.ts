@@ -6,10 +6,18 @@
  */
 export const SEARCH_INDEX_FILENAME = "search-index.db.gz"
 /**
- * The URL path at which the browser fetches the search index.
+ * The URL path at which the browser fetches the local fallback search index.
  */
 export const SEARCH_INDEX_PATH = `/${SEARCH_INDEX_FILENAME}`
 /**
  * Where the `runtime-assets` plugin stages the sqlite-wasm worker and runtime.
  */
 export const SQLITE_RUNTIME_PATH = "/mailwoman/sqlite/"
+/**
+ * Public origin of the hosted knowledge-base search Worker (`mailwoman-kb`).
+ */
+export const KB_WORKER_ORIGIN = "https://kb.mailwoman.post"
+/**
+ * Search endpoint path on the hosted knowledge-base Worker.
+ */
+export const KB_SEARCH_PATH = "/v1/search"

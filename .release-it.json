@@ -126,6 +126,7 @@
 		"packages/undersea": "private GEBCO undersea gazetteer layer and Earth's name index — no published consumer yet",
 		"packages/neural-weights-base-latn": "parked shared base for #1177 — publish wiring deliberately not landed",
 		"packages/gazetteer-worker": "private gazetteer lookup Worker behind the hosted geocoder — Cloudflare infrastructure, never publishes",
+		"packages/kb-worker": "private knowledge-base search Worker at kb.mailwoman.post — Cloudflare infrastructure, never publishes",
 		"packages/engine-worker": "private parse and geocode Worker behind the hosted geocoder — Cloudflare infrastructure, never publishes",
 		"packages/service-worker-cache": "private Workbox handlers and plugins for Earth's service worker — no published consumer yet"
 	}

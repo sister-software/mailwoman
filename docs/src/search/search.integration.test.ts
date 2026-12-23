@@ -13,15 +13,15 @@ import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalFile } from "@mailwoman/core/fs/writers"
 import { repoRootPath } from "@mailwoman/core/paths"
+import { searchKnowledgeBase } from "@mailwoman/kb-worker/search"
+import type { SearchDatabase } from "@mailwoman/kb-worker/search/database"
+import type { SearchIndexDatabase } from "@mailwoman/kb-worker/search/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { resolvePath } from "path-ts"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 
-import type { SearchIndexDatabase } from "../../plugins/search-index/schema.mts"
 import { SEARCH_INDEX_FILENAME } from "./constants.ts"
 import { nodeSearchDatabase } from "./database.node.ts"
-import type { SearchDatabase } from "./database.ts"
-import { search } from "./search.ts"
 
 const INDEX_FILE = repoRootPath("docs", "build", SEARCH_INDEX_FILENAME)
 const WITHIN = 3
@@ -75,7 +75,7 @@ afterAll(async () => {
 
 describe.skipIf(skipSuite)("the acceptance list", () => {
 	test.each(ACCEPTANCE)(`returns the page for "%s" within the first ${WITHIN} hits`, async (query, url) => {
-		const response = await search(db, query, WITHIN)
+		const response = await searchKnowledgeBase(db, query, WITHIN)
 
 		expect(response.hits.map((hit) => hit.url)).toContain(url)
 	})

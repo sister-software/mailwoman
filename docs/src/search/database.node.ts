@@ -2,16 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Node-side `SearchDatabase` over the repository's SQLite client, for the tests.
+ *   Node-side `SearchDatabase` over the repository's SQLite client, for the acceptance test.
  *   Imported by no browser module.
  */
 
-import type { SearchRecord } from "@mailwoman/react/search/types"
-import { DatabaseClient } from "@mailwoman/sqlite/client"
-
-import { FILL_SQL, schemaSQLForLocale, type SearchIndexDatabase } from "../../plugins/search-index/schema.mts"
-import { insertRecords } from "../../plugins/search-index/write-index.mts"
-import type { SearchDatabase, SQLValue } from "./database.ts"
+import type { SearchDatabase, SQLValue } from "@mailwoman/kb-worker/search/database"
+import type { DatabaseClient } from "@mailwoman/sqlite/client"
 
 export function nodeSearchDatabase(db: Pick<DatabaseClient, "prepare">): SearchDatabase {
 	return {
@@ -19,19 +15,4 @@ export function nodeSearchDatabase(db: Pick<DatabaseClient, "prepare">): SearchD
 			return db.prepare(sql).all(...parameters) as Row[]
 		},
 	}
-}
-
-/**
- * An in-memory index built from the records.
- * Its connection stays open for the process.
- */
-// country-branch: English is the default Docusaurus docs locale for fixture search indexes.
-export function fixtureDatabase(records: readonly SearchRecord[], locale = "en"): SearchDatabase {
-	const db = new DatabaseClient<SearchIndexDatabase>(":memory:")
-
-	db.exec(schemaSQLForLocale(locale))
-	insertRecords(db, records, { commit: "fixture", builtAt: "2026-10-03T00:00:00Z" })
-	db.exec(FILL_SQL)
-
-	return nodeSearchDatabase(db)
 }
