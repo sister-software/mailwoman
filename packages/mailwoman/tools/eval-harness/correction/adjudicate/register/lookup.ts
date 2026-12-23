@@ -9,6 +9,8 @@
  * Makes zero calls to the Mailwoman parser, geocoder, or learned ranker.
  */
 
+import { isFrenchOverseasTerritory } from "@mailwoman/codex/fr"
+import { lookupUSState } from "@mailwoman/codex/us"
 import { databaseRootPath, dataRootPath } from "@mailwoman/core/data-root"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
@@ -131,7 +133,10 @@ interface AddressManifestDoc {
 	}>
 }
 
-interface AddressRegionHandleMeta {
+/**
+ * Metadata describing one installed regional address-register database pair (`lookup.db` and `detail.db`).
+ */
+export interface AddressRegionHandleMeta {
 	readonly regionKey: string
 	readonly country: string
 	readonly subdivision: string | null
@@ -140,11 +145,14 @@ interface AddressRegionHandleMeta {
 	readonly detailPath: string
 }
 
-interface OpenAddressRegionDBs {
+/**
+ * Open read-only SQLite handles and admitted zero-ODbL source metadata for one address-register region.
+ */
+export interface OpenAddressRegionDBs {
 	readonly meta: AddressRegionHandleMeta
 	readonly lookupDB: DatabaseClient<Record<string, never>>
 	readonly detailDB: DatabaseClient<Record<string, never>>
-	readonly allowedSourcesByID: Map<number, { name: string; license: string | null }>
+	readonly allowedSourcesByID: ReadonlyMap<number, { name: string; license: string | null }>
 }
 
 interface AddressNameEntry {
@@ -156,12 +164,26 @@ interface AddressNameEntry {
 const DEFAULT_MAX_ADDRESS_CANDIDATES = 10
 const DEFAULT_MAX_WOF_CANDIDATES = 10
 
-function isRegisterSourceZeroODbL(name: string, license: string | null): boolean {
+const FORBIDDEN_REGISTER_SOURCE_RE =
+	/(?:^|[^a-z0-9])(?:odbl|openstreetmap|osm|overture-divisions|overture-postal|overture-places|overture-latam)(?:$|[^a-z0-9])/iu
+
+/**
+ * Reports whether an address-register `source` row passes zero-ODbL share-alike-free admission.
+ *
+ * Admits national open address registers distributed under explicit permissive licenses,
+ * including `overture:` extracts carrying `CC0-1.0` or `CC-BY-4.0`.
+ * Refuses OSM, ODbL, share-alike licenses, Overture Divisions/Postal, and unlicensed `overture:` rows.
+ */
+export function isAddressRegisterSourceZeroODbL(name: string, license: string | null): boolean {
 	if (isOpenStreetMapSource(name)) return false
 
-	if (/odbl|openstreetmap|\bosm\b|overture/iu.test(name)) return false
+	if (FORBIDDEN_REGISTER_SOURCE_RE.test(name)) return false
 
 	const trimmedLicense = license?.trim() ?? ""
+
+	if (/^overture:/iu.test(name.trim()) && !trimmedLicense.length) {
+		return false
+	}
 
 	if (!trimmedLicense.length) return true
 
@@ -170,7 +192,85 @@ function isRegisterSourceZeroODbL(name: string, license: string | null): boolean
 	return verdict.refusal == null && !verdict.mentionsShareAlike
 }
 
-function readExpectedComponent(components: ExpectedComponents | null | undefined, key: string): string | null {
+/**
+ * Formats a canonical zero-ODbL-safe record identifier for an admitted address-register row.
+ *
+ * Replaces an `overture:` distribution prefix with `addresses:<regionKey>` so downstream
+ * ODbL-origin checks do not conflate permissive national address registers with Overture Divisions.
+ */
+export function canonicalAddressRegisterRecordID(
+	regionKey: string,
+	sourceName: string,
+	sourceRecordID: string
+): string {
+	if (/^overture:/iu.test(sourceName.trim())) {
+		return `addresses:${regionKey}:${sourceRecordID}`
+	}
+
+	return `${sourceName}:${sourceRecordID}`
+}
+
+/**
+ * Resolves the installed address-register country code for an ISO-2 country or French overseas territory.
+ */
+export function resolveAddressRegisterCountry(country: string): string {
+	const upper = country.trim().toUpperCase()
+
+	if (!upper.length) return "ZZ"
+
+	if (isFrenchOverseasTerritory(upper)) return "FR"
+
+	return upper
+}
+
+const SINGLE_LETTER_UPU_PREFIX: Readonly<Record<string, string>> = {
+	AT: "A",
+	BE: "B",
+	CH: "CH",
+	DE: "D",
+	DK: "DK",
+	ES: "E",
+	FI: "FI",
+	FR: "F",
+	IT: "I",
+	LU: "L",
+	NL: "NL",
+	NO: "N",
+	PL: "PL",
+	PT: "P",
+	SE: "S",
+}
+
+/**
+ * Strips one standard UPU country courtesy prefix (`L-1717`, `F-75008`, `AT-1010`)
+ * before delegating to {@link addressPostcodeKey}.
+ */
+export function normalizeAddressRegisterPostcodeScope(country: string, postcode: string): string {
+	const registerCountry = resolveAddressRegisterCountry(country)
+	let compact = postcode.trim().toUpperCase().replaceAll(/\s+/gu, "")
+
+	if (!compact.length) return ""
+
+	const isoPrefix = `${registerCountry}-`
+	const upuLetter = SINGLE_LETTER_UPU_PREFIX[registerCountry]
+
+	if (compact.startsWith(isoPrefix) && /^\d/u.test(compact.slice(isoPrefix.length))) {
+		compact = compact.slice(isoPrefix.length)
+	} else if (
+		upuLetter != null &&
+		compact.startsWith(`${upuLetter}-`) &&
+		/^\d/u.test(compact.slice(upuLetter.length + 1))
+	) {
+		compact = compact.slice(upuLetter.length + 1)
+	}
+
+	return addressPostcodeKey(registerCountry, compact) || foldKeyText(compact).replaceAll(" ", "")
+}
+
+/**
+ * Reads one string or string-array entry from {@link ExpectedComponents}, returning `null` when absent.
+ */
+export function readExpectedComponent(components: ExpectedComponents | null | undefined, key: string): string | null {
 	if (components == null) return null
 
 	const raw = components[key]
@@ -263,7 +363,28 @@ export class BlindedRegisterLookup {
 		}
 	}
 
-	#openRegion(meta: AddressRegionHandleMeta): OpenAddressRegionDBs {
+	/**
+	 * Returns all installed country codes present in the address-register index.
+	 */
+	installedAddressCountries(): string[] {
+		return [...this.#regionsByCountry.keys()].toSorted()
+	}
+
+	/**
+	 * Reports whether an installed zero-ODbL address register covers `country`
+	 * (including French overseas territories covered by France's BAN extract).
+	 */
+	hasAddressRegister(country: string): boolean {
+		const registerCountry = resolveAddressRegisterCountry(country)
+		const list = this.#regionsByCountry.get(registerCountry)
+
+		return list != null && list.length > 0
+	}
+
+	/**
+	 * Opens (or retrieves cached) read-only SQLite handles for one address-register region.
+	 */
+	openRegion(meta: AddressRegionHandleMeta): OpenAddressRegionDBs {
 		const existing = this.#openRegions.get(meta.lookupPath)
 
 		if (existing != null) return existing
@@ -282,7 +403,7 @@ export class BlindedRegisterLookup {
 			const name = String(row.name ?? "")
 			const license = typeof row.license === "string" ? row.license : null
 
-			if (isRegisterSourceZeroODbL(name, license)) {
+			if (isAddressRegisterSourceZeroODbL(name, license)) {
 				allowedSourcesByID.set(Number(row.source_id), { name, license })
 			}
 		}
@@ -294,13 +415,21 @@ export class BlindedRegisterLookup {
 		return opened
 	}
 
-	#selectRegionsForQuery(country: string, expectedRegion: string | null): AddressRegionHandleMeta[] {
-		const all = this.#regionsByCountry.get(country) ?? []
+	/**
+	 * Selects installed regional database handles for `country`, narrowed to `expectedRegion` when matched.
+	 */
+	selectRegionsForQuery(country: string, expectedRegion: string | null): AddressRegionHandleMeta[] {
+		const registerCountry = resolveAddressRegisterCountry(country)
+		const all = this.#regionsByCountry.get(registerCountry) ?? []
 
 		if (!all.length || !expectedRegion) return all
 
-		const upperRegion = expectedRegion.trim().toUpperCase()
-		const targetSub = `${country}-${upperRegion}`
+		const trimmedRegion = expectedRegion.trim()
+
+		// country-branch: US state DBs key by USPS codes until ISO-3166-2 replaces it.
+		const usAbbr = registerCountry === "US" ? lookupUSState(trimmedRegion) : null
+		const upperRegion = (usAbbr ?? trimmedRegion).toUpperCase()
+		const targetSub = `${registerCountry}-${upperRegion}`
 
 		const matching = all.filter(
 			(meta) =>
@@ -312,6 +441,65 @@ export class BlindedRegisterLookup {
 		return matching.length ? matching : all
 	}
 
+	/**
+	 * Reads one zero-ODbL detail record from `handle.detailDB` by `addressID`.
+	 */
+	readAddressDetail(
+		handle: OpenAddressRegionDBs,
+		addressID: number,
+		matchBasis: BlindedAddressMatchBasis,
+		fallbackCountry: string
+	): BlindedAddressRegisterCandidate | null {
+		const detail = handle.detailDB
+			.prepare(
+				"SELECT address_id, source_id, source_record_id, country, number, unit, street_raw, postcode, names, lat, lon " +
+					"FROM address WHERE address_id = ? LIMIT 1"
+			)
+			.get(addressID) as
+			| {
+					address_id: number
+					source_id: number
+					source_record_id: string
+					country: string
+					number: string
+					unit: string | null
+					street_raw: string
+					postcode: string | null
+					names: string
+					lat: number
+					lon: number
+			  }
+			| undefined
+
+		if (detail == null) return null
+
+		const sourceMeta = handle.allowedSourcesByID.get(Number(detail.source_id))
+
+		if (sourceMeta == null) return null
+
+		const recordID = canonicalAddressRegisterRecordID(handle.meta.regionKey, sourceMeta.name, detail.source_record_id)
+		const parsedNames = extractNamesLocalityAndRegion(String(detail.names ?? "[]"))
+
+		return {
+			register: "address_layer",
+			recordID,
+			source: sourceMeta.name,
+			license: sourceMeta.license,
+			releaseDate: handle.meta.releaseDate,
+			regionKey: handle.meta.regionKey,
+			country: String(detail.country ?? fallbackCountry).toUpperCase(),
+			number: String(detail.number ?? ""),
+			unit: typeof detail.unit === "string" ? detail.unit : null,
+			streetRaw: String(detail.street_raw ?? ""),
+			locality: parsedNames.locality,
+			region: parsedNames.region,
+			postcode: typeof detail.postcode === "string" ? detail.postcode : null,
+			lat: Number(detail.lat),
+			lon: Number(detail.lon),
+			matchBasis,
+		}
+	}
+
 	#lookupAddressRegisters(
 		query: BlindedAdjudicationQuery,
 		country: string,
@@ -319,7 +507,8 @@ export class BlindedRegisterLookup {
 	): BlindedAddressRegisterCandidate[] {
 		const components = query.expectedComponents
 		const expectedRegion = readExpectedComponent(components, "region")
-		const regions = this.#selectRegionsForQuery(country, expectedRegion)
+		const registerCountry = resolveAddressRegisterCountry(country)
+		const regions = this.selectRegionsForQuery(country, expectedRegion)
 
 		if (!regions.length) return []
 
@@ -340,12 +529,12 @@ export class BlindedRegisterLookup {
 
 		if (!rawStreet && !rawPostcode && !rawLocality) return []
 
-		const locale = streetLocaleForCountry(country)
+		const locale = streetLocaleForCountry(registerCountry)
 		const streetKey = rawStreet ? normalizeStreetForKeyLocale(rawStreet, locale) || foldKeyText(rawStreet) : ""
 		const numberKey = rawNumber ? normalizeHouseNumberForKey(rawNumber, locale) || rawNumber.trim() : ""
 
 		const postcodeScope = rawPostcode
-			? addressPostcodeKey(country, rawPostcode) || foldKeyText(rawPostcode).replaceAll(" ", "")
+			? addressPostcodeKey(registerCountry, rawPostcode) || foldKeyText(rawPostcode).replaceAll(" ", "")
 			: ""
 
 		const localityScope = rawLocality ? normalizeLocalityForKey(rawLocality) || foldKeyText(rawLocality) : ""
@@ -356,7 +545,7 @@ export class BlindedRegisterLookup {
 		for (const meta of regions) {
 			if (candidates.length >= this.#maxAddressCandidates) break
 
-			const handle = this.#openRegion(meta)
+			const handle = this.openRegion(meta)
 
 			if (!handle.allowedSourcesByID.size) continue
 
@@ -449,59 +638,104 @@ export class BlindedRegisterLookup {
 			for (const hit of matchedAddressIDs) {
 				if (candidates.length >= this.#maxAddressCandidates) break
 
-				const detail = handle.detailDB
-					.prepare(
-						"SELECT address_id, source_id, source_record_id, country, number, unit, street_raw, postcode, names, lat, lon " +
-							"FROM address WHERE address_id = ? LIMIT 1"
-					)
-					.get(hit.addressID) as
-					| {
-							address_id: number
-							source_id: number
-							source_record_id: string
-							country: string
-							number: string
-							unit: string | null
-							street_raw: string
-							postcode: string | null
-							names: string
-							lat: number
-							lon: number
-					  }
-					| undefined
+				const record = this.readAddressDetail(handle, hit.addressID, hit.matchBasis, country)
 
-				if (detail == null) continue
+				if (record == null || seenRecordIDs.has(record.recordID)) continue
 
-				const sourceMeta = handle.allowedSourcesByID.get(Number(detail.source_id))
+				seenRecordIDs.add(record.recordID)
+				candidates.push(record)
+			}
+		}
 
-				if (sourceMeta == null) continue
+		return candidates
+	}
 
-				const recordID = `${sourceMeta.name}:${detail.source_record_id}`
+	/**
+	 * Queries upstream zero-ODbL Who's On First `candidate.db` rows matching any of `probeTerms`.
+	 */
+	lookupWOFCandidatesForTerms(
+		country: string,
+		probeTerms: readonly string[],
+		maxCandidates: number = this.#maxWOFCandidates
+	): BlindedWOFCandidate[] {
+		if (this.#candidateDB == null) return []
 
-				if (seenRecordIDs.has(recordID)) continue
+		const upperCountry = country.trim().toUpperCase() || "ZZ"
+		const countryID = upperCountry !== "ZZ" ? this.#countryIDByCode.get(upperCountry) : undefined
+		const candidates: BlindedWOFCandidate[] = []
+		const seenSprIDs = new Set<number>()
 
-				seenRecordIDs.add(recordID)
+		for (const term of probeTerms) {
+			if (candidates.length >= maxCandidates) break
 
-				const parsedNames = extractNamesLocalityAndRegion(String(detail.names ?? "[]"))
+			const normalizedLocality = normalizeLocalityForKey(term)
+			const foldedLocality = this.#foldCandidateKey ? this.#foldCandidateKey(normalizedLocality) : normalizedLocality
+			const rawKeys = new Set<string>([foldedLocality, foldKeyText(term), term.trim().toLowerCase()])
 
-				candidates.push({
-					register: "address_layer",
-					recordID,
-					source: sourceMeta.name,
-					license: sourceMeta.license,
-					releaseDate: meta.releaseDate,
-					regionKey: meta.regionKey,
-					country: String(detail.country ?? country).toUpperCase(),
-					number: String(detail.number ?? ""),
-					unit: typeof detail.unit === "string" ? detail.unit : null,
-					streetRaw: String(detail.street_raw ?? ""),
-					locality: parsedNames.locality,
-					region: parsedNames.region,
-					postcode: typeof detail.postcode === "string" ? detail.postcode : null,
-					lat: Number(detail.lat),
-					lon: Number(detail.lon),
-					matchBasis: hit.matchBasis,
-				})
+			for (const key of rawKeys) {
+				if (!key.length || candidates.length >= maxCandidates) continue
+
+				const rows = (
+					countryID != null
+						? this.#candidateDB
+								.prepare(
+									"SELECT c.spr_id, c.name_key, c.name, pc.placetype, cc.code AS country_code, c.latitude, c.longitude, c.population " +
+										"FROM candidate c " +
+										"JOIN placetype_codes pc ON pc.id = c.placetype_id " +
+										"JOIN country_codes cc ON cc.id = c.country_id " +
+										"WHERE c.name_key = ? AND c.country_id = ? AND c.spr_id > 0 AND c.spr_id < ? " +
+										"ORDER BY c.neg_rank ASC LIMIT ?"
+								)
+								.all(key, countryID, WOF_ID_CEILING, maxCandidates)
+						: this.#candidateDB
+								.prepare(
+									"SELECT c.spr_id, c.name_key, c.name, pc.placetype, cc.code AS country_code, c.latitude, c.longitude, c.population " +
+										"FROM candidate c " +
+										"JOIN placetype_codes pc ON pc.id = c.placetype_id " +
+										"JOIN country_codes cc ON cc.id = c.country_id " +
+										"WHERE c.name_key = ? AND c.spr_id > 0 AND c.spr_id < ? " +
+										"ORDER BY c.neg_rank ASC LIMIT ?"
+								)
+								.all(key, WOF_ID_CEILING, maxCandidates)
+				) as Array<{
+					spr_id: number
+					name_key: string
+					name: string | null
+					placetype: string
+					country_code: string
+					latitude: number | null
+					longitude: number | null
+					population: number | null
+				}>
+
+				for (const row of rows) {
+					const sprID = Number(row.spr_id)
+
+					if (seenSprIDs.has(sprID) || candidates.length >= maxCandidates) continue
+
+					seenSprIDs.add(sprID)
+
+					const ancestors = this.#candidateDB
+						.prepare(
+							"SELECT parent_name FROM candidate_ancestor WHERE spr_id = ? AND is_primary = 1 ORDER BY depth ASC LIMIT 3"
+						)
+						.all(sprID) as Array<{ parent_name: string }>
+
+					candidates.push({
+						register: "wof_candidate",
+						recordID: `wof:${sprID}`,
+						sprID,
+						name: (typeof row.name === "string" && row.name.trim()) || String(row.name_key ?? ""),
+						nameKey: String(row.name_key ?? ""),
+						placetype: String(row.placetype ?? ""),
+						country: String(row.country_code ?? upperCountry).toUpperCase(),
+						lat: typeof row.latitude === "number" ? row.latitude : null,
+						lon: typeof row.longitude === "number" ? row.longitude : null,
+						population: typeof row.population === "number" ? row.population : null,
+						parentNames: ancestors.map((anc) => String(anc.parent_name ?? "")).filter((name) => name.length > 0),
+						matchedQuery: term,
+					})
+				}
 			}
 		}
 
@@ -534,85 +768,7 @@ export class BlindedRegisterLookup {
 			probeTerms.push(...splitRawInputSegments(query.input))
 		}
 
-		const countryID = country !== "ZZ" ? this.#countryIDByCode.get(country) : undefined
-		const candidates: BlindedWOFCandidate[] = []
-		const seenSprIDs = new Set<number>()
-
-		for (const term of probeTerms) {
-			if (candidates.length >= this.#maxWOFCandidates) break
-
-			const normalizedLocality = normalizeLocalityForKey(term)
-			const foldedLocality = this.#foldCandidateKey ? this.#foldCandidateKey(normalizedLocality) : normalizedLocality
-			const rawKeys = new Set<string>([foldedLocality, foldKeyText(term), term.trim().toLowerCase()])
-
-			for (const key of rawKeys) {
-				if (!key.length || candidates.length >= this.#maxWOFCandidates) continue
-
-				const rows = (
-					countryID != null
-						? this.#candidateDB
-								.prepare(
-									"SELECT c.spr_id, c.name_key, c.name, pc.placetype, cc.code AS country_code, c.latitude, c.longitude, c.population " +
-										"FROM candidate c " +
-										"JOIN placetype_codes pc ON pc.id = c.placetype_id " +
-										"JOIN country_codes cc ON cc.id = c.country_id " +
-										"WHERE c.name_key = ? AND c.country_id = ? AND c.spr_id > 0 AND c.spr_id < ? " +
-										"ORDER BY c.neg_rank ASC LIMIT ?"
-								)
-								.all(key, countryID, WOF_ID_CEILING, this.#maxWOFCandidates)
-						: this.#candidateDB
-								.prepare(
-									"SELECT c.spr_id, c.name_key, c.name, pc.placetype, cc.code AS country_code, c.latitude, c.longitude, c.population " +
-										"FROM candidate c " +
-										"JOIN placetype_codes pc ON pc.id = c.placetype_id " +
-										"JOIN country_codes cc ON cc.id = c.country_id " +
-										"WHERE c.name_key = ? AND c.spr_id > 0 AND c.spr_id < ? " +
-										"ORDER BY c.neg_rank ASC LIMIT ?"
-								)
-								.all(key, WOF_ID_CEILING, this.#maxWOFCandidates)
-				) as Array<{
-					spr_id: number
-					name_key: string
-					name: string | null
-					placetype: string
-					country_code: string
-					latitude: number | null
-					longitude: number | null
-					population: number | null
-				}>
-
-				for (const row of rows) {
-					const sprID = Number(row.spr_id)
-
-					if (seenSprIDs.has(sprID) || candidates.length >= this.#maxWOFCandidates) continue
-
-					seenSprIDs.add(sprID)
-
-					const ancestors = this.#candidateDB
-						.prepare(
-							"SELECT parent_name FROM candidate_ancestor WHERE spr_id = ? AND is_primary = 1 ORDER BY depth ASC LIMIT 3"
-						)
-						.all(sprID) as Array<{ parent_name: string }>
-
-					candidates.push({
-						register: "wof_candidate",
-						recordID: `wof:${sprID}`,
-						sprID,
-						name: (typeof row.name === "string" && row.name.trim()) || String(row.name_key ?? ""),
-						nameKey: String(row.name_key ?? ""),
-						placetype: String(row.placetype ?? ""),
-						country: String(row.country_code ?? country).toUpperCase(),
-						lat: typeof row.latitude === "number" ? row.latitude : null,
-						lon: typeof row.longitude === "number" ? row.longitude : null,
-						population: typeof row.population === "number" ? row.population : null,
-						parentNames: ancestors.map((anc) => String(anc.parent_name ?? "")).filter((name) => name.length > 0),
-						matchedQuery: term,
-					})
-				}
-			}
-		}
-
-		return candidates
+		return this.lookupWOFCandidatesForTerms(country, probeTerms, this.#maxWOFCandidates)
 	}
 
 	/**
