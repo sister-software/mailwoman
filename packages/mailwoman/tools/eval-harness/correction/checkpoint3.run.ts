@@ -309,8 +309,9 @@ try {
 
 		const detClass = classifyHeadroomCase(item, detObs, truth, { enforceNoShareAlike: true })
 
-		// Classify exact-path requests independently on the deterministic arm before running learned routing.
-		const isDeterministicExact = isExactDeterministicMatch(detRun.result, detRun.tree)
+		// Classify exact-path requests on the deterministic arm with the resolved tree.
+		// This keeps metadata checks aligned with the tree `finalizeLearned` inspects.
+		const isDeterministicExact = isExactDeterministicMatch(detRun.result, detRun.resolvedTree)
 
 		const rowTelemetry: LearnedRoutingTelemetry = createLearnedRoutingTelemetry()
 		const tLearned = performance.now()

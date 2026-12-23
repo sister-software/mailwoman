@@ -9,11 +9,23 @@
  *   A session's coarse placer is the place-country service every runtime pipeline reads.
  */
 
+import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { WORK_BUDGET_NODE_DEFAULT, WORK_BUDGET_WORKER_DEFAULT } from "@mailwoman/core/resolver"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
-import { describe, expect, it } from "vitest"
+import {
+	LEARNED_RANKER_ARTIFACT_VERSION,
+	LEARNED_RANKER_FEATURE_NAMES,
+	LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
+	type LearnedCandidateRankerArtifact,
+} from "@mailwoman/resolver/ranking/learned-ranker"
+import { describe, expect, it, vi } from "vitest"
 
+import {
+	createLearnedRoutingTelemetry,
+	isExactDeterministicMatch,
+	type LearnedSpanRetriever,
+} from "#geocode/correction/learned-routing"
 import { createGeocodeSessionOptions, GEOCODE_DEFAULT_LOCALE } from "#geocode/options"
 import { localeToCountry } from "#geocode/scope/country"
 import { createGeocodeSession, type GeocodeRequestOptions } from "#geocode/session"
@@ -458,4 +470,135 @@ describe.skipIf(!haveGazetteer)("deterministic WorkBudget session telemetry and 
 			expect(cand.placeID ?? "").not.toMatch(/^(?:overture|overture-postal|ni-osm|osm|openstreetmap):/iu)
 		}
 	}, 60_000)
+})
+
+function hasResolvedNodeMetadata(tree: AddressTree): boolean {
+	for (const node of walkNodes(tree.roots)) {
+		if (
+			node.metadata?.["address_point"] != null ||
+			node.metadata?.["resolver_exact_match"] != null ||
+			node.metadata?.["resolver_fuzzy_match"] != null
+		) {
+			return true
+		}
+	}
+
+	return false
+}
+
+function makeTestRankerArtifact(): LearnedCandidateRankerArtifact {
+	return {
+		version: LEARNED_RANKER_ARTIFACT_VERSION,
+		featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
+		featureNames: [...LEARNED_RANKER_FEATURE_NAMES],
+		model: {
+			base: 0,
+			lr: 1,
+			trees: [{ f: 0, thr: 0.5, lo: { leaf: 0.5 }, hi: { leaf: -1 } }],
+		},
+		calibrator: { xs: [0, 0.5, 1], ys: [0.1, 0.5, 0.9] },
+		fixThreshold: 0.95,
+		confirmThreshold: 0.4,
+		provenance: {
+			trainedAt: "2026-12-23T00:00:00.000Z",
+			trainSplitSHA256: "a".repeat(64),
+			calibrationSplitSHA256: "b".repeat(64),
+			trainQueryCount: 10,
+			trainRowCount: 20,
+			calibrationQueryCount: 10,
+			retrieverVersion: "span-embed-v1",
+			quantizationMode: "rbq1-8bit",
+			zeroODbLAttested: true,
+			excludedSources: ["openstreetmap"],
+			calibrationECE: 0.01,
+			calibrationBrier: 0.01,
+			lockedPrecisionAtFixThreshold: 0.99,
+			targetFixPrecision: 0.98,
+		},
+	}
+}
+
+describe.skipIf(!haveGazetteer)("GeocodeRun.resolvedTree and exact-path short-circuit agreement (#4079)", () => {
+	it("carries resolved metadata distinct from parsed tree and matches finalizeLearned on exact and non-exact inputs", async () => {
+		const rankerArtifact = makeTestRankerArtifact()
+		const embedSpy = vi.fn(async () => new Float32Array(16))
+		const blobSpy = vi.fn(async () => null)
+
+		const retriever: LearnedSpanRetriever = {
+			embedSpan: embedSpy,
+			loadScopeBlob: blobSpy,
+		}
+
+		await using session = await createGeocodeSession(
+			createGeocodeSessionOptions({
+				includeStandardized: true,
+				learnedRankerArtifact: rankerArtifact,
+				spanEmbedRetriever: retriever,
+				retrievalTopK: 8,
+			})
+		)
+
+		const panel = [
+			"18 Rue des Papillons, 98859 Koné",
+			"33 Ubi Avenue 3 S(408868)",
+			"1600 Pennsylvania Avenue NW, Washington, DC 20500",
+			"Redmund, WA",
+		]
+
+		for (const input of panel) {
+			embedSpy.mockClear()
+			blobSpy.mockClear()
+
+			const detRun = await session.geocode(input, {
+				includeStandardized: true,
+				excludeOSMSources: true,
+				allowOSMStandardization: false,
+				learnedRanker: false,
+				neuralSpanRetrieval: false,
+				corruptionHeadRouting: false,
+			})
+
+			expect(hasResolvedNodeMetadata(detRun.tree), `parsed tree should lack resolved metadata on ${input}`).toBe(false)
+
+			expect(hasResolvedNodeMetadata(detRun.resolvedTree), `resolvedTree should carry metadata on ${input}`).toBe(true)
+			expect("resolvedTree" in detRun.result).toBe(false)
+
+			const isDeterministicExact = isExactDeterministicMatch(detRun.result, detRun.resolvedTree)
+			const rowTelemetry = createLearnedRoutingTelemetry()
+
+			await session.geocode(input, {
+				includeStandardized: true,
+				excludeOSMSources: true,
+				allowOSMStandardization: false,
+				learnedRanker: true,
+				neuralSpanRetrieval: true,
+				corruptionHeadRouting: false,
+				learnedRoutingTelemetry: rowTelemetry,
+			})
+
+			expect(rowTelemetry.exactPathShortCircuited, `short-circuit parity on ${input}`).toBe(isDeterministicExact)
+
+			if (isDeterministicExact) {
+				expect(rowTelemetry.gbdtRankerCalls, `gbdt calls on ${input}`).toBe(0)
+				expect(rowTelemetry.spanEmbedCalls, `embed calls on ${input}`).toBe(0)
+				expect(rowTelemetry.rabitqBlobReads, `rbq1 reads on ${input}`).toBe(0)
+				expect(rowTelemetry.detailDBReads, `detail reads on ${input}`).toBe(0)
+				expect(rowTelemetry.constrainedDecodeCalls ?? 0, `constrained calls on ${input}`).toBe(0)
+				expect(rowTelemetry.rankerVetoCalls ?? 0, `veto calls on ${input}`).toBe(0)
+				expect(embedSpy).not.toHaveBeenCalled()
+				expect(blobSpy).not.toHaveBeenCalled()
+			} else {
+				expect(rowTelemetry.spanEmbedCalls, `non-exact embed call on ${input}`).toBeGreaterThan(0)
+			}
+
+			if (input === "Redmund, WA") {
+				const hasFuzzy = [...walkNodes(detRun.resolvedTree.roots)].some(
+					(node) => node.metadata?.["resolver_fuzzy_match"] === true
+				)
+
+				expect(hasFuzzy).toBe(true)
+				expect(isDeterministicExact).toBe(false)
+			}
+		}
+	}, 120_000)
 })

@@ -188,6 +188,14 @@ export interface GeocodeRun {
 	tree: AddressTree
 
 	/**
+	 * The winning resolved {@link AddressTree} carrying resolver and address-point metadata.
+	 *
+	 * Matches the tree passed to standardization and learned routing.
+	 * Never serialized into public `GeocodeResult` JSON.
+	 */
+	resolvedTree: AddressTree
+
+	/**
 	 * The locale and country scope the result was computed under, with the source of each.
 	 */
 	applied: GeocodeApplied
@@ -847,6 +855,7 @@ export async function createGeocodeSession(
 			return {
 				result: direct,
 				tree: emptyTree,
+				resolvedTree: emptyTree,
 				applied: { locale: { locale: options.locale, source: options.localeSource }, countryScope: null },
 				timing: {
 					parse: 0,
@@ -965,6 +974,8 @@ export async function createGeocodeSession(
 			...nonOSMForkEntityDeps
 		} = forkEntityDeps
 
+		let resolvedTree: AddressTree = parsedTree
+
 		const result = await geocodeAddress(
 			input,
 			{
@@ -982,6 +993,9 @@ export async function createGeocodeSession(
 				...(osmProvider && !excludeOSM ? { osmDatabases: osmProvider.for } : {}),
 				...(excludeOSM ? { excludeOSMSources: true } : {}),
 				parsedTree,
+				onResolvedTree: (tree) => {
+					resolvedTree = tree
+				},
 				...(requestBias.length ? { bias: requestBias } : {}),
 				...(countryScope ? { defaultCountry: countryScope } : {}),
 				...(parentPlace ? { parentPlace } : {}),
@@ -1045,6 +1059,7 @@ export async function createGeocodeSession(
 		return {
 			result,
 			tree: parsedTree,
+			resolvedTree,
 			applied: {
 				locale: {
 					locale: request.locale ?? options.locale,

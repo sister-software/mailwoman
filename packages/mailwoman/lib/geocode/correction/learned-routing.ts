@@ -822,6 +822,7 @@ export interface LearnedDeps {
 
 interface AppliedLearnedRouting {
 	readonly rankerDecision: StandardizedRankerDecision | null
+	readonly exactPathShortCircuited: boolean
 	readonly scriptBlocked: boolean
 	readonly detectedScript: RankerAddressScript | null
 }
@@ -847,7 +848,7 @@ async function runAppliedOptInLearnedCorrection(
 	deps: LearnedDeps
 ): Promise<AppliedLearnedRouting> {
 	if (!switches.learnedRanker && !switches.neuralSpanRetrieval && !switches.corruptionHeadRouting) {
-		return { rankerDecision: null, scriptBlocked: false, detectedScript: null }
+		return { rankerDecision: null, exactPathShortCircuited: false, scriptBlocked: false, detectedScript: null }
 	}
 
 	const routing = await runLearnedCorrectionRouting(result, resolved, {
@@ -869,7 +870,12 @@ async function runAppliedOptInLearnedCorrection(
 	})
 
 	if (routing.rankerResult == null) {
-		return { rankerDecision: null, scriptBlocked: routing.scriptBlocked, detectedScript: routing.detectedScript }
+		return {
+			rankerDecision: null,
+			exactPathShortCircuited: routing.telemetry.exactPathShortCircuited,
+			scriptBlocked: routing.scriptBlocked,
+			detectedScript: routing.detectedScript,
+		}
 	}
 
 	return {
@@ -879,6 +885,7 @@ async function runAppliedOptInLearnedCorrection(
 			sourceByID: sourceMapForRankerCandidates(result, routing.retrievedCandidates),
 			...(routing.winnerBlocked ? { winnerBlocked: true } : {}),
 		},
+		exactPathShortCircuited: false,
 		scriptBlocked: false,
 		detectedScript: routing.detectedScript,
 	}
@@ -939,11 +946,12 @@ export async function finalizeLearned(
 		recordExplicitRankerVeto(result, rankerDecision, activeTelemetry)
 	}
 
-	// Consult the ranker when exact-path short-circuit skipped it yet standardization emitted `FIX`.
-	// Never spend a pass that `WorkBudget` already refused, and honor `allowFallbackPass()` before vetoing.
+	// Consult the ranker when non-exact routing skipped it and standardization emitted `FIX`.
+	// Preserve Invariant 1 on deterministic exact matches and honor `WorkBudget` before vetoing.
 	const shouldRunVeto =
 		result.standardized?.action === StandardizationAction.Fix &&
 		rankerDecision == null &&
+		!applied.exactPathShortCircuited &&
 		!applied.scriptBlocked &&
 		!deps.budget?.isTruncated() &&
 		switches.learnedRanker &&
