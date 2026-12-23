@@ -24,7 +24,7 @@ import {
 	type StandardizedProjectionIssue,
 	type StandardizedRecordSource,
 } from "@mailwoman/core/geocode"
-import type { AddressPointRecord } from "@mailwoman/core/resolver"
+import type { AddressPointRecord, WorkBudgetTracker } from "@mailwoman/core/resolver"
 import { LicenseObligation, summarizeLicense } from "@mailwoman/license/obligations"
 import { assertOSMStandardizationAccepted } from "@mailwoman/license/refusals"
 
@@ -43,6 +43,7 @@ import {
 } from "#geocode/result/standardized/matching"
 import {
 	buildDisputedCoordinateProjection,
+	buildIncompleteBudgetProjection,
 	buildRankerVetoedProjection,
 	buildStandardizedSuggestions,
 	buildUnfollowedPostcodeProjection,
@@ -83,6 +84,12 @@ export interface StandardizedProjectionOptions {
 	 * Optional calibrated GBDT ranker decision authorizing or vetoing deterministic `FIX` mutations.
 	 */
 	rankerDecision?: StandardizedRankerDecision | null
+	/**
+	 * True when the work budget stopped lookup or recovery reads early.
+	 *
+	 * Refuses automatic `FIX` and downgrades to non-mutating `CONFIRM` with `incomplete_work_budget`.
+	 */
+	budgetTruncated?: boolean
 }
 
 const STREET_SUBPART_TAGS: ReadonlySet<ComponentTag> = new Set([
@@ -459,6 +466,12 @@ export function buildStandardizedProjection(
 	const country = (result.countryCode ?? options.country ?? "").trim().toUpperCase()
 	const rankerDecision = options.rankerDecision ?? null
 
+	const budgetTruncated = Boolean(
+		options.budgetTruncated ||
+		result.diagnostics?.budget_truncated ||
+		result.diagnostics?.work_budget_usage?.budgetTruncated
+	)
+
 	const hasRefusalMarker = result.intent_markers.some(
 		(marker) => marker.code === "non_address_input" || marker.code === "grid_reference_withheld"
 	)
@@ -626,6 +639,29 @@ export function buildStandardizedProjection(
 		})
 	}
 
+	// Downgrade automatic `FIX` to non-mutating `CONFIRM` when work-budget truncation left evidence incomplete.
+	if (deterministicAction === StandardizationAction.Fix && budgetTruncated) {
+		return buildIncompleteBudgetProjection({
+			result,
+			inputDict,
+			stdInput,
+			stdCanonical,
+			finalFormatted,
+			finalSingleLine,
+			fallbackLabel,
+			basis,
+			country,
+			requestedStandard,
+			allowOSMStandardization,
+			sourceTextDisagreement,
+			disputed,
+			componentMatchGrades,
+			recordSource,
+			projectionIssues,
+			rankerDecision: rankerMatchesCandidateSpace ? rankerDecision : null,
+		})
+	}
+
 	// Downgrade automatic `FIX` to non-mutating `CONFIRM` when sources disagree on coordinates.
 	if (deterministicAction === StandardizationAction.Fix && disputed) {
 		return buildDisputedCoordinateProjection({
@@ -675,17 +711,26 @@ export function buildStandardizedProjection(
 		})
 	}
 
+	if (deterministicAction === StandardizationAction.Confirm && budgetTruncated) {
+		projectionIssues.push({
+			code: "incomplete_work_budget",
+			message: "Work budget stopped candidate lookup or recovery before uniqueness was established.",
+		})
+	}
+
 	const confirmReason = disputed
 		? "disputed_source_coordinates"
-		: sourceTextDisagreement
-			? "source_text_disagreement"
-			: unitUnverified
-				? "unverified_unit"
-				: houseNumberBaseFallback
-					? "house_number_suffix_unverified"
-					: hasUncorroboratedDisagreement
-						? "uncorroborated_disagreement"
-						: "confirm_candidate"
+		: budgetTruncated
+			? "incomplete_work_budget"
+			: sourceTextDisagreement
+				? "source_text_disagreement"
+				: unitUnverified
+					? "unverified_unit"
+					: houseNumberBaseFallback
+						? "house_number_suffix_unverified"
+						: hasUncorroboratedDisagreement
+							? "uncorroborated_disagreement"
+							: "confirm_candidate"
 
 	const suggestions = buildStandardizedSuggestions({
 		result,
@@ -742,11 +787,14 @@ export function attachStandardizedProjection(
 		country?: string | null
 		defaultCountry?: { country?: string } | null
 		rankerDecision?: StandardizedRankerDecision | null
+		budget?: WorkBudgetTracker
+		budgetTruncated?: boolean
 	}
 ): void {
 	if (!options?.includeStandardized) return
 
 	const country = options.country ?? options.defaultCountry?.country ?? null
+	const budgetTruncated = Boolean(options.budgetTruncated || options.budget?.isTruncated())
 
 	result.standardized = buildStandardizedProjection(result, tree, {
 		...(options.postalStandard ? { standard: options.postalStandard } : {}),
@@ -754,6 +802,7 @@ export function attachStandardizedProjection(
 		...(options.excludeOSMSources ? { excludeOSMSources: true } : {}),
 		...(country ? { country } : {}),
 		...(options.rankerDecision != null ? { rankerDecision: options.rankerDecision } : {}),
+		...(budgetTruncated ? { budgetTruncated: true } : {}),
 	})
 }
 

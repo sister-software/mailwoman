@@ -5,7 +5,7 @@
  * Precomputed street-aggregate lookup helpers for `AddressKeyLookup.findStreet`.
  */
 
-import type { WorkBudgetTracker } from "@mailwoman/core/resolver"
+import type { StreetMatchKind, WorkBudgetTracker } from "@mailwoman/core/resolver"
 
 import type { AddressKeyLevel, AddressStatementRunner, AddressStreetHit } from "#address/keys/lookup"
 import {
@@ -13,28 +13,206 @@ import {
 	aliasLifecycleMetadata,
 	aliasSelectList,
 	orderActiveAliasesFirst,
+	selectDirectionalRelaxedCandidates,
 	toStreetHit,
 } from "#address/keys/lookup/probes"
 import {
-	findSingleBareCoreStreet,
-	findSingleDirectionalStreet,
+	type AliasScopeTarget,
+	type FuzzyStreetAliasRow,
+	loadBareCoreRowsFromCoreTable,
+	loadBoundedScopeRows,
 	type StreetAggregateRow,
 } from "#address/keys/lookup/recovery"
 import { addressPostcodeKey } from "#address/keys/postcode"
-import { canonicalStreetKey, MIN_BARE_CORE_LENGTH } from "#labels/street/canonical"
 import {
+	type CanonicalStreetKey,
+	canonicalStreetKey,
+	findBareCoreStreets,
+	FUZZY_SCOPE_ROW_LIMIT,
+	MIN_BARE_CORE_LENGTH,
+	PIGEONHOLE_RANGE_ROW_CAP,
+} from "#labels/street/canonical"
+import {
+	directionalRelaxedKeys,
 	normalizeLocalityForKeyLocale,
+	type StreetKey,
 	streetKeyRulesOf,
 	streetKeyVariants,
 	type StreetLocale,
 	streetLocaleForSurface,
 } from "#labels/street/normalize"
 
+interface NamedStreetAggregateRow extends StreetAggregateRow {
+	street: string
+}
+
 interface StreetAliasRow {
 	street: string
 	street_canon?: string
 	status?: unknown
 	superseded_by?: unknown
+}
+
+function toStreetHitRow(
+	row: StreetAggregateRow,
+	level: "postcode" | "locality",
+	matchedStreet: string,
+	streetMatch: StreetMatchKind
+): AddressStreetHit {
+	return { ...toStreetHit(row, level, matchedStreet), streetMatch }
+}
+
+async function findSingleDirectionalStreet(
+	runner: AddressStatementRunner,
+	streetTable: "street_postcode" | "street_locality",
+	level: "postcode" | "locality",
+	scope: string,
+	variants: readonly string[]
+): Promise<AddressStreetHit | null> {
+	const budget = runner.budget ?? null
+	const deniedBefore = budget?.deniedReads ?? 0
+
+	for (const variant of variants) {
+		if (budget?.stopIfReadIncomplete(deniedBefore)) return null
+
+		const relaxed = directionalRelaxedKeys(variant as StreetKey)
+
+		if (!relaxed.length) continue
+
+		const placeholders = relaxed.map(() => "?").join(", ")
+
+		const rows = await runner.query<NamedStreetAggregateRow>(
+			`SELECT street, lat, lon, min_lat, max_lat, min_lon, max_lon, points FROM ${streetTable} WHERE scope = ? AND street IN (${placeholders})`,
+			[scope, ...relaxed]
+		)
+
+		if (budget && budget.deniedReads > deniedBefore) return null
+
+		const validRows = rows.filter((row) => Number(row.points) > 0)
+
+		const selection = selectDirectionalRelaxedCandidates(
+			variant,
+			validRows.map((row) => row.street),
+			{ allowMultiHouseConfirm: false }
+		)
+
+		if (selection.kind === "single") {
+			const matchedRow = validRows.find((row) => row.street === selection.street)
+
+			if (matchedRow) {
+				return toStreetHitRow(matchedRow, level, selection.street, "directional-relaxed")
+			}
+		}
+	}
+
+	return null
+}
+
+async function findSingleBareCoreStreet(
+	runner: AddressStatementRunner,
+	options: {
+		streetTable: "street_postcode" | "street_locality"
+		aliasTable: "street_alias_postcode" | "street_alias_locality"
+		coreTable: "street_core_postcode" | "street_core_locality"
+		skelTable: "street_skel_postcode" | "street_skel_locality"
+		level: "postcode" | "locality"
+		scope: string
+		canon: CanonicalStreetKey
+		surfaceLocale: StreetLocale
+		tables: ReadonlySet<string>
+		getAliasColumns: () => Promise<ReadonlyMap<string, AliasLifecycleColumns>>
+	}
+): Promise<
+	{ status: "hit"; hit: AddressStreetHit } | { status: "ambiguous" } | { status: "truncated" } | { status: "miss" }
+> {
+	const { streetTable, aliasTable, coreTable, skelTable, level, scope, canon, surfaceLocale, tables, getAliasColumns } =
+		options
+
+	const budget = runner.budget ?? null
+	const deniedBefore = budget?.deniedReads ?? 0
+
+	const scopeTarget: AliasScopeTarget = {
+		level,
+		keyTable: level === "postcode" ? "key_postcode" : "key_locality",
+		aliasTable,
+		coreTable,
+		skelTable,
+		streetTable,
+		value: scope,
+	}
+
+	const allowEdgeDirStrip = streetKeyRulesOf(surfaceLocale).canonicalMorphology === "trailing-english"
+	let scopeRows: FuzzyStreetAliasRow[]
+	let rowLimit: number
+
+	if (tables.has(coreTable)) {
+		const loaded = await loadBareCoreRowsFromCoreTable(
+			runner,
+			scopeTarget,
+			canon.core,
+			allowEdgeDirStrip,
+			getAliasColumns
+		)
+
+		if (loaded.truncated || (budget && budget.deniedReads > deniedBefore)) return { status: "truncated" }
+
+		scopeRows = loaded.rows
+		rowLimit = PIGEONHOLE_RANGE_ROW_CAP
+	} else {
+		const loaded = await loadBoundedScopeRows(runner, scopeTarget, tables, getAliasColumns, surfaceLocale)
+
+		if (budget && budget.deniedReads > deniedBefore) return { status: "truncated" }
+
+		if (!loaded || loaded.length > FUZZY_SCOPE_ROW_LIMIT) {
+			return { status: "miss" }
+		}
+
+		scopeRows = loaded
+		rowLimit = FUZZY_SCOPE_ROW_LIMIT
+	}
+
+	const bareCore = findBareCoreStreets(canon, scopeRows, {
+		allowEdgeDirectionalStrip: allowEdgeDirStrip,
+		rowLimit,
+	})
+
+	if (bareCore.exact.length > 1) return { status: "ambiguous" }
+
+	const candidate =
+		bareCore.exact.length === 1
+			? bareCore.exact[0]!
+			: bareCore.directionalRelaxed.length === 1
+				? bareCore.directionalRelaxed[0]!
+				: null
+
+	if (!candidate) {
+		return bareCore.directionalRelaxed.length > 1 ? { status: "ambiguous" } : { status: "miss" }
+	}
+
+	const [row] = await runner.query<StreetAggregateRow>(
+		`SELECT lat, lon, min_lat, max_lat, min_lon, max_lon, points FROM ${streetTable} WHERE scope = ? AND street = ? LIMIT 1`,
+		[scope, candidate]
+	)
+
+	if (budget && budget.deniedReads > deniedBefore) return { status: "truncated" }
+
+	if (!row || Number(row.points) <= 0) return { status: "miss" }
+
+	const matchedRows = scopeRows.filter((entry) => entry.street_norm === candidate)
+	const chosenAliasRow = orderActiveAliasesFirst(matchedRows)[0]
+
+	const lifecycle = chosenAliasRow
+		? aliasLifecycleMetadata({
+				street: candidate,
+				status: chosenAliasRow.status,
+				superseded_by: chosenAliasRow.superseded_by,
+			})
+		: {}
+
+	return {
+		status: "hit",
+		hit: { ...toStreetHitRow(row, level, candidate, "bare-core"), ...lifecycle },
+	}
 }
 
 const SELECT_STREET = (table: "street_postcode" | "street_locality" | "street_place") =>
@@ -128,7 +306,7 @@ async function findStreetInTable(
 
 			if (bareCoreOutcome.status === "hit") return bareCoreOutcome.hit
 
-			if (bareCoreOutcome.status === "ambiguous") return null
+			if (bareCoreOutcome.status === "ambiguous" || bareCoreOutcome.status === "truncated") return null
 		}
 	}
 

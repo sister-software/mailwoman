@@ -3,7 +3,7 @@
 
 import type { AddressTree } from "@mailwoman/core/decoder"
 import { runStage } from "@mailwoman/core/pipeline"
-import type { AddressPointLookup, ResolveOpts, Resolver } from "@mailwoman/core/resolver"
+import { type AddressPointLookup, type ResolveOpts, type Resolver, WorkBudgetTracker } from "@mailwoman/core/resolver"
 import { describe, expect, it } from "vitest"
 
 import { rooftopResolveStage } from "#geocode/stages"
@@ -450,5 +450,226 @@ describe("rooftopResolveStage whole-country regionDatabases fallback", () => {
 		})
 
 		expect(seenLookups).toEqual([keyedFR])
+	})
+
+	it("probes cross-border postcode corroboration in exactOnly mode and refuses hard country scope when truncated", async () => {
+		const recordedQueries: Array<{ country: string; exactOnly?: boolean; fallbackPassOwned?: boolean }> = []
+
+		const makeCountryLookup = (country: string, hasMatch: boolean): AddressPointLookup => ({
+			find: (query) => {
+				recordedQueries.push({
+					country,
+					exactOnly: query.exactOnly,
+					fallbackPassOwned: query.fallbackPassOwned,
+				})
+
+				if (query.budget && !query.budget.allowQuery()) return null
+
+				if (!hasMatch) return null
+
+				return {
+					lat: 48.8566,
+					lon: 2.3522,
+					source: `national:${country}`,
+					release: "2026-12-23",
+					localityNorm: "test",
+					postcode: "20095",
+					matchedStreet: "hauptstrasse",
+					streetMatch: "written",
+					matchedNumber: "1",
+					numberMatch: "written",
+				}
+			},
+		})
+
+		const tree: AddressTree = {
+			raw: "Hauptstrasse 1, 20095 UnknownTown",
+			roots: [
+				{ tag: "street", value: "Hauptstrasse", start: 0, end: 12, confidence: 1, children: [] },
+				{ tag: "house_number", value: "1", start: 13, end: 14, confidence: 1, children: [] },
+				{ tag: "postcode", value: "20095", start: 16, end: 21, confidence: 1, children: [] },
+				{ tag: "locality", value: "UnknownTown", start: 22, end: 33, confidence: 1, children: [] },
+			],
+		}
+
+		const resolver: Resolver = {
+			artifactCoverage: null,
+			resolveTree: async (inputTree) => ({
+				...inputTree,
+				roots: inputTree.roots.map((node) =>
+					node.tag === "locality" ? { ...node, lat: 40, lon: -74, metadata: { resolver_country: "US" } } : node
+				),
+			}),
+		}
+
+		// Two 5-digit postcode countries installed (DE matches, FR misses).
+		// With maxQueries: 1, DE matches on query 1 and FR cannot be verified because budget is spent.
+		// The stage must refuse setting opts.hardCountry from the incomplete loop.
+		const truncatedBudget = new WorkBudgetTracker({
+			maxQueries: 1,
+			maxRowsScanned: 1000,
+			maxRangeFetches: 16,
+			maxFallbackPasses: 4,
+		})
+
+		const truncatedOpts: ResolveOpts = {}
+
+		const truncatedStage = rooftopResolveStage({
+			resolver,
+			opts: truncatedOpts,
+			preResolveCountry: "us",
+			regionSubdivision: null,
+			regionAddressPoints: null,
+			nationalDatabases: (slug) => {
+				if (slug === "de") return { addressPoints: makeCountryLookup("de", true) }
+
+				if (slug === "fr") return { addressPoints: makeCountryLookup("fr", false) }
+
+				return {}
+			},
+			streetHints: [],
+			budget: truncatedBudget,
+		})
+
+		await runStage(truncatedStage, tree, {
+			timing: {},
+			faults: [],
+			trace: null,
+			detail: false,
+			signal: new AbortController().signal,
+		})
+
+		expect(truncatedOpts.hardCountry).toBeUndefined()
+		expect(truncatedOpts.defaultCountry).toBeUndefined()
+		expect(truncatedBudget.snapshot().budgetTruncated).toBe(true)
+		expect(truncatedBudget.snapshot().firstDeniedOperation).toBe("query")
+		expect(recordedQueries.length).toBeGreaterThanOrEqual(1)
+		expect(recordedQueries.every((entry) => entry.exactOnly === true && entry.fallbackPassOwned === true)).toBe(true)
+
+		// With sufficient query budget, both countries are checked in exactOnly mode and DE is uniquely corroborated.
+		recordedQueries.length = 0
+
+		const fullBudget = new WorkBudgetTracker({
+			maxQueries: 8,
+			maxRowsScanned: 1000,
+			maxRangeFetches: 16,
+			maxFallbackPasses: 4,
+		})
+
+		const fullOpts: ResolveOpts = {}
+
+		const fullStage = rooftopResolveStage({
+			resolver,
+			opts: fullOpts,
+			preResolveCountry: "us",
+			regionSubdivision: null,
+			regionAddressPoints: null,
+			nationalDatabases: (slug) => {
+				if (slug === "de") return { addressPoints: makeCountryLookup("de", true) }
+
+				if (slug === "fr") return { addressPoints: makeCountryLookup("fr", false) }
+
+				return {}
+			},
+			streetHints: [],
+			budget: fullBudget,
+		})
+
+		await runStage(fullStage, tree, {
+			timing: {},
+			faults: [],
+			trace: null,
+			detail: false,
+			signal: new AbortController().signal,
+		})
+
+		expect(fullOpts.hardCountry).toBe("DE")
+		expect(fullBudget.snapshot().budgetTruncated).toBe(false)
+		expect(fullBudget.snapshot().fallbackPasses).toBe(1)
+		expect(recordedQueries.map((entry) => entry.country).toSorted()).toEqual(["de", "fr"])
+		expect(recordedQueries.every((entry) => entry.exactOnly === true && entry.fallbackPassOwned === true)).toBe(true)
+	})
+
+	it("refuses hard country scope when cross-border locality corroboration stops early on budget exhaustion", async () => {
+		const tree: AddressTree = {
+			raw: "10 High St, Springfield",
+			roots: [
+				{ tag: "house_number", value: "10", start: 0, end: 2, confidence: 1, children: [] },
+				{ tag: "street", value: "High St", start: 3, end: 10, confidence: 1, children: [] },
+				{ tag: "locality", value: "Springfield", start: 12, end: 23, confidence: 1, children: [] },
+			],
+		}
+
+		const resolver: Resolver = {
+			artifactCoverage: null,
+			countriesForName: () => ["GB", "IE"],
+			resolveTree: async (inputTree) => ({
+				...inputTree,
+				roots: inputTree.roots.map((node) =>
+					node.tag === "locality" ? { ...node, lat: 40, lon: -74, metadata: { resolver_country: "US" } } : node
+				),
+			}),
+		}
+
+		const makeLookup = (hasMatch: boolean): AddressPointLookup => ({
+			find: (query) => {
+				expect(query.fallbackPassOwned).toBe(true)
+
+				if (query.budget && !query.budget.allowQuery()) return null
+
+				if (!hasMatch) return null
+
+				return {
+					lat: 51.5,
+					lon: -0.1,
+					source: "national",
+					release: "2026-12-23",
+					localityNorm: "springfield",
+					postcode: null,
+					matchedStreet: "high st",
+					streetMatch: "written",
+					matchedNumber: "10",
+					numberMatch: "written",
+				}
+			},
+		})
+
+		const tightBudget = new WorkBudgetTracker({
+			maxQueries: 1,
+			maxRowsScanned: 1000,
+			maxRangeFetches: 16,
+			maxFallbackPasses: 4,
+		})
+
+		const opts: ResolveOpts = {}
+
+		const stage = rooftopResolveStage({
+			resolver,
+			opts,
+			preResolveCountry: "us",
+			regionSubdivision: null,
+			regionAddressPoints: null,
+			nationalDatabases: (slug) => {
+				if (slug === "gb") return { addressPoints: makeLookup(true) }
+
+				if (slug === "ie") return { addressPoints: makeLookup(false) }
+
+				return {}
+			},
+			streetHints: [],
+			budget: tightBudget,
+		})
+
+		await runStage(stage, tree, {
+			timing: {},
+			faults: [],
+			trace: null,
+			detail: false,
+			signal: new AbortController().signal,
+		})
+
+		expect(opts.hardCountry).toBeUndefined()
+		expect(tightBudget.snapshot().budgetTruncated).toBe(true)
+		expect(tightBudget.snapshot().firstDeniedOperation).toBe("query")
 	})
 })

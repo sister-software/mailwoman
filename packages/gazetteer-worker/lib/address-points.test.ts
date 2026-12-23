@@ -3,6 +3,7 @@
 
 import { OSM_RELEASE, osmAddressLayerManifestKey, osmAddressLayerObjectKey } from "@mailwoman/browser-runtime/resources"
 import { CORROBORATION_STATUS } from "@mailwoman/core/geocode"
+import { WORK_BUDGET_WORKER_DEFAULT, WorkBudgetTracker } from "@mailwoman/core/resolver"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
 import { env, exports } from "cloudflare:workers"
 import { beforeAll, describe, expect, test } from "vitest"
@@ -372,5 +373,59 @@ describe("GazetteerWorker.findAddressPoint over R2Database", () => {
 				secondary: null,
 			},
 		})
+	})
+
+	test("charges one fallback pass on public-to-OSM fallback without inner lookup double-charging", async () => {
+		const { R2AddressPointReader } = await import("#address-points")
+		const budget = new WorkBudgetTracker(WORK_BUDGET_WORKER_DEFAULT)
+
+		const reader = new R2AddressPointReader(env.PUBLIC_BUCKET, {
+			osmBucket: env.OSM_PLACES_BUCKET,
+			databaseOptions: { budget },
+		})
+
+		// Public register misses Friedrichstrasse 100 in DE.
+		// OSM fallback recovers it in one pass.
+		const hit = await reader.find({
+			country: "DE",
+			street: "Friedrichstraße",
+			number: "100",
+			postcode: "10117",
+			bbox: null,
+			budget,
+		})
+
+		expect(hit).toMatchObject({
+			source: "openstreetmap:de",
+			release: OSM_RELEASE,
+		})
+
+		expect(budget.snapshot().fallbackPasses).toBe(1)
+		expect(budget.snapshot().budgetTruncated).toBe(false)
+		expect(budget.snapshot().firstDeniedOperation).toBeNull()
+
+		// When a caller already owns the fallback pass, public-to-OSM fallback doesn't charge another pass.
+		const sharedBudget = new WorkBudgetTracker({
+			maxQueries: 24,
+			maxRowsScanned: 10_000,
+			maxRangeFetches: 32,
+			maxFallbackPasses: 1,
+		})
+
+		expect(sharedBudget.allowFallbackPass()).toBe(true)
+
+		const sharedHit = await reader.find({
+			country: "DE",
+			street: "Friedrichstraße",
+			number: "100",
+			postcode: "10117",
+			bbox: null,
+			budget: sharedBudget,
+			fallbackPassOwned: true,
+		})
+
+		expect(sharedHit).toMatchObject({ source: "openstreetmap:de" })
+		expect(sharedBudget.snapshot().fallbackPasses).toBe(1)
+		expect(sharedBudget.snapshot().budgetTruncated).toBe(false)
 	})
 })

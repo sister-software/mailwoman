@@ -408,6 +408,9 @@ export async function probePremiseDesignatorNumbersInScope(
 		}
 	}
 
+	const budget = runner.budget ?? null
+	const deniedBefore = budget?.deniedReads ?? 0
+
 	for (let i = 0; i < variants.length; i++) {
 		const street = variants[i]!
 
@@ -416,10 +419,14 @@ export async function probePremiseDesignatorNumbersInScope(
 		const streetMatch: StreetMatchKind = i === 0 ? "written" : "respelled"
 
 		for (const scope of scopes) {
+			if (budget?.stopIfReadIncomplete(deniedBefore)) return null
+
 			const rows = await runner.query<PrefixedKeyRow>(
 				`SELECT number, ${cols} FROM ${scope.keyTable} WHERE scope = ? AND street = ? AND number IN (${placeholders}) LIMIT ${rowLimit}`,
 				[scope.value, street, ...candidates]
 			)
+
+			if (budget && budget.deniedReads > deniedBefore) return null
 
 			if (rows.length) {
 				return pickUnique(rows, scope.level, scope.value, street, streetMatch)
@@ -428,10 +435,14 @@ export async function probePremiseDesignatorNumbersInScope(
 
 		if (placeIDs.length && tables.has("key_place")) {
 			for (const wofID of placeIDs) {
+				if (budget?.stopIfReadIncomplete(deniedBefore)) return null
+
 				const rows = await runner.query<PrefixedKeyRow>(
 					`SELECT number, ${cols} FROM key_place WHERE wof_id = ? AND street = ? AND number IN (${placeholders}) LIMIT ${rowLimit}`,
 					[wofID, street, ...candidates]
 				)
+
+				if (budget && budget.deniedReads > deniedBefore) return null
 
 				if (rows.length) {
 					return pickUnique(rows, "place", String(wofID), street, streetMatch)
@@ -455,7 +466,7 @@ export async function probeCorroboratedEdit1Postcode(
 	numberForms: ReadonlyArray<{ number: string; match: AddressKeyAnswer["numberMatch"] }>,
 	cap: number,
 	hasDisputedColumn = false
-): Promise<{ status: "hit"; answer: AddressKeyAnswer } | { status: "ambiguous" | "miss" }> {
+): Promise<{ status: "hit"; answer: AddressKeyAnswer } | { status: "ambiguous" | "truncated" | "miss" }> {
 	const candidates = postcodeEdit1Candidates(country, rawPostcode)
 
 	if (!candidates.length) return { status: "miss" }
@@ -464,6 +475,8 @@ export async function probeCorroboratedEdit1Postcode(
 
 	if (!exactNumberForms.length) return { status: "miss" }
 
+	const budget = runner.budget ?? null
+	const deniedBefore = budget?.deniedReads ?? 0
 	const placeholders = candidates.map(() => "?").join(", ")
 	const matchedScopes = new Set<string>()
 
@@ -477,10 +490,14 @@ export async function probeCorroboratedEdit1Postcode(
 
 	for (const { street, streetMatch } of variants) {
 		for (const form of exactNumberForms) {
+			if (budget?.stopIfReadIncomplete(deniedBefore)) return { status: "truncated" }
+
 			const rows = await runner.query<{ scope: string }>(
 				`SELECT DISTINCT scope FROM key_postcode WHERE scope IN (${placeholders}) AND street = ? AND number = ? LIMIT 2`,
 				[...candidates, street, form.number]
 			)
+
+			if (budget && budget.deniedReads > deniedBefore) return { status: "truncated" }
 
 			for (const row of rows) {
 				const scope = String(row.scope)
@@ -500,12 +517,16 @@ export async function probeCorroboratedEdit1Postcode(
 
 	if (matchedScopes.size !== 1 || !firstMatch) return { status: "miss" }
 
+	if (budget?.stopIfReadIncomplete(deniedBefore)) return { status: "truncated" }
+
 	const cols = keyRowSelectColumns(hasDisputedColumn)
 
 	const rows = await runner.query<KeyRow>(
 		`SELECT ${cols} FROM key_postcode WHERE scope = ? AND street = ? AND number = ? LIMIT ${cap}`,
 		[firstMatch.scope, firstMatch.street, firstMatch.number]
 	)
+
+	if (budget && budget.deniedReads > deniedBefore) return { status: "truncated" }
 
 	if (!rows.length) return { status: "miss" }
 

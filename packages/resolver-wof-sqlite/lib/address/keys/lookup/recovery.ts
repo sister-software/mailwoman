@@ -8,11 +8,11 @@
 
 import { isEligibleSkeleton, streetSkeleton } from "@mailwoman/codex/names/skeleton"
 import { AbbreviationToDirectional } from "@mailwoman/codex/us"
-import type { StreetMatchKind } from "@mailwoman/core/resolver"
+import type { StreetMatchKind, WorkBudgetTracker } from "@mailwoman/core/resolver"
 import { oneEditDistance } from "@mailwoman/match/comparators"
 import { keyboardLayoutForLocale, rankByWeightedEdit } from "@mailwoman/match/weighted-edit"
 
-import type { AddressKeyAnswer, AddressKeyLevel, AddressStatementRunner, AddressStreetHit } from "#address/keys/lookup"
+import type { AddressKeyAnswer, AddressKeyLevel, AddressStatementRunner } from "#address/keys/lookup"
 import {
 	type AliasLifecycleColumns,
 	aliasLifecycleMetadata,
@@ -39,7 +39,6 @@ import {
 	directionalRelaxedKeys,
 	splitStreetEdgeDirectionals,
 	type StreetKey,
-	streetKeyRulesOf,
 	type StreetLocale,
 } from "#labels/street/normalize"
 
@@ -66,10 +65,6 @@ export interface StreetAggregateRow {
 	min_lon: number
 	max_lon: number
 	points: number
-}
-
-interface NamedStreetAggregateRow extends StreetAggregateRow {
-	street: string
 }
 
 interface StreetAliasRow {
@@ -147,26 +142,6 @@ const PARENTHETICAL_ALIAS_LIMIT = 16
 const CORE_DIRECTIONALS: readonly string[] = [
 	...new Set([...AbbreviationToDirectional.values()].map((name) => name.toLowerCase().replaceAll(" ", ""))),
 ]
-
-function toStreetHitRow(
-	row: StreetAggregateRow,
-	level: "postcode" | "locality",
-	matchedStreet: string,
-	streetMatch: StreetMatchKind
-): AddressStreetHit {
-	return {
-		lat: Number(row.lat),
-		lon: Number(row.lon),
-		minLat: Number(row.min_lat),
-		maxLat: Number(row.max_lat),
-		minLon: Number(row.min_lon),
-		maxLon: Number(row.max_lon),
-		points: Number(row.points),
-		level,
-		matchedStreet,
-		streetMatch,
-	}
-}
 
 function dedupeAliasRows(rows: readonly FuzzyStreetAliasRow[]): FuzzyStreetAliasRow[] {
 	const seen = new Set<string>()
@@ -376,6 +351,8 @@ export async function probePigeonholeEdit1InScope(
 
 	if (!bounds) return { status: "miss" }
 
+	const budget = runner.budget ?? null
+	const deniedBefore = budget?.deniedReads ?? 0
 	const aliasColumns = await getAliasColumns()
 	const selectCols = aliasSelectList("street_canon, street AS street_norm", aliasColumns.get(scope.coreTable))
 
@@ -390,7 +367,9 @@ export async function probePigeonholeEdit1InScope(
 		rowCap
 	)
 
-	if (forward.truncated) return { status: "truncated" }
+	if (forward.truncated || (budget && budget.deniedReads > deniedBefore)) return { status: "truncated" }
+
+	if (budget?.stopIfSpent()) return { status: "truncated" }
 
 	const reverse = await queryCorePrefixRange(
 		runner,
@@ -403,7 +382,7 @@ export async function probePigeonholeEdit1InScope(
 		rowCap
 	)
 
-	if (reverse.truncated) return { status: "truncated" }
+	if (reverse.truncated || (budget && budget.deniedReads > deniedBefore)) return { status: "truncated" }
 
 	const merged = dedupeAliasRows([...forward.rows, ...reverse.rows])
 	const qCore = canon.core
@@ -421,7 +400,18 @@ export async function probePigeonholeEdit1InScope(
 
 	const rankedCandidates = rankUniqueCandidateStreets(qCore, edit1Rows, surfaceLocale)
 
-	return confirmUniqueCandidateInScope(scope, rankedCandidates, edit1Rows, number, cap, "fuzzy-edit1", probeNumberForms)
+	return confirmUniqueCandidateInScope(
+		scope,
+		rankedCandidates,
+		edit1Rows,
+		number,
+		cap,
+		"fuzzy-edit1",
+		probeNumberForms,
+		{
+			budget,
+		}
+	)
 }
 
 /**
@@ -449,6 +439,8 @@ export async function probeStreetSkelInScope(
 
 	if (!isEligibleSkeleton(skel)) return { status: "miss" }
 
+	const budget = runner.budget ?? null
+	const deniedBefore = budget?.deniedReads ?? 0
 	const aliasColumns = await getAliasColumns()
 	const selectCols = aliasSelectList("street_canon, street AS street_norm", aliasColumns.get(scope.skelTable))
 
@@ -457,7 +449,7 @@ export async function probeStreetSkelInScope(
 		[scope.value, skel]
 	)
 
-	if (rows.length > rowCap) return { status: "truncated" }
+	if (rows.length > rowCap || (budget && budget.deniedReads > deniedBefore)) return { status: "truncated" }
 
 	const qClass = canon.thoroughfareClass
 
@@ -473,7 +465,18 @@ export async function probeStreetSkelInScope(
 
 	const rankedCandidates = rankUniqueCandidateStreets(canon.core, eligible, surfaceLocale)
 
-	return confirmUniqueCandidateInScope(scope, rankedCandidates, eligible, number, cap, "fuzzy-edit1", probeNumberForms)
+	return confirmUniqueCandidateInScope(
+		scope,
+		rankedCandidates,
+		eligible,
+		number,
+		cap,
+		"fuzzy-edit1",
+		probeNumberForms,
+		{
+			budget,
+		}
+	)
 }
 
 /**
@@ -481,7 +484,7 @@ export async function probeStreetSkelInScope(
  *
  * Sets `truncated: true` when the query exceeds `rowCap`.
  */
-async function loadBareCoreRowsFromCoreTable(
+export async function loadBareCoreRowsFromCoreTable(
 	runner: AddressStatementRunner,
 	scope: AliasScopeTarget,
 	qCore: string,
@@ -540,6 +543,8 @@ export async function probeBareCoreInScope(
 		rowCap = PIGEONHOLE_RANGE_ROW_CAP,
 	} = options
 
+	const budget = runner.budget ?? null
+	const deniedBefore = budget?.deniedReads ?? 0
 	let scopeRows: FuzzyStreetAliasRow[]
 	let rowLimit: number
 
@@ -553,12 +558,14 @@ export async function probeBareCoreInScope(
 			rowCap
 		)
 
-		if (loaded.truncated) return { status: "truncated" }
+		if (loaded.truncated || (budget && budget.deniedReads > deniedBefore)) return { status: "truncated" }
 
 		scopeRows = loaded.rows
 		rowLimit = rowCap
 	} else {
 		const loaded = await loadLegacyScopeRows(scope)
+
+		if (budget && budget.deniedReads > deniedBefore) return { status: "truncated" }
 
 		if (!loaded) return { status: "miss" }
 
@@ -581,7 +588,8 @@ export async function probeBareCoreInScope(
 			number,
 			cap,
 			"bare-core",
-			probeNumberForms
+			probeNumberForms,
+			{ budget }
 		)
 
 		if (exactResult.status !== "miss") return exactResult
@@ -600,7 +608,8 @@ export async function probeBareCoreInScope(
 			number,
 			cap,
 			"bare-core",
-			probeNumberForms
+			probeNumberForms,
+			{ budget }
 		)
 	}
 
@@ -618,16 +627,18 @@ async function findPresentDirectionalStreetsViaCore(
 	relaxed: readonly StreetKey[],
 	surfaceLocale: StreetLocale,
 	rowCap = PIGEONHOLE_RANGE_ROW_CAP
-): Promise<string[] | null> {
+): Promise<{ status: "ok"; streets: string[] } | { status: "truncated" } | { status: "unavailable" }> {
 	const canon = canonicalStreetKey(variant, surfaceLocale)
 
-	if (!canon.core) return null
+	if (!canon.core) return { status: "unavailable" }
 
 	const qSplit = splitStreetEdgeDirectionals(canon.core)
 	const coreBase = qSplit.base
 
-	if (!coreBase) return null
+	if (!coreBase) return { status: "unavailable" }
 
+	const budget = runner.budget ?? null
+	const deniedBefore = budget?.deniedReads ?? 0
 	const relaxedSet = new Set<string>(relaxed)
 	const found = new Set<string>()
 
@@ -645,13 +656,17 @@ async function findPresentDirectionalStreetsViaCore(
 					[scope.value, coreBase]
 				)
 
-	if (forwardRows.length > rowCap) return null
+	if (budget && budget.deniedReads > deniedBefore) return { status: "truncated" }
+
+	if (forwardRows.length > rowCap) return { status: "unavailable" }
 
 	for (const row of forwardRows) {
 		if (relaxedSet.has(row.street)) {
 			found.add(row.street)
 		}
 	}
+
+	if (budget?.stopIfSpent()) return { status: "truncated" }
 
 	// Reverse range covers all leading directionals (`north coreBase` -> `rev(coreBase) htron`).
 	const revPrefix = `${reverseCodePoints(coreBase)} `
@@ -668,7 +683,9 @@ async function findPresentDirectionalStreetsViaCore(
 					[scope.value, revPrefix]
 				)
 
-	if (revRows.length > rowCap) return null
+	if (budget && budget.deniedReads > deniedBefore) return { status: "truncated" }
+
+	if (revRows.length > rowCap) return { status: "unavailable" }
 
 	for (const row of revRows) {
 		if (relaxedSet.has(row.street)) {
@@ -676,7 +693,7 @@ async function findPresentDirectionalStreetsViaCore(
 		}
 	}
 
-	return [...found]
+	return { status: "ok", streets: [...found] }
 }
 
 /**
@@ -693,6 +710,9 @@ export async function probeDirectionalRelaxedInScopes(
 	cap: number,
 	probeNumberForms: ProbeScopedNumberForms
 ): Promise<ScopedRecoveryOutcome> {
+	const budget = runner.budget ?? null
+	const deniedBefore = budget?.deniedReads ?? 0
+
 	for (const scope of scopes) {
 		const hasCore = tables.has(scope.coreTable)
 		const hasStreet = tables.has(scope.streetTable)
@@ -702,6 +722,8 @@ export async function probeDirectionalRelaxedInScopes(
 		const allowMultiHouseConfirm = scope.level === "postcode"
 
 		for (const variant of variants) {
+			if (budget?.stopIfReadIncomplete(deniedBefore)) return { status: "truncated" }
+
 			const relaxed = directionalRelaxedKeys(variant as StreetKey)
 
 			if (!relaxed.length) continue
@@ -709,7 +731,13 @@ export async function probeDirectionalRelaxedInScopes(
 			let presentStreets: string[] | null = null
 
 			if (hasCore) {
-				presentStreets = await findPresentDirectionalStreetsViaCore(runner, scope, variant, relaxed, surfaceLocale)
+				const coreResult = await findPresentDirectionalStreetsViaCore(runner, scope, variant, relaxed, surfaceLocale)
+
+				if (coreResult.status === "truncated") return { status: "truncated" }
+
+				if (coreResult.status === "ok") {
+					presentStreets = coreResult.streets
+				}
 			}
 
 			if (presentStreets === null) {
@@ -722,6 +750,8 @@ export async function probeDirectionalRelaxedInScopes(
 					[scope.value, ...relaxed]
 				)
 
+				if (budget && budget.deniedReads > deniedBefore) return { status: "truncated" }
+
 				presentStreets = rows.map((row) => row.street)
 			}
 
@@ -730,6 +760,8 @@ export async function probeDirectionalRelaxedInScopes(
 			if (selection.kind === "single") {
 				const hit = await probeNumberForms(scope.keyTable, scope.level, scope.value, selection.street, number, cap)
 
+				if (budget && budget.deniedReads > deniedBefore) return { status: "truncated" }
+
 				if (hit) {
 					return {
 						status: "hit",
@@ -737,28 +769,18 @@ export async function probeDirectionalRelaxedInScopes(
 					}
 				}
 			} else if (selection.kind === "confirm-postcode") {
-				let unique: (Omit<AddressKeyAnswer, "matchedStreet" | "streetMatch"> & { matchedStreet: string }) | null = null
+				const confirmed = await confirmUniqueCandidateInScope(
+					scope,
+					selection.streets,
+					[],
+					number,
+					cap,
+					"directional-relaxed",
+					probeNumberForms,
+					{ budget }
+				)
 
-				let confirmedCount = 0
-
-				for (const candidate of selection.streets) {
-					const hit = await probeNumberForms(scope.keyTable, scope.level, scope.value, candidate, number, cap)
-
-					if (!hit) continue
-
-					confirmedCount++
-
-					if (confirmedCount > 1) return { status: "ambiguous" }
-
-					unique = { ...hit, matchedStreet: candidate }
-				}
-
-				if (confirmedCount === 1 && unique) {
-					return {
-						status: "hit",
-						answer: { ...unique, streetMatch: "directional-relaxed" },
-					}
-				}
+				if (confirmed.status !== "miss") return confirmed
 			}
 		}
 	}
@@ -767,9 +789,10 @@ export async function probeDirectionalRelaxedInScopes(
 }
 
 /**
- * Confirms the query house number across every candidate street in one scope
- * and returns the sole hit when `confirmedCount === 1`, `"ambiguous"` when more
- * than one street confirms, or `"miss"` when none confirm.
+ * Confirms the query house number across every candidate street in one scope.
+ *
+ * Returns the sole hit when one street confirms, `"ambiguous"` when several confirm,
+ * `"truncated"` when the budget stops any candidate read, or `"miss"` when none confirm.
  */
 export async function confirmUniqueCandidateInScope(
 	scope: AliasScopeTarget,
@@ -779,14 +802,24 @@ export async function confirmUniqueCandidateInScope(
 	cap: number,
 	streetMatch: StreetMatchKind,
 	probeNumberForms: ProbeScopedNumberForms,
-	rowFilter?: (row: FuzzyStreetAliasRow) => boolean
+	options?: {
+		rowFilter?: (row: FuzzyStreetAliasRow) => boolean
+		budget?: WorkBudgetTracker | null
+	}
 ): Promise<ScopedRecoveryOutcome> {
 	let unique: (Omit<AddressKeyAnswer, "matchedStreet" | "streetMatch"> & { matchedStreet: string }) | null = null
 
 	let confirmedCount = 0
+	const budget = options?.budget ?? null
+	const rowFilter = options?.rowFilter
+	const deniedBefore = budget?.deniedReads ?? 0
 
 	for (const candidate of candidates) {
+		if (budget?.stopIfReadIncomplete(deniedBefore)) return { status: "truncated" }
+
 		const hit = await probeNumberForms(scope.keyTable, scope.level, scope.value, candidate, number, cap)
+
+		if (budget && budget.deniedReads > deniedBefore) return { status: "truncated" }
 
 		if (!hit) continue
 
@@ -808,157 +841,11 @@ export async function confirmUniqueCandidateInScope(
 		unique = { ...hit, matchedStreet: candidate, ...lifecycle }
 	}
 
+	if (budget && budget.deniedReads > deniedBefore) return { status: "truncated" }
+
 	if (confirmedCount === 1 && unique) {
 		return { status: "hit", answer: { ...unique, streetMatch } }
 	}
 
 	return { status: "miss" }
-}
-
-/**
- * Finds the unique directional-relaxed street aggregate row in one scope for `findStreet()`.
- */
-export async function findSingleDirectionalStreet(
-	runner: AddressStatementRunner,
-	streetTable: "street_postcode" | "street_locality",
-	level: "postcode" | "locality",
-	scope: string,
-	variants: readonly string[]
-): Promise<AddressStreetHit | null> {
-	for (const variant of variants) {
-		const relaxed = directionalRelaxedKeys(variant as StreetKey)
-
-		if (!relaxed.length) continue
-
-		const placeholders = relaxed.map(() => "?").join(", ")
-
-		const rows = await runner.query<NamedStreetAggregateRow>(
-			`SELECT street, lat, lon, min_lat, max_lat, min_lon, max_lon, points FROM ${streetTable} WHERE scope = ? AND street IN (${placeholders})`,
-			[scope, ...relaxed]
-		)
-
-		const validRows = rows.filter((row) => Number(row.points) > 0)
-
-		const selection = selectDirectionalRelaxedCandidates(
-			variant,
-			validRows.map((row) => row.street),
-			{ allowMultiHouseConfirm: false }
-		)
-
-		if (selection.kind === "single") {
-			const matchedRow = validRows.find((row) => row.street === selection.street)
-
-			if (matchedRow) {
-				return toStreetHitRow(matchedRow, level, selection.street, "directional-relaxed")
-			}
-		}
-	}
-
-	return null
-}
-
-export interface SingleBareCoreStreetOptions {
-	streetTable: "street_postcode" | "street_locality"
-	aliasTable: "street_alias_postcode" | "street_alias_locality"
-	coreTable: "street_core_postcode" | "street_core_locality"
-	skelTable: "street_skel_postcode" | "street_skel_locality"
-	level: "postcode" | "locality"
-	scope: string
-	canon: CanonicalStreetKey
-	surfaceLocale: StreetLocale
-	tables: ReadonlySet<string>
-	getAliasColumns: () => Promise<ReadonlyMap<string, AliasLifecycleColumns>>
-}
-
-/**
- * Finds the unique bare-core street aggregate row in one scope for `findStreet()`.
- *
- * Uses `street_core_*` when present and falls back to the legacy bounded scope scan otherwise.
- * Abstains whenever the scan hits its row cap or more than one street matches.
- */
-export async function findSingleBareCoreStreet(
-	runner: AddressStatementRunner,
-	options: SingleBareCoreStreetOptions
-): Promise<{ status: "hit"; hit: AddressStreetHit } | { status: "ambiguous" } | { status: "miss" }> {
-	const { streetTable, aliasTable, coreTable, skelTable, level, scope, canon, surfaceLocale, tables, getAliasColumns } =
-		options
-
-	const scopeTarget: AliasScopeTarget = {
-		level,
-		keyTable: level === "postcode" ? "key_postcode" : "key_locality",
-		aliasTable,
-		coreTable,
-		skelTable,
-		streetTable,
-		value: scope,
-	}
-
-	const allowEdgeDirStrip = streetKeyRulesOf(surfaceLocale).canonicalMorphology === "trailing-english"
-	let scopeRows: FuzzyStreetAliasRow[]
-	let rowLimit: number
-
-	if (tables.has(coreTable)) {
-		const loaded = await loadBareCoreRowsFromCoreTable(
-			runner,
-			scopeTarget,
-			canon.core,
-			allowEdgeDirStrip,
-			getAliasColumns
-		)
-
-		if (loaded.truncated) return { status: "ambiguous" }
-
-		scopeRows = loaded.rows
-		rowLimit = PIGEONHOLE_RANGE_ROW_CAP
-	} else {
-		const loaded = await loadBoundedScopeRows(runner, scopeTarget, tables, getAliasColumns, surfaceLocale)
-
-		if (!loaded || loaded.length > FUZZY_SCOPE_ROW_LIMIT) {
-			return { status: "miss" }
-		}
-
-		scopeRows = loaded
-		rowLimit = FUZZY_SCOPE_ROW_LIMIT
-	}
-
-	const bareCore = findBareCoreStreets(canon, scopeRows, {
-		allowEdgeDirectionalStrip: allowEdgeDirStrip,
-		rowLimit,
-	})
-
-	if (bareCore.exact.length > 1) return { status: "ambiguous" }
-
-	const candidate =
-		bareCore.exact.length === 1
-			? bareCore.exact[0]!
-			: bareCore.directionalRelaxed.length === 1
-				? bareCore.directionalRelaxed[0]!
-				: null
-
-	if (!candidate) {
-		return bareCore.directionalRelaxed.length > 1 ? { status: "ambiguous" } : { status: "miss" }
-	}
-
-	const [row] = await runner.query<StreetAggregateRow>(
-		`SELECT lat, lon, min_lat, max_lat, min_lon, max_lon, points FROM ${streetTable} WHERE scope = ? AND street = ? LIMIT 1`,
-		[scope, candidate]
-	)
-
-	if (!row || Number(row.points) <= 0) return { status: "miss" }
-
-	const matchedRows = scopeRows.filter((entry) => entry.street_norm === candidate)
-	const chosenAliasRow = orderActiveAliasesFirst(matchedRows)[0]
-
-	const lifecycle = chosenAliasRow
-		? aliasLifecycleMetadata({
-				street: candidate,
-				status: chosenAliasRow.status,
-				superseded_by: chosenAliasRow.superseded_by,
-			})
-		: {}
-
-	return {
-		status: "hit",
-		hit: { ...toStreetHitRow(row, level, candidate, "bare-core"), ...lifecycle },
-	}
 }

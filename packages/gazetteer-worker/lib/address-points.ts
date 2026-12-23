@@ -469,9 +469,17 @@ export class R2AddressPointReader {
 
 			const budget = query.budget ?? this.#databaseOptions.budget
 
-			if (budget && !budget.allowFallbackPass()) return null
+			if (query.fallbackPassOwned) {
+				if (budget?.isSpent()) {
+					budget.markTruncated()
 
-			return this.#findInSource("osm", query)
+					return null
+				}
+			} else if (budget && !budget.allowFallbackPass()) {
+				return null
+			}
+
+			return this.#findInSource("osm", { ...query, fallbackPassOwned: true })
 		}
 
 		const [registerHit, osmHit] = await Promise.all([

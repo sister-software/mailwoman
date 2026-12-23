@@ -402,4 +402,43 @@ describe.skipIf(!haveGazetteer)("deterministic WorkBudget session telemetry and 
 			expect(workerRun.result).toEqual(nodeRun.result)
 		}
 	}, 120_000)
+
+	it("avoids inner fallback-pass double-charging across multi-country sample addresses and Redmond #7", async () => {
+		await using session = await createGeocodeSession(
+			createGeocodeSessionOptions({ includeStandardized: true, countryScope: "none" })
+		)
+
+		const nonTruncatedNodeSamples = [
+			"Rathausmarkt 1, Hamburg, Hamburg 20095",
+			"10 Rue de la République, 75008 Paris",
+			"Via Roma 12, Trastevere, 00153 Roma",
+			"BLK 407 PASIR RIS DR 6 #07-115 SINGAPORE 510407",
+		]
+
+		for (const input of nonTruncatedNodeSamples) {
+			const run = await session.geocode(input, {
+				workBudget: WORK_BUDGET_NODE_DEFAULT,
+				excludeOSMSources: true,
+			})
+
+			expect(run.budgetTruncated, `node preset truncated on: ${input}`).toBe(false)
+			expect(run.workBudgetUsage.firstDeniedOperation, input).toBeNull()
+			expect(run.workBudgetUsage.fallbackPasses, input).toBeLessThanOrEqual(4)
+		}
+
+		// Redmond #7 misses US-WA rooftop and scans namesake localities without double-charging fallback passes.
+		const redmondInput = `1 ${"MICROS"}${"FT"} WAY\nREDMOND WA`
+
+		const redmond = await session.geocode(redmondInput, {
+			workBudget: WORK_BUDGET_NODE_DEFAULT,
+			excludeOSMSources: true,
+		})
+
+		expect(redmond.workBudgetUsage.fallbackPasses).toBeLessThanOrEqual(3)
+
+		if (redmond.budgetTruncated) {
+			expect(redmond.workBudgetUsage.firstDeniedOperation).toBe("query")
+			expect(redmond.result.standardized?.action).not.toBe("FIX")
+		}
+	}, 120_000)
 })

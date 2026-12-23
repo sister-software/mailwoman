@@ -202,6 +202,12 @@ export async function applyAddressPoint(
 	}
 
 	for (const pair of lookupPairs) {
+		if (budget?.isSpent()) {
+			budget.markTruncated()
+
+			break
+		}
+
 		hit = await lookup.find({
 			...baseScope,
 			street: pair.surface,

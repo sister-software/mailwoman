@@ -305,13 +305,15 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 
 		if (!nearbyCandidates.length) return { hits: [], details: new Map() }
 
+		const deniedBeforeScoped = budget?.deniedReads ?? 0
+
 		const hasScoped = await this.#lookup.hasScopedRows({
 			localities,
 			...(placeIDs?.length ? { placeIDs } : {}),
 			...(budget ? { budget } : {}),
 		})
 
-		if (hasScoped) return { hits: [], details: new Map() }
+		if (hasScoped || (budget && budget.deniedReads > deniedBeforeScoped)) return { hits: [], details: new Map() }
 
 		const nearbyScoped = await this.#unscopedRows(nearbyCandidates, includeRecord, budget)
 
@@ -365,6 +367,8 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 	): Promise<readonly AddressKeyHit[] | null> {
 		if (answer.hits.length < effectiveCap) return answer.hits
 
+		const deniedBefore = budget?.deniedReads ?? 0
+
 		const expanded = await this.#lookup.findByExactKey(
 			answer.level,
 			answer.scopeValue ?? null,
@@ -373,6 +377,8 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			NEIGHBOR_SUBURB_EXPAND_CAP + 1,
 			budget
 		)
+
+		if (budget && budget.deniedReads > deniedBefore) return null
 
 		if (expanded.length > NEIGHBOR_SUBURB_EXPAND_CAP) return null
 
@@ -404,6 +410,8 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 
 		if (!detail) return null
 
+		const deniedBefore = budget?.deniedReads ?? 0
+
 		const rows = await this.#queryDetailRows(
 			detail,
 			postcodeHits.map((hit) => hit.addressID),
@@ -411,6 +419,8 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			includeRecord,
 			budget
 		)
+
+		if (budget && budget.deniedReads > deniedBefore) return null
 
 		const locale = streetLocaleForCountry(this.#country)
 
@@ -453,6 +463,10 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 
 		const localityHits = await this.#lookup.findInLocalities(localities, matchedStreet, matchedNumber, rowCap, budget)
 
+		if (budget && budget.deniedReads > deniedBefore) {
+			return { level: AddressKeyLevel.Postcode, hits: postcodeHits, details: reusedDetails }
+		}
+
 		if (!localityHits.length) {
 			return { level: AddressKeyLevel.Postcode, hits: postcodeHits, details: reusedDetails }
 		}
@@ -464,6 +478,10 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			includeRecord,
 			budget
 		)
+
+		if (budget && budget.deniedReads > deniedBefore) {
+			return { level: AddressKeyLevel.Postcode, hits: postcodeHits, details: reusedDetails }
+		}
 
 		const queriedPostcodeKey = addressPostcodeKey(this.#country, queryPostcode)
 		const locRowByID = new Map(locRows.map((row) => [Number(row.address_id), row]))
@@ -518,6 +536,30 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 		return { level: AddressKeyLevel.Postcode, hits: postcodeHits, details: reusedDetails }
 	}
 
+	async #classifyMissedPostcode(
+		statedPostcode: string,
+		chosenPostcode: string | null | undefined,
+		budget?: WorkBudgetTracker
+	): Promise<PostcodeMatchKind | undefined> {
+		const queriedPostcodeKey = addressPostcodeKey(this.#country, statedPostcode)
+		const chosenPostcodeKey = addressPostcodeKey(this.#country, chosenPostcode)
+
+		if (chosenPostcodeKey && queriedPostcodeKey && chosenPostcodeKey !== queriedPostcodeKey) {
+			return "unfollowed"
+		}
+
+		if (!chosenPostcodeKey && queriedPostcodeKey && (await this.#lookup.hasAnyPostcodeRows())) {
+			const deniedBefore = budget?.deniedReads ?? 0
+			const hasPostcode = await this.#lookup.hasPostcodeRows(queriedPostcodeKey, budget)
+
+			if (!hasPostcode && !(budget && budget.deniedReads > deniedBefore)) {
+				return "unfollowed"
+			}
+		}
+
+		return undefined
+	}
+
 	/**
 	 * Runs the keyed lookup and returns every ranked candidate row with the chosen
 	 * row marked, or `null` when no eligible row answers.
@@ -541,6 +583,8 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			...(query.placeIDs?.length ? { placeIDs: query.placeIDs } : {}),
 			subregion: query.subregion ?? null,
 			...(budget ? { budget } : {}),
+			...(query.exactOnly ? { exactOnly: true } : {}),
+			...(query.fallbackPassOwned ? { fallbackPassOwned: true } : {}),
 		})
 
 		if (!answer) return null
@@ -738,19 +782,7 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 		})
 
 		if (statedPostcode && level !== AddressKeyLevel.Postcode && postcodeMatch == null) {
-			const queriedPostcodeKey = addressPostcodeKey(this.#country, statedPostcode)
-			const chosenPostcodeKey = addressPostcodeKey(this.#country, ranked.chosen.postcode)
-
-			if (chosenPostcodeKey && queriedPostcodeKey && chosenPostcodeKey !== queriedPostcodeKey) {
-				postcodeMatch = "unfollowed"
-			} else if (
-				!chosenPostcodeKey &&
-				queriedPostcodeKey &&
-				(await this.#lookup.hasAnyPostcodeRows()) &&
-				!(await this.#lookup.hasPostcodeRows(queriedPostcodeKey, budget))
-			) {
-				postcodeMatch = "unfollowed"
-			}
+			postcodeMatch = await this.#classifyMissedPostcode(statedPostcode, ranked.chosen.postcode, budget)
 		}
 
 		const recoveredPostcode =

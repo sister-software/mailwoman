@@ -50,13 +50,18 @@ export interface SecondaryAddressPointMatch {
 async function probeCommaSecondaryUnitPairs(
 	lookup: AddressPointLookup,
 	lookupPairs: readonly AddressPointLookupPair[],
-	scope: Omit<Parameters<AddressPointLookup["find"]>[0], "street" | "number">
+	scope: Omit<Parameters<AddressPointLookup["find"]>[0], "street" | "number">,
+	admitFallbackPass: () => boolean
 ): Promise<SecondaryAddressPointMatch | null> {
 	for (const pair of lookupPairs) {
+		if (scope.budget?.isSpent()) return null
+
 		const strippedStreet = stripCommaSecondaryUnit(pair.surface)
 		const strippedNumber = stripCommaSecondaryUnit(pair.numberSurface)
 
 		if (!strippedStreet && !strippedNumber) continue
+
+		if (!admitFallbackPass()) return null
 
 		const cleanedUnit = scope.unit ?? strippedNumber?.unit ?? strippedStreet?.unit
 
@@ -65,6 +70,7 @@ async function probeCommaSecondaryUnitPairs(
 			street: strippedStreet?.base ?? pair.surface,
 			number: strippedNumber?.base ?? pair.numberSurface,
 			...(cleanedUnit ? { unit: cleanedUnit } : {}),
+			fallbackPassOwned: true,
 		})
 
 		if (hit) return { pair, hit }
@@ -79,9 +85,12 @@ async function probeKatakanaTranscriptionPairs(
 	scope: Omit<Parameters<AddressPointLookup["find"]>[0], "street" | "number">,
 	localityNode: AddressNode | null,
 	postcode: string | undefined,
-	locality: string | undefined
+	locality: string | undefined,
+	admitFallbackPass: () => boolean
 ): Promise<SecondaryAddressPointMatch | null> {
 	if (!lookup.listStreets || (!postcode && !locality)) return null
+
+	if (!lookupPairs.some((pair) => hasKatakana(pair.surface))) return null
 
 	const searchedWithin = postcode
 		? `postcode:${postcode}`
@@ -108,11 +117,16 @@ async function probeKatakanaTranscriptionPairs(
 		})
 
 		for (const proposed of proposals) {
+			if (scope.budget?.isSpent()) return null
+
+			if (!admitFallbackPass()) return null
+
 			const candidate = await lookup.find({
 				...scope,
 				street: proposed.candidate,
 				number: pair.numberSurface,
 				locality: locality ?? null,
+				fallbackPassOwned: true,
 			})
 
 			if (candidate) return { pair, hit: candidate, transcription: proposed }
@@ -125,6 +139,9 @@ async function probeKatakanaTranscriptionPairs(
 /**
  * Runs comma-unit stripping, adjacent street-tail probing, trimmed locality-tail probing,
  * and narrowed Katakana transcription while honoring any active {@link WorkBudgetTracker}.
+ *
+ * Admits at most one fallback pass on `budget` lazily on the first applicable secondary probe
+ * and shares that ownership across all nested `lookup.find()` calls.
  */
 export async function probeSecondaryAddressPointPairs(
 	roots: AddressNode[],
@@ -137,7 +154,19 @@ export async function probeSecondaryAddressPointPairs(
 
 	if (budget?.isSpent()) return null
 
-	const cleaned = await probeCommaSecondaryUnitPairs(lookup, lookupPairs, baseScope)
+	let fallbackAdmitted = false
+
+	const admitFallbackPass = (): boolean => {
+		if (fallbackAdmitted) return true
+
+		if (budget && !budget.allowFallbackPass()) return false
+
+		fallbackAdmitted = true
+
+		return true
+	}
+
+	const cleaned = await probeCommaSecondaryUnitPairs(lookup, lookupPairs, baseScope, admitFallbackPass)
 
 	if (cleaned) return cleaned
 
@@ -155,6 +184,8 @@ export async function probeSecondaryAddressPointPairs(
 			region: ctx.effectiveRegion,
 			subregion: ctx.effectiveSubregion ?? undefined,
 			...ctx.queryPositionOpts,
+			fallbackPassOwned: true,
+			admitFallbackPass,
 		})
 
 		if (candidate) return { pair, hit: candidate }
@@ -170,6 +201,8 @@ export async function probeSecondaryAddressPointPairs(
 				region: ctx.effectiveRegion,
 				subregion: ctx.effectiveSubregion ?? undefined,
 				...ctx.queryPositionOpts,
+				fallbackPassOwned: true,
+				admitFallbackPass,
 			})
 
 			if (candidate) return { pair, hit: candidate }
@@ -178,5 +211,13 @@ export async function probeSecondaryAddressPointPairs(
 
 	if (budget?.isSpent()) return null
 
-	return probeKatakanaTranscriptionPairs(lookup, lookupPairs, baseScope, ctx.localityNode, ctx.postcode, ctx.locality)
+	return probeKatakanaTranscriptionPairs(
+		lookup,
+		lookupPairs,
+		baseScope,
+		ctx.localityNode,
+		ctx.postcode,
+		ctx.locality,
+		admitFallbackPass
+	)
 }

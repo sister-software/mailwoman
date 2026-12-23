@@ -451,6 +451,17 @@ export interface AddressPointLookup {
 		 * Optional deterministic per-request work budget metering queries, scanned rows, and fallback passes.
 		 */
 		budget?: WorkBudgetTracker
+		/**
+		 * When true, probes only the exact written street key and full house number in scope.
+		 *
+		 * Skips respelled variants, number variants, fuzzy recovery, and coarse region scans.
+		 */
+		exactOnly?: boolean
+		/**
+		 * When true, an enclosing logical retry already admitted a fallback pass on `budget`,
+		 * so nested lookup recovery shares that pass while keeping query, row, and range limits enforced.
+		 */
+		fallbackPassOwned?: boolean
 	}): AddressPointHit | null | Promise<AddressPointHit | null>
 
 	/**

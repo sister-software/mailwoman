@@ -86,6 +86,7 @@ function traceOf(overrides: Partial<GeocodeTrace["parse"]> = {}): GeocodeTrace {
 			fallbackPasses: 0,
 			truncated: false,
 			budgetTruncated: false,
+			firstDeniedOperation: null,
 		},
 	}
 }

@@ -653,3 +653,108 @@ export function buildUnfollowedPostcodeProjection(params: {
 		...(suggestions.length ? { suggestions } : {}),
 	}
 }
+
+/**
+ * Demotes an automatic `FIX` projection to non-mutating `CONFIRM` when a work budget
+ * truncated lookup or recovery reads before candidate uniqueness was established.
+ */
+export function buildIncompleteBudgetProjection(params: {
+	result: GeocodeResult
+	inputDict: ComponentDict
+	stdInput: ReturnType<typeof runStandardization>
+	stdCanonical: ReturnType<typeof runStandardization>
+	finalFormatted: string
+	finalSingleLine: string
+	fallbackLabel: string
+	basis: StandardizationBasis
+	country: string
+	requestedStandard: PostalStandard
+	allowOSMStandardization: boolean
+	sourceTextDisagreement: boolean
+	disputed?: boolean
+	componentMatchGrades?: Partial<Record<ComponentTag, ComponentMatchGrade>>
+	recordSource: StandardizedRecordSource
+	projectionIssues: readonly StandardizedProjectionIssue[]
+	rankerDecision?: StandardizedRankerDecision | null
+}): StandardizedAddressProjection {
+	const {
+		result,
+		inputDict,
+		stdInput,
+		stdCanonical,
+		finalFormatted,
+		finalSingleLine,
+		fallbackLabel,
+		basis,
+		country,
+		requestedStandard,
+		allowOSMStandardization,
+		sourceTextDisagreement,
+		disputed,
+		componentMatchGrades,
+		recordSource,
+		projectionIssues,
+		rankerDecision,
+	} = params
+
+	const unmutatedFormattingChanges: FormattingChange[] = stdInput.changes.map((change) => ({
+		field: change.field,
+		from: change.before,
+		to: change.after,
+		reason: change.reason,
+	}))
+
+	const formattedInputFields = new Set<ComponentTag>(stdInput.changes.map((change) => change.field))
+	const unmutatedProvenance: Partial<Record<ComponentTag, FieldProvenanceKind>> = {}
+
+	for (const tag of Object.keys(stdInput.components) as ComponentTag[]) {
+		unmutatedProvenance[tag] = formattedInputFields.has(tag) ? "formatted" : "input"
+	}
+
+	const unmutatedLines = stdInput.lines.length ? stdInput.lines : fallbackLabel ? [fallbackLabel] : []
+	const unmutatedFormatted = stdInput.formatted.trim() ? stdInput.formatted : fallbackLabel
+	const unmutatedSingleLine = stdInput.singleLine.trim() ? stdInput.singleLine : fallbackLabel
+
+	const budgetIssue: StandardizedProjectionIssue = {
+		code: "incomplete_work_budget",
+		message:
+			"Work budget stopped candidate lookup or recovery before uniqueness was established; automatic FIX was downgraded to CONFIRM.",
+	}
+
+	const suggestions = buildStandardizedSuggestions({
+		result,
+		action: StandardizationAction.Confirm,
+		inputDict,
+		country,
+		requestedStandard,
+		allowOSM: allowOSMStandardization,
+		rankerDecision: rankerDecision ?? null,
+		proposed: {
+			label: finalSingleLine,
+			formatted: finalFormatted,
+			components: stdCanonical.components,
+			basis,
+			reason: "incomplete_work_budget",
+			source: recordSource.source,
+		},
+	})
+
+	return {
+		action: StandardizationAction.Confirm,
+		basis,
+		components: stdInput.components,
+		formatted: unmutatedFormatted,
+		single_line: unmutatedSingleLine,
+		lines: unmutatedLines,
+		standard: stdInput.resolvedStandard,
+		field_provenance: unmutatedProvenance,
+		componentMatchGrades: deriveUnmutatedComponentMatchGrades(stdInput.components, componentMatchGrades),
+		corrections: [],
+		formatting_changes: unmutatedFormattingChanges,
+		issues: [...stdInput.issues, ...projectionIssues, budgetIssue],
+		source_text_disagreement: sourceTextDisagreement,
+		...(disputed ? { disputed: true } : {}),
+		record_source: recordSource,
+		...(suggestions.length ? { suggestions } : {}),
+	}
+}

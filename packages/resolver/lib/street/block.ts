@@ -139,6 +139,10 @@ export async function retryMovedLocalityAddressPoint<Pair extends { surface: str
 	pair: Pair
 	hit: NonNullable<Awaited<ReturnType<AddressPointLookup["find"]>>>
 } | null> {
+	if (!pairs.length) return null
+
+	if (baseScope.budget && !baseScope.budget.allowFallbackPass()) return null
+
 	const originalExtent = movedFrom.bbox ?? extent ?? null
 	const originalNear = { lat: movedFrom.lat, lon: movedFrom.lon }
 	const originalBbox = bboxForLocality(movedFrom.lat, movedFrom.lon, originalExtent, null)
@@ -148,10 +152,17 @@ export async function retryMovedLocalityAddressPoint<Pair extends { surface: str
 		near: originalNear,
 		bbox: originalBbox,
 		...(originalExtent ? { extent: originalExtent } : {}),
+		fallbackPassOwned: true,
 	}
 
 	for (const retryScope of [originalScope, { ...originalScope, postcode: null }]) {
 		for (const pair of pairs) {
+			if (baseScope.budget?.isSpent()) {
+				baseScope.budget.markTruncated()
+
+				return null
+			}
+
 			const candidate = await lookup.find({
 				...retryScope,
 				street: pair.surface,
@@ -214,14 +225,27 @@ export async function retryAncestorLocalityAddressPoint<Pair extends { surface: 
 	hit: NonNullable<Awaited<ReturnType<AddressPointLookup["find"]>>>
 	ancestorLocality: string
 } | null> {
-	for (const name of ancestorLocalityNames(localityNode, ancestorsOf)) {
+	const names = ancestorLocalityNames(localityNode, ancestorsOf)
+
+	if (!names.length || !pairs.length) return null
+
+	if (scope.budget && !scope.budget.allowFallbackPass()) return null
+
+	for (const name of names) {
 		for (const pair of pairs) {
+			if (scope.budget?.isSpent()) {
+				scope.budget.markTruncated()
+
+				return null
+			}
+
 			const candidate = await lookup.find({
 				...scope,
 				street: pair.surface,
 				number: pair.numberSurface,
 				locality: name,
 				extent,
+				fallbackPassOwned: true,
 			})
 
 			if (candidate && latLonBoundsContain(extent, candidate.lat, candidate.lon)) {

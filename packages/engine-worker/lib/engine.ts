@@ -459,6 +459,7 @@ export function createEngineWorkerEngine({
 						...(opts.postalStandard ? { postalStandard: opts.postalStandard } : {}),
 						allowOSMStandardization: Boolean(opts.allowOSMStandardization) && !excludeOSM,
 						...(opts.defaultCountry ? { country: opts.defaultCountry } : {}),
+						...(budget.isTruncated() ? { budgetTruncated: true } : {}),
 					}
 				: undefined
 		)
@@ -474,7 +475,7 @@ export function createEngineWorkerEngine({
 			extracted.corroboration = corroboration
 		}
 
-		return { extracted, resolved }
+		return { extracted, resolved, budget }
 	}
 
 	return {
@@ -529,7 +530,7 @@ export function createEngineWorkerEngine({
 					? buildTreeFromComponents(input.components!, rawInput)
 					: await (await loadPipeline()).parse(rawInput)
 
-			const { extracted, resolved } = await resolveWorkerTree(rawInput, tree, {
+			const { extracted, resolved, budget } = await resolveWorkerTree(rawInput, tree, {
 				defaultCountry: input.country ?? null,
 				includeStandardized: true,
 				postalStandard: init.postalStandard,
@@ -543,6 +544,7 @@ export function createEngineWorkerEngine({
 					standard: init.postalStandard,
 					allowOSMStandardization: init.allowOSMStandardization,
 					...(input.country ? { country: input.country } : {}),
+					...(budget.isTruncated() ? { budgetTruncated: true } : {}),
 				})
 
 			return {

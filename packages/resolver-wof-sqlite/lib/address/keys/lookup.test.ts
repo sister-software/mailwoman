@@ -10,7 +10,14 @@ import { describe, expect, it } from "vitest"
 
 import { buildAddressLayer } from "#address/keys/build"
 import { localAddressStatementRunner } from "#address/keys/local-runner"
-import { AddressKeyLookup, type AddressStatementRunner, createMeteredStatementRunner } from "#address/keys/lookup"
+import {
+	AddressKeyLevel,
+	AddressKeyLookup,
+	type AddressStatementRunner,
+	createMeteredStatementRunner,
+} from "#address/keys/lookup"
+import { probeCorroboratedEdit1Postcode } from "#address/keys/lookup/probes"
+import { type AliasScopeTarget, confirmUniqueCandidateInScope } from "#address/keys/lookup/recovery"
 import {
 	ADDRESS_SCOPED_KEY_TABLES,
 	type AddressLookupDatabase,
@@ -1606,6 +1613,7 @@ describe("createMeteredStatementRunner and deterministic WorkBudget metering", (
 			fallbackPasses: 0,
 			truncated: true,
 			budgetTruncated: true,
+			firstDeniedOperation: "query",
 		})
 	})
 
@@ -1749,5 +1757,408 @@ describe("createMeteredStatementRunner and deterministic WorkBudget metering", (
 		expect(slowTight.snapshot()).toEqual(fastTight.snapshot())
 		expect(slowTight.snapshot().queries).toBe(2)
 		expect(slowTight.snapshot().budgetTruncated).toBe(true)
+	})
+
+	it("never returns false uniqueness on 100 Main vs 100 Main Ave and 100 Main St in either order when a sibling read is denied", async () => {
+		const scope: AliasScopeTarget = {
+			level: AddressKeyLevel.Postcode,
+			keyTable: "key_postcode",
+			aliasTable: "street_alias_postcode",
+			coreTable: "street_core_postcode",
+			skelTable: "street_skel_postcode",
+			streetTable: "street_postcode",
+			value: "12345",
+		}
+
+		const rowsByStreet: Record<string, Array<{ lat: number; lon: number; address_id: number; source_id: number }>> = {
+			"main ave": [{ lat: 40.71, lon: -74.01, address_id: 1, source_id: 1 }],
+			"main st": [{ lat: 40.72, lon: -74.02, address_id: 2, source_id: 1 }],
+		}
+
+		const stubRunner: AddressStatementRunner = {
+			async query<Row>(_sql: string, params: readonly (string | number)[]): Promise<Row[]> {
+				const street = String(params[1] ?? "")
+				const number = String(params[2] ?? "")
+
+				if (String(params[0] ?? "") !== "12345" || number !== "100") return []
+
+				return (rowsByStreet[street] ?? []) as Row[]
+			},
+		}
+
+		const scopeRows = [
+			{ street_canon: "avenue main", street_norm: "main ave" },
+			{ street_canon: "street main", street_norm: "main st" },
+		]
+
+		for (const candidateOrder of [
+			["main ave", "main st"],
+			["main st", "main ave"],
+		] as const) {
+			// Two queries inspect both siblings and report ambiguity.
+			const fullBudget = new WorkBudgetTracker({
+				maxQueries: 2,
+				maxRowsScanned: 100,
+				maxRangeFetches: 16,
+				maxFallbackPasses: 4,
+			})
+
+			const fullMetered = createMeteredStatementRunner(stubRunner, fullBudget)
+
+			const fullOutcome = await confirmUniqueCandidateInScope(
+				scope,
+				candidateOrder,
+				scopeRows,
+				"100",
+				8,
+				"bare-core",
+				async (_table, level, scopeValue, street, number) => {
+					const rows = await fullMetered.query<{ lat: number; lon: number; address_id: number; source_id: number }>(
+						"SELECT lat, lon, address_id, source_id FROM key_postcode WHERE scope = ? AND street = ? AND number = ?",
+						[scopeValue, street, number]
+					)
+
+					if (!rows.length) return null
+
+					return {
+						level,
+						scopeValue,
+						hits: rows.map((r) => ({
+							lat: r.lat,
+							lon: r.lon,
+							addressID: r.address_id,
+							sourceID: r.source_id,
+							level,
+						})),
+						matchedNumber: number,
+						numberMatch: "written",
+					}
+				},
+				{ budget: fullBudget }
+			)
+
+			expect(fullOutcome, `order ${candidateOrder.join(",")}`).toEqual({ status: "ambiguous" })
+			expect(fullBudget.snapshot().budgetTruncated).toBe(false)
+
+			// One query reads only the first candidate and denies the sibling probe.
+			// The helper must return truncated rather than claiming the first candidate is unique.
+			const tightBudget = new WorkBudgetTracker({
+				maxQueries: 1,
+				maxRowsScanned: 100,
+				maxRangeFetches: 16,
+				maxFallbackPasses: 4,
+			})
+
+			const tightMetered = createMeteredStatementRunner(stubRunner, tightBudget)
+
+			const truncatedOutcome = await confirmUniqueCandidateInScope(
+				scope,
+				candidateOrder,
+				scopeRows,
+				"100",
+				8,
+				"bare-core",
+				async (_table, level, scopeValue, street, number) => {
+					const rows = await tightMetered.query<{ lat: number; lon: number; address_id: number; source_id: number }>(
+						"SELECT lat, lon, address_id, source_id FROM key_postcode WHERE scope = ? AND street = ? AND number = ?",
+						[scopeValue, street, number]
+					)
+
+					if (!rows.length) return null
+
+					return {
+						level,
+						scopeValue,
+						hits: rows.map((r) => ({
+							lat: r.lat,
+							lon: r.lon,
+							addressID: r.address_id,
+							sourceID: r.source_id,
+							level,
+						})),
+						matchedNumber: number,
+						numberMatch: "written",
+					}
+				},
+				{ budget: tightBudget }
+			)
+
+			expect(truncatedOutcome, `truncated order ${candidateOrder.join(",")}`).toEqual({ status: "truncated" })
+			expect(tightBudget.snapshot().budgetTruncated).toBe(true)
+			expect(tightBudget.snapshot().firstDeniedOperation).toBe("query")
+			expect(tightBudget.snapshot().queries).toBe(1)
+		}
+
+		// Absent street under both tight and full budgets returns truncated or miss, never hit.
+		const absentTightBudget = new WorkBudgetTracker({
+			maxQueries: 1,
+			maxRowsScanned: 100,
+			maxRangeFetches: 16,
+			maxFallbackPasses: 4,
+		})
+
+		const absentTightMetered = createMeteredStatementRunner(stubRunner, absentTightBudget)
+
+		const absentTight = await confirmUniqueCandidateInScope(
+			scope,
+			["oak ave", "oak st"],
+			[
+				{ street_canon: "avenue oak", street_norm: "oak ave" },
+				{ street_canon: "street oak", street_norm: "oak st" },
+			],
+			"100",
+			8,
+			"bare-core",
+			async (_table, level, scopeValue, street, number) => {
+				const rows = await absentTightMetered.query<{
+					lat: number
+					lon: number
+					address_id: number
+					source_id: number
+				}>("SELECT lat, lon, address_id, source_id FROM key_postcode WHERE scope = ? AND street = ? AND number = ?", [
+					scopeValue,
+					street,
+					number,
+				])
+
+				if (!rows.length) return null
+
+				return {
+					level,
+					scopeValue,
+					hits: rows.map((r) => ({
+						lat: r.lat,
+						lon: r.lon,
+						addressID: r.address_id,
+						sourceID: r.source_id,
+						level,
+					})),
+					matchedNumber: number,
+					numberMatch: "written",
+				}
+			},
+			{ budget: absentTightBudget }
+		)
+
+		expect(absentTight).toEqual({ status: "truncated" })
+		expect(absentTightBudget.snapshot().budgetTruncated).toBe(true)
+
+		const absentFullBudget = new WorkBudgetTracker({
+			maxQueries: 2,
+			maxRowsScanned: 100,
+			maxRangeFetches: 16,
+			maxFallbackPasses: 4,
+		})
+
+		const absentFullMetered = createMeteredStatementRunner(stubRunner, absentFullBudget)
+
+		const absentFull = await confirmUniqueCandidateInScope(
+			scope,
+			["oak ave", "oak st"],
+			[
+				{ street_canon: "avenue oak", street_norm: "oak ave" },
+				{ street_canon: "street oak", street_norm: "oak st" },
+			],
+			"100",
+			8,
+			"bare-core",
+			async (_table, level, scopeValue, street, number) => {
+				const rows = await absentFullMetered.query<{ lat: number; lon: number; address_id: number; source_id: number }>(
+					"SELECT lat, lon, address_id, source_id FROM key_postcode WHERE scope = ? AND street = ? AND number = ?",
+					[scopeValue, street, number]
+				)
+
+				if (!rows.length) return null
+
+				return {
+					level,
+					scopeValue,
+					hits: rows.map((r) => ({
+						lat: r.lat,
+						lon: r.lon,
+						addressID: r.address_id,
+						sourceID: r.source_id,
+						level,
+					})),
+					matchedNumber: number,
+					numberMatch: "written",
+				}
+			},
+			{ budget: absentFullBudget }
+		)
+
+		expect(absentFull).toEqual({ status: "miss" })
+		expect(absentFullBudget.snapshot().budgetTruncated).toBe(false)
+	})
+
+	it("enforces exactOnly written-postcode written-street full-number mode with 1 query and 0 fallback passes", async () => {
+		const { dir, db, lookup } = await lookupOver([
+			record("100", "Saint Charles Ave", "12345", "Testville", 40.71),
+			record("200", "Blanchard St", "12345", "Testville", 40.72),
+		])
+
+		await using _dir = dir
+		using _db = db
+
+		// Exact hit uses 1 query and 0 fallback passes.
+		const hitBudget = new WorkBudgetTracker(WORK_BUDGET_WORKER_DEFAULT)
+
+		const exactHit = await lookup.find({
+			street: "Saint Charles Ave",
+			number: "100",
+			postcode: "12345",
+			exactOnly: true,
+			budget: hitBudget,
+		})
+
+		expect(exactHit).toMatchObject({ level: "postcode", streetMatch: "written", numberMatch: "written" })
+
+		expect(hitBudget.snapshot()).toEqual({
+			queries: 1,
+			rowsScanned: 1,
+			rangeFetches: 0,
+			fallbackPasses: 0,
+			truncated: false,
+			budgetTruncated: false,
+			firstDeniedOperation: null,
+		})
+
+		// Respelled street variant ("St Charles Ave" vs stored "Saint Charles Ave") is refused in exactOnly mode.
+		const respelledBudget = new WorkBudgetTracker(WORK_BUDGET_WORKER_DEFAULT)
+
+		const respelledMiss = await lookup.find({
+			street: "St Charles Ave",
+			number: "100",
+			postcode: "12345",
+			exactOnly: true,
+			budget: respelledBudget,
+		})
+
+		expect(respelledMiss).toBeNull()
+		expect(respelledBudget.snapshot().queries).toBe(1)
+		expect(respelledBudget.snapshot().fallbackPasses).toBe(0)
+
+		// Base house number fallback ("200A" -> "200") and fuzzy typos ("Blanchrd St") are refused in exactOnly mode.
+		const variantBudget = new WorkBudgetTracker(WORK_BUDGET_WORKER_DEFAULT)
+
+		expect(
+			await lookup.find({
+				street: "Blanchard St",
+				number: "200A",
+				postcode: "12345",
+				exactOnly: true,
+				budget: variantBudget,
+			})
+		).toBeNull()
+
+		expect(
+			await lookup.find({
+				street: "Blanchrd St",
+				number: "200",
+				postcode: "12345",
+				exactOnly: true,
+				budget: variantBudget,
+			})
+		).toBeNull()
+
+		expect(variantBudget.snapshot().queries).toBe(2)
+		expect(variantBudget.snapshot().fallbackPasses).toBe(0)
+	})
+
+	it("shares caller-owned fallback passes without double-charging and avoids phantom queries when range fetches are spent", async () => {
+		const { dir, db, lookup } = await lookupOver([record("6840", "Blanchard St", "53213", "Wauwatosa", 43.051)])
+
+		await using _dir = dir
+		using _db = db
+
+		// With fallbackPassOwned: true, recovery runs under the outer pass without charging another fallback pass.
+		const sharedBudget = new WorkBudgetTracker({
+			maxQueries: 64,
+			maxRowsScanned: 10_000,
+			maxRangeFetches: 32,
+			maxFallbackPasses: 1,
+		})
+
+		expect(sharedBudget.allowFallbackPass()).toBe(true)
+
+		const recovered = await lookup.find({
+			street: "Blanchrd St",
+			number: "6840",
+			postcode: "53213",
+			localities: ["Wauwatosa"],
+			budget: sharedBudget,
+			fallbackPassOwned: true,
+		})
+
+		expect(recovered).toMatchObject({ level: "postcode", streetMatch: "fuzzy-edit1" })
+		expect(sharedBudget.snapshot().fallbackPasses).toBe(1)
+		expect(sharedBudget.snapshot().budgetTruncated).toBe(false)
+
+		// A spent range-fetch ceiling marks range_fetch truncated without incrementing queries.
+		const rangeSpentBudget = new WorkBudgetTracker({
+			maxQueries: 16,
+			maxRowsScanned: 10_000,
+			maxRangeFetches: 1,
+			maxFallbackPasses: 4,
+		})
+
+		expect(rangeSpentBudget.allowRangeFetch()).toBe(true)
+		expect(rangeSpentBudget.isSpent()).toBe(true)
+
+		const rangeBlocked = await lookup.find({
+			street: "Blanchard St",
+			number: "6840",
+			postcode: "53213",
+			budget: rangeSpentBudget,
+		})
+
+		expect(rangeBlocked).toBeNull()
+
+		expect(rangeSpentBudget.snapshot()).toEqual({
+			queries: 0,
+			rowsScanned: 0,
+			rangeFetches: 1,
+			fallbackPasses: 0,
+			truncated: true,
+			budgetTruncated: true,
+			firstDeniedOperation: "range_fetch",
+		})
+	})
+
+	it("returns truncated from probeCorroboratedEdit1Postcode when a second street-variant read is denied", async () => {
+		const budget = new WorkBudgetTracker({
+			maxQueries: 1,
+			maxRowsScanned: 100,
+			maxRangeFetches: 16,
+			maxFallbackPasses: 4,
+		})
+
+		const stubRunner: AddressStatementRunner = {
+			async query<Row>(_sql: string, params: readonly (string | number)[]): Promise<Row[]> {
+				const street = String(params.at(-2) ?? "")
+
+				if (street === "main st") return [{ scope: "12346" }] as Row[]
+
+				return [{ scope: "12347" }] as Row[]
+			},
+		}
+
+		const metered = createMeteredStatementRunner(stubRunner, budget)
+
+		const outcome = await probeCorroboratedEdit1Postcode(
+			metered,
+			"US",
+			"12345",
+			[
+				{ street: "main st", streetMatch: "written" },
+				{ street: "main street", streetMatch: "respelled" },
+			],
+			[{ number: "100", match: "written" }],
+			8
+		)
+
+		expect(outcome).toEqual({ status: "truncated" })
+		expect(budget.snapshot().budgetTruncated).toBe(true)
+		expect(budget.snapshot().firstDeniedOperation).toBe("query")
 	})
 })
