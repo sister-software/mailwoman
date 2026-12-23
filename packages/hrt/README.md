@@ -23,7 +23,7 @@ crates as default members, because none of them links libtorch.
 | `hrt-profile` | The basemap profile (rules, builder, OSM names with `pgf:` encodings, merges, layers) and the single-pass `extract` Parquet staging module. |
 | `hrt-sources` | Inputs other than OpenStreetMap: GeoPackage, zipped shapefile and Overture GeoParquet readers.                                              |
 | `hrt-facade`  | Building facade styles for the compact building tiles, ported from Arnis: category, era, region, materials, window rhythm and ground floor. |
-| `hrt-cli`     | The `hrt` program: the build pipeline, `extract`, `render-dump`, `basemap-test`, `titrate`, `clock` (the archive comparison) and `record`.  |
+| `hrt-cli`     | The `hrt` program: the build pipeline, `extract`, `basemap-test`, `titrate`, `clock` (the archive comparison) and `record`.                 |
 
 `hrt-profile` holds all fourteen layers of the fork. `water` comes from OpenStreetMap, Natural Earth and the
 prepared ocean polygons. `earth` comes from OpenStreetMap, Natural Earth and the prepared land polygons. `boundaries`
@@ -31,7 +31,7 @@ comes from OpenStreetMap and Natural Earth, and `landcover` from the Daylight la
 `roads`, `buildings`, `places`, `pois`, `landuse`, `infrastructure`, `facilities`, `trees` and `transit` come from
 OpenStreetMap. `districts` comes from Overture's `divisions` theme (`type=division_area`).
 `buildings` can also take its footprints from Overture's buildings theme, described below. The fork's `transit` layer
-emits no features. `hrt-cli` holds the parity profile and the basemap profile the comparisons below use.
+emits no features. `hrt-cli` holds the basemap profile and tile-build subcommands.
 
 ### Reference inputs from Who's On First
 
@@ -139,7 +139,14 @@ tile worker uses, decodes each tile with `@mailwoman/map-tui/mvt`, and checks th
 checked all 341 tiles of a zoom-4 archive and 14,873 sampled tiles of a zoom-9 archive. The zoom-9 archive has 349,525
 tiles in 86 leaf directories, and every sampled tile matched.
 
-## Reader parity with Planetiler
+## Historical Planetiler parity records (2026-11-02)
+
+The Java parity harnesses (`OsmDump.java`, `RenderDump.java`, `LayerDump.java`, `MergeProbe.java`, and
+`PgfProbe.java`), the `hrt-osm` `parity-dump` example, and the `render-test`, `render-dump`, `merge-probe`, and
+`pgf-probe` CLI subcommands were removed after `hrt` surpassed the retired Java Planetiler basemap builder. The
+sections below retain the 2026-11-02 parity measurements as a historical record.
+
+### Reader parity with Planetiler
 
 `parity/OsmDump.java` runs Planetiler's own OSM reader through a profile that keeps every relation and prints each
 source feature: its element type and id, whether it can be a line or a polygon, its relation memberships, and its world
