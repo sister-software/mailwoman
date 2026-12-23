@@ -32,7 +32,7 @@ import {
 	readExpectedComponent,
 } from "#tools/eval-harness/correction/adjudicate/register/lookup"
 import {
-	compactPostcodeCore,
+	postcodeComparisonCore,
 	normalizeAddressRegisterPostcodeScope,
 	resolveAddressRegisterCountry,
 } from "#tools/eval-harness/correction/adjudicate/register/postcode"
@@ -606,14 +606,14 @@ function classifyExactLocalityMatches(
 	for (const record of acc.exactLocalityRecords) {
 		if (!record.postcode) continue
 
-		const compactRegPC = compactPostcodeCore(fields.registerCountry, record.postcode)
+		const compactRegPC = postcodeComparisonCore(fields.registerCountry, record.postcode)
 
 		if (compactRegPC.length && !distinctPostcodes.has(compactRegPC)) {
 			distinctPostcodes.set(compactRegPC, record.postcode)
 		}
 	}
 
-	const compactWrittenPC = compactPostcodeCore(fields.registerCountry, fields.rawPostcode)
+	const compactWrittenPC = postcodeComparisonCore(fields.registerCountry, fields.rawPostcode)
 
 	if (distinctPostcodes.size === 1 && compactWrittenPC.length) {
 		const [[compactRegPC, regPCRaw]] = [...distinctPostcodes.entries()] as [[string, string]]

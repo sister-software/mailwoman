@@ -55,7 +55,7 @@ import {
 	openBlindedRegisterLookup,
 } from "#tools/eval-harness/correction/adjudicate/register/lookup"
 import {
-	compactPostcodeCore,
+	postcodeComparisonCore,
 	hasDoubledCountryPostcodePrefix,
 	normalizeAddressRegisterPostcodeScope,
 	resolveAddressRegisterCountry,
@@ -310,7 +310,7 @@ function checkInvalidPostcodeEdit1Repair(params: {
 
 	if (hasDoubledCountryPostcodePrefix(registerCountry, rawInput)) return null
 
-	const compactWrittenPC = compactPostcodeCore(registerCountry, rawPostcode)
+	const compactWrittenPC = postcodeComparisonCore(registerCountry, rawPostcode)
 
 	if (compactWrittenPC.length < MIN_POSTCODE_EDIT1_LENGTH) return null
 
@@ -321,7 +321,7 @@ function checkInvalidPostcodeEdit1Repair(params: {
 	for (const record of exactLocalityMatches) {
 		if (!record.postcode) continue
 
-		const compactRegPC = compactPostcodeCore(registerCountry, record.postcode)
+		const compactRegPC = postcodeComparisonCore(registerCountry, record.postcode)
 
 		if (compactRegPC.length && !distinctRegisterPostcodes.has(compactRegPC)) {
 			distinctRegisterPostcodes.set(compactRegPC, record.postcode)

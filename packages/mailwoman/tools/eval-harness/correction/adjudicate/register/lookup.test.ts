@@ -22,7 +22,7 @@ import {
 	openBlindedRegisterLookup,
 } from "#tools/eval-harness/correction/adjudicate/register/lookup"
 import {
-	compactPostcodeCore,
+	postcodeComparisonCore,
 	hasDoubledCountryPostcodePrefix,
 	normalizeAddressRegisterPostcodeScope,
 	stripCountryPostcodePrefix,
@@ -233,8 +233,8 @@ describe("correction/adjudicate/register/lookup", () => {
 		expect(normalizeAddressRegisterPostcodeScope("LV", "LV3007")).toBe("LV-3007")
 		expect(normalizeAddressRegisterPostcodeScope("PL", "44 101")).toBe("44-101")
 		expect(normalizeAddressRegisterPostcodeScope("PT", "1100 441")).toBe("1100-441")
-		expect(compactPostcodeCore("LV", "LV-4200")).toBe("4200")
-		expect(compactPostcodeCore("BE", "B3001")).toBe("3001")
+		expect(postcodeComparisonCore("LV", "LV-4200")).toBe("4200")
+		expect(postcodeComparisonCore("BE", "B3001")).toBe("3001")
 
 		expect(hasDoubledCountryPostcodePrefix("LU", "FONDATION LIGUE, 82 ROUTE D'ARLON, L-L-8301 CAPELLEN")).toBe(true)
 		expect(hasDoubledCountryPostcodePrefix("FI", "PALJEKUJA 2, FI-FI-62200 KAUHAVA")).toBe(true)

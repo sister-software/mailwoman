@@ -123,7 +123,7 @@ export function hasDoubledCountryPostcodePrefix(country: string, text: string): 
  * Normalizes a written or register postcode into its compact alphanumeric core
  * after stripping hyphenated, doubled, and unhyphenated UPU country prefixes.
  */
-export function compactPostcodeCore(country: string, postcode: string): string {
+export function postcodeComparisonCore(country: string, postcode: string): string {
 	const registerCountry = resolveAddressRegisterCountry(country)
 	const stripped = stripCountryPostcodePrefix(registerCountry, postcode)
 

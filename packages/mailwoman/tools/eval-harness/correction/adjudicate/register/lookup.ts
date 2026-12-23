@@ -35,7 +35,7 @@ import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import {
-	compactPostcodeCore,
+	postcodeComparisonCore,
 	normalizeAddressRegisterPostcodeScope,
 	resolveAddressRegisterCountry,
 	stripCountryPostcodePrefix,
@@ -779,7 +779,7 @@ export class BlindedRegisterLookup {
 		const registerCountry = resolveAddressRegisterCountry(upperCountry)
 		const stripped = stripCountryPostcodePrefix(registerCountry, postcode)
 		const scope = normalizeAddressRegisterPostcodeScope(registerCountry, postcode)
-		const compact = compactPostcodeCore(registerCountry, postcode)
+		const compact = postcodeComparisonCore(registerCountry, postcode)
 
 		const probeKeys = new Set<string>(
 			[stripped, scope, compact, postcode.trim()]
