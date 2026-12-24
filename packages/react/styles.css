@@ -1360,7 +1360,6 @@
 	}
 
 	.mw-ribbon-editor__caption {
-		border-radius: 2px;
 		transition:
 			left 140ms ease,
 			top 140ms ease,
