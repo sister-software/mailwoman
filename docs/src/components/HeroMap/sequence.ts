@@ -35,14 +35,14 @@ export type HeroRibbonSegment =
 			readonly index: number
 	  }
 
-const INITIAL_COUNTRY_BEAT_MS = 1050
-const NEXT_COUNTRY_SETTLE_BEAT_MS = 950
-const MOBILE_COUNTRY_BEAT_MS = 850
-const PARSED_HOLD_MS = 1450
+const INITIAL_COUNTRY_BEAT_MS = 140
+const NEXT_COUNTRY_SETTLE_BEAT_MS = 180
+const MOBILE_COUNTRY_BEAT_MS = 140
+const PARSED_HOLD_MS = 1250
 const PLACE_SETTLE_BEAT_MS = 950
 const MOBILE_PLACE_BEAT_MS = 750
 const MOBILE_LOCATING_MS = 450
-const FOOTPRINT_TO_LABEL_DELAY_MS = 380
+const FOOTPRINT_TO_LABEL_DELAY_MS = 340
 const RESOLVED_HOLD_MS = 2900
 const MAP_READY_FALLBACK_MS = 3500
 const CAMERA_FLIGHT_FALLBACK_MS = 4500
@@ -212,9 +212,7 @@ export function useHeroDemoSequence({
 		if (reducedMotion || paused || !documentVisible) return
 
 		if (phase === "country") {
-			if (!canStartDesktop) return
-
-			if (mapActive && !isInitialStopRef.current && !isCameraSettled) {
+			if (!isInitialStopRef.current && mapActive && !isCameraSettled) {
 				const fallback = globalThis.setTimeout(() => setSettledKey(currentKey), CAMERA_FLIGHT_FALLBACK_MS)
 
 				return () => globalThis.clearTimeout(fallback)
@@ -235,6 +233,8 @@ export function useHeroDemoSequence({
 		}
 
 		if (phase === "parsed") {
+			if (!canStartDesktop) return
+
 			const timer = globalThis.setTimeout(() => {
 				if (stop.places.length) {
 					setPlaceIndex(0)

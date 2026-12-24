@@ -19,7 +19,7 @@ import { NodeRequirement } from "#partials/runtime"
 Use this procedure when your organization holds licensed or proprietary address data that shouldn't mix with `ODbL-1.0` OpenStreetMap layers. Mailwoman supports two code-only paths:
 
 1. **Local BYOD SQLite builds** (`mailwoman data build custom-address-points`, `mailwoman data build custom-entity-aliases`, and `mailwoman data build os-addressbase`) stream local CSV exports into private, sealed SQLite layers inside your data root with zero network requests and zero external binaries.
-2. **Ordnance Survey API delegation** (`@mailwoman/geocoder-service/os`) runs Mailwoman locally first across 248 non-GB countries and abstains locally on non-address queries before delegating eligible Great Britain queries to your own OS Data Hub API key.
+2. **Ordnance Survey API delegation** runs Mailwoman locally first across 248 non-GB countries and abstains locally on non-address queries before delegating eligible Great Britain queries to your own OS Data Hub API key.
 
 Zero licensed Ordnance Survey or Royal Mail PAF data ships in Mailwoman. Every built database records its own `layer_manifest` license expression and keeps private customer rows separate from published open bundles and OpenStreetMap overlays.
 
@@ -123,9 +123,9 @@ npx mailwoman data build custom-entity-aliases \
 
 When an input matches a canonical name or alias from this layer, Mailwoman resolves the entity ahead of shipped `poi.db` and stamps `entity.source`, `entity.license`, `entity.obligations` (`[]`), `entity.brand_wikidata`, and `entity.source_record_id` on `GeocodeResult.entity`. Under `MAILWOMAN_DATA_POLICY=no-share-alike` or `MAILWOMAN_DATA_POLICY=strict`, `LicenseRef-Customer-Private` layers remain active while `ODbL-1.0` sources and `allowOSMStandardization: true` are refused.
 
-## 4. Delegate GB lookups to OS Data Hub APIs (`@mailwoman/geocoder-service/os`)
+## 4. Delegate GB lookups to OS Data Hub APIs
 
-Instead of hosting AddressBase Core locally, applications can install the Mailwoman geocoder service and wrap a local Mailwoman `GeocoderProvider` with `OSHybridGeocoderProvider` from `@mailwoman/geocoder-service/os`. Every request runs through Mailwoman's local engine first:
+Instead of hosting AddressBase Core locally, applications can install the Mailwoman geocoder service and wrap a local Mailwoman `GeocoderProvider` with `OSHybridGeocoderProvider` from the Ordnance Survey submodule. Every request runs through Mailwoman's local engine first:
 
 - Non-address inputs (`poi_category`, `poi_query`, `near_me`, or empty local signals) return immediately with zero HTTP requests to Ordnance Survey (avoiding 92.75% of unnecessary upstream calls across a 400-query non-address evaluation set).
 - Queries resolving to any of the 248 non-GB countries return the local Mailwoman result with zero HTTP requests to Ordnance Survey.
@@ -171,7 +171,7 @@ const result = await hybridProvider.geocode(
 console.log(result.rooftop?.externalIDs, result.authoritative?.status)
 ```
 
-For direct access to OS Data Hub endpoints outside geocoding delegation, `@mailwoman/geocoder-service/os` also exports:
+For direct access to OS Data Hub endpoints outside geocoding delegation, the Ordnance Survey submodule also exports:
 
 - `OSPlacesClient` (`find`, `postcode`, `uprn`, and `nearest` against `/search/places/v1/*`)
 - `OSLinkedIdentifiersClient` (`lookup` and `byUPRN` against `/search/links/v1/featureTypes/{featureType}/{id}`)
@@ -181,7 +181,7 @@ Customer API keys are redacted from thrown `OSAPIError` messages and wrapped Axi
 
 ## Per-feature provenance on OGC `/search`
 
-Both local BYOD builds and `OSHybridGeocoderProvider` populate `GeocodeResult.rooftop` (`sourceRecordID`, `externalIDs`) and `GeocodeResult.coordinate_source` / `GeocodeResult.authoritative`. When served through `mailwoman serve` (`@mailwoman/api/ogc`), `geocodeSearchHits` projects `sourceRecordID`, `externalIDs`, `source`, `license`, and `attribution` onto each house-grade or street-grade `/search` feature without mixing `LicenseRef-OrdnanceSurvey-Customer` or `LicenseRef-Customer-Private` records with `ODbL-1.0` sources.
+Both local BYOD builds and `OSHybridGeocoderProvider` populate `GeocodeResult.rooftop` (`sourceRecordID`, `externalIDs`) and `GeocodeResult.coordinate_source` / `GeocodeResult.authoritative`. When served through `mailwoman serve`, `geocodeSearchHits` projects `sourceRecordID`, `externalIDs`, `source`, `license`, and `attribution` onto each house-grade or street-grade `/search` feature without mixing `LicenseRef-OrdnanceSurvey-Customer` or `LicenseRef-Customer-Private` records with `ODbL-1.0` sources.
 
 ## Related
 

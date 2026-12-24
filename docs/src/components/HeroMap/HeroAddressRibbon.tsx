@@ -18,9 +18,9 @@ import type { TourStop } from "./tour.ts"
 
 import styles from "./HeroAddressRibbon.module.css"
 
-const FLIP_DURATION_MS = 480
+const FLIP_DURATION_MS = 380
 const FLIP_EASING = "cubic-bezier(0.22, 1, 0.36, 1)"
-const STAGGER_STEP_MS = 40
+const STAGGER_STEP_MS = 22
 const STREET_FOCUS_TAGS = new Set(["house_number", "street", "street_prefix", "street_suffix", "block"])
 
 export interface HeroAddressRibbonProps {

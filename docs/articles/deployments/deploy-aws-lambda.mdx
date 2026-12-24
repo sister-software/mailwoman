@@ -1,0 +1,122 @@
+---
+title: Deploy Mailwoman on AWS Lambda
+description: Run Mailwoman address parsing and geocoding in an AWS Lambda container image with HTTP API, SQS handlers, and optional Amazon EFS geographic data mounts.
+role: guide
+keywords:
+  - aws lambda
+  - serverless
+  - container image
+  - efs
+  - hono
+verified-with: "mailwoman, @mailwoman/api, and hono v13.1.0, checked 2026-12-24"
+---
+
+# Deploy Mailwoman on AWS Lambda
+
+AWS Lambda container images support up to 10 GB images, `arm64` Graviton instances, and up to 10,240 MB of RAM. Use a container image rather than a zip archive. The bundled English model weights occupy 60 MB on disk, exceeding Lambda's 50 MB zipped package limit.
+
+## Choose a storage pattern
+
+| Workload                                | Recommended Lambda setup                                                                         | Memory budget  |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------ | -------------- |
+| Address parsing only (`/parse`, SQS)    | Container image with bundled npm model weights and no external storage                           | 1,769–2,048 MB |
+| Regional or private geocoding (< 8 GB)  | Bake read-only SQLite files into `/var/task/data` inside the 10 GB container image               | 2,048–3,008 MB |
+| Global `candidate.db` (5.1 GB) + layers | Attach Amazon EFS read-only at `/mnt/mailwoman-data` (`MAILWOMAN_DATA_ROOT=/mnt/mailwoman-data`) | 2,048–4,096 MB |
+
+Avoid downloading multi-gigabyte SQLite files from Amazon S3 into `/tmp` during cold start: On-Demand Lambda enforces a 10 s init timeout, so S3-to-`/tmp` fits only small regional or custom files under roughly 200 MB.
+
+## Install
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/api hono
+```
+
+## 1. Create an HTTP API handler
+
+Save `src/handler.ts`. Top-level initialization loads the neural model and opens read-only SQLite handles once during Lambda `INIT`, so warm invocations reuse them across requests:
+
+```ts
+import { createMailwomanAPI, MAILWOMAN_API_DOC_INFO } from "@mailwoman/api"
+import { handle } from "hono/aws-lambda"
+import { createServeEngine } from "mailwoman/engine/api"
+import { createStatelessOGCEngine } from "mailwoman/engine/ogc"
+
+const serveEngine = await createServeEngine({ countryScope: "none" })
+const { parse, parseBatch, geocode, batch, reverse, health } = serveEngine.engine
+
+const api = createMailwomanAPI(
+	{
+		health,
+		...(parse ? { parse } : {}),
+		...(parseBatch ? { parseBatch } : {}),
+		...(geocode ? { geocode } : {}),
+		...(batch ? { batch } : {}),
+		...(reverse ? { reverse } : {}),
+	},
+	{
+		cors: false,
+		docInfo: MAILWOMAN_API_DOC_INFO,
+		ogc: {
+			engine: serveEngine.ogc?.engine ?? createStatelessOGCEngine(),
+			serveItems: serveEngine.ogc?.serveItems ?? false,
+		},
+	}
+)
+
+/**
+ * AWS Lambda HTTP API handler serving Mailwoman's OpenAPI and OGC routes.
+ */
+export const handler = handle(api)
+```
+
+If you only need event-driven parsing from Amazon SQS or EventBridge without HTTP routes, initialize `createParser` once at module scope:
+
+```ts
+import { createParser, decodeAsTuples } from "mailwoman"
+
+const parser = await createParser({ locale: "en-US", machinePreferences: "none" })
+
+export async function handler(event: { Records: Array<{ messageId: string; body: string }> }) {
+	const results = []
+
+	for (const record of event.Records) {
+		const { address } = JSON.parse(record.body) as { address: string }
+		const { tree } = await parser.parse(address)
+
+		results.push({
+			messageId: record.messageId,
+			components: decodeAsTuples(tree).map(([tag, value]) => ({ tag, value })),
+		})
+	}
+
+	return { processed: results.length, results }
+}
+```
+
+## 2. Package as a Lambda container image
+
+Build for `arm64` (Graviton) or `x86_64`. Both architectures ship prebuilt Rust N-API binaries inside the neural classifier package:
+
+```dockerfile
+FROM public.ecr.aws/lambda/nodejs:24
+
+WORKDIR ${LAMBDA_TASK_ROOT}
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts
+
+COPY dist/ ./
+
+# Optional: bake a regional data root (< 8 GB), or attach EFS at /mnt/mailwoman-data.
+# COPY --chmod=0555 mailwoman-data/ /var/task/data/
+ENV MAILWOMAN_DATA_ROOT=/mnt/mailwoman-data
+
+CMD ["handler.handler"]
+```
+
+If you want to run Mailwoman's stock HTTP and OGC server with zero handler code, deploy `ghcr.io/sister-software/mailwoman` behind the AWS Lambda Web Adapter instead (see [Deploy the server in a container](../guides/deploy.mdx)).
+
+## Cold-start and capacity tuning
+
+- **Allocate at least 1,769 MB of memory:** Lambda scales vCPU linearly with RAM. A 1,769 MB function provisions one full vCPU and reduces model initialization latency compared to 512 MB.
+- **Latency-sensitive checkout APIs:** Node.js runtimes do not support Lambda SnapStart. Configure Provisioned Concurrency when cold starts must stay bounded.
+- **Steady traffic or long batch jobs:** Consider Lambda Managed Instances for continuously warm APIs or asynchronous batch jobs that exceed the 15-minute On-Demand invocation ceiling.

@@ -1,0 +1,174 @@
+---
+title: Deploy Mailwoman on Firebase Cloud Functions
+description: Run Mailwoman address parsing and HTTP APIs on Firebase Cloud Functions 2nd gen (Node.js 24 on Cloud Run) with callable and HTTPS handlers.
+role: guide
+keywords:
+  - firebase
+  - cloud functions
+  - cloud run
+  - google cloud
+  - serverless
+verified-with: "mailwoman and @mailwoman/api v13.1.0, checked 2026-12-24"
+---
+
+# Deploy Mailwoman on Firebase Cloud Functions
+
+Firebase Cloud Functions 2nd gen runs on Google Cloud Run with Node.js 24, supporting Mailwoman's prebuilt Rust N-API binaries and built-in `node:sqlite` without a 50 MB zip package cap. Expose an authenticated `onCall` function for Firebase web and mobile clients, or mount Mailwoman's full HTTP and OGC router on `onRequest`.
+
+## 1. Configure `functions/package.json`
+
+Mailwoman ships pure ES modules and requires Node.js 24 or later. Set `"type": "module"` and `"engines": { "node": "24" }` inside `functions/package.json`:
+
+```json
+{
+	"type": "module",
+	"main": "lib/index.js",
+	"engines": {
+		"node": "24"
+	},
+	"dependencies": {
+		"@mailwoman/api": "^13.1.0",
+		"firebase-functions": "^6.0.0",
+		"mailwoman": "^13.1.0"
+	}
+}
+```
+
+Install dependencies inside `functions/`:
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/api firebase-functions
+```
+
+## 2. Export callable and HTTPS functions
+
+Save `functions/src/index.ts`. Initialize `createParser` and `createServeEngine` lazily on first request rather than with top-level `await`, because `firebase deploy` imports `index.js` during deployment discovery under a 10 s timeout:
+
+```ts
+import { createMailwomanAPI, MAILWOMAN_API_DOC_INFO } from "@mailwoman/api"
+import { HttpsError, onCall, onRequest } from "firebase-functions/v2/https"
+import { createParser, decodeAsTuples, type Parser } from "mailwoman"
+import { createServeEngine, type ServeEngine } from "mailwoman/engine/api"
+import { createStatelessOGCEngine } from "mailwoman/engine/ogc"
+
+let parserPromise: Promise<Parser> | null = null
+let apiPromise: Promise<{ api: ReturnType<typeof createMailwomanAPI>; serveEngine: ServeEngine }> | null = null
+
+function getParser(): Promise<Parser> {
+	return (parserPromise ??= createParser({ locale: "en-US", machinePreferences: "none" }))
+}
+
+function getAPI() {
+	return (apiPromise ??= createServeEngine({ countryScope: "none" }).then((serveEngine) => {
+		const { parse, parseBatch, geocode, batch, reverse, health } = serveEngine.engine
+
+		const api = createMailwomanAPI(
+			{
+				health,
+				...(parse ? { parse } : {}),
+				...(parseBatch ? { parseBatch } : {}),
+				...(geocode ? { geocode } : {}),
+				...(batch ? { batch } : {}),
+				...(reverse ? { reverse } : {}),
+			},
+			{
+				docInfo: MAILWOMAN_API_DOC_INFO,
+				ogc: {
+					engine: serveEngine.ogc?.engine ?? createStatelessOGCEngine(),
+					serveItems: serveEngine.ogc?.serveItems ?? false,
+				},
+			}
+		)
+
+		return { api, serveEngine }
+	}))
+}
+
+/**
+ * Callable function for authenticated Firebase web and mobile clients.
+ */
+export const parseAddress = onCall({ memory: "1GiB", cpu: 1, concurrency: 16, timeoutSeconds: 30 }, async (request) => {
+	const address = typeof request.data?.address === "string" ? request.data.address.trim() : ""
+
+	if (!address) {
+		throw new HttpsError("invalid-argument", "address must be a non-empty string")
+	}
+
+	const parser = await getParser()
+	const { tree } = await parser.parse(address)
+
+	return {
+		input: address,
+		components: decodeAsTuples(tree).map(([tag, value]) => ({ tag, value })),
+		tree,
+	}
+})
+
+/**
+ * HTTPS endpoint mounting Mailwoman's OpenAPI and OGC Hono router.
+ */
+export const geoAPI = onRequest({ memory: "2GiB", cpu: 1, concurrency: 8, timeoutSeconds: 60 }, async (req, res) => {
+	const { api } = await getAPI()
+
+	const origin = `${req.protocol}://${req.get("host") ?? "localhost"}`
+	const url = new URL(req.originalUrl || req.url, origin)
+	const headers = new Headers()
+
+	for (const [key, value] of Object.entries(req.headers)) {
+		if (Array.isArray(value)) {
+			for (const item of value) {
+				headers.append(key, item)
+			}
+		} else if (typeof value === "string") {
+			headers.set(key, value)
+		}
+	}
+
+	const hasBody = req.method !== "GET" && req.method !== "HEAD"
+	const body = hasBody ? (req.rawBody ? new Uint8Array(req.rawBody) : JSON.stringify(req.body ?? {})) : undefined
+
+	const webResponse = await api.fetch(new Request(url, { method: req.method, headers, body }))
+
+	res.status(webResponse.status)
+	webResponse.headers.forEach((value, key) => res.setHeader(key, value))
+
+	const responseBytes = Buffer.from(await webResponse.arrayBuffer())
+	res.send(responseBytes)
+})
+```
+
+The `req.rawBody` buffer forwards the exact JSON payload to the Hono router without conflicting with Firebase's built-in body parser.
+
+## 3. Test with the Firebase Emulator Suite
+
+```sh
+firebase emulators:start --only functions
+```
+
+## Add full geographic databases
+
+In Cloud Functions 2nd gen, `/tmp` is an in-memory tmpfs filesystem counted against your function's RAM limit.
+
+- **Small regional or private layers (< 500 MB):** Download the read-only SQLite file from Cloud Storage into `/tmp` once per cold start and size memory to the file size plus 1.5 GB.
+- **Global `candidate.db` (5.1 GB) and national address layers:** Deploy `ghcr.io/sister-software/mailwoman` directly as a Cloud Run service with a read-only Cloud Storage FUSE or Filestore volume mounted at `/data`, then expose it under your Firebase domain with a Firebase Hosting rewrite in `firebase.json`:
+
+```json
+{
+	"hosting": {
+		"rewrites": [
+			{
+				"source": "/api/geo/**",
+				"run": {
+					"serviceId": "mailwoman-api",
+					"region": "us-central1"
+				}
+			}
+		]
+	}
+}
+```
+
+## Concurrency and latency tuning
+
+- Set `concurrency` to 8–16 rather than the Cloud Run default of 80 so synchronous `node:sqlite` reads and N-API inference do not queue behind each other on one container instance.
+- Set `minInstances: 1` on checkout or autocomplete endpoints when cold-start latency must stay predictable.

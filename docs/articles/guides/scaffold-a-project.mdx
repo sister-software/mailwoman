@@ -32,13 +32,13 @@ npm run dev
 
 ## 2. Choose a template
 
-| Template             | Stack & packages used                                                            | Use when                                                                                                                   |
-| -------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `checkout-browser`   | Vite, TypeScript, `@mailwoman/browser-runtime` (`ParserWorkerClient`), WASM SIMD | A web checkout or signup form needs client-side single-box address parsing with zero server calls.                         |
-| `api-docker`         | Docker Compose, `ghcr.io/sister-software/mailwoman`, smoke-test script           | You want a containerized Mailwoman HTTP and OGC server with read-only data mounts and `MAILWOMAN_DATA_POLICY` configured.  |
-| `drop-in-proxy`      | Mailwoman compatibility server (Nominatim, Photon, or libpostal) + diff script   | You're migrating an existing Nominatim, Photon, or libpostal client and want shadow-traffic comparison before cutover.     |
-| `warehouse-dedupe`   | Node.js, `mailwoman`, `@mailwoman/match`                                         | You want batch CSV or JSONL CRM address parsing paired with Fellegi-Sunter blocking and pair scoring.                      |
-| `byod-address-layer` | Node.js, `mailwoman`, `@mailwoman/geocoder-service/os` (optional `--with-os`)    | You need to build a private SQLite address-point layer from custom CSV or OS AddressBase files and serve OGC API Features. |
+| Template             | Stack & packages used                                                          | Use when                                                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `checkout-browser`   | Vite, TypeScript, Mailwoman browser runtime (`ParserWorkerClient`), WASM SIMD  | A web checkout or signup form needs client-side single-box address parsing with zero server calls.                         |
+| `api-docker`         | Docker Compose, `ghcr.io/sister-software/mailwoman`, smoke-test script         | You want a containerized Mailwoman HTTP and OGC server with read-only data mounts and `MAILWOMAN_DATA_POLICY` configured.  |
+| `drop-in-proxy`      | Mailwoman compatibility server (Nominatim, Photon, or libpostal) + diff script | You're migrating an existing Nominatim, Photon, or libpostal client and want shadow-traffic comparison before cutover.     |
+| `warehouse-dedupe`   | Node.js, Mailwoman parser and record matching library                          | You want batch CSV or JSONL CRM address parsing paired with Fellegi-Sunter blocking and pair scoring.                      |
+| `byod-address-layer` | Node.js, Mailwoman CLI and Ordnance Survey hybrid delegation (`--with-os`)     | You need to build a private SQLite address-point layer from custom CSV or OS AddressBase files and serve OGC API Features. |
 
 Pass `--with-os` with `byod-address-layer` when you also want Ordnance Survey Data Hub API delegation wired into the template.
 
@@ -51,7 +51,7 @@ If your application is written in Python or Rust instead of TypeScript or JavaSc
 
 ## License terms
 
-`create-mailwoman` itself is dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Generated starter files default to `UNLICENSED` so scaffold boilerplate doesn't impose AGPL on your application source code. Runtime `@mailwoman/*` packages installed by the generated project retain their own license terms.
+`create-mailwoman` itself is dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Generated starter files default to `UNLICENSED` so scaffold boilerplate doesn't impose AGPL on your application source code. Runtime Mailwoman packages installed by the generated project retain their own license terms.
 
 ## Related
 

@@ -175,4 +175,4 @@ kill 3934763
 
 使用上述設定好的資料根目錄即可啟動 `mailwoman serve`，並透過相同請求檢查運作中的伺服器：`GET /health` 回報已載入的模型與資料庫、`GET /parse` 僅解析文字而不查詢地點，`POST /geocode` 則回傳座標與來源。缺少欄位的請求會回傳 4xx 狀態碼與 `error` 訊息；向管理程序傳送終止訊號即可停止伺服器。
 
-[HTTP 參考](../reference/http.mdx)列出了所有原生路由以及 Nominatim、Photon 與 libpostal 相容路由；[選擇部署方式](/product/deployment)則比較了自託管伺服器、函式庫與瀏覽器部署方案。
+[HTTP 參考](../reference/http.mdx)列出了所有原生路由以及 Nominatim、Photon 與 libpostal 相容路由；[選擇部署方式](/deployments)則比較了自託管伺服器、函式庫與瀏覽器部署方案。

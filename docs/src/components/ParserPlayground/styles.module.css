@@ -83,23 +83,23 @@
 	border-color: var(--ss-color-selected);
 }
 
-.editorForm {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: flex-end;
-	gap: 0.75rem;
-}
-
 .editorField {
-	flex: 1 1 20rem;
 	min-width: 0;
 	max-width: 100%;
 }
 
-.submitButton {
-	flex: 0 0 auto;
-	min-height: 2.75rem;
-	font-weight: 600;
+/* Override unlayered global :focus-visible outline so the editable text never gets a second inner box. */
+.editorField :global(.mw-ribbon-editor__input:focus),
+.editorField :global(.mw-ribbon-editor__input:focus-visible) {
+	outline: none;
+	box-shadow: none;
+}
+
+.editorField :global(.mw-ribbon-editor__frame:focus-within),
+.editorField :global(.mw-ribbon-editor__frame:has(.mw-ribbon-editor__input:focus-visible)) {
+	border-color: var(--ss-color-selected);
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--ss-color-selected) 32%, transparent);
+	outline: none;
 }
 
 .progressReveal {
@@ -260,14 +260,6 @@
 @media (max-width: 600px) {
 	.root {
 		padding: 1rem;
-	}
-
-	.editorField {
-		flex-basis: 100%;
-	}
-
-	.submitButton {
-		width: 100%;
 	}
 }
 

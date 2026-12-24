@@ -41,7 +41,7 @@ To verify a commercial training grant offline, pass `--token`:
 npx mailwoman license verify --token "mwt1.<payload>.<signature>"
 ```
 
-Both commands check the Ed25519 signature against the public key register compiled into `@mailwoman/license/product/trust` and emit zero HTTP requests. Confirm installed databases, active license state, and attached layer obligations with:
+Both commands check the Ed25519 signature against the public key register compiled into Mailwoman's product license package and emit zero HTTP requests. Confirm installed databases, active license state, and attached layer obligations with:
 
 ```sh
 npx mailwoman doctor --json

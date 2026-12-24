@@ -9,17 +9,7 @@ import { stringifyJSON } from "@mailwoman/core/values/json"
 import { AddressRibbonEditor } from "@mailwoman/react/pipeline/AddressRibbonEditor"
 import Heading from "@theme/Heading"
 import clsx from "clsx"
-import {
-	Fragment,
-	useCallback,
-	useEffect,
-	useId,
-	useMemo,
-	useRef,
-	useState,
-	type FormEvent,
-	type ReactNode,
-} from "react"
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react"
 
 import {
 	buildPresetNodes,
@@ -34,8 +24,55 @@ import styles from "./styles.module.css"
 
 const PERCENT_SCALE = 100
 const DEFAULT_LOADING_PERCENT = 18
-const LIVE_DEBOUNCE_MS = 85
-const COLD_DEBOUNCE_MS = 280
+const LIVE_DEBOUNCE_MS = 35
+const COLD_DEBOUNCE_MS = 220
+
+/**
+ * Projects parsed spans across a single edit so untouched tokens stay visible during re-parse.
+ */
+function projectNodesOntoEdit(
+	previousInput: string,
+	previousNodes: readonly ParsedComponent[],
+	nextInput: string
+): readonly ParsedComponent[] {
+	if (!nextInput.trim().length || !previousNodes.length) return []
+
+	let prefix = 0
+	const minLen = Math.min(previousInput.length, nextInput.length)
+
+	while (prefix < minLen && previousInput[prefix] === nextInput[prefix]) {
+		prefix += 1
+	}
+
+	let suffix = 0
+
+	while (
+		suffix < minLen - prefix &&
+		previousInput[previousInput.length - 1 - suffix] === nextInput[nextInput.length - 1 - suffix]
+	) {
+		suffix += 1
+	}
+
+	const prevEditEnd = previousInput.length - suffix
+	const delta = nextInput.length - previousInput.length
+	const projected: ParsedComponent[] = []
+
+	for (const node of previousNodes) {
+		if (typeof node.start !== "number" || typeof node.end !== "number") continue
+
+		if (node.end <= prefix) {
+			projected.push(node)
+		} else if (node.start >= prevEditEnd) {
+			projected.push({
+				...node,
+				start: node.start + delta,
+				end: node.end + delta,
+			})
+		}
+	}
+
+	return projected
+}
 
 export interface ParserPlaygroundProps {
 	/**
@@ -269,24 +306,17 @@ export function ParserPlayground({ heading, lead, compact = false }: ParserPlayg
 		[scheduleLiveParse]
 	)
 
-	const handleSubmit = useCallback(
-		(event: FormEvent<HTMLFormElement>) => {
-			event.preventDefault()
+	const annotations = useMemo(() => {
+		if (!input.trim().length) return null
 
-			if (debounceRef.current != null) {
-				clearTimeout(debounceRef.current)
-				debounceRef.current = null
-			}
+		if (annotatedInput === input) {
+			return { input: annotatedInput, nodes }
+		}
 
-			void runLiveParse(input)
-		},
-		[input, runLiveParse]
-	)
+		const projected = projectNodesOntoEdit(annotatedInput, nodes, input)
 
-	const annotations = useMemo(
-		() => (annotatedInput === input ? { input: annotatedInput, nodes } : null),
-		[annotatedInput, input, nodes]
-	)
+		return projected.length ? { input, nodes: projected } : null
+	}, [annotatedInput, input, nodes])
 
 	const progressPercent = progressFraction != null ? Math.round(progressFraction * PERCENT_SCALE) : null
 
@@ -318,29 +348,20 @@ export function ParserPlayground({ heading, lead, compact = false }: ParserPlayg
 				))}
 			</div>
 
-			<form className={styles.editorForm} onSubmit={handleSubmit}>
-				<div className={styles.editorField}>
-					<AddressRibbonEditor
-						id={editorID}
-						value={input}
-						onChange={handleEditorChange}
-						annotations={annotations}
-						label={translate({ id: "playground.inputLabel", message: "Address" })}
-						placeholder={translate({
-							id: "playground.inputPlaceholder",
-							message: "Paste or type any free-form address (US, UK, German, Japanese, PO box, or junk)…",
-						})}
-						showLegend
-					/>
-				</div>
-				<button type="submit" className={clsx("button button--primary", styles.submitButton)} disabled={isDownloading}>
-					{isDownloading
-						? translate({ id: "playground.buttonLoading", message: "Loading…" })
-						: isEngineLoaded()
-							? translate({ id: "playground.buttonParseLocally", message: "Parse locally" })
-							: translate({ id: "playground.buttonRunWasm", message: "Run live in browser" })}
-				</button>
-			</form>
+			<div className={styles.editorField}>
+				<AddressRibbonEditor
+					id={editorID}
+					value={input}
+					onChange={handleEditorChange}
+					annotations={annotations}
+					label={translate({ id: "playground.inputLabel", message: "Address" })}
+					placeholder={translate({
+						id: "playground.inputPlaceholder",
+						message: "Paste or type any free-form address (US, UK, German, Japanese, PO box, or junk)…",
+					})}
+					showLegend
+				/>
+			</div>
 
 			<div
 				className={clsx(styles.progressReveal, isDownloading && styles.progressRevealOpen)}

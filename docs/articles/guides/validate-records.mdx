@@ -99,7 +99,7 @@ bad-shape: fail — postcode 1011 fails US ZIP Code shape
 no-postcode: unknown — required component is missing or repeated: postcode
 ```
 
-The parser returned all five required tags for `350 5th Ave, New York, NY 10118`. It returned `postcode: "1011"` for `350 5th Ave, New York, NY 1011`, and `isZipCode("1011")` returned `false`. It returned no `postcode` node for `350 5th Ave, New York, NY`, so the policy reported that requirement as unknown.
+The parser returned all five required tags for <Address>350 5th Ave, New York, NY 10118</Address>. It returned `postcode: "1011"` for <Address>350 5th Ave, New York, NY 1011</Address>, and `isZipCode("1011")` returned `false`. It returned no `postcode` node for <Address>350 5th Ave, New York, NY</Address>, so the policy reported that requirement as unknown.
 
 ## 3. Apply the result to your workflow
 

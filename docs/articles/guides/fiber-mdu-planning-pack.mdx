@@ -15,10 +15,10 @@ This workflow combines Mailwoman's address parser, typed placement metadata, reg
 
 ## Public packages vs enterprise broadband pack
 
-| Tier                           | Packages                                                                                              | What they provide                                                                                                                                                                 |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Public on npm**              | `mailwoman`, `@mailwoman/core`, `@mailwoman/dossier`, `@mailwoman/bdc`, `@mailwoman/geocoder-service` | Global address parsing, typed entrance/rooftop placement, point-in-time auditable dossiers, US FCC Broadband Data Collection (BDC) readers, and code-only OS Data Hub delegation. |
-| **Commercial enterprise pack** | `@mailwoman/ofcom`, `@mailwoman/bduk`, `@mailwoman/opportunity-map`, `@mailwoman/route-scenarios`     | UK Ofcom Connected Nations and BDUK UPRN readers, building/district/route opportunity GeoJSON, and shared-trench NPV cash-flow modeling.                                          |
+| Tier                           | Packages                                                       | What they provide                                                                                                                                                                 |
+| ------------------------------ | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Public on npm**              | Mailwoman core, dossier, US BDC, and geocoder service packages | Global address parsing, typed entrance/rooftop placement, point-in-time auditable dossiers, US FCC Broadband Data Collection (BDC) readers, and code-only OS Data Hub delegation. |
+| **Commercial enterprise pack** | UK Ofcom, BDUK, opportunity map, and route scenario packages   | UK Ofcom Connected Nations and BDUK UPRN readers, building/district/route opportunity GeoJSON, and shared-trench NPV cash-flow modeling.                                          |
 
 ## Architecture: from messy site list to build economics
 
@@ -50,14 +50,14 @@ When a detailed address-point layer answers, `GeocodeResult` returns typed coord
 
 Each regulatory reader matches its publisher's exact geographic grain instead of inventing precision or collapsing missing filings into zeros:
 
-| Layer                  | Jurisdiction & source                | Key planning guarantee                                                                                                                                                                                                                          |
-| ---------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`@mailwoman/bdc`**   | US FCC Broadband Data Collection     | Reads cable (40) and FTTP (50) filings per 15-digit census block and pairs `nearestInfrastructure` telecom POI hits with H3 coverage cells. Keeps CostQuest `location_id` as an opaque join key without ingesting restricted Fabric geometries. |
-| **`@mailwoman/ofcom`** | UK Ofcom Connected Nations           | Enforces output-area vs postcode granularity so callers can't misread postcode percentages as premise-level counts.                                                                                                                             |
-| **`@mailwoman/bduk`**  | UK BDUK UPRN-level OMR release       | Preserves `null` (unknown) separately from `false` (unserved) and flags duplicate UPRNs or row-count mismatches before ingestion.                                                                                                               |
-| **`@mailwoman/flood`** | England Environment Agency Flood Map | Reads sealed `flood.db` with recorded vintage dates and reports Flood Zone 1 explicitly as a designated zero.                                                                                                                                   |
+| Layer                    | Jurisdiction & source                | Key planning guarantee                                                                                                                                                                                                                          |
+| ------------------------ | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **US BDC reader**        | US FCC Broadband Data Collection     | Reads cable (40) and FTTP (50) filings per 15-digit census block and pairs `nearestInfrastructure` telecom POI hits with H3 coverage cells. Keeps CostQuest `location_id` as an opaque join key without ingesting restricted Fabric geometries. |
+| **UK Ofcom reader**      | UK Ofcom Connected Nations           | Enforces output-area vs postcode granularity so callers can't misread postcode percentages as premise-level counts.                                                                                                                             |
+| **UK BDUK reader**       | UK BDUK UPRN-level OMR release       | Preserves `null` (unknown) separately from `false` (unserved) and flags duplicate UPRNs or row-count mismatches before ingestion.                                                                                                               |
+| **England Flood reader** | England Environment Agency Flood Map | Reads sealed `flood.db` with recorded vintage dates and reports Flood Zone 1 explicitly as a designated zero.                                                                                                                                   |
 
-## 3. Build point-in-time premise dossiers (`@mailwoman/dossier`)
+## 3. Build point-in-time premise dossiers
 
 Pass validated records into `buildDossier(records, { asOf })` to evaluate every building strictly against evidence available on or before `asOf` — keeping later filings out of historical or baseline comparisons:
 
@@ -67,11 +67,11 @@ Pass validated records into `buildDossier(records, { asOf })` to evaluate every 
 
 ## 4. Export opportunity maps and shared-route build economics
 
-`@mailwoman/opportunity-map` projects a dossier into GeoJSON across three scales:
+The opportunity map package projects a dossier into GeoJSON across three scales:
 
 - **Building scale (`buildingFeatures`):** Classifies each building into `unknown_unit_count`, `zero_premises`, `partial_availability`, `known_unserved`, or `unknown_coverage`. Extent-level filings never mark an entire MDU as universally served.
 - **District scale (`districtFeatures`):** Aggregates resolved buildings per planning authority or census tract while isolating unplaced, ambiguous, and unresolved-unit buildings into separate counts.
-- **Route scale (`routeFeatures` + `@mailwoman/route-scenarios`):** Charges every shared trench or outside-plant segment once across a selected cluster of buildings rather than double-counting standalone build costs. All accounting runs in exact integer minor currency units and refuses to compute capex for a selection containing an unresolved unit count or overlapping portfolio projects.
+- **Route scale (`routeFeatures` + route scenarios):** Charges every shared trench or outside-plant segment once across a selected cluster of buildings rather than double-counting standalone build costs. All accounting runs in exact integer minor currency units and refuses to compute capex for a selection containing an unresolved unit count or overlapping portfolio projects.
 
 ```ts
 import { UnitStage } from "@mailwoman/dossier"
@@ -115,7 +115,7 @@ Telecom teams frequently hold licensed Ordnance Survey AddressBase Core files, C
 
 ## Evaluate the enterprise broadband pack
 
-To license `@mailwoman/ofcom`, `@mailwoman/bduk`, `@mailwoman/opportunity-map`, or `@mailwoman/route-scenarios` — or to review a regional fiber rollout — schedule a call.
+To license the commercial Ofcom, BDUK, opportunity map, or route scenario packages — or to review a regional fiber rollout — schedule a call.
 
 <p>
 	<ScheduleCallButton className="button button--primary" label="Schedule Call" />

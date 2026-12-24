@@ -175,4 +175,4 @@ kill 3934763
 
 위에서 구성한 데이터 루트로 `mailwoman serve`를 실행할 수 있습니다. 실행 중인 서버를 점검할 때도 같은 요청을 사용하세요. `GET /health`는 불러온 모델과 데이터베이스를 보고하고, `GET /parse`는 장소 조회 없이 텍스트만 파싱하며, `POST /geocode`는 좌표와 그 출처를 반환합니다. 필수 필드가 누락된 요청은 `error` 메시지와 함께 4xx 상태를 반환하며, 서버를 중지할 때는 매니저 프로세스에 종료 시그널을 보냅니다.
 
-모든 네이티브 라우트와 Nominatim·Photon·libpostal 호환 라우트는 [HTTP 레퍼런스](../reference/http.mdx)에 정리되어 있습니다. 이 서버 방식과 라이브러리·브라우저 옵션의 비교는 [배포 방식 선택하기](/product/deployment)를 참고하세요.
+모든 네이티브 라우트와 Nominatim·Photon·libpostal 호환 라우트는 [HTTP 레퍼런스](../reference/http.mdx)에 정리되어 있습니다. 이 서버 방식과 라이브러리·브라우저 옵션의 비교는 [배포 방식 선택하기](/deployments)를 참고하세요.

@@ -397,6 +397,155 @@
 	min-width: 0;
 }
 
+/* Recharts wraps SVG plots in a tabbable container; suppress browser focus outline on pointer click/tap. */
+.chartPlot :global(.recharts-wrapper:focus),
+.chartPlot :global(.recharts-wrapper:focus-visible),
+.chartPlot :global(.recharts-surface:focus),
+.chartPlot :global(.recharts-surface:focus-visible) {
+	outline: none;
+}
+
+/* ── Logarithmic horizontal memory & runtime-fit chart ────────────────── */
+
+.memoryList {
+	display: flex;
+	flex-direction: column;
+	gap: 0.9rem;
+}
+
+.memoryRow {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	padding: 0.7rem 0.85rem;
+	border: 1px solid var(--ss-color-rule);
+	border-radius: 8px;
+	background: var(--ss-color-background-raised);
+}
+
+.memoryRowOurs {
+	border-color: color-mix(in srgb, var(--ss-color-selected) 45%, var(--ss-color-rule));
+	background: color-mix(in srgb, var(--ss-color-selected) 5%, var(--ss-color-background-raised));
+}
+
+.memoryRowHead {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+
+.memoryEngine {
+	font-size: 0.92rem;
+	font-weight: var(--ss-font-weight-semibold, 600);
+	color: var(--ifm-heading-color);
+}
+
+.memoryRowOurs .memoryEngine {
+	color: var(--ss-color-selected);
+	font-weight: var(--ss-font-weight-bold, 700);
+}
+
+.memoryValue {
+	font-family: var(--ifm-font-family-monospace);
+	font-size: 0.88rem;
+	font-weight: var(--ss-font-weight-semibold, 600);
+	font-variant-numeric: tabular-nums;
+	color: var(--ss-color-content);
+	white-space: nowrap;
+}
+
+.memoryValueOurs {
+	color: var(--ss-color-selected);
+}
+
+.memoryTrack {
+	position: relative;
+	height: 0.95rem;
+	border-radius: 4px;
+	background: var(--ss-color-background-surface);
+	border: 1px solid var(--ss-color-rule);
+	overflow: hidden;
+}
+
+.memoryThreshold {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 1px;
+	background: var(--ss-color-edge);
+	opacity: 0.85;
+	z-index: 1;
+}
+
+.memoryFill {
+	display: block;
+	height: 100%;
+	border-radius: 3px;
+	transition: width 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.memoryPlatforms {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+	margin-top: 0.1rem;
+}
+
+.memoryTag {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.12rem 0.5rem;
+	border-radius: 999px;
+	border: 1px solid var(--ss-color-rule);
+	background: var(--ss-color-background-surface);
+	color: var(--ss-color-content-secondary);
+	font-size: 0.76rem;
+	line-height: 1.35;
+}
+
+.memoryTagOurs {
+	border-color: color-mix(in srgb, var(--ss-color-selected) 35%, var(--ss-color-rule));
+	color: var(--ss-color-content);
+	font-weight: var(--ss-font-weight-medium, 500);
+}
+
+.memoryScale {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 0.5rem;
+	margin-top: 0.55rem;
+	padding-inline: 0.25rem;
+	font-family: var(--ifm-font-family-monospace);
+	font-size: 0.74rem;
+	color: var(--ss-color-content-secondary);
+	font-variant-numeric: tabular-nums;
+}
+
+.memoryScaleCeiling {
+	color: var(--ss-color-selected);
+	font-weight: var(--ss-font-weight-semibold, 600);
+	text-align: center;
+}
+
+@media (max-width: 600px) {
+	.memoryScale {
+		font-size: 0.68rem;
+	}
+
+	.memoryScale span:nth-child(2),
+	.memoryScale span:nth-child(4) {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.memoryFill {
+		transition: none;
+	}
+}
+
 /* Matches Recharts left offset (YAxis 82px + margin.left 12px) and right margin (20px) so swatch labels line up cleanly under each bar. */
 .chartNotes {
 	display: grid;

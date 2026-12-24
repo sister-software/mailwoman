@@ -1,0 +1,200 @@
+---
+title: Deploy Mailwoman on Cloudflare Workers
+description: Run Mailwoman's WebAssembly address parser inside a Cloudflare Worker isolate with deploy-time WASM modules and optional two-Worker R2 geocoding.
+role: guide
+keywords:
+  - cloudflare workers
+  - workerd
+  - edge
+  - wasm
+  - r2
+verified-with: "mailwoman, @mailwoman/api, @mailwoman/browser-runtime, @mailwoman/neural v13.1.0, checked 2026-12-24"
+---
+
+# Deploy Mailwoman on Cloudflare Workers
+
+Cloudflare Workers run inside a `workerd` V8 isolate with a 128 MB memory limit and a 1 s startup CPU budget, without local disk or runtime compilation of WebAssembly bytes. Mailwoman's slim WebAssembly SIMD parser fits inside one Worker isolate (roughly 5.3 MB uncompressed bundle, 25 MB fixed WASM linear memory, and roughly 110 ms startup) by importing its three `.wasm` binaries at deploy time and fetching the packed model weights once per isolate.
+
+## Install
+
+```sh npm2yarn
+npm install @mailwoman/api @mailwoman/browser-runtime @mailwoman/core @mailwoman/mtf @mailwoman/neural @mailwoman/recognizer
+npm install -D wrangler @cloudflare/workers-types
+```
+
+## 1. Declare static `.wasm` imports
+
+Add `src/wasm.d.ts` so TypeScript recognizes Wrangler's static `WebAssembly.Module` imports:
+
+```ts
+declare module "*.wasm" {
+	const module: WebAssembly.Module
+	export default module
+}
+```
+
+## 2. Wire the WASM parser and mount the HTTP API
+
+Create `src/index.ts`. The Worker registers the bundled tokenizer, recognizer, and neural SIMD modules once, downloads the slim release assets (`model.mwn1`, binary locality lexicon, and slim FST) on the first request, and reuses the loaded pipeline across subsequent requests in the same isolate:
+
+```ts
+import { createMailwomanAPI, MAILWOMAN_API_DOC_INFO } from "@mailwoman/api"
+import type { MailwomanAPIEngine } from "@mailwoman/api"
+import { GLOBAL_RELEASE_LOCALE, runClassifyStage } from "@mailwoman/browser-runtime/classify"
+import { silentAssetProgress } from "@mailwoman/browser-runtime/family-bundles"
+import { loadReleaseAssets } from "@mailwoman/browser-runtime/load-assets"
+import { fetchReleasesManifest } from "@mailwoman/browser-runtime/manifest"
+import { decodeAsTuples, decodeAsXML } from "@mailwoman/core/decoder"
+import mtfModule from "@mailwoman/mtf/wasm/mtf.wasm"
+import { setTokenizerRuntimeSource } from "@mailwoman/neural/input/tokenizer"
+import { defaultNeuralWASMSource } from "@mailwoman/neural/wasm/source"
+import { init as initRecognizer } from "@mailwoman/recognizer/runtime/state"
+import recognizerModule from "@mailwoman/recognizer/wasm/recognizer.wasm"
+
+interface WorkerPipeline {
+	version: string
+	parse(input: string): ReturnType<typeof runClassifyStage>
+}
+
+let wasmReady: Promise<void> | null = null
+let pipelinePromise: Promise<WorkerPipeline> | null = null
+
+function ensureBundledWASM(): Promise<void> {
+	return (wasmReady ??= (async () => {
+		setTokenizerRuntimeSource(mtfModule)
+		await initRecognizer({ module: recognizerModule })
+	})())
+}
+
+function getPipeline(): Promise<WorkerPipeline> {
+	return (pipelinePromise ??= (async () => {
+		await ensureBundledWASM()
+
+		const manifest = await fetchReleasesManifest(GLOBAL_RELEASE_LOCALE)
+		const release = manifest?.releases.find((entry) => entry.version === manifest.defaultVersion)
+
+		if (!manifest || !release) {
+			throw new Error("Releases manifest lists no default release")
+		}
+
+		const neuralSource = defaultNeuralWASMSource()
+		const neuralWASMModule = neuralSource instanceof Uint8Array ? undefined : neuralSource
+
+		const { classifier, fstMatcher, streetMorphologyMatcher, selectPairIndex, anchorRegions } = await loadReleaseAssets(
+			release,
+			silentAssetProgress(),
+			{
+				locale: manifest.locale,
+				preferPackedModel: true,
+				preferBinaryLexicons: true,
+				preferCompactPostcodes: true,
+				preferSlimFST: true,
+				...(neuralWASMModule ? { neuralWASMModule } : {}),
+			}
+		)
+
+		return {
+			version: release.version,
+			parse: (input: string) =>
+				runClassifyStage(input, {
+					classifier,
+					fst: fstMatcher,
+					streetMorphology: streetMorphologyMatcher,
+					selectPairIndex,
+					anchorRegions,
+				}),
+		}
+	})().catch((error) => {
+		pipelinePromise = null
+		throw error
+	}))
+}
+
+const engine: MailwomanAPIEngine = {
+	async health() {
+		const pipeline = await getPipeline()
+
+		return { status: "ok", engine: "cloudflare-worker", model_version: pipeline.version }
+	},
+	async parse(address, opts) {
+		const pipeline = await getPipeline()
+		const { tree } = await pipeline.parse(address)
+
+		return {
+			input: address,
+			components: decodeAsTuples(tree).map(([tag, value]) => ({ tag, value })),
+			tree,
+			debug: opts.debug ? decodeAsXML(tree) : null,
+		}
+	},
+	async parseBatch(addresses, opts) {
+		const pipeline = await getPipeline()
+		const results = []
+
+		for (const raw of addresses) {
+			const input = raw.trim()
+
+			if (!input) {
+				results.push({ input, error: "address is required" })
+
+				continue
+			}
+
+			try {
+				const { tree } = await pipeline.parse(input)
+
+				results.push({
+					input,
+					components: decodeAsTuples(tree).map(([tag, value]) => ({ tag, value })),
+					tree,
+					debug: opts.debug ? decodeAsXML(tree) : null,
+				})
+			} catch (error) {
+				results.push({ input, error: error instanceof Error ? error.message : String(error) })
+			}
+		}
+
+		return { results }
+	},
+}
+
+const api = createMailwomanAPI(engine, {
+	bodyLimitBytes: 64 * 1024,
+	docInfo: MAILWOMAN_API_DOC_INFO,
+})
+
+export default {
+	fetch(request: Request): Promise<Response> | Response {
+		return api.fetch(request)
+	},
+}
+```
+
+## 3. Configure Wrangler and test locally
+
+Create `wrangler.toml`:
+
+```toml
+name = "mailwoman-parser-worker"
+main = "src/index.ts"
+compatibility_date = "2026-10-24"
+```
+
+Start the local Worker runtime and verify `/health` and `/parse`:
+
+```sh
+npx wrangler dev
+curl "http://127.0.0.1:8787/health"
+curl -X POST "http://127.0.0.1:8787/parse" \
+  -H "content-type: application/json" \
+  -d '{"address":"350 5th Ave, New York, NY 10118"}'
+```
+
+## Add full geocoding at the edge
+
+One isolate exceeds Cloudflare Workers' 128 MB memory limit if it loads both the neural classifier and SQLite gazetteer chunk caches. For geocoding behind a Worker edge layer, choose one of two architectures:
+
+- **Forward `/geocode` to a regional container:** Run parsing and junk filtering inside the Worker, then forward valid geocoding requests to a [container deployment](../guides/deploy.mdx) running `ghcr.io/sister-software/mailwoman`.
+- **Two-Worker Service Binding over R2:** Keep the parser in one Worker and place SQLite range reads (`candidate.db` stored in Cloudflare R2) in a separate Worker bound via a Cloudflare Service Binding with `[placement] mode = "smart"` enabled near the bucket.
+
+To host model weights on your own R2 bucket or CDN instead of fetching the public release manifest, pass your own asset URLs to `loadNeuralClassifierFromURLs` (see [Browser runtime and binary artifacts](../reference/browser-runtime.mdx)).

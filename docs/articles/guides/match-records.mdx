@@ -8,7 +8,7 @@ verified-with: mailwoman and @mailwoman/match v12.6.0 on Node.js v26.2.0 and Lin
 
 # Match and deduplicate address records
 
-Duplicate customer addresses enter CRMs and data warehouses with different abbreviations (`5th Ave` vs `5th Avenue`, `Apt 4B` vs `Apartment 4B`), while distinct neighbors share the same building and postcode (`Apt 4B` vs `Apt 4C`). Raw string comparisons miss real duplicates, while dropping apartment numbers merges separate households.
+Duplicate customer addresses enter CRMs and data warehouses with different abbreviations (<Address>5th Ave</Address> vs <Address>5th Avenue</Address>, <Address>Apt 4B</Address> vs <Address>Apartment 4B</Address>), while distinct neighbors share the same building and postcode (<Address>Apt 4B</Address> vs <Address>Apt 4C</Address>). Raw string comparisons miss real duplicates, while dropping apartment numbers merges separate households.
 
 Use a two-stage pipeline: parse every raw address into structured fields with `mailwoman`, then block and score candidate pairs with the Mailwoman record-matching package using Fellegi-Sunter log-odds weights.
 

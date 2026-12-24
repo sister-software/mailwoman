@@ -32,7 +32,7 @@ const ACCEPTANCE: [query: string, url: string][] = [
 	["validate records", "/guides/validate-records"],
 	["parse in the browser", "/guides/parse-in-browser"],
 	["cli", "/reference/cli"],
-	["deployment", "/product/deployment"],
+	["deployment", "/deployments"],
 	["reverse geocoding", "/explanation/geocoding"],
 	["autocomplete", "/guides/add-autocomplete"],
 ]

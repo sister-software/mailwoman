@@ -20,7 +20,7 @@ Self-hosted Mailwoman separates runtime execution from Sister Software infrastru
 | Deployment surface                                                                             | Where customer addresses run                                      | Sister Software PHI access                                                        | Appropriate for PHI                                           |
 | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | **Self-hosted server (`mailwoman serve` / Docker)**                                            | Customer host, private VPC, or `--network none` enclave           | None — zero outbound telemetry, offline Ed25519 key verification (`mwl1`, `mwt1`) | Yes, inside the customer's own HIPAA-compliant environment    |
-| **In-browser WebAssembly (`@mailwoman/browser-runtime`)**                                      | End-user browser tab                                              | None — parsing runs locally without sending address strings to Sister Software    | Yes, subject to the customer's client-side controls           |
+| **In-browser WebAssembly (Mailwoman browser runtime)**                                         | End-user browser tab                                              | None — parsing runs locally without sending address strings to Sister Software    | Yes, subject to the customer's client-side controls           |
 | **Public hosted demo (`api.mailwoman.post`, `places.mailwoman.post`, `earth.mailwoman.post`)** | Sister Software Cloudflare Worker fleet                           | Processes request payloads transiently in memory                                  | **No** — not a BAA-covered PHI endpoint                       |
 | **Custom regional model training (`mwt1` engagement)**                                         | Scoped training infrastructure under a separate written agreement | Only if customer data is transferred to Sister Software                           | Only with de-identified data or a separate executed agreement |
 
@@ -80,7 +80,7 @@ cosign verify-attestation \
 
 ### npm package provenance and release SBOMs
 
-All published `mailwoman` and `@mailwoman/*` packages publish from GitHub-hosted CI runners via npm Trusted Publishing (OIDC) with provenance attestations, and each release commits SPDX, CycloneDX code, and CycloneDX data SBOM documents under `docs/static/sbom/` and attaches them to the GitHub release. Verify installed packages with:
+All published Mailwoman npm packages publish from GitHub-hosted CI runners via npm Trusted Publishing (OIDC) with provenance attestations, and each release commits SPDX, CycloneDX code, and CycloneDX data SBOM documents under `docs/static/sbom/` and attaches them to the GitHub release. Verify installed packages with:
 
 ```sh
 npm audit signatures

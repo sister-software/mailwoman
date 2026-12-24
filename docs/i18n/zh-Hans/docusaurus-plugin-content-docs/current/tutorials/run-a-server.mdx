@@ -175,4 +175,4 @@ kill 3934763
 
 您已经使用前面配置的数据根目录启动了 `mailwoman serve`，并可通过相同的请求检查运行中的服务器：`GET /health` 报告已加载的模型与数据库，`GET /parse` 仅读取文本而不查询地点，`POST /geocode` 返回坐标及其来源；缺少字段的请求返回 4xx 状态码和 `error` 消息；向管理进程发送终止信号即可平稳停止服务器。
 
-[HTTP 参考](../reference/http.mdx)列出了所有原生路由以及 Nominatim、Photon 和 libpostal 兼容路由。[选择部署方式](/product/deployment)对比了运行此服务器与使用库或浏览器端方案的差异。
+[HTTP 参考](../reference/http.mdx)列出了所有原生路由以及 Nominatim、Photon 和 libpostal 兼容路由。[选择部署方式](/deployments)对比了运行此服务器与使用库或浏览器端方案的差异。

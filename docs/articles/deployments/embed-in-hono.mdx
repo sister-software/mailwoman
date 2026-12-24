@@ -15,7 +15,7 @@ verified-with: "mailwoman, @mailwoman/api, and @mailwoman/api-kit v13.1.0, check
 
 # Embed Mailwoman in Hono and Web-Standard servers
 
-the Mailwoman HTTP API package exports `createMailwomanAPI`, which returns a standard Hono (`OpenAPIHono`) application exposing Mailwoman's native routes, OpenAPI 3.1 document, and optional OGC API routes. This is the same application that `mailwoman serve` and the published container image run, so embedding it gives your server identical validation, status codes, and response envelopes without running a separate sidecar process.
+The Mailwoman HTTP API package exports `createMailwomanAPI`, which returns a standard Hono (`OpenAPIHono`) application exposing Mailwoman's native routes, OpenAPI 3.1 document, and optional OGC API routes. This is the same application that `mailwoman serve` and the published container image run, so embedding it gives your server identical validation, status codes, and response envelopes without running a separate sidecar process.
 
 ## Install
 

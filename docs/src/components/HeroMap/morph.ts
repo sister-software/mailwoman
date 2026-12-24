@@ -4,14 +4,14 @@
 /**
  * Smooth polygon morphing between nested geographic outlines (country -> region -> city -> footprint).
  *
- * Resamples the primary outer ring of each geometry to an equal-arc-length vertex ring aligned
- * by northernmost vertex and consistent clockwise winding so outlines contract without twisting.
+ * Resamples the primary outer ring of each geometry to an equal-arc-length clockwise vertex ring,
+ * then finds the cyclic vertex shift minimizing squared displacement between centroid-normalized rings
+ * so elongated or tilted shapes (such as Japan to Tokyo) contract inward without rotating.
  */
 
 import type { FeatureCollection, Geometry, Position } from "geojson"
 
 const DEFAULT_SAMPLE_COUNT = 220
-const MIN_CLOSED_RING_VERTICES = 4
 const MIN_VISIBLE_ISLAND_SCALE = 0.04
 
 type Ring = readonly Position[]
@@ -80,30 +80,66 @@ function normalizeClockwise(ring: Ring): Position[] {
 	return pts
 }
 
-function rotateToNorthmost(ring: Position[]): Position[] {
-	if (ring.length < MIN_CLOSED_RING_VERTICES) return ring
+function normalizeUnitShape(openRing: readonly Position[]): Array<[number, number]> {
+	const [cx, cy] = ringCentroid(openRing)
+	let sumSq = 0
 
-	const open = ring.slice(0, -1)
-	let bestIndex = 0
-	let bestLat = -Infinity
+	const centered: Array<[number, number]> = openRing.map((pt) => {
+		const dx = pt[0]! - cx
+		const dy = pt[1]! - cy
+		sumSq += dx * dx + dy * dy
 
-	for (let i = 0; i < open.length; i++) {
-		const lat = open[i]![1]!
+		return [dx, dy]
+	})
 
-		if (lat > bestLat) {
-			bestLat = lat
-			bestIndex = i
+	const rms = Math.sqrt(sumSq / Math.max(1, centered.length)) || 1
+
+	return centered.map(([dx, dy]) => [dx / rms, dy / rms])
+}
+
+/**
+ * Rotates a closed resampled target ring so its vertices match the source ring with minimum twist.
+ */
+function alignTargetRingToSource(fromClosed: readonly Position[], toClosed: readonly Position[]): Position[] {
+	const count = fromClosed.length - 1
+
+	if (count < 2 || toClosed.length !== fromClosed.length) return toClosed.slice()
+
+	const fromOpen = fromClosed.slice(0, count)
+	const toOpen = toClosed.slice(0, count)
+	const fromNorm = normalizeUnitShape(fromOpen)
+	const toNorm = normalizeUnitShape(toOpen)
+
+	let bestShift = 0
+	let bestCost = Infinity
+
+	for (let shift = 0; shift < count; shift++) {
+		let cost = 0
+
+		for (let i = 0; i < count; i++) {
+			const a = fromNorm[i]!
+			const b = toNorm[(i + shift) % count]!
+			const dx = a[0] - b[0]
+			const dy = a[1] - b[1]
+			cost += dx * dx + dy * dy
+
+			if (cost >= bestCost) break
+		}
+
+		if (cost < bestCost) {
+			bestCost = cost
+			bestShift = shift
 		}
 	}
 
-	const rotated = [...open.slice(bestIndex), ...open.slice(0, bestIndex)]
-	rotated.push([rotated[0]![0]!, rotated[0]![1]!])
+	const aligned = [...toOpen.slice(bestShift), ...toOpen.slice(0, bestShift)]
+	aligned.push([aligned[0]![0]!, aligned[0]![1]!])
 
-	return rotated
+	return aligned
 }
 
 function resampleRing(rawRing: Ring, sampleCount: number): Position[] {
-	const ring = rotateToNorthmost(normalizeClockwise(rawRing))
+	const ring = normalizeClockwise(rawRing)
 
 	if (ring.length < 2) return []
 
@@ -187,9 +223,11 @@ export function prepareOutlineMorph(
 	if (!fromParts || !toParts) return null
 
 	const fromPrimary = resampleRing(fromParts.primary, sampleCount)
-	const toPrimary = resampleRing(toParts.primary, sampleCount)
+	const rawTarget = resampleRing(toParts.primary, sampleCount)
 
-	if (!fromPrimary.length || fromPrimary.length !== toPrimary.length) return null
+	if (!fromPrimary.length || fromPrimary.length !== rawTarget.length) return null
+
+	const toPrimary = alignTargetRingToSource(fromPrimary, rawTarget)
 
 	const secondaryFrom = fromParts.secondary.map((ring) => ({
 		ring,
@@ -204,8 +242,8 @@ export function prepareOutlineMorph(
 	}
 }
 
-function easeInOutCubic(t: number): number {
-	return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
+function easeOutCubic(t: number): number {
+	return 1 - (1 - t) ** 3
 }
 
 /**
@@ -221,7 +259,7 @@ export function evaluateOutlineMorph(plan: OutlineMorphPlan, t: number): Feature
 		}
 	}
 
-	const eased = easeInOutCubic(clamped)
+	const eased = easeOutCubic(clamped)
 
 	const primaryRing: Position[] = plan.fromPrimary.map((start, index) => {
 		const end = plan.toPrimary[index]!

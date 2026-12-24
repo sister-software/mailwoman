@@ -11,9 +11,9 @@ import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPl
 	title="Client-side address parsing in WebAssembly"
 	lead="Hosted autocomplete scripts bill per session, add network latency to mobile forms, expose browser API keys, and transmit unsubmitted customer addresses to a third party. Mailwoman runs its Rust WebAssembly SIMD parser inside a Web Worker served directly from your own CDN."
 	actions={[
-		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", primary: true },
-		{ label: "Browser setup guide", to: "/guides/parse-in-browser" },
+		{ label: "Browser setup guide", to: "/guides/parse-in-browser", primary: true },
 		{ label: "Add place autocomplete", to: "/guides/add-autocomplete" },
+		{ label: "Licensing and pricing", to: "/pricing" },
 	]}
 />
 
@@ -22,7 +22,7 @@ import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPl
 <ParserPlayground
 	compact
 	heading="Parse addresses locally inside the browser tab"
-	lead="Click Run live in browser (WASM) to load the packed model once from static storage and execute inference locally on your CPU."
+	lead="Edit any preset or paste your own address to load the 22 MB offline engine once from static storage and parse locally on your CPU."
 />
 
 ## The three hidden problems with hosted browser address widgets
