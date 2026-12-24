@@ -486,7 +486,8 @@ const SURFACE_UNIFIED_FILLS: LayerSpecification[] = SURFACE_MAJOR_MINOR_BUCKETS.
 				"line-color": majorMinorRoadColor,
 				"line-width": bucket.widthCurve,
 			},
-			{ minzoom: WIDTH_BUCKET_MIN_ZOOM, sortKey: majorMinorSortKey }
+			// Butt caps prevent wider terminating streets from bulging round caps past narrower through-streets.
+			{ minzoom: WIDTH_BUCKET_MIN_ZOOM, sortKey: majorMinorSortKey, cap: "butt" }
 		),
 		bucket.roadClass,
 		bucket.meters,

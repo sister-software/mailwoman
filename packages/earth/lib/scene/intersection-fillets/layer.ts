@@ -4,8 +4,10 @@
 /**
  * Two-slot analytic-SDF WebGL2 custom layers for rounded street intersection corners.
  *
- * One shared tile store builds paired sidewalk-apron and asphalt-curb meshes per z15 tile.
- * The sidewalk slot draws under street fills, and the curb slot draws below crosswalks.
+ * One tile store builds paired sidewalk-apron and asphalt-curb meshes per z15 tile.
+ * The sidewalk slot draws under sidewalks, and the curb slot draws under street fills.
+ *
+ * Road fills then cover the tucked inner edge without color overlap on the street.
  */
 
 import { ASPHALT_END_ZOOM, ASPHALT_START_ZOOM } from "@mailwoman/cartographer/base/road-width"
@@ -65,7 +67,10 @@ out vec4 fragColor;
 void main() {
 	float dist = length(v_local_m);
 	float fw = max(fwidth(dist), 0.01);
-	float aa = smoothstep(v_radius_m - fw, v_radius_m + fw, dist);
+	float r = abs(v_radius_m);
+	float aa = v_radius_m < 0.0
+		? 1.0 - smoothstep(r - fw, r + fw, dist)
+		: smoothstep(r - fw, r + fw, dist);
 	float alpha = u_opacity * aa;
 	if (alpha <= 0.004) discard;
 	fragColor = vec4(v_color * alpha, alpha);
@@ -334,7 +339,7 @@ class IntersectionFilletsStore {
 		for (const [key, tx, ty] of missing) {
 			const staged = buildIntersectionFilletsForTile(features, tx, ty)
 
-			if (!staged.cornerCount) {
+			if (!staged.curbIndices.length && !staged.sidewalkIndices.length) {
 				this.#emptyAtRev.set(key, rev)
 
 				continue
