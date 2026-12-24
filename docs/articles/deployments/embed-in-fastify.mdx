@@ -5,20 +5,13 @@ role: guide
 verified-with: "@mailwoman/fastify v13.1.0 and fastify v5, checked 2026-12-20"
 ---
 
-import { NodeRequirement } from "#partials/runtime"
-
 # Embed Mailwoman in Fastify
 
-`@mailwoman/fastify` is a Fastify 5 plugin that mounts Mailwoman's Zod-validated `/parse`, `/geocode`, `/poi`, and `/health` routes under a prefix of your choice and decorates your Fastify instance with a typed `fastify.mailwoman` API for calling the same engine inside custom handlers.
+the Mailwoman Fastify plugin is a Fastify 5 plugin that mounts Mailwoman's Zod-validated `/parse`, `/geocode`, `/poi`, and `/health` routes under a prefix of your choice and decorates your Fastify instance with a typed `fastify.mailwoman` API for calling the same engine inside custom handlers.
 
 The plugin initializes its weights and database handles lazily on the first request and disposes of them automatically inside Fastify's `onClose` hook.
 
-## Prerequisites
-
-- <NodeRequirement /> and Fastify 5 (`fastify >= 5`).
-- Optional: local geographic databases pulled with `mailwoman data pull places` if you want coordinates from `/geocode` or `app.mailwoman.geocode`.
-
-Install the plugin alongside Fastify:
+## Install
 
 ```sh npm2yarn
 npm install @mailwoman/fastify fastify
@@ -85,7 +78,7 @@ Available decorator methods:
 
 ## 3. Publish OpenAPI docs with `@fastify/swagger`
 
-`@mailwoman/fastify` compiles its route schemas using `fastify-type-provider-zod` inside its own encapsulated plugin scope so it doesn't disturb your host application's validator or serializer compilers. Register `@fastify/swagger` with `jsonSchemaTransform` from `fastify-type-provider-zod` before `@mailwoman/fastify` to include `/parse`, `/geocode`, `/poi`, and `/health` in your generated OpenAPI specification:
+the Mailwoman Fastify plugin compiles its route schemas using `fastify-type-provider-zod` inside its own encapsulated plugin scope so it doesn't disturb your host application's validator or serializer compilers. Register `@fastify/swagger` with `jsonSchemaTransform` from `fastify-type-provider-zod` before the Mailwoman Fastify plugin to include `/parse`, `/geocode`, `/poi`, and `/health` in your generated OpenAPI specification:
 
 ```ts
 import swagger from "@fastify/swagger"
@@ -159,7 +152,7 @@ const response = await app.inject({
 console.log(response.statusCode, response.json())
 ```
 
-When you pass `pipeline`, you own its lifecycle and `@mailwoman/fastify` doesn't dispose of it on shutdown.
+When you pass `pipeline`, you own its lifecycle and the Mailwoman Fastify plugin doesn't dispose of it on shutdown.
 
 ## Routes and options
 
@@ -170,7 +163,7 @@ When you pass `pipeline`, you own its lifecycle and `@mailwoman/fastify` doesn't
 | `POST /parse`   | `{ address, input_mode? }` | Parsed components and tree (`debug` is `null`).                              |
 | `GET /parse`    | `?address=`                | Same as `POST /parse`.                                                       |
 | `POST /geocode` | `{ address, input_mode? }` | `GeocodeResult` with coordinate, resolution tier, hierarchy, and candidates. |
-| `POST /poi`     | `{ query }`                | POI intent and results (`501` when `poiDatabasePath` is unset).              |
+| `POST /poi`     | `{ query }`                | POI intent and results (501 when `poiDatabasePath` is unset).                |
 | `GET /health`   | None                       | `{ status, uptime_s, version }`.                                             |
 
 ### Plugin options
@@ -187,5 +180,5 @@ When you pass `pipeline`, you own its lifecycle and `@mailwoman/fastify` doesn't
 ## Related
 
 - [Deployments overview](./index.mdx) — compare framework plugins, containers, and browser execution.
-- [Embed Mailwoman in Hono and Web-Standard servers](./embed-in-hono.mdx) — mount the full HTTP and OGC API app via `@mailwoman/api`.
+- [Embed Mailwoman in Hono and Web-Standard servers](./embed-in-hono.mdx) — mount the full HTTP and OGC API app via the Mailwoman HTTP API package.
 - [HTTP API reference](../reference/http.mdx) — complete field-by-field request and response schemas.

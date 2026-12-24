@@ -6,23 +6,15 @@ source-of-truth: packages/annotations/lib/index.ts, packages/spatial/lib/coordin
 verified-with: published @mailwoman/annotations, spatial, codex, core v11.3.0 on Linux x64, checked 2026-11-24
 ---
 
-import { CommonPrerequisites } from "#partials/runtime"
-
 # Annotate a result
 
 Use this procedure when a consumer needs derived facts about a coordinate, such as coordinate formats or country reference data. Keep the address parse or geocode result separately when the consumer also needs repeated components, coordinate provenance, or resolution evidence. The examples below pass explicit coordinates and address fields directly, so you can run them without installing a geocoding database.
 
-## Prerequisites
-
-<CommonPrerequisites />
-
-Start by installing the required packages:
+## Install
 
 ```sh npm2yarn
-npm install @mailwoman/annotations @mailwoman/spatial @mailwoman/codex @mailwoman/core
+npm install mailwoman
 ```
-
-The coordinate-format and country-reference annotators used below need no geographic database. The repeated-component check later uses `@mailwoman/core`.
 
 ## Compose and check two annotators
 

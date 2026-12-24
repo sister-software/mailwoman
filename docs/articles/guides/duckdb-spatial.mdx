@@ -14,7 +14,7 @@ The [`duckdb-mailwoman`](https://github.com/mailwoman/duckdb-mailwoman) reposito
 ## Prerequisites
 
 - DuckDB `v1.2` or newer (CLI or embedded client) on Linux, macOS, or Windows.
-- A local directory containing Mailwoman model weights (`model.mwn1` and `model-card.json`), such as the weights installed with `@mailwoman/neural-weights-en-us` or pulled under `MAILWOMAN_DATA_ROOT`.
+- A local directory containing Mailwoman model weights (`model.mwn1` and `model-card.json`), such as the weights installed with the bundled English model weights or pulled under `MAILWOMAN_DATA_ROOT`.
 - If you build the extension from source before it lands in the DuckDB Community Extensions repository: a stable Rust toolchain and Python 3.
 
 ## 1. Install or build the extension
@@ -74,19 +74,19 @@ The extension exposes three scalar functions:
 - `mw_normalize_address(raw VARCHAR) -> VARCHAR` runs deterministic case normalization (`normalize_input_case`) without loading model weights.
 - `mw_parse_address(raw [, locale [, model_dir]]) -> STRUCT(...)` parses a raw address string and returns a fixed `STRUCT` with eleven `VARCHAR` fields:
 
-| Field                | Description                                                                             |
-| -------------------- | --------------------------------------------------------------------------------------- |
-| `house_number`       | Building or house number                                                                |
-| `street`             | Primary thoroughfare name                                                               |
-| `unit`               | Apartment, suite, floor, or secondary unit                                              |
-| `locality`           | City, town, or village                                                                  |
-| `dependent_locality` | Neighborhood, borough, or suburb                                                        |
-| `region`             | State, province, or administrative region                                               |
-| `postcode`           | Postcode or ZIP Code                                                                    |
-| `country`            | Country name or code                                                                    |
-| `venue`              | Point of interest, business, or landmark name                                           |
-| `normalized_text`    | Case-normalized input passed to the neural encoder (non-null for non-null inputs)       |
-| `locale_country`     | ISO 3166-1 alpha-2 country prediction from the locale head (probability at least `0.8`) |
+| Field                | Description                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------- |
+| `house_number`       | Building or house number                                                              |
+| `street`             | Primary thoroughfare name                                                             |
+| `unit`               | Apartment, suite, floor, or secondary unit                                            |
+| `locality`           | City, town, or village                                                                |
+| `dependent_locality` | Neighborhood, borough, or suburb                                                      |
+| `region`             | State, province, or administrative region                                             |
+| `postcode`           | Postcode or ZIP Code                                                                  |
+| `country`            | Country name or code                                                                  |
+| `venue`              | Point of interest, business, or landmark name                                         |
+| `normalized_text`    | Case-normalized input passed to the neural encoder (non-null for non-null inputs)     |
+| `locale_country`     | ISO 3166-1 alpha-2 country prediction from the locale head (probability at least 0.8) |
 
 All fields other than `normalized_text` are nullable `VARCHAR`. Pass an empty or whitespace-only `locale` (for example `COALESCE(country_col, '')`) to parse without a locale hint.
 

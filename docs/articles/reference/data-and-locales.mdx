@@ -32,7 +32,7 @@ Beyond the three prebuilt downloadable bundles, Mailwoman supports building loca
 
 ## Parser models and locales
 
-The default `@mailwoman/neural-weights-en-us` package includes a unified global model covering Latin, Cyrillic, Arabic, Indic, and CJK scripts. Optional locale packages (`@mailwoman/neural-weights-<locale>`) add country-specific lookup overlays such as postcode anchors without replacing the base parser.
+The default the bundled English model weights package includes a unified global model covering Latin, Cyrillic, Arabic, Indic, and CJK scripts. Optional locale packages (`@mailwoman/neural-weights-<locale>`) add country-specific lookup overlays such as postcode anchors without replacing the base parser.
 
 | Model family                      | Encoder                        | Available locale packages                                                       | Notes                                                                    |
 | --------------------------------- | ------------------------------ | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
@@ -50,8 +50,8 @@ mailwoman data status
 mailwoman doctor --verbose
 ```
 
-- `mailwoman data status` verifies the declared bundles against local files and exits `1` if any requested bundle is missing. Pass a bundle name or `--data-root /path` to check a specific target.
-- `mailwoman doctor --verbose` prints the resolved data root, weights, and database paths. It exits `0` once the runtime and model weights are ready for parsing, even if optional geographic databases aren't installed yet.
+- `mailwoman data status` verifies the declared bundles against local files and exits 1 if any requested bundle is missing. Pass a bundle name or `--data-root /path` to check a specific target.
+- `mailwoman doctor --verbose` prints the resolved data root, weights, and database paths. It exits 0 once the runtime and model weights are ready for parsing, even if optional geographic databases aren't installed yet.
 
 For a complete geocoding walkthrough using downloaded bundles, see [Geocode a file of addresses](../tutorials/geocode-a-file.mdx).
 

@@ -14,7 +14,7 @@ This page describes the component vocabulary and the result types used by the pa
 
 ## Component tags
 
-`ComponentTag` is the union of the 26 strings exported as `COMPONENT_TAGS` by `@mailwoman/codex/component`. A tag identifies a span's role. The schema lists every possible tag, and a model's card lists the tags that model supports. The final column shows the 24 tags supported by the unified global model in `@mailwoman/neural-weights-en-us`. Rule-based stages have their own capabilities.
+`ComponentTag` is the union of the 26 strings exported as `COMPONENT_TAGS` by `@mailwoman/codex/component`. A tag identifies a span's role. The schema lists every possible tag, and a model's card lists the tags that model supports. The final column shows the 24 tags supported by the unified global model in the bundled English model weights. Rule-based stages have their own capabilities.
 
 | Tag                      | Component                                          | en-US model head |
 | ------------------------ | -------------------------------------------------- | ---------------- |
@@ -45,7 +45,7 @@ This page describes the component vocabulary and the result types used by the pa
 | `building_name`          | Building name within a locale-specific hierarchy   | Yes              |
 | `locality_unit`          | Unit settlement in a Chinese rural address         | Yes              |
 
-`BIO_LABELS` contains `O` for text outside a component, plus `B-<tag>` for the beginning and `I-<tag>` for the continuation of each tag. Its 53 labels comprise one `O` and two labels for each of the 26 component tags. The `@mailwoman/neural-weights-en-us` model declares 49 labels: `O` plus `B-` and `I-` for each of its 24 supported tags.
+`BIO_LABELS` contains `O` for text outside a component, plus `B-<tag>` for the beginning and `I-<tag>` for the continuation of each tag. Its 53 labels comprise one `O` and two labels for each of the 26 component tags. The the bundled English model weights model declares 49 labels: `O` plus `B-` and `I-` for each of its 24 supported tags.
 
 ## Parse result
 
@@ -177,7 +177,7 @@ With `corroborateSources: true` under `registers-first`, Mailwoman probes OpenSt
 | Field                   | Type             | Meaning                                                                                                     |
 | ----------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------- |
 | `status`                | enum             | `corroborated`, `disputed`, `register_only`, or `observed_only`.                                            |
-| `agreement_threshold_m` | number           | Distance threshold in meters used to separate `corroborated` from `disputed` (`50`).                        |
+| `agreement_threshold_m` | number           | Distance threshold in meters used to separate `corroborated` from `disputed` (50).                          |
 | `distance_m`            | number or `null` | Great-circle distance in meters between `primary` and `secondary`, or `null` when only one source matched.  |
 | `primary`               | object           | The winning endpoint: `{ source, epistemic_status, lat, lon }`.                                             |
 | `secondary`             | object or `null` | The corroborating or disagreeing second source endpoint, or `null` for `register_only` and `observed_only`. |

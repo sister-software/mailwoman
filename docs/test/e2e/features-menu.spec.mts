@@ -8,7 +8,7 @@ for (const width of [1440, 1195, 997]) {
 		page,
 	}) => {
 		await page.setViewportSize({ width, height: 900 })
-		await page.goto("/guides/handle-po-boxes")
+		await page.goto("/guides/validate-records")
 		await page.getByRole("button", { name: "Features", exact: true }).click()
 
 		const menu = page.getByRole("dialog", { name: "Features", exact: true })
@@ -75,7 +75,7 @@ for (const width of [1440, 1195, 997]) {
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 
 		await menu.getByRole("link", { name: "Postal address formatting", exact: true }).click()
-		await expect(page.getByRole("heading", { name: /^Postal address formatting/ })).toBeVisible()
+		await expect(page).toHaveURL(/\/addresses\/?$/)
 		await expect(menu).toHaveCount(0)
 	})
 }
@@ -84,7 +84,7 @@ test("scrolling inside an overflowing mega menu does not scroll the page, and sc
 	page,
 }) => {
 	await page.setViewportSize({ width: 1280, height: 600 })
-	await page.goto("/guides/handle-po-boxes")
+	await page.goto("/guides/validate-records")
 
 	// Scroll down past the collapsible top navbar row so only the sticky category row remains visible.
 	await page.evaluate(() => window.scrollTo(0, 320))
@@ -160,7 +160,7 @@ test("switching between navbar menus highlights only the open menu, groups Devel
 	await expect(howToTab).toHaveAttribute("aria-selected", "true")
 
 	await expect(
-		developersDialog.getByRole("heading", { name: "Plan and test an integration", exact: true })
+		developersDialog.getByRole("heading", { name: "Validate, match, and enrich", exact: true })
 	).toBeVisible()
 
 	await expect(developersDialog.getByRole("heading", { name: "Integrations", exact: true })).toBeVisible()

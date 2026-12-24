@@ -17,7 +17,6 @@ export interface FeatureHeroAction {
 }
 
 export interface FeatureHeroProps {
-	eyebrow?: string
 	title: string
 	lead: string
 	actions?: readonly FeatureHeroAction[]
@@ -26,10 +25,9 @@ export interface FeatureHeroProps {
 /**
  * Framed header banner for dedicated `/features/*` pages with a clear value statement and actions.
  */
-export function FeatureHero({ eyebrow, title, lead, actions }: FeatureHeroProps): ReactNode {
+export function FeatureHero({ title, lead, actions }: FeatureHeroProps): ReactNode {
 	return (
 		<section className={styles.hero}>
-			{eyebrow != null && <p className={styles.eyebrow}>{eyebrow}</p>}
 			<h1 className={styles.title}>{title}</h1>
 			<p className={styles.lead}>{lead}</p>
 			{actions?.length ? (

@@ -19,26 +19,26 @@ Host the model weights and optional lookup tables alongside each other on static
 | Asset                                              | Typical size (v12.2.0) | Required | Purpose                                                                              |
 | -------------------------------------------------- | ---------------------- | -------- | ------------------------------------------------------------------------------------ |
 | WebAssembly SIMD kernel (`neural-infer-simd.wasm`) | 83.6 KB                | Yes      | Default inference engine on browsers with SIMD support (scalar fallback is 80.3 KB). |
-| Global parser weights (`model.mwn1`)               | 21.78 MiB              | Yes      | Quantized int8 global address parser weights.                                        |
-| Locality lexicon (`GLX1` `.bin`)                   | 10.23 MiB              | Optional | Compact locality and surface table loaded directly without JSON parsing spikes.      |
-| Decoder FST (`PSM1` `.bin`)                        | 12.51 MiB              | Optional | Gazetteer prior table mapped directly into memory.                                   |
-| Postcode prefixes (`PCB1` `.bin`)                  | 126.1 KiB              | Optional | Binary-search postcode and sector prefix table.                                      |
+| Global parser weights (`model.mwn1`)               | 21.78 MB               | Yes      | Quantized int8 global address parser weights.                                        |
+| Locality lexicon (`GLX1` `.bin`)                   | 10.23 MB               | Optional | Compact locality and surface table loaded directly without JSON parsing spikes.      |
+| Decoder FST (`PSM1` `.bin`)                        | 12.51 MB               | Optional | Gazetteer prior table mapped directly into memory.                                   |
+| Postcode prefixes (`PCB1` `.bin`)                  | 126.1 KB               | Optional | Binary-search postcode and sector prefix table.                                      |
 
-Peak WebAssembly linear memory during inference is fixed at 25.31 MiB and doesn't grow across parses.
+Peak WebAssembly linear memory during inference is fixed at 25.31 MB and doesn't grow across parses.
 
 ## Inference kernel and bundler setup
 
-Both WebAssembly binaries ship inside `@mailwoman/neural`. On modern browsers with SIMD support, `WebNeuralWASMRunner` selects the SIMD kernel and reports `neural-wasm-simd` in diagnostics. On older environments it falls back automatically to the scalar build (`neural-wasm-scalar`).
+Both WebAssembly binaries ship inside the Mailwoman neural parser package. On modern browsers with SIMD support, `WebNeuralWASMRunner` selects the SIMD kernel and reports `neural-wasm-simd` in diagnostics. On older environments it falls back automatically to the scalar build (`neural-wasm-scalar`).
 
 When using Vite or another static bundler, emit the WebAssembly binary as a hashed asset URL (for example via `@mailwoman/neural/wasm/neural-infer-simd.wasm?url`) and pass that URL to `wasmRunner.wasmURL`.
 
 ## Main-thread responsiveness and Web Workers
 
-Use `@mailwoman/browser-runtime` (`loadReleaseAssets` and `ParserWorkerClient`) to run tokenization, WebAssembly inference, and prior scoring inside a dedicated Web Worker. The worker keeps inference off the main thread so shoppers type into checkout and search forms without lag.
+Use the Mailwoman browser runtime (`loadReleaseAssets` and `ParserWorkerClient`) to run tokenization, WebAssembly inference, and prior scoring inside a dedicated Web Worker. The worker keeps inference off the main thread so shoppers type into checkout and search forms without lag.
 
 ## Browser SQLite lookups over HTTP ranges
 
-To resolve coordinates in the browser without shipping a multi-gigabyte database upfront, `openRangeDatabase` from `@mailwoman/resolver-wof-wasm/httpvfs/database` routes SQLite queries through one shared Web Worker backed by a 64 MiB chunk cache.
+To resolve coordinates in the browser without shipping a multi-gigabyte database upfront, `openRangeDatabase` from `@mailwoman/resolver-wof-wasm/httpvfs/database` routes SQLite queries through one shared Web Worker backed by a 64 MB chunk cache.
 
 - **With cross-origin isolation headers** (`Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`): a nested fetch helper issues asynchronous HTTP range requests using `SharedArrayBuffer` and `Atomics`.
 - **Without cross-origin isolation headers:** the worker falls back automatically to synchronous XHR range reads.

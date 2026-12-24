@@ -219,14 +219,24 @@ function SortableTable({
 					{paginated ? `${start + 1}–${end} of ${rows.length}` : rows.length} {rows.length === 1 ? "row" : "rows"}
 				</span>
 				{paginated && (
-					<>
-						<button type="button" disabled={start === 0} onClick={() => setPage(page - 1)}>
+					<div className={styles.pagination}>
+						<button
+							type="button"
+							className={styles.pageButton}
+							disabled={start === 0}
+							onClick={() => setPage(page - 1)}
+						>
 							Previous
 						</button>
-						<button type="button" disabled={end === rows.length} onClick={() => setPage(page + 1)}>
+						<button
+							type="button"
+							className={styles.pageButton}
+							disabled={end === rows.length}
+							onClick={() => setPage(page + 1)}
+						>
 							Next
 						</button>
-					</>
+					</div>
 				)}
 			</div>
 			<div className={styles.scroll}>

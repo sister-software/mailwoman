@@ -5,28 +5,16 @@ role: guide
 verified-with: mailwoman v12.5.0
 ---
 
-import { CommonPrerequisites } from "#partials/runtime"
-
 # Rank and compare points of interest across cities and countries
 
 Use this procedure to answer comparative point-of-interest questions such as "which cities in the UK have the most Chinese restaurants?" or "which European countries have the most Chinese restaurants per capita?" Mailwoman answers those queries from `poi-rollups.db`, a sealed sidecar database built beside `poi.db`, rather than scanning tens of millions of rows at query time.
 
 Every count comes from Overture Maps Places on a `source_present` coverage basis. Each response separates observed lower bounds from derived per-capita rates, adds peer category share so callers can compare concentration against uneven mapping recall, and attaches structured abductive hypotheses whenever sparse coverage, taxonomy granularity, or denominator mismatches may distort a ranking.
 
-## Prerequisites
-
-<CommonPrerequisites />
-
-Install the runtime packages:
+## Install
 
 ```sh npm2yarn
-npm install mailwoman @mailwoman/resolver-wof-sqlite @mailwoman/sqlite
-```
-
-Point `$MAILWOMAN_DATA_ROOT` at a directory holding `db/poi/poi.db`, `db/wof/admin-global-priority.db`, and optionally a Who's On First polygon sidecar (`db/wof/wof-polygons.db` or `db/wof/wof-polygons-*.db`):
-
-```sh
-export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+npm install mailwoman
 ```
 
 ## 1. Build the sealed `poi-rollups.db` sidecar
@@ -41,7 +29,7 @@ The command reads `$MAILWOMAN_DATA_ROOT/db/poi/poi.db`, `$MAILWOMAN_DATA_ROOT/db
 
 Each POI row is assigned to at most one disjoint `locality` and one disjoint `region` using `WOFPolygonStore`, falling back to the smallest intersecting admin bounding box (`containment_basis: "bbox"`) when a place lacks a polygon row. The builder expands every Overture primary category across its `@mailwoman/poi-taxonomy` ancestors so `0 <= category_poi_count <= parent_category_poi_count <= all_poi_count`, writes `layer_coverage`, and stamps `poi_md5`, `admin_md5`, and `polygons_md5` into `layer_manifest`.
 
-On the 2026-11-18.0 global Overture snapshot (`32,729,464` POIs across `439,657` res-6 H3 cells), the build produced a `1.7 GB` sealed `poi-rollups.db` with `125,962` country rollup rows (`246` countries) and `13,079,647` place rollup rows (`260,861` places), assigning `98.25%` of place memberships by polygon containment.
+On the 2026-11-18.0 global Overture snapshot (32,729,464 POIs across 439,657 res-6 H3 cells), the build produced a 1.7 GB sealed `poi-rollups.db` with 125,962 country rollup rows (246 countries) and 13,079,647 place rollup rows (260,861 places), assigning 98.25% of place memberships by polygon containment.
 
 ## 2. Rank cities and countries programmatically
 
@@ -130,7 +118,7 @@ Each `POIAggregateResult` separates three distinct claims:
 
 ## 4. Query from an MCP client
 
-When `$MAILWOMAN_DATA_ROOT/db/poi/poi-rollups.db` exists, `@mailwoman/mcp` discovers it automatically and exposes `mailwoman_poi_aggregate` as a read-only default tool. Register the server following [Use the Mailwoman MCP server](./use-mcp.mdx), then ask comparative questions directly in Codex CLI, Claude Code, or another MCP client:
+When `$MAILWOMAN_DATA_ROOT/db/poi/poi-rollups.db` exists, the Mailwoman MCP server discovers it automatically and exposes `mailwoman_poi_aggregate` as a read-only default tool. Register the server following [Use the Mailwoman MCP server](./use-mcp.mdx), then ask comparative questions directly in Codex CLI, Claude Code, or another MCP client:
 
 - `"which cities in the uk have the most Chinese restaurants?"` calls `mailwoman_poi_aggregate` with `category: "chinese_restaurant"`, `group_by: "locality"`, `country: "GB"`, and `metric: "count"`.
 - `"Which European countries have the most Chinese restaurants? How many Chinese restaurants are there per capita?"` calls `mailwoman_poi_aggregate` with `group_by: "country"`, `grouping: "europe"`, and `metric: "count"` / `"per_capita"`.

@@ -19,7 +19,7 @@ describe("the v8 coverage layers", () => {
 		const style = {
 			version: 8 as const,
 			sources: {
-				[CoverageCeilingTileSetID]: createCoverageSource("https://tiles.mailwoman.post/coverage-ceiling-v8.json"),
+				[CoverageCeilingTileSetID]: createCoverageSource("https://tiles.mailwoman.post/coverage-ceiling-v9.json"),
 				[CoverageFineTileSetID]: createCoverageSource("https://tiles.mailwoman.post/coverage-fine-v8.json"),
 			},
 			layers: CoverageLayers,

@@ -21,11 +21,6 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	competitorName="Ola Maps"
 	title="Ola Maps alternative"
 	subtitle="Ola Maps (Krutrim) offers India-focused cloud APIs backed by OpenStreetMap and ride-hailing telemetry, with 100,000 free calls per API each month and low INR rates. Teams switch to Mailwoman for global coverage beyond India, unrestricted analytics and ML workflows, flat self-hosted pricing past 350K monthly calls, and zero PII egress."
-	actions={[
-		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
-		{ label: "Calculate Ola Maps cost ↓", to: "#cost", variant: "secondary" },
-		{ label: "Start free under AGPL", to: "/start", variant: "secondary" },
-	]}
 	stats={[
 		{
 			label: "At 1M geocodes/month",
@@ -160,7 +155,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 					mailwoman: {
 						value: "Global 215+ regions · IN street target",
 						detail:
-							"Mailwoman's registered `IN` (`en-Latn`) support target is at `street` depth (`v13.1.0`, `72.44%` within `5 km` / `95.99%` within `25 km` on `947` unseen NHP hospitals) alongside `19,035` verified India Post PINs, offline DIGIPIN (~3.8 m), optional OpenStreetMap, and BYOD SQLite layers.",
+							"Mailwoman's registered `IN` (`en-Latn`) support target is at `street` depth (`v13.1.0`, 72.44% within 5 km / 95.99% within 25 km on 947 unseen NHP hospitals) alongside 19,035 verified India Post PINs, offline DIGIPIN (~3.8 m), optional OpenStreetMap, and BYOD SQLite layers.",
 						tone: "neutral",
 					},
 				},
@@ -235,9 +230,4 @@ Review [Ola Maps pricing](https://maps.olakrutrim.com/pricing), [Ola Maps Terms 
 <CompareCTA
 	heading="Run Indian and global address parsing locally with no ML restrictions"
 	lead="Replace per-request INR bills, FUP caps, and downstream AI bans with a 22 MB local parser and permanent open-data geocoding."
-	links={[
-		{ label: "Mappls (MapmyIndia) vs Mailwoman", to: "/compare/mappls" },
-		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
-		{ label: "Security & data sovereignty", to: "/features/security-and-sovereignty" },
-	]}
 />

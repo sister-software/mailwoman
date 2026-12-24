@@ -33,7 +33,7 @@ O Mailwoman analisa ambas as strings em campos tipados (`house_number`, `street`
 
 Enviar uma base de 5 milhões de clientes por uma API de enriquecimento tarifada por uso custa dezenas de milhares de dólares a cada atualização e restringe o armazenamento permanente das chaves normalizadas. O Mailwoman roda dentro do seu próprio data warehouse ou job de ETL com taxa zero por linha:
 
-1. **Normalize sem destruir colunas brutas:** Limpe capitalização, abreviações de logradouros e pontuação preservando o texto original e o mapa de deslocamento de caracteres ([normalizar entrada](/guides/normalize-input)).
+1. **Normalize sem destruir colunas brutas:** Limpe capitalização, abreviações de logradouros e pontuação preservando o texto original e o mapa de deslocamento de caracteres ([normalizar entrada](/guides/validate-records)).
 2. **Agrupe em blocos antes de pontuar:** Agrupe pares candidatos por código postal, rua ou localidade normalizados para resolver milhões de registros em minutos em vez de comparações quadráticas.
 3. **Separe mesclagem automática de revisão humana:** Calibre limiares distintos para mesclagem automática e revisão manual usando sua própria amostra rotulada ([corresponder registros](/guides/match-records)).
 

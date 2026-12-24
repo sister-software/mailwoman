@@ -19,7 +19,7 @@ import { NodeRequirement } from "#partials/runtime"
 Use this procedure when your organization holds licensed or proprietary address data that shouldn't mix with `ODbL-1.0` OpenStreetMap layers. Mailwoman supports two code-only paths:
 
 1. **Local BYOD SQLite builds** (`mailwoman data build custom-address-points`, `mailwoman data build custom-entity-aliases`, and `mailwoman data build os-addressbase`) stream local CSV exports into private, sealed SQLite layers inside your data root with zero network requests and zero external binaries.
-2. **Ordnance Survey API delegation** (`@mailwoman/geocoder-service/os`) runs Mailwoman locally first across `248` non-GB countries and abstains locally on non-address queries before delegating eligible Great Britain queries to your own OS Data Hub API key.
+2. **Ordnance Survey API delegation** (`@mailwoman/geocoder-service/os`) runs Mailwoman locally first across 248 non-GB countries and abstains locally on non-address queries before delegating eligible Great Britain queries to your own OS Data Hub API key.
 
 Zero licensed Ordnance Survey or Royal Mail PAF data ships in Mailwoman. Every built database records its own `layer_manifest` license expression and keeps private customer rows separate from published open bundles and OpenStreetMap overlays.
 
@@ -29,7 +29,6 @@ Zero licensed Ordnance Survey or Royal Mail PAF data ships in Mailwoman. Every b
 - An initialized data root with `candidate` installed for administrative place resolution:
 
 ```sh
-export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
 npx mailwoman data pull places
 ```
 
@@ -89,7 +88,7 @@ Verify the installed private layer and confirm zero OpenStreetMap obligations ap
 npx mailwoman data inventory --all
 ```
 
-When a query matches a row in a private BYOD or AddressBase SQLite database, `GeocodeResult.rooftop` returns `sourceRecordID` and `externalIDs` (`uprn`, `usrn`, `toid`), and the OGC `/search` endpoint in `@mailwoman/api` projects those fields onto each matching GeoJSON feature together with `source`, `license`, and `attribution`.
+When a query matches a row in a private BYOD or AddressBase SQLite database, `GeocodeResult.rooftop` returns `sourceRecordID` and `externalIDs` (`uprn`, `usrn`, `toid`), and the OGC `/search` endpoint in the Mailwoman HTTP API package projects those fields onto each matching GeoJSON feature together with `source`, `license`, and `attribution`.
 
 ## 3. Build a private campus, franchise, or store alias layer (`custom-entity-aliases`)
 
@@ -126,10 +125,10 @@ When an input matches a canonical name or alias from this layer, Mailwoman resol
 
 ## 4. Delegate GB lookups to OS Data Hub APIs (`@mailwoman/geocoder-service/os`)
 
-Instead of hosting AddressBase Core locally, applications can install `@mailwoman/geocoder-service` and wrap a local Mailwoman `GeocoderProvider` with `OSHybridGeocoderProvider` from `@mailwoman/geocoder-service/os`. Every request runs through Mailwoman's local engine first:
+Instead of hosting AddressBase Core locally, applications can install the Mailwoman geocoder service and wrap a local Mailwoman `GeocoderProvider` with `OSHybridGeocoderProvider` from `@mailwoman/geocoder-service/os`. Every request runs through Mailwoman's local engine first:
 
-- Non-address inputs (`poi_category`, `poi_query`, `near_me`, or empty local signals) return immediately with zero HTTP requests to Ordnance Survey (avoiding `92.75%` of unnecessary upstream calls across a `400`-query non-address evaluation set).
-- Queries resolving to any of the `248` non-GB countries return the local Mailwoman result with zero HTTP requests to Ordnance Survey.
+- Non-address inputs (`poi_category`, `poi_query`, `near_me`, or empty local signals) return immediately with zero HTTP requests to Ordnance Survey (avoiding 92.75% of unnecessary upstream calls across a 400-query non-address evaluation set).
+- Queries resolving to any of the 248 non-GB countries return the local Mailwoman result with zero HTTP requests to Ordnance Survey.
 - Eligible `GB` queries call `OSPlacesClient.postcode` (for bare UK postcodes) or `OSPlacesClient.find` (for street addresses, optionally using Mailwoman's cleaned parsed components when `useParsedAddressQuery: true`), then optionally enrich missing `USRN` and `TOID` identifiers from the OpenData `OSLinkedIdentifiersClient.byUPRN`.
 
 ```ts
@@ -178,7 +177,7 @@ For direct access to OS Data Hub endpoints outside geocoding delegation, `@mailw
 - `OSLinkedIdentifiersClient` (`lookup` and `byUPRN` against `/search/links/v1/featureTypes/{featureType}/{id}`)
 - `OSNGDFeaturesClient` (`fetchPage`, `fetchPageByURL`, and `collectItems` against `/features/ngd/ofa/v1/collections/{collectionId}/items` with same-origin `rel="next"` pagination enforcement)
 
-Customer API keys are redacted from thrown `OSAPIError` messages and wrapped Axios causes. When `fallbackOnError` is `OSHybridFallbackPolicy.Local`, upstream `401`, `403`, `429`, `5xx`, timeout, or network failures return the local Mailwoman result with `authoritative.status = "transport_error"`, while malformed JSON (`OSAPIErrorCode.InvalidResponse`) and caller cancellations (`OSAPIErrorCode.Aborted`) always throw.
+Customer API keys are redacted from thrown `OSAPIError` messages and wrapped Axios causes. When `fallbackOnError` is `OSHybridFallbackPolicy.Local`, upstream 401, 403, 429, 5xx, timeout, or network failures return the local Mailwoman result with `authoritative.status = "transport_error"`, while malformed JSON (`OSAPIErrorCode.InvalidResponse`) and caller cancellations (`OSAPIErrorCode.Aborted`) always throw.
 
 ## Per-feature provenance on OGC `/search`
 

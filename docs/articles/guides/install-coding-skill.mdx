@@ -5,37 +5,17 @@ role: guide
 verified-with: published mailwoman v11.3.0 on Linux x64 with Claude Code v2.1.332, checked 2026-11-25
 ---
 
-import { NodeRequirement } from "#partials/runtime"
-
 # Install the Mailwoman skill for Claude Code
 
 The `mailwoman` package contains `skills/mailwoman/SKILL.md`. Its `mailwoman skill install` command copies that directory into a project's <code>.claude/skills/mailwoman/</code> directory. [Claude Code's project-skill documentation](https://code.claude.com/docs/en/skills#choose-where-skills-load) identifies that location as a project skill.
 
 The installer **removes the entire destination skill directory before copying the packaged version**. It doesn't merge local edits and has no built-in rollback command. Back up an existing <code>.claude/skills/mailwoman/</code> directory before either installation or update. Use the [confidence and limits explanation](../explanation/confidence-and-limits.mdx) for score decisions.
 
-## Prerequisites
-
-- <NodeRequirement />.
-- A project that runs Claude Code.
-
-Run the commands from that project's root. Install the package when the project lacks it:
+## Install
 
 ```sh npm2yarn
 npm install mailwoman
 ```
-
-If <code>.claude/skills/mailwoman/</code> already exists, save its current contents before running the installer. The block stops without copying if an earlier backup already exists:
-
-```sh
-if test -d .claude/skills/mailwoman && test ! -e .claude/skills/mailwoman.before-update; then
-	cp -R .claude/skills/mailwoman .claude/skills/mailwoman.before-update
-else
-	printf '%s\n' 'Backup stopped: skill missing or backup path occupied.' >&2
-	false
-fi
-```
-
-Skip those backup commands on a first install, when <code>.claude/skills/mailwoman/</code> doesn't exist. Keep the backup until you've checked the replacement. A failed copy can leave the destination absent because removal happens first.
 
 ## 1. Install the packaged skill
 
@@ -86,4 +66,4 @@ When a replacement exists, the commands keep it in <code>.claude/skills/mailwoma
 
 ## What the skill covers
 
-The packaged file describes `mailwoman doctor`, a parse call, geocoding setup, and the fields to include in a bug report. It supplies instructions to Claude Code rather than an executable Mailwoman tool. [Report a problem](./report-a-problem.mdx) gives the current reporting procedure. Before using the skill's confidence advice, check whether its cited study evaluated the weights you installed.
+The packaged file describes `mailwoman doctor`, a parse call, geocoding setup, and the fields to include in a bug report. It supplies instructions to Claude Code rather than an executable Mailwoman tool. Before using the skill's confidence advice, check whether its cited study evaluated the weights you installed.

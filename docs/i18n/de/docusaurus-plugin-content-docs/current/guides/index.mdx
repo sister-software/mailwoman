@@ -12,20 +12,20 @@ Beginnen Sie bei dem Ergebnis, das Ihre Anwendung benötigt. Jede der folgenden 
 
 ## Integration planen und testen
 
-- [Eine Adressintegration planen](./plan-an-integration.mdx), wenn Sie Operation, Laufzeit und Verarbeitungsregel festlegen möchten.
-- [Mailwoman auf Ihren Adressen evaluieren](./evaluate-your-addresses.mdx), wenn Sie unabhängig gelabelte Eingaben besitzen und Parse-Abweichungen untersuchen möchten.
-- [Eine Adressintegration ausrollen](./roll-out-an-integration.mdx), wenn Sie einen Workflow festgelegt haben und eine gestufte Einführung samt Rollback-Pfad benötigen.
-- [Ein Parsing- oder Geokodierungsproblem melden](./report-a-problem.mdx), wenn ein konkretes Ergebnis korrigiert oder untersucht werden muss.
+- [Eine Adressintegration planen](./index.mdx), wenn Sie Operation, Laufzeit und Verarbeitungsregel festlegen möchten.
+- [Mailwoman auf Ihren Adressen evaluieren](../start.mdx), wenn Sie unabhängig gelabelte Eingaben besitzen und Parse-Abweichungen untersuchen möchten.
+- [Eine Adressintegration ausrollen](../deployments/index.mdx), wenn Sie einen Workflow festgelegt haben und eine gestufte Einführung samt Rollback-Pfad benötigen.
+- [Ein Parsing- oder Geokodierungsproblem melden](../reference/support.mdx), wenn ein konkretes Ergebnis korrigiert oder untersucht werden muss.
 
 ## Eingaben vorbereiten und Parse-Ergebnisse weiterleiten
 
-- [Eine Eingabe normalisieren](./normalize-input.mdx) und dabei die Zuordnung zwischen geändertem Text und Original erhalten.
-- [Ein Land bevorzugen](./prefer-one-country.mdx), wenn Ihre Anwendung das für eine Anfrage maßgebliche Land bereits kennt.
-- [Postfächer verarbeiten](./handle-po-boxes.mdx), wenn die Eingabe ein Postfach statt einer Straßenadresse beschreibt.
-- [Kreuzungen verarbeiten](./handle-intersections.mdx), wenn die Eingabe kreuzende Straßen nennt.
-- [Einzelne Postleitzahlen verarbeiten](./handle-bare-postcodes.mdx), wenn die Eingabe nur eine Postleitzahl ohne vollständige Adresse enthält.
-- [Wahrzeichen-Anfragen verarbeiten](./handle-landmark-queries.mdx), wenn die Anfrage ein Wahrzeichen benennt.
-- [Parse-Ergebnisse zur Prüfung weiterleiten](./review-parse-results.mdx), wenn unvollständige oder fehlerhafte Parses eine eigene Warteschlange benötigen.
+- [Eine Eingabe normalisieren](./validate-records.mdx) und dabei die Zuordnung zwischen geändertem Text und Original erhalten.
+- [Ein Land bevorzugen](../reference/library.mdx), wenn Ihre Anwendung das für eine Anfrage maßgebliche Land bereits kennt.
+- [Postfächer verarbeiten](./validate-records.mdx), wenn die Eingabe ein Postfach statt einer Straßenadresse beschreibt.
+- [Kreuzungen verarbeiten](../reference/schema.mdx), wenn die Eingabe kreuzende Straßen nennt.
+- [Einzelne Postleitzahlen verarbeiten](./validate-records.mdx), wenn die Eingabe nur eine Postleitzahl ohne vollständige Adresse enthält.
+- [Wahrzeichen-Anfragen verarbeiten](../reference/schema.mdx), wenn die Anfrage ein Wahrzeichen benennt.
+- [Parse-Ergebnisse zur Prüfung weiterleiten](./validate-records.mdx), wenn unvollständige oder fehlerhafte Parses eine eigene Warteschlange benötigen.
 - [Geparste Datensätze gegen eine Anwendungsregel prüfen](./validate-records.mdx), wenn Ihr Workflow bestimmte Komponenten und ein Postleitzahlenformat voraussetzt.
 
 ## Orte finden und Geodaten verwalten
@@ -49,7 +49,7 @@ Diese Aufgaben setzen eine passende lokale Datenschicht voraus. Lesen Sie [Daten
 - [Autovervollständigung hinzufügen](./add-autocomplete.mdx), wenn ein Eingabefeld Ortsnamensvorschläge liefern soll.
 - [Ein MapLibre-Geocoder-Steuerelement hinzufügen](./maplibre-geocoder.mdx), wenn eine MapLibre-GL-JS-Karte ein barrierefreies Suchfeld oder einen `MaplibreGeocoderApi`-Adapter benötigt.
 - [Adressen in QGIS geokodieren, parsen und prüfen](./use-qgis-plugin.mdx), wenn Analystinnen und Analysten in QGIS 3.34–4.x interaktive Kartenprüfungen, Locator-Suche oder Batch-Verarbeitungsalgorithmen gegen einen Mailwoman-Server nutzen möchten.
-- [Python- und Rust-HTTP-Clients verwenden](./use-python-and-rust-clients.mdx), wenn Python- oder Rust-Dienste einen Mailwoman-API-Server über typisierte OpenAPI-Clients oder Starter-Vorlagen ansprechen.
+- [Python- und Rust-HTTP-Clients verwenden](./use-python-client.mdx), wenn Python- oder Rust-Dienste einen Mailwoman-API-Server über typisierte OpenAPI-Clients oder Starter-Vorlagen ansprechen.
 - [Einen kompatiblen HTTP-Client verwenden](./use-a-compatible-http-client.mdx), wenn ein bestehender Nominatim-, Photon- oder libpostal-Client Mailwoman aufrufen soll.
 - [Die MCP-Integration nutzen](./use-mcp.mdx), wenn ein Tool-Client die Adressoperationen von Mailwoman benötigt.
 - [Den Coding-Skill installieren](./install-coding-skill.mdx), wenn Claude Code die mitgelieferten Mailwoman-Anweisungen benötigt.

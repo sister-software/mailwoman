@@ -12,20 +12,20 @@ slug: /guides
 
 ## 規劃與測試整合
 
-- [規劃地址整合](./plan-an-integration.mdx)：當您需要選擇操作方式、執行環境與處理規則時。
-- [以自有地址評估 Mailwoman](./evaluate-your-addresses.mdx)：當您已有獨立標註的輸入資料，並需要檢視地址解析差異時。
-- [分階段上線地址整合](./roll-out-an-integration.mdx)：當您已選定工作流程，並需要漸進放量與回滾路徑時。
-- [回報解析或地理編碼問題](./report-a-problem.mdx)：當特定結果需要修正或調查時。
+- [規劃地址整合](./index.mdx)：當您需要選擇操作方式、執行環境與處理規則時。
+- [以自有地址評估 Mailwoman](../start.mdx)：當您已有獨立標註的輸入資料，並需要檢視地址解析差異時。
+- [分階段上線地址整合](../deployments/index.mdx)：當您已選定工作流程，並需要漸進放量與回滾路徑時。
+- [回報解析或地理編碼問題](../reference/support.mdx)：當特定結果需要修正或調查時。
 
 ## 準備輸入並導流解析結果
 
-- [正規化輸入文字](./normalize-input.mdx)：在正規化的同時保留將修改後文字對應回原文的途徑。
-- [指定偏好國家](./prefer-one-country.mdx)：當您的應用程式已知該次請求應採用的國家時。
-- [處理郵政信箱](./handle-po-boxes.mdx)：當輸入描述的是郵政信箱而非街道地址時。
-- [處理路口](./handle-intersections.mdx)：當輸入指涉交叉街道時。
-- [處理單獨郵遞區號](./handle-bare-postcodes.mdx)：當輸入僅包含郵遞區號而非完整地址時。
-- [處理地標查詢](./handle-landmark-queries.mdx)：當查詢指涉特定地標時。
-- [將解析結果導向人工覆核](./review-parse-results.mdx)：當不完整或發生故障的解析結果需要獨立佇列處理時。
+- [正規化輸入文字](./validate-records.mdx)：在正規化的同時保留將修改後文字對應回原文的途徑。
+- [指定偏好國家](../reference/library.mdx)：當您的應用程式已知該次請求應採用的國家時。
+- [處理郵政信箱](./validate-records.mdx)：當輸入描述的是郵政信箱而非街道地址時。
+- [處理路口](../reference/schema.mdx)：當輸入指涉交叉街道時。
+- [處理單獨郵遞區號](./validate-records.mdx)：當輸入僅包含郵遞區號而非完整地址時。
+- [處理地標查詢](../reference/schema.mdx)：當查詢指涉特定地標時。
+- [將解析結果導向人工覆核](./validate-records.mdx)：當不完整或發生故障的解析結果需要獨立佇列處理時。
 - [依應用程式規則檢查解析紀錄](./validate-records.mdx)：當您的工作流程要求特定元件與郵遞區號格式時。
 
 ## 定位地點與管理地理資料
@@ -49,7 +49,7 @@ slug: /guides
 - [加入自動完成](./add-autocomplete.mdx)：當文字輸入框需要地名建議時。
 - [加入 MapLibre 地理編碼器控制項](./maplibre-geocoder.mdx)：當 MapLibre GL JS 地圖需要無障礙搜尋控制項或 `MaplibreGeocoderApi` 轉接器時。
 - [在 QGIS 中地理編碼、解析與檢視地址](./use-qgis-plugin.mdx)：當 QGIS 3.34–4.x 分析人員需要對 Mailwoman 伺服器進行互動式地圖檢視、Locator 搜尋或批次 Processing 演算法時。
-- [使用 Python 與 Rust HTTP 用戶端](./use-python-and-rust-clients.mdx)：當 Python 或 Rust 服務需要透過具型別 OpenAPI 用戶端或起始範本呼叫 Mailwoman API 伺服器時。
+- [使用 Python 與 Rust HTTP 用戶端](./use-python-client.mdx)：當 Python 或 Rust 服務需要透過具型別 OpenAPI 用戶端或起始範本呼叫 Mailwoman API 伺服器時。
 - [使用相容的 HTTP 用戶端](./use-a-compatible-http-client.mdx)：當既有的 Nominatim、Photon 或 libpostal 用戶端要改為呼叫 Mailwoman 時。
 - [使用 MCP 整合](./use-mcp.mdx)：當工具用戶端需要存取 Mailwoman 的地址操作功能時。
 - [安裝編碼技能](./install-coding-skill.mdx)：當 Claude Code 需要隨附的 Mailwoman 專案指示時。

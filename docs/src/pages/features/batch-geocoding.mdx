@@ -7,7 +7,6 @@ import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
 import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
 
 <FeatureHero
-	eyebrow="Batch geocoding"
 	title="Stream millions of CSV and database rows locally"
 	lead="Backfilling a 10M-row table through metered APIs can exceed $50,000 while rate limits throttle runs to 5–20 QPS and restrict permanent storage. Mailwoman streams CSV and database exports through local read-only SQLite files at $0 per row, bounded only by your CPU cores."
 	actions={[
@@ -30,7 +29,7 @@ mailwoman geocode --input customers.csv --output geocoded.csv
 
 When a hosted geocoder cannot find a street number, it returns a city or postcode centroid with an optimistic status code. Mailwoman stamps every output row with its exact resolution tier (`address_point`, `street`, `postcode`, or `locality`) and source dataset so ETL jobs can route rooftop hits straight to production and quarantine coarse fallbacks for review ([review geocode evidence](/guides/review-geocode-evidence)).
 
-- **Flat cost at any scale:** Backfill 100K rows once or re-geocode 100M rows every quarter at `$0` per lookup.
+- **Flat cost at any scale:** Backfill 100K rows once or re-geocode 100M rows every quarter at $0 per lookup.
 - **No external network hop:** Run batch jobs inside CI runners, Airflow workers, or isolated VPC containers without API keys or quota negotiations.
 - **Explicit data rights:** Select permissive national registers, OpenStreetMap layers, or both depending on your redistribution rules ([data sources and licensing](/product/data-and-licensing)).
 

@@ -1,6 +1,6 @@
 ---
 title: Parse an address in a browser
-description: Split messy single-box checkout and form inputs into structured address fields inside the browser tab with zero API calls or per-keystroke fees.
+description: Add offline WebAssembly address parsing to a browser app or checkout form using starter templates, React components, or the Web Worker client.
 role: guide
 keywords:
   - browser
@@ -8,123 +8,73 @@ keywords:
   - webassembly
   - client-side
   - browser parsing
-source-of-truth: packages/neural/lib/web/loader.ts, packages/neural/lib/web/wasm-runner.ts, packages/mailwoman/lib/browser-runtime/load-assets.ts, packages/neural-weights-en-us/model-card.json
-verified-with: "@mailwoman/neural and @mailwoman/core v12.2.0, neural-infer-simd.wasm (85,608 B), Vite 8.4.0, and Chromium 159.0.8154.6 (Playwright), checked 2026-12-05"
+source-of-truth: packages/browser-runtime/lib/parser-worker/client.ts, packages/react/lib/pipeline/AddressRibbonEditor.tsx, packages/neural/lib/web/loader.ts
+verified-with: mailwoman v12.3.0, @mailwoman/browser-runtime, and @mailwoman/react on Chromium, checked 2026-12-24
 ---
-
-import { ECMAScriptModuleProject, NodeRequirement } from "#partials/runtime"
 
 # Parse an address in a browser
 
-Parse customer addresses directly inside the browser tab so single-line checkout forms, pasted shipping labels, and CRM inputs turn into structured fields with zero API requests, zero per-keystroke billing, and zero personal data leaving the user's device.
+Parse customer addresses directly inside the browser tab so single-line checkout forms and CRM inputs turn into structured fields with zero API requests, zero per-keystroke fees, and zero personal data leaving the user's device.
 
-Mailwoman downloads one ~22 MB global model once per browser cache and runs it inside an 84 KB Rust WebAssembly kernel. The parser extracts structured fields (`house_number`, `street`, `unit`, `locality`, `region`, `postcode`), while forward geocoding is a separate step.
+Mailwoman downloads one ~22 MB model once into browser cache and executes it inside an 84 KB Rust WebAssembly SIMD kernel.
 
-## Prerequisites
+## Fastest path: scaffold a browser checkout starter
 
-- <NodeRequirement /> (used only during the build, while the browser runs the generated bundle).
-- An <ECMAScriptModuleProject />.
-
-Install the browser packages and Vite:
-
-```sh npm2yarn
-npm install @mailwoman/core @mailwoman/neural vite
-```
-
-## 1. Add the page and parser
-
-Create `index.html` at the project root:
-
-```html
-<!doctype html>
-<html lang="en">
-	<meta charset="utf-8" />
-	<title>Mailwoman browser parse</title>
-	<pre id="result">Loading model…</pre>
-	<script type="module" src="/main.ts"></script>
-</html>
-```
-
-Create `main.ts` beside `index.html`. This example loads the published model assets over HTTPS, parses one street address with an apartment number, prints the structured components, and releases the model when done:
-
-```ts
-import { decodeAsJSON } from "@mailwoman/core/decoder"
-import neuralWASMURL from "@mailwoman/neural/wasm/neural-infer-simd.wasm?url"
-import { loadNeuralClassifierFromURLs } from "@mailwoman/neural/web/loader"
-
-const result = document.querySelector<HTMLPreElement>("#result")
-
-if (!result) throw new Error("The page has no #result element")
-
-try {
-	const base = "https://public.mailwoman.post/mailwoman/en-us/v12.2.0"
-
-	const { classifier, diagnostics, release } = await loadNeuralClassifierFromURLs({
-		modelURL: `${base}/model.mwn1`,
-		modelCardURL: `${base}/model-card.json`,
-		postcodeBinaryURLs: [`${base}/postcode-us.bin`],
-		postcodePrefixURLs: [`${base}/postcode-prefix-us.bin`],
-		pairIndexURLs: ["https://public.mailwoman.post/mailwoman/pair-index/2026-10-17/pair-index-us.bin"],
-		preferBinaryLexicons: true,
-		country: "US",
-		wasmRunner: { wasmURL: new URL(neuralWASMURL, globalThis.location.href).href },
-	})
-
-	const tree = await classifier.parse("350 5th Ave Apt 4B, New York, NY 10118")
-
-	result.textContent = JSON.stringify(
-		{
-			backend: diagnostics?.backend,
-			components: decodeAsJSON(tree),
-		},
-		null,
-		2
-	)
-
-	await release()
-} catch (error) {
-	result.textContent = String(error)
-}
-```
-
-## 2. Build and verify the output
-
-Build and preview locally:
+Use `create-mailwoman` to generate a working Vite + Web Worker browser parsing project:
 
 ```sh
-npx vite build
-npx vite preview --host 127.0.0.1
+npm create mailwoman my-checkout -- --template checkout-browser
+cd my-checkout
+npm install
+npm run dev
 ```
 
-The preview page prints the structured JSON output:
+## Add to an existing web app (Web Worker client)
 
-```json
-{
-	"backend": "neural-wasm-simd",
-	"components": {
-		"region": "NY",
-		"locality": "New York",
-		"postcode": "10118",
-		"street": "5th",
-		"unit": "Apt 4B",
-		"house_number": "350",
-		"street_suffix": "Ave"
-	}
+For interactive forms where users type per keystroke, run model loading and parsing inside a Web Worker with Mailwoman's browser runtime package so the UI thread never stalls:
+
+```sh npm2yarn
+npm install @mailwoman/browser-runtime
+```
+
+```ts
+import { ParserWorkerClient } from "@mailwoman/browser-runtime/parser-worker/client"
+
+const client = new ParserWorkerClient()
+
+const result = await client.parse("350 5th Ave Apt 4B, New York, NY 10118")
+
+console.table(result.nodes.map(({ tag, value, confidence }) => ({ tag, value, confidence })))
+```
+
+Reuse one `ParserWorkerClient` instance for the lifetime of the form and dispose of it on unmount so the model loads once per session.
+
+## Add the rich address editor in React
+
+If your frontend uses React, install the React component library to render the live confidence-highlighted ribbon editor (the same editor used in Mailwoman's interactive playground):
+
+```sh npm2yarn
+npm install @mailwoman/react @mailwoman/browser-runtime
+```
+
+```tsx
+import "@mailwoman/react/styles.css"
+import { AddressRibbonEditor } from "@mailwoman/react/pipeline/AddressRibbonEditor"
+import { useState } from "react"
+
+export function CheckoutAddressField() {
+	const [value, setValue] = useState("350 5th Ave Apt 4B, New York, NY 10118")
+
+	return <AddressRibbonEditor value={value} onChange={setValue} label="Shipping address" />
 }
 ```
 
-`diagnostics.backend` reports `"neural-wasm-simd"` on modern SIMD-capable browsers and falls back automatically to `"neural-wasm-scalar"` on older engines. `decodeAsJSON` returns a flat object for form autofill. Use the [result schema](../reference/schema.mdx) when you need character spans or repeated components.
+## Self-hosting model assets
 
-## 3. Prepare for production checkout forms
+By default, the browser runtime fetches the published model manifest and binary assets (`model.mwn1`, `model-card.json`, and compact lexicons) with immutable caching. For strict CSP or zero-third-party-origin environments, mirror those files onto your own CDN with `Cache-Control: public, max-age=31536000, immutable` and point `loadNeuralClassifierFromURLs` (from the neural package) at your origin.
 
-Before shipping browser parsing to live traffic, apply three production practices:
+## Related
 
-1. **Keep parsing off the main thread:** In interactive forms where users type per keystroke, install `@mailwoman/browser-runtime` and use `ParserWorkerClient` from `@mailwoman/browser-runtime/parser-worker/client` so model loading and inference run inside a Web Worker instead of blocking UI input.
-2. **Host immutable assets on your own origin or CDN:** Mirror `model.mwn1`, `model-card.json`, and the matching binary lexicons under a versioned path with long-lived `Cache-Control: public, max-age=31536000, immutable` headers. Repeat visits parse immediately from browser cache with zero network requests.
-3. **Reuse one loaded classifier per session:** Call `loadNeuralClassifierFromURLs` once when the checkout view mounts (or on first input focus), reuse `classifier.parse()` across edits, and call `release()` only on unmount.
-
-## Next
-
-- [Browser runtime and binary artifacts](../reference/browser-runtime.mdx) documents the `MWN1`/`GLX1`/`PCB1` formats, memory footprint, and browser SQLite range reads.
-- [Data and locales](../reference/data-and-locales.mdx) explains what geographic data to add when you also need coordinates.
-- [E-commerce checkout and form intake](/features/ecommerce-checkout) summarizes browser parsing cost and privacy tradeoffs.
+- [Browser runtime and binary artifacts](../reference/browser-runtime.mdx) for binary formats, memory footprint, and remote SQLite range reads.
+- [E-commerce checkout and form intake](/features/ecommerce-checkout) for checkout UX and cost comparisons.
+- [Scaffold a project](./scaffold-a-project.mdx) for all available starter templates.

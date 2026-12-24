@@ -21,11 +21,6 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	competitorName="Amazon Location"
 	title="Amazon Location Service alternative"
 	subtitle="Amazon Location Service fits teams that stay inside AWS IAM and want managed HERE or Grab data with no local files. Teams switch to Mailwoman to eliminate $4/1K stored-result fees, run outside AWS or inside air-gapped networks, and parse messy single-line addresses locally."
-	actions={[
-		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
-		{ label: "Calculate AWS savings ↓", to: "#cost", variant: "secondary" },
-		{ label: "Start free under AGPL", to: "/start", variant: "secondary" },
-	]}
 	stats={[
 		{
 			label: "At 1M stored lookups/mo",
@@ -215,10 +210,4 @@ Review [Amazon Location Service pricing](https://aws.amazon.com/location/pricing
 <CompareCTA
 	heading="Store geocoded coordinates without the 8x Stored tier"
 	lead="Run local address parsing and geocoding inside your own stack with no cloud lock-in or per-record storage surcharge."
-	links={[
-		{ label: "GrabMaps vs Mailwoman (AWS APAC)", to: "/compare/grabmaps" },
-		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
-		{ label: "Security & data sovereignty", to: "/features/security-and-sovereignty" },
-		{ label: "Install Mailwoman locally", to: "/start" },
-	]}
 />

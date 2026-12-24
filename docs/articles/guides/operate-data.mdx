@@ -5,31 +5,17 @@ role: guide
 verified-with: mailwoman v11.0.0
 ---
 
-import { NodeRequirement } from "#partials/runtime"
-
 # Install, check, roll back and prune local data
 
 Use this procedure to manage the geographic data a Mailwoman installation reads. Each `mailwoman data pull` installs files into a data root and records the new selection as a numbered generation. You can return to the previous generation, select an installed file by its ID, and delete files that no kept generation uses.
 
 This guide uses the smallest <Country code="US" /> files so each step finishes in seconds. The same commands apply to every bundle.
 
-## Prerequisites
-
-- <NodeRequirement />.
-
-Start by installing the required packages:
+## Install
 
 ```sh npm2yarn
 npm install mailwoman
 ```
-
-Choose a data root. `data pull` creates the directory when it doesn't exist yet:
-
-```sh
-export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
-```
-
-Every `data` command reads `$MAILWOMAN_DATA_ROOT`, and each one also accepts `--data-root <path>` for a single run. To practice these steps without touching data you use, point `--data-root` at an empty directory.
 
 ## 1. Preview and pull a bundle
 

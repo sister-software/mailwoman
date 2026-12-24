@@ -12,37 +12,37 @@ const sidebars: SidebarsConfig = {
 				{
 					type: "link",
 					label: "Address parsing",
-					href: "/product#parse-an-address",
+					href: "/features#forms-and-browser",
 					customProps: { description: "Turn free-form text into streets, units, postcodes, and other address fields." },
 				},
 				{
 					type: "link",
 					label: "Address geocoding",
-					href: "/product#find-coordinates",
+					href: "/features#infrastructure-and-migration",
 					customProps: { description: "Match an address to a place or coordinate using local geographic data." },
 				},
 				{
 					type: "link",
 					label: "Reverse lookup",
-					href: "/product/capabilities#reverse-lookup",
+					href: "/guides/reverse-geocode",
 					customProps: { description: "Find the city, region, and country associated with a coordinate." },
 				},
 				{
 					type: "link",
 					label: "Place-name autocomplete",
-					href: "/product/capabilities#place-name-autocomplete",
+					href: "/guides/maplibre-geocoder",
 					customProps: { description: "Suggest places as someone types, with names and place types." },
 				},
 				{
 					type: "link",
 					label: "Postal address formatting",
-					href: "/product/capabilities#postal-address-formatting",
+					href: "/addresses",
 					customProps: { description: "Arrange address fields in the destination country's postal layout." },
 				},
 				{
 					type: "link",
 					label: "Coordinate enrichment",
-					href: "/product/capabilities#coordinate-enrichment",
+					href: "/guides/annotate-results",
 					customProps: { description: "Add coordinate formats and country reference fields to your records." },
 				},
 			],
@@ -56,12 +56,6 @@ const sidebars: SidebarsConfig = {
 					label: "Form address parsing",
 					href: "/features/form-address-parsing",
 					customProps: { description: "Split single-box checkout and CRM inputs into structured address fields." },
-				},
-				{
-					type: "link",
-					label: "Text normalization",
-					href: "/product/capabilities#text-normalization",
-					customProps: { description: "Clean spacing and punctuation while keeping the original text." },
 				},
 				{
 					type: "link",
@@ -181,7 +175,7 @@ const sidebars: SidebarsConfig = {
 					href: "/compare/precisely",
 					customProps: {
 						description:
-							"21.8 MiB browser/Worker parser, ODbL separation, and flat licensing vs Spectrum enterprise quotes.",
+							"22 MB browser/Worker parser, ODbL separation, and flat licensing vs Spectrum enterprise quotes.",
 					},
 				},
 				{
@@ -395,7 +389,7 @@ const sidebars: SidebarsConfig = {
 					label: "open-geocode",
 					href: "/compare/open-geocode",
 					customProps: {
-						description: "21.8 MiB browser/Worker WASM parser and ODbL-free default layers vs Rust Pack server engine.",
+						description: "22 MB browser/Worker WASM parser and ODbL-free default layers vs Rust Pack server engine.",
 					},
 				},
 				{
@@ -403,7 +397,7 @@ const sidebars: SidebarsConfig = {
 					label: "Airmail",
 					href: "/compare/airmail",
 					customProps: {
-						description: "Portable 64 KiB range reads and neural parsing vs Linux-only userfaultfd S3 paging.",
+						description: "Portable 64 KB range reads and neural parsing vs Linux-only userfaultfd S3 paging.",
 					},
 				},
 			],
@@ -437,27 +431,24 @@ const sidebars: SidebarsConfig = {
 			items: [
 				{
 					type: "category",
-					label: "Plan and test an integration",
+					label: "Integrations",
 					items: [
-						"guides/plan-an-integration",
-						"guides/evaluate-your-addresses",
-						"guides/roll-out-an-integration",
-						"guides/report-a-problem",
+						"guides/maplibre-geocoder",
+						"guides/add-autocomplete",
+						"guides/use-python-client",
+						"guides/use-rust-client",
+						"guides/use-a-compatible-http-client",
+						"guides/use-qgis-plugin",
+						"guides/duckdb-spatial",
+						"guides/postgis-enrichment",
+						"guides/use-mcp",
+						"guides/install-coding-skill",
 					],
 				},
 				{
 					type: "category",
-					label: "Prepare and review input",
-					items: [
-						"guides/normalize-input",
-						"guides/prefer-one-country",
-						"guides/handle-po-boxes",
-						"guides/handle-intersections",
-						"guides/handle-bare-postcodes",
-						"guides/handle-landmark-queries",
-						"guides/review-parse-results",
-						"guides/validate-records",
-					],
+					label: "Validate, match, and enrich",
+					items: ["guides/validate-records", "guides/match-records", "guides/annotate-results"],
 				},
 				{
 					type: "category",
@@ -473,26 +464,6 @@ const sidebars: SidebarsConfig = {
 						"guides/audit-address-registers",
 						"guides/automate-register-qa-ci",
 					],
-				},
-				{
-					type: "category",
-					label: "Integrations",
-					items: [
-						"guides/add-autocomplete",
-						"guides/maplibre-geocoder",
-						"guides/use-qgis-plugin",
-						"guides/use-python-and-rust-clients",
-						"guides/use-a-compatible-http-client",
-						"guides/use-mcp",
-						"guides/install-coding-skill",
-						"guides/duckdb-spatial",
-						"guides/postgis-enrichment",
-					],
-				},
-				{
-					type: "category",
-					label: "Match and enrich",
-					items: ["guides/match-records", "guides/annotate-results"],
 				},
 				{
 					type: "category",

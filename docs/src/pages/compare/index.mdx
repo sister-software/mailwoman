@@ -14,11 +14,6 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	competitorName="Overview"
 	title="Compare Mailwoman with other geocoders"
 	subtitle="Mailwoman parses messy addresses and finds coordinates inside your own app, browser tab, or server. Pick a provider below to compare monthly bills, coordinate storage rights, memory footprint, and accuracy."
-	actions={[
-		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
-		{ label: "Compare monthly bills ↓", to: "#cost-comparison", variant: "secondary" },
-		{ label: "Self-hosted breakdown →", to: "/compare/self-hosted", variant: "secondary" },
-	]}
 	stats={[
 		{
 			label: "Monthly bill at 1M lookups",
@@ -58,10 +53,4 @@ Pick a monthly lookup volume to see how metered SaaS geocoding plans compare aga
 <CompareCTA
 	heading="Replace metered geocoding APIs with flat-rate self-hosting"
 	lead="Parse free-form addresses in browser WebAssembly or Node.js, store open coordinates permanently, and keep every customer address inside your network."
-	links={[
-		{ label: "Choosing a self-hosted geocoder", to: "/compare/self-hosted" },
-		{ label: "Review pricing and license terms", to: "/pricing" },
-		{ label: "Data sources and permissive mode", to: "/product/data-and-licensing" },
-		{ label: "Install Mailwoman locally", to: "/start" },
-	]}
 />

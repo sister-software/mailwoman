@@ -22,11 +22,6 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	competitorName="LocationIQ"
 	title="LocationIQ alternative"
 	subtitle="LocationIQ hosts Nominatim-compatible endpoints over OpenStreetMap, lifting the 1 req/s limit of public Nominatim. Mailwoman gives you the same drop-in Nominatim API locally in under 1 GB RAM—with zero daily caps, permanent storage without subscription lock-in, and stronger messy-address accuracy."
-	actions={[
-		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
-		{ label: "Compare monthly cost ↓", to: "#cost", variant: "secondary" },
-		{ label: "Drop-in Nominatim guide", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
-	]}
 	stats={[
 		{
 			label: "Result caching",
@@ -250,10 +245,4 @@ Because LocationIQ wraps Nominatim-style search over OpenStreetMap, here is how 
 <CompareCTA
 	heading="Drop daily quotas and keep coordinates permanently"
 	lead="Switch your Nominatim client to local Mailwoman with flat $250/month commercial licensing—or start free under AGPL."
-	links={[
-		{ label: "Nominatim client compatibility guide", to: "/guides/use-a-compatible-http-client" },
-		{ label: "Nominatim vs Mailwoman", to: "/compare/nominatim" },
-		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
-		{ label: "Install Mailwoman locally", to: "/start" },
-	]}
 />

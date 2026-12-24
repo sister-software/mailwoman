@@ -33,7 +33,7 @@ Mailwoman parst beide Zeichenketten vor dem Scoring in typisierte Felder (`house
 
 Ein Kunden-Warehouse mit 5 Millionen Zeilen durch eine volumenbasierte Anreicherungs-API zu schicken kostet bei jedem Lauf Zehntausende Dollar und schränkt die dauerhafte Speicherung der normalisierten Schlüssel ein. Mailwoman läuft direkt in Ihrem eigenen Warehouse oder ETL-Job ohne Gebühren pro Zeile:
 
-1. **Normalisieren, ohne Rohspalten zu zerstören:** Bereinigen Sie Groß-/Kleinschreibung, Straßenabkürzungen und Interpunktion, während die ursprüngliche Zeichenkette und die Zeichen-Offset-Zuordnung erhalten bleiben ([Eingaben normalisieren](/guides/normalize-input)).
+1. **Normalisieren, ohne Rohspalten zu zerstören:** Bereinigen Sie Groß-/Kleinschreibung, Straßenabkürzungen und Interpunktion, während die ursprüngliche Zeichenkette und die Zeichen-Offset-Zuordnung erhalten bleiben ([Eingaben normalisieren](/guides/validate-records)).
 2. **Vor dem Scoring blocken:** Gruppieren Sie Kandidatenpaare nach normalisierter Postleitzahl, Straße oder Ortschaft, sodass Millionen Datensätze in Minuten statt mit quadratischen Vergleichen aufgelöst werden.
 3. **Auto-Merge von manueller Prüfung trennen:** Kalibrieren Sie getrennte Schwellenwerte für automatisches Zusammenführen und manuelle Prüfung an Ihrer eigenen gelabelten Stichprobe ([Datensätze abgleichen](/guides/match-records)).
 

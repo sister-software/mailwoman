@@ -8,7 +8,6 @@ import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
 import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
 
 <FeatureHero
-	eyebrow="Form address parsing"
 	title="Parse single-line address inputs into structured fields"
 	lead="Accepting a single address line simplifies checkout and intake forms, while downstream fulfillment still requires separate street, unit, city, and postcode fields. Mailwoman parses free-form entries into labeled components with exact character offsets in milliseconds."
 	actions={[
@@ -55,8 +54,8 @@ console.log(result.components)
 
 ## Catch the edge cases that generate carrier surcharges
 
-- **PO boxes and parcel lockers:** Route non-physical addresses away from UPS or FedEx ground lanes before checkout closes ([handle PO boxes](/guides/handle-po-boxes)).
-- **Intersections and landmarks:** Separate street corners and public landmarks from deliverable building numbers ([handle intersections](/guides/handle-intersections), [handle landmarks](/guides/handle-landmark-queries)).
+- **PO boxes and parcel lockers:** Route non-physical addresses (`kind === "po_box"`) away from UPS or FedEx ground lanes before checkout closes ([validate records](/guides/validate-records)).
+- **Intersections and landmarks:** Separate street corners (`intersection`) and public landmarks (`landmark`) from deliverable building numbers using the [result schema](/reference/schema).
 - **Country postcode checks:** Pair parsed fields with country-specific postcode validation to stop mistyped postcodes before submission ([address intake validation](/features/address-validation), [e-commerce checkout](/features/ecommerce-checkout)).
 
 <FeatureCTA

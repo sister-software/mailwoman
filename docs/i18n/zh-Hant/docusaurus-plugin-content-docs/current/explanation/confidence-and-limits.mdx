@@ -16,7 +16,7 @@ verified-with: mailwoman v12.3.0 (model v12.2.0) parser and model records, plus 
 
 這些分數來自不同的計算來源，若對它們套用單一門檻，就會把不同性質的量測混為一談。[檢視解析背後的判斷過程](../tutorials/inspect-a-parse.mdx)展示了 `apt 4b 350 5th ave new york ny 10118` 的各節點分數，但單一結果無法推估其他地址的錯誤率。
 
-[審查解析結果指南](../guides/review-parse-results.mdx)提供了一個具體對照。對於 `350 5th Ave, New York, NY 10118`，其規則回傳 `ready`；對於 `PO Box 1234, Springfield, IL 62701`，則回傳 `review`。這兩筆資料列的最低節點分數完全相同（`0.910`），但該規則透過檢查查詢種類與必要元件，將兩者分派到不同的處理路徑。
+[審查解析結果指南](../guides/validate-records.mdx)提供了一個具體對照。對於 `350 5th Ave, New York, NY 10118`，其規則回傳 `ready`；對於 `PO Box 1234, Springfield, IL 62701`，則回傳 `review`。這兩筆資料列的最低節點分數完全相同（`0.910`），但該規則透過檢查查詢種類與必要元件，將兩者分派到不同的處理路徑。
 
 校準表（calibration table）可將原始分數對應到特定模型與評估母體上的實測標籤正確頻率。這些指南所使用的預設 Node.js 解析器並未套用校準表。若您將 `calibration.json` 傳給 `createCalibrator`，請確認其與您部署的模型版本完全相符；針對舊版模型擬合的校準表無法校準較新的權重。設定決策門檻之前，必須針對確切的模型、語系、輸入母體以及誤判成本進行評估。[什麼能支撐模型品質主張？](./data-and-model-quality.mdx)詳細說明了此評估流程。
 

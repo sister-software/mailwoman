@@ -12,20 +12,20 @@ slug: /guides
 
 ## 规划与测试集成
 
-- [规划地址集成方案](./plan-an-integration.mdx)：需要选择操作类型、运行时与处理规则时阅读。
-- [用您自己的地址评测 Mailwoman](./evaluate-your-addresses.mdx)：手头有独立标注的输入数据并需要排查解析差异时阅读。
-- [上线地址集成方案](./roll-out-an-integration.mdx)：已选定工作流并需要分阶段灰度放量与回滚方案时阅读。
-- [报告解析或地理编码问题](./report-a-problem.mdx)：某条具体结果需要修正或排查时阅读。
+- [规划地址集成方案](./index.mdx)：需要选择操作类型、运行时与处理规则时阅读。
+- [用您自己的地址评测 Mailwoman](../start.mdx)：手头有独立标注的输入数据并需要排查解析差异时阅读。
+- [上线地址集成方案](../deployments/index.mdx)：已选定工作流并需要分阶段灰度放量与回滚方案时阅读。
+- [报告解析或地理编码问题](../reference/support.mdx)：某条具体结果需要修正或排查时阅读。
 
 ## 预处理输入与路由解析结果
 
-- [规范化输入文本](./normalize-input.mdx)：在规范化文本的同时保留将改动后文本关联回原文的能力。
-- [指定优先国家](./prefer-one-country.mdx)：应用在发起请求时已明确目标国家。
-- [处理邮政信箱](./handle-po-boxes.mdx)：输入描述的是邮政信箱而非街道地址。
-- [处理路口描述](./handle-intersections.mdx)：输入包含相交道路名称。
-- [处理纯邮政编码](./handle-bare-postcodes.mdx)：输入仅包含邮政编码而非完整地址。
-- [处理地标查询](./handle-landmark-queries.mdx)：查询指向地标或相对位置描述。
-- [将解析结果路由至复核](./review-parse-results.mdx)：不完整或存在故障的解析结果需要单独排队处理。
+- [规范化输入文本](./validate-records.mdx)：在规范化文本的同时保留将改动后文本关联回原文的能力。
+- [指定优先国家](../reference/library.mdx)：应用在发起请求时已明确目标国家。
+- [处理邮政信箱](./validate-records.mdx)：输入描述的是邮政信箱而非街道地址。
+- [处理路口描述](../reference/schema.mdx)：输入包含相交道路名称。
+- [处理纯邮政编码](./validate-records.mdx)：输入仅包含邮政编码而非完整地址。
+- [处理地标查询](../reference/schema.mdx)：查询指向地标或相对位置描述。
+- [将解析结果路由至复核](./validate-records.mdx)：不完整或存在故障的解析结果需要单独排队处理。
 - [按应用策略校验解析记录](./validate-records.mdx)：工作流要求具备特定组件及邮政编码格式。
 
 ## 地点查询与地理数据管理
@@ -49,7 +49,7 @@ slug: /guides
 - [添加自动补全](./add-autocomplete.mdx)：文本框需要地名输入联想提示时阅读。
 - [添加 MapLibre 地理编码控件](./maplibre-geocoder.mdx)：MapLibre GL JS 地图需要无障碍搜索控件或 `MaplibreGeocoderApi` 适配器时阅读。
 - [在 QGIS 中地理编码、解析并检视地址](./use-qgis-plugin.mdx)：QGIS 3.34–4.x 分析师需要针对 Mailwoman 服务端使用交互式地图检视、Locator 搜索或批处理算法时阅读。
-- [使用 Python 与 Rust HTTP 客户端](./use-python-and-rust-clients.mdx)：Python 或 Rust 服务需要通过强类型 OpenAPI 客户端或起始模板调用 Mailwoman API 服务端时阅读。
+- [使用 Python 与 Rust HTTP 客户端](./use-python-client.mdx)：Python 或 Rust 服务需要通过强类型 OpenAPI 客户端或起始模板调用 Mailwoman API 服务端时阅读。
 - [使用兼容 HTTP 客户端](./use-a-compatible-http-client.mdx)：需要将现有 Nominatim、Photon 或 libpostal 客户端对接至 Mailwoman 时阅读。
 - [使用 MCP 集成](./use-mcp.mdx)：工具客户端需要调用 Mailwoman 的地址能力时阅读。
 - [安装编码技能](./install-coding-skill.mdx)：需要为 Claude Code 安装打包好的 Mailwoman 使用说明时阅读。

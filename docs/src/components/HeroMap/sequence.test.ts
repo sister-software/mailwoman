@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest"
 
-import { buildRibbonSegments, typingStepDurationMs } from "./sequence.ts"
+import { buildRibbonSegments, HERO_DEMO_PHASES } from "./sequence.ts"
 import { TourStops } from "./tour.ts"
 
 describe("buildRibbonSegments", () => {
@@ -29,10 +29,8 @@ describe("buildRibbonSegments", () => {
 	})
 })
 
-describe("typingStepDurationMs", () => {
-	it("clamps per-character cadence across short CJK and long Latin addresses", () => {
-		expect(typingStepDurationMs(15)).toBe(55)
-		expect(typingStepDurationMs(31)).toBe(44)
-		expect(typingStepDurationMs(60)).toBe(28)
+describe("HERO_DEMO_PHASES", () => {
+	it("transitions directly from country to parsed without a typing phase", () => {
+		expect(HERO_DEMO_PHASES).toEqual(["country", "parsed", "place", "zooming", "resolved"])
 	})
 })

@@ -133,7 +133,7 @@ console.log(`HTTP requests: ${requests} of 7 input events`)
 HTTP requests: 4 of 7 input events
 ```
 
-七个输入事件中只有四个发起了 HTTP 请求：`san`、`san f`、`san fr` 和 `san franc`。前两个事件未达到本示例设定的三字符长度要求，`san ` 在去除尾部空格后与已经请求过的 `san` 相同。服务端同样会检查过短的查询，因此直接访问端点时也遵循相同的长度规则。`dedupeByName: true` 会为每个展示名称仅保留一条记录，这使得 `san franc` 的第二条建议与 CLI 的默认输出不同——[功能能力页面](/product/capabilities#place-name-autocomplete)上的 CLI 示例未开启按名称去重。
+七个输入事件中只有四个发起了 HTTP 请求：`san`、`san f`、`san fr` 和 `san franc`。前两个事件未达到本示例设定的三字符长度要求，`san ` 在去除尾部空格后与已经请求过的 `san` 相同。服务端同样会检查过短的查询，因此直接访问端点时也遵循相同的长度规则。`dedupeByName: true` 会为每个展示名称仅保留一条记录，这使得 `san franc` 的第二条建议与 CLI 的默认输出不同——[功能能力页面](/guides/maplibre-geocoder)上的 CLI 示例未开启按名称去重。
 
 客户端检查结束后，端点仍会继续运行，完成后可按 Ctrl+C 停止。在实际应用中，可以采用相同的去空白、最小长度和防重复规则将搜索框当前值发送至 `/suggest`。当由浏览器页面调用时，请从应用同源提供该端点，将返回的 `entries` 渲染为可选地名建议，并保留每项的 `wofID` 作为其地点标识。本示例统计了一组固定键入序列的请求次数；在选定防抖延迟前，请结合您的宿主机与真实输入分布实测响应延迟。
 

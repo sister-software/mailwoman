@@ -5,30 +5,15 @@ role: guide
 verified-with: mailwoman v12.5.0
 ---
 
-import { CommonPrerequisites } from "#partials/runtime"
-
 # Find administrative places inside a bounding box
 
 Use this procedure to list the Who's On First administrative places (countries, regions, counties, localities, or neighborhoods) that intersect a map viewport or WGS-84 bounding box. Mailwoman ranks matches by the fraction of the query box each place covers (`boxCoverageShare`), tags every match with `relation` (`"contains"`, `"within"`, or `"overlaps"`), and records whether containment came from exact polygon clipping (`"polygon"`) or bounding-box fallback (`"bbox"`).
 
-## Prerequisites
-
-<CommonPrerequisites />
-
-Install the packages:
+## Install
 
 ```sh npm2yarn
-npm install mailwoman @mailwoman/resolver-wof-sqlite @mailwoman/sqlite
+npm install mailwoman
 ```
-
-This operation reads an admin gazetteer with a `place_bbox` R*Tree index (`admin-global-priority.db`, built with `mailwoman gazetteer build admin`) and an optional Who's On First polygon sidecar (`wof-polygons.db` or `wof-polygons-*.db`):
-
-```sh
-export MAILWOMAN_WOF_ADMIN_DB="$HOME/mailwoman-data/db/wof/admin-global-priority.db"
-export MAILWOMAN_WOF_POLYGONS_DB="$HOME/mailwoman-data/db/wof/wof-polygons.db"
-```
-
-Without a polygon sidecar, `placesIntersecting` and `mailwoman places` still succeed and mark every row with `containment: "bbox"`.
 
 ## 1. Query a bounding box from the CLI
 
@@ -84,7 +69,7 @@ Key behaviors of `placesIntersecting`:
 
 - **Antimeridian boxes:** When `minLon > maxLon` (for example across Fiji), the query splits across `±180°` and merges deduplicated place matches automatically.
 - **Point queries:** A zero-area box (`minLat === maxLat && minLon === maxLon`) runs point-in-polygon testing against `WOFPolygonStore` and sets `boxCoverageShare: 1` and `placeShareInBox: 0`.
-- **Shared polygon cache:** One `WOFPolygonStore` instance can be shared across `placesIntersecting`, `WOFReverseGeocoder`, and custom spatial checks. It caches parsed geometries and spherical areas up to `cacheCap` (default `4096`).
+- **Shared polygon cache:** One `WOFPolygonStore` instance can be shared across `placesIntersecting`, `WOFReverseGeocoder`, and custom spatial checks. It caches parsed geometries and spherical areas up to `cacheCap` (default 4096).
 
 ## 3. Bias address parsing toward a viewport with opt-in `focus`
 
@@ -106,7 +91,7 @@ console.log(result.kind.kind)
 
 ## 4. Query from an MCP client
 
-`@mailwoman/mcp` registers `mailwoman_places_in_bbox` as a read-only default tool. It auto-discovers `$MAILWOMAN_DATA_ROOT/db/wof/admin-global-priority.db` and `wof-polygons*.db`, accepts `min_lon`, `min_lat`, `max_lon`, `max_lat`, optional `depth` or `placetypes`, and `limit`, and returns the ranked place list with containment provenance.
+the Mailwoman MCP server registers `mailwoman_places_in_bbox` as a read-only default tool. It auto-discovers `$MAILWOMAN_DATA_ROOT/db/wof/admin-global-priority.db` and `wof-polygons*.db`, accepts `min_lon`, `min_lat`, `max_lon`, `max_lat`, optional `depth` or `placetypes`, and `limit`, and returns the ranked place list with containment provenance.
 
 ## Related
 

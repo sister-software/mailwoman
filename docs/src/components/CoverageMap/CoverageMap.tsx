@@ -350,6 +350,7 @@ export default function CoverageMap({
 					initialViewState={WORLD_VIEW}
 					minZoom={1}
 					maxZoom={11}
+					cursor="crosshair"
 					scrollZoom={false}
 					dragRotate={false}
 					pitchWithRotate={false}

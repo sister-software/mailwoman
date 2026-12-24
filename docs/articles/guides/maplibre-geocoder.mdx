@@ -7,22 +7,16 @@ verified-with: "@mailwoman/maplibre-geocoder and maplibre-gl verified in Chromiu
 ---
 
 import { MapLibreGeocoderDemo } from "#components/MapLibreGeocoderDemo/MapLibreGeocoderDemo"
-import { ECMAScriptModuleProject, NodeRequirement } from "#partials/runtime"
 
 # Add a MapLibre geocoder control
 
-Add an address and place search box to any MapLibre GL JS map using `@mailwoman/maplibre-geocoder`. The package has zero React dependencies, implements MapLibre's `IControl` interface directly, and exposes a zero-DOM API module (`@mailwoman/maplibre-geocoder/api`) that plugs into `@maplibre/maplibre-gl-geocoder` or custom UIs.
+Add an address and place search box to any MapLibre GL JS map using the Mailwoman MapLibre geocoder plugin. The package has zero React dependencies, implements MapLibre's `IControl` interface directly, and exposes a zero-DOM API module (`@mailwoman/maplibre-geocoder/api`) that plugs into `@maplibre/maplibre-gl-geocoder` or custom UIs.
 
 Try the live control below. Type a query such as `New York`, `Downing`, `Paris`, or `Tokyo`, navigate suggestions with `ArrowDown` and `ArrowUp`, confirm with `Enter`, or switch to the hosted API.
 
 <MapLibreGeocoderDemo />
 
-## Prerequisites
-
-- <NodeRequirement /> for building your web bundle.
-- An <ECMAScriptModuleProject /> using `maplibre-gl` v4 or newer.
-
-Install `@mailwoman/maplibre-geocoder` alongside `maplibre-gl`:
+## Install
 
 ```sh npm2yarn
 npm install @mailwoman/maplibre-geocoder maplibre-gl
@@ -67,8 +61,8 @@ Standalone `mailwoman serve` serves `/geocode` without a `/v1/autocomplete` rout
 `@mailwoman/maplibre-geocoder/api` imports no DOM APIs and no React code. Use `createMailwomanGeocoderAPI` to build a `MaplibreGeocoderApi`-compatible adapter for any of four backend modes:
 
 - **`native` (default):** Calls `POST /geocode` and optional `GET /v1/autocomplete` on your Mailwoman API. Every returned Carmen GeoJSON feature includes `properties.mailwoman` (`resolution_tier`, `epistemic_status`, `coordinate_source`, `placement`, `components`, and optional `tree` and `engine`).
-- **`photon`:** Calls `GET /api` for forward search and type-ahead suggestions against `@mailwoman/photon`.
-- **`nominatim`:** Calls `GET /search?format=jsonv2&addressdetails=1` against `@mailwoman/nominatim`.
+- **`photon`:** Calls `GET /api` for forward search and type-ahead suggestions against the Mailwoman Photon adapter.
+- **`nominatim`:** Calls `GET /search?format=jsonv2&addressdetails=1` against the Mailwoman Nominatim adapter.
 - **`custom`:** Delegates `forwardGeocode` and `getSuggestions` to your own callbacks, such as an in-browser WebAssembly runtime or an offline index.
 
 ```ts

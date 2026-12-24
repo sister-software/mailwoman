@@ -1,51 +1,171 @@
 ---
 title: Features
-description: Parse messy addresses in the browser or Node.js, deduplicate warehouses, geocode millions of rows locally, and clear security review—with flat $250/month licensing or free AGPL.
+description: Parse messy addresses in the browser or Node.js, deduplicate warehouses, geocode millions of rows locally, and clear security review with flat licensing or free AGPL.
 hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
 ---
 
 import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureCatalogGroup } from "@site/src/components/FeaturePage/FeatureGrid"
 import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
 
 <FeatureHero
-	eyebrow="Capabilities"
 	title="Self-hosted address parsing and geocoding across your stack"
-	lead="Run a 22 MB global neural parser and sub-1 GB SQLite geocoder inside your own application, browser tab, or private network. Keep matched coordinates permanently in your database, predict costs with flat licensing, and process customer addresses without third-party subprocessors."
+	lead="Run a 22 MB global neural parser and sub-1 GB SQLite geocoder inside your own application, browser tab, or private network. Store matched coordinates permanently with flat licensing and zero third-party subprocessors."
 	actions={[
-		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", primary: true },
-		{ label: "Compare pricing", to: "/pricing#monthly-cost-calculator" },
-		{ label: "Start free under AGPL", to: "/start" },
+		{ label: "Parse your first address", to: "/start", primary: true },
+		{ label: "Try in Earth", to: "https://earth.mailwoman.post/" },
+		{ label: "See pricing", to: "/pricing" },
 	]}
 />
 
-## Checkout, forms, and client-side parsing
+<FeatureCatalogGroup
+	id="forms-and-browser"
+	heading="Checkout, forms, and browser parsing"
+	lead="Split single-line customer input into verified fields before checkout submission, without exposing API keys or paying per keystroke."
+	items={[
+		{
+			title: "Form address parsing",
+			body: "Let customers paste one messy line instead of filling seven rigid text boxes, extracting structured fields with exact character spans.",
+			to: "/features/form-address-parsing",
+			guideTo: "/guides/parse-in-browser",
+			guideLabel: "Browser setup guide",
+		},
+		{
+			title: "Browser address parsing",
+			body: "Run the 22 MB WebAssembly parser directly inside a Web Worker with zero external calls and zero per-keystroke fees.",
+			to: "/features/browser-address-parsing",
+			guideTo: "/guides/parse-in-browser",
+			guideLabel: "Web Worker guide",
+		},
+		{
+			title: "E-commerce checkout",
+			body: "Catch missing apartment units, courier-invalid PO boxes, and delivery-note text before bad orders reach fulfillment.",
+			to: "/features/ecommerce-checkout",
+			guideTo: "/guides/validate-records",
+			guideLabel: "Validation guide",
+		},
+		{
+			title: "Place autocomplete and map search",
+			body: "Attach live place suggestions and geocoding controls directly to MapLibre GL JS or your own search box.",
+			to: "/guides/maplibre-geocoder",
+			guideTo: "/guides/add-autocomplete",
+			guideLabel: "Autocomplete guide",
+		},
+	]}
+/>
 
-- **[Form address parsing](/features/form-address-parsing)** — Let customers paste one messy line instead of fighting seven rigid text boxes, and extract structured fields with exact character spans.
-- **[Browser address parsing](/features/browser-address-parsing)** — Parse addresses right inside the user's browser tab via WebAssembly with zero API keys, zero network lag, and zero per-keystroke fees.
-- **[E-commerce checkout and form intake](/features/ecommerce-checkout)** — Flag missing apartments, courier-invalid PO boxes, and delivery-note junk before bad orders hit fulfillment.
+<FeatureCatalogGroup
+	id="data-quality-and-batch"
+	heading="Data quality, warehouses, and bulk jobs"
+	lead="Clean, deduplicate, format, and geocode large customer tables locally with per-row accuracy tiers and source receipts."
+	items={[
+		{
+			title: "Address intake validation",
+			body: "Check required fields and country postcode shapes locally before sending records to metered carrier verification APIs.",
+			to: "/features/address-validation",
+			guideTo: "/guides/validate-records",
+			guideLabel: "Validation guide",
+		},
+		{
+			title: "Duplicate address matching",
+			body: "Group noisy CRM and ERP duplicates while keeping distinct apartments and units in the same building separate.",
+			to: "/features/record-deduplication",
+			guideTo: "/guides/match-records",
+			guideLabel: "Record matching guide",
+		},
+		{
+			title: "CRM, MDM, and warehouse enrichment",
+			body: "Geocode and enrich Postgres, DuckDB, Snowflake, or BigQuery tables inside your own network with permanent coordinate storage.",
+			to: "/features/crm-mdm-enrichment",
+			guideTo: "/guides/duckdb-spatial",
+			guideLabel: "DuckDB guide",
+		},
+		{
+			title: "Batch geocoding",
+			body: "Resolve millions of CSV or JSONL rows on local hardware at ~8 ms per row with no rate limits or storage expiry.",
+			to: "/features/batch-geocoding",
+			guideTo: "/guides/batch-geocode",
+			guideLabel: "Batch guide",
+		},
+		{
+			title: "Reverse geocoding and enrichment",
+			body: "Map coordinates back to cities, regions, countries, and postal formatting conventions for any destination country.",
+			to: "/guides/reverse-geocode",
+			guideTo: "/guides/annotate-results",
+			guideLabel: "Annotation guide",
+		},
+		{
+			title: "Postal address formatting by country",
+			body: "Format structured components into each destination country's official postal layout across 215+ territories.",
+			to: "/addresses",
+			guideTo: "/reference/library",
+			guideLabel: "Library reference",
+		},
+	]}
+/>
 
-## Data quality, warehouses, and bulk jobs
+<FeatureCatalogGroup
+	id="infrastructure-and-migration"
+	heading="Private infrastructure and drop-in migration"
+	lead="Serve worldwide geocoding from compact read-only SQLite files instead of operating large database clusters."
+	items={[
+		{
+			title: "Self-hosted geocoding",
+			body: "Run full-planet geocoding in under 1 GB of RAM with prebuilt SQLite layers and zero multi-day index imports.",
+			to: "/features/self-hosted-geocoding",
+			guideTo: "/deployments",
+			guideLabel: "Deployment guides",
+		},
+		{
+			title: "Compatible HTTP APIs",
+			body: "Point existing Nominatim, Photon, or libpostal HTTP clients at Mailwoman by changing one base URL.",
+			to: "/features/compatible-http-apis",
+			guideTo: "/guides/use-a-compatible-http-client",
+			guideLabel: "HTTP adapter guide",
+		},
+	]}
+/>
 
-- **[Address intake validation](/features/address-validation)** — Catch broken postcodes and incomplete street lines locally before they waste $10–$41/1K carrier validation credits.
-- **[Duplicate address matching](/features/record-deduplication)** — Link noisy CRM and ERP records without merging different apartments in the same building.
-- **[CRM, MDM, and batch enrichment](/features/crm-mdm-enrichment)** — Clean and geocode millions of warehouse rows inside your VPC with permanent storage and per-row source receipts.
-- **[Batch geocoding](/features/batch-geocoding)** — Geocode massive CSVs and tables on your own hardware at ~8 ms per row with zero rate limits.
-
-## Private infrastructure and drop-in migration
-
-- **[Self-hosted geocoding](/features/self-hosted-geocoding)** — Serve the whole planet in under 1 GB of RAM from read-only SQLite files instead of administering a 128 GB PostgreSQL or Elasticsearch cluster.
-- **[Compatible HTTP APIs](/features/compatible-http-apis)** — Point existing Nominatim, Photon, or libpostal HTTP clients at Mailwoman by swapping one base URL.
-
-## Regulated and enterprise workflows
-
-- **[Security and data sovereignty](/features/security-and-sovereignty)** — Clear infosec review with `--network none` containers, offline Ed25519 keys, CycloneDX 1.5 data SBOMs, and automatic license obligation refusals.
-- **[Address register QA for public agencies](/features/public-agency-register-qa)** — Audit raw NAD, OpenAddresses, AddressBase Core, and municipal CSV registers offline against ISO 19160-3 checks, block broken CI releases, and export incremental GeoJSON partner diffs.
-- **[Telecom and fiber MDU planning](/features/telecom-fiber-mdu)** — Separate street entrances from parcel centroids, stop unit conflicts from ruining build IRR, and layer FCC BDC, Ofcom, BDUK, and private OS AddressBase Core locally.
-- **[Custom regional and private models](/features/custom-models)** — Commission private parsers tuned to specialized regional conventions, facility naming, or noisy legacy ERP formats.
+<FeatureCatalogGroup
+	id="regulated-and-enterprise"
+	heading="Regulated and enterprise workflows"
+	lead="Meet air-gapped sovereignty rules, audit official address registers, or commission domain-specific parser models."
+	items={[
+		{
+			title: "Security and data sovereignty",
+			body: "Run offline inside private networks with offline Ed25519 keys, CycloneDX data SBOMs, and automatic license obligation checks.",
+			to: "/features/security-and-sovereignty",
+			guideTo: "/guides/sovereign-in-country",
+			guideLabel: "Sovereign deployment",
+		},
+		{
+			title: "Public-agency register QA",
+			body: "Audit NAD, OpenAddresses, AddressBase Core, and municipal CSV registers offline against ISO 19160-3 checks and export GeoJSON diffs.",
+			to: "/features/public-agency-register-qa",
+			guideTo: "/guides/audit-address-registers",
+			guideLabel: "Register audit guide",
+		},
+		{
+			title: "Telecom and fiber MDU planning",
+			body: "Separate building entrances from parcel centroids and layer FCC BDC, Ofcom, BDUK, and private OS AddressBase Core locally.",
+			to: "/features/telecom-fiber-mdu",
+			guideTo: "/guides/fiber-mdu-planning-pack",
+			guideLabel: "Fiber MDU guide",
+		},
+		{
+			title: "Custom regional models",
+			body: "Commission private parser models tuned to specialized regional conventions, facility naming, or legacy ERP records.",
+			to: "/features/custom-models",
+			guideTo: "/guides/custom-regional-training-runbook",
+			guideLabel: "Training runbook",
+		},
+	]}
+/>
 
 <FeatureCTA
 	heading="Start running address parsing and geocoding locally"
-	lead="Evaluate every licensed national dataset free for 30 days, license commercially at $250/month flat, or deploy under AGPL."
+	lead="Evaluate licensed national datasets free for 30 days, license commercially at $250/month flat, or deploy under AGPL."
 	links={[
 		{ label: "Compare geocoders", to: "/compare" },
 		{ label: "Monthly cost calculator", to: "/pricing#monthly-cost-calculator" },

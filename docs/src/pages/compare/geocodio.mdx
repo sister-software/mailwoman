@@ -21,11 +21,6 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	competitorName="Geocodio"
 	title="Geocodio alternative"
 	subtitle="Geocodio is a beloved geocoder for US and Canadian teams that want permanent storage plus turnkey Census tracts, congressional districts, and timezone appends. Teams choose Mailwoman when they expand beyond Geocodio's six supported countries, outgrow $1/1K pay-as-you-go or $1,350/month Unlimited plans, or need local parsing and zero cloud PII egress."
-	actions={[
-		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
-		{ label: "Compare Geocodio costs ↓", to: "#cost", variant: "secondary" },
-		{ label: "Start free under AGPL", to: "/start", variant: "secondary" },
-	]}
 	stats={[
 		{
 			label: "Country coverage",
@@ -182,7 +177,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 
 ## Interactive cost comparison {/* #cost */}
 
-Compare Geocodio's Pay-as-you-go rate (`2,500` free/day, then `$1.00/1K` before data-append multipliers, while Self-Service Unlimited lists at `$1,350/month`) against Mailwoman's flat self-hosted license.
+Compare Geocodio's Pay-as-you-go rate (2,500 free/day, then $1.00/1K before data-append multipliers, while Self-Service Unlimited lists at $1,350/month) against Mailwoman's flat self-hosted license.
 
 <PricingCalculator providerIDs={["geocodio"]} compact />
 
@@ -232,9 +227,4 @@ Review [Geocodio pricing](https://www.geocod.io/pricing/) and [Geocodio supporte
 <CompareCTA
 	heading="Geocode North America and the world locally at flat cost"
 	lead="Run one 22 MB global parser and sub-1 GB SQLite geocoder across 240+ countries with permanent storage and zero cloud PII egress."
-	links={[
-		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
-		{ label: "Smarty vs Mailwoman", to: "/compare/smarty" },
-		{ label: "Install Mailwoman locally", to: "/start" },
-	]}
 />

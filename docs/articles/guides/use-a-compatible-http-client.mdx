@@ -5,8 +5,6 @@ role: guide
 verified-with: "@mailwoman/libpostal, @mailwoman/nominatim, and @mailwoman/photon source and live libpostal component projection on Node.js v26.2.0, checked 2026-12-15"
 ---
 
-import { NodeRequirement } from "#partials/runtime"
-
 # Point a Nominatim, Photon or libpostal client at Mailwoman
 
 Replace a Nominatim, Photon, or libpostal server without rewriting your HTTP client. Each Mailwoman compatibility package exposes that service's REST routes on a local port so you can switch by changing one base URL — without provisioning a 128 GB PostgreSQL server, a 75 GB Elasticsearch cluster, or compiling 2 GB of C libpostal data.
@@ -20,20 +18,6 @@ Replace a Nominatim, Photon, or libpostal server without rewriting your HTTP cli
 | **libpostal** | `npm install @mailwoman/libpostal`           | `npx libpostal serve --port 7805` | `GET`/`POST /parse`, `GET`/`POST /expand`    | No (parsing runs on bundled weights) |
 
 Every server also exposes `GET /openapi.json` with its live OpenAPI 3.1 schema.
-
-## Prerequisites
-
-- <NodeRequirement />.
-- For **Nominatim** and **Photon** clients, pull the global `candidate` database plus any country address layers you query (for example Washington, DC):
-
-```sh
-export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
-
-npx mailwoman data pull places
-npx mailwoman data pull us --only us-dc
-```
-
-**libpostal** clients need no geographic database.
 
 ## Nominatim clients
 
@@ -81,8 +65,8 @@ _(Responses also include `licence`, `annotations`, and `engine` metadata. Inspec
 
 - **Present fields:** `place_id`, `lat`, `lon` (strings), `display_name`, `class`, `type`, `address`, and `mailwoman.coordinate_source`. Note that `jsonv2` returns `class` rather than `category`, and `address.state` preserves input abbreviations such as `"DC"`.
 - **Omitted OSM-specific fields:** `osm_type`, `osm_id`, `boundingbox`, `importance`, and `place_rank` aren't emitted. Structured queries (such as `city` + `state`) return place centroids without `class`, `type`, or `address`.
-- **`/lookup` returns `501`:** OSM ID lookups (`GET /lookup?osm_ids=...`) aren't supported and return HTTP `501 Not Implemented`.
-- **`/reverse` requires an admin gazetteer:** Place `db/wof/admin-global-priority.db` inside `MAILWOMAN_DATA_ROOT` (see [Reverse-geocode a coordinate](./reverse-geocode.mdx)). Without it, `/reverse` returns HTTP `200` with body `null`.
+- **`/lookup` returns 501:** OSM ID lookups (`GET /lookup?osm_ids=...`) aren't supported and return HTTP `501 Not Implemented`.
+- **`/reverse` requires an admin gazetteer:** Place `db/wof/admin-global-priority.db` inside `MAILWOMAN_DATA_ROOT` (see [Reverse-geocode a coordinate](./reverse-geocode.mdx)). Without it, `/reverse` returns HTTP 200 with body `null`.
 
 ## Photon clients
 
@@ -131,7 +115,7 @@ curl --get http://127.0.0.1:7804/api \
 
 - **Present properties:** `osm_key`, `osm_value`, `type`, address fields, `country`, `countrycode`, and `limit` support. `state` returns the full name (`"District of Columbia"`).
 - **Omitted properties:** `osm_id`, `osm_type`, and `extent` aren't emitted, and house results omit `name`.
-- **`/reverse` without an admin gazetteer:** Returns HTTP `200` with an empty GeoJSON `features: []` array until `db/wof/admin-global-priority.db` is installed.
+- **`/reverse` without an admin gazetteer:** Returns HTTP 200 with an empty GeoJSON `features: []` array until `db/wof/admin-global-priority.db` is installed.
 
 ## libpostal clients
 
@@ -183,7 +167,7 @@ curl -X POST http://127.0.0.1:7805/expand \
 
 1. **Replay representative traffic in staging:** Send a sample of real production queries to both your existing endpoint and the Mailwoman compatibility server.
 2. **Diff the fields your client reads:** Confirm every required JSON key and type is present, and ensure none of your handlers depend on `osm_id` or `boundingbox`.
-3. **Verify empty-state handling:** Confirm your client handles `null` from Nominatim `/reverse`, `features: []` from Photon `/reverse`, and `501` from Nominatim `/lookup`.
+3. **Verify empty-state handling:** Confirm your client handles `null` from Nominatim `/reverse`, `features: []` from Photon `/reverse`, and 501 from Nominatim `/lookup`.
 4. **Flip the base URL:** Switch your client configuration or reverse proxy upstream to Mailwoman.
 
 ## Next

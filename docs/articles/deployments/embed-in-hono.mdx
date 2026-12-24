@@ -13,22 +13,14 @@ keywords:
 verified-with: "mailwoman, @mailwoman/api, and @mailwoman/api-kit v13.1.0, checked 2026-12-20"
 ---
 
-import { NodeRequirement } from "#partials/runtime"
-
 # Embed Mailwoman in Hono and Web-Standard servers
 
-`@mailwoman/api` exports `createMailwomanAPI`, which returns a standard Hono (`OpenAPIHono`) application exposing Mailwoman's native routes, OpenAPI 3.1 document, and optional OGC API routes. This is the same application that `mailwoman serve` and the published container image run, so embedding it gives your server identical validation, status codes, and response envelopes without running a separate sidecar process.
+the Mailwoman HTTP API package exports `createMailwomanAPI`, which returns a standard Hono (`OpenAPIHono`) application exposing Mailwoman's native routes, OpenAPI 3.1 document, and optional OGC API routes. This is the same application that `mailwoman serve` and the published container image run, so embedding it gives your server identical validation, status codes, and response envelopes without running a separate sidecar process.
 
-## Prerequisites
-
-- <NodeRequirement />.
-- An existing Hono, Next.js (Node.js runtime), SvelteKit, Bun, or Deno project.
-- Optional: local geographic databases pulled with `mailwoman data pull places` if you need `/geocode`, `/batch`, or `/reverse`. Without local data, `/parse`, `/parse/batch`, `/format`, and `/health` still work from the bundled model weights.
-
-Install `mailwoman` and `@mailwoman/api`, plus `@mailwoman/api-kit` if you want Mailwoman's Node.js listener helper:
+## Install
 
 ```sh npm2yarn
-npm install mailwoman @mailwoman/api @mailwoman/api-kit hono
+npm install mailwoman hono
 ```
 
 ## 1. Create the shared engine once at startup
@@ -68,7 +60,7 @@ export async function createGeoApp() {
 }
 ```
 
-Inspect `serveEngine.preflight.ok` at startup if your service should refuse to boot without a gazetteer. When `serveEngine.preflight.ok` is `false`, `geocode`, `batch`, and `reverse` are omitted from `serveEngine.engine`, and `@mailwoman/api` answers `503` on those routes while keeping `/parse`, `/parse/batch`, and `/format` active.
+Inspect `serveEngine.preflight.ok` at startup if your service should refuse to boot without a gazetteer. When `serveEngine.preflight.ok` is `false`, `geocode`, `batch`, and `reverse` are omitted from `serveEngine.engine`, and the Mailwoman HTTP API package answers 503 on those routes while keeping `/parse`, `/parse/batch`, and `/format` active.
 
 ## 2. Mount inside an existing Hono application
 
@@ -180,8 +172,8 @@ Pass a second options object to `createMailwomanAPI(engine, options)`:
 | Option           | Default     | Effect                                                                                                 |
 | ---------------- | ----------- | ------------------------------------------------------------------------------------------------------ |
 | `cors`           | `true`      | Sends `Access-Control-Allow-Origin: *` and handles preflights. Set `false` behind a host app or proxy. |
-| `bodyLimitBytes` | `2 MiB`     | Caps JSON request body size.                                                                           |
-| `batchMax`       | `500`       | Maximum rows accepted by `POST /batch` and `POST /parse/batch` (excess returns `413`).                 |
+| `bodyLimitBytes` | 2 MB        | Caps JSON request body size.                                                                           |
+| `batchMax`       | 500         | Maximum rows accepted by `POST /batch` and `POST /parse/batch` (excess returns 413).                   |
 | `docInfo`        | `undefined` | Mounts `GET /openapi.json` when set (pass `MAILWOMAN_API_DOC_INFO` for standard metadata).             |
 | `ogc`            | `undefined` | Mounts OGC API Common, Features, Search, and DGGS routes alongside native routes.                      |
 | `osmProtection`  | Enabled     | Per-key rate limit, daily quota, and batch exclusion for OpenStreetMap-sourced results.                |

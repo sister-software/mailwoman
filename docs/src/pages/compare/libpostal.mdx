@@ -21,11 +21,6 @@ import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPl
 	competitorName="libpostal"
 	title="libpostal alternative"
 	subtitle="C libpostal set the open-source standard for address parsing a decade ago, but its ~2 GB memory footprint, C build toolchain, and lack of browser support slow down modern TypeScript and container teams. Mailwoman ships a 22 MB global neural parser via npm, runs in Node.js and browser WebAssembly, and provides a drop-in libpostal HTTP server."
-	actions={[
-		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
-		{ label: "Try the browser parser ↓", to: "#try-parser", variant: "secondary" },
-		{ label: "Drop-in REST migration", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
-	]}
 	stats={[
 		{
 			label: "Model footprint",
@@ -73,7 +68,7 @@ import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPl
 		"You want `npm install mailwoman` to work immediately on Linux, macOS Apple Silicon, Windows, Cloudflare Workers, and browsers with zero C compilation.",
 		"You cannot spare 2–4 GB of RAM per container or Lambda/Worker isolate just to parse address strings.",
 		"You need non-address abstention, exact character offset spans, PO box / intersection classification, and optional local rooftop geocoding in one stack.",
-		"You want to replace a libpostal REST sidecar by pointing existing HTTP clients at `@mailwoman/libpostal`.",
+		"You want to replace a libpostal REST sidecar by pointing existing HTTP clients at the Mailwoman libpostal adapter.",
 	]}
 />
 
@@ -103,7 +98,7 @@ import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPl
 					},
 					mailwoman: {
 						value: "22 MB unified global model",
-						detail: "Runs inside standard Node.js apps, 128 MiB Cloudflare Workers, and browser tabs.",
+						detail: "Runs inside standard Node.js apps, 128 MB Cloudflare Workers, and browser tabs.",
 						tone: "positive",
 					},
 				},
@@ -241,7 +236,7 @@ import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPl
 		},
 		{
 			title: "Swap existing libpostal REST clients in one URL change",
-			body: "Run the `@mailwoman/libpostal` HTTP adapter to serve compatible `/parser` and `/expand` endpoints for Python, Go, Java, or Ruby services while retiring your legacy C sidecar.",
+			body: "Run the Mailwoman libpostal HTTP adapter to serve compatible `/parser` and `/expand` endpoints for Python, Go, Java, or Ruby services while retiring your legacy C sidecar.",
 		},
 	]}
 />
@@ -249,10 +244,4 @@ import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPl
 <CompareCTA
 	heading="Replace your 2 GB C libpostal sidecar"
 	lead="Ship a 22 MB neural parser in Node.js and browser WebAssembly under a flat $250/month commercial license—or start free under AGPL."
-	links={[
-		{ label: "libpostal REST migration guide", to: "/guides/use-a-compatible-http-client" },
-		{ label: "Compare Pelias and libpostal vs Mailwoman", to: "/compare/pelias-and-libpostal" },
-		{ label: "Form address parsing", to: "/features/form-address-parsing" },
-		{ label: "Install Mailwoman locally", to: "/start" },
-	]}
 />

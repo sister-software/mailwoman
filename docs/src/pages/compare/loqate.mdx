@@ -21,11 +21,6 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	competitorName="Loqate"
 	title="Loqate alternative"
 	subtitle="Loqate (GBG) delivers global postal-authority validation and interactive Address Capture across 240+ countries when your business requires commercial CASS or Royal Mail PAF lookups. Teams switch to Mailwoman—or place Mailwoman in front of Loqate—when $41/1K list credit packs outgrow parsing, deduplication, and rooftop geocoding budgets."
-	actions={[
-		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
-		{ label: "Calculate Loqate savings ↓", to: "#cost", variant: "secondary" },
-		{ label: "Start free under AGPL", to: "/start", variant: "secondary" },
-	]}
 	stats={[
 		{
 			label: "At 1M list credits/mo",
@@ -73,7 +68,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 		"You are spending Loqate list credits (~$41/1K on US/CA credit packs) to parse single-line forms, standardize records, deduplicate CRMs, or obtain rooftop coordinates.",
 		"You want to parse, deduplicate, and filter non-address text locally (90.50% abstention) so you only invoke Loqate on unique, final mail-bound addresses.",
 		"Healthcare, fintech, insurance, or sovereign rules prohibit sending customer names and addresses to a third-party validation SaaS.",
-		"You want a 21.8 MiB browser WebAssembly and Node.js parser plus 26 permissive national address registers under one flat $250/month license.",
+		"You want a 22 MB browser WebAssembly and Node.js parser plus 26 permissive national address registers under one flat $250/month license.",
 	]}
 />
 
@@ -106,7 +101,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 					competitor: {
 						value: "Separate SKU / credit multipliers",
 						detail:
-							"Loqate Geocode sits in higher-priced tiers, and South/Southeast Asian coverage sits at `L4-` (`< 50%` premise) in IN/ID/TH/VN and `L3` street level in PH.",
+							"Loqate Geocode sits in higher-priced tiers, and South/Southeast Asian coverage sits at `L4-` (< 50% premise) in IN/ID/TH/VN and `L3` street level in PH.",
 						tone: "caution",
 					},
 					mailwoman: {
@@ -146,7 +141,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 					mailwoman: {
 						value: "✓ Local VPC, air-gap, or browser WASM",
 						detail:
-							"Runs the 21.8 MiB parser directly inside the user's browser tab or inside your own `--network none` container.",
+							"Runs the 22 MB parser directly inside the user's browser tab or inside your own `--network none` container.",
 						tone: "positive",
 					},
 				},
@@ -171,7 +166,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 
 ## Interactive cost comparison {/* #cost */}
 
-Compare Loqate's published US/CA Address Capture list rate (`~$41/1K`, retrieved `2026-12-14`) alongside Google Address Validation Pro against Mailwoman's flat commercial license.
+Compare Loqate's published US/CA Address Capture list rate (~$41/1K, retrieved `2026-12-14`) alongside Google Address Validation Pro against Mailwoman's flat commercial license.
 
 <PricingCalculator providerIDs={["loqate-capture", "google-address-validation"]} defaultRequests={100000} compact />
 
@@ -222,9 +217,4 @@ Review [Loqate pricing](https://www.loqate.com/en-us/pricing/) and [Loqate count
 <CompareCTA
 	heading="Replace metered capture credits with flat local parsing"
 	lead="Run Mailwoman in browser WebAssembly or Node.js for unlimited parsing, deduplication, and open-register geocoding."
-	links={[
-		{ label: "All address validation APIs compared", to: "/compare/address-validation-apis" },
-		{ label: "Smarty alternative", to: "/compare/smarty" },
-		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
-	]}
 />

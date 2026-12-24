@@ -99,14 +99,6 @@ function translateMegaMenuProps(props: MegaMenuNavbarItemProps): MegaMenuNavbarI
 			? {
 					featured: {
 						...props.featured,
-						...(props.featured.eyebrow
-							? {
-									eyebrow: translate({
-										id: `theme.megaMenu.${menuKey}.featured.eyebrow`,
-										message: props.featured.eyebrow,
-									}),
-								}
-							: {}),
 						title: translate({ id: `theme.megaMenu.${menuKey}.featured.title`, message: props.featured.title }),
 						...(props.featured.body
 							? {
@@ -510,7 +502,6 @@ function DesktopMegaMenu({
 
 						{featured ? (
 							<aside className="ss-megamenu-featured mw-megamenu-featured">
-								{featured.eyebrow ? <p className="ss-megamenu-eyebrow">{featured.eyebrow}</p> : null}
 								<Link className="ss-megamenu-card" to={featured.to} onClick={() => close(false)}>
 									{featured.image ? <img src={featuredImage} alt="" loading="lazy" /> : null}
 									<strong>{featured.title}</strong>

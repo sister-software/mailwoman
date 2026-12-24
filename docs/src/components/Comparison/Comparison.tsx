@@ -123,7 +123,7 @@ export interface ReasonGridProps {
 export interface CompareCTAProps {
 	heading: string
 	lead: string
-	links: readonly { label: string; to: string }[]
+	links?: readonly { label: string; to: string }[]
 }
 
 // ── Components ───────────────────────────────────────────────────────────
@@ -142,7 +142,6 @@ export function CompareHero({
 	seoTitle,
 	seoDescription,
 	stats,
-	actions,
 }: CompareHeroProps): ReactNode {
 	const {
 		siteConfig: { url, title: siteTitle },
@@ -178,11 +177,6 @@ export function CompareHero({
 			})
 		: null
 
-	const resolvedActions: readonly CompareAction[] = actions ?? [
-		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
-		{ label: "Install locally", to: "/start", variant: "secondary" },
-	]
-
 	return (
 		<>
 			<Head>
@@ -197,28 +191,10 @@ export function CompareHero({
 			<header className={styles.hero}>
 				<div className={styles.heroRail}>
 					<div className={styles.heroInner}>
-						<p className={styles.categoryLabel}>
-							{category === "overview"
-								? "Geocoder comparisons"
-								: category === "hosted"
-									? "Hosted API comparison"
-									: "Self-hosted comparison"}
-						</p>
 						<Heading as="h1" className={styles.heroTitle}>
 							{title}
 						</Heading>
 						<p className={styles.heroLead}>{subtitle}</p>
-						<div className={styles.heroActions}>
-							{resolvedActions.map((action) => (
-								<Link
-									key={action.label}
-									to={action.to}
-									className={clsx("button", action.variant === "primary" ? "button--primary" : "button--secondary")}
-								>
-									{action.label}
-								</Link>
-							))}
-						</div>
 					</div>
 				</div>
 				<div className={styles.statGrid}>
@@ -438,7 +414,7 @@ export function ReasonGrid({ reasons }: ReasonGridProps): ReactNode {
 /**
  * Bottom purchase and evaluation panel with consistent button sizing and conversion links.
  */
-export function CompareCTA({ heading, lead, links }: CompareCTAProps): ReactNode {
+export function CompareCTA({ heading, lead }: CompareCTAProps): ReactNode {
 	return (
 		<section className={styles.ctaBox}>
 			<div className={styles.ctaHeader}>
@@ -458,13 +434,6 @@ export function CompareCTA({ heading, lead, links }: CompareCTAProps): ReactNode
 					</Link>
 				</div>
 			</div>
-			<ul className={styles.ctaLinks}>
-				{links.map((link) => (
-					<li key={link.to}>
-						<Link to={link.to}>{link.label}</Link>
-					</li>
-				))}
-			</ul>
 			<p className={styles.ctaFine}>
 				Self-service {PRICE_MONTHLY}/mo commercial license applies to companies with fewer than 250 employees and less
 				than $10M in annual revenue; Enterprise agreements cover larger organizations.

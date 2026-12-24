@@ -1,0 +1,91 @@
+---
+title: Use the Python client
+description: Install mailwoman-client from PyPI or scaffold a Python project with Copier to call a Mailwoman API server.
+role: guide
+verified-with: "mailwoman-client 13.0.0 (PyPI) and mailwoman/python-starter, checked 2026-12-18"
+---
+
+# Use the Python client
+
+Call a Mailwoman HTTP server (or its Photon, Nominatim, and libpostal compatibility endpoints) from Python using typed clients generated from the Mailwoman OpenAPI specification.
+
+The `mailwoman-client` package on [PyPI](https://pypi.org/project/mailwoman-client/) supports Python 3.10+ and exposes `MailwomanClient`, `PhotonClient`, `NominatimClient`, and `LibpostalClient` backed by `httpx`. Every endpoint module includes `.sync`, `.sync_detailed`, `.asyncio`, and `.asyncio_detailed` variants.
+
+## Scaffold a starter project
+
+Use [Copier](https://copier.readthedocs.io/) with the MIT-licensed [`mailwoman/python-starter`](https://github.com/mailwoman/python-starter) template to create a `uv` project, a `docker-compose.yml` for the Mailwoman server, and a working `src/example.py`:
+
+```sh
+uvx copier copy gh:mailwoman/python-starter my-app
+cd my-app
+uv sync
+uv run python src/example.py
+```
+
+Pass `--defaults` to accept the default prompts (`project_name`, `mailwoman_port`, `data_policy`) non-interactively.
+
+## Install in an existing project
+
+```sh
+uv add mailwoman-client
+```
+
+Or with `pip`:
+
+```sh
+pip install mailwoman-client
+```
+
+## Call hosted Photon or a local Mailwoman server
+
+Calls to the hosted Photon trial endpoint (`https://photon.sister.software`) work without starting a local server. For parsing, batch geocoding, or local data layers, start Mailwoman locally (`npx mailwoman serve` or `docker compose up -d`).
+
+```python
+from mailwoman_client import MailwomanClient, PhotonClient
+from mailwoman_client.mailwoman.api.geocoding import geocode_address, geocode_batch
+from mailwoman_client.mailwoman.api.parsing import parse_address
+from mailwoman_client.mailwoman.models import BatchRequest, GeocodeRequest, ParseRequest
+from mailwoman_client.photon.api.geocoding import search as photon_search
+
+# Hosted Photon trial (works with no local server)
+photon = PhotonClient.hosted()
+places = photon_search.sync(client=photon, q="berlin", limit=3)
+
+# Local Mailwoman API
+client = MailwomanClient(base_url="http://127.0.0.1:9895")
+parsed = parse_address.sync(
+    client=client,
+    body=ParseRequest(address="1600 Pennsylvania Ave NW, Washington, DC 20500"),
+)
+geocoded = geocode_address.sync_detailed(
+    client=client,
+    body=GeocodeRequest(address="1600 Pennsylvania Ave NW, Washington, DC 20500"),
+)
+batched = geocode_batch.sync(
+    client=client,
+    body=BatchRequest(
+        addresses=[
+            "1600 Pennsylvania Ave NW, Washington, DC 20500",
+            "10 Downing Street, London SW1A 2AA, UK",
+        ]
+    ),
+)
+```
+
+## Run the companion container
+
+The starter template includes a `docker-compose.yml` configured for `ghcr.io/sister-software/mailwoman`:
+
+```sh
+npx mailwoman data pull places
+docker compose up -d
+```
+
+Without geographic data mounted, `/parse` works immediately while `/geocode` and `/batch` return HTTP 503.
+
+## Related
+
+- [Use the Rust client](./use-rust-client.mdx) for the `mailwoman-client` crate and `rust-starter`.
+- [Scaffold a project](./scaffold-a-project.mdx) for Node.js, TypeScript, browser, and Docker starters.
+- [HTTP reference](../reference/http.mdx) for every endpoint exposed by the server.
+- [Deploy the server in a container](./deploy.mdx) for production Docker configuration.

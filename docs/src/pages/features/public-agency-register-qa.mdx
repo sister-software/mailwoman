@@ -7,7 +7,6 @@ import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
 import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
 
 <FeatureHero
-	eyebrow="Public agencies & GIS teams"
 	title="Address register QA for public agencies"
 	lead="Audit municipal, county, and national address registers offline before publishing to NAD, OpenAddresses, NENA NG911, or Google Maps Content Partners. Catch missing coordinates, null-island pins, stacked points, header leaks, and duplicate records in one command from a raw CSV or sealed SQLite snapshot."
 	actions={[
@@ -46,7 +45,7 @@ The generated HTML5 report embeds all styles inline and makes zero external netw
 
 ## Fail CI pipelines on errors and publish incremental partner feeds
 
-Add `--strict` to exit with status `1` whenever error-severity issues appear (`coordinates-non-finite`, `coordinates-out-of-range`, `coordinates-null-island`, `ancestry-outside-polygon`, or `license-obligation-refused`). Pass `--format json` to publish machine-readable QA metrics into CI summaries or internal dashboards.
+Add `--strict` to exit with status 1 whenever error-severity issues appear (`coordinates-non-finite`, `coordinates-out-of-range`, `coordinates-null-island`, `ancestry-outside-polygon`, or `license-obligation-refused`). Pass `--format json` to publish machine-readable QA metrics into CI summaries or internal dashboards.
 
 When publishing recurring releases to mapping partners, pass `--diff-against <previous-detail.db>` and `--diff-out <feed.geojson>` to emit deterministic `added`, `modified`, and `retired` GeoJSON features—or select `--profile google-content-partners` for `ADD`, `UPDATE`, and `DELETE` partner feeds.
 

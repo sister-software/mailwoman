@@ -5,28 +5,21 @@ role: guide
 verified-with: "mailwoman, @mailwoman/api, and @hono/node-server v13.1.0, checked 2026-12-20"
 ---
 
-import { NodeRequirement } from "#partials/runtime"
-
 # Embed Mailwoman in Express and Node HTTP
 
-You can integrate Mailwoman into an Express or plain `node:http` application in two ways: mount the full Zod-validated `@mailwoman/api` router as Express middleware, or call `createServeEngine` (or `createParser`) directly from your own route handlers. Both patterns load the model weights and databases once at startup and close them on shutdown.
+You can integrate Mailwoman into an Express or plain `node:http` application in two ways: mount the full Zod-validated the Mailwoman HTTP API package router as Express middleware, or call `createServeEngine` (or `createParser`) directly from your own route handlers. Both patterns load the model weights and databases once at startup and close them on shutdown.
 
-## Prerequisites
+## Option A: Mount the Mailwoman HTTP API package as Express middleware
 
-- <NodeRequirement />.
-- Optional: local geographic databases pulled with `mailwoman data pull places` if you need geocoding, batch geocoding, or reverse lookup.
+Attach the Mailwoman HTTP API package to give your Express server `/parse`, `/parse/batch`, `/geocode`, `/batch`, `/reverse`, `/format`, `/health`, `/openapi.json`, and OGC API routes without maintaining hand-rolled request validation or error formatting.
 
-## Option A: Mount `@mailwoman/api` as Express middleware
-
-Attach `@mailwoman/api` to give your Express server `/parse`, `/parse/batch`, `/geocode`, `/batch`, `/reverse`, `/format`, `/health`, `/openapi.json`, and OGC API routes without maintaining hand-rolled request validation or error formatting.
-
-Install `mailwoman`, `@mailwoman/api`, and `@hono/node-server` alongside Express:
+Install `mailwoman`, the Mailwoman HTTP API package, and `@hono/node-server` alongside Express:
 
 ```sh npm2yarn
-npm install mailwoman @mailwoman/api @hono/node-server express
+npm install mailwoman @hono/node-server express
 ```
 
-Bridge `@mailwoman/api`'s Fetch handler into Express with `getRequestListener`:
+Bridge the Mailwoman HTTP API package's Fetch handler into Express with `getRequestListener`:
 
 ```ts
 import { getRequestListener } from "@hono/node-server"
@@ -81,7 +74,7 @@ process.on("SIGINT", shutdown)
 process.on("SIGTERM", shutdown)
 ```
 
-Place `app.use("/geo", getRequestListener(mailwomanAPI.fetch))` **before** `app.use(express.json())`. If `express.json()` runs first on `/geo/*`, it consumes the underlying HTTP body stream and `@mailwoman/api` sees an empty request body on `POST` routes. You can still place non-body-reading middleware (such as authentication, logging, or rate limiting) ahead of `/geo`.
+Place `app.use("/geo", getRequestListener(mailwomanAPI.fetch))` **before** `app.use(express.json())`. If `express.json()` runs first on `/geo/*`, it consumes the underlying HTTP body stream and the Mailwoman HTTP API package sees an empty request body on `POST` routes. You can still place non-body-reading middleware (such as authentication, logging, or rate limiting) ahead of `/geo`.
 
 ## Option B: Call Mailwoman directly inside Express or `node:http` handlers
 
@@ -95,7 +88,7 @@ Install `mailwoman`:
 npm install mailwoman express
 ```
 
-Wire one shared engine at startup and map missing inputs (`400`), unmounted gazetteer data (`503`), and unexpected failures (`500`, logged server-side without exposing internal error messages to clients):
+Wire one shared engine at startup and map missing inputs (400), unmounted gazetteer data (503), and unexpected failures (500, logged server-side without exposing internal error messages to clients):
 
 ```ts
 import express from "express"

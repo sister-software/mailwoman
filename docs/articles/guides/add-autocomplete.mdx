@@ -1,140 +1,81 @@
 ---
 title: Add place-name autocomplete
-description: Run a place-name suggestion endpoint and check which typing events send requests.
+description: Wire place-name autocomplete into a MapLibre map, web application, or HTTP service using Mailwoman's built-in integrations.
 role: guide
-source-of-truth: packages/resolver-wof-sqlite/lib/fst.ts, packages/mailwoman/lib/autocomplete/core.ts, packages/mailwoman/cli/native/commands/autocomplete.ts
-verified-with: published @mailwoman/resolver-wof-sqlite and @mailwoman/neural-weights-en-us v11.3.0 on Linux x64, checked 2026-11-25
+source-of-truth: packages/maplibre-geocoder/lib/index.ts, packages/api/lib/index.ts, packages/mailwoman/lib/autocomplete/core.ts
+verified-with: mailwoman v12.3.0 on Linux x64, checked 2026-12-24
 ---
-
-import { CommonPrerequisites } from "#partials/runtime"
 
 # Add place-name autocomplete
 
-Use the finite-state transducer (FST) in `@mailwoman/neural-weights-en-us` to suggest **place names** as someone types. It runs without a geographic database. Each suggestion is a place name with its Who's On First ID. Coordinates, street addresses, and delivery evidence come from other sources. This guide starts a local JSON endpoint and checks it with a fixed sequence of typing events.
+Mailwoman ships ready-made autocomplete integrations so you don't need to build a custom suggestion server or prefix index from scratch. Choose the integration that matches your stack:
 
-## Prerequisites
+## MapLibre GL JS and web maps
 
-<CommonPrerequisites />
-
-Install the two packages the example uses:
+If your application uses MapLibre GL JS, install the MapLibre geocoder plugin to get a debounced, keyboard-accessible autocomplete search bar out of the box:
 
 ```sh npm2yarn
-npm install @mailwoman/resolver-wof-sqlite @mailwoman/neural-weights-en-us
+npm install @mailwoman/maplibre-geocoder
 ```
 
-Check that `node_modules/@mailwoman/neural-weights-en-us/fst-en-us.bin` exists in this project before starting the server. The path is relative to the project directory. The [data and locales reference](../reference/data-and-locales.mdx) distinguishes this place-name index from the geographic databases needed to resolve coordinates.
+See [Add a MapLibre geocoder control](./maplibre-geocoder.mdx) for the complete interactive example and `MaplibreGeocoderApi` wiring.
 
-Port 3000 on your computer must be free for the local endpoint.
+## HTTP API (React, Vue, mobile, or any frontend)
 
-## 1. Start a suggestion endpoint
+The Mailwoman server already exposes an autocomplete endpoint (`GET /autocomplete?q=...`) backed by the bundled place-name index—no geographic database download is needed for place-name suggestions.
 
-Save this code as `autocomplete-server.ts`. It loads the FST once and serves `GET /suggest?q=...` on your computer. Keep this process running while you check the endpoint in the next step.
+Start the server locally or in Docker:
+
+```sh
+npx mailwoman serve
+```
+
+Or mount the same endpoints directly inside your existing Node server using the framework deployment guides:
+
+- [Embed in Hono](../deployments/embed-in-hono.mdx)
+- [Embed in Fastify](../deployments/embed-in-fastify.mdx)
+- [Embed in Express](../deployments/embed-in-express.mdx)
+
+Query the endpoint from your UI (debouncing user input to ~150–250 ms and skipping queries shorter than 3 characters):
 
 ```ts
-import { createServer } from "node:http"
-import { readFile } from "node:fs/promises"
-import { autocomplete, deserializeFST } from "@mailwoman/resolver-wof-sqlite/fst"
-
-interface Suggestion {
-	name: string
-	placetype: string
-	wofID: number
+interface AutocompleteResponse {
+	suggestions: Array<{ name: string; placetype: string; wofID: number }>
 }
 
-const fst = deserializeFST(await readFile("node_modules/@mailwoman/neural-weights-en-us/fst-en-us.bin"))
+export async function fetchSuggestions(query: string, signal?: AbortSignal) {
+	const trimmed = query.trim()
 
-const server = createServer((request, response) => {
-	const url = new URL(request.url ?? "/", "http://localhost")
+	if (trimmed.length < 3) return []
 
-	if (url.pathname !== "/suggest") {
-		response.writeHead(404).end()
+	const response = await fetch(`/autocomplete?q=${encodeURIComponent(trimmed)}&limit=5`, { signal })
 
-		return
-	}
+	if (!response.ok) throw new Error(`Autocomplete failed: HTTP ${response.status}`)
 
-	const query = url.searchParams.get("q")?.trim() ?? ""
+	const data = (await response.json()) as AutocompleteResponse
 
-	const entries: Suggestion[] =
-		query.length < 3
-			? []
-			: autocomplete(fst, query, { maxSuggestions: 2, dedupeByName: true }).suggestions.map(
-					({ name, placetype, wofID }) => ({ name, placetype, wofID })
-				)
-
-	response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ entries }))
-})
-
-server.listen(3000, "127.0.0.1", () => {
-	console.log("Serving suggestions at http://127.0.0.1:3000/suggest")
-})
+	return data.suggestions
+}
 ```
 
-Run `node autocomplete-server.ts` in the first terminal. The server prints:
+## Direct Node.js library call
 
-```text
-Serving suggestions at http://127.0.0.1:3000/suggest
+If you're running inside a Node.js backend or CLI without an HTTP hop, install `mailwoman` and call the built-in autocomplete helper directly:
+
+```sh npm2yarn
+npm install mailwoman
 ```
-
-## 2. Check typed inputs
-
-Save this file as `autocomplete-check.ts` in the same project. It sends seven input events to the running endpoint. The client skips inputs shorter than three trimmed characters and suppresses an event when trimming leaves the same query as the previous request. The application chooses these rules.
 
 ```ts
-interface Suggestion {
-	name: string
-	placetype: string
-	wofID: number
-}
+import { autocompletePlaces } from "mailwoman/autocomplete"
 
-let requests = 0
-let lastQuery = ""
+const result = await autocompletePlaces("san franc", { maxSuggestions: 5 })
 
-for (const input of ["s", "sa", "san", "san ", "san f", "san fr", "san franc"]) {
-	const query = input.trim()
-
-	if (query.length < 3) {
-		console.log(`${JSON.stringify(input)}: skipped (short)`)
-
-		continue
-	}
-
-	if (query === lastQuery) {
-		console.log(`${JSON.stringify(input)}: skipped (unchanged)`)
-
-		continue
-	}
-
-	lastQuery = query
-	const response = await fetch(`http://127.0.0.1:3000/suggest?q=${encodeURIComponent(query)}`)
-
-	requests++
-
-	if (!response.ok) throw new Error(`HTTP ${response.status}`)
-	const data = (await response.json()) as { entries: Suggestion[] }
-
-	console.log(
-		`${JSON.stringify(input)}: ${data.entries.map(({ name, placetype }) => `${name} (${placetype})`).join("; ")}`
-	)
-}
-
-console.log(`HTTP requests: ${requests} of 7 input events`)
+console.table(result.suggestions.map(({ name, placetype, wofID }) => ({ name, placetype, wofID })))
 ```
 
-Run `node autocomplete-check.ts` in a second terminal while the server is running. In the example run, the client printed:
+## Related
 
-```text
-"s": skipped (short)
-"sa": skipped (short)
-"san": San Antonio (locality); San Diego (locality)
-"san ": skipped (unchanged)
-"san f": San Francisco (locality); San Fernando (locality)
-"san fr": San Francisco (locality); San Francisco Township (localadmin)
-"san franc": San Francisco (locality); San Francisco Township (localadmin)
-HTTP requests: 4 of 7 input events
-```
-
-Four of the seven input events made HTTP requests: `san`, `san f`, `san fr`, and `san franc`. The first two events were below this example's three-character rule, and `san ` trimmed to the already-requested `san`. The server also checks short queries, so a direct request gets the same length rule as the client. `dedupeByName: true` keeps one entry per displayed name. It changes the second result for `san franc` from the CLI's default. The CLI example on the [capabilities page](/product/capabilities#place-name-autocomplete) leaves deduplication off.
-
-The endpoint remains available after the client check. Stop it with Ctrl+C when you're done. In an application, send the search field's current value to `/suggest` using the same trim, length, and unchanged-query checks. Serve the endpoint from the application's origin when a browser page calls it. Render the returned `entries` as selectable place-name suggestions and keep each `wofID` as its place identifier. The example measures the request count for one fixed typing sequence. Measure response latency on your host and with your input mix before choosing a debounce delay.
-
-The FST returns ranked gazetteer names and a `wofID` for each suggestion. See [geocoding](/explanation/geocoding) for the separate lookup that supplies a coordinate, and [confidence and limits](/explanation/confidence-and-limits) for evidence boundaries.
+- [Add a MapLibre geocoder control](./maplibre-geocoder.mdx) for a full drop-in search box on MapLibre GL JS.
+- [Parse an address in a browser](./parse-in-browser.mdx) to split pasted single-line checkout addresses completely offline.
+- [HTTP reference](../reference/http.mdx) for query parameters, country bias, and response schemas.

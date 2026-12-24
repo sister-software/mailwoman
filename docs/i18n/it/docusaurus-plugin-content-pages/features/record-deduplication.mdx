@@ -33,7 +33,7 @@ Mailwoman analizza entrambe le stringhe in campi tipizzati (`house_number`, `str
 
 Far passare un data warehouse clienti da 5 milioni di righe attraverso un'API di arricchimento a consumo costa decine di migliaia di dollari a ogni aggiornamento e limita la conservazione permanente delle chiavi normalizzate. Mailwoman gira dentro il tuo warehouse o job ETL a costo zero per riga:
 
-1. **Normalizza senza distruggere le colonne grezze:** pulisci maiuscole, abbreviazioni stradali e punteggiatura preservando la stringa originale e la mappa degli offset dei caratteri ([normalizza l'input](/guides/normalize-input)).
+1. **Normalizza senza distruggere le colonne grezze:** pulisci maiuscole, abbreviazioni stradali e punteggiatura preservando la stringa originale e la mappa degli offset dei caratteri ([normalizza l'input](/guides/validate-records)).
 2. **Raggruppa in blocchi prima del punteggio:** aggrega le coppie candidate per codice postale, via o località normalizzati, così milioni di record si risolvono in pochi minuti anziché con confronti quadratici.
 3. **Separa l'unione automatica dalla revisione manuale:** calibra soglie distinte per l'unione automatica e la verifica umana sul tuo campione etichettato ([abbina i record](/guides/match-records)).
 
