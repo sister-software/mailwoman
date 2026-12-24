@@ -10,7 +10,12 @@ import "#shared/maplibre/worker/index"
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
 import { MailwomanBaseTileSetID } from "@mailwoman/cartographer/base/theme"
 import type { FeatureCollection, Geometry } from "geojson"
-import type { FilterSpecification, GeoJSONSource } from "maplibre-gl"
+import type {
+	ExpressionFilterSpecification,
+	ExpressionSpecification,
+	FilterSpecification,
+	GeoJSONSource,
+} from "maplibre-gl"
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Layer, Map, Marker, Source, type MapRef } from "react-map-gl/maplibre"
 
@@ -114,11 +119,12 @@ export default function HeroMap({
 	const mapStyle = useMemo(() => createHeroBasemapStyle(currentLocale), [currentLocale])
 
 	const baseLabelFilters = useMemo(() => {
-		const filters = new globalThis.Map<string, FilterSpecification | undefined>()
+		const filters = new globalThis.Map<string, ExpressionFilterSpecification | undefined>()
 
 		for (const layerID of SUB_ADMIN1_LABEL_LAYERS) {
 			const layer = mapStyle.layers.find((entry) => entry.id === layerID)
-			filters.set(layerID, layer && "filter" in layer ? (layer.filter as FilterSpecification) : undefined)
+			const filter: FilterSpecification | undefined = layer && "filter" in layer ? layer.filter : undefined
+			filters.set(layerID, filter as ExpressionFilterSpecification | undefined)
 		}
 
 		return filters
@@ -367,11 +373,8 @@ export default function HeroMap({
 			const baseFilter = baseLabelFilters.get(layerID)
 
 			if (shouldConstrain && activeOutline.geometry) {
-				const withinFilter = ["within", activeOutline.geometry] as unknown as FilterSpecification
-
-				const combined: FilterSpecification = baseFilter
-					? (["all", baseFilter, withinFilter] as unknown as FilterSpecification)
-					: withinFilter
+				const withinFilter: ExpressionSpecification = ["within", activeOutline.geometry]
+				const combined: FilterSpecification = baseFilter != null ? ["all", baseFilter, withinFilter] : withinFilter
 
 				mapInstance.setFilter(layerID, combined)
 			} else {

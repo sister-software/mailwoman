@@ -1564,15 +1564,7 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 
 		let azooms = admin_zooms();
 		for (poly, acc) in admin0_polys.iter().zip(acc0.iter()) {
-			if let Some(em) = make_admin_emitted(
-				poly,
-				acc,
-				"country",
-				0,
-				0,
-				opts.optimistic_gamma,
-				azooms,
-			) {
+			if let Some(em) = make_admin_emitted(poly, acc, "country", 0, 0, opts.optimistic_gamma, azooms) {
 				admin0_emitted.push(em);
 			}
 		}
