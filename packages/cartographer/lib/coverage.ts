@@ -67,11 +67,11 @@ export const CoverageSequentialRamp = {
 		neutral: "#e4e6ed",
 	},
 	dark: {
-		rooftop: interpolatePurples(0.2),
-		street: interpolatePurples(0.45),
-		postcode: interpolatePurples(0.68),
-		admin: interpolatePurples(0.88),
-		neutral: "#252b40",
+		rooftop: "#8b6ce8",
+		street: "#6349b3",
+		postcode: "#413178",
+		admin: "#28234a",
+		neutral: "#1d2236",
 	},
 } as const
 

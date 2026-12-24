@@ -66,7 +66,7 @@ import {
 	mailwomanPoints={[
 		"You need address parsing in browser WebAssembly, 128 MB Cloudflare Workers, or Node.js without compiling or memory-mapping a server Pack file.",
 		"You require strict separation between 26 permissive national address registers and OpenStreetMap ODbL layers (`allowOSMStandardization: false` by default and `MAILWOMAN_DATA_POLICY=no-share-alike`).",
-		"You want a drop-in Nominatim, Photon, or libpostal server alongside native TypeScript/npm packages, `@mailwoman/maplibre`, and the Mailwoman MCP server.",
+		"You want a drop-in Nominatim, Photon, or libpostal server alongside native TypeScript packages, the Mailwoman MapLibre geocoder, and the Mailwoman MCP server.",
 		"You need non-address junk abstention (90.50%) and explicit `FIX`, `CONFIRM`, and `ABSTAIN` actions for noisy checkout or CRM forms.",
 	]}
 />
@@ -170,7 +170,7 @@ import {
 					mailwoman: {
 						value: "✓ npm, MCP, MapLibre & OSS compat",
 						detail:
-							"Ships native TypeScript packages, `@mailwoman/maplibre`, the Mailwoman MCP server, QGIS plugin, and drop-in Nominatim, Photon, libpostal, and OGC servers.",
+							"Ships native TypeScript packages, the Mailwoman MapLibre geocoder, the Mailwoman MCP server, QGIS plugin, and drop-in Nominatim, Photon, libpostal, and OGC servers.",
 						tone: "positive",
 					},
 				},
@@ -223,7 +223,7 @@ Mailwoman deliberately decouples its 22 MB int8 neural parser from its read-only
 		},
 		{
 			title: "TypeScript, MapLibre, and MCP ecosystem out of the box",
-			body: "Drop Mailwoman straight into JavaScript and TypeScript stacks with `@mailwoman/maplibre`, the Mailwoman MCP server, browser Web Worker bindings, and compatible Nominatim, Photon, and libpostal HTTP servers.",
+			body: "Drop Mailwoman straight into JavaScript and TypeScript stacks with the Mailwoman MapLibre geocoder, the Mailwoman MCP server, browser Web Worker bindings, and compatible Nominatim, Photon, and libpostal HTTP servers.",
 		},
 	]}
 />

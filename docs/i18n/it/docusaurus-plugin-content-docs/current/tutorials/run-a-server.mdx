@@ -175,4 +175,4 @@ Il server svuota il worker ed esce con stato 0. Il suo terminale stampa:
 
 Avvia `mailwoman serve` con la directory dati configurata sopra. Usa le stesse richieste per verificare un server in esecuzione: `GET /health` riporta modello e database caricati, `GET /parse` legge il testo senza interrogare luoghi e `POST /geocode` restituisce una coordinata con la sua fonte. La richiesta con un campo mancante restituisce uno stato 4xx con un messaggio `error`. Per arrestare il server, invia un segnale di terminazione al processo manager.
 
-Il [riferimento HTTP](../reference/http.mdx) elenca tutte le rotte native e le rotte compatibili con Nominatim, Photon e libpostal. [Scegli una distribuzione](/product/deployment) confronta l'esecuzione di questo server con le opzioni libreria e browser.
+Il [riferimento HTTP](../reference/http.mdx) elenca tutte le rotte native e le rotte compatibili con Nominatim, Photon e libpostal. [Scegli una distribuzione](/deployments) confronta l'esecuzione di questo server con le opzioni libreria e browser.

@@ -8,7 +8,7 @@ verified-with: mailwoman main branch source and local Wikidata/QRank measurement
 
 # How Mailwoman ranks places, landmarks, and venues
 
-One name can belong to an administrative area, a landmark, a neighborhood, a venue, or a street address. `Alhambra` identifies the palace complex in Granada, a city in California, and a town in Ciudad Real. `Mount Tabor` identifies a mountain in Israel, a volcanic butte in Portland, a Portland neighborhood, and a park on that butte. `Copacabana` identifies a neighborhood and beach in Rio de Janeiro and a town on Lake Titicaca. `30 Rockefeller Plaza` is both a street address and a landmark name. `Saint-Denis` identifies 65 administrative records across Réunion and France. `Kharkiv` identifies both a major city and its surrounding oblast.
+One name can belong to an administrative area, a landmark, a neighborhood, a venue, or a street address. <Query>Alhambra</Query> identifies the palace complex in Granada, a city in California, and a town in Ciudad Real. <Query>Mount Tabor</Query> identifies a mountain in Israel, a volcanic butte in Portland, a Portland neighborhood, and a park on that butte. <Query>Copacabana</Query> identifies a neighborhood and beach in Rio de Janeiro and a town on Lake Titicaca. <Address>30 Rockefeller Plaza</Address> is both a street address and a landmark name. <Query>Saint-Denis</Query> identifies 65 administrative records across Réunion and France. <Query>Kharkiv</Query> identifies both a major city and its surrounding oblast.
 
 Mailwoman's ranker doesn't collapse those cases into one global popularity score. Instead, it separates four distinct questions: whether a candidate matches the spatial and structural evidence in the input, what parse hypothesis the installed atlas supports, how settlements compare inside one administrative table, and how records compare across layers when no single table holds every reading.
 
@@ -18,9 +18,9 @@ Geographic and structural conformance outranks global prominence. A candidate th
 
 Three concrete mechanisms enforce that order:
 
-- **Parent-place containment is a partition.** In `Weimar, Texas`, Weimar in Germany has 65,228 residents and Weimar in Texas has 2,152. Because the Texas row sits inside the parsed region `Texas`, the containment pass places every contained row ahead of every uncontained row inside the same match tier.
+- **Parent-place containment is a partition.** In <Query>Weimar, Texas</Query>, Weimar in Germany has 65,228 residents and Weimar in Texas has 2,152. Because the Texas row sits inside the parsed region <Result>Texas</Result>, the containment pass places every contained row ahead of every uncontained row inside the same match tier.
 - **Postcode posteriors steer country selection before general prominence.** When a query supplies a postcode, the resolver scores candidates using the postcode's country posterior instead of falling back to global importance or capital promotion.
-- **Local extent bounds venue and landmark matching.** In `Mt. Tabor, Portland, Oregon`, the Portland butte and neighborhood sit inside the stated city while the mountain in Israel sits outside it. Outcome ordering moves candidates only inside one conformance class, so neither an explicit hint nor the model's outcome head can lift an out-of-extent mountain ahead of an in-extent place.
+- **Local extent bounds venue and landmark matching.** In <Query>Mt. Tabor, Portland, Oregon</Query>, the Portland butte and neighborhood sit inside the stated city while the mountain in Israel sits outside it. Outcome ordering moves candidates only inside one conformance class, so neither an explicit hint nor the model's outcome head can lift an out-of-extent mountain ahead of an in-extent place.
 
 This conformance-first ordering matches Carmen's two-stage `spatialmatch` and `verifymatch` architecture and Nominatim's match-penalty-first sorting. It prevents a common failure mode in purely additive boost pipelines, where a distant megacity's population boost overrides a local place or an unpopulated feature near the caller's target.
 
@@ -30,10 +30,16 @@ Mailwoman splits parsing from geocoding at a strict boundary. `mailwoman parse` 
 
 Because the parser stays SQLite-free, the geocoder faces a boundary problem whenever it treats one Viterbi tag sequence as final. Several ambiguities require external records rather than surface text:
 
-- `30 Rockefeller Plaza` and `Number One Church Street` share the surface pattern of a leading number, a name, and a street-type word, yet one resolves through an address-point rooftop and the other identifies a venue.
-- `Kharkiv`, `Amman`, and `Riyadh` identify both an administrative region and its capital city, so a single `region` parse hides the `locality` record unless both administrative tiers compete.
-- `St David's, Pembrokeshire` and `Les Halles, 75001 Paris` pair a local place name with a parent region or postcode, where the atlas can verify whether a `locality` or `neighbourhood` exists inside that parent extent when a `venue` or `street` reading finds no match.
-- `Alhambra, Spain` and `Copacabana, Brazil` have both a town row in `candidate.db` and a landmark row in `landmarks.db`, so arbitrary pass order can pick a minor town before the landmark layer runs.
+- <Address>30 Rockefeller Plaza</Address> and <Address>Number One Church Street</Address> share the surface pattern of a
+  leading number, a name, and a street-type word, yet one resolves through an address-point rooftop and the other
+  identifies a venue.
+- <Query>Kharkiv</Query>, <Query>Amman</Query>, and <Query>Riyadh</Query> identify both an administrative region and its
+  capital city, so a single `region` parse hides the `locality` record unless both administrative tiers compete.
+- <Query>St David's, Pembrokeshire</Query> and <Query>Les Halles, 75001 Paris</Query> pair a local place name with a
+  parent region or postcode, where the atlas can verify whether a `locality` or `neighbourhood` exists inside that
+  parent extent when a `venue` or `street` reading finds no match.
+- <Query>Alhambra, Spain</Query> and <Query>Copacabana, Brazil</Query> have both a town row in `candidate.db` and a
+  landmark row in `landmarks.db`, so arbitrary pass order can pick a minor town before the landmark layer runs.
 
 Rather than pushing multi-gigabyte POI or landmark tables into the parser—which would break browser deployment and couple model weights to database refreshes—the geocoder arbitrates competing hypotheses at the atlas boundary. It verifies `(house_number, street)` against address points beside `(venue)` against `poi.db` and `landmarks.db`, lets bare or country-qualified `region` spans compete with `locality` rows, and verifies sub-locality hypotheses inside a resolved parent extent before falling back to an uncontained or coarser answer. [How Mailwoman turns text into address components](./parsing.mdx) describes the upstream labeling stage.
 

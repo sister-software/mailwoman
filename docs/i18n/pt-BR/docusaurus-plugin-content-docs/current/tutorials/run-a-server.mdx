@@ -175,4 +175,4 @@ O servidor drena o worker e encerra com código de status 0. O terminal dele imp
 
 Inicie `mailwoman serve` com o diretório raiz de dados configurado acima. Use as mesmas requisições para verificar um servidor em execução: `GET /health` informa o modelo e os bancos de dados carregados, `GET /parse` lê o texto sem consultar lugares e `POST /geocode` retorna uma coordenada e sua fonte. A requisição sem um campo obrigatório retorna status 4xx com uma mensagem em `error`. Para encerrar o servidor, envie um sinal de término ao processo gerenciador.
 
-A [referência HTTP](../reference/http.mdx) lista todas as rotas nativas e as rotas de compatibilidade com Nominatim, Photon e libpostal. [Escolha uma implantação](/product/deployment) compara a execução deste servidor com as opções de biblioteca e navegador.
+A [referência HTTP](../reference/http.mdx) lista todas as rotas nativas e as rotas de compatibilidade com Nominatim, Photon e libpostal. [Escolha uma implantação](/deployments) compara a execução deste servidor com as opções de biblioteca e navegador.

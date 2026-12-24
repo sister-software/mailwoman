@@ -175,4 +175,4 @@ Le serveur draine son worker et se termine avec le code de sortie 0. Son termina
 
 Démarrez `mailwoman serve` avec le répertoire de données configuré ci-dessus. Utilisez les mêmes requêtes pour vérifier un serveur en cours d'exécution : `GET /health` indique le modèle et les bases chargés, `GET /parse` lit le texte sans rechercher de lieux et `POST /geocode` renvoie une coordonnée accompagnée de sa source. La requête à champ manquant renvoie un statut 4xx avec un message `error`. Pour arrêter le serveur, envoyez un signal de terminaison au processus gestionnaire.
 
-La [référence HTTP](../reference/http.mdx) répertorie chaque route native ainsi que les routes de compatibilité Nominatim, Photon et libpostal. [Choisir un déploiement](/product/deployment) compare l'exécution de ce serveur aux options bibliothèque et navigateur.
+La [référence HTTP](../reference/http.mdx) répertorie chaque route native ainsi que les routes de compatibilité Nominatim, Photon et libpostal. [Choisir un déploiement](/deployments) compare l'exécution de ce serveur aux options bibliothèque et navigateur.

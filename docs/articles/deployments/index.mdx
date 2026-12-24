@@ -12,22 +12,29 @@ Mailwoman runs in the process or container you already operate, with no external
 
 ## Choose a deployment pattern
 
-| Your stack or goal                                    | Recommended approach                                                                          | Guide                                                                                           |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Hono, Bun, Deno, Next.js, or SvelteKit app            | Mount `@mailwoman/api` (`createMailwomanAPI`) over one `createServeEngine` instance           | [Embed in Hono and Web-Standard servers](./embed-in-hono.mdx)                                   |
-| Fastify 5 app                                         | Register the `@mailwoman/fastify` plugin for routes, OpenAPI schemas, and `fastify.mailwoman` | [Embed in Fastify](./embed-in-fastify.mdx)                                                      |
-| Express or custom Node.js HTTP server                 | Mount `@mailwoman/api` via `getRequestListener(api.fetch)` or share one `createServeEngine`   | [Embed in Express and Node HTTP](./embed-in-express.mdx)                                        |
-| Shared HTTP and OGC service, or non-Node backends     | Run `ghcr.io/sister-software/mailwoman` (slim or distroless) with a read-only `/data` mount   | [Deploy the server in a container](../guides/deploy.mdx)                                        |
-| Standalone local or VM server with multi-core workers | Run `npx mailwoman serve` against a local `$MAILWOMAN_DATA_ROOT`                              | [Run the Mailwoman HTTP server](../tutorials/run-a-server.mdx)                                  |
-| Checkout forms or client-side apps (zero API calls)   | Run `@mailwoman/browser-runtime` (`ParserWorkerClient`) with WebAssembly SIMD in a Web Worker | [Parse in the browser](../guides/parse-in-browser.mdx)                                          |
-| Air-gapped or data-residency-regulated environments   | Enforce `MAILWOMAN_DATA_POLICY`, offline Ed25519 licenses, and zero-egress container flags    | [Deploy a sovereign in-country stack](../guides/sovereign-in-country.mdx)                       |
-| Healthcare, HIPAA, or enterprise security review      | Document non-Business-Associate boundaries, `MAILWOMAN_LOG_REDACT=1`, and Cosign/SBOM checks  | [Prepare a security and HIPAA procurement review](../guides/security-and-hipaa-procurement.mdx) |
-| New repository from scratch                           | Generate a working starter with `npm create mailwoman`                                        | [Scaffold a project with create-mailwoman](../guides/scaffold-a-project.mdx)                    |
+| Your stack or goal                                    | Recommended approach                                                                            | Guide                                                                                           |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Hono, Bun, Deno, Next.js, or SvelteKit app            | Mount the Mailwoman API router (`createMailwomanAPI`) over one `createServeEngine` instance     | [Embed in Hono and Web-Standard servers](./embed-in-hono.mdx)                                   |
+| Fastify 5 app                                         | Register the Mailwoman Fastify plugin for routes, OpenAPI schemas, and `fastify.mailwoman`      | [Embed in Fastify](./embed-in-fastify.mdx)                                                      |
+| Express or custom Node.js HTTP server                 | Mount the Mailwoman API router via `getRequestListener(api.fetch)` or share `createServeEngine` | [Embed in Express and Node HTTP](./embed-in-express.mdx)                                        |
+| Cloudflare Workers (`workerd`)                        | Import the three `.wasm` binaries at deploy time and run the slim 22 MB parser in one isolate   | [Deploy on Cloudflare Workers](./deploy-cloudflare-workers.mdx)                                 |
+| AWS Lambda (HTTP API or SQS)                          | Run a container image with `hono/aws-lambda` or `createParser` and optional EFS data mounts     | [Deploy on AWS Lambda](./deploy-aws-lambda.mdx)                                                 |
+| Firebase Cloud Functions 2nd gen                      | Expose `onCall` parsing or `onRequest` HTTP routes on Node.js 24, or rewrite to Cloud Run       | [Deploy on Firebase Cloud Functions](./deploy-firebase-functions.mdx)                           |
+| Shared HTTP and OGC service, or non-Node backends     | Run `ghcr.io/sister-software/mailwoman` (slim or distroless) with a read-only `/data` mount     | [Deploy the server in a container](../guides/deploy.mdx)                                        |
+| Standalone local or VM server with multi-core workers | Run `npx mailwoman serve` against a local `$MAILWOMAN_DATA_ROOT`                                | [Run the Mailwoman HTTP server](../tutorials/run-a-server.mdx)                                  |
+| Checkout forms or client-side apps (zero API calls)   | Run the Mailwoman browser runtime (`ParserWorkerClient`) with WebAssembly SIMD in a Web Worker  | [Parse in the browser](../guides/parse-in-browser.mdx)                                          |
+| Air-gapped or data-residency-regulated environments   | Enforce `MAILWOMAN_DATA_POLICY`, offline Ed25519 licenses, and zero-egress container flags      | [Deploy a sovereign in-country stack](../guides/sovereign-in-country.mdx)                       |
+| Healthcare, HIPAA, or enterprise security review      | Document non-Business-Associate boundaries, `MAILWOMAN_LOG_REDACT=1`, and Cosign/SBOM checks    | [Prepare a security and HIPAA procurement review](../guides/security-and-hipaa-procurement.mdx) |
+| New repository from scratch                           | Generate a working starter with `npm create mailwoman`                                          | [Scaffold a project with create-mailwoman](../guides/scaffold-a-project.mdx)                    |
 
 ## Two rules every server deployment shares
 
 1. **Initialize once at boot and dispose on shutdown.** The neural weights and local SQLite indexes take a few seconds to load and roughly 400–600 MB of memory per worker process. Create a single `createServeEngine`, `createParser`, or Fastify plugin registration at startup, reuse it across every request, and close it via `Symbol.asyncDispose` (or Fastify's `onClose` hook) on `SIGTERM` and `SIGINT`.
 2. **Separate parsing from geographic data.** Address parsing needs only the installed npm weights (the bundled English model weights). Forward geocoding, batch geocoding, and reverse geocoding need local geographic databases pulled with `mailwoman data pull` under `$MAILWOMAN_DATA_ROOT` (or explicit database paths). When no gazetteer is present, `createServeEngine` still boots for `/parse` and `/parse/batch` while geocoding endpoints return 503.
+
+## Check an installation
+
+Run `mailwoman data status` and `mailwoman doctor --verbose` in the serving environment. Test a request against the [HTTP schema](../reference/http.mdx) and measure latency and memory under your own load. [Source terms](/product/data-and-licensing) apply to the installed data.
 
 ## Connect other tools, databases, and languages
 

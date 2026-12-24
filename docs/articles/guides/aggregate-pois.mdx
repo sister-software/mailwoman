@@ -27,7 +27,7 @@ npx mailwoman gazetteer build poi rollups
 
 The command reads `$MAILWOMAN_DATA_ROOT/db/poi/poi.db`, `$MAILWOMAN_DATA_ROOT/db/wof/admin-global-priority.db`, and the auto-detected polygon sidecar under `$MAILWOMAN_DATA_ROOT/db/wof/`, then writes a read-only sealed artifact to `$MAILWOMAN_DATA_ROOT/db/poi/poi-rollups.db`. Pass `--db`, `--admin-db`, `--polygons-db`, or `--out` to override any path.
 
-Each POI row is assigned to at most one disjoint `locality` and one disjoint `region` using `WOFPolygonStore`, falling back to the smallest intersecting admin bounding box (`containment_basis: "bbox"`) when a place lacks a polygon row. The builder expands every Overture primary category across its `@mailwoman/poi-taxonomy` ancestors so `0 <= category_poi_count <= parent_category_poi_count <= all_poi_count`, writes `layer_coverage`, and stamps `poi_md5`, `admin_md5`, and `polygons_md5` into `layer_manifest`.
+Each POI row is assigned to at most one disjoint `locality` and one disjoint `region` using `WOFPolygonStore`, falling back to the smallest intersecting admin bounding box (`containment_basis: "bbox"`) when a place lacks a polygon row. The builder expands every Overture primary category across its Mailwoman POI taxonomy ancestors so `0 <= category_poi_count <= parent_category_poi_count <= all_poi_count`, writes `layer_coverage`, and stamps `poi_md5`, `admin_md5`, and `polygons_md5` into `layer_manifest`.
 
 On the 2026-11-18.0 global Overture snapshot (32,729,464 POIs across 439,657 res-6 H3 cells), the build produced a 1.7 GB sealed `poi-rollups.db` with 125,962 country rollup rows (246 countries) and 13,079,647 place rollup rows (260,861 places), assigning 98.25% of place memberships by polygon containment.
 

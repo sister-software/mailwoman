@@ -266,6 +266,7 @@ export function AddressRibbonEditor({
 		const originLeft = frameRect.left + frame.clientLeft
 		const originTop = frameRect.top + frame.clientTop
 		const candidates: CaptionCandidate[] = []
+		const keyOccurrences = new Map<string, number>()
 
 		for (const segment of segments) {
 			const range = createTextRange(editable, segment.start, segment.end)
@@ -280,9 +281,12 @@ export function AddressRibbonEditor({
 
 			measure.textContent = segment.node.tag
 			const labelRect = measure.getBoundingClientRect()
+			const baseKey = `${segment.node.tag}:${segment.text}`
+			const occurrence = keyOccurrences.get(baseKey) ?? 0
+			keyOccurrences.set(baseKey, occurrence + 1)
 
 			candidates.push({
-				key: `${segment.start}:${segment.end}:${segment.node.tag}`,
+				key: `${baseKey}:${occurrence}`,
 				tag: segment.node.tag,
 				labelWidth: labelRect.width,
 				fragments,
@@ -321,11 +325,11 @@ export function AddressRibbonEditor({
 		const nextText = readEditablePlainText(editable)
 		setDomEmpty(nextText.length === 0)
 
-		if (composingRef.current || !annotations || annotations.input !== nextText) {
+		if (composingRef.current) {
 			clearVisualAnnotations()
-		}
 
-		if (composingRef.current) return
+			return
+		}
 
 		if (nextText !== lastCommittedRef.current) {
 			lastCommittedRef.current = nextText

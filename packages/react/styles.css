@@ -1272,11 +1272,16 @@
 		background: var(--ss-color-background-raised);
 		color: var(--ss-color-content);
 		cursor: text;
+		transition:
+			border-color 140ms ease,
+			box-shadow 140ms ease;
 	}
 
+	.mw-ribbon-editor__frame:focus-within,
 	.mw-ribbon-editor__frame:has(.mw-ribbon-editor__input:focus-visible) {
-		outline: 2px solid var(--ss-color-focus-ring);
-		outline-offset: 3px;
+		border-color: var(--ss-color-selected);
+		box-shadow: 0 0 0 1px color-mix(in srgb, var(--ss-color-selected) 32%, transparent);
+		outline: none;
 	}
 
 	.mw-ribbon-editor__input {
@@ -1293,6 +1298,12 @@
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
 		text-underline-offset: 3px;
+	}
+
+	.mw-ribbon-editor__input:focus,
+	.mw-ribbon-editor__input:focus-visible {
+		outline: none;
+		box-shadow: none;
 	}
 
 	.mw-ribbon-editor__placeholder {
@@ -1328,6 +1339,11 @@
 		background: var(--ss-color-edge);
 		pointer-events: none;
 		user-select: none;
+		transition:
+			left 140ms ease,
+			top 140ms ease,
+			height 140ms ease;
+		animation: mwRibbonTickEnter 180ms ease-out both;
 	}
 
 	.mw-ribbon-editor__caption,
@@ -1341,6 +1357,56 @@
 		white-space: nowrap;
 		pointer-events: none;
 		user-select: none;
+	}
+
+	.mw-ribbon-editor__caption {
+		transition:
+			left 140ms ease,
+			top 140ms ease,
+			color 160ms ease;
+		animation: mwRibbonCaptionEnter 220ms ease-out both;
+	}
+
+	@keyframes mwRibbonCaptionEnter {
+		0% {
+			opacity: 0;
+			transform: translateY(-2px);
+			color: var(--ss-color-selected);
+		}
+
+		60% {
+			opacity: 1;
+			transform: translateY(0);
+			color: var(--ss-color-selected);
+		}
+
+		100% {
+			opacity: 1;
+			transform: translateY(0);
+			color: var(--ss-color-content-secondary);
+		}
+	}
+
+	@keyframes mwRibbonTickEnter {
+		from {
+			opacity: 0;
+			transform: scaleY(0.2);
+			transform-origin: top center;
+		}
+
+		to {
+			opacity: 1;
+			transform: scaleY(1);
+			transform-origin: top center;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.mw-ribbon-editor__caption,
+		.mw-ribbon-editor__tick {
+			transition: none;
+			animation: none;
+		}
 	}
 
 	.mw-ribbon-editor__measure {

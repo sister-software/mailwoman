@@ -40,6 +40,7 @@ import styles from "./styles.module.css"
 const COUNTRY_DIVE_DURATION_MS = 1650
 const PLACE_DIVE_DURATION_MS = 950
 const ROOFTOP_DIVE_DURATION_MS = 1150
+const OUTLINE_MORPH_DURATION_MS = 260
 const DESCENT_PREFETCH_DELAY_MS = 250
 const NEXT_COUNTRY_PREFETCH_DELAY_MS = 900
 const SYMBOL_FADE_DURATION_MS = 350
@@ -137,7 +138,7 @@ export default function HeroMap({
 	const [initialLon, initialLat] = initialTarget.center
 
 	const activeOutline = useMemo(() => {
-		if (reducedMotion || phase === "resolved" || phase === "zooming") {
+		if (reducedMotion || phase === "resolved") {
 			const geometry = HERO_GEOMETRIES[stop.footprintGeometry] ?? null
 
 			return {
@@ -145,7 +146,22 @@ export default function HeroMap({
 				geometry,
 				visible: true,
 				kind: "footprint" as const,
-				morphDurationMs: ROOFTOP_DIVE_DURATION_MS,
+				morphDurationMs: reducedMotion ? 0 : OUTLINE_MORPH_DURATION_MS,
+			}
+		}
+
+		// Hold the previous boundary while diving down to the rooftop, then morph quickly once settled.
+		if (phase === "zooming") {
+			const lastPlace = stop.places.at(-1)
+			const key = lastPlace ? lastPlace.geometry : stop.countryGeometry
+			const geometry = HERO_GEOMETRIES[key] ?? null
+
+			return {
+				key,
+				geometry,
+				visible: Boolean(geometry),
+				kind: lastPlace ? ("place" as const) : ("country" as const),
+				morphDurationMs: 0,
 			}
 		}
 
@@ -162,6 +178,21 @@ export default function HeroMap({
 		}
 
 		if (phase === "place") {
+			// Wait until the camera lands before morphing the outline into the newly framed place.
+			if (!cameraSettled) {
+				const priorPlace = placeIndex > 0 ? stop.places[placeIndex - 1] : undefined
+				const key = priorPlace ? priorPlace.geometry : stop.countryGeometry
+				const geometry = HERO_GEOMETRIES[key] ?? null
+
+				return {
+					key,
+					geometry,
+					visible: Boolean(geometry),
+					kind: priorPlace ? ("place" as const) : ("country" as const),
+					morphDurationMs: 0,
+				}
+			}
+
 			const place = stop.places[placeIndex]
 			const geometry = place ? (HERO_GEOMETRIES[place.geometry] ?? null) : null
 
@@ -170,7 +201,7 @@ export default function HeroMap({
 				geometry,
 				visible: Boolean(geometry),
 				kind: "place" as const,
-				morphDurationMs: PLACE_DIVE_DURATION_MS,
+				morphDurationMs: OUTLINE_MORPH_DURATION_MS,
 			}
 		}
 

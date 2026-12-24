@@ -138,7 +138,7 @@ const sidebars: SidebarsConfig = {
 				{
 					type: "link",
 					label: "Application & command line",
-					href: "/product/deployment",
+					href: "/deployments",
 					customProps: { description: "Use JavaScript and TypeScript packages, or run address jobs from the CLI." },
 				},
 			],
@@ -417,6 +417,9 @@ const sidebars: SidebarsConfig = {
 				"deployments/embed-in-hono",
 				"deployments/embed-in-fastify",
 				"deployments/embed-in-express",
+				"deployments/deploy-cloudflare-workers",
+				"deployments/deploy-aws-lambda",
+				"deployments/deploy-firebase-functions",
 				"guides/deploy",
 				"guides/parse-in-browser",
 				"guides/sovereign-in-country",
@@ -484,7 +487,6 @@ const sidebars: SidebarsConfig = {
 				"reference/browser-runtime",
 				"reference/data-and-locales",
 				"reference/support",
-				{ type: "link", label: "Deployment options", href: "/product/deployment" },
 			],
 		},
 		{

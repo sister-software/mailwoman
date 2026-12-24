@@ -244,12 +244,12 @@ const NATIVE_PALETTES = {
 		landcover: "#1b2433",
 		roadMinor: "#252c42",
 		roadMajor: "#343d59",
-		boundaryRegion: "rgba(220, 230, 248, 0.28)",
-		boundaryCountry: "rgba(235, 242, 255, 0.48)",
-		labelCountry: "#eef1fa",
-		labelRegion: "#98a4c2",
-		labelLocality: "#f2f5ff",
-		labelHalo: "#111524",
+		boundaryRegion: "rgba(180, 194, 224, 0.22)",
+		boundaryCountry: "rgba(210, 222, 245, 0.36)",
+		labelCountry: "#f2f5ff",
+		labelRegion: "#c2cce3",
+		labelLocality: "#f6f8ff",
+		labelHalo: "#0f1424",
 	},
 } as const
 

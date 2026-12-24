@@ -98,8 +98,8 @@ const BORDER_COLORS = {
 		selected: "#161922",
 	},
 	dark: {
-		subtle: "rgba(235, 240, 252, 0.22)",
-		selected: "#ffffff",
+		subtle: "rgba(12, 17, 32, 0.56)",
+		selected: "#f5f3ff",
 	},
 } as const
 

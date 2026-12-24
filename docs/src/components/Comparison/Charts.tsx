@@ -10,14 +10,21 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, XAxis, YAxis } from "recharts"
 
 import { useAnimateOnceInView } from "../../hooks/in-view.ts"
+import {
+	ALL_ENGINES_SCENARIOS,
+	COMPETITOR_COLOR,
+	HOSTING_REQUIREMENTS,
+	logScalePercent,
+	MAILWOMAN_COLOR,
+	MEMORY_PLATFORM_ROWS,
+	NOMINATIM_COLOR,
+	PELIAS_COLOR,
+	PHOTON_COLOR,
+	SERVERLESS_CEILING_PCT,
+	type AccuracyScenarioCard,
+} from "./memory-data.ts"
 
 import styles from "./styles.module.css"
-
-const COMPETITOR_COLOR = "var(--mw-chart-competitor)"
-const MAILWOMAN_COLOR = "var(--mw-chart-mailwoman)"
-const NOMINATIM_COLOR = "var(--mw-chart-nominatim)"
-const PELIAS_COLOR = "var(--mw-chart-pelias)"
-const PHOTON_COLOR = "var(--mw-chart-photon)"
 
 const BAR_ANIMATION_MS = 650
 const VERTICAL_CHART_HEIGHT = 360
@@ -145,19 +152,68 @@ export const FULL_PLANET_MEMORY_DATA: readonly MetricChartDatum[] = [
 ]
 
 /**
- * Full-planet warm RAM comparison chart shared by `/compare/self-hosted` and the homepage.
+ * Full-planet warm RAM and runtime-fit comparison chart shared by `/compare/self-hosted` and the homepage.
+ *
+ * Uses a logarithmic horizontal scale with a 1 GB serverless ceiling marker so Mailwoman's 22 MB
+ * edge/mobile parser and 0.8 GB full-planet geocoder read beside 75–128 GB+ dedicated stacks.
  */
 export function FullPlanetMemoryChart({ compact = false }: { compact?: boolean } = {}): ReactNode {
+	const { ref, hasEntered } = useAnimateOnceInView(BAR_ANIMATION_MS)
+
 	return (
-		<ComparisonBarChart
-			compact={compact}
-			title="Full-planet RAM required (lower is better)"
-			subtitle="Measured warm memory for Pelias, Photon, and Mailwoman; official full-planet minimum for Nominatim."
-			unit="GB"
-			domainMax={128}
-			ticks={[0, 32, 64, 96, 128]}
-			data={FULL_PLANET_MEMORY_DATA}
-		/>
+		<figure ref={ref} className={clsx(styles.chartFigure, compact && styles.chartFigureCompact)}>
+			<figcaption className={styles.chartCaption}>
+				<strong className={styles.chartTitle}>RAM footprint and where each geocoder fits</strong>
+				<p className={styles.chartSubtitle}>
+					Logarithmic scale from 22 MB to 128 GB+ (lower is better). Mailwoman fits inside browsers, mobile devices, and
+					serverless functions without dedicated search servers.
+				</p>
+			</figcaption>
+			<div className={styles.memoryList} role="list" aria-label="Memory footprint and runtime targets by geocoder">
+				{MEMORY_PLATFORM_ROWS.map((row) => {
+					const widthPct = logScalePercent(row.memoryMB)
+
+					return (
+						<div
+							key={row.id}
+							role="listitem"
+							className={clsx(styles.memoryRow, row.isMailwoman && styles.memoryRowOurs)}
+						>
+							<div className={styles.memoryRowHead}>
+								<span className={styles.memoryEngine}>{row.label}</span>
+								<span className={clsx(styles.memoryValue, row.isMailwoman && styles.memoryValueOurs)}>
+									{row.sizeLabel}
+								</span>
+							</div>
+							<div className={styles.memoryTrack} aria-hidden="true">
+								<span className={styles.memoryThreshold} style={{ left: `${SERVERLESS_CEILING_PCT}%` }} />
+								<span
+									className={styles.memoryFill}
+									style={{
+										width: hasEntered ? `${widthPct}%` : "0%",
+										backgroundColor: row.color,
+									}}
+								/>
+							</div>
+							<div className={styles.memoryPlatforms}>
+								{row.platforms.map((platform) => (
+									<span key={platform} className={clsx(styles.memoryTag, row.isMailwoman && styles.memoryTagOurs)}>
+										{platform}
+									</span>
+								))}
+							</div>
+						</div>
+					)
+				})}
+			</div>
+			<div className={styles.memoryScale} aria-hidden="true">
+				<span>10 MB</span>
+				<span>100 MB</span>
+				<span className={styles.memoryScaleCeiling}>1 GB · serverless ceiling</span>
+				<span>10 GB</span>
+				<span>128 GB+</span>
+			</div>
+		</figure>
 	)
 }
 
@@ -582,62 +638,6 @@ export function SetupTimeRaceChart({ title, subtitle, data }: SetupTimeRaceChart
 
 // ── Hosting & operational requirements grid ──────────────────────────────
 
-interface HostingRequirementRow {
-	requirement: string
-	detail: string
-	nominatim: string
-	pelias: string
-	photon: string
-	mailwoman: string
-	highlightMailwoman?: boolean
-}
-
-const HOSTING_REQUIREMENTS: readonly HostingRequirementRow[] = [
-	{
-		requirement: "Full-planet RAM",
-		detail: "Warm memory for worldwide geocoding",
-		nominatim: "128 GB+",
-		pelias: "75 GB",
-		photon: "2.8 GB",
-		mailwoman: "< 1 GB",
-		highlightMailwoman: true,
-	},
-	{
-		requirement: "Typical cloud host",
-		detail: "Monthly compute for one planet node",
-		nominatim: "$500–$1,000+/mo",
-		pelias: "$400–$800/mo",
-		photon: "$24–$48/mo",
-		mailwoman: "$6–$24/mo",
-		highlightMailwoman: true,
-	},
-	{
-		requirement: "Runtime architecture",
-		detail: "Processes and storage engine to operate",
-		nominatim: "PostgreSQL + 1 TB+ NVMe",
-		pelias: "6 containers + Elasticsearch",
-		photon: "Single JVM + OpenSearch",
-		mailwoman: "1 Node.js process + read-only SQLite",
-	},
-	{
-		requirement: "Initial planet setup",
-		detail: "Index build work after downloading data",
-		nominatim: "24–72+ hours import",
-		pelias: "18–48+ hours import",
-		photon: "Prebuilt index download",
-		mailwoman: "0 min build (prebuilt SQLite)",
-	},
-	{
-		requirement: "Browser-tab parsing",
-		detail: "Client-side address parsing without a server",
-		nominatim: "Not supported",
-		pelias: "Not supported",
-		photon: "Not supported",
-		mailwoman: "Supported (22 MB WebAssembly)",
-		highlightMailwoman: true,
-	},
-]
-
 export interface HostingFitGridProps {
 	/**
 	 * Optional single competitor column to compare against Mailwoman.
@@ -737,63 +737,42 @@ export function HostingFitGrid({ competitor }: HostingFitGridProps = {}): ReactN
 
 // ── Multi-engine accuracy small-multiples grid ───────────────────────────
 
-interface AccuracyScenarioCard {
-	title: string
-	description: string
-	scores: readonly { engine: string; value: number; color: string; isMailwoman?: boolean }[]
-}
-
-const ALL_ENGINES_SCENARIOS: readonly AccuracyScenarioCard[] = [
-	{
-		title: "Standard street addresses",
-		description: "Complete postal addresses resolved against national registers and OpenStreetMap.",
-		scores: [
-			{ engine: "Nominatim", value: 62, color: NOMINATIM_COLOR },
-			{ engine: "Pelias", value: 72, color: PELIAS_COLOR },
-			{ engine: "Photon", value: 69, color: PHOTON_COLOR },
-			{ engine: "Mailwoman", value: 97, color: MAILWOMAN_COLOR, isMailwoman: true },
-		],
-	},
-	{
-		title: "Business name before street",
-		description: "Storefront or organization name pasted ahead of the street line.",
-		scores: [
-			{ engine: "Nominatim", value: 0, color: NOMINATIM_COLOR },
-			{ engine: "Pelias", value: 49, color: PELIAS_COLOR },
-			{ engine: "Photon", value: 26, color: PHOTON_COLOR },
-			{ engine: "Mailwoman", value: 94, color: MAILWOMAN_COLOR, isMailwoman: true },
-		],
-	},
-	{
-		title: "Apartments and unit numbers",
-		description: "Multi-unit and suite addresses matched without losing building precision.",
-		scores: [
-			{ engine: "Nominatim", value: 0, color: NOMINATIM_COLOR },
-			{ engine: "Pelias", value: 65, color: PELIAS_COLOR },
-			{ engine: "Photon", value: 58, color: PHOTON_COLOR },
-			{ engine: "Mailwoman", value: 90, color: MAILWOMAN_COLOR, isMailwoman: true },
-		],
-	},
-	{
-		title: "Non-address input abstention",
-		description: "Delivery notes and free text correctly rejected instead of returning a false coordinate.",
-		scores: [
-			{ engine: "Nominatim", value: 60, color: NOMINATIM_COLOR },
-			{ engine: "Pelias", value: 30, color: PELIAS_COLOR },
-			{ engine: "Photon", value: 42, color: PHOTON_COLOR },
-			{ engine: "Mailwoman", value: 92, color: MAILWOMAN_COLOR, isMailwoman: true },
-		],
-	},
-]
-
-/**
- * Small-multiples horizontal bar grid comparing four self-hosted engines across real-world query categories.
- */
-export function AllSelfHostedAccuracyChart(): ReactNode {
+function AccuracyScenarioCardView({ scenario }: { scenario: AccuracyScenarioCard }): ReactNode {
 	const { ref, hasEntered } = useAnimateOnceInView(BAR_ANIMATION_MS)
 
 	return (
-		<figure ref={ref} className={styles.chartFigure}>
+		<section ref={ref} className={styles.scenarioCard} aria-label={scenario.title}>
+			<h3 className={styles.scenarioTitle}>{scenario.title}</h3>
+			<p className={styles.scenarioDesc}>{scenario.description}</p>
+			<ul className={styles.scenarioBars}>
+				{scenario.scores.map((row) => (
+					<li key={row.engine} className={clsx(styles.scenarioBarRow, row.isMailwoman && styles.scenarioBarRowOurs)}>
+						<span className={styles.scenarioEngine}>{row.engine}</span>
+						<span className={styles.scenarioTrack} aria-hidden="true">
+							<span
+								className={styles.scenarioFill}
+								style={{
+									width: hasEntered ? `${Math.max(row.value, row.value > 0 ? 3 : 0)}%` : "0%",
+									backgroundColor: row.color,
+								}}
+							/>
+						</span>
+						<span className={styles.scenarioPct}>{row.value}%</span>
+					</li>
+				))}
+			</ul>
+		</section>
+	)
+}
+
+/**
+ * Small-multiples horizontal bar grid comparing four self-hosted engines across real-world query categories.
+ *
+ * Each card observes its own viewport entry so stacked mobile cards animate as the reader scrolls to them.
+ */
+export function AllSelfHostedAccuracyChart(): ReactNode {
+	return (
+		<figure className={styles.chartFigure}>
 			<figcaption className={styles.chartCaption}>
 				<strong className={styles.chartTitle}>Accuracy across four real-world query categories</strong>
 				<p className={styles.chartSubtitle}>
@@ -802,30 +781,7 @@ export function AllSelfHostedAccuracyChart(): ReactNode {
 			</figcaption>
 			<div className={styles.scenarioGrid}>
 				{ALL_ENGINES_SCENARIOS.map((scenario) => (
-					<section key={scenario.title} className={styles.scenarioCard} aria-label={scenario.title}>
-						<h3 className={styles.scenarioTitle}>{scenario.title}</h3>
-						<p className={styles.scenarioDesc}>{scenario.description}</p>
-						<ul className={styles.scenarioBars}>
-							{scenario.scores.map((row) => (
-								<li
-									key={row.engine}
-									className={clsx(styles.scenarioBarRow, row.isMailwoman && styles.scenarioBarRowOurs)}
-								>
-									<span className={styles.scenarioEngine}>{row.engine}</span>
-									<span className={styles.scenarioTrack} aria-hidden="true">
-										<span
-											className={styles.scenarioFill}
-											style={{
-												width: hasEntered ? `${Math.max(row.value, row.value > 0 ? 3 : 0)}%` : "0%",
-												backgroundColor: row.color,
-											}}
-										/>
-									</span>
-									<span className={styles.scenarioPct}>{row.value}%</span>
-								</li>
-							))}
-						</ul>
-					</section>
+					<AccuracyScenarioCardView key={scenario.title} scenario={scenario} />
 				))}
 			</div>
 		</figure>

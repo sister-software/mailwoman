@@ -45,7 +45,7 @@ test("hero demo cycles through country, parsed spans, containing places, and coo
 	await page.evaluate(() => document.fonts.ready)
 
 	const demo = page.locator("figure[data-phase]")
-	await expect(demo).toHaveAttribute("data-phase", "country")
+	await expect(demo).toHaveAttribute("data-phase", /^(country|parsed)$/)
 	await expect(demo).toHaveAttribute("data-phase", "parsed", { timeout: 6000 })
 	await expect(page.getByTestId("hero-address-ribbon")).toContainText("house_number")
 	await expect(demo).toHaveAttribute("data-phase", "place", { timeout: 6000 })

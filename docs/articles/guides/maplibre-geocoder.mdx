@@ -10,7 +10,7 @@ import { MapLibreGeocoderDemo } from "#components/MapLibreGeocoderDemo/MapLibreG
 
 # Add a MapLibre geocoder control
 
-Add an address and place search box to any MapLibre GL JS map using the Mailwoman MapLibre geocoder plugin. The package has zero React dependencies, implements MapLibre's `IControl` interface directly, and exposes a zero-DOM API module (`@mailwoman/maplibre-geocoder/api`) that plugs into `@maplibre/maplibre-gl-geocoder` or custom UIs.
+Add an address and place search box to any MapLibre GL JS map using the Mailwoman MapLibre geocoder plugin. The package has zero React dependencies, implements MapLibre's `IControl` interface directly, and exposes a zero-DOM API submodule that plugs into the official MapLibre geocoder control or custom UIs.
 
 Try the live control below. Type a query such as `New York`, `Downing`, `Paris`, or `Tokyo`, navigate suggestions with `ArrowDown` and `ArrowUp`, confirm with `Enter`, or switch to the hosted API.
 
@@ -58,7 +58,7 @@ Standalone `mailwoman serve` serves `/geocode` without a `/v1/autocomplete` rout
 
 ## 2. Choose a backend or plug into `@maplibre/maplibre-gl-geocoder`
 
-`@mailwoman/maplibre-geocoder/api` imports no DOM APIs and no React code. Use `createMailwomanGeocoderAPI` to build a `MaplibreGeocoderApi`-compatible adapter for any of four backend modes:
+The `/api` submodule imports no DOM APIs and no React code. Use `createMailwomanGeocoderAPI` to build a `MaplibreGeocoderApi`-compatible adapter for any of four backend modes:
 
 - **`native` (default):** Calls `POST /geocode` and optional `GET /v1/autocomplete` on your Mailwoman API. Every returned Carmen GeoJSON feature includes `properties.mailwoman` (`resolution_tier`, `epistemic_status`, `coordinate_source`, `placement`, `components`, and optional `tree` and `engine`).
 - **`photon`:** Calls `GET /api` for forward search and type-ahead suggestions against the Mailwoman Photon adapter.
@@ -82,11 +82,11 @@ const results = await photonAPI.forwardGeocode({
 console.log(results.features[0]?.place_name, results.features[0]?.center)
 ```
 
-For lower-level access to `/geocode` and `/v1/autocomplete` without Carmen GeoJSON projection, call `createMailwomanAPIClient` from `@mailwoman/maplibre-geocoder/api`. Mailwoman Earth uses this client directly to keep full parse trees, engine stamps, and stage progress callbacks intact.
+For lower-level access to `/geocode` and `/v1/autocomplete` without Carmen GeoJSON projection, call `createMailwomanAPIClient` from the `/api` submodule. Mailwoman Earth uses this client directly to keep full parse trees, engine stamps, and stage progress callbacks intact.
 
 ## 3. Theme with CSS custom properties
 
-`@mailwoman/maplibre-geocoder/styles.css` responds to `[data-theme="dark"]` and `prefers-color-scheme: dark` automatically. Override any `--mw-geocoder-*` custom property on `.mw-geocoder` to match your application's surface tokens:
+The bundled stylesheet (`styles.css`) responds to `[data-theme="dark"]` and `prefers-color-scheme: dark` automatically. Override any `--mw-geocoder-*` custom property on `.mw-geocoder` to match your application's surface tokens:
 
 ```css
 .mw-geocoder {

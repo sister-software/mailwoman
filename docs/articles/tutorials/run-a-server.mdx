@@ -152,4 +152,4 @@ The server drains its worker and exits with status 0. Its terminal prints:
 
 Start `mailwoman serve` with the data root you set up above. Use the same requests to check a running server: `GET /health` reports the loaded model and databases, `GET /parse` reads text without looking up places, and `POST /geocode` returns a coordinate and its source. The request with a missing field returns a 4xx status with an `error` message. To stop the server, send a termination signal to the manager process.
 
-The [HTTP reference](../reference/http.mdx) lists every native route and the Nominatim, Photon and libpostal compatibility routes. [Choose a deployment](/product/deployment) compares running this server with the library and browser options.
+The [HTTP reference](../reference/http.mdx) lists every native route and the Nominatim, Photon and libpostal compatibility routes. [Deployments](../deployments/index.mdx) compares running this server with the library and browser options.
