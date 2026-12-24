@@ -49,12 +49,12 @@
 		"mailwoman": "workspace:*"
 	},
 	"devDependencies": {
-		"@cloudflare/vitest-plugin": "^1.11.1",
-		"@cloudflare/workers-types": "^5.20261208.1",
+		"@cloudflare/vitest-plugin": "^1.13.0",
+		"@cloudflare/workers-types": "^5.20261217.1",
 		"@mailwoman/sqlite": "workspace:*",
 		"vite": "^8.4.4",
 		"vitest": "^5.1.2",
-		"wrangler": "^4.172.1"
+		"wrangler": "^4.176.0"
 	},
 	"engines": {
 		"node": "^24.24 || >=26.15.1"

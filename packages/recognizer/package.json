@@ -103,14 +103,14 @@
 		"@mailwoman/registry": "workspace:*"
 	},
 	"devDependencies": {
-		"@cloudflare/vitest-plugin": "^1.11.1",
+		"@cloudflare/vitest-plugin": "^1.13.0",
 		"@types/node": "^26.6.12",
 		"@vitest/browser-playwright": "5.1.2",
 		"esbuild": "0.28.2",
 		"oxfmt": "0.83.0",
-		"playwright": "^1.65.2",
+		"playwright": "^1.66.1",
 		"vite": "^8.4.4",
 		"vitest": "^5.1.2",
-		"wrangler": "^4.172.1"
+		"wrangler": "^4.176.0"
 	}
 }
