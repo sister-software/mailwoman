@@ -376,6 +376,36 @@ function matchBucketMeters(buckets: readonly RoadWidthBucket[], rawMeters: numbe
 }
 
 /**
+ * Evaluates a road feature's exact painted carriageway width at street zooms (`z >= 15`).
+ *
+ * Matches the discrete width bucket drawn by `SurfaceRoadLayers`.
+ * Returns `0` for non-carriageway features such as `rail`, `ferry`, or `aerialway`.
+ */
+export function paintedRoadWidthMeters(properties: Readonly<Record<string, unknown>>): number {
+	const rawWidth = roadCarriagewayWidthMeters(properties)
+
+	if (rawWidth <= 0) return 0
+
+	const kind = String(properties["kind"] ?? "")
+	const detail = String(properties["kind_detail"] ?? "")
+	const isLink = Boolean(properties["is_link"]) || detail.endsWith("_link")
+
+	if (isLink) {
+		return matchBucketMeters(ROAD_WIDTH_BUCKETS.link, rawWidth)
+	}
+
+	if (kind === "highway") {
+		return matchBucketMeters(ROAD_WIDTH_BUCKETS.highway, rawWidth)
+	}
+
+	if (kind === "major_road" || kind === "minor_road") {
+		return matchBucketMeters(UNIFIED_SURFACE_ROAD_BUCKETS, rawWidth)
+	}
+
+	return matchBucketMeters(ROAD_WIDTH_BUCKETS.other, rawWidth)
+}
+
+/**
  * Evaluates a road feature's effective rendered carriageway width in meters,
  * taking the wider of its raw carriageway width and its rendered width-bucket floor.
  *
@@ -387,23 +417,7 @@ export function renderedRoadWidthMeters(properties: Readonly<Record<string, unkn
 
 	if (rawWidth <= 0) return 0
 
-	const kind = String(properties["kind"] ?? "")
-	const detail = String(properties["kind_detail"] ?? "")
-	const isLink = Boolean(properties["is_link"]) || detail.endsWith("_link")
-
-	if (isLink) {
-		return Math.max(rawWidth, matchBucketMeters(ROAD_WIDTH_BUCKETS.link, rawWidth))
-	}
-
-	if (kind === "highway") {
-		return Math.max(rawWidth, matchBucketMeters(ROAD_WIDTH_BUCKETS.highway, rawWidth))
-	}
-
-	if (kind === "major_road" || kind === "minor_road") {
-		return Math.max(rawWidth, matchBucketMeters(UNIFIED_SURFACE_ROAD_BUCKETS, rawWidth))
-	}
-
-	return Math.max(rawWidth, matchBucketMeters(ROAD_WIDTH_BUCKETS.other, rawWidth))
+	return Math.max(rawWidth, paintedRoadWidthMeters(properties))
 }
 
 /**
