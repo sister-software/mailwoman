@@ -429,7 +429,7 @@ table td {
 
 /* Sidebar: calm hierarchy with clear hover and current-page distinction. */
 .theme-doc-sidebar-menu .menu__link {
-	border-radius: var(--ss-radius-tag);
+	border-radius: 0;
 	padding: 6px var(--ss-spacing-2) 6px 12px;
 	font-size: 0.9375rem;
 	line-height: 1.4;
