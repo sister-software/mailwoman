@@ -110,6 +110,32 @@ describe("the specified structural behaviors", () => {
 		).toEqual(["PO Box 5", "BP 7"])
 	})
 
+	it("6: reports German, French, CEDEX, and European PO boxes without false positives", () => {
+		const poBoxes = (text: string) =>
+			postal(text)
+				.knownFormats.filter(({ format }) => format === "po_box")
+				.map(({ span }) => span.body)
+
+		expect(poBoxes("Postfach 10 01 65, 40002 Düsseldorf")).toEqual(["Postfach 10 01 65"])
+		expect(poBoxes("Packstation 123, 10115 Berlin")).toEqual(["Packstation 123"])
+		expect(poBoxes("Postfiliale 502, 80331 München")).toEqual(["Postfiliale 502"])
+
+		expect(poBoxes("BP 40123, 75008 Paris")).toEqual(["BP 40123"])
+		expect(poBoxes("Boîte Postale 42, 69001 Lyon")).toEqual(["Boîte Postale 42"])
+		expect(poBoxes("CS 80015, 31000 Toulouse")).toEqual(["CS 80015"])
+		expect(poBoxes("TSA 90001, 92000 Nanterre")).toEqual(["TSA 90001"])
+		expect(poBoxes("21006 Dijon Cedex")).toEqual(["Cedex"])
+		expect(poBoxes("75008 Paris Cedex 08")).toEqual(["Cedex 08"])
+
+		expect(poBoxes("Postbus 1234, 1000 BE Amsterdam")).toEqual(["Postbus 1234"])
+		expect(poBoxes("Postboks 456, 0104 Oslo")).toEqual(["Postboks 456"])
+		expect(poBoxes("Casella Postale 78, 00187 Roma")).toEqual(["Casella Postale 78"])
+
+		expect(poBoxes("Boite de Nuit 12")).toEqual([])
+		expect(poBoxes("123 Main Street")).toEqual([])
+		expect(poBoxes("4010 Linz")).toEqual([])
+	})
+
 	it("7: ranks equal scripts by the earlier start, in the token and in the text", () => {
 		expect(postal("北a").tokenClasses[0]!.script).toBe("Hani")
 		expect(postal("a北").tokenClasses[0]!.script).toBe("Latn")

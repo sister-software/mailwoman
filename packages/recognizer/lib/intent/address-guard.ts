@@ -23,9 +23,11 @@ const LEADING_NUMERIC_QUALIFIER = /^(?:24\s*(?:hours?|hrs?|\/\s*7)|24-(?:hour|hr
 const LEADING_HOUSE_NUMBER = /^\d{1,6}[a-z]?(?:-\d{1,6}[a-z]?)?\s+\S/iu
 
 /**
- * PO box leaders at the start of an input or segment (`PO Box 123`, `P.O. Box 45`, `BP 12`).
+ * PO box leaders at the start of an input or segment
+ * (`PO Box 123`, `Postfach 10 01 65`, `BP 12`, `Boîte Postale 42`, `Postbus 1234`).
  */
-const PO_BOX_PREFIX = /^(?:p\.?\s*o\.?\s*box|post\s+office\s+box|bp|casilla|apartado)\s+\d/iu
+const PO_BOX_PREFIX =
+	/^(?:p\.?\s*o\.?\s*box|post\s+office\s+box|postfach|packstation|postfiliale|bo[îi]te\s+postale|casella\s+postale|postbus|postboks|bp|cs|tsa|casilla|apartado)\s+\d/iu
 
 /**
  * Bare decimal latitude/longitude pair (`51.5074, -0.1278` or `40.7128 -74.0060`).
