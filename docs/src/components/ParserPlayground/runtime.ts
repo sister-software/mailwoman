@@ -9,12 +9,14 @@
  */
 
 import type { ReleaseAssets } from "@mailwoman/browser-runtime/load-assets"
+import type { ParsedComponent } from "@mailwoman/core/pipeline/client-result"
 import type { ViterbiTrellisTrace } from "@mailwoman/react/pipeline/viterbi/engine"
 
 import type { PlaygroundChip } from "./presets.ts"
 
 export interface LiveParseOutput {
 	chips: PlaygroundChip[]
+	nodes: ParsedComponent[]
 	kind: string
 	elapsedMs: number
 	version: string
@@ -151,18 +153,20 @@ export async function parseInBrowser(input: string, callbacks: LoadProgressCallb
 	})
 
 	const kind = stage.kindResult?.kind ?? "structured_address"
+	const nodes: ParsedComponent[] = kind === "non_address" ? [] : stage.nodes
 
 	const chips: PlaygroundChip[] =
 		kind === "non_address"
 			? []
 			: stage.nodes.map((node) => ({
 					tag: node.tag,
-					value: node.value,
-					confidence: node.confidence,
+					value: String(node.value ?? ""),
+					confidence: node.confidence ?? undefined,
 				}))
 
 	return {
 		chips,
+		nodes,
 		kind,
 		elapsedMs: stage.timing.shape + stage.timing.classify,
 		version: engine.version,

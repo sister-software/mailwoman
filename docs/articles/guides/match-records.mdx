@@ -6,22 +6,16 @@ source-of-truth: packages/match/lib/blocking.ts, packages/match/lib/fellegi-sunt
 verified-with: mailwoman and @mailwoman/match v12.6.0 on Node.js v26.2.0 and Linux x64, checked 2026-12-15
 ---
 
-import { CommonPrerequisites } from "#partials/runtime"
-
 # Match and deduplicate address records
 
 Duplicate customer addresses enter CRMs and data warehouses with different abbreviations (`5th Ave` vs `5th Avenue`, `Apt 4B` vs `Apartment 4B`), while distinct neighbors share the same building and postcode (`Apt 4B` vs `Apt 4C`). Raw string comparisons miss real duplicates, while dropping apartment numbers merges separate households.
 
-Use a two-stage pipeline: parse every raw address into structured fields with `mailwoman`, then block and score candidate pairs with `@mailwoman/match` using Fellegi-Sunter log-odds weights.
+Use a two-stage pipeline: parse every raw address into structured fields with `mailwoman`, then block and score candidate pairs with the Mailwoman record-matching package using Fellegi-Sunter log-odds weights.
 
-## Prerequisites
-
-<CommonPrerequisites />
-
-Install the parser and matcher packages:
+## Install
 
 ```sh npm2yarn
-npm install mailwoman @mailwoman/core @mailwoman/match
+npm install mailwoman
 ```
 
 ## 1. Parse raw addresses, block by postcode, and score pairs
@@ -136,13 +130,13 @@ A2 <-> B1: weight=0.37 bits (distinct)
 
 Notice what each stage accomplished:
 
-- **Postcode blocking filtered out `C1` (`20500`)** before scoring so unrelated postcodes never burn pairwise comparisons.
+- **Postcode blocking filtered out `C1` (20500)** before scoring so unrelated postcodes never burn pairwise comparisons.
 - **Structured parsing + unit normalization merged `A1` and `A2` (`+10.19 bits`)** even though one wrote `5th Ave Apt 4B` and the other wrote `5th Avenue, Apartment 4B`.
-- **Unit disagreement kept `A1`/`A2` separate from `B1` (`+0.37 bits`)** instead of falsely collapsing Apartment `4B` and Apartment `4C` at the same street address.
+- **Unit disagreement kept `A1`/`A2` separate from `B1` (`+0.37 bits`)** instead of falsely collapsing Apartment 4B and Apartment `4C` at the same street address.
 
 ## 3. Calibrate thresholds on your own data
 
-The weights (`m`, `u`, `lambda`) and cutoffs (`6` bits for auto-merge, `2` bits for review) above are illustrative starting values. Before automating merges on a production table:
+The weights (`m`, `u`, `lambda`) and cutoffs (6 bits for auto-merge, 2 bits for review) above are illustrative starting values. Before automating merges on a production table:
 
 1. **Label separate tuning and holdout samples:** Hand-label a small representative sample of pairs from your own database, split them into a tuning set and an independent evaluation set, and pick your `auto-merge` and `review` thresholds on the tuning set only.
 2. **Use multiple blocking keys when postcodes are noisy:** A single exact postcode key misses duplicates that have a typo in one digit. Combine a second blocking key (such as locality + normalized street, or spatial H3 cells after geocoding) so pairs meet even when a postcode differs.

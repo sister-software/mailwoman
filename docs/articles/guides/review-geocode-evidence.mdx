@@ -11,12 +11,6 @@ verified-with: published mailwoman v11.0.0 schema and repository source inspecte
 
 Record the response's coordinate evidence, the installed data behind it, and the rights questions that remain open.
 
-## Prerequisites
-
-- Save the complete `GeocodeResult` as `result.json`. Keep the original query, command or API request, and any resolver trace together. Review them for private addresses before sharing.
-- Use the same installation and data root that produced the result. A bundle listed in the published registry may be absent from this installation.
-- Record the package, weights, and data versions at the time of the request. A later installation can select different files.
-
 ## 1. Read the selected coordinate evidence
 
 Inspect `lat`, `lon`, `resolution_tier`, `epistemic_status`, `coordinate_source`, `uncertainty_m`, `candidates`, and `derivation` in the saved response. Preserve null values. A null `coordinate_source` means that this response provides no row source stamp for its selected coordinate. It doesn't identify a missing or unlicensed source. A null `derivation` means the caller supplied no resolver trace sink for that projection.
@@ -42,7 +36,7 @@ If the installation includes a weights package, run `mailwoman license attributi
 
 ## 4. File a correction with the evidence you can share
 
-If the result conflicts with an identified source, follow [report a parsing or geocoding problem](./report-a-problem.mdx). Include the exact input, expected and observed coordinates or components, first visible mismatch, package and data versions, and the source used for the expectation. Remove private address data from a public report. Use the private security route for an exploitable vulnerability.
+If the result conflicts with an identified source, open an issue on GitHub with the exact input, expected and observed coordinates or components, first visible mismatch, package and data versions, and the source used for the expectation. Remove private address data from a public report. Use the private security route for an exploitable vulnerability.
 
 ## Verify
 

@@ -27,13 +27,13 @@ Mailwoman runs in the process or container you already operate, with no external
 ## Two rules every server deployment shares
 
 1. **Initialize once at boot and dispose on shutdown.** The neural weights and local SQLite indexes take a few seconds to load and roughly 400–600 MB of memory per worker process. Create a single `createServeEngine`, `createParser`, or Fastify plugin registration at startup, reuse it across every request, and close it via `Symbol.asyncDispose` (or Fastify's `onClose` hook) on `SIGTERM` and `SIGINT`.
-2. **Separate parsing from geographic data.** Address parsing needs only the installed npm weights (`@mailwoman/neural-weights-en-us`). Forward geocoding, batch geocoding, and reverse geocoding need local geographic databases pulled with `mailwoman data pull` under `$MAILWOMAN_DATA_ROOT` (or explicit database paths). When no gazetteer is present, `createServeEngine` still boots for `/parse` and `/parse/batch` while geocoding endpoints return `503`.
+2. **Separate parsing from geographic data.** Address parsing needs only the installed npm weights (the bundled English model weights). Forward geocoding, batch geocoding, and reverse geocoding need local geographic databases pulled with `mailwoman data pull` under `$MAILWOMAN_DATA_ROOT` (or explicit database paths). When no gazetteer is present, `createServeEngine` still boots for `/parse` and `/parse/batch` while geocoding endpoints return 503.
 
 ## Connect other tools, databases, and languages
 
 If you're connecting Mailwoman to an existing map control, database, GIS desktop, or non-JavaScript service rather than embedding a Node.js server, use the integration guides:
 
-- [Use the Python and Rust HTTP clients](../guides/use-python-and-rust-clients.mdx) for typed `mailwoman-client` packages and starter templates.
+- [Use the Python client](../guides/use-python-client.mdx) and [Use the Rust client](../guides/use-rust-client.mdx) for typed `mailwoman-client` packages and starter templates.
 - [Use a compatible HTTP client](../guides/use-a-compatible-http-client.mdx) to point existing Nominatim, Photon, or libpostal clients at Mailwoman.
 - [Add a MapLibre geocoder control](../guides/maplibre-geocoder.mdx) and [Add autocomplete](../guides/add-autocomplete.mdx) for interactive search UIs.
 - [Parse addresses in DuckDB Spatial and GeoParquet](../guides/duckdb-spatial.mdx), [Parse and geocode in PostgreSQL and PostGIS](../guides/postgis-enrichment.mdx), and [Geocode, parse, and inspect in QGIS](../guides/use-qgis-plugin.mdx) for SQL and GIS workflows.

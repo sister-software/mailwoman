@@ -55,8 +55,8 @@ console.log(result.components)
 
 ## 拦截引发承运商附加费的边界场景 \{#catch-the-edge-cases-that-generate-carrier-surcharges\}
 
-- **邮政信箱与包裹柜：** 在结账完成前将非实体街道地址从 UPS 或 FedEx 陆运渠道中分流出去（参阅[处理邮政信箱](/guides/handle-po-boxes)）。
-- **交叉路口与地标：** 将街角路口和公共地标与可投递的建筑门牌区分开来（参阅[处理交叉路口](/guides/handle-intersections)、[处理地标查询](/guides/handle-landmark-queries)）。
+- **邮政信箱与包裹柜：** 在结账完成前将非实体街道地址从 UPS 或 FedEx 陆运渠道中分流出去（参阅[处理邮政信箱](/guides/validate-records)）。
+- **交叉路口与地标：** 将街角路口和公共地标与可投递的建筑门牌区分开来（参阅[处理交叉路口](/reference/schema)、[处理地标查询](/reference/schema)）。
 - **国家邮政编码校验：** 将解析字段与各国邮政编码规则结合，在提交前拦截输错的邮编（参阅[地址录入校验](/features/address-validation)、[电商结账](/features/ecommerce-checkout)）。
 
 <FeatureCTA

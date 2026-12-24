@@ -7,7 +7,6 @@ import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
 import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
 
 <FeatureHero
-	eyebrow="Self-hosted geocoding"
 	title="Self-host global geocoding without becoming a full-time database admin"
 	lead="Teams switch away from Google Maps for cost or privacy — then get blindsided by Nominatim's 128 GB PostgreSQL cluster, multi-day planet imports, and fragile vacuuming. Mailwoman runs full-planet parsing and geocoding in under 1 GB of RAM over prebuilt, read-only SQLite files that boot in roughly five minutes."
 	actions={[
@@ -19,9 +18,9 @@ import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
 
 ## Compare total self-hosted cost before you provision a cluster
 
-Open-source geocoders look free until your SRE team adds up the cloud bills and maintenance hours. Nominatim requires a 64–128 GB RAM PostgreSQL server (`$500–$1,000+/month` in cloud compute) and days to import the planet. Pelias requires an Elasticsearch cluster (`75 GB` RAM) and six containers. Photon requires an `89 GB` index and a JVM heap sized for OpenSearch.
+Open-source geocoders look free until your SRE team adds up the cloud bills and maintenance hours. Nominatim requires a 64–128 GB RAM PostgreSQL server ($500–$1,000+/month in cloud compute) and days to import the planet. Pelias requires an Elasticsearch cluster (75 GB RAM) and six containers. Photon requires an 89 GB index and a JVM heap sized for OpenSearch.
 
-Mailwoman ships prebuilt, read-only SQLite bundles that run full-planet lookups on a `$6–$24/month` container (`~$256–$274/month` all-in with a commercial license, or `$6–$24/month` under AGPL). There's no database server to tune, write-ahead log to corrupt, or multi-day re-index when you roll out an update. Mount the files read-only, verify checksums with `mailwoman doctor`, and scale horizontally by adding stateless replicas.
+Mailwoman ships prebuilt, read-only SQLite bundles that run full-planet lookups on a $6–$24/month container (~$256–$274/month all-in with a commercial license, or $6–$24/month under AGPL). There's no database server to tune, write-ahead log to corrupt, or multi-day re-index when you roll out an update. Mount the files read-only, verify checksums with `mailwoman doctor`, and scale horizontally by adding stateless replicas.
 
 ## Match the deployment to your security boundary
 

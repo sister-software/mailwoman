@@ -8,6 +8,8 @@
  * Live runs load `model.mwn1` and run inference locally inside the browser tab.
  */
 
+import type { ParsedComponent } from "@mailwoman/core/pipeline/client-result"
+
 export interface PlaygroundChip {
 	tag: string
 	value: string
@@ -21,6 +23,33 @@ export interface PlaygroundPreset {
 	kind: string
 	note: string
 	chips: readonly PlaygroundChip[]
+}
+
+/**
+ * Converts a preset's curated chips into span-indexed `ParsedComponent` nodes for `AddressRibbonEditor`.
+ */
+export function buildPresetNodes(preset: PlaygroundPreset): ParsedComponent[] {
+	const nodes: ParsedComponent[] = []
+	let cursor = 0
+
+	for (const chip of preset.chips) {
+		const start = preset.input.indexOf(chip.value, cursor)
+		const end = start !== -1 ? start + chip.value.length : null
+
+		if (end != null) {
+			cursor = end
+		}
+
+		nodes.push({
+			tag: chip.tag,
+			value: chip.value,
+			confidence: chip.confidence ?? 0.96,
+			start: start !== -1 ? start : null,
+			end,
+		})
+	}
+
+	return nodes
 }
 
 /**

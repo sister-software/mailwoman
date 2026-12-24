@@ -2,7 +2,7 @@
 hide_table_of_contents: true
 wrapperClassName: mw-comparison-overview
 title: Airmail geocoder alternative — Mailwoman
-description: Compare Mailwoman with Airmail (Rust Tantivy + Linux userfaultfd S3 paging) on portable 64 KiB range reads, neural parsing, browser support, and maturity.
+description: Compare Mailwoman with Airmail (Rust Tantivy + Linux userfaultfd S3 paging) on portable 64 KB range reads, neural parsing, browser support, and maturity.
 ---
 
 import {
@@ -19,18 +19,13 @@ import {
 	category="self-hosted"
 	competitorName="Airmail"
 	title="Airmail geocoder alternative"
-	subtitle="Airmail is an experimental MIT/Apache-2.0 Rust geocoder built on Tantivy that pages remote S3 indexes using Linux userfaultfd in 2 MiB chunks. Teams choose Mailwoman for portable 64 KiB HTTP and R2 range reads across Linux, macOS, Workers, and browsers, paired with a 21.8 MiB int8 neural address parser and prebuilt SQLite layers."
-	actions={[
-		{ label: "Install Mailwoman locally", to: "/start", variant: "primary" },
-		{ label: "Compare remote paging ↓", to: "#compare", variant: "secondary" },
-		{ label: "All self-hosted engines", to: "/compare/self-hosted", variant: "secondary" },
-	]}
+	subtitle="Airmail is an experimental MIT/Apache-2.0 Rust geocoder built on Tantivy that pages remote S3 indexes using Linux userfaultfd in 2 MB chunks. Teams choose Mailwoman for portable 64 KB HTTP and R2 range reads across Linux, macOS, Workers, and browsers, paired with a 22 MB int8 neural address parser and prebuilt SQLite layers."
 	stats={[
 		{
 			label: "Remote index paging",
 			competitorLabel: "Airmail",
-			competitorValue: "Linux userfaultfd (2 MiB)",
-			mailwomanValue: "Portable 64 KiB HTTP/R2",
+			competitorValue: "Linux userfaultfd (2 MB)",
+			mailwomanValue: "Portable 64 KB HTTP/R2",
 		},
 		{
 			label: "Supported runtimes",
@@ -42,7 +37,7 @@ import {
 			label: "Structured address parser",
 			competitorLabel: "Airmail",
 			competitorValue: "None (token subsequence search)",
-			mailwomanValue: "21.8 MiB int8 neural parser",
+			mailwomanValue: "22 MB int8 neural parser",
 		},
 		{
 			label: "Index build requirement",
@@ -69,7 +64,7 @@ import {
 		"You are comfortable running early-stage software (`v0.1.0`) and building your own Tantivy index from OSM `.pbf` and Who's On First SpatiaLite inputs.",
 	]}
 	mailwomanPoints={[
-		"You need remote byte-range lookups that work portably across Linux, macOS, Windows, hardened containers, 128 MiB Cloudflare Workers, and browsers without Linux `userfaultfd` privileges.",
+		"You need remote byte-range lookups that work portably across Linux, macOS, Windows, hardened containers, 128 MB Cloudflare Workers, and browsers without Linux `userfaultfd` privileges.",
 		"You need structured address parsing (streets, house numbers, units, venues, postcodes, PO boxes) with 90.50% non-address abstention before geocoding.",
 		"You want forward, reverse, autocomplete, and batch geocoding over 26 permissive national address registers plus optional OpenStreetMap layers with zero local index building.",
 		"You want production release checks, calibrated confidence, and drop-in Nominatim, Photon, and libpostal HTTP compatibility.",
@@ -88,15 +83,15 @@ import {
 				{
 					topic: "Remote object-storage paging",
 					competitor: {
-						value: "Linux `userfaultfd` (2 MiB pages)",
+						value: "Linux `userfaultfd` (2 MB pages)",
 						detail:
-							"Opens remote Tantivy indexes via `tantivy_uffd::RemoteDirectory::<2 MiB>`, requiring the Linux `userfaultfd` kernel syscall (`linux4_14` / `linux5_7`).",
+							"Opens remote Tantivy indexes via `tantivy_uffd::RemoteDirectory::<2 MB>`, requiring the Linux `userfaultfd` kernel syscall (`linux4_14` / `linux5_7`).",
 						tone: "caution",
 					},
 					mailwoman: {
-						value: "✓ Portable 64 KiB HTTP / R2 ranges",
+						value: "✓ Portable 64 KB HTTP / R2 ranges",
 						detail:
-							"Reads remote SQLite databases (`wa-sqlite` / `@sqlite.org/sqlite-wasm`) and `PCB1` postcode binaries in 64 KiB range windows using standard HTTP `Range` or R2 APIs.",
+							"Reads remote SQLite databases (`wa-sqlite` / `@sqlite.org/sqlite-wasm`) and `PCB1` postcode binaries in 64 KB range windows using standard HTTP `Range` or R2 APIs.",
 						tone: "positive",
 					},
 				},
@@ -111,7 +106,7 @@ import {
 					mailwoman: {
 						value: "✓ Linux, macOS, Windows, Workers & Web",
 						detail:
-							"Zero privileged syscalls. Runs in standard Node.js, unprivileged containers, 128 MiB Cloudflare Workers, and browser Web Workers.",
+							"Zero privileged syscalls. Runs in standard Node.js, unprivileged containers, 128 MB Cloudflare Workers, and browser Web Workers.",
 						tone: "positive",
 					},
 				},
@@ -129,7 +124,7 @@ import {
 						tone: "caution",
 					},
 					mailwoman: {
-						value: "✓ 21.8 MiB int8 neural parser",
+						value: "✓ 22 MB int8 neural parser",
 						detail:
 							"Labels 26 component tags across 247 countries and Latin/CJK scripts with exact character offsets and 90.50% non-address abstention.",
 						tone: "positive",
@@ -170,11 +165,11 @@ import {
 	]}
 />
 
-## Portable 64 KiB range reads vs. Linux userfaultfd {/* #paging */}
+## Portable 64 KB range reads vs. Linux userfaultfd {/* #paging */}
 
-Airmail proved that remote object storage can serve planet-scale geocoder indexes for roughly `$5/month` in storage instead of provisioning large memory clusters. Its implementation traps virtual-memory page faults in Linux user space through `userfaultfd` and fetches `2 MiB` blocks from S3 via `tantivy-uffd`. Because `userfaultfd` is a Linux kernel feature frequently blocked by `seccomp` and `vm.unprivileged_userfaultfd=0` in production containers, that approach cannot run on macOS developer machines, Windows hosts, Cloudflare Workers, or web browsers.
+Airmail proved that remote object storage can serve planet-scale geocoder indexes for roughly $5/month in storage instead of provisioning large memory clusters. Its implementation traps virtual-memory page faults in Linux user space through `userfaultfd` and fetches 2 MB blocks from S3 via `tantivy-uffd`. Because `userfaultfd` is a Linux kernel feature frequently blocked by `seccomp` and `vm.unprivileged_userfaultfd=0` in production containers, that approach cannot run on macOS developer machines, Windows hosts, Cloudflare Workers, or web browsers.
 
-Mailwoman achieves the same low-cost remote-storage model without kernel hooks. Both its Cloudflare Worker gazetteer (`@journeyapps/wa-sqlite` over R2) and its browser runtime (`@mailwoman/resolver-wof-wasm` with a 64 MiB chunk LRU) issue standard `64 KiB` HTTP `Range` or R2 byte-range reads against immutable SQLite databases and `PCB1` binary postcode tables. Smaller `64 KiB` windows reduce per-query transfer amplification by up to `32×` compared with `2 MiB` fault pages and run identically across every JavaScript and edge runtime.
+Mailwoman achieves the same low-cost remote-storage model without kernel hooks. Both its Cloudflare Worker gazetteer (`@journeyapps/wa-sqlite` over R2) and its browser runtime (the Mailwoman WebAssembly gazetteer resolver with a 64 MB chunk LRU) issue standard 64 KB HTTP `Range` or R2 byte-range reads against immutable SQLite databases and `PCB1` binary postcode tables. Smaller 64 KB windows reduce per-query transfer amplification by up to 32× compared with 2 MB fault pages and run identically across every JavaScript and edge runtime.
 
 <AddressDiff
 	heading="How do the two engines handle a messy apartment and business input?"
@@ -192,8 +187,8 @@ Mailwoman achieves the same low-cost remote-storage model without kernel hooks. 
 	]}
 	competitorOutcome="All-subsequence Tantivy search · No fields"
 	competitorMeta="Transliterates via `deunicode`, builds boolean queries over every token subsequence against OSM documents, and returns no structured address components."
-	mailwomanOutcome="Parsed & resolved via 64 KiB ranges"
-	mailwomanMeta="Separates `venue`, `unit`, `house_number`, `street`, `locality`, `region`, and `postcode` in 21.8 MiB WASM, then resolves the rooftop via local SQLite or 64 KiB R2 range reads."
+	mailwomanOutcome="Parsed & resolved via 64 KB ranges"
+	mailwomanMeta="Separates `venue`, `unit`, `house_number`, `street`, `locality`, `region`, and `postcode` in 22 MB WASM, then resolves the rooftop via local SQLite or 64 KB R2 range reads."
 />
 
 ## Why teams choose Mailwoman over Airmail {/* #why-switch */}
@@ -201,12 +196,12 @@ Mailwoman achieves the same low-cost remote-storage model without kernel hooks. 
 <ReasonGrid
 	reasons={[
 		{
-			title: "Portable 64 KiB range reads without Linux userfaultfd",
-			body: "Standard HTTP and R2 byte-range reads run inside hardened containers, macOS, Windows, 128 MiB Cloudflare Workers, and browsers with zero `seccomp` exceptions or 2 MiB fault-page amplification.",
+			title: "Portable 64 KB range reads without Linux userfaultfd",
+			body: "Standard HTTP and R2 byte-range reads run inside hardened containers, macOS, Windows, 128 MB Cloudflare Workers, and browsers with zero `seccomp` exceptions or 2 MB fault-page amplification.",
 		},
 		{
 			title: "Real neural address parsing before retrieval",
-			body: "Instead of matching raw `deunicode` token subsequences against OSM tags, Mailwoman's 21.8 MiB int8 neural parser extracts structured fields, handles short typos and non-Latin scripts, and abstains on 90.50% of non-address text.",
+			body: "Instead of matching raw `deunicode` token subsequences against OSM tags, Mailwoman's 22 MB int8 neural parser extracts structured fields, handles short typos and non-Latin scripts, and abstains on 90.50% of non-address text.",
 		},
 		{
 			title: "26 national address registers plus reverse, batch, and autocomplete",
@@ -223,10 +218,5 @@ Review the [Airmail repository](https://github.com/ellenhp/airmail) and [Mailwom
 
 <CompareCTA
 	heading="Run portable remote-range geocoding and neural parsing anywhere"
-	lead="Replace Linux-only userfaultfd prototypes with 64 KiB HTTP/R2 SQLite reads, a 21.8 MiB WASM parser, and prebuilt global layers."
-	links={[
-		{ label: "Choosing a self-hosted geocoder", to: "/compare/self-hosted" },
-		{ label: "Browser address parsing", to: "/features/browser-address-parsing" },
-		{ label: "Install Mailwoman locally", to: "/start" },
-	]}
+	lead="Replace Linux-only userfaultfd prototypes with 64 KB HTTP/R2 SQLite reads, a 22 MB WASM parser, and prebuilt global layers."
 />

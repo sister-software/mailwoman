@@ -21,11 +21,6 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	competitorName="HERE"
 	title="HERE Geocoding & Search alternative"
 	subtitle="HERE delivers commercial automotive maps, truck routing, and POI search with a 30,000-transaction monthly Base Plan allowance. Teams switch to Mailwoman to store geocoded coordinates permanently without enterprise Permanent Storage Plans, keep customer PII inside their own VPC, and parse messy single-line addresses locally."
-	actions={[
-		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
-		{ label: "Compare HERE costs ↓", to: "#cost", variant: "secondary" },
-		{ label: "Start free under AGPL", to: "/start", variant: "secondary" },
-	]}
 	stats={[
 		{
 			label: "Standard coordinate storage",
@@ -182,7 +177,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 
 ## Interactive cost comparison {/* #cost */}
 
-Compare HERE Base Plan Geocoding reference pricing (`30,000` free/month, then `~$0.88/1K`, before any enterprise Permanent Storage Plan uplift or Search/Autosuggest surcharges) against Mailwoman's flat self-hosted license.
+Compare HERE Base Plan Geocoding reference pricing (30,000 free/month, then ~$0.88/1K, before any enterprise Permanent Storage Plan uplift or Search/Autosuggest surcharges) against Mailwoman's flat self-hosted license.
 
 <PricingCalculator providerIDs={["here-geocoding"]} compact />
 
@@ -232,9 +227,4 @@ Review [HERE Technologies pricing](https://www.here.com/get-started/pricing) and
 <CompareCTA
 	heading="Keep geocoded coordinates permanently with zero cloud lock-in"
 	lead="Run local address parsing and open-register geocoding in under 1 GB RAM under flat licensing—or start free under AGPL."
-	links={[
-		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
-		{ label: "TomTom vs Mailwoman", to: "/compare/tomtom" },
-		{ label: "Install Mailwoman locally", to: "/start" },
-	]}
 />

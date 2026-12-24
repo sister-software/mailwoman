@@ -25,6 +25,8 @@
 	z-index: -2;
 	overflow: hidden;
 	visibility: hidden;
+	transform: translateZ(0);
+	contain: layout style paint;
 }
 
 .mapVisible {
@@ -47,6 +49,7 @@
 
 .heroPanel {
 	max-width: 34rem;
+	margin-inline-start: auto;
 	padding: 2rem;
 	border: 1px solid var(--ss-color-edge);
 	box-shadow: var(--mw-material-glass-shadow);
@@ -57,17 +60,17 @@
 	font-size: 2.6rem;
 	line-height: 1.1;
 	letter-spacing: -0.02em;
-	margin-bottom: 0.75rem;
-}
-
-.heroSubtitle {
-	font-size: 1.1rem;
-	line-height: 1.5;
 	margin-bottom: 0;
 }
 
+.heroSubtitle {
+	font-size: 1.05rem;
+	line-height: 1.5;
+	margin: 1.1rem 0 0;
+}
+
 .heroResult {
-	margin: 1.35rem 0 0;
+	margin: 1.25rem 0 0;
 	padding-top: 1rem;
 	border-top: 1px solid var(--ss-color-rule);
 }

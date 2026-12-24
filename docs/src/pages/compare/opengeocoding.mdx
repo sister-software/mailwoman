@@ -2,7 +2,7 @@
 hide_table_of_contents: true
 wrapperClassName: mw-comparison-overview
 title: OpenGeocoding alternative — Mailwoman
-description: Compare Mailwoman with OpenGeocoding on self-hosted RAM (< 1 GB vs ~6.3 GiB), 22 MB browser/Node parsing vs C libpostal, OSI AGPL vs PolyForm Shield, and pricing.
+description: Compare Mailwoman with OpenGeocoding on self-hosted RAM (< 1 GB vs ~6.3 GB), 22 MB browser/Node parsing vs C libpostal, OSI AGPL vs PolyForm Shield, and pricing.
 ---
 
 import {
@@ -21,16 +21,11 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	competitorName="OpenGeocoding"
 	title="OpenGeocoding alternative"
 	subtitle="OpenGeocoding offers an inexpensive hosted open-data API ($0–$99/month up to 1.5M credits) backed by a source-available Rust engine using C libpostal. Teams choose Mailwoman for in-process Node.js and browser WebAssembly parsing without libpostal, sub-1 GB self-hosting without Kubernetes, OSI AGPL licensing, and uncapped local throughput past 1.5M lookups/month."
-	actions={[
-		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
-		{ label: "Compare monthly cost ↓", to: "#cost", variant: "secondary" },
-		{ label: "Start free under AGPL", to: "/start", variant: "secondary" },
-	]}
 	stats={[
 		{
 			label: "Self-hosted serving RAM",
 			competitorLabel: "OpenGeocoding",
-			competitorValue: "~6.3 GiB pod",
+			competitorValue: "~6.3 GB pod",
 			mailwomanValue: "< 1 GB",
 		},
 		{
@@ -67,7 +62,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	competitorPoints={[
 		"You want a low-cost hosted API ($0 for 50K/mo, $29 for 300K/mo, $99 for 1.5M/mo) with permanent open-data storage and zero self-hosting work.",
 		"You want native gRPC or free autocomplete keystrokes (paying only on retrieve) under 50 req/s and are comfortable sending addresses to an EU hosted vendor.",
-		"You already run Kubernetes and want high multi-core Rust throughput per 6 GiB pod while complying with PolyForm Shield's noncompete terms.",
+		"You already run Kubernetes and want high multi-core Rust throughput per 6 GB pod while complying with PolyForm Shield's noncompete terms.",
 	]}
 	mailwomanPoints={[
 		"You need a 22 MB neural address parser in Node.js, Cloudflare Workers, or browser WebAssembly without C libpostal (~2 GB models) or a Kubernetes cluster.",
@@ -103,9 +98,9 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 				{
 					topic: "Self-hosted footprint",
 					competitor: {
-						value: "~6.3 GiB RSS · 16 GB index + libpostal",
+						value: "~6.3 GB RSS · 16 GB index + libpostal",
 						detail:
-							"Rust server binary with C libpostal models (~2 GB); Helm chart defaults to 6 GiB RAM request per pod.",
+							"Rust server binary with C libpostal models (~2 GB); Helm chart defaults to 6 GB RAM request per pod.",
 						tone: "neutral",
 					},
 					mailwoman: {
@@ -206,7 +201,7 @@ Compare [OpenGeocoding's published hosted plans](https://opengeocoding.com/prici
 	reasons={[
 		{
 			title: "Parse in the browser and edge without C libpostal",
-			body: "OpenGeocoding wraps C libpostal (~2 GB models) inside a ~6.3 GiB server process. Mailwoman's 22 MB neural parser runs directly in browser WebAssembly, Cloudflare Workers, and modest Node.js containers with exact character offset spans.",
+			body: "OpenGeocoding wraps C libpostal (~2 GB models) inside a ~6.3 GB server process. Mailwoman's 22 MB neural parser runs directly in browser WebAssembly, Cloudflare Workers, and modest Node.js containers with exact character offset spans.",
 		},
 		{
 			title: "OSI open source instead of a source-available noncompete",
@@ -228,9 +223,4 @@ Review [OpenGeocoding pricing](https://opengeocoding.com/pricing), [OpenGeocodin
 <CompareCTA
 	heading="Run a 22 MB parser and sub-1 GB geocoder inside your own stack"
 	lead="Install via npm, run offline in Node.js or browser WebAssembly, and scale past monthly credit ceilings with OSI open source or flat commercial licensing."
-	links={[
-		{ label: "Choosing a self-hosted geocoder", to: "/compare/self-hosted" },
-		{ label: "C libpostal vs Mailwoman", to: "/compare/libpostal" },
-		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
-	]}
 />

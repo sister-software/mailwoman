@@ -8,7 +8,9 @@ import { isFileSync } from "@mailwoman/core/fs/readers/stat"
 import { gitSync } from "@mailwoman/core/repo/git"
 import { dirname, normalize, resolvePath } from "path-ts"
 import { themes as prismThemes } from "prism-react-renderer"
+import remarkDirective from "remark-directive"
 
+import remarkAddressDirectives from "#plugins/address-directives/remark"
 import type { CodeSnippetPluginOptions } from "#plugins/code-snippet/plugin"
 // Fills a ` ```ts file=./x.snippet.mts ` fence from the snippet file (see plugins/code-snippet/remark.ts).
 import remarkCodeSnippet from "#plugins/code-snippet/remark"
@@ -315,6 +317,8 @@ const config: Config = {
 					editUrl: "https://github.com/sister-software/mailwoman/tree/main/docs/",
 					remarkPlugins: [
 						[remarkPluginNPM2Yarn, { sync: true }],
+						remarkDirective,
+						remarkAddressDirectives,
 						remarkCodeSnippet,
 						remarkReleaseVersion,
 						// Auto-linking English glossary terms inside translated prose produces false-positive English tooltips.
@@ -334,7 +338,13 @@ const config: Config = {
 					],
 				},
 				pages: {
-					remarkPlugins: [remarkPluginNPM2Yarn, remarkCodeSnippet, remarkReleaseVersion],
+					remarkPlugins: [
+						remarkPluginNPM2Yarn,
+						remarkDirective,
+						remarkAddressDirectives,
+						remarkCodeSnippet,
+						remarkReleaseVersion,
+					],
 					// Co-located `.ts` helpers are not pages and SSG-fail ("no default export")
 					// if routed, so exclude them.
 					// Non-default locales also exclude internal English-only debug/trace/demo workbenches.
@@ -473,7 +483,6 @@ const config: Config = {
 					title: "Features",
 					items: [
 						{ label: "All features", to: "/features" },
-						{ label: "Address parsing and geocoding", to: "/product" },
 						{ label: "Earth", href: "https://earth.mailwoman.post/" },
 						{ label: "Pricing", to: "/pricing" },
 					],

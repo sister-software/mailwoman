@@ -55,8 +55,8 @@ console.log(result.components)
 
 ## 配送業者の追加手数料を招くエッジケースを捕捉する
 
-- **私書箱・宅配ロッカー：** チェックアウト完了前に、UPS や FedEx の陸送レーンから非物理住所を切り離せます（[私書箱を処理する](/guides/handle-po-boxes)）。
-- **交差点・ランドマーク：** 街角や公共のランドマークを、配達可能な建物番地から分離できます（[交差点を処理する](/guides/handle-intersections)、[ランドマーククエリを処理する](/guides/handle-landmark-queries)）。
+- **私書箱・宅配ロッカー：** チェックアウト完了前に、UPS や FedEx の陸送レーンから非物理住所を切り離せます（[私書箱を処理する](/guides/validate-records)）。
+- **交差点・ランドマーク：** 街角や公共のランドマークを、配達可能な建物番地から分離できます（[交差点を処理する](/reference/schema)、[ランドマーククエリを処理する](/reference/schema)）。
 - **国別郵便番号チェック：** パース済みフィールドと国別郵便番号バリデーションを組み合わせ、送信前に誤入力された郵便番号を止められます（[住所入力バリデーション](/features/address-validation)、[EC チェックアウト](/features/ecommerce-checkout)）。
 
 <FeatureCTA

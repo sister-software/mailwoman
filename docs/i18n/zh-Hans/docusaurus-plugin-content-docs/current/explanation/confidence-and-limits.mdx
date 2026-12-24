@@ -16,7 +16,7 @@ verified-with: mailwoman v12.3.0 (model v12.2.0) parser and model records, plus 
 
 这些分数的来源各不相同。如果用单一阈值横跨这些机制进行截断，就会混用不同含义的度量值。[检查解析背后的决策教程](../tutorials/inspect-a-parse.mdx)展示了 `apt 4b 350 5th ave new york ny 10118` 的各节点分数，但这单个结果并不能给出其他地址的错误率。
 
-[复核解析结果指南](../guides/review-parse-results.mdx)提供了一个具体区分。对于 `350 5th Ave, New York, NY 10118`，其策略返回 `ready`；而对于 `PO Box 1234, Springfield, IL 62701`，其策略返回 `review`。两行数据的最低节点分数完全相同（`0.910`），但策略通过检查查询类别与必填组件，将它们分配到了不同的处理路径。
+[复核解析结果指南](../guides/validate-records.mdx)提供了一个具体区分。对于 `350 5th Ave, New York, NY 10118`，其策略返回 `ready`；而对于 `PO Box 1234, Springfield, IL 62701`，其策略返回 `review`。两行数据的最低节点分数完全相同（`0.910`），但策略通过检查查询类别与必填组件，将它们分配到了不同的处理路径。
 
 校准表可以将特定模型和特定评估数据集上的原始分数映射为观测到的标签频率。这些指南中使用的默认 Node.js 解析器并未启用此类校准表。如果您向 `createCalibrator` 传入了 `calibration.json`，请确认它与您实际部署的模型版本完全匹配——基于旧版模型拟合的校准表不能用于校准新版权重。确定决策阈值之前，必须针对确切的模型、区域设置、输入分布以及误判代价开展评估。[什么能够支撑模型质量声明？](./data-and-model-quality.mdx)详细解释了这一评估过程。
 

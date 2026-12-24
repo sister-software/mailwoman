@@ -12,20 +12,20 @@ slug: /guides
 
 ## 連携を計画・テストする
 
-- [住所連携を計画する](./plan-an-integration.mdx)：操作、ランタイム、および処理ルールを選定する場合。
-- [手元の住所データで Mailwoman を評価する](./evaluate-your-addresses.mdx)：独立してラベル付けした入力を用いて住所パースの差分を確認する場合。
-- [住所連携を段階的にロールアウトする](./roll-out-an-integration.mdx)：ワークフローを決定し、段階的な公開とロールバック手順を設計する場合。
-- [パースまたはジオコーディングの問題を報告する](./report-a-problem.mdx)：具体的な出力結果の修正や調査が必要な場合。
+- [住所連携を計画する](./index.mdx)：操作、ランタイム、および処理ルールを選定する場合。
+- [手元の住所データで Mailwoman を評価する](../start.mdx)：独立してラベル付けした入力を用いて住所パースの差分を確認する場合。
+- [住所連携を段階的にロールアウトする](../deployments/index.mdx)：ワークフローを決定し、段階的な公開とロールバック手順を設計する場合。
+- [パースまたはジオコーディングの問題を報告する](../reference/support.mdx)：具体的な出力結果の修正や調査が必要な場合。
 
 ## 入力を整え、パース結果を振り分ける
 
-- [直接パース前に入力を正規化する](./normalize-input.mdx)：変更後のテキストと元のテキストの対応関係を保持したまま正規化する場合。
-- [特定の国を優先する](./prefer-one-country.mdx)：リクエストの対象国をアプリケーション側がすでに把握している場合。
-- [私書箱レコードを郵送レビューへ振り分ける](./handle-po-boxes.mdx)：入力が番地付き住所ではなく私書箱を表している場合。
-- [交差点の記述をレビューへ振り分ける](./handle-intersections.mdx)：入力が交差する 2 本の通り名を表している場合。
-- [郵便番号のみの入力に国コンテキストを要求する](./handle-bare-postcodes.mdx)：完全な住所ではなく郵便番号のみが入力された場合。
-- [ランドマークや相対的な場所のクエリを扱う](./handle-landmark-queries.mdx)：クエリがランドマークや施設名を指定している場合。
-- [パース結果をレビューへ振り分ける](./review-parse-results.mdx)：不完全またはフォールトを含むパース結果を別キューへ送る場合。
+- [直接パース前に入力を正規化する](./validate-records.mdx)：変更後のテキストと元のテキストの対応関係を保持したまま正規化する場合。
+- [特定の国を優先する](../reference/library.mdx)：リクエストの対象国をアプリケーション側がすでに把握している場合。
+- [私書箱レコードを郵送レビューへ振り分ける](./validate-records.mdx)：入力が番地付き住所ではなく私書箱を表している場合。
+- [交差点の記述をレビューへ振り分ける](../reference/schema.mdx)：入力が交差する 2 本の通り名を表している場合。
+- [郵便番号のみの入力に国コンテキストを要求する](./validate-records.mdx)：完全な住所ではなく郵便番号のみが入力された場合。
+- [ランドマークや相対的な場所のクエリを扱う](../reference/schema.mdx)：クエリがランドマークや施設名を指定している場合。
+- [パース結果をレビューへ振り分ける](./validate-records.mdx)：不完全またはフォールトを含むパース結果を別キューへ送る場合。
 - [パース済みレコードをアプリケーションポリシーで検証する](./validate-records.mdx)：ワークフローで特定のコンポーネントや郵便番号形式を必須とする場合。
 
 ## 場所を検索し、地理データを管理する
@@ -49,7 +49,7 @@ slug: /guides
 - [オートコンプリートを追加する](./add-autocomplete.mdx)：テキスト入力欄に地名候補の補完を追加する場合。
 - [MapLibre ジオコーダーコントロールを追加する](./maplibre-geocoder.mdx)：MapLibre GL JS の地図にアクセシブルな検索コントロールや `MaplibreGeocoderApi` アダプターを組み込む場合。
 - [QGIS で住所をジオコーディング・パース・検査する](./use-qgis-plugin.mdx)：QGIS 3.34–4.x のアナリストが Mailwoman サーバーに対して対話的マップ検査、Locator 検索、またはバッチ Processing アルゴリズムを使う場合。
-- [Python および Rust HTTP クライアントを使用する](./use-python-and-rust-clients.mdx)：Python または Rust サービスから型付き OpenAPI クライアントやスターターテンプレートで Mailwoman API サーバーを呼び出す場合。
+- [Python および Rust HTTP クライアントを使用する](./use-python-client.mdx)：Python または Rust サービスから型付き OpenAPI クライアントやスターターテンプレートで Mailwoman API サーバーを呼び出す場合。
 - [Nominatim・Photon・libpostal クライアントを Mailwoman に向ける](./use-a-compatible-http-client.mdx)：既存の Nominatim、Photon、または libpostal クライアントから Mailwoman を呼び出す場合。
 - [Mailwoman MCP サーバーを使う](./use-mcp.mdx)：ツールクライアントから Mailwoman の住所操作を利用する場合。
 - [Claude Code 向けに Mailwoman スキルをインストールする](./install-coding-skill.mdx)：パッケージ同梱の Mailwoman 指示を Claude Code に導入する場合。

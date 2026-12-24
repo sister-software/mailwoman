@@ -10,25 +10,17 @@ keywords:
 verified-with: published mailwoman and @mailwoman/codex v11.3.0 on Linux x64, checked 2026-11-24
 ---
 
-import { CommonPrerequisites } from "#partials/runtime"
-
 # Check parsed records against an application policy
 
 Use this procedure when an application needs a stated completeness check before it accepts a parsed <Country code="US" /> street address. The example requires one `house_number`, `street`, `locality`, `region`, and `postcode` component. It then checks the postcode's <Country code="US" /> ZIP Code shape. These are application requirements for this example, separate from the rules the postal service applies.
 
 The check returns `pass` when all required components appear once and the postcode has ZIP Code shape. It returns `fail` when those components appear and the postcode has the wrong shape. It returns `unknown` when the input, country, parse evidence, or a required component is missing or ambiguous. A parsed component can be wrong, so `pass` establishes only that this policy's presence and shape checks succeeded.
 
-## Prerequisites
-
-<CommonPrerequisites />
-
-Install the parser and the codex package. The codex package exports the ZIP Code shape check:
+## Install
 
 ```sh npm2yarn
-npm install mailwoman @mailwoman/codex
+npm install mailwoman
 ```
-
-The parser and ZIP Code shape check run without a geocoding database. Take `countryCode: "US"` from your application's own country field before using this policy, because a country inferred from the postcode shape would make the policy circular. Adapt the required tags and postcode check for other address types or countries.
 
 ## 1. Save the policy and examples
 

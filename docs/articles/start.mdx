@@ -1,6 +1,6 @@
 ---
 title: Parse your first address
-description: Install the Node library, parse one address, and read its labeled tree and source spans.
+description: Install Mailwoman, parse a free-form address locally in Node.js, and inspect the structured components.
 role: tutorial
 keywords:
   - setup
@@ -12,69 +12,60 @@ keywords:
   - tutorial
   - node
   - typescript
-verified-with: mailwoman v12.3.0 (model 12.2.0) on Node.js v26.2.0 and Linux x64, checked 2026-12-06
+verified-with: mailwoman v12.3.0 (model 12.2.0) on Node.js v26.2.0 and Linux x64, checked 2026-12-24
 ---
 
 # Parse your first address
 
-Parse an address locally with Node.js and print the parts Mailwoman recognizes. You don't need a geocoding database.
+Parse free-form international addresses locally in Node.js with no API key and no geographic database.
 
 ## 1. Install Mailwoman
-
-In an empty directory, run:
 
 ```sh npm2yarn
 npm install mailwoman
 ```
 
-The package includes the English model.
+The package bundles the neural parser and its model weights. If you want a complete starter repository instead (Node, Express, Hono, Fastify, browser checkout, or Docker), run `npm create mailwoman` — see [Scaffold a project](./guides/scaffold-a-project.mdx).
 
-## 2. Write the script
+## 2. Parse an address
 
-Save this as `parse.mts` in the same directory:
+Save this as `parse.mts`:
 
 ```ts file=./start.snippet.mts
 
 ```
 
-The address is lowercase, has no commas, and places the apartment before the street number. `createParser` loads the English model once for reuse across `parser.parse` calls. `await using` releases the model when the script ends. `decodeAsOutline` prints the returned tree one node per line and indents each child under its parent.
+`createParser` loads the model once for reuse across requests, and `await using` releases it when the block exits.
 
-## 3. Run the script
+## 3. Run it
 
-Node runs the TypeScript file directly:
+Node runs TypeScript directly:
 
 ```sh
 node parse.mts
 ```
 
 ```text
-input: apt 4b 350 5th ave new york ny 10118
-tree.raw: Apt 4B 350 5TH Ave New York NY 10118
-locale: en-US
-kind: structured_address
-region [28, 30): "NY"
-  locality [19, 27): "New York"
-    street [11, 14): "5TH"
-      unit [0, 6): "Apt 4B"
-      house_number [7, 10): "350"
-      street_suffix [15, 18): "Ave"
-    postcode [31, 36): "10118"
+┌─────────┬─────────────────┬────────────┬────────────┐
+│ (index) │ tag             │ value      │ span       │
+├─────────┼─────────────────┼────────────┼────────────┤
+│ 0       │ 'unit'          │ 'Apt 4B'   │ '[0, 6)'   │
+│ 1       │ 'house_number'  │ '350'      │ '[7, 10)'  │
+│ 2       │ 'street'        │ '5TH'      │ '[11, 14)' │
+│ 3       │ 'street_suffix' │ 'Ave'      │ '[15, 18)' │
+│ 4       │ 'locality'      │ 'New York' │ '[19, 27)' │
+│ 5       │ 'region'        │ 'NY'       │ '[28, 30)' │
+│ 6       │ 'postcode'      │ '10118'    │ '[31, 36)' │
+└─────────┴─────────────────┴────────────┴────────────┘
 ```
 
-The printed indentation shows the returned tree. Each node has a component tag, such as `street` or `postcode`, and a value. The `[start, end)` span selects text from `result.tree.raw`. For example, `result.tree.raw.slice(19, 27)` returns `"New York"`. Read spans against `tree.raw`, the case-adjusted text that the classifier returns with the tree. The script prints it on the `tree.raw:` line.
+Each row lists a component tag, its value, and its `[start, end)` character offsets into `result.tree.raw`. For flat key-value form autofill, call `decodeAsJSON(result.tree)`.
 
-The `locale` and `kind` lines report the pipeline's decisions for this input. This script returns labeled address components. Forward geocoding reads a separate geographic data layer. [Geocode a file of addresses](./tutorials/geocode-a-file.mdx) installs one.
+## Choose your next step
 
-## Next
-
-[Inspect the decisions behind a parse](./tutorials/inspect-a-parse.mdx) uses the same address to show the query-shape matches, locale and kind decisions, and node scores behind this tree.
-
-[Parse and geocode result schema](./reference/schema.mdx) defines the tags and span fields used in the output.
-
-[Library API](./reference/library.mdx) lists the import paths and call options for this script.
-
-[Evaluate Mailwoman on your addresses](./guides/evaluate-your-addresses.mdx) uses labeled rows from your workflow to inspect exact parsing differences.
-
-[Plan an address integration](./guides/plan-an-integration.mdx) connects the result your application needs to an operation, runtime, and handling rule.
-
-[Browse the guides](./guides/index.mdx) for other tasks.
+- **Geocode addresses to coordinates:** Follow [Geocode a file](./tutorials/geocode-a-file.mdx) to pull local geographic data layers and resolve rooftop or street coordinates.
+- **Embed in a web server or container:** See [Deployments](./deployments/index.mdx) for Hono, Fastify, Express, and Docker guides.
+- **Parse inside a browser tab:** Follow [Parse an address in a browser](./guides/parse-in-browser.mdx) to run the WebAssembly parser in a Web Worker or React app.
+- **Add map search or autocomplete:** Follow [Add a MapLibre geocoder control](./guides/maplibre-geocoder.mdx) or [Add place-name autocomplete](./guides/add-autocomplete.mdx).
+- **Use Python, Rust, SQL, or HTTP adapters:** Browse [Developer guides](./guides/index.mdx).
+- **Inspect APIs and schemas:** Read the [Library API](./reference/library.mdx), [CLI reference](./reference/cli.mdx), or [result schema](./reference/schema.mdx).

@@ -11,7 +11,7 @@ describe("groupMegaMenuTabs", () => {
 			{
 				label: "Parsing & geocoding",
 				description: "Read address text and find places.",
-				items: [{ label: "Address parsing", to: "/product#parse-an-address" }],
+				items: [{ label: "Address parsing", to: "/features/form-address-parsing" }],
 			},
 			{
 				label: "Record processing",

@@ -33,7 +33,7 @@ Mailwoman analyse d'abord les deux chaînes en champs typés (`house_number`, `s
 
 Faire passer un entrepôt clients de 5 millions de lignes par une API d'enrichissement facturée à l'usage coûte des dizaines de milliers de dollars à chaque actualisation et restreint la conservation permanente des clés normalisées. Mailwoman tourne dans votre propre entrepôt ou traitement ETL sans aucun frais par ligne :
 
-1. **Normalisez sans détruire les colonnes brutes :** Nettoyez la casse, les abréviations de voies et la ponctuation tout en conservant la chaîne d'origine et la carte de correspondance des positions ([normaliser les saisies](/guides/normalize-input)).
+1. **Normalisez sans détruire les colonnes brutes :** Nettoyez la casse, les abréviations de voies et la ponctuation tout en conservant la chaîne d'origine et la carte de correspondance des positions ([normaliser les saisies](/guides/validate-records)).
 2. **Bloquez avant d'évaluer :** Regroupez les paires candidates par code postal, rue ou localité normalisés afin que des millions d'enregistrements se résolvent en quelques minutes plutôt qu'en comparaisons quadratiques.
 3. **Séparez fusion automatique et revue humaine :** Calibrez des seuils distincts de fusion automatique et de revue manuelle sur votre propre échantillon annoté ([rapprocher des enregistrements](/guides/match-records)).
 

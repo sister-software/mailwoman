@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Straight-line Web Mercator camera dive interpolation.
+ * Web Mercator camera transition helpers for the homepage hero map.
  *
- * Center movement scales with reciprocal ground zoom so dives lock onto the target early.
- * A zoom-out pulls straight up before panning to the next country.
+ * Uses MapLibre's native `easeTo` and `flyTo` transitions so MapLibre keeps its moving flag active,
+ * avoids firing `moveend` on every frame, and avoids mismatched zoom tiles during camera dives.
  */
 
 import type { Map as MapLibreMap, PaddingOptions } from "maplibre-gl"
@@ -94,8 +94,9 @@ export function interpolateStraightDive(from: CameraPose, to: CameraPose, t: num
 }
 
 /**
- * Animates a MapLibre instance along a straight-line dive using `requestAnimationFrame`
- * and returns a cleanup callback that cancels the in-flight animation.
+ * Drives a MapLibre camera transition via MapLibre's native `easeTo` or `flyTo` engine.
+ *
+ * Returns a cleanup callback that halts the animation if interrupted or scrolled out of view.
  */
 export function animateStraightDive(
 	map: MapLibreMap,
@@ -103,50 +104,44 @@ export function animateStraightDive(
 	options: {
 		padding: PaddingOptions
 		durationMs: number
+		arc?: boolean
 		onComplete: () => void
 	}
 ): () => void {
-	const startCenter = map.getCenter()
-
-	const from: CameraPose = {
-		center: [startCenter.lng, startCenter.lat],
-		zoom: map.getZoom(),
-	}
-
-	let frameID = 0
 	let cancelled = false
-	let startedAt: number | null = null
 
-	const step = (now: number) => {
+	const handleMoveEnd = () => {
 		if (cancelled) return
-
-		startedAt ??= now
-		const elapsed = now - startedAt
-		const progress = options.durationMs > 0 ? Math.min(1, elapsed / options.durationMs) : 1
-		const pose = interpolateStraightDive(from, target, progress)
-
-		map.jumpTo({
-			center: [pose.center[0], pose.center[1]],
-			zoom: pose.zoom,
-			padding: options.padding,
-		})
-
-		if (progress < 1) {
-			frameID = globalThis.requestAnimationFrame(step)
-
-			return
-		}
 
 		options.onComplete()
 	}
 
-	frameID = globalThis.requestAnimationFrame(step)
+	map.stop()
+	map.once("moveend", handleMoveEnd)
+
+	if (options.arc) {
+		map.flyTo({
+			center: [target.center[0], target.center[1]],
+			zoom: target.zoom,
+			padding: options.padding,
+			duration: options.durationMs,
+			curve: 1.2,
+			essential: true,
+		})
+	} else {
+		map.easeTo({
+			center: [target.center[0], target.center[1]],
+			zoom: target.zoom,
+			padding: options.padding,
+			duration: options.durationMs,
+			easing: easeInOutCubic,
+			essential: true,
+		})
+	}
 
 	return () => {
 		cancelled = true
-
-		if (frameID) {
-			globalThis.cancelAnimationFrame(frameID)
-		}
+		map.off("moveend", handleMoveEnd)
+		map.stop()
 	}
 }

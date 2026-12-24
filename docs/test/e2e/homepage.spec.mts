@@ -29,7 +29,7 @@ for (const width of [1440, 997, 390]) {
 	})
 }
 
-test("hero demo cycles through typing, parsed spans, containing places, and coordinates on mobile without loading map tiles", async ({
+test("hero demo cycles through country, parsed spans, containing places, and coordinates on mobile without loading map tiles", async ({
 	page,
 }) => {
 	const tileRequests: string[] = []
@@ -45,7 +45,7 @@ test("hero demo cycles through typing, parsed spans, containing places, and coor
 	await page.evaluate(() => document.fonts.ready)
 
 	const demo = page.locator("figure[data-phase]")
-	await expect(demo).toHaveAttribute("data-phase", /^(country|typing)$/)
+	await expect(demo).toHaveAttribute("data-phase", "country")
 	await expect(demo).toHaveAttribute("data-phase", "parsed", { timeout: 6000 })
 	await expect(page.getByTestId("hero-address-ribbon")).toContainText("house_number")
 	await expect(demo).toHaveAttribute("data-phase", "place", { timeout: 6000 })

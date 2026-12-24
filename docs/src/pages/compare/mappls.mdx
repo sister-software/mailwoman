@@ -20,11 +20,6 @@ import {
 	competitorName="Mappls"
 	title="Mappls (MapmyIndia) alternative"
 	subtitle="Mappls (MapmyIndia) maintains proprietary Indian doorstep and village survey data, six-character Mappls Pins, and automotive navigation SDKs. Teams choose Mailwoman to parse addresses offline in Node.js or browsers, decode India Post DIGIPIN codes deterministically, store open coordinates permanently, and pay transparent flat licensing."
-	actions={[
-		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
-		{ label: "Compare features ↓", to: "#compare", variant: "secondary" },
-		{ label: "Start free under AGPL", to: "/start", variant: "secondary" },
-	]}
 	stats={[
 		{
 			label: "Production API pricing",
@@ -95,7 +90,7 @@ import {
 					mailwoman: {
 						value: "Street target + DIGIPIN / OSM / BYOD",
 						detail:
-							"Mailwoman's registered `IN` (`en-Latn`) support target is at `street` depth (`v13.1.0`, `72.44%` within `5 km` / `95.99%` within `25 km` on `947` unseen NHP hospitals), paired with `19,035` verified India Post PINs, optional OpenStreetMap, and customer BYOD SQLite layers.",
+							"Mailwoman's registered `IN` (`en-Latn`) support target is at `street` depth (`v13.1.0`, 72.44% within 5 km / 95.99% within 25 km on 947 unseen NHP hospitals), paired with 19,035 verified India Post PINs, optional OpenStreetMap, and customer BYOD SQLite layers.",
 						tone: "neutral",
 					},
 				},
@@ -216,9 +211,4 @@ Review [Mappls APIs and SDKs](https://about.mappls.com/api/), [Mappls Search and
 <CompareCTA
 	heading="Parse Indian addresses and DIGIPIN codes locally at flat cost"
 	lead="Run a 22 MB global neural parser and offline DIGIPIN codec in Node.js, containers, or browser WebAssembly with permanent open-data storage."
-	links={[
-		{ label: "Ola Maps vs Mailwoman", to: "/compare/ola-maps" },
-		{ label: "Address validation APIs (India & SEA)", to: "/compare/address-validation-apis#india-sea" },
-		{ label: "Bring your own address data (BYOD)", to: "/guides/bring-your-own-address-data" },
-	]}
 />

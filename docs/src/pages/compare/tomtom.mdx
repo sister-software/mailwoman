@@ -21,11 +21,6 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	competitorName="TomTom"
 	title="TomTom Geocoding alternative"
 	subtitle="TomTom offers commercial automotive map search with third-party basemap support—great for live navigation when you never store results. Mailwoman lets you save coordinates permanently in your own database, removes entry-tier QPS ceilings, and eliminates two-step search billing."
-	actions={[
-		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
-		{ label: "Compare monthly cost ↓", to: "#cost", variant: "secondary" },
-		{ label: "Start free under AGPL", to: "/start", variant: "secondary" },
-	]}
 	stats={[
 		{
 			label: "Coordinate storage",
@@ -191,7 +186,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 
 ## Interactive cost comparison {/* #cost */}
 
-Compare TomTom's forward geocoding list rate against Mailwoman's flat commercial license (TomTom's Places and Search endpoints bill higher near `$2.50/1K`):
+Compare TomTom's forward geocoding list rate against Mailwoman's flat commercial license (TomTom's Places and Search endpoints bill higher near $2.50/1K):
 
 <PricingCalculator providerIDs={["tomtom"]} compact />
 
@@ -240,9 +235,4 @@ Review [TomTom's Search API docs](https://developer.tomtom.com/search-api/docume
 <CompareCTA
 	heading="Geocode batches with permanent storage and zero QPS limits"
 	lead="Store matched coordinates forever in your own database and run millions of lookups locally at flat cost."
-	links={[
-		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
-		{ label: "Data sources and permissive licensing", to: "/product/data-and-licensing" },
-		{ label: "Install Mailwoman locally", to: "/start" },
-	]}
 />

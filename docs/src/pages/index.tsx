@@ -9,9 +9,9 @@ import { PRICE_MONTHLY } from "@mailwoman/license/product/plans"
 import Heading from "@theme/Heading"
 import Layout from "@theme/Layout"
 import clsx from "clsx"
-import { lazy, Suspense, useCallback, useState, type ReactNode } from "react"
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 
-import { ComparisonBarChart, FULL_PLANET_MEMORY_DATA } from "../components/Comparison/Charts.tsx"
+import { AllSelfHostedAccuracyChart, FullPlanetMemoryChart } from "../components/Comparison/Charts.tsx"
 import { CoverageSection } from "../components/CoverageMap/CoverageSection.tsx"
 import { HeroAddressRibbon } from "../components/HeroMap/HeroAddressRibbon.tsx"
 import { useHeroDemoSequence } from "../components/HeroMap/sequence.ts"
@@ -38,10 +38,33 @@ function HomepageHeader(): ReactNode {
 	} = useDocusaurusContext()
 
 	const defaultIndex = initialTourStopIndex(currentLocale)
+	const heroRef = useRef<HTMLElement>(null)
 	const showMap = useMediaQuery(HERO_MAP_MEDIA_QUERY)
 	const [mapReady, setMapReady] = useState(false)
+	const [heroInView, setHeroInView] = useState(true)
 	const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)")
 	const handleMapReady = useCallback(() => setMapReady(true), [])
+
+	useEffect(() => {
+		const element = heroRef.current
+
+		if (!element || typeof IntersectionObserver === "undefined") return
+
+		const observer = new IntersectionObserver(
+			(entries) => {
+				const entry = entries[0]
+
+				if (entry) {
+					setHeroInView(entry.isIntersecting)
+				}
+			},
+			{ threshold: 0.05 }
+		)
+
+		observer.observe(element)
+
+		return () => observer.disconnect()
+	}, [])
 
 	const {
 		stop: heroExample,
@@ -49,17 +72,17 @@ function HomepageHeader(): ReactNode {
 		placeIndex,
 		cameraSettled,
 		venueLabelVisible,
-		typedCount,
 		onCameraSettled,
 	} = useHeroDemoSequence({
 		defaultIndex,
 		showMap,
 		mapReady,
 		reducedMotion,
+		paused: !heroInView,
 	})
 
 	return (
-		<header className={clsx(styles.hero, showMap && mapReady && styles.heroMapReady)}>
+		<header ref={heroRef} className={clsx(styles.hero, showMap && mapReady && styles.heroMapReady)}>
 			{showMap && (
 				<div className={clsx(styles.heroMap, mapReady && styles.mapVisible)}>
 					<Suspense fallback={null}>
@@ -70,6 +93,7 @@ function HomepageHeader(): ReactNode {
 							cameraSettled={cameraSettled}
 							venueLabelVisible={venueLabelVisible}
 							reducedMotion={reducedMotion}
+							paused={!heroInView}
 							onReady={handleMapReady}
 							onCameraSettled={onCameraSettled}
 						/>
@@ -86,18 +110,11 @@ function HomepageHeader(): ReactNode {
 					<Heading as="h1" className={styles.heroTitle}>
 						<Translate id="home.hero.title">Self-hosted address parsing and geocoding</Translate>
 					</Heading>
-					<p className={styles.heroSubtitle}>
-						<Translate id="home.hero.subtitle">
-							Turn messy international addresses into structured fields and verified coordinates. Run inside your own
-							application, browser, or server with no per-lookup fees.
-						</Translate>
-					</p>
 
 					<HeroAddressRibbon
 						stop={heroExample}
 						phase={phase}
 						placeIndex={placeIndex}
-						typedCount={typedCount}
 						reducedMotion={reducedMotion}
 						classes={{
 							figure: styles.heroResult,
@@ -108,11 +125,18 @@ function HomepageHeader(): ReactNode {
 						}}
 					/>
 
+					<p className={styles.heroSubtitle}>
+						<Translate id="home.hero.subtitle">
+							Turn messy international addresses into structured fields and verified coordinates. Run inside your own
+							application, browser, or server with no per-lookup fees.
+						</Translate>
+					</p>
+
 					<div className={styles.heroActions}>
 						<Link className="button button--primary" to="/start">
 							<Translate id="home.hero.getStarted">Get started</Translate>
 						</Link>
-						<Link className="button button--secondary" to="/product">
+						<Link className="button button--secondary" to="/features">
 							<Translate id="home.hero.learnMore">Learn more</Translate>
 						</Link>
 					</div>
@@ -182,21 +206,33 @@ function MemoryFootprint(): ReactNode {
 				</Translate>
 			</p>
 			<div className={styles.memoryCard}>
-				<ComparisonBarChart
-					compact
-					title={translate({ id: "home.memory.chartTitle", message: "Full-planet RAM required (lower is better)" })}
-					subtitle={translate({
-						id: "home.memory.chartSubtitle",
-						message: "Measured warm memory for Pelias, Photon, and Mailwoman; official planet minimum for Nominatim.",
-					})}
-					unit="GB"
-					domainMax={135}
-					data={FULL_PLANET_MEMORY_DATA}
-				/>
+				<FullPlanetMemoryChart compact />
 			</div>
 			<p className={styles.cardLinks}>
 				<Link to="/compare/self-hosted#memory">
 					<Translate id="home.memory.cta">Compare hosting requirements, setup time, and accuracy →</Translate>
+				</Link>
+			</p>
+		</section>
+	)
+}
+
+function RealWorldAccuracy(): ReactNode {
+	return (
+		<section className={clsx("container", styles.section)}>
+			<Heading as="h2" className={styles.sectionHeading}>
+				<Translate id="home.accuracy.heading">Real-world address accuracy</Translate>
+			</Heading>
+			<p className={styles.sectionLead}>
+				<Translate id="home.accuracy.lead">
+					Messy customer records include business names ahead of streets, apartment units, and delivery notes. Mailwoman
+					handles all four categories locally without a country hint.
+				</Translate>
+			</p>
+			<AllSelfHostedAccuracyChart />
+			<p className={styles.cardLinks}>
+				<Link to="/compare/self-hosted#accuracy">
+					<Translate id="home.accuracy.cta">See full benchmark methodology and per-engine scores →</Translate>
 				</Link>
 			</p>
 		</section>
@@ -419,50 +455,50 @@ function documentationDestinations(): readonly { to: string; title: string; body
 	return [
 		{
 			to: "/start",
-			title: translate({ id: "home.docs.start.title", message: "Parse your first address" }),
+			title: translate({ id: "home.docs.start.title", message: "Quickstart" }),
 			body: translate({
 				id: "home.docs.start.body",
-				message: "Install Mailwoman from npm and extract structured address fields in Node.js.",
+				message: "Install Mailwoman from npm, parse your first address, or scaffold a starter project.",
 			}),
 		},
 		{
-			to: "/tutorials/geocode-a-file",
-			title: translate({ id: "home.docs.geocodeFile.title", message: "Geocode a file" }),
+			to: "/deployments",
+			title: translate({ id: "home.docs.deployments.title", message: "Embed in your server" }),
 			body: translate({
-				id: "home.docs.geocodeFile.body",
-				message: "Download local map bundles and geocode CSV files with accuracy labels and source receipts.",
+				id: "home.docs.deployments.body",
+				message: "Drop Mailwoman into Hono, Fastify, Express, or Docker containers with local SQLite bundles.",
 			}),
 		},
 		{
-			to: "/tutorials/run-a-server",
-			title: translate({ id: "home.docs.server.title", message: "Run the HTTP server" }),
+			to: "/guides/maplibre-geocoder",
+			title: translate({ id: "home.docs.maplibre.title", message: "MapLibre & search UI" }),
 			body: translate({
-				id: "home.docs.server.body",
-				message: "Serve native, OGC, Nominatim, Photon, and libpostal-compatible endpoints on your own host.",
+				id: "home.docs.maplibre.body",
+				message: "Add interactive autocomplete and geocoding controls directly to MapLibre GL JS or React.",
 			}),
 		},
 		{
-			to: "/guides/parse-in-browser",
-			title: translate({ id: "home.docs.browser.title", message: "Parse in a browser" }),
+			to: "/guides",
+			title: translate({ id: "home.docs.integrations.title", message: "SDKs & integrations" }),
 			body: translate({
-				id: "home.docs.browser.body",
-				message: "Bundle the offline browser parser inside a Web Worker with Vite or static hosting.",
+				id: "home.docs.integrations.body",
+				message: "Connect Python, Rust, DuckDB, PostGIS, QGIS, MCP clients, or compatible HTTP adapters.",
 			}),
 		},
 		{
 			to: "/reference/library",
-			title: translate({ id: "home.docs.library.title", message: "Node library API" }),
+			title: translate({ id: "home.docs.library.title", message: "Library & HTTP reference" }),
 			body: translate({
 				id: "home.docs.library.body",
-				message: "TypeScript and JavaScript interfaces for parsing, pipeline configuration, and batch geocoding.",
+				message: "TypeScript and JavaScript interfaces, HTTP endpoints, and response schemas.",
 			}),
 		},
 		{
 			to: "/reference/cli",
-			title: translate({ id: "home.docs.cli.title", message: "CLI command reference" }),
+			title: translate({ id: "home.docs.cli.title", message: "CLI & data bundles" }),
 			body: translate({
 				id: "home.docs.cli.body",
-				message: "Commands, options, and exit codes for local map bundles, servers, and address data checks.",
+				message: "Commands for managing local map layers, batch jobs, servers, and register audits.",
 			}),
 		},
 	]
@@ -539,6 +575,7 @@ export default function Home(): ReactNode {
 				<Benefits />
 				<MemoryFootprint />
 				<SolutionFinder />
+				<RealWorldAccuracy />
 				<Coverage />
 				<DocumentationLinks />
 				<FeaturedWork />

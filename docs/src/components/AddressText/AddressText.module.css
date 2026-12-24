@@ -1,0 +1,37 @@
+/* SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors */
+/* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
+
+.address,
+.query,
+.result {
+	font: inherit;
+	color: inherit;
+	background: none;
+	border: none;
+	box-shadow: none;
+	padding: 0;
+	unicode-bidi: isolate;
+}
+
+.address {
+	font-style: italic;
+}
+
+.query {
+	font-weight: 500;
+	color: var(--ifm-color-primary);
+}
+
+.result {
+	font-variant-numeric: tabular-nums;
+}
+
+.query::before,
+.result::before {
+	content: open-quote;
+}
+
+.query::after,
+.result::after {
+	content: close-quote;
+}

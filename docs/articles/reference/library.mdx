@@ -132,7 +132,7 @@ NeuralAddressClassifier.loadFromWeights(
 ): Promise<NeuralAddressClassifier>
 ```
 
-`loadFromWeights` loads a model for one locale. For the en-US exercise, install `@mailwoman/neural-weights-en-us` and pass `{ locale: "en-US" }`. The loader also accepts explicit `modelPath`, `tokenizerPath` or `charVocabPath`, `modelCardPath`, `tier`, and `cacheRoot` options. `tier` is `server` by default; `pocket` omits lexicons and keeps the postcode anchor. See the exported `ResolveWeightsOpts` type in `@mailwoman/neural` for the full set of loader, inference, and diagnostic options.
+`loadFromWeights` loads a model for one locale. For the en-US exercise, install the bundled English model weights and pass `{ locale: "en-US" }`. The loader also accepts explicit `modelPath`, `tokenizerPath` or `charVocabPath`, `modelCardPath`, `tier`, and `cacheRoot` options. `tier` is `server` by default; `pocket` omits lexicons and keeps the postcode anchor. See the exported `ResolveWeightsOpts` type in the Mailwoman neural parser package for the full set of loader, inference, and diagnostic options.
 
 | Method                         | Return type                                      | Projection                                                                                                                 |
 | ------------------------------ | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
@@ -187,7 +187,7 @@ Import these functions from `mailwoman/geocode`. `GeocodeDeps` requires a `class
 | `mapping`     | `ColumnMapping`, required                                             | Recomputes each record's address in the worker. Use the mapping used to normalize the input.                              |
 | `geocode`     | `GeocodeBatchConfig`, required                                        | Supplies `dataRoot`, the `session` options a config file's `geocode` key holds, and the optional `localeByCountry` table. |
 | `concurrency` | `number`; `Math.min(DEFAULT_GEOCODE_WORKERS, availableParallelism())` | Sets the worker pool size. Each worker loads the model and opens the database.                                            |
-| `batchSize`   | `number`; `16`                                                        | Sets the number of records per dispatched batch.                                                                          |
+| `batchSize`   | `number`; 16                                                          | Sets the number of records per dispatched batch.                                                                          |
 | `worker`      | `string` or `URL`; compiled geocode worker                            | Replaces the default compiled geocode worker module.                                                                      |
 
 `GeocodeResult` separates parsed `components` from `lat`, `lon`, `resolution_tier`, `epistemic_status`, and `coordinate_source`. The [result schema](./schema.mdx#geocode-result-and-provenance) defines those fields. See [Geocode a file of addresses](../tutorials/geocode-a-file.mdx) and [Batch geocode a file of records](../guides/batch-geocode.mdx) for complete geocoding examples.

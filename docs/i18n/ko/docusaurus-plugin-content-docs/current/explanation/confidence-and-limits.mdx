@@ -16,7 +16,7 @@ verified-with: mailwoman v12.3.0 (model v12.2.0) parser and model records, plus 
 
 이 점수들은 산출 출처가 서로 다릅니다. 모든 경로에 단일 임계값을 적용하면 서로 다른 측정치를 뒤섞게 됩니다. [파싱 이면의 결정 과정 살펴보기](../tutorials/inspect-a-parse.mdx)에서는 `apt 4b 350 5th ave new york ny 10118`에 대한 점수를 보여 줍니다. 그 한 건의 결과만으로 다른 주소들의 오류율을 알 수는 없습니다.
 
-[파싱 결과 검토 라우팅 가이드](../guides/review-parse-results.mdx)는 구체적인 구분 사례를 보여 줍니다. 해당 정책은 `350 5th Ave, New York, NY 10118`에 대해서는 `ready`를, `PO Box 1234, Springfield, IL 62701`에 대해서는 `review`를 반환합니다. 두 행 모두 최저 노드 점수는 `0.910`으로 동일하지만, 정책은 쿼리 종류와 필수 구성 요소를 확인하여 서로 다른 경로로 분기합니다.
+[파싱 결과 검토 라우팅 가이드](../guides/validate-records.mdx)는 구체적인 구분 사례를 보여 줍니다. 해당 정책은 `350 5th Ave, New York, NY 10118`에 대해서는 `ready`를, `PO Box 1234, Springfield, IL 62701`에 대해서는 `review`를 반환합니다. 두 행 모두 최저 노드 점수는 `0.910`으로 동일하지만, 정책은 쿼리 종류와 필수 구성 요소를 확인하여 서로 다른 경로로 분기합니다.
 
 보정 테이블(calibration table)은 지정된 모델과 평가 모집단에 대해 원시 점수를 관측된 레이블 빈도로 매핑할 수 있습니다. 이 가이드들에서 사용하는 기본 Node.js 파서는 이러한 테이블을 적용하지 않습니다. `createCalibrator`에 `calibration.json`을 전달할 때는 배포하는 정확한 모델 버전과 일치하는지 확인하세요. 이전 모델에 맞춰진 테이블은 최신 가중치를 올바르게 보정하지 못합니다. 의사결정 임계값을 정하려면 정확한 모델, 로케일, 입력 모집단, 그리고 오판 비용에 대한 평가가 필요합니다. 이러한 평가 방식은 [모델 품질 주장의 근거는 무엇인가요?](./data-and-model-quality.mdx)에서 설명합니다.
 

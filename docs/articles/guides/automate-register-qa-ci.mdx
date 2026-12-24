@@ -11,11 +11,6 @@ Audit municipal or customer address registers automatically on every pull reques
 
 The [`mailwoman/register-validate-action`](https://github.com/mailwoman/register-validate-action) repository wraps `mailwoman register validate` for GitHub Actions (published on [GitHub Actions Marketplace](https://github.com/marketplace/actions/mailwoman-register-validate)) and includes a matching GitLab CI template for [openCode.de](https://opencode.de) and self-hosted GitLab runners. The audit runs against your CSV or sealed SQLite snapshot without calling external geocoding APIs. The standard CI setup can still download the template, container image, or CLI.
 
-## Prerequisites
-
-- A GitHub Actions or GitLab CI repository containing either a raw address CSV (US DOT NAD, NENA NG911, OpenAddresses, OS AddressBase Core, or custom headers with a JSON column map) or a sealed Mailwoman `detail.db` snapshot.
-- For snapshot diff exports: the previous release's sealed `detail.db` file.
-
 ## 1. Add the GitHub Action for a raw CSV register
 
 Add a workflow step using `mailwoman/register-validate-action@v1`. On every run, the action generates a JSON report and a self-contained HTML ISO 19160-3 report, writes a defect summary table to `$GITHUB_STEP_SUMMARY`, uploads the report artifact via `actions/upload-artifact@v4`, and then enforces `strict` so failing runs still attach their diagnostic report:

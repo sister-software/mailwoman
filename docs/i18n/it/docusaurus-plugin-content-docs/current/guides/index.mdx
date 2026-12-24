@@ -12,20 +12,20 @@ Parti dal risultato di cui ha bisogno la tua applicazione. Ciascuna guida seguen
 
 ## Pianificare e testare un'integrazione
 
-- [Pianificare un'integrazione di indirizzi](./plan-an-integration.mdx) quando devi scegliere un'operazione, un runtime e una regola di gestione.
-- [Valutare Mailwoman sui tuoi indirizzi](./evaluate-your-addresses.mdx) quando disponi di input etichettati in modo indipendente e devi ispezionare le differenze di parsing.
-- [Distribuire gradualmente un'integrazione di indirizzi](./roll-out-an-integration.mdx) quando hai scelto un flusso di lavoro e ti servono un rilascio progressivo e un percorso di rollback.
-- [Segnalare un problema di parsing o geocodifica](./report-a-problem.mdx) quando un risultato esatto richiede correzione o indagine.
+- [Pianificare un'integrazione di indirizzi](./index.mdx) quando devi scegliere un'operazione, un runtime e una regola di gestione.
+- [Valutare Mailwoman sui tuoi indirizzi](../start.mdx) quando disponi di input etichettati in modo indipendente e devi ispezionare le differenze di parsing.
+- [Distribuire gradualmente un'integrazione di indirizzi](../deployments/index.mdx) quando hai scelto un flusso di lavoro e ti servono un rilascio progressivo e un percorso di rollback.
+- [Segnalare un problema di parsing o geocodifica](../reference/support.mdx) quando un risultato esatto richiede correzione o indagine.
 
 ## Preparare l'input e instradare i risultati del parsing
 
-- [Normalizzare un input](./normalize-input.mdx) mantenendo un modo per collegare il testo modificato all'originale.
-- [Preferire un paese](./prefer-one-country.mdx) quando la tua applicazione conosce già il paese da utilizzare per una richiesta.
-- [Gestire le caselle postali](./handle-po-boxes.mdx) quando l'input descrive una casella postale anziché un indirizzo stradale.
-- [Gestire gli incroci](./handle-intersections.mdx) quando l'input indica strade che si incrociano.
-- [Gestire i codici postali isolati](./handle-bare-postcodes.mdx) quando l'input contiene un codice postale privo di indirizzo completo.
-- [Gestire le query su luoghi notevoli](./handle-landmark-queries.mdx) quando la query identifica un punto di riferimento o luogo notevole.
-- [Instradare i risultati del parsing alla revisione](./review-parse-results.mdx) quando i risultati incompleti o con errori richiedono una coda separata.
+- [Normalizzare un input](./validate-records.mdx) mantenendo un modo per collegare il testo modificato all'originale.
+- [Preferire un paese](../reference/library.mdx) quando la tua applicazione conosce già il paese da utilizzare per una richiesta.
+- [Gestire le caselle postali](./validate-records.mdx) quando l'input descrive una casella postale anziché un indirizzo stradale.
+- [Gestire gli incroci](../reference/schema.mdx) quando l'input indica strade che si incrociano.
+- [Gestire i codici postali isolati](./validate-records.mdx) quando l'input contiene un codice postale privo di indirizzo completo.
+- [Gestire le query su luoghi notevoli](../reference/schema.mdx) quando la query identifica un punto di riferimento o luogo notevole.
+- [Instradare i risultati del parsing alla revisione](./validate-records.mdx) quando i risultati incompleti o con errori richiedono una coda separata.
 - [Verificare i record analizzati rispetto a una policy applicativa](./validate-records.mdx) quando il flusso di lavoro richiede componenti specifici e una determinata forma del codice postale.
 
 ## Trovare luoghi e gestire i dati geografici
@@ -49,7 +49,7 @@ Queste attività richiedono uno strato di dati locali appropriato. Leggi [dati e
 - [Aggiungere il completamento automatico](./add-autocomplete.mdx) quando un campo di testo deve proporre suggerimenti di nomi di luoghi.
 - [Aggiungere un controllo geocodificatore MapLibre](./maplibre-geocoder.mdx) quando una mappa MapLibre GL JS richiede una barra di ricerca accessibile o un adattatore `MaplibreGeocoderApi`.
 - [Geocodificare, analizzare e ispezionare indirizzi in QGIS](./use-qgis-plugin.mdx) quando gli analisti su QGIS 3.34–4.x necessitano di ispezione interattiva su mappa, ricerca tramite Locator o algoritmi batch di Processing verso un server Mailwoman.
-- [Usare i client HTTP Python e Rust](./use-python-and-rust-clients.mdx) quando servizi Python o Rust chiamano un server API Mailwoman con client OpenAPI tipizzati o template iniziali.
+- [Usare i client HTTP Python e Rust](./use-python-client.mdx) quando servizi Python o Rust chiamano un server API Mailwoman con client OpenAPI tipizzati o template iniziali.
 - [Usare un client HTTP compatibile](./use-a-compatible-http-client.mdx) quando un client Nominatim, Photon o libpostal esistente deve collegarsi a Mailwoman.
 - [Usare l'integrazione MCP](./use-mcp.mdx) quando un client dotato di strumenti necessita delle operazioni sugli indirizzi di Mailwoman.
 - [Installare la skill di programmazione](./install-coding-skill.mdx) quando Claude Code richiede le istruzioni pacchettizzate di Mailwoman.

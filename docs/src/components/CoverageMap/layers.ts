@@ -43,7 +43,7 @@ export const FINE_CELLS_MIN_ZOOM = 7.5
 const TILE_HOST = "https://tiles.mailwoman.post"
 
 const JURISDICTIONS_URL = `${TILE_HOST}/jurisdictions-v3.json`
-const CEILING_URL = `${TILE_HOST}/coverage-ceiling-v8.json`
+const CEILING_URL = `${TILE_HOST}/coverage-ceiling-v9.json`
 const FINE_URL = `${TILE_HOST}/coverage-fine-v8.json`
 
 /**
@@ -159,8 +159,8 @@ export interface BuildOverlaysOptions {
 /**
  * Builds the declarative `<OverlayLayers>` specs for the active coverage mode, theme, and zoom.
  *
- * Both `osm` and `permissive` modes read from the single measured `coverage-ceiling-v8` / `coverage-fine-v8`
- * tier hierarchy (countries z0–3, states and provinces z4–8, settlement cells z8–12) without stacking
+ * Both `osm` and `permissive` modes read from the single measured `coverage-ceiling-v9` / `coverage-fine-v8`
+ * tier hierarchy (countries z0, states and provinces z1–8, settlement cells z8–12) without stacking
  * translucent fills, so every shaded polygon matches its legend swatch across every zoom band.
  */
 export function buildCoverageOverlays({ mode, colorMode, zoom, selectedCountry }: BuildOverlaysOptions): OverlaySpec[] {
@@ -194,7 +194,7 @@ export function buildCoverageOverlays({ mode, colorMode, zoom, selectedCountry }
 			filter: ["==", ["get", "iso2"], selectedCountry],
 			paint: {
 				"line-color": borders.selected,
-				"line-width": 2.25,
+				"line-width": 1.15,
 			},
 		})
 	}
@@ -210,6 +210,7 @@ export function buildCoverageOverlays({ mode, colorMode, zoom, selectedCountry }
 			filter: ADMIN_FILTER,
 			paint: {
 				"fill-color": ceilingFill,
+				"fill-outline-color": ceilingFill,
 				"fill-opacity": ["interpolate", ["linear"], ["zoom"], 7.2, 0.84, 8.2, 0],
 			},
 		},

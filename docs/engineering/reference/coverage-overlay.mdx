@@ -13,9 +13,9 @@ A demo-map overlay that answers **"where do we need data"** at a glance — cove
 1. **US rooftop fine map** — shades each US area by address-point density (street/block detail). It reveals the "looks covered until you zoom in, then the gaps go gray" holes.
 2. **Global "work to do" holes** (`fog = salience·(1 − coverage)`) — populated places worldwide that we **can't geocode yet** show as gray-fog holes, [weighted by importance](../../records/engineering/WIKIPEDIA_IMPORTANCE.mdx) (big uncovered cities are darkest). Postcode/rooftop coverage **clears** the hole, so the holes land where civilization exists but our data doesn't — Africa, the Middle East, C/S Asia, South America, and gaps like UK/Ireland (Royal Mail isn't in open GeoNames).
 
-- **Live:** `https://tiles.mailwoman.post/coverage-ceiling-v8.json`, `https://tiles.mailwoman.post/coverage-fine-v8.json`, and `https://tiles.mailwoman.post/jurisdictions-v3.json` (XYZ vector tiles via the tile worker).
+- **Live:** `https://tiles.mailwoman.post/coverage-ceiling-v9.json`, `https://tiles.mailwoman.post/coverage-fine-v8.json`, and `https://tiles.mailwoman.post/jurisdictions-v3.json` (XYZ vector tiles via the tile worker).
 - **In the demo:** the **Layers** panel (top-right) puts **Coverage · diagnostic** first inside one shared exclusive group (`coverage-analysis`) alongside **Coverage · retrieval only**, **Jurisdictions · parser familiarity**, and specialist jurisdiction choropleths, paired with the unified legend, `z >= 9` viewport status footer, and two-section hover card in `CoverageDiagnosticInspector`.
-- **Coverage today:** Built directly by `hrt coverage` from every local permissive rooftop address layer (`/mnt/mw/db/addresses/index.json`, `db/address-points/address-points-*.db`, and `db/ban/address-points-fr.db`), every permissive street-network table (`db/streets/index.json`, `13` countries) plus interpolation segments (`db/interpolation/`), global postcodes from `candidate.db` (matched directly without a `res 6` 1-ring smear), EU JRC GHSL `GHS_SMOD` 1 km global settlement classes (`CC-BY 4.0`, replacing WOF centroid salience), and public-domain Natural Earth v5.1.2 `admin_0` and `admin_1` boundaries. Two archives split coarse and fine zoom bands: `coverage-ceiling-v8.pmtiles` (`maxzoom: 9`, layer `coverage_ceiling`) stores `admin_0` (`z0–3`), `admin_1` (`z4–8` for the `z7.2–8.2` crossfade), and disjoint `GHS_SMOD >= 12` uncovered/postcode `res 7` cells (`z8–9`, overzoomed above `z9`); `coverage-fine-v8.pmtiles` (`maxzoom: 12`, layer `coverage_fine`) stores occupied rooftop and street H3 cells at `res 7` (`z8–9`), `res 8` (`z10–11`), and `res 9` (`z12`). Antimeridian hexes split natively across ±180° in `hrt coverage`.
+- **Coverage today:** Built directly by `hrt coverage` from every local permissive rooftop address layer (`/mnt/mw/db/addresses/index.json`, `db/address-points/address-points-*.db`, and `db/ban/address-points-fr.db`), every permissive street-network table (`db/streets/index.json`, `13` countries) plus interpolation segments (`db/interpolation/`), global postcodes from `candidate.db` (matched directly without a `res 6` 1-ring smear), EU JRC GHSL `GHS_SMOD` 1 km global settlement classes (`CC-BY 4.0`, replacing WOF centroid salience), and public-domain Natural Earth v5.1.2 `admin_0` and `admin_1` boundaries. Two archives split coarse and fine zoom bands: `coverage-ceiling-v9.pmtiles` (`maxzoom: 9`, layer `coverage_ceiling`) stores `admin_0` (`z0–3`), `admin_1` (`z4–8` for the `z7.2–8.2` crossfade), and disjoint `GHS_SMOD >= 12` uncovered/postcode `res 7` cells (`z8–9`, overzoomed above `z9`); `coverage-fine-v8.pmtiles` (`maxzoom: 12`, layer `coverage_fine`) stores occupied rooftop and street H3 cells at `res 7` (`z8–9`), `res 8` (`z10–11`), and `res 9` (`z12`). Antimeridian hexes split natively across ±180° in `hrt coverage`.
 
 ## Architecture
 
@@ -26,7 +26,7 @@ It is an **H3 hexbin** tileset. Each cell stores **two baked fog values** in `[0
 
 The demo's two fill layers (`coverage-opt-fog`, `coverage-honest-fog`) just point `fill-opacity` at one prop or the other — **no rebake needed to switch readings**. Each H3 resolution is baked in its own non-overlapping zoom band. The finest is baked at a single tile-max zoom and MapLibre **overzooms** above it (hexes are identical geometry at every zoom).
 
-**The tile worker serves XYZ. Client-side PMTiles isn't the serving path.** The `.pmtiles` archives live at `mailwoman-tiles/tiles/coverage-ceiling-v8.pmtiles`, `mailwoman-tiles/tiles/coverage-fine-v8.pmtiles`, and `mailwoman-tiles/tiles/jurisdictions-v3.pmtiles`, and the `tile-worker/` Cloudflare Worker serves them as `tiles.mailwoman.post/<tileset>/{z}/{x}/{y}.mvt` (like `basemap-v4`). Don't serve the archives through the `pmtiles://` protocol; `524f78a8` removed that path.
+**The tile worker serves XYZ. Client-side PMTiles isn't the serving path.** The `.pmtiles` archives live at `mailwoman-tiles/tiles/coverage-ceiling-v9.pmtiles`, `mailwoman-tiles/tiles/coverage-fine-v8.pmtiles`, and `mailwoman-tiles/tiles/jurisdictions-v3.pmtiles`, and the `tile-worker/` Cloudflare Worker serves them as `tiles.mailwoman.post/<tileset>/{z}/{x}/{y}.mvt` (like `basemap-v4`). Don't serve the archives through the `pmtiles://` protocol; `524f78a8` removed that path.
 
 The **global holes layer** runs inside `hrt coverage` after the fine rooftop and street scan and skips any domain cell already covered by the fine layer, using the same `coverage` source-layer + `fog`/`fog_opt` properties. It emits res-domain hexes at `[onset…max]` + a res-4 low-zoom rollup.
 
@@ -34,15 +34,15 @@ The **global holes layer** runs inside `hrt coverage` after the fine rooftop and
 
 | File                                                        | Role                                                                                                                                                                  |
 | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/hrt/crates/hrt-cli/src/coverage_cmd.rs`           | Rust `hrt coverage` builder: parallel `rusqlite` scan + GHSL `GHS_SMOD` GeoTIFF decoder (`ghsl.rs`) → split `coverage-ceiling-v8` and `coverage-fine-v8` PMTiles v3.  |
+| `packages/hrt/crates/hrt-cli/src/coverage_cmd.rs`           | Rust `hrt coverage` builder: parallel `rusqlite` scan + GHSL `GHS_SMOD` GeoTIFF decoder (`ghsl.rs`) → split `coverage-ceiling-v9` and `coverage-fine-v8` PMTiles v3.  |
 | `packages/hrt/crates/hrt-cli/src/geojson_cmd.rs`            | Rust `hrt geojson` tiler: tiles GeoJSON `FeatureCollection` archives (including `jurisdictions-v3`) directly to PMTiles v3 without `tippecanoe`.                      |
 | `packages/mailwoman/tools/coverage/core.ts`                 | TypeScript wrapper invoking `hrt coverage` and parsing its JSON summary.                                                                                              |
 | `packages/mailwoman/cli/commands/coverage/build.tsx`        | `mailwoman coverage build` — thin Ink wrapper over `tools/coverage/core.ts`.                                                                                          |
 | `packages/mailwoman/cli/commands/tiles/publish.tsx`         | `mailwoman tiles publish` — rclone upload of a PMTiles archive to an R2 bucket (multipart).                                                                           |
-| `packages/cartographer/lib/coverage.ts`                     | `CoverageCeilingTileSetID` (`"coverage-ceiling-v8"`), `CoverageFineTileSetID` (`"coverage-fine-v8"`), 4-tier colorblind-safe ramp, `z7.2–8.2` crossfade, and legends. |
+| `packages/cartographer/lib/coverage.ts`                     | `CoverageCeilingTileSetID` (`"coverage-ceiling-v9"`), `CoverageFineTileSetID` (`"coverage-fine-v8"`), 4-tier colorblind-safe ramp, `z7.2–8.2` crossfade, and legends. |
 | `packages/cartographer/lib/jurisdictions.ts`                | `JurisdictionTileSetID` (`"jurisdictions-v3"`), parser-familiarity fill and etched hatch layers, specialist choropleths, legends, and outline.                        |
 | `packages/mailwoman/cli/commands/gazetteer/importance.tsx`  | `mailwoman gazetteer importance` — builds fallback `place_importance` when GHSL `GHS_SMOD` is absent.                                                                 |
-| `packages/earth/lib/runtime/use/map-surface.ts`             | Map wiring — registers `coverage-ceiling-v8`, `coverage-fine-v8`, and `jurisdictions-v3` as deferred overlays mounted on demand.                                      |
+| `packages/earth/lib/runtime/use/map-surface.ts`             | Map wiring — registers `coverage-ceiling-v9`, `coverage-fine-v8`, and `jurisdictions-v3` as deferred overlays mounted on demand.                                      |
 | `packages/earth/lib/panels/CoverageDiagnosticInspector.tsx` | Unified non-colliding legend, `z >= 9` viewport country footer, etched canvas pattern sprites, and two-section hover card across coverage and jurisdiction overlays.  |
 | `packages/earth/lib/panels/FallbackDiagnostic.tsx`          | One-line fallback strip inside `ResolvedPlace` driven by `jurisdictions-summary.json`, with a one-click toggle to `Coverage · diagnostic`.                            |
 
@@ -63,7 +63,7 @@ Step 1 finds that file from `--admin` by the admin md5 and stops, printing both 
 
 ```sh
 node packages/mailwoman/out/cli/main.js coverage build \
-  --ceiling-out $MAILWOMAN_DATA_ROOT/coverage/coverage-ceiling-v8.pmtiles \
+  --ceiling-out $MAILWOMAN_DATA_ROOT/coverage/coverage-ceiling-v9.pmtiles \
   --out $MAILWOMAN_DATA_ROOT/coverage/coverage-fine-v8.pmtiles
 ```
 
@@ -76,7 +76,7 @@ RCLONE_S3_ACCESS_KEY_ID="$RCLONE_S3_PUBLIC_ACCESS_KEY_ID" \
 RCLONE_S3_SECRET_ACCESS_KEY="$RCLONE_S3_PUBLIC_SECRET_ACCESS_KEY" \
 RCLONE_S3_ENDPOINT="$RCLONE_S3_PUBLIC_ENDPOINT" \
 RCLONE_S3_PROVIDER=Cloudflare RCLONE_S3_REGION=auto \
-node packages/mailwoman/out/cli/main.js tiles publish --file $MAILWOMAN_DATA_ROOT/coverage/coverage-ceiling-v8.pmtiles --tileset coverage-ceiling-v8
+node packages/mailwoman/out/cli/main.js tiles publish --file $MAILWOMAN_DATA_ROOT/coverage/coverage-ceiling-v9.pmtiles --tileset coverage-ceiling-v9
 
 RCLONE_S3_ACCESS_KEY_ID="$RCLONE_S3_PUBLIC_ACCESS_KEY_ID" \
 RCLONE_S3_SECRET_ACCESS_KEY="$RCLONE_S3_PUBLIC_SECRET_ACCESS_KEY" \
@@ -85,9 +85,9 @@ RCLONE_S3_PROVIDER=Cloudflare RCLONE_S3_REGION=auto \
 node packages/mailwoman/out/cli/main.js tiles publish --file $MAILWOMAN_DATA_ROOT/coverage/coverage-fine-v8.pmtiles --tileset coverage-fine-v8
 ```
 
-**3. Verify:** check HTTP `200` on `https://tiles.mailwoman.post/coverage-ceiling-v8.json`, `https://tiles.mailwoman.post/coverage-fine-v8.json`, and `https://tiles.mailwoman.post/jurisdictions-v3.json`.
+**3. Verify:** check HTTP `200` on `https://tiles.mailwoman.post/coverage-ceiling-v9.json`, `https://tiles.mailwoman.post/coverage-fine-v8.json`, and `https://tiles.mailwoman.post/jurisdictions-v3.json`.
 
-**Re-versioning:** the objects live at versioned paths (`coverage-ceiling-v8`, `coverage-fine-v8`, `jurisdictions-v3`). To ship a fresh bake, bump `CoverageCeilingTileSetID` / `CoverageFineTileSetID` in `packages/cartographer/lib/coverage.ts` or `JurisdictionTileSetID` in `packages/cartographer/lib/jurisdictions.ts`, upload the new archives to `tiles/`, and deploy Earth.
+**Re-versioning:** the objects live at versioned paths (`coverage-ceiling-v9`, `coverage-fine-v8`, `jurisdictions-v3`). To ship a fresh bake, bump `CoverageCeilingTileSetID` / `CoverageFineTileSetID` in `packages/cartographer/lib/coverage.ts` or `JurisdictionTileSetID` in `packages/cartographer/lib/jurisdictions.ts`, upload the new archives to `tiles/`, and deploy Earth.
 
 ### Credential and upload gotchas
 

@@ -5,33 +5,15 @@ role: guide
 verified-with: mailwoman v12.5.0
 ---
 
-import { CommonPrerequisites } from "#partials/runtime"
-
 # Use the Mailwoman MCP server
 
-Use this procedure to give an MCP client, such as Codex CLI, Claude Code, or another agent, Mailwoman's parse, geocode, and point-of-interest tools. `@mailwoman/mcp` runs as a stdio server: the client starts it as a child process and exchanges JSON-RPC messages over standard input and output.
+Use this procedure to give an MCP client, such as Codex CLI, Claude Code, or another agent, Mailwoman's parse, geocode, and point-of-interest tools. the Mailwoman MCP server runs as a stdio server: the client starts it as a child process and exchanges JSON-RPC messages over standard input and output.
 
-## Prerequisites
-
-<CommonPrerequisites />
-
-Install the server alongside `mailwoman`:
+## Install
 
 ```sh npm2yarn
 npm install mailwoman @mailwoman/mcp
 ```
-
-`mailwoman_parse` runs with zero geographic databases installed. `mailwoman_geocode`, `mailwoman_poi_search`, and `mailwoman_overpass_export` need the place candidate database, plus optional address-point and POI databases under `$MAILWOMAN_DATA_ROOT`:
-
-```sh
-export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
-
-npx mailwoman data pull places
-npx mailwoman data pull poi
-npx mailwoman data pull us --only us-dc
-```
-
-The published `poi` bundle covers the United States, Canada, Mexico, and France. Local global builds of `poi.db` extend POI coverage worldwide when placed at `$MAILWOMAN_DATA_ROOT/db/poi/poi.db`.
 
 ## 1. Register the server with your client
 

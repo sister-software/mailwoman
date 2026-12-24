@@ -21,11 +21,6 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	competitorName="Validation APIs"
 	title="Address Validation API alternative"
 	subtitle="Dedicated postal validators shine when you need USPS CASS/DPV mail-deliverability certification or Royal Mail PAF lookups for physical mailers. Teams switch to Mailwoman when they are paying $10–$41+ per 1,000 calls merely to parse messy intake strings, deduplicate CRMs, or obtain rooftop coordinates."
-	actions={[
-		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
-		{ label: "Compare validation costs ↓", to: "#cost", variant: "secondary" },
-		{ label: "Address validation guide", to: "/features/address-validation", variant: "secondary" },
-	]}
 	stats={[
 		{
 			label: "At 1M records/month",
@@ -175,7 +170,7 @@ Published vendor reference-data coverage across **India (`IN`)**, **Indonesia (`
 
 | Provider                      | India (`IN`)                | Indonesia (`ID`)            | Thailand (`TH`)             | Vietnam (`VN`)              | Philippines (`PH`)              | Notes                                                                                                                                                                                                                         |
 | ----------------------------- | --------------------------- | --------------------------- | --------------------------- | --------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Loqate**                    | `L4-` verify · `L4` geo     | `L4-` verify · `L4` geo     | `L4-` verify · `L4` geo     | `L4-` verify · `L4` geo     | `L3` verify · `L3` geo          | `L4-` denotes `< 50%` premise-point coverage, and `L3` is thoroughfare (street) level. Enterprise volume pricing requires a quote.                                                                                            |
+| **Loqate**                    | `L4-` verify · `L4` geo     | `L4-` verify · `L4` geo     | `L4-` verify · `L4` geo     | `L4-` verify · `L4` geo     | `L3` verify · `L3` geo          | `L4-` denotes < 50% premise-point coverage, and `L3` is thoroughfare (street) level. Enterprise volume pricing requires a quote.                                                                                              |
 | **Melissa**                   | `AV-4` · `G-5`              | `AV-4` · `G-5`              | `AV-4` · `G-5`              | `AV-4` · `G-5`              | `AV-4` · `G-4`                  | `AV-4` is Premises (below `AV-5` Delivery Point). `G-5` is Rooftop, `G-4` is Interpolated Rooftop, and enterprise pricing requires a quote.                                                                                   |
 | **Smarty**                    | `DeliveryPoint` · `Premise` | `DeliveryPoint` · `Premise` | `DeliveryPoint` · `Premise` | `DeliveryPoint` · `Premise` | `Thoroughfare` · `Thoroughfare` | Published max International Street API address and geocode precision, billed as separate international SKUs.                                                                                                                  |
 | **Informatica AddressDoctor** | Licensed country pack       | Licensed country pack       | Licensed country pack       | Licensed country pack       | Licensed country pack           | Supports all five via Address Verification country data files. Depth shifts from urban premise or street to postcode or locality fallback, and per-country depth matrices sit in the customer portal (enterprise quote-only). |
@@ -187,7 +182,7 @@ Because India Post doesn't publish a Western-style street-level PAF, Indian e-co
 - **Delhivery Maps (`GeoNaksha LLM`)** parses, corrects, and geocodes informal landmark-heavy Indian addresses against **4 billion+ completed deliveries across 18,800+ PIN codes** (`3M+` daily deliveries) and adds a Visit Verification API confirming whether Delhivery has physically delivered to an address within a given window (custom enterprise pricing).
 - **Shiprocket Sense** combines Indian NLP address parsing and quality scoring with carrier-network **Return-to-Origin risk prediction**, flagging incomplete, vague, or high-risk Cash-on-Delivery orders before dispatch (custom enterprise pricing).
 
-Those platforms predict **whether a courier can find and complete a COD delivery**. That task differs from both USPS CASS/PAF mailbox certification and Mailwoman's local engine. Mailwoman's registered `IN` (`en-Latn`) support target is at **`street` depth** (`v13.1.0`, paired with `19,035` verified India Post PINs, deterministic offline DIGIPIN decoding to `~3.8 m`, optional OpenStreetMap, and BYOD SQLite for private delivery-point tables). Use Mailwoman locally to parse unstructured Indian and Southeast Asian checkout text, filter junk, and mount your own historical delivery table at flat cost—and pair it with a carrier return-to-origin API or regional specialist when you need courier-network delivery history. See our dedicated regional comparisons for [Mappls (MapmyIndia)](/compare/mappls), [Ola Maps](/compare/ola-maps), [GrabMaps](/compare/grabmaps), [NextBillion.ai](/compare/nextbillion), and [OneMap (Singapore)](/compare/onemap).
+Those platforms predict **whether a courier can find and complete a COD delivery**. That task differs from both USPS CASS/PAF mailbox certification and Mailwoman's local engine. Mailwoman's registered `IN` (`en-Latn`) support target is at **`street` depth** (`v13.1.0`, paired with 19,035 verified India Post PINs, deterministic offline DIGIPIN decoding to ~3.8 m, optional OpenStreetMap, and BYOD SQLite for private delivery-point tables). Use Mailwoman locally to parse unstructured Indian and Southeast Asian checkout text, filter junk, and mount your own historical delivery table at flat cost—and pair it with a carrier return-to-origin API or regional specialist when you need courier-network delivery history. See our dedicated regional comparisons for [Mappls (MapmyIndia)](/compare/mappls), [Ola Maps](/compare/ola-maps), [GrabMaps](/compare/grabmaps), [NextBillion.ai](/compare/nextbillion), and [OneMap (Singapore)](/compare/onemap).
 
 ## Interactive cost comparison {/* #cost */}
 
@@ -252,9 +247,4 @@ See [Loqate pricing](https://www.loqate.com/en-us/pricing/), [Loqate country dat
 <CompareCTA
 	heading="Validate and structure addresses with zero per-record fees"
 	lead="Run local intake parsing and deduplication across millions of rows before deciding whether a downstream USPS CASS call is even needed."
-	links={[
-		{ label: "Address intake validation", to: "/features/address-validation" },
-		{ label: "Record deduplication", to: "/features/record-deduplication" },
-		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
-	]}
 />

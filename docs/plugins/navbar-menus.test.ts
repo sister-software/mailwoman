@@ -20,12 +20,12 @@ describe("createSidebarMegaMenu", () => {
 
 		expect(items.map((item) => item.to)).toEqual(
 			expect.arrayContaining([
-				"/product#parse-an-address",
-				"/product#find-coordinates",
-				"/product/capabilities#reverse-lookup",
-				"/product/capabilities#place-name-autocomplete",
-				"/product/capabilities#postal-address-formatting",
-				"/product/capabilities#coordinate-enrichment",
+				"/features#forms-and-browser",
+				"/features#infrastructure-and-migration",
+				"/guides/reverse-geocode",
+				"/guides/maplibre-geocoder",
+				"/addresses",
+				"/guides/annotate-results",
 				"/features/form-address-parsing",
 				"/features/batch-geocoding",
 				"/features/security-and-sovereignty",
@@ -33,11 +33,7 @@ describe("createSidebarMegaMenu", () => {
 			])
 		)
 
-		expect(
-			items.every(
-				(item) => Boolean(item.description) && (item.to?.startsWith("/product") || item.to?.startsWith("/features"))
-			)
-		).toBe(true)
+		expect(items.every((item) => Boolean(item.description) && Boolean(item.to))).toBe(true)
 	})
 
 	test("puts training data in Resources and the parser tutorial in Developers", () => {

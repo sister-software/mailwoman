@@ -16,7 +16,6 @@ export interface MegaMenuSection {
 }
 
 export interface MegaMenuFeatured {
-	eyebrow?: string
 	title: string
 	body?: string
 	to: string

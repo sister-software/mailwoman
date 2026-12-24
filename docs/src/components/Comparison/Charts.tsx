@@ -6,7 +6,7 @@
  */
 
 import clsx from "clsx"
-import { useMemo, type CSSProperties, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, XAxis, YAxis } from "recharts"
 
 import { useAnimateOnceInView } from "../../hooks/in-view.ts"
@@ -88,7 +88,7 @@ function WrappedXAxisTick({ x = 0, y = 0, payload }: TickProps): ReactNode {
 
 	return (
 		<g transform={`translate(${Number(x)},${Number(y)})`}>
-			<text x={0} y={0} dy={18} textAnchor="middle" fill="currentColor" fontSize={12}>
+			<text x={0} y={0} dy={22} textAnchor="middle" fill="currentColor" fontSize={12}>
 				{lines.map((line, index) => (
 					<tspan key={line} x={0} dy={index === 0 ? 0 : 16}>
 						{line}
@@ -154,7 +154,8 @@ export function FullPlanetMemoryChart({ compact = false }: { compact?: boolean }
 			title="Full-planet RAM required (lower is better)"
 			subtitle="Measured warm memory for Pelias, Photon, and Mailwoman; official full-planet minimum for Nominatim."
 			unit="GB"
-			domainMax={135}
+			domainMax={128}
+			ticks={[0, 32, 64, 96, 128]}
 			data={FULL_PLANET_MEMORY_DATA}
 		/>
 	)
@@ -218,7 +219,7 @@ export function AccuracyChart({ title, subtitle, competitorName, data }: Accurac
 							axisLine={{ stroke: "var(--ss-color-rule)" }}
 							tickLine={false}
 							interval={0}
-							height={60}
+							height={64}
 							tick={<WrappedXAxisTick />}
 						/>
 						<YAxis
@@ -229,9 +230,9 @@ export function AccuracyChart({ title, subtitle, competitorName, data }: Accurac
 							stroke="currentColor"
 							axisLine={false}
 							tickLine={false}
-							tickMargin={10}
+							tickMargin={14}
 							fontSize={12}
-							width={52}
+							width={56}
 						/>
 						<Bar
 							dataKey="competitor"
@@ -299,15 +300,17 @@ export interface ComparisonBarChartProps {
 	unit: string
 	data: readonly MetricChartDatum[]
 	domainMax?: number
+	ticks?: readonly number[]
 	/**
-	 * Compact layout for skimming on landing pages without the detailed note row.
+	 * Compact layout for skimming on landing pages while still showing the clean swatch tick labels.
 	 */
 	compact?: boolean
 }
 
 /**
- * Single-series vertical Recharts column chart for memory, setup time, or latency,
- * placing competitors before Mailwoman so the smallest column lands last.
+ * Single-series vertical Recharts column chart for memory or latency.
+ *
+ * Renders swatch-labeled captions directly under the baseline without duplicating SVG X-axis ticks.
  */
 export function ComparisonBarChart({
 	title,
@@ -315,6 +318,7 @@ export function ComparisonBarChart({
 	unit,
 	data,
 	domainMax,
+	ticks,
 	compact = false,
 }: ComparisonBarChartProps): ReactNode {
 	const { ref, hasEntered, isAnimating } = useAnimateOnceInView(BAR_ANIMATION_MS)
@@ -325,7 +329,7 @@ export function ComparisonBarChart({
 	)
 
 	const maxVal = domainMax ?? Math.max(...data.map((row) => row.value))
-	const showNotes = !compact && data.some((row) => row.note != null)
+	const showDescriptions = !compact && data.some((row) => row.note != null)
 
 	return (
 		<figure className={clsx(styles.chartFigure, compact && styles.chartFigureCompact)}>
@@ -342,8 +346,8 @@ export function ComparisonBarChart({
 					<BarChart
 						data={chartData}
 						accessibilityLayer
-						barCategoryGap="32%"
-						margin={{ top: 42, right: 20, left: 12, bottom: 16 }}
+						barCategoryGap="30%"
+						margin={{ top: 38, right: 20, left: 12, bottom: 4 }}
 					>
 						<CartesianGrid vertical={false} stroke="var(--ss-color-rule)" />
 						<XAxis
@@ -351,26 +355,26 @@ export function ComparisonBarChart({
 							stroke="currentColor"
 							axisLine={{ stroke: "var(--ss-color-rule)" }}
 							tickLine={false}
-							interval={0}
-							height={54}
-							tick={<WrappedXAxisTick />}
+							tick={false}
+							height={8}
 						/>
 						<YAxis
 							type="number"
 							domain={[0, maxVal]}
+							ticks={ticks ? [...ticks] : undefined}
 							tickFormatter={(value) => `${value} ${unit}`}
 							stroke="currentColor"
 							axisLine={false}
 							tickLine={false}
-							tickMargin={10}
+							tickMargin={14}
 							fontSize={12}
-							width={78}
+							width={82}
 						/>
 						<Bar
 							dataKey="value"
 							radius={[4, 4, 0, 0]}
 							maxBarSize={MAX_COLUMN_WIDTH}
-							minPointSize={6}
+							minPointSize={3}
 							isAnimationActive={isAnimating}
 							animationDuration={BAR_ANIMATION_MS}
 							animationEasing="ease-out"
@@ -383,23 +387,195 @@ export function ComparisonBarChart({
 					</BarChart>
 				</ResponsiveContainer>
 			</div>
-			{showNotes && (
-				<dl className={styles.chartNotes} style={{ "--chart-columns": data.length } as CSSProperties}>
-					{data.map((row) => (
-						<div key={row.engine} className={styles.chartNoteRow}>
-							<dt className={row.isMailwoman ? styles.chartNoteOurs : undefined}>
-								<span
-									className={styles.chartNoteSwatch}
-									style={{ backgroundColor: engineBarColor(row) }}
-									aria-hidden="true"
-								/>
-								{row.engine}
-							</dt>
-							<dd>{row.note ?? ""}</dd>
+			<dl className={styles.chartNotes} style={{ "--chart-columns": data.length } as CSSProperties}>
+				{data.map((row) => (
+					<div key={row.engine} className={styles.chartNoteRow}>
+						<dt className={row.isMailwoman ? styles.chartNoteOurs : undefined}>
+							<span
+								className={styles.chartNoteSwatch}
+								style={{ backgroundColor: engineBarColor(row) }}
+								aria-hidden="true"
+							/>
+							{row.engine}
+						</dt>
+						{showDescriptions && row.note ? <dd>{row.note}</dd> : null}
+					</div>
+				))}
+			</dl>
+		</figure>
+	)
+}
+
+// ── Slow-motion horizontal setup-time chart (esbuild style) ──────────────
+
+export interface SetupTimeDatum {
+	engine: string
+	/**
+	 * Representative index-build duration in hours (0 for prebuilt SQLite files).
+	 */
+	hours: number
+	/**
+	 * Final human-readable duration label shown once the bar finishes.
+	 */
+	label: string
+	note?: string
+	isMailwoman?: boolean
+}
+
+export interface SetupTimeRaceChartProps {
+	title: string
+	subtitle?: string
+	data: readonly SetupTimeDatum[]
+}
+
+const RACE_DURATION_MS = 5200
+
+/**
+ * Horizontal slow-motion benchmark chart modeled on esbuild's homepage.
+ *
+ * Advances all engines on one shared simulated clock so Mailwoman finishes immediately.
+ * Multi-day planet imports continue crawling across the track.
+ */
+export function SetupTimeRaceChart({ title, subtitle, data }: SetupTimeRaceChartProps): ReactNode {
+	const containerRef = useRef<HTMLElement>(null)
+	const maxHours = Math.max(1, ...data.map((row) => row.hours))
+
+	const prefersReducedMotion =
+		typeof globalThis.matchMedia === "function" && globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches
+
+	const [simHours, setSimHours] = useState(() => (prefersReducedMotion ? maxHours : 0))
+	const [runCount, setRunCount] = useState(0)
+	const [hasStarted, setHasStarted] = useState(prefersReducedMotion)
+	const [finished, setFinished] = useState(prefersReducedMotion)
+
+	useEffect(() => {
+		if (prefersReducedMotion) return
+
+		const el = containerRef.current
+
+		if (!el || typeof IntersectionObserver === "undefined") {
+			const id = globalThis.requestAnimationFrame(() => setHasStarted(true))
+
+			return () => globalThis.cancelAnimationFrame(id)
+		}
+
+		const observer = new IntersectionObserver(
+			(entries) => {
+				if (entries[0]?.isIntersecting) {
+					setHasStarted(true)
+					observer.disconnect()
+				}
+			},
+			{ threshold: 0.2 }
+		)
+
+		observer.observe(el)
+
+		return () => observer.disconnect()
+	}, [prefersReducedMotion])
+
+	useEffect(() => {
+		if (!hasStarted || prefersReducedMotion) return
+
+		let frameID = 0
+		let startedAt: number | null = null
+
+		const tick = (now: number) => {
+			startedAt ??= now
+			const progress = Math.min(1, (now - startedAt) / RACE_DURATION_MS)
+			setSimHours(progress * maxHours)
+
+			if (progress < 1) {
+				frameID = globalThis.requestAnimationFrame(tick)
+			} else {
+				setFinished(true)
+			}
+		}
+
+		frameID = globalThis.requestAnimationFrame(tick)
+
+		return () => {
+			if (frameID) {
+				globalThis.cancelAnimationFrame(frameID)
+			}
+		}
+	}, [hasStarted, maxHours, prefersReducedMotion, runCount])
+
+	const handleReplay = useCallback(() => {
+		if (prefersReducedMotion) return
+
+		setHasStarted(true)
+		setFinished(false)
+		setSimHours(0)
+		setRunCount((count) => count + 1)
+	}, [prefersReducedMotion])
+
+	const formatLiveHours = (row: SetupTimeDatum): string => {
+		if (!hasStarted) return row.label
+
+		if (row.hours <= 0 || simHours >= row.hours) return row.label
+
+		const current = Math.min(row.hours, simHours)
+
+		return current < 1 ? `${Math.round(current * 60)} min…` : `${current.toFixed(1)} hrs…`
+	}
+
+	return (
+		<figure ref={containerRef} className={styles.chartFigure}>
+			<figcaption className={styles.raceCaptionRow}>
+				<div>
+					<strong className={styles.chartTitle}>{title}</strong>
+					{subtitle != null && <p className={styles.chartSubtitle}>{subtitle}</p>}
+				</div>
+				<button type="button" className={styles.raceReplayButton} onClick={handleReplay}>
+					{finished ? "Replay" : "Restart"}
+				</button>
+			</figcaption>
+			<div className={styles.raceList} role="list" aria-label={title}>
+				{data.map((row) => {
+					const activeHours = hasStarted ? Math.min(row.hours, simHours) : row.hours
+					const pct = row.hours <= 0 ? 1.5 : Math.max(1.5, (activeHours / maxHours) * 100)
+					const done = !hasStarted || row.hours <= 0 || simHours >= row.hours
+
+					const color = engineBarColor({
+						engine: row.engine,
+						value: row.hours,
+						label: row.label,
+						isMailwoman: row.isMailwoman,
+					})
+
+					return (
+						<div
+							key={row.engine}
+							role="listitem"
+							className={clsx(styles.raceRow, row.isMailwoman && styles.raceRowOurs)}
+						>
+							<div className={styles.raceEngineCol}>
+								<span className={styles.raceEngineName}>{row.engine}</span>
+								{row.note ? <span className={styles.raceEngineNote}>{row.note}</span> : null}
+							</div>
+							<div className={styles.raceTrackCol}>
+								<div className={styles.raceTrack} aria-hidden="true">
+									<div
+										className={clsx(styles.raceBar, done && styles.raceBarDone)}
+										style={{ width: `${pct}%`, backgroundColor: color }}
+									/>
+								</div>
+								<span className={clsx(styles.raceValue, done && row.isMailwoman && styles.raceValueReady)}>
+									{formatLiveHours(row)}
+								</span>
+							</div>
 						</div>
-					))}
-				</dl>
-			)}
+					)
+				})}
+			</div>
+			<div className={styles.raceScale} aria-hidden="true">
+				<span>0h</span>
+				<span>{Math.round(maxHours * 0.25)}h</span>
+				<span>{Math.round(maxHours * 0.5)}h</span>
+				<span>{Math.round(maxHours * 0.75)}h</span>
+				<span>{Math.round(maxHours)}h</span>
+			</div>
 		</figure>
 	)
 }

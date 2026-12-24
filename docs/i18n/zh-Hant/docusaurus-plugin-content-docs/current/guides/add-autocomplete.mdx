@@ -133,7 +133,7 @@ console.log(`HTTP requests: ${requests} of 7 input events`)
 HTTP requests: 4 of 7 input events
 ```
 
-七個輸入事件中只有四個發出 HTTP 請求：`san`、`san f`、`san fr` 與 `san franc`。前兩個事件未達本範例的三字元門檻，而 `san ` 修剪空白後與已查詢過的 `san` 相同。伺服器端同樣會檢查過短的查詢，因此直接發送請求也會適用與用戶端相同的長度規則。`dedupeByName: true` 會針對每個顯示名稱僅保留一筆結果，這會讓 `san franc` 的第二筆建議與 CLI 預設值不同；[功能頁面](/product/capabilities#place-name-autocomplete)上的 CLI 範例則保持關閉去重。
+七個輸入事件中只有四個發出 HTTP 請求：`san`、`san f`、`san fr` 與 `san franc`。前兩個事件未達本範例的三字元門檻，而 `san ` 修剪空白後與已查詢過的 `san` 相同。伺服器端同樣會檢查過短的查詢，因此直接發送請求也會適用與用戶端相同的長度規則。`dedupeByName: true` 會針對每個顯示名稱僅保留一筆結果，這會讓 `san franc` 的第二筆建議與 CLI 預設值不同；[功能頁面](/guides/maplibre-geocoder)上的 CLI 範例則保持關閉去重。
 
 用戶端檢查完畢後，端點仍會持續運行，完成後按 Ctrl+C 即可停止。在實際應用程式中，可套用相同的空白修剪、長度門檻與未變更查詢檢查，將搜尋欄的目前輸入送至 `/suggest`。若由瀏覽器頁面呼叫，請從應用程式的同一來源（origin）提供此端點，將回傳的 `entries` 呈現為可選地名建議，並保留各自的 `wofID` 作為地點識別碼。本範例僅量測一組固定打字序列的請求次數；選擇防抖（debounce）延遲前，請先在您的主機與實際輸入分佈下量測回應延遲。
 

@@ -6,7 +6,6 @@ verified-with: mailwoman v12.6.0 (@mailwoman/dossier, @mailwoman/bdc, @mailwoman
 ---
 
 import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
-import { NodeRequirement } from "#partials/runtime"
 
 # Plan fiber MDU builds with premise dossiers and regulatory data
 
@@ -20,12 +19,6 @@ This workflow combines Mailwoman's address parser, typed placement metadata, reg
 | ------------------------------ | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Public on npm**              | `mailwoman`, `@mailwoman/core`, `@mailwoman/dossier`, `@mailwoman/bdc`, `@mailwoman/geocoder-service` | Global address parsing, typed entrance/rooftop placement, point-in-time auditable dossiers, US FCC Broadband Data Collection (BDC) readers, and code-only OS Data Hub delegation. |
 | **Commercial enterprise pack** | `@mailwoman/ofcom`, `@mailwoman/bduk`, `@mailwoman/opportunity-map`, `@mailwoman/route-scenarios`     | UK Ofcom Connected Nations and BDUK UPRN readers, building/district/route opportunity GeoJSON, and shared-trench NPV cash-flow modeling.                                          |
-
-## Prerequisites
-
-- <NodeRequirement />.
-- An initialized data root with `candidate` installed (see [Install, check, roll back and prune local data](./operate-data.mdx)).
-- Optional regional regulatory datasets you hold locally (FCC BDC SQLite layers for US markets, and Ofcom, BDUK, NSUL, and Environment Agency Flood layers for UK markets).
 
 ## Architecture: from messy site list to build economics
 
@@ -57,12 +50,12 @@ When a detailed address-point layer answers, `GeocodeResult` returns typed coord
 
 Each regulatory reader matches its publisher's exact geographic grain instead of inventing precision or collapsing missing filings into zeros:
 
-| Layer                  | Jurisdiction & source                | Key planning guarantee                                                                                                                                                                                                                              |
-| ---------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`@mailwoman/bdc`**   | US FCC Broadband Data Collection     | Reads cable (`40`) and FTTP (`50`) filings per 15-digit census block and pairs `nearestInfrastructure` telecom POI hits with H3 coverage cells. Keeps CostQuest `location_id` as an opaque join key without ingesting restricted Fabric geometries. |
-| **`@mailwoman/ofcom`** | UK Ofcom Connected Nations           | Enforces output-area vs postcode granularity so callers can't misread postcode percentages as premise-level counts.                                                                                                                                 |
-| **`@mailwoman/bduk`**  | UK BDUK UPRN-level OMR release       | Preserves `null` (unknown) separately from `false` (unserved) and flags duplicate UPRNs or row-count mismatches before ingestion.                                                                                                                   |
-| **`@mailwoman/flood`** | England Environment Agency Flood Map | Reads sealed `flood.db` with recorded vintage dates and reports Flood Zone 1 explicitly as a designated zero.                                                                                                                                       |
+| Layer                  | Jurisdiction & source                | Key planning guarantee                                                                                                                                                                                                                          |
+| ---------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`@mailwoman/bdc`**   | US FCC Broadband Data Collection     | Reads cable (40) and FTTP (50) filings per 15-digit census block and pairs `nearestInfrastructure` telecom POI hits with H3 coverage cells. Keeps CostQuest `location_id` as an opaque join key without ingesting restricted Fabric geometries. |
+| **`@mailwoman/ofcom`** | UK Ofcom Connected Nations           | Enforces output-area vs postcode granularity so callers can't misread postcode percentages as premise-level counts.                                                                                                                             |
+| **`@mailwoman/bduk`**  | UK BDUK UPRN-level OMR release       | Preserves `null` (unknown) separately from `false` (unserved) and flags duplicate UPRNs or row-count mismatches before ingestion.                                                                                                               |
+| **`@mailwoman/flood`** | England Environment Agency Flood Map | Reads sealed `flood.db` with recorded vintage dates and reports Flood Zone 1 explicitly as a designated zero.                                                                                                                                   |
 
 ## 3. Build point-in-time premise dossiers (`@mailwoman/dossier`)
 
@@ -108,10 +101,10 @@ for (const district of districts.features) {
 
 Separate source records surface planning risks that flat spreadsheets hide:
 
-- **Unresolved unit totals stop bad capex math (London — `130-154, 154a Pentonville Road`, `N1 9JE`):** GLA's London Development Database records `119` planned units while the Stage 2 referral records `118`. The dossier marks the building `unknown_unit_count`, district totals report `1` unresolved building instead of guessing, and route-scenario modeling refuses to proceed until a planner resolves the discrepancy.
-- **Postcode averages hide UPRN-level White gaps (London — `112-132 Cricklewood Lane`, `NW2 2DP`):** Ofcom reports `100%` gigabit availability on `NW2 2DL`, while BDUK's May 2026 UPRN release lists `5` of `77` UPRNs within `50 m` as `Gigabit White`. The dossier surfaces both claims side by side with their source dates.
-- **Historical BDC snapshots explain serviceability gaps (Brooklyn — `11 Ocean Parkway`, `11218`):** An `asOf` date of `2023-06-30` shows `0` FTTP records in the building's census block alongside `70` records in the surrounding tract, separating installation and route hypotheses. A later `asOf` date of `2026-10-05` brings in the `2025-12-31` FTTP filing (`6` records) and resolves the exception.
-- **Shared-trench economics quantify incremental build value:** In a two-building example sharing a `400 m` underground trench (`24` + `16` completed units), standalone capex totals `$13,000` and `$14,000` separately, while shared-route modeling charges the `$11,000` common trench once for `$16,000` combined (`$3,000` incremental cost to add the second building).
+- **Unresolved unit totals stop bad capex math (London — `130-154, 154a Pentonville Road`, `N1 9JE`):** GLA's London Development Database records 119 planned units while the Stage 2 referral records 118. The dossier marks the building `unknown_unit_count`, district totals report 1 unresolved building instead of guessing, and route-scenario modeling refuses to proceed until a planner resolves the discrepancy.
+- **Postcode averages hide UPRN-level White gaps (London — `112-132 Cricklewood Lane`, `NW2 2DP`):** Ofcom reports 100% gigabit availability on `NW2 2DL`, while BDUK's May 2026 UPRN release lists 5 of 77 UPRNs within 50 m as `Gigabit White`. The dossier surfaces both claims side by side with their source dates.
+- **Historical BDC snapshots explain serviceability gaps (Brooklyn — `11 Ocean Parkway`, 11218):** An `asOf` date of `2023-06-30` shows 0 FTTP records in the building's census block alongside 70 records in the surrounding tract, separating installation and route hypotheses. A later `asOf` date of `2026-10-05` brings in the `2025-12-31` FTTP filing (6 records) and resolves the exception.
+- **Shared-trench economics quantify incremental build value:** In a two-building example sharing a 400 m underground trench (24 + 16 completed units), standalone capex totals $13,000 and $14,000 separately, while shared-route modeling charges the $11,000 common trench once for $16,000 combined ($3,000 incremental cost to add the second building).
 
 ## Keep restricted licensed data isolated
 

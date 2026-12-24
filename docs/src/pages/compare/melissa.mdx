@@ -20,12 +20,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	category="hosted"
 	competitorName="Melissa"
 	title="Melissa Address Verification alternative"
-	subtitle="Melissa provides USPS CASS/DPV/NCOA postal verification, Global Address Verification, and legacy on-premise enterprise libraries by custom quote. Teams choose Mailwoman for a 21.8 MiB browser and Worker int8 neural parser, sub-1 GB read-only SQLite layers, ODbL-free defaults, and published flat licensing."
-	actions={[
-		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
-		{ label: "Compare capabilities ↓", to: "#compare", variant: "secondary" },
-		{ label: "Start free under AGPL", to: "/start", variant: "secondary" },
-	]}
+	subtitle="Melissa provides USPS CASS/DPV/NCOA postal verification, Global Address Verification, and legacy on-premise enterprise libraries by custom quote. Teams choose Mailwoman for a 22 MB browser and Worker int8 neural parser, sub-1 GB read-only SQLite layers, ODbL-free defaults, and published flat licensing."
 	stats={[
 		{
 			label: "Self-hosted licensing",
@@ -43,7 +38,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 			label: "Browser & edge parsing",
 			competitorLabel: "Melissa",
 			competitorValue: "Cloud API / on-prem bins",
-			mailwomanValue: "21.8 MiB WASM",
+			mailwomanValue: "22 MB WASM",
 		},
 		{
 			label: "Developer packaging",
@@ -71,7 +66,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	]}
 	mailwomanPoints={[
 		"You want self-hosted address parsing and geocoding with published flat pricing ($250/month for qualifying teams, Enterprise agreements above, or AGPL) rather than quote-only data packs.",
-		"You need a 21.8 MiB int8 neural parser that runs in browser WebAssembly, 128 MiB Cloudflare Workers, and Node.js after a single `npm install mailwoman`.",
+		"You need a 22 MB int8 neural parser that runs in browser WebAssembly, 128 MB Cloudflare Workers, and Node.js after a single `npm install mailwoman`.",
 		"You want explicit `FIX`, `CONFIRM`, and `ABSTAIN` actions, 90.50% non-address abstention, and ODbL-free default layers (`allowOSMStandardization: false`).",
 		"You want to mount immutable SQLite layers across 26 open national address registers plus private BYOD tables with zero vendor lock-in.",
 	]}
@@ -95,9 +90,9 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 						tone: "neutral",
 					},
 					mailwoman: {
-						value: "✓ npm + 21.8 MiB WASM + sub-1 GB SQLite",
+						value: "✓ npm + 22 MB WASM + sub-1 GB SQLite",
 						detail:
-							"Installs via npm, runs neural parsing in browsers and 128 MiB Cloudflare Workers, and serves full-planet SQLite in under 1 GB RAM.",
+							"Installs via npm, runs neural parsing in browsers and 128 MB Cloudflare Workers, and serves full-planet SQLite in under 1 GB RAM.",
 						tone: "positive",
 					},
 				},
@@ -194,7 +189,7 @@ Melissa prices global and on-premise deployments by custom enterprise quote rath
 	]}
 	competitorOutcome="Cloud API credit or quoted on-prem pack"
 	competitorMeta="Requires either an external cloud validation request or provisioning licensed native on-premise binaries and commercial country data packs."
-	mailwomanOutcome="Parsed in 21.8 MiB WASM · Geocoded locally"
+	mailwomanOutcome="Parsed in 22 MB WASM · Geocoded locally"
 	mailwomanMeta="Extracts the leading apartment unit offline in browser WebAssembly or Node.js, resolves locally against the US National Address Database, and stores coordinates permanently."
 />
 
@@ -204,7 +199,7 @@ Melissa prices global and on-premise deployments by custom enterprise quote rath
 	reasons={[
 		{
 			title: "Self-host on day one without sales cycles or native C++ installers",
-			body: "Run `npm install mailwoman` to parse global addresses immediately in Node.js, browser WebAssembly, or 128 MiB Cloudflare Workers, then mount prebuilt read-only SQLite layers in under 1 GB RAM.",
+			body: "Run `npm install mailwoman` to parse global addresses immediately in Node.js, browser WebAssembly, or 128 MB Cloudflare Workers, then mount prebuilt read-only SQLite layers in under 1 GB RAM.",
 		},
 		{
 			title: "Published flat licensing instead of per-pack quotes",
@@ -225,10 +220,5 @@ Review [Melissa data coverage by country](https://docs.melissa.com/other/data-co
 
 <CompareCTA
 	heading="Run modern self-hosted parsing and geocoding at flat cost"
-	lead="Deploy a 21.8 MiB neural parser and sub-1 GB SQLite geocoder in browsers, Workers, or private VPCs with transparent licensing."
-	links={[
-		{ label: "All address validation APIs compared", to: "/compare/address-validation-apis" },
-		{ label: "Precisely Geo Addressing alternative", to: "/compare/precisely" },
-		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
-	]}
+	lead="Deploy a 22 MB neural parser and sub-1 GB SQLite geocoder in browsers, Workers, or private VPCs with transparent licensing."
 />

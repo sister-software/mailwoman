@@ -9,7 +9,7 @@ verified-with: "mailwoman-parse v0.1.0 and github.com/mailwoman/pg_mailwoman v0.
 
 Parse postal addresses inside PostgreSQL 14–18 without a Node.js dependency, and enrich PostGIS tables with permanent WGS84 point geometries through a queue-backed worker as a global complement to `postgis_tiger_geocoder`.
 
-The [`pg_mailwoman`](https://github.com/mailwoman/pg_mailwoman) repository builds a native PostgreSQL extension with `pgrx` `0.19+` over `mailwoman-parse`. Neural parsing runs synchronously inside PostgreSQL backends, while global forward geocoding runs asynchronously through a companion queue (`companion/schema.sql` and `companion/worker.mjs`) against `mailwoman serve`, keeping large read-only spatial databases out of PostgreSQL backend memory.
+The [`pg_mailwoman`](https://github.com/mailwoman/pg_mailwoman) repository builds a native PostgreSQL extension with `pgrx` 0.19+ over `mailwoman-parse`. Neural parsing runs synchronously inside PostgreSQL backends, while global forward geocoding runs asynchronously through a companion queue (`companion/schema.sql` and `companion/worker.mjs`) against `mailwoman serve`, keeping large read-only spatial databases out of PostgreSQL backend memory.
 
 ## Prerequisites
 

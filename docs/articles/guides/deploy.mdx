@@ -41,9 +41,9 @@ npx mailwoman data pull us --only dc --data-root ./mailwoman-data
 podman pull ghcr.io/sister-software/mailwoman:{{release.version}}
 ```
 
-The default image (`:{{release.version}}` / `:latest`) runs on `node:24-slim` as the unprivileged `node` user (UID `1000`), reads its data from `/data`, and serves both the Mailwoman HTTP endpoints and OGC API routes on port 9895.
+The default image (`:{{release.version}}` / `:latest`) runs on `node:24-slim` as the unprivileged `node` user (UID 1000), reads its data from `/data`, and serves both the Mailwoman HTTP endpoints and OGC API routes on port 9895.
 
-For environments that disallow shells or package managers in runtime containers, pull the opt-in distroless tag (`:{{release.version}}-distroless` / `:distroless`). The distroless image runs as UID `65532` with `/nodejs/bin/node` as its entrypoint, so drop-in command overrides omit the leading `node` and mounted data directories must be readable by UID `65532`.
+For environments that disallow shells or package managers in runtime containers, pull the opt-in distroless tag (`:{{release.version}}-distroless` / `:distroless`). The distroless image runs as UID 65532 with `/nodejs/bin/node` as its entrypoint, so drop-in command overrides omit the leading `node` and mounted data directories must be readable by UID 65532.
 
 ## 3. Run the container with read-only data
 

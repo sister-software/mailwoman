@@ -105,7 +105,7 @@ export const spec = {
 		hrt: { type: "string", description: "Path to hrt binary" },
 		"ceiling-out": {
 			type: "string",
-			default: resolvePath(dataRootPath("coverage", "coverage-ceiling-v8.pmtiles")),
+			default: resolvePath(dataRootPath("coverage", "coverage-ceiling-v9.pmtiles")),
 			description: "Output ceiling PMTiles (z0-9 admin + GHSL settlements)",
 		},
 		out: {

@@ -5,18 +5,11 @@ role: guide
 verified-with: "create-mailwoman v13.0.0, checked 2026-12-18"
 ---
 
-import { NodeRequirement } from "#partials/runtime"
-
 # Scaffold a project with `create-mailwoman`
 
 Generate a working Mailwoman starter repository in one command instead of wiring packages, TypeScript configuration, Vite worker bundles, or Docker Compose files by hand.
 
 `create-mailwoman` publishes on npm alongside `mailwoman` (`13.0.0`) and ships five templates covering browser parsing, self-hosted containers, compatible drop-in proxies, batch deduplication, and private address layers.
-
-## Prerequisites
-
-- <NodeRequirement /> and `npm` (or `yarn` / `pnpm`).
-- Docker or Podman if you choose the `api-docker` template.
 
 ## 1. Run the interactive scaffolder
 
@@ -53,8 +46,8 @@ Pass `--with-os` with `byod-address-layer` when you also want Ordnance Survey Da
 
 If your application is written in Python or Rust instead of TypeScript or JavaScript, use the dedicated language starter templates instead of `create-mailwoman`:
 
-- **Python (`uv` + Copier):** `uvx copier copy gh:mailwoman/python-starter my-app` (see [Use the Python and Rust HTTP clients](./use-python-and-rust-clients.mdx)).
-- **Rust (`cargo-generate`):** `cargo generate gh:mailwoman/rust-starter` (see [Use the Python and Rust HTTP clients](./use-python-and-rust-clients.mdx)).
+- **Python (`uv` + Copier):** `uvx copier copy gh:mailwoman/python-starter my-app` (see [Use the Python client](./use-python-client.mdx)).
+- **Rust (`cargo-generate`):** `cargo generate gh:mailwoman/rust-starter` (see [Use the Rust client](./use-rust-client.mdx)).
 
 ## License terms
 
@@ -62,8 +55,8 @@ If your application is written in Python or Rust instead of TypeScript or JavaSc
 
 ## Related
 
-- [Parse in the browser](./parse-in-browser.mdx) for details on `@mailwoman/browser-runtime` used by `checkout-browser`.
+- [Parse in the browser](./parse-in-browser.mdx) for details on the Mailwoman browser runtime used by `checkout-browser`.
 - [Deploy the server in a container](./deploy.mdx) for production container flags used by `api-docker`.
-- [Match and deduplicate address records](./match-records.mdx) for tuning `@mailwoman/match` used by `warehouse-dedupe`.
+- [Match and deduplicate address records](./match-records.mdx) for tuning the Mailwoman record-matching package used by `warehouse-dedupe`.
 - [Build private address layers and integrate Ordnance Survey APIs](./bring-your-own-address-data.mdx) for `byod-address-layer`.
-- [Use the Python and Rust HTTP clients](./use-python-and-rust-clients.mdx) for Python and Rust starters.
+- [Use the Python client](./use-python-client.mdx) and [Use the Rust client](./use-rust-client.mdx) for Python and Rust starters.

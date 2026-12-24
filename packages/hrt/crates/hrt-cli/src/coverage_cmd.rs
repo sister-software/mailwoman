@@ -10,8 +10,8 @@
 //! `admin-global-priority-importance-*.db`, and Natural Earth `admin_0` / `admin_1` polygons.
 //!
 //! Uses one unified precision-tier coverage ruler across every zoom band:
-//! - `z = 0..3`: Natural Earth `admin_0` country polygons scored by salience-weighted mean coverage.
-//! - `z = 4..8`: Natural Earth `admin_1` state/province polygons (plus `admin_0` fallbacks for territories without
+//! - `z = 0`: Natural Earth `admin_0` country polygons scored by salience-weighted mean coverage.
+//! - `z = 1..8`: Natural Earth `admin_1` state/province polygons (plus `admin_0` fallbacks for territories without
 //!   `admin_1` subdivisions) scored by salience-weighted mean coverage, overlapping `z = 8` for smooth crossfade.
 //! - `z = 8..9`: H3 `res 7` (`~1.2 km`) occupied cells (`coverage_fine`) + disjoint `GHS_SMOD >= 12` uncovered/postcode
 //!   settlement cells (`coverage_ceiling`, overzoomed above `z = 9`).
@@ -1058,10 +1058,11 @@ fn hex_zooms() -> [ZoomSettings; MAX_ZOOM as usize + 1] {
 }
 
 fn admin_zooms() -> [ZoomSettings; MAX_ZOOM as usize + 1] {
+	// Zero pixel tolerance quantizes shared Natural Earth edges onto the same MVT grid without inter-state slivers.
 	[ZoomSettings {
 		buffer_pixels: 4.0,
 		min_pixel_size: 0.0,
-		pixel_tolerance: 0.5,
+		pixel_tolerance: 0.0,
 		label_grid_pixel_size: 0.0,
 		label_grid_limit: 0,
 	}; MAX_ZOOM as usize + 1]
@@ -1568,20 +1569,20 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 				acc,
 				"country",
 				0,
-				3.min(opts.max_zoom),
+				0,
 				opts.optimistic_gamma,
 				azooms,
 			) {
 				admin0_emitted.push(em);
 			}
 		}
-		if opts.max_zoom >= 4 {
+		if opts.max_zoom >= 1 {
 			for (poly, acc) in admin1_polys.iter().zip(acc1.iter()) {
 				if let Some(em) = make_admin_emitted(
 					poly,
 					acc,
 					"region",
-					4,
+					1,
 					8.min(opts.max_zoom),
 					opts.optimistic_gamma,
 					azooms,
@@ -1591,7 +1592,7 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 			}
 		}
 		eprintln!(
-			"scored {} country (z0-3) and {} region (z4-8) polygons across {} domain cells in {:.2?}",
+			"scored {} country (z0) and {} region (z1-8) polygons across {} domain cells in {:.2?}",
 			admin0_emitted.len(),
 			admin1_emitted.len(),
 			domain_keys_vec.len(),
@@ -2327,7 +2328,7 @@ mod tests {
 		assert!(meta.contains("\"smod\":\"Number\""));
 
 		// Verify split v8 ceiling + fine archives.
-		let ceiling_path = dir.path().join("coverage-ceiling-v8.pmtiles");
+		let ceiling_path = dir.path().join("coverage-ceiling-v9.pmtiles");
 		let fine_path = dir.path().join("coverage-fine-v8.pmtiles");
 		let split_opts = CoverageOptions {
 			output: fine_path.clone(),

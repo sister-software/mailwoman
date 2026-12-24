@@ -16,6 +16,20 @@
 	margin-inline: auto;
 }
 
+/* Keep doc prose constrained to the reading measure while allowing tables to span the full article column. */
+.theme-doc-markdown {
+	max-width: none;
+}
+
+.theme-doc-markdown > :is(p, ul, ol, dl, blockquote, h1, h2, h3, h4, h5, h6, hr, .theme-admonition, details) {
+	max-inline-size: var(--ss-layout-measure);
+}
+
+.theme-doc-markdown > table {
+	width: 100%;
+	display: table;
+}
+
 .mw-comparison-overview main article {
 	max-inline-size: var(--ss-layout-page-max);
 	margin-inline: auto;
@@ -58,6 +72,9 @@
 		);
 		-webkit-backdrop-filter: blur(var(--mw-glass-blur)) saturate(110%);
 		backdrop-filter: blur(var(--mw-glass-blur)) saturate(110%);
+		transform: translateZ(0);
+		backface-visibility: hidden;
+		will-change: transform, backdrop-filter;
 	}
 }
 

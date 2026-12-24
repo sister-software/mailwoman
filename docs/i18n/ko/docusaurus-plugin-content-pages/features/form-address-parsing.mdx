@@ -55,8 +55,8 @@ console.log(result.components)
 
 ## 택배 추가 요금을 유발하는 엣지 케이스 차단 \{#catch-the-edge-cases-that-generate-carrier-surcharges\}
 
-- **사서함 및 무인 택배함:** 결제가 끝나기 전에 물리적 주소가 아닌 입력을 UPS나 FedEx 지상 배송 경로에서 분리하세요([사서함 처리 가이드](/guides/handle-po-boxes)).
-- **교차로 및 랜드마크:** 도로 교차점과 공공 랜드마크를 실제 배송 가능한 건물 번호와 구분하세요([교차로 처리 가이드](/guides/handle-intersections), [랜드마크 질의 처리 가이드](/guides/handle-landmark-queries)).
+- **사서함 및 무인 택배함:** 결제가 끝나기 전에 물리적 주소가 아닌 입력을 UPS나 FedEx 지상 배송 경로에서 분리하세요([사서함 처리 가이드](/guides/validate-records)).
+- **교차로 및 랜드마크:** 도로 교차점과 공공 랜드마크를 실제 배송 가능한 건물 번호와 구분하세요([교차로 처리 가이드](/reference/schema), [랜드마크 질의 처리 가이드](/reference/schema)).
 - **국가별 우편번호 검사:** 파싱된 필드를 국가별 우편번호 검증과 결합해 제출 전에 잘못 입력된 우편번호를 차단하세요([주소 입력 검증](/features/address-validation), [이커머스 결제](/features/ecommerce-checkout)).
 
 <FeatureCTA

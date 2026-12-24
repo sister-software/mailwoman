@@ -20,11 +20,6 @@ import {
 	competitorName="OneMap"
 	title="OneMap (Singapore) alternative"
 	subtitle="OneMap is Singapore's free official map and geocoding service operated by the Singapore Land Authority (SLA), offering authoritative HDB block, building, and six-digit postcode ground truth. Teams pair or switch to Mailwoman when they serve users outside Singapore, exceed OneMap's 250 calls/minute cap, want zero three-day token rotation, or need offline browser/Node parsing."
-	actions={[
-		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
-		{ label: "Compare capabilities ↓", to: "#compare", variant: "secondary" },
-		{ label: "Start free under AGPL", to: "/start", variant: "secondary" },
-	]}
 	stats={[
 		{
 			label: "Country coverage",
@@ -215,9 +210,4 @@ Review the [OneMap API documentation](https://www.onemap.gov.sg/apidocs/) and [O
 <CompareCTA
 	heading="Combine global local parsing with regional precision"
 	lead="Parse Singapore and international addresses offline in Node.js or browser WebAssembly with zero token rotation and no per-minute API ceilings."
-	links={[
-		{ label: "GrabMaps vs Mailwoman", to: "/compare/grabmaps" },
-		{ label: "Google Maps vs Mailwoman (APAC coverage)", to: "/compare/google-geocoding-api#apac-coverage" },
-		{ label: "Install Mailwoman locally", to: "/start" },
-	]}
 />

@@ -4,8 +4,8 @@
 /**
  * Annotated address ribbon for the homepage hero demo.
  *
- * Types the address as natural inline text, then runs a FLIP transform so each parsed span glides
- * into position to make room for its confidence underline, vertical leader tick, and tag label.
+ * Displays the raw address as natural inline text, then runs a FLIP transform so each parsed span
+ * glides into position to make room for its confidence underline, vertical leader tick, and tag label.
  */
 
 import { translate } from "@docusaurus/Translate"
@@ -13,7 +13,7 @@ import { confidenceTier } from "@mailwoman/react/common/confidence-tiers"
 import clsx from "clsx"
 import { Fragment, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } from "react"
 
-import { buildRibbonSegments, type HeroDemoPhase, type HeroRibbonSegment } from "./sequence.ts"
+import { buildRibbonSegments, type HeroDemoPhase } from "./sequence.ts"
 import type { TourStop } from "./tour.ts"
 
 import styles from "./HeroAddressRibbon.module.css"
@@ -27,7 +27,6 @@ export interface HeroAddressRibbonProps {
 	stop: TourStop
 	phase: HeroDemoPhase
 	placeIndex: number
-	typedCount: number
 	reducedMotion: boolean
 	classes: {
 		figure: string
@@ -36,51 +35,6 @@ export interface HeroAddressRibbonProps {
 		coords: string
 		address: string
 	}
-}
-
-interface SlicedSegment {
-	readonly segment: HeroRibbonSegment
-	readonly key: string
-	readonly visibleText: string
-	readonly hasCaret: boolean
-}
-
-function sliceSegmentsByCodepoints(
-	segments: readonly HeroRibbonSegment[],
-	typedCount: number,
-	showCaret: boolean
-): SlicedSegment[] {
-	let remaining = typedCount
-	const result: SlicedSegment[] = []
-
-	for (let index = 0; index < segments.length; index++) {
-		const segment = segments[index]!
-		const chars = Array.from(segment.text)
-		const take = Math.max(0, Math.min(chars.length, remaining))
-		const visibleText = chars.slice(0, take).join("")
-		remaining = Math.max(0, remaining - take)
-
-		const key = segment.kind === "span" ? `span-${segment.index}` : `gap-${index}`
-
-		result.push({
-			segment,
-			key,
-			visibleText,
-			hasCaret: false,
-		})
-	}
-
-	if (showCaret) {
-		for (let index = result.length - 1; index >= 0; index--) {
-			if (result[index]!.visibleText.length) {
-				result[index] = { ...result[index]!, hasCaret: true }
-
-				break
-			}
-		}
-	}
-
-	return result
 }
 
 function isSpanFocused(tag: string, phase: HeroDemoPhase, activePlaceTag: string | undefined): boolean {
@@ -99,14 +53,12 @@ export function HeroAddressRibbon({
 	stop,
 	phase,
 	placeIndex,
-	typedCount,
 	reducedMotion,
 	classes,
 }: HeroAddressRibbonProps): ReactNode {
 	const segments = useMemo(() => buildRibbonSegments(stop.query, stop.spans), [stop.query, stop.spans])
-	const showParsed = phase !== "country" && phase !== "typing"
+	const showParsed = phase !== "country"
 	const showResolved = phase === "resolved"
-	const showCaret = phase === "country" || phase === "typing"
 	const [longitude, latitude] = stop.coordinates
 
 	const itemRefs = useRef<Map<string, HTMLElement>>(new Map())
@@ -114,7 +66,7 @@ export function HeroAddressRibbon({
 	const prevShowParsedRef = useRef(showParsed)
 	const prevQueryRef = useRef(stop.query)
 
-	// Capture each span's inline position while typing, then run a FLIP glide when labels open room.
+	// Capture each span's inline position before parsing, then run a FLIP glide when labels open room.
 	useLayoutEffect(() => {
 		const queryChanged = prevQueryRef.current !== stop.query
 		const justParsed = !queryChanged && !prevShowParsedRef.current && showParsed
@@ -158,7 +110,7 @@ export function HeroAddressRibbon({
 				easing: FLIP_EASING,
 			})
 		}
-	}, [showParsed, stop.query, typedCount, reducedMotion])
+	}, [showParsed, stop.query, reducedMotion])
 
 	const setItemRef = (key: string) => (element: HTMLElement | null) => {
 		if (element) {
@@ -167,11 +119,6 @@ export function HeroAddressRibbon({
 			itemRefs.current.delete(key)
 		}
 	}
-
-	const sliced = useMemo(
-		() => sliceSegmentsByCodepoints(segments, typedCount, showCaret),
-		[segments, typedCount, showCaret]
-	)
 
 	const activePlace = placeIndex >= 0 ? stop.places[placeIndex] : undefined
 
@@ -192,8 +139,6 @@ export function HeroAddressRibbon({
 		{ count: stop.spans.length }
 	)
 
-	const anyTyped = typedCount > 0
-
 	return (
 		<figure
 			className={clsx(classes.figure, styles.demo)}
@@ -201,7 +146,62 @@ export function HeroAddressRibbon({
 			data-place-index={placeIndex}
 			data-landmark={stop.landmark}
 		>
-			<figcaption className={clsx(classes.landmark, styles.header)}>
+			<div
+				className={clsx(styles.frame, showParsed && styles.frameParsed)}
+				aria-live="off"
+				data-testid="hero-address-ribbon"
+			>
+				<div
+					className={clsx(classes.address, styles.track, showParsed ? styles.trackParsed : styles.trackRaw)}
+					lang={stop.lang}
+					dir="auto"
+					title={stop.query}
+				>
+					{segments.map((segment, index) => {
+						const key = segment.kind === "span" ? `span-${segment.index}` : `gap-${index}`
+
+						if (segment.kind === "gap") {
+							return (
+								<span key={key} ref={setItemRef(key)} className={showParsed ? styles.gap : styles.inlinePiece}>
+									{segment.text}
+								</span>
+							)
+						}
+
+						if (!showParsed) {
+							return (
+								<span key={key} ref={setItemRef(key)} className={styles.inlinePiece}>
+									{segment.text}
+								</span>
+							)
+						}
+
+						const tier = confidenceTier(segment.confidence)
+						const focused = isSpanFocused(segment.tag, phase, activePlace?.spanTag)
+
+						const style = reducedMotion
+							? undefined
+							: ({ "--hero-stagger": `${segment.index * STAGGER_STEP_MS}ms` } as CSSProperties)
+
+						return (
+							<span
+								key={key}
+								className={clsx(styles.segment, styles[`tier_${tier}`], focused && styles.segmentFocused)}
+								style={style}
+								title={`${segment.tag} · ${Math.round(segment.confidence * 100)}%`}
+							>
+								<span ref={setItemRef(key)} className={styles.segmentText}>
+									{segment.text}
+								</span>
+								<span className={styles.tick} aria-hidden="true" />
+								<span className={styles.tag}>{segment.tag}</span>
+							</span>
+						)
+					})}
+				</div>
+			</div>
+
+			<figcaption className={clsx(classes.landmark, styles.caption)}>
 				{showResolved ? (
 					<span className={styles.place}>
 						<span className={clsx(classes.landmarkName, styles.resolvedTitle)}>{stop.landmark}</span>
@@ -234,68 +234,6 @@ export function HeroAddressRibbon({
 					) : null}
 				</span>
 			</figcaption>
-
-			<div
-				className={clsx(styles.frame, showParsed && styles.frameParsed)}
-				aria-live="off"
-				data-testid="hero-address-ribbon"
-			>
-				<div
-					className={clsx(classes.address, styles.track, showParsed ? styles.trackParsed : styles.trackTyping)}
-					lang={stop.lang}
-					dir="auto"
-					title={stop.query}
-				>
-					{!showParsed && !anyTyped ? <span className={styles.caret} aria-hidden="true" /> : null}
-					{sliced.map((item) => {
-						if (!showParsed && !item.visibleText.length) return null
-
-						if (item.segment.kind === "gap") {
-							return (
-								<span
-									key={item.key}
-									ref={setItemRef(item.key)}
-									className={showParsed ? styles.gap : styles.inlinePiece}
-								>
-									{showParsed ? item.segment.text : item.visibleText}
-									{item.hasCaret ? <span className={styles.caret} aria-hidden="true" /> : null}
-								</span>
-							)
-						}
-
-						if (!showParsed) {
-							return (
-								<span key={item.key} ref={setItemRef(item.key)} className={styles.inlinePiece}>
-									{item.visibleText}
-									{item.hasCaret ? <span className={styles.caret} aria-hidden="true" /> : null}
-								</span>
-							)
-						}
-
-						const tier = confidenceTier(item.segment.confidence)
-						const focused = isSpanFocused(item.segment.tag, phase, activePlace?.spanTag)
-
-						const style = reducedMotion
-							? undefined
-							: ({ "--hero-stagger": `${item.segment.index * STAGGER_STEP_MS}ms` } as CSSProperties)
-
-						return (
-							<span
-								key={item.key}
-								className={clsx(styles.segment, styles[`tier_${tier}`], focused && styles.segmentFocused)}
-								style={style}
-								title={`${item.segment.tag} · ${Math.round(item.segment.confidence * 100)}%`}
-							>
-								<span ref={setItemRef(item.key)} className={styles.segmentText}>
-									{item.segment.text}
-								</span>
-								<span className={styles.tick} aria-hidden="true" />
-								<span className={styles.tag}>{item.segment.tag}</span>
-							</span>
-						)
-					})}
-				</div>
-			</div>
 		</figure>
 	)
 }

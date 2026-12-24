@@ -7,7 +7,6 @@ import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
 import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
 
 <FeatureHero
-	eyebrow="Duplicate address matching"
 	title="Deduplicate customer records without merging next-door neighbors"
 	lead="Merging two different apartments into one customer profile is a compliance nightmare — sending one tenant's invoice, policy, or medical statement to another. Leaving duplicates unmerged wastes marketing spend and breaks analytics. Mailwoman compares addresses by structured components so abbreviations match and different unit numbers never collide."
 	actions={[
@@ -19,21 +18,21 @@ import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
 
 ## Why Levenshtein and trigram matching fail on addresses
 
-String similarity treats every character equally. To a fuzzy string metric, `Apt 4A` and `Apt 4B` are 97% identical — so an aggressive threshold silently merges two different households. Meanwhile `350 5th Ave Ste 4B` and `350 Fifth Avenue #4B` differ by nine characters, so a strict threshold misses the obvious duplicate.
+String similarity treats every character equally. To a fuzzy string metric, <Address>Apt 4A</Address> and <Address>Apt 4B</Address> are 97% identical — so an aggressive threshold silently merges two different households. Meanwhile <Address>350 5th Ave Ste 4B</Address> and <Address>350 Fifth Avenue #4B</Address> differ by nine characters, so a strict threshold misses the obvious duplicate.
 
 Mailwoman parses both strings into typed fields (`house_number`, `street`, `unit`, `locality`, `postcode`) before scoring:
 
-| Record A                                    | Record B                                 | Component-aware outcome                                                                   |
-| ------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `350 5th Ave, Suite 4B, New York, NY 10118` | `350 Fifth Avenue #4B New York 10118`    | Matches across house number, normalized street, unit, city, and postcode.                 |
-| `350 5th Ave Apt 4A, New York, NY 10118`    | `350 5th Ave Apt 4B, New York, NY 10118` | Different `unit` values (`4A` vs `4B`) keep the two households strictly separate.         |
-| `1200 Main St (Billing), Austin TX 78701`   | `1200 Main St (Warehouse), Austin TX`    | Preserves the original source text and role annotations so accounting audits stay intact. |
+| Record A                                                     | Record B                                                  | Component-aware outcome                                                                                             |
+| ------------------------------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| <Address>350 5th Ave, Suite 4B, New York, NY 10118</Address> | <Address>350 Fifth Avenue #4B New York 10118</Address>    | Matches across house number, normalized street, unit, city, and postcode.                                           |
+| <Address>350 5th Ave Apt 4A, New York, NY 10118</Address>    | <Address>350 5th Ave Apt 4B, New York, NY 10118</Address> | Different `unit` values (<Address>4A</Address> vs <Address>4B</Address>) keep the two households strictly separate. |
+| <Address>1200 Main St (Billing), Austin TX 78701</Address>   | <Address>1200 Main St (Warehouse), Austin TX</Address>    | Preserves the original source text and role annotations so accounting audits stay intact.                           |
 
 ## Deduplicate millions of rows without quadratic runtimes or API bills
 
 A 5-million-row customer warehouse pushed through a metered enrichment API costs tens of thousands of dollars on every refresh and restricts storing the normalized keys permanently. Mailwoman runs inside your own warehouse or ETL job at zero per-row fee:
 
-1. **Normalize without destroying raw columns:** Clean casing, street abbreviations, and punctuation while preserving the original string and character offset map ([normalize input](/guides/normalize-input)).
+1. **Normalize without destroying raw columns:** Clean casing, street abbreviations, and punctuation while preserving the original string and character offset map.
 2. **Block before scoring:** Group candidate pairs by normalized postcode, street, or locality so millions of records resolve in minutes instead of quadratic comparisons.
 3. **Separate auto-merge from human review:** Calibrate distinct auto-merge and manual-review thresholds on your own labeled sample ([match records](/guides/match-records)).
 

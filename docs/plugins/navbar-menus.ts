@@ -62,7 +62,7 @@ export interface SidebarMenuOptions {
 	 */
 	descriptions?: Readonly<Record<string, string>>
 	footer?: { label: string; to: string }
-	featured?: { eyebrow?: string; title: string; body?: string; to: string; linkLabel?: string; image?: string }
+	featured?: { title: string; body?: string; to: string; linkLabel?: string; image?: string }
 }
 
 /**

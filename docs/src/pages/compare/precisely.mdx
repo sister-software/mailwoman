@@ -20,18 +20,13 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	category="hosted"
 	competitorName="Precisely"
 	title="Precisely Geo Addressing alternative"
-	subtitle="Precisely sets the enterprise standard for postal-authority certification (USPS CASS/DPV, SERP, AMAS, PAF), PreciselyID property enrichment, and Spectrum pipelines. Teams add or choose Mailwoman for a 21.8 MiB browser and Worker neural parser, explicit FIX/CONFIRM/ABSTAIN actions, ODbL-free default layers, and flat published licensing."
-	actions={[
-		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
-		{ label: "Review capabilities ↓", to: "#compare", variant: "secondary" },
-		{ label: "Start free under AGPL", to: "/start", variant: "secondary" },
-	]}
+	subtitle="Precisely sets the enterprise standard for postal-authority certification (USPS CASS/DPV, SERP, AMAS, PAF), PreciselyID property enrichment, and Spectrum pipelines. Teams add or choose Mailwoman for a 22 MB browser and Worker neural parser, explicit FIX/CONFIRM/ABSTAIN actions, ODbL-free default layers, and flat published licensing."
 	stats={[
 		{
 			label: "Parser footprint",
 			competitorLabel: "Precisely Spectrum / SDK",
 			competitorValue: "Server / JVM cluster",
-			mailwomanValue: "21.8 MiB WASM",
+			mailwomanValue: "22 MB WASM",
 		},
 		{
 			label: "Postal certifications",
@@ -46,7 +41,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 			mailwomanValue: "AGPL / $250/mo",
 		},
 		{
-			label: "Browser & 128 MiB Worker",
+			label: "Browser & 128 MB Worker",
 			competitorLabel: "Precisely",
 			competitorValue: "Remote API / server",
 			mailwomanValue: "Runs in-process",
@@ -70,7 +65,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 		"You already operate Precisely Spectrum Technology Platform or Geo Addressing SDK pipelines across Spark, Snowflake, or Databricks under an enterprise contract.",
 	]}
 	mailwomanPoints={[
-		"You need a 21.8 MiB int8 neural parser that runs directly in browser tabs, 128 MiB Cloudflare Workers, and Node.js services without a JVM or enterprise server footprint.",
+		"You need a 22 MB int8 neural parser that runs directly in browser tabs, 128 MB Cloudflare Workers, and Node.js services without a JVM or enterprise server footprint.",
 		"Your intake streams include messy storefronts, leading units, non-Latin scripts, or non-address notes that need calibrated GBDT ranking and explicit `FIX`, `CONFIRM`, or `ABSTAIN` actions.",
 		"Your legal team requires strict separation between permissive national registers and OpenStreetMap ODbL data (`allowOSMStandardization: false` by default).",
 		"You want published flat licensing ($250/month for qualifying teams, Enterprise agreements above, or AGPL) alongside native TypeScript, CLI, and MCP tooling.",
@@ -130,9 +125,9 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 						tone: "neutral",
 					},
 					mailwoman: {
-						value: "✓ 21.8 MiB int8 WASM kernel",
+						value: "✓ 22 MB int8 WASM kernel",
 						detail:
-							"Runs the `model.mwn1` neural parser inside browsers, 128 MiB Cloudflare Workers, and Node.js with 25.31 MiB fixed linear memory.",
+							"Runs the `model.mwn1` neural parser inside browsers, 128 MB Cloudflare Workers, and Node.js with 25.31 MB fixed linear memory.",
 						tone: "positive",
 					},
 				},
@@ -180,7 +175,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 					mailwoman: {
 						value: "✓ Published flat pricing · npm / CLI / MCP",
 						detail:
-							"Free under AGPL or $250/month ($2,400/year) for qualifying teams, Enterprise agreements above, with TypeScript SDK, CLI, and `@mailwoman/mcp`.",
+							"Free under AGPL or $250/month ($2,400/year) for qualifying teams, Enterprise agreements above, with TypeScript SDK, CLI, and the Mailwoman MCP server.",
 						tone: "positive",
 					},
 				},
@@ -210,7 +205,7 @@ Precisely Geo Addressing and Spectrum are priced through enterprise contracts ra
 	]}
 	competitorOutcome="Remote API or Spectrum cluster job"
 	competitorMeta="Evaluates against licensed postal reference packs on a Spectrum server or cloud endpoint and returns Precisely match and location codes."
-	mailwomanOutcome="Parsed in 21.8 MiB WASM · Action: CONFIRM"
+	mailwomanOutcome="Parsed in 22 MB WASM · Action: CONFIRM"
 	mailwomanMeta="Separates the venue and unverified unit locally in the browser or Worker, resolves the base building without inventing a unit match, and emits `CONFIRM` with full source provenance."
 />
 
@@ -220,7 +215,7 @@ Precisely Geo Addressing and Spectrum are priced through enterprise contracts ra
 	reasons={[
 		{
 			title: "Run at the browser and edge before touching an enterprise cluster",
-			body: "Mailwoman's 21.8 MiB int8 neural model runs in browser WebAssembly and 128 MiB Cloudflare Workers with zero server round-trips. Parse forms, split venues and units, and abstain on 90.50% of non-address text locally—either replacing a server call entirely or cleaning inputs before Spectrum.",
+			body: "Mailwoman's 22 MB int8 neural model runs in browser WebAssembly and 128 MB Cloudflare Workers with zero server round-trips. Parse forms, split venues and units, and abstain on 90.50% of non-address text locally—either replacing a server call entirely or cleaning inputs before Spectrum.",
 		},
 		{
 			title: "Explicit FIX, CONFIRM, and ABSTAIN calibration",
@@ -232,7 +227,7 @@ Precisely Geo Addressing and Spectrum are priced through enterprise contracts ra
 		},
 		{
 			title: "Transparent licensing and TypeScript-first ergonomics",
-			body: "Install with `npm install mailwoman`, run batch jobs from the CLI, or connect AI agents via `@mailwoman/mcp`. Qualifying teams license commercially at $250/month flat, and Enterprise agreements support larger organizations and OEM partnerships.",
+			body: "Install with `npm install mailwoman`, run batch jobs from the CLI, or connect AI agents via the Mailwoman MCP server. Qualifying teams license commercially at $250/month flat, and Enterprise agreements support larger organizations and OEM partnerships.",
 		},
 	]}
 />
@@ -242,9 +237,4 @@ Review [Precisely Geo Addressing](https://www.precisely.com/product/precisely-lo
 <CompareCTA
 	heading="Add local neural parsing and ODbL-free geocoding to your stack"
 	lead="Deploy Mailwoman in browsers, Cloudflare Workers, or private VPCs under AGPL, published flat commercial pricing, or an Enterprise agreement."
-	links={[
-		{ label: "Data sources and permissive mode", to: "/product/data-and-licensing" },
-		{ label: "Security & data sovereignty", to: "/features/security-and-sovereignty" },
-		{ label: "Address validation APIs overview", to: "/compare/address-validation-apis" },
-	]}
 />

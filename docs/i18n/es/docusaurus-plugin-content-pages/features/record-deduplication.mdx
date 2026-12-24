@@ -33,7 +33,7 @@ Mailwoman analiza ambas cadenas en campos tipados (`house_number`, `street`, `un
 
 Pasar un data warehouse de clientes de 5 millones de filas por una API de enriquecimiento medida por uso cuesta decenas de miles de dólares en cada actualización y restringe el almacenamiento permanente de las claves normalizadas. Mailwoman se ejecuta dentro de tu propio almacén de datos o trabajo ETL sin tarifa por fila:
 
-1. **Normaliza sin destruir las columnas originales:** Limpia mayúsculas, abreviaturas de vías y puntuación conservando la cadena original y el mapa de desplazamientos de caracteres ([normalizar entradas](/guides/normalize-input)).
+1. **Normaliza sin destruir las columnas originales:** Limpia mayúsculas, abreviaturas de vías y puntuación conservando la cadena original y el mapa de desplazamientos de caracteres ([normalizar entradas](/guides/validate-records)).
 2. **Bloquea antes de puntuar:** Agrupa los pares candidatos por código postal, calle o localidad normalizados para que millones de registros se resuelvan en minutos en lugar de mediante comparaciones cuadráticas.
 3. **Separa la fusión automática de la revisión humana:** Calibra umbrales distintos de fusión automática y revisión manual sobre tu propia muestra etiquetada ([emparejar registros](/guides/match-records)).
 

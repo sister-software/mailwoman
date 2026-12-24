@@ -6,19 +6,12 @@ verified-with: mailwoman v12.6.0 (@mailwoman/api, mailwoman license verify, and 
 ---
 
 import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
-import { NodeRequirement } from "#partials/runtime"
 
 # Deploy a sovereign in-country stack
 
 Run address parsing, forward and reverse geocoding, and license verification entirely inside one national boundary or air-gapped enclave with zero outbound network requests.
 
 Mailwoman ships model weights inside the container image or npm package, validates Ed25519 license keys offline against a compiled public-key register, and enforces `MAILWOMAN_DATA_POLICY` so restricted datasets are blocked before any download or layer load.
-
-## Prerequisites
-
-- <NodeRequirement /> or Docker / Podman on `linux/amd64`.
-- A pre-staged data directory transferred across your approved media boundary containing `candidate.db` and any country address or street databases.
-- Rollback-journal SQLite files for read-only container mounts (`:ro`). A SQLite database left in write-ahead-log (WAL) mode needs a writable directory for its `-shm` file.
 
 ## 1. Block restricted license obligations
 

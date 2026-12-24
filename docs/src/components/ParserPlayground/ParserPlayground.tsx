@@ -1,9 +1,12 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import "@mailwoman/react/styles.css"
 import Link from "@docusaurus/Link"
 import Translate, { translate } from "@docusaurus/Translate"
+import type { ParsedComponent } from "@mailwoman/core/pipeline/client-result"
 import { stringifyJSON } from "@mailwoman/core/values/json"
+import { AddressRibbonEditor } from "@mailwoman/react/pipeline/AddressRibbonEditor"
 import Heading from "@theme/Heading"
 import clsx from "clsx"
 import {
@@ -11,26 +14,28 @@ import {
 	useCallback,
 	useEffect,
 	useId,
+	useMemo,
 	useRef,
 	useState,
-	type CSSProperties,
 	type FormEvent,
 	type ReactNode,
 } from "react"
 
-import { KIND_LABELS, PLAYGROUND_PRESETS, TAG_LABELS, type PlaygroundChip, type PlaygroundPreset } from "./presets.ts"
+import {
+	buildPresetNodes,
+	KIND_LABELS,
+	PLAYGROUND_PRESETS,
+	type PlaygroundChip,
+	type PlaygroundPreset,
+} from "./presets.ts"
 import { isEngineLoaded, parseInBrowser } from "./runtime.ts"
 
 import styles from "./styles.module.css"
 
 const PERCENT_SCALE = 100
-const MIN_DISPLAY_MS = 0.1
 const DEFAULT_LOADING_PERCENT = 18
 const LIVE_DEBOUNCE_MS = 85
 const COLD_DEBOUNCE_MS = 280
-const CHIP_EXIT_MS = 170
-const MAX_STAGGER_INDEX = 8
-const STAGGER_STEP_MS = 32
 
 export interface ParserPlaygroundProps {
 	/**
@@ -47,83 +52,10 @@ export interface ParserPlaygroundProps {
 	compact?: boolean
 }
 
-type ExecutionMode = "preset" | "loading" | "live" | "error"
-
-interface AnimatedChip {
-	readonly key: string
-	readonly tag: string
-	readonly value: string
-	readonly state: "enter" | "steady" | "exit"
-	readonly delayMs: number
-}
-
-function chipKey(chip: PlaygroundChip, occurrence: number): string {
-	return `${chip.tag}:${chip.value}:${occurrence}`
-}
-
-function toKeyedChips(items: readonly PlaygroundChip[]): { key: string; tag: string; value: string }[] {
-	const counts = new Map<string, number>()
-
-	return items.map((chip) => {
-		const base = `${chip.tag}:${chip.value}`
-		const occurrence = counts.get(base) ?? 0
-		counts.set(base, occurrence + 1)
-
-		return { key: chipKey(chip, occurrence), tag: chip.tag, value: chip.value }
-	})
-}
-
-function pruneExitingChips(items: readonly AnimatedChip[]): AnimatedChip[] {
-	return items.filter((item) => item.state !== "exit")
-}
-
-function mergeAnimatedChips(
-	previous: readonly AnimatedChip[],
-	nextChips: readonly PlaygroundChip[]
-): { merged: AnimatedChip[]; hasExiting: boolean } {
-	const nextKeyed = toKeyedChips(nextChips)
-	const nextKeys = new Set(nextKeyed.map((item) => item.key))
-	const prevActive = pruneExitingChips(previous)
-	const prevKeys = new Set(prevActive.map((item) => item.key))
-
-	let enterIndex = 0
-
-	const nextList: AnimatedChip[] = nextKeyed.map((item) => {
-		if (prevKeys.has(item.key)) {
-			return { ...item, state: "steady", delayMs: 0 }
-		}
-
-		const delayMs = Math.min(enterIndex, MAX_STAGGER_INDEX) * STAGGER_STEP_MS
-		enterIndex += 1
-
-		return { ...item, state: "enter", delayMs }
-	})
-
-	const exiting: AnimatedChip[] = prevActive
-		.filter((item) => !nextKeys.has(item.key))
-		.map((item) => ({ ...item, state: "exit", delayMs: 0 }))
-
-	return { merged: [...nextList, ...exiting], hasExiting: Boolean(exiting.length) }
-}
-
-function formatTagLabel(tag: string): string {
-	const fallback = TAG_LABELS[tag] ?? tag.replaceAll("_", " ")
-
-	return translate({ id: `playground.tag.${tag}`, message: fallback })
-}
-
 function formatKindLabel(kind: string): string {
 	const fallback = KIND_LABELS[kind] ?? kind.replaceAll("_", " ")
 
 	return translate({ id: `playground.kind.${kind}`, message: fallback })
-}
-
-function formatElapsed(ms: number): string {
-	if (ms < MIN_DISPLAY_MS) {
-		return "< 0.1 ms"
-	}
-
-	return `${ms.toFixed(1)} ms`
 }
 
 function HighlightedJSON({ kind, chips }: { kind: string; chips: readonly PlaygroundChip[] }): ReactNode {
@@ -168,8 +100,8 @@ function HighlightedJSON({ kind, chips }: { kind: string; chips: readonly Playgr
 /**
  * Interactive browser-WASM address parser playground.
  *
- * Precomputed chips render immediately for six presets with zero network calls.
- * Each keystroke parses live inside the browser tab via WebAssembly SIMD.
+ * Precomputed annotations render immediately for six presets with zero network calls.
+ * Each edit parses live inside the browser tab via WebAssembly SIMD.
  */
 export function ParserPlayground({ heading, lead, compact = false }: ParserPlaygroundProps): ReactNode {
 	const resolvedHeading =
@@ -192,59 +124,27 @@ export function ParserPlayground({ heading, lead, compact = false }: ParserPlayg
 		message: "Loading 22 MB offline engine…",
 	})
 
-	const inputID = useId()
+	const editorID = useId()
 	const initialPreset = PLAYGROUND_PRESETS[0]
 
 	const [input, setInput] = useState(initialPreset.input)
 	const [activePresetID, setActivePresetID] = useState<string | null>(initialPreset.id)
-	const [mode, setMode] = useState<ExecutionMode>("preset")
 	const [chips, setChips] = useState<readonly PlaygroundChip[]>(initialPreset.chips)
-
-	const [animatedChips, setAnimatedChips] = useState<readonly AnimatedChip[]>(() =>
-		toKeyedChips(initialPreset.chips).map((item) => ({ ...item, state: "steady", delayMs: 0 }))
-	)
-
+	const [nodes, setNodes] = useState<readonly ParsedComponent[]>(() => buildPresetNodes(initialPreset))
+	const [annotatedInput, setAnnotatedInput] = useState(initialPreset.input)
 	const [kind, setKind] = useState<string>(initialPreset.kind)
 	const [isDownloading, setIsDownloading] = useState(false)
 	const [progressMessage, setProgressMessage] = useState<string>("")
 	const [progressFraction, setProgressFraction] = useState<number | null>(null)
 	const [errorMessage, setErrorMessage] = useState<string | null>(null)
-	const [liveMeta, setLiveMeta] = useState<{ elapsedMs: number; version: string; backend: string } | null>(null)
 
 	const runSeqRef = useRef(0)
 	const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-	const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-	const transitionChips = useCallback((nextChips: readonly PlaygroundChip[]) => {
-		setChips(nextChips)
-
-		if (exitTimerRef.current != null) {
-			clearTimeout(exitTimerRef.current)
-			exitTimerRef.current = null
-		}
-
-		setAnimatedChips((previous) => {
-			const { merged, hasExiting } = mergeAnimatedChips(previous, nextChips)
-
-			if (hasExiting) {
-				exitTimerRef.current = setTimeout(() => {
-					setAnimatedChips(pruneExitingChips)
-					exitTimerRef.current = null
-				}, CHIP_EXIT_MS)
-			}
-
-			return merged
-		})
-	}, [])
 
 	useEffect(
 		() => () => {
 			if (debounceRef.current != null) {
 				clearTimeout(debounceRef.current)
-			}
-
-			if (exitTimerRef.current != null) {
-				clearTimeout(exitTimerRef.current)
 			}
 		},
 		[]
@@ -256,7 +156,9 @@ export function ParserPlayground({ heading, lead, compact = false }: ParserPlayg
 
 			if (!trimmed.length) {
 				runSeqRef.current += 1
-				transitionChips([])
+				setChips([])
+				setNodes([])
+				setAnnotatedInput(text)
 				setKind("non_address")
 				setErrorMessage(null)
 
@@ -267,7 +169,6 @@ export function ParserPlayground({ heading, lead, compact = false }: ParserPlayg
 			const coldStart = !isEngineLoaded()
 
 			if (coldStart) {
-				setMode("loading")
 				setIsDownloading(true)
 				setProgressMessage(loadingModelLabel)
 				setProgressFraction(null)
@@ -276,7 +177,7 @@ export function ParserPlayground({ heading, lead, compact = false }: ParserPlayg
 			setErrorMessage(null)
 
 			try {
-				const output = await parseInBrowser(trimmed, {
+				const output = await parseInBrowser(text, {
 					onMessage: (message) => {
 						if (runSeqRef.current === seq) {
 							setProgressMessage(message)
@@ -293,11 +194,11 @@ export function ParserPlayground({ heading, lead, compact = false }: ParserPlayg
 					return
 				}
 
-				transitionChips(output.chips)
+				setChips(output.chips)
+				setNodes(output.nodes)
+				setAnnotatedInput(text)
 				setKind(output.kind)
-				setLiveMeta({ elapsedMs: output.elapsedMs, version: output.version, backend: output.backend })
 				setIsDownloading(false)
-				setMode("live")
 			} catch (error: unknown) {
 				if (runSeqRef.current !== seq) {
 					return
@@ -313,10 +214,9 @@ export function ParserPlayground({ heading, lead, compact = false }: ParserPlayg
 
 				setErrorMessage(detail)
 				setIsDownloading(false)
-				setMode("error")
 			}
 		},
-		[loadingModelLabel, transitionChips]
+		[loadingModelLabel]
 	)
 
 	const scheduleLiveParse = useCallback(
@@ -352,12 +252,21 @@ export function ParserPlayground({ heading, lead, compact = false }: ParserPlayg
 				return
 			}
 
-			transitionChips(preset.chips)
+			setChips(preset.chips)
+			setNodes(buildPresetNodes(preset))
+			setAnnotatedInput(preset.input)
 			setKind(preset.kind)
-			setLiveMeta(null)
-			setMode("preset")
 		},
-		[runLiveParse, transitionChips]
+		[runLiveParse]
+	)
+
+	const handleEditorChange = useCallback(
+		(next: string) => {
+			setInput(next)
+			setActivePresetID(null)
+			scheduleLiveParse(next)
+		},
+		[scheduleLiveParse]
 	)
 
 	const handleSubmit = useCallback(
@@ -374,10 +283,15 @@ export function ParserPlayground({ heading, lead, compact = false }: ParserPlayg
 		[input, runLiveParse]
 	)
 
+	const annotations = useMemo(
+		() => (annotatedInput === input ? { input: annotatedInput, nodes } : null),
+		[annotatedInput, input, nodes]
+	)
+
 	const progressPercent = progressFraction != null ? Math.round(progressFraction * PERCENT_SCALE) : null
 
 	return (
-		<div className={clsx(styles.playground, compact && styles.playgroundCompact)}>
+		<div className={clsx(styles.root, compact && styles.rootCompact)}>
 			<div className={styles.header}>
 				<div>
 					<Heading as="h2" className={styles.heading}>
@@ -396,7 +310,7 @@ export function ParserPlayground({ heading, lead, compact = false }: ParserPlayg
 					<button
 						key={preset.id}
 						type="button"
-						className={clsx(styles.presetBtn, activePresetID === preset.id && styles.presetBtnActive)}
+						className={clsx(styles.presetButton, activePresetID === preset.id && styles.presetButtonActive)}
 						onClick={() => handleSelectPreset(preset)}
 					>
 						{translate({ id: `playground.preset.${preset.id}`, message: preset.label })}
@@ -404,29 +318,22 @@ export function ParserPlayground({ heading, lead, compact = false }: ParserPlayg
 				))}
 			</div>
 
-			<form className={styles.form} onSubmit={handleSubmit}>
-				<label htmlFor={inputID} className={styles.srOnly}>
-					<Translate id="playground.inputLabel">Address to parse locally in your browser</Translate>
-				</label>
-				<input
-					id={inputID}
-					type="text"
-					className={styles.input}
-					value={input}
-					onChange={(event) => {
-						const next = event.target.value
-						setInput(next)
-						setActivePresetID(null)
-						scheduleLiveParse(next)
-					}}
-					placeholder={translate({
-						id: "playground.inputPlaceholder",
-						message: "Paste or type any free-form address (US, UK, German, Japanese, PO box, or junk)…",
-					})}
-					autoComplete="off"
-					spellCheck={false}
-				/>
-				<button type="submit" className={clsx("button button--primary", styles.runBtn)} disabled={isDownloading}>
+			<form className={styles.editorForm} onSubmit={handleSubmit}>
+				<div className={styles.editorField}>
+					<AddressRibbonEditor
+						id={editorID}
+						value={input}
+						onChange={handleEditorChange}
+						annotations={annotations}
+						label={translate({ id: "playground.inputLabel", message: "Address" })}
+						placeholder={translate({
+							id: "playground.inputPlaceholder",
+							message: "Paste or type any free-form address (US, UK, German, Japanese, PO box, or junk)…",
+						})}
+						showLegend
+					/>
+				</div>
+				<button type="submit" className={clsx("button button--primary", styles.submitButton)} disabled={isDownloading}>
 					{isDownloading
 						? translate({ id: "playground.buttonLoading", message: "Loading…" })
 						: isEngineLoaded()
@@ -440,7 +347,7 @@ export function ParserPlayground({ heading, lead, compact = false }: ParserPlayg
 				aria-hidden={!isDownloading}
 			>
 				<div className={styles.progressRevealInner}>
-					<div className={styles.progressBarWrap} role="status" aria-live="polite">
+					<div className={styles.progressBar} role="status" aria-live="polite">
 						<div className={styles.progressMeta}>
 							<span>{progressMessage || loadingModelLabel}</span>
 							{progressPercent != null && <span>{progressPercent}%</span>}
@@ -469,87 +376,16 @@ export function ParserPlayground({ heading, lead, compact = false }: ParserPlayg
 				</p>
 			)}
 
-			<div className={styles.outputGrid}>
-				<div className={styles.chipsPanel}>
-					<div className={styles.panelHead}>
-						<span className={styles.panelLabel}>
-							<Translate id="playground.extractedComponents">Extracted components</Translate>
-						</span>
-						<span className={clsx(styles.kindPill, kind === "non_address" && styles.kindPillAbstain)}>
-							{formatKindLabel(kind)}
-						</span>
-					</div>
-
-					{animatedChips.length ? (
-						<ul
-							className={styles.chipList}
-							aria-label={translate({ id: "playground.parsedFieldsLabel", message: "Parsed address fields" })}
-						>
-							{animatedChips.map((chip) => (
-								<li
-									key={chip.key}
-									className={clsx(
-										styles.chip,
-										chip.state === "enter" && styles.chipEnter,
-										chip.state === "exit" && styles.chipExit
-									)}
-									style={chip.delayMs > 0 ? ({ "--chip-delay": `${chip.delayMs}ms` } as CSSProperties) : undefined}
-								>
-									<span className={styles.chipTag}>{formatTagLabel(chip.tag)}</span>
-									<span className={styles.chipValue}>{chip.value}</span>
-								</li>
-							))}
-						</ul>
-					) : (
-						<p className={styles.emptyChips}>
-							<Translate id="playground.emptyChips">
-								No postal address components emitted. Mailwoman abstains rather than forcing non-address text into a
-								street or city field.
-							</Translate>
-						</p>
-					)}
-
-					<div className={styles.chipsFooter} aria-live="polite">
-						{mode === "live" && liveMeta ? (
-							<>
-								<span className={clsx(styles.badge, styles.badgeLive)}>
-									{translate(
-										{ id: "playground.badgeLive", message: "WASM live · {elapsed}" },
-										{ elapsed: formatElapsed(liveMeta.elapsedMs) }
-									)}
-								</span>
-								<span className={styles.badge}>
-									<Translate id="playground.badgeZeroNetwork">0 network requests</Translate>
-								</span>
-							</>
-						) : isDownloading ? (
-							<span className={clsx(styles.badge, styles.badgeLoading)}>
-								{progressPercent != null
-									? translate(
-											{ id: "playground.badgeDownloading", message: "Downloading model ({percent}%)" },
-											{ percent: String(progressPercent) }
-										)
-									: translate({ id: "playground.badgeLoadingWasm", message: "Loading engine…" })}
-							</span>
-						) : (
-							<span className={styles.badge}>
-								<Translate id="playground.badgePreview">Preset preview · Type to run in browser</Translate>
-							</span>
-						)}
-					</div>
+			<div className={styles.outputSection}>
+				<div className={styles.outputHeader}>
+					<span className={styles.outputLabel}>
+						<Translate id="playground.structuredOutput">Structured output</Translate>
+					</span>
+					<span className={clsx(styles.kindBadge, kind === "non_address" && styles.kindBadgeAbstain)}>
+						{formatKindLabel(kind)}
+					</span>
 				</div>
-
-				<div className={styles.jsonPanel}>
-					<div className={styles.panelHead}>
-						<span className={styles.panelLabel}>
-							<Translate id="playground.structuredOutput">Structured output</Translate>
-						</span>
-						<span className={styles.panelHint}>
-							{liveMeta
-								? `v${liveMeta.version.replace(/^v/i, "")} · ${liveMeta.backend}`
-								: translate({ id: "playground.jsonShape", message: "JSON shape" })}
-						</span>
-					</div>
+				<div className={styles.outputBox}>
 					<HighlightedJSON kind={kind} chips={chips} />
 				</div>
 			</div>

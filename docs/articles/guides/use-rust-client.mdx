@@ -1,0 +1,81 @@
+---
+title: Use the Rust client
+description: Add mailwoman-client from crates.io or scaffold a Rust project with cargo-generate to call a Mailwoman API server.
+role: guide
+verified-with: "mailwoman-client 13.0.0 (crates.io) and mailwoman/rust-starter, checked 2026-12-18"
+---
+
+# Use the Rust client
+
+Call a Mailwoman HTTP server (or its Photon, Nominatim, and libpostal compatibility endpoints) from Rust using typed async clients generated from the Mailwoman OpenAPI specification.
+
+The `mailwoman-client` crate on [crates.io](https://crates.io/crates/mailwoman-client) targets Rust 1.82+ and builds on `progenitor` and `reqwest` with `rustls` (requires a C compiler and `cmake` on the build host for `aws-lc-rs`).
+
+## Scaffold a starter project
+
+Use [`cargo-generate`](https://cargo-generate.github.io/cargo-generate/) with the MIT-licensed [`mailwoman/rust-starter`](https://github.com/mailwoman/rust-starter) template to create a Rust workspace paired with a `docker-compose.yml` for the Mailwoman server:
+
+```sh
+cargo install cargo-generate
+cargo generate gh:mailwoman/rust-starter --name my-app --silent
+cd my-app
+cargo run
+```
+
+## Add to an existing crate
+
+```sh
+cargo add mailwoman-client
+```
+
+## Call hosted Photon or a local Mailwoman server
+
+Helper constructors cover all four API surfaces (`photon_hosted`, `mailwoman_local`, `nominatim_local`, and `libpostal_local`), or pass any custom base URL to `mailwoman_client::mailwoman::Client::new(url)`.
+
+```rust
+use anyhow::Result;
+use mailwoman_client::mailwoman::types::{ParseRequest, ParseRequestAddress};
+
+#[tokio::main]
+async fn main() -> Result<()> {
+    // Hosted Photon trial (https://photon.sister.software)
+    let photon = mailwoman_client::photon_hosted();
+    let _places = photon
+        .search(None, None, None, None, Some(3), None, None, Some("berlin"))
+        .await?;
+
+    // Local Mailwoman API (http://127.0.0.1:9895)
+    let mailwoman = mailwoman_client::mailwoman_local();
+    let address: ParseRequestAddress =
+        "1600 Pennsylvania Ave NW, Washington, DC 20500".parse()?;
+    let parsed = mailwoman
+        .parse_address(&ParseRequest {
+            address,
+            debug: false,
+            input_mode: None,
+        })
+        .await?
+        .into_inner();
+
+    println!("Parsed {} components", parsed.components.len());
+    Ok(())
+}
+```
+
+## Run the companion container
+
+The starter template includes a `docker-compose.yml` configured for `ghcr.io/sister-software/mailwoman`:
+
+```sh
+npx mailwoman data pull places
+docker compose up -d
+```
+
+Without geographic data mounted, `/parse` works immediately while `/geocode` and `/batch` return HTTP 503.
+
+## Related
+
+- [Use the Python client](./use-python-client.mdx) for the Python package and Copier starter.
+- [Scaffold a project](./scaffold-a-project.mdx) for Node.js, TypeScript, browser, and Docker starters.
+- [HTTP reference](../reference/http.mdx) for every endpoint exposed by the server.
+- [Deploy the server in a container](./deploy.mdx) for production Docker configuration.

@@ -79,7 +79,7 @@
 		"@sister.software/h3": "^1.1.0",
 		"async-init": "^2.0.0",
 		"mailwoman": "workspace:*",
-		"maplibre-gl": "^6.21.0",
+		"maplibre-gl": "^6.23.0",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",
 		"react-map-gl": "^8.1.3",

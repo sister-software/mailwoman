@@ -5,39 +5,16 @@ role: tutorial
 verified-with: mailwoman v11.0.0
 ---
 
-import { NodeRequirement } from "#partials/runtime"
-
 # Run the Mailwoman HTTP server
 
 In this tutorial you start the native Mailwoman HTTP server on your machine and send it four requests: a health check, a parse, a geocode, and a request with a missing field. You then stop the server. Each step shows the complete response the server returned.
 
 Check download sizes with `--dry-run` before pulling data. Exact coordinates, release dates, and versions in your responses reflect the package and data snapshots you install. The health response identifies the model and databases your server loaded.
 
-## Prerequisites
-
-- <NodeRequirement />.
-- An empty project directory.
-
-Start by installing the required packages:
+## Install
 
 ```sh npm2yarn
 npm install mailwoman
-```
-
-The server doesn't start without geographic data. It exits with status 1 before listening when it finds neither a candidate database nor Who's On First databases. Download the global place candidates and the address points for Washington, DC:
-
-```sh
-export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
-
-npx mailwoman data pull places --dry-run
-npx mailwoman data pull us --only us-dc --dry-run
-```
-
-Review the `--dry-run` output for current download sizes (roughly 5.1 GB for the global `places` bundle and 8 MB for DC street ranges) before running the pulls. If you completed [Geocode a file of addresses](./geocode-a-file.mdx), you already have both bundles.
-
-```sh
-npx mailwoman data pull places
-npx mailwoman data pull us --only us-dc
 ```
 
 ## 1. Start the server

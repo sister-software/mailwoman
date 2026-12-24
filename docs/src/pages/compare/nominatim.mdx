@@ -5,7 +5,12 @@ title: Nominatim alternative — Mailwoman
 description: Compare Mailwoman with Nominatim on full-planet RAM, setup time, messy-address accuracy, OpenStreetMap licensing, and drop-in compatibility.
 ---
 
-import { AccuracyChart, ComparisonBarChart, HostingFitGrid } from "@site/src/components/Comparison/Charts.tsx"
+import {
+	AccuracyChart,
+	ComparisonBarChart,
+	HostingFitGrid,
+	SetupTimeRaceChart,
+} from "@site/src/components/Comparison/Charts.tsx"
 import {
 	AddressDiff,
 	CompareCTA,
@@ -21,11 +26,6 @@ import {
 	competitorName="Nominatim"
 	title="Nominatim alternative"
 	subtitle="Nominatim is the standard OpenStreetMap search engine, built on a heavy PostgreSQL database that takes days to import. Mailwoman serves the whole planet in under a gigabyte of RAM, handles messy real-world inputs, and speaks the Nominatim HTTP API."
-	actions={[
-		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
-		{ label: "See memory & setup charts ↓", to: "#footprint", variant: "secondary" },
-		{ label: "Drop-in migration guide", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
-	]}
 	stats={[
 		{ label: "Full-planet RAM", competitorLabel: "Nominatim", competitorValue: "128 GB+", mailwomanValue: "< 1 GB" },
 		{
@@ -91,24 +91,22 @@ Self-hosting planet-wide Nominatim means provisioning a dedicated database serve
 
 <HostingFitGrid competitor="nominatim" />
 
-<ComparisonBarChart
-	title="Planet import & index build time (lower is better)"
-	subtitle="Database import and indexing time after source files are on disk."
-	unit="hrs"
-	domainMax={52}
+<SetupTimeRaceChart
+	title="Planet import and index build time (slow motion, lower is better)"
+	subtitle="Simulated clock comparing database import and indexing time after source files are on disk."
 	data={[
 		{
-			engine: "Nominatim",
-			value: 48,
-			label: "24–72+ hours",
-			note: "Provision PostgreSQL, tune memory, and run a multi-day OpenStreetMap planet import.",
+			engine: "Mailwoman",
+			hours: 0,
+			label: "0 min build",
+			note: "Prebuilt SQLite files",
+			isMailwoman: true,
 		},
 		{
-			engine: "Mailwoman",
-			value: 0,
-			label: "0 min build",
-			note: "Parse immediately via npm; open prebuilt SQLite bundles with no database import.",
-			isMailwoman: true,
+			engine: "Nominatim",
+			hours: 48,
+			label: "24–72+ hours",
+			note: "PostgreSQL planet import",
 		},
 	]}
 />
@@ -308,10 +306,4 @@ Nominatim can edge ahead on strictly OpenStreetMap-shaped queries or when a hous
 <CompareCTA
 	heading="Retire your 128 GB Nominatim server"
 	lead="Replace multi-day PostgreSQL planet imports with a sub-1 GB SQLite container and flat $250/month commercial licensing—or start free under AGPL."
-	links={[
-		{ label: "Compare all self-hosted engines", to: "/compare/self-hosted" },
-		{ label: "Nominatim client compatibility guide", to: "/guides/use-a-compatible-http-client" },
-		{ label: "Compare with hosted LocationIQ", to: "/compare/locationiq" },
-		{ label: "Full benchmark methodology", to: "/evidence/comparisons" },
-	]}
 />

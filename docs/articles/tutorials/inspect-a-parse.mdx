@@ -5,17 +5,9 @@ role: tutorial
 verified-with: mailwoman v12.3.0 (model 12.2.0) on Node.js v26.2.0 and Linux x64, checked 2026-12-06
 ---
 
-import { NodeRequirement } from "#partials/runtime"
-
 # Inspect the decisions behind a parse
 
 You'll save a parser trace for the same address used in [the first-parse tutorial](../start.mdx), then run a short script that checks every returned span and prints the decisions leading to the tree. The exercise takes about ten minutes after that tutorial's packages are installed.
-
-## Prerequisites
-
-- <NodeRequirement />.
-- The project directory from [Install Mailwoman and inspect a first parse](../start.mdx), with `mailwoman` installed.
-- The exact input `apt 4b 350 5th ave new york ny 10118`. The printed spans and scores belong to that input and the stated package versions.
 
 ## 1. Save the parser trace
 
@@ -55,36 +47,39 @@ interface Trace {
 const trace: Trace = JSON.parse(await readFile("trace.json", "utf8"))
 const raw = trace.tree.raw
 
-console.log("input:", trace.input)
-console.log("tree.raw:", raw)
-console.log("path:", trace.path)
-console.log("locale:", trace.locale.locale, `(${trace.locale.source})`)
-console.log("kind:", trace.kind.kind)
+console.table({
+	input: trace.input,
+	"tree.raw": raw,
+	path: trace.path,
+	locale: `${trace.locale.locale} (${trace.locale.source})`,
+	kind: trace.kind.kind,
+})
 
-for (const match of trace.queryShape.knownFormats) {
-	const { start, end, body } = match.span
+const rows: Array<{ depth: number; tag: string; value: string; span: string; score: string }> = []
 
-	console.log(`shape: ${match.format} [${start}, ${end}): ${JSON.stringify(body)}`)
-}
-
-function printNode(node: TraceNode, depth = 0): void {
+function collectNode(node: TraceNode, depth = 0): void {
 	const source = raw.slice(node.start, node.end)
 
 	if (source !== node.value) throw new Error(`Unexpected span for ${node.tag}`)
-	const indent = "  ".repeat(depth)
 
-	console.log(
-		`${indent}${node.tag} [${node.start}, ${node.end}): ${JSON.stringify(node.value)} score ${node.confidence.toFixed(3)}`
-	)
+	rows.push({
+		depth,
+		tag: node.tag,
+		value: node.value,
+		span: `[${node.start}, ${node.end})`,
+		score: node.confidence.toFixed(3),
+	})
 
 	for (const child of node.children) {
-		printNode(child, depth + 1)
+		collectNode(child, depth + 1)
 	}
 }
 
 for (const root of trace.tree.roots) {
-	printNode(root)
+	collectNode(root)
 }
+
+console.table(rows)
 ```
 
 The `Trace` interface declares the fields this reader uses, out of the larger trace document. The `raw.slice` check compares each node's value with the text at its offsets in `tree.raw`, the text returned with the tree. For this input, each selected substring equals the node's displayed value.

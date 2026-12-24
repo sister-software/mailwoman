@@ -5,18 +5,11 @@ role: guide
 verified-with: mailwoman v12.6.0 (mailwoman register validate)
 ---
 
-import { NodeRequirement } from "#partials/runtime"
-
 # Audit address registers and export snapshot diffs
 
 Catch broken coordinates, stacked duplicates, missing postcodes, and column-header leaks before a new national or customer address register reaches production.
 
 `mailwoman register validate` runs offline against any sealed `detail.db` or raw address CSV (`--csv`), produces a self-contained HTML or JSON ISO 19160-3 quality report, fails CI on error-severity findings with `--strict`, and exports record-level GeoJSON diff feeds between consecutive snapshots.
-
-## Prerequisites
-
-- <NodeRequirement /> and `mailwoman` installed.
-- Either a raw address CSV file (NAD, OpenAddresses, OS AddressBase Core, or custom headers with `--column-map`) or a sealed `detail.db` address-point database (plus optional companion `lookup.db` and `wof-polygons.db` for manifest metadata and point-in-polygon ancestry checks).
 
 ## 1. Audit a raw address CSV in one step
 

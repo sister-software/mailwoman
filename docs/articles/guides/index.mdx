@@ -1,6 +1,6 @@
 ---
 title: Developer guides
-description: Choose a Mailwoman procedure by the task you need to complete.
+description: Ready-made integrations, deployment paths, and workflows for adding Mailwoman to your stack.
 role: landing
 audience: Developers and operators using Mailwoman in an application
 slug: /guides
@@ -8,65 +8,45 @@ slug: /guides
 
 # Developer guides
 
-Start with the result your application needs. Each guide below completes one task and links to the reference for its commands or result fields. If you're new to Mailwoman, [install it and inspect a first parse](../start.mdx) before choosing a procedure.
-
-## Plan and test an integration
-
-- [Plan an address integration](./plan-an-integration.mdx) when you need to choose an operation, runtime, and handling rule.
-- [Evaluate Mailwoman on your addresses](./evaluate-your-addresses.mdx) when you have independently labeled inputs and need to inspect parsing differences.
-- [Roll out an address integration](./roll-out-an-integration.mdx) when you've chosen a workflow and need staged exposure and a rollback path.
-- [Report a parsing or geocoding problem](./report-a-problem.mdx) when an exact result needs correction or investigation.
-
-## Prepare input and route parse results
-
-- [Normalize an input](./normalize-input.mdx) while retaining a way to relate changed text to the original.
-- [Prefer one country](./prefer-one-country.mdx) when your application already knows the country to use for a request.
-- [Handle PO boxes](./handle-po-boxes.mdx) when the input describes a postal box rather than a street address.
-- [Handle intersections](./handle-intersections.mdx) when the input names crossing streets.
-- [Handle bare postcodes](./handle-bare-postcodes.mdx) when the input contains a postcode without a full address.
-- [Handle landmark queries](./handle-landmark-queries.mdx) when the query identifies a landmark.
-- [Route parse results to review](./review-parse-results.mdx) when incomplete or faulted parses need a separate queue.
-- [Check parsed records against an application policy](./validate-records.mdx) when your workflow requires particular components and a postcode shape.
-
-## Find places and manage geographic data
-
-- [Batch geocode records](./batch-geocode.mdx) when a file needs coordinates and explicit unresolved rows.
-- [Reverse geocode a coordinate](./reverse-geocode.mdx) when you need the containing place hierarchy.
-- [Find administrative places inside a bounding box](./find-places-in-bbox.mdx) when you need the places intersecting a map viewport with polygon or bounding-box coverage shares.
-- [Rank and compare points of interest across cities and countries](./aggregate-pois.mdx) when you need observed POI rankings, per-capita rates, category share, and epistemic coverage diagnostics.
-- [Review a geocoding result's evidence](./review-geocode-evidence.mdx) when you need its coordinate source and installed data identity.
-- [Install, check, and roll back local data](./operate-data.mdx) when you manage the geographic files a deployment reads.
-- [Build private address layers and integrate Ordnance Survey APIs](./bring-your-own-address-data.mdx) when you ingest customer CSV or OS AddressBase Core files locally or delegate GB queries to OS Data Hub APIs.
-- [Audit address registers and export snapshot diffs](./audit-address-registers.mdx) when you need offline ISO 19160-3 quality reports and record-level GeoJSON diffs between address register snapshots.
-- [Automate address register QA in GitHub Actions and GitLab CI](./automate-register-qa-ci.mdx) when pull requests should run offline ISO 19160-3 validation and publish HTML/JSON reports automatically.
-
-These tasks need an appropriate local data layer. Read [data and locales](../reference/data-and-locales.mdx) before choosing a bundle. A published bundle and an installed database answer different questions about availability.
-
-## Deployments
-
-For embedding Mailwoman in Hono, Fastify, Express, Next.js, or Node.js servers, running the official container image, parsing in the browser, or scaffolding a starter repository, start at the [Deployments](../deployments/index.mdx) hub.
+Pick the integration or workflow that fits your stack. If you're new to Mailwoman, start with [Parse your first address](../start.mdx) or run `npm create mailwoman` to scaffold a ready-to-run starter.
 
 ## Integrations
 
-- [Add autocomplete](./add-autocomplete.mdx) when a text field needs place-name suggestions.
-- [Add a MapLibre geocoder control](./maplibre-geocoder.mdx) when a MapLibre GL JS map needs an accessible search control or `MaplibreGeocoderApi` adapter.
-- [Geocode, parse, and inspect addresses in QGIS](./use-qgis-plugin.mdx) when QGIS 3.34–4.x analysts need interactive map inspection, Locator search, or batch Processing algorithms against a Mailwoman server.
-- [Use the Python and Rust HTTP clients](./use-python-and-rust-clients.mdx) when Python or Rust services call a Mailwoman API server with typed OpenAPI clients or starter templates.
-- [Use a compatible HTTP client](./use-a-compatible-http-client.mdx) when an existing Nominatim, Photon, or libpostal client will call Mailwoman.
-- [Use the MCP integration](./use-mcp.mdx) when a tool client needs Mailwoman's address operations.
-- [Install the coding skill](./install-coding-skill.mdx) when Claude Code needs the packaged Mailwoman instructions.
-- [Parse addresses in DuckDB Spatial and GeoParquet](./duckdb-spatial.mdx) when analytical SQL queries need in-process address parsing over Parquet or GeoParquet files.
-- [Parse and geocode addresses in PostgreSQL and PostGIS](./postgis-enrichment.mdx) when PostgreSQL 14–18 needs in-database address parsing and queue-backed WGS84 PostGIS enrichment.
+- [Add a MapLibre geocoder control](./maplibre-geocoder.mdx) — Drop an accessible autocomplete and geocoding control onto a MapLibre GL JS map.
+- [Add place-name autocomplete](./add-autocomplete.mdx) — Connect search inputs to Mailwoman's built-in autocomplete API and integrations.
+- [Parse an address in a browser](./parse-in-browser.mdx) — Run WebAssembly address parsing inside a Web Worker or React app with zero API calls.
+- [Use the Python client](./use-python-client.mdx) — Install `mailwoman-client` from PyPI or scaffold a `uv` project with `python-starter`.
+- [Use the Rust client](./use-rust-client.mdx) — Add `mailwoman-client` from crates.io or scaffold a workspace with `rust-starter`.
+- [Use a compatible HTTP client](./use-a-compatible-http-client.mdx) — Point existing Nominatim, Photon, or libpostal clients at Mailwoman by changing one URL.
+- [Geocode, parse, and inspect addresses in QGIS](./use-qgis-plugin.mdx) — Use interactive inspection, Locator search, and batch Processing tools inside QGIS.
+- [Parse addresses in DuckDB Spatial and GeoParquet](./duckdb-spatial.mdx) — Parse Parquet and GeoParquet address tables directly inside DuckDB SQL.
+- [Parse and geocode addresses in PostgreSQL and PostGIS](./postgis-enrichment.mdx) — Run in-database parsing and PostGIS coordinate enrichment in PostgreSQL 14–18.
+- [Use the MCP integration](./use-mcp.mdx) — Expose Mailwoman's parsing and geocoding tools to AI and MCP clients.
+- [Install the coding skill](./install-coding-skill.mdx) — Install Mailwoman's packaged coding-agent skill for Claude Code.
 
-## Match and enrich records
+## Deployments
 
-- [Match and deduplicate address records](./match-records.mdx) when you need to parse raw addresses, block candidates, and score pairs without merging separate apartment units.
-- [Annotate a result](./annotate-results.mdx) when you already have a coordinate or country code and need derived fields.
+For embedding Mailwoman in Hono, Fastify, Express, or Node.js servers, running the official Docker container, or scaffolding starter repositories, start at the [Deployments](../deployments/index.mdx) hub.
+
+## Validation, geocoding, and data management
+
+- [Validate address records](./validate-records.mdx) — Check required fields and country postcode shapes against your intake rules.
+- [Match and deduplicate address records](./match-records.mdx) — Group noisy duplicate records while keeping distinct apartments separate.
+- [Batch geocode records](./batch-geocode.mdx) — Resolve CSV or JSONL files to coordinates with explicit accuracy tiers.
+- [Reverse geocode a coordinate](./reverse-geocode.mdx) — Map latitude/longitude coordinates back to containing cities, regions, and countries.
+- [Find administrative places inside a bounding box](./find-places-in-bbox.mdx) — Query places intersecting a map viewport with coverage shares.
+- [Rank and compare points of interest](./aggregate-pois.mdx) — Compute observed POI rankings, per-capita rates, and category shares.
+- [Annotate a result](./annotate-results.mdx) — Add coordinate formats and country reference fields to matched results.
+- [Review a geocoding result's evidence](./review-geocode-evidence.mdx) — Inspect the source dataset, accuracy tier, and provenance behind a coordinate.
+- [Install, check, and roll back local data](./operate-data.mdx) — Manage local SQLite geographic bundles across environments.
+- [Build private address layers and Ordnance Survey APIs](./bring-your-own-address-data.mdx) — Ingest private CSV or OS AddressBase Core layers locally.
+- [Audit address registers and export snapshot diffs](./audit-address-registers.mdx) — Run offline ISO 19160-3 quality checks and export GeoJSON diffs.
+- [Automate address register QA in CI](./automate-register-qa-ci.mdx) — Run automated register audits in GitHub Actions and GitLab CI.
 
 ## Enterprise workflows
 
-- [Prepare a security and HIPAA procurement review](./security-and-hipaa-procurement.mdx) when healthcare or enterprise reviewers need HIPAA non-Business-Associate boundaries, redacted logging, supply-chain verification commands, and security questionnaire answers.
-- [Plan fiber MDU builds with premise dossiers and regulatory data](./fiber-mdu-planning-pack.mdx) when you combine address parsing, entrance vs rooftop placement, regulatory broadband layers, premise dossiers, and shared-route build economics.
-- [Commission and verify custom regional models](./custom-regional-training-runbook.mdx) when you need private parser weights tuned to your corpus with offline-verifiable `mwt1` grants and `mwp1` provenance manifests.
+- [Prepare a security and HIPAA procurement review](./security-and-hipaa-procurement.mdx) — HIPAA non-Business-Associate boundaries, redacted logging, and supply-chain verification.
+- [Plan fiber MDU builds](./fiber-mdu-planning-pack.mdx) — Combine entrance vs rooftop placement, premise dossiers, and broadband regulatory layers.
+- [Commission and verify custom regional models](./custom-regional-training-runbook.mdx) — Train and verify private parser weights with offline provenance manifests.
 
-If you need an interface shape or field definition rather than a procedure, use the [library](../reference/library.mdx), [HTTP](../reference/http.mdx), or [result schema](../reference/schema.mdx) reference. [How Mailwoman parses](../explanation/parsing.mdx) explains the mechanism behind a returned tree.
+For exact method signatures, flags, or field definitions, see the [Library API](../reference/library.mdx), [CLI](../reference/cli.mdx), [HTTP](../reference/http.mdx), and [result schema](../reference/schema.mdx) references.

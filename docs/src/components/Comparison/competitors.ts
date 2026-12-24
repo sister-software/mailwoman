@@ -80,7 +80,7 @@ export const COMPETITORS: readonly CompetitorEntry[] = [
 		storageBadge: "CASS · SERP · PAF",
 		storageTone: "neutral",
 		summary:
-			"Add a 21.8 MiB browser/Worker neural parser, explicit FIX/CONFIRM/ABSTAIN actions, and ODbL-free default registers beside or in place of Spectrum.",
+			"Add a 22 MB browser/Worker neural parser, explicit FIX/CONFIRM/ABSTAIN actions, and ODbL-free default registers beside or in place of Spectrum.",
 	},
 	{
 		slug: "smarty",
@@ -135,7 +135,7 @@ export const COMPETITORS: readonly CompetitorEntry[] = [
 		storageBadge: "CASS / NCOA · Quote",
 		storageTone: "neutral",
 		summary:
-			"Deploy a 21.8 MiB browser/Node parser and sub-1 GB SQLite layers with published flat pricing instead of quote-only on-prem packs.",
+			"Deploy a 22 MB browser/Node parser and sub-1 GB SQLite layers with published flat pricing instead of quote-only on-prem packs.",
 	},
 	{
 		slug: "postcoder",
@@ -195,7 +195,7 @@ export const COMPETITORS: readonly CompetitorEntry[] = [
 		name: "OpenGeocoding",
 		shortName: "OpenGeocoding",
 		category: "hosted",
-		competitorMetric: "6.3 GiB / K8s",
+		competitorMetric: "6.3 GB / K8s",
 		mailwomanMetric: "< 1 GB / npm",
 		metricLabel: "Self-hosted footprint",
 		priceOrFootprint: "$0–$99/mo hosted · PolyForm Shield",
@@ -447,7 +447,7 @@ export const COMPETITORS: readonly CompetitorEntry[] = [
 		storageBadge: "Merged OSM Pack",
 		storageTone: "neutral",
 		summary:
-			"Run a 21.8 MiB int8 neural parser in browsers and Cloudflare Workers with ODbL-free default registers and npm/MCP tooling.",
+			"Run a 22 MB int8 neural parser in browsers and Cloudflare Workers with ODbL-free default registers and npm/MCP tooling.",
 	},
 	{
 		slug: "airmail",
@@ -455,12 +455,12 @@ export const COMPETITORS: readonly CompetitorEntry[] = [
 		shortName: "Airmail",
 		category: "self-hosted",
 		competitorMetric: "Linux userfaultfd",
-		mailwomanMetric: "64 KiB HTTP/R2",
+		mailwomanMetric: "64 KB HTTP/R2",
 		metricLabel: "Remote index paging",
-		priceOrFootprint: "Rust Tantivy · 2 MiB uffd · Early",
+		priceOrFootprint: "Rust Tantivy · 2 MB uffd · Early",
 		storageBadge: "OSM only · No parser",
 		storageTone: "neutral",
 		summary:
-			"Read remote SQLite layers in portable 64 KiB ranges across Linux, macOS, Workers, and browsers with full neural parsing.",
+			"Read remote SQLite layers in portable 64 KB ranges across Linux, macOS, Workers, and browsers with full neural parsing.",
 	},
 ]

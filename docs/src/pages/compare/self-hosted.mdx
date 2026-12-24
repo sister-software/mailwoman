@@ -7,9 +7,9 @@ description: Compare Nominatim, Pelias, Photon, and Mailwoman on full-planet RAM
 
 import {
 	AllSelfHostedAccuracyChart,
-	ComparisonBarChart,
 	FullPlanetMemoryChart,
 	HostingFitGrid,
+	SetupTimeRaceChart,
 } from "@site/src/components/Comparison/Charts.tsx"
 import { CompareCTA, CompareHero, CompareNav } from "@site/src/components/Comparison/Comparison.tsx"
 
@@ -18,11 +18,6 @@ import { CompareCTA, CompareHero, CompareNav } from "@site/src/components/Compar
 	competitorName="Self-hosted engines"
 	title="Choosing a self-hosted geocoder"
 	subtitle="Self-hosting keeps customer addresses inside your own network, though traditional open-source geocoders require large database servers and multi-day index builds. Mailwoman runs address parsing immediately after npm install, serves full-planet lookups in under 1 GB of RAM, and reads prebuilt SQLite files with no import step."
-	actions={[
-		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
-		{ label: "Memory and hardware ↓", to: "#memory", variant: "secondary" },
-		{ label: "Setup time ↓", to: "#setup-time", variant: "secondary" },
-	]}
 	stats={[
 		{ label: "Full-planet RAM", competitorLabel: "Nominatim", competitorValue: "128 GB+", mailwomanValue: "< 1 GB" },
 		{ label: "Full-planet RAM", competitorLabel: "Pelias", competitorValue: "75 GB", mailwomanValue: "< 1 GB" },
@@ -47,7 +42,7 @@ import { CompareCTA, CompareHero, CompareNav } from "@site/src/components/Compar
 
 ## Memory footprint and hosting requirements {/* #memory */}
 
-Memory determines both where a self-hosted geocoder can run and what it costs each month even when the software itself is open source. A full-planet Nominatim (`128 GB+` RAM) or Pelias (`75 GB` RAM) deployment requires `$500–$1,000+/month` in cloud compute before engineering overhead. Mailwoman reads immutable SQLite files directly in under `1 GB` of RAM, fitting on a `$6–$24/month` container sized with disk for the countries you mount, while the 22 MB address parser runs in Node.js or directly inside a browser tab.
+Memory determines both where a self-hosted geocoder can run and what it costs each month even when the software itself is open source. A full-planet Nominatim (128 GB+ RAM) or Pelias (75 GB RAM) deployment requires $500–$1,000+/month in cloud compute before engineering overhead. Mailwoman reads immutable SQLite files directly in under 1 GB of RAM, fitting on a $6–$24/month container sized with disk for the countries you mount, while the 22 MB address parser runs in Node.js or directly inside a browser tab.
 
 <FullPlanetMemoryChart />
 
@@ -57,30 +52,28 @@ Memory determines both where a self-hosted geocoder can run and what it costs ea
 
 Traditional planet-scale geocoders require provisioning high-memory hosts, downloading raw OpenStreetMap extracts, and running multi-day database imports. Run `npm install mailwoman` to start parsing immediately, and mount prebuilt read-only SQLite country or planet files with no local import or indexing step.
 
-<ComparisonBarChart
-	title="Planet import and index build time (lower is better)"
-	subtitle="Wall-clock database import and indexing time after source downloads, excluding hardware procurement."
-	unit="hrs"
-	domainMax={52}
+<SetupTimeRaceChart
+	title="Planet import and index build time (slow motion, lower is better)"
+	subtitle="Simulated clock comparing wall-clock database import and indexing time after source downloads, excluding hardware procurement."
 	data={[
 		{
-			engine: "Nominatim",
-			value: 48,
-			label: "24–72+ hours",
-			note: "PostgreSQL tuning plus a multi-day planet import and index build.",
+			engine: "Mailwoman",
+			hours: 0,
+			label: "0 min build",
+			note: "Prebuilt SQLite files",
+			isMailwoman: true,
 		},
 		{
 			engine: "Pelias",
-			value: 36,
+			hours: 36,
 			label: "18–48+ hours",
-			note: "Orchestrate six containers, load five datasets, and index Elasticsearch.",
+			note: "6 containers + Elasticsearch",
 		},
 		{
-			engine: "Mailwoman",
-			value: 0,
-			label: "0 min build",
-			note: "Parse immediately after npm install; mount prebuilt SQLite bundles with no database import.",
-			isMailwoman: true,
+			engine: "Nominatim",
+			hours: 48,
+			label: "24–72+ hours",
+			note: "PostgreSQL planet import",
 		},
 	]}
 />
@@ -95,21 +88,15 @@ Want the raw tables and per-country numbers? Read the [full benchmark appendix](
 
 ## Compare each engine in detail {/* #deep-dives */}
 
-- **[Nominatim alternative](/compare/nominatim)** — PostgreSQL planet footprint, messy-address handling, and drop-in `@mailwoman/nominatim` compatibility.
-- **[Pelias and libpostal alternative](/compare/pelias-and-libpostal)** — Six-container Elasticsearch stack vs. one SQLite process, plus browser parsing and drop-in `@mailwoman/libpostal`.
+- **[Nominatim alternative](/compare/nominatim)** — PostgreSQL planet footprint, messy-address handling, and drop-in Nominatim HTTP compatibility.
+- **[Pelias and libpostal alternative](/compare/pelias-and-libpostal)** — Six-container Elasticsearch stack vs. one SQLite process, plus browser parsing and a drop-in libpostal REST adapter.
 - **[libpostal alternative](/compare/libpostal)** — 2–4 GB native C parser sidecars vs. Mailwoman's 22 MB global byte-stem model in Node.js and WebAssembly.
-- **[Photon geocoder alternative](/compare/photon)** — Local speed, memory, global national-register coverage, and drop-in `@mailwoman/photon`.
+- **[Photon geocoder alternative](/compare/photon)** — Local speed, memory, global national-register coverage, and drop-in Photon HTTP compatibility.
 - **[MapTiler Geocoding alternative](/compare/maptiler)** — Pairing MapTiler or Protomaps vector tiles with Mailwoman's local parser and published flat self-hosted licensing.
-- **[open-geocode alternative](/compare/open-geocode)** — 21.8 MiB browser/Worker WASM parsing and ODbL-free default registers vs. a server-only Rust Pack binary.
-- **[Airmail geocoder alternative](/compare/airmail)** — Portable 64 KiB HTTP/R2 range reads and neural parsing vs. Linux-only `userfaultfd` S3 paging.
+- **[open-geocode alternative](/compare/open-geocode)** — 22 MB browser/Worker WASM parsing and ODbL-free default registers vs. a server-only Rust Pack binary.
+- **[Airmail geocoder alternative](/compare/airmail)** — Portable 64 KB HTTP/R2 range reads and neural parsing vs. Linux-only `userfaultfd` S3 paging.
 
 <CompareCTA
 	heading="Deploy full-planet geocoding in under 1 GB of RAM"
 	lead="Skip multi-day PostgreSQL imports and six-container Elasticsearch clusters. Start free under AGPL or license commercially for $250/month flat."
-	links={[
-		{ label: "Compare SaaS geocoding APIs", to: "/compare" },
-		{ label: "Estimate hosting vs. API savings", to: "/pricing#monthly-cost-calculator" },
-		{ label: "Full benchmark methodology", to: "/evidence/comparisons" },
-		{ label: "Install Mailwoman locally", to: "/start" },
-	]}
 />

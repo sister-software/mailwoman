@@ -97,6 +97,11 @@
 	min-height: 0;
 }
 
+.mapViewport :global(.maplibregl-canvas-container),
+.mapViewport :global(.maplibregl-canvas-container.maplibregl-interactive) {
+	cursor: crosshair;
+}
+
 .placeholder {
 	position: absolute;
 	inset: 0;

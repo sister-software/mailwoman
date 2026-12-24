@@ -4,8 +4,8 @@
 /**
  * Address-coverage overlays rendered from `mailwoman coverage build`.
  *
- * The ceiling archive (`coverage-ceiling-v8`, `maxzoom: 9`) holds `admin_0`, `admin_1`,
- * and disjoint `GHS_SMOD >= 12` `res 7` settlement cells.
+ * The ceiling archive (`coverage-ceiling-v9`, `maxzoom: 9`) stores `admin_0` (`z0`),
+ * `admin_1` (`z1–8`), and disjoint `GHS_SMOD >= 12` `res 7` settlement cells.
  * The fine archive (`coverage-fine-v8`, `maxzoom: 12`) holds occupied rooftop and street cells.
  *
  * Color encodes the permissive retrieval ceiling beneath the parser-familiarity hatch.
@@ -23,9 +23,9 @@ import type { JurisdictionLegend } from "#jurisdictions"
 import { TileSetSourceID } from "#styles/sources"
 
 /**
- * MapLibre source ID for the v8 retrieval-ceiling tiles (`z0–9`).
+ * MapLibre source ID for the v9 retrieval-ceiling tiles (`z0–9`).
  */
-export const CoverageCeilingTileSetID = TileSetSourceID("coverage-ceiling-v8")
+export const CoverageCeilingTileSetID = TileSetSourceID("coverage-ceiling-v9")
 
 /**
  * MapLibre source ID for the v8 fine rooftop and street H3 tiles (`z8–12`).
@@ -217,7 +217,7 @@ export const CoverageLegends: Record<string, JurisdictionLegend> = {
 	diagnostic: {
 		title: "Permissive serving ceiling",
 		entries: [...COVERAGE_RETRIEVAL_ENTRIES],
-		note: "Countries z0–3, regions z4–8, GHSL settlements & H3 cells z8–12. Hosted Earth may also match OSM streets under ODbL.",
+		note: "Countries z0, states and provinces z1–8, GHSL settlements & H3 cells z8–12. Hosted Earth may also match OSM streets under ODbL.",
 	},
 	retrieval: {
 		title: "Permissive serving ceiling (retrieval only)",
