@@ -7,7 +7,8 @@
  * Surface passes draw before bridge layers so overpasses occlude lower markings.
  */
 
-import { ASPHALT_START_ZOOM } from "@mailwoman/cartographer/base/road-width"
+import { ASPHALT_END_ZOOM, ASPHALT_START_ZOOM } from "@mailwoman/cartographer/base/road-width"
+import type { ResolvedSceneLook } from "@mailwoman/cartographer/look"
 import type { CustomLayerInterface } from "maplibre-gl"
 import { useEffect } from "react"
 import { useMap } from "react-map-gl/maplibre"
@@ -16,6 +17,7 @@ import { BikeLanesLayer, STYLE_BIKE_LANES_ANCHOR_ID } from "./bike-lanes/layer.t
 import { CrosswalksLayer, STYLE_CROSSWALKS_LAYER_ID } from "./crosswalks/layer.ts"
 import { createIntersectionFilletLayers } from "./intersection-fillets/layer.ts"
 import { LaneDividersLayer, STYLE_LANE_DIVIDER_CENTER_ID } from "./lane-dividers/layer.ts"
+import { useSceneLookStore } from "./look/bridge.tsx"
 import { findFirstSymbolLayer } from "./mercator-world.ts"
 
 const MAX_STYLE_ZOOM = 24
@@ -41,31 +43,38 @@ function createStreetFurnitureToggleLayer(): CustomLayerInterface {
  */
 export function Crosswalks(): null {
 	const { current: mapRef } = useMap()
+	const lookStore = useSceneLookStore()
 	const map = mapRef?.getMap() ?? null
 
 	useEffect(() => {
 		if (!map) return
 
-		const { sidewalkLayer, curbLayer } = createIntersectionFilletLayers()
+		const { sidewalkLayer, curbLayer, setRoadLook: setFilletLook } = createIntersectionFilletLayers()
+		const bikeSurface = new BikeLanesLayer("surface")
+		const bikeBridge = new BikeLanesLayer("bridge")
+		const lanesSurface = new LaneDividersLayer("surface")
+		const lanesBridge = new LaneDividersLayer("bridge")
+		const crosswalksSurface = new CrosswalksLayer("surface")
+		const crosswalksBridge = new CrosswalksLayer("bridge")
 
 		const entries = [
 			{ layer: sidewalkLayer, beforeStyleID: STYLE_SIDEWALK_LAYER_ID, streetZoomOnly: true },
 			{ layer: curbLayer, beforeStyleID: STYLE_SURFACE_ROAD_FILL_LAYER_ID, streetZoomOnly: true },
-			{ layer: new BikeLanesLayer("surface"), beforeStyleID: STYLE_BIKE_LANES_ANCHOR_ID, streetZoomOnly: true },
-			{ layer: new LaneDividersLayer("surface"), beforeStyleID: STYLE_LANE_DIVIDER_CENTER_ID, streetZoomOnly: true },
-			{ layer: new CrosswalksLayer("surface"), beforeStyleID: STYLE_CROSSWALKS_LAYER_ID, streetZoomOnly: true },
+			{ layer: bikeSurface, beforeStyleID: STYLE_BIKE_LANES_ANCHOR_ID, streetZoomOnly: true },
+			{ layer: lanesSurface, beforeStyleID: STYLE_LANE_DIVIDER_CENTER_ID, streetZoomOnly: true },
+			{ layer: crosswalksSurface, beforeStyleID: STYLE_CROSSWALKS_LAYER_ID, streetZoomOnly: true },
 			{
-				layer: new BikeLanesLayer("bridge"),
+				layer: bikeBridge,
 				beforeStyleID: `${STYLE_BIKE_LANES_ANCHOR_ID}--bridge`,
 				streetZoomOnly: true,
 			},
 			{
-				layer: new LaneDividersLayer("bridge"),
+				layer: lanesBridge,
 				beforeStyleID: `${STYLE_LANE_DIVIDER_CENTER_ID}--bridge`,
 				streetZoomOnly: true,
 			},
 			{
-				layer: new CrosswalksLayer("bridge"),
+				layer: crosswalksBridge,
 				beforeStyleID: `${STYLE_CROSSWALKS_LAYER_ID}--bridge`,
 				streetZoomOnly: true,
 			},
@@ -75,6 +84,36 @@ export function Crosswalks(): null {
 				streetZoomOnly: false,
 			},
 		] as const
+
+		let activeAsphaltStart = ASPHALT_START_ZOOM
+
+		const applyRoadLook = (resolved: ResolvedSceneLook) => {
+			const crossfade = resolved.config.transitions?.zoom?.roadAsphaltCrossfade
+			const start = crossfade ? crossfade[0] : ASPHALT_START_ZOOM
+			const end = crossfade ? Math.max(start + 0.05, crossfade[1]) : ASPHALT_END_ZOOM
+			const roads = resolved.config.roads
+
+			setFilletLook(start, end, roads?.sidewalkApron, roads?.local?.asphalt)
+			bikeSurface.setRoadLook(start, end, roads?.bikeLane)
+			bikeBridge.setRoadLook(start, end, roads?.bikeLane)
+			lanesSurface.setRoadLook(start, end, roads?.laneMarking)
+			lanesBridge.setRoadLook(start, end, roads?.laneMarking)
+			crosswalksSurface.setRoadLook(start, end)
+			crosswalksBridge.setRoadLook(start, end)
+
+			if (start !== activeAsphaltStart) {
+				activeAsphaltStart = start
+
+				for (const { layer, streetZoomOnly } of entries) {
+					if (streetZoomOnly && map.getLayer(layer.id)) {
+						map.setLayerZoomRange(layer.id, start, MAX_STYLE_ZOOM)
+					}
+				}
+			}
+		}
+
+		applyRoadLook(lookStore.resolved)
+		const unsubscribeLook = lookStore.subscribe(applyRoadLook)
 
 		const mount = () => {
 			if (entries.every(({ layer }) => Boolean(map.getLayer(layer.id)))) return
@@ -90,7 +129,7 @@ export function Crosswalks(): null {
 
 				if (streetZoomOnly) {
 					// Restrict zoom range so MapLibre skips custom-layer RTT splits below street zooms.
-					map.setLayerZoomRange(layer.id, ASPHALT_START_ZOOM, MAX_STYLE_ZOOM)
+					map.setLayerZoomRange(layer.id, activeAsphaltStart, MAX_STYLE_ZOOM)
 				}
 			}
 		}
@@ -102,6 +141,7 @@ export function Crosswalks(): null {
 		map.on("idle", mount)
 
 		return () => {
+			unsubscribeLook()
 			map.off("style.load", mount)
 			map.off("styledata", mount)
 			map.off("load", mount)
@@ -113,7 +153,7 @@ export function Crosswalks(): null {
 				}
 			}
 		}
-	}, [map])
+	}, [map, lookStore])
 
 	return null
 }

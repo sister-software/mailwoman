@@ -75,13 +75,24 @@ export class HorizonHazeLayer implements CustomLayerInterface {
 	#vao: WebGLVertexArrayObject | null = null
 	#hazeRGB: readonly [number, number, number] = [0.965, 0.957, 0.937]
 	#hazeStrength = 1
+	#startPitch = HAZE_START_PITCH
+	#fullPitch = HAZE_FULL_PITCH
 
 	/**
-	 * Updates the horizon mist RGB color and strength multiplier from the scene look store.
+	 * Updates the horizon mist RGB color, strength multiplier, and pitch transition range.
 	 */
-	setHaze(rgb: readonly [number, number, number], strength: number): void {
+	setHaze(rgb: readonly [number, number, number], strength: number, pitchRange?: readonly [number, number]): void {
 		this.#hazeRGB = rgb
 		this.#hazeStrength = strength
+
+		if (pitchRange) {
+			this.#startPitch = pitchRange[0]
+			this.#fullPitch = Math.max(pitchRange[0] + 1, pitchRange[1])
+		} else {
+			this.#startPitch = HAZE_START_PITCH
+			this.#fullPitch = HAZE_FULL_PITCH
+		}
+
 		this.#map?.triggerRepaint()
 	}
 
@@ -114,10 +125,10 @@ export class HorizonHazeLayer implements CustomLayerInterface {
 		const zoom = this.#map.getZoom()
 		const pitch = this.#map.getPitch()
 
-		if (zoom < HAZE_MIN_ZOOM || pitch <= HAZE_START_PITCH) return
+		if (zoom < HAZE_MIN_ZOOM || pitch <= this.#startPitch) return
 
 		const horizonY = horizonNdcYForCamera(pitch, args.fov)
-		const pitchWeight = smoothstep(HAZE_START_PITCH, HAZE_FULL_PITCH, pitch)
+		const pitchWeight = smoothstep(this.#startPitch, this.#fullPitch, pitch)
 		const bandHeight = 0.14 + 0.22 * pitchWeight
 
 		if (horizonY - bandHeight >= 1) return
@@ -133,7 +144,8 @@ export class HorizonHazeLayer implements CustomLayerInterface {
 		}
 
 		const program = this.#program
-		const strength = 0.86 * smoothstep(HAZE_START_PITCH, 72, pitch) * this.#hazeStrength
+		const strengthEndPitch = this.#startPitch + (this.#fullPitch - this.#startPitch) * 0.7
+		const strength = 0.86 * smoothstep(this.#startPitch, strengthEndPitch, pitch) * this.#hazeStrength
 
 		if (strength <= MIN_HAZE_STRENGTH) return
 

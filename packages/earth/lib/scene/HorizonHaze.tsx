@@ -60,10 +60,19 @@ export function HorizonHaze(): null {
 		map.on("zoom", syncMaxPitch)
 
 		const layer = new HorizonHazeLayer()
-		layer.setHaze(lookStore.resolved.hazeRGB, lookStore.resolved.config.atmosphere.hazeStrength)
+
+		layer.setHaze(
+			lookStore.resolved.hazeRGB,
+			lookStore.resolved.config.atmosphere.hazeStrength,
+			lookStore.resolved.config.transitions?.pitch?.horizonHaze
+		)
 
 		const unsubscribeLook = lookStore.subscribe((resolved) =>
-			layer.setHaze(resolved.hazeRGB, resolved.config.atmosphere.hazeStrength)
+			layer.setHaze(
+				resolved.hazeRGB,
+				resolved.config.atmosphere.hazeStrength,
+				resolved.config.transitions?.pitch?.horizonHaze
+			)
 		)
 
 		const mount = () => {

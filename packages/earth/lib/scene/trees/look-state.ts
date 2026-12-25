@@ -5,7 +5,7 @@
  * Shared Look Dev lighting, palette, and 24-tree lineup helpers for `InstancedTreesLayer`.
  */
 
-import type { ResolvedSceneLook } from "@mailwoman/cartographer/look"
+import { DEFAULT_TRANSITIONS_LOOK, type ResolvedSceneLook } from "@mailwoman/cartographer/look"
 import { hexToLinearRGB, type LinearRGB } from "@mailwoman/cartographer/styles/color"
 import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
 import type { CustomRenderMethodInput, Map as MapLibreMap } from "maplibre-gl"
@@ -41,6 +41,10 @@ export interface TreeLookState {
 	sunKeyColor: LinearRGB
 	hazeRGB: LinearRGB
 	densityScale: number
+	fadeInZoom: readonly [number, number]
+	densityMidZoom: number
+	densityFullZoom: number
+	trunkExpandPitch: readonly [number, number]
 	readonly paletteData: Float32Array
 }
 
@@ -67,6 +71,10 @@ export function createDefaultTreeLookState(): TreeLookState {
 		sunKeyColor: DEFAULT_SUN_KEY,
 		hazeRGB: [0.965, 0.957, 0.937],
 		densityScale: 1,
+		fadeInZoom: DEFAULT_TRANSITIONS_LOOK.zoom.treeFadeIn,
+		densityMidZoom: DEFAULT_TRANSITIONS_LOOK.zoom.treeDensityMid,
+		densityFullZoom: DEFAULT_TRANSITIONS_LOOK.zoom.treeDensityFull,
+		trunkExpandPitch: DEFAULT_TRANSITIONS_LOOK.pitch.treeTrunkExpand,
 		paletteData,
 	}
 }
@@ -105,6 +113,13 @@ export function applyResolvedLookToTrees(target: TreeLookState, resolved: Resolv
 	target.skyFillLow = foliage?.skyFillLow ? hexToLinearRGB(foliage.skyFillLow) : DEFAULT_SKY_FILL_LOW
 	target.skyFillHigh = foliage?.skyFillHigh ? hexToLinearRGB(foliage.skyFillHigh) : DEFAULT_SKY_FILL_HIGH
 	target.sunKeyColor = foliage?.sunKeyColor ? hexToLinearRGB(foliage.sunKeyColor) : DEFAULT_SUN_KEY
+
+	const tz = resolved.config.transitions?.zoom
+	const tp = resolved.config.transitions?.pitch
+	target.fadeInZoom = tz?.treeFadeIn ?? DEFAULT_TRANSITIONS_LOOK.zoom.treeFadeIn
+	target.densityMidZoom = tz?.treeDensityMid ?? DEFAULT_TRANSITIONS_LOOK.zoom.treeDensityMid
+	target.densityFullZoom = tz?.treeDensityFull ?? DEFAULT_TRANSITIONS_LOOK.zoom.treeDensityFull
+	target.trunkExpandPitch = tp?.treeTrunkExpand ?? DEFAULT_TRANSITIONS_LOOK.pitch.treeTrunkExpand
 }
 
 /**

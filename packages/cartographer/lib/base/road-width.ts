@@ -258,7 +258,8 @@ function roadBodyWidthForMeters(
 	roadClass: RoadClass,
 	protomapsCurve: unknown,
 	meters: number,
-	overviewMeters?: number
+	overviewMeters?: number,
+	widthScale?: { readonly overviewScale?: number; readonly streetScale?: number }
 ): ExpressionSpecification {
 	const stops = (protomapsCurve as number[]).slice(3)
 	const firstZoom = stops[0]!
@@ -268,6 +269,8 @@ function roadBodyWidthForMeters(
 		zooms.add(zoom)
 	}
 
+	const overviewScale = widthScale?.overviewScale ?? 1
+	const streetScale = widthScale?.streetScale ?? 1
 	const output: number[] = []
 
 	for (const zoom of [...zooms].toSorted((a, b) => a - b)) {
@@ -283,7 +286,9 @@ function roadBodyWidthForMeters(
 
 		const effectiveMeters = overviewMeters != null && zoom <= WIDTH_BUCKET_MIN_ZOOM ? overviewMeters : meters
 		const groundPx = Number((effectiveMeters * pixelsPerMeter(zoom)).toFixed(3))
-		output.push(zoom, Math.max(protomaps, regional, groundPx))
+		const baseWidth = Math.max(protomaps, regional, groundPx)
+		const factor = zoom < WIDTH_BUCKET_MIN_ZOOM ? overviewScale : streetScale
+		output.push(zoom, factor === 1 ? baseWidth : Number((baseWidth * factor).toFixed(3)))
 	}
 
 	return ["interpolate", ["exponential", 2], ["zoom"], ...output] as ExpressionSpecification
@@ -503,6 +508,10 @@ export interface GroundWidthExpansionOptions {
 	 * Explicit ground width in meters used when `splitBuckets` is `false`.
 	 */
 	readonly fixedMeters?: number
+	/**
+	 * Optional Look Dev width multipliers for overview (`z < 15`) and street (`z >= 15`) zooms.
+	 */
+	readonly widthScale?: { readonly overviewScale?: number; readonly streetScale?: number }
 }
 
 /**
@@ -519,6 +528,7 @@ export function buildFixedGroundWidthLayer<T extends LayerSpecification>(
 		readonly maxMeters?: number
 		readonly overviewMeters?: number
 		readonly metersExpression?: ExpressionSpecification
+		readonly widthScale?: { readonly overviewScale?: number; readonly streetScale?: number }
 	}
 ): T {
 	if (layer.type !== "line" || !layer.paint) return layer
@@ -537,9 +547,15 @@ export function buildFixedGroundWidthLayer<T extends LayerSpecification>(
 	const width = layer.paint["line-width"]
 
 	if (gap != null) {
-		paint["line-gap-width"] = roadBodyWidthForMeters(roadClass, gap, meters, options?.overviewMeters)
+		paint["line-gap-width"] = roadBodyWidthForMeters(
+			roadClass,
+			gap,
+			meters,
+			options?.overviewMeters,
+			options?.widthScale
+		)
 	} else if (width != null) {
-		paint["line-width"] = roadBodyWidthForMeters(roadClass, width, meters, options?.overviewMeters)
+		paint["line-width"] = roadBodyWidthForMeters(roadClass, width, meters, options?.overviewMeters, options?.widthScale)
 	}
 
 	return {
@@ -583,9 +599,9 @@ export function expandGroundWidthLayers<T extends LayerSpecification>(
 		const paint = { ...layer.paint }
 
 		if (gap != null) {
-			paint["line-gap-width"] = roadBodyWidthForMeters(roadClass, gap, meters, overviewMeters)
+			paint["line-gap-width"] = roadBodyWidthForMeters(roadClass, gap, meters, overviewMeters, options?.widthScale)
 		} else if (width != null) {
-			paint["line-width"] = roadBodyWidthForMeters(roadClass, width, meters, overviewMeters)
+			paint["line-width"] = roadBodyWidthForMeters(roadClass, width, meters, overviewMeters, options?.widthScale)
 		}
 
 		return paint as NonNullable<T["paint"]>

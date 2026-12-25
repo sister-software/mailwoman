@@ -7,6 +7,7 @@
  */
 
 import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
+import type { PitchAccordionCurve } from "@mailwoman/cartographer/look"
 import { hexToLinearRGB } from "@mailwoman/cartographer/styles/color"
 import { hashFNV1a } from "@mailwoman/core/coarse-placer/fnv-hash"
 import { smoothstep } from "@mailwoman/core/math/numeric"
@@ -228,19 +229,21 @@ interface GroundableBuildingPart {
 	readonly topM: number
 }
 
-export function pitchAccordionFactor(pitchDegrees: number): number {
-	if (pitchDegrees <= PITCH_FLAT_END_DEG) return 0
+export function pitchAccordionFactor(pitchDegrees: number, curve?: PitchAccordionCurve): number {
+	const flatEnd = curve?.flatEndDeg ?? PITCH_FLAT_END_DEG
+	const stageOneEnd = curve?.stageOneEndDeg ?? PITCH_STAGE_ONE_END_DEG
+	const stageOneWeight = curve?.stageOneWeight ?? PITCH_STAGE_ONE_WEIGHT
+	const fullDeg = curve?.fullDeg ?? PITCH_FULL_DEG
 
-	if (pitchDegrees >= PITCH_FULL_DEG) return 1
+	if (pitchDegrees <= flatEnd) return 0
 
-	if (pitchDegrees <= PITCH_STAGE_ONE_END_DEG) {
-		return PITCH_STAGE_ONE_WEIGHT * smoothstep(PITCH_FLAT_END_DEG, PITCH_STAGE_ONE_END_DEG, pitchDegrees)
+	if (pitchDegrees >= fullDeg) return 1
+
+	if (pitchDegrees <= stageOneEnd) {
+		return stageOneWeight * smoothstep(flatEnd, stageOneEnd, pitchDegrees)
 	}
 
-	return (
-		PITCH_STAGE_ONE_WEIGHT +
-		(1 - PITCH_STAGE_ONE_WEIGHT) * smoothstep(PITCH_STAGE_ONE_END_DEG, PITCH_FULL_DEG, pitchDegrees)
-	)
+	return stageOneWeight + (1 - stageOneWeight) * smoothstep(stageOneEnd, fullDeg, pitchDegrees)
 }
 
 /**

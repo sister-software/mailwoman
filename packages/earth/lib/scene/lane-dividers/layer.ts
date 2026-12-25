@@ -10,6 +10,7 @@
 
 import { ASPHALT_END_ZOOM, ASPHALT_START_ZOOM } from "@mailwoman/cartographer/base/road-width"
 import { MailwomanBaseTileSetID, MailwomanStreetsTileSetID } from "@mailwoman/cartographer/base/theme"
+import { hexToLinearRGB } from "@mailwoman/cartographer/styles/color"
 import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
 import { linearPolylines } from "@mailwoman/spatial/geometries/line-string"
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap, MapSourceDataEvent } from "maplibre-gl"
@@ -47,7 +48,7 @@ const LANE_DIVIDER_GPU_BUDGET_BYTES = 12 * 1024 * 1024
 const DEDUPE_COORD_SCALE = 1e6
 const VERTEX_STRIDE = LANE_DIVIDER_VERTEX_FLOATS * Float32Array.BYTES_PER_ELEMENT
 
-const LANE_UNIFORMS = [...PROJECTION_UNIFORMS, "u_opacity"] as const
+const LANE_UNIFORMS = [...PROJECTION_UNIFORMS, "u_opacity", "u_white_override"] as const
 const LANE_ATTRIBUTES = ["a_pos", "a_uv", "a_style"] as const
 
 const LANE_VERTEX_SHADER = `
@@ -69,6 +70,7 @@ const LANE_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 
 uniform float u_opacity;
+uniform vec4 u_white_override;
 
 in vec2 v_uv;
 in vec4 v_style;
@@ -89,7 +91,9 @@ void main() {
 	}
 	float alpha = u_opacity * edgeY * dashAlpha;
 	if (alpha <= 0.004) discard;
-	fragColor = vec4(v_style.rgb * alpha, alpha);
+	float isWhite = step(0.8, v_style.b);
+	vec3 rgb = mix(v_style.rgb, u_white_override.rgb, u_white_override.a * isWhite);
+	fragColor = vec4(rgb * alpha, alpha);
 }
 `
 
@@ -158,6 +162,26 @@ export class LaneDividersLayer implements CustomLayerInterface {
 	#gpuBytes = 0
 	#mainMatrix = new Float32Array(16)
 	#fallbackMatrix = new Float32Array(16)
+	#asphaltStart = ASPHALT_START_ZOOM
+	#asphaltEnd = ASPHALT_END_ZOOM
+	#whiteOverride: readonly [number, number, number, number] = [0, 0, 0, 0]
+
+	/**
+	 * Updates asphalt crossfade zoom range and optional lane-marking ink color from Look Dev.
+	 */
+	setRoadLook(asphaltStart: number, asphaltEnd: number, laneMarkingHex?: string): void {
+		this.#asphaltStart = asphaltStart
+		this.#asphaltEnd = Math.max(asphaltStart + 0.05, asphaltEnd)
+
+		if (laneMarkingHex) {
+			const [r, g, b] = hexToLinearRGB(laneMarkingHex)
+			this.#whiteOverride = [r, g, b, 1]
+		} else {
+			this.#whiteOverride = [0, 0, 0, 0]
+		}
+
+		this.#map?.triggerRepaint()
+	}
 
 	constructor(pass: "surface" | "bridge" = "surface") {
 		this.#pass = pass
@@ -538,9 +562,9 @@ export class LaneDividersLayer implements CustomLayerInterface {
 		if (!(gl instanceof WebGL2RenderingContext) || !this.#map) return
 
 		const zoom = this.#map.getZoom()
-		const opacity = zoomFadeOpacity(zoom, ASPHALT_START_ZOOM, ASPHALT_END_ZOOM) * LANE_DIVIDER_MAX_OPACITY
+		const opacity = zoomFadeOpacity(zoom, this.#asphaltStart, this.#asphaltEnd) * LANE_DIVIDER_MAX_OPACITY
 
-		if (zoom < ASPHALT_START_ZOOM || opacity <= MIN_DRAW_OPACITY) return
+		if (zoom < this.#asphaltStart || opacity <= MIN_DRAW_OPACITY) return
 
 		this.#frame++
 		const hadProgram = this.#program !== null
@@ -579,6 +603,14 @@ export class LaneDividersLayer implements CustomLayerInterface {
 
 		const uniform = (name: string) => program.uniforms.get(name) ?? null
 		gl.uniform1f(uniform("u_opacity"), opacity)
+
+		gl.uniform4f(
+			uniform("u_white_override"),
+			this.#whiteOverride[0],
+			this.#whiteOverride[1],
+			this.#whiteOverride[2],
+			this.#whiteOverride[3]
+		)
 
 		for (const [x, y, wrap] of visible) {
 			const tile = this.#tiles.get(tileKey(x, y))
