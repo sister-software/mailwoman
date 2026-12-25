@@ -37,6 +37,7 @@ import {
 } from "#geocode/result/standardized/matching"
 import {
 	canPromoteAdminConfirmToFix,
+	hasAmbiguousPostcodeEnrichment,
 	hasDisallowedOSMBacking,
 	isBareVenueResult,
 	resolveBackingEvidence,
@@ -506,6 +507,20 @@ export function buildStandardizedProjection(
 		apMeta?.postcode_match === "unfollowed" &&
 		corrections.some((corr) => corr.field === "postcode" && corr.kind === "semantic")
 
+	const hasPostcodeEnrichment =
+		basis === "address_point" && corrections.some((corr) => corr.field === "postcode" && corr.kind === "enrichment")
+
+	const hasAmbiguousEnrichment =
+		hasPostcodeEnrichment &&
+		hasAmbiguousPostcodeEnrichment({
+			result,
+			tree,
+			inputDict,
+			apRecord,
+			country,
+			rankerDecision,
+		})
+
 	const needsConfirm =
 		sourceTextDisagreement ||
 		unitUnverified ||
@@ -513,6 +528,7 @@ export function buildStandardizedProjection(
 		Boolean(apMeta?.neighbor_suburb) ||
 		hasUnfollowedConflict ||
 		hasUncorroboratedDisagreement ||
+		hasAmbiguousEnrichment ||
 		(statedStreetPremise && basis !== "address_point")
 
 	const deterministicAction: StandardizationAction = needsConfirm
@@ -654,6 +670,7 @@ export function buildStandardizedProjection(
 			unitUnverified,
 			houseNumberBaseFallback,
 			hasUncorroboratedDisagreement,
+			hasAmbiguousPostcodeEnrichment: hasAmbiguousEnrichment,
 		})
 
 		return buildNonMutatingConfirmProjection({

@@ -285,35 +285,18 @@ export function localityKeysFoldEqual(left: string, right: string): boolean {
 }
 
 /**
- * Reports whether `inputLocality` matches an attested locality name on `apRecord` without stripping trailing
- * qualifier words (so distinct villages such as `Craftsbury Common` and `CRAFTSBURY` remain separate).
+ * Reports whether `inputName` matches any name in `candidates` under locality folding.
  */
-export function localityStrictlyMatchesRecordNames(
-	inputLocality: string,
-	apRecord: AddressPointRecord,
-	country: string
-): boolean {
-	const inputKey = normalizeLocalityForKey(inputLocality)
+export function matchesRecordPlaceNames(inputName: string, candidates: readonly string[], country: string): boolean {
+	const inputKey = normalizeLocalityForKey(inputName)
 
 	if (!inputKey) return false
 
 	const rules = streetKeyRulesOf(streetLocaleForCountry(country))
 	const inputBase = rules.arrondissementAtBaseCity ? stripArrondissement(inputKey) : inputKey
 	const inputBare = bareMunicipalKey(inputBase)
-	const inputEq = foldLocalityEquivalenceKey(inputLocality, country)
+	const inputEq = foldLocalityEquivalenceKey(inputName, country)
 	const inputEqBare = bareMunicipalKey(inputEq)
-
-	const candidates: string[] = []
-
-	if (apRecord.locality?.trim()) {
-		candidates.push(apRecord.locality.trim())
-	}
-
-	for (const entry of apRecord.names) {
-		if ((entry.level === "locality" || entry.level === "dependent_locality") && entry.value.trim()) {
-			candidates.push(entry.value.trim())
-		}
-	}
 
 	for (const candidate of candidates) {
 		const candidateKey = normalizeLocalityForKey(candidate)
@@ -341,6 +324,30 @@ export function localityStrictlyMatchesRecordNames(
 	}
 
 	return false
+}
+
+/**
+ * Reports whether `inputLocality` matches an attested locality name on `apRecord` without stripping trailing
+ * qualifier words (so distinct villages such as `Craftsbury Common` and `CRAFTSBURY` remain separate).
+ */
+export function localityStrictlyMatchesRecordNames(
+	inputLocality: string,
+	apRecord: AddressPointRecord,
+	country: string
+): boolean {
+	const candidates: string[] = []
+
+	if (apRecord.locality?.trim()) {
+		candidates.push(apRecord.locality.trim())
+	}
+
+	for (const entry of apRecord.names) {
+		if ((entry.level === "locality" || entry.level === "dependent_locality") && entry.value.trim()) {
+			candidates.push(entry.value.trim())
+		}
+	}
+
+	return matchesRecordPlaceNames(inputLocality, candidates, country)
 }
 
 /**

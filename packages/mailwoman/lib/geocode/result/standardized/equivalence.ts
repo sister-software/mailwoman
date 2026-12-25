@@ -21,9 +21,9 @@ import {
 /**
  * Matches a trailing parenthetical street qualifier of up to 32 Unicode characters.
  */
-export const STREET_PAREN_QUALIFIER_RE = /\s*\([\p{L}\p{N}.\s'’/-]{1,32}\)\s*$/u
+export const STREET_PAREN_QUALIFIER_RE = /\s*\([\p{L}\p{N}.,?!\s'’/-]{1,32}\)\s*$/u
 
-const RAW_PAREN_QUALIFIER_GLOBAL_RE = /\(([\p{L}\p{N}.\s'’/-]{1,32})\)/gu
+const RAW_PAREN_QUALIFIER_GLOBAL_RE = /\(([\p{L}\p{N}.,?!\s'’/-]{1,32})\)/gu
 const MIN_PAREN_PREFIX_TOKEN_LENGTH = 3
 const GERMAN_STR_ABBREV_RE = /(^|\p{L})str\.(?=$|[\s,-])/giu
 const GERMAN_GASSE_ABBREV_RE = /(^|\p{L})g\.(?=$|[\s,-])/giu
@@ -73,6 +73,7 @@ function expandFrenchSaintAbbreviations(surface: string): string {
  * Computes {@linkcode canonicalStreetKey} after expanding French `St`/`Ste`/`Sts`
  * abbreviations on French street surfaces.
  */
+// repo-health-ignore export-name-affix -- expands French St/Ste/Sts abbreviations before calling canonicalStreetKey.
 export function canonicalStreetKeyForComparison(
 	cleanSurface: string,
 	locale: StreetLocale,

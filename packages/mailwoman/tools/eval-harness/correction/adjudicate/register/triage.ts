@@ -376,7 +376,10 @@ export function triageBlindedAdjudicationRow(
 		const repairedConsulted = new Set<string>()
 		const repairedResult = triageStandardRow(session, repairedRow, country, repairedConsulted)
 
-		if (repairedResult.triageBucket === RegisterTriageBucket.ExactClean) {
+		if (
+			repairedResult.triageBucket === RegisterTriageBucket.ExactClean ||
+			repairedResult.triageReason === "exact_locality_match_register_postcode_absent"
+		) {
 			return buildTriageRowResult(
 				row,
 				country,

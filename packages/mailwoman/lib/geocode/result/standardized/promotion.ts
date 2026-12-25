@@ -6,6 +6,7 @@
  */
 
 import type { ComponentDict } from "@mailwoman/codex/address/render"
+import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
 import {
 	type FieldCorrection,
 	type GeocodeResult,
@@ -22,6 +23,7 @@ import {
 	type AddressPointMetadataView,
 	isEvidencedAdminLocalityRepair,
 	localityKeysFoldEqual,
+	matchesRecordPlaceNames,
 } from "#geocode/result/standardized/matching"
 import type { StandardizedRankerDecision } from "#geocode/result/standardized/suggestions"
 
@@ -182,6 +184,156 @@ export function isBareVenueResult(result: GeocodeResult): boolean {
 	return !hasGeographicQualifier
 }
 
+function dependentLocalityMatchesRecordNames(
+	inputDependentLocality: string,
+	apRecord: AddressPointRecord,
+	country: string
+): boolean {
+	const candidates: string[] = []
+
+	if (apRecord.dependentLocality?.trim()) {
+		candidates.push(apRecord.dependentLocality.trim())
+	}
+
+	if (apRecord.locality?.trim()) {
+		candidates.push(apRecord.locality.trim())
+	}
+
+	for (const entry of apRecord.names) {
+		if (entry.level !== "country" && entry.level !== "region" && entry.value.trim()) {
+			candidates.push(entry.value.trim())
+		}
+	}
+
+	return matchesRecordPlaceNames(inputDependentLocality, candidates, country)
+}
+
+/**
+ * Reports whether postcode enrichment lacks country or `dependent_locality` corroboration.
+ */
+export function hasAmbiguousPostcodeEnrichment(params: {
+	result: GeocodeResult
+	tree: AddressTree
+	inputDict: ComponentDict
+	apRecord: AddressPointRecord | null
+	country: string
+	rankerDecision?: StandardizedRankerDecision | null
+}): boolean {
+	const { result, tree, inputDict, apRecord, country, rankerDecision } = params
+
+	if (apRecord == null) return false
+
+	const hasInputCountry = Boolean(inputDict.country?.trim() || result.components.country?.trim())
+	const hasInputRegion = Boolean(inputDict.region?.trim() || result.region?.trim() || result.components.region?.trim())
+
+	const hasInputPostcode = Boolean(
+		inputDict.postcode?.trim() || result.postcode?.trim() || result.components.postcode?.trim()
+	)
+
+	if (hasInputPostcode) return false
+
+	const statedDependentLocalities = new Set<string>()
+
+	for (const rawDep of [
+		inputDict.dependent_locality,
+		result.dependent_locality,
+		result.components.dependent_locality,
+		...(result.dropped_components ?? [])
+			.filter((entry) => entry.tag === "dependent_locality")
+			.map((entry) => entry.value),
+	]) {
+		const trimmed = rawDep?.trim()
+
+		if (trimmed) {
+			statedDependentLocalities.add(trimmed)
+		}
+	}
+
+	if (!hasInputCountry && !hasInputRegion) {
+		for (const dropped of result.dropped_components ?? []) {
+			if (dropped.tag === "locality" && dropped.value.trim()) {
+				statedDependentLocalities.add(dropped.value.trim())
+			}
+		}
+	}
+
+	if (statedDependentLocalities.size) {
+		const recordHasDependentLocality = Boolean(
+			apRecord.dependentLocality?.trim() ||
+			apRecord.names.some((entry) => entry.level === "dependent_locality" && entry.value.trim())
+		)
+
+		for (const statedDep of statedDependentLocalities) {
+			if (
+				!dependentLocalityMatchesRecordNames(statedDep, apRecord, country) &&
+				(recordHasDependentLocality || (!hasInputCountry && !hasInputRegion))
+			) {
+				return true
+			}
+		}
+	}
+
+	if (hasInputCountry || hasInputRegion) return false
+
+	if (result.admin_coherence?.country === "contradicted") return true
+
+	const resolvedCountry = country.trim().toUpperCase()
+	const seenCountries = new Set<string>()
+
+	if (resolvedCountry) {
+		seenCountries.add(resolvedCountry)
+	}
+
+	const recordCandidateCountry = (rawCountry: unknown, outsideScope?: unknown): boolean => {
+		if (outsideScope === true || typeof rawCountry !== "string") return false
+
+		const normalized = rawCountry.trim().toUpperCase()
+
+		if (!normalized) return false
+
+		seenCountries.add(normalized)
+
+		return seenCountries.size > 1
+	}
+
+	for (const cand of result.candidates) {
+		if (cand.tag === "venue" || cand.placetype === "venue") continue
+
+		if (recordCandidateCountry(cand.countryCode, cand.outsideScope)) return true
+	}
+
+	for (const node of walkNodes(tree.roots)) {
+		if (node.tag === "venue") continue
+
+		if (recordCandidateCountry(node.metadata?.["resolver_country"])) return true
+
+		const weighed = [
+			...(Array.isArray(node.alternatives) ? node.alternatives : []),
+			...(Array.isArray(node.considered) ? node.considered : []),
+		]
+
+		for (const entry of weighed) {
+			if (entry && typeof entry === "object") {
+				const alt = entry as { country?: unknown; outsideScope?: unknown; placetype?: unknown }
+
+				if (alt.placetype === "venue") continue
+
+				if (recordCandidateCountry(alt.country, alt.outsideScope)) return true
+			}
+		}
+	}
+
+	if (rankerDecision != null) {
+		for (const cand of rankerDecision.candidates) {
+			if (cand.placetype === "venue") continue
+
+			if (recordCandidateCountry(cand.countryCode)) return true
+		}
+	}
+
+	return false
+}
+
 /**
  * Selects the machine-readable suggestion reason code for a non-mutating `CONFIRM` projection.
  */
@@ -192,6 +344,7 @@ export function selectConfirmReason(flags: {
 	unitUnverified: boolean
 	houseNumberBaseFallback: boolean
 	hasUncorroboratedDisagreement: boolean
+	hasAmbiguousPostcodeEnrichment?: boolean
 }): string {
 	if (flags.disputed) return "disputed_source_coordinates"
 
@@ -204,6 +357,8 @@ export function selectConfirmReason(flags: {
 	if (flags.houseNumberBaseFallback) return "house_number_suffix_unverified"
 
 	if (flags.hasUncorroboratedDisagreement) return "uncorroborated_disagreement"
+
+	if (flags.hasAmbiguousPostcodeEnrichment) return "ambiguous_postcode_enrichment"
 
 	return "confirm_candidate"
 }
