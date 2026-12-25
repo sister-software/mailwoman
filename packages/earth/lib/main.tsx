@@ -14,7 +14,13 @@ import { prefetchReleasesManifest } from "#runtime/use/geocoder-runtime"
 import { remoteGeocoderURL } from "#runtime/use/remote-geocoder-runtime"
 
 import { App } from "./App.tsx"
+import { AppErrorBoundary } from "./AppErrorBoundary.tsx"
 import { UpdateNotice } from "./UpdateNotice.tsx"
+
+/**
+ * The build's short commit, defined by `vite.config.ts`.
+ */
+declare const __MAILWOMAN_BUILD_COMMIT__: string
 
 // A reload arrives at the percent-encoded camera path the static-asset server redirects to.
 const readablePath = pathWithReadableCamera(new URL(location.href))
@@ -34,8 +40,9 @@ if (!remoteGeocoderURL(PRODUCTION_CONFIG)) {
 // and hands back the emitted file's URL.
 setWorkerUrl(maplibreWorkerURL)
 
-// A deploy's worker waits until the reader picks "Reload" in the update notice.
-const updates = registerServiceWorkerUpdates(registerSW)
+// Register immediately and pass this page's build commit so fresh network-first loads
+// ignore the new worker's takeover while older tabs reload once.
+const updates = registerServiceWorkerUpdates(registerSW, { currentBuild: __MAILWOMAN_BUILD_COMMIT__ })
 
 // The crash guard's reading decides whether this load mounts 3D.
 // The page renders without waiting for it, and the 3D layers mount once it settles.
@@ -47,7 +54,9 @@ if (!root) throw new Error("index.html has no #root")
 
 createRoot(root).render(
 	<>
-		<App />
+		<AppErrorBoundary>
+			<App />
+		</AppErrorBoundary>
 		<UpdateNotice updates={updates} />
 	</>
 )

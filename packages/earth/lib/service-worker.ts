@@ -9,10 +9,13 @@
  * The routes below cache what the page fetches from the data origin and the tile Worker,
  * so a page that loses its connection keeps the release it loaded and the tiles it drew.
  *
- * - A navigation loads the precached `index.html`.
+ * - A navigation goes `NetworkOnly` with a short timeout and navigation preload,
+ *   falling back via `PrecacheFallbackPlugin` to the precached `index.html` offline or on 5xx.
+ *   `NavigationRoute` is registered ahead of `addRoute()` so `/` hits the network first.
  * - A file of the build that the precache leaves out, such as a `.wasm` runtime,
  *   is cache-first on first use.
- * - The staged SQLite runtime is stale-while-revalidate, because its file names have no content hash.
+ * - The staged SQLite runtime and `/foliage/*` pack are network-first, because their file
+ *   names have no content hash and must stay aligned with freshly fetched HTML.
  * - A range read of a `.db` file goes to the range-chunk handler, and the
  *   handler stores each validated chunk.
  *   A `?cb=` retry from the readers asks for fresh bytes, so a URL with a query
@@ -39,10 +42,9 @@
  * A deploy keeps the data caches: range chunks, release files, manifests and tiles.
  * Only the precache and the build's own files follow the build.
  *
- * A new worker installs and then waits.
- * It takes over only when a page posts `SKIP_WAITING`.
- *
- * Earth's "Update ready" prompt posts it, and every page an earlier worker served then reloads once.
+ * A new worker calls `skipWaiting()` on install and `clients.claim()` on activate.
+ * Older tabs compare the activating worker's build commit against their own and reload once,
+ * while tabs that already booted the new build via network-first HTML skip the reload.
  */
 
 /// <reference lib="webworker" />
@@ -68,27 +70,44 @@ import { isPruneMessage, pruneOtherVersions } from "@mailwoman/service-worker-ca
 import { createRangeChunkHandler, createRangeGuardHandler } from "@mailwoman/service-worker-cache/range-chunks"
 import { rejectHTMLFallbackPlugin } from "@mailwoman/service-worker-cache/reject-html-fallback"
 import { reloadBypassPlugin } from "@mailwoman/service-worker-cache/reload-bypass"
+import { requireHTMLResponsePlugin } from "@mailwoman/service-worker-cache/require-html-response"
 import { servedFromCachePlugin } from "@mailwoman/service-worker-cache/served-from"
 import { isSkipWaitingMessage } from "@mailwoman/service-worker-cache/skip-waiting"
 import { tornBodyPlugin } from "@mailwoman/service-worker-cache/torn-body"
+import { isWorkerBuildMessage } from "@mailwoman/universe/site-kit/service-worker-client"
 import { CacheableResponsePlugin } from "workbox-cacheable-response"
 import { ExpirationPlugin } from "workbox-expiration"
-import { createHandlerBoundToURL, precacheAndRoute } from "workbox-precaching"
+import { addRoute, cleanupOutdatedCaches, precache, PrecacheFallbackPlugin } from "workbox-precaching"
 import { NavigationRoute, registerRoute } from "workbox-routing"
-import { CacheFirst, NetworkFirst, StaleWhileRevalidate } from "workbox-strategies"
+import { CacheFirst, NetworkFirst, NetworkOnly } from "workbox-strategies"
 
 import { PRODUCTION_CONFIG } from "#config"
 import { createReleaseArtifactLengthLookup } from "#release-artifact-length"
 
 declare const self: ServiceWorkerGlobalScope
 
-precacheAndRoute(self.__WB_MANIFEST)
+/**
+ * Maximum time an online navigation or unhashed runtime fetch waits before falling back to cache.
+ */
+const NAVIGATION_NETWORK_TIMEOUT_SECONDS = 3
 
-// Earth routes in the page, so every navigation, such as `/debug`
-// or `/?geocoder=local`, loads the same shell.
-// The precache route matches a URL only after dropping `utm_*` and `fbclid`,
-// so it answers none of these from the cache.
-registerRoute(new NavigationRoute(createHandlerBoundToURL("index.html")))
+cleanupOutdatedCaches()
+precache(self.__WB_MANIFEST)
+
+// Register NavigationRoute BEFORE `addRoute()` so Workbox's PrecacheRoute
+// (which expands `/` to `/index.html`) doesn't intercept online navigations with a stale cached shell.
+// Offline or on 5xx, PrecacheFallbackPlugin serves the precached `index.html`
+// that matches this worker's precached JS/CSS bundle.
+registerRoute(
+	new NavigationRoute(
+		new NetworkOnly({
+			networkTimeoutSeconds: NAVIGATION_NETWORK_TIMEOUT_SECONDS,
+			plugins: [requireHTMLResponsePlugin(), new PrecacheFallbackPlugin({ fallbackURL: "index.html" })],
+		})
+	)
+)
+
+addRoute()
 
 /**
  * The build's short commit, as `vite.config.ts` defines it.
@@ -213,8 +232,17 @@ const PLACES_HOST = PRODUCTION_CONFIG.landmarkAPIURL.hostname
  */
 const TILE_PATH = /\/\d+\/\d+\/\d+\.[a-z0-9]+$/u
 
+self.addEventListener("install", () => {
+	void self.skipWaiting()
+})
+
 self.addEventListener("activate", (event) => {
-	event.waitUntil(deleteOtherBuildCaches(caches, CACHE_PREFIX, CURRENT_CACHES).then(() => self.clients.claim()))
+	event.waitUntil(
+		Promise.all([
+			deleteOtherBuildCaches(caches, CACHE_PREFIX, CURRENT_CACHES),
+			self.registration.navigationPreload?.enable().catch(() => {}),
+		]).then(() => self.clients.claim())
+	)
 })
 
 /**
@@ -232,6 +260,13 @@ const CACHES_BY_ROLE: Readonly<Record<string, string>> = {
 }
 
 self.addEventListener("message", (event) => {
+	if (isWorkerBuildMessage(event.data)) {
+		const [port] = event.ports
+		port?.postMessage({ build: __MAILWOMAN_BUILD_COMMIT__ })
+
+		return
+	}
+
 	if (isSkipWaitingMessage(event.data)) {
 		event.waitUntil(self.skipWaiting())
 
@@ -278,13 +313,25 @@ registerRoute(
 )
 
 // The SQLite runtime the range reader loads from `PRODUCTION_CONFIG.sqliteRuntimeBaseURL`.
-// Its file names have no content hash, so a cached copy answers at once
-// and the network's copy replaces it for the next load.
+// Its file names have no content hash, so online loads fetch fresh bytes matching
+// the current build and fall back to the cached copy offline.
 registerRoute(
 	({ url }) =>
 		url.origin === self.location.origin && url.pathname.startsWith(`${PRODUCTION_CONFIG.sqliteRuntimeBaseURL}/`),
-	new StaleWhileRevalidate({
+	new NetworkFirst({
 		cacheName: APP_ASSET_CACHE,
+		networkTimeoutSeconds: NAVIGATION_NETWORK_TIMEOUT_SECONDS,
+		plugins: [rejectHTMLFallbackPlugin(), new CacheableResponsePlugin({ statuses: [200] }), tornBodyPlugin()],
+	})
+)
+
+// The baked 3D foliage pack (`/foliage/pack.bin`) has no content hash, so network-first
+// keeps updated models fresh while caching the pack for offline 3D tree rendering.
+registerRoute(
+	({ url }) => url.origin === self.location.origin && url.pathname.startsWith("/foliage/"),
+	new NetworkFirst({
+		cacheName: APP_ASSET_CACHE,
+		networkTimeoutSeconds: NAVIGATION_NETWORK_TIMEOUT_SECONDS,
 		plugins: [rejectHTMLFallbackPlugin(), new CacheableResponsePlugin({ statuses: [200] }), tornBodyPlugin()],
 	})
 )

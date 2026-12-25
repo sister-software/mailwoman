@@ -10,7 +10,7 @@
  */
 
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import { buildInfoPlugin } from "@mailwoman/universe/site-kit/vite/build-info"
+import { buildCommitDefine, buildInfoPlugin } from "@mailwoman/universe/site-kit/vite/build-info"
 import { installablePWA } from "@mailwoman/universe/site-kit/vite/pwa"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
@@ -25,7 +25,10 @@ const body = $public.PLANETARY_BODY
 const config = BODY_CONFIGS[body]
 
 export default defineConfig({
-	define: { __PLANETARY_BODY__: stringifyJSON(body) },
+	define: {
+		...(await buildCommitDefine()),
+		__PLANETARY_BODY__: stringifyJSON(body),
+	},
 	publicDir: `public/icons/${body}`,
 	plugins: [react(), VitePWA(installablePWA(config.identity)), buildInfoPlugin({ app: `mailwoman-${body}` })],
 	build: {

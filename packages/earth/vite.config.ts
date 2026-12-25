@@ -41,8 +41,8 @@ export default defineConfig({
 					"Type a messy address and see where it is. Mailwoman parses and geocodes on your device with a compact neural model and open map data, works offline once loaded, and shows how precise each answer is and where it came from.",
 				categories: ["navigation", "utilities"],
 				maskableIcon: "/icon-maskable-512.png",
-				// Lazy 3D, Draco, point-reader, parser-worker, and SQLite chunks cache on first use via
-				// the service worker's `/assets/*` CacheFirst and `/sqlite/*` StaleWhileRevalidate routes.
+				// Lazy 3D, Draco, point-reader, parser-worker, and SQLite chunks cache on first use
+				// via the service worker's `/assets/*` CacheFirst and `/sqlite/*` NetworkFirst routes.
 				precacheIgnores: [
 					"assets/Scene3D-*.js",
 					"assets/layer-*.js",
@@ -52,14 +52,11 @@ export default defineConfig({
 					"assets/loader-*.js",
 					"assets/parser-worker-*.js",
 					"assets/extrude-worker-*.js",
-					"assets/neural-infer-*.wasm",
 					"assets/out-*.js",
 					"assets/deserialize-web-*.js",
 					"assets/autocomplete-*.js",
 					"assets/resolver-*.js",
 					"assets/pipeline-*.js",
-					"assets/dev-controls-*.js",
-					"assets/dev-controls-*.css",
 					"assets/schema-*.js",
 					"sqlite/**",
 				],

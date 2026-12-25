@@ -9,6 +9,11 @@ import { registerSW } from "virtual:pwa-register"
 
 import { App } from "./App.tsx"
 
+/**
+ * The build's short commit, defined by `vite.config.ts`.
+ */
+declare const __MAILWOMAN_BUILD_COMMIT__: string
+
 // In a bundled build, MapLibre's default worker URL points at a file that Vite never emits.
 // The SPA fallback serves index.html for it.
 // The worker then fails silently.
@@ -16,8 +21,8 @@ import { App } from "./App.tsx"
 // The `?worker&url` import makes Vite emit the worker and return its URL.
 setWorkerUrl(maplibreWorkerURL)
 
-reloadOnServiceWorkerTakeover()
-registerSW()
+reloadOnServiceWorkerTakeover({ currentBuild: __MAILWOMAN_BUILD_COMMIT__ })
+registerSW({ immediate: true })
 
 const root = document.getElementById("root")
 

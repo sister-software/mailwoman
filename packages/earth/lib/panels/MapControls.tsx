@@ -11,6 +11,7 @@
  */
 
 import { UnderseaTileSetID } from "@mailwoman/cartographer/base/undersea"
+import { isStaleModuleError, recoverFromStaleModule } from "@mailwoman/universe/site-kit/service-worker-client"
 import type { GeoJSONSource } from "maplibre-gl"
 import type React from "react"
 import { lazy, Suspense, useEffect, useState } from "react"
@@ -33,22 +34,49 @@ import { CameraPermalink } from "./CameraPermalink.tsx"
 import { CoverageDiagnosticInspector } from "./CoverageDiagnosticInspector.tsx"
 import { DebugControl } from "./MapDebug.tsx"
 
+function lazyWithChunkRecovery<P extends object>(
+	load: () => Promise<{ default: React.ComponentType<P> } | null>
+): React.LazyExoticComponent<React.ComponentType<P>> {
+	return lazy(async () => {
+		try {
+			const resolved = await load()
+
+			// Vite's `__vitePreload` resolves to `undefined` only when `vite:preloadError` called
+			// `preventDefault()` while a stale-module recovery reload or offline wait is active.
+			// Suspend while recovery finishes instead of crashing on destructuring.
+			if (resolved == null) {
+				return await new Promise<{ default: React.ComponentType<P> }>(() => {})
+			}
+
+			return resolved
+		} catch (error) {
+			if (!isStaleModuleError(error) || !recoverFromStaleModule()) {
+				throw error
+			}
+
+			return new Promise<{ default: React.ComponentType<P> }>(() => {})
+		}
+	})
+}
+
 /**
  * The deck.gl scene, fetched when a page first mounts it.
  *
  * The scene's module imports deck.gl, luma.gl and loaders.gl.
  * A page that leaves the scene out, by `?no-3d` or by its memory profile, fetches none of them.
  */
-const Scene3D = lazy(async () => {
-	const { Scene3D: Scene } = await import("#scene/Scene3D")
+const Scene3D = lazyWithChunkRecovery(async () => {
+	const mod = (await import("#scene/Scene3D")) as { Scene3D?: typeof import("#scene/Scene3D").Scene3D } | undefined
 
-	return { default: Scene }
+	return mod?.Scene3D ? { default: mod.Scene3D } : null
 })
 
-const LookDevControls = lazy(async () => {
-	const { LookDevControls: Controls } = await import("#scene/look/dev-controls")
+const LookDevControls = lazyWithChunkRecovery(async () => {
+	const mod = (await import("#scene/look/dev-controls")) as
+		| { LookDevControls?: typeof import("#scene/look/dev-controls").LookDevControls }
+		| undefined
 
-	return { default: Controls }
+	return mod?.LookDevControls ? { default: mod.LookDevControls } : null
 })
 
 /**

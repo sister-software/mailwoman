@@ -74,10 +74,6 @@ const MIN_INTERPOLATE_EXPRESSION_LENGTH = 5
  */
 const MIN_STEP_EXPRESSION_LENGTH = 3
 
-function clampUnit(value: number): number {
-	return Math.max(0, Math.min(1, value))
-}
-
 /**
  * Scales a `hillshade-exaggeration` scalar or MapLibre expression by `weight` in `[0, 1]`.
  *
@@ -86,7 +82,7 @@ function clampUnit(value: number): number {
  */
 function scaleHillshadeExaggeration(base: unknown, weight: number): unknown {
 	if (typeof base === "number") {
-		return clampUnit(base * weight)
+		return Math.max(0, Math.min(1, base * weight))
 	}
 
 	if (!Array.isArray(base) || !base.length) return base
@@ -131,6 +127,8 @@ function scaleHillshadeExaggeration(base: unknown, weight: number): unknown {
  * Handles both `"multidirectional"` (3-element arrays, e.g. `HillsLayer`)
  * and scalar (`"combined"` / `"standard"`, e.g. `HillsSlopeLayer`) hillshade layers
  * while clamping altitude to MapLibre's `[0, 90]` domain.
+ *
+ * @public
  */
 export function applySolarToMapLibre(
 	map: SceneControlMap,

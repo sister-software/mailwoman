@@ -5,29 +5,108 @@
  *   The page side of an app's service worker.
  *
  *   When a deploy's new worker takes control of an open page, the page keeps running the
- *   JavaScript the previous worker served, while every fetch it makes from then on reaches
- *   current data, such as a releases manifest that points at a model the old code cannot load.
- *   A single reload on that takeover makes the page run the code the new worker serves.
- *
- *   A worker that calls `skipWaiting` on install takes control as soon as it installs.
- *   A worker that waits for a `SKIP_WAITING` message takes control when the page
- *   requests it. {@linkcode registerServiceWorkerUpdates} gives the page a notice
- *   and an action that sends the request.
+ *   JavaScript the previous worker served unless it already booted the new build over the network.
+ *   The takeover listener compares the activating worker's build commit against
+ *   the page's own build commit so fresh navigations skip reloading while older
+ *   tabs reload once before deleted lazy chunks fail.
  */
+
+const WORKER_BUILD_MESSAGE_TYPE = "mailwoman-worker-build"
+const BUILD_QUERY_TIMEOUT_MS = 1000
+const STALE_MODULE_ACTIVATION_FALLBACK_MS = 1500
 
 /**
- * Reloads the page once when a new service worker takes control of a page an earlier worker served.
+ * Default cache prefixes cleared by {@linkcode resetAppShellAndReload}.
  *
- * A first visit has no controlling worker, so its first worker's takeover doesn't reload the page.
+ * Scoped strictly to Workbox precache and build-scoped app assets so gigabyte-scale
+ * gazetteer, release, and tile caches survive recovery.
  */
-export function reloadOnServiceWorkerTakeover(): void {
+const DEFAULT_APP_SHELL_CACHE_PREFIXES: readonly string[] = ["workbox-precache", "mailwoman-app-assets-"]
+
+/**
+ * Whether a service-worker message asks the worker to reply with its compiled build commit.
+ */
+export function isWorkerBuildMessage(data: unknown): boolean {
+	return typeof data === "object" && data != null && (data as { type?: unknown }).type === WORKER_BUILD_MESSAGE_TYPE
+}
+
+function readControllerBuild(
+	worker: Pick<ServiceWorker, "postMessage">,
+	timeoutMs = BUILD_QUERY_TIMEOUT_MS
+): Promise<string | null> {
+	if (typeof MessageChannel !== "function") return Promise.resolve(null)
+
+	return new Promise((resolve) => {
+		const channel = new MessageChannel()
+		let settled = false
+
+		const finish = (build: string | null): void => {
+			if (settled) return
+			settled = true
+			clearTimeout(timer)
+			channel.port1.onmessage = null
+			channel.port1.close()
+			resolve(build)
+		}
+
+		const timer = setTimeout(() => finish(null), timeoutMs)
+
+		channel.port1.onmessage = (event: MessageEvent<unknown>) => {
+			const reply = event.data as { build?: unknown } | null
+			finish(typeof reply?.build === "string" ? reply.build : null)
+		}
+
+		try {
+			worker.postMessage({ type: WORKER_BUILD_MESSAGE_TYPE }, [channel.port2])
+		} catch {
+			finish(null)
+		}
+	})
+}
+
+interface TakeoverReloadOptions {
+	/**
+	 * The page's own compiled build commit.
+	 *
+	 * When present, a takeover by a worker reporting the same build commit doesn't reload the page.
+	 */
+	readonly currentBuild?: string
+}
+
+/**
+ * Reloads the page once when a newer service worker takes control of a page an earlier worker served.
+ *
+ * A first visit starts without a controller, so its first worker's claim flips `hadController`
+ * to `true` without reloading and still reloads if a later deploy takes over that same tab.
+ */
+export function reloadOnServiceWorkerTakeover(options?: TakeoverReloadOptions): void {
 	if (!("serviceWorker" in navigator)) return
 
-	const servedByEarlierWorker = Boolean(navigator.serviceWorker.controller)
+	let hadController = Boolean(navigator.serviceWorker.controller)
 	let reloading = false
 
 	navigator.serviceWorker.addEventListener("controllerchange", () => {
-		if (!servedByEarlierWorker || reloading) return
+		if (!hadController) {
+			hadController = true
+
+			return
+		}
+
+		if (reloading) return
+
+		const currentBuild = options?.currentBuild
+		const active = navigator.serviceWorker.controller
+
+		if (currentBuild && active && typeof active.postMessage === "function") {
+			void readControllerBuild(active).then((workerBuild) => {
+				if (reloading || workerBuild === currentBuild) return
+
+				reloading = true
+				globalThis.location.reload()
+			})
+
+			return
+		}
 
 		reloading = true
 		globalThis.location.reload()
@@ -107,8 +186,10 @@ export interface ServiceWorkerUpdates {
  * That module exists only inside a Vite build, so the app passes the function in.
  */
 export type RegisterServiceWorker = (options: {
+	immediate?: boolean
 	onNeedRefresh?: () => void
 	onNeedReload?: () => void
+	onRegisterError?: (error: unknown) => void
 }) => (reloadPage?: boolean) => Promise<void>
 
 /**
@@ -142,16 +223,21 @@ function recordStaleModuleReload(now: number): void {
 	}
 }
 
-/**
- * Maximum time to wait for a freshly fetched service worker to reach `installed`
- * before falling back to a direct page reload during stale-module recovery.
- */
-const STALE_MODULE_UPDATE_WAIT_MS = 2500
+function clearStaleModuleReload(): void {
+	try {
+		globalThis.sessionStorage.removeItem(STALE_MODULE_RELOAD_KEY)
+	} catch {
+		// Ignore storage restrictions.
+	}
+}
 
 const DYNAMIC_IMPORT_ERROR_RE =
-	/Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i
+	/Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS|Loading chunk .* failed/i
 
-function isDynamicImportFailure(reason: unknown): boolean {
+/**
+ * Whether an error or rejection reason indicates a missing lazy chunk or CSS preload from a prior deploy.
+ */
+export function isStaleModuleError(reason: unknown): boolean {
 	if (reason instanceof Error) {
 		return DYNAMIC_IMPORT_ERROR_RE.test(reason.message)
 	}
@@ -163,7 +249,7 @@ function postSkipWaiting(worker: ServiceWorker): void {
 	worker.postMessage({ type: "SKIP_WAITING" })
 }
 
-async function activateUpdatedWorkerOrReload(reloadFallback: () => void): Promise<void> {
+async function activateWaitingWorkerOrReload(reloadFallback: () => void): Promise<void> {
 	const sw = navigator.serviceWorker
 
 	if (!sw || typeof sw.getRegistration !== "function") {
@@ -183,42 +269,15 @@ async function activateUpdatedWorkerOrReload(reloadFallback: () => void): Promis
 
 		if (registration.waiting) {
 			postSkipWaiting(registration.waiting)
+			// Fall back to a direct reload if controllerchange doesn't fire promptly.
+			setTimeout(reloadFallback, STALE_MODULE_ACTIVATION_FALLBACK_MS)
 
 			return
 		}
 
-		await registration.update()
-
-		if (registration.waiting) {
-			postSkipWaiting(registration.waiting)
-
-			return
-		}
-
-		const installing = registration.installing
-
-		if (installing) {
-			const activated = await new Promise<boolean>((resolve) => {
-				const timer = setTimeout(() => resolve(false), STALE_MODULE_UPDATE_WAIT_MS)
-
-				const onStateChange = (): void => {
-					if (installing.state === "installed") {
-						clearTimeout(timer)
-						installing.removeEventListener("statechange", onStateChange)
-						postSkipWaiting(installing)
-						resolve(true)
-					} else if (installing.state === "redundant") {
-						clearTimeout(timer)
-						installing.removeEventListener("statechange", onStateChange)
-						resolve(false)
-					}
-				}
-
-				installing.addEventListener("statechange", onStateChange)
-			})
-
-			if (activated) return
-		}
+		// Trigger a background update check, then reload immediately: network-first navigations
+		// fetch the new index.html directly instead of blocking on a full precache install.
+		void registration.update().catch(() => {})
 	} catch {
 		// Fall through to a direct reload when service worker inspection fails.
 	}
@@ -227,23 +286,21 @@ async function activateUpdatedWorkerOrReload(reloadFallback: () => void): Promis
 }
 
 /**
- * Handles Vite's `vite:preloadError` and dynamic-import `unhandledrejection` failures raised
- * when the page imports a chunk that a newer deploy replaced on the static-asset host.
+ * Attempts a single guarded recovery reload when a lazy chunk fails to load after a deploy.
  *
- * Online, activates any waiting or newly fetched service worker via `SKIP_WAITING` before
- * reloading so the reloaded navigation receives the new `index.html` instead of the old
- * worker's precached shell.
- * Offline, waits for the `online` event before recovering.
- * A second failure within {@link STALE_MODULE_RELOAD_INTERVAL_MS} is left uncaught to prevent loops.
+ * Returns `true` if recovery was initiated (online reload or offline reconnect listener),
+ * or `false` when a reload already ran within {@link STALE_MODULE_RELOAD_INTERVAL_MS}.
  */
-export function reloadOnStaleModule(onOffline: () => void): void {
-	const recover = (): void => {
+export function recoverFromStaleModule(onOffline?: () => void): boolean {
+	if (reloadedForStaleModuleRecently(Date.now())) return false
+
+	const triggerReload = (): void => {
 		recordStaleModuleReload(Date.now())
 
 		const sw = navigator.serviceWorker
 
 		if (sw && typeof sw.getRegistration === "function") {
-			void activateUpdatedWorkerOrReload(() => globalThis.location.reload())
+			void activateWaitingWorkerOrReload(() => globalThis.location.reload())
 
 			return
 		}
@@ -251,43 +308,86 @@ export function reloadOnStaleModule(onOffline: () => void): void {
 		globalThis.location.reload()
 	}
 
-	const handleStaleModule = (preventDefault: () => void): void => {
-		if (reloadedForStaleModuleRecently(Date.now())) return
+	if (navigator.onLine) {
+		triggerReload()
 
-		preventDefault()
-
-		if (navigator.onLine) {
-			recover()
-
-			return
-		}
-
-		onOffline()
-		globalThis.addEventListener("online", recover, { once: true })
+		return true
 	}
 
+	onOffline?.()
+	globalThis.addEventListener("online", triggerReload, { once: true })
+
+	return true
+}
+
+/**
+ * Clears only Workbox precache and build-scoped app-asset caches, unregisters the active service
+ * worker, and reloads the page to escape a wedged deploy without wiping data or tile caches.
+ */
+export async function resetAppShellAndReload(
+	appCachePrefixes: readonly string[] = DEFAULT_APP_SHELL_CACHE_PREFIXES
+): Promise<void> {
+	clearStaleModuleReload()
+
+	try {
+		if ("caches" in globalThis) {
+			const names = await globalThis.caches.keys()
+
+			await Promise.all(
+				names
+					.filter((name) => appCachePrefixes.some((prefix) => name.startsWith(prefix)))
+					.map((name) => globalThis.caches.delete(name))
+			)
+		}
+	} catch {
+		// Continue to unregister and reload even if CacheStorage inspection fails.
+	}
+
+	try {
+		const sw = navigator.serviceWorker
+
+		if (sw && typeof sw.getRegistration === "function") {
+			const registration = await sw.getRegistration()
+			await registration?.unregister()
+		}
+	} catch {
+		// Fall through to reload.
+	}
+
+	globalThis.location.reload()
+}
+
+/**
+ * Handles Vite's `vite:preloadError` and dynamic-import `unhandledrejection` failures raised
+ * when the page imports a chunk that a newer deploy replaced on the static-asset host.
+ */
+export function reloadOnStaleModule(onOffline: () => void): void {
 	globalThis.addEventListener("vite:preloadError", (event) => {
-		handleStaleModule(() => event.preventDefault())
+		if (recoverFromStaleModule(onOffline)) {
+			event.preventDefault()
+		}
 	})
 
 	globalThis.addEventListener("unhandledrejection", (event) => {
 		const rejection = event as PromiseRejectionEvent
 
-		if (isDynamicImportFailure(rejection.reason)) {
-			handleStaleModule(() => event.preventDefault())
+		if (isStaleModuleError(rejection.reason) && recoverFromStaleModule(onOffline)) {
+			event.preventDefault()
 		}
 	})
 }
 
 /**
- * Registers the app's service worker for a worker that waits for `SKIP_WAITING`,
- * and returns the update state the page renders.
+ * Registers the app's service worker immediately and returns the update state the page renders.
  *
- * It installs {@linkcode reloadOnServiceWorkerTakeover} and {@linkcode reloadOnStaleModule}.
- * The takeover reload covers every open page, so the page that applies the update
- * doesn't reload a second time from `registerSW`.
+ * Installs {@linkcode reloadOnServiceWorkerTakeover} and {@linkcode reloadOnStaleModule}.
+ * When `currentBuild` is set, fresh network-first navigations skip the new
+ * worker's takeover while older tabs reload once.
  */
-export function registerServiceWorkerUpdates(register: RegisterServiceWorker): ServiceWorkerUpdates {
+export function registerServiceWorkerUpdates(
+	register: RegisterServiceWorker,
+	options?: TakeoverReloadOptions
+): ServiceWorkerUpdates {
 	const listeners = new Set<() => void>()
 	let notice: ServiceWorkerNotice = "none"
 
@@ -301,13 +401,17 @@ export function registerServiceWorkerUpdates(register: RegisterServiceWorker): S
 		}
 	}
 
-	reloadOnServiceWorkerTakeover()
+	reloadOnServiceWorkerTakeover(options)
 	reloadOnStaleModule(() => show("update-needs-connection"))
 
 	const updateServiceWorker = register({
+		immediate: true,
 		onNeedRefresh: () => show("update-ready"),
-		// The takeover reload above reloads this page with every other one.
+		// The takeover handler above reloads stale tabs once without reloading fresh v2 navigations.
 		onNeedReload: () => {},
+		onRegisterError: (error) => {
+			console.warn("[service-worker] registration failed:", error)
+		},
 	})
 
 	return {

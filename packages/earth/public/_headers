@@ -1,6 +1,8 @@
 # Cross-origin isolation enables SharedArrayBuffer, which the range reader uses to read byte ranges asynchronously.
 # Security headers enforce strict CSP without inline script execution.
+# Default revalidation covers `/`, SPA routes, `/sqlite/*`, `/foliage/*`, and manifests; `/assets/*` overrides below.
 /*
+  Cache-Control: public, max-age=0, must-revalidate
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: require-corp
   Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://public.sister.software; font-src 'self' https://public.sister.software https://public.mailwoman.post data:; img-src 'self' data: blob: https://public.mailwoman.post https://tiles.mailwoman.post; connect-src 'self' https://api.mailwoman.post https://places.mailwoman.post https://tiles.mailwoman.post https://public.mailwoman.post https://public.sister.software; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'

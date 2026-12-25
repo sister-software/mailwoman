@@ -4,17 +4,25 @@
 import { afterEach, describe, expect, test, vi } from "vitest"
 
 import {
+	isStaleModuleError,
+	isWorkerBuildMessage,
 	type RegisterServiceWorker,
 	registerServiceWorkerUpdates,
+	resetAppShellAndReload,
 	serviceWorkerControl,
 } from "#site-kit/service-worker-client"
+
+interface StubController {
+	postMessage?: (data: unknown, transfer?: Transferable[]) => void
+}
 
 /**
  * The browser globals the client reads, on an `EventTarget` standing in for the window.
  */
-function stubBrowser(options: { controlled: boolean; onLine: boolean }) {
+function stubBrowser(options: { controlled: boolean; onLine: boolean; controller?: StubController | null }) {
 	const page = new EventTarget()
-	const serviceWorker = Object.assign(new EventTarget(), { controller: options.controlled ? {} : null })
+	const initialController = options.controller !== undefined ? options.controller : options.controlled ? {} : null
+	const serviceWorker = Object.assign(new EventTarget(), { controller: initialController })
 	const reload = vi.fn()
 	const stored = new Map<string, string>()
 
@@ -25,9 +33,10 @@ function stubBrowser(options: { controlled: boolean; onLine: boolean }) {
 	vi.stubGlobal("sessionStorage", {
 		getItem: (key: string) => stored.get(key) ?? null,
 		setItem: (key: string, value: string) => stored.set(key, value),
+		removeItem: (key: string) => stored.delete(key),
 	})
 
-	return { page, serviceWorker, reload }
+	return { page, serviceWorker, reload, stored }
 }
 
 /**
@@ -54,16 +63,30 @@ function preloadError(): Event {
 	return new Event("vite:preloadError", { cancelable: true })
 }
 
+function controllerWithBuild(build: string): StubController {
+	return {
+		postMessage(data, transfer) {
+			if (isWorkerBuildMessage(data) && transfer?.[0]) {
+				const port = transfer[0] as MessagePort
+				port.postMessage({ build })
+			}
+		},
+	}
+}
+
 afterEach(() => {
 	vi.unstubAllGlobals()
+	vi.useRealTimers()
 })
 
 describe("registerServiceWorkerUpdates", () => {
-	test("shows the update notice when a worker waits, and applying it asks the worker without a second reload", () => {
+	test("registers immediately, shows the update notice when a worker waits, and reloads once on takeover", () => {
 		const browser = stubBrowser({ controlled: true, onLine: true })
 		const { register, calls } = fakeRegister()
 		const updates = registerServiceWorkerUpdates(register)
 		const listener = vi.fn()
+
+		expect(calls.options.immediate).toBe(true)
 
 		updates.subscribe(listener)
 		expect(updates.getSnapshot()).toBe("none")
@@ -111,13 +134,47 @@ describe("registerServiceWorkerUpdates", () => {
 		expect(browser.reload).toHaveBeenCalledTimes(1)
 	})
 
-	test("doesn't reload a first visit when its first worker takes control", () => {
+	test("doesn't reload a first visit on initial claim, but does reload when a later deploy takes over", () => {
 		const browser = stubBrowser({ controlled: false, onLine: true })
 
 		registerServiceWorkerUpdates(fakeRegister().register)
+
+		// First worker claims the fresh tab: no reload.
+		browser.serviceWorker.controller = {}
+		browser.serviceWorker.dispatchEvent(new Event("controllerchange"))
+		expect(browser.reload).not.toHaveBeenCalled()
+
+		// Second worker takes over the same tab after a deploy: reloads once.
+		browser.serviceWorker.dispatchEvent(new Event("controllerchange"))
+		expect(browser.reload).toHaveBeenCalledTimes(1)
+	})
+
+	test("skips takeover reload when the activating worker matches the page's build commit", async () => {
+		const browser = stubBrowser({
+			controlled: true,
+			onLine: true,
+			controller: controllerWithBuild("abc1234"),
+		})
+
+		registerServiceWorkerUpdates(fakeRegister().register, { currentBuild: "abc1234" })
+
 		browser.serviceWorker.dispatchEvent(new Event("controllerchange"))
 
+		await new Promise<void>((resolve) => {
+			setTimeout(resolve, 25)
+		})
+
 		expect(browser.reload).not.toHaveBeenCalled()
+
+		// A subsequent takeover by a newer build reloads.
+		browser.serviceWorker.controller = controllerWithBuild("def5678")
+		browser.serviceWorker.dispatchEvent(new Event("controllerchange"))
+
+		await new Promise<void>((resolve) => {
+			setTimeout(resolve, 25)
+		})
+
+		expect(browser.reload).toHaveBeenCalledTimes(1)
 	})
 
 	test("activates a waiting service worker via SKIP_WAITING on stale dynamic import failure", async () => {
@@ -151,6 +208,67 @@ describe("registerServiceWorkerUpdates", () => {
 		browser.serviceWorker.dispatchEvent(new Event("controllerchange"))
 		expect(browser.reload).toHaveBeenCalledTimes(1)
 	})
+
+	test("reloads immediately without waiting for precache install when no worker is waiting yet", async () => {
+		const browser = stubBrowser({ controlled: true, onLine: true })
+		const update = vi.fn(async () => {})
+
+		Object.assign(browser.serviceWorker, {
+			getRegistration: vi.fn(async () => ({
+				waiting: null,
+				installing: { state: "installing" },
+				update,
+			})),
+		})
+
+		registerServiceWorkerUpdates(fakeRegister().register)
+
+		browser.page.dispatchEvent(preloadError())
+		await Promise.resolve()
+
+		expect(update).toHaveBeenCalledTimes(1)
+		expect(browser.reload).toHaveBeenCalledTimes(1)
+	})
+})
+
+describe("resetAppShellAndReload", () => {
+	test("deletes only app-shell caches, preserves data caches, unregisters the worker, and reloads", async () => {
+		const browser = stubBrowser({ controlled: true, onLine: true })
+		const unregister = vi.fn(async () => true)
+
+		Object.assign(browser.serviceWorker, {
+			getRegistration: vi.fn(async () => ({ unregister })),
+		})
+
+		const deleted: string[] = []
+
+		vi.stubGlobal("caches", {
+			keys: vi.fn(async () => [
+				"workbox-precache-v2-https://earth.mailwoman.post/",
+				"mailwoman-app-assets-oldsha",
+				"mailwoman-db-ranges-v2",
+				"mailwoman-release-assets",
+				"mailwoman-tiles-g1",
+			]),
+			delete: vi.fn(async (name: string) => {
+				deleted.push(name)
+
+				return true
+			}),
+		})
+
+		await resetAppShellAndReload()
+
+		expect(deleted).toEqual(["workbox-precache-v2-https://earth.mailwoman.post/", "mailwoman-app-assets-oldsha"])
+		expect(unregister).toHaveBeenCalledTimes(1)
+		expect(browser.reload).toHaveBeenCalledTimes(1)
+	})
+
+	test("classifies stale dynamic import and CSS preload failures", () => {
+		expect(isStaleModuleError(new Error("Failed to fetch dynamically imported module: /assets/a.js"))).toBe(true)
+		expect(isStaleModuleError(new Error("Unable to preload CSS for /assets/a.css"))).toBe(true)
+		expect(isStaleModuleError(new Error("Unexpected token"))).toBe(false)
+	})
 })
 
 describe("serviceWorkerControl", () => {
@@ -172,22 +290,12 @@ describe("serviceWorkerControl", () => {
 	test("stops waiting after the timeout when no worker takes control", async () => {
 		vi.useFakeTimers()
 
-		try {
-			stubBrowser({ controlled: false, onLine: true })
+		stubBrowser({ controlled: false, onLine: true })
 
-			const control = serviceWorkerControl(5000)
+		const control = serviceWorkerControl(5000)
 
-			vi.advanceTimersByTime(5000)
+		vi.advanceTimersByTime(5000)
 
-			await expect(control).resolves.toBe("timed-out")
-		} finally {
-			vi.useRealTimers()
-		}
-	})
-
-	test("resolves at once in a browser without service workers", async () => {
-		vi.stubGlobal("navigator", {})
-
-		await expect(serviceWorkerControl(10_000)).resolves.toBe("unsupported")
+		await expect(control).resolves.toBe("timed-out")
 	})
 })

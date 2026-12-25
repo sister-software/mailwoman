@@ -8,12 +8,11 @@
  *
  *   A model, a gazetteer database or a tile is never precached. those stay range-fetched on demand.
  *
- *   `registerType: "prompt"` means a deploy's worker installs and waits.
- *   Earth's worker takes over when the page posts `SKIP_WAITING` from its update notice,
- *   through `registerServiceWorkerUpdates` in `site-kit/service-worker-client.ts`.
- *
- *   The planetary worker handles no such message, so its new worker takes over
- *   once every tab of the old one has closed.
+ *   `registerType` defaults to `"autoUpdate"` because Mailwoman's web apps store
+ *   view state in the URL rather than unsaved local documents.
+ *   Each worker calls `skipWaiting()` on install and `clients.claim()` on activate,
+ *   and `reloadOnServiceWorkerTakeover` in `site-kit/service-worker-client.ts` reloads
+ *   only tabs whose build commit lags the activating worker.
  */
 
 import type { ManifestOptions, VitePWAOptions } from "vite-plugin-pwa"
@@ -53,6 +52,11 @@ export interface PWAIdentity {
 	 * so first-visit install downloads only the core shell.
 	 */
 	precacheIgnores?: string[]
+	/**
+	 * Registration mode forwarded to `vite-plugin-pwa`.
+	 * Defaults to `"autoUpdate"`.
+	 */
+	registerType?: "autoUpdate" | "prompt"
 }
 
 /**
@@ -72,9 +76,12 @@ export function installablePWA(identity: PWAIdentity): Partial<VitePWAOptions> {
 		strategies: "injectManifest",
 		srcDir: "lib",
 		filename: "service-worker.ts",
-		registerType: "prompt",
+		registerType: identity.registerType ?? "autoUpdate",
+		// `globPatterns` matches icon assets directly, and `vite-plugin-pwa` appends
+		// `manifest.webmanifest` itself, avoiding duplicate precache entries.
+		includeManifestIcons: false,
 		injectManifest: {
-			globPatterns: ["**/*.{js,css,html,svg,png,webmanifest}"],
+			globPatterns: ["**/*.{js,css,html,svg,png}"],
 			...(identity.precacheIgnores?.length ? { globIgnores: identity.precacheIgnores } : {}),
 			maximumFileSizeToCacheInBytes: MAX_PRECACHE_FILE_BYTES,
 		},
