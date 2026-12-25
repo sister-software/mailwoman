@@ -196,13 +196,9 @@ function appendGroundShadow(
 		return { vertexCount: 0, indexCount: 0 }
 	}
 
-	// Offset south-east opposite the north-west sun direction.
-	const offsetX = radius * 0.24
-	const offsetY = -radius * 0.24
-
-	// Center vertex.
-	vertices[0] = offsetX
-	vertices[1] = offsetY
+	// Center the shadow disk at (0, 0); TREE_VERTEX_SHADER offsets it dynamically along `u_shadow_dir`.
+	vertices[0] = 0
+	vertices[1] = 0
 	vertices[2] = 0
 	vertices[3] = 0
 	vertices[4] = 0
@@ -215,8 +211,8 @@ function appendGroundShadow(
 	for (let i = 0; i < SHADOW_SEGMENTS; i++) {
 		const theta = (i / SHADOW_SEGMENTS) * Math.PI * 2
 		const base = (i + 1) * FOLIAGE_VERTEX_FLOATS
-		vertices[base] = offsetX + Math.cos(theta) * radius
-		vertices[base + 1] = offsetY + Math.sin(theta) * radius
+		vertices[base] = Math.cos(theta) * radius
+		vertices[base + 1] = Math.sin(theta) * radius
 		vertices[base + 2] = 0
 		vertices[base + 3] = 0
 		vertices[base + 4] = 0
@@ -299,6 +295,96 @@ export function encodeFoliagePack(models: readonly FoliagePackModelInput[]): Uin
 	}
 
 	return out
+}
+
+/**
+ * Expands one normalized {@link FoliagePackModelInput} into interleaved GPU vertex
+ * and index buffers with a centered ground contact shadow disk prepended.
+ */
+export function expandFoliageModelToGeometry(model: FoliagePackModelInput): FoliageMeshGeometry {
+	const bodyVertexCount = model.vertices.length
+	const bodyIndexCount = model.indices.length
+	const hasShadow = model.shadowRadius >= SHADOW_MIN_RADIUS
+	const shadowVertexCount = hasShadow ? SHADOW_SEGMENTS + 1 : 0
+	const shadowIndexCount = hasShadow ? SHADOW_SEGMENTS * 3 : 0
+	const vertices = new Float32Array((shadowVertexCount + bodyVertexCount) * FOLIAGE_VERTEX_FLOATS)
+	const indices = new Uint16Array(shadowIndexCount + bodyIndexCount)
+
+	if (hasShadow) {
+		appendGroundShadow(
+			vertices,
+			indices,
+			model.shadowRadius,
+			model.hasTrunk ? SHADOW_TREE_OPACITY : SHADOW_GROUNDCOVER_OPACITY
+		)
+	}
+
+	for (let v = 0; v < bodyVertexCount; v++) {
+		const vert = model.vertices[v]!
+		const nLen = Math.hypot(vert.nx, vert.ny, vert.nz) || 1
+		const ao = vert.ao
+		let r: number
+		let g: number
+		let b: number
+		let mask: number
+
+		if (vert.material === FoliageMaterialCode.TrunkBrown) {
+			r = TRUNK_BROWN_RGB[0] * ao
+			g = TRUNK_BROWN_RGB[1] * ao
+			b = TRUNK_BROWN_RGB[2] * ao
+			mask = 0
+		} else if (vert.material === FoliageMaterialCode.TrunkBeige) {
+			r = TRUNK_BEIGE_RGB[0] * ao
+			g = TRUNK_BEIGE_RGB[1] * ao
+			b = TRUNK_BEIGE_RGB[2] * ao
+			mask = 0
+		} else if (vert.material === FoliageMaterialCode.FoliageBeigeAccent) {
+			r = FOLIAGE_BEIGE_RGB[0] * ao
+			g = FOLIAGE_BEIGE_RGB[1] * ao
+			b = FOLIAGE_BEIGE_RGB[2] * ao
+			mask = 0.6
+		} else if (vert.material === FoliageMaterialCode.FoliageVioletAccent) {
+			r = FOLIAGE_VIOLET_RGB[0] * ao
+			g = FOLIAGE_VIOLET_RGB[1] * ao
+			b = FOLIAGE_VIOLET_RGB[2] * ao
+			mask = 0.6
+		} else if (vert.material === FoliageMaterialCode.FoliageWarmPalette) {
+			r = ao * 1.05
+			g = ao * 1.01
+			b = ao * 0.9
+			mask = 1
+		} else {
+			r = ao
+			g = ao
+			b = ao
+			mask = 1
+		}
+
+		const outBase = (shadowVertexCount + v) * FOLIAGE_VERTEX_FLOATS
+		vertices[outBase] = vert.px
+		vertices[outBase + 1] = vert.py
+		vertices[outBase + 2] = vert.pz
+		vertices[outBase + 3] = vert.nx / nLen
+		vertices[outBase + 4] = vert.ny / nLen
+		vertices[outBase + 5] = vert.nz / nLen
+		vertices[outBase + 6] = r
+		vertices[outBase + 7] = g
+		vertices[outBase + 8] = b
+		vertices[outBase + 9] = mask
+	}
+
+	for (let i = 0; i < bodyIndexCount; i++) {
+		indices[shadowIndexCount + i] = shadowVertexCount + model.indices[i]!
+	}
+
+	return {
+		vertices,
+		indices,
+		triangleCount: (shadowIndexCount + bodyIndexCount) / 3,
+		shadowIndexCount,
+		bodyIndexOffset: shadowIndexCount,
+		bodyIndexCount,
+	}
 }
 
 /**

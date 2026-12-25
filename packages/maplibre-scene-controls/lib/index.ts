@@ -6,5 +6,14 @@
  */
 
 export { applyAtmosphereToMapLibre, AtmosphereControl, type AtmosphereControlOptions } from "#atmosphere-control"
+
+export {
+	type FoliageArchetypeDescriptor,
+	type FoliageCameraBookmark,
+	FoliageControl,
+	type FoliageControlOptions,
+	type FoliageDropResult,
+} from "#foliage-control"
+
 export { type ControlShell, createColorRow, createControlShell, createSliderRow, type SceneControlMap } from "#shell"
 export { applySolarToMapLibre, TemporalControl, type TemporalControlOptions } from "#temporal-control"
