@@ -1,0 +1,74 @@
+---
+title: Blender Scene Export
+description: Export Mailwoman Earth scenes to local-metric ENU glTF 2.0 (.glb) and round-trip LookConfig JSON with a companion Blender 4.2+ Extension.
+---
+
+# Blender Scene Export
+
+Mailwoman Earth exports curated map scenes to binary glTF 2.0 (`.glb`) alongside a version 1 `scene.meta.json` sidecar so designers can light, shade, and render hero marketing stills in Blender Cycles or EEVEE using Mailwoman's exact buildings, roadways, coastlines, terrain, landmarks, and biogeographic foliage.
+
+## Export Workflow
+
+Two CLI tools live under `packages/earth/tools/`:
+
+1. **Single-block building shader sandbox (`export-building-sandbox.run.ts`):** decodes one `MWB2` compact building tile around a geographic center into `Wall`, `Roof`, `Glass_Bay`, `Trim`, and `Ground_Plane` material slots so designers can prototype lighting ramps, Fresnel glass, and ground contact ambient occlusion directly in Blender's Shader Editor.
+2. **Full marketing scene exporter (`scene-export/export-blender.run.ts`):** reads Earth's seven split tilesets (`geography`, `streets`, `buildings`, `districts`, `nature`, `trees`, `buildings3d`), Terrarium elevation PNG tiles, and overlapping `/landmarks/*.glb` models, writing `<prefix>.glb` and `<prefix>.scene.meta.json`.
+
+### Frame a Shot in Earth
+
+In Mailwoman Earth's Screenshot Mode (`ScreenshotCard`), select an aspect crop, adjust camera pitch, compass angle, and vertical field of view (`15°`–`60°`), and click **Download Scene Spec**.
+Earth downloads `<slug>.scene-request.json` containing the viewport coordinates, zoom, pitch, compass angle, vertical field of view, aspect ratio, and active `LookConfig`.
+
+Pass that file to the exporter CLI:
+
+```bash
+node packages/earth/tools/scene-export/export-blender.run.ts \
+  --spec earth-40.7527--73.9772-z16.5-widescreen.scene-request.json \
+  --out midtown-hero
+```
+
+Alternatively, pass an Earth permalink (`--url https://earth.mailwoman.post/@40.7527,-73.9772,16.5z`) with explicit `--pitch`, `--bearing`, `--fov`, `--radius-m`, and `--look <look.json>` flags.
+Pass `--local` to read split `.pmtiles` archives from `$MAILWOMAN_DATA_ROOT/tiles/` instead of fetching over HTTP from `tiles.mailwoman.post`.
+
+## Coordinate System
+
+Every exported `.glb` uses a local tangent-plane East-North-Up (ENU) metric frame anchored at the scene's WGS84 origin `(origin.lat, origin.lon, 0)` where 1 unit equals 1 meter.
+Inside the binary glTF 2.0 container, positions follow glTF's right-handed Y-up convention `(east, up, -north)`.
+Blender's built-in glTF importer maps glTF Y-up back to Blender Z-up (`+X` East, `+Y` North, `+Z` Up), keeping float32 vertex coordinates near `(0, 0, 0)` without floating-point jitter.
+
+## Scene Graph Layout (`<name>.glb`)
+
+Top-level glTF nodes map directly into distinct Blender objects and collections:
+
+| Node Name              | Contents & Attributes                                                                                                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Terrain`              | Stitched Terrarium elevation grid with vertex normals and `TEXCOORD_0` UVs.                                                                                                    |
+| `Ocean`                | Sea-level water plane at `z = 0`.                                                                                                                                              |
+| `Coastline_Edges`      | Shoreline ribbons extracted from `water` polygons for `Geometry Proximity` coastal-glow shaders.                                                                               |
+| `Roads_Surface_<Tier>` | Surface road ribbons split across `Expressway`, `National`, `Prefectural`, `Local`, and `Service`.                                                                             |
+| `Roads_Bridges`        | Elevated bridge ribbons (`is_bridge`) ready for bridge deck, pier, and arch Geometry Nodes.                                                                                    |
+| `Piers`                | Waterfront pier lines and polygons (`kind === "pier"` or `kind_detail === "pier"`).                                                                                            |
+| `Buildings`            | Decoded `MWB2` walls and roofs with `COLOR_0` resolved facade RGB, `_HEIGHT_M`, and landmark footprint suppression.                                                            |
+| `Trees_Points`         | Explicit OSM/CHM trees plus procedural `forest`, `mangrove`, `wetland`, and `scrub` scatter carrying `_ARCHETYPE_ID`, `_CROWN_M`, `_HEIGHT_M`, `_YAW_RAD`, and `_PALETTE_IDX`. |
+| `Landmark_<id>`        | Placed `/landmarks/*.glb` models scaled and rotated to their registered anchor and height.                                                                                     |
+| `Earth_Camera`         | Perspective glTF camera aligned to Earth's exact `pitch`, compass angle, altitude, and vertical FOV.                                                                           |
+
+## Sidecar Metadata (`<name>.scene.meta.json`)
+
+The exporter writes a version 1 JSON sidecar beside each `.glb`:
+
+- `schemaVersion`: integer `1`.
+- `origin`: `{ lat, lon, elevationM: 0, frame: "ENU_Z_UP_METERS", body: "earth" }`.
+- `camera`: `{ positionENU, targetENU, pitchDeg, bearingDeg, verticalFOVDeg, aspectRatio }`.
+- `look`: embedded version 1 `LookConfig` JSON shared with `@mailwoman/cartographer/look`.
+- `attributions`: array of `{ layer, source, license, creditText }` entries populated dynamically from the datasets fetched during export (OpenStreetMap ODbL, Overture Maps, AWS/Mapzen Terrarium, NOAA ETOPO 2022, ESA WorldCover, and the structures register).
+
+## Companion Blender 4.2+ Extension Contract
+
+Python `bpy` add-on code is licensed under GPL-3.0 by Blender's API and therefore lives in a dedicated `github.com/mailwoman/` repository outside this dual-licensed monorepo.
+The companion Blender 4.2+ Extension implements four responsibilities against the contract above:
+
+1. **Collection import:** imports `<name>.glb` via `bpy.ops.import_scene.gltf`, moves top-level nodes into Collections (`Terrain`, `Water`, `Roads`, `Buildings`, `Foliage`, `Landmarks`, `Camera`), and reads `<name>.scene.meta.json`.
+2. **Camera and sun setup:** activates `Earth_Camera`, applies `camera.aspectRatio` and `camera.verticalFOVDeg` to Blender's render resolution and camera lens, and configures Blender's Sun Position from `origin` and `look.temporal` (`clock` UTC timestamp or `manual` azimuth and elevation).
+3. **Starter Look Dev templates:** attaches starter `.blend` Geometry Nodes and Shader Node groups—including a daylight architectural preset and a twilight editorial preset—binding `COLOR_0`, `_HEIGHT_M`, `_ARCHETYPE_ID`, `_CROWN_M`, and `Coastline_Edges` proximity to `LookConfig` color tokens.
+4. **`LookConfig` JSON round-trip:** provides an **Export LookConfig JSON** operator that serializes tuned sun angles, sky colors, building light-ramp stops, glass finish parameters, and foliage swatches back to version 1 `LookConfig` JSON for direct import into Earth's `AtmosphereControl`.

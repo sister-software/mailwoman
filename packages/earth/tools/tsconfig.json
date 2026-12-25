@@ -16,6 +16,8 @@
 		{ "path": ".." },
 		// ---
 		{ "path": "../../cartographer" },
-		{ "path": "../../core" }
+		{ "path": "../../core" },
+		{ "path": "../../spatial" },
+		{ "path": "../../structures" }
 	]
 }

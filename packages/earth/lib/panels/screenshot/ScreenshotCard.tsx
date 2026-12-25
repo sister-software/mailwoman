@@ -36,6 +36,7 @@ export interface ScreenshotCardProps {
 	capturing: boolean
 	error: string | null
 	onCapture: () => void
+	onExportSceneSpec: () => void
 	onClose: () => void
 }
 
@@ -60,6 +61,7 @@ export function ScreenshotCard({
 	capturing,
 	error,
 	onCapture,
+	onExportSceneSpec,
 	onClose,
 }: ScreenshotCardProps): ReactNode {
 	return (
@@ -156,6 +158,10 @@ export function ScreenshotCard({
 							onClick={() => onCleanChromeChange(!cleanChrome)}
 						>
 							Clean chrome
+						</button>
+
+						<button type="button" className="mw-map-chip" disabled={!canCapture} onClick={onExportSceneSpec}>
+							Download Scene Spec
 						</button>
 
 						<button
