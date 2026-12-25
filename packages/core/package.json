@@ -132,6 +132,11 @@
 			"node": "./lib/geocode/result.ts",
 			"default": "./out/geocode/result.js"
 		},
+		"./geocode/access-hint": {
+			"types": "./out/geocode/access-hint.d.ts",
+			"node": "./lib/geocode/access-hint.ts",
+			"default": "./out/geocode/access-hint.js"
+		},
 		"./geocode/shape-exposure": {
 			"types": "./out/geocode/shape-exposure.d.ts",
 			"node": "./lib/geocode/shape-exposure.ts",
