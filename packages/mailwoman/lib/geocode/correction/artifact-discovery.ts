@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Opt-in local artifact discovery under `$MAILWOMAN_DATA_ROOT/models/` for Node sessions.
+ * Local artifact discovery under `$MAILWOMAN_DATA_ROOT/models/` for Node sessions.
  *
  * Skips all probes when `autoDiscoverCorrectionArtifacts`, `learnedRanker`,
  * and `neuralSpanRetrieval` are all `false`.
- * Missing or partial artifacts are skipped without error when opted in.
+ * Missing or partial artifacts are skipped without throwing or warning.
  *
  * The `span-embed-v1.mwn1` WASM runner stays unloaded until a fallback miss calls it.
  */
@@ -206,10 +206,11 @@ export function createLazyDiscoveredSpanRetriever(opts: {
 }
 
 /**
- * Resolves explicit or opt-in auto-discovered correction artifacts for a Node session.
+ * Resolves explicit or auto-discovered correction artifacts for a Node session.
  *
  * Skips all probes when `autoDiscoverCorrectionArtifacts`, `learnedRanker`,
  * and `neuralSpanRetrieval` are `false`.
+ * Missing directories or partial files degrade to `null` handles without throwing or warning.
  */
 export async function resolveSessionCorrectionArtifacts(options: {
 	readonly dataRoot: PathBuilderLike

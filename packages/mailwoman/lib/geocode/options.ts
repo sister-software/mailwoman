@@ -232,39 +232,41 @@ export const GeocodeSessionOptionsSchema = z.strictObject({
 	allowOSMStandardization: switchOption("allowOSMStandardization"),
 
 	/**
-	 * Opt-in switch enabling the calibrated GBDT candidate ranker with explicit `no_match` abstention.
+	 * Enables the calibrated GBDT candidate ranker with explicit `no_match` abstention.
 	 *
-	 * Defaults to `false` until Checkpoint 3 passes.
+	 * Defaults to `true` for promoted Latin correction after Checkpoint 3 confirmation (`v3.1/confirm.jsonl`).
+	 * Degrades to deterministic resolution when no ranker artifact is loaded.
 	 */
 	learnedRanker: switchOption("learnedRanker"),
 
 	/**
-	 * Opt-in switch enabling multi-handle `span-embed.mwn1` + `RBQ1` RaBitQ fallback retrieval.
+	 * Enables multi-handle `span-embed.mwn1` + `RBQ1` RaBitQ fallback retrieval on non-exact misses.
 	 *
-	 * Defaults to `false` until Checkpoint 3 passes.
+	 * Defaults to `true` for promoted Latin correction after Checkpoint 3 confirmation (`v3.1/confirm.jsonl`).
+	 * Degrades to deterministic resolution when no span retriever is loaded.
 	 */
 	neuralSpanRetrieval: switchOption("neuralSpanRetrieval"),
 
 	/**
 	 * Opt-in switch enabling `CORRUPTION` head routing to decide whether fallback retrieval runs.
 	 *
-	 * Defaults to `false` until Checkpoint 3 passes.
+	 * Remains `false` by default (Decision 3A).
 	 */
 	corruptionHeadRouting: switchOption("corruptionHeadRouting"),
 
 	/**
-	 * Optional path to a calibrated GBDT ranker JSON artifact, loaded when opted in.
+	 * Optional explicit path to a calibrated GBDT ranker JSON artifact, overriding local auto-discovery.
 	 */
 	learnedRankerArtifactPath: z.string().optional(),
 
 	/**
-	 * Opt-in switch enabling local discovery under `$MAILWOMAN_DATA_ROOT/models/` for
-	 * `correction-ranker-v5.json` (or `correction-ranker.json`), `span-embed-v1.mwn1`,
-	 * and `span-embed-v1-by-country-v2/`.
+	 * Enables local artifact discovery under `$MAILWOMAN_DATA_ROOT/models/`.
 	 *
-	 * Defaults to `false` so default sessions perform zero model-directory probes.
+	 * Probes ranker JSON, `span-embed-v1.mwn1`, and `span-embed-v1-by-country-v2/`.
+	 *
+	 * Defaults to `true`, and missing or partial artifacts degrade to deterministic resolution.
 	 */
-	autoDiscoverCorrectionArtifacts: z.boolean().default(false),
+	autoDiscoverCorrectionArtifacts: z.boolean().default(true),
 
 	/**
 	 * A parent place that scopes every lookup, such as a borough, city, region or country.

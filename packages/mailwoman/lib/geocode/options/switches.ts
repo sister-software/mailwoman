@@ -96,22 +96,24 @@ export interface GeocodeSwitches {
 	 */
 	allowOSMStandardization: boolean
 	/**
-	 * Opt-in switch enabling the calibrated GBDT candidate ranker with explicit `no_match` abstention.
+	 * Enables the calibrated GBDT candidate ranker with explicit `no_match` abstention.
 	 *
-	 * Defaults to `false` until Checkpoint 3 passes.
+	 * Defaults to `true` for promoted Latin correction after Checkpoint 3 confirmation (`v3.1/confirm.jsonl`).
+	 * Degrades to deterministic resolution when no ranker artifact is loaded.
 	 */
 	learnedRanker: boolean
 	/**
-	 * Opt-in switch enabling multi-handle `span-embed.mwn1` + `RBQ1` RaBitQ fallback retrieval.
+	 * Enables multi-handle `span-embed.mwn1` + `RBQ1` RaBitQ fallback retrieval on non-exact misses.
 	 *
-	 * Defaults to `false` until Checkpoint 3 passes.
+	 * Defaults to `true` for promoted Latin correction after Checkpoint 3 confirmation (`v3.1/confirm.jsonl`).
+	 * Degrades to deterministic resolution when no span retriever is loaded.
 	 */
 	neuralSpanRetrieval: boolean
 	/**
 	 * Opt-in switch enabling `CORRUPTION` head routing for fallback retrieval.
 	 *
 	 * A `CORRUPTION` flag selects fallback retrieval without authorizing rewrites.
-	 * Defaults to `false` until Checkpoint 3 passes.
+	 * Remains `false` by default (Decision 3A).
 	 */
 	corruptionHeadRouting: boolean
 }
@@ -141,8 +143,8 @@ export const GEOCODE_SWITCH_DEFAULTS: Readonly<GeocodeSwitches> = {
 	sourceOrder: SOURCE_ORDER.RegistersFirst,
 	corroborateSources: false,
 	allowOSMStandardization: false,
-	learnedRanker: false,
-	neuralSpanRetrieval: false,
+	learnedRanker: true,
+	neuralSpanRetrieval: true,
 	corruptionHeadRouting: false,
 }
 

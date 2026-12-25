@@ -399,9 +399,9 @@ describe("deterministic WorkBudget integration in geocodeAddress", () => {
 		expect(defaultBudget.snapshot().budgetTruncated).toBe(false)
 	})
 
-	it("keeps learned switches false by default and stops opt-in learned routing when fallback budget is spent", async () => {
-		expect(GEOCODE_SESSION_DEFAULTS.learnedRanker).toBe(false)
-		expect(GEOCODE_SESSION_DEFAULTS.neuralSpanRetrieval).toBe(false)
+	it("defaults learnedRanker and neuralSpanRetrieval to true, keeps corruptionHeadRouting false, and stops learned routing when fallback budget is spent", async () => {
+		expect(GEOCODE_SESSION_DEFAULTS.learnedRanker).toBe(true)
+		expect(GEOCODE_SESSION_DEFAULTS.neuralSpanRetrieval).toBe(true)
 		expect(GEOCODE_SESSION_DEFAULTS.corruptionHeadRouting).toBe(false)
 
 		const embedSpy = vi.fn(async () => new Float32Array([1, 0, 0, 0]))

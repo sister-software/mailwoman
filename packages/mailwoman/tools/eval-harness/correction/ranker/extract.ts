@@ -50,6 +50,9 @@ export interface RankerExtractSession {
 			includeStandardized?: boolean
 			excludeOSMSources?: boolean
 			allowOSMStandardization?: boolean
+			learnedRanker?: boolean
+			neuralSpanRetrieval?: boolean
+			corruptionHeadRouting?: boolean
 			onViterbiDecodeState?: (state: CachedViterbiDecodeState) => void
 			defaultCountry?: string
 		}
@@ -80,6 +83,9 @@ export async function extractRankerWorkItem(
 		includeStandardized: false,
 		excludeOSMSources: true,
 		allowOSMStandardization: false,
+		learnedRanker: false,
+		neuralSpanRetrieval: false,
+		corruptionHeadRouting: false,
 		onViterbiDecodeState: (state) => {
 			cachedViterbiDecodeState = state
 		},

@@ -42,6 +42,10 @@ const session = await createGeocodeSession(
 		dataRoot,
 		includeStandardized: false,
 		resolverCache: true,
+		autoDiscoverCorrectionArtifacts: false,
+		learnedRanker: false,
+		neuralSpanRetrieval: false,
+		corruptionHeadRouting: false,
 		onProgress: () => {},
 	})
 )

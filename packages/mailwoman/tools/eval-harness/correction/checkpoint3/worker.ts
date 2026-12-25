@@ -55,6 +55,10 @@ const session = await createGeocodeSession(
 		dataRoot: config.dataRoot,
 		includeStandardized: true,
 		resolverCache: true,
+		autoDiscoverCorrectionArtifacts: false,
+		learnedRanker: false,
+		neuralSpanRetrieval: false,
+		corruptionHeadRouting: false,
 		learnedRankerArtifact: config.rankerArtifact,
 		...(openedRetriever != null
 			? { spanEmbedRetriever: openedRetriever.retriever, retrievalTopK: config.retrievalTopK }

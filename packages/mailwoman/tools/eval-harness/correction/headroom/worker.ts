@@ -62,6 +62,10 @@ const session = await createGeocodeSession(
 		dataRoot,
 		includeStandardized: true,
 		resolverCache: true,
+		autoDiscoverCorrectionArtifacts: false,
+		learnedRanker: false,
+		neuralSpanRetrieval: false,
+		corruptionHeadRouting: false,
 		onProgress: () => {},
 	})
 )
@@ -324,6 +328,9 @@ export async function handleItem(work: HeadroomWorkItem): Promise<HeadroomCaseCl
 		includeStandardized: true,
 		excludeOSMSources: true,
 		allowOSMStandardization: false,
+		learnedRanker: false,
+		neuralSpanRetrieval: false,
+		corruptionHeadRouting: false,
 		...(enrichedTruth.defaultCountry ? { defaultCountry: enrichedTruth.defaultCountry } : {}),
 	})
 
@@ -403,6 +410,9 @@ export async function handleItem(work: HeadroomWorkItem): Promise<HeadroomCaseCl
 			includeStandardized: true,
 			excludeOSMSources: false,
 			allowOSMStandardization: false,
+			learnedRanker: false,
+			neuralSpanRetrieval: false,
+			corruptionHeadRouting: false,
 			...(enrichedTruth.defaultCountry ? { defaultCountry: enrichedTruth.defaultCountry } : {}),
 		})
 

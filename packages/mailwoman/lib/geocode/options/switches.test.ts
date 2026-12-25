@@ -94,9 +94,9 @@ describe("geocodeSwitches sourceOrder precedence and share-alike boundary", () =
 		expect(() => assertOSMStandardizationObligationsAccepted(false, "strict")).not.toThrow()
 	})
 
-	it("keeps all learned switches false by default and suppresses ODbL resolver hits when excludeOSMSources is true", async () => {
-		expect(GEOCODE_SWITCH_DEFAULTS.learnedRanker).toBe(false)
-		expect(GEOCODE_SWITCH_DEFAULTS.neuralSpanRetrieval).toBe(false)
+	it("defaults learnedRanker and neuralSpanRetrieval to true, keeps corruptionHeadRouting false, and suppresses ODbL resolver hits when excludeOSMSources is true", async () => {
+		expect(GEOCODE_SWITCH_DEFAULTS.learnedRanker).toBe(true)
+		expect(GEOCODE_SWITCH_DEFAULTS.neuralSpanRetrieval).toBe(true)
 		expect(GEOCODE_SWITCH_DEFAULTS.corruptionHeadRouting).toBe(false)
 
 		const seenResolveOpts: ResolveOpts[] = []

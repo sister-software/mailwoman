@@ -776,7 +776,7 @@ async function geocodeAddressResolved(
 		deps.parsedTree ??
 		(await parseForGeocode(
 			input,
-			switches.learnedRanker && deps.cachedViterbiDecodeState == null
+			switches.learnedRanker && deps.learnedRankerArtifact != null && deps.cachedViterbiDecodeState == null
 				? { ...deps, onViterbiDecodeState: (state: CachedViterbiDecodeState) => void (capturedDecodeState = state) }
 				: deps,
 			context

@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Opt-in learned correction routing for `CORRUPTION`, `RBQ1` retrieval, and GBDT ranking.
+ * Learned correction routing for `CORRUPTION`, `RBQ1` retrieval, and GBDT ranking.
  *
- * All learned components default to `false` until Checkpoint 3 passes.
+ * `learnedRanker` and `neuralSpanRetrieval` default to `true` for promoted Latin correction
+ * (`DEFAULT_PROMOTED_CORRECTION_SCRIPTS`), while `corruptionHeadRouting` remains `false` (Decision 3A).
  * Enforces five runtime invariants:
  * 1. Zero exact-path overhead when deterministic exact matching succeeds.
  * 2. Component invariants reject house-number, unit, and opposite-directional overrides.
@@ -204,7 +205,7 @@ export interface LearnedCorrectionRoutingOptions {
 	readonly corruptionClasses?: readonly string[]
 	readonly corruptionThreshold?: number
 	readonly topK?: number
-	readonly allowedScripts?: readonly RankerAddressScript[]
+	readonly allowedScripts?: readonly RankerAddressScript[] | null
 	readonly excludeOSMSources?: boolean
 	readonly isPrivateOrBYODQuery?: boolean
 	readonly onDiagnostic?: (diagnostic: LearnedRoutingDiagnostic) => void
@@ -260,6 +261,15 @@ export interface HardComponentViolation {
 }
 
 const DEFAULT_CORRUPTION_THRESHOLD = 0.5
+
+/**
+ * Scripts promoted to default-on learned correction after `v3.1/confirm.jsonl`.
+ *
+ * Non-Latin scripts stay deterministic unless `allowedScripts` or the ranker artifact permits them.
+ *
+ * @public
+ */
+export const DEFAULT_PROMOTED_CORRECTION_SCRIPTS: readonly RankerAddressScript[] = ["Latin"]
 
 /**
  * Checks whether adopting `candidate` for `query` would violate hard address-component invariants.
@@ -572,10 +582,13 @@ export async function runLearnedCorrectionRouting(
 		telemetry,
 	})
 
-	const anyEnabled =
-		options.learnedRanker === true || options.neuralSpanRetrieval === true || options.corruptionHeadRouting === true
+	const hasActiveRanker = options.learnedRanker === true && options.learnedRankerArtifact != null
+	const hasActiveRetrieval = options.neuralSpanRetrieval === true && options.spanEmbedRetriever != null
+	const hasActiveCorruption = options.corruptionHeadRouting === true && Boolean(options.corruptionLogits?.length)
 
-	if (!anyEnabled) return skippedOutcome(false, null, null)
+	if (!hasActiveRanker && !hasActiveRetrieval && !hasActiveCorruption) {
+		return skippedOutcome(false, null, null)
+	}
 
 	const detectedScript = detectRankerScript(result.input || buildQuerySpanForRetrieval(result))
 
@@ -795,9 +808,12 @@ export interface LearnedDeps {
 	 */
 	corruptionLogits?: readonly (readonly number[])[] | null
 	/**
-	 * Optional per-script allowlist restricting learned routing and ranker promotion to verified scripts.
+	 * Optional script allowlist restricting learned routing and ranker promotion.
+	 *
+	 * Defaults to {@link DEFAULT_PROMOTED_CORRECTION_SCRIPTS} when no allowlist is set.
+	 * Pass `null` to leave script selection to the loaded ranker artifact.
 	 */
-	allowedScripts?: readonly RankerAddressScript[]
+	allowedScripts?: readonly RankerAddressScript[] | null
 	/**
 	 * Excludes ODbL-origin candidates from learned retrieval and ranker inputs.
 	 */
@@ -851,6 +867,15 @@ async function runAppliedOptInLearnedCorrection(
 		return { rankerDecision: null, exactPathShortCircuited: false, scriptBlocked: false, detectedScript: null }
 	}
 
+	const effectiveAllowedScripts =
+		deps.allowedScripts === null
+			? null
+			: deps.allowedScripts != null
+				? deps.allowedScripts
+				: deps.learnedRankerArtifact?.allowedScripts != null
+					? undefined
+					: DEFAULT_PROMOTED_CORRECTION_SCRIPTS
+
 	const routing = await runLearnedCorrectionRouting(result, resolved, {
 		learnedRanker: switches.learnedRanker,
 		neuralSpanRetrieval: switches.neuralSpanRetrieval,
@@ -861,7 +886,9 @@ async function runAppliedOptInLearnedCorrection(
 		...(deps.sharedRetrievalCache != null ? { sharedRetrievalCache: deps.sharedRetrievalCache } : {}),
 		...(deps.cachedViterbiDecodeState != null ? { cachedViterbiDecodeState: deps.cachedViterbiDecodeState } : {}),
 		...(deps.corruptionLogits != null ? { corruptionLogits: deps.corruptionLogits } : {}),
-		...(deps.allowedScripts != null ? { allowedScripts: deps.allowedScripts } : {}),
+		...(effectiveAllowedScripts === null || Array.isArray(effectiveAllowedScripts)
+			? { allowedScripts: effectiveAllowedScripts }
+			: {}),
 		...(deps.excludeOSMSources === true ? { excludeOSMSources: true } : {}),
 		...(deps.isPrivateOrBYODQuery === true ? { isPrivateOrBYODQuery: true } : {}),
 		...(deps.onLearnedRoutingDiagnostic ? { onDiagnostic: deps.onLearnedRoutingDiagnostic } : {}),
