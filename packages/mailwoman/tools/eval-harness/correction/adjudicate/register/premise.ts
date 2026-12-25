@@ -761,6 +761,7 @@ export function triagePremiseRowWithRegister(
 			regions,
 			country,
 			postcodeScope: fields.postcodeScope,
+			localityScope: fields.localityScope,
 			numberKey: fields.numberKey,
 			writtenCanon: fields.writtenCanon,
 			locale: fields.locale,
@@ -784,6 +785,23 @@ export function triagePremiseRowWithRegister(
 					country,
 					RegisterTriageBucket.AmbiguousOrConflict,
 					"street_typo_with_locality_conflict",
+					consulted,
+					evidence
+				)
+			}
+
+			const postcodeConflicts =
+				Boolean(fields.postcodeScope.length) &&
+				primary.postcode != null &&
+				postcodeComparisonCore(fields.registerCountry, primary.postcode) !==
+					postcodeComparisonCore(fields.registerCountry, fields.rawPostcode)
+
+			if (postcodeConflicts) {
+				return buildTriageRowResult(
+					row,
+					country,
+					RegisterTriageBucket.AmbiguousOrConflict,
+					"street_typo_with_postcode_conflict",
 					consulted,
 					evidence
 				)

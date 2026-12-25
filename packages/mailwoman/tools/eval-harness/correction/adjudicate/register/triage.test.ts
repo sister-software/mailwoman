@@ -10,6 +10,7 @@ import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilder } from "path-ts"
 import { describe, expect, it } from "vitest"
 
+import { repairUTF8Mojibake } from "#tools/eval-harness/correction/adjudicate/register/queries"
 import {
 	runRegisterTriagePipeline,
 	triageBlindedAdjudicationRows,
@@ -517,6 +518,380 @@ describe("correction/adjudicate/register/triage", () => {
 		expect(byID.get("case:fi-doubled")?.triageBucket).toBe(RegisterTriageBucket.ExactClean)
 		expect(byID.get("case:lv-prefix")?.triageBucket).toBe(RegisterTriageBucket.ExactClean)
 		expect(byID.get("case:li-fl-prefix")?.triageBucket).toBe(RegisterTriageBucket.ExactClean)
+	})
+
+	it("falls back to key_locality for postcode-less IT/NZ registers, handles thoroughfare-less compound/leading streets, and detects UTF-8 mojibake", async () => {
+		expect(repairUTF8Mojibake("MONDOVÃŒ")).toBe("MONDOVÌ")
+		expect(repairUTF8Mojibake("FORLÃŒ")).toBe("FORLÌ")
+		expect(repairUTF8Mojibake("Via ValÃ©rie")).toBe("Via Valérie")
+		expect(repairUTF8Mojibake("CittÃ ")).toBe("Città")
+		expect(repairUTF8Mojibake("RĪGA")).toBeNull()
+		expect(repairUTF8Mojibake("SÃO PAULO")).toBeNull()
+		expect(repairUTF8Mojibake("MÜNCHEN")).toBeNull()
+
+		await using temp = await temporaryDirectory("adjudicate-register-triage-blindspots-")
+		const dataRoot = temp.path("data-root")
+
+		interface RegionSeed {
+			cc: string
+			region: string
+			rows: Array<{
+				id: number
+				postcodeScope: string | null
+				localityScope: string
+				streetNorm: string
+				streetRaw: string
+				number: string
+				postcodeRaw: string | null
+				localityRaw: string
+			}>
+		}
+
+		const seeds: RegionSeed[] = [
+			{
+				cc: "IT",
+				region: "it",
+				rows: [
+					{
+						id: 1,
+						postcodeScope: null,
+						localityScope: "ivrea",
+						streetNorm: "via giovanni battista periatti",
+						streetRaw: "Via Giovanni Battista Periatti",
+						number: "10",
+						postcodeRaw: null,
+						localityRaw: "Ivrea",
+					},
+					{
+						id: 2,
+						postcodeScope: "12084",
+						localityScope: "mondovi",
+						streetNorm: "via roma",
+						streetRaw: "Via Roma",
+						number: "5",
+						postcodeRaw: "12084",
+						localityRaw: "Mondovì",
+					},
+				],
+			},
+			{
+				cc: "NZ",
+				region: "nz",
+				rows: [
+					{
+						id: 1,
+						postcodeScope: null,
+						localityScope: "auckland",
+						streetNorm: "greys avenue",
+						streetRaw: "Greys Avenue",
+						number: "48",
+						postcodeRaw: null,
+						localityRaw: "Auckland",
+					},
+					{
+						id: 2,
+						postcodeScope: null,
+						localityScope: "opotiki",
+						streetNorm: "waioweka road",
+						streetRaw: "Waioweka Road",
+						number: "2553",
+						postcodeRaw: null,
+						localityRaw: "Opotiki",
+					},
+				],
+			},
+			{
+				cc: "FI",
+				region: "fi",
+				rows: [
+					{
+						id: 1,
+						postcodeScope: "92100",
+						localityScope: "raahe",
+						streetNorm: "rautaruukintie",
+						streetRaw: "Rautaruukintie",
+						number: "155",
+						postcodeRaw: "92100",
+						localityRaw: "Raahe",
+					},
+				],
+			},
+			{
+				cc: "DK",
+				region: "dk",
+				rows: [
+					{
+						id: 1,
+						postcodeScope: "4000",
+						localityScope: "roskilde",
+						streetNorm: "rævevej",
+						streetRaw: "Rævevej",
+						number: "12",
+						postcodeRaw: "4000",
+						localityRaw: "Roskilde",
+					},
+				],
+			},
+			{
+				cc: "AT",
+				region: "at",
+				rows: [
+					{
+						id: 1,
+						postcodeScope: "5020",
+						localityScope: "salzburg",
+						streetNorm: "im grenzwinkel",
+						streetRaw: "Im Grenzwinkel",
+						number: "4",
+						postcodeRaw: "5020",
+						localityRaw: "Salzburg",
+					},
+				],
+			},
+			{
+				cc: "US",
+				region: "us-ny",
+				rows: [
+					{
+						id: 1,
+						postcodeScope: "10036",
+						localityScope: "new york",
+						streetNorm: "ave of the americas",
+						streetRaw: "AVE OF THE AMERICAS",
+						number: "1211",
+						postcodeRaw: "10036",
+						localityRaw: "NEW YORK",
+					},
+				],
+			},
+		]
+
+		const indexCountries: Record<string, { version: string; manifest: string }> = {}
+
+		for (const seed of seeds) {
+			await makeDirectories(dataRoot("db", "addresses", seed.region, "2026-12-21"))
+
+			const lookupPath = dataRoot("db", "addresses", seed.region, "2026-12-21", "lookup.db")
+			const detailPath = dataRoot("db", "addresses", seed.region, "2026-12-21", "detail.db")
+
+			using lookupDB = new DatabaseClient<Record<string, never>>(lookupPath)
+
+			lookupDB.exec(`
+				CREATE TABLE source (source_id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, license TEXT, authority TEXT, records INTEGER NOT NULL, has_external_ids INTEGER);
+				CREATE TABLE key_postcode (scope TEXT NOT NULL, street TEXT NOT NULL, number TEXT NOT NULL, address_id INTEGER NOT NULL, lat REAL, lon REAL, source_id INTEGER, PRIMARY KEY (scope, street, number, address_id));
+				CREATE TABLE key_locality (scope TEXT NOT NULL, street TEXT NOT NULL, number TEXT NOT NULL, address_id INTEGER NOT NULL, lat REAL, lon REAL, source_id INTEGER, PRIMARY KEY (scope, street, number, address_id));
+				INSERT INTO source VALUES (1, 'overture:${seed.region}', 'CC0-1.0', 'NAT', ${seed.rows.length}, 0);
+			`)
+
+			using detailDB = new DatabaseClient<Record<string, never>>(detailPath)
+
+			detailDB.exec(`
+				CREATE TABLE address (
+					address_id INTEGER PRIMARY KEY,
+					source_id INTEGER NOT NULL,
+					source_record_id TEXT NOT NULL,
+					country TEXT NOT NULL,
+					number TEXT NOT NULL,
+					unit TEXT,
+					street_raw TEXT NOT NULL,
+					postcode TEXT,
+					names TEXT NOT NULL,
+					lat REAL NOT NULL,
+					lon REAL NOT NULL
+				);
+			`)
+
+			for (const row of seed.rows) {
+				if (row.postcodeScope != null) {
+					lookupDB
+						.prepare("INSERT INTO key_postcode VALUES (?, ?, ?, ?, 45.0, 10.0, 1)")
+						.run(row.postcodeScope, row.streetNorm, row.number, row.id)
+				}
+
+				lookupDB
+					.prepare("INSERT INTO key_locality VALUES (?, ?, ?, ?, 45.0, 10.0, 1)")
+					.run(row.localityScope, row.streetNorm, row.number, row.id)
+
+				detailDB
+					.prepare("INSERT INTO address VALUES (?, 1, ?, ?, ?, NULL, ?, ?, ?, 45.0, 10.0)")
+					.run(
+						row.id,
+						`REC-${row.id}`,
+						seed.cc,
+						row.number,
+						row.streetRaw,
+						row.postcodeRaw,
+						stringifyJSON([{ level: "locality", form: "postal", value: row.localityRaw }])
+					)
+			}
+
+			await writeLocalJSONFileAtomically(
+				{
+					country: seed.cc,
+					version: "2026-12-21",
+					regions: [
+						{
+							region: seed.region,
+							subdivision: null,
+							lookup: { path: `addresses/${seed.region}/2026-12-21/lookup.db` },
+							detail: { path: `addresses/${seed.region}/2026-12-21/detail.db` },
+						},
+					],
+				},
+				dataRoot("db", "addresses", seed.region, "2026-12-21", "manifest.json")
+			)
+
+			indexCountries[seed.cc] = {
+				version: "2026-12-21",
+				manifest: `addresses/${seed.region}/2026-12-21/manifest.json`,
+			}
+		}
+
+		await writeLocalJSONFileAtomically(
+			{ schemaVersion: 1, countries: indexCountries },
+			dataRoot("db", "addresses", "index.json")
+		)
+
+		const { results } = await triageBlindedAdjudicationRows(
+			[
+				{
+					caseID: "case:it-null-pc-edit1",
+					country: "IT",
+					stratum: "gleif_clean",
+					currentCategory: "clean",
+					input: "Via Giovannni Battista Periatti 10, 10015 Ivrea",
+					expectedComponents: {
+						house_number: "10",
+						street: "Via Giovannni Battista Periatti",
+						locality: "Ivrea",
+						postcode: "10015",
+					},
+				},
+				{
+					caseID: "case:nz-null-pc-edit1-grays",
+					country: "NZ",
+					stratum: "gleif_clean",
+					currentCategory: "clean",
+					input: "48 Grays Ave, Auckland 1010",
+					expectedComponents: {
+						house_number: "48",
+						street: "Grays Ave",
+						locality: "Auckland",
+						postcode: "1010",
+					},
+				},
+				{
+					caseID: "case:nz-null-pc-edit1-waioeka",
+					country: "NZ",
+					stratum: "gleif_clean",
+					currentCategory: "clean",
+					input: "2553 Waioeka Road, Opotiki",
+					expectedComponents: {
+						house_number: "2553",
+						street: "Waioeka Road",
+						locality: "Opotiki",
+					},
+				},
+				{
+					caseID: "case:fi-compound-edit1",
+					country: "FI",
+					stratum: "gleif_clean",
+					currentCategory: "clean",
+					input: "RAUTAURUUKINTIE 155, 92100 Raahe",
+					expectedComponents: {
+						house_number: "155",
+						street: "RAUTAURUUKINTIE",
+						locality: "Raahe",
+						postcode: "92100",
+					},
+				},
+				{
+					caseID: "case:dk-compound-edit1",
+					country: "DK",
+					stratum: "gleif_clean",
+					currentCategory: "clean",
+					input: "revevej 12, 4000 Roskilde",
+					expectedComponents: {
+						house_number: "12",
+						street: "revevej",
+						locality: "Roskilde",
+						postcode: "4000",
+					},
+				},
+				{
+					caseID: "case:at-notype-edit1",
+					country: "AT",
+					stratum: "gleif_clean",
+					currentCategory: "clean",
+					input: "Im Grenzwinkl 4, 5020 Salzburg",
+					expectedComponents: {
+						house_number: "4",
+						street: "Im Grenzwinkl",
+						locality: "Salzburg",
+						postcode: "5020",
+					},
+				},
+				{
+					caseID: "case:us-leading-ave-edit1",
+					country: "US",
+					stratum: "gleif_clean",
+					currentCategory: "clean",
+					input: "1211 Ave of the America, New York, NY 10036",
+					expectedComponents: {
+						house_number: "1211",
+						street: "Ave of the America",
+						locality: "New York",
+						postcode: "10036",
+					},
+				},
+				{
+					caseID: "case:it-mojibake-mondovi",
+					country: "IT",
+					stratum: "gleif_clean",
+					currentCategory: "clean",
+					input: "Via Roma 5, 12084 MONDOVÃŒ",
+					expectedComponents: {
+						house_number: "5",
+						street: "Via Roma",
+						locality: "MONDOVÃŒ",
+						postcode: "12084",
+					},
+				},
+			],
+			{ dataRoot, auditCleanSampleSize: 0 }
+		)
+
+		const byID = new Map(results.map((item) => [item.caseID, item] as const))
+
+		expect(byID.get("case:it-null-pc-edit1")?.triageBucket).toBe(RegisterTriageBucket.SingleTypoCandidate)
+		expect(byID.get("case:it-null-pc-edit1")?.candidateRepair?.to).toBe("Via Giovanni Battista Periatti")
+
+		expect(byID.get("case:nz-null-pc-edit1-grays")?.triageBucket).toBe(RegisterTriageBucket.SingleTypoCandidate)
+		expect(byID.get("case:nz-null-pc-edit1-grays")?.candidateRepair?.to).toBe("Greys Avenue")
+
+		expect(byID.get("case:nz-null-pc-edit1-waioeka")?.triageBucket).toBe(RegisterTriageBucket.SingleTypoCandidate)
+		expect(byID.get("case:nz-null-pc-edit1-waioeka")?.candidateRepair?.to).toBe("Waioweka Road")
+
+		expect(byID.get("case:fi-compound-edit1")?.triageBucket).toBe(RegisterTriageBucket.SingleTypoCandidate)
+		expect(byID.get("case:fi-compound-edit1")?.candidateRepair?.to).toBe("Rautaruukintie")
+
+		expect(byID.get("case:dk-compound-edit1")?.triageBucket).toBe(RegisterTriageBucket.SingleTypoCandidate)
+		expect(byID.get("case:dk-compound-edit1")?.candidateRepair?.to).toBe("Rævevej")
+
+		expect(byID.get("case:at-notype-edit1")?.triageBucket).toBe(RegisterTriageBucket.SingleTypoCandidate)
+		expect(byID.get("case:at-notype-edit1")?.candidateRepair?.to).toBe("Im Grenzwinkel")
+
+		expect(byID.get("case:us-leading-ave-edit1")?.triageBucket).toBe(RegisterTriageBucket.SingleTypoCandidate)
+		expect(byID.get("case:us-leading-ave-edit1")?.candidateRepair?.to).toBe("AVE OF THE AMERICAS")
+
+		expect(byID.get("case:it-mojibake-mondovi")?.triageBucket).toBe(RegisterTriageBucket.SingleTypoCandidate)
+		expect(byID.get("case:it-mojibake-mondovi")?.triageReason).toBe("utf8_mojibake")
+
+		expect(byID.get("case:it-mojibake-mondovi")?.candidateRepair).toMatchObject({
+			field: "locality",
+			from: "MONDOVÃŒ",
+			to: "MONDOVÌ",
+		})
 	})
 
 	it("never imports Mailwoman parser, geocoder, or ranker modules", async () => {

@@ -9,7 +9,6 @@
 import type { ComponentDict } from "@mailwoman/codex/address/render"
 import { type PostalStandard, standardizeComponents } from "@mailwoman/codex/address/standardize"
 import type { ComponentTag } from "@mailwoman/codex/component"
-import { OFFICIAL_LANGUAGES } from "@mailwoman/codex/country/official-languages"
 import { POSTCODE_PREFIX_RECORDS } from "@mailwoman/codex/labels/postcode/documented-forms"
 import { foldLatinNonNFKD } from "@mailwoman/codex/names/script-folds"
 import { walkNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
@@ -33,14 +32,21 @@ import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/st
 import {
 	normalizeLocalityForKey,
 	normalizeStreetForKeyLocale,
-	parseStreetLocale,
 	splitStreetEdgeDirectionals,
 	streetKeyRulesOf,
 	streetKeyVariants,
 	streetLocaleForSurface,
 	stripArrondissement,
-	type StreetLocale,
 } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
+
+import {
+	canonicalStreetKeyForComparison,
+	collapseInternalWordBoundaries,
+	foldLocalityEquivalenceKey,
+	foldStreetEquivalenceKey,
+	matchesInputParentheticalQualifier,
+	STREET_PAREN_QUALIFIER_RE,
+} from "#geocode/result/standardized/equivalence"
 
 /**
  * Subset of `node.metadata.address_point` read during standardized projection.
@@ -95,42 +101,6 @@ const MUNICIPAL_TRAILING_FORM = /\s+(?:city|town|village|borough|township|munici
 
 const MIN_ADMIN_FUZZY_TYPO_LENGTH = 5
 const MAX_POSTCODE_PREFIX_STRIP_PASSES = 4
-const STREET_PAREN_QUALIFIER_RE = /\s*\([A-Za-z0-9.\s/-]{1,8}\)\s*$/u
-const GERMAN_STR_ABBREV_RE = /(^|\p{L})str\.(?=$|[\s,-])/giu
-const GERMAN_GASSE_ABBREV_RE = /(^|\p{L})g\.(?=$|[\s,-])/giu
-const GERMAN_PLATZ_ABBREV_RE = /(^|\p{L})pl\.(?=$|[\s,-])/giu
-
-function foldStreetEquivalenceKey(raw: string, country: string, baseLocale: StreetLocale): string {
-	const official = OFFICIAL_LANGUAGES[country.trim().toUpperCase()]?.official ?? []
-	const hasGerman = official.includes("de")
-
-	const hasDanishOrNorwegian =
-		official.includes("da") || official.includes("no") || official.includes("nb") || official.includes("nn")
-
-	let surface = foldLatinNonNFKD(raw).replace(STREET_PAREN_QUALIFIER_RE, "").trim()
-
-	if (hasGerman) {
-		surface = surface
-			.replaceAll(GERMAN_STR_ABBREV_RE, "$1strasse")
-			.replaceAll(GERMAN_GASSE_ABBREV_RE, "$1gasse")
-			.replaceAll(GERMAN_PLATZ_ABBREV_RE, "$1platz")
-	}
-
-	const locale = hasGerman ? parseStreetLocale("de") : streetLocaleForSurface(surface, baseLocale)
-	let key: string = normalizeStreetForKeyLocale(surface, locale)
-
-	if (hasGerman) {
-		// Unify German compound boundary contractions such as `Mertenstrasse` and `Mertensstraße`.
-		key = key.replaceAll(/s+strasse(?=$|\s)/gu, "strasse")
-	}
-
-	if (hasDanishOrNorwegian) {
-		// Unify Danish and Norwegian historical `aa` with modern `å` (NFKD-folded to `a`).
-		key = key.replaceAll("aa", "a")
-	}
-
-	return key
-}
 
 const REPETITION_ABBREV_MAP: Readonly<Record<string, string>> = {
 	b: "bis",
@@ -141,21 +111,6 @@ const REPETITION_ABBREV_MAP: Readonly<Record<string, string>> = {
 	quater: "quater",
 	c: "quinquies",
 	quinquies: "quinquies",
-}
-
-function foldLocalityEquivalenceKey(raw: string): string {
-	// Expand `St.Valentin` / `St-Valentin` / `Ste-Marie` / `Sankt Valentin` / `pag.` before key folding.
-	const preExpanded = foldLatinNonNFKD(raw)
-		.replaceAll(/(^|[\s-])ste\.?(?=[\s-]|\p{L})/giu, "$1sainte ")
-		.replaceAll(/(^|[\s-])st\.?(?=[\s-]|\p{L})/giu, "$1saint ")
-		.replaceAll(/\bsankt\b/giu, "saint")
-		.replaceAll(/\bpag\.?(?=$|[\s,])/giu, "pagasts")
-		.replaceAll(/\bnov\.?(?=$|[\s,])/giu, "novads")
-		.replaceAll(/[-/]+/gu, " ")
-
-	const base = normalizeLocalityForKey(preExpanded)
-
-	return base.replaceAll("oe", "o").replaceAll("ae", "a").replaceAll("ue", "u").replaceAll("aa", "a")
 }
 
 function stripTrailingRegionOrSlashQualifier(inputKey: string, canonicalKey: string): boolean {
@@ -345,7 +300,7 @@ export function localityStrictlyMatchesRecordNames(
 	const rules = streetKeyRulesOf(streetLocaleForCountry(country))
 	const inputBase = rules.arrondissementAtBaseCity ? stripArrondissement(inputKey) : inputKey
 	const inputBare = bareMunicipalKey(inputBase)
-	const inputEq = foldLocalityEquivalenceKey(inputLocality)
+	const inputEq = foldLocalityEquivalenceKey(inputLocality, country)
 	const inputEqBare = bareMunicipalKey(inputEq)
 
 	const candidates: string[] = []
@@ -371,10 +326,18 @@ export function localityStrictlyMatchesRecordNames(
 
 		if (bareMunicipalKey(candidateBase) === inputBare) return true
 
-		const candidateEq = foldLocalityEquivalenceKey(candidate)
+		const candidateEq = foldLocalityEquivalenceKey(candidate, country)
 		const candidateEqBare = bareMunicipalKey(candidateEq)
 
 		if (candidateEq && (candidateEq === inputEq || candidateEqBare === inputEqBare)) return true
+
+		if (
+			candidateEq &&
+			inputEq &&
+			collapseInternalWordBoundaries(candidateEq) === collapseInternalWordBoundaries(inputEq)
+		) {
+			return true
+		}
 	}
 
 	return false
@@ -392,7 +355,7 @@ export function localityMatchesRecordNames(
 ): boolean {
 	if (localityStrictlyMatchesRecordNames(inputLocality, apRecord, country)) return true
 
-	const inputEq = foldLocalityEquivalenceKey(inputLocality)
+	const inputEq = foldLocalityEquivalenceKey(inputLocality, country)
 
 	if (!inputEq) return false
 
@@ -409,7 +372,7 @@ export function localityMatchesRecordNames(
 	}
 
 	for (const candidate of candidates) {
-		const candidateEq = foldLocalityEquivalenceKey(candidate)
+		const candidateEq = foldLocalityEquivalenceKey(candidate, country)
 
 		if (candidateEq && stripTrailingRegionOrSlashQualifier(inputEq, candidateEq)) return true
 	}
@@ -430,12 +393,12 @@ function isEvidencedRegisterLocalityTypo(
 	const rules = streetKeyRulesOf(streetLocaleForCountry(country))
 
 	const foldComparable = (value: string): string => {
-		const eq = foldLocalityEquivalenceKey(value)
+		const eq = foldLocalityEquivalenceKey(value, country)
 
 		if (rules.arrondissementAtBaseCity) {
 			const stripped = stripArrondissement(normalizeLocalityForKey(value))
 
-			return bareMunicipalKey(foldLocalityEquivalenceKey(stripped))
+			return bareMunicipalKey(foldLocalityEquivalenceKey(stripped, country))
 		}
 
 		return bareMunicipalKey(eq)
@@ -567,8 +530,9 @@ export function isEvidencedAdminLocalityRepair(
 	canonicalLocality: string,
 	result: GeocodeResult
 ): boolean {
-	const left = foldLocalityEquivalenceKey(inputLocality)
-	const right = foldLocalityEquivalenceKey(canonicalLocality)
+	const country = result.countryCode ?? ""
+	const left = foldLocalityEquivalenceKey(inputLocality, country)
+	const right = foldLocalityEquivalenceKey(canonicalLocality, country)
 
 	if (!left || !right || left === right) return false
 
@@ -594,8 +558,9 @@ export function isEvidencedLocalityTypo(
 	tree: AddressTree,
 	result: GeocodeResult
 ): boolean {
-	const left = foldLocalityEquivalenceKey(inputLocality)
-	const right = foldLocalityEquivalenceKey(canonicalLocality)
+	const country = result.countryCode ?? ""
+	const left = foldLocalityEquivalenceKey(inputLocality, country)
+	const right = foldLocalityEquivalenceKey(canonicalLocality, country)
 
 	if (!left || !right || left === right) return false
 
@@ -735,11 +700,10 @@ function proposesOmittedThoroughfareClass(inputStreet: string, canonicalStreet: 
 /**
  * Reports whether a semantic street change has explicit lookup recovery evidence.
  *
- * Corroborated recoveries include `fuzzy-edit1`, `canonical-alias`,
- * and `directional-relaxed` when the caller omitted a directional.
- * Matches that depend on adding an omitted thoroughfare
- * class (including `bare-core` and thoroughfare-less `fuzzy-edit1` hits) return `false` so
- * standardization emits non-mutating `CONFIRM` with the register expansion in `suggestions[]`.
+ * Corroborated recoveries include `fuzzy-edit1` and `canonical-alias`.
+ * Matches that add an omitted thoroughfare class (`bare-core` and thoroughfare-less `fuzzy-edit1`)
+ * or insert an omitted directional (`directional-relaxed`) return `false` so standardization
+ * emits non-mutating `CONFIRM` with the register expansion in `suggestions[]`.
  */
 export function isEvidencedStreetRecovery(
 	inputStreet: string,
@@ -749,7 +713,7 @@ export function isEvidencedStreetRecovery(
 ): boolean {
 	const streetMatch = apMeta?.street_match
 
-	if (streetMatch === "bare-core") {
+	if (streetMatch === "bare-core" || streetMatch === "directional-relaxed") {
 		return false
 	}
 
@@ -759,23 +723,6 @@ export function isEvidencedStreetRecovery(
 
 	if (streetMatch === "fuzzy-edit1" || streetMatch === "canonical-alias") {
 		return true
-	}
-
-	if (streetMatch === "directional-relaxed") {
-		const baseLocale = streetLocaleForCountry(country)
-		const cleanInput = foldLatinNonNFKD(inputStreet).replace(STREET_PAREN_QUALIFIER_RE, "").trim()
-		const cleanCanon = foldLatinNonNFKD(canonicalStreet).replace(STREET_PAREN_QUALIFIER_RE, "").trim()
-		const leftKey = normalizeStreetForKeyLocale(cleanInput, streetLocaleForSurface(cleanInput, baseLocale))
-		const rightKey = normalizeStreetForKeyLocale(cleanCanon, streetLocaleForSurface(cleanCanon, baseLocale))
-
-		if (!leftKey || !rightKey) return false
-
-		const leftSplit = splitStreetEdgeDirectionals(leftKey)
-		const rightSplit = splitStreetEdgeDirectionals(rightKey)
-		const callerHadDirectional = leftSplit.leading != null || leftSplit.trailing != null
-		const canonHasDirectional = rightSplit.leading != null || rightSplit.trailing != null
-
-		return !callerHadDirectional && canonHasDirectional && leftSplit.base === rightSplit.base
 	}
 
 	return false
@@ -791,7 +738,8 @@ export function fieldsSemanticallyDiffer(
 	inputValue: string,
 	canonicalValue: string,
 	country: string,
-	apMeta: AddressPointMetadataView | null
+	apMeta: AddressPointMetadataView | null,
+	rawInput?: string
 ): boolean {
 	if (inputValue === canonicalValue) return false
 
@@ -814,12 +762,43 @@ export function fieldsSemanticallyDiffer(
 
 			if (leftEqKey && rightEqKey && leftEqKey === rightEqKey) return false
 
-			// Check bilingual surface-order and hyphen-vs-space equivalence when both explicit
-			// thoroughfare classes agree (such as `Marie-Victorin Boulevard` vs `boul. Marie-Victorin`).
-			const leftCanon = canonicalStreetKey(cleanInput, leftLocale)
-			const rightCanon = canonicalStreetKey(cleanCanon, rightLocale)
+			if (
+				leftEqKey &&
+				rightEqKey &&
+				collapseInternalWordBoundaries(leftEqKey) === collapseInternalWordBoundaries(rightEqKey)
+			) {
+				return false
+			}
+
+			// Check bilingual surface-order, French saint/ch abbreviations, and hyphen-vs-space
+			// equivalence when both explicit thoroughfare classes agree.
+			const leftCanon = canonicalStreetKeyForComparison(cleanInput, leftLocale, country)
+			const rightCanon = canonicalStreetKeyForComparison(cleanCanon, rightLocale, country)
 
 			if (canonicalStreetsEquivalent(leftCanon, rightCanon)) {
+				return false
+			}
+
+			if (
+				leftCanon.thoroughfareClass != null &&
+				leftCanon.thoroughfareClass === rightCanon.thoroughfareClass &&
+				leftCanon.core &&
+				rightCanon.core &&
+				collapseInternalWordBoundaries(leftCanon.core) === collapseInternalWordBoundaries(rightCanon.core)
+			) {
+				return false
+			}
+
+			if (
+				matchesInputParentheticalQualifier({
+					inputValue,
+					leftEqKey,
+					rightEqKey,
+					leftCanon,
+					rightCanon,
+					...(rawInput ? { rawInput } : {}),
+				})
+			) {
 				return false
 			}
 
@@ -854,10 +833,14 @@ export function fieldsSemanticallyDiffer(
 
 		case "locality":
 		case "dependent_locality": {
-			const leftKey = foldLocalityEquivalenceKey(inputValue)
-			const rightKey = foldLocalityEquivalenceKey(canonicalValue)
+			const leftKey = foldLocalityEquivalenceKey(inputValue, country)
+			const rightKey = foldLocalityEquivalenceKey(canonicalValue, country)
 
 			if (leftKey === rightKey) return false
+
+			if (leftKey && rightKey && collapseInternalWordBoundaries(leftKey) === collapseInternalWordBoundaries(rightKey)) {
+				return false
+			}
 
 			if (bareMunicipalKey(leftKey) === bareMunicipalKey(rightKey)) return false
 

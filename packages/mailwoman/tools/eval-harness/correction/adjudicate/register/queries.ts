@@ -43,6 +43,98 @@ const SCOPE_EXISTS_PROBE_LIMIT = 10
 const OVERLAP_PROBE_LIMIT = 5
 const DEFAULT_KEY_QUERY_LIMIT = 15
 
+const CP1252_HIGH_PAIRS: ReadonlyArray<readonly [char: string, byte: number]> = [
+	["€", 0x80],
+	["‚", 0x82],
+	["ƒ", 0x83],
+	["„", 0x84],
+	["…", 0x85],
+	["†", 0x86],
+	["‡", 0x87],
+	["ˆ", 0x88],
+	["‰", 0x89],
+	["Š", 0x8a],
+	["‹", 0x8b],
+	["Œ", 0x8c],
+	["Ž", 0x8e],
+	["‘", 0x91],
+	["’", 0x92],
+	["“", 0x93],
+	["”", 0x94],
+	["•", 0x95],
+	["–", 0x96],
+	["—", 0x97],
+	["˜", 0x98],
+	["™", 0x99],
+	["š", 0x9a],
+	["›", 0x9b],
+	["œ", 0x9c],
+	["ž", 0x9e],
+	["Ÿ", 0x9f],
+]
+
+const CP1252_REVERSE_BYTE_MAP: ReadonlyMap<number, number> = new Map(
+	CP1252_HIGH_PAIRS.map(([ch, byte]) => [ch.charCodeAt(0), byte])
+)
+
+const MOJIBAKE_CANDIDATE_CHAR_RE =
+	/[\u0080-\u00FF\u0152\u0153\u0160\u0161\u0178\u017D\u017E\u0192\u02C6\u02DC\u2013-\u203A\u20AC\u2122]/u
+
+const UTF8_STRICT_DECODER = new TextDecoder("utf-8", { fatal: true })
+
+/**
+ * Re-decodes a string corrupted by reading UTF-8 bytes as Latin-1 or Windows-1252
+ * (such as `MONDOVÃŒ` → `MONDOVÌ`, `FORLÃŒ` → `FORLÌ`, `ValÃ©rie` → `Valérie`, `CittÃ ` → `Città`).
+ *
+ * Returns `null` when `value` contains no valid multi-byte UTF-8 mojibake sequence.
+ */
+export function repairUTF8Mojibake(value: string): string | null {
+	if (!MOJIBAKE_CANDIDATE_CHAR_RE.test(value)) return null
+
+	const bytes = new Uint8Array(value.length)
+
+	for (let i = 0; i < value.length; i++) {
+		const code = value.charCodeAt(i)
+
+		if (code <= 0xff) {
+			bytes[i] = code
+		} else {
+			const mapped = CP1252_REVERSE_BYTE_MAP.get(code)
+
+			if (mapped == null) return null
+
+			bytes[i] = mapped
+		}
+	}
+
+	const tryDecode = (buf: Uint8Array): string | null => {
+		try {
+			const decoded = UTF8_STRICT_DECODER.decode(buf)
+
+			return decoded !== value && decoded.length < value.length ? decoded : null
+		} catch {
+			return null
+		}
+	}
+
+	const direct = tryDecode(bytes)
+
+	if (direct != null) return direct
+
+	// Recover `Ã ` (`0xC3 0x20`) when a UTF-8 `à` (`0xC3 0xA0`) had its non-breaking space normalized to ASCII space.
+	let patchedSpace = false
+	const patched = bytes.slice()
+
+	for (let i = 0; i < patched.length - 1; i++) {
+		if (patched[i] === 0xc3 && patched[i + 1] === 0x20) {
+			patched[i + 1] = 0xa0
+			patchedSpace = true
+		}
+	}
+
+	return patchedSpace ? tryDecode(patched) : null
+}
+
 const REGION_TABLE_CACHE = new WeakMap<object, Set<string>>()
 
 function regionHasTable(handle: OpenAddressRegionDBs, tableName: string): boolean {
@@ -311,10 +403,21 @@ export function queryKeyTableAddressIDs(
  * or `null` when the scope exceeds the cap and cannot prove uniqueness.
  */
 export function distinctStreetsInPostcodeScope(handle: OpenAddressRegionDBs, postcodeScope: string): string[] | null {
-	if (regionHasTable(handle, "street_postcode")) {
+	return distinctStreetsInScope(handle, "postcode", postcodeScope)
+}
+
+function distinctStreetsInScope(
+	handle: OpenAddressRegionDBs,
+	scopeKind: "postcode" | "locality",
+	scopeValue: string
+): string[] | null {
+	const streetTable = scopeKind === "postcode" ? "street_postcode" : "street_locality"
+	const keyTable = scopeKind === "postcode" ? "key_postcode" : "key_locality"
+
+	if (regionHasTable(handle, streetTable)) {
 		const rows = handle.lookupDB
-			.prepare("SELECT street FROM street_postcode WHERE scope = ? LIMIT ?")
-			.all(postcodeScope, FUZZY_SCOPE_ROW_LIMIT + 1) as Array<{ street: string }>
+			.prepare(`SELECT street FROM ${streetTable} WHERE scope = ? LIMIT ?`)
+			.all(scopeValue, FUZZY_SCOPE_ROW_LIMIT + 1) as Array<{ street: string }>
 
 		if (rows.length > FUZZY_SCOPE_ROW_LIMIT) return null
 
@@ -322,8 +425,8 @@ export function distinctStreetsInPostcodeScope(handle: OpenAddressRegionDBs, pos
 	}
 
 	const rows = handle.lookupDB
-		.prepare("SELECT DISTINCT street FROM key_postcode WHERE scope = ? LIMIT ?")
-		.all(postcodeScope, FUZZY_SCOPE_ROW_LIMIT + 1) as Array<{ street: string }>
+		.prepare(`SELECT DISTINCT street FROM ${keyTable} WHERE scope = ? LIMIT ?`)
+		.all(scopeValue, FUZZY_SCOPE_ROW_LIMIT + 1) as Array<{ street: string }>
 
 	if (rows.length > FUZZY_SCOPE_ROW_LIMIT) return null
 
@@ -409,7 +512,7 @@ export function streetExistsInPostcodeScope(
 }
 
 /**
- * Result of searching for same-thoroughfare-class 1-edit street candidates at `(postcodeScope, numberKey)`.
+ * Result of searching for 1-edit street candidates at `(scope, numberKey)`.
  */
 export interface ScopedEdit1StreetSearchResult {
 	readonly edit1AtPremiseByCanon: ReadonlyMap<string, BlindedAddressRegisterCandidate[]>
@@ -417,25 +520,43 @@ export interface ScopedEdit1StreetSearchResult {
 	readonly scopeTruncated: boolean
 }
 
+function candidateComparisonTarget(
+	writtenCanon: CanonicalStreetKey,
+	candCanon: CanonicalStreetKey,
+	regStreet: string
+): string | null {
+	if (writtenCanon.thoroughfareClass != null) {
+		return candCanon.thoroughfareClass === writtenCanon.thoroughfareClass ? candCanon.core : null
+	}
+
+	if (candCanon.thoroughfareClass == null) {
+		return candCanon.core
+	}
+
+	return foldKeyText(foldLatinNonNFKD(regStreet)) || null
+}
+
 function collectCompetingScopeCanons(
 	handle: OpenAddressRegionDBs,
-	postcodeScope: string,
+	scopeKind: "postcode" | "locality",
+	scopeValue: string,
 	writtenCanon: CanonicalStreetKey,
 	locale: StreetLocale,
 	scopeCompetingCanons: Set<string>
 ): boolean {
-	const scopeStreets = distinctStreetsInPostcodeScope(handle, postcodeScope)
+	const scopeStreets = distinctStreetsInScope(handle, scopeKind, scopeValue)
 
 	if (scopeStreets == null) return true
 
 	for (const scopeStreet of scopeStreets) {
 		const candCanon = canonicalStreetKey(scopeStreet, locale)
+		const target = candidateComparisonTarget(writtenCanon, candCanon, scopeStreet)
 
-		if (candCanon.thoroughfareClass !== writtenCanon.thoroughfareClass) continue
+		if (target == null) continue
 
-		if (Math.abs(candCanon.core.length - writtenCanon.core.length) > 1) continue
+		if (Math.abs(target.length - writtenCanon.core.length) > 1) continue
 
-		if (oneEditDistance(writtenCanon.core, candCanon.core) <= 1) {
+		if (oneEditDistance(writtenCanon.core, target) <= 1) {
 			scopeCompetingCanons.add(candCanon.key)
 		}
 	}
@@ -445,7 +566,8 @@ function collectCompetingScopeCanons(
 
 function scanPigeonholeRange(
 	handle: OpenAddressRegionDBs,
-	postcodeScope: string,
+	coreTable: "street_core_postcode" | "street_core_locality",
+	scopeValue: string,
 	revFlag: 0 | 1,
 	prefix: string,
 	upper: string | null
@@ -454,16 +576,16 @@ function scanPigeonholeRange(
 		upper != null
 			? handle.lookupDB
 					.prepare(
-						"SELECT street_canon, street FROM street_core_postcode " +
+						`SELECT street_canon, street FROM ${coreTable} ` +
 							"WHERE scope = ? AND rev_flag = ? AND core_key >= ? AND core_key < ? LIMIT ?"
 					)
-					.all(postcodeScope, revFlag, prefix, upper, PIGEONHOLE_RANGE_ROW_CAP + 1)
+					.all(scopeValue, revFlag, prefix, upper, PIGEONHOLE_RANGE_ROW_CAP + 1)
 			: handle.lookupDB
 					.prepare(
-						"SELECT street_canon, street FROM street_core_postcode " +
+						`SELECT street_canon, street FROM ${coreTable} ` +
 							"WHERE scope = ? AND rev_flag = ? AND core_key >= ? LIMIT ?"
 					)
-					.all(postcodeScope, revFlag, prefix, PIGEONHOLE_RANGE_ROW_CAP + 1)
+					.all(scopeValue, revFlag, prefix, PIGEONHOLE_RANGE_ROW_CAP + 1)
 	) as Array<{ street_canon: string; street: string }>
 
 	if (rows.length > PIGEONHOLE_RANGE_ROW_CAP) return null
@@ -475,7 +597,8 @@ function searchEdit1ViaStreetCoreIndex(params: {
 	readonly session: BlindedRegisterLookup
 	readonly handle: OpenAddressRegionDBs
 	readonly country: string
-	readonly postcodeScope: string
+	readonly scopeKind: "postcode" | "locality"
+	readonly scopeValue: string
 	readonly numberKey: string
 	readonly writtenCanon: CanonicalStreetKey
 	readonly rejectNumericOnlyDiff: boolean
@@ -486,7 +609,8 @@ function searchEdit1ViaStreetCoreIndex(params: {
 		session,
 		handle,
 		country,
-		postcodeScope,
+		scopeKind,
+		scopeValue,
 		numberKey,
 		writtenCanon,
 		rejectNumericOnlyDiff,
@@ -494,12 +618,18 @@ function searchEdit1ViaStreetCoreIndex(params: {
 		scopeCompetingCanons,
 	} = params
 
+	const coreTable = scopeKind === "postcode" ? "street_core_postcode" : "street_core_locality"
+	const keyTable = scopeKind === "postcode" ? "key_postcode" : "key_locality"
+
+	const matchBasis =
+		scopeKind === "postcode" ? BlindedAddressMatchBasis.KeyPostcode : BlindedAddressMatchBasis.KeyLocality
+
 	const bounds = pigeonholeCorePrefixes(writtenCanon.core)
 
 	if (bounds == null) return false
 
-	const forwardRows = scanPigeonholeRange(handle, postcodeScope, 0, bounds.forwardPrefix, bounds.forwardUpper)
-	const reverseRows = scanPigeonholeRange(handle, postcodeScope, 1, bounds.reversePrefix, bounds.reverseUpper)
+	const forwardRows = scanPigeonholeRange(handle, coreTable, scopeValue, 0, bounds.forwardPrefix, bounds.forwardUpper)
+	const reverseRows = scanPigeonholeRange(handle, coreTable, scopeValue, 1, bounds.reversePrefix, bounds.reverseUpper)
 
 	if (forwardRows == null || reverseRows == null) return true
 
@@ -528,17 +658,10 @@ function searchEdit1ViaStreetCoreIndex(params: {
 
 		if (rejectNumericOnlyDiff && isNumericOnlySingleEdit(writtenCanon.core, candCanon.core)) continue
 
-		const ids = queryKeyTableAddressIDs(
-			handle,
-			"key_postcode",
-			postcodeScope,
-			[regStreet],
-			numberKey,
-			SCOPE_EXISTS_PROBE_LIMIT
-		)
+		const ids = queryKeyTableAddressIDs(handle, keyTable, scopeValue, [regStreet], numberKey, SCOPE_EXISTS_PROBE_LIMIT)
 
 		for (const addressID of ids) {
-			const detail = session.readAddressDetail(handle, addressID, BlindedAddressMatchBasis.KeyPostcode, country)
+			const detail = session.readAddressDetail(handle, addressID, matchBasis, country)
 
 			if (detail == null) continue
 
@@ -555,50 +678,45 @@ function searchEdit1ViaStreetCoreIndex(params: {
 	return false
 }
 
-/**
- * Finds zero-ODbL register streets at `(postcodeScope, numberKey)` within edit distance 1.
- *
- * Restricts matches to `writtenCanon.thoroughfareClass` and checks `postcodeScope` for competitors.
- */
-export function findScopedEdit1StreetCandidates(params: {
+function searchEdit1InScope(params: {
 	readonly session: BlindedRegisterLookup
 	readonly regions: readonly AddressRegionHandleMeta[]
 	readonly country: string
-	readonly postcodeScope: string
+	readonly scopeKind: "postcode" | "locality"
+	readonly scopeValue: string
 	readonly numberKey: string
 	readonly writtenCanon: CanonicalStreetKey
 	readonly locale: StreetLocale
-	readonly rejectNumericOnlyDiff?: boolean
+	readonly rejectNumericOnlyDiff: boolean
 }): ScopedEdit1StreetSearchResult {
 	const edit1AtPremiseByCanon = new Map<string, BlindedAddressRegisterCandidate[]>()
 	const scopeCompetingCanons = new Set<string>()
 	let scopeTruncated = false
 
-	const { session, regions, country, postcodeScope, numberKey, writtenCanon, locale, rejectNumericOnlyDiff } = params
+	const { session, regions, country, scopeKind, scopeValue, numberKey, writtenCanon, locale, rejectNumericOnlyDiff } =
+		params
 
-	if (
-		writtenCanon.thoroughfareClass == null ||
-		writtenCanon.core.length < MIN_FUZZY_CORE_LENGTH ||
-		!postcodeScope.length ||
-		!numberKey.length
-	) {
-		return { edit1AtPremiseByCanon, scopeCompetingCanons, scopeTruncated }
-	}
+	const coreTable = scopeKind === "postcode" ? "street_core_postcode" : "street_core_locality"
+	const keyTable = scopeKind === "postcode" ? "key_postcode" : "key_locality"
+
+	const matchBasis =
+		scopeKind === "postcode" ? BlindedAddressMatchBasis.KeyPostcode : BlindedAddressMatchBasis.KeyLocality
 
 	for (const meta of regions) {
 		const handle = session.openRegion(meta)
 
 		if (!handle.allowedSourcesByID.size) continue
 
-		if (regionHasTable(handle, "street_core_postcode")) {
+		if (regionHasTable(handle, coreTable)) {
 			const truncated = searchEdit1ViaStreetCoreIndex({
 				session,
 				handle,
 				country,
-				postcodeScope,
+				scopeKind,
+				scopeValue,
 				numberKey,
 				writtenCanon,
-				rejectNumericOnlyDiff: Boolean(rejectNumericOnlyDiff),
+				rejectNumericOnlyDiff,
 				edit1AtPremiseByCanon,
 				scopeCompetingCanons,
 			})
@@ -611,8 +729,8 @@ export function findScopedEdit1StreetCandidates(params: {
 		}
 
 		const premiseRows = handle.lookupDB
-			.prepare("SELECT street, address_id, source_id FROM key_postcode WHERE scope = ? AND number = ? LIMIT ?")
-			.all(postcodeScope, numberKey, MAX_SAME_PREMISE_STREETS) as Array<{
+			.prepare(`SELECT street, address_id, source_id FROM ${keyTable} WHERE scope = ? AND number = ? LIMIT ?`)
+			.all(scopeValue, numberKey, MAX_SAME_PREMISE_STREETS) as Array<{
 			street: string
 			address_id: number
 			source_id: number
@@ -623,21 +741,17 @@ export function findScopedEdit1StreetCandidates(params: {
 
 			const regStreet = String(entry.street ?? "")
 			const candCanon = canonicalStreetKey(regStreet, locale)
+			const target = candidateComparisonTarget(writtenCanon, candCanon, regStreet)
 
-			if (candCanon.thoroughfareClass !== writtenCanon.thoroughfareClass) continue
+			if (target == null) continue
 
-			if (Math.abs(candCanon.core.length - writtenCanon.core.length) > 1) continue
+			if (Math.abs(target.length - writtenCanon.core.length) > 1) continue
 
-			if (oneEditDistance(writtenCanon.core, candCanon.core) !== 1) continue
+			if (oneEditDistance(writtenCanon.core, target) !== 1) continue
 
-			if (rejectNumericOnlyDiff && isNumericOnlySingleEdit(writtenCanon.core, candCanon.core)) continue
+			if (rejectNumericOnlyDiff && isNumericOnlySingleEdit(writtenCanon.core, target)) continue
 
-			const detail = session.readAddressDetail(
-				handle,
-				Number(entry.address_id),
-				BlindedAddressMatchBasis.KeyPostcode,
-				country
-			)
+			const detail = session.readAddressDetail(handle, Number(entry.address_id), matchBasis, country)
 
 			if (detail == null) continue
 
@@ -651,7 +765,14 @@ export function findScopedEdit1StreetCandidates(params: {
 		}
 
 		if (edit1AtPremiseByCanon.size) {
-			const truncated = collectCompetingScopeCanons(handle, postcodeScope, writtenCanon, locale, scopeCompetingCanons)
+			const truncated = collectCompetingScopeCanons(
+				handle,
+				scopeKind,
+				scopeValue,
+				writtenCanon,
+				locale,
+				scopeCompetingCanons
+			)
 
 			if (truncated) {
 				scopeTruncated = true
@@ -660,4 +781,85 @@ export function findScopedEdit1StreetCandidates(params: {
 	}
 
 	return { edit1AtPremiseByCanon, scopeCompetingCanons, scopeTruncated }
+}
+
+/**
+ * Finds zero-ODbL register streets at `(postcodeScope, numberKey)` within edit distance 1.
+ *
+ * Falls back to `(localityScope, numberKey)` when postcode lookup yields no candidates
+ * (such as registers with `postcode IS NULL` or inputs without a postcode).
+ *
+ * When `writtenCanon.thoroughfareClass` is set, restricts matches to that class.
+ * Otherwise compares the full folded street name (at least {@link MIN_FUZZY_CORE_LENGTH} characters).
+ */
+export function findScopedEdit1StreetCandidates(params: {
+	readonly session: BlindedRegisterLookup
+	readonly regions: readonly AddressRegionHandleMeta[]
+	readonly country: string
+	readonly postcodeScope: string
+	readonly localityScope?: string
+	readonly numberKey: string
+	readonly writtenCanon: CanonicalStreetKey
+	readonly locale: StreetLocale
+	readonly rejectNumericOnlyDiff?: boolean
+}): ScopedEdit1StreetSearchResult {
+	const empty: ScopedEdit1StreetSearchResult = {
+		edit1AtPremiseByCanon: new Map(),
+		scopeCompetingCanons: new Set(),
+		scopeTruncated: false,
+	}
+
+	const {
+		session,
+		regions,
+		country,
+		postcodeScope,
+		localityScope = "",
+		numberKey,
+		writtenCanon,
+		locale,
+		rejectNumericOnlyDiff = false,
+	} = params
+
+	if (
+		writtenCanon.core.length < MIN_FUZZY_CORE_LENGTH ||
+		!numberKey.length ||
+		(!postcodeScope.length && !localityScope.length)
+	) {
+		return empty
+	}
+
+	if (postcodeScope.length) {
+		const postcodeResult = searchEdit1InScope({
+			session,
+			regions,
+			country,
+			scopeKind: "postcode",
+			scopeValue: postcodeScope,
+			numberKey,
+			writtenCanon,
+			locale,
+			rejectNumericOnlyDiff,
+		})
+
+		if (postcodeResult.edit1AtPremiseByCanon.size || postcodeResult.scopeTruncated || !localityScope.length) {
+			return postcodeResult
+		}
+	}
+
+	if (localityScope.length) {
+		return searchEdit1InScope({
+			session,
+			regions,
+			country,
+			scopeKind: "locality",
+			scopeValue: localityScope,
+			numberKey,
+			writtenCanon,
+			locale,
+			rejectNumericOnlyDiff,
+		})
+	}
+
+	return empty
 }

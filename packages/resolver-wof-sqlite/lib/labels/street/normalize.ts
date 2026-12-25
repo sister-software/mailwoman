@@ -331,6 +331,14 @@ export interface StreetKeyRules {
 	 */
 	houseNumberRepetition: readonly string[] | null
 	/**
+	 * Whether a reader probes hyphenated house numbers that cannot be a short range as joined
+	 * digits (`19-4074` → `194074`, for Hawaii tax-map keys and Queens block-lots).
+	 *
+	 * Kept on `us` only so European building-apartment numbers (`9-1`) fall back to their
+	 * base building (`9`) rather than rewriting to a different building (`91`).
+	 */
+	joinedHyphenatedHouseNumber: boolean
+	/**
 	 * Designator prefixes a register may store verbatim ahead of house numbers
 	 * (such as Indonesian `no. `, `no.`, `no `, and `nomor `).
 	 *
@@ -427,6 +435,7 @@ const SHARED_KEY_RULES: StreetKeyRules = {
 	houseNumberBase: null,
 	houseNumberRepetition: null,
 	houseNumberDesignatorPrefixes: null,
+	joinedHyphenatedHouseNumber: false,
 }
 
 /**
@@ -453,6 +462,7 @@ const STREET_KEY_RULES: Readonly<Record<string, StreetKeyRules>> = {
 		localityKeys: "abbreviated",
 		postcodeKey: (postcode) => addressPostcodeKey("US", postcode),
 		canonicalMorphology: "trailing-english",
+		joinedHyphenatedHouseNumber: true,
 	},
 	en: {
 		...SHARED_KEY_RULES,

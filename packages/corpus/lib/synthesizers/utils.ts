@@ -550,6 +550,10 @@ function siblingHoldsValue(components: ComponentDict, editedTag: ComponentTag, v
 export const streetSuffixAbbreviate = augmentation("us-street-suffix-abbreviate", (row, emit) => {
 	// country-branch: see `stateExpand`.
 	if (row.country !== "US") return null
+
+	// Skip when `street_suffix` is populated (`street: "GREASY BEND"`, `street_suffix: "Road"`).
+	// The trailing token of `street` is then part of the root name rather than the suffix.
+	if (row.components.street_suffix?.trim()) return null
 	const street = row.components.street
 
 	if (!street) return null

@@ -131,7 +131,7 @@ export function diffStandardizedFields(params: {
 		}
 
 		const semanticallyChanged =
-			stdInputVal != null && fieldsSemanticallyDiffer(tag, stdInputVal, stdCanonVal, country, apMeta)
+			stdInputVal != null && fieldsSemanticallyDiffer(tag, stdInputVal, stdCanonVal, country, apMeta, result.input)
 
 		if (semanticallyChanged) {
 			const { kind, reason } = correctionReasonFor(tag, false, basis, apMeta)
