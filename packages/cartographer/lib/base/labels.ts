@@ -15,6 +15,7 @@ import { get_country_name, get_multiline_name } from "@protomaps/basemaps"
 import { createPOILabelLayers } from "#base/poi-labels"
 import { ASPHALT_END_ZOOM, ASPHALT_START_ZOOM } from "#base/road-width"
 import { GuideMapPalette, MailwomanBaseTileSetID } from "#base/theme"
+import type { LookConfig } from "#look/types"
 import { MAP_FONT_ITALIC, MAP_FONT_MEDIUM, MAP_FONT_REGULAR } from "#styles/fonts"
 import { LayerID } from "#styles/layers"
 
@@ -60,60 +61,77 @@ const EVEN_MULTI_LANE_EXPRESSION: ExpressionSpecification = [
 ]
 
 /**
+ * Builds the one-way directional arrow layer parameterized by optional `LookConfig` asphalt crossfade stops.
+ */
+export function createOneWayArrowLayer(look?: LookConfig): LayerSpecification {
+	const crossfade = look?.transitions?.zoom?.roadAsphaltCrossfade
+	const asphaltStart = crossfade ? crossfade[0] : ASPHALT_START_ZOOM
+	const asphaltEnd = crossfade ? Math.max(asphaltStart + 0.05, crossfade[1]) : ASPHALT_END_ZOOM
+
+	return {
+		id: LayerID(MailwomanBaseTileSetID, "oneway-arrows"),
+		type: "symbol",
+		source: MailwomanBaseTileSetID,
+		"source-layer": "roads",
+		minzoom: asphaltStart,
+		filter: ["all", ["in", ["get", "oneway"], ["literal", ["yes", "-1"]]], ["!=", ["get", "kind"], "path"]],
+		layout: {
+			"symbol-placement": "line",
+			"symbol-spacing": 110,
+			"text-field": ["case", ["==", ["get", "oneway"], "-1"], "←", "→"],
+			"text-font": [MAP_FONT_MEDIUM],
+			"text-size": ["interpolate", ["linear"], ["zoom"], 16, 13, 18, 16, 20, 18],
+			"text-offset": [
+				"step",
+				["zoom"],
+				["case", EVEN_MULTI_LANE_EXPRESSION, ["literal", [0, 0.28]], ["literal", [0, 0]]],
+				17.5,
+				["case", EVEN_MULTI_LANE_EXPRESSION, ["literal", [0, 0.55]], ["literal", [0, 0]]],
+				19,
+				["case", EVEN_MULTI_LANE_EXPRESSION, ["literal", [0, 0.95]], ["literal", [0, 0]]],
+			],
+			"text-keep-upright": false,
+			"text-rotation-alignment": "map",
+		},
+		paint: {
+			"text-color": [
+				"interpolate",
+				["linear"],
+				["zoom"],
+				asphaltStart,
+				GuideMapPalette.oneway,
+				asphaltEnd,
+				GuideMapPalette.asphaltOneway,
+			],
+			"text-halo-color": [
+				"interpolate",
+				["linear"],
+				["zoom"],
+				asphaltStart,
+				"rgba(255, 255, 255, 0.85)",
+				asphaltEnd,
+				"rgba(32, 38, 44, 0.72)",
+			],
+			"text-halo-width": 1,
+		},
+	}
+}
+
+/**
  * One-way directional arrows drawn along non-path streets in the direction of travel.
  *
  * Even-lane one-way roads have a dashed white lane divider on the carriageway centerline,
  * so their arrows offset sideways into an adjacent lane rather than overlapping the stripe.
  */
-export const OneWayArrowLayer: LayerSpecification = {
-	id: LayerID(MailwomanBaseTileSetID, "oneway-arrows"),
-	type: "symbol",
-	source: MailwomanBaseTileSetID,
-	"source-layer": "roads",
-	minzoom: ASPHALT_START_ZOOM,
-	filter: ["all", ["in", ["get", "oneway"], ["literal", ["yes", "-1"]]], ["!=", ["get", "kind"], "path"]],
-	layout: {
-		"symbol-placement": "line",
-		"symbol-spacing": 110,
-		"text-field": ["case", ["==", ["get", "oneway"], "-1"], "←", "→"],
-		"text-font": [MAP_FONT_MEDIUM],
-		"text-size": ["interpolate", ["linear"], ["zoom"], 16, 13, 18, 16, 20, 18],
-		"text-offset": [
-			"step",
-			["zoom"],
-			["case", EVEN_MULTI_LANE_EXPRESSION, ["literal", [0, 0.28]], ["literal", [0, 0]]],
-			17.5,
-			["case", EVEN_MULTI_LANE_EXPRESSION, ["literal", [0, 0.55]], ["literal", [0, 0]]],
-			19,
-			["case", EVEN_MULTI_LANE_EXPRESSION, ["literal", [0, 0.95]], ["literal", [0, 0]]],
-		],
-		"text-keep-upright": false,
-		"text-rotation-alignment": "map",
-	},
-	paint: {
-		"text-color": [
-			"interpolate",
-			["linear"],
-			["zoom"],
-			ASPHALT_START_ZOOM,
-			GuideMapPalette.oneway,
-			ASPHALT_END_ZOOM,
-			GuideMapPalette.asphaltOneway,
-		],
-		"text-halo-color": [
-			"interpolate",
-			["linear"],
-			["zoom"],
-			ASPHALT_START_ZOOM,
-			"rgba(255, 255, 255, 0.85)",
-			ASPHALT_END_ZOOM,
-			"rgba(32, 38, 44, 0.72)",
-		],
-		"text-halo-width": 1,
-	},
-}
+export const OneWayArrowLayer: LayerSpecification = createOneWayArrowLayer()
 
-function buildMinorStreetLabelLayer(multilineName: ExpressionSpecification): SymbolLayerSpecification {
+function buildMinorStreetLabelLayer(
+	multilineName: ExpressionSpecification,
+	asphaltStart: number,
+	asphaltEnd: number
+): SymbolLayerSpecification {
+	const letterSpacingEnd = Math.max(asphaltStart + 0.5, 16.5)
+
 	return {
 		id: "roads_labels_minor",
 		type: "symbol",
@@ -153,26 +171,26 @@ function buildMinorStreetLabelLayer(multilineName: ExpressionSpecification): Sym
 				20.5,
 				["case", ["==", ["get", "kind"], "path"], 14, 20.5],
 			],
-			"text-letter-spacing": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, 0.04, 16.5, 0.12],
-			"text-transform": ["step", ["zoom"], "none", ASPHALT_END_ZOOM, "uppercase"],
+			"text-letter-spacing": ["interpolate", ["linear"], ["zoom"], asphaltStart, 0.04, letterSpacingEnd, 0.12],
+			"text-transform": ["step", ["zoom"], "none", asphaltEnd, "uppercase"],
 		},
 		paint: {
 			"text-color": [
 				"interpolate",
 				["linear"],
 				["zoom"],
-				ASPHALT_START_ZOOM,
+				asphaltStart,
 				"#444444",
-				ASPHALT_END_ZOOM,
+				asphaltEnd,
 				["case", ["==", ["get", "kind"], "path"], "#444444", "#ffffff"],
 			],
 			"text-halo-color": [
 				"interpolate",
 				["linear"],
 				["zoom"],
-				ASPHALT_START_ZOOM,
+				asphaltStart,
 				"#ffffff",
-				ASPHALT_END_ZOOM,
+				asphaltEnd,
 				["case", ["==", ["get", "kind"], "path"], "#ffffff", "rgba(32, 38, 44, 0.92)"],
 			],
 			"text-halo-width": 1.85,
@@ -219,7 +237,13 @@ const roadShieldsLayer: SymbolLayerSpecification = {
 	},
 }
 
-function buildMajorStreetLabelLayer(multilineName: ExpressionSpecification): SymbolLayerSpecification {
+function buildMajorStreetLabelLayer(
+	multilineName: ExpressionSpecification,
+	asphaltStart: number,
+	asphaltEnd: number
+): SymbolLayerSpecification {
+	const letterSpacingEnd = Math.max(asphaltStart + 0.5, 16.5)
+
 	return {
 		id: "roads_labels_major",
 		type: "symbol",
@@ -249,18 +273,18 @@ function buildMajorStreetLabelLayer(multilineName: ExpressionSpecification): Sym
 				20.5,
 				22,
 			],
-			"text-letter-spacing": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, 0.04, 16.5, 0.12],
-			"text-transform": ["step", ["zoom"], "none", ASPHALT_END_ZOOM, "uppercase"],
+			"text-letter-spacing": ["interpolate", ["linear"], ["zoom"], asphaltStart, 0.04, letterSpacingEnd, 0.12],
+			"text-transform": ["step", ["zoom"], "none", asphaltEnd, "uppercase"],
 		},
 		paint: {
-			"text-color": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, "#333333", ASPHALT_END_ZOOM, "#ffffff"],
+			"text-color": ["interpolate", ["linear"], ["zoom"], asphaltStart, "#333333", asphaltEnd, "#ffffff"],
 			"text-halo-color": [
 				"interpolate",
 				["linear"],
 				["zoom"],
-				ASPHALT_START_ZOOM,
+				asphaltStart,
 				"#ffffff",
-				ASPHALT_END_ZOOM,
+				asphaltEnd,
 				"rgba(32, 38, 44, 0.92)",
 			],
 			"text-halo-width": 1.85,
@@ -272,10 +296,17 @@ function buildMajorStreetLabelLayer(multilineName: ExpressionSpecification): Sym
 /**
  * Builds street name and route-shield layers localized for `language` (defaults to `"en"`).
  */
-export function createPavementLabelLayers(language = "en"): LayerSpecification[] {
+export function createPavementLabelLayers(language = "en", look?: LookConfig): LayerSpecification[] {
 	const multilineName = get_multiline_name(language, undefined, MAP_FONT_REGULAR) as ExpressionSpecification
+	const crossfade = look?.transitions?.zoom?.roadAsphaltCrossfade
+	const asphaltStart = crossfade ? crossfade[0] : ASPHALT_START_ZOOM
+	const asphaltEnd = crossfade ? Math.max(asphaltStart + 0.05, crossfade[1]) : ASPHALT_END_ZOOM
 
-	return [buildMinorStreetLabelLayer(multilineName), roadShieldsLayer, buildMajorStreetLabelLayer(multilineName)]
+	return [
+		buildMinorStreetLabelLayer(multilineName, asphaltStart, asphaltEnd),
+		roadShieldsLayer,
+		buildMajorStreetLabelLayer(multilineName, asphaltStart, asphaltEnd),
+	]
 }
 
 const popRank: ExpressionSpecification = ["coalesce", ["get", "population_rank"], 0]

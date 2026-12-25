@@ -10,6 +10,7 @@ import {
 	BathymetryTileSetID,
 } from "#base/terrain"
 import { GuideMapPalette, MailwomanBaseTileSetID } from "#base/theme"
+import type { LookConfig } from "#look/types"
 import { MAP_FONT_REGULAR } from "#styles/fonts"
 import { LayerID } from "#styles/layers"
 import { TileSetSourceID } from "#styles/sources"
@@ -115,6 +116,94 @@ const ISOBATH_LABEL_MIN_ZOOM = 6
 const ISOBATH_MAX_ZOOM = 14
 
 /**
+ * Builds ocean fill, bathymetry depth raster, and isobath contour layers parameterized by `LookConfig`.
+ */
+export function createOceanLayers(look?: LookConfig): LayerSpecification[] {
+	const isobathIn = look?.transitions?.zoom?.isobathFadeIn
+	const isobathOut = look?.transitions?.zoom?.isobathFadeOut
+	const inStart = isobathIn ? isobathIn[0] : 4
+	const inEnd = isobathIn ? Math.max(inStart + 0.1, isobathIn[1]) : 5.5
+	const outStart = isobathOut ? Math.max(inEnd + 0.2, isobathOut[0]) : 12.5
+	const outEnd = isobathOut ? Math.max(outStart + 0.1, isobathOut[1]) : ISOBATH_MAX_ZOOM
+	const midZoom = Math.min(outStart - 0.1, Math.max(inEnd + 0.1, 8))
+
+	return [
+		{
+			id: OceanLayerID("ocean-fill"),
+			type: "fill",
+			source: MailwomanBaseTileSetID,
+			"source-layer": "water",
+			filter: ["==", ["get", "kind"], "ocean"],
+			paint: {
+				"fill-color": OceanPalette.shelf,
+			},
+		},
+		{
+			id: OceanLayerID("ocean-depth"),
+			type: "raster",
+			source: BathymetryTileSetID,
+			paint: {
+				"raster-resampling": "linear",
+				"raster-fade-duration": 200,
+			},
+		},
+		{
+			id: OceanLayerID("ocean-isobaths"),
+			type: "line",
+			source: BathymetryContoursTileSetID,
+			"source-layer": BATHYMETRY_CONTOURS_SOURCE_LAYER,
+			minzoom: Math.min(BATHYMETRY_CONTOURS_MIN_ZOOM, inStart),
+			maxzoom: outEnd,
+			layout: {
+				"line-join": "round",
+				"line-cap": "round",
+			},
+			paint: {
+				"line-color": [
+					"interpolate",
+					["linear"],
+					["get", "depthM"],
+					100,
+					"rgba(22, 104, 174, 0.32)",
+					1000,
+					"rgba(14, 80, 148, 0.34)",
+					4000,
+					"rgba(196, 234, 252, 0.28)",
+					10_000,
+					"rgba(214, 244, 253, 0.38)",
+				],
+				"line-width": [
+					"interpolate",
+					["linear"],
+					["zoom"],
+					4,
+					["case", ["==", ["get", "tier"], "major"], 0.7, 0.45],
+					10,
+					["case", ["==", ["get", "tier"], "major"], 1.15, 0.75],
+					14,
+					["case", ["==", ["get", "tier"], "major"], 1.4, 0.9],
+				],
+				"line-opacity": [
+					"interpolate",
+					["linear"],
+					["zoom"],
+					inStart,
+					0,
+					inEnd,
+					0.85,
+					midZoom,
+					1,
+					outStart,
+					1,
+					outEnd,
+					0,
+				],
+			},
+		},
+	]
+}
+
+/**
  * The ocean, drawn over the land layers.
  *
  * - `ocean-fill` is opaque, so a land-use polygon or boundary that runs out to sea is hidden under it.
@@ -125,66 +214,7 @@ const ISOBATH_MAX_ZOOM = 14
  *   The shading stays a smooth gradient without relief shading, so the sea floor reads as water depth.
  * - `ocean-isobaths` draws smoothed vector contour lines over the depth raster from z4 upward.
  */
-export const OceanLayers: LayerSpecification[] = [
-	{
-		id: OceanLayerID("ocean-fill"),
-		type: "fill",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "water",
-		filter: ["==", ["get", "kind"], "ocean"],
-		paint: {
-			"fill-color": OceanPalette.shelf,
-		},
-	},
-	{
-		id: OceanLayerID("ocean-depth"),
-		type: "raster",
-		source: BathymetryTileSetID,
-		paint: {
-			"raster-resampling": "linear",
-			"raster-fade-duration": 200,
-		},
-	},
-	{
-		id: OceanLayerID("ocean-isobaths"),
-		type: "line",
-		source: BathymetryContoursTileSetID,
-		"source-layer": BATHYMETRY_CONTOURS_SOURCE_LAYER,
-		minzoom: BATHYMETRY_CONTOURS_MIN_ZOOM,
-		maxzoom: ISOBATH_MAX_ZOOM,
-		layout: {
-			"line-join": "round",
-			"line-cap": "round",
-		},
-		paint: {
-			"line-color": [
-				"interpolate",
-				["linear"],
-				["get", "depthM"],
-				100,
-				"rgba(22, 104, 174, 0.32)",
-				1000,
-				"rgba(14, 80, 148, 0.34)",
-				4000,
-				"rgba(196, 234, 252, 0.28)",
-				10_000,
-				"rgba(214, 244, 253, 0.38)",
-			],
-			"line-width": [
-				"interpolate",
-				["linear"],
-				["zoom"],
-				4,
-				["case", ["==", ["get", "tier"], "major"], 0.7, 0.45],
-				10,
-				["case", ["==", ["get", "tier"], "major"], 1.15, 0.75],
-				14,
-				["case", ["==", ["get", "tier"], "major"], 1.4, 0.9],
-			],
-			"line-opacity": ["interpolate", ["linear"], ["zoom"], 4, 0, 5.5, 0.85, 8, 1, 12.5, 1, ISOBATH_MAX_ZOOM, 0],
-		},
-	},
-]
+export const OceanLayers: LayerSpecification[] = createOceanLayers()
 
 /**
  * Depth labels placed along major isobath contours (such as `200 m`, `1,000 m`, `4,000 m`).

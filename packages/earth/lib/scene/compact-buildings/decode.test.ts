@@ -446,3 +446,22 @@ test("octahedral roof normals round-trip flat, soffit, and pitched slopes", () =
 	expect(Math.abs(decoded[1] - 0.3 * inv)).toBeLessThan(0.015)
 	expect(Math.abs(decoded[2] - 0.86 * inv)).toBeLessThan(0.015)
 })
+
+test("custom materialTones override shifts decoded wall colors without mutating defaults", () => {
+	const brickIndex = blockPalette.blocks.findIndex((b) => b.block === "brick")
+	const style = [brickIndex, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0, 0, 0, 2, 1, 1, 3, 1]
+	const raw = tile(record({ height: 100, eave: 100, style, rings: [square], triangles: [0, 1, 2] }))
+
+	const baseline = decodeBuildingTile(raw, 6000)
+
+	const darkWalls = decodeBuildingTile(raw, 6000, TILE_ZOOM, {
+		wall: { minL: 0.25, maxL: 0.45, chromaScale: 1, maxChroma: 0.12 },
+	})
+
+	const baseRGB = new DataView(baseline.walls)
+	const darkRGB = new DataView(darkWalls.walls)
+	const [baseL] = byteRGBToOKLab([baseRGB.getUint8(12), baseRGB.getUint8(13), baseRGB.getUint8(14)])
+	const [darkL] = byteRGBToOKLab([darkRGB.getUint8(12), darkRGB.getUint8(13), darkRGB.getUint8(14)])
+
+	expect(darkL).toBeLessThan(baseL - 0.15)
+})

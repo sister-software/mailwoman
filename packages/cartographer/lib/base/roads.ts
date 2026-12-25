@@ -8,89 +8,16 @@ import type {
 } from "@maplibre/maplibre-gl-style-spec"
 
 import {
-	ASPHALT_END_ZOOM,
-	ASPHALT_START_ZOOM,
 	buildFixedGroundWidthLayer,
 	expandGroundWidthLayers,
 	type GroundWidthExpansionOptions,
 	metersToPixelsCurve,
 	WIDTH_BUCKET_MIN_ZOOM,
 } from "#base/road-width"
+import { buildRoadExpressions, resolveRoadLook } from "#base/roads/expressions"
 import { GuideMapPalette, MailwomanBaseTileSetID } from "#base/theme"
 import { AlpineTransitLayers, BackcountryTrailLayers, isBackcountryTrail } from "#base/trails"
-
-const isPrefecturalRoad: ExpressionSpecification = [
-	"any",
-	["==", ["get", "kind_detail"], "secondary"],
-	// Unnumbered tertiary roads are municipal and draw as white streets.
-	["all", ["==", ["get", "kind_detail"], "tertiary"], ["has", "ref"]],
-]
-
-const majorClassGuideColor: ExpressionSpecification = [
-	"case",
-	["in", ["get", "kind_detail"], ["literal", ["trunk", "primary"]]],
-	GuideMapPalette.nationalRoad,
-	isPrefecturalRoad,
-	GuideMapPalette.prefecturalRoad,
-	GuideMapPalette.road,
-]
-
-const majorRoadColor: ExpressionSpecification = [
-	"interpolate-lab",
-	["linear"],
-	["zoom"],
-	ASPHALT_START_ZOOM,
-	majorClassGuideColor,
-	ASPHALT_END_ZOOM,
-	GuideMapPalette.asphaltMajor,
-]
-
-const highwayRoadColor: ExpressionSpecification = [
-	"interpolate-lab",
-	["linear"],
-	["zoom"],
-	ASPHALT_START_ZOOM,
-	GuideMapPalette.expressway,
-	ASPHALT_END_ZOOM,
-	GuideMapPalette.asphaltMajor,
-]
-
-const minorRoadColor: ExpressionSpecification = [
-	"interpolate-lab",
-	["linear"],
-	["zoom"],
-	ASPHALT_START_ZOOM,
-	GuideMapPalette.road,
-	ASPHALT_END_ZOOM,
-	GuideMapPalette.asphaltMinor,
-]
-
-const serviceRoadColor: ExpressionSpecification = [
-	"interpolate-lab",
-	["linear"],
-	["zoom"],
-	ASPHALT_START_ZOOM,
-	GuideMapPalette.road,
-	ASPHALT_END_ZOOM,
-	GuideMapPalette.asphaltService,
-]
-
-const majorMinorRoadColor: ExpressionSpecification = [
-	"interpolate-lab",
-	["linear"],
-	["zoom"],
-	ASPHALT_START_ZOOM,
-	["case", ["==", ["get", "kind"], "major_road"], majorClassGuideColor, GuideMapPalette.road],
-	ASPHALT_END_ZOOM,
-	[
-		"case",
-		["==", ["get", "kind"], "major_road"],
-		GuideMapPalette.asphaltMajor,
-		["==", ["get", "kind_detail"], "service"],
-		GuideMapPalette.asphaltService,
-		GuideMapPalette.asphaltMinor,
-	],
-]
+import type { LookConfig } from "#look/types"
 
 const majorMinorSortKey: ExpressionSpecification = [
 	"case",
@@ -101,84 +28,12 @@ const majorMinorSortKey: ExpressionSpecification = [
 	1,
 ]
 
-const highwayLinkRoadColor: ExpressionSpecification = [
-	"interpolate-lab",
-	["linear"],
-	["zoom"],
-	ASPHALT_START_ZOOM,
-	["case", ["has", "is_link"], majorClassGuideColor, GuideMapPalette.expressway],
-	ASPHALT_END_ZOOM,
-	GuideMapPalette.asphaltMajor,
-]
-
 const highwayLinkSortKey: ExpressionSpecification = ["case", ["has", "is_link"], 0, 1]
 
-const majorRoadEdge = (edge: string): ExpressionSpecification => [
-	"interpolate-lab",
-	["linear"],
-	["zoom"],
-	ASPHALT_START_ZOOM,
-	[
-		"case",
-		["any", ["in", ["get", "kind_detail"], ["literal", ["trunk", "primary"]]], isPrefecturalRoad],
-		edge,
-		"rgba(0, 0, 0, 0)",
-	],
-	ASPHALT_END_ZOOM,
-	GuideMapPalette.asphaltSidewalk,
-]
-
-const sidewalkApronWidth: ExpressionSpecification = metersToPixelsCurve(2.2, {
-	rampFromZoom: ASPHALT_START_ZOOM,
-	rampFromPixels: 1,
-})
-
-const isUrbanRailDetail: ExpressionSpecification = [
-	"in",
-	["coalesce", ["get", "kind_detail"], ""],
-	["literal", ["subway", "light_rail", "tram", "monorail", "narrow_gauge", "funicular"]],
-]
-
 const railWidth: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 11, 2, 14, 2.8, 18, 3.2]
-
-const railOpacity: ExpressionSpecification = [
-	"interpolate",
-	["linear"],
-	["zoom"],
-	11,
-	0,
-	11.6,
-	["case", isUrbanRailDetail, 0, 1],
-	12,
-	["case", isUrbanRailDetail, 0, 1],
-	12.6,
-	1,
-]
-
 const railHatchWidth: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 11, 1.1, 14, 1.6, 18, 1.9]
 const BRIDGE_PARAPET_COLOR = "#d4d0c7"
 const BRIDGE_PEDESTRIAN_DECK_COLOR = "#f2efe8"
-
-const pathColor: ExpressionSpecification = [
-	"case",
-	["==", ["get", "kind_detail"], "sidewalk"],
-	GuideMapPalette.asphaltSidewalk,
-	GuideMapPalette.path,
-]
-
-const pathOpacity: ExpressionSpecification = [
-	"interpolate",
-	["linear"],
-	["zoom"],
-	13,
-	0,
-	15,
-	1,
-	15.5,
-	1,
-	ASPHALT_START_ZOOM,
-	["case", ["==", ["get", "kind_detail"], "crossing"], 0, 1],
-]
 
 const expCurve = (...stops: number[]): ExpressionSpecification =>
 	["interpolate", ["exponential", 1.6], ["zoom"], ...stops] as ExpressionSpecification
@@ -315,66 +170,6 @@ const bridgeHighwayLinkFilter: ExpressionSpecification = [
 	["any", ["==", ["get", "kind"], "highway"], ["has", "is_link"]],
 ]
 
-/**
- * Underground road tunnels drawn above water and beneath building footprints.
- *
- * Each tunnel class renders in one unsplit ground-width layer to avoid redundant sub-surface passes.
- */
-export const TunnelRoadLayers: LayerSpecification[] = [
-	...expandGroundWidthLayers(
-		roadLine(
-			"roads_tunnels_highway_casing",
-			tunnelHighwayLinkFilter,
-			{
-				"line-color": GuideMapPalette.roadEdge,
-				"line-dasharray": [6, 0.5],
-				"line-gap-width": HIGHWAY_CASING_GAP_CURVE,
-				"line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 7, 0, 7.5, 1, 20, 15],
-			},
-			{ minzoom: 11 }
-		),
-		{ splitBuckets: false }
-	),
-	...expandGroundWidthLayers(
-		roadLine(
-			"roads_tunnels_other",
-			["all", ["has", "is_tunnel"], ["in", ["get", "kind"], ["literal", ["other", "path"]]]],
-			{
-				"line-color": pathColor,
-				"line-dasharray": [4.5, 0.5],
-				"line-width": PATH_TUNNEL_BRIDGE_WIDTH_CURVE,
-				"line-opacity": pathOpacity,
-			},
-			{ minzoom: 13 }
-		),
-		{ splitBuckets: false }
-	),
-	...expandGroundWidthLayers(
-		roadLine(
-			"roads_tunnels_major",
-			tunnelMajorMinorFilter,
-			{
-				"line-color": majorMinorRoadColor,
-				"line-width": MAJOR_WIDTH_CURVE,
-			},
-			{ minzoom: 11, sortKey: majorMinorSortKey }
-		),
-		{ splitBuckets: false, fixedMeters: 8 }
-	),
-	...expandGroundWidthLayers(
-		roadLine(
-			"roads_tunnels_highway",
-			tunnelHighwayLinkFilter,
-			{
-				"line-color": highwayLinkRoadColor,
-				"line-width": HIGHWAY_WIDTH_CURVE,
-			},
-			{ minzoom: 10, sortKey: highwayLinkSortKey }
-		),
-		{ splitBuckets: false }
-	),
-]
-
 const surfaceRailFilter: ExpressionSpecification = [
 	"all",
 	["==", ["get", "kind"], "rail"],
@@ -448,56 +243,438 @@ const SURFACE_MAJOR_MINOR_BUCKETS: ReadonlyArray<{
 	},
 ]
 
-const SURFACE_UNIFIED_CASINGS: LayerSpecification[] = SURFACE_MAJOR_MINOR_BUCKETS.map((bucket) =>
-	buildFixedGroundWidthLayer(
-		roadLine(
-			bucket.casingID,
-			surfaceMajorMinorFilter,
-			bucket.sidewalkOnlyCasing
-				? {
-						"line-color": GuideMapPalette.asphaltSidewalk,
-						"line-gap-width": bucket.widthCurve,
-						"line-width": sidewalkApronWidth,
-						"line-opacity": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, 0, ASPHALT_END_ZOOM, 1],
-					}
-				: {
-						"line-color": majorRoadEdge(GuideMapPalette.classedRoadEdge),
-						"line-gap-width": bucket.widthCurve,
-						"line-width": sidewalkApronWidth,
-					},
-			{ minzoom: bucket.sidewalkOnlyCasing ? ASPHALT_START_ZOOM : WIDTH_BUCKET_MIN_ZOOM, cap: "butt" }
-		),
-		bucket.roadClass,
-		bucket.meters,
-		{
-			minMeters: bucket.minMeters,
-			maxMeters: bucket.maxMeters,
-			...(bucket.sidewalkOnlyCasing ? {} : { overviewMeters: bucket.overviewMeters }),
-		}
-	)
-)
+/**
+ * Builds tunnel, surface, and bridge road layer sets parameterized by an optional `LookConfig`.
+ */
+export function createRoadLayerSets(lookConfig?: LookConfig): {
+	readonly tunnel: LayerSpecification[]
+	readonly surface: LayerSpecification[]
+	readonly bridge: LayerSpecification[]
+} {
+	const look = resolveRoadLook(lookConfig)
+	const expr = buildRoadExpressions(look)
+	const expandOpts = look.widthScale ? { widthScale: look.widthScale } : {}
+	const casingOpacity = look.casingOpacityScale
 
-const SURFACE_UNIFIED_FILLS: LayerSpecification[] = SURFACE_MAJOR_MINOR_BUCKETS.map((bucket) =>
-	buildFixedGroundWidthLayer(
-		roadLine(
-			bucket.fillID,
-			surfaceMajorMinorFilter,
-			{
-				"line-color": majorMinorRoadColor,
-				"line-width": bucket.widthCurve,
-			},
-			// Butt caps prevent wider terminating streets from bulging round caps past narrower through-streets.
-			{ minzoom: WIDTH_BUCKET_MIN_ZOOM, sortKey: majorMinorSortKey, cap: "butt" }
+	const tunnel: LayerSpecification[] = [
+		...expandGroundWidthLayers(
+			roadLine(
+				"roads_tunnels_highway_casing",
+				tunnelHighwayLinkFilter,
+				{
+					"line-color": look.roadEdge,
+					"line-dasharray": [6, 0.5],
+					"line-gap-width": HIGHWAY_CASING_GAP_CURVE,
+					"line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 7, 0, 7.5, 1, 20, 15],
+					...(casingOpacity !== 1 ? { "line-opacity": casingOpacity } : {}),
+				},
+				{ minzoom: 11 }
+			),
+			{ splitBuckets: false, ...expandOpts }
 		),
-		bucket.roadClass,
-		bucket.meters,
-		{
-			minMeters: bucket.minMeters,
-			maxMeters: bucket.maxMeters,
-			overviewMeters: bucket.overviewMeters,
-		}
+		...expandGroundWidthLayers(
+			roadLine(
+				"roads_tunnels_other",
+				["all", ["has", "is_tunnel"], ["in", ["get", "kind"], ["literal", ["other", "path"]]]],
+				{
+					"line-color": expr.pathColor,
+					"line-dasharray": [4.5, 0.5],
+					"line-width": PATH_TUNNEL_BRIDGE_WIDTH_CURVE,
+					"line-opacity": expr.pathOpacity,
+				},
+				{ minzoom: 13 }
+			),
+			{ splitBuckets: false, ...expandOpts }
+		),
+		...expandGroundWidthLayers(
+			roadLine(
+				"roads_tunnels_major",
+				tunnelMajorMinorFilter,
+				{
+					"line-color": expr.majorMinorRoadColor,
+					"line-width": MAJOR_WIDTH_CURVE,
+				},
+				{ minzoom: 11, sortKey: majorMinorSortKey }
+			),
+			{ splitBuckets: false, fixedMeters: 8, ...expandOpts }
+		),
+		...expandGroundWidthLayers(
+			roadLine(
+				"roads_tunnels_highway",
+				tunnelHighwayLinkFilter,
+				{
+					"line-color": expr.highwayLinkRoadColor,
+					"line-width": HIGHWAY_WIDTH_CURVE,
+				},
+				{ minzoom: 10, sortKey: highwayLinkSortKey }
+			),
+			{ splitBuckets: false, ...expandOpts }
+		),
+	]
+
+	const surfaceUnifiedCasings: LayerSpecification[] = SURFACE_MAJOR_MINOR_BUCKETS.map((bucket) =>
+		buildFixedGroundWidthLayer(
+			roadLine(
+				bucket.casingID,
+				surfaceMajorMinorFilter,
+				bucket.sidewalkOnlyCasing
+					? {
+							"line-color": look.sidewalkApron,
+							"line-gap-width": bucket.widthCurve,
+							"line-width": expr.sidewalkApronWidth,
+							"line-opacity": [
+								"interpolate",
+								["linear"],
+								["zoom"],
+								look.asphaltStart,
+								0,
+								look.asphaltEnd,
+								casingOpacity,
+							],
+						}
+					: {
+							"line-color": expr.majorRoadEdge(GuideMapPalette.classedRoadEdge),
+							"line-gap-width": bucket.widthCurve,
+							"line-width": expr.sidewalkApronWidth,
+							...(casingOpacity !== 1 ? { "line-opacity": casingOpacity } : {}),
+						},
+				{ minzoom: bucket.sidewalkOnlyCasing ? look.asphaltStart : WIDTH_BUCKET_MIN_ZOOM, cap: "butt" }
+			),
+			bucket.roadClass,
+			bucket.meters,
+			{
+				minMeters: bucket.minMeters,
+				maxMeters: bucket.maxMeters,
+				...(bucket.sidewalkOnlyCasing ? {} : { overviewMeters: bucket.overviewMeters }),
+				...expandOpts,
+			}
+		)
 	)
-)
+
+	const surfaceUnifiedFills: LayerSpecification[] = SURFACE_MAJOR_MINOR_BUCKETS.map((bucket) =>
+		buildFixedGroundWidthLayer(
+			roadLine(
+				bucket.fillID,
+				surfaceMajorMinorFilter,
+				{
+					"line-color": expr.majorMinorRoadColor,
+					"line-width": bucket.widthCurve,
+				},
+				// Butt caps prevent wider terminating streets from bulging round caps past narrower through-streets.
+				{ minzoom: WIDTH_BUCKET_MIN_ZOOM, sortKey: majorMinorSortKey, cap: "butt" }
+			),
+			bucket.roadClass,
+			bucket.meters,
+			{
+				minMeters: bucket.minMeters,
+				maxMeters: bucket.maxMeters,
+				overviewMeters: bucket.overviewMeters,
+				...expandOpts,
+			}
+		)
+	)
+
+	const surface: LayerSpecification[] = [
+		roadLine(
+			"roads_pier",
+			["==", ["get", "kind_detail"], "pier"],
+			{
+				"line-color": GuideMapPalette.railwayLand,
+				"line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 12, 0, 12.5, 0.5, 20, 16],
+			},
+			{ minzoom: 12 }
+		),
+		...expandGroundWidthLayers(
+			roadLine(
+				"roads_major_casing_late--overview",
+				surfaceMajorFilter,
+				{
+					"line-color": expr.majorRoadEdge(GuideMapPalette.classedRoadEdge),
+					"line-gap-width": MAJOR_WIDTH_CURVE,
+					"line-width": expr.sidewalkApronWidth,
+					...(casingOpacity !== 1 ? { "line-opacity": casingOpacity } : {}),
+				},
+				{ minzoom: 12, maxzoom: WIDTH_BUCKET_MIN_ZOOM, cap: "butt" }
+			),
+			{ splitBuckets: false, fixedMeters: 9.5, ...expandOpts }
+		),
+		...surfaceUnifiedCasings,
+		...BackcountryTrailLayers,
+		...expandGroundWidthLayers(
+			roadLine(
+				"roads_other_sidewalk",
+				surfaceFilter(
+					["in", ["get", "kind"], ["literal", ["other", "path"]]],
+					["==", ["get", "kind_detail"], "sidewalk"]
+				),
+				{
+					"line-color": look.sidewalkApron,
+					"line-width": PATH_SURFACE_WIDTH_CURVE,
+					"line-opacity": expr.pathOpacity,
+				},
+				{ minzoom: 15, cap: "butt" }
+			),
+			{ splitBuckets: false, fixedMeters: 2.2, ...expandOpts }
+		),
+		...expandGroundWidthLayers(
+			roadLine(
+				"roads_other",
+				surfaceFilter(
+					["in", ["get", "kind"], ["literal", ["other", "path"]]],
+					["!=", ["get", "kind_detail"], "pier"],
+					["!=", ["get", "kind_detail"], "sidewalk"],
+					["!", isBackcountryTrail]
+				),
+				{
+					"line-color": expr.pathColor,
+					"line-width": PATH_SURFACE_WIDTH_CURVE,
+					"line-opacity": expr.pathOpacity,
+				},
+				{ minzoom: 13 }
+			),
+			{ splitBuckets: false, ...expandOpts }
+		),
+		...expandGroundWidthLayers(
+			roadLine(
+				"roads_link",
+				surfaceFilter(["has", "is_link"]),
+				{
+					"line-color": expr.majorRoadColor,
+					"line-width": LINK_WIDTH_CURVE,
+					"line-opacity": ["interpolate", ["linear"], ["zoom"], 12.5, 0, 13.5, 1],
+				},
+				{ minzoom: 12.5 }
+			),
+			expandOpts
+		),
+		...expandGroundWidthLayers(
+			roadLine(
+				"roads_minor_service--overview",
+				surfaceFilter(
+					["!", ["has", "is_link"]],
+					["==", ["get", "kind"], "minor_road"],
+					["==", ["get", "kind_detail"], "service"]
+				),
+				{
+					"line-color": expr.serviceRoadColor,
+					"line-width": SERVICE_WIDTH_CURVE,
+					"line-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0, 13.8, 1],
+				},
+				{ minzoom: 13, maxzoom: WIDTH_BUCKET_MIN_ZOOM }
+			),
+			{ splitBuckets: false, fixedMeters: 4, ...expandOpts }
+		),
+		...expandGroundWidthLayers(
+			roadLine(
+				"roads_minor--overview",
+				surfaceFilter(
+					["!", ["has", "is_link"]],
+					["==", ["get", "kind"], "minor_road"],
+					["!=", ["get", "kind_detail"], "service"]
+				),
+				{
+					"line-color": expr.minorRoadColor,
+					"line-width": MINOR_WIDTH_CURVE,
+					"line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 12.8, 1],
+				},
+				{ minzoom: 12, maxzoom: WIDTH_BUCKET_MIN_ZOOM }
+			),
+			{ splitBuckets: false, fixedMeters: 6, ...expandOpts }
+		),
+		...expandGroundWidthLayers(
+			roadLine(
+				"roads_major_casing_early",
+				surfaceMajorFilter,
+				{
+					"line-color": "#d9c983",
+					"line-gap-width": MAJOR_EARLY_CASING_GAP_CURVE,
+					"line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 9, 0, 9.5, 1],
+					...(casingOpacity !== 1 ? { "line-opacity": casingOpacity } : {}),
+				},
+				{ maxzoom: 12 }
+			),
+			{ splitBuckets: false, ...expandOpts }
+		),
+		...expandGroundWidthLayers(
+			roadLine(
+				"roads_major--overview",
+				surfaceMajorFilter,
+				{
+					"line-color": expr.majorRoadColor,
+					"line-width": MAJOR_WIDTH_CURVE,
+				},
+				{ maxzoom: WIDTH_BUCKET_MIN_ZOOM }
+			),
+			{ splitBuckets: false, fixedMeters: 9.5, ...expandOpts }
+		),
+		...surfaceUnifiedFills,
+		...expandGroundWidthLayers(
+			roadLine(
+				"roads_highway_casing_early",
+				surfaceHighwayFilter,
+				{
+					"line-color": "#bf6c4e",
+					"line-gap-width": HIGHWAY_CASING_GAP_CURVE,
+					"line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 7, 0, 7.5, 1],
+					...(casingOpacity !== 1 ? { "line-opacity": casingOpacity } : {}),
+				},
+				{ maxzoom: 12 }
+			),
+			{ splitBuckets: false, ...expandOpts }
+		),
+		...expandGroundWidthLayers(
+			roadLine("roads_highway", surfaceHighwayFilter, {
+				"line-color": expr.highwayRoadColor,
+				"line-width": HIGHWAY_WIDTH_CURVE,
+			}),
+			expandOpts
+		),
+		roadLine(
+			"roads_rail",
+			surfaceRailFilter,
+			{
+				"line-color": GuideMapPalette.railway,
+				"line-width": railWidth,
+				"line-opacity": expr.railOpacity,
+			},
+			{ minzoom: look.railStart, cap: "butt" }
+		),
+		roadLine(
+			"roads_rail_hatch",
+			surfaceRailFilter,
+			{
+				"line-color": "#ffffff",
+				"line-width": railHatchWidth,
+				"line-dasharray": [3.5, 3.5],
+				"line-opacity": expr.railOpacity,
+			},
+			{ minzoom: look.railStart, cap: "butt" }
+		),
+		roadLine(
+			"roads_rail_tunnel",
+			tunnelRailFilter,
+			{
+				"line-color": GuideMapPalette.subway,
+				"line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 12.6, 0.6],
+				"line-width": ["interpolate", ["linear"], ["zoom"], 12, 1, 18, 2],
+				"line-dasharray": [4, 3],
+			},
+			{ minzoom: 12, cap: "butt" }
+		),
+		...AlpineTransitLayers,
+	]
+
+	const bridge: LayerSpecification[] = [
+		...withBridgeShadow(
+			roadLine(
+				"roads_bridges_other_casing",
+				["all", ["has", "is_bridge"], ["in", ["get", "kind"], ["literal", ["other", "path"]]]],
+				{
+					"line-color": BRIDGE_PARAPET_COLOR,
+					"line-gap-width": PATH_TUNNEL_BRIDGE_WIDTH_CURVE,
+					"line-width": metersToPixelsCurve(0.7, { rampFromZoom: 14, rampFromPixels: 1.1 }),
+					"line-opacity": expr.pathOpacity,
+				},
+				{ minzoom: 13, cap: "square" }
+			),
+			{ splitBuckets: false, fixedMeters: 4.5, shadowMeters: 4.5, ...expandOpts }
+		),
+		...withBridgeShadow(
+			roadLine(
+				"roads_bridges_major_casing",
+				bridgeMajorMinorFilter,
+				{
+					"line-color": expr.majorRoadEdge(look.roadEdge),
+					"line-gap-width": BRIDGE_MAJOR_CASING_GAP_CURVE,
+					"line-width": expr.sidewalkApronWidth,
+					...(casingOpacity !== 1 ? { "line-opacity": casingOpacity } : {}),
+				},
+				{ minzoom: 12, cap: "square" }
+			),
+			{ bridgeGroup: "major-minor", shadowMeters: 10, ...expandOpts }
+		),
+		roadLine(
+			"roads_bridges_other",
+			["all", ["has", "is_bridge"], ["in", ["get", "kind"], ["literal", ["other", "path"]]]],
+			{
+				"line-color": BRIDGE_PEDESTRIAN_DECK_COLOR,
+				"line-width": metersToPixelsCurve(4.5, { rampFromZoom: 14, rampFromPixels: 2.2 }),
+				"line-opacity": expr.pathOpacity,
+			},
+			{ minzoom: 13, cap: "butt" }
+		),
+		...expandGroundWidthLayers(
+			roadLine(
+				"roads_bridges_major",
+				bridgeMajorMinorFilter,
+				{
+					"line-color": expr.majorMinorRoadColor,
+					"line-width": MAJOR_WIDTH_CURVE,
+				},
+				{ minzoom: 12, sortKey: majorMinorSortKey }
+			),
+			{ bridgeGroup: "major-minor", ...expandOpts }
+		),
+		...withBridgeShadow(
+			roadLine(
+				"roads_bridges_highway_casing",
+				bridgeHighwayLinkFilter,
+				{
+					"line-color": BRIDGE_PARAPET_COLOR,
+					"line-gap-width": HIGHWAY_CASING_GAP_CURVE,
+					"line-width": metersToPixelsCurve(0.85, { rampFromZoom: 13, rampFromPixels: 1.1 }),
+					...(casingOpacity !== 1 ? { "line-opacity": casingOpacity } : {}),
+				},
+				{ minzoom: 12, cap: "square" }
+			),
+			{ bridgeGroup: "highway-link", shadowMeters: 11, ...expandOpts }
+		),
+		...expandGroundWidthLayers(
+			roadLine(
+				"roads_bridges_highway",
+				bridgeHighwayLinkFilter,
+				{
+					"line-color": expr.highwayLinkRoadColor,
+					"line-width": HIGHWAY_WIDTH_CURVE,
+				},
+				{ minzoom: 11, sortKey: highwayLinkSortKey }
+			),
+			{ bridgeGroup: "highway-link", ...expandOpts }
+		),
+		roadLine(
+			"roads_bridges_rail",
+			bridgeRailFilter,
+			{
+				"line-color": GuideMapPalette.railway,
+				"line-width": railWidth,
+				"line-opacity": expr.railOpacity,
+			},
+			{ minzoom: look.railStart, cap: "butt" }
+		),
+		roadLine(
+			"roads_bridges_rail_hatch",
+			bridgeRailFilter,
+			{
+				"line-color": "#ffffff",
+				"line-width": railHatchWidth,
+				"line-dasharray": [3.5, 3.5],
+				"line-opacity": expr.railOpacity,
+			},
+			{ minzoom: look.railStart, cap: "butt" }
+		),
+	]
+
+	return { tunnel, surface, bridge }
+}
+
+const DEFAULT_ROAD_LAYER_SETS = createRoadLayerSets()
+
+/**
+ * Underground road tunnels drawn above water and beneath building footprints.
+ *
+ * Each tunnel class renders in one unsplit ground-width layer to avoid redundant sub-surface passes.
+ */
+export const TunnelRoadLayers: LayerSpecification[] = DEFAULT_ROAD_LAYER_SETS.tunnel
 
 /**
  * Surface roads, casings, paths, piers, and railways drawn above building footprints.
@@ -505,288 +682,9 @@ const SURFACE_UNIFIED_FILLS: LayerSpecification[] = SURFACE_MAJOR_MINOR_BUCKETS.
  * At street zooms (`z >= 15`), major, minor, and service surface roads share five camera-only
  * ground-width buckets ordered by `line-sort-key` and styled with data-driven color expressions.
  */
-export const SurfaceRoadLayers: LayerSpecification[] = [
-	roadLine(
-		"roads_pier",
-		["==", ["get", "kind_detail"], "pier"],
-		{
-			"line-color": GuideMapPalette.railwayLand,
-			"line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 12, 0, 12.5, 0.5, 20, 16],
-		},
-		{ minzoom: 12 }
-	),
-	...expandGroundWidthLayers(
-		roadLine(
-			"roads_major_casing_late--overview",
-			surfaceMajorFilter,
-			{
-				"line-color": majorRoadEdge(GuideMapPalette.classedRoadEdge),
-				"line-gap-width": MAJOR_WIDTH_CURVE,
-				"line-width": sidewalkApronWidth,
-			},
-			{ minzoom: 12, maxzoom: WIDTH_BUCKET_MIN_ZOOM, cap: "butt" }
-		),
-		{ splitBuckets: false, fixedMeters: 9.5 }
-	),
-	...SURFACE_UNIFIED_CASINGS,
-	...BackcountryTrailLayers,
-	...expandGroundWidthLayers(
-		roadLine(
-			"roads_other_sidewalk",
-			surfaceFilter(
-				["in", ["get", "kind"], ["literal", ["other", "path"]]],
-				["==", ["get", "kind_detail"], "sidewalk"]
-			),
-			{
-				"line-color": GuideMapPalette.asphaltSidewalk,
-				"line-width": PATH_SURFACE_WIDTH_CURVE,
-				"line-opacity": pathOpacity,
-			},
-			{ minzoom: 15, cap: "butt" }
-		),
-		{ splitBuckets: false, fixedMeters: 2.2 }
-	),
-	...expandGroundWidthLayers(
-		roadLine(
-			"roads_other",
-			surfaceFilter(
-				["in", ["get", "kind"], ["literal", ["other", "path"]]],
-				["!=", ["get", "kind_detail"], "pier"],
-				["!=", ["get", "kind_detail"], "sidewalk"],
-				["!", isBackcountryTrail]
-			),
-			{
-				"line-color": pathColor,
-				"line-width": PATH_SURFACE_WIDTH_CURVE,
-				"line-opacity": pathOpacity,
-			},
-			{ minzoom: 13 }
-		),
-		{ splitBuckets: false }
-	),
-	...expandGroundWidthLayers(
-		roadLine(
-			"roads_link",
-			surfaceFilter(["has", "is_link"]),
-			{
-				"line-color": majorRoadColor,
-				"line-width": LINK_WIDTH_CURVE,
-				"line-opacity": ["interpolate", ["linear"], ["zoom"], 12.5, 0, 13.5, 1],
-			},
-			{ minzoom: 12.5 }
-		)
-	),
-	...expandGroundWidthLayers(
-		roadLine(
-			"roads_minor_service--overview",
-			surfaceFilter(
-				["!", ["has", "is_link"]],
-				["==", ["get", "kind"], "minor_road"],
-				["==", ["get", "kind_detail"], "service"]
-			),
-			{
-				"line-color": serviceRoadColor,
-				"line-width": SERVICE_WIDTH_CURVE,
-				"line-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0, 13.8, 1],
-			},
-			{ minzoom: 13, maxzoom: WIDTH_BUCKET_MIN_ZOOM }
-		),
-		{ splitBuckets: false, fixedMeters: 4 }
-	),
-	...expandGroundWidthLayers(
-		roadLine(
-			"roads_minor--overview",
-			surfaceFilter(
-				["!", ["has", "is_link"]],
-				["==", ["get", "kind"], "minor_road"],
-				["!=", ["get", "kind_detail"], "service"]
-			),
-			{
-				"line-color": minorRoadColor,
-				"line-width": MINOR_WIDTH_CURVE,
-				"line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 12.8, 1],
-			},
-			{ minzoom: 12, maxzoom: WIDTH_BUCKET_MIN_ZOOM }
-		),
-		{ splitBuckets: false, fixedMeters: 6 }
-	),
-	...expandGroundWidthLayers(
-		roadLine(
-			"roads_major_casing_early",
-			surfaceMajorFilter,
-			{
-				"line-color": "#d9c983",
-				"line-gap-width": MAJOR_EARLY_CASING_GAP_CURVE,
-				"line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 9, 0, 9.5, 1],
-			},
-			{ maxzoom: 12 }
-		),
-		{ splitBuckets: false }
-	),
-	...expandGroundWidthLayers(
-		roadLine(
-			"roads_major--overview",
-			surfaceMajorFilter,
-			{
-				"line-color": majorRoadColor,
-				"line-width": MAJOR_WIDTH_CURVE,
-			},
-			{ maxzoom: WIDTH_BUCKET_MIN_ZOOM }
-		),
-		{ splitBuckets: false, fixedMeters: 9.5 }
-	),
-	...SURFACE_UNIFIED_FILLS,
-	...expandGroundWidthLayers(
-		roadLine(
-			"roads_highway_casing_early",
-			surfaceHighwayFilter,
-			{
-				"line-color": "#bf6c4e",
-				"line-gap-width": HIGHWAY_CASING_GAP_CURVE,
-				"line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 7, 0, 7.5, 1],
-			},
-			{ maxzoom: 12 }
-		),
-		{ splitBuckets: false }
-	),
-	...expandGroundWidthLayers(
-		roadLine("roads_highway", surfaceHighwayFilter, {
-			"line-color": highwayRoadColor,
-			"line-width": HIGHWAY_WIDTH_CURVE,
-		})
-	),
-	roadLine(
-		"roads_rail",
-		surfaceRailFilter,
-		{
-			"line-color": GuideMapPalette.railway,
-			"line-width": railWidth,
-			"line-opacity": railOpacity,
-		},
-		{ minzoom: 11, cap: "butt" }
-	),
-	roadLine(
-		"roads_rail_hatch",
-		surfaceRailFilter,
-		{
-			"line-color": "#ffffff",
-			"line-width": railHatchWidth,
-			"line-dasharray": [3.5, 3.5],
-			"line-opacity": railOpacity,
-		},
-		{ minzoom: 11, cap: "butt" }
-	),
-	roadLine(
-		"roads_rail_tunnel",
-		tunnelRailFilter,
-		{
-			"line-color": GuideMapPalette.subway,
-			"line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 12.6, 0.6],
-			"line-width": ["interpolate", ["linear"], ["zoom"], 12, 1, 18, 2],
-			"line-dasharray": [4, 3],
-		},
-		{ minzoom: 12, cap: "butt" }
-	),
-	...AlpineTransitLayers,
-]
+export const SurfaceRoadLayers: LayerSpecification[] = DEFAULT_ROAD_LAYER_SETS.surface
 
 /**
  * Elevated bridge decks, parapet casings, and drop shadows drawn above surface road markings.
  */
-export const BridgeRoadLayers: LayerSpecification[] = [
-	...withBridgeShadow(
-		roadLine(
-			"roads_bridges_other_casing",
-			["all", ["has", "is_bridge"], ["in", ["get", "kind"], ["literal", ["other", "path"]]]],
-			{
-				"line-color": BRIDGE_PARAPET_COLOR,
-				"line-gap-width": PATH_TUNNEL_BRIDGE_WIDTH_CURVE,
-				"line-width": metersToPixelsCurve(0.7, { rampFromZoom: 14, rampFromPixels: 1.1 }),
-				"line-opacity": pathOpacity,
-			},
-			{ minzoom: 13, cap: "square" }
-		),
-		{ splitBuckets: false, fixedMeters: 4.5, shadowMeters: 4.5 }
-	),
-	...withBridgeShadow(
-		roadLine(
-			"roads_bridges_major_casing",
-			bridgeMajorMinorFilter,
-			{
-				"line-color": majorRoadEdge(GuideMapPalette.roadEdge),
-				"line-gap-width": BRIDGE_MAJOR_CASING_GAP_CURVE,
-				"line-width": sidewalkApronWidth,
-			},
-			{ minzoom: 12, cap: "square" }
-		),
-		{ bridgeGroup: "major-minor", shadowMeters: 10 }
-	),
-	roadLine(
-		"roads_bridges_other",
-		["all", ["has", "is_bridge"], ["in", ["get", "kind"], ["literal", ["other", "path"]]]],
-		{
-			"line-color": BRIDGE_PEDESTRIAN_DECK_COLOR,
-			"line-width": metersToPixelsCurve(4.5, { rampFromZoom: 14, rampFromPixels: 2.2 }),
-			"line-opacity": pathOpacity,
-		},
-		{ minzoom: 13, cap: "butt" }
-	),
-	...expandGroundWidthLayers(
-		roadLine(
-			"roads_bridges_major",
-			bridgeMajorMinorFilter,
-			{
-				"line-color": majorMinorRoadColor,
-				"line-width": MAJOR_WIDTH_CURVE,
-			},
-			{ minzoom: 12, sortKey: majorMinorSortKey }
-		),
-		{ bridgeGroup: "major-minor" }
-	),
-	...withBridgeShadow(
-		roadLine(
-			"roads_bridges_highway_casing",
-			bridgeHighwayLinkFilter,
-			{
-				"line-color": BRIDGE_PARAPET_COLOR,
-				"line-gap-width": HIGHWAY_CASING_GAP_CURVE,
-				"line-width": metersToPixelsCurve(0.85, { rampFromZoom: 13, rampFromPixels: 1.1 }),
-			},
-			{ minzoom: 12, cap: "square" }
-		),
-		{ bridgeGroup: "highway-link", shadowMeters: 11 }
-	),
-	...expandGroundWidthLayers(
-		roadLine(
-			"roads_bridges_highway",
-			bridgeHighwayLinkFilter,
-			{
-				"line-color": highwayLinkRoadColor,
-				"line-width": HIGHWAY_WIDTH_CURVE,
-			},
-			{ minzoom: 11, sortKey: highwayLinkSortKey }
-		),
-		{ bridgeGroup: "highway-link" }
-	),
-	roadLine(
-		"roads_bridges_rail",
-		bridgeRailFilter,
-		{
-			"line-color": GuideMapPalette.railway,
-			"line-width": railWidth,
-			"line-opacity": railOpacity,
-		},
-		{ minzoom: 11, cap: "butt" }
-	),
-	roadLine(
-		"roads_bridges_rail_hatch",
-		bridgeRailFilter,
-		{
-			"line-color": "#ffffff",
-			"line-width": railHatchWidth,
-			"line-dasharray": [3.5, 3.5],
-			"line-opacity": railOpacity,
-		},
-		{ minzoom: 11, cap: "butt" }
-	),
-]
+export const BridgeRoadLayers: LayerSpecification[] = DEFAULT_ROAD_LAYER_SETS.bridge

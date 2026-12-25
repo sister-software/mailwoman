@@ -115,17 +115,29 @@ interface TreeRenderState {
  * - z15.6..16.2: density ramps smoothly to 100% as understory trees materialize by rank.
  * - z16..16.8: low-detail crowns (~16 tris) cross-fade into high-detail crowns (~55 tris).
  */
-export function treeRenderState(zoom: number): TreeRenderState {
-	if (zoom < TREE_MIN_ZOOM) {
+export function treeRenderState(
+	zoom: number,
+	overrides?: {
+		readonly fadeIn?: readonly [number, number]
+		readonly densityMid?: number
+		readonly densityFull?: number
+	}
+): TreeRenderState {
+	const minZoom = overrides?.fadeIn ? overrides.fadeIn[0] : TREE_MIN_ZOOM
+	const fadeEndZoom = overrides?.fadeIn ? overrides.fadeIn[1] : TREE_FADE_END_ZOOM
+	const densityMid = overrides?.densityMid ?? DENSITY_MID_ZOOM
+	const densityFull = overrides?.densityFull ?? DENSITY_FULL_ZOOM
+
+	if (zoom < minZoom) {
 		return { visible: false, density: 0, globalOpacity: 0, lowWeight: 0, highWeight: 0 }
 	}
 
-	const globalOpacity = zoomFadeOpacity(zoom, TREE_MIN_ZOOM, TREE_FADE_END_ZOOM)
+	const globalOpacity = zoomFadeOpacity(zoom, minZoom, fadeEndZoom)
 
 	const density =
-		zoom <= DENSITY_MID_ZOOM
-			? 0.18 + 0.47 * zoomFadeOpacity(zoom, TREE_MIN_ZOOM, DENSITY_MID_ZOOM)
-			: 0.65 + 0.35 * zoomFadeOpacity(zoom, DENSITY_MID_ZOOM, DENSITY_FULL_ZOOM)
+		zoom <= densityMid
+			? 0.18 + 0.47 * zoomFadeOpacity(zoom, minZoom, densityMid)
+			: 0.65 + 0.35 * zoomFadeOpacity(zoom, densityMid, densityFull)
 
 	const detail = computeDetailCrossfade(zoom, 16, 16.8)
 

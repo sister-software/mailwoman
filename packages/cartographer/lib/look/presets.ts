@@ -5,8 +5,16 @@
  * Built-in Look Dev presets for Mailwoman Earth and standalone MapLibre maps.
  */
 
+import { BUILDING_MATERIAL_TONES } from "#base/buildings"
 import { GuideMapPalette, GuideMapSky } from "#base/theme"
-import { type LookConfig, LookPresetName, LookTemporalMode } from "#look/types"
+import {
+	type LookBuildingsConfig,
+	type LookConfig,
+	LookPresetName,
+	type LookRoadsConfig,
+	LookTemporalMode,
+	type LookTransitionsConfig,
+} from "#look/types"
 
 /**
  * MapLibre GL JS default vertical field of view in degrees.
@@ -22,6 +30,100 @@ export const GUIDE_DAY_SUN_AZIMUTH_DEG = 320.7
  * Baseline sun elevation matching `normalize(vec3(-0.45, -0.55, 0.70))` in Earth's shaders.
  */
 export const GUIDE_DAY_SUN_ELEVATION_DEG = 44.6
+
+/**
+ * Baseline building shading parameters matching Earth's default `guide-day` look.
+ */
+export const DEFAULT_BUILDINGS_LOOK: Required<LookBuildingsConfig> = {
+	lightRamp: {
+		midtoneColor: "#d1d6ea",
+		wrapBias: 0.52,
+		wrapScale: 1.23,
+		highlightRolloff: 0,
+	},
+	roofLighting: {
+		shadowColor: "#a8b8e8",
+		litColor: "#fff8ed",
+		contrast: 1,
+	},
+	groundAO: {
+		strength: 0.75,
+		heightMeters: 6.5,
+		color: "#d6ddec",
+	},
+	edgeCrease: {
+		strength: 1,
+		color: "#a3b3db",
+		maxDistanceMeters: 2200,
+	},
+	glass: {
+		skyReflectivity: 0.16,
+		skyTintColor: "#d4e4f7",
+		sunSpecularStrength: 0.2,
+		sunSpecularPower: 48,
+		recessShadowStrength: 0.14,
+		emissiveColor: "#ffcf87",
+		emissiveStrength: 0,
+	},
+	materialTones: {
+		wall: BUILDING_MATERIAL_TONES.wall,
+		roof: BUILDING_MATERIAL_TONES.roof,
+		glass: BUILDING_MATERIAL_TONES.glass,
+		trim: BUILDING_MATERIAL_TONES.trim,
+	},
+}
+
+/**
+ * Baseline road colors and width multipliers matching Earth's default guide-map and asphalt styles.
+ */
+export const DEFAULT_ROADS_LOOK: Required<LookRoadsConfig> = {
+	expressway: { guide: GuideMapPalette.expressway, asphalt: GuideMapPalette.asphaltMajor },
+	national: { guide: GuideMapPalette.nationalRoad, asphalt: GuideMapPalette.asphaltMajor },
+	prefectural: { guide: GuideMapPalette.prefecturalRoad, asphalt: GuideMapPalette.asphaltMajor },
+	local: { guide: GuideMapPalette.road, asphalt: GuideMapPalette.asphaltMinor },
+	service: { guide: GuideMapPalette.road, asphalt: GuideMapPalette.asphaltService },
+	sidewalkApron: GuideMapPalette.asphaltSidewalk,
+	laneMarking: "#ffffff",
+	roadEdge: GuideMapPalette.roadEdge,
+	bikeLane: GuideMapPalette.asphaltBikeLane,
+	overviewWidthScale: 1,
+	streetWidthScale: 1,
+	casingOpacityScale: 1,
+}
+
+/**
+ * Baseline zoom and pitch choreography transition ranges matching Earth's default layer curves.
+ */
+export const DEFAULT_TRANSITIONS_LOOK: {
+	readonly zoom: Required<NonNullable<LookTransitionsConfig["zoom"]>>
+	readonly pitch: Required<NonNullable<LookTransitionsConfig["pitch"]>>
+} = {
+	zoom: {
+		oceanShelfCrossfade: [4.5, 6],
+		isobathFadeIn: [4, 5.5],
+		isobathFadeOut: [12.5, 14],
+		buildingPop: [11, 12.4],
+		buildingOpacity: [11, 14.5],
+		buildingMaterialMix: [14.2, 16.8],
+		buildingWindowMix: [15.8, 17.6],
+		buildingGroundShadow: [14.2, 15.6],
+		roadAsphaltCrossfade: [15.75, 16],
+		railFadeIn: [11, 12.6],
+		treeFadeIn: [15, 15.8],
+		treeDensityMid: 15.6,
+		treeDensityFull: 16.2,
+	},
+	pitch: {
+		buildingAccordion: {
+			flatEndDeg: 8,
+			stageOneEndDeg: 22,
+			stageOneWeight: 0.22,
+			fullDeg: 40,
+		},
+		treeTrunkExpand: [8, 34],
+		horizonHaze: [58, 78],
+	},
+}
 
 /**
  * Built-in look presets.
@@ -57,6 +159,7 @@ export const LOOK_PRESETS: Readonly<Record<LookPresetName, LookConfig>> = {
 			hazeStartRatio: 0.58,
 			verticalFOVDeg: DEFAULT_VERTICAL_FOV_DEG,
 		},
+		buildings: DEFAULT_BUILDINGS_LOOK,
 	},
 	[LookPresetName.GoldenHour]: {
 		version: 1,
@@ -86,6 +189,27 @@ export const LOOK_PRESETS: Readonly<Record<LookPresetName, LookConfig>> = {
 			hazeStrength: 1.1,
 			hazeStartRatio: 0.52,
 			verticalFOVDeg: DEFAULT_VERTICAL_FOV_DEG,
+		},
+		buildings: {
+			...DEFAULT_BUILDINGS_LOOK,
+			lightRamp: {
+				midtoneColor: "#c4968c",
+				wrapBias: 0.4,
+				wrapScale: 1.15,
+				highlightRolloff: 0.45,
+			},
+			roofLighting: {
+				shadowColor: "#6372a3",
+				litColor: "#ffd6a3",
+				contrast: 1.15,
+			},
+			glass: {
+				...DEFAULT_BUILDINGS_LOOK.glass,
+				skyReflectivity: 0.32,
+				skyTintColor: "#f5b887",
+				sunSpecularStrength: 0.55,
+				emissiveStrength: 0.25,
+			},
 		},
 	},
 	[LookPresetName.Twilight]: {
@@ -117,6 +241,38 @@ export const LOOK_PRESETS: Readonly<Record<LookPresetName, LookConfig>> = {
 			hazeStartRatio: 0.65,
 			verticalFOVDeg: DEFAULT_VERTICAL_FOV_DEG,
 		},
+		buildings: {
+			...DEFAULT_BUILDINGS_LOOK,
+			lightRamp: {
+				midtoneColor: "#3c5488",
+				wrapBias: 0.35,
+				wrapScale: 1.2,
+				highlightRolloff: 0.35,
+			},
+			roofLighting: {
+				shadowColor: "#263763",
+				litColor: "#698bc9",
+				contrast: 1.2,
+			},
+			groundAO: {
+				strength: 0.85,
+				heightMeters: 8,
+				color: "#1a274a",
+			},
+			edgeCrease: {
+				strength: 0.85,
+				color: "#1b2847",
+				maxDistanceMeters: 2200,
+			},
+			glass: {
+				...DEFAULT_BUILDINGS_LOOK.glass,
+				skyReflectivity: 0.38,
+				skyTintColor: "#466db3",
+				sunSpecularStrength: 0.1,
+				emissiveColor: "#ffd28a",
+				emissiveStrength: 0.85,
+			},
+		},
 	},
 	[LookPresetName.Overcast]: {
 		version: 1,
@@ -146,6 +302,27 @@ export const LOOK_PRESETS: Readonly<Record<LookPresetName, LookConfig>> = {
 			hazeStrength: 1.2,
 			hazeStartRatio: 0.5,
 			verticalFOVDeg: DEFAULT_VERTICAL_FOV_DEG,
+		},
+		buildings: {
+			...DEFAULT_BUILDINGS_LOOK,
+			lightRamp: {
+				midtoneColor: "#d4dce6",
+				wrapBias: 0.7,
+				wrapScale: 1.5,
+				highlightRolloff: 0.15,
+			},
+			roofLighting: {
+				shadowColor: "#bcc5d1",
+				litColor: "#ebeef2",
+				contrast: 0.7,
+			},
+			glass: {
+				...DEFAULT_BUILDINGS_LOOK.glass,
+				skyReflectivity: 0.24,
+				skyTintColor: "#d8e0ea",
+				sunSpecularStrength: 0.05,
+				emissiveStrength: 0.05,
+			},
 		},
 	},
 }
