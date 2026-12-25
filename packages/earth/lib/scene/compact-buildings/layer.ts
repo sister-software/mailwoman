@@ -200,6 +200,8 @@ interface ResidentTile {
 	readonly bytes: number
 	readonly buildings: number
 	readonly uploadedAtMs: number
+	textureStartMs: number
+	instantGeometry: boolean
 	lastDrawn: number
 	readonly unitMeters: number
 }
@@ -290,18 +292,29 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 	#texturesFrom = 1
 	#texturesTransitionAtMs = 0
 	#gpuTimerEnabled: boolean
+	#staging: boolean
+	#onViewportCovered: (() => void) | null
 	#mainMatrix = new Float32Array(16)
 	#fallbackMatrix = new Float32Array(16)
 	#timer: { extension: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number }; queries: WebGLQuery[] } | null = null
 
 	/**
 	 * @param tileURL The URL of tile `(z, x, y)`, such as `<tileset>/<z>/<x>/<y>.bin`.
-	 * @param options Optional profiling switches.
+	 * @param options Optional profiling and initial-handoff switches.
 	 * GPU timer queries stay off unless requested.
 	 */
-	constructor(tileURL: (z: number, x: number, y: number) => string, options?: { readonly gpuTimer?: boolean }) {
+	constructor(
+		tileURL: (z: number, x: number, y: number) => string,
+		options?: {
+			readonly gpuTimer?: boolean
+			readonly deferDrawUntilCovered?: boolean
+			readonly onViewportCovered?: () => void
+		}
+	) {
 		this.#tileURL = tileURL
 		this.#gpuTimerEnabled = options?.gpuTimer ?? false
+		this.#staging = options?.deferDrawUntilCovered ?? false
+		this.#onViewportCovered = options?.onViewportCovered ?? null
 	}
 
 	#onStyleData = (): void => {
@@ -493,72 +506,58 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 
 		const attribute = (program: CompactShaderProgram, name: string) => program.attributes.get(name) ?? -1
 
+		const bindAttributes = (
+			program: CompactShaderProgram,
+			stride: number,
+			divisor: number,
+			specs: ReadonlyArray<readonly [name: string, size: number, type: number, normalized: boolean, offset: number]>
+		) => {
+			for (const [name, size, type, normalized, offset] of specs) {
+				const location = attribute(program, name)
+				gl.enableVertexAttribArray(location)
+				gl.vertexAttribPointer(location, size, type, normalized, stride, offset)
+
+				if (divisor) {
+					gl.vertexAttribDivisor(location, divisor)
+				}
+			}
+		}
+
 		const wallVAO = gl.createVertexArray()!
 		gl.bindVertexArray(wallVAO)
 		gl.bindBuffer(gl.ARRAY_BUFFER, this.#cornerBuffer)
-		const corner = attribute(walls, "a_corner")
-		gl.enableVertexAttribArray(corner)
-		gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0)
+		bindAttributes(walls, 0, 0, [["a_corner", 2, gl.FLOAT, false, 0]])
 		buffer(gl.ARRAY_BUFFER, decoded.walls)
-		const edge = attribute(walls, "a_edge")
-		const height = attribute(walls, "a_height")
-		const color = attribute(walls, "a_color")
-		gl.enableVertexAttribArray(edge)
-		gl.vertexAttribPointer(edge, 4, gl.SHORT, false, WALL_STRIDE, 0)
-		gl.vertexAttribDivisor(edge, 1)
-		gl.enableVertexAttribArray(height)
-		gl.vertexAttribPointer(height, 2, gl.UNSIGNED_SHORT, false, WALL_STRIDE, 8)
-		gl.vertexAttribDivisor(height, 1)
-		gl.enableVertexAttribArray(color)
-		gl.vertexAttribPointer(color, 4, gl.UNSIGNED_BYTE, true, WALL_STRIDE, 12)
-		gl.vertexAttribDivisor(color, 1)
-		const run = attribute(walls, "a_run")
-		gl.enableVertexAttribArray(run)
-		gl.vertexAttribPointer(run, 2, gl.UNSIGNED_SHORT, false, WALL_STRIDE, 16)
-		gl.vertexAttribDivisor(run, 1)
-		const flags = attribute(walls, "a_flags")
-		gl.enableVertexAttribArray(flags)
-		gl.vertexAttribPointer(flags, 4, gl.UNSIGNED_BYTE, false, WALL_STRIDE, 20)
-		gl.vertexAttribDivisor(flags, 1)
 
-		for (const [name, at] of [
-			["a_glass", 24],
-			["a_trim", 28],
-			["a_bays", 32],
-		] as const) {
-			const location = attribute(walls, name)
-			gl.enableVertexAttribArray(location)
-			gl.vertexAttribPointer(location, 4, gl.UNSIGNED_BYTE, false, WALL_STRIDE, at)
-			gl.vertexAttribDivisor(location, 1)
-		}
-
-		const wallBaseColor = attribute(walls, "a_base_color")
-		gl.enableVertexAttribArray(wallBaseColor)
-		gl.vertexAttribPointer(wallBaseColor, 4, gl.UNSIGNED_BYTE, true, WALL_STRIDE, 36)
-		gl.vertexAttribDivisor(wallBaseColor, 1)
+		bindAttributes(walls, WALL_STRIDE, 1, [
+			["a_edge", 4, gl.SHORT, false, 0],
+			["a_height", 2, gl.UNSIGNED_SHORT, false, 8],
+			["a_color", 4, gl.UNSIGNED_BYTE, true, 12],
+			["a_run", 2, gl.UNSIGNED_SHORT, false, 16],
+			["a_flags", 4, gl.UNSIGNED_BYTE, false, 20],
+			["a_glass", 4, gl.UNSIGNED_BYTE, false, 24],
+			["a_trim", 4, gl.UNSIGNED_BYTE, false, 28],
+			["a_bays", 4, gl.UNSIGNED_BYTE, false, 32],
+			["a_base_color", 4, gl.UNSIGNED_BYTE, true, 36],
+		])
 
 		const roofVAO = gl.createVertexArray()!
 		gl.bindVertexArray(roofVAO)
 		buffer(gl.ARRAY_BUFFER, decoded.roofVertices)
-		const position = attribute(roofs, "a_position")
-		const zAttr = attribute(roofs, "a_z")
-		const zBiasAttr = attribute(roofs, "a_z_bias")
-		const roofColor = attribute(roofs, "a_color")
-		const roofBaseColor = attribute(roofs, "a_base_color")
-		gl.enableVertexAttribArray(position)
-		gl.vertexAttribPointer(position, 2, gl.SHORT, false, ROOF_STRIDE, 0)
-		gl.enableVertexAttribArray(zAttr)
-		gl.vertexAttribPointer(zAttr, 1, gl.UNSIGNED_SHORT, false, ROOF_STRIDE, 4)
-		gl.enableVertexAttribArray(zBiasAttr)
-		gl.vertexAttribPointer(zBiasAttr, 1, gl.SHORT, false, ROOF_STRIDE, 6)
-		gl.enableVertexAttribArray(roofColor)
-		gl.vertexAttribPointer(roofColor, 4, gl.UNSIGNED_BYTE, true, ROOF_STRIDE, 8)
-		gl.enableVertexAttribArray(roofBaseColor)
-		gl.vertexAttribPointer(roofBaseColor, 4, gl.UNSIGNED_BYTE, true, ROOF_STRIDE, 12)
+
+		bindAttributes(roofs, ROOF_STRIDE, 0, [
+			["a_position", 2, gl.SHORT, false, 0],
+			["a_z", 1, gl.UNSIGNED_SHORT, false, 4],
+			["a_z_bias", 1, gl.SHORT, false, 6],
+			["a_color", 4, gl.UNSIGNED_BYTE, true, 8],
+			["a_base_color", 4, gl.UNSIGNED_BYTE, true, 12],
+		])
+
 		buffer(gl.ELEMENT_ARRAY_BUFFER, decoded.roofIndices)
 		gl.bindVertexArray(null)
 
 		const bytes = decoded.walls.byteLength + decoded.roofVertices.byteLength + decoded.roofIndices.byteLength
+		const uploadedAtMs = performance.now()
 
 		this.#tiles.set(key, {
 			z,
@@ -572,7 +571,9 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 			roofIndexCount: decoded.roofIndices.length,
 			bytes,
 			buildings: decoded.buildings,
-			uploadedAtMs: performance.now(),
+			uploadedAtMs,
+			textureStartMs: uploadedAtMs,
+			instantGeometry: false,
 			lastDrawn: this.#frame,
 			unitMeters: tileUnitMeters(z, y, TILE_EXTENT),
 		})
@@ -907,6 +908,38 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 			unavailableZooms: this.#unavailableZooms,
 		})
 
+		if (this.#staging) {
+			for (const item of this.#fetching ? missing : []) {
+				this.#request(item.z, item.x, item.y)
+			}
+
+			if (!draw.length || missing.length) {
+				this.#evict(gl)
+
+				return
+			}
+
+			// Every visible tile for the initial pitched viewport is now uploaded to GPU memory.
+			// Hand off on the next frame so stock fill-extrusion clamps before compact geometry draws,
+			// keeping extruded volumes solid while procedural facade textures fade in over TEXTURE_FADE_IN_MS.
+			const handoffMs = performance.now()
+			this.#staging = false
+
+			for (const selected of draw) {
+				const tile = this.#tiles.get(selected.key)
+
+				if (tile) {
+					tile.instantGeometry = true
+					tile.textureStartMs = handoffMs
+				}
+			}
+
+			this.#onViewportCovered?.()
+			map.triggerRepaint()
+
+			return
+		}
+
 		this.#readTimer(gl)
 		const query = this.#timer && this.#timer.queries.length < MAX_TIMER_QUERIES ? gl.createQuery() : null
 
@@ -969,8 +1002,12 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 			]
 
 			const tileAgeMs = Math.max(0, nowMs - tile.uploadedAtMs)
-			const tileFade = tileAgeMs >= TILE_FADE_IN_MS ? 1 : easeOutCubic(tileAgeMs / TILE_FADE_IN_MS)
-			const textureFade = tileAgeMs >= TEXTURE_FADE_IN_MS ? 1 : easeOutCubic(tileAgeMs / TEXTURE_FADE_IN_MS)
+
+			const tileFade =
+				tile.instantGeometry || tileAgeMs >= TILE_FADE_IN_MS ? 1 : easeOutCubic(tileAgeMs / TILE_FADE_IN_MS)
+
+			const textureAgeMs = Math.max(0, nowMs - tile.textureStartMs)
+			const textureFade = textureAgeMs >= TEXTURE_FADE_IN_MS ? 1 : easeOutCubic(textureAgeMs / TEXTURE_FADE_IN_MS)
 
 			if (tileFade < 1 || (globalTextures.mix > 0 && textureFade < 1)) {
 				animatingFade = true

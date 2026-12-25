@@ -277,7 +277,7 @@ export const BuildingFootprintLayer: LayerSpecification = {
 		["==", ["coalesce", ["get", "min_height"], 0], 0],
 	],
 	paint: {
-		"fill-color": ["case", ["has", "commercial_tint"], buildingColor, "#e2ddd3"],
+		"fill-color": buildingColor,
 		"fill-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 13, 0.92],
 	},
 }

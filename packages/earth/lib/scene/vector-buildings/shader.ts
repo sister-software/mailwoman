@@ -53,7 +53,7 @@ void main() {
 
 	vec3 rgb = a_color.rgb;
 	if (a_normal.z > 0.5) {
-		v_color = min(rgb * 1.03, vec3(1.0));
+		v_color = min(rgb * mix(0.985, 1.01, u_pitch_expand), vec3(1.0));
 	} else {
 		vec2 wallN = normalize(a_normal.xy + vec2(1e-6));
 		// Soft north-west directional light plus gentle ground-level ambient darkening.

@@ -6,8 +6,10 @@ import { type SourceSpecification, validateStyleMin } from "@maplibre/maplibre-g
 import { describe, expect, test } from "vitest"
 
 import { BaseLayers, HillsLayerID, HillsSlopeLayerID } from "#base/layers"
+import { OceanPalette } from "#base/ocean"
 import { GuideMapPalette, MailwomanBaseFlavor, MailwomanDarkFlavor } from "#base/theme"
 import { resolveLayerToggle } from "#layer-toggles"
+import { byteRGBToOKLab, hexToByteRGB } from "#styles/color"
 
 const indexOf = (id: string) => BaseLayers.findIndex((layer) => layer.id.endsWith(id))
 
@@ -68,11 +70,16 @@ describe("BaseLayers ocean order", () => {
 	})
 
 	test("shades depth over the ocean fill and keeps the inland water fill", () => {
+		const oceanFill = BaseLayers[indexOf("ocean-fill")]
 		const depthIndex = indexOf("ocean-depth")
 		const isobathIndex = indexOf("ocean-isobaths")
 		const isobathLabelIndex = indexOf("ocean-isobath-labels")
 		const oceanLabelIndex = BaseLayers.findIndex((layer) => layer.id === "water_label_ocean")
 
+		// `ocean-fill` stays `OceanPalette.shelf` at every zoom so transparent continental shelves
+		// (`> -100 m`) in `ocean-depth` show pale shelf blue from globe view through coastal zoom.
+		expect(oceanFill?.type).toBe("fill")
+		expect(oceanFill?.type === "fill" ? oceanFill.paint?.["fill-color"] : null).toBe(OceanPalette.shelf)
 		expect(depthIndex).toBe(indexOf("ocean-fill") + 1)
 		expect(BaseLayers[depthIndex]?.type).toBe("raster")
 		expect(isobathIndex).toBe(depthIndex + 1)
@@ -84,6 +91,18 @@ describe("BaseLayers ocean order", () => {
 
 		expect(inland?.type).toBe("fill")
 		expect(inland?.type === "fill" ? inland.filter : null).toContainEqual(["!=", ["get", "kind"], "ocean"])
+	})
+
+	test("keeps building base and district rooftop tints distinct from the ground color", () => {
+		const [groundL] = byteRGBToOKLab(hexToByteRGB(GuideMapPalette.ground))
+		const [buildingL] = byteRGBToOKLab(hexToByteRGB(GuideMapPalette.building))
+
+		expect(groundL - buildingL).toBeGreaterThanOrEqual(0.04)
+
+		for (const tint of GuideMapPalette.buildingDistricts) {
+			const [tintL] = byteRGBToOKLab(hexToByteRGB(tint))
+			expect(groundL - tintL).toBeGreaterThanOrEqual(0.04)
+		}
 	})
 
 	test("draws no relief shading on the sea floor", () => {

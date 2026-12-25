@@ -261,30 +261,30 @@ export const GuideMapPalette = {
 	/**
 	 * 建物: buildings.
 	 */
-	building: "#eeebe4",
+	building: "#e0dbd1",
 	/**
 	 * Warm architectural stone tints a building takes from its tile `district` index, 0 to 15.
 	 *
 	 * Buildings in one 128 m district cell share a tint, so a block reads as one fabric
-	 * and neighboring blocks differ without creating bleached white pockets beside commercial tints.
+	 * and neighboring blocks differ while staying darker than the `#efede8` ground.
 	 */
 	buildingDistricts: [
-		"#eeebe4",
-		"#eae5dc",
-		"#e6e6e1",
-		"#ede6dd",
-		"#e4e7e6",
-		"#ece7de",
-		"#e5e4df",
-		"#ebeae2",
-		"#e9e3dc",
-		"#e3e6e3",
-		"#ede7e2",
-		"#e6e5e9",
-		"#eceae0",
-		"#e5e5df",
-		"#eae6e4",
-		"#e5e8e5",
+		"#e0dbd1",
+		"#ddd6cb",
+		"#d9d9d3",
+		"#e1d8cd",
+		"#d7dbd9",
+		"#dfd9ce",
+		"#d9d7d1",
+		"#dedcd3",
+		"#dcd5cd",
+		"#d6dad6",
+		"#e0d9d2",
+		"#d9d8dd",
+		"#dfdcd1",
+		"#d9d8d1",
+		"#ddd8d5",
+		"#d7dbd7",
 	],
 	/**
 	 * Harmonious warm fills for buildings and building parts inside clustered commercial areas,
@@ -306,7 +306,7 @@ export const GuideMapPalette = {
 	/**
 	 * 建物の縁取り: building edges.
 	 */
-	buildingEdge: "#cfccc5",
+	buildingEdge: "#c4bfb6",
 	/**
 	 * 駅: stations.
 	 */

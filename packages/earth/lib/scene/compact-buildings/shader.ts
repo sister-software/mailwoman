@@ -359,7 +359,7 @@ void main() {
 	// Flat top-down views and texture-off mode show the warm commercial/district building color on rooftops.
 	float pitchWeight = smoothstep(0.0, 0.25, u_pitch_expand);
 	float roofTexWeight = u_material_mix * pitchWeight;
-	vec3 gentleFlatLight = mix(vec3(1.02), mix(vec3(0.92, 0.935, 0.97), vec3(1.01, 1.005, 0.99), a_color.a), pitchWeight);
+	vec3 gentleFlatLight = mix(vec3(0.985), mix(vec3(0.92, 0.935, 0.97), vec3(1.01, 1.005, 0.99), a_color.a), pitchWeight);
 	vec3 flatRoof = min(a_base_color.rgb * gentleFlatLight, vec3(1.0));
 	vec3 roofLight = mix(vec3(0.66, 0.72, 0.91), vec3(1.07, 1.04, 0.98), a_color.a);
 	vec3 texturedRoof = min(a_color.rgb * roofLight, vec3(1.0));

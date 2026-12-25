@@ -2,15 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   `<CompactBuildings>` draws the compact building tiles that `?buildings3d=<tileset>` asks for with
- *   {@link CompactBuildingsLayer}, and the converted city models with {@link CityModelsLayer}.
+ *   `<CompactBuildings>` draws compact building tiles from `?buildings3d=<tileset>` with
+ *   {@link CompactBuildingsLayer} and city models with {@link CityModelsLayer}.
  *
- *   It hides the vector-tile building footprints while they draw, and the compact
- *   buildings inside each city model that's drawn.
- *
- *   Each layer mounts the first time the camera rests on a view it draws for,
- *   after the geocoder runtime has loaded.
- *   From then on it keeps what it loaded, and fetches more only while the camera rests.
+ *   Flat initial views clamp stock `fill-extrusion` layers and skip `MWB2` downloads.
+ *   A pitched camera extrudes stock vector volumes immediately while compact tiles load,
+ *   then hands off with solid geometry and fades procedural facade textures in.
  */
 
 import { type CityTileset, cityTilesetPath } from "@mailwoman/structures/city-tilesets"
@@ -18,7 +15,7 @@ import cityTilesets from "@mailwoman/structures/data/city-tilesets.json" with { 
 import landmarks from "@mailwoman/structures/data/landmarks.json" with { type: "json" }
 import { type Landmark, landmarkBounds } from "@mailwoman/structures/landmarks"
 import type { Map as MapLibreMap } from "maplibre-gl"
-import { useEffect, useRef } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useMap } from "react-map-gl/maplibre"
 
 import { PRODUCTION_CONFIG } from "#config"
@@ -28,6 +25,7 @@ import { activeBuildings3dTileset } from "#runtime/basemap/sources"
 import { DWELL_MIN_PITCH, DWELL_MS, type DwellCriteria, useCameraDwell } from "#scene/camera-dwell"
 import type { CityModelsLayer } from "#scene/city-models/layer"
 
+import { shouldEngageCompactBuildings, shouldShowFallbackExtrusion } from "./compact-buildings/handoff.ts"
 import {
 	BUILDING_TEXTURES_LAYER_ID,
 	COMPACT_BUILDINGS_LAYER_ID,
@@ -51,15 +49,6 @@ const CITY_MODELS_LAYER_ID = "city-models"
  * The lowest zoom the city model layer draws at, repeated from its module for the same reason.
  */
 const CITY_MODELS_MIN_ZOOM = 14
-
-/**
- * The camera the compact buildings wait for.
- */
-const COMPACT_BUILDINGS_DWELL: DwellCriteria = {
-	minZoom: COMPACT_BUILDINGS_MIN_ZOOM,
-	minPitch: DWELL_MIN_PITCH,
-	dwellMs: DWELL_MS,
-}
 
 /**
  * The camera the city models wait for.
@@ -110,82 +99,128 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 	const budget = profile?.threeD ? profile.budget : null
 	const map = tileset && budget ? (mapRef?.getMap() ?? null) : null
 
-	const buildingsDwell = useCameraDwell(map, COMPACT_BUILDINGS_DWELL, runtimeReady)
+	const [buildingsEngaged, setBuildingsEngaged] = useState(false)
 	const cityDwell = useCameraDwell(cityModelsEnabled ? map : null, CITY_MODELS_DWELL, runtimeReady)
 	const buildingsRef = useRef<CompactBuildingsLayer | null>(null)
 	const cityModelsRef = useRef<CityModelsLayer | null>(null)
 	const cityArmedRef = useRef(false)
+	const compactReadyRef = useRef(false)
+	const syncFallbackExtrusionRef = useRef<(() => void) | null>(null)
 
-	// Register the lightweight building-textures toggle layer and clamp stock
-	// fill-extrusion layers as soon as the map loads so flat initial views never smear
-	// perspective towers over the map before the first 3D camera dwell.
+	const handleCompactReady = useCallback(() => {
+		compactReadyRef.current = true
+		syncFallbackExtrusionRef.current?.()
+	}, [])
+
+	// Register the lightweight building-textures toggle layer and manage stock fill-extrusion
+	// zoom clamping: flat views stay clamped so perspective towers never smear, while tilting
+	// pitch immediately un-clamps stock extrusion until compact MWB2 tiles cover the viewport.
 	useEffect(() => {
 		if (!map || !tileset) return
 
 		const toggleLayer = createBuildingTexturesToggleLayer()
-		const handedOff: Array<[id: string, range: [number, number]]> = []
+		const extrusionRanges = new Map<string, [number, number]>()
+		let showingFallback: boolean | null = null
+		let engagedLocal = false
 
-		const mountToggle = () => {
-			if (map.getLayer(BUILDING_TEXTURES_LAYER_ID) && handedOff.length) return
+		const syncExtrusionVisibility = () => {
+			const zoom = map.getZoom()
+			const pitch = map.getPitch()
 
-			const style = map.getStyle()
-
-			if (!style?.layers?.length) return
-
-			if (!map.getLayer(BUILDING_TEXTURES_LAYER_ID)) {
-				map.addLayer(toggleLayer, findFirstSymbolLayer(map))
-				map.setLayerZoomRange(BUILDING_TEXTURES_LAYER_ID, COMPACT_BUILDINGS_MIN_ZOOM, MAX_STYLE_ZOOM)
+			if (!engagedLocal && shouldEngageCompactBuildings({ zoom, pitch, everEngaged: false })) {
+				engagedLocal = true
+				setBuildingsEngaged(true)
 			}
 
-			for (const styleLayer of style.layers) {
-				if (
-					"source-layer" in styleLayer &&
-					styleLayer["source-layer"] === "buildings" &&
-					styleLayer.type === "fill-extrusion" &&
-					!handedOff.some(([id]) => id === styleLayer.id)
-				) {
-					const range: [number, number] = [styleLayer.minzoom ?? 0, styleLayer.maxzoom ?? MAX_STYLE_ZOOM]
-					map.setLayerZoomRange(styleLayer.id, range[0], Math.min(range[1], COMPACT_BUILDINGS_MIN_ZOOM))
-					handedOff.push([styleLayer.id, range])
+			if (!extrusionRanges.size) return
+
+			const nextFallback = shouldShowFallbackExtrusion({ zoom, pitch, compactReady: compactReadyRef.current })
+
+			if (nextFallback === showingFallback) return
+			showingFallback = nextFallback
+
+			for (const [id, [minzoom, maxzoom]] of extrusionRanges) {
+				if (!map.getLayer(id)) continue
+
+				map.setLayerZoomRange(id, minzoom, nextFallback ? maxzoom : Math.min(maxzoom, COMPACT_BUILDINGS_MIN_ZOOM))
+			}
+		}
+
+		const discoverStyleLayers = () => {
+			if (!map.getLayer(BUILDING_TEXTURES_LAYER_ID) || !extrusionRanges.size) {
+				const style = map.getStyle()
+
+				if (!style?.layers?.length) return
+
+				if (!map.getLayer(BUILDING_TEXTURES_LAYER_ID)) {
+					map.addLayer(toggleLayer, findFirstSymbolLayer(map))
+					map.setLayerZoomRange(BUILDING_TEXTURES_LAYER_ID, COMPACT_BUILDINGS_MIN_ZOOM, MAX_STYLE_ZOOM)
+				}
+
+				for (const styleLayer of style.layers) {
+					if (
+						"source-layer" in styleLayer &&
+						styleLayer["source-layer"] === "buildings" &&
+						styleLayer.type === "fill-extrusion" &&
+						!extrusionRanges.has(styleLayer.id)
+					) {
+						extrusionRanges.set(styleLayer.id, [styleLayer.minzoom ?? 0, styleLayer.maxzoom ?? MAX_STYLE_ZOOM])
+						showingFallback = null
+					}
 				}
 			}
+
+			syncExtrusionVisibility()
 		}
 
 		const onStyleLoad = () => {
-			handedOff.length = 0
-			mountToggle()
+			extrusionRanges.clear()
+			showingFallback = null
+			discoverStyleLayers()
 		}
 
-		mountToggle()
+		syncFallbackExtrusionRef.current = syncExtrusionVisibility
+		discoverStyleLayers()
+		map.on("pitch", syncExtrusionVisibility)
+		map.on("move", syncExtrusionVisibility)
 		map.on("style.load", onStyleLoad)
-		map.on("styledata", mountToggle)
-		map.on("load", mountToggle)
+		map.on("styledata", discoverStyleLayers)
+		map.on("load", discoverStyleLayers)
 
 		return () => {
+			syncFallbackExtrusionRef.current = null
+			map.off("pitch", syncExtrusionVisibility)
+			map.off("move", syncExtrusionVisibility)
 			map.off("style.load", onStyleLoad)
-			map.off("styledata", mountToggle)
-			map.off("load", mountToggle)
+			map.off("styledata", discoverStyleLayers)
+			map.off("load", discoverStyleLayers)
 
 			if (map.getLayer(BUILDING_TEXTURES_LAYER_ID)) {
 				map.removeLayer(BUILDING_TEXTURES_LAYER_ID)
 			}
 
-			for (const [id, [minzoom, maxzoom]] of handedOff.filter(([layerID]) => map.getLayer(layerID))) {
-				map.setLayerZoomRange(id, minzoom, maxzoom)
+			for (const [id, [minzoom, maxzoom]] of extrusionRanges) {
+				if (map.getLayer(id)) {
+					map.setLayerZoomRange(id, minzoom, maxzoom)
+				}
 			}
 		}
 	}, [map, tileset])
 
 	useEffect(() => {
-		if (!map || !tileset || !buildingsDwell.everArmed) return
+		if (!map || !tileset || !buildingsEngaged) return
+
+		compactReadyRef.current = false
 
 		const buildings = new CompactBuildingsLayer(
 			(z, x, y) => new URL(`${tileset}/${z}/${x}/${y}.bin`, PRODUCTION_CONFIG.tileWorkerURL).href,
-			{ gpuTimer: pageSearchParam("profile") !== null }
+			{
+				gpuTimer: pageSearchParam("profile") !== null,
+				deferDrawUntilCovered: true,
+				onViewportCovered: handleCompactReady,
+			}
 		)
 
-		// Each vector building layer the compact layer takes over from, with the zoom range the style gave it.
-		const handedOff: Array<[id: string, range: [number, number]]> = []
 		let endPhase: (() => void) | null = null
 
 		const mount = () => {
@@ -194,17 +229,16 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 
 			if (!style?.layers?.length) return
 
-			// Hide stock extruded 3D layers where compact buildings draw, while keeping flat 2D footprints
-			// and outlines active underneath so neighborhoods stay populated while 3D tiles load.
+			let buildingsHidden = false
+
 			for (const styleLayer of style.layers) {
 				if (
 					"source-layer" in styleLayer &&
 					styleLayer["source-layer"] === "buildings" &&
-					styleLayer.type === "fill-extrusion"
+					styleLayer.type === "fill-extrusion" &&
+					map.getLayoutProperty(styleLayer.id, "visibility") === "none"
 				) {
-					const range: [number, number] = [styleLayer.minzoom ?? 0, styleLayer.maxzoom ?? MAX_STYLE_ZOOM]
-					map.setLayerZoomRange(styleLayer.id, range[0], Math.min(range[1], COMPACT_BUILDINGS_MIN_ZOOM))
-					handedOff.push([styleLayer.id, range])
+					buildingsHidden = true
 				}
 			}
 
@@ -212,6 +246,11 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			endPhase = guardUntilIdle(map)
 			map.addLayer(buildings, findFirstSymbolLayer(map))
 			map.setLayerZoomRange(COMPACT_BUILDINGS_LAYER_ID, COMPACT_BUILDINGS_MIN_ZOOM, MAX_STYLE_ZOOM)
+
+			if (buildingsHidden) {
+				map.setLayoutProperty(COMPACT_BUILDINGS_LAYER_ID, "visibility", "none")
+			}
+
 			buildingsRef.current = buildings
 		}
 
@@ -228,19 +267,18 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			map.off("idle", mount)
 			endPhase?.()
 			buildingsRef.current = null
+			compactReadyRef.current = false
 
 			if (map.getLayer(COMPACT_BUILDINGS_LAYER_ID)) {
 				map.removeLayer(COMPACT_BUILDINGS_LAYER_ID)
 			}
 
-			for (const [id, [minzoom, maxzoom]] of handedOff.filter(([layerID]) => map.getLayer(layerID))) {
-				map.setLayerZoomRange(id, minzoom, maxzoom)
-			}
+			syncFallbackExtrusionRef.current?.()
 		}
-	}, [map, tileset, buildingsDwell.everArmed])
+	}, [map, tileset, buildingsEngaged, handleCompactReady])
 
 	useEffect(() => {
-		if (!map || !budget || !cityModelsEnabled || !buildingsDwell.everArmed || !cityDwell.everArmed) return
+		if (!map || !budget || !cityModelsEnabled || !buildingsEngaged || !cityDwell.everArmed) return
 
 		let removed = false
 		let endPhase: (() => void) | null = null
@@ -275,13 +313,13 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 				map.removeLayer(CITY_MODELS_LAYER_ID)
 			}
 		}
-	}, [map, budget, cityModelsEnabled, buildingsDwell.everArmed, cityDwell.everArmed])
+	}, [map, budget, cityModelsEnabled, buildingsEngaged, cityDwell.everArmed])
 
 	// Once mounted, compact MWB2 tiles stream continuously during pans (capped by MAX_REQUESTS).
 	// Heavy 3D Tiles city models still wait for camera dwell.
 	useEffect(() => {
-		buildingsRef.current?.setFetching(buildingsDwell.everArmed)
-	}, [buildingsDwell.everArmed])
+		buildingsRef.current?.setFetching(buildingsEngaged)
+	}, [buildingsEngaged])
 
 	useEffect(() => {
 		cityArmedRef.current = cityDwell.armed

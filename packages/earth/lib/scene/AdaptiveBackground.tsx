@@ -13,6 +13,7 @@ import { useEffect } from "react"
 import { useMap } from "react-map-gl/maplibre"
 
 import { ADAPTIVE_BACKGROUND_MIN_ZOOM, chooseAdaptiveBackgroundColor } from "./adaptive-background.ts"
+import { attachLandTextureReveal } from "./land-texture-reveal.ts"
 
 const BACKGROUND_LAYER_ID = "background"
 const EARTH_LAYER_ID = "earth"
@@ -132,6 +133,8 @@ export const AdaptiveBackground: React.FC = () => {
 			schedule()
 		}
 
+		const detachLandTexture = attachLandTextureReveal(map)
+
 		map.on("idle", schedule)
 		map.on("sourcedata", onSourceData)
 		map.on("style.load", onStyleLoad)
@@ -139,6 +142,7 @@ export const AdaptiveBackground: React.FC = () => {
 
 		return () => {
 			cancelAnimationFrame(frame)
+			detachLandTexture()
 			map.off("idle", schedule)
 			map.off("sourcedata", onSourceData)
 			map.off("style.load", onStyleLoad)

@@ -19,6 +19,7 @@ import {
 	MailwomanTreesTileSetID,
 	StyleSpecificationComposer,
 } from "@mailwoman/cartographer/base"
+import { LAND_TEXTURE_LAYER_ID } from "@mailwoman/cartographer/base/landuse"
 import { GuideMapLight, GuideMapSky } from "@mailwoman/cartographer/base/theme"
 import {
 	createUnderseaLabelSource,
@@ -182,16 +183,26 @@ export function useEarthMapStyle(config: EarthConfig): MapCanvasStyle | null {
 
 		// Mute MapLibre's un-collapsed fill-extrusion layer from frame 0 when WebGL2 vector buildings
 		// handle 3D extrusion, preventing full-height buildings from flashing on initial flat load.
+		// Start `land_texture` at zero opacity so its opaque coastal dilation never bleeds through
+		// transparent continental shelves in `ocean-depth` before `ocean-fill` vector tiles load.
 		const basemap = style.layers
 			.filter((layer) => sourceHasVectorLayer(layer, baseLayers, optionalSourceLayers))
-			.map((layer) =>
-				useVectorBuildings &&
-				layer.type === "fill-extrusion" &&
-				"source-layer" in layer &&
-				layer["source-layer"] === "buildings"
-					? { ...layer, paint: { ...layer.paint, "fill-extrusion-opacity": 0 } }
-					: layer
-			)
+			.map((layer) => {
+				if (
+					useVectorBuildings &&
+					layer.type === "fill-extrusion" &&
+					"source-layer" in layer &&
+					layer["source-layer"] === "buildings"
+				) {
+					return { ...layer, paint: { ...layer.paint, "fill-extrusion-opacity": 0 } }
+				}
+
+				if (layer.id === LAND_TEXTURE_LAYER_ID && layer.type === "raster") {
+					return { ...layer, paint: { ...layer.paint, "raster-opacity": 0 } }
+				}
+
+				return layer
+			})
 
 		return {
 			...style,

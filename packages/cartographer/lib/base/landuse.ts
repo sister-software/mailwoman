@@ -201,18 +201,28 @@ const GuideMapLanduseLayer: LayerSpecification = {
 }
 
 /**
+ * Style layer id of the z0–z11 biome raster drawn beneath hillshade and ocean fills.
+ */
+export const LAND_TEXTURE_LAYER_ID = "land_texture"
+
+/**
+ * Zoom opacity ramp fading the z0–z11 biome raster out into vector landcover over z11.5–z13.2.
+ */
+export const LAND_TEXTURE_OPACITY: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 11.5, 1, 13.2, 0]
+
+/**
  * Unified z0–z11 albedo-only biome raster (`land-texture.v1.pmtiles`).
  *
  * Cross-fades to vector landcover over z11.5–z13.2 beneath hillshade and ocean fills.
  */
 export const LandTextureLayer: LayerSpecification = {
-	id: "land_texture",
+	id: LAND_TEXTURE_LAYER_ID,
 	type: "raster",
 	source: MailwomanLandTextureTileSetID,
 	minzoom: 0,
 	maxzoom: 14,
 	paint: {
-		"raster-opacity": ["interpolate", ["linear"], ["zoom"], 11.5, 1, 13.2, 0],
+		"raster-opacity": LAND_TEXTURE_OPACITY,
 		"raster-resampling": "linear",
 		"raster-fade-duration": 0,
 	},
