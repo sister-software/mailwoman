@@ -19,16 +19,19 @@ import type { ScopedRBQ1CacheDiagnostics } from "#geocode/correction/learned-rou
 import {
 	buildCleanClusterIDMap,
 	computeClopperPearsonUpperBound,
+	computePerScriptPromotionVerdicts,
 	hasExpectedComponentValue,
 	summarizeCheckpoint3ArmRows,
 	summarizeCheckpoint3RankerVetoes,
 	summarizeCheckpoint3WorkBudget,
 } from "#tools/eval-harness/correction/checkpoint3/helpers"
-import type { HeadroomCaseTruth } from "#tools/eval-harness/correction/headroom/types"
+import type { HeadroomCaseTruth, HeadroomOutcome } from "#tools/eval-harness/correction/headroom/types"
 import {
+	type AcceptableFieldChange,
 	AtlasSearchableStatus,
 	CorrectionCategory,
 	type CorrectionEvalCase,
+	type ExpectedComponents,
 	FieldChangeKind,
 } from "#tools/eval-harness/correction/schema"
 
@@ -56,6 +59,11 @@ export const CHECKPOINT3_MIN_HARD_NEGATIVE_DISCRIMINATION = 0.99
  * Minimum positive recall on the mixed hard-negative + positive query panel so blanket refusal fails.
  */
 export const CHECKPOINT3_MIN_HARD_NEGATIVE_POSITIVE_RECALL = 0.5
+
+/**
+ * Maximum number of learned `FIX` false-positive diagnostics embedded in a Checkpoint 3 JSON receipt.
+ */
+export const CHECKPOINT3_MAX_RECEIPT_FP_FIX_DIAGNOSTICS = 500
 
 /**
  * Outcome verdict emitted by {@link evaluateCheckpoint3}.
@@ -178,11 +186,48 @@ export interface Checkpoint3QuantizationReceipt {
 }
 
 /**
+ * Compact correction entry recorded inside {@link Checkpoint3FPFixDiagnostic}.
+ */
+export interface Checkpoint3CorrectionSummary {
+	readonly field: string
+	readonly from: string | null
+	readonly to: string | null
+	readonly reason: string | null
+	readonly kind: string | null
+}
+
+/**
+ * Row-level diagnostic payload recorded for learned `FIX` false positives and vetoed queries.
+ */
+export interface Checkpoint3FPFixDiagnostic {
+	readonly caseID: string
+	readonly country: string
+	readonly script: string
+	readonly category: CorrectionCategory
+	readonly source: string
+	readonly input: string
+	readonly fixKind: Checkpoint3FixKind | null
+	readonly resolutionTier: string
+	readonly detAction: Checkpoint3ArmAction
+	readonly learnedAction: Checkpoint3ArmAction
+	readonly detOutcome: HeadroomOutcome
+	readonly learnedOutcome: HeadroomOutcome
+	readonly detReason: string
+	readonly learnedReason: string
+	readonly corrections: readonly Checkpoint3CorrectionSummary[]
+	readonly expectedComponents: ExpectedComponents | null
+	readonly acceptableFieldChanges: readonly AcceptableFieldChange[]
+	readonly rankerVetoReason: string | null
+	readonly cleanSemanticFix: boolean
+}
+
+/**
  * Warm vs. cold performance, bandwidth, fallback rate, and resident memory receipt.
  */
 export interface Checkpoint3RuntimeBenchReceipt {
 	readonly coldLatenciesMs: readonly number[]
 	readonly warmLatenciesMs: readonly number[]
+	readonly latencySliceSize?: number
 	readonly bytesTransferred: number
 	readonly requestsCount: number
 	readonly fallbackInvocations: number
@@ -345,6 +390,7 @@ export interface Checkpoint3Receipt {
 	readonly hardNegative: Checkpoint3HardNegativeSummary
 	readonly exactPath: Checkpoint3ExactPathReceipt
 	readonly workBudgetSummary: Checkpoint3WorkBudgetSummary
+	readonly fpFixDiagnostics: readonly Checkpoint3FPFixDiagnostic[]
 	readonly retrieverCacheDiagnostics?: ScopedRBQ1CacheDiagnostics | null
 	readonly quantization: Checkpoint3QuantizationReceipt | null
 	readonly runtime: {
@@ -352,6 +398,7 @@ export interface Checkpoint3Receipt {
 		readonly coldP95Ms: number | null
 		readonly warmP50Ms: number | null
 		readonly warmP95Ms: number | null
+		readonly latencySliceSize: number
 		readonly bytesTransferred: number
 		readonly requestsCount: number
 		readonly fallbackFrequency: number
@@ -661,168 +708,10 @@ export function evaluatePerScriptPromotionVerdicts(input: {
 	readonly heldScripts: readonly string[]
 	readonly insufficientEvidenceScripts: readonly string[]
 } {
-	const minFixPrecision = input.minFixPrecision ?? CHECKPOINT3_MIN_FIX_PRECISION
-	const minHardNegDisc = input.minHardNegativeDiscrimination ?? CHECKPOINT3_MIN_HARD_NEGATIVE_DISCRIMINATION
-
-	const cleanByScript = new Map(input.cleanErrorByScript.map((entry) => [entry.script, entry] as const))
-	const rowsByScript = new Map<string, Checkpoint3PairedQueryResult[]>()
-
-	for (const row of input.pairedResults) {
-		const list = rowsByScript.get(row.script)
-
-		if (list != null) {
-			list.push(row)
-		} else {
-			rowsByScript.set(row.script, [row])
-		}
-	}
-
-	const hardNegByScript = new Map<string, Checkpoint3HardNegativeQuery[]>()
-
-	for (const query of input.hardNegativeQueries) {
-		if (!query.script) continue
-
-		const list = hardNegByScript.get(query.script)
-
-		if (list != null) {
-			list.push(query)
-		} else {
-			hardNegByScript.set(query.script, [query])
-		}
-	}
-
-	const allScripts = [...new Set([...rowsByScript.keys(), ...cleanByScript.keys()])].toSorted((left, right) => {
-		const leftClusters = cleanByScript.get(left)?.independentClusterCount ?? 0
-		const rightClusters = cleanByScript.get(right)?.independentClusterCount ?? 0
-
-		return rightClusters - leftClusters || left.localeCompare(right)
+	return computePerScriptPromotionVerdicts(input, {
+		defaultMinFixPrecision: CHECKPOINT3_MIN_FIX_PRECISION,
+		defaultMinHardNegativeDiscrimination: CHECKPOINT3_MIN_HARD_NEGATIVE_DISCRIMINATION,
 	})
-
-	const perScriptPromotion: PerScriptPromotionVerdict[] = []
-	const promotedScripts: string[] = []
-	const heldScripts: string[] = []
-	const insufficientEvidenceScripts: string[] = []
-
-	for (const script of allScripts) {
-		const rows = rowsByScript.get(script) ?? []
-		const cleanEntry = cleanByScript.get(script) ?? null
-		const arm = summarizeCheckpoint3ArmRows(rows, "learned")
-		const cleanBoundVerdict = cleanEntry?.verdict ?? Checkpoint3Verdict.InsufficientEvidence
-		const fixPrecisionPassed = arm.fixCount > 0 && arm.fixPrecision != null && arm.fixPrecision >= minFixPrecision
-
-		const scriptHardNegQueries = (hardNegByScript.get(script) ?? []).filter((q) => q.isHardNegative)
-		const scriptHardNegWrongFixes = scriptHardNegQueries.filter((q) => q.action === "FIX").length
-		const hardNegativeSupportMissing = scriptHardNegQueries.length === 0
-
-		const scriptHardNegRate = scriptHardNegQueries.length
-			? 1 - scriptHardNegWrongFixes / scriptHardNegQueries.length
-			: null
-
-		let hardNegativeVerdict: Checkpoint3Verdict
-
-		if (
-			input.globalHardNegative.verdict === Checkpoint3Verdict.Fail ||
-			(scriptHardNegRate != null && scriptHardNegRate < minHardNegDisc)
-		) {
-			hardNegativeVerdict = Checkpoint3Verdict.Fail
-		} else if (hardNegativeSupportMissing) {
-			hardNegativeVerdict = Checkpoint3Verdict.InsufficientEvidence
-		} else {
-			hardNegativeVerdict = input.globalHardNegative.verdict
-		}
-
-		const reasons: string[] = []
-		let verdict: Checkpoint3Verdict = Checkpoint3Verdict.Pass
-
-		const downgrade = (next: Checkpoint3Verdict, reason: string): void => {
-			reasons.push(reason)
-
-			if (next === Checkpoint3Verdict.Fail) {
-				verdict = Checkpoint3Verdict.Fail
-			} else if (next === Checkpoint3Verdict.InsufficientEvidence && verdict !== Checkpoint3Verdict.Fail) {
-				verdict = Checkpoint3Verdict.InsufficientEvidence
-			}
-		}
-
-		if (cleanBoundVerdict !== Checkpoint3Verdict.Pass) {
-			downgrade(
-				cleanBoundVerdict,
-				cleanEntry != null
-					? `Clean bound ${cleanEntry.verdict} (n=${cleanEntry.independentClusterCount}, k=${cleanEntry.erroneousClusterCount}, ub95=${cleanEntry.upperBound95?.toFixed(5) ?? "n/a"}).`
-					: "No clean queries observed for script."
-			)
-		}
-
-		if (!fixPrecisionPassed) {
-			if (arm.fixCount === 0) {
-				downgrade(
-					Checkpoint3Verdict.InsufficientEvidence,
-					"Zero automatic FIX decisions emitted for script; cannot verify FIX precision."
-				)
-			} else {
-				downgrade(
-					Checkpoint3Verdict.Fail,
-					`Script FIX precision ${((arm.fixPrecision ?? 0) * 100).toFixed(2)}% (${arm.fixCorrectCount}/${arm.fixCount}) is below ${(minFixPrecision * 100).toFixed(1)}% floor.`
-				)
-			}
-		}
-
-		if (hardNegativeVerdict !== Checkpoint3Verdict.Pass) {
-			downgrade(
-				hardNegativeVerdict,
-				scriptHardNegRate != null && scriptHardNegRate < minHardNegDisc
-					? `Script hard-negative discrimination ${(scriptHardNegRate * 100).toFixed(2)}% (wrong fixes=${scriptHardNegWrongFixes}/${scriptHardNegQueries.length}) is below ${(minHardNegDisc * 100).toFixed(1)}%.`
-					: hardNegativeSupportMissing
-						? "No per-script hard-negative queries observed for script (hardNegativeQueryCount=0)."
-						: `Global hard-negative panel verdict is ${input.globalHardNegative.verdict}.`
-			)
-		}
-
-		if (!input.zeroOverheadVerified) {
-			downgrade(
-				input.exactPathQueriesChecked === 0 ? Checkpoint3Verdict.InsufficientEvidence : Checkpoint3Verdict.Fail,
-				"Exact-path zero-overhead check did not pass."
-			)
-		}
-
-		if (verdict === Checkpoint3Verdict.Pass) {
-			promotedScripts.push(script)
-		} else if (verdict === Checkpoint3Verdict.Fail) {
-			heldScripts.push(script)
-		} else {
-			insufficientEvidenceScripts.push(script)
-		}
-
-		perScriptPromotion.push({
-			script,
-			verdict,
-			cleanQueryCount: cleanEntry?.cleanQueryCount ?? 0,
-			independentCleanClusterCount: cleanEntry?.independentClusterCount ?? 0,
-			erroneousCleanClusterCount: cleanEntry?.erroneousClusterCount ?? 0,
-			cleanUpperBound95: cleanEntry?.upperBound95 ?? null,
-			cleanBoundVerdict,
-			fixCount: arm.fixCount,
-			fixCorrectCount: arm.fixCorrectCount,
-			fixPrecision: arm.fixPrecision,
-			fixPrecisionPassed,
-			confirmCount: arm.confirmCount,
-			acceptCount: arm.acceptCount,
-			abstainCount: arm.abstainCount,
-			hardNegativeQueryCount: scriptHardNegQueries.length,
-			hardNegativeWrongFixCount: scriptHardNegWrongFixes,
-			hardNegativeDiscriminationRate: scriptHardNegRate,
-			hardNegativeSupportMissing,
-			hardNegativeVerdict,
-			reasons,
-		})
-	}
-
-	return {
-		perScriptPromotion,
-		promotedScripts,
-		heldScripts,
-		insufficientEvidenceScripts,
-	}
 }
 
 /**
@@ -846,6 +735,7 @@ export function evaluateCheckpoint3(input: {
 	readonly quantization: Checkpoint3QuantizationReceipt | null
 	readonly runtimeBench: Checkpoint3RuntimeBenchReceipt
 	readonly artifactTuple: Checkpoint3Receipt["artifactTuple"]
+	readonly fpFixDiagnostics?: readonly Checkpoint3FPFixDiagnostic[]
 	readonly retrieverCacheDiagnostics?: ScopedRBQ1CacheDiagnostics | null
 	readonly corruptionHeadRoutingExecuted?: boolean
 	readonly minCleanClustersPerScript?: number
@@ -993,6 +883,7 @@ export function evaluateCheckpoint3(input: {
 			zeroOverheadVerified,
 		},
 		workBudgetSummary,
+		fpFixDiagnostics: (input.fpFixDiagnostics ?? []).slice(0, CHECKPOINT3_MAX_RECEIPT_FP_FIX_DIAGNOSTICS),
 		...(input.retrieverCacheDiagnostics !== undefined
 			? { retrieverCacheDiagnostics: input.retrieverCacheDiagnostics }
 			: {}),
@@ -1002,6 +893,7 @@ export function evaluateCheckpoint3(input: {
 			coldP95Ms: rb.coldLatenciesMs.length ? (percentile(rb.coldLatenciesMs, 95) ?? null) : null,
 			warmP50Ms: rb.warmLatenciesMs.length ? (median(rb.warmLatenciesMs) ?? null) : null,
 			warmP95Ms: rb.warmLatenciesMs.length ? (percentile(rb.warmLatenciesMs, 95) ?? null) : null,
+			latencySliceSize: rb.latencySliceSize ?? rb.coldLatenciesMs.length + rb.warmLatenciesMs.length,
 			bytesTransferred: rb.bytesTransferred,
 			requestsCount: rb.requestsCount,
 			fallbackFrequency: rb.totalQueries > 0 ? rb.fallbackInvocations / rb.totalQueries : 0,
