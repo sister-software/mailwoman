@@ -253,13 +253,7 @@ function ringNormalOutwardByte(xs: Int16Array, ys: Int16Array, isExterior: boole
 	return (isExterior ? twiceArea >= 0 : twiceArea < 0) ? 255 : 0
 }
 
-/**
- * Encodes a unit 3D normal vector into two unsigned bytes in `[0, 254]` via octahedral mapping.
- *
- * The `[0, 254]` range maps `0` directly to `127`, so flat upward `(0, 0, 1)`
- * and flat downward `(0, 0, -1)` normals round-trip without quantization drift.
- */
-export function encodeOctahedralNormal(nx: number, ny: number, nz: number): readonly [octX: number, octY: number] {
+function encodeOctahedralNormal(nx: number, ny: number, nz: number): readonly [octX: number, octY: number] {
 	const invL1 = 1 / Math.max(Math.abs(nx) + Math.abs(ny) + Math.abs(nz), 1e-6)
 	let ox = nx * invL1
 	let oy = ny * invL1
@@ -275,7 +269,7 @@ export function encodeOctahedralNormal(nx: number, ny: number, nz: number): read
 }
 
 /**
- * Decodes two octahedral bytes produced by {@link encodeOctahedralNormal} back into a unit 3D normal.
+ * Decodes two `[0, 254]` octahedral normal bytes back into a unit 3D normal.
  */
 export function decodeOctahedralNormal(octX: number, octY: number): readonly [number, number, number] {
 	const ex = clamp((octX - 127) / 127, -1, 1)

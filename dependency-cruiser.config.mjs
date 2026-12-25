@@ -126,10 +126,11 @@ const config = {
 				"EDGAR ingest along to reach three functions. Those three moved to the filer package root and the " +
 				"import now names them.",
 			severity: "error",
-			// A test ships in no tarball, and a test that builds its fixture through `sdk/` is test setup.
+			// A test ships in no tarball, and `tools/` holds CLI scripts rather than runtime code.
+			// `no-library-to-role-directory` already keeps `lib/` out of `tools/`.
 			from: {
 				path: "^packages/(?:react|tile-worker|api|fastify|mcp|earth|planetary|hf-demo)/",
-				pathNot: "[.]test[.]tsx?$",
+				pathNot: ["[.]test[.]tsx?$", "^packages/[^/]+/tools/"],
 			},
 			// A workspace's `sdk/` and `tools/` are source roots beside `lib/`.
 			// A tooling workspace keeps them under `lib/`, so the pattern matches both places.

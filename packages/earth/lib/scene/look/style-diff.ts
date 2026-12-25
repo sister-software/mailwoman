@@ -25,7 +25,7 @@ export interface StyleDiffTargetMap {
 
 /**
  * Paint and layout keys managed by live Earth runtime controllers
- * (`AdaptiveBackground`, `LandTextureReveal`, `LayerToggleControl`, and muted WebGL2 overlays)
+ * (`AdaptiveBackground`, `attachLandTextureReveal`, `LayerToggleControl`, and muted WebGL2 overlays)
  * that style diffs must leave untouched.
  */
 export const RUNTIME_OWNED_PAINT_KEYS: ReadonlySet<string> = new Set(["background-color", "raster-opacity"])

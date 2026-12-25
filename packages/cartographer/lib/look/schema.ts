@@ -185,10 +185,7 @@ export const lookConfigSchema: z.ZodType<LookConfig> = z.object({
 	transitions: transitionsLookSchema.optional(),
 })
 
-/**
- * Validates an unknown value against {@link lookConfigSchema}.
- */
-export function parseLookConfig(input: unknown): LookConfig {
+function parseLookConfig(input: unknown): LookConfig {
 	return lookConfigSchema.parse(input)
 }
 

@@ -11,7 +11,6 @@ import { expect, test } from "vitest"
 import {
 	decodeBuildingTile,
 	decodeOctahedralNormal,
-	encodeOctahedralNormal,
 	ROOF_STRIDE,
 	TILE_EXTENT,
 	TILE_ZOOM,
@@ -431,20 +430,39 @@ test("encodes consistent outward wall normal sign for opposite exterior windings
 })
 
 test("octahedral roof normals round-trip flat, soffit, and pitched slopes", () => {
-	const flat = encodeOctahedralNormal(0, 0, 1)
-	expect(flat).toEqual([127, 127])
-	expect(decodeOctahedralNormal(flat[0], flat[1])).toEqual([0, 0, 1])
+	const elevated = decodeBuildingTile(
+		tile(record({ height: 100, eave: 100, base: 30, rings: [square], triangles: [0, 1, 2] })),
+		6000
+	)
 
-	const soffit = encodeOctahedralNormal(0, 0, -1)
-	expect(decodeOctahedralNormal(soffit[0], soffit[1])[2]).toBeCloseTo(-1, 2)
+	const elevRoof = new DataView(elevated.roofVertices)
+	// First 4 vertices belong to the flat roof cap, and the next 4 belong to the elevated underside soffit cap.
+	expect([elevRoof.getUint8(11), elevRoof.getUint8(15)]).toEqual([127, 127])
+	expect(decodeOctahedralNormal(elevRoof.getUint8(11), elevRoof.getUint8(15))).toEqual([0, 0, 1])
 
-	const inv = 1 / Math.hypot(-0.4, 0.3, 0.86)
-	const pitched = encodeOctahedralNormal(-0.4 * inv, 0.3 * inv, 0.86 * inv)
-	const decoded = decodeOctahedralNormal(pitched[0], pitched[1])
-	// Eight-bit octahedral step size is 1/127 (~0.008), so decoded components stay within 0.015 (~0.8 deg).
-	expect(Math.abs(decoded[0] - -0.4 * inv)).toBeLessThan(0.015)
-	expect(Math.abs(decoded[1] - 0.3 * inv)).toBeLessThan(0.015)
-	expect(Math.abs(decoded[2] - 0.86 * inv)).toBeLessThan(0.015)
+	const soffitOff = 4 * ROOF_STRIDE
+	const soffitNormal = decodeOctahedralNormal(elevRoof.getUint8(soffitOff + 11), elevRoof.getUint8(soffitOff + 15))
+	expect(soffitNormal[2]).toBeCloseTo(-1, 2)
+
+	// Gable peak centered over `square` (vertices 0..3) at vertex index 4 with 50 dm (5 m) rise above eave.
+	const pitched = decodeBuildingTile(
+		tile(
+			record({
+				height: 150,
+				eave: 100,
+				rings: [square],
+				roof: [[150, 150, 150]],
+				triangles: [0, 1, 4],
+			})
+		),
+		6000
+	)
+
+	const pitchedRoof = new DataView(pitched.roofVertices)
+	const decoded = decodeOctahedralNormal(pitchedRoof.getUint8(11), pitchedRoof.getUint8(15))
+	expect(decoded[2]).toBeGreaterThan(0.1)
+	expect(decoded[2]).toBeLessThan(0.999)
+	expect(Math.hypot(decoded[0], decoded[1], decoded[2])).toBeCloseTo(1, 5)
 })
 
 test("custom materialTones override shifts decoded wall colors without mutating defaults", () => {

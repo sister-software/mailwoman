@@ -27,6 +27,7 @@ import {
 
 import { createENUFrame, type ENUFrame, enuToGLTF, lngLatToTileXY, tileUnitToENU } from "./scene-export/enu.ts"
 import { type GLBMaterialSpec, type GLBPrimitiveSpec, writeGLB } from "./scene-export/glb-writer.ts"
+import { gunzipIfNeeded } from "./scene-export/tileset-reader.ts"
 
 const DEFAULT_TILE_ORIGIN = "https://tiles.mailwoman.post/buildings"
 const DEFAULT_RADIUS_METERS = 180
@@ -95,16 +96,6 @@ function toPrimitive(acc: MeshAccumulator, materialIndex: number): GLBPrimitiveS
 			{ name: "_BAY_MASK", type: "SCALAR", values: new Float32Array(acc.bayMasks) },
 		],
 	}
-}
-
-async function gunzipIfNeeded(raw: Uint8Array): Promise<ArrayBuffer> {
-	if (raw.byteLength >= 2 && raw[0] === 0x1f && raw[1] === 0x8b) {
-		const stream = new Blob([raw.slice()]).stream().pipeThrough(new DecompressionStream("gzip"))
-
-		return new Response(stream).arrayBuffer()
-	}
-
-	return raw.slice().buffer
 }
 
 function buildSandboxPrimitives(
@@ -395,7 +386,8 @@ async function main(): Promise<void> {
 		rawBytes = new Uint8Array(await response.arrayBuffer())
 	}
 
-	const bytes = await gunzipIfNeeded(rawBytes)
+	const decompressed = await gunzipIfNeeded(rawBytes)
+	const bytes = decompressed.slice().buffer
 	const frame = createENUFrame({ latDeg: lat, lonDeg: lon })
 	const primitives = buildSandboxPrimitives(bytes, tileX, tileY, frame, radius)
 

@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { stringifyJSON } from "@mailwoman/core/values/json"
 import { describe, expect, it } from "vitest"
 
 import { LOOK_PRESETS, LookPresetName, SceneLookStore } from "#look"
-import { parseLookConfig, parseLookConfigJSON } from "#look/schema"
+import { parseLookConfigJSON } from "#look/schema"
 
 describe("LookConfig schema and SceneLookStore", () => {
 	it("validates every built-in preset and round-trips through JSON", () => {
@@ -21,19 +22,23 @@ describe("LookConfig schema and SceneLookStore", () => {
 		const base = LOOK_PRESETS[LookPresetName.GuideDay]
 
 		expect(() =>
-			parseLookConfig({
-				...base,
-				lighting: { ...base.lighting, keyColor: "not-a-hex" },
-			})
+			parseLookConfigJSON(
+				stringifyJSON({
+					...base,
+					lighting: { ...base.lighting, keyColor: "not-a-hex" },
+				})
+			)
 		).toThrow(/hex color/u)
 
 		expect(() =>
-			parseLookConfig({
-				...base,
-				transitions: {
-					zoom: { roadAsphaltCrossfade: [17, 15] },
-				},
-			})
+			parseLookConfigJSON(
+				stringifyJSON({
+					...base,
+					transitions: {
+						zoom: { roadAsphaltCrossfade: [17, 15] },
+					},
+				})
+			)
 		).toThrow(/less than or equal/u)
 	})
 })
