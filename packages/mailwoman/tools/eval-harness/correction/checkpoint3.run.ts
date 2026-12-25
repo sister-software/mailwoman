@@ -40,6 +40,7 @@ import {
 	classifyCheckpoint3FixKind,
 	evaluateCheckpoint3,
 	isCheckpoint3FixEligible,
+	isCheckpoint3HardNegative,
 	normalizeCheckpoint3Action,
 	type Checkpoint3HardNegativeQuery,
 	type Checkpoint3PairedQueryResult,
@@ -429,7 +430,7 @@ try {
 			},
 		})
 
-		if (item.expectAbstain || item.category === CorrectionCategory.AbsentFromRegister) {
+		if (isCheckpoint3HardNegative(item)) {
 			hardNegativeQueries.push({
 				queryID: item.caseID,
 				script: item.script,

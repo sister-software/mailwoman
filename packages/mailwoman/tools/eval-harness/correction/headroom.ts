@@ -31,7 +31,12 @@ import {
 	HUNDRED_M_THRESHOLD_M,
 	ONE_KM_THRESHOLD_M,
 } from "#tools/eval-harness/correction/headroom/types"
-import { AtlasSearchableStatus, type CorrectionEvalCase, FieldChangeKind } from "#tools/eval-harness/correction/schema"
+import {
+	AtlasSearchableStatus,
+	type CorrectionEvalCase,
+	FieldChangeKind,
+	parseWOFRecordKey,
+} from "#tools/eval-harness/correction/schema"
 
 interface OutcomeDecision {
 	outcome: HeadroomOutcome
@@ -57,7 +62,7 @@ function determineGroundTruthKind(item: CorrectionEvalCase, truth: HeadroomCaseT
 		return GroundTruthKind.ExpectAbstain
 	}
 
-	if (item.acceptableRecordIDs.length) {
+	if (item.acceptableRecordIDs.some((id) => parseWOFRecordKey(id) != null)) {
 		return GroundTruthKind.WOFRecord
 	}
 

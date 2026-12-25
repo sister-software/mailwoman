@@ -697,7 +697,7 @@ extend-glob = ["usps.ts", "afnor.ts"]
 extend-words = { RESIDENCIAL = "RESIDENCIAL", ACTIVITE = "ACTIVITE" }
 
 [type.standardization-fixtures]
-# Real Quebec street name (`boul. Marie-Victorin`), Texas fixture surname (`Dana De Winn`),
-# and deliberate typo fixture (`Sacremento` -> `Sacramento`) in standardization tests and comments.
+# Real Quebec street names (`boul. Marie-Victorin`, `boul. Industriel`), Texas fixture surname
+# (`Dana De Winn`), and deliberate typo fixture (`Sacremento` -> `Sacramento`) in standardization tests.
 extend-glob = ["canonical.test.ts", "matching.ts", "standardized.test.ts", "headroom.test.ts"]
-extend-words = { Victorin = "Victorin", victorin = "victorin", Sacremento = "Sacremento", SACREMENTO = "SACREMENTO", Winn = "Winn" }
+extend-words = { Victorin = "Victorin", victorin = "victorin", Industriel = "Industriel", Sacremento = "Sacremento", SACREMENTO = "SACREMENTO", Winn = "Winn" }

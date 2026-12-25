@@ -5,13 +5,21 @@
  * Strict field-projection validation for Stage 6A headroom and Checkpoint 3 grading.
  */
 
+import { foldLatinNonNFKD } from "@mailwoman/codex/names/script-folds"
 import { isOpenStreetMapSource } from "@mailwoman/core/geocode"
 import { foldKeyText } from "@mailwoman/corpus/utils/address-key"
 import { LicenseObligation } from "@mailwoman/license/obligations"
 import { postcodeAcceptedCountries } from "@mailwoman/postcode/postcode-format"
 import { addressPostcodeKey } from "@mailwoman/resolver-wof-sqlite/address/keys/postcode"
-import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
+import { canonicalStreetKey, canonicalStreetsEquivalent } from "@mailwoman/resolver-wof-sqlite/labels/street/canonical"
+import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street/locale"
+import {
+	normalizeLocalityForKey,
+	normalizeStreetForKeyLocale,
+	streetLocaleForSurface,
+} from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 
+import { stripCountryPostcodePrefix } from "#tools/eval-harness/correction/adjudicate/register/postcode"
 import type { HeadroomGeocodeObservation } from "#tools/eval-harness/correction/headroom/types"
 import {
 	CorrectionCategory,
@@ -48,7 +56,7 @@ export function firstComponentString(components: ExpectedComponents | null, key:
 }
 
 /**
- * Compares two postcodes after country-aware key normalization.
+ * Compares two postcodes after country-prefix stripping and key normalization.
  */
 export function postcodeMatches(
 	country: string,
@@ -59,10 +67,42 @@ export function postcodeMatches(
 		return false
 	}
 
-	const a = addressPostcodeKey(country, left) || foldKeyText(left).replaceAll(" ", "")
-	const b = addressPostcodeKey(country, right) || foldKeyText(right).replaceAll(" ", "")
+	const strippedLeft = stripCountryPostcodePrefix(country, left)
+	const strippedRight = stripCountryPostcodePrefix(country, right)
+	const a = addressPostcodeKey(country, strippedLeft) || foldKeyText(strippedLeft).replaceAll(" ", "")
+	const b = addressPostcodeKey(country, strippedRight) || foldKeyText(strippedRight).replaceAll(" ", "")
 
 	return Boolean(a && b && a === b)
+}
+
+function streetValuesEqual(country: string, left: string, right: string): boolean {
+	const baseLocale = streetLocaleForCountry(country)
+	const cleanLeft = foldLatinNonNFKD(left).trim()
+	const cleanRight = foldLatinNonNFKD(right).trim()
+	const leftLocale = streetLocaleForSurface(cleanLeft, baseLocale)
+	const rightLocale = streetLocaleForSurface(cleanRight, baseLocale)
+	const leftKey = normalizeStreetForKeyLocale(cleanLeft, leftLocale)
+	const rightKey = normalizeStreetForKeyLocale(cleanRight, rightLocale)
+
+	if (leftKey && rightKey && leftKey === rightKey) {
+		return true
+	}
+
+	const leftCanon = canonicalStreetKey(cleanLeft, leftLocale)
+	const rightCanon = canonicalStreetKey(cleanRight, rightLocale)
+
+	if (canonicalStreetsEquivalent(leftCanon, rightCanon)) {
+		return true
+	}
+
+	if (!leftKey || !rightKey) {
+		const a = foldKeyText(left)
+		const b = foldKeyText(right)
+
+		return Boolean(a && b && a === b)
+	}
+
+	return false
 }
 
 /**
@@ -78,6 +118,10 @@ export function fieldValueEquals(
 
 	if (field === "postcode") {
 		return postcodeMatches(country, left, right)
+	}
+
+	if (field === "street") {
+		return streetValuesEqual(country, left, right)
 	}
 
 	if (field === "house_number") {

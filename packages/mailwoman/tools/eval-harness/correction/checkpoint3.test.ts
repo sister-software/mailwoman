@@ -18,6 +18,7 @@ import {
 	evaluateHardNegativePanel,
 	evaluatePerScriptPromotionVerdicts,
 	isCheckpoint3FixEligible,
+	isCheckpoint3HardNegative,
 	normalizeCheckpoint3Action,
 	type Checkpoint3HardNegativeQuery,
 	type Checkpoint3PairedQueryResult,
@@ -901,5 +902,92 @@ describe("correction/checkpoint3 confirmation evaluator", () => {
 		expect(checkpoint3ExitCode(Checkpoint3Verdict.Pass)).toBe(0)
 		expect(checkpoint3ExitCode(Checkpoint3Verdict.Fail)).toBe(1)
 		expect(checkpoint3ExitCode(Checkpoint3Verdict.InsufficientEvidence)).toBe(1)
+	})
+
+	it("includes CorrectionCategory.Ambiguous (omitted_thoroughfare_class) in Checkpoint 3 hard negatives", () => {
+		expect(
+			isCheckpoint3HardNegative({
+				expectAbstain: false,
+				category: CorrectionCategory.Ambiguous,
+			})
+		).toBe(true)
+
+		expect(
+			isCheckpoint3HardNegative({
+				expectAbstain: false,
+				category: CorrectionCategory.AbsentFromRegister,
+			})
+		).toBe(true)
+
+		expect(
+			isCheckpoint3HardNegative({
+				expectAbstain: true,
+				category: CorrectionCategory.MixedError,
+			})
+		).toBe(true)
+
+		expect(
+			isCheckpoint3HardNegative({
+				expectAbstain: false,
+				category: CorrectionCategory.MixedError,
+			})
+		).toBe(false)
+
+		expect(
+			isCheckpoint3HardNegative({
+				expectAbstain: false,
+				category: CorrectionCategory.Clean,
+			})
+		).toBe(false)
+
+		// An omitted_thoroughfare_class row (`category: "ambiguous"`) routed via isCheckpoint3HardNegative
+		// is scored in negativeQueryCount and penalized if it receives an automatic FIX.
+		const ambiguousCases = [
+			{
+				caseID: "omitted-thoroughfare:1",
+				script: "Latin",
+				expectAbstain: false,
+				category: CorrectionCategory.Ambiguous,
+				action: "CONFIRM" as const,
+				correct: true,
+			},
+			{
+				caseID: "omitted-thoroughfare:2",
+				script: "Latin",
+				expectAbstain: false,
+				category: CorrectionCategory.Ambiguous,
+				action: "FIX" as const,
+				correct: false,
+			},
+		]
+
+		const panel: Checkpoint3HardNegativeQuery[] = [
+			...ambiguousCases
+				.filter((item) => isCheckpoint3HardNegative(item))
+				.map((item) => ({
+					queryID: item.caseID,
+					script: item.script,
+					isHardNegative: true,
+					isFixEligible: false,
+					action: item.action,
+					correct: item.correct,
+				})),
+			{
+				queryID: "pos:1",
+				script: "Latin",
+				isHardNegative: false,
+				isFixEligible: true,
+				action: "FIX",
+				correct: true,
+			},
+		]
+
+		const summary = evaluateHardNegativePanel(panel)
+
+		expect(summary.negativeQueryCount).toBe(2)
+		expect(summary.negativeConfirmCount).toBe(1)
+		expect(summary.negativeWrongFixCount).toBe(1)
+		expect(summary.negativeDiscriminationRate).toBe(0.5)
+		expect(summary.verdict).toBe(Checkpoint3Verdict.Fail)
 	})
 })

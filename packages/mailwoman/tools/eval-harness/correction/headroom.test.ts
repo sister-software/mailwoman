@@ -5,6 +5,7 @@ import { LicenseObligation } from "@mailwoman/license/obligations"
 import { describe, expect, it } from "vitest"
 
 import { classifyHeadroomCase } from "#tools/eval-harness/correction/headroom"
+import { fieldValueEquals, postcodeMatches } from "#tools/eval-harness/correction/headroom/projection"
 import { summarizeHeadroomAudit, summarizeHeadroomSubset } from "#tools/eval-harness/correction/headroom/summary"
 import {
 	assertNotConfirmSplitPath,
@@ -978,5 +979,219 @@ describe("correction/headroom", () => {
 		)
 
 		expect(wrongCityAddressPoint.outcome).toBe(HeadroomOutcome.WrongScope)
+	})
+
+	it("routes only WOF record IDs to GroundTruthKind.WOFRecord and falls through for address-register IDs", () => {
+		const wofCase = makeEvalCase({
+			caseID: "gt-wof:1",
+			input: "Redmond, WA",
+			country: "US",
+			acceptableRecordIDs: ["wof:101730409"],
+			atlas_searchable: AtlasSearchableStatus.Searchable,
+		})
+
+		const wofRes = classifyHeadroomCase(
+			wofCase,
+			makeObs({
+				hierarchy: [
+					{ tag: "locality", value: "Redmond", name: "Redmond", placeID: "wof:101730409", in_winner_lineage: true },
+				],
+				candidates: [
+					{
+						name: "Redmond",
+						tag: "locality",
+						placetype: "locality",
+						lat: 47.674,
+						lon: -122.1215,
+						countryCode: "US",
+						placeID: "wof:101730409",
+					},
+				],
+			}),
+			makeTruth({
+				wofRecord: {
+					wofID: 101_730_409,
+					present: true,
+					country: "US",
+					placetype: "locality",
+					name: "Redmond",
+					lat: 47.674,
+					lon: -122.1215,
+				},
+			})
+		)
+
+		expect(wofRes.groundTruthKind).toBe(GroundTruthKind.WOFRecord)
+		expect(wofRes.outcome).toBe(HeadroomOutcome.Pass)
+
+		const registerCases = [
+			{
+				caseID: "gt-ban:1",
+				country: "FR",
+				input: "10 Rue de Rivoli, 75001 Paris",
+				acceptableRecordIDs: ["ban:fr:75101_8238_00010"],
+				expectedComponents: { house_number: "10", street: "Rue de Rivoli", locality: "Paris", postcode: "75001" },
+				obs: makeObs({
+					countryCode: "FR",
+					resolution_tier: "address_point",
+					house_number: "10",
+					street: "Rue de Rivoli",
+					locality: "Paris",
+					postcode: "75001",
+					hierarchy: [
+						{ tag: "locality", value: "Paris", name: "Paris", placeID: "wof:101751119", in_winner_lineage: true },
+					],
+					standardized: {
+						action: "ACCEPT",
+						basis: "address_point",
+						formatted: "10 RUE DE RIVOLI\n75001 PARIS",
+						single_line: "10 RUE DE RIVOLI 75001 PARIS",
+						components: { house_number: "10", street: "RUE DE RIVOLI", locality: "PARIS", postcode: "75001" },
+						corrections: [],
+						record_source: { source: "ban", license: "etalab-2.0", obligations: [] },
+					},
+				}),
+			},
+			{
+				caseID: "gt-nad:1",
+				country: "US",
+				input: "123 Twin Knolls Rd, Redmond, WA 98052",
+				acceptableRecordIDs: ["usgov-nad:wa:12345"],
+				expectedComponents: {
+					house_number: "123",
+					street: "Twin Knolls Road",
+					locality: "Redmond",
+					postcode: "98052",
+				},
+				obs: makeObs({
+					countryCode: "US",
+					resolution_tier: "address_point",
+					house_number: "123",
+					street: "TWIN KNOLLS RD",
+					locality: "Redmond",
+					postcode: "98052",
+					standardized: {
+						action: "ACCEPT",
+						basis: "address_point",
+						formatted: "123 TWIN KNOLLS RD\nREDMOND WA  98052",
+						single_line: "123 TWIN KNOLLS RD REDMOND WA  98052",
+						components: { house_number: "123", street: "TWIN KNOLLS RD", locality: "REDMOND", postcode: "98052" },
+						corrections: [],
+						record_source: { source: "usgov-nad", license: "CC0-1.0", obligations: [] },
+					},
+				}),
+			},
+			{
+				caseID: "gt-nl:1",
+				country: "NL",
+				input: "Damrak 1, 1012 LG Amsterdam",
+				acceptableRecordIDs: ["addresses:nl:0363200000000001"],
+				expectedComponents: { house_number: "1", street: "Damrak", locality: "Amsterdam", postcode: "1012 LG" },
+				obs: makeObs({
+					countryCode: "NL",
+					resolution_tier: "address_point",
+					house_number: "1",
+					street: "Damrak",
+					locality: "Amsterdam",
+					postcode: "1012 LG",
+					hierarchy: [
+						{
+							tag: "locality",
+							value: "Amsterdam",
+							name: "Amsterdam",
+							placeID: "wof:101751929",
+							in_winner_lineage: true,
+						},
+					],
+					standardized: {
+						action: "ACCEPT",
+						basis: "address_point",
+						formatted: "Damrak 1\n1012 LG AMSTERDAM",
+						single_line: "Damrak 1 1012 LG AMSTERDAM",
+						components: { house_number: "1", street: "Damrak", locality: "AMSTERDAM", postcode: "1012 LG" },
+						corrections: [],
+						record_source: { source: "bag", license: "CC0-1.0", obligations: [] },
+					},
+				}),
+			},
+		]
+
+		for (const fixture of registerCases) {
+			const res = classifyHeadroomCase(
+				makeEvalCase({
+					caseID: fixture.caseID,
+					country: fixture.country,
+					input: fixture.input,
+					acceptableRecordIDs: fixture.acceptableRecordIDs,
+					expectedComponents: fixture.expectedComponents,
+				}),
+				fixture.obs,
+				makeTruth({ allowedAddressLayerInstalled: true })
+			)
+
+			expect(res.groundTruthKind).toBe(GroundTruthKind.AddressLayerStreet)
+			expect(res.outcome).toBe(HeadroomOutcome.Pass)
+		}
+
+		// When no address layer is installed, an address-register ID falls through to ComponentsScope.
+		const scopeFallback = classifyHeadroomCase(
+			makeEvalCase({
+				caseID: "gt-nl-no-layer",
+				country: "NL",
+				input: "Damrak 1, 1012 LG Amsterdam",
+				acceptableRecordIDs: ["addresses:nl:0363200000000001"],
+				expectedComponents: { house_number: "1", street: "Damrak", locality: "Amsterdam", postcode: "1012 LG" },
+			}),
+			makeObs({
+				countryCode: "NL",
+				locality: "Amsterdam",
+				postcode: "1012 LG",
+				hierarchy: [
+					{ tag: "locality", value: "Amsterdam", name: "Amsterdam", placeID: "wof:101751929", in_winner_lineage: true },
+				],
+				standardized: {
+					action: "ACCEPT",
+					basis: "admin",
+					formatted: "1012 LG AMSTERDAM",
+					single_line: "1012 LG AMSTERDAM",
+					components: { house_number: "1", street: "Damrak", locality: "AMSTERDAM", postcode: "1012 LG" },
+					corrections: [],
+					record_source: { source: "whosonfirst", license: "CC0-1.0", obligations: [] },
+				},
+			}),
+			makeTruth({ allowedAddressLayerInstalled: false })
+		)
+
+		expect(scopeFallback.groundTruthKind).toBe(GroundTruthKind.ComponentsScope)
+		expect(scopeFallback.outcome).toBe(HeadroomOutcome.Pass)
+	})
+
+	it("compares street values using canonical street equivalence while rejecting spelling, directional, numeric, and omitted-type mismatches", () => {
+		// Equivalent USPS and country-locale thoroughfare abbreviations.
+		expect(fieldValueEquals("US", "street", "TWIN KNOLLS RD", "Twin Knolls Road")).toBe(true)
+		expect(fieldValueEquals("US", "street", "N BROAD ST", "NORTH BROAD Street")).toBe(true)
+		expect(fieldValueEquals("CA", "street", "boul. Industriel", "Boulevard Industriel")).toBe(true)
+		expect(fieldValueEquals("FR", "street", "BOUL. Industriel", "Boulevard Industriel")).toBe(true)
+		expect(fieldValueEquals("BR", "street", "AVENIDA JOAO GUALBERTO", "AV. JOAO GUALBERTO")).toBe(true)
+		expect(fieldValueEquals("US", "street", "BLENHEIM FARM LN", "Blenheim Farm Lane")).toBe(true)
+		expect(fieldValueEquals("US", "street", "DARBY BROOKE CT", "Darby Brooke Court")).toBe(true)
+		expect(fieldValueEquals("US", "street", "PENNSYLVANIA AVE", "Pennsylvania Avenue")).toBe(true)
+
+		// Reject opposite directional, omitted thoroughfare class, spelling error, and number mismatch.
+		expect(fieldValueEquals("US", "street", "S BROAD ST", "N BROAD ST")).toBe(false)
+		expect(fieldValueEquals("US", "street", "TWIN KNOLLS", "TWIN KNOLLS RD")).toBe(false)
+		expect(fieldValueEquals("US", "street", "TWINS KNOLLS RD", "TWIN KNOLLS RD")).toBe(false)
+		expect(fieldValueEquals("US", "street", "N 5TH ST", "N 6TH ST")).toBe(false)
+		expect(fieldValueEquals("US", "street", "BROAD ST", "N BROAD ST")).toBe(false)
+	})
+
+	it("normalizes UPU and ISO country postcode prefixes in postcodeMatches while rejecting wrong postcodes", () => {
+		expect(postcodeMatches("LU", "1882", "L-1882")).toBe(true)
+		expect(postcodeMatches("FI", "65100", "FI-FI-65100")).toBe(true)
+		expect(postcodeMatches("LI", "9490", "FL-9490")).toBe(true)
+		expect(postcodeMatches("LV", "3007", "LV-3007")).toBe(true)
+
+		expect(postcodeMatches("US", "05826", "05827")).toBe(false)
+		expect(postcodeMatches("GB", "00000", "EH1 1AA")).toBe(false)
 	})
 })
