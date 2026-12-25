@@ -8,6 +8,7 @@ import type { LearnedRoutingTelemetry } from "#geocode/correction/learned-routin
 import {
 	buildCleanClusterIDByCaseID,
 	CHECKPOINT3_MAX_CLEAN_ERROR_UPPER_BOUND,
+	CHECKPOINT3_MAX_RECEIPT_FP_FIX_DIAGNOSTICS,
 	CHECKPOINT3_MIN_CLEAN_CLUSTERS,
 	checkpoint3ExitCode,
 	Checkpoint3Verdict,
@@ -20,9 +21,16 @@ import {
 	isCheckpoint3FixEligible,
 	isCheckpoint3HardNegative,
 	normalizeCheckpoint3Action,
+	type Checkpoint3FPFixDiagnostic,
 	type Checkpoint3HardNegativeQuery,
 	type Checkpoint3PairedQueryResult,
 } from "#tools/eval-harness/correction/checkpoint3"
+import {
+	aggregateCheckpoint3RowOutputs,
+	selectCheckpoint3LatencySlice,
+	type Checkpoint3RowOutput,
+} from "#tools/eval-harness/correction/checkpoint3/row"
+import { HeadroomOutcome } from "#tools/eval-harness/correction/headroom/types"
 import {
 	AtlasSearchableStatus,
 	CorrectionCategory,
@@ -989,5 +997,192 @@ describe("correction/checkpoint3 confirmation evaluator", () => {
 		expect(summary.negativeWrongFixCount).toBe(1)
 		expect(summary.negativeDiscriminationRate).toBe(0.5)
 		expect(summary.verdict).toBe(Checkpoint3Verdict.Fail)
+	})
+
+	it("samples latency slices deterministically across the input array", () => {
+		const rows = Array.from({ length: 20 }, (_, i) => i)
+
+		expect(selectCheckpoint3LatencySlice(rows, 0)).toEqual([])
+		expect(selectCheckpoint3LatencySlice([], 5)).toEqual([])
+		expect(selectCheckpoint3LatencySlice(rows, 25)).toEqual(rows)
+		expect(selectCheckpoint3LatencySlice(rows, 5)).toEqual([0, 4, 8, 12, 16])
+		expect(selectCheckpoint3LatencySlice(rows, 5)).toEqual(selectCheckpoint3LatencySlice(rows, 5))
+	})
+
+	it("aggregates worker row outputs identically regardless of completion order and caps receipt fpFixDiagnostics at 500", () => {
+		const makeDiagnostic = (idx: number, isVeto: boolean): Checkpoint3FPFixDiagnostic => ({
+			caseID: `diag:${idx}`,
+			country: "US",
+			script: "Latin",
+			category: isVeto ? CorrectionCategory.AbsentFromRegister : CorrectionCategory.MixedError,
+			source: "messy-streets",
+			input: `${idx} Main St, Springfield`,
+			fixKind: isVeto ? null : "semantic",
+			resolutionTier: "locality",
+			detAction: "ABSTAIN",
+			learnedAction: isVeto ? "ABSTAIN" : "FIX",
+			detOutcome: HeadroomOutcome.Abstention,
+			learnedOutcome: isVeto ? HeadroomOutcome.Pass : HeadroomOutcome.RankingError,
+			detReason: "abstained",
+			learnedReason: isVeto ? "vetoed" : "wrong_candidate",
+			corrections: isVeto
+				? []
+				: [{ field: "locality", from: "Redmund", to: "Redmond", reason: "ranker_pick", kind: "semantic" }],
+			expectedComponents: { locality: "Redmond" },
+			acceptableFieldChanges: [
+				{ field: "locality", from: "Redmund", to: "Redmond", kind: FieldChangeKind.LocalityRepair },
+			],
+			rankerVetoReason: isVeto ? "low_distinguishability_margin" : null,
+			cleanSemanticFix: false,
+		})
+
+		const rowOutputs: Checkpoint3RowOutput[] = Array.from({ length: 505 }, (_, idx) => {
+			const isVeto = idx % 100 === 0
+			const isFPFix = !isVeto
+			const diagnostic = makeDiagnostic(idx, isVeto)
+
+			return {
+				rowIndex: idx,
+				pairedResult: {
+					caseID: diagnostic.caseID,
+					entityGroupID: `group:${idx}`,
+					script: "Latin",
+					category: diagnostic.category,
+					needsCorrection: !isVeto,
+					isFixEligible: !isVeto,
+					deterministic: {
+						action: "ABSTAIN",
+						correct: false,
+						cleanErroneousSemanticFix: false,
+						fixKind: null,
+						latencyMs: 2,
+					},
+					learned: {
+						action: diagnostic.learnedAction,
+						correct: isVeto,
+						cleanErroneousSemanticFix: false,
+						fixKind: diagnostic.fixKind,
+						invokedFallback: true,
+						latencyMs: 3,
+						rankerVetoed: isVeto,
+						vetoReason: diagnostic.rankerVetoReason,
+						hardInvariantBlocks: 0,
+					},
+				},
+				hardNegativeQuery: {
+					queryID: diagnostic.caseID,
+					script: "Latin",
+					isHardNegative: isVeto,
+					isFixEligible: !isVeto,
+					action: diagnostic.learnedAction,
+					correct: isVeto,
+				},
+				isDeterministicExact: false,
+				exactPathTelemetryDelta: null,
+				invokedFallback: true,
+				isLearnedFPFix: isFPFix,
+				diagnostic,
+			}
+		})
+
+		const sequential = aggregateCheckpoint3RowOutputs(rowOutputs)
+		const scrambled = aggregateCheckpoint3RowOutputs([...rowOutputs].toReversed())
+
+		expect(scrambled).toEqual(sequential)
+		expect(sequential.allDiagnosticRows).toHaveLength(505)
+		expect(sequential.fpFixDiagnostics).toHaveLength(499)
+
+		const extraFPOutputs: Checkpoint3RowOutput[] = [
+			...rowOutputs,
+			...Array.from({ length: 10 }, (_, offset) => {
+				const idx = 505 + offset
+				const diagnostic = makeDiagnostic(idx, false)
+
+				return {
+					rowIndex: idx,
+					pairedResult: {
+						caseID: diagnostic.caseID,
+						entityGroupID: `group:${idx}`,
+						script: "Latin",
+						category: CorrectionCategory.MixedError,
+						needsCorrection: true,
+						isFixEligible: true,
+						deterministic: {
+							action: "ABSTAIN" as const,
+							correct: false,
+							cleanErroneousSemanticFix: false,
+							fixKind: null,
+							latencyMs: 2,
+						},
+						learned: {
+							action: "FIX" as const,
+							correct: false,
+							cleanErroneousSemanticFix: false,
+							fixKind: "semantic" as const,
+							invokedFallback: true,
+							latencyMs: 3,
+							rankerVetoed: false,
+							vetoReason: null,
+							hardInvariantBlocks: 0,
+						},
+					},
+					hardNegativeQuery: {
+						queryID: diagnostic.caseID,
+						script: "Latin",
+						isHardNegative: false,
+						isFixEligible: true,
+						action: "FIX" as const,
+						correct: false,
+					},
+					isDeterministicExact: false,
+					exactPathTelemetryDelta: null,
+					invokedFallback: true,
+					isLearnedFPFix: true,
+					diagnostic,
+				}
+			}),
+		]
+
+		const aggForward = aggregateCheckpoint3RowOutputs(extraFPOutputs)
+		const aggReversed = aggregateCheckpoint3RowOutputs([...extraFPOutputs].toReversed())
+
+		expect(aggReversed).toEqual(aggForward)
+		expect(aggForward.fpFixDiagnostics).toHaveLength(509)
+		expect(aggForward.allDiagnosticRows).toHaveLength(515)
+
+		const buildReceipt = (agg: typeof aggForward) =>
+			evaluateCheckpoint3({
+				pairedResults: agg.pairedResults,
+				hardNegativeQueries: agg.hardNegativeQueries,
+				exactPathQueriesChecked: agg.exactPathQueriesChecked,
+				exactPathTelemetry: agg.exactPathTelemetry,
+				quantization: null,
+				fpFixDiagnostics: agg.fpFixDiagnostics,
+				runtimeBench: {
+					coldLatenciesMs: [5],
+					warmLatenciesMs: [3, 4],
+					latencySliceSize: 3,
+					bytesTransferred: 0,
+					requestsCount: 0,
+					fallbackInvocations: agg.fallbackInvocations,
+					totalQueries: agg.pairedResults.length,
+					peakResidentRSSBytes: 40 * 1024 * 1024,
+				},
+				artifactTuple: {
+					parserVersion: "v13.1.0",
+					corruptionHeadVersion: null,
+					retrieverVersion: null,
+					rabitqIndexSnapshot: null,
+					rankerArtifactSHA256: "b".repeat(64),
+					routingPolicyVersion: "stage6b-opt-in-v2",
+				},
+			})
+
+		const receiptForward = buildReceipt(aggForward)
+		const receiptReversed = buildReceipt(aggReversed)
+
+		expect(receiptReversed).toEqual(receiptForward)
+		expect(receiptForward.fpFixDiagnostics).toHaveLength(CHECKPOINT3_MAX_RECEIPT_FP_FIX_DIAGNOSTICS)
+		expect(receiptForward.runtime.latencySliceSize).toBe(3)
 	})
 })

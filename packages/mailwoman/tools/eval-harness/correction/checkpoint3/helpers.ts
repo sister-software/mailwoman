@@ -8,9 +8,14 @@
 import type { LearnedRoutingTelemetry } from "#geocode/correction/learned-routing"
 import type {
 	Checkpoint3ArmSummary,
+	Checkpoint3HardNegativeQuery,
+	Checkpoint3HardNegativeSummary,
 	Checkpoint3PairedQueryResult,
 	Checkpoint3RankerVetoSummary,
+	Checkpoint3Verdict,
 	Checkpoint3WorkBudgetSummary,
+	PerScriptCleanErrorBound,
+	PerScriptPromotionVerdict,
 } from "#tools/eval-harness/correction/checkpoint3"
 import { buildEntityClusters } from "#tools/eval-harness/correction/grouping"
 import {
@@ -353,5 +358,193 @@ export function summarizeCheckpoint3RankerVetoes(
 		hardInvariantBlocks,
 		byReason,
 		byScript,
+	}
+}
+
+/**
+ * Computes independent per-script promotion verdicts alongside global safety checks.
+ */
+export function computePerScriptPromotionVerdicts(
+	input: {
+		readonly pairedResults: readonly Checkpoint3PairedQueryResult[]
+		readonly cleanErrorByScript: readonly PerScriptCleanErrorBound[]
+		readonly hardNegativeQueries: readonly Checkpoint3HardNegativeQuery[]
+		readonly globalHardNegative: Checkpoint3HardNegativeSummary
+		readonly exactPathQueriesChecked: number
+		readonly zeroOverheadVerified: boolean
+		readonly minFixPrecision?: number
+		readonly minHardNegativeDiscrimination?: number
+	},
+	defaults: {
+		readonly defaultMinFixPrecision: number
+		readonly defaultMinHardNegativeDiscrimination: number
+	}
+): {
+	readonly perScriptPromotion: readonly PerScriptPromotionVerdict[]
+	readonly promotedScripts: readonly string[]
+	readonly heldScripts: readonly string[]
+	readonly insufficientEvidenceScripts: readonly string[]
+} {
+	const minFixPrecision = input.minFixPrecision ?? defaults.defaultMinFixPrecision
+	const minHardNegDisc = input.minHardNegativeDiscrimination ?? defaults.defaultMinHardNegativeDiscrimination
+
+	const cleanByScript = new Map(input.cleanErrorByScript.map((entry) => [entry.script, entry] as const))
+	const rowsByScript = new Map<string, Checkpoint3PairedQueryResult[]>()
+
+	for (const row of input.pairedResults) {
+		const list = rowsByScript.get(row.script)
+
+		if (list != null) {
+			list.push(row)
+		} else {
+			rowsByScript.set(row.script, [row])
+		}
+	}
+
+	const hardNegByScript = new Map<string, Checkpoint3HardNegativeQuery[]>()
+
+	for (const query of input.hardNegativeQueries) {
+		if (!query.script) continue
+
+		const list = hardNegByScript.get(query.script)
+
+		if (list != null) {
+			list.push(query)
+		} else {
+			hardNegByScript.set(query.script, [query])
+		}
+	}
+
+	const allScripts = [...new Set([...rowsByScript.keys(), ...cleanByScript.keys()])].toSorted((left, right) => {
+		const leftClusters = cleanByScript.get(left)?.independentClusterCount ?? 0
+		const rightClusters = cleanByScript.get(right)?.independentClusterCount ?? 0
+
+		return rightClusters - leftClusters || left.localeCompare(right)
+	})
+
+	const perScriptPromotion: PerScriptPromotionVerdict[] = []
+	const promotedScripts: string[] = []
+	const heldScripts: string[] = []
+	const insufficientEvidenceScripts: string[] = []
+
+	for (const script of allScripts) {
+		const rows = rowsByScript.get(script) ?? []
+		const cleanEntry = cleanByScript.get(script) ?? null
+		const arm = summarizeCheckpoint3ArmRows(rows, "learned")
+		const cleanBoundVerdict: Checkpoint3Verdict = cleanEntry?.verdict ?? "insufficient_evidence"
+		const fixPrecisionPassed = arm.fixCount > 0 && arm.fixPrecision != null && arm.fixPrecision >= minFixPrecision
+
+		const scriptHardNegQueries = (hardNegByScript.get(script) ?? []).filter((q) => q.isHardNegative)
+		const scriptHardNegWrongFixes = scriptHardNegQueries.filter((q) => q.action === "FIX").length
+		const hardNegativeSupportMissing = scriptHardNegQueries.length === 0
+
+		const scriptHardNegRate = scriptHardNegQueries.length
+			? 1 - scriptHardNegWrongFixes / scriptHardNegQueries.length
+			: null
+
+		let hardNegativeVerdict: Checkpoint3Verdict
+
+		if (
+			input.globalHardNegative.verdict === "fail" ||
+			(scriptHardNegRate != null && scriptHardNegRate < minHardNegDisc)
+		) {
+			hardNegativeVerdict = "fail"
+		} else if (hardNegativeSupportMissing) {
+			hardNegativeVerdict = "insufficient_evidence"
+		} else {
+			hardNegativeVerdict = input.globalHardNegative.verdict
+		}
+
+		const reasons: string[] = []
+		let verdict: Checkpoint3Verdict = "pass"
+
+		const downgrade = (next: Checkpoint3Verdict, reason: string): void => {
+			reasons.push(reason)
+
+			if (next === "fail") {
+				verdict = "fail"
+			} else if (next === "insufficient_evidence" && verdict !== "fail") {
+				verdict = "insufficient_evidence"
+			}
+		}
+
+		if (cleanBoundVerdict !== "pass") {
+			downgrade(
+				cleanBoundVerdict,
+				cleanEntry != null
+					? `Clean bound ${cleanEntry.verdict} (n=${cleanEntry.independentClusterCount}, k=${cleanEntry.erroneousClusterCount}, ub95=${cleanEntry.upperBound95?.toFixed(5) ?? "n/a"}).`
+					: "No clean queries observed for script."
+			)
+		}
+
+		if (!fixPrecisionPassed) {
+			if (arm.fixCount === 0) {
+				downgrade(
+					"insufficient_evidence",
+					"Zero automatic FIX decisions emitted for script; cannot verify FIX precision."
+				)
+			} else {
+				downgrade(
+					"fail",
+					`Script FIX precision ${((arm.fixPrecision ?? 0) * 100).toFixed(2)}% (${arm.fixCorrectCount}/${arm.fixCount}) is below ${(minFixPrecision * 100).toFixed(1)}% floor.`
+				)
+			}
+		}
+
+		if (hardNegativeVerdict !== "pass") {
+			downgrade(
+				hardNegativeVerdict,
+				scriptHardNegRate != null && scriptHardNegRate < minHardNegDisc
+					? `Script hard-negative discrimination ${(scriptHardNegRate * 100).toFixed(2)}% (wrong fixes=${scriptHardNegWrongFixes}/${scriptHardNegQueries.length}) is below ${(minHardNegDisc * 100).toFixed(1)}%.`
+					: hardNegativeSupportMissing
+						? "No per-script hard-negative queries observed for script (hardNegativeQueryCount=0)."
+						: `Global hard-negative panel verdict is ${input.globalHardNegative.verdict}.`
+			)
+		}
+
+		if (!input.zeroOverheadVerified) {
+			downgrade(
+				input.exactPathQueriesChecked === 0 ? "insufficient_evidence" : "fail",
+				"Exact-path zero-overhead check did not pass."
+			)
+		}
+
+		if (verdict === "pass") {
+			promotedScripts.push(script)
+		} else if (verdict === "fail") {
+			heldScripts.push(script)
+		} else {
+			insufficientEvidenceScripts.push(script)
+		}
+
+		perScriptPromotion.push({
+			script,
+			verdict,
+			cleanQueryCount: cleanEntry?.cleanQueryCount ?? 0,
+			independentCleanClusterCount: cleanEntry?.independentClusterCount ?? 0,
+			erroneousCleanClusterCount: cleanEntry?.erroneousClusterCount ?? 0,
+			cleanUpperBound95: cleanEntry?.upperBound95 ?? null,
+			cleanBoundVerdict,
+			fixCount: arm.fixCount,
+			fixCorrectCount: arm.fixCorrectCount,
+			fixPrecision: arm.fixPrecision,
+			fixPrecisionPassed,
+			confirmCount: arm.confirmCount,
+			acceptCount: arm.acceptCount,
+			abstainCount: arm.abstainCount,
+			hardNegativeQueryCount: scriptHardNegQueries.length,
+			hardNegativeWrongFixCount: scriptHardNegWrongFixes,
+			hardNegativeDiscriminationRate: scriptHardNegRate,
+			hardNegativeSupportMissing,
+			hardNegativeVerdict,
+			reasons,
+		})
+	}
+
+	return {
+		perScriptPromotion,
+		promotedScripts,
+		heldScripts,
+		insufficientEvidenceScripts,
 	}
 }

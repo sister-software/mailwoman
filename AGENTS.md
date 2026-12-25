@@ -151,6 +151,12 @@ command declares its options in the `CommandSpec` its module exports
 (`packages/mailwoman/cli/native/spec.ts`). The `restrictProcessGlobals` lint rule
 refuses a scan of `process.argv`.
 
+Any `tools/*.run.ts` script that geocodes, parses, or scans more than 1,000 rows uses
+`parallelMapWorkers` from `spliterator` with `@mailwoman/core/scripting/workers` and bounded per-worker
+caches, following `packages/mailwoman/tools/eval-harness/correction/headroom.run.ts`. An evaluation
+harness that records single-process latency or peak RSS runs that measurement on a bounded
+single-process sample instead of serializing full-dataset grading on one core.
+
 Test for the presence of what the code needs, such as `typeof id === "number"` or `x != null`,
 rather than `!== undefined`, which encodes how a value happens to be absent and fails silently when
 `null` enters the channel. Apply the rule to the code being touched rather than as a sweep over

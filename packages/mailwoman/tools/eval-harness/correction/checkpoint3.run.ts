@@ -6,6 +6,8 @@
  *
  * Refuses `confirm.jsonl` unless `--allow-confirm` is passed explicitly.
  * Wires `--span-embed-model`, `--rbq1-dir` / `--rabitq-dir` / `--rbq1`, and `--top-k`,
+ * evaluates rows through `parallelMapWorkers` (or sequentially when `--workers 1`),
+ * records single-process latency and RSS on a bounded stride sample (`--latency-slice`),
  * deduplicates clean clusters via `buildEntityClusters`, classifies exact-path rows
  * independently on the deterministic arm before learned routing, records git commit
  * and artifact SHA-256 digests, and exits non-zero on `fail` or `insufficient_evidence`.
@@ -15,53 +17,61 @@ import { sha256File } from "@mailwoman/core/crypto/hash"
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
+import {
+	movePath,
+	removePathIfPresent,
+	stagingSiblingPath,
+	writeLocalJSONFileAtomically,
+	writeLocalJSONLFile,
+} from "@mailwoman/core/fs/writers"
 import { repoRootPath } from "@mailwoman/core/paths"
 import { gitHead } from "@mailwoman/core/repo/git"
 import { integerArgument, parseArguments } from "@mailwoman/core/scripting/arguments"
+import { availableParallelism } from "@mailwoman/core/utils/system"
 import { prettyJSON } from "@mailwoman/core/values/json"
+import { readRaBitQHeader } from "@mailwoman/neural/rabitq/format"
 import { validateLearnedRankerArtifact } from "@mailwoman/resolver/ranking/learned-ranker"
 import { PathBuilder } from "path-ts"
-import { JSONSpliterator } from "spliterator"
+import { JSONSpliterator, parallelMapWorkers } from "spliterator"
 
-import {
-	createLearnedRoutingTelemetry,
-	isExactDeterministicMatch,
-	type LearnedRoutingTelemetry,
-	type LearnedSpanRetriever,
-} from "#geocode/correction/learned-routing"
-import type { ScopedRBQ1CacheDiagnostics } from "#geocode/correction/learned-routing/scoped-index"
-import { regionSubdivisionOfTree } from "#geocode/layers/regions"
+import type {
+	CountryRBQ1DirectoryManifest,
+	ScopedRBQ1CacheDiagnostics,
+} from "#geocode/correction/learned-routing/scoped-index"
 import { createGeocodeSessionOptions } from "#geocode/options"
 import { createGeocodeSession } from "#geocode/session"
 import {
 	buildCleanClusterIDByCaseID,
 	checkpoint3ExitCode,
-	classifyCheckpoint3FixKind,
 	evaluateCheckpoint3,
-	isCheckpoint3FixEligible,
-	isCheckpoint3HardNegative,
-	normalizeCheckpoint3Action,
-	type Checkpoint3HardNegativeQuery,
-	type Checkpoint3PairedQueryResult,
 } from "#tools/eval-harness/correction/checkpoint3"
+import {
+	aggregateCheckpoint3RowOutputs,
+	COLD_LATENCY_SAMPLE_COUNT,
+	DEFAULT_CHECKPOINT3_LATENCY_SLICE,
+	DEFAULT_CHECKPOINT3_WORKER_MAX_LOADED_COUNTRIES,
+	evaluateCheckpoint3Row,
+	openCheckpoint3SpanRetriever,
+	selectCheckpoint3LatencySlice,
+	type Checkpoint3RowEvalOptions,
+	type Checkpoint3RowOutput,
+	type Checkpoint3WorkItem,
+} from "#tools/eval-harness/correction/checkpoint3/row"
+import type { Checkpoint3WorkerData } from "#tools/eval-harness/correction/checkpoint3/worker"
 import { defaultCorrectionSplitDir } from "#tools/eval-harness/correction/freeze"
-import { classifyHeadroomCase } from "#tools/eval-harness/correction/headroom"
 import {
 	createAddressLayerReachabilityProber,
 	loadHeadroomTruthSidecars,
 } from "#tools/eval-harness/correction/headroom/sidecars"
-import {
-	assertNotConfirmSplitPath,
-	HeadroomOutcome,
-	observeGeocodeResult,
-} from "#tools/eval-harness/correction/headroom/types"
-import {
-	CorrectionCategory,
-	type CorrectionEvalCase,
-	CorrectionEvalCaseSchema,
-} from "#tools/eval-harness/correction/schema"
-import { openCountryRBQ1Directory, openSingleFileRBQ1Index } from "#tools/training/span-embed/rabitq-index/readers"
+import { assertNotConfirmSplitPath } from "#tools/eval-harness/correction/headroom/types"
+import { type CorrectionEvalCase, CorrectionEvalCaseSchema } from "#tools/eval-harness/correction/schema"
+
+const WORKER_URL = new URL(
+	import.meta.url.endsWith(".ts") ? "./checkpoint3/worker.ts" : "./checkpoint3/worker.js",
+	import.meta.url
+)
+
+const DEFAULT_CHECKPOINT3_WORKERS = Math.min(6, Math.max(1, availableParallelism() - 2))
 
 const { values } = parseArguments({
 	options: {
@@ -109,6 +119,20 @@ const { values } = parseArguments({
 		"max-loaded-countries": {
 			type: "string",
 			description: "Optional LRU country cache bound for ScopedRBQ1IndexMap",
+		},
+		workers: {
+			type: "string",
+			default: String(DEFAULT_CHECKPOINT3_WORKERS),
+			description: "Worker threads for parallel grading (1 runs sequentially in-process)",
+		},
+		"latency-slice": {
+			type: "string",
+			default: String(DEFAULT_CHECKPOINT3_LATENCY_SLICE),
+			description: "Single-process row count for latency and RSS timing (0 skips timing)",
+		},
+		"diagnostics-out": {
+			type: "string",
+			description: "Optional JSONL path writing every learned FIX false positive and vetoed row",
 		},
 		"parser-version": {
 			type: "string",
@@ -177,6 +201,18 @@ if (retrievalTopK <= 0) {
 	throw new Error(`--top-k must be a positive integer; got ${retrievalTopK}`)
 }
 
+const workers = integerArgument("workers", values.workers)
+
+if (workers <= 0) {
+	throw new Error(`--workers must be a positive integer; got ${workers}`)
+}
+
+const latencySlice = integerArgument("latency-slice", values["latency-slice"])
+
+if (latencySlice < 0) {
+	throw new Error(`--latency-slice must be a non-negative integer; got ${latencySlice}`)
+}
+
 if (rbq1Dir != null && rbq1File != null) {
 	throw new Error("Pass either --rbq1-dir (or --rabitq-dir) or --rbq1, not both")
 }
@@ -192,50 +228,35 @@ const maxLoadedCountries =
 
 const rankerArtifact = validateLearnedRankerArtifact(await readLocalJSONFile<unknown>(rankerPath))
 const [rankerArtifactSHA256, inputSplitSHA256] = await Promise.all([sha256File(rankerPath), sha256File(inputPath)])
-
 const gitCommitSHA = await gitHead(repoRootPath()).catch(() => null)
 
-let spanEmbedRetriever: LearnedSpanRetriever | null = null
-let releaseRetriever: (() => Promise<void>) | null = null
-let getRetrieverDiagnostics: (() => ScopedRBQ1CacheDiagnostics) | null = null
 let spanEmbedModelSHA256: string | null = null
 let rabitqIndexSnapshot: string | null = null
 let resolvedRetrieverVersion: string | null = values["retriever-version"] ?? rankerArtifact.provenance.retrieverVersion
 
 if (neuralSpanRetrieval) {
 	const modelPath = PathBuilder.from(values["span-embed-model"]!)
-	const [mwn1Bytes, modelSHA] = await Promise.all([readLocalBuffer(modelPath), sha256File(modelPath)])
 
-	spanEmbedModelSHA256 = modelSHA
+	spanEmbedModelSHA256 = await sha256File(modelPath)
 
 	if (rbq1Dir != null) {
-		const dirPath = PathBuilder.from(rbq1Dir)
+		const manifestPath = PathBuilder.from(rbq1Dir)("manifest.json")
 
-		rabitqIndexSnapshot = await sha256File(dirPath("manifest.json"))
+		const [snapshotSHA, manifest] = await Promise.all([
+			sha256File(manifestPath),
+			readLocalJSONFile<CountryRBQ1DirectoryManifest>(manifestPath),
+		])
 
-		const opened = await openCountryRBQ1Directory({
-			dirPath,
-			mwn1Bytes: new Uint8Array(mwn1Bytes),
-			...(maxLoadedCountries != null ? { maxLoadedCountries } : {}),
-		})
-
-		spanEmbedRetriever = opened.retriever
-		releaseRetriever = opened.release
-		getRetrieverDiagnostics = () => opened.retriever.diagnostics()
-		resolvedRetrieverVersion = values["retriever-version"] ?? opened.manifest.encoderVersion
+		rabitqIndexSnapshot = snapshotSHA
+		resolvedRetrieverVersion = values["retriever-version"] ?? manifest.encoderVersion
 	} else if (rbq1File != null) {
 		const filePath = PathBuilder.from(rbq1File)
 
-		rabitqIndexSnapshot = await sha256File(filePath)
+		const [snapshotSHA, fileBytes] = await Promise.all([sha256File(filePath), readLocalBuffer(filePath)])
+		const header = readRaBitQHeader(new Uint8Array(fileBytes))
 
-		const opened = await openSingleFileRBQ1Index({
-			filePath,
-			mwn1Bytes: new Uint8Array(mwn1Bytes),
-		})
-
-		spanEmbedRetriever = opened.retriever
-		releaseRetriever = opened.release
-		resolvedRetrieverVersion = values["retriever-version"] ?? opened.header.encoderVersion
+		rabitqIndexSnapshot = snapshotSHA
+		resolvedRetrieverVersion = values["retriever-version"] ?? header.encoderVersion
 	}
 }
 
@@ -250,282 +271,270 @@ const sidecars = await loadHeadroomTruthSidecars(cases, { dataRoot })
 // Compute connected-component clean cluster IDs matching AUDIT_RECEIPT.json `devIndependentCleanGroups`.
 const cleanClusterByCaseID = buildCleanClusterIDByCaseID(cases)
 
-/**
- * Number of initial queries recorded as cold-start latency samples before steady-state warm timing.
- */
-const COLD_LATENCY_SAMPLE_COUNT = 16
+const workItems: Checkpoint3WorkItem[] = cases.map((evalCase, rowIndex) => ({
+	rowIndex,
+	evalCase,
+	truth: sidecars.truthByCaseID.get(evalCase.caseID)!,
+	cleanClusterID: cleanClusterByCaseID.get(evalCase.caseID) ?? null,
+}))
 
-try {
-	await using session = await createGeocodeSession(
-		createGeocodeSessionOptions({
-			dataRoot,
-			includeStandardized: true,
-			resolverCache: true,
-			learnedRankerArtifact: rankerArtifact,
-			...(spanEmbedRetriever != null ? { spanEmbedRetriever, retrievalTopK } : {}),
-			onProgress: () => {},
-		})
+const rowEvalOptions: Checkpoint3RowEvalOptions = {
+	neuralSpanRetrieval,
+	retrievalTopK,
+	corruptionHeadRouting,
+}
+
+const rowOutputs: Checkpoint3RowOutput[] = []
+const coldLatenciesMs: number[] = []
+const warmLatenciesMs: number[] = []
+let latencySliceSize = 0
+let peakResidentRSSBytes = process.memoryUsage.rss()
+let retrieverCacheDiagnostics: ScopedRBQ1CacheDiagnostics | null = null
+
+if (workers === 1) {
+	const openedRetriever = neuralSpanRetrieval
+		? await openCheckpoint3SpanRetriever({
+				spanEmbedModelPath: values["span-embed-model"]!,
+				rbq1Dir,
+				rbq1File,
+				...(maxLoadedCountries != null ? { maxLoadedCountries } : {}),
+			})
+		: null
+
+	try {
+		await using session = await createGeocodeSession(
+			createGeocodeSessionOptions({
+				dataRoot,
+				includeStandardized: true,
+				resolverCache: true,
+				learnedRankerArtifact: rankerArtifact,
+				...(openedRetriever != null ? { spanEmbedRetriever: openedRetriever.retriever, retrievalTopK } : {}),
+				onProgress: () => {},
+			})
+		)
+
+		using reachabilityProber = createAddressLayerReachabilityProber(sidecars.lookupDBPathBySubdivision)
+
+		const timedCount = latencySlice > 0 ? Math.min(workItems.length, latencySlice) : 0
+
+		latencySliceSize = timedCount
+
+		for (let i = 0; i < workItems.length; i++) {
+			const rowOut = await evaluateCheckpoint3Row(session, reachabilityProber, workItems[i]!, rowEvalOptions)
+
+			rowOutputs.push(rowOut)
+
+			if (i < timedCount) {
+				if (i < COLD_LATENCY_SAMPLE_COUNT) {
+					coldLatenciesMs.push(rowOut.pairedResult.learned.latencyMs)
+				} else {
+					warmLatenciesMs.push(rowOut.pairedResult.learned.latencyMs)
+				}
+			}
+
+			const rss = process.memoryUsage.rss()
+
+			if (rss > peakResidentRSSBytes) {
+				peakResidentRSSBytes = rss
+			}
+		}
+
+		retrieverCacheDiagnostics = openedRetriever?.getDiagnostics?.() ?? null
+	} finally {
+		if (openedRetriever != null) {
+			await openedRetriever.release()
+		}
+	}
+} else {
+	const workerData: Checkpoint3WorkerData = {
+		dataRoot: dataRoot.toString(),
+		rankerArtifact,
+		lookupDBPathBySubdivision: sidecars.lookupDBPathBySubdivision,
+		neuralSpanRetrieval,
+		spanEmbedModelPath: neuralSpanRetrieval ? values["span-embed-model"]! : null,
+		rbq1Dir: neuralSpanRetrieval ? rbq1Dir : null,
+		rbq1File: neuralSpanRetrieval ? rbq1File : null,
+		retrievalTopK,
+		maxLoadedCountries: maxLoadedCountries ?? DEFAULT_CHECKPOINT3_WORKER_MAX_LOADED_COUNTRIES,
+		corruptionHeadRouting,
+	}
+
+	console.error(
+		`Running Checkpoint 3 grading over ${workItems.length} rows on ${workers} worker(s) ` +
+			`(maxLoadedCountries=${workerData.maxLoadedCountries}, latencySlice=${latencySlice})…`
 	)
 
-	using reachabilityProber = createAddressLayerReachabilityProber(sidecars.lookupDBPathBySubdivision)
+	const evalStarted = performance.now()
 
-	const pairedResults: Checkpoint3PairedQueryResult[] = []
-	const hardNegativeQueries: Checkpoint3HardNegativeQuery[] = []
-	const coldLatenciesMs: number[] = []
-	const warmLatenciesMs: number[] = []
-	let peakResidentRSSBytes = process.memoryUsage.rss()
-	let fallbackInvocations = 0
-	let exactPathQueriesChecked = 0
-	const exactPathTelemetry: LearnedRoutingTelemetry = createLearnedRoutingTelemetry()
+	for await (const rowOut of parallelMapWorkers<Checkpoint3WorkItem, Checkpoint3RowOutput>(workItems, {
+		worker: WORKER_URL,
+		concurrency: workers,
+		batchSize: 16,
+		workerData,
+	})) {
+		rowOutputs.push(rowOut)
 
-	for (let i = 0; i < cases.length; i++) {
-		const item = cases[i]!
-		const baseTruth = sidecars.truthByCaseID.get(item.caseID)!
-		const truth = { ...baseTruth }
+		if (rowOutputs.length % 1000 === 0 || rowOutputs.length === workItems.length) {
+			const elapsedSec = (performance.now() - evalStarted) / 1000
+			const qps = elapsedSec > 0 ? rowOutputs.length / elapsedSec : 0
 
-		const tDet = performance.now()
-
-		const detRun = await session.geocode(item.input, {
-			includeStandardized: true,
-			excludeOSMSources: true,
-			allowOSMStandardization: false,
-			learnedRanker: false,
-			neuralSpanRetrieval: false,
-			corruptionHeadRouting: false,
-			...(truth.defaultCountry ? { defaultCountry: truth.defaultCountry } : {}),
-			...(truth.locale ? { locale: truth.locale } : {}),
-		})
-
-		const detMs = performance.now() - tDet
-		const detObs = observeGeocodeResult(detRun.result, detMs)
-
-		if (truth.nearbyAddressRecordFound == null && truth.allowedAddressLayerInstalled) {
-			truth.nearbyAddressRecordFound = reachabilityProber.probeCase(item, truth, {
-				treeSubdivision: regionSubdivisionOfTree(detRun.tree),
-				observedRegion: detObs.region,
-				observedPostcode: detObs.postcode,
-				observedHierarchy: detObs.hierarchy,
-			})
-		}
-
-		const detClass = classifyHeadroomCase(item, detObs, truth, { enforceNoShareAlike: true })
-
-		// Classify exact-path requests on the deterministic arm with the resolved tree.
-		// This keeps metadata checks aligned with the tree `finalizeLearned` inspects.
-		const isDeterministicExact = isExactDeterministicMatch(detRun.result, detRun.resolvedTree)
-
-		const rowTelemetry: LearnedRoutingTelemetry = createLearnedRoutingTelemetry()
-		const tLearned = performance.now()
-
-		const learnedRun = await session.geocode(item.input, {
-			includeStandardized: true,
-			excludeOSMSources: true,
-			allowOSMStandardization: false,
-			learnedRanker: true,
-			neuralSpanRetrieval,
-			corruptionHeadRouting,
-			...(neuralSpanRetrieval ? { retrievalTopK } : {}),
-			learnedRoutingTelemetry: rowTelemetry,
-			...(truth.defaultCountry ? { defaultCountry: truth.defaultCountry } : {}),
-			...(truth.locale ? { locale: truth.locale } : {}),
-		})
-
-		const learnedMs = performance.now() - tLearned
-		const learnedObs = observeGeocodeResult(learnedRun.result, learnedMs)
-		const learnedClass = classifyHeadroomCase(item, learnedObs, truth, { enforceNoShareAlike: true })
-
-		if (i < COLD_LATENCY_SAMPLE_COUNT) {
-			coldLatenciesMs.push(learnedMs)
-		} else {
-			warmLatenciesMs.push(learnedMs)
-		}
-
-		const detAction = normalizeCheckpoint3Action(detObs.standardized?.action)
-		const learnedAction = normalizeCheckpoint3Action(learnedObs.standardized?.action)
-
-		// Read explicit ranker-caused veto records from telemetry and result diagnostics
-		// rather than inferring causation from action differences between arms.
-		const explicitVetoReason =
-			rowTelemetry.rankerVetoReason ??
-			learnedRun.result.diagnostics?.ranker_veto?.reason ??
-			(learnedRun.result.standardized?.issues.some((issue) => issue.code === "low_distinguishability_margin")
-				? "low_distinguishability_margin"
-				: learnedRun.result.standardized?.issues.some((issue) => issue.code === "vetoed_by_ranker")
-					? "vetoed_by_ranker"
-					: null)
-
-		const rankerVetoed =
-			rowTelemetry.hardInvariantBlocks > 0 ||
-			rowTelemetry.rankerVetoed === true ||
-			learnedRun.result.diagnostics?.ranker_veto?.vetoed === true ||
-			explicitVetoReason != null
-
-		const rowVetoCalls = rowTelemetry.rankerVetoCalls ?? 0
-
-		if (isDeterministicExact) {
-			exactPathQueriesChecked += 1
-			exactPathTelemetry.gbdtRankerCalls += rowTelemetry.gbdtRankerCalls
-			exactPathTelemetry.spanEmbedCalls += rowTelemetry.spanEmbedCalls
-			exactPathTelemetry.rabitqBlobReads += rowTelemetry.rabitqBlobReads
-			exactPathTelemetry.detailDBReads += rowTelemetry.detailDBReads
-
-			exactPathTelemetry.constrainedDecodeCalls =
-				(exactPathTelemetry.constrainedDecodeCalls ?? 0) + (rowTelemetry.constrainedDecodeCalls ?? 0)
-
-			exactPathTelemetry.rankerVetoCalls = (exactPathTelemetry.rankerVetoCalls ?? 0) + rowVetoCalls
-		}
-
-		const invokedFallback =
-			rowTelemetry.gbdtRankerCalls > 0 ||
-			rowTelemetry.spanEmbedCalls > 0 ||
-			(rowTelemetry.constrainedDecodeCalls ?? 0) > 0
-
-		if (invokedFallback) {
-			fallbackInvocations += 1
-		}
-
-		const needsCorrection =
-			item.category === CorrectionCategory.MixedError ||
-			item.category === CorrectionCategory.Colloquial ||
-			item.category === CorrectionCategory.Transliterated ||
-			item.acceptableFieldChanges.length > 0
-
-		const isFixEligible = isCheckpoint3FixEligible(item, truth)
-		const detFixKind = classifyCheckpoint3FixKind(detAction, detObs.standardized?.corrections)
-		const learnedFixKind = classifyCheckpoint3FixKind(learnedAction, learnedObs.standardized?.corrections)
-
-		const vetoReason = rowTelemetry.hardInvariantBlocks > 0 ? "hard_invariant_block" : explicitVetoReason
-
-		const cleanClusterID = cleanClusterByCaseID.get(item.caseID)
-
-		pairedResults.push({
-			caseID: item.caseID,
-			entityGroupID: item.entityGroupID,
-			...(cleanClusterID != null ? { clusterID: cleanClusterID } : {}),
-			script: item.script,
-			category: item.category,
-			needsCorrection,
-			isFixEligible,
-			deterministic: {
-				action: detAction,
-				correct: detAction !== "UNGRADED" && detClass.outcome === HeadroomOutcome.Pass,
-				cleanErroneousSemanticFix: detClass.cleanSemanticFix,
-				fixKind: detFixKind,
-				latencyMs: detMs,
-				budgetTruncated: detRun.budgetTruncated,
-				workBudgetUsage: detRun.workBudgetUsage,
-			},
-			learned: {
-				action: learnedAction,
-				correct: learnedAction !== "UNGRADED" && learnedClass.outcome === HeadroomOutcome.Pass,
-				cleanErroneousSemanticFix: learnedClass.cleanSemanticFix,
-				fixKind: learnedFixKind,
-				invokedFallback,
-				latencyMs: learnedMs,
-				rankerVetoed,
-				vetoReason,
-				hardInvariantBlocks: rowTelemetry.hardInvariantBlocks,
-				budgetTruncated: learnedRun.budgetTruncated,
-				workBudgetUsage: learnedRun.workBudgetUsage,
-			},
-		})
-
-		if (isCheckpoint3HardNegative(item)) {
-			hardNegativeQueries.push({
-				queryID: item.caseID,
-				script: item.script,
-				isHardNegative: true,
-				isFixEligible: false,
-				action: learnedAction,
-				correct: learnedAction !== "UNGRADED" && learnedClass.outcome === HeadroomOutcome.Pass,
-			})
-		} else if (needsCorrection) {
-			hardNegativeQueries.push({
-				queryID: item.caseID,
-				script: item.script,
-				isHardNegative: false,
-				isFixEligible,
-				action: learnedAction,
-				correct: learnedAction !== "UNGRADED" && learnedClass.outcome === HeadroomOutcome.Pass,
-			})
-		}
-
-		const rss = process.memoryUsage.rss()
-
-		if (rss > peakResidentRSSBytes) {
-			peakResidentRSSBytes = rss
+			console.error(`  ${rowOutputs.length} / ${workItems.length} (${qps.toFixed(1)} qps)`)
 		}
 	}
 
-	const retrieverCacheDiagnostics = getRetrieverDiagnostics?.() ?? null
+	if (latencySlice > 0 && cases.length) {
+		const sliceItems = selectCheckpoint3LatencySlice(workItems, latencySlice)
 
-	const receipt = evaluateCheckpoint3({
-		pairedResults,
-		hardNegativeQueries,
-		exactPathQueriesChecked,
-		exactPathTelemetry,
-		quantization: null,
-		runtimeBench: {
-			coldLatenciesMs,
-			warmLatenciesMs,
-			bytesTransferred: retrieverCacheDiagnostics?.totalLoadedBytes ?? 0,
-			requestsCount: retrieverCacheDiagnostics?.cacheMisses ?? 0,
-			fallbackInvocations,
-			totalQueries: cases.length,
-			peakResidentRSSBytes,
-		},
-		retrieverCacheDiagnostics,
-		corruptionHeadRoutingExecuted: corruptionHeadRouting,
-		artifactTuple: {
-			gitCommitSHA,
-			inputSplitSHA256,
-			parserVersion: values["parser-version"],
-			corruptionHeadVersion: corruptionHeadRouting ? (values["corruption-head-version"] ?? null) : null,
-			retrieverVersion: resolvedRetrieverVersion,
-			spanEmbedModelSHA256,
-			rabitqIndexSnapshot,
-			retrievalTopK: neuralSpanRetrieval ? retrievalTopK : null,
-			neuralSpanRetrievalExecuted: neuralSpanRetrieval,
-			rankerArtifactSHA256,
-			routingPolicyVersion: values["routing-policy-version"],
-		},
-	})
+		latencySliceSize = sliceItems.length
 
-	if (values.out != null) {
-		await writeLocalJSONFileAtomically(receipt, PathBuilder.from(values.out))
-	}
+		console.error(`Running single-process latency slice over ${sliceItems.length} stride-sampled rows…`)
 
-	if (values.json === true) {
-		console.log(prettyJSON(receipt, false, 2))
-	} else {
-		console.log(`Checkpoint 3 verdict: ${receipt.verdict}`)
-		console.log(`Promoted scripts: ${receipt.promotedScripts.join(", ") || "none"}`)
-		console.log(`Held scripts: ${receipt.heldScripts.join(", ") || "none"}`)
-		console.log(`Insufficient-evidence scripts: ${receipt.insufficientEvidenceScripts.join(", ") || "none"}`)
-		console.log(
-			`Learned FIX breakdown: total=${receipt.learned.fixCorrectCount}/${receipt.learned.fixCount}, ` +
-				`semantic=${receipt.learned.semanticFixCorrectCount}/${receipt.learned.semanticFixCount}, ` +
-				`enrichment=${receipt.learned.enrichmentFixCorrectCount}/${receipt.learned.enrichmentFixCount}, ` +
-				`ungraded=${receipt.learned.ungradedCount}`
-		)
-		console.log(
-			`WorkBudget truncations: det=${receipt.workBudgetSummary.deterministicTruncatedCount}/${receipt.workBudgetSummary.totalQueries}, ` +
-				`learned=${receipt.workBudgetSummary.learnedTruncatedCount}/${receipt.workBudgetSummary.totalQueries}`
-		)
-		console.log(
-			`Ranker vetoes: total=${receipt.rankerVetoSummary.totalVetoedQueries}, hard_invariant_blocks=${receipt.rankerVetoSummary.hardInvariantBlocks}`
-		)
+		const openedRetriever = neuralSpanRetrieval
+			? await openCheckpoint3SpanRetriever({
+					spanEmbedModelPath: values["span-embed-model"]!,
+					rbq1Dir,
+					rbq1File,
+					...(maxLoadedCountries != null ? { maxLoadedCountries } : {}),
+				})
+			: null
 
-		if (receipt.reasons.length) {
-			for (const reason of receipt.reasons) {
-				console.log(`  - ${reason}`)
+		try {
+			await using session = await createGeocodeSession(
+				createGeocodeSessionOptions({
+					dataRoot,
+					includeStandardized: true,
+					resolverCache: true,
+					learnedRankerArtifact: rankerArtifact,
+					...(openedRetriever != null ? { spanEmbedRetriever: openedRetriever.retriever, retrievalTopK } : {}),
+					onProgress: () => {},
+				})
+			)
+
+			peakResidentRSSBytes = process.memoryUsage.rss()
+
+			for (let i = 0; i < sliceItems.length; i++) {
+				const work = sliceItems[i]!
+				const tLearned = performance.now()
+
+				await session.geocode(work.evalCase.input, {
+					includeStandardized: true,
+					excludeOSMSources: true,
+					allowOSMStandardization: false,
+					learnedRanker: true,
+					neuralSpanRetrieval,
+					corruptionHeadRouting,
+					...(neuralSpanRetrieval ? { retrievalTopK } : {}),
+					...(work.truth.defaultCountry ? { defaultCountry: work.truth.defaultCountry } : {}),
+					...(work.truth.locale ? { locale: work.truth.locale } : {}),
+				})
+
+				const learnedMs = performance.now() - tLearned
+
+				if (i < COLD_LATENCY_SAMPLE_COUNT) {
+					coldLatenciesMs.push(learnedMs)
+				} else {
+					warmLatenciesMs.push(learnedMs)
+				}
+
+				const rss = process.memoryUsage.rss()
+
+				if (rss > peakResidentRSSBytes) {
+					peakResidentRSSBytes = rss
+				}
+			}
+
+			retrieverCacheDiagnostics = openedRetriever?.getDiagnostics?.() ?? null
+		} finally {
+			if (openedRetriever != null) {
+				await openedRetriever.release()
 			}
 		}
 	}
+}
 
-	process.exitCode = checkpoint3ExitCode(receipt.verdict)
-} finally {
-	if (releaseRetriever) {
-		await releaseRetriever()
+const aggregated = aggregateCheckpoint3RowOutputs(rowOutputs)
+
+const receipt = evaluateCheckpoint3({
+	pairedResults: aggregated.pairedResults,
+	hardNegativeQueries: aggregated.hardNegativeQueries,
+	exactPathQueriesChecked: aggregated.exactPathQueriesChecked,
+	exactPathTelemetry: aggregated.exactPathTelemetry,
+	quantization: null,
+	fpFixDiagnostics: aggregated.fpFixDiagnostics,
+	runtimeBench: {
+		coldLatenciesMs,
+		warmLatenciesMs,
+		latencySliceSize,
+		bytesTransferred: retrieverCacheDiagnostics?.totalLoadedBytes ?? 0,
+		requestsCount: retrieverCacheDiagnostics?.cacheMisses ?? 0,
+		fallbackInvocations: aggregated.fallbackInvocations,
+		totalQueries: cases.length,
+		peakResidentRSSBytes,
+	},
+	retrieverCacheDiagnostics,
+	corruptionHeadRoutingExecuted: corruptionHeadRouting,
+	artifactTuple: {
+		gitCommitSHA,
+		inputSplitSHA256,
+		parserVersion: values["parser-version"],
+		corruptionHeadVersion: corruptionHeadRouting ? (values["corruption-head-version"] ?? null) : null,
+		retrieverVersion: resolvedRetrieverVersion,
+		spanEmbedModelSHA256,
+		rabitqIndexSnapshot,
+		retrievalTopK: neuralSpanRetrieval ? retrievalTopK : null,
+		neuralSpanRetrievalExecuted: neuralSpanRetrieval,
+		rankerArtifactSHA256,
+		routingPolicyVersion: values["routing-policy-version"],
+	},
+})
+
+if (values.out != null) {
+	await writeLocalJSONFileAtomically(receipt, PathBuilder.from(values.out))
+}
+
+if (values["diagnostics-out"] != null) {
+	const diagnosticsPath = PathBuilder.from(values["diagnostics-out"])
+	const stagingPath = stagingSiblingPath(diagnosticsPath)
+
+	try {
+		await writeLocalJSONLFile(aggregated.allDiagnosticRows, stagingPath)
+		await movePath(stagingPath, diagnosticsPath)
+	} catch (error) {
+		await removePathIfPresent(stagingPath)
+		throw error
 	}
 }
+
+if (values.json === true) {
+	console.log(prettyJSON(receipt, false, 2))
+} else {
+	console.log(`Checkpoint 3 verdict: ${receipt.verdict}`)
+	console.log(`Promoted scripts: ${receipt.promotedScripts.join(", ") || "none"}`)
+	console.log(`Held scripts: ${receipt.heldScripts.join(", ") || "none"}`)
+	console.log(`Insufficient-evidence scripts: ${receipt.insufficientEvidenceScripts.join(", ") || "none"}`)
+	console.log(
+		`Learned FIX breakdown: total=${receipt.learned.fixCorrectCount}/${receipt.learned.fixCount}, ` +
+			`semantic=${receipt.learned.semanticFixCorrectCount}/${receipt.learned.semanticFixCount}, ` +
+			`enrichment=${receipt.learned.enrichmentFixCorrectCount}/${receipt.learned.enrichmentFixCount}, ` +
+			`ungraded=${receipt.learned.ungradedCount}`
+	)
+	console.log(
+		`WorkBudget truncations: det=${receipt.workBudgetSummary.deterministicTruncatedCount}/${receipt.workBudgetSummary.totalQueries}, ` +
+			`learned=${receipt.workBudgetSummary.learnedTruncatedCount}/${receipt.workBudgetSummary.totalQueries}`
+	)
+	console.log(
+		`Ranker vetoes: total=${receipt.rankerVetoSummary.totalVetoedQueries}, hard_invariant_blocks=${receipt.rankerVetoSummary.hardInvariantBlocks}`
+	)
+	console.log(
+		`Learned FIX FP diagnostics: total=${aggregated.fpFixDiagnostics.length}, receipt=${receipt.fpFixDiagnostics.length}, ` +
+			`latencySliceSize=${receipt.runtime.latencySliceSize}`
+	)
+
+	if (receipt.reasons.length) {
+		for (const reason of receipt.reasons) {
+			console.log(`  - ${reason}`)
+		}
+	}
+}
+
+process.exitCode = checkpoint3ExitCode(receipt.verdict)
