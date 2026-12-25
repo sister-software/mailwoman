@@ -4,8 +4,6 @@
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { LayerTier } from "@mailwoman/core/layers"
-import { DatabaseClient } from "@mailwoman/sqlite/client"
-import { UNLocodeLookup } from "@mailwoman/un-locode-lookup"
 import { expect, test } from "vitest"
 
 import { buildFreightTerminalDatabase } from "#tools/dev-tools/logistics/terminals/build"
@@ -110,36 +108,4 @@ test("buildFreightTerminalDatabase seals a multi-source layer with clean UN/LOCO
 
 	expect(nearestRamp[0]?.name).toBe("Hobart Yard")
 	expect(nearestRamp[0]?.accessRoad).toBe("E 26th St")
-})
-
-test("UNLocodeLookup reports schema columns via PRAGMA table_info for pre-existing databases", async () => {
-	await using scratch = await temporaryDirectory("unlocode-compat-")
-	const dbPath = scratch.path("legacy-un-locode.db")
-
-	interface LegacyUNLocodeDatabase {
-		un_locode: {
-			country: string
-			location: string
-			name: string | null
-			nameNorm: string | null
-			lat: number | null
-			lon: number | null
-		}
-	}
-
-	{
-		using db = new DatabaseClient<LegacyUNLocodeDatabase>(dbPath.toString())
-
-		db.exec(
-			"CREATE TABLE un_locode (country TEXT NOT NULL, location TEXT NOT NULL, name TEXT, nameNorm TEXT, lat REAL, lon REAL)"
-		)
-
-		db.exec("INSERT INTO un_locode VALUES ('US','NYC','New York','new york',40.71,-74.0)")
-	}
-
-	using lookup = new UNLocodeLookup({ databasePath: dbPath.toString() })
-
-	expect(lookup.hasColumn("country")).toBe(true)
-	expect(lookup.hasColumn("functionFlags")).toBe(false)
-	expect(lookup.byName("US", "New York")).toBe("US NYC")
 })

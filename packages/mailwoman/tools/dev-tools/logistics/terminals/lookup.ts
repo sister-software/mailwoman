@@ -51,6 +51,56 @@ export interface FreightTerminalMatch {
 	distanceKm?: number
 }
 
+function readText(raw: Record<string, unknown>, key: string): string {
+	const value = raw[key]
+
+	return typeof value === "string" ? value : ""
+}
+
+function readNullableText(raw: Record<string, unknown>, key: string): string | null {
+	const value = raw[key]
+
+	return typeof value === "string" ? value : null
+}
+
+function readNumber(raw: Record<string, unknown>, key: string): number {
+	const value = raw[key]
+
+	return typeof value === "number" ? value : 0
+}
+
+function readNullableNumber(raw: Record<string, unknown>, key: string): number | null {
+	const value = raw[key]
+
+	return typeof value === "number" ? value : null
+}
+
+function decodeTerminalRow(raw: Record<string, unknown>): TerminalTable {
+	return {
+		terminal_id: readText(raw, "terminal_id"),
+		mode: readText(raw, "mode"),
+		name: readText(raw, "name"),
+		country: readText(raw, "country"),
+		subdivision: readNullableText(raw, "subdivision"),
+		locality: readNullableText(raw, "locality"),
+		latitude: readNumber(raw, "latitude"),
+		longitude: readNumber(raw, "longitude"),
+		h3_cell: readNumber(raw, "h3_cell"),
+		un_locode: readNullableText(raw, "un_locode"),
+		iata: readNullableText(raw, "iata"),
+		icao: readNullableText(raw, "icao"),
+		wpi_id: readNullableText(raw, "wpi_id"),
+		bts_id: readNullableText(raw, "bts_id"),
+		access_road: readNullableText(raw, "access_road"),
+		mailing_address: readNullableText(raw, "mailing_address"),
+		harbor_size: readNullableText(raw, "harbor_size"),
+		channel_depth_m: readNullableNumber(raw, "channel_depth_m"),
+		cargo_pier_depth_m: readNullableNumber(raw, "cargo_pier_depth_m"),
+		source_id: readText(raw, "source_id"),
+		license: readText(raw, "license"),
+	}
+}
+
 function toMatch(row: TerminalTable, distanceKm?: number): FreightTerminalMatch {
 	return {
 		terminalID: row.terminal_id,
@@ -123,11 +173,9 @@ export class TerminalLookup extends SQLiteLookup<FreightTerminalDatabase> {
 
 		if (!normalized.length) return []
 
-		const rows = (codeType
-			? this.#byCodeTyped.all(codeType, normalized)
-			: this.#byCodeAny.all(normalized)) as unknown as TerminalTable[]
+		const rawRows = codeType ? this.#byCodeTyped.all(codeType, normalized) : this.#byCodeAny.all(normalized)
 
-		return rows.map((row) => toMatch(row))
+		return rawRows.map((raw) => toMatch(decodeTerminalRow(raw)))
 	}
 
 	/**
@@ -143,13 +191,9 @@ export class TerminalLookup extends SQLiteLookup<FreightTerminalDatabase> {
 		const dLat = maxKm / KM_PER_DEG_LAT
 		const dLon = maxKm / (KM_PER_DEG_LAT * Math.max(MIN_COS_LAT, Math.cos((latitude * Math.PI) / 180)))
 
-		const candidates = this.#byModeBox.all(
-			mode,
-			latitude - dLat,
-			latitude + dLat,
-			longitude - dLon,
-			longitude + dLon
-		) as unknown as TerminalTable[]
+		const candidates = this.#byModeBox
+			.all(mode, latitude - dLat, latitude + dLat, longitude - dLon, longitude + dLon)
+			.map((raw) => decodeTerminalRow(raw))
 
 		const scored: Array<{ row: TerminalTable; distanceKm: number }> = []
 
