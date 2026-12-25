@@ -277,7 +277,7 @@ export interface RawGeocode {
 type GeocodeComponents = Parameters<typeof toPostalAddress>[0]
 
 /**
- * What every shape of {@link geocodeAddressVia}'s dependencies includes.
+ * What every shape of {@link geocodeViaAdapter}'s dependencies includes.
  */
 export interface GeocodeDepsBase {
 	/**
@@ -308,7 +308,7 @@ export interface OneStepGeocodeDeps extends GeocodeDepsBase {
 }
 
 /**
- * The dependencies {@link geocodeAddressVia} builds a {@link GeocodeAddress} from;
+ * The dependencies {@link geocodeViaAdapter} builds a {@link GeocodeAddress} from;
  * `"parseAndGeocode" in deps` tells the two shapes apart.
  */
 export type GeocodeAddressViaDeps = TwoStepGeocodeDeps | OneStepGeocodeDeps
@@ -318,7 +318,7 @@ export type GeocodeAddressViaDeps = TwoStepGeocodeDeps | OneStepGeocodeDeps
  *
  * When geocoding can't place the address, the parsed-but-unlocated address is still returned.
  */
-export function geocodeAddressVia(deps: GeocodeAddressViaDeps): GeocodeAddress {
+export function geocodeViaAdapter(deps: GeocodeAddressViaDeps): GeocodeAddress {
 	return async (raw: string): Promise<PostalAddress | null> => {
 		let components: GeocodeComponents
 		let resolved: RawGeocode | null

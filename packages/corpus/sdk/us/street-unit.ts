@@ -21,7 +21,7 @@ import type { StreetPlace, UnitSplitter } from "#adapters/street/unit"
  * A caller leaves those out of the row rather than joining them to the street span,
  * because they belong to neither the street nor the unit.
  */
-export function unitLine(line: string): string | null {
+export function extractUnitFragment(line: string): string | null {
 	const trimmed = line.trim()
 
 	if (!trimmed) return null

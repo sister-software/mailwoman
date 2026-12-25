@@ -132,14 +132,14 @@ const PLACETYPE_RANK: Record<string, number> = {
 const POSTCODE_CONVENTION_RANK: Record<string, number> = { ...PLACETYPE_RANK, postalcode: 6, locality: 5 }
 
 /**
- * Keep this helper local instead of using tree-hits' `mostSpecific`.
+ * Keep this helper local instead of using tree-hits' `finestTreeHit`.
  *
  * That function delegates to the production conditional ladder (`mostSpecificResolved`).
  * This eval grades against the flat convention tables above.
  *
  * See the `PLACETYPE_RANK` docstring for why migrating needs a panel count first.
  */
-function mostSpecific(rs: Resolved[], rank: Record<string, number> = PLACETYPE_RANK): Resolved | null {
+function mostSpecificByRank(rs: Resolved[], rank: Record<string, number> = PLACETYPE_RANK): Resolved | null {
 	let best: Resolved | null = null
 
 	for (const r of rs)
@@ -300,7 +300,7 @@ async function main() {
 			}
 		}
 
-		const best = mostSpecific(
+		const best = mostSpecificByRank(
 			collectResolved(await resolver.resolveTree(tree, rowResolveOpts)),
 			args["prefer-postcode-coord"] === true ? POSTCODE_CONVENTION_RANK : PLACETYPE_RANK
 		)

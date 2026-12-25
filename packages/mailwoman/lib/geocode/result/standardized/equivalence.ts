@@ -73,8 +73,7 @@ function expandFrenchSaintAbbreviations(surface: string): string {
  * Computes {@linkcode canonicalStreetKey} after expanding French `St`/`Ste`/`Sts`
  * abbreviations on French street surfaces.
  */
-// repo-health-ignore export-name-affix -- expands French St/Ste/Sts abbreviations before calling canonicalStreetKey.
-export function canonicalStreetKeyForComparison(
+export function deriveComparisonStreetKey(
 	cleanSurface: string,
 	locale: StreetLocale,
 	country: string

@@ -62,7 +62,7 @@ export interface LoadSlimOpts {
  * when it is no longer needed.
  */
 export async function loadSlimWOFDatabase(opts: LoadSlimOpts): Promise<{ db: Database; sqlite3: Sqlite3Static }> {
-	const bytes = typeof opts.source === "string" ? await fetchBytes(opts.source, opts.fetchImpl) : opts.source
+	const bytes = typeof opts.source === "string" ? await fetchWASMBytes(opts.source, opts.fetchImpl) : opts.source
 
 	// sqlite3InitModule's TS signature lies about its options bag.
 	// The runtime does accept the Emscripten-style {print, printErr, locateFile}
@@ -115,7 +115,7 @@ export function disposeSlimWOFDatabase(db: Database): void {
 	db.close()
 }
 
-async function fetchBytes(url: string, fetchImpl?: typeof fetch): Promise<Uint8Array> {
+async function fetchWASMBytes(url: string, fetchImpl?: typeof fetch): Promise<Uint8Array> {
 	const f = fetchImpl ?? globalThis.fetch
 
 	if (!f) throw new Error("no fetch implementation available — pass fetchImpl in non-fetch environments")

@@ -55,7 +55,7 @@ Vorschläge können sich überlappen und sind von der höchsten zur niedrigsten 
 
 - `groupPhrasesSync(input, shape, locale?, opts?)` — synchroner, reiner Grenzenvorschlag, der `PhraseProposal[]` zurückgibt.
 - `groupPhrases(input, shape, locale?, opts?)` — asynchroner Wrapper, der dem `RuntimePipelineStages`-Interface von `@mailwoman/core` entspricht.
-- Einzelne Regeln (`scoreStreetPhrase`, `scoreLocalityPhrase`, `scoreVenuePhrase`, `scorePostcode`, `scoreRegionAbbreviation`, `scoreNumeric`, `scoreHyphenatedCompound` und `tokenizeSegment`) werden für die direkte Verwendung exportiert.
+- Einzelne Regeln (`scoreStreetPhrase`, `scoreLocalityPhrase`, `scoreVenuePhrase`, `scorePostcodePhrase`, `scoreRegionAbbreviation`, `scoreNumeric`, `scoreHyphenatedCompound` und `tokenizeSegment`) werden für die direkte Verwendung exportiert.
 
 ## Verwandte Pakete
 

@@ -11,7 +11,7 @@ import {
 	geometryToSQL,
 	geometryToWKB,
 	geometryToWKT,
-	wellKnownGeometryToGeoJSON,
+	parseWellKnownGeometry,
 } from "#well-known-text"
 
 const POINT: GeometryLiteral = { type: "Point", coordinates: [30, 10] }
@@ -55,33 +55,33 @@ const MULTIPOLYGON = {
 	],
 } as GeometryLiteral
 
-test("wellKnownGeometryToGeoJSON: parses a WKT POINT into exact GeoJSON coordinates", () => {
-	const geo = wellKnownGeometryToGeoJSON<GeometryLiteral>("POINT(30 10)")
+test("parseWellKnownGeometry: parses a WKT POINT into exact GeoJSON coordinates", () => {
+	const geo = parseWellKnownGeometry<GeometryLiteral>("POINT(30 10)")
 	expect(geo).toEqual(POINT)
 })
 
-test("wellKnownGeometryToGeoJSON: parses a WKT POLYGON, preserving ring order and closure", () => {
-	const geo = wellKnownGeometryToGeoJSON<GeometryLiteral>("POLYGON((30 10,40 40,20 40,10 20,30 10))")
+test("parseWellKnownGeometry: parses a WKT POLYGON, preserving ring order and closure", () => {
+	const geo = parseWellKnownGeometry<GeometryLiteral>("POLYGON((30 10,40 40,20 40,10 20,30 10))")
 	expect(geo).toEqual(POLYGON)
 })
 
-test("wellKnownGeometryToGeoJSON: parses a WKT MULTIPOLYGON into two distinct polygons", () => {
-	const geo = wellKnownGeometryToGeoJSON<GeometryLiteral>(
+test("parseWellKnownGeometry: parses a WKT MULTIPOLYGON into two distinct polygons", () => {
+	const geo = parseWellKnownGeometry<GeometryLiteral>(
 		"MULTIPOLYGON(((30 20,45 40,10 40,30 20)),((15 5,40 10,10 20,5 10,15 5)))"
 	)
 
 	expect(geo).toEqual(MULTIPOLYGON)
 })
 
-test("wellKnownGeometryToGeoJSON: parses an EWKB buffer back into the source geometry", () => {
+test("parseWellKnownGeometry: parses an EWKB buffer back into the source geometry", () => {
 	// Produce a known ewkb buffer, then round-trip it through the parser.
 	const ewkb = wkx.Geometry.parseGeoJSON(POINT).toEwkb()
-	const geo = wellKnownGeometryToGeoJSON<GeometryLiteral>(ewkb)
+	const geo = parseWellKnownGeometry<GeometryLiteral>(ewkb)
 	expect(geo).toEqual(POINT)
 })
 
-test("wellKnownGeometryToGeoJSON: throws on malformed WKT", () => {
-	expect(() => wellKnownGeometryToGeoJSON("NOT A GEOMETRY")).toThrow(Error)
+test("parseWellKnownGeometry: throws on malformed WKT", () => {
+	expect(() => parseWellKnownGeometry("NOT A GEOMETRY")).toThrow(Error)
 })
 
 test("geometryToWKT: serializes GeoJSON back to its canonical WKT string", () => {
@@ -90,9 +90,9 @@ test("geometryToWKT: serializes GeoJSON back to its canonical WKT string", () =>
 	expect(geometryToWKT(MULTIPOLYGON)).toBe("MULTIPOLYGON(((30 20,45 40,10 40,30 20)),((15 5,40 10,10 20,5 10,15 5)))")
 })
 
-test("geometryToWKT ↔ wellKnownGeometryToGeoJSON: lossless round-trip for a polygon", () => {
+test("geometryToWKT ↔ parseWellKnownGeometry: lossless round-trip for a polygon", () => {
 	const wkt = geometryToWKT(POLYGON)
-	const back = wellKnownGeometryToGeoJSON<GeometryLiteral>(wkt)
+	const back = parseWellKnownGeometry<GeometryLiteral>(wkt)
 	expect(back).toEqual(POLYGON)
 })
 

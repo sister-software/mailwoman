@@ -165,7 +165,7 @@ function toForm499Raw(fields: readonly string[], tsvPath: string, lineNumber: nu
 	return raw
 }
 
-function toForm499Row(raw: Record<Form499Column, string>): Form499Row {
+function tsvRecordToForm499Row(raw: Record<Form499Column, string>): Form499Row {
 	return {
 		form499ID: raw.form499ID,
 		frn: toFRN(raw.frn),
@@ -200,6 +200,6 @@ export async function* parseForm499(tsvPath: PathBuilderLike): AsyncIterable<For
 
 		if (!fields.length || (fields.length === 1 && !fields[0])) continue
 
-		yield toForm499Row(toForm499Raw(fields, tsvPath.toString(), lineNumber))
+		yield tsvRecordToForm499Row(toForm499Raw(fields, tsvPath.toString(), lineNumber))
 	}
 }

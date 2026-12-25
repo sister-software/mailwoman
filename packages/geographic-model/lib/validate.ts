@@ -380,7 +380,7 @@ function readDerivedFact(issues: ValidationIssue[], path: string, value: Record<
 	return { path, id, inputs, subject, relation, object }
 }
 
-function readTable<T>(
+function readModelTable<T>(
 	issues: ValidationIssue[],
 	document: Record<string, unknown>,
 	key: string,
@@ -418,11 +418,11 @@ function collectIssues(input: unknown): ValidationIssue[] {
 	readString(issues, "$", input, "version", true)
 
 	checkReferences(issues, {
-		relations: readTable(issues, input, "relations", "relation", readRelation),
-		concepts: readTable(issues, input, "concepts", "concept", readConcept),
-		mappings: readTable(issues, input, "mappings", "mapping", readMapping),
-		observations: readTable(issues, input, "observations", "observation", readObservation),
-		derivedFacts: readTable(issues, input, "derivedFacts", "derived fact", readDerivedFact),
+		relations: readModelTable(issues, input, "relations", "relation", readRelation),
+		concepts: readModelTable(issues, input, "concepts", "concept", readConcept),
+		mappings: readModelTable(issues, input, "mappings", "mapping", readMapping),
+		observations: readModelTable(issues, input, "observations", "observation", readObservation),
+		derivedFacts: readModelTable(issues, input, "derivedFacts", "derived fact", readDerivedFact),
 	})
 
 	return issues

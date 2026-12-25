@@ -14,21 +14,21 @@ import type { GeometryCollection, GeometryLiteral } from "#index"
  *
  * @category Geo
  */
-export function wellKnownGeometryToGeoJSON<T = GeometryLiteral>(extendedWellKnownBinary: Buffer): T
+export function parseWellKnownGeometry<T = GeometryLiteral>(extendedWellKnownBinary: Buffer): T
 /**
  * Given an extended Well-Known-Text, parse it into a GeoJSON geometry object.
  *
  * @category Geo
  */
-export function wellKnownGeometryToGeoJSON<T = GeometryLiteral>(wellKnownText: string): T
+export function parseWellKnownGeometry<T = GeometryLiteral>(wellKnownText: string): T
 /**
  * Given an extended Well-Known-Text, parse it into a GeoJSON geometry object.
  *
  * @category Geo
  */
-export function wellKnownGeometryToGeoJSON<T = GeometryLiteral>(input: Buffer | string): T
+export function parseWellKnownGeometry<T = GeometryLiteral>(input: Buffer | string): T
 
-export function wellKnownGeometryToGeoJSON<T = GeometryLiteral>(input: Buffer | string) {
+export function parseWellKnownGeometry<T = GeometryLiteral>(input: Buffer | string) {
 	return wkx.Geometry.parse(input).toGeoJSON() as T
 }
 

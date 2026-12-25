@@ -21,7 +21,7 @@ import {
 	scoreHyphenatedCompound,
 	scoreLocalityPhrase,
 	scoreNumeric,
-	scorePostcode,
+	scorePostcodePhrase,
 	scoreRegionAbbreviation,
 	scoreStreetPhrase,
 	scoreVenuePhrase,
@@ -83,7 +83,7 @@ export function groupPhrasesSync(
 	if (!text) return []
 
 	// Postcode rule consumes QueryShape directly (segment-agnostic).
-	const proposals: PhraseProposal[] = [...scorePostcode(shape, text)]
+	const proposals: PhraseProposal[] = [...scorePostcodePhrase(shape, text)]
 
 	// Per-segment rules.
 	for (const { tokens, isFirst, isLast } of tokensPerSegment(text, shape)) {

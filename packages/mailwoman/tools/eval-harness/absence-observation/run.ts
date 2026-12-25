@@ -111,7 +111,7 @@ export async function runAbsenceObservationProbe(options: AbsenceProbeOptions = 
 
 	try {
 		for (const row of definition.rows) {
-			const { graded, observation } = await gradeRow(pipeline, absenceRoute, semanticRoute ?? null, row)
+			const { graded, observation } = await gradeAbsenceRow(pipeline, absenceRoute, semanticRoute ?? null, row)
 
 			rows.push(graded)
 
@@ -139,7 +139,7 @@ export async function runAbsenceObservationProbe(options: AbsenceProbeOptions = 
 	}
 }
 
-async function gradeRow(
+async function gradeAbsenceRow(
 	pipeline: (raw: string, runOpts?: PipelineOpts) => Promise<PipelineResult>,
 	absenceRoute: AbsenceObservationRoute,
 	semanticRoute: SemanticObservationRoute | null,

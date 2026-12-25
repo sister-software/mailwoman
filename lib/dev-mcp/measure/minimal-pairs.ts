@@ -93,7 +93,7 @@ interface LadderReading {
 
 const ABSENT = "—"
 
-function componentsOf(result: { components?: Record<string, string | undefined> }): Record<string, string> {
+function nonEmptyComponents(result: { components?: Record<string, string | undefined> }): Record<string, string> {
 	const out: Record<string, string> = {}
 
 	for (const [tag, value] of Object.entries(result.components ?? {})) {
@@ -236,7 +236,7 @@ export async function runMinimalPairs(
 				rungs.push({
 					step,
 					input,
-					components: componentsOf(run.result),
+					components: nonEmptyComponents(run.result),
 					lat: run.result.lat,
 					lon: run.result.lon,
 					tier: run.result.resolution_tier,

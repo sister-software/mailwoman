@@ -416,7 +416,7 @@ const MIN_COUNTRY_WORD_LENGTH = 4
  * The words a name check reads: two to {@link MAX_PERSONAL_NAME_WORDS},
  * each a {@link NAME_WORD}, or `null` for a name outside that shape.
  */
-function nameWords(name: string): string[] | null {
+function personalNameWords(name: string): string[] | null {
 	const words = name.split(/\s+/u).filter((word) => word !== "")
 
 	if (words.length < 2 || words.length > MAX_PERSONAL_NAME_WORDS) return null
@@ -432,7 +432,7 @@ function nameWords(name: string): string[] | null {
 export function naturalPersonForm(name: string, shortName: string, lexicon: PersonNameLexicon): CORDISRefusal | null {
 	if (SOLE_TRADER_MARKER.test(name) || SOLE_TRADER_MARKER.test(shortName)) return CORDISRefusal.NameSoleTrader
 
-	const words = nameWords(name.trim())
+	const words = personalNameWords(name.trim())
 
 	if (!words) return null
 

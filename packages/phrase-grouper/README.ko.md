@@ -55,7 +55,7 @@ for (const proposal of proposals.slice(0, 4)) {
 
 - `groupPhrasesSync(input, shape, locale?, opts?)` — `PhraseProposal[]`을 반환하는 동기식 순수 경계 제안 함수.
 - `groupPhrases(input, shape, locale?, opts?)` — `@mailwoman/core`의 `RuntimePipelineStages` 인터페이스와 일치하는 비동기 래퍼.
-- 개별 규칙(`scoreStreetPhrase`, `scoreLocalityPhrase`, `scoreVenuePhrase`, `scorePostcode`, `scoreRegionAbbreviation`, `scoreNumeric`, `scoreHyphenatedCompound`, `tokenizeSegment`)은 직접 사용할 수 있도록 내보내집니다.
+- 개별 규칙(`scoreStreetPhrase`, `scoreLocalityPhrase`, `scoreVenuePhrase`, `scorePostcodePhrase`, `scoreRegionAbbreviation`, `scoreNumeric`, `scoreHyphenatedCompound`, `tokenizeSegment`)은 직접 사용할 수 있도록 내보내집니다.
 
 ## 관련 패키지
 

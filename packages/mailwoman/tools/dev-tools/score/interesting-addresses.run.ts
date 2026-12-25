@@ -24,7 +24,7 @@ import { foldNFKCWhitespace } from "@mailwoman/normalize/fold"
 
 import { createRuntimePipeline } from "#engine/runtime-pipeline"
 import { loadRegressionCases } from "#tools/eval-harness/gauntlet/cases/load"
-import { localeForCountry } from "#tools/eval-harness/invariance/parser"
+import { evalLocaleForCountry } from "#tools/eval-harness/invariance/parser"
 
 const { values } = parseArguments({
 	options: {
@@ -44,7 +44,7 @@ const perTag = new Map<ComponentTag, { hit: number; total: number }>()
 let caseHit = 0
 const failures: string[] = []
 
-for (const locale of new Set(fixtures.map((row) => localeForCountry(row.country)))) {
+for (const locale of new Set(fixtures.map((row) => evalLocaleForCountry(row.country)))) {
 	const classifier = await NeuralAddressClassifier.loadFromWeights({
 		locale,
 		...(values["cache-root"] ? { cacheRoot: values["cache-root"] } : {}),
@@ -52,7 +52,7 @@ for (const locale of new Set(fixtures.map((row) => localeForCountry(row.country)
 
 	await using pipeline = createRuntimePipeline({ classifier })
 
-	for (const row of fixtures.filter((fixture) => localeForCountry(fixture.country) === locale)) {
+	for (const row of fixtures.filter((fixture) => evalLocaleForCountry(fixture.country) === locale)) {
 		const result = await pipeline(row.input, { locale })
 		const emitted = groupTuplesByTag(result.tree)
 

@@ -25,7 +25,7 @@ adds a distinctive feature: **two-line addresses**. The `street1` /
   pharmacy"`).
 
 The adapter splits `street1` with `splitUSStreetLine`
-(`lib/us/street-unit.ts`), and `unitLine` labels `street2` as the `unit`
+(`lib/us/street-unit.ts`), and `extractUnitFragment` labels `street2` as the `unit`
 when it opens with a USPS designator (`Suite C, behind main building`).
 A second line without one (`2nd Floor`, `Adjacent to pharmacy`) is left
 out of the row, as the `usgov-nppes` adapter leaves out its own.

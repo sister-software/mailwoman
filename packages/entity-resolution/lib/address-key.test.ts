@@ -5,7 +5,7 @@ import { isPostalAddressID } from "@mailwoman/address-id"
 import { block } from "@mailwoman/match"
 import { describe, expect, it } from "vitest"
 
-import { addressIDBlockingKey, postalAddressID } from "#address-key"
+import { addressIDBlockingKey, recordPostalID } from "#address-key"
 import type { SourceRecord } from "#types"
 
 function record(id: string, raw: string, lat: number, lon: number, geocoded = true): SourceRecord {
@@ -37,21 +37,21 @@ function record(id: string, raw: string, lat: number, lon: number, geocoded = tr
 	}
 }
 
-describe("postalAddressID", () => {
+describe("recordPostalID", () => {
 	it("derives a stable id from a geocoded record", () => {
-		const id = postalAddressID(record("1", "100 Congress Ave, Austin, TX 78701", 30.2672, -97.7431))
+		const id = recordPostalID(record("1", "100 Congress Ave, Austin, TX 78701", 30.2672, -97.7431))
 		expect(id).not.toBeNull()
 		expect(isPostalAddressID(id!)).toBe(true)
 	})
 
 	it("gives the same id to two records at the same place with the same address", () => {
-		const a = postalAddressID(record("1", "100 Congress Ave, Austin, TX 78701", 30.2672, -97.7431))
-		const b = postalAddressID(record("2", "100 CONGRESS AVE, austin, tx 78701", 30.2672, -97.7431))
+		const a = recordPostalID(record("1", "100 Congress Ave, Austin, TX 78701", 30.2672, -97.7431))
+		const b = recordPostalID(record("2", "100 CONGRESS AVE, austin, tx 78701", 30.2672, -97.7431))
 		expect(a).toBe(b)
 	})
 
 	it("returns null for an un-geocoded record (no coordinate → no locality cell)", () => {
-		expect(postalAddressID(record("3", "100 Congress Ave", 0, 0, false))).toBeNull()
+		expect(recordPostalID(record("3", "100 Congress Ave", 0, 0, false))).toBeNull()
 	})
 })
 

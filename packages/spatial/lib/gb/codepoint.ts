@@ -123,7 +123,7 @@ const UNIT_POSTCODE = /^[A-Z]{1,2}[0-9][A-Z0-9]?\s[0-9][A-Z]{2}$/
  * For example, `SW1A 1AA` gives `SW` and `B33 8TH` gives `B`.
  * `Doc/metadata.txt` counts rows by area.
  */
-export function postcodeArea(postcode: string): string {
+export function extractCodePointArea(postcode: string): string {
 	return /^[A-Z]{1,2}/.exec(postcode)?.[0] ?? ""
 }
 
@@ -173,7 +173,7 @@ export async function* readCodePointCSV(csvPath: string, stats: CodePointParseSt
 		}
 
 		const { latitude, longitude } = osgb36ToWGS84({ easting, northing })
-		const area = postcodeArea(postcode)
+		const area = extractCodePointArea(postcode)
 
 		stats.yielded++
 		stats.yieldedByArea[area] = (stats.yieldedByArea[area] ?? 0) + 1

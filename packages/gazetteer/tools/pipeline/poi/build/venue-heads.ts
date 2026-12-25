@@ -268,7 +268,7 @@ function isSingleLetter(head: string): boolean {
  * spaced script it must itself end {@link MIN_SUPPORT} venue names as a whole word,
  * so `galerie` is a suffix and `ções` is an inflection.
  */
-export function scoreCountry(counts: CountryCounts): VenueHeadEntries {
+export function scoreVenueCountry(counts: CountryCounts): VenueHeadEntries {
 	const entries: VenueHeadEntries = { first: {}, last: {}, suffix: {} }
 
 	const score = (venueCount: number, placeCount: number, streetCount: number): number | null => {
@@ -590,7 +590,7 @@ export async function buildVenueHeadTable(
 			entry.adminWords.add(word)
 		}
 
-		const scored = scoreCountry(entry)
+		const scored = scoreVenueCountry(entry)
 		opts.onCountryScored?.(country, entry, scored)
 
 		for (const language of languages) {

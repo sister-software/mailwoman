@@ -4,7 +4,7 @@
 import { formatPersonName } from "@mailwoman/record/name"
 import type { GeoFeatureCollection, PointLiteral } from "@mailwoman/spatial"
 
-import { toFeature } from "#geojson"
+import { entityAsFeature } from "#geojson"
 import type { EntityGeoData, ReconciliationBucket, ResolvedEntity } from "#types"
 
 /**
@@ -125,7 +125,7 @@ export function reconciliationGeoJSON(result: ReconciliationResult): GeoFeatureC
 		type: "FeatureCollection",
 		features: result.reconciled
 			.filter((c) => c.entity.coordinate)
-			.map((c) => toFeature(c.entity, { bucket: c.bucket, name: repName(c.entity) })),
+			.map((c) => entityAsFeature(c.entity, { bucket: c.bucket, name: repName(c.entity) })),
 	}
 }
 

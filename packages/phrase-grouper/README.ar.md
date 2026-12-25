@@ -57,7 +57,7 @@ for (const proposal of proposals.slice(0, 4)) {
 
 - `groupPhrasesSync(input, shape, locale?, opts?)` — مقترِح حدود متزامن ونقي يعيد `PhraseProposal[]`.
 - `groupPhrases(input, shape, locale?, opts?)` — غلاف غير متزامن يطابق واجهة `RuntimePipelineStages` في `@mailwoman/core`.
-- يتم تصدير القواعد الفردية (`scoreStreetPhrase` و`scoreLocalityPhrase` و`scoreVenuePhrase` و`scorePostcode` و`scoreRegionAbbreviation` و`scoreNumeric` و`scoreHyphenatedCompound` و`tokenizeSegment`) للاستخدام المباشر.
+- يتم تصدير القواعد الفردية (`scoreStreetPhrase` و`scoreLocalityPhrase` و`scoreVenuePhrase` و`scorePostcodePhrase` و`scoreRegionAbbreviation` و`scoreNumeric` و`scoreHyphenatedCompound` و`tokenizeSegment`) للاستخدام المباشر.
 
 ## حزم ذات صلة
 

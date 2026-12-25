@@ -185,7 +185,7 @@ function coordinateErrorFor(
 	return haversine(row.expectedLat, row.expectedLon, answered.lat, answered.lon) * METERS_PER_KM
 }
 
-function gradeRow(
+function gradePremiseRow(
 	row: PremiseLinkageInputRow,
 	caseID: string,
 	result: GeocodeResult,
@@ -415,8 +415,8 @@ export async function runPremiseLinkage(options: PremiseLinkageRunOptions): Prom
 		const open = await geocodeAddress(row.input, options.deps)
 		const authoritative = await geocodeAddress(row.input, authoritativeDeps)
 
-		openRows.push(gradeRow(row, caseID, open, options.mailwomanVersion))
-		authoritativeRows.push(gradeRow(row, caseID, authoritative, options.mailwomanVersion))
+		openRows.push(gradePremiseRow(row, caseID, open, options.mailwomanVersion))
+		authoritativeRows.push(gradePremiseRow(row, caseID, authoritative, options.mailwomanVersion))
 	}
 
 	const report: PremiseLinkageReport = {

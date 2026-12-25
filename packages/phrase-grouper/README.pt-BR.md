@@ -55,7 +55,7 @@ As propostas podem se sobrepor e são ordenadas da maior para a menor confiança
 
 - `groupPhrasesSync(input, shape, locale?, opts?)` — propositor de limites síncrono e puro que retorna `PhraseProposal[]`.
 - `groupPhrases(input, shape, locale?, opts?)` — wrapper assíncrono compatível com a interface `RuntimePipelineStages` de `@mailwoman/core`.
-- Regras individuais (`scoreStreetPhrase`, `scoreLocalityPhrase`, `scoreVenuePhrase`, `scorePostcode`, `scoreRegionAbbreviation`, `scoreNumeric`, `scoreHyphenatedCompound` e `tokenizeSegment`) são exportadas para uso direto.
+- Regras individuais (`scoreStreetPhrase`, `scoreLocalityPhrase`, `scoreVenuePhrase`, `scorePostcodePhrase`, `scoreRegionAbbreviation`, `scoreNumeric`, `scoreHyphenatedCompound` e `tokenizeSegment`) são exportadas para uso direto.
 
 ## Relacionados
 

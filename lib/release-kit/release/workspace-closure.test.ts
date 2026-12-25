@@ -9,13 +9,13 @@ import { repoRootPath } from "@mailwoman/core/paths"
 import { describe, expect, it } from "vitest"
 
 import { GET_STARTED_SEEDS } from "#release-kit/release/smoke/get-started"
-import { walkWorkspaceClosure, workspaceDirectories } from "#release-kit/release/workspace-closure"
+import { walkWorkspaceClosure, indexWorkspaceDirectories } from "#release-kit/release/workspace-closure"
 
 describe("walkWorkspaceClosure", () => {
 	it("reaches every workspace the get-started seeds pull in, and nothing outside the root workspaces array", async () => {
 		const root = repoRootPath()
 		const closure = await walkWorkspaceClosure(root, GET_STARTED_SEEDS)
-		const all = await workspaceDirectories(root)
+		const all = await indexWorkspaceDirectories(root)
 
 		for (const seed of GET_STARTED_SEEDS) {
 			expect(closure.has(seed)).toBe(true)

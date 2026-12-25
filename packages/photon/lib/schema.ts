@@ -110,7 +110,7 @@ export const SchemaOrgPostalAddressSchema = z
 /**
  * The `format=jsonld` output.
  *
- * It mirrors the `SchemaOrgPlace` interface that `photonToSchemaOrg` produces.
+ * It mirrors the `SchemaOrgPlace` interface that `projectPhotonSchemaOrg` produces.
  */
 export const SchemaOrgPlaceSchema = z
 	.object({

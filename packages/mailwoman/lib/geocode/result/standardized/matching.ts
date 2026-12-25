@@ -40,8 +40,8 @@ import {
 } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 
 import {
-	canonicalStreetKeyForComparison,
 	collapseInternalWordBoundaries,
+	deriveComparisonStreetKey,
 	foldLocalityEquivalenceKey,
 	foldStreetEquivalenceKey,
 	matchesInputParentheticalQualifier,
@@ -779,8 +779,8 @@ export function fieldsSemanticallyDiffer(
 
 			// Check bilingual surface-order, French saint/ch abbreviations, and hyphen-vs-space
 			// equivalence when both explicit thoroughfare classes agree.
-			const leftCanon = canonicalStreetKeyForComparison(cleanInput, leftLocale, country)
-			const rightCanon = canonicalStreetKeyForComparison(cleanCanon, rightLocale, country)
+			const leftCanon = deriveComparisonStreetKey(cleanInput, leftLocale, country)
+			const rightCanon = deriveComparisonStreetKey(cleanCanon, rightLocale, country)
 
 			if (canonicalStreetsEquivalent(leftCanon, rightCanon)) {
 				return false

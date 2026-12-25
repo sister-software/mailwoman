@@ -25,7 +25,7 @@ import { TextSpliterator } from "spliterator"
 import { createResolverBackend } from "#engine/resolver-backend"
 import { createRuntimePipeline, registerRuntimePipelineServices } from "#engine/runtime-pipeline"
 import { type HardCase, loadHardCaseBoard } from "#tools/eval-harness/board/hard-case"
-import { collectResolved, mostSpecific, type Resolved } from "#tools/eval-harness/oa/resolver/tree-hits"
+import { collectResolved, finestTreeHit, type Resolved } from "#tools/eval-harness/oa/resolver/tree-hits"
 
 const { values } = parseArguments({
 	options: {
@@ -117,7 +117,7 @@ interface CaseScore {
 const norm = (s: string): string => s.toLowerCase().normalize("NFKD").replaceAll(/[̀-ͯ]/gu, "").trim()
 
 function score(c: HardCase, resolved: Resolved[]): CaseScore {
-	const best = mostSpecific(resolved)
+	const best = finestTreeHit(resolved)
 
 	const errKm = best && c.expectLat && c.expectLon ? haversine(best.lat, best.lon, c.expectLat, c.expectLon) : null
 

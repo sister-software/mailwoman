@@ -55,7 +55,7 @@ Las propuestas pueden superponerse y se ordenan de mayor a menor confianza para 
 
 - `groupPhrasesSync(input, shape, locale?, opts?)` — generador síncrono y puro de límites que devuelve `PhraseProposal[]`.
 - `groupPhrases(input, shape, locale?, opts?)` — envoltorio asíncrono compatible con la interfaz `RuntimePipelineStages` de `@mailwoman/core`.
-- Las reglas individuales (`scoreStreetPhrase`, `scoreLocalityPhrase`, `scoreVenuePhrase`, `scorePostcode`, `scoreRegionAbbreviation`, `scoreNumeric`, `scoreHyphenatedCompound` y `tokenizeSegment`) se exportan para su uso directo.
+- Las reglas individuales (`scoreStreetPhrase`, `scoreLocalityPhrase`, `scoreVenuePhrase`, `scorePostcodePhrase`, `scoreRegionAbbreviation`, `scoreNumeric`, `scoreHyphenatedCompound` y `tokenizeSegment`) se exportan para su uso directo.
 
 ## Relacionados
 

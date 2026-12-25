@@ -160,12 +160,12 @@ export async function runSemanticUtilityProbe(options: SemanticProbeOptions = {}
 	const semanticObservations: ProbeRowObservation[] = []
 
 	for (const target of definition.targetRows) {
-		rows.push(await gradeRow(pipeline, definition, target, "target"))
+		rows.push(await gradeSemanticRow(pipeline, definition, target, "target"))
 		semanticObservations.push(...drainObservations(route ?? null, target.id))
 	}
 
 	for (const control of controls) {
-		const board = await gradeRow(pipeline, definition, control, "control")
+		const board = await gradeSemanticRow(pipeline, definition, control, "control")
 
 		rows.push({ ...board, group: groupByID.get(control.id) ?? null })
 		semanticObservations.push(...drainObservations(route ?? null, control.id))
@@ -199,7 +199,7 @@ function drainObservations(route: SemanticObservationRoute | null, rowID: string
 	return route.takeObservations().map((observation) => ({ rowID, ...observation }))
 }
 
-async function gradeRow(
+async function gradeSemanticRow(
 	pipeline: (raw: string, runOpts?: PipelineOpts) => Promise<PipelineResult>,
 	definition: SemanticProbeDefinition,
 	fixture: POIBoardFixture,

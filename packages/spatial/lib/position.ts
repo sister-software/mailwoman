@@ -90,7 +90,7 @@ export type Coordinates2D = [
  * @category GeoJSON
  * @category Position
  */
-export function orderCoordPairToGeoJSON([latitude, longitude]: [number, number]): Coordinates2D {
+export function orderCoordPairAsGeoJSON([latitude, longitude]: [number, number]): Coordinates2D {
 	return [longitude, latitude]
 }
 

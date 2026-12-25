@@ -86,7 +86,7 @@ export interface UnitTuple {
 	register?: string
 }
 
-async function readTuples(source: USSkeletonSource): Promise<UnitTuple[]> {
+async function readUnitTuples(source: USSkeletonSource): Promise<UnitTuple[]> {
 	return readOATuples(source, {
 		extra: (fields, row) => ({ ...fields, region: source.region, oaUnit: row.unit ?? "", register: source.register }),
 	})
@@ -246,7 +246,7 @@ export const unitRecipe: CorpusRecipe = {
 		const pool: UnitTuple[] = []
 
 		for (const s of sources) {
-			const t = await readTuples(s)
+			const t = await readUnitTuples(s)
 
 			console.error(`  ${s.csv}: ${t.length} unique tuples`)
 

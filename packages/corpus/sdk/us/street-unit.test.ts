@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest"
 
 import { createUnitSplitter } from "#adapters/street/unit"
-import { splitUSStreetLine, unitLine } from "#sdk/us/street-unit"
+import { splitUSStreetLine, extractUnitFragment } from "#sdk/us/street-unit"
 
 const units = await createUnitSplitter()
 
@@ -26,19 +26,19 @@ const split = (street: string) => {
 	return result && { street: result.street, unit: result.unit }
 }
 
-describe("unitLine", () => {
+describe("extractUnitFragment", () => {
 	it("labels a designator or number-sign second line as the unit and leaves any other second line out", () => {
-		expect(unitLine("SUITE 200")).toBe("SUITE 200")
-		expect(unitLine("STE. 4")).toBe("STE. 4")
-		expect(unitLine("Suite C, behind main building")).toBe("Suite C, behind main building")
-		expect(unitLine(" APT 2B ")).toBe("APT 2B")
-		expect(unitLine("#200")).toBe("#200")
+		expect(extractUnitFragment("SUITE 200")).toBe("SUITE 200")
+		expect(extractUnitFragment("STE. 4")).toBe("STE. 4")
+		expect(extractUnitFragment("Suite C, behind main building")).toBe("Suite C, behind main building")
+		expect(extractUnitFragment(" APT 2B ")).toBe("APT 2B")
+		expect(extractUnitFragment("#200")).toBe("#200")
 		// Publication 28 lists DEPARTMENT among the secondary unit designators.
-		expect(unitLine("DEPARTMENT OF SURGERY")).toBe("DEPARTMENT OF SURGERY")
-		expect(unitLine("ATTN: BILLING")).toBeNull()
-		expect(unitLine("C/O MERCY HOSPITAL")).toBeNull()
-		expect(unitLine("MEDICAL OFFICE BUILDING")).toBeNull()
-		expect(unitLine("")).toBeNull()
+		expect(extractUnitFragment("DEPARTMENT OF SURGERY")).toBe("DEPARTMENT OF SURGERY")
+		expect(extractUnitFragment("ATTN: BILLING")).toBeNull()
+		expect(extractUnitFragment("C/O MERCY HOSPITAL")).toBeNull()
+		expect(extractUnitFragment("MEDICAL OFFICE BUILDING")).toBeNull()
+		expect(extractUnitFragment("")).toBeNull()
 	})
 })
 

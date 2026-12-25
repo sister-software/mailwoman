@@ -14,7 +14,7 @@
 
 import type { PathBuilderLike } from "path-ts"
 
-import { walkWorkspaceClosure, workspaceDirectories } from "#release-kit/release/workspace-closure"
+import { walkWorkspaceClosure, indexWorkspaceDirectories } from "#release-kit/release/workspace-closure"
 
 export type DeployTargetID = "tiles" | "license" | "places" | "kb" | "engine" | "api" | "earth" | "moon" | "mars"
 
@@ -257,7 +257,7 @@ export async function affectedDeployTargets(
 	repoRoot: PathBuilderLike,
 	changed: readonly string[]
 ): Promise<DeploySelection[]> {
-	const dirsByName = await workspaceDirectories(repoRoot)
+	const dirsByName = await indexWorkspaceDirectories(repoRoot)
 	const closures = new Map<DeployTargetID, ReadonlySet<string>>()
 
 	for (const target of DEPLOY_TARGETS) {

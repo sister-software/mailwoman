@@ -13,7 +13,7 @@ import { regionMatches } from "#tools/eval-harness/oa/resolver/admin-match"
 import type { ArmResult } from "#tools/eval-harness/oa/resolver/aggregate"
 import type { OARow } from "#tools/eval-harness/oa/resolver/rows"
 import type { Resolved } from "#tools/eval-harness/oa/resolver/tree-hits"
-import { mostSpecific } from "#tools/eval-harness/oa/resolver/tree-hits"
+import { finestTreeHit } from "#tools/eval-harness/oa/resolver/tree-hits"
 
 /**
  * Result for one row, with the resolved names that the `--errors-json` dump uses to classify misses.
@@ -39,7 +39,7 @@ export interface RowScore extends ArmResult {
  * New England towns are `localadmin` in WOF, so a `locality`-only lookup would miss them.
  */
 export function scoreResolvedRow(row: OARow, resolved: Resolved[], localityMatches: LocalityMatcher): RowScore {
-	const best = mostSpecific(resolved)
+	const best = finestTreeHit(resolved)
 
 	const locNode =
 		resolved.find((r) => r.placetype === "locality") ??

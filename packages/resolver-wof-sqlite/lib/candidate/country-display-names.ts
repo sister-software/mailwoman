@@ -15,7 +15,7 @@ import { normalizeLocalityForKey } from "#labels/street/normalize"
  *
  * @returns The number of rows staged.
  */
-export function stageCountryDisplayNames(ctx: {
+export function populateCountryNames(ctx: {
 	attrs: Map<number, PlaceAttrs>
 	iso2ByID: Map<number, string>
 	countryPtID: number

@@ -105,7 +105,7 @@ interface BalanceTuple {
 
 type Prefix = Pick<NonNullable<ReturnType<typeof matchLeadingDirectional>>, "canonical" | "abbreviation">
 
-async function readTuples(source: USSkeletonSource): Promise<USTuple[]> {
+async function readAffixTuples(source: USSkeletonSource): Promise<USTuple[]> {
 	return readOATuples(source, {
 		extra: (fields, _row, key) => ({
 			...fields,
@@ -364,7 +364,7 @@ export const streetAffixRecipe: CorpusRecipe = {
 		const pool: USTuple[] = []
 
 		for (const s of sources) {
-			const t = await readTuples(s)
+			const t = await readAffixTuples(s)
 
 			console.error(`  ${s.csv}: ${t.length} unique tuples`)
 
@@ -572,7 +572,7 @@ export const suffixBoundaryRecipe: CorpusRecipe = {
 		}
 
 		for (const s of sources) {
-			for (const tuple of await readTuples(s)) {
+			for (const tuple of await readAffixTuples(s)) {
 				const rowClass = classifySuffixBoundaryStreet(tuple.street)
 
 				if (rowClass) {

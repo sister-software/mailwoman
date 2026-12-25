@@ -59,7 +59,7 @@ interface BdcLocationRow {
  *
  * Empty/whitespace suffix is treated as missing.
  */
-export function buildPostcode(zip: string, suffix: string | null): string {
+export function formatBDCZIP(zip: string, suffix: string | null): string {
 	const z = zip.trim()
 
 	if (!z) return ""
@@ -113,7 +113,7 @@ export function createFccBdcAdapter(): CorpusAdapter {
 					const locality = row.city?.trim()
 
 					if (!locality) continue
-					const postcode = buildPostcode(row.zip ?? "", row.zip_suffix ?? null)
+					const postcode = formatBDCZIP(row.zip ?? "", row.zip_suffix ?? null)
 
 					if (!postcode) continue
 

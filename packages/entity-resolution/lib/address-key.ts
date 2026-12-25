@@ -9,7 +9,7 @@
  *   complement to the fuzzy Fellegi-Sunter / GBT scoring.
  *   Two uses:
  *
- *   - **As a pre-dedup / join key:** `group BY postalAddressID(record)` collapses records
+ *   - **As a pre-dedup / join key:** `group BY recordPostalID(record)` collapses records
  *     that resolve to the same place and share a canonical address with no scoring at all.
  *     That's the cheap, certain part of dedup before the matcher does the fuzzy rest.
  *   - **As a blocking key:** {@link addressIDBlockingKey} adds the address-id to the
@@ -27,7 +27,7 @@ import type { SourceRecord } from "#types"
  *
  * The state prefix is plucked from the address when present.
  */
-export function postalAddressID(record: SourceRecord): PostalAddressID | null {
+export function recordPostalID(record: SourceRecord): PostalAddressID | null {
 	const coordinate = record.address?.geocode?.coordinate
 	const address = record.address?.raw
 
@@ -37,12 +37,12 @@ export function postalAddressID(record: SourceRecord): PostalAddressID | null {
 }
 
 /**
- * A blocking key on the {@link postalAddressID}.
+ * A blocking key on the {@link recordPostalID}.
  *
  * Records that resolve to the same place with the same canonical address block together.
  *
  * Add it to {@link defaultBlockingKeys}'s union when an exact address join should never be missed.
  */
 export function addressIDBlockingKey(): BlockingKey<SourceRecord> {
-	return exactKey((record) => postalAddressID(record))
+	return exactKey((record) => recordPostalID(record))
 }

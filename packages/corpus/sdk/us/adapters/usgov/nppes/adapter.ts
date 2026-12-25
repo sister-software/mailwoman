@@ -17,7 +17,7 @@ import { createUnitSplitter } from "#adapters/street/unit"
 import { SourceRegister } from "#registers"
 import { withConventionStreet } from "#sdk/adapters/street/convention"
 import { lookupStateAbbreviation } from "#sdk/us/fips-state"
-import { splitUSStreetLine, unitLine } from "#sdk/us/street-unit"
+import { splitUSStreetLine, extractUnitFragment } from "#sdk/us/street-unit"
 import { streetIndexOpener } from "#street-index/reader"
 import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
@@ -145,7 +145,7 @@ export function createUsgovNPPESAdapter(): CorpusAdapter {
 
 				if (!split) continue
 
-				const unit = "po_box" in split ? "" : [split.unit, unitLine(address2)].filter(isPresent).join(" ")
+				const unit = "po_box" in split ? "" : [split.unit, extractUnitFragment(address2)].filter(isPresent).join(" ")
 				const line = unit ? { ...split, unit } : split
 
 				const venue = orgName || formatPersonName({ given: firstName, family: lastName }, "short") || undefined

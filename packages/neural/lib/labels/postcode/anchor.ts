@@ -30,7 +30,7 @@ export interface PostcodeAnchor {
 	span: { text: string; start: number; end: number }
 
 	/**
-	 * The lookup key produced by {@link normalizePostcode}.
+	 * The lookup key produced by {@link normalizeAnchorPostcode}.
 	 */
 	normalized: string
 
@@ -140,7 +140,7 @@ export function editDistance1Variants(s: string): string[] {
  * It uppercases, collapses whitespace, drops the German `D-` prefix and removes the
  * space in Dutch `1234 AB` codes, matching how the extracts store postcodes.
  */
-export function normalizePostcode(raw: string): string {
+export function normalizeAnchorPostcode(raw: string): string {
 	let s = raw.trim().toUpperCase().replaceAll(/\s+/g, " ")
 
 	if (/^D-\d{5}$/.test(s)) {
@@ -161,7 +161,7 @@ export function normalizePostcode(raw: string): string {
  * The GB gazetteer holds only outward codes, so the extractor retries with the
  * outward code when a full unit postcode misses.
  */
-export function gbOutwardCode(normalized: string): string | null {
+export function extractGBOutward(normalized: string): string | null {
 	const sp = normalized.indexOf(" ")
 
 	if (sp < 1) return null
@@ -250,13 +250,13 @@ export function extractPostcodeAnchors(
 
 	for (const match of collectMatches(text, opts.spanMode)) {
 		const spanText = text.slice(match.start, match.end)
-		const normalized = normalizePostcode(spanText)
+		const normalized = normalizeAnchorPostcode(spanText)
 
 		let hits = resolver.lookup(normalized)
 		let matchType: PostcodeAnchor["matchType"] = hits.length ? "exact" : "none"
 
 		if (matchType === "none") {
-			const outward = gbOutwardCode(normalized)
+			const outward = extractGBOutward(normalized)
 
 			if (outward) {
 				const outwardHits = resolver.lookup(outward)

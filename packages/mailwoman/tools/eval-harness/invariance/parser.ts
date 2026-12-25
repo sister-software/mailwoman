@@ -70,7 +70,7 @@ export const COUNTRY_TO_LOCALE: Readonly<Record<string, string>> = {
 /**
  * Returns the locale tag for a country, or `en-US` when the country is unlisted.
  */
-export function localeForCountry(country: string): string {
+export function evalLocaleForCountry(country: string): string {
 	return COUNTRY_TO_LOCALE[country] ?? DEFAULT_WEIGHTS_LOCALE
 }
 

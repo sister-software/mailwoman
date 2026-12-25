@@ -457,7 +457,7 @@ export async function readBoardCoverage(
  *
  * Returns an empty map when the gazetteer is missing or unreadable.
  */
-export async function readGazetteerCoverage(dbPath: PathBuilderLike): Promise<Map<string, number>> {
+async function readGazetteerCoverage(dbPath: PathBuilderLike): Promise<Map<string, number>> {
 	const out = new Map<string, number>()
 
 	if (!(await pathExists(dbPath))) return out

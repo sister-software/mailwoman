@@ -14,7 +14,7 @@ import {
 	type Verdict,
 } from "#tools/eval-harness/invariance/compare"
 import type { InvarianceRow } from "#tools/eval-harness/invariance/fixtures"
-import { localeForCountry, type ParseFn } from "#tools/eval-harness/invariance/parser"
+import { evalLocaleForCountry, type ParseFn } from "#tools/eval-harness/invariance/parser"
 import { canonicalizeAbbreviations, getTransform } from "#tools/eval-harness/invariance/transforms"
 
 /**
@@ -143,7 +143,7 @@ export async function runInvarianceSuite(options: RunInvarianceOptions): Promise
 		let cached = originalCache.get(row.id)
 
 		if (!cached) {
-			cached = await options.parse(row.raw, { locale: localeForCountry(row.country) })
+			cached = await options.parse(row.raw, { locale: evalLocaleForCountry(row.country) })
 			originalCache.set(row.id, cached)
 		}
 
@@ -156,7 +156,7 @@ export async function runInvarianceSuite(options: RunInvarianceOptions): Promise
 		let cached = baselineOriginalCache.get(row.id)
 
 		if (!cached) {
-			cached = await options.baselineParse!(row.raw, { locale: localeForCountry(row.country) })
+			cached = await options.baselineParse!(row.raw, { locale: evalLocaleForCountry(row.country) })
 			baselineOriginalCache.set(row.id, cached)
 		}
 
@@ -171,7 +171,7 @@ export async function runInvarianceSuite(options: RunInvarianceOptions): Promise
 			!hasCriticalComponent(await baselineOriginalFor(row)) &&
 			hasCriticalComponent(await originalFor(row))
 
-		const rowLocale = localeForCountry(row.country)
+		const rowLocale = evalLocaleForCountry(row.country)
 
 		for (const transformID of row.transforms) {
 			// `getTransform` throws on an unknown ID.

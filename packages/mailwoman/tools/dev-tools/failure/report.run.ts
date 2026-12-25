@@ -102,7 +102,7 @@ interface StructuralFlags {
 	hasCountryGold: boolean
 }
 
-function classify(fixture: Fixture): StructuralFlags {
+function classifyFixture(fixture: Fixture): StructuralFlags {
 	const input = fixture.input
 
 	return {
@@ -167,7 +167,7 @@ async function runFailureReport(): Promise<void> {
 			input: f.input,
 			country: f.country,
 			source: f.source,
-			flags: classify(f),
+			flags: classifyFixture(f),
 			failsByModel: {},
 		})
 	}

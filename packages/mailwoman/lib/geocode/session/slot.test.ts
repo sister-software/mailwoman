@@ -4,15 +4,20 @@
 import { sleep } from "@mailwoman/core/utils/sleep"
 import { describe, expect, it } from "vitest"
 
-import type { GeocodeSession } from "#geocode/session"
 import { GeocodeSessionSlot } from "#geocode/session/slot"
 
+interface StubSession extends AsyncDisposable {
+	name: string
+	disposed: boolean
+	cacheCleared: boolean
+	clearResolverCache: () => void
+}
+
 /**
- * A session that records whether it was disposed, asserted to the interface
- * because the slot reads only disposal.
+ * A session test double that records cache clearing and disposal.
  */
-function stubSession(name: string): GeocodeSession & { name: string; disposed: boolean; cacheCleared: boolean } {
-	const session = {
+function stubSession(name: string): StubSession {
+	const session: StubSession = {
 		name,
 		disposed: false,
 		cacheCleared: false,
@@ -24,7 +29,7 @@ function stubSession(name: string): GeocodeSession & { name: string; disposed: b
 		},
 	}
 
-	return session as unknown as GeocodeSession & { name: string; disposed: boolean; cacheCleared: boolean }
+	return session
 }
 
 describe("GeocodeSessionSlot", () => {
@@ -37,7 +42,7 @@ describe("GeocodeSessionSlot", () => {
 		const inFlight = slot.run(async (session) => {
 			await held
 
-			return (session as typeof first).name
+			return session.name
 		})
 
 		const replaced = slot.replace(async () => second)

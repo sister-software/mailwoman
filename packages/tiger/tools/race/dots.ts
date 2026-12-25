@@ -17,7 +17,7 @@ import type { TIGERDatabase } from "#schema"
 const MAX_PLACEMENT_TRIES = 60
 
 /**
- * Options for {@linkcode raceDots}.
+ * Options for {@linkcode generateRaceDots}.
  */
 export interface RaceDotsOptions {
 	/**
@@ -39,7 +39,7 @@ export interface RaceDotsOptions {
 }
 
 /**
- * Result of {@linkcode raceDots}.
+ * Result of {@linkcode generateRaceDots}.
  */
 export interface RaceDotsResult {
 	outPath: string
@@ -91,7 +91,7 @@ function bbox(rings: PolygonCoords): [number, number, number, number] {
 /**
  * Race-by-dot-density ndjson builder.
  */
-export async function raceDots(
+export async function generateRaceDots(
 	options: RaceDotsOptions = {},
 	report?: (line: string) => void
 ): Promise<RaceDotsResult> {

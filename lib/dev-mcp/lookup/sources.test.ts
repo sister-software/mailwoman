@@ -29,7 +29,7 @@ import {
 	diffCandidateRows,
 	lookupCandidate,
 	lookupCodex,
-	lookupPOI,
+	queryPOISources,
 	lookupPostcodeAnchor,
 	lookupWOF,
 } from "#dev-mcp/lookup/sources"
@@ -338,10 +338,10 @@ async function poiFixture(): Promise<DatabaseClient<POIDatabase>> {
 	return db
 }
 
-describe("lookupPOI", () => {
+describe("queryPOISources", () => {
 	it("keys on name_key and reports the count as the denominator", async () => {
 		const db = await poiFixture()
-		const [row] = lookupPOI(db, ["Eiffel Tower"], { limit: 1 })
+		const [row] = queryPOISources(db, ["Eiffel Tower"], { limit: 1 })
 
 		expect(row).toMatchObject({ hit: true })
 		expect(row!.entries).toHaveLength(1)
@@ -350,7 +350,7 @@ describe("lookupPOI", () => {
 
 	it("reports a country that filters everything out as a filter miss", async () => {
 		const db = await poiFixture()
-		const [row] = lookupPOI(db, ["Eiffel Tower"], { country: "DE" })
+		const [row] = queryPOISources(db, ["Eiffel Tower"], { country: "DE" })
 
 		expect(row).toMatchObject({ hit: true })
 		expect(row!.entries).toEqual([])
@@ -359,7 +359,7 @@ describe("lookupPOI", () => {
 
 	it("reports a genuine miss as absence and scopes the claim to the exact-key path", async () => {
 		const db = await poiFixture()
-		const [row] = lookupPOI(db, ["Sultan Qaboos Grand Mosque"])
+		const [row] = queryPOISources(db, ["Sultan Qaboos Grand Mosque"])
 
 		expect(row).toMatchObject({ hit: false, entries: null })
 		expect(row!.note).toContain("ABSENCE")

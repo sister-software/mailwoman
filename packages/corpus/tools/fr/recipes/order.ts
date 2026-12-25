@@ -50,7 +50,7 @@ interface FrTuple {
 /**
  * Read up to `limit` distinct tuples with house numbers and postcodes.
  */
-async function readTuples(limit: number): Promise<FrTuple[]> {
+async function readFrenchOrderTuples(limit: number): Promise<FrTuple[]> {
 	return readOATuples(SOURCE, {
 		limit,
 		requirePostcode: true,
@@ -114,7 +114,7 @@ export const frOrderRecipe: CorpusRecipe = {
 
 		// Read extra rows to account for filtering and deduplication.
 		const poolLimit = Math.max(count * 8, 40_000)
-		const pool = await readTuples(poolLimit)
+		const pool = await readFrenchOrderTuples(poolLimit)
 
 		console.error(`  ${SOURCE.csv}: ${pool.length} unique tuples (capped read)`)
 

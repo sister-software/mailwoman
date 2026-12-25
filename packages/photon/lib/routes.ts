@@ -14,7 +14,7 @@ import { asString, legacyQuery, withEngineStamp } from "@mailwoman/api-kit"
 import type { EngineStamp } from "@mailwoman/core/license"
 
 import type { PhotonEngine, PhotonFeatureCollection, PhotonReverseParams, PhotonSearchParams } from "#engine"
-import { photonToSchemaOrg } from "#projection"
+import { projectPhotonSchemaOrg } from "#projection"
 import { PhotonMessageCollectionSchema, PhotonResponseSchema, reverseQueryParams, searchQueryParams } from "#schema"
 
 const MIN_LATITUDE = -90
@@ -146,7 +146,7 @@ export function registerPhotonRoutes(app: OpenAPIHono, engine: PhotonEngine, sta
 
 		// `format=jsonld` re-serializes the FeatureCollection as schema.org `Place[]` JSON-LD.
 		if (asString(q["format"]) === "jsonld") {
-			return c.json(photonToSchemaOrg(collection), 200)
+			return c.json(projectPhotonSchemaOrg(collection), 200)
 		}
 
 		return c.json(withEngineStamp(collection, stamp), 200)
@@ -178,7 +178,7 @@ export function registerPhotonRoutes(app: OpenAPIHono, engine: PhotonEngine, sta
 
 		// `format=jsonld` re-serializes the reverse FeatureCollection as schema.org `Place[]` JSON-LD.
 		if (asString(q["format"]) === "jsonld") {
-			return c.json(photonToSchemaOrg(collection), 200)
+			return c.json(projectPhotonSchemaOrg(collection), 200)
 		}
 
 		return c.json(withEngineStamp(collection, stamp), 200)

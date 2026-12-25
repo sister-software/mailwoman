@@ -146,7 +146,7 @@ interface CountryTuple {
 /**
  * Reads up to `limit` tuples from one source archive.
  */
-async function readTuples(source: CountrySource, limit: number): Promise<CountryTuple[]> {
+async function readCountryTuples(source: CountrySource, limit: number): Promise<CountryTuple[]> {
 	return readOATuples(source, {
 		limit,
 		extra: (fields, row) => ({
@@ -172,7 +172,7 @@ async function readSourcePool(groups: readonly (readonly CountrySource[])[], cou
 		const perSource = Math.ceil((count * 3) / groups.length / group.length)
 
 		for (const s of group) {
-			const t = await readTuples(s, perSource)
+			const t = await readCountryTuples(s, perSource)
 
 			console.error(`  ${s.csv} (${s.iso2}): ${t.length} tuples`)
 

@@ -287,7 +287,7 @@ export interface FGDCMetadata {
  * no longer include the public-information sentence.
  */
 export function readFGDCMetadata(xml: string, areaSymbol: string): FGDCMetadata {
-	const useConstraints = elementText(xml, "useconst")
+	const useConstraints = xmlElementText(xml, "useconst")
 
 	if (!useConstraints?.includes(SSURGO_PUBLIC_INFORMATION_SENTENCE)) {
 		throw new Error(
@@ -295,7 +295,7 @@ export function readFGDCMetadata(xml: string, areaSymbol: string): FGDCMetadata 
 		)
 	}
 
-	const publicationDate = elementText(xml, "pubdate")
+	const publicationDate = xmlElementText(xml, "pubdate")
 
 	if (!publicationDate) {
 		throw new Error(
@@ -323,15 +323,15 @@ function readSourceCitations(xml: string): Array<{ date: string; title: string; 
 	for (const body of elementBlocks(xml, "srcinfo")) {
 		// `caldate` stores a single date.
 		// `begdate` stores a range's start date in this layer.
-		const date = elementText(body, "caldate") ?? elementText(body, "begdate")
+		const date = xmlElementText(body, "caldate") ?? xmlElementText(body, "begdate")
 
 		if (!date) continue
 
-		const scale = elementText(body, "srcscale")
+		const scale = xmlElementText(body, "srcscale")
 
 		citations.push({
 			date: date.trim(),
-			title: normalizeWhitespace(elementText(body, "title") ?? ""),
+			title: normalizeWhitespace(xmlElementText(body, "title") ?? ""),
 			scale: scale ? Number(scale) : null,
 		})
 	}
@@ -345,7 +345,7 @@ function readSourceCitations(xml: string): Array<{ date: string; title: string; 
  * Two `indexOf` calls avoid the polynomial backtracking a regex takes on a document
  * whose opening tag has no closing partner.
  */
-function elementText(xml: string, name: string): string | null {
+function xmlElementText(xml: string, name: string): string | null {
 	const open = `<${name}>`
 	const start = xml.indexOf(open)
 
@@ -359,7 +359,8 @@ function elementText(xml: string, name: string): string | null {
 }
 
 /**
- * Every `<name>` element's inner text in document order, the repeating counterpart of {@link elementText}.
+ * Every `<name>` element's inner text in document order, the repeating
+ * counterpart of {@link xmlElementText}.
  */
 function elementBlocks(xml: string, name: string): string[] {
 	const open = `<${name}>`

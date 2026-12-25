@@ -26,7 +26,7 @@ import { createUnitSplitter } from "#adapters/street/unit"
 import { SourceRegister } from "#registers"
 import { withConventionStreet } from "#sdk/adapters/street/convention"
 import { lookupStateAbbreviation, type USStateInfo } from "#sdk/us/fips-state"
-import { splitUSStreetLine, unitLine } from "#sdk/us/street-unit"
+import { splitUSStreetLine, extractUnitFragment } from "#sdk/us/street-unit"
 import { streetIndexOpener } from "#street-index/reader"
 import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
@@ -113,8 +113,8 @@ export interface TxNotaryStreetLines {
  *
  * Notaries type a suite or department as its own line (`555 N. Carancahua, Suite 620`),
  * and some type the street line twice (`231 Blanco Dr, 231 Blanco Dr`).
- * A trailing comma-separated segment that {@linkcode unitLine} reads as a unit joins `units`,
- * and one that repeats the first line, with or without its house number, is removed.
+ * A trailing comma-separated segment that {@linkcode extractUnitFragment} reads as a unit joins
+ * `units`, and one that repeats the first line, with or without its house number, is removed.
  *
  * The split stops at the first trailing segment that's neither, so the street keeps every segment before it.
  */
@@ -129,7 +129,7 @@ export function splitTxNotaryStreetLines(street: string): TxNotaryStreetLines {
 
 	for (let comma = line.lastIndexOf(","); comma > 0; comma = line.lastIndexOf(",")) {
 		const last = line.slice(comma + 1)
-		const unit = unitLine(last)
+		const unit = extractUnitFragment(last)
 
 		if (unit) {
 			units.unshift(unit)

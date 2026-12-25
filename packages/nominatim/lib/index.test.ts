@@ -11,7 +11,7 @@ import {
 	MAILWOMAN_LICENCE,
 	type NominatimEngine,
 	type NominatimLookupParams,
-	nominatimResultToSchemaOrg,
+	formatNominatimSchemaOrg,
 	type NominatimSearchParams,
 	type ResolvedAddress,
 	toFeatureCollection,
@@ -85,8 +85,8 @@ test("toNominatimResult: carries class/type/importance/boundingbox when present"
 	expect(r.boundingbox).toEqual(["38.89", "38.90", "-77.04", "-77.03"])
 })
 
-test("nominatimResultToSchemaOrg: projects a result's address into a schema.org Place (#1052)", () => {
-	const place = nominatimResultToSchemaOrg(toNominatimResult(dc, { addressdetails: true }))
+test("formatNominatimSchemaOrg: projects a result's address into a schema.org Place (#1052)", () => {
+	const place = formatNominatimSchemaOrg(toNominatimResult(dc, { addressdetails: true }))
 
 	expect(place["@context"]).toBe("https://schema.org")
 	expect(place["@type"]).toBe("Place")

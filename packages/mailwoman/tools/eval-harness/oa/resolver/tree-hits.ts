@@ -137,7 +137,7 @@ export function collectResolved(tree: AddressTree): Resolved[] {
  * A flat `PLACETYPE_SPECIFICITY` sort promoted every resolved `postalcode` above the locality.
  * That reversed production's ranking order for one arm.
  */
-export function mostSpecific(rs: Resolved[]): Resolved | null {
+export function finestTreeHit(rs: Resolved[]): Resolved | null {
 	return mostSpecificResolved(rs, (r) => ({
 		placetype: r.placetype,
 		value: r.value,

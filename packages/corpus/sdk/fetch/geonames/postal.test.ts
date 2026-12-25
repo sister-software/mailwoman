@@ -34,7 +34,7 @@ let outRoot: PathBuilder
  * `parseJSONStrict` rather than a tolerant parse: a corrupt manifest here is
  * a test failure rather than a fallback.
  */
-async function readManifest(): Promise<{
+async function readPostalManifest(): Promise<{
 	unavailable: string[]
 	files: Array<Record<string, unknown>>
 	[key: string]: unknown
@@ -98,7 +98,7 @@ describe("fetchGeonamesPostal", () => {
 		expect(summary.failed).toBe(1)
 		expect(summary.failedCodes).toEqual(["VE"])
 
-		const manifest = await readManifest()
+		const manifest = await readPostalManifest()
 
 		// The durable half: a later reader learns VE isn't published without spending the fetch to rediscover it.
 		expect(manifest.unavailable).toEqual(["VE"])
@@ -129,7 +129,7 @@ describe("fetchGeonamesPostal", () => {
 		})
 
 		expect(summary.failedCodes).toEqual(["ZZ"])
-		expect((await readManifest()).unavailable).toEqual([])
+		expect((await readPostalManifest()).unavailable).toEqual([])
 	})
 
 	it("keeps a transfer failure OUT of `unavailable` — it is a retry rather than a coverage gap", async () => {
@@ -137,7 +137,7 @@ describe("fetchGeonamesPostal", () => {
 
 		expect(summary.failedCodes).toEqual(["ZZ"])
 
-		const manifest = await readManifest()
+		const manifest = await readPostalManifest()
 
 		expect(manifest.unavailable).toEqual([])
 	})

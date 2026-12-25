@@ -465,7 +465,7 @@ export function anchoredPostcodeSpans(
 	if (spanMode === "shaped" || spanMode === "postal") {
 		for (const match of spanMode === "postal" ? findPostcodeSpans(text) : collectMatches(asciiUpper(text))) {
 			// The train painter's normalization verbatim — uppercased with literal spaces removed.
-			// `normalizePostcode` instead collapses `\s+` runs and drops a `D-` prefix.
+			// `normalizeAnchorPostcode` instead collapses `\s+` runs and drops a `D-` prefix.
 			// A `postal` candidate resolves only under a country its shapes belong to,
 			// and paints that part of the posterior.
 			const countries = "countries" in match ? match.countries : null

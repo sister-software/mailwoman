@@ -637,7 +637,11 @@ const POI_SELECT =
  * The count is exact and unbounded.
  * A first call against a cold page cache can take seconds.
  */
-export function lookupPOI<DB>(db: DatabaseClient<DB>, queries: string[], options: POILookupOptions = {}): LookupRow[] {
+export function queryPOISources<DB>(
+	db: DatabaseClient<DB>,
+	queries: string[],
+	options: POILookupOptions = {}
+): LookupRow[] {
 	const limit = options.limit ?? DEFAULT_ENTRY_LIMIT
 	const wantCountry = options.country?.toUpperCase()
 	const countAll = db.prepare("SELECT count(*) AS n FROM poi WHERE name_key = ?")

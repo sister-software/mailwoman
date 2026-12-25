@@ -10,7 +10,7 @@ import {
 	scoreHyphenatedCompound,
 	scoreLocalityPhrase,
 	scoreNumeric,
-	scorePostcode,
+	scorePostcodePhrase,
 	scoreRegionAbbreviation,
 	scoreStreetPhrase,
 	scoreVenuePhrase,
@@ -82,20 +82,20 @@ test("scoreNumeric: non-digit and mixed tokens emit nothing", () => {
 	expect(scoreNumeric(tokens(text), text)).toEqual([])
 })
 
-test("scorePostcode: lifts each non-po_box format hit, carrying its confidence through", () => {
+test("scorePostcodePhrase: lifts each non-po_box format hit, carrying its confidence through", () => {
 	const text = "10118"
-	const out = scorePostcode(shape({ ...EMPTY_QUERY_SHAPE_VIEW, knownFormats: [fmt("us_zip", 0, 5, 0.92)] }), text)
+	const out = scorePostcodePhrase(shape({ ...EMPTY_QUERY_SHAPE_VIEW, knownFormats: [fmt("us_zip", 0, 5, 0.92)] }), text)
 	expect(out.map(summarize)).toEqual([{ body: "10118", start: 0, end: 5, kind: "POSTCODE", confidence: 0.92 }])
 })
 
-test("scorePostcode: po_box hits are skipped (the kind classifier owns that signal)", () => {
+test("scorePostcodePhrase: po_box hits are skipped (the kind classifier owns that signal)", () => {
 	const text = "PO Box 12"
 
-	expect(scorePostcode(shape({ ...EMPTY_QUERY_SHAPE_VIEW, knownFormats: [fmt("po_box", 0, 6, 0.9)] }), text)).toEqual(
-		[]
-	)
+	expect(
+		scorePostcodePhrase(shape({ ...EMPTY_QUERY_SHAPE_VIEW, knownFormats: [fmt("po_box", 0, 6, 0.9)] }), text)
+	).toEqual([])
 
-	const out = scorePostcode(
+	const out = scorePostcodePhrase(
 		shape({ ...EMPTY_QUERY_SHAPE_VIEW, knownFormats: [fmt("po_box", 0, 6, 0.9), fmt("us_zip", 7, 12, 0.8)] }),
 		"PO Box 90210"
 	)
@@ -104,7 +104,7 @@ test("scorePostcode: po_box hits are skipped (the kind classifier owns that sign
 })
 
 test("ScorePostcode: no known formats → no proposals", () => {
-	expect(scorePostcode(shape(), "anything")).toEqual([])
+	expect(scorePostcodePhrase(shape(), "anything")).toEqual([])
 })
 
 test("scoreRegionAbbreviation: tail-of-segment region code scores highest", () => {

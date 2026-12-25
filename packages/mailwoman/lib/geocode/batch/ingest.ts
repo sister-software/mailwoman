@@ -6,7 +6,7 @@
  */
 
 import { decodeAsJSON } from "@mailwoman/core/decoder"
-import { type GeocodeAddress, geocodeAddressVia } from "@mailwoman/entity-resolution"
+import { type GeocodeAddress, geocodeViaAdapter } from "@mailwoman/entity-resolution"
 
 import type { GeocodeSession } from "#geocode/session"
 
@@ -22,7 +22,7 @@ import type { GeocodeSession } from "#geocode/session"
  * `country` component when omitted.
  */
 export function ingestGeocoderOf(session: Pick<GeocodeSession, "geocode">, country?: string): GeocodeAddress {
-	return geocodeAddressVia({
+	return geocodeViaAdapter({
 		parseAndGeocode: async (raw) => {
 			const { result, tree } = await session.geocode(raw)
 
