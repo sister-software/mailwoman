@@ -252,13 +252,57 @@ function ringNormalOutwardByte(xs: Int16Array, ys: Int16Array, isExterior: boole
 	return (isExterior ? twiceArea >= 0 : twiceArea < 0) ? 255 : 0
 }
 
-function roofFaceShadeByte(
+/**
+ * Encodes a unit 3D normal vector into two unsigned bytes in `[0, 254]` via octahedral mapping.
+ *
+ * The `[0, 254]` range maps `0` directly to `127`, so flat upward `(0, 0, 1)`
+ * and flat downward `(0, 0, -1)` normals round-trip without quantization drift.
+ */
+export function encodeOctahedralNormal(nx: number, ny: number, nz: number): readonly [octX: number, octY: number] {
+	const invL1 = 1 / Math.max(Math.abs(nx) + Math.abs(ny) + Math.abs(nz), 1e-6)
+	let ox = nx * invL1
+	let oy = ny * invL1
+
+	if (nz < 0) {
+		const prevX = ox
+		const prevY = oy
+		ox = (1 - Math.abs(prevY)) * (prevX >= 0 ? 1 : -1)
+		oy = (1 - Math.abs(prevX)) * (prevY >= 0 ? 1 : -1)
+	}
+
+	return [clamp(Math.round((ox * 0.5 + 0.5) * 254), 0, 254), clamp(Math.round((oy * 0.5 + 0.5) * 254), 0, 254)]
+}
+
+/**
+ * Decodes two octahedral bytes produced by {@link encodeOctahedralNormal} back into a unit 3D normal.
+ */
+export function decodeOctahedralNormal(octX: number, octY: number): readonly [number, number, number] {
+	const ex = clamp((octX - 127) / 127, -1, 1)
+	const ey = clamp((octY - 127) / 127, -1, 1)
+	let vx = ex
+	let vy = ey
+	const vz = 1 - Math.abs(ex) - Math.abs(ey)
+
+	if (vz < 0) {
+		const prevX = vx
+		const prevY = vy
+		vx = (1 - Math.abs(prevY)) * (prevX >= 0 ? 1 : -1)
+		vy = (1 - Math.abs(prevX)) * (prevY >= 0 ? 1 : -1)
+	}
+
+	return scaledToLengthOne([vx, vy, vz])
+}
+
+const FLAT_ROOF_NORMAL = encodeOctahedralNormal(0, 0, 1)
+const SOFFIT_NORMAL = encodeOctahedralNormal(0, 0, -1)
+
+function roofFaceNormalBytes(
 	corners: readonly [number, number, number],
 	xs: Int16Array,
 	ys: Int16Array,
 	zOf: (index: number) => number,
 	metersPerUnit: number
-): number {
+): readonly [number, number] {
 	const points = corners.map(
 		(index) => [xs[index]! * metersPerUnit, ys[index]! * metersPerUnit, zOf(index) / 10] as const
 	)
@@ -272,16 +316,10 @@ function roofFaceShadeByte(
 		u[0]! * v[1]! - u[1]! * v[0]!,
 	])
 
-	// Orient every roof face upward so directional daylight separates sunlit and shaded slopes.
+	// Orient every roof face upward so directional sunlight separates sunlit and shaded slopes dynamically.
 	const sign = rawNormal[2] < 0 ? -1 : 1
 
-	const lit = clamp(
-		(rawNormal[0] * ROOF_LIGHT[0] + rawNormal[1] * ROOF_LIGHT[1] + rawNormal[2] * ROOF_LIGHT[2]) * sign,
-		0,
-		1
-	)
-
-	return Math.round(255 * lit)
+	return encodeOctahedralNormal(rawNormal[0] * sign, rawNormal[1] * sign, rawNormal[2] * sign)
 }
 
 function recordRoofBiasMm(id: number, recordIndex: number): number {
@@ -380,16 +418,6 @@ const TAGGED_COLOR_WEIGHT = 0.5
  * How much darker than its walls an untagged roof is drawn, so a roof reads apart from the walls below it.
  */
 const UNTAGGED_ROOF_SHADE = 0.93
-
-/**
- * Encoded overhead skylight factor (`0..255`) for horizontal flat roofs in `a_color.a`.
- */
-const FLAT_ROOF_LIGHT_BYTE = 216
-
-/**
- * The direction light comes from in tile space (x east, y south, z up), matching the tree shader's NW sun.
- */
-const ROOF_LIGHT = scaledToLengthOne([-0.45, -0.55, 0.7])
 
 export interface DecodedBuildingTile {
 	/**
@@ -530,7 +558,7 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TIL
 		z: number,
 		biasMm: number,
 		color: RGB,
-		shade: number,
+		normalOct: readonly [number, number],
 		flatColor: RGB
 	) => {
 		const at = roofVertexCount * ROOF_STRIDE
@@ -541,11 +569,11 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TIL
 		roof.setUint8(at + 8, color[0])
 		roof.setUint8(at + 9, color[1])
 		roof.setUint8(at + 10, color[2])
-		roof.setUint8(at + 11, shade)
+		roof.setUint8(at + 11, normalOct[0])
 		roof.setUint8(at + 12, flatColor[0])
 		roof.setUint8(at + 13, flatColor[1])
 		roof.setUint8(at + 14, flatColor[2])
-		roof.setUint8(at + 15, 255)
+		roof.setUint8(at + 15, normalOct[1])
 
 		roofVertexCount++
 	}
@@ -558,14 +586,14 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TIL
 		readonly zDm: number
 		readonly biasMm: number
 		readonly color: RGB
-		readonly shade: number
+		readonly normalOct: readonly [number, number]
 		readonly flatColor: RGB
 	}) => {
 		growRoof(cap.vertexCount, cap.triangles.length)
 		const first = roofVertexCount
 
 		for (let vertex = 0; vertex < cap.vertexCount; vertex++) {
-			writeRoofVertex(cap.xs[vertex]!, cap.ys[vertex]!, cap.zDm, cap.biasMm, cap.color, cap.shade, cap.flatColor)
+			writeRoofVertex(cap.xs[vertex]!, cap.ys[vertex]!, cap.zDm, cap.biasMm, cap.color, cap.normalOct, cap.flatColor)
 		}
 
 		for (const index of cap.triangles) {
@@ -698,7 +726,7 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TIL
 				zDm: wallTop,
 				biasMm: roofBiasMm,
 				color: roofColor,
-				shade: FLAT_ROOF_LIGHT_BYTE,
+				normalOct: FLAT_ROOF_NORMAL,
 				flatColor: flatRoofColor,
 			})
 
@@ -712,12 +740,12 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TIL
 					zDm: base,
 					biasMm: -roofBiasMm,
 					color: wallColor,
-					shade: 173,
+					normalOct: SOFFIT_NORMAL,
 					flatColor: baseColor,
 				})
 			}
 		} else {
-			// A shaped roof's faces each take their own vertices, so each face is shaded by its own slope.
+			// A shaped roof's faces each take their own vertices, so each face stores its own slope normal.
 			growRoof(triangles.length, triangles.length)
 			const z = (index: number) => (index >= vertexCount ? roofZ[index - vertexCount]! : wallTop)
 
@@ -728,11 +756,11 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TIL
 					triangles[triangle * 3 + 2]!,
 				]
 
-				const shade = roofFaceShadeByte(corners, xs, ys, z, metersPerUnit)
+				const normalOct = roofFaceNormalBytes(corners, xs, ys, z, metersPerUnit)
 
 				for (const index of corners) {
 					indices[indexCount++] = roofVertexCount
-					writeRoofVertex(xs[index]!, ys[index]!, z(index), roofBiasMm, roofColor, shade, flatRoofColor)
+					writeRoofVertex(xs[index]!, ys[index]!, z(index), roofBiasMm, roofColor, normalOct, flatRoofColor)
 				}
 			}
 		}

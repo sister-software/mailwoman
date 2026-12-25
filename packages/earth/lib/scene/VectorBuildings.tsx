@@ -13,6 +13,7 @@ import { useMap } from "react-map-gl/maplibre"
 import { PRODUCTION_CONFIG } from "#config"
 import { activeBuildings3dTileset } from "#runtime/basemap/sources"
 
+import { useSceneLookStore } from "./look/bridge.tsx"
 import { findFirstSymbolLayer } from "./mercator-world.ts"
 import { VECTOR_BUILDINGS_LAYER_ID, VECTOR_BUILDINGS_MIN_ZOOM, VectorBuildingsLayer } from "./vector-buildings/layer.ts"
 
@@ -23,6 +24,7 @@ const MAX_STYLE_ZOOM = 24
  */
 export function VectorBuildings(): null {
 	const { current: mapRef } = useMap()
+	const lookStore = useSceneLookStore()
 	const hasCompactBuildings = activeBuildings3dTileset(PRODUCTION_CONFIG) !== null
 	const map = hasCompactBuildings ? null : (mapRef?.getMap() ?? null)
 
@@ -30,6 +32,8 @@ export function VectorBuildings(): null {
 		if (!map) return
 
 		const layer = new VectorBuildingsLayer()
+		layer.setSceneLook(lookStore.resolved)
+		const unsubscribeLook = lookStore.subscribe((resolved) => layer.setSceneLook(resolved))
 
 		const mount = () => {
 			if (map.getLayer(VECTOR_BUILDINGS_LAYER_ID)) return
@@ -47,6 +51,7 @@ export function VectorBuildings(): null {
 		map.on("idle", mount)
 
 		return () => {
+			unsubscribeLook()
 			map.off("style.load", mount)
 			map.off("styledata", mount)
 			map.off("load", mount)
@@ -56,7 +61,7 @@ export function VectorBuildings(): null {
 				map.removeLayer(VECTOR_BUILDINGS_LAYER_ID)
 			}
 		}
-	}, [map])
+	}, [map, lookStore])
 
 	return null
 }

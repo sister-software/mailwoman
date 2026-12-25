@@ -33,6 +33,7 @@ import {
 	CompactBuildingsLayer,
 	createBuildingTexturesToggleLayer,
 } from "./compact-buildings/layer.ts"
+import { useSceneLookStore } from "./look/bridge.tsx"
 import { findFirstSymbolLayer } from "./mercator-world.ts"
 
 /**
@@ -92,6 +93,7 @@ function guardUntilIdle(map: MapLibreMap): () => void {
  */
 export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): null {
 	const { current: mapRef } = useMap()
+	const lookStore = useSceneLookStore()
 	const tileset = activeBuildings3dTileset(PRODUCTION_CONFIG)
 	const cityModelsEnabled = pageSearchParam("plateau") !== null
 	// The layers wait for the crash guard's reading, and stay off for a load whose guard tripped.
@@ -221,6 +223,9 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			}
 		)
 
+		buildings.setSceneLook(lookStore.resolved)
+		const unsubscribeLook = lookStore.subscribe((resolved) => buildings.setSceneLook(resolved))
+
 		let endPhase: (() => void) | null = null
 
 		const mount = () => {
@@ -261,6 +266,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 		map.on("idle", mount)
 
 		return () => {
+			unsubscribeLook()
 			map.off("style.load", mount)
 			map.off("styledata", mount)
 			map.off("load", mount)
@@ -275,7 +281,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 
 			syncFallbackExtrusionRef.current?.()
 		}
-	}, [map, tileset, buildingsEngaged, handleCompactReady])
+	}, [map, tileset, buildingsEngaged, handleCompactReady, lookStore])
 
 	useEffect(() => {
 		if (!map || !budget || !cityModelsEnabled || !buildingsEngaged || !cityDwell.everArmed) return

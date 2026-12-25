@@ -59,6 +59,7 @@ import { LiveModelVisualizer } from "./explorers/LiveModelVisualizer.tsx"
 import { EarthFooter } from "./panels/EarthFooter.tsx"
 import { useGeocoderPanels } from "./panels/GeocoderPanels.tsx"
 import { ScreenshotMode } from "./panels/screenshot/ScreenshotMode.tsx"
+import { SceneLookProvider } from "./scene/look/bridge.tsx"
 
 import geocoderStyles from "./panels/geocoder.module.css"
 import panelStyles from "./panels/panels.module.css"
@@ -215,22 +216,24 @@ function GeocoderView({ handle, route, url }: { handle: GeocoderRuntimeHandle; r
 	const panels = useGeocoderPanels({ handle, debugDefault: route === Route.Debug })
 
 	return (
-		<Geocoder
-			runtime={handle.runtime}
-			panels={panels}
-			// The URL's query pre-fills the field and is submitted.
-			// A cold visit opens an empty field.
-			defaultAddress={url.query ?? ""}
-			placeholder={PLACEHOLDER}
-			query={url.query}
-			target={url.target}
-			presets={PRESETS}
-			// `/debug` exists to show the model's intermediate outputs, so it opens
-			// the disclosure the default view collapses.
-			developer={route === Route.Debug}
-			onSubmitQuery={url.record}
-			onResult={titleAfterResult}
-		/>
+		<SceneLookProvider>
+			<Geocoder
+				runtime={handle.runtime}
+				panels={panels}
+				// The URL's query pre-fills the field and is submitted.
+				// A cold visit opens an empty field.
+				defaultAddress={url.query ?? ""}
+				placeholder={PLACEHOLDER}
+				query={url.query}
+				target={url.target}
+				presets={PRESETS}
+				// `/debug` exists to show the model's intermediate outputs, so it opens
+				// the disclosure the default view collapses.
+				developer={route === Route.Debug}
+				onSubmitQuery={url.record}
+				onResult={titleAfterResult}
+			/>
+		</SceneLookProvider>
 	)
 }
 
@@ -307,13 +310,15 @@ function FakeGeocoder({ query }: { query: string | null }) {
 	const runtime = useMemo(() => makeFakeGeocoderRuntime(), [])
 
 	return (
-		<Geocoder
-			runtime={runtime}
-			panels={IDENTITY_PANELS}
-			defaultAddress={query ?? ""}
-			placeholder={PLACEHOLDER}
-			presets={PRESETS}
-		/>
+		<SceneLookProvider>
+			<Geocoder
+				runtime={runtime}
+				panels={IDENTITY_PANELS}
+				defaultAddress={query ?? ""}
+				placeholder={PLACEHOLDER}
+				presets={PRESETS}
+			/>
+		</SceneLookProvider>
 	)
 }
 

@@ -11,6 +11,7 @@
  */
 
 import { MailwomanBaseTileSetID, MailwomanBuildingsTileSetID } from "@mailwoman/cartographer/base/theme"
+import type { ResolvedSceneLook } from "@mailwoman/cartographer/look"
 import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
 import { mercatorMetersPerWorldUnit } from "@mailwoman/spatial/projection/web-mercator"
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap, MapSourceDataEvent } from "maplibre-gl"
@@ -199,6 +200,15 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 	#syncFrame = 0
 	#mainMatrix = new Float32Array(16)
 	#fallbackMatrix = new Float32Array(16)
+	#sunDir: readonly [number, number, number] = [-0.45, -0.55, 0.7]
+
+	/**
+	 * Updates solar direction from the scene look store and triggers a repaint.
+	 */
+	setSceneLook(resolved: ResolvedSceneLook): void {
+		this.#sunDir = resolved.solar.sunDirMercator
+		this.#map?.triggerRepaint()
+	}
 
 	onAdd(map: MapLibreMap, gl: WebGL2RenderingContext): void {
 		this.#map = map
@@ -832,6 +842,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 			gl.uniform1f(u("u_horizon_dist_m"), horizonDistM)
 			gl.uniform4f(u("u_occluder_groups"), occluderGroups[0], occluderGroups[1], occluderGroups[2], occluderGroups[3])
 			gl.uniform1f(u("u_occluder_alpha"), occluderAlpha)
+			gl.uniform3f(u("u_sun_dir"), this.#sunDir[0], this.#sunDir[1], this.#sunDir[2])
 		}
 
 		gl.enable(gl.DEPTH_TEST)

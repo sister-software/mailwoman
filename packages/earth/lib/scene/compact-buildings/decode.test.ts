@@ -10,6 +10,8 @@ import { expect, test } from "vitest"
 
 import {
 	decodeBuildingTile,
+	decodeOctahedralNormal,
+	encodeOctahedralNormal,
 	ROOF_STRIDE,
 	TILE_EXTENT,
 	TILE_ZOOM,
@@ -426,4 +428,21 @@ test("encodes consistent outward wall normal sign for opposite exterior windings
 	expect(cwWalls.getUint8(39)).toBe(255)
 	expect(cwWalls.getUint8(4 * WALL_STRIDE + 39)).toBe(0)
 	expect(ccwWalls.getUint8(39)).toBe(0)
+})
+
+test("octahedral roof normals round-trip flat, soffit, and pitched slopes", () => {
+	const flat = encodeOctahedralNormal(0, 0, 1)
+	expect(flat).toEqual([127, 127])
+	expect(decodeOctahedralNormal(flat[0], flat[1])).toEqual([0, 0, 1])
+
+	const soffit = encodeOctahedralNormal(0, 0, -1)
+	expect(decodeOctahedralNormal(soffit[0], soffit[1])[2]).toBeCloseTo(-1, 2)
+
+	const inv = 1 / Math.hypot(-0.4, 0.3, 0.86)
+	const pitched = encodeOctahedralNormal(-0.4 * inv, 0.3 * inv, 0.86 * inv)
+	const decoded = decodeOctahedralNormal(pitched[0], pitched[1])
+	// Eight-bit octahedral step size is 1/127 (~0.008), so decoded components stay within 0.015 (~0.8 deg).
+	expect(Math.abs(decoded[0] - -0.4 * inv)).toBeLessThan(0.015)
+	expect(Math.abs(decoded[1] - 0.3 * inv)).toBeLessThan(0.015)
+	expect(Math.abs(decoded[2] - 0.86 * inv)).toBeLessThan(0.015)
 })

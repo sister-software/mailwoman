@@ -64,6 +64,7 @@
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/geocoder-service": "workspace:*",
 		"@mailwoman/maplibre-geocoder": "workspace:*",
+		"@mailwoman/maplibre-scene-controls": "workspace:*",
 		"@mailwoman/neural": "workspace:*",
 		"@mailwoman/react": "workspace:*",
 		"@mailwoman/resolver": "workspace:*",

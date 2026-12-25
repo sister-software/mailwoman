@@ -19,6 +19,7 @@ const BUILDING_UNIFORMS = [
 	"u_pitch_expand",
 	"u_opacity",
 	"u_horizon_dist_m",
+	"u_sun_dir",
 ] as const
 
 const BUILDING_ATTRIBUTES = ["a_xy", "a_alt", "a_group", "a_normal", "a_color"] as const
@@ -35,6 +36,7 @@ uniform float u_height_scale;
 uniform float u_pitch_expand;
 uniform vec4 u_occluder_groups;
 uniform float u_occluder_alpha;
+uniform vec3 u_sun_dir;
 
 out vec3 v_color;
 out vec3 v_world_m;
@@ -53,11 +55,12 @@ void main() {
 
 	vec3 rgb = a_color.rgb;
 	if (a_normal.z > 0.5) {
-		v_color = min(rgb * mix(0.985, 1.01, u_pitch_expand), vec3(1.0));
+		float roofSun = mix(0.86, 1.01, clamp(u_sun_dir.z * 0.9 + 0.25, 0.0, 1.0));
+		v_color = min(rgb * mix(0.985, roofSun, u_pitch_expand), vec3(1.0));
 	} else {
 		vec2 wallN = normalize(a_normal.xy + vec2(1e-6));
-		// Soft north-west directional light plus gentle ground-level ambient darkening.
-		float sun = 0.78 + 0.22 * abs(dot(wallN, normalize(vec2(-0.55, -0.83))));
+		vec2 sunXY = normalize(u_sun_dir.xy + vec2(1e-6));
+		float sun = 0.78 + 0.22 * abs(dot(wallN, sunXY));
 		float groundAO = mix(0.88, 1.0, smoothstep(0.0, 24.0, altM));
 		v_color = rgb * sun * groundAO;
 	}

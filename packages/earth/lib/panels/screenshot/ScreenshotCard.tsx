@@ -27,6 +27,9 @@ export interface ScreenshotCardProps {
 	onScaleChange: (scale: OutputScale) => void
 	cleanChrome: boolean
 	onCleanChromeChange: (clean: boolean) => void
+	verticalFOVDeg: number
+	onVerticalFOVChange: (fovDeg: number) => void
+	onResetVerticalFOV: () => void
 	camera: CameraReadout
 	output: OutputDimensions
 	canCapture: boolean
@@ -48,6 +51,9 @@ export function ScreenshotCard({
 	onScaleChange,
 	cleanChrome,
 	onCleanChromeChange,
+	verticalFOVDeg,
+	onVerticalFOVChange,
+	onResetVerticalFOV,
 	camera,
 	output,
 	canCapture,
@@ -104,6 +110,25 @@ export function ScreenshotCard({
 								{entry.label}
 							</button>
 						))}
+					</div>
+				</div>
+
+				<div className={styles.row}>
+					<span className={styles.label}>FOV</span>
+					<div className={styles.group} role="group" aria-label="Vertical field of view">
+						<input
+							type="range"
+							min={15}
+							max={60}
+							step={0.5}
+							value={verticalFOVDeg}
+							aria-label="Vertical field of view degrees"
+							onChange={(event) => onVerticalFOVChange(Number(event.target.value))}
+						/>
+						<code>{verticalFOVDeg.toFixed(1)}°</code>
+						<button type="button" className="mw-map-chip" onClick={onResetVerticalFOV}>
+							Default
+						</button>
 					</div>
 				</div>
 

@@ -350,6 +350,15 @@ export function placeTargetFromSearch(search: string): PlaceTarget | null {
 }
 
 /**
+ * Returns whether `?lookdev=1` is active in `search` (or `location.search` in the browser).
+ */
+export function isLookDevMode(search?: string): boolean {
+	const raw = search ?? (typeof location !== "undefined" ? location.search : "")
+
+	return new URLSearchParams(raw).get("lookdev") === "1"
+}
+
+/**
  * The URL a search should leave behind — `q` (and optional `place`) set, or removed when the query is
  * blank — carrying every other parameter, including a viewport or runtime flag, through untouched.
  *

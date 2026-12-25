@@ -22,6 +22,7 @@ export const HORIZON_HAZE_LAYER_ID = "horizon-haze"
 const HAZE_MIN_ZOOM = 13.5
 const HAZE_START_PITCH = 58
 const HAZE_FULL_PITCH = 78
+const MIN_HAZE_STRENGTH = 0.004
 
 const HAZE_VERTEX_SHADER = `#version 300 es
 out vec2 v_ndc;
@@ -39,6 +40,7 @@ precision highp float;
 uniform float u_horizon_y;
 uniform float u_band_height;
 uniform float u_strength;
+uniform vec3 u_haze_color;
 
 in vec2 v_ndc;
 out vec4 fragColor;
@@ -56,9 +58,7 @@ void main() {
 	float alpha = min(belowMask, aboveMask) * u_strength;
 	if (alpha <= 0.004) discard;
 
-	// Matches GuideMapSky's horizon-color (#f6f4ef).
-	vec3 hazeColor = vec3(0.965, 0.957, 0.937);
-	fragColor = vec4(hazeColor * alpha, alpha);
+	fragColor = vec4(u_haze_color * alpha, alpha);
 }
 `
 
@@ -73,6 +73,17 @@ export class HorizonHazeLayer implements CustomLayerInterface {
 	#map: MapLibreMap | null = null
 	#program: SceneProgram | null = null
 	#vao: WebGLVertexArrayObject | null = null
+	#hazeRGB: readonly [number, number, number] = [0.965, 0.957, 0.937]
+	#hazeStrength = 1
+
+	/**
+	 * Updates the horizon mist RGB color and strength multiplier from the scene look store.
+	 */
+	setHaze(rgb: readonly [number, number, number], strength: number): void {
+		this.#hazeRGB = rgb
+		this.#hazeStrength = strength
+		this.#map?.triggerRepaint()
+	}
 
 	onAdd(map: MapLibreMap, gl: WebGL2RenderingContext | WebGLRenderingContext): void {
 		if (!(gl instanceof WebGL2RenderingContext)) return
@@ -116,13 +127,15 @@ export class HorizonHazeLayer implements CustomLayerInterface {
 				label: "horizon-haze",
 				vertex: HAZE_VERTEX_SHADER,
 				fragment: HAZE_FRAGMENT_SHADER,
-				uniformNames: ["u_horizon_y", "u_band_height", "u_strength"],
+				uniformNames: ["u_horizon_y", "u_band_height", "u_strength", "u_haze_color"],
 				attributeNames: [],
 			})
 		}
 
 		const program = this.#program
-		const strength = 0.86 * smoothstep(HAZE_START_PITCH, 72, pitch)
+		const strength = 0.86 * smoothstep(HAZE_START_PITCH, 72, pitch) * this.#hazeStrength
+
+		if (strength <= MIN_HAZE_STRENGTH) return
 
 		gl.useProgram(program.program)
 		gl.disable(gl.DEPTH_TEST)
@@ -134,6 +147,7 @@ export class HorizonHazeLayer implements CustomLayerInterface {
 		gl.uniform1f(program.uniforms.get("u_horizon_y") ?? null, horizonY)
 		gl.uniform1f(program.uniforms.get("u_band_height") ?? null, bandHeight)
 		gl.uniform1f(program.uniforms.get("u_strength") ?? null, strength)
+		gl.uniform3f(program.uniforms.get("u_haze_color") ?? null, this.#hazeRGB[0], this.#hazeRGB[1], this.#hazeRGB[2])
 
 		gl.bindVertexArray(this.#vao)
 		gl.drawArrays(gl.TRIANGLES, 0, 3)
