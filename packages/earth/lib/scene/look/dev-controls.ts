@@ -9,11 +9,14 @@
  */
 
 import "@mailwoman/maplibre-scene-controls/styles.css"
+import { createBaseLayers } from "@mailwoman/cartographer/base/layers"
+import { stringifyJSON } from "@mailwoman/core/values/json"
 import {
 	AtmosphereControl,
 	BuildingsControl,
 	FoliageControl,
 	TemporalControl,
+	TransitionsControl,
 } from "@mailwoman/maplibre-scene-controls"
 import { useEffect } from "react"
 import { useMap } from "react-map-gl/maplibre"
@@ -26,6 +29,7 @@ import {
 } from "../trees/foliage-pack.ts"
 import { normalizeFoliageGLB } from "../trees/glb-normalize.ts"
 import { useSceneLayerHandles, useSceneLookStore } from "./bridge.tsx"
+import { applyLookStyleDiff } from "./style-diff.ts"
 
 /**
  * Mounts Temporal, Atmosphere, and (when `lookDev` is true) Look Dev controls onto `<Map>`.
@@ -51,6 +55,7 @@ export function LookDevControls({ lookDev }: { readonly lookDev: boolean }): nul
 
 		if (lookDev) {
 			add(new BuildingsControl({ store }))
+			add(new TransitionsControl({ store }))
 
 			const archetypes = FOLIAGE_ARCHETYPE_SLUGS.map((slug, id) => ({
 				id,
@@ -89,11 +94,33 @@ export function LookDevControls({ lookDev }: { readonly lookDev: boolean }): nul
 		}
 	}, [map, store, layerHandles, lookDev])
 
-	// Keep the store's initial viewport center aligned on mount.
+	// Keep the store's initial viewport center aligned on mount and apply non-destructive
+	// base-layer property diffs when roads or zoom-transition parameters change.
 	useEffect(() => {
 		if (!map) return
 		const center = map.getCenter()
 		store.setCenter(center.lat, center.lng)
+
+		let prevSignature = stringifyJSON({
+			roads: store.config.roads ?? null,
+			transitions: store.config.transitions ?? null,
+		})
+
+		let prevLayers = createBaseLayers("en", store.config)
+
+		return store.subscribe((resolved) => {
+			const nextSignature = stringifyJSON({
+				roads: resolved.config.roads ?? null,
+				transitions: resolved.config.transitions ?? null,
+			})
+
+			if (nextSignature === prevSignature) return
+			prevSignature = nextSignature
+
+			const nextLayers = createBaseLayers("en", resolved.config)
+			applyLookStyleDiff(map, prevLayers, nextLayers)
+			prevLayers = nextLayers
+		})
 	}, [map, store])
 
 	return null

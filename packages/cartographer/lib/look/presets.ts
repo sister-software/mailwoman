@@ -7,7 +7,14 @@
 
 import { BUILDING_MATERIAL_TONES } from "#base/buildings"
 import { GuideMapPalette, GuideMapSky } from "#base/theme"
-import { type LookBuildingsConfig, type LookConfig, LookPresetName, LookTemporalMode } from "#look/types"
+import {
+	type LookBuildingsConfig,
+	type LookConfig,
+	LookPresetName,
+	type LookRoadsConfig,
+	LookTemporalMode,
+	type LookTransitionsConfig,
+} from "#look/types"
 
 /**
  * MapLibre GL JS default vertical field of view in degrees.
@@ -63,6 +70,58 @@ export const DEFAULT_BUILDINGS_LOOK: Required<LookBuildingsConfig> = {
 		roof: BUILDING_MATERIAL_TONES.roof,
 		glass: BUILDING_MATERIAL_TONES.glass,
 		trim: BUILDING_MATERIAL_TONES.trim,
+	},
+}
+
+/**
+ * Baseline road colors and width multipliers matching Earth's default guide-map and asphalt styles.
+ */
+export const DEFAULT_ROADS_LOOK: Required<LookRoadsConfig> = {
+	expressway: { guide: GuideMapPalette.expressway, asphalt: GuideMapPalette.asphaltMajor },
+	national: { guide: GuideMapPalette.nationalRoad, asphalt: GuideMapPalette.asphaltMajor },
+	prefectural: { guide: GuideMapPalette.prefecturalRoad, asphalt: GuideMapPalette.asphaltMajor },
+	local: { guide: GuideMapPalette.road, asphalt: GuideMapPalette.asphaltMinor },
+	service: { guide: GuideMapPalette.road, asphalt: GuideMapPalette.asphaltService },
+	sidewalkApron: GuideMapPalette.asphaltSidewalk,
+	laneMarking: "#ffffff",
+	roadEdge: GuideMapPalette.roadEdge,
+	bikeLane: GuideMapPalette.asphaltBikeLane,
+	overviewWidthScale: 1,
+	streetWidthScale: 1,
+	casingOpacityScale: 1,
+}
+
+/**
+ * Baseline zoom and pitch choreography transition ranges matching Earth's default layer curves.
+ */
+export const DEFAULT_TRANSITIONS_LOOK: {
+	readonly zoom: Required<NonNullable<LookTransitionsConfig["zoom"]>>
+	readonly pitch: Required<NonNullable<LookTransitionsConfig["pitch"]>>
+} = {
+	zoom: {
+		oceanShelfCrossfade: [4.5, 6],
+		isobathFadeIn: [4, 5.5],
+		isobathFadeOut: [12.5, 14],
+		buildingPop: [11, 12.4],
+		buildingOpacity: [11, 14.5],
+		buildingMaterialMix: [14.2, 16.8],
+		buildingWindowMix: [15.8, 17.6],
+		buildingGroundShadow: [14.2, 15.6],
+		roadAsphaltCrossfade: [15.75, 16],
+		railFadeIn: [11, 12.6],
+		treeFadeIn: [15, 15.8],
+		treeDensityMid: 15.6,
+		treeDensityFull: 16.2,
+	},
+	pitch: {
+		buildingAccordion: {
+			flatEndDeg: 8,
+			stageOneEndDeg: 22,
+			stageOneWeight: 0.22,
+			fullDeg: 40,
+		},
+		treeTrunkExpand: [8, 34],
+		horizonHaze: [58, 78],
 	},
 }
 

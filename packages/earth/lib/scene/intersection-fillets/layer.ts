@@ -12,6 +12,7 @@
 
 import { ASPHALT_END_ZOOM, ASPHALT_START_ZOOM } from "@mailwoman/cartographer/base/road-width"
 import { MailwomanBaseTileSetID, MailwomanStreetsTileSetID } from "@mailwoman/cartographer/base/theme"
+import { hexToLinearRGB } from "@mailwoman/cartographer/styles/color"
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap, MapSourceDataEvent } from "maplibre-gl"
 
 import { MIN_DRAW_OPACITY, zoomFadeOpacity } from "../dither.ts"
@@ -33,7 +34,7 @@ export const INTERSECTION_CURB_FILLETS_LAYER_ID = "intersection-curb-fillets"
 const FILLET_GPU_BUDGET_BYTES = 10 * 1024 * 1024
 const VERTEX_STRIDE = FILLET_VERTEX_FLOATS * Float32Array.BYTES_PER_ELEMENT
 
-const FILLET_UNIFORMS = [...PROJECTION_UNIFORMS, "u_opacity"] as const
+const FILLET_UNIFORMS = [...PROJECTION_UNIFORMS, "u_opacity", "u_color_override"] as const
 const FILLET_ATTRIBUTES = ["a_pos", "a_local_m", "a_radius_m", "a_color"] as const
 
 const FILLET_VERTEX_SHADER = `
@@ -58,6 +59,7 @@ const FILLET_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 
 uniform float u_opacity;
+uniform vec4 u_color_override;
 
 in vec2 v_local_m;
 in float v_radius_m;
@@ -73,7 +75,8 @@ void main() {
 		: smoothstep(r - fw, r + fw, dist);
 	float alpha = u_opacity * aa;
 	if (alpha <= 0.004) discard;
-	fragColor = vec4(v_color * alpha, alpha);
+	vec3 rgb = mix(v_color, u_color_override.rgb, u_color_override.a);
+	fragColor = vec4(rgb * alpha, alpha);
 }
 `
 
@@ -126,6 +129,31 @@ class IntersectionFilletsStore {
 	#gpuBytes = 0
 	#mainMatrix = new Float32Array(16)
 	#fallbackMatrix = new Float32Array(16)
+	#asphaltStart = ASPHALT_START_ZOOM
+	#asphaltEnd = ASPHALT_END_ZOOM
+	#sidewalkOverride: readonly [number, number, number, number] = [0, 0, 0, 0]
+	#curbOverride: readonly [number, number, number, number] = [0, 0, 0, 0]
+
+	setRoadLook(asphaltStart: number, asphaltEnd: number, sidewalkHex?: string, curbHex?: string): void {
+		this.#asphaltStart = asphaltStart
+		this.#asphaltEnd = Math.max(asphaltStart + 0.05, asphaltEnd)
+
+		if (sidewalkHex) {
+			const [r, g, b] = hexToLinearRGB(sidewalkHex)
+			this.#sidewalkOverride = [r, g, b, 1]
+		} else {
+			this.#sidewalkOverride = [0, 0, 0, 0]
+		}
+
+		if (curbHex) {
+			const [r, g, b] = hexToLinearRGB(curbHex)
+			this.#curbOverride = [r, g, b, 1]
+		} else {
+			this.#curbOverride = [0, 0, 0, 0]
+		}
+
+		this.#map?.triggerRepaint()
+	}
 
 	attach(map: MapLibreMap, gl: WebGL2RenderingContext): void {
 		this.#refCount++
@@ -406,9 +434,9 @@ class IntersectionFilletsStore {
 		if (!this.#map) return
 
 		const zoom = this.#map.getZoom()
-		const opacity = zoomFadeOpacity(zoom, ASPHALT_START_ZOOM, ASPHALT_END_ZOOM)
+		const opacity = zoomFadeOpacity(zoom, this.#asphaltStart, this.#asphaltEnd)
 
-		if (zoom < ASPHALT_START_ZOOM || opacity <= MIN_DRAW_OPACITY) return
+		if (zoom < this.#asphaltStart || opacity <= MIN_DRAW_OPACITY) return
 
 		if (slot === "sidewalk") {
 			this.#frame++
@@ -451,7 +479,9 @@ class IntersectionFilletsStore {
 		gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
 
 		const uniform = (name: string) => program.uniforms.get(name) ?? null
+		const override = slot === "sidewalk" ? this.#sidewalkOverride : this.#curbOverride
 		gl.uniform1f(uniform("u_opacity"), opacity)
+		gl.uniform4f(uniform("u_color_override"), override[0], override[1], override[2], override[3])
 
 		for (const [x, y, wrap] of visible) {
 			const tile = this.#tiles.get(tileKey(x, y))
@@ -496,6 +526,7 @@ class IntersectionFilletsStore {
 export function createIntersectionFilletLayers(): {
 	readonly sidewalkLayer: CustomLayerInterface
 	readonly curbLayer: CustomLayerInterface
+	readonly setRoadLook: (asphaltStart: number, asphaltEnd: number, sidewalkHex?: string, curbHex?: string) => void
 } {
 	const store = new IntersectionFilletsStore()
 
@@ -523,5 +554,7 @@ export function createIntersectionFilletLayers(): {
 	return {
 		sidewalkLayer: makeSlot(INTERSECTION_SIDEWALK_FILLETS_LAYER_ID, "sidewalk"),
 		curbLayer: makeSlot(INTERSECTION_CURB_FILLETS_LAYER_ID, "curb"),
+		setRoadLook: (asphaltStart, asphaltEnd, sidewalkHex, curbHex) =>
+			store.setRoadLook(asphaltStart, asphaltEnd, sidewalkHex, curbHex),
 	}
 }

@@ -4,10 +4,15 @@
 import type { ExpressionSpecification, LayerSpecification } from "@maplibre/maplibre-gl-style-spec"
 
 import { NationalBoundaryLayer, SubNationalBoundaryLayers } from "#base/boundaries"
-import { BuildingFootprintLayer, BuildingLayers } from "#base/buildings"
+import { BuildingFootprintLayer, BuildingLayers, createBuildingLayers } from "#base/buildings"
 import { DistrictBoundaryLayer, DistrictLabelLayer } from "#base/districts"
-import { NonRoadInfrastructureLayers, RoadMarkingLayers } from "#base/infrastructure"
-import { createOverlayLabelLayers, createPavementLabelLayers, OneWayArrowLayer } from "#base/labels"
+import { createRoadMarkingLayers, NonRoadInfrastructureLayers, RoadMarkingLayers } from "#base/infrastructure"
+import {
+	createOneWayArrowLayer,
+	createOverlayLabelLayers,
+	createPavementLabelLayers,
+	OneWayArrowLayer,
+} from "#base/labels"
 import {
 	AboveOceanLanduseLayers,
 	AirportLanduseLayer,
@@ -17,12 +22,25 @@ import {
 	EarthFillLayer,
 	LandcoverOverviewLayer,
 } from "#base/landuse"
-import { LandUnderlayLayers, OceanCoastLayers, OceanIsobathLabelLayers, OceanLayers } from "#base/ocean"
-import { AirportRunwayLayers, BridgeRoadLayers, SurfaceRoadLayers, TunnelRoadLayers } from "#base/roads"
+import {
+	createOceanLayers,
+	LandUnderlayLayers,
+	OceanCoastLayers,
+	OceanIsobathLabelLayers,
+	OceanLayers,
+} from "#base/ocean"
+import {
+	AirportRunwayLayers,
+	BridgeRoadLayers,
+	createRoadLayerSets,
+	SurfaceRoadLayers,
+	TunnelRoadLayers,
+} from "#base/roads"
 import { HillshadeTileSetID } from "#base/terrain"
 import { MailwomanBaseTileSetID, MailwomanStreetsTileSetID } from "#base/theme"
 import { TreeLayers, TreePointsAnchorLayer } from "#base/trees"
 import { FerryDashesLayer, FerryLayer, InlandWaterFillLayer, WaterLineLayers, WaterOutlineLayer } from "#base/water"
+import type { LookConfig } from "#look/types"
 import { LayerID } from "#styles/layers"
 
 /**
@@ -140,24 +158,34 @@ function assignStreetsSource(layer: LayerSpecification): LayerSpecification {
 }
 
 /**
- * Builds the base map layers for Mailwoman's native guide-map style with localized labels.
+ * Builds the base map layers for Mailwoman's native guide-map style with localized labels
+ * and optional `LookConfig` road and zoom-transition overrides.
  */
-export function createBaseLayers(language = "en"): LayerSpecification[] {
-	const pavementLabels = createPavementLabelLayers(language)
+export function createBaseLayers(language = "en", look?: LookConfig): LayerSpecification[] {
+	const hasLookOverrides = Boolean(look?.roads || look?.transitions)
+	const pavementLabels = createPavementLabelLayers(language, hasLookOverrides ? look : undefined)
 	const overlayLabels = createOverlayLabelLayers(language)
+	const markingLayers = hasLookOverrides ? createRoadMarkingLayers(look) : RoadMarkingLayers
+	const oneWayLayer = hasLookOverrides ? createOneWayArrowLayer(look) : OneWayArrowLayer
+	const oceanLayers = hasLookOverrides ? createOceanLayers(look) : OceanLayers
+	const buildingLayers = hasLookOverrides ? createBuildingLayers(look) : BuildingLayers
+
+	const roadSets = hasLookOverrides
+		? createRoadLayerSets(look)
+		: { tunnel: TunnelRoadLayers, surface: SurfaceRoadLayers, bridge: BridgeRoadLayers }
 
 	const surfaceRoadPavementLayers: LayerSpecification[] = [
-		...RoadMarkingLayers.map((layer) => withBridgePartition(layer, false)),
-		withBridgePartition(OneWayArrowLayer, false),
+		...markingLayers.map((layer) => withBridgePartition(layer, false)),
+		withBridgePartition(oneWayLayer, false),
 		...pavementLabels.map((layer) => withBridgePartition(layer, false)),
 	]
 
 	const bridgeRoadPavementLayers: LayerSpecification[] = [
 		// Omit 0.16 m curb-side bike buffer stripes on bridges to save three per-tile line passes.
-		...RoadMarkingLayers.filter((layer) => !layer.id.includes("bike-lanes-buffer")).map((layer) =>
-			withBridgePartition(layer, true)
-		),
-		withBridgePartition(OneWayArrowLayer, true),
+		...markingLayers
+			.filter((layer) => !layer.id.includes("bike-lanes-buffer"))
+			.map((layer) => withBridgePartition(layer, true)),
+		withBridgePartition(oneWayLayer, true),
 		...pavementLabels.map((layer) => withBridgePartition(layer, true)),
 	]
 
@@ -181,22 +209,22 @@ export function createBaseLayers(language = "en"): LayerSpecification[] {
 		EarthCliffLayer,
 		DistrictBoundaryLayer,
 		...SubNationalBoundaryLayers,
-		...OceanLayers,
+		...oceanLayers,
 		...OceanCoastLayers,
 		InlandWaterFillLayer,
 		FerryLayer,
 		...WaterLineLayers,
 		...AboveOceanLanduseLayers,
-		...TunnelRoadLayers,
+		...roadSets.tunnel,
 		BuildingFootprintLayer,
-		...SurfaceRoadLayers,
+		...roadSets.surface,
 		NationalBoundaryLayer,
 		...surfaceRoadPavementLayers,
-		...BridgeRoadLayers,
+		...roadSets.bridge,
 		WaterOutlineLayer,
 		...NonRoadInfrastructureLayers,
 		...bridgeRoadPavementLayers,
-		...BuildingLayers,
+		...buildingLayers,
 		TreePointsAnchorLayer,
 		...TreeLayers,
 		FerryDashesLayer,

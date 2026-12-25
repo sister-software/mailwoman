@@ -59,11 +59,6 @@ export const COMPACT_BUILDINGS_MIN_ZOOM = COMPACT_MIN_ZOOM
 const MIN_ZOOM = COMPACT_BUILDINGS_MIN_ZOOM
 
 /**
- * Zoom at which extruded buildings reach full height.
- */
-const BUILDING_POP_END_ZOOM = 12.4
-
-/**
  * Zoom at which extruded buildings reach full screen-door opacity.
  */
 const BUILDING_FADE_END_ZOOM = 12.6
@@ -91,23 +86,10 @@ const TEXTURE_FADE_IN_MS = 420
 const TEXTURE_TOGGLE_MS = 280
 
 /**
- * Zoom range over which stylized wall and roof materials emerge from the monochrome pastel base.
+ * Base material-mix weight applied before facade textures reach full strength.
  */
-const MATERIAL_MIX_MIN_ZOOM = 14.2
-const MATERIAL_MIX_MAX_ZOOM = 16.8
 const MATERIAL_MIX_BASE_WEIGHT = 0.12
 
-/**
- * Zoom range over which procedural windows and architectural trim emerge at street level.
- */
-const WINDOW_MIX_MIN_ZOOM = 15.8
-const WINDOW_MIX_MAX_ZOOM = 17.6
-
-/**
- * Zoom range over which directional building cast shadows fade in on the ground plane.
- */
-const SHADOW_MIN_ZOOM = 14.2
-const SHADOW_MAX_ZOOM = 15.6
 const SHADOW_STENCIL_BIT = 0x80
 const MATERIAL_REBUILD_DEBOUNCE_MS = 120
 
@@ -839,7 +821,7 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 
 		const zoom = map.getZoom()
 		const pitch = map.getPitch()
-		const pitchExpand = pitchAccordionFactor(pitch)
+		const pitchExpand = pitchAccordionFactor(pitch, this.#look.pitchAccordion)
 		const effectiveMinZoom = pitchExpand < MIN_LENS_PITCH_EXPAND ? FLAT_VIEW_MIN_ZOOM : MIN_ZOOM
 		const zoomOpacity = zoomFadeOpacity(zoom, effectiveMinZoom, BUILDING_FADE_END_ZOOM)
 
@@ -910,18 +892,18 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 		gl.disable(gl.CULL_FACE)
 		gl.disable(gl.BLEND)
 
-		const heightScale = zoomFadeOpacity(zoom, MIN_ZOOM, BUILDING_POP_END_ZOOM)
+		const heightScale = zoomFadeOpacity(zoom, MIN_ZOOM, this.#look.popEndZoom)
 
 		const zoomMaterialMix =
 			MATERIAL_MIX_BASE_WEIGHT +
-			(1 - MATERIAL_MIX_BASE_WEIGHT) * smoothstep(MATERIAL_MIX_MIN_ZOOM, MATERIAL_MIX_MAX_ZOOM, zoom)
+			(1 - MATERIAL_MIX_BASE_WEIGHT) * smoothstep(this.#look.materialMixZoom[0], this.#look.materialMixZoom[1], zoom)
 
-		const zoomWindowMix = smoothstep(WINDOW_MIX_MIN_ZOOM, WINDOW_MIX_MAX_ZOOM, zoom)
+		const zoomWindowMix = smoothstep(this.#look.windowMixZoom[0], this.#look.windowMixZoom[1], zoom)
 
 		const globalShadowAlpha =
 			this.#look.groundShadowAlpha *
 			this.#look.shadowVisibility *
-			smoothstep(SHADOW_MIN_ZOOM, SHADOW_MAX_ZOOM, zoom) *
+			smoothstep(this.#look.shadowZoom[0], this.#look.shadowZoom[1], zoom) *
 			smoothstep(0.05, 0.3, pitchExpand)
 
 		const horizonFadeStart = horizonDistM * HORIZON_FADE_START_RATIO

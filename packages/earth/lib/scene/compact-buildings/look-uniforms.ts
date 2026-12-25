@@ -6,7 +6,13 @@
  * for {@link CompactBuildingsLayer}.
  */
 
-import { DEFAULT_BUILDINGS_LOOK, type LookBuildingsConfig, type ResolvedSceneLook } from "@mailwoman/cartographer/look"
+import {
+	DEFAULT_BUILDINGS_LOOK,
+	DEFAULT_TRANSITIONS_LOOK,
+	type LookBuildingsConfig,
+	type PitchAccordionCurve,
+	type ResolvedSceneLook,
+} from "@mailwoman/cartographer/look"
 import { hexToLinearRGB } from "@mailwoman/cartographer/styles/color"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { CustomRenderMethodInput } from "maplibre-gl"
@@ -97,6 +103,11 @@ export interface CompactBuildingLookState {
 	glassEmissiveStrength: number
 	groundShadowColor: readonly [number, number, number]
 	groundShadowAlpha: number
+	popEndZoom: number
+	materialMixZoom: readonly [number, number]
+	windowMixZoom: readonly [number, number]
+	shadowZoom: readonly [number, number]
+	pitchAccordion: PitchAccordionCurve
 	materialTones: LookBuildingsConfig["materialTones"] | undefined
 	materialTonesSignature: string
 }
@@ -136,6 +147,11 @@ export function createDefaultCompactBuildingLook(): CompactBuildingLookState {
 		glassEmissiveStrength: d.glass.emissiveStrength,
 		groundShadowColor: [0.22, 0.28, 0.48],
 		groundShadowAlpha: 0.24,
+		popEndZoom: DEFAULT_TRANSITIONS_LOOK.zoom.buildingPop[1],
+		materialMixZoom: DEFAULT_TRANSITIONS_LOOK.zoom.buildingMaterialMix,
+		windowMixZoom: DEFAULT_TRANSITIONS_LOOK.zoom.buildingWindowMix,
+		shadowZoom: DEFAULT_TRANSITIONS_LOOK.zoom.buildingGroundShadow,
+		pitchAccordion: DEFAULT_TRANSITIONS_LOOK.pitch.buildingAccordion,
 		materialTones: undefined,
 		materialTonesSignature: "",
 	}
@@ -200,6 +216,14 @@ export function applyResolvedLookToCompactBuildings(
 
 	target.groundShadowColor = resolved.groundShadowRGB
 	target.groundShadowAlpha = lighting.groundShadowAlpha
+
+	const tz = resolved.config.transitions?.zoom
+	const tp = resolved.config.transitions?.pitch
+	target.popEndZoom = tz?.buildingPop ? tz.buildingPop[1] : DEFAULT_TRANSITIONS_LOOK.zoom.buildingPop[1]
+	target.materialMixZoom = tz?.buildingMaterialMix ?? DEFAULT_TRANSITIONS_LOOK.zoom.buildingMaterialMix
+	target.windowMixZoom = tz?.buildingWindowMix ?? DEFAULT_TRANSITIONS_LOOK.zoom.buildingWindowMix
+	target.shadowZoom = tz?.buildingGroundShadow ?? DEFAULT_TRANSITIONS_LOOK.zoom.buildingGroundShadow
+	target.pitchAccordion = tp?.buildingAccordion ?? DEFAULT_TRANSITIONS_LOOK.pitch.buildingAccordion
 
 	const nextSig = b?.materialTones ? stringifyJSON(b.materialTones) : ""
 	const tonesChanged = nextSig !== target.materialTonesSignature

@@ -10,6 +10,7 @@
 
 import { ASPHALT_END_ZOOM, ASPHALT_START_ZOOM } from "@mailwoman/cartographer/base/road-width"
 import { MailwomanBaseTileSetID, MailwomanStreetsTileSetID } from "@mailwoman/cartographer/base/theme"
+import { hexToLinearRGB } from "@mailwoman/cartographer/styles/color"
 import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
 import { linearPolylines } from "@mailwoman/spatial/geometries/line-string"
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap, MapSourceDataEvent } from "maplibre-gl"
@@ -63,7 +64,7 @@ const RIBBON_STRIDE = BIKE_LANE_RIBBON_FLOATS * Float32Array.BYTES_PER_ELEMENT
 const ICON_STRIDE = BIKE_LANE_ICON_FLOATS * Float32Array.BYTES_PER_ELEMENT
 const BADGE_TEXTURE_SIZE = 256
 
-const RIBBON_UNIFORMS = [...PROJECTION_UNIFORMS, "u_opacity"] as const
+const RIBBON_UNIFORMS = [...PROJECTION_UNIFORMS, "u_opacity", "u_color_override"] as const
 const RIBBON_ATTRIBUTES = ["a_pos", "a_across", "a_color"] as const
 
 const ICON_UNIFORMS = [...PROJECTION_UNIFORMS, "u_opacity", "u_badge"] as const
@@ -88,6 +89,7 @@ const RIBBON_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 
 uniform float u_opacity;
+uniform vec4 u_color_override;
 
 in float v_across;
 in vec4 v_color;
@@ -98,7 +100,9 @@ void main() {
 	float edge = smoothstep(1.0 + fw, 1.0 - fw, abs(v_across));
 	float alpha = u_opacity * v_color.a * edge;
 	if (alpha <= 0.004) discard;
-	fragColor = vec4(v_color.rgb * alpha, alpha);
+	float isFill = step(0.05, v_color.g - v_color.r);
+	vec3 rgb = mix(v_color.rgb, u_color_override.rgb, u_color_override.a * isFill);
+	fragColor = vec4(rgb * alpha, alpha);
 }
 `
 
@@ -300,6 +304,26 @@ export class BikeLanesLayer implements CustomLayerInterface {
 	#gpuBytes = 0
 	#mainMatrix = new Float32Array(16)
 	#fallbackMatrix = new Float32Array(16)
+	#asphaltStart = ASPHALT_START_ZOOM
+	#asphaltEnd = ASPHALT_END_ZOOM
+	#colorOverride: readonly [number, number, number, number] = [0, 0, 0, 0]
+
+	/**
+	 * Updates asphalt crossfade zoom range and optional bike-lane fill color override from Look Dev.
+	 */
+	setRoadLook(asphaltStart: number, asphaltEnd: number, bikeLaneHex?: string): void {
+		this.#asphaltStart = asphaltStart
+		this.#asphaltEnd = Math.max(asphaltStart + 0.05, asphaltEnd)
+
+		if (bikeLaneHex) {
+			const [r, g, b] = hexToLinearRGB(bikeLaneHex)
+			this.#colorOverride = [r, g, b, 1]
+		} else {
+			this.#colorOverride = [0, 0, 0, 0]
+		}
+
+		this.#map?.triggerRepaint()
+	}
 
 	constructor(pass: "surface" | "bridge" = "surface") {
 		this.#pass = pass
@@ -749,9 +773,9 @@ export class BikeLanesLayer implements CustomLayerInterface {
 		if (!(gl instanceof WebGL2RenderingContext) || !this.#map) return
 
 		const zoom = this.#map.getZoom()
-		const opacity = zoomFadeOpacity(zoom, ASPHALT_START_ZOOM, ASPHALT_END_ZOOM)
+		const opacity = zoomFadeOpacity(zoom, this.#asphaltStart, this.#asphaltEnd)
 
-		if (zoom < ASPHALT_START_ZOOM || opacity <= MIN_DRAW_OPACITY) return
+		if (zoom < this.#asphaltStart || opacity <= MIN_DRAW_OPACITY) return
 
 		this.#frame++
 		const hadPrograms = this.#ribbonProgram !== null && this.#iconProgram !== null
@@ -824,6 +848,14 @@ export class BikeLanesLayer implements CustomLayerInterface {
 		gl.useProgram(ribbonProgram.program)
 		const ribbonUniform = (name: string) => ribbonProgram.uniforms.get(name) ?? null
 		gl.uniform1f(ribbonUniform("u_opacity"), opacity)
+
+		gl.uniform4f(
+			ribbonUniform("u_color_override"),
+			this.#colorOverride[0],
+			this.#colorOverride[1],
+			this.#colorOverride[2],
+			this.#colorOverride[3]
+		)
 
 		for (const { tile, data } of drawList) {
 			this.#mainMatrix.set(data.mainMatrix)
