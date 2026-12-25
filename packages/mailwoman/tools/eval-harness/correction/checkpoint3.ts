@@ -369,6 +369,20 @@ export function clopperPearsonUpperBound(k: number, n: number, alpha = 0.05): nu
 }
 
 /**
+ * Reports whether an evaluation case belongs in the Checkpoint 3 hard-negative panel.
+ *
+ * Includes explicit abstention cases, absent-from-register rows, and ambiguous rows
+ * (such as omitted thoroughfare classes) that mustn't receive an automatic `FIX`.
+ */
+export function isCheckpoint3HardNegative(item: Pick<CorrectionEvalCase, "expectAbstain" | "category">): boolean {
+	return (
+		item.expectAbstain ||
+		item.category === CorrectionCategory.AbsentFromRegister ||
+		item.category === CorrectionCategory.Ambiguous
+	)
+}
+
+/**
  * Reports whether an evaluation case is eligible for automatic `FIX` recall grading.
  *
  * Excludes transliterated, colloquial, ambiguous, clean, zero-change, null-target

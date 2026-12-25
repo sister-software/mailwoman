@@ -59,12 +59,13 @@ describe("correction artifact auto-discovery", () => {
 		expect(GEOCODE_SESSION_DEFAULTS.corruptionHeadRouting).toBe(false)
 	})
 
-	it("discovers all artifacts under <dataRoot>/models/ and prefers correction-ranker-v5.json", async () => {
+	it("discovers all artifacts under <dataRoot>/models/ and prefers correction-ranker-v6.json over v5 and unversioned", async () => {
 		await using root = await temporaryDirectory("mw-discover-all-")
 		const modelsDir = root.path("models")
 		const byCountryDir = modelsDir("span-embed-v1-by-country-v2")
 
 		await makeDirectories(byCountryDir)
+		await writeLocalJSONFile(makeRanker(0.97), modelsDir("correction-ranker-v6.json"))
 		await writeLocalJSONFile(makeRanker(0.95), modelsDir("correction-ranker-v5.json"))
 		await writeLocalJSONFile(makeRanker(0.91), modelsDir("correction-ranker.json"))
 		await writeLocalFile("MWN1", modelsDir("span-embed-v1.mwn1"))
@@ -72,12 +73,12 @@ describe("correction artifact auto-discovery", () => {
 
 		const found = await discoverCorrectionArtifacts(root.path)
 
-		expect(found.rankerPath?.toString()).toBe(modelsDir("correction-ranker-v5.json").toString())
+		expect(found.rankerPath?.toString()).toBe(modelsDir("correction-ranker-v6.json").toString())
 		expect(found.spanEmbedModelPath?.toString()).toBe(modelsDir("span-embed-v1.mwn1").toString())
 		expect(found.byCountryIndexDir?.toString()).toBe(byCountryDir.toString())
 	})
 
-	it("falls back to correction-ranker.json and skips missing or partial artifacts without error", async () => {
+	it("falls back from correction-ranker-v6.json to v5, then to correction-ranker.json, and skips missing or partial artifacts without error", async () => {
 		await using root = await temporaryDirectory("mw-discover-partial-")
 		const modelsDir = root.path("models")
 
@@ -98,6 +99,13 @@ describe("correction artifact auto-discovery", () => {
 		expect(partial.rankerPath?.toString()).toBe(modelsDir("correction-ranker.json").toString())
 		expect(partial.spanEmbedModelPath?.toString()).toBe(modelsDir("span-embed-v1.mwn1").toString())
 		expect(partial.byCountryIndexDir).toBeNull()
+
+		// When v6 is absent, correction-ranker-v5.json takes precedence over unversioned correction-ranker.json.
+		await writeLocalJSONFile(makeRanker(0.95), modelsDir("correction-ranker-v5.json"))
+
+		const withV5 = await discoverCorrectionArtifacts(root.path)
+
+		expect(withV5.rankerPath?.toString()).toBe(modelsDir("correction-ranker-v5.json").toString())
 	})
 
 	it("performs zero discovery when disabled even if valid artifacts exist on disk", async () => {

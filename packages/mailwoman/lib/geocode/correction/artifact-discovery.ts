@@ -36,7 +36,11 @@ import {
 /**
  * Candidate filenames probed under `$MAILWOMAN_DATA_ROOT/models/` for the GBDT ranker in preference order.
  */
-export const CORRECTION_RANKER_CANDIDATE_FILENAMES = ["correction-ranker-v5.json", "correction-ranker.json"] as const
+export const CORRECTION_RANKER_CANDIDATE_FILENAMES = [
+	"correction-ranker-v6.json",
+	"correction-ranker-v5.json",
+	"correction-ranker.json",
+] as const
 
 /**
  * Filename of the packed byte-stem span encoder under `$MAILWOMAN_DATA_ROOT/models/`.
