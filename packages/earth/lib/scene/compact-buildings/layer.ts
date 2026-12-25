@@ -8,6 +8,7 @@
  * Positions go through MapLibre's projectTileFor3D shader function to follow globe and Mercator projections.
  */
 
+import type { ResolvedSceneLook } from "@mailwoman/cartographer/look"
 import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
 import { clamp, smoothstep } from "@mailwoman/core/math/numeric"
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap } from "maplibre-gl"
@@ -22,6 +23,14 @@ import {
 } from "../vector-buildings/pitch-labels.ts"
 import { selectSceneGPUBudgetBytes } from "../webgl.ts"
 import { decodeBuildingTile, ROOF_STRIDE, TILE_EXTENT, WALL_STRIDE } from "./decode.ts"
+import {
+	applyResolvedLookToCompactBuildings,
+	bindCompactLookUniforms,
+	type CompactFrameUniforms,
+	createDefaultCompactBuildingLook,
+	type PreparedTileDraw,
+	type ResidentTile,
+} from "./look-uniforms.ts"
 import {
 	type CompactProgramSet,
 	type CompactShaderProgram,
@@ -187,44 +196,6 @@ export interface CompactBuildingsStats {
 	gpuFrameMs: number[]
 }
 
-interface ResidentTile {
-	readonly z: number
-	readonly x: number
-	readonly y: number
-	readonly key: string
-	readonly wallVAO: WebGLVertexArrayObject
-	readonly roofVAO: WebGLVertexArrayObject
-	readonly buffers: WebGLBuffer[]
-	readonly wallCount: number
-	readonly roofIndexCount: number
-	readonly bytes: number
-	readonly buildings: number
-	readonly uploadedAtMs: number
-	textureStartMs: number
-	instantGeometry: boolean
-	lastDrawn: number
-	readonly unitMeters: number
-}
-
-interface PreparedTileDraw {
-	readonly tile: ResidentTile
-	readonly projection: ReturnType<CustomRenderMethodInput["getProjectionData"]>
-	readonly uniformParams: {
-		readonly unitMeters: number
-		readonly opacity: number
-		readonly materialMix: number
-		readonly windowMix: number
-		readonly shadowAlpha: number
-		readonly camM: readonly [number, number, number]
-	}
-}
-
-interface CompactFrameUniforms {
-	readonly heightScale: number
-	readonly pitchExpand: number
-	readonly horizonDistM: number
-}
-
 /**
  * The layer's id in the map style.
  */
@@ -275,6 +246,7 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 	#styleOverlay = createBuildingStyleOverlayState()
 	#hidden = new Float32Array(MAX_HIDDEN_AREAS * 4)
 	#hiddenCount = 0
+	#look = createDefaultCompactBuildingLook()
 	#map: MapLibreMap | null = null
 	#gl: WebGL2RenderingContext | null = null
 	#programsByVariant = new Map<string, CompactProgramSet>()
@@ -637,6 +609,7 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 		gl.uniform1f(uniform("u_height_scale"), params.heightScale)
 		gl.uniform1f(uniform("u_pitch_expand"), params.pitchExpand)
 		gl.uniform1f(uniform("u_horizon_dist_m"), params.horizonDistM)
+		bindCompactLookUniforms(gl, program, this.#look)
 	}
 
 	#bindTileUniforms(
@@ -730,6 +703,14 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 		if (fetching) {
 			this.#map?.triggerRepaint()
 		}
+	}
+
+	/**
+	 * Updates solar direction, shadow projection, shadow visibility, and haze color from the scene look store.
+	 */
+	setSceneLook(resolved: ResolvedSceneLook): void {
+		applyResolvedLookToCompactBuildings(this.#look, resolved)
+		this.#map?.triggerRepaint()
 	}
 
 	/**
@@ -962,7 +943,10 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 		const zoomWindowMix = smoothstep(WINDOW_MIX_MIN_ZOOM, WINDOW_MIX_MAX_ZOOM, zoom)
 
 		const globalShadowAlpha =
-			SHADOW_MAX_ALPHA * smoothstep(SHADOW_MIN_ZOOM, SHADOW_MAX_ZOOM, zoom) * smoothstep(0.05, 0.3, pitchExpand)
+			SHADOW_MAX_ALPHA *
+			this.#look.shadowVisibility *
+			smoothstep(SHADOW_MIN_ZOOM, SHADOW_MAX_ZOOM, zoom) *
+			smoothstep(0.05, 0.3, pitchExpand)
 
 		const horizonFadeStart = horizonDistM * HORIZON_FADE_START_RATIO
 		const nowMs = performance.now()

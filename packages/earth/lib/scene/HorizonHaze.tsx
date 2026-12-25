@@ -13,6 +13,7 @@ import { useMap } from "react-map-gl/maplibre"
 
 import { HORIZON_HAZE_LAYER_ID, HorizonHazeLayer } from "./horizon-haze/layer.ts"
 import { BASE_MAX_PITCH_DEGREES, maxPitchForZoom } from "./horizon-haze/pitch.ts"
+import { useSceneLookStore } from "./look/bridge.tsx"
 import { findFirstSymbolLayer } from "./mercator-world.ts"
 
 const HAZE_MIN_ZOOM = 13.5
@@ -38,6 +39,7 @@ function findBeforeThreeDOrSymbolLayer(map: MapLibreMap): string | undefined {
  */
 export function HorizonHaze(): null {
 	const { current: mapRef } = useMap()
+	const lookStore = useSceneLookStore()
 	const map = mapRef?.getMap() ?? null
 
 	useEffect(() => {
@@ -58,6 +60,11 @@ export function HorizonHaze(): null {
 		map.on("zoom", syncMaxPitch)
 
 		const layer = new HorizonHazeLayer()
+		layer.setHaze(lookStore.resolved.hazeRGB, lookStore.resolved.config.atmosphere.hazeStrength)
+
+		const unsubscribeLook = lookStore.subscribe((resolved) =>
+			layer.setHaze(resolved.hazeRGB, resolved.config.atmosphere.hazeStrength)
+		)
 
 		const mount = () => {
 			if (map.getLayer(HORIZON_HAZE_LAYER_ID)) return
@@ -76,6 +83,7 @@ export function HorizonHaze(): null {
 		map.on("idle", mount)
 
 		return () => {
+			unsubscribeLook()
 			map.off("zoom", syncMaxPitch)
 			map.off("style.load", mount)
 			map.off("styledata", mount)
@@ -87,7 +95,7 @@ export function HorizonHaze(): null {
 				map.removeLayer(HORIZON_HAZE_LAYER_ID)
 			}
 		}
-	}, [map])
+	}, [map, lookStore])
 
 	return null
 }

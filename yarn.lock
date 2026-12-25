@@ -6819,6 +6819,7 @@ __metadata:
     "@types/d3-scale-chromatic": "npm:^3.1.0"
     d3-scale-chromatic: "npm:^3.1.1"
     type-fest: "npm:^6.0.3"
+    zod: "npm:^4.6.7"
   languageName: unknown
   linkType: soft
 
@@ -7061,6 +7062,7 @@ __metadata:
     "@mailwoman/core": "workspace:*"
     "@mailwoman/geocoder-service": "workspace:*"
     "@mailwoman/maplibre-geocoder": "workspace:*"
+    "@mailwoman/maplibre-scene-controls": "workspace:*"
     "@mailwoman/neural": "workspace:*"
     "@mailwoman/react": "workspace:*"
     "@mailwoman/resolver": "workspace:*"
@@ -7470,6 +7472,20 @@ __metadata:
     "@types/node": "npm:^26.6.12"
   peerDependencies:
     maplibre-gl: ">=4.0.0 || >=5.0.0"
+  peerDependenciesMeta:
+    maplibre-gl:
+      optional: true
+  languageName: unknown
+  linkType: soft
+
+"@mailwoman/maplibre-scene-controls@workspace:*, @mailwoman/maplibre-scene-controls@workspace:packages/maplibre-scene-controls":
+  version: 0.0.0-use.local
+  resolution: "@mailwoman/maplibre-scene-controls@workspace:packages/maplibre-scene-controls"
+  dependencies:
+    "@mailwoman/cartographer": "workspace:*"
+    "@types/node": "npm:^26.6.12"
+  peerDependencies:
+    maplibre-gl: ">=4.0.0 || >=5.0.0 || >=6.0.0"
   peerDependenciesMeta:
     maplibre-gl:
       optional: true

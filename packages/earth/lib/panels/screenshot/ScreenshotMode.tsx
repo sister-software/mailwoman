@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { DEFAULT_VERTICAL_FOV_DEG } from "@mailwoman/cartographer/look"
 import type { ScreenshotContext } from "@mailwoman/react/map"
 import { type ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
 import type { MapInstance } from "react-map-gl/maplibre"
 
+import { useSceneLookStore } from "../../scene/look/bridge.tsx"
 import { captureMapPNG, downloadBlob } from "./capture.ts"
 import {
 	AspectPreset,
@@ -125,11 +127,34 @@ function useMapViewportSize(map: MapInstance | null): { width: number; height: n
  * Interactive screenshot composition overlay and bottom card wired into `GeocoderPanels.screenshot`.
  */
 export function ScreenshotMode({ map, cleanChrome, onCleanChromeChange, onClose }: ScreenshotContext): ReactNode {
+	const lookStore = useSceneLookStore()
 	const [preset, setPreset] = useState<AspectPreset>(AspectPreset.Widescreen)
 	const [guide, setGuide] = useState<CompositionGuide>(CompositionGuide.Thirds)
 	const [scale, setScale] = useState<OutputScale>(2)
+	const [verticalFOVDeg, setVerticalFOVDeg] = useState<number>(() => lookStore.config.atmosphere.verticalFOVDeg)
 	const [capturing, setCapturing] = useState(false)
 	const [error, setError] = useState<string | null>(null)
+
+	useEffect(
+		() =>
+			lookStore.subscribe((resolved) => {
+				setVerticalFOVDeg(resolved.config.atmosphere.verticalFOVDeg)
+			}),
+		[lookStore]
+	)
+
+	const handleVerticalFOVChange = useCallback(
+		(nextFOV: number) => {
+			setVerticalFOVDeg(nextFOV)
+			lookStore.update({ atmosphere: { verticalFOVDeg: nextFOV } })
+			map?.setVerticalFieldOfView(nextFOV)
+		},
+		[lookStore, map]
+	)
+
+	const handleResetVerticalFOV = useCallback(() => {
+		handleVerticalFOVChange(DEFAULT_VERTICAL_FOV_DEG)
+	}, [handleVerticalFOVChange])
 
 	const camera = useMapCamera(map)
 	const viewport = useMapViewportSize(map)
@@ -173,6 +198,9 @@ export function ScreenshotMode({ map, cleanChrome, onCleanChromeChange, onClose 
 				onScaleChange={setScale}
 				cleanChrome={cleanChrome}
 				onCleanChromeChange={onCleanChromeChange}
+				verticalFOVDeg={verticalFOVDeg}
+				onVerticalFOVChange={handleVerticalFOVChange}
+				onResetVerticalFOV={handleResetVerticalFOV}
 				camera={camera}
 				output={output}
 				canCapture={map != null && crop.width > 0 && crop.height > 0}

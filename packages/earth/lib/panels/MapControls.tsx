@@ -19,7 +19,7 @@ import { useMap } from "react-map-gl/maplibre"
 import { PRODUCTION_CONFIG } from "#config"
 import { registerMemoryMap } from "#memory/ledger"
 import { useMemoryProfile } from "#memory/profile"
-import { pageSearchParam } from "#routes"
+import { isLookDevMode, pageSearchParam } from "#routes"
 import { loadUnderseaAsset } from "#runtime/undersea"
 
 import { AdaptiveBackground } from "../scene/AdaptiveBackground.tsx"
@@ -43,6 +43,12 @@ const Scene3D = lazy(async () => {
 	const { Scene3D: Scene } = await import("#scene/Scene3D")
 
 	return { default: Scene }
+})
+
+const LookDevControls = lazy(async () => {
+	const { LookDevControls: Controls } = await import("#scene/look/dev-controls")
+
+	return { default: Controls }
 })
 
 /**
@@ -151,6 +157,9 @@ export const MapControls: React.FC<{ devMode: boolean; runtimeReady: boolean; di
 			) : null}
 			<CompactBuildings runtimeReady={runtimeReady} />
 			<CameraPermalink />
+			<Suspense fallback={null}>
+				<LookDevControls lookDev={isLookDevMode()} />
+			</Suspense>
 			<CoverageDiagnosticInspector map={map} diagnosticRequest={diagnosticRequest} />
 			{devMode ? <DebugControl map={map} /> : null}
 		</>

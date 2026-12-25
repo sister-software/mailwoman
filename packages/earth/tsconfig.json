@@ -27,6 +27,7 @@
 		{ "path": "../browser-runtime" },
 		{ "path": "../mailwoman" },
 		{ "path": "../maplibre-geocoder" },
+		{ "path": "../maplibre-scene-controls" },
 		{ "path": "../neural" },
 		{ "path": "../react" },
 		{ "path": "../resolver" },

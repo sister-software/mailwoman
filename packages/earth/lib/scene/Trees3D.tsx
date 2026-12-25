@@ -11,6 +11,7 @@ import { useEffect } from "react"
 import { useMap } from "react-map-gl/maplibre"
 
 import { TREE_MIN_ZOOM } from "./dither.ts"
+import { useSceneLookStore } from "./look/bridge.tsx"
 import { findFirstSymbolLayer } from "./mercator-world.ts"
 import { INSTANCED_TREES_LAYER_ID, InstancedTreesLayer } from "./trees/layer.ts"
 
@@ -21,12 +22,15 @@ const MAX_STYLE_ZOOM = 24
  */
 export function Trees3D(): null {
 	const { current: mapRef } = useMap()
+	const lookStore = useSceneLookStore()
 	const map = mapRef?.getMap() ?? null
 
 	useEffect(() => {
 		if (!map) return
 
 		const layer = new InstancedTreesLayer()
+		layer.setSceneLook(lookStore.resolved)
+		const unsubscribeLook = lookStore.subscribe((resolved) => layer.setSceneLook(resolved))
 
 		const mount = () => {
 			if (map.getLayer(INSTANCED_TREES_LAYER_ID)) return
@@ -44,6 +48,7 @@ export function Trees3D(): null {
 		map.on("idle", mount)
 
 		return () => {
+			unsubscribeLook()
 			map.off("style.load", mount)
 			map.off("styledata", mount)
 			map.off("load", mount)
@@ -53,7 +58,7 @@ export function Trees3D(): null {
 				map.removeLayer(INSTANCED_TREES_LAYER_ID)
 			}
 		}
-	}, [map])
+	}, [map, lookStore])
 
 	return null
 }

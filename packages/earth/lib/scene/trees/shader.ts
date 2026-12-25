@@ -22,6 +22,8 @@ const TREE_UNIFORMS = [
 	"u_total_instances",
 	"u_trunk_scale",
 	"u_horizon_dist_m",
+	"u_sun_dir",
+	"u_haze_color",
 ] as const
 
 const TREE_ATTRIBUTES = ["a_position", "a_normal", "a_color", "a_inst_pos_scale", "a_inst_style"] as const
@@ -134,6 +136,8 @@ precision highp float;
 
 uniform int u_detail_invert;
 uniform int u_shadow_pass;
+uniform vec3 u_sun_dir;
+uniform vec3 u_haze_color;
 
 in vec3 v_base_color;
 in vec3 v_normal;
@@ -153,14 +157,14 @@ void main() {
 	if (v_is_shadow > 0.5) discard;
 	screenDoorCrossfade(v_opacity, u_detail_invert != 0);
 	vec3 n = normalize(gl_FrontFacing ? v_normal : -v_normal);
-	// Warm NW sunlight and cool periwinkle-sky hemisphere fill shared with the compact building layer.
-	vec3 sunDir = normalize(vec3(-0.45, 0.55, 0.70));
+	// Warm sunlight from the shared solar vector paired with cool sky hemisphere fill.
+	vec3 sunDir = normalize(u_sun_dir);
 	float wrapDiffuse = max((dot(n, sunDir) + 0.5) / 1.5, 0.0);
 	float hemi = 0.5 + 0.5 * n.z;
 	vec3 skyFill = mix(vec3(0.54, 0.60, 0.66), vec3(0.76, 0.80, 0.82), hemi);
 	vec3 sunKey = vec3(0.38, 0.36, 0.28) * wrapDiffuse;
 	vec3 lit = min(v_base_color * (skyFill + sunKey), vec3(1.0));
-	fragColor = vec4(mix(lit, vec3(0.965, 0.957, 0.937), v_haze), 1.0);
+	fragColor = vec4(mix(lit, u_haze_color, v_haze), 1.0);
 }
 `
 

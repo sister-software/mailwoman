@@ -21,6 +21,7 @@ import {
 	MailwomanTreesTileSetID,
 } from "@mailwoman/cartographer/base/theme"
 import { TreeLayers } from "@mailwoman/cartographer/base/trees"
+import type { ResolvedSceneLook } from "@mailwoman/cartographer/look"
 import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
 import { mercatorMetersPerWorldUnit } from "@mailwoman/spatial/projection/web-mercator"
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap, MapSourceDataEvent } from "maplibre-gl"
@@ -217,6 +218,18 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		readonly camKey: string
 		readonly snapshot: TreeStageSnapshot
 	} | null = null
+
+	#sunDir: readonly [number, number, number] = [-0.45, 0.55, 0.7]
+	#hazeRGB: readonly [number, number, number] = [0.965, 0.957, 0.937]
+
+	/**
+	 * Updates solar direction and horizon haze color from the scene look store.
+	 */
+	setSceneLook(resolved: ResolvedSceneLook): void {
+		this.#sunDir = resolved.solar.sunDirTree
+		this.#hazeRGB = resolved.hazeRGB
+		this.#map?.triggerRepaint()
+	}
 
 	onAdd(map: MapLibreMap, gl: WebGL2RenderingContext): void {
 		this.#map = map
@@ -892,6 +905,8 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		gl.uniform1f(uniform("u_density"), state.density)
 		gl.uniform1f(uniform("u_trunk_scale"), trunkScale)
 		gl.uniform1f(uniform("u_horizon_dist_m"), horizonDistM)
+		gl.uniform3f(uniform("u_sun_dir"), this.#sunDir[0], this.#sunDir[1], this.#sunDir[2])
+		gl.uniform3f(uniform("u_haze_color"), this.#hazeRGB[0], this.#hazeRGB[1], this.#hazeRGB[2])
 
 		let treesDrawn = 0
 		let trianglesDrawn = 0

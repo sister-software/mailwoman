@@ -74,6 +74,7 @@ in vec4 a_trim;
 in vec4 a_bays;
 in vec4 a_base_color;
 uniform float u_unit_meters;
+uniform vec3 u_sun_dir;
 out vec3 v_color;
 out vec3 v_base_color;
 out vec2 v_wall;
@@ -102,9 +103,9 @@ void main() {
 	float meters = length(along) * u_unit_meters;
 	float normalSign = a_base_color.a < 0.5 ? -1.0 : 1.0;
 	vec2 normal = normalize(vec2(along.y, -along.x) + vec2(1e-6)) * normalSign;
-	// Signed wrap-diffuse sunlight from the north-west matching the tree layer's 3D sun vector,
-	// paired with cool periwinkle sky fill and a soft volumetric curb-to-cornice vertical gradient.
-	vec3 sunDir = normalize(vec3(-0.45, -0.55, 0.70));
+	// Signed wrap-diffuse sunlight from the shared solar direction, paired with cool sky fill
+	// and a soft curb-to-cornice vertical gradient.
+	vec3 sunDir = normalize(u_sun_dir);
 	float nDotL = dot(vec3(normal, 0.0), sunDir);
 	float wrapDiffuse = clamp((nDotL + 0.52) / 1.23, 0.0, 1.0);
 	vec3 keyLight = mix(vec3(0.64, 0.70, 0.89), vec3(1.06, 1.025, 0.96), wrapDiffuse);
@@ -271,7 +272,7 @@ vec3 computeWallColor() {
 		? smoothstep(u_horizon_dist_m * 0.58, u_horizon_dist_m, horizDistM) * 0.42
 		: 0.0;
 	float atmo = min(0.58, baseAtmo + horizonMist);
-	return mix(lit, vec3(0.965, 0.957, 0.937), atmo);
+	return mix(lit, u_haze_color, atmo);
 }`
 
 const WALL_FRAGMENT_SHADER = `#version 300 es
@@ -282,6 +283,7 @@ uniform float u_opacity;
 uniform float u_horizon_dist_m;
 uniform float u_material_mix;
 uniform float u_window_mix;
+uniform vec3 u_haze_color;
 in vec3 v_color;
 in vec3 v_base_color;
 in vec2 v_wall;
@@ -320,6 +322,7 @@ uniform vec3 u_camera_m;
 uniform float u_horizon_dist_m;
 uniform float u_material_mix;
 uniform float u_window_mix;
+uniform vec3 u_haze_color;
 in vec3 v_color;
 in vec3 v_base_color;
 in vec2 v_wall;
@@ -348,20 +351,38 @@ in vec4 a_color;
 in vec4 a_base_color;
 uniform float u_unit_meters;
 uniform float u_material_mix;
+uniform vec3 u_sun_dir;
 out vec3 v_color;
 out vec3 v_world_m;
+
+vec3 decodeOctahedralNormal(float rawX, float rawY) {
+	vec2 e = clamp((vec2(rawX, rawY) * 255.0 - 127.0) / 127.0, -1.0, 1.0);
+	vec3 v = vec3(e.x, e.y, 1.0 - abs(e.x) - abs(e.y));
+	if (v.z < 0.0) {
+		vec2 s = vec2(v.x >= 0.0 ? 1.0 : -1.0, v.y >= 0.0 ? 1.0 : -1.0);
+		v.xy = (1.0 - abs(v.yx)) * s;
+	}
+	return normalize(v);
+}
 
 void main() {
 	float baseAltM = a_z * 0.1;
 	// Apply the per-record bias after accordion scaling so flat-pitch compression never erases roof separation.
 	float altM = accordionAltitude(baseAltM) + a_z_bias * 0.001;
 	gl_Position = hidden(a_position) ? ${CULLED} : projectTileFor3D(a_position, altM);
+	// Decode the octahedral roof normal stored in bytes 11 and 15 so roof shading rotates with solar time.
+	vec3 roofNormal = decodeOctahedralNormal(a_color.a, a_base_color.a);
+	vec3 sunDir = normalize(u_sun_dir);
+	float skyLift = 0.12 + 0.13 * clamp(sunDir.z, 0.0, 1.0);
+	float roofLit = roofNormal.z < -0.5
+		? 0.25
+		: clamp(dot(roofNormal, sunDir) * 0.90 + skyLift * max(roofNormal.z, 0.0), 0.0, 1.0);
 	// Flat top-down views and texture-off mode show the warm commercial/district building color on rooftops.
 	float pitchWeight = smoothstep(0.0, 0.25, u_pitch_expand);
 	float roofTexWeight = u_material_mix * pitchWeight;
-	vec3 gentleFlatLight = mix(vec3(0.985), mix(vec3(0.92, 0.935, 0.97), vec3(1.01, 1.005, 0.99), a_color.a), pitchWeight);
+	vec3 gentleFlatLight = mix(vec3(0.985), mix(vec3(0.92, 0.935, 0.97), vec3(1.01, 1.005, 0.99), roofLit), pitchWeight);
 	vec3 flatRoof = min(a_base_color.rgb * gentleFlatLight, vec3(1.0));
-	vec3 roofLight = mix(vec3(0.66, 0.72, 0.91), vec3(1.07, 1.04, 0.98), a_color.a);
+	vec3 roofLight = mix(vec3(0.66, 0.72, 0.91), vec3(1.07, 1.04, 0.98), roofLit);
 	vec3 texturedRoof = min(a_color.rgb * roofLight, vec3(1.0));
 	v_color = mix(flatRoof, texturedRoof, roofTexWeight);
 	v_world_m = vec3(a_position * u_unit_meters, altM);
@@ -373,6 +394,7 @@ uniform vec3 u_camera_m;
 uniform float u_pitch_expand;
 uniform float u_opacity;
 uniform float u_horizon_dist_m;
+uniform vec3 u_haze_color;
 in vec3 v_color;
 in vec3 v_world_m;
 out vec4 fragColor;
@@ -395,7 +417,7 @@ void main() {
 		? smoothstep(u_horizon_dist_m * 0.58, u_horizon_dist_m, horizDistM) * 0.42
 		: 0.0;
 	float atmo = min(0.58, baseAtmo + horizonMist);
-	fragColor = vec4(mix(v_color, vec3(0.965, 0.957, 0.937), atmo), 1.0);
+	fragColor = vec4(mix(v_color, u_haze_color, atmo), 1.0);
 }`
 
 // Discard-free roof shader for solid foreground tiles.
@@ -403,6 +425,7 @@ const ROOF_OPAQUE_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 uniform vec3 u_camera_m;
 uniform float u_horizon_dist_m;
+uniform vec3 u_haze_color;
 in vec3 v_color;
 in vec3 v_world_m;
 out vec4 fragColor;
@@ -415,14 +438,15 @@ void main() {
 		? smoothstep(u_horizon_dist_m * 0.58, u_horizon_dist_m, horizDistM) * 0.42
 		: 0.0;
 	float atmo = min(0.58, baseAtmo + horizonMist);
-	fragColor = vec4(mix(v_color, vec3(0.965, 0.957, 0.937), atmo), 1.0);
+	fragColor = vec4(mix(v_color, u_haze_color, atmo), 1.0);
 }`
 
-// Projects wall and roof geometry south-east onto the ground plane along the NW sun ray.
+// Projects wall and roof geometry onto the ground plane opposite the shared solar ray.
 const SHARED_SHADOW_SHIFT_GLSL = `
+uniform vec2 u_shadow_dir;
 vec2 shadowShift(float altM, float unitMeters) {
 	float softAlt = altM / (1.0 + altM / 34.0);
-	return (vec2(0.36, 0.44) * softAlt) / max(unitMeters, 1e-4);
+	return (u_shadow_dir * softAlt) / max(unitMeters, 1e-4);
 }`
 
 const WALL_SHADOW_VERTEX_SHADER = `
@@ -488,6 +512,9 @@ const SHARED_UNIFORMS = [
 	"u_shadow_alpha",
 	"u_camera_m",
 	"u_horizon_dist_m",
+	"u_sun_dir",
+	"u_shadow_dir",
+	"u_haze_color",
 	"u_hidden",
 	"u_hidden_count",
 	"u_tile_mercator",

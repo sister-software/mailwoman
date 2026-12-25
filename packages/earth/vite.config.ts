@@ -58,6 +58,9 @@ export default defineConfig({
 					"assets/autocomplete-*.js",
 					"assets/resolver-*.js",
 					"assets/pipeline-*.js",
+					"assets/dev-controls-*.js",
+					"assets/dev-controls-*.css",
+					"assets/schema-*.js",
 					"sqlite/**",
 				],
 			})
