@@ -357,8 +357,11 @@ export interface GeocodeRequestOptions extends OutcomeOptions {
 
 	/**
 	 * Optional per-script allowlist restricting learned routing and ranker promotion to verified scripts.
+	 *
+	 * Defaults to `["Latin"]` when omitted and the loaded ranker artifact sets no `allowedScripts`.
+	 * Pass `null` to leave script selection to the artifact.
 	 */
-	allowedScripts?: readonly RankerAddressScript[]
+	allowedScripts?: readonly RankerAddressScript[] | null
 
 	/**
 	 * Marks this request as private or BYOD so it never enters shared caches, logs, or training/mining sinks.
@@ -656,7 +659,9 @@ function buildRequestLearnedDeps(
 		...(spanRetriever != null ? { spanEmbedRetriever: spanRetriever } : {}),
 		...(retrievalTopK != null ? { retrievalTopK } : {}),
 		...(retrievalCache != null ? { sharedRetrievalCache: retrievalCache } : {}),
-		...(request.allowedScripts != null ? { allowedScripts: request.allowedScripts } : {}),
+		...(request.allowedScripts === null || Array.isArray(request.allowedScripts)
+			? { allowedScripts: request.allowedScripts }
+			: {}),
 		...(request.isPrivateOrBYODQuery === true ? { isPrivateOrBYODQuery: true } : {}),
 		...(request.onLearnedRoutingDiagnostic ? { onLearnedRoutingDiagnostic: request.onLearnedRoutingDiagnostic } : {}),
 		...(request.learnedRoutingTelemetry ? { learnedRoutingTelemetry: request.learnedRoutingTelemetry } : {}),
@@ -918,6 +923,7 @@ export async function createGeocodeSession(
 		let capturedShape: QueryShape | null = null
 		let capturedViterbiDecodeState: CachedViterbiDecodeState | null = null
 		const effectiveLearnedRanker = request.learnedRanker ?? options.learnedRanker
+		const effectiveRankerArtifact = request.learnedRankerArtifact ?? learnedRankerArtifact
 
 		const parseDepsWithHooks = attachSessionParseCallbacks(requestParseDeps, {
 			...(options.profile
@@ -927,7 +933,7 @@ export async function createGeocodeSession(
 						},
 					}
 				: {}),
-			...(effectiveLearnedRanker || request.onViterbiDecodeState != null
+			...((effectiveLearnedRanker && effectiveRankerArtifact != null) || request.onViterbiDecodeState != null
 				? {
 						onViterbiDecodeState: (state) => {
 							capturedViterbiDecodeState = state

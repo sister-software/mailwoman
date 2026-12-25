@@ -69,12 +69,12 @@ const KEYS_WITHOUT_FLAG: Record<string, string> = {
 	weightsCacheRoot: "File-only: the command has no flag for a staged weights cache.",
 	trace: "Program-only: `--debug` turns tracing on for its own session.",
 	diagnoseUnreachable: "Program-only: it acts only under a trace.",
-	learnedRanker: "Program-only: opt-in experimental switch awaiting Checkpoint 3 before CLI exposure.",
-	neuralSpanRetrieval: "Program-only: opt-in experimental switch awaiting Checkpoint 3 before CLI exposure.",
-	corruptionHeadRouting: "Program-only: opt-in experimental switch awaiting Checkpoint 3 before CLI exposure.",
-	learnedRankerArtifactPath: "Program-only: opt-in ranker artifact path awaiting Checkpoint 3 before CLI exposure.",
+	learnedRanker: "Program- and config-file-only: default-on for promoted Latin correction without a CLI flag.",
+	neuralSpanRetrieval: "Program- and config-file-only: default-on for promoted Latin correction without a CLI flag.",
+	corruptionHeadRouting: "Program-only: opt-in CORRUPTION head routing switch kept off by default (Decision 3A).",
+	learnedRankerArtifactPath: "Program- and config-file-only: optional explicit override for local ranker discovery.",
 	autoDiscoverCorrectionArtifacts:
-		"Program-only: opt-in local model-directory discovery awaiting Checkpoint 3 before CLI exposure.",
+		"Program- and config-file-only: default-on local model-directory discovery without a CLI flag.",
 }
 
 const flags = Object.keys(spec.options)

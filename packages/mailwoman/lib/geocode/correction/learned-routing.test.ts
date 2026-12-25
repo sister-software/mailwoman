@@ -4,7 +4,7 @@
 import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
 import { GeocodeResultSchema, type GeocodeResult } from "@mailwoman/core/geocode"
 import { repoRootPath } from "@mailwoman/core/paths"
-import { ScopeStrength, type AddressPointRecord, type Resolver } from "@mailwoman/core/resolver"
+import { ScopeStrength, WorkBudgetTracker, type AddressPointRecord, type Resolver } from "@mailwoman/core/resolver"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { trainGBT } from "@mailwoman/match/gbt"
 import {
@@ -31,7 +31,9 @@ import { describe, expect, it, vi } from "vitest"
 
 import { geocodeAddress, type GeocodeClassifier } from "#geocode"
 import {
+	applyOptInLearnedCorrection,
 	createLearnedRoutingTelemetry,
+	DEFAULT_PROMOTED_CORRECTION_SCRIPTS,
 	evaluateCorruptionRouting,
 	finalizeLearned,
 	isExactDeterministicMatch,
@@ -188,16 +190,128 @@ function makeRankerArtifact(): LearnedCandidateRankerArtifact {
 }
 
 describe("geocode/correction/learned-routing safety invariants", () => {
-	it("defaults all learned switches to false (strictly opt-in)", () => {
-		expect(GEOCODE_SWITCH_DEFAULTS.learnedRanker).toBe(false)
-		expect(GEOCODE_SWITCH_DEFAULTS.neuralSpanRetrieval).toBe(false)
+	it("defaults learnedRanker and neuralSpanRetrieval to true for Latin promotion while keeping corruptionHeadRouting false", () => {
+		expect(GEOCODE_SWITCH_DEFAULTS.learnedRanker).toBe(true)
+		expect(GEOCODE_SWITCH_DEFAULTS.neuralSpanRetrieval).toBe(true)
 		expect(GEOCODE_SWITCH_DEFAULTS.corruptionHeadRouting).toBe(false)
+		expect(DEFAULT_PROMOTED_CORRECTION_SCRIPTS).toEqual(["Latin"])
 
 		const resolved = geocodeSwitches({})
 
-		expect(resolved.learnedRanker).toBe(false)
-		expect(resolved.neuralSpanRetrieval).toBe(false)
+		expect(resolved.learnedRanker).toBe(true)
+		expect(resolved.neuralSpanRetrieval).toBe(true)
 		expect(resolved.corruptionHeadRouting).toBe(false)
+	})
+
+	it("degrades to deterministic resolution with zero fallback-budget spend when default-on switches lack loaded artifacts", async () => {
+		const budget = new WorkBudgetTracker({
+			maxQueries: 24,
+			maxRowsScanned: 10_000,
+			maxRangeFetches: 32,
+			maxFallbackPasses: 0,
+		})
+
+		const telemetry = createLearnedRoutingTelemetry()
+
+		const nonExactResult = makeResult({
+			input: "Redmund, WA",
+			lat: null,
+			lon: null,
+			resolution_tier: "admin",
+			matched_key: undefined,
+		})
+
+		const outcome = await runLearnedCorrectionRouting(
+			nonExactResult,
+			{ raw: nonExactResult.input, roots: [] },
+			{
+				learnedRanker: GEOCODE_SWITCH_DEFAULTS.learnedRanker,
+				neuralSpanRetrieval: GEOCODE_SWITCH_DEFAULTS.neuralSpanRetrieval,
+				corruptionHeadRouting: GEOCODE_SWITCH_DEFAULTS.corruptionHeadRouting,
+				learnedRankerArtifact: null,
+				spanEmbedRetriever: null,
+				budget,
+				telemetry,
+			}
+		)
+
+		expect(outcome.invoked).toBe(false)
+		expect(outcome.diagnostics).toEqual([])
+		expect(telemetry.gbdtRankerCalls).toBe(0)
+		expect(telemetry.spanEmbedCalls).toBe(0)
+		expect(telemetry.rabitqBlobReads).toBe(0)
+		expect(budget.snapshot().fallbackPasses).toBe(0)
+		expect(budget.snapshot().budgetTruncated).toBe(false)
+	})
+
+	it("scopes default-on learned correction to Latin when neither request nor artifact sets allowedScripts", async () => {
+		const unrestrictedArtifact = makeRankerArtifact()
+		const embedSpy = vi.fn(async () => new Float32Array(16))
+		const blobSpy = vi.fn(async () => null)
+
+		const retriever: LearnedSpanRetriever = {
+			embedSpan: embedSpy,
+			loadScopeBlob: blobSpy,
+		}
+
+		// Non-Latin query stays strictly deterministic under default-on switches with zero learned calls.
+		const cyrillicResult = makeResult({
+			input: "Москва, Тверская улица, 12",
+			locality: "Москва",
+			street: "Тверская улица",
+			lat: null,
+			lon: null,
+			resolution_tier: "admin",
+			matched_key: undefined,
+		})
+
+		const cyrillicTelemetry = createLearnedRoutingTelemetry()
+		const cyrillicDiagnostics: LearnedRoutingDiagnostic[] = []
+
+		const cyrillicAction = await applyOptInLearnedCorrection(
+			cyrillicResult,
+			{ raw: cyrillicResult.input, roots: [] },
+			{
+				learnedRanker: GEOCODE_SWITCH_DEFAULTS.learnedRanker,
+				neuralSpanRetrieval: GEOCODE_SWITCH_DEFAULTS.neuralSpanRetrieval,
+				corruptionHeadRouting: GEOCODE_SWITCH_DEFAULTS.corruptionHeadRouting,
+			},
+			{
+				learnedRankerArtifact: unrestrictedArtifact,
+				spanEmbedRetriever: retriever,
+				learnedRoutingTelemetry: cyrillicTelemetry,
+				onLearnedRoutingDiagnostic: (diag) => cyrillicDiagnostics.push(diag),
+			}
+		)
+
+		expect(cyrillicAction).toBeNull()
+		expect(cyrillicTelemetry.gbdtRankerCalls).toBe(0)
+		expect(cyrillicTelemetry.spanEmbedCalls).toBe(0)
+		expect(embedSpy).not.toHaveBeenCalled()
+		expect(blobSpy).not.toHaveBeenCalled()
+		expect(cyrillicDiagnostics.some((diag) => diag.code === "script_not_allowed")).toBe(true)
+
+		// An explicit `allowedScripts: null` opts out of the default Latin-only guard for multi-script evals.
+		const evalTelemetry = createLearnedRoutingTelemetry()
+
+		await applyOptInLearnedCorrection(
+			cyrillicResult,
+			{ raw: cyrillicResult.input, roots: [] },
+			{
+				learnedRanker: true,
+				neuralSpanRetrieval: true,
+				corruptionHeadRouting: false,
+			},
+			{
+				learnedRankerArtifact: unrestrictedArtifact,
+				spanEmbedRetriever: retriever,
+				allowedScripts: null,
+				learnedRoutingTelemetry: evalTelemetry,
+			}
+		)
+
+		expect(evalTelemetry.gbdtRankerCalls).toBe(1)
+		expect(evalTelemetry.spanEmbedCalls).toBe(1)
 	})
 
 	it("Invariant 1: executes 0 GBDT, 0 span-embed, 0 RBQ1 blob, and 0 detail.db calls on deterministic exact matches", async () => {

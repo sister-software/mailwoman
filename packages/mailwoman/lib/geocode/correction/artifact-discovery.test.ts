@@ -52,11 +52,51 @@ function makeRanker(fixThreshold = 0.95): LearnedCandidateRankerArtifact {
 }
 
 describe("correction artifact auto-discovery", () => {
-	it("defaults autoDiscoverCorrectionArtifacts and all learned switches to false", () => {
-		expect(GEOCODE_SESSION_DEFAULTS.autoDiscoverCorrectionArtifacts).toBe(false)
-		expect(GEOCODE_SESSION_DEFAULTS.learnedRanker).toBe(false)
-		expect(GEOCODE_SESSION_DEFAULTS.neuralSpanRetrieval).toBe(false)
+	it("defaults autoDiscoverCorrectionArtifacts, learnedRanker, and neuralSpanRetrieval to true while keeping corruptionHeadRouting false", () => {
+		expect(GEOCODE_SESSION_DEFAULTS.autoDiscoverCorrectionArtifacts).toBe(true)
+		expect(GEOCODE_SESSION_DEFAULTS.learnedRanker).toBe(true)
+		expect(GEOCODE_SESSION_DEFAULTS.neuralSpanRetrieval).toBe(true)
 		expect(GEOCODE_SESSION_DEFAULTS.corruptionHeadRouting).toBe(false)
+	})
+
+	it("degrades to deterministic null handles under GEOCODE_SESSION_DEFAULTS when models/ is missing or empty", async () => {
+		await using missingRoot = await temporaryDirectory("mw-discover-missing-defaults-")
+
+		const resolvedMissing = await resolveSessionCorrectionArtifacts({
+			dataRoot: missingRoot.path,
+			autoDiscoverCorrectionArtifacts: GEOCODE_SESSION_DEFAULTS.autoDiscoverCorrectionArtifacts,
+			learnedRanker: GEOCODE_SESSION_DEFAULTS.learnedRanker,
+			neuralSpanRetrieval: GEOCODE_SESSION_DEFAULTS.neuralSpanRetrieval,
+		})
+
+		expect(resolvedMissing.discovered).toEqual({
+			rankerPath: null,
+			spanEmbedModelPath: null,
+			byCountryIndexDir: null,
+		})
+
+		expect(resolvedMissing.learnedRankerArtifact).toBeNull()
+		expect(resolvedMissing.spanEmbedRetriever).toBeNull()
+		await resolvedMissing.release()
+
+		await makeDirectories(missingRoot.path("models"))
+
+		const resolvedEmpty = await resolveSessionCorrectionArtifacts({
+			dataRoot: missingRoot.path,
+			autoDiscoverCorrectionArtifacts: GEOCODE_SESSION_DEFAULTS.autoDiscoverCorrectionArtifacts,
+			learnedRanker: GEOCODE_SESSION_DEFAULTS.learnedRanker,
+			neuralSpanRetrieval: GEOCODE_SESSION_DEFAULTS.neuralSpanRetrieval,
+		})
+
+		expect(resolvedEmpty.discovered).toEqual({
+			rankerPath: null,
+			spanEmbedModelPath: null,
+			byCountryIndexDir: null,
+		})
+
+		expect(resolvedEmpty.learnedRankerArtifact).toBeNull()
+		expect(resolvedEmpty.spanEmbedRetriever).toBeNull()
+		await resolvedEmpty.release()
 	})
 
 	it("discovers all artifacts under <dataRoot>/models/ and prefers correction-ranker-v6.json over v5 and unversioned", async () => {

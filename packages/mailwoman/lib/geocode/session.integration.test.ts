@@ -435,7 +435,8 @@ describe.skipIf(!haveGazetteer)("deterministic WorkBudget session telemetry and 
 
 			expect(run.budgetTruncated, `node preset truncated on: ${input}`).toBe(false)
 			expect(run.workBudgetUsage.firstDeniedOperation, input).toBeNull()
-			expect(run.workBudgetUsage.fallbackPasses, input).toBeLessThanOrEqual(4)
+			// Up to 4 deterministic fallback passes plus at most 1 default-on learned routing pass.
+			expect(run.workBudgetUsage.fallbackPasses, input).toBeLessThanOrEqual(5)
 		}
 
 		// Redmond #7 misses US-WA rooftop and scans namesake localities without double-charging fallback passes.

@@ -223,6 +223,7 @@ export async function evaluateCheckpoint3Row(
 		learnedRanker: true,
 		neuralSpanRetrieval: opts.neuralSpanRetrieval,
 		corruptionHeadRouting: opts.corruptionHeadRouting,
+		allowedScripts: null,
 		...(opts.neuralSpanRetrieval ? { retrievalTopK: opts.retrievalTopK } : {}),
 		learnedRoutingTelemetry: rowTelemetry,
 		...(truth.defaultCountry ? { defaultCountry: truth.defaultCountry } : {}),
