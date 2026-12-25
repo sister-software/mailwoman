@@ -268,7 +268,10 @@ export class OSMHighwaySpatialIndex {
 	add(way: OSMHighwayWay): void {
 		if (NON_VEHICULAR_HIGHWAYS.has(way.highway)) return
 
-		const tokens = extractRoadTokens([way.name, way.ref].filter(Boolean).join(" "))
+		const tokens = extractRoadTokens(
+			[way.name, way.ref].filter((part): part is string => part != null && Boolean(part.length)).join(" ")
+		)
+
 		const entry: IndexedWay = { way, tokens }
 		const seenCells = new Set<string>()
 
@@ -482,7 +485,9 @@ export function auditBridgesAgainstOSM(
 		const nearby = needsCheck ? index.nearby(bridge.latitude, bridge.longitude, maxDistanceMeters) : []
 
 		const bridgeTokens = extractRoadTokens(
-			[bridge.facilityCarried, bridge.featuresIntersected, bridge.routeNumber].filter(Boolean).join(" ")
+			[bridge.facilityCarried, bridge.featuresIntersected, bridge.routeNumber]
+				.filter((part): part is string => part != null && Boolean(part.length))
+				.join(" ")
 		)
 
 		const scored = nearby

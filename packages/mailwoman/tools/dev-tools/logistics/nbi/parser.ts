@@ -254,7 +254,7 @@ export function parseNBIPackedDMS(raw: string | number | null | undefined, kind:
 	return Math.round(-decimal * 1e6) / 1e6
 }
 
-function readString(row: RawBridgeRow, ...keys: string[]): string | null {
+function readBridgeField(row: RawBridgeRow, ...keys: string[]): string | null {
 	for (const key of keys) {
 		const value = row[key]
 
@@ -356,8 +356,8 @@ export function parseBridgeRecord(row: RawBridgeRow): BridgeClearanceRecord | nu
 	const isSNBI = row["B.ID.01"] != null || row["B_ID_01"] != null || row["B.H.09"] != null || row["B_H_09"] != null
 
 	if (isSNBI) {
-		const structureNumber = readString(row, "B.ID.01", "B_ID_01")
-		const stateCode = readString(row, "B.L.01", "B_L_01")?.padStart(2, "0") ?? ""
+		const structureNumber = readBridgeField(row, "B.ID.01", "B_ID_01")
+		const stateCode = readBridgeField(row, "B.L.01", "B_L_01")?.padStart(2, "0") ?? ""
 		const latitude = readFiniteNumber(row, "B.L.05", "B_L_05")
 		const longitude = readFiniteNumber(row, "B.L.06", "B_L_06")
 
@@ -372,22 +372,22 @@ export function parseBridgeRecord(row: RawBridgeRow): BridgeClearanceRecord | nu
 		}
 
 		const overMeters = parseSNBIFeetToMeters(row["B.H.09"] ?? row["B_H_09"])
-		const underFeature = readString(row, "B.H.01", "B_H_01", "B.H.10", "B_H_10")
+		const underFeature = readBridgeField(row, "B.H.01", "B_H_01", "B.H.10", "B_H_10")
 		const isHighwayUnder = underFeature == null ? false : /^H/i.test(underFeature)
 		const underMeters = isHighwayUnder ? parseSNBIFeetToMeters(row["B.H.11"] ?? row["B_H_11"]) : null
 		const { effectiveMinClearanceMeters, clearanceKind } = resolveClearanceSummary(overMeters, underMeters)
-		const postingStatusCode = readString(row, "B.PS.01", "B_PS_01")
+		const postingStatusCode = readBridgeField(row, "B.PS.01", "B_PS_01")
 		const isWeightPosted = postingStatusCode != null && /^(?:PP|PR|P|TP|TR)$/i.test(postingStatusCode)
-		const funcCode = readString(row, "B.H.02", "B_H_02")
+		const funcCode = readBridgeField(row, "B.H.02", "B_H_02")
 
 		return {
 			schemaFormat: BridgeSchemaFormat.SNBI2026,
 			stateCode,
 			stateAbbr: FIPS_TO_STATE[stateCode] ?? null,
 			structureNumber,
-			facilityCarried: readString(row, "B.H.04", "B_H_04"),
-			featuresIntersected: readString(row, "B.H.03", "B_H_03"),
-			routeNumber: readString(row, "B.RT.01", "B_RT_01"),
+			facilityCarried: readBridgeField(row, "B.H.04", "B_H_04"),
+			featuresIntersected: readBridgeField(row, "B.H.03", "B_H_03"),
+			routeNumber: readBridgeField(row, "B.RT.01", "B_RT_01"),
 			functionalClassCode: funcCode,
 			functionalClassLabel: functionalClassLabel(funcCode),
 			latitude,
@@ -398,12 +398,12 @@ export function parseBridgeRecord(row: RawBridgeRow): BridgeClearanceRecord | nu
 			clearanceKind,
 			isWeightPosted,
 			postingStatusCode,
-			postingEvalCode: readString(row, "B.LR.07", "B_LR_07"),
+			postingEvalCode: readBridgeField(row, "B.LR.07", "B_LR_07"),
 		}
 	}
 
-	const structureNumber = readString(row, "STRUCTURE_NUMBER_008", "structure_number_008")
-	const stateCode = readString(row, "STATE_CODE_001", "state_code_001")?.padStart(2, "0") ?? ""
+	const structureNumber = readBridgeField(row, "STRUCTURE_NUMBER_008", "structure_number_008")
+	const stateCode = readBridgeField(row, "STATE_CODE_001", "state_code_001")?.padStart(2, "0") ?? ""
 
 	if (structureNumber == null || !stateCode.length) return null
 
@@ -432,7 +432,7 @@ export function parseBridgeRecord(row: RawBridgeRow): BridgeClearanceRecord | nu
 		overVert53 != null && minVert10 != null ? Math.min(overVert53, minVert10) : (overVert53 ?? minVert10)
 
 	// Mandatory ITEM54A === "H" filter: exclude railroad ("R") and non-highway ("N") underpasses.
-	const underRef54A = readString(row, "VERT_CLR_UND_REF_054A", "vert_clr_und_ref_054a")
+	const underRef54A = readBridgeField(row, "VERT_CLR_UND_REF_054A", "vert_clr_und_ref_054a")
 
 	const underMeters =
 		underRef54A?.toUpperCase() === "H"
@@ -440,18 +440,18 @@ export function parseBridgeRecord(row: RawBridgeRow): BridgeClearanceRecord | nu
 			: null
 
 	const { effectiveMinClearanceMeters, clearanceKind } = resolveClearanceSummary(overMeters, underMeters)
-	const postingStatusCode = readString(row, "OPEN_CLOSED_POSTED_041", "open_closed_posted_041")
+	const postingStatusCode = readBridgeField(row, "OPEN_CLOSED_POSTED_041", "open_closed_posted_041")
 	const isWeightPosted = postingStatusCode?.toUpperCase() === "P"
-	const funcCode = readString(row, "FUNCTIONAL_CLASS_026", "functional_class_026")
+	const funcCode = readBridgeField(row, "FUNCTIONAL_CLASS_026", "functional_class_026")
 
 	return {
 		schemaFormat: BridgeSchemaFormat.NBILegacy,
 		stateCode,
 		stateAbbr: FIPS_TO_STATE[stateCode] ?? null,
 		structureNumber,
-		facilityCarried: readString(row, "FACILITY_CARRIED_007", "facility_carried_007"),
-		featuresIntersected: readString(row, "FEATURES_DESC_006A", "features_desc_006a"),
-		routeNumber: readString(row, "ROUTE_NUMBER_005D", "route_number_005d"),
+		facilityCarried: readBridgeField(row, "FACILITY_CARRIED_007", "facility_carried_007"),
+		featuresIntersected: readBridgeField(row, "FEATURES_DESC_006A", "features_desc_006a"),
+		routeNumber: readBridgeField(row, "ROUTE_NUMBER_005D", "route_number_005d"),
 		functionalClassCode: funcCode,
 		functionalClassLabel: functionalClassLabel(funcCode),
 		latitude,
@@ -462,7 +462,7 @@ export function parseBridgeRecord(row: RawBridgeRow): BridgeClearanceRecord | nu
 		clearanceKind,
 		isWeightPosted,
 		postingStatusCode,
-		postingEvalCode: readString(row, "POSTING_EVAL_070", "posting_eval_070"),
+		postingEvalCode: readBridgeField(row, "POSTING_EVAL_070", "posting_eval_070"),
 	}
 }
 
