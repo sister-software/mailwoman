@@ -10,7 +10,7 @@ import {
 	I5_PNW_FREIGHT_CORRIDOR,
 	valhallaTileID,
 	valhallaTileLevel,
-	WORKER_FEASIBILITY_GATES,
+	WORKER_FEASIBILITY_THRESHOLDS,
 } from "#tools/dev-tools/logistics/edge-spike/corridor"
 
 function makeWay(
@@ -114,6 +114,6 @@ test("analyzeCorridorWays partitions I-5 ways into hierarchy levels and reports 
 	})
 
 	expect(report.corridorRawBytes).toBeGreaterThan(minTileBytes)
-	expect(WORKER_FEASIBILITY_GATES.maxUncompressedWasmMiB).toBe(32)
-	expect(WORKER_FEASIBILITY_GATES.maxPeakWorkerRamMiB).toBe(96)
+	expect(WORKER_FEASIBILITY_THRESHOLDS.maxUncompressedWasmMiB).toBe(32)
+	expect(WORKER_FEASIBILITY_THRESHOLDS.maxPeakWorkerRamMiB).toBe(96)
 })

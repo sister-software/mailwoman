@@ -9,6 +9,7 @@
 
 import { gunzip, gzipSync } from "@mailwoman/core/fs/compression"
 import { extractOSMHighways, type OSMHighwayWay } from "@mailwoman/osm/sdk/extract/highway"
+import type { LatLonBounds } from "@mailwoman/spatial/bbox"
 import type { PathBuilderLike } from "path-ts"
 
 /**
@@ -39,7 +40,7 @@ export const VALHALLA_STRUCT_BYTES = {
 /**
  * Quantitative go/no-go thresholds from Issue `#4168` for plain Cloudflare Workers.
  */
-export const WORKER_FEASIBILITY_GATES = {
+export const WORKER_FEASIBILITY_THRESHOLDS = {
 	maxUncompressedWasmMiB: 32,
 	maxPeakWorkerRamMiB: 96,
 	cloudflareUploadLimitMiB: 64,
@@ -86,24 +87,14 @@ export function valhallaTileID(level: ValhallaLevel, lat: number, lon: number): 
 }
 
 /**
- * Geographic bounding box for selecting corridor tiles.
- */
-export interface GeoBoundingBox {
-	minLat: number
-	maxLat: number
-	minLon: number
-	maxLon: number
-}
-
-/**
  * Pinned 500-mile Pacific Northwest I-5 freight corridor specification.
  */
 export interface FreightCorridorSpec {
 	name: string
 	roadMilesApprox: number
-	level0Box: GeoBoundingBox
-	level1Boxes: readonly GeoBoundingBox[]
-	level2Boxes: readonly GeoBoundingBox[]
+	level0Box: LatLonBounds
+	level1Boxes: readonly LatLonBounds[]
+	level2Boxes: readonly LatLonBounds[]
 }
 
 /**
@@ -179,7 +170,7 @@ export interface CorridorFeasibilityReport {
 	topCorridorTiles: MeasuredTileStats[]
 }
 
-function boxesIntersectTile(level: ValhallaLevel, tileID: number, boxes: readonly GeoBoundingBox[]): boolean {
+function boxesIntersectTile(level: ValhallaLevel, tileID: number, boxes: readonly LatLonBounds[]): boolean {
 	const size = VALHALLA_LEVEL_DEG[level]
 	const cols = FULL_LON_SPAN_DEG / size
 	const row = Math.floor(tileID / cols)
