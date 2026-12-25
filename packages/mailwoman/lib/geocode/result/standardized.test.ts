@@ -2396,6 +2396,17 @@ describe("buildStandardizedProjection", () => {
 			)
 		).toBe(false)
 
+		expect(
+			fieldsSemanticallyDiffer(
+				"street",
+				"Voie E à nommer",
+				"VOIE E A NOMMER IMPASSE",
+				"FR",
+				aliasMeta,
+				"7 Voie E à nommer (Impasse ?), 11510 Caves"
+			)
+		).toBe(false)
+
 		// Without the qualifier in input parentheses, adding a different qualifier stays semantic.
 		expect(
 			fieldsSemanticallyDiffer(
@@ -2407,6 +2418,346 @@ describe("buildStandardizedProjection", () => {
 				"6 Rue de l'Eglise, 97423 Saint-Paul"
 			)
 		).toBe(true)
+
+		expect(
+			fieldsSemanticallyDiffer(
+				"street",
+				"Voie E à nommer",
+				"VOIE E A NOMMER IMPASSE",
+				"FR",
+				aliasMeta,
+				"7 Voie E à nommer, 11510 Caves"
+			)
+		).toBe(true)
+
+		const cavesRecord: AddressPointRecord = {
+			streetRaw: "VOIE E A NOMMER IMPASSE",
+			number: "7",
+			unit: null,
+			postcode: "11510",
+			locality: "Caves",
+			names: [{ level: "locality", form: "written", value: "Caves" }],
+			adminCode: "11086",
+			authority: "IGN",
+			source: "ban:fr",
+			license: "etalab-2.0",
+			sourceRecordID: "11086_caves_7",
+			sourceTextDisagreement: false,
+		}
+
+		const cavesTree = makeResolvedTree({
+			raw: "7 Voie E à nommer (Impasse ?), 11510 Caves",
+			houseNumber: "7",
+			street: "Voie E à nommer",
+			locality: "Caves",
+			postcode: "11510",
+			country: "FR",
+			apMeta: {
+				lat: 42.931,
+				lon: 2.976,
+				source: "ban:fr",
+				release: "2026-12-21",
+				matched_number: "7",
+				number_match: "written",
+				matched_street: "voie e a nommer impasse",
+				street_match: "canonical-alias",
+				record: cavesRecord,
+			},
+		})
+
+		const cavesStd = extractGeocodeResult(cavesTree.raw, cavesTree, { includeStandardized: true }).standardized!
+
+		expect(cavesStd.action).toBe("ACCEPT")
+		expect(cavesStd.corrections).toEqual([])
+	})
+
+	it("downgrades cross-country and unmatched-dependent-locality register_postcode_enrichment to CONFIRM while preserving corroborated enrichment", () => {
+		// 1. Countryless, regionless, postcodeless input with cross-country candidates
+		// (`Torquay` AU vs GB) downgrades to CONFIRM.
+		const torquayAURecord: AddressPointRecord = {
+			streetRaw: "Woodland Close",
+			number: "2",
+			unit: null,
+			postcode: "4655",
+			locality: "Torquay",
+			region: "QLD",
+			names: [
+				{ level: "locality", form: "postal", value: "Torquay" },
+				{ level: "region", form: "written", value: "QLD" },
+			],
+			adminCode: null,
+			authority: "Geoscape",
+			source: "overture:G-NAF",
+			license: "CC-BY-4.0",
+			sourceRecordID: "au:torquay-2",
+			sourceTextDisagreement: false,
+		}
+
+		const torquayTree = makeResolvedTree({
+			raw: "2 Woodland Close, Torquay",
+			houseNumber: "2",
+			street: "Woodland Close",
+			locality: "Torquay",
+			country: "AU",
+			apMeta: {
+				lat: -25.284,
+				lon: 152.874,
+				source: "overture:G-NAF",
+				release: "2026-12-21",
+				matched_number: "2",
+				number_match: "written",
+				matched_street: "woodland close",
+				street_match: "written",
+				record: torquayAURecord,
+			},
+		})
+
+		const torquayLocality = torquayTree.roots.find((node) => node.tag === "locality")!
+
+		torquayLocality.alternatives = [
+			{
+				id: 101_750_001,
+				name: "Torquay",
+				placetype: "locality",
+				country: "GB",
+				lat: 50.4619,
+				lon: -3.5253,
+				score: 9.2,
+			},
+		]
+
+		const torquayResult = extractGeocodeResult(torquayTree.raw, torquayTree, { includeStandardized: true })
+		const torquayStd = torquayResult.standardized!
+
+		expect(torquayResult.lat).toBe(-25.284)
+		expect(torquayStd.action).toBe("CONFIRM")
+		expect(torquayStd.corrections).toEqual([])
+		expect(torquayStd.components.postcode).toBeUndefined()
+		expect(torquayStd.suggestions?.[0]?.reason).toBe("ambiguous_postcode_enrichment")
+		expect(torquayStd.suggestions?.[0]?.components?.postcode).toBe("4655")
+
+		// 2. Countryless input with `dependent_locality: "Nawton"` absent from the matched
+		// Canadian record downgrades to CONFIRM.
+		const hamiltonCARecord: AddressPointRecord = {
+			streetRaw: "Ben Lomond Place",
+			number: "15",
+			unit: null,
+			postcode: "L8V 2S9",
+			locality: "Hamilton",
+			region: "ON",
+			dependentLocality: null,
+			names: [
+				{ level: "locality", form: "postal", value: "Hamilton" },
+				{ level: "region", form: "written", value: "ON" },
+			],
+			adminCode: null,
+			authority: "StatCan",
+			source: "overture:NAR",
+			license: "OGL-CA-2.0",
+			sourceRecordID: "ca:hamilton-15",
+			sourceTextDisagreement: false,
+		}
+
+		const nawtonTree = makeResolvedTree({
+			raw: "15 Ben Lomond Place, Nawton, Hamilton",
+			houseNumber: "15",
+			street: "Ben Lomond Place",
+			locality: "Hamilton",
+			country: "CA",
+			apMeta: {
+				lat: 43.22,
+				lon: -79.85,
+				source: "overture:NAR",
+				release: "2026-12-21",
+				matched_number: "15",
+				number_match: "written",
+				matched_street: "ben lomond place",
+				street_match: "written",
+				record: hamiltonCARecord,
+			},
+		})
+
+		nawtonTree.roots.push({
+			tag: "dependent_locality",
+			value: "Nawton",
+			start: 21,
+			end: 27,
+			confidence: 0.96,
+			children: [],
+		})
+
+		const nawtonStd = extractGeocodeResult(nawtonTree.raw, nawtonTree, { includeStandardized: true }).standardized!
+
+		expect(nawtonStd.action).toBe("CONFIRM")
+		expect(nawtonStd.corrections).toEqual([])
+		expect(nawtonStd.components.postcode).toBeUndefined()
+		expect(nawtonStd.suggestions?.[0]?.reason).toBe("ambiguous_postcode_enrichment")
+		expect(nawtonStd.suggestions?.[0]?.components?.postcode).toBe("L8V 2S9")
+
+		// 3. Countryless input with `dependent_locality: "Rototuna North"` absent from the
+		// matched Australian record downgrades to CONFIRM.
+		const hamiltonAURecord: AddressPointRecord = {
+			streetRaw: "Grace Avenue",
+			number: "7",
+			unit: null,
+			postcode: "3300",
+			locality: "Hamilton",
+			region: "VIC",
+			dependentLocality: null,
+			names: [
+				{ level: "locality", form: "postal", value: "Hamilton" },
+				{ level: "region", form: "written", value: "VIC" },
+			],
+			adminCode: null,
+			authority: "Geoscape",
+			source: "overture:G-NAF",
+			license: "CC-BY-4.0",
+			sourceRecordID: "au:hamilton-7",
+			sourceTextDisagreement: false,
+		}
+
+		const rototunaTree = makeResolvedTree({
+			raw: "7 Grace Avenue, Rototuna North, Hamilton",
+			houseNumber: "7",
+			street: "Grace Avenue",
+			locality: "Hamilton",
+			country: "AU",
+			apMeta: {
+				lat: -37.743,
+				lon: 142.021,
+				source: "overture:G-NAF",
+				release: "2026-12-21",
+				matched_number: "7",
+				number_match: "written",
+				matched_street: "grace avenue",
+				street_match: "written",
+				record: hamiltonAURecord,
+			},
+		})
+
+		rototunaTree.roots.push({
+			tag: "dependent_locality",
+			value: "Rototuna North",
+			start: 16,
+			end: 30,
+			confidence: 0.96,
+			children: [],
+		})
+
+		const rototunaStd = extractGeocodeResult(rototunaTree.raw, rototunaTree, {
+			includeStandardized: true,
+		}).standardized!
+
+		expect(rototunaStd.action).toBe("CONFIRM")
+		expect(rototunaStd.corrections).toEqual([])
+		expect(rototunaStd.components.postcode).toBeUndefined()
+		expect(rototunaStd.suggestions?.[0]?.reason).toBe("ambiguous_postcode_enrichment")
+		expect(rototunaStd.suggestions?.[0]?.components?.postcode).toBe("3300")
+
+		// 4. Positive control: explicit region (`WA`) continues to enrich postcode as `FIX`.
+		const microsoftRecord: AddressPointRecord = {
+			...REDMOND_RECORD,
+			streetRaw: "Microsoft Way",
+			number: "1",
+			postcode: "98052-8300",
+		}
+
+		const microsoftTree = makeResolvedTree({
+			raw: "1 Microsoft Way, Redmond, WA",
+			houseNumber: "1",
+			street: "Microsoft Way",
+			locality: "Redmond",
+			region: "WA",
+			country: "US",
+			apMeta: {
+				lat: 47.640115,
+				lon: -122.128886,
+				source: "usgov-nad",
+				release: "2026-12-21",
+				matched_number: "1",
+				number_match: "written",
+				matched_street: "microsoft way",
+				street_match: "written",
+				record: microsoftRecord,
+			},
+		})
+
+		const microsoftStd = extractGeocodeResult(microsoftTree.raw, microsoftTree, {
+			includeStandardized: true,
+			postalStandard: "usps-pub28",
+		}).standardized!
+
+		expect(microsoftStd.action).toBe("FIX")
+		expect(microsoftStd.components.postcode).toBe("98052-8300")
+
+		expect(microsoftStd.corrections).toContainEqual(
+			expect.objectContaining({
+				field: "postcode",
+				from: null,
+				to: "98052-8300",
+				kind: "enrichment",
+				reason: "register_postcode_enrichment",
+			})
+		)
+
+		// 5. Positive control: explicit region with a neighborhood absent from the US NAD
+		// record still enriches as `FIX`.
+		const seattleRecord: AddressPointRecord = {
+			streetRaw: "Main St",
+			number: "100",
+			unit: null,
+			postcode: "98107",
+			locality: "SEATTLE",
+			region: "WA",
+			dependentLocality: null,
+			names: [
+				{ level: "locality", form: "postal", value: "SEATTLE" },
+				{ level: "region", form: "written", value: "WA" },
+			],
+			adminCode: null,
+			authority: "co.king.wa.us",
+			source: "usgov-nad",
+			license: "LicenseRef-USGov-Public-Domain",
+			sourceRecordID: "NAD-SEATTLE-100",
+			sourceTextDisagreement: false,
+		}
+
+		const seattleTree = makeResolvedTree({
+			raw: "100 Main St, Ballard, Seattle, WA",
+			houseNumber: "100",
+			street: "Main St",
+			locality: "Seattle",
+			region: "WA",
+			country: "US",
+			apMeta: {
+				lat: 47.668,
+				lon: -122.384,
+				source: "usgov-nad",
+				release: "2026-12-21",
+				matched_number: "100",
+				number_match: "written",
+				matched_street: "main street",
+				street_match: "written",
+				record: seattleRecord,
+			},
+		})
+
+		seattleTree.roots.push({
+			tag: "dependent_locality",
+			value: "Ballard",
+			start: 13,
+			end: 20,
+			confidence: 0.97,
+			children: [],
+		})
+
+		const seattleStd = extractGeocodeResult(seattleTree.raw, seattleTree, {
+			includeStandardized: true,
+			postalStandard: "usps-pub28",
+		}).standardized!
+
+		expect(seattleStd.action).toBe("FIX")
+		expect(seattleStd.components.postcode).toBe("98107")
 	})
 
 	it("treats Belgian/French Ch and St street abbreviations as formatting-only equivalence and downgrades directional-relaxed to CONFIRM", () => {

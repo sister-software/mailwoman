@@ -579,26 +579,14 @@ function classifyExactLocalityMatches(
 ): RegisterTriageRowResult {
 	const evidence = acc.exactLocalityRecords.slice(0, MAX_EVIDENCE_RECORDS).map(summarizeRegisterEvidence)
 
-	if (!fields.postcodeScope.length) {
-		return buildTriageRowResult(
-			row,
-			fields.country,
-			RegisterTriageBucket.ExactClean,
-			"exact_locality_number_street_match",
-			consulted,
-			evidence
-		)
-	}
+	const respond = (
+		bucket: RegisterTriageBucket,
+		reason: string,
+		repair: TriageCandidateRepair | null = null
+	): RegisterTriageRowResult => buildTriageRowResult(row, fields.country, bucket, reason, consulted, evidence, repair)
 
-	if (acc.postcodeExistsAnyRegion) {
-		return buildTriageRowResult(
-			row,
-			fields.country,
-			RegisterTriageBucket.AmbiguousOrConflict,
-			"valid_postcode_conflict",
-			consulted,
-			evidence
-		)
+	if (!fields.postcodeScope.length) {
+		return respond(RegisterTriageBucket.ExactClean, "exact_locality_number_street_match")
 	}
 
 	const distinctPostcodes = new Map<string, string>()
@@ -613,48 +601,34 @@ function classifyExactLocalityMatches(
 		}
 	}
 
+	if (!distinctPostcodes.size) {
+		return respond(RegisterTriageBucket.AmbiguousOrConflict, "exact_locality_match_register_postcode_absent")
+	}
+
+	if (acc.postcodeExistsAnyRegion) {
+		return respond(RegisterTriageBucket.AmbiguousOrConflict, "valid_postcode_conflict")
+	}
+
 	const compactWrittenPC = postcodeComparisonCore(fields.registerCountry, fields.rawPostcode)
 
 	if (distinctPostcodes.size === 1 && compactWrittenPC.length) {
 		const [[compactRegPC, regPCRaw]] = [...distinctPostcodes.entries()] as [[string, string]]
 
 		if (compactWrittenPC === compactRegPC) {
-			return buildTriageRowResult(
-				row,
-				fields.country,
-				RegisterTriageBucket.ExactClean,
-				"exact_locality_number_street_match",
-				consulted,
-				evidence
-			)
+			return respond(RegisterTriageBucket.ExactClean, "exact_locality_number_street_match")
 		}
 
 		if (oneEditDistance(compactWrittenPC, compactRegPC) === 1) {
-			return buildTriageRowResult(
-				row,
-				fields.country,
-				RegisterTriageBucket.SingleTypoCandidate,
-				"unique_invalid_postcode_edit1_typo",
-				consulted,
-				evidence,
-				{
-					field: "postcode",
-					from: fields.rawPostcode,
-					to: regPCRaw,
-					kind: FieldChangeKind.PostcodeRepair,
-				}
-			)
+			return respond(RegisterTriageBucket.SingleTypoCandidate, "unique_invalid_postcode_edit1_typo", {
+				field: "postcode",
+				from: fields.rawPostcode,
+				to: regPCRaw,
+				kind: FieldChangeKind.PostcodeRepair,
+			})
 		}
 	}
 
-	return buildTriageRowResult(
-		row,
-		fields.country,
-		RegisterTriageBucket.AmbiguousOrConflict,
-		"invalid_postcode_mismatch",
-		consulted,
-		evidence
-	)
+	return respond(RegisterTriageBucket.AmbiguousOrConflict, "invalid_postcode_mismatch")
 }
 
 function checkOmittedThoroughfareClass(

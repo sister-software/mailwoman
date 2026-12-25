@@ -572,6 +572,36 @@ describe("correction/adjudicate/register/triage", () => {
 						postcodeRaw: "12084",
 						localityRaw: "Mondovì",
 					},
+					{
+						id: 3,
+						postcodeScope: null,
+						localityScope: "citta della pieve",
+						streetNorm: "via emilia",
+						streetRaw: "Via Emilia",
+						number: "20",
+						postcodeRaw: null,
+						localityRaw: "Città della Pieve",
+					},
+					{
+						id: 4,
+						postcodeScope: null,
+						localityScope: "forli",
+						streetNorm: "via sillaro",
+						streetRaw: "Via Sillaro",
+						number: "3",
+						postcodeRaw: null,
+						localityRaw: "Forlì",
+					},
+					{
+						id: 5,
+						postcodeScope: null,
+						localityScope: "citta di castello",
+						streetNorm: "via san giuliano",
+						streetRaw: "Via San Giuliano",
+						number: "3",
+						postcodeRaw: null,
+						localityRaw: "Città di Castello",
+					},
 				],
 			},
 			{
@@ -857,6 +887,58 @@ describe("correction/adjudicate/register/triage", () => {
 						postcode: "12084",
 					},
 				},
+				{
+					caseID: "case:it-mojibake-null-pc-citta-della-pieve",
+					country: "IT",
+					stratum: "gleif_clean",
+					currentCategory: "clean",
+					input: "Via Emilia 20, 06062 CITTÃ€ DELLA PIEVE",
+					expectedComponents: {
+						house_number: "20",
+						street: "Via Emilia",
+						locality: "CITTÃ€ DELLA PIEVE",
+						postcode: "06062",
+					},
+				},
+				{
+					caseID: "case:it-mojibake-null-pc-forli",
+					country: "IT",
+					stratum: "gleif_clean",
+					currentCategory: "clean",
+					input: "Via Sillaro 3, 47121 FORLÃŒ",
+					expectedComponents: {
+						house_number: "3",
+						street: "Via Sillaro",
+						locality: "FORLÃŒ",
+						postcode: "47121",
+					},
+				},
+				{
+					caseID: "case:it-mojibake-null-pc-citta-di-castello",
+					country: "IT",
+					stratum: "gleif_clean",
+					currentCategory: "clean",
+					input: "Via San Giuliano 3, 06012 CITTÃ€ DI CASTELLO",
+					expectedComponents: {
+						house_number: "3",
+						street: "Via San Giuliano",
+						locality: "CITTÃ€ DI CASTELLO",
+						postcode: "06012",
+					},
+				},
+				{
+					caseID: "case:it-mojibake-conflicting-non-null-pc",
+					country: "IT",
+					stratum: "gleif_clean",
+					currentCategory: "clean",
+					input: "Via Roma 5, 99999 MONDOVÃŒ",
+					expectedComponents: {
+						house_number: "5",
+						street: "Via Roma",
+						locality: "MONDOVÃŒ",
+						postcode: "99999",
+					},
+				},
 			],
 			{ dataRoot, auditCleanSampleSize: 0 }
 		)
@@ -892,6 +974,46 @@ describe("correction/adjudicate/register/triage", () => {
 			from: "MONDOVÃŒ",
 			to: "MONDOVÌ",
 		})
+
+		expect(byID.get("case:it-mojibake-null-pc-citta-della-pieve")?.triageBucket).toBe(
+			RegisterTriageBucket.SingleTypoCandidate
+		)
+
+		expect(byID.get("case:it-mojibake-null-pc-citta-della-pieve")?.triageReason).toBe("utf8_mojibake")
+
+		expect(byID.get("case:it-mojibake-null-pc-citta-della-pieve")?.candidateRepair).toMatchObject({
+			field: "locality",
+			from: "CITTÃ€ DELLA PIEVE",
+			to: "CITTÀ DELLA PIEVE",
+		})
+
+		expect(byID.get("case:it-mojibake-null-pc-forli")?.triageBucket).toBe(RegisterTriageBucket.SingleTypoCandidate)
+		expect(byID.get("case:it-mojibake-null-pc-forli")?.triageReason).toBe("utf8_mojibake")
+
+		expect(byID.get("case:it-mojibake-null-pc-forli")?.candidateRepair).toMatchObject({
+			field: "locality",
+			from: "FORLÃŒ",
+			to: "FORLÌ",
+		})
+
+		expect(byID.get("case:it-mojibake-null-pc-citta-di-castello")?.triageBucket).toBe(
+			RegisterTriageBucket.SingleTypoCandidate
+		)
+
+		expect(byID.get("case:it-mojibake-null-pc-citta-di-castello")?.triageReason).toBe("utf8_mojibake")
+
+		expect(byID.get("case:it-mojibake-null-pc-citta-di-castello")?.candidateRepair).toMatchObject({
+			field: "locality",
+			from: "CITTÃ€ DI CASTELLO",
+			to: "CITTÀ DI CASTELLO",
+		})
+
+		// A postcode conflict against a non-null register postcode mustn't emit `utf8_mojibake`.
+		expect(byID.get("case:it-mojibake-conflicting-non-null-pc")?.triageReason).not.toBe("utf8_mojibake")
+
+		expect(byID.get("case:it-mojibake-conflicting-non-null-pc")?.triageBucket).not.toBe(
+			RegisterTriageBucket.SingleTypoCandidate
+		)
 	})
 
 	it("never imports Mailwoman parser, geocoder, or ranker modules", async () => {
