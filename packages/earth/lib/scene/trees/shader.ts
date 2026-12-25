@@ -23,6 +23,12 @@ const TREE_UNIFORMS = [
 	"u_trunk_scale",
 	"u_horizon_dist_m",
 	"u_sun_dir",
+	"u_shadow_dir",
+	"u_shadow_visibility",
+	"u_ground_shadow_color",
+	"u_sky_fill_low",
+	"u_sky_fill_high",
+	"u_sun_key_color",
 	"u_haze_color",
 ] as const
 
@@ -49,6 +55,8 @@ uniform float u_density;
 uniform float u_total_instances;
 uniform float u_trunk_scale;
 uniform float u_horizon_dist_m;
+uniform vec2 u_shadow_dir;
+uniform float u_shadow_visibility;
 
 out vec3 v_base_color;
 out vec3 v_normal;
@@ -90,8 +98,10 @@ void main() {
 	// Slight deterministic trunk lean keeps dense groves from reading as rigid verticals when pitched.
 	vec2 leanDir = vec2(cos(yaw * 2.3), sin(yaw * 2.3));
 	float horizontalScaleM = isTrunk ? crownM * trunkRadial : canopyCrownM;
+	// Ground contact shadows offset opposite the active solar vector (tree local +Y points north).
+	vec2 shadowOffsetM = vec2(u_shadow_dir.x, -u_shadow_dir.y) * canopyCrownM * 0.32;
 	vec2 worldOffsetM = isShadow
-		? rotatedXY * canopyCrownM
+		? rotatedXY * canopyCrownM + shadowOffsetM
 		: rotatedXY * horizontalScaleM + leanDir * (a_inst_style.w * altM * u_trunk_scale);
 	// Tile y increases southward while local tree y points north.
 	vec2 tilePos = a_inst_pos_scale.xy + vec2(worldOffsetM.x, -worldOffsetM.y) * u_units_per_meter;
@@ -123,7 +133,7 @@ void main() {
 		? smoothstep(u_horizon_dist_m * 0.5, u_horizon_dist_m, horizDistM) * 0.45
 		: 0.0;
 
-	float surfaceAlpha = isShadow ? max(a_color.a - 2.0, 0.0) : 1.0;
+	float surfaceAlpha = isShadow ? max(a_color.a - 2.0, 0.0) * u_shadow_visibility : 1.0;
 	v_opacity = u_detail_opacity * densityFade * camFade * horizonFade * surfaceAlpha;
 }
 `
@@ -137,6 +147,10 @@ precision highp float;
 uniform int u_detail_invert;
 uniform int u_shadow_pass;
 uniform vec3 u_sun_dir;
+uniform vec3 u_ground_shadow_color;
+uniform vec3 u_sky_fill_low;
+uniform vec3 u_sky_fill_high;
+uniform vec3 u_sun_key_color;
 uniform vec3 u_haze_color;
 
 in vec3 v_base_color;
@@ -151,7 +165,7 @@ ${IGN_DITHER_GLSL}
 void main() {
 	if (u_shadow_pass != 0) {
 		if (v_is_shadow < 0.5 || v_opacity <= 0.005) discard;
-		fragColor = vec4(v_base_color, v_opacity);
+		fragColor = vec4(u_ground_shadow_color, v_opacity);
 		return;
 	}
 	if (v_is_shadow > 0.5) discard;
@@ -161,8 +175,8 @@ void main() {
 	vec3 sunDir = normalize(u_sun_dir);
 	float wrapDiffuse = max((dot(n, sunDir) + 0.5) / 1.5, 0.0);
 	float hemi = 0.5 + 0.5 * n.z;
-	vec3 skyFill = mix(vec3(0.54, 0.60, 0.66), vec3(0.76, 0.80, 0.82), hemi);
-	vec3 sunKey = vec3(0.38, 0.36, 0.28) * wrapDiffuse;
+	vec3 skyFill = mix(u_sky_fill_low, u_sky_fill_high, hemi);
+	vec3 sunKey = u_sun_key_color * wrapDiffuse;
 	vec3 lit = min(v_base_color * (skyFill + sunKey), vec3(1.0));
 	fragColor = vec4(mix(lit, u_haze_color, v_haze), 1.0);
 }

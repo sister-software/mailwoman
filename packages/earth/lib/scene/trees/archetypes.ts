@@ -25,30 +25,53 @@ export type FoliageHabitatKind = "mangrove" | "wetland" | "scrub" | "grassland" 
 type Vec3 = readonly [number, number, number]
 
 /**
+ * Twelve `#rrggbb` hex strings aligned with {@link TREE_FOLIAGE_PALETTE}.
+ */
+export const TREE_FOLIAGE_PALETTE_HEX: readonly string[] = [
+	TreePalette.crown,
+	"#76b25b",
+	"#9dcf74",
+	"#a8d07c",
+	"#b3c96e",
+	"#8cb875",
+	"#78bc58",
+	TreePalette.needleCrown,
+	"#53844e",
+	"#7aa884",
+	"#8da85d",
+	"#88b263",
+]
+
+/**
+ * Human-readable labels for each slot of {@link TREE_FOLIAGE_PALETTE_HEX}.
+ */
+export const TREE_FOLIAGE_SWATCH_LABELS: readonly string[] = [
+	"Temperate 1",
+	"Temperate 2",
+	"Temperate 3",
+	"Temperate 4",
+	"Temperate 5",
+	"Willow Sage",
+	"Tropical Green",
+	"Conifer 1",
+	"Conifer 2",
+	"Eucalyptus Sage",
+	"Dryland Olive",
+	"Groundcover",
+]
+
+/**
  * Twelve high-key botanical foliage tones aligned with {@link TreePalette}.
  *
  * Entries `0..4` cover temperate deciduous greens, `5` willow sage, `6` tropical green,
  * `7..8` conifers, `9` eucalyptus sage, `10` dryland olive, and `11` groundcover.
  */
-export const TREE_FOLIAGE_PALETTE: ReadonlyArray<Vec3> = [
-	hexToLinearRGB(TreePalette.crown),
-	hexToLinearRGB("#76b25b"),
-	hexToLinearRGB("#9dcf74"),
-	hexToLinearRGB("#a8d07c"),
-	hexToLinearRGB("#b3c96e"),
-	hexToLinearRGB("#8cb875"),
-	hexToLinearRGB("#78bc58"),
-	hexToLinearRGB(TreePalette.needleCrown),
-	hexToLinearRGB("#53844e"),
-	hexToLinearRGB("#7aa884"),
-	hexToLinearRGB("#8da85d"),
-	hexToLinearRGB("#88b263"),
-]
+export const TREE_FOLIAGE_PALETTE: ReadonlyArray<Vec3> = TREE_FOLIAGE_PALETTE_HEX.map((hex) => hexToLinearRGB(hex))
 
 /**
  * Natural horizontal diameter-to-height ratio per archetype baked from the 24 designer GLBs.
  */
-const ARCHETYPE_NATURAL_ASPECT: Readonly<Record<FoliageArchetypeID, number>> = {
+export const ARCHETYPE_NATURAL_ASPECT: Readonly<Record<FoliageArchetypeID, number>> = {
 	[FoliageArchetypeID.Bamboo]: 0.39,
 	[FoliageArchetypeID.Cypress]: 0.24,
 	[FoliageArchetypeID.DrylandEvergreen]: 0.54,

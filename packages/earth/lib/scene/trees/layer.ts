@@ -29,14 +29,27 @@ import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap,
 import { MIN_DRAW_OPACITY, TREE_MIN_ZOOM, treeRenderState, zoomFadeOpacity } from "../dither.ts"
 import { highPitchTreeHorizonMeters } from "../horizon-haze/pitch.ts"
 import { cameraMercatorPosition, isTileBehindGlobeHorizon, mercatorWorld } from "../mercator-world.ts"
-import { TREE_FOLIAGE_PALETTE } from "./archetypes.ts"
 import {
 	type DecodedFoliageArchetype,
-	decodeFoliagePack,
-	FOLIAGE_PACK_URL,
 	FOLIAGE_VERTEX_STRIDE,
+	type FoliageArchetypeID,
 	type FoliageMeshGeometry,
 } from "./foliage-pack.ts"
+import {
+	applyResolvedLookToTrees,
+	bindTreeLookUniforms,
+	createDefaultTreeLookState,
+	drawTreeLineupPreview,
+	loadFoliagePack,
+	releaseTreeLineup,
+	type ResidentTreeTile,
+	type TileArchetypeBatch,
+	type TreeLineupState,
+	type UploadedFoliageMesh,
+	uploadStaticFoliageMesh,
+	writeTreePaletteHex,
+	z15TileOverlaps,
+} from "./look-state.ts"
 import { linkTreeProgram, TREE_FRAGMENT_SHADER, TREE_VERTEX_SHADER } from "./shader.ts"
 import {
 	prepareTreeStageSnapshot,
@@ -95,47 +108,6 @@ const TRUNK_COLLAPSE_MIN_PITCH = 8
  * Camera pitch in degrees at which tree trunks reach full height underneath their canopies.
  */
 const TRUNK_COLLAPSE_FULL_PITCH = 34
-
-interface UploadedFoliageMesh {
-	vbo: WebGLBuffer
-	ibo: WebGLBuffer
-	shadowIndexCount: number
-	bodyIndexOffsetBytes: number
-	bodyIndexCount: number
-	bodyTriangleCount: number
-}
-
-interface TileArchetypeBatch {
-	archetype: number
-	instanceBuffer: WebGLBuffer
-	vao: WebGLVertexArrayObject
-	vaoReady: boolean
-	count: number
-	bytes: number
-}
-
-let cachedFoliagePackPromise: Promise<readonly DecodedFoliageArchetype[]> | null = null
-
-function loadFoliagePack(): Promise<readonly DecodedFoliageArchetype[]> {
-	if (!cachedFoliagePackPromise) {
-		cachedFoliagePackPromise = fetch(FOLIAGE_PACK_URL)
-			.then(async (response) => {
-				if (!response.ok) {
-					throw new Error(`Failed to fetch foliage pack (${response.status})`)
-				}
-
-				return decodeFoliagePack(await response.arrayBuffer())
-			})
-			.catch((error: unknown) => {
-				cachedFoliagePackPromise = null
-
-				throw error
-			})
-	}
-
-	return cachedFoliagePackPromise
-}
-
 const TILE_FADE_IN_MS = 250
 
 /**
@@ -145,32 +117,6 @@ const TILE_FADE_IN_MS = 250
  * Unstaged tiles continue on the next frame while reusing the prepared source snapshot.
  */
 const TREE_STAGE_BUDGET_MS = 6
-
-interface ResidentTreeTile {
-	key: number
-	x: number
-	y: number
-	batches: TileArchetypeBatch[]
-	treeCount: number
-	bytes: number
-	unitMeters: number
-	lastDrawn: number
-	uploadedAtMs: number
-}
-
-function z15TileOverlaps(rx: number, ry: number, tz: number, tx: number, ty: number): boolean {
-	if (tz <= TREE_TILE_ZOOM) {
-		const shift = TREE_TILE_ZOOM - tz
-
-		return rx >> shift === tx && ry >> shift === ty
-	}
-
-	const shift = tz - TREE_TILE_ZOOM
-
-	return tx >> shift === rx && ty >> shift === ry
-}
-
-const PALETTE_UNIFORM_DATA = new Float32Array(TREE_FOLIAGE_PALETTE.flatMap(([r, g, b]) => [r, g, b]))
 
 /**
  * Custom WebGL2 MapLibre layer rendering multi-archetype instanced trees.
@@ -194,6 +140,9 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 	}
 
 	#meshes: UploadedFoliageMesh[] = []
+	#bakedArchetypes: readonly DecodedFoliageArchetype[] = []
+	#lineupEnabled = false
+	#lineup: TreeLineupState = { buffers: [], vaos: [] }
 	#packRequested = false
 	#removed = false
 	#map: MapLibreMap | null = null
@@ -219,15 +168,75 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		readonly snapshot: TreeStageSnapshot
 	} | null = null
 
-	#sunDir: readonly [number, number, number] = [-0.45, 0.55, 0.7]
-	#hazeRGB: readonly [number, number, number] = [0.965, 0.957, 0.937]
+	#look = createDefaultTreeLookState()
 
 	/**
-	 * Updates solar direction and horizon haze color from the scene look store.
+	 * Updates solar direction, ground shadows, foliage palette, density,
+	 * and haze color from the scene look store.
 	 */
 	setSceneLook(resolved: ResolvedSceneLook): void {
-		this.#sunDir = resolved.solar.sunDirTree
-		this.#hazeRGB = resolved.hazeRGB
+		applyResolvedLookToTrees(this.#look, resolved)
+		this.#map?.triggerRepaint()
+	}
+
+	/**
+	 * Updates the live 12-swatch foliage palette uploaded to `u_palette`.
+	 */
+	setFoliagePalette(hexColors: readonly string[]): void {
+		writeTreePaletteHex(this.#look.paletteData, hexColors)
+		this.#map?.triggerRepaint()
+	}
+
+	/**
+	 * Updates the live canopy density multiplier.
+	 */
+	setDensityScale(scale: number): void {
+		this.#look.densityScale = scale
+		this.#map?.triggerRepaint()
+	}
+
+	/**
+	 * Replaces the GPU mesh buffers for one foliage archetype and disposes the superseded buffers.
+	 */
+	replaceArchetypeMesh(archetypeID: FoliageArchetypeID, geometry: FoliageMeshGeometry): void {
+		const gl = this.#gl
+
+		if (!gl || !this.#meshes.length) return
+
+		const prev = this.#meshes[archetypeID]
+
+		if (prev) {
+			gl.deleteBuffer(prev.vbo)
+			gl.deleteBuffer(prev.ibo)
+		}
+
+		this.#meshes[archetypeID] = uploadStaticFoliageMesh(gl, geometry)
+		this.#rebuildAllVAOs(gl)
+		this.#rebuildLineupVAOs(gl)
+		this.#map?.triggerRepaint()
+	}
+
+	/**
+	 * Restores the baked `MWF1` mesh for one archetype and disposes any temporary hot-swapped buffers.
+	 */
+	resetArchetypeMesh(archetypeID: FoliageArchetypeID): void {
+		const baked = this.#bakedArchetypes[archetypeID]
+
+		if (!baked) return
+
+		this.replaceArchetypeMesh(archetypeID, baked.geometry)
+	}
+
+	/**
+	 * Toggles the 24-archetype 1:1 scale sample lineup row rendered near viewport center.
+	 */
+	setLineupPreview(enabled: boolean): void {
+		this.#lineupEnabled = enabled
+
+		if (!enabled && this.#gl) {
+			releaseTreeLineup(this.#gl, this.#lineup)
+		}
+
 		this.#map?.triggerRepaint()
 	}
 
@@ -274,6 +283,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 
 		this.#hiddenTreeLayers.clear()
 		this.#stagedSnapshot = null
+		releaseTreeLineup(gl, this.#lineup)
 		this.#clearTiles(gl)
 
 		for (const mesh of this.#meshes) {
@@ -301,8 +311,10 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 			.then((archetypes) => {
 				if (this.#removed || !this.#gl || !this.#map) return
 
-				this.#meshes = archetypes.map((entry) => this.#uploadStaticMesh(this.#gl!, entry.geometry))
+				this.#bakedArchetypes = archetypes
+				this.#meshes = archetypes.map((entry) => uploadStaticFoliageMesh(this.#gl!, entry.geometry))
 				this.#rebuildAllVAOs(this.#gl)
+				this.#rebuildLineupVAOs(this.#gl)
 				this.#map.triggerRepaint()
 			})
 			.catch(() => {
@@ -322,25 +334,6 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 				batch.vao = this.#createBatchVAO(gl, program, mesh, batch.instanceBuffer)
 				batch.vaoReady = true
 			}
-		}
-	}
-
-	#uploadStaticMesh(gl: WebGL2RenderingContext, geom: FoliageMeshGeometry): UploadedFoliageMesh {
-		const vbo = gl.createBuffer()!
-		gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
-		gl.bufferData(gl.ARRAY_BUFFER, geom.vertices, gl.STATIC_DRAW)
-
-		const ibo = gl.createBuffer()!
-		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo)
-		gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, geom.indices, gl.STATIC_DRAW)
-
-		return {
-			vbo,
-			ibo,
-			shadowIndexCount: geom.shadowIndexCount,
-			bodyIndexOffsetBytes: geom.bodyIndexOffset * Uint16Array.BYTES_PER_ELEMENT,
-			bodyIndexCount: geom.bodyIndexCount,
-			bodyTriangleCount: geom.bodyIndexCount / 3,
 		}
 	}
 
@@ -901,12 +894,11 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		const pitch = this.#map.getPitch()
 		const trunkScale = zoomFadeOpacity(pitch, TRUNK_COLLAPSE_MIN_PITCH, TRUNK_COLLAPSE_FULL_PITCH)
 		const horizonDistM = highPitchTreeHorizonMeters(pitch)
-		gl.uniform3fv(uniform("u_palette"), PALETTE_UNIFORM_DATA)
-		gl.uniform1f(uniform("u_density"), state.density)
+		const effectiveDensity = Math.min(1, state.density * this.#look.densityScale)
+		bindTreeLookUniforms(gl, uniform, this.#look)
+		gl.uniform1f(uniform("u_density"), effectiveDensity)
 		gl.uniform1f(uniform("u_trunk_scale"), trunkScale)
 		gl.uniform1f(uniform("u_horizon_dist_m"), horizonDistM)
-		gl.uniform3f(uniform("u_sun_dir"), this.#sunDir[0], this.#sunDir[1], this.#sunDir[2])
-		gl.uniform3f(uniform("u_haze_color"), this.#hazeRGB[0], this.#hazeRGB[1], this.#hazeRGB[2])
 
 		let treesDrawn = 0
 		let trianglesDrawn = 0
@@ -957,7 +949,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 				for (const batch of tile.batches) {
 					if (!batch.vaoReady) continue
 
-					const activeCount = Math.min(batch.count, Math.max(1, Math.ceil(batch.count * state.density)))
+					const activeCount = Math.min(batch.count, Math.max(1, Math.ceil(batch.count * effectiveDensity)))
 					const mesh = this.#meshes[batch.archetype]!
 					gl.uniform1f(uniform("u_total_instances"), batch.count)
 					gl.bindVertexArray(batch.vao)
@@ -982,6 +974,21 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 			}
 		}
 
+		if (this.#lineupEnabled && this.#program && this.#meshes.length) {
+			drawTreeLineupPreview({
+				gl,
+				map: this.#map,
+				lineup: this.#lineup,
+				rebuildVAOs: () => this.#rebuildLineupVAOs(gl),
+				meshes: this.#meshes,
+				uniform,
+				mainMatrix: this.#mainMatrix,
+				fallbackMatrix: this.#fallbackMatrix,
+				args,
+				cam,
+			})
+		}
+
 		gl.bindVertexArray(null)
 		this.stats.treesDrawn = treesDrawn
 		this.stats.trianglesDrawn = trianglesDrawn
@@ -990,5 +997,17 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		if (anyTileFading) {
 			this.#map.triggerRepaint()
 		}
+	}
+
+	#rebuildLineupVAOs(gl: WebGL2RenderingContext): void {
+		if (!this.#lineup.buffers.length || !this.#program || !this.#meshes.length) return
+
+		for (const vao of this.#lineup.vaos) {
+			gl.deleteVertexArray(vao)
+		}
+
+		this.#lineup.vaos = this.#lineup.buffers.map((buf, id) =>
+			this.#createBatchVAO(gl, this.#program!, this.#meshes[id]!, buf)
+		)
 	}
 }
