@@ -47,7 +47,7 @@ test("deriveRoutableAccessHint prefers distinct access or entrance position over
 		displayPoint: { lat: 45.523, lon: -122.676 },
 		approachStreet: "NW Kittridge Ave",
 		sideOfStreet: SideOfStreet.Right,
-		accessKind: AccessPointKind.Gate,
+		accessKind: AccessPointKind.Entrance,
 		provenance: "position:access:usgov-nad",
 	})
 })
@@ -88,7 +88,7 @@ test("toValhallaLocation omits display coordinates on rooftop_fallback and emits
 		max_road_class: "primary",
 	})
 
-	const withGate = deriveRoutableAccessHint({
+	const withEntrance = deriveRoutableAccessHint({
 		lat: 45.523,
 		lon: -122.676,
 		street: "NW St Helens Rd",
@@ -98,13 +98,13 @@ test("toValhallaLocation omits display coordinates on rooftop_fallback and emits
 		],
 	})!
 
-	const gatePayload = toValhallaLocation(withGate)
+	const entrancePayload = toValhallaLocation(withEntrance)
 
-	expect(gatePayload.lat).toBe(45.5235)
-	expect(gatePayload.lon).toBe(-122.675)
-	expect(gatePayload.display_lat).toBe(45.523)
-	expect(gatePayload.display_lon).toBe(-122.676)
-	expect(gatePayload.preferred_side).toBe("same")
+	expect(entrancePayload.lat).toBe(45.5235)
+	expect(entrancePayload.lon).toBe(-122.675)
+	expect(entrancePayload.display_lat).toBe(45.523)
+	expect(entrancePayload.display_lon).toBe(-122.676)
+	expect(entrancePayload.preferred_side).toBe("same")
 })
 
 test("toGraphHopperHint, toGraphHopperRoutePayload, and toOSRMHint serialize router fields accurately", () => {
