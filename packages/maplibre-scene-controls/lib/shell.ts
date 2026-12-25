@@ -32,8 +32,8 @@ export interface SceneControlMap {
 	getVerticalFieldOfView?(): number
 	jumpTo?(options: { zoom?: number; pitch?: number; bearing?: number; center?: [number, number] }): unknown
 	triggerRepaint(): void
-	on(event: "move", listener: () => void): unknown
-	off(event: "move", listener: () => void): unknown
+	on(event: "move" | "mousedown" | "touchstart" | "wheel", listener: () => void): unknown
+	off(event: "move" | "mousedown" | "touchstart" | "wheel", listener: () => void): unknown
 }
 
 /**

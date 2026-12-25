@@ -18,3 +18,4 @@ export {
 
 export { type ControlShell, createColorRow, createControlShell, createSliderRow, type SceneControlMap } from "#shell"
 export { applySolarToMapLibre, TemporalControl, type TemporalControlOptions } from "#temporal-control"
+export { TransitionsControl, type TransitionsControlOptions } from "#transitions-control"

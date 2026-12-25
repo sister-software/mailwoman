@@ -154,3 +154,93 @@
 .mw-scene-ctrl__status--error {
 	color: #b91c1c;
 }
+
+.mw-scene-ctrl__timeline {
+	position: relative;
+	padding: 6px 0 4px;
+}
+
+.mw-scene-ctrl__track-row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 5px;
+}
+
+.mw-scene-ctrl__track-label {
+	width: 72px;
+	flex: 0 0 72px;
+	font-size: 10px;
+	color: #334155;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.mw-scene-ctrl__track {
+	position: relative;
+	flex: 1 1 auto;
+	height: 16px;
+	border-radius: 3px;
+	background: #f1f5f9;
+	border: 1px solid #cbd5e1;
+	cursor: pointer;
+	touch-action: none;
+}
+
+.mw-scene-ctrl__bar {
+	position: absolute;
+	top: 2px;
+	bottom: 2px;
+	border-radius: 2px;
+	background: #60a5fa;
+	opacity: 0.85;
+}
+
+.mw-scene-ctrl__handle {
+	position: absolute;
+	top: -1px;
+	bottom: -1px;
+	width: 7px;
+	margin-left: -3px;
+	border-radius: 2px;
+	background: #1d4ed8;
+	cursor: ew-resize;
+}
+
+.mw-scene-ctrl__tick {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 1px;
+	background: rgba(100, 116, 139, 0.45);
+	pointer-events: none;
+}
+
+.mw-scene-ctrl__playhead {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 2px;
+	background: #ef4444;
+	pointer-events: none;
+}
+
+.mw-scene-ctrl__pair-row {
+	display: grid;
+	grid-template-columns: 70px 1fr 1fr;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 5px;
+	font-size: 11px;
+	color: #334155;
+}
+
+.mw-scene-ctrl__pair-row input[type="color"] {
+	width: 100%;
+	height: 22px;
+	padding: 0;
+	border: 1px solid #cbd5e1;
+	border-radius: 4px;
+	background: transparent;
+}

@@ -17,6 +17,7 @@ import {
 	computeOutputDimensions,
 	type OutputScale,
 } from "./presets.ts"
+import { buildSceneRequestFilename, serializeSceneRequestBlob } from "./scene-spec.ts"
 import { ScreenshotCard } from "./ScreenshotCard.tsx"
 import { ScreenshotOverlay } from "./ScreenshotOverlay.tsx"
 
@@ -179,6 +180,28 @@ export function ScreenshotMode({ map, cleanChrome, onCleanChromeChange, onClose 
 			})
 	}, [map, capturing, crop, output, preset])
 
+	const handleExportSceneSpec = useCallback(() => {
+		if (!map || crop.width <= 0 || crop.height <= 0) return
+
+		const liveCamera = readCamera(map)
+		const aspectRatio = Number((crop.width / crop.height).toFixed(4))
+
+		const blob = serializeSceneRequestBlob({
+			schemaVersion: 1,
+			lat: liveCamera.lat,
+			lon: liveCamera.lon,
+			zoom: liveCamera.zoom,
+			pitch: liveCamera.pitch,
+			bearing: liveCamera.bearing,
+			verticalFOVDeg,
+			aspectRatio,
+			preset,
+			look: lookStore.config,
+		})
+
+		downloadBlob(blob, buildSceneRequestFilename(liveCamera, preset))
+	}, [map, crop.width, crop.height, verticalFOVDeg, preset, lookStore])
+
 	return (
 		<>
 			<ScreenshotOverlay
@@ -207,6 +230,7 @@ export function ScreenshotMode({ map, cleanChrome, onCleanChromeChange, onClose 
 				capturing={capturing}
 				error={error}
 				onCapture={handleCapture}
+				onExportSceneSpec={handleExportSceneSpec}
 				onClose={onClose}
 			/>
 		</>

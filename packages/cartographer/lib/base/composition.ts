@@ -32,6 +32,7 @@ import {
 	MailwomanTreesTileSetID,
 } from "#base/theme"
 import { NATURE_LANDCOVER_CROSSFADE_OPACITY, NatureLandcoverLayer } from "#base/trees"
+import type { LookConfig } from "#look/types"
 import { PROTOMAPS_GLYPHS_URL, PROTOMAPS_SPRITE_URL } from "#styles/assets"
 import {
 	LayerSpecificationList,
@@ -91,6 +92,11 @@ export interface StyleSpecificationComposition {
 	 * Language tag used for localized map labels when `baseLayers` is omitted.
 	 */
 	language?: string
+	/**
+	 * Optional Look Dev configuration applied to road colors and zoom transitions
+	 * when `baseLayers` is omitted.
+	 */
+	look?: LookConfig
 	/**
 	 * The `hillshade` source.
 	 *
@@ -158,7 +164,7 @@ export class StyleSpecificationComposer {
 		}
 
 		this.layersList = new LayerSpecificationList(
-			spec.baseLayers ?? (spec.language ? createBaseLayers(spec.language) : BaseLayers)
+			spec.baseLayers ?? (spec.language || spec.look ? createBaseLayers(spec.language ?? "en", spec.look) : BaseLayers)
 		)
 
 		for (const layer of spec.layers || []) {

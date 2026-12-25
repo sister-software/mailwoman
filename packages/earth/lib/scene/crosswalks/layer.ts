@@ -189,6 +189,17 @@ export class CrosswalksLayer implements CustomLayerInterface {
 	#frame = 0
 	#mainMatrix = new Float32Array(16)
 	#fallbackMatrix = new Float32Array(16)
+	#asphaltStart = CROSSWALK_MIN_ZOOM
+	#asphaltEnd = CROSSWALK_FADE_END_ZOOM
+
+	/**
+	 * Updates the asphalt crossfade zoom range from the scene look store.
+	 */
+	setRoadLook(asphaltStart: number, asphaltEnd: number): void {
+		this.#asphaltStart = asphaltStart
+		this.#asphaltEnd = Math.max(asphaltStart + 0.05, asphaltEnd)
+		this.#map?.triggerRepaint()
+	}
 
 	constructor(pass: "surface" | "bridge" = "surface") {
 		this.#pass = pass
@@ -578,11 +589,11 @@ export class CrosswalksLayer implements CustomLayerInterface {
 		if (!(gl instanceof WebGL2RenderingContext) || !this.#map) return
 
 		const zoom = this.#map.getZoom()
-		const opacity = zoomFadeOpacity(zoom, CROSSWALK_MIN_ZOOM, CROSSWALK_FADE_END_ZOOM) * CROSSWALK_MAX_OPACITY
+		const opacity = zoomFadeOpacity(zoom, this.#asphaltStart, this.#asphaltEnd) * CROSSWALK_MAX_OPACITY
 		this.stats.opacity = opacity
 		this.stats.trianglesDrawn = 0
 
-		if (zoom < CROSSWALK_MIN_ZOOM || opacity <= MIN_DRAW_OPACITY) return
+		if (zoom < this.#asphaltStart || opacity <= MIN_DRAW_OPACITY) return
 
 		this.#frame++
 		const hadProgram = this.#program !== null

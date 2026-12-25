@@ -8,6 +8,7 @@ import type {
 } from "@maplibre/maplibre-gl-style-spec"
 
 import { GuideMapPalette, MailwomanBuildingsTileSetID } from "#base/theme"
+import type { LookConfig } from "#look/types"
 import type { HighKeyToneOptions } from "#styles/color"
 import { LayerID } from "#styles/layers"
 
@@ -54,13 +55,17 @@ const buildingHeight = (offset = 0): ExpressionSpecification => [
 /**
  * Wrap a target-height expression in the zoom-driven pop interpolation.
  */
-const popHeight = (target: ExpressionSpecification): ExpressionSpecification => [
+const popHeight = (
+	target: ExpressionSpecification,
+	popStart = POP_START,
+	popEnd = POP_END
+): ExpressionSpecification => [
 	"interpolate",
 	["linear"],
 	["zoom"],
-	POP_START,
+	popStart,
 	0,
-	POP_END,
+	Math.max(popStart + 0.05, popEnd),
 	target,
 ]
 
@@ -154,63 +159,105 @@ export const NON_UNDERGROUND_BUILDING_FILTER: ExpressionSpecification = [
 ]
 
 /**
- * Layer definitions for building data.
+ * Builds building extrusion and outline layers parameterized by optional `LookConfig` zoom transitions.
  */
-export const BuildingLayers: LayerSpecification[] = [
-	createBuildingFillStyleLayer({
-		id: BuildingLayerID("buildings-extruded"),
-		filter: NON_UNDERGROUND_BUILDING_FILTER,
+export function createBuildingLayers(look?: LookConfig): LayerSpecification[] {
+	const popRange = look?.transitions?.zoom?.buildingPop
+	const opacityRange = look?.transitions?.zoom?.buildingOpacity
+	const popStart = popRange ? popRange[0] : POP_START
+	const popEnd = popRange ? Math.max(popStart + 0.05, popRange[1]) : POP_END
 
-		// Extruded fallback buildings reach full opacity at street zoom with subtle ground-to-roof shading.
-		paint: {
-			"fill-extrusion-color": buildingColor,
-			"fill-extrusion-vertical-gradient": true,
-			"fill-extrusion-opacity": buildingOpacity,
-		},
-	}),
-
-	{
-		id: "basemap-buildings-outline",
-		type: "line",
-		source: MailwomanBuildingsTileSetID,
-		"source-layer": "buildings",
-		minzoom: 13,
-		filter: NON_UNDERGROUND_BUILDING_FILTER,
-		paint: {
-			"line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.4, 15, 0.65, 18, 1],
-			"line-color": BUILDING_EDGE,
-			"line-opacity": [
+	const opacityExpr: ExpressionSpecification = opacityRange
+		? [
 				"interpolate",
 				["linear"],
 				["zoom"],
-				13,
+				opacityRange[0],
 				0,
-				14,
-				["case", isModeled, 0, 0.65],
-				15,
-				["case", isModeled, 0, 0.8],
-			],
+				opacityRange[0] + Math.max(0.05, (opacityRange[1] - opacityRange[0]) * 0.143),
+				0.65,
+				Math.max(opacityRange[0] + 0.1, opacityRange[1]),
+				1,
+			]
+		: buildingOpacity
+
+	return [
+		createBuildingFillStyleLayer(
+			{
+				id: BuildingLayerID("buildings-extruded"),
+				filter: NON_UNDERGROUND_BUILDING_FILTER,
+
+				// Extruded fallback buildings reach full opacity at street zoom with subtle ground-to-roof shading.
+				paint: {
+					"fill-extrusion-color": buildingColor,
+					"fill-extrusion-vertical-gradient": true,
+					"fill-extrusion-opacity": opacityExpr,
+				},
+			},
+			popStart,
+			popEnd
+		),
+
+		{
+			id: "basemap-buildings-outline",
+			type: "line",
+			source: MailwomanBuildingsTileSetID,
+			"source-layer": "buildings",
+			minzoom: 13,
+			filter: NON_UNDERGROUND_BUILDING_FILTER,
+			paint: {
+				"line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.4, 15, 0.65, 18, 1],
+				"line-color": BUILDING_EDGE,
+				"line-opacity": [
+					"interpolate",
+					["linear"],
+					["zoom"],
+					13,
+					0,
+					14,
+					["case", isModeled, 0, 0.65],
+					15,
+					["case", isModeled, 0, 0.8],
+				],
+			},
 		},
-	},
-]
+	]
+}
+
+/**
+ * Layer definitions for building data.
+ */
+export const BuildingLayers: LayerSpecification[] = createBuildingLayers()
 
 type BuildingFillStyleSpec = Pick<FillExtrusionLayerSpecification, "id"> &
 	Partial<FillExtrusionLayerSpecification> & {
 		heightOffset?: number
 	}
 
-function createBuildingFillStyleLayer(fillStyleSpec: BuildingFillStyleSpec): LayerSpecification {
+function createBuildingFillStyleLayer(
+	fillStyleSpec: BuildingFillStyleSpec,
+	popStart = POP_START,
+	popEnd = POP_END
+): LayerSpecification {
 	const baseStyle: LayerSpecification = {
 		...fillStyleSpec,
 		type: "fill-extrusion",
 		source: MailwomanBuildingsTileSetID,
 		"source-layer": "buildings",
-		minzoom: POP_START,
+		minzoom: popStart,
 		paint: {
 			"fill-extrusion-vertical-gradient": true,
-			"fill-extrusion-height": popHeight(["case", isModeled, 0, buildingHeight(fillStyleSpec.heightOffset)]),
+			"fill-extrusion-height": popHeight(
+				["case", isModeled, 0, buildingHeight(fillStyleSpec.heightOffset)],
+				popStart,
+				popEnd
+			),
 			// A building part, such as an upper section of a tower, starts at its `min_height`.
-			"fill-extrusion-base": popHeight(["case", isModeled, 0, ["coalesce", ["get", "min_height"], 0]]),
+			"fill-extrusion-base": popHeight(
+				["case", isModeled, 0, ["coalesce", ["get", "min_height"], 0]],
+				popStart,
+				popEnd
+			),
 			"fill-extrusion-translate-anchor": "map",
 			"fill-extrusion-opacity": 0.95,
 			...fillStyleSpec.paint,

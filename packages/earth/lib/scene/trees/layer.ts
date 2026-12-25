@@ -99,15 +99,6 @@ interface InstancedTreesStats {
 	detailHighWeight: number
 }
 
-/**
- * Camera pitch in degrees below which tree trunks collapse flat and canopies lower toward the ground.
- */
-const TRUNK_COLLAPSE_MIN_PITCH = 8
-
-/**
- * Camera pitch in degrees at which tree trunks reach full height underneath their canopies.
- */
-const TRUNK_COLLAPSE_FULL_PITCH = 34
 const TILE_FADE_IN_MS = 250
 
 /**
@@ -807,7 +798,13 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		if (!(gl instanceof WebGL2RenderingContext) || !this.#map) return
 
 		const zoom = this.#map.getZoom()
-		const state = treeRenderState(zoom)
+
+		const state = treeRenderState(zoom, {
+			fadeIn: this.#look.fadeInZoom,
+			densityMid: this.#look.densityMidZoom,
+			densityFull: this.#look.densityFullZoom,
+		})
+
 		this.stats.density = state.density
 		this.stats.detailLowWeight = state.lowWeight
 		this.stats.detailHighWeight = state.highWeight
@@ -892,7 +889,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 
 		const uniform = (name: string) => program.uniforms.get(name) ?? null
 		const pitch = this.#map.getPitch()
-		const trunkScale = zoomFadeOpacity(pitch, TRUNK_COLLAPSE_MIN_PITCH, TRUNK_COLLAPSE_FULL_PITCH)
+		const trunkScale = zoomFadeOpacity(pitch, this.#look.trunkExpandPitch[0], this.#look.trunkExpandPitch[1])
 		const horizonDistM = highPitchTreeHorizonMeters(pitch)
 		const effectiveDensity = Math.min(1, state.density * this.#look.densityScale)
 		bindTreeLookUniforms(gl, uniform, this.#look)
