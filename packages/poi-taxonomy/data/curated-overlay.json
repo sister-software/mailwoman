@@ -187,6 +187,22 @@
 			"source": "mailwoman"
 		},
 		{
+			"id": "rail_intermodal_terminal",
+			"label": "Rail intermodal terminal",
+			"hierarchy": ["travel", "rail_intermodal_terminal"],
+			"basicLabel": "Rail intermodal terminal",
+			"osmTag": "landuse=railway",
+			"source": "mailwoman"
+		},
+		{
+			"id": "freight_terminal",
+			"label": "Freight terminal",
+			"hierarchy": ["travel", "freight_terminal"],
+			"basicLabel": "Freight terminal",
+			"osmTag": "industrial=logistics",
+			"source": "mailwoman"
+		},
+		{
 			"id": "fire_hydrant",
 			"label": "Fire hydrant",
 			"hierarchy": ["infrastructure", "fire_hydrant"],
