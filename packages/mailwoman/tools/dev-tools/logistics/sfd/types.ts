@@ -6,6 +6,7 @@
  */
 
 import type { RoutableAccessHint } from "@mailwoman/core/geocode/access-hint"
+import type { GeoCoordinate } from "@mailwoman/spatial/position"
 
 import type { TerminalCodeType } from "#tools/dev-tools/logistics/terminals/schema"
 
@@ -35,19 +36,11 @@ export const DistanceMethod = {
 export type DistanceMethod = (typeof DistanceMethod)[keyof typeof DistanceMethod]
 
 /**
- * Geographic point in WGS84 decimal degrees.
- */
-export interface GeoPoint {
-	latitude: number
-	longitude: number
-}
-
-/**
  * Endpoint specified by coordinates, canonical terminal code, or access-point hint.
  */
 export interface LegEndpointInput {
 	label: string
-	point?: GeoPoint
+	point?: GeoCoordinate
 	code?: string
 	codeType?: TerminalCodeType
 	accessHint?: RoutableAccessHint
