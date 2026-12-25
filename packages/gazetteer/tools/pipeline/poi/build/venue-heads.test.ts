@@ -12,7 +12,7 @@ import {
 	MIN_SUPPORT,
 	nameWords,
 	pruneSuffixes,
-	scoreCountry,
+	scoreVenueCountry,
 	suffixCounts,
 	wordSuffixes,
 	type CountryCounts,
@@ -103,9 +103,9 @@ describe("codexAdminWords", () => {
 	})
 })
 
-describe("scoreCountry", () => {
+describe("scoreVenueCountry", () => {
 	it("scores a head by its venue rate over the higher of its place and street rates", () => {
-		const entries = scoreCountry(
+		const entries = scoreVenueCountry(
 			counts(repeat("v", "gallery", MIN_SUPPORT), [...repeat("p", "town", 50), "Art Gallery"], repeat("s", "road", 50))
 		)
 
@@ -114,7 +114,7 @@ describe("scoreCountry", () => {
 	})
 
 	it("omits a head below the support floor", () => {
-		const entries = scoreCountry(counts(repeat("v", "gallery", MIN_SUPPORT - 1), repeat("p", "town", 50), []))
+		const entries = scoreVenueCountry(counts(repeat("v", "gallery", MIN_SUPPORT - 1), repeat("p", "town", 50), []))
 
 		expect(entries.last.gallery).toBeUndefined()
 	})
@@ -125,7 +125,7 @@ describe("scoreCountry", () => {
 			...Array.from({ length: MIN_SUPPORT }, (_, i) => `London Dental ${i}`),
 		]
 
-		const entries = scoreCountry(counts(venue, repeat("p", "town", 50), [], ["london"]))
+		const entries = scoreVenueCountry(counts(venue, repeat("p", "town", 50), [], ["london"]))
 
 		expect(entries.first.london).toBeUndefined()
 		expect(entries.last.london).toBeUndefined()
@@ -134,7 +134,7 @@ describe("scoreCountry", () => {
 	it("keeps a suffix that ends several words and is itself a venue last word", () => {
 		const stems = Array.from({ length: MIN_SUFFIX_STEMS }, (_, i) => `stem${i}galerie`)
 		const venue = [...stems.flatMap((stem) => repeat("v", stem, MIN_SUPPORT)), ...repeat("v", "galerie", MIN_SUPPORT)]
-		const entries = scoreCountry(counts(venue, repeat("p", "town", 50), []))
+		const entries = scoreVenueCountry(counts(venue, repeat("p", "town", 50), []))
 
 		expect(entries.suffix.galerie).toBeDefined()
 		// `erie` ends the same names but is no venue word of its own.
@@ -143,7 +143,7 @@ describe("scoreCountry", () => {
 
 	it("refuses a suffix carried by one word", () => {
 		const venue = [...repeat("v", "nationalgalerie", MIN_SUPPORT * 3), ...repeat("v", "galerie", MIN_SUPPORT)]
-		const entries = scoreCountry(counts(venue, repeat("p", "town", 50), []))
+		const entries = scoreVenueCountry(counts(venue, repeat("p", "town", 50), []))
 
 		expect(entries.suffix).toEqual({})
 	})
@@ -153,7 +153,7 @@ describe("scoreCountry", () => {
 			repeat("v", stem, MIN_SUPPORT)
 		)
 
-		const entries = scoreCountry(counts(venue, repeat("p", "町", 50), []))
+		const entries = scoreVenueCountry(counts(venue, repeat("p", "町", 50), []))
 
 		expect(entries.suffix["館"]).toBeDefined()
 	})
@@ -162,26 +162,26 @@ describe("scoreCountry", () => {
 		const stems = ["london", "hendon", "swindon"]
 		const venue = [...stems.flatMap((stem) => repeat("v", stem, MIN_SUPPORT)), ...repeat("v", "ndon", MIN_SUPPORT)]
 
-		expect(scoreCountry(counts(venue, repeat("p", "town", 50), [])).suffix.ndon).toBeDefined()
-		expect(scoreCountry(counts(venue, repeat("p", "town", 50), [], stems)).suffix).toEqual({})
+		expect(scoreVenueCountry(counts(venue, repeat("p", "town", 50), [])).suffix.ndon).toBeDefined()
+		expect(scoreVenueCountry(counts(venue, repeat("p", "town", 50), [], stems)).suffix).toEqual({})
 	})
 
 	it("compares a head with the word's rate at any position in place names", () => {
 		const venue = repeat("v", "on", MIN_SUPPORT)
 		const places = Array.from({ length: 50 }, (_, i) => `Walton${i} on the Naze`)
 
-		expect(scoreCountry(counts(venue, places, [])).last.on).toBeUndefined()
-		expect(scoreCountry(counts(venue, repeat("p", "town", 50), [])).last.on).toBeDefined()
+		expect(scoreVenueCountry(counts(venue, places, [])).last.on).toBeUndefined()
+		expect(scoreVenueCountry(counts(venue, repeat("p", "town", 50), [])).last.on).toBeDefined()
 	})
 
 	it("refuses a single-letter head", () => {
-		const entries = scoreCountry(counts(repeat("v", "n", MIN_SUPPORT), repeat("p", "town", 50), []))
+		const entries = scoreVenueCountry(counts(repeat("v", "n", MIN_SUPPORT), repeat("p", "town", 50), []))
 
 		expect(entries.last.n).toBeUndefined()
 	})
 
 	it("uses the street rate when a head is common in street names", () => {
-		const entries = scoreCountry(
+		const entries = scoreVenueCountry(
 			counts(repeat("v", "road", MIN_SUPPORT), repeat("p", "town", 50), repeat("s", "road", 50))
 		)
 

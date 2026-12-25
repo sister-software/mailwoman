@@ -48,7 +48,7 @@ import { auditGoldLabelDiff } from "#tools/eval-harness/correction/ranker/gold-g
 import {
 	compareQueryWeightingModes,
 	evaluateRankerOnExamples,
-	filterZeroODbLRankerSplitRows,
+	filterZeroODbLRankerSplit,
 	trainAndCalibrateRanker,
 	verifyRankerTrainingZeroODbL,
 } from "#tools/eval-harness/correction/ranker/train"
@@ -1710,7 +1710,7 @@ describe("correction/ranker train + calibrate + evaluate", () => {
 			}),
 		]
 
-		const filtered = filterZeroODbLRankerSplitRows(rows)
+		const filtered = filterZeroODbLRankerSplit(rows)
 
 		expect(filtered.kept.map((row) => row.caseID)).toEqual([
 			"wof-script-expansion:arabic:101921351",

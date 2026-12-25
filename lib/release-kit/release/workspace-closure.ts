@@ -19,8 +19,7 @@ const DEPENDENCY_FIELDS = ["dependencies", "optionalDependencies", "peerDependen
  * Every workspace the root `workspaces` field names, expanded, keyed by package name,
  * with its repo-relative directory.
  */
-// repo-health-ignore export-name-affix -- keys the shared reader's answer by package name.
-export async function workspaceDirectories(repoRoot: PathBuilderLike): Promise<Map<string, string>> {
+export async function indexWorkspaceDirectories(repoRoot: PathBuilderLike): Promise<Map<string, string>> {
 	const byName = new Map<string, string>()
 
 	for (const dir of await readWorkspaceDirectories(repoRoot)) {
@@ -44,7 +43,7 @@ export async function walkWorkspaceClosure(
 	repoRoot: PathBuilderLike,
 	seeds: readonly string[]
 ): Promise<Map<string, string>> {
-	const byName = await workspaceDirectories(repoRoot)
+	const byName = await indexWorkspaceDirectories(repoRoot)
 	const rootManifest = await readPackageJSON<{ name: string; private: true }>(resolvePath(repoRoot, "package.json"))
 	const closure = new Map<string, string>()
 	const queue = [...seeds]

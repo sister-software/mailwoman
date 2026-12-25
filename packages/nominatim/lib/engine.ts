@@ -5,7 +5,7 @@
  *   The Nominatim engine interface and wire types that the router delegates to.
  *
  *   The resolved-address → {@link NominatimResult} formatter
- *   (`toNominatimResult`, `toFeatureCollection`, `nominatimResultToSchemaOrg`) lives in `format.ts`.
+ *   (`toNominatimResult`, `toFeatureCollection`, `formatNominatimSchemaOrg`) lives in `format.ts`.
  */
 
 import type { OpenCageAnnotations } from "@mailwoman/annotations"

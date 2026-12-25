@@ -318,7 +318,7 @@ const FETCHERS = {
 	"state-hi-schools": async (base) =>
 		(await import("@mailwoman/corpus/sdk/us/fetch/state/hi-schools")).fetchStateHISchools(base, reportToStderr),
 	"tiger-full": async (base, options) =>
-		(await import("@mailwoman/corpus/sdk/us/fetch/tiger-full")).fetchTigerFull(
+		(await import("@mailwoman/corpus/sdk/us/fetch/tiger-full")).fetchFullTIGER(
 			{
 				...base,
 				skipStateFips: options.skipStateFips,

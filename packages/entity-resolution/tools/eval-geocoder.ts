@@ -34,7 +34,7 @@ export interface EvalGeocodeResult {
 export interface EvalGeocoder extends Disposable {
 	/**
 	 * The matcher's ingest interface (parse and geocode to `PostalAddress`),
-	 * built through `geocodeAddressVia`.
+	 * built through `geocodeViaAdapter`.
 	 */
 	geocodeAddress: GeocodeAddress
 	/**

@@ -36,7 +36,7 @@ import {
 	diffCandidateRows,
 	lookupCandidate,
 	lookupCodex,
-	lookupPOI,
+	queryPOISources,
 	lookupPostcodeAnchor,
 	lookupWOF,
 	type PostcodeAnchorResolver,
@@ -217,7 +217,7 @@ export async function runLookup(
 				lookupResult({
 					source,
 					provenance: { artifact: path },
-					rows: lookupPOI(db, queries, {
+					rows: queryPOISources(db, queries, {
 						...(args.country ? { country: args.country } : {}),
 						...(args.limit ? { limit: args.limit } : {}),
 					}),

@@ -15,7 +15,7 @@ import { declaredFeatureCount } from "@mailwoman/core/layers"
 import { assertRingsInsideExtent, requireArealPolygons, type MultiPolygonRings } from "@mailwoman/spatial"
 import { readOGRLayerIdentity, type OGRLayerSchema } from "@mailwoman/spatial/tools/ogr"
 import { spawnOGR2OGR } from "@mailwoman/spatial/tools/ogr/stream"
-import { wellKnownGeometryToGeoJSON } from "@mailwoman/spatial/well-known-text"
+import { parseWellKnownGeometry } from "@mailwoman/spatial/well-known-text"
 import { CSVSpliterator } from "spliterator"
 
 import { resolveRingRoles, type ResolvedRingRoles } from "#rings"
@@ -299,7 +299,7 @@ export async function* readZoningFeatures(options: ZoningIngestOptions): AsyncGe
  * @throws {Error} When the geometry is neither a `Polygon` nor a `MultiPolygon`.
  */
 function normalizePolygons(wkt: string, label: string): MultiPolygonRings {
-	const geometry = wellKnownGeometryToGeoJSON<{ type: string; coordinates: unknown }>(wkt)
+	const geometry = parseWellKnownGeometry<{ type: string; coordinates: unknown }>(wkt)
 
 	return requireArealPolygons(geometry, label, "zoning ingest")
 }

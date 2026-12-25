@@ -21,7 +21,7 @@ import type {
 	NominatimSearchParams,
 	NominatimStatus,
 } from "#engine"
-import { nominatimResultToSchemaOrg, toFeatureCollection } from "#format"
+import { formatNominatimSchemaOrg, toFeatureCollection } from "#format"
 import {
 	ErrorSchema,
 	lookupQueryParams,
@@ -222,7 +222,7 @@ export function registerNominatimRoutes(app: OpenAPIHono, engine: NominatimEngin
 		if (params.format === "geojson") {
 			return c.json(withEngineStamp(toFeatureCollection(results), stamp), 200)
 		} else if (params.format === "jsonld") {
-			return c.json(results.map(nominatimResultToSchemaOrg), 200)
+			return c.json(results.map(formatNominatimSchemaOrg), 200)
 		}
 
 		// jsonv2 answers a bare array by protocol, so each result includes the stamp.
@@ -261,7 +261,7 @@ export function registerNominatimRoutes(app: OpenAPIHono, engine: NominatimEngin
 		if (params.format === "geojson") {
 			return c.json(withEngineStamp(toFeatureCollection(result ? [result] : []), stamp), 200)
 		} else if (params.format === "jsonld") {
-			return c.json(result ? nominatimResultToSchemaOrg(result) : null, 200)
+			return c.json(result ? formatNominatimSchemaOrg(result) : null, 200)
 		}
 
 		return c.json(result ? withEngineStamp(result, stamp) : result, 200)

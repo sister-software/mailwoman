@@ -99,7 +99,7 @@ interface DumpManifest {
 	[key: string]: unknown
 }
 
-async function readManifest(outRoot: PathBuilder): Promise<DumpManifest> {
+async function readDumpManifest(outRoot: PathBuilder): Promise<DumpManifest> {
 	return readLocalJSONFile(outRoot("MANIFEST.json"))
 }
 
@@ -121,7 +121,7 @@ describe("fetchGeonamesDumps", () => {
 		expect(aa).toContain("Aa City")
 		expect(looksLikeGazetteerDump(aa)).toBe(true)
 
-		const manifest = await readManifest(outRoot)
+		const manifest = await readDumpManifest(outRoot)
 
 		expect(manifest.unavailable).toEqual(["XX"])
 		expect(manifest.files).toHaveLength(2)
@@ -147,7 +147,7 @@ describe("fetchGeonamesDumps", () => {
 		expect(summary.fetched).toBe(0)
 		expect(summary.skippedPresent).toEqual(["AA"])
 
-		const manifest = await readManifest(outRoot)
+		const manifest = await readDumpManifest(outRoot)
 
 		expect(manifest.skipped_present).toEqual(["AA"])
 		expect(manifest.wrong_format_present).toEqual(["BB"])

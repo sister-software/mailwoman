@@ -72,7 +72,7 @@ function extractODbLOriginToken(value: string): string {
 }
 
 /**
- * Audit counts of rows kept and dropped from one correction split by {@link filterZeroODbLRankerSplitRows}.
+ * Audit counts of rows kept and dropped from one correction split by {@link filterZeroODbLRankerSplit}.
  */
 export interface ZeroODbLSplitFilterReport {
 	readonly inputCount: number
@@ -83,7 +83,7 @@ export interface ZeroODbLSplitFilterReport {
 }
 
 /**
- * Minimal fields inspected by {@link checkZeroODbLRankerSplitRow} and {@link filterZeroODbLRankerSplitRows}.
+ * Minimal fields inspected by {@link checkZeroODbLRankerSplitRow} and {@link filterZeroODbLRankerSplit}.
  */
 export type ZeroODbLRankerSplitRowInput = Pick<
 	CorrectionEvalCase,
@@ -156,8 +156,7 @@ function sortedCountRecord(counts: ReadonlyMap<string, number>): Readonly<Record
  *
  * Returns surviving rows, dropped rows, and exact dropped counts by source and refusal reason.
  */
-// repo-health-ignore export-name-affix -- filters split rows by provenance
-export function filterZeroODbLRankerSplitRows<T extends ZeroODbLRankerSplitRowInput>(
+export function filterZeroODbLRankerSplit<T extends ZeroODbLRankerSplitRowInput>(
 	rows: readonly T[]
 ): {
 	readonly kept: T[]

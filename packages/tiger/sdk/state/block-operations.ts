@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { GeometryLiteral, MultiPolygonLiteral } from "@mailwoman/spatial"
-import { wellKnownGeometryToGeoJSON } from "@mailwoman/spatial/well-known-text"
+import { parseWellKnownGeometry } from "@mailwoman/spatial/well-known-text"
 
 import type {
 	FIPSStateCode,
@@ -41,7 +41,7 @@ export function parseTIGERBlockFromRow({ serializedGeometry, ...properties }: TI
 	const feature: TIGERBlockFeature = {
 		type: "Feature",
 		id: properties.GEOID,
-		geometry: wellKnownGeometryToGeoJSON<MultiPolygonLiteral>(Buffer.from(serializedGeometry, "hex")),
+		geometry: parseWellKnownGeometry<MultiPolygonLiteral>(Buffer.from(serializedGeometry, "hex")),
 		properties,
 	}
 

@@ -55,7 +55,7 @@ for (const proposal of proposals.slice(0, 4)) {
 
 - `groupPhrasesSync(input, shape, locale?, opts?)` — 同步、純函式的邊界提議器，回傳 `PhraseProposal[]`。
 - `groupPhrases(input, shape, locale?, opts?)` — 非同步包裝函式，符合 `@mailwoman/core` 的 `RuntimePipelineStages` 介面。
-- 各項獨立規則（`scoreStreetPhrase`、`scoreLocalityPhrase`、`scoreVenuePhrase`、`scorePostcode`、`scoreRegionAbbreviation`、`scoreNumeric`、`scoreHyphenatedCompound` 與 `tokenizeSegment`）均已匯出，可供直接使用。
+- 各項獨立規則（`scoreStreetPhrase`、`scoreLocalityPhrase`、`scoreVenuePhrase`、`scorePostcodePhrase`、`scoreRegionAbbreviation`、`scoreNumeric`、`scoreHyphenatedCompound` 與 `tokenizeSegment`）均已匯出，可供直接使用。
 
 ## 相關套件
 

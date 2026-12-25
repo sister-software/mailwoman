@@ -21,7 +21,7 @@ import type { PathBuilder, PathBuilderLike } from "path-ts"
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "vitest"
 
 import { type BuildCandidateResult, buildCandidateTable } from "#build/candidate"
-import { stageCountryDisplayNames } from "#candidate/country-display-names"
+import { populateCountryNames } from "#candidate/country-display-names"
 import type { PlaceAttrs } from "#candidate/place-attrs"
 import type { CandidateDatabase } from "#candidate/schema"
 import { ALIAS_SEPARATOR } from "#fts"
@@ -972,7 +972,7 @@ describe("StageCountryDisplayNames ( thread 1)", () => {
 	function run(attrs: Map<number, PlaceAttrs>) {
 		const staged: Array<{ key: string; sid: number; isPrimary: number; name: string }> = []
 
-		const count = stageCountryDisplayNames({
+		const count = populateCountryNames({
 			attrs,
 			iso2ByID: new Map([[GE_CID, "GE"]]),
 			countryPtID: 1,

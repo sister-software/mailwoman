@@ -180,7 +180,7 @@ export interface PairIndexHeaderFields {
  *
  * The parse must match the reader in `neural/lib/pair/index/resolver.ts`.
  */
-export async function peekPairIndexHeaderFields(path: PathBuilderLike): Promise<PairIndexHeaderFields> {
+export async function inspectPairIndexHeader(path: PathBuilderLike): Promise<PairIndexHeaderFields> {
 	const bytes = await readLocalBuffer(path)
 	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
 
@@ -383,7 +383,7 @@ async function pairIndexIsFresh(
 	minimumPlausibleBytes: number | undefined
 ): Promise<boolean> {
 	try {
-		const header = await peekPairIndexHeaderFields(dest)
+		const header = await inspectPairIndexHeader(dest)
 		const staleReason = pairIndexStaleReason(header, expected)
 
 		if (staleReason) {

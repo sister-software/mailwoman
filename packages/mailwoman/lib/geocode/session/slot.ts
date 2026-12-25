@@ -15,8 +15,12 @@
 
 import type { GeocodeSession } from "#geocode/session"
 
-interface Generation {
-	session: GeocodeSession
+type DisposableSession = AsyncDisposable & {
+	clearResolverCache?: () => void
+}
+
+interface Generation<Session extends DisposableSession> {
+	session: Session
 	active: number
 	idle: PromiseWithResolvers<void> | null
 }
@@ -24,18 +28,18 @@ interface Generation {
 /**
  * The session a process serves from, with in-flight request counting and swap-then-drain replacement.
  */
-export class GeocodeSessionSlot implements AsyncDisposable {
-	#current: Generation
+export class GeocodeSessionSlot<Session extends DisposableSession = GeocodeSession> implements AsyncDisposable {
+	#current: Generation<Session>
 	#replacing: Promise<void> = Promise.resolve()
 
-	constructor(session: GeocodeSession) {
+	constructor(session: Session) {
 		this.#current = { session, active: 0, idle: null }
 	}
 
 	/**
 	 * The session new requests start on.
 	 */
-	get session(): GeocodeSession {
+	get session(): Session {
 		return this.#current.session
 	}
 
@@ -43,7 +47,7 @@ export class GeocodeSessionSlot implements AsyncDisposable {
 	 * Runs one request against the current session.
 	 * That session stays open until the request settles.
 	 */
-	async run<T>(request: (session: GeocodeSession) => Promise<T>): Promise<T> {
+	async run<T>(request: (session: Session) => Promise<T>): Promise<T> {
 		const generation = this.#current
 
 		generation.active++
@@ -66,7 +70,7 @@ export class GeocodeSessionSlot implements AsyncDisposable {
 	 * Replacements run one at a time in call order.
 	 * When `build` throws, the current session keeps serving and the call rejects with that error.
 	 */
-	replace(build: () => Promise<GeocodeSession>): Promise<void> {
+	replace(build: () => Promise<Session>): Promise<void> {
 		const replacement = this.#replacing.then(() => this.#swap(build))
 
 		// A failed replacement leaves the chain usable for the next one.
@@ -75,8 +79,8 @@ export class GeocodeSessionSlot implements AsyncDisposable {
 		return replacement
 	}
 
-	async #swap(build: () => Promise<GeocodeSession>): Promise<void> {
-		const next: Generation = { session: await build(), active: 0, idle: null }
+	async #swap(build: () => Promise<Session>): Promise<void> {
+		const next: Generation<Session> = { session: await build(), active: 0, idle: null }
 		const previous = this.#current
 
 		this.#current = next
@@ -100,7 +104,7 @@ export class GeocodeSessionSlot implements AsyncDisposable {
 /**
  * Resolves once the generation has no request in flight.
  */
-function drained(generation: Generation): Promise<void> {
+function drained<Session extends DisposableSession>(generation: Generation<Session>): Promise<void> {
 	if (generation.active === 0) return Promise.resolve()
 
 	generation.idle ??= Promise.withResolvers<void>()

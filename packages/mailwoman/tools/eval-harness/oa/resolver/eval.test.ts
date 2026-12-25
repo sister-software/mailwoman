@@ -18,7 +18,7 @@ import {
 	findInterpolatedHit,
 	findInterpolationSpans,
 	hasStreetHouseNumber,
-	mostSpecific,
+	finestTreeHit,
 	type Resolved,
 } from "#tools/eval-harness/oa/resolver/tree-hits"
 
@@ -153,7 +153,7 @@ describe("collectResolved", () => {
 	})
 })
 
-describe("mostSpecific", () => {
+describe("finestTreeHit", () => {
 	const region: Resolved = {
 		id: 1,
 		name: "California",
@@ -185,12 +185,12 @@ describe("mostSpecific", () => {
 	}
 
 	it("picks the finest placetype regardless of input order", () => {
-		expect(mostSpecific([region, locality, county])).toBe(locality)
-		expect(mostSpecific([locality, county, region])).toBe(locality)
+		expect(finestTreeHit([region, locality, county])).toBe(locality)
+		expect(finestTreeHit([locality, county, region])).toBe(locality)
 	})
 
 	it("returns null for an empty set", () => {
-		expect(mostSpecific([])).toBeNull()
+		expect(finestTreeHit([])).toBeNull()
 	})
 
 	it("keeps a ranked placetype over an unranked one", () => {
@@ -204,8 +204,8 @@ describe("mostSpecific", () => {
 			lon: 0,
 		}
 
-		expect(mostSpecific([unranked, region])).toBe(region)
-		expect(mostSpecific([region, unranked])).toBe(region)
+		expect(finestTreeHit([unranked, region])).toBe(region)
+		expect(finestTreeHit([region, unranked])).toBe(region)
 	})
 
 	it("returns an unranked place only when nothing else resolved", () => {
@@ -219,7 +219,7 @@ describe("mostSpecific", () => {
 			lon: 0,
 		}
 
-		expect(mostSpecific([unranked])).toBe(unranked)
+		expect(finestTreeHit([unranked])).toBe(unranked)
 	})
 
 	// The postcode rung is the one that varies by panel, so the harness needs both
@@ -245,17 +245,17 @@ describe("mostSpecific", () => {
 	}
 
 	it("grades the locality, not an AREA-grade postcode", () => {
-		expect(mostSpecific([areaPostcode, locality])).toBe(locality)
-		expect(mostSpecific([locality, areaPostcode])).toBe(locality)
+		expect(finestTreeHit([areaPostcode, locality])).toBe(locality)
+		expect(finestTreeHit([locality, areaPostcode])).toBe(locality)
 	})
 
 	it("grades a UNIT-grade postcode over the locality", () => {
-		expect(mostSpecific([locality, unitPostcode])).toBe(unitPostcode)
-		expect(mostSpecific([unitPostcode, locality])).toBe(unitPostcode)
+		expect(finestTreeHit([locality, unitPostcode])).toBe(unitPostcode)
+		expect(finestTreeHit([unitPostcode, locality])).toBe(unitPostcode)
 	})
 
 	it("still grades an area-grade postcode over the county it sits in", () => {
-		expect(mostSpecific([county, areaPostcode])).toBe(areaPostcode)
+		expect(finestTreeHit([county, areaPostcode])).toBe(areaPostcode)
 	})
 })
 

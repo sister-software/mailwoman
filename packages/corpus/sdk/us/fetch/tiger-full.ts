@@ -101,7 +101,7 @@ async function downloadCounty(url: string, dest: PathBuilder): Promise<CountyRes
 	return { ok: true, filename, sha256, bytes }
 }
 
-export async function fetchTigerFull(
+export async function fetchFullTIGER(
 	options: FetchTigerFullOptions,
 	report?: (line: string) => void
 ): Promise<FetchSummary> {

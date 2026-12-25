@@ -292,7 +292,7 @@ async function buildZoningResult(
 		)
 	}
 
-	const area = assertAreaAgreement(ingested, options.expectedSourceAreaM2)
+	const area = checkZoningAreaAgreement(ingested, options.expectedSourceAreaM2)
 
 	// The crosswalk isn't a table: the build checks it rather than assuming it.
 	const nonFunctional = nonFunctionalPairs(ingested.crosswalkPairs)
@@ -520,7 +520,7 @@ export function assertCrosswalkIsNotATable(pairs: ReadonlyArray<CrosswalkPair>, 
 	)
 }
 
-function assertAreaAgreement(
+function checkZoningAreaAgreement(
 	streamed: StreamResult,
 	expectedSourceAreaM2: number | undefined
 ): BuildZoningResult["area"] {

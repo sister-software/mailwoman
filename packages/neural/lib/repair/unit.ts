@@ -71,7 +71,7 @@ const ADD_OVER_TAGS = new Set<string>(["locality", "dependent_locality"])
 /**
  * Collect non-overlapping unit matches, preferring more-specific (earlier) patterns and longest.
  */
-function collectMatches(text: string): UnitMatch[] {
+function collectUnitMatches(text: string): UnitMatch[] {
 	return collectMatchesFor(UNIT_PATTERNS, text).map(({ start, end, priority }) => ({ start, end, priority }))
 }
 
@@ -81,7 +81,7 @@ function collectMatches(text: string): UnitMatch[] {
  * @returns A new token array (inputs are not mutated) plus a change count.
  */
 export function repairUnitLabels(text: string, input: readonly DecoderToken[]): RepairResult {
-	const matches = collectMatches(text)
+	const matches = collectUnitMatches(text)
 	const tokens = input.map((t) => ({ ...t }))
 
 	if (!matches.length) return { tokens, changed: 0 }

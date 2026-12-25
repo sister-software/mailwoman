@@ -49,13 +49,10 @@ function nextTick(): Promise<void> {
  * Wrap `userEvent` methods so each call runs in `act()` plus one trailing tick.
  */
 function wrapUserEvent(): void {
-	// Cast for key-based iteration and reassignment.
-	const target = userEvent as unknown as Record<string, TaggableFn>
+	for (const key of Object.keys(userEvent)) {
+		const original: unknown = Reflect.get(userEvent, key)
 
-	for (const key of Object.keys(target)) {
-		const original = target[key]
-
-		if (typeof original !== "function" || original[WRAPPED]) continue
+		if (typeof original !== "function" || (original as TaggableFn)[WRAPPED]) continue
 
 		const bound = original.bind(userEvent) as AnyFn
 
@@ -68,7 +65,7 @@ function wrapUserEvent(): void {
 			})
 
 		wrapped[WRAPPED] = true
-		target[key] = wrapped
+		Reflect.set(userEvent, key, wrapped)
 	}
 }
 

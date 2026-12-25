@@ -175,7 +175,7 @@ export const SchemaOrgPostalAddressSchema = z
 
 /**
  * The `format=jsonld` output, mirroring the `SchemaOrgPlace` interface that
- * `nominatimResultToSchemaOrg` produces.
+ * `formatNominatimSchemaOrg` produces.
  */
 export const SchemaOrgPlaceSchema = z
 	.object({

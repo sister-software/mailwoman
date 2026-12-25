@@ -24,7 +24,7 @@ import { spawnProcessSync } from "@mailwoman/core/scripting/process"
 import { PostcodePrefixIndexLookup } from "@mailwoman/postcode/prefix"
 import { readWOFSourceIdentity } from "@mailwoman/resolver-wof-sqlite/fst/freshness"
 import { wofDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
-import { peekPairIndexHeaderFields } from "@mailwoman/resolver-wof-sqlite/weights/overlay-linker"
+import { inspectPairIndexHeader } from "@mailwoman/resolver-wof-sqlite/weights/overlay-linker"
 import { resolvePath } from "path-ts"
 
 import { $public } from "#release-kit/env"
@@ -439,7 +439,7 @@ async function evictPairIndexOfAnotherDatabase(
 	if (!(await pathExists(cached))) return
 
 	const { md5 } = await readWOFSourceIdentity(boroughDB)
-	const { sourceMD5s } = await peekPairIndexHeaderFields(cached)
+	const { sourceMD5s } = await inspectPairIndexHeader(cached)
 
 	if (sourceMD5s.includes(md5)) return
 

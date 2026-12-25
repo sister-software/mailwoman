@@ -35,7 +35,7 @@ function displayName(record: SourceRecord): string | null {
  * The reconciliation flow adds its `bucket` and swaps the display name for the
  * representative's org-or-person form.
  */
-export function toFeature(
+export function entityAsFeature(
 	entity: ResolvedEntity,
 	extra?: Partial<EntityGeoData>
 ): GeoFeature<PointLiteral, EntityGeoData> {
@@ -70,5 +70,7 @@ export function toFeature(
  * Entities with no resolved coordinate are skipped.
  */
 export function toGeoJSON(entities: readonly ResolvedEntity[]): GeoFeatureCollection<PointLiteral, EntityGeoData> {
-	return createFeatureCollection(entities.filter((entity) => entity.coordinate).map((entity) => toFeature(entity)))
+	return createFeatureCollection(
+		entities.filter((entity) => entity.coordinate).map((entity) => entityAsFeature(entity))
+	)
 }

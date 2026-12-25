@@ -221,7 +221,7 @@ export async function buildFloodDatabase(options: BuildFloodOptions): Promise<Bu
 
 			options.onProgress?.(`${ingested.features.toLocaleString()} features written · resolving cells`)
 
-			const cells = resolveCells(kdb)
+			const cells = resolveFloodCells(kdb)
 
 			options.onProgress?.(
 				`${cells.wholeRows.toLocaleString()} whole (compacted) · ${cells.partialRows.toLocaleString()} partial · ${cells.candidateRows.toLocaleString()} candidate pairs`
@@ -390,7 +390,7 @@ async function runBatchedIngest(
  * a zone's uniform interior collapses parent-ward while the fringe stays fine, because a partial cell's
  * parent isn't partial in any useful sense and compacting it would claim ground it doesn't cover.
  */
-function resolveCells(database: DatabaseClient<FloodDatabase>): {
+function resolveFloodCells(database: DatabaseClient<FloodDatabase>): {
 	wholeRows: number
 	partialRows: number
 	candidateRows: number

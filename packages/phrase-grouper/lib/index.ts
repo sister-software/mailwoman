@@ -26,7 +26,7 @@ export {
 	scoreHyphenatedCompound,
 	scoreLocalityPhrase,
 	scoreNumeric,
-	scorePostcode,
+	scorePostcodePhrase,
 	scoreRegionAbbreviation,
 	scoreStreetPhrase,
 	scoreVenuePhrase,

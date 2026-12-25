@@ -10,7 +10,7 @@ import {
 	type GeocodeAddress,
 	type RawGeocode,
 	delimiterFor,
-	geocodeAddressVia,
+	geocodeViaAdapter,
 	inferMapping,
 	ingestRows,
 	streamRows,
@@ -290,7 +290,7 @@ describe("streamRows (lazy delimited ingest)", () => {
 	})
 })
 
-describe("geocodeAddressVia", () => {
+describe("geocodeViaAdapter", () => {
 	const components = {
 		house_number: "123",
 		street: "Main",
@@ -302,7 +302,7 @@ describe("geocodeAddressVia", () => {
 	}
 
 	it("wires parse + geocode into a PostalAddress with the canonical key and coordinate", async () => {
-		const geocoded = geocodeAddressVia({
+		const geocoded = geocodeViaAdapter({
 			parse: () => components,
 			geocode: (): RawGeocode => ({ lat: 45.5, lon: -122.6, resolution_tier: "interpolated", uncertainty_m: 120 }),
 			country: "US",
@@ -316,7 +316,7 @@ describe("geocodeAddressVia", () => {
 	})
 
 	it("returns the parsed-but-unlocated address when geocoding can't place it", async () => {
-		const geocoded = geocodeAddressVia({ parse: () => components, geocode: () => null })
+		const geocoded = geocodeViaAdapter({ parse: () => components, geocode: () => null })
 		const address = await geocoded("123 Main St")
 		expect(address?.canonicalKey).toBeTruthy()
 		expect(address?.geocode).toBeNull()
@@ -325,7 +325,7 @@ describe("geocodeAddressVia", () => {
 	it("parseAndGeocode variant: one combined call wires the same PostalAddress + coordinate", async () => {
 		let calls = 0
 
-		const geocoded = geocodeAddressVia({
+		const geocoded = geocodeViaAdapter({
 			parseAndGeocode: async () => {
 				calls++
 
@@ -342,7 +342,7 @@ describe("geocodeAddressVia", () => {
 	})
 
 	it("parseAndGeocode with geo null returns the parsed-but-unlocated address", async () => {
-		const geocoded = geocodeAddressVia({ parseAndGeocode: async () => ({ components, geo: null }) })
+		const geocoded = geocodeViaAdapter({ parseAndGeocode: async () => ({ components, geo: null }) })
 		const address = await geocoded("123 Main St")
 		expect(address?.canonicalKey).toBeTruthy()
 		expect(address?.geocode).toBeNull()

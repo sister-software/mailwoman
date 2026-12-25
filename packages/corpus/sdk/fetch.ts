@@ -55,7 +55,7 @@ import { fetchNGAWPI } from "#sdk/us/fetch/nga-wpi"
 import { fetchNPPES } from "#sdk/us/fetch/nppes"
 import { fetchStateHISchools } from "#sdk/us/fetch/state/hi-schools"
 import { fetchStateSources } from "#sdk/us/fetch/state/sources"
-import { fetchTigerFull } from "#sdk/us/fetch/tiger-full"
+import { fetchFullTIGER } from "#sdk/us/fetch/tiger-full"
 import { fetchUSGSGNIS } from "#sdk/us/fetch/usgs/gnis"
 import { fetchUSGSStructures } from "#sdk/us/fetch/usgs/structures"
 
@@ -108,7 +108,7 @@ export const FETCH_SOURCES = {
 	wallonie: fetchWallonie,
 	"state-sources": fetchStateSources,
 	"state-hi-schools": fetchStateHISchools,
-	"tiger-full": fetchTigerFull,
+	"tiger-full": fetchFullTIGER,
 	"tw-chunghwa-post-offices": fetchTWChunghwaPost,
 	"usgs-gnis": fetchUSGSGNIS,
 	"usgs-structures": fetchUSGSStructures,

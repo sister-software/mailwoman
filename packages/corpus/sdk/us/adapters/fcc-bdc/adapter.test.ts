@@ -13,7 +13,7 @@ import { runAdapter } from "#runner"
 import {
 	FCC_BDC_ADAPTER_ID,
 	FCC_BDC_DEFAULT_LICENSE,
-	buildPostcode,
+	formatBDCZIP,
 	createFccBdcAdapter,
 } from "#sdk/us/adapters/fcc-bdc/adapter"
 import { readCanonicalRows, useScratchDir } from "#tools/test-kit"
@@ -39,23 +39,23 @@ beforeEach(async () => {
 	dbPath = await buildFixtureDB()
 })
 
-describe("buildPostcode", () => {
+describe("formatBDCZIP", () => {
 	it("returns the bare zip when no suffix is present", () => {
-		expect(buildPostcode("97215", null)).toBe("97215")
-		expect(buildPostcode("97215", "")).toBe("97215")
-		expect(buildPostcode("97215", "   ")).toBe("97215")
+		expect(formatBDCZIP("97215", null)).toBe("97215")
+		expect(formatBDCZIP("97215", "")).toBe("97215")
+		expect(formatBDCZIP("97215", "   ")).toBe("97215")
 	})
 
 	it("joins zip + 4-digit suffix with a hyphen", () => {
-		expect(buildPostcode("97214", "1234")).toBe("97214-1234")
+		expect(formatBDCZIP("97214", "1234")).toBe("97214-1234")
 	})
 
 	it("uses an already-joined suffix as-is", () => {
-		expect(buildPostcode("97211", "97211-5678")).toBe("97211-5678")
+		expect(formatBDCZIP("97211", "97211-5678")).toBe("97211-5678")
 	})
 
 	it("returns empty when zip is missing", () => {
-		expect(buildPostcode("", "1234")).toBe("")
+		expect(formatBDCZIP("", "1234")).toBe("")
 	})
 })
 

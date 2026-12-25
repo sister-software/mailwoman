@@ -46,7 +46,7 @@ import {
 	compareQueryWeightingModes,
 	DEFAULT_RANKER_GBT_OPTS,
 	evaluateRankerOnExamples,
-	filterZeroODbLRankerSplitRows,
+	filterZeroODbLRankerSplit,
 	trainAndCalibrateRanker,
 	type ZeroODbLSplitFilterReport,
 } from "#tools/eval-harness/correction/ranker/train"
@@ -222,7 +222,7 @@ async function extractSplitExamples(
 	const sha256 = await sha256File(path)
 	const raw = await Array.fromAsync(JSONSpliterator.fromAsync<unknown>(path))
 	const parsed: CorrectionEvalCase[] = raw.map((row) => CorrectionEvalCaseSchema.parse(row))
-	const filtered = filterZeroODbLRankerSplitRows(parsed)
+	const filtered = filterZeroODbLRankerSplit(parsed)
 	const zeroODbLCaseIDs = new Set(filtered.kept.map((row) => row.caseID))
 	const eligiblePool = options.filterZeroODbL ? filtered.kept : parsed
 	const limit = limitStr != null ? Math.max(1, Number(limitStr)) : null

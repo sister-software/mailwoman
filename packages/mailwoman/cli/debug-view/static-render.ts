@@ -18,9 +18,8 @@ import type React from "react"
 /**
  * `WriteStream` test double that records every frame Ink writes.
  *
- * The `stdout` cast goes through `unknown` because Ink expects `NodeJS.WriteStream`
- * (socket-backed), but this code only uses `columns`, `isTTY` and `write`.
- * The cast isolates that known type gap.
+ * Ink expects `NodeJS.WriteStream` (a `Duplex` subclass), while this double
+ * implements only `columns`, `isTTY`, and `write`.
  */
 class CaptureStream extends Duplex {
 	columns: number
@@ -48,10 +47,10 @@ class CaptureStream extends Duplex {
 
 export async function renderInkToString(tree: React.ReactElement, columns: number): Promise<string> {
 	const frames: string[] = []
-	const stdout = new CaptureStream(columns, frames)
+	const stdout: Duplex = new CaptureStream(columns, frames)
 
 	const instance = render(tree, {
-		stdout: stdout as unknown as NodeJS.WriteStream,
+		stdout: stdout as NodeJS.WriteStream,
 		patchConsole: false,
 		exitOnCtrlC: false,
 	})

@@ -9,42 +9,15 @@
  */
 
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { resolvePath } from "path-ts"
+import { resolvePackagedDataPath } from "@mailwoman/core/module/packaged-data"
 
 const moduleDir = import.meta.dirname
-
-/**
- * Returns the absolute path to `data/<filename>`.
- *
- * The `data/` directory sits at the package root.
- * The function looks for it inside this module's directory and in the parent directory.
- *
- * The function checks that the file exists instead of trying to parse it.
- * A parse attempt would report a corrupt table as a missing one.
- */
-async function resolvePackagedDataPath(filename: string): Promise<string> {
-	const candidates = [resolvePath(moduleDir, "data", filename), resolvePath(moduleDir, "..", "data", filename)]
-	const probes: Array<[string, boolean]> = []
-
-	for (const candidate of candidates) {
-		probes.push([candidate, await pathExists(candidate)])
-	}
-
-	const found = probes.find(([, exists]) => exists)?.[0]
-
-	if (!found) {
-		throw new Error(`poi-taxonomy: could not find data/${filename} — looked in ${candidates.join(", ")}`)
-	}
-
-	return found
-}
 
 /**
  * Reads and parses one of the package's shipped `data/` tables.
  */
 export async function readPackagedTable<T>(filename: string): Promise<T> {
-	const path = await resolvePackagedDataPath(filename)
+	const path = await resolvePackagedDataPath(moduleDir, filename)
 
 	// A corrupt shipped table means a broken build, so the parse error propagates with its offset.
 	return readLocalJSONFile<T>(path)

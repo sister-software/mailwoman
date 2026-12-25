@@ -42,7 +42,7 @@ import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { resolvePath } from "path-ts"
 
 import { conventionCandidateDBPath } from "#engine/resolver-backend"
-import { collectResolved, mostSpecific } from "#tools/eval-harness/oa/resolver/tree-hits"
+import { collectResolved, finestTreeHit } from "#tools/eval-harness/oa/resolver/tree-hits"
 import { v0RecordToTree } from "#tools/eval-harness/parity/v0-tree-adapter"
 /**
  * Percentage-point collision reduction the split must deliver to be judged effective.
@@ -136,7 +136,7 @@ async function resolveState(c: Commune, state: State): Promise<{ km: number; res
 
 	const { tree } = v0RecordToTree(raw, record)
 	const decorated = await resolver.resolveTree(tree, resolveOpts)
-	const best = mostSpecific(collectResolved(decorated))
+	const best = finestTreeHit(collectResolved(decorated))
 
 	return best
 		? { km: haversine(best.lat, best.lon, c.lat, c.lon), resolved: true }

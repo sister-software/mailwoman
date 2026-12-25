@@ -38,17 +38,20 @@ const TIGERRaceDots: CommandComponent<typeof spec> = ({ options }) => {
 	const state = useCommandTask(async () => {
 		// Optional `@mailwoman/tiger` (operator census tooling) — lazy-imported so a geocoding-only
 		// install of the CLI degrades to a friendly message instead of crashing (see `tiger fetch`).
-		let raceDots: typeof import("@mailwoman/tiger/tools/race/dots").raceDots
+		let generateRaceDots: typeof import("@mailwoman/tiger/tools/race/dots").generateRaceDots
 
 		try {
-			;({ raceDots } = await import("@mailwoman/tiger/tools/race/dots"))
+			;({ generateRaceDots } = await import("@mailwoman/tiger/tools/race/dots"))
 		} catch {
 			throw new Error(
 				"`tiger race-dots` needs the optional @mailwoman/tiger package — install it with: npm install @mailwoman/tiger"
 			)
 		}
 
-		return raceDots({ db: options.db, out: options.out, per: options.per, layer: options.layer }, reportToStderr)
+		return generateRaceDots(
+			{ db: options.db, out: options.out, per: options.per, layer: options.layer },
+			reportToStderr
+		)
 	})
 
 	if (state.status !== "done") return <CommandTaskResult state={state} />

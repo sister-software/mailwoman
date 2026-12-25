@@ -19,7 +19,7 @@ import { buildAncestorsSidecar } from "#candidate/ancestors/sidecar"
 import { stageBareAdminNames } from "#candidate/bare-admin-names"
 import { createCapitalTable } from "#candidate/capital-schema"
 import type { CapitalPoint } from "#candidate/capitals"
-import { stageCountryDisplayNames } from "#candidate/country-display-names"
+import { populateCountryNames } from "#candidate/country-display-names"
 import { createCandidateDel1 } from "#candidate/del1"
 import { stageExtractRows } from "#candidate/extract-rows"
 import { createCandidateFTS } from "#candidate/fts"
@@ -424,7 +424,7 @@ function stageDerivedNamesAndSupplements(ctx: {
 
 	ctx.progress(
 		"country-display-names",
-		`${stageCountryDisplayNames({
+		`${populateCountryNames({
 			attrs: ctx.attrs,
 			iso2ByID,
 			countryPtID: ctx.ptID("country"),

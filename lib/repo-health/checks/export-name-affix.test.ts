@@ -148,7 +148,7 @@ describe("findDanglingLinks", () => {
 		const context = await plant({
 			"packages/a/lib/use.ts": [
 				"/**",
-				" * `getShortName` is registered as external. `resolveJsonModule` the test spells. `SW1A2AA` is a code.",
+				" * `erasableSyntaxOnly` is registered as external. `resolveJsonModule` the test spells. `SW1A2AA` is a code.",
 				" * `admin1CodesASCII.txt` is a file, and `str.isupper()` is a call on a word.",
 				" */",
 				"export const value = other.toLowerCase()",

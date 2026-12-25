@@ -235,7 +235,7 @@ export function photonForwardCollection(result: PhotonForwardResult, limit: numb
  * pure re-serialization of the same resolved place included in the FeatureCollection.
  * `streetAddress` is the plain house-number-first join, since the light router has no locale formatter.
  */
-export function photonFeatureToSchemaOrg(feature: PhotonFeature): SchemaOrgPlace {
+export function photonFeatureAsSchemaOrg(feature: PhotonFeature): SchemaOrgPlace {
 	const p = feature.properties
 	const [lon, lat] = feature.geometry.coordinates
 	const streetAddress = composeStreetAddress({ houseNumber: p.housenumber, street: p.street })
@@ -255,6 +255,6 @@ export function photonFeatureToSchemaOrg(feature: PhotonFeature): SchemaOrgPlace
 /**
  * Project a whole Photon `FeatureCollection` into an array of schema.org `Place` objects (`format=jsonld`).
  */
-export function photonToSchemaOrg(collection: PhotonFeatureCollection): SchemaOrgPlace[] {
-	return collection.features.map(photonFeatureToSchemaOrg)
+export function projectPhotonSchemaOrg(collection: PhotonFeatureCollection): SchemaOrgPlace[] {
+	return collection.features.map(photonFeatureAsSchemaOrg)
 }

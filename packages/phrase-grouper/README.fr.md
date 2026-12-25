@@ -55,7 +55,7 @@ Les propositions peuvent se chevaucher et sont triées de la confiance la plus �
 
 - `groupPhrasesSync(input, shape, locale?, opts?)` — détecteur de frontières synchrone et pur retournant `PhraseProposal[]`.
 - `groupPhrases(input, shape, locale?, opts?)` — adaptateur asynchrone conforme à l'interface `RuntimePipelineStages` de `@mailwoman/core`.
-- Les règles individuelles (`scoreStreetPhrase`, `scoreLocalityPhrase`, `scoreVenuePhrase`, `scorePostcode`, `scoreRegionAbbreviation`, `scoreNumeric`, `scoreHyphenatedCompound` et `tokenizeSegment`) sont exportées pour un usage direct.
+- Les règles individuelles (`scoreStreetPhrase`, `scoreLocalityPhrase`, `scoreVenuePhrase`, `scorePostcodePhrase`, `scoreRegionAbbreviation`, `scoreNumeric`, `scoreHyphenatedCompound` et `tokenizeSegment`) sont exportées pour un usage direct.
 
 ## Paquets associés
 

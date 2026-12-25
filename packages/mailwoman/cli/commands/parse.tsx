@@ -222,12 +222,12 @@ function ParseTask({
 			return runNeural(input, options, [])
 		}
 
-		// An `unavailable` result falls through to `runPipeline`, which attempts the load itself.
+		// An `unavailable` result falls through to `runParsePipeline`, which attempts the load itself.
 		if (weightsResult === "declined") {
 			return runDegraded(input, options)
 		}
 
-		return runPipeline(input, options)
+		return runParsePipeline(input, options)
 	})
 
 	if (state.status !== "done") return <CommandTaskResult state={state} running={<Spinner />} />
@@ -426,7 +426,7 @@ async function runDegraded(input: string, options: ParseOptions): Promise<string
  *
  * A plain parse falls back to the structural pipeline when the encoder doesn't load.
  */
-async function runPipeline(input: string, options: ParseOptions): Promise<string> {
+async function runParsePipeline(input: string, options: ParseOptions): Promise<string> {
 	// `--resolve` resolves a fast-path tree too, so it keeps the full pipeline with its resolver.
 	if (!options.resolve) {
 		const fastPath = await tryFastPath(input, options)

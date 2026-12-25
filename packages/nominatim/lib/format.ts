@@ -5,7 +5,7 @@
  *   The resolved-address → Nominatim-schema formatter: rendering a {@link ResolvedAddress}
  *   into a {@link NominatimResult} (`toNominatimResult`), the `format=geojson`
  *   FeatureCollection envelope (`toFeatureCollection`), and the `format=jsonld`
- *   schema.org projection (`nominatimResultToSchemaOrg`).
+ *   schema.org projection (`formatNominatimSchemaOrg`).
  *   Wire types + the engine interface live in `engine.ts`.
  */
 
@@ -195,7 +195,7 @@ export function toNominatimResult(r: ResolvedAddress, opts: { addressdetails?: b
  * The formatter then re-serializes the same resolved place.
  * `streetAddress` is the house-number-first join and `addressCountry` is ISO-3166 alpha-2 uppercased.
  */
-export function nominatimResultToSchemaOrg(r: NominatimResult): SchemaOrgPlace {
+export function formatNominatimSchemaOrg(r: NominatimResult): SchemaOrgPlace {
 	const a = r.address ?? {}
 	const streetAddress = composeStreetAddress({ houseNumber: a.house_number, street: a.road })
 

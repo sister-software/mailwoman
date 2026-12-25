@@ -201,7 +201,7 @@ export function evalGeocoderFactory(flags: EvalGeocoderFlags): EvalGeocoderFacto
 		const {
 			decoder: { decodeAsJSON },
 			neural: { NeuralAddressClassifier },
-			entityResolution: { geocodeAddressVia },
+			entityResolution: { geocodeViaAdapter },
 			resolver: { createWOFResolver },
 		} = await allKeyed({
 			decoder: import("@mailwoman/core/decoder"),
@@ -247,7 +247,7 @@ export function evalGeocoderFactory(flags: EvalGeocoderFlags): EvalGeocoderFacto
 				...(init?.caseNormalization ? { caseNormalization: init.caseNormalization } : {}),
 			})
 
-		const geocodeForIngest = geocodeAddressVia({
+		const geocodeForIngest = geocodeViaAdapter({
 			parse: async (raw) => decodeAsJSON(await classifier.parse(raw, { postcodeRepair: true })),
 			geocode,
 			country: "US",

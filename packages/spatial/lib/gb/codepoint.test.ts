@@ -16,7 +16,7 @@ import { expect, test } from "vitest"
 import {
 	createCodePointParseStats,
 	normalizeCodePointSpacing,
-	postcodeArea,
+	extractCodePointArea,
 	readCodePointCSV,
 	splitCSVLine,
 } from "#gb/codepoint"
@@ -91,9 +91,9 @@ test("normalizeCodePointSpacing collapses the fixed-width padded form", () => {
 	expect(normalizeCodePointSpacing("  EC1A 1BB  ")).toBe("EC1A 1BB")
 })
 
-test("postcodeArea takes the leading letters, which is what the manifest counts by", () => {
-	expect(postcodeArea("SW1A 1AA")).toBe("SW")
-	expect(postcodeArea("B33 8TH")).toBe("B")
-	expect(postcodeArea("EC1A 1BB")).toBe("EC")
-	expect(postcodeArea("ZE1 0AA")).toBe("ZE")
+test("extractCodePointArea takes the leading letters, which is what the manifest counts by", () => {
+	expect(extractCodePointArea("SW1A 1AA")).toBe("SW")
+	expect(extractCodePointArea("B33 8TH")).toBe("B")
+	expect(extractCodePointArea("EC1A 1BB")).toBe("EC")
+	expect(extractCodePointArea("ZE1 0AA")).toBe("ZE")
 })

@@ -55,7 +55,7 @@ for (const proposal of proposals.slice(0, 4)) {
 
 - `groupPhrasesSync(input, shape, locale?, opts?)` — `PhraseProposal[]` を返す同期的で純粋な境界提案関数。
 - `groupPhrases(input, shape, locale?, opts?)` — `@mailwoman/core` の `RuntimePipelineStages` インターフェースに適合する非同期ラッパー。
-- 個別のルール（`scoreStreetPhrase`、`scoreLocalityPhrase`、`scoreVenuePhrase`、`scorePostcode`、`scoreRegionAbbreviation`、`scoreNumeric`、`scoreHyphenatedCompound`、`tokenizeSegment`）も直接使用できるようエクスポートされています。
+- 個別のルール（`scoreStreetPhrase`、`scoreLocalityPhrase`、`scoreVenuePhrase`、`scorePostcodePhrase`、`scoreRegionAbbreviation`、`scoreNumeric`、`scoreHyphenatedCompound`、`tokenizeSegment`）も直接使用できるようエクスポートされています。
 
 ## 関連パッケージ
 

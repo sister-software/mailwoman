@@ -8,8 +8,8 @@ import { describe, expect, it } from "vitest"
 import {
 	editDistance1Variants,
 	extractPostcodeAnchors,
-	gbOutwardCode,
-	normalizePostcode,
+	extractGBOutward,
+	normalizeAnchorPostcode,
 	type PostcodeResolver,
 } from "#labels/postcode"
 
@@ -37,16 +37,16 @@ const RESOLVER = new FakeResolver({
 	"68161": [{ country: "DE", lat: 49.48, lon: 8.46 }],
 })
 
-describe("normalizePostcode", () => {
+describe("normalizeAnchorPostcode", () => {
 	it("uppercases, collapses whitespace, strips the German D- prefix", () => {
-		expect(normalizePostcode(" sw1a  1aa ")).toBe("SW1A 1AA")
-		expect(normalizePostcode("D-68161")).toBe("68161")
-		expect(normalizePostcode("75008")).toBe("75008")
+		expect(normalizeAnchorPostcode(" sw1a  1aa ")).toBe("SW1A 1AA")
+		expect(normalizeAnchorPostcode("D-68161")).toBe("68161")
+		expect(normalizeAnchorPostcode("75008")).toBe("75008")
 	})
 
 	it("removes the space in a Dutch postcode so it matches the gazetteer key", () => {
-		expect(normalizePostcode("1012 LM")).toBe("1012LM")
-		expect(normalizePostcode("1012lm")).toBe("1012LM")
+		expect(normalizeAnchorPostcode("1012 LM")).toBe("1012LM")
+		expect(normalizeAnchorPostcode("1012lm")).toBe("1012LM")
 	})
 })
 
@@ -207,16 +207,16 @@ describe("extractPostcodeAnchors — fuzzy fallback", () => {
 	})
 })
 
-describe("gbOutwardCode", () => {
+describe("extractGBOutward", () => {
 	it("returns the outward code of a GB unit postcode", () => {
-		expect(gbOutwardCode("SO4 3RX")).toBe("SO4")
-		expect(gbOutwardCode("SW1A 2AA")).toBe("SW1A")
+		expect(extractGBOutward("SO4 3RX")).toBe("SO4")
+		expect(extractGBOutward("SW1A 2AA")).toBe("SW1A")
 	})
 
 	it("returns null for non-GB shapes (never fires elsewhere)", () => {
-		expect(gbOutwardCode("75001")).toBeNull()
-		expect(gbOutwardCode("1012LM")).toBeNull()
-		expect(gbOutwardCode("ABC DEF")).toBeNull()
+		expect(extractGBOutward("75001")).toBeNull()
+		expect(extractGBOutward("1012LM")).toBeNull()
+		expect(extractGBOutward("ABC DEF")).toBeNull()
 	})
 })
 

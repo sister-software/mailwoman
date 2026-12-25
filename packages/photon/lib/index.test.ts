@@ -10,7 +10,7 @@ import { expect, test } from "vitest"
 import {
 	createPhotonApp,
 	photonFeature,
-	photonFeatureToSchemaOrg,
+	photonFeatureAsSchemaOrg,
 	photonForwardCollection,
 	photonForwardFeature,
 	type PhotonEngine,
@@ -281,7 +281,7 @@ test("PhotonFeatureToSchemaOrg: projects a house feature into a schema.org Place
 		house: { number: "8", street: "Boulevard du Palais" },
 	})
 
-	const place = photonFeatureToSchemaOrg(feature)
+	const place = photonFeatureAsSchemaOrg(feature)
 
 	expect(place["@context"]).toBe("https://schema.org")
 	expect(place["@type"]).toBe("Place")

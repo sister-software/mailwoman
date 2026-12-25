@@ -37,7 +37,7 @@ function startsCapitalized(s: string): boolean {
 	return /^\p{Lu}/u.test(s)
 }
 
-function isStreetSuffix(token: string): boolean {
+function matchesStreetSuffix(token: string): boolean {
 	return isStreetSuffixToken(token.replace(/\.$/, ""))
 }
 
@@ -260,7 +260,7 @@ export function scoreNumeric(tokens: ReadonlyArray<SegmentToken>, text: string):
  * Publishes each non-PO-box known-format hit from the query shape as a `POSTCODE`
  * proposal at the hit's own confidence.
  */
-export function scorePostcode(shape: QueryShapeLike, text: string): PhraseProposal[] {
+export function scorePostcodePhrase(shape: QueryShapeLike, text: string): PhraseProposal[] {
 	const out: PhraseProposal[] = []
 
 	for (const hit of shape.knownFormats) {
@@ -297,7 +297,12 @@ export function scoreRegionAbbreviation(
 
 		const after = tokens[i + 1]
 
-		if (after && isPlaceNameContent(after.body) && !isRegionAbbreviation(after.body) && !isStreetSuffix(after.body)) {
+		if (
+			after &&
+			isPlaceNameContent(after.body) &&
+			!isRegionAbbreviation(after.body) &&
+			!matchesStreetSuffix(after.body)
+		) {
 			continue
 		}
 
@@ -346,7 +351,7 @@ export function scoreStreetPhrase(tokens: ReadonlyArray<SegmentToken>, text: str
 	const out: PhraseProposal[] = []
 
 	for (let suffixIdx = 0; suffixIdx < tokens.length; suffixIdx++) {
-		if (!isStreetSuffix(tokens[suffixIdx]!.body)) continue
+		if (!matchesStreetSuffix(tokens[suffixIdx]!.body)) continue
 
 		let start = suffixIdx
 
@@ -460,7 +465,7 @@ export function scoreLocalityPhrase(
 			if (!next) break
 			const b = next.body
 
-			if (isAllDigit(b) || isStreetSuffix(b) || isStreetPrefix(b)) break
+			if (isAllDigit(b) || matchesStreetSuffix(b) || isStreetPrefix(b)) break
 
 			if (isRegionAbbreviation(b) && !isPlaceNameParticle(b)) break
 
@@ -566,7 +571,7 @@ export function scoreVenuePhrase(
 				confidence,
 			})
 		} else if (segmentIsFirst && run.length >= 2) {
-			const hasStreet = run.some((t) => isStreetSuffix(t.body))
+			const hasStreet = run.some((t) => matchesStreetSuffix(t.body))
 			const hasLeadingNum = isAllDigit(run[0]!.body)
 			const hasUnit = hasUnitMarker(run)
 

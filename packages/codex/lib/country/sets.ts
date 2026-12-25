@@ -87,7 +87,9 @@ const ISO2_CODES: ReadonlySet<string> = new Set<string>(Object.values(CountryISO
  * Brands a set this module derived.
  */
 function brand<Spec extends SetSpec>(members: Iterable<CountryISO2>): CountrySet<Spec> {
-	return new Set(members) as unknown as CountrySet<Spec>
+	const set: ReadonlySet<CountryISO2> = new Set(members)
+
+	return set as CountrySet<Spec>
 }
 
 /**

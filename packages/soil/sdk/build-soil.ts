@@ -271,7 +271,7 @@ export async function buildSoilDatabase(options: BuildSoilOptions): Promise<Buil
 			: { batched: async (tmpPath: string) => aggregateChunks(await runBatchedIngest(tmpPath, options)) }),
 		finish: async (kdb, ingested) => {
 			assertDelineationCounts(options.areas, ingested)
-			const area = assertAreaAgreement(options.areas, ingested)
+			const area = checkSoilAreaAgreement(options.areas, ingested)
 
 			options.onProgress?.(`${ingested.delineations.toLocaleString()} delineations written · resolving cells`)
 
@@ -411,7 +411,7 @@ function assertDelineationCounts(areas: ReadonlyArray<SurveyAreaInput>, streamed
  * as an exterior ring causes the gap.
  * When no survey area publishes an acreage, the check is skipped.
  */
-function assertAreaAgreement(areas: ReadonlyArray<SurveyAreaInput>, streamed: StreamResult): AreaAgreementReading {
+function checkSoilAreaAgreement(areas: ReadonlyArray<SurveyAreaInput>, streamed: StreamResult): AreaAgreementReading {
 	let publishedAcres = 0
 	let known = 0
 

@@ -11,7 +11,7 @@ import { type PathBuilder, type PathBuilderLike, resolvePath as resolve } from "
 
 import { installedMailwomanBin } from "#release-kit/release/smoke/installed-bin"
 import { releaseWorkspaces } from "#release-kit/release/stage"
-import { packWorkspaces, walkWorkspaceClosure, workspaceDirectories } from "#release-kit/release/workspace-closure"
+import { packWorkspaces, walkWorkspaceClosure, indexWorkspaceDirectories } from "#release-kit/release/workspace-closure"
 
 /**
  * The publish set as a name → directory map, derived from `.release-it.json`
@@ -19,7 +19,7 @@ import { packWorkspaces, walkWorkspaceClosure, workspaceDirectories } from "#rel
  */
 async function publishSet(repoRoot: PathBuilderLike): Promise<Map<string, string>> {
 	const released = new Set(await releaseWorkspaces(repoRoot))
-	const byName = await workspaceDirectories(repoRoot)
+	const byName = await indexWorkspaceDirectories(repoRoot)
 	const set = new Map<string, string>()
 
 	for (const [name, dir] of byName) {

@@ -55,7 +55,7 @@ Proposals may overlap and are sorted from highest to lowest confidence so downst
 
 - `groupPhrasesSync(input, shape, locale?, opts?)` — synchronous, pure boundary proposer returning `PhraseProposal[]`.
 - `groupPhrases(input, shape, locale?, opts?)` — async wrapper matching `@mailwoman/core`'s `RuntimePipelineStages` interface.
-- Individual rules (`scoreStreetPhrase`, `scoreLocalityPhrase`, `scoreVenuePhrase`, `scorePostcode`, `scoreRegionAbbreviation`, `scoreNumeric`, `scoreHyphenatedCompound`, and `tokenizeSegment`) are exported for direct use.
+- Individual rules (`scoreStreetPhrase`, `scoreLocalityPhrase`, `scoreVenuePhrase`, `scorePostcodePhrase`, `scoreRegionAbbreviation`, `scoreNumeric`, `scoreHyphenatedCompound`, and `tokenizeSegment`) are exported for direct use.
 
 ## Related
 

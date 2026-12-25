@@ -23,8 +23,9 @@ import { dirname, PathBuilder, resolvePath } from "path-ts"
  */
 export function resolvePackageDirectory<Name extends string = string>(packageName: Name): PathBuilder<Name> {
 	const manifestPath = fileURLToPath(import.meta.resolve(`${packageName}/package.json`))
+	const directory = dirname(manifestPath)
 
-	return PathBuilder.from(dirname(manifestPath)) as unknown as PathBuilder<Name>
+	return PathBuilder.fromSource<Name>(() => directory)
 }
 
 /**

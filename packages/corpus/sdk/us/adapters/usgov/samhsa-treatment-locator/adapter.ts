@@ -19,12 +19,13 @@
  *   `street1` holds the postal street line (`"123 Main St"`) and `street2` the suite
  *   or floor (`"Suite 300"`).
  *
- *   `splitUSStreetLine` splits `street1`, and `unitLine` keeps `street2` as the `unit` when it
- *   opens with a USPS designator, the labels every US register adapter writes for those forms.
+ *   `splitUSStreetLine` splits `street1`, and `extractUnitFragment` keeps `street2` as the `unit`
+ *   when it opens with a USPS designator, the labels every US register adapter writes for those forms.
  *
- *   Column names below match the canonical samhsa Behavioral Health Treatment Services Locator CSV
- *   export header. Operators substituting a closely-related extract should rename columns to match.
- *   the readme has the mapping cheatsheet.
+ *   Column names below match the canonical samhsa Behavioral Health Treatment
+ *   Services Locator CSV export header.
+ *   Operators substituting a closely-related extract should rename columns to
+ *   match. the readme has the mapping cheatsheet.
  *
  *   License: stamped `"Public Domain"` per the samhsa Open Data Foundry's
  *   federal-government distribution terms.
@@ -38,7 +39,7 @@ import { stableSourceID } from "#adapters/source-id"
 import { createUnitSplitter } from "#adapters/street/unit"
 import { SourceRegister } from "#registers"
 import { lookupStateAbbreviation } from "#sdk/us/fips-state"
-import { splitUSStreetLine, unitLine } from "#sdk/us/street-unit"
+import { splitUSStreetLine, extractUnitFragment } from "#sdk/us/street-unit"
 import { streetIndexOpener } from "#street-index/reader"
 import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
@@ -132,7 +133,7 @@ export function createUsgovSamhsaTreatmentLocatorAdapter(): CorpusAdapter {
 				// A unit on the first line comes before one on the second, the order the publisher wrote them.
 				// A second line that opens with no designator, such as `2nd Floor`, stays out of the row.
 				const firstUnit = line && "street" in line ? line.unit : undefined
-				const unit = [firstUnit, unitLine(record.street2 ?? "")].filter(isPresent).join(" ")
+				const unit = [firstUnit, extractUnitFragment(record.street2 ?? "")].filter(isPresent).join(" ")
 				const city = record.city ?? ""
 				const stateAbbr = record.state ?? ""
 				const postcode = record.zip ?? ""
