@@ -5972,6 +5972,14 @@
 			"source": "overture"
 		},
 		{
+			"id": "freight_terminal",
+			"label": "Freight terminal",
+			"hierarchy": ["travel", "freight_terminal"],
+			"basicLabel": "Freight terminal",
+			"osmTag": "industrial=logistics",
+			"source": "mailwoman"
+		},
+		{
 			"id": "french_restaurant",
 			"label": "French restaurant",
 			"hierarchy": ["eat_and_drink", "restaurant", "french_restaurant"],
@@ -11554,6 +11562,14 @@
 			"hierarchy": ["attractions_and_activities", "rafting_kayaking_area"],
 			"basicLabel": null,
 			"source": "overture"
+		},
+		{
+			"id": "rail_intermodal_terminal",
+			"label": "Rail intermodal terminal",
+			"hierarchy": ["travel", "rail_intermodal_terminal"],
+			"basicLabel": "Rail intermodal terminal",
+			"osmTag": "landuse=railway",
+			"source": "mailwoman"
 		},
 		{
 			"id": "railroad_freight",

@@ -58,3 +58,11 @@ test("makeUNLocodeAnnotator: byName when available, else nearest", async () => {
 
 	expect(annotate({ lat: 51.92, lon: 4.48 })).toEqual({ unLocode: "NL RTM" })
 })
+
+test("UNLocodeLookup.hasColumn: inspects PRAGMA table_info for pre-existing databases", async () => {
+	using db = await fixtureDB()
+	using lookup = new UNLocodeLookup({ database: db })
+
+	expect(lookup.hasColumn("country")).toBe(true)
+	expect(lookup.hasColumn("functionFlags")).toBe(false)
+})

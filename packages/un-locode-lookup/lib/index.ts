@@ -48,9 +48,13 @@ export type UNLocodeLookupOptions = SQLiteLookupOptions<UNLocodeDatabase>
 export class UNLocodeLookup extends SQLiteLookup<UNLocodeDatabase> {
 	#byName: ReturnType<DatabaseClient["prepare"]>
 	#byBox: ReturnType<DatabaseClient["prepare"]>
+	#columns: ReadonlySet<string>
 
 	constructor(opts: UNLocodeLookupOptions) {
 		super(opts)
+
+		const info = this.database.prepare("PRAGMA table_info(un_locode)").all() as Array<{ name: string }>
+		this.#columns = new Set(info.map((col) => col.name))
 
 		this.#byName = this.database.prepare(
 			"SELECT country, location FROM un_locode WHERE country = ? AND nameNorm = ? LIMIT 1"
@@ -59,6 +63,13 @@ export class UNLocodeLookup extends SQLiteLookup<UNLocodeDatabase> {
 		this.#byBox = this.database.prepare(
 			"SELECT location, country, lat, lon FROM un_locode WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?"
 		)
+	}
+
+	/**
+	 * Returns `true` when the opened `un-locode.db` table includes `column`.
+	 */
+	hasColumn(column: string): boolean {
+		return this.#columns.has(column)
 	}
 
 	/**

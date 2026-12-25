@@ -55,10 +55,85 @@ export const NGA_WPI_FILENAME = "UpdatedPub150.csv"
 export const NGA_WPI_COLUMNS = [
 	"world_port_index_number",
 	"main_port_name",
+	"un_locode",
 	"country_code",
+	"harbor_size",
+	"harbor_type",
+	"channel_depth_m",
+	"cargo_pier_depth_m",
+	"first_port_of_entry",
 	"latitude",
 	"longitude",
 ] as const
+
+const VALID_UN_LOCODE = /^([A-Z]{2})\s*([A-Z2-9]{3})$/
+
+/**
+ * Extended maritime terminal record parsed from NGA World Port Index (Pub. 150) CSV.
+ */
+export interface NGAWPITerminalRecord {
+	wpiID: string
+	name: string
+	country: string
+	unLocode: string | null
+	latitude: number
+	longitude: number
+	harborSize: string | null
+	harborType: string | null
+	channelDepthMeters: number | null
+	cargoPierDepthMeters: number | null
+	firstPortOfEntry: boolean
+}
+
+/**
+ * Normalizes a 5-character UN/LOCODE string (`"US ANP"` or `"USANP"`) to compact `"USANP"`, or `null`.
+ */
+export function normalizeUNLocode(raw: string | null | undefined): string | null {
+	const cleaned = raw?.trim().toUpperCase().replaceAll(/\s+/g, "")
+
+	if (!cleaned) return null
+
+	const match = VALID_UN_LOCODE.exec(cleaned)
+
+	return match ? `${match[1]}${match[2]}` : null
+}
+
+function parsePositiveDepth(raw: string | undefined): number | null {
+	const trimmed = raw?.trim()
+
+	if (!trimmed) return null
+
+	const value = Number(trimmed)
+
+	return Number.isFinite(value) && value > 0 ? value : null
+}
+
+/**
+ * Parses one NGA World Port Index CSV row into a freight terminal record including Column 6 `UN/LOCODE`.
+ */
+export function wpiTerminalRecord(row: NGAWPIRow): NGAWPITerminalRecord | null {
+	const base = wpiStructureRecord(row)
+
+	if (!base.point || !base.name || !base.country) return null
+
+	const rawLocode = row["un_locode"] ?? row["un/locode"] ?? row["UN/LOCODE"]
+	const harborSize = row["harbor_size"]?.trim() || null
+	const harborType = row["harbor_type"]?.trim() || null
+
+	return {
+		wpiID: base.id,
+		name: base.name,
+		country: base.country,
+		unLocode: normalizeUNLocode(rawLocode),
+		latitude: base.point.latitude,
+		longitude: base.point.longitude,
+		harborSize: harborSize && harborSize !== "Unknown" ? harborSize : null,
+		harborType: harborType && harborType !== "Unknown" ? harborType : null,
+		channelDepthMeters: parsePositiveDepth(row["channel_depth_m"] ?? row["channel_depth_(m)"]),
+		cargoPierDepthMeters: parsePositiveDepth(row["cargo_pier_depth_m"] ?? row["cargo_pier_depth_(m)"]),
+		firstPortOfEntry: row["first_port_of_entry"]?.trim().toLowerCase() === "yes",
+	}
+}
 
 /**
  * A World Port Index number as the CSV writes it, with or without a zero fraction.
