@@ -14,6 +14,7 @@ import { addressPostcodeKey } from "@mailwoman/resolver-wof-sqlite/address/keys/
 import { canonicalStreetKey, canonicalStreetsEquivalent } from "@mailwoman/resolver-wof-sqlite/labels/street/canonical"
 import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street/locale"
 import {
+	normalizeHouseNumberForKey,
 	normalizeLocalityForKey,
 	normalizeStreetForKeyLocale,
 	streetLocaleForSurface,
@@ -69,8 +70,9 @@ export function postcodeMatches(
 
 	const strippedLeft = stripCountryPostcodePrefix(country, left)
 	const strippedRight = stripCountryPostcodePrefix(country, right)
-	const a = addressPostcodeKey(country, strippedLeft) || foldKeyText(strippedLeft).replaceAll(" ", "")
-	const b = addressPostcodeKey(country, strippedRight) || foldKeyText(strippedRight).replaceAll(" ", "")
+
+	const a = (addressPostcodeKey(country, strippedLeft) || foldKeyText(strippedLeft)).replaceAll(/[\s-]+/gu, "")
+	const b = (addressPostcodeKey(country, strippedRight) || foldKeyText(strippedRight)).replaceAll(/[\s-]+/gu, "")
 
 	return Boolean(a && b && a === b)
 }
@@ -125,8 +127,9 @@ export function fieldValueEquals(
 	}
 
 	if (field === "house_number") {
-		const a = foldKeyText(left).replaceAll(" ", "")
-		const b = foldKeyText(right).replaceAll(" ", "")
+		const locale = streetLocaleForCountry(country)
+		const a = normalizeHouseNumberForKey(left, locale).replaceAll(/\s+/gu, "")
+		const b = normalizeHouseNumberForKey(right, locale).replaceAll(/\s+/gu, "")
 
 		return Boolean(a && b && a === b)
 	}

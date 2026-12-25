@@ -65,6 +65,12 @@ describe("houseNumberForms", () => {
 			{ number: "19", match: "base" },
 		])
 
+		expect(forms("123-45", "us")).toEqual([
+			{ number: "123-45", match: "written" },
+			{ number: "12345", match: "respelled" },
+			{ number: "123", match: "base" },
+		])
+
 		expect(forms("385-387", "us")).toEqual([
 			{ number: "385-387", match: "written" },
 			{ number: "385", match: "base" },
@@ -74,6 +80,15 @@ describe("houseNumberForms", () => {
 			{ number: "14之12", match: "written" },
 			{ number: "14", match: "base" },
 		])
+	})
+
+	it("never joins hyphenated building-apartment numbers such as LV 9-1 into building 91 outside us", () => {
+		for (const locale of ["und", "de", "pl", "fr", "en"]) {
+			expect(forms("9-1", locale)).toEqual([
+				{ number: "9-1", match: "written" },
+				{ number: "9", match: "base" },
+			])
+		}
 	})
 
 	it("strips dual conscription/orientation and letter slash numbers to the base number under it, und, de, and pl", () => {

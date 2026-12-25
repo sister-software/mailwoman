@@ -19,18 +19,17 @@ export interface HouseNumberForm {
  * The forms a normalized house number is probed under, the written form first,
  * each later form tried only after every earlier one missed.
  *
- * - A hyphenated number that cannot be a range is joined: Hawaii's `19-4074`
- *   is stored as `194074` by some sources.
+ * - Under `us`, a hyphenated number that cannot be a range is joined: Hawaii's
+ *   `19-4074` is stored as `194074` by some sources.
  *   This runs ahead of the range form, because that form reads it as house number 19.
- * - A grid number leads with a compass letter, and one writer's `n3971` is another source's `n 3971`.
- * - A range such as `385-387` falls back to its low end, since a register stores one number per point.
+ *   Other locales skip joining so `9-1` falls back to `9` instead of rewriting to `91`.
+ * - A grid number leads with a compass letter, and `n3971` maps to `n 3971`.
+ * - A range such as `385-387` falls back to its low end, since registers store one point.
  * - A number with one letter retries the other spacing, then the bare number:
  *   BAN stores `3 a`, while G-NAF and most OpenAddresses sources store `3a`.
- * - Under `zh`, `14之12` and `30附40` fall back to `14` and `30`, the number the Taiwanese register stores.
- *   That answer is approximate.
- * - Under a locale with repetition indexes (`fr`), `3bis`, `3 bis`, `3 b`
- *   and `3b` are one number: the spaced word, the joined word, the spaced letter
- *   and the joined letter are tried, then the bare number.
+ * - Under `zh`, `14之12` and `30附40` fall back to `14` and `30`, which is approximate.
+ * - Under a locale with repetition indexes (`fr`), `3bis`, `3 bis`, `3 b`, and `3b` are one number:
+ *   the spaced word, joined word, spaced letter, and joined letter are tried before the bare number.
  *   BAN stores `3 bis` across most of France and `3 b` in Paris.
  *   The bare number is an approximate answer.
  *
@@ -65,7 +64,7 @@ export function* houseNumberForms(number: string, locale: StreetLocale): Generat
 		}
 	}
 
-	if (isJoinedHouseNumber(number)) {
+	if (rules.joinedHyphenatedHouseNumber && isJoinedHouseNumber(number)) {
 		yield { number: number.replace("-", ""), match: "respelled" }
 	}
 

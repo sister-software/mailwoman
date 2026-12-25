@@ -521,8 +521,43 @@ describe("US street-suffix codex augmentations (Pub-28 Appendix C)", () => {
 		expect(out).toBeNull()
 	})
 
-	it("streetSuffixAbbreviate still fires when no sibling holds the street's text", () => {
+	it("streetSuffixAbbreviate still fires when no sibling holds the street's text and street_suffix is absent", () => {
 		const out = streetSuffixAbbreviate(
+			baseRow({
+				raw: "1300 South DAUBE RANCH, JOHNSTON COUNTY, OK 73447",
+				components: {
+					house_number: "1300",
+					street_prefix: "South",
+					street: "DAUBE RANCH",
+					locality: "JOHNSTON COUNTY",
+					region: "OK",
+					postcode: "73447",
+				},
+			})
+		)!
+
+		expect(out.components.street).toBe("DAUBE RNCH")
+	})
+
+	it("streetSuffixAbbreviate skips when street_suffix is already populated so GREASY BEND Road stays intact", () => {
+		const greasyBend = streetSuffixAbbreviate(
+			baseRow({
+				raw: "17770 West GREASY BEND Road, GENTRY, AR 72734",
+				components: {
+					house_number: "17770",
+					street_prefix: "West",
+					street: "GREASY BEND",
+					street_suffix: "Road",
+					locality: "GENTRY",
+					region: "AR",
+					postcode: "72734",
+				},
+			})
+		)
+
+		expect(greasyBend).toBeNull()
+
+		const daubeRanch = streetSuffixAbbreviate(
 			baseRow({
 				raw: "1300 South DAUBE RANCH Road, JOHNSTON COUNTY, OK 73447",
 				components: {
@@ -535,9 +570,9 @@ describe("US street-suffix codex augmentations (Pub-28 Appendix C)", () => {
 					postcode: "73447",
 				},
 			})
-		)!
+		)
 
-		expect(out.components.street).toBe("DAUBE RNCH")
+		expect(daubeRanch).toBeNull()
 	})
 
 	it("streetSuffixAbbreviate skips when a sibling merely contains the street's text", () => {

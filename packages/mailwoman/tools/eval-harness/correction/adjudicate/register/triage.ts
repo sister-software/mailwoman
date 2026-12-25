@@ -29,7 +29,10 @@ import {
 	triagePremiseRowWithRegister,
 	triageVerifiedAbsentRow,
 } from "#tools/eval-harness/correction/adjudicate/register/premise"
-import { normalizeLocalityForComparison } from "#tools/eval-harness/correction/adjudicate/register/queries"
+import {
+	normalizeLocalityForComparison,
+	repairUTF8Mojibake,
+} from "#tools/eval-harness/correction/adjudicate/register/queries"
 import {
 	formatBlindedSpotCheckCSV,
 	formatBlindedSpotCheckMarkdown,
@@ -41,9 +44,10 @@ import {
 	type RegisterTriageOptions,
 	type RegisterTriageRowResult,
 	type RegisterTriageSummary,
+	type TriageCandidateRepair,
 	type TriageRegisterEvidenceRecord,
 } from "#tools/eval-harness/correction/adjudicate/register/types"
-import type { ExpectedComponents } from "#tools/eval-harness/correction/schema"
+import { type ExpectedComponents, FieldChangeKind } from "#tools/eval-harness/correction/schema"
 
 /**
  * Default fixed seed used to draw the clean audit spot-check sample.
@@ -174,6 +178,135 @@ function triageAdminOnlyRow(
 	)
 }
 
+const MOJIBAKE_REPAIR_KEYS = [
+	"street_prefix",
+	"street_prefix_particle",
+	"street",
+	"street_suffix",
+	"locality",
+	"dependent_locality",
+	"region",
+] as const
+
+function detectMojibakeComponents(components: ExpectedComponents | null | undefined): {
+	readonly repairedComponents: ExpectedComponents
+	readonly candidateRepair: TriageCandidateRepair
+} | null {
+	if (components == null) return null
+
+	const repaired: Record<string, string | string[]> = { ...components }
+	let anyRepaired = false
+	let streetChanged = false
+	let localityChanged: { from: string; to: string } | null = null
+
+	for (const key of MOJIBAKE_REPAIR_KEYS) {
+		const rawVal = components[key]
+
+		if (rawVal == null) continue
+
+		if (Array.isArray(rawVal)) {
+			let arrayChanged = false
+
+			const nextArr = rawVal.map((entry) => {
+				const fixed = repairUTF8Mojibake(entry)
+
+				if (fixed != null) {
+					arrayChanged = true
+
+					return fixed
+				}
+
+				return entry
+			})
+
+			if (arrayChanged) {
+				repaired[key] = nextArr
+				anyRepaired = true
+
+				if (key === "street" || key.startsWith("street_")) {
+					streetChanged = true
+				} else if ((key === "locality" || key === "dependent_locality") && localityChanged == null) {
+					localityChanged = { from: rawVal.join(" "), to: nextArr.join(" ") }
+				}
+			}
+		} else {
+			const fixed = repairUTF8Mojibake(rawVal)
+
+			if (fixed != null) {
+				repaired[key] = fixed
+				anyRepaired = true
+
+				if (key === "street" || key.startsWith("street_")) {
+					streetChanged = true
+				} else if ((key === "locality" || key === "dependent_locality") && localityChanged == null) {
+					localityChanged = { from: rawVal, to: fixed }
+				}
+			}
+		}
+	}
+
+	if (!anyRepaired) return null
+
+	const candidateRepair: TriageCandidateRepair = streetChanged
+		? {
+				field: "street",
+				from: extractRawStreet(components),
+				to: extractRawStreet(repaired),
+				kind: FieldChangeKind.CanonicalRewrite,
+			}
+		: {
+				field: "locality",
+				from: localityChanged?.from ?? readExpectedComponent(components, "locality") ?? "",
+				to: localityChanged?.to ?? readExpectedComponent(repaired, "locality") ?? "",
+				kind: FieldChangeKind.LocalityRepair,
+			}
+
+	return { repairedComponents: repaired, candidateRepair }
+}
+
+function triageStandardRow(
+	session: BlindedRegisterLookup,
+	row: BlindedTriageInputRow,
+	country: string,
+	consulted: Set<string>
+): RegisterTriageRowResult {
+	const expectedRegion = readExpectedComponent(row.expectedComponents, "region")
+	const regions = session.selectRegionsForQuery(country, expectedRegion)
+	const rawStreet = extractRawStreet(row.expectedComponents)
+	const rawNumber = readExpectedComponent(row.expectedComponents, "house_number") ?? ""
+
+	if (!rawStreet.length && !rawNumber.length) {
+		return triageAdminOnlyRow(session, row, country, consulted)
+	}
+
+	if (!regions.length) {
+		const wofTerms = [
+			readExpectedComponent(row.expectedComponents, "locality"),
+			readExpectedComponent(row.expectedComponents, "dependent_locality"),
+			expectedRegion,
+		].filter((term): term is string => term != null)
+
+		const wofHits = wofTerms.length
+			? session.lookupWOFCandidatesForTerms(country, wofTerms, WOF_FALLBACK_PROBE_LIMIT)
+			: []
+
+		if (wofHits.length) {
+			consulted.add("wof:candidate.db")
+		}
+
+		return buildTriageRowResult(
+			row,
+			country,
+			RegisterTriageBucket.UnverifiedNoLayer,
+			"no_installed_address_register",
+			consulted,
+			wofHits.map(formatWOFEvidence)
+		)
+	}
+
+	return triagePremiseRowWithRegister(session, row, country, regions, consulted)
+}
+
 /**
  * Classifies one blinded adjudication row using only installed zero-ODbL registers.
  */
@@ -232,39 +365,31 @@ export function triageBlindedAdjudicationRow(
 		return triageVerifiedAbsentRow(session, row, country, regions, consulted)
 	}
 
-	const rawStreet = extractRawStreet(row.expectedComponents)
-	const rawNumber = readExpectedComponent(row.expectedComponents, "house_number") ?? ""
+	const mojibake = detectMojibakeComponents(row.expectedComponents)
 
-	if (!rawStreet.length && !rawNumber.length) {
-		return triageAdminOnlyRow(session, row, country, consulted)
-	}
-
-	if (!regions.length) {
-		const wofTerms = [
-			readExpectedComponent(row.expectedComponents, "locality"),
-			readExpectedComponent(row.expectedComponents, "dependent_locality"),
-			expectedRegion,
-		].filter((term): term is string => term != null)
-
-		const wofHits = wofTerms.length
-			? session.lookupWOFCandidatesForTerms(country, wofTerms, WOF_FALLBACK_PROBE_LIMIT)
-			: []
-
-		if (wofHits.length) {
-			consulted.add("wof:candidate.db")
+	if (mojibake != null) {
+		const repairedRow: BlindedTriageInputRow = {
+			...row,
+			expectedComponents: mojibake.repairedComponents,
 		}
 
-		return buildTriageRowResult(
-			row,
-			country,
-			RegisterTriageBucket.UnverifiedNoLayer,
-			"no_installed_address_register",
-			consulted,
-			wofHits.map(formatWOFEvidence)
-		)
+		const repairedConsulted = new Set<string>()
+		const repairedResult = triageStandardRow(session, repairedRow, country, repairedConsulted)
+
+		if (repairedResult.triageBucket === RegisterTriageBucket.ExactClean) {
+			return buildTriageRowResult(
+				row,
+				country,
+				RegisterTriageBucket.SingleTypoCandidate,
+				"utf8_mojibake",
+				new Set(repairedResult.consultedRegisters),
+				repairedResult.registerRecords,
+				mojibake.candidateRepair
+			)
+		}
 	}
 
-	return triagePremiseRowWithRegister(session, row, country, regions, consulted)
+	return triageStandardRow(session, row, country, consulted)
 }
 
 /**

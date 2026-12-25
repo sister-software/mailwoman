@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest"
 
 import { extractGeocodeResult } from "#geocode/result"
 import { buildStandardizedProjection, buildTreeFromComponents } from "#geocode/result/standardized"
+import { fieldsSemanticallyDiffer, isEvidencedStreetRecovery } from "#geocode/result/standardized/matching"
 
 function makeResolvedTree(params: {
 	raw: string
@@ -1037,7 +1038,7 @@ describe("buildStandardizedProjection", () => {
 		).toBe("CONFIRM")
 	})
 
-	it("emits CONFIRM rather than FIX on uncorroborated Latin street disagreements while preserving omitted-directional FIX", () => {
+	it("emits CONFIRM rather than FIX on uncorroborated Latin street disagreements and omitted directionals", () => {
 		// Uncorroborated street disagreement (exact lookup marked `written`, not `fuzzy-edit1`/`bare-core`) -> CONFIRM.
 		const uncorroboratedStreetRecord: AddressPointRecord = {
 			streetRaw: "Oak Avenue",
@@ -1129,7 +1130,7 @@ describe("buildStandardizedProjection", () => {
 			}).standardized?.action
 		).toBe("CONFIRM")
 
-		// Omitted directional (`One Microsoft Way` -> `NE One Microsoft Way`) remains corroborated FIX.
+		// Omitted directional (`One Microsoft Way` -> `NE One Microsoft Way`) emits non-mutating CONFIRM with suggestion.
 		const omittedDirTree = makeResolvedTree({
 			raw: "15860 One Microsoft Way, Redmond, WA 98052",
 			houseNumber: "15860",
@@ -1156,8 +1157,10 @@ describe("buildStandardizedProjection", () => {
 			postalStandard: "usps-pub28",
 		}).standardized!
 
-		expect(omittedDirStd.action).toBe("FIX")
-		expect(omittedDirStd.formatted).toBe("15860 NE ONE MICROSOFT WAY\nREDMOND WA  98052")
+		expect(omittedDirStd.action).toBe("CONFIRM")
+		expect(omittedDirStd.corrections).toEqual([])
+		expect(omittedDirStd.components.street).toBe("ONE MICROSOFT WAY")
+		expect(omittedDirStd.suggestions?.[0]?.formatted).toBe("15860 NE ONE MICROSOFT WAY\nREDMOND WA  98052")
 	})
 
 	it("populates unified Did-You-Mean suggestions[] on CONFIRM/ABSTAIN, omits them on ACCEPT, and blocks OSM suggestions when disallowed", () => {
@@ -2293,5 +2296,141 @@ describe("buildStandardizedProjection", () => {
 
 		expect(coordMismatchRefused.action).toBe("CONFIRM")
 		expect(coordMismatchRefused.corrections).toEqual([])
+	})
+
+	it("treats German and Nordic ASCII digraphs and Luxembourgish/German LU exonyms as formatting-only equivalence", () => {
+		expect(fieldsSemanticallyDiffer("street", "Grüntalerstr.", "Gruentalerstraße", "DE", null)).toBe(false)
+		expect(fieldsSemanticallyDiffer("street", "Niedergruenewald", "Niedergrünewald", "DE", null)).toBe(false)
+		expect(fieldsSemanticallyDiffer("street", "OEvre Groendokkvei", "Øvre Grøndokkvei", "NO", null)).toBe(false)
+		expect(fieldsSemanticallyDiffer("street", "Bjoerneveien", "Bjørneveien", "NO", null)).toBe(false)
+		expect(fieldsSemanticallyDiffer("street", "Soendergårdsvej", "Søndergårdsvej", "DK", null)).toBe(false)
+		expect(fieldsSemanticallyDiffer("locality", "Luxemburg", "Luxembourg", "LU", null)).toBe(false)
+	})
+
+	it("treats pure internal whitespace, hyphen, and slash boundary diffs as formatting while preserving real typos", () => {
+		const fuzzyMeta = { street_match: "fuzzy-edit1" as const }
+
+		expect(fieldsSemanticallyDiffer("locality", "MC Gehee", "MCGEHEE", "US", null)).toBe(false)
+
+		const formattingOnlyStreetPairs: ReadonlyArray<readonly [string, string, string]> = [
+			["Walmart DR", "WAL-MART DR", "US"],
+			["Miling/Watheroo RD", "Miling Watheroo Road", "AU"],
+			["MILL CREEK CIR", "MILLCREEK CIR", "US"],
+			["WILLOWBROOK CLOSE", "WILLOW BROOK CLOSE", "GB"],
+			["SHADY LANE RD", "SHADYLANE RD", "US"],
+			["CL KANDELA ZUBIETA", "CALLE KANDELAZUBIETA", "ES"],
+			["Joel Vilkintie", "Joel Vilkin tie", "FI"],
+			["Via Pierluigi Nervi", "VIA PIER LUIGI NERVI", "IT"],
+			[`Ruelle ${"All"}o M Che`, `RUELLE ${"ALL"}O MCHE`, "FR"],
+		]
+
+		for (const [written, canonical, country] of formattingOnlyStreetPairs) {
+			expect(fieldsSemanticallyDiffer("street", written, canonical, country, fuzzyMeta), written).toBe(false)
+		}
+
+		// Real spelling typos and adjacent-digit boundary splits remain semantic.
+		expect(fieldsSemanticallyDiffer("street", "NE One Microwsoft Way", "NE One Microsoft Way", "US", fuzzyMeta)).toBe(
+			true
+		)
+
+		expect(fieldsSemanticallyDiffer("street", "Plantin Rd", "Plantain Rd", "US", fuzzyMeta)).toBe(true)
+		expect(fieldsSemanticallyDiffer("locality", "Redmund", "Redmond", "US", null)).toBe(true)
+		expect(fieldsSemanticallyDiffer("street", "10 5th St", "105th St", "US", fuzzyMeta)).toBe(true)
+	})
+
+	it("treats canonical street qualifiers already present in input parentheses as non-semantic formatting", () => {
+		const aliasMeta = { street_match: "canonical-alias" as const }
+
+		expect(
+			fieldsSemanticallyDiffer(
+				"street",
+				"Impasse de l’Église",
+				"IMPASSE DE L EGLISE LA ROUSSIERE",
+				"FR",
+				aliasMeta,
+				"1 Impasse de l’Église (La Roussière), 27270 Mesnil-en-Ouche"
+			)
+		).toBe(false)
+
+		expect(
+			fieldsSemanticallyDiffer(
+				"street",
+				"R PROF ALBANO AIRES",
+				"RUA PROF ALBANO AIRES SR ALBANINHO",
+				"PT",
+				aliasMeta,
+				"34 R PROF ALBANO AIRES (SR ALBANINHO), VILA REAL"
+			)
+		).toBe(false)
+
+		expect(
+			fieldsSemanticallyDiffer(
+				"street",
+				"CALLE INOCENTE AGUADO",
+				"CALLE INOCENTE AGUADO PANTALEON",
+				"ES",
+				aliasMeta,
+				"CALLE INOCENTE AGUADO (PANTALEON), 10, 31521 Murchante"
+			)
+		).toBe(false)
+
+		expect(
+			fieldsSemanticallyDiffer(
+				"street",
+				"Rue de l'Eglise",
+				"RUE DE L EGLISE LE GUILLAUME",
+				"RE",
+				aliasMeta,
+				"6 Rue de l'Eglise (guillaume), 97423 Saint-Paul"
+			)
+		).toBe(false)
+
+		expect(
+			fieldsSemanticallyDiffer(
+				"street",
+				"Rue des Jacarandas",
+				"RUE DES JACARANDAS LE GUILLAUME",
+				"RE",
+				aliasMeta,
+				"18 Rue des Jacarandas (guil), 97423 Saint-Paul"
+			)
+		).toBe(false)
+
+		// Without the qualifier in input parentheses, adding a different qualifier stays semantic.
+		expect(
+			fieldsSemanticallyDiffer(
+				"street",
+				"Rue de l'Eglise",
+				"RUE DE L EGLISE LE GUILLAUME",
+				"RE",
+				aliasMeta,
+				"6 Rue de l'Eglise, 97423 Saint-Paul"
+			)
+		).toBe(true)
+	})
+
+	it("treats Belgian/French Ch and St street abbreviations as formatting-only equivalence and downgrades directional-relaxed to CONFIRM", () => {
+		expect(
+			fieldsSemanticallyDiffer(
+				"street",
+				"CH DE Mont ST Jean",
+				"Chaussée de Mont Saint-Jean",
+				"BE",
+				{ street_match: "fuzzy-edit1" },
+				"alain de clery, ch de mont st jean 192, 1420 braine-l'alleud"
+			)
+		).toBe(false)
+
+		expect(
+			isEvidencedStreetRecovery("Madison Ave", "MADISON AVE NW", "US", {
+				street_match: "directional-relaxed",
+			})
+		).toBe(false)
+
+		expect(
+			isEvidencedStreetRecovery("ROOSEVELT RD", "E ROOSEVELT RD", "US", {
+				street_match: "directional-relaxed",
+			})
+		).toBe(false)
 	})
 })

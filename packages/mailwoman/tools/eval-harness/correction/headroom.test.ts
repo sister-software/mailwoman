@@ -1185,13 +1185,22 @@ describe("correction/headroom", () => {
 		expect(fieldValueEquals("US", "street", "BROAD ST", "N BROAD ST")).toBe(false)
 	})
 
-	it("normalizes UPU and ISO country postcode prefixes in postcodeMatches while rejecting wrong postcodes", () => {
+	it("normalizes UPU and ISO country postcode prefixes and hyphen/space separators in postcodeMatches while rejecting wrong postcodes", () => {
 		expect(postcodeMatches("LU", "1882", "L-1882")).toBe(true)
 		expect(postcodeMatches("FI", "65100", "FI-FI-65100")).toBe(true)
 		expect(postcodeMatches("LI", "9490", "FL-9490")).toBe(true)
 		expect(postcodeMatches("LV", "3007", "LV-3007")).toBe(true)
+		expect(postcodeMatches("PT", "4150-599", "4150 599")).toBe(true)
+		expect(postcodeMatches("US", "98052-8300", "98052")).toBe(true)
 
 		expect(postcodeMatches("US", "05826", "05827")).toBe(false)
 		expect(postcodeMatches("GB", "00000", "EH1 1AA")).toBe(false)
+	})
+
+	it("normalizes house numbers with locale key rules in fieldValueEquals so TW 6 matches 6號 while LV 9-1 stays distinct from 91", () => {
+		expect(fieldValueEquals("TW", "house_number", "6", "6號")).toBe(true)
+		expect(fieldValueEquals("TW", "house_number", "6", "7號")).toBe(false)
+		expect(fieldValueEquals("US", "house_number", "12 A", "12A")).toBe(true)
+		expect(fieldValueEquals("LV", "house_number", "9-1", "91")).toBe(false)
 	})
 })
