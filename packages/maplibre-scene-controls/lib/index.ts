@@ -6,6 +6,7 @@
  */
 
 export { applyAtmosphereToMapLibre, AtmosphereControl, type AtmosphereControlOptions } from "#atmosphere-control"
+export { BuildingsControl, type BuildingsControlOptions } from "#buildings-control"
 
 export {
 	type FoliageArchetypeDescriptor,

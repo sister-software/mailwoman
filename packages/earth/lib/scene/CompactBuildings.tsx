@@ -20,7 +20,7 @@ import { useMap } from "react-map-gl/maplibre"
 
 import { PRODUCTION_CONFIG } from "#config"
 import { beginThreeDPhase, useMemoryProfile } from "#memory/profile"
-import { pageSearchParam } from "#routes"
+import { isLookDevMode, pageSearchParam } from "#routes"
 import { activeBuildings3dTileset } from "#runtime/basemap/sources"
 import { DWELL_MIN_PITCH, DWELL_MS, type DwellCriteria, useCameraDwell } from "#scene/camera-dwell"
 import type { CityModelsLayer } from "#scene/city-models/layer"
@@ -33,7 +33,7 @@ import {
 	CompactBuildingsLayer,
 	createBuildingTexturesToggleLayer,
 } from "./compact-buildings/layer.ts"
-import { useSceneLookStore } from "./look/bridge.tsx"
+import { useSceneLayerHandles, useSceneLookStore } from "./look/bridge.tsx"
 import { findFirstSymbolLayer } from "./mercator-world.ts"
 
 /**
@@ -94,6 +94,7 @@ function guardUntilIdle(map: MapLibreMap): () => void {
 export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): null {
 	const { current: mapRef } = useMap()
 	const lookStore = useSceneLookStore()
+	const layerHandles = useSceneLayerHandles()
 	const tileset = activeBuildings3dTileset(PRODUCTION_CONFIG)
 	const cityModelsEnabled = pageSearchParam("plateau") !== null
 	// The layers wait for the crash guard's reading, and stay off for a load whose guard tripped.
@@ -218,6 +219,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			(z, x, y) => new URL(`${tileset}/${z}/${x}/${y}.bin`, PRODUCTION_CONFIG.tileWorkerURL).href,
 			{
 				gpuTimer: pageSearchParam("profile") !== null,
+				retainRawTiles: isLookDevMode(),
 				deferDrawUntilCovered: true,
 				onViewportCovered: handleCompactReady,
 			}
@@ -225,6 +227,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 
 		buildings.setSceneLook(lookStore.resolved)
 		const unsubscribeLook = lookStore.subscribe((resolved) => buildings.setSceneLook(resolved))
+		const unregisterLayer = layerHandles.registerCompactBuildings(buildings)
 
 		let endPhase: (() => void) | null = null
 
@@ -266,6 +269,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 		map.on("idle", mount)
 
 		return () => {
+			unregisterLayer()
 			unsubscribeLook()
 			map.off("style.load", mount)
 			map.off("styledata", mount)
@@ -281,7 +285,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 
 			syncFallbackExtrusionRef.current?.()
 		}
-	}, [map, tileset, buildingsEngaged, handleCompactReady, lookStore])
+	}, [map, tileset, buildingsEngaged, handleCompactReady, lookStore, layerHandles])
 
 	useEffect(() => {
 		if (!map || !budget || !cityModelsEnabled || !buildingsEngaged || !cityDwell.everArmed) return
