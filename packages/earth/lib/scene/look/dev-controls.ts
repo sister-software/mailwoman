@@ -9,7 +9,12 @@
  */
 
 import "@mailwoman/maplibre-scene-controls/styles.css"
-import { AtmosphereControl, FoliageControl, TemporalControl } from "@mailwoman/maplibre-scene-controls"
+import {
+	AtmosphereControl,
+	BuildingsControl,
+	FoliageControl,
+	TemporalControl,
+} from "@mailwoman/maplibre-scene-controls"
 import { useEffect } from "react"
 import { useMap } from "react-map-gl/maplibre"
 
@@ -45,6 +50,8 @@ export function LookDevControls({ lookDev }: { readonly lookDev: boolean }): nul
 		add(new AtmosphereControl({ store, lookDev }))
 
 		if (lookDev) {
+			add(new BuildingsControl({ store }))
+
 			const archetypes = FOLIAGE_ARCHETYPE_SLUGS.map((slug, id) => ({
 				id,
 				slug,

@@ -22,7 +22,7 @@ import {
 	syncPitchLabels,
 } from "../vector-buildings/pitch-labels.ts"
 import { selectSceneGPUBudgetBytes } from "../webgl.ts"
-import { decodeBuildingTile, ROOF_STRIDE, TILE_EXTENT, WALL_STRIDE } from "./decode.ts"
+import { decodeBuildingTile, TILE_EXTENT } from "./decode.ts"
 import {
 	applyResolvedLookToCompactBuildings,
 	bindCompactLookUniforms,
@@ -30,6 +30,8 @@ import {
 	createDefaultCompactBuildingLook,
 	type PreparedTileDraw,
 	type ResidentTile,
+	reuploadRetainedCompactTiles,
+	uploadCompactBuildingTileBuffers,
 } from "./look-uniforms.ts"
 import {
 	type CompactProgramSet,
@@ -106,8 +108,8 @@ const WINDOW_MIX_MAX_ZOOM = 17.6
  */
 const SHADOW_MIN_ZOOM = 14.2
 const SHADOW_MAX_ZOOM = 15.6
-const SHADOW_MAX_ALPHA = 0.24
 const SHADOW_STENCIL_BIT = 0x80
+const MATERIAL_REBUILD_DEBOUNCE_MS = 120
 
 /**
  * GPU memory budgets before off-screen tiles evict LRU.
@@ -264,6 +266,8 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 	#texturesFrom = 1
 	#texturesTransitionAtMs = 0
 	#gpuTimerEnabled: boolean
+	#retainRawTiles: boolean
+	#materialRebuildTimer: ReturnType<typeof setTimeout> | null = null
 	#staging: boolean
 	#onViewportCovered: (() => void) | null
 	#mainMatrix = new Float32Array(16)
@@ -272,19 +276,21 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 
 	/**
 	 * @param tileURL The URL of tile `(z, x, y)`, such as `<tileset>/<z>/<x>/<y>.bin`.
-	 * @param options Optional profiling and initial-handoff switches.
+	 * @param options Optional profiling, Look Dev raw-tile retention, and initial-handoff switches.
 	 * GPU timer queries stay off unless requested.
 	 */
 	constructor(
 		tileURL: (z: number, x: number, y: number) => string,
 		options?: {
 			readonly gpuTimer?: boolean
+			readonly retainRawTiles?: boolean
 			readonly deferDrawUntilCovered?: boolean
 			readonly onViewportCovered?: () => void
 		}
 	) {
 		this.#tileURL = tileURL
 		this.#gpuTimerEnabled = options?.gpuTimer ?? false
+		this.#retainRawTiles = options?.retainRawTiles ?? false
 		this.#staging = options?.deferDrawUntilCovered ?? false
 		this.#onViewportCovered = options?.onViewportCovered ?? null
 	}
@@ -319,6 +325,11 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 	}
 
 	onRemove(map: MapLibreMap, gl: WebGL2RenderingContext): void {
+		if (this.#materialRebuildTimer != null) {
+			clearTimeout(this.#materialRebuildTimer)
+			this.#materialRebuildTimer = null
+		}
+
 		map.off("styledata", this.#onStyleData)
 		restoreBuildingStyleOverlays(map, this.#styleOverlay)
 
@@ -433,8 +444,8 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 				if (!response.ok || !response.body) throw new Error(`building tile ${key} answered ${response.status}`)
 
 				const bytes = await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()
-				const decoded = decodeBuildingTile(bytes, y, z)
-				this.#upload(z, x, y, key, decoded)
+				const decoded = decodeBuildingTile(bytes, y, z, this.#look.materialTones)
+				this.#upload(z, x, y, key, decoded, this.#retainRawTiles ? bytes : undefined)
 				this.stats.tileReadyMs.push(Math.round(performance.now() - started))
 
 				if (this.stats.tileReadyMs.length > TILE_TIMES_KEPT) {
@@ -451,7 +462,14 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 		})()
 	}
 
-	#upload(z: number, x: number, y: number, key: string, decoded: ReturnType<typeof decodeBuildingTile>): void {
+	#upload(
+		z: number,
+		x: number,
+		y: number,
+		key: string,
+		decoded: ReturnType<typeof decodeBuildingTile>,
+		rawBytes?: ArrayBuffer
+	): void {
 		const gl = this.#gl
 		const programs = this.#programs
 
@@ -463,72 +481,13 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 			return
 		}
 
-		const walls = programs.wall
-		const roofs = programs.roof
-		const buffers: WebGLBuffer[] = []
+		const { wallVAO, roofVAO, buffers, bytes } = uploadCompactBuildingTileBuffers(
+			gl,
+			programs,
+			this.#cornerBuffer,
+			decoded
+		)
 
-		const buffer = (target: number, data: AllowSharedBufferSource) => {
-			const created = gl.createBuffer()!
-			gl.bindBuffer(target, created)
-			gl.bufferData(target, data, gl.STATIC_DRAW)
-			buffers.push(created)
-
-			return created
-		}
-
-		const attribute = (program: CompactShaderProgram, name: string) => program.attributes.get(name) ?? -1
-
-		const bindAttributes = (
-			program: CompactShaderProgram,
-			stride: number,
-			divisor: number,
-			specs: ReadonlyArray<readonly [name: string, size: number, type: number, normalized: boolean, offset: number]>
-		) => {
-			for (const [name, size, type, normalized, offset] of specs) {
-				const location = attribute(program, name)
-				gl.enableVertexAttribArray(location)
-				gl.vertexAttribPointer(location, size, type, normalized, stride, offset)
-
-				if (divisor) {
-					gl.vertexAttribDivisor(location, divisor)
-				}
-			}
-		}
-
-		const wallVAO = gl.createVertexArray()!
-		gl.bindVertexArray(wallVAO)
-		gl.bindBuffer(gl.ARRAY_BUFFER, this.#cornerBuffer)
-		bindAttributes(walls, 0, 0, [["a_corner", 2, gl.FLOAT, false, 0]])
-		buffer(gl.ARRAY_BUFFER, decoded.walls)
-
-		bindAttributes(walls, WALL_STRIDE, 1, [
-			["a_edge", 4, gl.SHORT, false, 0],
-			["a_height", 2, gl.UNSIGNED_SHORT, false, 8],
-			["a_color", 4, gl.UNSIGNED_BYTE, true, 12],
-			["a_run", 2, gl.UNSIGNED_SHORT, false, 16],
-			["a_flags", 4, gl.UNSIGNED_BYTE, false, 20],
-			["a_glass", 4, gl.UNSIGNED_BYTE, false, 24],
-			["a_trim", 4, gl.UNSIGNED_BYTE, false, 28],
-			["a_bays", 4, gl.UNSIGNED_BYTE, false, 32],
-			["a_base_color", 4, gl.UNSIGNED_BYTE, true, 36],
-		])
-
-		const roofVAO = gl.createVertexArray()!
-		gl.bindVertexArray(roofVAO)
-		buffer(gl.ARRAY_BUFFER, decoded.roofVertices)
-
-		bindAttributes(roofs, ROOF_STRIDE, 0, [
-			["a_position", 2, gl.SHORT, false, 0],
-			["a_z", 1, gl.UNSIGNED_SHORT, false, 4],
-			["a_z_bias", 1, gl.SHORT, false, 6],
-			["a_color", 4, gl.UNSIGNED_BYTE, true, 8],
-			["a_base_color", 4, gl.UNSIGNED_BYTE, true, 12],
-		])
-
-		buffer(gl.ELEMENT_ARRAY_BUFFER, decoded.roofIndices)
-		gl.bindVertexArray(null)
-
-		const bytes = decoded.walls.byteLength + decoded.roofVertices.byteLength + decoded.roofIndices.byteLength
 		const uploadedAtMs = performance.now()
 
 		this.#tiles.set(key, {
@@ -548,6 +507,7 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 			instantGeometry: false,
 			lastDrawn: this.#frame,
 			unitMeters: tileUnitMeters(z, y, TILE_EXTENT),
+			...(rawBytes ? { rawBytes } : {}),
 		})
 
 		this.#residentKeys.add(key)
@@ -706,10 +666,26 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 	}
 
 	/**
-	 * Updates solar direction, shadow projection, shadow visibility, and haze color from the scene look store.
+	 * Updates solar direction, shadow projection, building shader uniforms,
+	 * and optional Look Dev `materialTones` rebuilds from the scene look store.
 	 */
 	setSceneLook(resolved: ResolvedSceneLook): void {
-		applyResolvedLookToCompactBuildings(this.#look, resolved)
+		const tonesChanged = applyResolvedLookToCompactBuildings(this.#look, resolved)
+
+		if (tonesChanged && this.#retainRawTiles && this.#gl) {
+			if (this.#materialRebuildTimer != null) {
+				clearTimeout(this.#materialRebuildTimer)
+			}
+
+			this.#materialRebuildTimer = setTimeout(() => {
+				this.#materialRebuildTimer = null
+
+				if (!this.#gl) return
+				reuploadRetainedCompactTiles(this.#gl, this.#tiles.values(), this.#look.materialTones)
+				this.#map?.triggerRepaint()
+			}, MATERIAL_REBUILD_DEBOUNCE_MS)
+		}
+
 		this.#map?.triggerRepaint()
 	}
 
@@ -943,7 +919,7 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 		const zoomWindowMix = smoothstep(WINDOW_MIX_MIN_ZOOM, WINDOW_MIX_MAX_ZOOM, zoom)
 
 		const globalShadowAlpha =
-			SHADOW_MAX_ALPHA *
+			this.#look.groundShadowAlpha *
 			this.#look.shadowVisibility *
 			smoothstep(SHADOW_MIN_ZOOM, SHADOW_MAX_ZOOM, zoom) *
 			smoothstep(0.05, 0.3, pitchExpand)

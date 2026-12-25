@@ -75,11 +75,21 @@ in vec4 a_bays;
 in vec4 a_base_color;
 uniform float u_unit_meters;
 uniform vec3 u_sun_dir;
+uniform vec3 u_shadow_color;
+uniform vec3 u_midtone_color;
+uniform vec3 u_key_color;
+uniform float u_wrap_bias;
+uniform float u_wrap_scale;
+uniform float u_ao_strength;
+uniform float u_ao_height_m;
+uniform vec3 u_ao_color;
 out vec3 v_color;
 out vec3 v_base_color;
 out vec2 v_wall;
 out vec3 v_world_m;
 out vec3 v_light;
+out vec3 v_normal;
+flat out vec2 v_edge_origin;
 flat out float v_floor_height;
 flat out float v_wall_height;
 flat out float v_run_length;
@@ -103,16 +113,21 @@ void main() {
 	float meters = length(along) * u_unit_meters;
 	float normalSign = a_base_color.a < 0.5 ? -1.0 : 1.0;
 	vec2 normal = normalize(vec2(along.y, -along.x) + vec2(1e-6)) * normalSign;
-	// Signed wrap-diffuse sunlight from the shared solar direction, paired with cool sky fill
-	// and a soft curb-to-cornice vertical gradient.
+	// Three-stop wrap-diffuse light ramp from the shared solar direction, paired with configurable
+	// ground contact AO and a soft curb-to-cornice vertical gradient.
 	vec3 sunDir = normalize(u_sun_dir);
 	float nDotL = dot(vec3(normal, 0.0), sunDir);
-	float wrapDiffuse = clamp((nDotL + 0.52) / 1.23, 0.0, 1.0);
-	vec3 keyLight = mix(vec3(0.64, 0.70, 0.89), vec3(1.06, 1.025, 0.96), wrapDiffuse);
+	float wrapDiffuse = clamp((nDotL + u_wrap_bias) / max(u_wrap_scale, 0.05), 0.0, 1.0);
+	vec3 keyLight = wrapDiffuse < 0.5
+		? mix(u_shadow_color, u_midtone_color, wrapDiffuse * 2.0)
+		: mix(u_midtone_color, u_key_color, (wrapDiffuse - 0.5) * 2.0);
 	float wallSpan = max(1.0, top - base);
-	float groundAO = smoothstep(0.0, min(6.5, wallSpan * 0.45), altM - base);
-	vec3 verticalGrad = mix(vec3(0.84, 0.865, 0.925), vec3(1.025, 1.015, 1.0), groundAO * 0.75 + a_corner.y * 0.25);
+	float groundAO = smoothstep(0.0, min(u_ao_height_m, wallSpan * 0.45), altM - base);
+	float aoMix = mix(1.0, groundAO * 0.75 + a_corner.y * 0.25, u_ao_strength);
+	vec3 verticalGrad = mix(u_ao_color, vec3(1.025, 1.015, 1.0), aoMix);
 	v_light = keyLight * verticalGrad;
+	v_normal = vec3(normal, 0.0);
+	v_edge_origin = a_edge.xy;
 	// Along the wall run rather than the edge, so a vertex part way along a facade does not break its bays.
 	v_wall = vec2(a_run.y * 0.1 + a_corner.x * meters, a_corner.y * max(0.0, top - base));
 	v_run_length = a_run.x * 0.1;
@@ -251,7 +266,7 @@ vec3 computeWallColor() {
 	// Screen-space antialiased edge shading along rooflines, vertical wall corners, and sidewalk bases
 	// so pale flat-roofed stone blocks retain crisp architectural volume without harsh dark outlines.
 	float horizDistM = length(v_world_m.xy - u_camera_m.xy);
-	float edgeRange = smoothstep(2200.0, 320.0, horizDistM);
+	float edgeRange = smoothstep(u_crease_max_dist_m, min(320.0, u_crease_max_dist_m * 0.25), horizDistM);
 	vec2 wallPx = max(fwidth(v_wall), vec2(0.04));
 	float distTop = max(0.0, v_wall_height - v_wall.y);
 	float eaveBand = max(0.24, wallPx.y * 1.25);
@@ -263,9 +278,41 @@ vec3 computeWallColor() {
 	float baseBand = max(0.22, wallPx.y * 1.15);
 	float baseLine = (1.0 - smoothstep(baseBand * 0.35, baseBand, max(0.0, v_wall.y))) * smoothstep(0.8, 2.0, v_wall_height);
 	float crease = max(max(eaveLine * 0.78, cornerLine * 0.62), max(baseLine * 0.52, eaveShade * 0.28)) * edgeRange;
-	vec3 edgeTint = mix(vec3(1.0), vec3(0.64, 0.70, 0.86), crease);
+	vec3 edgeTint = mix(vec3(1.0), u_crease_color, clamp(crease * u_crease_strength, 0.0, 1.0));
 
-	vec3 lit = min(surface * v_light * edgeTint, vec3(1.0));
+	vec3 rawLit = surface * v_light * edgeTint;
+	if (windowWeight > 0.01) {
+		vec3 viewDir = normalize(u_camera_m - v_world_m);
+		vec3 wallNormal = normalize(v_normal);
+		vec3 sunDir = normalize(u_sun_dir);
+		float ndv = clamp(abs(dot(wallNormal, viewDir)), 0.0, 1.0);
+		float fresnel = pow(1.0 - ndv, 3.0) * u_glass_reflectivity;
+		vec3 halfVec = normalize(sunDir + viewDir);
+		float sunFace = smoothstep(-0.05, 0.25, dot(wallNormal, sunDir));
+		float spec = pow(max(dot(wallNormal, halfVec), 0.0), max(u_glass_spec_power, 1.0)) * u_glass_spec_strength * sunFace;
+		float rowFrac = fract(anchored - storey * cycle);
+		float recess = 1.0 - u_glass_recess * smoothstep(0.55, 1.0, rowFrac) * detail;
+		vec3 glassLit = mix(rawLit * recess, u_glass_sky_tint, fresnel) + u_key_color * spec;
+		if (u_glass_emissive_strength > 0.001) {
+			vec2 hashSeed = v_edge_origin * 0.017 + vec2(float(column) * 1.37, storey * 2.71);
+			float paneHash = fract(sin(dot(hashSeed, vec2(12.9898, 78.233))) * 43758.5453);
+			float litPane = smoothstep(0.42, 0.58, paneHash) * (0.65 + 0.35 * fract(paneHash * 17.3));
+			glassLit += u_glass_emissive_color * (u_glass_emissive_strength * litPane * detail);
+		}
+		rawLit = mix(rawLit, glassLit, windowWeight);
+	}
+
+	vec3 lit = rawLit;
+	if (u_highlight_rolloff <= 0.001) {
+		lit = min(rawLit, vec3(1.0));
+	} else {
+		float peak = max(rawLit.r, max(rawLit.g, rawLit.b));
+		if (peak > 0.75) {
+			float excess = peak - 0.75;
+			float mapped = 0.75 + excess / (1.0 + excess * u_highlight_rolloff * 2.5);
+			lit = min(rawLit * (mapped / max(peak, 1e-4)), vec3(1.0));
+		}
+	}
 	float atmoEnd = u_horizon_dist_m > 1.0 ? u_horizon_dist_m : 4800.0;
 	float baseAtmo = smoothstep(1000.0, atmoEnd, horizDistM) * 0.16;
 	float horizonMist = u_horizon_dist_m > 1.0
@@ -284,11 +331,26 @@ uniform float u_horizon_dist_m;
 uniform float u_material_mix;
 uniform float u_window_mix;
 uniform vec3 u_haze_color;
+uniform vec3 u_sun_dir;
+uniform vec3 u_key_color;
+uniform float u_highlight_rolloff;
+uniform float u_crease_strength;
+uniform vec3 u_crease_color;
+uniform float u_crease_max_dist_m;
+uniform float u_glass_reflectivity;
+uniform vec3 u_glass_sky_tint;
+uniform float u_glass_spec_strength;
+uniform float u_glass_spec_power;
+uniform float u_glass_recess;
+uniform vec3 u_glass_emissive_color;
+uniform float u_glass_emissive_strength;
 in vec3 v_color;
 in vec3 v_base_color;
 in vec2 v_wall;
 in vec3 v_world_m;
 in vec3 v_light;
+in vec3 v_normal;
+flat in vec2 v_edge_origin;
 flat in float v_floor_height;
 flat in float v_wall_height;
 flat in float v_run_length;
@@ -323,11 +385,26 @@ uniform float u_horizon_dist_m;
 uniform float u_material_mix;
 uniform float u_window_mix;
 uniform vec3 u_haze_color;
+uniform vec3 u_sun_dir;
+uniform vec3 u_key_color;
+uniform float u_highlight_rolloff;
+uniform float u_crease_strength;
+uniform vec3 u_crease_color;
+uniform float u_crease_max_dist_m;
+uniform float u_glass_reflectivity;
+uniform vec3 u_glass_sky_tint;
+uniform float u_glass_spec_strength;
+uniform float u_glass_spec_power;
+uniform float u_glass_recess;
+uniform vec3 u_glass_emissive_color;
+uniform float u_glass_emissive_strength;
 in vec3 v_color;
 in vec3 v_base_color;
 in vec2 v_wall;
 in vec3 v_world_m;
 in vec3 v_light;
+in vec3 v_normal;
+flat in vec2 v_edge_origin;
 flat in float v_floor_height;
 flat in float v_wall_height;
 flat in float v_run_length;
@@ -352,6 +429,9 @@ in vec4 a_base_color;
 uniform float u_unit_meters;
 uniform float u_material_mix;
 uniform vec3 u_sun_dir;
+uniform vec3 u_roof_shadow_color;
+uniform vec3 u_roof_lit_color;
+uniform float u_roof_contrast;
 out vec3 v_color;
 out vec3 v_world_m;
 
@@ -374,15 +454,16 @@ void main() {
 	vec3 roofNormal = decodeOctahedralNormal(a_color.a, a_base_color.a);
 	vec3 sunDir = normalize(u_sun_dir);
 	float skyLift = 0.12 + 0.13 * clamp(sunDir.z, 0.0, 1.0);
-	float roofLit = roofNormal.z < -0.5
+	float rawRoofLit = roofNormal.z < -0.5
 		? 0.25
 		: clamp(dot(roofNormal, sunDir) * 0.90 + skyLift * max(roofNormal.z, 0.0), 0.0, 1.0);
+	float roofLit = clamp((rawRoofLit - 0.5) * u_roof_contrast + 0.5, 0.0, 1.0);
 	// Flat top-down views and texture-off mode show the warm commercial/district building color on rooftops.
 	float pitchWeight = smoothstep(0.0, 0.25, u_pitch_expand);
 	float roofTexWeight = u_material_mix * pitchWeight;
 	vec3 gentleFlatLight = mix(vec3(0.985), mix(vec3(0.92, 0.935, 0.97), vec3(1.01, 1.005, 0.99), roofLit), pitchWeight);
 	vec3 flatRoof = min(a_base_color.rgb * gentleFlatLight, vec3(1.0));
-	vec3 roofLight = mix(vec3(0.66, 0.72, 0.91), vec3(1.07, 1.04, 0.98), roofLit);
+	vec3 roofLight = mix(u_roof_shadow_color, u_roof_lit_color, roofLit);
 	vec3 texturedRoof = min(a_color.rgb * roofLight, vec3(1.0));
 	v_color = mix(flatRoof, texturedRoof, roofTexWeight);
 	v_world_m = vec3(a_position * u_unit_meters, altM);
@@ -488,6 +569,7 @@ precision highp float;
 uniform vec3 u_camera_m;
 uniform float u_horizon_dist_m;
 uniform float u_shadow_alpha;
+uniform vec3 u_ground_shadow_color;
 in vec2 v_world_xy_m;
 out vec4 fragColor;
 
@@ -499,7 +581,7 @@ void main() {
 	}
 	float alpha = u_shadow_alpha * horizonFade;
 	if (alpha <= 0.004) discard;
-	fragColor = vec4(0.22, 0.28, 0.48, alpha);
+	fragColor = vec4(u_ground_shadow_color, alpha);
 }`
 
 const SHARED_UNIFORMS = [
@@ -515,6 +597,29 @@ const SHARED_UNIFORMS = [
 	"u_sun_dir",
 	"u_shadow_dir",
 	"u_haze_color",
+	"u_shadow_color",
+	"u_midtone_color",
+	"u_key_color",
+	"u_wrap_bias",
+	"u_wrap_scale",
+	"u_highlight_rolloff",
+	"u_roof_shadow_color",
+	"u_roof_lit_color",
+	"u_roof_contrast",
+	"u_ao_strength",
+	"u_ao_height_m",
+	"u_ao_color",
+	"u_crease_strength",
+	"u_crease_color",
+	"u_crease_max_dist_m",
+	"u_glass_reflectivity",
+	"u_glass_sky_tint",
+	"u_glass_spec_strength",
+	"u_glass_spec_power",
+	"u_glass_recess",
+	"u_glass_emissive_color",
+	"u_glass_emissive_strength",
+	"u_ground_shadow_color",
 	"u_hidden",
 	"u_hidden_count",
 	"u_tile_mercator",

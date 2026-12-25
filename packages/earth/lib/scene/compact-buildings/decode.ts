@@ -10,6 +10,7 @@
 
 import { BUILDING_MATERIAL_TONES } from "@mailwoman/cartographer/base/buildings"
 import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
+import type { LookBuildingsConfig } from "@mailwoman/cartographer/look"
 import { hexToByteRGB, type HighKeyToneOptions, remapHighKeyByteRGB } from "@mailwoman/cartographer/styles/color"
 import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
 import { clamp } from "@mailwoman/core/math/numeric"
@@ -372,12 +373,56 @@ function isHeightlessConcourse(
 	return solidity < HEIGHTLESS_CONCOURSE_MAX_SOLIDITY
 }
 
+interface BlockPalettes {
+	readonly wall: readonly RGB[]
+	readonly roof: readonly RGB[]
+	readonly glass: readonly RGB[]
+	readonly trim: readonly RGB[]
+	readonly defaultGlass: RGB
+	readonly wallTone: HighKeyToneOptions
+	readonly roofTone: HighKeyToneOptions
+}
+
+const DEFAULT_BLOCK_PALETTES: BlockPalettes = {
+	wall: WALL_BLOCK_COLORS,
+	roof: ROOF_BLOCK_COLORS,
+	glass: GLASS_BLOCK_COLORS,
+	trim: TRIM_BLOCK_COLORS,
+	defaultGlass: remapHighKeyByteRGB([118, 130, 144], BUILDING_MATERIAL_TONES.glass),
+	wallTone: BUILDING_MATERIAL_TONES.wall,
+	roofTone: BUILDING_MATERIAL_TONES.roof,
+}
+
+function resolveBlockPalettes(overrides?: LookBuildingsConfig["materialTones"]): BlockPalettes {
+	if (!overrides || (!overrides.wall && !overrides.roof && !overrides.glass && !overrides.trim)) {
+		return DEFAULT_BLOCK_PALETTES
+	}
+
+	const wallTone = overrides.wall ?? BUILDING_MATERIAL_TONES.wall
+	const roofTone = overrides.roof ?? BUILDING_MATERIAL_TONES.roof
+	const glassTone = overrides.glass ?? BUILDING_MATERIAL_TONES.glass
+	const trimTone = overrides.trim ?? BUILDING_MATERIAL_TONES.trim
+
+	return {
+		wall: overrides.wall ? RAW_BLOCK_COLORS.map((rgb) => remapHighKeyByteRGB(rgb, wallTone)) : WALL_BLOCK_COLORS,
+		roof: overrides.roof ? RAW_BLOCK_COLORS.map((rgb) => remapHighKeyByteRGB(rgb, roofTone)) : ROOF_BLOCK_COLORS,
+		glass: overrides.glass ? RAW_BLOCK_COLORS.map((rgb) => remapHighKeyByteRGB(rgb, glassTone)) : GLASS_BLOCK_COLORS,
+		trim: overrides.trim ? RAW_BLOCK_COLORS.map((rgb) => remapHighKeyByteRGB(rgb, trimTone)) : TRIM_BLOCK_COLORS,
+		defaultGlass: overrides.glass
+			? remapHighKeyByteRGB([118, 130, 144], glassTone)
+			: DEFAULT_BLOCK_PALETTES.defaultGlass,
+		wallTone,
+		roofTone,
+	}
+}
+
 function resolveRecordColors(
 	district: number,
 	building: number,
 	wallTag: number,
 	roofTag: number,
-	style: Uint8Array
+	style: Uint8Array,
+	palettes: BlockPalettes
 ): {
 	readonly baseColor: RGB
 	readonly flatRoofColor: RGB
@@ -392,19 +437,18 @@ function resolveRecordColors(
 
 	const baseColor = districtColor ?? BASE_COLOR
 	const flatRoofColor = districtColor ?? COMMERCIAL_COLORS[building % COMMERCIAL_COLORS.length] ?? BASE_COLOR
-	const taggedRoof = taggedColor(roofTag, BUILDING_MATERIAL_TONES.roof)
+	const taggedRoof = taggedColor(roofTag, palettes.roofTone)
 
 	const wallColor =
-		blockColor(WALL_BLOCK_COLORS, style[0]!) ??
-		taggedColor(wallTag, BUILDING_MATERIAL_TONES.wall) ??
-		taggedColor(roofTag, BUILDING_MATERIAL_TONES.wall) ??
+		blockColor(palettes.wall, style[0]!) ??
+		taggedColor(wallTag, palettes.wallTone) ??
+		taggedColor(roofTag, palettes.wallTone) ??
 		baseColor
 
-	const roofColor =
-		taggedRoof ?? blockColor(ROOF_BLOCK_COLORS, style[7]!) ?? scaledColor(wallColor, UNTAGGED_ROOF_SHADE)
+	const roofColor = taggedRoof ?? blockColor(palettes.roof, style[7]!) ?? scaledColor(wallColor, UNTAGGED_ROOF_SHADE)
 
-	const glassColor = blockColor(GLASS_BLOCK_COLORS, style[3]!) ?? DEFAULT_GLASS
-	const trimColor = blockColor(TRIM_BLOCK_COLORS, style[1]!) ?? wallColor
+	const glassColor = blockColor(palettes.glass, style[3]!) ?? palettes.defaultGlass
+	const trimColor = blockColor(palettes.trim, style[1]!) ?? wallColor
 
 	return { baseColor, flatRoofColor, wallColor, roofColor, wallStyle: wallStyleBytes(style, glassColor, trimColor) }
 }
@@ -450,11 +494,6 @@ const DISTRICT_COLORS = GuideMapPalette.buildingDistricts.map(hexToByteRGB)
 const COMMERCIAL_COLORS = GuideMapPalette.buildingCommercial.map(hexToByteRGB)
 const COMMERCIAL_TINT_BIT = 0x80
 const UNKNOWN_DISTRICT = 0xff
-
-/**
- * Default sky-tinted window color for buildings whose style specifies no glass block.
- */
-const DEFAULT_GLASS: RGB = remapHighKeyByteRGB([118, 130, 144], BUILDING_MATERIAL_TONES.glass)
 
 /**
  * Where a wall instance's style bytes start.
@@ -507,11 +546,17 @@ function scaledColor([red, green, blue]: RGB, factor: number): RGB {
 }
 
 /**
- * Decodes a decompressed tile body for row `tileY` at `zoom` (defaults to z14).
+ * Decodes a decompressed tile body for row `tileY` at `zoom` (defaults to z14),
+ * optionally applying Look Dev OKLab `materialTones` overrides.
  *
  * @throws When the body doesn't start with `MWB2` or ends inside a record.
  */
-export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TILE_ZOOM): DecodedBuildingTile {
+export function decodeBuildingTile(
+	bytes: ArrayBuffer,
+	tileY: number,
+	zoom = TILE_ZOOM,
+	materialTones?: LookBuildingsConfig["materialTones"]
+): DecodedBuildingTile {
 	const view = new DataView(bytes)
 	const magic = String.fromCharCode(view.getUint8(0), view.getUint8(1), view.getUint8(2), view.getUint8(3))
 
@@ -519,6 +564,7 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TIL
 
 	const count = view.getUint32(4, true)
 	const metersPerUnit = tileUnitMeters(zoom, tileY, TILE_EXTENT)
+	const palettes = resolveBlockPalettes(materialTones)
 
 	// Sized for the common case and grown as needed.
 	let walls = new DataView(new ArrayBuffer(Math.max(64, count * 8 * WALL_STRIDE)))
@@ -673,7 +719,8 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TIL
 			building,
 			wallTag,
 			roofTag,
-			style
+			style,
+			palettes
 		)
 
 		growWalls(vertexCount)

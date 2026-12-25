@@ -15,6 +15,7 @@
 	"references": [
 		{ "path": ".." },
 		// ---
+		{ "path": "../../cartographer" },
 		{ "path": "../../core" }
 	]
 }
