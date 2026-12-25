@@ -292,4 +292,53 @@ describe("buildIntersectionFilletsForTile", () => {
 		expect(radii.some((radius) => radius < 0)).toBe(true)
 		expect(radii.some((radius) => radius > 0)).toBe(true)
 	})
+
+	test("keeps full curb radii on staggered opposite-side T-junctions even with sub-meter MVT overshoot", () => {
+		const centerLon = -82.6468
+		const centerLat = 27.7601
+		const [tx, ty] = tileFor(centerLon, centerLat)
+
+		// 4-lane N-S street met by an east T-junction and a west T-junction 9 m south,
+		// with the east street overshooting the centerline by ~0.1 m (1/3 MVT unit).
+		const features: RoadStub[] = [
+			{
+				geometry: {
+					type: "LineString",
+					coordinates: [
+						[centerLon, centerLat - 0.001],
+						[centerLon, centerLat + 0.001],
+					],
+				},
+				properties: { kind: "major_road", kind_detail: "secondary", lanes: 4 },
+			},
+			{
+				geometry: {
+					type: "LineString",
+					coordinates: [
+						[centerLon + 0.0008, centerLat + 0.00004],
+						[centerLon - 0.000001, centerLat + 0.00004],
+					],
+				},
+				properties: { kind: "minor_road", kind_detail: "residential" },
+			},
+			{
+				geometry: {
+					type: "LineString",
+					coordinates: [
+						[centerLon, centerLat - 0.00004],
+						[centerLon - 0.0008, centerLat - 0.00004],
+					],
+				},
+				properties: { kind: "minor_road", kind_detail: "residential" },
+			},
+		]
+
+		const staged = buildIntersectionFilletsForTile(features, tx, ty)
+		expect(staged.cornerCount).toBe(4)
+
+		// All four corners should keep the full residential curb radius (~2.9 m at 27.8 deg N).
+		for (let v = 0; v < staged.curbVertices.length; v += 4 * FILLET_VERTEX_FLOATS) {
+			expect(staged.curbVertices[v + 4]!).toBeGreaterThan(2.5)
+		}
+	})
 })

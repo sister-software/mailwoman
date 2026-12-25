@@ -62,29 +62,57 @@ interface BikeCarriagewayBucket {
 }
 
 /**
- * Carriageway width buckets matching the camera-only road body buckets in `road-width.ts`.
+ * Carriageway width buckets matching the street-zoom road body buckets in `roads.ts`.
  *
  * Filter-level width buckets keep every bike-lane `line-offset` a pure camera-zoom expression
  * so lanes stay flush against the asphalt curb across pitched tiles without per-tile zoom clamping.
  */
 const BIKE_CARRIAGEWAY_BUCKETS: readonly BikeCarriagewayBucket[] = [
-	{ suffix: "--narrow", halfWidthMeters: 3.25, maxMeters: 8 },
-	{ suffix: "", halfWidthMeters: 5, minMeters: 8, maxMeters: 13.5 },
-	{ suffix: "--wide", halfWidthMeters: 7.5, minMeters: 13.5 },
+	{ suffix: "--narrow", halfWidthMeters: 3, maxMeters: 7.5 },
+	{ suffix: "", halfWidthMeters: 4.75, minMeters: 7.5, maxMeters: 11.5 },
+	{ suffix: "--wide", halfWidthMeters: 6.5, minMeters: 11.5, maxMeters: 15.5 },
+	{ suffix: "--boulevard", halfWidthMeters: 9, minMeters: 15.5 },
 ]
 
-function bikeBucketFilter(
-	cycleways: readonly ("track" | "lane")[],
-	bucket: BikeCarriagewayBucket
-): ExpressionSpecification {
-	const cyclewayClause: ExpressionSpecification =
-		cycleways.length === 1
-			? ["==", ["get", "cycleway"], cycleways[0]!]
-			: ["in", ["get", "cycleway"], ["literal", cycleways]]
+const DEDICATED_BIKE_VALUES = ["track", "lane", "opposite_track", "opposite_lane"] as const
+const FORWARD_BIKE_VALUES = ["track", "lane"] as const
+const CONTRAFLOW_BIKE_VALUES = ["opposite_track", "opposite_lane"] as const
 
+function bikeSideClause(side: "left" | "right"): ExpressionSpecification {
+	const sideProp = side === "left" ? "cycleway_left" : "cycleway_right"
+	const hasExplicitSide: ExpressionSpecification = ["any", ["has", "cycleway_left"], ["has", "cycleway_right"]]
+	const forwardOnewayMatch = side === "right" ? "yes" : "-1"
+	const contraflowOnewayMatch = side === "left" ? "yes" : "-1"
+
+	const fallbackBothOrOneSide: ExpressionSpecification = [
+		"any",
+		[
+			"all",
+			["in", ["get", "cycleway"], ["literal", FORWARD_BIKE_VALUES]],
+			[
+				"any",
+				["==", ["get", "oneway"], forwardOnewayMatch],
+				["!", ["in", ["get", "oneway"], ["literal", ["yes", "-1"]]]],
+			],
+		],
+		[
+			"all",
+			["in", ["get", "cycleway"], ["literal", CONTRAFLOW_BIKE_VALUES]],
+			[
+				"any",
+				["==", ["get", "oneway"], contraflowOnewayMatch],
+				["!", ["in", ["get", "oneway"], ["literal", ["yes", "-1"]]]],
+			],
+		],
+	]
+
+	return ["case", hasExplicitSide, ["in", ["get", sideProp], ["literal", DEDICATED_BIKE_VALUES]], fallbackBothOrOneSide]
+}
+
+function bikeBucketFilter(side: "left" | "right", bucket: BikeCarriagewayBucket): ExpressionSpecification {
 	const clauses: ExpressionSpecification[] = [
 		["!=", ["get", "kind"], "path"],
-		cyclewayClause,
+		bikeSideClause(side),
 		["!", ["has", "is_tunnel"]],
 	]
 
@@ -114,45 +142,67 @@ const bikeLaneOpacity: ExpressionSpecification = [
 	["linear"],
 	["zoom"],
 	ASPHALT_START_ZOOM,
-	["case", ["==", ["get", "cycleway"], "track"], 1, 0.7],
+	["case", ["in", ["get", "cycleway"], ["literal", ["track", "opposite_track"]]], 0.95, 0.72],
 	ASPHALT_END_ZOOM,
-	["case", ["==", ["get", "cycleway"], "track"], 1, 0.48],
+	["case", ["in", ["get", "cycleway"], ["literal", ["track", "opposite_track"]]], 0.95, 0.86],
 ]
 
-const BIKE_LANE_LAYERS: LayerSpecification[] = BIKE_CARRIAGEWAY_BUCKETS.map((bucket) => ({
-	source: MailwomanStreetsTileSetID,
-	"source-layer": "roads",
-	id: InfrastructureLayerID(`bike-lanes${bucket.suffix}`),
-	type: "line",
-	minzoom: 15,
-	filter: bikeBucketFilter(["track", "lane"], bucket),
-	layout: { "line-cap": "butt", "line-join": "round" },
-	paint: {
-		"line-color": bikeTrackColor,
-		"line-opacity": bikeLaneOpacity,
-		"line-width": metersToPixelsCurve(1.25, { rampFromZoom: 15, rampFromPixels: 0.85 }),
-		"line-offset": metersToPixelsCurve(Math.max(0, bucket.halfWidthMeters - 0.65), {
-			rampFromZoom: 15,
-			rampFromPixels: 1.4,
-		}),
-	},
-}))
+const BIKE_LANE_WIDTH_METERS = 1.35
 
-const BIKE_TRACK_BUFFER_LAYERS: LayerSpecification[] = BIKE_CARRIAGEWAY_BUCKETS.map((bucket) => ({
-	source: MailwomanStreetsTileSetID,
-	"source-layer": "roads",
-	id: InfrastructureLayerID(`bike-lanes-buffer${bucket.suffix}`),
-	type: "line",
-	minzoom: ASPHALT_START_ZOOM,
-	filter: bikeBucketFilter(["track"], bucket),
-	layout: { "line-cap": "butt", "line-join": "round" },
-	paint: {
-		"line-color": GuideMapPalette.asphaltBikeLaneEdge,
-		"line-width": metersToPixelsCurve(0.16, { floorPixels: 0.8 }),
-		"line-offset": metersToPixelsCurve(Math.max(0, bucket.halfWidthMeters - 1.35)),
-		"line-opacity": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, 0, ASPHALT_END_ZOOM, 0.92],
-	},
-}))
+const BIKE_LANE_LAYERS: LayerSpecification[] = BIKE_CARRIAGEWAY_BUCKETS.flatMap((bucket) => {
+	const laneWidthM = Math.min(BIKE_LANE_WIDTH_METERS, bucket.halfWidthMeters * 0.42)
+	const offsetM = Math.max(0, bucket.halfWidthMeters - laneWidthM * 0.5)
+
+	return (["right", "left"] as const).map((side) => {
+		const sign = side === "right" ? 1 : -1
+		const sideSuffix = side === "left" ? "-left" : ""
+
+		return {
+			source: MailwomanStreetsTileSetID,
+			"source-layer": "roads",
+			id: InfrastructureLayerID(`bike-lanes${sideSuffix}${bucket.suffix}`),
+			type: "line" as const,
+			minzoom: 15,
+			filter: bikeBucketFilter(side, bucket),
+			layout: { "line-cap": "butt" as const, "line-join": "round" as const },
+			paint: {
+				"line-color": bikeTrackColor,
+				"line-opacity": bikeLaneOpacity,
+				"line-width": metersToPixelsCurve(laneWidthM, { rampFromZoom: 15, rampFromPixels: 0.9 }),
+				"line-offset": metersToPixelsCurve(sign * offsetM, {
+					rampFromZoom: 15,
+					rampFromPixels: sign * 1.4,
+				}),
+			},
+		}
+	})
+})
+
+const BIKE_TRACK_BUFFER_LAYERS: LayerSpecification[] = BIKE_CARRIAGEWAY_BUCKETS.flatMap((bucket) => {
+	const laneWidthM = Math.min(BIKE_LANE_WIDTH_METERS, bucket.halfWidthMeters * 0.42)
+	const innerEdgeM = Math.max(0, bucket.halfWidthMeters - laneWidthM)
+
+	return (["right", "left"] as const).map((side) => {
+		const sign = side === "right" ? 1 : -1
+		const sideSuffix = side === "left" ? "-left" : ""
+
+		return {
+			source: MailwomanStreetsTileSetID,
+			"source-layer": "roads",
+			id: InfrastructureLayerID(`bike-lanes-buffer${sideSuffix}${bucket.suffix}`),
+			type: "line" as const,
+			minzoom: ASPHALT_START_ZOOM,
+			filter: bikeBucketFilter(side, bucket),
+			layout: { "line-cap": "butt" as const, "line-join": "round" as const },
+			paint: {
+				"line-color": GuideMapPalette.asphaltBikeLaneEdge,
+				"line-width": metersToPixelsCurve(0.15, { floorPixels: 0.8 }),
+				"line-offset": metersToPixelsCurve(sign * innerEdgeM),
+				"line-opacity": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, 0, ASPHALT_END_ZOOM, 0.92],
+			},
+		}
+	})
+})
 
 /**
  * Road-surface markings split into surface and bridge passes so overpasses hide lower lines.

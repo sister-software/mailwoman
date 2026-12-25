@@ -44,6 +44,7 @@ interface RoadsSnapshot {
 	readonly features: readonly RoadsFeature[]
 	crossings?: readonly RoadsFeature[]
 	laneCandidates?: readonly RoadsFeature[]
+	bikeLaneCandidates?: readonly RoadsFeature[]
 }
 
 interface MapRoadsCacheState {
@@ -54,6 +55,7 @@ interface MapRoadsCacheState {
 const mapCache = new WeakMap<object, MapRoadsCacheState>()
 
 const LANE_CANDIDATE_KINDS = new Set(["major_road", "minor_road", "highway"])
+const DEDICATED_BIKE_LANE_VALUES = new Set(["lane", "track", "opposite_lane", "opposite_track"])
 
 /**
  * Returns the active vector tile source ID supplying the `roads` layer, or `null` when absent.
@@ -212,4 +214,39 @@ export function queryCachedLaneDividerFeatures(map: RoadsQueryMap, sourceID?: st
 	}
 
 	return snapshot.laneCandidates
+}
+
+function hasDedicatedBikeLaneTag(properties: Readonly<Record<string, unknown>>): boolean {
+	for (const key of ["cycleway", "cycleway_left", "cycleway_right"] as const) {
+		const value = properties[key]
+
+		if (typeof value === "string" && DEDICATED_BIKE_LANE_VALUES.has(value)) return true
+	}
+
+	return false
+}
+
+/**
+ * Returns non-tunnel, non-path road features with dedicated bike-lane tags from the shared `roads` snapshot.
+ */
+export function queryCachedBikeLaneFeatures(map: RoadsQueryMap, sourceID?: string | null): readonly RoadsFeature[] {
+	const resolved = sourceID ?? resolveRoadsSourceID(map)
+
+	if (!resolved) return []
+
+	const snapshot = readSnapshot(map, resolved)
+
+	if (!snapshot.bikeLaneCandidates) {
+		snapshot.bikeLaneCandidates = snapshot.features.filter((feature) => {
+			const kind = feature.properties["kind"]
+
+			if (typeof kind !== "string" || !LANE_CANDIDATE_KINDS.has(kind)) return false
+
+			if (feature.properties["is_tunnel"] != null) return false
+
+			return hasDedicatedBikeLaneTag(feature.properties)
+		})
+	}
+
+	return snapshot.bikeLaneCandidates
 }

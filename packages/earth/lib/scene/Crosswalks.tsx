@@ -12,6 +12,7 @@ import type { CustomLayerInterface } from "maplibre-gl"
 import { useEffect } from "react"
 import { useMap } from "react-map-gl/maplibre"
 
+import { BikeLanesLayer, STYLE_BIKE_LANES_ANCHOR_ID } from "./bike-lanes/layer.ts"
 import { CrosswalksLayer, STYLE_CROSSWALKS_LAYER_ID } from "./crosswalks/layer.ts"
 import { createIntersectionFilletLayers } from "./intersection-fillets/layer.ts"
 import { LaneDividersLayer, STYLE_LANE_DIVIDER_CENTER_ID } from "./lane-dividers/layer.ts"
@@ -50,8 +51,14 @@ export function Crosswalks(): null {
 		const entries = [
 			{ layer: sidewalkLayer, beforeStyleID: STYLE_SIDEWALK_LAYER_ID, streetZoomOnly: true },
 			{ layer: curbLayer, beforeStyleID: STYLE_SURFACE_ROAD_FILL_LAYER_ID, streetZoomOnly: true },
+			{ layer: new BikeLanesLayer("surface"), beforeStyleID: STYLE_BIKE_LANES_ANCHOR_ID, streetZoomOnly: true },
 			{ layer: new LaneDividersLayer("surface"), beforeStyleID: STYLE_LANE_DIVIDER_CENTER_ID, streetZoomOnly: true },
 			{ layer: new CrosswalksLayer("surface"), beforeStyleID: STYLE_CROSSWALKS_LAYER_ID, streetZoomOnly: true },
+			{
+				layer: new BikeLanesLayer("bridge"),
+				beforeStyleID: `${STYLE_BIKE_LANES_ANCHOR_ID}--bridge`,
+				streetZoomOnly: true,
+			},
 			{
 				layer: new LaneDividersLayer("bridge"),
 				beforeStyleID: `${STYLE_LANE_DIVIDER_CENTER_ID}--bridge`,
