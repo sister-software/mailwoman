@@ -128,7 +128,10 @@ export function classifySnappedWay(
 ): SnappingVerdict {
 	if (way == null) return SnappingVerdict.Unmatched
 
-	const wayTokens = extractRoadTokens([way.name, way.ref].filter(Boolean).join(" "))
+	const wayTokens = extractRoadTokens(
+		[way.name, way.ref].filter((part): part is string => part != null && Boolean(part.length)).join(" ")
+	)
+
 	const matchesAccess = tokensOverlap(accessTokens, wayTokens)
 	const matchesMailing = tokensOverlap(mailingTokens, wayTokens)
 

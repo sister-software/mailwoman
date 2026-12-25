@@ -21,7 +21,7 @@ const DEFAULT_NODE_SNAP_TOLERANCE_M = 5
  */
 export const AccessPointKind = {
 	Curb: "curb",
-	Gate: "gate",
+	Entrance: "entrance",
 	Dock: "dock",
 	Terminal: "terminal",
 	RooftopFallback: "rooftop_fallback",
@@ -43,7 +43,7 @@ export type SideOfStreet = (typeof SideOfStreet)[keyof typeof SideOfStreet]
 /**
  * Geographic coordinate pair in WGS-84 decimal degrees.
  */
-export interface AccessPointCoordinate {
+interface AccessPointCoordinate {
 	lat: number
 	lon: number
 }
@@ -153,7 +153,7 @@ export function deriveRoutableAccessHint(input: DeriveAccessHintInput): Routable
 			displayPoint,
 			approachStreet,
 			sideOfStreet,
-			accessKind: AccessPointKind.Gate,
+			accessKind: AccessPointKind.Entrance,
 			provenance: input.provenance ?? `position:access:${accessPos.source}`,
 		}
 	}
