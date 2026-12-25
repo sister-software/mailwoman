@@ -65,6 +65,66 @@ function buildUTCDate(dateStr: string, minutes: number): Date {
 }
 
 /**
+ * Shortest valid MapLibre `"interpolate"` expression: `[op, curve, input, stopIn, stopOut]`.
+ */
+const MIN_INTERPOLATE_EXPRESSION_LENGTH = 5
+
+/**
+ * Shortest valid MapLibre `"step"` expression: `[op, input, defaultOut]`.
+ */
+const MIN_STEP_EXPRESSION_LENGTH = 3
+
+function clampUnit(value: number): number {
+	return Math.max(0, Math.min(1, value))
+}
+
+/**
+ * Scales a `hillshade-exaggeration` scalar or MapLibre expression by `weight` in `[0, 1]`.
+ *
+ * MapLibre permits `["zoom"]` only as the input to a top-level `"interpolate"` or `"step"`
+ * expression, so output stops are scaled in place rather than wrapped in `["*", ...]`.
+ */
+function scaleHillshadeExaggeration(base: unknown, weight: number): unknown {
+	if (typeof base === "number") {
+		return clampUnit(base * weight)
+	}
+
+	if (!Array.isArray(base) || !base.length) return base
+
+	const op = base[0]
+
+	if (op === "interpolate" && base.length >= MIN_INTERPOLATE_EXPRESSION_LENGTH) {
+		const out: unknown[] = [base[0], base[1], base[2]]
+
+		for (let i = 3; i < base.length; i += 2) {
+			out.push(base[i])
+
+			if (i + 1 < base.length) {
+				out.push(scaleHillshadeExaggeration(base[i + 1], weight))
+			}
+		}
+
+		return out
+	}
+
+	if (op === "step" && base.length >= MIN_STEP_EXPRESSION_LENGTH) {
+		const out: unknown[] = [base[0], base[1], scaleHillshadeExaggeration(base[2], weight)]
+
+		for (let i = 3; i < base.length; i += 2) {
+			out.push(base[i])
+
+			if (i + 1 < base.length) {
+				out.push(scaleHillshadeExaggeration(base[i + 1], weight))
+			}
+		}
+
+		return out
+	}
+
+	return ["*", base, weight]
+}
+
+/**
  * Applies resolved solar angles to MapLibre's directional light and any
  * hillshade layers in the active style.
  *
@@ -121,10 +181,12 @@ export function applySolarToMapLibre(
 
 		const baseExag = baselineExaggeration.get(layer.id)
 
-		if (typeof baseExag === "number") {
-			map.setPaintProperty(layer.id, "hillshade-exaggeration", baseExag * solar.hillshadeWeight)
-		} else if (Array.isArray(baseExag)) {
-			map.setPaintProperty(layer.id, "hillshade-exaggeration", ["*", baseExag, solar.hillshadeWeight])
+		if (typeof baseExag === "number" || Array.isArray(baseExag)) {
+			map.setPaintProperty(
+				layer.id,
+				"hillshade-exaggeration",
+				scaleHillshadeExaggeration(baseExag, solar.hillshadeWeight)
+			)
 		}
 	}
 }
