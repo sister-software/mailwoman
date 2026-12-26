@@ -1,0 +1,47 @@
+# Parameterized Cloudflare Worker template: R2 SQLite gazetteer and reverse engine (`gazetteer-worker`).
+#
+# Deploy with:
+#   wrangler deploy --config deploy/cloudflare/gazetteer-worker.wrangler.toml
+#
+# R2 BUCKET ISOLATION WARNING:
+#   Never attach a public domain or public R2 bucket access to `<YOUR_OSM_PRIVATE_BUCKET>`,
+#   which holds `osm-planet/` ODbL databases (`places-osm.db`, `poi-osm.db`, `streets.db`).
+#   Keep permissive artifacts in `<YOUR_PUBLIC_BUCKET>` and OSM artifacts in `<YOUR_OSM_PRIVATE_BUCKET>`.
+
+name = "mailwoman-gazetteer"
+main = "../../packages/gazetteer-worker/lib/index.ts"
+compatibility_date = "2026-10-24"
+workers_dev = false
+
+# Zone-level path routes attaching `/collections/*/items*` to the shared API hostname
+# plus optional `/v1/*` browser-geocoder routes.
+routes = [
+	{ pattern = "api.<YOUR_DOMAIN>/collections/*/items*", zone_name = "<YOUR_ZONE>" },
+	{ pattern = "places.<YOUR_DOMAIN>/*", zone_name = "<YOUR_ZONE>" },
+]
+
+[vars]
+MAILWOMAN_ALLOWED_ORIGINS = "*"
+MAILWOMAN_ALLOW_NON_BROWSER = "true"
+MAILWOMAN_DATA_POLICY = "standard"
+MAILWOMAN_SOURCE_ORDER = "registers-first"
+# Set "true" to enable OGC API - Features `/collections/{collectionId}/items` browsing.
+MAILWOMAN_SERVE_ITEMS = "false"
+
+# Optional Smart Placement to co-locate execution near your R2 buckets:
+# [placement]
+# mode = "smart"
+
+# Optional per-IP rate limiting (account-unique numeric namespace_id):
+# [[ratelimits]]
+# name = "LIMITER"
+# namespace_id = "1002"
+# simple = { limit = 120, period = 60 }
+
+[[r2_buckets]]
+binding = "PUBLIC_BUCKET"
+bucket_name = "<YOUR_PUBLIC_BUCKET>"
+
+[[r2_buckets]]
+binding = "OSM_PLACES_BUCKET"
+bucket_name = "<YOUR_OSM_PRIVATE_BUCKET>"

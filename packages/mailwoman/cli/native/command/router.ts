@@ -123,6 +123,7 @@ async function runCommand(module: CommandModule, commandPath: string, argv: read
 
 const COMMAND_GROUP_SUMMARIES: Readonly<Record<string, string>> = {
 	clients: "Generate typed HTTP SDK clients from the OpenAPI schema.",
+	cloudflare: "Bootstrap R2 data buckets and verify Cloudflare Workers replicas.",
 	corpus: "Build, inspect, and manage training corpora.",
 	coverage: "Report per-jurisdiction data and locale coverage.",
 	data: "Pull, inspect, build, and prune local geographic data bundles.",

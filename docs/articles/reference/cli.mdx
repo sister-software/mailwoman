@@ -9,7 +9,7 @@ source-of-truth: generated — docs/scripts/generate-cli-reference.mts
 
 # CLI command reference
 
-This reference covers the 34 commands for parsing, geocoding, managing local data bundles, running HTTP servers, and auditing address registers. It's generated directly from the CLI's command specifications. Run `mailwoman <command> --help` to verify flags for your installed version.
+This reference covers the 35 commands for parsing, geocoding, managing local data bundles, running HTTP servers, and auditing address registers. It's generated directly from the CLI's command specifications. Run `mailwoman <command> --help` to verify flags for your installed version.
 
 ## Common commands
 
@@ -579,6 +579,26 @@ mailwoman data status [options] [bundle...]
 | `--check-remote` | boolean | `false` | Check live artifact sizes |
 | `--data-root`    | string  | —       | Override the data root    |
 | `--json`         | boolean | `false` | Emit the status as JSON   |
+
+## `mailwoman cloudflare`
+
+### `mailwoman cloudflare bootstrap`
+
+Upload staged Mailwoman artifacts to Cloudflare R2 with multipart resume and optional smoke checks.
+
+```sh
+mailwoman cloudflare bootstrap [options]
+```
+
+| Flag                  | Type    | Default     | Description                                                                                      |
+| --------------------- | ------- | ----------- | ------------------------------------------------------------------------------------------------ |
+| `--bucket`            | string  | —           | Target Cloudflare R2 bucket name                                                                 |
+| `--profile`           | string  | `geocoder`  | Replica profile: parse-only (~50 MiB), geocoder (~6.3 GB), geocoder+osm (~33 GB), or full        |
+| `--src`               | string  | —           | Local staged directory mirroring the bucket layout                                               |
+| `--prefix`            | string  | `mailwoman` | Bucket object key prefix                                                                         |
+| `--dry-run`           | boolean | `false`     | Print object counts and byte totals without uploading                                            |
+| `--no-skip-unchanged` | boolean | `true`      | Skip identity-encoded objects already present at matching byte size                              |
+| `--smoke-url`         | string  | —           | Optional deployed API base URL (such as https://api.example.com) for a post-deploy smoke receipt |
 
 ## Agent skills (`mailwoman skill`)
 

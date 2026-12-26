@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mailwoman
+  labels:
+    app.kubernetes.io/name: mailwoman
+    app.kubernetes.io/component: api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mailwoman
+      app.kubernetes.io/component: api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mailwoman
+        app.kubernetes.io/component: api
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mailwoman
+          image: ghcr.io/sister-software/mailwoman:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 9895
+              protocol: TCP
+          env:
+            # Switch to "geocoder" or "full" after mounting a read-only PVC at /data.
+            - name: MAILWOMAN_PROFILE
+              value: parse-only
+            - name: MAILWOMAN_PORT
+              value: "9895"
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "2000m"
+              memory: "2Gi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            # Uncomment when using geocoder or full profiles with a pre-populated volume:
+            # - name: mailwoman-data
+            #   mountPath: /data
+            #   readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        # - name: mailwoman-data
+        #   persistentVolumeClaim:
+        #     claimName: mailwoman-data-pvc

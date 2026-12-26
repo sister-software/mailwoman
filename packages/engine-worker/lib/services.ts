@@ -11,6 +11,7 @@
  *   The Worker never disposes the registry, because the platform ends an isolate without notice.
  */
 
+import type { R2Bucket } from "@cloudflare/workers-types"
 import { createToken, ServiceRegistry, type ServiceToken } from "async-init"
 
 import type { ReleasePipeline } from "#engine"
@@ -24,10 +25,10 @@ export const ReleasePipelineService: ServiceToken<ReleasePipeline> = createToken
 /**
  * Defines the Worker's services on a new registry.
  */
-export function createEngineScope(): ServiceRegistry {
+export function createEngineScope(publicBucket?: R2Bucket): ServiceRegistry {
 	const scope = new ServiceRegistry()
 
-	scope.define(ReleasePipelineService, { build: () => loadDefaultReleasePipeline() })
+	scope.define(ReleasePipelineService, { build: () => loadDefaultReleasePipeline(publicBucket) })
 
 	return scope
 }
@@ -37,6 +38,6 @@ let isolateScope: ServiceRegistry | null = null
 /**
  * The isolate's registry, created on the first request.
  */
-export function engineScope(): ServiceRegistry {
-	return (isolateScope ??= createEngineScope())
+export function engineScope(publicBucket?: R2Bucket): ServiceRegistry {
+	return (isolateScope ??= createEngineScope(publicBucket))
 }

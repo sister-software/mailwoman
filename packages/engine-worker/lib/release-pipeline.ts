@@ -7,13 +7,57 @@
  *   the FST prior, the street-morphology matcher, the pair indexes and the anchor regions.
  */
 
+import type { R2Bucket } from "@cloudflare/workers-types"
 import { GLOBAL_RELEASE_LOCALE, runClassifyStage } from "@mailwoman/browser-runtime/classify"
 import { silentAssetProgress } from "@mailwoman/browser-runtime/family-bundles"
 import { loadReleaseAssets } from "@mailwoman/browser-runtime/load-assets"
 import { fetchReleasesManifest } from "@mailwoman/browser-runtime/manifest"
+import { assetBaseURL } from "@mailwoman/browser-runtime/resources"
 
 import { bundledNeuralWASMModule, installBundledWasm } from "#bundled-wasm"
 import type { ReleasePipeline } from "#engine"
+
+/**
+ * Routes asset fetches matching the active asset base URL directly to `publicBucket`
+ * when bound so private Cloudflare replicas never depend on `public.mailwoman.post`.
+ */
+async function withPublicBucketFetch<T>(publicBucket: R2Bucket | undefined, work: () => Promise<T>): Promise<T> {
+	if (!publicBucket) return work()
+
+	const base = assetBaseURL()
+	const originalFetch = globalThis.fetch
+
+	globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+		const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url
+
+		if (url.startsWith(base)) {
+			const relativeKey = url.slice(base.length).replace(/^\/+/u, "")
+			const object = await publicBucket.get(`mailwoman/${relativeKey}`)
+
+			if (!object) return new Response("Not Found", { status: 404 })
+
+			const headers = new Headers()
+
+			if (object.httpMetadata?.contentType) {
+				headers.set("content-type", object.httpMetadata.contentType)
+			}
+
+			if (object.httpMetadata?.contentEncoding) {
+				headers.set("content-encoding", object.httpMetadata.contentEncoding)
+			}
+
+			return new Response(await object.arrayBuffer(), { status: 200, headers })
+		}
+
+		return originalFetch(input, init)
+	}
+
+	try {
+		return await work()
+	} finally {
+		globalThis.fetch = originalFetch
+	}
+}
 
 /**
  * Loads the releases manifest's default release and returns its parse stack.
@@ -24,45 +68,47 @@ import type { ReleasePipeline } from "#engine"
  *
  * @throws When the manifest is missing or lists no default release.
  */
-export async function loadDefaultReleasePipeline(): Promise<ReleasePipeline> {
+export async function loadDefaultReleasePipeline(publicBucket?: R2Bucket): Promise<ReleasePipeline> {
 	await installBundledWasm()
 
-	const manifest = await fetchReleasesManifest(GLOBAL_RELEASE_LOCALE)
-	const release = manifest?.releases.find((entry) => entry.version === manifest.defaultVersion)
+	return withPublicBucketFetch(publicBucket, async () => {
+		const manifest = await fetchReleasesManifest(GLOBAL_RELEASE_LOCALE)
+		const release = manifest?.releases.find((entry) => entry.version === manifest.defaultVersion)
 
-	if (!manifest || !release) throw new Error("The global releases manifest lists no default release")
+		if (!manifest || !release) throw new Error("The global releases manifest lists no default release")
 
-	const neuralWASMModule = bundledNeuralWASMModule()
+		const neuralWASMModule = bundledNeuralWASMModule()
 
-	const { classifier, fstMatcher, streetMorphologyMatcher, selectPairIndex, anchorRegions } = await loadReleaseAssets(
-		release,
-		silentAssetProgress(),
-		{
-			locale: manifest.locale,
-			preferPackedModel: true,
-			preferBinaryLexicons: true,
-			preferCompactPostcodes: true,
-			preferSlimFST: true,
-			...(neuralWASMModule ? { neuralWASMModule } : {}),
+		const { classifier, fstMatcher, streetMorphologyMatcher, selectPairIndex, anchorRegions } = await loadReleaseAssets(
+			release,
+			silentAssetProgress(),
+			{
+				locale: manifest.locale,
+				preferPackedModel: true,
+				preferBinaryLexicons: true,
+				preferCompactPostcodes: true,
+				preferSlimFST: true,
+				...(neuralWASMModule ? { neuralWASMModule } : {}),
+			}
+		)
+
+		return {
+			version: release.version,
+			parse: async (input, opts) => {
+				const { tree } = await runClassifyStage(
+					input,
+					{
+						classifier,
+						fst: fstMatcher,
+						streetMorphology: streetMorphologyMatcher,
+						selectPairIndex,
+						anchorRegions,
+					},
+					opts?.onViterbiDecodeState ? { onViterbiDecodeState: opts.onViterbiDecodeState } : undefined
+				)
+
+				return tree
+			},
 		}
-	)
-
-	return {
-		version: release.version,
-		parse: async (input, opts) => {
-			const { tree } = await runClassifyStage(
-				input,
-				{
-					classifier,
-					fst: fstMatcher,
-					streetMorphology: streetMorphologyMatcher,
-					selectPairIndex,
-					anchorRegions,
-				},
-				opts?.onViterbiDecodeState ? { onViterbiDecodeState: opts.onViterbiDecodeState } : undefined
-			)
-
-			return tree
-		},
-	}
+	})
 }

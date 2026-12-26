@@ -95,6 +95,25 @@ export interface GazetteerWorkerEnv {
 	 * preventing OpenStreetMap ODbL layers from being consulted.
 	 */
 	MAILWOMAN_DATA_POLICY?: string
+	/**
+	 * Optional comma-separated allowed browser origins (`*` or explicit origins)
+	 * enforced on public HTTP `fetch`.
+	 */
+	MAILWOMAN_ALLOWED_ORIGINS?: string
+	/**
+	 * Set `"false"` to refuse non-browser HTTP requests lacking an `Origin` header.
+	 *
+	 * @defaultValue `"true"` (public read routes admit non-browser clients unless restricted)
+	 */
+	MAILWOMAN_ALLOW_NON_BROWSER?: string
+	/**
+	 * Optional static API key verified on public HTTP `fetch` (never on internal RPC calls).
+	 */
+	MAILWOMAN_API_KEY?: string
+	/**
+	 * Set `"true"` to enable OGC API - Features `/collections/{collectionId}/items` on public HTTP `fetch`.
+	 */
+	MAILWOMAN_SERVE_ITEMS?: string
 }
 
 /**

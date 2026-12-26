@@ -1,18 +1,16 @@
-# Example compose for ghcr.io/sister-software/mailwoman.
+# Example Compose configuration for ghcr.io/sister-software/mailwoman.
 #
-# `docker compose up mailwoman` boots the Mailwoman HTTP + OGC API (the default). The three drop-in services
-# (nominatim / photon / libpostal) are alternative front-ends over the same image + weights — enable
-# one with `docker compose up nominatim` (etc.). All mount the gazetteer read-only at /data.
+# Profiles:
+#   - Default (`docker compose up mailwoman`): geocoder + reverse profile with read-only /data volume.
+#   - Parse-only (`docker compose --profile parse-only up mailwoman-parse-only`): zero data volume needed.
+#   - Full + local PMTiles (`docker compose --profile full-with-tiles up mailwoman-full`): mounts /data and /tiles.
+#   - Drop-in compatibility servers: `docker compose up nominatim`, `photon`, or `libpostal`.
 #
-# The data volume is optional for `mailwoman` and `libpostal` (both answer parse-level requests with
-# no data). `nominatim` and `photon` need a gazetteer to boot.
-#
-# Read-only-data note: point MAILWOMAN_CANDIDATE_DB at the candidate gazetteer file. Both backends
-# open SQLite read-only, so `:ro` is correct for either. only an explicit FTS index build opens
-# writable. No serve path runs that build. See docker/readme.md.
+# Rootless Podman on SELinux hosts: append `,Z` to bind mounts (for example `${MAILWOMAN_DATA_HOST:-./data}:/data:ro,Z`).
+# Readiness: `/health` checks process liveness, and `/ready` reports per-capability readiness and data-policy state.
 
 services:
-  # Unified HTTP + OGC API — parse, geocode, batch, format, OGC Common/Search/DGGS, health, metrics. The default.
+  # Unified HTTP + OGC API — geocoder + reverse profile (default).
   mailwoman:
     image: ghcr.io/sister-software/mailwoman:latest
     ports:
@@ -20,18 +18,64 @@ services:
     volumes:
       - ${MAILWOMAN_DATA_HOST:-./data}:/data:ro
     environment:
-      # Set when your candidate.db is a symlink or lives under a non-default name. auto-detected at
-      # /data/wof/candidate.db otherwise. Leave unset (and mount no gazetteer) for a parse-only first run.
-      MAILWOMAN_CANDIDATE_DB: /data/wof/candidate.db
+      MAILWOMAN_PROFILE: ${MAILWOMAN_PROFILE:-geocoder}
+      # Matches `mailwoman data pull` layout (`/data/db/wof/candidate.db`).
+      MAILWOMAN_CANDIDATE_DB: /data/db/wof/candidate.db
     read_only: true
     tmpfs:
       - /tmp
     cap_drop: ["ALL"]
     security_opt:
       - no-new-privileges:true
-    # Declared explicitly so Podman Compose retains the check on OCI-typed manifests.
     healthcheck:
-      test: ["CMD", "node", "-e", "((p=process.env.MAILWOMAN_PORT||process.env.PORT||9895,h=(process.env.MAILWOMAN_HOST||process.env.HOST||'').trim().replace(/^\\[([^\\]]*:[^\\]]*)\\]$/,'$1'))=>Promise.any((h&&h!=='::'?[`http://${h==='0.0.0.0'?'127.0.0.1':h.includes(':')?`[${h}]`:h}:${p}/health`]:[`http://127.0.0.1:${p}/health`,`http://[::1]:${p}/health`]).map(u=>fetch(u).then(r=>r.ok||Promise.reject()))).then(()=>process.exit(0),()=>process.exit(1)))()"]
+      test: ["CMD", "node", "-e", "((p=process.env.MAILWOMAN_PORT||process.env.PORT||9895)=>fetch(`http://127.0.0.1:${p}/health`).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1)))()"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+  # Parse-only profile: zero data volume required. Serves /parse, /parse/batch, /format, /health, and /ready.
+  mailwoman-parse-only:
+    image: ghcr.io/sister-software/mailwoman:latest
+    profiles: ["parse-only"]
+    ports:
+      - "9895:9895"
+    environment:
+      MAILWOMAN_PROFILE: parse-only
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: ["ALL"]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9895/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 40s
+      retries: 3
+
+  # Full profile with local PMTiles serving (OGC API - Tiles 1.0 + MapLibre TileJSON 3.0).
+  mailwoman-full:
+    image: ghcr.io/sister-software/mailwoman:latest
+    profiles: ["full-with-tiles"]
+    ports:
+      - "9895:9895"
+    volumes:
+      - ${MAILWOMAN_DATA_HOST:-./data}:/data:ro
+      - ${MAILWOMAN_TILES_HOST:-./tiles}:/tiles:ro
+    environment:
+      MAILWOMAN_PROFILE: full
+      MAILWOMAN_CANDIDATE_DB: /data/db/wof/candidate.db
+      MAILWOMAN_TILES_DIR: /tiles
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: ["ALL"]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9895/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
       timeout: 5s
       start_period: 60s
@@ -46,8 +90,7 @@ services:
     volumes:
       - ${MAILWOMAN_DATA_HOST:-./data}:/data:ro
     environment:
-      MAILWOMAN_CANDIDATE_DB: /data/wof/candidate.db
-    # The image's baked healthcheck targets the default server on :9895 — override it for the drop-in.
+      MAILWOMAN_CANDIDATE_DB: /data/db/wof/candidate.db
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/status').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
@@ -64,7 +107,7 @@ services:
     volumes:
       - ${MAILWOMAN_DATA_HOST:-./data}:/data:ro
     environment:
-      MAILWOMAN_CANDIDATE_DB: /data/wof/candidate.db
+      MAILWOMAN_CANDIDATE_DB: /data/db/wof/candidate.db
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:2322/api?q=berlin').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
@@ -72,7 +115,7 @@ services:
       start_period: 60s
       retries: 3
 
-  # libpostal-compatible drop-in: post/GET /parse, /expand. Weights-only — no data volume needed.
+  # libpostal-compatible drop-in: POST/GET /parse, /expand. Weights-only — no data volume needed.
   libpostal:
     image: ghcr.io/sister-software/mailwoman:latest
     command: ["node", "node_modules/@mailwoman/libpostal/out/cli/main.js", "serve"]

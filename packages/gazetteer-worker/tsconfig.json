@@ -12,6 +12,8 @@
 	"include": ["./lib/**/*"],
 	"exclude": ["./out/**/*", "./**/*.test.ts"],
 	"references": [
+		{ "path": "../api" },
+		{ "path": "../api-kit" },
 		{ "path": "../core" },
 		{ "path": "../license" },
 		{ "path": "../logger" },
