@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { isPermissiveLicenseExpression } from "@mailwoman/core/repo/workspace-license-policy"
 import { spawnProcessSync } from "@mailwoman/core/scripting/process"
 import { parseJSONStrict } from "@mailwoman/core/values/json"
 import { isPresent } from "@mailwoman/core/values/objects"
@@ -35,6 +36,7 @@ const DATA_FILE_EXTENSIONS = [
 interface TarballContents {
 	manifest: {
 		name?: string
+		license?: string
 		files?: unknown
 		exports?: unknown
 		imports?: unknown
@@ -167,6 +169,65 @@ export function collectMissingBinTargets(bin: unknown, shipped: Set<string>): st
 	return collectBinTargets(bin).filter((target) => !isShipped(normalizeEntry(target), shipped))
 }
 
+const PERMISSIVE_LICENSE_TARBALL_ENTRIES = ["./LICENSE", "./LICENSE.md"] as const
+
+/**
+ * Returns license-file problems for a published permissive (`Apache-2.0` or `MIT`) tarball.
+ *
+ * Permissive packages must ship a matching local `LICENSE` or `LICENSE.md` file.
+ *
+ * @public
+ */
+export function collectPermissiveLicenseProblems(
+	license: string | undefined,
+	shipped: Set<string>,
+	licenseFileText?: string | null
+): string[] {
+	if (!license || !isPermissiveLicenseExpression(license)) return []
+
+	const licenseEntry = PERMISSIVE_LICENSE_TARBALL_ENTRIES.find((entry) => shipped.has(entry))
+
+	if (!licenseEntry) {
+		return [`declares permissive license "${license}" without packing LICENSE or LICENSE.md in the tarball`]
+	}
+
+	if (licenseFileText == null) return []
+
+	if (/GNU AFFERO GENERAL PUBLIC LICENSE/i.test(licenseFileText)) {
+		return [`packs AGPL text in ${licenseEntry} while package.json declares "${license}"`]
+	}
+
+	if (license === "Apache-2.0" && !(/Apache License/i.test(licenseFileText) && /Version 2\.0/i.test(licenseFileText))) {
+		return [`${licenseEntry} does not match Apache-2.0 license text`]
+	}
+
+	if (
+		license === "MIT" &&
+		!(/MIT License/i.test(licenseFileText) || /Permission is hereby granted, free of charge/i.test(licenseFileText))
+	) {
+		return [`${licenseEntry} does not match MIT license text`]
+	}
+
+	return []
+}
+
+function readTarballLicenseText(tarballPath: PathBuilderLike, shipped: Set<string>): string | null {
+	const entry = PERMISSIVE_LICENSE_TARBALL_ENTRIES.find((candidate) => shipped.has(candidate))
+
+	if (!entry) return null
+
+	const member = `package/${entry.slice(2)}`
+	const read = spawnProcessSync("tar", ["-xzf", tarballPath, "-O", member], { encoding: "utf8" })
+
+	if (read.status !== 0) {
+		throw new Error(
+			`verify-tarball: could not read ${member} from ${tarballPath} (exit ${read.status}): ${read.stderr}`
+		)
+	}
+
+	return read.stdout
+}
+
 function readTarball(tarballPath: PathBuilderLike): TarballContents {
 	const listing = spawnProcessSync("tar", ["-tzf", tarballPath], { encoding: "utf8" })
 
@@ -229,6 +290,13 @@ export function verifyTarball(tarballPath: PathBuilderLike): TarballAudit {
 	const missingBins = collectMissingBinTargets(manifest.bin, shipped)
 	const dataFiles = manifest.mailwoman?.codeOnly ? collectDataFileEntries(shipped) : []
 
+	const licenseText =
+		manifest.license && isPermissiveLicenseExpression(manifest.license)
+			? readTarballLicenseText(tarballPath, shipped)
+			: null
+
+	const licenseProblems = collectPermissiveLicenseProblems(manifest.license, shipped, licenseText)
+
 	if (dataFiles.length) {
 		throw new Error(
 			[
@@ -238,7 +306,13 @@ export function verifyTarball(tarballPath: PathBuilderLike): TarballAudit {
 		)
 	}
 
-	if (missingFiles.length || missingExports.length || missingImports.length || missingBins.length) {
+	if (
+		missingFiles.length ||
+		missingExports.length ||
+		missingImports.length ||
+		missingBins.length ||
+		licenseProblems.length
+	) {
 		const lines = [`verify-tarball: ${name} does not contain what its manifest promises — refusing to publish:`]
 
 		for (const entry of missingFiles) {
@@ -255,6 +329,10 @@ export function verifyTarball(tarballPath: PathBuilderLike): TarballAudit {
 
 		for (const target of missingBins) {
 			lines.push(`  - bin target ${target} is not in the tarball (npm would PATH-link a file that isn't there)`)
+		}
+
+		for (const problem of licenseProblems) {
+			lines.push(`  - ${problem}`)
 		}
 
 		throw new Error(lines.join("\n"))

@@ -10,6 +10,7 @@ const GRANT = "Copyright Sister Software. The licensor grants the rights below.\
 
 const DOCUMENTS: FixtureFiles = {
 	"LICENSE.md": GRANT,
+	"LICENSING.md": GRANT,
 	"COMMERCIAL-LICENSE.md": GRANT,
 	"CONTRIBUTING.md": GRANT,
 	"docs/src/pages/license.mdx": GRANT,
