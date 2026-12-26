@@ -9,8 +9,14 @@
  *   and prefix encapsulation are all exercised over `fastify.inject`.
  */
 
+import type { MailwomanAPIEngine } from "@mailwoman/api/engine"
+import type { TileArchiveProvider } from "@mailwoman/api/tiles/source"
+import { MVT_MEDIA_TYPE, TILEJSON_MEDIA_TYPE } from "@mailwoman/api/tiles/tms"
 import type { AddressNode, AddressTree, PipelineOpts, PipelineResult } from "@mailwoman/core"
+import { createInMemoryByteSource } from "@mailwoman/core/storage/object-byte-source"
+import { stringifyJSON } from "@mailwoman/core/values/json"
 import Fastify, { type FastifyInstance } from "fastify"
+import { extractGeocodeResult } from "mailwoman/geocode"
 import { describe, expect, it } from "vitest"
 
 import { mailwomanFastify } from "#plugin"
@@ -272,5 +278,156 @@ describe("@mailwoman/fastify", () => {
 
 		const unprefixed = await app.inject({ method: "POST", url: "/parse", payload: { address: "New York" } })
 		expect(unprefixed.statusCode).toBe(404)
+	})
+
+	it("mounts under /geo in parse-only mode and returns 404 for disabled geocode and reverse routes", async () => {
+		await using app = await buildApp({ pipeline: fakePipeline(), prefix: "/geo", profile: "parse-only" })
+
+		expect((await app.inject({ method: "POST", url: "/geo/parse", payload: { address: "Paris" } })).statusCode).toBe(
+			200
+		)
+
+		expect((await app.inject({ method: "GET", url: "/geo/ready" })).statusCode).toBe(200)
+
+		expect((await app.inject({ method: "POST", url: "/geo/geocode", payload: { address: "Paris" } })).statusCode).toBe(
+			404
+		)
+
+		expect((await app.inject({ method: "GET", url: "/geo/reverse?lat=48.85&lon=2.35" })).statusCode).toBe(404)
+	})
+
+	it("mounts under /geo in geocoder mode with reverse and bridges OGC Tiles with binary MVT and 204 responses", async () => {
+		const sampleMVT = new Uint8Array([0x1a, 0x03, 0x6d, 0x76, 0x74])
+		const rootDir = new Uint8Array([1, 1, 1, sampleMVT.byteLength, 1])
+
+		const metadataBytes = new TextEncoder().encode(
+			stringifyJSON({
+				name: "planet",
+				description: "Planet vector tiles",
+				version: "2026.1",
+				vector_layers: [{ id: "roads", fields: { name: "String" } }],
+			})
+		)
+
+		const rootDirOffset = 127
+		const metadataOffset = rootDirOffset + rootDir.byteLength
+		const tileDataOffset = metadataOffset + metadataBytes.byteLength
+		const archiveBytes = new Uint8Array(tileDataOffset + sampleMVT.byteLength)
+		const view = new DataView(archiveBytes.buffer)
+
+		archiveBytes.set([0x50, 0x4d, 0x54, 0x69, 0x6c, 0x65, 0x73, 3], 0)
+		view.setBigUint64(8, BigInt(rootDirOffset), true)
+		view.setBigUint64(16, BigInt(rootDir.byteLength), true)
+		view.setBigUint64(24, BigInt(metadataOffset), true)
+		view.setBigUint64(32, BigInt(metadataBytes.byteLength), true)
+		view.setBigUint64(40, BigInt(tileDataOffset), true)
+		view.setBigUint64(48, 0n, true)
+		view.setBigUint64(56, BigInt(tileDataOffset), true)
+		view.setBigUint64(64, BigInt(sampleMVT.byteLength), true)
+		view.setBigUint64(72, 1n, true)
+		view.setBigUint64(80, 1n, true)
+		view.setBigUint64(88, 1n, true)
+		archiveBytes[96] = 1
+		archiveBytes[97] = 1
+		archiveBytes[98] = 1
+		archiveBytes[99] = 1
+		archiveBytes[100] = 0
+		archiveBytes[101] = 4
+		view.setInt32(102, -180 * 10_000_000, true)
+		view.setInt32(106, -85 * 10_000_000, true)
+		view.setInt32(110, 180 * 10_000_000, true)
+		view.setInt32(114, 85 * 10_000_000, true)
+		archiveBytes[118] = 0
+		view.setInt32(119, 0, true)
+		view.setInt32(123, 0, true)
+		archiveBytes.set(rootDir, rootDirOffset)
+		archiveBytes.set(metadataBytes, metadataOffset)
+		archiveBytes.set(sampleMVT, tileDataOffset)
+
+		const stubEngine: MailwomanAPIEngine = {
+			parse: async (address) => ({
+				input: address,
+				components: [{ tag: "locality", value: address }],
+				tree: { raw: address, roots: [] },
+				debug: null,
+			}),
+			geocode: async (address) => ({
+				...extractGeocodeResult(address, { raw: address, roots: [localityNode(address, 40.7128, -74.006)] }),
+				tree: null,
+			}),
+			reverse: async (lat, lon) => ({
+				lat,
+				lon,
+				containment: "polygon",
+				hierarchy: [
+					{
+						id: 85_977_539,
+						name: "New York",
+						placetype: "locality",
+						country: "US",
+						lat: 40.7128,
+						lon: -74.006,
+						distanceKm: null,
+					},
+				],
+			}),
+		}
+
+		const stubTiles: TileArchiveProvider = {
+			listCatalog: () => [{ id: "planet", title: "Planet vector tiles" }],
+			openArchive: async (name) =>
+				name === "planet" ? createInMemoryByteSource("planet.pmtiles", archiveBytes) : null,
+		}
+
+		const app = Fastify()
+
+		await app.register(mailwomanFastify, {
+			engine: stubEngine,
+			tiles: stubTiles,
+			enable: ["geocode", "reverse", "tiles", "ogc", "processes"],
+			prefix: "/geo",
+		})
+
+		await app.ready()
+
+		try {
+			const rev = await app.inject({ method: "GET", url: "/geo/reverse?lat=40.7128&lon=-74.006" })
+			expect(rev.statusCode).toBe(200)
+			expect(rev.json()).toMatchObject({ containment: "polygon" })
+
+			const proc = await app.inject({ method: "GET", url: "/geo/processes" })
+			expect(proc.statusCode).toBe(200)
+
+			const tile = await app.inject({
+				method: "GET",
+				url: "/geo/collections/planet/tiles/WebMercatorQuad/1/0/0?f=mvt",
+			})
+
+			expect(tile.statusCode).toBe(200)
+			expect(tile.headers["content-type"]).toBe(MVT_MEDIA_TYPE)
+			expect(new Uint8Array(tile.rawPayload)).toEqual(sampleMVT)
+
+			const empty = await app.inject({
+				method: "GET",
+				url: "/geo/collections/planet/tiles/WebMercatorQuad/1/1/1?f=mvt",
+			})
+
+			expect(empty.statusCode).toBe(204)
+
+			const tileJSON = await app.inject({
+				method: "GET",
+				url: "/geo/collections/planet/tiles/WebMercatorQuad?f=tilejson",
+			})
+
+			expect(tileJSON.statusCode).toBe(200)
+			expect(tileJSON.headers["content-type"]).toContain(TILEJSON_MEDIA_TYPE)
+
+			// Disabled `parse` capability returns 404.
+			expect((await app.inject({ method: "POST", url: "/geo/parse", payload: { address: "Paris" } })).statusCode).toBe(
+				404
+			)
+		} finally {
+			await app.close()
+		}
 	})
 })

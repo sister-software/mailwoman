@@ -129,6 +129,7 @@
 		"packages/kb-worker": "private knowledge-base search Worker at kb.mailwoman.post — Cloudflare infrastructure, never publishes",
 		"packages/engine-worker": "private parse and geocode Worker behind the hosted geocoder — Cloudflare infrastructure, never publishes",
 		"packages/service-worker-cache": "private Workbox handlers and plugins for Earth's service worker — no published consumer yet",
-		"packages/maplibre-scene-controls": "zero-React MapLibre scene look-dev controls — held out until bless-package (#4154)"
+		"packages/maplibre-scene-controls": "zero-React MapLibre scene look-dev controls — held out until bless-package (#4154)",
+		"packages/hono": "Node-only Hono plugin for Mailwoman — held out until bless-package (#4191)"
 	}
 }

@@ -7169,7 +7169,6 @@ __metadata:
     "@mailwoman/core": "workspace:^"
     "@mailwoman/neural": "workspace:*"
     "@mailwoman/neural-weights-en-us": "workspace:*"
-    "@mailwoman/resolver": "workspace:*"
     fastify: "npm:^5.12.8"
     fastify-plugin: "npm:^6.0.1"
     fastify-type-provider-zod: "npm:^7.0.0"
@@ -7343,6 +7342,20 @@ __metadata:
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
     vite: "npm:^8.4.4"
+  languageName: unknown
+  linkType: soft
+
+"@mailwoman/hono@workspace:packages/hono":
+  version: 0.0.0-use.local
+  resolution: "@mailwoman/hono@workspace:packages/hono"
+  dependencies:
+    "@mailwoman/api": "workspace:*"
+    "@mailwoman/core": "workspace:*"
+    "@mailwoman/neural-weights-en-us": "workspace:*"
+    hono: "npm:^4.13.24"
+    mailwoman: "workspace:*"
+  peerDependencies:
+    hono: ">=4"
   languageName: unknown
   linkType: soft
 

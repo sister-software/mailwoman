@@ -5,8 +5,12 @@
  * Shared types and interfaces for the @mailwoman/fastify plugin.
  */
 
+import type { MailwomanAPIOGCOptions } from "@mailwoman/api/app"
+import type { APICapability, APIProfile } from "@mailwoman/api/capabilities"
+import type { MailwomanAPIEngine } from "@mailwoman/api/engine"
 import type { ParseResponse } from "@mailwoman/api/operations/parse/address"
 import type { POISearchResponse } from "@mailwoman/api/operations/search-poi"
+import type { TileArchiveProvider } from "@mailwoman/api/tiles/source"
 import type { PipelineOpts, PipelineResult } from "@mailwoman/core"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import type { GeocodeRequestOptions } from "mailwoman/geocode/session"
@@ -29,6 +33,44 @@ export interface MailwomanFastifyOptions {
 	 * Parse, geocode, and POI calls all read this pipeline, and the gazetteer paths below are ignored.
 	 */
 	pipeline?: InjectedPipeline
+	/**
+	 * Optional pre-built `@mailwoman/api` engine (such as a test double) overriding lazy engine construction.
+	 */
+	engine?: MailwomanAPIEngine
+	/**
+	 * Optional pre-built OGC options used with `engine`.
+	 */
+	ogc?: MailwomanAPIOGCOptions
+	/**
+	 * Optional pre-built tile archive provider overriding `tilesDir`.
+	 */
+	tiles?: TileArchiveProvider
+	/**
+	 * Explicit capabilities to mount (`parse`, `format`, `geocode`, `reverse`, `poi`, `tiles`, `ogc`, `processes`).
+	 *
+	 * When both `enable` and `profile` are omitted, default degraded-boot compatibility mode runs.
+	 */
+	enable?: Iterable<APICapability> | null
+	/**
+	 * Preset capability profile (`parse-only`, `geocoder`, `tiles-only`, `full`).
+	 */
+	profile?: APIProfile | null
+	/**
+	 * Override the Mailwoman data root directory (defaults to `$MAILWOMAN_DATA_ROOT`).
+	 */
+	dataRoot?: string
+	/**
+	 * Optional directory of local `.pmtiles` archives served when `tiles` is enabled.
+	 */
+	tilesDir?: string | null
+	/**
+	 * Opt-in flag enabling `/collections/{collectionId}/items` on the OGC surface.
+	 */
+	serveItems?: boolean
+	/**
+	 * Optional `MAILWOMAN_DATA_POLICY` expression enforced at the HTTP boundary.
+	 */
+	dataPolicy?: string | null
 	/**
 	 * Path to `poi.db`; enables POI search and configures it on a lazy-built pipeline.
 	 */
