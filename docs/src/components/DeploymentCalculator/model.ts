@@ -18,7 +18,7 @@ export type PrimaryCloud = "cloudflare" | "aws" | "gcp" | "self-hosted-vm"
 
 export type AvailabilityMode = "single_node" | "multi_az_ha"
 
-export type LicenseMode = "agpl" | "commercial"
+export type LicenseMode = "agpl" | "pro" | "business"
 
 export type ArchitectureID = "cloudflare" | "serverless-range-vfs" | "local-ssd" | "multi-cloud-hybrid"
 
@@ -69,7 +69,9 @@ export interface CompetitorComparison {
 }
 
 export interface DeploymentCalculatorResult {
-	commercialLicenseMonthly: number
+	proLicenseMonthly: number
+	businessLicenseMonthly: number
+	selectedLicenseMonthly: number
 	estimatedMonthlyTileRequests: number
 	architectures: readonly ArchitectureCostBreakdown[]
 	recommended: {
@@ -82,7 +84,22 @@ export interface DeploymentCalculatorResult {
 	competitors: readonly CompetitorComparison[]
 }
 
-const COMMERCIAL_MONTHLY_USD = shopPlan("commercial-monthly-v1").unitAmount / 100
+const PRO_MONTHLY_USD = shopPlan("pro-monthly-v1").unitAmount / 100
+const BUSINESS_MONTHLY_USD = shopPlan("business-monthly-v1").unitAmount / 100
+
+/**
+ * Lower bound of single-node monthly compute (Cloudflare Workers Paid base).
+ *
+ * Shared with `/pricing` so the TCO table and Deployment Cost Calculator stay aligned.
+ */
+export const SINGLE_NODE_COMPUTE_LOW_USD = 5
+
+/**
+ * Upper bound of single-node monthly compute (single-node SSD container or VM).
+ *
+ * Shared with `/pricing` so the TCO table and Deployment Cost Calculator stay aligned.
+ */
+export const SINGLE_NODE_COMPUTE_HIGH_USD = 30
 
 /**
  * Threshold above which local SSD `node:sqlite` beats serverless `ObjectRangeVFS` on AWS/GCP.
@@ -126,7 +143,7 @@ export const DEFAULT_DEPLOYMENT_INPUTS: DeploymentCalculatorInputs = {
 	vpcLocalityRequired: false,
 	multiCloudAllowed: true,
 	availability: "single_node",
-	license: "commercial",
+	license: "pro",
 	opsHoursPerMonth: 0,
 	opsHourlyRate: 120,
 }
@@ -251,7 +268,9 @@ export function evaluateDeploymentCosts(inputs: DeploymentCalculatorInputs): Dep
 	const originTileRequests = Math.round(tileRequests * (1 - Math.min(1, Math.max(0, inputs.tiles.cacheHitRate))))
 	const tileGB = Math.max(0, inputs.tiles.monthlyTB) * 1000
 
-	const licenseCost = inputs.license === "commercial" ? COMMERCIAL_MONTHLY_USD : 0
+	const licenseCost =
+		inputs.license === "business" ? BUSINESS_MONTHLY_USD : inputs.license === "pro" ? PRO_MONTHLY_USD : 0
+
 	const opsCost = roundUSD(Math.max(0, inputs.opsHoursPerMonth) * Math.max(0, inputs.opsHourlyRate))
 	const haMultiplier = inputs.availability === "multi_az_ha" ? 2 : 1
 	const haLoadBalancerUSD = inputs.availability === "multi_az_ha" ? 28 : 0
@@ -467,7 +486,9 @@ export function evaluateDeploymentCosts(inputs: DeploymentCalculatorInputs): Dep
 					: "Local SSD node:sqlite minimizes steady-state cost and keeps p50 latency under 10 ms."
 
 	return {
-		commercialLicenseMonthly: COMMERCIAL_MONTHLY_USD,
+		proLicenseMonthly: PRO_MONTHLY_USD,
+		businessLicenseMonthly: BUSINESS_MONTHLY_USD,
+		selectedLicenseMonthly: licenseCost,
 		estimatedMonthlyTileRequests: tileRequests,
 		architectures,
 		recommended: {

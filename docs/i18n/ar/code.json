@@ -38,12 +38,6 @@
 	"home.benefits.storeForever.body": {
 		"message": "احتفظ بالإحداثيات المطابَقة بشكل دائم في Postgres أو Snowflake أو BigQuery دون قيد انتهاء التخزين المؤقت بعد 30 يومًا لدى Google أو رسوم التخزين المضاعفة 8x لدى Amazon Location."
 	},
-	"home.benefits.flatPrice.title": {
-		"message": "سعر ثابت {price}/شهريًا لأي حجم استخدام"
-	},
-	"home.benefits.flatPrice.body": {
-		"message": "لا رسوم لكل عملية بحث أو لكل ضغطة مفتاح، سواء لـ 100 ألف أو 100 مليون عنوان. تكفي حاوية بتكلفة 6–24 دولارًا شهريًا لاستضافة الكوكب كاملًا، أو شغّله مجانًا بموجب AGPL."
-	},
 	"home.benefits.zeroPII.title": {
 		"message": "لا تغادر أي بيانات PII شبكتك"
 	},
@@ -131,12 +125,6 @@
 	"home.features.exploreAll": {
 		"message": "استكشف جميع ميزات العناوين ←"
 	},
-	"home.pricingTeaser.title": {
-		"message": "مجاني بموجب AGPL. والترخيص التجاري بسعر {price} شهريًا."
-	},
-	"home.pricingTeaser.body": {
-		"message": "لا رسوم لكل مستخدم أو لكل عنوان للشركات المؤهلة. تعمل استضافة الكوكب كاملًا عادةً على حاوية بتكلفة 6–24 دولارًا شهريًا؛ وتتوفر حزم البيانات المرخّصة بمفتاح تقييم مجاني لمدة 30 يومًا."
-	},
 	"home.pricingTeaser.cta": {
 		"message": "عرض الأسعار"
 	},
@@ -202,33 +190,6 @@
 	},
 	"pricing.guides.customModels.summary": {
 		"message": "درّب نماذج خاصة على تنسيقات عناوين إقليمية أو قطاعية مع إثبات مصدر موقّع."
-	},
-	"pricing.tco.mailwoman.stack": {
-		"message": "Mailwoman (مُستضاف ذاتيًا)"
-	},
-	"pricing.tco.mailwoman.compute": {
-		"message": "~6–24 دولارًا/شهريًا (خادم VM بذاكرة 1–2 جيجابايت RAM)"
-	},
-	"pricing.tco.mailwoman.note": {
-		"message": "SQLite للقراءة فقط + محلل عصبي بحجم 22 ميجابايت؛ إعداد خلال ~5 دقائق ودون إدارة قواعد بيانات."
-	},
-	"pricing.tco.nominatim.stack": {
-		"message": "Nominatim / Pelias (مُستضاف ذاتيًا)"
-	},
-	"pricing.tco.nominatim.license": {
-		"message": "0 دولار (مفتوح المصدر)"
-	},
-	"pricing.tco.nominatim.compute": {
-		"message": "~500–1,000+ دولار/شهريًا (75–128 جيجابايت RAM)"
-	},
-	"pricing.tco.nominatim.note": {
-		"message": "قرص NVMe SSD بسعة 1 تيرابايت فأكثر، واستيراد لبيانات الكوكب يستغرق أيامًا، وإدارة مستمرة لـ PostgreSQL أو Elasticsearch."
-	},
-	"pricing.tco.hosted.stack": {
-		"message": "واجهات API مُستضافة (مليون استعلام مُخزَّن)"
-	},
-	"pricing.tco.hosted.note": {
-		"message": "Amazon Stored أو Mapbox Permanent أو Google Address Validation؛ تغادر بيانات PII شبكتك الخاصة VPC."
 	},
 	"pricing.faq.eval.q": {
 		"message": "هل يمكن لفريقنا تقييم Mailwoman داخليًا دون تفعيل التزامات AGPL؟"
@@ -296,17 +257,8 @@
 	"pricing.meta.title": {
 		"message": "الأسعار"
 	},
-	"pricing.meta.description": {
-		"message": "مجاني بموجب AGPL، أو {price} شهريًا للترخيص التجاري. لا رسوم لكل عنوان مهما كان الحجم."
-	},
 	"pricing.meta.keywords": {
 		"message": "التسعير, الأسعار, التكلفة, مجاني, رخصة تجارية, المؤسسات, SLA, pricing"
-	},
-	"pricing.hero.title": {
-		"message": "ترخيص بسعر ثابت. صفر رسوم لكل عنوان."
-	},
-	"pricing.hero.lead": {
-		"message": "استضف Mailwoman ذاتيًا بموجب AGPL أو بترخيص تجاري ثابت قدره {price}/شهريًا. نفّذ عشرة آلاف أو عشرة ملايين استعلام على بنيتك التحتية دون تصاعد فواتير API."
 	},
 	"pricing.hero.compareBill": {
 		"message": "قارن فاتورة API الخاصة بك ↓"
@@ -314,53 +266,8 @@
 	"pricing.hero.compareGeocoders": {
 		"message": "قارن المُرمِّزات الجغرافية ←"
 	},
-	"pricing.tier.oss.name": {
-		"message": "مفتوح المصدر"
-	},
-	"pricing.tier.oss.price": {
-		"message": "مجاني"
-	},
-	"pricing.tier.oss.audience": {
-		"message": "لأي جهة تستخدم Mailwoman بموجب AGPL."
-	},
-	"pricing.tier.oss.p1": {
-		"message": "المحلل والمُرمِّز الجغرافي والخوادم والنموذج الأساسي"
-	},
-	"pricing.tier.oss.p2": {
-		"message": "مفتاح تقييم مجاني لمدة 30 يومًا لجميع مجموعات البيانات المرخّصة"
-	},
-	"pricing.tier.oss.p3": {
-		"message": "تنزيل البيانات المرخّصة باستخدام مفتاح مؤهل"
-	},
-	"pricing.tier.oss.p4": {
-		"message": "تنطبق التزامات الإسناد وإتاحة الشيفرة المصدرية بموجب AGPL"
-	},
 	"pricing.tier.oss.cta": {
 		"message": "ثبّت Mailwoman"
-	},
-	"pricing.tier.comm.name": {
-		"message": "تجاري"
-	},
-	"pricing.tier.comm.basis": {
-		"message": "لكل شركة شهريًا، أو {yearly} سنويًا ({yearlyPerMonth}/شهريًا)"
-	},
-	"pricing.tier.comm.audience": {
-		"message": "للشركات التي تضم أقل من 250 موظفًا وإيرادات سنوية أقل من 10 ملايين دولار."
-	},
-	"pricing.tier.comm.p1": {
-		"message": "المنتجات المملوكة والخدمات المُستضافة"
-	},
-	"pricing.tier.comm.p2": {
-		"message": "جميع المطورين والبيئات داخل الشركة المرخَّص لها"
-	},
-	"pricing.tier.comm.p3": {
-		"message": "جميع طبقات البلدان ومستويات الأطلس ومسار التقييم لمدة 30 يومًا"
-	},
-	"pricing.tier.comm.p4": {
-		"message": "الاستدلال باستخدام النماذج المدرَّبة مسبقًا والمنشورة"
-	},
-	"pricing.tier.comm.cta": {
-		"message": "اشترِ ترخيصًا"
 	},
 	"pricing.tier.ent.name": {
 		"message": "المؤسسات"
@@ -370,9 +277,6 @@
 	},
 	"pricing.tier.ent.basis": {
 		"message": "اتفاقية سنوية"
-	},
-	"pricing.tier.ent.audience": {
-		"message": "للشركات الأكبر حجمًا أو عمليات النشر التي تحتاج إلى شروط تفاوضية."
 	},
 	"pricing.tier.ent.p1": {
 		"message": "إعادة توزيع OEM وفق اتفاقية"
@@ -389,17 +293,11 @@
 	"pricing.calculator.heading": {
 		"message": "مقارنة تكلفة API الشهرية"
 	},
-	"pricing.calculator.lead": {
-		"message": "اختر حجم الاستعلامات الشهري لمقارنة الأسعار المُعلَنة لواجهات الترميز الجغرافي المُستضافة مع الترخيص التجاري الثابت لـ Mailwoman بقيمة {price}/شهريًا. الاستضافة منفصلة (عادةً حاوية أو خادم VM بتكلفة 6–24 دولارًا شهريًا)."
-	},
 	"pricing.calculator.allComparisons": {
 		"message": "اطّلع على جميع مقارنات المُرمِّزات الجغرافية ({count}) ←"
 	},
 	"pricing.tco.heading": {
 		"message": "التكلفة الإجمالية للملكية: الترخيص + البنية التحتية"
-	},
-	"pricing.tco.lead": {
-		"message": "حتى المُرمِّزات الجغرافية «المجانية» المُستضافة ذاتيًا تفرض فاتورة سحابية شهرية باهظة. قارن تكلفة ترخيص الكوكب كاملًا مع موارد الحوسبة المعتادة جنبًا إلى جنب:"
 	},
 	"pricing.tco.licenseLabel": {
 		"message": "الترخيص: {value}"
@@ -409,9 +307,6 @@
 	},
 	"pricing.checkout.heading": {
 		"message": "شراء ترخيص تجاري"
-	},
-	"pricing.checkout.lead": {
-		"message": "دفع ذاتي للشركات المؤهلة (أقل من 250 موظفًا وإيرادات سنوية أقل من 10 ملايين دولار). تسليم فوري للمفتاح دون انتظار فريق المبيعات."
 	},
 	"pricing.features.heading": {
 		"message": "ميزات الخطط"
@@ -451,9 +346,6 @@
 	},
 	"pricing.terms.declareLink": {
 		"message": "التصريح باستخدام مؤهل"
-	},
-	"pricing.terms.p2": {
-		"message": "يبقى سعر الاشتراك ثابتًا ما دام نشطًا. وتحدّد {commercialAgreementLink} أهلية الشراء الذاتي بالشركات التي تضم أقل من 250 موظفًا وإيرادات سنوية أقل من 10 ملايين دولار، وتستبعد إعادة البيع المستقلة والترخيص من الباطن والتدريب التجاري. يتطلب التدريب {trainingAgreementLink}."
 	},
 	"pricing.terms.commercialAgreementLink": {
 		"message": "الاتفاقية التجارية"
@@ -560,9 +452,6 @@
 	"featureCta.scheduleCall": {
 		"message": "احجز مكالمة"
 	},
-	"featureCta.buyLicense": {
-		"message": "اشترِ ترخيصًا تجاريًا — {price}/شهريًا"
-	},
 	"featureCta.startFree": {
 		"message": "ابدأ مجانًا بموجب AGPL"
 	},
@@ -575,20 +464,11 @@
 	"heroSearch.placesCaption": {
 		"message": "الأماكن"
 	},
-	"buyLicense.monthly.name": {
-		"message": "شهري"
-	},
 	"buyLicense.monthly.basis": {
 		"message": "شهريًا، لكل كيان قانوني"
 	},
 	"buyLicense.monthly.renewal": {
 		"message": "يتجدد كل شهر؛ يغطي المفتاح الفترة المدفوعة مضافًا إليها 14 يومًا."
-	},
-	"buyLicense.monthly.cta": {
-		"message": "شراء الاشتراك الشهري ←"
-	},
-	"buyLicense.yearly.name": {
-		"message": "سنوي"
 	},
 	"buyLicense.yearly.basis": {
 		"message": "سنويًا، لكل كيان قانوني"
@@ -598,12 +478,6 @@
 	},
 	"buyLicense.yearly.renewal": {
 		"message": "يتجدد كل عام؛ مفتاح واحد للعام كاملًا مضافًا إليه 14 يومًا."
-	},
-	"buyLicense.yearly.cta": {
-		"message": "شراء الاشتراك السنوي ←"
-	},
-	"buyLicense.fine": {
-		"message": "متاح للشركات التي تضم أقل من 250 موظفًا وإيرادات سنوية أقل من 10 ملايين دولار. يطلب نموذج الدفع الاسم القانوني للمرخَّص له وموافقتك على {agreementLink}. بعد إتمام الدفع تنتقل إلى صفحة تعرض مفتاحك وسرّ التجديد، ويصلك المفتاح نفسه عبر البريد الإلكتروني."
 	},
 	"buyLicense.agreementLink": {
 		"message": "الاتفاقية التجارية"
@@ -821,9 +695,6 @@
 	"pricingCalc.mailwomanBadge": {
 		"message": "تخزين دائم · PII محلية · محلل عصبي"
 	},
-	"pricingCalc.mailwomanProduct": {
-		"message": "ترخيص تجاري، استعلامات غير محدودة (< 250 موظفًا و< 10 ملايين دولار إيرادات؛ لا يشمل الاستضافة والبيانات)"
-	},
 	"pricingCalc.summary.vsProvider": {
 		"message": "عند {lookups} استعلام/شهريًا مقارنةً بـ {provider}"
 	},
@@ -833,14 +704,8 @@
 	"pricingCalc.summary.quoteRequired": {
 		"message": "عند {lookups} استعلام/شهريًا، يتطلب {provider} عرض سعر مخصّصًا من المبيعات"
 	},
-	"pricingCalc.summary.staysFlat": {
-		"message": "يبقى Mailwoman بسعر {price}/شهريًا"
-	},
 	"pricingCalc.summary.listsAt": {
 		"message": "عند {lookups} استعلام/شهريًا، يُسعَّر {provider} بـ {cost}/شهريًا (مع {badge})"
-	},
-	"pricingCalc.summary.freeOrFlat": {
-		"message": "Mailwoman مجاني (AGPL) أو {price}/شهريًا · تخزين دائم وتشغيل محلي في VPC/المتصفح"
 	},
 	"scheduleCall.buttonLabel": {
 		"message": "احجز مكالمة"

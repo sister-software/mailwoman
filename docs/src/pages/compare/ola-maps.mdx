@@ -26,7 +26,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 			label: "At 1M geocodes/month",
 			competitorLabel: "Ola Maps (INR)",
 			competitorValue: "₹89,100 (~$1,044)",
-			mailwomanValue: "$250/mo",
+			mailwomanValue: "From $25/mo",
 		},
 		{
 			label: "ML / AI & analytics use",
@@ -65,7 +65,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 		"You do not feed geocoded outputs into downstream ML models, predictive analytics, or third-party workflows restricted by Ola Maps' Terms.",
 	]}
 	mailwomanPoints={[
-		"Your monthly volume passes ~315K Geocoding calls (or ~163K Address Validation calls), where Ola Maps' metered INR bills exceed Mailwoman's flat $250/month commercial license.",
+		"Your monthly volume passes Ola Maps' 100K free tier and metered INR bills exceed Mailwoman's flat Pro ($25/month) or Business ($450/month) commercial license.",
 		"You use geocoded coordinates in fraud detection, demand forecasting, NLP, or analytics models—uses prohibited by Section 6(a)(XV) of Ola Maps' 2026 Terms.",
 		"You need global coverage beyond India (215+ regions), offline browser WebAssembly parsing, or batch throughput above 2,000 requests/minute.",
 		"Regulated customer addresses (fintech KYC, healthcare, insurance) must remain inside your VPC with zero external API calls.",
@@ -90,7 +90,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 						tone: "neutral",
 					},
 					mailwoman: {
-						value: "Free (AGPL) or $250/mo flat",
+						value: "Free (AGPL) or $25/mo Pro · $450/mo Business",
 						detail: "Unlimited local lookups at any volume across India and 215+ regions. Hosting is separate.",
 						tone: "positive",
 					},
@@ -104,7 +104,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 						tone: "caution",
 					},
 					mailwoman: {
-						value: "✓ Included at $250/mo flat",
+						value: "✓ Included from $25/mo",
 						detail:
 							"Local structural parsing, postcode checks, DIGIPIN decoding, and non-address junk abstention carry zero per-request fees.",
 						tone: "positive",
@@ -198,7 +198,7 @@ Compare Ola Maps' published INR rate card (converted at ₹85/$1: 100,000 free c
 	]}
 	competitorOutcome="₹89,100/mo Geocode · ML/AI use barred"
 	competitorMeta="Bills ₹0.099/request past 100K (₹0.339/request for Address Validation), caps throughput at 1,000–2,000 req/min, and prohibits using outputs in ML or predictive-analytics pipelines under Section 6(a)(XV)."
-	mailwomanOutcome="Parsed & geocoded locally · $250/mo flat"
+	mailwomanOutcome="Parsed & geocoded locally · from $25/mo"
 	mailwomanMeta="Parses sub-locality, street, city, and PIN offline in Node.js or browser WebAssembly, resolves open or BYOD layers with no per-call metering, and allows permanent warehouse and analytics use."
 />
 
@@ -212,7 +212,7 @@ Compare Ola Maps' published INR rate card (converted at ₹85/$1: 100,000 free c
 		},
 		{
 			title: "Predictable flat cost past 315K monthly lookups",
-			body: "Ola Maps' 100K monthly free tier is generous for prototypes, yet 1M monthly Geocoding calls reach ₹89,100 (~$1,044/month) and 1M Address Validation calls reach ₹305,100 (~$3,591/month). Mailwoman stays $250/month flat ($2,400/year) at 1M or 10M requests.",
+			body: "Ola Maps' 100K monthly free tier is generous for prototypes, yet 1M monthly Geocoding calls reach ₹89,100 (~$1,044/month) and 1M Address Validation calls reach ₹305,100 (~$3,591/month). Mailwoman stays $25/month ($240/year) on Pro or $450/month ($4,500/year) on Business at 1M or 10M requests.",
 		},
 		{
 			title: "Expand beyond India without maintaining two address engines",

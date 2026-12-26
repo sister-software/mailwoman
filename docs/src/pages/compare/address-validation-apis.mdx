@@ -2,7 +2,7 @@
 hide_table_of_contents: true
 wrapperClassName: mw-comparison-overview
 title: Address Validation API alternative — Mailwoman
-description: Compare Mailwoman with Smarty, Loqate, Melissa, Lob, Precisely, and APAC validators on parsing, rooftop geocoding ($10–$41+/1K vs $250/mo), and CASS limits.
+description: Compare Mailwoman with Smarty, Loqate, Melissa, Lob, Precisely, and APAC validators on parsing, rooftop geocoding ($10–$41+/1K vs $25/mo Pro or $450/mo Business), and CASS limits.
 ---
 
 import {
@@ -26,7 +26,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 			label: "At 1M records/month",
 			competitorLabel: "Loqate / Lob",
 			competitorValue: "$10K–$41K/mo",
-			mailwomanValue: "$250/mo",
+			mailwomanValue: "From $25/mo",
 		},
 		{
 			label: "USPS CASS / DPV",
@@ -138,7 +138,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 						tone: "caution",
 					},
 					mailwoman: {
-						value: "Free (AGPL) or $250/mo flat",
+						value: "Free (AGPL) or $25/mo Pro · $450/mo Business",
 						detail: "Same flat rate whether you clean 50,000 or 50,000,000 records per month.",
 						tone: "positive",
 					},
@@ -225,7 +225,7 @@ Compare published list rates for Smarty US Address Verification, Postcoder UK PA
 	reasons={[
 		{
 			title: "Stop paying postal-certification prices for parsing and geocoding",
-			body: "Many teams buy Loqate, Smarty, or Lob when all they actually need is single-line form parsing, postcode syntax validation, CRM deduplication, and rooftop coordinates. Mailwoman handles all four locally under flat licensing ($250/month for qualifying teams, or Enterprise agreements above).",
+			body: "Many teams buy Loqate, Smarty, or Lob when all they actually need is single-line form parsing, postcode syntax validation, CRM deduplication, and rooftop coordinates. Mailwoman handles all four locally under flat licensing ($25/month Pro under 50 FTE and $5M revenue, $450/month Business for any size, or Enterprise for OEM/mwt1).",
 		},
 		{
 			title: "Use Mailwoman as a local pre-filter before CASS/DPV",

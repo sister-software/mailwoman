@@ -38,12 +38,6 @@
 	"home.benefits.storeForever.body": {
 		"message": "將比對後的座標永久保存於 Postgres、Snowflake 或 BigQuery 中，不受 Google 30 天快取期限限制，也免付 Amazon Location 高達 8 倍的儲存附加費。"
 	},
-	"home.benefits.flatPrice.title": {
-		"message": "不限查詢量，固定月費 {price}"
-	},
-	"home.benefits.flatPrice.body": {
-		"message": "無論 10 萬或 1 億筆地址，均不收單次查詢或按鍵計費。全球部署僅需每月 $6–$24 的容器即可運作，亦可依 AGPL 免費使用。"
-	},
 	"home.benefits.zeroPII.title": {
 		"message": "零 PII 流出您的網路"
 	},
@@ -131,12 +125,6 @@
 	"home.features.exploreAll": {
 		"message": "探索所有地址功能 →"
 	},
-	"home.pricingTeaser.title": {
-		"message": "依 AGPL 免費使用。商業授權為每月 {price}。"
-	},
-	"home.pricingTeaser.body": {
-		"message": "符合資格的企業免收席次費或單筆地址費。全球資料自架通常僅需每月 $6–$24 的容器；授權資料集亦提供免費 30 天評估金鑰。"
-	},
 	"home.pricingTeaser.cta": {
 		"message": "檢視定價"
 	},
@@ -202,33 +190,6 @@
 	},
 	"pricing.guides.customModels.summary": {
 		"message": "針對特定區域或產業地址格式訓練私有模型，並附帶簽章來源證明。"
-	},
-	"pricing.tco.mailwoman.stack": {
-		"message": "Mailwoman（自架）"
-	},
-	"pricing.tco.mailwoman.compute": {
-		"message": "約 $6–$24/月（1–2 GB RAM 虛擬機）"
-	},
-	"pricing.tco.mailwoman.note": {
-		"message": "唯讀 SQLite 搭配 22 MB 神經網路解析器；約 5 分鐘完成設定，零資料庫維運負擔。"
-	},
-	"pricing.tco.nominatim.stack": {
-		"message": "Nominatim / Pelias（自架）"
-	},
-	"pricing.tco.nominatim.license": {
-		"message": "$0（開源）"
-	},
-	"pricing.tco.nominatim.compute": {
-		"message": "約 $500–$1,000+/月（75–128 GB RAM）"
-	},
-	"pricing.tco.nominatim.note": {
-		"message": "需要 1 TB+ NVMe SSD、數日的全球資料匯入作業，以及持續的 PostgreSQL 或 Elasticsearch 維運。"
-	},
-	"pricing.tco.hosted.stack": {
-		"message": "託管 API（100 萬筆永久儲存查詢）"
-	},
-	"pricing.tco.hosted.note": {
-		"message": "Amazon Stored、Mapbox Permanent 或 Google Address Validation；PII 會離開您的 VPC。"
 	},
 	"pricing.faq.eval.q": {
 		"message": "我們的團隊可以在內部評估 Mailwoman 而不觸發 AGPL 條款嗎？"
@@ -296,17 +257,8 @@
 	"pricing.meta.title": {
 		"message": "定價"
 	},
-	"pricing.meta.description": {
-		"message": "依 AGPL 免費使用，或以每月 {price} 取得商業授權。不限查詢量，零單筆地址費用。"
-	},
 	"pricing.meta.keywords": {
 		"message": "定價, 價格, 費用, 免費, 商業授權, 企業版, SLA, pricing"
-	},
-	"pricing.hero.title": {
-		"message": "固定授權費，零單筆地址計費。"
-	},
-	"pricing.hero.lead": {
-		"message": "依 AGPL 或每月固定 {price} 商業授權自架 Mailwoman。無論在自有基礎設施上執行一萬次或一千萬次查詢，都不必擔心 API 費用暴增。"
 	},
 	"pricing.hero.compareBill": {
 		"message": "比較您的 API 帳單 ↓"
@@ -314,53 +266,8 @@
 	"pricing.hero.compareGeocoders": {
 		"message": "比較地理編碼器 →"
 	},
-	"pricing.tier.oss.name": {
-		"message": "開源版"
-	},
-	"pricing.tier.oss.price": {
-		"message": "免費"
-	},
-	"pricing.tier.oss.audience": {
-		"message": "適用於所有依 AGPL 使用 Mailwoman 的使用者。"
-	},
-	"pricing.tier.oss.p1": {
-		"message": "解析器、地理編碼器、伺服器與基礎模型"
-	},
-	"pricing.tier.oss.p2": {
-		"message": "適用所有授權資料集的免費 30 天評估金鑰"
-	},
-	"pricing.tier.oss.p3": {
-		"message": "憑符合資格的金鑰下載授權資料"
-	},
-	"pricing.tier.oss.p4": {
-		"message": "適用 AGPL 署名與原始碼揭露義務"
-	},
 	"pricing.tier.oss.cta": {
 		"message": "安裝 Mailwoman"
-	},
-	"pricing.tier.comm.name": {
-		"message": "商業版"
-	},
-	"pricing.tier.comm.basis": {
-		"message": "每家公司每月計費，或年繳 {yearly}（折合每月 {yearlyPerMonth}）"
-	},
-	"pricing.tier.comm.audience": {
-		"message": "適用於員工人數未滿 250 人且年營收低於 1,000 萬美元的企業。"
-	},
-	"pricing.tier.comm.p1": {
-		"message": "可用於專有產品與託管服務"
-	},
-	"pricing.tier.comm.p2": {
-		"message": "涵蓋受授權公司內所有開發者與執行環境"
-	},
-	"pricing.tier.comm.p3": {
-		"message": "涵蓋所有國家圖層、圖資層級與 30 天評估管道"
-	},
-	"pricing.tier.comm.p4": {
-		"message": "使用已發行的預訓練模型進行推論"
-	},
-	"pricing.tier.comm.cta": {
-		"message": "購買授權"
 	},
 	"pricing.tier.ent.name": {
 		"message": "企業版"
@@ -370,9 +277,6 @@
 	},
 	"pricing.tier.ent.basis": {
 		"message": "年度合約"
-	},
-	"pricing.tier.ent.audience": {
-		"message": "適用於大型企業或需要議約條款的部署場景。"
 	},
 	"pricing.tier.ent.p1": {
 		"message": "依合約約定提供 OEM 再散布權"
@@ -389,17 +293,11 @@
 	"pricing.calculator.heading": {
 		"message": "每月 API 成本比較"
 	},
-	"pricing.calculator.lead": {
-		"message": "選擇每月查詢量，將各託管地理編碼服務的公開牌價與 Mailwoman 每月固定 {price} 的商業授權進行比較。主機託管費用另計（通常為每月 $6–$24 的容器或虛擬機）。"
-	},
 	"pricing.calculator.allComparisons": {
 		"message": "閱讀全部 {count} 篇地理編碼器比較 →"
 	},
 	"pricing.tco.heading": {
 		"message": "總持有成本：授權＋基礎設施"
-	},
-	"pricing.tco.lead": {
-		"message": "「免費」的自架地理編碼器往往伴隨高昂的每月雲端帳單。以下並排比較全球授權費與典型虛擬機運算成本："
 	},
 	"pricing.tco.licenseLabel": {
 		"message": "授權：{value}"
@@ -409,9 +307,6 @@
 	},
 	"pricing.checkout.heading": {
 		"message": "購買商業授權"
-	},
-	"pricing.checkout.lead": {
-		"message": "符合資格之企業（員工人數未滿 250 人且年營收低於 1,000 萬美元）可直接自助結帳。即時發放金鑰，無須等待業務聯繫。"
 	},
 	"pricing.features.heading": {
 		"message": "方案功能比較"
@@ -451,9 +346,6 @@
 	},
 	"pricing.terms.declareLink": {
 		"message": "申報符合資格的用途"
-	},
-	"pricing.terms.p2": {
-		"message": "訂閱費率於有效期間內維持不變。{commercialAgreementLink}規定自助購買資格上限為員工人數未滿 250 人且年營收低於 1,000 萬美元，且不包含獨立轉售、再授權與商業訓練。模型訓練需另簽{trainingAgreementLink}。"
 	},
 	"pricing.terms.commercialAgreementLink": {
 		"message": "商業授權合約"
@@ -560,9 +452,6 @@
 	"featureCta.scheduleCall": {
 		"message": "預約諮詢通話"
 	},
-	"featureCta.buyLicense": {
-		"message": "購買商業授權 — {price}/月"
-	},
 	"featureCta.startFree": {
 		"message": "依 AGPL 免費開始使用"
 	},
@@ -575,20 +464,11 @@
 	"heroSearch.placesCaption": {
 		"message": "地點"
 	},
-	"buyLicense.monthly.name": {
-		"message": "月繳方案"
-	},
 	"buyLicense.monthly.basis": {
 		"message": "每月計費，按法人實體計算"
 	},
 	"buyLicense.monthly.renewal": {
 		"message": "每月自動續約；金鑰效期為已付費週期加上 14 天。"
-	},
-	"buyLicense.monthly.cta": {
-		"message": "購買月繳方案 →"
-	},
-	"buyLicense.yearly.name": {
-		"message": "年繳方案"
 	},
 	"buyLicense.yearly.basis": {
 		"message": "每年計費，按法人實體計算"
@@ -598,12 +478,6 @@
 	},
 	"buyLicense.yearly.renewal": {
 		"message": "每年自動續約；單一金鑰涵蓋全年度加上 14 天。"
-	},
-	"buyLicense.yearly.cta": {
-		"message": "購買年繳方案 →"
-	},
-	"buyLicense.fine": {
-		"message": "適用於員工人數未滿 250 人且年營收低於 1,000 萬美元的企業。結帳時須填寫受授權方的法定名稱並同意{agreementLink}。付款完成後，系統將導向顯示您的金鑰與更新密鑰的頁面，同時也會將相同金鑰寄送至您的電子郵件信箱。"
 	},
 	"buyLicense.agreementLink": {
 		"message": "商業授權合約"
@@ -821,9 +695,6 @@
 	"pricingCalc.mailwomanBadge": {
 		"message": "永久儲存 · 本機 PII · 神經網路解析器"
 	},
-	"pricingCalc.mailwomanProduct": {
-		"message": "商業授權，不限查詢次數（員工人數 < 250 且年營收 < $10M；不含託管與資料費）"
-	},
 	"pricingCalc.summary.vsProvider": {
 		"message": "每月 {lookups} 次查詢對比 {provider}"
 	},
@@ -833,14 +704,8 @@
 	"pricingCalc.summary.quoteRequired": {
 		"message": "每月達 {lookups} 次查詢時，{provider} 需另洽客製化業務報價"
 	},
-	"pricingCalc.summary.staysFlat": {
-		"message": "Mailwoman 維持固定 {price}/月"
-	},
 	"pricingCalc.summary.listsAt": {
 		"message": "每月 {lookups} 次查詢時，{provider} 牌價為 {cost}/月（{badge}）"
-	},
-	"pricingCalc.summary.freeOrFlat": {
-		"message": "Mailwoman 可依 AGPL 免費使用或每月 {price} · 支援永久儲存與本機 VPC／瀏覽器執行"
 	},
 	"scheduleCall.buttonLabel": {
 		"message": "預約諮詢通話"

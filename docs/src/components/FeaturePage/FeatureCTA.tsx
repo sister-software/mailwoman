@@ -3,7 +3,7 @@
 
 import Link from "@docusaurus/Link"
 import Translate, { translate } from "@docusaurus/Translate"
-import { PRICE_MONTHLY } from "@mailwoman/license/product/plans"
+import { PRICE_PRO_MONTHLY } from "@mailwoman/license/product/plans"
 import type { ReactNode } from "react"
 
 import { ScheduleCallButton } from "../ScheduleCall/ScheduleCallButton.tsx"
@@ -32,16 +32,16 @@ export function FeatureCTA({ heading, lead, primaryAction = "buy", links }: Feat
 					<>
 						<ScheduleCallButton className="button button--primary" label={scheduleLabel} />
 						<Link className="button button--secondary" to="/pricing#purchase-a-license">
-							<Translate id="featureCta.buyLicense" values={{ price: PRICE_MONTHLY }}>
-								{"Buy commercial license — {price}/mo"}
+							<Translate id="featureCta.v2.buyLicense" values={{ price: PRICE_PRO_MONTHLY }}>
+								{"Buy commercial license — from {price}/mo"}
 							</Translate>
 						</Link>
 					</>
 				) : (
 					<>
 						<Link className="button button--primary" to="/pricing#purchase-a-license">
-							<Translate id="featureCta.buyLicense" values={{ price: PRICE_MONTHLY }}>
-								{"Buy commercial license — {price}/mo"}
+							<Translate id="featureCta.v2.buyLicense" values={{ price: PRICE_PRO_MONTHLY }}>
+								{"Buy commercial license — from {price}/mo"}
 							</Translate>
 						</Link>
 						<ScheduleCallButton className="button button--secondary" label={scheduleLabel} />

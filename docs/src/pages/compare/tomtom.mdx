@@ -38,7 +38,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 			label: "At 1M lookups/month",
 			competitorLabel: "TomTom",
 			competitorValue: "~$1,058/mo",
-			mailwomanValue: "$250/mo",
+			mailwomanValue: "From $25/mo",
 		},
 		{
 			label: "Standalone parser",
@@ -90,8 +90,9 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 						tone: "caution",
 					},
 					mailwoman: {
-						value: "Free (AGPL) or $250/mo flat",
-						detail: "$2,400/year annual commercial license with zero per-request charges.",
+						value: "Free (AGPL) or $25/mo Pro · $450/mo Business",
+						detail:
+							"$240/year (Pro) or $4,500/year (Business) annual commercial license with zero per-request charges.",
 						tone: "positive",
 					},
 				},
@@ -223,7 +224,7 @@ Compare TomTom's forward geocoding list rate against Mailwoman's flat commercial
 		},
 		{
 			title: "Drop two-step Autocomplete + Search billing",
-			body: "TomTom's Autocomplete builds a follow-up Search call, multiplying billable requests on every user session. Mailwoman's unified local autocomplete and geocoder run under one flat $250/month license.",
+			body: "TomTom's Autocomplete builds a follow-up Search call, multiplying billable requests on every user session. Mailwoman's unified local autocomplete and geocoder run under one flat Pro ($25/month) or Business ($450/month) license.",
 		},
 		{
 			title: "Run large batches without QPS bottlenecks",

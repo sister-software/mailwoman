@@ -41,16 +41,6 @@ export const BILLING_PORTAL_URL_PRO = SHOP_IDS.live.portalURLs?.pro ?? SHOP_IDS.
 export const BILLING_PORTAL_URL_BUSINESS = SHOP_IDS.live.portalURLs?.business ?? SHOP_IDS.live.portalURL
 
 /**
- * Legacy monthly Payment Link retained until Issue 3 migrates `<BuyLicense />`.
- */
-export const PAYMENT_LINK_MONTHLY = SHOP_IDS.live.paymentLinks["commercial-monthly-v1"] ?? ""
-
-/**
- * Legacy yearly Payment Link retained until Issue 3 migrates `<BuyLicense />`.
- */
-export const PAYMENT_LINK_YEARLY = SHOP_IDS.live.paymentLinks["commercial-yearly-v1"] ?? ""
-
-/**
  * The default Customer Portal login page.
  */
 export const BILLING_PORTAL_URL = SHOP_IDS.live.portalURL

@@ -26,7 +26,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 			label: "At 1M lookups/month",
 			competitorLabel: "Google Maps",
 			competitorValue: "$3,550/mo",
-			mailwomanValue: "$250/mo",
+			mailwomanValue: "From $25/mo",
 		},
 		{
 			label: "Coordinate storage",
@@ -67,7 +67,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	]}
 	mailwomanPoints={[
 		"You need to store geocoded coordinates permanently in your own database without 30-day expiry rules.",
-		"Your lookup volume makes $3–$5 per 1,000 calls expensive compared to a flat $250/month commercial license (or free AGPL).",
+		"Your lookup volume makes $3–$5 per 1,000 calls expensive compared to a flat Pro ($25/month) or Business ($450/month) commercial license (or free AGPL).",
 		"Customer addresses cannot leave your VPC or browser session due to privacy or compliance rules.",
 		"You render on MapLibre, Protomaps, Leaflet, or run headless batch jobs without Google Maps.",
 		"You want standalone local address parsing, form validation, and auditable source provenance.",
@@ -91,8 +91,9 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 						tone: "caution",
 					},
 					mailwoman: {
-						value: "Free (AGPL) or $250/mo flat",
-						detail: "$2,400/year ($200/month) billed annually at any volume. Hosting is separate.",
+						value: "Free (AGPL) or $25/mo Pro · $450/mo Business",
+						detail:
+							"Pro ($240/year, $20/month) or Business ($4,500/year, $375/month) at any volume. Hosting is separate.",
 						tone: "positive",
 					},
 				},
@@ -105,7 +106,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 						tone: "caution",
 					},
 					mailwoman: {
-						value: "$250/month license",
+						value: "$25/mo Pro · $450/mo Business",
 						detail: "Same flat rate at 100K, 1M, or 10M lookups.",
 						tone: "positive",
 					},
@@ -253,7 +254,7 @@ Pick your monthly lookup volume to see how Google Maps Platform's published Geoc
 		},
 		{
 			title: "Predictable flat economics across geocoding and validation",
-			body: "At Google's published list rates, 1M monthly Geocoding Essentials calls cost $3,550/month and 1M Address Validation Pro calls cost $12,155/month before Places Autocomplete sessions. Mailwoman's commercial license stays $250/month ($200/month billed annually) at any volume, and pairs cleanly with MapLibre for maps and OSRM or Valhalla for routing.",
+			body: "At Google's published list rates, 1M monthly Geocoding Essentials calls cost $3,550/month and 1M Address Validation Pro calls cost $12,155/month before Places Autocomplete sessions. Mailwoman stays $25/month ($20/month billed annually) on Pro or $450/month ($375/month billed annually) on Business at any volume, and pairs with MapLibre for maps and OSRM or Valhalla for routing.",
 		},
 		{
 			title: "Parse and validate forms with zero network calls",

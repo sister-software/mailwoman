@@ -184,8 +184,6 @@ const PRO_MONTHLY_PLAN = shopPlan("pro-monthly-v1")
 const PRO_YEARLY_PLAN = shopPlan("pro-yearly-v1")
 const BUSINESS_MONTHLY_PLAN = shopPlan("business-monthly-v1")
 const BUSINESS_YEARLY_PLAN = shopPlan("business-yearly-v1")
-const LEGACY_MONTHLY_PLAN = shopPlan("commercial-monthly-v1")
-const LEGACY_YEARLY_PLAN = shopPlan("commercial-yearly-v1")
 
 /**
  * Pro monthly headline price, e.g. `$25`.
@@ -221,22 +219,4 @@ export const PRICE_BUSINESS_YEARLY = formatAmount(BUSINESS_YEARLY_PLAN.unitAmoun
 export const PRICE_BUSINESS_YEARLY_PER_MONTH = formatAmount(
 	Math.round(BUSINESS_YEARLY_PLAN.unitAmount / 12),
 	BUSINESS_YEARLY_PLAN.currency
-)
-
-/**
- * Legacy monthly headline price retained until Issue 3 migrates docs consumers atomically.
- */
-export const PRICE_MONTHLY = formatAmount(LEGACY_MONTHLY_PLAN.unitAmount, LEGACY_MONTHLY_PLAN.currency)
-
-/**
- * Legacy yearly headline price retained until Issue 3 migrates docs consumers atomically.
- */
-export const PRICE_YEARLY = formatAmount(LEGACY_YEARLY_PLAN.unitAmount, LEGACY_YEARLY_PLAN.currency)
-
-/**
- * Legacy yearly effective monthly rate retained until Issue 3 migrates docs consumers atomically.
- */
-export const PRICE_YEARLY_PER_MONTH = formatAmount(
-	Math.round(LEGACY_YEARLY_PLAN.unitAmount / 12),
-	LEGACY_YEARLY_PLAN.currency
 )

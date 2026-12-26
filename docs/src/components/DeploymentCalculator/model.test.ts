@@ -15,13 +15,19 @@ import {
 } from "./model.ts"
 
 describe("Deployment Cost Calculator pricing and break-even engine", () => {
-	test("reads commercial license cost from @mailwoman/license/product/plans", () => {
-		const expectedMonthly = shopPlan("commercial-monthly-v1").unitAmount / 100
-		const commercial = evaluateDeploymentCosts({ ...DEFAULT_DEPLOYMENT_INPUTS, license: "commercial" })
+	test("reads Pro and Business license costs from @mailwoman/license/product/plans", () => {
+		const expectedPro = shopPlan("pro-monthly-v1").unitAmount / 100
+		const expectedBusiness = shopPlan("business-monthly-v1").unitAmount / 100
+		const pro = evaluateDeploymentCosts({ ...DEFAULT_DEPLOYMENT_INPUTS, license: "pro" })
+		const business = evaluateDeploymentCosts({ ...DEFAULT_DEPLOYMENT_INPUTS, license: "business" })
 		const agpl = evaluateDeploymentCosts({ ...DEFAULT_DEPLOYMENT_INPUTS, license: "agpl" })
 
-		expect(commercial.commercialLicenseMonthly).toBe(expectedMonthly)
-		expect(commercial.recommended.monthlyTotal - agpl.recommended.monthlyTotal).toBeCloseTo(expectedMonthly, 2)
+		expect(pro.proLicenseMonthly).toBe(expectedPro)
+		expect(pro.businessLicenseMonthly).toBe(expectedBusiness)
+		expect(pro.selectedLicenseMonthly).toBe(expectedPro)
+		expect(pro.recommended.monthlyTotal - agpl.recommended.monthlyTotal).toBeCloseTo(expectedPro, 2)
+		expect(business.selectedLicenseMonthly).toBe(expectedBusiness)
+		expect(business.recommended.monthlyTotal - agpl.recommended.monthlyTotal).toBeCloseTo(expectedBusiness, 2)
 	})
 
 	test("prices AWS Core vs Stored, Mapbox Temporary vs Permanent, and surfaces Google 30-day storage ban", () => {
@@ -113,7 +119,7 @@ describe("Deployment Cost Calculator pricing and break-even engine", () => {
 			vpcLocalityRequired: true,
 			multiCloudAllowed: false,
 			availability: "multi_az_ha",
-			license: "commercial",
+			license: "business",
 			opsHoursPerMonth: 2,
 			opsHourlyRate: 150,
 		})
@@ -121,7 +127,7 @@ describe("Deployment Cost Calculator pricing and break-even engine", () => {
 		const awsBreakEven = findBreakEvenRequests("aws-location", loaded.recommended.monthlyTotal, true)
 
 		expect(awsBreakEven).not.toBeNull()
-		expect(awsBreakEven!).toBeGreaterThan(100_000)
-		expect(awsBreakEven!).toBeLessThan(200_000)
+		expect(awsBreakEven!).toBeGreaterThan(150_000)
+		expect(awsBreakEven!).toBeLessThan(300_000)
 	})
 })

@@ -27,7 +27,7 @@ import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPl
 
 ## Control checkout validation costs and keep shopper input local
 
-- **Predictable costs during traffic spikes:** Hosted autocomplete and checkout capture APIs charge $10–$41+ per 1,000 lookups (and $17/1K on Google Address Validation). A flash sale or bot spike turns straight into an unplanned API bill. Mailwoman serves static WebAssembly assets from your own CDN for a flat $250/month commercial license (or free AGPL).
+- **Predictable costs during traffic spikes:** Hosted autocomplete and checkout capture APIs charge $10–$41+ per 1,000 lookups (and $17/1K on Google Address Validation). A flash sale or bot spike turns straight into an unplanned API bill. Mailwoman serves static WebAssembly assets from your own CDN for a flat Pro ($25/month) or Business ($450/month) commercial license (or free AGPL).
 - **Catch missing units and PO boxes before payment clears:** Separate `house_number`, `street`, `unit`, and `postcode` on the client so you can prompt for a missing flat number or block courier-restricted `po_box` entries before the shipping label prints.
 - **Filter typos locally before paid CASS/DPV calls:** Mailwoman isn't a USPS CASS/DPV or Royal Mail PAF delivery-point service. When your carrier still requires final USPS DPV certification, run Mailwoman in the browser first to clean, structure, and filter junk—sending only valid, submitted orders to your paid validator.
 - **Keep draft shopper data off third-party networks:** Unsubmitted checkout keystrokes stay inside the shopper's browser tab, with no client-side API key exposed to scrapers.

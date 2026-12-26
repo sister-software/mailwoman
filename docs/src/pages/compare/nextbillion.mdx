@@ -25,7 +25,7 @@ import {
 			label: "Pricing model",
 			competitorLabel: "NextBillion.ai",
 			competitorValue: "Custom quote only",
-			mailwomanValue: "AGPL or $250/mo",
+			mailwomanValue: "AGPL or from $25/mo",
 		},
 		{
 			label: "Standard ToS caching",
@@ -63,7 +63,7 @@ import {
 		"You prefer a commercial vendor to operate a single-tenant private cloud or custom on-premises routing and mapping cluster on your behalf.",
 	]}
 	mailwomanPoints={[
-		"Your problem is address parsing, intake validation, deduplication, and geocoding—and you want published self-service pricing ($250/month or free AGPL) rather than enterprise sales quotes.",
+		"Your problem is address parsing, intake validation, deduplication, and geocoding—and you want published self-service pricing (Pro at $25/month, Business at $450/month, or free AGPL) rather than enterprise sales quotes.",
 		"You want self-hosted and air-gapped deployment out of the box (npm package, stateless container, Cloudflare Worker, or browser WASM in under 1 GB RAM) without upgrading to a Bespoke contract tier.",
 		"You need permanent storage of geocoded coordinates without a 30-day standard-terms cache cap or custom MSA riders.",
 		"You want to inspect open-source code, verify CycloneDX data provenance, and mount private delivery-point CSV tables via BYOD SQLite yourself.",
@@ -88,9 +88,9 @@ import {
 						tone: "caution",
 					},
 					mailwoman: {
-						value: "Free (AGPL) or $250/mo published",
+						value: "Free (AGPL) or $25/mo Pro · $450/mo Business",
 						detail:
-							"$2,400/year ($200/month) self-service commercial license for qualifying teams, plus Enterprise agreements above. Hosting is separate.",
+							"Pro at $240/year ($20/month) under 50 FTE and $5M revenue, or Business at $4,500/year ($375/month) for any organization size. Hosting is separate.",
 						tone: "positive",
 					},
 				},
@@ -105,7 +105,7 @@ import {
 					mailwoman: {
 						value: "✓ Default on every plan",
 						detail:
-							"Every user—including AGPL and $250/month commercial teams—runs locally in Node.js, Docker (`--network none`), or browser WebAssembly in under 1 GB RAM.",
+							"Every user—including AGPL, Pro ($25/month), and Business ($450/month) teams—runs locally in Node.js, Docker (`--network none`), or browser WebAssembly in under 1 GB RAM.",
 						tone: "positive",
 					},
 				},
@@ -206,7 +206,7 @@ import {
 	reasons={[
 		{
 			title: "Self-host on day one without a Bespoke enterprise contract",
-			body: "NextBillion.ai reserves Private Cloud and On-Premise deployments for its Bespoke tier. With Mailwoman, every team can `npm install mailwoman` or deploy a read-only SQLite container inside an air-gapped VPC in minutes under AGPL or a $250/month commercial license.",
+			body: "NextBillion.ai reserves Private Cloud and On-Premise deployments for its Bespoke tier. With Mailwoman, every team can `npm install mailwoman` or deploy a read-only SQLite container inside an air-gapped VPC in minutes under AGPL, Pro ($25/month), or Business ($450/month).",
 		},
 		{
 			title: "Separate address parsing from fleet route optimization",

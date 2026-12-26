@@ -38,12 +38,6 @@
 	"home.benefits.storeForever.body": {
 		"message": "Conservez définitivement les coordonnées résolues dans Postgres, Snowflake ou BigQuery sans l'expiration de cache de 30 jours de Google ni le surcoût de stockage ×8 d'Amazon Location."
 	},
-	"home.benefits.flatPrice.title": {
-		"message": "Tarif fixe {price}/mois quel que soit le volume"
-	},
-	"home.benefits.flatPrice.body": {
-		"message": "Aucun frais par requête ni par frappe clavier, pour 100 000 ou 100 millions d'adresses. L'hébergement planète entière tient sur un conteneur à 6–24 $/mois, ou gratuitement sous AGPL."
-	},
 	"home.benefits.zeroPII.title": {
 		"message": "Aucune donnée personnelle ne quitte votre réseau"
 	},
@@ -131,12 +125,6 @@
 	"home.features.exploreAll": {
 		"message": "Explorer toutes les fonctionnalités →"
 	},
-	"home.pricingTeaser.title": {
-		"message": "Gratuit sous AGPL. La licence commerciale coûte {price} par mois."
-	},
-	"home.pricingTeaser.body": {
-		"message": "Aucun frais par siège ni par adresse pour les entreprises éligibles. L'hébergement planète entière tourne généralement sur un conteneur à 6–24 $/mois ; les jeux de données sous licence sont accessibles avec une clé d'évaluation gratuite de 30 jours."
-	},
 	"home.pricingTeaser.cta": {
 		"message": "Voir les tarifs"
 	},
@@ -202,33 +190,6 @@
 	},
 	"pricing.guides.customModels.summary": {
 		"message": "Entraînez des modèles privés sur des formats d'adresses régionaux ou sectoriels avec provenance signée."
-	},
-	"pricing.tco.mailwoman.stack": {
-		"message": "Mailwoman (auto-hébergé)"
-	},
-	"pricing.tco.mailwoman.compute": {
-		"message": "~6–24 $/mois (VM 1–2 Go RAM)"
-	},
-	"pricing.tco.mailwoman.note": {
-		"message": "SQLite en lecture seule + analyseur neuronal de 22 Mo ; mise en place en ~5 min, zéro administration de base de données."
-	},
-	"pricing.tco.nominatim.stack": {
-		"message": "Nominatim / Pelias (auto-hébergé)"
-	},
-	"pricing.tco.nominatim.license": {
-		"message": "0 $ (open source)"
-	},
-	"pricing.tco.nominatim.compute": {
-		"message": "~500–1 000+ $/mois (75–128 Go RAM)"
-	},
-	"pricing.tco.nominatim.note": {
-		"message": "SSD NVMe 1 To+, imports planète sur plusieurs jours et exploitation continue PostgreSQL ou Elasticsearch."
-	},
-	"pricing.tco.hosted.stack": {
-		"message": "API hébergées (1 M de requêtes stockées)"
-	},
-	"pricing.tco.hosted.note": {
-		"message": "Amazon Stored, Mapbox Permanent ou Google Address Validation ; les données personnelles quittent votre VPC."
 	},
 	"pricing.faq.eval.q": {
 		"message": "Notre équipe peut-elle évaluer Mailwoman en interne sans déclencher l'AGPL ?"
@@ -296,17 +257,8 @@
 	"pricing.meta.title": {
 		"message": "Tarifs"
 	},
-	"pricing.meta.description": {
-		"message": "Gratuit sous AGPL, ou {price} par mois pour une licence commerciale. Aucun frais par adresse quel que soit le volume."
-	},
 	"pricing.meta.keywords": {
 		"message": "tarifs, prix, coût, gratuit, licence commerciale, entreprise, sla, support, pricing"
-	},
-	"pricing.hero.title": {
-		"message": "Licence forfaitaire. Zéro frais par adresse."
-	},
-	"pricing.hero.lead": {
-		"message": "Auto-hébergez Mailwoman sous AGPL ou avec une licence commerciale forfaitaire à {price}/mois. Exécutez dix mille ou dix millions de recherches sur votre propre infrastructure sans dérive de facturation API."
 	},
 	"pricing.hero.compareBill": {
 		"message": "Comparer votre facture API ↓"
@@ -314,53 +266,8 @@
 	"pricing.hero.compareGeocoders": {
 		"message": "Comparer les géocodeurs →"
 	},
-	"pricing.tier.oss.name": {
-		"message": "Open source"
-	},
-	"pricing.tier.oss.price": {
-		"message": "Gratuit"
-	},
-	"pricing.tier.oss.audience": {
-		"message": "Pour toute utilisation de Mailwoman sous licence AGPL."
-	},
-	"pricing.tier.oss.p1": {
-		"message": "Analyseur, géocodeur, serveurs et modèle de base"
-	},
-	"pricing.tier.oss.p2": {
-		"message": "Clé d'évaluation gratuite de 30 jours pour chaque jeu de données sous licence"
-	},
-	"pricing.tier.oss.p3": {
-		"message": "Téléchargement des données sous licence avec une clé éligible"
-	},
-	"pricing.tier.oss.p4": {
-		"message": "Les obligations d'attribution et de mise à disposition des sources AGPL s'appliquent"
-	},
 	"pricing.tier.oss.cta": {
 		"message": "Installer Mailwoman"
-	},
-	"pricing.tier.comm.name": {
-		"message": "Commerciale"
-	},
-	"pricing.tier.comm.basis": {
-		"message": "par entreprise et par mois, ou {yearly} par an ({yearlyPerMonth}/mois)"
-	},
-	"pricing.tier.comm.audience": {
-		"message": "Pour les entreprises de moins de 250 salariés et moins de 10 millions $ de chiffre d'affaires annuel."
-	},
-	"pricing.tier.comm.p1": {
-		"message": "Produits propriétaires et services hébergés"
-	},
-	"pricing.tier.comm.p2": {
-		"message": "Tous les développeurs et environnements de l'entreprise licenciée"
-	},
-	"pricing.tier.comm.p3": {
-		"message": "Toutes les couches pays, tous les niveaux d'atlas et l'évaluation de 30 jours"
-	},
-	"pricing.tier.comm.p4": {
-		"message": "Inférence avec les modèles pré-entraînés publiés"
-	},
-	"pricing.tier.comm.cta": {
-		"message": "Acheter une licence"
 	},
 	"pricing.tier.ent.name": {
 		"message": "Entreprise"
@@ -370,9 +277,6 @@
 	},
 	"pricing.tier.ent.basis": {
 		"message": "Contrat annuel"
-	},
-	"pricing.tier.ent.audience": {
-		"message": "Pour les grandes organisations ou les déploiements nécessitant des conditions négociées."
 	},
 	"pricing.tier.ent.p1": {
 		"message": "Redistribution OEM sur accord"
@@ -389,17 +293,11 @@
 	"pricing.calculator.heading": {
 		"message": "Comparaison des coûts API mensuels"
 	},
-	"pricing.calculator.lead": {
-		"message": "Sélectionnez un volume mensuel de recherches pour comparer les tarifs publics des API de géocodage hébergées à la licence commerciale forfaitaire Mailwoman à {price}/mois. L'hébergement est distinct (généralement un conteneur ou une VM à 6–24 $/mois)."
-	},
 	"pricing.calculator.allComparisons": {
 		"message": "Lire les {count} comparatifs de géocodeurs →"
 	},
 	"pricing.tco.heading": {
 		"message": "Coût total de possession : licence + infrastructure"
-	},
-	"pricing.tco.lead": {
-		"message": "Les géocodeurs auto-hébergés « gratuits » génèrent tout de même une facture cloud mensuelle élevée. Comparez côte à côte la licence et le calcul VM typique pour la planète entière :"
 	},
 	"pricing.tco.licenseLabel": {
 		"message": "Licence : {value}"
@@ -409,9 +307,6 @@
 	},
 	"pricing.checkout.heading": {
 		"message": "Acheter une licence commerciale"
-	},
-	"pricing.checkout.lead": {
-		"message": "Commande en libre-service pour les entreprises éligibles (moins de 250 salariés et moins de 10 millions $ de chiffre d'affaires annuel). Livraison immédiate de la clé sans attente commerciale."
 	},
 	"pricing.features.heading": {
 		"message": "Fonctionnalités des offres"
@@ -451,9 +346,6 @@
 	},
 	"pricing.terms.declareLink": {
 		"message": "déclarer un usage éligible"
-	},
-	"pricing.terms.p2": {
-		"message": "Le tarif de l'abonnement reste fixe tant qu'il est actif. Le {commercialAgreementLink} limite l'éligibilité en libre-service à moins de 250 salariés et moins de 10 millions $ de chiffre d'affaires annuel, et exclut la revente autonome, la sous-licence et l'entraînement commercial. L'entraînement nécessite un {trainingAgreementLink}."
 	},
 	"pricing.terms.commercialAgreementLink": {
 		"message": "contrat commercial"
@@ -956,26 +848,14 @@
 	"featureCta.scheduleCall": {
 		"message": "Planifier un appel"
 	},
-	"featureCta.buyLicense": {
-		"message": "Acheter une licence commerciale — {price}/mois"
-	},
 	"featureCta.startFree": {
 		"message": "Commencer gratuitement sous AGPL"
-	},
-	"buyLicense.monthly.name": {
-		"message": "Mensuelle"
 	},
 	"buyLicense.monthly.basis": {
 		"message": "par mois et par entité juridique"
 	},
 	"buyLicense.monthly.renewal": {
 		"message": "Renouvellement mensuel ; la clé couvre la période payée plus 14 jours."
-	},
-	"buyLicense.monthly.cta": {
-		"message": "Souscrire au mois →"
-	},
-	"buyLicense.yearly.name": {
-		"message": "Annuelle"
 	},
 	"buyLicense.yearly.basis": {
 		"message": "par an et par entité juridique"
@@ -985,12 +865,6 @@
 	},
 	"buyLicense.yearly.renewal": {
 		"message": "Renouvellement annuel ; une clé valable pour l'année plus 14 jours."
-	},
-	"buyLicense.yearly.cta": {
-		"message": "Souscrire à l'année →"
-	},
-	"buyLicense.fine": {
-		"message": "Réservé aux entreprises de moins de 250 salariés et moins de 10 millions $ de chiffre d'affaires annuel. Le paiement demande la raison sociale du licencié et votre acceptation du {agreementLink}. Après règlement, une page affiche votre clé ainsi qu'un secret de renouvellement, et cette même clé est envoyée par e-mail."
 	},
 	"buyLicense.agreementLink": {
 		"message": "contrat commercial"
@@ -1202,9 +1076,6 @@
 	"pricingCalc.mailwomanBadge": {
 		"message": "Stockage permanent · PII locales · Analyseur neuronal"
 	},
-	"pricingCalc.mailwomanProduct": {
-		"message": "Licence commerciale, recherches illimitées (< 250 salariés et < 10 M$ de CA ; hors hébergement et données)"
-	},
 	"pricingCalc.summary.vsProvider": {
 		"message": "À {lookups} recherches/mois par rapport à {provider}"
 	},
@@ -1214,14 +1085,8 @@
 	"pricingCalc.summary.quoteRequired": {
 		"message": "À {lookups} recherches/mois, {provider} exige un devis commercial sur mesure"
 	},
-	"pricingCalc.summary.staysFlat": {
-		"message": "Mailwoman reste à {price}/mois"
-	},
 	"pricingCalc.summary.listsAt": {
 		"message": "À {lookups} recherches/mois, {provider} est affiché à {cost}/mois (avec {badge})"
-	},
-	"pricingCalc.summary.freeOrFlat": {
-		"message": "Mailwoman est gratuit (AGPL) ou à {price}/mois · stockage permanent et exécution locale en VPC ou navigateur"
 	},
 	"scheduleCall.buttonLabel": {
 		"message": "Planifier un appel"

@@ -13,7 +13,7 @@ import { useLocation } from "@docusaurus/router"
 import { translate } from "@docusaurus/Translate"
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
 import { usePluginData } from "@docusaurus/useGlobalData"
-import { PRICE_MONTHLY } from "@mailwoman/license/product/plans"
+import { PRICE_BUSINESS_MONTHLY, PRICE_PRO_MONTHLY } from "@mailwoman/license/product/plans"
 import type { I18nManifestGlobalData } from "@site/plugins/i18n-manifest/plugin.ts"
 import Heading from "@theme/Heading"
 import clsx from "clsx"
@@ -426,7 +426,7 @@ export function CompareCTA({ heading, lead }: CompareCTAProps): ReactNode {
 				</div>
 				<div className={styles.ctaButtons}>
 					<Link className="button button--primary" to="/pricing#purchase-a-license">
-						Buy commercial license — {PRICE_MONTHLY}/mo
+						Buy commercial license — from {PRICE_PRO_MONTHLY}/mo
 					</Link>
 					<ScheduleCallButton className="button button--secondary" label="Schedule Call" />
 					<Link className="button button--secondary" to="/start">
@@ -435,8 +435,9 @@ export function CompareCTA({ heading, lead }: CompareCTAProps): ReactNode {
 				</div>
 			</div>
 			<p className={styles.ctaFine}>
-				Self-service {PRICE_MONTHLY}/mo commercial license applies to companies with fewer than 250 employees and less
-				than $10M in annual revenue; Enterprise agreements cover larger organizations.
+				Pro ({PRICE_PRO_MONTHLY}/mo) covers teams with fewer than 50 employees and less than $5M in annual revenue.
+				Business ({PRICE_BUSINESS_MONTHLY}/mo) covers organizations of any size with card or Net-30 invoice billing;
+				Enterprise agreements cover OEM redistribution and custom model training.
 			</p>
 		</section>
 	)

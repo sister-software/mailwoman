@@ -5,7 +5,7 @@ import "@mailwoman/react/styles.css"
 import Link from "@docusaurus/Link"
 import Translate, { translate } from "@docusaurus/Translate"
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
-import { PRICE_MONTHLY } from "@mailwoman/license/product/plans"
+import { PRICE_BUSINESS_MONTHLY, PRICE_PRO_MONTHLY } from "@mailwoman/license/product/plans"
 import Heading from "@theme/Heading"
 import Layout from "@theme/Layout"
 import clsx from "clsx"
@@ -166,14 +166,18 @@ function Benefits(): ReactNode {
 				</div>
 				<div>
 					<h2>
-						<Translate id="home.benefits.flatPrice.title" values={{ price: PRICE_MONTHLY }}>
-							{"Flat {price}/month at any volume"}
+						<Translate id="home.benefits.flatPrice.v2.title" values={{ price: PRICE_PRO_MONTHLY }}>
+							{"From {price}/month flat at any volume"}
 						</Translate>
 					</h2>
 					<p>
-						<Translate id="home.benefits.flatPrice.body">
-							Avoid per-lookup and per-keystroke fees whether you process 100K or 100M addresses. Hosting runs from
-							$5/month on Cloudflare Workers or $17–$30/month on a single-node SSD container, or free under AGPL.
+						<Translate
+							id="home.benefits.flatPrice.v2.body"
+							values={{ proPrice: PRICE_PRO_MONTHLY, businessPrice: PRICE_BUSINESS_MONTHLY }}
+						>
+							{
+								"Avoid per-lookup and per-keystroke fees whether you process 100K or 100M addresses. Pro ({proPrice}/month) covers teams under 50 FTE and $5M revenue; Business ({businessPrice}/month) covers any organization size, or run free under AGPL."
+							}
 						</Translate>
 					</p>
 				</div>
@@ -354,15 +358,17 @@ function PricingTeaser(): ReactNode {
 			<div className={clsx("container", styles.teaserInner)}>
 				<div>
 					<Heading as="h2" className={styles.teaserTitle}>
-						<Translate id="home.pricingTeaser.title" values={{ price: PRICE_MONTHLY }}>
-							{"Free under the AGPL, or {price}/month for a commercial license."}
+						<Translate
+							id="home.pricingTeaser.v2.title"
+							values={{ proPrice: PRICE_PRO_MONTHLY, businessPrice: PRICE_BUSINESS_MONTHLY }}
+						>
+							{"Free under the AGPL, or {proPrice}/month (Pro) and {businessPrice}/month (Business)."}
 						</Translate>
 					</Heading>
 					<p>
-						<Translate id="home.pricingTeaser.body">
-							No seat or per-address charge for eligible companies. Hosting starts around $5/month on Workers or
-							$17–$30/month on a single-node SSD container, and licensed data bundles are available under a free 30-day
-							evaluation key.
+						<Translate id="home.pricingTeaser.v2.body">
+							No seat or per-address charge at any volume. Hosting starts around $5/month on Workers or $17–$30/month on
+							a single-node SSD container, and licensed data bundles are available under a free 30-day evaluation key.
 						</Translate>
 					</p>
 				</div>

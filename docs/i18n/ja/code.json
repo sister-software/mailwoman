@@ -38,12 +38,6 @@
 	"home.benefits.storeForever.body": {
 		"message": "照合済みの座標を Postgres、Snowflake、BigQuery に永続保存できます。Google の 30 日キャッシュ制限や Amazon Location の 8 倍の保存課金はありません。"
 	},
-	"home.benefits.flatPrice.title": {
-		"message": "件数無制限で月額 {price} 定額"
-	},
-	"home.benefits.flatPrice.body": {
-		"message": "10 万件でも 1 億件でも、リクエスト単位やキー入力単位の従量課金はありません。全世界データのホスティングは月額 $6〜$24 のコンテナに収まり、AGPL なら無料で運用できます。"
-	},
 	"home.benefits.zeroPII.title": {
 		"message": "PII は一切外部に出ません"
 	},
@@ -131,12 +125,6 @@
 	"home.features.exploreAll": {
 		"message": "すべての住所処理機能を見る →"
 	},
-	"home.pricingTeaser.title": {
-		"message": "AGPL で無料。商用ライセンスは月額 {price}。"
-	},
-	"home.pricingTeaser.body": {
-		"message": "対象企業にはユーザー数課金も住所件数課金もありません。全世界ホスティングは通常月額 $6〜$24 のコンテナで動作し、ライセンスデータバンドルは 30 日間の無料評価キーでお試しいただけます。"
-	},
 	"home.pricingTeaser.cta": {
 		"message": "料金を見る"
 	},
@@ -202,33 +190,6 @@
 	},
 	"pricing.guides.customModels.summary": {
 		"message": "地域固有または業界固有の住所形式に特化したプライベートモデルを、署名付き来歴とともに学習。"
-	},
-	"pricing.tco.mailwoman.stack": {
-		"message": "Mailwoman（セルフホスト）"
-	},
-	"pricing.tco.mailwoman.compute": {
-		"message": "約 $6〜$24/月（RAM 1〜2 GB の VM）"
-	},
-	"pricing.tco.mailwoman.note": {
-		"message": "読み取り専用 SQLite + 22 MB ニューラルパーサー。構築は約 5 分、データベース運用管理は不要です。"
-	},
-	"pricing.tco.nominatim.stack": {
-		"message": "Nominatim / Pelias（セルフホスト）"
-	},
-	"pricing.tco.nominatim.license": {
-		"message": "$0（オープンソース）"
-	},
-	"pricing.tco.nominatim.compute": {
-		"message": "約 $500〜$1,000+/月（RAM 75〜128 GB）"
-	},
-	"pricing.tco.nominatim.note": {
-		"message": "1 TB 以上の NVMe SSD、数日に及ぶ全世界インポート、PostgreSQL または Elasticsearch の継続運用が必要です。"
-	},
-	"pricing.tco.hosted.stack": {
-		"message": "ホスト型 API（保存対象 100 万件）"
-	},
-	"pricing.tco.hosted.note": {
-		"message": "Amazon Stored、Mapbox Permanent、または Google Address Validation。PII が VPC 外へ送信されます。"
 	},
 	"pricing.faq.eval.q": {
 		"message": "AGPL の義務を発生させずに社内で Mailwoman を評価できますか？"
@@ -296,17 +257,8 @@
 	"pricing.meta.title": {
 		"message": "料金"
 	},
-	"pricing.meta.description": {
-		"message": "AGPL なら無料、商用ライセンスは月額 {price} 定額。どの処理件数でも住所あたりの従量課金はありません。"
-	},
 	"pricing.meta.keywords": {
 		"message": "料金, 価格, コスト, 無料, 商用ライセンス, エンタープライズ, SLA, pricing"
-	},
-	"pricing.hero.title": {
-		"message": "定額ライセンス。住所あたりの従量課金ゼロ。"
-	},
-	"pricing.hero.lead": {
-		"message": "Mailwoman を AGPL または月額 {price} 定額の商用ライセンスでセルフホストできます。1 万件でも 1,000 万件でも、API 従量課金の膨張を気にせず自社インフラ上で処理できます。"
 	},
 	"pricing.hero.compareBill": {
 		"message": "API 料金を比較する ↓"
@@ -314,53 +266,8 @@
 	"pricing.hero.compareGeocoders": {
 		"message": "ジオコーダーを比較する →"
 	},
-	"pricing.tier.oss.name": {
-		"message": "オープンソース"
-	},
-	"pricing.tier.oss.price": {
-		"message": "無料"
-	},
-	"pricing.tier.oss.audience": {
-		"message": "AGPL の条件のもとで Mailwoman を利用するすべての方向け。"
-	},
-	"pricing.tier.oss.p1": {
-		"message": "パーサー、ジオコーダー、サーバー、およびベースモデル"
-	},
-	"pricing.tier.oss.p2": {
-		"message": "全ライセンス対象データセット向け 30 日間無料評価キー"
-	},
-	"pricing.tier.oss.p3": {
-		"message": "対象キーによるライセンスデータのダウンロード"
-	},
-	"pricing.tier.oss.p4": {
-		"message": "AGPL の帰属表示およびソース公開義務が適用"
-	},
 	"pricing.tier.oss.cta": {
 		"message": "Mailwoman をインストール"
-	},
-	"pricing.tier.comm.name": {
-		"message": "商用"
-	},
-	"pricing.tier.comm.basis": {
-		"message": "1 社あたり月額、または年額 {yearly}（月あたり {yearlyPerMonth}）"
-	},
-	"pricing.tier.comm.audience": {
-		"message": "従業員数 250 名未満かつ年間売上 1,000 万ドル未満の企業向け。"
-	},
-	"pricing.tier.comm.p1": {
-		"message": "プロプライエタリ製品およびホスト型サービスでの利用"
-	},
-	"pricing.tier.comm.p2": {
-		"message": "契約企業内のすべての開発者と環境をカバー"
-	},
-	"pricing.tier.comm.p3": {
-		"message": "すべての国別オーバーレイ、アトラスティア、30 日評価パス"
-	},
-	"pricing.tier.comm.p4": {
-		"message": "公開済み事前学習モデルを用いた推論"
-	},
-	"pricing.tier.comm.cta": {
-		"message": "ライセンスを購入"
 	},
 	"pricing.tier.ent.name": {
 		"message": "エンタープライズ"
@@ -370,9 +277,6 @@
 	},
 	"pricing.tier.ent.basis": {
 		"message": "年間契約"
-	},
-	"pricing.tier.ent.audience": {
-		"message": "大企業や個別契約条件が必要なデプロイ向け。"
 	},
 	"pricing.tier.ent.p1": {
 		"message": "個別契約による OEM 再配布"
@@ -389,17 +293,11 @@
 	"pricing.calculator.heading": {
 		"message": "月額 API コスト比較"
 	},
-	"pricing.calculator.lead": {
-		"message": "月間検索件数を選択すると、主要なホスト型ジオコーディングの公開定価と Mailwoman の月額 {price} 定額商用ライセンスを比較できます。ホスティング費用は別途かかります（通常は月額 $6〜$24 のコンテナまたは VM）。"
-	},
 	"pricing.calculator.allComparisons": {
 		"message": "全 {count} 件のジオコーダー比較を読む →"
 	},
 	"pricing.tco.heading": {
 		"message": "総所有コスト（TCO）：ライセンス＋インフラ"
-	},
-	"pricing.tco.lead": {
-		"message": "「無料」のセルフホスト型ジオコーダーでも、毎月のクラウド費用は高額になりがちです。全世界対応のライセンス費用と標準的な VM 計算資源コストを並べて比較してください。"
 	},
 	"pricing.tco.licenseLabel": {
 		"message": "ライセンス：{value}"
@@ -409,9 +307,6 @@
 	},
 	"pricing.checkout.heading": {
 		"message": "商用ライセンスの購入"
-	},
-	"pricing.checkout.lead": {
-		"message": "対象企業（従業員数 250 名未満かつ年間売上 1,000 万ドル未満）向けのセルフサービス決済です。営業対応を待たずにキーが即時発行されます。"
 	},
 	"pricing.features.heading": {
 		"message": "プラン別の機能"
@@ -451,9 +346,6 @@
 	},
 	"pricing.terms.declareLink": {
 		"message": "対象用途の申告"
-	},
-	"pricing.terms.p2": {
-		"message": "契約継続中、サブスクリプション料金は固定されます。{commercialAgreementLink}ではセルフサービス対象を従業員数 250 名未満かつ年間売上 1,000 万ドル未満に制限しており、単体再販・サブライセンス・商用学習は対象外です。モデル学習には{trainingAgreementLink}が必要です。"
 	},
 	"pricing.terms.commercialAgreementLink": {
 		"message": "商用ライセンス契約"
@@ -974,26 +866,14 @@
 	"featureCta.scheduleCall": {
 		"message": "相談を予約"
 	},
-	"featureCta.buyLicense": {
-		"message": "商用ライセンスを購入 — 月額 {price}"
-	},
 	"featureCta.startFree": {
 		"message": "AGPL で無料で始める"
-	},
-	"buyLicense.monthly.name": {
-		"message": "月払い"
 	},
 	"buyLicense.monthly.basis": {
 		"message": "1 法人あたり月額"
 	},
 	"buyLicense.monthly.renewal": {
 		"message": "毎月自動更新。キーは支払い済み期間に加えて 14 日間有効です。"
-	},
-	"buyLicense.monthly.cta": {
-		"message": "月払いで購入 →"
-	},
-	"buyLicense.yearly.name": {
-		"message": "年払い"
 	},
 	"buyLicense.yearly.basis": {
 		"message": "1 法人あたり年額"
@@ -1003,12 +883,6 @@
 	},
 	"buyLicense.yearly.renewal": {
 		"message": "毎年自動更新。1 年間に加えて 14 日間有効なキーが 1 つ発行されます。"
-	},
-	"buyLicense.yearly.cta": {
-		"message": "年払いで購入 →"
-	},
-	"buyLicense.fine": {
-		"message": "従業員数 250 名未満かつ年間売上 1,000 万ドル未満の企業が対象です。決済画面ではライセンシーの正式法人名と{agreementLink}への同意が必要です。お支払い完了後、ライセンスキーと更新用シークレットが表示されるページへ遷移し、同じキーがメールでも届きます。"
 	},
 	"buyLicense.agreementLink": {
 		"message": "商用ライセンス契約"
@@ -1220,9 +1094,6 @@
 	"pricingCalc.mailwomanBadge": {
 		"message": "永続保存 · ローカル PII · ニューラルパーサー"
 	},
-	"pricingCalc.mailwomanProduct": {
-		"message": "商用ライセンス・件数無制限（従業員 250 名未満かつ年商 1,000 万ドル未満；ホスティング・データ費別）"
-	},
 	"pricingCalc.summary.vsProvider": {
 		"message": "月間 {lookups} 件検索時（{provider} と比較）"
 	},
@@ -1232,14 +1103,8 @@
 	"pricingCalc.summary.quoteRequired": {
 		"message": "月間 {lookups} 件の検索では、{provider} は個別の営業見積もりが必要です"
 	},
-	"pricingCalc.summary.staysFlat": {
-		"message": "Mailwoman は月額 {price} の定額のまま"
-	},
 	"pricingCalc.summary.listsAt": {
 		"message": "月間 {lookups} 件の検索で {provider} の定価は月額 {cost}（{badge}）"
-	},
-	"pricingCalc.summary.freeOrFlat": {
-		"message": "Mailwoman は無料（AGPL）または月額 {price} · 永続保存とローカル VPC／ブラウザ実行に対応"
 	},
 	"scheduleCall.buttonLabel": {
 		"message": "相談を予約"

@@ -38,7 +38,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 			label: "Pricing past 5K calls",
 			competitorLabel: "Azure Maps",
 			competitorValue: "$4.50/1K (500K+ quote)",
-			mailwomanValue: "$250/mo flat",
+			mailwomanValue: "From $25/mo",
 		},
 		{
 			label: "Cloud portability",
@@ -67,7 +67,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	mailwomanPoints={[
 		"You need to store geocoded coordinates permanently in your own CRM, analytics warehouse, or spatial database.",
 		"You render on MapLibre, Protomaps, or Leaflet—or run headless ETL pipelines without an Azure Maps canvas.",
-		"You want transparent published flat pricing ($250/month for teams under 250 employees and $10M revenue, or free AGPL) instead of paying $4.50/1K up to 500K and negotiating quotes above.",
+		"You want transparent published flat pricing (Pro at $25/month for teams under 50 FTE and $5M revenue, Business at $450/month for any size, or free AGPL) instead of paying $4.50/1K up to 500K and negotiating quotes above.",
 		"You want browser-side or in-tenant Node.js parsing and geocoding across Azure, AWS, GCP, or air-gapped hosts.",
 	]}
 />
@@ -90,8 +90,8 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 						tone: "caution",
 					},
 					mailwoman: {
-						value: "Free (AGPL) or $250/mo flat",
-						detail: "$2,400/year annual commercial license for unlimited local lookups.",
+						value: "Free (AGPL) or $25/mo Pro · $450/mo Business",
+						detail: "$240/year (Pro) or $4,500/year (Business) annual commercial license for unlimited local lookups.",
 						tone: "positive",
 					},
 				},
@@ -214,7 +214,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 		},
 		{
 			title: "Transparent flat pricing without sales quotes",
-			body: "Instead of paying $4.50/1K up to 500K and negotiating enterprise Gen2 quotes past 500,000 monthly calls, Mailwoman publishes flat self-service pricing ($250/month or $2,400/year for qualifying teams, plus Enterprise agreements above) alongside free AGPL self-hosting.",
+			body: "Instead of paying $4.50/1K up to 500K and negotiating enterprise Gen2 quotes past 500,000 monthly calls, Mailwoman publishes flat self-service pricing (Pro at $25/month or $240/year, Business at $450/month or $4,500/year, plus Enterprise agreements for OEM/mwt1) alongside free AGPL self-hosting.",
 		},
 		{
 			title: "Keep PII inside your Azure tenant with local parsing",

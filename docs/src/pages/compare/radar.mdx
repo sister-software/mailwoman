@@ -26,7 +26,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 			label: "Self-serve purchasing",
 			competitorLabel: "Radar",
 			competitorValue: "Annual quote only",
-			mailwomanValue: "$250/mo flat",
+			mailwomanValue: "From $25/mo",
 		},
 		{
 			label: "Self-hosted / air-gapped",
@@ -65,7 +65,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 		"Your compliance rules allow sending customer addresses to a US cloud subprocessor.",
 	]}
 	mailwomanPoints={[
-		"Your geocoding or address-validation volume crosses 500K/month and flat $250/month licensing beats metered per-1K billing.",
+		"Your geocoding or address-validation volume crosses 500K/month and flat Pro ($25/month) or Business ($450/month) licensing beats metered per-1K billing.",
 		"Customer addresses must remain inside your VPC, European sovereign host, or browser tab with zero external subprocessor calls.",
 		"You want open-source AGPL inspection, CycloneDX data SBOMs, and private BYOD SQLite address layers.",
 		"You need a standalone browser WebAssembly parser or compatible Nominatim, Photon, and libpostal endpoints.",
@@ -89,7 +89,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 						tone: "caution",
 					},
 					mailwoman: {
-						value: "Free (AGPL) or $250/mo flat",
+						value: "Free (AGPL) or $25/mo Pro · $450/mo Business",
 						detail: "Unlimited local lookups at any volume. Hosting is separate ($5/mo Workers or $17–$30/mo SSD VM).",
 						tone: "positive",
 					},
@@ -189,7 +189,7 @@ Compare Radar's annual sales-quoted Geocoding (from $0.50/1K) and Address Valida
 		},
 		{
 			title: "Flat economics past 500K monthly lookups",
-			body: "At 1M monthly calls, Radar Geocoding lists at $500/month and Radar Validation at $2,000/month. Mailwoman stays $250/month whether you run 1M or 20M lookups.",
+			body: "At 1M monthly calls, Radar Geocoding starts around $500/month and Radar Validation around $2,000/month under annual quotes. Mailwoman stays $25/month (Pro) or $450/month (Business) whether you run 1M or 20M lookups.",
 		},
 		{
 			title: "No rate limits on batch backfills",

@@ -11,11 +11,30 @@
 	margin-block: 1rem 1.5rem;
 }
 
+.tierGroup {
+	margin-bottom: 1.5rem;
+}
+
+.tierHeader {
+	margin-bottom: 0.5rem;
+}
+
+.tierHeading {
+	margin: 0 0 0.2rem;
+	font-size: 1.1rem;
+}
+
+.tierSubtitle {
+	margin: 0;
+	font-size: 0.9rem;
+	color: var(--ifm-color-emphasis-700);
+}
+
 .plans {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
 	gap: 1rem;
-	margin-block: 1rem;
+	margin-block: 0.75rem 1rem;
 }
 
 .plan {

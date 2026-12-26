@@ -10,7 +10,7 @@
 import Link from "@docusaurus/Link"
 import Translate, { translate } from "@docusaurus/Translate"
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
-import { PRICE_MONTHLY, shopPlan } from "@mailwoman/license/product/plans"
+import { PRICE_BUSINESS_MONTHLY, PRICE_PRO_MONTHLY, shopPlan } from "@mailwoman/license/product/plans"
 import clsx from "clsx"
 import { useId, useMemo, useState, type ReactNode } from "react"
 
@@ -23,7 +23,10 @@ const MIN_EXPONENT = 4
 const MAX_EXPONENT = 8
 const STEPS = 100
 
-const MAILWOMAN_MONTHLY_USD = shopPlan("commercial-monthly-v1").unitAmount / 100
+const PRO_MONTHLY_USD = shopPlan("pro-monthly-v1").unitAmount / 100
+const BUSINESS_MONTHLY_USD = shopPlan("business-monthly-v1").unitAmount / 100
+
+type CalculatorTier = "pro" | "business"
 
 const VOLUME_PRESETS = [100_000, 500_000, 1_000_000, 5_000_000, 10_000_000] as const
 
@@ -139,6 +142,10 @@ export const PricingCalculator = ({
 	const { count, compactCount, dollars } = useMemo(() => createFormatters(currentLocale), [currentLocale])
 	const [requests, setRequests] = useState(defaultRequests)
 	const [view, setView] = useState<CalculatorView>("geocoding")
+	const [tier, setTier] = useState<CalculatorTier>("pro")
+	const mailwomanMonthlyUSD = tier === "business" ? BUSINESS_MONTHLY_USD : PRO_MONTHLY_USD
+	const mailwomanPriceLabel = tier === "business" ? PRICE_BUSINESS_MONTHLY : PRICE_PRO_MONTHLY
+	const mailwomanTierName = tier === "business" ? "Mailwoman Business" : "Mailwoman Pro"
 	// The handle retains its raw position because distinct positions can round to the same request count.
 	const [rangeStep, setRangeStep] = useState(() => Math.min(STEPS, Math.max(0, toStep(defaultRequests))))
 	const [pulseCount, setPulseCount] = useState(0)
@@ -163,12 +170,12 @@ export const PricingCalculator = ({
 		return {
 			rate,
 			cost,
-			monthlySavings: typeof cost === "number" ? cost - MAILWOMAN_MONTHLY_USD : null,
+			monthlySavings: typeof cost === "number" ? cost - mailwomanMonthlyUSD : null,
 		}
 	})
 
 	const numericCosts = rows.map((row) => row.cost).filter((cost): cost is number => typeof cost === "number")
-	const maxCost = Math.max(MAILWOMAN_MONTHLY_USD, ...numericCosts)
+	const maxCost = Math.max(mailwomanMonthlyUSD, ...numericCosts)
 
 	const headlineRow =
 		rows.length === 1
@@ -272,26 +279,59 @@ export const PricingCalculator = ({
 						</span>
 					))}
 				</div>
-				{providerIDs == null && (
+				<div className={styles.filterBar}>
+					{providerIDs == null && (
+						<div
+							className={styles.viewTabs}
+							role="tablist"
+							aria-label={translate({ id: "pricingCalc.filterCategory", message: "Filter provider category" })}
+						>
+							{VIEW_TABS.map((tab) => (
+								<button
+									key={tab.id}
+									type="button"
+									role="tab"
+									aria-selected={view === tab.id}
+									className={clsx(styles.viewTab, view === tab.id && styles.viewTabActive)}
+									onClick={() => setView(tab.id)}
+								>
+									{translate({ id: `pricingCalc.tab.${tab.id}`, message: tab.label })}
+								</button>
+							))}
+						</div>
+					)}
 					<div
-						className={styles.viewTabs}
-						role="tablist"
-						aria-label={translate({ id: "pricingCalc.filterCategory", message: "Filter provider category" })}
+						className={styles.tierToggle}
+						role="group"
+						aria-label={translate({
+							id: "pricingCalc.tierToggle.ariaLabel",
+							message: "Select Mailwoman license tier for comparison",
+						})}
 					>
-						{VIEW_TABS.map((tab) => (
-							<button
-								key={tab.id}
-								type="button"
-								role="tab"
-								aria-selected={view === tab.id}
-								className={clsx(styles.viewTab, view === tab.id && styles.viewTabActive)}
-								onClick={() => setView(tab.id)}
-							>
-								{translate({ id: `pricingCalc.tab.${tab.id}`, message: tab.label })}
-							</button>
-						))}
+						<button
+							type="button"
+							className={clsx(styles.viewTab, tier === "pro" && styles.viewTabActive)}
+							aria-pressed={tier === "pro"}
+							onClick={() => setTier("pro")}
+						>
+							{translate(
+								{ id: "pricingCalc.tierToggle.pro", message: "Pro ({price}/mo)" },
+								{ price: PRICE_PRO_MONTHLY }
+							)}
+						</button>
+						<button
+							type="button"
+							className={clsx(styles.viewTab, tier === "business" && styles.viewTabActive)}
+							aria-pressed={tier === "business"}
+							onClick={() => setTier("business")}
+						>
+							{translate(
+								{ id: "pricingCalc.tierToggle.business", message: "Business ({price}/mo)" },
+								{ price: PRICE_BUSINESS_MONTHLY }
+							)}
+						</button>
 					</div>
-				)}
+				</div>
 			</div>
 
 			<table className={styles.table}>
@@ -370,26 +410,33 @@ export const PricingCalculator = ({
 					<tr className={styles.ours}>
 						<th scope="row">
 							<span className={styles.providerRow}>
-								<span className={styles.provider}>Mailwoman</span>
+								<span className={styles.provider}>{mailwomanTierName}</span>
 								<span className={styles.attrPillOurs}>
 									<Translate id="pricingCalc.mailwomanBadge">Permanent storage · Local PII · Neural parser</Translate>
 								</span>
 							</span>
 							<span className={styles.product}>
-								<Translate id="pricingCalc.mailwomanProduct">
-									Commercial license, unlimited lookups (&lt; 250 employees &amp; &lt; $10M revenue; excludes hosting
-									&amp; data)
-								</Translate>
+								{tier === "pro" ? (
+									<Translate id="pricingCalc.mailwomanProduct.pro">
+										Pro commercial license, unlimited lookups (fewer than 50 FTE and under $5M revenue; excludes
+										hosting)
+									</Translate>
+								) : (
+									<Translate id="pricingCalc.mailwomanProduct.business">
+										Business commercial license, unlimited lookups and company size (1-business-day email support;
+										excludes hosting)
+									</Translate>
+								)}
 							</span>
 						</th>
 						<td className={styles.barCol}>
 							<div className={styles.barTrack} aria-hidden="true">
-								<div className={styles.barFillOurs} style={{ width: barWidth(MAILWOMAN_MONTHLY_USD, true) }} />
+								<div className={styles.barFillOurs} style={{ width: barWidth(mailwomanMonthlyUSD, true) }} />
 							</div>
 						</td>
 						<td className={styles.amount}>
 							<span key={pulseCount} className={clsx(styles.price, pulseCount > 0 && styles.pricePulse)}>
-								{PRICE_MONTHLY}
+								{mailwomanPriceLabel}
 							</span>
 						</td>
 					</tr>
@@ -431,8 +478,11 @@ export const PricingCalculator = ({
 								</Translate>
 							</span>
 							<strong className={styles.summaryFigure}>
-								<Translate id="pricingCalc.summary.staysFlat" values={{ price: PRICE_MONTHLY }}>
-									{"Mailwoman stays {price}/mo"}
+								<Translate
+									id="pricingCalc.summary.v2.staysFlat"
+									values={{ tier: mailwomanTierName, price: mailwomanPriceLabel }}
+								>
+									{"{tier} stays {price}/mo"}
 								</Translate>
 							</strong>
 						</>
@@ -452,8 +502,11 @@ export const PricingCalculator = ({
 								</Translate>
 							</span>
 							<strong className={styles.summaryFigure}>
-								<Translate id="pricingCalc.summary.freeOrFlat" values={{ price: PRICE_MONTHLY }}>
-									{"Mailwoman is Free (AGPL) or {price}/mo · permanent storage & local VPC/browser runtime"}
+								<Translate
+									id="pricingCalc.summary.v2.freeOrFlat"
+									values={{ tier: mailwomanTierName, price: mailwomanPriceLabel }}
+								>
+									{"{tier} is {price}/mo (or Free AGPL) · permanent storage & local VPC/browser runtime"}
 								</Translate>
 							</strong>
 						</>

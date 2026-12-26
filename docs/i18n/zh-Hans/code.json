@@ -38,12 +38,6 @@
 	"home.benefits.storeForever.body": {
 		"message": "将匹配到的坐标永久保存在 Postgres、Snowflake 或 BigQuery 中，不受 Google 的 30 天缓存过期限制，也没有 Amazon Location 高达 8 倍的存储附加费。"
 	},
-	"home.benefits.flatPrice.title": {
-		"message": "不限调用量，统一 {price}/月"
-	},
-	"home.benefits.flatPrice.body": {
-		"message": "无论 10 万还是 1 亿条地址，均无按次查询或按按键计费。全球部署仅需每月 $6–$24 的容器即可运行，也可依据 AGPL 免费自托管。"
-	},
 	"home.benefits.zeroPII.title": {
 		"message": "零 PII 离开您的网络"
 	},
@@ -131,12 +125,6 @@
 	"home.features.exploreAll": {
 		"message": "探索全部地址功能 →"
 	},
-	"home.pricingTeaser.title": {
-		"message": "遵循 AGPL 免费使用。商业许可证仅 {price}/月。"
-	},
-	"home.pricingTeaser.body": {
-		"message": "符合条件的企业无席位费与按地址计费。全球数据托管通常仅需每月 $6–$24 的容器；授权数据包支持免费 30 天评估密钥试用。"
-	},
 	"home.pricingTeaser.cta": {
 		"message": "查看定价"
 	},
@@ -202,33 +190,6 @@
 	},
 	"pricing.guides.customModels.summary": {
 		"message": "针对区域或行业地址格式训练附带签名溯源信息的私有模型。"
-	},
-	"pricing.tco.mailwoman.stack": {
-		"message": "Mailwoman（自托管）"
-	},
-	"pricing.tco.mailwoman.compute": {
-		"message": "约 $6–$24/月（1–2 GB 内存虚拟机）"
-	},
-	"pricing.tco.mailwoman.note": {
-		"message": "只读 SQLite + 22 MB 神经网络解析器；约 5 分钟完成部署，零数据库运维成本。"
-	},
-	"pricing.tco.nominatim.stack": {
-		"message": "Nominatim / Pelias（自托管）"
-	},
-	"pricing.tco.nominatim.license": {
-		"message": "$0（开源）"
-	},
-	"pricing.tco.nominatim.compute": {
-		"message": "约 $500–$1,000+/月（75–128 GB 内存）"
-	},
-	"pricing.tco.nominatim.note": {
-		"message": "需 1 TB+ NVMe SSD、数天全球数据导入及持续的 PostgreSQL 或 Elasticsearch 运维。"
-	},
-	"pricing.tco.hosted.stack": {
-		"message": "托管 API（100 万次可存储查询）"
-	},
-	"pricing.tco.hosted.note": {
-		"message": "Amazon Stored、Mapbox Permanent 或 Google Address Validation；PII 会离开您的 VPC。"
 	},
 	"pricing.faq.eval.q": {
 		"message": "团队可以在不触发 AGPL 义务的情况下在内部评估 Mailwoman 吗？"
@@ -296,17 +257,8 @@
 	"pricing.meta.title": {
 		"message": "定价"
 	},
-	"pricing.meta.description": {
-		"message": "遵循 AGPL 免费使用，或 {price}/月获取商业许可证。任何调用量下均无按地址计费。"
-	},
 	"pricing.meta.keywords": {
 		"message": "定价, 价格, 费用, 免费, 商业许可, 企业版, SLA, pricing"
-	},
-	"pricing.hero.title": {
-		"message": "统一许可定价，零按地址收费。"
-	},
-	"pricing.hero.lead": {
-		"message": "依据 AGPL 或 {price}/月的固定商业许可证自托管 Mailwoman。无论一万次还是一千万次查询，均可在自有基础设施上自由运行，告别 API 账单失控。"
 	},
 	"pricing.hero.compareBill": {
 		"message": "对比您的 API 账单 ↓"
@@ -314,53 +266,8 @@
 	"pricing.hero.compareGeocoders": {
 		"message": "对比地理编码器 →"
 	},
-	"pricing.tier.oss.name": {
-		"message": "开源版"
-	},
-	"pricing.tier.oss.price": {
-		"message": "免费"
-	},
-	"pricing.tier.oss.audience": {
-		"message": "适用于依据 AGPL 协议使用 Mailwoman 的所有用户。"
-	},
-	"pricing.tier.oss.p1": {
-		"message": "解析器、地理编码器、服务端与基础模型"
-	},
-	"pricing.tier.oss.p2": {
-		"message": "覆盖全部授权数据集的免费 30 天评估密钥"
-	},
-	"pricing.tier.oss.p3": {
-		"message": "凭合规密钥下载授权数据"
-	},
-	"pricing.tier.oss.p4": {
-		"message": "需遵守 AGPL 署名与源码公开义务"
-	},
 	"pricing.tier.oss.cta": {
 		"message": "安装 Mailwoman"
-	},
-	"pricing.tier.comm.name": {
-		"message": "商业版"
-	},
-	"pricing.tier.comm.basis": {
-		"message": "每家公司每月，或按年 {yearly}（折合 {yearlyPerMonth}/月）"
-	},
-	"pricing.tier.comm.audience": {
-		"message": "适用于员工少于 250 人且年营收低于 1,000 万美元的企业。"
-	},
-	"pricing.tier.comm.p1": {
-		"message": "支持闭源专有产品与托管服务"
-	},
-	"pricing.tier.comm.p2": {
-		"message": "覆盖获授权公司的所有开发者与部署环境"
-	},
-	"pricing.tier.comm.p3": {
-		"message": "包含全部国家覆盖层、图集层级与 30 天评估通道"
-	},
-	"pricing.tier.comm.p4": {
-		"message": "使用已发布的预训练模型进行推理"
-	},
-	"pricing.tier.comm.cta": {
-		"message": "购买许可证"
 	},
 	"pricing.tier.ent.name": {
 		"message": "企业版"
@@ -370,9 +277,6 @@
 	},
 	"pricing.tier.ent.basis": {
 		"message": "年度协议"
-	},
-	"pricing.tier.ent.audience": {
-		"message": "适用于大型企业或需要协商定制条款的部署场景。"
 	},
 	"pricing.tier.ent.p1": {
 		"message": "按协议约定的 OEM 再分发授权"
@@ -389,17 +293,11 @@
 	"pricing.calculator.heading": {
 		"message": "月度 API 成本对比"
 	},
-	"pricing.calculator.lead": {
-		"message": "选择每月查询量，将主流托管地理编码 API 的公开目录价与 Mailwoman 固定 {price}/月的商业许可证进行对比。托管资源另计（通常为 $6–$24/月的容器或虚拟机）。"
-	},
 	"pricing.calculator.allComparisons": {
 		"message": "查看全部 {count} 项地理编码器对比 →"
 	},
 	"pricing.tco.heading": {
 		"message": "总拥有成本（TCO）：许可证 + 基础设施"
-	},
-	"pricing.tco.lead": {
-		"message": "“免费”的自托管地理编码器依然伴随着高昂的月度云资源账单。将全球部署的许可证费用与典型虚拟机算力成本并排对比："
 	},
 	"pricing.tco.licenseLabel": {
 		"message": "许可证：{value}"
@@ -409,9 +307,6 @@
 	},
 	"pricing.checkout.heading": {
 		"message": "购买商业许可证"
-	},
-	"pricing.checkout.lead": {
-		"message": "面向符合条件的企业（员工少于 250 人且年营收低于 1,000 万美元）提供自助结账。即时交付密钥，无需等待商务流程。"
 	},
 	"pricing.features.heading": {
 		"message": "方案功能对比"
@@ -451,9 +346,6 @@
 	},
 	"pricing.terms.declareLink": {
 		"message": "声明合规用途"
-	},
-	"pricing.terms.p2": {
-		"message": "订阅生效期间费率保持不变。{commercialAgreementLink}将自助购买资格限定为员工少于 250 人且年营收低于 1,000 万美元的企业，且不包含独立转售、再许可与商业模型训练。训练模型需签订{trainingAgreementLink}。"
 	},
 	"pricing.terms.commercialAgreementLink": {
 		"message": "商业许可协议"
@@ -560,9 +452,6 @@
 	"featureCta.scheduleCall": {
 		"message": "预约沟通"
 	},
-	"featureCta.buyLicense": {
-		"message": "购买商业许可证 — {price}/月"
-	},
 	"featureCta.startFree": {
 		"message": "遵循 AGPL 免费开始"
 	},
@@ -575,20 +464,11 @@
 	"heroSearch.placesCaption": {
 		"message": "地点"
 	},
-	"buyLicense.monthly.name": {
-		"message": "按月订阅"
-	},
 	"buyLicense.monthly.basis": {
 		"message": "按法律实体每月计费"
 	},
 	"buyLicense.monthly.renewal": {
 		"message": "每月自动续费；密钥有效期覆盖已付费周期另加 14 天。"
-	},
-	"buyLicense.monthly.cta": {
-		"message": "购买月付方案 →"
-	},
-	"buyLicense.yearly.name": {
-		"message": "按年订阅"
 	},
 	"buyLicense.yearly.basis": {
 		"message": "按法律实体每年计费"
@@ -598,12 +478,6 @@
 	},
 	"buyLicense.yearly.renewal": {
 		"message": "每年自动续费；单个密钥覆盖全年周期另加 14 天。"
-	},
-	"buyLicense.yearly.cta": {
-		"message": "购买年付方案 →"
-	},
-	"buyLicense.fine": {
-		"message": "适用于员工少于 250 人且年营收低于 1,000 万美元的企业。结账时需填写被许可方全称并同意{agreementLink}。支付完成后页面将展示您的密钥与刷新密钥，同时同一密钥也会发送至您的邮箱。"
 	},
 	"buyLicense.agreementLink": {
 		"message": "商业许可协议"
@@ -821,9 +695,6 @@
 	"pricingCalc.mailwomanBadge": {
 		"message": "永久存储 · 本地 PII · 神经网络解析器"
 	},
-	"pricingCalc.mailwomanProduct": {
-		"message": "商业许可证，不限查询量（员工 < 250 人且年营收 < $10M；不含托管与数据费用）"
-	},
 	"pricingCalc.summary.vsProvider": {
 		"message": "每月 {lookups} 次查询，对比 {provider}"
 	},
@@ -833,14 +704,8 @@
 	"pricingCalc.summary.quoteRequired": {
 		"message": "每月 {lookups} 次查询时，{provider} 需要定制商务报价"
 	},
-	"pricingCalc.summary.staysFlat": {
-		"message": "Mailwoman 始终固定 {price}/月"
-	},
 	"pricingCalc.summary.listsAt": {
 		"message": "每月 {lookups} 次查询时，{provider} 目录价为 {cost}/月（{badge}）"
-	},
-	"pricingCalc.summary.freeOrFlat": {
-		"message": "Mailwoman 免费（AGPL）或 {price}/月 · 永久存储及本地 VPC/浏览器运行"
 	},
 	"scheduleCall.buttonLabel": {
 		"message": "预约沟通"
