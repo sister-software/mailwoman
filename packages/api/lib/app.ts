@@ -6,13 +6,10 @@
  */
 
 import { OpenAPIHono } from "@hono/zod-openapi"
-import {
-	attachOpenAPIDocs,
-	engineHeaders,
-	errorResponse,
-	type OpenAPIDocInfo,
-	type OSMProtectionOptions,
-} from "@mailwoman/api-kit"
+import { engineHeaders } from "@mailwoman/api-kit/engine-stamp"
+import { errorResponse } from "@mailwoman/api-kit/error"
+import { attachOpenAPIDocs, type OpenAPIDocInfo } from "@mailwoman/api-kit/openapi/emit"
+import type { OSMProtectionOptions } from "@mailwoman/api-kit/osm"
 import type { EngineStamp } from "@mailwoman/core/license"
 import { bodyLimit } from "hono/body-limit"
 import { cors } from "hono/cors"
@@ -25,6 +22,8 @@ import type { OGCEngine } from "#ogc/engine"
 import { registerOGCRoutes } from "#ogc/routes"
 import { PROVENANCE_EXPOSE_HEADERS, type ProvenanceHeaderOptions, provenanceHeaders } from "#provenance"
 import { DEFAULT_BATCH_MAX, registerMailwomanAPIRoutes } from "#routes"
+import { registerTileRoutes, type TileRoutesOptions } from "#tiles/routes"
+import { OGC_TILES_CONFORMANCE_CLASSES, tilesLandingLinks } from "#tiles/tms"
 
 /**
  * Default TCP port for `mailwoman serve` and the unified HTTP + OGC API server.
@@ -142,6 +141,11 @@ export interface MailwomanAPIOptions {
 	 * Uniform provenance header defaults (`X-Data-License`, `X-Data-Vintage`, and optional `X-Data-Attribution`).
 	 */
 	provenance?: ProvenanceHeaderOptions
+
+	/**
+	 * Portable OGC API - Tiles 1.0 and MapLibre TileJSON options mounted when `tiles` is enabled.
+	 */
+	tiles?: TileRoutesOptions
 }
 
 /**
@@ -247,6 +251,7 @@ export function createMailwomanAPI(engine: MailwomanAPIEngine, options: Mailwoma
 	)
 
 	const mountOGC = options.ogc != null && (resolvedCapabilities === null || resolvedCapabilities.has("ogc"))
+	const mountTiles = options.tiles != null && (resolvedCapabilities === null || resolvedCapabilities.has("tiles"))
 
 	registerMailwomanAPIRoutes(app, engine, {
 		batchMax: options.batchMax ?? DEFAULT_BATCH_MAX,
@@ -255,9 +260,17 @@ export function createMailwomanAPI(engine: MailwomanAPIEngine, options: Mailwoma
 		dataPolicy: options.dataPolicy,
 		capabilities: resolvedCapabilities,
 		ogcMounted: mountOGC,
+		tilesMounted: mountTiles,
 	})
 
 	const openAPIDocInfo = mountOGC ? mergeOGCDocInfo(options.docInfo, options.ogc?.baseURL) : options.docInfo
+
+	if (mountTiles && options.tiles) {
+		registerTileRoutes(app, {
+			...options.tiles,
+			...(options.tiles.baseURL == null && options.ogc?.baseURL ? { baseURL: options.ogc.baseURL } : {}),
+		})
+	}
 
 	if (mountOGC && options.ogc) {
 		const { engine: ogcEngine, baseURL, serveItems, dggsLayerReader } = options.ogc
@@ -267,6 +280,12 @@ export function createMailwomanAPI(engine: MailwomanAPIEngine, options: Mailwoma
 			docInfo: openAPIDocInfo!,
 			serveItems: serveItems === true || resolvedCapabilities?.has("ogc:items") === true,
 			enableSearch: resolvedCapabilities === null || resolvedCapabilities.has("geocode"),
+			...(mountTiles
+				? {
+						extraConformance: OGC_TILES_CONFORMANCE_CLASSES,
+						extraLandingLinks: tilesLandingLinks,
+					}
+				: {}),
 		})
 
 		const baseOf = (url: string) => baseURL ?? new URL(url).origin

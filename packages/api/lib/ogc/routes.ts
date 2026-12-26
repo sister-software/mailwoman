@@ -10,7 +10,8 @@
  */
 
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi"
-import { APIErrorSchema, emitOpenAPIDocuments, errorResponse, type OpenAPIDocInfo } from "@mailwoman/api-kit"
+import { APIErrorSchema, errorResponse } from "@mailwoman/api-kit/error"
+import { emitOpenAPIDocuments, type OpenAPIDocInfo } from "@mailwoman/api-kit/openapi/emit"
 import { GeocodeProfile, GeocodeResultKind } from "@mailwoman/core/geocode"
 import type { LayerTerms } from "@mailwoman/core/layers/provenance"
 import {
@@ -18,7 +19,7 @@ import {
 	type AddressPositionPreference,
 	sprIDFromPlaceID,
 } from "@mailwoman/core/resolver"
-import { isoSeconds } from "@mailwoman/core/utils"
+import { isoSeconds } from "@mailwoman/core/utils/time"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { Context } from "hono"
 

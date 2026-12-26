@@ -117,6 +117,41 @@ const BUNDLE_ROWS: readonly BundleRow[] = [
 		conditions: WORKER_CONDITIONS,
 		mustInclude: [/license\/register\.js$/u],
 	},
+	{
+		entry: "@mailwoman/core/storage/object-byte-source",
+		platform: "neutral",
+		conditions: WORKER_CONDITIONS,
+	},
+	{
+		entry: "@mailwoman/api-kit/openapi/emit",
+		platform: "neutral",
+		conditions: WORKER_CONDITIONS,
+	},
+	{
+		entry: "@mailwoman/api-kit/cors",
+		platform: "neutral",
+		conditions: WORKER_CONDITIONS,
+	},
+	{
+		entry: "@mailwoman/api-kit/worker-errors",
+		platform: "neutral",
+		conditions: WORKER_CONDITIONS,
+	},
+	{
+		entry: "@mailwoman/api-kit/cloudflare-geo",
+		platform: "neutral",
+		conditions: WORKER_CONDITIONS,
+	},
+	{
+		entry: "@mailwoman/api/app",
+		platform: "neutral",
+		conditions: WORKER_CONDITIONS,
+	},
+	{
+		entry: "@mailwoman/api/tiles",
+		platform: "neutral",
+		conditions: WORKER_CONDITIONS,
+	},
 	browserRow("@mailwoman/core/values/objects"),
 	browserRow("@mailwoman/core/values/json"),
 	browserRow("@mailwoman/core/locale/display"),
@@ -232,6 +267,7 @@ async function bundleRow(row: BundleRow, repoRoot: string): Promise<Metafile | D
 			write: false,
 			metafile: true,
 			logLevel: "silent",
+			...(row.conditions.includes("workerd") ? { loader: { ".wasm": "binary" as const } } : {}),
 			plugins: [edgePolicy(row)],
 			external: [...(row.external ?? [])],
 		})

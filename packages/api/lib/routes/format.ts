@@ -6,7 +6,7 @@
  */
 
 import type { OpenAPIHono } from "@hono/zod-openapi"
-import { withEngineStamp } from "@mailwoman/api-kit"
+import { withEngineStamp } from "@mailwoman/api-kit/engine-stamp"
 import { toHonoRoute } from "@mailwoman/api-kit/hono-operation"
 import { toS42Elements } from "@mailwoman/codex/address/crosswalk"
 import { formatAddress, type FormatAddressOptions } from "@mailwoman/codex/address/format"

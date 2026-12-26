@@ -365,6 +365,7 @@ mailwoman serve [options]
 | `--cpus`        | number  | —         | Worker processes (default: auto-sized up to 8 from CPU and memory)                                      |
 | `--base-url`    | string  | —         | Public base URL for OGC link hrefs behind a reverse proxy                                               |
 | `--poi-db`      | string  | —         | POI SQLite database for venue matching and the OGC venues collection                                    |
+| `--tiles-dir`   | string  | —         | Directory of local .pmtiles archives served over OGC API - Tiles                                        |
 | `--serve-items` | boolean | `false`   | Serve bulk OGC API Features /collections/&#123;collectionId&#125;/items routes                          |
 | `--no-cors`     | boolean | `true`    | Send permissive CORS headers                                                                            |
 | `--enable`      | string  | —         | Comma-separated capabilities to enable (parse,format,geocode,reverse,poi,tiles,ogc,processes,ogc:items) |

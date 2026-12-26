@@ -9,11 +9,10 @@
  *   leans toward the one near the caller when the page sends no stronger signal.
  */
 
+import { type CloudflareRequestGeo, pluckCFRequestGeo } from "@mailwoman/api-kit/cloudflare-geo"
 import { MAX_BIAS_POINTS } from "@mailwoman/api/input-limits"
 import type { GeocodeBiasPoint } from "@mailwoman/api/operations/geocode/address"
 import { stringifyJSON, tryParsingJSON } from "@mailwoman/core/values/json"
-
-import { pluckCFRequestGeo } from "#cloudflare/geo"
 
 /**
  * The weight of the request-location point.
@@ -28,7 +27,7 @@ export const REQUEST_LOCATION_WEIGHT = 0.3
  * request has no coordinates, as outside Cloudflare.
  */
 export function requestLocationOf(request: Request): GeocodeBiasPoint | null {
-	const cf = (request as Request & { cf?: RequestInitCfProperties }).cf
+	const cf = (request as Request & { cf?: CloudflareRequestGeo }).cf
 
 	if (!cf) return null
 

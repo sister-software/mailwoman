@@ -7,11 +7,10 @@
  *   A refused request costs the engine no work.
  */
 
+import { isMailwomanSiteOrigin } from "@mailwoman/api-kit/cors"
+import { jsonError } from "@mailwoman/api-kit/worker-errors"
 import { fromBase64URL, toBase64URL, utf8Bytes } from "@mailwoman/core/crypto/base64url"
 import type { MiddlewareHandler } from "hono"
-
-import { isMailwomanSiteOrigin } from "#cors"
-import { jsonError } from "#errors"
 
 /**
  * Header carrying the optional HMAC signed request token (`<unixSeconds>.<base64urlSignature>`).

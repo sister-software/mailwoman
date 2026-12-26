@@ -13,7 +13,7 @@
  */
 
 import { z } from "@hono/zod-openapi"
-import { BBoxSchema, featureCollectionSchema, featureSchema } from "@mailwoman/api-kit"
+import { BBoxSchema, featureCollectionSchema, featureSchema } from "@mailwoman/api-kit/geo"
 import {
 	AddressPlacementSchema,
 	AddressPositionSchema,

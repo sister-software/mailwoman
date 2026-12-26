@@ -8,7 +8,7 @@
  * `X-Data-Attribution` is emitted only when the answering data source requires attribution.
  */
 
-import { OSM_ATTRIBUTION_HEADER, OSM_RELEASE_HEADER } from "@mailwoman/api-kit"
+import { OSM_ATTRIBUTION_HEADER, OSM_RELEASE_HEADER } from "@mailwoman/api-kit/osm"
 import type { MiddlewareHandler } from "hono"
 
 /**

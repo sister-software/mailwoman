@@ -165,8 +165,13 @@ export function resolveCellArchiveName(
 /**
  * Builds the TileJSON 3.0 document for a cell-partitioned tileset from its manifest.
  */
-export function tileJSONFromCellManifest(manifest: CellTilesetManifest, tileSetName: string): TileJSON {
+export function tileJSONFromCellManifest(
+	manifest: CellTilesetManifest,
+	tileSetName: string,
+	origin = "https://tiles.mailwoman.post"
+): TileJSON {
 	const fileExtension = manifest.tile_type === "bin" ? "bin" : manifest.tile_type || "mvt"
+	const base = origin.endsWith("/") ? origin.slice(0, -1) : origin
 
 	return {
 		tilejson: "3.0.0",
@@ -174,7 +179,7 @@ export function tileJSONFromCellManifest(manifest: CellTilesetManifest, tileSetN
 		description: manifest.description,
 		attribution: manifest.attribution,
 		scheme: "xyz",
-		tiles: [`https://tiles.mailwoman.post/${tileSetName}/{z}/{x}/{y}.${fileExtension}`],
+		tiles: [`${base}/${tileSetName}/{z}/{x}/{y}.${fileExtension}`],
 		version: manifest.version ?? "1.0.0",
 		bounds: manifest.bounds,
 		center: manifest.center,

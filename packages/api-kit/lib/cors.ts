@@ -2,11 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   The browser origins Mailwoman's Workers answer, and the CORS middleware both Workers mount.
- *
- *   The API Worker and the tile Worker share one origin list, so a site added here can call both.
- *   A Worker that also answers a third-party page, as the tile Worker answers the MapLibre
- *   style editor, passes that origin in `alsoAllow` instead of widening the shared list.
+ * Browser origins Mailwoman's Workers answer, and the shared CORS middleware.
  */
 
 import type { MiddlewareHandler } from "hono"

@@ -8,9 +8,9 @@
  */
 
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi"
-import { APIErrorSchema, errorResponse } from "@mailwoman/api-kit"
+import { APIErrorSchema, errorResponse } from "@mailwoman/api-kit/error"
 import { formatPlaceID, parsePlaceID } from "@mailwoman/core/resolver"
-import { isoSeconds } from "@mailwoman/core/utils"
+import { isoSeconds } from "@mailwoman/core/utils/time"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { Context } from "hono"
 
