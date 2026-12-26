@@ -32,6 +32,12 @@ import {
 } from "@mailwoman/api-kit/osm"
 import { formatAddress } from "@mailwoman/codex/address/format"
 import { standardizeComponents } from "@mailwoman/codex/address/standardize"
+import {
+	deriveRoutableAccessHint,
+	toGraphHopperHint,
+	toOSRMHint,
+	toValhallaLocation,
+} from "@mailwoman/core/geocode/access-hint"
 import type { EngineStamp } from "@mailwoman/core/license"
 import { OutcomeRequestError } from "@mailwoman/core/resolver/outcome"
 import { assertOSMStandardizationAccepted, OSMStandardizationRefusedError } from "@mailwoman/license/refusals"
@@ -39,7 +45,7 @@ import { assertOSMStandardizationAccepted, OSMStandardizationRefusedError } from
 import type { APICapability } from "#capabilities"
 import type { MailwomanAPIEngine, ReverseInit } from "#engine"
 import { MAX_REVERSE_LAYERS, MAX_REVERSE_LIMIT } from "#input-limits"
-import { GeocodeAddressOperation } from "#operations/geocode/address"
+import { GeocodeAddressOperation, type RoutableAccessHintResponse } from "#operations/geocode/address"
 import { GeocodeBatchOperation } from "#operations/geocode/batch"
 import { ParseAddressOperation } from "#operations/parse/address"
 import { ParseAddressQueryOperation } from "#operations/parse/address/query"
@@ -292,6 +298,8 @@ export function registerMailwomanAPIRoutes(
 					allow_osm_standardization,
 					include_standardized,
 					postal_standard,
+					include_access_hint,
+					access_hint_router,
 				} = c.req.valid("json")
 
 				const trimmed = address.trim()
@@ -320,7 +328,7 @@ export function registerMailwomanAPIRoutes(
 						includeTree: include_tree,
 						...(outcome_hint != null ? { outcomeHint: outcome_hint } : {}),
 						...(outcome_filter ? { outcomeFilter: outcome_filter } : {}),
-						...(include_positions ? { includePositions: true } : {}),
+						...(include_positions || include_access_hint ? { includePositions: true } : {}),
 						...(position_preference ? { positionPreference: position_preference } : {}),
 						...(profile !== "functional" ? { profile } : {}),
 						...(allow_osm_standardization ? { allowOSMStandardization: true } : {}),
@@ -371,10 +379,34 @@ export function registerMailwomanAPIRoutes(
 
 						recordTimed(performance.now() - t0, result.resolution_tier)
 
+						let accessHintPayload: RoutableAccessHintResponse | null | undefined
+
+						if (include_access_hint) {
+							const hint = deriveRoutableAccessHint({
+								lat: result.lat,
+								lon: result.lon,
+								positions: result.positions,
+								street: result.street ?? result.components?.street ?? null,
+							})
+
+							if (hint == null) {
+								accessHintPayload = null
+							} else if (access_hint_router === "valhalla") {
+								accessHintPayload = { ...hint, router_payload: { ...toValhallaLocation(hint) } }
+							} else if (access_hint_router === "graphhopper") {
+								accessHintPayload = { ...hint, router_payload: { ...toGraphHopperHint(hint) } }
+							} else if (access_hint_router === "osrm") {
+								accessHintPayload = { ...hint, router_payload: { ...toOSRMHint(hint) } }
+							} else {
+								accessHintPayload = { ...hint }
+							}
+						}
+
 						const response = {
 							...result,
 							support: reportSupport(trimmed, result.countryCode),
 							...(usesOSM ? { attribution: OPENSTREETMAP_ATTRIBUTION } : {}),
+							...(include_access_hint ? { access_hint: accessHintPayload ?? null } : {}),
 						}
 
 						return c.json(withEngineStamp(response, stamp), 200)

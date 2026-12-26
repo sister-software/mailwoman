@@ -26,7 +26,7 @@ import { seedSyntheticPMTilesFixture } from "#release-kit/release/ogc-ets/pmtile
 /**
  * Supported OGC TEAM Engine conformance suites.
  */
-type OGCETSSuiteID = "features10" | "tiles10"
+type OGCETSSuiteID = "features10" | "tiles10" | "processes10"
 
 interface OGCETSSuiteDefinition {
 	readonly id: OGCETSSuiteID
@@ -55,6 +55,13 @@ const OGC_ETS_SUITES: Readonly<Record<OGCETSSuiteID, OGCETSSuiteDefinition>> = {
 		readinessPath: "tileMatrixSets",
 		serverArgs: ["--profile", "tiles-only"],
 		needsTilesFixture: true,
+	},
+	processes10: {
+		id: "processes10",
+		image: "docker.io/ogccite/ets-ogcapi-processes10:latest",
+		mainClass: "org.opengis.cite.ogcapiprocesses10.TestNGController",
+		readinessPath: "processes",
+		serverArgs: ["--profile", "full"],
 	},
 }
 
