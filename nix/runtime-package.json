@@ -1,0 +1,20 @@
+{
+	"name": "mailwoman-nix-runtime",
+	"version": "13.1.0",
+	"private": true,
+	"description": "Runtime package manifest mirrored from docker/package.json for nix/package.nix (Phase 1).",
+	"type": "module",
+	"dependencies": {
+		"@mailwoman/api": "13.1.0",
+		"@mailwoman/api-kit": "13.1.0",
+		"@mailwoman/core": "13.1.0",
+		"@mailwoman/libpostal": "13.1.0",
+		"@mailwoman/neural": "13.1.0",
+		"@mailwoman/neural-weights-en-us": "13.1.0",
+		"@mailwoman/nominatim": "13.1.0",
+		"@mailwoman/photon": "13.1.0",
+		"@mailwoman/resolver": "13.1.0",
+		"@mailwoman/resolver-wof-sqlite": "13.1.0",
+		"mailwoman": "13.1.0"
+	}
+}
