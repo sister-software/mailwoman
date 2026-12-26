@@ -17,6 +17,8 @@ import { hexOf, sha256Bytes } from "@mailwoman/core/crypto/digest"
 import type { WorkBudget, WorkBudgetTracker } from "@mailwoman/core/resolver/work-budget"
 import { parseJSONStrict } from "@mailwoman/core/values/json"
 import { ConsoleLogger } from "@mailwoman/logger"
+import { segmentByteUnits } from "@mailwoman/neural/input/byte-units"
+import { readMWN1 } from "@mailwoman/neural/mwn1/corruption"
 import {
 	createRaBitQRotation,
 	openRaBitQIndex,
@@ -25,6 +27,8 @@ import {
 	type RaBitQIndex,
 	type RaBitQMetadataSidecar,
 } from "@mailwoman/neural/rabitq"
+import { defaultNeuralWASMSource } from "@mailwoman/neural/wasm/source"
+import { WebNeuralWASMRunner } from "@mailwoman/neural/web/wasm-runner"
 import type {
 	CountryRBQ1DirectoryManifest,
 	CountryRBQ1IndexEntry,
@@ -33,17 +37,17 @@ import type {
 /**
  * Default R2 key prefix for the per-country v2 `RBQ1` + `RBM1` span index in `PUBLIC_BUCKET`.
  */
-export const SPAN_INDEX_PREFIX = "mailwoman/span-embed/v1/by-country-v2"
+const SPAN_INDEX_PREFIX = "mailwoman/span-embed/v1/by-country-v2"
 
 /**
- * Default R2 key for the per-country v2 span-index manifest in `PUBLIC_BUCKET`.
+ * Default R2 key for the packed `span-embed-v1.mwn1` encoder weights in `PUBLIC_BUCKET`.
  */
-export const SPAN_INDEX_MANIFEST_KEY = `${SPAN_INDEX_PREFIX}/manifest.json`
+const SPAN_EMBED_MODEL_KEY = "mailwoman/span-embed/v1/span-embed-v1.mwn1"
 
 /**
  * Strict isolate LRU ceiling on resident country `RBQ1` + `RBM1` entries (`4` countries, `<= 10.24 MiB`).
  */
-export const SPAN_INDEX_MAX_LOADED_COUNTRIES = 4
+const SPAN_INDEX_MAX_LOADED_COUNTRIES = 4
 
 /**
  * Maximum uncompressed byte size admitted for one per-country `.rbq1` blob (`2 MiB`).
@@ -56,9 +60,19 @@ export const SPAN_INDEX_MAX_COUNTRY_RBQ1_BYTES = 2 * 1024 * 1024
 export const SPAN_INDEX_MAX_COUNTRY_SIDECAR_BYTES = 2 * 1024 * 1024
 
 /**
- * Maximum `topK` results returned by one `searchSpanIndex` RPC call.
+ * Maximum uncompressed byte size admitted for `span-embed-v1.mwn1` (`16 MiB`).
+ */
+const SPAN_EMBED_MAX_MODEL_BYTES = 16 * 1024 * 1024
+
+/**
+ * Maximum `topK` results returned by one `searchSpanIndex` or `searchSpanIndexByText` RPC call.
  */
 export const SPAN_INDEX_MAX_TOP_K = 64
+
+/**
+ * Maximum trimmed character length accepted by `searchSpanIndexByText`.
+ */
+const SPAN_INDEX_MAX_SPAN_TEXT_LENGTH = 512
 
 const GZIP_MAGIC_0 = 0x1f
 const GZIP_MAGIC_1 = 0x8b
@@ -87,6 +101,31 @@ export interface SpanIndexSearchQuery {
 }
 
 /**
+ * RPC query accepted by `GazetteerWorker.searchSpanIndexByText`.
+ *
+ * Runs `span-embed-v1.mwn1` inside `mailwoman-gazetteer` and searches the country's
+ * `RBQ1` + `RBM1` index in one service-binding RPC call.
+ */
+export interface SpanIndexTextSearchQuery {
+	/**
+	 * ISO 3166-1 alpha-2 country code whose per-country `RBQ1` + `RBM1` index is searched.
+	 */
+	readonly country: string
+	/**
+	 * Raw geographic span text encoded with `span-embed-v1.mwn1`.
+	 */
+	readonly spanText: string
+	/**
+	 * Maximum candidate hits to return (`1..64`).
+	 */
+	readonly topK: number
+	/**
+	 * Optional per-call `WorkBudget` ceilings (such as `maxRangeFetches`) overriding Worker defaults.
+	 */
+	readonly budget?: Partial<WorkBudget>
+}
+
+/**
  * One verified candidate hit with `RBM1` metadata returned by `GazetteerWorker.searchSpanIndex`.
  */
 export interface SpanIndexSearchHit {
@@ -104,7 +143,7 @@ export interface SpanIndexSearchHit {
 }
 
 /**
- * Resident LRU residency and R2 read counters reported by {@link R2SpanIndexReader} and `GazetteerWorker`.
+ * Resident LRU, embedder, and R2 read counters for {@link R2SpanIndexReader}.
  */
 export interface SpanIndexCacheStats {
 	readonly loadedCountryCount: number
@@ -118,6 +157,11 @@ export interface SpanIndexCacheStats {
 	readonly cacheHits: number
 	readonly cacheMisses: number
 	readonly evictions: number
+	readonly embedderLoaded: boolean
+	readonly embedderCalls: number
+	readonly embedderR2Reads: number
+	readonly embedderModelBytes: number
+	readonly embedderLinearMemoryBytes: number
 }
 
 interface CachedCountrySpanIndex {
@@ -129,13 +173,23 @@ interface CachedCountrySpanIndex {
 	readonly sidecarByteLength: number
 }
 
+interface CachedSpanEmbedder {
+	readonly runner: WebNeuralWASMRunner
+	readonly byteWindow: number
+	readonly encoderSHA256: string
+	readonly modelByteLength: number
+	linearMemoryBytes: number
+}
+
 /**
- * Pure-data isolate cache for the per-country span-index manifest and resident LRU entries.
+ * Pure-data isolate cache for the per-country span-index manifest, resident LRU entries,
+ * and lazily initialized `span-embed-v1.mwn1` WASM runner.
  *
  * Holds no `R2Bucket` binding and no in-flight `Promise` so requests stay isolated in `workerd`.
  */
 export interface R2SpanIndexCache {
 	manifest?: CountryRBQ1DirectoryManifest | null
+	embedder: CachedSpanEmbedder | null
 	readonly maxLoadedCountries: number
 	readonly countries: Map<string, CachedCountrySpanIndex>
 	readonly stats: {
@@ -144,6 +198,8 @@ export interface R2SpanIndexCache {
 		cacheHits: number
 		cacheMisses: number
 		evictions: number
+		embedderCalls: number
+		embedderR2Reads: number
 	}
 }
 
@@ -152,6 +208,7 @@ export interface R2SpanIndexCache {
  */
 export function createR2SpanIndexCache(maxLoadedCountries: number = SPAN_INDEX_MAX_LOADED_COUNTRIES): R2SpanIndexCache {
 	return {
+		embedder: null,
 		maxLoadedCountries: Math.max(1, Math.trunc(maxLoadedCountries)),
 		countries: new Map(),
 		stats: {
@@ -160,12 +217,14 @@ export function createR2SpanIndexCache(maxLoadedCountries: number = SPAN_INDEX_M
 			cacheHits: 0,
 			cacheMisses: 0,
 			evictions: 0,
+			embedderCalls: 0,
+			embedderR2Reads: 0,
 		},
 	}
 }
 
 /**
- * Reads resident cache residency and R2 read counters from `cache`.
+ * Reads resident cache residency, embedder state, and R2 read counters from `cache`.
  */
 export function readR2SpanIndexCacheStats(cache: R2SpanIndexCache): SpanIndexCacheStats {
 	let loadedBlobBytes = 0
@@ -188,6 +247,11 @@ export function readR2SpanIndexCacheStats(cache: R2SpanIndexCache): SpanIndexCac
 		cacheHits: cache.stats.cacheHits,
 		cacheMisses: cache.stats.cacheMisses,
 		evictions: cache.stats.evictions,
+		embedderLoaded: cache.embedder != null,
+		embedderCalls: cache.stats.embedderCalls,
+		embedderR2Reads: cache.stats.embedderR2Reads,
+		embedderModelBytes: cache.embedder?.modelByteLength ?? 0,
+		embedderLinearMemoryBytes: cache.embedder?.linearMemoryBytes ?? 0,
 	}
 }
 
@@ -196,9 +260,11 @@ export function readR2SpanIndexCacheStats(cache: R2SpanIndexCache): SpanIndexCac
  */
 export interface R2SpanIndexReaderOptions {
 	readonly prefix?: string
+	readonly modelKey?: string
 	readonly maxLoadedCountries?: number
 	readonly maxBlobBytes?: number
 	readonly maxSidecarBytes?: number
+	readonly maxModelBytes?: number
 	readonly cache?: R2SpanIndexCache
 	readonly budget?: WorkBudgetTracker
 }
@@ -206,12 +272,12 @@ export interface R2SpanIndexReaderOptions {
 /**
  * Reads an R2 object body, inflating gzip-compressed objects transparently.
  *
- * `public-bucket.ts` uploads `.rbq1` and `.rbm1` objects with `Content-Encoding: gzip`,
+ * `public-bucket.ts` uploads `.rbq1`, `.rbm1`, and `.mwn1` objects with `Content-Encoding: gzip`,
  * and Workers' R2 binding returns the stored bytes without auto-decompressing.
  */
-async function readMaybeGzipR2Bytes(object: R2ObjectBody): Promise<{
+export async function readMaybeGzipR2Bytes(object: R2ObjectBody): Promise<{
 	readonly rawByteLength: number
-	readonly decoded: Uint8Array
+	readonly decoded: Uint8Array<ArrayBuffer>
 }> {
 	const raw = new Uint8Array(await object.arrayBuffer())
 	const isGzip = raw.byteLength >= 2 && raw[0] === GZIP_MAGIC_0 && raw[1] === GZIP_MAGIC_1
@@ -250,25 +316,175 @@ function normalizeCountryCode(country: string): string | null {
 export class R2SpanIndexReader {
 	readonly #bucket: R2Bucket
 	readonly #prefix: string
+	readonly #modelKey: string
 	readonly #cache: R2SpanIndexCache
 	readonly #maxBlobBytes: number
 	readonly #maxSidecarBytes: number
+	readonly #maxModelBytes: number
 	readonly #budget: WorkBudgetTracker | null
 
 	constructor(bucket: R2Bucket, options: R2SpanIndexReaderOptions = {}) {
 		this.#bucket = bucket
 		this.#prefix = (options.prefix ?? SPAN_INDEX_PREFIX).replace(/\/+$/u, "")
+		this.#modelKey = options.modelKey ?? SPAN_EMBED_MODEL_KEY
 		this.#cache = options.cache ?? createR2SpanIndexCache(options.maxLoadedCountries)
 		this.#maxBlobBytes = options.maxBlobBytes ?? SPAN_INDEX_MAX_COUNTRY_RBQ1_BYTES
 		this.#maxSidecarBytes = options.maxSidecarBytes ?? SPAN_INDEX_MAX_COUNTRY_SIDECAR_BYTES
+		this.#maxModelBytes = options.maxModelBytes ?? SPAN_EMBED_MAX_MODEL_BYTES
 		this.#budget = options.budget ?? null
 	}
 
 	/**
-	 * Returns current LRU residency and R2 read counters for the backing cache.
+	 * Returns current LRU residency, embedder state, and R2 read counters for the backing cache.
 	 */
 	stats(): SpanIndexCacheStats {
 		return readR2SpanIndexCacheStats(this.#cache)
+	}
+
+	/**
+	 * Encodes `query.spanText` with `span-embed-v1.mwn1` and searches `query.country`.
+	 *
+	 * Checks the manifest first so unindexed countries incur zero model reads.
+	 * Failed loads are never cached, and missing or corrupt artifacts degrade to `[]`.
+	 */
+	async searchByText(query: SpanIndexTextSearchQuery): Promise<SpanIndexSearchHit[]> {
+		const cc = normalizeCountryCode(query.country)
+
+		if (!cc) return []
+
+		const topK = Math.min(SPAN_INDEX_MAX_TOP_K, Math.trunc(query.topK))
+
+		if (!Number.isFinite(topK) || topK <= 0) return []
+
+		const spanText = query.spanText.trim()
+
+		if (!spanText || spanText.length > SPAN_INDEX_MAX_SPAN_TEXT_LENGTH) return []
+
+		const manifest = await this.#loadManifest()
+
+		if (!manifest?.entries[cc]) return []
+
+		const embedder = await this.#loadEmbedder(manifest)
+
+		if (!embedder) return []
+
+		try {
+			const queryVector = await embedder.runner.embedByteStem(segmentByteUnits(spanText), embedder.byteWindow)
+
+			this.#cache.stats.embedderCalls += 1
+
+			if (embedder.runner.diagnostics?.linearMemoryBytes) {
+				embedder.linearMemoryBytes = embedder.runner.diagnostics.linearMemoryBytes
+			}
+
+			return await this.search({
+				country: cc,
+				queryVector,
+				topK,
+			})
+		} catch (error) {
+			ConsoleLogger.prefix("gazetteer-worker").warn(
+				{ err: error },
+				`Degrading span-index text search for ${cc} after embedder failure`
+			)
+
+			return []
+		}
+	}
+
+	async #loadEmbedder(manifest: CountryRBQ1DirectoryManifest): Promise<CachedSpanEmbedder | null> {
+		const expectedSHA256 = manifest.encoderSHA256?.trim().toLowerCase() || ""
+		const existing = this.#cache.embedder
+
+		if (existing != null && (!expectedSHA256 || existing.encoderSHA256 === expectedSHA256)) {
+			return existing
+		}
+
+		if (this.#budget && !this.#budget.allowRangeFetch()) {
+			return null
+		}
+
+		let object: R2ObjectBody | null
+
+		try {
+			object = await this.#bucket.get(this.#modelKey)
+		} catch (error) {
+			ConsoleLogger.prefix("gazetteer-worker").warn(
+				{ err: error },
+				`Transient R2 failure while reading span-embed model at ${this.#modelKey}`
+			)
+
+			return null
+		}
+
+		this.#cache.stats.r2Reads += 1
+		this.#cache.stats.embedderR2Reads += 1
+
+		if (!object) return null
+
+		try {
+			const { rawByteLength, decoded } = await readMaybeGzipR2Bytes(object)
+
+			this.#cache.stats.bytesRead += rawByteLength
+
+			if (decoded.byteLength > this.#maxModelBytes) {
+				ConsoleLogger.prefix("gazetteer-worker").warn(
+					`Skipping span-embed model at ${this.#modelKey}: ${decoded.byteLength} bytes exceeds ${this.#maxModelBytes}`
+				)
+
+				return null
+			}
+
+			const actualSHA256 = hexOf(await sha256Bytes(decoded))
+
+			if (expectedSHA256 && actualSHA256 !== expectedSHA256) {
+				ConsoleLogger.prefix("gazetteer-worker").warn(
+					`Span-embed SHA-256 mismatch at ${this.#modelKey}: expected ${expectedSHA256}, got ${actualSHA256}`
+				)
+
+				return null
+			}
+
+			const parsed = readMWN1(decoded)
+			const wasmSource = defaultNeuralWASMSource()
+
+			const runner = await WebNeuralWASMRunner.fromBytes(
+				decoded,
+				wasmSource instanceof Uint8Array ? {} : { wasmModule: wasmSource }
+			)
+
+			// Stage weights before caching so load errors retry on the next call.
+			const embeddingDim = await runner.outputWidth("embedding")
+
+			if (!embeddingDim || embeddingDim <= 0) {
+				await runner.release()
+
+				ConsoleLogger.prefix("gazetteer-worker").warn(
+					`Skipping span-embed model at ${this.#modelKey}: model declares no embedding output`
+				)
+
+				return null
+			}
+
+			const loaded: CachedSpanEmbedder = {
+				runner,
+				byteWindow: parsed.config.byteWindow,
+				encoderSHA256: actualSHA256,
+				modelByteLength: decoded.byteLength,
+				linearMemoryBytes: runner.diagnostics?.linearMemoryBytes ?? 0,
+			}
+
+			this.#cache.embedder = loaded
+
+			return loaded
+		} catch (error) {
+			ConsoleLogger.prefix("gazetteer-worker").warn(
+				{ err: error },
+				`Degrading span-embed model load at ${this.#modelKey} after initialization failure`
+			)
+
+			return null
+		}
 	}
 
 	/**
@@ -340,7 +556,18 @@ export class R2SpanIndexReader {
 		}
 
 		const manifestKey = `${this.#prefix}/manifest.json`
-		const object = await this.#bucket.get(manifestKey)
+		let object: R2ObjectBody | null
+
+		try {
+			object = await this.#bucket.get(manifestKey)
+		} catch (error) {
+			ConsoleLogger.prefix("gazetteer-worker").warn(
+				{ err: error },
+				`Transient R2 failure while reading span-index manifest at ${manifestKey}`
+			)
+
+			return null
+		}
 
 		this.#cache.stats.r2Reads += 1
 

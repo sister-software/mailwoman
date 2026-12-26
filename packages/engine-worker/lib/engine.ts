@@ -17,7 +17,9 @@ import { OutcomeRefusal, OutcomeRequestError } from "@mailwoman/core/resolver/ou
 import { WORK_BUDGET_WORKER_DEFAULT, type WorkBudget, WorkBudgetTracker } from "@mailwoman/core/resolver/work-budget"
 import type { WorkerReverseQuery, WorkerReverseResult } from "@mailwoman/gazetteer-worker"
 import type { AddressPointWorkerHit, AddressPointWorkerQuery } from "@mailwoman/gazetteer-worker/address-points"
+import type { CorrectionRankerQuery } from "@mailwoman/gazetteer-worker/correction-ranker"
 import type { SpanIndexSearchHit } from "@mailwoman/gazetteer-worker/span-index"
+import { ConsoleLogger } from "@mailwoman/logger"
 import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
 import { subdivisionOfResolvedTree } from "@mailwoman/resolver-wof-sqlite/address/keys/select"
 import {
@@ -39,9 +41,11 @@ import { applyAddressPoint, streetNumberPairs } from "@mailwoman/resolver/street
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import {
 	finalizeLearned,
+	isExactDeterministicMatch,
 	type LearnedRoutingDiagnostic,
 	type LearnedRoutingTelemetry,
 } from "mailwoman/geocode/correction/learned-routing"
+import { hasLearnedRoutingCalls } from "mailwoman/geocode/correction/learned-routing/helpers"
 import type { SourceOrder } from "mailwoman/geocode/options/source-order"
 import { extractGeocodeResult } from "mailwoman/geocode/result"
 import {
@@ -127,6 +131,16 @@ export interface ReleasePipeline {
 	version: string
 
 	/**
+	 * Optional release locale directory from `releases.json` (for example `"global"` or `"en-us"`).
+	 */
+	locale?: string
+
+	/**
+	 * Optional integrity record for `correction-ranker.json` declared in `releases.json`.
+	 */
+	rankerIntegrity?: { readonly bytes: number; readonly sha256: string } | null
+
+	/**
 	 * Parses an address into its decoded tree.
 	 */
 	parse(input: string, opts?: ReleasePipelineParseOptions): Promise<AddressTree>
@@ -165,28 +179,32 @@ export interface EngineWorkerEngineOptions {
 	reverseLookup?: EngineReverseLookup
 
 	/**
-	 * Optional per-country span-index RPC lookup (such as `GAZETTEER.searchSpanIndex`).
+	 * Optional per-country span-index RPC lookup (such as `GAZETTEER.searchSpanIndexByText` or `searchSpanIndex`).
 	 *
 	 * Called lazily only on non-exact fallback misses when `neuralSpanRetrieval` is `true`.
 	 */
 	spanIndexLookup?: EngineSpanIndexLookup
 
 	/**
-	 * Optional lazy span encoder used with `spanIndexLookup` when `neuralSpanRetrieval` is `true`.
+	 * Optional lazy span encoder used with vector `spanIndexLookup.search`.
+	 *
+	 * Omitted in production where `mailwoman-gazetteer` runs `span-embed-v1.mwn1` via `searchSpanIndexByText`.
 	 */
 	embedSpan?: (text: string) => Promise<Float32Array>
 
 	/**
-	 * Opt-in switch enabling `GAZETTEER.searchSpanIndex` fallback retrieval on non-exact misses.
+	 * Enables `GAZETTEER` span-index fallback retrieval on non-exact misses.
 	 *
-	 * Defaults to `false` so default requests perform zero span-index calls.
+	 * Defaults to `true` for Latin correction and stays deterministic without `spanIndexLookup`.
+	 * Deterministic exact matches always execute zero span-index calls.
 	 */
 	neuralSpanRetrieval?: boolean
 
 	/**
-	 * Opt-in switch enabling calibrated GBDT candidate ranking and `FIX` vetoing on non-exact paths.
+	 * Enables calibrated GBDT candidate ranking and `FIX` vetoing on non-exact paths.
 	 *
-	 * Defaults to `false` so default requests perform zero ranker calls and capture no Viterbi state.
+	 * Defaults to `true` for Latin correction and stays deterministic without a ranker source.
+	 * Deterministic exact matches execute zero ranker loads and zero ranker calls.
 	 */
 	learnedRanker?: boolean
 
@@ -194,6 +212,14 @@ export interface EngineWorkerEngineOptions {
 	 * Preloaded calibrated GBDT ranker artifact consulted when `learnedRanker` is `true`.
 	 */
 	learnedRankerArtifact?: LearnedCandidateRankerArtifact | null
+
+	/**
+	 * Optional lazy isolate-scoped loader resolving `correction-ranker.json` on fallback misses.
+	 *
+	 * Never invoked on deterministic exact matches.
+	 * Errors degrade to deterministic resolution with HTTP 200.
+	 */
+	loadLearnedRankerArtifact?: (query?: CorrectionRankerQuery) => Promise<LearnedCandidateRankerArtifact | null>
 
 	/**
 	 * Optional script allowlist restricting automatic `FIX` promotion when learned routing is opted in.
@@ -494,9 +520,10 @@ export function createEngineWorkerEngine({
 	reverseLookup,
 	spanIndexLookup,
 	embedSpan,
-	neuralSpanRetrieval = false,
-	learnedRanker = false,
+	neuralSpanRetrieval = true,
+	learnedRanker = true,
 	learnedRankerArtifact,
+	loadLearnedRankerArtifact,
 	allowedScripts,
 	allowConfirmSuggestions,
 	confirmRetrievalScripts,
@@ -513,11 +540,22 @@ export function createEngineWorkerEngine({
 }: EngineWorkerEngineOptions): MailwomanAPIEngine {
 	const resolver = createWOFResolver(new CandidateResolverBackend(lookup))
 	let loadedModelVersion: string | null = null
+	let loadedPipelineLocale: string | null = null
+	let loadedRankerIntegrity: { readonly bytes: number; readonly sha256: string } | null = null
+
+	const hasRankerSource = learnedRanker && (learnedRankerArtifact != null || loadLearnedRankerArtifact != null)
+
+	const hasRetrievalSource =
+		neuralSpanRetrieval &&
+		spanIndexLookup != null &&
+		(spanIndexLookup.searchByText != null || (spanIndexLookup.search != null && embedSpan != null))
 
 	async function loadPipeline(): Promise<ReleasePipeline> {
 		const loaded = await pipeline()
 
 		loadedModelVersion = loaded.version
+		loadedPipelineLocale = loaded.locale ?? null
+		loadedRankerIntegrity = loaded.rankerIntegrity ?? null
 
 		return loaded
 	}
@@ -527,7 +565,7 @@ export function createEngineWorkerEngine({
 	): Promise<{ tree: AddressTree; cachedViterbiDecodeState: CachedViterbiDecodeState | null }> {
 		const activePipeline = await loadPipeline()
 
-		if (!learnedRanker || learnedRankerArtifact == null) {
+		if (!hasRankerSource) {
 			return { tree: await activePipeline.parse(rawInput), cachedViterbiDecodeState: null }
 		}
 
@@ -540,6 +578,31 @@ export function createEngineWorkerEngine({
 		})
 
 		return { tree, cachedViterbiDecodeState: capturedDecodeState }
+	}
+
+	async function resolveLazyRankerArtifact(): Promise<LearnedCandidateRankerArtifact | null> {
+		if (!learnedRanker) return null
+
+		if (learnedRankerArtifact != null) return learnedRankerArtifact
+
+		if (!loadLearnedRankerArtifact) return null
+
+		const version = loadedModelVersion ?? modelVersion
+
+		try {
+			return await loadLearnedRankerArtifact({
+				...(loadedPipelineLocale ? { locale: loadedPipelineLocale } : {}),
+				...(version ? { version } : {}),
+				...(loadedRankerIntegrity?.sha256 ? { expectedSHA256: loadedRankerIntegrity.sha256 } : {}),
+			})
+		} catch (error) {
+			ConsoleLogger.prefix("engine-worker").warn(
+				{ err: error },
+				"Degrading correction ranker load to deterministic mode"
+			)
+
+			return null
+		}
 	}
 
 	async function resolveWorkerTree(
@@ -624,19 +687,35 @@ export function createEngineWorkerEngine({
 			extracted.corroboration = corroboration
 		}
 
-		const spanEmbedRetriever =
-			neuralSpanRetrieval && spanIndexLookup && embedSpan
-				? createWorkerSpanRetriever({
-						result: extracted,
-						resolved,
-						spanIndexLookup,
-						embedSpan,
-						defaultCountry: opts.defaultCountry ?? null,
-						excludeOSMSources: excludeOSM,
-						budget,
-						...(onSpanRetrievalHits ? { onSpanRetrievalHits } : {}),
-					})
-				: null
+		const exactMatch = isExactDeterministicMatch(extracted, resolved)
+
+		const activeRankerArtifact = exactMatch ? (learnedRankerArtifact ?? null) : await resolveLazyRankerArtifact()
+
+		const spanEmbedRetriever = hasRetrievalSource
+			? createWorkerSpanRetriever({
+					result: extracted,
+					resolved,
+					spanIndexLookup: spanIndexLookup!,
+					...(embedSpan ? { embedSpan } : {}),
+					defaultCountry: opts.defaultCountry ?? null,
+					excludeOSMSources: excludeOSM,
+					budget,
+					...(onSpanRetrievalHits ? { onSpanRetrievalHits } : {}),
+				})
+			: null
+
+		// Exact deterministic matches skip lazy ranker RPC and JSON loading.
+		// Preserve exact-path telemetry when no span retriever is wired beside the lazy ranker.
+		if (exactMatch && hasRankerSource && activeRankerArtifact == null && spanEmbedRetriever == null) {
+			if (learnedRoutingTelemetry) {
+				learnedRoutingTelemetry.exactPathShortCircuited = !hasLearnedRoutingCalls(learnedRoutingTelemetry)
+			}
+
+			onLearnedRoutingDiagnostic?.({
+				code: "exact_path_skipped",
+				message: "Deterministic exact match succeeded; skipped GBDT ranker, span-embed, and RBQ1 retrieval.",
+			})
+		}
 
 		await finalizeLearned(
 			extracted,
@@ -653,7 +732,7 @@ export function createEngineWorkerEngine({
 				...(opts.defaultCountry ? { country: opts.defaultCountry } : {}),
 				excludeOSMSources: excludeOSM,
 				budget,
-				...(learnedRankerArtifact != null ? { learnedRankerArtifact } : {}),
+				...(activeRankerArtifact != null ? { learnedRankerArtifact: activeRankerArtifact } : {}),
 				...(spanEmbedRetriever != null ? { spanEmbedRetriever } : {}),
 				...(retrievalTopK != null ? { retrievalTopK } : {}),
 				...(opts.cachedViterbiDecodeState != null ? { cachedViterbiDecodeState: opts.cachedViterbiDecodeState } : {}),

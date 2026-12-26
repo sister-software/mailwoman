@@ -92,8 +92,12 @@ export async function loadDefaultReleasePipeline(publicBucket?: R2Bucket): Promi
 			}
 		)
 
+		const rankerArtifact = release.artifacts?.["correction-ranker.json"] ?? null
+
 		return {
 			version: release.version,
+			locale: manifest.locale,
+			...(rankerArtifact ? { rankerIntegrity: rankerArtifact } : {}),
 			parse: async (input, opts) => {
 				const { tree } = await runClassifyStage(
 					input,

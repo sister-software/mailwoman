@@ -65,6 +65,11 @@ import {
 
 import type { AddressPointWorkerHit, AddressPointWorkerQuery } from "#address-points"
 import { answerAutocompleteRoute, buildQuantizedAutocompleteCacheURL, runWorkerAutocomplete } from "#autocomplete/route"
+import {
+	readCorrectionRankerFromR2,
+	type CorrectionRankerQuery,
+	type CorrectionRankerResponse,
+} from "#correction-ranker"
 import { fetchHighlights, parseHighlightsRegion } from "#highlights"
 import { fetchPlaceSummary, parseQID, parseSummaryTitle } from "#place-summary"
 import { POI_MAX_LIMIT } from "#poi"
@@ -91,7 +96,12 @@ import {
 	resolveOptionalService,
 	STREET_INDEX_KEY,
 } from "#services"
-import type { SpanIndexCacheStats, SpanIndexSearchHit, SpanIndexSearchQuery } from "#span-index"
+import type {
+	SpanIndexCacheStats,
+	SpanIndexSearchHit,
+	SpanIndexSearchQuery,
+	SpanIndexTextSearchQuery,
+} from "#span-index"
 import { OPENSTREETMAP_LICENSE, resolveMultiSourceStreetQuery } from "#streets"
 
 /**
@@ -533,6 +543,25 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 		const reader = await scope.resolve(GazetteerServices.spanIndex)
 
 		return reader.search(query)
+	}
+
+	/**
+	 * Encodes `query.spanText` with the lazily loaded `span-embed-v1.mwn1` WASM runner in this
+	 * isolate and searches the per-country `RBQ1` + `RBM1` span index in `PUBLIC_BUCKET`.
+	 */
+	async searchSpanIndexByText(query: SpanIndexTextSearchQuery): Promise<SpanIndexSearchHit[]> {
+		const scope = gazetteerScope(this.env, query.budget ? { budget: createWorkerWorkBudget(query.budget) } : undefined)
+
+		const reader = await scope.resolve(GazetteerServices.spanIndex)
+
+		return reader.searchByText(query)
+	}
+
+	/**
+	 * Reads and validates a published `correction-ranker.json` artifact from `PUBLIC_BUCKET`.
+	 */
+	async readCorrectionRanker(query?: CorrectionRankerQuery): Promise<CorrectionRankerResponse | null> {
+		return readCorrectionRankerFromR2(this.env.PUBLIC_BUCKET, query)
 	}
 
 	/**

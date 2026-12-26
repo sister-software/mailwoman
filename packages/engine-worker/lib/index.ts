@@ -29,7 +29,12 @@ import { parseSourceOrderEnv, type SourceOrder } from "mailwoman/geocode/options
 import mailwomanPackage from "mailwoman/package.json" with { type: "json" }
 
 import { createEngineWorkerEngine } from "#engine"
-import { engineScope, ReleasePipelineService } from "#services"
+import {
+	createCorrectionRankerLoader,
+	engineCorrectionRankerCache,
+	engineScope,
+	ReleasePipelineService,
+} from "#services"
 
 /**
  * The bindings `wrangler.toml` declares.
@@ -123,6 +128,16 @@ export default {
 			})
 		}
 
+		const modelVersion = `v${mailwomanPackage.version}`
+
+		const loadLearnedRankerArtifact = createCorrectionRankerLoader(
+			{ read: (query) => env.GAZETTEER.readCorrectionRanker(query) },
+			{
+				cache: engineCorrectionRankerCache(),
+				fallbackVersion: modelVersion,
+			}
+		)
+
 		const engineStamp = await verifyWorkerEngineStamp(env.MAILWOMAN_LICENSE_KEY)
 
 		const engine = createEngineWorkerEngine({
@@ -144,10 +159,12 @@ export default {
 			},
 			spanIndexLookup: {
 				search: (query) => env.GAZETTEER.searchSpanIndex(query),
+				searchByText: (query) => env.GAZETTEER.searchSpanIndexByText(query),
 			},
+			loadLearnedRankerArtifact,
 			...(sourceOrder ? { sourceOrder } : {}),
 			...(env.MAILWOMAN_DATA_POLICY != null ? { dataPolicy: env.MAILWOMAN_DATA_POLICY } : {}),
-			modelVersion: `v${mailwomanPackage.version}`,
+			modelVersion,
 			dataVersions: DATA_VERSIONS,
 		})
 
