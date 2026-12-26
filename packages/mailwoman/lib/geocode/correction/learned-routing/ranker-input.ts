@@ -4,7 +4,7 @@
 /**
  * Shared runtime-only ranker input builder for live serving, veto passes, and training.
  *
- * Consumes only runtime observations so all 26 ranker features match across train and serve.
+ * Consumes runtime observations so v4 (26) and v5 (31) features match across train and serve.
  */
 
 import type { ComponentTag } from "@mailwoman/codex/component"
@@ -803,7 +803,7 @@ function buildRankerQuerySpan(
  * Builds the complete runtime-only ranker query context and candidate inputs from a geocode result.
  *
  * Shared by live serving, veto passes, and offline ranker extraction.
- * Guarantees bit-identical 26-column features without train/serve skew.
+ * Guarantees bit-identical v4 (26-column) and v5 (31-column) features without train/serve skew.
  */
 export function buildRankerInputFromResult(
 	result: RankerResultObservation,
@@ -896,6 +896,23 @@ export function buildRankerInputFromResult(
 	const scriptInput = result.input?.trim() || buildQuerySpanForRetrieval(result) || querySpan
 	const script = options.detectedScript ?? detectRankerScript(scriptInput)
 
+	const inputIsValidInGazetteer = candidates.some((cand) => {
+		if (cand.outsideScope === true || cand.exactMatch !== true) return false
+
+		const candCountry = cand.countryCode?.trim().toUpperCase() || null
+
+		if (ctx.countryScope != null && candCountry != null && candCountry !== ctx.countryScope) {
+			return false
+		}
+
+		return normalizedCandidateSpanExactMatch({
+			candidateName: cand.name,
+			comparisonSpan: querySpan,
+			placetype: cand.placetype,
+			countryCode: ctx.countryScope ?? candCountry,
+		})
+	})
+
 	const query: RankerQueryContext = {
 		text: querySpan,
 		countryScope: ctx.countryScope,
@@ -904,6 +921,7 @@ export function buildRankerInputFromResult(
 		regionQualifier: ctx.queryRegion,
 		isStreet: hasPremiseRankerCandidates(candidates),
 		hasUnresolvedPremise: computeHasUnresolvedPremise(result, candidates),
+		inputIsValidInGazetteer,
 	}
 
 	return {

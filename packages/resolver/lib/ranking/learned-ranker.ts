@@ -41,11 +41,18 @@ export const LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2 = 2
 export const LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V3 = 3
 
 /**
- * Current feature vector layout version emitted by training and accepted by artifact loading.
+ * Legacy v4 feature vector layout version retained for `correction-ranker-v6.json` (26 features).
  *
  * @public
  */
-export const LEARNED_RANKER_FEATURE_SCHEMA_VERSION = 4
+export const LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V4 = 4
+
+/**
+ * Current feature vector layout version (schema v5, 31 features).
+ *
+ * @public
+ */
+export const LEARNED_RANKER_FEATURE_SCHEMA_VERSION = 5
 
 /**
  * Supported feature schema versions for {@link validateLearnedRankerArtifact} and scoring.
@@ -56,6 +63,7 @@ export type LearnedRankerFeatureSchemaVersion =
 	| typeof LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1
 	| typeof LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2
 	| typeof LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V3
+	| typeof LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V4
 	| typeof LEARNED_RANKER_FEATURE_SCHEMA_VERSION
 
 /**
@@ -190,12 +198,25 @@ export const LEARNED_RANKER_FEATURE_NAMES_V3 = [
 ] as const
 
 /**
- * Ordered feature names matching the columns extracted by {@link extractRankerFeatureMatrix}
- * under {@link LEARNED_RANKER_FEATURE_SCHEMA_VERSION}.
+ * Ordered v4 feature names retained for `featureSchemaVersion = 4` (26 features).
  *
  * @public
  */
-export const LEARNED_RANKER_FEATURE_NAMES = [...LEARNED_RANKER_FEATURE_NAMES_V3, "isDisputedCoordinate"] as const
+export const LEARNED_RANKER_FEATURE_NAMES_V4 = [...LEARNED_RANKER_FEATURE_NAMES_V3, "isDisputedCoordinate"] as const
+
+/**
+ * Ordered feature names matching the 31 columns extracted under {@link LEARNED_RANKER_FEATURE_SCHEMA_VERSION}.
+ *
+ * @public
+ */
+export const LEARNED_RANKER_FEATURE_NAMES = [
+	...LEARNED_RANKER_FEATURE_NAMES_V4,
+	"isCrossScriptExonymMatch",
+	"isOrthographicVariantFoldMatch",
+	"isCrossScriptTransliteration",
+	"scriptNormalizedEditRatio",
+	"inputIsValidInGazetteer",
+] as const
 
 /**
  * Decision emitted by the calibrated GBDT candidate ranker.
@@ -299,6 +320,10 @@ export interface RankerQueryContext {
 	 * Whether the query stated a `street`, `house_number`, or `venue` without premise-level resolution.
 	 */
 	readonly hasUnresolvedPremise?: boolean | null
+	/**
+	 * Whether the unmodified query span itself matches a valid in-scope entity in the gazetteer.
+	 */
+	readonly inputIsValidInGazetteer?: boolean | null
 }
 
 /**
@@ -325,6 +350,10 @@ export interface RankerCandidateInput {
 	readonly constrainedDecodeGap?: number | null
 	readonly hasConstrainedDecodeSignal?: boolean | null
 	readonly isDisputedCoordinate?: boolean | null
+	readonly isCrossScriptExonymMatch?: boolean | null
+	readonly isOrthographicVariantFoldMatch?: boolean | null
+	readonly isCrossScriptTransliteration?: boolean | null
+	readonly inputIsValidInGazetteer?: boolean | null
 	readonly lat?: number | null
 	readonly lon?: number | null
 	readonly h3Cell?: string | null
@@ -542,11 +571,12 @@ export function validateLearnedRankerArtifact(raw: unknown): LearnedCandidateRan
 		schemaVersion !== LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1 &&
 		schemaVersion !== LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2 &&
 		schemaVersion !== LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V3 &&
+		schemaVersion !== LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V4 &&
 		schemaVersion !== LEARNED_RANKER_FEATURE_SCHEMA_VERSION
 	) {
 		throw new Error(
 			`Unsupported learned ranker featureSchemaVersion ${String(schemaVersion)}; ` +
-				`expected ${LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1}, ${LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2}, ${LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V3}, or ${LEARNED_RANKER_FEATURE_SCHEMA_VERSION}`
+				`expected ${LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1}, ${LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2}, ${LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V3}, ${LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V4}, or ${LEARNED_RANKER_FEATURE_SCHEMA_VERSION}`
 		)
 	}
 
@@ -557,7 +587,9 @@ export function validateLearnedRankerArtifact(raw: unknown): LearnedCandidateRan
 				? LEARNED_RANKER_FEATURE_NAMES_V2
 				: schemaVersion === LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V3
 					? LEARNED_RANKER_FEATURE_NAMES_V3
-					: LEARNED_RANKER_FEATURE_NAMES
+					: schemaVersion === LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V4
+						? LEARNED_RANKER_FEATURE_NAMES_V4
+						: LEARNED_RANKER_FEATURE_NAMES
 
 	const featureNames = doc["featureNames"]
 
@@ -659,7 +691,7 @@ export function validateLearnedRankerArtifact(raw: unknown): LearnedCandidateRan
 /**
  * Extracts feature vectors for every candidate plus a trailing synthetic `no_match` row.
  *
- * Defaults to schema version 4 and emits 21-, 23-, or 25-column vectors for v1, v2, or v3 artifacts.
+ * Defaults to schema v5 (31 columns) and emits 21-, 23-, 25-, or 26-column vectors for v1–v4.
  *
  * @public
  */

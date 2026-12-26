@@ -13,6 +13,7 @@ import {
 	foldHanVariants,
 	foldJapaneseVariants,
 	foldLatinNonNFKD,
+	scriptAwareNormalizedEditDistance,
 } from "@mailwoman/codex/names/script-folds"
 import { isEligibleSkeleton, placeSkeleton, streetSkeleton } from "@mailwoman/codex/names/skeleton"
 import { keyboardLayoutForLocale, weightedEditSimilarity } from "@mailwoman/match/weighted-edit"
@@ -31,8 +32,46 @@ const MIN_CONSTRAINED_DECODE_GAP = -10
 const FEATURE_SCHEMA_V1 = 1
 const FEATURE_SCHEMA_V2 = 2
 const FEATURE_SCHEMA_V3 = 3
+const FEATURE_SCHEMA_V4 = 4
+const CROSS_SCRIPT_EXONYM_EMBED_THRESHOLD = 0.72
 
 const COARSE_ADMIN_PLACETYPES: ReadonlySet<string> = new Set(["country", "macroregion", "region", "dependency"])
+
+const ADMIN_LEVEL_FAMILIES: Readonly<Record<string, string>> = {
+	address_point: "premise",
+	street: "premise",
+	venue: "venue",
+	poi: "venue",
+	landmark: "venue",
+	building: "venue",
+	building_name: "venue",
+	postalcode: "postcode",
+	postcode: "postcode",
+	locality: "locality",
+	localadmin: "locality",
+	borough: "locality",
+	town: "locality",
+	city: "locality",
+	municipality: "locality",
+	neighbourhood: "dependent_locality",
+	neighborhood: "dependent_locality",
+	microhood: "dependent_locality",
+	macrohood: "dependent_locality",
+	dependent_locality: "dependent_locality",
+	suburb: "dependent_locality",
+	district: "dependent_locality",
+	county: "subregion",
+	macrocounty: "subregion",
+	subregion: "subregion",
+	region: "region",
+	macroregion: "region",
+	state: "region",
+	province: "region",
+	prefecture: "region",
+	country: "country",
+	dependency: "country",
+}
+
 const JAPANESE_SCRIPT_COUNTRIES = countriesOfScript("Hira")
 const JAPANESE_KANA_RE = /[\p{Script=Hiragana}\p{Script=Katakana}]/u
 
@@ -139,6 +178,92 @@ function agreementToNumber(value: boolean | null | undefined): number {
 	if (value === false) return -1
 
 	return 0
+}
+
+/**
+ * Normalizes text for raw equality checks before script-specific orthographic folding.
+ */
+function normalizeRawForVariantComparison(text: string): string {
+	return text
+		.normalize("NFKC")
+		.toLowerCase()
+		.replaceAll(/[^\p{L}\p{N}\s]+/gu, " ")
+		.replaceAll(/\s+/gu, " ")
+		.trim()
+}
+
+/**
+ * Computes multiset character-bigram Dice similarity in `[0, 1]` over space-stripped strings.
+ */
+function characterBigramDice(left: string, right: string): number {
+	const a = left.replaceAll(/\s+/gu, "")
+	const b = right.replaceAll(/\s+/gu, "")
+
+	if (!a.length || !b.length) return 0
+
+	if (a === b) return 1
+
+	const charsA = Array.from(a)
+	const charsB = Array.from(b)
+
+	if (charsA.length < 2 || charsB.length < 2) {
+		return charsA[0] === charsB[0] ? 1 : 0
+	}
+
+	const countsA = new Map<string, number>()
+
+	for (let i = 0; i < charsA.length - 1; i++) {
+		const bg = `${charsA[i]}${charsA[i + 1]}`
+
+		countsA.set(bg, (countsA.get(bg) ?? 0) + 1)
+	}
+
+	let overlap = 0
+
+	for (let i = 0; i < charsB.length - 1; i++) {
+		const bg = `${charsB[i]}${charsB[i + 1]}`
+		const remaining = countsA.get(bg) ?? 0
+
+		if (remaining > 0) {
+			overlap += 1
+			countsA.set(bg, remaining - 1)
+		}
+	}
+
+	return clampUnit((2 * overlap) / (charsA.length - 1 + (charsB.length - 1)))
+}
+
+/**
+ * Computes script-aware normalized edit similarity in `[0, 1]`.
+ *
+ * Uses NFD Jamo distance for Hangul, blends codepoint edit similarity with character-bigram
+ * Dice for Latin cross-variant toponyms, and uses folded codepoint edit similarity otherwise.
+ */
+function computeScriptNormalizedEditRatio(
+	foldedQuery: string,
+	foldedCand: string,
+	queryScript: string,
+	candScript: string
+): number {
+	if (!foldedQuery.length || !foldedCand.length) return 0
+
+	if (foldedQuery === foldedCand) return 1
+
+	const editSim = clampUnit(1 - scriptAwareNormalizedEditDistance(foldedQuery, foldedCand))
+
+	if (queryScript === "Latin" && candScript === "Latin") {
+		return clampUnit(0.5 * editSim + 0.5 * characterBigramDice(foldedQuery, foldedCand))
+	}
+
+	return editSim
+}
+
+function adminLevelFamily(placetype: string | null | undefined): string | null {
+	if (placetype == null) return null
+
+	const normalized = placetype.trim().toLowerCase()
+
+	return normalized.length ? (ADMIN_LEVEL_FAMILIES[normalized] ?? normalized) : null
 }
 
 /**
@@ -251,6 +376,7 @@ function summarizeCandidateListStats(candidates: readonly RankerCandidateInput[]
 interface CandidateRowContext {
 	readonly query: RankerQueryContext
 	readonly foldedQuery: string
+	readonly rawNormQuery: string
 	readonly queryScript: string
 	readonly queryCountry: string | null
 	readonly queryPostcode: string | null
@@ -259,6 +385,13 @@ interface CandidateRowContext {
 	readonly querySkelEligible: boolean
 	readonly stats: ListFeatureStats
 	readonly embedValues: readonly number[]
+	readonly candidates: readonly RankerCandidateInput[]
+	readonly candCountries: readonly (string | null)[]
+	readonly candScripts: readonly string[]
+	readonly candFolded: readonly string[]
+	readonly candRawNorm: readonly string[]
+	readonly candExactMatches: readonly number[]
+	readonly candAdminFamilies: readonly (string | null)[]
 	readonly featureSchemaVersion: LearnedRankerFeatureSchemaVersion
 	readonly detectScript: (text: string) => string
 }
@@ -274,6 +407,7 @@ function createCandidateRowContext(params: {
 	const queryScript = query.script?.trim() || detectScript(query.text)
 	const queryCountry = query.countryScope?.trim().toUpperCase() || null
 	const foldedQuery = foldForRankerComparison(query.text, { country: queryCountry, script: queryScript })
+	const rawNormQuery = normalizeRawForVariantComparison(query.text)
 	const queryPostcode = rankerPostcodeKey(query.postcode)
 	const layout = keyboardLayoutForLocale(query.locale ?? queryCountry ?? undefined)
 
@@ -282,10 +416,28 @@ function createCandidateRowContext(params: {
 		: placeSkeleton(query.text)
 
 	const embedValues = candidates.map((cand) => normalizeEmbedCosine(cand.embedCosine) ?? 0)
+	const candCountries = candidates.map((cand) => cand.countryCode?.trim().toUpperCase() || null)
+	const candScripts = candidates.map((cand) => detectScript(cand.name))
+
+	const candFolded = candidates.map((cand, idx) =>
+		foldForRankerComparison(cand.name, {
+			country: candCountries[idx] ?? queryCountry,
+			script: candScripts[idx],
+		})
+	)
+
+	const candRawNorm = candidates.map((cand) => normalizeRawForVariantComparison(cand.name))
+
+	const candExactMatches = candidates.map((cand, idx) =>
+		cand.exactMatch === true || (foldedQuery.length && foldedQuery === candFolded[idx]) ? 1 : 0
+	)
+
+	const candAdminFamilies = candidates.map((cand) => adminLevelFamily(cand.placetype))
 
 	return {
 		query,
 		foldedQuery,
+		rawNormQuery,
 		queryScript,
 		queryCountry,
 		queryPostcode,
@@ -294,9 +446,50 @@ function createCandidateRowContext(params: {
 		querySkelEligible: isEligibleSkeleton(querySkel),
 		stats,
 		embedValues,
+		candidates,
+		candCountries,
+		candScripts,
+		candFolded,
+		candRawNorm,
+		candExactMatches,
+		candAdminFamilies,
 		featureSchemaVersion,
 		detectScript,
 	}
+}
+
+function hasDistinctExactMatchInCandidateSet(
+	cand: RankerCandidateInput,
+	index: number,
+	ctx: CandidateRowContext
+): boolean {
+	const candFamily = ctx.candAdminFamilies[index]
+
+	for (let j = 0; j < ctx.candidates.length; j++) {
+		if (j === index) continue
+
+		const other = ctx.candidates[j]!
+
+		if (other.id === cand.id || other.outsideScope === true) continue
+
+		if (ctx.candExactMatches[j] !== 1) continue
+
+		const otherCountry = ctx.candCountries[j]
+
+		if (ctx.queryCountry != null && otherCountry != null && otherCountry !== ctx.queryCountry) {
+			continue
+		}
+
+		const otherFamily = ctx.candAdminFamilies[j]
+
+		if (candFamily != null && otherFamily != null && candFamily !== otherFamily) {
+			continue
+		}
+
+		return true
+	}
+
+	return false
 }
 
 function buildCandidateFeatureRow(cand: RankerCandidateInput, index: number, ctx: CandidateRowContext): number[] {
@@ -311,17 +504,14 @@ function buildCandidateFeatureRow(cand: RankerCandidateInput, index: number, ctx
 	const samePostcodeRaw = candPostcode ? (stats.postcodeCounts.get(candPostcode) ?? 1) : 0
 	const samePostcodeNorm = Math.min(samePostcodeRaw, MAX_SAME_POSTCODE_COUNT) / MAX_SAME_POSTCODE_COUNT
 
-	const candCountry = cand.countryCode?.trim().toUpperCase() || null
+	const candCountry = ctx.candCountries[index]!
 	const scopeMatch = ctx.queryCountry != null && candCountry != null ? (candCountry === ctx.queryCountry ? 1 : -1) : 0
-	const candScript = ctx.detectScript(cand.name)
+	const candScript = ctx.candScripts[index]!
 
 	const scriptMatch =
 		ctx.queryScript === "Numeric" || candScript === "Numeric" ? 0 : ctx.queryScript === candScript ? 1 : -1
 
-	const foldedCand = foldForRankerComparison(cand.name, {
-		country: candCountry ?? ctx.queryCountry,
-		script: candScript,
-	})
+	const foldedCand = ctx.candFolded[index]!
 
 	const weightedEditSim =
 		ctx.foldedQuery.length && foldedCand.length
@@ -351,7 +541,7 @@ function buildCandidateFeatureRow(cand: RankerCandidateInput, index: number, ctx
 				: 0
 
 	const hasFuzzyMatch = cand.fuzzyMatch === true ? 1 : 0
-	const exactNameMatch = cand.exactMatch === true || (ctx.foldedQuery.length && ctx.foldedQuery === foldedCand) ? 1 : 0
+	const exactNameMatch = ctx.candExactMatches[index]!
 	const matchedAlias = cand.matchedAlias === true ? 1 : 0
 	const outsideScope = cand.outsideScope === true ? 1 : 0
 	const embedCosine = stats.hasEmbedSignal ? ctx.embedValues[index]! : 0
@@ -421,8 +611,66 @@ function buildCandidateFeatureRow(cand: RankerCandidateInput, index: number, ctx
 	if (ctx.featureSchemaVersion === FEATURE_SCHEMA_V3) return v3Row
 
 	const isDisputedCoordinate = cand.isDisputedCoordinate === true ? 1 : 0
+	const v4Row = [...v3Row, isDisputedCoordinate]
 
-	return [...v3Row, isDisputedCoordinate]
+	if (ctx.featureSchemaVersion === FEATURE_SCHEMA_V4) return v4Row
+
+	const isCrossScript = scriptMatch === -1
+
+	const isCrossScriptExonymMatch =
+		cand.isCrossScriptExonymMatch != null
+			? cand.isCrossScriptExonymMatch
+				? 1
+				: 0
+			: isCrossScript &&
+				  (matchedAlias === 1 || (stats.hasEmbedSignal && embedCosine >= CROSS_SCRIPT_EXONYM_EMBED_THRESHOLD))
+				? 1
+				: 0
+
+	const isOrthographicVariantFoldMatch =
+		cand.isOrthographicVariantFoldMatch != null
+			? cand.isOrthographicVariantFoldMatch
+				? 1
+				: 0
+			: ctx.foldedQuery.length && ctx.foldedQuery === foldedCand && ctx.rawNormQuery !== ctx.candRawNorm[index]
+				? 1
+				: 0
+
+	const isCrossScriptTransliteration =
+		cand.isCrossScriptTransliteration != null
+			? cand.isCrossScriptTransliteration
+				? 1
+				: 0
+			: isCrossScript && stats.hasEmbedSignal && embedCosine > 0
+				? 1
+				: 0
+
+	const scriptNormalizedEditRatio = computeScriptNormalizedEditRatio(
+		ctx.foldedQuery,
+		foldedCand,
+		ctx.queryScript,
+		candScript
+	)
+
+	const inputIsValidInGazetteer =
+		cand.inputIsValidInGazetteer != null
+			? cand.inputIsValidInGazetteer
+				? 1
+				: 0
+			: exactNameMatch === 1
+				? 0
+				: ctx.query.inputIsValidInGazetteer === true || hasDistinctExactMatchInCandidateSet(cand, index, ctx)
+					? 1
+					: 0
+
+	return [
+		...v4Row,
+		isCrossScriptExonymMatch,
+		isOrthographicVariantFoldMatch,
+		isCrossScriptTransliteration,
+		scriptNormalizedEditRatio,
+		inputIsValidInGazetteer,
+	]
 }
 
 function buildNoMatchFeatureRow(params: {
@@ -490,7 +738,32 @@ function buildNoMatchFeatureRow(params: {
 
 	if (featureSchemaVersion === FEATURE_SCHEMA_V3) return [...noMatchBase, unresolvedFlag, topCoarse, 0, 0]
 
-	return [...noMatchBase, unresolvedFlag, topCoarse, 0, 0, 0]
+	const v4NoMatch = [...noMatchBase, unresolvedFlag, topCoarse, 0, 0, 0]
+
+	if (featureSchemaVersion === FEATURE_SCHEMA_V4) return v4NoMatch
+
+	let maxCrossScriptExonym = 0
+	let maxOrthoVariantFold = 0
+	let maxCrossScriptTranslit = 0
+	let maxScriptNormEditRatio = 0
+	let maxInputValidInGazetteer = 0
+
+	for (const row of candidateFeatures) {
+		maxCrossScriptExonym = Math.max(maxCrossScriptExonym, row[26] ?? 0)
+		maxOrthoVariantFold = Math.max(maxOrthoVariantFold, row[27] ?? 0)
+		maxCrossScriptTranslit = Math.max(maxCrossScriptTranslit, row[28] ?? 0)
+		maxScriptNormEditRatio = Math.max(maxScriptNormEditRatio, row[29] ?? 0)
+		maxInputValidInGazetteer = Math.max(maxInputValidInGazetteer, row[30] ?? 0)
+	}
+
+	return [
+		...v4NoMatch,
+		maxCrossScriptExonym,
+		maxOrthoVariantFold,
+		maxCrossScriptTranslit,
+		maxScriptNormEditRatio,
+		maxInputValidInGazetteer,
+	]
 }
 
 /**

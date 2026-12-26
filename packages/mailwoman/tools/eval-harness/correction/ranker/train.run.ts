@@ -21,6 +21,7 @@ import {
 	LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1,
 	LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2,
 	LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V3,
+	LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V4,
 	type LearnedRankerFeatureSchemaVersion,
 } from "@mailwoman/resolver/ranking/learned-ranker"
 import { PathBuilder } from "path-ts"
@@ -90,7 +91,7 @@ const { values } = parseArguments({
 		"schema-version": {
 			type: "string",
 			default: String(LEARNED_RANKER_FEATURE_SCHEMA_VERSION),
-			description: "Feature schema version to train (1, 2, 3, or 4)",
+			description: "Feature schema version to train (1, 2, 3, 4, or 5)",
 		},
 		"query-weighting": {
 			type: "string",
@@ -139,9 +140,10 @@ if (
 	rawSchemaVersion !== LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1 &&
 	rawSchemaVersion !== LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2 &&
 	rawSchemaVersion !== LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V3 &&
+	rawSchemaVersion !== LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V4 &&
 	rawSchemaVersion !== LEARNED_RANKER_FEATURE_SCHEMA_VERSION
 ) {
-	throw new Error(`Unsupported --schema-version ${String(values["schema-version"])}; expected 1, 2, 3, or 4`)
+	throw new Error(`Unsupported --schema-version ${String(values["schema-version"])}; expected 1, 2, 3, 4, or 5`)
 }
 
 const featureSchemaVersion: LearnedRankerFeatureSchemaVersion = rawSchemaVersion

@@ -15,10 +15,12 @@ import {
 	LEARNED_RANKER_FEATURE_NAMES_V1,
 	LEARNED_RANKER_FEATURE_NAMES_V2,
 	LEARNED_RANKER_FEATURE_NAMES_V3,
+	LEARNED_RANKER_FEATURE_NAMES_V4,
 	LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
 	LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V1,
 	LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V2,
 	LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V3,
+	LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V4,
 	LearnedRankerAction,
 	LearnedRankerDecisionReason,
 	normalizeConstrainedDecodeGap,
@@ -367,13 +369,25 @@ describe("ranking/learned-ranker", () => {
 		expect(jittered).toEqual(exact)
 	})
 
-	it("extracts schema v4 isDisputedCoordinate feature, downgrades disputed FIX to CONFIRM, and preserves v1, v2, and v3 artifact compatibility", () => {
-		expect(LEARNED_RANKER_FEATURE_SCHEMA_VERSION).toBe(4)
-		expect(LEARNED_RANKER_FEATURE_NAMES).toHaveLength(26)
+	it("extracts schema v4 isDisputedCoordinate feature, downgrades disputed FIX to CONFIRM, and preserves v1, v2, v3, and v4 artifact compatibility", () => {
+		expect(LEARNED_RANKER_FEATURE_SCHEMA_VERSION).toBe(5)
+		expect(LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V4).toBe(4)
+		expect(LEARNED_RANKER_FEATURE_NAMES).toHaveLength(31)
+		expect(LEARNED_RANKER_FEATURE_NAMES_V4).toHaveLength(26)
 		expect(LEARNED_RANKER_FEATURE_NAMES_V3).toHaveLength(25)
 		expect(LEARNED_RANKER_FEATURE_NAMES_V2).toHaveLength(23)
 		expect(LEARNED_RANKER_FEATURE_NAMES_V1).toHaveLength(21)
+		expect(LEARNED_RANKER_FEATURE_NAMES_V4[25]).toBe("isDisputedCoordinate")
 		expect(LEARNED_RANKER_FEATURE_NAMES[25]).toBe("isDisputedCoordinate")
+
+		expect(LEARNED_RANKER_FEATURE_NAMES.slice(26)).toEqual([
+			"isCrossScriptExonymMatch",
+			"isOrthographicVariantFoldMatch",
+			"isCrossScriptTransliteration",
+			"scriptNormalizedEditRatio",
+			"inputIsValidInGazetteer",
+		])
+
 		expect(isCoarseAdminPlacetype("country")).toBe(true)
 		expect(isCoarseAdminPlacetype("macroregion")).toBe(true)
 		expect(isCoarseAdminPlacetype("region")).toBe(true)
@@ -384,35 +398,39 @@ describe("ranking/learned-ranker", () => {
 		expect(normalizeConstrainedDecodeGap(-6, 2)).toBe(-3)
 		expect(normalizeConstrainedDecodeGap(-100, 2)).toBe(-10)
 
-		const v4Matrix = extractRankerFeatureMatrix({ text: "Redmond", countryScope: "US", hasUnresolvedPremise: true }, [
-			{
-				id: "wof:us",
-				name: "United States",
-				placetype: "country",
-				countryCode: "US",
-				baseScore: 8,
-				constrainedDecodeGap: -14,
-				hasConstrainedDecodeSignal: true,
-				isDisputedCoordinate: true,
-			},
-			{
-				id: "wof:redmond",
-				name: "Redmond",
-				placetype: "locality",
-				countryCode: "US",
-				baseScore: 5,
-				constrainedDecodeGap: 0,
-				hasConstrainedDecodeSignal: true,
-				isDisputedCoordinate: false,
-			},
-			{
-				id: "wof:no-signal",
-				name: "Redondo",
-				placetype: "locality",
-				countryCode: "US",
-				baseScore: 4,
-			},
-		])
+		const v4Matrix = extractRankerFeatureMatrix(
+			{ text: "Redmond", countryScope: "US", hasUnresolvedPremise: true },
+			[
+				{
+					id: "wof:us",
+					name: "United States",
+					placetype: "country",
+					countryCode: "US",
+					baseScore: 8,
+					constrainedDecodeGap: -14,
+					hasConstrainedDecodeSignal: true,
+					isDisputedCoordinate: true,
+				},
+				{
+					id: "wof:redmond",
+					name: "Redmond",
+					placetype: "locality",
+					countryCode: "US",
+					baseScore: 5,
+					constrainedDecodeGap: 0,
+					hasConstrainedDecodeSignal: true,
+					isDisputedCoordinate: false,
+				},
+				{
+					id: "wof:no-signal",
+					name: "Redondo",
+					placetype: "locality",
+					countryCode: "US",
+					baseScore: 4,
+				},
+			],
+			{ featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V4 }
+		)
 
 		expect(v4Matrix.candidateFeatures[0]).toHaveLength(26)
 		expect(v4Matrix.candidateFeatures[0]?.[21]).toBe(1) // hasUnresolvedPremise
@@ -547,8 +565,8 @@ describe("ranking/learned-ranker", () => {
 		// It downgrades to CONFIRM with disputed_source_coordinates.
 		const highConfidenceV4Artifact: LearnedCandidateRankerArtifact = {
 			...baseV4,
-			featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
-			featureNames: [...LEARNED_RANKER_FEATURE_NAMES],
+			featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V4,
+			featureNames: [...LEARNED_RANKER_FEATURE_NAMES_V4],
 			model: {
 				base: 0,
 				lr: 1,
@@ -558,6 +576,8 @@ describe("ranking/learned-ranker", () => {
 			fixThreshold: 0.85,
 			confirmThreshold: 0.4,
 		}
+
+		expect(validateLearnedRankerArtifact(highConfidenceV4Artifact)).toEqual(highConfidenceV4Artifact)
 
 		const undisputedResult = rankCandidatesWithGBDT(
 			highConfidenceV4Artifact,
@@ -781,5 +801,182 @@ describe("ranking/learned-ranker", () => {
 
 		expect(krPair.candidateFeatures[0]![weightedEditIdx]).toBeCloseTo(5 / 6, 6)
 		expect(krPair.candidateFeatures[1]![weightedEditIdx]).toBeCloseTo(1 / 6, 6)
+	})
+
+	it("extracts schema v5 cross-script, orthographic-fold, script-aware edit, and gazetteer-validity features while keeping v4 26-column scoring unchanged", () => {
+		const idxExonym = LEARNED_RANKER_FEATURE_NAMES.indexOf("isCrossScriptExonymMatch")
+		const idxOrthoFold = LEARNED_RANKER_FEATURE_NAMES.indexOf("isOrthographicVariantFoldMatch")
+		const idxTranslit = LEARNED_RANKER_FEATURE_NAMES.indexOf("isCrossScriptTransliteration")
+		const idxScriptEdit = LEARNED_RANKER_FEATURE_NAMES.indexOf("scriptNormalizedEditRatio")
+		const idxInputValid = LEARNED_RANKER_FEATURE_NAMES.indexOf("inputIsValidInGazetteer")
+
+		// 1. Japanese katakana exonym in US: ニューヨーク <-> New York.
+		const usJaMatrix = extractRankerFeatureMatrix(
+			{ text: "ニューヨーク", countryScope: "US", script: "Japanese" },
+			[
+				{
+					id: "wof:85977539",
+					name: "New York",
+					placetype: "locality",
+					countryCode: "US",
+					baseScore: 4.2,
+					matchedAlias: true,
+					embedCosine: 0.89,
+				},
+				{
+					id: "wof:85977540",
+					name: "Newark",
+					placetype: "locality",
+					countryCode: "US",
+					baseScore: 2.1,
+					matchedAlias: false,
+					embedCosine: 0.41,
+				},
+			],
+			{ featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION }
+		)
+
+		expect(usJaMatrix.candidateFeatures[0]).toHaveLength(31)
+		expect(usJaMatrix.candidateFeatures[0]![idxExonym]).toBe(1)
+		expect(usJaMatrix.candidateFeatures[0]![idxOrthoFold]).toBe(0)
+		expect(usJaMatrix.candidateFeatures[0]![idxTranslit]).toBe(1)
+		expect(usJaMatrix.candidateFeatures[0]![idxScriptEdit]).toBe(0)
+		expect(usJaMatrix.candidateFeatures[0]![idxInputValid]).toBe(0)
+		expect(usJaMatrix.candidateFeatures[1]![idxExonym]).toBe(0)
+		expect(usJaMatrix.candidateFeatures[1]![idxTranslit]).toBe(1)
+		expect(usJaMatrix.noMatchFeatures[idxExonym]).toBe(1)
+		expect(usJaMatrix.noMatchFeatures[idxTranslit]).toBe(1)
+
+		// 2. Latin visitor in Japan: Shibuya <-> 渋谷 via span-embed cosine.
+		const jpLatnMatrix = extractRankerFeatureMatrix(
+			{ text: "Shibuya", countryScope: "JP", script: "Latin" },
+			[
+				{
+					id: "wof:shibuya",
+					name: "渋谷",
+					placetype: "locality",
+					countryCode: "JP",
+					baseScore: null,
+					embedCosine: 0.84,
+				},
+			],
+			{ featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION }
+		)
+
+		expect(jpLatnMatrix.candidateFeatures[0]![idxExonym]).toBe(1)
+		expect(jpLatnMatrix.candidateFeatures[0]![idxTranslit]).toBe(1)
+		expect(jpLatnMatrix.candidateFeatures[0]![idxOrthoFold]).toBe(0)
+
+		// 3. Han Traditional <-> Simplified orthographic variant fold (廣州市 <-> 广州市).
+		const hanFoldMatrix = extractRankerFeatureMatrix(
+			{ text: "廣州市", countryScope: "CN" },
+			[
+				{ id: "wof:gz", name: "广州市", placetype: "locality", countryCode: "CN", baseScore: 6 },
+				{ id: "wof:gz-same", name: "廣州市", placetype: "locality", countryCode: "CN", baseScore: 6 },
+			],
+			{ featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION }
+		)
+
+		expect(hanFoldMatrix.candidateFeatures[0]![idxOrthoFold]).toBe(1)
+		expect(hanFoldMatrix.candidateFeatures[0]![idxScriptEdit]).toBe(1)
+		expect(hanFoldMatrix.candidateFeatures[0]![idxExonym]).toBe(0)
+		// Literal identical text has exactNameMatch = 1 and isOrthographicVariantFoldMatch = 0.
+		expect(hanFoldMatrix.candidateFeatures[1]![idxOrthoFold]).toBe(0)
+		expect(hanFoldMatrix.candidateFeatures[1]![idxScriptEdit]).toBe(1)
+
+		// 4. Arabic orthographic variant fold (القاهرة <-> القاهره) and Cyrillic exonym (Москва <-> Moscow).
+		const arMatrix = extractRankerFeatureMatrix(
+			{ text: "القاهرة", countryScope: "EG" },
+			[{ id: "wof:cairo", name: "القاهره", placetype: "locality", countryCode: "EG", baseScore: 5 }],
+			{ featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION }
+		)
+
+		expect(arMatrix.candidateFeatures[0]![idxOrthoFold]).toBe(1)
+		expect(arMatrix.candidateFeatures[0]![idxScriptEdit]).toBe(1)
+
+		const cyrlMatrix = extractRankerFeatureMatrix(
+			{ text: "Москва", countryScope: "RU" },
+			[
+				{
+					id: "wof:moscow",
+					name: "Moscow",
+					placetype: "locality",
+					countryCode: "RU",
+					baseScore: null,
+					embedCosine: 0.914,
+				},
+			],
+			{ featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION }
+		)
+
+		expect(cyrlMatrix.candidateFeatures[0]![idxExonym]).toBe(1)
+		expect(cyrlMatrix.candidateFeatures[0]![idxTranslit]).toBe(1)
+
+		// 5. Hangul NFD Jamo scriptNormalizedEditRatio (곰 <-> 공 = 2/3) and Latin bigram-blended edit ratio.
+		const krMatrix = extractRankerFeatureMatrix(
+			{ text: "곰", countryScope: "KR" },
+			[{ id: "wof:kr", name: "공", placetype: "locality", countryCode: "KR", baseScore: 4 }],
+			{ featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION }
+		)
+
+		expect(krMatrix.candidateFeatures[0]![idxScriptEdit]).toBeCloseTo(2 / 3, 6)
+
+		const latnMatrix = extractRankerFeatureMatrix(
+			{ text: "Redmund", countryScope: "US" },
+			[
+				{ id: "wof:redmond", name: "Redmond", placetype: "locality", countryCode: "US", baseScore: 5 },
+				{ id: "wof:paris", name: "Paris", placetype: "locality", countryCode: "US", baseScore: 3 },
+			],
+			{ featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION }
+		)
+
+		expect(latnMatrix.candidateFeatures[0]![idxScriptEdit]).toBeGreaterThan(0.7)
+		expect(latnMatrix.candidateFeatures[1]![idxScriptEdit]).toBeLessThan(0.2)
+
+		// 6. inputIsValidInGazetteer marks non-exact candidate 大阪 as 1 when exact 2-char city 大垣 exists.
+		const validCityMatrix = extractRankerFeatureMatrix(
+			{ text: "大垣", countryScope: "JP" },
+			[
+				{ id: "wof:ogaki", name: "大垣", placetype: "locality", countryCode: "JP", baseScore: 4, exactMatch: true },
+				{ id: "wof:osaka", name: "大阪", placetype: "locality", countryCode: "JP", baseScore: 7, fuzzyMatch: true },
+			],
+			{ featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION }
+		)
+
+		expect(validCityMatrix.candidateFeatures[0]![idxInputValid]).toBe(0)
+		expect(validCityMatrix.candidateFeatures[1]![idxInputValid]).toBe(1)
+		expect(validCityMatrix.noMatchFeatures[idxInputValid]).toBe(1)
+
+		// 7. v4 feature matrix is prefix-identical to v5 columns [0..25] and stays 26 columns.
+		const v4Check = extractRankerFeatureMatrix(
+			{ text: "ニューヨーク", countryScope: "US", script: "Japanese" },
+			[
+				{
+					id: "wof:85977539",
+					name: "New York",
+					placetype: "locality",
+					countryCode: "US",
+					baseScore: 4.2,
+					matchedAlias: true,
+					embedCosine: 0.89,
+				},
+				{
+					id: "wof:85977540",
+					name: "Newark",
+					placetype: "locality",
+					countryCode: "US",
+					baseScore: 2.1,
+					matchedAlias: false,
+					embedCosine: 0.41,
+				},
+			],
+			{ featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V4 }
+		)
+
+		expect(v4Check.candidateFeatures[0]).toHaveLength(26)
+		expect(v4Check.candidateFeatures[0]).toEqual(usJaMatrix.candidateFeatures[0]!.slice(0, 26))
+		expect(v4Check.candidateFeatures[1]).toEqual(usJaMatrix.candidateFeatures[1]!.slice(0, 26))
+		expect(v4Check.noMatchFeatures).toHaveLength(26)
+		expect(v4Check.noMatchFeatures).toEqual(usJaMatrix.noMatchFeatures.slice(0, 26))
 	})
 })

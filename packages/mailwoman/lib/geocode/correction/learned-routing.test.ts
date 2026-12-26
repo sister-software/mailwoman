@@ -2124,7 +2124,7 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 		expect(routing.rankerCandidates[0]?.isDisputedCoordinate).toBe(true)
 		expect(routing.rankerResult?.action).toBe(LearnedRankerAction.Confirm)
 		expect(routing.rankerResult?.decisionReason).toBe("disputed_source_coordinates")
-		expect(routing.rankerResult?.ranked[0]?.features).toHaveLength(26)
+		expect(routing.rankerResult?.ranked[0]?.features).toHaveLength(LEARNED_RANKER_FEATURE_NAMES.length)
 		expect(routing.rankerResult?.ranked[0]?.features[25]).toBe(1)
 
 		// finalizeLearned downgrades disputed FIX to CONFIRM even when learned switches stay off.
