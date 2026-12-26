@@ -3,7 +3,12 @@
 
 import { describe, expect, it } from "vitest"
 
-import { detectRankerScript, extractRankerFeatureMatrix } from "#ranking/learned-ranker"
+import {
+	detectRankerScript,
+	extractRankerFeatureMatrix,
+	LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
+	LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V4,
+} from "#ranking/learned-ranker"
 import {
 	classifyGeographicSpanScript,
 	classifyMixedScriptProfile,
@@ -341,20 +346,44 @@ describe("ranking/learned-ranker/script", () => {
 		expect(detectRankerScript("15860 NE One Microsoft Way, Redmond WA")).toBe("Latin")
 		expect(detectRankerScript("東京都渋谷区道玄坂1-2-3")).toBe("Han")
 
-		const matrix = extractRankerFeatureMatrix({ text: "Redmund", countryScope: "US", postcode: "98052" }, [
-			{
-				id: "wof:redmond",
-				name: "Redmond",
-				placetype: "locality",
-				countryCode: "US",
-				baseScore: 5.2,
-				population: 75_000,
-				postcode: "98052",
-			},
-		])
+		const matrix = extractRankerFeatureMatrix(
+			{ text: "Redmund", countryScope: "US", postcode: "98052" },
+			[
+				{
+					id: "wof:redmond",
+					name: "Redmond",
+					placetype: "locality",
+					countryCode: "US",
+					baseScore: 5.2,
+					population: 75_000,
+					postcode: "98052",
+				},
+			],
+			{ featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION_V4 }
+		)
 
 		expect(matrix.candidateFeatures[0]).toHaveLength(26)
 		expect(matrix.candidateFeatures[0]?.[8]).toBe(1) // scriptMatch = 1 (Latin === Latin)
 		expect(matrix.noMatchFeatures).toHaveLength(26)
+
+		const v5Matrix = extractRankerFeatureMatrix(
+			{ text: "Redmund", countryScope: "US", postcode: "98052" },
+			[
+				{
+					id: "wof:redmond",
+					name: "Redmond",
+					placetype: "locality",
+					countryCode: "US",
+					baseScore: 5.2,
+					population: 75_000,
+					postcode: "98052",
+				},
+			],
+			{ featureSchemaVersion: LEARNED_RANKER_FEATURE_SCHEMA_VERSION }
+		)
+
+		expect(v5Matrix.candidateFeatures[0]).toHaveLength(31)
+		expect(v5Matrix.candidateFeatures[0]?.slice(0, 26)).toEqual(matrix.candidateFeatures[0])
+		expect(v5Matrix.noMatchFeatures).toHaveLength(31)
 	})
 })

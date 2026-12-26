@@ -480,7 +480,7 @@ describe("correction/ranker train + calibrate + evaluate", () => {
 		const matrix = buildRankerTrainingMatrix([skippedAddressPoint, b1Example])
 
 		expect(matrix.queryCount).toBe(1)
-		expect(matrix.X[0]).toHaveLength(26)
+		expect(matrix.X[0]).toHaveLength(LEARNED_RANKER_FEATURE_NAMES.length)
 
 		const trained = trainAndCalibrateRanker(
 			[...makeSyntheticExamples("tr", 40), skippedAddressPoint],
@@ -493,7 +493,7 @@ describe("correction/ranker train + calibrate + evaluate", () => {
 		)
 
 		expect(trained.artifact.featureSchemaVersion).toBe(LEARNED_RANKER_FEATURE_SCHEMA_VERSION)
-		expect(trained.artifact.featureNames).toHaveLength(26)
+		expect(trained.artifact.featureNames).toHaveLength(LEARNED_RANKER_FEATURE_NAMES.length)
 		expect(trained.trainStats.queryCount).toBe(40)
 		expect(trained.calibrationReport.calibrationQueryCount).toBe(30)
 	})
