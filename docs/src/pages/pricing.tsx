@@ -14,7 +14,7 @@ import Link from "@docusaurus/Link"
 import Translate, { translate } from "@docusaurus/Translate"
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
 import { TERMS_PATH } from "@mailwoman/license/product/agreement"
-import { PRICE_MONTHLY, PRICE_YEARLY, PRICE_YEARLY_PER_MONTH, SHOP_PLANS } from "@mailwoman/license/product/plans"
+import { ALL_SHOP_PLANS, PRICE_MONTHLY, PRICE_YEARLY, PRICE_YEARLY_PER_MONTH } from "@mailwoman/license/product/plans"
 import Heading from "@theme/Heading"
 import Layout from "@theme/Layout"
 import clsx from "clsx"
@@ -258,7 +258,7 @@ export default function Pricing(): ReactNode {
 		"/pricing",
 		[
 			{ fragment: "agpl", name: "AGPL-licensed software", price: 0, currency: "USD" },
-			...SHOP_PLANS.map((plan) => ({
+			...ALL_SHOP_PLANS.map((plan) => ({
 				fragment: plan.code,
 				name: `Commercial license per ${plan.interval}`,
 				price: plan.unitAmount / 100,

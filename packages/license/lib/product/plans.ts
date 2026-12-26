@@ -144,11 +144,6 @@ export const LEGACY_SHOP_PLANS: readonly ShopPlan[] = [
 export const ALL_SHOP_PLANS: readonly ShopPlan[] = [...ACTIVE_SHOP_PLANS, ...LEGACY_SHOP_PLANS]
 
 /**
- * Alias of {@linkcode ALL_SHOP_PLANS} retained for existing callers.
- */
-export const SHOP_PLANS: readonly ShopPlan[] = ALL_SHOP_PLANS
-
-/**
  * One formatter serves the site, so every printed figure comes from the same
  * {@linkcode ALL_SHOP_PLANS} entry.
  */
