@@ -49,14 +49,18 @@ export async function loadDefaultReleasePipeline(): Promise<ReleasePipeline> {
 
 	return {
 		version: release.version,
-		parse: async (input) => {
-			const { tree } = await runClassifyStage(input, {
-				classifier,
-				fst: fstMatcher,
-				streetMorphology: streetMorphologyMatcher,
-				selectPairIndex,
-				anchorRegions,
-			})
+		parse: async (input, opts) => {
+			const { tree } = await runClassifyStage(
+				input,
+				{
+					classifier,
+					fst: fstMatcher,
+					streetMorphology: streetMorphologyMatcher,
+					selectPairIndex,
+					anchorRegions,
+				},
+				opts?.onViterbiDecodeState ? { onViterbiDecodeState: opts.onViterbiDecodeState } : undefined
+			)
 
 			return tree
 		},

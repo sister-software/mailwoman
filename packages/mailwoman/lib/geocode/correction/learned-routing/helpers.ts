@@ -217,21 +217,30 @@ export async function retrieveSpanCandidates(
 		telemetry.spanEmbedCalls += 1
 		const queryVec = await retriever.embedSpan(spanText)
 
-		const scopeBlob = await retriever.loadScopeBlob(scopeKey)
-
-		if (!scopeBlob) return []
-
-		if (scopeBlob.fromCache !== true) {
+		if (retriever.searchScope) {
 			telemetry.rabitqBlobReads += 1
-		}
+			const remoteHits = await retriever.searchScope(scopeKey, queryVec, topK)
 
-		const index = openRaBitQIndex(scopeBlob.bytes, scopeBlob.expectedBinding, scopeBlob.rotation)
+			for (const hit of remoteHits) {
+				retrieved.push(hit)
+			}
+		} else {
+			const scopeBlob = await retriever.loadScopeBlob(scopeKey)
 
-		for (const hit of index.search(queryVec, topK)) {
-			const resolved = scopeBlob.resolveHit(hit)
+			if (!scopeBlob) return []
 
-			if (resolved != null) {
-				retrieved.push(resolved)
+			if (scopeBlob.fromCache !== true) {
+				telemetry.rabitqBlobReads += 1
+			}
+
+			const index = openRaBitQIndex(scopeBlob.bytes, scopeBlob.expectedBinding, scopeBlob.rotation)
+
+			for (const hit of index.search(queryVec, topK)) {
+				const resolved = scopeBlob.resolveHit(hit)
+
+				if (resolved != null) {
+					retrieved.push(resolved)
+				}
 			}
 		}
 	} catch (error) {

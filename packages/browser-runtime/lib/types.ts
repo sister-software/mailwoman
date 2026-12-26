@@ -10,6 +10,7 @@
 import type { LoadLedgerSnapshot } from "@mailwoman/core/asset/load-ledger"
 import type { ChannelPins, QueryShapeLite } from "@mailwoman/core/pipeline"
 import type { SoftFeatureChannel } from "@mailwoman/neural/channels/soft-features"
+import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
 import type { TokenizedPiece } from "@mailwoman/neural/input/tokenizer"
 
 export interface FSTMatcherLike {
@@ -38,7 +39,14 @@ export interface FSTMatcherLike {
 }
 
 export interface MailwomanClassifierLike {
-	parse: (text: string, opts?: { queryShape?: QueryShapeLite; fst?: FSTMatcherLike }) => Promise<unknown>
+	parse: (
+		text: string,
+		opts?: {
+			queryShape?: QueryShapeLite
+			fst?: FSTMatcherLike
+			onViterbiDecodeState?: (state: CachedViterbiDecodeState) => void
+		}
+	) => Promise<unknown>
 	/**
 	 * Optional decode-path introspection.
 	 *
