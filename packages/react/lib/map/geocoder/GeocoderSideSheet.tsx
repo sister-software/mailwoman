@@ -13,10 +13,12 @@ import type { MapInstance } from "react-map-gl/maplibre"
 
 import { cx } from "#common/cx"
 import type { UseCompareState } from "#map/geocoder/useCompareState"
+import type { ShortcutBinding } from "#map/keyboard/keymap"
 import type { GeocoderPanels, GeocoderRuntime, MapPanelEntry, VersionOption } from "#map/types"
 
 import { DebugInfo } from "../chrome/DebugInfo.tsx"
 import { MapSheet } from "../chrome/MapSheet.tsx"
+import { ShortcutsSheet } from "../keyboard/ShortcutsSheet.tsx"
 import { CompareToggle } from "./CompareToggle.tsx"
 import type { ActiveSheet } from "./GeocoderControlRail.tsx"
 import { VersionPicker } from "./VersionPicker.tsx"
@@ -25,11 +27,13 @@ import { VersionPicker } from "./VersionPicker.tsx"
  * Props for {@link GeocoderSideSheet}.
  */
 export interface GeocoderSideSheetProps {
+	readonly sideSheetID: string
 	readonly activeSheet: ActiveSheet
 	readonly map: MapInstance | null
 	readonly runtime: GeocoderRuntime
 	readonly panels: GeocoderPanels
 	readonly extraPanels: readonly MapPanelEntry[]
+	readonly shortcutBindings: readonly ShortcutBinding[]
 	readonly chips: ReadonlyArray<{ readonly label: string; readonly value: string }>
 	readonly currentQueryText: string
 	readonly busy: boolean
@@ -44,11 +48,13 @@ export interface GeocoderSideSheetProps {
  * Renders the currently open built-in or host-injected side sheet inside `<MapSheet>`.
  */
 export function GeocoderSideSheet({
+	sideSheetID,
 	activeSheet,
 	map,
 	runtime,
 	panels,
 	extraPanels,
+	shortcutBindings,
 	chips,
 	currentQueryText,
 	busy,
@@ -69,7 +75,7 @@ export function GeocoderSideSheet({
 		const PanelComponent = entry.Component
 
 		return (
-			<MapSheet title={title} onClose={onClose}>
+			<MapSheet id={sideSheetID} title={title} onClose={onClose}>
 				<Suspense key={entry.id} fallback={<p className="mw-map-sheet__hint">Loading {title}…</p>}>
 					<PanelComponent map={map} onClose={onClose} />
 				</Suspense>
@@ -79,15 +85,23 @@ export function GeocoderSideSheet({
 
 	if (activeSheet.name === "about") {
 		return (
-			<MapSheet title="About" onClose={onClose}>
+			<MapSheet id={sideSheetID} title="About" onClose={onClose}>
 				{panels.header}
+			</MapSheet>
+		)
+	}
+
+	if (activeSheet.name === "shortcuts") {
+		return (
+			<MapSheet id={sideSheetID} title="Keyboard Shortcuts" onClose={onClose}>
+				<ShortcutsSheet bindings={shortcutBindings} />
 			</MapSheet>
 		)
 	}
 
 	if (activeSheet.name === "examples") {
 		return (
-			<MapSheet title="Examples" onClose={onClose}>
+			<MapSheet id={sideSheetID} title="Examples" onClose={onClose}>
 				<div className="mw-map-examples" role="group" aria-label="Example addresses">
 					{chips.map((chip) => {
 						const value = chip.value ?? chip.label
@@ -116,14 +130,14 @@ export function GeocoderSideSheet({
 
 	if (activeSheet.name === "layers") {
 		return (
-			<MapSheet title="Layers" onClose={onClose}>
+			<MapSheet id={sideSheetID} title="Layers" onClose={onClose}>
 				{panels.layers?.({ map })}
 			</MapSheet>
 		)
 	}
 
 	return (
-		<MapSheet title="Developer" onClose={onClose}>
+		<MapSheet id={sideSheetID} title="Developer" onClose={onClose}>
 			{panels.releaseInfo ? (
 				<div className="mw-map-sheet__row">
 					<span className="mw-map-sheet__label">This release</span>

@@ -18,6 +18,7 @@ export { MapCanvas } from "./map/canvas/MapCanvas.tsx"
 export type { MapCanvasExtraProps, MapCanvasProps, MapCanvasStyle } from "./map/canvas/MapCanvas.tsx"
 
 // ── Map chrome (node-safe presentation. The host supplies the input and reads its own map) ──
+export { MapAnnouncerProvider, useAnnounce } from "./map/chrome/MapAnnouncer.tsx"
 export { MapChipRow } from "./map/chrome/MapChipRow.tsx"
 export type { MapChip, MapChipRowProps } from "./map/chrome/MapChipRow.tsx"
 export { MapCompass } from "./map/chrome/MapCompass.tsx"
@@ -48,9 +49,18 @@ export { MapControlButton, MapControlGroup, MapControlStack } from "./map/chrome
 
 export type {
 	MapControlButtonProps,
+	MapControlDisclosure,
 	MapControlGroupProps,
 	MapControlStackProps,
 } from "./map/chrome/MapControlStack.tsx"
+
+export { EscapePriority, EscapeProvider, useEscapeLayer } from "#map/keyboard/escape"
+export { formatShortcutTitle, matchShortcutBinding, useKeymap } from "#map/keyboard/keymap"
+export type { ShortcutBinding, ShortcutGroup } from "#map/keyboard/keymap"
+export { useReturnFocus } from "#map/keyboard/useReturnFocus"
+export type { ReturnFocusHandle } from "#map/keyboard/useReturnFocus"
+export { ShortcutsSheet } from "./map/keyboard/ShortcutsSheet.tsx"
+export type { ShortcutsSheetProps, StaticShortcutRow } from "./map/keyboard/ShortcutsSheet.tsx"
 
 export { MapFooter } from "./map/chrome/MapFooter.tsx"
 export type { MapFooterProps } from "./map/chrome/MapFooter.tsx"
