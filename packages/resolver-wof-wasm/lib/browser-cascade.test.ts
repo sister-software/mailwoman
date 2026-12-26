@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { AddressNode } from "@mailwoman/core/decoder"
+import { ScoreUnmeasuredReason } from "@mailwoman/core/resolver"
+import { createWOFResolver } from "@mailwoman/resolver/resolve"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -43,6 +45,81 @@ describe("CandidateResolverBackend", () => {
 
 		expect(found?.name).toBe("Brislington")
 		expect(asked).toEqual(["region", "locality", ["neighbourhood", "macrohood", "microhood"]])
+	})
+
+	it("preserves fuzzyMatch, population, referential, matchedAlias, prominence, importance, nameRole, scoreUnmeasured, and bbox", async () => {
+		const capturedQueries: Array<Parameters<MailwomanLookupLike["findPlace"]>[0]> = []
+
+		const lookup: MailwomanLookupLike = {
+			findPlace: async (query) => {
+				capturedQueries.push(query)
+
+				return [
+					{
+						id: 101_729_803,
+						name: "Redmond",
+						placetype: "locality",
+						country: "US",
+						lat: 47.674,
+						lon: -122.1215,
+						score: 4.86,
+						scoreUnmeasured: ScoreUnmeasuredReason.PopulationEstimated,
+						prominence: 4.91,
+						population: 73_256,
+						referential: 0.72,
+						importance: 0.64,
+						exactMatch: false,
+						fuzzyMatch: true,
+						matchedAlias: true,
+						nameRole: "variant",
+						bbox: { minLat: 47.62, maxLat: 47.72, minLon: -122.18, maxLon: -122.06 },
+					},
+				]
+			},
+		}
+
+		const backend = new CandidateResolverBackend(lookup)
+		const [resolved] = await backend.findPlace({ text: "Redmund", placetype: "locality", excludeOSMSources: true })
+
+		expect(capturedQueries[0]?.excludeOSMSources).toBe(true)
+
+		expect(resolved).toMatchObject({
+			id: 101_729_803,
+			name: "Redmond",
+			placetype: "locality",
+			country: "US",
+			score: 4.86,
+			scoreUnmeasured: ScoreUnmeasuredReason.PopulationEstimated,
+			prominence: 4.91,
+			population: 73_256,
+			referential: 0.72,
+			importance: 0.64,
+			exactMatch: false,
+			fuzzyMatch: true,
+			matchedAlias: true,
+			nameRole: "variant",
+			bbox: { minLat: 47.62, maxLat: 47.72, minLon: -122.18, maxLon: -122.06 },
+		})
+
+		const resolver = createWOFResolver(backend)
+
+		const tree = await resolver.resolveTree({
+			raw: "Redmund",
+			roots: [{ tag: "locality", value: "Redmund", start: 0, end: 7, confidence: 0.9, children: [] }],
+		})
+
+		const metadata = tree.roots[0]?.metadata
+
+		expect(metadata?.["resolver_fuzzy_match"]).toBe(true)
+		expect(metadata?.["resolver_exact_match"]).toBe(false)
+		expect(metadata?.["resolver_population"]).toBe(73_256)
+		expect(metadata?.["resolver_referential"]).toBe(0.72)
+		expect(metadata?.["resolver_matched_alias"]).toBe(true)
+		expect(metadata?.["resolver_prominence"]).toBe(4.91)
+		expect(metadata?.["resolver_importance"]).toBe(0.64)
+		expect(metadata?.["resolver_name_role"]).toBe("variant")
+		expect(metadata?.["resolver_score_unmeasured"]).toBe(ScoreUnmeasuredReason.PopulationEstimated)
+		expect(metadata?.["resolver_bbox"]).toEqual({ minLat: 47.62, maxLat: 47.72, minLon: -122.18, maxLon: -122.06 })
 	})
 })
 

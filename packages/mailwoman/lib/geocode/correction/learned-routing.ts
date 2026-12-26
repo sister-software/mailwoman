@@ -128,6 +128,18 @@ export interface LearnedSpanRetriever {
 	 */
 	embedSpan(text: string): Promise<Float32Array>
 	/**
+	 * Optional remote or pre-indexed search entrypoint, such as `GAZETTEER.searchSpanIndex`
+	 * over Worker service-binding RPC.
+	 *
+	 * When present, retrieval queries `searchScope` directly instead of loading
+	 * raw `RBQ1` bytes into the caller isolate.
+	 */
+	searchScope?(
+		scopeKey: string,
+		queryVector: Float32Array,
+		topK: number
+	): Promise<readonly LearnedSpanRetrievalCandidate[]>
+	/**
 	 * Loads the scoped `RBQ1` blob and record resolver for `scopeKey`, or `null` when absent.
 	 */
 	loadScopeBlob(scopeKey: string): Promise<{

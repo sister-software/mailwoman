@@ -19,6 +19,7 @@ import type { AddressTree } from "@mailwoman/core/decoder/types"
 import type { AnchorRegionLookupLike, QueryShapeLite } from "@mailwoman/core/pipeline"
 import type { ParseResult, ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
 import type { KnownFormatHitView } from "@mailwoman/core/pipeline/types"
+import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
 import type { QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 
 import type { FSTMatcherLike, MailwomanClassifierLike, ParseTraceLike } from "#types"
@@ -210,6 +211,13 @@ export interface ClassifyStageHooks {
 	 * avoiding redundant `computeQueryShape` calls when script routing ran first.
 	 */
 	queryShape?: QueryShape
+	/**
+	 * Receives a lightweight read-only handle to the parse's cached Viterbi objective
+	 * and unconstrained score for opt-in constrained candidate rescoring.
+	 *
+	 * Default parses leave this hook unset and allocate no Viterbi snapshot.
+	 */
+	onViterbiDecodeState?: (state: CachedViterbiDecodeState) => void
 }
 
 /**
@@ -248,6 +256,14 @@ export async function runClassifyStage(
 		pinnedCountry ? { country: pinnedCountry, queryShape } : { queryShape }
 	)
 
+	const onViterbiDecodeState = hooks.onViterbiDecodeState
+
+	const classifier: MailwomanClassifierLike = onViterbiDecodeState
+		? {
+				parse: (text, opts) => deps.classifier.parse(text, { ...opts, onViterbiDecodeState }),
+			}
+		: deps.classifier
+
 	const { tree } = await runPipeline(
 		input,
 		{
@@ -257,7 +273,7 @@ export async function runClassifyStage(
 				return text === input ? queryShape : computeQueryShape(text)
 			},
 			groupPhrases,
-			classifier: deps.classifier as Parameters<typeof runPipeline>[1]["classifier"],
+			classifier: classifier as Parameters<typeof runPipeline>[1]["classifier"],
 			fst: (deps.fst ?? undefined) as Parameters<typeof runPipeline>[1]["fst"],
 			streetMorphology: (deps.streetMorphology ?? undefined) as Parameters<typeof runPipeline>[1]["streetMorphology"],
 			...(deps.anchorRegions ? { anchorRegions: deps.anchorRegions } : {}),
