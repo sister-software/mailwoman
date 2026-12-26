@@ -58,6 +58,11 @@ export default defineConfig({
 					"assets/resolver-*.js",
 					"assets/pipeline-*.js",
 					"assets/schema-*.js",
+					"assets/ImperativePanelHost-*.js",
+					"assets/ImperativePanelHost-*.css",
+					"assets/standard-panels-*.js",
+					"assets/lookdev-panels-*.js",
+					"assets/glb-normalize-*.js",
 					"sqlite/**",
 				],
 			})

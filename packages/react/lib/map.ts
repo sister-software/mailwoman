@@ -69,6 +69,8 @@ export type {
 	GeocoderRuntime,
 	LngLatTuple,
 	MapBias,
+	MapPanelEntry,
+	MapPanelProps,
 	OverlaySpec,
 	PlaceTarget,
 	ResultContext,

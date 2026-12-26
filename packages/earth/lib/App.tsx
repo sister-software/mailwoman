@@ -60,6 +60,8 @@ import { EarthFooter } from "./panels/EarthFooter.tsx"
 import { useGeocoderPanels } from "./panels/GeocoderPanels.tsx"
 import { ScreenshotMode } from "./panels/screenshot/ScreenshotMode.tsx"
 import { SceneLookProvider } from "./scene/look/bridge.tsx"
+import { SceneLookSync } from "./scene/look/SceneLookSync.tsx"
+import { useScenePanels } from "./scene/look/useScenePanels.tsx"
 
 import geocoderStyles from "./panels/geocoder.module.css"
 import panelStyles from "./panels/panels.module.css"
@@ -212,27 +214,33 @@ function BrowserFallbackRuntime({
 	return null
 }
 
-function GeocoderView({ handle, route, url }: { handle: GeocoderRuntimeHandle; route: Route; url: URLQuery }) {
+function GeocoderViewInner({ handle, route, url }: { handle: GeocoderRuntimeHandle; route: Route; url: URLQuery }) {
 	const panels = useGeocoderPanels({ handle, debugDefault: route === Route.Debug })
 
 	return (
+		<Geocoder
+			runtime={handle.runtime}
+			panels={panels}
+			// The URL's query pre-fills the field and is submitted.
+			// A cold visit opens an empty field.
+			defaultAddress={url.query ?? ""}
+			placeholder={PLACEHOLDER}
+			query={url.query}
+			target={url.target}
+			presets={PRESETS}
+			// `/debug` exists to show the model's intermediate outputs, so it opens
+			// the disclosure the default view collapses.
+			developer={route === Route.Debug}
+			onSubmitQuery={url.record}
+			onResult={titleAfterResult}
+		/>
+	)
+}
+
+function GeocoderView({ handle, route, url }: { handle: GeocoderRuntimeHandle; route: Route; url: URLQuery }) {
+	return (
 		<SceneLookProvider>
-			<Geocoder
-				runtime={handle.runtime}
-				panels={panels}
-				// The URL's query pre-fills the field and is submitted.
-				// A cold visit opens an empty field.
-				defaultAddress={url.query ?? ""}
-				placeholder={PLACEHOLDER}
-				query={url.query}
-				target={url.target}
-				presets={PRESETS}
-				// `/debug` exists to show the model's intermediate outputs, so it opens
-				// the disclosure the default view collapses.
-				developer={route === Route.Debug}
-				onSubmitQuery={url.record}
-				onResult={titleAfterResult}
-			/>
+			<GeocoderViewInner handle={handle} route={route} url={url} />
 		</SceneLookProvider>
 	)
 }
@@ -306,18 +314,34 @@ const IDENTITY_PANELS: GeocoderPanels = {
 	),
 }
 
-function FakeGeocoder({ query }: { query: string | null }) {
+function FakeGeocoderInner({ query }: { query: string | null }) {
 	const runtime = useMemo(() => makeFakeGeocoderRuntime(), [])
+	const extraPanels = useScenePanels()
+
+	const panels = useMemo<GeocoderPanels>(
+		() => ({
+			...IDENTITY_PANELS,
+			extraPanels,
+			mapControls: <SceneLookSync />,
+		}),
+		[extraPanels]
+	)
 
 	return (
+		<Geocoder
+			runtime={runtime}
+			panels={panels}
+			defaultAddress={query ?? ""}
+			placeholder={PLACEHOLDER}
+			presets={PRESETS}
+		/>
+	)
+}
+
+function FakeGeocoder({ query }: { query: string | null }) {
+	return (
 		<SceneLookProvider>
-			<Geocoder
-				runtime={runtime}
-				panels={IDENTITY_PANELS}
-				defaultAddress={query ?? ""}
-				placeholder={PLACEHOLDER}
-				presets={PRESETS}
-			/>
+			<FakeGeocoderInner query={query} />
 		</SceneLookProvider>
 	)
 }

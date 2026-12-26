@@ -56,6 +56,19 @@ test.describe("Chrome — the floating controls", () => {
 		expect(exercised.length, "at least one control opens a sheet").toBeGreaterThan(0)
 	})
 
+	test("lookdev mode mounts all scene and lookdev panels without overlap and every sheet closes", async ({ page }) => {
+		await page.goto(`${CHROME_URL}&lookdev=1`)
+		await expect(page.locator(".mw-map-searchbar")).toBeVisible()
+
+		await expectNoChromeOverlap(page)
+		const exercised = await expectEverySheetControlCloses(page)
+		expect(exercised.length).toBeGreaterThanOrEqual(7)
+
+		await page.setViewportSize({ width: 390, height: 844 })
+		await expect(page.locator(".mw-map-searchbar")).toBeVisible()
+		await expectNoChromeOverlap(page)
+	})
+
 	test("a sheet stays dismissable at a phone width, where it covers the control that opened it", async ({ page }) => {
 		await openChrome(page)
 		await page.setViewportSize({ width: 390, height: 844 })

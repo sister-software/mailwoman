@@ -3,21 +3,24 @@
 
 /**
  * React context bridging one headless {@link SceneLookStore} and live 3D layer handles
- * across Earth's map layers, MapLibre scene controls, and `<ScreenshotMode>`.
+ * across Earth's map layers, scene sync binders, side-sheet panels, and `<ScreenshotMode>`.
  */
 
-import { SceneLookStore } from "@mailwoman/cartographer/look"
-import { createContext, type ReactNode, useContext, useState } from "react"
+import { type ResolvedSceneLook, SceneLookStore } from "@mailwoman/cartographer/look"
+import type { TemporalPlaybackController, TransitionsSweepController } from "@mailwoman/maplibre-scene-controls/sync"
+import { createContext, type ReactNode, useCallback, useContext, useState, useSyncExternalStore } from "react"
 
 import type { CompactBuildingsLayer } from "../compact-buildings/layer.ts"
 import type { InstancedTreesLayer } from "../trees/layer.ts"
 
 /**
- * Registry holding active WebGL2 scene layer instances for Look Dev controls.
+ * Registry holding active WebGL2 scene layer instances and persistent playback controllers.
  */
 export class SceneLayerRegistry {
 	#trees: InstancedTreesLayer | null = null
 	#compactBuildings: CompactBuildingsLayer | null = null
+	#temporalPlayback: TemporalPlaybackController | null = null
+	#transitionsSweep: TransitionsSweepController | null = null
 
 	get trees(): InstancedTreesLayer | null {
 		return this.#trees
@@ -25,6 +28,14 @@ export class SceneLayerRegistry {
 
 	get compactBuildings(): CompactBuildingsLayer | null {
 		return this.#compactBuildings
+	}
+
+	get temporalPlayback(): TemporalPlaybackController | null {
+		return this.#temporalPlayback
+	}
+
+	get transitionsSweep(): TransitionsSweepController | null {
+		return this.#transitionsSweep
 	}
 
 	registerTrees(layer: InstancedTreesLayer): () => void {
@@ -46,6 +57,24 @@ export class SceneLayerRegistry {
 			}
 		}
 	}
+
+	registerPlaybackControllers(
+		temporalPlayback: TemporalPlaybackController,
+		transitionsSweep: TransitionsSweepController
+	): () => void {
+		this.#temporalPlayback = temporalPlayback
+		this.#transitionsSweep = transitionsSweep
+
+		return () => {
+			if (this.#temporalPlayback === temporalPlayback) {
+				this.#temporalPlayback = null
+			}
+
+			if (this.#transitionsSweep === transitionsSweep) {
+				this.#transitionsSweep = null
+			}
+		}
+	}
 }
 
 interface SceneLookBridgeValue {
@@ -53,16 +82,21 @@ interface SceneLookBridgeValue {
 	readonly layers: SceneLayerRegistry
 }
 
-const FALLBACK_VALUE: SceneLookBridgeValue = {
-	store: new SceneLookStore(),
-	layers: new SceneLayerRegistry(),
-}
+const SceneLookContext = createContext<SceneLookBridgeValue | null>(null)
 
-const SceneLookContext = createContext<SceneLookBridgeValue>(FALLBACK_VALUE)
+function useSceneLookBridge(): SceneLookBridgeValue {
+	const value = useContext(SceneLookContext)
+
+	if (value === null) {
+		throw new Error("SceneLook hooks must run inside <SceneLookProvider>.")
+	}
+
+	return value
+}
 
 /**
  * Provides one {@link SceneLookStore} instance and live layer registry to `<Geocoder>`,
- * `<MapControls>`, and `<ScreenshotMode>`.
+ * `<MapControls>`, scene panels, and `<ScreenshotMode>`.
  */
 export function SceneLookProvider({ children }: { readonly children: ReactNode }): ReactNode {
 	const [value] = useState<SceneLookBridgeValue>(() => ({
@@ -77,12 +111,31 @@ export function SceneLookProvider({ children }: { readonly children: ReactNode }
  * Returns the active {@link SceneLookStore} for the surrounding Earth view.
  */
 export function useSceneLookStore(): SceneLookStore {
-	return useContext(SceneLookContext).store
+	return useSceneLookBridge().store
 }
 
 /**
  * Returns the {@link SceneLayerRegistry} for the surrounding Earth view.
  */
 export function useSceneLayerHandles(): SceneLayerRegistry {
-	return useContext(SceneLookContext).layers
+	return useSceneLookBridge().layers
+}
+
+/**
+ * Subscribes a React component to one derived value from {@link ResolvedSceneLook}.
+ */
+export function useSceneLookValue<T>(select: (resolved: ResolvedSceneLook) => T): T {
+	const store = useSceneLookStore()
+
+	const subscribe = useCallback(
+		(onStoreChange: () => void) =>
+			store.subscribe(() => {
+				onStoreChange()
+			}),
+		[store]
+	)
+
+	const getSnapshot = useCallback(() => select(store.resolved), [store, select])
+
+	return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
