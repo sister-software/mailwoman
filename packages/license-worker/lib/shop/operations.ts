@@ -19,7 +19,7 @@ import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { type Operation, type OperationContext, OperationEffect, operationDefiner } from "@mailwoman/core/scripting"
 import { applyStep, type StateCarrier } from "@mailwoman/core/state-machine"
 import { isIdentical } from "@mailwoman/core/values/identical"
-import { SHOP_PLAN_CODES, SHOP_PLANS } from "@mailwoman/license/product/plans"
+import { ACTIVE_SHOP_PLANS, ACTIVE_SHOP_TIERS, SHOP_PLAN_CODES } from "@mailwoman/license/product/plans"
 import Stripe from "stripe"
 import { z } from "zod"
 
@@ -70,11 +70,11 @@ async function recordShopIDs(mode: ShopMode, report: ProvisionReport): Promise<s
 	const current = await readLocalJSONFile<ShopIDsByMode>(idsPath)
 
 	const next = withShopIDs(current, mode, {
-		prices: Object.fromEntries(SHOP_PLANS.flatMap((plan) => entryOf(plan.code, report.prices[plan.code].id))),
+		prices: Object.fromEntries(ACTIVE_SHOP_PLANS.flatMap((plan) => entryOf(plan.code, report.prices[plan.code].id))),
 		paymentLinks: Object.fromEntries(
-			SHOP_PLANS.flatMap((plan) => entryOf(plan.code, report.paymentLinks[plan.code].url))
+			ACTIVE_SHOP_PLANS.flatMap((plan) => entryOf(plan.code, report.paymentLinks[plan.code].url))
 		),
-		...(report.portal.url ? { portalURL: report.portal.url } : {}),
+		portalURLs: Object.fromEntries(ACTIVE_SHOP_TIERS.flatMap((tier) => entryOf(tier, report.portals[tier].url))),
 	})
 
 	if (isIdentical(next, current)) return null
@@ -182,7 +182,7 @@ const rehearseOperation = defineShopOperation({
 
 		return startRehearsal(stripeFor("test"), {
 			siteOrigin: input["site-origin"] ?? DEFAULT_SITE_ORIGIN,
-			plan: input.plan ?? "commercial-monthly-v1",
+			plan: input.plan ?? "pro-monthly-v1",
 			licensee: input.licensee ?? "Rehearsal Licensee Ltd",
 			email: input.email ?? "rehearsal@example.com",
 		})

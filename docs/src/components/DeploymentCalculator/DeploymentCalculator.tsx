@@ -127,7 +127,10 @@ export function DeploymentCalculator(): ReactNode {
 						value={inputs.license}
 						onChange={(e) => setInputs({ ...inputs, license: e.target.value as LicenseMode })}
 					>
-						<option value="commercial">Commercial ({formatUSD(result.commercialLicenseMonthly)}/mo)</option>
+						<option value="pro">
+							Pro ({formatUSD(result.proLicenseMonthly)}/mo — fewer than 50 FTE &amp; under $5M)
+						</option>
+						<option value="business">Business ({formatUSD(result.businessLicenseMonthly)}/mo — unlimited size)</option>
 						<option value="agpl">AGPL-3.0-only ($0/mo)</option>
 					</select>
 				</div>

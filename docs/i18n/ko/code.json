@@ -38,12 +38,6 @@
 	"home.benefits.storeForever.body": {
 		"message": "Google의 30일 캐시 만료나 Amazon Location의 8배 저장 추가 요금 없이, 매칭된 좌표를 Postgres, Snowflake, BigQuery에 영구적으로 보관하세요."
 	},
-	"home.benefits.flatPrice.title": {
-		"message": "처리량 무제한 월 {price} 정액제"
-	},
-	"home.benefits.flatPrice.body": {
-		"message": "주소 10만 건이든 1억 건이든 조회당·키 입력당 과금이 없습니다. 전 세계 호스팅도 월 $6–$24 컨테이너로 충분하며, AGPL 하에서는 무료로 운영할 수 있습니다."
-	},
 	"home.benefits.zeroPII.title": {
 		"message": "PII가 네트워크 밖으로 나가지 않습니다"
 	},
@@ -131,12 +125,6 @@
 	"home.features.exploreAll": {
 		"message": "모든 주소 기능 살펴보기 →"
 	},
-	"home.pricingTeaser.title": {
-		"message": "AGPL 하에서는 무료. 상용 라이선스는 월 {price}."
-	},
-	"home.pricingTeaser.body": {
-		"message": "자격 요건을 충족하는 기업은 사용자당·주소당 추가 비용이 없습니다. 전 세계 호스팅은 보통 월 $6–$24 컨테이너에서 동작하며, 라이선스 데이터 번들은 무료 30일 평가 키로 이용해 볼 수 있습니다."
-	},
 	"home.pricingTeaser.cta": {
 		"message": "요금제 보기"
 	},
@@ -202,33 +190,6 @@
 	},
 	"pricing.guides.customModels.summary": {
 		"message": "서명된 출처 증명을 포함해 지역 또는 산업별 주소 형식에 맞춘 프라이빗 모델을 학습합니다."
-	},
-	"pricing.tco.mailwoman.stack": {
-		"message": "Mailwoman (자체 호스팅)"
-	},
-	"pricing.tco.mailwoman.compute": {
-		"message": "월 약 $6–$24 (1–2 GB RAM VM)"
-	},
-	"pricing.tco.mailwoman.note": {
-		"message": "읽기 전용 SQLite + 22 MB 신경망 파서. 약 5분 만에 구축하며 데이터베이스 관리 부담이 없습니다."
-	},
-	"pricing.tco.nominatim.stack": {
-		"message": "Nominatim / Pelias (자체 호스팅)"
-	},
-	"pricing.tco.nominatim.license": {
-		"message": "$0 (오픈 소스)"
-	},
-	"pricing.tco.nominatim.compute": {
-		"message": "월 약 $500–$1,000+ (75–128 GB RAM)"
-	},
-	"pricing.tco.nominatim.note": {
-		"message": "1 TB 이상 NVMe SSD, 수일이 걸리는 전 세계 데이터 적재, 지속적인 PostgreSQL 또는 Elasticsearch 운영 필요."
-	},
-	"pricing.tco.hosted.stack": {
-		"message": "호스팅 API (저장 조회 100만 건)"
-	},
-	"pricing.tco.hosted.note": {
-		"message": "Amazon Stored, Mapbox Permanent 또는 Google Address Validation. PII가 VPC 외부로 전송됩니다."
 	},
 	"pricing.faq.eval.q": {
 		"message": "AGPL 의무를 발생시키지 않고 사내에서 Mailwoman을 평가할 수 있나요?"
@@ -296,17 +257,8 @@
 	"pricing.meta.title": {
 		"message": "요금제"
 	},
-	"pricing.meta.description": {
-		"message": "AGPL 하에서는 무료, 상용 라이선스는 월 {price}. 처리량과 무관하게 주소당 요금이 없습니다."
-	},
 	"pricing.meta.keywords": {
 		"message": "가격, 요금, 요금제, 비용, 무료, 상업용 라이선스, 엔터프라이즈, SLA, pricing"
-	},
-	"pricing.hero.title": {
-		"message": "정액제 라이선스. 주소당 요금 제로."
-	},
-	"pricing.hero.lead": {
-		"message": "AGPL 또는 월 {price} 정액 상용 라이선스로 Mailwoman을 자체 호스팅하세요. API 종량제 요금 증가 걱정 없이 자체 인프라에서 1만 건이든 1천만 건이든 자유롭게 조회할 수 있습니다."
 	},
 	"pricing.hero.compareBill": {
 		"message": "API 요금 비교하기 ↓"
@@ -314,53 +266,8 @@
 	"pricing.hero.compareGeocoders": {
 		"message": "지오코더 비교하기 →"
 	},
-	"pricing.tier.oss.name": {
-		"message": "오픈 소스"
-	},
-	"pricing.tier.oss.price": {
-		"message": "무료"
-	},
-	"pricing.tier.oss.audience": {
-		"message": "AGPL 조건으로 Mailwoman을 사용하는 모든 분께 적합합니다."
-	},
-	"pricing.tier.oss.p1": {
-		"message": "파서, 지오코더, 서버 및 기본 모델"
-	},
-	"pricing.tier.oss.p2": {
-		"message": "모든 라이선스 데이터셋용 무료 30일 평가 키"
-	},
-	"pricing.tier.oss.p3": {
-		"message": "적격 키로 라이선스 데이터 다운로드"
-	},
-	"pricing.tier.oss.p4": {
-		"message": "AGPL 출처 표시 및 소스 공개 의무 적용"
-	},
 	"pricing.tier.oss.cta": {
 		"message": "Mailwoman 설치하기"
-	},
-	"pricing.tier.comm.name": {
-		"message": "상용"
-	},
-	"pricing.tier.comm.basis": {
-		"message": "기업당 월 요금, 또는 연 {yearly} (월 {yearlyPerMonth})"
-	},
-	"pricing.tier.comm.audience": {
-		"message": "임직원 250명 미만, 연 매출 $10M 미만 기업 대상입니다."
-	},
-	"pricing.tier.comm.p1": {
-		"message": "독점 제품 및 호스팅 서비스 사용 가능"
-	},
-	"pricing.tier.comm.p2": {
-		"message": "라이선스 보유 기업의 모든 개발자 및 환경 포함"
-	},
-	"pricing.tier.comm.p3": {
-		"message": "모든 국가 오버레이, 아틀라스 티어 및 30일 평가 경로 포함"
-	},
-	"pricing.tier.comm.p4": {
-		"message": "공개된 사전 학습 모델을 이용한 추론"
-	},
-	"pricing.tier.comm.cta": {
-		"message": "라이선스 구매"
 	},
 	"pricing.tier.ent.name": {
 		"message": "엔터프라이즈"
@@ -370,9 +277,6 @@
 	},
 	"pricing.tier.ent.basis": {
 		"message": "연간 계약"
-	},
-	"pricing.tier.ent.audience": {
-		"message": "규모가 더 큰 기업이나 별도 계약 조건이 필요한 배포 환경에 적합합니다."
 	},
 	"pricing.tier.ent.p1": {
 		"message": "별도 협의를 통한 OEM 재배포"
@@ -389,17 +293,11 @@
 	"pricing.calculator.heading": {
 		"message": "월간 API 비용 비교"
 	},
-	"pricing.calculator.lead": {
-		"message": "월간 조회량을 선택해 주요 호스팅 지오코딩 공개 정가와 Mailwoman의 월 {price} 정액 상용 라이선스를 비교해 보세요. 호스팅 비용은 별도입니다(보통 월 $6–$24 컨테이너 또는 VM)."
-	},
 	"pricing.calculator.allComparisons": {
 		"message": "지오코더 비교 {count}건 모두 보기 →"
 	},
 	"pricing.tco.heading": {
 		"message": "총소유비용(TCO): 라이선스 + 인프라"
-	},
-	"pricing.tco.lead": {
-		"message": "\"무료\" 자체 호스팅 지오코더도 매달 만만치 않은 클라우드 비용이 발생합니다. 전 세계 데이터 기준 라이선스와 일반 VM 컴퓨팅 비용을 나란히 비교해 보세요."
 	},
 	"pricing.tco.licenseLabel": {
 		"message": "라이선스: {value}"
@@ -409,9 +307,6 @@
 	},
 	"pricing.checkout.heading": {
 		"message": "상용 라이선스 구매"
-	},
-	"pricing.checkout.lead": {
-		"message": "자격 요건을 충족하는 기업(임직원 250명 미만, 연 매출 $10M 미만)을 위한 셀프서비스 결제입니다. 영업 상담 대기 없이 즉시 키가 발급됩니다."
 	},
 	"pricing.features.heading": {
 		"message": "플랜별 기능"
@@ -451,9 +346,6 @@
 	},
 	"pricing.terms.declareLink": {
 		"message": "적격 사용을 신고"
-	},
-	"pricing.terms.p2": {
-		"message": "구독이 활성 상태인 동안 요금은 고정됩니다. {commercialAgreementLink}은 셀프서비스 자격을 임직원 250명 미만 및 연 매출 $10M 미만으로 제한하며, 단독 재판매, 재라이선스 부여, 상용 학습은 제외합니다. 모델 학습에는 {trainingAgreementLink}이 필요합니다."
 	},
 	"pricing.terms.commercialAgreementLink": {
 		"message": "상용 계약서"
@@ -560,9 +452,6 @@
 	"featureCta.scheduleCall": {
 		"message": "상담 예약"
 	},
-	"featureCta.buyLicense": {
-		"message": "상용 라이선스 구매 — 월 {price}"
-	},
 	"featureCta.startFree": {
 		"message": "AGPL로 무료 시작"
 	},
@@ -575,20 +464,11 @@
 	"heroSearch.placesCaption": {
 		"message": "장소"
 	},
-	"buyLicense.monthly.name": {
-		"message": "월간"
-	},
 	"buyLicense.monthly.basis": {
 		"message": "법인당 월 결제"
 	},
 	"buyLicense.monthly.renewal": {
 		"message": "매월 자동 갱신되며, 키는 결제 기간에 14일을 더해 유효합니다."
-	},
-	"buyLicense.monthly.cta": {
-		"message": "월간 구독 구매 →"
-	},
-	"buyLicense.yearly.name": {
-		"message": "연간"
 	},
 	"buyLicense.yearly.basis": {
 		"message": "법인당 연 결제"
@@ -598,12 +478,6 @@
 	},
 	"buyLicense.yearly.renewal": {
 		"message": "매년 자동 갱신되며, 1년 기간에 14일이 더해진 단일 키가 발급됩니다."
-	},
-	"buyLicense.yearly.cta": {
-		"message": "연간 구독 구매 →"
-	},
-	"buyLicense.fine": {
-		"message": "임직원 250명 미만, 연 매출 $10M 미만 기업이 이용할 수 있습니다. 결제 시 라이선스 보유자의 법인명 입력과 {agreementLink} 동의가 필요합니다. 결제가 완료되면 키와 갱신 시크릿이 표시되는 페이지로 이동하며, 동일한 키가 이메일로도 발송됩니다."
 	},
 	"buyLicense.agreementLink": {
 		"message": "상용 계약서"
@@ -821,9 +695,6 @@
 	"pricingCalc.mailwomanBadge": {
 		"message": "영구 저장 · 로컬 PII · 신경망 파서"
 	},
-	"pricingCalc.mailwomanProduct": {
-		"message": "상용 라이선스, 조회 무제한 (임직원 250명 미만 및 연 매출 $10M 미만, 호스팅·데이터 별도)"
-	},
 	"pricingCalc.summary.vsProvider": {
 		"message": "월 {lookups}건 조회 기준 ({provider} 대비)"
 	},
@@ -833,14 +704,8 @@
 	"pricingCalc.summary.quoteRequired": {
 		"message": "월 {lookups}건 조회 시 {provider}는 별도 영업 견적이 필요합니다"
 	},
-	"pricingCalc.summary.staysFlat": {
-		"message": "Mailwoman은 월 {price} 정액 유지"
-	},
 	"pricingCalc.summary.listsAt": {
 		"message": "월 {lookups}건 조회 기준 {provider} 정가는 월 {cost}입니다 ({badge})"
-	},
-	"pricingCalc.summary.freeOrFlat": {
-		"message": "Mailwoman은 무료(AGPL) 또는 월 {price} · 영구 저장 및 로컬 VPC/브라우저 실행"
 	},
 	"scheduleCall.buttonLabel": {
 		"message": "상담 예약"

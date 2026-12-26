@@ -2,7 +2,7 @@
 hide_table_of_contents: true
 wrapperClassName: mw-comparison-overview
 title: Lob Address Verification alternative — Mailwoman
-description: Compare Mailwoman with Lob Address Verification on $10/1K US list rates, global parsing, rooftop geocoding, local privacy, and USPS DPV boundaries.
+description: Compare Mailwoman with Lob Address Verification on US Growth ($1,000/mo floor + $9/1K), global parsing, rooftop geocoding, local privacy, and USPS DPV boundaries.
 ---
 
 import {
@@ -20,13 +20,13 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	category="hosted"
 	competitorName="Lob"
 	title="Lob Address Verification alternative"
-	subtitle="Lob Address Verification pairs cleanly with Lob's direct-mail print and fulfillment APIs when you need USPS DPV deliverability confirmation on US mailpieces. Teams choose Mailwoman—or run Mailwoman ahead of Lob—when $10/1K list calls add up on form parsing, CRM deduplication, international records, or rooftop geocoding."
+	subtitle="Lob Address Verification pairs cleanly with Lob's direct-mail print and fulfillment APIs when you need USPS DPV deliverability confirmation on US mailpieces. Teams choose Mailwoman—or run Mailwoman ahead of Lob—when Growth's $1,000/month floor ($550 platform + $450 for 50K) and $9/1K overages add up on form parsing, CRM deduplication, international records, or rooftop geocoding."
 	stats={[
 		{
-			label: "At 1M US list calls/mo",
+			label: "At 1M US Growth calls/mo",
 			competitorLabel: "Lob US Growth",
-			competitorValue: "$10,000/mo",
-			mailwomanValue: "$250/mo",
+			competitorValue: "$9,550/mo",
+			mailwomanValue: "From $25/mo",
 		},
 		{
 			label: "USPS DPV deliverability",
@@ -65,7 +65,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 		"You specifically need USPS mailbox-existence verification (such as confirming whether a unit is vacant or receives mail).",
 	]}
 	mailwomanPoints={[
-		"You are paying ~$10/1K US list verification rates just to parse single-line forms, clean CRM tables, deduplicate records, or attach rooftop coordinates.",
+		"You are paying Lob's Growth floor ($550/mo platform + $450/mo for 50K, then $9/1K; or $25–$50/1K on Startup/Developer) just to parse single-line forms, clean CRM tables, deduplicate records, or attach rooftop coordinates.",
 		"You need global multilingual parsing across 215+ regions (including Latin and CJK scripts) inside Node.js, 128 MB Cloudflare Workers, or browser WebAssembly.",
 		"You want to pre-filter, deduplicate, and reject non-address junk locally (90.50% abstention) before calling Lob DPV on final print-bound addresses.",
 		"Compliance or sovereignty rules keep customer names and addresses inside your own VPC or air-gapped environment.",
@@ -84,15 +84,15 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 				{
 					topic: "Published list pricing",
 					competitor: {
-						value: "~$10/1K (US Growth list)",
+						value: "$1,000/mo (50K) + $9/1K (US Growth)",
 						detail:
-							"US Address Verification lists near $10/1K lookups ($10,000/month at 1M calls). Higher volumes and international verification use separate tiers or quotes.",
+							"Requires a $550/month Direct Mail Growth plan plus $450/month for 50K US verifications, then $9/1K ($9,550/month at 1M). Developer lists $50/1K and Startup $260/month + $25/1K.",
 						tone: "caution",
 					},
 					mailwoman: {
-						value: "Free (AGPL) or $250/mo flat",
+						value: "Free (AGPL) or $25/mo Pro · $450/mo Business",
 						detail:
-							"Flat license at any volume for qualifying teams ($2,400/year billed annually), with Enterprise agreements above.",
+							"Flat license at any volume: Pro ($240/year) under 50 FTE and $5M revenue, or Business ($4,500/year) for any organization size.",
 						tone: "positive",
 					},
 				},
@@ -164,7 +164,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 
 ## Interactive cost comparison {/* #cost */}
 
-Compare Lob's published US Address Verification list rate (~$10/1K, retrieved `2026-12-14`) alongside Smarty US Verification and Google Address Validation Pro against Mailwoman's flat license.
+Compare Lob's published US Growth Address Verification plan ($1,000/month floor for 50K + $9/1K overages, retrieved `2026-12-26`) alongside Smarty US Verification and Google Address Validation Pro against Mailwoman's flat license.
 
 <PricingCalculator
 	providerIDs={["lob-verification", "smarty-us-verification", "google-address-validation"]}
@@ -190,7 +190,7 @@ Compare Lob's published US Address Verification list rate (~$10/1K, retrieved `2
 	reasons={[
 		{
 			title: "Pay flat local rates for parsing, deduplication, and geocoding",
-			body: "At ~$10/1K list pricing, validating 1M CRM or analytics rows costs $10,000/month. Mailwoman parses, normalizes, deduplicates, and geocodes unlimited records locally for $250/month flat.",
+			body: "On Lob's US Growth plan ($550/month platform + $450/month for 50K + $9/1K), validating 1M CRM or analytics rows costs $9,550/month. Mailwoman parses, normalizes, deduplicates, and geocodes unlimited records locally for $25/month (Pro) or $450/month (Business).",
 		},
 		{
 			title: "Front Lob Print & Mail with local pre-cleaning",

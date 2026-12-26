@@ -2,7 +2,7 @@
 hide_table_of_contents: true
 wrapperClassName: mw-comparison-overview
 title: Loqate alternative — Mailwoman
-description: Compare Mailwoman with Loqate (GBG) Address Capture and Verify on $41/1K list credit pricing, local browser parsing, VPC PII residency, and CASS limits.
+description: Compare Mailwoman with Loqate (GBG) Address Capture ($43–$50/1K packs) and Verify ($41/1K) on self-serve limits, local browser parsing, VPC PII residency, and CASS limits.
 ---
 
 import {
@@ -20,13 +20,13 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	category="hosted"
 	competitorName="Loqate"
 	title="Loqate alternative"
-	subtitle="Loqate (GBG) delivers global postal-authority validation and interactive Address Capture across 240+ countries when your business requires commercial CASS or Royal Mail PAF lookups. Teams switch to Mailwoman—or place Mailwoman in front of Loqate—when $41/1K list credit packs outgrow parsing, deduplication, and rooftop geocoding budgets."
+	subtitle="Loqate (GBG) delivers global postal-authority validation and interactive Address Capture across 240+ countries when your business requires commercial CASS or Royal Mail PAF lookups. Teams switch to Mailwoman—or place Mailwoman in front of Loqate—when $43–$50/1K US/CA capture packs (capped at $1,000 self-serve) outgrow parsing, deduplication, and rooftop geocoding budgets."
 	stats={[
 		{
-			label: "At 1M list credits/mo",
-			competitorLabel: "Loqate US/CA list",
-			competitorValue: "$41,000/mo",
-			mailwomanValue: "$250/mo",
+			label: "US/CA Capture list packs",
+			competitorLabel: "Loqate ($100–$1K)",
+			competitorValue: "$43–$50/1K",
+			mailwomanValue: "From $25/mo",
 		},
 		{
 			label: "USPS CASS / PAF",
@@ -65,10 +65,10 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 		"You need commercial mailbox-existence verification rather than structural parsing or open-register geocoding.",
 	]}
 	mailwomanPoints={[
-		"You are spending Loqate list credits (~$41/1K on US/CA credit packs) to parse single-line forms, standardize records, deduplicate CRMs, or obtain rooftop coordinates.",
+		"You are spending Loqate list credits ($43–$50/1K on US/CA Capture packs, or $41/1K on $1K Verify packs) to parse single-line forms, standardize records, deduplicate CRMs, or obtain rooftop coordinates.",
 		"You want to parse, deduplicate, and filter non-address text locally (90.50% abstention) so you only invoke Loqate on unique, final mail-bound addresses.",
 		"Healthcare, fintech, insurance, or sovereign rules prohibit sending customer names and addresses to a third-party validation SaaS.",
-		"You want a 22 MB browser WebAssembly and Node.js parser plus 26 permissive national address registers under one flat $250/month license.",
+		"You want a 22 MB browser WebAssembly and Node.js parser plus 26 permissive national address registers under one flat Pro ($25/month) or Business ($450/month) license.",
 	]}
 />
 
@@ -84,15 +84,15 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 				{
 					topic: "Published list pricing",
 					competitor: {
-						value: "~$41/1K credit packs",
+						value: "$43–$50/1K packs ($1K cap)",
 						detail:
-							"US/CA Address Capture credit packs list around $41/1K lookups. Enterprise volume discounts require a custom sales quote.",
+							"US/CA Address Capture packs list at $50/1K ($100 pack), $45/1K ($300), and $43/1K ($1,000, ~23K lookups); Address Verify lists $41/1K at the $1,000 pack. Above $1,000 requires a bespoke sales quote.",
 						tone: "caution",
 					},
 					mailwoman: {
-						value: "Free (AGPL) or $250/mo flat",
+						value: "Free (AGPL) or $25/mo Pro · $450/mo Business",
 						detail:
-							"Flat rate at any volume for qualifying teams ($2,400/year billed annually), with Enterprise agreements above.",
+							"Flat rate at any volume: Pro ($240/year) under 50 FTE and $5M revenue, or Business ($4,500/year) for any organization size.",
 						tone: "positive",
 					},
 				},
@@ -166,9 +166,9 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 
 ## Interactive cost comparison {/* #cost */}
 
-Compare Loqate's published US/CA Address Capture list rate (~$41/1K, retrieved `2026-12-14`) alongside Google Address Validation Pro against Mailwoman's flat commercial license.
+Compare Loqate's published US/CA Address Capture prepaid packs ($100–$1,000, retrieved `2026-12-26`; bespoke quotes above $1,000) alongside Google Address Validation Pro against Mailwoman's flat commercial license.
 
-<PricingCalculator providerIDs={["loqate-capture", "google-address-validation"]} defaultRequests={100000} compact />
+<PricingCalculator providerIDs={["loqate-capture", "google-address-validation"]} defaultRequests={20000} compact />
 
 <AddressDiff
 	heading="How does Loqate handle noisy single-line checkout strings?"
@@ -184,7 +184,7 @@ Compare Loqate's published US/CA Address Capture list rate (~$41/1K, retrieved `
 		{ tag: "postcode", text: "10118" },
 	]}
 	competitorOutcome="Consumes paid capture/verify credit"
-	competitorMeta="Bills list capture credits (~$41/1K before enterprise discounts) and transmits raw customer input to external cloud servers."
+	competitorMeta="Bills prepaid capture credits ($43–$50/1K on US/CA packs; bespoke quote past $1,000) and transmits raw customer input to external cloud servers."
 	mailwomanOutcome="Parsed & geocoded locally at $0/call"
 	mailwomanMeta="Splits venue, unit, street, and postcode inside browser WebAssembly or Node.js and resolves locally against the US National Address Database."
 />
@@ -194,8 +194,8 @@ Compare Loqate's published US/CA Address Capture list rate (~$41/1K, retrieved `
 <ReasonGrid
 	reasons={[
 		{
-			title: "Stop burning $41/1K list credits on parsing and deduplication",
-			body: "Many teams call Loqate merely to split single-line checkout fields, normalize records, deduplicate CRM tables, or look up coordinates. Mailwoman handles all four locally for $250/month flat instead of scaling with every lookup.",
+			title: "Stop burning $43–$50/1K capture packs on parsing and deduplication",
+			body: "Many teams call Loqate merely to split single-line checkout fields, normalize records, deduplicate CRM tables, or look up coordinates. Mailwoman handles all four locally for $25/month (Pro) or $450/month (Business) instead of burning prepaid packs.",
 		},
 		{
 			title: "Pre-filter dirty inputs before paying for postal verification",

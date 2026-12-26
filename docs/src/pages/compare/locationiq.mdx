@@ -30,9 +30,9 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 			mailwomanValue: "Store forever",
 		},
 		{
-			label: "Daily volume ceiling",
+			label: "Self-serve ceilings",
 			competitorLabel: "LocationIQ",
-			competitorValue: "5K–60K/day tiers",
+			competitorValue: "5K/day to 30M/mo",
 			mailwomanValue: "No cap",
 		},
 		{
@@ -86,14 +86,14 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 				{
 					topic: "Price model",
 					competitor: {
-						value: "5K/day free, $100–$950+/mo",
+						value: "5K/day free, $100–$950/mo",
 						detail:
-							"Free tier (5K/day at 2 req/s with required branding); Developer $100 (25K/day), Startup $200 (60K/day), then higher tiers.",
+							"Free (5K/day at 2 req/s w/ branding); Developer $100 (25K/day), Startup $200 (60K/day), Growth Plus $500 (7.5M/mo), Business Plus $950 (30M/mo).",
 						tone: "neutral",
 					},
 					mailwoman: {
-						value: "Free (AGPL) or $250/mo flat",
-						detail: "$2,400/year annual commercial license with zero daily request caps.",
+						value: "Free (AGPL) or $25/mo Pro · $450/mo Business",
+						detail: "$240/year (Pro) or $4,500/year (Business) annual commercial license with zero daily request caps.",
 						tone: "positive",
 					},
 				},
@@ -237,12 +237,12 @@ Because LocationIQ wraps Nominatim-style search over OpenStreetMap, here is how 
 		},
 		{
 			title: "One flat runtime for autocomplete, batch jobs, and forms",
-			body: "Instead of burning daily credits on every autocomplete keystroke and nightly batch row, run autocomplete, batch geocoding, and browser parsing under one flat $250/month license.",
+			body: "Instead of burning daily credits on every autocomplete keystroke and nightly batch row, run autocomplete, batch geocoding, and browser parsing under one flat Pro ($25/month) or Business ($450/month) license.",
 		},
 	]}
 />
 
 <CompareCTA
 	heading="Drop daily quotas and keep coordinates permanently"
-	lead="Switch your Nominatim client to local Mailwoman with flat $250/month commercial licensing—or start free under AGPL."
+	lead="Switch your Nominatim client to local Mailwoman with flat Pro ($25/month) or Business ($450/month) commercial licensing—or start free under AGPL."
 />

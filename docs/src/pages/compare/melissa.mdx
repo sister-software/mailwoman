@@ -26,7 +26,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 			label: "Self-hosted licensing",
 			competitorLabel: "Melissa",
 			competitorValue: "Enterprise quote",
-			mailwomanValue: "AGPL / $250/mo",
+			mailwomanValue: "AGPL / from $25/mo",
 		},
 		{
 			label: "USPS CASS / NCOA",
@@ -65,7 +65,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 		"You need commercial postal-authority deliverability codes rather than structural parsing and open-register geocoding.",
 	]}
 	mailwomanPoints={[
-		"You want self-hosted address parsing and geocoding with published flat pricing ($250/month for qualifying teams, Enterprise agreements above, or AGPL) rather than quote-only data packs.",
+		"You want self-hosted address parsing and geocoding with published flat pricing (Pro at $25/month, Business at $450/month, Enterprise for OEM/mwt1, or AGPL) rather than quote-only data packs.",
 		"You need a 22 MB int8 neural parser that runs in browser WebAssembly, 128 MB Cloudflare Workers, and Node.js after a single `npm install mailwoman`.",
 		"You want explicit `FIX`, `CONFIRM`, and `ABSTAIN` actions, 90.50% non-address abstention, and ODbL-free default layers (`allowOSMStandardization: false`).",
 		"You want to mount immutable SQLite layers across 26 open national address registers plus private BYOD tables with zero vendor lock-in.",
@@ -107,7 +107,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 					mailwoman: {
 						value: "✓ Published flat licensing",
 						detail:
-							"Free under AGPL or $250/month ($2,400/year) for qualifying teams at any lookup volume, with Enterprise agreements above.",
+							"Free under AGPL, Pro at $25/month ($240/year) under 50 FTE and $5M revenue, or Business at $450/month ($4,500/year) for any organization size at unlimited volume.",
 						tone: "positive",
 					},
 				},
@@ -203,7 +203,7 @@ Melissa prices global and on-premise deployments by custom enterprise quote rath
 		},
 		{
 			title: "Published flat licensing instead of per-pack quotes",
-			body: "Qualifying teams pay $250/month ($2,400/year) flat at any volume, or run free under AGPL. Larger deployments use straightforward Enterprise agreements with zero per-record metering.",
+			body: "Small teams pay $25/month ($240/year) on Pro, organizations of any size pay $450/month ($4,500/year) on Business, or run free under AGPL. OEM redistribution and custom training use Enterprise agreements with zero per-record metering.",
 		},
 		{
 			title: "Pre-filter dirty intake before NCOA or CASS calls",

@@ -19,13 +19,13 @@ import {
 	category="self-hosted"
 	competitorName="MapTiler"
 	title="MapTiler Geocoding alternative"
-	subtitle="MapTiler excels at vector map tiles, satellite imagery, and on-premises tile hosting for MapLibre teams. For address parsing and geocoding, Mailwoman pairs cleanly with MapTiler basemaps while giving you open-source AGPL or transparent $250/month commercial licensing, a built-in neural parser, and sub-1 GB SQLite geocoding."
+	subtitle="MapTiler excels at vector map tiles, satellite imagery, and on-premises tile hosting for MapLibre teams. For address parsing and geocoding, Mailwoman pairs cleanly with MapTiler basemaps while giving you open-source AGPL or transparent Pro ($25/month) and Business ($450/month) commercial licensing, a built-in neural parser, and sub-1 GB SQLite geocoding."
 	stats={[
 		{
 			label: "Self-hosted pricing",
 			competitorLabel: "MapTiler Server",
 			competitorValue: "Enterprise quote",
-			mailwomanValue: "AGPL or $250/mo",
+			mailwomanValue: "AGPL or from $25/mo",
 		},
 		{
 			label: "Standalone address parser",
@@ -63,7 +63,7 @@ import {
 		"You already hold an enterprise MapTiler Server contract that bundles geocoding data for your air-gapped site.",
 	]}
 	mailwomanPoints={[
-		"You want published, transparent self-hosted pricing (free AGPL or $250/month flat) instead of custom enterprise server quotes.",
+		"You want published, transparent self-hosted pricing (free AGPL, Pro at $25/month, or Business at $450/month) instead of custom enterprise server quotes.",
 		"You need deep single-line address parsing, unit extraction, PO box detection, and CRM deduplication that map-tile geocoders lack.",
 		"You want to store geocoded coordinates permanently from open national registers and mount private customer CSV tables (BYOD).",
 		"You keep MapTiler or Protomaps for basemap tiles and pair them with Mailwoman for parsing and geocoding.",
@@ -87,8 +87,9 @@ import {
 						tone: "caution",
 					},
 					mailwoman: {
-						value: "Free (AGPL) or $250/mo published",
-						detail: "Self-service commercial licensing ($2,400/yr) plus enterprise agreements for large deployments.",
+						value: "Free (AGPL) or $25/mo Pro · $450/mo Business",
+						detail:
+							"Self-service Pro ($240/yr) and Business ($4,500/yr) licensing plus Enterprise agreements for OEM/mwt1.",
 						tone: "positive",
 					},
 				},
@@ -185,7 +186,7 @@ import {
 		},
 		{
 			title: "Self-service self-hosted pricing with zero sales friction",
-			body: "Start on AGPL immediately or evaluate every licensed national dataset for 30 days via `mailwoman license evaluate`, then upgrade to $250/month without waiting on an enterprise server quote.",
+			body: "Start on AGPL immediately or evaluate every licensed national dataset for 30 days via `mailwoman license evaluate`, then upgrade to Pro ($25/month) or Business ($450/month) without waiting on an enterprise server quote.",
 		},
 		{
 			title: "Real address-data workflows beyond search bars",

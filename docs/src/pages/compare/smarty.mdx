@@ -26,7 +26,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 			label: "US Verification at 170K/mo",
 			competitorLabel: "Smarty US only",
 			competitorValue: "$485/mo",
-			mailwomanValue: "$250/mo",
+			mailwomanValue: "From $25/mo",
 		},
 		{
 			label: "Rooftop geocodes on cancel",
@@ -84,13 +84,13 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 				{
 					topic: "US verification tiers",
 					competitor: {
-						value: "$380/mo (85K) · $485/mo (170K)",
+						value: "$258 (50K) · $380 (85K) · $485 (170K)",
 						detail:
-							"Published caps stop at 170K/month (quote above); exhausting cap returns HTTP 402 Payment Required.",
+							"Published caps run from 1K ($17) to 170K ($485/month, quote above); exhausting a cap returns HTTP 402 Payment Required.",
 						tone: "caution",
 					},
 					mailwoman: {
-						value: "Free (AGPL) or $250/mo flat",
+						value: "Free (AGPL) or $25/mo Pro · $450/mo Business",
 						detail: "Unlimited local lookups at any volume across US and global addresses. Hosting is separate.",
 						tone: "positive",
 					},
@@ -203,7 +203,7 @@ Compare Smarty's published US Address Verification tiers (1K to 170K/month, with
 			body: "Smarty's high-accuracy geocode terms prohibit keeping rooftop coordinates after cancellation unless you purchase a separate Perpetual Retention Right—requiring deletion within 30 days and an officer-signed certificate within 40 days. Mailwoman resolves against open national registers you can store permanently.",
 		},
 		{
-			title: "Collapse four separate Smarty subscriptions into one $250/month license",
+			title: "Collapse four separate Smarty subscriptions into one flat license",
 			body: "Buying US Verification ($380–$485/mo at 85K–170K), US Rooftop Geocoding, US Autocomplete Pro, and International Verification adds up fast—and hitting a tier cap returns HTTP 402. Mailwoman bundles global parsing, autocomplete, and local geocoding under one flat license.",
 		},
 		{

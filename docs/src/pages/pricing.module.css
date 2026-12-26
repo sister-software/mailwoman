@@ -136,6 +136,143 @@
 	scroll-margin-top: calc(var(--ss-navbar-full-height, var(--ifm-navbar-height)) + 1.5rem);
 }
 
+.ossBandSection {
+	padding-top: 1.5rem;
+}
+
+.ossBand {
+	padding: 1.5rem 1.75rem;
+	border: 1px solid var(--ss-color-edge);
+	border-radius: calc(var(--ss-radius-tag) * 2);
+	background: var(--ss-color-background-surface);
+	box-shadow: var(--ss-shadow-utility);
+}
+
+.ossBandHeader {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 1rem 2rem;
+	margin-bottom: 1rem;
+}
+
+.ossBadge {
+	display: inline-block;
+	margin-bottom: 0.45rem;
+	padding: 0.15rem 0.55rem;
+	border: 1px solid var(--ss-color-edge);
+	border-radius: var(--ss-radius-tag);
+	background: var(--ss-color-background-raised);
+	font-family: var(--ifm-font-family-monospace);
+	font-size: 0.78rem;
+	font-weight: var(--ifm-font-weight-semibold);
+	color: var(--ss-color-content-secondary);
+}
+
+.ossBandTitle {
+	margin: 0 0 0.45rem;
+	font-size: 1.35rem;
+}
+
+.ossBandLead {
+	margin: 0;
+	max-width: 68ch;
+	font-size: 0.96rem;
+	line-height: 1.55;
+	color: var(--ifm-color-emphasis-800);
+}
+
+.ossBandActions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem;
+}
+
+.boundaryTable {
+	display: table;
+	width: 100%;
+	margin: 0;
+	border-collapse: collapse;
+	font-size: 0.9rem;
+}
+
+.boundaryTable th,
+.boundaryTable td {
+	border: 0;
+	border-bottom: 1px solid var(--ss-color-rule);
+	padding: 0.65rem 0.85rem;
+	text-align: left;
+	vertical-align: top;
+}
+
+.boundaryTable tr {
+	background: none;
+	border: 0;
+}
+
+.boundaryTable thead th {
+	background: none;
+	border-bottom: 2px solid var(--ss-color-edge);
+	font-size: 0.82rem;
+	font-weight: var(--ifm-font-weight-semibold);
+	color: var(--ss-color-content-secondary);
+}
+
+.boundaryTable tbody th {
+	background: none;
+	font-weight: var(--ifm-font-weight-semibold);
+	width: 30%;
+}
+
+.boundaryBranch {
+	font-family: var(--ifm-font-family-monospace);
+	font-size: 0.84rem;
+	white-space: nowrap;
+	width: 24%;
+}
+
+.infosecBox {
+	padding: 1.5rem 1.75rem;
+	border: 1px solid var(--ss-color-edge);
+	border-radius: calc(var(--ss-radius-tag) * 2);
+	background: var(--ss-color-background-surface);
+}
+
+.infosecActions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem;
+}
+
+.infosecGrid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.9rem;
+	margin-top: 1.15rem;
+}
+
+.infosecCard {
+	padding: 1rem 1.1rem;
+	border: 1px solid var(--ss-color-edge);
+	border-radius: var(--ss-radius-global, 4px);
+	background: var(--ss-color-background-raised);
+}
+
+.infosecCard strong {
+	display: block;
+	margin-bottom: 0.35rem;
+	font-size: 0.95rem;
+	color: var(--ss-color-content);
+}
+
+.infosecCard p {
+	margin: 0;
+	font-size: 0.87rem;
+	line-height: 1.5;
+	color: var(--ifm-color-emphasis-800);
+}
+
 .section {
 	padding-top: 3.5rem;
 }
@@ -207,7 +344,7 @@
 }
 
 .compare td {
-	width: 22%;
+	width: 17%;
 	color: var(--ifm-color-emphasis-800);
 }
 
@@ -399,7 +536,8 @@
 
 	.tiers,
 	.guideGrid,
-	.tcoGrid {
+	.tcoGrid,
+	.infosecGrid {
 		grid-template-columns: minmax(0, 1fr);
 	}
 

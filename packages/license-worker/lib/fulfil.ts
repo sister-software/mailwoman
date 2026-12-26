@@ -45,7 +45,8 @@ import {
 import { emailMachine, tokenEmailCarrier } from "#ledger/machines"
 import { type LicenseRow, LicenseState, type LicenseTokenRow } from "#ledger/schema"
 import { planForPrice } from "#plans"
-import { AGREEMENT_METADATA_KEY, LICENSEE_FIELD_KEY } from "#shop/catalog"
+import { AGREEMENT_METADATA_KEY, LICENSEE_FIELD_KEY, PO_FIELD_KEY } from "#shop/catalog"
+import { billingPortalURLForPlan } from "#shop/ids"
 import { idOf, invoiceSubscriptionID, linePriceID } from "#stripe/shapes"
 
 export interface FulfilDependencies {
@@ -186,6 +187,7 @@ export async function fulfilInvoice(
 	if (!periodEnd) return { result: "refused", reason: `invoice ${invoiceID} line carries no period end` }
 
 	let license = await findLicenseBySubscription(deps.ledger, subscriptionID)
+	let poOrCostCenter: string | null = null
 
 	if (!license) {
 		const sessions = await deps.stripe.checkout.sessions.list({
@@ -198,6 +200,8 @@ export async function fulfilInvoice(
 
 		if (!session) return { result: "refused", reason: `no Checkout Session found for subscription ${subscriptionID}` }
 
+		poOrCostCenter = session.custom_fields?.find((field) => field.key === PO_FIELD_KEY)?.text?.value?.trim() || null
+
 		license = await ensureLicenseFromCheckoutSession(env, deps, session)
 	}
 
@@ -209,6 +213,7 @@ export async function fulfilInvoice(
 
 	if (license.plan_code !== plan.code) {
 		await setPlanCode(deps.ledger, license.lid, plan.code)
+		license = { ...license, plan_code: plan.code }
 	}
 
 	const issued = calendarDateUTC(invoice.status_transitions.paid_at ?? invoice.created)
@@ -224,6 +229,8 @@ export async function fulfilInvoice(
 		terms: plan.terms,
 		lid: license.lid,
 		agreement: license.agreement_version,
+		plan: plan.code,
+		intent: "commercial",
 	}
 
 	const token = await encodeLicenseKey(payload, env.LICENSE_SIGNING_KEY_PEM)
@@ -244,10 +251,18 @@ export async function fulfilInvoice(
 
 		if (!winner) throw new Error(`token for ${invoiceID} vanished after a concurrent insert`)
 
-		return alreadyMinted(deps, winner)
+		return alreadyMinted(deps, winner, env.liveMode ? "live" : "test")
 	}
 
-	await sendTokenEmail(deps, license, { invoice_id: invoiceID, token, issued, expires, email_state: "pending" })
+	await sendTokenEmail(
+		deps,
+		license,
+		{ invoice_id: invoiceID, token, issued, expires, email_state: "pending" },
+		{
+			portalURL: billingPortalURLForPlan(license.plan_code, env.liveMode ? "live" : "test"),
+			...(poOrCostCenter ? { poOrCostCenter } : {}),
+		}
+	)
 
 	return { result: "minted", lid: license.lid, invoiceID }
 }
@@ -258,12 +273,18 @@ export async function fulfilInvoice(
  * A crash between insert and send leaves the email pending.
  * A retry that finds the token sends it.
  */
-async function alreadyMinted(deps: FulfilDependencies, token: LicenseTokenRow): Promise<FulfilResult> {
+async function alreadyMinted(
+	deps: FulfilDependencies,
+	token: LicenseTokenRow,
+	mode: "test" | "live" = "live"
+): Promise<FulfilResult> {
 	if (token.email_state !== "sent") {
 		const holder = await findLicense(deps.ledger, token.lid)
 
 		if (holder) {
-			await sendTokenEmail(deps, holder, token)
+			await sendTokenEmail(deps, holder, token, {
+				portalURL: billingPortalURLForPlan(holder.plan_code, mode),
+			})
 		}
 	}
 
@@ -292,7 +313,8 @@ export type SendResult = { state: "sent" } | { state: "failed"; reason: string }
 export async function sendTokenEmail(
 	deps: Pick<FulfilDependencies, "ledger" | "email" | "now">,
 	license: LicenseRow,
-	token: Pick<LicenseTokenRow, "invoice_id" | "token" | "issued" | "expires" | "email_state">
+	token: Pick<LicenseTokenRow, "invoice_id" | "token" | "issued" | "expires" | "email_state">,
+	options: { portalURL?: string; poOrCostCenter?: string } = {}
 ): Promise<SendResult> {
 	// The email provider binding takes no idempotency key, so the claim decides which of two callers sends.
 	const claim = await claimTokenEmail(deps.ledger, token.invoice_id, token.email_state, (deps.now ?? Date.now)())
@@ -313,6 +335,9 @@ export async function sendTokenEmail(
 				issued: token.issued,
 				expires: token.expires,
 				agreement: license.agreement_version,
+				planCode: license.plan_code,
+				...(options.portalURL ? { portalURL: options.portalURL } : {}),
+				...(options.poOrCostCenter ? { poOrCostCenter: options.poOrCostCenter } : {}),
 				refreshSecret: license.refresh_secret_pending || null,
 			},
 			token.invoice_id

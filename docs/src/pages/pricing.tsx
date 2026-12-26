@@ -4,9 +4,7 @@
 /**
  * The pricing page.
  *
- * Three tiers, an interactive calculator pulled directly below the cards so visitors can compare
- * metered API bills right away, a plan feature table, enterprise guides, and license terms.
- * Every figure comes from the shop constants or `rates.ts`.
+ * Renders the commercial tier cards, Open Source band, calculator, InfoSec strip, checkout, and terms.
  */
 
 import Head from "@docusaurus/Head"
@@ -14,25 +12,38 @@ import Link from "@docusaurus/Link"
 import Translate, { translate } from "@docusaurus/Translate"
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
 import { TERMS_PATH } from "@mailwoman/license/product/agreement"
-import { PRICE_MONTHLY, PRICE_YEARLY, PRICE_YEARLY_PER_MONTH, SHOP_PLANS } from "@mailwoman/license/product/plans"
+import {
+	ACTIVE_SHOP_PLANS,
+	PRICE_BUSINESS_MONTHLY,
+	PRICE_BUSINESS_YEARLY,
+	PRICE_BUSINESS_YEARLY_PER_MONTH,
+	PRICE_PRO_MONTHLY,
+	PRICE_PRO_YEARLY,
+	PRICE_PRO_YEARLY_PER_MONTH,
+} from "@mailwoman/license/product/plans"
 import Heading from "@theme/Heading"
 import Layout from "@theme/Layout"
 import clsx from "clsx"
-import type { ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 
 import { COMPETITORS } from "../components/Comparison/competitors.ts"
 import { BuyLicense } from "../components/License/BuyLicense.tsx"
+import {
+	boundaryRows,
+	enterpriseGuides,
+	includedRows,
+	INFOSEC_BRIEF,
+	infoSecProofs,
+	pricingFAQ,
+	selfHostedTCO,
+	type TierLink,
+} from "../components/Pricing/pricing-data.tsx"
 import { PricingCalculator, PricingSources } from "../components/PricingCalculator/PricingCalculator.tsx"
 import { ScheduleCallButton } from "../components/ScheduleCall/ScheduleCallButton.tsx"
 import { StructuredData } from "../components/StructuredData/StructuredData.tsx"
 import { buildSoftwareOffersGraph } from "../shared/seo.ts"
 
 import styles from "./pricing.module.css"
-
-interface TierLink {
-	label: string
-	to: string
-}
 
 interface TierProps {
 	name: string
@@ -42,147 +53,6 @@ interface TierProps {
 	points: readonly string[]
 	cta: TierLink | { kind: "schedule"; label?: string }
 	featured?: boolean
-}
-
-function enterpriseGuides(): readonly (TierLink & { summary: string })[] {
-	return [
-		{
-			label: translate({ id: "pricing.guides.sovereignty.label", message: "Security & data sovereignty" }),
-			to: "/features/security-and-sovereignty",
-			summary: translate({
-				id: "pricing.guides.sovereignty.summary",
-				message: "Zero PII egress, offline Ed25519 keys, CycloneDX SBOMs, and obligation controls.",
-			}),
-		},
-		{
-			label: translate({ id: "pricing.guides.telecom.label", message: "Telecom & fiber MDU planning" }),
-			to: "/features/telecom-fiber-mdu",
-			summary: translate({
-				id: "pricing.guides.telecom.summary",
-				message: "Unit-level parsing, entrance vs rooftop placement, premise dossiers, and BDC/Ofcom data.",
-			}),
-		},
-		{
-			label: translate({ id: "pricing.guides.customModels.label", message: "Custom regional models" }),
-			to: "/features/custom-models",
-			summary: translate({
-				id: "pricing.guides.customModels.summary",
-				message: "Train private models on regional or industry address formats with signed provenance.",
-			}),
-		},
-	]
-}
-
-function selfHostedTCO(): readonly {
-	stack: string
-	license: string
-	compute: string
-	total: string
-	note: string
-	highlight?: boolean
-}[] {
-	return [
-		{
-			stack: translate({ id: "pricing.tco.mailwoman.stack", message: "Mailwoman (self-hosted)" }),
-			license: `${PRICE_MONTHLY}/mo`,
-			compute: translate({ id: "pricing.tco.mailwoman.compute", message: "~$6–$24/mo (1–2 GB RAM VM)" }),
-			total: "~$256–$274/mo",
-			note: translate({
-				id: "pricing.tco.mailwoman.note",
-				message: "Read-only SQLite + 22 MB neural parser; ~5 min setup, zero database administration.",
-			}),
-			highlight: true,
-		},
-		{
-			stack: translate({ id: "pricing.tco.nominatim.stack", message: "Nominatim / Pelias (self-hosted)" }),
-			license: translate({ id: "pricing.tco.nominatim.license", message: "$0 (open source)" }),
-			compute: translate({ id: "pricing.tco.nominatim.compute", message: "~$500–$1,000+/mo (75–128 GB RAM)" }),
-			total: "~$500–$1,000+/mo",
-			note: translate({
-				id: "pricing.tco.nominatim.note",
-				message: "1 TB+ NVMe SSD, multi-day planet imports, and ongoing PostgreSQL or Elasticsearch ops.",
-			}),
-		},
-		{
-			stack: translate({ id: "pricing.tco.hosted.stack", message: "Hosted APIs (1M stored lookups)" }),
-			license: "$4,000–$12,155/mo",
-			compute: "$0",
-			total: "$4,000–$12,155/mo",
-			note: translate({
-				id: "pricing.tco.hosted.note",
-				message: "Amazon Stored, Mapbox Permanent, or Google Address Validation; PII leaves your VPC.",
-			}),
-		},
-	]
-}
-
-function pricingFAQ(): readonly { question: string; answer: ReactNode }[] {
-	return [
-		{
-			question: translate({
-				id: "pricing.faq.eval.q",
-				message: "Can our team evaluate Mailwoman internally without triggering AGPL?",
-			}),
-			answer: (
-				<Translate
-					id="pricing.faq.eval.a"
-					values={{
-						cmd: <code>mailwoman license evaluate</code>,
-					}}
-				>
-					{
-						"Yes. Running Mailwoman internally for evaluation or internal back-office processing does not expose a network service to external users under AGPL section 13. Run {cmd} to receive a one-time 30-day key that unlocks every licensed national address dataset."
-					}
-				</Translate>
-			),
-		},
-		{
-			question: translate({
-				id: "pricing.faq.compute.q",
-				message: "What does self-hosting actually cost in cloud compute?",
-			}),
-			answer: (
-				<Translate id="pricing.faq.compute.a">
-					Full-planet SQLite geocoding plus the 22 MB global neural parser runs in under 1 GB of RAM, fitting on a
-					standard $6–$24/month container or entry VM. Because datasets are immutable read-only SQLite files, there is
-					no PostgreSQL or Elasticsearch cluster to size or administer.
-				</Translate>
-			),
-		},
-		{
-			question: translate({
-				id: "pricing.faq.expiry.q",
-				message: "What happens to production services if a commercial key expires?",
-			}),
-			answer: (
-				<Translate id="pricing.faq.expiry.a">
-					There is no runtime kill-switch or phone-home requirement, so a delayed renewal will not take production
-					offline and installed bundles stay readable locally. An expired key blocks downloading newly updated licensed
-					bundles; if you cancel your subscription, commercial license rights end after the 14-day grace period and
-					ongoing use reverts to AGPL-3.0-only.
-				</Translate>
-			),
-		},
-		{
-			question: translate({
-				id: "pricing.faq.odbl.q",
-				message: "Can we run without OpenStreetMap ODbL share-alike obligations?",
-			}),
-			answer: (
-				<Translate
-					id="pricing.faq.odbl.a"
-					values={{
-						envFlag: <code>MAILWOMAN_DATA_POLICY=&quot;no-share-alike&quot;</code>,
-						strictFlag: <code>strict</code>,
-					}}
-				>
-					{
-						"Yes. Set {envFlag} (or {strictFlag}) to block ODbL and CC-BY-SA bundles automatically and operate strictly on the 26 permissive national address registers plus any private address files you bring."
-					}
-				</Translate>
-			),
-		},
-	]
 }
 
 const Tier = ({ name, price, basis, audience, points, cta, featured }: TierProps): ReactNode => (
@@ -211,56 +81,30 @@ const Tier = ({ name, price, basis, audience, points, cta, featured }: TierProps
 	</article>
 )
 
-function includedRows(): readonly (readonly [string, string, string, string])[] {
-	const included = translate({ id: "pricing.table.included", message: "Included" })
-	const byAgreement = translate({ id: "pricing.table.byAgreement", message: "By agreement" })
-
-	return [
-		[
-			translate({ id: "pricing.table.row.overlays", message: "Country overlays and additional atlas data" }),
-			translate({ id: "pricing.table.row.overlays.oss", message: "Available after declaring eligible use" }),
-			included,
-			included,
-		],
-		[
-			translate({ id: "pricing.table.row.proprietary", message: "Proprietary terms for covered code and models" }),
-			"—",
-			"✓",
-			"✓",
-		],
-		[
-			translate({ id: "pricing.table.row.redistribution", message: "Standalone redistribution" }),
-			translate({ id: "pricing.table.row.redistribution.oss", message: "Under the AGPL" }),
-			translate({ id: "pricing.table.row.redistribution.comm", message: "Not included" }),
-			byAgreement,
-		],
-		[
-			translate({ id: "pricing.table.row.support", message: "Support" }),
-			translate({ id: "pricing.table.row.support.oss", message: "Public tracker" }),
-			translate({ id: "pricing.table.row.support.comm", message: "Engineering support" }),
-			translate({ id: "pricing.table.row.support.ent", message: "Named contacts and agreed response times" }),
-		],
-		[
-			translate({ id: "pricing.table.row.custom", message: "Custom models and acceptance tests" }),
-			"—",
-			"—",
-			byAgreement,
-		],
-	]
-}
-
 export default function Pricing(): ReactNode {
 	const {
 		siteConfig: { url },
 	} = useDocusaurusContext()
 
+	const [briefCopied, setBriefCopied] = useState(false)
+
+	const copyInfoSecBrief = async () => {
+		try {
+			await navigator.clipboard.writeText(INFOSEC_BRIEF)
+			setBriefCopied(true)
+			globalThis.setTimeout(() => setBriefCopied(false), 2500)
+		} catch {
+			setBriefCopied(false)
+		}
+	}
+
 	const structuredData = buildSoftwareOffersGraph(
 		"/pricing",
 		[
 			{ fragment: "agpl", name: "AGPL-licensed software", price: 0, currency: "USD" },
-			...SHOP_PLANS.map((plan) => ({
+			...ACTIVE_SHOP_PLANS.map((plan) => ({
 				fragment: plan.code,
-				name: `Commercial license per ${plan.interval}`,
+				name: plan.displayName,
 				price: plan.unitAmount / 100,
 				currency: plan.currency,
 				unitText: plan.interval,
@@ -274,11 +118,11 @@ export default function Pricing(): ReactNode {
 			title={translate({ id: "pricing.meta.title", message: "Pricing" })}
 			description={translate(
 				{
-					id: "pricing.meta.description",
+					id: "pricing.meta.v2.description",
 					message:
-						"Free under the AGPL, or {price} a month for a commercial license. No per-address fees at any volume.",
+						"Dual-licensed commercial address intelligence: Pro at {pro}/month, Business at {business}/month, or free under AGPL-3.0-only. Unlimited lookups on your own infrastructure.",
 				},
-				{ price: PRICE_MONTHLY }
+				{ pro: PRICE_PRO_MONTHLY, business: PRICE_BUSINESS_MONTHLY }
 			)}
 		>
 			<Head>
@@ -295,13 +139,14 @@ export default function Pricing(): ReactNode {
 				<div className={clsx("container", styles.heroInner)}>
 					<div>
 						<Heading as="h1" className={styles.heroTitle}>
-							<Translate id="pricing.hero.title">Flat-rate licensing for any address volume</Translate>
+							<Translate id="pricing.hero.v2.title">
+								Planet-scale address intelligence. Single-node footprint.
+							</Translate>
 						</Heading>
 						<p className={styles.heroLead}>
-							<Translate id="pricing.hero.lead" values={{ price: PRICE_MONTHLY }}>
-								{
-									"Run Mailwoman under the AGPL or a flat {price}/month commercial license. Process ten thousand or ten million lookups on your own infrastructure with predictable costs."
-								}
+							<Translate id="pricing.hero.v2.lead">
+								Dual-licensed commercial software with a free OSI Open Source edition. No discovery calls, no per-lookup
+								meters, and no third-party subprocessor holding your customer addresses.
 							</Translate>
 						</p>
 					</div>
@@ -309,9 +154,9 @@ export default function Pricing(): ReactNode {
 						<a className={clsx("button button--primary", styles.heroButton)} href="#monthly-cost-calculator">
 							<Translate id="pricing.hero.compareBill">Compare your API bill ↓</Translate>
 						</a>
-						<Link className={clsx("button button--secondary", styles.heroButton)} to="/compare">
-							<Translate id="pricing.hero.compareGeocoders">Compare geocoders →</Translate>
-						</Link>
+						<a className={clsx("button button--secondary", styles.heroButton)} href="#purchase-a-license">
+							<Translate id="pricing.hero.v2.buyLicense">Buy a license →</Translate>
+						</a>
 					</div>
 				</div>
 			</header>
@@ -319,62 +164,75 @@ export default function Pricing(): ReactNode {
 			<main>
 				<section className={clsx("container", styles.tiers)}>
 					<Tier
-						name={translate({ id: "pricing.tier.oss.name", message: "Open source" })}
-						price={translate({ id: "pricing.tier.oss.price", message: "Free" })}
-						basis="AGPL-3.0-only"
-						audience={translate({
-							id: "pricing.tier.oss.audience",
-							message: "For anyone using Mailwoman under the AGPL.",
-						})}
-						points={[
-							translate({ id: "pricing.tier.oss.p1", message: "Parser, geocoder, servers, and base model" }),
-							translate({
-								id: "pricing.tier.oss.p2",
-								message: "Free 30-day evaluation key for every licensed dataset",
-							}),
-							translate({
-								id: "pricing.tier.oss.p3",
-								message: "Licensed data downloads with an eligible key",
-							}),
-							translate({
-								id: "pricing.tier.oss.p4",
-								message: "AGPL attribution and source obligations apply",
-							}),
-						]}
-						cta={{ label: translate({ id: "pricing.tier.oss.cta", message: "Install Mailwoman" }), to: "/start" }}
-					/>
-					<Tier
 						featured
-						name={translate({ id: "pricing.tier.comm.name", message: "Commercial" })}
-						price={PRICE_MONTHLY}
+						name={translate({ id: "pricing.tier.pro.name", message: "Pro" })}
+						price={PRICE_PRO_MONTHLY}
 						basis={translate(
 							{
-								id: "pricing.tier.comm.basis",
+								id: "pricing.tier.pro.basis",
 								message: "per company per month, or {yearly} per year ({yearlyPerMonth}/month)",
 							},
-							{ yearly: PRICE_YEARLY, yearlyPerMonth: PRICE_YEARLY_PER_MONTH }
+							{ yearly: PRICE_PRO_YEARLY, yearlyPerMonth: PRICE_PRO_YEARLY_PER_MONTH }
 						)}
 						audience={translate({
-							id: "pricing.tier.comm.audience",
-							message: "For companies with fewer than 250 employees and less than $10 million in annual revenue.",
+							id: "pricing.tier.pro.audience",
+							message: "For organizations with fewer than 50 FTE employees and less than $5 million in annual revenue.",
 						})}
 						points={[
-							translate({ id: "pricing.tier.comm.p1", message: "Proprietary products and hosted services" }),
+							translate({ id: "pricing.tier.pro.p1", message: "Proprietary products, SaaS, and browser WASM" }),
 							translate({
-								id: "pricing.tier.comm.p2",
-								message: "All developers and environments at the licensed company",
+								id: "pricing.tier.pro.p2",
+								message: "Unlimited lookups, developers, and environments for one legal entity",
 							}),
 							translate({
-								id: "pricing.tier.comm.p3",
-								message: "Every country overlay, atlas tier, and 30-day eval path",
+								id: "pricing.tier.pro.p3",
+								message: "Every licensed national address overlay and atlas tier",
 							}),
 							translate({
-								id: "pricing.tier.comm.p4",
-								message: "Inference with published pretrained models",
+								id: "pricing.tier.pro.p4",
+								message: "Expense-ready Stripe PDF receipt with optional tax ID and PO/cost-center",
+							}),
+							translate({
+								id: "pricing.tier.pro.p5",
+								message: "Public issue tracker support and 90-day transition window on growth",
 							}),
 						]}
 						cta={{
-							label: translate({ id: "pricing.tier.comm.cta", message: "Buy a license" }),
+							label: translate({ id: "pricing.tier.pro.cta", message: "Get Pro license" }),
+							to: "#purchase-a-license",
+						}}
+					/>
+					<Tier
+						name={translate({ id: "pricing.tier.business.name", message: "Business" })}
+						price={PRICE_BUSINESS_MONTHLY}
+						basis={translate(
+							{
+								id: "pricing.tier.business.basis",
+								message: "per company per month, or {yearly} per year ({yearlyPerMonth}/month)",
+							},
+							{ yearly: PRICE_BUSINESS_YEARLY, yearlyPerMonth: PRICE_BUSINESS_YEARLY_PER_MONTH }
+						)}
+						audience={translate({
+							id: "pricing.tier.business.audience",
+							message: "Unlimited employees and annual revenue for one legal entity.",
+						})}
+						points={[
+							translate({ id: "pricing.tier.business.p1", message: "Everything in Pro with no size or revenue cap" }),
+							translate({
+								id: "pricing.tier.business.p2",
+								message: "Named engineering contacts with a 1-business-day email response target",
+							}),
+							translate({
+								id: "pricing.tier.business.p3",
+								message: "Instant Stripe card checkout or Net-30 Invoice, W-9, and purchase order",
+							}),
+							translate({
+								id: "pricing.tier.business.p4",
+								message: "Zero-downtime graduation from Pro with offline Ed25519 keys",
+							}),
+						]}
+						cta={{
+							label: translate({ id: "pricing.tier.business.cta", message: "Get Business license" }),
 							to: "#purchase-a-license",
 						}}
 					/>
@@ -383,16 +241,87 @@ export default function Pricing(): ReactNode {
 						price={translate({ id: "pricing.tier.ent.price", message: "Custom" })}
 						basis={translate({ id: "pricing.tier.ent.basis", message: "Annual agreement" })}
 						audience={translate({
-							id: "pricing.tier.ent.audience",
-							message: "For larger companies or deployments that need negotiated terms.",
+							id: "pricing.tier.ent.v2.audience",
+							message: "For OEM/ISV redistribution, custom model training, or negotiated legal terms.",
 						})}
 						points={[
 							translate({ id: "pricing.tier.ent.p1", message: "OEM redistribution by agreement" }),
-							translate({ id: "pricing.tier.ent.p2", message: "Custom models and acceptance tests by agreement" }),
+							translate({
+								id: "pricing.tier.ent.v2.p2",
+								message: "Commercial custom training (mwt1) and custom acceptance floors",
+							}),
+							translate({
+								id: "pricing.tier.ent.v2.p3",
+								message: "Multi-year air-gapped signing keys and negotiated indemnity",
+							}),
 							translate({ id: "pricing.tier.ent.p3", message: "Named support contacts and agreed response times" }),
 						]}
 						cta={{ kind: "schedule", label: translate({ id: "pricing.tier.ent.cta", message: "Schedule Call" }) }}
 					/>
+				</section>
+
+				<section className={clsx("container", styles.ossBandSection)} aria-labelledby="open-source-band-heading">
+					<div className={styles.ossBand}>
+						<div className={styles.ossBandHeader}>
+							<div>
+								<span className={styles.ossBadge}>
+									<Translate id="pricing.ossBand.badge">$0 · AGPL-3.0-only (OSI Open Source)</Translate>
+								</span>
+								<Heading as="h2" id="open-source-band-heading" className={styles.ossBandTitle}>
+									<Translate id="pricing.ossBand.heading">
+										Open Source, Internal Evaluation &amp; Public Interest
+									</Translate>
+								</Heading>
+								<p className={styles.ossBandLead}>
+									<Translate
+										id="pricing.ossBand.lead"
+										values={{
+											evalCmd: <code>mailwoman license evaluate</code>,
+										}}
+									>
+										{
+											"Internal evaluation, local prototypes, and internal back-office batch jobs do not expose a network service to external users under AGPL section 13. Run {evalCmd} for a free 30-day key unlocking every licensed national dataset. Open-source projects, academics, non-profits, and public-interest agencies (listed in the European Commission's Interoperable Europe Catalogue and Germany's openCode.de) qualify for free declared keys."
+										}
+									</Translate>
+								</p>
+							</div>
+							<div className={styles.ossBandActions}>
+								<Link className="button button--primary" to="/start">
+									<Translate id="pricing.tier.oss.cta">Install Mailwoman</Translate>
+								</Link>
+								<Link className="button button--secondary" to="/license#get-a-key-by-declaration-or-evaluation">
+									<Translate id="pricing.ossBand.evalCta">30-day eval or declare use →</Translate>
+								</Link>
+							</div>
+						</div>
+
+						<div className={styles.tableWrap}>
+							<table className={styles.boundaryTable}>
+								<thead>
+									<tr>
+										<th scope="col">
+											<Translate id="pricing.boundary.col.use">Deployment scenario</Translate>
+										</th>
+										<th scope="col">
+											<Translate id="pricing.boundary.col.branch">License branch</Translate>
+										</th>
+										<th scope="col">
+											<Translate id="pricing.boundary.col.note">Boundary</Translate>
+										</th>
+									</tr>
+								</thead>
+								<tbody>
+									{boundaryRows().map(([scenario, branch, note]) => (
+										<tr key={scenario}>
+											<th scope="row">{scenario}</th>
+											<td className={styles.boundaryBranch}>{branch}</td>
+											<td>{note}</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+					</div>
 				</section>
 
 				<section className={clsx("container", styles.calculatorSection)}>
@@ -402,9 +331,12 @@ export default function Pricing(): ReactNode {
 								<Translate id="pricing.calculator.heading">Monthly API cost comparison</Translate>
 							</Heading>
 							<p className={styles.sectionLead}>
-								<Translate id="pricing.calculator.lead" values={{ price: PRICE_MONTHLY }}>
+								<Translate
+									id="pricing.calculator.v2.lead"
+									values={{ proPrice: PRICE_PRO_MONTHLY, businessPrice: PRICE_BUSINESS_MONTHLY }}
+								>
 									{
-										"Pick a monthly lookup volume to compare published hosted geocoding list prices against Mailwoman's flat {price}/month commercial license. Hosting is separate (typically a $6–$24/month container or VM)."
+										"Pick a monthly lookup volume to compare published hosted geocoding list prices against Mailwoman Pro ({proPrice}/month) or Business ({businessPrice}/month). Hosting is separate (typically $5/month on Workers or $17–$30/month for a single-node SSD container/VM)."
 									}
 								</Translate>
 							</p>
@@ -422,9 +354,9 @@ export default function Pricing(): ReactNode {
 							<Translate id="pricing.tco.heading">Total cost of ownership: license + infrastructure</Translate>
 						</Heading>
 						<p className={styles.tcoLead}>
-							<Translate id="pricing.tco.lead">
-								"Free" self-hosted geocoders still carry a heavy monthly cloud bill. Compare full-planet license plus
-								typical VM compute side by side:
+							<Translate id="pricing.tco.v2.lead">
+								Compare DIY open-source geocoders, self-hosted Mailwoman, and metered hyperscaler APIs on compute,
+								accuracy, and licensing obligations:
 							</Translate>
 						</p>
 						<div className={styles.tcoGrid}>
@@ -451,14 +383,57 @@ export default function Pricing(): ReactNode {
 					</div>
 				</section>
 
+				<section className={clsx("container", styles.section)} aria-labelledby="infosec-proof-heading">
+					<div className={styles.infosecBox}>
+						<div className={styles.sectionHeader}>
+							<div>
+								<Heading as="h2" id="infosec-proof-heading" className={styles.sectionTitle}>
+									<Translate id="pricing.infosec.heading">Built so InfoSec has less to review</Translate>
+								</Heading>
+								<p className={styles.sectionLead}>
+									<Translate id="pricing.infosec.lead">
+										Because Mailwoman runs inside your network with offline keys and zero outbound customer records,
+										security review focuses on a signed container or npm package instead of a new third-party
+										subprocessor.
+									</Translate>
+								</p>
+							</div>
+							<div className={styles.infosecActions}>
+								<button
+									type="button"
+									className="button button--primary"
+									onClick={() => {
+										void copyInfoSecBrief()
+									}}
+								>
+									{briefCopied
+										? translate({ id: "pricing.infosec.copied", message: "Copied 6-line InfoSec brief ✓" })
+										: translate({ id: "pricing.infosec.copyBrief", message: "Copy 6-line InfoSec / Jira brief" })}
+								</button>
+								<Link className="button button--secondary" to="/guides/security-and-hipaa-procurement">
+									<Translate id="pricing.infosec.guideLink">Security &amp; HIPAA procurement guide →</Translate>
+								</Link>
+							</div>
+						</div>
+						<div className={styles.infosecGrid}>
+							{infoSecProofs().map((proof) => (
+								<div key={proof.title} className={styles.infosecCard}>
+									<strong>{proof.title}</strong>
+									<p>{proof.body}</p>
+								</div>
+							))}
+						</div>
+					</div>
+				</section>
+
 				<section className={clsx("container", styles.section)}>
 					<Heading as="h2" id="purchase-a-license" className={styles.sectionTitle}>
 						<Translate id="pricing.checkout.heading">Purchase a commercial license</Translate>
 					</Heading>
 					<p className={styles.sectionLead}>
-						<Translate id="pricing.checkout.lead">
-							Self-service checkout for eligible companies (fewer than 250 employees and less than $10 million in annual
-							revenue). Instant key delivery with zero sales wait.
+						<Translate id="pricing.checkout.v2.lead">
+							Self-service Stripe checkout for Pro and Business with instant offline key delivery, or request a Net-30
+							Invoice, W-9, and purchase order for Business.
 						</Translate>
 					</p>
 					<BuyLicense />
@@ -484,7 +459,10 @@ export default function Pricing(): ReactNode {
 										<Translate id="pricing.table.col.oss">Open source</Translate>
 									</th>
 									<th scope="col">
-										<Translate id="pricing.table.col.comm">Commercial</Translate>
+										<Translate id="pricing.table.v2.col.pro">Pro</Translate>
+									</th>
+									<th scope="col">
+										<Translate id="pricing.table.v2.col.business">Business</Translate>
 									</th>
 									<th scope="col">
 										<Translate id="pricing.table.col.ent">Enterprise</Translate>
@@ -570,7 +548,7 @@ export default function Pricing(): ReactNode {
 					</p>
 					<p>
 						<Translate
-							id="pricing.terms.p2"
+							id="pricing.terms.v2.p2"
 							values={{
 								commercialAgreementLink: (
 									<Link to={TERMS_PATH}>
@@ -585,7 +563,7 @@ export default function Pricing(): ReactNode {
 							}}
 						>
 							{
-								"The subscription rate stays fixed while active. The {commercialAgreementLink} caps self-service eligibility at fewer than 250 employees and less than $10 million in annual revenue and excludes standalone resale, sublicensing, and commercial training. Training requires a {trainingAgreementLink}."
+								"The subscription rate stays fixed while active. Under the {commercialAgreementLink}, Pro applies to organizations with fewer than 50 FTE employees and less than $5 million in annual gross revenue (with a 90-day transition window), Business covers organizations of any size for one legal entity with a 1-business-day email response target and no uptime SLA on self-hosted software, and both exclude standalone resale, sublicensing, and commercial training. Training requires a {trainingAgreementLink}."
 							}
 						</Translate>
 					</p>

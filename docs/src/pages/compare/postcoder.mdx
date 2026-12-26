@@ -26,7 +26,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 			label: "50K UK PAF lookups/mo",
 			competitorLabel: "Postcoder (100K cr)",
 			competitorValue: "£1,261/mo",
-			mailwomanValue: "$250/mo",
+			mailwomanValue: "From $25/mo",
 		},
 		{
 			label: "UK AddressBase + UPRN",
@@ -65,7 +65,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 		"Your UK checkout volume stays below a few thousand lookups per month and you want zero local files.",
 	]}
 	mailwomanPoints={[
-		"Your UK or international volume makes £25.22/1K (UK PAF) or £56.75/1K (UK PAF + AddressBase + UPRN) credit packs expensive compared to a flat $250/month license.",
+		"Your UK or international volume makes £25.22/1K (UK PAF) or £56.75/1K (UK PAF + AddressBase + UPRN) credit packs expensive compared to a flat Pro ($25/month) or Business ($450/month) license.",
 		"You already license Ordnance Survey AddressBase Core or OS Data Hub and want to run authoritative UK UPRN lookups locally with zero per-call credit burn and zero ODbL commingling.",
 		"You build multi-tenant B2B SaaS and want to avoid Postcoder's SAME (Single Account with Multiple End Users) client-reporting and royalty administration.",
 		"You need standalone single-line parsing in browser WebAssembly, permanent coordinate storage, or air-gapped UK/EU data residency.",
@@ -84,13 +84,13 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 				{
 					topic: "UK PAF address lookup (2.0 credits)",
 					competitor: {
-						value: "£46 (1K) · £167 (5K) · £1,261 (50K)",
+						value: "£46 (1K) · £296 (10K) · £1,261 (50K)",
 						detail:
-							"Monthly plans carry no rollover (excl. VAT). PAYG packs expire after 12 months (£256 for 5K UK lookups, £1,802 for 50K).",
+							"Nine monthly plans from 1K to 50K UK PAF lookups carry no rollover (excl. VAT). PAYG packs expire after 12 months (£256 for 5K UK lookups, £1,802 for 50K).",
 						tone: "caution",
 					},
 					mailwoman: {
-						value: "Free (AGPL) or $250/mo flat",
+						value: "Free (AGPL) or $25/mo Pro · $450/mo Business",
 						detail: "Unlimited local lookups at any volume across UK and global datasets. Hosting is separate.",
 						tone: "positive",
 					},
