@@ -9,6 +9,13 @@
  * helpers with the options and exemptions declared here.
  */
 
+import {
+	CORE_DUAL_LICENSE_EXPRESSION,
+	expectedFileLicense,
+	type PermissiveLicenseExpression,
+	WORKSPACE_LICENSE_OVERRIDES,
+} from "./workspace-license-policy.ts"
+
 /**
  * The copyright holders a header names.
  *
@@ -17,17 +24,33 @@
 export const SPDX_FILE_COPYRIGHT_TEXT = "Teffen Ellis and Mailwoman contributors"
 
 /**
- * The license expression every `package.json`, `Cargo.toml` and `LICENSE.md` declares.
+ * The default dual-license expression for core platform workspaces.
+ *
+ * Workspaces allowlisted for permissive licensing (`Apache-2.0` or `MIT`) resolve their expression
+ * from {@linkcode WORKSPACE_LICENSE_OVERRIDES} via {@linkcode spdxHeaderOptionsForPath}.
  */
-export const SPDX_LICENSE_EXPRESSION = "AGPL-3.0-only OR LicenseRef-Commercial"
+export const SPDX_LICENSE_EXPRESSION = CORE_DUAL_LICENSE_EXPRESSION
 
 /**
- * Mailwoman's SPDX header values in the shape `@sister.software/oxlint-config` expects.
+ * Mailwoman's default SPDX header values in the shape `@sister.software/oxlint-config` expects.
  */
 export const SPDX_HEADER_OPTIONS = {
 	copyrightText: SPDX_FILE_COPYRIGHT_TEXT,
 	spdxLicenseIdentifier: SPDX_LICENSE_EXPRESSION,
 } as const
+
+/**
+ * Resolves the expected SPDX header options for a repository-relative source file path.
+ */
+export function spdxHeaderOptionsForPath(
+	repoRelativePath: string,
+	overrides: Readonly<Record<string, PermissiveLicenseExpression>> = WORKSPACE_LICENSE_OVERRIDES
+): { readonly copyrightText: string; readonly spdxLicenseIdentifier: string } {
+	return {
+		copyrightText: SPDX_FILE_COPYRIGHT_TEXT,
+		spdxLicenseIdentifier: expectedFileLicense(repoRelativePath, overrides),
+	}
+}
 
 /**
  * Repository paths whose content is generated or vendored, or whose exact lines a test or docs page reads.

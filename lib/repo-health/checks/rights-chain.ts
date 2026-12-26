@@ -25,6 +25,7 @@ const LICENSOR = "Sister Software"
  */
 const RIGHTS_DOCUMENTS: ReadonlyArray<readonly [path: string, role: string]> = [
 	["LICENSE.md", "the open-source grant"],
+	["LICENSING.md", "the layered monorepo licensing policy and package index"],
 	["COMMERCIAL-LICENSE.md", "the commercial reference template"],
 	["CONTRIBUTING.md", "the contributor grant this repository relies on to sublicense a contribution"],
 	["docs/src/pages/license.mdx", "the public license page"],

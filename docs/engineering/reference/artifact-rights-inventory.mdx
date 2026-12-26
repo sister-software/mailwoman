@@ -123,10 +123,14 @@ The repository's own admissibility function already refuses the identifier. On t
 guarded spatial-layer manifests, and no check had applied it to a package manifest.
 
 **Repaired.** The four fields now read `AGPL-3.0-only OR LicenseRef-Commercial`, `docs/package.json`
-gained the field it lacked, and the `package-license` repository check refuses a workspace manifest
-that declares no license, declares an identifier the obligations table doesn't know, or declares an
-expression other than the root's. The four packages haven't been republished, so the versions on npm
-still have the old field.
+gained the field it lacked, and the `package-license` repository check enforces the layered policy in
+`packages/core/lib/repo/workspace-license-policy.ts` (mirrored in root `LICENSING.md`): every
+workspace must declare an admissible expression matching its policy (`AGPL-3.0-only OR
+LicenseRef-Commercial` by default, with `packages/mailwoman`, `packages/core`, `packages/trainer`,
+and every `packages/neural-weights-*` package locked against permissive reclassification, and any
+published `Apache-2.0` or `MIT` carve-out required to ship its own local `LICENSE` or `LICENSE.md`
+file in `package.json` `files` and its npm tarball). The four packages haven't been republished, so
+the versions on npm still have the old field.
 
 ### Model-card and manifest version series
 

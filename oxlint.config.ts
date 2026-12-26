@@ -6,6 +6,7 @@
  */
 
 import { SPDX_FILE_COPYRIGHT_TEXT, SPDX_LICENSE_EXPRESSION } from "@mailwoman/core/repo/spdx-header"
+import { oxlintSPDXOverrides } from "@mailwoman/core/repo/workspace-license-policy"
 import { createOxlintConfig, DefaultIgnorePatterns } from "@sister.software/oxlint-config"
 
 import { JSON_PARSE, JSON_STRINGIFY, restrictedPropertiesExcept } from "./config/oxlint/restricted-properties.ts"
@@ -143,6 +144,7 @@ export default {
 	jsPlugins: [...((config.jsPlugins as string[] | null) ?? []), "./oxlint.plugin.ts"],
 	overrides: [
 		...((config.overrides as unknown[] | null) ?? []),
+		...oxlintSPDXOverrides(SPDX_FILE_COPYRIGHT_TEXT),
 		{
 			files: BROWSER_REACHABLE_NEURAL_FILES,
 			excludeFiles: NODE_TIER_NEURAL_FILES,

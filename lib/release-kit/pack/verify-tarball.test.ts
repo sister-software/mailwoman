@@ -13,6 +13,7 @@ import {
 	collectMissingExportTargets,
 	collectMissingFileEntries,
 	collectMissingImportTargets,
+	collectPermissiveLicenseProblems,
 } from "#release-kit/pack/verify-tarball"
 
 /**
@@ -140,5 +141,35 @@ describe("collectMissingBinTargets", () => {
 	it("tolerates a package with no bin at all", () => {
 		expect(collectMissingBinTargets(undefined, new Set())).toEqual([])
 		expect(collectMissingBinTargets(null, new Set())).toEqual([])
+	})
+})
+
+describe("collectPermissiveLicenseProblems", () => {
+	it("ignores dual-licensed core packages", () => {
+		expect(
+			collectPermissiveLicenseProblems("AGPL-3.0-only OR LicenseRef-Commercial", new Set(["./package.json"]))
+		).toEqual([])
+	})
+
+	it("requires a local LICENSE or LICENSE.md for Apache-2.0 and MIT tarballs", () => {
+		expect(collectPermissiveLicenseProblems("Apache-2.0", new Set(["./package.json"]))).toHaveLength(1)
+		expect(collectPermissiveLicenseProblems("MIT", new Set(["./package.json"]))).toHaveLength(1)
+	})
+
+	it("accepts matching Apache-2.0 and MIT license files and rejects mismatched or AGPL text", () => {
+		const shipped = new Set(["./package.json", "./LICENSE"])
+
+		expect(collectPermissiveLicenseProblems("Apache-2.0", shipped, "Apache License\nVersion 2.0\n")).toEqual([])
+
+		expect(
+			collectPermissiveLicenseProblems("MIT", shipped, "MIT License\nPermission is hereby granted, free of charge")
+		).toEqual([])
+
+		expect(
+			collectPermissiveLicenseProblems("Apache-2.0", shipped, "GNU AFFERO GENERAL PUBLIC LICENSE\nVersion 3")
+		).toHaveLength(1)
+
+		expect(collectPermissiveLicenseProblems("Apache-2.0", shipped, "MIT License")).toHaveLength(1)
+		expect(collectPermissiveLicenseProblems("MIT", shipped, "Apache License Version 2.0")).toHaveLength(1)
 	})
 })

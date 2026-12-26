@@ -680,6 +680,11 @@
 			"node": "./lib/repo/spdx-header.ts",
 			"default": "./out/repo/spdx-header.js"
 		},
+		"./repo/workspace-license-policy": {
+			"types": "./out/repo/workspace-license-policy.d.ts",
+			"node": "./lib/repo/workspace-license-policy.ts",
+			"default": "./out/repo/workspace-license-policy.js"
+		},
 		"./asset/binary-frame": {
 			"types": "./out/asset/binary-frame.d.ts",
 			"node": "./lib/asset/binary-frame.ts",

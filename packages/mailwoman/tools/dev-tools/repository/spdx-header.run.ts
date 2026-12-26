@@ -13,7 +13,7 @@ import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { repoRootPath } from "@mailwoman/core/paths"
 import { trackedFiles } from "@mailwoman/core/repo/git"
-import { SPDX_HEADER_EXEMPT_PATHS, SPDX_HEADER_OPTIONS } from "@mailwoman/core/repo/spdx-header"
+import { SPDX_HEADER_EXEMPT_PATHS, spdxHeaderOptionsForPath } from "@mailwoman/core/repo/spdx-header"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { isScriptSourcePath, rewriteSourceHeader, sourceHeaderSyntax } from "@sister.software/oxlint-config"
@@ -45,7 +45,7 @@ async function main(): Promise<number> {
 			? parseSync(path, before).comments.map((comment) => [comment.start, comment.end] as const)
 			: undefined
 
-		const after = rewriteSourceHeader(before, SPDX_HEADER_OPTIONS, comments, syntax)
+		const after = rewriteSourceHeader(before, spdxHeaderOptionsForPath(path), comments, syntax)
 
 		if (after === before) {
 			counts.unchanged++
