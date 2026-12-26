@@ -35,7 +35,7 @@ export interface ShopPlan {
 }
 
 /**
- * The published prices, also stated in `docs/articles/pricing.mdx`.
+ * The published prices, rendered on `/pricing` and `/license` from this module.
  */
 export const SHOP_PLANS: readonly ShopPlan[] = [
 	{ code: "commercial-monthly-v1", interval: "month", unitAmount: 25_000, currency: "usd" },

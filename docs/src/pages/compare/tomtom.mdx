@@ -34,7 +34,12 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 			competitorValue: "5 QPS entry cap",
 			mailwomanValue: "No cap",
 		},
-		{ label: "At 1M lookups/month", competitorLabel: "TomTom", competitorValue: "$694/mo+", mailwomanValue: "$250/mo" },
+		{
+			label: "At 1M lookups/month",
+			competitorLabel: "TomTom",
+			competitorValue: "~$1,058/mo",
+			mailwomanValue: "$250/mo",
+		},
 		{
 			label: "Standalone parser",
 			competitorLabel: "TomTom",
@@ -56,7 +61,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	competitorName="TomTom"
 	competitorPoints={[
 		"You are building connected-car navigation, traffic routing, or commercial POI search and never persist coordinates.",
-		"Your traffic stays inside TomTom's 2,500 daily free allowance or fits an existing enterprise contract.",
+		"Your traffic stays inside TomTom's 20,000 monthly free allowance or fits an existing enterprise contract.",
 		"You want managed automotive map data without hosting SQLite files locally.",
 	]}
 	mailwomanPoints={[
@@ -79,8 +84,9 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 				{
 					topic: "Price model",
 					competitor: {
-						value: "2.5K/day free, then metered",
-						detail: "$0.75/1K forward geocoding, ~$2.50/1K Search/Places tiers, or enterprise contracts.",
+						value: "20K/mo free, then €1.00→€0.65/1K",
+						detail:
+							"Progressive EUR bands (€1.00/1K to 1M, €0.80 to 5M, €0.65 to 10M, then sales quote); legacy Search lists €3/1K.",
 						tone: "caution",
 					},
 					mailwoman: {

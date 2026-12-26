@@ -14,7 +14,13 @@ import Link from "@docusaurus/Link"
 import Translate, { translate } from "@docusaurus/Translate"
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
 import { TERMS_PATH } from "@mailwoman/license/product/agreement"
-import { PRICE_MONTHLY, PRICE_YEARLY, PRICE_YEARLY_PER_MONTH, SHOP_PLANS } from "@mailwoman/license/product/plans"
+import {
+	PRICE_MONTHLY,
+	PRICE_YEARLY,
+	PRICE_YEARLY_PER_MONTH,
+	SHOP_PLANS,
+	shopPlan,
+} from "@mailwoman/license/product/plans"
 import Heading from "@theme/Heading"
 import Layout from "@theme/Layout"
 import clsx from "clsx"
@@ -73,6 +79,10 @@ function enterpriseGuides(): readonly (TierLink & { summary: string })[] {
 	]
 }
 
+const MAILWOMAN_MONTHLY_USD = shopPlan("commercial-monthly-v1").unitAmount / 100
+const SINGLE_NODE_COMPUTE_LOW_USD = 5
+const SINGLE_NODE_COMPUTE_HIGH_USD = 30
+
 function selfHostedTCO(): readonly {
 	stack: string
 	license: string
@@ -81,15 +91,22 @@ function selfHostedTCO(): readonly {
 	note: string
 	highlight?: boolean
 }[] {
+	const totalLow = MAILWOMAN_MONTHLY_USD + SINGLE_NODE_COMPUTE_LOW_USD
+	const totalHigh = MAILWOMAN_MONTHLY_USD + SINGLE_NODE_COMPUTE_HIGH_USD
+
 	return [
 		{
 			stack: translate({ id: "pricing.tco.mailwoman.stack", message: "Mailwoman (self-hosted)" }),
 			license: `${PRICE_MONTHLY}/mo`,
-			compute: translate({ id: "pricing.tco.mailwoman.compute", message: "~$6–$24/mo (1–2 GB RAM VM)" }),
-			total: "~$256–$274/mo",
+			compute: translate({
+				id: "pricing.tco.mailwoman.compute",
+				message: "~$5–$30/mo single-node ($65–$80/mo Multi-AZ HA)",
+			}),
+			total: `~$${totalLow}–$${totalHigh}/mo`,
 			note: translate({
 				id: "pricing.tco.mailwoman.note",
-				message: "Read-only SQLite + 22 MB neural parser; ~5 min setup, zero database administration.",
+				message:
+					"5.2 MiB Workers WASM or 463 MiB Node parse-only; ~6.3 GB SSD for geocoder+reverse (~33 GB with +OSM), zero DB admin.",
 			}),
 			highlight: true,
 		},
@@ -143,9 +160,10 @@ function pricingFAQ(): readonly { question: string; answer: ReactNode }[] {
 			}),
 			answer: (
 				<Translate id="pricing.faq.compute.a">
-					Full-planet SQLite geocoding plus the 22 MB global neural parser runs in under 1 GB of RAM, fitting on a
-					standard $6–$24/month container or entry VM. Because datasets are immutable read-only SQLite files, there is
-					no PostgreSQL or Elasticsearch cluster to size or administer.
+					Parse-only runs in 5.2 MiB WASM inside a 128 MiB Cloudflare Worker ($5/month) or 463 MiB RSS on Node.js.
+					Full-planet geocoding plus reverse uses ~6.3 GB of read-only SQLite (~33 GB with optional OpenStreetMap),
+					fitting on a $17–$30/month single-node container/VM or $65–$80/month Multi-AZ HA without PostgreSQL or
+					Elasticsearch administration.
 				</Translate>
 			),
 		},
@@ -404,7 +422,7 @@ export default function Pricing(): ReactNode {
 							<p className={styles.sectionLead}>
 								<Translate id="pricing.calculator.lead" values={{ price: PRICE_MONTHLY }}>
 									{
-										"Pick a monthly lookup volume to compare published hosted geocoding list prices against Mailwoman's flat {price}/month commercial license. Hosting is separate (typically a $6–$24/month container or VM)."
+										"Pick a monthly lookup volume to compare published hosted geocoding list prices against Mailwoman's flat {price}/month commercial license. Hosting is separate (typically $5/month on Workers or $17–$30/month for a single-node SSD container/VM)."
 									}
 								</Translate>
 							</p>
