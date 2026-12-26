@@ -58,6 +58,7 @@ type ZoomRangeKey =
 	| "buildingOpacity"
 	| "buildingMaterialMix"
 	| "buildingWindowMix"
+	| "buildingLightsFadeIn"
 	| "buildingGroundShadow"
 	| "roadAsphaltCrossfade"
 	| "railFadeIn"
@@ -79,6 +80,7 @@ const ZOOM_TRACKS: ReadonlyArray<{ readonly key: ZoomRangeKey; readonly label: s
 	{ key: "buildingOpacity", label: "Bldg Opacity" },
 	{ key: "buildingMaterialMix", label: "Bldg Facade" },
 	{ key: "buildingWindowMix", label: "Bldg Windows" },
+	{ key: "buildingLightsFadeIn", label: "Bldg Lights" },
 	{ key: "buildingGroundShadow", label: "Bldg Shadow" },
 	{ key: "roadAsphaltCrossfade", label: "Road Asphalt" },
 	{ key: "railFadeIn", label: "Rail Fade" },

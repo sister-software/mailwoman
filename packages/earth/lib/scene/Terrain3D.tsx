@@ -44,7 +44,9 @@ function cameraTerrainExaggeration(map: MapLibreMap): number {
 	const zoom = map.getZoom()
 	const pitch = map.getPitch()
 	const reliefVisible = isReliefVisible(map)
-	const centerElevation = typeof map.getCenterElevation === "function" ? map.getCenterElevation() : 0
+	const clampedToGround = typeof map.getCenterClampedToGround === "function" ? map.getCenterClampedToGround() : true
+
+	const centerElevation = clampedToGround && typeof map.getCenterElevation === "function" ? map.getCenterElevation() : 0
 	const canvas = map.getCanvas()
 	const viewportHeight = canvas.clientHeight || canvas.height
 	const fov = typeof map.getVerticalFieldOfView === "function" ? map.getVerticalFieldOfView() : 36.87

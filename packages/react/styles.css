@@ -2570,6 +2570,100 @@
 		--mw-scene-mono: var(--ss-font-family-monospace);
 	}
 
+	.mw-map-sheet__title:focus {
+		outline: none;
+	}
+
+	.mw-sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+		border: 0;
+	}
+
+	.mw-skip-link {
+		position: absolute;
+		top: -100%;
+		left: var(--ss-spacing-3);
+		z-index: 30;
+		padding: var(--ss-spacing-2) var(--ss-spacing-3);
+		border-radius: var(--ss-radius-tag);
+		background: var(--ss-color-background-surface);
+		color: var(--ss-color-content);
+		border: 1px solid var(--ss-color-focus-ring);
+		font-size: 0.85rem;
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.mw-skip-link:focus-visible {
+		top: calc(1rem + var(--mw-safe-area-top));
+		outline: 2px solid var(--ss-color-focus-ring);
+		outline-offset: 2px;
+	}
+
+	.mw-map-shortcuts {
+		display: flex;
+		flex-direction: column;
+		gap: var(--ss-spacing-3);
+	}
+
+	.mw-map-shortcuts__heading {
+		margin: 0 0 var(--ss-spacing-1);
+		font-size: 0.72rem;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--ss-color-content-secondary);
+	}
+
+	.mw-map-shortcuts__list {
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--ss-spacing-1);
+	}
+
+	.mw-map-shortcuts__row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--ss-spacing-2);
+		padding: 0.25rem 0;
+		border-bottom: 1px solid var(--mw-material-glass-border);
+	}
+
+	.mw-map-shortcuts__row:last-child {
+		border-bottom: 0;
+	}
+
+	.mw-map-shortcuts__desc {
+		font-size: 0.82rem;
+		color: var(--ss-color-content);
+	}
+
+	.mw-map-shortcuts__keys {
+		margin: 0;
+		flex: 0 0 auto;
+	}
+
+	.mw-map-shortcuts__kbd {
+		display: inline-block;
+		padding: 0.125rem 0.4rem;
+		border: 1px solid var(--mw-material-glass-border);
+		border-radius: var(--ss-radius-tag);
+		background: var(--ss-color-emphasis-100);
+		color: var(--ss-color-content);
+		font-family: var(--ss-font-family-monospace);
+		font-size: 0.75rem;
+		line-height: 1.3;
+	}
+
 	/* Markers behind the far side of the globe receive MapLibre's covered class and must not intercept clicks. */
 	.maplibregl-marker-covered {
 		pointer-events: none;

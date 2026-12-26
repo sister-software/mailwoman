@@ -106,6 +106,7 @@ interface CameraMapView {
 	getZoom(): number
 	getPitch(): number
 	getBearing(): number
+	getCenterElevation?(): number
 	getCanvas(): { readonly clientHeight: number }
 }
 
@@ -131,9 +132,11 @@ export function cameraMercatorPosition(
 	const horizontalMeters = distanceMeters * Math.sin(pitchRad)
 	const metersToMercator = 1 / metersPerWorldUnit
 
+	const centerElevation = typeof map.getCenterElevation === "function" ? map.getCenterElevation() : 0
+
 	return {
 		x: tx - Math.sin(bearingRad) * horizontalMeters * metersToMercator,
 		y: ty + Math.cos(bearingRad) * horizontalMeters * metersToMercator,
-		altitudeMeters: distanceMeters * Math.cos(pitchRad),
+		altitudeMeters: distanceMeters * Math.cos(pitchRad) + centerElevation,
 	}
 }

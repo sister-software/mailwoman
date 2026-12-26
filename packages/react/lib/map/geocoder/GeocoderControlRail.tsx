@@ -10,6 +10,7 @@ import type { ReactNode } from "react"
 import type { MapInstance } from "react-map-gl/maplibre"
 
 import { useMapBearing } from "#map/camera/useMapBearing"
+import { formatShortcutTitle } from "#map/keyboard/keymap"
 import type { MapPanelEntry } from "#map/types"
 
 import { MapCompass } from "../chrome/MapCompass.tsx"
@@ -18,7 +19,7 @@ import { MapControlButton, MapControlGroup, MapControlStack } from "../chrome/Ma
 /**
  * Built-in side sheets owned by {@link GeocoderControls}.
  */
-export type BuiltinSheet = "about" | "examples" | "layers" | "developer"
+export type BuiltinSheet = "about" | "examples" | "layers" | "developer" | "shortcuts"
 
 /**
  * Active side sheet state, unifying built-in and host-injected `extraPanels`.
@@ -34,6 +35,7 @@ export type ActiveSheet =
 export interface GeocoderControlRailProps {
 	readonly map: MapInstance | null
 	readonly activeSheet: ActiveSheet
+	readonly sideSheetID: string
 	readonly drawerRaised: boolean
 	readonly hasExamples: boolean
 	readonly hasLayers: boolean
@@ -41,6 +43,7 @@ export interface GeocoderControlRailProps {
 	readonly screenshotActive: boolean
 	readonly extraPanels: readonly MapPanelEntry[]
 	readonly locationControl?: ReactNode
+	readonly buttonRef: (key: string) => (element: HTMLButtonElement | null) => () => void
 	readonly onToggleBuiltin: (name: BuiltinSheet) => void
 	readonly onToggleExtra: (id: string) => void
 	readonly onToggleScreenshot: () => void
@@ -63,6 +66,7 @@ function LiveMapCompass({ map }: { readonly map: MapInstance | null }): ReactNod
 export function GeocoderControlRail({
 	map,
 	activeSheet,
+	sideSheetID,
 	drawerRaised,
 	hasExamples,
 	hasLayers,
@@ -70,6 +74,7 @@ export function GeocoderControlRail({
 	screenshotActive,
 	extraPanels,
 	locationControl,
+	buttonRef,
 	onToggleBuiltin,
 	onToggleExtra,
 	onToggleScreenshot,
@@ -83,11 +88,16 @@ export function GeocoderControlRail({
 	const isExtraOpen = (id: string): boolean => activeSheet?.kind === "extra" && activeSheet.id === id
 
 	return (
-		<MapControlStack label="Map controls" className={drawerRaised ? "mw-map-control-stack--drawer-open" : undefined}>
+		<MapControlStack
+			id="mw-map-controls"
+			label="Map controls"
+			className={drawerRaised ? "mw-map-control-stack--drawer-open" : undefined}
+		>
 			<MapControlGroup>
 				<MapControlButton
+					ref={buttonRef("builtin:about")}
 					label="About this geocoder"
-					active={isBuiltinOpen("about")}
+					disclosure={{ expanded: isBuiltinOpen("about"), controlsID: sideSheetID }}
 					onPress={() => onToggleBuiltin("about")}
 				>
 					<span aria-hidden="true">i</span>
@@ -95,8 +105,9 @@ export function GeocoderControlRail({
 
 				{hasExamples ? (
 					<MapControlButton
+						ref={buttonRef("builtin:examples")}
 						label="Example addresses"
-						active={isBuiltinOpen("examples")}
+						disclosure={{ expanded: isBuiltinOpen("examples"), controlsID: sideSheetID }}
 						onPress={() => onToggleBuiltin("examples")}
 					>
 						<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false">
@@ -113,8 +124,10 @@ export function GeocoderControlRail({
 
 				{hasLayers ? (
 					<MapControlButton
+						ref={buttonRef("builtin:layers")}
 						label="Map layers"
-						active={isBuiltinOpen("layers")}
+						title={formatShortcutTitle("Map layers", "L")}
+						disclosure={{ expanded: isBuiltinOpen("layers"), controlsID: sideSheetID }}
 						onPress={() => onToggleBuiltin("layers")}
 					>
 						<span aria-hidden="true">≡</span>
@@ -122,7 +135,12 @@ export function GeocoderControlRail({
 				) : null}
 
 				{hasScreenshot ? (
-					<MapControlButton label="Screenshot mode" active={screenshotActive} onPress={onToggleScreenshot}>
+					<MapControlButton
+						label="Screenshot mode"
+						title={formatShortcutTitle("Screenshot mode", "S")}
+						active={screenshotActive}
+						onPress={onToggleScreenshot}
+					>
 						<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false">
 							<path
 								d="M3.5 6.5h2.2l1.2-1.8h6.2l1.2 1.8h2.2a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1Z"
@@ -137,27 +155,43 @@ export function GeocoderControlRail({
 				) : null}
 
 				<MapControlButton
+					ref={buttonRef("builtin:developer")}
 					label="Developer controls"
-					active={isBuiltinOpen("developer")}
+					disclosure={{ expanded: isBuiltinOpen("developer"), controlsID: sideSheetID }}
 					onPress={() => onToggleBuiltin("developer")}
 				>
 					<span aria-hidden="true">⚙</span>
+				</MapControlButton>
+
+				<MapControlButton
+					ref={buttonRef("builtin:shortcuts")}
+					label="Keyboard shortcuts"
+					title={formatShortcutTitle("Keyboard shortcuts", "?")}
+					disclosure={{ expanded: isBuiltinOpen("shortcuts"), controlsID: sideSheetID }}
+					onPress={() => onToggleBuiltin("shortcuts")}
+				>
+					<span aria-hidden="true">?</span>
 				</MapControlButton>
 			</MapControlGroup>
 
 			{groupedExtras.map((bucket) => (
 				<MapControlGroup key={bucket.group}>
-					{bucket.entries.map((entry) => (
-						<MapControlButton
-							key={entry.id}
-							label={entry.label}
-							title={entry.title ?? entry.label}
-							active={isExtraOpen(entry.id)}
-							onPress={() => onToggleExtra(entry.id)}
-						>
-							{entry.icon}
-						</MapControlButton>
-					))}
+					{bucket.entries.map((entry) => {
+						const displayKey = entry.shortcut ? entry.shortcut.toUpperCase() : undefined
+
+						return (
+							<MapControlButton
+								key={entry.id}
+								ref={buttonRef(`extra:${entry.id}`)}
+								label={entry.label}
+								title={formatShortcutTitle(entry.title ?? entry.label, displayKey)}
+								disclosure={{ expanded: isExtraOpen(entry.id), controlsID: sideSheetID }}
+								onPress={() => onToggleExtra(entry.id)}
+							>
+								{entry.icon}
+							</MapControlButton>
+						)
+					})}
 				</MapControlGroup>
 			))}
 

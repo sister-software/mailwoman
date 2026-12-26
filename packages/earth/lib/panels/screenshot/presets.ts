@@ -99,6 +99,7 @@ export interface CameraReadout {
 	readonly zoom: number
 	readonly pitch: number
 	readonly bearing: number
+	readonly elevationM?: number
 }
 
 const GOLDEN_RATIO = (1 + Math.sqrt(5)) / 2
@@ -200,7 +201,10 @@ export function formatCameraReadout(camera: CameraReadout): string {
 	const pitch = Math.round(camera.pitch)
 	const bearing = Math.round(camera.bearing)
 
-	return `${lat}, ${lon} · z${zoom} · ${pitch}° pitch · ${bearing}° bearing`
+	const elevSuffix =
+		typeof camera.elevationM === "number" && camera.elevationM > 0.5 ? ` · ${Math.round(camera.elevationM)} m` : ""
+
+	return `${lat}, ${lon} · z${zoom} · ${pitch}° pitch · ${bearing}° bearing${elevSuffix}`
 }
 
 /**

@@ -47,11 +47,13 @@ export {
 
 export {
 	applyAtmosphereToMapLibre,
+	applyCameraElevation,
 	applySolarToMapLibre,
 	attachAtmosphereSync,
 	attachTemporalSync,
 	createTemporalPlayback,
 	createTransitionsSweep,
+	readCameraElevation,
 	type SceneControlMap,
 	type SceneControlMapEvent,
 	type SceneSyncHandle,

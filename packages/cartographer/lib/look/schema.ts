@@ -127,6 +127,7 @@ const transitionsZoomSchema = z.object({
 	buildingOpacity: zoomRangeSchema.optional(),
 	buildingMaterialMix: zoomRangeSchema.optional(),
 	buildingWindowMix: zoomRangeSchema.optional(),
+	buildingLightsFadeIn: zoomRangeSchema.optional(),
 	buildingGroundShadow: zoomRangeSchema.optional(),
 	roadAsphaltCrossfade: zoomRangeSchema.optional(),
 	railFadeIn: zoomRangeSchema.optional(),

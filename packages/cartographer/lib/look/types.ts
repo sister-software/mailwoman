@@ -177,6 +177,7 @@ export interface LookTransitionsConfig {
 		readonly buildingOpacity?: readonly [number, number]
 		readonly buildingMaterialMix?: readonly [number, number]
 		readonly buildingWindowMix?: readonly [number, number]
+		readonly buildingLightsFadeIn?: readonly [number, number]
 		readonly buildingGroundShadow?: readonly [number, number]
 		readonly roadAsphaltCrossfade?: readonly [number, number]
 		readonly railFadeIn?: readonly [number, number]

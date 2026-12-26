@@ -14,6 +14,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import type { MapInstance, MapLayerMouseEvent } from "react-map-gl/maplibre"
 
 import { cx } from "#common/cx"
+import { EscapePriority, useEscapeLayer } from "#map/keyboard/escape"
 import type { LngLat } from "#map/overlays/place-render"
 
 import { CopyButton } from "../../common/CopyButton.tsx"
@@ -117,6 +118,8 @@ export interface MapContextMenuProps {
 export function MapContextMenu({ point, children, onClose, label = "Map point", className }: MapContextMenuProps) {
 	const root = useRef<HTMLDivElement>(null)
 
+	useEscapeLayer(EscapePriority.ContextMenu, true, onClose)
+
 	useEffect(() => {
 		const onPointerDown = (event: PointerEvent) => {
 			if (!root.current?.contains(event.target as Node)) {
@@ -124,18 +127,10 @@ export function MapContextMenu({ point, children, onClose, label = "Map point", 
 			}
 		}
 
-		const onKeyDown = (event: KeyboardEvent) => {
-			if (event.key === "Escape") {
-				onClose()
-			}
-		}
-
 		document.addEventListener("pointerdown", onPointerDown)
-		document.addEventListener("keydown", onKeyDown)
 
 		return () => {
 			document.removeEventListener("pointerdown", onPointerDown)
-			document.removeEventListener("keydown", onKeyDown)
 		}
 	}, [onClose])
 
