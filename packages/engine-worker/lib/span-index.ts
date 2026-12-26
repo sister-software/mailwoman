@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Lazy opt-in span-index RPC client for `mailwoman-engine`.
+ * Lazy opt-in span-index RPC retriever for `mailwoman-engine`.
  *
- * Delegates per-country `RBQ1` + `RBM1` vector search to `env.GAZETTEER.searchSpanIndex`
- * only on non-exact fallback misses when `neuralSpanRetrieval: true` is explicitly opted in.
+ * Adapts `env.GAZETTEER.searchSpanIndex` to {@link LearnedSpanRetriever} so `finalizeLearned` runs
+ * per-country `RBQ1` + `RBM1` search in `mailwoman-gazetteer` only on opted-in fallback misses.
  * Default requests and deterministic exact matches execute zero embedder and zero RPC calls.
  */
 
@@ -15,13 +15,13 @@ import { isODbLPlaceID, isODbLSyntheticPlaceID } from "@mailwoman/core/resolver"
 import type { WorkBudgetTracker } from "@mailwoman/core/resolver/work-budget"
 import type { SpanIndexSearchHit, SpanIndexSearchQuery } from "@mailwoman/gazetteer-worker/span-index"
 import {
-	isExactDeterministicMatch,
+	type LearnedSpanRetrievalCandidate,
+	type LearnedSpanRetriever,
 	violatesHardComponentInvariants,
 } from "mailwoman/geocode/correction/learned-routing"
 import { buildQuerySpanForRetrieval } from "mailwoman/geocode/correction/learned-routing/ranker-input"
 import { resolvedCountryOf } from "mailwoman/geocode/tree-reads"
 
-const DEFAULT_WORKER_SPAN_TOP_K = 8
 const COUNTRY_CODE_RE = /^[A-Z]{2}$/u
 
 /**
@@ -32,96 +32,88 @@ export interface EngineSpanIndexLookup {
 }
 
 /**
- * Options for {@link applyWorkerSpanIndexFallback}.
+ * Options for {@link createWorkerSpanRetriever}.
  */
-export interface WorkerSpanFallbackOptions {
-	readonly neuralSpanRetrieval: boolean
-	readonly spanIndexLookup?: EngineSpanIndexLookup
-	readonly embedSpan?: (text: string) => Promise<Float32Array>
-	readonly topK?: number
+export interface WorkerSpanRetrieverOptions {
+	readonly result: GeocodeResult
+	readonly resolved: AddressTree
+	readonly spanIndexLookup: EngineSpanIndexLookup
+	readonly embedSpan: (text: string) => Promise<Float32Array>
 	readonly defaultCountry?: string | null
 	readonly excludeOSMSources?: boolean
 	readonly budget: WorkBudgetTracker
 	readonly onSpanRetrievalHits?: (hits: readonly SpanIndexSearchHit[]) => void
 }
 
+function spanHitToRetrievalCandidate(hit: SpanIndexSearchHit): LearnedSpanRetrievalCandidate {
+	return {
+		recordID: hit.recordID,
+		id: hit.fullID,
+		name: hit.name,
+		countryCode: hit.country,
+		parentID: hit.parentID,
+		placetype: hit.placetype,
+		lat: hit.lat,
+		lon: hit.lon,
+		population: hit.population,
+		source: hit.sourceLineage,
+		embedCosine: hit.score,
+	}
+}
+
 /**
- * Runs lazy span-index RPC retrieval against `mailwoman-gazetteer` on opt-in fallback misses.
+ * Builds a {@link LearnedSpanRetriever} backed by `mailwoman-gazetteer`'s `searchSpanIndex` RPC
+ * for one request, or `null` when the request lacks a valid ISO country scope or query span.
  *
- * Returns `[]` with zero embedder and zero RPC calls when `neuralSpanRetrieval` is `false`.
- * Also returns `[]` on exact deterministic matches, missing country scope, or spent fallback budgets.
+ * A `null` return skips `embedSpan` and `searchSpanIndex` before learned routing allocates work.
  */
-export async function applyWorkerSpanIndexFallback(
-	result: GeocodeResult,
-	resolved: AddressTree,
-	options: WorkerSpanFallbackOptions
-): Promise<SpanIndexSearchHit[]> {
-	if (!options.neuralSpanRetrieval || !options.spanIndexLookup || !options.embedSpan) {
-		return []
-	}
-
-	// Deterministic exact matches short-circuit with zero embedding and zero gazetteer-worker RPC calls.
-	if (isExactDeterministicMatch(result, resolved)) {
-		return []
-	}
-
-	const rawCountry = result.countryCode ?? options.defaultCountry ?? resolvedCountryOf(resolved)
+export function createWorkerSpanRetriever(options: WorkerSpanRetrieverOptions): LearnedSpanRetriever | null {
+	const rawCountry = options.result.countryCode ?? options.defaultCountry ?? resolvedCountryOf(options.resolved)
 	const country = rawCountry?.trim().toUpperCase() ?? ""
 
 	if (!COUNTRY_CODE_RE.test(country)) {
-		return []
+		return null
 	}
 
-	const spanText = buildQuerySpanForRetrieval(result)
+	const spanText = buildQuerySpanForRetrieval(options.result)
 
 	if (!spanText) {
-		return []
+		return null
 	}
 
-	if (!options.budget.allowFallbackPass()) {
-		return []
+	return {
+		embedSpan: (text) => options.embedSpan(text),
+		searchScope: async (_scopeKey, queryVector, topK) => {
+			const hits = await options.spanIndexLookup.search({
+				country,
+				queryVector,
+				topK,
+				budget: { maxRangeFetches: options.budget.remainingRangeFetches() },
+			})
+
+			if (options.onSpanRetrievalHits) {
+				const querySubject = {
+					houseNumber: options.result.house_number ?? options.result.components.house_number ?? null,
+					unit: options.result.unit ?? options.result.components.unit ?? null,
+					street: options.result.street ?? options.result.components.street ?? null,
+				}
+
+				const admissible = hits.filter((hit) => {
+					if (
+						options.excludeOSMSources === true &&
+						(isODbLPlaceID(hit.fullID) || isODbLSyntheticPlaceID(hit.recordID))
+					) {
+						return false
+					}
+
+					return !violatesHardComponentInvariants(querySubject, { street: hit.name }).violated
+				})
+
+				options.onSpanRetrievalHits(admissible)
+			}
+
+			return hits.map(spanHitToRetrievalCandidate)
+		},
+		loadScopeBlob: async () => null,
 	}
-
-	const topK = options.topK ?? DEFAULT_WORKER_SPAN_TOP_K
-	let hits: SpanIndexSearchHit[]
-
-	try {
-		const queryVector = await options.embedSpan(spanText)
-
-		hits = await options.spanIndexLookup.search({
-			country,
-			queryVector,
-			topK,
-			budget: { maxRangeFetches: options.budget.remainingRangeFetches() },
-		})
-	} catch {
-		// Transient embedder or gazetteer-worker RPC errors degrade to the deterministic result.
-		return []
-	}
-
-	const querySubject = {
-		houseNumber: result.house_number ?? result.components.house_number ?? null,
-		unit: result.unit ?? result.components.unit ?? null,
-		street: result.street ?? result.components.street ?? null,
-	}
-
-	const admissible: SpanIndexSearchHit[] = []
-
-	for (const hit of hits) {
-		if (options.excludeOSMSources === true && (isODbLPlaceID(hit.fullID) || isODbLSyntheticPlaceID(hit.recordID))) {
-			continue
-		}
-
-		const invariant = violatesHardComponentInvariants(querySubject, { street: hit.name })
-
-		if (invariant.violated) {
-			continue
-		}
-
-		admissible.push(hit)
-	}
-
-	options.onSpanRetrievalHits?.(admissible)
-
-	return admissible
 }

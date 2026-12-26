@@ -11,8 +11,11 @@ import { enuToGLTF } from "./enu.ts"
 import type { GLBCameraSpec } from "./glb-writer.ts"
 
 const DEG_TO_RAD = Math.PI / 180
+const RAD_TO_DEG = 180 / Math.PI
 const EARTH_CIRCUMFERENCE_METERS = 40_075_016.686
 const REFERENCE_VIEWPORT_HEIGHT_PX = 900
+const MIN_DEFAULT_EXPORT_RADIUS_METERS = 450
+const MAX_DEFAULT_EXPORT_RADIUS_METERS = 1800
 
 /**
  * Earth camera parameters parsed from a `.scene-request.json`, permalink URL, or CLI flags.
@@ -25,6 +28,10 @@ export interface EarthCameraInput {
 	readonly bearingDeg: number
 	readonly verticalFOVDeg: number
 	readonly aspectRatio: number
+	readonly elevationM?: number
+	readonly originElevationM?: number
+	readonly viewportHeightPx?: number
+	readonly cropHeightPx?: number
 }
 
 /**
@@ -139,35 +146,59 @@ function basisToQuaternion(
 }
 
 /**
- * Computes the local ENU camera position, glTF Y-up node transform, and glTF perspective camera
- * matching Earth's viewport `{ lat, lon, zoom, pitchDeg, bearingDeg, verticalFOVDeg, aspectRatio }`.
+ * Computes the local ENU camera position, glTF Y-up node transform, and cropped perspective camera
+ * matching Earth's viewport `{ lat, lon, zoom, pitchDeg, bearingDeg, verticalFOVDeg, aspectRatio }`
+ * and optional target/origin elevation and crop dimensions.
  */
 export function computeEarthCameraGLTF(input: EarthCameraInput): {
 	readonly positionENU: readonly [number, number, number]
 	readonly targetENU: readonly [number, number, number]
 	readonly translation: readonly [number, number, number]
 	readonly rotation: readonly [number, number, number, number]
+	readonly distanceM: number
+	readonly effectiveVerticalFOVDeg: number
 	readonly camera: GLBCameraSpec
 } {
-	const yfovRad = input.verticalFOVDeg * DEG_TO_RAD
+	const viewportHeightPx =
+		typeof input.viewportHeightPx === "number" && input.viewportHeightPx > 0
+			? input.viewportHeightPx
+			: REFERENCE_VIEWPORT_HEIGHT_PX
+
+	const cropHeightPx =
+		typeof input.cropHeightPx === "number" && input.cropHeightPx > 0
+			? Math.min(viewportHeightPx, input.cropHeightPx)
+			: viewportHeightPx
+
+	const canvasFovRad = input.verticalFOVDeg * DEG_TO_RAD
+	const yfovRad = 2 * Math.atan(Math.tan(canvasFovRad * 0.5) * (cropHeightPx / viewportHeightPx))
 	const metersPerPx = (EARTH_CIRCUMFERENCE_METERS * Math.cos(input.lat * DEG_TO_RAD)) / (512 * 2 ** input.zoom)
-	const groundSpanM = metersPerPx * REFERENCE_VIEWPORT_HEIGHT_PX
-	const distanceM = groundSpanM / (2 * Math.tan(yfovRad * 0.5))
+	const groundSpanM = metersPerPx * viewportHeightPx
+	const distanceM = groundSpanM / (2 * Math.tan(canvasFovRad * 0.5))
+
+	const originElevationM = input.originElevationM ?? 0
+	const targetElevationM = input.elevationM ?? 0
+	const targetZ = targetElevationM - originElevationM
 
 	const pitchRad = input.pitchDeg * DEG_TO_RAD
 	const bearingRad = input.bearingDeg * DEG_TO_RAD
-	// Camera sits opposite the compass heading vector looking toward the ENU origin (0, 0, 0).
+	// Camera sits opposite the compass heading vector looking toward `targetENU = (0, 0, targetZ)`.
 	const horizDist = distanceM * Math.sin(pitchRad)
 	const east = -Math.sin(bearingRad) * horizDist
 	const north = -Math.cos(bearingRad) * horizDist
-	const up = Math.max(1, distanceM * Math.cos(pitchRad))
+	const up = targetZ + Math.max(1, distanceM * Math.cos(pitchRad))
 
 	const positionENU: readonly [number, number, number] = [east, north, up]
-	const targetENU: readonly [number, number, number] = [0, 0, 0]
+	const targetENU: readonly [number, number, number] = [0, 0, targetZ]
 	const translation = enuToGLTF(east, north, up)
+	const targetGLTF = enuToGLTF(0, 0, targetZ)
 
 	// In glTF, cameras look along local -Z with +Y up and +X right.
-	const back = normalizeVec3([translation[0], translation[1], translation[2]])
+	const back = normalizeVec3([
+		translation[0] - targetGLTF[0],
+		translation[1] - targetGLTF[1],
+		translation[2] - targetGLTF[2],
+	])
+
 	const forwardAzimuthGLTF = enuToGLTF(Math.sin(bearingRad), Math.cos(bearingRad), 0)
 	const worldUp: readonly [number, number, number] = input.pitchDeg < 0.5 ? forwardAzimuthGLTF : [0, 1, 0]
 	const right = normalizeVec3(crossVec3(worldUp, back))
@@ -179,6 +210,8 @@ export function computeEarthCameraGLTF(input: EarthCameraInput): {
 		targetENU,
 		translation,
 		rotation,
+		distanceM,
+		effectiveVerticalFOVDeg: yfovRad * RAD_TO_DEG,
 		camera: {
 			name: "Earth_Camera",
 			yfovRad,
@@ -190,12 +223,27 @@ export function computeEarthCameraGLTF(input: EarthCameraInput): {
 }
 
 /**
+ * Derives a default export radius in meters from camera distance, pitch, and frustum FOV,
+ * clamped to `[450, 1800]` m so pitched skyline shots retain surrounding context without over-fetching.
+ */
+export function computeDefaultExportRadius(input: EarthCameraInput): number {
+	const cam = computeEarthCameraGLTF(input)
+	const pitchRad = input.pitchDeg * DEG_TO_RAD
+	const halfTanY = Math.tan(cam.camera.yfovRad * 0.5)
+	const halfTanX = halfTanY * Math.max(0.5, input.aspectRatio)
+	const estimated = cam.distanceM * (Math.sin(pitchRad) + Math.max(halfTanX, halfTanY) * 1.15)
+
+	return Math.round(Math.max(MIN_DEFAULT_EXPORT_RADIUS_METERS, Math.min(MAX_DEFAULT_EXPORT_RADIUS_METERS, estimated)))
+}
+
+/**
  * Builds the version 1 `scene.meta.json` sidecar document emitted alongside `<name>.glb`.
  */
 export function buildSceneMeta(params: {
 	readonly cameraInput: EarthCameraInput
 	readonly positionENU: readonly [number, number, number]
 	readonly targetENU: readonly [number, number, number]
+	readonly effectiveVerticalFOVDeg?: number
 	readonly look: LookConfig
 	readonly attributions: readonly SceneAttributionEntry[]
 }): SceneMetaDocument {
@@ -204,7 +252,7 @@ export function buildSceneMeta(params: {
 		origin: {
 			lat: params.cameraInput.lat,
 			lon: params.cameraInput.lon,
-			elevationM: 0,
+			elevationM: params.cameraInput.originElevationM ?? 0,
 			frame: "ENU_Z_UP_METERS",
 			body: "earth",
 		},
@@ -213,7 +261,7 @@ export function buildSceneMeta(params: {
 			targetENU: params.targetENU,
 			pitchDeg: params.cameraInput.pitchDeg,
 			bearingDeg: params.cameraInput.bearingDeg,
-			verticalFOVDeg: params.cameraInput.verticalFOVDeg,
+			verticalFOVDeg: params.effectiveVerticalFOVDeg ?? params.cameraInput.verticalFOVDeg,
 			aspectRatio: params.cameraInput.aspectRatio,
 		},
 		look: params.look,

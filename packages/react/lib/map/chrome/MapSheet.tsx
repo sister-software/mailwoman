@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Side panel over the map with a heading, close button and Escape dismissal.
+ *   Side panel over the map with a focusable heading, close button, and priority `Escape` dismissal.
  */
 
-import { type ReactNode, useEffect } from "react"
+import { type ReactNode, type Ref, useEffect, useId, useRef } from "react"
 
 import { cx } from "#common/cx"
+import { EscapePriority, useEscapeLayer } from "#map/keyboard/escape"
 
 export interface SheetCloseProps {
 	/**
@@ -16,14 +17,21 @@ export interface SheetCloseProps {
 	label: string
 	onClose: () => void
 	className?: string
+	ref?: Ref<HTMLButtonElement>
 }
 
 /**
  * Accessible button for dismissing a sheet.
  */
-export function SheetClose({ label, onClose, className }: SheetCloseProps): ReactNode {
+export function SheetClose({ label, onClose, className, ref }: SheetCloseProps): ReactNode {
 	return (
-		<button type="button" className={cx("mw-map-sheet__close", className)} aria-label={label} onClick={onClose}>
+		<button
+			ref={ref}
+			type="button"
+			className={cx("mw-map-sheet__close", className)}
+			aria-label={label}
+			onClick={onClose}
+		>
 			<span aria-hidden="true">×</span>
 		</button>
 	)
@@ -31,35 +39,46 @@ export function SheetClose({ label, onClose, className }: SheetCloseProps): Reac
 
 export interface MapSheetProps {
 	/**
+	 * Optional DOM `id` targeted by a rail button's `aria-controls`.
+	 */
+	id?: string
+	/**
 	 * The sheet's heading.
-	 * It also supplies the accessible name.
+	 * It also supplies the accessible name via `aria-labelledby`.
 	 */
 	title: string
 	/**
 	 * Dismiss the sheet.
 	 */
 	onClose: () => void
+	/**
+	 * Moves keyboard focus to the sheet heading on mount.
+	 *
+	 * @defaultValue `true`
+	 */
+	autoFocus?: boolean
 	children: ReactNode
 	className?: string
 }
 
-export function MapSheet({ title, onClose, children, className }: MapSheetProps): ReactNode {
+export function MapSheet({ id, title, onClose, autoFocus = true, children, className }: MapSheetProps): ReactNode {
+	const headingID = useId()
+	const headingRef = useRef<HTMLHeadingElement>(null)
+
+	useEscapeLayer(EscapePriority.Sheet, true, onClose)
+
 	useEffect(() => {
-		const onKeyDown = (event: KeyboardEvent) => {
-			if (event.key === "Escape") {
-				onClose()
-			}
-		}
+		if (!autoFocus) return
 
-		document.addEventListener("keydown", onKeyDown)
-
-		return () => document.removeEventListener("keydown", onKeyDown)
-	}, [onClose])
+		headingRef.current?.focus({ preventScroll: true })
+	}, [autoFocus, title])
 
 	return (
-		<aside className={cx("mw-map-sheet mw-map-sheet--side", className)} aria-label={title}>
+		<aside id={id} className={cx("mw-map-sheet mw-map-sheet--side", className)} aria-labelledby={headingID}>
 			<div className="mw-map-sheet__header">
-				<h2 className="mw-map-sheet__title">{title}</h2>
+				<h2 id={headingID} ref={headingRef} tabIndex={-1} className="mw-map-sheet__title">
+					{title}
+				</h2>
 
 				<SheetClose label={`Close ${title}`} onClose={onClose} />
 			</div>

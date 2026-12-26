@@ -16,7 +16,7 @@ import {
 	type ThoroughfareClass,
 	thoroughfareClassOf,
 } from "@mailwoman/codex/labels/street/thoroughfare-classes"
-import { foldLatinNonNFKD } from "@mailwoman/codex/names/script-folds"
+import { allowsScriptEdit1Recovery, foldLatinNonNFKD } from "@mailwoman/codex/names/script-folds"
 import { AbbreviationToDirectional } from "@mailwoman/codex/us"
 import { oneEditDistance } from "@mailwoman/match/comparators"
 
@@ -698,6 +698,8 @@ export function findFuzzyEdit1Streets(
 		const cand = parseCanonicalStreetKey(row.street_canon)
 
 		if (qClass !== null && cand.thoroughfareClass !== qClass) continue
+
+		if (!allowsScriptEdit1Recovery(qCore, cand.core)) continue
 
 		if (Math.abs(qLen - cand.core.length) > 1) continue
 

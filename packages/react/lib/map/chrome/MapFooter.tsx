@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { type ReactNode, useEffect, useId, useRef, useState } from "react"
+import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react"
 
 import { cx } from "#common/cx"
+import { EscapePriority, useEscapeLayer } from "#map/keyboard/escape"
 
 export interface MapFooterProps {
 	/**
@@ -37,6 +38,14 @@ export function MapFooter({
 	const [open, setOpen] = useState(false)
 	const popoverID = useId()
 	const root = useRef<HTMLElement>(null)
+	const buttonRef = useRef<HTMLButtonElement>(null)
+
+	const closeWithFocus = useCallback(() => {
+		setOpen(false)
+		buttonRef.current?.focus({ preventScroll: true })
+	}, [])
+
+	useEscapeLayer(EscapePriority.FooterPopover, open, closeWithFocus)
 
 	useEffect(() => {
 		if (!open) return
@@ -47,18 +56,10 @@ export function MapFooter({
 			}
 		}
 
-		const onKeyDown = (event: KeyboardEvent) => {
-			if (event.key === "Escape") {
-				setOpen(false)
-			}
-		}
-
 		document.addEventListener("pointerdown", onPointerDown)
-		document.addEventListener("keydown", onKeyDown)
 
 		return () => {
 			document.removeEventListener("pointerdown", onPointerDown)
-			document.removeEventListener("keydown", onKeyDown)
 		}
 	}, [open])
 
@@ -85,6 +86,7 @@ export function MapFooter({
 					) : null}
 
 					<button
+						ref={buttonRef}
 						type="button"
 						className="mw-map-footer__attribution-button"
 						aria-expanded={open}

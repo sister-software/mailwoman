@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { DEFAULT_VERTICAL_FOV_DEG } from "@mailwoman/cartographer/look"
+import { applyCameraElevation, readCameraElevation } from "@mailwoman/maplibre-scene-controls/sync"
 import type { ScreenshotContext } from "@mailwoman/react/map"
 import { type ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
 import type { MapInstance } from "react-map-gl/maplibre"
@@ -23,7 +24,7 @@ import { ScreenshotOverlay } from "./ScreenshotOverlay.tsx"
 
 const FRAME_PADDING_PX = 24
 
-const ZERO_CAMERA: CameraReadout = { lat: 0, lon: 0, zoom: 0, pitch: 0, bearing: 0 }
+const ZERO_CAMERA: CameraReadout = { lat: 0, lon: 0, zoom: 0, pitch: 0, bearing: 0, elevationM: 0 }
 
 function readCamera(map: MapInstance): CameraReadout {
 	const center = map.getCenter()
@@ -34,11 +35,19 @@ function readCamera(map: MapInstance): CameraReadout {
 		zoom: map.getZoom(),
 		pitch: map.getPitch(),
 		bearing: map.getBearing(),
+		elevationM: readCameraElevation(map),
 	}
 }
 
 function sameCamera(a: CameraReadout, b: CameraReadout): boolean {
-	return a.lat === b.lat && a.lon === b.lon && a.zoom === b.zoom && a.pitch === b.pitch && a.bearing === b.bearing
+	return (
+		a.lat === b.lat &&
+		a.lon === b.lon &&
+		a.zoom === b.zoom &&
+		a.pitch === b.pitch &&
+		a.bearing === b.bearing &&
+		a.elevationM === b.elevationM
+	)
 }
 
 function useMapCamera(map: MapInstance | null): CameraReadout {
@@ -152,6 +161,19 @@ export function ScreenshotMode({ map, cleanChrome, onCleanChromeChange, onClose 
 		handleVerticalFOVChange(DEFAULT_VERTICAL_FOV_DEG)
 	}, [handleVerticalFOVChange])
 
+	const handleElevationChange = useCallback(
+		(meters: number) => {
+			if (!map) return
+
+			applyCameraElevation(map, meters)
+		},
+		[map]
+	)
+
+	const handleResetElevation = useCallback(() => {
+		handleElevationChange(0)
+	}, [handleElevationChange])
+
 	const camera = useMapCamera(map)
 	const viewport = useMapViewportSize(map)
 	const crop = computeCropRect(viewport.width, viewport.height, preset, FRAME_PADDING_PX)
@@ -190,12 +212,15 @@ export function ScreenshotMode({ map, cleanChrome, onCleanChromeChange, onClose 
 			bearing: liveCamera.bearing,
 			verticalFOVDeg,
 			aspectRatio,
+			elevationM: liveCamera.elevationM ?? 0,
+			viewportHeightPx: viewport.height,
+			cropHeightPx: crop.height,
 			preset,
 			look: lookStore.config,
 		})
 
 		downloadBlob(blob, buildSceneRequestFilename(liveCamera, preset))
-	}, [map, crop.width, crop.height, verticalFOVDeg, preset, lookStore])
+	}, [map, crop.width, crop.height, viewport.height, verticalFOVDeg, preset, lookStore])
 
 	return (
 		<>
@@ -219,6 +244,9 @@ export function ScreenshotMode({ map, cleanChrome, onCleanChromeChange, onClose 
 				verticalFOVDeg={verticalFOVDeg}
 				onVerticalFOVChange={handleVerticalFOVChange}
 				onResetVerticalFOV={handleResetVerticalFOV}
+				elevationM={camera.elevationM ?? 0}
+				onElevationChange={handleElevationChange}
+				onResetElevation={handleResetElevation}
 				camera={camera}
 				output={output}
 				canCapture={map != null && crop.width > 0 && crop.height > 0}

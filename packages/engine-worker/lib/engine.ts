@@ -14,10 +14,11 @@ import { type AddressNode, type AddressTree, decodeAsTuples, decodeAsXML, walkNo
 import type { SourceCorroboration } from "@mailwoman/core/geocode"
 import type { AddressPositionPreference, ResolveOpts } from "@mailwoman/core/resolver"
 import { OutcomeRefusal, OutcomeRequestError } from "@mailwoman/core/resolver/outcome"
-import { WORK_BUDGET_WORKER_DEFAULT, WorkBudgetTracker } from "@mailwoman/core/resolver/work-budget"
+import { WORK_BUDGET_WORKER_DEFAULT, type WorkBudget, WorkBudgetTracker } from "@mailwoman/core/resolver/work-budget"
 import type { WorkerReverseQuery, WorkerReverseResult } from "@mailwoman/gazetteer-worker"
 import type { AddressPointWorkerHit, AddressPointWorkerQuery } from "@mailwoman/gazetteer-worker/address-points"
 import type { SpanIndexSearchHit } from "@mailwoman/gazetteer-worker/span-index"
+import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
 import { subdivisionOfResolvedTree } from "@mailwoman/resolver-wof-sqlite/address/keys/select"
 import {
 	CandidateResolverBackend,
@@ -30,10 +31,17 @@ import {
 	type StreetRouteResponse,
 } from "@mailwoman/resolver-wof-wasm/remote/street"
 import { resolvedUnitPostcodeNode } from "@mailwoman/resolver/admin/winner"
+import type { LearnedCandidateRankerArtifact, RankerAddressScript } from "@mailwoman/resolver/ranking/learned-ranker"
 import { createWOFResolver } from "@mailwoman/resolver/resolve"
+import { blockAddressNumberPairs } from "@mailwoman/resolver/street/block"
 import { extractCrossingPair } from "@mailwoman/resolver/street/crossing"
 import { applyAddressPoint, streetNumberPairs } from "@mailwoman/resolver/street/tier"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
+import {
+	finalizeLearned,
+	type LearnedRoutingDiagnostic,
+	type LearnedRoutingTelemetry,
+} from "mailwoman/geocode/correction/learned-routing"
 import type { SourceOrder } from "mailwoman/geocode/options/source-order"
 import { extractGeocodeResult } from "mailwoman/geocode/result"
 import {
@@ -45,7 +53,7 @@ import {
 import { resolvedCountryOf } from "mailwoman/geocode/tree-reads"
 import { assembleStreetName } from "mailwoman/street/name-assembly"
 
-import { applyWorkerSpanIndexFallback, type EngineSpanIndexLookup } from "#span-index"
+import { createWorkerSpanRetriever, type EngineSpanIndexLookup } from "#span-index"
 
 type StreetQuery = Parameters<RemoteStreetTable["findStreets"]>[0] & { sourceOrder?: SourceOrder }
 
@@ -99,6 +107,17 @@ export interface EngineReverseLookup {
 }
 
 /**
+ * Per-parse options accepted by {@link ReleasePipeline.parse}.
+ */
+export interface ReleasePipelineParseOptions {
+	/**
+	 * Receives a lightweight read-only handle to the parse's cached Viterbi objective
+	 * and unconstrained score for opt-in constrained candidate rescoring.
+	 */
+	onViterbiDecodeState?: (state: CachedViterbiDecodeState) => void
+}
+
+/**
  * The loaded parse stack of one release.
  */
 export interface ReleasePipeline {
@@ -110,7 +129,7 @@ export interface ReleasePipeline {
 	/**
 	 * Parses an address into its decoded tree.
 	 */
-	parse(input: string): Promise<AddressTree>
+	parse(input: string, opts?: ReleasePipelineParseOptions): Promise<AddressTree>
 }
 
 export interface EngineWorkerEngineOptions {
@@ -165,6 +184,41 @@ export interface EngineWorkerEngineOptions {
 	neuralSpanRetrieval?: boolean
 
 	/**
+	 * Opt-in switch enabling calibrated GBDT candidate ranking and `FIX` vetoing on non-exact paths.
+	 *
+	 * Defaults to `false` so default requests perform zero ranker calls and capture no Viterbi state.
+	 */
+	learnedRanker?: boolean
+
+	/**
+	 * Preloaded calibrated GBDT ranker artifact consulted when `learnedRanker` is `true`.
+	 */
+	learnedRankerArtifact?: LearnedCandidateRankerArtifact | null
+
+	/**
+	 * Optional script allowlist restricting automatic `FIX` promotion when learned routing is opted in.
+	 *
+	 * Pass `null` to defer script selection to `learnedRankerArtifact.allowedScripts`.
+	 */
+	allowedScripts?: readonly RankerAddressScript[] | null
+
+	/**
+	 * Controls non-mutating `CONFIRM` and `ABSTAIN` retrieval independently from
+	 * automatic `FIX` authorization when learned switches are opted in.
+	 */
+	allowConfirmSuggestions?: boolean
+
+	/**
+	 * Optional script allowlist restricting non-mutating `CONFIRM` retrieval.
+	 */
+	confirmRetrievalScripts?: readonly RankerAddressScript[] | null
+
+	/**
+	 * Optional hint stating whether a permissive address register is installed for the resolved country.
+	 */
+	hasInstalledAddressRegister?: boolean | null
+
+	/**
 	 * Optional top-K candidate count requested from `spanIndexLookup` when `neuralSpanRetrieval` is `true`.
 	 */
 	retrievalTopK?: number
@@ -173,6 +227,23 @@ export interface EngineWorkerEngineOptions {
 	 * Optional callback receiving admissible `searchSpanIndex` hits on opt-in fallback passes.
 	 */
 	onSpanRetrievalHits?: (hits: readonly SpanIndexSearchHit[]) => void
+
+	/**
+	 * Optional diagnostic callback for opt-in learned routing degradation warnings and telemetry.
+	 */
+	onLearnedRoutingDiagnostic?: (diagnostic: LearnedRoutingDiagnostic) => void
+
+	/**
+	 * Optional counter object tracking learned routing calls for zero-overhead verification.
+	 */
+	learnedRoutingTelemetry?: LearnedRoutingTelemetry
+
+	/**
+	 * Optional per-request work budget override.
+	 *
+	 * Defaults to `WORK_BUDGET_WORKER_DEFAULT`.
+	 */
+	workBudget?: WorkBudget
 
 	/**
 	 * Optional retrieval source order forwarded to street, crossing, and landmark lookups when set.
@@ -210,6 +281,7 @@ function hasStreetResolution(roots: readonly AddressNode[]): boolean {
 async function applyWorkerAddressPointLookup(
 	resolved: AddressTree,
 	addressPointLookup: EngineAddressPointLookup,
+	budget: WorkBudgetTracker,
 	sourceOrder?: SourceOrder,
 	positionOptions?: {
 		includePositions?: boolean
@@ -220,7 +292,7 @@ async function applyWorkerAddressPointLookup(
 ): Promise<SourceCorroboration | null> {
 	if (hasStreetResolution(resolved.roots)) return null
 
-	if (!streetNumberPairs(resolved.roots).length) return null
+	if (!streetNumberPairs(resolved.roots).length && !blockAddressNumberPairs(resolved.roots).length) return null
 
 	const country = resolvedCountryOf(resolved)
 
@@ -245,11 +317,14 @@ async function applyWorkerAddressPointLookup(
 		resolved.roots,
 		{
 			find: async (query) => {
+				// Strip the non-cloneable WorkBudgetTracker instance before crossing Worker RPC.
+				const { budget: _queryBudget, ...rpcQuery } = query
+
 				const hit = await addressPointLookup.find({
-					...query,
+					...rpcQuery,
 					country,
 					...(subdivision ? { subdivision } : {}),
-					...(!query.near && fallbackNear ? { near: fallbackNear } : {}),
+					...(!rpcQuery.near && fallbackNear ? { near: fallbackNear } : {}),
 					...(sourceOrder && !positionOptions?.excludeOSMSources ? { sourceOrder } : {}),
 					...(positionOptions?.excludeOSMSources ? { excludeOSMSources: true } : {}),
 				})
@@ -262,7 +337,10 @@ async function applyWorkerAddressPointLookup(
 			},
 		},
 		undefined,
-		positionOptions
+		{
+			...positionOptions,
+			budget,
+		}
 	)
 
 	return matchedCorroboration
@@ -417,8 +495,17 @@ export function createEngineWorkerEngine({
 	spanIndexLookup,
 	embedSpan,
 	neuralSpanRetrieval = false,
+	learnedRanker = false,
+	learnedRankerArtifact,
+	allowedScripts,
+	allowConfirmSuggestions,
+	confirmRetrievalScripts,
+	hasInstalledAddressRegister,
 	retrievalTopK,
 	onSpanRetrievalHits,
+	onLearnedRoutingDiagnostic,
+	learnedRoutingTelemetry,
+	workBudget,
 	sourceOrder,
 	dataPolicy,
 	modelVersion,
@@ -435,6 +522,26 @@ export function createEngineWorkerEngine({
 		return loaded
 	}
 
+	async function parseWithOptionalDecodeState(
+		rawInput: string
+	): Promise<{ tree: AddressTree; cachedViterbiDecodeState: CachedViterbiDecodeState | null }> {
+		const activePipeline = await loadPipeline()
+
+		if (!learnedRanker || learnedRankerArtifact == null) {
+			return { tree: await activePipeline.parse(rawInput), cachedViterbiDecodeState: null }
+		}
+
+		let capturedDecodeState: CachedViterbiDecodeState | null = null
+
+		const tree = await activePipeline.parse(rawInput, {
+			onViterbiDecodeState: (state) => {
+				capturedDecodeState = state
+			},
+		})
+
+		return { tree, cachedViterbiDecodeState: capturedDecodeState }
+	}
+
 	async function resolveWorkerTree(
 		address: string,
 		tree: AddressTree,
@@ -448,10 +555,11 @@ export function createEngineWorkerEngine({
 			postalStandard?: NonNullable<Parameters<typeof extractGeocodeResult>[2]>["postalStandard"]
 			allowOSMStandardization?: boolean
 			excludeOSMSources?: boolean
+			cachedViterbiDecodeState?: CachedViterbiDecodeState | null
 		}
 	) {
 		const excludeOSM = opts.excludeOSMSources === true
-		const budget = new WorkBudgetTracker(WORK_BUDGET_WORKER_DEFAULT)
+		const budget = new WorkBudgetTracker(workBudget ?? WORK_BUDGET_WORKER_DEFAULT)
 
 		const activeLandmarks = excludeOSM
 			? landmarkLayers.landmarks
@@ -463,6 +571,7 @@ export function createEngineWorkerEngine({
 			writtenInput: address,
 			budget,
 			...activeLandmarks,
+			...(excludeOSM ? { excludeOSMSources: true } : {}),
 			...(sourceOrder && !excludeOSM ? { osmPlaceOrder: sourceOrder } : {}),
 			...(opts.bias?.length ? { bias: opts.bias.map((point) => ({ ...point })) } : {}),
 			...(opts.defaultCountry ? { defaultCountry: { country: opts.defaultCountry, source: "caller" } } : {}),
@@ -486,6 +595,7 @@ export function createEngineWorkerEngine({
 			addressCorroboration = await applyWorkerAddressPointLookup(
 				resolved,
 				addressPointLookup,
+				budget,
 				sourceOrder,
 				positionOptions
 			)
@@ -501,19 +611,7 @@ export function createEngineWorkerEngine({
 			}
 		}
 
-		const extracted = extractGeocodeResult(
-			address,
-			resolved,
-			opts.includeStandardized
-				? {
-						includeStandardized: true,
-						...(opts.postalStandard ? { postalStandard: opts.postalStandard } : {}),
-						allowOSMStandardization: Boolean(opts.allowOSMStandardization) && !excludeOSM,
-						...(opts.defaultCountry ? { country: opts.defaultCountry } : {}),
-						...(budget.isTruncated() ? { budgetTruncated: true } : {}),
-					}
-				: undefined
-		)
+		const extracted = extractGeocodeResult(address, resolved)
 
 		const corroboration =
 			extracted.resolution_tier === "address_point"
@@ -526,18 +624,49 @@ export function createEngineWorkerEngine({
 			extracted.corroboration = corroboration
 		}
 
-		if (neuralSpanRetrieval && spanIndexLookup && embedSpan) {
-			await applyWorkerSpanIndexFallback(extracted, resolved, {
-				neuralSpanRetrieval: true,
-				spanIndexLookup,
-				embedSpan,
-				...(retrievalTopK != null ? { topK: retrievalTopK } : {}),
-				defaultCountry: opts.defaultCountry ?? null,
+		const spanEmbedRetriever =
+			neuralSpanRetrieval && spanIndexLookup && embedSpan
+				? createWorkerSpanRetriever({
+						result: extracted,
+						resolved,
+						spanIndexLookup,
+						embedSpan,
+						defaultCountry: opts.defaultCountry ?? null,
+						excludeOSMSources: excludeOSM,
+						budget,
+						...(onSpanRetrievalHits ? { onSpanRetrievalHits } : {}),
+					})
+				: null
+
+		await finalizeLearned(
+			extracted,
+			resolved,
+			{
+				learnedRanker,
+				neuralSpanRetrieval,
+				corruptionHeadRouting: false,
+				allowOSMStandardization: Boolean(opts.allowOSMStandardization) && !excludeOSM,
+			},
+			{
+				includeStandardized: Boolean(opts.includeStandardized),
+				...(opts.postalStandard ? { postalStandard: opts.postalStandard } : {}),
+				...(opts.defaultCountry ? { country: opts.defaultCountry } : {}),
 				excludeOSMSources: excludeOSM,
 				budget,
-				...(onSpanRetrievalHits ? { onSpanRetrievalHits } : {}),
-			})
-		}
+				...(learnedRankerArtifact != null ? { learnedRankerArtifact } : {}),
+				...(spanEmbedRetriever != null ? { spanEmbedRetriever } : {}),
+				...(retrievalTopK != null ? { retrievalTopK } : {}),
+				...(opts.cachedViterbiDecodeState != null ? { cachedViterbiDecodeState: opts.cachedViterbiDecodeState } : {}),
+				...(allowedScripts === null || Array.isArray(allowedScripts) ? { allowedScripts } : {}),
+				...(allowConfirmSuggestions != null ? { allowConfirmSuggestions } : {}),
+				...(confirmRetrievalScripts === null || Array.isArray(confirmRetrievalScripts)
+					? { confirmRetrievalScripts }
+					: {}),
+				...(hasInstalledAddressRegister != null ? { hasInstalledAddressRegister } : {}),
+				...(onLearnedRoutingDiagnostic ? { onLearnedRoutingDiagnostic } : {}),
+				...(learnedRoutingTelemetry ? { learnedRoutingTelemetry } : {}),
+			}
+		)
 
 		return { extracted, resolved, budget }
 	}
@@ -566,7 +695,7 @@ export function createEngineWorkerEngine({
 
 			validateStandardizationPolicy(Boolean(init.allowOSMStandardization), dataPolicy)
 
-			const tree = await (await loadPipeline()).parse(address)
+			const { tree, cachedViterbiDecodeState } = await parseWithOptionalDecodeState(address)
 
 			const { extracted } = await resolveWorkerTree(address, tree, {
 				bias: init.bias,
@@ -577,6 +706,7 @@ export function createEngineWorkerEngine({
 				postalStandard: init.postalStandard,
 				allowOSMStandardization: init.allowOSMStandardization,
 				excludeOSMSources: init.excludeOSMSources,
+				cachedViterbiDecodeState,
 			})
 
 			return { ...extracted, tree: init.includeTree ? tree : null }
@@ -589,10 +719,10 @@ export function createEngineWorkerEngine({
 			const hasComponents = Boolean(input.components && Object.keys(input.components).length > 0)
 			const rawInput = trimmedAddress || (hasComponents ? renderComponentInput(input.components!, input.country) : "")
 
-			const tree =
+			const { tree, cachedViterbiDecodeState } =
 				!trimmedAddress && hasComponents
-					? buildTreeFromComponents(input.components!, rawInput)
-					: await (await loadPipeline()).parse(rawInput)
+					? { tree: buildTreeFromComponents(input.components!, rawInput), cachedViterbiDecodeState: null }
+					: await parseWithOptionalDecodeState(rawInput)
 
 			const { extracted, resolved, budget } = await resolveWorkerTree(rawInput, tree, {
 				defaultCountry: input.country ?? null,
@@ -600,6 +730,7 @@ export function createEngineWorkerEngine({
 				postalStandard: init.postalStandard,
 				allowOSMStandardization: init.allowOSMStandardization,
 				excludeOSMSources: !init.allowOSMStandardization,
+				cachedViterbiDecodeState,
 			})
 
 			const standardized =

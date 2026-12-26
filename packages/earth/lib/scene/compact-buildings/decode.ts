@@ -457,6 +457,18 @@ const TAGGED_COLOR_WEIGHT = 0.5
  */
 const UNTAGGED_ROOF_SHADE = 0.93
 
+/**
+ * Per-building geometry index range emitted when `decodeBuildingTile` runs with `includeBuildingSlices`.
+ */
+export interface BuildingGeometrySlice {
+	readonly wallStart: number
+	readonly wallCount: number
+	readonly roofIndexStart: number
+	readonly roofIndexCount: number
+	readonly centroidX: number
+	readonly centroidY: number
+}
+
 export interface DecodedBuildingTile {
 	/**
 	 * One instance per footprint edge, {@link WALL_STRIDE} bytes each.
@@ -470,6 +482,10 @@ export interface DecodedBuildingTile {
 	roofVertexCount: number
 	roofIndices: Uint32Array
 	buildings: number
+	/**
+	 * Optional per-building geometry ranges populated only when `options.includeBuildingSlices` is true.
+	 */
+	readonly buildingSlices?: readonly BuildingGeometrySlice[]
 }
 
 /**
@@ -539,6 +555,33 @@ function scaledColor([red, green, blue]: RGB, factor: number): RGB {
 	return [Math.round(red * factor), Math.round(green * factor), Math.round(blue * factor)]
 }
 
+function buildGeometrySlice(
+	xs: Int16Array,
+	ys: Int16Array,
+	exterior: number,
+	wallStart: number,
+	wallEnd: number,
+	roofIndexStart: number,
+	roofIndexEnd: number
+): BuildingGeometrySlice {
+	let sumX = 0
+	let sumY = 0
+
+	for (let i = 0; i < exterior; i++) {
+		sumX += xs[i]!
+		sumY += ys[i]!
+	}
+
+	return {
+		wallStart,
+		wallCount: wallEnd - wallStart,
+		roofIndexStart,
+		roofIndexCount: roofIndexEnd - roofIndexStart,
+		centroidX: exterior > 0 ? sumX / exterior : 0,
+		centroidY: exterior > 0 ? sumY / exterior : 0,
+	}
+}
+
 /**
  * Decodes a decompressed tile body for row `tileY` at `zoom` (defaults to z14),
  * optionally applying Look Dev OKLab `materialTones` overrides.
@@ -549,7 +592,8 @@ export function decodeBuildingTile(
 	bytes: ArrayBuffer,
 	tileY: number,
 	zoom = TILE_ZOOM,
-	materialTones?: LookBuildingsConfig["materialTones"]
+	materialTones?: LookBuildingsConfig["materialTones"],
+	options?: { readonly includeBuildingSlices?: boolean }
 ): DecodedBuildingTile {
 	const view = new DataView(bytes)
 	const magic = String.fromCharCode(view.getUint8(0), view.getUint8(1), view.getUint8(2), view.getUint8(3))
@@ -559,6 +603,7 @@ export function decodeBuildingTile(
 	const count = view.getUint32(4, true)
 	const metersPerUnit = tileUnitMeters(zoom, tileY, TILE_EXTENT)
 	const palettes = resolveBlockPalettes(materialTones)
+	const slices: BuildingGeometrySlice[] | null = options?.includeBuildingSlices ? [] : null
 
 	// Sized for the common case and grown as needed.
 	let walls = new DataView(new ArrayBuffer(Math.max(64, count * 8 * WALL_STRIDE)))
@@ -705,6 +750,9 @@ export function decodeBuildingTile(
 
 		emittedBuildings++
 
+		const sliceWallStart = wallCount
+		const sliceRoofIndexStart = indexCount
+
 		const top = height === UNKNOWN_HEIGHT ? base + UNKNOWN_HEIGHT_DECIMETERS : height
 		const wallTop = eave === UNKNOWN_HEIGHT ? top : eave
 
@@ -805,6 +853,10 @@ export function decodeBuildingTile(
 				}
 			}
 		}
+
+		if (slices) {
+			slices.push(buildGeometrySlice(xs, ys, exterior, sliceWallStart, wallCount, sliceRoofIndexStart, indexCount))
+		}
 	}
 
 	if (at !== bytes.byteLength) {
@@ -818,5 +870,6 @@ export function decodeBuildingTile(
 		roofVertexCount,
 		roofIndices: indices.slice(0, indexCount),
 		buildings: emittedBuildings,
+		...(slices ? { buildingSlices: slices } : {}),
 	}
 }

@@ -1376,4 +1376,178 @@ describe("createEngineWorkerEngine", () => {
 
 		expect(refusedRes.status).toBe(403)
 	})
+
+	test("routes Japanese block addresses through blockAddressNumberPairs to addressPointLookup", async () => {
+		const jpBlockPipeline: ReleasePipeline = {
+			version: "13.1.0",
+			parse: async (input): Promise<AddressTree> => ({
+				raw: input,
+				roots: [
+					node("prefecture", "東京都", 0, 3),
+					node("municipality", "千代田区", 3, 7),
+					node("district", "丸の内", 7, 10),
+					node("block", "一丁目", 10, 13),
+					node("house_number", "9-1", 13, 16),
+				],
+			}),
+		}
+
+		const jpLookup: MailwomanLookupLike = {
+			findPlace: vi.fn(async (query: LookupQuery) => {
+				if (query.text === "東京都") {
+					return [
+						{
+							id: 85_672_779,
+							name: "東京都",
+							placetype: "region",
+							country: "JP",
+							lat: 35.6895,
+							lon: 139.6917,
+							score: 1,
+						},
+					]
+				}
+
+				if (query.text === "千代田区") {
+					return [
+						{
+							id: 102_030_001,
+							name: "千代田区",
+							placetype: "locality",
+							country: "JP",
+							lat: 35.694,
+							lon: 139.7536,
+							score: 1,
+						},
+					]
+				}
+
+				return []
+			}),
+		}
+
+		const findAddressPoint = vi.fn(async (_query: AddressPointWorkerQuery) => ({
+			lat: 35.681236,
+			lon: 139.767125,
+			source: "jp-mlit-isj",
+			release: "2026-12-01",
+			localityNorm: "千代田区",
+			postcode: "100-0005",
+			matchedNumber: "9-1",
+			numberMatch: "written" as const,
+			matchedStreet: "丸の内一丁目",
+			streetMatch: "written" as const,
+		}))
+
+		const engine = createEngineWorkerEngine({
+			pipeline: async () => jpBlockPipeline,
+			lookup: jpLookup,
+			addressPointLookup: { find: findAddressPoint },
+		})
+
+		const response = await engine.geocode!("東京都千代田区丸の内一丁目9-1", {
+			inputMode: "auto",
+			bias: [],
+			parent: null,
+			includeTree: false,
+		})
+
+		expect(findAddressPoint).toHaveBeenCalledOnce()
+
+		expect(findAddressPoint).toHaveBeenCalledWith(
+			expect.objectContaining({
+				country: "JP",
+				street: "丸の内一丁目",
+				number: "9-1",
+			})
+		)
+
+		expect(findAddressPoint.mock.calls[0]?.[0]).not.toHaveProperty("budget")
+
+		expect(response).toMatchObject({
+			resolution_tier: "address_point",
+			lat: 35.681236,
+			lon: 139.767125,
+			coordinate_source: { source: "jp-mlit-isj", release: "2026-12-01" },
+		})
+	})
+
+	test("shares engine-worker WorkBudgetTracker with applyAddressPoint without serializing tracker over RPC", async () => {
+		const secondaryProbePipeline: ReleasePipeline = {
+			version: "13.1.0",
+			parse: async (input): Promise<AddressTree> => ({
+				raw: input,
+				roots: [
+					node("house_number", "100", 0, 3),
+					node("street", "Main St, Apt 4", 4, 18),
+					node("locality", "Springfield", 20, 31),
+				],
+			}),
+		}
+
+		const observedQueries: AddressPointWorkerQuery[] = []
+
+		const findAddressPoint = vi.fn(async (query: AddressPointWorkerQuery) => {
+			observedQueries.push(query)
+
+			if (query.street === "Main St") {
+				return {
+					lat: 37.2105,
+					lon: -93.2912,
+					source: "usgov-nad",
+					release: "2026-12-21",
+					localityNorm: "springfield",
+					postcode: "65806",
+					matchedNumber: "100",
+					numberMatch: "written" as const,
+					matchedStreet: "main st",
+					streetMatch: "written" as const,
+				}
+			}
+
+			return null
+		})
+
+		// With maxFallbackPasses at 0, applyAddressPoint skips the comma-unit retry
+		// and marks the shared budget truncated.
+		const zeroFallbackEngine = createEngineWorkerEngine({
+			pipeline: async () => secondaryProbePipeline,
+			lookup: springfieldLookup(),
+			addressPointLookup: { find: findAddressPoint },
+			workBudget: { maxQueries: 24, maxRowsScanned: 10_000, maxRangeFetches: 32, maxFallbackPasses: 0 },
+		})
+
+		const truncatedRes = await zeroFallbackEngine.geocode!("100 Main St, Apt 4, Springfield", {
+			inputMode: "auto",
+			bias: [],
+			parent: null,
+			includeTree: false,
+			includeStandardized: true,
+		})
+
+		expect(observedQueries).toHaveLength(1)
+		expect(observedQueries[0]?.street).toBe("Main St, Apt 4")
+		expect(observedQueries[0]).not.toHaveProperty("budget")
+		expect(truncatedRes.resolution_tier).toBe("admin")
+
+		// With fallback budget available, applyAddressPoint executes the secondary comma-unit retry.
+		observedQueries.length = 0
+
+		const defaultBudgetEngine = createEngineWorkerEngine({
+			pipeline: async () => secondaryProbePipeline,
+			lookup: springfieldLookup(),
+			addressPointLookup: { find: findAddressPoint },
+		})
+
+		const recoveredRes = await defaultBudgetEngine.geocode!("100 Main St, Apt 4, Springfield", {
+			inputMode: "auto",
+			bias: [],
+			parent: null,
+			includeTree: false,
+		})
+
+		expect(observedQueries.map((query) => query.street)).toEqual(["Main St, Apt 4", "Main St"])
+		expect(observedQueries.every((query) => !("budget" in query))).toBe(true)
+		expect(recoveredRes.resolution_tier).toBe("address_point")
+	})
 })

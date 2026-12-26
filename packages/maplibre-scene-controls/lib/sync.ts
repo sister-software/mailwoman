@@ -13,6 +13,8 @@ import { LookTemporalMode, type ResolvedSceneLook, type SceneLookStore } from "@
 
 const MINUTES_PER_DAY = 1440
 const TIMELAPSE_MINUTES_PER_SECOND = 90
+const MAX_CAMERA_ELEVATION_METERS = 600
+const GROUND_ELEVATION_EPSILON_METERS = 0.5
 const ZOOM_SWEEP_START = 13
 const ZOOM_SWEEP_END = 17.5
 const ZOOM_SWEEP_PERIOD_MS = 6000
@@ -280,6 +282,40 @@ export function applyAtmosphereToMapLibre(map: SceneControlMap, resolved: Resolv
 	if (typeof map.setVerticalFieldOfView === "function") {
 		map.setVerticalFieldOfView(atmo.verticalFOVDeg)
 	}
+}
+
+/**
+ * Applies a target camera center elevation in meters using MapLibre v6's call order.
+ *
+ * Unclamps the center from ground before lifting above 0 m, and re-clamps before zeroing.
+ *
+ * @public
+ */
+export function applyCameraElevation(map: SceneControlMap, elevationMeters: number): void {
+	const clamped = Math.max(0, Math.min(MAX_CAMERA_ELEVATION_METERS, elevationMeters))
+
+	if (clamped > GROUND_ELEVATION_EPSILON_METERS) {
+		map.setCenterClampedToGround?.(false)
+		map.setCenterElevation?.(clamped)
+	} else {
+		map.setCenterClampedToGround?.(true)
+		map.setCenterElevation?.(0)
+	}
+
+	map.triggerRepaint()
+}
+
+/**
+ * Reads the active aerial camera elevation in meters, returning `0` while clamped to ground.
+ *
+ * @public
+ */
+export function readCameraElevation(map: SceneControlMap): number {
+	if (map.getCenterClampedToGround?.() !== false) return 0
+
+	const value = map.getCenterElevation?.() ?? 0
+
+	return Number.isFinite(value) ? Math.max(0, value) : 0
 }
 
 /**

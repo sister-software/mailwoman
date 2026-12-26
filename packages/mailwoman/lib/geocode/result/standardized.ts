@@ -25,6 +25,7 @@ import {
 import type { AddressPointRecord, WorkBudgetTracker } from "@mailwoman/core/resolver"
 import { assertOSMStandardizationAccepted } from "@mailwoman/license/refusals"
 
+import { foldHanComparisonText, foldLocalityEquivalenceKey } from "#geocode/result/standardized/equivalence"
 import { deriveComponentMatchGrades, diffStandardizedFields } from "#geocode/result/standardized/grades"
 import {
 	type AddressPointMetadataView,
@@ -93,6 +94,14 @@ export interface StandardizedProjectionOptions {
 	 * Refuses automatic `FIX` and downgrades to non-mutating `CONFIRM` with `incomplete_work_budget`.
 	 */
 	budgetTruncated?: boolean
+	/**
+	 * True when correction routing policy refused automatic `FIX` for this
+	 * `(tier, country, inputScript)` tuple.
+	 *
+	 * Downgrades automatic `FIX` to non-mutating `CONFIRM`, preserves `ACCEPT`
+	 * projections unchanged, and populates `suggestions[]`.
+	 */
+	fixDisallowedByPolicy?: boolean
 }
 
 const STREET_SUBPART_TAGS: ReadonlySet<ComponentTag> = new Set([
@@ -203,6 +212,17 @@ interface CanonicalEvidenceState {
 	unitVerified: boolean
 }
 
+const HAN_DISPLAY_RE = /\p{Script=Han}/u
+
+function isHanOrthographicVariantOnly(left: string, right: string, country: string): boolean {
+	if (!HAN_DISPLAY_RE.test(left) || !HAN_DISPLAY_RE.test(right)) return false
+
+	const leftFolded = foldHanComparisonText(left, country).normalize("NFKC").replaceAll(/\s+/gu, "")
+	const rightFolded = foldHanComparisonText(right, country).normalize("NFKC").replaceAll(/\s+/gu, "")
+
+	return Boolean(leftFolded && leftFolded === rightFolded)
+}
+
 function applyBackingEvidence(params: {
 	result: GeocodeResult
 	tree: AddressTree
@@ -254,10 +274,16 @@ function applyBackingEvidence(params: {
 		const canonicalStreet = apMeta?.current_street || apRecord.supersededBy || apRecord.streetRaw
 
 		if (canonicalStreet?.trim()) {
+			const preserveCallerHanVariant =
+				!apMeta?.current_street &&
+				!apRecord.supersededBy &&
+				inputDict.street != null &&
+				isHanOrthographicVariantOnly(inputDict.street, canonicalStreet, country)
+
 			delete canonicalDict.street_prefix
 			delete canonicalDict.street_prefix_particle
 			delete canonicalDict.street_suffix
-			canonicalDict.street = canonicalStreet.trim()
+			canonicalDict.street = preserveCallerHanVariant ? inputDict.street!.trim() : canonicalStreet.trim()
 		}
 
 		const statedNumber = result.house_number?.trim() || inputDict.house_number?.trim() || null
@@ -344,11 +370,114 @@ function applyBackingEvidence(params: {
 			inputDict.locality &&
 			(localityWasRecoveredByFuzzy(tree, result) || rankerAdmittedResolvedLocality)
 		) {
-			canonicalDict.locality = resolvedLocality.name.trim()
+			const resolvedName = resolvedLocality.name.trim()
+
+			const sameHanOrthography =
+				isHanOrthographicVariantOnly(inputDict.locality, resolvedName, country) ||
+				(HAN_DISPLAY_RE.test(inputDict.locality) &&
+					foldLocalityEquivalenceKey(inputDict.locality, country) === foldLocalityEquivalenceKey(resolvedName, country))
+
+			if (!sameHanOrthography) {
+				canonicalDict.locality = resolvedName
+			}
 		}
 	}
 
 	return { canonicalDict, projectionIssues, houseNumberBaseFallback, unitUnverified, unitVerified }
+}
+
+function selectDemotedFixProjection(params: {
+	result: GeocodeResult
+	inputDict: ComponentDict
+	stdInput: ReturnType<typeof runStandardization>
+	stdCanonical: ReturnType<typeof runStandardization>
+	finalFormatted: string
+	finalSingleLine: string
+	fallbackLabel: string
+	basis: StandardizationBasis
+	country: string
+	requestedStandard: PostalStandard
+	allowOSMStandardization: boolean
+	sourceTextDisagreement: boolean
+	disputed: boolean
+	budgetTruncated: boolean
+	fixDisallowedByPolicy: boolean
+	provenance: Partial<Record<ComponentTag, FieldProvenanceKind>>
+	componentMatchGrades: Partial<Record<ComponentTag, ComponentMatchGrade>>
+	recordSource: ReturnType<typeof resolveBackingEvidence>["recordSource"]
+	projectionIssues: readonly StandardizedProjectionIssue[]
+	rankerMatchesCandidateSpace: boolean
+	rankerDecision: StandardizedRankerDecision | null
+}): StandardizedAddressProjection | null {
+	const {
+		result,
+		inputDict,
+		stdInput,
+		stdCanonical,
+		finalFormatted,
+		finalSingleLine,
+		fallbackLabel,
+		basis,
+		country,
+		requestedStandard,
+		allowOSMStandardization,
+		sourceTextDisagreement,
+		disputed,
+		budgetTruncated,
+		fixDisallowedByPolicy,
+		provenance,
+		componentMatchGrades,
+		recordSource,
+		projectionIssues,
+		rankerMatchesCandidateSpace,
+		rankerDecision,
+	} = params
+
+	const shared = {
+		result,
+		inputDict,
+		stdInput,
+		stdCanonical,
+		finalFormatted,
+		finalSingleLine,
+		fallbackLabel,
+		basis,
+		country,
+		requestedStandard,
+		allowOSMStandardization,
+		sourceTextDisagreement,
+		componentMatchGrades,
+		recordSource,
+		projectionIssues,
+		rankerDecision: rankerMatchesCandidateSpace ? rankerDecision : null,
+	}
+
+	if (budgetTruncated) {
+		return buildIncompleteBudgetProjection({ ...shared, disputed })
+	}
+
+	if (disputed) {
+		return buildDisputedCoordinateProjection(shared)
+	}
+
+	if (fixDisallowedByPolicy) {
+		return buildNonMutatingConfirmProjection({
+			...shared,
+			disputed,
+			confirmReason: "fix_policy_confirm_only",
+			baseProvenance: provenance,
+		})
+	}
+
+	if (
+		rankerMatchesCandidateSpace &&
+		rankerDecision != null &&
+		(rankerDecision.winnerBlocked === true || rankerDecision.result.action !== "FIX")
+	) {
+		return buildRankerVetoedProjection({ ...shared, disputed, rankerDecision })
+	}
+
+	return null
 }
 
 /**
@@ -566,9 +695,8 @@ export function buildStandardizedProjection(
 		})
 	}
 
-	// Downgrade automatic `FIX` to non-mutating `CONFIRM` when work-budget truncation left evidence incomplete.
-	if (deterministicAction === StandardizationAction.Fix && budgetTruncated) {
-		return buildIncompleteBudgetProjection({
+	if (deterministicAction === StandardizationAction.Fix) {
+		const demoted = selectDemotedFixProjection({
 			result,
 			inputDict,
 			stdInput,
@@ -582,61 +710,17 @@ export function buildStandardizedProjection(
 			allowOSMStandardization,
 			sourceTextDisagreement,
 			disputed,
+			budgetTruncated,
+			fixDisallowedByPolicy: options.fixDisallowedByPolicy === true,
+			provenance,
 			componentMatchGrades,
 			recordSource,
 			projectionIssues,
-			rankerDecision: rankerMatchesCandidateSpace ? rankerDecision : null,
-		})
-	}
-
-	// Downgrade automatic `FIX` to non-mutating `CONFIRM` when sources disagree on coordinates.
-	if (deterministicAction === StandardizationAction.Fix && disputed) {
-		return buildDisputedCoordinateProjection({
-			result,
-			inputDict,
-			stdInput,
-			stdCanonical,
-			finalFormatted,
-			finalSingleLine,
-			fallbackLabel,
-			basis,
-			country,
-			requestedStandard,
-			allowOSMStandardization,
-			sourceTextDisagreement,
-			componentMatchGrades,
-			recordSource,
-			projectionIssues,
-			rankerDecision: rankerMatchesCandidateSpace ? rankerDecision : null,
-		})
-	}
-
-	// Demote deterministic `FIX` to `CONFIRM` when a candidate-space-matched calibrated ranker
-	// refuses `FIX` or when hard component invariants blocked the ranker's winning candidate.
-	if (
-		deterministicAction === StandardizationAction.Fix &&
-		rankerMatchesCandidateSpace &&
-		(rankerDecision.winnerBlocked === true || rankerDecision.result.action !== "FIX")
-	) {
-		return buildRankerVetoedProjection({
-			result,
-			inputDict,
-			stdInput,
-			stdCanonical,
-			finalFormatted,
-			finalSingleLine,
-			fallbackLabel,
-			basis,
-			country,
-			requestedStandard,
-			allowOSMStandardization,
-			sourceTextDisagreement,
-			disputed,
-			componentMatchGrades,
-			recordSource,
-			projectionIssues,
+			rankerMatchesCandidateSpace,
 			rankerDecision,
 		})
+
+		if (demoted != null) return demoted
 	}
 
 	const promotedAdminConfirmToFix = canPromoteAdminConfirmToFix({
@@ -733,6 +817,7 @@ export function attachStandardizedProjection(
 		rankerDecision?: StandardizedRankerDecision | null
 		budget?: WorkBudgetTracker
 		budgetTruncated?: boolean
+		fixDisallowedByPolicy?: boolean
 	}
 ): void {
 	if (!options?.includeStandardized) return
@@ -747,6 +832,7 @@ export function attachStandardizedProjection(
 		...(country ? { country } : {}),
 		...(options.rankerDecision != null ? { rankerDecision: options.rankerDecision } : {}),
 		...(budgetTruncated ? { budgetTruncated: true } : {}),
+		...(options.fixDisallowedByPolicy === true ? { fixDisallowedByPolicy: true } : {}),
 	})
 }
 

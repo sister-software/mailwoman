@@ -25,7 +25,6 @@ import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { writeLocalBuffer, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { parseJSONStrict, prettyJSON } from "@mailwoman/core/values/json"
-import { metersPerDegreeAt } from "@mailwoman/spatial/distance"
 import landmarksData from "@mailwoman/structures/data/landmarks.json" with { type: "json" }
 import { isGLBLandmark, type Landmark, landmarkCovering, readLandmarkMesh } from "@mailwoman/structures/landmarks"
 
@@ -39,22 +38,32 @@ import {
 	WALL_STRIDE,
 } from "#scene/compact-buildings/decode"
 
-import { buildSceneMeta, computeEarthCameraGLTF, type EarthCameraInput, parseEarthPermalink } from "./camera.ts"
 import {
+	buildSceneMeta,
+	computeDefaultExportRadius,
+	computeEarthCameraGLTF,
+	type EarthCameraInput,
+	parseEarthPermalink,
+} from "./camera.ts"
+import {
+	coveringTilesForRadius,
 	createENUFrame,
 	type ENUFrame,
 	enuToGLTF,
 	lngLatToENU,
-	lngLatToTileXY,
 	tileUnitToENU,
 	tileUnitToLngLat,
 } from "./enu.ts"
 import { type GLBMaterialSpec, type GLBNodeSpec, type GLBPrimitiveSpec, writeGLB } from "./glb-writer.ts"
 import { extractVectorSceneFromTiles } from "./mvt-extract.ts"
-import { buildTerrainPrimitive, decodeTerrariumPNG, type TerrariumTileInput } from "./terrarium.ts"
+import {
+	buildTerrainPrimitive,
+	decodeTerrariumPNG,
+	sampleTerrariumElevation,
+	type TerrariumTileInput,
+} from "./terrarium.ts"
 import { SceneTilesetReader } from "./tileset-reader.ts"
 
-const DEFAULT_RADIUS_METERS = 450
 const DEFAULT_MAX_TILES = 64
 const DEFAULT_ASPECT_RATIO = 16 / 9
 const DEFAULT_ZOOM = 16
@@ -62,6 +71,8 @@ const TERRAIN_TILE_ZOOM = 12
 const VECTOR_TILE_ZOOM = 15
 const OUTWARD_NORMAL_MIDPOINT = 128
 const MIN_WALL_LENGTH_METERS = 0.05
+const GROUND_CONTACT_BASE_THRESHOLD_METERS = 0.05
+const FOUNDATION_SKIRT_METERS = 2
 const MIN_LANDMARK_HEIGHT_METERS = 0.01
 const TRIANGLE_VERTICES = 3
 const DEG_TO_RAD = Math.PI / 180
@@ -107,36 +118,12 @@ const MAT_INDEX = {
 	landmark: 13,
 } as const
 
-function coveringTilesForRadius(
-	lonDeg: number,
-	latDeg: number,
-	radiusMeters: number,
-	z: number,
-	maxTiles: number
-): Array<{ readonly z: number; readonly x: number; readonly y: number }> {
-	const { metersPerDegLat, metersPerDegLon } = metersPerDegreeAt(latDeg)
-	const dLat = radiusMeters / metersPerDegLat
-	const dLon = radiusMeters / metersPerDegLon
-	const nw = lngLatToTileXY(lonDeg - dLon, latDeg + dLat, z)
-	const se = lngLatToTileXY(lonDeg + dLon, latDeg - dLat, z)
-	const coords: Array<{ readonly z: number; readonly x: number; readonly y: number }> = []
-
-	for (let y = nw.y; y <= se.y; y++) {
-		for (let x = nw.x; x <= se.x; x++) {
-			coords.push({ z, x, y })
-
-			if (coords.length >= maxTiles) return coords
-		}
-	}
-
-	return coords
-}
-
 function buildBuildingsPrimitives(
 	tiles: ReadonlyArray<{ readonly z: number; readonly x: number; readonly y: number; readonly bytes: Uint8Array }>,
 	frame: ENUFrame,
 	radiusMeters: number,
 	activeLandmarks: readonly Landmark[],
+	sampleElevation: (lonDeg: number, latDeg: number) => number,
 	materialTones?: LookBuildingsConfig["materialTones"]
 ): readonly GLBPrimitiveSpec[] {
 	const wallPos: number[] = []
@@ -150,114 +137,145 @@ function buildBuildingsPrimitives(
 	const roofIdx: number[] = []
 
 	for (const tile of tiles) {
-		const decoded = decodeBuildingTile(tile.bytes.slice().buffer, tile.y, tile.z, materialTones)
+		const decoded = decodeBuildingTile(tile.bytes.slice().buffer, tile.y, tile.z, materialTones, {
+			includeBuildingSlices: true,
+		})
+
 		const wallsView = new DataView(decoded.walls)
 		const roofView = new DataView(decoded.roofVertices)
+		const slices = decoded.buildingSlices ?? []
 
-		for (let i = 0; i < decoded.wallCount; i++) {
-			const off = i * WALL_STRIDE
-			const x0 = wallsView.getInt16(off, true)
-			const y0 = wallsView.getInt16(off + 2, true)
-			const x1 = wallsView.getInt16(off + 4, true)
-			const y1 = wallsView.getInt16(off + 6, true)
-			const baseM = wallsView.getUint16(off + 8, true) * 0.1
-			const topM = wallsView.getUint16(off + 10, true) * 0.1
-			const [midLon, midLat] = tileUnitToLngLat(tile.z, tile.x, tile.y, (x0 + x1) * 0.5, (y0 + y1) * 0.5, TILE_EXTENT)
-
-			if (landmarkCovering(activeLandmarks, midLon, midLat)) continue
-
-			const p0 = tileUnitToENU(tile.z, tile.x, tile.y, x0, y0, baseM, frame, TILE_EXTENT)
-			const p1 = tileUnitToENU(tile.z, tile.x, tile.y, x1, y1, baseM, frame, TILE_EXTENT)
-
-			if (Math.hypot((p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5) > radiusMeters) continue
-
-			const dx = p1[0] - p0[0]
-			const dy = p1[1] - p0[1]
-			const len = Math.hypot(dx, dy)
-
-			if (len < MIN_WALL_LENGTH_METERS || topM <= baseM) continue
-
-			const sign = wallsView.getUint8(off + 39) < OUTWARD_NORMAL_MIDPOINT ? -1 : 1
-			const nG = enuToGLTF((dy / len) * sign, (-dx / len) * sign, 0)
-			const r = wallsView.getUint8(off + 12) / 255
-			const g = wallsView.getUint8(off + 13) / 255
-			const b = wallsView.getUint8(off + 14) / 255
-			const base = wallPos.length / 3
-
-			const corners = [
-				enuToGLTF(p0[0], p0[1], baseM),
-				enuToGLTF(p1[0], p1[1], baseM),
-				enuToGLTF(p1[0], p1[1], topM),
-				enuToGLTF(p0[0], p0[1], topM),
-			]
-
-			for (const c of corners) {
-				wallPos.push(c[0], c[1], c[2])
-				wallNorm.push(nG[0], nG[1], nG[2])
-				wallCol.push(r, g, b, 1)
-				wallHeight.push(topM - baseM)
-			}
-
-			wallIdx.push(base, base + 1, base + 2, base, base + 2, base + 3)
-		}
-
-		for (let tri = 0; tri < decoded.roofIndices.length; tri += TRIANGLE_VERTICES) {
-			const verts = [decoded.roofIndices[tri]!, decoded.roofIndices[tri + 1]!, decoded.roofIndices[tri + 2]!]
-
-			const pts = verts.map((v) => {
-				const off = v * ROOF_STRIDE
-
-				return tileUnitToENU(
-					tile.z,
-					tile.x,
-					tile.y,
-					roofView.getInt16(off, true),
-					roofView.getInt16(off + 2, true),
-					roofView.getUint16(off + 4, true) * 0.1,
-					frame,
-					TILE_EXTENT
-				)
-			})
-
-			const cx = (pts[0]![0] + pts[1]![0] + pts[2]![0]) / 3
-			const cy = (pts[0]![1] + pts[1]![1] + pts[2]![1]) / 3
-
-			if (Math.hypot(cx, cy) > radiusMeters) continue
-
-			const off0 = verts[0]! * ROOF_STRIDE
-
-			const [lon0, lat0] = tileUnitToLngLat(
+		for (const slice of slices) {
+			const [centroidLon, centroidLat] = tileUnitToLngLat(
 				tile.z,
 				tile.x,
 				tile.y,
-				roofView.getInt16(off0, true),
-				roofView.getInt16(off0 + 2, true),
+				slice.centroidX,
+				slice.centroidY,
 				TILE_EXTENT
 			)
 
-			if (landmarkCovering(activeLandmarks, lon0, lat0)) continue
+			// Seat every wall and roof of a building at one centroid ground elevation so hillsides never shear roofs.
+			const groundElevM = sampleElevation(centroidLon, centroidLat)
 
-			const base = roofPos.length / 3
+			for (let i = slice.wallStart; i < slice.wallStart + slice.wallCount; i++) {
+				const off = i * WALL_STRIDE
+				const x0 = wallsView.getInt16(off, true)
+				const y0 = wallsView.getInt16(off + 2, true)
+				const x1 = wallsView.getInt16(off + 4, true)
+				const y1 = wallsView.getInt16(off + 6, true)
+				const rawBaseM = wallsView.getUint16(off + 8, true) * 0.1
+				const rawTopM = wallsView.getUint16(off + 10, true) * 0.1
 
-			for (let k = 0; k < TRIANGLE_VERTICES; k++) {
-				const off = verts[k]! * ROOF_STRIDE
-				const enu = pts[k]!
-				const ptG = enuToGLTF(enu[0], enu[1], enu[2])
-				const [nx, ny, nz] = decodeOctahedralNormal(roofView.getUint8(off + 11), roofView.getUint8(off + 15))
-				const nG = enuToGLTF(nx, -ny, nz)
+				const [midLon, midLat] = tileUnitToLngLat(tile.z, tile.x, tile.y, (x0 + x1) * 0.5, (y0 + y1) * 0.5, TILE_EXTENT)
 
-				roofPos.push(ptG[0], ptG[1], ptG[2])
-				roofNorm.push(nG[0], nG[1], nG[2])
+				if (landmarkCovering(activeLandmarks, midLon, midLat)) continue
 
-				roofCol.push(
-					roofView.getUint8(off + 8) / 255,
-					roofView.getUint8(off + 9) / 255,
-					roofView.getUint8(off + 10) / 255,
-					1
-				)
+				// Add a downward foundation skirt only on ground-contacting walls so skybridges stay clean.
+				const worldBaseM =
+					groundElevM +
+					(rawBaseM <= GROUND_CONTACT_BASE_THRESHOLD_METERS ? rawBaseM - FOUNDATION_SKIRT_METERS : rawBaseM)
+
+				const worldTopM = groundElevM + rawTopM
+				const p0Base = tileUnitToENU(tile.z, tile.x, tile.y, x0, y0, worldBaseM, frame, TILE_EXTENT)
+				const p1Base = tileUnitToENU(tile.z, tile.x, tile.y, x1, y1, worldBaseM, frame, TILE_EXTENT)
+
+				if (Math.hypot((p0Base[0] + p1Base[0]) * 0.5, (p0Base[1] + p1Base[1]) * 0.5) > radiusMeters) continue
+
+				const dx = p1Base[0] - p0Base[0]
+				const dy = p1Base[1] - p0Base[1]
+				const len = Math.hypot(dx, dy)
+
+				if (len < MIN_WALL_LENGTH_METERS || rawTopM <= rawBaseM) continue
+
+				const p0Top = tileUnitToENU(tile.z, tile.x, tile.y, x0, y0, worldTopM, frame, TILE_EXTENT)
+				const p1Top = tileUnitToENU(tile.z, tile.x, tile.y, x1, y1, worldTopM, frame, TILE_EXTENT)
+				const sign = wallsView.getUint8(off + 39) < OUTWARD_NORMAL_MIDPOINT ? -1 : 1
+				const nG = enuToGLTF((dy / len) * sign, (-dx / len) * sign, 0)
+				const r = wallsView.getUint8(off + 12) / 255
+				const g = wallsView.getUint8(off + 13) / 255
+				const b = wallsView.getUint8(off + 14) / 255
+				const base = wallPos.length / 3
+
+				const corners = [
+					enuToGLTF(p0Base[0], p0Base[1], p0Base[2]),
+					enuToGLTF(p1Base[0], p1Base[1], p1Base[2]),
+					enuToGLTF(p1Top[0], p1Top[1], p1Top[2]),
+					enuToGLTF(p0Top[0], p0Top[1], p0Top[2]),
+				]
+
+				for (const c of corners) {
+					wallPos.push(c[0], c[1], c[2])
+					wallNorm.push(nG[0], nG[1], nG[2])
+					wallCol.push(r, g, b, 1)
+					wallHeight.push(rawTopM - rawBaseM)
+				}
+
+				wallIdx.push(base, base + 1, base + 2, base, base + 2, base + 3)
 			}
 
-			roofIdx.push(base, base + 1, base + 2)
+			for (
+				let tri = slice.roofIndexStart;
+				tri < slice.roofIndexStart + slice.roofIndexCount;
+				tri += TRIANGLE_VERTICES
+			) {
+				const verts = [decoded.roofIndices[tri]!, decoded.roofIndices[tri + 1]!, decoded.roofIndices[tri + 2]!]
+
+				const pts = verts.map((v) => {
+					const off = v * ROOF_STRIDE
+
+					return tileUnitToENU(
+						tile.z,
+						tile.x,
+						tile.y,
+						roofView.getInt16(off, true),
+						roofView.getInt16(off + 2, true),
+						groundElevM + roofView.getUint16(off + 4, true) * 0.1,
+						frame,
+						TILE_EXTENT
+					)
+				})
+
+				const cx = (pts[0]![0] + pts[1]![0] + pts[2]![0]) / 3
+				const cy = (pts[0]![1] + pts[1]![1] + pts[2]![1]) / 3
+
+				if (Math.hypot(cx, cy) > radiusMeters) continue
+
+				const off0 = verts[0]! * ROOF_STRIDE
+
+				const [lon0, lat0] = tileUnitToLngLat(
+					tile.z,
+					tile.x,
+					tile.y,
+					roofView.getInt16(off0, true),
+					roofView.getInt16(off0 + 2, true),
+					TILE_EXTENT
+				)
+
+				if (landmarkCovering(activeLandmarks, lon0, lat0)) continue
+
+				const base = roofPos.length / 3
+
+				for (let k = 0; k < TRIANGLE_VERTICES; k++) {
+					const off = verts[k]! * ROOF_STRIDE
+					const enu = pts[k]!
+					const ptG = enuToGLTF(enu[0], enu[1], enu[2])
+					const [nx, ny, nz] = decodeOctahedralNormal(roofView.getUint8(off + 11), roofView.getUint8(off + 15))
+					const nG = enuToGLTF(nx, -ny, nz)
+
+					roofPos.push(ptG[0], ptG[1], ptG[2])
+					roofNorm.push(nG[0], nG[1], nG[2])
+
+					roofCol.push(
+						roofView.getUint8(off + 8) / 255,
+						roofView.getUint8(off + 9) / 255,
+						roofView.getUint8(off + 10) / 255,
+						1
+					)
+				}
+
+				roofIdx.push(base, base + 1, base + 2)
+			}
 		}
 	}
 
@@ -287,15 +305,16 @@ function buildBuildingsPrimitives(
 	return primitives
 }
 
-function buildOceanPlanePrimitive(radiusMeters: number): GLBPrimitiveSpec {
+function buildOceanPlanePrimitive(radiusMeters: number, originElevationM: number): GLBPrimitiveSpec {
 	const span = radiusMeters * 1.4
+	const seaLevelENU = -originElevationM
 	const up = enuToGLTF(0, 0, 1)
 
 	const pts = [
-		enuToGLTF(-span, -span, 0),
-		enuToGLTF(span, -span, 0),
-		enuToGLTF(span, span, 0),
-		enuToGLTF(-span, span, 0),
+		enuToGLTF(-span, -span, seaLevelENU),
+		enuToGLTF(span, -span, seaLevelENU),
+		enuToGLTF(span, span, seaLevelENU),
+		enuToGLTF(-span, span, seaLevelENU),
 	]
 
 	return {
@@ -309,14 +328,16 @@ function buildOceanPlanePrimitive(radiusMeters: number): GLBPrimitiveSpec {
 async function buildLandmarkNodes(
 	reader: SceneTilesetReader,
 	frame: ENUFrame,
-	radiusMeters: number
+	radiusMeters: number,
+	sampleElevation: (lonDeg: number, latDeg: number) => number
 ): Promise<{ readonly nodes: GLBNodeSpec[]; readonly active: Landmark[] }> {
 	const allLandmarks = landmarksData as Landmark[]
 	const active: Landmark[] = []
 	const nodes: GLBNodeSpec[] = []
 
 	for (const lm of allLandmarks) {
-		const [e, n] = lngLatToENU(lm.anchor[0], lm.anchor[1], 0, frame)
+		const groundElevM = sampleElevation(lm.anchor[0], lm.anchor[1])
+		const [e, n, groundU] = lngLatToENU(lm.anchor[0], lm.anchor[1], groundElevM, frame)
 
 		if (Math.hypot(e, n) > radiusMeters + lm.suppressRadius) continue
 
@@ -349,7 +370,7 @@ async function buildLandmarkNodes(
 			const lz = mesh.positions[v * 3 + 2]! * scale
 			const rx = lx * cosY - ly * sinY + e
 			const ry = lx * sinY + ly * cosY + n
-			const g = enuToGLTF(rx, ry, lz)
+			const g = enuToGLTF(rx, ry, lz + groundU)
 			gltfPos[v * 3] = g[0]
 			gltfPos[v * 3 + 1] = g[1]
 			gltfPos[v * 3 + 2] = g[2]
@@ -392,6 +413,7 @@ async function resolveInputs(): Promise<{
 			pitch: { type: "string" },
 			bearing: { type: "string" },
 			fov: { type: "string" },
+			"elevation-m": { type: "string" },
 			"radius-m": { type: "string" },
 			"tiles-origin": { type: "string" },
 			look: { type: "string" },
@@ -408,6 +430,9 @@ async function resolveInputs(): Promise<{
 	let bearingDeg = 0
 	let verticalFOVDeg = DEFAULT_VERTICAL_FOV_DEG
 	let aspectRatio = DEFAULT_ASPECT_RATIO
+	let elevationM = 0
+	let viewportHeightPx: number | undefined
+	let cropHeightPx: number | undefined
 	let look: LookConfig = LOOK_PRESETS[LookPresetName.GuideDay]
 
 	if (values.spec) {
@@ -419,6 +444,9 @@ async function resolveInputs(): Promise<{
 		bearingDeg = rawSpec.bearing
 		verticalFOVDeg = rawSpec.verticalFOVDeg
 		aspectRatio = rawSpec.aspectRatio
+		elevationM = rawSpec.elevationM ?? 0
+		viewportHeightPx = rawSpec.viewportHeightPx
+		cropHeightPx = rawSpec.cropHeightPx
 		look = rawSpec.look
 	} else if (values.url) {
 		const parsed = parseEarthPermalink(values.url)
@@ -454,16 +482,34 @@ async function resolveInputs(): Promise<{
 		verticalFOVDeg = Number(values.fov)
 	}
 
+	if (values["elevation-m"] != null) {
+		elevationM = Number(values["elevation-m"])
+	}
+
 	if (values.look) {
 		look = parseLookConfigJSON(await readLocalTextFile(values.look))
 	}
 
-	const radiusMeters = Number(values["radius-m"] ?? String(DEFAULT_RADIUS_METERS))
+	const camera: EarthCameraInput = {
+		lat,
+		lon,
+		zoom,
+		pitchDeg,
+		bearingDeg,
+		verticalFOVDeg,
+		aspectRatio,
+		elevationM,
+		...(viewportHeightPx != null ? { viewportHeightPx } : {}),
+		...(cropHeightPx != null ? { cropHeightPx } : {}),
+	}
+
+	const radiusMeters = values["radius-m"] != null ? Number(values["radius-m"]) : computeDefaultExportRadius(camera)
+
 	const maxTiles = Number(values["max-tiles"] ?? String(DEFAULT_MAX_TILES))
 	const outPrefix = (values.out ?? `earth-${lat.toFixed(4)}-${lon.toFixed(4)}`).replace(/\.glb$/u, "")
 
 	return {
-		camera: { lat, lon, zoom, pitchDeg, bearingDeg, verticalFOVDeg, aspectRatio },
+		camera,
 		look,
 		radiusMeters,
 		maxTiles,
@@ -475,7 +521,6 @@ async function resolveInputs(): Promise<{
 
 async function main(): Promise<void> {
 	const input = await resolveInputs()
-	const frame = createENUFrame({ latDeg: input.camera.lat, lonDeg: input.camera.lon })
 	const reader = new SceneTilesetReader({ tilesOrigin: input.tilesOrigin, local: input.local })
 
 	const terrainCoords = coveringTilesForRadius(
@@ -511,6 +556,16 @@ async function main(): Promise<void> {
 			terrariumTiles.push({ z: c.z, x: c.x, y: c.y, decoded: await decodeTerrariumPNG(png) })
 		}
 	}
+
+	const sampleElevation = (lonDeg: number, latDeg: number) => sampleTerrariumElevation(terrariumTiles, lonDeg, latDeg)
+	const originElevationM = sampleElevation(input.camera.lon, input.camera.lat)
+
+	// `createENUFrame` subtracts `originECEF` once so every feature passes world elevation.
+	const frame = createENUFrame({
+		latDeg: input.camera.lat,
+		lonDeg: input.camera.lon,
+		elevationMeters: originElevationM,
+	})
 
 	const mwb2Tiles: RawTilePayload[] = []
 
@@ -558,7 +613,13 @@ async function main(): Promise<void> {
 		}
 	}
 
-	const { nodes: landmarkNodes, active: activeLandmarks } = await buildLandmarkNodes(reader, frame, input.radiusMeters)
+	const { nodes: landmarkNodes, active: activeLandmarks } = await buildLandmarkNodes(
+		reader,
+		frame,
+		input.radiusMeters,
+		sampleElevation
+	)
+
 	const terrainPrim = buildTerrainPrimitive(terrariumTiles, frame, input.radiusMeters, MAT_INDEX.terrain)
 
 	const buildingPrims = buildBuildingsPrimitives(
@@ -566,12 +627,14 @@ async function main(): Promise<void> {
 		frame,
 		input.radiusMeters,
 		activeLandmarks,
+		sampleElevation,
 		input.look.buildings?.materialTones
 	)
 
 	const vectorScene = extractVectorSceneFromTiles({
 		frame,
 		radiusMeters: input.radiusMeters,
+		sampleElevation,
 		materialIndices: {
 			coastline: MAT_INDEX.coastline,
 			expressway: MAT_INDEX.expressway,
@@ -590,11 +653,12 @@ async function main(): Promise<void> {
 		treesTiles,
 	})
 
-	const camGLTF = computeEarthCameraGLTF(input.camera)
+	const cameraWithOrigin: EarthCameraInput = { ...input.camera, originElevationM }
+	const camGLTF = computeEarthCameraGLTF(cameraWithOrigin)
 
 	const nodes: GLBNodeSpec[] = [
 		...(terrainPrim ? [{ name: "Terrain", primitives: [terrainPrim] }] : []),
-		{ name: "Ocean", primitives: [buildOceanPlanePrimitive(input.radiusMeters)] },
+		{ name: "Ocean", primitives: [buildOceanPlanePrimitive(input.radiusMeters, originElevationM)] },
 		...(vectorScene.coastline ? [{ name: "Coastline_Edges", primitives: [vectorScene.coastline] }] : []),
 		...vectorScene.surfaceRoads.map(({ slot, primitive }) => ({
 			name: `Roads_Surface_${slot}`,
@@ -617,13 +681,19 @@ async function main(): Promise<void> {
 		generator: "mailwoman-earth-blender-export",
 		materials: SCENE_MATERIALS,
 		nodes,
-		extras: { originLat: input.camera.lat, originLon: input.camera.lon, frame: "ENU_Z_UP_METERS" },
+		extras: {
+			originLat: input.camera.lat,
+			originLon: input.camera.lon,
+			originElevationM,
+			frame: "ENU_Z_UP_METERS",
+		},
 	})
 
 	const meta = buildSceneMeta({
-		cameraInput: input.camera,
+		cameraInput: cameraWithOrigin,
 		positionENU: camGLTF.positionENU,
 		targetENU: camGLTF.targetENU,
+		effectiveVerticalFOVDeg: camGLTF.effectiveVerticalFOVDeg,
 		look: input.look,
 		attributions: reader.buildAttributions(),
 	})

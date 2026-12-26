@@ -293,13 +293,29 @@ vec3 computeWallColor() {
 		float rowFrac = fract(anchored - storey * cycle);
 		float recess = 1.0 - u_glass_recess * smoothstep(0.55, 1.0, rowFrac) * detail;
 		vec3 glassLit = mix(rawLit * recess, u_glass_sky_tint, fresnel) + u_key_color * spec;
-		if (u_glass_emissive_strength > 0.001) {
-			vec2 hashSeed = v_edge_origin * 0.017 + vec2(float(column) * 1.37, storey * 2.71);
-			float paneHash = fract(sin(dot(hashSeed, vec2(12.9898, 78.233))) * 43758.5453);
-			float litPane = smoothstep(0.42, 0.58, paneHash) * (0.65 + 0.35 * fract(paneHash * 17.3));
-			glassLit += u_glass_emissive_color * (u_glass_emissive_strength * litPane * detail);
-		}
 		rawLit = mix(rawLit, glassLit, windowWeight);
+	}
+
+	vec3 skylineEmissive = vec3(0.0);
+	if (u_glass_emissive_strength > 0.001 && u_lights_mix > 0.001 && hasWindows && !party && v_wall_height >= 2.0) {
+		// Near-field per-pane hash active at street zooms (detail -> 1).
+		vec2 paneSeed = v_edge_origin * 0.017 + vec2(float(column) * 1.37, storey * 2.71);
+		float paneHash = fract(sin(dot(paneSeed, vec2(12.9898, 78.233))) * 43758.5453);
+		float litPane = smoothstep(0.42, 0.58, paneHash) * (0.65 + 0.35 * fract(paneHash * 17.3));
+		float nearGlow = litPane * glassAmount;
+
+		// Band-limited far-field floor-strip and tower glow (detail -> 0) prevents pan aliasing.
+		float edgeSeed = fract(sin(dot(v_edge_origin * 0.013, vec2(12.9898, 78.233))) * 43758.5453);
+		float bandIndex = floor(max(0.0, anchored) / max(cycle * 2.0, 6.0));
+		float bandHash = fract(sin(dot(vec2(edgeSeed * 91.7, bandIndex * 3.17), vec2(12.9898, 78.233))) * 43758.5453);
+		float bandLit = smoothstep(0.32, 0.68, bandHash) * (0.45 + 0.55 * edgeSeed);
+		float bandFreqFade = 1.0 - smoothstep(0.35, 0.9, cellsPerPixel.y);
+		float rowWave = mix(0.55, 0.5 + 0.5 * sin(anchored / max(cycle, 2.0) * 6.2831853), bandFreqFade);
+		float farGlow = mix(0.28 + 0.32 * edgeSeed, bandLit * rowWave, bandFreqFade) * max(average, 0.25);
+
+		float facadeGlow = mix(farGlow, nearGlow, detail) * u_lights_mix;
+		skylineEmissive = u_glass_emissive_color * (u_glass_emissive_strength * facadeGlow);
+		rawLit += skylineEmissive;
 	}
 
 	vec3 lit = rawLit;
@@ -319,7 +335,7 @@ vec3 computeWallColor() {
 		? smoothstep(u_horizon_dist_m * 0.58, u_horizon_dist_m, horizDistM) * 0.42
 		: 0.0;
 	float atmo = min(0.58, baseAtmo + horizonMist);
-	return mix(lit, u_haze_color, atmo);
+	return min(mix(lit, u_haze_color, atmo) + skylineEmissive * (atmo * 0.45), vec3(1.0));
 }`
 
 const WALL_FRAGMENT_SHADER = `#version 300 es
@@ -330,6 +346,7 @@ uniform float u_opacity;
 uniform float u_horizon_dist_m;
 uniform float u_material_mix;
 uniform float u_window_mix;
+uniform float u_lights_mix;
 uniform vec3 u_haze_color;
 uniform vec3 u_sun_dir;
 uniform vec3 u_key_color;
@@ -384,6 +401,7 @@ uniform vec3 u_camera_m;
 uniform float u_horizon_dist_m;
 uniform float u_material_mix;
 uniform float u_window_mix;
+uniform float u_lights_mix;
 uniform vec3 u_haze_color;
 uniform vec3 u_sun_dir;
 uniform vec3 u_key_color;
@@ -591,6 +609,7 @@ const SHARED_UNIFORMS = [
 	"u_opacity",
 	"u_material_mix",
 	"u_window_mix",
+	"u_lights_mix",
 	"u_shadow_alpha",
 	"u_camera_m",
 	"u_horizon_dist_m",

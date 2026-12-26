@@ -10,6 +10,7 @@ import { createJumpCurtain } from "#map/camera/jump-curtain"
 import { useCompareState } from "#map/geocoder/useCompareState"
 import { useGeocode } from "#map/geocoder/useGeocode"
 import { usePlaceAutocomplete } from "#map/geocoder/usePlaceAutocomplete"
+import { EscapeProvider } from "#map/keyboard/escape"
 import { useMapPlaceRender } from "#map/overlays/useMapPlaceRender"
 import type { GeocoderPanels, GeocoderRuntime, MapBias, PlaceTarget, Suggestion } from "#map/types"
 
@@ -18,6 +19,7 @@ import type { Preset } from "../../common/PresetChips.tsx"
 import { applyCameraTarget } from "../camera/ResultCamera.tsx"
 import { GraticuleLayer } from "../canvas/GraticuleLayer.tsx"
 import { MapCanvas } from "../canvas/MapCanvas.tsx"
+import { MapAnnouncerProvider } from "../chrome/MapAnnouncer.tsx"
 import { OverlayLayers } from "../overlays/OverlayLayers.tsx"
 import { ResolvedPlaceLayers } from "../overlays/ResolvedPlaceLayers.tsx"
 import { GeocoderControls } from "./GeocoderControls.tsx"
@@ -231,55 +233,59 @@ function GeocoderInner({
 	)
 
 	return (
-		<div className={cx("mw-geocoder-demo", cleanChrome && "mw-geocoder-demo--clean-chrome")}>
-			<div className="mw-geocoder-demo__map">
-				{runtime.mapStyle ? (
-					<MapCanvas
-						mapStyle={runtime.mapStyle}
-						mapRef={mapRef}
-						initialViewState={{
-							longitude: runtime.initialCenter[0],
-							latitude: runtime.initialCenter[1],
-							zoom: runtime.initialZoom ?? 3,
-						}}
-						style={{ width: "100%", height: "100%" }}
-						starfield
-						// The attribution is compact.
-						// The MapLibre logo is hidden.
-						mapProps={{
-							attributionControl: { compact: true },
-							maplibreLogo: false,
-							onLoad: onMapLoad,
-							maxTileCacheSize: selectTileCacheSize(),
-						}}
-					>
-						<GraticuleLayer beforeID={baseLayerID} />
-						<OverlayLayers overlays={runtime.overlays} beforeID={labelLayerID} />
-						{/* A pinned place came from a click on the map, so the camera stays where the visitor put it. */}
-						<ResolvedPlaceLayers spec={spec} applyCamera={applyResultCamera && !geocode.pinned} />
-						{panels.mapControls}
-					</MapCanvas>
-				) : null}
-			</div>
+		<EscapeProvider>
+			<MapAnnouncerProvider>
+				<div className={cx("mw-geocoder-demo", cleanChrome && "mw-geocoder-demo--clean-chrome")}>
+					<div className="mw-geocoder-demo__map">
+						{runtime.mapStyle ? (
+							<MapCanvas
+								mapStyle={runtime.mapStyle}
+								mapRef={mapRef}
+								initialViewState={{
+									longitude: runtime.initialCenter[0],
+									latitude: runtime.initialCenter[1],
+									zoom: runtime.initialZoom ?? 3,
+								}}
+								style={{ width: "100%", height: "100%" }}
+								starfield
+								// The attribution is compact.
+								// The MapLibre logo is hidden.
+								mapProps={{
+									attributionControl: { compact: true },
+									maplibreLogo: false,
+									onLoad: onMapLoad,
+									maxTileCacheSize: selectTileCacheSize(),
+								}}
+							>
+								<GraticuleLayer beforeID={baseLayerID} />
+								<OverlayLayers overlays={runtime.overlays} beforeID={labelLayerID} />
+								{/* A pinned place came from a click on the map, so the camera stays where the visitor put it. */}
+								<ResolvedPlaceLayers spec={spec} applyCamera={applyResultCamera && !geocode.pinned} />
+								{panels.mapControls}
+							</MapCanvas>
+						) : null}
+					</div>
 
-			<GeocoderControls
-				runtime={runtime}
-				geocode={geocode}
-				autocomplete={autocomplete}
-				compare={compare}
-				panels={panels}
-				presets={presets}
-				placeholder={placeholder}
-				query={query}
-				target={target}
-				map={map}
-				onSubmitQuery={onSubmitQuery}
-				onSelectVersion={onSelectVersion}
-				onCleanChromeChange={setCleanChrome}
-				developer={developer}
-			/>
-			{panels.debugDrawer ? panels.debugDrawer({ result: geocode.result }) : null}
-		</div>
+					<GeocoderControls
+						runtime={runtime}
+						geocode={geocode}
+						autocomplete={autocomplete}
+						compare={compare}
+						panels={panels}
+						presets={presets}
+						placeholder={placeholder}
+						query={query}
+						target={target}
+						map={map}
+						onSubmitQuery={onSubmitQuery}
+						onSelectVersion={onSelectVersion}
+						onCleanChromeChange={setCleanChrome}
+						developer={developer}
+					/>
+					{panels.debugDrawer ? panels.debugDrawer({ result: geocode.result }) : null}
+				</div>
+			</MapAnnouncerProvider>
+		</EscapeProvider>
 	)
 }
 

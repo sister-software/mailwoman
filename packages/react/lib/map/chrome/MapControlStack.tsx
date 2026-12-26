@@ -5,9 +5,17 @@
  *   Provide accessible map-control buttons arranged in grouped capsules.
  */
 
-import type { ReactNode } from "react"
+import type { ReactNode, Ref } from "react"
 
 import { cx } from "#common/cx"
+
+/**
+ * Disclosure attributes for a rail button that opens a side sheet rather than toggling a mode.
+ */
+export interface MapControlDisclosure {
+	readonly expanded: boolean
+	readonly controlsID: string
+}
 
 export interface MapControlButtonProps {
 	/**
@@ -26,8 +34,13 @@ export interface MapControlButtonProps {
 	 * Reads as active, for a control that toggles a layer or a mode.
 	 */
 	active?: boolean
+	/**
+	 * Disclosure state for a sheet button (`aria-expanded` and `aria-controls` without `aria-pressed`).
+	 */
+	disclosure?: MapControlDisclosure
 	disabled?: boolean
 	className?: string
+	ref?: Ref<HTMLButtonElement>
 }
 
 export function MapControlButton({
@@ -36,15 +49,22 @@ export function MapControlButton({
 	title = label,
 	onPress,
 	active,
+	disclosure,
 	disabled,
 	className,
+	ref,
 }: MapControlButtonProps): ReactNode {
+	const isActive = disclosure ? disclosure.expanded : Boolean(active)
+
 	return (
 		<button
+			ref={ref}
 			type="button"
-			className={cx("mw-map-control", active && "mw-map-control--active", className)}
+			className={cx("mw-map-control", isActive && "mw-map-control--active", className)}
 			aria-label={label}
-			aria-pressed={active}
+			aria-pressed={disclosure ? undefined : active}
+			aria-expanded={disclosure ? disclosure.expanded : undefined}
+			aria-controls={disclosure ? disclosure.controlsID : undefined}
 			title={title}
 			disabled={disabled}
 			onClick={onPress}
@@ -80,6 +100,7 @@ export interface MapControlStackProps {
 	 * @defaultValue `"right"`
 	 */
 	side?: "left" | "right"
+	id?: string
 	className?: string
 	/**
 	 * Accessible name for the column, e.g. "Map controls".
@@ -87,9 +108,10 @@ export interface MapControlStackProps {
 	label?: string
 }
 
-export function MapControlStack({ children, side = "right", className, label }: MapControlStackProps): ReactNode {
+export function MapControlStack({ children, side = "right", id, className, label }: MapControlStackProps): ReactNode {
 	return (
 		<div
+			id={id}
 			className={cx("mw-map-control-stack", `mw-map-control-stack--${side}`, className)}
 			role="group"
 			aria-label={label}

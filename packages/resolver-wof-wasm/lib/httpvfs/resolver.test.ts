@@ -385,4 +385,44 @@ describe("browser/Worker WOFCandidateTableLookup key folds, del1, and skeleton p
 
 		expect(filteredHits.map((row) => row.id)).toEqual([421_188_309])
 	})
+
+	test("stamps matchedAlias on non-primary alias rows and omits it on primary rows", async () => {
+		const db = trackDatabase(DatabaseClient.temp<CandidateDatabase>())
+
+		db.exec(`
+			CREATE TABLE country_codes (id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE);
+			CREATE TABLE placetype_codes (id INTEGER PRIMARY KEY, placetype TEXT NOT NULL UNIQUE);
+			CREATE TABLE candidate (
+				name_key TEXT NOT NULL,
+				country_id INTEGER NOT NULL,
+				region_id INTEGER NOT NULL,
+				placetype_id INTEGER NOT NULL,
+				neg_rank REAL NOT NULL,
+				spr_id INTEGER NOT NULL,
+				name TEXT NOT NULL,
+				latitude REAL NOT NULL,
+				longitude REAL NOT NULL,
+				min_lat REAL, min_lon REAL, max_lat REAL, max_lon REAL,
+				population INTEGER,
+				is_primary INTEGER NOT NULL DEFAULT 1,
+				name_role TEXT
+			);
+			INSERT INTO country_codes VALUES (1, 'DE');
+			INSERT INTO placetype_codes VALUES (1, 'locality');
+			INSERT INTO candidate VALUES
+				('munchen', 1, 0, 1, -6.17, 101748799, 'München', 48.1351, 11.582, NULL, NULL, NULL, NULL, 1488202, 1, NULL),
+				('munich', 1, 0, 1, -6.17, 101748799, 'München', 48.1351, 11.582, NULL, NULL, NULL, NULL, 1488202, 0, 'variant');
+		`)
+
+		const lk = new WOFCandidateTableLookup(stubRangeDatabase(db))
+
+		const [primaryHit] = await lk.findPlace({ text: "München", placetype: "locality", country: "DE" })
+		const [aliasHit] = await lk.findPlace({ text: "Munich", placetype: "locality", country: "DE" })
+
+		expect(primaryHit?.matchedAlias).toBeUndefined()
+		expect(primaryHit?.population).toBe(1_488_202)
+		expect(aliasHit?.matchedAlias).toBe(true)
+		expect(aliasHit?.nameRole).toBe("variant")
+		expect(aliasHit?.population).toBe(1_488_202)
+	})
 })

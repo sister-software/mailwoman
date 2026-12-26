@@ -10,7 +10,12 @@ import { describe, expect, it } from "vitest"
 
 import { extractGeocodeResult } from "#geocode/result"
 import { buildStandardizedProjection, buildTreeFromComponents } from "#geocode/result/standardized"
-import { fieldsSemanticallyDiffer, isEvidencedStreetRecovery } from "#geocode/result/standardized/matching"
+import {
+	fieldsSemanticallyDiffer,
+	isEvidencedAdminLocalityRepair,
+	isEvidencedLocalityTypo,
+	isEvidencedStreetRecovery,
+} from "#geocode/result/standardized/matching"
 
 function makeResolvedTree(params: {
 	raw: string
@@ -2783,5 +2788,121 @@ describe("buildStandardizedProjection", () => {
 				street_match: "directional-relaxed",
 			})
 		).toBe(false)
+	})
+
+	it("treats Han Traditional/Simplified orthographic variants as ACCEPT equivalence with zero display mutation", () => {
+		expect(fieldsSemanticallyDiffer("locality", "廣州市", "广州市", "CN", null)).toBe(false)
+		expect(fieldsSemanticallyDiffer("locality", "臺北市", "台北市", "TW", null)).toBe(false)
+		expect(fieldsSemanticallyDiffer("locality", "新竹縣", "新竹县", "TW", null)).toBe(false)
+		expect(fieldsSemanticallyDiffer("street", "高鐵七路", "高铁七路", "TW", null)).toBe(false)
+		expect(fieldsSemanticallyDiffer("region", "廣東省", "广东省", "CN", null)).toBe(false)
+		// Japanese stays routed through Japanese shinjitai folding.
+		expect(fieldsSemanticallyDiffer("locality", "東京都澁谷區", "東京都渋谷区", "JP", null)).toBe(false)
+
+		const simplifiedRecord: AddressPointRecord = {
+			streetRaw: "高铁七路",
+			number: "10",
+			unit: null,
+			postcode: "302",
+			locality: "台北市",
+			region: "台湾",
+			names: [{ level: "locality", form: "postal", value: "台北市" }],
+			adminCode: null,
+			authority: "tw.gov",
+			source: "tw-register",
+			license: "CC-BY-4.0",
+			sourceRecordID: "TW-10",
+			sourceTextDisagreement: false,
+		}
+
+		const raw = "臺北市高鐵七路10號"
+
+		const tree = makeResolvedTree({
+			raw,
+			houseNumber: "10",
+			street: "高鐵七路",
+			locality: "臺北市",
+			region: "臺灣",
+			postcode: "302",
+			country: "TW",
+			apMeta: {
+				lat: 25.033,
+				lon: 121.565,
+				source: "tw-register",
+				release: "2026-12-26",
+				matched_number: "10",
+				number_match: "written",
+				matched_street: "高鐵七路",
+				street_match: "written",
+				record: simplifiedRecord,
+			},
+			resolvedLocalityName: "台北市",
+		})
+
+		const std = extractGeocodeResult(raw, tree, { includeStandardized: true }).standardized!
+
+		expect(std.action).toBe("ACCEPT")
+		expect(std.corrections).toEqual([])
+		// Visitor Traditional Chinese display text is preserved verbatim.
+		expect(std.components.street).toBe("高鐵七路")
+		expect(std.components.locality).toBe("臺北市")
+	})
+
+	it("refuses automatic edit-1 FIX on 1-4 character Han and Japanese place and street names", () => {
+		const raw = "東京"
+
+		const fuzzyTree: AddressTree = {
+			raw,
+			roots: [
+				{
+					tag: "locality",
+					value: "東京",
+					start: 0,
+					end: 2,
+					confidence: 0.9,
+					lat: 35.6762,
+					lon: 139.6503,
+					placeID: "wof:102030601",
+					sourceID: "locality:102030601",
+					children: [],
+					metadata: {
+						resolver_name: "東北",
+						resolver_country: "JP",
+						resolver_fuzzy_match: true,
+					},
+				},
+			],
+		}
+
+		const jpResult: GeocodeResult = {
+			...extractGeocodeResult(raw, fuzzyTree),
+			countryCode: "JP",
+			region: "東京都",
+			postcode: "100-0001",
+		}
+
+		expect(isEvidencedAdminLocalityRepair("東京", "東北", jpResult)).toBe(false)
+		expect(isEvidencedAdminLocalityRepair("大阪", "大垣", jpResult)).toBe(false)
+		expect(isEvidencedLocalityTypo("東京", "東北", "address_point", fuzzyTree, jpResult)).toBe(false)
+		expect(isEvidencedLocalityTypo("大阪", "大垣", "address_point", fuzzyTree, jpResult)).toBe(false)
+
+		const twResult: GeocodeResult = { ...jpResult, countryCode: "TW", region: "臺灣", postcode: "950" }
+
+		expect(isEvidencedAdminLocalityRepair("台東", "台西", twResult)).toBe(false)
+		expect(isEvidencedLocalityTypo("台東", "台西", "address_point", fuzzyTree, twResult)).toBe(false)
+
+		const cnResult: GeocodeResult = { ...jpResult, countryCode: "CN", region: "北京市", postcode: "100000" }
+
+		expect(isEvidencedAdminLocalityRepair("北京", "北海", cnResult)).toBe(false)
+		expect(isEvidencedLocalityTypo("北京", "北海", "address_point", fuzzyTree, cnResult)).toBe(false)
+
+		// 4-char Han street fuzzy edit-1 is refused, while 5+ char Han streets remain eligible.
+		expect(isEvidencedStreetRecovery("高鐵七路", "高鐵八路", "TW", { street_match: "fuzzy-edit1" })).toBe(false)
+
+		expect(
+			isEvidencedStreetRecovery("新竹縣竹北市高鐵七路", "新竹縣竹北市高鐵八路", "TW", {
+				street_match: "fuzzy-edit1",
+			})
+		).toBe(true)
 	})
 })

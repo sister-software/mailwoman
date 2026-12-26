@@ -356,12 +356,28 @@ export interface GeocodeRequestOptions extends OutcomeOptions {
 	sharedRetrievalCache?: SharedRetrievalCache | null
 
 	/**
-	 * Optional per-script allowlist restricting learned routing and ranker promotion to verified scripts.
+	 * Optional per-script allowlist restricting automatic `FIX` promotion to verified scripts.
 	 *
 	 * Defaults to `["Latin"]` when omitted and the loaded ranker artifact sets no `allowedScripts`.
 	 * Pass `null` to leave script selection to the artifact.
 	 */
 	allowedScripts?: readonly RankerAddressScript[] | null
+
+	/**
+	 * Controls non-mutating `CONFIRM` and `ABSTAIN` retrieval independently from
+	 * automatic `FIX` authorization.
+	 */
+	allowConfirmSuggestions?: boolean
+
+	/**
+	 * Optional script allowlist restricting non-mutating `CONFIRM` retrieval.
+	 */
+	confirmRetrievalScripts?: readonly RankerAddressScript[] | null
+
+	/**
+	 * Optional hint stating whether a permissive address register is installed for the resolved country.
+	 */
+	hasInstalledAddressRegister?: boolean | null
 
 	/**
 	 * Marks this request as private or BYOD so it never enters shared caches, logs, or training/mining sinks.
@@ -640,6 +656,9 @@ function buildRequestLearnedDeps(
 	| "retrievalTopK"
 	| "sharedRetrievalCache"
 	| "allowedScripts"
+	| "allowConfirmSuggestions"
+	| "confirmRetrievalScripts"
+	| "hasInstalledAddressRegister"
 	| "isPrivateOrBYODQuery"
 	| "onLearnedRoutingDiagnostic"
 	| "learnedRoutingTelemetry"
@@ -661,6 +680,13 @@ function buildRequestLearnedDeps(
 		...(retrievalCache != null ? { sharedRetrievalCache: retrievalCache } : {}),
 		...(request.allowedScripts === null || Array.isArray(request.allowedScripts)
 			? { allowedScripts: request.allowedScripts }
+			: {}),
+		...(request.allowConfirmSuggestions != null ? { allowConfirmSuggestions: request.allowConfirmSuggestions } : {}),
+		...(request.confirmRetrievalScripts === null || Array.isArray(request.confirmRetrievalScripts)
+			? { confirmRetrievalScripts: request.confirmRetrievalScripts }
+			: {}),
+		...(request.hasInstalledAddressRegister != null
+			? { hasInstalledAddressRegister: request.hasInstalledAddressRegister }
 			: {}),
 		...(request.isPrivateOrBYODQuery === true ? { isPrivateOrBYODQuery: true } : {}),
 		...(request.onLearnedRoutingDiagnostic ? { onLearnedRoutingDiagnostic: request.onLearnedRoutingDiagnostic } : {}),

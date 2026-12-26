@@ -471,7 +471,9 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 		return contained.length ? contained : rows
 	}
 
-	async findPlace(query: Parameters<MailwomanLookupLike["findPlace"]>[0]) {
+	async findPlace(
+		query: Parameters<MailwomanLookupLike["findPlace"]>[0]
+	): Promise<Awaited<ReturnType<MailwomanLookupLike["findPlace"]>>> {
 		let text = (query.text ?? "").trim()
 
 		if (!text) return []
@@ -818,6 +820,7 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 
 				exactMatch: !row.demoted && !row.fuzzy,
 				...(row.fuzzy ? { fuzzyMatch: true as const } : {}),
+				...(row.is_primary === 0 ? { matchedAlias: true as const } : {}),
 
 				...(typeof row.population === "number" && row.population > 0
 					? { population: row.population, referential: referentialFromPopulation(row.population) }

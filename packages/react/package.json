@@ -137,6 +137,11 @@
 			"node": "./lib/map/chrome/MapSearchBar.tsx",
 			"default": "./out/map/chrome/MapSearchBar.js"
 		},
+		"./map/chrome/MapAnnouncer": {
+			"types": "./out/map/chrome/MapAnnouncer.d.ts",
+			"node": "./lib/map/chrome/MapAnnouncer.tsx",
+			"default": "./out/map/chrome/MapAnnouncer.js"
+		},
 		"./map/chrome/MapChipRow": {
 			"types": "./out/map/chrome/MapChipRow.d.ts",
 			"node": "./lib/map/chrome/MapChipRow.tsx",
@@ -166,6 +171,11 @@
 			"types": "./out/map/chrome/MapFooter.d.ts",
 			"node": "./lib/map/chrome/MapFooter.tsx",
 			"default": "./out/map/chrome/MapFooter.js"
+		},
+		"./map/keyboard/ShortcutsSheet": {
+			"types": "./out/map/keyboard/ShortcutsSheet.d.ts",
+			"node": "./lib/map/keyboard/ShortcutsSheet.tsx",
+			"default": "./out/map/keyboard/ShortcutsSheet.js"
 		},
 		"./map/geocoder/Geocoder": {
 			"types": "./out/map/geocoder/Geocoder.d.ts",

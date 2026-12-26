@@ -223,4 +223,54 @@ describe("runClassifyStage query-shape deduplication", () => {
 		expect(receivedShapeInClassifier).toBe(precomputed)
 		expect(result.knownFormats).toBe(precomputed.knownFormats)
 	})
+
+	test("forwards onViterbiDecodeState to classifier.parse only when requested", async () => {
+		const { runClassifyStage } = await import("#classify")
+
+		const sampleState = {
+			viterbiInput: {
+				emissions: [[0, 1]],
+				transitions: [
+					[0, 0],
+					[0, 0],
+				],
+				startTransitions: [0, 0],
+				endTransitions: [0, 0],
+			},
+			labels: ["O", "B-locality"],
+			unconstrainedScore: 1,
+			tokens: ["Redmund"],
+		}
+
+		const observedCallbacks: Array<unknown> = []
+
+		const classifier = {
+			parse: vi.fn(async (text: string, opts?: { onViterbiDecodeState?: (state: typeof sampleState) => void }) => {
+				observedCallbacks.push(opts?.onViterbiDecodeState)
+				opts?.onViterbiDecodeState?.(sampleState)
+
+				return { raw: text, roots: [] }
+			}),
+		}
+
+		// Default call omits onViterbiDecodeState so non-ranker parses pay zero decode-state overhead.
+		await runClassifyStage("Redmund", { classifier })
+		expect(observedCallbacks[0]).toBeUndefined()
+
+		// Opt-in call forwards onViterbiDecodeState and captures the exact state.
+		let captured: unknown = null
+
+		await runClassifyStage(
+			"Redmund",
+			{ classifier },
+			{
+				onViterbiDecodeState: (state) => {
+					captured = state
+				},
+			}
+		)
+
+		expect(typeof observedCallbacks[1]).toBe("function")
+		expect(captured).toBe(sampleState)
+	})
 })

@@ -3,13 +3,16 @@
 
 import type { ParseResult, ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
 import { coordinatePairText } from "@mailwoman/spatial/point/text"
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
+import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import type { MapInstance } from "react-map-gl/maplibre"
 
 import { useBottomDrawer } from "#map/geocoder/useBottomDrawer"
 import type { UseCompareState } from "#map/geocoder/useCompareState"
 import type { UseGeocode } from "#map/geocoder/useGeocode"
 import type { UsePlaceAutocomplete } from "#map/geocoder/usePlaceAutocomplete"
+import { EscapePriority, useEscapeLayer } from "#map/keyboard/escape"
+import { type ShortcutBinding, useKeymap } from "#map/keyboard/keymap"
+import { useReturnFocus } from "#map/keyboard/useReturnFocus"
 import { type MapPick, useMapPick } from "#map/pick/useMapPick"
 import type {
 	AmbientContext,
@@ -23,6 +26,7 @@ import type {
 import { LoadingIndicator } from "../../common/LoadingIndicator.tsx"
 import type { Preset } from "../../common/PresetChips.tsx"
 import { LoadLedgerList } from "../chrome/LoadLedgerList.tsx"
+import { useAnnounce } from "../chrome/MapAnnouncer.tsx"
 import { MapProgressBar } from "../chrome/MapProgressBar.tsx"
 import { MapSearchBar, SearchGlyph } from "../chrome/MapSearchBar.tsx"
 import { MapContextMenu, MapContextMenuAction, useMapContextMenu } from "../pick/MapContextMenu.tsx"
@@ -78,6 +82,14 @@ export interface GeocoderControlsProps {
 }
 
 const NO_EXTRA_PANELS: readonly MapPanelEntry[] = []
+
+const BUILTIN_SHEET_LABELS: Record<BuiltinSheet, string> = {
+	about: "About",
+	examples: "Examples",
+	layers: "Layers",
+	developer: "Developer",
+	shortcuts: "Keyboard Shortcuts",
+}
 
 /**
  * Mean component confidence below which a resolved parse triggers "Did you mean:" suggestions.
@@ -197,6 +209,11 @@ export function GeocoderControls({
 	const loading = runtime.loading
 	const errorMessage = geocode.parseError ?? runtime.errorMessage ?? null
 
+	const sideSheetID = useId()
+	const searchInputRef = useRef<HTMLInputElement>(null)
+	const returnFocus = useReturnFocus()
+	const announce = useAnnounce()
+
 	// Only one side sheet is open at a time, because two would stack on the same edge.
 	const [activeSheet, setActiveSheet] = useState<ActiveSheet>(developer ? { kind: "builtin", name: "developer" } : null)
 
@@ -212,27 +229,76 @@ export function GeocoderControls({
 	const showSheet = Boolean(busy || result || errorMessage) && !resultDismissed
 	const drawer = useBottomDrawer({ map, showSheet, onDismissResult: dismissResult })
 
-	const toggleBuiltinSheet = useCallback((name: BuiltinSheet) => {
-		setScreenshotActive(false)
-		setCleanChrome(false)
+	const closeSheet = useCallback(
+		(options?: { readonly restoreFocus?: boolean }) => {
+			setActiveSheet(null)
 
-		setActiveSheet((current) =>
-			current?.kind === "builtin" && current.name === name ? null : { kind: "builtin", name }
-		)
-	}, [])
+			if (options?.restoreFocus) {
+				returnFocus.restoreTrigger()
+			} else {
+				returnFocus.clearTrigger()
+			}
+		},
+		[returnFocus]
+	)
 
-	const toggleExtraSheet = useCallback((id: string) => {
-		setScreenshotActive(false)
-		setCleanChrome(false)
-		setActiveSheet((current) => (current?.kind === "extra" && current.id === id ? null : { kind: "extra", id }))
-	}, [])
+	const closeSheetWithFocus = useCallback(() => {
+		closeSheet({ restoreFocus: true })
+		announce("Closed panel")
+	}, [closeSheet, announce])
 
-	const closeSheet = useCallback(() => setActiveSheet(null), [])
+	const toggleBuiltinSheet = useCallback(
+		(name: BuiltinSheet) => {
+			setScreenshotActive(false)
+			setCleanChrome(false)
+
+			setActiveSheet((current) => {
+				if (current?.kind === "builtin" && current.name === name) {
+					returnFocus.clearTrigger()
+					announce(`Closed ${BUILTIN_SHEET_LABELS[name]}`)
+
+					return null
+				}
+
+				returnFocus.rememberTrigger(`builtin:${name}`)
+				announce(`Opened ${BUILTIN_SHEET_LABELS[name]}`)
+
+				return { kind: "builtin", name }
+			})
+		},
+		[returnFocus, announce]
+	)
+
+	const toggleExtraSheet = useCallback(
+		(id: string) => {
+			const entry = extraPanels.find((panel) => panel.id === id)
+			const title = entry?.title ?? entry?.label ?? id
+
+			setScreenshotActive(false)
+			setCleanChrome(false)
+
+			setActiveSheet((current) => {
+				if (current?.kind === "extra" && current.id === id) {
+					returnFocus.clearTrigger()
+					announce(`Closed ${title}`)
+
+					return null
+				}
+
+				returnFocus.rememberTrigger(`extra:${id}`)
+				announce(`Opened ${title}`)
+
+				return { kind: "extra", id }
+			})
+		},
+		[extraPanels, returnFocus, announce]
+	)
 
 	const closeScreenshot = useCallback(() => {
 		setScreenshotActive(false)
 		setCleanChrome(false)
-	}, [])
+		announce("Closed screenshot mode")
+	}, [announce])
 
 	useEffect(() => {
 		onCleanChromeChange?.(screenshotActive && cleanChrome)
@@ -300,17 +366,19 @@ export function GeocoderControls({
 		setScreenshotActive((current) => {
 			if (current) {
 				setCleanChrome(false)
+				announce("Closed screenshot mode")
 
 				return false
 			}
 
-			setActiveSheet(null)
+			closeSheet({ restoreFocus: false })
 			setPick(null)
 			geocode.pin(null)
+			announce("Opened screenshot mode")
 
 			return true
 		})
-	}, [geocode])
+	}, [geocode, closeSheet, announce])
 
 	const onMapPick = useCallback(
 		(picked: MapPick) => {
@@ -339,27 +407,115 @@ export function GeocoderControls({
 		[geocode, pick, closeCard]
 	)
 
-	// Escape dismisses the result, place card, and screenshot mode only while no side sheet is open.
-	useEffect(() => {
-		if (activeSheet) return
+	const handleResultOrCardEscape = useCallback(() => {
+		if (screenshotActive) {
+			closeScreenshot()
 
-		const onKeyDown = (event: KeyboardEvent) => {
-			if (event.key === "Escape") {
-				if (screenshotActive) {
-					closeScreenshot()
-
-					return
-				}
-
-				setResultDismissed(true)
-				closeCard()
-			}
+			return
 		}
 
-		document.addEventListener("keydown", onKeyDown)
+		setResultDismissed(true)
+		closeCard()
+	}, [screenshotActive, closeScreenshot, closeCard])
 
-		return () => document.removeEventListener("keydown", onKeyDown)
-	}, [activeSheet, screenshotActive, closeScreenshot, closeCard])
+	useEscapeLayer(
+		EscapePriority.ResultOrCard,
+		Boolean(!activeSheet && (screenshotActive || pick || showSheet)),
+		handleResultOrCardEscape
+	)
+
+	const hasLayers = Boolean(panels.layers)
+	const hasScreenshot = Boolean(panels.screenshot)
+
+	const focusSearch = useCallback(() => {
+		const input = searchInputRef.current
+
+		if (!input) return
+
+		input.focus()
+		input.select()
+	}, [])
+
+	const resetNorth = useCallback(() => {
+		map?.easeTo({ bearing: 0, pitch: 0 })
+		announce("Camera reset to north")
+	}, [map, announce])
+
+	const shortcutBindings = useMemo<readonly ShortcutBinding[]>(
+		() => [
+			{
+				id: "focus-search",
+				key: "/",
+				displayKey: "/",
+				description: "Focus address search",
+				group: "Search & Help",
+				preventDefault: true,
+				handler: focusSearch,
+			},
+			{
+				id: "toggle-shortcuts",
+				key: "?",
+				displayKey: "?",
+				description: "Show keyboard shortcuts",
+				group: "Search & Help",
+				handler: () => toggleBuiltinSheet("shortcuts"),
+			},
+			{
+				id: "reset-north",
+				key: "n",
+				displayKey: "N",
+				description: "Reset north and tilt",
+				group: "Navigation",
+				handler: resetNorth,
+			},
+			...(hasLayers
+				? [
+						{
+							id: "toggle-layers",
+							key: "l",
+							displayKey: "L",
+							description: "Map layers",
+							group: "Panels" as const,
+							handler: () => toggleBuiltinSheet("layers"),
+						},
+					]
+				: []),
+			...(hasScreenshot
+				? [
+						{
+							id: "toggle-screenshot",
+							key: "s",
+							displayKey: "S",
+							description: "Screenshot mode",
+							group: "Panels" as const,
+							handler: toggleScreenshot,
+						},
+					]
+				: []),
+			...extraPanels
+				.filter((entry): entry is MapPanelEntry & { readonly shortcut: string } => Boolean(entry.shortcut))
+				.map((entry) => ({
+					id: `panel:${entry.id}`,
+					key: entry.shortcut,
+					displayKey: entry.shortcut.toUpperCase(),
+					description: entry.shortcutDescription ?? entry.title ?? entry.label,
+					group: "Panels" as const,
+					handler: () => toggleExtraSheet(entry.id),
+				})),
+		],
+		[
+			focusSearch,
+			resetNorth,
+			hasLayers,
+			hasScreenshot,
+			extraPanels,
+			toggleBuiltinSheet,
+			toggleExtraSheet,
+			toggleScreenshot,
+		]
+	)
+
+	useKeymap(shortcutBindings)
 
 	useMapPick(screenshotActive ? null : map, onMapPick)
 
@@ -404,7 +560,7 @@ export function GeocoderControls({
 
 	const selectExample = useCallback(
 		(value: string) => {
-			closeSheet()
+			closeSheet({ restoreFocus: false })
 			geocode.setText(value)
 			geocode.reset()
 			runQuery(value)
@@ -439,6 +595,10 @@ export function GeocoderControls({
 
 	return (
 		<>
+			<a className="mw-skip-link" href="#mw-map-controls">
+				Skip to map controls
+			</a>
+
 			<MapProgressBar active={bundleLoading} fraction={fraction} label="Loading the geocoder" />
 
 			<section
@@ -478,6 +638,7 @@ export function GeocoderControls({
 						>
 							<MapSearchBar label="Search addresses" leading={<SearchGlyph />} busy={busy}>
 								<input
+									ref={searchInputRef}
 									id="mw-pipeline-input"
 									type="search"
 									aria-label="Address"
@@ -581,24 +742,28 @@ export function GeocoderControls({
 			<GeocoderControlRail
 				map={map}
 				activeSheet={activeSheet}
+				sideSheetID={sideSheetID}
 				drawerRaised={drawer.drawerRaised}
 				hasExamples={chips.length > 0}
-				hasLayers={Boolean(panels.layers)}
-				hasScreenshot={Boolean(panels.screenshot)}
+				hasLayers={hasLayers}
+				hasScreenshot={hasScreenshot}
 				screenshotActive={screenshotActive}
 				extraPanels={extraPanels}
 				locationControl={panels.locationControl}
+				buttonRef={returnFocus.buttonRef}
 				onToggleBuiltin={toggleBuiltinSheet}
 				onToggleExtra={toggleExtraSheet}
 				onToggleScreenshot={toggleScreenshot}
 			/>
 
 			<GeocoderSideSheet
+				sideSheetID={sideSheetID}
 				activeSheet={activeSheet}
 				map={map}
 				runtime={runtime}
 				panels={panels}
 				extraPanels={extraPanels}
+				shortcutBindings={shortcutBindings}
 				chips={chips}
 				currentQueryText={geocode.text}
 				busy={busy}
@@ -606,7 +771,7 @@ export function GeocoderControls({
 				compare={compare}
 				onSelectVersion={onSelectVersion}
 				onSelectExample={selectExample}
-				onClose={closeSheet}
+				onClose={closeSheetWithFocus}
 			/>
 
 			{screenshotActive && panels.screenshot ? (

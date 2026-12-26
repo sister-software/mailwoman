@@ -15,6 +15,7 @@ import {
 	type ResolvedPlace,
 	type ResolveOpts,
 	type ResolverBackend,
+	type ScoreUnmeasuredReason,
 	sprIDFromPlaceID,
 } from "@mailwoman/core/resolver"
 import { areaPostcodeLeadsLocality, isUnitGradePostcodeHit } from "@mailwoman/postcode/systems"
@@ -84,10 +85,42 @@ export interface MailwomanLookupLike {
 			lon: number
 			score: number
 			/**
+			 * Why `score` and `prominence` are unmeasured for this place, when unmeasured.
+			 */
+			scoreUnmeasured?: ScoreUnmeasuredReason | null
+			/**
+			 * Backend prominence score.
+			 */
+			prominence?: number | null
+			/**
+			 * Raw population when recorded.
+			 */
+			population?: number | null
+			/**
+			 * Population-anchored referential likelihood in `[0, 1]`.
+			 */
+			referential?: number | null
+			/**
+			 * Blended global toponym prior in `[0, 1]`.
+			 */
+			importance?: number | null
+			/**
 			 * Whether the candidate's name, abbreviation, or an alias exactly matched
 			 * the query rather than partially.
 			 */
 			exactMatch?: boolean | null
+			/**
+			 * True when the candidate was recovered via typo-tolerant fuzzy fallback.
+			 */
+			fuzzyMatch?: true | null
+			/**
+			 * True when the input matched an alias rather than the place's primary name.
+			 */
+			matchedAlias?: true | null
+			/**
+			 * Matched alias's `name_role` from the candidate table, when present.
+			 */
+			nameRole?: string | null
 			bbox?: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
 		}>
 	>
@@ -228,6 +261,7 @@ export class CandidateResolverBackend implements ResolverBackend {
 				...(query.script ? { script: query.script } : {}),
 				...(typeof query.parentQualifierID === "number" ? { parentQualifierID: query.parentQualifierID } : {}),
 				...(query.regionQualifier ? { regionQualifier: query.regionQualifier } : {}),
+				...(query.excludeOSMSources ? { excludeOSMSources: true } : {}),
 			})
 
 		let hits = await lookup(query.placetype)
@@ -251,6 +285,15 @@ export class CandidateResolverBackend implements ResolverBackend {
 				score: h.score,
 				country: h.country ?? null,
 				exactMatch: h.exactMatch ?? null,
+				prominence: h.prominence ?? null,
+				population: h.population ?? null,
+				referential: h.referential ?? null,
+				importance: h.importance ?? null,
+				...(h.scoreUnmeasured != null ? { scoreUnmeasured: h.scoreUnmeasured } : {}),
+				...(h.fuzzyMatch === true ? { fuzzyMatch: true as const } : {}),
+				...(h.matchedAlias === true ? { matchedAlias: true as const } : {}),
+				...(typeof h.nameRole === "string" ? { nameRole: h.nameRole } : {}),
+				...(h.bbox != null ? { bbox: h.bbox } : {}),
 			}
 		})
 	}

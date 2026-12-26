@@ -8,6 +8,8 @@
  * exporter (#4158) so every exported asset aligns at millimeter precision in 1-unit = 1-meter space.
  */
 
+import { metersPerDegreeAt } from "@mailwoman/spatial/distance"
+
 const DEG_TO_RAD = Math.PI / 180
 const RAD_TO_DEG = 180 / Math.PI
 
@@ -161,4 +163,35 @@ export function tileUnitToENU(
 	const [lonDeg, latDeg] = tileUnitToLngLat(z, x, y, tileX, tileY, extent)
 
 	return lngLatToENU(lonDeg, latDeg, elevationMeters, frame)
+}
+
+/**
+ * Computes covering Web Mercator tile coordinates sorted radially before `maxTiles` truncation.
+ */
+export function coveringTilesForRadius(
+	lonDeg: number,
+	latDeg: number,
+	radiusMeters: number,
+	z: number,
+	maxTiles: number
+): Array<{ readonly z: number; readonly x: number; readonly y: number }> {
+	const { metersPerDegLat, metersPerDegLon } = metersPerDegreeAt(latDeg)
+	const dLat = radiusMeters / metersPerDegLat
+	const dLon = radiusMeters / metersPerDegLon
+	const nw = lngLatToTileXY(lonDeg - dLon, latDeg + dLat, z)
+	const se = lngLatToTileXY(lonDeg + dLon, latDeg - dLat, z)
+	const candidates: Array<{ readonly z: number; readonly x: number; readonly y: number; readonly distSq: number }> = []
+
+	for (let y = nw.y; y <= se.y; y++) {
+		for (let x = nw.x; x <= se.x; x++) {
+			const [cLon, cLat] = tileUnitToLngLat(z, x, y, 0.5, 0.5, 1)
+			const dx = (cLon - lonDeg) * metersPerDegLon
+			const dy = (cLat - latDeg) * metersPerDegLat
+			candidates.push({ z, x, y, distSq: dx * dx + dy * dy })
+		}
+	}
+
+	candidates.sort((a, b) => a.distSq - b.distSq || a.y - b.y || a.x - b.x)
+
+	return candidates.slice(0, Math.max(0, maxTiles)).map(({ z: tz, x, y }) => ({ z: tz, x, y }))
 }

@@ -5,9 +5,12 @@
  * Internal scalar, folding, feature, and script helpers for the calibrated GBDT candidate ranker.
  */
 
+import { countriesOfScript, hasCountry } from "@mailwoman/codex/country/sets"
 import {
+	decomposeHangulJamo,
 	expandSaintAbbreviation,
 	foldArabicPersian,
+	foldHanVariants,
 	foldJapaneseVariants,
 	foldLatinNonNFKD,
 } from "@mailwoman/codex/names/script-folds"
@@ -30,6 +33,8 @@ const FEATURE_SCHEMA_V2 = 2
 const FEATURE_SCHEMA_V3 = 3
 
 const COARSE_ADMIN_PLACETYPES: ReadonlySet<string> = new Set(["country", "macroregion", "region", "dependency"])
+const JAPANESE_SCRIPT_COUNTRIES = countriesOfScript("Hira")
+const JAPANESE_KANA_RE = /[\p{Script=Hiragana}\p{Script=Katakana}]/u
 
 /**
  * Unicode script detection regex table shared by `detectRankerScript`.
@@ -79,12 +84,30 @@ function roundEmbedDelta(delta: number): number {
 
 /**
  * Folds a candidate or query span for deterministic similarity comparison across scripts.
+ *
+ * Routes Japanese inputs (countries in `countriesOfScript("Hira")`, Japanese/kana script labels,
+ * or text containing kana) through {@link foldJapaneseVariants}, other Han inputs through
+ * {@link foldHanVariants}, and Korean Hangul through {@link decomposeHangulJamo}.
  */
-export function foldForRankerComparison(text: string): string {
+export function foldForRankerComparison(
+	text: string,
+	options?: { readonly country?: string | null; readonly script?: string | null }
+): string {
 	const expanded = expandSaintAbbreviation(text.normalize("NFKC"))
-	const folded = foldJapaneseVariants(foldArabicPersian(foldLatinNonNFKD(expanded)))
+	const country = options?.country?.trim().toUpperCase() || null
+	const script = options?.script?.trim() ?? ""
 
-	return folded
+	const useJapaneseFold =
+		hasCountry(JAPANESE_SCRIPT_COUNTRIES, country) ||
+		script === "Japanese" ||
+		script === "Hiragana" ||
+		script === "Katakana" ||
+		JAPANESE_KANA_RE.test(expanded)
+
+	const baseFolded = foldArabicPersian(foldLatinNonNFKD(expanded))
+	const scriptFolded = useJapaneseFold ? foldJapaneseVariants(baseFolded) : foldHanVariants(baseFolded)
+
+	return decomposeHangulJamo(scriptFolded)
 		.normalize("NFKD")
 		.replaceAll(/[\u0300-\u036F]/gu, "")
 		.toLowerCase()
@@ -248,9 +271,9 @@ function createCandidateRowContext(params: {
 	readonly detectScript: (text: string) => string
 }): CandidateRowContext {
 	const { query, candidates, stats, featureSchemaVersion, detectScript } = params
-	const foldedQuery = foldForRankerComparison(query.text)
 	const queryScript = query.script?.trim() || detectScript(query.text)
 	const queryCountry = query.countryScope?.trim().toUpperCase() || null
+	const foldedQuery = foldForRankerComparison(query.text, { country: queryCountry, script: queryScript })
 	const queryPostcode = rankerPostcodeKey(query.postcode)
 	const layout = keyboardLayoutForLocale(query.locale ?? queryCountry ?? undefined)
 
@@ -295,7 +318,10 @@ function buildCandidateFeatureRow(cand: RankerCandidateInput, index: number, ctx
 	const scriptMatch =
 		ctx.queryScript === "Numeric" || candScript === "Numeric" ? 0 : ctx.queryScript === candScript ? 1 : -1
 
-	const foldedCand = foldForRankerComparison(cand.name)
+	const foldedCand = foldForRankerComparison(cand.name, {
+		country: candCountry ?? ctx.queryCountry,
+		script: candScript,
+	})
 
 	const weightedEditSim =
 		ctx.foldedQuery.length && foldedCand.length

@@ -5,9 +5,11 @@ import { LOOK_PRESETS, LookPresetName, LookTemporalMode, SceneLookStore } from "
 import { describe, expect, test } from "vitest"
 
 import {
+	applyCameraElevation,
 	applySolarToMapLibre,
 	attachAtmosphereSync,
 	attachTemporalSync,
+	readCameraElevation,
 	type SceneControlMap,
 	type SceneControlMapEvent,
 } from "#sync"
@@ -192,5 +194,38 @@ describe("attachTemporalSync and attachAtmosphereSync", () => {
 		atmoSync.dispose()
 		expect(fake.listenerCount("move")).toBe(0)
 		expect(fake.listenerCount("style.load")).toBe(0)
+	})
+})
+
+describe("applyCameraElevation and readCameraElevation", () => {
+	test("enforces MapLibre v6 call order when lifting and resetting camera elevation", () => {
+		const calls: string[] = []
+		let clamped = true
+		let elevation = 0
+
+		const map: SceneControlMap = {
+			...createFakeMap().map,
+			getCenterClampedToGround: () => clamped,
+			setCenterClampedToGround: (next) => {
+				clamped = next
+				calls.push(`clamp:${next}`)
+			},
+			getCenterElevation: () => elevation,
+			setCenterElevation: (next) => {
+				elevation = next
+				calls.push(`elev:${next}`)
+			},
+		}
+
+		expect(readCameraElevation(map)).toBe(0)
+
+		applyCameraElevation(map, 180)
+		expect(calls).toEqual(["clamp:false", "elev:180"])
+		expect(readCameraElevation(map)).toBe(180)
+
+		calls.length = 0
+		applyCameraElevation(map, 0)
+		expect(calls).toEqual(["clamp:true", "elev:0"])
+		expect(readCameraElevation(map)).toBe(0)
 	})
 })

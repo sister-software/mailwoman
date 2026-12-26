@@ -14,15 +14,10 @@
  * 5. Private and BYOD data never enters shared caches, logs, or training sinks.
  */
 
-import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
+import type { AddressTree } from "@mailwoman/core/decoder"
 import { type GeocodeResult, StandardizationAction } from "@mailwoman/core/geocode"
 import { isODbLPlaceID, isODbLSyntheticPlaceID, type WorkBudgetTracker } from "@mailwoman/core/resolver"
 import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
-import {
-	CORRUPTION_CLASS_NAMES,
-	isCorruptionErrorClass,
-	isCorruptionValidAttributeClass,
-} from "@mailwoman/neural/mwn1/corruption"
 import type {
 	RaBitQExpectedBinding,
 	RaBitQHeaderMismatchDetail,
@@ -30,7 +25,6 @@ import type {
 	RaBitQSearchHit,
 } from "@mailwoman/neural/rabitq"
 import {
-	detectRankerScript,
 	LearnedRankerAction,
 	rankCandidatesWithGBDT,
 	type LearnedCandidateRankerArtifact,
@@ -38,8 +32,17 @@ import {
 	type RankerAddressScript,
 	type RankerCandidateInput,
 } from "@mailwoman/resolver/ranking/learned-ranker"
+import {
+	classifyGeographicSpanScript,
+	classifyMixedScriptProfile,
+	evaluateCorrectionFixAuthorization,
+	type CorrectionFixAuthorizationReason,
+	type MixedScriptProfileResult,
+} from "@mailwoman/resolver/ranking/learned-ranker/script"
 
 import {
+	checkExactDeterministicMatch,
+	createSkippedRoutingOutcome,
 	extractCanonicalDirectional,
 	hasLearnedRoutingCalls,
 	mergeLearnedRoutingTelemetry,
@@ -48,6 +51,7 @@ import {
 	OPPOSITE_DIRECTIONALS,
 	resolveEffectiveAllowedScripts,
 	retrieveSpanCandidates,
+	scoreCorruptionRoutingLogits,
 	sourceMapForRankerCandidates,
 } from "#geocode/correction/learned-routing/helpers"
 import { recordExplicitRankerVeto, tryAtomicallyAdoptAdminWinner } from "#geocode/correction/learned-routing/promotion"
@@ -124,6 +128,18 @@ export interface LearnedSpanRetriever {
 	 */
 	embedSpan(text: string): Promise<Float32Array>
 	/**
+	 * Optional remote or pre-indexed search entrypoint, such as `GAZETTEER.searchSpanIndex`
+	 * over Worker service-binding RPC.
+	 *
+	 * When present, retrieval queries `searchScope` directly instead of loading
+	 * raw `RBQ1` bytes into the caller isolate.
+	 */
+	searchScope?(
+		scopeKey: string,
+		queryVector: Float32Array,
+		topK: number
+	): Promise<readonly LearnedSpanRetrievalCandidate[]>
+	/**
 	 * Loads the scoped `RBQ1` blob and record resolver for `scopeKey`, or `null` when absent.
 	 */
 	loadScopeBlob(scopeKey: string): Promise<{
@@ -156,6 +172,7 @@ export interface LearnedRoutingDiagnostic {
 	readonly code:
 		| "exact_path_skipped"
 		| "script_not_allowed"
+		| "fix_restricted_to_confirm"
 		| "rabitq_header_mismatch"
 		| "rabitq_format_error"
 		| "hard_component_invariant_blocked"
@@ -206,6 +223,9 @@ export interface LearnedCorrectionRoutingOptions {
 	readonly corruptionThreshold?: number
 	readonly topK?: number
 	readonly allowedScripts?: readonly RankerAddressScript[] | null
+	readonly allowConfirmSuggestions?: boolean
+	readonly confirmRetrievalScripts?: readonly RankerAddressScript[] | null
+	readonly hasInstalledAddressRegister?: boolean | null
 	readonly excludeOSMSources?: boolean
 	readonly isPrivateOrBYODQuery?: boolean
 	readonly onDiagnostic?: (diagnostic: LearnedRoutingDiagnostic) => void
@@ -221,7 +241,11 @@ export interface LearnedCorrectionRoutingOptions {
 export interface LearnedCorrectionRoutingOutcome {
 	readonly invoked: boolean
 	readonly scriptBlocked: boolean
+	readonly fixAuthorized: boolean
+	readonly fixAuthorizationReason: CorrectionFixAuthorizationReason | null
+	readonly confirmRetrievalAllowed: boolean
 	readonly detectedScript: RankerAddressScript | null
+	readonly mixedScriptProfile: MixedScriptProfileResult | null
 	readonly corruptionVerdict: CorruptionRoutingVerdict | null
 	readonly retrievedCandidates: readonly LearnedSpanRetrievalCandidate[]
 	readonly rankerCandidates: readonly RankerCandidateInput[]
@@ -259,8 +283,6 @@ export interface HardComponentViolation {
 		| "opposite_directional_override"
 		| null
 }
-
-const DEFAULT_CORRUPTION_THRESHOLD = 0.5
 
 /**
  * Scripts promoted to default-on learned correction after `v3.1/confirm.jsonl`.
@@ -325,95 +347,7 @@ export function evaluateCorruptionRouting(
 	corruptionLogits: readonly (readonly number[])[] | null | undefined,
 	options: { classes?: readonly string[]; threshold?: number } = {}
 ): CorruptionRoutingVerdict {
-	if (!corruptionLogits || !corruptionLogits.length) {
-		return {
-			available: false,
-			invokeFallbackRetrieval: false,
-			flaggedErrorClasses: [],
-			validAttributes: [],
-			maxErrorProbability: 0,
-			authorizesMutation: false,
-		}
-	}
-
-	const classes = options.classes ?? CORRUPTION_CLASS_NAMES
-	const threshold = options.threshold ?? DEFAULT_CORRUPTION_THRESHOLD
-	const flaggedErrors = new Set<string>()
-	const validAttributes = new Set<string>()
-	let maxErrorProbability = 0
-	let evaluatedRows = 0
-
-	for (const row of corruptionLogits) {
-		if (!row.length) continue
-
-		evaluatedRows += 1
-
-		let maxLogit = Number.NEGATIVE_INFINITY
-
-		for (const v of row) {
-			if (v > maxLogit) {
-				maxLogit = v
-			}
-		}
-
-		let sumExp = 0
-		const probs = new Float64Array(row.length)
-
-		for (let i = 0; i < row.length; i++) {
-			const e = Math.exp(Math.max(-40, Math.min(40, row[i]! - maxLogit)))
-
-			probs[i] = e
-			sumExp += e
-		}
-
-		let bestIdx = 0
-		let bestProb = -1
-
-		for (let i = 0; i < row.length; i++) {
-			const p = sumExp > 0 ? probs[i]! / sumExp : 0
-
-			if (p > bestProb) {
-				bestProb = p
-				bestIdx = i
-			}
-
-			const label = classes[i]
-
-			if (label != null && isCorruptionErrorClass(label) && p > maxErrorProbability) {
-				maxErrorProbability = p
-			}
-		}
-
-		const predictedLabel = classes[bestIdx]
-
-		if (predictedLabel != null) {
-			if (isCorruptionErrorClass(predictedLabel) && bestProb >= threshold) {
-				flaggedErrors.add(predictedLabel)
-			} else if (isCorruptionValidAttributeClass(predictedLabel)) {
-				validAttributes.add(predictedLabel)
-			}
-		}
-	}
-
-	if (evaluatedRows === 0) {
-		return {
-			available: false,
-			invokeFallbackRetrieval: false,
-			flaggedErrorClasses: [],
-			validAttributes: [],
-			maxErrorProbability: 0,
-			authorizesMutation: false,
-		}
-	}
-
-	return {
-		available: true,
-		invokeFallbackRetrieval: flaggedErrors.size > 0,
-		flaggedErrorClasses: [...flaggedErrors].toSorted(),
-		validAttributes: [...validAttributes].toSorted(),
-		maxErrorProbability,
-		authorizesMutation: false,
-	}
+	return scoreCorruptionRoutingLogits(corruptionLogits, options)
 }
 
 /**
@@ -429,58 +363,7 @@ export function isExactDeterministicMatch(
 	tree: AddressTree,
 	_corruptionVerdict?: CorruptionRoutingVerdict | null
 ): boolean {
-	if (result.lat == null || result.lon == null) return false
-
-	if (result.unfollowed_components?.length) return false
-
-	if (result.resolution_tier === "address_point") {
-		if (result.disputed === true || result.rooftop?.disputed === true) return false
-
-		const matched = result.matched_key
-
-		if (matched?.streetMatch != null && matched.streetMatch !== "written") return false
-
-		if (matched?.numberMatch != null && matched.numberMatch !== "written") return false
-
-		for (const node of walkNodes(tree.roots)) {
-			const apMeta = node.metadata?.["address_point"] as Record<string, unknown> | undefined
-
-			if (!apMeta) continue
-
-			if (apMeta["disputed"] === true) return false
-
-			const apRecord = apMeta["record"] as Record<string, unknown> | undefined
-
-			if (apRecord?.["disputed"] === true) return false
-
-			if (apMeta["street_match"] != null && apMeta["street_match"] !== "written") return false
-
-			if (apMeta["number_match"] != null && apMeta["number_match"] !== "written") return false
-
-			if (apMeta["postcode_match"] != null && apMeta["postcode_match"] !== "exact") return false
-
-			if (apMeta["neighbor_suburb"] === true) return false
-		}
-
-		return true
-	}
-
-	// Stated street premise that fell back to a coarse tier didn't achieve an exact premise match.
-	const hasStatedStreetPremise = Boolean(
-		(result.house_number || result.components.house_number) && (result.street || result.components.street)
-	)
-
-	if (hasStatedStreetPremise) return false
-
-	if (result.candidates.length > 1) return false
-
-	for (const node of walkNodes(tree.roots)) {
-		if (node.metadata?.["resolver_fuzzy_match"] === true) return false
-
-		if (node.metadata?.["resolver_exact_match"] === false) return false
-	}
-
-	return true
+	return checkExactDeterministicMatch(result, tree)
 }
 
 /**
@@ -565,48 +448,47 @@ export async function runLearnedCorrectionRouting(
 		options.onDiagnostic?.(diagnostic)
 	}
 
-	const skippedOutcome = (
-		scriptBlocked: boolean,
-		detectedScript: RankerAddressScript | null,
+	const skippedOutcome = (params: {
+		scriptBlocked: boolean
+		fixAuthorized: boolean
+		fixAuthorizationReason: CorrectionFixAuthorizationReason | null
+		confirmRetrievalAllowed: boolean
+		detectedScript: RankerAddressScript | null
+		mixedScriptProfile: MixedScriptProfileResult | null
 		corruptionVerdict: CorruptionRoutingVerdict | null
-	): LearnedCorrectionRoutingOutcome => ({
-		invoked: false,
-		scriptBlocked,
-		detectedScript,
-		corruptionVerdict,
-		retrievedCandidates: [],
-		rankerCandidates: [],
-		rankerResult: null,
-		adoptedCandidate: null,
-		diagnostics,
-		telemetry,
-	})
+	}): LearnedCorrectionRoutingOutcome => createSkippedRoutingOutcome({ ...params, diagnostics, telemetry })
 
 	const hasActiveRanker = options.learnedRanker === true && options.learnedRankerArtifact != null
 	const hasActiveRetrieval = options.neuralSpanRetrieval === true && options.spanEmbedRetriever != null
 	const hasActiveCorruption = options.corruptionHeadRouting === true && Boolean(options.corruptionLogits?.length)
 
 	if (!hasActiveRanker && !hasActiveRetrieval && !hasActiveCorruption) {
-		return skippedOutcome(false, null, null)
-	}
-
-	const detectedScript = detectRankerScript(result.input || buildQuerySpanForRetrieval(result))
-
-	const allowedScripts = resolveEffectiveAllowedScripts(
-		options.allowedScripts,
-		options.learnedRankerArtifact?.allowedScripts
-	)
-
-	if (allowedScripts != null && !allowedScripts.has(detectedScript)) {
-		emit({
-			code: "script_not_allowed",
-			message: `Detected script "${detectedScript}" is outside allowedScripts; staying strictly deterministic.`,
+		return skippedOutcome({
+			scriptBlocked: false,
+			fixAuthorized: false,
+			fixAuthorizationReason: null,
+			confirmRetrievalAllowed: false,
+			detectedScript: null,
+			mixedScriptProfile: null,
+			corruptionVerdict: null,
 		})
-
-		return skippedOutcome(true, detectedScript, null)
 	}
 
-	// Invariant 1: deterministic exact matches skip all learned work before consulting the corruption head.
+	const fallbackText = result.input || buildQuerySpanForRetrieval(result)
+
+	const scriptClassification = classifyGeographicSpanScript({
+		components: result.components,
+		street: result.street,
+		locality: result.locality,
+		dependent_locality: result.dependent_locality,
+		region: result.region,
+		countryCode: result.countryCode,
+		fallbackText,
+	})
+
+	const detectedScript = scriptClassification.script
+
+	// Invariant 1: deterministic exact matches skip all learned work before script or corruption routing.
 	if (isExactDeterministicMatch(result, tree)) {
 		// Report exact-path short-circuit only when the request has made zero learned calls.
 		telemetry.exactPathShortCircuited = !hasLearnedRoutingCalls(telemetry)
@@ -616,7 +498,61 @@ export async function runLearnedCorrectionRouting(
 			message: "Deterministic exact match succeeded; skipped GBDT ranker, span-embed, and RBQ1 retrieval.",
 		})
 
-		return skippedOutcome(false, detectedScript, null)
+		return skippedOutcome({
+			scriptBlocked: false,
+			fixAuthorized: false,
+			fixAuthorizationReason: null,
+			confirmRetrievalAllowed: false,
+			detectedScript,
+			mixedScriptProfile: null,
+			corruptionVerdict: null,
+		})
+	}
+
+	const mixedScriptProfile = classifyMixedScriptProfile(fallbackText)
+
+	const allowedScripts = resolveEffectiveAllowedScripts(
+		options.allowedScripts,
+		options.learnedRankerArtifact?.allowedScripts
+	)
+
+	const fixPolicy = evaluateCorrectionFixAuthorization({
+		tier: result.resolution_tier,
+		countryCode: result.countryCode,
+		inputScript: detectedScript,
+		allowedScripts,
+		hasInstalledAddressRegister: options.hasInstalledAddressRegister,
+	})
+
+	const confirmAllowedScripts =
+		options.confirmRetrievalScripts != null ? new Set<RankerAddressScript>(options.confirmRetrievalScripts) : null
+
+	const confirmRetrievalAllowed =
+		options.allowConfirmSuggestions !== false &&
+		(confirmAllowedScripts == null || confirmAllowedScripts.has(detectedScript))
+
+	if (!fixPolicy.allowFix && !confirmRetrievalAllowed) {
+		emit({
+			code: "script_not_allowed",
+			message: `Detected geographic script "${detectedScript}" is outside allowedScripts and confirm retrieval is disabled; staying deterministic.`,
+		})
+
+		return skippedOutcome({
+			scriptBlocked: true,
+			fixAuthorized: false,
+			fixAuthorizationReason: fixPolicy.reason,
+			confirmRetrievalAllowed: false,
+			detectedScript,
+			mixedScriptProfile,
+			corruptionVerdict: null,
+		})
+	}
+
+	if (!fixPolicy.allowFix) {
+		emit({
+			code: "fix_restricted_to_confirm",
+			message: `Automatic FIX is disabled for (${result.resolution_tier ?? "unknown"}, ${result.countryCode ?? "unknown"}, ${detectedScript}) [${fixPolicy.reason}]; running non-mutating CONFIRM retrieval only.`,
+		})
 	}
 
 	const evaluatedCorruption =
@@ -645,7 +581,15 @@ export async function runLearnedCorrectionRouting(
 			message: "Work budget exhausted before learned routing pass; staying strictly deterministic.",
 		})
 
-		return skippedOutcome(false, detectedScript, corruptionVerdict)
+		return skippedOutcome({
+			scriptBlocked: false,
+			fixAuthorized: fixPolicy.allowFix,
+			fixAuthorizationReason: fixPolicy.reason,
+			confirmRetrievalAllowed,
+			detectedScript,
+			mixedScriptProfile,
+			corruptionVerdict,
+		})
 	}
 
 	const privateOrBYOD = isPrivateOrBYODContext(result, options)
@@ -705,9 +649,9 @@ export async function runLearnedCorrectionRouting(
 	let rankerCandidates: RankerCandidateInput[] = []
 
 	if (options.learnedRanker === true && options.learnedRankerArtifact != null) {
+		// Preserve schema v4 `detectRankerScript` feature extraction parity with `correction-ranker-v6.json`.
 		const built = buildRankerInputFromResult(result, admissibleRetrieved, {
 			tree,
-			detectedScript,
 			cachedViterbiDecodeState: options.cachedViterbiDecodeState,
 			...(options.excludeOSMSources === true ? { excludeOSMSources: true } : {}),
 			telemetry,
@@ -717,7 +661,12 @@ export async function runLearnedCorrectionRouting(
 
 		if (built.shouldConsultRanker) {
 			telemetry.gbdtRankerCalls += 1
-			rankerResult = rankCandidatesWithGBDT(options.learnedRankerArtifact, built.query, rankerCandidates)
+
+			const effectiveArtifact: LearnedCandidateRankerArtifact = fixPolicy.allowFix
+				? options.learnedRankerArtifact
+				: { ...options.learnedRankerArtifact, allowFix: false }
+
+			rankerResult = rankCandidatesWithGBDT(effectiveArtifact, built.query, rankerCandidates)
 
 			emit({
 				code: "ranker_applied",
@@ -744,7 +693,7 @@ export async function runLearnedCorrectionRouting(
 						code: "hard_component_invariant_blocked",
 						message: `Blocked GBDT winner "${winnerInput.id}" due to hard component invariant: ${winnerCheck.reason}.`,
 					})
-				} else if (rankerResult.action === LearnedRankerAction.Fix) {
+				} else if (fixPolicy.allowFix && rankerResult.action === LearnedRankerAction.Fix) {
 					const topCandidate = result.candidates[0]
 
 					const topCandidateID = topCandidate
@@ -766,7 +715,11 @@ export async function runLearnedCorrectionRouting(
 	return {
 		invoked: true,
 		scriptBlocked: false,
+		fixAuthorized: fixPolicy.allowFix,
+		fixAuthorizationReason: fixPolicy.reason,
+		confirmRetrievalAllowed,
 		detectedScript,
+		mixedScriptProfile,
 		corruptionVerdict,
 		retrievedCandidates: admissibleRetrieved,
 		rankerCandidates,
@@ -808,12 +761,30 @@ export interface LearnedDeps {
 	 */
 	corruptionLogits?: readonly (readonly number[])[] | null
 	/**
-	 * Optional script allowlist restricting learned routing and ranker promotion.
+	 * Optional script allowlist restricting automatic `FIX` promotion.
 	 *
 	 * Defaults to {@link DEFAULT_PROMOTED_CORRECTION_SCRIPTS} when no allowlist is set.
 	 * Pass `null` to leave script selection to the loaded ranker artifact.
 	 */
 	allowedScripts?: readonly RankerAddressScript[] | null
+	/**
+	 * Controls non-mutating `CONFIRM` and `ABSTAIN` retrieval independently from
+	 * automatic `FIX` authorization.
+	 *
+	 * Defaults to `true` when learned switches are enabled.
+	 */
+	allowConfirmSuggestions?: boolean
+	/**
+	 * Optional script allowlist restricting non-mutating `CONFIRM` retrieval.
+	 *
+	 * Defaults to `null`, allowing non-mutating suggestions across all scripts
+	 * when `allowConfirmSuggestions` isn't `false`.
+	 */
+	confirmRetrievalScripts?: readonly RankerAddressScript[] | null
+	/**
+	 * Optional hint stating whether a permissive address register is installed for the resolved country.
+	 */
+	hasInstalledAddressRegister?: boolean | null
 	/**
 	 * Excludes ODbL-origin candidates from learned retrieval and ranker inputs.
 	 */
@@ -840,6 +811,7 @@ interface AppliedLearnedRouting {
 	readonly rankerDecision: StandardizedRankerDecision | null
 	readonly exactPathShortCircuited: boolean
 	readonly scriptBlocked: boolean
+	readonly fixAuthorized: boolean | null
 	readonly detectedScript: RankerAddressScript | null
 }
 
@@ -864,7 +836,13 @@ async function runAppliedOptInLearnedCorrection(
 	deps: LearnedDeps
 ): Promise<AppliedLearnedRouting> {
 	if (!switches.learnedRanker && !switches.neuralSpanRetrieval && !switches.corruptionHeadRouting) {
-		return { rankerDecision: null, exactPathShortCircuited: false, scriptBlocked: false, detectedScript: null }
+		return {
+			rankerDecision: null,
+			exactPathShortCircuited: false,
+			scriptBlocked: false,
+			fixAuthorized: null,
+			detectedScript: null,
+		}
 	}
 
 	const effectiveAllowedScripts =
@@ -889,6 +867,13 @@ async function runAppliedOptInLearnedCorrection(
 		...(effectiveAllowedScripts === null || Array.isArray(effectiveAllowedScripts)
 			? { allowedScripts: effectiveAllowedScripts }
 			: {}),
+		...(deps.allowConfirmSuggestions != null ? { allowConfirmSuggestions: deps.allowConfirmSuggestions } : {}),
+		...(deps.confirmRetrievalScripts === null || Array.isArray(deps.confirmRetrievalScripts)
+			? { confirmRetrievalScripts: deps.confirmRetrievalScripts }
+			: {}),
+		...(deps.hasInstalledAddressRegister != null
+			? { hasInstalledAddressRegister: deps.hasInstalledAddressRegister }
+			: {}),
 		...(deps.excludeOSMSources === true ? { excludeOSMSources: true } : {}),
 		...(deps.isPrivateOrBYODQuery === true ? { isPrivateOrBYODQuery: true } : {}),
 		...(deps.onLearnedRoutingDiagnostic ? { onDiagnostic: deps.onLearnedRoutingDiagnostic } : {}),
@@ -896,11 +881,14 @@ async function runAppliedOptInLearnedCorrection(
 		...(deps.budget ? { budget: deps.budget } : {}),
 	})
 
+	const fixAuthorized = routing.invoked || routing.scriptBlocked ? routing.fixAuthorized : null
+
 	if (routing.rankerResult == null) {
 		return {
 			rankerDecision: null,
 			exactPathShortCircuited: routing.telemetry.exactPathShortCircuited,
 			scriptBlocked: routing.scriptBlocked,
+			fixAuthorized,
 			detectedScript: routing.detectedScript,
 		}
 	}
@@ -914,6 +902,7 @@ async function runAppliedOptInLearnedCorrection(
 		},
 		exactPathShortCircuited: false,
 		scriptBlocked: false,
+		fixAuthorized,
 		detectedScript: routing.detectedScript,
 	}
 }
@@ -960,10 +949,13 @@ export async function finalizeLearned(
 
 	let rankerDecision = applied.rankerDecision
 
+	const fixDisallowedByPolicy = !applied.exactPathShortCircuited && applied.fixAuthorized === false
+
 	const attachProjection = (extra?: { rankerDecision?: StandardizedRankerDecision; budgetTruncated?: boolean }) =>
 		attachStandardizedProjection(result, resolved, {
 			...deps,
 			allowOSMStandardization: switches.allowOSMStandardization,
+			...(fixDisallowedByPolicy ? { fixDisallowedByPolicy: true } : {}),
 			...extra,
 		})
 
@@ -987,7 +979,6 @@ export async function finalizeLearned(
 	if (shouldRunVeto) {
 		const preview = buildRankerInputFromResult(result, [], {
 			tree: resolved,
-			detectedScript: applied.detectedScript,
 			...(deps.excludeOSMSources === true ? { excludeOSMSources: true } : {}),
 		})
 
@@ -1004,7 +995,6 @@ export async function finalizeLearned(
 					deps.cachedViterbiDecodeState != null
 						? buildRankerInputFromResult(result, [], {
 								tree: resolved,
-								detectedScript: applied.detectedScript,
 								cachedViterbiDecodeState: deps.cachedViterbiDecodeState,
 								...(deps.excludeOSMSources === true ? { excludeOSMSources: true } : {}),
 								...(activeTelemetry ? { telemetry: activeTelemetry } : {}),
@@ -1016,11 +1006,11 @@ export async function finalizeLearned(
 					activeTelemetry.exactPathShortCircuited = false
 				}
 
-				const vetoRankerResult = rankCandidatesWithGBDT(
-					deps.learnedRankerArtifact!,
-					vetoInput.query,
-					vetoInput.candidates
-				)
+				const vetoArtifact: LearnedCandidateRankerArtifact = fixDisallowedByPolicy
+					? { ...deps.learnedRankerArtifact!, allowFix: false }
+					: deps.learnedRankerArtifact!
+
+				const vetoRankerResult = rankCandidatesWithGBDT(vetoArtifact, vetoInput.query, vetoInput.candidates)
 
 				rankerDecision = {
 					result: vetoRankerResult,

@@ -5,6 +5,7 @@
  * SymSpell 1-delete and multilingual skeleton key-matching helpers for {@link WOFCandidateTableLookup}.
  */
 
+import { allowsScriptEdit1Recovery, isShortHanJapaneseToken } from "@mailwoman/codex/names/script-folds"
 import { allRows } from "@mailwoman/core/utils"
 import { jaroWinkler, levenshteinSimilarity, oneEditDistance } from "@mailwoman/match/comparators"
 import { weightedEditSimilarity } from "@mailwoman/match/weighted-edit"
@@ -56,6 +57,8 @@ export function matchDel1NameKeys(
 	nameKey: NameKey,
 	hasCountryEvidence: boolean
 ): string[] {
+	if (isShortHanJapaneseToken(nameKey)) return []
+
 	const queryDelKeys = del1Keys(nameKey, CANDIDATE_DEL1_MAX_LENGTH + 1)
 
 	if (!queryDelKeys.length) return []
@@ -77,6 +80,8 @@ export function matchDel1NameKeys(
 		const nk = queryKeyFold(String(hit.name_key) as NameKey)
 
 		if (nk === nameKey || matched.has(nk)) continue
+
+		if (!allowsScriptEdit1Recovery(nameKey, nk)) continue
 
 		if (oneEditDistance(nameKey, nk) > 1) continue
 

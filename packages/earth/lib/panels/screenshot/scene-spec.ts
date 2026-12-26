@@ -23,6 +23,9 @@ export interface EarthSceneRequestSpec {
 	readonly bearing: number
 	readonly verticalFOVDeg: number
 	readonly aspectRatio: number
+	readonly elevationM?: number
+	readonly viewportHeightPx?: number
+	readonly cropHeightPx?: number
 	readonly preset: AspectPreset
 	readonly look: LookConfig
 }

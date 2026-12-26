@@ -6,6 +6,8 @@
  * canonical street keys, candidate gazetteer key folds, and skeleton builders.
  */
 
+import { HAN_VARIANT_MAP } from "#names/han-variants"
+
 /**
  * Latin characters that Unicode NFKD decomposition doesn't reduce to ASCII base letters,
  * mapped to their folded ASCII spellings while preserving letter case.
@@ -373,6 +375,74 @@ export function foldJapaneseVariants(input: string): string {
 	return out.replaceAll(/[ヶヵ]/gu, "が").replaceAll(INTER_HAN_KE_RE, "が")
 }
 
+const HAN_SCRIPT_RE = /\p{Script=Han}/u
+
+/**
+ * Folds Traditional and Taiwan-variant Han characters to Simplified Chinese.
+ *
+ * Uses one-way mappings from {@link HAN_VARIANT_MAP} for comparison keys only.
+ * Keeps Japanese folding in {@link foldJapaneseVariants} (`龍` becomes `龙`).
+ *
+ * Callers must never mutate user display text with this function.
+ *
+ * @public
+ */
+export function foldHanVariants(input: string): string {
+	if (!HAN_SCRIPT_RE.test(input)) return input
+
+	let out = ""
+
+	for (const ch of input) {
+		out += HAN_VARIANT_MAP.get(ch) ?? ch
+	}
+
+	return out
+}
+
+const HAN_OR_KANA_SCRIPT_RE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u
+
+/**
+ * Minimum non-whitespace code-point length for raw 1-edit recovery on Han or Japanese names.
+ *
+ * On 1–4 character Han and Japanese names, one edit swaps distinct cities (`東京`/`東北`).
+ *
+ * @public
+ */
+export const MIN_HAN_JAPANESE_EDIT1_LENGTH = 5
+
+function nonWhitespaceCodePointLength(input: string): number {
+	return Array.from(input.replaceAll(/\s+/gu, "")).length
+}
+
+/**
+ * Reports whether `input` is a 1–4 character Han or Japanese token ineligible for raw 1-edit fuzzy recovery.
+ *
+ * @public
+ */
+export function isShortHanJapaneseToken(input: string): boolean {
+	if (!HAN_OR_KANA_SCRIPT_RE.test(input)) return false
+
+	return nonWhitespaceCodePointLength(input) < MIN_HAN_JAPANESE_EDIT1_LENGTH
+}
+
+/**
+ * Reports whether raw 1-edit recovery between `left` and `right` passes script length checks.
+ *
+ * Refuses 1–4 character Han or Japanese pairs where one edit swaps distinct toponyms.
+ * Leaves 5+ character Han/Japanese tokens and all other scripts eligible for caller checks.
+ *
+ * @public
+ */
+export function allowsScriptEdit1Recovery(left: string, right: string): boolean {
+	if (!HAN_OR_KANA_SCRIPT_RE.test(left) && !HAN_OR_KANA_SCRIPT_RE.test(right)) {
+		return true
+	}
+
+	return (
+		Math.min(nonWhitespaceCodePointLength(left), nonWhitespaceCodePointLength(right)) >= MIN_HAN_JAPANESE_EDIT1_LENGTH
+	)
+}
+
 const HANGUL_SYLLABLE_RUN_RE = /[\uAC00-\uD7A3]+/gu
 
 /**
@@ -385,6 +455,103 @@ const HANGUL_SYLLABLE_RUN_RE = /[\uAC00-\uD7A3]+/gu
  */
 export function decomposeHangulJamo(input: string): string {
 	return input.replaceAll(HANGUL_SYLLABLE_RUN_RE, (run) => run.normalize("NFD"))
+}
+
+function codePointDamerauLevenshtein(a: readonly string[], b: readonly string[], maxDistance?: number): number {
+	const la = a.length
+	const lb = b.length
+
+	if (maxDistance != null) {
+		if (maxDistance <= 0) {
+			return la === lb && a.every((ch, idx) => ch === b[idx]) ? 0 : 1
+		}
+
+		if (Math.abs(la - lb) > maxDistance) return maxDistance + 1
+	}
+
+	if (la === 0) return maxDistance != null ? Math.min(lb, maxDistance + 1) : lb
+
+	if (lb === 0) return maxDistance != null ? Math.min(la, maxDistance + 1) : la
+
+	let prev2 = new Int32Array(lb + 1)
+	let prev = new Int32Array(lb + 1)
+	let curr = new Int32Array(lb + 1)
+
+	for (let j = 0; j <= lb; j++) {
+		prev[j] = j
+	}
+
+	for (let i = 1; i <= la; i++) {
+		curr[0] = i
+		let rowMin = i
+
+		for (let j = 1; j <= lb; j++) {
+			const cost = a[i - 1] === b[j - 1] ? 0 : 1
+			let value = Math.min(prev[j]! + 1, curr[j - 1]! + 1, prev[j - 1]! + cost)
+
+			if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+				const transpose = prev2[j - 2]! + 1
+
+				if (transpose < value) {
+					value = transpose
+				}
+			}
+
+			curr[j] = value
+
+			if (value < rowMin) {
+				rowMin = value
+			}
+		}
+
+		if (maxDistance != null && rowMin > maxDistance) {
+			return maxDistance + 1
+		}
+
+		const rotated = prev2
+		prev2 = prev
+		prev = curr
+		curr = rotated
+	}
+
+	const result = prev[lb]!
+
+	return maxDistance != null && result > maxDistance ? maxDistance + 1 : result
+}
+
+/**
+ * Computes script-aware restricted Damerau-Levenshtein edit distance over Unicode code points.
+ *
+ * Decomposes Korean Hangul syllables via {@link decomposeHangulJamo} so single-Jamo typos
+ * (`곰` vs `공`, `강남` vs `강담`) measure 1 Jamo edit rather than a full-syllable substitution.
+ *
+ * @public
+ */
+export function scriptAwareEditDistance(a: string, b: string, options?: { readonly maxDistance?: number }): number {
+	const left = decomposeHangulJamo(a)
+	const right = decomposeHangulJamo(b)
+
+	if (left === right) return 0
+
+	return codePointDamerauLevenshtein(Array.from(left), Array.from(right), options?.maxDistance)
+}
+
+/**
+ * Computes normalized script-aware edit distance in `[0, 1]` over Unicode code points.
+ *
+ * Decomposes Korean Hangul syllables via {@link decomposeHangulJamo} before dividing by the
+ * maximum code-point length (`곰` vs `공` = `1/3`, `강남` vs `강담` = `1/6`, `강남` vs `부산` = `5/6`).
+ *
+ * @public
+ */
+export function scriptAwareNormalizedEditDistance(a: string, b: string): number {
+	const leftChars = Array.from(decomposeHangulJamo(a))
+	const rightChars = Array.from(decomposeHangulJamo(b))
+	const longest = Math.max(leftChars.length, rightChars.length)
+
+	if (longest === 0) return 0
+
+	return codePointDamerauLevenshtein(leftChars, rightChars) / longest
 }
 
 const SAINT_ABBREV_RE = /(^|[\s-])(ste?)\.?(?=[\s-]+\p{L})/giu
