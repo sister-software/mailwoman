@@ -6,7 +6,7 @@ import type { ScreenshotContext } from "@mailwoman/react/map"
 import { type ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
 import type { MapInstance } from "react-map-gl/maplibre"
 
-import { useSceneLookStore } from "../../scene/look/bridge.tsx"
+import { useSceneLookStore, useSceneLookValue } from "../../scene/look/bridge.tsx"
 import { captureMapPNG, downloadBlob } from "./capture.ts"
 import {
 	AspectPreset,
@@ -124,6 +124,10 @@ function useMapViewportSize(map: MapInstance | null): { width: number; height: n
 	return size
 }
 
+const selectVerticalFOVDeg = (resolved: {
+	readonly config: { readonly atmosphere: { readonly verticalFOVDeg: number } }
+}) => resolved.config.atmosphere.verticalFOVDeg
+
 /**
  * Interactive screenshot composition overlay and bottom card wired into `GeocoderPanels.screenshot`.
  */
@@ -132,21 +136,12 @@ export function ScreenshotMode({ map, cleanChrome, onCleanChromeChange, onClose 
 	const [preset, setPreset] = useState<AspectPreset>(AspectPreset.Widescreen)
 	const [guide, setGuide] = useState<CompositionGuide>(CompositionGuide.Thirds)
 	const [scale, setScale] = useState<OutputScale>(2)
-	const [verticalFOVDeg, setVerticalFOVDeg] = useState<number>(() => lookStore.config.atmosphere.verticalFOVDeg)
+	const verticalFOVDeg = useSceneLookValue(selectVerticalFOVDeg)
 	const [capturing, setCapturing] = useState(false)
 	const [error, setError] = useState<string | null>(null)
 
-	useEffect(
-		() =>
-			lookStore.subscribe((resolved) => {
-				setVerticalFOVDeg(resolved.config.atmosphere.verticalFOVDeg)
-			}),
-		[lookStore]
-	)
-
 	const handleVerticalFOVChange = useCallback(
 		(nextFOV: number) => {
-			setVerticalFOVDeg(nextFOV)
 			lookStore.update({ atmosphere: { verticalFOVDeg: nextFOV } })
 			map?.setVerticalFieldOfView(nextFOV)
 		},

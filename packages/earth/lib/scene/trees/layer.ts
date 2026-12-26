@@ -219,6 +219,13 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 	}
 
 	/**
+	 * Reports whether the 24-archetype lineup preview is currently enabled.
+	 */
+	isLineupPreview(): boolean {
+		return this.#lineupEnabled
+	}
+
+	/**
 	 * Toggles the 24-archetype 1:1 scale sample lineup row rendered near viewport center.
 	 */
 	setLineupPreview(enabled: boolean): void {

@@ -8,7 +8,7 @@
  */
 
 import type { ParseResult, ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
-import type { ReactNode } from "react"
+import type { ComponentType, ReactNode } from "react"
 import type { LayerSpecification, MapInstance, SourceSpecification } from "react-map-gl/maplibre"
 
 import type { LngLat, ResolvedMapPlace } from "#map/overlays/place-render"
@@ -264,12 +264,40 @@ export interface ResultContext {
 }
 
 /**
+ * Props passed to a host-supplied panel component rendered inside {@link MapSheet}.
+ */
+export interface MapPanelProps {
+	readonly map: MapInstance | null
+	readonly onClose: () => void
+}
+
+/**
+ * Declarative descriptor for a host panel registered via {@link GeocoderPanels.extraPanels}.
+ *
+ * Pass a module-stable `Component` so React preserves panel identity across re-renders.
+ */
+export interface MapPanelEntry {
+	readonly id: string
+	readonly label: string
+	readonly title?: string
+	readonly icon: ReactNode
+	readonly group?: "scene" | "lookdev" | "tools"
+	readonly shortcut?: string
+	readonly shortcutDescription?: string
+	readonly Component: ComponentType<MapPanelProps>
+}
+
+/**
  * Host-injected panels for {@link Geocoder}, the map analogue of `PipelinePanels`.
  *
  * Each is an already-rendered `ReactNode` or a thunk.
  * Every field is optional.
  */
 export interface GeocoderPanels {
+	/**
+	 * Additional host-defined side-sheet panels mounted in `<MapControlStack>` and `<MapSheet>`.
+	 */
+	extraPanels?: readonly MapPanelEntry[]
 	/**
 	 * Rendered at the top of the control panel, such as the host's "About this geocoder".
 	 */

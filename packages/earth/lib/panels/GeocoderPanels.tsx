@@ -20,6 +20,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 
 import type { GeocoderRuntimeHandle } from "#runtime/use/geocoder-runtime"
 
+import { useScenePanels } from "../scene/look/useScenePanels.tsx"
 import { AmbientViewportCard } from "./AmbientViewportCard.tsx"
 import { CachePanel } from "./CachePanel.tsx"
 import { Compare } from "./Compare.tsx"
@@ -174,6 +175,7 @@ export function useGeocoderPanels({ handle, debugDefault }: GeocoderPanelsOption
 	const [calibrateConfidence, setCalibrateConfidence] = useState(false)
 	const [devMode, setDevMode] = useState(debugDefault)
 	const [diagnosticRequest, setDiagnosticRequest] = useState(0)
+	const extraPanels = useScenePanels()
 
 	const showCoverageMap = useCallback(() => {
 		activateOverlay?.(CoverageCeilingTileSetID, [
@@ -210,6 +212,7 @@ export function useGeocoderPanels({ handle, debugDefault }: GeocoderPanelsOption
 	/* oxlint-disable react/no-unstable-nested-components -- render props rather than components: the controls call each member (`panels.result({…})`) rather than mounting it */
 	return useMemo<GeocoderPanels>(
 		() => ({
+			extraPanels,
 			// The sheet's own title and capsule button are the disclosure, so a second one inside would repeat them.
 			header: <About collapsible={false} />,
 			releaseInfo: selectedRelease ? (
@@ -318,6 +321,7 @@ export function useGeocoderPanels({ handle, debugDefault }: GeocoderPanelsOption
 			diagnosticRequest,
 			runtime.overlays,
 			runtimeReady,
+			extraPanels,
 		]
 	)
 	/* oxlint-enable react/no-unstable-nested-components */
