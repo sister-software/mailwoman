@@ -15,6 +15,7 @@ import type { SourceCorroboration } from "@mailwoman/core/geocode"
 import type { AddressPositionPreference, ResolveOpts } from "@mailwoman/core/resolver"
 import { OutcomeRefusal, OutcomeRequestError } from "@mailwoman/core/resolver/outcome"
 import { WORK_BUDGET_WORKER_DEFAULT, WorkBudgetTracker } from "@mailwoman/core/resolver/work-budget"
+import type { WorkerReverseQuery, WorkerReverseResult } from "@mailwoman/gazetteer-worker"
 import type { AddressPointWorkerHit, AddressPointWorkerQuery } from "@mailwoman/gazetteer-worker/address-points"
 import type { SpanIndexSearchHit } from "@mailwoman/gazetteer-worker/span-index"
 import { subdivisionOfResolvedTree } from "@mailwoman/resolver-wof-sqlite/address/keys/select"
@@ -91,6 +92,13 @@ export interface EngineStreetLookup {
 }
 
 /**
+ * Reverse-geocoding RPC surface provided by `mailwoman-gazetteer`.
+ */
+export interface EngineReverseLookup {
+	reverse(query: WorkerReverseQuery): Promise<WorkerReverseResult>
+}
+
+/**
  * The loaded parse stack of one release.
  */
 export interface ReleasePipeline {
@@ -131,6 +139,11 @@ export interface EngineWorkerEngineOptions {
 	 * Optional street and crossing RPC lookup (such as `GAZETTEER.findStreets` / `findCrossings`).
 	 */
 	streetLookup?: EngineStreetLookup
+
+	/**
+	 * Optional reverse-geocoding RPC lookup (such as `GAZETTEER.reverse`).
+	 */
+	reverseLookup?: EngineReverseLookup
 
 	/**
 	 * Optional per-country span-index RPC lookup (such as `GAZETTEER.searchSpanIndex`).
@@ -400,6 +413,7 @@ export function createEngineWorkerEngine({
 	landmarkLayers = {},
 	addressPointLookup,
 	streetLookup,
+	reverseLookup,
 	spanIndexLookup,
 	embedSpan,
 	neuralSpanRetrieval = false,
@@ -608,6 +622,43 @@ export function createEngineWorkerEngine({
 				epistemic_status: extracted.epistemic_status,
 			}
 		},
+
+		...(reverseLookup
+			? {
+					reverse: async (lat, lon, init) => {
+						const result = await reverseLookup.reverse({
+							lat,
+							lon,
+							...(init.layers?.length ? { layers: init.layers } : {}),
+							...(init.limit != null ? { limit: init.limit } : {}),
+							...(init.radius != null ? { radiusM: init.radius } : {}),
+						})
+
+						return {
+							lat: result.lat,
+							lon: result.lon,
+							containment: result.containment,
+							hierarchy: result.hierarchy,
+							...(result.pois !== undefined
+								? {
+										pois: result.pois.map((poi) => ({
+											name: poi.name,
+											category: poi.categoryID,
+											brandWikidata: poi.brandWikidata,
+											lat: poi.lat,
+											lon: poi.lon,
+											country: poi.country,
+											distanceM: poi.distanceM ?? 0,
+											street: poi.street ?? null,
+										})),
+									}
+								: {}),
+							osmUsed: result.osmUsed,
+							osmRelease: result.osmRelease,
+						}
+					},
+				}
+			: {}),
 
 		health: async () => ({
 			engine: "worker",

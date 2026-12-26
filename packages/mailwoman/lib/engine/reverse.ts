@@ -7,6 +7,7 @@
  */
 
 import type { MailwomanAPIEngine, ReverseInit } from "@mailwoman/api"
+import { dataRootPath } from "@mailwoman/core/data-root"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { WOFPlacetype, WOFReverseGeocoder } from "@mailwoman/resolver-wof-sqlite"
 import { wofDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
@@ -45,7 +46,11 @@ async function resolveAdminCandidates(dataRoot: PathBuilderLike): Promise<string
 	return candidates
 }
 
-async function resolvePolygonDBPath(dataRoot: PathBuilderLike): Promise<string | undefined> {
+/**
+ * Resolves the optional Who's On First polygon sidecar (`wof-polygons.db`) from
+ * `$MAILWOMAN_WOF_POLYGONS_DB` when set, falling back to `<dataRoot>/db/wof/wof-polygons*.db`.
+ */
+export async function resolvePolygonDBPath(dataRoot: PathBuilderLike = dataRootPath()): Promise<string | undefined> {
 	const explicit = $public.MAILWOMAN_WOF_POLYGONS_DB
 
 	if (explicit) {
@@ -102,10 +107,13 @@ export function createServeReverseHandler(
 	getGeocoder: () => WOFReverseGeocoder
 ): NonNullable<MailwomanAPIEngine["reverse"]> {
 	return async (lat, lon, init: ReverseInit) => {
+		const rawLayers = init.layers?.map((layer) => layer.toLowerCase()) ?? []
+		const placetypes = rawLayers.filter((layer) => layer !== "admin" && layer !== "poi")
+
 		const result = await getGeocoder().reverseGeocode(
 			lat,
 			lon,
-			init.layers?.length ? { placetypes: init.layers as WOFPlacetype[] } : {}
+			placetypes.length ? { placetypes: placetypes as WOFPlacetype[] } : {}
 		)
 
 		const places = init.limit != null ? result.hierarchy.slice(0, init.limit) : result.hierarchy

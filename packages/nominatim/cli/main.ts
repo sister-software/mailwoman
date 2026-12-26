@@ -33,6 +33,7 @@ import {
 	runDropInCLI,
 } from "mailwoman/cli/kit/dropin"
 import type { ResolvedEngineStamp } from "mailwoman/cli/kit/engine-stamp"
+import { resolvePolygonDBPath } from "mailwoman/engine/reverse"
 import { resolvePath } from "path-ts"
 
 import { openNominatimGeocoder } from "#cli/geocoder"
@@ -106,7 +107,15 @@ async function serve(engineStamp: ResolvedEngineStamp): Promise<void> {
 	// US-centric data without a candidate DB omits it for US results, where "US" is
 	// the right guess, while non-US results include the country tag.
 	const annotationCountryFallback = candidateDB ? undefined : "US"
-	const reverseGeo = adminDBPath ? new WOFReverseGeocoder({ adminDBPath }) : null
+	const polygonDBPath = adminDBPath ? await resolvePolygonDBPath() : undefined
+
+	const reverseGeo = adminDBPath
+		? new WOFReverseGeocoder({
+				adminDBPath,
+				...(polygonDBPath ? { polygonDBPath } : {}),
+			})
+		: null
+
 	const annotators = [coordinateFormatAnnotator, countryReferenceAnnotator]
 	const tzDBPath = timezoneDatabasePath("timezone.db")
 

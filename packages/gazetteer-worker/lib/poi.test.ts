@@ -81,4 +81,25 @@ describe("RangePOILookup.findPrefixes", () => {
 		expect(tight).toHaveLength(1)
 		expect(tight[0]?.name).toBe("Prospect Park Cafe")
 	})
+
+	test("findNearest returns nearest POIs without a name prefix and respects radiusM", async () => {
+		const cache = new R2DatabaseCache(KEY, { chunkSize: 4096 })
+		const database = await openR2Database(env.OSM_PLACES_BUCKET, KEY, { chunkSize: 4096, cache })
+		const lookup = new RangePOILookup(database)
+
+		const hits = await lookup.findNearest({ lat: 51.4369, lon: -0.1792, radiusM: 500, limit: 5 })
+
+		expect(hits).toHaveLength(1)
+
+		expect(hits[0]).toMatchObject({
+			name: "Prospect Park Cafe",
+			categoryID: "cafe",
+			country: "GB",
+		})
+
+		expect(hits[0]?.distanceM).toBeLessThan(500)
+
+		// Tight radius excluding the ~140 m cafe returns empty.
+		expect(await lookup.findNearest({ lat: 51.4369, lon: -0.1792, radiusM: 10, limit: 5 })).toEqual([])
+	})
 })

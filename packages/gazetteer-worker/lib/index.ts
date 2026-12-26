@@ -25,7 +25,9 @@ import type {
 	StreetTableHit,
 	StreetTableQuery,
 } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
+import type { ContainmentKind } from "@mailwoman/resolver-wof-sqlite/lookup/reverse"
 import type { MailwomanLookupLike } from "@mailwoman/resolver-wof-wasm/browser-cascade"
+import type { RangeReversePlace } from "@mailwoman/resolver-wof-wasm/httpvfs/reverse"
 import {
 	AUTOCOMPLETE_ROUTE,
 	type AutocompleteQueryOptions,
@@ -42,7 +44,12 @@ import {
 	type LandmarkRouteResponse,
 } from "@mailwoman/resolver-wof-wasm/remote/landmark"
 import { HIGHLIGHTS_ROUTE, PLACE_SUMMARY_ROUTE } from "@mailwoman/resolver-wof-wasm/remote/place-info"
-import { POI_ROUTE, type POIRouteQuery, type POIRouteResponse } from "@mailwoman/resolver-wof-wasm/remote/poi"
+import {
+	POI_ROUTE,
+	type POIRouteHit,
+	type POIRouteQuery,
+	type POIRouteResponse,
+} from "@mailwoman/resolver-wof-wasm/remote/poi"
 import { CROSSING_ROUTE, STREET_ROUTE, type StreetRouteResponse } from "@mailwoman/resolver-wof-wasm/remote/street"
 import type { AreaGeometry } from "@mailwoman/spatial/geometries/simplify"
 import { WorkerEntrypoint } from "cloudflare:workers"
@@ -101,6 +108,30 @@ export type PlaceCandidates = Awaited<ReturnType<MailwomanLookupLike["findPlace"
 export interface StreetSourceOptions {
 	sourceOrder?: SourceOrder
 	corroborate?: boolean
+}
+
+/**
+ * Input payload for `GazetteerWorker.reverse`.
+ */
+export interface WorkerReverseQuery {
+	lat: number
+	lon: number
+	layers?: readonly string[]
+	limit?: number
+	radiusM?: number
+}
+
+/**
+ * Result returned by `GazetteerWorker.reverse`.
+ */
+export interface WorkerReverseResult {
+	lat: number
+	lon: number
+	containment: ContainmentKind
+	hierarchy: RangeReversePlace[]
+	pois?: POIRouteHit[]
+	osmUsed: boolean
+	osmRelease: string | null
 }
 
 const HTTP_OK = 200
@@ -418,6 +449,74 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 			source: "openstreetmap",
 			osmRelease: OSM_RELEASE,
 			...OPENSTREETMAP_LICENSE,
+		}
+	}
+
+	/**
+	 * Resolves `(lat, lon)` to its containing administrative hierarchy over `admin-h3.db`
+	 * + `wof-polygons.db`, plus optional nearest OpenStreetMap POIs when `"poi"` is requested.
+	 *
+	 * Enforces `MAILWOMAN_DATA_POLICY` before reading `poi-osm.db` and sets `osmUsed`
+	 * strictly when an OpenStreetMap POI hit is included.
+	 */
+	async reverse(query: WorkerReverseQuery): Promise<WorkerReverseResult> {
+		const rawLayers = query.layers?.map((layer) => layer.trim().toLowerCase()).filter((layer) => layer.length > 0) ?? []
+		const wantsPOI = rawLayers.includes("poi")
+		const placetypeFilter = rawLayers.filter((layer) => layer !== "admin" && layer !== "poi")
+		const wantsAdmin = !rawLayers.length || rawLayers.includes("admin") || placetypeFilter.length > 0
+
+		if (wantsPOI && isShareAlikeDeclined(this.env)) {
+			throw new Error("MAILWOMAN_DATA_POLICY refuses share-alike (ODbL-1.0); OpenStreetMap POI layer cannot be read.")
+		}
+
+		const scope = gazetteerScope(this.env)
+
+		let containment: ContainmentKind = "approximate"
+		let hierarchy: RangeReversePlace[] = []
+
+		if (wantsAdmin) {
+			const reverseGeocoder = await resolveOptionalService(scope, GazetteerServices.reverseGeocoder)
+
+			if (reverseGeocoder) {
+				const adminResult = await reverseGeocoder.reverseGeocode(
+					query.lat,
+					query.lon,
+					placetypeFilter.length ? { placetypes: placetypeFilter } : {}
+				)
+
+				containment = adminResult.containment
+				hierarchy = query.limit != null ? adminResult.hierarchy.slice(0, query.limit) : adminResult.hierarchy
+			}
+		}
+
+		let pois: POIRouteHit[] | undefined
+		let osmUsed = false
+
+		if (wantsPOI) {
+			const poiLookup = await resolveOptionalService(scope, GazetteerServices.osmPOILookup)
+
+			if (poiLookup) {
+				pois = await poiLookup.findNearest({
+					lat: query.lat,
+					lon: query.lon,
+					...(query.radiusM != null ? { radiusM: query.radiusM } : {}),
+					...(query.limit != null ? { limit: query.limit } : {}),
+				})
+
+				osmUsed = pois.length > 0
+			} else {
+				pois = []
+			}
+		}
+
+		return {
+			lat: query.lat,
+			lon: query.lon,
+			containment,
+			hierarchy,
+			...(pois !== undefined ? { pois } : {}),
+			osmUsed,
+			osmRelease: osmUsed ? OSM_RELEASE : null,
 		}
 	}
 

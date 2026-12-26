@@ -16,12 +16,16 @@ export const ReverseQuerySchema = z.object({
 	lat: z.string().optional().meta({ description: "Latitude in WGS-84 decimal degrees (`-90` to `90`)." }),
 	lon: z.string().optional().meta({ description: "Longitude in WGS-84 decimal degrees (`-180` to `180`)." }),
 	layers: z.string().optional().meta({
-		description: "Comma-separated Who's On First placetypes to keep, such as `locality,region,country`.",
+		description: "Comma-separated layers (`admin`, `poi`, or WOF placetypes such as `locality,region,country`).",
 	}),
 	limit: z
 		.string()
 		.optional()
-		.meta({ description: "Maximum number of hierarchy entries to return, deepest-first (`1` to `64`)." }),
+		.meta({ description: "Maximum number of hierarchy entries or POI hits to return (`1` to `64`)." }),
+	radius: z
+		.string()
+		.optional()
+		.meta({ description: "Search radius in meters for nearest-POI reverse lookups (`1` to `5000`)." }),
 })
 
 const ReverseGeocodeQuery = {
@@ -31,7 +35,11 @@ const ReverseGeocodeQuery = {
 	querystring: ReverseQuerySchema,
 	response: {
 		200: StampedReverseResponseSchema,
-		400: APIErrorSchema.meta({ description: "Missing or out-of-range `lat`/`lon`, or invalid `layers`/`limit`." }),
+		400: APIErrorSchema.meta({
+			description: "Missing or out-of-range `lat`/`lon`, or invalid `layers`/`limit`/`radius`.",
+		}),
+		403: APIErrorSchema.meta({ description: "Active `MAILWOMAN_DATA_POLICY` refuses the requested layer." }),
+		429: APIErrorSchema.meta({ description: "OpenStreetMap per-key rate limit or daily quota exceeded." }),
 		503: ReverseUnavailableErrorSchema,
 	},
 } as const satisfies APIOperationSchema
