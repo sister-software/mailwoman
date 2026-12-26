@@ -13,6 +13,8 @@
  *   rate-limited lookups are the one way to read them.
  */
 
+import { checkEdgeAdmission } from "@mailwoman/api-kit/admission"
+import { createItemRoutesApp } from "@mailwoman/api/ogc/items/routes"
 import { AUTOCOMPLETE_INDEX_VERSION, OSM_RELEASE } from "@mailwoman/browser-runtime/resources"
 import { OPENSTREETMAP_CREDIT } from "@mailwoman/core/geocode"
 import { isSyntheticPostcodeID, type LandmarkHit } from "@mailwoman/core/resolver"
@@ -570,6 +572,7 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 		}
 
 		const placeGeometrySegment = matchPlaceGeometryPath(url.pathname)
+		const isOGCItemsRoute = /^\/collections\/[^/]+\/items(?:\/[^/]+)?$/u.test(url.pathname)
 
 		const isKnownRoute =
 			url.pathname === PLACE_SUMMARY_ROUTE ||
@@ -579,7 +582,8 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 			url.pathname === CROSSING_ROUTE ||
 			url.pathname === POI_ROUTE ||
 			url.pathname === AUTOCOMPLETE_ROUTE ||
-			placeGeometrySegment !== null
+			placeGeometrySegment !== null ||
+			isOGCItemsRoute
 
 		if (!isKnownRoute) {
 			return new Response("The gazetteer Worker answers place lookups over its service binding.", {
@@ -588,9 +592,40 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 			})
 		}
 
+		// Apply shared edge admission (allowed origins, API key, non-browser rule) when configured.
+		const hasAdmissionConfig =
+			this.env.MAILWOMAN_ALLOWED_ORIGINS != null ||
+			this.env.MAILWOMAN_API_KEY != null ||
+			this.env.MAILWOMAN_ALLOW_NON_BROWSER === "false"
+
+		if (hasAdmissionConfig) {
+			const rejected = await checkEdgeAdmission(request, {
+				...(this.env.MAILWOMAN_ALLOWED_ORIGINS != null
+					? { allowedOrigins: this.env.MAILWOMAN_ALLOWED_ORIGINS }
+					: { allowedOrigins: "*" }),
+				allowNonBrowser: this.env.MAILWOMAN_ALLOW_NON_BROWSER !== "false",
+				...(this.env.MAILWOMAN_API_KEY ? { apiKey: this.env.MAILWOMAN_API_KEY } : {}),
+			})
+
+			if (rejected) return rejected
+		}
+
 		const rateLimited = await this.#enforceRateLimit(request)
 
 		if (rateLimited) return rateLimited
+
+		if (isOGCItemsRoute) {
+			if (this.env.MAILWOMAN_SERVE_ITEMS?.trim().toLowerCase() !== "true") {
+				return new Response("Collection items browsing is not enabled on this deployment.", {
+					status: 404,
+					headers: CROSS_ORIGIN,
+				})
+			}
+
+			const itemsApp = createItemRoutesApp([], (rawURL) => new URL(rawURL).origin)
+
+			return itemsApp.fetch(request)
+		}
 
 		let policyVersion: string
 

@@ -8,6 +8,7 @@
  *   Routes that serve immutable content store their responses in the cache.
  */
 
+import type { RequestLimiter } from "@mailwoman/api-kit/admission"
 import { TILEJSON_MEDIA_TYPE } from "@mailwoman/api/tiles/tms"
 import type { Context, MiddlewareHandler } from "hono"
 
@@ -65,6 +66,22 @@ export interface TileWorkerEnv {
 	 * Optional comma-separated list of tileset ids exposed by OGC API - Tiles.
 	 */
 	MAILWOMAN_TILES_CATALOG?: string
+	/**
+	 * Optional comma-separated allowed browser origins (`*` or explicit origins) enforced on tile routes.
+	 */
+	MAILWOMAN_ALLOWED_ORIGINS?: string
+	/**
+	 * Set `"false"` to refuse non-browser tile requests lacking an `Origin` header.
+	 */
+	MAILWOMAN_ALLOW_NON_BROWSER?: string
+	/**
+	 * Optional static API key verified on public tile routes.
+	 */
+	MAILWOMAN_API_KEY?: string
+	/**
+	 * Optional per-IP rate limiter (`[[ratelimits]]`).
+	 */
+	LIMITER?: RequestLimiter
 }
 
 /**

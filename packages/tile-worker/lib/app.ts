@@ -10,6 +10,7 @@
  *   captures the segment and its handler parses it.
  */
 
+import { checkEdgeAdmission } from "@mailwoman/api-kit/admission"
 import { mailwomanCORS } from "@mailwoman/api-kit/cors"
 import { renderWorkerError } from "@mailwoman/api-kit/worker-errors"
 import { registerTileRoutes } from "@mailwoman/api/tiles/routes"
@@ -231,6 +232,27 @@ export function createTileWorkerApp(options: TileWorkerAppOptions = {}): Hono<Ti
 	)
 
 	app.use(async (c, next) => {
+		const env = c.env
+
+		const hasAdmissionConfig =
+			env?.MAILWOMAN_ALLOWED_ORIGINS != null ||
+			env?.MAILWOMAN_API_KEY != null ||
+			env?.MAILWOMAN_ALLOW_NON_BROWSER === "false" ||
+			env?.LIMITER != null
+
+		if (hasAdmissionConfig) {
+			const rejected = await checkEdgeAdmission(c.req.raw, {
+				...(env.MAILWOMAN_ALLOWED_ORIGINS != null
+					? { allowedOrigins: env.MAILWOMAN_ALLOWED_ORIGINS }
+					: { allowedOrigins: "*" }),
+				allowNonBrowser: env.MAILWOMAN_ALLOW_NON_BROWSER !== "false",
+				...(env.MAILWOMAN_API_KEY ? { apiKey: env.MAILWOMAN_API_KEY } : {}),
+				...(env.LIMITER ? { limiter: env.LIMITER } : {}),
+			})
+
+			if (rejected) return rejected
+		}
+
 		c.set("cache", cache)
 		await next()
 	})

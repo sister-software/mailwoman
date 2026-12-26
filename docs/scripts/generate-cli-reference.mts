@@ -23,7 +23,7 @@ import { readCommands, type CommandNode, type OptionSpec } from "./cli-schema.mt
  * The command groups the page documents command by command, where the empty
  * string stands for the top-level commands.
  */
-export const DOCUMENTED_GROUPS: readonly string[] = ["", "data", "skill", "clients", "registry"]
+export const DOCUMENTED_GROUPS: readonly string[] = ["", "data", "cloudflare", "skill", "clients", "registry"]
 
 /**
  * One-line summaries for the groups outside {@link DOCUMENTED_GROUPS}, every one of which needs an entry.

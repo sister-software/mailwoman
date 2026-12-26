@@ -133,6 +133,11 @@ const BUNDLE_ROWS: readonly BundleRow[] = [
 		conditions: WORKER_CONDITIONS,
 	},
 	{
+		entry: "@mailwoman/api-kit/admission",
+		platform: "neutral",
+		conditions: WORKER_CONDITIONS,
+	},
+	{
 		entry: "@mailwoman/api-kit/worker-errors",
 		platform: "neutral",
 		conditions: WORKER_CONDITIONS,

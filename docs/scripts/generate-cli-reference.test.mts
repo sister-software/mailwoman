@@ -125,7 +125,15 @@ describe("generate-cli-reference", () => {
 
 		expect(documentedCount + undocumentedCount).toBe(surface.totalCommands)
 		expect(groups.has("")).toBe(true)
-		expect(surface.documented.map((group) => group.name)).toEqual(["", "data", "skill", "clients", "registry"])
+
+		expect(surface.documented.map((group) => group.name)).toEqual([
+			"",
+			"data",
+			"cloudflare",
+			"skill",
+			"clients",
+			"registry",
+		])
 	})
 })
 
