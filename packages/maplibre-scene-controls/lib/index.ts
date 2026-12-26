@@ -2,11 +2,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Zero-React MapLibre GL JS scene controls for solar time, atmosphere presets, and Look Dev tuning.
+ * Zero-React MapLibre GL JS scene controls, headless panel factories, and sync binders.
  */
 
-export { applyAtmosphereToMapLibre, AtmosphereControl, type AtmosphereControlOptions } from "#atmosphere-control"
-export { BuildingsControl, type BuildingsControlOptions } from "#buildings-control"
+export {
+	AtmosphereControl,
+	type AtmosphereControlOptions,
+	type AtmospherePanelOptions,
+	mountAtmospherePanel,
+} from "#atmosphere-control"
+
+export {
+	BuildingsControl,
+	type BuildingsControlOptions,
+	type BuildingsPanelOptions,
+	mountBuildingsPanel,
+} from "#buildings-control"
 
 export {
 	type FoliageArchetypeDescriptor,
@@ -14,8 +25,51 @@ export {
 	FoliageControl,
 	type FoliageControlOptions,
 	type FoliageDropResult,
+	type FoliagePanelOptions,
+	mountFoliagePanel,
 } from "#foliage-control"
 
-export { type ControlShell, createColorRow, createControlShell, createSliderRow, type SceneControlMap } from "#shell"
-export { applySolarToMapLibre, TemporalControl, type TemporalControlOptions } from "#temporal-control"
-export { TransitionsControl, type TransitionsControlOptions } from "#transitions-control"
+export {
+	BaseSceneControl,
+	type ControlShell,
+	createColorRow,
+	createControlShell,
+	createPanelRoot,
+	createSliderRow,
+	nextControlID,
+	resolveDefaultPosition,
+	type SceneControlBaseOptions,
+	type SceneControlEvent,
+	type SceneControlIcon,
+	type ScenePanelHandle,
+	setSceneControlDragging,
+} from "#shell"
+
+export {
+	applyAtmosphereToMapLibre,
+	applySolarToMapLibre,
+	attachAtmosphereSync,
+	attachTemporalSync,
+	createTemporalPlayback,
+	createTransitionsSweep,
+	type SceneControlMap,
+	type SceneControlMapEvent,
+	type SceneSyncHandle,
+	type TemporalPlaybackController,
+	type TransitionsSweepController,
+	type TransitionsSweepMode,
+} from "#sync"
+
+export {
+	mountTemporalPanel,
+	TemporalControl,
+	type TemporalControlOptions,
+	type TemporalPanelOptions,
+} from "#temporal-control"
+
+export {
+	mountTransitionsPanel,
+	TransitionsControl,
+	type TransitionsControlOptions,
+	type TransitionsPanelOptions,
+} from "#transitions-control"
