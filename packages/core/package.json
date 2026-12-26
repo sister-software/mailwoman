@@ -741,6 +741,12 @@
 			"node": "./lib/storage/object-byte-source.ts",
 			"default": "./out/storage/object-byte-source.js"
 		},
+		"./storage/cloud-byte-sources": {
+			"types": "./out/storage/cloud-byte-sources.d.ts",
+			"workerd": "./lib/storage/cloud-byte-sources.ts",
+			"node": "./lib/storage/cloud-byte-sources.ts",
+			"default": "./out/storage/cloud-byte-sources.js"
+		},
 		"./utils/time": {
 			"types": "./out/utils/time.d.ts",
 			"workerd": "./lib/utils/time.ts",

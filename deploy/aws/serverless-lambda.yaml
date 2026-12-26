@@ -1,0 +1,141 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Mailwoman serverless deployment on AWS Lambda (ARM64 OCI container + Lambda Web Adapter),
+  private S3 data bucket for ObjectRangeVFS, API Gateway HTTP API for POST routes, and optional
+  CloudFront GET-only distribution for OGC API - Tiles.
+
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+  com.aws.cloudformation.Context:
+    arch: >-
+      API Gateway HTTP API invokes an ARM64 Lambda container running Mailwoman via Lambda Web
+      Adapter, reading range-addressed SQLite and PMTiles artifacts from a private encrypted S3
+      bucket in the same region.
+
+Parameters:
+  ImageUri:
+    Type: String
+    Default: ghcr.io/sister-software/mailwoman:latest
+    Description: ECR mirror URI for the Mailwoman OCI container image (ARM64).
+  MailwomanProfile:
+    Type: String
+    Default: geocoder
+    AllowedValues:
+      - parse-only
+      - geocoder
+      - full
+    Description: Mailwoman capability profile.
+  LambdaMemoryMB:
+    Type: Number
+    Default: 2048
+    MinValue: 1024
+    MaxValue: 10240
+    Description: Lambda memory allocation in MB (1769-2048 MB grants >= 1 full vCPU).
+
+Resources:
+  DataBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      VersioningConfiguration:
+        Status: Enabled
+
+  DataBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref DataBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: EnforceTLSOnly
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt DataBucket.Arn
+              - !Sub "${DataBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: false
+
+  DataBucketReadPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Least-privilege read access to the Mailwoman S3 artifact bucket.
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action:
+              - s3:GetObject
+              - s3:ListBucket
+            Resource:
+              - !GetAtt DataBucket.Arn
+              - !Sub "${DataBucket.Arn}/*"
+
+  LambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+        - !Ref DataBucketReadPolicy
+
+  MailwomanFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      PackageType: Image
+      Architectures:
+        - arm64
+      Code:
+        ImageUri: !Ref ImageUri
+      Role: !GetAtt LambdaExecutionRole.Arn
+      MemorySize: !Ref LambdaMemoryMB
+      Timeout: 30
+      Environment:
+        Variables:
+          AWS_LWA_PORT: "9895"
+          AWS_LWA_READINESS_CHECK_PATH: /ready
+          MAILWOMAN_PROFILE: !Ref MailwomanProfile
+          MAILWOMAN_PORT: "9895"
+          MAILWOMAN_S3_BUCKET: !Ref DataBucket
+
+  HttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "${AWS::StackName}-http-api"
+      ProtocolType: HTTP
+      Target: !GetAtt MailwomanFunction.Arn
+
+  LambdaInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref MailwomanFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*/*"
+
+Outputs:
+  ApiEndpoint:
+    Description: API Gateway HTTP API endpoint supporting POST /parse, POST /geocode, and GET/POST /reverse.
+    Value: !GetAtt HttpApi.ApiEndpoint
+  DataBucketName:
+    Description: Private S3 bucket holding Mailwoman SQLite and PMTiles artifacts (same-region S3 transfer to Lambda is $0).
+    Value: !Ref DataBucket

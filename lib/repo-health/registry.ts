@@ -13,6 +13,7 @@
 import { checkPassed, type Diagnostic, type RepoCheck, type RepoContext } from "#repo-health/check"
 import { bundleGraphCheck } from "#repo-health/checks/bundle-graph"
 import { cliFlagPropertiesCheck } from "#repo-health/checks/cli-flag-properties"
+import { cloudformationTemplatesCheck } from "#repo-health/checks/cloudformation-templates"
 import { collectiveDatabaseArtifactsCheck } from "#repo-health/checks/collective-database-artifacts"
 import { corpusSourceInputsCheck } from "#repo-health/checks/corpus-source-inputs"
 import { countryBranchesCheck } from "#repo-health/checks/country/branches"
@@ -101,6 +102,7 @@ export const checks: ReadonlyArray<RepoCheck> = [
 	noRootScriptsCheck,
 	noShellScriptsCheck,
 	manifestTargetsCheck,
+	cloudformationTemplatesCheck,
 	tsconfigReferencesCheck,
 	workspaceExportsCheck,
 	workspaceFilesCheck,

@@ -1,0 +1,89 @@
+/* SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors */
+/* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
+
+.wrapper {
+	display: grid;
+	gap: 1.5rem;
+	margin: 1.5rem 0;
+}
+
+.controls {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: 1rem;
+	padding: 1.25rem;
+	border: 1px solid var(--ifm-color-emphasis-300);
+	border-radius: 10px;
+	background: var(--ifm-background-surface-color);
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	font-size: 0.9rem;
+}
+
+.field label {
+	font-weight: 600;
+}
+
+.field input,
+.field select {
+	padding: 0.45rem 0.6rem;
+	border: 1px solid var(--ifm-color-emphasis-400);
+	border-radius: 6px;
+	background: var(--ifm-background-color);
+	color: var(--ifm-font-color-base);
+}
+
+.toggles {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem;
+	grid-column: 1 / -1;
+	padding-top: 0.5rem;
+	border-top: 1px solid var(--ifm-color-emphasis-200);
+}
+
+.toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	font-size: 0.9rem;
+}
+
+.summary {
+	padding: 1.25rem;
+	border: 2px solid var(--ifm-color-primary);
+	border-radius: 10px;
+	background: var(--ifm-background-surface-color);
+}
+
+.guardrails {
+	padding: 1rem 1.25rem;
+	border-left: 4px solid var(--ifm-color-warning);
+	background: var(--ifm-background-surface-color);
+	border-radius: 6px;
+}
+
+.tableWrap {
+	overflow-x: auto;
+}
+
+.table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.table th,
+.table td {
+	padding: 0.6rem 0.75rem;
+	text-align: left;
+	border-bottom: 1px solid var(--ifm-color-emphasis-200);
+}
+
+.recommendedRow {
+	background: color-mix(in srgb, var(--ifm-color-primary) 10%, transparent);
+	font-weight: 600;
+}

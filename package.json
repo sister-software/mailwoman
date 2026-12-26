@@ -119,6 +119,7 @@
 		"typecheck:tools": "tsc -p tsconfig.tools.json"
 	},
 	"devDependencies": {
+		"@aws/cloudformation-validate": "1.18.0",
 		"@duckdb/node-api": "^2.0.1-r.1",
 		"@mailwoman/api": "workspace:*",
 		"@mailwoman/browser": "workspace:*",
