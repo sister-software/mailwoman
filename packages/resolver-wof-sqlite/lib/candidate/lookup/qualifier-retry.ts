@@ -8,6 +8,8 @@
  * and Indian dependent-locality suffix retries identical across both readers.
  */
 
+import { countriesOfScript, hasCountry } from "@mailwoman/codex/country/sets"
+import { foldHanVariants } from "@mailwoman/codex/names/script-folds"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
 import {
@@ -53,10 +55,14 @@ export interface ContainmentRetryKey {
 	primaryOnly: boolean
 }
 
+const JAPANESE_SCRIPT_COUNTRIES = countriesOfScript("Hira")
+const JAPANESE_KANA_RE = /[\p{Script=Hiragana}\p{Script=Katakana}]/u
+
 /**
  * Holds the precomputed structured retry inputs derived from one lookup query.
  */
 export interface PreparedStructuredRetries {
+	hanFoldedKey: NameKey
 	slashSegmentKeys: NameKey[]
 	parsedQualifier: ParsedLocalityQualifier | null
 	strippedNameKey: NameKey
@@ -75,6 +81,20 @@ export function prepareStructuredRetries(
 	parentQualifierID: number | undefined,
 	queryKeyFold: (key: NameKey) => NameKey
 ): PreparedStructuredRetries {
+	let hanFoldedKey = "" as NameKey
+
+	if (!wantsPostcode && !hasCountry(JAPANESE_SCRIPT_COUNTRIES, effectiveCountry) && !JAPANESE_KANA_RE.test(text)) {
+		const folded = foldHanVariants(nameKey)
+
+		if (folded !== nameKey) {
+			const candidateKey = queryKeyFold(folded as NameKey)
+
+			if (candidateKey && candidateKey !== nameKey) {
+				hanFoldedKey = candidateKey
+			}
+		}
+	}
+
 	const slashSegmentKeys: NameKey[] = []
 
 	if (!wantsPostcode) {
@@ -116,6 +136,7 @@ export function prepareStructuredRetries(
 		: ("" as NameKey)
 
 	return {
+		hanFoldedKey,
 		slashSegmentKeys,
 		parsedQualifier,
 		strippedNameKey,
@@ -140,6 +161,10 @@ export function buildContainmentRetryKeys(
 		if (!key || key === nameKey || seen.has(key)) return
 		seen.add(key)
 		retryKeys.push({ key, primaryOnly: keyPrimaryOnly })
+	}
+
+	if (prepared.hanFoldedKey) {
+		add(prepared.hanFoldedKey, primaryOnly)
 	}
 
 	for (const segmentKey of prepared.slashSegmentKeys) {
@@ -281,6 +306,14 @@ export function runStructuredRetriesSync<T extends RetryCandidateRow>(
 ): { rows: Array<RankedRow<T>>; qualifierBiasPoint: { lat: number; lon: number; weight: number } | null } {
 	const { regionID } = options
 
+	if (prepared.hanFoldedKey && prepared.hanFoldedKey !== nameKey) {
+		const hanHits = callbacks
+			.probe(prepared.hanFoldedKey, regionID)
+			.filter((row) => callbacks.agreesWithParent(row, regionID))
+
+		if (hanHits.length) return { rows: hanHits, qualifierBiasPoint: null }
+	}
+
 	if (prepared.slashSegmentKeys.length >= 2) {
 		const segmentHits = prepared.slashSegmentKeys.map((segmentKey) =>
 			callbacks.probe(segmentKey, regionID).filter((row) => callbacks.agreesWithParent(row, regionID))
@@ -367,6 +400,12 @@ export async function runStructuredRetriesAsync<T extends RetryCandidateRow>(
 	callbacks: AsyncRetryCallbacks<T>
 ): Promise<{ rows: Array<RankedRow<T>>; qualifierBiasPoint: { lat: number; lon: number; weight: number } | null }> {
 	const { regionID } = options
+
+	if (prepared.hanFoldedKey && prepared.hanFoldedKey !== nameKey) {
+		const hanHits = await callbacks.filterByParent(await callbacks.probe(prepared.hanFoldedKey, regionID), regionID)
+
+		if (hanHits.length) return { rows: hanHits, qualifierBiasPoint: null }
+	}
 
 	if (prepared.slashSegmentKeys.length >= 2) {
 		const segmentHits: Array<Array<RankedRow<T>>> = []

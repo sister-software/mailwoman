@@ -610,4 +610,26 @@ describe("Pigeonhole core prefix theorem", () => {
 		expect(prefixUpperBound("bag")).toBe("bah")
 		expect(reverseCodePoints("a\u{1F30D}bc")).toBe("cb\u{1F30D}a")
 	})
+
+	it("refuses 1-4 character Han and Japanese street edit-1 matches while keeping 5+ character cores eligible", () => {
+		const TW = streetLocaleForCountry("TW")
+
+		// 5-char query cannot match a 4-char Han core via single-character deletion.
+		const fiveCharHan = canonicalStreetKey("高鐵七路段", TW)
+
+		expect(
+			findFuzzyEdit1Streets(fiveCharHan, [
+				{ street_canon: canonicalStreetKey("高鐵七路", TW).key, street_norm: "高鐵七路" },
+			])
+		).toEqual([])
+
+		// 5+ char Han cores remain eligible.
+		const longHanQuery = canonicalStreetKey("新竹縣高鐵七路", TW)
+
+		expect(
+			findFuzzyEdit1Streets(longHanQuery, [
+				{ street_canon: canonicalStreetKey("新竹縣高鐵八路", TW).key, street_norm: "新竹縣高鐵八路" },
+			])
+		).toEqual(["新竹縣高鐵八路"])
+	})
 })

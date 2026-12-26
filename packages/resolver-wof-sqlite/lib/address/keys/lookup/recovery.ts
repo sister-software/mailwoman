@@ -6,6 +6,7 @@
  * and multilingual skeleton street recovery queries used by {@link AddressKeyLookup}.
  */
 
+import { allowsScriptEdit1Recovery } from "@mailwoman/codex/names/script-folds"
 import { isEligibleSkeleton, streetSkeleton } from "@mailwoman/codex/names/skeleton"
 import { AbbreviationToDirectional } from "@mailwoman/codex/us"
 import type { StreetMatchKind, WorkBudgetTracker } from "@mailwoman/core/resolver"
@@ -392,6 +393,8 @@ export async function probePigeonholeEdit1InScope(
 		const cand = parseCanonicalStreetKey(row.street_canon)
 
 		if (qClass !== null && cand.thoroughfareClass !== qClass) return false
+
+		if (!allowsScriptEdit1Recovery(qCore, cand.core)) return false
 
 		return oneEditDistance(qCore, cand.core) === 1
 	})

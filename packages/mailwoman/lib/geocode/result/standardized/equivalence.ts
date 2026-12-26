@@ -7,7 +7,7 @@
  */
 
 import { OFFICIAL_LANGUAGES } from "@mailwoman/codex/country/official-languages"
-import { foldLatinNonNFKD } from "@mailwoman/codex/names/script-folds"
+import { foldHanVariants, foldJapaneseVariants, foldLatinNonNFKD } from "@mailwoman/codex/names/script-folds"
 import { canonicalStreetKey } from "@mailwoman/resolver-wof-sqlite/labels/street/canonical"
 import {
 	normalizeLocalityForKey,
@@ -53,6 +53,24 @@ const QUALIFIER_CONNECTOR_WORDS: ReadonlySet<string> = new Set([
 	"o",
 	"os",
 ])
+
+const JAPANESE_KANA_RE = /[\p{Script=Hiragana}\p{Script=Katakana}]/u
+
+/**
+ * Folds Han script variants for comparison keys without mutating display text.
+ *
+ * Routes Japanese inputs (countries with official language `ja` or text containing kana)
+ * to {@link foldJapaneseVariants} and all other Han text to {@link foldHanVariants}.
+ */
+export function foldHanComparisonText(raw: string, country?: string): string {
+	const official = country ? (OFFICIAL_LANGUAGES[country.trim().toUpperCase()]?.official ?? []) : []
+
+	if (official.includes("ja") || JAPANESE_KANA_RE.test(raw)) {
+		return foldJapaneseVariants(raw)
+	}
+
+	return foldHanVariants(raw)
+}
 
 /**
  * Collapses internal whitespace, hyphen, and slash boundaries while keeping spaces
@@ -177,7 +195,7 @@ export function foldStreetEquivalenceKey(raw: string, country: string, baseLocal
 	const hasDanishOrNorwegian =
 		official.includes("da") || official.includes("no") || official.includes("nb") || official.includes("nn")
 
-	let surface = foldLatinNonNFKD(raw).replace(STREET_PAREN_QUALIFIER_RE, "").trim()
+	let surface = foldHanComparisonText(foldLatinNonNFKD(raw), country).replace(STREET_PAREN_QUALIFIER_RE, "").trim()
 	const routedLocale = streetLocaleForSurface(surface, baseLocale)
 	const locale = routedLocale === parseStreetLocale("und") && hasGerman ? parseStreetLocale("de") : routedLocale
 
@@ -218,7 +236,7 @@ export function foldStreetEquivalenceKey(raw: string, country: string, baseLocal
  */
 export function foldLocalityEquivalenceKey(raw: string, country?: string): string {
 	// Expand `St.Valentin` / `St-Valentin` / `Ste-Marie` / `Sankt Valentin` / `pag.` before key folding.
-	const preExpanded = foldLatinNonNFKD(raw)
+	const preExpanded = foldHanComparisonText(foldLatinNonNFKD(raw), country)
 		.replaceAll(/(^|[\s-])ste\.?(?=[\s-]|\p{L})/giu, "$1sainte ")
 		.replaceAll(/(^|[\s-])st\.?(?=[\s-]|\p{L})/giu, "$1saint ")
 		.replaceAll(/\bsankt\b/giu, "saint")
