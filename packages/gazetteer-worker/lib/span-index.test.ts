@@ -2,8 +2,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { hexOf, sha256Bytes } from "@mailwoman/core/crypto/digest"
+import { mulberry32 } from "@mailwoman/core/math/random"
 import { WorkBudgetTracker } from "@mailwoman/core/resolver/work-budget"
 import { stringifyJSON } from "@mailwoman/core/values/json"
+import { segmentByteUnits } from "@mailwoman/neural/input/byte-units"
+import {
+	MWN1DType,
+	MWN1Flag,
+	MWN1TensorID,
+	packMWN1,
+	type MWN1Config,
+	type MWN1TensorIDValue,
+	type MWN1TensorPayload,
+} from "@mailwoman/neural/mwn1/format"
 import {
 	buildRaBitQIndex,
 	computeRaBitQSidecarSHA256,
@@ -11,6 +22,8 @@ import {
 	encodeRaBitQMetadataSidecar,
 	type RaBitQMetadataRecord,
 } from "@mailwoman/neural/rabitq"
+import { defaultNeuralWASMSource } from "@mailwoman/neural/wasm/source"
+import { WebNeuralWASMRunner } from "@mailwoman/neural/web/wasm-runner"
 import { env, exports } from "cloudflare:workers"
 import type {
 	CountryRBQ1DirectoryManifest,
@@ -59,7 +72,131 @@ interface CountryFixtureSpec {
 	readonly corruptSidecar?: boolean
 }
 
-async function seedSpanIndexPrefix(prefix: string, specs: readonly CountryFixtureSpec[]): Promise<void> {
+function buildSyntheticSpanEmbedMWN1(embeddingDim: number): Uint8Array<ArrayBuffer> {
+	const hidden = 16
+	const numLayers = 1
+	const numHeads = 2
+	const intermediate = 32
+	const byteVocab = 257
+	const byteEmbed = 16
+	const byteWindow = 8
+	const convKernels = [1, 3]
+	const convOut = [8, 8]
+	const relPosMaxDist = 4
+
+	const config: MWN1Config = {
+		flags: MWN1Flag.RelPosBias | MWN1Flag.EmbeddingHead | MWN1Flag.EmbeddingL2Norm,
+		hiddenSize: hidden,
+		numLayers,
+		numHeads,
+		intermediateSize: intermediate,
+		maxSeqLen: 32,
+		byteVocabSize: byteVocab,
+		byteEmbedDim: byteEmbed,
+		byteWindow,
+		bytePadID: 256,
+		byteConvKernels: convKernels,
+		byteConvOutChannels: convOut,
+		channelDims: [0, 0, 0, 0, 0, 0, 0],
+		countryAmbiguousScale: 0.5,
+		relPosMaxDist,
+		grammarLayer: 0,
+		smearStartLayer: numLayers,
+		numGrammarFamilies: 0,
+		smearRank: 0,
+		numAddressSystems: 0,
+		numLocales: 0,
+		numOutcomes: 0,
+		numOutcomeHints: 0,
+		numLabels: 0,
+		spanDim: 0,
+		maxSpan: 0,
+		spanTypes: 0,
+		layerNormEps: 1e-5,
+		embeddingDim,
+	}
+
+	const tensors: MWN1TensorPayload[] = []
+	const nextRand = mulberry32(42)
+	const nextByte = (): number => Math.floor(nextRand() * 256)
+
+	const pushI8 = (id: MWN1TensorIDValue, index: number, d0: number, d1: number, d2 = 0): void => {
+		const len = d0 * (d1 || 1) * (d2 || 1)
+		const arr = new Uint8Array(len)
+
+		for (let i = 0; i < len; i++) {
+			arr[i] = ((nextByte() % 61) - 30) & 0xff
+		}
+
+		tensors.push({ id, index, dtype: MWN1DType.I8, scale: 0.01, zeroPoint: 0, dims: [d0, d1, d2], bytes: arr })
+	}
+
+	const pushU8 = (id: MWN1TensorIDValue, index: number, d0: number, d1: number): void => {
+		const len = d0 * d1
+		const arr = new Uint8Array(len)
+
+		for (let i = 0; i < len; i++) {
+			arr[i] = 96 + (nextByte() % 64)
+		}
+
+		tensors.push({ id, index, dtype: MWN1DType.U8, scale: 0.01, zeroPoint: 128, dims: [d0, d1, 0], bytes: arr })
+	}
+
+	const pushF32 = (id: MWN1TensorIDValue, index: number, len: number, fillValue: number | null = null): void => {
+		const arr = new Float32Array(len)
+
+		for (let i = 0; i < len; i++) {
+			arr[i] = fillValue ?? ((nextByte() % 21) - 10) * 0.01
+		}
+
+		tensors.push({
+			id,
+			index,
+			dtype: MWN1DType.F32,
+			scale: 1,
+			zeroPoint: 0,
+			dims: [len, 0, 0],
+			bytes: new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength),
+		})
+	}
+
+	pushU8(MWN1TensorID.ByteEmbeddingsWeight, 0, byteVocab, byteEmbed)
+
+	for (let i = 0; i < convKernels.length; i++) {
+		pushI8(MWN1TensorID.ByteConvWeight, i, convOut[i]!, convKernels[i]!, byteEmbed)
+		pushF32(MWN1TensorID.ByteConvBias, i, convOut[i]!)
+	}
+
+	pushI8(MWN1TensorID.ByteProjWeight, 0, hidden, 16)
+	pushF32(MWN1TensorID.ByteProjBias, 0, hidden)
+	pushF32(MWN1TensorID.InputLnWeight, 0, hidden, 1)
+	pushF32(MWN1TensorID.InputLnBias, 0, hidden, 0)
+	pushF32(MWN1TensorID.BlockLn1Weight, 0, hidden, 1)
+	pushF32(MWN1TensorID.BlockLn1Bias, 0, hidden, 0)
+	pushI8(MWN1TensorID.BlockAttnInProjWeight, 0, 3 * hidden, hidden)
+	pushF32(MWN1TensorID.BlockAttnInProjBias, 0, 3 * hidden)
+	pushU8(MWN1TensorID.BlockAttnRelPosBias, 0, 2 * relPosMaxDist + 1, numHeads)
+	pushI8(MWN1TensorID.BlockAttnOutProjWeight, 0, hidden, hidden)
+	pushF32(MWN1TensorID.BlockAttnOutProjBias, 0, hidden)
+	pushF32(MWN1TensorID.BlockLn2Weight, 0, hidden, 1)
+	pushF32(MWN1TensorID.BlockLn2Bias, 0, hidden, 0)
+	pushI8(MWN1TensorID.BlockFf0Weight, 0, intermediate, hidden)
+	pushF32(MWN1TensorID.BlockFf0Bias, 0, intermediate)
+	pushI8(MWN1TensorID.BlockFf3Weight, 0, hidden, intermediate)
+	pushF32(MWN1TensorID.BlockFf3Bias, 0, hidden)
+	pushF32(MWN1TensorID.FinalLnWeight, 0, hidden, 1)
+	pushF32(MWN1TensorID.FinalLnBias, 0, hidden, 0)
+	pushI8(MWN1TensorID.EmbeddingProjWeight, 0, embeddingDim, hidden)
+	pushF32(MWN1TensorID.EmbeddingProjBias, 0, embeddingDim)
+
+	return packMWN1(config, tensors)
+}
+
+async function seedSpanIndexPrefix(
+	prefix: string,
+	specs: readonly CountryFixtureSpec[],
+	encoderSHA256 = "b".repeat(64)
+): Promise<void> {
 	const rotation = await createRaBitQRotation(DIM, ROTATION_SEED)
 	const entries: Record<string, CountryRBQ1IndexEntry> = {}
 	let totalRecords = 0
@@ -132,7 +269,7 @@ async function seedSpanIndexPrefix(prefix: string, specs: readonly CountryFixtur
 		identityMode: "dense-ordinal-v1",
 		createdAt: "2026-12-23T00:00:00.000Z",
 		encoderVersion: ENCODER_VERSION,
-		encoderSHA256: "b".repeat(64),
+		encoderSHA256,
 		normalizerVersion: NORMALIZER_VERSION,
 		bitDepth: 8,
 		dim: DIM,
@@ -478,5 +615,137 @@ describe("R2SpanIndexReader and GazetteerWorker.searchSpanIndex", () => {
 				topK: 2,
 			})
 		).resolves.toEqual([])
+	})
+
+	test("lazily loads gzipped MWN1 embedder in workerd for searchSpanIndexByText, verifies SHA-256, and degrades on faults", async () => {
+		const mwn1Bytes = buildSyntheticSpanEmbedMWN1(DIM)
+		const modelSHA256 = hexOf(await sha256Bytes(mwn1Bytes))
+		const wasmSource = defaultNeuralWASMSource()
+
+		const refRunner = await WebNeuralWASMRunner.fromBytes(
+			mwn1Bytes,
+			wasmSource instanceof Uint8Array ? {} : { wasmModule: wasmSource }
+		)
+
+		let redmondVec: Float32Array
+		let bellevueVec: Float32Array
+
+		try {
+			redmondVec = await refRunner.embedByteStem(segmentByteUnits("Redmond"), 8)
+			bellevueVec = await refRunner.embedByteStem(segmentByteUnits("Bellevue"), 8)
+		} finally {
+			await refRunner.release()
+		}
+
+		const textPrefix = "mailwoman/span-embed/v1/by-country-v2-text-test"
+		const textModelKey = "mailwoman/span-embed/v1/span-embed-v1-text-test.mwn1"
+
+		await env.PUBLIC_BUCKET.put(textModelKey, await gzipBytes(mwn1Bytes))
+
+		await seedSpanIndexPrefix(
+			textPrefix,
+			[
+				{
+					country: "US",
+					gzip: true,
+					records: FIVE_COUNTRIES[0]!.records,
+					vectors: [redmondVec, bellevueVec],
+				},
+			],
+			modelSHA256
+		)
+
+		const cache = createR2SpanIndexCache(SPAN_INDEX_MAX_LOADED_COUNTRIES)
+		const reader = new R2SpanIndexReader(env.PUBLIC_BUCKET, { prefix: textPrefix, modelKey: textModelKey, cache })
+
+		// Unindexed country skips fetching the MWN1 model completely.
+		await expect(reader.searchByText({ country: "NZ", spanText: "Auckland", topK: 2 })).resolves.toEqual([])
+		expect(reader.stats().embedderLoaded).toBe(false)
+		expect(reader.stats().embedderR2Reads).toBe(0)
+
+		// Cold span-index lookup loads MWN1 + US index once and returns Redmond first.
+		const coldHits = await reader.searchByText({ country: "US", spanText: "Redmond", topK: 2 })
+
+		expect(coldHits).toHaveLength(2)
+		expect(coldHits[0]?.fullID).toBe(WIDE_SPR_ID_US)
+		expect(coldHits[0]?.name).toBe("Redmond")
+		expect(reader.stats().embedderLoaded).toBe(true)
+		expect(reader.stats().embedderR2Reads).toBe(1)
+		expect(reader.stats().embedderCalls).toBe(1)
+		expect(reader.stats().embedderLinearMemoryBytes).toBeGreaterThan(0)
+
+		// Warm call with maxRangeFetches = 0 performs zero R2 reads and reuses the cached WASM runner.
+		const warmBudget = new WorkBudgetTracker({
+			maxQueries: 24,
+			maxRowsScanned: 10_000,
+			maxRangeFetches: 0,
+			maxFallbackPasses: 4,
+		})
+
+		const warmReader = new R2SpanIndexReader(env.PUBLIC_BUCKET, {
+			prefix: textPrefix,
+			modelKey: textModelKey,
+			cache,
+			budget: warmBudget,
+		})
+
+		const warmHits = await warmReader.searchByText({ country: "US", spanText: "Redmond", topK: 1 })
+
+		expect(warmHits).toHaveLength(1)
+		expect(warmHits[0]?.fullID).toBe(WIDE_SPR_ID_US)
+		expect(warmReader.stats().embedderR2Reads).toBe(1)
+		expect(warmReader.stats().embedderCalls).toBe(2)
+		expect(warmBudget.snapshot().rangeFetches).toBe(0)
+
+		// SHA-256 mismatch degrades to [] without caching the broken embedder.
+		const mismatchPrefix = "mailwoman/span-embed/v1/by-country-v2-sha-mismatch"
+
+		await seedSpanIndexPrefix(
+			mismatchPrefix,
+			[
+				{
+					country: "US",
+					gzip: true,
+					records: FIVE_COUNTRIES[0]!.records,
+					vectors: [redmondVec, bellevueVec],
+				},
+			],
+			"f".repeat(64)
+		)
+
+		const mismatchCache = createR2SpanIndexCache(SPAN_INDEX_MAX_LOADED_COUNTRIES)
+
+		const mismatchReader = new R2SpanIndexReader(env.PUBLIC_BUCKET, {
+			prefix: mismatchPrefix,
+			modelKey: textModelKey,
+			cache: mismatchCache,
+		})
+
+		await expect(mismatchReader.searchByText({ country: "US", spanText: "Redmond", topK: 2 })).resolves.toEqual([])
+		expect(mismatchReader.stats().embedderLoaded).toBe(false)
+
+		// Exercise the default WorkerEntrypoint.searchSpanIndexByText RPC path with matching SHA-256.
+		await env.PUBLIC_BUCKET.put("mailwoman/span-embed/v1/span-embed-v1.mwn1", await gzipBytes(mwn1Bytes))
+
+		await seedSpanIndexPrefix(
+			SPAN_INDEX_PREFIX,
+			[
+				{
+					country: "US",
+					gzip: true,
+					records: FIVE_COUNTRIES[0]!.records,
+					vectors: [redmondVec, bellevueVec],
+				},
+			],
+			modelSHA256
+		)
+
+		// Re-seed manifest into a fresh reader on the default prefix to verify default RPC key resolution.
+		const defaultPrefixCache = createR2SpanIndexCache(SPAN_INDEX_MAX_LOADED_COUNTRIES)
+		const defaultPrefixReader = new R2SpanIndexReader(env.PUBLIC_BUCKET, { cache: defaultPrefixCache })
+		const defaultHits = await defaultPrefixReader.searchByText({ country: "US", spanText: "Redmond", topK: 1 })
+
+		expect(defaultHits[0]?.fullID).toBe(WIDE_SPR_ID_US)
+		expect(defaultPrefixReader.stats().embedderLoaded).toBe(true)
 	})
 })

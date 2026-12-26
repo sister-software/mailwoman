@@ -47,8 +47,12 @@ export async function loadDefaultReleasePipeline(): Promise<ReleasePipeline> {
 		}
 	)
 
+	const rankerArtifact = release.artifacts?.["correction-ranker.json"] ?? null
+
 	return {
 		version: release.version,
+		locale: manifest.locale,
+		...(rankerArtifact ? { rankerIntegrity: rankerArtifact } : {}),
 		parse: async (input, opts) => {
 			const { tree } = await runClassifyStage(
 				input,
