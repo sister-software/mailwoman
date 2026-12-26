@@ -46,6 +46,7 @@ const Issued: React.FC<{ claim: IssuedClaim }> = ({ claim }) => {
 		: `mailwoman license adopt "${claim.token}"`
 
 	const envFragment = `MAILWOMAN_LICENSE_KEY="${claim.token}"`
+	const portalURL = claim.portal_url || BILLING_PORTAL_URL
 
 	return (
 		<>
@@ -54,6 +55,16 @@ const Issued: React.FC<{ claim: IssuedClaim }> = ({ claim }) => {
 					<Translate id="license.issued.field.licensee">Licensee</Translate>
 				</dt>
 				<dd>{claim.licensee}</dd>
+				{claim.plan ? (
+					<>
+						<dt>
+							<Translate id="license.issued.field.plan">Plan</Translate>
+						</dt>
+						<dd>
+							<code>{claim.plan}</code>
+						</dd>
+					</>
+				) : null}
 				<dt>
 					<Translate id="license.issued.field.scope">Scope</Translate>
 				</dt>
@@ -157,7 +168,7 @@ const Issued: React.FC<{ claim: IssuedClaim }> = ({ claim }) => {
 					id="license.issued.billingPortal"
 					values={{
 						portalLink: (
-							<a href={BILLING_PORTAL_URL}>
+							<a href={portalURL}>
 								<Translate id="license.issued.portalLink">the billing portal</Translate>
 							</a>
 						),

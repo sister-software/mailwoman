@@ -12,7 +12,7 @@
  */
 
 import { AGREEMENT_VERSION, agreementPath } from "@mailwoman/license/product/agreement"
-import type { ShopPlanCode } from "@mailwoman/license/product/plans"
+import { type ActiveShopTier, type ShopPlanCode, shopPlan } from "@mailwoman/license/product/plans"
 
 /**
  * The Payment Link custom field that collects the licensee's legal name
@@ -21,20 +21,43 @@ import type { ShopPlanCode } from "@mailwoman/license/product/plans"
 export const LICENSEE_FIELD_KEY = "licensee_legal_name"
 
 /**
+ * Optional custom field capturing a PO number or cost center for corporate expense receipts.
+ */
+export const PO_FIELD_KEY = "po_or_cost_center"
+
+/**
  * The Payment Link metadata key Stripe copies onto each Checkout Session.
  * The worker reads the agreement version from it.
  */
 export const AGREEMENT_METADATA_KEY = "agreement_version"
 
 /**
- * The metadata key that marks the Product and the Payment Links as this shop's, so a re-run finds them.
+ * The metadata key that marks each Product and Payment Link as this shop's, so a re-run finds them.
  */
 export const SHOP_METADATA_KEY = "mailwoman_shop"
 
 /**
- * The value under `SHOP_METADATA_KEY`.
+ * The value under `SHOP_METADATA_KEY` on Payment Links and legacy Products.
  */
 export const SHOP_MARK = "commercial-license"
+
+/**
+ * One Stripe Product per active commercial tier, so tier-scoped Billing Portals cannot cross-downgrade.
+ */
+export const SHOP_PRODUCTS: Record<ActiveShopTier, { mark: string; name: string; description: string }> = {
+	pro: {
+		mark: "commercial-license-pro",
+		name: "Mailwoman Pro license",
+		description:
+			"Waives AGPL share-alike and source-offer obligations for one eligible legal entity (fewer than 50 FTE and less than $5M annual revenue). Renews with the subscription; the license key covers the paid period plus 14 days.",
+	},
+	business: {
+		mark: "commercial-license-business",
+		name: "Mailwoman Business license",
+		description:
+			"Waives AGPL share-alike and source-offer obligations for one legal entity of any size, with named 1-business-day email engineering support. Renews with the subscription; the license key covers the paid period plus 14 days.",
+	},
+}
 
 /**
  * Defines the fields Checkout collects beyond payment.
@@ -43,8 +66,14 @@ export const SHOP_MARK = "commercial-license"
  * so both use the same collection settings.
  */
 export interface CheckoutCollection {
-	custom_fields: Array<{ key: string; label: { type: "custom"; custom: string }; type: "text" }>
+	custom_fields: Array<{
+		key: string
+		label: { type: "custom"; custom: string }
+		type: "text"
+		optional?: boolean
+	}>
 	billing_address_collection: "required"
+	tax_id_collection: { enabled: true }
 	consent_collection: { terms_of_service: "required" }
 	/**
 	 * The promotion-code field on the checkout page.
@@ -71,25 +100,30 @@ export const RECONCILED_LINK_FIELDS = {
 } as const
 
 export function checkoutCollection(planCode: ShopPlanCode): CheckoutCollection {
+	const plan = shopPlan(planCode)
+
 	return {
 		custom_fields: [
 			{ key: LICENSEE_FIELD_KEY, label: { type: "custom", custom: "Licensee legal name" }, type: "text" },
+			{
+				key: PO_FIELD_KEY,
+				label: { type: "custom", custom: "PO number or cost center (optional)" },
+				type: "text",
+				optional: true,
+			},
 		],
 		billing_address_collection: "required",
+		tax_id_collection: { enabled: true },
 		consent_collection: { terms_of_service: "required" },
 		...RECONCILED_LINK_FIELDS,
-		metadata: { [SHOP_METADATA_KEY]: SHOP_MARK, plan_code: planCode, [AGREEMENT_METADATA_KEY]: AGREEMENT_VERSION },
+		metadata: {
+			[SHOP_METADATA_KEY]: SHOP_MARK,
+			plan_code: planCode,
+			tier: plan.tier,
+			[AGREEMENT_METADATA_KEY]: AGREEMENT_VERSION,
+		},
 	}
 }
-
-/**
- * The one Product both Prices belong to, as the dashboard and the receipts name it.
- */
-export const SHOP_PRODUCT = {
-	name: "Mailwoman commercial license",
-	description:
-		"Waives the AGPL share-alike and source-offer obligations for one legal entity. Renews with the subscription; the license key follows the paid period plus 14 days.",
-} as const
 
 /**
  * The route the webhook destination posts to, on the worker's origin.

@@ -22,6 +22,7 @@ import { ensureLicenseFromCheckoutSession, type FulfilDependencies } from "#fulf
 import { currentToken, findLicenseByCheckoutSession, takePendingRefreshSecret } from "#ledger/licenses"
 import { LicenseState } from "#ledger/schema"
 import { clientAddress, withinLimits } from "#routes/rate-limit"
+import { billingPortalURLForPlan } from "#shop/ids"
 import { isStripeNotFound } from "#stripe/client"
 
 const ErrorSchema = z.object({ error: z.string() })
@@ -83,6 +84,7 @@ export function registerClaimRoute(app: OpenAPIHono, env: LicenseWorkerEnv, deps
 		if (!token) return c.json({ status: "pending" as const }, 200)
 
 		const refreshSecret = await takePendingRefreshSecret(deps.ledger, license.lid)
+		const portalURL = billingPortalURLForPlan(license.plan_code, env.liveMode ? "live" : "test")
 
 		return c.json(
 			{
@@ -92,6 +94,8 @@ export function registerClaimRoute(app: OpenAPIHono, env: LicenseWorkerEnv, deps
 				licensee: license.licensee,
 				issued: token.issued,
 				expires: token.expires,
+				...(license.plan_code && license.plan_code !== "pending" ? { plan: license.plan_code } : {}),
+				...(portalURL ? { portal_url: portalURL } : {}),
 				...(refreshSecret ? { refresh_secret: refreshSecret } : {}),
 			},
 			200

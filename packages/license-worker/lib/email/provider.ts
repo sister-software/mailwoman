@@ -34,6 +34,18 @@ export interface LicenseEmail {
 	 */
 	intent?: LicenseIntent
 	/**
+	 * The plan code this commercial license was bought under (for example `pro-monthly-v1`).
+	 */
+	planCode?: string
+	/**
+	 * Tier-scoped Customer Portal URL for managing this subscription.
+	 */
+	portalURL?: string
+	/**
+	 * Optional PO number or cost center captured at checkout for corporate expense records.
+	 */
+	poOrCostCenter?: string
+	/**
 	 * Present while the plaintext refresh secret is pending.
 	 *
 	 * The first claim reads and clears it.

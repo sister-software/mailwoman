@@ -6,16 +6,17 @@
  *
  * A Price outside the catalog mints no license.
  * `shop/ids.json` provides Price IDs by environment Stripe mode because sandbox
- * and production use different Stripe objects for the same two plans.
+ * and production use different Stripe objects for the same plans.
  */
 
-import { GRACE_DAYS, type ShopPlanCode } from "@mailwoman/license/product/plans"
+import { ALL_SHOP_PLANS, GRACE_DAYS, type ShopPlanCode, type ShopTier } from "@mailwoman/license/product/plans"
 
 import type { LicenseWorkerEnv } from "#env"
 import { SHOP_IDS } from "#shop/ids"
 
 export interface CommercialPlan {
 	code: ShopPlanCode
+	tier: ShopTier
 	stripePriceID: string
 	scope: "all"
 	terms: "LicenseRef-Commercial"
@@ -24,23 +25,24 @@ export interface CommercialPlan {
 
 export function planCatalog(env: LicenseWorkerEnv): readonly CommercialPlan[] {
 	const { prices } = SHOP_IDS[env.liveMode ? "live" : "test"]
+	const plans: CommercialPlan[] = []
 
-	return [
-		{
-			code: "commercial-monthly-v1",
-			stripePriceID: prices["commercial-monthly-v1"],
+	for (const plan of ALL_SHOP_PLANS) {
+		const stripePriceID = prices[plan.code]
+
+		if (!stripePriceID) continue
+
+		plans.push({
+			code: plan.code,
+			tier: plan.tier,
+			stripePriceID,
 			scope: "all",
 			terms: "LicenseRef-Commercial",
 			graceDays: GRACE_DAYS,
-		},
-		{
-			code: "commercial-yearly-v1",
-			stripePriceID: prices["commercial-yearly-v1"],
-			scope: "all",
-			terms: "LicenseRef-Commercial",
-			graceDays: GRACE_DAYS,
-		},
-	]
+		})
+	}
+
+	return plans
 }
 
 export function planForPrice(env: LicenseWorkerEnv, priceID: string): CommercialPlan | null {

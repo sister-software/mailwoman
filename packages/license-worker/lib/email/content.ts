@@ -107,6 +107,10 @@ export function licenseEmailSections(message: LicenseEmail, siteOrigin: string):
 					kind: "facts",
 					rows: [
 						["Licensee", message.licensee],
+						...(message.planCode ? ([["Plan", message.planCode]] as Array<[string, string]>) : []),
+						...(message.poOrCostCenter
+							? ([["PO / Cost center", message.poOrCostCenter]] as Array<[string, string]>)
+							: []),
 						["License id", message.lid],
 						["Valid", `${message.issued} to ${message.expires} (UTC, inclusive)`],
 						["Agreement", agreement],
@@ -149,8 +153,8 @@ export function licenseEmailSections(message: LicenseEmail, siteOrigin: string):
 					kind: "paragraph",
 					text: "Change the card, switch between monthly and yearly, download invoices, or cancel at the end of the paid period:",
 				},
-				BILLING_PORTAL_URL
-					? { kind: "link", label: "Billing portal", url: BILLING_PORTAL_URL }
+				message.portalURL || BILLING_PORTAL_URL
+					? { kind: "link", label: "Billing portal", url: message.portalURL || BILLING_PORTAL_URL }
 					: { kind: "link", label: "License page", url: `${origin}/license` },
 			],
 		},
