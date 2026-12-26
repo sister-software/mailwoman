@@ -10,7 +10,7 @@ import type { ComponentDict } from "@mailwoman/codex/address/render"
 import { type PostalStandard, standardizeComponents } from "@mailwoman/codex/address/standardize"
 import type { ComponentTag } from "@mailwoman/codex/component"
 import { POSTCODE_PREFIX_RECORDS } from "@mailwoman/codex/labels/postcode/documented-forms"
-import { foldLatinNonNFKD } from "@mailwoman/codex/names/script-folds"
+import { allowsScriptEdit1Recovery, foldLatinNonNFKD } from "@mailwoman/codex/names/script-folds"
 import { walkNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
 import type {
 	FieldCorrection,
@@ -42,6 +42,7 @@ import {
 import {
 	collapseInternalWordBoundaries,
 	deriveComparisonStreetKey,
+	foldHanComparisonText,
 	foldLocalityEquivalenceKey,
 	foldStreetEquivalenceKey,
 	matchesInputParentheticalQualifier,
@@ -413,7 +414,7 @@ function isEvidencedRegisterLocalityTypo(
 
 	const inputBare = foldComparable(inputLocality)
 
-	if (inputBare.length < MIN_ADMIN_FUZZY_TYPO_LENGTH) return false
+	if (Array.from(inputBare).length < MIN_ADMIN_FUZZY_TYPO_LENGTH) return false
 
 	const candidates: string[] = []
 
@@ -428,9 +429,11 @@ function isEvidencedRegisterLocalityTypo(
 	}
 
 	for (const candidate of candidates) {
+		if (!allowsScriptEdit1Recovery(inputLocality, candidate)) continue
+
 		const candidateBare = foldComparable(candidate)
 
-		if (candidateBare.length < MIN_ADMIN_FUZZY_TYPO_LENGTH) continue
+		if (Array.from(candidateBare).length < MIN_ADMIN_FUZZY_TYPO_LENGTH) continue
 
 		if (oneEditDistance(inputBare, candidateBare) === 1) return true
 	}
@@ -537,13 +540,18 @@ export function isEvidencedAdminLocalityRepair(
 	canonicalLocality: string,
 	result: GeocodeResult
 ): boolean {
+	if (!allowsScriptEdit1Recovery(inputLocality, canonicalLocality)) return false
+
 	const country = result.countryCode ?? ""
 	const left = foldLocalityEquivalenceKey(inputLocality, country)
 	const right = foldLocalityEquivalenceKey(canonicalLocality, country)
 
 	if (!left || !right || left === right) return false
 
-	if (oneEditDistance(left, right) !== 1 || Math.min(left.length, right.length) < MIN_ADMIN_FUZZY_TYPO_LENGTH) {
+	if (
+		oneEditDistance(left, right) !== 1 ||
+		Math.min(Array.from(left).length, Array.from(right).length) < MIN_ADMIN_FUZZY_TYPO_LENGTH
+	) {
 		return false
 	}
 
@@ -565,6 +573,8 @@ export function isEvidencedLocalityTypo(
 	tree: AddressTree,
 	result: GeocodeResult
 ): boolean {
+	if (!allowsScriptEdit1Recovery(inputLocality, canonicalLocality)) return false
+
 	const country = result.countryCode ?? ""
 	const left = foldLocalityEquivalenceKey(inputLocality, country)
 	const right = foldLocalityEquivalenceKey(canonicalLocality, country)
@@ -574,7 +584,7 @@ export function isEvidencedLocalityTypo(
 	const editDist = oneEditDistance(left, right)
 
 	if (basis === "address_point") {
-		if (editDist === 1 && Math.min(left.length, right.length) >= MIN_ADMIN_FUZZY_TYPO_LENGTH) {
+		if (editDist === 1 && Math.min(Array.from(left).length, Array.from(right).length) >= MIN_ADMIN_FUZZY_TYPO_LENGTH) {
 			return true
 		}
 
@@ -728,7 +738,11 @@ export function isEvidencedStreetRecovery(
 		return false
 	}
 
-	if (streetMatch === "fuzzy-edit1" || streetMatch === "canonical-alias") {
+	if (streetMatch === "fuzzy-edit1") {
+		return allowsScriptEdit1Recovery(inputStreet, canonicalStreet)
+	}
+
+	if (streetMatch === "canonical-alias") {
 		return true
 	}
 
@@ -879,8 +893,12 @@ export function fieldsSemanticallyDiffer(
 		}
 
 		case "region":
-		case "country":
-			return inputValue.trim().toLowerCase() !== canonicalValue.trim().toLowerCase()
+		case "country": {
+			const left = foldHanComparisonText(inputValue, country).trim().toLowerCase()
+			const right = foldHanComparisonText(canonicalValue, country).trim().toLowerCase()
+
+			return left !== right
+		}
 
 		case "house_number":
 			return (
@@ -888,8 +906,12 @@ export function fieldsSemanticallyDiffer(
 				normalizeHouseNumberRepetitionForDiff(inputValue) !== normalizeHouseNumberRepetitionForDiff(canonicalValue)
 			)
 
-		default:
-			return inputValue.trim().toLowerCase() !== canonicalValue.trim().toLowerCase()
+		default: {
+			const left = foldHanComparisonText(inputValue, country).trim().toLowerCase()
+			const right = foldHanComparisonText(canonicalValue, country).trim().toLowerCase()
+
+			return left !== right
+		}
 	}
 }
 

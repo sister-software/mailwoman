@@ -570,8 +570,8 @@ function normalizedCandidateSpanExactMatch(params: {
 
 	if (normCand && normSpan && normCand === normSpan) return true
 
-	const foldedCand = foldForRankerComparison(candidateName)
-	const foldedSpan = foldForRankerComparison(comparisonSpan)
+	const foldedCand = foldForRankerComparison(candidateName, { country: countryCode })
+	const foldedSpan = foldForRankerComparison(comparisonSpan, { country: countryCode })
 
 	return Boolean(foldedCand && foldedSpan && foldedCand === foldedSpan)
 }
