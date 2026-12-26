@@ -581,6 +581,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@aws/cloudformation-validate@npm:1.18.0":
+  version: 1.18.0
+  resolution: "@aws/cloudformation-validate@npm:1.18.0"
+  checksum: 10/6c1c846b33368a5d9dd739fc74a5c8bae22be35453d58923f641bd00a4e6e7d0c9e1a2b38bcf707c9ae70732cdd0d7c245942512cd32a0ea02a2238e0aae9cea
+  languageName: node
+  linkType: hard
+
 "@aws/lambda-invoke-store@npm:^0.3.0":
   version: 0.3.0
   resolution: "@aws/lambda-invoke-store@npm:0.3.0"
@@ -8233,6 +8240,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@mailwoman/universe@workspace:."
   dependencies:
+    "@aws/cloudformation-validate": "npm:1.18.0"
     "@duckdb/node-api": "npm:^2.0.1-r.1"
     "@mailwoman/api": "workspace:*"
     "@mailwoman/browser": "workspace:*"
