@@ -2,27 +2,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Fastify plugin for mailwoman's local parsing, geocoding, and POI pipeline.
+ * Fastify plugin for Mailwoman's capability-filtered native API, OGC API surfaces,
+ * local PMTiles serving, and the typed `fastify.mailwoman` decorator.
  *
- * Routes are the shared `@mailwoman/api` operations: `GET`/`POST /parse`,
- * `POST /geocode`, `POST /poi`, and `GET /health`.
- * The `fastify.mailwoman` decorator also exposes parse, geocode, and POI methods.
- *
- * Provide a ready-to-use pipeline with `pipeline`, or let the plugin build its
- * engine lazily on the first request.
- * Lazy setup uses `locale` and the optional database paths.
- *
- * With a gazetteer path the engine is a geocode session, the one the drop-in
- * servers build: `geocode` goes through `session.geocode`, and parse and POI run
- * a pipeline over the session's classifier and gazetteer.
- * Without one the engine is a pipeline over the weights, and a geocode answers
- * the parse without a coordinate.
- *
- * The decorator's parse result extends `@mailwoman/api`'s parse response with the pipeline path.
- * Geocode returns a `GeocodeResult`.
- * Errors use `{ error, detail }`.
+ * Native JSON sugar routes register directly on Fastify with Zod validation
+ * so `@fastify/swagger` and Fastify hooks stay idiomatic.
+ * OGC API (`Common`, `Features`, `DGGS`, `Tiles`, `Processes`) and auxiliary routes
+ * forward through an encapsulated Fetch-to-Fastify bridge to `createMailwomanAPI`.
  */
 
+import { createMailwomanAPI } from "@mailwoman/api/app"
+import { type APICapability, resolveCapabilities } from "@mailwoman/api/capabilities"
+import type { MailwomanAPIEngine } from "@mailwoman/api/engine"
 import { GeocodeAddressOperation } from "@mailwoman/api/operations/geocode/address"
 import { ParseAddressOperation } from "@mailwoman/api/operations/parse/address"
 import { ParseAddressQueryOperation } from "@mailwoman/api/operations/parse/address/query"
@@ -41,22 +32,19 @@ import {
 	validatorCompiler,
 	type ZodTypeProvider,
 } from "fastify-type-provider-zod"
+import { createCapabilityEngine, type ServeEngine } from "mailwoman/engine/api"
 import type { extractGeocodeResult } from "mailwoman/geocode"
-import type { GeocodeRequestOptions, GeocodeSession } from "mailwoman/geocode/session"
+import type { GeocodeRequestOptions } from "mailwoman/geocode/session"
 
+import { bridgeToFetchApp } from "#bridge"
 import type { InjectedPipeline, MailwomanDecorator, MailwomanFastifyOptions } from "#shared"
 import { POINotConfiguredError } from "#shared"
-
-// #region Pipeline Helpers
 
 interface PipelineHelpers {
 	decodeAsTuples: typeof decodeAsTuples
 	extractGeocodeResult: typeof extractGeocodeResult
 }
 
-/**
- * Load the helpers parse and geocode share.
- */
 async function loadHelpers(): Promise<PipelineHelpers> {
 	const [{ decodeAsTuples }, { extractGeocodeResult }] = await Promise.all([
 		import("@mailwoman/core/decoder"),
@@ -66,167 +54,202 @@ async function loadHelpers(): Promise<PipelineHelpers> {
 	return { decodeAsTuples, extractGeocodeResult }
 }
 
-/**
- * What the plugin answers from: a pipeline for parse and POI, and a session
- * for geocode when a gazetteer was given.
- *
- * Its async disposal closes what the plugin built.
- */
-interface PluginEngine extends AsyncDisposable {
-	pipeline: InjectedPipeline
-	/**
-	 * The geocode session, or `null` for a parse-only registration and for an injected pipeline.
-	 */
-	session: GeocodeSession | null
+interface ResolvedFastifyRuntime {
+	readonly apiEngine: MailwomanAPIEngine
+	readonly fetchApp: ReturnType<typeof createMailwomanAPI>
+	readonly owned: ServeEngine | null
+	readonly pipeline: InjectedPipeline | null
 }
 
-/**
- * Builds the engine on first use when no pipeline was provided.
- *
- * With a gazetteer path the plugin builds the session a drop-in server builds:
- * no country scope, over every layer `mailwoman geocode` composes.
- * The pipeline for parse and POI reads that session's classifier and gazetteer, so the weights load once.
- *
- * Without one the plugin loads the weights and never reads a data root.
- */
-async function buildEngine(opts: MailwomanFastifyOptions): Promise<PluginEngine> {
-	const { createRuntimePipeline } = await import("mailwoman/engine/runtime-pipeline")
-	const poiQueryKind = opts.poiDatabasePath ? { poiDatabasePath: opts.poiDatabasePath } : ("extract" as const)
-
-	if (opts.candidateDatabasePath || opts.resolveDatabasePath) {
-		const [{ createDropInGeocodeSession }, { NODE_LAYER_CONTRIBUTIONS }, { createWOFResolver }] = await Promise.all([
-			import("mailwoman/geocode/session/drop-in"),
-			import("mailwoman/services/entry/node"),
-			import("@mailwoman/resolver"),
-		])
-
-		// A locale the plugin's user states is the caller's.
-		// With none, the session is given none and records its locale as the default.
-		const session = await createDropInGeocodeSession(NODE_LAYER_CONTRIBUTIONS, {
-			...(opts.candidateDatabasePath ? { candidateDB: opts.candidateDatabasePath } : {}),
-			...(opts.resolveDatabasePath ? { resolveDB: opts.resolveDatabasePath } : {}),
-			...(opts.locale ? { locale: opts.locale } : {}),
-		})
-
-		const pipeline = createRuntimePipeline({
-			classifier: session.services.routed,
-			resolver: createWOFResolver(session.services.lookup),
-			poiQueryKind,
-		})
-
-		return {
-			pipeline,
-			session,
-			// The pipeline reads the session's gazetteer, so it closes first.
-			[Symbol.asyncDispose]: async () => {
-				await pipeline[Symbol.asyncDispose]()
-				await session[Symbol.asyncDispose]()
-			},
-		}
-	}
-
-	const [{ NeuralAddressClassifier }, { DEFAULT_WEIGHTS_LOCALE }] = await Promise.all([
-		import("@mailwoman/neural"),
-		import("@mailwoman/neural/weights/families"),
-	])
-
-	const classifier = await NeuralAddressClassifier.loadRoutedFromWeights({
-		locale: opts.locale ?? DEFAULT_WEIGHTS_LOCALE,
-	})
-
-	const pipeline = createRuntimePipeline({ classifier, poiQueryKind })
-
-	return { pipeline, session: null, [Symbol.asyncDispose]: () => pipeline[Symbol.asyncDispose]() }
-}
-
-// #endregion
-
-// #region Implementation
-
-/**
- * Read this package's manifest without copying JSON into the compiled output.
- */
 const { default: packageJSON } = await import("@mailwoman/fastify/package.json", {
 	with: { type: "json" },
 })
 
 const pluginImpl: FastifyPluginAsync<MailwomanFastifyOptions> = async (fastify, opts) => {
-	// A locale the plugin's user stated goes to every pipeline call.
-	// With none, the pipeline detects each input's locale.
 	const localeHint = opts.locale ? { locale: opts.locale } : {}
 	const prefix = opts.prefix ?? ""
-
-	// POI is available only when a database path was explicitly supplied.
-	const poiEnabled = !!opts.poiDatabasePath
-
+	const poiEnabled = Boolean(opts.poiDatabasePath)
 	const startedAt = Date.now()
+
+	const capabilities = resolveCapabilities({
+		capabilities: opts.enable,
+		profile: opts.profile,
+	})
+
+	const capEnabled = (capability: APICapability): boolean => capabilities === null || capabilities.has(capability)
+
 	const { decodeAsTuples, extractGeocodeResult } = await loadHelpers()
+	let ownedServeEngine: ServeEngine | null = null
 
-	// The engine loads model weights, so it is built on the first request rather than at registration.
-	// A failed build is retried by the next request, so installing the data needs no restart.
-	// The plugin owns an engine it built, and closes it when the server closes.
-	// A pipeline the caller passed in stays the caller's.
-	let ownedEngine: PluginEngine | null = null
-
-	const loadEngine = memoizeResettable(async () => {
-		const built = await buildEngine(opts)
-
-		ownedEngine = built
-
-		return built
-	})
-
-	fastify.addHook("onClose", async () => {
-		await ownedEngine?.[Symbol.asyncDispose]()
-	})
-
-	const getEngine = (): Promise<Pick<PluginEngine, "pipeline" | "session">> => {
-		if (opts.pipeline) return Promise.resolve({ pipeline: opts.pipeline, session: null })
-
-		return loadEngine()
-	}
-
-	/**
-	 * Geocodes one address through the session, or through the pipeline when the registration has none.
-	 *
-	 * The pipeline path answers a parse-only registration and an injected pipeline: the request's
-	 * options become the pipeline's resolve options, and the result is read off the tree it returns.
-	 */
-	const runGeocode = async (
-		text: string,
-		request: GeocodeRequestOptions = {}
-	): Promise<{ result: GeocodeResult; tree: AddressTree }> => {
-		const { pipeline, session } = await getEngine()
-
-		if (session) return session.geocode(text, request)
-
-		const { tree } = await pipeline(text, {
-			...localeHint,
-			...(request.inputMode ? { inputMode: request.inputMode } : {}),
-			resolveOpts: {
-				...(request.bias?.length ? { bias: request.bias } : {}),
-				...(request.parentPlace ? { parentPlace: request.parentPlace } : {}),
-				...(request.defaultCountry
-					? { defaultCountry: { country: request.defaultCountry, source: "caller" as const } }
-					: {}),
-			},
-		})
-
-		return { result: extractGeocodeResult(text, tree), tree }
-	}
-
-	const mailwoman: MailwomanDecorator = {
-		async parse(text, runOpts) {
-			const { pipeline } = await getEngine()
-			const result = await pipeline(text, { ...runOpts, ...localeHint })
+	const buildPipelineEngine = (pipeline: InjectedPipeline): MailwomanAPIEngine => ({
+		parse: async (address, parseInit) => {
+			const result = await pipeline(address, { inputMode: parseInit.inputMode, ...localeHint })
 
 			return {
-				input: text,
-				path: result.path,
+				input: address,
 				components: decodeAsTuples(result.tree).map(([tag, value]) => ({ tag, value })),
 				tree: result.tree,
 				debug: null,
 			}
+		},
+		geocode: async (address, init) => {
+			const { tree } = await pipeline(address, {
+				...localeHint,
+				inputMode: init.inputMode,
+				resolveOpts: {
+					...(init.bias.length ? { bias: [...init.bias] } : {}),
+					...(init.parent
+						? { parentPlace: { id: init.parent.id, source: "caller", strength: init.parent.scope } }
+						: {}),
+				},
+			})
+
+			return {
+				...extractGeocodeResult(address, tree),
+				tree: init.includeTree ? tree : null,
+			}
+		},
+	})
+
+	const resolveRuntime = memoizeResettable(async (): Promise<ResolvedFastifyRuntime> => {
+		if (opts.engine) {
+			const fetchApp = createMailwomanAPI(opts.engine, {
+				...(capabilities ? { capabilities } : {}),
+				...(opts.ogc ? { ogc: opts.ogc } : {}),
+				...(opts.tiles ? { tiles: { provider: opts.tiles } } : {}),
+				...(opts.dataPolicy != null ? { dataPolicy: opts.dataPolicy } : {}),
+			})
+
+			return { apiEngine: opts.engine, fetchApp, owned: null, pipeline: opts.pipeline ?? null }
+		}
+
+		if (opts.pipeline) {
+			const apiEngine = buildPipelineEngine(opts.pipeline)
+
+			const fetchApp = createMailwomanAPI(apiEngine, {
+				...(capabilities ? { capabilities } : {}),
+				...(opts.ogc ? { ogc: opts.ogc } : {}),
+				...(opts.tiles ? { tiles: { provider: opts.tiles } } : {}),
+				...(opts.dataPolicy != null ? { dataPolicy: opts.dataPolicy } : {}),
+			})
+
+			return { apiEngine, fetchApp, owned: null, pipeline: opts.pipeline }
+		}
+
+		const built = await createCapabilityEngine({
+			lazy: true,
+			countryScope: "none",
+			...(capabilities ? { capabilities } : {}),
+			...(opts.profile ? { profile: opts.profile } : {}),
+			...(opts.dataRoot ? { dataRoot: opts.dataRoot } : {}),
+			...(opts.tilesDir !== undefined ? { tilesDir: opts.tilesDir } : {}),
+			...(opts.candidateDatabasePath ? { candidateDB: opts.candidateDatabasePath } : {}),
+			...(opts.resolveDatabasePath ? { resolveDB: opts.resolveDatabasePath } : {}),
+			...(opts.poiDatabasePath ? { poiDB: opts.poiDatabasePath } : {}),
+			...(opts.locale ? { locale: opts.locale } : {}),
+			...(opts.serveItems !== undefined ? { serveItems: opts.serveItems } : {}),
+		})
+
+		ownedServeEngine = built
+
+		const tileProvider = opts.tiles ?? built.tiles
+
+		const fetchApp = createMailwomanAPI(built.engine, {
+			...(built.capabilities ? { capabilities: built.capabilities } : {}),
+			...(built.ogc ? { ogc: { engine: built.ogc.engine, serveItems: Boolean(opts.serveItems) } } : {}),
+			...(tileProvider ? { tiles: { provider: tileProvider } } : {}),
+			...(opts.dataPolicy != null ? { dataPolicy: opts.dataPolicy } : {}),
+		})
+
+		return { apiEngine: built.engine, fetchApp, owned: built, pipeline: null }
+	})
+
+	fastify.addHook("onClose", async () => {
+		const toClose = ownedServeEngine
+
+		ownedServeEngine = null
+		await toClose?.[Symbol.asyncDispose]()
+	})
+
+	const runGeocode = async (
+		text: string,
+		request: GeocodeRequestOptions = {}
+	): Promise<{ result: GeocodeResult; tree: AddressTree | null }> => {
+		const runtime = await resolveRuntime()
+
+		if (runtime.pipeline) {
+			const { tree } = await runtime.pipeline(text, {
+				...localeHint,
+				...(request.inputMode ? { inputMode: request.inputMode } : {}),
+				resolveOpts: {
+					...(request.bias?.length ? { bias: request.bias } : {}),
+					...(request.parentPlace ? { parentPlace: request.parentPlace } : {}),
+					...(request.defaultCountry
+						? { defaultCountry: { country: request.defaultCountry, source: "caller" as const } }
+						: {}),
+				},
+			})
+
+			return { result: extractGeocodeResult(text, tree), tree }
+		}
+
+		if (!runtime.apiEngine.geocode) {
+			throw new Error("Geocoding is disabled for the configured capability profile.")
+		}
+
+		try {
+			const geocoded = await runtime.apiEngine.geocode(text, {
+				inputMode: request.inputMode ?? "auto",
+				bias: request.bias ?? [],
+				parent: request.parentPlace
+					? { id: request.parentPlace.id, scope: request.parentPlace.strength === "hard" ? "hard" : "soft" }
+					: null,
+				includeTree: true,
+				...(request.outcomeHint != null ? { outcomeHint: request.outcomeHint } : {}),
+				...(request.outcomeFilter ? { outcomeFilter: request.outcomeFilter } : {}),
+			})
+
+			return { result: geocoded, tree: geocoded.tree }
+		} catch (error) {
+			if (error instanceof Error && error.message === "geocoder not available" && runtime.apiEngine.parse) {
+				const parsed = await runtime.apiEngine.parse(text, {
+					inputMode: request.inputMode ?? "auto",
+					debug: false,
+				})
+
+				return { result: extractGeocodeResult(text, parsed.tree), tree: parsed.tree }
+			}
+
+			throw error
+		}
+	}
+
+	const mailwoman: MailwomanDecorator = {
+		async parse(text, runOpts) {
+			const runtime = await resolveRuntime()
+
+			if (runtime.pipeline) {
+				const result = await runtime.pipeline(text, { ...runOpts, ...localeHint })
+
+				return {
+					input: text,
+					path: result.path,
+					components: decodeAsTuples(result.tree).map(([tag, value]) => ({ tag, value })),
+					tree: result.tree,
+					debug: null,
+				}
+			}
+
+			if (!runtime.apiEngine.parse) {
+				throw new Error("Parsing is disabled for the configured capability profile.")
+			}
+
+			const parsed = await runtime.apiEngine.parse(text, {
+				inputMode: runOpts?.inputMode ?? "auto",
+				debug: false,
+			})
+
+			return { ...parsed, path: "full" }
 		},
 
 		async geocode(text, request) {
@@ -236,17 +259,22 @@ const pluginImpl: FastifyPluginAsync<MailwomanFastifyOptions> = async (fastify, 
 		async poi(text, runOpts) {
 			if (!poiEnabled) throw new POINotConfiguredError()
 
-			const { pipeline } = await getEngine()
-			const result = await pipeline(text, { ...runOpts, ...localeHint })
+			const runtime = await resolveRuntime()
 
-			return result.poiIntent ?? { type: "not_poi_query" }
+			if (runtime.pipeline) {
+				const result = await runtime.pipeline(text, { ...runOpts, ...localeHint })
+
+				return result.poiIntent ?? { type: "not_poi_query" }
+			}
+
+			return { type: "not_poi_query" }
 		},
 	}
 
 	fastify.decorate("mailwoman", mailwoman)
 
-	// The shared API operations validate and serialize with Zod in their own scope,
-	// so the host app's compilers stay untouched.
+	// Register native Fastify routes dynamically from the active capability selection,
+	// and bridge OGC / Tiles / Processes / auxiliary endpoints to `createMailwomanAPI`.
 	fastify.register(
 		(operations) => {
 			const api = operations.withTypeProvider<ZodTypeProvider>()
@@ -262,6 +290,15 @@ const pluginImpl: FastifyPluginAsync<MailwomanFastifyOptions> = async (fastify, 
 				throw error
 			})
 
+			const forwardToBridge = async (
+				request: Parameters<typeof bridgeToFetchApp>[0],
+				reply: Parameters<typeof bridgeToFetchApp>[1]
+			) => {
+				const runtime = await resolveRuntime()
+
+				return bridgeToFetchApp(request, reply, prefix, (webReq) => runtime.fetchApp.fetch(webReq))
+			}
+
 			api.route({
 				method: RetrieveHealthOperation.method,
 				url: RetrieveHealthOperation.pathname,
@@ -273,103 +310,143 @@ const pluginImpl: FastifyPluginAsync<MailwomanFastifyOptions> = async (fastify, 
 				}),
 			})
 
-			api.route({
-				method: ParseAddressOperation.method,
-				url: ParseAddressOperation.pathname,
-				schema: ParseAddressOperation.schema,
-				handler: async (request, reply) => {
-					const address = request.body.address.trim()
+			operations.get("/ready", forwardToBridge)
 
-					if (!address) return reply.code(400).send({ error: "address is required", detail: null })
+			if (capEnabled("parse")) {
+				api.route({
+					method: ParseAddressOperation.method,
+					url: ParseAddressOperation.pathname,
+					schema: ParseAddressOperation.schema,
+					handler: async (request, reply) => {
+						const address = request.body.address.trim()
 
-					const { input, components, tree, debug } = await mailwoman.parse(address, {
-						inputMode: request.body.input_mode,
-					})
+						if (!address) return reply.code(400).send({ error: "address is required", detail: null })
 
-					return { input, components, tree, debug }
-				},
-			})
-
-			api.route({
-				method: ParseAddressQueryOperation.method,
-				url: ParseAddressQueryOperation.pathname,
-				schema: ParseAddressQueryOperation.schema,
-				handler: async (request, reply) => {
-					const address = request.query.address?.trim()
-
-					if (!address) return reply.code(400).send({ error: "address is required", detail: null })
-
-					const { input, components, tree, debug } = await mailwoman.parse(address, {
-						inputMode: request.query.input_mode,
-					})
-
-					return { input, components, tree, debug }
-				},
-			})
-
-			api.route({
-				method: GeocodeAddressOperation.method,
-				url: GeocodeAddressOperation.pathname,
-				schema: GeocodeAddressOperation.schema,
-				handler: async (request, reply) => {
-					const { input_mode, bias, parent, include_tree, outcome_hint, outcome_filter } = request.body
-					const address = request.body.address.trim()
-
-					if (!address) return reply.code(400).send({ error: "address is required", detail: null })
-
-					let run: Awaited<ReturnType<typeof runGeocode>>
-
-					try {
-						run = await runGeocode(address, {
-							inputMode: input_mode,
-							...(bias.length ? { bias: bias.map((point) => ({ ...point })) } : {}),
-							...(parent ? { parentPlace: { id: parent.id, source: "caller", strength: parent.scope } } : {}),
-							...(outcome_hint != null ? { outcomeHint: outcome_hint } : {}),
-							...(outcome_filter ? { outcomeFilter: outcome_filter } : {}),
+						const { input, components, tree, debug } = await mailwoman.parse(address, {
+							inputMode: request.body.input_mode,
 						})
-					} catch (error) {
-						if (error instanceof OutcomeRequestError) {
-							return reply.code(400).send({ error: error.code, detail: error.message })
+
+						return { input, components, tree, debug }
+					},
+				})
+
+				api.route({
+					method: ParseAddressQueryOperation.method,
+					url: ParseAddressQueryOperation.pathname,
+					schema: ParseAddressQueryOperation.schema,
+					handler: async (request, reply) => {
+						const address = request.query.address?.trim()
+
+						if (!address) return reply.code(400).send({ error: "address is required", detail: null })
+
+						const { input, components, tree, debug } = await mailwoman.parse(address, {
+							inputMode: request.query.input_mode,
+						})
+
+						return { input, components, tree, debug }
+					},
+				})
+
+				operations.post("/parse/batch", forwardToBridge)
+			}
+
+			if (capEnabled("format")) {
+				operations.post("/format", forwardToBridge)
+			}
+
+			if (capEnabled("geocode")) {
+				api.route({
+					method: GeocodeAddressOperation.method,
+					url: GeocodeAddressOperation.pathname,
+					schema: GeocodeAddressOperation.schema,
+					handler: async (request, reply) => {
+						const { input_mode, bias, parent, include_tree, outcome_hint, outcome_filter } = request.body
+						const address = request.body.address.trim()
+
+						if (!address) return reply.code(400).send({ error: "address is required", detail: null })
+
+						let run: Awaited<ReturnType<typeof runGeocode>>
+
+						try {
+							run = await runGeocode(address, {
+								inputMode: input_mode,
+								...(bias.length ? { bias: bias.map((point) => ({ ...point })) } : {}),
+								...(parent ? { parentPlace: { id: parent.id, source: "caller", strength: parent.scope } } : {}),
+								...(outcome_hint != null ? { outcomeHint: outcome_hint } : {}),
+								...(outcome_filter ? { outcomeFilter: outcome_filter } : {}),
+							})
+						} catch (error) {
+							if (error instanceof OutcomeRequestError) {
+								return reply.code(400).send({ error: error.code, detail: error.message })
+							}
+
+							throw error
 						}
 
-						throw error
-					}
+						const { result: geocoded, tree } = run
 
-					const { result: geocoded, tree } = run
+						return {
+							...geocoded,
+							tree: include_tree ? tree : null,
+							support: reportSupport(address, geocoded.countryCode),
+						}
+					},
+				})
 
-					return {
-						...geocoded,
-						tree: include_tree ? tree : null,
-						support: reportSupport(address, geocoded.countryCode),
-					}
-				},
-			})
+				operations.post("/standardize", forwardToBridge)
+				operations.post("/batch", forwardToBridge)
+			}
 
-			api.route({
-				method: SearchPOIOperation.method,
-				url: SearchPOIOperation.pathname,
-				schema: SearchPOIOperation.schema,
-				handler: async (request, reply) => {
-					if (!poiEnabled) {
-						return reply.code(501).send({
-							error: "poi search not configured",
-							detail: `register @mailwoman/fastify with { poiDatabasePath } to enable POST ${SearchPOIOperation.pathname}`,
-						})
-					}
+			if (capEnabled("reverse")) {
+				operations.get("/reverse", forwardToBridge)
+				operations.post("/reverse", forwardToBridge)
+			}
 
-					const query = request.body.query.trim()
+			if (capEnabled("poi")) {
+				api.route({
+					method: SearchPOIOperation.method,
+					url: SearchPOIOperation.pathname,
+					schema: SearchPOIOperation.schema,
+					handler: async (request, reply) => {
+						if (!poiEnabled) {
+							return reply.code(501).send({
+								error: "poi search not configured",
+								detail: `register @mailwoman/fastify with { poiDatabasePath } to enable POST ${SearchPOIOperation.pathname}`,
+							})
+						}
 
-					if (!query) return reply.code(400).send({ error: "query is required", detail: null })
+						const query = request.body.query.trim()
 
-					return mailwoman.poi(query)
-				},
-			})
+						if (!query) return reply.code(400).send({ error: "query is required", detail: null })
+
+						return mailwoman.poi(query)
+					},
+				})
+			}
+
+			operations.get("/openapi.json", forwardToBridge)
+
+			if (capEnabled("ogc") || capEnabled("tiles") || capEnabled("processes")) {
+				operations.get("/", forwardToBridge)
+				operations.get("/conformance", forwardToBridge)
+				operations.get("/api", forwardToBridge)
+				operations.get("/collections", forwardToBridge)
+				operations.get("/collections/*", forwardToBridge)
+				operations.get("/search", forwardToBridge)
+				operations.get("/dggs/*", forwardToBridge)
+				operations.get("/tileMatrixSets", forwardToBridge)
+				operations.get("/tileMatrixSets/*", forwardToBridge)
+				operations.get("/tiles", forwardToBridge)
+				operations.get("/tiles/*", forwardToBridge)
+				operations.get("/styles/*", forwardToBridge)
+				operations.get("/processes", forwardToBridge)
+				operations.get("/processes/*", forwardToBridge)
+				operations.post("/processes/*", forwardToBridge)
+			}
 		},
 		{ prefix }
 	)
 }
-
-// #endregion
 
 /**
  * Fastify plugin.
