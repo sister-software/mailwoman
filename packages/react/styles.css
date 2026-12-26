@@ -2548,6 +2548,28 @@
 		backdrop-filter: none;
 	}
 
+	/*
+	 * Theme bridge for headless `@mailwoman/maplibre-scene-controls` mounted inside `<MapSheet>`.
+	 * Keeps `--mw-scene-bg: transparent` so `.mw-map-sheet` owns the single frosted-glass surface.
+	 */
+	.mw-map-sheet {
+		--mw-scene-bg: transparent;
+		--mw-scene-bg-solid: var(--ss-color-background-surface);
+		--mw-scene-surface: var(--ss-color-emphasis-100);
+		--mw-scene-surface-hover: var(--ss-color-emphasis-200);
+		--mw-scene-border: var(--mw-material-glass-border);
+		--mw-scene-divider: var(--mw-material-glass-border);
+		--mw-scene-text: var(--ss-color-content);
+		--mw-scene-muted: var(--ss-color-content-secondary);
+		--mw-scene-accent: var(--ss-color-primary);
+		--mw-scene-accent-contrast: var(--ss-color-content-inverse);
+		--mw-scene-focus-ring: var(--ss-color-focus-ring);
+		--mw-scene-radius: var(--ss-radius-global);
+		--mw-scene-radius-sm: var(--ss-radius-tag);
+		--mw-scene-font: var(--ss-font-family-base);
+		--mw-scene-mono: var(--ss-font-family-monospace);
+	}
+
 	/* Markers behind the far side of the globe receive MapLibre's covered class and must not intercept clicks. */
 	.maplibregl-marker-covered {
 		pointer-events: none;
@@ -2711,6 +2733,11 @@
 	.mw-map-control-stack {
 		position: absolute;
 		top: calc(1rem + var(--mw-safe-area-top));
+		max-height: calc(
+			100dvh - 2rem - var(--mw-map-footer-height) - var(--mw-safe-area-top) - var(--mw-safe-area-bottom)
+		);
+		overflow-y: auto;
+		scrollbar-width: none;
 		display: flex;
 		flex-direction: column;
 		gap: var(--ss-spacing-2);

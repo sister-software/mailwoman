@@ -11,53 +11,29 @@
  */
 
 import { UnderseaTileSetID } from "@mailwoman/cartographer/base/undersea"
-import { isStaleModuleError, recoverFromStaleModule } from "@mailwoman/universe/site-kit/service-worker-client"
 import type { GeoJSONSource } from "maplibre-gl"
 import type React from "react"
-import { lazy, Suspense, useEffect, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
 import { useMap } from "react-map-gl/maplibre"
 
 import { PRODUCTION_CONFIG } from "#config"
 import { registerMemoryMap } from "#memory/ledger"
 import { useMemoryProfile } from "#memory/profile"
-import { isLookDevMode, pageSearchParam } from "#routes"
+import { pageSearchParam } from "#routes"
+import { lazyWithChunkRecovery } from "#runtime/lazy-chunk"
 import { loadUnderseaAsset } from "#runtime/undersea"
 
 import { AdaptiveBackground } from "../scene/AdaptiveBackground.tsx"
 import { CompactBuildings } from "../scene/CompactBuildings.tsx"
 import { Crosswalks } from "../scene/Crosswalks.tsx"
 import { HorizonHaze } from "../scene/HorizonHaze.tsx"
+import { SceneLookSync } from "../scene/look/SceneLookSync.tsx"
 import { Terrain3D } from "../scene/Terrain3D.tsx"
 import { Trees3D } from "../scene/Trees3D.tsx"
 import { VectorBuildings } from "../scene/VectorBuildings.tsx"
 import { CameraPermalink } from "./CameraPermalink.tsx"
 import { CoverageDiagnosticInspector } from "./CoverageDiagnosticInspector.tsx"
 import { DebugControl } from "./MapDebug.tsx"
-
-function lazyWithChunkRecovery<P extends object>(
-	load: () => Promise<{ default: React.ComponentType<P> } | null>
-): React.LazyExoticComponent<React.ComponentType<P>> {
-	return lazy(async () => {
-		try {
-			const resolved = await load()
-
-			// Vite's `__vitePreload` resolves to `undefined` only when `vite:preloadError` called
-			// `preventDefault()` while a stale-module recovery reload or offline wait is active.
-			// Suspend while recovery finishes instead of crashing on destructuring.
-			if (resolved == null) {
-				return await new Promise<{ default: React.ComponentType<P> }>(() => {})
-			}
-
-			return resolved
-		} catch (error) {
-			if (!isStaleModuleError(error) || !recoverFromStaleModule()) {
-				throw error
-			}
-
-			return new Promise<{ default: React.ComponentType<P> }>(() => {})
-		}
-	})
-}
 
 /**
  * The deck.gl scene, fetched when a page first mounts it.
@@ -69,14 +45,6 @@ const Scene3D = lazyWithChunkRecovery(async () => {
 	const mod = (await import("#scene/Scene3D")) as { Scene3D?: typeof import("#scene/Scene3D").Scene3D } | undefined
 
 	return mod?.Scene3D ? { default: mod.Scene3D } : null
-})
-
-const LookDevControls = lazyWithChunkRecovery(async () => {
-	const mod = (await import("#scene/look/dev-controls")) as
-		| { LookDevControls?: typeof import("#scene/look/dev-controls").LookDevControls }
-		| undefined
-
-	return mod?.LookDevControls ? { default: mod.LookDevControls } : null
 })
 
 /**
@@ -185,9 +153,7 @@ export const MapControls: React.FC<{ devMode: boolean; runtimeReady: boolean; di
 			) : null}
 			<CompactBuildings runtimeReady={runtimeReady} />
 			<CameraPermalink />
-			<Suspense fallback={null}>
-				<LookDevControls lookDev={isLookDevMode()} />
-			</Suspense>
+			<SceneLookSync />
 			<CoverageDiagnosticInspector map={map} diagnosticRequest={diagnosticRequest} />
 			{devMode ? <DebugControl map={map} /> : null}
 		</>
