@@ -1,0 +1,46 @@
+name: Nix
+
+on:
+  pull_request:
+    paths:
+      - "flake.nix"
+      - "flake.lock"
+      - "nix/**"
+      - "docker/package.json"
+      - "rust-toolchain.toml"
+      - ".github/workflows/nix.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "flake.nix"
+      - "flake.lock"
+      - "nix/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nix-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/nix-installer-action@main
+      - name: Check flake evaluation
+        run: nix flake check --no-build
+      - name: Detect whether npmDepsHash is pinned
+        id: hash
+        run: |
+          if grep -q 'lib\.fakeHash' nix/package.nix; then
+            echo "pinned=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "pinned=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build mailwoman runtime package and run parse smoke test
+        if: steps.hash.outputs.pinned == 'true'
+        run: |
+          nix build .#mailwoman
+          ./result/bin/mailwoman parse "350 Fifth Ave, New York, NY 10118"
+      - name: Run NixOS VM service check
+        if: runner.os == 'Linux' && steps.hash.outputs.pinned == 'true'
+        run: nix build .#checks.x86_64-linux.nixos-service -L
