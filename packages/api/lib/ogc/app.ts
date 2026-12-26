@@ -2,13 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { OpenAPIHono } from "@hono/zod-openapi"
-import {
-	attachOpenAPIDocs,
-	type CompatibilityAppOptions,
-	engineHeaders,
-	errorResponse,
-	type OpenAPIDocInfo,
-} from "@mailwoman/api-kit"
+import { type CompatibilityAppOptions, engineHeaders } from "@mailwoman/api-kit/engine-stamp"
+import { errorResponse } from "@mailwoman/api-kit/error"
+import { attachOpenAPIDocs, type OpenAPIDocInfo } from "@mailwoman/api-kit/openapi/emit"
 import { cors } from "hono/cors"
 
 import { OGC_DOC_INFO } from "#doc-info"

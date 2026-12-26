@@ -9,14 +9,14 @@
  */
 
 import type { AnalyticsEngineDataset } from "@cloudflare/workers-types"
+import { mailwomanCORS } from "@mailwoman/api-kit/cors"
+import { jsonError } from "@mailwoman/api-kit/worker-errors"
 import type { GeocodeBiasPoint } from "@mailwoman/api/operations/geocode/address"
 import { tryParsingJSON } from "@mailwoman/core/values/json"
 import { Hono } from "hono"
 
 import { admitRequest, REQUEST_TOKEN_HEADER, type RequestLimiter } from "#admission"
 import { MAX_REQUEST_BODY_BYTES, readBoundedBody } from "#body"
-import { mailwomanCORS } from "#cors"
-import { jsonError } from "#errors"
 import { requestLocationOf, withRequestLocationBias } from "#request-bias"
 
 /**

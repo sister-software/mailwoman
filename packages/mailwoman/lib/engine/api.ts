@@ -10,7 +10,7 @@
  * Explicit capabilities skip unused databases so startup preflight succeeds without a data directory.
  */
 
-import type { APICapability, APIProfile, HealthData, MailwomanAPIEngine, ReadinessSnapshot } from "@mailwoman/api"
+import type { APICapability, APIProfile, MailwomanAPIEngine } from "@mailwoman/api"
 import { recordTimed } from "@mailwoman/api-kit"
 import { API_CAPABILITIES, resolveCapabilities } from "@mailwoman/api/capabilities"
 import type { EngineBatchRow } from "@mailwoman/api/operations/geocode/batch"
@@ -19,21 +19,22 @@ import type { CapabilityStatus } from "@mailwoman/api/operations/retrieve/ready"
 import { decodeAsTuples, decodeAsXML } from "@mailwoman/core"
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { resolveModulePath } from "@mailwoman/core/module/resolvers"
 import type { ResolveOpts } from "@mailwoman/core/resolver"
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { CommandError } from "@mailwoman/core/scripting/command"
-import { tryParsingJSON } from "@mailwoman/core/values/json"
-import { parseDataPolicy, refusesShareAlike } from "@mailwoman/license/refusals"
 import { type PathBuilder, type PathBuilderLike, resolvePathBuilder } from "path-ts"
-import { Globerator } from "spliterator/node/fs"
 
 import { readReleaseManifest } from "#data/catalog/release"
+import {
+	activePolicyRefusals,
+	buildCapabilityReadiness,
+	buildHealthData,
+	readLayerVintages,
+} from "#engine/api/readiness"
 import { createServeOGC, createStatelessOGCEngine, type ServeOGC } from "#engine/ogc"
-import { buildNoGazetteerMessage, existingWOFDatabasePaths } from "#engine/resolver-backend"
+import { buildNoGazetteerMessage } from "#engine/resolver-backend"
 import { createServeReverseHandler, openServeReverseGeocoder } from "#engine/reverse"
+import { NodeFileTileSource } from "#engine/tiles"
 import { $public } from "#env"
 import { deriveGeocodeRegister } from "#geocode/core"
 import {
@@ -55,13 +56,6 @@ function resolveDataRootBuilder(dataRoot?: PathBuilderLike): PathBuilder {
 	return dataRoot != null ? resolvePathBuilder(dataRoot) : dataRootPath()
 }
 
-async function wofPathsForRoot(dataRoot: PathBuilder): Promise<string[]> {
-	const env = $public.MAILWOMAN_WOF_DB
-	const explicit = env ? extractDelimited(env) : null
-
-	return existingWOFDatabasePaths(explicit, dataRoot)
-}
-
 /**
  * A boot preflight message that a stranger's first `mailwoman serve` reads:
  * it reports exactly what data is missing and the one command that fixes it.
@@ -71,135 +65,6 @@ function buildPreflightMessage(dataRoot: PathBuilder): string {
 		dataRoot,
 		docsPath: "/docs/reference/data-and-locales",
 	})
-}
-
-async function readModelCard(): Promise<Record<string, unknown> | null> {
-	const candidates: string[] = []
-
-	if ($public.MAILWOMAN_MODEL_CARD) {
-		candidates.push($public.MAILWOMAN_MODEL_CARD)
-	}
-
-	try {
-		candidates.push(resolveModulePath("@mailwoman/neural-weights-en-us/model-card.json"))
-	} catch {
-		// A weights package that doesn't resolve here falls through to the next candidate.
-	}
-
-	candidates.push("packages/neural-weights-en-us/model-card.json")
-
-	for (const p of candidates) {
-		try {
-			if (await pathExists(p)) {
-				const card = tryParsingJSON<Record<string, unknown>>(await readLocalTextFile(p))
-
-				if (card) return card
-			}
-		} catch {
-			// Unreadable — try the next candidate.
-		}
-	}
-
-	return null
-}
-
-async function countDatabases(dataRoot: PathBuilder, subdir: string, prefix: string): Promise<number> {
-	try {
-		const re = new RegExp(`^${prefix}-us-[a-z]{2}\\.db$`)
-
-		return await Globerator.from("*.db", { cwd: `${dataRoot}/${subdir}`, absolute: false })
-			.filter((file) => re.test(file))
-			.reduce((count) => count + 1, 0)
-	} catch {
-		return 0
-	}
-}
-
-/**
- * The `/health` data block: the model card plus the data-root inventory, best-effort
- * and never throwing regardless of preflight status.
- */
-async function buildHealthData(dataRoot: PathBuilder): Promise<HealthData> {
-	const card = await readModelCard()
-	const wofDBs: string[] = []
-
-	for (const p of await wofPathsForRoot(dataRoot)) {
-		if (await pathExists(p)) {
-			wofDBs.push(p)
-		}
-	}
-
-	let versions: Record<string, string> | null
-
-	try {
-		versions = await readReleaseManifest(dataRoot)
-	} catch {
-		versions = null
-	}
-
-	return {
-		model: card
-			? {
-					name: card["name"],
-					version: card["version"],
-					locale: card["locale"],
-					labels: Array.isArray(card["labels"]) ? card["labels"].length : null,
-					format: card["format"],
-				}
-			: null,
-		data: {
-			data_root: dataRoot.toString(),
-			versions,
-			wof_dbs: wofDBs,
-			situs_states: await countDatabases(dataRoot, "address-points", "address-points"),
-			interpolation_states: await countDatabases(dataRoot, "interpolation", "interpolation"),
-		},
-	}
-}
-
-/**
- * Read layer vintages without exposing host filesystem paths.
- */
-async function readLayerVintages(dataRoot: PathBuilder): Promise<Record<string, string>> {
-	const layers: Record<string, string> = {}
-
-	try {
-		const manifest = await readReleaseManifest(dataRoot)
-
-		if (manifest) {
-			for (const [family, version] of Object.entries(manifest)) {
-				layers[family] = version
-			}
-		}
-	} catch {
-		// An unreadable release manifest doesn't break readiness reporting.
-	}
-
-	return layers
-}
-
-/**
- * Evaluate standing `MAILWOMAN_DATA_POLICY` refusals without leaking host paths.
- */
-function activePolicyRefusals(rawPolicy: string | null): string[] {
-	if (!rawPolicy) return []
-
-	try {
-		const refusals = parseDataPolicy(rawPolicy)
-		const notes: string[] = []
-
-		if (refusesShareAlike(refusals)) {
-			notes.push("share-alike (ODbL-1.0) layers refused by data policy")
-		}
-
-		if (rawPolicy.trim().toLowerCase() === "strict") {
-			notes.push("strict policy refuses candidate.db and non-permissive layers")
-		}
-
-		return notes
-	} catch {
-		return ["unrecognized MAILWOMAN_DATA_POLICY expression"]
-	}
 }
 
 function collectStreetTier(
@@ -231,6 +96,11 @@ export interface ServeEngine extends AsyncDisposable {
 	 * Live OGC API surface backed by the same geocode session slot, or `null` when OGC is disabled.
 	 */
 	ogc: ServeOGC | null
+
+	/**
+	 * Local PMTiles archive provider opened from `tilesDir`, or `null` when tiles are not configured.
+	 */
+	tiles: NodeFileTileSource | null
 
 	/**
 	 * Active capability selection (`null` in degraded-boot compatibility mode).
@@ -316,75 +186,6 @@ export type ServeSessionOptionsInput = Omit<GeocodeSessionOptionsInput, "dataRoo
 	tilesDir?: string | null
 }
 
-function buildCapabilityReadiness(params: {
-	capabilities: ReadonlySet<APICapability> | null
-	hasParse: boolean
-	hasGeocode: boolean
-	hasReverse: boolean
-	hasPOI: boolean
-	hasTiles: boolean
-	hasOGC: boolean
-	dataRoot: PathBuilder
-}): () => Promise<ReadinessSnapshot> {
-	return async () => {
-		const rawPolicy = $public.MAILWOMAN_DATA_POLICY ?? null
-		const policyRefusals = activePolicyRefusals(rawPolicy)
-		const layers = await readLayerVintages(params.dataRoot)
-		const states: Partial<Record<string, CapabilityStatus>> = {}
-		const enabled = (cap: APICapability) => params.capabilities === null || params.capabilities.has(cap)
-
-		for (const cap of API_CAPABILITIES) {
-			if (!enabled(cap)) {
-				states[cap] = "disabled"
-
-				continue
-			}
-
-			switch (cap) {
-				case "parse":
-					states[cap] = params.hasParse ? "ready" : "degraded"
-
-					break
-				case "format":
-					states[cap] = "ready"
-
-					break
-				case "geocode":
-					states[cap] = params.hasGeocode ? "ready" : "degraded"
-
-					break
-				case "reverse":
-					states[cap] = params.hasReverse ? "ready" : "degraded"
-
-					break
-				case "poi":
-					states[cap] = params.hasPOI ? "ready" : "degraded"
-
-					break
-				case "tiles":
-					states[cap] = params.hasTiles ? "ready" : params.capabilities ? "degraded" : "disabled"
-
-					break
-				case "ogc":
-					states[cap] = params.hasOGC ? "ready" : params.capabilities ? "degraded" : "disabled"
-
-					break
-				case "processes":
-					states[cap] = params.capabilities?.has("processes") ? "ready" : "disabled"
-
-					break
-			}
-		}
-
-		return {
-			capabilities: states,
-			dataPolicy: rawPolicy,
-			policyRefusals,
-			layers,
-		}
-	}
-}
-
 async function buildEagerCapabilityEngine(stated: CapabilityEngineOptions): Promise<ServeEngine> {
 	const {
 		capabilities: rawCapabilities = null,
@@ -421,7 +222,19 @@ async function buildEagerCapabilityEngine(stated: CapabilityEngineOptions): Prom
 	const needsGeocode = wants("geocode")
 	const needsReverse = wants("reverse")
 	const needsOGC = wants("ogc")
-	const hasTiles = Boolean(tilesDir && (await pathExists(tilesDir)))
+	const needsTiles = wants("tiles")
+	const effectiveTilesDir = needsTiles ? (tilesDir ?? $public.MAILWOMAN_TILES_DIR ?? null) : null
+
+	if (tilesDir && needsTiles && !(await pathExists(tilesDir))) {
+		throw new CommandError(`--tiles-dir not found: ${tilesDir}`)
+	}
+
+	const tilesSource =
+		effectiveTilesDir && (await pathExists(effectiveTilesDir))
+			? await NodeFileTileSource.openDirectory(effectiveTilesDir)
+			: null
+
+	const hasTiles = tilesSource != null
 
 	// Skip opening classifier and database handles when no active capability needs them.
 	if (!needsClassifier && !needsGeocode && !needsReverse) {
@@ -448,12 +261,14 @@ async function buildEagerCapabilityEngine(stated: CapabilityEngineOptions): Prom
 		return {
 			engine: { health, readiness },
 			ogc: statelessOGC,
+			tiles: tilesSource,
 			capabilities: resolvedCapabilities,
 			sessionOptions: options,
 			warnings: [],
 			preflight: { ok: true },
 			[Symbol.asyncDispose]: async () => {
 				statelessOGC?.[Symbol.dispose]()
+				await tilesSource?.[Symbol.asyncDispose]()
 			},
 		}
 	}
@@ -533,11 +348,15 @@ async function buildEagerCapabilityEngine(stated: CapabilityEngineOptions): Prom
 			return {
 				engine: { ...(reverse ? { reverse } : {}), health, readiness },
 				ogc: null,
+				tiles: tilesSource,
 				capabilities: resolvedCapabilities,
 				sessionOptions: options,
 				warnings: ["Neural weights not found; /parse is disabled (501)."],
 				preflight: { ok: false, message: buildPreflightMessage(dataRoot) },
-				[Symbol.asyncDispose]: disposeProcessScope,
+				[Symbol.asyncDispose]: async () => {
+					await tilesSource?.[Symbol.asyncDispose]()
+					await disposeProcessScope()
+				},
 			}
 		}
 	}
@@ -573,12 +392,14 @@ async function buildEagerCapabilityEngine(stated: CapabilityEngineOptions): Prom
 				readiness,
 			},
 			ogc: statelessOGC,
+			tiles: tilesSource,
 			capabilities: resolvedCapabilities,
 			sessionOptions: options,
 			warnings: [],
 			preflight: { ok: true },
 			[Symbol.asyncDispose]: async () => {
 				statelessOGC?.[Symbol.dispose]()
+				await tilesSource?.[Symbol.asyncDispose]()
 				await disposeProcessScope()
 			},
 		}
@@ -613,11 +434,15 @@ async function buildEagerCapabilityEngine(stated: CapabilityEngineOptions): Prom
 				readiness,
 			},
 			ogc: null,
+			tiles: tilesSource,
 			capabilities: resolvedCapabilities,
 			sessionOptions: options,
 			warnings: [],
 			preflight: { ok: false, message: buildPreflightMessage(dataRoot) },
-			[Symbol.asyncDispose]: disposeProcessScope,
+			[Symbol.asyncDispose]: async () => {
+				await tilesSource?.[Symbol.asyncDispose]()
+				await disposeProcessScope()
+			},
 		}
 	}
 
@@ -792,12 +617,14 @@ async function buildEagerCapabilityEngine(stated: CapabilityEngineOptions): Prom
 			readiness,
 		},
 		ogc,
+		tiles: tilesSource,
 		capabilities: resolvedCapabilities,
 		sessionOptions: options,
 		warnings: [],
 		preflight: { ok: true },
 		[Symbol.asyncDispose]: async () => {
 			ogc?.[Symbol.dispose]()
+			await tilesSource?.[Symbol.asyncDispose]()
 			await slot[Symbol.asyncDispose]()
 			await disposeProcessScope()
 		},
@@ -973,14 +800,22 @@ export async function createCapabilityEngine(options: CapabilityEngineOptions = 
 			}
 		: null
 
+	const lazyTiles =
+		wants("tiles") && options.tilesDir && (await pathExists(options.tilesDir))
+			? await NodeFileTileSource.openDirectory(options.tilesDir)
+			: null
+
 	return {
 		engine,
 		ogc: lazyOGC,
+		tiles: lazyTiles,
 		capabilities: resolvedCapabilities,
 		sessionOptions,
 		warnings: [],
 		preflight: { ok: true },
 		[Symbol.asyncDispose]: async () => {
+			await lazyTiles?.[Symbol.asyncDispose]()
+
 			if (bootPromise) {
 				const booted = await bootPromise
 

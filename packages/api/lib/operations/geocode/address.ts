@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { APIErrorSchema, DataAttributionSchema, stampedResponseSchema } from "@mailwoman/api-kit"
+import { stampedResponseSchema } from "@mailwoman/api-kit/engine-stamp"
+import { APIErrorSchema } from "@mailwoman/api-kit/error"
 import { type APIOperation, type APIOperationSchema, Ref } from "@mailwoman/api-kit/operation"
+import { DataAttributionSchema } from "@mailwoman/api-kit/osm"
 import { POSTAL_STANDARDS } from "@mailwoman/codex/address/standardize"
 import { AddressTreeSchema } from "@mailwoman/core/decoder"
 import {

@@ -74,6 +74,13 @@
 			"node": "./lib/env.ts",
 			"default": "./out/env.js"
 		},
+		"#license/docs-site": {
+			"types": "./out/license/docs-site.d.ts",
+			"workerd": "./out/license/docs-site/edge.js",
+			"browser": "./out/license/docs-site/edge.js",
+			"node": "./lib/license/docs-site.ts",
+			"default": "./out/license/docs-site.js"
+		},
 		"#scripting/utils": {
 			"types": "./out/scripting/utils.d.ts",
 			"node": "./lib/scripting/utils.ts",
@@ -726,6 +733,18 @@
 			"types": "./out/html/elements.d.ts",
 			"node": "./lib/html/elements.ts",
 			"default": "./out/html/elements.js"
+		},
+		"./storage/object-byte-source": {
+			"types": "./out/storage/object-byte-source.d.ts",
+			"workerd": "./lib/storage/object-byte-source.ts",
+			"node": "./lib/storage/object-byte-source.ts",
+			"default": "./out/storage/object-byte-source.js"
+		},
+		"./utils/time": {
+			"types": "./out/utils/time.d.ts",
+			"workerd": "./lib/utils/time.ts",
+			"node": "./lib/utils/time.ts",
+			"default": "./out/utils/time.js"
 		},
 		"./tools/*": {
 			"types": "./out/tools/*.d.ts",

@@ -114,15 +114,16 @@ export async function serveTile(c: Context<TileWorkerHono>, tileSetName: string)
  */
 export async function serveTileMetadata(c: Context<TileWorkerHono>, tileSetName: string): Promise<Response> {
 	const manifest = await loadCellManifest(c.env.MAILWOMAN_TILES_BUCKET, c.env.PMTILES_PATH, tileSetName)
+	const origin = c.env.MAILWOMAN_TILES_ORIGIN ?? "https://tiles.mailwoman.post"
 
 	const tileMetadata =
 		manifest != null
-			? tileJSONFromCellManifest(manifest, tileSetName)
+			? tileJSONFromCellManifest(manifest, tileSetName, origin)
 			: await CloudflareWorkerPMTiles.from({
 					bucket: c.env.MAILWOMAN_TILES_BUCKET,
 					pathPrefix: c.env.PMTILES_PATH,
 					tileSetName,
-				}).retrieveTileJSON(tileSetName)
+				}).retrieveTileJSON(tileSetName, origin)
 
 	const response = new Response(stringifyJSON(tileMetadata), {
 		headers: {

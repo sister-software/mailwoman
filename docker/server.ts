@@ -86,6 +86,7 @@ const app = createMailwomanAPI(
 		docInfo: MAILWOMAN_API_DOC_INFO,
 		dataPolicy: $public.MAILWOMAN_DATA_POLICY ?? null,
 		...(resolvedCapabilities ? { capabilities: resolvedCapabilities } : {}),
+		...(serveEngine.tiles ? { tiles: { provider: serveEngine.tiles } } : {}),
 		...(mountOGC
 			? {
 					ogc: {

@@ -9,19 +9,19 @@
  */
 
 import type { OpenAPIHono } from "@hono/zod-openapi"
+import { withEngineStamp } from "@mailwoman/api-kit/engine-stamp"
+import { geocoderUnavailableError } from "@mailwoman/api-kit/error"
+import { toHonoRoute } from "@mailwoman/api-kit/hono-operation"
+import { metricsSnapshot, recordOSMEvent, recordTimed } from "@mailwoman/api-kit/metrics"
 import {
 	attachOSMAttributionHeaders,
 	createOSMEnumerationDetector,
 	createOSMRateLimiter,
-	geocoderUnavailableError,
-	metricsSnapshot,
 	OPENSTREETMAP_ATTRIBUTION,
 	OSM_BATCH_EXCLUDED_ERROR,
 	OSM_QUOTA_REMAINING_HEADER,
 	OSM_RATE_LIMIT_REMAINING_HEADER,
 	type OSMProtectionOptions,
-	recordOSMEvent,
-	recordTimed,
 	resolveClientKey,
 	resultHasCorrectionOSMSource,
 	resultHasEntityOSMSource,
@@ -29,9 +29,7 @@ import {
 	resultHasSecondaryOSMSource,
 	resultOSMRelease,
 	resultUsesOSMSource,
-	withEngineStamp,
-} from "@mailwoman/api-kit"
-import { toHonoRoute } from "@mailwoman/api-kit/hono-operation"
+} from "@mailwoman/api-kit/osm"
 import { formatAddress } from "@mailwoman/codex/address/format"
 import { standardizeComponents } from "@mailwoman/codex/address/standardize"
 import type { EngineStamp } from "@mailwoman/core/license"

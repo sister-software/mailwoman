@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { APIErrorSchema } from "@mailwoman/api-kit"
+import { APIErrorSchema } from "@mailwoman/api-kit/error"
 import { type APIOperation, type APIOperationSchema, Ref } from "@mailwoman/api-kit/operation"
 import { POIQueryResultSchema } from "@mailwoman/core/pipeline"
 import { z } from "zod"

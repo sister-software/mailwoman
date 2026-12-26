@@ -4,8 +4,8 @@
 # script names this workspace and `license-worker`; both worker deploys stop if either name leaves it.
 
 name = "mailwoman-tiles"
-main = "./out/_worker.js"
-compatibility_date = "2024-06-03"
+main = "./lib/_worker.ts"
+compatibility_date = "2026-10-24"
 minify = false
 
 # A top-level key placed after a table header joins that table. Keep `routes`
