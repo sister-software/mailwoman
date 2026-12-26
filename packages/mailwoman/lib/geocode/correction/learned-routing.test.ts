@@ -26,6 +26,11 @@ import {
 	LearnedRankerDecisionReason,
 	type LearnedCandidateRankerArtifact,
 } from "@mailwoman/resolver/ranking/learned-ranker"
+import {
+	CorrectionFixAuthorizationReason,
+	MixedScriptProfile,
+	UTS39RestrictionLevel,
+} from "@mailwoman/resolver/ranking/learned-ranker/script"
 import { build } from "esbuild"
 import { describe, expect, it, vi } from "vitest"
 
@@ -244,7 +249,7 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 		expect(budget.snapshot().budgetTruncated).toBe(false)
 	})
 
-	it("scopes default-on learned correction to Latin when neither request nor artifact sets allowedScripts", async () => {
+	it("decouples automatic FIX authorization from non-mutating CONFIRM retrieval when neither request nor artifact sets allowedScripts", async () => {
 		const unrestrictedArtifact = makeRankerArtifact()
 		const embedSpy = vi.fn(async () => new Float32Array(16))
 		const blobSpy = vi.fn(async () => null)
@@ -254,11 +259,17 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 			loadScopeBlob: blobSpy,
 		}
 
-		// Non-Latin query stays strictly deterministic under default-on switches with zero learned calls.
+		// Non-Latin query refuses automatic FIX while permitting non-mutating CONFIRM retrieval.
 		const cyrillicResult = makeResult({
 			input: "Москва, Тверская улица, 12",
+			countryCode: "RU",
 			locality: "Москва",
 			street: "Тверская улица",
+			components: {
+				locality: "Москва",
+				street: "Тверская улица",
+				house_number: "12",
+			},
 			lat: null,
 			lon: null,
 			resolution_tier: "admin",
@@ -284,14 +295,43 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 			}
 		)
 
-		expect(cyrillicAction).toBeNull()
-		expect(cyrillicTelemetry.gbdtRankerCalls).toBe(0)
-		expect(cyrillicTelemetry.spanEmbedCalls).toBe(0)
+		expect(cyrillicAction).not.toBe(LearnedRankerAction.Fix)
+		expect(cyrillicTelemetry.gbdtRankerCalls).toBe(1)
+		expect(cyrillicTelemetry.spanEmbedCalls).toBe(1)
+		expect(cyrillicDiagnostics.some((diag) => diag.code === "fix_restricted_to_confirm")).toBe(true)
+
+		// An explicit `allowConfirmSuggestions: false` disables non-Latin retrieval with 0 learned calls.
+		embedSpy.mockClear()
+		blobSpy.mockClear()
+
+		const disabledConfirmTelemetry = createLearnedRoutingTelemetry()
+		const disabledConfirmDiagnostics: LearnedRoutingDiagnostic[] = []
+
+		const disabledConfirmAction = await applyOptInLearnedCorrection(
+			cyrillicResult,
+			{ raw: cyrillicResult.input, roots: [] },
+			{
+				learnedRanker: GEOCODE_SWITCH_DEFAULTS.learnedRanker,
+				neuralSpanRetrieval: GEOCODE_SWITCH_DEFAULTS.neuralSpanRetrieval,
+				corruptionHeadRouting: GEOCODE_SWITCH_DEFAULTS.corruptionHeadRouting,
+			},
+			{
+				learnedRankerArtifact: unrestrictedArtifact,
+				spanEmbedRetriever: retriever,
+				allowConfirmSuggestions: false,
+				learnedRoutingTelemetry: disabledConfirmTelemetry,
+				onLearnedRoutingDiagnostic: (diag) => disabledConfirmDiagnostics.push(diag),
+			}
+		)
+
+		expect(disabledConfirmAction).toBeNull()
+		expect(disabledConfirmTelemetry.gbdtRankerCalls).toBe(0)
+		expect(disabledConfirmTelemetry.spanEmbedCalls).toBe(0)
 		expect(embedSpy).not.toHaveBeenCalled()
 		expect(blobSpy).not.toHaveBeenCalled()
-		expect(cyrillicDiagnostics.some((diag) => diag.code === "script_not_allowed")).toBe(true)
+		expect(disabledConfirmDiagnostics.some((diag) => diag.code === "script_not_allowed")).toBe(true)
 
-		// An explicit `allowedScripts: null` opts out of the default Latin-only guard for multi-script evals.
+		// An explicit `allowedScripts: null` opts out of the default Latin-only FIX restriction for multi-script evals.
 		const evalTelemetry = createLearnedRoutingTelemetry()
 
 		await applyOptInLearnedCorrection(
@@ -576,8 +616,10 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 	it("bundles learned-ranker cleanly for workerd and browser runtimes with zero node builtins", async () => {
 		const bundled = await build({
 			stdin: {
-				contents:
+				contents: [
 					'export { rankCandidatesWithGBDT, validateLearnedRankerArtifact } from "@mailwoman/resolver/ranking/learned-ranker"',
+					'export { classifyGeographicSpanScript, classifyMixedScriptProfile, evaluateCorrectionFixAuthorization } from "@mailwoman/resolver/ranking/learned-ranker/script"',
+				].join("\n"),
 				resolveDir: repoRootPath().toString(),
 				sourcefile: "workerd-ranker-entry.ts",
 				loader: "ts",
@@ -1594,7 +1636,7 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 		expect(jpOutcome.retrievedCandidates).toEqual([])
 	})
 
-	it("restricts learned routing and ranker promotion per verified script via allowedScripts", async () => {
+	it("restricts automatic FIX per verified script via allowedScripts while keeping CONFIRM retrieval independently controllable", async () => {
 		const artifact: LearnedCandidateRankerArtifact = {
 			...makeRankerArtifact(),
 			allowedScripts: ["Latin", "Cyrillic", "Japanese", "Arabic", "Han"],
@@ -1608,9 +1650,14 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 			loadScopeBlob: blobSpy,
 		}
 
-		// Allowed script (Latin) invokes the ranker.
+		// Allowed script (Latin in US) authorizes FIX and invokes the ranker.
 		const latinResult = makeResult({
 			input: "Redmund, WA",
+			countryCode: "US",
+			locality: "Redmund",
+			street: null,
+			house_number: null,
+			components: { locality: "Redmund", region: "WA" },
 			lat: null,
 			lon: null,
 			resolution_tier: "admin",
@@ -1633,23 +1680,50 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 
 		expect(latinOutcome.invoked).toBe(true)
 		expect(latinOutcome.scriptBlocked).toBe(false)
+		expect(latinOutcome.fixAuthorized).toBe(true)
 		expect(latinOutcome.detectedScript).toBe("Latin")
 		expect(latinTelemetry.gbdtRankerCalls).toBe(1)
 
-		// Disallowed script (Thai) stays strictly deterministic with 0 learned calls.
+		// Unpromoted script (Thai) refuses automatic FIX while permitting non-mutating CONFIRM retrieval by default.
 		embedSpy.mockClear()
 		blobSpy.mockClear()
 
 		const thaiResult = makeResult({
 			input: "กรุงเทพมหานคร 10200",
+			countryCode: "TH",
 			locality: "กรุงเทพมหานคร",
 			street: null,
 			house_number: null,
+			components: { locality: "กรุงเทพมหานคร", postcode: "10200" },
 			lat: null,
 			lon: null,
 			resolution_tier: "admin",
 			matched_key: undefined,
 		})
+
+		const thaiConfirmOutcome = await runLearnedCorrectionRouting(
+			thaiResult,
+			{ raw: thaiResult.input, roots: [] },
+			{
+				learnedRanker: true,
+				neuralSpanRetrieval: true,
+				learnedRankerArtifact: artifact,
+				spanEmbedRetriever: retriever,
+			}
+		)
+
+		expect(thaiConfirmOutcome.invoked).toBe(true)
+		expect(thaiConfirmOutcome.scriptBlocked).toBe(false)
+		expect(thaiConfirmOutcome.fixAuthorized).toBe(false)
+		expect(thaiConfirmOutcome.fixAuthorizationReason).toBe(CorrectionFixAuthorizationReason.ScriptNotPromotedForFix)
+		expect(thaiConfirmOutcome.confirmRetrievalAllowed).toBe(true)
+		expect(thaiConfirmOutcome.detectedScript).toBe("Thai")
+		expect(thaiConfirmOutcome.adoptedCandidate).toBeNull()
+		expect(thaiConfirmOutcome.rankerResult?.action).not.toBe(LearnedRankerAction.Fix)
+
+		// Explicit `allowConfirmSuggestions: false` disables Thai retrieval with 0 learned calls.
+		embedSpy.mockClear()
+		blobSpy.mockClear()
 
 		const thaiTelemetry = createLearnedRoutingTelemetry()
 		const thaiDiagnostics: LearnedRoutingDiagnostic[] = []
@@ -1662,6 +1736,7 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 				neuralSpanRetrieval: true,
 				learnedRankerArtifact: artifact,
 				spanEmbedRetriever: retriever,
+				allowConfirmSuggestions: false,
 				onDiagnostic: (diag) => thaiDiagnostics.push(diag),
 				telemetry: thaiTelemetry,
 			}
@@ -1669,6 +1744,8 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 
 		expect(thaiOutcome.invoked).toBe(false)
 		expect(thaiOutcome.scriptBlocked).toBe(true)
+		expect(thaiOutcome.fixAuthorized).toBe(false)
+		expect(thaiOutcome.confirmRetrievalAllowed).toBe(false)
 		expect(thaiOutcome.detectedScript).toBe("Thai")
 		expect(thaiOutcome.rankerResult).toBeNull()
 		expect(thaiTelemetry.gbdtRankerCalls).toBe(0)
@@ -1678,11 +1755,13 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 		expect(blobSpy).not.toHaveBeenCalled()
 		expect(thaiDiagnostics.some((d) => d.code === "script_not_allowed")).toBe(true)
 
-		// Option-level allowedScripts further narrows the artifact allowlist (intersection).
+		// Option-level allowedScripts + confirmRetrievalScripts narrows both controls (intersection).
 		const cyrillicResult = makeResult({
 			input: "Москва, Тверская улица, 12",
+			countryCode: "RU",
 			locality: "Москва",
 			street: "Тверская улица",
+			components: { locality: "Москва", street: "Тверская улица", house_number: "12" },
 			lat: null,
 			lon: null,
 			resolution_tier: "admin",
@@ -1696,11 +1775,14 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 				learnedRanker: true,
 				learnedRankerArtifact: artifact,
 				allowedScripts: ["Latin"],
+				confirmRetrievalScripts: ["Latin"],
 			}
 		)
 
 		expect(narrowedOutcome.invoked).toBe(false)
 		expect(narrowedOutcome.scriptBlocked).toBe(true)
+		expect(narrowedOutcome.fixAuthorized).toBe(false)
+		expect(narrowedOutcome.confirmRetrievalAllowed).toBe(false)
 		expect(narrowedOutcome.detectedScript).toBe("Cyrillic")
 		expect(narrowedOutcome.telemetry.gbdtRankerCalls).toBe(0)
 		expect(LearnedRankerAction.Fix).toBe("FIX")
@@ -2677,5 +2759,399 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 		const filteredBuilt = buildRankerInputFromResult(result, retrieved, { excludeOSMSources: true })
 
 		expect(filteredBuilt.candidates.map((cand) => cand.id)).toEqual(["wof:421188309", "wof:421188310"])
+	})
+
+	it("routes multilingual venue, trailing UPU country, visitor, and homoglyph addresses with decoupled FIX and CONFIRM policies", async () => {
+		const highConfidenceArtifact: LearnedCandidateRankerArtifact = {
+			...makeRankerArtifact(),
+			model: {
+				base: 0,
+				lr: 1,
+				trees: [{ f: 0, thr: 0.5, lo: { leaf: 4 }, hi: { leaf: -4 } }],
+			},
+			calibrator: { xs: [0, 0.5, 1], ys: [0, 0.7, 0.99] },
+			allowFix: true,
+			fixThreshold: 0.85,
+			confirmThreshold: 0.4,
+		}
+
+		// 1. Chinese restaurant in a Western country -> geographic script Latin, Han venue preserved.
+		const sfRestaurant = makeResult({
+			input: "金龍酒家 123 Main St, San Francisco, CA 94108",
+			countryCode: "US",
+			venue: "金龍酒家",
+			house_number: "123",
+			street: "Main St",
+			locality: "San Francisco",
+			region: "CA",
+			postcode: "94108",
+			components: {
+				venue: "金龍酒家",
+				house_number: "123",
+				street: "Main St",
+				locality: "San Francisco",
+				region: "CA",
+				postcode: "94108",
+			},
+			lat: null,
+			lon: null,
+			resolution_tier: "admin",
+			matched_key: undefined,
+		})
+
+		const sfOutcome = await runLearnedCorrectionRouting(
+			sfRestaurant,
+			{ raw: sfRestaurant.input, roots: [] },
+			{
+				learnedRanker: true,
+				learnedRankerArtifact: highConfidenceArtifact,
+				allowedScripts: DEFAULT_PROMOTED_CORRECTION_SCRIPTS,
+			}
+		)
+
+		expect(sfOutcome.detectedScript).toBe("Latin")
+		expect(sfOutcome.fixAuthorized).toBe(true)
+		expect(sfOutcome.mixedScriptProfile?.mixedScriptProfile).toBe(MixedScriptProfile.ExpectedMultilingual)
+		expect(sfOutcome.mixedScriptProfile?.restrictionLevel).toBe(UTS39RestrictionLevel.HighlyRestrictive)
+		expect(sfRestaurant.components.venue).toBe("金龍酒家")
+
+		// 2. English venue in JP/TW -> Japanese/Han on geographic spans, automatic FIX blocked.
+		const starbucksJP = makeResult({
+			input: "Starbucks Coffee 東京都渋谷区宇田川町21-6",
+			countryCode: "JP",
+			venue: "Starbucks Coffee",
+			house_number: null,
+			street: null,
+			locality: null,
+			region: null,
+			postcode: null,
+			components: {
+				venue: "Starbucks Coffee",
+				prefecture: "東京都",
+				municipality: "渋谷区",
+				dependent_locality: "宇田川町",
+				block: "21-6",
+			},
+			lat: null,
+			lon: null,
+			resolution_tier: "admin",
+			matched_key: undefined,
+		})
+
+		const starbucksOutcome = await runLearnedCorrectionRouting(
+			starbucksJP,
+			{ raw: starbucksJP.input, roots: [] },
+			{
+				learnedRanker: true,
+				learnedRankerArtifact: highConfidenceArtifact,
+				allowedScripts: DEFAULT_PROMOTED_CORRECTION_SCRIPTS,
+			}
+		)
+
+		expect(starbucksOutcome.detectedScript).toBe("Japanese")
+		expect(starbucksOutcome.fixAuthorized).toBe(false)
+		expect(starbucksOutcome.confirmRetrievalAllowed).toBe(true)
+		expect(starbucksOutcome.rankerResult?.action).toBe(LearnedRankerAction.Confirm)
+		expect(starbucksOutcome.rankerResult?.decisionReason).toBe(LearnedRankerDecisionReason.FixDisabled)
+		expect(starbucksOutcome.adoptedCandidate).toBeNull()
+
+		const hsrTW = makeResult({
+			input: "HSR Hsinchu Station 302新竹縣竹北市高鐵七路6號",
+			countryCode: "TW",
+			venue: "HSR Hsinchu Station",
+			house_number: "6號",
+			street: "高鐵七路",
+			locality: "竹北市",
+			region: null,
+			postcode: "302",
+			components: {
+				venue: "HSR Hsinchu Station",
+				postcode: "302",
+				prefecture: "新竹縣",
+				locality: "竹北市",
+				street: "高鐵七路",
+				house_number: "6號",
+			},
+			lat: null,
+			lon: null,
+			resolution_tier: "admin",
+			matched_key: undefined,
+		})
+
+		const hsrOutcome = await runLearnedCorrectionRouting(
+			hsrTW,
+			{ raw: hsrTW.input, roots: [] },
+			{
+				learnedRanker: true,
+				learnedRankerArtifact: highConfidenceArtifact,
+				allowedScripts: DEFAULT_PROMOTED_CORRECTION_SCRIPTS,
+			}
+		)
+
+		expect(hsrOutcome.detectedScript).toBe("Han")
+		expect(hsrOutcome.fixAuthorized).toBe(false)
+		expect(hsrOutcome.rankerResult?.action).toBe(LearnedRankerAction.Confirm)
+
+		// 3. Native CJK with trailing UPU uppercase country -> Japanese / Han, FIX blocked.
+		const upuJP = makeResult({
+			input: "東京都渋谷区道玄坂1-2-3, JAPAN",
+			countryCode: "JP",
+			house_number: null,
+			street: null,
+			locality: null,
+			region: null,
+			postcode: null,
+			components: {
+				prefecture: "東京都",
+				municipality: "渋谷区",
+				dependent_locality: "道玄坂",
+				block: "1-2-3",
+				country: "JAPAN",
+			},
+			lat: null,
+			lon: null,
+			resolution_tier: "admin",
+			matched_key: undefined,
+		})
+
+		const upuJPOutcome = await runLearnedCorrectionRouting(
+			upuJP,
+			{ raw: upuJP.input, roots: [] },
+			{
+				learnedRanker: true,
+				learnedRankerArtifact: highConfidenceArtifact,
+				allowedScripts: DEFAULT_PROMOTED_CORRECTION_SCRIPTS,
+			}
+		)
+
+		expect(upuJPOutcome.detectedScript).toBe("Japanese")
+		expect(upuJPOutcome.fixAuthorized).toBe(false)
+
+		// 4. US ja-Jpan katakana visitor (`ニューヨーク市`) -> FIX blocked, CONFIRM suggestions returned,
+		// user script never rewritten into English.
+		const nyKatakana = makeResult({
+			input: "ニューヨーク市",
+			countryCode: "US",
+			house_number: null,
+			street: null,
+			locality: "ニューヨーク市",
+			region: null,
+			postcode: null,
+			components: { locality: "ニューヨーク市" },
+			lat: 40.7128,
+			lon: -74.006,
+			resolution_tier: "admin",
+			matched_key: undefined,
+			hierarchy: [
+				{
+					tag: "locality",
+					value: "ニューヨーク市",
+					name: "New York",
+					lat: 40.7128,
+					lon: -74.006,
+					placeID: "wof:85977539",
+					in_winner_lineage: true,
+				},
+			],
+			candidates: [
+				{
+					name: "New York",
+					tag: "locality",
+					value: "ニューヨーク市",
+					placetype: "locality",
+					lat: 40.7128,
+					lon: -74.006,
+					countryCode: "US",
+					placeID: "wof:85977539",
+					score: 6.5,
+				},
+			],
+		})
+
+		const nyFuzzyTree: AddressTree = {
+			raw: "ニューヨーク市",
+			roots: [
+				{
+					tag: "locality",
+					value: "ニューヨーク市",
+					start: 0,
+					end: 7,
+					confidence: 0.99,
+					lat: 40.7128,
+					lon: -74.006,
+					placeID: "wof:85977539",
+					children: [],
+					metadata: {
+						resolver_name: "New York",
+						resolver_country: "US",
+						resolver_fuzzy_match: true,
+					},
+				},
+			],
+		}
+
+		await finalizeLearned(
+			nyKatakana,
+			nyFuzzyTree,
+			{
+				learnedRanker: true,
+				neuralSpanRetrieval: false,
+				corruptionHeadRouting: false,
+				allowOSMStandardization: false,
+			},
+			{
+				includeStandardized: true,
+				learnedRankerArtifact: highConfidenceArtifact,
+			}
+		)
+
+		expect(nyKatakana.standardized?.action).toBe("CONFIRM")
+		expect(nyKatakana.standardized?.corrections).toEqual([])
+		expect(nyKatakana.standardized?.components.locality).toBe("ニューヨーク市")
+		expect(nyKatakana.standardized?.suggestions?.some((entry) => entry.label.includes("New York"))).toBe(true)
+
+		// 5. JP en-Latn visitor (`Shibuya, Tokyo, Japan`) -> admin CONFIRM allowed, never Latin premise FIX.
+		const jpLatinVisitor = makeResult({
+			input: "Shibuya, Tokyo, Japan",
+			countryCode: "JP",
+			house_number: null,
+			street: null,
+			locality: "Shibuya",
+			region: "Tokyo",
+			postcode: null,
+			components: { locality: "Shibuya", region: "Tokyo", country: "Japan" },
+			lat: null,
+			lon: null,
+			resolution_tier: "admin",
+			matched_key: undefined,
+			candidates: [
+				{
+					name: "Shibuya",
+					tag: "locality",
+					value: "Shibuya",
+					placetype: "locality",
+					lat: 35.658,
+					lon: 139.7016,
+					countryCode: "JP",
+					placeID: "wof:101934461",
+					score: 6.2,
+				},
+			],
+		})
+
+		const jpLatinOutcome = await runLearnedCorrectionRouting(
+			jpLatinVisitor,
+			{ raw: jpLatinVisitor.input, roots: [] },
+			{
+				learnedRanker: true,
+				learnedRankerArtifact: highConfidenceArtifact,
+				allowedScripts: DEFAULT_PROMOTED_CORRECTION_SCRIPTS,
+			}
+		)
+
+		expect(jpLatinOutcome.detectedScript).toBe("Latin")
+		expect(jpLatinOutcome.fixAuthorized).toBe(false)
+
+		expect(jpLatinOutcome.fixAuthorizationReason).toBe(CorrectionFixAuthorizationReason.CountryScriptNotSupportedForFix)
+
+		expect(jpLatinOutcome.confirmRetrievalAllowed).toBe(true)
+		expect(jpLatinOutcome.rankerResult?.action).toBe(LearnedRankerAction.Confirm)
+		expect(jpLatinOutcome.adoptedCandidate).toBeNull()
+
+		// 6. Intra-token Latn+Cyrl homoglyph (`Mоscow`) flags homoglyph_suspect on routing outcome.
+		const homoglyphResult = makeResult({
+			input: "123 M\u043Escow St, ID 83843",
+			countryCode: "US",
+			house_number: "123",
+			street: "M\u043Escow St",
+			locality: null,
+			region: "ID",
+			postcode: "83843",
+			components: { house_number: "123", street: "M\u043Escow St", region: "ID", postcode: "83843" },
+			lat: null,
+			lon: null,
+			resolution_tier: "admin",
+			matched_key: undefined,
+		})
+
+		const homoglyphOutcome = await runLearnedCorrectionRouting(
+			homoglyphResult,
+			{ raw: homoglyphResult.input, roots: [] },
+			{
+				learnedRanker: true,
+				learnedRankerArtifact: highConfidenceArtifact,
+			}
+		)
+
+		expect(homoglyphOutcome.mixedScriptProfile?.mixedScriptProfile).toBe(MixedScriptProfile.HomoglyphSuspect)
+		expect(homoglyphOutcome.mixedScriptProfile?.homoglyphSuspectTokens).toEqual(["M\u043Escow"])
+
+		// 7. Exact deterministic match on a non-Latin query executes 0 embedder, 0 RBQ1, and 0 GBDT calls.
+		const embedSpy = vi.fn(async () => new Float32Array(16))
+		const blobSpy = vi.fn(async () => null)
+		const exactNonLatinTelemetry = createLearnedRoutingTelemetry()
+
+		const exactJapaneseResult = makeResult({
+			input: "東京都渋谷区道玄坂1-2-3",
+			countryCode: "JP",
+			house_number: null,
+			street: null,
+			locality: "渋谷区",
+			region: "東京都",
+			postcode: null,
+			components: { prefecture: "東京都", municipality: "渋谷区", dependent_locality: "道玄坂", block: "1-2-3" },
+			lat: 35.6595,
+			lon: 139.6982,
+			resolution_tier: "admin",
+			matched_key: undefined,
+			candidates: [
+				{
+					name: "渋谷区",
+					tag: "locality",
+					value: "渋谷区",
+					placetype: "locality",
+					lat: 35.6595,
+					lon: 139.6982,
+					countryCode: "JP",
+					placeID: "wof:101934461",
+					score: 8,
+				},
+			],
+		})
+
+		const exactJapaneseTree: AddressTree = {
+			raw: "東京都渋谷区道玄坂1-2-3",
+			roots: [
+				{
+					tag: "locality",
+					value: "渋谷区",
+					start: 3,
+					end: 6,
+					confidence: 0.99,
+					lat: 35.6595,
+					lon: 139.6982,
+					placeID: "wof:101934461",
+					children: [],
+					metadata: { resolver_exact_match: true },
+				},
+			],
+		}
+
+		const exactNonLatinOutcome = await runLearnedCorrectionRouting(exactJapaneseResult, exactJapaneseTree, {
+			learnedRanker: true,
+			neuralSpanRetrieval: true,
+			learnedRankerArtifact: highConfidenceArtifact,
+			spanEmbedRetriever: { embedSpan: embedSpy, loadScopeBlob: blobSpy },
+			telemetry: exactNonLatinTelemetry,
+		})
+
+		expect(exactNonLatinOutcome.invoked).toBe(false)
+		expect(exactNonLatinOutcome.detectedScript).toBe("Japanese")
+		expect(exactNonLatinTelemetry.exactPathShortCircuited).toBe(true)
+		expect(exactNonLatinTelemetry.gbdtRankerCalls).toBe(0)
+		expect(exactNonLatinTelemetry.spanEmbedCalls).toBe(0)
+		expect(exactNonLatinTelemetry.rabitqBlobReads).toBe(0)
+		expect(embedSpy).not.toHaveBeenCalled()
+		expect(blobSpy).not.toHaveBeenCalled()
 	})
 })

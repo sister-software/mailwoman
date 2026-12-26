@@ -6,16 +6,28 @@
  */
 
 import { AbbreviationToDirectional } from "@mailwoman/codex/us"
+import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
 import { type GeocodeCandidate, type GeocodeResult, StandardizationAction } from "@mailwoman/core/geocode"
+import {
+	CORRUPTION_CLASS_NAMES,
+	isCorruptionErrorClass,
+	isCorruptionValidAttributeClass,
+} from "@mailwoman/neural/mwn1/corruption"
 import { openRaBitQIndex, RaBitQFormatError, RaBitQHeaderMismatchError } from "@mailwoman/neural/rabitq"
 import {
 	LearnedRankerAction,
 	type LearnedRankerResult,
 	type RankerAddressScript,
 } from "@mailwoman/resolver/ranking/learned-ranker"
+import type {
+	CorrectionFixAuthorizationReason,
+	MixedScriptProfileResult,
+} from "@mailwoman/resolver/ranking/learned-ranker/script"
 
 import type {
+	CorruptionRoutingVerdict,
 	LearnedCorrectionRoutingOptions,
+	LearnedCorrectionRoutingOutcome,
 	LearnedRoutingDiagnostic,
 	LearnedRoutingTelemetry,
 	LearnedSpanRetrievalCandidate,
@@ -23,6 +35,7 @@ import type {
 import { buildQuerySpanForRetrieval, rankerCandidateID } from "#geocode/correction/learned-routing/ranker-input"
 
 const DEFAULT_RETRIEVAL_TOP_K = 8
+const DEFAULT_CORRUPTION_THRESHOLD = 0.5
 
 /**
  * Opposite directional pairs that embedding similarity or GBDT ranker scores may never override.
@@ -392,4 +405,192 @@ export function sourceMapForRankerCandidates(
 	}
 
 	return sourceByID
+}
+
+/**
+ * Evaluates token-level `CORRUPTION` head logits into a {@link CorruptionRoutingVerdict}.
+ */
+export function scoreCorruptionRoutingLogits(
+	corruptionLogits: readonly (readonly number[])[] | null | undefined,
+	options: { classes?: readonly string[]; threshold?: number } = {}
+): CorruptionRoutingVerdict {
+	if (!corruptionLogits || !corruptionLogits.length) {
+		return {
+			available: false,
+			invokeFallbackRetrieval: false,
+			flaggedErrorClasses: [],
+			validAttributes: [],
+			maxErrorProbability: 0,
+			authorizesMutation: false,
+		}
+	}
+
+	const classes = options.classes ?? CORRUPTION_CLASS_NAMES
+	const threshold = options.threshold ?? DEFAULT_CORRUPTION_THRESHOLD
+	const flaggedErrors = new Set<string>()
+	const validAttributes = new Set<string>()
+	let maxErrorProbability = 0
+	let evaluatedRows = 0
+
+	for (const row of corruptionLogits) {
+		if (!row.length) continue
+
+		evaluatedRows += 1
+
+		let maxLogit = Number.NEGATIVE_INFINITY
+
+		for (const v of row) {
+			if (v > maxLogit) {
+				maxLogit = v
+			}
+		}
+
+		let sumExp = 0
+		const probs = new Float64Array(row.length)
+
+		for (let i = 0; i < row.length; i++) {
+			const e = Math.exp(Math.max(-40, Math.min(40, row[i]! - maxLogit)))
+
+			probs[i] = e
+			sumExp += e
+		}
+
+		let bestIdx = 0
+		let bestProb = -1
+
+		for (let i = 0; i < row.length; i++) {
+			const p = sumExp > 0 ? probs[i]! / sumExp : 0
+
+			if (p > bestProb) {
+				bestProb = p
+				bestIdx = i
+			}
+
+			const label = classes[i]
+
+			if (label != null && isCorruptionErrorClass(label) && p > maxErrorProbability) {
+				maxErrorProbability = p
+			}
+		}
+
+		const predictedLabel = classes[bestIdx]
+
+		if (predictedLabel != null) {
+			if (isCorruptionErrorClass(predictedLabel) && bestProb >= threshold) {
+				flaggedErrors.add(predictedLabel)
+			} else if (isCorruptionValidAttributeClass(predictedLabel)) {
+				validAttributes.add(predictedLabel)
+			}
+		}
+	}
+
+	if (evaluatedRows === 0) {
+		return {
+			available: false,
+			invokeFallbackRetrieval: false,
+			flaggedErrorClasses: [],
+			validAttributes: [],
+			maxErrorProbability: 0,
+			authorizesMutation: false,
+		}
+	}
+
+	return {
+		available: true,
+		invokeFallbackRetrieval: flaggedErrors.size > 0,
+		flaggedErrorClasses: [...flaggedErrors].toSorted(),
+		validAttributes: [...validAttributes].toSorted(),
+		maxErrorProbability,
+		authorizesMutation: false,
+	}
+}
+
+/**
+ * Checks whether `result` and `tree` succeeded on the deterministic exact path.
+ */
+export function checkExactDeterministicMatch(result: GeocodeResult, tree: AddressTree): boolean {
+	if (result.lat == null || result.lon == null) return false
+
+	if (result.unfollowed_components?.length) return false
+
+	if (result.resolution_tier === "address_point") {
+		if (result.disputed === true || result.rooftop?.disputed === true) return false
+
+		const matched = result.matched_key
+
+		if (matched?.streetMatch != null && matched.streetMatch !== "written") return false
+
+		if (matched?.numberMatch != null && matched.numberMatch !== "written") return false
+
+		for (const node of walkNodes(tree.roots)) {
+			const apMeta = node.metadata?.["address_point"] as Record<string, unknown> | undefined
+
+			if (!apMeta) continue
+
+			if (apMeta["disputed"] === true) return false
+
+			const apRecord = apMeta["record"] as Record<string, unknown> | undefined
+
+			if (apRecord?.["disputed"] === true) return false
+
+			if (apMeta["street_match"] != null && apMeta["street_match"] !== "written") return false
+
+			if (apMeta["number_match"] != null && apMeta["number_match"] !== "written") return false
+
+			if (apMeta["postcode_match"] != null && apMeta["postcode_match"] !== "exact") return false
+
+			if (apMeta["neighbor_suburb"] === true) return false
+		}
+
+		return true
+	}
+
+	// Stated street premise that fell back to a coarse tier didn't achieve an exact premise match.
+	const hasStatedStreetPremise = Boolean(
+		(result.house_number || result.components.house_number) && (result.street || result.components.street)
+	)
+
+	if (hasStatedStreetPremise) return false
+
+	if (result.candidates.length > 1) return false
+
+	for (const node of walkNodes(tree.roots)) {
+		if (node.metadata?.["resolver_fuzzy_match"] === true) return false
+
+		if (node.metadata?.["resolver_exact_match"] === false) return false
+	}
+
+	return true
+}
+
+/**
+ * Builds an uninvoked {@link LearnedCorrectionRoutingOutcome} when routing short-circuits or skips.
+ */
+export function createSkippedRoutingOutcome(params: {
+	scriptBlocked: boolean
+	fixAuthorized: boolean
+	fixAuthorizationReason: CorrectionFixAuthorizationReason | null
+	confirmRetrievalAllowed: boolean
+	detectedScript: RankerAddressScript | null
+	mixedScriptProfile: MixedScriptProfileResult | null
+	corruptionVerdict: CorruptionRoutingVerdict | null
+	diagnostics: readonly LearnedRoutingDiagnostic[]
+	telemetry: LearnedRoutingTelemetry
+}): LearnedCorrectionRoutingOutcome {
+	return {
+		invoked: false,
+		scriptBlocked: params.scriptBlocked,
+		fixAuthorized: params.fixAuthorized,
+		fixAuthorizationReason: params.fixAuthorizationReason,
+		confirmRetrievalAllowed: params.confirmRetrievalAllowed,
+		detectedScript: params.detectedScript,
+		mixedScriptProfile: params.mixedScriptProfile,
+		corruptionVerdict: params.corruptionVerdict,
+		retrievedCandidates: [],
+		rankerCandidates: [],
+		rankerResult: null,
+		adoptedCandidate: null,
+		diagnostics: params.diagnostics,
+		telemetry: params.telemetry,
+	}
 }
