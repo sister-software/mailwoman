@@ -270,7 +270,11 @@ async function activateWaitingWorkerOrReload(reloadFallback: () => void): Promis
 		if (registration.waiting) {
 			postSkipWaiting(registration.waiting)
 			// Fall back to a direct reload if controllerchange doesn't fire promptly.
-			setTimeout(reloadFallback, STALE_MODULE_ACTIVATION_FALLBACK_MS)
+			const timer = setTimeout(reloadFallback, STALE_MODULE_ACTIVATION_FALLBACK_MS)
+
+			if (typeof sw.addEventListener === "function") {
+				sw.addEventListener("controllerchange", () => clearTimeout(timer), { once: true })
+			}
 
 			return
 		}
