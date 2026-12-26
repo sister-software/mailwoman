@@ -4,8 +4,9 @@
 import { LOOK_PRESETS, LookPresetName } from "@mailwoman/cartographer/look"
 import { describe, expect, test } from "vitest"
 
-import { buildSceneMeta, computeEarthCameraGLTF, parseEarthPermalink } from "./camera.ts"
-import { decodeTerrariumPNG } from "./terrarium.ts"
+import { buildSceneMeta, computeDefaultExportRadius, computeEarthCameraGLTF, parseEarthPermalink } from "./camera.ts"
+import { coveringTilesForRadius, createENUFrame, lngLatToTileXY, tileUnitToLngLat } from "./enu.ts"
+import { buildTerrainPrimitive, decodeTerrariumPNG, sampleTerrariumElevation } from "./terrarium.ts"
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const
 const TERRARIUM_OFFSET = 32_768
@@ -160,5 +161,98 @@ describe("Earth-to-Blender scene export codecs", () => {
 		expect(meta.origin.frame).toBe("ENU_Z_UP_METERS")
 		expect(meta.camera.pitchDeg).toBe(60)
 		expect(meta.attributions).toHaveLength(1)
+	})
+
+	test("samples bilinear Terrarium elevation and compacts clipped terrain meshes at pixelStride = 1", () => {
+		const width = 16
+		const height = 16
+		const elevations = new Float32Array(width * height)
+
+		// Linear ramp along X from 10 m to 40 m with a negative seabed cell at (0, 0).
+		for (let y = 0; y < height; y++) {
+			for (let x = 0; x < width; x++) {
+				elevations[y * width + x] = x === 0 && y === 0 ? -15 : 10 + (x / (width - 1)) * 30
+			}
+		}
+
+		const centerLon = -73.9772
+		const centerLat = 40.7527
+		const tileXY = lngLatToTileXY(centerLon, centerLat, 12)
+		const tiles = [{ z: 12, x: tileXY.x, y: tileXY.y, decoded: { width, height, elevations } }]
+
+		// Uncovered or empty tiles return 0.
+		expect(sampleTerrariumElevation([], centerLon, centerLat)).toBe(0)
+		expect(sampleTerrariumElevation(tiles, 0, 0)).toBe(0)
+
+		// Negative elevations clamp to 0 matching buildTerrainPrimitive.
+		const [nwLon, nwLat] = tileUnitToLngLat(12, tileXY.x, tileXY.y, 0, 0, width - 1)
+		expect(sampleTerrariumElevation(tiles, nwLon, nwLat)).toBe(0)
+
+		// Midpoint pixel interpolates linearly between grid columns.
+		const [midLon, midLat] = tileUnitToLngLat(12, tileXY.x, tileXY.y, (width - 1) * 0.5, (height - 1) * 0.5, width - 1)
+		expect(sampleTerrariumElevation(tiles, midLon, midLat)).toBeCloseTo(25, 2)
+
+		// Clipped terrain compacts away unreferenced outer vertices and centers elevation near 0.
+		const originElevationM = sampleTerrariumElevation(tiles, midLon, midLat)
+		const frame = createENUFrame({ latDeg: midLat, lonDeg: midLon, elevationMeters: originElevationM })
+		const prim = buildTerrainPrimitive(tiles, frame, 600, 0)
+
+		expect(prim).not.toBeNull()
+		const compactedVertices = prim!.positions.length / 3
+		expect(compactedVertices).toBeGreaterThan(0)
+		expect(compactedVertices).toBeLessThan(width * height)
+
+		for (const idx of prim!.indices) {
+			expect(idx).toBeLessThan(compactedVertices)
+		}
+	})
+
+	test("sorts covering tiles radially from the origin before truncating to maxTiles", () => {
+		const centerLon = -73.9772
+		const centerLat = 40.7527
+		const centerTile = lngLatToTileXY(centerLon, centerLat, 15)
+		const tiles = coveringTilesForRadius(centerLon, centerLat, 1500, 15, 5)
+
+		expect(tiles).toHaveLength(5)
+		expect(tiles[0]).toEqual({ z: 15, x: centerTile.x, y: centerTile.y })
+	})
+
+	test("computes cropped vertical FOV, elevated target framing, and clamped default export radius", () => {
+		const input = {
+			lat: 40.7527,
+			lon: -73.9772,
+			zoom: 16,
+			pitchDeg: 60,
+			bearingDeg: 0,
+			verticalFOVDeg: 36.87,
+			aspectRatio: 16 / 9,
+			viewportHeightPx: 1000,
+			cropHeightPx: 500,
+			elevationM: 180,
+			originElevationM: 25,
+		}
+
+		const cam = computeEarthCameraGLTF(input)
+		const expectedYFov = 2 * Math.atan(Math.tan(((36.87 * Math.PI) / 180) * 0.5) * 0.5)
+
+		expect(cam.camera.yfovRad).toBeCloseTo(expectedYFov, 5)
+		expect(cam.targetENU).toEqual([0, 0, 155])
+		expect(cam.positionENU[2]).toBeGreaterThan(155)
+
+		const meta = buildSceneMeta({
+			cameraInput: input,
+			positionENU: cam.positionENU,
+			targetENU: cam.targetENU,
+			effectiveVerticalFOVDeg: cam.effectiveVerticalFOVDeg,
+			look: LOOK_PRESETS[LookPresetName.GuideDay],
+			attributions: [],
+		})
+
+		expect(meta.origin.elevationM).toBe(25)
+		expect(meta.camera.verticalFOVDeg).toBeCloseTo((expectedYFov * 180) / Math.PI, 4)
+
+		const radius = computeDefaultExportRadius(input)
+		expect(radius).toBeGreaterThanOrEqual(450)
+		expect(radius).toBeLessThanOrEqual(1800)
 	})
 })

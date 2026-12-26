@@ -11,6 +11,7 @@
 
 import { paintedRoadWidthMeters } from "@mailwoman/cartographer/base/road-width"
 import { tileBoundsWGS84 } from "@mailwoman/cartographer/tiles/coords"
+import { metersPerDegreeAt } from "@mailwoman/spatial/distance"
 import { linearPolylines } from "@mailwoman/spatial/geometries/line-string"
 import { arealPolygons, type ParsedGeometry } from "@mailwoman/spatial/geometries/polygon"
 import type { LinearFeatureLike } from "@mailwoman/spatial/geometries/segments"
@@ -33,6 +34,8 @@ import { type ENUFrame, enuToGLTF, lngLatToENU } from "./enu.ts"
 import type { GLBPrimitiveSpec } from "./glb-writer.ts"
 
 const BRIDGE_DECK_ELEVATION_METERS = 5
+const SURFACE_ROAD_ELEVATION_OFFSET_METERS = 0.15
+const ROAD_SUBDIVIDE_MAX_METERS = 50
 const COASTLINE_RIBBON_HALF_WIDTH_METERS = 0.6
 const PIER_DEFAULT_WIDTH_METERS = 4
 const TREE_MARKER_RADIUS_METERS = 0.25
@@ -205,7 +208,8 @@ export interface ExtractedVectorScene {
 function buildTreeMarkersPrimitive(
 	trees: readonly ExportedTreeInstance[],
 	frame: ENUFrame,
-	materialIndex: number
+	materialIndex: number,
+	sampleElevation: (lonDeg: number, latDeg: number) => number
 ): GLBPrimitiveSpec | null {
 	if (!trees.length) return null
 
@@ -220,7 +224,8 @@ function buildTreeMarkersPrimitive(
 	const up = enuToGLTF(0, 0, 1)
 
 	for (const tree of trees) {
-		const [e, n, u] = lngLatToENU(tree.lon, tree.lat, 0, frame)
+		const groundM = sampleElevation(tree.lon, tree.lat)
+		const [e, n, u] = lngLatToENU(tree.lon, tree.lat, groundM, frame)
 		const base = positions.length / 3
 
 		const corners = [
@@ -257,18 +262,50 @@ function buildTreeMarkersPrimitive(
 	}
 }
 
+function subdivideLngLatPolyline(
+	line: ReadonlyArray<readonly number[]>,
+	maxSegmentMeters: number,
+	refLatDeg: number
+): Array<readonly [number, number]> {
+	if (line.length < 2) {
+		return line.map(([lon, lat]) => [lon!, lat!] as const)
+	}
+
+	const { metersPerDegLat, metersPerDegLon } = metersPerDegreeAt(refLatDeg)
+	const out: Array<readonly [number, number]> = [[line[0]![0]!, line[0]![1]!]]
+
+	for (let i = 0; i < line.length - 1; i++) {
+		const aLon = line[i]![0]!
+		const aLat = line[i]![1]!
+		const bLon = line[i + 1]![0]!
+		const bLat = line[i + 1]![1]!
+		const distM = Math.hypot((bLon - aLon) * metersPerDegLon, (bLat - aLat) * metersPerDegLat)
+		const steps = Math.max(1, Math.ceil(distM / maxSegmentMeters))
+
+		for (let s = 1; s <= steps; s++) {
+			const t = s / steps
+			out.push([aLon + (bLon - aLon) * t, aLat + (bLat - aLat) * t])
+		}
+	}
+
+	return out
+}
+
 function appendPierPolygons(
 	builder: RibbonBuilder,
 	geometry: ParsedGeometry,
 	frame: ENUFrame,
-	radiusMeters: number
+	radiusMeters: number,
+	sampleElevation: (lonDeg: number, latDeg: number) => number
 ): void {
 	const polys = arealPolygons(geometry)
 
 	if (!polys) return
 
 	for (const poly of polys) {
-		const outer = (poly[0] ?? []).map(([lon, lat]) => lngLatToENU(lon!, lat!, 0.4, frame))
+		const outer = (poly[0] ?? []).map(([lon, lat]) =>
+			lngLatToENU(lon!, lat!, Math.max(0.4, sampleElevation(lon!, lat!) + 0.4), frame)
+		)
 
 		if (outer.some(([e, n]) => Math.hypot(e, n) <= radiusMeters * 1.2)) {
 			appendPolygonFan(builder, outer)
@@ -283,6 +320,7 @@ function appendPierPolygons(
 export function extractVectorSceneFromTiles(params: {
 	readonly frame: ENUFrame
 	readonly radiusMeters: number
+	readonly sampleElevation?: (lonDeg: number, latDeg: number) => number
 	readonly materialIndices: {
 		readonly coastline: number
 		readonly expressway: number
@@ -326,6 +364,7 @@ export function extractVectorSceneFromTiles(params: {
 	}>
 }): ExtractedVectorScene {
 	const { frame, radiusMeters, materialIndices } = params
+	const sampleElevation = params.sampleElevation ?? (() => 0)
 	const coastlineBuilder = createRibbonBuilder()
 	const bridgesBuilder = createRibbonBuilder()
 	const piersBuilder = createRibbonBuilder()
@@ -349,8 +388,13 @@ export function extractVectorSceneFromTiles(params: {
 	const explicitTrees: ExportedTreeInstance[] = []
 	const explicitCoords: Array<readonly [number, number]> = []
 
-	const projectRing = (ring: ReadonlyArray<readonly number[]>, elevationM: number) =>
+	const projectRingFixed = (ring: ReadonlyArray<readonly number[]>, elevationM: number) =>
 		ring.map(([lon, lat]) => lngLatToENU(lon!, lat!, elevationM, frame))
+
+	const projectRingSeated = (
+		ring: ReadonlyArray<readonly number[]>,
+		elevationFor: (lonDeg: number, latDeg: number) => number
+	) => ring.map(([lon, lat]) => lngLatToENU(lon!, lat!, elevationFor(lon!, lat!), frame))
 
 	const ringInRadius = (pts: ReadonlyArray<readonly [number, number, number]>): boolean =>
 		pts.some(([e, n]) => Math.hypot(e, n) <= radiusMeters * 1.2)
@@ -366,7 +410,7 @@ export function extractVectorSceneFromTiles(params: {
 			if (!polys) continue
 
 			for (const poly of polys) {
-				const outer = projectRing(poly[0] ?? [], 0.05)
+				const outer = projectRingFixed(poly[0] ?? [], 0.05)
 
 				if (ringInRadius(outer)) {
 					appendPolylineRibbon(coastlineBuilder, outer, COASTLINE_RIBBON_HALF_WIDTH_METERS)
@@ -384,7 +428,7 @@ export function extractVectorSceneFromTiles(params: {
 			const kind = String(feat.properties.kind ?? "")
 
 			if (kind === "pier") {
-				appendPierPolygons(piersBuilder, feat.geometry, frame, radiusMeters)
+				appendPierPolygons(piersBuilder, feat.geometry, frame, radiusMeters, sampleElevation)
 			} else if (kind === "pedestrian" || kind === "parking" || kind === "industrial") {
 				pavedPolys.push(...indexPolygons([feat]))
 			}
@@ -401,11 +445,23 @@ export function extractVectorSceneFromTiles(params: {
 			const isPierLine = props.kind === "path" && props.kind_detail === "pier"
 			const isBridge = Boolean(props.is_bridge)
 			const widthM = isPierLine ? PIER_DEFAULT_WIDTH_METERS : Math.max(3, paintedRoadWidthMeters(props))
-			const elevM = isBridge ? BRIDGE_DECK_ELEVATION_METERS : isPierLine ? 0.4 : 0.08
 			const slot = classifySurfaceRoadSlot(props)
 
 			for (const line of lines) {
-				const pts = projectRing(line, elevM)
+				const subdivided =
+					!isPierLine && !isBridge
+						? subdivideLngLatPolyline(line, ROAD_SUBDIVIDE_MAX_METERS, frame.origin.latDeg)
+						: line
+
+				const pts = projectRingSeated(subdivided, (lon, lat) => {
+					const groundM = sampleElevation(lon, lat)
+
+					if (isBridge) return groundM + BRIDGE_DECK_ELEVATION_METERS
+
+					if (isPierLine) return Math.max(0.4, groundM + 0.4)
+
+					return groundM + SURFACE_ROAD_ELEVATION_OFFSET_METERS
+				})
 
 				if (!ringInRadius(pts)) continue
 
@@ -585,7 +641,7 @@ export function extractVectorSceneFromTiles(params: {
 		}
 	}
 
-	const treesPrimitive = buildTreeMarkersPrimitive(allTrees, frame, materialIndices.trees)
+	const treesPrimitive = buildTreeMarkersPrimitive(allTrees, frame, materialIndices.trees, sampleElevation)
 
 	const slotToMat: Record<SurfaceRoadSlot, number> = {
 		Expressway: materialIndices.expressway,
