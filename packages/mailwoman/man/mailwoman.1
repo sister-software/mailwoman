@@ -322,10 +322,14 @@ Options:
   \-\-poi\-db <path>       POI SQLite database for venue matching and the OGC venues collection
   \-\-serve\-items         Serve bulk OGC API Features /collections/{collectionId}/items routes
   \-\-[no\-]cors           Send permissive CORS headers (default: true)
+  \-\-enable <csv>        Comma\-separated capabilities to enable
+                        (parse,format,geocode,reverse,poi,tiles,ogc,processes,ogc:items)
+  \-\-profile <name>      Preset capability profile (parse\-only, geocoder, tiles\-only, full)
 
 Examples:
   mailwoman serve
-  mailwoman serve \-\-host 127.0.0.1 \-\-port 9895 \-\-cpus 2
+  mailwoman serve \-\-profile parse\-only
+  mailwoman serve \-\-enable parse,format,geocode,reverse \-\-host 127.0.0.1 \-\-port 9895 \-\-cpus 2
   mailwoman serve \-\-poi\-db /data/db/poi.db \-\-serve\-items
 .fi
 .SH ENVIRONMENT

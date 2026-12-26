@@ -837,7 +837,7 @@ test("GET /openapi.json: absent unless the caller passes the document metadata",
 	expect(res.status).toBe(404)
 })
 
-test("GET /openapi.json: documents all 11 native paths, and is not self-referenced", async () => {
+test("GET /openapi.json: documents all 12 native paths, and is not self-referenced", async () => {
 	const app = createMailwomanAPI(fullEngine, { docInfo: MAILWOMAN_API_DOC_INFO })
 
 	const res = await app.request("/openapi.json")
@@ -854,6 +854,7 @@ test("GET /openapi.json: documents all 11 native paths, and is not self-referenc
 	expect(Object.keys(doc.paths).toSorted()).toEqual(
 		[
 			"/health",
+			"/ready",
 			"/metrics",
 			"/batch",
 			"/format",

@@ -31,11 +31,26 @@ function isReloadMessage(message: unknown): message is ReloadMessage {
 }
 
 /**
+ * Controller returned by {@link relayClusterReloads} for coordinated primary-initiated reloads.
+ */
+export interface ClusterReloadController {
+	/**
+	 * Ask every live worker to reload its data generation and wait until all reply or exit.
+	 *
+	 * Returns the list of per-worker error messages (empty when all workers succeeded).
+	 */
+	broadcastReload(): Promise<string[]>
+}
+
+/**
  * Relays reload requests in the primary: each request reaches every live worker,
  * and the requester hears back once each has answered or exited.
  */
-export function relayClusterReloads(): void {
-	const pending = new Map<string, { requester: Worker; waiting: Set<number>; errors: string[] }>()
+export function relayClusterReloads(): ClusterReloadController {
+	const pending = new Map<
+		string,
+		{ requester: Worker | null; resolve?: (errors: string[]) => void; waiting: Set<number>; errors: string[] }
+	>()
 
 	const settle = (id: string): void => {
 		const entry = pending.get(id)
@@ -44,8 +59,30 @@ export function relayClusterReloads(): void {
 
 		pending.delete(id)
 
-		if (!entry.requester.isDead()) {
+		if (entry.requester && !entry.requester.isDead()) {
 			entry.requester.send({ type: "mailwoman:reload-result", id, errors: entry.errors } satisfies ReloadMessage)
+		}
+
+		entry.resolve?.(entry.errors)
+	}
+
+	const startBroadcast = (id: string, requester: Worker | null, resolve?: (errors: string[]) => void): void => {
+		const alive = Object.values(cluster.workers ?? {}).filter((entry) => entry && !entry.isDead()) as Worker[]
+
+		if (!alive.length) {
+			if (requester && !requester.isDead()) {
+				requester.send({ type: "mailwoman:reload-result", id, errors: [] } satisfies ReloadMessage)
+			}
+
+			resolve?.([])
+
+			return
+		}
+
+		pending.set(id, { requester, resolve, waiting: new Set(alive.map((entry) => entry.id)), errors: [] })
+
+		for (const entry of alive) {
+			entry.send({ type: "mailwoman:reload-local", id } satisfies ReloadMessage)
 		}
 	}
 
@@ -53,13 +90,7 @@ export function relayClusterReloads(): void {
 		if (!isReloadMessage(message)) return
 
 		if (message.type === "mailwoman:reload-request") {
-			const alive = Object.values(cluster.workers ?? {}).filter((entry) => entry && !entry.isDead()) as Worker[]
-
-			pending.set(message.id, { requester: worker, waiting: new Set(alive.map((entry) => entry.id)), errors: [] })
-
-			for (const entry of alive) {
-				entry.send({ type: "mailwoman:reload-local", id: message.id } satisfies ReloadMessage)
-			}
+			startBroadcast(message.id, worker)
 
 			return
 		}
@@ -87,6 +118,13 @@ export function relayClusterReloads(): void {
 			}
 		}
 	})
+
+	return {
+		broadcastReload: () =>
+			new Promise<string[]>((resolve) => {
+				startBroadcast(crypto.randomUUID(), null, resolve)
+			}),
+	}
 }
 
 /**

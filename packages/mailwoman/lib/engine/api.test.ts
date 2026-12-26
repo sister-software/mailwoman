@@ -12,6 +12,7 @@ import { ServiceRegistry } from "async-init"
 import { afterAll, afterEach, describe, expect, test, vi } from "vitest"
 
 import { PlaceCountryService } from "#default/placer"
+import { createCapabilityEngine } from "#engine/api"
 import { createGeocodeSessionOptions } from "#geocode/options"
 import { SOURCE_ORDER } from "#geocode/options/source-order"
 import { createGeocodeSession } from "#geocode/session"
@@ -288,5 +289,66 @@ describe("POST /batch -> session.geocode excludeOSMSources upstream suppression"
 
 		expect(refusedGeocode.status).toBe(403)
 		expect(ScopeStrength.Hard).toBe("hard")
+	})
+})
+
+describe("createCapabilityEngine", () => {
+	test("parse-only profile boots with an empty data root without requiring a gazetteer", async () => {
+		const dir = fixtures.use(await temporaryDirectory("mw-parse-only-empty-"))
+		const serveEngine = fixtures.use(await createCapabilityEngine({ profile: "parse-only", dataRoot: dir.path }))
+
+		expect(serveEngine.preflight).toEqual({ ok: true })
+		expect(serveEngine.engine.parse).toBeDefined()
+		expect(serveEngine.engine.geocode).toBeUndefined()
+		expect(serveEngine.engine.reverse).toBeUndefined()
+		expect(serveEngine.ogc).toBeNull()
+
+		const app = createMailwomanAPI(serveEngine.engine, {
+			capabilities: serveEngine.capabilities,
+		})
+
+		const parseRes = await app.request("/parse", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: stringifyJSON({ address: "1600 Pennsylvania Ave NW, Washington DC" }),
+		})
+
+		expect(parseRes.status).toBe(200)
+
+		const readyRes = await app.request("/ready")
+
+		expect(readyRes.status).toBe(200)
+
+		const readyText = await readyRes.text()
+
+		expect(readyText).not.toContain(dir.path.toString())
+
+		const geocodeRes = await app.request("/geocode", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: stringifyJSON({ address: "1600 Pennsylvania Ave NW" }),
+		})
+
+		expect(geocodeRes.status).toBe(404)
+	})
+
+	test("lazy mode defers classifier startup until the first parse request and disposes cleanly", async () => {
+		const dir = fixtures.use(await temporaryDirectory("mw-lazy-parse-only-"))
+
+		const serveEngine = fixtures.use(
+			await createCapabilityEngine({ profile: "parse-only", dataRoot: dir.path, lazy: true })
+		)
+
+		expect(serveEngine.preflight).toEqual({ ok: true })
+
+		const readyBefore = await serveEngine.engine.readiness?.()
+
+		expect(readyBefore?.capabilities?.["parse"]).toBe("ready")
+		expect(readyBefore?.capabilities?.["geocode"]).toBe("disabled")
+
+		const parsed = await serveEngine.engine.parse?.("10 Rue de Rivoli, Paris", { inputMode: "auto", debug: false })
+
+		expect(parsed?.input).toBe("10 Rue de Rivoli, Paris")
+		expect(parsed?.components.length).toBeGreaterThan(0)
 	})
 })

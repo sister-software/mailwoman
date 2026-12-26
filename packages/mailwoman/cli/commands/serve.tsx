@@ -4,6 +4,7 @@
 import cluster, { type Worker } from "node:cluster"
 
 import { Spinner, StatusMessage } from "@inkjs/ui"
+import type { APICapability, APIProfile } from "@mailwoman/api"
 import { allKeyed } from "@mailwoman/core/async/promises"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { createLogger } from "@mailwoman/logger"
@@ -58,10 +59,22 @@ export const spec = {
 			default: true,
 			description: "Send permissive CORS headers",
 		},
+		enable: {
+			type: "string",
+			hint: "csv",
+			description:
+				"Comma-separated capabilities to enable (parse,format,geocode,reverse,poi,tiles,ogc,processes,ogc:items)",
+		},
+		profile: {
+			type: "string",
+			hint: "name",
+			description: "Preset capability profile (parse-only, geocoder, tiles-only, full)",
+		},
 	},
 	examples: [
 		"mailwoman serve",
-		"mailwoman serve --host 127.0.0.1 --port 9895 --cpus 2",
+		"mailwoman serve --profile parse-only",
+		"mailwoman serve --enable parse,format,geocode,reverse --host 127.0.0.1 --port 9895 --cpus 2",
 		"mailwoman serve --poi-db /data/db/poi.db --serve-items",
 	],
 } as const satisfies CommandSpec
@@ -118,7 +131,7 @@ const ClusterManager: CommandComponent<typeof spec> = ({ options: { cpus, host, 
 	})
 
 	useEffect(() => {
-		relayClusterReloads()
+		const reloadController = relayClusterReloads()
 
 		let anyListened = false
 		let liveWorkerCount = workerCount
@@ -335,7 +348,24 @@ const ClusterManager: CommandComponent<typeof spec> = ({ options: { cpus, host, 
 		process.once("SIGINT", () => forward("SIGINT"))
 		process.once("SIGTERM", () => forward("SIGTERM"))
 
+		const handleSIGHUP = () => {
+			if (shuttingDown) return
+
+			lifecycleLogger.info("Received SIGHUP; reloading data across workers")
+
+			void reloadController.broadcastReload().then((errors) => {
+				if (errors.length) {
+					lifecycleLogger.error(`SIGHUP reload reported errors: ${errors.join("; ")}`)
+				} else {
+					lifecycleLogger.info("SIGHUP reload completed")
+				}
+			})
+		}
+
+		process.on("SIGHUP", handleSIGHUP)
+
 		return () => {
+			process.off("SIGHUP", handleSIGHUP)
 			unsubscribeLogs?.()
 		}
 	}, [exit, interactive, workerCount])
@@ -419,17 +449,19 @@ const ClusterManager: CommandComponent<typeof spec> = ({ options: { cpus, host, 
 	)
 }
 
-const ChildThread: CommandComponent<typeof spec> = ({ options: { port, host, baseUrl, poiDB, serveItems, cors } }) => {
+const ChildThread: CommandComponent<typeof spec> = ({
+	options: { port, host, baseUrl, poiDB, serveItems, cors, enable, profile },
+}) => {
 	useEffect(() => {
 		let handle: AsyncDisposable | null = null
 		let disposed = false
 
 		void (async () => {
 			const {
-				api: { createMailwomanAPI, MAILWOMAN_API_DOC_INFO },
+				api: { createMailwomanAPI, MAILWOMAN_API_DOC_INFO, parseAPIProfile, parseCapabilityList },
 				apiKit: { serveNode },
 				env: { $public },
-				apiEngine: { createServeEngine },
+				apiEngine: { createCapabilityEngine },
 			} = await allKeyed({
 				api: import("@mailwoman/api"),
 				apiKit: import("@mailwoman/api-kit"),
@@ -437,12 +469,37 @@ const ChildThread: CommandComponent<typeof spec> = ({ options: { port, host, bas
 				apiEngine: import("#engine/api"),
 			})
 
-			let serveEngine: Awaited<ReturnType<typeof createServeEngine>>
+			let capabilities: ReadonlySet<APICapability> | null = null
+			let parsedProfile: APIProfile | null = null
 
 			try {
-				serveEngine = await createServeEngine({
+				if (enable != null) {
+					capabilities = parseCapabilityList(enable)
+				}
+
+				if (profile != null) {
+					parsedProfile = parseAPIProfile(profile)
+				}
+			} catch (error) {
+				const message = error instanceof Error ? error.message : String(error)
+
+				if (cluster.worker) {
+					cluster.worker.send({ type: "boot-error", message, warnings: [] } satisfies WorkerBootErrorMessage)
+				} else {
+					console.error(message)
+				}
+
+				process.exit(1)
+			}
+
+			let serveEngine: Awaited<ReturnType<typeof createCapabilityEngine>>
+
+			try {
+				serveEngine = await createCapabilityEngine({
 					serveItems,
 					...(poiDB ? { poiDB } : {}),
+					...(capabilities ? { capabilities } : {}),
+					...(parsedProfile ? { profile: parsedProfile } : {}),
 				})
 			} catch (error) {
 				const message = error instanceof Error ? error.message : String(error)
@@ -458,10 +515,12 @@ const ChildThread: CommandComponent<typeof spec> = ({ options: { port, host, bas
 
 			const { preflight } = serveEngine
 
-			// A reload in any worker reloads every worker.
-			const engine = serveEngine.engine.reload
-				? { ...serveEngine.engine, reload: clusterReload(serveEngine.engine.reload) }
-				: serveEngine.engine
+			// A reload in any worker reloads every worker, and SIGHUP on the primary broadcasts to every worker.
+			const reloadHandler = serveEngine.engine.reload
+				? clusterReload(serveEngine.engine.reload)
+				: clusterReload(async () => ({ reloaded: true, versions: null }))
+
+			const engine = serveEngine.engine.reload ? { ...serveEngine.engine, reload: reloadHandler } : serveEngine.engine
 
 			if (!preflight.ok) {
 				if (cluster.worker) {
@@ -493,6 +552,8 @@ const ChildThread: CommandComponent<typeof spec> = ({ options: { port, host, bas
 				cors,
 				engine: engineStamp.stamp,
 				docInfo: MAILWOMAN_API_DOC_INFO,
+				dataPolicy: $public.MAILWOMAN_DATA_POLICY ?? null,
+				...(serveEngine.capabilities ? { capabilities: serveEngine.capabilities } : {}),
 				...(redactLogs ? { osmProtection: { enumeration: { redact: true } } } : {}),
 				...(serveEngine.ogc
 					? {
@@ -505,12 +566,16 @@ const ChildThread: CommandComponent<typeof spec> = ({ options: { port, host, bas
 					: {}),
 			})
 
+			const capOn = (cap: APICapability) => serveEngine.capabilities === null || serveEngine.capabilities.has(cap)
+
 			const routes = [
-				...(serveEngine.engine.geocode ? ["/geocode", "/standardize", "/batch"] : []),
-				...(serveEngine.engine.parse ? ["/parse"] : []),
-				...(serveEngine.engine.reverse ? ["/reverse"] : []),
-				...(serveEngine.ogc ? ["/search", "/collections", "/dggs"] : []),
+				...(capOn("geocode") && serveEngine.engine.geocode ? ["/geocode", "/standardize", "/batch"] : []),
+				...(capOn("parse") && serveEngine.engine.parse ? ["/parse"] : []),
+				...(capOn("format") ? ["/format"] : []),
+				...(capOn("reverse") && serveEngine.engine.reverse ? ["/reverse"] : []),
+				...(capOn("ogc") && serveEngine.ogc ? ["/search", "/collections", "/dggs"] : []),
 				"/health",
+				"/ready",
 			]
 
 			const server = await serveNode({
@@ -560,15 +625,22 @@ const ChildThread: CommandComponent<typeof spec> = ({ options: { port, host, bas
 				void closeAll().finally(() => process.exit(0))
 			}
 
+			const handleStandaloneSIGHUP = () => {
+				if (draining || cluster.worker) return
+
+				void serveEngine.engine.reload?.()
+			}
+
 			process.on("SIGINT", shutdown)
 			process.on("SIGTERM", shutdown)
+			process.on("SIGHUP", handleStandaloneSIGHUP)
 		})()
 
 		return () => {
 			disposed = true
 			void handle?.[Symbol.asyncDispose]()
 		}
-	}, [baseUrl, cors, host, poiDB, port, serveItems])
+	}, [baseUrl, cors, enable, host, poiDB, port, profile, serveItems])
 
 	return null
 }

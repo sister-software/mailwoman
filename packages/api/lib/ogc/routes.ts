@@ -16,8 +16,6 @@ import type { LayerTerms } from "@mailwoman/core/layers/provenance"
 import {
 	ADDRESS_POSITION_PREFERENCES,
 	type AddressPositionPreference,
-	formatPlaceID,
-	parsePlaceID,
 	sprIDFromPlaceID,
 } from "@mailwoman/core/resolver"
 import { isoSeconds } from "@mailwoman/core/utils"
@@ -36,23 +34,16 @@ import {
 	collectionHTML,
 	collectionsHTML,
 	conformanceHTML,
-	itemHTML,
-	itemsHTML,
 	landingPageHTML,
 	type OpenAPI30Document,
 	searchHTML,
 } from "#ogc/html"
-import { itemFeature, itemPlaceID, parseItemsQuery } from "#ogc/items"
+import { itemPlaceID } from "#ogc/items"
+import { registerItemRoutes, registerItemRoutesNotFound } from "#ogc/items/routes"
 import { toISO19160Part4Elements } from "#ogc/projection"
 import { collectionTerms } from "#ogc/provenance"
 import {
 	type OGCExtent,
-	type OGCItemFeature,
-	OGCItemFeatureSchema,
-	OGCItemPathSchema,
-	OGCItemsQuerySchema,
-	type OGCItemsResponse,
-	OGCItemsResponseSchema,
 	OGC_CRS84,
 	collectionRelevanceParameter,
 	collectionVersionParameter,
@@ -106,6 +97,22 @@ export interface OGCRouteOptions {
 	 * @defaultValue `false`
 	 */
 	serveItems?: boolean
+	/**
+	 * Mount `GET /search` and include the search link on the landing page.
+	 *
+	 * Disabled when `geocode` is explicitly turned off (for example under the `tiles-only` profile).
+	 *
+	 * @defaultValue `true`
+	 */
+	enableSearch?: boolean
+	/**
+	 * Additional OGC conformance URIs contributed by sibling capabilities such as Tiles or Processes.
+	 */
+	extraConformance?: readonly string[]
+	/**
+	 * Additional landing-page links contributed by sibling capabilities such as Tiles or Processes.
+	 */
+	extraLandingLinks?: (base: string) => readonly OGCLink[]
 }
 
 /**
@@ -301,11 +308,17 @@ function selfLinks(
 /**
  * The landing page for a request served in `format`.
  */
-export function buildLandingPage(base: string, docInfo: OpenAPIDocInfo, format: OGCFormat): OGCLandingPage {
+export function buildLandingPage(
+	base: string,
+	docInfo: OpenAPIDocInfo,
+	format: OGCFormat,
+	options: { enableSearch?: boolean; extraLinks?: readonly OGCLink[] } = {}
+): OGCLandingPage {
 	const conformanceHref = hrefOf(base, "conformance", OGCFormat.JSON)
 	const conformanceTitle = "Conformance declaration"
 	const collectionsHref = hrefOf(base, "collections", OGCFormat.JSON)
 	const collectionsTitle = "Collections"
+	const enableSearch = options.enableSearch !== false
 
 	return {
 		title: docInfo.title,
@@ -329,12 +342,17 @@ export function buildLandingPage(base: string, docInfo: OpenAPIDocInfo, format: 
 			{ href: collectionsHref, rel: OGCLinkRelation.Data, type: OGCMediaType.JSON, title: collectionsTitle },
 			{ href: collectionsHref, rel: OGCLinkRelation.OGCData, type: OGCMediaType.JSON, title: collectionsTitle },
 			...dggsLandingLinks(base),
-			{
-				href: hrefOf(base, "search", OGCFormat.HTML),
-				rel: OGCLinkRelation.Search,
-				type: OGCMediaType.HTML,
-				title: "Search form (forward geocoding)",
-			},
+			...(enableSearch
+				? [
+						{
+							href: hrefOf(base, "search", OGCFormat.HTML),
+							rel: OGCLinkRelation.Search,
+							type: OGCMediaType.HTML,
+							title: "Search form (forward geocoding)",
+						},
+					]
+				: []),
+			...(options.extraLinks ?? []),
 		],
 	}
 }
@@ -680,7 +698,14 @@ function queryPairsOf(c: Context): Array<[string, string]> {
 export function registerOGCRoutes(
 	app: OpenAPIHono,
 	engine: OGCEngine,
-	{ baseURL, docInfo, serveItems = false }: OGCRouteOptions
+	{
+		baseURL,
+		docInfo,
+		serveItems = false,
+		enableSearch = true,
+		extraConformance = [],
+		extraLandingLinks,
+	}: OGCRouteOptions
 ): void {
 	const baseOf = (url: string) => baseURL ?? new URL(url).origin
 
@@ -689,7 +714,12 @@ export function registerOGCRoutes(
 		? engine.collections
 		: engine.collections.map(({ items: _, ...served }) => served)
 
-	const conformance = conformanceOf(collections)
+	const baseConformance = conformanceOf(collections)
+
+	const conformance: OGCConformance = {
+		conformsTo: [...new Set([...baseConformance.conformsTo, ...extraConformance])],
+	}
+
 	// The route table is complete once the app is built, so the document is
 	// emitted once, at the first request.
 	let document: OpenAPI30Document | undefined
@@ -723,7 +753,12 @@ export function registerOGCRoutes(
 
 	app.openapi(landingRoute, (c) => {
 		const format = negotiateFormat(c, c.req.valid("query").f)
-		const landing = buildLandingPage(baseOf(c.req.url), docInfo, format)
+		const base = baseOf(c.req.url)
+
+		const landing = buildLandingPage(base, docInfo, format, {
+			enableSearch,
+			extraLinks: extraLandingLinks ? extraLandingLinks(base) : undefined,
+		})
 
 		return format === OGCFormat.HTML ? c.html(landingPageHTML(landing), 200) : c.json(landing, 200)
 	})
@@ -782,224 +817,60 @@ export function registerOGCRoutes(
 		return format === OGCFormat.HTML ? c.html(collectionHTML(body), 200) : c.json(body, 200)
 	})
 
-	app.openapi(searchRoute, async (c) => {
-		const query = c.req.valid("query") as Record<string, string | undefined>
-		const format = negotiateFormat(c, query["f"] as OGCFormat | undefined)
-		const base = baseOf(c.req.url)
+	if (enableSearch) {
+		app.openapi(searchRoute, async (c) => {
+			const query = c.req.valid("query") as Record<string, string | undefined>
+			const format = negotiateFormat(c, query["f"] as OGCFormat | undefined)
+			const base = baseOf(c.req.url)
 
-		// Without a query the HTML form is the page a browser following the landing page's `search` link expects.
-		if (format === OGCFormat.HTML && !query["q"]?.trim()) {
-			return c.html(searchHTML(null, selfLinks(base, "search", format, "Search"), collections), 200)
-		}
+			// Without a query the HTML form is the page a browser following the landing page's `search` link expects.
+			if (format === OGCFormat.HTML && !query["q"]?.trim()) {
+				return c.html(searchHTML(null, selfLinks(base, "search", format, "Search"), collections), 200)
+			}
 
-		const request = parseSearchQuery(query, collections)
+			const request = parseSearchQuery(query, collections)
 
-		if (typeof request === "string") return errorResponse(c, 400, "invalid query parameter", request)
+			if (typeof request === "string") return errorResponse(c, 400, "invalid query parameter", request)
 
-		const searchOptions =
-			request.includePositions || request.includeISO19160Part4 || request.positionPreference || request.profile
-				? {
-						...(request.includePositions ? { includePositions: true } : {}),
-						...(request.includeISO19160Part4 ? { includeISO19160Part4: true } : {}),
-						...(request.positionPreference ? { positionPreference: request.positionPreference } : {}),
-						...(request.profile ? { profile: request.profile } : {}),
-					}
-				: undefined
+			const searchOptions =
+				request.includePositions || request.includeISO19160Part4 || request.positionPreference || request.profile
+					? {
+							...(request.includePositions ? { includePositions: true } : {}),
+							...(request.includeISO19160Part4 ? { includeISO19160Part4: true } : {}),
+							...(request.positionPreference ? { positionPreference: request.positionPreference } : {}),
+							...(request.profile ? { profile: request.profile } : {}),
+						}
+					: undefined
 
-		const servedCollectionIDs = new Set<string>(collections.map(({ id }) => id))
+			const servedCollectionIDs = new Set<string>(collections.map(({ id }) => id))
 
-		const hits = selectHits(
-			(searchOptions ? await engine.search(request.q, searchOptions) : await engine.search(request.q)).filter((hit) =>
-				servedCollectionIDs.has(hit.collectionID)
-			),
-			request
-		)
+			const hits = selectHits(
+				(searchOptions ? await engine.search(request.q, searchOptions) : await engine.search(request.q)).filter((hit) =>
+					servedCollectionIDs.has(hit.collectionID)
+				),
+				request
+			)
 
-		const featureOptions = request.includeISO19160Part4 ? { includeISO19160Part4: true } : undefined
+			const featureOptions = request.includeISO19160Part4 ? { includeISO19160Part4: true } : undefined
 
-		const features = await Promise.all(
-			hits.map(async (hit) => searchFeature(hit, await searchHitHref(base, hit, collections), featureOptions))
-		)
+			const features = await Promise.all(
+				hits.map(async (hit) => searchFeature(hit, await searchHitHref(base, hit, collections), featureOptions))
+			)
 
-		const body: OGCSearchResponse = {
-			type: "FeatureCollection",
-			timeStamp: isoSeconds(),
-			links: selfLinks(base, "search", format, "Search results", {
-				query: queryPairsOf(c),
-				json: OGCMediaType.GeoJSON,
-			}),
-			numberReturned: features.length,
-			features,
-		}
+			const body: OGCSearchResponse = {
+				type: "FeatureCollection",
+				timeStamp: isoSeconds(),
+				links: selfLinks(base, "search", format, "Search results", {
+					query: queryPairsOf(c),
+					json: OGCMediaType.GeoJSON,
+				}),
+				numberReturned: features.length,
+				features,
+			}
 
-		if (format === OGCFormat.HTML) return c.html(searchHTML(body, body.links, collections, request.q), 200)
+			if (format === OGCFormat.HTML) return c.html(searchHTML(body, body.links, collections, request.q), 200)
 
-		return c.body(stringifyJSON(body), 200, { "Content-Type": OGCMediaType.GeoJSON })
-	})
-}
-
-const itemsRoute = createRoute({
-	method: "get",
-	path: "/collections/{collectionId}/items",
-	operationId: "getFeatures",
-	summary: "Items",
-	description:
-		"One page of the collection's places in ascending WOF id order, as a GeoJSON FeatureCollection. A `next` link continues after the page's last place while more places remain.",
-	tags: ["data"],
-	request: { params: OGCCollectionPathSchema, query: OGCItemsQuerySchema },
-	responses: {
-		200: {
-			description: "One page of the collection's items.",
-			content: { [OGCMediaType.GeoJSON]: { schema: OGCItemsResponseSchema }, ...htmlContent },
-		},
-		404: { description: "No collection has this id, or the collection serves no items.", content: errorContent },
-		...errorResponses,
-	},
-})
-
-const itemRoute = createRoute({
-	method: "get",
-	path: "/collections/{collectionId}/items/{featureId}",
-	operationId: "getFeature",
-	summary: "Item",
-	description: "One place, by the gazetteer place ID `/search` reports as `place_id`.",
-	tags: ["data"],
-	request: { params: OGCItemPathSchema, query: OGCFormatQuerySchema },
-	responses: {
-		200: {
-			description: "The item, as a GeoJSON Feature.",
-			content: { [OGCMediaType.GeoJSON]: { schema: OGCItemFeatureSchema }, ...htmlContent },
-		},
-		404: {
-			description: "No collection has this id, it serves no items, or it holds no such item.",
-			content: errorContent,
-		},
-		...errorResponses,
-	},
-})
-
-/**
- * The served collection with items for `collectionId`, or the 404 response that states why there's none.
- */
-function collectionWithItems(c: Context, collections: readonly OGCServedCollection[], collectionId: string) {
-	const served = collections.find(({ id }) => id === collectionId)
-
-	if (!served) return errorResponse(c, 404, "collection not found", `no collection has the id "${collectionId}"`)
-
-	if (!served.items) {
-		return errorResponse(c, 404, "collection serves no items", `the collection "${collectionId}" has no items resource`)
-	}
-
-	return { served, items: served.items }
-}
-
-/**
- * Answer both items paths with the native 404 when no collection serves items.
- *
- * The handlers stay out of the API definition, so it declares no items route.
- */
-function registerItemRoutesNotFound(app: OpenAPIHono, collections: readonly OGCServedCollection[]): void {
-	const notFound = (c: Context) => {
-		const found = collectionWithItems(c, collections, c.req.param("collectionId") ?? "")
-
-		return found instanceof Response ? found : errorResponse(c, 404, "collection serves no items")
-	}
-
-	app.get("/collections/:collectionId/items", notFound)
-	app.get("/collections/:collectionId/items/:featureId", notFound)
-}
-
-/**
- * Register `/collections/{collectionId}/items` and `/collections/{collectionId}/items/{featureId}`.
- */
-function registerItemRoutes(
-	app: OpenAPIHono,
-	collections: readonly OGCServedCollection[],
-	baseOf: (url: string) => string
-): void {
-	app.openapi(itemsRoute, async (c) => {
-		const query = c.req.valid("query")
-		const format = negotiateFormat(c, query.f)
-		const found = collectionWithItems(c, collections, c.req.valid("param").collectionId)
-
-		if (found instanceof Response) return found
-
-		const request = parseItemsQuery(query)
-
-		if (typeof request === "string") return errorResponse(c, 400, "invalid query parameter", request)
-
-		// One row past the page tells whether a next page exists without counting the box.
-		const rows = await found.items.page({ ...request, limit: request.limit + 1 })
-		const page = rows.slice(0, request.limit)
-		const base = baseOf(c.req.url)
-		const path = `${collectionPath(found.served.id)}/items`
-		const { title } = OGC_COLLECTION_CATALOG[found.served.id]
-		const pairs = queryPairsOf(c)
-
-		const links = selfLinks(base, path, format, `${title} items`, { query: pairs, json: OGCMediaType.GeoJSON })
-		const last = page.at(-1)
-
-		if (rows.length > request.limit && last) {
-			links.push({
-				href: hrefOf(base, path, format, [...pairs.filter(([key]) => key !== "after"), ["after", String(last.wofID)]]),
-				rel: OGCLinkRelation.Next,
-				type: mediaTypeOf(format, OGCMediaType.GeoJSON),
-				title: "Next page",
-			})
-		}
-
-		links.push({
-			href: hrefOf(base, collectionPath(found.served.id), OGCFormat.JSON),
-			rel: OGCLinkRelation.Collection,
-			type: OGCMediaType.JSON,
-			title,
+			return c.body(stringifyJSON(body), 200, { "Content-Type": OGCMediaType.GeoJSON })
 		})
-
-		const body: OGCItemsResponse = {
-			type: "FeatureCollection",
-			timeStamp: isoSeconds(),
-			links,
-			numberReturned: page.length,
-			features: page.map((item) => itemFeature(item)),
-		}
-
-		if (format === OGCFormat.HTML) return c.html(itemsHTML(body, title, found.served.id), 200)
-
-		return c.body(stringifyJSON(body), 200, { "Content-Type": OGCMediaType.GeoJSON })
-	})
-
-	app.openapi(itemRoute, async (c) => {
-		const format = negotiateFormat(c, c.req.valid("query").f)
-		const { collectionId, featureId } = c.req.valid("param")
-		const found = collectionWithItems(c, collections, collectionId)
-
-		if (found instanceof Response) return found
-
-		const parsed = parsePlaceID(featureId)
-		const sprID = parsed && formatPlaceID(parsed.id) === featureId ? parsed.id : null
-		const item = sprID == null ? null : await found.items.item(sprID)
-
-		if (!item) {
-			return errorResponse(c, 404, "feature not found", `the collection "${collectionId}" has no item "${featureId}"`)
-		}
-
-		const base = baseOf(c.req.url)
-		const { title } = OGC_COLLECTION_CATALOG[found.served.id]
-
-		const links: OGCLink[] = [
-			...selfLinks(base, itemPath(found.served.id, item), format, item.name, { json: OGCMediaType.GeoJSON }),
-			{
-				href: hrefOf(base, collectionPath(found.served.id), OGCFormat.JSON),
-				rel: OGCLinkRelation.Collection,
-				type: OGCMediaType.JSON,
-				title,
-			},
-		]
-
-		const feature: OGCItemFeature = itemFeature(item, links)
-
-		if (format === OGCFormat.HTML) return c.html(itemHTML(feature, title), 200)
-
-		return c.body(stringifyJSON(feature), 200, { "Content-Type": OGCMediaType.GeoJSON })
-	})
+	}
 }

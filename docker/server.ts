@@ -4,22 +4,21 @@
 /**
  * Container entrypoint serving the unified Mailwoman HTTP and OGC API.
  *
- * The server binds `::` (dual-stack IPv6 and IPv4) on port `9895` by default.
- * `MAILWOMAN_HOST` (or `HOST`) overrides the bind host.
- * `MAILWOMAN_PORT` (or `PORT`) overrides the TCP port.
+ * Binds `::` on port `9895` by default (`MAILWOMAN_HOST`/`HOST` and `MAILWOMAN_PORT`/`PORT`).
  *
- * The engine is the one `mailwoman serve` builds.
- * `createServeEngine` composes one geocode session shared by the native and OGC routes.
- *
- * The API parser needs bundled English weights and returns `501` when absent.
- *
- * Geocode and batch need a gazetteer at `$MAILWOMAN_DATA_ROOT` and return `503` without one.
+ * `MAILWOMAN_ENABLE` and `MAILWOMAN_PROFILE` select capabilities and skip unused gazetteer startup.
  */
 
-import { createMailwomanAPI, MAILWOMAN_API_DOC_INFO } from "@mailwoman/api"
+import {
+	createMailwomanAPI,
+	MAILWOMAN_API_DOC_INFO,
+	parseAPIProfile,
+	parseCapabilityList,
+	resolveCapabilities,
+} from "@mailwoman/api"
 import { serveNode } from "@mailwoman/api-kit"
 import { dataRootPath } from "@mailwoman/core/data-root"
-import { createServeEngine } from "mailwoman/engine/api"
+import { createCapabilityEngine } from "mailwoman/engine/api"
 import { createStatelessOGCEngine } from "mailwoman/engine/ogc"
 import { resolveCandidateDBPath } from "mailwoman/engine/resolver-backend"
 import { $public } from "mailwoman/env"
@@ -28,7 +27,16 @@ import { resolveContainerListenOptions } from "mailwoman/env/listen"
 const { hostname: HOST, port: PORT } = resolveContainerListenOptions()
 const DATA_ROOT = dataRootPath()
 
-const candidateDB = await resolveCandidateDBPath()
+const explicitCapabilities = $public.MAILWOMAN_ENABLE ? parseCapabilityList($public.MAILWOMAN_ENABLE) : null
+const explicitProfile = $public.MAILWOMAN_PROFILE ? parseAPIProfile($public.MAILWOMAN_PROFILE) : null
+
+const resolvedCapabilities = resolveCapabilities({
+	capabilities: explicitCapabilities,
+	profile: explicitProfile,
+})
+
+const needsGeocode = resolvedCapabilities === null || resolvedCapabilities.has("geocode")
+const candidateDB = needsGeocode ? await resolveCandidateDBPath(null, DATA_ROOT) : null
 
 // country-branch: the candidate gazetteer covers every country, and without it the
 // session reads the WOF admin extracts under a caller scope of US.
@@ -36,10 +44,20 @@ const candidateDB = await resolveCandidateDBPath()
 const extractScope = candidateDB ? {} : { defaultCountry: "US" }
 
 // The image answers queries from every country, so the session reads zero country scope off its locale.
-const serveEngine = await createServeEngine({ countryScope: "none", ...extractScope })
+const serveEngine = await createCapabilityEngine({
+	dataRoot: DATA_ROOT,
+	countryScope: "none",
+	...(resolvedCapabilities ? { capabilities: resolvedCapabilities } : {}),
+	...($public.MAILWOMAN_TILES_DIR ? { tilesDir: $public.MAILWOMAN_TILES_DIR } : {}),
+	...extractScope,
+})
 
-if (serveEngine.preflight.ok) {
-	console.error(`[mailwoman] gazetteer found — /geocode + /batch enabled (data root: ${DATA_ROOT})`)
+if (resolvedCapabilities && !needsGeocode) {
+	console.error(
+		`[mailwoman] capabilities [${[...resolvedCapabilities].join(", ")}] active — gazetteer volume not required`
+	)
+} else if (serveEngine.preflight.ok) {
+	console.error(`[mailwoman] gazetteer found — /geocode + /standardize + /batch enabled (data root: ${DATA_ROOT})`)
 } else if (serveEngine.engine.parse) {
 	console.error(
 		`[mailwoman] no gazetteer at ${DATA_ROOT} — booting parse-only (/geocode + /batch answer 503).\n` +
@@ -47,27 +65,35 @@ if (serveEngine.preflight.ok) {
 	)
 }
 
-// The image serves parse, parse-batch, geocode, batch, reverse, and health endpoints.
-// It also mounts OGC API Common, Search, and DGGS.
-// The engine's tree-resolve and reload operations stay unrouted here.
-const { parse, parseBatch, geocode, batch, reverse, health } = serveEngine.engine
+// Forward parse, parse-batch, geocode, standardize, batch, reverse, health, and readiness.
+// The engine's tree-resolve and HTTP reload operations stay unrouted in the container image.
+const { parse, parseBatch, geocode, standardize, batch, reverse, health, readiness } = serveEngine.engine
+const mountOGC = resolvedCapabilities === null || resolvedCapabilities.has("ogc")
 
 const app = createMailwomanAPI(
 	{
 		health,
+		...(readiness ? { readiness } : {}),
 		...(parse ? { parse } : {}),
 		...(parseBatch ? { parseBatch } : {}),
 		...(geocode ? { geocode } : {}),
+		...(standardize ? { standardize } : {}),
 		...(batch ? { batch } : {}),
 		...(reverse ? { reverse } : {}),
 	},
 	{
 		batchMax: Math.max(1, $public.MAILWOMAN_BATCH_MAX),
 		docInfo: MAILWOMAN_API_DOC_INFO,
-		ogc: {
-			engine: serveEngine.ogc?.engine ?? createStatelessOGCEngine(),
-			serveItems: serveEngine.ogc?.serveItems ?? false,
-		},
+		dataPolicy: $public.MAILWOMAN_DATA_POLICY ?? null,
+		...(resolvedCapabilities ? { capabilities: resolvedCapabilities } : {}),
+		...(mountOGC
+			? {
+					ogc: {
+						engine: serveEngine.ogc?.engine ?? createStatelessOGCEngine(),
+						serveItems: serveEngine.ogc?.serveItems ?? false,
+					},
+				}
+			: {}),
 	}
 )
 
@@ -96,3 +122,9 @@ const shutdown = () => {
 
 process.on("SIGINT", shutdown)
 process.on("SIGTERM", shutdown)
+
+process.on("SIGHUP", () => {
+	if (draining) return
+
+	void serveEngine.engine.reload?.()
+})

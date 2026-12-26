@@ -126,6 +126,22 @@ const RuntimeEnvSchema = z.object({
 			"Defaults to `::` for dual-stack IPv6 and IPv4.",
 		examples: ["::", "0.0.0.0", "127.0.0.1"],
 	}),
+	MAILWOMAN_ENABLE: blankAsAbsent(z.string().trim().min(1).optional()).meta({
+		title: "Enabled API capabilities",
+		description:
+			"Comma-separated API capabilities to mount on the HTTP server (`parse`, `format`, `geocode`, `reverse`, `poi`, `tiles`, `ogc`, `processes`, `ogc:items`).",
+		examples: ["parse,format", "parse,format,geocode,reverse", "tiles,ogc"],
+	}),
+	MAILWOMAN_PROFILE: blankAsAbsent(z.string().trim().min(1).optional()).meta({
+		title: "Preset API capability profile",
+		description: "Preset capability profile for the HTTP server (`parse-only`, `geocoder`, `tiles-only`, `full`).",
+		examples: ["parse-only", "geocoder", "tiles-only", "full"],
+	}),
+	MAILWOMAN_TILES_DIR: blankAsAbsent(z.string().trim().min(1).optional()).meta({
+		title: "Local PMTiles directory",
+		description: "Directory containing `.pmtiles` archives served by the portable OGC API - Tiles capability.",
+		examples: ["/data/tiles"],
+	}),
 })
 
 const EvaluationEnvSchema = z.object({
