@@ -106,6 +106,7 @@ export const DEFAULT_TRANSITIONS_LOOK: {
 		buildingOpacity: [11, 14.5],
 		buildingMaterialMix: [14.2, 16.8],
 		buildingWindowMix: [15.8, 17.6],
+		buildingLightsFadeIn: [12.5, 14.5],
 		buildingGroundShadow: [14.2, 15.6],
 		roadAsphaltCrossfade: [15.75, 16],
 		railFadeIn: [11, 12.6],

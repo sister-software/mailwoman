@@ -34,6 +34,7 @@ const DEFAULT_NAVIGATION_SHORTCUTS: readonly StaticShortcutRow[] = [
 	{ displayKey: "Arrow keys", description: "Pan the map", group: "Navigation" },
 	{ displayKey: "Shift + Arrow", description: "Orbit and tilt camera", group: "Navigation" },
 	{ displayKey: "+ / -", description: "Zoom in or out", group: "Navigation" },
+	{ displayKey: "E / Q", description: "Raise or lower camera elevation", group: "Navigation" },
 	{ displayKey: "Esc", description: "Close topmost menu, sheet, or card", group: "Search & Help" },
 ]
 

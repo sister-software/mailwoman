@@ -57,6 +57,7 @@ export interface PreparedTileDraw {
 		readonly opacity: number
 		readonly materialMix: number
 		readonly windowMix: number
+		readonly lightsMix: number
 		readonly shadowAlpha: number
 		readonly camM: readonly [number, number, number]
 	}
@@ -106,6 +107,7 @@ export interface CompactBuildingLookState {
 	popEndZoom: number
 	materialMixZoom: readonly [number, number]
 	windowMixZoom: readonly [number, number]
+	lightsMixZoom: readonly [number, number]
 	shadowZoom: readonly [number, number]
 	pitchAccordion: PitchAccordionCurve
 	materialTones: LookBuildingsConfig["materialTones"] | undefined
@@ -150,6 +152,7 @@ export function createDefaultCompactBuildingLook(): CompactBuildingLookState {
 		popEndZoom: DEFAULT_TRANSITIONS_LOOK.zoom.buildingPop[1],
 		materialMixZoom: DEFAULT_TRANSITIONS_LOOK.zoom.buildingMaterialMix,
 		windowMixZoom: DEFAULT_TRANSITIONS_LOOK.zoom.buildingWindowMix,
+		lightsMixZoom: DEFAULT_TRANSITIONS_LOOK.zoom.buildingLightsFadeIn,
 		shadowZoom: DEFAULT_TRANSITIONS_LOOK.zoom.buildingGroundShadow,
 		pitchAccordion: DEFAULT_TRANSITIONS_LOOK.pitch.buildingAccordion,
 		materialTones: undefined,
@@ -222,6 +225,7 @@ export function applyResolvedLookToCompactBuildings(
 	target.popEndZoom = tz?.buildingPop ? tz.buildingPop[1] : DEFAULT_TRANSITIONS_LOOK.zoom.buildingPop[1]
 	target.materialMixZoom = tz?.buildingMaterialMix ?? DEFAULT_TRANSITIONS_LOOK.zoom.buildingMaterialMix
 	target.windowMixZoom = tz?.buildingWindowMix ?? DEFAULT_TRANSITIONS_LOOK.zoom.buildingWindowMix
+	target.lightsMixZoom = tz?.buildingLightsFadeIn ?? DEFAULT_TRANSITIONS_LOOK.zoom.buildingLightsFadeIn
 	target.shadowZoom = tz?.buildingGroundShadow ?? DEFAULT_TRANSITIONS_LOOK.zoom.buildingGroundShadow
 	target.pitchAccordion = tp?.buildingAccordion ?? DEFAULT_TRANSITIONS_LOOK.pitch.buildingAccordion
 

@@ -82,8 +82,12 @@ describe("guideLineFractions", () => {
 describe("camera formatting", () => {
 	const camera = { lat: 35.6762, lon: 139.6503, zoom: 14.25, pitch: 45.4, bearing: -18.6 }
 
-	it("formats lat, lon, zoom, pitch, and bearing cleanly", () => {
+	it("formats lat, lon, zoom, pitch, bearing, and optional aerial elevation", () => {
 		expect(formatCameraReadout(camera)).toBe("35.6762, 139.6503 · z14.25 · 45° pitch · -19° bearing")
+
+		expect(formatCameraReadout({ ...camera, elevationM: 180 })).toBe(
+			"35.6762, 139.6503 · z14.25 · 45° pitch · -19° bearing · 180 m"
+		)
 	})
 
 	it("builds a safe PNG filename with aspect slug", () => {
