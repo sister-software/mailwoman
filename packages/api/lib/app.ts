@@ -19,7 +19,10 @@ import type { MailwomanAPIEngine } from "#engine"
 import { registerDGGSRoutes } from "#ogc/dggs/routes"
 import type { DGGSH3LayerSummaryReader } from "#ogc/dggs/schema"
 import type { OGCEngine } from "#ogc/engine"
+import { OGC_PROCESSES_CONFORMANCE_CLASSES, processesLandingLinks } from "#ogc/processes/catalog"
+import { registerProcessesRoutes } from "#ogc/processes/routes"
 import { registerOGCRoutes } from "#ogc/routes"
+import type { OGCLink } from "#ogc/schema"
 import { PROVENANCE_EXPOSE_HEADERS, type ProvenanceHeaderOptions, provenanceHeaders } from "#provenance"
 import { DEFAULT_BATCH_MAX, registerMailwomanAPIRoutes } from "#routes"
 import { registerTileRoutes, type TileRoutesOptions } from "#tiles/routes"
@@ -146,6 +149,13 @@ export interface MailwomanAPIOptions {
 	 * Portable OGC API - Tiles 1.0 and MapLibre TileJSON options mounted when `tiles` is enabled.
 	 */
 	tiles?: TileRoutesOptions
+
+	/**
+	 * Mount OGC API - Processes 1.0 Core routes.
+	 *
+	 * Active automatically when `capabilities` or `profile` includes `processes`.
+	 */
+	processes?: boolean
 }
 
 /**
@@ -253,6 +263,9 @@ export function createMailwomanAPI(engine: MailwomanAPIEngine, options: Mailwoma
 	const mountOGC = options.ogc != null && (resolvedCapabilities === null || resolvedCapabilities.has("ogc"))
 	const mountTiles = options.tiles != null && (resolvedCapabilities === null || resolvedCapabilities.has("tiles"))
 
+	const mountProcesses =
+		options.processes === true || (resolvedCapabilities !== null && resolvedCapabilities.has("processes"))
+
 	registerMailwomanAPIRoutes(app, engine, {
 		batchMax: options.batchMax ?? DEFAULT_BATCH_MAX,
 		engine: options.engine,
@@ -261,6 +274,7 @@ export function createMailwomanAPI(engine: MailwomanAPIEngine, options: Mailwoma
 		capabilities: resolvedCapabilities,
 		ogcMounted: mountOGC,
 		tilesMounted: mountTiles,
+		processesMounted: mountProcesses,
 	})
 
 	const openAPIDocInfo = mountOGC ? mergeOGCDocInfo(options.docInfo, options.ogc?.baseURL) : options.docInfo
@@ -272,20 +286,36 @@ export function createMailwomanAPI(engine: MailwomanAPIEngine, options: Mailwoma
 		})
 	}
 
+	if (mountProcesses) {
+		registerProcessesRoutes(app, {
+			capabilities: resolvedCapabilities,
+			...(options.ogc?.baseURL ? { baseURL: options.ogc.baseURL } : {}),
+		})
+	}
+
 	if (mountOGC && options.ogc) {
 		const { engine: ogcEngine, baseURL, serveItems, dggsLayerReader } = options.ogc
+
+		const extraConformance = [
+			...(mountTiles ? OGC_TILES_CONFORMANCE_CLASSES : []),
+			...(mountProcesses ? OGC_PROCESSES_CONFORMANCE_CLASSES : []),
+		]
+
+		const extraLandingLinks =
+			mountTiles || mountProcesses
+				? (base: string): OGCLink[] => [
+						...(mountTiles ? tilesLandingLinks(base) : []),
+						...(mountProcesses ? processesLandingLinks(base) : []),
+					]
+				: undefined
 
 		registerOGCRoutes(app, ogcEngine, {
 			baseURL,
 			docInfo: openAPIDocInfo!,
 			serveItems: serveItems === true || resolvedCapabilities?.has("ogc:items") === true,
 			enableSearch: resolvedCapabilities === null || resolvedCapabilities.has("geocode"),
-			...(mountTiles
-				? {
-						extraConformance: OGC_TILES_CONFORMANCE_CLASSES,
-						extraLandingLinks: tilesLandingLinks,
-					}
-				: {}),
+			...(extraConformance.length ? { extraConformance } : {}),
+			...(extraLandingLinks ? { extraLandingLinks } : {}),
 		})
 
 		const baseOf = (url: string) => baseURL ?? new URL(url).origin

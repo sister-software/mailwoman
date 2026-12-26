@@ -152,6 +152,11 @@ const BUNDLE_ROWS: readonly BundleRow[] = [
 		platform: "neutral",
 		conditions: WORKER_CONDITIONS,
 	},
+	{
+		entry: "@mailwoman/api/ogc/processes",
+		platform: "neutral",
+		conditions: WORKER_CONDITIONS,
+	},
 	browserRow("@mailwoman/core/values/objects"),
 	browserRow("@mailwoman/core/values/json"),
 	browserRow("@mailwoman/core/locale/display"),

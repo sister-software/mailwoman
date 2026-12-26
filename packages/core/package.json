@@ -141,6 +141,7 @@
 		},
 		"./geocode/access-hint": {
 			"types": "./out/geocode/access-hint.d.ts",
+			"workerd": "./lib/geocode/access-hint.ts",
 			"node": "./lib/geocode/access-hint.ts",
 			"default": "./out/geocode/access-hint.js"
 		},
