@@ -175,7 +175,8 @@ export const PricingCalculator = ({
 			? rows[0]
 			: (rows.find((row) => row.rate.id === "google-geocoding-api") ??
 				rows.find((row) => row.rate.id === "google-address-validation") ??
-				rows.find((row) => typeof row.monthlySavings === "number" && row.monthlySavings > 0))
+				rows.find((row) => typeof row.monthlySavings === "number" && row.monthlySavings > 0) ??
+				rows[0])
 
 	const updateVolume = (nextRequests: number, nextStep: number) => {
 		if (nextRequests > requests && RANGE_MARKERS.some((marker) => rangeStep < marker && nextStep >= marker)) {
@@ -190,8 +191,10 @@ export const PricingCalculator = ({
 		updateVolume(preset, Math.min(STEPS, Math.max(0, toStep(preset))))
 	}
 
-	const barWidth = (cost: number) => {
+	const barWidth = (cost: number, isOurs = false) => {
 		if (!hasEntered || maxCost <= 0 || cost <= 0) return "0%"
+
+		if (isOurs && !numericCosts.length) return "18%"
 
 		return `${Math.max(4, Math.round((cost / maxCost) * 100))}%`
 	}
@@ -381,7 +384,7 @@ export const PricingCalculator = ({
 						</th>
 						<td className={styles.barCol}>
 							<div className={styles.barTrack} aria-hidden="true">
-								<div className={styles.barFillOurs} style={{ width: barWidth(MAILWOMAN_MONTHLY_USD) }} />
+								<div className={styles.barFillOurs} style={{ width: barWidth(MAILWOMAN_MONTHLY_USD, true) }} />
 							</div>
 						</td>
 						<td className={styles.amount}>

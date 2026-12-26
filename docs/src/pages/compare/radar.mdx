@@ -20,13 +20,13 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	category="hosted"
 	competitorName="Radar"
 	title="Radar Geocoding alternative"
-	subtitle="Radar offers a developer-friendly hosted geofencing and location platform at $0.50/1K geocoding and $2/1K address validation. Teams choose Mailwoman when they want self-hosted execution with zero PII egress, offline browser parsing, and a flat $250/month license that never scales with volume."
+	subtitle="Radar offers a hosted geofencing and location platform on annual sales-quoted contracts (starting from $0.50/1K geocoding and $2/1K address validation, with a 30-day cache ban). Teams choose Mailwoman when they want self-hosted execution with zero PII egress, permanent storage, offline browser parsing, and published flat licensing."
 	stats={[
 		{
-			label: "At 1M validation calls/mo",
-			competitorLabel: "Radar Validation",
-			competitorValue: "$2,000/mo",
-			mailwomanValue: "$250/mo",
+			label: "Self-serve purchasing",
+			competitorLabel: "Radar",
+			competitorValue: "Annual quote only",
+			mailwomanValue: "$250/mo flat",
 		},
 		{
 			label: "Self-hosted / air-gapped",
@@ -84,21 +84,21 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 				{
 					topic: "Geocoding API",
 					competitor: {
-						value: "$0.50/1K calls ($500/mo at 1M)",
-						detail: "Metered cloud API across forward, reverse, and IP geocoding.",
-						tone: "neutral",
+						value: "Annual quote (from $0.50/1K)",
+						detail: "Free tier and self-serve monthly plans removed; annual contracted volume with 30-day cache ban.",
+						tone: "caution",
 					},
 					mailwoman: {
 						value: "Free (AGPL) or $250/mo flat",
-						detail: "Unlimited local lookups at any volume. Hosting is separate (~$6–$24/mo VM).",
+						detail: "Unlimited local lookups at any volume. Hosting is separate ($5/mo Workers or $17–$30/mo SSD VM).",
 						tone: "positive",
 					},
 				},
 				{
 					topic: "Address validation",
 					competitor: {
-						value: "$2.00/1K calls ($2,000/mo at 1M)",
-						detail: "Metered cloud address validation and standardization.",
+						value: "Annual quote (from $2.00/1K)",
+						detail: "Annual contracted cloud validation; Radar terms prohibit caching or storing results past 30 days.",
 						tone: "caution",
 					},
 					mailwoman: {
@@ -158,7 +158,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 
 ## Interactive cost comparison {/* #cost */}
 
-Compare Radar's published Geocoding ($0.50/1K) and Address Validation ($2/1K) list prices against Mailwoman's flat license.
+Compare Radar's annual sales-quoted Geocoding (from $0.50/1K) and Address Validation (from $2/1K) plans against Mailwoman's published flat license.
 
 <PricingCalculator providerIDs={["radar-validation", "radar-core"]} compact />
 
