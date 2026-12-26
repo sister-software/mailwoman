@@ -21,16 +21,51 @@ import { PathBuilder } from "path-ts"
 
 import { type OGCETSReportedTest, summarizeTestNGReport } from "#release-kit/release/ogc-ets/ets-report"
 import { seedOGCETSFixture } from "#release-kit/release/ogc-ets/fixture"
+import { seedSyntheticPMTilesFixture } from "#release-kit/release/ogc-ets/pmtiles-fixture"
 
 /**
- * The newest published OGC API Features Part 1 TEAM Engine suite image.
- *
- * This suite grades OGC API Common Part 1 alongside OGC API Features Part 1 Core.
+ * Supported OGC TEAM Engine conformance suites.
  */
-const DEFAULT_OGC_ETS_IMAGE = "docker.io/ogccite/ets-ogcapi-features10:1.9-teamengine-6.0.0-RC2"
+type OGCETSSuiteID = "features10" | "tiles10" | "processes10"
+
+interface OGCETSSuiteDefinition {
+	readonly id: OGCETSSuiteID
+	readonly image: string
+	readonly mainClass: string
+	readonly readinessPath: string
+	readonly serverArgs: readonly string[]
+	readonly needsTilesFixture?: boolean
+}
+
+/**
+ * Registry of published OGC TEAM Engine suites that `runOGCETS` can execute.
+ */
+const OGC_ETS_SUITES: Readonly<Record<OGCETSSuiteID, OGCETSSuiteDefinition>> = {
+	features10: {
+		id: "features10",
+		image: "docker.io/ogccite/ets-ogcapi-features10:1.9-teamengine-6.0.0-RC2",
+		mainClass: "org.opengis.cite.ogcapifeatures10.TestNGController",
+		readinessPath: "conformance",
+		serverArgs: ["--serve-items"],
+	},
+	tiles10: {
+		id: "tiles10",
+		image: "docker.io/ogccite/ets-ogcapi-tiles10:latest",
+		mainClass: "org.opengis.cite.ogcapitiles10.TestNGController",
+		readinessPath: "tileMatrixSets",
+		serverArgs: ["--profile", "tiles-only"],
+		needsTilesFixture: true,
+	},
+	processes10: {
+		id: "processes10",
+		image: "docker.io/ogccite/ets-ogcapi-processes10:latest",
+		mainClass: "org.opengis.cite.ogcapiprocesses10.TestNGController",
+		readinessPath: "processes",
+		serverArgs: ["--profile", "full"],
+	},
+}
 
 const SUITE_CLASSPATH = "/usr/local/tomcat/webapps/teamengine/WEB-INF/lib/*:/usr/local/tomcat/lib/*"
-const SUITE_MAIN = "org.opengis.cite.ogcapifeatures10.TestNGController"
 const SERVER_READY_TIMEOUT_MS = 300_000
 const SERVER_POLL_INTERVAL_MS = 1000
 
@@ -38,6 +73,7 @@ const SERVER_POLL_INTERVAL_MS = 1000
  * Structured summary of one OGC TEAM Engine run.
  */
 interface OGCETSSummary {
+	suite: OGCETSSuiteID
 	iut: string
 	image: string
 	runtime: "podman" | "docker"
@@ -53,11 +89,13 @@ interface OGCETSSummary {
  * Options for {@link runOGCETS}.
  */
 interface RunOGCETSOptions {
+	suite?: OGCETSSuiteID
 	port?: string
 	out?: string
 	iut?: string
 	image?: string
 	poiDB?: string
+	tilesDir?: string
 	fixture?: boolean
 	runtime?: "podman" | "docker"
 	log?: (line: string) => void
@@ -99,12 +137,13 @@ async function waitForServer(url: string, server: ProcessTask): Promise<void> {
 }
 
 /**
- * Executes the OGC API Features Part 1 TEAM Engine suite and writes `summary.json`.
+ * Executes a registered OGC TEAM Engine suite and writes `summary.json`.
  */
 export async function runOGCETS(options: RunOGCETSOptions = {}): Promise<OGCETSSummary> {
 	const log = options.log ?? ((line: string) => console.log(line))
+	const suiteDef = OGC_ETS_SUITES[options.suite ?? "features10"]
 	const port = options.port ?? "8195"
-	const image = options.image ?? DEFAULT_OGC_ETS_IMAGE
+	const image = options.image ?? suiteDef.image
 	const runtime = await detectContainerRuntime(options.runtime)
 
 	const out = PathBuilder.from(
@@ -139,7 +178,7 @@ export async function runOGCETS(options: RunOGCETSOptions = {}): Promise<OGCETSS
 				image,
 				"-cp",
 				SUITE_CLASSPATH,
-				SUITE_MAIN,
+				suiteDef.mainClass,
 				"-o",
 				"/run",
 				"-h",
@@ -164,7 +203,14 @@ export async function runOGCETS(options: RunOGCETSOptions = {}): Promise<OGCETSS
 
 		if (!newest) throw new Error(`the suite wrote no testng-results.xml under ${out("testng")}`)
 
-		return { iut, image, runtime, report: newest, ...summarizeTestNGReport(await readLocalTextFile(newest)) }
+		return {
+			suite: suiteDef.id,
+			iut,
+			image,
+			runtime,
+			report: newest,
+			...summarizeTestNGReport(await readLocalTextFile(newest)),
+		}
 	}
 
 	let summary: OGCETSSummary
@@ -174,14 +220,21 @@ export async function runOGCETS(options: RunOGCETSOptions = {}): Promise<OGCETSS
 	} else {
 		await using cleanup = new AsyncDisposableStack()
 		const env: Record<string, string | undefined> = {}
+		let tilesDir = options.tilesDir
 
 		if (options.fixture) {
 			const dir = cleanup.use(await temporaryDirectory("mailwoman-ogc-ets-"))
-			const { candidateDB, adminDB } = await seedOGCETSFixture(dir.path)
 
-			env["MAILWOMAN_DATA_ROOT"] = dir.path.toString()
-			env["MAILWOMAN_CANDIDATE_DB"] = candidateDB
-			env["MAILWOMAN_WOF_DB"] = adminDB
+			if (suiteDef.needsTilesFixture) {
+				await seedSyntheticPMTilesFixture(dir.path)
+				tilesDir = dir.path.toString()
+			} else {
+				const { candidateDB, adminDB } = await seedOGCETSFixture(dir.path)
+
+				env["MAILWOMAN_DATA_ROOT"] = dir.path.toString()
+				env["MAILWOMAN_CANDIDATE_DB"] = candidateDB
+				env["MAILWOMAN_WOF_DB"] = adminDB
+			}
 		}
 
 		const iut = `http://127.0.0.1:${port}/`
@@ -197,24 +250,25 @@ export async function runOGCETS(options: RunOGCETSOptions = {}): Promise<OGCETSS
 				"127.0.0.1",
 				"--port",
 				port,
-				"--serve-items",
+				...suiteDef.serverArgs,
 				...(options.poiDB ? ["--poi-db", options.poiDB] : []),
+				...(tilesDir ? ["--tiles-dir", tilesDir] : []),
 			],
 			{ stdout: "ignore", stderr: "inherit", reject: false, env }
 		)
 
-		await waitForServer(`${iut}conformance`, server)
+		await waitForServer(`${iut}${suiteDef.readinessPath}`, server)
 		summary = await executeSuite(iut)
 	}
 
 	await writeLocalJSONFile(summary, out("summary.json"))
 
-	log(`ets-ogcapi-features10 (${summary.image} via ${summary.runtime}) against ${summary.iut}`)
+	log(`ets-ogcapi-${suiteDef.id} (${summary.image} via ${summary.runtime}) against ${summary.iut}`)
 	log(`total ${summary.total}, passed ${summary.passed}, failed ${summary.failed}, skipped ${summary.skipped}`)
 	log(`report: ${summary.report}`)
 
 	if (summary.failed > 0) {
-		throw new Error(`ets-ogcapi-features10 reported ${summary.failed} failed test(s); see ${out("summary.json")}`)
+		throw new Error(`ets-ogcapi-${suiteDef.id} reported ${summary.failed} failed test(s); see ${out("summary.json")}`)
 	}
 
 	return summary

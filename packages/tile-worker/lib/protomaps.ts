@@ -73,11 +73,12 @@ export class CloudflareWorkerPMTiles extends PMTiles {
 	/**
 	 * Retrieve the TileJSON metadata for a tileset.
 	 */
-	public async retrieveTileJSON(tilesetName: string): Promise<TileJSON> {
+	public async retrieveTileJSON(tilesetName: string, origin = "https://tiles.mailwoman.post"): Promise<TileJSON> {
 		const [header, rawMetadata] = await Promise.all([this.getHeader(), this.getMetadata()])
 
 		const fileExtension = TileTypeFileExtensionMap.get(header.tileType)
-		const url = `https://tiles.mailwoman.post/${tilesetName}/{z}/{x}/{y}.${fileExtension}`
+		const base = origin.endsWith("/") ? origin.slice(0, -1) : origin
+		const url = `${base}/${tilesetName}/{z}/{x}/{y}.${fileExtension}`
 
 		const { vector_layers, name, description, version, attribution } = rawMetadata as TileJSON
 

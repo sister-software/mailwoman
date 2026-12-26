@@ -8,6 +8,7 @@
  *   Routes that serve immutable content store their responses in the cache.
  */
 
+import { TILEJSON_MEDIA_TYPE } from "@mailwoman/api/tiles/tms"
 import type { Context, MiddlewareHandler } from "hono"
 
 /**
@@ -56,6 +57,34 @@ export interface TileWorkerHono {
 export interface TileWorkerEnv {
 	MAILWOMAN_TILES_BUCKET: R2Bucket
 	PMTILES_PATH: string
+	/**
+	 * Public tiles origin override for customer replicas (defaults to `https://tiles.mailwoman.post`).
+	 */
+	MAILWOMAN_TILES_ORIGIN?: string
+	/**
+	 * Optional comma-separated list of tileset ids exposed by OGC API - Tiles.
+	 */
+	MAILWOMAN_TILES_CATALOG?: string
+}
+
+/**
+ * Derive a cache key that separates `Accept: application/vnd.mapbox.tilejson+json` from
+ * default OGC JSON responses so edge caches never poison negotiated representations.
+ */
+function tileCacheKey(request: Request): string {
+	const accept = request.headers.get("accept")?.toLowerCase() ?? ""
+
+	if (!accept.includes(TILEJSON_MEDIA_TYPE)) {
+		return request.url
+	}
+
+	const url = new URL(request.url)
+
+	if (!url.searchParams.has("f")) {
+		url.searchParams.set("__accept", "tilejson")
+	}
+
+	return url.toString()
 }
 
 /**
@@ -64,7 +93,7 @@ export interface TileWorkerEnv {
  * The cached response is copied so the CORS middleware can set this request's headers on it.
  */
 export const fromCache: MiddlewareHandler<TileWorkerHono> = async (c, next) => {
-	const cached = await c.var.cache.match(c.req.url)
+	const cached = await c.var.cache.match(tileCacheKey(c.req.raw))
 
 	if (cached) return new Response(cached.body, cached)
 
@@ -72,8 +101,8 @@ export const fromCache: MiddlewareHandler<TileWorkerHono> = async (c, next) => {
 }
 
 /**
- * Stores a copy of `response` under the request's URL once the request has been answered.
+ * Stores a copy of `response` under the request's negotiated cache key once answered.
  */
 export function cacheResponse(c: Context<TileWorkerHono>, response: Response): void {
-	c.executionCtx.waitUntil(c.var.cache.put(c.req.url, response.clone()))
+	c.executionCtx.waitUntil(c.var.cache.put(tileCacheKey(c.req.raw), response.clone()))
 }

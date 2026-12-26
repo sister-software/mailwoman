@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { MetricsSnapshotSchema } from "@mailwoman/api-kit"
+import { MetricsSnapshotSchema } from "@mailwoman/api-kit/metrics"
 import type { APIOperation, APIOperationSchema } from "@mailwoman/api-kit/operation"
 
 import { MetaTag } from "#operations/tags"

@@ -9,19 +9,19 @@
  */
 
 import type { OpenAPIHono } from "@hono/zod-openapi"
+import { withEngineStamp } from "@mailwoman/api-kit/engine-stamp"
+import { geocoderUnavailableError } from "@mailwoman/api-kit/error"
+import { toHonoRoute } from "@mailwoman/api-kit/hono-operation"
+import { metricsSnapshot, recordOSMEvent, recordTimed } from "@mailwoman/api-kit/metrics"
 import {
 	attachOSMAttributionHeaders,
 	createOSMEnumerationDetector,
 	createOSMRateLimiter,
-	geocoderUnavailableError,
-	metricsSnapshot,
 	OPENSTREETMAP_ATTRIBUTION,
 	OSM_BATCH_EXCLUDED_ERROR,
 	OSM_QUOTA_REMAINING_HEADER,
 	OSM_RATE_LIMIT_REMAINING_HEADER,
 	type OSMProtectionOptions,
-	recordOSMEvent,
-	recordTimed,
 	resolveClientKey,
 	resultHasCorrectionOSMSource,
 	resultHasEntityOSMSource,
@@ -29,19 +29,22 @@ import {
 	resultHasSecondaryOSMSource,
 	resultOSMRelease,
 	resultUsesOSMSource,
-	withEngineStamp,
-} from "@mailwoman/api-kit"
-import { toHonoRoute } from "@mailwoman/api-kit/hono-operation"
+} from "@mailwoman/api-kit/osm"
 import { formatAddress } from "@mailwoman/codex/address/format"
 import { standardizeComponents } from "@mailwoman/codex/address/standardize"
+import {
+	deriveRoutableAccessHint,
+	toGraphHopperHint,
+	toOSRMHint,
+	toValhallaLocation,
+} from "@mailwoman/core/geocode/access-hint"
 import type { EngineStamp } from "@mailwoman/core/license"
 import { OutcomeRequestError } from "@mailwoman/core/resolver/outcome"
 import { assertOSMStandardizationAccepted, OSMStandardizationRefusedError } from "@mailwoman/license/refusals"
 
 import type { APICapability } from "#capabilities"
-import type { MailwomanAPIEngine, ReverseInit } from "#engine"
-import { MAX_REVERSE_LAYERS, MAX_REVERSE_LIMIT } from "#input-limits"
-import { GeocodeAddressOperation } from "#operations/geocode/address"
+import type { MailwomanAPIEngine } from "#engine"
+import { GeocodeAddressOperation, type RoutableAccessHintResponse } from "#operations/geocode/address"
 import { GeocodeBatchOperation } from "#operations/geocode/batch"
 import { ParseAddressOperation } from "#operations/parse/address"
 import { ParseAddressQueryOperation } from "#operations/parse/address/query"
@@ -50,11 +53,10 @@ import { ReloadDataOperation } from "#operations/reload-data"
 import { ResolveTreeOperation } from "#operations/resolve-tree"
 import { RetrieveHealthOperation } from "#operations/retrieve/health"
 import { RetrieveMetricsOperation } from "#operations/retrieve/metrics"
-import { ReverseGeocodeOperation } from "#operations/reverse/point"
-import { ReverseGeocodeQueryOperation } from "#operations/reverse/query"
 import { type EngineStandardizeResponse, StandardizeAddressOperation } from "#operations/standardize-address"
 import { registerFormatRoute, toComponentDict } from "#routes/format"
 import { registerReadyRoute } from "#routes/ready"
+import { registerReverseRoutes } from "#routes/reverse"
 import { reportSupport } from "#support"
 
 /**
@@ -64,14 +66,6 @@ import { reportSupport } from "#support"
  * The standalone-engine default: `mailwoman serve` always passes the env-derived value explicitly.
  */
 export const DEFAULT_BATCH_MAX = 500
-
-const MIN_LATITUDE = -90
-const MAX_LATITUDE = 90
-const MIN_LONGITUDE = -180
-const MAX_LONGITUDE = 180
-
-const REVERSE_UNAVAILABLE_DETAIL =
-	"/reverse requires an admin database with place_bbox (admin-global-priority.db or MAILWOMAN_WOF_ADMIN_DB)"
 
 const startedAt = Date.now()
 
@@ -119,36 +113,6 @@ export interface RegisterMailwomanAPIRoutesOptions {
 	 * Whether OGC API - Processes routes are mounted on this app instance (surfaced by `GET /ready`).
 	 */
 	processesMounted?: boolean
-}
-
-function parseFiniteQueryCoordinate(raw: string | undefined): number | null {
-	if (raw == null || !raw.trim()) return null
-	const parsed = Number(raw)
-
-	return Number.isFinite(parsed) ? parsed : null
-}
-
-function parseQueryLayers(rawValues: readonly string[] | undefined): string[] | undefined {
-	if (!rawValues?.length) return undefined
-
-	const layers = rawValues
-		.flatMap((value) => value.split(","))
-		.map((part) => part.trim())
-		.filter((part) => part.length > 0)
-
-	return layers.length ? layers : undefined
-}
-
-function parseQueryLimit(raw: string | undefined): { ok: true; value: number | undefined } | { ok: false } {
-	if (raw == null || !raw.trim()) return { ok: true, value: undefined }
-	const trimmed = raw.trim()
-
-	if (!/^\d+$/u.test(trimmed)) return { ok: false }
-	const parsed = Number(trimmed)
-
-	if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > MAX_REVERSE_LIMIT) return { ok: false }
-
-	return { ok: true, value: parsed }
 }
 
 /**
@@ -294,6 +258,8 @@ export function registerMailwomanAPIRoutes(
 					allow_osm_standardization,
 					include_standardized,
 					postal_standard,
+					include_access_hint,
+					access_hint_router,
 				} = c.req.valid("json")
 
 				const trimmed = address.trim()
@@ -322,7 +288,7 @@ export function registerMailwomanAPIRoutes(
 						includeTree: include_tree,
 						...(outcome_hint != null ? { outcomeHint: outcome_hint } : {}),
 						...(outcome_filter ? { outcomeFilter: outcome_filter } : {}),
-						...(include_positions ? { includePositions: true } : {}),
+						...(include_positions || include_access_hint ? { includePositions: true } : {}),
 						...(position_preference ? { positionPreference: position_preference } : {}),
 						...(profile !== "functional" ? { profile } : {}),
 						...(allow_osm_standardization ? { allowOSMStandardization: true } : {}),
@@ -373,10 +339,34 @@ export function registerMailwomanAPIRoutes(
 
 						recordTimed(performance.now() - t0, result.resolution_tier)
 
+						let accessHintPayload: RoutableAccessHintResponse | null | undefined
+
+						if (include_access_hint) {
+							const hint = deriveRoutableAccessHint({
+								lat: result.lat,
+								lon: result.lon,
+								positions: result.positions,
+								street: result.street ?? result.components?.street ?? null,
+							})
+
+							if (hint == null) {
+								accessHintPayload = null
+							} else if (access_hint_router === "valhalla") {
+								accessHintPayload = { ...hint, router_payload: { ...toValhallaLocation(hint) } }
+							} else if (access_hint_router === "graphhopper") {
+								accessHintPayload = { ...hint, router_payload: { ...toGraphHopperHint(hint) } }
+							} else if (access_hint_router === "osrm") {
+								accessHintPayload = { ...hint, router_payload: { ...toOSRMHint(hint) } }
+							} else {
+								accessHintPayload = { ...hint }
+							}
+						}
+
 						const response = {
 							...result,
 							support: reportSupport(trimmed, result.countryCode),
 							...(usesOSM ? { attribution: OPENSTREETMAP_ATTRIBUTION } : {}),
+							...(include_access_hint ? { access_hint: accessHintPayload ?? null } : {}),
 						}
 
 						return c.json(withEngineStamp(response, stamp), 200)
@@ -765,84 +755,11 @@ export function registerMailwomanAPIRoutes(
 	}
 
 	if (capEnabled("reverse")) {
-		app.openapi(toHonoRoute(ReverseGeocodeQueryOperation), async (c) => {
-			const query = c.req.valid("query")
-			const lat = parseFiniteQueryCoordinate(query.lat)
-			const lon = parseFiniteQueryCoordinate(query.lon)
-
-			if (lat === null || lon === null) {
-				return c.json({ error: "lat and lon are required", detail: "lat and lon must be finite WGS-84 numbers" }, 400)
-			}
-
-			if (lat < MIN_LATITUDE || lat > MAX_LATITUDE || lon < MIN_LONGITUDE || lon > MAX_LONGITUDE) {
-				return c.json({ error: "lat must be in [-90, 90] and lon in [-180, 180]", detail: null }, 400)
-			}
-
-			const layers = parseQueryLayers(query.layers != null ? [query.layers] : undefined)
-
-			if (layers && layers.length > MAX_REVERSE_LAYERS) {
-				return c.json(
-					{ error: "too many layers", detail: `layers may contain at most ${MAX_REVERSE_LAYERS} entries` },
-					400
-				)
-			}
-
-			const parsedLimit = parseQueryLimit(query.limit)
-
-			if (!parsedLimit.ok) {
-				return c.json(
-					{ error: "invalid limit", detail: `limit must be an integer between 1 and ${MAX_REVERSE_LIMIT}` },
-					400
-				)
-			}
-
-			if (!engine.reverse) {
-				return c.json({ error: "reverse geocoder not available", detail: REVERSE_UNAVAILABLE_DETAIL }, 503)
-			}
-
-			const init: ReverseInit = {
-				...(layers ? { layers } : {}),
-				...(parsedLimit.value != null ? { limit: parsedLimit.value } : {}),
-			}
-
-			const t0 = performance.now()
-
-			try {
-				const response = await engine.reverse(lat, lon, init)
-
-				recordTimed(performance.now() - t0, "reverse")
-
-				return c.json(withEngineStamp(response, stamp), 200)
-			} catch (error) {
-				recordTimed(performance.now() - t0, "error")
-				throw error
-			}
-		})
-
-		app.openapi(toHonoRoute(ReverseGeocodeOperation), async (c) => {
-			const { lat, lon, layers, limit } = c.req.valid("json")
-
-			if (!engine.reverse) {
-				return c.json({ error: "reverse geocoder not available", detail: REVERSE_UNAVAILABLE_DETAIL }, 503)
-			}
-
-			const init: ReverseInit = {
-				...(layers?.length ? { layers } : {}),
-				...(limit != null ? { limit } : {}),
-			}
-
-			const t0 = performance.now()
-
-			try {
-				const response = await engine.reverse(lat, lon, init)
-
-				recordTimed(performance.now() - t0, "reverse")
-
-				return c.json(withEngineStamp(response, stamp), 200)
-			} catch (error) {
-				recordTimed(performance.now() - t0, "error")
-				throw error
-			}
+		registerReverseRoutes(app, engine, {
+			stamp,
+			dataPolicy,
+			osmRateLimiter,
+			clientKeyOf,
 		})
 	}
 

@@ -34,3 +34,8 @@ export const MAX_REVERSE_LAYERS = 16
  * Sixty-four leaves headroom without accepting arbitrary upper bounds.
  */
 export const MAX_REVERSE_LIMIT = 64
+
+/**
+ * Largest search `radius` in meters accepted by `GET /reverse` and `POST /reverse` for nearest-POI lookups.
+ */
+export const MAX_REVERSE_RADIUS_M = 5000

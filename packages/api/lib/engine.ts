@@ -23,7 +23,7 @@ import type { ParseBatchResponse } from "#operations/parse/batch"
 import type { ReloadResponse } from "#operations/reload-data"
 import type { ResolveResponse } from "#operations/resolve-tree"
 import type { CapabilityStatus } from "#operations/retrieve/ready"
-import type { ReverseResponse } from "#operations/reverse/point"
+import type { EngineReverseResponse } from "#operations/reverse/point"
 import type { EngineStandardizeResponse } from "#operations/standardize-address"
 
 /**
@@ -155,13 +155,17 @@ export interface BatchInit extends Pick<ParseInit, "inputMode"> {
  */
 export interface ReverseInit {
 	/**
-	 * Restrict the returned hierarchy to these Who's On First placetypes.
+	 * Restrict the returned layers to `"admin"`, `"poi"`, or Who's On First placetypes.
 	 */
 	layers?: readonly string[]
 	/**
-	 * Maximum number of hierarchy entries to return, deepest-first.
+	 * Maximum number of hierarchy entries or POI hits to return, deepest-first.
 	 */
 	limit?: number
+	/**
+	 * Search radius in meters for nearest-POI reverse lookups.
+	 */
+	radius?: number
 }
 
 /**
@@ -199,7 +203,7 @@ export interface MailwomanAPIEngine {
 	geocode?: GeocodeCallback
 	standardize?(input: StandardizeInput, opts: StandardizeInit): Promise<EngineStandardizeResponse>
 	batch?(addresses: string[], opts: BatchInit): Promise<EngineBatchResponse>
-	reverse?(lat: number, lon: number, opts: ReverseInit): Promise<ReverseResponse>
+	reverse?(lat: number, lon: number, opts: ReverseInit): Promise<EngineReverseResponse>
 	resolveTree?(tree: AddressTree, opts: Record<string, unknown>): Promise<ResolveResponse>
 	reload?(): Promise<ReloadResponse>
 	health?(): Promise<HealthData>

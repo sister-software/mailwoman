@@ -89,6 +89,9 @@ export default {
 				findStreets: (query) => env.GAZETTEER.findStreets(query),
 				findCrossings: (query) => env.GAZETTEER.findCrossings(query),
 			},
+			reverseLookup: {
+				reverse: (query) => env.GAZETTEER.reverse(query),
+			},
 			spanIndexLookup: {
 				search: (query) => env.GAZETTEER.searchSpanIndex(query),
 			},

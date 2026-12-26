@@ -18,15 +18,15 @@
  *
  *   The admin database is the first one `existingWOFDatabasePaths()` returns,
  *   the default the Photon and Nominatim servers use for their own reverse geocoder.
- *   The polygon database is read from `$MAILWOMAN_WOF_POLYGONS_DB`, as `mailwoman reverse` reads it.
+ *   The polygon database resolves `$MAILWOMAN_WOF_POLYGONS_DB` when set,
+ *   falling back to `<dataRoot>/db/wof/wof-polygons*.db`.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { WOFReverseGeocoder } from "@mailwoman/resolver-wof-sqlite"
 import { createToken, optional, type ServiceRegistry, type ServiceToken } from "async-init"
 
 import { existingWOFDatabasePaths } from "#engine/resolver-backend"
-import { $public } from "#env"
+import { resolvePolygonDBPath } from "#engine/reverse"
 import { defineUnlessProvided } from "#services/define"
 import { registerResolverModuleService, ResolverModuleService } from "#services/resolver-module"
 
@@ -57,11 +57,11 @@ export function registerReverseGeocoderService(registry: ServiceRegistry): void 
 
 				if (!adminDBPath) return null
 
-				const polygonDBPath = $public.MAILWOMAN_WOF_POLYGONS_DB
+				const polygonDBPath = await resolvePolygonDBPath()
 
 				return new mod.WOFReverseGeocoder({
 					adminDBPath,
-					...(polygonDBPath && (await pathExists(polygonDBPath)) ? { polygonDBPath } : {}),
+					...(polygonDBPath ? { polygonDBPath } : {}),
 				})
 			} catch {
 				return null

@@ -40,7 +40,9 @@ export async function serveBasemapStyle(c: Context<TileWorkerHono>): Promise<Res
 		tileSetName: PROTOMAPS_PLANET_TILESET_NAME,
 	})
 
-	const tileJSON = await pm.retrieveTileJSON(PROTOMAPS_PLANET_TILESET_NAME)
+	const tileJSON = c.env.MAILWOMAN_TILES_ORIGIN
+		? await pm.retrieveTileJSON(PROTOMAPS_PLANET_TILESET_NAME, c.env.MAILWOMAN_TILES_ORIGIN)
+		: await pm.retrieveTileJSON(PROTOMAPS_PLANET_TILESET_NAME)
 
 	const response = new Response(stringifyJSON(createBasemapStyle({ tileJSON, style, lang })), {
 		headers: {

@@ -202,4 +202,42 @@ describe("createTileWorkerApp", () => {
 		await expect(response.json()).resolves.toEqual({ cached: true })
 		expect(response.headers.get("access-control-allow-origin")).toBe("https://earth.mailwoman.post")
 	})
+
+	it("separates cache keys for Accept: application/vnd.mapbox.tilejson+json and serves /tileMatrixSets", async () => {
+		const cache = memoryCache()
+		const seenKeys: string[] = []
+
+		const spyCache: ResponseCache = {
+			match: async (url) => {
+				seenKeys.push(url)
+
+				return cache.match(url)
+			},
+			put: (url, response) => cache.put(url, response),
+		}
+
+		const app = createTileWorkerApp({ cache: spyCache })
+
+		await app.request(
+			"https://tiles.mailwoman.post/tileMatrixSets",
+			{ headers: { Accept: "application/json" } },
+			{},
+			executionContext
+		)
+
+		const res = await app.request(
+			"https://tiles.mailwoman.post/tileMatrixSets",
+			{ headers: { Accept: "application/vnd.mapbox.tilejson+json" } },
+			{},
+			executionContext
+		)
+
+		expect(seenKeys).toHaveLength(2)
+		expect(seenKeys[0]).not.toBe(seenKeys[1])
+		expect(res.status).toBe(200)
+
+		expect(await res.json()).toMatchObject({
+			tileMatrixSets: [{ id: "WebMercatorQuad" }],
+		})
+	})
 })
