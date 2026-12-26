@@ -6,6 +6,8 @@ import { describe, expect, test } from "vitest"
 import {
 	createKeyboardPanVelocity,
 	isNavigationKey,
+	isPageKeyInsideScrollableChrome,
+	normalizeNavigationKey,
 	shouldIgnoreKeyboardTarget,
 	stepKeyboardPanVelocity,
 } from "#map/canvas/keyboard-pan"
@@ -90,5 +92,31 @@ describe("keyboard-pan kinematics", () => {
 		).toBe(true)
 
 		expect(shouldIgnoreKeyboardTarget(baseEvent, { tagName: "CANVAS" })).toBe(false)
+	})
+
+	test("normalizes single-character keys, steps elevation on e/q/PageUp/PageDown, and guards scrollable panels", () => {
+		expect(normalizeNavigationKey("E")).toBe("e")
+		expect(normalizeNavigationKey("Q")).toBe("q")
+		expect(normalizeNavigationKey("PageUp")).toBe("PageUp")
+		expect(isNavigationKey("E")).toBe(true)
+		expect(isNavigationKey("q")).toBe(true)
+		expect(isNavigationKey("PageUp")).toBe(true)
+		expect(isNavigationKey("PageDown")).toBe(true)
+
+		expect(
+			isPageKeyInsideScrollableChrome("PageDown", {
+				closest: (selector) => (selector.includes(".mw-map-sheet") ? {} : null),
+			})
+		).toBe(true)
+
+		expect(isPageKeyInsideScrollableChrome("e", { closest: () => ({}) })).toBe(false)
+
+		const velocity = createKeyboardPanVelocity()
+		stepKeyboardPanVelocity(velocity, new Set(["e"]), false, 0.05)
+		expect(velocity.vElevation).toBeGreaterThan(0)
+
+		const down = createKeyboardPanVelocity()
+		stepKeyboardPanVelocity(down, new Set(["PageDown"]), false, 0.05)
+		expect(down.vElevation).toBeLessThan(0)
 	})
 })

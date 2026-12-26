@@ -30,6 +30,9 @@ export interface ScreenshotCardProps {
 	verticalFOVDeg: number
 	onVerticalFOVChange: (fovDeg: number) => void
 	onResetVerticalFOV: () => void
+	elevationM: number
+	onElevationChange: (meters: number) => void
+	onResetElevation: () => void
 	camera: CameraReadout
 	output: OutputDimensions
 	canCapture: boolean
@@ -55,6 +58,9 @@ export function ScreenshotCard({
 	verticalFOVDeg,
 	onVerticalFOVChange,
 	onResetVerticalFOV,
+	elevationM,
+	onElevationChange,
+	onResetElevation,
 	camera,
 	output,
 	canCapture,
@@ -130,6 +136,26 @@ export function ScreenshotCard({
 						<code>{verticalFOVDeg.toFixed(1)}°</code>
 						<button type="button" className="mw-map-chip" onClick={onResetVerticalFOV}>
 							Default
+						</button>
+					</div>
+				</div>
+
+				<div className={styles.row}>
+					<span className={styles.label}>Elev</span>
+					<div className={styles.group} role="group" aria-label="Camera elevation">
+						<input
+							type="range"
+							min={0}
+							max={600}
+							step={5}
+							value={elevationM}
+							aria-label="Camera elevation meters"
+							aria-valuetext={`${Math.round(elevationM)} m`}
+							onChange={(event) => onElevationChange(Number(event.target.value))}
+						/>
+						<code>{Math.round(elevationM)} m</code>
+						<button type="button" className="mw-map-chip" onClick={onResetElevation}>
+							Ground
 						</button>
 					</div>
 				</div>

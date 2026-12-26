@@ -4,7 +4,7 @@
 /**
  * Smooth continuous keyboard camera controller mounted inside `<MapCanvas>`.
  *
- * Drives a `requestAnimationFrame` velocity loop from held arrow and zoom keys.
+ * Drives a `requestAnimationFrame` velocity loop from held arrow, zoom, and elevation keys.
  */
 
 import { clamp } from "@mailwoman/core/math/numeric"
@@ -15,18 +15,23 @@ import { useMap } from "react-map-gl/maplibre"
 import {
 	createKeyboardPanVelocity,
 	isNavigationKey,
+	isPageKeyInsideScrollableChrome,
 	KEYBOARD_EASE_DURATION_MS,
 	type KeyboardTargetLike,
+	MAX_CAMERA_ELEVATION_METERS,
+	MAX_KEYBOARD_DT_SECONDS,
+	normalizeNavigationKey,
 	shouldIgnoreKeyboardTarget,
 	stepKeyboardPanVelocity,
 } from "#map/canvas/keyboard-pan"
 
 const KEYBOARD_EASE_ID = "keyboardSmoothPan"
 const EASE_SECONDS = KEYBOARD_EASE_DURATION_MS / 1000
+const GROUND_ELEVATION_EPSILON_METERS = 0.5
 const LINEAR_EASING = (t: number): number => t
 
 /**
- * Mounts continuous Apple Maps-style arrow-key pan, orbit, tilt, and zoom controls on `<Map>`.
+ * Mounts continuous arrow-key pan, orbit, tilt, zoom, and elevation controls on `<Map>`.
  */
 export function KeyboardPanController(): ReactNode {
 	const { current: mapRef } = useMap()
@@ -59,10 +64,11 @@ export function KeyboardPanController(): ReactNode {
 
 		const tick = (now: number) => {
 			rafID = 0
-			const dt = lastTime > 0 ? (now - lastTime) / 1000 : 1 / 60
+			const rawDt = lastTime > 0 ? (now - lastTime) / 1000 : 1 / 60
+			const frameDt = Math.max(0, Math.min(rawDt, MAX_KEYBOARD_DT_SECONDS))
 			lastTime = now
 
-			const active = stepKeyboardPanVelocity(velocity, heldKeys, shiftHeld, dt)
+			const active = stepKeyboardPanVelocity(velocity, heldKeys, shiftHeld, frameDt)
 
 			if (!active && !heldKeys.size) {
 				lastTime = 0
@@ -70,27 +76,62 @@ export function KeyboardPanController(): ReactNode {
 				return
 			}
 
-			const easeOptions: Parameters<typeof map.easeTo>[0] = {
-				center: map.getCenter(),
-				offset: [-velocity.vx * EASE_SECONDS, -velocity.vy * EASE_SECONDS],
-				duration: KEYBOARD_EASE_DURATION_MS,
-				easing: LINEAR_EASING,
-				essential: true,
-			}
+			if (velocity.vElevation !== 0) {
+				const currentElevation = map.getCenterClampedToGround() ? 0 : map.getCenterElevation()
+				const nextElevation = clamp(currentElevation + velocity.vElevation * frameDt, 0, MAX_CAMERA_ELEVATION_METERS)
+				const lifted = nextElevation > GROUND_ELEVATION_EPSILON_METERS
 
-			if (velocity.vBearing !== 0) {
-				easeOptions.bearing = map.getBearing() + velocity.vBearing * EASE_SECONDS
-			}
+				// MapLibre v6 requires unclamping from ground before setting aerial elevation.
+				map.setCenterClampedToGround(!lifted)
 
-			if (velocity.vPitch !== 0) {
-				easeOptions.pitch = clamp(map.getPitch() + velocity.vPitch * EASE_SECONDS, 0, map.getMaxPitch())
-			}
+				let center = map.getCenter()
 
-			if (velocity.vZoom !== 0) {
-				easeOptions.zoom = clamp(map.getZoom() + velocity.vZoom * EASE_SECONDS, map.getMinZoom(), map.getMaxZoom())
-			}
+				if (velocity.vx !== 0 || velocity.vy !== 0) {
+					const projected = map.project(center)
+					center = map.unproject([projected.x + velocity.vx * frameDt, projected.y + velocity.vy * frameDt])
+				}
 
-			map.easeTo({ ...easeOptions, easeId: KEYBOARD_EASE_ID } as Parameters<typeof map.easeTo>[0])
+				const jumpOptions: Parameters<typeof map.jumpTo>[0] = {
+					center,
+					elevation: lifted ? nextElevation : 0,
+				}
+
+				if (velocity.vBearing !== 0) {
+					jumpOptions.bearing = map.getBearing() + velocity.vBearing * frameDt
+				}
+
+				if (velocity.vPitch !== 0) {
+					jumpOptions.pitch = clamp(map.getPitch() + velocity.vPitch * frameDt, 0, map.getMaxPitch())
+				}
+
+				if (velocity.vZoom !== 0) {
+					jumpOptions.zoom = clamp(map.getZoom() + velocity.vZoom * frameDt, map.getMinZoom(), map.getMaxZoom())
+				}
+
+				map.jumpTo(jumpOptions)
+			} else {
+				const easeOptions: Parameters<typeof map.easeTo>[0] = {
+					center: map.getCenter(),
+					offset: [-velocity.vx * EASE_SECONDS, -velocity.vy * EASE_SECONDS],
+					duration: KEYBOARD_EASE_DURATION_MS,
+					easing: LINEAR_EASING,
+					essential: true,
+				}
+
+				if (velocity.vBearing !== 0) {
+					easeOptions.bearing = map.getBearing() + velocity.vBearing * EASE_SECONDS
+				}
+
+				if (velocity.vPitch !== 0) {
+					easeOptions.pitch = clamp(map.getPitch() + velocity.vPitch * EASE_SECONDS, 0, map.getMaxPitch())
+				}
+
+				if (velocity.vZoom !== 0) {
+					easeOptions.zoom = clamp(map.getZoom() + velocity.vZoom * EASE_SECONDS, map.getMinZoom(), map.getMaxZoom())
+				}
+
+				map.easeTo({ ...easeOptions, easeId: KEYBOARD_EASE_ID } as Parameters<typeof map.easeTo>[0])
+			}
 
 			if (active || heldKeys.size) {
 				rafID = requestAnimationFrame(tick)
@@ -109,23 +150,25 @@ export function KeyboardPanController(): ReactNode {
 		const onKeyDown = (event: KeyboardEvent) => {
 			shiftHeld = event.shiftKey
 
-			if (!isNavigationKey(event.key)) return
+			const normalized = normalizeNavigationKey(event.key)
+
+			if (!isNavigationKey(normalized)) return
 
 			const target = (event.target ?? document.activeElement) as KeyboardTargetLike | null
 
-			if (shouldIgnoreKeyboardTarget(event, target)) return
+			if (shouldIgnoreKeyboardTarget(event, target) || isPageKeyInsideScrollableChrome(normalized, target)) return
 
 			event.preventDefault()
 
-			if (!heldKeys.has(event.key)) {
-				heldKeys.add(event.key)
+			if (!heldKeys.has(normalized)) {
+				heldKeys.add(normalized)
 				ensureLoop()
 			}
 		}
 
 		const onKeyUp = (event: KeyboardEvent) => {
 			shiftHeld = event.shiftKey
-			heldKeys.delete(event.key)
+			heldKeys.delete(normalizeNavigationKey(event.key))
 		}
 
 		const onVisibilityChange = () => {

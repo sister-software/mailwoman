@@ -40,5 +40,27 @@ describe("LookConfig schema and SceneLookStore", () => {
 				})
 			)
 		).toThrow(/less than or equal/u)
+
+		const validLights = parseLookConfigJSON(
+			stringifyJSON({
+				...base,
+				transitions: {
+					zoom: { buildingLightsFadeIn: [12.5, 14.5] },
+				},
+			})
+		)
+
+		expect(validLights.transitions?.zoom?.buildingLightsFadeIn).toEqual([12.5, 14.5])
+
+		expect(() =>
+			parseLookConfigJSON(
+				stringifyJSON({
+					...base,
+					transitions: {
+						zoom: { buildingLightsFadeIn: [15, 12] },
+					},
+				})
+			)
+		).toThrow(/less than or equal/u)
 	})
 })

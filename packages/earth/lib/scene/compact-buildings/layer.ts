@@ -563,6 +563,7 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 			readonly opacity: number
 			readonly materialMix: number
 			readonly windowMix: number
+			readonly lightsMix: number
 			readonly shadowAlpha: number
 			readonly camM: readonly [number, number, number]
 		}
@@ -581,6 +582,7 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 		gl.uniform1f(uniform("u_opacity"), params.opacity)
 		gl.uniform1f(uniform("u_material_mix"), params.materialMix)
 		gl.uniform1f(uniform("u_window_mix"), params.windowMix)
+		gl.uniform1f(uniform("u_lights_mix"), params.lightsMix)
 		gl.uniform1f(uniform("u_shadow_alpha"), params.shadowAlpha)
 		gl.uniform3f(uniform("u_camera_m"), params.camM[0], params.camM[1], params.camM[2])
 	}
@@ -899,6 +901,7 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 			(1 - MATERIAL_MIX_BASE_WEIGHT) * smoothstep(this.#look.materialMixZoom[0], this.#look.materialMixZoom[1], zoom)
 
 		const zoomWindowMix = smoothstep(this.#look.windowMixZoom[0], this.#look.windowMixZoom[1], zoom)
+		const zoomLightsMix = smoothstep(this.#look.lightsMixZoom[0], this.#look.lightsMixZoom[1], zoom)
 
 		const globalShadowAlpha =
 			this.#look.groundShadowAlpha *
@@ -976,6 +979,7 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 					opacity: tileOpacity,
 					materialMix: zoomMaterialMix * textureScale,
 					windowMix: zoomWindowMix * textureScale,
+					lightsMix: zoomLightsMix * textureScale,
 					shadowAlpha: tileShadowAlpha,
 					camM,
 				},

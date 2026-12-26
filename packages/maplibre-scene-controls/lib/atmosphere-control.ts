@@ -21,7 +21,7 @@ import {
 	type SceneControlBaseOptions,
 	type ScenePanelHandle,
 } from "#shell"
-import { attachAtmosphereSync, type SceneControlMap } from "#sync"
+import { applyCameraElevation, attachAtmosphereSync, readCameraElevation, type SceneControlMap } from "#sync"
 
 /**
  * Options for mounting a headless atmosphere panel via {@link mountAtmospherePanel}.
@@ -66,6 +66,13 @@ const PRESET_BUTTONS: ReadonlyArray<{ readonly preset: LookPresetName; readonly 
 	{ preset: LookPresetName.Overcast, label: "Overcast" },
 ]
 
+const ELEVATION_PRESETS: ReadonlyArray<{ readonly label: string; readonly meters: number }> = [
+	{ label: "Ground 0 m", meters: 0 },
+	{ label: "Rooftop 60 m", meters: 60 },
+	{ label: "Skyline 180 m", meters: 180 },
+	{ label: "High 400 m", meters: 400 },
+]
+
 function buildAtmospherePanelContent(
 	body: HTMLElement,
 	readout: HTMLSpanElement,
@@ -89,6 +96,55 @@ function buildAtmospherePanelContent(
 	}
 
 	body.append(presetRow)
+
+	let elevationCleanup: (() => void) | null = null
+
+	if (map && typeof map.setCenterElevation === "function") {
+		const elevSection = document.createElement("div")
+		elevSection.className = "mw-scene-ctrl__section"
+
+		const initialElev = readCameraElevation(map)
+
+		const elevRow = createSliderRow({
+			label: "Camera Elevation",
+			min: 0,
+			max: 600,
+			step: 5,
+			value: initialElev,
+			format: (v) => `${Math.round(v)} m`,
+			onInput: (meters) => applyCameraElevation(map, meters),
+		})
+
+		const elevButtons = document.createElement("div")
+		elevButtons.className = "mw-scene-ctrl__buttons"
+
+		for (const item of ELEVATION_PRESETS) {
+			const btn = document.createElement("button")
+			btn.type = "button"
+			btn.className = "mw-scene-ctrl__btn"
+			btn.textContent = item.label
+
+			btn.addEventListener("click", () => {
+				applyCameraElevation(map, item.meters)
+				elevRow.setValue(item.meters)
+			})
+
+			elevButtons.append(btn)
+		}
+
+		elevSection.append(elevRow.row, elevButtons)
+		body.append(elevSection)
+
+		const syncElevation = () => {
+			elevRow.setValue(readCameraElevation(map))
+		}
+
+		map.on("move", syncElevation)
+
+		elevationCleanup = () => {
+			map.off("move", syncElevation)
+		}
+	}
 
 	let skyColorRow: ReturnType<typeof createColorRow> | null = null
 	let horizonColorRow: ReturnType<typeof createColorRow> | null = null
@@ -250,7 +306,12 @@ function buildAtmospherePanelContent(
 
 	syncUI(store.resolved)
 
-	return store.subscribe(syncUI)
+	const unsubscribeStore = store.subscribe(syncUI)
+
+	return () => {
+		elevationCleanup?.()
+		unsubscribeStore()
+	}
 }
 
 /**
