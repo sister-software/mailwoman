@@ -172,8 +172,8 @@ function Benefits(): ReactNode {
 					</h2>
 					<p>
 						<Translate id="home.benefits.flatPrice.body">
-							Avoid per-lookup and per-keystroke fees whether you process 100K or 100M addresses. Full-planet hosting
-							fits on a $6–$24/month container, or run free under AGPL.
+							Avoid per-lookup and per-keystroke fees whether you process 100K or 100M addresses. Hosting runs from
+							$5/month on Cloudflare Workers or $17–$30/month on a single-node SSD container, or free under AGPL.
 						</Translate>
 					</p>
 				</div>
@@ -183,8 +183,8 @@ function Benefits(): ReactNode {
 					</h2>
 					<p>
 						<Translate id="home.benefits.zeroPII.body">
-							Run the 22 MB parser and offline geocoder inside your private cloud, local servers, or browser. Customer
-							records never leave your network.
+							Run the 5.2 MiB Workers WASM / Node neural parser and read-only SQLite geocoder inside your private cloud,
+							local servers, or browser. Customer records never leave your network.
 						</Translate>
 					</p>
 				</div>
@@ -360,8 +360,9 @@ function PricingTeaser(): ReactNode {
 					</Heading>
 					<p>
 						<Translate id="home.pricingTeaser.body">
-							No seat or per-address charge for eligible companies. Full-planet hosting typically runs on a $6–$24/month
-							container, and licensed data bundles are available under a free 30-day evaluation key.
+							No seat or per-address charge for eligible companies. Hosting starts around $5/month on Workers or
+							$17–$30/month on a single-node SSD container, and licensed data bundles are available under a free 30-day
+							evaluation key.
 						</Translate>
 					</p>
 				</div>

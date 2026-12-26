@@ -77,7 +77,7 @@ export interface ActiveShopPlan extends ShopPlan {
 }
 
 /**
- * Active self-service plans rendered on `/pricing` and `/license` and provisioned with active Payment Links.
+ * The published prices, rendered on `/pricing` and `/license` from this module.
  */
 export const ACTIVE_SHOP_PLANS: readonly ActiveShopPlan[] = [
 	{
