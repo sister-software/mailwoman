@@ -174,27 +174,81 @@ export async function decodeTerrariumPNG(bytes: Uint8Array): Promise<DecodedTerr
 	return { width, height, elevations }
 }
 
+const DEG_TO_RAD = Math.PI / 180
+const TERRAIN_CLIP_PADDING = 1.15
+
 /**
- * Stitches decoded Terrarium tiles into a single ENU terrain primitive with smooth vertex normals and UVs.
+ * Samples terrain elevation in meters above sea level via bilinear interpolation across
+ * decoded Terrarium tiles, indexing pixels by `(width - 1)` / `(height - 1)` to match
+ * {@link buildTerrainPrimitive} and applying the same non-negative sea-level clamping.
+ *
+ * Returns `0` when `tiles` is empty or lacks coverage for `(lonDeg, latDeg)`.
+ */
+export function sampleTerrariumElevation(tiles: readonly TerrariumTileInput[], lonDeg: number, latDeg: number): number {
+	if (!tiles.length) return 0
+
+	const clampedLat = Math.max(-85.051129, Math.min(85.051129, latDeg))
+	const latRad = clampedLat * DEG_TO_RAD
+	const mercXNorm = (lonDeg + 180) / 360
+	const mercYNorm = (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) * 0.5
+
+	for (const tile of tiles) {
+		const scale = 2 ** tile.z
+		const localX = mercXNorm * scale - tile.x
+		const localY = mercYNorm * scale - tile.y
+
+		if (localX < 0 || localX > 1 || localY < 0 || localY > 1) continue
+
+		const { width, height, elevations } = tile.decoded
+
+		if (width < 2 || height < 2) {
+			return Math.max(0, elevations[0] ?? 0)
+		}
+
+		const u = localX * (width - 1)
+		const v = localY * (height - 1)
+		const x0 = Math.max(0, Math.min(width - 1, Math.floor(u)))
+		const y0 = Math.max(0, Math.min(height - 1, Math.floor(v)))
+		const x1 = Math.min(width - 1, x0 + 1)
+		const y1 = Math.min(height - 1, y0 + 1)
+		const tx = u - x0
+		const ty = v - y0
+
+		const e00 = Math.max(0, elevations[y0 * width + x0]!)
+		const e10 = Math.max(0, elevations[y0 * width + x1]!)
+		const e01 = Math.max(0, elevations[y1 * width + x0]!)
+		const e11 = Math.max(0, elevations[y1 * width + x1]!)
+		const top = e00 + (e10 - e00) * tx
+		const bot = e01 + (e11 - e01) * tx
+
+		return top + (bot - top) * ty
+	}
+
+	return 0
+}
+
+/**
+ * Stitches decoded Terrarium tiles into a clipped, vertex-compacted ENU terrain mesh.
  */
 export function buildTerrainPrimitive(
 	tiles: readonly TerrariumTileInput[],
 	frame: ENUFrame,
 	radiusMeters: number,
 	materialIndex: number,
-	pixelStride = 4
+	pixelStride = 1
 ): GLBPrimitiveSpec | null {
-	const positions: number[] = []
-	const normals: number[] = []
-	const texcoords: number[] = []
-	const indices: number[] = []
+	const rawPositions: number[] = []
+	const rawNormals: number[] = []
+	const rawTexcoords: number[] = []
+	const rawIndices: number[] = []
+	const clipRadius = radiusMeters * TERRAIN_CLIP_PADDING
 
 	for (const tile of tiles) {
 		const { width, height, elevations } = tile.decoded
 		const step = Math.max(1, pixelStride)
 		const cols = Math.floor((width - 1) / step) + 1
 		const rows = Math.floor((height - 1) / step) + 1
-		const baseVertex = positions.length / 3
+		const baseVertex = rawPositions.length / 3
 		const gridENU: Array<readonly [number, number, number]> = []
 
 		for (let r = 0; r < rows; r++) {
@@ -206,8 +260,8 @@ export function buildTerrainPrimitive(
 				const enu = tileUnitToENU(tile.z, tile.x, tile.y, px, py, elev, frame, width - 1)
 				gridENU.push(enu)
 				const g = enuToGLTF(enu[0], enu[1], enu[2])
-				positions.push(g[0], g[1], g[2])
-				texcoords.push(px / (width - 1), py / (height - 1))
+				rawPositions.push(g[0], g[1], g[2])
+				rawTexcoords.push(px / (width - 1), py / (height - 1))
 			}
 		}
 
@@ -226,7 +280,7 @@ export function buildTerrainPrimitive(
 				const ny = -dzy / Math.max(Math.abs(dy), 1e-3)
 				const inv = 1 / Math.hypot(nx, ny, 1)
 				const nG = enuToGLTF(nx * inv, ny * inv, inv)
-				normals.push(nG[0], nG[1], nG[2])
+				rawNormals.push(nG[0], nG[1], nG[2])
 			}
 		}
 
@@ -236,23 +290,60 @@ export function buildTerrainPrimitive(
 				const i10 = i00 + 1
 				const i01 = i00 + cols
 				const i11 = i01 + 1
-				const p = gridENU[i00]!
+				const p00 = gridENU[i00]!
+				const p10 = gridENU[i10]!
+				const p01 = gridENU[i01]!
+				const p11 = gridENU[i11]!
+				const cx = (p00[0] + p10[0] + p01[0] + p11[0]) * 0.25
+				const cy = (p00[1] + p10[1] + p01[1] + p11[1]) * 0.25
 
-				if (Math.hypot(p[0], p[1]) > radiusMeters * 1.35) continue
+				if (
+					Math.hypot(cx, cy) > clipRadius &&
+					Math.hypot(p00[0], p00[1]) > clipRadius &&
+					Math.hypot(p10[0], p10[1]) > clipRadius &&
+					Math.hypot(p01[0], p01[1]) > clipRadius &&
+					Math.hypot(p11[0], p11[1]) > clipRadius
+				) {
+					continue
+				}
 
-				indices.push(baseVertex + i00, baseVertex + i01, baseVertex + i10)
-				indices.push(baseVertex + i10, baseVertex + i01, baseVertex + i11)
+				rawIndices.push(baseVertex + i00, baseVertex + i01, baseVertex + i10)
+				rawIndices.push(baseVertex + i10, baseVertex + i01, baseVertex + i11)
 			}
 		}
 	}
 
-	if (!indices.length) return null
+	if (!rawIndices.length) return null
+
+	// Compact vertex, normal, and UV buffers to only vertices referenced by surviving quads.
+	const rawVertexCount = rawPositions.length / 3
+	const remap = new Int32Array(rawVertexCount).fill(-1)
+	const positions: number[] = []
+	const normals: number[] = []
+	const texcoords: number[] = []
+	const indices = new Uint32Array(rawIndices.length)
+	let nextVertex = 0
+
+	for (let i = 0; i < rawIndices.length; i++) {
+		const oldIndex = rawIndices[i]!
+		let mapped = remap[oldIndex]!
+
+		if (mapped < 0) {
+			mapped = nextVertex++
+			remap[oldIndex] = mapped
+			positions.push(rawPositions[oldIndex * 3]!, rawPositions[oldIndex * 3 + 1]!, rawPositions[oldIndex * 3 + 2]!)
+			normals.push(rawNormals[oldIndex * 3]!, rawNormals[oldIndex * 3 + 1]!, rawNormals[oldIndex * 3 + 2]!)
+			texcoords.push(rawTexcoords[oldIndex * 2]!, rawTexcoords[oldIndex * 2 + 1]!)
+		}
+
+		indices[i] = mapped
+	}
 
 	return {
 		materialIndex,
 		positions: new Float32Array(positions),
 		normals: new Float32Array(normals),
 		texcoords: new Float32Array(texcoords),
-		indices: new Uint32Array(indices),
+		indices,
 	}
 }
