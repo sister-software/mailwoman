@@ -31,13 +31,11 @@ import type {
 } from "mailwoman/geocode/correction/learned-routing/scoped-index"
 import { beforeAll, describe, expect, test } from "vitest"
 
-import {
-	createR2SpanIndexCache,
-	R2SpanIndexReader,
-	SPAN_INDEX_MANIFEST_KEY,
-	SPAN_INDEX_MAX_LOADED_COUNTRIES,
-	SPAN_INDEX_PREFIX,
-} from "#span-index"
+import { createR2SpanIndexCache, R2SpanIndexReader } from "#span-index"
+
+const SPAN_INDEX_PREFIX = "mailwoman/span-embed/v1/by-country-v2"
+const SPAN_INDEX_MANIFEST_KEY = `${SPAN_INDEX_PREFIX}/manifest.json`
+const SPAN_INDEX_MAX_LOADED_COUNTRIES = 4
 
 const DIM = 8
 const ENCODER_VERSION = "span-embed-v1"

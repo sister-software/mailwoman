@@ -11,6 +11,7 @@
  * No `GAZETTEER` RPC promise crosses requests in `workerd`.
  */
 
+import type { R2Bucket } from "@cloudflare/workers-types"
 import type { CorrectionRankerQuery, CorrectionRankerResponse } from "@mailwoman/gazetteer-worker/correction-ranker"
 import {
 	validateLearnedRankerArtifact,
@@ -68,10 +69,10 @@ export const CorrectionRankerService: ServiceToken<LearnedCandidateRankerArtifac
 /**
  * Defines the Worker's isolate-scoped pipeline service on a new registry.
  */
-export function createEngineScope(): ServiceRegistry {
+export function createEngineScope(publicBucket?: R2Bucket): ServiceRegistry {
 	const scope = new ServiceRegistry()
 
-	scope.define(ReleasePipelineService, { build: () => loadDefaultReleasePipeline() })
+	scope.define(ReleasePipelineService, { build: () => loadDefaultReleasePipeline(publicBucket) })
 
 	return scope
 }
@@ -81,8 +82,8 @@ let isolateScope: ServiceRegistry | null = null
 /**
  * The isolate's registry, created on the first request.
  */
-export function engineScope(): ServiceRegistry {
-	return (isolateScope ??= createEngineScope())
+export function engineScope(publicBucket?: R2Bucket): ServiceRegistry {
+	return (isolateScope ??= createEngineScope(publicBucket))
 }
 
 /**

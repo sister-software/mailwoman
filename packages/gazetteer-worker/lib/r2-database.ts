@@ -22,6 +22,7 @@ import sqliteModule from "@journeyapps/wa-sqlite/dist/wa-sqlite-jspi.wasm"
 import { FacadeVFS } from "@journeyapps/wa-sqlite/src/FacadeVFS.js"
 import * as VFS from "@journeyapps/wa-sqlite/src/VFS.js"
 import type { WorkBudgetTracker } from "@mailwoman/core/resolver/work-budget"
+import type { ObjectByteSource } from "@mailwoman/core/storage/object-byte-source"
 import type { RangeDatabase } from "@mailwoman/resolver-wof-wasm/httpvfs/database"
 import type { SQLValue } from "@mailwoman/resolver-wof-wasm/httpvfs/worker-protocol"
 
@@ -163,7 +164,7 @@ interface CachedStatement {
 interface PooledSQLiteConnection {
 	sqlite3: ReturnType<typeof SQLite.Factory>
 	db: number
-	vfs: R2VFS
+	vfs: ObjectRangeVFS
 	statements: Map<string, CachedStatement>
 }
 
@@ -257,7 +258,7 @@ export class R2DatabaseCache {
 
 async function readChunk(
 	state: R2DatabaseCacheState,
-	bucket: R2Bucket,
+	source: ObjectByteSource,
 	index: number,
 	inFlight: Map<number, Promise<Uint8Array>> | null,
 	budget: WorkBudgetTracker | null
@@ -283,19 +284,19 @@ async function readChunk(
 		const size = state.size
 
 		if (size === null) {
-			throw new Error(`R2 object ${state.key} size has not been initialized`)
+			throw new Error(`Object ${state.key} size has not been initialized`)
 		}
 
 		const offset = index * state.chunkSize
 		const length = Math.min(state.chunkSize, size - offset)
-		const body = await bucket.get(state.key, { range: { offset, length } })
+		const range = await source.readRange(offset, length)
 
-		if (!body) throw new Error(`R2 object ${state.key} disappeared while open`)
+		if (!range) throw new Error(`Object ${state.key} disappeared while open`)
 
-		const chunk = new Uint8Array(await body.arrayBuffer())
+		const chunk = new Uint8Array(range.data)
 
 		if (chunk.byteLength !== length) {
-			throw new Error(`R2 range ${offset}+${length} of ${state.key} returned ${chunk.byteLength} bytes`)
+			throw new Error(`Object range ${offset}+${length} of ${state.key} returned ${chunk.byteLength} bytes`)
 		}
 
 		state.stats.bytes += chunk.byteLength
@@ -328,12 +329,12 @@ async function readChunk(
 }
 
 /**
- * A read-only VFS over one R2 object whose `R2Bucket` binding is supplied per checkout
- * so an idle handle never retains a previous request's I/O context.
+ * A read-only VFS over any {@link ObjectByteSource} (R2, HTTP Range, S3, GCS) whose byte source
+ * is bound per checkout so an idle handle never retains a previous request's I/O context.
  */
-class R2VFS extends FacadeVFS {
+class ObjectRangeVFS extends FacadeVFS {
 	readonly #state: R2DatabaseCacheState
-	#bucket: R2Bucket | null = null
+	#source: ObjectByteSource | null = null
 	#inFlight: Map<number, Promise<Uint8Array>> | null = null
 	#budget: WorkBudgetTracker | null = null
 	#hadIOError = false
@@ -348,22 +349,22 @@ class R2VFS extends FacadeVFS {
 		return this.#budgetExceeded
 	}
 
-	bindBucket(
-		bucket: R2Bucket,
+	bindSource(
+		source: ObjectByteSource,
 		inFlight: Map<number, Promise<Uint8Array>>,
 		budget: WorkBudgetTracker | null = null
 	): void {
-		this.#bucket = bucket
+		this.#source = source
 		this.#inFlight = inFlight
 		this.#budget = budget
 		this.#hadIOError = false
 		this.#budgetExceeded = false
 	}
 
-	releaseBucket(): boolean {
+	releaseSource(): boolean {
 		const hadIOError = this.#hadIOError
 
-		this.#bucket = null
+		this.#source = null
 		this.#inFlight = null
 		this.#budget = null
 		this.#hadIOError = false
@@ -382,13 +383,13 @@ class R2VFS extends FacadeVFS {
 
 	override async jRead(_pFile: number, pData: Uint8Array, iOffset: number): Promise<number> {
 		const state = this.#state
-		const bucket = this.#bucket
+		const source = this.#source
 		const size = state.size ?? 0
 
-		if (!bucket) {
+		if (!source) {
 			this.#hadIOError = true
 
-			throw new Error(`R2VFS read attempted without an active request bucket for ${state.key}`)
+			throw new Error(`ObjectRangeVFS read attempted without an active request source for ${state.key}`)
 		}
 
 		const available = Math.max(0, Math.min(pData.byteLength, size - iOffset))
@@ -399,7 +400,7 @@ class R2VFS extends FacadeVFS {
 				const position = iOffset + written
 				const index = Math.floor(position / state.chunkSize)
 				const within = position - index * state.chunkSize
-				const chunk = await readChunk(state, bucket, index, this.#inFlight, this.#budget)
+				const chunk = await readChunk(state, source, index, this.#inFlight, this.#budget)
 				const take = Math.min(available - written, chunk.byteLength - within)
 
 				pData.set(chunk.subarray(within, within + take), written)
@@ -443,7 +444,7 @@ class R2VFS extends FacadeVFS {
 
 async function openPooledConnection(
 	state: R2DatabaseCacheState,
-	bucket: R2Bucket,
+	source: ObjectByteSource,
 	inFlight: Map<number, Promise<Uint8Array>>,
 	budget: WorkBudgetTracker | null
 ): Promise<PooledSQLiteConnection> {
@@ -459,9 +460,9 @@ async function openPooledConnection(
 	})
 
 	const sqlite3 = SQLite.Factory(module)
-	const vfs = new R2VFS(module, state)
+	const vfs = new ObjectRangeVFS(module, state)
 
-	vfs.bindBucket(bucket, inFlight, budget)
+	vfs.bindSource(source, inFlight, budget)
 	sqlite3.vfs_register(vfs, false)
 
 	const db = await sqlite3.open_v2(FILE_NAME, SQLite.SQLITE_OPEN_READONLY, "r2")
@@ -475,7 +476,7 @@ async function openPooledConnection(
 }
 
 async function closePooledConnection(conn: PooledSQLiteConnection): Promise<void> {
-	conn.vfs.releaseBucket()
+	conn.vfs.releaseSource()
 
 	for (const entry of conn.statements.values()) {
 		try {
@@ -607,28 +608,42 @@ async function runOnConnection<Row>(
 	}
 }
 
+function createR2ObjectByteSource(bucket: R2Bucket, key: string): ObjectByteSource {
+	return {
+		key,
+		async head() {
+			const head = await bucket.head(key)
+
+			if (!head) return null
+
+			return { size: head.size, etag: head.etag }
+		},
+		async readRange(offset, length) {
+			const body = await bucket.get(key, { range: { offset, length } })
+
+			if (!body) return null
+
+			return { data: await body.arrayBuffer(), etag: body.etag }
+		},
+	}
+}
+
 /**
- * Opens a request-scoped SQLite handle over the object stored at `key` in `bucket`.
+ * Opens a request-scoped SQLite handle over any {@link ObjectByteSource} (R2, HTTP Range, S3, GCS).
  *
- * When `options.cache` is supplied, byte chunks, object size, counters, and idle SQLite handles
- * are shared across requests while every R2 `head`/`get` executes strictly on `bucket`.
- * Within one request handle, up to `maxConcurrency` (default `1`) `query()` calls execute in
- * parallel across checked-out connections sharing per-request in-flight chunk coalescing.
- *
- * Concurrent requests check out separate connections and never await one another's I/O.
+ * @public
  */
-export async function openR2Database(
-	bucket: R2Bucket,
-	key: string,
+export async function openObjectRangeDatabase(
+	source: ObjectByteSource,
 	options: R2DatabaseOptions = {}
 ): Promise<R2Database> {
-	const cache = options.cache ?? new R2DatabaseCache(key, options)
+	const cache = options.cache ?? new R2DatabaseCache(source.key, options)
 	const { state } = cache
 
 	if (state.size === null) {
-		const head = await bucket.head(key)
+		const head = await source.head()
 
-		if (!head) throw new R2ObjectAbsentError(key)
+		if (!head) throw new R2ObjectAbsentError(source.key)
 
 		state.size = head.size
 	}
@@ -670,7 +685,7 @@ export async function openR2Database(
 			let conn: PooledSQLiteConnection
 
 			try {
-				conn = pooled ?? (await openPooledConnection(state, bucket, inFlightChunks, budget))
+				conn = pooled ?? (await openPooledConnection(state, source, inFlightChunks, budget))
 			} catch (error) {
 				if (error instanceof R2RangeBudgetExceededError || budget?.truncated) {
 					return []
@@ -680,7 +695,7 @@ export async function openR2Database(
 			}
 
 			if (pooled) {
-				conn.vfs.bindBucket(bucket, inFlightChunks, budget)
+				conn.vfs.bindSource(source, inFlightChunks, budget)
 			}
 
 			try {
@@ -692,7 +707,7 @@ export async function openR2Database(
 
 				throw error
 			} finally {
-				const hadIOError = conn.vfs.releaseBucket()
+				const hadIOError = conn.vfs.releaseSource()
 
 				state.lastCachedStatements = conn.statements.size
 
@@ -718,4 +733,11 @@ export async function openR2Database(
 			return cache.stats()
 		},
 	}
+}
+
+/**
+ * Opens a request-scoped SQLite handle over the object stored at `key` in `bucket`.
+ */
+export function openR2Database(bucket: R2Bucket, key: string, options: R2DatabaseOptions = {}): Promise<R2Database> {
+	return openObjectRangeDatabase(createR2ObjectByteSource(bucket, key), options)
 }

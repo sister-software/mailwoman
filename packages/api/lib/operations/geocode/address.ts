@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { APIErrorSchema, DataAttributionSchema, stampedResponseSchema } from "@mailwoman/api-kit"
+import { stampedResponseSchema } from "@mailwoman/api-kit/engine-stamp"
+import { APIErrorSchema } from "@mailwoman/api-kit/error"
 import { type APIOperation, type APIOperationSchema, Ref } from "@mailwoman/api-kit/operation"
+import { DataAttributionSchema } from "@mailwoman/api-kit/osm"
 import { POSTAL_STANDARDS } from "@mailwoman/codex/address/standardize"
 import { AddressTreeSchema } from "@mailwoman/core/decoder"
 import {
@@ -136,10 +138,38 @@ export const GeocodeRequestSchema = z
 		 * applied when `include_standardized` is true.
 		 */
 		postal_standard: z.enum(POSTAL_STANDARDS).optional(),
+		/**
+		 * Attach a router-neutral `access_hint` derived from placement positions and street metadata.
+		 */
+		include_access_hint: z.boolean().default(false),
+		/**
+		 * Optional router dialect (`valhalla`, `graphhopper`, or `osrm`) for `access_hint.router_payload`.
+		 */
+		access_hint_router: z.enum(["valhalla", "graphhopper", "osrm"]).optional(),
 	})
 	.meta({ id: "GeocodeRequest" })
 
 export type GeocodeRequest = z.infer<typeof GeocodeRequestSchema>
+
+/**
+ * Router-neutral access-point handoff projection derived when `include_access_hint` is true.
+ */
+export const RoutableAccessHintSchema = z
+	.object({
+		routablePoint: z.object({ lat: z.number(), lon: z.number() }),
+		displayPoint: z.object({ lat: z.number(), lon: z.number() }),
+		approachStreet: z.string().nullable(),
+		sideOfStreet: z.enum(["left", "right", "either"]),
+		accessKind: z.enum(["curb", "entrance", "dock", "terminal", "rooftop_fallback"]),
+		provenance: z.string(),
+		router_payload: z.record(z.string(), z.unknown()).optional(),
+	})
+	.meta({
+		id: "RoutableAccessHint",
+		description: "Router-neutral access-point projection derived from placement positions and street metadata.",
+	})
+
+export type RoutableAccessHintResponse = z.infer<typeof RoutableAccessHintSchema>
 
 /**
  * The response body of {@link GeocodeAddressOperation}: one geocoded address,
@@ -165,6 +195,10 @@ export const GeocodeResponseSchema = GeocodeResultSchema.extend({
 	 * an attribution-required source, such as OpenStreetMap.
 	 */
 	attribution: Ref(DataAttributionSchema).optional(),
+	/**
+	 * Optional router-neutral access-point hint attached only when `include_access_hint` is true.
+	 */
+	access_hint: Ref(RoutableAccessHintSchema).nullable().optional(),
 }).meta({
 	id: "GeocodeResponse",
 	description: "One geocoded address, with its decoded tree when the request asked for it.",
@@ -175,7 +209,7 @@ export type GeocodeResponse = z.infer<typeof GeocodeResponseSchema>
 /**
  * The geocode an engine returns: the response before the route matches its support promise.
  */
-export type EngineGeocodeResponse = Omit<GeocodeResponse, "support" | "attribution">
+export type EngineGeocodeResponse = Omit<GeocodeResponse, "support" | "attribution" | "access_hint">
 
 /**
  * {@link GeocodeResponseSchema} with the engine stamp a route attaches.

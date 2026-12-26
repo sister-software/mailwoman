@@ -10,7 +10,7 @@
  */
 
 import { formatPlaceID } from "@mailwoman/core/resolver"
-import { isRFC3339DateTime } from "@mailwoman/core/utils"
+import { isRFC3339DateTime } from "@mailwoman/core/utils/time"
 import type { BrowsedPlace, WOFPlaceBrowser } from "@mailwoman/resolver-wof-sqlite/lookup/browse"
 
 import { parseBBox } from "#ogc/bbox"

@@ -10,11 +10,15 @@
  *   captures the segment and its handler parses it.
  */
 
-import { mailwomanCORS } from "@mailwoman/api-worker/cors"
-import { renderWorkerError } from "@mailwoman/api-worker/errors"
+import { checkEdgeAdmission } from "@mailwoman/api-kit/admission"
+import { mailwomanCORS } from "@mailwoman/api-kit/cors"
+import { renderWorkerError } from "@mailwoman/api-kit/worker-errors"
+import { registerTileRoutes } from "@mailwoman/api/tiles/routes"
+import type { TileCatalogEntry } from "@mailwoman/api/tiles/source"
 import { Hono, type Context, type Handler } from "hono"
 
-import { edgeResponseCache, fromCache, type ResponseCache, type TileWorkerHono } from "#caching"
+import { cacheResponse, edgeResponseCache, fromCache, type ResponseCache, type TileWorkerHono } from "#caching"
+import { createR2TileArchiveProvider, DEFAULT_R2_TILE_CATALOG } from "#protomaps/R2Source"
 import {
 	CITY_TILESET_FILE,
 	CITY_TILESET_NAME,
@@ -161,6 +165,53 @@ export const TILE_WORKER_ROUTES: ReadonlyArray<readonly [path: string, handler: 
 	[`/styles/:style{${STYLE_FILE}}`, serveBasemapStyle],
 ]
 
+function catalogForEnv(rawCatalog: string | undefined): readonly TileCatalogEntry[] {
+	if (!rawCatalog?.trim()) return DEFAULT_R2_TILE_CATALOG
+
+	const ids = rawCatalog
+		.split(",")
+		.map((part) => part.trim())
+		.filter((part) => part.length > 0)
+
+	if (!ids.length) return DEFAULT_R2_TILE_CATALOG
+
+	return ids.map((id) => ({ id, title: id, archiveName: id }))
+}
+
+const CACHEABLE_OGC_TILE_STATUSES: ReadonlySet<number> = new Set([200, 204])
+
+async function serveOGCTilesRequest(c: Context<TileWorkerHono>): Promise<Response> {
+	const ogcApp = new Hono()
+
+	const provider = createR2TileArchiveProvider(
+		c.env.MAILWOMAN_TILES_BUCKET,
+		c.env.PMTILES_PATH,
+		catalogForEnv(c.env.MAILWOMAN_TILES_CATALOG)
+	)
+
+	registerTileRoutes(ogcApp, {
+		provider,
+		...(c.env.MAILWOMAN_TILES_ORIGIN ? { baseURL: c.env.MAILWOMAN_TILES_ORIGIN } : {}),
+	})
+
+	const response = await ogcApp.fetch(c.req.raw)
+
+	if (CACHEABLE_OGC_TILE_STATUSES.has(response.status)) {
+		cacheResponse(c, response)
+	}
+
+	return response
+}
+
+const OGC_TILE_ROUTES = [
+	"/tileMatrixSets",
+	"/tileMatrixSets/:tileMatrixSetId",
+	"/tiles",
+	"/collections/:collectionId/tiles",
+	"/collections/:collectionId/tiles/:tileMatrixSetId",
+	"/collections/:collectionId/tiles/:tileMatrixSetId/:tileMatrix/:tileRow/:tileCol",
+] as const
+
 /**
  * Create the tile Worker's Hono app.
  *
@@ -181,9 +232,34 @@ export function createTileWorkerApp(options: TileWorkerAppOptions = {}): Hono<Ti
 	)
 
 	app.use(async (c, next) => {
+		const env = c.env
+
+		const hasAdmissionConfig =
+			env?.MAILWOMAN_ALLOWED_ORIGINS != null ||
+			env?.MAILWOMAN_API_KEY != null ||
+			env?.MAILWOMAN_ALLOW_NON_BROWSER === "false" ||
+			env?.LIMITER != null
+
+		if (hasAdmissionConfig) {
+			const rejected = await checkEdgeAdmission(c.req.raw, {
+				...(env.MAILWOMAN_ALLOWED_ORIGINS != null
+					? { allowedOrigins: env.MAILWOMAN_ALLOWED_ORIGINS }
+					: { allowedOrigins: "*" }),
+				allowNonBrowser: env.MAILWOMAN_ALLOW_NON_BROWSER !== "false",
+				...(env.MAILWOMAN_API_KEY ? { apiKey: env.MAILWOMAN_API_KEY } : {}),
+				...(env.LIMITER ? { limiter: env.LIMITER } : {}),
+			})
+
+			if (rejected) return rejected
+		}
+
 		c.set("cache", cache)
 		await next()
 	})
+
+	for (const path of OGC_TILE_ROUTES) {
+		app.on(["GET", "HEAD"], path, fromCache, serveOGCTilesRequest)
+	}
 
 	for (const [path, handler] of TILE_WORKER_ROUTES) {
 		if (UNCACHED_ROUTES.has(path)) {

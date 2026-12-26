@@ -7,7 +7,7 @@
  */
 
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi"
-import { APIErrorSchema, errorResponse } from "@mailwoman/api-kit"
+import { APIErrorSchema, errorResponse } from "@mailwoman/api-kit/error"
 import { type LayerTerms, ProvenanceLinkKind, resolveLayerTerms } from "@mailwoman/core/layers/provenance"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { gazetteerSourceLocation } from "@mailwoman/resolver-wof-sqlite/build/sources"

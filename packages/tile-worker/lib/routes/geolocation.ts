@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { cfRequestToGeoFeature } from "@mailwoman/api-worker/cloudflare/geo"
+import { cfRequestToGeoFeature, type CloudflareRequestGeo } from "@mailwoman/api-kit/cloudflare-geo"
 import { ResourceError } from "@mailwoman/core/errors"
 import { prettyJSON } from "@mailwoman/core/values/json"
 import type { Context } from "hono"
@@ -21,7 +21,7 @@ export function serveGeolocation(c: Context<TileWorkerHono>): Response {
 
 	if (!cf) throw ResourceError.from(424, "Cannot geolocate without Cloudflare data.")
 
-	return new Response(prettyJSON(cfRequestToGeoFeature(cf as RequestInitCfProperties)), {
+	return new Response(prettyJSON(cfRequestToGeoFeature(cf as CloudflareRequestGeo)), {
 		headers: {
 			"Content-Type": "application/json",
 			"Cache-Control": `public, max-age=${ONE_HOUR_SECONDS}`,

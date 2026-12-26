@@ -222,6 +222,36 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 		return name || null
 	}
 
+	/**
+	 * Returns recorded ancestor rows for `sprID` from `candidate_ancestor`, deepest-first.
+	 */
+	async ancestorsForPlace(
+		sprID: number
+	): Promise<Array<{ id: number; name: string; placetype: string; isPrimary: boolean }>> {
+		if (!Number.isSafeInteger(sprID) || sprID <= 0) return []
+
+		if (!(await this.#candidateAncestorPresent())) return []
+
+		const { idToPlacetype } = await this.#codeMaps()
+
+		const rows = await this.#database.query<{
+			parent_spr_id: number
+			parent_placetype_id: number
+			parent_name: string
+			is_primary: number
+		}>(
+			"SELECT parent_spr_id, parent_placetype_id, parent_name, is_primary FROM candidate_ancestor WHERE spr_id = ? ORDER BY depth ASC",
+			[sprID]
+		)
+
+		return rows.map((row) => ({
+			id: Number(row.parent_spr_id),
+			name: String(row.parent_name),
+			placetype: idToPlacetype.get(Number(row.parent_placetype_id)) ?? "",
+			isPrimary: Number(row.is_primary) !== 0,
+		}))
+	}
+
 	async #del1MatchedNameKeys(
 		nameKey: NameKey,
 		hasCountryEvidence: boolean,

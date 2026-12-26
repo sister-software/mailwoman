@@ -739,4 +739,47 @@ describe("ranking/learned-ranker", () => {
 			expect(result.decisionReason).toBe(LearnedRankerDecisionReason.FixDisabled)
 		}
 	})
+
+	it("folds Han Traditional/Simplified variants separately from Japanese and computes Korean Jamo edit similarity", () => {
+		const weightedEditIdx = LEARNED_RANKER_FEATURE_NAMES.indexOf("weightedEditSim")
+		const exactMatchIdx = LEARNED_RANKER_FEATURE_NAMES.indexOf("exactNameMatch")
+
+		const cnMatrix = extractRankerFeatureMatrix({ text: "廣州市", countryScope: "CN" }, [
+			{ id: "wof:gz", name: "广州市", countryCode: "CN", baseScore: 5 },
+		])
+
+		expect(cnMatrix.candidateFeatures[0]).toHaveLength(LEARNED_RANKER_FEATURE_NAMES.length)
+		expect(cnMatrix.candidateFeatures[0]![exactMatchIdx]).toBe(1)
+		expect(cnMatrix.candidateFeatures[0]![weightedEditIdx]).toBeCloseTo(1, 6)
+
+		const twMatrix = extractRankerFeatureMatrix({ text: "新竹縣", countryScope: "TW" }, [
+			{ id: "wof:hc", name: "新竹县", countryCode: "TW", baseScore: 5 },
+		])
+
+		expect(twMatrix.candidateFeatures[0]![exactMatchIdx]).toBe(1)
+		expect(twMatrix.candidateFeatures[0]![weightedEditIdx]).toBeCloseTo(1, 6)
+
+		// Japanese shinjitai remains isolated from Chinese Han folding.
+		const jpMatrix = extractRankerFeatureMatrix({ text: "東京都澁谷區", countryScope: "JP" }, [
+			{ id: "wof:shibuya", name: "東京都渋谷区", countryCode: "JP", baseScore: 5 },
+		])
+
+		expect(jpMatrix.candidateFeatures[0]![exactMatchIdx]).toBe(1)
+		expect(jpMatrix.candidateFeatures[0]![weightedEditIdx]).toBeCloseTo(1, 6)
+
+		// Korean Hangul similarity operates on NFD Jamo (`1 - 1/3`, `1 - 1/6`, `1 - 5/6`).
+		const krSingle = extractRankerFeatureMatrix({ text: "곰", countryScope: "KR" }, [
+			{ id: "wof:kr1", name: "공", countryCode: "KR", baseScore: 4 },
+		])
+
+		expect(krSingle.candidateFeatures[0]![weightedEditIdx]).toBeCloseTo(2 / 3, 6)
+
+		const krPair = extractRankerFeatureMatrix({ text: "강남", countryScope: "KR" }, [
+			{ id: "wof:kr2", name: "강담", countryCode: "KR", baseScore: 4 },
+			{ id: "wof:kr3", name: "부산", countryCode: "KR", baseScore: 4 },
+		])
+
+		expect(krPair.candidateFeatures[0]![weightedEditIdx]).toBeCloseTo(5 / 6, 6)
+		expect(krPair.candidateFeatures[1]![weightedEditIdx]).toBeCloseTo(1 / 6, 6)
+	})
 })

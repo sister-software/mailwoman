@@ -49,6 +49,11 @@ export const spec = {
 			hint: "path",
 			description: "POI SQLite database for venue matching and the OGC venues collection",
 		},
+		"tiles-dir": {
+			type: "string",
+			hint: "path",
+			description: "Directory of local .pmtiles archives served over OGC API - Tiles",
+		},
 		"serve-items": {
 			type: "boolean",
 			default: false,
@@ -450,7 +455,7 @@ const ClusterManager: CommandComponent<typeof spec> = ({ options: { cpus, host, 
 }
 
 const ChildThread: CommandComponent<typeof spec> = ({
-	options: { port, host, baseUrl, poiDB, serveItems, cors, enable, profile },
+	options: { port, host, baseUrl, poiDB, tilesDir, serveItems, cors, enable, profile },
 }) => {
 	useEffect(() => {
 		let handle: AsyncDisposable | null = null
@@ -498,6 +503,7 @@ const ChildThread: CommandComponent<typeof spec> = ({
 				serveEngine = await createCapabilityEngine({
 					serveItems,
 					...(poiDB ? { poiDB } : {}),
+					...(tilesDir ? { tilesDir } : {}),
 					...(capabilities ? { capabilities } : {}),
 					...(parsedProfile ? { profile: parsedProfile } : {}),
 				})
@@ -555,6 +561,14 @@ const ChildThread: CommandComponent<typeof spec> = ({
 				dataPolicy: $public.MAILWOMAN_DATA_POLICY ?? null,
 				...(serveEngine.capabilities ? { capabilities: serveEngine.capabilities } : {}),
 				...(redactLogs ? { osmProtection: { enumeration: { redact: true } } } : {}),
+				...(serveEngine.tiles
+					? {
+							tiles: {
+								provider: serveEngine.tiles,
+								...(baseUrl ? { baseURL: baseUrl } : {}),
+							},
+						}
+					: {}),
 				...(serveEngine.ogc
 					? {
 							ogc: {
@@ -573,6 +587,7 @@ const ChildThread: CommandComponent<typeof spec> = ({
 				...(capOn("parse") && serveEngine.engine.parse ? ["/parse"] : []),
 				...(capOn("format") ? ["/format"] : []),
 				...(capOn("reverse") && serveEngine.engine.reverse ? ["/reverse"] : []),
+				...(capOn("tiles") && serveEngine.tiles ? ["/tiles", "/tileMatrixSets"] : []),
 				...(capOn("ogc") && serveEngine.ogc ? ["/search", "/collections", "/dggs"] : []),
 				"/health",
 				"/ready",
@@ -640,7 +655,7 @@ const ChildThread: CommandComponent<typeof spec> = ({
 			disposed = true
 			void handle?.[Symbol.asyncDispose]()
 		}
-	}, [baseUrl, cors, enable, host, poiDB, port, profile, serveItems])
+	}, [baseUrl, cors, enable, host, poiDB, port, profile, serveItems, tilesDir])
 
 	return null
 }

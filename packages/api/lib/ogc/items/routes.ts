@@ -7,10 +7,10 @@
  * Edge workers such as `gazetteer-worker` import this module without pulling OpenAPI, DGGS, or Tiles.
  */
 
-import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi"
-import { APIErrorSchema, errorResponse } from "@mailwoman/api-kit"
+import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi"
+import { APIErrorSchema, errorResponse } from "@mailwoman/api-kit/error"
 import { formatPlaceID, parsePlaceID } from "@mailwoman/core/resolver"
-import { isoSeconds } from "@mailwoman/core/utils"
+import { isoSeconds } from "@mailwoman/core/utils/time"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { Context } from "hono"
 
@@ -172,6 +172,21 @@ export function registerItemRoutesNotFound(app: OpenAPIHono, collections: readon
 
 	app.get("/collections/:collectionId/items", notFound)
 	app.get("/collections/:collectionId/items/:featureId", notFound)
+}
+
+/**
+ * Creates a standalone OpenAPIHono app serving only `/collections/{collectionId}/items`
+ * and `/collections/{collectionId}/items/{featureId}` so edge Workers need no direct Hono dependency.
+ */
+export function createItemRoutesApp(
+	collections: readonly OGCServedCollection[],
+	baseOf: (url: string) => string
+): OpenAPIHono {
+	const app = new OpenAPIHono()
+
+	registerItemRoutes(app, collections, baseOf)
+
+	return app
 }
 
 /**

@@ -21,6 +21,7 @@ import {
 	runDropInCLI,
 } from "mailwoman/cli/kit/dropin"
 import type { ResolvedEngineStamp } from "mailwoman/cli/kit/engine-stamp"
+import { resolvePolygonDBPath } from "mailwoman/engine/reverse"
 import { titleCase } from "spliterator"
 
 import { openPhotonGeocoder } from "#cli/geocoder"
@@ -108,7 +109,14 @@ async function serve(engineStamp: ResolvedEngineStamp): Promise<void> {
 	const { gazetteer, autocomplete, geocode } = await openPhotonGeocoder(values["candidate-db"] ?? null)
 	const { adminDBPath } = gazetteer
 	const postcodeOfLocality = await createLocalityPostcodeLookup()
-	const reverseGeo = adminDBPath ? new WOFReverseGeocoder({ adminDBPath }) : null
+	const polygonDBPath = adminDBPath ? await resolvePolygonDBPath() : undefined
+
+	const reverseGeo = adminDBPath
+		? new WOFReverseGeocoder({
+				adminDBPath,
+				...(polygonDBPath ? { polygonDBPath } : {}),
+			})
+		: null
 
 	const engine: PhotonEngine = {
 		async search(params) {

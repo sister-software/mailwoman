@@ -37,12 +37,7 @@ import type {
 /**
  * Default R2 key prefix for the per-country v2 `RBQ1` + `RBM1` span index in `PUBLIC_BUCKET`.
  */
-export const SPAN_INDEX_PREFIX = "mailwoman/span-embed/v1/by-country-v2"
-
-/**
- * Default R2 key for the per-country v2 span-index manifest in `PUBLIC_BUCKET`.
- */
-export const SPAN_INDEX_MANIFEST_KEY = `${SPAN_INDEX_PREFIX}/manifest.json`
+const SPAN_INDEX_PREFIX = "mailwoman/span-embed/v1/by-country-v2"
 
 /**
  * Default R2 key for the packed `span-embed-v1.mwn1` encoder weights in `PUBLIC_BUCKET`.
@@ -52,7 +47,7 @@ const SPAN_EMBED_MODEL_KEY = "mailwoman/span-embed/v1/span-embed-v1.mwn1"
 /**
  * Strict isolate LRU ceiling on resident country `RBQ1` + `RBM1` entries (`4` countries, `<= 10.24 MiB`).
  */
-export const SPAN_INDEX_MAX_LOADED_COUNTRIES = 4
+const SPAN_INDEX_MAX_LOADED_COUNTRIES = 4
 
 /**
  * Maximum uncompressed byte size admitted for one per-country `.rbq1` blob (`2 MiB`).

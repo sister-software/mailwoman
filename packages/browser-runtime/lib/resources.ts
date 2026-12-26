@@ -20,16 +20,45 @@ import type { ReleaseEncoder } from "#manifest"
 import type { FSTMatcherLike } from "#types"
 
 /**
- * Public asset origin.
- * It supports byte-range reads of the databases.
+ * Default public asset origin supporting byte-range reads of the databases.
  */
-const ASSET_BASE_URL = "https://public.mailwoman.post/mailwoman/"
+const DEFAULT_activeAssetBaseURL = "https://public.mailwoman.post/mailwoman/"
+
+let activeAssetBaseURL = DEFAULT_activeAssetBaseURL
+
+/**
+ * Returns the active public asset base URL (always ending with `/`).
+ *
+ * @public
+ */
+export function assetBaseURL(): string {
+	return activeAssetBaseURL
+}
+
+/**
+ * Overrides the public asset base URL for self-hosted Cloudflare replicas and custom mirrors.
+ *
+ * A `null` or empty value restores the default public asset origin.
+ *
+ * @public
+ */
+export function setAssetBaseURL(baseURL?: string | null): void {
+	const trimmed = baseURL?.trim()
+
+	if (!trimmed) {
+		activeAssetBaseURL = DEFAULT_activeAssetBaseURL
+
+		return
+	}
+
+	activeAssetBaseURL = trimmed.endsWith("/") ? trimmed : `${trimmed}/`
+}
 
 /**
  * Returns the URL of one file in a locale's release.
  */
 export function assetURL(locale: string, version: string, filename: string): string {
-	return `${ASSET_BASE_URL}${locale}/${version}/${filename}`
+	return `${activeAssetBaseURL}${locale}/${version}/${filename}`
 }
 
 /**
@@ -108,7 +137,7 @@ export const DATA_CREDITS: readonly DataCredit[] = [
  * Returns the URL of a locale's releases manifest.
  */
 export function releasesManifestURL(locale: string): string {
-	return `${ASSET_BASE_URL}${locale}/releases.json`
+	return `${activeAssetBaseURL}${locale}/releases.json`
 }
 
 /**
@@ -190,21 +219,21 @@ export function osmAddressLayerObjectKey(relativePath: string, planetDate: strin
  * @public
  */
 export function osmReleaseManifestURL(planetDate: string = OSM_RELEASE): string {
-	return `${ASSET_BASE_URL}${osmPlanetReleaseManifestKey(planetDate)}`
+	return `${activeAssetBaseURL}${osmPlanetReleaseManifestKey(planetDate)}`
 }
 
 /**
  * Returns the URL of the top-level permissive address-layer catalog (`addresses/index.json`).
  */
 export function addressLayerIndexURL(): string {
-	return `${ASSET_BASE_URL}addresses/index.json`
+	return `${activeAssetBaseURL}addresses/index.json`
 }
 
 /**
  * Returns the URL of a country's address-layer manifest (`addresses/<cc>/<version>/manifest.json`).
  */
 export function addressLayerManifestURL(country: string, version: string): string {
-	return `${ASSET_BASE_URL}addresses/${country.trim().toLowerCase()}/${version}/manifest.json`
+	return `${activeAssetBaseURL}addresses/${country.trim().toLowerCase()}/${version}/manifest.json`
 }
 
 /**
@@ -212,21 +241,21 @@ export function addressLayerManifestURL(country: string, version: string): strin
  * (such as `addresses/us-wi/2026-12-03/lookup.db`).
  */
 export function addressLayerFileURL(relativePath: string): string {
-	return `${ASSET_BASE_URL}${relativePath.replace(/^\/+/u, "")}`
+	return `${activeAssetBaseURL}${relativePath.replace(/^\/+/u, "")}`
 }
 
 /**
  * Returns the URL of the top-level range-interpolation catalog (`interpolation/index.json`).
  */
 export function interpolationIndexURL(): string {
-	return `${ASSET_BASE_URL}interpolation/index.json`
+	return `${activeAssetBaseURL}interpolation/index.json`
 }
 
 /**
  * Returns the full public asset URL for a manifest-listed interpolation file path.
  */
 export function interpolationFileURL(relativePath: string): string {
-	return `${ASSET_BASE_URL}${relativePath.replace(/^\/+/u, "")}`
+	return `${activeAssetBaseURL}${relativePath.replace(/^\/+/u, "")}`
 }
 
 /**
@@ -250,7 +279,7 @@ export const WOF_POLYGONS_VERSION = "2026-11-25a"
  * The runtime reads it with byte ranges.
  */
 export function wofPolygonsURL(): string {
-	return `${ASSET_BASE_URL}polygons/${WOF_POLYGONS_VERSION}/wof-polygons.db`
+	return `${activeAssetBaseURL}polygons/${WOF_POLYGONS_VERSION}/wof-polygons.db`
 }
 
 /**
@@ -258,7 +287,7 @@ export function wofPolygonsURL(): string {
  * The runtime reads it with byte ranges.
  */
 export function adminGazetteerURL(): string {
-	return `${ASSET_BASE_URL}gazetteer/${ADMIN_GAZETTEER_VERSION}/candidate.db`
+	return `${activeAssetBaseURL}gazetteer/${ADMIN_GAZETTEER_VERSION}/candidate.db`
 }
 
 /**
@@ -273,7 +302,7 @@ export const POI_LAYER_VERSION = "2026-07-20a"
  * Returns the URL of the POI layer database.
  */
 export function poiLayerURL(): string {
-	return `${ASSET_BASE_URL}poi/${POI_LAYER_VERSION}/poi.db`
+	return `${activeAssetBaseURL}poi/${POI_LAYER_VERSION}/poi.db`
 }
 
 /**
@@ -292,7 +321,7 @@ export const AUTOCOMPLETE_INDEX_EXTENSION = ".anct"
  * Returns the URL of the autocomplete index file for one leading-character partition.
  */
 export function autocompleteIndexURL(partition: string): string {
-	return `${ASSET_BASE_URL}autocomplete/${AUTOCOMPLETE_INDEX_VERSION}/${partition}${AUTOCOMPLETE_INDEX_EXTENSION}`
+	return `${activeAssetBaseURL}autocomplete/${AUTOCOMPLETE_INDEX_VERSION}/${partition}${AUTOCOMPLETE_INDEX_EXTENSION}`
 }
 
 /**
@@ -300,7 +329,7 @@ export function autocompleteIndexURL(partition: string): string {
  * The manifest lists the partitions the generation holds.
  */
 export function autocompleteIndexManifestURL(): string {
-	return `${ASSET_BASE_URL}autocomplete/${AUTOCOMPLETE_INDEX_VERSION}/index.json`
+	return `${activeAssetBaseURL}autocomplete/${AUTOCOMPLETE_INDEX_VERSION}/index.json`
 }
 
 /**
@@ -460,7 +489,7 @@ export const PAIR_INDEX_VERSION = "2026-10-17"
  * Returns the base URL of one pair-index version.
  */
 export function pairIndexBaseURL(version: string): string {
-	return `${ASSET_BASE_URL}pair-index/${version}`
+	return `${activeAssetBaseURL}pair-index/${version}`
 }
 
 /**

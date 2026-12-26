@@ -2,10 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { AnalyticsEngineDataPoint, AnalyticsEngineDataset } from "@cloudflare/workers-types"
+import {
+	API_KEY_HEADER,
+	REQUEST_TOKEN_HEADER,
+	type RequestLimiter,
+	signRequestToken,
+} from "@mailwoman/api-kit/admission"
 import { stringifyJSON, tryParsingJSON } from "@mailwoman/core/values/json"
 import { describe, expect, it } from "vitest"
 
-import { REQUEST_TOKEN_HEADER, type RequestLimiter, signRequestToken } from "#admission"
 import { type APIBackend, createAPIWorkerApp } from "#app"
 import { REQUEST_LOCATION_WEIGHT } from "#request-bias"
 
@@ -363,5 +368,132 @@ describe("analytics engine telemetry", () => {
 		expect(points[0]?.doubles?.[0]).toBe(200)
 		expect(typeof points[0]?.doubles?.[1]).toBe("number")
 		expect(stringifyJSON(points[0])).not.toContain("Pennsylvania")
+	})
+})
+
+describe("reverse route forwarding", () => {
+	it("forwards GET /reverse with query string and POST /reverse with JSON body", async () => {
+		const seen: Array<{ method: string; url: string; body: string }> = []
+
+		const app = createAPIWorkerApp({
+			fetch: async (request) => {
+				seen.push({
+					method: request.method,
+					url: request.url,
+					body: request.method === "POST" ? await request.text() : "",
+				})
+
+				return Response.json({ lat: 40.7128, lon: -74.006, containment: "polygon", hierarchy: [] })
+			},
+		})
+
+		const getRes = await app.request("http://api.test/reverse?lat=40.7128&lon=-74.006&layers=admin", {
+			method: "GET",
+			headers: { origin: EARTH },
+		})
+
+		expect(getRes.status).toBe(200)
+
+		expect(seen[0]).toEqual({
+			method: "GET",
+			url: "http://engine.internal/reverse?lat=40.7128&lon=-74.006&layers=admin",
+			body: "",
+		})
+
+		const postRes = await app.request("http://api.test/reverse", {
+			method: "POST",
+			headers: { "content-type": "application/json", origin: EARTH },
+			body: '{"lat":40.7128,"lon":-74.006}',
+		})
+
+		expect(postRes.status).toBe(200)
+
+		expect(seen[1]).toEqual({
+			method: "POST",
+			url: "http://engine.internal/reverse",
+			body: '{"lat":40.7128,"lon":-74.006}',
+		})
+	})
+})
+
+describe("customer replica mode (custom domain, curl non-browser, API key, stateless discovery)", () => {
+	it("answers stateless OGC discovery, admits non-browser curl with API key, and dispatches tiles/items bindings", async () => {
+		const backendCalls: string[] = []
+		const tilesCalls: string[] = []
+		const gazetteerCalls: string[] = []
+
+		const app = createAPIWorkerApp(
+			{
+				fetch: async (request) => {
+					const path = new URL(request.url).pathname
+
+					backendCalls.push(path)
+
+					return Response.json({ ok: true, path })
+				},
+			},
+			{
+				allowedOrigins: "https://app.example.com",
+				allowNonBrowser: true,
+				apiKey: "replica-key",
+				profile: "full",
+				tileCatalog: [{ id: "planet.v4", title: "Planet vector tiles" }],
+				tilesBackend: {
+					fetch: async (request) => {
+						tilesCalls.push(new URL(request.url).pathname)
+
+						return Response.json({ tilejson: "3.0.0" })
+					},
+				},
+				gazetteerBackend: {
+					fetch: async (request) => {
+						gazetteerCalls.push(new URL(request.url).pathname)
+
+						return Response.json({ type: "FeatureCollection", features: [] })
+					},
+				},
+			}
+		)
+
+		// Stateless discovery answered at the edge without invoking API_BACKEND.
+		const landing = await app.request("https://api.example.com/")
+		expect(landing.status).toBe(200)
+		expect(backendCalls).toEqual([])
+
+		const conformance = await app.request("https://api.example.com/conformance")
+		expect(conformance.status).toBe(200)
+
+		const openapi = await app.request("https://api.example.com/openapi.json")
+		expect(openapi.status).toBe(200)
+
+		// Non-browser curl without an API key gets 401.
+		// With a valid key, it reaches engine-worker.
+		expect(
+			(
+				await app.request("https://api.example.com/parse", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: '{"address":"Paris"}',
+				})
+			).status
+		).toBe(401)
+
+		const parsed = await app.request("https://api.example.com/parse", {
+			method: "POST",
+			headers: { "content-type": "application/json", [API_KEY_HEADER]: "replica-key" },
+			body: '{"address":"Paris"}',
+		})
+
+		expect(parsed.status).toBe(200)
+		expect(backendCalls).toContain("/parse")
+
+		// Local-dev service bindings dispatch tiles and collection items.
+		const tileMeta = await app.request("https://api.example.com/collections/planet.v4/tiles/WebMercatorQuad?f=tilejson")
+		expect(tileMeta.status).toBe(200)
+		expect(tilesCalls).toEqual(["/collections/planet.v4/tiles/WebMercatorQuad"])
+
+		const items = await app.request("https://api.example.com/collections/places/items")
+		expect(items.status).toBe(200)
+		expect(gazetteerCalls).toEqual(["/collections/places/items"])
 	})
 })

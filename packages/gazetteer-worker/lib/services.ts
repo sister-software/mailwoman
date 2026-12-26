@@ -27,6 +27,7 @@ import type { WorkBudgetTracker } from "@mailwoman/core/resolver/work-budget"
 import type { CandidateAutocompleteMetadataCache } from "@mailwoman/resolver-wof-sqlite/candidate/autocomplete"
 import { RangeLandmarkLookup } from "@mailwoman/resolver-wof-wasm/httpvfs/landmark"
 import { makeRangePolygonLookup, WOFCandidateTableLookup } from "@mailwoman/resolver-wof-wasm/httpvfs/resolver"
+import { RangeReverseGeocoder } from "@mailwoman/resolver-wof-wasm/httpvfs/reverse"
 import { RangeStreetTable } from "@mailwoman/resolver-wof-wasm/httpvfs/street/table"
 import { LandmarkSource } from "@mailwoman/resolver-wof-wasm/remote/landmark"
 import type { AreaGeometry } from "@mailwoman/spatial/geometries/simplify"
@@ -94,6 +95,25 @@ export interface GazetteerWorkerEnv {
 	 * preventing OpenStreetMap ODbL layers from being consulted.
 	 */
 	MAILWOMAN_DATA_POLICY?: string
+	/**
+	 * Optional comma-separated allowed browser origins (`*` or explicit origins)
+	 * enforced on public HTTP `fetch`.
+	 */
+	MAILWOMAN_ALLOWED_ORIGINS?: string
+	/**
+	 * Set `"false"` to refuse non-browser HTTP requests lacking an `Origin` header.
+	 *
+	 * @defaultValue `"true"` (public read routes admit non-browser clients unless restricted)
+	 */
+	MAILWOMAN_ALLOW_NON_BROWSER?: string
+	/**
+	 * Optional static API key verified on public HTTP `fetch` (never on internal RPC calls).
+	 */
+	MAILWOMAN_API_KEY?: string
+	/**
+	 * Set `"true"` to enable OGC API - Features `/collections/{collectionId}/items` on public HTTP `fetch`.
+	 */
+	MAILWOMAN_SERVE_ITEMS?: string
 }
 
 /**
@@ -117,6 +137,13 @@ export function candidateDatabaseKey(): string {
  */
 export function polygonsDatabaseKey(): string {
 	return `mailwoman/polygons/${WOF_POLYGONS_VERSION}/wof-polygons.db`
+}
+
+/**
+ * The key of the multi-resolution H3 admin reverse sidecar (`admin-h3.db`) in the public bucket.
+ */
+export function adminH3DatabaseKey(): string {
+	return `mailwoman/gazetteer/${ADMIN_GAZETTEER_VERSION}/admin-h3.db`
 }
 
 /**
@@ -154,6 +181,8 @@ const LANDMARK_ROW_LIMIT = 100
 // Secondary databases probe clustered keys, so 64 chunks of 64 KiB (4 MiB) keep worst-case
 // isolate RAM below the 128 MiB Workers ceiling (at most 3 permissive street tables = 12 MiB).
 const SECONDARY_DATABASE_CACHE = { maxChunks: 64 }
+// Cap `admin-h3.db` at 32 chunks of 64 KiB (2 MiB) and 1 idle handle to stay inside the 128 MiB isolate ceiling.
+const ADMIN_H3_DATABASE_CACHE = { maxChunks: 32, maxIdleConnections: 1 }
 const CANDIDATE_DATABASE_CONCURRENCY = 4
 const PERMISSIVE_STREET_TABLE_LIMIT = 3
 const GZIP_MAGIC_BYTE_0 = 0x1f
@@ -199,6 +228,7 @@ export function autocompleteIndexPrefix(): string {
  */
 interface GazetteerIsolateCache {
 	readonly candidateDatabase: R2DatabaseCache
+	readonly adminH3Database: R2DatabaseCache
 	readonly polygonsDatabase: R2DatabaseCache
 	readonly wikidataLandmarksDatabase: R2DatabaseCache
 	readonly osmLandmarksDatabase: R2DatabaseCache
@@ -218,6 +248,7 @@ function createGazetteerIsolateCache(): GazetteerIsolateCache {
 		candidateDatabase: new R2DatabaseCache(candidateDatabaseKey(), {
 			maxIdleConnections: CANDIDATE_DATABASE_CONCURRENCY,
 		}),
+		adminH3Database: new R2DatabaseCache(adminH3DatabaseKey(), ADMIN_H3_DATABASE_CACHE),
 		polygonsDatabase: new R2DatabaseCache(polygonsDatabaseKey(), SECONDARY_DATABASE_CACHE),
 		wikidataLandmarksDatabase: new R2DatabaseCache(LANDMARK_DATABASE_KEY, SECONDARY_DATABASE_CACHE),
 		osmLandmarksDatabase: new R2DatabaseCache(OSM_PLACES_DATABASE_KEY, SECONDARY_DATABASE_CACHE),
@@ -241,6 +272,7 @@ export const GazetteerServices = {
 	ancestrieIndex: createToken<PlaceAutocompleteIndex | null>("ancestrie-index"),
 	candidateAutocomplete: createToken<CandidateAutocompleteLookup>("candidate-autocomplete"),
 	polygonLookup: createToken<PolygonLookup>("polygon-lookup"),
+	reverseGeocoder: createToken<RangeReverseGeocoder>("reverse-geocoder"),
 	addressPoints: createToken<R2AddressPointReader>("address-points"),
 	spanIndex: createToken<R2SpanIndexReader>("span-index"),
 	streetTables: createToken<R2StreetTableReader>("street-tables"),
@@ -370,6 +402,25 @@ function buildGazetteerScope(
 			return {
 				get: (id: number) => lookup.get(id) as Promise<AreaGeometry | null>,
 			}
+		},
+	})
+
+	scope.define(GazetteerServices.reverseGeocoder, {
+		build: async () => {
+			const database = await openR2Database(env.PUBLIC_BUCKET, adminH3DatabaseKey(), {
+				maxChunks: ADMIN_H3_DATABASE_CACHE.maxChunks,
+				budget,
+				cache: cache.adminH3Database,
+			})
+
+			const polygons = await resolveOptionalService(scope, GazetteerServices.polygonLookup)
+			const ancestors = await resolveOptionalService(scope, GazetteerServices.candidateLookup)
+
+			return new RangeReverseGeocoder({
+				database,
+				polygons,
+				ancestors,
+			})
 		},
 	})
 

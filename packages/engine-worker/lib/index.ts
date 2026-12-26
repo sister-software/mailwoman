@@ -10,15 +10,19 @@
  *   and rate limiting stay in the API Worker.
  */
 
-import { createMailwomanAPI } from "@mailwoman/api"
+import type { ExportedHandler, R2Bucket } from "@cloudflare/workers-types"
+import { createMailwomanAPI } from "@mailwoman/api/app"
 import {
 	ADMIN_GAZETTEER_VERSION,
 	OSM_RELEASE,
 	PAIR_INDEX_VERSION,
+	setAssetBaseURL,
 	WOF_POLYGONS_VERSION,
 } from "@mailwoman/browser-runtime/resources"
-import { buildEngineStamp } from "@mailwoman/core/license/stamp"
+import { verifyLicenseKey } from "@mailwoman/core/license/key"
+import { buildEngineStamp, type EngineStamp } from "@mailwoman/core/license/stamp"
 import type GazetteerWorker from "@mailwoman/gazetteer-worker"
+import { trustedLicenseSigningKeys } from "@mailwoman/license/product/trust"
 import { ConsoleLogger } from "@mailwoman/logger"
 import { LandmarkSource } from "@mailwoman/resolver-wof-wasm/remote/landmark"
 import { parseSourceOrderEnv, type SourceOrder } from "mailwoman/geocode/options/source-order"
@@ -42,6 +46,20 @@ export interface EngineWorkerEnv {
 	 */
 	GAZETTEER: Service<GazetteerWorker>
 	/**
+	 * Optional R2 bucket holding release manifests, weights, and FST artifacts for private replicas.
+	 */
+	PUBLIC_BUCKET?: R2Bucket
+	/**
+	 * Optional custom public asset origin overriding `https://public.mailwoman.post/mailwoman/`.
+	 */
+	MAILWOMAN_ASSET_BASE_URL?: string
+	/**
+	 * Optional commercial platform license token (`mwl1.*`).
+	 *
+	 * When verified offline against the trust register, stamps `LicenseRef-Commercial`.
+	 */
+	MAILWOMAN_LICENSE_KEY?: string
+	/**
 	 * Optional default retrieval source order (`registers-first`, `osm-first`, or `osm-first-strict`)
 	 * forwarded to gazetteer street and crossing lookups and landmark resolution.
 	 */
@@ -53,11 +71,37 @@ export interface EngineWorkerEnv {
 	MAILWOMAN_DATA_POLICY?: string
 }
 
-/**
- * The engine stamp that the API attaches to every response identifies the
- * `mailwoman` package version bundled by this Worker.
- */
-const ENGINE_STAMP = buildEngineStamp({ version: mailwomanPackage.version, expression: mailwomanPackage.license })
+const DEFAULT_ENGINE_STAMP = buildEngineStamp({
+	version: mailwomanPackage.version,
+	expression: mailwomanPackage.license,
+})
+
+const COMMERCIAL_ENGINE_STAMP = buildEngineStamp({
+	version: mailwomanPackage.version,
+	expression: "LicenseRef-Commercial",
+})
+
+let cachedLicenseToken: string | null = null
+let cachedEngineStamp: EngineStamp = DEFAULT_ENGINE_STAMP
+
+async function verifyWorkerEngineStamp(licenseKey?: string): Promise<EngineStamp> {
+	const trimmed = licenseKey?.trim() ?? ""
+
+	if (!trimmed) return DEFAULT_ENGINE_STAMP
+
+	if (trimmed === cachedLicenseToken) return cachedEngineStamp
+
+	try {
+		const verification = await verifyLicenseKey(trimmed, { trustedKeys: trustedLicenseSigningKeys() })
+
+		cachedLicenseToken = trimmed
+		cachedEngineStamp = verification.status === "valid" ? COMMERCIAL_ENGINE_STAMP : DEFAULT_ENGINE_STAMP
+
+		return cachedEngineStamp
+	} catch {
+		return DEFAULT_ENGINE_STAMP
+	}
+}
 
 const DATA_VERSIONS = {
 	adminGazetteer: ADMIN_GAZETTEER_VERSION,
@@ -67,7 +111,11 @@ const DATA_VERSIONS = {
 }
 
 export default {
-	fetch(request: Request, env: EngineWorkerEnv): Promise<Response> | Response {
+	async fetch(request: Request, env: EngineWorkerEnv): Promise<Response> {
+		if (env.MAILWOMAN_ASSET_BASE_URL != null) {
+			setAssetBaseURL(env.MAILWOMAN_ASSET_BASE_URL)
+		}
+
 		let sourceOrder: SourceOrder | undefined
 
 		try {
@@ -90,8 +138,10 @@ export default {
 			}
 		)
 
+		const engineStamp = await verifyWorkerEngineStamp(env.MAILWOMAN_LICENSE_KEY)
+
 		const engine = createEngineWorkerEngine({
-			pipeline: () => engineScope().resolve(ReleasePipelineService),
+			pipeline: () => engineScope(env.PUBLIC_BUCKET).resolve(ReleasePipelineService),
 			lookup: { findPlace: (query) => env.GAZETTEER.findPlace(query) },
 			landmarkLayers: {
 				landmarks: { find: (name) => env.GAZETTEER.findLandmarks(name, LandmarkSource.Wikidata) },
@@ -103,6 +153,9 @@ export default {
 			streetLookup: {
 				findStreets: (query) => env.GAZETTEER.findStreets(query),
 				findCrossings: (query) => env.GAZETTEER.findCrossings(query),
+			},
+			reverseLookup: {
+				reverse: (query) => env.GAZETTEER.reverse(query),
 			},
 			spanIndexLookup: {
 				search: (query) => env.GAZETTEER.searchSpanIndex(query),
@@ -116,7 +169,7 @@ export default {
 		})
 
 		return createMailwomanAPI(engine, {
-			engine: ENGINE_STAMP,
+			engine: engineStamp,
 			...(env.MAILWOMAN_DATA_POLICY != null ? { dataPolicy: env.MAILWOMAN_DATA_POLICY } : {}),
 		}).fetch(request)
 	},

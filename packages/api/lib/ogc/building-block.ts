@@ -10,7 +10,7 @@
  * block cannot drift from the live HTTP responses.
  */
 
-import { emitOpenAPIDocuments, type OpenAPIDocInfo } from "@mailwoman/api-kit"
+import { emitOpenAPIDocuments, type OpenAPIDocInfo } from "@mailwoman/api-kit/openapi/emit"
 import { makeDirectories, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
 import { PathBuilder, type PathBuilderLike } from "path-ts"

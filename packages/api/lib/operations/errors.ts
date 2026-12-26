@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { APIErrorSchema } from "@mailwoman/api-kit"
+import { APIErrorSchema } from "@mailwoman/api-kit/error"
 
 /**
  * The 501 a route answers when the backing engine method is absent.

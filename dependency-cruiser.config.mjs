@@ -129,7 +129,7 @@ const config = {
 			// A test ships in no tarball, and `tools/` holds CLI scripts rather than runtime code.
 			// `no-library-to-role-directory` already keeps `lib/` out of `tools/`.
 			from: {
-				path: "^packages/(?:react|tile-worker|api|fastify|mcp|earth|planetary|hf-demo)/",
+				path: "^packages/(?:react|tile-worker|api|fastify|hono|mcp|earth|planetary|hf-demo)/",
 				pathNot: ["[.]test[.]tsx?$", "^packages/[^/]+/tools/"],
 			},
 			// A workspace's `sdk/` and `tools/` are source roots beside `lib/`.

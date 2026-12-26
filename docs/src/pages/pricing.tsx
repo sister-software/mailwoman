@@ -611,6 +611,13 @@ export default function Pricing(): ReactNode {
 					<Heading as="h2" id="pricing-sources" className={styles.sectionTitle}>
 						<Translate id="pricing.sources.heading">Pricing sources</Translate>
 					</Heading>
+					<p>
+						<Link to="/deployment-calculator">
+							<Translate id="pricing.deploymentCalculatorLink">
+								Compare AWS, GCP, Cloudflare, and local-SSD deployment topologies in the Deployment Cost Calculator
+							</Translate>
+						</Link>
+					</p>
 					<PricingSources anchorID="pricing-sources" />
 				</section>
 			</main>

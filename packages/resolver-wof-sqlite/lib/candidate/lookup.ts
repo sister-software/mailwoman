@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { expandPlacetypeFilter } from "@mailwoman/codex/labels/placetype-map"
+import { allowsScriptEdit1Recovery, foldHanVariants } from "@mailwoman/codex/names/script-folds"
 import {
 	type Ancestor,
 	type GazetteerArtifactCoverage,
@@ -591,6 +592,14 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 
 		collect(nameKey)
 
+		if (!codes.size && !/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(trimmed)) {
+			const hanFolded = foldHanVariants(nameKey)
+
+			if (hanFolded !== nameKey) {
+				collect(this.#queryKeyFold(hanFolded as NameKey))
+			}
+		}
+
 		if (!codes.size) {
 			for (const segment of extractSlashSegments(trimmed)) {
 				const segmentKey = this.#queryKeyFold(normalizeLocalityForKey(segment))
@@ -942,6 +951,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 							.map((h) => this.#queryKeyFold(String(h.name_key) as NameKey))
 							.filter(
 								(nk) =>
+									allowsScriptEdit1Recovery(nameKey, nk) &&
 									(nameKey.length < FTS_FUZZY_MIN_KEY_LENGTH || nk.length >= FTS_FUZZY_MIN_KEY_LENGTH) &&
 									(!singleWordQuery ||
 										wordCount(nk) !== 1 ||

@@ -68,7 +68,6 @@
 		"@mailwoman/core": "workspace:^",
 		"@mailwoman/neural": "workspace:*",
 		"@mailwoman/neural-weights-en-us": "workspace:*",
-		"@mailwoman/resolver": "workspace:*",
 		"fastify-plugin": "^6.0.1",
 		"fastify-type-provider-zod": "^7.0.0",
 		"mailwoman": "workspace:^",

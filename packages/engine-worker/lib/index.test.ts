@@ -4,6 +4,7 @@
 import { hexOf, sha256Bytes } from "@mailwoman/core/crypto/digest"
 import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { mulberry32 } from "@mailwoman/core/math/random"
+import { resolvePackagePathFrom } from "@mailwoman/core/module/resolve-from"
 import { repoRootPath, workspacePath } from "@mailwoman/core/paths"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { segmentByteUnits } from "@mailwoman/neural/input/byte-units"
@@ -253,7 +254,7 @@ describe("engine-worker and gazetteer-worker two-worker Miniflare workerd integr
 			readLocalBuffer(workspacePath("neural", "wasm", "neural-infer-simd.wasm")),
 			readLocalBuffer(workspacePath("recognizer", "wasm", "recognizer.wasm")),
 			readLocalBuffer(workspacePath("mtf", "wasm", "mtf.wasm")),
-			readLocalBuffer(repoRootPath("node_modules", "@sister.software", "h3", "wasm", "h3.wasm")),
+			readLocalBuffer(resolvePackagePathFrom(import.meta.url, "@sister.software/h3", "wasm", "h3.wasm")),
 		])
 
 		const mwn1Bytes = buildSyntheticSpanEmbedMWN1()

@@ -42,6 +42,7 @@
 	"imports": {
 		"#*": {
 			"types": "./out/*.d.ts",
+			"workerd": "./lib/*.ts",
 			"node": "./lib/*.ts",
 			"default": "./out/*.js"
 		}
@@ -50,11 +51,13 @@
 		"./package.json": "./package.json",
 		".": {
 			"types": "./out/index.d.ts",
+			"workerd": "./lib/index.ts",
 			"node": "./lib/index.ts",
 			"default": "./out/index.js"
 		},
 		"./*": {
 			"types": "./out/*.d.ts",
+			"workerd": "./lib/*.ts",
 			"node": "./lib/*.ts",
 			"default": "./out/*.js"
 		}
@@ -73,6 +76,7 @@
 		"@mailwoman/spatial": "workspace:*",
 		"hono": "^4.13.24",
 		"path-ts": "^2.5.0",
+		"pmtiles": "^4.5.0",
 		"zod": "^4.6.7"
 	}
 }

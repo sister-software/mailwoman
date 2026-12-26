@@ -25,6 +25,7 @@ import {
 import type { AddressPointRecord, WorkBudgetTracker } from "@mailwoman/core/resolver"
 import { assertOSMStandardizationAccepted } from "@mailwoman/license/refusals"
 
+import { foldHanComparisonText, foldLocalityEquivalenceKey } from "#geocode/result/standardized/equivalence"
 import { deriveComponentMatchGrades, diffStandardizedFields } from "#geocode/result/standardized/grades"
 import {
 	type AddressPointMetadataView,
@@ -211,6 +212,17 @@ interface CanonicalEvidenceState {
 	unitVerified: boolean
 }
 
+const HAN_DISPLAY_RE = /\p{Script=Han}/u
+
+function isHanOrthographicVariantOnly(left: string, right: string, country: string): boolean {
+	if (!HAN_DISPLAY_RE.test(left) || !HAN_DISPLAY_RE.test(right)) return false
+
+	const leftFolded = foldHanComparisonText(left, country).normalize("NFKC").replaceAll(/\s+/gu, "")
+	const rightFolded = foldHanComparisonText(right, country).normalize("NFKC").replaceAll(/\s+/gu, "")
+
+	return Boolean(leftFolded && leftFolded === rightFolded)
+}
+
 function applyBackingEvidence(params: {
 	result: GeocodeResult
 	tree: AddressTree
@@ -262,10 +274,16 @@ function applyBackingEvidence(params: {
 		const canonicalStreet = apMeta?.current_street || apRecord.supersededBy || apRecord.streetRaw
 
 		if (canonicalStreet?.trim()) {
+			const preserveCallerHanVariant =
+				!apMeta?.current_street &&
+				!apRecord.supersededBy &&
+				inputDict.street != null &&
+				isHanOrthographicVariantOnly(inputDict.street, canonicalStreet, country)
+
 			delete canonicalDict.street_prefix
 			delete canonicalDict.street_prefix_particle
 			delete canonicalDict.street_suffix
-			canonicalDict.street = canonicalStreet.trim()
+			canonicalDict.street = preserveCallerHanVariant ? inputDict.street!.trim() : canonicalStreet.trim()
 		}
 
 		const statedNumber = result.house_number?.trim() || inputDict.house_number?.trim() || null
@@ -352,7 +370,16 @@ function applyBackingEvidence(params: {
 			inputDict.locality &&
 			(localityWasRecoveredByFuzzy(tree, result) || rankerAdmittedResolvedLocality)
 		) {
-			canonicalDict.locality = resolvedLocality.name.trim()
+			const resolvedName = resolvedLocality.name.trim()
+
+			const sameHanOrthography =
+				isHanOrthographicVariantOnly(inputDict.locality, resolvedName, country) ||
+				(HAN_DISPLAY_RE.test(inputDict.locality) &&
+					foldLocalityEquivalenceKey(inputDict.locality, country) === foldLocalityEquivalenceKey(resolvedName, country))
+
+			if (!sameHanOrthography) {
+				canonicalDict.locality = resolvedName
+			}
 		}
 	}
 

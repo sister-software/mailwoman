@@ -16,34 +16,9 @@
 import { allRows } from "@mailwoman/core/utils"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 
-/**
- * WOF placetype → containment depth, coarsest = 1.
- *
- * Higher = finer. Placetypes we never resolve (continent, empire, …) map to 0 and sort last.
- *
- * This differs from the FST's `PLACETYPE_ORDER` (fst-serialize.ts), which is a serialization order.
- * This one is containment depth.
- */
-export const PLACETYPE_DEPTH: Readonly<Record<string, number>> = {
-	country: 1,
-	macroregion: 2,
-	region: 3,
-	macrocounty: 4,
-	county: 5,
-	localadmin: 6,
-	locality: 7,
-	borough: 8,
-	macrohood: 9,
-	neighbourhood: 10,
-	microhood: 11,
-}
+import { placetypeDepth } from "#ancestry/depth"
 
-/**
- * Containment depth for a placetype, 0 when unknown (sorts coarsest).
- */
-export function placetypeDepth(placetype: string): number {
-	return PLACETYPE_DEPTH[placetype] ?? 0
-}
+export { PLACETYPE_DEPTH, placetypeDepth } from "#ancestry/depth"
 
 /**
  * One ancestor row, enriched with the `spr` columns both consumers need.

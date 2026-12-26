@@ -581,6 +581,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@aws/cloudformation-validate@npm:1.18.0":
+  version: 1.18.0
+  resolution: "@aws/cloudformation-validate@npm:1.18.0"
+  checksum: 10/6c1c846b33368a5d9dd739fc74a5c8bae22be35453d58923f641bd00a4e6e7d0c9e1a2b38bcf707c9ae70732cdd0d7c245942512cd32a0ea02a2238e0aae9cea
+  languageName: node
+  linkType: hard
+
 "@aws/lambda-invoke-store@npm:^0.3.0":
   version: 0.3.0
   resolution: "@aws/lambda-invoke-store@npm:0.3.0"
@@ -6673,15 +6680,14 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@mailwoman/api-worker@workspace:*, @mailwoman/api-worker@workspace:packages/api-worker":
+"@mailwoman/api-worker@workspace:packages/api-worker":
   version: 0.0.0-use.local
   resolution: "@mailwoman/api-worker@workspace:packages/api-worker"
   dependencies:
     "@cloudflare/workers-types": "npm:^5.20261208.1"
     "@mailwoman/api": "workspace:*"
+    "@mailwoman/api-kit": "workspace:*"
     "@mailwoman/core": "workspace:*"
-    "@mailwoman/logger": "workspace:*"
-    "@mailwoman/spatial": "workspace:*"
     hono: "npm:^4.13.24"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
@@ -6703,6 +6709,7 @@ __metadata:
     "@mailwoman/spatial": "workspace:*"
     hono: "npm:^4.13.24"
     path-ts: "npm:^2.5.0"
+    pmtiles: "npm:^4.5.0"
     zod: "npm:^4.6.7"
   languageName: unknown
   linkType: soft
@@ -7113,6 +7120,7 @@ __metadata:
     "@mailwoman/browser-runtime": "workspace:*"
     "@mailwoman/core": "workspace:*"
     "@mailwoman/gazetteer-worker": "workspace:*"
+    "@mailwoman/license": "workspace:*"
     "@mailwoman/logger": "workspace:*"
     "@mailwoman/mtf": "workspace:*"
     "@mailwoman/neural": "workspace:*"
@@ -7171,7 +7179,6 @@ __metadata:
     "@mailwoman/core": "workspace:^"
     "@mailwoman/neural": "workspace:*"
     "@mailwoman/neural-weights-en-us": "workspace:*"
-    "@mailwoman/resolver": "workspace:*"
     fastify: "npm:^5.12.8"
     fastify-plugin: "npm:^6.0.1"
     fastify-type-provider-zod: "npm:^7.0.0"
@@ -7228,6 +7235,8 @@ __metadata:
     "@cloudflare/workers-types": "npm:^5.20261208.1"
     "@journeyapps/wa-sqlite": "npm:2.0.11"
     "@mailwoman/ancestrie": "workspace:*"
+    "@mailwoman/api": "workspace:*"
+    "@mailwoman/api-kit": "workspace:*"
     "@mailwoman/browser-runtime": "workspace:*"
     "@mailwoman/core": "workspace:*"
     "@mailwoman/license": "workspace:*"
@@ -7345,6 +7354,20 @@ __metadata:
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
     vite: "npm:^8.4.4"
+  languageName: unknown
+  linkType: soft
+
+"@mailwoman/hono@workspace:packages/hono":
+  version: 0.0.0-use.local
+  resolution: "@mailwoman/hono@workspace:packages/hono"
+  dependencies:
+    "@mailwoman/api": "workspace:*"
+    "@mailwoman/core": "workspace:*"
+    "@mailwoman/neural-weights-en-us": "workspace:*"
+    hono: "npm:^4.13.24"
+    mailwoman: "workspace:*"
+  peerDependencies:
+    hono: ">=4"
   languageName: unknown
   linkType: soft
 
@@ -8160,7 +8183,8 @@ __metadata:
   resolution: "@mailwoman/tile-worker@workspace:packages/tile-worker"
   dependencies:
     "@cloudflare/workers-types": "npm:^5.20261208.1"
-    "@mailwoman/api-worker": "workspace:*"
+    "@mailwoman/api": "workspace:*"
+    "@mailwoman/api-kit": "workspace:*"
     "@mailwoman/cartographer": "workspace:*"
     "@mailwoman/core": "workspace:*"
     hono: "npm:^4.13.24"
@@ -8218,6 +8242,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@mailwoman/universe@workspace:."
   dependencies:
+    "@aws/cloudformation-validate": "npm:1.18.0"
     "@duckdb/node-api": "npm:^2.0.1-r.1"
     "@mailwoman/api": "workspace:*"
     "@mailwoman/browser": "workspace:*"

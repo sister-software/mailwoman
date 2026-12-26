@@ -9,6 +9,7 @@
  */
 
 import type { R2Bucket } from "@cloudflare/workers-types"
+import { DEFAULT_LOCALE } from "@mailwoman/browser-runtime/classify"
 import { hexOf, sha256Bytes } from "@mailwoman/core/crypto/digest"
 import { parseJSONStrict } from "@mailwoman/core/values/json"
 import {
@@ -20,7 +21,6 @@ import { readMaybeGzipR2Bytes } from "#span-index"
 
 const CORRECTION_RANKER_FILENAME = "correction-ranker.json"
 const CORRECTION_RANKER_PREFIX = "mailwoman"
-const CORRECTION_RANKER_DEFAULT_LOCALE = "en-us"
 const CORRECTION_RANKER_MAX_BYTES = 2 * 1024 * 1024
 
 const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/u
@@ -83,9 +83,9 @@ function normalizeVersionSegment(raw: string | undefined): string | null {
 }
 
 function buildCandidateRankerKeys(query: CorrectionRankerQuery): string[] {
-	const primaryLocale = sanitizeSegment(query.locale)?.toLowerCase() ?? CORRECTION_RANKER_DEFAULT_LOCALE
+	const primaryLocale = sanitizeSegment(query.locale)?.toLowerCase() ?? DEFAULT_LOCALE
 	const primaryVersion = normalizeVersionSegment(query.version)
-	const fallbackLocale = sanitizeSegment(query.fallbackLocale)?.toLowerCase() ?? CORRECTION_RANKER_DEFAULT_LOCALE
+	const fallbackLocale = sanitizeSegment(query.fallbackLocale)?.toLowerCase() ?? DEFAULT_LOCALE
 	const fallbackVersion = normalizeVersionSegment(query.fallbackVersion)
 
 	const keys: string[] = []
