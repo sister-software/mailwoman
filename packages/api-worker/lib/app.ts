@@ -236,8 +236,14 @@ export function createAPIWorkerApp(backend: APIBackend, options: APIWorkerOption
 
 	app.use("/parse", admission)
 	app.use("/geocode", admission)
+	app.use("/reverse", admission)
 
-	async function forward(request: Request, path: string, location: GeocodeBiasPoint | null = null): Promise<Response> {
+	async function forward(
+		request: Request,
+		path: string,
+		location: GeocodeBiasPoint | null = null,
+		method: "GET" | "POST" = "POST"
+	): Promise<Response> {
 		const startedAt = performance.now()
 
 		const finalize = (response: Response): Response => {
@@ -253,12 +259,6 @@ export function createAPIWorkerApp(backend: APIBackend, options: APIWorkerOption
 			return response
 		}
 
-		const read = await readBoundedBody(request, MAX_REQUEST_BODY_BYTES)
-
-		if (!read) return finalize(jsonError(413, "request body too large"))
-
-		const body = location ? withRequestLocationBias(read, location) : read
-
 		const headers = new Headers()
 
 		for (const name of FORWARDED_HEADERS) {
@@ -269,12 +269,25 @@ export function createAPIWorkerApp(backend: APIBackend, options: APIWorkerOption
 			}
 		}
 
+		let body: ArrayBuffer | Uint8Array | undefined
+
+		if (method === "POST") {
+			const read = await readBoundedBody(request, MAX_REQUEST_BODY_BYTES)
+
+			if (!read) return finalize(jsonError(413, "request body too large"))
+
+			body = location ? withRequestLocationBias(read, location) : read
+		}
+
+		const { search } = new URL(request.url)
+		const targetURL = method === "GET" ? `${BACKEND_ORIGIN}${path}${search}` : `${BACKEND_ORIGIN}${path}`
+
 		try {
 			const response = await backend.fetch(
-				new Request(`${BACKEND_ORIGIN}${path}`, {
-					method: "POST",
+				new Request(targetURL, {
+					method,
 					headers,
-					body,
+					...(body ? { body } : {}),
 					signal: AbortSignal.timeout(deadlineMs),
 				})
 			)
@@ -291,6 +304,8 @@ export function createAPIWorkerApp(backend: APIBackend, options: APIWorkerOption
 
 	app.post("/parse", (c) => forward(c.req.raw, "/parse"))
 	app.post("/geocode", (c) => forward(c.req.raw, "/geocode", requestLocation(c.req.raw)))
+	app.get("/reverse", (c) => forward(c.req.raw, "/reverse", null, "GET"))
+	app.post("/reverse", (c) => forward(c.req.raw, "/reverse"))
 
 	return app
 }

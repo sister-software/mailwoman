@@ -365,3 +365,48 @@ describe("analytics engine telemetry", () => {
 		expect(stringifyJSON(points[0])).not.toContain("Pennsylvania")
 	})
 })
+
+describe("reverse route forwarding", () => {
+	it("forwards GET /reverse with query string and POST /reverse with JSON body", async () => {
+		const seen: Array<{ method: string; url: string; body: string }> = []
+
+		const app = createAPIWorkerApp({
+			fetch: async (request) => {
+				seen.push({
+					method: request.method,
+					url: request.url,
+					body: request.method === "POST" ? await request.text() : "",
+				})
+
+				return Response.json({ lat: 40.7128, lon: -74.006, containment: "polygon", hierarchy: [] })
+			},
+		})
+
+		const getRes = await app.request("http://api.test/reverse?lat=40.7128&lon=-74.006&layers=admin", {
+			method: "GET",
+			headers: { origin: EARTH },
+		})
+
+		expect(getRes.status).toBe(200)
+
+		expect(seen[0]).toEqual({
+			method: "GET",
+			url: "http://engine.internal/reverse?lat=40.7128&lon=-74.006&layers=admin",
+			body: "",
+		})
+
+		const postRes = await app.request("http://api.test/reverse", {
+			method: "POST",
+			headers: { "content-type": "application/json", origin: EARTH },
+			body: '{"lat":40.7128,"lon":-74.006}',
+		})
+
+		expect(postRes.status).toBe(200)
+
+		expect(seen[1]).toEqual({
+			method: "POST",
+			url: "http://engine.internal/reverse",
+			body: '{"lat":40.7128,"lon":-74.006}',
+		})
+	})
+})

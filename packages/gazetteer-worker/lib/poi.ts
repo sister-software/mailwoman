@@ -63,6 +63,41 @@ const POI_PREFIX_SMALL_RADIUS_M = 500
 const POI_PREFIX_ROW_LIMIT = 40
 
 /**
+ * Default radius in meters for nearest-POI reverse lookups when omitted.
+ */
+export const POI_NEAREST_DEFAULT_RADIUS_M = 500
+
+/**
+ * Maximum radius in meters for nearest-POI reverse lookups.
+ */
+export const POI_NEAREST_MAX_RADIUS_M = 5000
+
+/**
+ * Default number of nearest-POI reverse hits returned when `limit` is omitted.
+ */
+const POI_NEAREST_DEFAULT_LIMIT = 5
+
+/**
+ * Maximum number of nearest-POI reverse hits returned by one lookup.
+ */
+const POI_NEAREST_MAX_LIMIT = 20
+
+/**
+ * Maximum clustered rows scanned per nearest-POI reverse lookup before distance sorting.
+ */
+const POI_NEAREST_ROW_LIMIT = 120
+
+/**
+ * Threshold above which nearest-POI reverse expands from ring 1 to ring 2 at H3 res 8.
+ */
+const POI_NEAREST_MEDIUM_RADIUS_M = 1500
+
+/**
+ * Maximum H3 res-8 disk radius scanned for nearest-POI reverse (19 cells, ~14 km²).
+ */
+const POI_NEAREST_MAX_RING_RADIUS = 2
+
+/**
  * Pure-data isolate cache for static `poi-osm.db` schema metadata.
  */
 export interface POIMetadataCache {
@@ -280,6 +315,85 @@ export class RangePOILookup {
 		}
 
 		const sorted = hits.toSorted((a, b) => (a.hit.distanceM ?? Infinity) - (b.hit.distanceM ?? Infinity))
+
+		return sorted.slice(0, limit).map(({ hit }) => hit)
+	}
+
+	/**
+	 * Prefix-free nearest-POI reverse lookup along the clustered `h3_cell` primary key.
+	 *
+	 * Scans at most a ring-2 H3 res-8 disk (19 contiguous B-tree spans) and sorts
+	 * matching rows within `radiusM` by haversine distance ascending.
+	 */
+	async findNearest(query: { lat: number; lon: number; radiusM?: number; limit?: number }): Promise<POIRouteHit[]> {
+		if (!Number.isFinite(query.lat) || !Number.isFinite(query.lon)) return []
+
+		const radiusM = Math.min(
+			POI_NEAREST_MAX_RADIUS_M,
+			Math.max(
+				1,
+				Number.isFinite(query.radiusM) ? (query.radiusM ?? POI_NEAREST_DEFAULT_RADIUS_M) : POI_NEAREST_DEFAULT_RADIUS_M
+			)
+		)
+
+		const limit = Math.min(POI_NEAREST_MAX_LIMIT, Math.max(1, Math.trunc(query.limit ?? POI_NEAREST_DEFAULT_LIMIT)))
+
+		const [categories, hasStreet] = await Promise.all([this.#categories(), this.#hasStreet()])
+		const origin = latLngToCell(query.lat, query.lon, POI_PREFIX_H3_PARENT_RESOLUTION)
+
+		const ringRadius =
+			radiusM <= POI_PREFIX_SMALL_RADIUS_M
+				? 0
+				: radiusM <= POI_NEAREST_MEDIUM_RADIUS_M
+					? POI_PREFIX_H3_RING_RADIUS
+					: POI_NEAREST_MAX_RING_RADIUS
+
+		const ranges = gridDisk(origin, ringRadius)
+			.map((cell) => h3ParentShortCellRange(cell, POI_PREFIX_H3_PARENT_RESOLUTION))
+			.toSorted((a, b) => a[0] - b[0])
+
+		const valuesClause = ranges.map(() => "(?, ?)").join(", ")
+
+		const columns = hasStreet
+			? "p.name, p.category_id, p.brand_wikidata, p.latitude, p.longitude, p.country, p.confidence, p.neg_rank, p.street"
+			: "p.name, p.category_id, p.brand_wikidata, p.latitude, p.longitude, p.country, p.confidence, p.neg_rank"
+
+		const sql =
+			`WITH ranges(lo, hi) AS (VALUES ${valuesClause}) ` +
+			`SELECT ${columns} FROM ranges JOIN poi p ON p.h3_cell BETWEEN ranges.lo AND ranges.hi LIMIT ?`
+
+		const parameters = [...ranges.flatMap(([lo, hi]) => [lo, hi]), POI_NEAREST_ROW_LIMIT]
+		const rows = await this.#database.query<POIRow>(sql, parameters)
+		const hits: Array<{ hit: POIRouteHit; negRank: number }> = []
+
+		for (const row of rows) {
+			if (!row.name) continue
+
+			const lat = Number(row.latitude)
+			const lon = Number(row.longitude)
+			const distanceM = haversine(query.lat, query.lon, lat, lon, "meters")
+
+			if (distanceM > radiusM) continue
+
+			hits.push({
+				negRank: Number(row.neg_rank),
+				hit: {
+					name: String(row.name),
+					categoryID: row.category_id !== 0 ? (categories.get(Number(row.category_id)) ?? null) : null,
+					brandWikidata: row.brand_wikidata ? String(row.brand_wikidata) : null,
+					lat,
+					lon,
+					country: String(row.country ?? ""),
+					confidence: Number(row.confidence),
+					distanceM,
+					street: hasStreet && typeof row.street === "string" ? row.street : null,
+				},
+			})
+		}
+
+		const sorted = hits.toSorted(
+			(a, b) => (a.hit.distanceM ?? Infinity) - (b.hit.distanceM ?? Infinity) || a.negRank - b.negRank
+		)
 
 		return sorted.slice(0, limit).map(({ hit }) => hit)
 	}
