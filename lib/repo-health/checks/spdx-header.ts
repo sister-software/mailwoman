@@ -27,6 +27,8 @@ const FIX_COMMAND = "node packages/mailwoman/tools/dev-tools/repository/spdx-hea
 
 /**
  * Runs the non-script SPDX header check against an explicit workspace license override map.
+ *
+ * @public
  */
 export async function checkSPDXHeaders(
 	context: RepoContext,

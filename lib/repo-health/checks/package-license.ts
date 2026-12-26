@@ -128,6 +128,8 @@ async function readPackageManifest(repoRoot: string, file: string): Promise<Pack
 
 /**
  * Runs the workspace license check against an explicit policy override map.
+ *
+ * @public
  */
 export async function checkPackageLicenses(
 	context: RepoContext,

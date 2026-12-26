@@ -175,6 +175,8 @@ const PERMISSIVE_LICENSE_TARBALL_ENTRIES = ["./LICENSE", "./LICENSE.md"] as cons
  * Returns license-file problems for a published permissive (`Apache-2.0` or `MIT`) tarball.
  *
  * Permissive packages must ship a matching local `LICENSE` or `LICENSE.md` file.
+ *
+ * @public
  */
 export function collectPermissiveLicenseProblems(
 	license: string | undefined,
