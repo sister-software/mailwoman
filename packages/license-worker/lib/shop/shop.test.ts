@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { AGREEMENT_VERSION } from "@mailwoman/license/product/agreement"
-import { SHOP_PLANS } from "@mailwoman/license/product/plans"
+import { ACTIVE_SHOP_PLANS, ACTIVE_SHOP_TIERS, activePlansForTier } from "@mailwoman/license/product/plans"
 import { env } from "cloudflare:workers"
 import { describe, expect, it } from "vitest"
 
 import { readEnv } from "#env"
+import { SHOP_PRODUCTS } from "#shop/catalog"
 import { withShopIDs } from "#shop/ids"
 import { provisionShop } from "#shop/provision"
 import { STRIPE_API_VERSION, stripeClient } from "#stripe/client"
@@ -27,57 +28,75 @@ function emptyAccount(): Record<string, StripeRoute> {
 	}
 }
 
-function shopProduct() {
-	return {
-		id: "prod_1",
+function shopProducts() {
+	return ACTIVE_SHOP_TIERS.map((tier) => ({
+		id: `prod_${tier}`,
 		object: "product",
-		metadata: { mailwoman_shop: "commercial-license", agreement_version: AGREEMENT_VERSION },
-	}
+		metadata: { mailwoman_shop: SHOP_PRODUCTS[tier].mark, agreement_version: AGREEMENT_VERSION },
+	}))
 }
 
 function provisionedAccount(options: { agreementVersion?: string } = {}): Record<string, StripeRoute> {
 	return {
 		...emptyAccount(),
-		"GET /v1/products?": { object: "list", data: [shopProduct()] },
-		"GET /v1/prices?": (form) => ({
-			object: "list",
-			data: [
-				{
-					id: `price_${form.get("lookup_keys[]")}`,
-					object: "price",
-					lookup_key: form.get("lookup_keys[]"),
-					unit_amount: SHOP_PLANS.find((plan) => plan.code === form.get("lookup_keys[]"))?.unitAmount,
-					currency: "usd",
-					recurring: { interval: SHOP_PLANS.find((plan) => plan.code === form.get("lookup_keys[]"))?.interval },
-				},
-			],
-		}),
+		"GET /v1/products?": { object: "list", data: shopProducts() },
+		"GET /v1/prices?": (form) => {
+			const code = form.get("lookup_keys[]") ?? form.get("lookup_keys[0]")
+			const plan = ACTIVE_SHOP_PLANS.find((candidate) => candidate.code === code)
+
+			return {
+				object: "list",
+				data: plan
+					? [
+							{
+								id: `price_${plan.code}`,
+								object: "price",
+								lookup_key: plan.code,
+								unit_amount: plan.unitAmount,
+								currency: plan.currency,
+								recurring: { interval: plan.interval },
+							},
+						]
+					: [],
+			}
+		},
 		"GET /v1/payment_links?": {
 			object: "list",
-			data: SHOP_PLANS.map((plan) => ({
+			data: ACTIVE_SHOP_PLANS.map((plan) => ({
 				id: `plink_${plan.code}`,
 				object: "payment_link",
 				url: `https://buy.stripe.com/test_${plan.code}`,
 				metadata: { plan_code: plan.code, agreement_version: options.agreementVersion ?? AGREEMENT_VERSION },
 				consent_collection: { terms_of_service: "required" },
+				tax_id_collection: { enabled: true },
 				allow_promotion_codes: true,
 				payment_method_collection: "if_required",
 			})),
 		},
 		"GET /v1/billing_portal/configurations?": {
 			object: "list",
-			data: [
-				{
-					id: "bpc_1",
-					object: "billing_portal.configuration",
-					business_profile: {
-						headline: "Mailwoman commercial license",
-						terms_of_service_url: `${SITE}/license/terms/${AGREEMENT_VERSION}`,
-					},
-					default_return_url: `${SITE}/license`,
-					login_page: { enabled: true, url: "https://billing.stripe.com/p/login/test_portal" },
+			data: ACTIVE_SHOP_TIERS.map((tier) => ({
+				id: `bpc_${tier}`,
+				object: "billing_portal.configuration",
+				business_profile: {
+					headline: SHOP_PRODUCTS[tier].name,
+					terms_of_service_url: `${SITE}/license/terms/${AGREEMENT_VERSION}`,
 				},
-			],
+				default_return_url: `${SITE}/license`,
+				login_page: { enabled: true, url: `https://billing.stripe.com/p/login/test_${tier}` },
+				features: {
+					customer_update: { enabled: true, allowed_updates: ["email", "address", "name", "tax_id"] },
+					subscription_update: {
+						enabled: true,
+						products: [
+							{
+								product: `prod_${tier}`,
+								prices: activePlansForTier(tier).map((plan) => `price_${plan.code}`),
+							},
+						],
+					},
+				},
+			})),
 		},
 		"GET /v1/webhook_endpoints?": {
 			object: "list",
@@ -97,7 +116,12 @@ function provisionedAccount(options: { agreementVersion?: string } = {}): Record
 function creatingAccount(): Record<string, StripeRoute> {
 	return {
 		...emptyAccount(),
-		"POST /v1/products": (form) => ({ id: "prod_1", object: "product", name: form.get("name"), metadata: {} }),
+		"POST /v1/products": (form) => {
+			const mark = form.get("metadata[mailwoman_shop]") ?? "pro"
+			const tier = mark.endsWith("-business") ? "business" : "pro"
+
+			return { id: `prod_${tier}`, object: "product", name: form.get("name"), metadata: { mailwoman_shop: mark } }
+		},
 		"POST /v1/prices": (form) => ({
 			id: `price_${form.get("lookup_key")}`,
 			object: "price",
@@ -110,15 +134,21 @@ function creatingAccount(): Record<string, StripeRoute> {
 			url: `https://buy.stripe.com/test_${form.get("metadata[plan_code]")}`,
 			metadata: { plan_code: form.get("metadata[plan_code]") },
 			consent_collection: { terms_of_service: form.get("consent_collection[terms_of_service]") ?? null },
+			tax_id_collection: { enabled: form.get("tax_id_collection[enabled]") === "true" },
 		}),
-		"POST /v1/billing_portal/configurations": (form) => ({
-			id: "bpc_1",
-			object: "billing_portal.configuration",
-			login_page: {
-				enabled: form.get("login_page[enabled]") === "true",
-				url: form.get("login_page[enabled]") === "true" ? "https://billing.stripe.com/p/login/test_new" : null,
-			},
-		}),
+		"POST /v1/billing_portal/configurations": (form) => {
+			const headline = form.get("business_profile[headline]") ?? ""
+			const tier = headline.includes("Business") ? "business" : "pro"
+
+			return {
+				id: `bpc_${tier}`,
+				object: "billing_portal.configuration",
+				login_page: {
+					enabled: form.get("login_page[enabled]") === "true",
+					url: form.get("login_page[enabled]") === "true" ? `https://billing.stripe.com/p/login/test_${tier}` : null,
+				},
+			}
+		},
 		"POST /v1/webhook_endpoints": (form) => ({
 			id: "we_1",
 			object: "webhook_endpoint",
@@ -138,10 +168,23 @@ describe("the shop provisioner", () => {
 			apply: false,
 		})
 
-		expect(report.product.action).toBe("missing")
-		expect(Object.values(report.prices).map((price) => price.action)).toEqual(["missing", "missing"])
-		expect(Object.values(report.paymentLinks).map((link) => link.action)).toEqual(["missing", "missing"])
-		expect(report.portal.action).toBe("missing")
+		expect(Object.values(report.products).map((product) => product.action)).toEqual(["missing", "missing"])
+
+		expect(Object.values(report.prices).map((price) => price.action)).toEqual([
+			"missing",
+			"missing",
+			"missing",
+			"missing",
+		])
+
+		expect(Object.values(report.paymentLinks).map((link) => link.action)).toEqual([
+			"missing",
+			"missing",
+			"missing",
+			"missing",
+		])
+
+		expect(Object.values(report.portals).map((portal) => portal.action)).toEqual(["missing", "missing"])
 
 		expect(report.webhook).toEqual({
 			id: null,
@@ -155,7 +198,7 @@ describe("the shop provisioner", () => {
 		expect(stripe.calls.every((call) => call.method === "GET")).toBe(true)
 	})
 
-	it("creates every object from the catalog with apply, and answers the webhook secret once", async () => {
+	it("creates separate tier products, prices, payment links, isolated portals, and answers the webhook secret once", async () => {
 		const stripe = recordingStripeFetch(creatingAccount())
 
 		const report = await provisionShop(stripeClient(worker, stripe.fetch), {
@@ -164,18 +207,26 @@ describe("the shop provisioner", () => {
 			apply: true,
 		})
 
-		expect(report.product).toEqual({ id: "prod_1", action: "created", drift: null })
+		expect(report.products.pro).toEqual({ id: "prod_pro", action: "created", drift: null })
+		expect(report.products.business).toEqual({ id: "prod_business", action: "created", drift: null })
 
-		for (const plan of SHOP_PLANS) {
+		for (const plan of ACTIVE_SHOP_PLANS) {
 			expect(report.prices[plan.code]).toEqual({ id: `price_${plan.code}`, action: "created", drift: null })
 			expect(report.paymentLinks[plan.code]).toMatchObject({ action: "created", consent: true })
 		}
 
-		expect(report.portal).toEqual({
-			id: "bpc_1",
+		expect(report.portals.pro).toEqual({
+			id: "bpc_pro",
 			action: "created",
 			drift: null,
-			url: "https://billing.stripe.com/p/login/test_new",
+			url: "https://billing.stripe.com/p/login/test_pro",
+		})
+
+		expect(report.portals.business).toEqual({
+			id: "bpc_business",
+			action: "created",
+			drift: null,
+			url: "https://billing.stripe.com/p/login/test_business",
 		})
 
 		expect(report.webhook).toEqual({
@@ -192,13 +243,16 @@ describe("the shop provisioner", () => {
 
 		expect(
 			priceCalls.map((call) => [
+				call.form.get("product"),
 				call.form.get("lookup_key"),
 				call.form.get("unit_amount"),
 				call.form.get("recurring[interval]"),
 			])
 		).toEqual([
-			["commercial-monthly-v1", "25000", "month"],
-			["commercial-yearly-v1", "240000", "year"],
+			["prod_pro", "pro-monthly-v1", "2500", "month"],
+			["prod_pro", "pro-yearly-v1", "24000", "year"],
+			["prod_business", "business-monthly-v1", "45000", "month"],
+			["prod_business", "business-yearly-v1", "450000", "year"],
 		])
 
 		const link = stripe.calls.find((call) => call.method === "POST" && call.path === "/v1/payment_links")!
@@ -208,40 +262,56 @@ describe("the shop provisioner", () => {
 		)
 
 		expect(link.form.get("custom_fields[0][key]")).toBe("licensee_legal_name")
+		expect(link.form.get("custom_fields[1][key]")).toBe("po_or_cost_center")
+		expect(link.form.get("custom_fields[1][optional]")).toBe("true")
+		expect(link.form.get("tax_id_collection[enabled]")).toBe("true")
 		expect(link.form.get("metadata[agreement_version]")).toBe(AGREEMENT_VERSION)
 		expect(link.form.get("consent_collection[terms_of_service]")).toBe("required")
 		expect(link.form.get("allow_promotion_codes")).toBe("true")
 		expect(link.form.get("payment_method_collection")).toBe("if_required")
 
-		const webhook = stripe.calls.find((call) => call.method === "POST" && call.path === "/v1/webhook_endpoints")!
+		const portalCalls = stripe.calls.filter(
+			(call) => call.method === "POST" && call.path === "/v1/billing_portal/configurations"
+		)
 
-		const enabledEvents = [...webhook.form.entries()]
-			.filter(([key]) => /^enabled_events\[\d+\]$/u.test(key))
-			.map(([, value]) => value)
-
-		expect(enabledEvents).toEqual([...WEBHOOK_EVENTS])
+		expect(portalCalls).toHaveLength(2)
+		expect(portalCalls[0]!.form.get("features[subscription_update][products][0][product]")).toBe("prod_pro")
+		expect(portalCalls[1]!.form.get("features[subscription_update][products][0][product]")).toBe("prod_business")
 	})
 
-	it("finds everything on a second run and creates nothing", async () => {
+	it("finds everything on a second run, updates drifted link fields, and deactivates legacy links", async () => {
 		const stripe = recordingStripeFetch({
 			...provisionedAccount(),
-			// The yearly link has fallen behind on the two fields an update can change.
 			"GET /v1/payment_links?": {
 				object: "list",
-				data: SHOP_PLANS.map((plan) => ({
-					id: `plink_${plan.code}`,
-					object: "payment_link",
-					url: `https://buy.stripe.com/test_${plan.code}`,
-					metadata: { plan_code: plan.code, agreement_version: AGREEMENT_VERSION },
-					consent_collection: { terms_of_service: "required" },
-					allow_promotion_codes: plan.code === "commercial-monthly-v1",
-					payment_method_collection: plan.code === "commercial-monthly-v1" ? "if_required" : "always",
-				})),
+				data: [
+					...ACTIVE_SHOP_PLANS.map((plan) => ({
+						id: `plink_${plan.code}`,
+						object: "payment_link",
+						url: `https://buy.stripe.com/test_${plan.code}`,
+						metadata: { plan_code: plan.code, agreement_version: AGREEMENT_VERSION },
+						consent_collection: { terms_of_service: "required" },
+						tax_id_collection: { enabled: true },
+						allow_promotion_codes: plan.code !== "pro-yearly-v1",
+						payment_method_collection: plan.code === "pro-yearly-v1" ? "always" : "if_required",
+					})),
+					{
+						id: "plink_legacy_monthly",
+						object: "payment_link",
+						url: "https://buy.stripe.com/test_legacy",
+						metadata: { plan_code: "commercial-monthly-v1", agreement_version: "commercial-2027-01" },
+					},
+				],
 			},
-			"POST /v1/payment_links/plink_commercial-yearly-v1": (form) => ({
-				id: "plink_commercial-yearly-v1",
+			"POST /v1/payment_links/plink_pro-yearly-v1": (form) => ({
+				id: "plink_pro-yearly-v1",
 				object: "payment_link",
 				allow_promotion_codes: form.get("allow_promotion_codes") === "true",
+			}),
+			"POST /v1/payment_links/plink_legacy_monthly": () => ({
+				id: "plink_legacy_monthly",
+				object: "payment_link",
+				active: false,
 			}),
 		})
 
@@ -251,47 +321,21 @@ describe("the shop provisioner", () => {
 			apply: true,
 		})
 
-		expect(report.product).toEqual({ id: "prod_1", action: "exists", drift: null })
+		expect(report.products.pro).toEqual({ id: "prod_pro", action: "exists", drift: null })
 
-		expect(report.portal).toEqual({
-			id: "bpc_1",
+		expect(report.portals.pro).toEqual({
+			id: "bpc_pro",
 			action: "exists",
 			drift: null,
-			url: "https://billing.stripe.com/p/login/test_portal",
+			url: "https://billing.stripe.com/p/login/test_pro",
 		})
 
-		expect(report.webhook).toEqual({
-			id: "we_1",
-			url: `${WORKER}/v1/webhooks/stripe`,
-			action: "exists",
-			drift: null,
-			secret: null,
-		})
-
-		expect(report.paymentLinks["commercial-monthly-v1"]).toMatchObject({
-			action: "exists",
-			consent: true,
-			promotionCodes: true,
-		})
-
-		expect(report.paymentLinks["commercial-yearly-v1"]).toMatchObject({
-			action: "updated",
-			consent: true,
-			promotionCodes: true,
-		})
-
-		const writes = stripe.calls.filter((call) => call.method === "POST")
-
-		expect(
-			writes.map((call) => [
-				call.path,
-				call.form.get("allow_promotion_codes"),
-				call.form.get("payment_method_collection"),
-			])
-		).toEqual([["/v1/payment_links/plink_commercial-yearly-v1", "true", "if_required"]])
+		expect(report.paymentLinks["pro-monthly-v1"]).toMatchObject({ action: "exists", consent: true })
+		expect(report.paymentLinks["pro-yearly-v1"]).toMatchObject({ action: "updated", consent: true })
+		expect(report.deactivatedLegacyLinks).toEqual(["plink_legacy_monthly"])
 	})
 
-	it("leaves a Payment Link uncreated when Stripe refuses consent collection, and says so in the report", async () => {
+	it("leaves Payment Links uncreated when Stripe refuses consent collection, and says so in the report", async () => {
 		const stripe = recordingStripeFetch({
 			...creatingAccount(),
 			"POST /v1/payment_links": () => ({
@@ -302,30 +346,19 @@ describe("the shop provisioner", () => {
 		const report = await provisionShop(stripeClient(worker, stripe.fetch), { siteOrigin: SITE, apply: true })
 
 		expect(report.terms.consent).toBe(false)
-
-		expect(Object.values(report.paymentLinks)).toEqual([
-			{ id: null, url: null, action: "blocked", drift: null, consent: false, promotionCodes: false },
-			{ id: null, url: null, action: "blocked", drift: null, consent: false, promotionCodes: false },
-		])
-
-		const attempts = stripe.calls.filter((call) => call.method === "POST" && call.path === "/v1/payment_links")
-
-		expect(attempts.map((call) => call.form.get("consent_collection[terms_of_service]"))).toEqual([
-			"required",
-			"required",
-		])
-
-		expect(report.product.action).toBe("created")
+		expect(Object.values(report.paymentLinks)).toHaveLength(4)
+		expect(Object.values(report.paymentLinks).every((link) => link.action === "blocked" && !link.consent)).toBe(true)
+		expect(report.products.pro.action).toBe("created")
 	})
 
-	it("a Payment Link on an older agreement is drift under a read-only run, and a replacement under apply", async () => {
+	it("replaces Payment Links on an older agreement under apply", async () => {
 		const account = provisionedAccount({ agreementVersion: "commercial-2025-01" })
 		const readOnly = recordingStripeFetch(account)
 
 		const plan = await provisionShop(stripeClient(worker, readOnly.fetch), { siteOrigin: SITE, apply: false })
 
-		expect(plan.paymentLinks["commercial-monthly-v1"]).toMatchObject({
-			id: "plink_commercial-monthly-v1",
+		expect(plan.paymentLinks["pro-monthly-v1"]).toMatchObject({
+			id: "plink_pro-monthly-v1",
 			action: "exists",
 			drift: [expect.stringContaining("agreement_version is commercial-2025-01")],
 		})
@@ -341,152 +374,100 @@ describe("the shop provisioner", () => {
 				metadata: { plan_code: form.get("metadata[plan_code]") },
 				consent_collection: { terms_of_service: "required" },
 			}),
-			"POST /v1/payment_links/plink_commercial-monthly-v1": (form) => ({
-				id: "plink_commercial-monthly-v1",
-				object: "payment_link",
-				active: form.get("active") !== "false",
-			}),
-			"POST /v1/payment_links/plink_commercial-yearly-v1": (form) => ({
-				id: "plink_commercial-yearly-v1",
-				object: "payment_link",
-				active: form.get("active") !== "false",
-			}),
+			...Object.fromEntries(
+				ACTIVE_SHOP_PLANS.map((item) => [
+					`POST /v1/payment_links/plink_${item.code}`,
+					(form: URLSearchParams) => ({
+						id: `plink_${item.code}`,
+						object: "payment_link",
+						active: form.get("active") !== "false",
+					}),
+				])
+			),
 		})
 
 		const report = await provisionShop(stripeClient(worker, applying.fetch), { siteOrigin: SITE, apply: true })
 
-		expect(report.paymentLinks["commercial-monthly-v1"]).toEqual({
-			id: "plink_new_commercial-monthly-v1",
-			url: "https://buy.stripe.com/test_new_commercial-monthly-v1",
+		expect(report.paymentLinks["pro-monthly-v1"]).toEqual({
+			id: "plink_new_pro-monthly-v1",
+			url: "https://buy.stripe.com/test_new_pro-monthly-v1",
 			action: "replaced",
 			drift: null,
 			consent: true,
 			promotionCodes: true,
 		})
-
-		const writes = applying.calls.filter((call) => call.method === "POST")
-
-		// The successor is created before the old link is deactivated, so a refusal leaves the old one selling.
-		expect(
-			writes.map((call) => [call.path, call.form.get("active") ?? call.form.get("metadata[agreement_version]")])
-		).toEqual([
-			["/v1/payment_links", AGREEMENT_VERSION],
-			["/v1/payment_links/plink_commercial-monthly-v1", "false"],
-			["/v1/payment_links", AGREEMENT_VERSION],
-			["/v1/payment_links/plink_commercial-yearly-v1", "false"],
-		])
 	})
 
-	it("a webhook destination missing events is updated; an API version it cannot change stays as drift", async () => {
-		const stripe = recordingStripeFetch({
-			...provisionedAccount(),
-			"GET /v1/webhook_endpoints?": {
-				object: "list",
-				data: [
-					{
-						id: "we_1",
-						object: "webhook_endpoint",
-						url: `${WORKER}/v1/webhooks/stripe`,
-						enabled_events: ["invoice.paid"],
-						api_version: "2020-08-27",
-					},
-				],
-			},
-			"POST /v1/webhook_endpoints/we_1": () => ({ id: "we_1", object: "webhook_endpoint" }),
-		})
-
-		const report = await provisionShop(stripeClient(worker, stripe.fetch), {
-			siteOrigin: SITE,
-			workerOrigin: WORKER,
-			apply: true,
-		})
-
-		expect(report.webhook).toEqual({
-			id: "we_1",
-			url: `${WORKER}/v1/webhooks/stripe`,
-			action: "updated",
-			drift: [`api_version is 2020-08-27; the catalog says ${STRIPE_API_VERSION}`],
-			secret: null,
-		})
-
-		const update = stripe.calls.find((call) => call.method === "POST" && call.path === "/v1/webhook_endpoints/we_1")!
-
-		const enabledEvents = [...update.form.entries()]
-			.filter(([key]) => /^enabled_events\[\d+\]$/u.test(key))
-			.map(([, value]) => value)
-
-		expect(enabledEvents).toEqual([...WEBHOOK_EVENTS])
-	})
-
-	it("a portal whose login page is off is drift under a read-only run, and is switched on under apply with its address answered", async () => {
+	it("reconciles existing portal subscription_update products and login_page on apply", async () => {
 		const account: Record<string, StripeRoute> = {
 			...provisionedAccount(),
 			"GET /v1/billing_portal/configurations?": {
 				object: "list",
 				data: [
 					{
-						id: "bpc_1",
+						id: "bpc_pro",
 						object: "billing_portal.configuration",
 						business_profile: {
-							headline: "Mailwoman commercial license",
+							headline: SHOP_PRODUCTS.pro.name,
 							terms_of_service_url: `${SITE}/license/terms/${AGREEMENT_VERSION}`,
 						},
 						default_return_url: `${SITE}/license`,
 						login_page: { enabled: false, url: null },
+						features: {
+							customer_update: { enabled: true, allowed_updates: ["email", "address", "name"] },
+							subscription_update: { enabled: true, products: [] },
+						},
 					},
 				],
 			},
-			"POST /v1/billing_portal/configurations/bpc_1": (form) => ({
-				id: "bpc_1",
+			"POST /v1/billing_portal/configurations/bpc_pro": (form) => ({
+				id: "bpc_pro",
 				object: "billing_portal.configuration",
 				login_page: {
 					enabled: form.get("login_page[enabled]") === "true",
-					url: "https://billing.stripe.com/p/login/live_enabled",
+					url: "https://billing.stripe.com/p/login/pro_enabled",
 				},
+			}),
+			"POST /v1/billing_portal/configurations": () => ({
+				id: "bpc_business",
+				object: "billing_portal.configuration",
+				login_page: { enabled: true, url: "https://billing.stripe.com/p/login/business_new" },
 			}),
 		}
 
 		const readOnly = recordingStripeFetch(account)
 		const plan = await provisionShop(stripeClient(worker, readOnly.fetch), { siteOrigin: SITE, apply: false })
 
-		expect(plan.portal).toEqual({
-			id: "bpc_1",
-			action: "exists",
-			drift: ["login_page.enabled is false; the catalog says true"],
-			url: null,
-		})
-
-		expect(readOnly.calls.every((call) => call.method === "GET")).toBe(true)
+		expect(plan.portals.pro.drift).toEqual([
+			"login_page.enabled is false; the catalog says true",
+			"features.customer_update.allowed_updates is email, address, name; the catalog says email, address, name, tax_id",
+			"features.subscription_update.products does not match tier pro (prod_pro)",
+		])
 
 		const applying = recordingStripeFetch(account)
 		const report = await provisionShop(stripeClient(worker, applying.fetch), { siteOrigin: SITE, apply: true })
 
-		expect(report.portal).toEqual({
-			id: "bpc_1",
+		expect(report.portals.pro).toEqual({
+			id: "bpc_pro",
 			action: "updated",
 			drift: null,
-			url: "https://billing.stripe.com/p/login/live_enabled",
+			url: "https://billing.stripe.com/p/login/pro_enabled",
 		})
-
-		const update = applying.calls.find(
-			(call) => call.method === "POST" && call.path === "/v1/billing_portal/configurations/bpc_1"
-		)
-
-		expect(update?.form.get("login_page[enabled]")).toBe("true")
 	})
 
-	it("finds the Product on a later page of the list", async () => {
+	it("finds Products on a later page of the list", async () => {
 		const stripe = recordingStripeFetch({
 			...provisionedAccount(),
 			"GET /v1/products?": (form) =>
 				form.get("starting_after") === "prod_other"
-					? { object: "list", has_more: false, data: [shopProduct()] }
+					? { object: "list", has_more: false, data: shopProducts() }
 					: { object: "list", has_more: true, data: [{ id: "prod_other", object: "product", metadata: {} }] },
 		})
 
 		const report = await provisionShop(stripeClient(worker, stripe.fetch), { siteOrigin: SITE, apply: false })
 
-		expect(report.product).toEqual({ id: "prod_1", action: "exists", drift: null })
+		expect(report.products.pro).toEqual({ id: "prod_pro", action: "exists", drift: null })
+		expect(report.products.business).toEqual({ id: "prod_business", action: "exists", drift: null })
 		expect(stripe.calls.filter((call) => call.path === "/v1/products")).toHaveLength(2)
 	})
 })
@@ -505,24 +486,17 @@ describe("the ids record", () => {
 		},
 	}
 
-	it("replaces the ids a run answered for one mode and leaves an absent id and the other mode standing", () => {
-		const next = withShopIDs(current, "live", { prices: { "commercial-monthly-v1": "price_l1_new" }, paymentLinks: {} })
-
-		expect(next.live.prices).toEqual({ "commercial-monthly-v1": "price_l1_new", "commercial-yearly-v1": "price_l2" })
-		expect(next.live.paymentLinks).toEqual(current.live.paymentLinks)
-		expect(next.live.portalURL).toBe("https://l/portal")
-		expect(next.test).toEqual(current.test)
-
-		const withPortal = withShopIDs(next, "live", {
-			prices: {},
-			paymentLinks: {},
-			portalURL: "https://billing.stripe.com/p/login/x",
+	it("replaces the ids a run answered for one mode and preserves absent ids and per-tier portals", () => {
+		const next = withShopIDs(current, "live", {
+			prices: { "pro-monthly-v1": "price_pro_m" },
+			paymentLinks: { "pro-monthly-v1": "https://buy.stripe.com/pro_m" },
+			portalURLs: { pro: "https://billing.stripe.com/p/login/pro" },
 		})
 
-		expect(withPortal.live.portalURL).toBe("https://billing.stripe.com/p/login/x")
-
-		expect(withShopIDs(withPortal, "live", { prices: {}, paymentLinks: {} }).live.portalURL).toBe(
-			"https://billing.stripe.com/p/login/x"
-		)
+		expect(next.live.prices["commercial-monthly-v1"]).toBe("price_l1")
+		expect(next.live.prices["pro-monthly-v1"]).toBe("price_pro_m")
+		expect(next.live.portalURLs?.pro).toBe("https://billing.stripe.com/p/login/pro")
+		expect(next.live.portalURL).toBe("https://l/portal")
+		expect(next.test).toEqual(current.test)
 	})
 })

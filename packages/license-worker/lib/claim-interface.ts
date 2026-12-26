@@ -25,6 +25,8 @@ export const ClaimResponseSchema = z.discriminatedUnion("status", [
 		licensee: z.string(),
 		issued: z.string(),
 		expires: z.string(),
+		plan: z.string().optional(),
+		portal_url: z.string().optional(),
 		refresh_secret: z.string().optional(),
 	}),
 ])

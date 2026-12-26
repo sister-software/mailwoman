@@ -184,6 +184,18 @@ const cases: TokenCase[] = [
 		expect: NOT_TRAINING,
 	},
 	{
+		name: "a purchased platform key with a plan code verifies and is no training grant",
+		token: await encodeLicenseKey({ ...platform, plan: "pro-monthly-v1" }, keys.license.privateKeyPEM),
+		now: DURING,
+		expect: NOT_TRAINING,
+	},
+	{
+		name: "a platform key with an empty plan code is invalid",
+		token: await encodeLicenseKeyUnchecked({ ...platform, plan: "" }),
+		now: DURING,
+		expect: { license_key: "invalid", training_grant: "invalid", training: "not_a_training_grant" },
+	},
+	{
 		name: "an open-source declaration with scope all is no training grant",
 		token: await encodeLicenseKey(declaration, keys.license.privateKeyPEM),
 		now: DURING,
@@ -310,6 +322,12 @@ const cases: TokenCase[] = [
  */
 async function encodeTrainingGrantUnchecked(payload: Record<string, unknown>): Promise<string> {
 	const body = `mwt1.${toBase64URL(utf8Bytes(stringifyJSON(payload)))}`
+
+	return `${body}.${toBase64URL(await signEd25519(utf8Bytes(body), keys.license.privateKeyPEM))}`
+}
+
+async function encodeLicenseKeyUnchecked(payload: Record<string, unknown>): Promise<string> {
+	const body = `mwl1.${toBase64URL(utf8Bytes(stringifyJSON(payload)))}`
 
 	return `${body}.${toBase64URL(await signEd25519(utf8Bytes(body), keys.license.privateKeyPEM))}`
 }

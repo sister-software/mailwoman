@@ -95,6 +95,10 @@ export interface LicensePosture {
 	lid: string | null
 	lidStatus: LicenseStatusAnswer | null
 	/**
+	 * Optional plan code embedded in the license key payload (for example `pro-monthly-v1`).
+	 */
+	plan?: string | null
+	/**
 	 * The UUID this installation minted into its config root, reported only for Mailwoman's own license.
 	 */
 	installationID?: string | null
@@ -594,6 +598,7 @@ export function runtimeLicenseCheck(o: RuntimeLicenseObservation, command: strin
 	const obligations = `obligations: ${describeObligations(summary.obligations, summary.recognized)}`
 	const trailer = o.installationID ? `${obligations} · installation id ${o.installationID}` : obligations
 	const lid = key && "payload" in key && isSelfServicePayload(key.payload) ? key.payload.lid : null
+	const plan = key && "payload" in key ? (key.payload.plan ?? null) : null
 
 	const license: LicensePosture = {
 		subject: "mailwoman",
@@ -607,6 +612,7 @@ export function runtimeLicenseCheck(o: RuntimeLicenseObservation, command: strin
 		keyStatus: key ? (retired && key.status === "valid" ? "retired" : key.status) : null,
 		lid: lid || null,
 		lidStatus: o.lidStatus,
+		...(plan ? { plan } : {}),
 		installationID: o.installationID,
 	}
 
@@ -630,6 +636,7 @@ export function runtimeLicenseCheck(o: RuntimeLicenseObservation, command: strin
 						: "verified offline"
 
 		const expiry = key.payload.expires ? `expires ${key.payload.expires}` : "no expiry"
+		const planTag = plan ? ` · plan ${plan}` : ""
 
 		// The offline token cannot show a revoked or lapsed license, so the worker's status degrades the check.
 		// Any other worker status is reported without changing the verdict.
@@ -637,7 +644,7 @@ export function runtimeLicenseCheck(o: RuntimeLicenseObservation, command: strin
 			return {
 				...base,
 				status: CheckStatus.Degraded,
-				detail: `${applied} — license key for ${key.payload.licensee} (${key.kid}; ${expiry}); online this license is ${o.lidStatus} · ${trailer}`,
+				detail: `${applied} — license key for ${key.payload.licensee} (${key.kid}; ${expiry}${planTag}); online this license is ${o.lidStatus} · ${trailer}`,
 				consequence:
 					`The key verifies offline until its date, so the runtime still applies the commercial branch; online, the license it names is ${o.lidStatus}. ` +
 					`Manage billing at ${docsSiteURL()}/license.`,
@@ -655,7 +662,7 @@ export function runtimeLicenseCheck(o: RuntimeLicenseObservation, command: strin
 		return {
 			...base,
 			status: CheckStatus.OK,
-			detail: `${applied} — license key for ${key.payload.licensee} (${key.kid}; ${expiry}; ${freshness}${standing}) · ${trailer}`,
+			detail: `${applied} — license key for ${key.payload.licensee} (${key.kid}; ${expiry}${planTag}; ${freshness}${standing}) · ${trailer}`,
 			license,
 		}
 	}

@@ -140,6 +140,11 @@ export const LicenseKeyPayloadSchema = z.object({
 	 */
 	agreement: z.string().min(1).nullable().optional(),
 	/**
+	 * The plan code this key was issued under, e.g. `pro-monthly-v1` or `business-yearly-v1`.
+	 * Older keys and declared keys omit it.
+	 */
+	plan: z.string().min(1).nullable().optional(),
+	/**
 	 * The route that issued the key.
 	 * A hand-issued key has none.
 	 */
