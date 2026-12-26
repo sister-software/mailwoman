@@ -22,6 +22,7 @@ import type { ParseResponse } from "#operations/parse/address"
 import type { ParseBatchResponse } from "#operations/parse/batch"
 import type { ReloadResponse } from "#operations/reload-data"
 import type { ResolveResponse } from "#operations/resolve-tree"
+import type { CapabilityStatus } from "#operations/retrieve/ready"
 import type { ReverseResponse } from "#operations/reverse/point"
 import type { EngineStandardizeResponse } from "#operations/standardize-address"
 
@@ -29,6 +30,18 @@ import type { EngineStandardizeResponse } from "#operations/standardize-address"
  * The `/health` data block the engine contributes (model card, data-root inventory).
  */
 export type HealthData = Record<string, unknown>
+
+/**
+ * Engine-supplied readiness details merged into `GET /ready`.
+ *
+ * Must never contain host filesystem paths.
+ */
+export interface ReadinessSnapshot {
+	capabilities?: Partial<Record<string, CapabilityStatus>>
+	dataPolicy?: string | null
+	policyRefusals?: readonly string[]
+	layers?: Readonly<Record<string, string>>
+}
 
 /**
  * Per-call options for {@link MailwomanAPIEngine.parse} and the geocode methods.
@@ -190,4 +203,5 @@ export interface MailwomanAPIEngine {
 	resolveTree?(tree: AddressTree, opts: Record<string, unknown>): Promise<ResolveResponse>
 	reload?(): Promise<ReloadResponse>
 	health?(): Promise<HealthData>
+	readiness?(): Promise<ReadinessSnapshot>
 }

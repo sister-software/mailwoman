@@ -17,11 +17,13 @@ import type { EngineStamp } from "@mailwoman/core/license"
 import { bodyLimit } from "hono/body-limit"
 import { cors } from "hono/cors"
 
+import { type APICapability, type APIProfile, resolveCapabilities } from "#capabilities"
 import type { MailwomanAPIEngine } from "#engine"
 import { registerDGGSRoutes } from "#ogc/dggs/routes"
 import type { DGGSH3LayerSummaryReader } from "#ogc/dggs/schema"
 import type { OGCEngine } from "#ogc/engine"
 import { registerOGCRoutes } from "#ogc/routes"
+import { PROVENANCE_EXPOSE_HEADERS, type ProvenanceHeaderOptions, provenanceHeaders } from "#provenance"
 import { DEFAULT_BATCH_MAX, registerMailwomanAPIRoutes } from "#routes"
 
 /**
@@ -121,6 +123,25 @@ export interface MailwomanAPIOptions {
 	 * `allow_osm_standardization: true` requests.
 	 */
 	dataPolicy?: string | null
+
+	/**
+	 * Explicit capability set to mount.
+	 *
+	 * Omitted `capabilities` and `profile` mount all native routes in degraded-boot mode.
+	 *
+	 * Explicit capabilities omit disabled routes from routing, `/openapi.json`, and `/conformance`.
+	 */
+	capabilities?: Iterable<APICapability> | null
+
+	/**
+	 * Preset capability profile (`parse-only`, `geocoder`, `tiles-only`, `full`).
+	 */
+	profile?: APIProfile | null
+
+	/**
+	 * Uniform provenance header defaults (`X-Data-License`, `X-Data-Vintage`, and optional `X-Data-Attribution`).
+	 */
+	provenance?: ProvenanceHeaderOptions
 }
 
 /**
@@ -178,9 +199,30 @@ export function createMailwomanAPI(engine: MailwomanAPIEngine, options: Mailwoma
 		},
 	})
 
+	const resolvedCapabilities = resolveCapabilities({
+		capabilities: options.capabilities,
+		profile: options.profile,
+	})
+
 	if (options.cors !== false) {
-		app.use(cors({ origin: "*", allowMethods: ["GET", "POST", "OPTIONS"], allowHeaders: ["*"], maxAge: 86_400 }))
+		app.use(
+			cors({
+				origin: "*",
+				allowMethods: ["GET", "POST", "OPTIONS"],
+				allowHeaders: ["*"],
+				exposeHeaders: [...PROVENANCE_EXPOSE_HEADERS],
+				maxAge: 86_400,
+			})
+		)
 	}
+
+	app.use(
+		provenanceHeaders({
+			license: options.provenance?.license ?? options.engine?.license ?? null,
+			vintage: options.provenance?.vintage ?? options.engine?.version ?? null,
+			attribution: options.provenance?.attribution ?? null,
+		})
+	)
 
 	if (options.engine) {
 		app.use(engineHeaders(options.engine))
@@ -204,22 +246,27 @@ export function createMailwomanAPI(engine: MailwomanAPIEngine, options: Mailwoma
 		})
 	)
 
+	const mountOGC = options.ogc != null && (resolvedCapabilities === null || resolvedCapabilities.has("ogc"))
+
 	registerMailwomanAPIRoutes(app, engine, {
 		batchMax: options.batchMax ?? DEFAULT_BATCH_MAX,
 		engine: options.engine,
 		osmProtection: options.osmProtection,
 		dataPolicy: options.dataPolicy,
+		capabilities: resolvedCapabilities,
+		ogcMounted: mountOGC,
 	})
 
-	const openAPIDocInfo = options.ogc ? mergeOGCDocInfo(options.docInfo, options.ogc.baseURL) : options.docInfo
+	const openAPIDocInfo = mountOGC ? mergeOGCDocInfo(options.docInfo, options.ogc?.baseURL) : options.docInfo
 
-	if (options.ogc) {
+	if (mountOGC && options.ogc) {
 		const { engine: ogcEngine, baseURL, serveItems, dggsLayerReader } = options.ogc
 
 		registerOGCRoutes(app, ogcEngine, {
 			baseURL,
 			docInfo: openAPIDocInfo!,
-			serveItems: serveItems === true,
+			serveItems: serveItems === true || resolvedCapabilities?.has("ogc:items") === true,
+			enableSearch: resolvedCapabilities === null || resolvedCapabilities.has("geocode"),
 		})
 
 		const baseOf = (url: string) => baseURL ?? new URL(url).origin

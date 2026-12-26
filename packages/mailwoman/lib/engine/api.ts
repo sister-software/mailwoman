@@ -2,21 +2,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * `createServeEngine` builds the shared stack once at boot.
+ * `createCapabilityEngine` builds the shared Node API stack for `mailwoman serve`,
+ * container images, and framework plugins (`@mailwoman/hono`, `@mailwoman/fastify`).
  *
- * The CLI's `serve` command awaits it before listening, so a misconfigured deployment
- * fails at boot rather than on the first request.
- * A degraded boot is deliberate: `parse` needs only the model weights and still answers `/parse` without
- * WOF data, while `geocode`/`batch`/`resolveTree`/`reload` are absent and their routes answer 503.
+ * Omitted `capabilities` and `profile` preserve degraded-boot `501` and `503` responses.
  *
- * When the weights are unresolvable `parse` is absent too and its routes answer 501 with no rules fallback.
- * `health` always answers.
+ * Explicit capabilities skip unused databases so startup preflight succeeds without a data directory.
  */
 
-import type { HealthData, MailwomanAPIEngine } from "@mailwoman/api"
+import type { APICapability, APIProfile, HealthData, MailwomanAPIEngine, ReadinessSnapshot } from "@mailwoman/api"
 import { recordTimed } from "@mailwoman/api-kit"
+import { API_CAPABILITIES, resolveCapabilities } from "@mailwoman/api/capabilities"
 import type { EngineBatchRow } from "@mailwoman/api/operations/geocode/batch"
 import type { ParseBatchRow } from "@mailwoman/api/operations/parse/batch"
+import type { CapabilityStatus } from "@mailwoman/api/operations/retrieve/ready"
 import { decodeAsTuples, decodeAsXML } from "@mailwoman/core"
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
@@ -27,10 +26,12 @@ import type { ResolveOpts } from "@mailwoman/core/resolver"
 import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { CommandError } from "@mailwoman/core/scripting/command"
 import { tryParsingJSON } from "@mailwoman/core/values/json"
+import { parseDataPolicy, refusesShareAlike } from "@mailwoman/license/refusals"
+import { type PathBuilder, type PathBuilderLike, resolvePathBuilder } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 
 import { readReleaseManifest } from "#data/catalog/release"
-import { createServeOGC, type ServeOGC } from "#engine/ogc"
+import { createServeOGC, createStatelessOGCEngine, type ServeOGC } from "#engine/ogc"
 import { buildNoGazetteerMessage, existingWOFDatabasePaths } from "#engine/resolver-backend"
 import { createServeReverseHandler, openServeReverseGeocoder } from "#engine/reverse"
 import { $public } from "#env"
@@ -50,25 +51,24 @@ import { GeocodeSessionSlot } from "#geocode/session/slot"
 import { ClassifierService } from "#services/classifier"
 import { createForkEntityProbeLayer, forkEntityProbe, NODE_LAYER_CONTRIBUTIONS } from "#services/entry/node"
 
-const DATA_ROOT = dataRootPath()
+function resolveDataRootBuilder(dataRoot?: PathBuilderLike): PathBuilder {
+	return dataRoot != null ? resolvePathBuilder(dataRoot) : dataRootPath()
+}
 
-async function wofPaths(): Promise<string[]> {
+async function wofPathsForRoot(dataRoot: PathBuilder): Promise<string[]> {
 	const env = $public.MAILWOMAN_WOF_DB
-
-	// The env override is comma-split and probed like the convention set: a listed database
-	// that's not on disk is dropped here rather than handed to the resolver to fail on open.
 	const explicit = env ? extractDelimited(env) : null
 
-	return existingWOFDatabasePaths(explicit)
+	return existingWOFDatabasePaths(explicit, dataRoot)
 }
 
 /**
  * A boot preflight message that a stranger's first `mailwoman serve` reads:
  * it reports exactly what data is missing and the one command that fixes it.
  */
-function buildPreflightMessage(): string {
+function buildPreflightMessage(dataRoot: PathBuilder): string {
 	return buildNoGazetteerMessage({
-		dataRoot: DATA_ROOT,
+		dataRoot,
 		docsPath: "/docs/reference/data-and-locales",
 	})
 }
@@ -81,11 +81,6 @@ async function readModelCard(): Promise<Record<string, unknown> | null> {
 	}
 
 	try {
-		// `@mailwoman/neural-weights-*` packages have no `exports` map.
-		// The subpath resolves as a plain file inside the package.
-		// `import.meta.resolve` realpaths through the workspace symlink.
-		// It throws only for an unresolvable package and resolves a missing file inside one.
-		// `pathExists` below therefore checks every candidate.
 		candidates.push(resolveModulePath("@mailwoman/neural-weights-en-us/model-card.json"))
 	} catch {
 		// A weights package that doesn't resolve here falls through to the next candidate.
@@ -108,11 +103,11 @@ async function readModelCard(): Promise<Record<string, unknown> | null> {
 	return null
 }
 
-async function countDatabases(subdir: string, prefix: string): Promise<number> {
+async function countDatabases(dataRoot: PathBuilder, subdir: string, prefix: string): Promise<number> {
 	try {
 		const re = new RegExp(`^${prefix}-us-[a-z]{2}\\.db$`)
 
-		return await Globerator.from("*.db", { cwd: `${DATA_ROOT}/${subdir}`, absolute: false })
+		return await Globerator.from("*.db", { cwd: `${dataRoot}/${subdir}`, absolute: false })
 			.filter((file) => re.test(file))
 			.reduce((count) => count + 1, 0)
 	} catch {
@@ -124,15 +119,22 @@ async function countDatabases(subdir: string, prefix: string): Promise<number> {
  * The `/health` data block: the model card plus the data-root inventory, best-effort
  * and never throwing regardless of preflight status.
  */
-async function buildHealthData(): Promise<HealthData> {
+async function buildHealthData(dataRoot: PathBuilder): Promise<HealthData> {
 	const card = await readModelCard()
-	// This field drops env-supplied paths that are not on disk, so "what's deployed" lists only existing paths.
 	const wofDBs: string[] = []
 
-	for (const p of await wofPaths()) {
+	for (const p of await wofPathsForRoot(dataRoot)) {
 		if (await pathExists(p)) {
 			wofDBs.push(p)
 		}
+	}
+
+	let versions: Record<string, string> | null
+
+	try {
+		versions = await readReleaseManifest(dataRoot)
+	} catch {
+		versions = null
 	}
 
 	return {
@@ -146,13 +148,57 @@ async function buildHealthData(): Promise<HealthData> {
 				}
 			: null,
 		data: {
-			data_root: DATA_ROOT,
-			// Versioned-switchover provenance: the releases.json pin, or null in legacy mode.
-			versions: await readReleaseManifest(DATA_ROOT),
+			data_root: dataRoot.toString(),
+			versions,
 			wof_dbs: wofDBs,
-			situs_states: await countDatabases("address-points", "address-points"),
-			interpolation_states: await countDatabases("interpolation", "interpolation"),
+			situs_states: await countDatabases(dataRoot, "address-points", "address-points"),
+			interpolation_states: await countDatabases(dataRoot, "interpolation", "interpolation"),
 		},
+	}
+}
+
+/**
+ * Read layer vintages without exposing host filesystem paths.
+ */
+async function readLayerVintages(dataRoot: PathBuilder): Promise<Record<string, string>> {
+	const layers: Record<string, string> = {}
+
+	try {
+		const manifest = await readReleaseManifest(dataRoot)
+
+		if (manifest) {
+			for (const [family, version] of Object.entries(manifest)) {
+				layers[family] = version
+			}
+		}
+	} catch {
+		// An unreadable release manifest doesn't break readiness reporting.
+	}
+
+	return layers
+}
+
+/**
+ * Evaluate standing `MAILWOMAN_DATA_POLICY` refusals without leaking host paths.
+ */
+function activePolicyRefusals(rawPolicy: string | null): string[] {
+	if (!rawPolicy) return []
+
+	try {
+		const refusals = parseDataPolicy(rawPolicy)
+		const notes: string[] = []
+
+		if (refusesShareAlike(refusals)) {
+			notes.push("share-alike (ODbL-1.0) layers refused by data policy")
+		}
+
+		if (rawPolicy.trim().toLowerCase() === "strict") {
+			notes.push("strict policy refuses candidate.db and non-permissive layers")
+		}
+
+		return notes
+	} catch {
+		return ["unrecognized MAILWOMAN_DATA_POLICY expression"]
 	}
 }
 
@@ -174,7 +220,7 @@ function collectStreetTier(
 }
 
 /**
- * {@link createServeEngine}'s return value.
+ * {@link createCapabilityEngine} and {@link createServeEngine}'s return value.
  *
  * Its async disposal waits for in-flight requests, closes the geocode session, and releases the classifier.
  */
@@ -182,10 +228,14 @@ export interface ServeEngine extends AsyncDisposable {
 	engine: MailwomanAPIEngine
 
 	/**
-	 * Live OGC API surface backed by the same geocode session slot.
-	 * Null on a degraded boot without a gazetteer.
+	 * Live OGC API surface backed by the same geocode session slot, or `null` when OGC is disabled.
 	 */
 	ogc: ServeOGC | null
+
+	/**
+	 * Active capability selection (`null` in degraded-boot compatibility mode).
+	 */
+	capabilities: ReadonlySet<APICapability> | null
 
 	/**
 	 * The options every session of this engine builds from, a failed preflight included.
@@ -201,21 +251,46 @@ export interface ServeEngine extends AsyncDisposable {
 }
 
 /**
- * The options the server's sessions build from: the library defaults over the process data root.
- *
- * The server states no locale, so each session records its locale as the default.
- * `$MAILWOMAN_WOF_DB` and `$MAILWOMAN_CANDIDATE_DB` pin the gazetteer as they do for `mailwoman geocode`.
+ * Options for {@link createCapabilityEngine}.
  */
-function serveSessionOptions(stated: Omit<ServeSessionOptionsInput, "serveItems" | "poiDB">): GeocodeSessionOptions {
-	return createGeocodeSessionOptions({ ...stated, dataRoot: DATA_ROOT })
+export interface CapabilityEngineOptions extends Omit<GeocodeSessionOptionsInput, "profile"> {
+	/**
+	 * Explicit capability set to activate.
+	 *
+	 * When both `capabilities` and `profile` are omitted, degraded-boot compatibility mode runs.
+	 */
+	capabilities?: Iterable<APICapability> | null
+	/**
+	 * Preset capability profile (`parse-only`, `geocoder`, `tiles-only`, `full`).
+	 */
+	profile?: APIProfile | null
+	/**
+	 * Defer opening the classifier, gazetteer, and reverse databases until the first request.
+	 *
+	 * @defaultValue `false`
+	 */
+	lazy?: boolean
+	/**
+	 * Explicit path to a POI SQLite database for venue matching and the OGC `venues` collection.
+	 */
+	poiDB?: string | null
+	/**
+	 * Optional directory of local `.pmtiles` archives (wired by the tiles capability).
+	 */
+	tilesDir?: string | null
+	/**
+	 * Serve `/collections/{collectionId}/items` on the OGC API surface
+	 * when `MAILWOMAN_DATA_POLICY` permits it.
+	 *
+	 * @defaultValue `false`
+	 */
+	serveItems?: boolean
 }
 
 /**
  * The session options a server may state on top of the library defaults.
- *
- * The data root is the process's, so a caller can't state another.
  */
-export type ServeSessionOptionsInput = Omit<GeocodeSessionOptionsInput, "dataRoot"> & {
+export type ServeSessionOptionsInput = Omit<GeocodeSessionOptionsInput, "dataRoot" | "profile"> & {
 	/**
 	 * Serve `/collections/{collectionId}/items` on the OGC API surface
 	 * when `MAILWOMAN_DATA_POLICY` permits it.
@@ -227,39 +302,171 @@ export type ServeSessionOptionsInput = Omit<GeocodeSessionOptionsInput, "dataRoo
 	 * Explicit path to a POI SQLite database for venue matching and the OGC `venues` collection.
 	 */
 	poiDB?: string | null
+	/**
+	 * Explicit capability set to activate.
+	 */
+	capabilities?: Iterable<APICapability> | null
+	/**
+	 * Preset capability profile (`parse-only`, `geocoder`, `tiles-only`, `full`).
+	 */
+	profile?: APIProfile | null
+	/**
+	 * Optional directory of local `.pmtiles` archives.
+	 */
+	tilesDir?: string | null
 }
 
-/**
- * Builds the wired `mailwoman serve` engine, awaited once at boot so a misconfigured
- * deployment reports its preflight failure before the process starts listening.
- *
- * The engine geocodes through the same {@link createGeocodeSession} as `mailwoman geocode`.
- * The classifier lives in a process scope that every session shares,
- * and `reload` builds a session for the data root's current generation, swaps it in,
- * and closes the previous session once its in-flight requests finish.
- *
- * @param stated The session options the server states, such as the container image's `countryScope: "none"`.
- * `mailwoman serve` states none and takes the library defaults.
- */
-export async function createServeEngine(stated: ServeSessionOptionsInput = {}): Promise<ServeEngine> {
-	const { serveItems = false, poiDB = null, ...sessionInput } = stated
+function buildCapabilityReadiness(params: {
+	capabilities: ReadonlySet<APICapability> | null
+	hasParse: boolean
+	hasGeocode: boolean
+	hasReverse: boolean
+	hasPOI: boolean
+	hasTiles: boolean
+	hasOGC: boolean
+	dataRoot: PathBuilder
+}): () => Promise<ReadinessSnapshot> {
+	return async () => {
+		const rawPolicy = $public.MAILWOMAN_DATA_POLICY ?? null
+		const policyRefusals = activePolicyRefusals(rawPolicy)
+		const layers = await readLayerVintages(params.dataRoot)
+		const states: Partial<Record<string, CapabilityStatus>> = {}
+		const enabled = (cap: APICapability) => params.capabilities === null || params.capabilities.has(cap)
 
-	if (poiDB && !(await pathExists(poiDB))) {
-		throw new CommandError(`--poi-db not found: ${poiDB}`)
+		for (const cap of API_CAPABILITIES) {
+			if (!enabled(cap)) {
+				states[cap] = "disabled"
+
+				continue
+			}
+
+			switch (cap) {
+				case "parse":
+					states[cap] = params.hasParse ? "ready" : "degraded"
+
+					break
+				case "format":
+					states[cap] = "ready"
+
+					break
+				case "geocode":
+					states[cap] = params.hasGeocode ? "ready" : "degraded"
+
+					break
+				case "reverse":
+					states[cap] = params.hasReverse ? "ready" : "degraded"
+
+					break
+				case "poi":
+					states[cap] = params.hasPOI ? "ready" : "degraded"
+
+					break
+				case "tiles":
+					states[cap] = params.hasTiles ? "ready" : params.capabilities ? "degraded" : "disabled"
+
+					break
+				case "ogc":
+					states[cap] = params.hasOGC ? "ready" : params.capabilities ? "degraded" : "disabled"
+
+					break
+				case "processes":
+					states[cap] = params.capabilities?.has("processes") ? "ready" : "disabled"
+
+					break
+			}
+		}
+
+		return {
+			capabilities: states,
+			dataPolicy: rawPolicy,
+			policyRefusals,
+			layers,
+		}
+	}
+}
+
+async function buildEagerCapabilityEngine(stated: CapabilityEngineOptions): Promise<ServeEngine> {
+	const {
+		capabilities: rawCapabilities = null,
+		profile = null,
+		lazy: _lazy,
+		serveItems: rawServeItems = false,
+		poiDB = null,
+		tilesDir = null,
+		dataRoot: rawDataRoot,
+		...sessionInput
+	} = stated
+
+	const resolvedCapabilities = resolveCapabilities({ capabilities: rawCapabilities, profile })
+
+	const wants = (capability: APICapability): boolean =>
+		resolvedCapabilities === null || resolvedCapabilities.has(capability)
+
+	const serveItems = rawServeItems === true || resolvedCapabilities?.has("ogc:items") === true
+	const dataRoot = resolveDataRootBuilder(rawDataRoot)
+
+	const options = createGeocodeSessionOptions({
+		...sessionInput,
+		dataRoot,
+	})
+
+	const effectivePOIDB = wants("poi") ? poiDB : null
+
+	if (effectivePOIDB && !(await pathExists(effectivePOIDB))) {
+		throw new CommandError(`--poi-db not found: ${effectivePOIDB}`)
 	}
 
-	// `health` reads files best-effort and never throws, so it is wired unconditionally.
-	const health: MailwomanAPIEngine["health"] = () => buildHealthData()
-	const options = serveSessionOptions(sessionInput)
+	const health: MailwomanAPIEngine["health"] = () => buildHealthData(dataRoot)
+	const needsClassifier = wants("parse") || wants("geocode")
+	const needsGeocode = wants("geocode")
+	const needsReverse = wants("reverse")
+	const needsOGC = wants("ogc")
+	const hasTiles = Boolean(tilesDir && (await pathExists(tilesDir)))
+
+	// Skip opening classifier and database handles when no active capability needs them.
+	if (!needsClassifier && !needsGeocode && !needsReverse) {
+		const statelessOGC: ServeOGC | null = needsOGC
+			? {
+					engine: createStatelessOGCEngine(),
+					serveItems: false,
+					bannerLines: ["  ogc: stateless mode (collections + dggs)"],
+					[Symbol.dispose]: () => {},
+				}
+			: null
+
+		const readiness = buildCapabilityReadiness({
+			capabilities: resolvedCapabilities,
+			hasParse: false,
+			hasGeocode: false,
+			hasReverse: false,
+			hasPOI: false,
+			hasTiles,
+			hasOGC: statelessOGC != null,
+			dataRoot,
+		})
+
+		return {
+			engine: { health, readiness },
+			ogc: statelessOGC,
+			capabilities: resolvedCapabilities,
+			sessionOptions: options,
+			warnings: [],
+			preflight: { ok: true },
+			[Symbol.asyncDispose]: async () => {
+				statelessOGC?.[Symbol.dispose]()
+			},
+		}
+	}
+
 	const processScope = createGeocodeProcessScope(options)
 
-	const sessionLayers = poiDB
+	const sessionLayers = effectivePOIDB
 		? NODE_LAYER_CONTRIBUTIONS.map((layer) =>
-				layer === forkEntityProbe ? createForkEntityProbeLayer({ forkEntity: true, poiDB }) : layer
+				layer === forkEntityProbe ? createForkEntityProbeLayer({ forkEntity: true, poiDB: effectivePOIDB }) : layer
 			)
 		: undefined
 
-	let reverseGeocoder = await openServeReverseGeocoder(processScope, options.dataRoot)
+	let reverseGeocoder = needsReverse ? await openServeReverseGeocoder(processScope, options.dataRoot) : null
 
 	const reverse: MailwomanAPIEngine["reverse"] = reverseGeocoder
 		? createServeReverseHandler(() => reverseGeocoder!)
@@ -271,57 +478,109 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 		await processScope[Symbol.asyncDispose]()
 	}
 
-	// Parse needs only the model weights.
-	// The session below reads them from the same process scope.
-	// `/parse` and `/parse/batch` therefore answer even on a geocode-degraded boot.
 	let parse: MailwomanAPIEngine["parse"]
 	let parseBatch: MailwomanAPIEngine["parseBatch"]
 
-	try {
-		const classifier = (await processScope.resolve(ClassifierService)).primary
+	if (needsClassifier) {
+		try {
+			const classifier = (await processScope.resolve(ClassifierService)).primary
 
-		parse = async (address, opts) => {
-			const inputMode = opts.inputMode === "auto" ? deriveGeocodeRegister(address) : opts.inputMode
+			parse = async (address, opts) => {
+				const inputMode = opts.inputMode === "auto" ? deriveGeocodeRegister(address) : opts.inputMode
+				const tree = await classifier.parse(address, { postcodeRepair: true, inputMode })
 
-			const tree = await classifier.parse(address, { postcodeRepair: true, inputMode })
+				return {
+					input: address,
+					components: decodeAsTuples(tree).map(([tag, value]) => ({ tag, value })),
+					tree,
+					debug: opts.debug ? decodeAsXML(tree) : null,
+				}
+			}
+
+			parseBatch = async (addresses, opts) => {
+				const results: ParseBatchRow[] = []
+
+				for (const address of addresses) {
+					const input = address.trim()
+
+					if (!input) {
+						results.push({ input, error: "address is required" })
+
+						continue
+					}
+
+					try {
+						results.push(await parse!(input, opts))
+					} catch (error) {
+						results.push({ input, error: error instanceof Error ? error.message : String(error) })
+					}
+				}
+
+				return { results }
+			}
+		} catch {
+			const readiness = buildCapabilityReadiness({
+				capabilities: resolvedCapabilities,
+				hasParse: false,
+				hasGeocode: false,
+				hasReverse: reverse != null,
+				hasPOI: false,
+				hasTiles,
+				hasOGC: false,
+				dataRoot,
+			})
 
 			return {
-				input: address,
-				components: decodeAsTuples(tree).map(([tag, value]) => ({ tag, value })),
-				tree,
-				debug: opts.debug ? decodeAsXML(tree) : null,
+				engine: { ...(reverse ? { reverse } : {}), health, readiness },
+				ogc: null,
+				capabilities: resolvedCapabilities,
+				sessionOptions: options,
+				warnings: ["Neural weights not found; /parse is disabled (501)."],
+				preflight: { ok: false, message: buildPreflightMessage(dataRoot) },
+				[Symbol.asyncDispose]: disposeProcessScope,
 			}
 		}
+	}
 
-		parseBatch = async (addresses, opts) => {
-			const results: ParseBatchRow[] = []
-
-			for (const address of addresses) {
-				const input = address.trim()
-
-				if (!input) {
-					results.push({ input, error: "address is required" })
-
-					continue
+	// Parse-only or reverse-only mode without geocode skips candidate.db and passes preflight.
+	if (!needsGeocode) {
+		const statelessOGC: ServeOGC | null = needsOGC
+			? {
+					engine: createStatelessOGCEngine(),
+					serveItems: false,
+					bannerLines: ["  ogc: stateless mode (collections + dggs)"],
+					[Symbol.dispose]: () => {},
 				}
+			: null
 
-				try {
-					results.push(await parse!(input, opts))
-				} catch (error) {
-					results.push({ input, error: error instanceof Error ? error.message : String(error) })
-				}
-			}
+		const readiness = buildCapabilityReadiness({
+			capabilities: resolvedCapabilities,
+			hasParse: parse != null,
+			hasGeocode: false,
+			hasReverse: reverse != null,
+			hasPOI: false,
+			hasTiles,
+			hasOGC: statelessOGC != null,
+			dataRoot,
+		})
 
-			return { results }
-		}
-	} catch {
 		return {
-			engine: { ...(reverse ? { reverse } : {}), health },
-			ogc: null,
+			engine: {
+				...(parse ? { parse } : {}),
+				...(parseBatch ? { parseBatch } : {}),
+				...(reverse ? { reverse } : {}),
+				health,
+				readiness,
+			},
+			ogc: statelessOGC,
+			capabilities: resolvedCapabilities,
 			sessionOptions: options,
-			warnings: ["Neural weights not found; /parse is disabled (501)."],
-			preflight: { ok: false, message: buildPreflightMessage() },
-			[Symbol.asyncDispose]: disposeProcessScope,
+			warnings: [],
+			preflight: { ok: true },
+			[Symbol.asyncDispose]: async () => {
+				statelessOGC?.[Symbol.dispose]()
+				await disposeProcessScope()
+			},
 		}
 	}
 
@@ -332,21 +591,36 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 			await createGeocodeSession(options, { parent: processScope, ...(sessionLayers ? { layers: sessionLayers } : {}) })
 		)
 	} catch (error) {
-		// A missing gazetteer or resolver package is a preflight failure the operator fixes.
-		// Any other construction failure is a fault, and boot stops on it.
 		if (!(error instanceof CommandError)) throw error
 
+		const readiness = buildCapabilityReadiness({
+			capabilities: resolvedCapabilities,
+			hasParse: parse != null,
+			hasGeocode: false,
+			hasReverse: reverse != null,
+			hasPOI: false,
+			hasTiles,
+			hasOGC: false,
+			dataRoot,
+		})
+
 		return {
-			engine: { parse, parseBatch, ...(reverse ? { reverse } : {}), health },
+			engine: {
+				...(parse ? { parse } : {}),
+				...(parseBatch ? { parseBatch } : {}),
+				...(reverse ? { reverse } : {}),
+				health,
+				readiness,
+			},
 			ogc: null,
+			capabilities: resolvedCapabilities,
 			sessionOptions: options,
 			warnings: [],
-			preflight: { ok: false, message: buildPreflightMessage() },
+			preflight: { ok: false, message: buildPreflightMessage(dataRoot) },
 			[Symbol.asyncDispose]: disposeProcessScope,
 		}
 	}
 
-	// The route already records the whole-call metric, so the engine records no extra metric here.
 	const geocode: MailwomanAPIEngine["geocode"] = (address, init) =>
 		slot.run(async (session) => {
 			const { result, tree } = await session.geocode(address, {
@@ -372,7 +646,6 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 		slot.run(async (session) => {
 			const trimmedAddress = input.address?.trim() ?? ""
 			const hasComponents = Boolean(input.components && Object.keys(input.components).length > 0)
-
 			const rawInput = trimmedAddress || (hasComponents ? renderComponentInput(input.components!, input.country) : "")
 
 			const parsedTree =
@@ -409,10 +682,6 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 			}
 		})
 
-	// Sequential because `onnxruntime-node`'s `session.run()` blocks the JS thread
-	// and `node:sqlite` reads are synchronous, so a geocode cannot overlap another in-process.
-	// Results land in input order and a thrown row is isolated to its own `{ input, error }` slot.
-	// The whole batch reads one data generation.
 	const batch: MailwomanAPIEngine["batch"] = (addresses, opts) =>
 		slot.run(async (session) => {
 			const results: EngineBatchRow[] = []
@@ -439,8 +708,6 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 			return { results }
 		})
 
-	// Unlike `/geocode`, the route wraps no try/catch around `resolveTree`,
-	// so the tier metric and the rethrow both happen here.
 	const resolveTree: MailwomanAPIEngine["resolveTree"] = (tree, rawOpts) =>
 		slot.run(async (session) => {
 			const t0 = performance.now()
@@ -478,28 +745,43 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 			}
 		}
 
-		return { reloaded: true, versions: await readReleaseManifest(DATA_ROOT) }
+		return { reloaded: true, versions: await readReleaseManifest(dataRoot) }
 	}
 
-	let ogc: ServeOGC
+	let ogc: ServeOGC | null = null
 
-	try {
-		ogc = await createServeOGC(slot, {
-			serveItems,
-			candidateDB: options.candidateDB ?? null,
-			poiDB,
-			dataRoot: options.dataRoot,
-		})
-	} catch (error) {
-		await slot[Symbol.asyncDispose]()
-		await disposeProcessScope()
-		throw error
+	if (needsOGC) {
+		try {
+			ogc = await createServeOGC(slot, {
+				serveItems,
+				candidateDB: options.candidateDB ?? null,
+				poiDB: effectivePOIDB,
+				dataRoot: options.dataRoot,
+			})
+		} catch (error) {
+			await slot[Symbol.asyncDispose]()
+			await disposeProcessScope()
+			throw error
+		}
 	}
+
+	const hasPOI = slot.session.services.forkEntity.deps.poiLookup != null
+
+	const readiness = buildCapabilityReadiness({
+		capabilities: resolvedCapabilities,
+		hasParse: parse != null,
+		hasGeocode: true,
+		hasReverse: reverse != null,
+		hasPOI,
+		hasTiles,
+		hasOGC: ogc != null,
+		dataRoot,
+	})
 
 	return {
 		engine: {
-			parse,
-			parseBatch,
+			...(parse ? { parse } : {}),
+			...(parseBatch ? { parseBatch } : {}),
 			geocode,
 			standardize,
 			batch,
@@ -507,15 +789,213 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 			resolveTree,
 			reload,
 			health,
+			readiness,
 		},
 		ogc,
+		capabilities: resolvedCapabilities,
 		sessionOptions: options,
 		warnings: [],
 		preflight: { ok: true },
 		[Symbol.asyncDispose]: async () => {
-			ogc[Symbol.dispose]()
+			ogc?.[Symbol.dispose]()
 			await slot[Symbol.asyncDispose]()
 			await disposeProcessScope()
 		},
 	}
+}
+
+/**
+ * Builds a capability-aware Mailwoman Node engine with caller-supplied `dataRoot` and optional lazy startup.
+ *
+ * Framework plugins (`@mailwoman/hono`, `@mailwoman/fastify`) pass `lazy: true` to defer loading
+ * weights and SQLite handles until the first request while preserving deterministic disposal.
+ */
+export async function createCapabilityEngine(options: CapabilityEngineOptions = {}): Promise<ServeEngine> {
+	if (!options.lazy) {
+		return buildEagerCapabilityEngine(options)
+	}
+
+	const resolvedCapabilities = resolveCapabilities({
+		capabilities: options.capabilities ?? null,
+		profile: options.profile ?? null,
+	})
+
+	const wants = (capability: APICapability): boolean =>
+		resolvedCapabilities === null || resolvedCapabilities.has(capability)
+
+	const dataRoot = resolveDataRootBuilder(options.dataRoot)
+
+	const {
+		capabilities: _capabilities,
+		profile: _profile,
+		lazy: _lazy,
+		poiDB: _poiDB,
+		tilesDir: _tilesDir,
+		serveItems: _serveItems,
+		...sessionInput
+	} = options
+
+	const sessionOptions = createGeocodeSessionOptions({
+		...sessionInput,
+		dataRoot,
+	})
+
+	let bootPromise: Promise<ServeEngine> | null = null
+
+	const ensureBooted = (): Promise<ServeEngine> => {
+		bootPromise ??= buildEagerCapabilityEngine({ ...options, lazy: false })
+
+		return bootPromise
+	}
+
+	const engine: MailwomanAPIEngine = {
+		health: () => buildHealthData(dataRoot),
+		readiness: async () => {
+			if (!bootPromise) {
+				const rawPolicy = $public.MAILWOMAN_DATA_POLICY ?? null
+				const states: Partial<Record<string, CapabilityStatus>> = {}
+
+				for (const cap of API_CAPABILITIES) {
+					states[cap] = wants(cap) ? "ready" : "disabled"
+				}
+
+				return {
+					capabilities: states,
+					dataPolicy: rawPolicy,
+					policyRefusals: activePolicyRefusals(rawPolicy),
+					layers: await readLayerVintages(dataRoot),
+				}
+			}
+
+			const booted = await bootPromise
+
+			return (await booted.engine.readiness?.()) ?? {}
+		},
+		...(wants("parse")
+			? {
+					parse: async (address, init) => {
+						const booted = await ensureBooted()
+
+						if (!booted.engine.parse) {
+							throw new Error("parse not implemented")
+						}
+
+						return booted.engine.parse(address, init)
+					},
+					parseBatch: async (addresses, init) => {
+						const booted = await ensureBooted()
+
+						if (!booted.engine.parseBatch) {
+							throw new Error("parse not implemented")
+						}
+
+						return booted.engine.parseBatch(addresses, init)
+					},
+				}
+			: {}),
+		...(wants("geocode")
+			? {
+					geocode: async (address, init) => {
+						const booted = await ensureBooted()
+
+						if (!booted.engine.geocode) {
+							throw new Error("geocoder not available")
+						}
+
+						return booted.engine.geocode(address, init)
+					},
+					standardize: async (input, init) => {
+						const booted = await ensureBooted()
+
+						if (!booted.engine.standardize) {
+							throw new Error("geocoder not available")
+						}
+
+						return booted.engine.standardize(input, init)
+					},
+					batch: async (addresses, init) => {
+						const booted = await ensureBooted()
+
+						if (!booted.engine.batch) {
+							throw new Error("geocoder not available")
+						}
+
+						return booted.engine.batch(addresses, init)
+					},
+					resolveTree: async (tree, opts) => {
+						const booted = await ensureBooted()
+
+						if (!booted.engine.resolveTree) {
+							throw new Error("resolver not available")
+						}
+
+						return booted.engine.resolveTree(tree, opts)
+					},
+					reload: async () => {
+						const booted = await ensureBooted()
+
+						if (!booted.engine.reload) {
+							throw new Error("geocoder not available")
+						}
+
+						return booted.engine.reload()
+					},
+				}
+			: {}),
+		...(wants("reverse")
+			? {
+					reverse: async (lat, lon, init) => {
+						const booted = await ensureBooted()
+
+						if (!booted.engine.reverse) {
+							throw new Error("reverse geocoder not available")
+						}
+
+						return booted.engine.reverse(lat, lon, init)
+					},
+				}
+			: {}),
+	}
+
+	const lazyOGC: ServeOGC | null = wants("ogc")
+		? {
+				engine: {
+					collections: createStatelessOGCEngine().collections,
+					search: async (q, searchOptions) => {
+						const booted = await ensureBooted()
+
+						return booted.ogc ? booted.ogc.engine.search(q, searchOptions) : []
+					},
+				},
+				serveItems: options.serveItems === true || resolvedCapabilities?.has("ogc:items") === true,
+				bannerLines: [],
+				[Symbol.dispose]: () => {},
+			}
+		: null
+
+	return {
+		engine,
+		ogc: lazyOGC,
+		capabilities: resolvedCapabilities,
+		sessionOptions,
+		warnings: [],
+		preflight: { ok: true },
+		[Symbol.asyncDispose]: async () => {
+			if (bootPromise) {
+				const booted = await bootPromise
+
+				await booted[Symbol.asyncDispose]()
+			}
+		},
+	}
+}
+
+/**
+ * Builds the wired `mailwoman serve` engine, awaited once at boot so a misconfigured
+ * deployment reports its preflight failure before the process starts listening.
+ *
+ * Thin wrapper around {@link createCapabilityEngine} using the process data root.
+ */
+export async function createServeEngine(stated: ServeSessionOptionsInput = {}): Promise<ServeEngine> {
+	return createCapabilityEngine({ ...stated, dataRoot: dataRootPath() })
 }

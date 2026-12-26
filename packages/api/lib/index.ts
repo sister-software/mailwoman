@@ -14,8 +14,10 @@
  */
 
 export * from "#app"
+export * from "#capabilities"
 export * from "#doc-info"
 export * from "#engine"
 export * from "#ogc"
+export * from "#provenance"
 export * from "#routes"
 export * from "#input-limits"
