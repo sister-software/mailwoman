@@ -197,7 +197,7 @@ export function infoSecProofs(): readonly { title: string; body: string }[] {
 			body: translate({
 				id: "pricing.infosec.p5.body",
 				message:
-					"Model promotions pass formally verified release gates over 20,574 unseen evaluation rows with signed provenance records.",
+					"Model promotions pass formally verified release requirements over 20,574 unseen evaluation rows with signed provenance records.",
 			}),
 		},
 		{
@@ -205,7 +205,7 @@ export function infoSecProofs(): readonly { title: string; body: string }[] {
 			body: translate({
 				id: "pricing.infosec.p6.body",
 				message:
-					"VPC-local execution, air-gapped bundles, offline keys, and MAILWOMAN_DATA_POLICY=strict zero-ODbL enforcement are included on Pro, Business, and AGPL—never gated behind Enterprise.",
+					"VPC-local execution, air-gapped bundles, offline keys, and MAILWOMAN_DATA_POLICY=strict zero-ODbL enforcement are included on Pro, Business, and AGPL—never restricted to Enterprise.",
 			}),
 		},
 	]
