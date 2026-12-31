@@ -1,0 +1,115 @@
+{
+  "document": {
+    "category": "csaf_informational_advisory",
+    "csaf_version": "2.0",
+    "distribution": {
+      "text": "Disclosure is not limited.",
+      "tlp": {
+        "label": "WHITE",
+        "url": "https://www.first.org/tlp/"
+      }
+    },
+    "lang": "en-US",
+    "notes": [
+      {
+        "category": "summary",
+        "title": "Baseline security review for Mailwoman 14.0.1",
+        "text": "Public Mailwoman 14.0.1 release artifacts (npm package and GHCR container image) completed release security scanning with no open known-affected vulnerabilities at publication."
+      },
+      {
+        "category": "details",
+        "title": "Scope and verification artifacts",
+        "text": "This informational advisory covers the public sister-software/mailwoman 14.0.1 release published on npm (mailwoman@14.0.1) and GitHub Container Registry (ghcr.io/sister-software/mailwoman:14.0.1). Production dependency bills of materials are published in CycloneDX 1.5 and SPDX 2.3 formats at https://mailwoman.post/sbom/ and https://mailwoman.post/.well-known/sbom. Vulnerability reports are accepted at security@mailwoman.post under https://github.com/sister-software/mailwoman/blob/main/SECURITY.md."
+      }
+    ],
+    "publisher": {
+      "category": "vendor",
+      "contact_details": "Email: security@mailwoman.post (OpenPGP fingerprint 21128BD7B912497513E2EA097D320DD7A9D5AED9). See https://mailwoman.post/.well-known/security.txt.",
+      "issuing_authority": "Sister Software maintains Mailwoman and publishes security advisories for public sister-software/mailwoman releases.",
+      "name": "Sister Software",
+      "namespace": "https://mailwoman.post"
+    },
+    "references": [
+      {
+        "category": "self",
+        "summary": "Canonical CSAF 2.0 informational advisory JSON",
+        "url": "https://mailwoman.post/csaf/2026/mailwoman-2026-0001.json"
+      },
+      {
+        "category": "external",
+        "summary": "CycloneDX 1.5 SBOM for Mailwoman 14.0.1",
+        "url": "https://mailwoman.post/sbom/mailwoman-14.0.1.cdx.json"
+      },
+      {
+        "category": "external",
+        "summary": "SPDX 2.3 SBOM for Mailwoman 14.0.1",
+        "url": "https://mailwoman.post/sbom/mailwoman-14.0.1.spdx.json"
+      },
+      {
+        "category": "external",
+        "summary": "Mailwoman vulnerability disclosure policy",
+        "url": "https://github.com/sister-software/mailwoman/blob/main/SECURITY.md"
+      }
+    ],
+    "title": "Mailwoman 14.0.1 Baseline Security Review",
+    "tracking": {
+      "current_release_date": "2026-12-31T00:00:00Z",
+      "generator": {
+        "date": "2026-12-31T00:00:00Z",
+        "engine": {
+          "name": "mailwoman-release-kit",
+          "version": "14.0.1"
+        }
+      },
+      "id": "MAILWOMAN-2026-0001",
+      "initial_release_date": "2026-12-31T00:00:00Z",
+      "revision_history": [
+        {
+          "date": "2026-12-31T00:00:00Z",
+          "number": "1.0.0",
+          "summary": "Initial publication of the Mailwoman 14.0.1 baseline security review."
+        }
+      ],
+      "status": "final",
+      "version": "1.0.0"
+    }
+  },
+  "product_tree": {
+    "branches": [
+      {
+        "category": "vendor",
+        "name": "Sister Software",
+        "branches": [
+          {
+            "category": "product_name",
+            "name": "Mailwoman",
+            "branches": [
+              {
+                "category": "product_version",
+                "name": "14.0.1 (npm)",
+                "product": {
+                  "name": "Sister Software Mailwoman 14.0.1 (npm)",
+                  "product_id": "MAILWOMAN-14.0.1-NPM",
+                  "product_identification_helper": {
+                    "purl": "pkg:npm/mailwoman@14.0.1"
+                  }
+                }
+              },
+              {
+                "category": "product_version",
+                "name": "14.0.1 (container)",
+                "product": {
+                  "name": "Sister Software Mailwoman 14.0.1 (container)",
+                  "product_id": "MAILWOMAN-14.0.1-OCI",
+                  "product_identification_helper": {
+                    "purl": "pkg:oci/mailwoman@14.0.1?repository_url=ghcr.io/sister-software/mailwoman"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -13,7 +13,7 @@ const config: OxfmtConfig = {
 	// `mailwoman/comment-reflow` owns comment layout.
 	// Two formatters cannot own it at once.
 	jsdoc: false,
-	ignorePatterns: [...inheritedIgnores, "packages/create-mailwoman/templates/**"],
+	ignorePatterns: [...inheritedIgnores, "packages/create-mailwoman/templates/**", "docs/static/csaf/**"],
 }
 
 export default config
