@@ -8,6 +8,12 @@ extend-exclude = [
 	"docs/static/sbom/",
 	"docs/static/maps/",
 	"docs/static/mailwoman/",
+	# OpenPGP ASCII-armored keys/signatures, WKD binary keys, and CSAF checksum files contain base64 or hex tokens.
+	"docs/static/.well-known/security.asc",
+	"docs/static/.well-known/openpgpkey/",
+	"docs/static/csaf/**/*.asc",
+	"docs/static/csaf/**/*.sha256",
+	"docs/static/csaf/**/*.sha512",
 	"packages/create-mailwoman/templates/",
 	"packages/mailwoman/tools/eval-harness/gauntlet/cases/",
 	"packages/mailwoman/tools/eval-harness/conformance/*.jsonl",
@@ -208,6 +214,8 @@ extend-ignore-re = [
 	# An SPDX `LicenseRef-` identifier is a source register's wire id, which truncates publisher names
 	# (`…-gis-department-flor`), and the generated weights LICENSE.md files print it verbatim.
 	'''\bLicenseRef-[A-Za-z0-9.-]+''',
+	# OpenPGP ASCII-armored signature blocks carry base64 bytes rather than prose.
+	'''(?s)-----BEGIN PGP SIGNATURE-----.*?-----END PGP SIGNATURE-----''',
 ]
 
 [default.extend-words]

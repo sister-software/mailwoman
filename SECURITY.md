@@ -5,11 +5,17 @@
 If you find a security issue in Mailwoman, please report it privately — **do not
 open a public GitHub issue** for anything that could be exploited.
 
-Email **hello@sister.software** with:
+Email **security@mailwoman.post** (fallback: **hello@sister.software**) with:
 
 - a description of the issue and the impact you think it has,
 - the steps (or a proof of concept) to reproduce it,
 - the version or commit you found it on.
+
+You can encrypt reports with our OpenPGP disclosure key (fingerprint `2112 8BD7 B912 4975 13E2 EA09 7D32 0DD7 A9D5 AED9`), published via OpenPGP Web Key Directory (WKD) and at `https://mailwoman.post/.well-known/security.asc`:
+
+```sh
+gpg --auto-key-locate clear,wkd --locate-external-keys security@mailwoman.post
+```
 
 You'll get an acknowledgement as soon as we can, and we'll keep you in the loop
 while we work on a fix. We're a small team, so we won't promise a same-day

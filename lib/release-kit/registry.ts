@@ -20,6 +20,7 @@ import { checkParity } from "#release-kit/operations/check-parity"
 import { chmodBinsOperation } from "#release-kit/operations/chmod-bins"
 import { cleanOperation } from "#release-kit/operations/clean"
 import { copyWeightsOperation } from "#release-kit/operations/copy-weights"
+import { csaf } from "#release-kit/operations/csaf"
 import { fetchHFWeightsOperation } from "#release-kit/operations/fetch-hf-weights"
 import { generatedSurfaces } from "#release-kit/operations/generated-surfaces"
 import { linkWeightsOverlayOperation } from "#release-kit/operations/link-weights-overlay"
@@ -66,6 +67,7 @@ export const operations: ReadonlyArray<ReleaseOperation<unknown, unknown>> = [
 	smokeTemplatesOperation,
 	ogcETSOperation,
 	sbom,
+	csaf,
 	linkWeightsOverlayOperation,
 	stageWeightsCacheOperation,
 	scaffoldWeightsOverlayOperation,

@@ -1,0 +1,26 @@
+{
+	"canonical_url": "https://mailwoman.post/.well-known/csaf/provider-metadata.json",
+	"distributions": [
+		{
+			"directory_url": "https://mailwoman.post/csaf/"
+		}
+	],
+	"last_updated": "2026-12-31T00:00:00Z",
+	"list_on_CSAF_aggregators": false,
+	"metadata_version": "2.0",
+	"mirror_on_CSAF_aggregators": true,
+	"public_openpgp_keys": [
+		{
+			"fingerprint": "21128BD7B912497513E2EA097D320DD7A9D5AED9",
+			"url": "https://mailwoman.post/.well-known/security.asc"
+		}
+	],
+	"publisher": {
+		"category": "vendor",
+		"contact_details": "Email: security@mailwoman.post (OpenPGP fingerprint 21128BD7B912497513E2EA097D320DD7A9D5AED9). See https://mailwoman.post/.well-known/security.txt.",
+		"issuing_authority": "Sister Software maintains Mailwoman and publishes security advisories for public sister-software/mailwoman releases.",
+		"name": "Sister Software",
+		"namespace": "https://mailwoman.post"
+	},
+	"role": "csaf_trusted_provider"
+}
