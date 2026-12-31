@@ -61,25 +61,25 @@
 			"version": 2,
 			"source": "us-loc-habs-haer",
 			"sourceURL": "https://www.openstreetmap.org/way/248166269",
-			"path": "landmarks/washington-square-arch/3b2ce00c-lod0.glb",
+			"path": "landmarks/washington-square-arch/f5cb3312-lod0.glb",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/washington-square-arch/3b2ce00c-lod0.glb",
+					"path": "landmarks/washington-square-arch/f5cb3312-lod0.glb",
 					"minPixels": 40,
 					"triangles": 600,
-					"bytes": 38944
+					"bytes": 58844
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/washington-square-arch/a0367df3-lod1.glb",
+					"path": "landmarks/washington-square-arch/14c7f595-lod1.glb",
 					"minPixels": 0,
 					"maxPixels": 40,
 					"triangles": 232,
-					"bytes": 16040
+					"bytes": 23508
 				}
 			]
 		}
@@ -114,33 +114,33 @@
 			"version": 2,
 			"source": "us-loc-habs-haer",
 			"sourceURL": "https://www.loc.gov/item/ny1234/",
-			"path": "landmarks/brooklyn-bridge/094fa731-lod0.glb",
+			"path": "landmarks/brooklyn-bridge/b61d1e2a-lod0.glb",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/brooklyn-bridge/094fa731-lod0.glb",
+					"path": "landmarks/brooklyn-bridge/b61d1e2a-lod0.glb",
 					"minPixels": 60,
 					"triangles": 6064,
-					"bytes": 409092
+					"bytes": 583392
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/brooklyn-bridge/2d9cf0d0-lod1.glb",
+					"path": "landmarks/brooklyn-bridge/13955704-lod1.glb",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 2952,
-					"bytes": 198812
+					"bytes": 284636
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/brooklyn-bridge/45b42e9b-lod2.glb",
+					"path": "landmarks/brooklyn-bridge/f2fe5e20-lod2.glb",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 1208,
-					"bytes": 80216
+					"bytes": 117208
 				}
 			]
 		}
