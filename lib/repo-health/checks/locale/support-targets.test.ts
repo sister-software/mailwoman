@@ -5,9 +5,8 @@
  * @file The support-targets check over planted targets.
  *
  *   The check takes no input from its context: it reads the support targets from the imported `@mailwoman/codex/support`
- *   module and the gauntlet cases and release specification from this repository. These cases replace the module's
- *   target list and leave the cases and the specification as committed, so a planted target is judged against
- *   the evidence a declared one would be.
+ *   module and the gauntlet cases and release specification from this repository. The tests replace the target list.
+ *   The depth test supplies one locality case so a change to the committed corpus cannot change the tested condition.
  */
 
 import type { CountryISO2 } from "@mailwoman/codex/country/codes"
@@ -94,6 +93,20 @@ describe("supportTargetsCheck", () => {
 
 	it("warns when no passing gauntlet case exercises the target's declared depth", async () => {
 		planted.targets = [{ country: "JP", input: "ja-Jpan", embeddedNameScripts: [], depth: "postcode" }]
+		const cases = await import("mailwoman/tools/eval-harness/gauntlet/cases/load")
+
+		vi.spyOn(cases, "loadRegressionCases").mockResolvedValueOnce([
+			{
+				id: "test-jp-locality",
+				input: "東京都新宿区",
+				source: "test",
+				addressKind: "jp_native",
+				country: "JP",
+				status: "pass",
+				expectComponents: { municipality: "新宿区" },
+				addedAt: "2026-12-24",
+			},
+		])
 
 		const { supportTargetsCheck } = await import("#repo-health/checks/locale/support-targets")
 		const diagnostics = await supportTargetsCheck.run(context)
