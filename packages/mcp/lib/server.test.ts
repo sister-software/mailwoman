@@ -86,7 +86,7 @@ describe("MCP registry manifest", () => {
 		expect(server.repository).toEqual({
 			url: "https://github.com/sister-software/mailwoman",
 			source: "github",
-			id: "879072703",
+			id: "1509705756",
 			subfolder: "packages/mcp",
 		})
 
