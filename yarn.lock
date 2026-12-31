@@ -5016,7 +5016,6 @@ __metadata:
     vite: "npm:^8.4.4"
     vite-plugin-pwa: "npm:^2.0.0"
     vitest: "npm:^5.1.2"
-    zod: "npm:^4.6.7"
   languageName: unknown
   linkType: soft
 
@@ -19776,14 +19775,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"zod@npm:^3.25 || ^4.0":
-  version: 4.5.4
-  resolution: "zod@npm:4.5.4"
-  checksum: 10/b2fd4aaf358359650a1f27f303a462f0f49b4e5582f517ad8894ed566fdceb9da391b59babffe3c70574c8064174883735657eb28e12db5c7021455a631866c4
-  languageName: node
-  linkType: hard
-
-"zod@npm:^4.1.12, zod@npm:^4.2.0, zod@npm:^4.6.7":
+"zod@npm:^3.25 || ^4.0, zod@npm:^4.1.12, zod@npm:^4.2.0, zod@npm:^4.6.7":
   version: 4.6.7
   resolution: "zod@npm:4.6.7"
   checksum: 10/3ca8b8d6bb401538e59504c543db629ea7beaa775e504c3f22269b406fdffbf1431c856d59a597bf66d8487e4d2be12b03a55d76fc2c63d9f046eae1ca173bca
