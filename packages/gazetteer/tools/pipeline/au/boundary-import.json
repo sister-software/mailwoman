@@ -1,0 +1,14 @@
+{
+	"country": "AU",
+	"source": {
+		"name": "ausstat",
+		"citation": "Australian Bureau of Statistics, Australian Statistical Geography Standard Edition 3, Local Government Areas 2022, as geoBoundaries release AUS-ADM2-25037944 reproduces them.",
+		"license": "CC BY 4.0. The ABS copyright page, read on 2026-11-29, states \"All material presented on this website is provided under a Creative Commons Attribution 4.0 International licence\".",
+		"url": "https://www.abs.gov.au/website-privacy-copyright-and-disclaimer"
+	},
+	"featureKey": "shapeID",
+	"units": [
+		{ "id": 9895094945, "feature": "25037944B73531494726593" },
+		{ "id": 9895094946, "feature": "25037944B57870334231273" }
+	]
+}

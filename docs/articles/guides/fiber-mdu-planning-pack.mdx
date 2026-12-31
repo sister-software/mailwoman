@@ -1,0 +1,122 @@
+---
+title: Plan fiber MDU builds with premise dossiers and regulatory data
+description: Separate building entrances from parcel centroids, surface conflicting unit counts before capex modeling, combine BDC/Ofcom/BDUK layers without commingling, and model shared-route fiber builds.
+role: guide
+verified-with: mailwoman v12.6.0 (@mailwoman/dossier, @mailwoman/bdc, @mailwoman/ofcom, @mailwoman/bduk, @mailwoman/opportunity-map, @mailwoman/route-scenarios, and @mailwoman/geocoder-service/os)
+---
+
+# Plan fiber MDU builds with premise dossiers and regulatory data
+
+Fiber build teams lose months — and misallocate outside-plant capex — when a spreadsheet treats a parcel centroid as a street entrance, averages over conflicting apartment counts, or mistakes a postcode-level "100% gigabit" summary for universal premise coverage.
+
+This workflow combines Mailwoman's address parser, typed placement metadata, regulatory broadband layers, point-in-time premise dossiers, and shared-route build economics so every planning decision traces back to dated, verifiable sources.
+
+## Public packages vs enterprise broadband pack
+
+| Tier                           | Packages                                                       | What they provide                                                                                                                                                                 |
+| ------------------------------ | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Public on npm**              | Mailwoman core, dossier, US BDC, and geocoder service packages | Global address parsing, typed entrance/rooftop placement, point-in-time auditable dossiers, US FCC Broadband Data Collection (BDC) readers, and code-only OS Data Hub delegation. |
+| **Commercial enterprise pack** | UK Ofcom, BDUK, opportunity map, and route scenario packages   | UK Ofcom Connected Nations and BDUK UPRN readers, building/district/route opportunity GeoJSON, and shared-trench NPV cash-flow modeling.                                          |
+
+## Architecture: from messy site list to build economics
+
+Each stage preserves source provenance and refuses to convert missing filings into silent zeros:
+
+```mermaid
+flowchart LR
+    Addr["Free-form MDU address"] --> Parse["mailwoman parse & geocode\n(components, placement, positions)"]
+    Parse --> Auth["Authoritative connector\n(BYOD SQLite or OS Data Hub)"]
+    Parse --> Reg["Regulatory & hazard layers\n(FCC BDC, Ofcom, BDUK, Flood)"]
+    Auth --> Dossier["@mailwoman/dossier\n(asOf cutoff, claims, checks)"]
+    Reg --> Dossier
+    Dossier --> Map["@mailwoman/opportunity-map\n(building, district & route GeoJSON)"]
+    Dossier --> Econ["@mailwoman/route-scenarios\n(shared capex, cash flow, NPV)"]
+    Econ --> Map
+```
+
+## 1. Distinguish building entrances from parcel centroids
+
+Parse messy site and apartment strings first so `house_number`, `street`, `unit`, `locality`, and `postcode` are clean before matching planning tables or external registers.
+
+When a detailed address-point layer answers, `GeocodeResult` returns typed coordinate metadata:
+
+- **`placement`:** Classifies the coordinate as `entrance`, `rooftop`, `parcel`, `access`, or `unknown` when recorded by the source layer, preventing drop-cable estimates from conflating a rear parcel centroid with a street entrance.
+- **`positions`:** Optional ranked list of candidate positions (`includePositions: true` with `positionPreference`) when a building has multiple entrances or unit-level coordinates.
+- **`coordinate_source.source_snapshot_date`:** Records the exact vintage date of the source file (`YYYY-MM-DD`).
+
+## 2. Layer regulatory broadband and hazard data without silent zeros
+
+Each regulatory reader matches its publisher's exact geographic grain instead of inventing precision or collapsing missing filings into zeros:
+
+| Layer                    | Jurisdiction & source                | Key planning guarantee                                                                                                                                                                                                                          |
+| ------------------------ | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **US BDC reader**        | US FCC Broadband Data Collection     | Reads cable (40) and FTTP (50) filings per 15-digit census block and pairs `nearestInfrastructure` telecom POI hits with H3 coverage cells. Keeps CostQuest `location_id` as an opaque join key without ingesting restricted Fabric geometries. |
+| **UK Ofcom reader**      | UK Ofcom Connected Nations           | Enforces output-area vs postcode granularity so callers can't misread postcode percentages as premise-level counts.                                                                                                                             |
+| **UK BDUK reader**       | UK BDUK UPRN-level OMR release       | Preserves `null` (unknown) separately from `false` (unserved) and flags duplicate UPRNs or row-count mismatches before ingestion.                                                                                                               |
+| **England Flood reader** | England Environment Agency Flood Map | Reads sealed `flood.db` with recorded vintage dates and reports Flood Zone 1 explicitly as a designated zero.                                                                                                                                   |
+
+## 3. Build point-in-time premise dossiers
+
+Pass validated records into `buildDossier(records, { asOf })` to evaluate every building strictly against evidence available on or before `asOf` — keeping later filings out of historical or baseline comparisons:
+
+- **Identity and placement:** Links parcels, buildings, entrances, units, external identifiers (`uk:uprn`, `nyc:bin`, or an opaque CostQuest `location_id`), and extent memberships (`planning-authority`, `census-block`, `postcode`).
+- **Stage-separated unit counts:** Tracks `planned`, `completed`, and `occupied` counts independently. When two authoritative sources disagree for the same building and date, the dossier marks the total `unresolved` and surfaces both numbers instead of picking one silently.
+- **Sourced claims and reports:** Every claim records whether it is `observed`, `designated`, `derived`, or `inferred`, plus its observation date and cited source IDs.
+
+## 4. Export opportunity maps and shared-route build economics
+
+The opportunity map package projects a dossier into GeoJSON across three scales:
+
+- **Building scale (`buildingFeatures`):** Classifies each building into `unknown_unit_count`, `zero_premises`, `partial_availability`, `known_unserved`, or `unknown_coverage`. Extent-level filings never mark an entire MDU as universally served.
+- **District scale (`districtFeatures`):** Aggregates resolved buildings per planning authority or census tract while isolating unplaced, ambiguous, and unresolved-unit buildings into separate counts.
+- **Route scale (`routeFeatures` + route scenarios):** Charges every shared trench or outside-plant segment once across a selected cluster of buildings rather than double-counting standalone build costs. All accounting runs in exact integer minor currency units and refuses to compute capex for a selection containing an unresolved unit count or overlapping portfolio projects.
+
+```ts
+import { UnitStage } from "@mailwoman/dossier"
+import { buildingFeatures, districtFeatures } from "@mailwoman/opportunity-map"
+
+const buildings = buildingFeatures(dossier, { unitStage: UnitStage.Planned })
+
+const districts = districtFeatures(dossier, {
+	unitStage: UnitStage.Planned,
+	extentKind: "planning-authority",
+})
+
+for (const feature of buildings.features) {
+	console.log(feature.properties.label, feature.properties.state, feature.properties.units.total)
+}
+
+for (const district of districts.features) {
+	console.log(
+		district.properties.extent,
+		district.properties.units.resolved,
+		district.properties.units.unresolvedBuildings
+	)
+}
+```
+
+## Real-world catches: London & Brooklyn examples
+
+Separate source records surface planning risks that flat spreadsheets hide:
+
+- **Unresolved unit totals stop bad capex math (London — `130-154, 154a Pentonville Road`, `N1 9JE`):** GLA's London Development Database records 119 planned units while the Stage 2 referral records 118. The dossier marks the building `unknown_unit_count`, district totals report 1 unresolved building instead of guessing, and route-scenario modeling refuses to proceed until a planner resolves the discrepancy.
+- **Postcode averages hide UPRN-level White gaps (London — `112-132 Cricklewood Lane`, `NW2 2DP`):** Ofcom reports 100% gigabit availability on `NW2 2DL`, while BDUK's May 2026 UPRN release lists 5 of 77 UPRNs within 50 m as `Gigabit White`. The dossier surfaces both claims side by side with their source dates.
+- **Historical BDC snapshots explain serviceability gaps (Brooklyn — `11 Ocean Parkway`, 11218):** An `asOf` date of `2023-06-30` shows 0 FTTP records in the building's census block alongside 70 records in the surrounding tract, separating installation and route hypotheses. A later `asOf` date of `2026-10-05` brings in the `2025-12-31` FTTP filing (6 records) and resolves the exception.
+- **Shared-trench economics quantify incremental build value:** In a two-building example sharing a 400 m underground trench (24 + 16 completed units), standalone capex totals $13,000 and $14,000 separately, while shared-route modeling charges the $11,000 common trench once for $16,000 combined ($3,000 incremental cost to add the second building).
+
+## Keep restricted licensed data isolated
+
+Telecom teams frequently hold licensed Ordnance Survey AddressBase Core files, CostQuest Fabric tables, or proprietary plant inventories that can't mix with `ODbL-1.0` OpenStreetMap data. Mailwoman isolates restricted files through two code-only paths covered in [Build private address layers and integrate Ordnance Survey APIs](./bring-your-own-address-data.mdx):
+
+1. **Private local SQLite layers:** Build customer CSV or AddressBase Core exports into sealed local `tier: "private"` SQLite files preserving `UPRN`, `USRN`, and `TOID` outside any open layer.
+2. **Authoritative API delegation:** Wrap your local geocoder with `createOSHybridGeocoderProvider` so non-GB queries and non-address noise stay local before calling OS Data Hub with your own API key.
+
+## Evaluate the enterprise broadband pack
+
+To license the commercial Ofcom, BDUK, opportunity map, or route scenario packages — or to review a regional fiber rollout — see [pricing and commercial licensing](/pricing) or [email licensing](mailto:hello@sister.software?subject=Mailwoman%20enterprise%20broadband%20pack).
+
+## Related
+
+- [Telecom & fiber MDU overview](/features/telecom-fiber-mdu) for buyer outcomes and deployment economics.
+- [Build private address layers and integrate Ordnance Survey APIs](./bring-your-own-address-data.mdx) for private BYOD SQLite layers and OS Data Hub delegation.
+- [Result schema reference](../reference/schema.mdx) for `GeocodeResult`, `AddressPlacement`, and `AddressPosition`.

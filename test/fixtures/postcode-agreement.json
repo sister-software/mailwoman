@@ -1,0 +1,10780 @@
+{
+	"$comment": "Rows of the v8.7.0 config's train and validation draws with the spans serving's findPostcodeSpans finds, as UTF-16 offsets. Both sides replay it: mtf-channels/tests/postcode_agreement.rs and packages/postcode/lib/postal-spans.test.ts. Regenerate with packages/mailwoman/tools/training/sampler/postcode-agreement.run.ts --fixture-out.",
+	"rows": [
+		{
+			"raw": "AIXÁS, SANT JULIÀ DE LÒRIA, ANDORRA",
+			"spans": [
+				[7, 11],
+				[12, 16]
+			]
+		},
+		{
+			"raw": "Clots de la Portella de Setut, Escaldes-Engordany",
+			"spans": [[6, 11]]
+		},
+		{
+			"raw": "Clots de la Portella de Setut Escaldes-Engordany",
+			"spans": [[6, 11]]
+		},
+		{
+			"raw": "ルーヴル・アブダビ",
+			"spans": []
+		},
+		{
+			"raw": "X-709 DRIVE 099, Al Ruwais",
+			"spans": [
+				[2, 5],
+				[12, 15]
+			]
+		},
+		{
+			"raw": "X-709 DRIVE 099 Al Ruwais",
+			"spans": [
+				[2, 5],
+				[12, 15]
+			]
+		},
+		{
+			"raw": "19 ممر 3628, الماريه - الشرقيه, منطقة الظفرة",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "35 شارع ضاحِية الطَّي, بني ياس شرق 12, أبوظبي, United Arab Emirates",
+			"spans": [[54, 58]]
+		},
+		{
+			"raw": "Al Ḩadīqah al ‘Āmmah al Khawr",
+			"spans": [[16, 20]]
+		},
+		{
+			"raw": "Sharjah,  United  Arab  Emirates",
+			"spans": [[18, 22]]
+		},
+		{
+			"raw": "86 شارع بطي بن المغنى القبيسي, الشهامه القديمة, أبوظبي, United Arab Emirates",
+			"spans": [[63, 67]]
+		},
+		{
+			"raw": "86 شارع بطي بن المغنى القبيسي الشهامه القديمة أبوظبي United Arab Emirates",
+			"spans": [[60, 64]]
+		},
+		{
+			"raw": "2 ممر 2711, محضر حميم, منطقة الظفرة",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "15 شارع الهِدَد, الحليو, العين, United Arab Emirates",
+			"spans": [[39, 43]]
+		},
+		{
+			"raw": "30 شارع جَبَل حَتَّا, غرب 18_2, أبوظبي, United Arab Emirates",
+			"spans": [[47, 51]]
+		},
+		{
+			"raw": "چهار آسياب\nافغانستان",
+			"spans": []
+		},
+		{
+			"raw": "Suṟkhqōli Bamian",
+			"spans": []
+		},
+		{
+			"raw": "DÊ AFGHĀNISTĀN ISLĀMĪ JUMHŪRIYAT",
+			"spans": [
+				[3, 7],
+				[8, 12],
+				[22, 26]
+			]
+		},
+		{
+			"raw": "Qal'ah-ye  Spi  Sang,  Wardak,  Afghanistan",
+			"spans": [[16, 20]]
+		},
+		{
+			"raw": "Kudali Mata Khan Afghanistan",
+			"spans": [
+				[7, 11],
+				[12, 16]
+			]
+		},
+		{
+			"raw": "vallée du Panchir",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Kamāluddīn  Khān  Reg",
+			"spans": [[4, 8]]
+		},
+		{
+			"raw": "BAGI-TARANG, NURESTAN",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "kamāluddīn khān reg",
+			"spans": [[4, 8]]
+		},
+		{
+			"raw": "Bagi-Tarang Nurestan",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Qal‘eh Ayūb",
+			"spans": [[4, 9]]
+		},
+		{
+			"raw": "Kamāluddīn Khān Reg",
+			"spans": [[4, 8]]
+		},
+		{
+			"raw": "Barnes Hill Village, Saint John, Antigua and Barbuda",
+			"spans": [
+				[7, 11],
+				[27, 31]
+			]
+		},
+		{
+			"raw": "wickham",
+			"spans": []
+		},
+		{
+			"raw": "Saint  John’s  Road",
+			"spans": [
+				[7, 11],
+				[15, 19]
+			]
+		},
+		{
+			"raw": "Antigua Island Saint Paul",
+			"spans": [[21, 25]]
+		},
+		{
+			"raw": "Urlins,  Saint  Mary",
+			"spans": [[16, 20]]
+		},
+		{
+			"raw": "Dow Hill Saint Paul Parish",
+			"spans": [
+				[4, 8],
+				[15, 19]
+			]
+		},
+		{
+			"raw": "WOODS, SAINT JOHN",
+			"spans": [[13, 17]]
+		},
+		{
+			"raw": "نارتھ  سائیڈ",
+			"spans": []
+		},
+		{
+			"raw": "Sandy-Ground",
+			"spans": []
+		},
+		{
+			"raw": "Mahall' e Vnit, Albania",
+			"spans": [[10, 14]]
+		},
+		{
+			"raw": "ISHUJT E VEGJËL",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "DREJTORIA E PERGJITSHME E POLICISE ASP BULEARDI BAJRAH CURRI 1001 TIRANA",
+			"spans": [[61, 65]]
+		},
+		{
+			"raw": "Rruga Alida Hisku 25, 9706, Ksamil",
+			"spans": [[22, 26]]
+		},
+		{
+			"raw": "kurrizi çipinit, vlorë county",
+			"spans": [[17, 21]]
+		},
+		{
+			"raw": "Ndoc Deda 11",
+			"spans": [
+				[0, 4],
+				[5, 9]
+			]
+		},
+		{
+			"raw": "SH 8, 9401, Vlorë",
+			"spans": [
+				[6, 10],
+				[12, 16]
+			]
+		},
+		{
+			"raw": "lumi i cemit të selcës",
+			"spans": [
+				[0, 4],
+				[16, 20]
+			]
+		},
+		{
+			"raw": "LUMI I CEMIT TË SELCËS",
+			"spans": [
+				[0, 4],
+				[16, 20]
+			]
+		},
+		{
+			"raw": "vlora, rrethi i vlorës, qarku i vlorës, shqipëria",
+			"spans": [
+				[16, 20],
+				[32, 36]
+			]
+		},
+		{
+			"raw": "Vlora,  Rrethi  i  Vlorës,  Qarku  i  Vlorës",
+			"spans": [
+				[19, 23],
+				[38, 42]
+			]
+		},
+		{
+			"raw": "gjiri i dukatit, vlorë county",
+			"spans": [[17, 21]]
+		},
+		{
+			"raw": "18/3 Ամիրյան փողոց, Կենտրոն, Երևան",
+			"spans": []
+		},
+		{
+			"raw": "5 Անկախության 7-րդ փողոց, Արամուս",
+			"spans": []
+		},
+		{
+			"raw": "կարմիրջուր, lori",
+			"spans": [[12, 16]]
+		},
+		{
+			"raw": "Yeğvard",
+			"spans": [[3, 7]]
+		},
+		{
+			"raw": "Ch'imanis Bnakateghi\nStep'anavan\nԼոռի\nArmenia",
+			"spans": [[21, 25]]
+		},
+		{
+			"raw": "Ch'imanis Bnakateghi Step'anavan Լոռի Armenia",
+			"spans": [[21, 25]]
+		},
+		{
+			"raw": "14 1-ին փողոց, 0304, Ձորագլուխ, Armenia",
+			"spans": [[15, 19]]
+		},
+		{
+			"raw": "14 1-ին փողոց 0304 Ձորագլուխ Armenia",
+			"spans": [[14, 18]]
+		},
+		{
+			"raw": "6/6 Yerevanyan, 4001, Իջևան",
+			"spans": [[16, 20]]
+		},
+		{
+			"raw": "surb sargis, yeghegnut",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "1 Վիրոնաի փողոց, 4101, Նոյեմբերյան",
+			"spans": [[17, 21]]
+		},
+		{
+			"raw": "29 Տանձաղբյուր փողոց, 2310, Ծաղկաձոր",
+			"spans": [[22, 26]]
+		},
+		{
+			"raw": "Ria 2 299, Angola",
+			"spans": [[6, 9]]
+		},
+		{
+			"raw": "Tende,  Bocoio",
+			"spans": []
+		},
+		{
+			"raw": "Sete\nAngola",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "MOIA, MARIMBA, ANGOLA",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Defilippi 1376, Ituzaingó",
+			"spans": [[10, 14]]
+		},
+		{
+			"raw": "Defilippi 1376 Ituzaingó",
+			"spans": [[10, 14]]
+		},
+		{
+			"raw": "Familia Zenteno 180, 9200 Aldea Escolar, Argentina",
+			"spans": [
+				[21, 25],
+				[16, 19]
+			]
+		},
+		{
+			"raw": "Familia Zenteno 180 9200 Aldea Escolar Argentina",
+			"spans": [
+				[20, 24],
+				[16, 19]
+			]
+		},
+		{
+			"raw": "Buenɔs Aires, Ciudad de Buenos Aires, Argentina",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Calle 16 Bis 201, 2555 Ordoñez",
+			"spans": [
+				[9, 16],
+				[18, 22],
+				[23, 27],
+				[13, 16]
+			]
+		},
+		{
+			"raw": "Calle 16 Bis 201 2555 Ordoñez",
+			"spans": [
+				[9, 16],
+				[17, 21],
+				[22, 26],
+				[13, 16]
+			]
+		},
+		{
+			"raw": "Almafuerte 1202, 7113 Nueva Atlantis",
+			"spans": [
+				[11, 15],
+				[17, 21]
+			]
+		},
+		{
+			"raw": "Leyría 100, 7300 Azul",
+			"spans": [
+				[0, 4],
+				[12, 16],
+				[17, 21],
+				[7, 10]
+			]
+		},
+		{
+			"raw": "Torino 498, Mar De Ajó, Buenos Aires",
+			"spans": [
+				[16, 21],
+				[7, 10]
+			]
+		},
+		{
+			"raw": "Caseros 1298, S3070 San Cristóbal",
+			"spans": [
+				[14, 19],
+				[8, 12]
+			]
+		},
+		{
+			"raw": "Calle 8 6598, 7105 San Clemente",
+			"spans": [
+				[8, 12],
+				[14, 18]
+			]
+		},
+		{
+			"raw": "Lalopapa Marsh Eastern District",
+			"spans": []
+		},
+		{
+			"raw": "Motu O Manu",
+			"spans": [
+				[0, 4],
+				[7, 11]
+			]
+		},
+		{
+			"raw": "motu o manu",
+			"spans": [
+				[0, 4],
+				[7, 11]
+			]
+		},
+		{
+			"raw": "Motu  O  Manu",
+			"spans": [
+				[0, 4],
+				[9, 13]
+			]
+		},
+		{
+			"raw": "MOTU O MANU",
+			"spans": [
+				[0, 4],
+				[7, 11]
+			]
+		},
+		{
+			"raw": "UNIVERSITAET INNSBRUCK, INNRAIN 52, 6020 Innsbruck",
+			"spans": [[36, 40]]
+		},
+		{
+			"raw": "UNIVERSITAET INNSBRUCK INNRAIN 52 6020 Innsbruck",
+			"spans": [[34, 38]]
+		},
+		{
+			"raw": "Sankt Pölten, Niederösterreich",
+			"spans": [[8, 12]]
+		},
+		{
+			"raw": "CKI - Christoph Karl Immobilien GmbH, Fischbachstraße 34, 5020 Salzburg",
+			"spans": [
+				[16, 20],
+				[32, 36],
+				[58, 62]
+			]
+		},
+		{
+			"raw": "Färber Ges.m.b.H. Kaiser Josef Platz Stand 34a 8010 Graz",
+			"spans": [
+				[2, 6],
+				[47, 51],
+				[52, 56]
+			]
+		},
+		{
+			"raw": "NYENYANKULU, OBERÖSTERREICH, AUSTRIA",
+			"spans": [[13, 17]]
+		},
+		{
+			"raw": "saubermacher dienstleistungs ag, hans roth strasse 1, 8073 feldkirchen",
+			"spans": [
+				[33, 37],
+				[38, 42],
+				[54, 58]
+			]
+		},
+		{
+			"raw": "Raiffeisen-Lagerhaus  GmbH,  Lagerhausstraße  3,  2460  Bruck  an  der  Leitha",
+			"spans": [
+				[22, 26],
+				[50, 54]
+			]
+		},
+		{
+			"raw": "HDS Aparthotels GmbH\nLaurschweg 24\n6533 Fiss",
+			"spans": [
+				[16, 20],
+				[35, 39],
+				[40, 44]
+			]
+		},
+		{
+			"raw": "Brandschutz  Center  GmbH,  Gewerbepark  32,  6060  Mils",
+			"spans": [
+				[21, 25],
+				[46, 50],
+				[52, 56]
+			]
+		},
+		{
+			"raw": "RIFENAL, ZAMS, TIROL",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "ATO REHATEAM GMBH, OBERDORF 10, 6342 NIEDERNDORF BEI KUFSTEIN",
+			"spans": [
+				[13, 17],
+				[32, 36]
+			]
+		},
+		{
+			"raw": "Kangaroo Flat, 3555, Needlewood Drive 16",
+			"spans": [
+				[9, 13],
+				[15, 19]
+			]
+		},
+		{
+			"raw": "RMS 82, WYE SA 5291",
+			"spans": [
+				[12, 19],
+				[0, 6],
+				[15, 19]
+			]
+		},
+		{
+			"raw": "RMS 82, WYE SA5291",
+			"spans": [
+				[0, 6],
+				[12, 18]
+			]
+		},
+		{
+			"raw": "RMS 82 WYE SA 5291",
+			"spans": [
+				[11, 18],
+				[0, 6],
+				[14, 18]
+			]
+		},
+		{
+			"raw": "3831 Neerim South, Shirley Road 3/54",
+			"spans": [
+				[0, 4],
+				[27, 31]
+			]
+		},
+		{
+			"raw": "3831 Neerim South Shirley Road 3/54",
+			"spans": [
+				[0, 4],
+				[26, 30]
+			]
+		},
+		{
+			"raw": "519 Rollands Plains Road, Telegraph Point NSW 2441",
+			"spans": [
+				[42, 50],
+				[20, 24],
+				[46, 50],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "Point Lonsdale, 3225, Shearwater Grove 14",
+			"spans": [[16, 20]]
+		},
+		{
+			"raw": "Point Lonsdale 3225 Shearwater Grove 14",
+			"spans": [[15, 19]]
+		},
+		{
+			"raw": "1  Brighton  Pde,  Blackwood  SA  5051",
+			"spans": [
+				[30, 38],
+				[34, 38]
+			]
+		},
+		{
+			"raw": "1  Brighton  Pde,  Blackwood  SA5051",
+			"spans": [[30, 36]]
+		},
+		{
+			"raw": "1 Capella Crescent, Moorabbin VIC 3189",
+			"spans": [
+				[30, 38],
+				[34, 38]
+			]
+		},
+		{
+			"raw": "Fergusonstraat 42A, Oranjestad",
+			"spans": []
+		},
+		{
+			"raw": "آروبا, آروبا, کومانا",
+			"spans": []
+		},
+		{
+			"raw": "Ceru Jamanota Aruba Aruba",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Vargsunda, AX-22150 JOMALA",
+			"spans": [[14, 19]]
+		},
+		{
+			"raw": "Vargsunda AX-22150 JOMALA",
+			"spans": [[13, 18]]
+		},
+		{
+			"raw": "Hjortövägen 191, AX-22320 ÖDKARBY",
+			"spans": [
+				[8, 15],
+				[20, 25],
+				[12, 15]
+			]
+		},
+		{
+			"raw": "Ytterby, AX-22150 JOMALA",
+			"spans": [[12, 17]]
+		},
+		{
+			"raw": "Lundsvägen 27, AX-22610 LEMLAND",
+			"spans": [
+				[7, 13],
+				[18, 23]
+			]
+		},
+		{
+			"raw": "Mellanbergavägen 145, AX-22220 EMKARBY",
+			"spans": [
+				[13, 20],
+				[25, 30],
+				[17, 20]
+			]
+		},
+		{
+			"raw": "Högholmsvägen, AX-22710 FÖGLÖ",
+			"spans": [[18, 23]]
+		},
+		{
+			"raw": "Högholmsvägen AX-22710 FÖGLÖ",
+			"spans": [[17, 22]]
+		},
+		{
+			"raw": "orrfjärden, aland islands",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "Sjöängsvägen 77, AX-22810 SEGLINGE",
+			"spans": [
+				[9, 15],
+				[20, 25],
+				[4, 8]
+			]
+		},
+		{
+			"raw": "Åkerslingan 15, AX-22240 HAMMARLAND",
+			"spans": [[19, 24]]
+		},
+		{
+			"raw": "Åkerslingan 15 AX-22240 HAMMARLAND",
+			"spans": [[18, 23]]
+		},
+		{
+			"raw": "Madonna, 1 Mehdi Abbasov, Nizami, Baku",
+			"spans": [[34, 38]]
+		},
+		{
+			"raw": "Madonna 1 Mehdi Abbasov Nizami Baku",
+			"spans": [[31, 35]]
+		},
+		{
+			"raw": "13 Üzeyir Hacıbəyli küçəsi, AZ 2600 Xankəndi",
+			"spans": [
+				[28, 35],
+				[31, 35],
+				[36, 40]
+			]
+		},
+		{
+			"raw": "Child restoration cure centre, Nesib bey Yusiphbeyli, Narimanov, Baku",
+			"spans": [
+				[18, 22],
+				[65, 69]
+			]
+		},
+		{
+			"raw": "Library in Bilajar settlment, 5057/68-ci mehelle, Binagadi, Baku",
+			"spans": [
+				[30, 34],
+				[60, 64]
+			]
+		},
+		{
+			"raw": "33 Mais Novruzov küç., Tovuz",
+			"spans": [[3, 7]]
+		},
+		{
+			"raw": "Travel Agency Beta, 135 Rikhard Zorge, Yasamal, Baku",
+			"spans": [
+				[14, 18],
+				[48, 52],
+				[20, 23]
+			]
+		},
+		{
+			"raw": "Market, Aleksandr Suvorov, Garadagh, Baku",
+			"spans": [[37, 41]]
+		},
+		{
+			"raw": "Market, Eldar Babayev, Binagadi, Baku",
+			"spans": [[33, 37]]
+		},
+		{
+			"raw": "Market, Talibli, Yasamal, Baku",
+			"spans": [[26, 30]]
+		},
+		{
+			"raw": "Market Rahat, Jeyhun Selimov, Nasimi, Baku",
+			"spans": [[38, 42]]
+		},
+		{
+			"raw": "Park of Egypt friendship, Galubiyya, Khirdalan",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Trg palih boraca 2, 73240 Višegrad",
+			"spans": [[20, 25]]
+		},
+		{
+			"raw": "donji budanj, srspka",
+			"spans": []
+		},
+		{
+			"raw": "Krsta Đerića 1, 88280 Nevesinje",
+			"spans": [[16, 21]]
+		},
+		{
+			"raw": "Krsta Đerića 1 88280 Nevesinje",
+			"spans": [[15, 20]]
+		},
+		{
+			"raw": "Barjak 1, 71444 Hreša, Bosnia & Herzegovina",
+			"spans": [[10, 15]]
+		},
+		{
+			"raw": "Unska 18, 79220 Novi Grad",
+			"spans": [
+				[10, 15],
+				[16, 20],
+				[21, 25]
+			]
+		},
+		{
+			"raw": "Vinogradska ulica 24, 78250 Laktaši",
+			"spans": [[22, 27]]
+		},
+		{
+			"raw": "Vinogradska ulica 24 78250 Laktaši",
+			"spans": [[21, 26]]
+		},
+		{
+			"raw": "Dr. Mije Ferića, 80240 Tomislavgrad",
+			"spans": [
+				[17, 22],
+				[4, 8],
+				[9, 13]
+			]
+		},
+		{
+			"raw": "Dr. Mije Ferića 80240 Tomislavgrad",
+			"spans": [
+				[16, 21],
+				[4, 8],
+				[9, 13]
+			]
+		},
+		{
+			"raw": "Trećeg bataljona 2, 88280 Nevesinje",
+			"spans": [[20, 25]]
+		},
+		{
+			"raw": "Kanal 32, 72000 Zenica",
+			"spans": [[10, 15]]
+		},
+		{
+			"raw": "Harrow,  Saint  Philip",
+			"spans": []
+		},
+		{
+			"raw": "Windy  Ridge",
+			"spans": []
+		},
+		{
+			"raw": "Chancery  Lane",
+			"spans": [[10, 14]]
+		},
+		{
+			"raw": "165 Train Line Trace, Emerald Park East, Barbados",
+			"spans": [
+				[10, 14],
+				[30, 34],
+				[35, 39],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "Brome  Field,  Saint  Lucy,  Barbados",
+			"spans": [[22, 26]]
+		},
+		{
+			"raw": "Amitié, Saint Lucy",
+			"spans": [[14, 18]]
+		},
+		{
+			"raw": "Amitié,  Saint  Lucy",
+			"spans": [[16, 20]]
+		},
+		{
+			"raw": "lågland, saint lucy, barbados",
+			"spans": [[15, 19]]
+		},
+		{
+			"raw": "Lågland Saint Lucy Barbados",
+			"spans": [[14, 18]]
+		},
+		{
+			"raw": "amitié, saint lucy",
+			"spans": [[14, 18]]
+		},
+		{
+			"raw": "Caribbean  Development  Bank,  PO  Box  408,  Bridgetown,  BB11000",
+			"spans": [
+				[35, 43],
+				[59, 66],
+				[24, 28],
+				[40, 43]
+			]
+		},
+		{
+			"raw": "CARIBBEAN DEVELOPMENT BANK, PO BOX 408, BRIDGETOWN, BB11000",
+			"spans": [
+				[31, 38],
+				[52, 59],
+				[22, 26],
+				[35, 38]
+			]
+		},
+		{
+			"raw": "26/1 Chamelibagh, Dhaka 1217",
+			"spans": [[24, 28]]
+		},
+		{
+			"raw": "758 সাতমসজিদ রোড, Dhaka 1205",
+			"spans": [
+				[24, 28],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "758 সাতমসজিদ রোড Dhaka 1205",
+			"spans": [
+				[23, 27],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "House 145/13, Ahmedbagh, Dhaka 1214",
+			"spans": [
+				[31, 35],
+				[6, 9]
+			]
+		},
+		{
+			"raw": "House 42, Dhalka Nagar Lane, Dhaka 1204",
+			"spans": [
+				[23, 27],
+				[35, 39]
+			]
+		},
+		{
+			"raw": "House No. 3/13, Humayun Road, Mohammadpur, Dhaka 1207",
+			"spans": [
+				[24, 28],
+				[49, 53]
+			]
+		},
+		{
+			"raw": "House No. 2/21, Babar Road, Shyamoli, Dhaka 1207",
+			"spans": [
+				[22, 26],
+				[44, 48]
+			]
+		},
+		{
+			"raw": "41 Dhalka Nagar Lane",
+			"spans": [[16, 20]]
+		},
+		{
+			"raw": "73/G Central Road, Dhaka city 1205",
+			"spans": [
+				[13, 17],
+				[25, 29],
+				[30, 34]
+			]
+		},
+		{
+			"raw": "73/G Central Road Dhaka city 1205",
+			"spans": [
+				[13, 17],
+				[24, 28],
+				[29, 33]
+			]
+		},
+		{
+			"raw": "House 47/A, Rajani Chowdhery Road, Dhaka",
+			"spans": [[29, 33]]
+		},
+		{
+			"raw": "499/A Noyatola Chairman Goli, Bangladesh",
+			"spans": [
+				[24, 28],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "DRAKE, ZONNEKEER 3, 8500 KORTRIJK",
+			"spans": [[20, 24]]
+		},
+		{
+			"raw": "dr. Truyen Jos Oude Baan(M) 293 3630 Maasmechelen",
+			"spans": [
+				[15, 19],
+				[20, 24],
+				[32, 36],
+				[28, 31]
+			]
+		},
+		{
+			"raw": "Keerselaar West-Vlaanderen Belgium",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "Casago  Invest,  Heistraat  252,  2610  Wilrijk",
+			"spans": [
+				[34, 38],
+				[28, 31]
+			]
+		},
+		{
+			"raw": "ALPHAR, RUE DES PALAIS 55, 1030 BRUXELLES",
+			"spans": [[27, 31]]
+		},
+		{
+			"raw": "Suru  Consult,  Marialoopsteenweg  42,  8760  Tielt",
+			"spans": [
+				[0, 4],
+				[40, 44]
+			]
+		},
+		{
+			"raw": "woon- en zorgcentrum denderrust, alfons de cockstraat 12a, 9310 herdersem",
+			"spans": [
+				[0, 4],
+				[59, 63]
+			]
+		},
+		{
+			"raw": "Vincke et Co, rue Léon-Demars 13, 5575 Gedinne",
+			"spans": [
+				[7, 12],
+				[34, 38]
+			]
+		},
+		{
+			"raw": "CONYELLO SPRL, CHAUSSEE DE WATERLOO 152, 1640 BRUSSELS",
+			"spans": [
+				[9, 13],
+				[41, 45],
+				[36, 39]
+			]
+		},
+		{
+			"raw": "Plaine d'Europe du Nord, Belgique",
+			"spans": [[19, 23]]
+		},
+		{
+			"raw": "TEMPERIO BEGIJNENLAND 22 2260 WESTERLO",
+			"spans": [[25, 29]]
+		},
+		{
+			"raw": "EIT DIGITAL ALUMNI RUE GUIMARD 7 1040 BRUSSEL",
+			"spans": [[33, 37]]
+		},
+		{
+			"raw": "Kouryaoguen,  Burkina  Faso",
+			"spans": [[23, 27]]
+		},
+		{
+			"raw": "Zimasso, Kossi",
+			"spans": []
+		},
+		{
+			"raw": "BINGO, ZONDOMA, NORD",
+			"spans": [[16, 20]]
+		},
+		{
+			"raw": "YARSEN, PLATEAU CENTRAL, BURKINA FASO",
+			"spans": [[33, 37]]
+		},
+		{
+			"raw": "Kossogo,  Centre-Sud,  Burkina  Faso",
+			"spans": [[32, 36]]
+		},
+		{
+			"raw": "Tionkui Burkina Faso",
+			"spans": [[16, 20]]
+		},
+		{
+			"raw": "Bigue, Centre-Nord, Burkina Faso",
+			"spans": [
+				[14, 18],
+				[28, 32]
+			]
+		},
+		{
+			"raw": "Zongo Burkina Faso",
+			"spans": [[14, 18]]
+		},
+		{
+			"raw": "Bùrkina  Faso",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "Dinguéla\nBurkina Faso",
+			"spans": [[17, 21]]
+		},
+		{
+			"raw": "Zado, Centre-Ouest, Burkina Faso",
+			"spans": [
+				[0, 4],
+				[28, 32]
+			]
+		},
+		{
+			"raw": "Dinguéla,  Nord,  Burkina  Faso",
+			"spans": [
+				[11, 15],
+				[27, 31]
+			]
+		},
+		{
+			"raw": "QORA TUPROQLAR",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Momina  skala",
+			"spans": []
+		},
+		{
+			"raw": "Lyava Reka, Pernik, Bulgaria",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "INSTITUT  PO  BIOFIZIKA  I  BIOMEDITSINSKO  INZHENERSTVO  (INSTITUTE  OF  BIOPHYSICS  AND  BIOMEDICAL  ENGINEERING),  Akad.  G.  Bonchev  bl.  21,  1113  Sofia",
+			"spans": [
+				[118, 122],
+				[148, 152]
+			]
+		},
+		{
+			"raw": "Nos Kaya",
+			"spans": [[4, 8]]
+		},
+		{
+			"raw": "БИЛДИНГ ХОСПИТАЛС 2 ЕАД BUL. BULGARIA 104 1618 SOFIA",
+			"spans": [
+				[42, 46],
+				[38, 41]
+			]
+		},
+		{
+			"raw": "Koz  Dere,  Veliko  Turnovo",
+			"spans": [[5, 9]]
+		},
+		{
+			"raw": "БИЛДИНГ  ХОСПИТАЛС  2  ЕАД,  BUL.  BULGARIA  104,  1618  SOFIA",
+			"spans": [
+				[51, 55],
+				[45, 48]
+			]
+		},
+		{
+			"raw": "Ревент Gotse Delchev bl. 255 1404 Sofiya",
+			"spans": [
+				[29, 33],
+				[25, 28]
+			]
+		},
+		{
+			"raw": "зумо, str. вера мутафчиева № 3, 1407 софия",
+			"spans": [[32, 36]]
+		},
+		{
+			"raw": "БИЛДИНГ ХОСПИТАЛС 2 ЕАД\nBUL. BULGARIA 104\n1618 SOFIA",
+			"spans": [
+				[42, 46],
+				[38, 41]
+			]
+		},
+		{
+			"raw": "Gropče",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "AZ ZALLAQ, SOUTHERN, BAHRAIN",
+			"spans": []
+		},
+		{
+			"raw": "مدينة حمد, northern",
+			"spans": []
+		},
+		{
+			"raw": "Block 351 Capital Bahrain",
+			"spans": [[6, 9]]
+		},
+		{
+			"raw": "Jidd Ḩafş, Capital Governorate",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "432 Road 1675, Salmabad",
+			"spans": [
+				[4, 8],
+				[9, 13],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "432 Road 1675 Salmabad",
+			"spans": [
+				[4, 8],
+				[9, 13],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "209 شارع 31, Al Qadam 447",
+			"spans": [
+				[0, 3],
+				[22, 25]
+			]
+		},
+		{
+			"raw": "Rukuranure,  Mabayi,  Cibitoke,  Burundi",
+			"spans": []
+		},
+		{
+			"raw": "бута, рутана, рутана",
+			"spans": []
+		},
+		{
+			"raw": "PARC NATIONAL DE LA KIBIRA, BUBANZA",
+			"spans": [
+				[14, 19],
+				[0, 4]
+			]
+		},
+		{
+			"raw": "PARC NATIONAL DE LA KIBIRA BUBANZA",
+			"spans": [
+				[14, 19],
+				[0, 4]
+			]
+		},
+		{
+			"raw": "දිජෝගෝඋ Donga",
+			"spans": []
+		},
+		{
+			"raw": "Mariguira,  Kalale,  Borgou",
+			"spans": []
+		},
+		{
+			"raw": "678 Route Bois Elaine, 97133 Saint-Barthélemy",
+			"spans": [
+				[23, 28],
+				[10, 14],
+				[41, 45],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "52 Chemin des Cocotiers, 97133 Saint-Barthélemy",
+			"spans": [
+				[25, 30],
+				[43, 47]
+			]
+		},
+		{
+			"raw": "89 Allée Clémentine, 97133 Saint-Barthélemy",
+			"spans": [
+				[21, 26],
+				[39, 43]
+			]
+		},
+		{
+			"raw": "89 Allée Clémentine 97133 Saint-Barthélemy",
+			"spans": [
+				[20, 25],
+				[38, 42]
+			]
+		},
+		{
+			"raw": "93 Barriere Jean-Jacques, 97133 Saint-Barthélemy",
+			"spans": [
+				[26, 31],
+				[12, 16],
+				[44, 48]
+			]
+		},
+		{
+			"raw": "299 Route du Nord, 97133 Saint-Barthélemy",
+			"spans": [
+				[19, 24],
+				[13, 17],
+				[37, 41],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "38 Montée Pomme Liane, 97133 Saint-Barthélemy",
+			"spans": [
+				[23, 28],
+				[3, 7],
+				[41, 45]
+			]
+		},
+		{
+			"raw": "192 Chemin du Réduit, 97133 Saint-Barthélemy",
+			"spans": [
+				[22, 27],
+				[16, 20],
+				[40, 44],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "223 Chemin Grégoire, 97133 Saint-Barthélemy",
+			"spans": [
+				[21, 26],
+				[39, 43],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "223 Chemin Grégoire 97133 Saint-Barthélemy",
+			"spans": [
+				[20, 25],
+				[38, 42],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "22 Impasse de la Boulangerie, 97133 Saint-Barthélemy",
+			"spans": [
+				[11, 16],
+				[30, 35],
+				[48, 52]
+			]
+		},
+		{
+			"raw": "410 Route de Corossol, 97133 Saint-Barthélemy",
+			"spans": [
+				[23, 28],
+				[41, 45],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "25 Pomander Road, Paget PG 05",
+			"spans": [
+				[24, 29],
+				[12, 16]
+			]
+		},
+		{
+			"raw": "ह्यामिल्टन, Paget",
+			"spans": []
+		},
+		{
+			"raw": "13 Pitts Bay Road",
+			"spans": [[13, 17]]
+		},
+		{
+			"raw": "193, Jalan Ban 5, Mulaut, Mukim Sengkurong",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "15, Simpang 124-81, Tagap, Mukim Sengkurong",
+			"spans": [[12, 15]]
+		},
+		{
+			"raw": "101, Simpang 165, Perumahan Negara Rimba Kawasan 5, Mukim Gadong A, Brunei",
+			"spans": [
+				[0, 3],
+				[13, 16]
+			]
+		},
+		{
+			"raw": "1, Simpang 126, Kulapis, Mukim Sengkurong, Brunei",
+			"spans": [[11, 14]]
+		},
+		{
+			"raw": "5, Simpang 74-41, Mata-Mata, Bandar Seri Begawan",
+			"spans": [
+				[18, 22],
+				[23, 27],
+				[36, 40]
+			]
+		},
+		{
+			"raw": "PENGKALAN MAUT, TUTONG",
+			"spans": [[10, 14]]
+		},
+		{
+			"raw": "4, Simpang 772, Jerudong, Mukim Sengkurong",
+			"spans": [[11, 14]]
+		},
+		{
+			"raw": "4 Simpang 772 Jerudong Mukim Sengkurong",
+			"spans": [[10, 13]]
+		},
+		{
+			"raw": "11, Simpang 120-13-16, Pengiran Siraja Muda Delima Satu, Bandar Seri Begawan",
+			"spans": [
+				[39, 43],
+				[51, 55],
+				[64, 68],
+				[12, 15]
+			]
+		},
+		{
+			"raw": "BUKIT UDAL",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "Bukit Udal",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "Bukit  Udal",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "Guatimaala Bonaire",
+			"spans": []
+		},
+		{
+			"raw": "Ορινόκο",
+			"spans": []
+		},
+		{
+			"raw": "subi blanku",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "SUBI BLANKU",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Subi Blanku",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Subi  Blanku",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "AVENIDA SAO PAULO, 728, Araguaína, 77817-070",
+			"spans": [
+				[35, 44],
+				[19, 22]
+			]
+		},
+		{
+			"raw": "ALAMEDA AUSTRALIA, 943, Votorantim, 18118-030",
+			"spans": [
+				[36, 45],
+				[19, 22]
+			]
+		},
+		{
+			"raw": "ESTRADA BA 233 E MORRO DA ILHA, Serrinha, 48700-000",
+			"spans": [
+				[42, 51],
+				[26, 30],
+				[11, 14]
+			]
+		},
+		{
+			"raw": "RUA APUS, 338, Joinville, 89226-731",
+			"spans": [
+				[26, 35],
+				[4, 8],
+				[10, 13]
+			]
+		},
+		{
+			"raw": "RUA APUS 338 Joinville 89226-731",
+			"spans": [
+				[23, 32],
+				[4, 8],
+				[9, 12]
+			]
+		},
+		{
+			"raw": "RUA DOS MILAGRES, 27, São Paulo, 5789080",
+			"spans": [[33, 40]]
+		},
+		{
+			"raw": "RUA ESTEVAO ROUXINOL DOS SANTOS, 330, São Bento, 58865-000",
+			"spans": [
+				[49, 58],
+				[33, 36]
+			]
+		},
+		{
+			"raw": "RUA ESTEVAO ROUXINOL DOS SANTOS 330 São Bento 58865-000",
+			"spans": [
+				[46, 55],
+				[32, 35]
+			]
+		},
+		{
+			"raw": "RUA FRANCISCO ALMEIDA, 650, Fortaleza, 60762-845",
+			"spans": [
+				[39, 48],
+				[23, 26]
+			]
+		},
+		{
+			"raw": "RUA FRANCISCO ALMEIDA 650 Fortaleza 60762-845",
+			"spans": [
+				[36, 45],
+				[22, 25]
+			]
+		},
+		{
+			"raw": "RUA FRANCISCO DE PAULA LOBO ARAUJO, 320, São José dos Pinhais, 83035-330",
+			"spans": [
+				[63, 72],
+				[23, 27],
+				[36, 39]
+			]
+		},
+		{
+			"raw": "BECO JATOBA 1, 32, Barreira, 62795-000",
+			"spans": [
+				[29, 38],
+				[0, 4]
+			]
+		},
+		{
+			"raw": "Love",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "ན་སའོ།, New Providence\nThe Bahamas",
+			"spans": []
+		},
+		{
+			"raw": "卡特賴特, LONG ISLAND",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "Seaview  Settlement,  Crooked  Island  and  Long  Cay",
+			"spans": [[44, 48]]
+		},
+		{
+			"raw": "Port  Royal,  Bimini",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "mary pond, hope town",
+			"spans": [
+				[0, 4],
+				[5, 9],
+				[11, 15],
+				[16, 20]
+			]
+		},
+		{
+			"raw": "Hlari, Biji",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "alla, ruepisa, wangdi phodrang",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "ប្រុស",
+			"spans": []
+		},
+		{
+			"raw": "Selika",
+			"spans": []
+		},
+		{
+			"raw": "Cvanenq,  Cənubi  dairə,  Botsvana",
+			"spans": [
+				[12, 16],
+				[18, 22]
+			]
+		},
+		{
+			"raw": "Sehikile Hill, Botswana",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "Sehikile Hill Botswana",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "54885 Tawny Eagle Link, Phakalane",
+			"spans": [
+				[0, 5],
+				[18, 22]
+			]
+		},
+		{
+			"raw": "54885 Tawny Eagle Link Phakalane",
+			"spans": [
+				[0, 5],
+				[18, 22]
+			]
+		},
+		{
+			"raw": "662, Kachikau, Botswana",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "Ramotswa South-East Botswana",
+			"spans": [[15, 19]]
+		},
+		{
+			"raw": "Masingwa North-East Botswana",
+			"spans": [[15, 19]]
+		},
+		{
+			"raw": "DOBE",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "dobe",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "ボストチヌイ\nミンスク",
+			"spans": []
+		},
+		{
+			"raw": "завулак Куйбышава, 18, Слонім, Belarus",
+			"spans": []
+		},
+		{
+			"raw": "Савецкая вуліца, 112, посёлок Колос, Belarus",
+			"spans": [[17, 20]]
+		},
+		{
+			"raw": "Савецкая вуліца 112 посёлок Колос Belarus",
+			"spans": [[16, 19]]
+		},
+		{
+			"raw": "вуліца Грачушкіна, 2, 247662, Асарэвічы, Belarus",
+			"spans": [[22, 28]]
+		},
+		{
+			"raw": "Ніжняя вуліца, 140, СТ Алмаз",
+			"spans": [[15, 18]]
+		},
+		{
+			"raw": "Сонечная вуліца, 225154, Ружаны",
+			"spans": [[17, 23]]
+		},
+		{
+			"raw": "Сасновая вуліца, 20, Барысаўскі раён, 222120, Дудзінка",
+			"spans": [[38, 44]]
+		},
+		{
+			"raw": "Лясная вуліца, 11, 246272, Мадора, Belarus",
+			"spans": [[19, 25]]
+		},
+		{
+			"raw": "Студэнцкая вуліца, 5, 247290, Балотня",
+			"spans": [[22, 28]]
+		},
+		{
+			"raw": "Студэнцкая вуліца 5 247290 Балотня",
+			"spans": [[20, 26]]
+		},
+		{
+			"raw": "Легендарная вуліца, 5, 246272, Талочкаў",
+			"spans": [[23, 29]]
+		},
+		{
+			"raw": "94 Benque Viejo Road, San Ignacio",
+			"spans": [[16, 20]]
+		},
+		{
+			"raw": "ベリーズ  スタンクリーク州ダンリガ",
+			"spans": []
+		},
+		{
+			"raw": "190 Robin Street, Fresh Pond Community, Belize",
+			"spans": [
+				[24, 28],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "190 Robin Street Fresh Pond Community Belize",
+			"spans": [
+				[23, 27],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "Grace  Bank,  Belize",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "1301 Albert Street West, Belize City",
+			"spans": [
+				[0, 4],
+				[19, 23],
+				[32, 36]
+			]
+		},
+		{
+			"raw": "1301 Albert Street West Belize City",
+			"spans": [
+				[0, 4],
+				[19, 23],
+				[31, 35]
+			]
+		},
+		{
+			"raw": "ЛОНДОНЪ, ORANGE WALK, BELIZE",
+			"spans": [[16, 20]]
+		},
+		{
+			"raw": "jack’s cay",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "2757 Rosewood Drive, Spanish Lookout",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "3033, Golden Age Homes, Spanish Lookout",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "CABO  VERDE  INTERNACIONAL  LTD.,  3  1/2  Miles  Philip  SW  Goldson  Highway,  Belize  City",
+			"spans": [
+				[0, 4],
+				[89, 93]
+			]
+		},
+		{
+			"raw": "Saint-Augustin, Québec",
+			"spans": []
+		},
+		{
+			"raw": "Drayton Valley, AB",
+			"spans": []
+		},
+		{
+			"raw": "1512 224 HWY, SHUBENACADIE EAST B0N2H0",
+			"spans": [
+				[32, 38],
+				[0, 4],
+				[27, 31],
+				[5, 8]
+			]
+		},
+		{
+			"raw": "7151 121 ST 108, SURREY, V3W0E7",
+			"spans": [
+				[25, 31],
+				[0, 4],
+				[5, 8],
+				[12, 15]
+			]
+		},
+		{
+			"raw": "9 boul. des Prairies 101, Laval H7N0E6",
+			"spans": [
+				[32, 38],
+				[2, 6],
+				[21, 24]
+			]
+		},
+		{
+			"raw": "9 boul. des Prairies 101 Laval H7N0E6",
+			"spans": [
+				[31, 37],
+				[2, 6],
+				[21, 24]
+			]
+		},
+		{
+			"raw": "559 Baxter AVE, VICTORIA V8Z2G8, CAN",
+			"spans": [
+				[25, 31],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "155 Whitegates CRES, WINNIPEG R3K1L1",
+			"spans": [
+				[30, 36],
+				[15, 19],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "Union Centre, Nova Scotia",
+			"spans": [[14, 18]]
+		},
+		{
+			"raw": "2065 rue Jackrabbit, Sainte-Adèle J8B0L7",
+			"spans": [
+				[34, 40],
+				[0, 4]
+			]
+		},
+		{
+			"raw": "BP 491",
+			"spans": [[3, 6]]
+		},
+		{
+			"raw": "18253 rue de Brissac, Mirabel J7J0Y4",
+			"spans": [
+				[30, 36],
+				[0, 5]
+			]
+		},
+		{
+			"raw": "Boso-Kubu, Équateur",
+			"spans": [
+				[0, 4],
+				[5, 9]
+			]
+		},
+		{
+			"raw": "musenge, nord-kivu",
+			"spans": [
+				[9, 13],
+				[14, 18]
+			]
+		},
+		{
+			"raw": "Hambulo,  Bas-Uele,  Democratic  Republic  of  the  Congo",
+			"spans": [[14, 18]]
+		},
+		{
+			"raw": "Muli",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Doma, Équateur, Democratic Republic of the Congo",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "037, Avenue du Stade, BUKAVU",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "58, Avenue Kasaï, Bukavu",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "037, AV DU STADE, BUKAVU",
+			"spans": [
+				[5, 10],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "151, Avenue du 30 Juin, Lumumba",
+			"spans": [
+				[12, 17],
+				[18, 22],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "068, Avenue Saïo, Bukavu",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "Sibere II, Ouham-Pendé",
+			"spans": [[17, 21]]
+		},
+		{
+			"raw": "CONGU, BASSE-KOTTO, CENTRAL AFRICAN REPUBLIC",
+			"spans": []
+		},
+		{
+			"raw": "Garou-Mberé, Ouham-Pendé, Central African Republic",
+			"spans": [
+				[6, 10],
+				[19, 23]
+			]
+		},
+		{
+			"raw": "petite-sido, ouham",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "Nguitou Bimbo Ombella M'Poko",
+			"spans": [[24, 28]]
+		},
+		{
+			"raw": "minam, gadzi, mambéré-kadéï, central african republic",
+			"spans": [[14, 18]]
+		},
+		{
+			"raw": "Bria,  Haute-Kotto,  Central  African  Republic",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "bokoma, loukoléla",
+			"spans": []
+		},
+		{
+			"raw": "Pâté, Pool",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "Atali Lékana Republic of Congo",
+			"spans": [[8, 12]]
+		},
+		{
+			"raw": "Mättelistrasse, CH-3122 Kehrsatz",
+			"spans": [[19, 23]]
+		},
+		{
+			"raw": "Mättelistrasse CH-3122 Kehrsatz",
+			"spans": [[18, 22]]
+		},
+		{
+			"raw": "Hondrichstrasse 5, CH-3700 Spiez",
+			"spans": [[22, 26]]
+		},
+		{
+			"raw": "TNA  Capital  GmbH,  Breitackerstrasse  7,  CH-8702  Zollikon",
+			"spans": [
+				[14, 18],
+				[47, 51]
+			]
+		},
+		{
+			"raw": "Chemin de Saule 113 Bernex Suisse",
+			"spans": [[16, 19]]
+		},
+		{
+			"raw": "Rotachstrasse 24, CH-8003 Zürich",
+			"spans": [
+				[21, 25],
+				[28, 32]
+			]
+		},
+		{
+			"raw": "HAUTE  ECOLE  SPECIALISEE  DE  SUISSE  OCCIDENTALE,  Route  de  Moutier  14,  CH-2800  Delemont",
+			"spans": [[81, 85]]
+		},
+		{
+			"raw": "Alpe Egga, CH-3901 Rothwald",
+			"spans": [
+				[0, 4],
+				[5, 9],
+				[14, 18]
+			]
+		},
+		{
+			"raw": "Alpe Egga CH-3901 Rothwald",
+			"spans": [
+				[0, 4],
+				[5, 9],
+				[13, 17]
+			]
+		},
+		{
+			"raw": "Hertensteinstrasse 26, CH-6004 Luzern",
+			"spans": [[26, 30]]
+		},
+		{
+			"raw": "2 Wehreyering, Visp, VS 3930",
+			"spans": [
+				[21, 28],
+				[15, 19],
+				[24, 28]
+			]
+		},
+		{
+			"raw": "Les  Cerlatez,  Saignelégier,  Jura,  Suisse",
+			"spans": [
+				[24, 28],
+				[31, 35]
+			]
+		},
+		{
+			"raw": "38 Rue les Orties Songon",
+			"spans": []
+		},
+		{
+			"raw": "222 Avenue Botreau Roussel Plateau",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "praņceja, comoe, ivory coast",
+			"spans": [[4, 8]]
+		},
+		{
+			"raw": "DIDIASSA, LACS, IVORY COAST",
+			"spans": [[10, 14]]
+		},
+		{
+			"raw": "Zeouanou, Lacs",
+			"spans": [[10, 14]]
+		},
+		{
+			"raw": "Asse  Bledoukro,  Lacs",
+			"spans": [
+				[0, 4],
+				[18, 22]
+			]
+		},
+		{
+			"raw": "BIEGUHE II, HAUT-SASSA, SASSANDRA-MARAHOUE, IVORY COAST",
+			"spans": [[12, 16]]
+		},
+		{
+			"raw": "Bieguhe  II,  Haut-Sassa,  Sassandra-Marahoue,  Ivory  Coast",
+			"spans": [[14, 18]]
+		},
+		{
+			"raw": "bieguhe ii, haut-sassa, sassandra-marahoue, ivory coast",
+			"spans": [[12, 16]]
+		},
+		{
+			"raw": "asse bledoukro, lacs",
+			"spans": [
+				[0, 4],
+				[16, 20]
+			]
+		},
+		{
+			"raw": "Zeouanou Lacs",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "Abengourou Lacs Ivory Coast",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "মাঙ্গাইয়া",
+			"spans": []
+		},
+		{
+			"raw": "Tutaeakari",
+			"spans": []
+		},
+		{
+			"raw": "Brasil 2830, 2340031 Valparaíso, Chile",
+			"spans": [
+				[13, 20],
+				[7, 11]
+			]
+		},
+		{
+			"raw": "Los Robles 0350, Las Quilas, Temuco, Chile",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "Pasaje Los Castaños 1413, Vista Hermosa, Villarrica",
+			"spans": [
+				[17, 24],
+				[20, 24]
+			]
+		},
+		{
+			"raw": "Pasaje Los Castaños 1413 Vista Hermosa Villarrica",
+			"spans": [
+				[17, 24],
+				[20, 24]
+			]
+		},
+		{
+			"raw": "Roma 099, Villa Victoria Osorio, Buin",
+			"spans": [
+				[0, 4],
+				[33, 37],
+				[5, 8]
+			]
+		},
+		{
+			"raw": "Pasaje 4 671, Chiguayante Sur, Chiguayante",
+			"spans": [[9, 12]]
+		},
+		{
+			"raw": "Manuel Montt 601, Gorbea",
+			"spans": [[13, 16]]
+		},
+		{
+			"raw": "Isabel Riquelme 579, Cunco, Los Laureles, Chile",
+			"spans": [[16, 19]]
+		},
+		{
+			"raw": "Isabel Riquelme 579 Cunco Los Laureles Chile",
+			"spans": [[16, 19]]
+		},
+		{
+			"raw": "Calle E 2374, Puerto Varas",
+			"spans": [[8, 12]]
+		},
+		{
+			"raw": "Calle East 2374, Puerto Varas",
+			"spans": [
+				[6, 10],
+				[11, 15]
+			]
+		},
+		{
+			"raw": "Félix Samaniego 03981, Parque Alcántara, Temuco",
+			"spans": [[16, 21]]
+		},
+		{
+			"raw": "Şantung,  Zhejiang,  China",
+			"spans": []
+		},
+		{
+			"raw": "puente Duge",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "Lago Namtso",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "monastère de Tawang, Chine",
+			"spans": [[7, 12]]
+		},
+		{
+			"raw": "Waisikuai  Jiao",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "hope reach (historical)",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Island Line, Chine",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "Hope  Reach  (historical)",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Pagoda del Principe Teng",
+			"spans": [[20, 24]]
+		},
+		{
+			"raw": "045300山西省晋中市昔阳县城郊南路4, China",
+			"spans": [[0, 6]]
+		},
+		{
+			"raw": "322000浙江省义乌市城西街11, China",
+			"spans": [[0, 6]]
+		},
+		{
+			"raw": "230000安徽省三孝口街道庐阳区阜南路, China",
+			"spans": [[0, 6]]
+		},
+		{
+			"raw": "SUKRO, CAQUETÁ",
+			"spans": []
+		},
+		{
+			"raw": "Calle 157A 89, Floridablanca, 681001, Colombia",
+			"spans": [[30, 36]]
+		},
+		{
+			"raw": "Avenida Carrera 38 33-95, Soacha, 250051",
+			"spans": [[34, 40]]
+		},
+		{
+			"raw": "Calle 17 Sur # 11 - 149, Venecia, Sogamoso, Colombia",
+			"spans": [[20, 23]]
+		},
+		{
+			"raw": "Calle 16, Cabecera Municipal, 056050, Colombia",
+			"spans": [[30, 36]]
+		},
+		{
+			"raw": "Calle 16 Cabecera Municipal 056050 Colombia",
+			"spans": [[28, 34]]
+		},
+		{
+			"raw": "Carrera 8 11-60, Centro, 660002",
+			"spans": [[25, 31]]
+		},
+		{
+			"raw": "Calle 20D # 77-61, bello, 051052, Colombia",
+			"spans": [[26, 32]]
+		},
+		{
+			"raw": "Calle 20D # 77-61 bello 051052 Colombia",
+			"spans": [[24, 30]]
+		},
+		{
+			"raw": "Av1- Barrio Blanco, Cúcuta, Colombia",
+			"spans": [[22, 26]]
+		},
+		{
+			"raw": "Costa del Pacífico\nColombia",
+			"spans": [[14, 18]]
+		},
+		{
+			"raw": "Ciénaga La Represa Antioquia",
+			"spans": [[3, 7]]
+		},
+		{
+			"raw": "Louiziana, Limón",
+			"spans": []
+		},
+		{
+			"raw": "ئەرژەنتین, Alajuela, Costa Rica",
+			"spans": [[27, 31]]
+		},
+		{
+			"raw": "San  Jose,  Costa  Rica",
+			"spans": [
+				[5, 9],
+				[19, 23]
+			]
+		},
+		{
+			"raw": "சான் அந்தோனியோ Puntarenas Costa Rica",
+			"spans": [[32, 36]]
+		},
+		{
+			"raw": "San-İsidro San-Xose vilayəti",
+			"spans": [[15, 19]]
+		},
+		{
+			"raw": "Санта Марија San José Costa Rica",
+			"spans": [[28, 32]]
+		},
+		{
+			"raw": "Fila Angostura",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Metros Este Del Luna Llena 100, Tamarindo, 50309",
+			"spans": [
+				[43, 48],
+				[7, 11],
+				[16, 20],
+				[27, 30]
+			]
+		},
+		{
+			"raw": "Metros Este Del Luna Llena 100 Tamarindo 50309",
+			"spans": [
+				[41, 46],
+				[7, 11],
+				[16, 20],
+				[27, 30]
+			]
+		},
+		{
+			"raw": "pavas, alajuela, costa rica",
+			"spans": [[23, 27]]
+		},
+		{
+			"raw": "San José, Cili\nCosta Rica",
+			"spans": [
+				[10, 14],
+				[21, 25]
+			]
+		},
+		{
+			"raw": "Calle Herrera B100, San Felipe, 11005, Costa Rica",
+			"spans": [
+				[32, 37],
+				[45, 49]
+			]
+		},
+		{
+			"raw": "Calle 44 6509, Ciudad de San José de las Lajas Mayabeque, 32700",
+			"spans": [
+				[58, 63],
+				[9, 13]
+			]
+		},
+		{
+			"raw": "Calle 44 6509, Ciudad de San José de las Lajas Mayabeque32700",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "Calle 13 108, Vedado, Havanna, 10400",
+			"spans": [
+				[6, 12],
+				[31, 36],
+				[9, 12]
+			]
+		},
+		{
+			"raw": "Calle 13 108 Vedado Havanna 10400",
+			"spans": [
+				[6, 12],
+				[28, 33],
+				[9, 12]
+			]
+		},
+		{
+			"raw": "La Sabana, Cuba",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "Callejón de Suspiro 12, Habana Vieja, Cuba",
+			"spans": [[38, 42]]
+		},
+		{
+			"raw": "Callejón de Suspiro 12 Habana Vieja Cuba",
+			"spans": [[36, 40]]
+		},
+		{
+			"raw": "EL MORTUORIO, QUIVICAN, MAYABEQUE, CUBA",
+			"spans": [[35, 39]]
+		},
+		{
+			"raw": "5ta Avenida 7001, Miramar",
+			"spans": [[12, 16]]
+		},
+		{
+			"raw": "5ta Avenida 7001 Miramar",
+			"spans": [[12, 16]]
+		},
+		{
+			"raw": "Carretera a Campechuela km 13, Manzanillo",
+			"spans": [[24, 29]]
+		},
+		{
+			"raw": "Carretera a Campechuela km 13 Manzanillo",
+			"spans": [[24, 29]]
+		},
+		{
+			"raw": "तार्राफल, CAPE VERDE",
+			"spans": [[10, 14]]
+		},
+		{
+			"raw": "Сантиаго\nCape Verde",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "Chã de Morte Porto Novo Cape Verde",
+			"spans": [
+				[19, 23],
+				[24, 28]
+			]
+		},
+		{
+			"raw": "Lameirao São Vicente Cape Verde",
+			"spans": [[21, 25]]
+		},
+		{
+			"raw": "बोआ विस्टा, Cape Verde",
+			"spans": [[12, 16]]
+		},
+		{
+			"raw": "Chã de Morte, Porto Novo, Cape Verde",
+			"spans": [
+				[20, 24],
+				[26, 30]
+			]
+		},
+		{
+			"raw": "Kaya Bromelia 16, willemstad",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Kaya Bromelia 16 willemstad",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Kaya Strauss 1, Curaçao",
+			"spans": [
+				[0, 4],
+				[16, 20]
+			]
+		},
+		{
+			"raw": "Kòrsou",
+			"spans": [[2, 6]]
+		},
+		{
+			"raw": "kòrsou",
+			"spans": [[2, 6]]
+		},
+		{
+			"raw": "KÒRSOU",
+			"spans": [[2, 6]]
+		},
+		{
+			"raw": "Rialtostraat 2-4, Otrobanda, Curaçao",
+			"spans": [[29, 33]]
+		},
+		{
+			"raw": "alasa, limassol, cyprus",
+			"spans": []
+		},
+		{
+			"raw": "επισκοπή",
+			"spans": []
+		},
+		{
+			"raw": "ICPROFIT NETWORK LTD, T?S?OS 7, 2042 NICOSIA",
+			"spans": [[32, 36]]
+		},
+		{
+			"raw": "YFYPOURGEIO TOURISMOU, LEOFOROS LEMESOU 19, 2112 AGLANTZIA",
+			"spans": [[44, 48]]
+		},
+		{
+			"raw": "dotone group ltd, χαριλάου ξυλοφόρου 13, 4103 'αγιος αθανάσιος",
+			"spans": [[41, 45]]
+		},
+		{
+			"raw": "MUSVOKA INVESTMENTS LIMITED, ΔΗΜΟΚΡΑΤΊΑΣ 54, 2222 ΛΑΤΣΙΆ",
+			"spans": [[45, 49]]
+		},
+		{
+			"raw": "aidigits ltd, filokyprou 4b, 3032 limassol",
+			"spans": [[29, 33]]
+		},
+		{
+			"raw": "ΔΗΜΑ  ΕΤΑΙΡΕΙΑ  ΑΣΦΑΛΙΣΤΙΚΗΣ  ΠΡΑΚΤΟΡΕΥΣΗΣ  ΛΙΜΙΤΕΔ,  Αρχιμήδου  26,  2365  'Αγιος  Δομέτιος",
+			"spans": [[70, 74]]
+		},
+		{
+			"raw": "ENFINT CY LIMITED Παύλου Καρολίδη 28 2051 Λευκωσία",
+			"spans": [[37, 41]]
+		},
+		{
+			"raw": "STORKEN HOLDING LTD MAXIMOS MICHAELIDES 6 3106 LIMASSOL",
+			"spans": [[42, 46]]
+		},
+		{
+			"raw": "ENFINT  CY  LIMITED,  Παύλου  Καρολίδη  28,  2051  Λευκωσία",
+			"spans": [[45, 49]]
+		},
+		{
+			"raw": "enfint cy limited, παύλου καρολίδη 28, 2051 λευκωσία",
+			"spans": [[39, 43]]
+		},
+		{
+			"raw": "530 03 Pardubice, Na Kopci 888",
+			"spans": [
+				[0, 6],
+				[0, 3],
+				[27, 30]
+			]
+		},
+		{
+			"raw": "301 00 Plzeň, Klatovská třída 354/32",
+			"spans": [
+				[0, 6],
+				[7, 11],
+				[0, 3],
+				[30, 33]
+			]
+		},
+		{
+			"raw": "334 01 Přeštice, Sv. Čecha 535",
+			"spans": [
+				[0, 6],
+				[11, 15],
+				[22, 26],
+				[0, 3],
+				[27, 30]
+			]
+		},
+		{
+			"raw": "Jihlava 58601, Česko",
+			"spans": [
+				[8, 13],
+				[16, 20]
+			]
+		},
+		{
+			"raw": "Přerov 75124, Česko",
+			"spans": [
+				[7, 12],
+				[2, 6],
+				[15, 19]
+			]
+		},
+		{
+			"raw": "Sezimovo Ústí, 391 01, Bydlinského 104/4",
+			"spans": [
+				[15, 21],
+				[15, 18],
+				[35, 38]
+			]
+		},
+		{
+			"raw": "České Budějovice, 370 04, Fr. Hrubína 973/14",
+			"spans": [
+				[18, 24],
+				[30, 34],
+				[18, 21],
+				[38, 41]
+			]
+		},
+		{
+			"raw": "České Budějovice 370 04 Fr. Hrubína 973/14",
+			"spans": [
+				[17, 23],
+				[28, 32],
+				[17, 20],
+				[36, 39]
+			]
+		},
+		{
+			"raw": "Masnokrámská 29, 41118 Budyně nad Ohří",
+			"spans": [[17, 22]]
+		},
+		{
+			"raw": "Masnokrámská 29 41118 Budyně nad Ohří",
+			"spans": [[16, 21]]
+		},
+		{
+			"raw": "Brno 61500, Česko",
+			"spans": [
+				[5, 10],
+				[0, 4],
+				[13, 17]
+			]
+		},
+		{
+			"raw": "Brno 61500 Česko",
+			"spans": [
+				[5, 10],
+				[0, 4],
+				[12, 16]
+			]
+		},
+		{
+			"raw": "Dreikretscham 9, 02633 Göda",
+			"spans": [[17, 22]]
+		},
+		{
+			"raw": "Bauverein 123, 01744 Dippoldiswalde, Sachsen",
+			"spans": [
+				[15, 20],
+				[10, 13]
+			]
+		},
+		{
+			"raw": "Quergasse 1 01665 Diera-Zehren Sachsen",
+			"spans": [[12, 17]]
+		},
+		{
+			"raw": "audeoSoft  Gesellschaft  für  Softwarevertrieb  und  Informationssysteme  mbH,  Wilhelmstrasse  20-22,  65185  Wiesbaden",
+			"spans": [[104, 109]]
+		},
+		{
+			"raw": "audeoSoft  Gesellschaft  für  Softwarevertrieb  und  Informationssysteme  mbH  Wilhelmstrasse  20-22  65185  Wiesbaden",
+			"spans": [[102, 107]]
+		},
+		{
+			"raw": "Postfach 70 01 20, 18510 Wittenhagen",
+			"spans": [[19, 24]]
+		},
+		{
+			"raw": "Postfach 70 01 20 18510 Wittenhagen",
+			"spans": [[18, 23]]
+		},
+		{
+			"raw": "Hänischmühe 13 02796 Kurort Jonsdorf Sachsen",
+			"spans": [
+				[9, 14],
+				[15, 20]
+			]
+		},
+		{
+			"raw": "Kurt-Huber-Weg 8 04299 Leipzig",
+			"spans": [
+				[17, 22],
+				[0, 4]
+			]
+		},
+		{
+			"raw": "01067 Dresden, Prager Straße 5",
+			"spans": [
+				[0, 5],
+				[22, 26]
+			]
+		},
+		{
+			"raw": "KUHMICHEL RECYCLING GMBH, ERMSLEBENER STR. 3, 06493 BALLENSTEDT",
+			"spans": [
+				[46, 51],
+				[20, 24]
+			]
+		},
+		{
+			"raw": "KUHMICHEL RECYCLING GMBH ERMSLEBENER STR. 3 06493 BALLENSTEDT",
+			"spans": [
+				[44, 49],
+				[20, 24]
+			]
+		},
+		{
+			"raw": "Dikilis, Dikhil, Djibouti",
+			"spans": []
+		},
+		{
+			"raw": "Regió  d'Arta,  Djibouti",
+			"spans": [
+				[0, 4],
+				[9, 13]
+			]
+		},
+		{
+			"raw": "Regió  d'Ali  Sabieh",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Arta  Region,  Yibuti",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Khor  Angar,  Obock,  Obock,  Djibouti",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "KHÔR RAYSÂLI, TADJOURAH",
+			"spans": [[5, 9]]
+		},
+		{
+			"raw": "Khor Angar, Obock, Obock, Djibouti",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Khôr Raysâli, Tadjourah",
+			"spans": [[5, 9]]
+		},
+		{
+			"raw": "Khor Angar Obock Obock Djibouti",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "khôr raysâli, tadjourah",
+			"spans": [[5, 9]]
+		},
+		{
+			"raw": "Khôr  Raysâli,  Tadjourah",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "khor angar, obock, obock, djibouti",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Gåsevig",
+			"spans": []
+		},
+		{
+			"raw": "KØBENHAVNS RED, CAPITAL REGION",
+			"spans": []
+		},
+		{
+			"raw": "548 9H Paarupvej",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "MPS GRAFISK ApS, Hovedgade 49, 3520 Farum",
+			"spans": [[31, 35]]
+		},
+		{
+			"raw": "NJ on Board ApS\nBuskelundhøjen 214\n8600 Silkeborg",
+			"spans": [
+				[27, 34],
+				[0, 5],
+				[35, 39],
+				[31, 34]
+			]
+		},
+		{
+			"raw": "Tjørnegårdsvej",
+			"spans": [[3, 7]]
+		},
+		{
+			"raw": "HVL. GRUPPEN APS, VÆRKSTEDVEJ 4, 2500 VALBY",
+			"spans": [[33, 37]]
+		},
+		{
+			"raw": "3 10 138 Else Alfelts Vej",
+			"spans": [
+				[2, 8],
+				[9, 13],
+				[5, 8]
+			]
+		},
+		{
+			"raw": "e.t.p. a/s, alssundvej 2, 6705 esbjerg ø",
+			"spans": [[26, 30]]
+		},
+		{
+			"raw": "lavringe mose",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "GLAS",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "HUGO'S  AUTO  ApS,  Tinvej  2,  3060  Espergærde",
+			"spans": [
+				[0, 4],
+				[8, 12],
+				[32, 36]
+			]
+		},
+		{
+			"raw": "Fond  Cole",
+			"spans": [
+				[0, 4],
+				[6, 10]
+			]
+		},
+		{
+			"raw": "ドミニカ ジュネーヴ",
+			"spans": []
+		},
+		{
+			"raw": "Saint  Luke",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "GRAND BAIE",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "tôhé'kêsaéve'ho'éamo'eétâhestôtse, hato mayor",
+			"spans": [
+				[25, 29],
+				[35, 39]
+			]
+		},
+		{
+			"raw": "ᲑᲣᲔᲜᲝᲡ–ᲐᲘᲠᲔᲡᲘ, SANTO DOMINGO",
+			"spans": []
+		},
+		{
+			"raw": "Cabeza  de  Vaca,  Cotuí,  Sanchez  Ramírez",
+			"spans": [
+				[12, 16],
+				[19, 23]
+			]
+		},
+		{
+			"raw": "Autopista Rafael Fernández Dominguez 100, 11507, Dominican Republic",
+			"spans": [
+				[42, 47],
+				[17, 21],
+				[22, 26],
+				[37, 40]
+			]
+		},
+		{
+			"raw": "Autopista Rafael Fernández Dominguez 100 11507 Dominican Republic",
+			"spans": [
+				[41, 46],
+				[17, 21],
+				[22, 26],
+				[37, 40]
+			]
+		},
+		{
+			"raw": "loma clavo mulato, sánchez ramírez",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Lamu'o, San Cristóbal, Dominican Republic",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Sabana Grande Abajo, Cotuí",
+			"spans": [[21, 25]]
+		},
+		{
+			"raw": "La Ceiba de Madera Moca Espaillat",
+			"spans": [[19, 23]]
+		},
+		{
+			"raw": "Avenida Juan Pablo Duarte 45, 51000 Santiago de los Caballeros",
+			"spans": [
+				[30, 35],
+				[8, 12]
+			]
+		},
+		{
+			"raw": "Carretera Riu 28, Bavaro, 23301 La Altagracia, Dominican Republic",
+			"spans": [
+				[10, 16],
+				[26, 31]
+			]
+		},
+		{
+			"raw": "Calle Ramón Peralta 7, 51000 Santiago de los Caballeros, Dominican Republic",
+			"spans": [[23, 28]]
+		},
+		{
+			"raw": "Mechta Rhirene, Algeria",
+			"spans": []
+		},
+		{
+			"raw": "ferah, chlef, algeria",
+			"spans": []
+		},
+		{
+			"raw": "Bled Ben Djedid, Naama",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "20 شارع الشهيد بوصبيع صالح عبد العزيز, حــــي الإزدهار, EL OUED",
+			"spans": [[59, 63]]
+		},
+		{
+			"raw": "365 شارع الاستقلال, حي الرياض, قسنطينة",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "dar bou naila, tata, souss-massa, morocco",
+			"spans": [[15, 19]]
+		},
+		{
+			"raw": "4 شارع المجاهد بوحامد عبد الحميد, حــــي المصاعبة, EL OUED",
+			"spans": [[54, 58]]
+		},
+		{
+			"raw": "20 شارع المجاهد جاب الله الهادي, حـــــي العــواشيـــر, 39017 الرباح ROBBAH, Algeria",
+			"spans": [[56, 61]]
+		},
+		{
+			"raw": "17 شارع النصر, 14000 تيارت",
+			"spans": [[15, 20]]
+		},
+		{
+			"raw": "7 شارع رقم 344, حــــي الأمير عبد القادر, 39017 الرباح ROBBAH, Algeria",
+			"spans": [
+				[42, 47],
+				[11, 14]
+			]
+		},
+		{
+			"raw": "01 RUE HAHAD ABDEREZAK, CASBAH, 16022 ALGER, Algeria",
+			"spans": [[32, 37]]
+		},
+		{
+			"raw": "93 نهج محمد العيد ال خليفة, حــــي الخيام, EL OUED",
+			"spans": [[46, 50]]
+		},
+		{
+			"raw": "コトパクシ山",
+			"spans": []
+		},
+		{
+			"raw": "Avenida Heleodoro Ayala, 100101, Ibarra",
+			"spans": [[25, 31]]
+		},
+		{
+			"raw": "Piñas  kiti,  Kuri  marka,  Ikwadur",
+			"spans": [
+				[7, 11],
+				[14, 18]
+			]
+		},
+		{
+			"raw": "Kondorer,  Los  Rios,  Ecuador",
+			"spans": [[16, 20]]
+		},
+		{
+			"raw": "García Moreno 24-62, 060103, La Concepción, Riobamba",
+			"spans": [
+				[21, 27],
+				[0, 4]
+			]
+		},
+		{
+			"raw": "San José de Las Peñas 01, 131201, Rocafuerte",
+			"spans": [
+				[26, 32],
+				[19, 24]
+			]
+		},
+		{
+			"raw": "Piñas 1, 070750, Huaquillas",
+			"spans": [[9, 15]]
+		},
+		{
+			"raw": "Calle Tarqui Y Calle Primera Constituyente 18-27, 060102, San Francisco, Riobamba, Ecuador",
+			"spans": [[50, 56]]
+		},
+		{
+			"raw": "Avenida Vicente Piedrahíta y Ayacucho esquina 6, 091902, Daule",
+			"spans": [[49, 55]]
+		},
+		{
+			"raw": "29 de Mayo 65, Santo Domingo de los Tsachilas",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "Buenɔs  Aires",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Buenɔs Aires",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Solli, Mäeküla, 72604 Paide linn Järva maakond",
+			"spans": [
+				[16, 21],
+				[28, 32]
+			]
+		},
+		{
+			"raw": "Oese-Jaagu, Oese küla, 87227 Põhja-Pärnumaa vald Pärnu maakond",
+			"spans": [
+				[23, 28],
+				[0, 4],
+				[12, 16],
+				[44, 48]
+			]
+		},
+		{
+			"raw": "Vabarna, Olehkova küla, 65321 Setomaa vald Võru maakond",
+			"spans": [
+				[24, 29],
+				[38, 42]
+			]
+		},
+		{
+			"raw": "Vabarna Olehkova küla 65321 Setomaa vald Võru maakond",
+			"spans": [
+				[19, 27],
+				[22, 27],
+				[36, 40]
+			]
+		},
+		{
+			"raw": "Paali-Uuelu, Soonda küla, 94762 Muhu vald Saare maakond",
+			"spans": [
+				[26, 31],
+				[32, 36],
+				[37, 41]
+			]
+		},
+		{
+			"raw": "4600032 Meremäe-Keerba-Olehkova-Tuliku tee, Olehkova küla, 65321 Setomaa vald Võru maakond",
+			"spans": [
+				[0, 7],
+				[59, 64],
+				[73, 77]
+			]
+		},
+		{
+			"raw": "Uue-Loisu, Alaküla, 78236 Märjamaa vald Rapla maakond",
+			"spans": [
+				[20, 25],
+				[11, 15],
+				[35, 39]
+			]
+		},
+		{
+			"raw": "Sirge tee, Jaama küla, 41010 Alutaguse vald Ida-Viru maakond",
+			"spans": [
+				[23, 28],
+				[39, 43],
+				[48, 52]
+			]
+		},
+		{
+			"raw": "Kopraoja, Sutte küla, 65245 Võru vald Võru maakond",
+			"spans": [
+				[22, 27],
+				[33, 37]
+			]
+		},
+		{
+			"raw": "Kopraoja Sutte küla 65245 Võru vald Võru maakond",
+			"spans": [
+				[17, 25],
+				[20, 25],
+				[31, 35]
+			]
+		},
+		{
+			"raw": "Vormsi maastikukaitseala 53, Rumpo küla, Vormsi vald Lääne maakond",
+			"spans": [[48, 52]]
+		},
+		{
+			"raw": "Vormsi maastikukaitseala 53 Rumpo küla Vormsi vald Lääne maakond",
+			"spans": [[46, 50]]
+		},
+		{
+			"raw": "شارع أبو سمبل, الكوم الاخضر, الجيزه, 12574",
+			"spans": [[37, 42]]
+		},
+		{
+			"raw": "12 شارع 50, قريه منشاه غربال, البحيرة, 22642",
+			"spans": [[39, 44]]
+		},
+		{
+			"raw": "12 شارع 50 قريه منشاه غربال البحيرة 22642",
+			"spans": [[36, 41]]
+		},
+		{
+			"raw": "11 شارع 14`, مدينة الموظفين, القاهرة, 11722",
+			"spans": [[38, 43]]
+		},
+		{
+			"raw": "11 شارع 14`, مدينة الموظفين, القاهرة11722",
+			"spans": [[36, 41]]
+		},
+		{
+			"raw": "41 شارع الإمام محمد عبده, منطقة رجال الاعمال, مدينه اسيوط الجديدة, اسيوط, 71684",
+			"spans": [[74, 79]]
+		},
+		{
+			"raw": "41 شارع الإمام محمد عبده منطقة رجال الاعمال مدينه اسيوط الجديدة اسيوط 71684",
+			"spans": [[70, 75]]
+		},
+		{
+			"raw": "شارع الحسن و الحسين, سابع, اسيوط, 71525",
+			"spans": [[34, 39]]
+		},
+		{
+			"raw": "7 شارع الثوره, المنتزه, القاهرة, 11737, Egypt",
+			"spans": [[33, 38]]
+		},
+		{
+			"raw": "7 شارع الثوره, المنتزه, القاهرة11737, Egypt",
+			"spans": [[31, 36]]
+		},
+		{
+			"raw": "7 شارع الثوره المنتزه القاهرة 11737 Egypt",
+			"spans": [[30, 35]]
+		},
+		{
+			"raw": "6 حارة الضبع, حلوان الشرقيه, القاهرة, 11722, Egypt",
+			"spans": [[38, 43]]
+		},
+		{
+			"raw": "Gudal'ti Dekemhare",
+			"spans": []
+		},
+		{
+			"raw": "Gulgul, Anseba, Eritrea",
+			"spans": []
+		},
+		{
+			"raw": "Dambè",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "BIEL’ GABRIEL’",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "buddoda, mogolo, gash barka, eritrea",
+			"spans": [[17, 21]]
+		},
+		{
+			"raw": "Umm Hagar, Gash Barka, Eritrea",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "Umm Hagar Gash Barka Eritrea",
+			"spans": [[10, 14]]
+		},
+		{
+			"raw": "umm hagar, gash barka, eritrea",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "Umm  Hagar,  Gash  Barka,  Eritrea",
+			"spans": [[13, 17]]
+		},
+		{
+			"raw": "UMM HAGAR, GASH BARKA, ERITREA",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "25, 15837 Santa Comba, Corunna",
+			"spans": [[4, 9]]
+		},
+		{
+			"raw": "Monasterio de San Juan de los Reyes, Spain",
+			"spans": [[18, 22]]
+		},
+		{
+			"raw": "El Cáñamo, Terminal D84, CALLE MIRO, 22, 17480 Roses Cataluña/Catalunya",
+			"spans": [
+				[41, 46],
+				[31, 35]
+			]
+		},
+		{
+			"raw": "El Cáñamo Terminal D84 CALLE MIRO 22 17480 Roses Cataluña/Catalunya",
+			"spans": [
+				[37, 42],
+				[29, 33]
+			]
+		},
+		{
+			"raw": "hospital materno infantil de jaén, terminal d82, calle marconi, 4, 11520 rota andalucía",
+			"spans": [
+				[26, 31],
+				[67, 72],
+				[73, 77]
+			]
+		},
+		{
+			"raw": "palmeto motor, s.l., delicias, 8, 28045 madrid",
+			"spans": [[34, 39]]
+		},
+		{
+			"raw": "55, 08319 Dosrius, Barcelona",
+			"spans": [[4, 9]]
+		},
+		{
+			"raw": "terminal d46-d47, centro de salud aquitania, calle pi, 19, 08880 cubelles cataluña/catalunya",
+			"spans": [[59, 64]]
+		},
+		{
+			"raw": "sela, terminal b18-b20, calle esparteros, 4, 29200 antequera andalucía",
+			"spans": [
+				[45, 50],
+				[0, 4]
+			]
+		},
+		{
+			"raw": "sela terminal b18-b20 calle esparteros 4 29200 antequera andalucía",
+			"spans": [
+				[41, 46],
+				[0, 4]
+			]
+		},
+		{
+			"raw": "Clinica Villa De Prado, Terminal D50-D51, CALLE SANTIAGO, 42, 13230 Membrilla Castilla-La Mancha",
+			"spans": [[62, 67]]
+		},
+		{
+			"raw": "11158 Vejer de la Frontera, Cádiz, Spain",
+			"spans": [
+				[0, 5],
+				[12, 17]
+			]
+		},
+		{
+			"raw": "MUK'OGO, W. HAMRA, AMHARA, ETHIOPIA",
+			"spans": []
+		},
+		{
+			"raw": "Donke South Omo Southern Nations Nationalities and Peoples",
+			"spans": []
+		},
+		{
+			"raw": "GOMSA, WEST SHEWA, ETHIOPIA",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "K’ech’ema Dīma Bota Oromiya",
+			"spans": [[15, 19]]
+		},
+		{
+			"raw": "Boto, Oromiya, Ethiopia",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Wek'ar  Duba,  Tigray,  Ethiopia",
+			"spans": [[8, 12]]
+		},
+		{
+			"raw": "Dâba Baẖari",
+			"spans": [[2, 7]]
+		},
+		{
+			"raw": "Dâba  Baẖari",
+			"spans": [[2, 8]]
+		},
+		{
+			"raw": "Dâba  Baẖari,  Āfar",
+			"spans": [[2, 8]]
+		},
+		{
+			"raw": "dâba baẖari",
+			"spans": [[2, 7]]
+		},
+		{
+			"raw": "Dâba Baẖari Āfar",
+			"spans": [[2, 7]]
+		},
+		{
+			"raw": "Dâba Baẖari, Āfar",
+			"spans": [[2, 7]]
+		},
+		{
+			"raw": "Luulunmäentie 2 VIHTAVUORI Finland",
+			"spans": []
+		},
+		{
+			"raw": "Haapakoski Northern Ostrobothnia",
+			"spans": []
+		},
+		{
+			"raw": "Geonen Oy Kustaankuja 12 FI-FI-33880 LEMPÄÄLÄ",
+			"spans": [
+				[31, 36],
+				[37, 41]
+			]
+		},
+		{
+			"raw": "NURMO 60550",
+			"spans": [[6, 11]]
+		},
+		{
+			"raw": "KEYSIGHT TECHNOLOGIES FINLAND OY, ELEKTRONIIKKATIE 10, FI-90590 Oulu",
+			"spans": [
+				[58, 63],
+				[64, 68]
+			]
+		},
+		{
+			"raw": "HAIKO INNOVATIONS OY, TÖRMÄTIE 1, FI-FI-91500 MUHOS",
+			"spans": [[40, 45]]
+		},
+		{
+			"raw": "Soitunmäentie 101",
+			"spans": [[14, 17]]
+		},
+		{
+			"raw": "ARKTISET AROMIT - ARKTISKA AROMERRY KAUPPAKATU 20 FI-89600 Suomussalmi",
+			"spans": [[53, 58]]
+		},
+		{
+			"raw": "Mäkikulmantie 150, TERVAKOSKI, Finland",
+			"spans": [[14, 17]]
+		},
+		{
+			"raw": "bodycom oy, niittysyrjäntie 10, fi-06150 porvoo",
+			"spans": [
+				[35, 40],
+				[23, 27]
+			]
+		},
+		{
+			"raw": "bodycom oy niittysyrjäntie 10 fi-06150 porvoo",
+			"spans": [
+				[33, 38],
+				[22, 26]
+			]
+		},
+		{
+			"raw": "Nunnanlahdentie 935",
+			"spans": [[16, 19]]
+		},
+		{
+			"raw": "mariqueta",
+			"spans": []
+		},
+		{
+			"raw": "REEF HOLE, KOSRAE",
+			"spans": [
+				[0, 4],
+				[5, 9]
+			]
+		},
+		{
+			"raw": "AMACHANG, CHUUK",
+			"spans": []
+		},
+		{
+			"raw": "Pahn Kalang",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "nepis boat pass not swept, chuuk",
+			"spans": [
+				[6, 10],
+				[11, 15]
+			]
+		},
+		{
+			"raw": "Auak",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "víkarbyrgi",
+			"spans": []
+		},
+		{
+			"raw": "Við Fransá 12, FO160 Argir",
+			"spans": [[17, 20]]
+		},
+		{
+			"raw": "Geilarvegur 9, FO478 Elduvík",
+			"spans": [[17, 20]]
+		},
+		{
+			"raw": "Við Trøllaklett 43, FO660 Søldarfjørður",
+			"spans": [[22, 25]]
+		},
+		{
+			"raw": "Á Brekkukletti 12, FO650 Toftir",
+			"spans": [[21, 24]]
+		},
+		{
+			"raw": "Á Hillingatanga 6, FO360 Sandavágur",
+			"spans": [[21, 24]]
+		},
+		{
+			"raw": "Á Hillingatanga 6 FO360 Sandavágur",
+			"spans": [[20, 23]]
+		},
+		{
+			"raw": "Ovari Vegur 25, FO335 Leynar",
+			"spans": [[18, 21]]
+		},
+		{
+			"raw": "Ovari Vegur 25 FO335 Leynar",
+			"spans": [[17, 20]]
+		},
+		{
+			"raw": "eiðsvík, norðoyar",
+			"spans": [[13, 17]]
+		},
+		{
+			"raw": "Brekkutún 5, FO826 Trongisvágur",
+			"spans": [[15, 18]]
+		},
+		{
+			"raw": "Brekkutún 5 FO826 Trongisvágur",
+			"spans": [[14, 17]]
+		},
+		{
+			"raw": "4 Impasse du Moulin Lançon-Provence",
+			"spans": []
+		},
+		{
+			"raw": "Cernans",
+			"spans": []
+		},
+		{
+			"raw": "Le Petit Bistrot, 10 Route de Laverune, 34990 Juvignac",
+			"spans": [[40, 45]]
+		},
+		{
+			"raw": "Hall B27, Polyclinique de la Clarence, 43 Chemin Detival, 72460 Savigne-Leveque",
+			"spans": [
+				[23, 28],
+				[58, 63],
+				[0, 4]
+			]
+		},
+		{
+			"raw": "Vieux-Port, Eure",
+			"spans": [
+				[6, 10],
+				[12, 16]
+			]
+		},
+		{
+			"raw": "Vieux-Port Eure",
+			"spans": [
+				[6, 10],
+				[11, 15]
+			]
+		},
+		{
+			"raw": "25 RUE JACQUES BLIECK, 33380 MARCHEPRIME",
+			"spans": [[23, 28]]
+		},
+		{
+			"raw": "89400 BASSOU",
+			"spans": [[0, 5]]
+		},
+		{
+			"raw": "2 RUE DES FRÈRES PEREIRE, 33260 LA TESTE-DE-BUCH",
+			"spans": [
+				[26, 31],
+				[44, 48]
+			]
+		},
+		{
+			"raw": "ST DIDIER SUR ARROUX MAIRIE, LE BOURG, 71190 ST DIDIER SUR ARROUX",
+			"spans": [[39, 44]]
+		},
+		{
+			"raw": "1 Rue du Champ Vert",
+			"spans": [[15, 19]]
+		},
+		{
+			"raw": "Impasse de la Figuiere",
+			"spans": [[8, 13]]
+		},
+		{
+			"raw": "Luzarch Financials Ltd, 2 The Old Estate Yard High Street, Oxfordshire OX12 8JY",
+			"spans": [
+				[71, 79],
+				[41, 45],
+				[46, 50],
+				[71, 75]
+			]
+		},
+		{
+			"raw": "Luzarch Financials Ltd 2 The Old Estate Yard High Street Oxfordshire OX12 8JY",
+			"spans": [
+				[69, 77],
+				[40, 44],
+				[45, 49],
+				[69, 73]
+			]
+		},
+		{
+			"raw": "Barton Meadow Road, High Bickington, EX37 9AN",
+			"spans": [
+				[37, 45],
+				[14, 18],
+				[20, 24],
+				[37, 41]
+			]
+		},
+		{
+			"raw": "inner terminal, barking riverside railway station, northampton, nn2 7jt",
+			"spans": [[64, 71]]
+		},
+		{
+			"raw": "Flat E, 903 West Hendon Lane, BOGNOR REGIS, PO21 2RJ",
+			"spans": [
+				[44, 52],
+				[0, 4],
+				[12, 16],
+				[24, 28],
+				[44, 48],
+				[8, 11]
+			]
+		},
+		{
+			"raw": "Flat E 903 West Hendon Lane BOGNOR REGIS PO21 2RJ",
+			"spans": [
+				[41, 49],
+				[0, 4],
+				[11, 15],
+				[23, 27],
+				[41, 45],
+				[7, 10]
+			]
+		},
+		{
+			"raw": "HU11  4US",
+			"spans": [
+				[0, 9],
+				[0, 4]
+			]
+		},
+		{
+			"raw": "bt22 1ad",
+			"spans": [
+				[0, 8],
+				[0, 4]
+			]
+		},
+		{
+			"raw": "Croft Street, New Tredegar, NP24 6BY",
+			"spans": [
+				[28, 36],
+				[28, 32]
+			]
+		},
+		{
+			"raw": "NATIONAL PLANT PHENOMICS CENTRE, CENTRAL TERMINAL, 33 ST THOMAS MORE CLOSE, NOTTINGHAM, NG8 2FN",
+			"spans": [
+				[88, 95],
+				[64, 68]
+			]
+		},
+		{
+			"raw": "NATIONAL PLANT PHENOMICS CENTRE CENTRAL TERMINAL 33 ST THOMAS MORE CLOSE NOTTINGHAM NG8 2FN",
+			"spans": [
+				[84, 91],
+				[62, 66]
+			]
+		},
+		{
+			"raw": "South Arcade Whifflet railway station 23 Philip Road London RM13 8LU",
+			"spans": [
+				[60, 68],
+				[48, 52],
+				[60, 64]
+			]
+		},
+		{
+			"raw": "Маунт-Гоуп Парафія Сент-Андру Гренада",
+			"spans": []
+		},
+		{
+			"raw": "korinthosz",
+			"spans": []
+		},
+		{
+			"raw": "jano, saint john, grenada",
+			"spans": [
+				[0, 4],
+				[12, 16]
+			]
+		},
+		{
+			"raw": "869 Church Street, Tbilisi, Georgia",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "პეტრე მელიქიშვილის ქუჩა, Rustaveli, 6010 ბათუმი",
+			"spans": [[36, 40]]
+		},
+		{
+			"raw": "517 Oak Avenue, Tbilisi, Georgia",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "517 Oak Avenue Tbilisi Georgia",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "Gantiadi, Samagrelo-Zemo Svaneti",
+			"spans": [[20, 24]]
+		},
+		{
+			"raw": "Mosteiro de Ghélati",
+			"spans": [
+				[9, 14],
+				[15, 19]
+			]
+		},
+		{
+			"raw": "Village Inipi, Camopi, Guyane Francaise, FRA",
+			"spans": []
+		},
+		{
+			"raw": "61 Rue Eridan, 97300 Cayenne",
+			"spans": [[15, 20]]
+		},
+		{
+			"raw": "7 Impasse du Pere Renault, 97300 Cayenne",
+			"spans": [
+				[27, 32],
+				[13, 17]
+			]
+		},
+		{
+			"raw": "28 Rue YAYAMADOU, 97355 Macouria",
+			"spans": [[18, 23]]
+		},
+		{
+			"raw": "19 Rue des COCOTIERS, 97351 Matoury",
+			"spans": [[22, 27]]
+		},
+		{
+			"raw": "1 a Rue des Freres AMET, 97310 Kourou",
+			"spans": [
+				[25, 30],
+				[19, 23]
+			]
+		},
+		{
+			"raw": "6 Route du Larivot, 97351 Matoury",
+			"spans": [[20, 25]]
+		},
+		{
+			"raw": "63 Avenue Henri Agarande, 97300 Cayenne",
+			"spans": [[26, 31]]
+		},
+		{
+			"raw": "12 Rue COURBARIL, 97355 Macouria",
+			"spans": [[18, 23]]
+		},
+		{
+			"raw": "Collège Lise Ophion (Matoury II), Quartier Balata Ouest, 97351 Matoury",
+			"spans": [
+				[57, 62],
+				[0, 4],
+				[8, 12]
+			]
+		},
+		{
+			"raw": "12 Rue du 11 Novembre 1918, 97300 Cayenne",
+			"spans": [
+				[7, 12],
+				[28, 33],
+				[22, 26]
+			]
+		},
+		{
+			"raw": "17 Rue HOKO, 97351 Matoury",
+			"spans": [
+				[13, 18],
+				[7, 11]
+			]
+		},
+		{
+			"raw": "свети мартин, guernsey",
+			"spans": []
+		},
+		{
+			"raw": "SANKTA ANDREO, GUERNSEY, GUERNSEY",
+			"spans": []
+		},
+		{
+			"raw": "la bouvée",
+			"spans": [[3, 7]]
+		},
+		{
+			"raw": "BHI  HOLDONE  LIMITED,  PO  BOX  186,  SAINT  PETER  PORT,  GY1  4HP",
+			"spans": [
+				[28, 36],
+				[60, 68],
+				[53, 57],
+				[33, 36]
+			]
+		},
+		{
+			"raw": "La  Bouvée",
+			"spans": [[4, 8]]
+		},
+		{
+			"raw": "La Bouvée",
+			"spans": [[3, 7]]
+		},
+		{
+			"raw": "bhi holdone limited, po box 186, saint peter port, gy1 4hp",
+			"spans": [
+				[24, 31],
+				[51, 58],
+				[45, 49],
+				[28, 31]
+			]
+		},
+		{
+			"raw": "JTC  EMPLOYER  SOLUTIONS  TRUSTEE  (GUERNSEY)  LIMITED  ATO  ROYAL  BANK  OF  CANADA  INTERNATIONAL  PENSION  PLAN  2,  PO  BOX  156,  SAINT  PETER  PORT,  GY1  4EU",
+			"spans": [
+				[124, 132],
+				[156, 164],
+				[68, 72],
+				[110, 114],
+				[149, 153],
+				[129, 132]
+			]
+		},
+		{
+			"raw": "LA BOUVÉE",
+			"spans": [[3, 7]]
+		},
+		{
+			"raw": "BHI HOLDONE LIMITED PO BOX 186 SAINT PETER PORT GY1 4HP",
+			"spans": [
+				[23, 30],
+				[48, 55],
+				[43, 47],
+				[27, 30]
+			]
+		},
+		{
+			"raw": "BHI HOLDONE LIMITED, PO BOX 186, SAINT PETER PORT, GY1 4HP",
+			"spans": [
+				[24, 31],
+				[51, 58],
+				[45, 49],
+				[28, 31]
+			]
+		},
+		{
+			"raw": "JTC EMPLOYER SOLUTIONS TRUSTEE (GUERNSEY) LIMITED ATO ROYAL BANK OF CANADA INTERNATIONAL PENSION PLAN 2, PO BOX 156, SAINT PETER PORT, GY1 4EU",
+			"spans": [
+				[108, 115],
+				[135, 142],
+				[60, 64],
+				[97, 101],
+				[129, 133],
+				[112, 115]
+			]
+		},
+		{
+			"raw": "24 Castle Drive, Ringway Estates, Accra",
+			"spans": []
+		},
+		{
+			"raw": "24 Castle Drive Ringway Estates Accra",
+			"spans": []
+		},
+		{
+			"raw": "Sechere, Sekyere West, Ashanti",
+			"spans": [[17, 21]]
+		},
+		{
+			"raw": "Kposi, Dangme West, Ghana",
+			"spans": [[14, 18]]
+		},
+		{
+			"raw": "14 Abokobi Road, Cantonments, Ghana",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "43 Okpelor Ablorh Sowah Loop, Ghana",
+			"spans": [[24, 28]]
+		},
+		{
+			"raw": "43 Okpelor Ablorh Sowah Loop Ghana",
+			"spans": [[24, 28]]
+		},
+		{
+			"raw": "7 Ahutor Street, Tema",
+			"spans": [[17, 21]]
+		},
+		{
+			"raw": "B27, Sakumono, Tema",
+			"spans": [[15, 19]]
+		},
+		{
+			"raw": "Sang,  Northern,  Ghana",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Sang Northern Ghana",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Sang, Northern, Ghana",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "WIBSON LIMITED 28 IRISH TOWN GX11 1AA",
+			"spans": [
+				[29, 37],
+				[24, 28],
+				[29, 33]
+			]
+		},
+		{
+			"raw": "gloria investments limited, 2 irish town, gx11 1aa",
+			"spans": [
+				[42, 50],
+				[36, 40],
+				[42, 46]
+			]
+		},
+		{
+			"raw": "GLORIA INVESTMENTS LIMITED, 2 IRISH TOWN, GX11 1AA",
+			"spans": [
+				[42, 50],
+				[36, 40],
+				[42, 46]
+			]
+		},
+		{
+			"raw": "GLORIA  INVESTMENTS  LIMITED,  2  IRISH  TOWN,  GX11  1AA",
+			"spans": [
+				[48, 57],
+				[41, 45],
+				[48, 52]
+			]
+		},
+		{
+			"raw": "GLORIA INVESTMENTS LIMITED 2 IRISH TOWN GX11 1AA",
+			"spans": [
+				[40, 48],
+				[35, 39],
+				[40, 44]
+			]
+		},
+		{
+			"raw": "Nordo Grenlando",
+			"spans": []
+		},
+		{
+			"raw": "quest tinde, sermersooq",
+			"spans": []
+		},
+		{
+			"raw": "Ippiissarsivasik B-1128, 3921 Narsaq, Greenland",
+			"spans": [
+				[19, 23],
+				[25, 29]
+			]
+		},
+		{
+			"raw": "Qaava B-1209, 3920 Qaqortoq",
+			"spans": [
+				[8, 12],
+				[14, 18]
+			]
+		},
+		{
+			"raw": "B-164, 3922 Aappilattoq",
+			"spans": [
+				[7, 11],
+				[2, 5]
+			]
+		},
+		{
+			"raw": "B-945, 3962 Upernavik",
+			"spans": [
+				[7, 11],
+				[2, 5]
+			]
+		},
+		{
+			"raw": "Ukuarluup Aqq B-1252, 3962 Upernavik",
+			"spans": [
+				[16, 20],
+				[22, 26]
+			]
+		},
+		{
+			"raw": "B-1102, 3962 Upernavik",
+			"spans": [
+				[2, 6],
+				[8, 12]
+			]
+		},
+		{
+			"raw": "Prince Upper Niumi North Bank",
+			"spans": [[25, 29]]
+		},
+		{
+			"raw": "Ker Jah Lower Saloum Gambia",
+			"spans": []
+		},
+		{
+			"raw": "Gambissara Fula Upper River Gambia",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "BANTANGO KOTO, SAMI, GAMBIA",
+			"spans": [
+				[9, 13],
+				[15, 19]
+			]
+		},
+		{
+			"raw": "মদিনা, WEST COAST, GAMBIA",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "মদিনা, West Coast, Gambia",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "মদিনা West Coast Gambia",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "মদিনা,  West  Coast,  Gambia",
+			"spans": [[8, 12]]
+		},
+		{
+			"raw": "মদিনা, west coast, gambia",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "Kaboungani Boke",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "MADINA, DABOLA",
+			"spans": []
+		},
+		{
+			"raw": "Dodo, Kindia",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Soukoulala Mory, Nzerekore",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "Oeškese, Macenta",
+			"spans": [[3, 7]]
+		},
+		{
+			"raw": "Пӱнчӧ,  Lola,  Guinea",
+			"spans": [[8, 12]]
+		},
+		{
+			"raw": "VIEUX  FORT,  RUE  PIERRE  FIDELIN,  97141  VIEUX  FORT",
+			"spans": [
+				[37, 42],
+				[7, 11],
+				[51, 55]
+			]
+		},
+		{
+			"raw": "104 Rue Felix Chalcol, 97120 Saint-Claude",
+			"spans": [
+				[23, 28],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "104 Rue Felix Chalcol 97120 Saint-Claude",
+			"spans": [
+				[22, 27],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "75 Lotissement Roche Blonval, 97118 Saint-François",
+			"spans": [
+				[30, 35],
+				[42, 46]
+			]
+		},
+		{
+			"raw": "75 Lotissement Roche Blonval 97118 Saint-François",
+			"spans": [
+				[29, 34],
+				[41, 45]
+			]
+		},
+		{
+			"raw": "373 Impasse Jean Démosthène Léo, 97111 Morne-à-l'Eau",
+			"spans": [
+				[33, 38],
+				[12, 16],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "82 Rue Lamotte, 97117 Port-Louis",
+			"spans": [
+				[16, 21],
+				[22, 26]
+			]
+		},
+		{
+			"raw": "82 Rue Lamotte 97117 Port-Louis",
+			"spans": [
+				[15, 20],
+				[21, 25]
+			]
+		},
+		{
+			"raw": "694 La Coulee, 97118 Saint-François",
+			"spans": [
+				[15, 20],
+				[27, 31],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "177 Impasse du Silence, 97180 Sainte-Anne",
+			"spans": [
+				[24, 29],
+				[37, 41],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "772 Rue de la Chapelle, 97120 Saint-Claude",
+			"spans": [
+				[8, 13],
+				[24, 29],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "68 Impasse des Vanillers, 97180 Sainte-Anne",
+			"spans": [
+				[26, 31],
+				[39, 43]
+			]
+		},
+		{
+			"raw": "Ammouliani",
+			"spans": []
+		},
+		{
+			"raw": "Александруполис, East Macedonia and Thrace, Greece",
+			"spans": [[17, 21]]
+		},
+		{
+			"raw": "Ávlax Agíou Georgíou Attica",
+			"spans": [[1, 5]]
+		},
+		{
+			"raw": "Agia Sophia Stadium",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "lago Dojran",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "GREENER THAN GREEN TECHNOLOGIES AE ILISSIA 13 145 64 KIFISSIA",
+			"spans": [
+				[43, 49],
+				[46, 52],
+				[8, 12],
+				[46, 49]
+			]
+		},
+		{
+			"raw": "temple de Poséidon au cap Sounion, Grèce",
+			"spans": [[14, 18]]
+		},
+		{
+			"raw": "LIPINUTRAMED, PATRIARCHOU GRIGORIOU (TESPA LEFKIPPOS, NCSR DEMOKRITOS), 15310 AGHIA PARASKEVI, ATHENS",
+			"spans": [
+				[72, 77],
+				[54, 58]
+			]
+		},
+		{
+			"raw": "Kokkáloi,  Central  Greece",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Buey  Rocks",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "KOUFONISSI PORT, SOUTH AEGEAN",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "PANELLINIO  DIKTYO  GIA  TO  THEATRO  STIN  EKPAIDEFSI,  Evmolpidon  41,  118  54  Athens",
+			"spans": [
+				[74, 81],
+				[38, 42],
+				[74, 77]
+			]
+		},
+		{
+			"raw": "xepalma, chajul, quiché, guatemala",
+			"spans": []
+		},
+		{
+			"raw": "7a Calle Zona 1 6-23, Mazatenango",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "San  Jose  Las  Flores,  Chiantla",
+			"spans": [[5, 9]]
+		},
+		{
+			"raw": "Cuya, Guatemala",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "4a Calle Zona 2, Fraijanes",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "5ta Calle Zona 2 1-34, Fraijanes",
+			"spans": [[10, 14]]
+		},
+		{
+			"raw": "8 Avenida 10-56, Zona 21",
+			"spans": [[17, 21]]
+		},
+		{
+			"raw": "2a Avenida 3-27, Zona 2, Fraijanes",
+			"spans": [[17, 21]]
+		},
+		{
+			"raw": "2da Avenida Zona 1 6-35, Fraijanes",
+			"spans": [[12, 16]]
+		},
+		{
+			"raw": "1a Avenida Zona 1 6-26, Fraijanes",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "10 calle 2 Avenida Norte 00, 04001",
+			"spans": [[29, 34]]
+		},
+		{
+			"raw": "calle principal colonia el tizate 36, 04014",
+			"spans": [[38, 43]]
+		},
+		{
+			"raw": "197 ETTON LN, AGANA HEIGHTS (PAASAN)",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "187 TAISON WAY ST, BARRIGADA",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "149 PASADERU GOLF VIEW, TALOFOFO",
+			"spans": [
+				[13, 17],
+				[18, 22],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "Bangi Hill",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "Talo'fo'fo",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "talo'fo'fo",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "guam power authority, po box 2977, hagåtña 96932",
+			"spans": [
+				[25, 33],
+				[43, 48],
+				[0, 4],
+				[29, 33]
+			]
+		},
+		{
+			"raw": "GUAM  POWER  AUTHORITY,  PO  BOX  2977,  HAGÅTÑA  96932",
+			"spans": [
+				[29, 38],
+				[50, 55],
+				[0, 4],
+				[34, 38]
+			]
+		},
+		{
+			"raw": "GUAM POWER AUTHORITY, PO BOX 2977, HAGÅTÑA 96932",
+			"spans": [
+				[25, 33],
+				[43, 48],
+				[0, 4],
+				[29, 33]
+			]
+		},
+		{
+			"raw": "TALO'FO'FO",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "GUAM POWER AUTHORITY PO BOX 2977 HAGÅTÑA 96932",
+			"spans": [
+				[24, 32],
+				[41, 46],
+				[0, 4],
+				[28, 32]
+			]
+		},
+		{
+			"raw": "Fá  de  Baixo,  Bafatá,  Guinea  Bissau",
+			"spans": []
+		},
+		{
+			"raw": "Sare Iero, Oio",
+			"spans": [
+				[0, 4],
+				[5, 9]
+			]
+		},
+		{
+			"raw": "Sare  Mane,  Farim,  Oio,  Guinea  Bissau",
+			"spans": [
+				[0, 4],
+				[6, 10]
+			]
+		},
+		{
+			"raw": "Niyong,  Tai  Po,  Hong  Kong  S.A.R.",
+			"spans": [
+				[19, 23],
+				[25, 29]
+			]
+		},
+		{
+			"raw": "馬鞍山村,  Hong  Kong  S.A.R.",
+			"spans": [
+				[7, 11],
+				[13, 17]
+			]
+		},
+		{
+			"raw": "pak hok chau, yuen long",
+			"spans": [
+				[8, 12],
+				[14, 18],
+				[19, 23]
+			]
+		},
+		{
+			"raw": "虎地排 Fu Tei Pai196",
+			"spans": [[11, 17]]
+		},
+		{
+			"raw": "土瓜灣 To Kwa Wan石塘街 Shek Tong Street7",
+			"spans": [
+				[18, 22],
+				[23, 27]
+			]
+		},
+		{
+			"raw": "Fo Tan駿景路 Tsun King Road1G92-93, Hong Kong SAR China",
+			"spans": [
+				[10, 14],
+				[15, 19],
+				[33, 37],
+				[38, 42]
+			]
+		},
+		{
+			"raw": "沙江圍 Sha Kong Wai6A, Hong Kong SAR China",
+			"spans": [
+				[8, 12],
+				[20, 24],
+				[25, 29]
+			]
+		},
+		{
+			"raw": "沙江圍 Sha Kong Wai6A Hong Kong SAR China",
+			"spans": [
+				[8, 12],
+				[19, 23],
+				[24, 28]
+			]
+		},
+		{
+			"raw": "Anle  Cun,  North,  Hong  Kong  S.A.R.",
+			"spans": [
+				[0, 4],
+				[20, 24],
+				[26, 30]
+			]
+		},
+		{
+			"raw": "粉嶺 Fanling聯和道 Luen Wo Road11, Hong Kong SAR China",
+			"spans": [
+				[14, 18],
+				[30, 34],
+				[35, 39]
+			]
+		},
+		{
+			"raw": "du tiêm vượng",
+			"spans": [[0, 5]]
+		},
+		{
+			"raw": "荃灣 Tsuen Wan德士古道 Texaco Road126-140",
+			"spans": [[32, 35]]
+		},
+		{
+			"raw": "San  Jose,  El  Paraiso,  Honduras",
+			"spans": [[5, 9]]
+		},
+		{
+			"raw": "Quisirique San Jose del Potrero",
+			"spans": [[15, 19]]
+		},
+		{
+			"raw": "EL RANCHO DE LA MISION",
+			"spans": [[10, 15]]
+		},
+		{
+			"raw": "Sisimite,  Cortés",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "Isla  Zacate  Grande,  Honduras",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Cordillera de García",
+			"spans": [[14, 18]]
+		},
+		{
+			"raw": "Plan  del  Guayabo",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Koprivnička ulica 69, HR-48260 Križevci",
+			"spans": [
+				[25, 30],
+				[35, 39]
+			]
+		},
+		{
+			"raw": "Matošića 19, 21000 Split",
+			"spans": [
+				[13, 18],
+				[0, 4]
+			]
+		},
+		{
+			"raw": "Gornji Muć 21203",
+			"spans": [[11, 16]]
+		},
+		{
+			"raw": "Ulica kralja Petra Svačića 12, HR-21485 Komiža",
+			"spans": [
+				[34, 39],
+				[40, 44]
+			]
+		},
+		{
+			"raw": "14A Iva Vojnovića, Dubrovnik, 20000",
+			"spans": [[30, 35]]
+		},
+		{
+			"raw": "14A Iva Vojnovića Dubrovnik 20000",
+			"spans": [[28, 33]]
+		},
+		{
+			"raw": "116 Komarnica, Komarnica, 35420",
+			"spans": [
+				[26, 31],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "329 Sigečak, Vinogradi Ludbreški",
+			"spans": [
+				[4, 8],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "329 Sigečak Vinogradi Ludbreški",
+			"spans": [
+				[4, 8],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "90 Gornji Fodrovec, Gornji Fodrovec, 48267",
+			"spans": [[37, 42]]
+		},
+		{
+			"raw": "90 Gornji Fodrovec Gornji Fodrovec 48267",
+			"spans": [[35, 40]]
+		},
+		{
+			"raw": "Ulica bjelovarskih vitezova, HR-34550 Kusonje",
+			"spans": [[32, 37]]
+		},
+		{
+			"raw": "BOIS PIN, BORGNE",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Kóma Haiti",
+			"spans": []
+		},
+		{
+			"raw": "Deux Moulins Môle Saint-Nicolas",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Baie de Baguette",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Bader, Port-au-Prince, Ouest, Haiti",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "Sans Souci, Haiti",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Sans Souci",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "haut siloe 33, jacmel",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "VERGER, NORD, HAITI",
+			"spans": [[8, 12]]
+		},
+		{
+			"raw": "Mars",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "rue caferière 10, jacmel",
+			"spans": [[11, 16]]
+		},
+		{
+			"raw": "route de meyer 159, jacmel, Haiti",
+			"spans": [[15, 18]]
+		},
+		{
+			"raw": "Csepel-sziget\nHungary",
+			"spans": []
+		},
+		{
+			"raw": "KOZPONTI STATISZTIKAI HIVATAL NEPESSEGTUDOMANYI KUTATO INTEZT Budapest BUDAY LASZLO 1-3 1024",
+			"spans": [[88, 92]]
+		},
+		{
+			"raw": "LG TORAY HUNGARY BATTERY SEPARATOR KORLÁTOLT FELELŐSSÉGŰ TÁRSASÁG, NYERGESÚJFALU, TORAY UTCA 1, 2536",
+			"spans": [
+				[35, 39],
+				[40, 44],
+				[59, 63],
+				[88, 92],
+				[96, 100]
+			]
+		},
+		{
+			"raw": "Net-Invest Befektető Zártkörűen Működő Részvénytársaság, Budapest, Maros utca 12, 1122",
+			"spans": [
+				[49, 53],
+				[73, 77],
+				[82, 86]
+			]
+		},
+		{
+			"raw": "ALLATORVOSTUDOMANYI KUTATOINTEZET, BUDAPEST, HUNGARIA KORUT 21, 1143",
+			"spans": [[64, 68]]
+		},
+		{
+			"raw": "SHOPGUARD  KERESKEDELMI  KORLATOLT  FELELOSSEGU  TARSASAG,  Budapest,  SZEPVOLGYI  UT  41,  1037",
+			"spans": [
+				[83, 89],
+				[92, 96]
+			]
+		},
+		{
+			"raw": "APAJ, PEST",
+			"spans": [
+				[0, 4],
+				[6, 10]
+			]
+		},
+		{
+			"raw": "Duna-Dráva  Cement  Korlátolt  Felelősségű  Társaság,  Vác,  Kőhídpart  dülő  2,  2600",
+			"spans": [
+				[0, 4],
+				[20, 24],
+				[25, 29],
+				[46, 50],
+				[82, 86]
+			]
+		},
+		{
+			"raw": "Duna-Dráva  Cement  Korlátolt  Felelősségű  Társaság  Vác  Kőhídpart  dülő  2  2600",
+			"spans": [
+				[0, 4],
+				[20, 24],
+				[25, 29],
+				[46, 50],
+				[79, 83]
+			]
+		},
+		{
+			"raw": "katraszél, hódmezővásárhely",
+			"spans": [[13, 17]]
+		},
+		{
+			"raw": "Someș, Ungheria",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Hosszú  Völgy  Korlátolt  Felelősségű  Társaság,  Kecskemét,  Kölcsey  u.  20,  6000",
+			"spans": [
+				[15, 19],
+				[20, 24],
+				[41, 45],
+				[80, 84]
+			]
+		},
+		{
+			"raw": "フローレス島",
+			"spans": []
+		},
+		{
+			"raw": "Jalan Tamansari 78",
+			"spans": []
+		},
+		{
+			"raw": "7, Asrama Polisi, Kota Cirebon, Jawa Barat",
+			"spans": [
+				[18, 22],
+				[32, 36]
+			]
+		},
+		{
+			"raw": "Blok G3 06, Kabupaten Tangerang, Banten",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Jalan Bypass Gatot Subroto 472, Denpasar",
+			"spans": [[27, 30]]
+		},
+		{
+			"raw": "Jalan Bypass Gatot Subroto 472 Denpasar",
+			"spans": [[27, 30]]
+		},
+		{
+			"raw": "Jalan Curug Agung 131, Beji, Depok, Jawa Barat 16426",
+			"spans": [
+				[47, 52],
+				[23, 27],
+				[36, 40],
+				[18, 21]
+			]
+		},
+		{
+			"raw": "Jalan Curug Agung 131 Beji Depok Jawa Barat 16426",
+			"spans": [
+				[44, 49],
+				[22, 26],
+				[33, 37],
+				[18, 21]
+			]
+		},
+		{
+			"raw": "Ciputat Residence One F2, Tangerang Selatan, 15411, Indonesia",
+			"spans": [[45, 50]]
+		},
+		{
+			"raw": "Jalan Batik Halus 15, Bandung, 40123, Indonesia",
+			"spans": [[31, 36]]
+		},
+		{
+			"raw": "Jalan Batik Halus 15 Bandung 40123 Indonesia",
+			"spans": [[29, 34]]
+		},
+		{
+			"raw": "Wildan Sari I 23, 70119",
+			"spans": [
+				[18, 23],
+				[7, 11]
+			]
+		},
+		{
+			"raw": "VI TUTA LIMITED 174 Walkinstown Road Dublin D12 K6NT",
+			"spans": [
+				[44, 52],
+				[3, 7],
+				[32, 36],
+				[16, 19]
+			]
+		},
+		{
+			"raw": "lough astoller, ulster",
+			"spans": []
+		},
+		{
+			"raw": "KERRY  GROUP  SERVICES  INTERNATIONAL  LIMITED,  PRINCE'S  STREET,  Tralee,  V92  EH11",
+			"spans": [
+				[77, 86],
+				[82, 86]
+			]
+		},
+		{
+			"raw": "RESEARCH MANAGEMENT & LOGISTICS LIMITED, 3A SEAPOINT TERRACE, IRISHTOWN, DUBLIN, D04 WP83",
+			"spans": [
+				[81, 89],
+				[85, 89]
+			]
+		},
+		{
+			"raw": "MALSON  ADVISORY  LIMITED,  18  Park  View,  Castleknock,,  D15  P8PF",
+			"spans": [
+				[60, 69],
+				[32, 36],
+				[38, 42]
+			]
+		},
+		{
+			"raw": "terrybaun, mayo, irl",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "NOWOCERT LIMITED, 2C Grangegorman Lower, Smithfield, Dublin, D07 K46Y",
+			"spans": [[61, 69]]
+		},
+		{
+			"raw": "DUBLIN  PORT  COMPANY  LTD,  ALEXANDRA  ROAD  PORT  CENTRE,  DUBLIN,  1",
+			"spans": [
+				[8, 12],
+				[40, 44],
+				[46, 50]
+			]
+		},
+		{
+			"raw": "Penrick  Limited,  31  Priory  Walk,  Dublin,  D12R902",
+			"spans": [
+				[47, 54],
+				[31, 35]
+			]
+		},
+		{
+			"raw": "Penrick  Limited  31  Priory  Walk  Dublin  D12R902",
+			"spans": [
+				[44, 51],
+				[30, 34]
+			]
+		},
+		{
+			"raw": "धनम्, mayo",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "ACADEMY PLUS INSURANCE LIMITED, 73 LEESON STREET LOWER, DUBLIN, D02 X524",
+			"spans": [
+				[64, 72],
+				[8, 12]
+			]
+		},
+		{
+			"raw": "כנרת, מחוז הצפון‬",
+			"spans": []
+		},
+		{
+			"raw": "tranvia di Gerusalemme, Israele",
+			"spans": []
+		},
+		{
+			"raw": "מוניטר בית השקעות בע\"מ, ולנברג ראול 20, תל אביב - יפו 6971916",
+			"spans": [[54, 61]]
+		},
+		{
+			"raw": "AGRA CONSULTING & PLANNING LTD, ROMANO MORDECHAI 22, TEL AVIV 6900017",
+			"spans": [
+				[62, 69],
+				[0, 4],
+				[57, 61]
+			]
+		},
+		{
+			"raw": "AGRA CONSULTING & PLANNING LTD ROMANO MORDECHAI 22 TEL AVIV 6900017",
+			"spans": [
+				[60, 67],
+				[0, 4],
+				[55, 59]
+			]
+		},
+		{
+			"raw": "Marj  al  Jalī‘ah",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Naẖal  ‘Akko,  Israel",
+			"spans": [[8, 12]]
+		},
+		{
+			"raw": "Giv‘ot  Ivẖa",
+			"spans": [[4, 10]]
+		},
+		{
+			"raw": "ysraýyl",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Rechafim Yizre'el District nord Israël",
+			"spans": [
+				[27, 31],
+				[32, 36]
+			]
+		},
+		{
+			"raw": "טי.סי.אם פיננסים בע\"מ\nKnesset Street 32\nGIVATAYIM 5346067",
+			"spans": [[50, 57]]
+		},
+		{
+			"raw": "the open university, university road, raanana",
+			"spans": [
+				[4, 8],
+				[32, 36]
+			]
+		},
+		{
+			"raw": "ناوې, Isle of Man, Isle of Man",
+			"spans": [
+				[6, 10],
+				[19, 23]
+			]
+		},
+		{
+			"raw": "17 St Catherines Close, Belmont Hill, Douglas, IM1 4HZ",
+			"spans": [
+				[47, 54],
+				[32, 36]
+			]
+		},
+		{
+			"raw": "18 Willowbrook Gardens, Braddan, IM2 2QQ",
+			"spans": [[33, 40]]
+		},
+		{
+			"raw": "Thurso House, Glen Chass, Port Erin, IM9 6TU",
+			"spans": [
+				[37, 44],
+				[14, 18],
+				[26, 30],
+				[31, 35]
+			]
+		},
+		{
+			"raw": "Thurso House Glen Chass Port Erin IM9 6TU",
+			"spans": [
+				[34, 41],
+				[13, 17],
+				[24, 28],
+				[29, 33]
+			]
+		},
+		{
+			"raw": "RAVENSDALE, ISLE OF MAN, ISLE OF MAN",
+			"spans": [
+				[12, 16],
+				[25, 29]
+			]
+		},
+		{
+			"raw": "Quine's Hill, Isle of Man, Isle of Man",
+			"spans": [
+				[8, 12],
+				[14, 18],
+				[27, 31]
+			]
+		},
+		{
+			"raw": "Laurel Bank, Ballig, St Johns, German, IM4 3HN",
+			"spans": [
+				[39, 46],
+				[7, 11]
+			]
+		},
+		{
+			"raw": "Steveston, 27 Woodleigh Villas, Crosby, IM4 4BJ",
+			"spans": [[40, 47]]
+		},
+		{
+			"raw": "Plac'h  nevez",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "JURBY WEST",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "3 Robert Cubbon Close, Reayrt Y Sheear, Douglas, IM2 6PT",
+			"spans": [[49, 56]]
+		},
+		{
+			"raw": "696, 8th Cross Road",
+			"spans": [
+				[15, 19],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "696 8th Cross Road",
+			"spans": [
+				[14, 18],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "212, Gali Number 3, Mandawali",
+			"spans": [
+				[5, 9],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "675, 17th D Cross, 560038, India",
+			"spans": [
+				[19, 25],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "23, mayankottuchalil, kuttikattoor 673008, India",
+			"spans": [[35, 41]]
+		},
+		{
+			"raw": "66, Sector U Main Road, GUJARAT KUTCH BHUJ KERA 370430",
+			"spans": [
+				[48, 54],
+				[13, 17],
+				[18, 22],
+				[38, 42],
+				[43, 47]
+			]
+		},
+		{
+			"raw": "86, Sector P L9, GUJARAT KUTCH BHUJ KERA 370430",
+			"spans": [
+				[41, 47],
+				[31, 35],
+				[36, 40]
+			]
+		},
+		{
+			"raw": "86 Sector P L9 GUJARAT KUTCH BHUJ KERA 370430",
+			"spans": [
+				[39, 45],
+				[29, 33],
+				[34, 38]
+			]
+		},
+		{
+			"raw": "32, Sector U L6, GUJARAT KUTCH BHUJ KERA 370430, India",
+			"spans": [
+				[41, 47],
+				[31, 35],
+				[36, 40]
+			]
+		},
+		{
+			"raw": "310, Panampilly Nagar, Kochi 682036, India",
+			"spans": [
+				[29, 35],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "310 Panampilly Nagar Kochi 682036 India",
+			"spans": [
+				[27, 33],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "572, Fourth Avenue Road",
+			"spans": [
+				[19, 23],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "Jebel Sinjar, Irak",
+			"spans": [[14, 18]]
+		},
+		{
+			"raw": "Ava  Rizarka,  Iraq",
+			"spans": [[15, 19]]
+		},
+		{
+			"raw": "Ru'yan Faraj Shirqat Iraq",
+			"spans": [[21, 25]]
+		},
+		{
+			"raw": "MAUMETTU, WASIT, IRAQ",
+			"spans": [[17, 21]]
+		},
+		{
+			"raw": "ముహమ్మద్ ప్రవక్త, Sala ad-Din, Iraq",
+			"spans": [
+				[18, 22],
+				[31, 35]
+			]
+		},
+		{
+			"raw": "Tall Tayyah, Nineveh",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "UMM AL KHAYLĀN, IRAQ",
+			"spans": [[16, 20]]
+		},
+		{
+			"raw": "ḩamzah al ḩusayn, babil, iraq",
+			"spans": [[25, 29]]
+		},
+		{
+			"raw": "4 شەقامی کوردستان, ژاراوا, 46013",
+			"spans": [[27, 32]]
+		},
+		{
+			"raw": "MĪNĀ’ AL BAŞRAH, BASRA",
+			"spans": [[6, 11]]
+		},
+		{
+			"raw": "Große Moschee von al-Nuri",
+			"spans": [[21, 25]]
+		},
+		{
+			"raw": "223 شارع السعدي, basra, 60011",
+			"spans": [
+				[24, 29],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "فولادشهر, گذر محمد کسی سومار 22",
+			"spans": []
+		},
+		{
+			"raw": "khuzestan, жадид мектептери",
+			"spans": []
+		},
+		{
+			"raw": "iran, chahar mahall and bakhtiari, بوگر",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "تهران, ۵, بنفشه ۱, Iran",
+			"spans": [[19, 23]]
+		},
+		{
+			"raw": "Shūr  Āb,  Iran",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "Tehran, 364",
+			"spans": [[8, 11]]
+		},
+		{
+			"raw": "IRAN, FARS, BANJANTRÄD",
+			"spans": [
+				[0, 4],
+				[6, 10]
+			]
+		},
+		{
+			"raw": "فومن, سراوان - فومن, Iran",
+			"spans": [[21, 25]]
+		},
+		{
+			"raw": "فومن سراوان - فومن Iran",
+			"spans": [[19, 23]]
+		},
+		{
+			"raw": "SEYRĀN GOLĪ, WEST AZERBAIJAN",
+			"spans": [
+				[0, 4],
+				[13, 17]
+			]
+		},
+		{
+			"raw": "اُستانِ كُردِستان, کامیاران, Gelyān",
+			"spans": [[29, 33]]
+		},
+		{
+			"raw": "jolfa, مرند - جلفا 1, Iran",
+			"spans": [[22, 26]]
+		},
+		{
+			"raw": "sólskálar ehf., löngulínu 22, 210 garðabær",
+			"spans": [
+				[23, 28],
+				[18, 22],
+				[30, 33]
+			]
+		},
+		{
+			"raw": "рейдарфьордур, austurland, iceland",
+			"spans": []
+		},
+		{
+			"raw": "stem island, hafnarstett 1, 640 húsavík",
+			"spans": [
+				[0, 4],
+				[28, 31]
+			]
+		},
+		{
+			"raw": "stem island hafnarstett 1 640 húsavík",
+			"spans": [
+				[0, 4],
+				[26, 29]
+			]
+		},
+		{
+			"raw": "Scala A Via Mittewald 6 08020 Lu Ricciu SS",
+			"spans": [[24, 29]]
+		},
+		{
+			"raw": "centre for the evaluation of language and communication technologies scrl, via sommarive 18, 38123 povo - trento",
+			"spans": [
+				[93, 98],
+				[69, 73],
+				[99, 103]
+			]
+		},
+		{
+			"raw": "scala G piano 2, Via Borgo Baccarato 624, 17031 San Fedele SV",
+			"spans": [
+				[42, 47],
+				[37, 40]
+			]
+		},
+		{
+			"raw": "VIA  DEL  SOLE  21,  37041  ALBAREDO  D'ADIGE",
+			"spans": [
+				[21, 26],
+				[10, 14]
+			]
+		},
+		{
+			"raw": "Via San Francesco 29, 00069 TREVIGNANO ROMANO",
+			"spans": [[22, 27]]
+		},
+		{
+			"raw": "VIA  SCARABELLO  18,  37138  VERONA",
+			"spans": [[22, 27]]
+		},
+		{
+			"raw": "fondazione pistoletto cittadellarte onlus, via serralunga 27, 13900 biella",
+			"spans": [[62, 67]]
+		},
+		{
+			"raw": "Scala E Piano 35 Interno 5 Via Pontagna 8 63100 Marino Del Tronto AP",
+			"spans": [[42, 47]]
+		},
+		{
+			"raw": "CASELLA POSTALE 3 UFFICIO POSTALE ABBADIA, 53045 ABBADIA SI",
+			"spans": [[43, 48]]
+		},
+		{
+			"raw": "interno 5 Via Strona 70 27040 Fortunago PV",
+			"spans": [[24, 29]]
+		},
+		{
+			"raw": "KARTELL  S.P.A.,  VIA  DELLE  INDUSTRIE  1,  20082  NOVIGLIO",
+			"spans": [[45, 50]]
+		},
+		{
+			"raw": "KARTELL  S.P.A.  VIA  DELLE  INDUSTRIE  1  20082  NOVIGLIO",
+			"spans": [[43, 48]]
+		},
+		{
+			"raw": "Saint  John",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "la ville de l'eglise",
+			"spans": []
+		},
+		{
+			"raw": "2 Highlands Lane",
+			"spans": [[12, 16]]
+		},
+		{
+			"raw": "5 King Street, St Helier, JE2 4WF",
+			"spans": [
+				[26, 33],
+				[2, 6]
+			]
+		},
+		{
+			"raw": "5 King Street St Helier JE2 4WF",
+			"spans": [
+				[24, 31],
+				[2, 6]
+			]
+		},
+		{
+			"raw": "Iqiptu Saint Ann",
+			"spans": []
+		},
+		{
+			"raw": "ولٹن,  سینٹ  الزبتھ  پیرش,  جمیکا",
+			"spans": []
+		},
+		{
+			"raw": "BUXO, SAINT JAMES, JAMAICA",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Mackerel Bank",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "mackerel bank",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "Mackerel  Bank",
+			"spans": [[10, 14]]
+		},
+		{
+			"raw": "MACKEREL BANK",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "Zebayir  ‘Adwan,  Amman,  Jordan",
+			"spans": []
+		},
+		{
+			"raw": "324 Oak Avenue, Amman, Jordan",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "286 Elm Street, Zarqa, Jordan",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "928 2nd Avenue, Zarqa, Jordan",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "Beit Zer‘a, Amman",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Jerash 40, 26111",
+			"spans": [[11, 16]]
+		},
+		{
+			"raw": "Jerash 40 26111",
+			"spans": [[10, 15]]
+		},
+		{
+			"raw": "yublā, إربد",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "شارع خليل مردم 10, Amman 11181",
+			"spans": [[25, 30]]
+		},
+		{
+			"raw": "245 Maple Drive, Zarqa, Jordan",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "Ghadīr ad Durzī",
+			"spans": [
+				[0, 4],
+				[10, 14]
+			]
+		},
+		{
+			"raw": "Qusair 'Amra, Jordanien",
+			"spans": [[8, 12]]
+		},
+		{
+			"raw": "Kurogawa Onsen Kumamoto",
+			"spans": []
+		},
+		{
+			"raw": "〒870-0906 ōita",
+			"spans": [[1, 9]]
+		},
+		{
+			"raw": "〒482-0041 AichiIchinomiya",
+			"spans": [[1, 9]]
+		},
+		{
+			"raw": "〒737-0107 hiroshimakure",
+			"spans": [[1, 9]]
+		},
+		{
+			"raw": "〒810-8651",
+			"spans": [[1, 9]]
+		},
+		{
+			"raw": "〒655-0895 HyōgoKōbe",
+			"spans": [[1, 9]]
+		},
+		{
+			"raw": "〒300-4204",
+			"spans": [[1, 9]]
+		},
+		{
+			"raw": "〒231-0001 yokohama",
+			"spans": [[1, 9]]
+		},
+		{
+			"raw": "〒643-0854",
+			"spans": [[1, 9]]
+		},
+		{
+			"raw": "〒456-0066  Nagoya",
+			"spans": [[1, 9]]
+		},
+		{
+			"raw": "〒414-0052 ITŌ",
+			"spans": [[1, 9]]
+		},
+		{
+			"raw": "〒921-8178 IshikawaKanazawa",
+			"spans": [[1, 9]]
+		},
+		{
+			"raw": "NAIRÓBI, NAIROBI, QUÉNIA",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Kakipom Pass Turkana County",
+			"spans": [[8, 12]]
+		},
+		{
+			"raw": "kichwa tembo, trans mara",
+			"spans": [[20, 24]]
+		},
+		{
+			"raw": "twinduyu grazing area, kenya",
+			"spans": [[17, 21]]
+		},
+		{
+			"raw": "Kapsoit Rift Valley",
+			"spans": [[8, 12]]
+		},
+		{
+			"raw": "2143, Embu, 60100, Kenya",
+			"spans": [
+				[12, 17],
+				[0, 4],
+				[6, 10]
+			]
+		},
+		{
+			"raw": "Kapsoit, Rift Valley",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "Grande Vale do Rifte, Quênia",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "kapsoit, rift valley",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "6174 3kms off Nyeri-Nanyuki Road @ KingsMedical College, Nyeri",
+			"spans": [
+				[0, 4],
+				[28, 32]
+			]
+		},
+		{
+			"raw": "Lake Turkana",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "271 mukurweini, nyeri, 10101",
+			"spans": [
+				[23, 28],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "sokuluk, kyrgyzstan",
+			"spans": []
+		},
+		{
+			"raw": "Микрорайон Тулейкен, 4, Ош",
+			"spans": []
+		},
+		{
+			"raw": "Pik Mira Kyrgyzstan",
+			"spans": [[4, 8]]
+		},
+		{
+			"raw": "Mukur,  Chon-Alai,  Osh,  Kyrgyzstan",
+			"spans": [
+				[8, 12],
+				[13, 17]
+			]
+		},
+		{
+			"raw": "LEDNIK AKSU",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "Ленина көчөсү, 176, Жалал-Абад",
+			"spans": [[15, 18]]
+		},
+		{
+			"raw": "Ленина көчөсү 176 Жалал-Абад",
+			"spans": [[14, 17]]
+		},
+		{
+			"raw": "Kyzyltol,  Kara-suu,  Kyrgyzstan",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "Фрунзе улица, 122, Беловодское",
+			"spans": [[14, 17]]
+		},
+		{
+			"raw": "Base Aérea de Manas",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "50 лет Киргизии улица, 168, Беловодское, Kyrgyzstan",
+			"spans": [[23, 26]]
+		},
+		{
+			"raw": "Base Aérea de Manas, Quirguistão",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Phnum Dâmrei Rôméal",
+			"spans": [[8, 12]]
+		},
+		{
+			"raw": "Phumi  Samtung,  Ou  Ya  Dav,  Rôtânôkiri,  Cambodia",
+			"spans": [
+				[17, 23],
+				[37, 41]
+			]
+		},
+		{
+			"raw": "HOME, STŒNG TRÊNG",
+			"spans": [
+				[9, 14],
+				[0, 4]
+			]
+		},
+		{
+			"raw": "Phum  Trapeang  Tras,  Chi  Kraeng,  Siemréab,  Cambodia",
+			"spans": [
+				[0, 4],
+				[16, 20]
+			]
+		},
+		{
+			"raw": "tuol kork, saensokh, cambodia",
+			"spans": [
+				[0, 4],
+				[5, 9]
+			]
+		},
+		{
+			"raw": "Street 53, Phnom Penh",
+			"spans": [[17, 21]]
+		},
+		{
+			"raw": "Phum Chrung\nCambodia",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "phum kândal, ស្រុកថ្មគោល, ព្រះរាជាណាចក្រកម្ពុជា",
+			"spans": [
+				[0, 4],
+				[7, 11]
+			]
+		},
+		{
+			"raw": "Phum Kândal, ស្រុកថ្មគោល, ព្រះរាជាណាចក្រកម្ពុជា",
+			"spans": [
+				[0, 4],
+				[7, 11]
+			]
+		},
+		{
+			"raw": "Phum Kândal ស្រុកថ្មគោល ព្រះរាជាណាចក្រកម្ពុជា",
+			"spans": [
+				[0, 4],
+				[7, 11]
+			]
+		},
+		{
+			"raw": "PHUM KÂNDAL, ស្រុកថ្មគោល, ព្រះរាជាណាចក្រកម្ពុជា",
+			"spans": [
+				[0, 4],
+				[7, 11]
+			]
+		},
+		{
+			"raw": "516 Street 516, សង្កាត់បឹងកក់ទី ១ 120407, Cambodia",
+			"spans": [
+				[34, 40],
+				[0, 3],
+				[11, 14]
+			]
+		},
+		{
+			"raw": "PIDJANI, ANDJAZÎDJA, COMOROS",
+			"spans": []
+		},
+		{
+			"raw": "ماجناسينى  نيندرى,  انجوان,  جزر  القمر",
+			"spans": []
+		},
+		{
+			"raw": "Koni-Ngani, Andjouân",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Koni-Ngani,  Andjouân",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Koni-Ngani Andjouân",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "KONI-NGANI, ANDJOUÂN",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Koni-Ngani\nAndjouân",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "koni-ngani, andjouân",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Beaumont Village Saint John Figtree",
+			"spans": [[23, 27]]
+		},
+		{
+			"raw": "ساندي بوينت تاون, أبرشية القديس آن ساندي بوينت, سانت كيتس ونيفيس",
+			"spans": []
+		},
+		{
+			"raw": "BRÜMER, SENT-KITS VƏ NEVIS",
+			"spans": [
+				[8, 12],
+				[13, 17]
+			]
+		},
+		{
+			"raw": "Capal South Gyeongsang",
+			"spans": []
+		},
+		{
+			"raw": "Sujong-dong South Chungcheong",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "bela, gyeonggi",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "chongdal-p’o, jeju-do",
+			"spans": [[14, 18]]
+		},
+		{
+			"raw": "Namyangju-si  경기도  남양주시  수동면  남가로  1829  주식회사  에스더  12042",
+			"spans": [
+				[52, 57],
+				[35, 39]
+			]
+		},
+		{
+			"raw": "SINP'O, GYEONGGI",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "sipjeong-dong, nam, 인천광역시",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "SIPJEONG-DONG, NAM, 인천광역시",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "Sipjeong-dong Nam 인천광역시",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "Sipjeong-dong,  Nam,  인천광역시",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "Yonghung-dong,  Seogwipo,  Jeju",
+			"spans": [
+				[9, 13],
+				[27, 31]
+			]
+		},
+		{
+			"raw": "Università femminile di Ewha",
+			"spans": [[24, 28]]
+		},
+		{
+			"raw": "شارع 324 23, صباح الأحمد",
+			"spans": [
+				[5, 11],
+				[5, 8]
+			]
+		},
+		{
+			"raw": "شارع 324 23 صباح الأحمد",
+			"spans": [
+				[5, 11],
+				[5, 8]
+			]
+		},
+		{
+			"raw": "شارع 414 29, حطين, Kuwait",
+			"spans": [
+				[5, 11],
+				[5, 8]
+			]
+		},
+		{
+			"raw": "209, أبو حليفة",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "209 أبو حليفة",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "شارع 408 49, صباح الأحمد",
+			"spans": [
+				[5, 11],
+				[5, 8]
+			]
+		},
+		{
+			"raw": "شارع 408 49 صباح الأحمد",
+			"spans": [
+				[5, 11],
+				[5, 8]
+			]
+		},
+		{
+			"raw": "شارع 302 14, شمال غرب الصليبخات - قطعة 3",
+			"spans": [
+				[5, 11],
+				[5, 8]
+			]
+		},
+		{
+			"raw": "شارع 303 24, شمال غرب الصليبخات - قطعة 3, Kuwait",
+			"spans": [
+				[5, 11],
+				[5, 8]
+			]
+		},
+		{
+			"raw": "شارع 304 29, شمال غرب الصليبخات - قطعة 3, Kuwait",
+			"spans": [
+				[5, 11],
+				[5, 8]
+			]
+		},
+		{
+			"raw": "شارع 305 38, شمال غرب الصليبخات - قطعة 3",
+			"spans": [
+				[5, 11],
+				[5, 8]
+			]
+		},
+		{
+			"raw": "شارع 301 3, شمال غرب الصليبخات - قطعة 3",
+			"spans": [[5, 8]]
+		},
+		{
+			"raw": "LANGDALE HOLDINGS LIMITED PO BOX 487 KY1-1109",
+			"spans": [
+				[37, 45],
+				[29, 36],
+				[33, 36]
+			]
+		},
+		{
+			"raw": "LANGDALE HOLDINGS LIMITED, PO BOX 487, KY1-1109",
+			"spans": [
+				[39, 47],
+				[30, 37],
+				[34, 37]
+			]
+		},
+		{
+			"raw": "langdale holdings limited, po box 487, ky1-1109",
+			"spans": [
+				[39, 47],
+				[30, 37],
+				[34, 37]
+			]
+		},
+		{
+			"raw": "LANGDALE  HOLDINGS  LIMITED,  PO  BOX  487,  KY1-1109",
+			"spans": [
+				[34, 42],
+				[45, 53],
+				[39, 42]
+			]
+		},
+		{
+			"raw": "160013, Шымкент, Беткей көшесі, 59",
+			"spans": [[0, 6]]
+		},
+		{
+			"raw": "kurgan aymatobe",
+			"spans": []
+		},
+		{
+			"raw": "Кызылтал, Bota kóshesi, 5",
+			"spans": [[10, 14]]
+		},
+		{
+			"raw": "Кызылтал Bota kóshesi 5",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "Ұзынағаш, улица Ак кайнар, 208",
+			"spans": [[27, 30]]
+		},
+		{
+			"raw": "Gora Karashoky, Ulytau Region",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Turgenev peak, Almaty Region",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "Ақтөбе, улица 101 стрелковой бригады",
+			"spans": [[14, 17]]
+		},
+		{
+			"raw": "Қазақстан Алматы облысы Талғар ауданы Mīrnoe",
+			"spans": [[40, 44]]
+		},
+		{
+			"raw": "Арыс, Онтустик, 240",
+			"spans": [[16, 19]]
+		},
+		{
+			"raw": "Prud Zhëltyy Kostanay",
+			"spans": [
+				[0, 4],
+				[8, 12]
+			]
+		},
+		{
+			"raw": "020000, Есиль, улица Баубека Булкышева, 70",
+			"spans": [[0, 6]]
+		},
+		{
+			"raw": "Ban Môk-Ak\nປະເທດລາວ",
+			"spans": []
+		},
+		{
+			"raw": "Thông  Namong,  Bolikhamsai",
+			"spans": []
+		},
+		{
+			"raw": "Ban  Navang,  Xaisomboun,  Laos",
+			"spans": [[27, 31]]
+		},
+		{
+			"raw": "BAN OUDON, PHIN, SAVANNAKHÉT",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "Ban  Senlat,  Laos",
+			"spans": [[14, 18]]
+		},
+		{
+			"raw": "Ban  Palay,  Laos",
+			"spans": [[13, 17]]
+		},
+		{
+			"raw": "Tsinłání  Bináʼátłʼinii,  Vientiane  (prefecture)",
+			"spans": [
+				[0, 4],
+				[19, 23]
+			]
+		},
+		{
+			"raw": "Ban  Kang,  Pha-Oudom,  Bokeo",
+			"spans": [[5, 9]]
+		},
+		{
+			"raw": "dare, xékong",
+			"spans": [
+				[0, 4],
+				[8, 12]
+			]
+		},
+		{
+			"raw": "龍帕邦,  Luangphrabang,  Laos",
+			"spans": [[22, 26]]
+		},
+		{
+			"raw": "BAN HATBAY, LAOS",
+			"spans": [[12, 16]]
+		},
+		{
+			"raw": "nong ham, vientiane prefecture",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "ABŪ MĪZĀN, MOUNT LEBANON",
+			"spans": []
+		},
+		{
+			"raw": "517 Oak Avenue, Byblos, Lebanon",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "517 Oak Avenue Byblos Lebanon",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "kfar beit, south lebanon, lebanon",
+			"spans": [
+				[0, 4],
+				[5, 9]
+			]
+		},
+		{
+			"raw": "An-Nabaţīyah at-Taḩtā An-Nabaţīyah at-Taḩtā Liibanon",
+			"spans": [
+				[3, 7],
+				[25, 29]
+			]
+		},
+		{
+			"raw": "161 Maple Drive, Tripoli, Lebanon",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "buyūt ad dayr",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "mazraat es slâfni, north lebanon",
+			"spans": [[8, 13]]
+		},
+		{
+			"raw": "598 Main Street, Sidon, Lebanon",
+			"spans": [
+				[4, 8],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "598 Main Street Sidon Lebanon",
+			"spans": [
+				[4, 8],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "780 2nd Avenue, Sidon, Lebanon",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "Qrâni et Teffâha Mount Lebanon",
+			"spans": [
+				[3, 8],
+				[9, 13]
+			]
+		},
+		{
+			"raw": "mount grand magazin, saint lucia",
+			"spans": []
+		},
+		{
+			"raw": "mount grand magazin saint lucia",
+			"spans": []
+		},
+		{
+			"raw": "MUSEO DE LA ORANGERIE, MICOUD",
+			"spans": [[6, 11]]
+		},
+		{
+			"raw": "Museo  de  la  Orangerie,  Micoud,  Santa  Lucía",
+			"spans": [[7, 13]]
+		},
+		{
+			"raw": "In den Äusseren 15, FL-9498 Planken",
+			"spans": [[23, 27]]
+		},
+		{
+			"raw": "Sebastianweg 8, FL-9485 Nendeln",
+			"spans": [[19, 23]]
+		},
+		{
+			"raw": "Boda Triesenberg (Li)",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Schellenbergstrasse 56, FL-9491 Ruggell",
+			"spans": [[27, 31]]
+		},
+		{
+			"raw": "Schellenbergstrasse 56 FL-9491 Ruggell",
+			"spans": [[26, 30]]
+		},
+		{
+			"raw": "Grashalda 5, FL-9496 Balzers",
+			"spans": [[16, 20]]
+		},
+		{
+			"raw": "Rüfestrasse 23, FL-9490 Vaduz",
+			"spans": [[19, 23]]
+		},
+		{
+			"raw": "Alta Bach\nLiechtenstein",
+			"spans": [
+				[0, 4],
+				[5, 9]
+			]
+		},
+		{
+			"raw": "ALTA BACH, LIECHTENSTEIN",
+			"spans": [
+				[0, 4],
+				[5, 9]
+			]
+		},
+		{
+			"raw": "Alta Bach Liechtenstein",
+			"spans": [
+				[0, 4],
+				[5, 9]
+			]
+		},
+		{
+			"raw": "Alta  Bach,  Liechtenstein",
+			"spans": [
+				[0, 4],
+				[6, 10]
+			]
+		},
+		{
+			"raw": "Alta Bach, Balzers",
+			"spans": [
+				[0, 4],
+				[5, 9]
+			]
+		},
+		{
+			"raw": "Boyagane, Kurunegala, 60000, Sri Lanka",
+			"spans": [[22, 27]]
+		},
+		{
+			"raw": "92 Kynsey Road, Borella, Sri Lanka",
+			"spans": [[10, 14]]
+		},
+		{
+			"raw": "mahagama tank",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "503 Sri Jayawardenapura Mawatha, Jayawardenapura Kotte",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "503 Sri Jayawardenapura Mawatha Jayawardenapura Kotte",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "243 Kurunegala-Negombo Road, Puwakgas Junction",
+			"spans": [
+				[23, 27],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "Wanatha Road temple, Sri Lanka",
+			"spans": [[8, 12]]
+		},
+		{
+			"raw": "šíje, mŏṇarāgala, sri lanka",
+			"spans": [[12, 16]]
+		},
+		{
+			"raw": "BATTICALOA LAKE",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "75 Bibile Uraniya Mahiyanganaya Road, Wegama North, 91500",
+			"spans": [
+				[52, 57],
+				[32, 36]
+			]
+		},
+		{
+			"raw": "7 Hospital Street, Colombo, 00100, Sri Lanka",
+			"spans": [[28, 33]]
+		},
+		{
+			"raw": "63 R.G. Senanayake Mawatha (Gregory's Road), Colombo, Sri Lanka",
+			"spans": [[38, 42]]
+		},
+		{
+			"raw": "Populahun, Lofa",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "Buma Grand Bassa Liberia",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Suke Liberia",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Nikpa Bomi",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "Nikpa, Bomi",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "Gutt",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "gutt",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "nikpa, bomi",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "GUTT",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "NIKPA, BOMI",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "Nikpa,  Bomi",
+			"spans": [[8, 12]]
+		},
+		{
+			"raw": "Ha Lethokonyana Berea Lesotho",
+			"spans": []
+		},
+		{
+			"raw": "Koalabata,  Lesotho",
+			"spans": []
+		},
+		{
+			"raw": "Butvydonys,  Alytus",
+			"spans": []
+		},
+		{
+			"raw": "Valín, Šiauliai, Lithuania",
+			"spans": []
+		},
+		{
+			"raw": "BYTE NEOKA UAB, PAUPIO G. 28, LT-LT-11341 VILNIUS",
+			"spans": [
+				[36, 41],
+				[0, 4]
+			]
+		},
+		{
+			"raw": "BYTE NEOKA UAB PAUPIO G. 28 LT-LT-11341 VILNIUS",
+			"spans": [
+				[34, 39],
+				[0, 4]
+			]
+		},
+		{
+			"raw": "Šakių  Ežeras",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "uab \"paysaxas\", vilniaus goštauto 8-345, lt-lt-01204 vilnius",
+			"spans": [
+				[47, 52],
+				[36, 39]
+			]
+		},
+		{
+			"raw": "UAB KANDZERAS FOUNDATION VENTURES Vilniaus G. 37-102 LT-LT-01119 Vilnius",
+			"spans": [
+				[46, 52],
+				[59, 64]
+			]
+		},
+		{
+			"raw": "sien-a",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "MB \"Valdyk kitaip\", Petešos 13, LT-25126 Vilnius",
+			"spans": [
+				[25, 30],
+				[35, 40],
+				[20, 24]
+			]
+		},
+		{
+			"raw": "UAB \"SHETELIG Z66\", KALVARIJU STR. 222, LT-08314 VILNIUS",
+			"spans": [
+				[43, 48],
+				[35, 38]
+			]
+		},
+		{
+			"raw": "MB \"VALDYK KITAIP\", PETEŠOS 13, LT-25126 VILNIUS",
+			"spans": [
+				[25, 30],
+				[35, 40],
+				[20, 24]
+			]
+		},
+		{
+			"raw": "VELNEŽERIS",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "76 Rue de Pontpierre, Mondercange",
+			"spans": []
+		},
+		{
+			"raw": "39 Knäppchen, Luxembourg",
+			"spans": []
+		},
+		{
+			"raw": "Cité P. Braun, Hagen, 8366",
+			"spans": [[22, 26]]
+		},
+		{
+			"raw": "17 Rue des Aubépines, Luxembourg, 1145",
+			"spans": [[34, 38]]
+		},
+		{
+			"raw": "16 Rue Jean-Pierre Bausch, L-3713 Rumelange",
+			"spans": [
+				[7, 11],
+				[29, 33]
+			]
+		},
+		{
+			"raw": "16 Rue Jean-Pierre Bausch L-3713 Rumelange",
+			"spans": [
+				[7, 11],
+				[28, 32]
+			]
+		},
+		{
+			"raw": "Rue de la Montagne, L-6586 Steinheim",
+			"spans": [
+				[4, 9],
+				[22, 26]
+			]
+		},
+		{
+			"raw": "5 Rue Aloyse Kayser, Pétange, 4743",
+			"spans": [[30, 34]]
+		},
+		{
+			"raw": "13 Place de Roedgen, L-2432 Luxembourg",
+			"spans": [[23, 27]]
+		},
+		{
+			"raw": "5 Rue Jean-Pierre Hippert, Hesperange, 5834",
+			"spans": [
+				[6, 10],
+				[39, 43]
+			]
+		},
+		{
+			"raw": "24 Rue de la Gare, Echternach, 6440",
+			"spans": [
+				[7, 12],
+				[13, 17],
+				[31, 35]
+			]
+		},
+		{
+			"raw": "24 Rue de la Gare Echternach 6440",
+			"spans": [
+				[7, 12],
+				[13, 17],
+				[29, 33]
+			]
+		},
+		{
+			"raw": "Gravas iela 4, Likverteni, Vecsaules pag., Bauskas nov., LV-3932",
+			"spans": [
+				[57, 64],
+				[7, 11]
+			]
+		},
+		{
+			"raw": "\"Domeri 3\", Bajāri, Salaspils pag., Salaspils nov., LV-2117",
+			"spans": [[52, 59]]
+		},
+		{
+			"raw": "Senču iela 15A, Vangaži, Ropažu nov., LV-2136",
+			"spans": [
+				[38, 45],
+				[6, 10],
+				[25, 29]
+			]
+		},
+		{
+			"raw": "odre",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "\"Lielie Ezerkalni\", Meļņova, Vērēmu pag., Rēzeknes nov., LV-4604",
+			"spans": [[57, 64]]
+		},
+		{
+			"raw": "\"Stadions\", Zebrene, Zebrenes pag., Dobeles nov., LV-3731",
+			"spans": [[50, 57]]
+		},
+		{
+			"raw": "Upes iela 33, Ļaudona, Ļaudonas pag., Madonas nov., LV-4862",
+			"spans": [
+				[52, 59],
+				[0, 4],
+				[5, 9]
+			]
+		},
+		{
+			"raw": "Upes iela 33 Ļaudona Ļaudonas pag. Madonas nov. LV-4862",
+			"spans": [
+				[48, 55],
+				[0, 4],
+				[5, 9]
+			]
+		},
+		{
+			"raw": "Valmieras iela 11, Smiltene, Smiltenes nov., LV-4729",
+			"spans": [
+				[45, 52],
+				[10, 14]
+			]
+		},
+		{
+			"raw": "Edgara Liepiņa iela 25, Skulte, Skultes pag., Limbažu nov., LV-4025",
+			"spans": [
+				[60, 67],
+				[15, 19]
+			]
+		},
+		{
+			"raw": "\"Raņķa šķūnis\", Trapenes pag., Smiltenes nov., LV-4348",
+			"spans": [[47, 54]]
+		},
+		{
+			"raw": "\"Transformators TP 7286\", Kabiles pag., Kuldīgas nov., LV-3314",
+			"spans": [
+				[16, 23],
+				[55, 62],
+				[19, 23],
+				[40, 44]
+			]
+		},
+		{
+			"raw": "Büstqalter,  Souss-Massa,  Morocco",
+			"spans": []
+		},
+		{
+			"raw": "dayat timat, casablanca-settat",
+			"spans": []
+		},
+		{
+			"raw": "18 El Qadissia, 44100 Essaouira, Morocco",
+			"spans": [[16, 21]]
+		},
+		{
+			"raw": "18 El Qadissia 44100 Essaouira Morocco",
+			"spans": [[15, 20]]
+		},
+		{
+			"raw": "15 Avenue des Forces Armées Royales, 23000 Beni Mellal",
+			"spans": [
+				[37, 42],
+				[43, 47]
+			]
+		},
+		{
+			"raw": "Ghabat Bourchou, Marrakesh-Safi",
+			"spans": [[27, 31]]
+		},
+		{
+			"raw": "Ai Iam Marrakesh-Safi",
+			"spans": [[17, 21]]
+		},
+		{
+			"raw": "Douar Lkharba Taounate Fès-Meknès Morocco",
+			"spans": [[27, 31]]
+		},
+		{
+			"raw": "91 Avenue Moulay Ali Cherif, 52000 Errachidia ⵉⵎⵜⵖⴻⵔⵏ الرشيدية, Morocco",
+			"spans": [[29, 34]]
+		},
+		{
+			"raw": "2 Avenue Sidi Mohamed, 63320 berkane",
+			"spans": [
+				[23, 28],
+				[9, 13]
+			]
+		},
+		{
+			"raw": "Sostén",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "7 Derb Magana, Fes Médina",
+			"spans": [
+				[2, 6],
+				[21, 25]
+			]
+		},
+		{
+			"raw": "Монте  Карло,  Monaco",
+			"spans": []
+		},
+		{
+			"raw": "མོ་ན་ཁོ།, monaco, monaco",
+			"spans": []
+		},
+		{
+			"raw": "Mónaco - Monaco",
+			"spans": [[2, 6]]
+		},
+		{
+			"raw": "SOCIÉTÉ CIVILE PARTICULIÈRE CREATION 2021\n7 AVENUE PRINCESSE GRACE\nMC-MC-98000 MONACO",
+			"spans": [
+				[73, 78],
+				[0, 4],
+				[37, 41]
+			]
+		},
+		{
+			"raw": "Cathedral of Our Lady Immaculate",
+			"spans": [[17, 21]]
+		},
+		{
+			"raw": "Cathedral of Our Lady Immaculate, Monaco",
+			"spans": [[17, 21]]
+		},
+		{
+			"raw": "SOCIÉTÉ CIVILE PARTICULIÈRE CREATION 2021 7 AVENUE PRINCESSE GRACE MC-98000 MONACO",
+			"spans": [
+				[70, 75],
+				[0, 4],
+				[37, 41]
+			]
+		},
+		{
+			"raw": "SOCIÉTÉ  CIVILE  PARTICULIÈRE  CREATION  2021,  7  AVENUE  PRINCESSE  GRACE,  MC-98000  MONACO",
+			"spans": [
+				[81, 86],
+				[0, 4],
+				[41, 45]
+			]
+		},
+		{
+			"raw": "société civile particulière creation 2021, 7 avenue princesse grace, mc-98000 monaco",
+			"spans": [
+				[72, 77],
+				[0, 4],
+				[37, 41]
+			]
+		},
+		{
+			"raw": "SOCIÉTÉ CIVILE PARTICULIÈRE CREATION 2021, 7 AVENUE PRINCESSE GRACE, MC-98000 MONACO",
+			"spans": [
+				[72, 77],
+				[0, 4],
+				[37, 41]
+			]
+		},
+		{
+			"raw": "Strada Florilor, 6, Raionul Fălești, MD-5911 Albinețul Nou, Moldova",
+			"spans": [[40, 44]]
+		},
+		{
+			"raw": "Strada Grigori Kotovski, 17, Satul Pîrîta, MD-4575 Pîrîta, Moldova",
+			"spans": [[46, 50]]
+		},
+		{
+			"raw": "Strada Grigori Kotovski 17 Satul Pîrîta MD-4575 Pîrîta Moldova",
+			"spans": [
+				[37, 42],
+				[43, 47]
+			]
+		},
+		{
+			"raw": "Strada Mărțișor, 1, Raionul Ungheni, MD-3643 Rezina, Moldova",
+			"spans": [[40, 44]]
+		},
+		{
+			"raw": "Strada Viiior, 17, Raionul Călărași, MD-4434 Răciula",
+			"spans": [[40, 44]]
+		},
+		{
+			"raw": "Strada Inginerilor, 26, Raionul Ocnița, MD-7113 Bîrnova",
+			"spans": [
+				[32, 36],
+				[43, 47]
+			]
+		},
+		{
+			"raw": "Strada Florilor, 7, Raionul Fălești, MD-5917 Chetriș",
+			"spans": [[40, 44]]
+		},
+		{
+			"raw": "Stradela Pocitovii, 3, Orașul Taraclia, MD-7401 Taraclia",
+			"spans": [[43, 47]]
+		},
+		{
+			"raw": "Stradela Pocitovii 3 Orașul Taraclia MD-7401 Taraclia",
+			"spans": [[40, 44]]
+		},
+		{
+			"raw": "Strada Gheorghe Asachi, 2/B, Municipiul Chișinău, MD-4839 Stăuceni",
+			"spans": [
+				[53, 60],
+				[53, 57]
+			]
+		},
+		{
+			"raw": "Strada Teilor, 8, Raionul Soroca, MD-3041 Stoicani, Moldova",
+			"spans": [[37, 41]]
+		},
+		{
+			"raw": "Strada Trandafirilor, 38, Orașul Leova, MD-6328 Sîrma",
+			"spans": [[43, 47]]
+		},
+		{
+			"raw": "Manastirska 3, Herceg Novi",
+			"spans": [[22, 26]]
+		},
+		{
+			"raw": "Manastirska 3 Herceg Novi",
+			"spans": [[21, 25]]
+		},
+		{
+			"raw": "LISA STIJENA",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "tološi",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "IMALTA, HERCEG NOVI",
+			"spans": [[15, 19]]
+		},
+		{
+			"raw": "IMalta Herceg Novi",
+			"spans": [[14, 18]]
+		},
+		{
+			"raw": "Tripka Džakovića 1, 84220 Žabljak, Montenegro",
+			"spans": [[20, 25]]
+		},
+		{
+			"raw": "BARE AJDINOVICA, BERANE",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "IMalta,  Herceg  Novi",
+			"spans": [[17, 21]]
+		},
+		{
+			"raw": "imalta, herceg novi",
+			"spans": [[15, 19]]
+		},
+		{
+			"raw": "IMalta, Herceg Novi",
+			"spans": [[15, 19]]
+		},
+		{
+			"raw": "Bare  Ajdinovica,  Berane",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "127 Rue Ixora, 97150 Saint-Martin",
+			"spans": [
+				[15, 20],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "393 Impasse à nommer 10 (Baie Orientale), 97150 Saint-Martin",
+			"spans": [
+				[42, 47],
+				[25, 29],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "43 Rue du Quartier d’Orleans, 97150 Saint-Martin",
+			"spans": [[30, 35]]
+		},
+		{
+			"raw": "2 Rue du Grève, 97150 Saint-Martin",
+			"spans": [
+				[6, 11],
+				[16, 21]
+			]
+		},
+		{
+			"raw": "1 Impasse Joseph Gregory Carolini, 97150 Saint-Martin",
+			"spans": [[35, 40]]
+		},
+		{
+			"raw": "48 Les Jardins de la Baie Orientale Voie à nommer 3, 97150 Saint-Martin",
+			"spans": [
+				[15, 20],
+				[53, 58],
+				[21, 25],
+				[36, 40]
+			]
+		},
+		{
+			"raw": "199 Rue de la Batterie, 97150 Saint-Martin",
+			"spans": [
+				[8, 13],
+				[24, 29],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "1470 Rue Cabestan, 97150 Saint-Martin",
+			"spans": [
+				[19, 24],
+				[0, 4]
+			]
+		},
+		{
+			"raw": "1470 Rue Cabestan 97150 Saint-Martin",
+			"spans": [
+				[18, 23],
+				[0, 4]
+			]
+		},
+		{
+			"raw": "93 Rue du Quartier d’Orleans, 97150 Saint-Martin",
+			"spans": [[30, 35]]
+		},
+		{
+			"raw": "167 Boulevard Leonel Bertin Maurice, 97150 Saint-Martin",
+			"spans": [
+				[37, 42],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "SERVICE AUTONOMIE A DOMICILE CASEDOM IDN, 10 RUE FRANKLIN LAURENCE, 97150 ST MARTIN",
+			"spans": [[68, 73]]
+		},
+		{
+			"raw": "Enqere",
+			"spans": []
+		},
+		{
+			"raw": "ITOALIË, ANOSY, MADAGASCAR",
+			"spans": []
+		},
+		{
+			"raw": "Ambodivato,  Antalaha,  Sava,  Madagascar",
+			"spans": [[24, 28]]
+		},
+		{
+			"raw": "7, Atsinananivinany, 306 Ambositra, Madagascar",
+			"spans": [[21, 24]]
+		},
+		{
+			"raw": "Kiasaray Rivière\nMadagascar",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "ANTAKOTAKA, SAVA, MADAGASCAR",
+			"spans": [[12, 16]]
+		},
+		{
+			"raw": "Rova d'Antananarivo, Madagascar",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Andringitra  National  Park",
+			"spans": [[23, 27]]
+		},
+		{
+			"raw": "Rova d'Antananarivo",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "nosy radama, diana",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Baie d’ Antsabe",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "andringitra national park",
+			"spans": [[21, 25]]
+		},
+		{
+			"raw": "Ujelang  Lagoon",
+			"spans": []
+		},
+		{
+			"raw": "UTIRIK ATOLL, MARSHALL ISLANDS",
+			"spans": []
+		},
+		{
+			"raw": "KRUSJEANI, KRIVOGASJTANI, NORDMAKEDONIEN",
+			"spans": []
+		},
+		{
+			"raw": "ZAGRAČANI, ОПШТИНА СТРУГА, МАКЕДОНИЈА",
+			"spans": []
+		},
+		{
+			"raw": "ma  Kosowa,  Brod,  North  Macedonia",
+			"spans": [[13, 17]]
+		},
+		{
+			"raw": "കൊസോവ്, brod, north macedonia",
+			"spans": [[8, 12]]
+		},
+		{
+			"raw": "LENIŠTE",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Партизанска, 2000 Штип",
+			"spans": [[13, 17]]
+		},
+		{
+			"raw": "Партизанска 2000 Штип",
+			"spans": [[12, 16]]
+		},
+		{
+			"raw": "Ристо Бојмалиев 60, 1483 Негорци",
+			"spans": [[20, 24]]
+		},
+		{
+			"raw": "Malo Mramorani",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Isni Dol, Zhelino",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "monts Šar, Macédoine du Nord",
+			"spans": [[24, 28]]
+		},
+		{
+			"raw": "Guri i Beḱes",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Mgarr Qala",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "yelimane, kayes",
+			"spans": []
+		},
+		{
+			"raw": "GUÈNINNKORO, KAYES, MALI",
+			"spans": [[20, 24]]
+		},
+		{
+			"raw": "DIENE, MALI",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "Tomoro, Mopti, Mali",
+			"spans": [[15, 19]]
+		},
+		{
+			"raw": "korenndiou, bandiagara, mopti, mali",
+			"spans": [[31, 35]]
+		},
+		{
+			"raw": "Diboli,  Kayes,  Kayes,  Mali",
+			"spans": [[25, 29]]
+		},
+		{
+			"raw": "diboli, kayes, kayes, mali",
+			"spans": [[22, 26]]
+		},
+		{
+			"raw": "Diboli Kayes Kayes Mali",
+			"spans": [[19, 23]]
+		},
+		{
+			"raw": "N’GOLABOUGOU, MALI",
+			"spans": [[14, 18]]
+		},
+		{
+			"raw": "togo",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "dioso, mali",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "Kapichaung,  Kyaukpyu,  Rakhine,  Myanmar",
+			"spans": []
+		},
+		{
+			"raw": "Nyanmen Aw, Tanintharyi Region",
+			"spans": []
+		},
+		{
+			"raw": "Wān Hsaw, Shan",
+			"spans": [
+				[4, 8],
+				[10, 14]
+			]
+		},
+		{
+			"raw": "Wan Hwe-hok Shan",
+			"spans": [[12, 16]]
+		},
+		{
+			"raw": "39 Thapay Street, East Dagon",
+			"spans": [[18, 22]]
+		},
+		{
+			"raw": "25 Ring Road, Kale, 02091, Myanmar (Burma)",
+			"spans": [
+				[20, 25],
+				[3, 7],
+				[8, 12],
+				[14, 18]
+			]
+		},
+		{
+			"raw": "18/6B ဦးထွန်းလင်းခြံလမ်း, Kamayut, 11041, Myanmar (Burma)",
+			"spans": [[35, 40]]
+		},
+		{
+			"raw": "92/94 လှည်းတန်းလမ်း - Hledan Rd, Kamayut, 11041",
+			"spans": [[42, 47]]
+		},
+		{
+			"raw": "hajuu-us, govi-ugtaal, dundgovi",
+			"spans": [[10, 14]]
+		},
+		{
+			"raw": "ఊలాన్ బటోర్, Ulaanbaatar, Mongolia",
+			"spans": []
+		},
+		{
+			"raw": "BAYAN ÖRHÖTÖ NUUR",
+			"spans": [[13, 17]]
+		},
+		{
+			"raw": "334, Sunshine Village, Улаанбаатар",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "334 Sunshine Village Улаанбаатар",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "statue équestre de Gengis Khan, Mongolie",
+			"spans": [[26, 30]]
+		},
+		{
+			"raw": "Gorodok 78, 16066, Mongolia",
+			"spans": [[12, 17]]
+		},
+		{
+			"raw": "Paysage culturel de la vallée de l’Orkhon",
+			"spans": [
+				[17, 22],
+				[23, 27]
+			]
+		},
+		{
+			"raw": "Մաքաո,  Guangdong,  China",
+			"spans": []
+		},
+		{
+			"raw": "Povoação de Lai Chi Van Zhuhai Guangdong China",
+			"spans": []
+		},
+		{
+			"raw": "SAYPAN",
+			"spans": []
+		},
+		{
+			"raw": "kasuga 3 seamount, northern islands",
+			"spans": []
+		},
+		{
+			"raw": "Chalan Kanoa Boat Channel, Saipan",
+			"spans": [[13, 17]]
+		},
+		{
+			"raw": "Chalan Kanoa Boat Channel Saipan",
+			"spans": [[13, 17]]
+		},
+		{
+			"raw": "CHALAN KANOA BOAT CHANNEL, SAIPAN",
+			"spans": [[13, 17]]
+		},
+		{
+			"raw": "Chalan  Kanoa  Boat  Channel,  Saipan",
+			"spans": [[15, 19]]
+		},
+		{
+			"raw": "chalan kanoa boat channel, saipan",
+			"spans": [[13, 17]]
+		},
+		{
+			"raw": "faetó",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "CENTRE DE PROTECTION MATERNELLE ET INFANTILE DE BASSE POINTE, RUE JULES ROUSSEL, HAUT DU MORNE, 97218 BASSE POINTE",
+			"spans": [
+				[96, 101],
+				[81, 85]
+			]
+		},
+		{
+			"raw": "CENTRE DE PROTECTION MATERNELLE ET INFANTILE DE BASSE POINTE RUE JULES ROUSSEL HAUT DU MORNE 97218 BASSE POINTE",
+			"spans": [
+				[93, 98],
+				[79, 83]
+			]
+		},
+		{
+			"raw": "61 Les Hauts de Palmiste, 97232 Le Lamentin",
+			"spans": [[26, 31]]
+		},
+		{
+			"raw": "176 Impasse Jean Calixte, 97232 Le Lamentin",
+			"spans": [
+				[26, 31],
+				[12, 16],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "Fort  Royale,  Martinique,  France",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Ecole élémentaire Isidore Pierre-Louis, Rue Jules Ferry, 97214 LE LORRAIN",
+			"spans": [[57, 62]]
+		},
+		{
+			"raw": "58 Impasse Éloïse, 97240 Le François",
+			"spans": [
+				[19, 24],
+				[28, 32]
+			]
+		},
+		{
+			"raw": "58 Impasse Éloïse 97240 Le François",
+			"spans": [
+				[15, 23],
+				[18, 23],
+				[27, 31]
+			]
+		},
+		{
+			"raw": "398 Chemin de Massonville, 97215 Rivière-Salée",
+			"spans": [
+				[27, 32],
+				[33, 37],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "398 Chemin de Massonville 97215 Rivière-Salée",
+			"spans": [
+				[26, 31],
+				[32, 36],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "106 Impasse Agricole, 97231 Le Robert",
+			"spans": [
+				[22, 27],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "Ελπίδα,  Saint  Anthony",
+			"spans": []
+		},
+		{
+			"raw": "de spelbreker",
+			"spans": []
+		},
+		{
+			"raw": "Old Road Bay, Montserrat",
+			"spans": [[4, 8]]
+		},
+		{
+			"raw": "Մանրեսա, Մալթա",
+			"spans": []
+		},
+		{
+			"raw": "अटार्ड, attard",
+			"spans": []
+		},
+		{
+			"raw": "ħamrija bank",
+			"spans": [[8, 12]]
+		},
+		{
+			"raw": "Il-Mara, Birżebbuġa",
+			"spans": [
+				[3, 7],
+				[13, 17]
+			]
+		},
+		{
+			"raw": "Il-Mara Birżebbuġa",
+			"spans": [
+				[3, 7],
+				[12, 16]
+			]
+		},
+		{
+			"raw": "Ix-Xtajta  tal-Qawra,  Saint  Paul’s  Bay",
+			"spans": [[30, 34]]
+		},
+		{
+			"raw": "Iż-Żebbuġ",
+			"spans": [[4, 8]]
+		},
+		{
+			"raw": "co-cathédrale Saint-Jean",
+			"spans": [
+				[3, 7],
+				[20, 24]
+			]
+		},
+		{
+			"raw": "STMICROELECTRONICS (MALTA) LTD, FACTORY PREMISES, INDUSTRY ROAD, KIRKOP KKP 9042",
+			"spans": [
+				[72, 80],
+				[59, 63],
+				[76, 80]
+			]
+		},
+		{
+			"raw": "co-cathédrale Saint-Jean, Malte",
+			"spans": [
+				[3, 7],
+				[20, 24]
+			]
+		},
+		{
+			"raw": "stmicroelectronics (malta) ltd, factory premises, industry road, kirkop kkp 9042",
+			"spans": [
+				[72, 80],
+				[59, 63],
+				[76, 80]
+			]
+		},
+		{
+			"raw": "STMicroelectronics (Malta) Ltd, Factory Premises, Industry Road, Kirkop KKP 9042",
+			"spans": [
+				[72, 80],
+				[59, 63],
+				[76, 80]
+			]
+		},
+		{
+			"raw": "Bon Espoir",
+			"spans": []
+		},
+		{
+			"raw": "singurătate, pamplemousses, mauritius",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "Anse  La  Raie,  Rivière  du  Rempart",
+			"spans": [
+				[22, 28],
+				[0, 4],
+				[10, 14],
+				[17, 21]
+			]
+		},
+		{
+			"raw": "Gran Porto rajonas Grand Port Mauritius",
+			"spans": [
+				[0, 4],
+				[25, 29]
+			]
+		},
+		{
+			"raw": "Mare  Planche,  Flacq",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Mare  Planche  Flacq",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Район Рів'ер-дю-Рампар Rivière du Rempart",
+			"spans": [
+				[28, 33],
+				[23, 27]
+			]
+		},
+		{
+			"raw": "Grand  Portin  kaupunginosa,  Grand  Port",
+			"spans": [[37, 41]]
+		},
+		{
+			"raw": "دحاالو اتول, Maldives",
+			"spans": []
+		},
+		{
+			"raw": "މަޖީދީ މަގު, Male', Maldives",
+			"spans": [[13, 17]]
+		},
+		{
+			"raw": "މަޖީދީ މަގު Male' Maldives",
+			"spans": [[12, 16]]
+		},
+		{
+			"raw": "ATOLÓN VAAVU, MALDIVAS",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "КИНА",
+			"spans": []
+		},
+		{
+			"raw": "MNKONKA",
+			"spans": []
+		},
+		{
+			"raw": "Mainuka, Zomba City",
+			"spans": [[15, 19]]
+		},
+		{
+			"raw": "PRESS CORPORATION PLC P.O. BOX 1227 BLANTYRE",
+			"spans": [
+				[27, 35],
+				[31, 35]
+			]
+		},
+		{
+			"raw": "PRESS CORPORATION PLC, P.O. BOX 1227, BLANTYRE",
+			"spans": [
+				[28, 36],
+				[32, 36]
+			]
+		},
+		{
+			"raw": "press corporation plc, p.o box 1227, blantyre",
+			"spans": [
+				[27, 35],
+				[31, 35]
+			]
+		},
+		{
+			"raw": "PRESS CORPORATION PLC, P.O BOX 1227, BLANTYRE",
+			"spans": [
+				[27, 35],
+				[31, 35]
+			]
+		},
+		{
+			"raw": "PRESS  CORPORATION  PLC,  P.O  BOX  1227,  BLANTYRE",
+			"spans": [
+				[31, 40],
+				[36, 40]
+			]
+		},
+		{
+			"raw": "PRESS  CORPORATION  PLC,  P.O.  BOX  1227,  BLANTYRE",
+			"spans": [
+				[32, 41],
+				[37, 41]
+			]
+		},
+		{
+			"raw": "press corporation plc, p.o. box 1227, blantyre",
+			"spans": [
+				[28, 36],
+				[32, 36]
+			]
+		},
+		{
+			"raw": "PRESS CORPORATION PLC P.O BOX 1227 BLANTYRE",
+			"spans": [
+				[26, 34],
+				[30, 34]
+			]
+		},
+		{
+			"raw": "AVENIDA ISLA SAN LORENZO, 21386 Mexicali",
+			"spans": [
+				[26, 31],
+				[8, 12]
+			]
+		},
+		{
+			"raw": "CALLE POLVORÍN, 39480 Acapulco de Juárez",
+			"spans": [
+				[16, 21],
+				[31, 36]
+			]
+		},
+		{
+			"raw": "CERRADA 17 B, 97370 Kanasín",
+			"spans": [[14, 19]]
+		},
+		{
+			"raw": "CERRADA 17 B 97370 Kanasín",
+			"spans": [[13, 18]]
+		},
+		{
+			"raw": "CALLE 7 NORTE, 75110 Acajete",
+			"spans": [[15, 20]]
+		},
+		{
+			"raw": "CALLE LUIS DONALDO COLOSIO, 72600 Tlaltenango, México",
+			"spans": [
+				[28, 33],
+				[6, 10],
+				[49, 53]
+			]
+		},
+		{
+			"raw": "CALLE MONTE EVEREST 244D, 44340 Guadalajara",
+			"spans": [[26, 31]]
+		},
+		{
+			"raw": "CERRADA MARIANO MATAMOROS 18, 54930 Tultitlán, MEX",
+			"spans": [[30, 35]]
+		},
+		{
+			"raw": "AVENIDA JOSÉ MARÍA PINO SUÁREZ 352, 64000 Monterrey, México",
+			"spans": [
+				[27, 34],
+				[36, 41],
+				[19, 23],
+				[55, 59],
+				[31, 34]
+			]
+		},
+		{
+			"raw": "CALLE LIBERTAD, 56760 Ayapango",
+			"spans": [[16, 21]]
+		},
+		{
+			"raw": "CALLE MOCTEZUMA, 31900 Gómez Farías",
+			"spans": [[17, 22]]
+		},
+		{
+			"raw": "CALLE JUSTINIANI 4604, 31034 Chihuahua",
+			"spans": [
+				[23, 28],
+				[17, 21]
+			]
+		},
+		{
+			"raw": "Putracaya,  Sepanq,  Selanqor",
+			"spans": []
+		},
+		{
+			"raw": "86 Jalan Perdagangan 3, 81300 Taman Universiti, Malaysia",
+			"spans": [[24, 29]]
+		},
+		{
+			"raw": "Jalan Beaufort - Sipitang, 89808 Beaufort",
+			"spans": [[27, 32]]
+		},
+		{
+			"raw": "Kampung Baru Sungai Ruan Pahang Malaysia",
+			"spans": [
+				[8, 12],
+				[20, 24]
+			]
+		},
+		{
+			"raw": "Paya Lenga Johor",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "2 Jalan Mutiara 3, 81750 Masai, Malaysia",
+			"spans": [[19, 24]]
+		},
+		{
+			"raw": "SD 7 Jalan Park Residence 3, 89500 Penampang, Malaysia",
+			"spans": [
+				[29, 34],
+				[11, 15]
+			]
+		},
+		{
+			"raw": "SD 7 Jalan Park Residence 3 89500 Penampang Malaysia",
+			"spans": [
+				[28, 33],
+				[11, 15]
+			]
+		},
+		{
+			"raw": "22 Jalan Indah 15/1, 79100 Johor Bahru, Malaysia",
+			"spans": [[21, 26]]
+		},
+		{
+			"raw": "238 Persiaran Hijayu 1A, 71950 Bandar Seri Sendayan",
+			"spans": [
+				[25, 30],
+				[38, 42],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "11 Medan Pasar, 50050 Kuala Lumpur",
+			"spans": [[16, 21]]
+		},
+		{
+			"raw": "Jalan Platinum, Ijok, 45620 Selangor",
+			"spans": [
+				[22, 27],
+				[16, 20]
+			]
+		},
+		{
+			"raw": "Rio Ruala",
+			"spans": []
+		},
+		{
+			"raw": "42, Inhagoia \"A\", Mozambique",
+			"spans": []
+		},
+		{
+			"raw": "PRAIA QUITALUCO, CABO DELGADO PROVINCE",
+			"spans": [[17, 21]]
+		},
+		{
+			"raw": "floquia, mutarara, tete",
+			"spans": [[19, 23]]
+		},
+		{
+			"raw": "Gafaine Tete",
+			"spans": [[8, 12]]
+		},
+		{
+			"raw": "sefo",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Jacobbi,  Tete,  Mozambique",
+			"spans": [[10, 14]]
+		},
+		{
+			"raw": "jacobbi, tete, mozambique",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "JACOBBI, TETE, MOZAMBIQUE",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "Jacobbi, Tete, Mozambique",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "Jacobbi Tete Mozambique",
+			"spans": [[8, 12]]
+		},
+		{
+			"raw": "Windhoek East Constituency, Khomas",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "Vindhuko",
+			"spans": []
+		},
+		{
+			"raw": "Oshakati West Oshana",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "quiver tree forest",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "rehoboth west, hardap, namibia",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "KABE, ZAMBEZI",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Kabe,  Zambezi",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Quiver Tree Forest",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "Rehoboth  West,  Hardap,  Namibia",
+			"spans": [[10, 14]]
+		},
+		{
+			"raw": "Rehoboth West, Hardap, Namibia",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "Rehoboth West Hardap Namibia",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "REHOBOTH WEST, HARDAP, NAMIBIA",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "28 Allee Jacques Naturel, 98835 Dumbéa",
+			"spans": [
+				[26, 31],
+				[32, 36]
+			]
+		},
+		{
+			"raw": "7 Rue Elie Solier, 98800 Nouméa",
+			"spans": [
+				[19, 24],
+				[6, 10],
+				[25, 29]
+			]
+		},
+		{
+			"raw": "7 Rue Elie Solier 98800 Nouméa",
+			"spans": [
+				[18, 23],
+				[6, 10],
+				[24, 28]
+			]
+		},
+		{
+			"raw": "35 Rue de la Gazelle, 98800 Nouméa",
+			"spans": [
+				[7, 12],
+				[22, 27],
+				[28, 32]
+			]
+		},
+		{
+			"raw": "33 Rue Lucien Hervouet, 98800 Nouméa",
+			"spans": [
+				[24, 29],
+				[30, 34]
+			]
+		},
+		{
+			"raw": "7 Rue du Maréchal Juin, 98800 Nouméa",
+			"spans": [
+				[24, 29],
+				[13, 17],
+				[18, 22],
+				[30, 34]
+			]
+		},
+		{
+			"raw": "121 Rue des Laterites, 98809 Le Mont-Dore",
+			"spans": [
+				[23, 28],
+				[32, 36],
+				[37, 41],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "33 Rue du 5 Mai, 98800 Nouméa",
+			"spans": [
+				[17, 22],
+				[23, 27]
+			]
+		},
+		{
+			"raw": "2181 Route du Mont Mou, 98889 Païta",
+			"spans": [
+				[24, 29],
+				[0, 4],
+				[14, 18]
+			]
+		},
+		{
+			"raw": "30 Rue des Capucines, 98800 Nouméa",
+			"spans": [
+				[22, 27],
+				[28, 32]
+			]
+		},
+		{
+			"raw": "14 Rue de Bellevue, 98809 Le Mont-Dore",
+			"spans": [
+				[20, 25],
+				[29, 33],
+				[34, 38]
+			]
+		},
+		{
+			"raw": "1 Rue Bataille, 98800 Nouméa",
+			"spans": [
+				[16, 21],
+				[22, 26]
+			]
+		},
+		{
+			"raw": "IRiga, Zinder, Niger",
+			"spans": []
+		},
+		{
+			"raw": "Angoual  Zangui,  Matamey",
+			"spans": []
+		},
+		{
+			"raw": "Spel Niger",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "reej",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Forêt de Baba Nrafi",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "forêt de baba nrafi",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "Forêt  de  Baba  Nrafi",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "FORÊT DE BABA NRAFI",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "2245 Kaduna Street",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "19 Clarkson Street, Nigeria",
+			"spans": []
+		},
+		{
+			"raw": "Войвыв, Akwa lbom",
+			"spans": [
+				[8, 12],
+				[13, 17]
+			]
+		},
+		{
+			"raw": "5 Grey Street",
+			"spans": [[2, 6]]
+		},
+		{
+			"raw": "GX7X+77 Ndegwu, IMO 460281",
+			"spans": [
+				[20, 26],
+				[0, 4]
+			]
+		},
+		{
+			"raw": "36 Giwa-Amu Street",
+			"spans": [[3, 7]]
+		},
+		{
+			"raw": "Eke-Beligwe, Izzi, Nigeria",
+			"spans": [[13, 17]]
+		},
+		{
+			"raw": "55 Nikton Road",
+			"spans": [[10, 14]]
+		},
+		{
+			"raw": "84 PDP Road",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "8A Zoo Road, Tarauni 700224",
+			"spans": [
+				[21, 27],
+				[7, 11]
+			]
+		},
+		{
+			"raw": "Jimmy Art Street, Oshogbo 230284",
+			"spans": [[26, 32]]
+		},
+		{
+			"raw": "24 Road 418, Nigeria",
+			"spans": [
+				[3, 7],
+				[8, 11]
+			]
+		},
+		{
+			"raw": "Los Anjeles Rivas",
+			"spans": []
+		},
+		{
+			"raw": "Португалия Rivas Nicaragua",
+			"spans": []
+		},
+		{
+			"raw": "Anris Tara, Waspam, Atlántico Norte",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "Santa  Gertrudis,  Malpaisillo,  Leon",
+			"spans": [[33, 37]]
+		},
+		{
+			"raw": "FILETE DE PALO ALTO",
+			"spans": [
+				[10, 14],
+				[15, 19]
+			]
+		},
+		{
+			"raw": "Filete de Palo Alto",
+			"spans": [
+				[10, 14],
+				[15, 19]
+			]
+		},
+		{
+			"raw": "filete de palo alto",
+			"spans": [
+				[10, 14],
+				[15, 19]
+			]
+		},
+		{
+			"raw": "Filete  de  Palo  Alto",
+			"spans": [
+				[12, 16],
+				[18, 22]
+			]
+		},
+		{
+			"raw": "6711bc ede",
+			"spans": [[0, 6]]
+		},
+		{
+			"raw": "dapc b.v., buitenkade 35, 4273gs hank",
+			"spans": [
+				[26, 32],
+				[0, 4],
+				[33, 37]
+			]
+		},
+		{
+			"raw": "5721 VX Asten, Ostaderplantsoen 1",
+			"spans": [
+				[0, 7],
+				[0, 4]
+			]
+		},
+		{
+			"raw": "Vaassen, 8171AR, Jasmijnstraat 86",
+			"spans": [[9, 15]]
+		},
+		{
+			"raw": "4725RB Wouwse Plantage",
+			"spans": [[0, 6]]
+		},
+		{
+			"raw": "1781NN Den Helder, Molenstraat 2",
+			"spans": [[0, 6]]
+		},
+		{
+			"raw": "1781NN Den Helder Molenstraat 2",
+			"spans": [[0, 6]]
+		},
+		{
+			"raw": "Dissel 34, 3902GM Veenendaal",
+			"spans": [[11, 17]]
+		},
+		{
+			"raw": "Varsseveld, 7051 HR, Gesinkkampstraat 1",
+			"spans": [
+				[12, 19],
+				[12, 16]
+			]
+		},
+		{
+			"raw": "Varsseveld 7051 HR Gesinkkampstraat 1",
+			"spans": [
+				[11, 18],
+				[11, 15]
+			]
+		},
+		{
+			"raw": "Rozenlaan 144, 3045PM Rotterdam",
+			"spans": [
+				[15, 21],
+				[10, 13]
+			]
+		},
+		{
+			"raw": "Rozenlaan 144 3045PM Rotterdam",
+			"spans": [
+				[14, 20],
+				[10, 13]
+			]
+		},
+		{
+			"raw": "Sem Sælands vei 14",
+			"spans": [[12, 18]]
+		},
+		{
+			"raw": "Høimyrvegen 10",
+			"spans": []
+		},
+		{
+			"raw": "Rallarvegen 154",
+			"spans": [[12, 15]]
+		},
+		{
+			"raw": "Sandøya 17",
+			"spans": [
+				[5, 10],
+				[0, 4]
+			]
+		},
+		{
+			"raw": "Einavegen 483",
+			"spans": [[10, 13]]
+		},
+		{
+			"raw": "Snausvegen 681",
+			"spans": [[11, 14]]
+		},
+		{
+			"raw": "Gyråsen 42",
+			"spans": [[4, 10]]
+		},
+		{
+			"raw": "ODIN GRANLI INVEST AS, HOVSLIVEGEN 8A, 2608 LILLEHAMMER",
+			"spans": [
+				[0, 4],
+				[39, 43]
+			]
+		},
+		{
+			"raw": "Røneset nord",
+			"spans": [[8, 12]]
+		},
+		{
+			"raw": "Alnes Møre og Romsdal Norway",
+			"spans": [[8, 13]]
+		},
+		{
+			"raw": "strømme holding as, conrad mohrs veg 8b, 5072 bergen",
+			"spans": [[41, 45]]
+		},
+		{
+			"raw": "Forbuvassveien 125",
+			"spans": [[15, 18]]
+		},
+		{
+			"raw": "bānsghārī, nepal",
+			"spans": [[2, 6]]
+		},
+		{
+			"raw": "Tapakot Pyuthan",
+			"spans": []
+		},
+		{
+			"raw": "GHATGAUN CHHA, SURKHET",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "Terse  Kholā,  Lumbini  Province",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "Terse  Kholā  Lumbini  Province",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "Ghodaghodi Lake Area",
+			"spans": [
+				[11, 15],
+				[16, 20]
+			]
+		},
+		{
+			"raw": "Qeli Nepal",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "TSAD, NEPAL",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Ring Road 124/18, Kathmandu",
+			"spans": [
+				[0, 4],
+				[5, 9],
+				[10, 13]
+			]
+		},
+		{
+			"raw": "569, Phurantar, Arun rural municipality 4",
+			"spans": [
+				[16, 20],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "Jogi Dhungga, Pyuthan, Nepal",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Jogi Dhungga Pyuthan Nepal",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "17 Parumoana Street Porirua City Centre Porirua 5022",
+			"spans": [
+				[28, 32],
+				[48, 52]
+			]
+		},
+		{
+			"raw": "Private Bag 330",
+			"spans": [
+				[8, 15],
+				[12, 15]
+			]
+		},
+		{
+			"raw": "Ksk 43 63 Burnham Street Reporoa 3060",
+			"spans": [
+				[0, 6],
+				[33, 37]
+			]
+		},
+		{
+			"raw": "Swan Lane",
+			"spans": [
+				[0, 4],
+				[5, 9]
+			]
+		},
+		{
+			"raw": "Ksk D 823 Marton Road Waikawa 7281",
+			"spans": [
+				[17, 21],
+				[30, 34],
+				[6, 9]
+			]
+		},
+		{
+			"raw": "Private Bag 950, Springston South",
+			"spans": [
+				[8, 15],
+				[12, 15]
+			]
+		},
+		{
+			"raw": "Shop 58, 973 Springfield Road, Eketahuna 4940",
+			"spans": [
+				[0, 4],
+				[25, 29],
+				[41, 45],
+				[9, 12]
+			]
+		},
+		{
+			"raw": "Ksk 4 69 Ngatea Street Moturoa 4344",
+			"spans": [[31, 35]]
+		},
+		{
+			"raw": "Flat 7, 98 Dunedin Street, Te Awamutu 3840",
+			"spans": [
+				[0, 4],
+				[38, 42]
+			]
+		},
+		{
+			"raw": "Flat 7 98 Dunedin Street Te Awamutu 3840",
+			"spans": [
+				[0, 4],
+				[36, 40]
+			]
+		},
+		{
+			"raw": "Bayley Road",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "Vlla 8 205 Melville Road Little River 7546",
+			"spans": [
+				[0, 4],
+				[20, 24],
+				[38, 42],
+				[7, 10]
+			]
+		},
+		{
+			"raw": "Al `Ayjah, Sur, Ash Sharqiyah South",
+			"spans": []
+		},
+		{
+			"raw": "G62 شارع الفروسية",
+			"spans": []
+		},
+		{
+			"raw": "Agahungarema, Adh Dhahirah, Oman",
+			"spans": [[28, 32]]
+		},
+		{
+			"raw": "Monts Hajar, Oman",
+			"spans": [[13, 17]]
+		},
+		{
+			"raw": "3235 Way 3341, 133, Al Khuwair, Oman",
+			"spans": [
+				[5, 13],
+				[0, 4],
+				[9, 13],
+				[32, 36],
+				[15, 18]
+			]
+		},
+		{
+			"raw": "3235 Way 3341 133 Al Khuwair Oman",
+			"spans": [
+				[5, 13],
+				[0, 4],
+				[9, 13],
+				[29, 33],
+				[14, 17]
+			]
+		},
+		{
+			"raw": "Al  Bulaydah,  Jaalan  Bani  Bu  Ali,  Ash  Sharqiyah  South,  Oman",
+			"spans": [
+				[23, 27],
+				[63, 67]
+			]
+		},
+		{
+			"raw": "6 سكة 247, 211",
+			"spans": [
+				[6, 9],
+				[11, 14]
+			]
+		},
+		{
+			"raw": "1909 Way 5233, 312",
+			"spans": [
+				[5, 13],
+				[0, 4],
+				[9, 13],
+				[15, 18]
+			]
+		},
+		{
+			"raw": "Moussandam, Oman",
+			"spans": [[12, 16]]
+		},
+		{
+			"raw": "58 Salalah al wasta, 211, Oman",
+			"spans": [
+				[26, 30],
+				[21, 24]
+			]
+		},
+		{
+			"raw": "Jebel Hafeet, Oman",
+			"spans": [[14, 18]]
+		},
+		{
+			"raw": "Vereda 3 73, Panama",
+			"spans": []
+		},
+		{
+			"raw": "կունա յալա, panama",
+			"spans": []
+		},
+		{
+			"raw": "Via De Las Acacias 1116",
+			"spans": [[19, 23]]
+		},
+		{
+			"raw": "Isole San Blas",
+			"spans": [[10, 14]]
+		},
+		{
+			"raw": "Cerro Paja, Olá, Cocle, Panama",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "marbrokers, s.a., po box 5405, panama city",
+			"spans": [
+				[21, 29],
+				[25, 29],
+				[38, 42]
+			]
+		},
+		{
+			"raw": "Avenida 6 1/2 B Sur, Panamá City",
+			"spans": [[28, 32]]
+		},
+		{
+			"raw": "MARBROKERS S.A. PO Box 5405 Panama City",
+			"spans": [
+				[19, 27],
+				[23, 27],
+				[35, 39]
+			]
+		},
+		{
+			"raw": "Gatun Lake, Panama",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "MARBROKERS, S.A., PO Box 5405, Panama City",
+			"spans": [
+				[21, 29],
+				[25, 29],
+				[38, 42]
+			]
+		},
+		{
+			"raw": "MARBROKERS,  S.A.,  PO  Box  5405,  Panama  City",
+			"spans": [
+				[24, 33],
+				[29, 33],
+				[44, 48]
+			]
+		},
+		{
+			"raw": "Gatun Lake",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "salhua ragra, peru",
+			"spans": [[14, 18]]
+		},
+		{
+			"raw": "PANDO, LIMA, LIMA, PERU",
+			"spans": [
+				[7, 11],
+				[13, 17],
+				[19, 23]
+			]
+		},
+		{
+			"raw": "Avenida Tomás Guzmán 721, San Juan de Miraflores",
+			"spans": [
+				[14, 18],
+				[30, 34],
+				[21, 24]
+			]
+		},
+		{
+			"raw": "Jirón Maria Auxiliadora 276, Bellavista, El Collao",
+			"spans": [[24, 27]]
+		},
+		{
+			"raw": "Jirón Maria Auxiliadora 276 Bellavista El Collao",
+			"spans": [[24, 27]]
+		},
+		{
+			"raw": "Arequipa, Peru",
+			"spans": [[10, 14]]
+		},
+		{
+			"raw": "Prolongacion Tarapacá 161, Huánuco",
+			"spans": [
+				[30, 34],
+				[22, 25]
+			]
+		},
+		{
+			"raw": "UNAYPUJIO, CUSCO, PERU",
+			"spans": [[18, 22]]
+		},
+		{
+			"raw": "Avenida Roosevelt 6461, Miraflores 15048",
+			"spans": [
+				[35, 40],
+				[18, 22]
+			]
+		},
+		{
+			"raw": "Manuel Velarde 838, San Juan de Miraflores",
+			"spans": [
+				[24, 28],
+				[15, 18]
+			]
+		},
+		{
+			"raw": "El Agustino Lima Peru",
+			"spans": [
+				[12, 16],
+				[17, 21]
+			]
+		},
+		{
+			"raw": "Calle Jerusalén 402, Arequipa 04001",
+			"spans": [
+				[30, 35],
+				[16, 19]
+			]
+		},
+		{
+			"raw": "3 Arati’a Faafau 2, 98735 Tumaraa",
+			"spans": [[20, 25]]
+		},
+		{
+			"raw": "16 Avenue Pierre Loti, 98714 Papeete",
+			"spans": [
+				[23, 28],
+				[17, 21]
+			]
+		},
+		{
+			"raw": "12 Rue Titiaivai, 98714 Papeete",
+			"spans": [[18, 23]]
+		},
+		{
+			"raw": "213 Avenue du Prince Hinoi, 98714 Papeete",
+			"spans": [
+				[28, 33],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "213 Avenue du Prince Hinoi 98714 Papeete",
+			"spans": [
+				[27, 32],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "MONT TEIATAO",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "6 Rue du Commandant Jean Gilbert, 98714 Papeete",
+			"spans": [
+				[34, 39],
+				[20, 24]
+			]
+		},
+		{
+			"raw": "131 Avenue de Tipaerui, 98714 Papeete",
+			"spans": [
+				[24, 29],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "vallée pitio, french polynesia",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "31 Afaa Farepuhia, 98735 Tumaraa",
+			"spans": [
+				[19, 24],
+				[3, 7]
+			]
+		},
+		{
+			"raw": "30 Servitude Taro Mervin, 98714 Papeete",
+			"spans": [
+				[26, 31],
+				[13, 17]
+			]
+		},
+		{
+			"raw": "12 Rue du Général Castelnau, 98714 Papeete",
+			"spans": [[29, 34]]
+		},
+		{
+			"raw": "Gabatu Motu Motu Papua New Guinea",
+			"spans": [
+				[7, 11],
+				[12, 16]
+			]
+		},
+		{
+			"raw": "Pulo Buru, Madang, Papua New Guinea",
+			"spans": [
+				[0, 4],
+				[5, 9]
+			]
+		},
+		{
+			"raw": "OKUR",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Tóquiu,  Central",
+			"spans": [[2, 6]]
+		},
+		{
+			"raw": "coxs crossing",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "2694 New Panaderos Street, Santa Ana, Manila, 1009 Metro Manila",
+			"spans": [
+				[0, 4],
+				[46, 50]
+			]
+		},
+		{
+			"raw": "ЧАХИР",
+			"spans": []
+		},
+		{
+			"raw": "Sivilla Road, La Paz, Tarlac, Philippines",
+			"spans": [[8, 12]]
+		},
+		{
+			"raw": "Sivilla Road La Paz Tarlac Philippines",
+			"spans": [[8, 12]]
+		},
+		{
+			"raw": "Nicanor Abelardo 37, BF HOMES, Parañaque, 1720 Metro Manila, Philippines",
+			"spans": [
+				[31, 35],
+				[36, 40],
+				[42, 46]
+			]
+		},
+		{
+			"raw": "mines view park",
+			"spans": [
+				[6, 10],
+				[11, 15]
+			]
+		},
+		{
+			"raw": "25 Palm Drive, Beverly Hills, Lipa, 4217 Batangas",
+			"spans": [
+				[3, 7],
+				[30, 34],
+				[36, 40]
+			]
+		},
+		{
+			"raw": "4 Concerto Street #, Sta. Cecillia Village, Las Piñas, 1740",
+			"spans": [[55, 59]]
+		},
+		{
+			"raw": "Orange Place, San Pedro, 4023 Laguna",
+			"spans": [[25, 29]]
+		},
+		{
+			"raw": "7433 Yakal Street, Makati City, 1203",
+			"spans": [
+				[0, 4],
+				[26, 30],
+				[32, 36]
+			]
+		},
+		{
+			"raw": "7433 Yakal Street Makati City 1203",
+			"spans": [
+				[0, 4],
+				[25, 29],
+				[30, 34]
+			]
+		},
+		{
+			"raw": "243 A. del Rosario Street, Mandaue",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "10 Bahria Town Main Boulevard",
+			"spans": [
+				[10, 14],
+				[15, 19]
+			]
+		},
+		{
+			"raw": "House 272, Street 7, Lahore",
+			"spans": [[6, 9]]
+		},
+		{
+			"raw": "House 272 Street 7 Lahore",
+			"spans": [[6, 9]]
+		},
+		{
+			"raw": "A 149 North Nazimabad Block J, Karachi, Pakistan",
+			"spans": [[2, 5]]
+		},
+		{
+			"raw": "A 149 North Nazimabad Block J Karachi Pakistan",
+			"spans": [[2, 5]]
+		},
+		{
+			"raw": "B 752 DHA Phase 5 Block B, Lahore",
+			"spans": [[2, 5]]
+		},
+		{
+			"raw": "20W 18th Street East, Karachi, Pakistan",
+			"spans": [[16, 20]]
+		},
+		{
+			"raw": "L890 New Karachi Sector 5A1, Karachi, Pakistan",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "R741 FB Area Block 9, Karachi, Pakistan",
+			"spans": [[8, 12]]
+		},
+		{
+			"raw": "C 166 North Nazimabad Block A, Karachi",
+			"spans": [[2, 5]]
+		},
+		{
+			"raw": "House B 170, North Nazimabad Block J, Karachi",
+			"spans": [[8, 11]]
+		},
+		{
+			"raw": "House B 170 North Nazimabad Block J Karachi",
+			"spans": [[8, 11]]
+		},
+		{
+			"raw": "43-370 Szczyrk, Beskidzka 123",
+			"spans": [
+				[0, 6],
+				[26, 29]
+			]
+		},
+		{
+			"raw": "43-378 Rybarzowice, Morelowa 677",
+			"spans": [
+				[0, 6],
+				[29, 32]
+			]
+		},
+		{
+			"raw": "43-378 Rybarzowice Morelowa 677",
+			"spans": [
+				[0, 6],
+				[28, 31]
+			]
+		},
+		{
+			"raw": "prof. Alfonsa Hoffmanna 8",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "34-400 Nowy Targ, Niwa 64D",
+			"spans": [
+				[0, 6],
+				[7, 11],
+				[12, 16],
+				[18, 22]
+			]
+		},
+		{
+			"raw": "Aleja inż. Nowotarskiego 1A, 33-380 Krynica-Zdrój",
+			"spans": [[29, 35]]
+		},
+		{
+			"raw": "Kowalska 1144, 43-374 Buczkowice",
+			"spans": [
+				[15, 21],
+				[9, 13]
+			]
+		},
+		{
+			"raw": "muchowka, gmina nowy wiśnicz, poland",
+			"spans": [
+				[16, 20],
+				[24, 28]
+			]
+		},
+		{
+			"raw": "Zakładników 65, 33-300 Nowy Sącz",
+			"spans": [
+				[16, 22],
+				[23, 27]
+			]
+		},
+		{
+			"raw": "Zakładników 65 33-300 Nowy Sącz",
+			"spans": [
+				[15, 21],
+				[22, 26]
+			]
+		},
+		{
+			"raw": "34-435 Frydman, Zastodolna 12",
+			"spans": [[0, 6]]
+		},
+		{
+			"raw": "34-300 Żywiec, Podlesie 49",
+			"spans": [[0, 6]]
+		},
+		{
+			"raw": "3 rue des menuisiers, 97500 Saint-Pierre",
+			"spans": [[22, 27]]
+		},
+		{
+			"raw": "44 route du cap aux basques, 97500 Saint-Pierre",
+			"spans": [[29, 34]]
+		},
+		{
+			"raw": "44 route du cap aux basques 97500 Saint-Pierre",
+			"spans": [[28, 33]]
+		},
+		{
+			"raw": "22 rue maitre georges lefevre, 97500 Saint-Pierre",
+			"spans": [[31, 36]]
+		},
+		{
+			"raw": "22 rue maitre georges lefevre 97500 Saint-Pierre",
+			"spans": [[30, 35]]
+		},
+		{
+			"raw": "13 rue de l'esperance, 97500 Saint-Pierre",
+			"spans": [[23, 28]]
+		},
+		{
+			"raw": "13 rue de l'esperance 97500 Saint-Pierre",
+			"spans": [[22, 27]]
+		},
+		{
+			"raw": "18 rue rene autin, 97500 Saint-Pierre",
+			"spans": [
+				[19, 24],
+				[7, 11]
+			]
+		},
+		{
+			"raw": "23 Rue Victor Briand, 97500 Miquelon-Langlade",
+			"spans": [[22, 27]]
+		},
+		{
+			"raw": "3 rue saint-servan, 97500 Saint-Pierre",
+			"spans": [[20, 25]]
+		},
+		{
+			"raw": "3 boulevard constant colmay, 97500 Saint-Pierre",
+			"spans": [[29, 34]]
+		},
+		{
+			"raw": "78 route du cap aux basques, 97500 Saint-Pierre",
+			"spans": [[29, 34]]
+		},
+		{
+			"raw": "Km 180 Avenida Eugenio María de Hostos, Mayaguez PR 00680, Puerto Rico",
+			"spans": [
+				[49, 57],
+				[52, 57],
+				[66, 70],
+				[3, 6]
+			]
+		},
+		{
+			"raw": "Km 180 Avenida Eugenio María de Hostos Mayaguez PR 00680 Puerto Rico",
+			"spans": [
+				[48, 56],
+				[51, 56],
+				[64, 68],
+				[3, 6]
+			]
+		},
+		{
+			"raw": "Quebrada Yagruma, Moca",
+			"spans": [[18, 22]]
+		},
+		{
+			"raw": "pariġi",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "500 Carretera 9189, Gurabo PR 00778, Puerto Rico",
+			"spans": [
+				[27, 35],
+				[30, 35],
+				[14, 18],
+				[44, 48],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "500 Carretera 9189 Gurabo PR 00778 Puerto Rico",
+			"spans": [
+				[26, 34],
+				[29, 34],
+				[14, 18],
+				[42, 46],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "2240 Dorado Beach Drive, Dorado PR 00646-2243, Puerto Rico",
+			"spans": [
+				[35, 45],
+				[32, 40],
+				[0, 4],
+				[54, 58]
+			]
+		},
+		{
+			"raw": "133 Calle Universidad Católica, Aguadilla PR 00603, Puerto Rico",
+			"spans": [
+				[42, 50],
+				[45, 50],
+				[26, 30],
+				[59, 63],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "San  Xuan",
+			"spans": [[5, 9]]
+		},
+		{
+			"raw": "1400 Calle Tabonuco Ave.San Patricio, Guaynabo PR 00968",
+			"spans": [
+				[47, 55],
+				[50, 55],
+				[0, 4]
+			]
+		},
+		{
+			"raw": "1 Avenida Venus, Guaynabo PR 00969, Puerto Rico",
+			"spans": [
+				[26, 34],
+				[29, 34],
+				[43, 47]
+			]
+		},
+		{
+			"raw": "16 Calle Sol, Guaynabo, Puerto Rico",
+			"spans": [[31, 35]]
+		},
+		{
+			"raw": "12 R ESCOLAS GERAIS, LISBOA, 1100-219",
+			"spans": [[29, 37]]
+		},
+		{
+			"raw": "unidade local de saude de coimbra epe, av de bissaya, praceta de mota pinto, 3000-075 coimbra",
+			"spans": [
+				[77, 85],
+				[39, 44],
+				[65, 69]
+			]
+		},
+		{
+			"raw": "AV 12 DE JULHO, FERREIRAS, 8200-559",
+			"spans": [
+				[27, 35],
+				[0, 5]
+			]
+		},
+		{
+			"raw": "22 AV 25 DE ABRIL, ASSARES, 5360-011",
+			"spans": [
+				[28, 36],
+				[3, 8]
+			]
+		},
+		{
+			"raw": "22 AV 25 DE ABRIL ASSARES 5360-011",
+			"spans": [
+				[26, 34],
+				[3, 8]
+			]
+		},
+		{
+			"raw": "AV BOMBEIROS VOLUNTARIOS, 4585-359 REBORDOSA",
+			"spans": [[26, 34]]
+		},
+		{
+			"raw": "R CABEÇO CIMA, 3865-005 CANELAS ETR",
+			"spans": [
+				[15, 23],
+				[2, 6],
+				[9, 13]
+			]
+		},
+		{
+			"raw": "13 R CAPELA, ATALAIA DO CAMPO, 6230-130",
+			"spans": [[31, 39]]
+		},
+		{
+			"raw": "13 R CAPELA ATALAIA DO CAMPO 6230-130",
+			"spans": [[29, 37]]
+		},
+		{
+			"raw": "R CARDIDO, 4990-560 BRANDARA",
+			"spans": [[11, 19]]
+		},
+		{
+			"raw": "R VASCO DA GAMA, SAMORA CORREIA, 2135-142",
+			"spans": [
+				[33, 41],
+				[11, 15]
+			]
+		},
+		{
+			"raw": "R D DIOGO PASSANHA 12, 7900-623 FERREIRA DO ALENTEJO",
+			"spans": [[23, 31]]
+		},
+		{
+			"raw": "cerro cañada dominguez, cordillera department",
+			"spans": []
+		},
+		{
+			"raw": "COLONIA VACAJHÚ, SAN PEDRO, PARAGUAY",
+			"spans": []
+		},
+		{
+			"raw": "Cerro Cora 3730, Asunción",
+			"spans": [
+				[6, 10],
+				[11, 15]
+			]
+		},
+		{
+			"raw": "laguna guazú, paraguay",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "laguna guazú paraguay",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "Padre de la Cruz Ortigoza 2140, Cañada del Ybyray, 1531 Asunción",
+			"spans": [
+				[6, 11],
+				[12, 16],
+				[26, 30],
+				[51, 55]
+			]
+		},
+		{
+			"raw": "Padre de la Cruz Ortigoza 2140 Cañada del Ybyray 1531 Asunción",
+			"spans": [
+				[26, 33],
+				[6, 11],
+				[12, 16],
+				[26, 30],
+				[49, 53]
+			]
+		},
+		{
+			"raw": "Estancia San Juan, Benjamin Aceval, Presidente Hayes",
+			"spans": [[13, 17]]
+		},
+		{
+			"raw": "14 de Mayo 1051, 1251",
+			"spans": [
+				[6, 10],
+				[11, 15],
+				[17, 21]
+			]
+		},
+		{
+			"raw": "Obispo R. Bogarín 1298, Pilar",
+			"spans": [[18, 22]]
+		},
+		{
+			"raw": "Obispo R. Bogarín 1298 Pilar",
+			"spans": [[18, 22]]
+		},
+		{
+			"raw": "Estancia Cerro Cora Bella Vista",
+			"spans": [[15, 19]]
+		},
+		{
+			"raw": "Sabkhat Mushāsh Fahd",
+			"spans": [
+				[8, 12],
+				[16, 20]
+			]
+		},
+		{
+			"raw": "DUOHA",
+			"spans": []
+		},
+		{
+			"raw": "السليمي الشرقي Al Khor Qatar",
+			"spans": [[18, 22]]
+		},
+		{
+			"raw": "Fereej Bin Omran/New Al Hitmi/Hamad Medical City Ad Dawhah Qatar",
+			"spans": [[44, 48]]
+		},
+		{
+			"raw": "Ra’s  al  Math‘alah",
+			"spans": [
+				[10, 14],
+				[15, 19]
+			]
+		},
+		{
+			"raw": "şunay‘āt abū zīzī",
+			"spans": [[1, 5]]
+		},
+		{
+			"raw": "Şunay‘āt Abū Zīzī",
+			"spans": [[1, 5]]
+		},
+		{
+			"raw": "Şunay‘āt  Abū  Zīzī",
+			"spans": [[1, 5]]
+		},
+		{
+			"raw": "ŞUNAY‘ĀT ABŪ ZĪZĪ",
+			"spans": [[1, 5]]
+		},
+		{
+			"raw": "142 Rue du Butor, 97440 Saint-André",
+			"spans": [
+				[18, 23],
+				[30, 34],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "563 Chemin des Limites, 97440 Saint-André",
+			"spans": [
+				[24, 29],
+				[36, 40],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "CENTRE D'IMAGERIE MEDICALE (LE TAMPON), 32 RUE SARDA GARRIGA, 97430 LE TAMPON",
+			"spans": [[62, 67]]
+		},
+		{
+			"raw": "Ecole primaire publique de l'Europe Jean Monnet, 1 bis rue des Saphirs, PLATEAU CAILLOUX, 97460 ST PAUL",
+			"spans": [
+				[90, 95],
+				[36, 40],
+				[99, 103]
+			]
+		},
+		{
+			"raw": "1 a Impasse des Sorbiers, 97480 Saint-Joseph",
+			"spans": [[26, 31]]
+		},
+		{
+			"raw": "UDM (ST DENIS)-AURAR, 26 RUE DE L'ABATTOIR, QUAI OUEST, 97400 ST DENIS",
+			"spans": [
+				[56, 61],
+				[44, 48]
+			]
+		},
+		{
+			"raw": "35 Chemin de la Mairie, 97435 Saint-Paul",
+			"spans": [
+				[10, 15],
+				[24, 29],
+				[36, 40]
+			]
+		},
+		{
+			"raw": "35 Chemin de la Mairie 97435 Saint-Paul",
+			"spans": [
+				[10, 15],
+				[23, 28],
+				[35, 39]
+			]
+		},
+		{
+			"raw": "32 b Rue des Poivriers, 97400 Saint-Denis",
+			"spans": [[24, 29]]
+		},
+		{
+			"raw": "48 Chemin Alfred Mazérieux, 97400 Saint-Denis",
+			"spans": [[28, 33]]
+		},
+		{
+			"raw": "4 Rue des Grenadines, 97437 Saint-Benoît",
+			"spans": [
+				[22, 27],
+				[34, 38]
+			]
+		},
+		{
+			"raw": "30 b Route de Domenjod (C.D. 45), 97400 Saint-Denis",
+			"spans": [[34, 39]]
+		},
+		{
+			"raw": "GRĂDINIȚA CU PROGRAM NORMAL ALMAȘU, Principală 251, 457010 ALMAŞU",
+			"spans": [
+				[52, 58],
+				[3, 7],
+				[28, 32],
+				[59, 63],
+				[47, 50]
+			]
+		},
+		{
+			"raw": "GRĂDINIȚA CU PROGRAM NORMAL ALMAȘU Principală 251 457010 ALMAŞU",
+			"spans": [
+				[50, 56],
+				[3, 7],
+				[28, 32],
+				[57, 61],
+				[46, 49]
+			]
+		},
+		{
+			"raw": "GRĂDINIȚA CU PROGRAM PRELUNGIT NR. 2 TULCEA, Mahmudiei 32A, 820057 TULCEA",
+			"spans": [
+				[60, 66],
+				[3, 7]
+			]
+		},
+		{
+			"raw": "GRĂDINIȚA CU PROGRAM PRELUNGIT NR. 2 TULCEA Mahmudiei 32A 820057 TULCEA",
+			"spans": [
+				[58, 64],
+				[3, 7]
+			]
+		},
+		{
+			"raw": "GRĂDINIȚA CU PROGRAM NORMAL NR.2 LAZURI, Principala 86, 417426 LAZURI",
+			"spans": [
+				[56, 62],
+				[3, 7]
+			]
+		},
+		{
+			"raw": "GRĂDINIȚA CU PROGRAM NORMAL NR. 1 RIPICENI, RIPICENI, 717325 RIPICENI",
+			"spans": [
+				[54, 60],
+				[3, 7]
+			]
+		},
+		{
+			"raw": "ȘCOALA GIMNAZIALĂ NR. 1, SAT GÂRCENI, PRINCIPALĂ 1, 737260 GÂRCENI",
+			"spans": [[52, 58]]
+		},
+		{
+			"raw": "GRĂDINIȚA CU PROGRAM NORMAL, SAT VITIOARA DE SUS, COMUNA PREDEAL-SĂRARI, PRINCIPALĂ 39, 107469 VITIOARA DE SUS",
+			"spans": [
+				[88, 94],
+				[3, 7],
+				[67, 71]
+			]
+		},
+		{
+			"raw": "GRĂDINIȚA CU PROGRAM NORMAL, SAT VITIOARA DE SUS, COMUNA PREDEAL-SĂRARI PRINCIPALĂ 39 107469 VITIOARA DE SUS",
+			"spans": [
+				[86, 92],
+				[3, 7],
+				[67, 71]
+			]
+		},
+		{
+			"raw": "ȘCOALA GIMNAZIALĂ FĂRĂGAU, PRINCIPALĂ 213, 547225 FĂRĂGĂU",
+			"spans": [
+				[43, 49],
+				[38, 41]
+			]
+		},
+		{
+			"raw": "ȘCOALA GIMNAZIALĂ FĂRĂGAU PRINCIPALĂ 213 547225 FĂRĂGĂU",
+			"spans": [
+				[41, 47],
+				[37, 40]
+			]
+		},
+		{
+			"raw": "ȘCOALA GIMNAZIALĂ \"ION GH. PLEȘA\" ALMĂJ, Principală 17, 207010 ALMĂJ",
+			"spans": [[56, 62]]
+		},
+		{
+			"raw": "Петаковачка 4, Гукош, Serbia",
+			"spans": []
+		},
+		{
+			"raw": "Славка Родића 13, 23312 Banatsko Veliko Selo",
+			"spans": [
+				[18, 23],
+				[40, 44]
+			]
+		},
+		{
+			"raw": "Славка Родића 13 23312 Banatsko Veliko Selo",
+			"spans": [
+				[17, 22],
+				[39, 43]
+			]
+		},
+		{
+			"raw": "Хајдук Рајка 142, Клокочевац, Serbia",
+			"spans": [[13, 16]]
+		},
+		{
+			"raw": "Хајдук Рајка 142 Клокочевац Serbia",
+			"spans": [[13, 16]]
+		},
+		{
+			"raw": "Руменачки пут 99a, МЗ Футог, 21000 Футог",
+			"spans": [[29, 34]]
+		},
+		{
+			"raw": "preduzece za proizvodnju promet i usluge vinarija aleksandrovic doo, vinca, vinarija aleksandrovic, 34310 vinca topola",
+			"spans": [[100, 105]]
+		},
+		{
+			"raw": "preduzece za proizvodnju promet i usluge vinarija aleksandrovic doo, vinca vinarija aleksandrovic 34310 vinca topola",
+			"spans": [[98, 103]]
+		},
+		{
+			"raw": "Ваљевски пут 141, Памбуковица",
+			"spans": [[13, 16]]
+		},
+		{
+			"raw": "PODOŽALJ, ПРИБОЈ",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Ваљевски пут 519, Бровић",
+			"spans": [[13, 16]]
+		},
+		{
+			"raw": "Омладинска 74, 21244 Шајкаш, Serbia",
+			"spans": [[15, 20]]
+		},
+		{
+			"raw": "улица 354-й Стрелковой Дивизии, 21",
+			"spans": [[6, 9]]
+		},
+		{
+			"raw": "Центральная улица, 77, Малая Кужба, Russia",
+			"spans": []
+		},
+		{
+			"raw": "Советская улица, 103, 385132, Russia",
+			"spans": [
+				[22, 28],
+				[17, 20]
+			]
+		},
+		{
+			"raw": "Трудовая улица, 93, Реж, 623750, Russia",
+			"spans": [[25, 31]]
+		},
+		{
+			"raw": "улица Буйнакского, 136, Хасавюрт",
+			"spans": [[19, 22]]
+		},
+		{
+			"raw": "Привокзальная улица, 172, Майкоп",
+			"spans": [[21, 24]]
+		},
+		{
+			"raw": "Индустриальная улица, 8, Ливны, 303851",
+			"spans": [[32, 38]]
+		},
+		{
+			"raw": "Индустриальная улица 8 Ливны 303851",
+			"spans": [[29, 35]]
+		},
+		{
+			"raw": "улица Калинина, 436, Ипатово",
+			"spans": [[16, 19]]
+		},
+		{
+			"raw": "Комсомольская улица, 4, Верхнеаршинский, 453526, Russia",
+			"spans": [[41, 47]]
+		},
+		{
+			"raw": "Комсомольская улица 4 Верхнеаршинский 453526 Russia",
+			"spans": [[38, 44]]
+		},
+		{
+			"raw": "улица Матросова, 45, Ростов-на-Дону, 344033",
+			"spans": [[37, 43]]
+		},
+		{
+			"raw": "TÓNGÀ, SOUTHERN, RWANDA",
+			"spans": []
+		},
+		{
+			"raw": "MUSAGARA, NGORORERO, WESTERN, RWANDA",
+			"spans": []
+		},
+		{
+			"raw": "2 KG 631 St, Kigali, Rwanda",
+			"spans": [[5, 8]]
+		},
+		{
+			"raw": "الخالدية, مكة المكرمة, مكة",
+			"spans": []
+		},
+		{
+			"raw": "Ash Sha‘bah Eastern Province Saudi Arabia",
+			"spans": []
+		},
+		{
+			"raw": "84329 P.O. Box, Riyadh 11671",
+			"spans": [
+				[0, 5],
+				[23, 28]
+			]
+		},
+		{
+			"raw": "84329 P.O. Box Riyadh 11671",
+			"spans": [
+				[0, 5],
+				[22, 27]
+			]
+		},
+		{
+			"raw": "رقم 64, Riyadh 12213",
+			"spans": [[15, 20]]
+		},
+		{
+			"raw": "رقم 64 Riyadh 12213",
+			"spans": [[14, 19]]
+		},
+		{
+			"raw": "Zawr  Lawdhān,  Eastern  Province",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "DARA'IYAH",
+			"spans": [
+				[0, 4],
+				[5, 9]
+			]
+		},
+		{
+			"raw": "Dschannat-ul-Baqi, Saudi-Arabien",
+			"spans": [[13, 17]]
+		},
+		{
+			"raw": "Tomb of Eve, Saudi Arabia",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Haddat ash Sham Makkah",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "Haddat ash Sham, Makkah",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "aenaangingi, malaita, solomon islands",
+			"spans": []
+		},
+		{
+			"raw": "waropara, malaita, solomon islands",
+			"spans": []
+		},
+		{
+			"raw": "na poli, solomon islands",
+			"spans": [[3, 7]]
+		},
+		{
+			"raw": "एंसे-ऑक्स-पिन्स",
+			"spans": []
+		},
+		{
+			"raw": "districtul pointe la rue, seychelles",
+			"spans": []
+		},
+		{
+			"raw": "MAYYAS, RED SEA, SUDAN",
+			"spans": []
+		},
+		{
+			"raw": "Jabal Marrah, Sudan",
+			"spans": []
+		},
+		{
+			"raw": "May‘at Qurdūd ash Shāyib Sudan",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "ed el marya, sudan",
+			"spans": [[0, 5]]
+		},
+		{
+			"raw": "ATUR, HABILA, SOUTH KORDUFAN, SUDAN",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Al  Masīrīyah,  West  Kordofan",
+			"spans": [[16, 20]]
+		},
+		{
+			"raw": "Hillat  Raboub,  Sharq  El  Nile",
+			"spans": [[28, 32]]
+		},
+		{
+			"raw": "Zira‘at  ad  Diwem",
+			"spans": [
+				[5, 11],
+				[0, 4]
+			]
+		},
+		{
+			"raw": "hillat raboub, sharq el nile",
+			"spans": [[24, 28]]
+		},
+		{
+			"raw": "Turo,  Wadi  Salih,  Central  Darfur,  Sudan",
+			"spans": [
+				[0, 4],
+				[7, 11]
+			]
+		},
+		{
+			"raw": "Al Qarrasa al Gharbiyya El Gutaina White Nile Sudan",
+			"spans": [[41, 45]]
+		},
+		{
+			"raw": "Turo, Wadi Salih, Central Darfur, Sudan",
+			"spans": [
+				[0, 4],
+				[6, 10]
+			]
+		},
+		{
+			"raw": "gad",
+			"spans": []
+		},
+		{
+			"raw": "HEADBRANDS AB, SKIFFERVÄGEN 25, SE-224 78 LUND",
+			"spans": [
+				[24, 30],
+				[35, 41],
+				[42, 46],
+				[35, 38]
+			]
+		},
+		{
+			"raw": "Seika  Lee  AB,  Wollmar  Yxkullsgatan  15D,  SE-118  50  Stockholm",
+			"spans": [
+				[49, 56],
+				[49, 52]
+			]
+		},
+		{
+			"raw": "Seika  Lee  AB  Wollmar  Yxkullsgatan  15D  SE-118  50  Stockholm",
+			"spans": [
+				[47, 54],
+				[47, 50]
+			]
+		},
+		{
+			"raw": "MUNKHOLMEN INVEST AB, MYNTVÄGEN 1, SE-193 40 SIGTUNA",
+			"spans": [
+				[38, 44],
+				[38, 41]
+			]
+		},
+		{
+			"raw": "MUNKHOLMEN INVEST AB MYNTVÄGEN 1 SE-193 40 SIGTUNA",
+			"spans": [
+				[36, 42],
+				[36, 39]
+			]
+		},
+		{
+			"raw": "Fjorton Tomt & Fastighet AB Fältmätargatan 22 SE-721 35 Västerås",
+			"spans": [
+				[49, 55],
+				[8, 12],
+				[58, 62],
+				[49, 52]
+			]
+		},
+		{
+			"raw": "Bokförlaget Opal Aktiebolag Tegelbergsvägen 31 SE-168 66 Bromma",
+			"spans": [
+				[40, 46],
+				[50, 56],
+				[0, 4],
+				[12, 16],
+				[50, 53]
+			]
+		},
+		{
+			"raw": "3North AB, Hallonvägen 24, SE-821 35 Bollnäs",
+			"spans": [
+				[19, 25],
+				[30, 36],
+				[30, 33]
+			]
+		},
+		{
+			"raw": "GULVI AB, BURGÅRDSGATAN 13, SE-412 52 GÖTEBORG",
+			"spans": [
+				[31, 37],
+				[10, 14],
+				[31, 34]
+			]
+		},
+		{
+			"raw": "Boet\nSweden",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "STATENS BEREDNING FOR MEDICINSK UTVARDERING Tyrgatan 7 SE-11486 Stockholm",
+			"spans": [[58, 63]]
+		},
+		{
+			"raw": "125 Hougang Ave 1 Singapore 530125",
+			"spans": [
+				[28, 34],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "Blk 196 Miltonia Close #16-183 Singapore 768284",
+			"spans": [
+				[0, 7],
+				[24, 30],
+				[41, 47],
+				[4, 7]
+			]
+		},
+		{
+			"raw": "21 Parry Terrace Singapore 547120",
+			"spans": [[27, 33]]
+		},
+		{
+			"raw": "Blk 1028 Upper Serangoon Rd #19-228 Singapore 534766",
+			"spans": [
+				[0, 8],
+				[29, 35],
+				[46, 52],
+				[4, 8]
+			]
+		},
+		{
+			"raw": "7 Stevens Close Singapore 257947",
+			"spans": [[26, 32]]
+		},
+		{
+			"raw": "48C Sea Ave S(424261)",
+			"spans": [[14, 20]]
+		},
+		{
+			"raw": "Blk 43 Lorong 24a Geylang #24-290 Singapore 398567",
+			"spans": [
+				[0, 6],
+				[27, 33],
+				[44, 50]
+			]
+		},
+		{
+			"raw": "872 Woodlands St 81 Singapore 730872",
+			"spans": [
+				[30, 36],
+				[14, 19],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "Blk 20 Countryside Pl #21-40 Singapore 789891",
+			"spans": [
+				[0, 6],
+				[39, 45]
+			]
+		},
+		{
+			"raw": "23 Shipyard Road Singapore 628129",
+			"spans": [
+				[27, 33],
+				[12, 16]
+			]
+		},
+		{
+			"raw": "Blk 146 Neil Rd #29-340 Singapore 088875",
+			"spans": [
+				[0, 7],
+				[17, 23],
+				[34, 40],
+				[8, 12],
+				[4, 7]
+			]
+		},
+		{
+			"raw": "Blk 348B Pasir Panjang Road #06-02 Singapore 118816",
+			"spans": [
+				[45, 51],
+				[23, 27]
+			]
+		},
+		{
+			"raw": "JULIA REEF, TRISTAN DA CUNHA",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "upper valley crater",
+			"spans": []
+		},
+		{
+			"raw": "Wig Hill",
+			"spans": [[4, 8]]
+		},
+		{
+			"raw": "HALF TREE HOLLOW",
+			"spans": [
+				[0, 4],
+				[5, 9]
+			]
+		},
+		{
+			"raw": "8213 Stranje pri Velikem Gabru, Stranje pri Velikem Gabru 9",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "8213 Stranje pri Velikem Gabru Stranje pri Velikem Gabru 9",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Zavrč 8, 2283 Zavrč",
+			"spans": [
+				[0, 4],
+				[9, 13],
+				[14, 18]
+			]
+		},
+		{
+			"raw": "Cerkljanska Dobrava 27, 4207 Cerkljanska Dobrava",
+			"spans": [[24, 28]]
+		},
+		{
+			"raw": "9241 Krapje, Krapje 41A",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "4273 Lipce, Lipce 7D",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Vodule 2A, 3222 Vodule",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "Tabor 24A, 5294 Tabor",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "Veliki Cerovec 16B, 8000 Veliki Cerovec",
+			"spans": [[20, 24]]
+		},
+		{
+			"raw": "Pivola 6B, 2000 Pivola",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "Stari trg ob Kolpi 30A, 8342 Stari trg ob Kolpi",
+			"spans": [[24, 28]]
+		},
+		{
+			"raw": "Stari trg ob Kolpi 30A 8342 Stari trg ob Kolpi",
+			"spans": [[23, 27]]
+		},
+		{
+			"raw": "Veľká Ida, 04455 Veľká Ida",
+			"spans": [[11, 16]]
+		},
+		{
+			"raw": "Drienovec 260/260, 04401 Drienovec",
+			"spans": [
+				[19, 24],
+				[10, 13],
+				[14, 17]
+			]
+		},
+		{
+			"raw": "Beniakovce, 04442 Beniakovce",
+			"spans": [[12, 17]]
+		},
+		{
+			"raw": "Beniakovce 04442 Beniakovce",
+			"spans": [[11, 16]]
+		},
+		{
+			"raw": "Chmeľovec 86/86, 08212 Chmeľovec",
+			"spans": [
+				[17, 22],
+				[0, 4],
+				[5, 9],
+				[23, 27],
+				[28, 32]
+			]
+		},
+		{
+			"raw": "Tušice, 07202 Tušice",
+			"spans": [[8, 13]]
+		},
+		{
+			"raw": "Prievozská 16690/4B, 82109",
+			"spans": [
+				[11, 16],
+				[21, 26]
+			]
+		},
+		{
+			"raw": "282/282 Hodejov, Hodejov, 98031",
+			"spans": [
+				[26, 31],
+				[0, 3],
+				[4, 7]
+			]
+		},
+		{
+			"raw": "Ďurkov 12/12, 04419 Ďurkov",
+			"spans": [[14, 19]]
+		},
+		{
+			"raw": "23/23 Koválov, Koválov, 90603",
+			"spans": [[24, 29]]
+		},
+		{
+			"raw": "Brestov 3/3, 08205 Brestov",
+			"spans": [[13, 18]]
+		},
+		{
+			"raw": "493/493 Podolie, Podolie, 91622",
+			"spans": [
+				[26, 31],
+				[0, 3],
+				[4, 7]
+			]
+		},
+		{
+			"raw": "দিওউরবেল ডিউরেবেল অঞ্চল",
+			"spans": []
+		},
+		{
+			"raw": "دومانیانو,  Borgo  Maggiore,  San  Marino",
+			"spans": []
+		},
+		{
+			"raw": "Via Salcette, 6, 47897 Fiorentino",
+			"spans": [[17, 22]]
+		},
+		{
+			"raw": "Via Foscolo di Tancredi, 11, 47896 Faetano, San Marino",
+			"spans": [[29, 34]]
+		},
+		{
+			"raw": "Scala Ignazio Belzoppi, 3, 47893 Borgo Maggiore",
+			"spans": [[27, 32]]
+		},
+		{
+			"raw": "Scala Ignazio Belzoppi 3 47893 Borgo Maggiore",
+			"spans": [[25, 30]]
+		},
+		{
+			"raw": "Via Foschino Calcigni, 3, 47892 Acquaviva, San Marino",
+			"spans": [[26, 31]]
+		},
+		{
+			"raw": "Via Foschino Calcigni 3 47892 Acquaviva San Marino",
+			"spans": [[24, 29]]
+		},
+		{
+			"raw": "Strada del Lavoro, 99, 47894 Chiesanuova",
+			"spans": [[23, 28]]
+		},
+		{
+			"raw": "Strada del Lavoro 99 47894 Chiesanuova",
+			"spans": [[21, 26]]
+		},
+		{
+			"raw": "Strada dei Lagacci, 12, 47899 Serravalle",
+			"spans": [[24, 29]]
+		},
+		{
+			"raw": "Strada dei Lagacci 12 47899 Serravalle",
+			"spans": [[22, 27]]
+		},
+		{
+			"raw": "93 Rue GD 13, Grand-Dakar, Senegal",
+			"spans": [[7, 12]]
+		},
+		{
+			"raw": "gondiaye, senegal",
+			"spans": []
+		},
+		{
+			"raw": "263 Rue BIS-73, Dakar",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "263 Rue BIS-73 Dakar",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "Illa  de  Gorèa",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "oceánske slapy, louga, senegal",
+			"spans": [[4, 8]]
+		},
+		{
+			"raw": "Grand Dakar Bope Dakar Senegal",
+			"spans": [[12, 16]]
+		},
+		{
+			"raw": "Fann-Résidence, Dakar, Senegal",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "hann yarah, dakar, senegal",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "gueule tapée-fass-colobane, dakar, sénégal",
+			"spans": [[13, 17]]
+		},
+		{
+			"raw": "Fann-Point E-Amitié Dakar Sénégal",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Diembéring, Dakar",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "INZOGA, TOGDHEER, SOMALILAND",
+			"spans": []
+		},
+		{
+			"raw": "Raas Kaaf Somalia",
+			"spans": [
+				[0, 4],
+				[5, 9]
+			]
+		},
+		{
+			"raw": "Adalle Marine Protected Area, Middle Shabele",
+			"spans": [[24, 28]]
+		},
+		{
+			"raw": "Uadi Modie",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Bannaanka  Kabo  Ole",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "Chamán",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "CHAMÁN",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "BANNAANKA KABO OLE",
+			"spans": [[10, 14]]
+		},
+		{
+			"raw": "chamán",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Bannaanka Kabo Ole",
+			"spans": [[10, 14]]
+		},
+		{
+			"raw": "bannaanka kabo ole",
+			"spans": [[10, 14]]
+		},
+		{
+			"raw": "Ճոհանեսպուրկ Suriname",
+			"spans": []
+		},
+		{
+			"raw": "PAPATAMKONDRE, ALBINA, MAROWIJNE, SURINAME",
+			"spans": []
+		},
+		{
+			"raw": "NIOE-KONARE",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "גואיאקיל São Tomé Sao Tome and Principe",
+			"spans": [[22, 26]]
+		},
+		{
+			"raw": "సావో తోమె",
+			"spans": []
+		},
+		{
+			"raw": "São Tomé og Príncipe",
+			"spans": [[9, 14]]
+		},
+		{
+			"raw": "Fundacao  Popular,  Sao  Tome  and  Principe",
+			"spans": [[25, 29]]
+		},
+		{
+			"raw": "BELEN GUIJAT, SANTA ANA, EL SALVADOR",
+			"spans": []
+		},
+		{
+			"raw": "yndia, san vicente",
+			"spans": []
+		},
+		{
+			"raw": "Isla  El  Icacal,  La  Union",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Senda El Pino 3, Santa Tecla",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "Calle del Pino 4, Ciudad Delgado",
+			"spans": [[10, 14]]
+		},
+		{
+			"raw": "El Jute, El Salvador",
+			"spans": [[3, 7]]
+		},
+		{
+			"raw": "5 Avenida Sur 13, Achuachapan",
+			"spans": [[10, 16]]
+		},
+		{
+			"raw": "3 Avenida Sur 1886, Achuachapan",
+			"spans": [
+				[10, 18],
+				[14, 18]
+			]
+		},
+		{
+			"raw": "1a Calle Oriente y 2a calle oriente, Ilobasco, cabañas",
+			"spans": [[47, 51]]
+		},
+		{
+			"raw": "9 Calle 719, Achuachapan",
+			"spans": [[8, 11]]
+		},
+		{
+			"raw": "KEBUN ANGGUR",
+			"spans": []
+		},
+		{
+			"raw": "Алмас Sint Maarten Sint Maarten",
+			"spans": [
+				[6, 10],
+				[19, 23]
+			]
+		},
+		{
+			"raw": "TILRAUN, SINT MAARTEN",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "Kesi Sint Maarten",
+			"spans": [
+				[0, 4],
+				[5, 9]
+			]
+		},
+		{
+			"raw": "Playa Maho",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "mullet bay, sint maarten",
+			"spans": [[12, 16]]
+		},
+		{
+			"raw": "MULLET BAY, SINT MAARTEN",
+			"spans": [[12, 16]]
+		},
+		{
+			"raw": "Mullet  Bay,  Sint  Maarten",
+			"spans": [[14, 18]]
+		},
+		{
+			"raw": "Mullet Bay Sint Maarten",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "Mullet Bay, Sint Maarten",
+			"spans": [[12, 16]]
+		},
+		{
+			"raw": "Shiselweni  Forest",
+			"spans": []
+		},
+		{
+			"raw": "bennets, ndzingeni, eswatini",
+			"spans": []
+		},
+		{
+			"raw": "Middleton  Cay,  Turks  and  Caicos  Islands",
+			"spans": []
+		},
+		{
+			"raw": "Middleton  Cay  Turks  and  Caicos  Islands",
+			"spans": []
+		},
+		{
+			"raw": "12, คลองตัน, กรุงเทพมหานคร 10110",
+			"spans": [[27, 32]]
+		},
+		{
+			"raw": "111 ถนนสุขุมวิท, คลองเตยเหนือ, กรุงเทพมหานคร 10110",
+			"spans": [
+				[45, 50],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "111 ถนนสุขุมวิท, คลองเตยเหนือ, กรุงเทพมหานคร10110",
+			"spans": [
+				[44, 49],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "494 Thanon Ratchadamri, ลุมพินี, กรุงเทพมหานคร 10330, Thailand",
+			"spans": [
+				[47, 52],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "728/2, สี่พระยา, 10500, Thailand",
+			"spans": [
+				[17, 22],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "1 Moo.7, Ban Sa Ha Khon, Chiang Mai 50130",
+			"spans": [
+				[13, 18],
+				[36, 41],
+				[19, 23]
+			]
+		},
+		{
+			"raw": "Laem Samrong",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "212 ถนนประชาสุข, รัชดาภิเษก, กรุงเทพมหานคร 10400",
+			"spans": [
+				[43, 48],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "212 ถนนประชาสุข รัชดาภิเษก กรุงเทพมหานคร 10400",
+			"spans": [
+				[41, 46],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "358, ตำบลบ้านเป้า, จังหวัดลำปาง 52100, Thailand",
+			"spans": [
+				[32, 37],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "358 ตำบลบ้านเป้า จังหวัดลำปาง 52100 Thailand",
+			"spans": [
+				[30, 35],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "58/1 ถนนตลิ่งชัน-สุพรรณ(ทางหลวงสายบางบัวทอง-สุพรรณบุรี), Sam Mueang, Phra Nakhon Si Ayutthaya 13230",
+			"spans": [
+				[94, 99],
+				[69, 73]
+			]
+		},
+		{
+			"raw": "Ozero Kakyr-Kul’, Gorno-Badakhshan",
+			"spans": []
+		},
+		{
+			"raw": "LYUCH’-OB",
+			"spans": []
+		},
+		{
+			"raw": "buloq, asht",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "Akhteraki Bolo, Khovaling, Tajikistan",
+			"spans": [[10, 14]]
+		},
+		{
+			"raw": "кучаи Орджиникидзе 6, 735730 Бустон, Tajikistan",
+			"spans": [[22, 28]]
+		},
+		{
+			"raw": "GORA TAKHTAKUVI",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Somoni 1, 735790 Shaydon",
+			"spans": [[10, 16]]
+		},
+		{
+			"raw": "CHEKICHLER, BALKAN, TURKMENISTAN",
+			"spans": []
+		},
+		{
+			"raw": "zergumen, turkmenistan",
+			"spans": []
+		},
+		{
+			"raw": "3, квартал 15, 745030",
+			"spans": [[15, 21]]
+		},
+		{
+			"raw": "మ్యారి Mary Turkmenistan",
+			"spans": [[7, 11]]
+		},
+		{
+			"raw": "58, Galkynyş (1995) köçesi, Ashgabat",
+			"spans": [[14, 18]]
+		},
+		{
+			"raw": "Prawda, Ahal welaýaty",
+			"spans": [
+				[8, 12],
+				[13, 17]
+			]
+		},
+		{
+			"raw": "ул. Магтымгулы Пырагы, 746100 г.Туркменабат, Turkmenistan",
+			"spans": [[23, 29]]
+		},
+		{
+			"raw": "ул. Магтымгулы Пырагы 746100 г.Туркменабат Turkmenistan",
+			"spans": [[22, 28]]
+		},
+		{
+			"raw": "Sünçe,  Ahal  welaýaty,  Türkmenistan",
+			"spans": [
+				[8, 12],
+				[14, 18]
+			]
+		},
+		{
+			"raw": "Sünçe, Ahal welaýaty, Türkmenistan",
+			"spans": [
+				[7, 11],
+				[12, 16]
+			]
+		},
+		{
+			"raw": "Gory Aktau, Lebap",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Gory  Aktau,  Lebap",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "مەدینە, Tunis, Tunisia",
+			"spans": []
+		},
+		{
+			"raw": "La Malga, Tunis",
+			"spans": []
+		},
+		{
+			"raw": "André  Téchiné,  Matmata,  Gabès,  Tunisie",
+			"spans": [
+				[0, 4],
+				[9, 13]
+			]
+		},
+		{
+			"raw": "Sidi Bin Nur Moknine Tunisia",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "5 impasse 1 RUe ahmed ouertani Menzah 9, 1013 tunis, Tunisia",
+			"spans": [[41, 45]]
+		},
+		{
+			"raw": "1 Rue Avicenne, 8170 بوسالم",
+			"spans": [[16, 20]]
+		},
+		{
+			"raw": "1 Rue Avicenne 8170 بوسالم",
+			"spans": [[15, 19]]
+		},
+		{
+			"raw": "Sidi Ali ech Chebab\nTunisia",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "bechri, souk el ahad, tunisia",
+			"spans": [
+				[8, 12],
+				[16, 20]
+			]
+		},
+		{
+			"raw": "presqu’île de monastir, monastir governorate",
+			"spans": [[8, 13]]
+		},
+		{
+			"raw": "presqu’île de monastir monastir governorate",
+			"spans": [[8, 13]]
+		},
+		{
+			"raw": "Rass  Yonga",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "ervilha, tongatapu",
+			"spans": []
+		},
+		{
+			"raw": "Sumner Shoal, Tongatapu",
+			"spans": []
+		},
+		{
+			"raw": "kapa island",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Kapa  Island",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Kapa Island",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "KAPA ISLAND",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Dikenalan  Tepesi,  Mersin",
+			"spans": []
+		},
+		{
+			"raw": "Dikenalan  Tepesi  Mersin",
+			"spans": []
+		},
+		{
+			"raw": "132 Elm Street, Antalya, Turkey",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "pont du détroit des Dardanelles, Turquie",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "962 Market Street, Ankara, Turkey",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "962 Market Street Ankara Turkey",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "657 Elm Street, Ankara, Turkey",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "LOJISTIK DERNEGI FERHATPASA MAH USKUDAR CAD 34672 ISTANBUL",
+			"spans": [[44, 49]]
+		},
+		{
+			"raw": "569 Hill Road, Ankara, Turkey",
+			"spans": [
+				[4, 8],
+				[9, 13],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "Dereşikefta Tepesi\nMardin",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "15 Hill Road, Izmir, Turkey",
+			"spans": [
+				[3, 7],
+				[8, 12]
+			]
+		},
+		{
+			"raw": "385 Maple Drive, Antalya, Turkey",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "1 BATES TRACE BACK ST, UGUSTINE, Trinidad & Tobago",
+			"spans": [[14, 18]]
+		},
+		{
+			"raw": "190 ANTHONY CHARLES CRESCENT, BON ACCORD",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "San Fernando Siparia Erin Road, SAN FERNANDO",
+			"spans": [
+				[21, 25],
+				[26, 30]
+			]
+		},
+		{
+			"raw": "51 A WATTLY CIRCLE, RIMA",
+			"spans": [[20, 24]]
+		},
+		{
+			"raw": "812 POINT D'OR VILLAGE, LA BREA",
+			"spans": [
+				[27, 31],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "123 BRASSO CAPARO RD, BRASSO TABAQUITE, Trinidad & Tobago",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "27 HARBHAJAN HILL, PENAL",
+			"spans": [[13, 17]]
+		},
+		{
+			"raw": "27 HARBHAJAN HILL PENAL",
+			"spans": [[13, 17]]
+		},
+		{
+			"raw": "5 TEAK DR, PENAL",
+			"spans": [[2, 6]]
+		},
+		{
+			"raw": "5 TEAK DR PENAL",
+			"spans": [[2, 6]]
+		},
+		{
+			"raw": "128 MILFORD COURT, BON ACCORD",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "28 NEW HAVEN AVE, OUTH MARABELLA",
+			"spans": [[18, 22]]
+		},
+		{
+			"raw": "Nalucamp",
+			"spans": []
+		},
+		{
+			"raw": "DA'AN, HUALIEN",
+			"spans": []
+		},
+		{
+			"raw": "Tayipeyi,  Taipei  City",
+			"spans": [[19, 23]]
+		},
+		{
+			"raw": "Xie Jiao, Fujian",
+			"spans": [[4, 8]]
+		},
+		{
+			"raw": "Xie Jiao Fujian",
+			"spans": [[4, 8]]
+		},
+		{
+			"raw": "Xian Jiao",
+			"spans": [
+				[0, 4],
+				[5, 9]
+			]
+		},
+		{
+			"raw": "BAIFU, THE CITY OF AZALEAS, 台北市, TAIWAN",
+			"spans": [[11, 15]]
+		},
+		{
+			"raw": "Palacio presidencial de Taipéi, Taiwán",
+			"spans": [
+				[24, 28],
+				[32, 36]
+			]
+		},
+		{
+			"raw": "Kaohsiung, Kaohsiung City, Taiwan",
+			"spans": [[21, 25]]
+		},
+		{
+			"raw": "Hu-tzu-liao, Tainan City, Taiwan",
+			"spans": [
+				[7, 11],
+				[20, 24]
+			]
+		},
+		{
+			"raw": "TAOYUAN, TAIPEI, TAIPEI CITY, TAIWAN",
+			"spans": [[24, 28]]
+		},
+		{
+			"raw": "Xing'an Village Taipei Taipei City",
+			"spans": [
+				[0, 4],
+				[30, 34]
+			]
+		},
+		{
+			"raw": "Dutumi Kibaha",
+			"spans": []
+		},
+		{
+			"raw": "Basodesh Manyara Tanzania",
+			"spans": []
+		},
+		{
+			"raw": "543 life, Belgium",
+			"spans": [
+				[4, 8],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "LAKE KANVI",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Lago Niassa",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "5678 Tanzam Road, Mbeya",
+			"spans": [
+				[0, 4],
+				[12, 16]
+			]
+		},
+		{
+			"raw": "350 Maendeleo, Mbeya",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "3456 Uyole, Mbeya",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "202 inyala, Mbeya District Council, Mbeya, Tanzania",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "6350 inyala, Mbeya",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Monte Meru, Tanzânia",
+			"spans": [
+				[6, 10],
+				[12, 16]
+			]
+		},
+		{
+			"raw": "Monte Meru, Tanzania",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "вулиця Володимира Великого, 29 корпус 3",
+			"spans": []
+		},
+		{
+			"raw": "вулиця Бобринецький Шлях, Кропивницький, 25006",
+			"spans": [[41, 46]]
+		},
+		{
+			"raw": "mys aiia",
+			"spans": [[4, 8]]
+		},
+		{
+			"raw": "21, Красний Лиман, 84404, Ukraine",
+			"spans": [[19, 24]]
+		},
+		{
+			"raw": "Мукачівська вулиця, 277, Великі Лучки, 89625",
+			"spans": [
+				[39, 44],
+				[20, 23]
+			]
+		},
+		{
+			"raw": "INTERNEWS UKRAINE RYZKA STREET 15 Kyiv 04112",
+			"spans": [
+				[39, 44],
+				[34, 38]
+			]
+		},
+		{
+			"raw": "Pinchuki, Vasylkivskyi, Kyiv",
+			"spans": [[24, 28]]
+		},
+		{
+			"raw": "zhelzeny port, kherson oblast",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "G.E. PUKHOV INSTITUTE FOR MODELINGIN ENERGY ENGINEERING OF THE NATIONAL ACADEMY OF SCIENCES OF UKRAINE, GENERAL NAUMOV, 15, KYIV, 03164",
+			"spans": [
+				[130, 135],
+				[124, 128]
+			]
+		},
+		{
+			"raw": "G.E. PUKHOV INSTITUTE FOR MODELINGIN ENERGY ENGINEERING OF THE NATIONAL ACADEMY OF SCIENCES OF UKRAINE GENERAL NAUMOV 15 KYIV 03164",
+			"spans": [
+				[126, 131],
+				[121, 125]
+			]
+		},
+		{
+			"raw": "Академічна вулиця, 28, Обухів, 08703",
+			"spans": [[31, 36]]
+		},
+		{
+			"raw": "Шкільна вулиця, 20, Язавні, 44114",
+			"spans": [[28, 33]]
+		},
+		{
+			"raw": "كامپالا,  ؤغاندا",
+			"spans": []
+		},
+		{
+			"raw": "bukusu, eastern region",
+			"spans": []
+		},
+		{
+			"raw": "Pulo  Sumba,  Bugiri",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "RWENZORI BOTTLING COMPANY LIMITED, 508 MUKONO GOMA, MUKONO",
+			"spans": [
+				[46, 50],
+				[35, 38]
+			]
+		},
+		{
+			"raw": "Rwenzori Bottling Company Limited\n508 Mukono Goma\nMukono",
+			"spans": [
+				[45, 49],
+				[34, 37]
+			]
+		},
+		{
+			"raw": "Rwenzori  Bottling  Company  Limited,  508  Mukono  Goma,  Mukono",
+			"spans": [
+				[52, 56],
+				[39, 42]
+			]
+		},
+		{
+			"raw": "Bank  of  Uganda,  45  Kampala  Road,  Kampala",
+			"spans": [
+				[0, 4],
+				[32, 36]
+			]
+		},
+		{
+			"raw": "bank of uganda, 45 kampala road, kampala",
+			"spans": [
+				[0, 4],
+				[27, 31]
+			]
+		},
+		{
+			"raw": "BANK OF UGANDA, 45 KAMPALA ROAD, KAMPALA",
+			"spans": [
+				[0, 4],
+				[27, 31]
+			]
+		},
+		{
+			"raw": "Rwenzori Bottling Company Limited 508 Mukono Goma Mukono",
+			"spans": [
+				[45, 49],
+				[34, 37]
+			]
+		},
+		{
+			"raw": "Bank of Uganda 45 Kampala Road Kampala",
+			"spans": [
+				[0, 4],
+				[26, 30]
+			]
+		},
+		{
+			"raw": "Rwenzori Bottling Company Limited, 508 Mukono Goma, Mukono",
+			"spans": [
+				[46, 50],
+				[35, 38]
+			]
+		},
+		{
+			"raw": "Awash Reef W-Limit Kingman Reef",
+			"spans": [
+				[6, 10],
+				[27, 31]
+			]
+		},
+		{
+			"raw": "Quail  Island,  Palmyra  Atoll",
+			"spans": []
+		},
+		{
+			"raw": "PALMYRA-ATOL",
+			"spans": [[8, 12]]
+		},
+		{
+			"raw": "palmyra-atol",
+			"spans": [[8, 12]]
+		},
+		{
+			"raw": "Otok Wake",
+			"spans": [
+				[0, 4],
+				[5, 9]
+			]
+		},
+		{
+			"raw": "OTOK WAKE",
+			"spans": [
+				[0, 4],
+				[5, 9]
+			]
+		},
+		{
+			"raw": "Palmyra-Atol",
+			"spans": [[8, 12]]
+		},
+		{
+			"raw": "Otok  Wake",
+			"spans": [
+				[0, 4],
+				[6, 10]
+			]
+		},
+		{
+			"raw": "otok wake",
+			"spans": [
+				[0, 4],
+				[5, 9]
+			]
+		},
+		{
+			"raw": "Toler Gap Kentucky",
+			"spans": []
+		},
+		{
+			"raw": "ROBINSON CEMETERY, SUNFLOWER SCHOOL ROAD, CLARKSDALE, MS 38614",
+			"spans": [
+				[54, 62],
+				[57, 62],
+				[36, 40]
+			]
+		},
+		{
+			"raw": "Mount Vernon, GA 30445, United States",
+			"spans": [
+				[14, 22],
+				[17, 22]
+			]
+		},
+		{
+			"raw": "11556 RD 12-K OTTAWA OH 45875",
+			"spans": [
+				[21, 29],
+				[0, 5],
+				[6, 11],
+				[24, 29]
+			]
+		},
+		{
+			"raw": "11556 RD 12-K OTTAWA OH45875",
+			"spans": [
+				[21, 28],
+				[0, 5],
+				[6, 11]
+			]
+		},
+		{
+			"raw": "11556 RD 12-K OTTAWA Ohio 45875",
+			"spans": [
+				[0, 5],
+				[6, 11],
+				[26, 31],
+				[21, 25]
+			]
+		},
+		{
+			"raw": "Osborn Middle School, 1986 Hoot Owl Junction, Nichols, IA 52766",
+			"spans": [
+				[55, 63],
+				[58, 63],
+				[22, 26],
+				[27, 31]
+			]
+		},
+		{
+			"raw": "1764 EAST HONEYCOMB DRIVE, SAINT GEORGE, UT 84790, Viet Nam",
+			"spans": [
+				[41, 49],
+				[44, 49],
+				[0, 4],
+				[5, 9],
+				[51, 55]
+			]
+		},
+		{
+			"raw": "1764 EAST HONEYCOMB DRIVE SAINT GEORGE UT 84790 Viet Nam",
+			"spans": [
+				[39, 47],
+				[42, 47],
+				[0, 4],
+				[5, 9],
+				[48, 52]
+			]
+		},
+		{
+			"raw": "Hoxie Cemetery State Highway 23 Hoxie KS 67740",
+			"spans": [
+				[38, 46],
+				[41, 46]
+			]
+		},
+		{
+			"raw": "JADE H PLATANIA, Law Office Of Jade H. Platania 187 E. Market Street, Rhinebeck, NY 12572",
+			"spans": [
+				[81, 89],
+				[84, 89],
+				[0, 4],
+				[31, 35],
+				[48, 51]
+			]
+		},
+		{
+			"raw": "Pacific Industries, 1134 Southeast 33rd Street, Topeka, KS 66605, USA",
+			"spans": [
+				[56, 64],
+				[59, 64],
+				[20, 24]
+			]
+		},
+		{
+			"raw": "HILDEBRANDO VERGARA 18, 31100 VERGARA TREINTA Y TRES",
+			"spans": [
+				[24, 29],
+				[48, 52]
+			]
+		},
+		{
+			"raw": "CARLOS REYLES 2, 15000 SAN JOSE DE CARRASCO CANELONES",
+			"spans": [
+				[17, 22],
+				[27, 31]
+			]
+		},
+		{
+			"raw": "CARLOS REYLES 2 15000 SAN JOSE DE CARRASCO CANELONES",
+			"spans": [
+				[16, 21],
+				[26, 30]
+			]
+		},
+		{
+			"raw": "JUAN ANTONIO LAVALLEJA 2, 96500 ALEJANDRO GALLINAL FLORIDA",
+			"spans": [
+				[26, 31],
+				[0, 4]
+			]
+		},
+		{
+			"raw": "14 DE ABRIL 17, 85000 TRINIDAD FLORES",
+			"spans": [[16, 21]]
+		},
+		{
+			"raw": "ALBA ROBALLO 192, 15800 EL PINAR CANELONES",
+			"spans": [
+				[18, 23],
+				[0, 4],
+				[13, 16]
+			]
+		},
+		{
+			"raw": "CALLE 215 1, 30000 MINAS LAVALLEJA",
+			"spans": [
+				[13, 18],
+				[6, 9]
+			]
+		},
+		{
+			"raw": "CALLE 5 1, 20300 GERONA MALDONADO",
+			"spans": [[11, 16]]
+		},
+		{
+			"raw": "DOCTOR ANDRES DELFINO 573, 30100 SOLIS DE MATAOJO LAVALLEJA",
+			"spans": [
+				[27, 32],
+				[22, 25]
+			]
+		},
+		{
+			"raw": "JOSE ENRIQUE RODO 878, 94100 SARANDI GRANDE FLORIDA",
+			"spans": [
+				[23, 28],
+				[0, 4],
+				[13, 17],
+				[18, 21]
+			]
+		},
+		{
+			"raw": "VICENTE PONCE DE LEON 2170, 91500 SAUCE CANELONES",
+			"spans": [
+				[28, 33],
+				[17, 21],
+				[22, 26]
+			]
+		},
+		{
+			"raw": "VICENTE PONCE DE LEON 2170 91500 SAUCE CANELONES",
+			"spans": [
+				[27, 32],
+				[17, 21],
+				[22, 26]
+			]
+		},
+		{
+			"raw": "boymahalla, andijon, uzbekistan",
+			"spans": []
+		},
+		{
+			"raw": "LLAMAYU PHAXSI",
+			"spans": []
+		},
+		{
+			"raw": "Turon ko'chasi 100, 200100 Buxoro",
+			"spans": [
+				[20, 26],
+				[15, 18]
+			]
+		},
+		{
+			"raw": "Baxitli ko'shesi 19, 230300 Qanliko'l",
+			"spans": [[21, 27]]
+		},
+		{
+			"raw": "Gora  Beshtepa,  Navoiy  Region",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Aydar Lake, Uzbekistan",
+			"spans": [[6, 10]]
+		},
+		{
+			"raw": "Kasaba ko'chasi 144, Feruza 1 daxasi",
+			"spans": [[16, 19]]
+		},
+		{
+			"raw": "Beşkent,  Kaşkaderya,  Özbekistan",
+			"spans": [[3, 7]]
+		},
+		{
+			"raw": "Sharaf Rashidov ko’chasi 10, 112000 Янгиюль",
+			"spans": [[29, 35]]
+		},
+		{
+			"raw": "Sharaf Rashidov ko’chasi 10 112000 Янгиюль",
+			"spans": [[28, 34]]
+		},
+		{
+			"raw": "Bibi-Chanum-Moschee",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Toshkent yo'li ko'chasi 90, Nurafshon",
+			"spans": [[12, 17]]
+		},
+		{
+			"raw": "Ватикан, Vatican, Vatican",
+			"spans": []
+		},
+		{
+			"raw": "Ama Ukwu Vatikan Vatican Vatican",
+			"spans": [[4, 8]]
+		},
+		{
+			"raw": "ретрит, сент-винсент и гренадины",
+			"spans": []
+		},
+		{
+			"raw": "Saint-George",
+			"spans": []
+		},
+		{
+			"raw": "Paroĥo Sankta Georgo, Saint Vincent and the Grenadines",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Calle 162 8, San Diego",
+			"spans": [[6, 9]]
+		},
+		{
+			"raw": "라 빅토리아",
+			"spans": []
+		},
+		{
+			"raw": "Kapoktræ-slægten, Guárico\nVenezuela",
+			"spans": [
+				[12, 16],
+				[21, 25]
+			]
+		},
+		{
+			"raw": "Mountain of the Mist",
+			"spans": [[16, 20]]
+		},
+		{
+			"raw": "CUSI, PAEZ, ZULIA",
+			"spans": [
+				[0, 4],
+				[6, 10]
+			]
+		},
+		{
+			"raw": "Ciénaga El Vizcaíno",
+			"spans": [[3, 7]]
+		},
+		{
+			"raw": "O Pino, Zulia",
+			"spans": [[2, 6]]
+		},
+		{
+			"raw": "Zona Industrial Número Dos, Zulia",
+			"spans": [
+				[0, 4],
+				[18, 22]
+			]
+		},
+		{
+			"raw": "ESTEROS DE LAGUNA LARGA, GUÁRICO",
+			"spans": [[28, 32]]
+		},
+		{
+			"raw": "Cerro Miranda\nLara",
+			"spans": [[14, 18]]
+		},
+		{
+			"raw": "zona industrial de los ruices",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "batalla del alto de los godos",
+			"spans": [[12, 16]]
+		},
+		{
+			"raw": "BLACK ROCK GHUT",
+			"spans": [
+				[6, 10],
+				[11, 15]
+			]
+		},
+		{
+			"raw": "Neekash  Investments  Limited,  80  Main  Street,  Tortola",
+			"spans": [[36, 40]]
+		},
+		{
+			"raw": "Neekash Investments Limited 80 Main Street Tortola",
+			"spans": [[31, 35]]
+		},
+		{
+			"raw": "NEEKASH INVESTMENTS LIMITED, 80 MAIN STREET, TORTOLA",
+			"spans": [[32, 36]]
+		},
+		{
+			"raw": "neekash investments limited, 80 main street, tortola",
+			"spans": [[32, 36]]
+		},
+		{
+			"raw": "Neekash Investments Limited, 80 Main Street, Tortola",
+			"spans": [[32, 36]]
+		},
+		{
+			"raw": "firdaus",
+			"spans": []
+		},
+		{
+			"raw": "FORTSBERG, SAINT JOHN ISLAND",
+			"spans": [[17, 21]]
+		},
+		{
+			"raw": "24 Slob A-B Estate La Reine, Kingshill",
+			"spans": [[3, 7]]
+		},
+		{
+			"raw": "24 Slob A-B Estate La Reine Kingshill",
+			"spans": [[3, 7]]
+		},
+		{
+			"raw": "CINNAMON BAY CAMPGROUND BEACH, SAINT JOHN ISLAND",
+			"spans": [[37, 41]]
+		},
+		{
+			"raw": "CINNAMON BAY CAMPGROUND BEACH SAINT JOHN ISLAND",
+			"spans": [[36, 40]]
+		},
+		{
+			"raw": "Durloe  Channel,  Saint  John  Island",
+			"spans": [[25, 29]]
+		},
+		{
+			"raw": "Flamingo Rock Saint Thomas Island",
+			"spans": [[9, 13]]
+		},
+		{
+			"raw": "kıskançlık, saint croix",
+			"spans": [[2, 6]]
+		},
+		{
+			"raw": "Kıskançlık, Saint Croix",
+			"spans": [[2, 6]]
+		},
+		{
+			"raw": "Kıskançlık",
+			"spans": [[2, 6]]
+		},
+		{
+			"raw": "Kıskançlık,  Saint  Croix",
+			"spans": [[2, 6]]
+		},
+		{
+			"raw": "515 Đường Phan Văn Trị",
+			"spans": [
+				[10, 14],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "99 Nguyễn Thị Thập, Quận 7, Phường Tân Phú, Thành phố Hồ Chí Minh",
+			"spans": [
+				[47, 52],
+				[3, 7],
+				[61, 65]
+			]
+		},
+		{
+			"raw": "99 Nguyễn Thị Thập Quận 7 Phường Tân Phú Thành phố Hồ Chí Minh",
+			"spans": [
+				[44, 49],
+				[3, 7],
+				[58, 62]
+			]
+		},
+		{
+			"raw": "234 Đường Phạm Văn Đồng, Cổ Nhuế, Hà Nội",
+			"spans": [
+				[7, 12],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "234 Đường Phạm Văn Đồng Cổ Nhuế Hà Nội",
+			"spans": [
+				[7, 12],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "208 Đường Thiên Nga 3, Đông Anh, Hà Nội, Vietnam",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "49 Nguyễn Phúc Chu",
+			"spans": [[3, 7]]
+		},
+		{
+			"raw": "37 Ngõ Đền, Phường Châu Khê, Bắc Ninh",
+			"spans": [
+				[16, 21],
+				[33, 37]
+			]
+		},
+		{
+			"raw": "237 Đường 1/4",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "114 Phố Hào Nam, Đống Đa",
+			"spans": [[0, 3]]
+		},
+		{
+			"raw": "15 Ngõ 78 Đường Giải Phóng, Vietnam",
+			"spans": [[13, 18]]
+		},
+		{
+			"raw": "67 Đường số 19, Phường An Lạc, Thành phố Hồ Chí Minh",
+			"spans": [
+				[20, 25],
+				[34, 39],
+				[48, 52]
+			]
+		},
+		{
+			"raw": "ಸನ್ಮಾ ಪ್ರಾಂತ್ಯ Vanuatu",
+			"spans": []
+		},
+		{
+			"raw": "Baie  Ver",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Waïnisa Malampa",
+			"spans": [[3, 7]]
+		},
+		{
+			"raw": "Baie Belmoul",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Piwo",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "piwo",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "PIWO",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "MONT MATATAO, WALLIS AND FUTUNA",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "vaitufu source",
+			"spans": []
+		},
+		{
+			"raw": "48 Chemin Madi Hamissi, 97600 Mamoudzou",
+			"spans": [
+				[24, 29],
+				[10, 14]
+			]
+		},
+		{
+			"raw": "112 Rue Mawana, 97600 Koungou",
+			"spans": [
+				[16, 21],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "112 Rue Mawana 97600 Koungou",
+			"spans": [
+				[15, 20],
+				[0, 3]
+			]
+		},
+		{
+			"raw": "3 Rue Combo HOUMADI, 97600 Mamoudzou",
+			"spans": [[21, 26]]
+		},
+		{
+			"raw": "3 Rue Masterehi, 97650 Bandraboua",
+			"spans": [[17, 22]]
+		},
+		{
+			"raw": "8 Rue Bandra Mouzoungou, 97625 Kani-Kéli",
+			"spans": [
+				[25, 30],
+				[31, 35]
+			]
+		},
+		{
+			"raw": "14 RUE Mahabani, 97660 Dembeni",
+			"spans": [[17, 22]]
+		},
+		{
+			"raw": "14 RUE Mahabani 97660 Dembeni",
+			"spans": [[16, 21]]
+		},
+		{
+			"raw": "4 Rue Masterehi, 97650 Bandraboua",
+			"spans": [[17, 22]]
+		},
+		{
+			"raw": "34 Rue Chef Bé, 97670 Ouangani",
+			"spans": [
+				[16, 21],
+				[7, 11]
+			]
+		},
+		{
+			"raw": "6 Rue Pasky Daka, 97600 Mamoudzou",
+			"spans": [
+				[18, 23],
+				[12, 16]
+			]
+		},
+		{
+			"raw": "1 Impasse Nahouda, 97650 Bandraboua",
+			"spans": [[19, 24]]
+		},
+		{
+			"raw": "TWEEKOPPIES, EASTERN CAPE",
+			"spans": [[21, 25]]
+		},
+		{
+			"raw": "Klein  Vaalhoek,  Western  Cape",
+			"spans": [[27, 31]]
+		},
+		{
+			"raw": "Klein  Vaalhoek  Western  Cape",
+			"spans": [[26, 30]]
+		},
+		{
+			"raw": "Hobb's Hope, Joe Morolong, Northern Cape, South Africa",
+			"spans": [
+				[0, 4],
+				[7, 11],
+				[36, 40]
+			]
+		},
+		{
+			"raw": "TRANSALLOYS PTY LTD, OLD PRETORIA ROAD CLEVER, Emalahleni, 1035",
+			"spans": [
+				[34, 38],
+				[59, 63]
+			]
+		},
+		{
+			"raw": "TRANSALLOYS PTY LTD OLD PRETORIA ROAD CLEVER Emalahleni 1035",
+			"spans": [
+				[33, 37],
+				[56, 60]
+			]
+		},
+		{
+			"raw": "Капске  Місто,  Western  Cape",
+			"spans": [[25, 29]]
+		},
+		{
+			"raw": "Tankwa Karoo National Park South Africa",
+			"spans": [[22, 26]]
+		},
+		{
+			"raw": "BULLDOG REEF, WESTERN CAPE",
+			"spans": [
+				[8, 12],
+				[22, 26]
+			]
+		},
+		{
+			"raw": "Blue Lagoon\nSouth Africa",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "joni, gauteng",
+			"spans": [[0, 4]]
+		},
+		{
+			"raw": "Amandelhoogte Eastern Cape",
+			"spans": [[22, 26]]
+		},
+		{
+			"raw": "NGONI NATIVE RESERVE NUMBER II, ZAMBIA",
+			"spans": []
+		},
+		{
+			"raw": "SIAMASUSU, SINAZONGWE, SOUTHERN, ZAMBIA",
+			"spans": []
+		},
+		{
+			"raw": "THE SURGICAL SOCIETY OF ZAMBIA, NATIONALIST ROAD RIDGEWAY UNIVERSITY TEACHING HOSPITAL DEPARTMENT OF SURGERY, 10101 Lusaka",
+			"spans": [
+				[110, 115],
+				[44, 48]
+			]
+		},
+		{
+			"raw": "Aeroporto Internacional Kenneth Kaunda, Zâmbia",
+			"spans": [[42, 46]]
+		},
+		{
+			"raw": "THE SURGICAL SOCIETY OF ZAMBIA, NATIONALIST ROAD RIDGEWAY UNIVERSITY TEACHING HOSPITAL DEPARTMENT OF SURGERY, 10101 LUSAKA",
+			"spans": [
+				[110, 115],
+				[44, 48]
+			]
+		},
+		{
+			"raw": "the surgical society of zambia, nationalist road ridgeway university teaching hospital department of surgery, 10101 lusaka",
+			"spans": [
+				[110, 115],
+				[44, 48]
+			]
+		},
+		{
+			"raw": "THE  SURGICAL  SOCIETY  OF  ZAMBIA,  NATIONALIST  ROAD  RIDGEWAY  UNIVERSITY  TEACHING  HOSPITAL  DEPARTMENT  OF  SURGERY,  10101  Lusaka",
+			"spans": [
+				[124, 129],
+				[50, 54]
+			]
+		},
+		{
+			"raw": "THE SURGICAL SOCIETY OF ZAMBIA NATIONALIST ROAD RIDGEWAY UNIVERSITY TEACHING HOSPITAL DEPARTMENT OF SURGERY 10101 Lusaka",
+			"spans": [
+				[108, 113],
+				[43, 47]
+			]
+		},
+		{
+			"raw": "510020 Umodzi Highway, Chipata, Zambia",
+			"spans": [[0, 6]]
+		},
+		{
+			"raw": "MASHONALAND OCCIDENTAL",
+			"spans": []
+		},
+		{
+			"raw": "luveve, bulawayo, zimbabwe",
+			"spans": []
+		},
+		{
+			"raw": "Chirinda  Forest  Land",
+			"spans": [[18, 22]]
+		},
+		{
+			"raw": "Zimuto  Communal  Land",
+			"spans": [[18, 22]]
+		},
+		{
+			"raw": "12 West Road, Victoria Falls",
+			"spans": [
+				[3, 7],
+				[8, 12]
+			]
+		},
+		{
+			"raw": "12 West Road Victoria Falls",
+			"spans": [
+				[3, 7],
+				[8, 12]
+			]
+		},
+		{
+			"raw": "Katemanyoka,  Mashonaland  West,  Zimbabwe",
+			"spans": [[27, 31]]
+		}
+	]
+}

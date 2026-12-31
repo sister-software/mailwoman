@@ -1,0 +1,33 @@
+---
+title: What a confidence score can tell you
+description: Why a parse score cannot establish place identity, coordinate accuracy, or address validity.
+role: explanation
+source-of-truth: packages/core/lib/decoder/build-tree.ts, packages/neural/lib/classifier.ts, packages/neural-weights-en-us/model-card.json, packages/neural-weights-en-us/calibration.json, packages/mailwoman/lib/geocode/result.ts, docs/articles/reference/schema.mdx
+verified-with: mailwoman v12.3.0 (model v12.2.0) parser and model records, plus geocode source, inspected 2026-12-06
+---
+
+# What a confidence score can tell you
+
+Can a high `confidence` value tell you that an address is valid? It describes how a component label was selected. A correctly labeled `locality` can still name several places, and a correctly labeled `house_number` can still lead to a coordinate for a whole street. Those questions need separate evidence.
+
+## The score belongs to a label decision
+
+The parser assigns a score to each returned node in its `AddressTree`. On the neural path, the tree builder averages the selected pieces' label scores across the span. Label repairs can change those scores before the average. A postcode or locality fast path instead uses the query-shape or kind classifier's confidence. A provisional phrase-grouper node uses a scaled proposal score. The pipeline `path` and a node's `source`, when present, help identify which mechanism produced a node.
+
+These scores have different origins. One threshold across them would mix different measurements. The [parse inspection tutorial](../tutorials/inspect-a-parse.mdx) shows scores for `apt 4b 350 5th ave new york ny 10118`. That one result gives no error rate for other addresses.
+
+For `350 5th Ave, New York, NY 10118`, a street-delivery intake rule accepts the parse (`kind: structured_address` with all required fields). For `PO Box 1234, Springfield, IL 62701`, the same rule routes to review even when both rows share the same lowest node score (0.910), because query kind and required components govern routing rather than node score. See [Validate address records](../guides/validate-records.mdx).
+
+A calibration table can map raw scores to observed label frequencies for a specified model and evaluation population. The default Node.js parser in these guides doesn't apply such a table. Verify that any `calibration.json` you pass to `createCalibrator` matches the exact model version you deploy. A table fitted to an earlier model doesn't calibrate newer weights. A decision threshold needs an evaluation of the exact model, locale, input population, and cost of an incorrect decision. [What supports a model-quality claim?](./data-and-model-quality.mdx) explains that evaluation.
+
+## Place identity has its own alternatives
+
+The parser can label `New York` as a `locality` before a resolver identifies a geographic record. A geocode result can list several `candidates` for that span. Their scores rank places within the span. They have no common unit across separate spans or answers. A `null` score comes with `scoreUnmeasured`, which explains why no score was recorded.
+
+For some bare place-name queries, `declared_ambiguity` marks a result when two distinct places are rankable and the leading candidate fails a dominance test. The selected candidate remains in the result. An absent marker doesn't establish a unique place. The check may lack rankable alternatives, or the query may take another path. Inspect the candidates when the place identity matters.
+
+## A coordinate needs geographic evidence
+
+`resolution_tier` identifies whether the selected point came from an address point, interpolation, street, postcode, or administrative place. `coordinate_source` records a source stamp for selected rows that supply one, and `epistemic_status` describes the claim supported by the coordinate evidence. A reported `uncertainty_m` is a radius in meters; `null` means no radius was reported. None of these fields turns a parse-node score into a measured distance from the destination. [Why a geocode coordinate has a precision tier](./geocoding.mdx) explains the selection mechanism.
+
+When no coordinate is selected, the geocode result can return `lat: null`, `lon: null`, and `epistemic_status: unresolved`. A selected coordinate can still have an ambiguity or coarse-answer advisory. An application can accept a result only after it states which identity, tier, source, and error evidence its task requires. The [result schema](../reference/schema.mdx) defines the fields. The [provenance review guide](../guides/review-geocode-evidence.mdx) shows how to inspect them.

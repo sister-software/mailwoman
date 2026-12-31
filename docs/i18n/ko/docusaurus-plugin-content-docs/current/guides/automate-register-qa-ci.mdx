@@ -1,0 +1,146 @@
+---
+title: GitHub Actions 및 GitLab CI에서 주소 대장 QA 자동화하기
+description: mailwoman/register-validate-action 또는 GitLab CI 템플릿을 사용해 모든 풀 리퀘스트에서 오프라인 ISO 19160-3 주소 대장 감사와 스냅샷 diff 내보내기를 실행하세요.
+role: guide
+verified-with: "github.com/mailwoman/register-validate-action v1.0.1 and mailwoman v12.7.0, checked 2026-12-17"
+---
+
+# GitHub Actions 및 GitLab CI에서 주소 대장 QA 자동화하기
+
+오류가 포함된 CSV나 `detail.db` 스냅샷이 다운스트림으로 배포되기 전에, 모든 풀 리퀘스트에서 지자체 또는 고객 주소 대장을 자동으로 감사할 수 있습니다.
+
+[`mailwoman/register-validate-action`](https://github.com/mailwoman/register-validate-action) 저장소는 GitHub Actions([GitHub Actions Marketplace](https://github.com/marketplace/actions/mailwoman-register-validate)에 게시됨)용으로 `mailwoman register validate`를 래핑하며, [openCode.de](https://opencode.de) 및 자체 호스팅 GitLab 러너를 위한 GitLab CI 템플릿도 함께 제공합니다. 감사는 외부 지오코딩 API를 호출하지 않고 CSV 또는 봉인된 SQLite 스냅샷을 대상으로 실행됩니다. 단, 표준 CI 설정에서는 템플릿, 컨테이너 이미지 또는 CLI를 다운로드할 수 있습니다.
+
+## 사전 요구 사항
+
+- 원시 주소 CSV(US DOT NAD, NENA NG911, OpenAddresses, OS AddressBase Core 또는 JSON 열 매핑을 갖춘 사용자 지정 헤더)나 봉인된 Mailwoman `detail.db` 스냅샷이 포함된 GitHub Actions 또는 GitLab CI 저장소.
+- 스냅샷 diff 내보내기의 경우: 이전 릴리스의 봉인된 `detail.db` 파일.
+
+## 1. 원시 CSV 대장용 GitHub Action 추가
+
+`mailwoman/register-validate-action@v1`을 사용하는 워크플로 단계를 추가하세요. 실행할 때마다 이 액션은 JSON 보고서와 독립형 HTML ISO 19160-3 보고서를 생성하고, 결함 요약 표를 `$GITHUB_STEP_SUMMARY`에 기록한 뒤 `actions/upload-artifact@v4`를 통해 보고서 아티팩트를 업로드합니다. 그런 다음 `strict`를 적용하므로 실패한 실행에도 진단 보고서가 첨부됩니다.
+
+```yaml
+name: Register QA
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate municipal address CSV
+        uses: mailwoman/register-validate-action@v1
+        with:
+          input-csv: data/addresses.csv
+          country: US
+          license: CC0-1.0
+          strict: "true"
+          report-name: municipal-register-qa
+```
+
+표준 NAD, OpenAddresses, OS AddressBase Core 헤더는 자동으로 감지됩니다. 사용자 지정 지자체 열 헤더에는 `column-map: path/to/columns.json`을 전달하세요.
+
+## 2. 봉인된 `detail.db` 감사 및 스냅샷 diff 피드 내보내기
+
+봉인된 SQLite 주소 포인트 레이어를 이전 스냅샷과 비교 검증하고 증분 GeoJSON diff(`added`, `modified`, `retired`)를 내보내려면 `input-detail`, `diff-against` 및 선택 사항인 `profile`(`standard` 또는 `google-content-partners`)을 전달하세요.
+
+```yaml
+- name: Validate detail.db and export snapshot diff
+  uses: mailwoman/register-validate-action@v1
+  with:
+    input-detail: build/2026-12/detail.db
+    diff-against: build/2026-11/detail.db
+    profile: google-content-partners
+    strict: "true"
+    report-name: monthly-register-qa
+```
+
+## 3. 액션 입력 및 출력
+
+### 입력
+
+| 입력                | 기본값                 | 설명                                                                                                   |
+| ------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------ |
+| `input-csv`         | `""`                   | 원시 CSV 주소 대장 경로. `input-detail`과 동시에 사용할 수 없습니다.                                   |
+| `input-detail`      | `""`                   | 봉인된 `detail.db` SQLite 데이터베이스 경로. `input-csv`와 동시에 사용할 수 없습니다.                  |
+| `country`           | `""`                   | CSV 행에 기록되는 ISO 3166-1 alpha-2 국가 코드(예: `US`, `GB`, `FR`, `DE`).                            |
+| `column-map`        | `""`                   | `input-csv`용 JSON 열 매핑 파일 경로.                                                                  |
+| `license`           | `""`                   | `input-csv`용 SPDX 라이선스 표현식. 의무 사항 검사를 위한 합성 매니페스트에 기록됩니다.                |
+| `strict`            | `"true"`               | 오류(error) 심각도의 ISO 19160-3 결함이 존재할 때 0이 아닌 코드로 종료합니다(`"true"` 또는 `"false"`). |
+| `diff-against`      | `""`                   | GeoJSON diff 피드를 내보내기 위한 이전 봉인 `detail.db` 스냅샷 경로.                                   |
+| `profile`           | `""`                   | diff 피드 피처 스키마(`"standard"` 또는 `"google-content-partners"`). `diff-against`가 필요합니다.     |
+| `report-name`       | `"register-qa-report"` | 생성 파일(`<name>.html`, `<name>.json`, 선택적 `<name>.diff.geojson`) 및 아티팩트 업로드의 기본 이름.  |
+| `mailwoman-version` | `"latest"`             | `mailwoman-ref`가 비어 있을 때 설치할 `mailwoman`의 npm 버전.                                          |
+| `mailwoman-ref`     | `""`                   | npm에서 설치하는 대신 소스에서 빌드할 `sister-software/mailwoman`의 Git ref.                           |
+
+`input-csv`와 `input-detail` 중 정확히 하나만 설정해야 합니다.
+
+### 출력
+
+| 출력             | 설명                                                                      |
+| ---------------- | ------------------------------------------------------------------------- |
+| `verdict`        | 감사 판정: `pass` 또는 `fail`.                                            |
+| `report-html`    | 독립형 HTML ISO 19160-3 보고서 경로.                                      |
+| `report-json`    | JSON ISO 19160-3 보고서 경로.                                             |
+| `report-summary` | `$GITHUB_STEP_SUMMARY`에 기록된 Markdown 요약 경로.                       |
+| `diff-geojson`   | `diff-against`가 설정된 경우 GeoJSON diff 피드 경로(그 외에는 빈 문자열). |
+| `error-count`    | 감지된 오류 심각도 ISO 19160-3 이슈 범주 수.                              |
+| `warning-count`  | 감지된 경고 심각도 ISO 19160-3 이슈 범주 수.                              |
+
+## 4. GitLab CI / openCode.de 템플릿 실행
+
+[openCode.de](https://opencode.de) 또는 자체 호스팅 GitLab 인스턴스를 운영하는 공공 기관은 `templates/.gitlab-ci.yml`을 포함할 수 있습니다. 이 템플릿은 `mailwoman register validate`를 실행하고, JSON, HTML 및 JUnit XML 보고서(GitLab Merge Request 테스트 위젯용)를 작성하며, `artifacts: when: always`로 모든 보고서를 업로드하고, `REGISTER_STRICT`를 적용합니다.
+
+```yaml
+include:
+  - remote: "https://raw.githubusercontent.com/mailwoman/register-validate-action/v1/templates/.gitlab-ci.yml"
+
+register:validate:
+  extends: .mailwoman_register_validate
+  image: node:24-slim
+  variables:
+    REGISTER_INPUT_CSV: "data/addresses.csv"
+    REGISTER_COUNTRY: "DE"
+    REGISTER_STRICT: "true"
+    REGISTER_REPORT_NAME: "municipal-register-qa"
+```
+
+호스팅 예제의 명시적 `image:` 설정은 이전 `v1` 템플릿에서도 동작합니다. 수정된 템플릿에서는 `image:`를 생략한 작업이 기본적으로 `node:24-slim`을 사용하며 `MAILWOMAN_NODE_IMAGE`로 재정의할 수 있습니다.
+
+### 공용 인터넷 액세스 없이 실행하기
+
+검토된 커밋의 템플릿을 `.gitlab/mailwoman-register-validate.yml`로 복사해 사용 중인 저장소에 커밋하세요. 내부 레지스트리에 접근할 수 있는 Docker 러너와 Node.js 24, Bash, 그리고 고정된 버전의 Mailwoman CLI가 이미 `PATH`에 포함된 이미지를 사용하세요. 예제 이미지 참조를 내부 이미지(가능하면 다이제스트로 고정)로 교체하세요.
+
+```yaml
+include:
+  - local: /.gitlab/mailwoman-register-validate.yml
+
+register:validate:
+  extends: .mailwoman_register_validate
+  image: registry.internal/ci/mailwoman-register-qa:12.7.0
+  before_script:
+    - command -v mailwoman
+  variables:
+    REGISTER_INPUT_CSV: "data/addresses.csv"
+    REGISTER_COUNTRY: "DE"
+    REGISTER_STRICT: "true"
+```
+
+`include:local`을 사용하면 GitLab이 파이프라인을 생성할 때 GitHub에서 가져오는 요청을 피할 수 있습니다. 이 작업은 템플릿의 부트스트랩을 재정의하여 CLI가 없을 때 npm을 시도하는 대신 즉시 실패하도록 합니다. 격리된 네트워크 내부에서 GitLab, 러너 및 레지스트리에 모두 연결할 수 있어야 합니다.
+
+## 5. 동작하는 예제 저장소 살펴보기
+
+GitHub Actions에서 검증된 합성 정상 및 결함 지자체 주소 대장 스냅샷이 포함된 완성형 예제 저장소를 보려면 [`mailwoman/municipal-register-qa-example`](https://github.com/mailwoman/municipal-register-qa-example)을 복제하거나 살펴보세요.
+
+## 관련 문서
+
+- CLI에서 로컬로 `mailwoman register validate`를 실행하는 방법은 [주소 대장 감사 및 스냅샷 diff 내보내기](./audit-address-registers.mdx)를 참고하세요.
+- 공공 부문 개요와 ISO 19160-3 검사 세부 내역은 [공공 기관용 주소 대장 QA](/features/public-agency-register-qa)를 참고하세요.
+- CSV에서 봉인된 `detail.db` 스냅샷을 컴파일하는 방법은 [프라이빗 주소 레이어 구축 및 Ordnance Survey API 통합](./bring-your-own-address-data.mdx)을 참고하세요.
+- 에어갭 환경과 라이선스 의무 규칙은 [자국 내 주권형 스택 배포하기](./sovereign-in-country.mdx)를 참고하세요.

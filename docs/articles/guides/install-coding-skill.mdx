@@ -1,0 +1,48 @@
+---
+title: Install the Mailwoman skill for Claude Code
+description: Install and update the Mailwoman Agent Skills for Claude Code and compatible coding agents.
+role: guide
+verified-with: published mailwoman v11.3.0 on Linux x64 with Claude Code v2.1.332, checked 2026-11-25
+---
+
+# Install the Mailwoman skill for Claude Code
+
+Add Mailwoman's coding-agent skills so Claude Code and other compatible agents know the current CLI commands, SDK patterns, and deployment options.
+
+For Claude Code, Cursor, Codex, and other [skills.sh](https://skills.sh) clients, install the full official skills collection from [`mailwoman/skills`](https://github.com/mailwoman/skills):
+
+```sh
+npx skills add mailwoman/skills
+```
+
+To install only the single packaged skill bundled with the `mailwoman` npm package into your project's <code>.claude/skills/mailwoman/</code> directory (recognized by [Claude Code as a project skill](https://code.claude.com/docs/en/skills#choose-where-skills-load)), follow the steps below.
+
+## Install
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+## 1. Install the packaged skill
+
+From the project root, run the installed CLI:
+
+```sh
+npx --no-install mailwoman skill install --dest "$PWD"
+```
+
+`--dest` writes `SKILL.md` into that directory's <code>.claude/skills/mailwoman/</code> folder, replacing any existing files there. Commit the installed file if you want to share it with other contributors.
+
+Optionally validate the project skill directory with Claude Code:
+
+```sh
+claude plugin validate .claude/skills
+```
+
+## 2. Update the skill
+
+After upgrading `mailwoman`, re-run `npx --no-install mailwoman skill install --dest "$PWD"` and review any local edits with `git diff`.
+
+## What the skill covers
+
+The packaged skill gives Claude Code instructions for `mailwoman doctor`, parsing, geocoding setup, and bug-report fields.

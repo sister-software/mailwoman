@@ -1,0 +1,62 @@
+---
+title: Scaffold a project with create-mailwoman
+description: Bootstrap a ready-to-run browser checkout, Docker API, drop-in proxy, warehouse deduplication, or private BYOD address-layer project with npm create mailwoman.
+role: guide
+verified-with: "create-mailwoman v13.0.0, checked 2026-12-18"
+---
+
+# Scaffold a project with `create-mailwoman`
+
+Generate a working Mailwoman starter repository in one command instead of wiring packages, TypeScript configuration, Vite worker bundles, or Docker Compose files by hand.
+
+`create-mailwoman` ships five templates covering browser parsing, self-hosted containers, compatible drop-in proxies, batch deduplication, and private address layers.
+
+## 1. Run the interactive scaffolder
+
+Run `npm create mailwoman` in the directory where you want to create the project:
+
+```sh
+npm create mailwoman
+```
+
+The prompt asks for the target directory and template, writes the project files, and prints the next install and run commands.
+
+To skip interactive prompts in scripts or CI, pass the directory name, `--template`, and `--yes`:
+
+```sh
+npm create mailwoman my-app -- --template checkout-browser --yes
+cd my-app
+npm install
+npm run dev
+```
+
+## 2. Choose a template
+
+| Template             | Stack & packages used                                                          | Use when                                                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `checkout-browser`   | Vite, TypeScript, Mailwoman browser runtime (`ParserWorkerClient`), WASM SIMD  | A web checkout or signup form needs client-side single-box address parsing with zero server calls.                         |
+| `api-docker`         | Docker Compose, `ghcr.io/sister-software/mailwoman`, smoke-test script         | You want a containerized Mailwoman HTTP and OGC server with read-only data mounts and `MAILWOMAN_DATA_POLICY` configured.  |
+| `drop-in-proxy`      | Mailwoman compatibility server (Nominatim, Photon, or libpostal) + diff script | You're migrating an existing Nominatim, Photon, or libpostal client and want shadow-traffic comparison before cutover.     |
+| `warehouse-dedupe`   | Node.js, Mailwoman parser and record matching library                          | You want batch CSV or JSONL CRM address parsing paired with Fellegi-Sunter blocking and pair scoring.                      |
+| `byod-address-layer` | Node.js, Mailwoman CLI and Ordnance Survey hybrid delegation (`--with-os`)     | You need to build a private SQLite address-point layer from custom CSV or OS AddressBase files and serve OGC API Features. |
+
+Pass `--with-os` with `byod-address-layer` when you also want Ordnance Survey Data Hub API delegation wired into the template.
+
+## 3. Choose a non-Node starter when needed
+
+If your application is written in Python or Rust instead of TypeScript or JavaScript, use the dedicated language starter templates instead of `create-mailwoman`:
+
+- **Python (`uv` + Copier):** `uvx copier copy gh:mailwoman/python-starter my-app` (see [Use the Python client](./use-python-client.mdx)).
+- **Rust (`cargo-generate`):** `cargo generate gh:mailwoman/rust-starter` (see [Use the Rust client](./use-rust-client.mdx)).
+
+## License terms
+
+`create-mailwoman` is MIT-licensed and leaves generated starter files `UNLICENSED`. See [Licensing overview](../license/index.mdx) for Mailwoman runtime package terms.
+
+## Related
+
+- [Parse in the browser](./parse-in-browser.mdx) for details on the Mailwoman browser runtime used by `checkout-browser`.
+- [Deploy the server in a container](./deploy.mdx) for production container flags used by `api-docker`.
+- [Match and deduplicate address records](./match-records.mdx) for tuning the Mailwoman record-matching package used by `warehouse-dedupe`.
+- [Build private address layers and integrate Ordnance Survey APIs](./bring-your-own-address-data.mdx) for `byod-address-layer`.
+- [Use the Python client](./use-python-client.mdx) and [Use the Rust client](./use-rust-client.mdx) for Python and Rust starters.

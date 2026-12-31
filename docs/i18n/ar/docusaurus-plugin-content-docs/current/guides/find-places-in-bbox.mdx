@@ -1,0 +1,115 @@
+---
+title: العثور على الأماكن الإدارية داخل مربع إحاطة
+description: استعلم عن الأماكن الإدارية من Who's On First المتقاطعة مع مربع إحاطة WGS-84 من CLI أو مكتبة TypeScript أو خادم MCP، مع اقتصاص دقيق للمضلعات وحصص التغطية.
+role: guide
+verified-with: mailwoman v12.5.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# العثور على الأماكن الإدارية داخل مربع إحاطة
+
+استخدم هذا الإجراء لسرد الأماكن الإدارية من Who's On First (البلدان أو الأقاليم أو المقاطعات أو المدن أو الأحياء) التي تتقاطع مع إطار عرض خريطة أو مربع إحاطة WGS-84. يرتّب Mailwoman المطابقات وفق نسبة مربع الاستعلام التي يغطيها كل مكان (`boxCoverageShare`)، ويوسم كل مطابقة بالعلاقة `relation` (`"contains"` أو `"within"` أو `"overlaps"`)، ويسجّل ما إذا كان الاحتواء ناتجًا عن اقتصاص دقيق للمضلع (`"polygon"`) أم عن التراجع إلى مربع الإحاطة (`"bbox"`).
+
+## المتطلبات الأساسية
+
+<CommonPrerequisites />
+
+ثبّت الحزم:
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/resolver-wof-sqlite @mailwoman/sqlite
+```
+
+تقرأ هذه العملية معجمًا جغرافيًا (Gazetteer) إداريًا يضم فهرس R*Tree باسم `place_bbox` (`admin-global-priority.db`، المبني باستخدام `mailwoman gazetteer build admin` متبوعًا بـ `mailwoman gazetteer build fts`) وملفًا مرافقًا اختياريًا لمضلعات Who's On First (`wof-polygons.db` أو `wof-polygons-*.db`):
+
+```sh
+export MAILWOMAN_WOF_ADMIN_DB="$HOME/mailwoman-data/db/wof/admin-global-priority.db"
+export MAILWOMAN_WOF_POLYGONS_DB="$HOME/mailwoman-data/db/wof/wof-polygons.db"
+```
+
+ودون ملف المضلعات المرافق، تظل الدالة `placesIntersecting` والأمر `mailwoman places` يعملان بنجاح ويوسمان كل صف بالقيمة `containment: "bbox"`.
+
+## 1. الاستعلام عن مربع إحاطة من CLI
+
+مرّر `--bbox=minLon,minLat,maxLon,maxLat` إلى `mailwoman places`. استخدم صيغة `=` عندما تكون `minLon` سالبة حتى لا يفسّر محلل الخيارات في Node علامة `-` البادئة كخيار آخر:
+
+```sh
+npx mailwoman places --bbox=-0.2,51.45,0.05,51.55 --depth locality --limit 5 --format text
+```
+
+المخرجات المرصودة مع `admin-global-priority.db` و`wof-polygons-world-t0001-2026-11-25.db`:
+
+```text
+bbox: [-0.2, 51.45, 0.05, 51.55] (5 places)
+  locality       London [wof:101750367] (contains, box=100.0%, place=12.1%, polygon)
+  region         Greater London [wof:1880762729] (contains, box=100.0%, place=12.1%, polygon)
+  macroregion    England [wof:404227469] (contains, box=100.0%, place=0.1%, polygon)
+  country        United Kingdom [wof:85633159] (contains, box=100.0%, place=0.1%, polygon)
+  macrocounty    Greater London [wof:1880762179] (overlaps, box=98.4%, place=11.9%, polygon)
+```
+
+احذف `--format text` (أو مرّر `--format json`) للحصول على JSON مقروء آليًا يتضمن سلسلة أسلاف `ancestors` لكل مكان. ومرّر `--placetypes locality,region` لتجاوز `--depth` بقائمة صريحة من أنواع الأماكن.
+
+## 2. استدعاء `placesIntersecting` و`WOFPolygonStore` في TypeScript
+
+احفظ هذا السكربت باسم `places-in-bbox.ts`:
+
+```ts
+import { placesIntersecting } from "@mailwoman/resolver-wof-sqlite/extent"
+import { wofExtractPathsByName } from "@mailwoman/resolver-wof-sqlite/paths"
+import { resolveDefaultPolygonsDatabasePath, WOFPolygonStore } from "@mailwoman/resolver-wof-sqlite/polygon-store"
+import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
+import { DatabaseClient } from "@mailwoman/sqlite/client"
+
+using adminDB = new DatabaseClient<WOFDatabase>(wofExtractPathsByName().adminGlobalPriority, { readOnly: true })
+const polygonsPath = await resolveDefaultPolygonsDatabasePath()
+using polygonStore = polygonsPath ? new WOFPolygonStore({ path: polygonsPath }) : null
+
+const places = placesIntersecting(
+	adminDB,
+	{ minLon: -0.2, minLat: 51.45, maxLon: 0.05, maxLat: 51.55 },
+	{ depth: "locality", limit: 5, polygonStore }
+)
+
+for (const place of places) {
+	console.log(
+		`${place.placetype} ${place.name} (wof:${place.id}) relation=${place.relation} ` +
+			`box=${(place.boxCoverageShare * 100).toFixed(1)}% containment=${place.containment}`
+	)
+}
+```
+
+السلوكيات الأساسية لـ `placesIntersecting`:
+
+- **مربعات خط الزوال المقابل (Antimeridian):** عندما يكون `minLon > maxLon` (مثلًا عبر فيجي)، يُقسّم الاستعلام تلقائيًا عبر `±180°` ويُدمج الناتج مع إزالة تكرار الأماكن المطابَقة.
+- **الاستعلامات النقطية:** ينفّذ مربع الإحاطة ذو المساحة الصفرية (`minLat === maxLat && minLon === maxLon`) اختبار وقوع نقطة داخل مضلع مقابل `WOFPolygonStore` ويضبط `boxCoverageShare: 1` و`placeShareInBox: 0`.
+- **ذاكرة تخزين مؤقت مشتركة للمضلعات:** يمكن مشاركة نسخة `WOFPolygonStore` واحدة عبر `placesIntersecting` و`WOFReverseGeocoder` وفحوصات مكانية مخصصة. وتخزّن النسخة الأشكال الهندسية المحلَّلة والمساحات الكروية مؤقتًا حتى الحد الأقصى `cacheCap` (الافتراضي `4096`).
+
+## 3. توجيه تحليل العناوين نحو إطار العرض باستخدام خيار `focus` الاختياري
+
+يمكن للتطبيقات التي تعرف مسبقًا إطار عرض الخريطة أو إحداثية الارتكاز للمستخدم تمرير كائن `focus` اختياري إلى `parser.parse`:
+
+```ts
+import { createParser } from "mailwoman"
+
+await using parser = await createParser()
+
+const result = await parser.parse("Springfield", {
+	focus: { lat: 39.7817, lon: -89.6501, radiusKm: 50 },
+})
+
+console.log(result.kind.kind)
+```
+
+يقبل `focus` الصيغة `{ lat, lon, radiusKm? }` أو `{ bbox: { minLon, minLat, maxLon, maxLat } }`. وعند إغفاله، يبقى سلوك المحلل والمطابق دون تغيير.
+
+## 4. الاستعلام من عميل MCP
+
+تسجّل حزمة `@mailwoman/mcp` الأداة `mailwoman_places_in_bbox` كأداة افتراضية للقراءة فقط. وهي تكتشف تلقائيًا `$MAILWOMAN_DATA_ROOT/db/wof/admin-global-priority.db` و`wof-polygons*.db`، وتقبل `min_lon` و`min_lat` و`max_lon` و`max_lat`، بالإضافة إلى `depth` أو `placetypes` اختياريًا، و`limit`، وتعيد قائمة الأماكن المرتّبة مع إثبات مصدر الاحتواء.
+
+## مواضيع ذات صلة
+
+- [الترميز الجغرافي العكسي لإحداثية](./reverse-geocode.mdx) يطابق إحداثية `(lat, lon)` مفردة إلى التسلسل الهرمي الذي يحتويها.
+- [ترتيب نقاط الاهتمام ومقارنتها عبر المدن والبلدان](./aggregate-pois.mdx) يبني تجميعات لنقاط الاهتمام المُسنَدة للمضلعات فوق `WOFPolygonStore`.
+- [استخدام خادم Mailwoman MCP](./use-mcp.mdx) يسجّل `mailwoman_places_in_bbox` إلى جانب أدوات MCP الأخرى.

@@ -1,0 +1,10 @@
+# Example Cloudflare Wrangler configuration for self-hosting `@mailwoman/engine-worker`.
+# Copy to `wrangler.toml` and point the service binding at your gazetteer Worker.
+name = "mailwoman-engine"
+main = "./lib/index.ts"
+compatibility_date = "2026-10-24"
+workers_dev = false
+
+[[services]]
+binding = "GAZETTEER"
+service = "mailwoman-gazetteer"

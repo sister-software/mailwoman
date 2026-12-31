@@ -1,0 +1,73 @@
+---
+title: Analise seu primeiro endereço
+description: Instale o Mailwoman, analise um endereço em formato livre localmente em Node.js e inspecione os componentes estruturados.
+role: tutorial
+keywords:
+  - configuração
+  - início rápido
+  - primeiros passos
+  - instalar
+  - npm
+  - primeira análise
+  - tutorial
+  - node
+  - typescript
+verified-with: mailwoman v12.3.0 (model 12.2.0) on Node.js v26.2.0 and Linux x64, checked 2026-12-24
+---
+
+# Analise seu primeiro endereço
+
+Analise, geocodifique e associe endereços internacionais em formato livre localmente em Node.js, sem chave de API. O pacote base inclui o analisador neural global e não exige nenhum banco de dados geográfico.
+
+## 1. Instale o Mailwoman
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+O pacote inclui o analisador neural e os pesos do modelo. Se você preferir começar com um repositório completo (Node, Express, Hono, Fastify, checkout no navegador ou Docker), execute `npm create mailwoman` — veja [Criar a estrutura de um projeto](./guides/scaffold-a-project.mdx).
+
+## 2. Analise um endereço
+
+Salve este arquivo como `parse.mts`:
+
+```ts file=./start.snippet.mts
+
+```
+
+`createParser` carrega o modelo uma única vez para reutilização entre requisições, e `await using` o libera ao final do bloco.
+
+## 3. Execute
+
+O Node executa TypeScript diretamente:
+
+```sh
+node parse.mts
+```
+
+```text
+┌─────────┬─────────────────┬────────────┬────────────┐
+│ (index) │ tag             │ value      │ span       │
+├─────────┼─────────────────┼────────────┼────────────┤
+│ 0       │ 'unit'          │ 'Apt 4B'   │ '[0, 6)'   │
+│ 1       │ 'house_number'  │ '350'      │ '[7, 10)'  │
+│ 2       │ 'street'        │ '5TH'      │ '[11, 14)' │
+│ 3       │ 'street_suffix' │ 'Ave'      │ '[15, 18)' │
+│ 4       │ 'locality'      │ 'New York' │ '[19, 27)' │
+│ 5       │ 'region'        │ 'NY'       │ '[28, 30)' │
+│ 6       │ 'postcode'      │ '10118'    │ '[31, 36)' │
+└─────────┴─────────────────┴────────────┴────────────┘
+```
+
+Cada linha traz uma tag de componente, o valor extraído e seus deslocamentos de caracteres `[start, end)` em `result.tree.raw`. Para preencher formulários com um objeto plano de chave e valor, chame `decodeAsJSON(result.tree)`.
+
+## Escolha seu próximo passo
+
+- **Geocodifique endereços para coordenadas:** Siga [Geocodifique um arquivo](./tutorials/geocode-a-file.mdx) para baixar camadas locais de dados geográficos e resolver coordenadas de telhado ou de logradouro.
+- **Associe e remova duplicatas de registros de endereços:** Siga [Associar registros](./guides/match-records.mdx) para vincular tabelas ruidosas preservando apartamentos distintos.
+- **Audite um cadastro de endereços offline:** Siga [Auditar cadastros de endereços](./guides/audit-address-registers.mdx) para validar arquivos CSV brutos e exportar feeds de alterações em GeoJSON.
+- **Incorpore em um servidor web ou contêiner:** Veja [Implantações](./deployments/index.mdx) para guias de Hono, Fastify, Express e Docker.
+- **Analise dentro de uma aba do navegador:** Siga [Analise um endereço no navegador](./guides/parse-in-browser.mdx) para rodar o analisador WebAssembly em um Web Worker ou aplicativo React.
+- **Adicione busca no mapa ou preenchimento automático:** Siga [Adicione um controle de geocodificação MapLibre](./guides/maplibre-geocoder.mdx) ou [Adicione preenchimento automático de locais](./guides/add-autocomplete.mdx).
+- **Use Python, Rust, SQL ou adaptadores HTTP:** Explore os [Guias para desenvolvedores](./guides/index.mdx).
+- **Inspecione APIs e esquemas:** Consulte a [API da biblioteca](./reference/library.mdx), a [Referência da CLI](./reference/cli.mdx) ou o [esquema de resultados](./reference/schema.mdx).

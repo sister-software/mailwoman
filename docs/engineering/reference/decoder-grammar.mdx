@@ -1,0 +1,287 @@
+---
+title: Decoder grammar interface
+role: reference
+audience: maintainer
+owner: model
+source-of-truth: docs/engineering/reference/decoder-grammar.mdx
+tags:
+  - model
+  - decoder
+---
+
+# Decoder grammar interface
+
+**Status.** This page is a design record and standing interface from the 2026-08-24 design session.
+It defines four things in one place: the objective the shipped decoder maximizes, the objective
+that the failing board rows show we intend, a constraint taxonomy stated as **measurable
+predicates**, and the toponymy vocabulary that the rest of the docs should use. Related documents:
+[`SCHEMA.mdx`](./SCHEMA.mdx) (the `ComponentTag` union and `PARENT_OF`),
+`2026-08-16-autodecoder-coherence.md` (archived record)
+(the resolver-side coherence ladder this interface mirrors on the parser side), and #727 (the span
+head).
+
+## Position: where the rules live
+
+An explicit rules engine handles every newly observed address format with a hand-written case.
+Every long-lived rules-based geocoder shows the maintenance cost of that approach. The rule base
+grows with each observed format. A rule for a new format can break an earlier rule. A pure sequence
+labeler takes the opposite approach. Its rules are implicit in the weights. That removes the case
+analysis but also removes the ability to read, test, or falsify any single rule.
+
+This interface takes a third approach. **The objective declares the structure through the
+factorization of the score and two small typed grammars stored as data. The model learns the
+content.** Here, a rule is a term in a score whose firings can be counted. It is neither a case in
+code nor only a tendency in the weights.
+
+## 1. The grammar the shipped decoder uses
+
+The shipped model emits per-token scores over a BIO vocabulary (Begin/Inside/Outside markers over
+`ComponentTag`). The decoder (`packages/neural/lib/decode/viterbi.ts`) solves:
+
+```
+ŷ = argmax over y ∈ L_BIO of   Σₖ e(k, yₖ)  +  Σₖ M[yₖ₋₁][yₖ]
+```
+
+- `e(k, yₖ)` is the **emission**: the model logit for label `yₖ` at token `k`, plus the soft priors
+  added to it. These priors are the anchor channel, the FST gazetteer prior, the country-surface
+  clues, and the placetype-pair `parentDelta` with its header-baked β on an index hit.
+- `M` is the transition matrix. In the shipped bundle it is **only the structural mask**. It scores
+  0 for every legal BIO transition and −∞ for `O → I-X`, `B-X → I-Y (X ≠ Y)`, and start → `I-X`.
+  Learned transitions are added only when a bundle ships them (`classifier.ts:126`). The shipped
+  `en-us` overlay ships neither `crf-transitions.json` nor `semi-crf-transitions.json`
+  (verified 2026-08-24).
+- After the argmax, several steps run outside the objective: local repairs (word-consistency heal,
+  postcode consistency), tree assembly under `PARENT_OF` (`build-tree.ts`), and
+  `validate-tree.ts`'s two checks (illegal-edge, stranded-dependent). These steps are checks and
+  local rewrites. They cannot move the decode to a different global optimum.
+- A BIO decode yields disjoint spans by construction, so the parse has no overlap-resolution step.
+
+`traceParse` itemizes this objective in `NeuralParseTrace.explanation`. For each decoded span it
+reports the highest-scoring reading that labels the span differently. It breaks down the margin by
+logit, emission prior, placetype-pair transition bonus, conventions mask and transition. For each
+applied prior it reports what the prior added to the decoded reading and which labels change when
+only that prior is removed. The explanation uses the matrices the decoder summed. It refuses to
+report when those matrices fail to reproduce the decoder's emission matrix and path.
+
+**Consequence, provable from the form.** Every term has arity ≤ 2 over adjacent tokens, and the
+arity-2 terms are 0 or −∞ almost everywhere. Consider two parses that differ only in the label of
+the tail of a delimiter-free phrase, such as `street="Unter den Linden"` versus
+`street="Unter" + locality="den Linden"`. Their scores differ only through the emissions on the
+affected tokens, because the one transition that changes is legal and scores 0. No term in the
+objective represents _this phrase is one constituent_. Phrase cohesion, segment structure, and
+cardinality exist in the system only to the extent that the encoder's contextual token emissions
+happen to encode them.
+
+## 2. The grammar we mean
+
+A parse is a triple `(S, T, H)`: a segmentation `S` into spans, types `T : S → ComponentTag`, and
+typed headed edges `H` over the spans. The target objective:
+
+```
+score(S, T, H | x)  =  Σ_{(i,j,t) ∈ S} φ(i, j, t)   +   Σ_{(h,d,r) ∈ H} ψ(h, d, r)
+```
+
+This objective is maximized **jointly**. The stages of the conventional staged pipeline (lexical cues,
+candidate spans, guarded entities, inter-span grammar, address semantics) are _terms of one
+objective_ and are decided together. For example, the overlapping name candidates in
+`Cafe at St Mary's, Church of St Mary the Virgin, St Mary's St, Shrewsbury SY1 1BX` cannot be
+committed before the inter-span grammar runs. Which candidates are real depends on which
+segmentation makes the whole address consistent.
+
+**Atomicity restricts what each term can read across spans.**
+`φ(i, j, t)` may read anything inside `x[i..j]`, including internal syntax. `ψ` reads spans only as
+atoms. No term crosses a span boundary. A parser may know that `of` in `Port of Spain` is an
+adposition. That knowledge raises `φ` for the whole span as a well-formed toponym and contributes
+no signal to any attachment across the span's boundary.
+
+**The dependency reading and the existing tree are the same object.** The `HEAD/REL` view has a
+venue or street as root and `address`-typed edges to locality, postcode, and region. That view is
+the `AddressTree` under `PARENT_OF`. `REL=address` equals the resolver's containment set, and
+`number → street` is an existing `PARENT_OF` edge. The containment interface currently lacks one
+production: a POI under a POI (`Cafe at St Mary's` located at `Church of St Mary the Virgin`).
+`containment.ts:61` gives `venue` only the parents `["street", "locality"]`. The Heathrow sub-venue
+case was handled by widening `unit`'s parents instead of adding a venue→venue edge. The schema
+still needs an edge from venue to venue.
+
+## 3. Toponym-internal grammar and vocabulary
+
+Standard toponymy decomposes a place name into:
+
+- **specific element** — the distinctive name: `York`, `China`, `Spain`, `Gràcia`
+- **generic element** — the feature or type term: `Republic`, `Mount`, `Lake`, `Port`, `Church`
+- **modifier / qualifier** — `New`, `North`, `Greater`, `People's`
+
+In this vocabulary, `New York` is modifier + specific. `People's Republic of China` is modifier +
+generic + `of` + specific. It has real internal grammatical structure and **isn't** one opaque
+prefix lexeme. `Port of Spain` is generic + `of` + specific. `Elephant and Castle Road` contains a
+coordinator inside its specific element. A token-level reading therefore misparses it as a
+junction.
+
+This internal grammar is a small typed grammar, `G_name`. The atomicity restriction fixes its place
+in the objective: **`G_name` scores only the inside of `φ`.** A span holds together as a
+name partly _because_ its internal parse under `G_name` is well-formed. This lets an
+out-of-registry pub name like `Ye Three Lords` receive protection from its shape, with no registry entry. That
+well-formedness never permits an external attachment into the span's interior.
+
+In this vocabulary, the current system covers the following. The street domain has real
+generic-element inventories: the street-type lexicon, the street morphology FST, and the
+`street_prefix`/`street_suffix` tags. The toponym domain has neither a modifier inventory nor a
+generic-element inventory for administrative names. The FST gazetteer prior knows whole surfaces
+but applies them as per-token emission biases.
+
+## 4. The greediness dial — current and target form
+
+The question "where does the decoder get a toponym's internal cohesion, as a boost or a greediness
+dial?" has a precise current answer: **the dial exists as scattered scalar constants that
+compensate for sub-span leakage.** `fst-prior.ts` discounts one- and two-token FST matches ("far
+likelier to be coincidental than a three-token one", the #1142 length-scaling), and the pair-index
+β is a second scoped constant. Both are global and hand-tuned, and both treat symptoms of the
+defect described next.
+
+**Proposition (token factorization leaks registry evidence to sub-spans).** The country-surface
+lexicon matches `Spain` inside `Port of Spain`. That evidence becomes an emission bias on the
+token. The objective sums per-token terms, so the split parse
+(`locality="Port of" + country="Spain"`) gains the bias as support for `B-country`. The cohesive parse must overcome the
+same bias. That bias counts against `I-locality` on that token. A registry hit on a sub-span therefore
+raises the wrong parse's score. A length discount reduces this unwanted boost but cannot reverse
+its direction.
+
+**Proposition (span factorization removes the defect by construction).** When evidence attaches to
+span terms, a gazetteer entry for `Spain` contributes only to parses that contain exactly the span
+`(Spain, country)`. The entry for `Port of Spain` contributes only to parses that contain that
+whole span. The split parse never gains the evidence of the longest matching entry. The longest
+registry match therefore needs no separate enforcement, because its preference follows from where evidence
+may attach.
+
+Under span factorization, the greediness dial reduces to **one interpretable parameter**: the
+weight of shape-based protection (`G_name` well-formedness in `φ`) relative to registry evidence.
+This parameter sets how much score a well-formed name missing from the gazetteer receives. It
+can be calibrated, and it is D-rule-testable. The scattered discounts it replaces are the
+current system's implicit, global setting of the same quantity.
+
+## 5. Constraints as measurable predicates
+
+The taxonomy below was **induced from the 19 board rows that regress under every candidate of the
+v5.0.0 line** (see the archived 2026-08-23 retrospective).
+Treat each constraint as a hypothesis until it exists as a detector with a measured census. The
+standing rule follows the coherence record's ladder: **a constraint may become a decode-time term
+only after it runs as a deterministic detector over the board and its census has been read.** The
+census counts the rows the constraint explains and the rows it would flag falsely. Detectors are
+graded against truth-graded failures and never against the model's agreement with itself. The
+coherence record applies the same rule to the resolver-side checker.
+
+| id  | predicate over `(x, parse)`                                                                                                                         | inputs required                             | status                                                                                                                                                       |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| C1  | spans disjoint, uncovered tokens are O                                                                                                              | parse                                       | implemented (post-hoc, greedy)                                                                                                                               |
+| C2  | tags nest as a tree under `PARENT_OF`                                                                                                               | parse, containment table                    | implemented (build + validator)                                                                                                                              |
+| C3  | BIO well-formedness                                                                                                                                 | label sequence                              | implemented (structural mask)                                                                                                                                |
+| C4  | a span boundary interior to a delimiter-free phrase is licensed by a delimiter, an affix lexeme, a character-class change, or a registry match edge | parse, phrase-grouper units, affix lexicons | **detector built** (below) — the grouper computes the units and doesn't bind the decode                                                                      |
+| C5  | the segment-label sequence belongs to the address system's template `G_c`                                                                           | parse, per-country templates                | **needs inventory** — `packages/codex/lib/address/system/conventions.ts` is the natural home, but templates are not yet stated as machine-readable sequences |
+| C6  | no sub-span registry hit licenses a boundary inside a span a longer registry entry covers                                                           | parse, FST maximal matches                  | **detector built** (below) — walks the FST for covering entries over every decoded boundary                                                                  |
+
+The instrument is a constraint-violation census over the board, built as one of
+`mwdev_diagnose`'s mechanism accounts. A census records for every board failure the predicate(s) it
+violates, so the taxonomy comes from evaluation instead of from arguments over examples. §9 still
+registers the census itself as the next measurement.
+
+The C4 and C6 detectors run as `mwdev_diagnose` with `account: "constraints"`. The account parses
+each row as the held-out battery grades it and reports, for each violation, both adjacent spans'
+runner-up readings and term margins from `NeuralParseTrace.explanation`. The predicates live in
+`grammar/census/constraints.ts` (in the private eval harness). The account reads C4 twice:
+once with a phrase-grouper proposal as the phrase, as the table states, and once with the comma-free
+segment as the phrase. The second reading exists because the grouper proposes no phrase across some
+multi-word names, such as `Өтеген батыр`. Neither detector binds the decode.
+
+**How the convention mask is selected.** The address system that selects a mask is resolved from
+data, either the admin FST parent chain or the exported locale and address-system head, and the
+per-system table in `packages/codex/lib/address/system/conventions.ts` supplies the mask. Four
+alternatives are rejected. A multi-hot locale flag is too coarse, because one country holds urban,
+rural and PO-only grammars. Speculative parsing (trying JP then US and comparing) multiplies
+latency by the candidate count. Hierarchy data in `PlaceEntry` makes the FST hold two ontologies. A
+WOF role attribute is viable only under the schema-emulation strategy that
+[`SCHEMA.mdx`](./SCHEMA.mdx#typescript-representation) rejects. Within-country variation, such as
+the US urban form beside the rural route, is the known gap.
+
+## 6. Board rows by predicate
+
+| address                                                                             | failure under the v5.0.0 line                                                                            | predicate                              |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `Unter den Linden`                                                                  | `street="Unter" + locality="den Linden"` — unlicensed interior boundary                                  | C4                                     |
+| `Port of Spain`                                                                     | `locality="Port of" + country="Spain"` — sub-span country hit outranked the whole-phrase gazetteer entry | C6                                     |
+| `Andorra la Vella`, `Tel Aviv-Yafo`, `Petaling Jaya`                                | city split in half, tail promoted to region                                                              | C4 + C6                                |
+| `St Andrew Undershaft Church, St Mary Axe, London EC3A 8BN`                         | two labels inside segment 1; `locality="London"` deleted while its postcode survives                     | C4 + C5                                |
+| `Cafe at St Mary's, Church of St Mary the Virgin, St Mary's St, Shrewsbury SY1 1BX` | mid-phrase `region`/`locality` fragments, without a POI-under-POI production                             | C4 + C5 + the missing venue→venue edge |
+| `12 MG Road, Indiranagar, Bengaluru, Karnataka 560038, India`                       | `Indiranagar → venue`; note the candidate's `Karnataka → region` is the template-conformant reading      | C5                                     |
+| `Rua Augusta`                                                                       | whole-span retag `street → locality` — not a split, but the Lisbon-street / São-Paulo-street ambiguity   | C6 rather than C4                      |
+
+## 7. Empirical support
+
+1. **The rows that flip are the rows the objective cannot separate.** The changed spans have
+   0.4–0.6 shipped confidence (`Rua Augusta` 0.61, `Port of Spain` 0.47, `Andorra la Vella` 0.42).
+   40 of 649 board rows flip between v5.0.0 and v5.1.0, two 60,000-step trainings whose admitted
+   rows differ by 2.23%, and those rows are concentrated in this class.
+2. **C4 training instances fixed only the surface family in those instances.** A 1,000-step increase
+   of the `synth-suffix-boundary` sampler weight from 2.5 to 10.0 fixed exactly
+   `Passeig de Gràcia`, `Passeig de Sant Joan`, and the swallowed `Unit 1` in
+   `Somewhere In Bangkok Thai Restaurant, 1103 Queen St Unit 1, Southington, CT 06489`. These 3 rows
+   were attributed against a placebo run with the same base, seed, and steps. `Unter den Linden`,
+   the city splits, and the GB venue cluster didn't change, although they produce the same kinds of invalid tag sequences in other surface families. In this run, the added
+   instances fixed only rows in their own surface family. Models transfer constraints only across inputs with similar representations, so transfer
+   reaches a narrower set than the rule's scope.
+3. **The data route also over-generalizes along the wrong axis.** The trailing-region corpus rows
+   taught the model that _text in the trailing position is administrative_. v4.8.0 applied that
+   lesson by position and broke venues (`Ye Three Lords, 27 Minories, London EC3N 1DE` →
+   `locality="Ye Three Lords"`). Four weight adjustments couldn't separate the intended lesson
+   from the damage, because both use the same representational axis.
+
+## 8. Implementation map
+
+| target-grammar object           | existing artifact                                                                | status                                      |
+| ------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------- |
+| span + type + confidence decode | the #727 span head; `semi-crf-transitions.json` parse path (`classifier.ts:132`) | trained experimentally and unshipped        |
+| candidate spans                 | phrase-grouper (pipeline stage 2.7)                                              | exists, but output doesn't bind the decode  |
+| `HEAD/REL` tree                 | `AddressTree` + `PARENT_OF` (`build-tree.ts`, `containment.ts`)                  | built post-decode, unscored                 |
+| POI-under-POI (`located_at`)    | none — `venue` parents are `["street", "locality"]`                              | schema decision open                        |
+| `G_c` segment templates         | `packages/codex/lib/address/system/conventions.ts`                               | home exists, templates not machine-readable |
+| `G_name` toponym grammar        | street domain only (street-type lexicon, morphology FST, affix tags)             | toponym modifier/generic inventories absent |
+| registry evidence               | FST prior, country-surface clues, anchor channel                                 | present — token-granular, hence the §4 leak |
+
+The table lists which cues the system computes and which are absent. The change this page proposes
+is to the **output space**. Per-token labels spread span-shaped evidence across tokens, and §4 shows that this
+evidence can then raise the scores of parses it should rule out.
+
+## 9. Registered next measurements
+
+1. **Constraint-violation census** (the C4 and C6 detectors are built and run as `mwdev_diagnose` with `account: "constraints"`, §5):
+   label every board failure with its violated predicates, and read the census before any decode
+   change.
+2. **Ablation prediction**: suppressing the country-surface clue on tokens covered by a longer
+   gazetteer locality entry flips `Port of Spain`-class rows without retraining. The ablation can be
+   expressed in the engine config, and it falsifies §4 if it fails.
+3. **FST maximal-match check**: answered on 2026-08-24 by reading `buildFSTEmissionPriors` in
+   `packages/neural/lib/prior/fst.ts`. The FST prior has no maximal-match preference. The walk
+   starts at every word position, applies bias at the first accepting state, and applies bias
+   _again_ at every longer accepting extension from the same start. Nested and covering entries add
+   up in the emission matrix, and no stage ranks, deduplicates, or suppresses overlapping spans.
+   `FSTAcceptedMatch`'s own docstring states that the observability path "reports every accepted surface,
+   including nested matches". A covering `Port of Spain` locality entry therefore cannot outrank the
+   nested `Spain` country hit at the FST layer. Both become per-token bias, and the
+   token-factorized decoder resolves them token by token. The code confirms the leak described in
+   §4. The §9.2 ablation therefore cannot be expressed as an FST-side switch. New behavior would be
+   required to suppress covered sub-span clues, because the code has no existing preference to
+   remove.
+4. **Schema decision**: admit or reject the venue→venue containment edge for the POI-under-POI
+   production, with a board row as its acceptance test.
+5. **A cardinality term and fitted transitions (#2879 T58, measured 2026-10-30).** Two global terms the current Viterbi
+   can express, replayed over the 32,805 held-out suite rows on the seed-42 artifact
+   (`osm-suites/decoder-arms.run.ts`, record `/mnt/mw/audits/decoder/t58/FINDINGS.md`):
+   - The cardinality filter decodes the 20 best label paths and takes the first that opens at most one span of
+     `street`, `house_number`, `locality`, `postcode`, `venue` or `region`. A span opens where the tag changes between
+     pieces that hold a letter, mark or digit, the way the tree counts spans. Graded exactly, it moves 20,115
+     exact rows to 20,259 with none broken. The 18,517 rows both seeds pass are unchanged, and 65 of the 11,259 rows
+     both fail now pass (52 of them in the repeated-singleton family). It is off by default:
+     `ParseOpts.cardinalityFilter: true` turns it on under Viterbi decoding, and the trace records the rank it took as
+     `cardinalityFilter`.
+   - Label-bigram transitions fitted from 199,967 training rows (`fit-transitions.run.ts`) added to the BIO masks at
+     0.5, 1 and 2 times break 508, 884 and 3,974 of the 18,517 control rows' decoded paths. They're not offered as a
+     switch.

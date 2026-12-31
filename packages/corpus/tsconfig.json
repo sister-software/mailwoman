@@ -1,0 +1,29 @@
+{
+	"extends": "@sister.software/tsconfig/node",
+	"compilerOptions": {
+		"rootDir": "./lib",
+		"outDir": "./out",
+		"emitDeclarationOnly": false,
+		"rewriteRelativeImportExtensions": true,
+		"erasableSyntaxOnly": true
+	},
+	"include": ["./lib/**/*"],
+	"exclude": ["./out/**/*", "./**/*.test.ts", "./**/*.test.tsx", "./fixtures/**/*"],
+	"references": [
+		{ "path": "../gazetteer" },
+		{ "path": "../ban/sdk" },
+		{ "path": "../bdc" },
+		{ "path": "../duckdb" },
+		{ "path": "../sqlite" },
+		{ "path": "../core" },
+		{ "path": "../logger" },
+		{ "path": "../postcode" },
+		{ "path": "../codex" },
+		{ "path": "../dictionaries" },
+		{ "path": "../license" },
+		{ "path": "../poi-taxonomy" },
+		{ "path": "../recognizer" },
+		{ "path": "../source-register" },
+		{ "path": "../spatial" }
+	]
+}

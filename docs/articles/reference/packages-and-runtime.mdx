@@ -1,0 +1,60 @@
+---
+title: Packages and runtime
+description: Choose a package, find its installed data, and check disk requirements.
+role: reference
+source-of-truth: packages/mailwoman/package.json, packages/neural/package.json, packages/neural-weights-en-us/package.json, packages/codex/package.json, packages/mailwoman/lib/env/schema.ts, packages/mailwoman/lib/engine/resolver-backend.ts, packages/mailwoman/lib/geocode/session.ts, packages/mailwoman/lib/engine/api.ts, packages/resolver-wof-sqlite/lib/env.ts, packages/core/lib/env/schema.ts, packages/core/lib/env/paths.ts
+verified-with: published mailwoman, neural, neural-weights-en-us, and codex v12.3.0 metadata and model card v12.2.0 checked 2026-12-06
+---
+
+# Packages and runtime
+
+Install `mailwoman` to parse addresses. To find coordinates, add a resolver and [geographic data](./data-and-locales.mdx).
+
+## Install for a first parse
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+The package includes the classifier and model used in [Parse your first address](../start.mdx). Install a scoped package separately if your application imports it directly.
+
+## Packages
+
+| Package                           | Purpose              | Public surface used here                                                                                              |
+| --------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `mailwoman`                       | CLI and library      | `mailwoman` and `mw` commands; `mailwoman` for parsing and `mailwoman/geocode` for geocoding.                         |
+| `@mailwoman/neural`               | Classifier           | `NeuralAddressClassifier`.                                                                                            |
+| `@mailwoman/neural-weights-en-us` | Model files          | Loaded by the classifier.                                                                                             |
+| `@mailwoman/codex`                | Postal conventions   | Component tags and country-specific helpers.                                                                          |
+| `create-mailwoman`                | Project scaffolder   | `npm create mailwoman` (`checkout-browser`, `api-docker`, `drop-in-proxy`, `warehouse-dedupe`, `byod-address-layer`). |
+| `@mailwoman/browser-runtime`      | Browser WASM runtime | `ParserWorkerClient` and hosted/local browser geocoding ([guide](../guides/parse-in-browser.mdx)).                    |
+| `@mailwoman/maplibre-geocoder`    | MapLibre control     | Accessible geocoder control and `MaplibreGeocoderApi` adapter ([guide](../guides/maplibre-geocoder.mdx)).             |
+| `@mailwoman/geocoder-service`     | Geocoder service     | Local geocoder engine and OS Data Hub delegation ([guide](../guides/bring-your-own-address-data.mdx)).                |
+
+## Satellite clients, plugins, and extensions
+
+| Integration                                                | Distribution                                                                                                                                                                             | Guide                                                                             |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| **QGIS Plugin** (`Mailwoman Address Geocoder`)             | [QGIS Plugins Repository](https://plugins.qgis.org/plugins/mailwoman/) & [`mailwoman/qgis`](https://github.com/mailwoman/qgis)                                                           | [Use QGIS plugin](../guides/use-qgis-plugin.mdx)                                  |
+| **Python & Rust HTTP Clients** (`mailwoman-client`)        | [PyPI](https://pypi.org/project/mailwoman-client/) & [crates.io](https://crates.io/crates/mailwoman-client) (+ `python-starter`, `rust-starter`)                                         | [Python](../guides/use-python-client.mdx) · [Rust](../guides/use-rust-client.mdx) |
+| **GitHub Action & GitLab CI** (`register-validate-action`) | [GitHub Marketplace](https://github.com/marketplace/actions/mailwoman-register-validate) & [`mailwoman/register-validate-action`](https://github.com/mailwoman/register-validate-action) | [Automate register QA in CI](../guides/automate-register-qa-ci.mdx)               |
+| **DuckDB Extension** (`duckdb-mailwoman`)                  | [`mailwoman/duckdb-mailwoman`](https://github.com/mailwoman/duckdb-mailwoman)                                                                                                            | [DuckDB Spatial](../guides/duckdb-spatial.mdx)                                    |
+| **PostgreSQL / PostGIS Extension** (`pg_mailwoman`)        | [`mailwoman/pg_mailwoman`](https://github.com/mailwoman/pg_mailwoman)                                                                                                                    | [PostgreSQL and PostGIS](../guides/postgis-enrichment.mdx)                        |
+
+## Runtime variables and path precedence
+
+Run `mailwoman doctor --verbose` to see which paths your installation uses.
+
+| Variable                 | Behavior                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MAILWOMAN_DATA_ROOT`    | Root for downloaded data and runtime artifacts. The default is the platform data directory.                                                                                                                                                                                                                                                                       |
+| `MAILWOMAN_CANDIDATE_DB` | Pins a candidate database path (`candidate.db`), which is required for forward place resolution. Candidate resolution checks an explicit call option first, then this variable, then the active selection, then the conventional path under the data root. A missing pinned file yields no candidate path. Pass `none` to disable automatic candidate resolution. |
+| `MAILWOMAN_WOF_DB`       | Supplies comma-separated WOF admin database paths for reverse geocoding, FST building, and inspection tools. Without a pin, those tools read the active selection's WOF extracts, then the conventional paths under the data root when the selection lists none.                                                                                                  |
+| `MW_LOCALE`              | Supplies an environment locale hint to the runtime pipeline when a caller doesn't supply a locale.                                                                                                                                                                                                                                                                |
+| `MAILWOMAN_MODEL_CARD`   | Supplies the first model-card path tried by the native server's health report. A missing or unreadable file falls back to the installed en-US weights card, then the repository copy.                                                                                                                                                                             |
+
+`MAILWOMAN_DATA_ROOT` selects a directory, while `MAILWOMAN_CANDIDATE_DB` and `MAILWOMAN_WOF_DB` pin database paths. An explicit database path takes precedence over its environment variable where the published resolver accepts one. Forward geocoding requires a reachable `candidate.db` and reports an error when none is present. An unreadable artifact listed by the active selection raises an error. Run `mailwoman doctor` in each deployment environment to confirm which paths and databases are active.
+
+## Package sizes
+
+Use `npm view mailwoman dist.unpackedSize` for the published package's size in bytes. Query `@mailwoman/neural-weights-en-us` separately for the model package. Neither figure includes dependencies or geographic databases. See [downloadable data](/product/limits-and-status) for bundle sizes.

@@ -1,0 +1,267 @@
+# Pre-defined tags for Mailwoman documentation — the single registry shared by
+# the docs plugin, the blog (research/), and the glossary plugin.
+# Each tag listed here can be used in frontmatter as `tags: [key]` and in
+# glossary entries as `"tags": ["key"]` (first tag = primary category).
+# Tags not listed here fail the build: docs + blog via `onInlineTags: "throw"`
+# (docusaurus.config.ts), glossary via plugins/glossary/plugin.ts.
+
+#region Category
+
+domain:
+  label: Domain
+  description: The address-parsing problem space — why addresses are hard, how postal systems work, what users type in practice.
+
+architecture:
+  label: Architecture
+  description: Mailwoman's design — the staged pipeline, the Knowledge Ladder, schemas, and how the pieces compose.
+
+concepts:
+  label: Concepts
+  description: Technical deep dives into specific components of Mailwoman's system.
+
+reference:
+  label: Reference
+  description: Glossaries, overviews, historical bridges, and implementation-plan material.
+
+hubris:
+  label: Geocoder hubris
+  description: Geocoder overconfidence — why 90% coverage isn't enough, why Google's API and geocode.earth have ceilings.
+
+falsehoods:
+  label: Address falsehoods
+  description: The falsehoods programmers believe about addresses, citing Michael Tandy's original catalogue.
+
+retrospective:
+  label: Retrospective
+  description: Post-mortems and failure reports — what happened, why, and how it was fixed.
+
+geocoding:
+  label: Geocoding
+  description: Turning parsed addresses into coordinates — cascades, precision tiers, and the reference datasets behind them.
+
+evals:
+  label: Evaluation
+  description: Measuring the parser — metrics, golden sets, parity scorecards, calibration, and eval discipline.
+
+infrastructure:
+  label: Infrastructure
+  description: The implementation around the model — compute, storage formats, runtimes, and tooling.
+
+night-shift:
+  label: Night shift
+  description: The night shift debugging sessions — Problems. Process. Outcomes.
+
+#endregion
+
+#region Classification
+
+rule-based:
+  label: Rule-based classifiers
+  description: Regex, dictionary, and heuristic classifiers inherited from Pelias and Mailwoman v1.
+
+neural:
+  label: Neural classifier
+  description: The encoder-only transformer model — architecture, BIO labeling, decoding, and inference.
+
+hybrid:
+  label: Rule + neural hybrid
+  description: Rule classifiers and the neural model coexisting — the policy registry, FST priors, and shallow fusion.
+
+staged-pipeline:
+  label: Staged pipeline
+  description: The six-stage runtime pipeline and the Knowledge Ladder decomposition.
+
+resolver:
+  label: Resolver / WOF
+  description: The Who's On First gazetteer, concordance scoring, and resolver candidate ranking.
+
+record-matching:
+  label: Record matching
+  description: The geocode-first record matcher — blocking, scoring, clustering, and entity resolution.
+
+#endregion
+
+#region Infrastructure
+
+corpus:
+  label: Corpus pipeline
+  description: The training-data pipeline — adapters, alignment, synthesis, Parquet files.
+
+training:
+  label: Model training
+  description: Training runs, loss recipes, verdict smokes, and divergence diagnostics.
+
+tokenizer:
+  label: Tokenization
+  description: SentencePiece tokenization, byte-fallback, and multi-script handling.
+
+#endregion
+
+#region Phrase
+
+street:
+  label: Street components
+  description: Street names, building numbers, street suffixes, and intersection addresses.
+
+locality:
+  label: Locality components
+  description: Cities, towns, neighborhoods, boroughs, and administrative place names.
+
+postcode:
+  label: Postcode components
+  description: ZIP codes, postcodes, postal routing codes, and their formats.
+
+region:
+  label: Region components
+  description: States, provinces, départements, and first-level administrative divisions.
+
+country:
+  label: Country components
+  description: Sovereign states, territories, and country-level addressing conventions.
+
+venue:
+  label: Venue / POI
+  description: Venue names, points of interest, organizations, and the venue-vs-address ambiguity problem.
+
+intersection:
+  label: Intersection addresses
+  description: Crossing-street addresses and street-pair location descriptions.
+
+#endregion
+
+#region Locale
+
+en-us:
+  label: United States (en-US)
+  description: US-specific content — ZIP codes, USPS delivery, NAD, TIGER, state abbreviations.
+
+fr-fr:
+  label: France (fr-FR)
+  description: France-specific content — BAN, CEDEX, arrondissements, French addressing conventions.
+
+ja-jp:
+  label: Japan (ja-JP)
+  description: Japanese addressing — block-based numbering without street names, chōme/banchi/gō, Phase 6 planning.
+
+international:
+  label: International
+  description: Non-US addressing — comparative postcode systems, global gazetteers, locale-specific formats.
+
+#endregion
+
+#region Language
+
+multilingual:
+  label: Multilingual
+  description: Addresses in multiple languages, mixed-language input, and locale detection.
+
+non-latin:
+  label: Non-Latin scripts
+  description: CJK, Cyrillic, Arabic, Hangul, and other non-Latin address formats.
+
+#endregion
+
+#region Operations
+
+operations:
+  label: Operations
+  description: Runbooks and operational records — build, verify, publish.
+
+poi:
+  label: Points of interest
+  description: The POI query surface — taxonomy, layers, executors, and the agent toolset.
+
+data:
+  label: Data pipelines
+  description: Data acquisition, layer builds, and sealed-artifact discipline.
+
+#endregion
+
+#region Theme
+
+motivation:
+  label: Project motivation
+  description: The case for Mailwoman — why neural, why TypeScript, why a staged pipeline.
+
+#endregion
+
+#region Glossary
+
+# Added with the +34-term glossary expansion (#1359) — the training/eval vocabulary the
+# v8.2.0–v8.3.0 arcs made routine. Registered here because unregistered tags fail the build.
+
+model:
+  label: Model
+  description: The trained artifact itself — weights, versions, lineage, bases vs fine-tunes.
+
+evidence:
+  label: Evidence channels
+  description: The evidence-bundle inputs — lexicon-painted channels, presence calibration, absence curricula.
+
+lexicon:
+  label: Lexicons
+  description: The painted evidence lexicons — street-type, locality-surface, the four-law selectivity rules.
+
+checks:
+  label: Checks & margins
+  description: Pre-registered promotion checks — floors, margins sized to run-to-run noise, boards, and gauntlets.
+
+process:
+  label: Process discipline
+  description: How model work is run — pre-registration, listed regressions to watch, envelopes, stop rules.
+
+method:
+  label: Methods
+  description: Diagnostic techniques — fingerprints, probes, ablations, and attribution tools.
+
+doctrine:
+  label: Doctrine
+  description: The standing principles behind design calls — user register, positive evidence only, model-first.
+
+runtime:
+  label: Runtime behavior
+  description: Decode-time and serving-time mechanisms — input modes, checks, riders, and routers.
+
+api:
+  label: API surface
+  description: The HTTP/library interface — endpoints, options, and the annotation boundaries.
+
+schema:
+  label: Schema
+  description: The ComponentTag union, label sets, and the interfaces that define what the parser emits.
+
+locale:
+  label: Locale mechanics
+  description: Per-locale blocking, overlays, tiers, and locale-conditional behavior.
+
+cjk:
+  label: CJK
+  description: Chinese/Japanese/Korean address handling — segmentation, char paths, and label activation.
+
+enterprise:
+  label: Enterprise
+  description: Customer-facing engagements — fine-tune templates, acceptance batteries, support guarantees.
+
+#endregion
+
+#region Research blog
+
+# Used by the research/ blog series (the 666k-addresses methodology post).
+
+multilocale:
+  label: Multi-locale
+  description: Working across several countries' address systems at once — mixed-country corpora and cross-locale evaluation.
+
+overture:
+  label: Overture Maps
+  description: Overture Maps Foundation data — places, divisions, addresses, and GERS.
+
+testing:
+  label: Testing
+  description: Test methodology — fixtures, harnesses, regression suites, and coverage discipline.
+
+methodology:
+  label: Methodology
+  description: How measurements are designed — sampling, controls, and the reasoning behind an experimental setup.
+
+#endregion

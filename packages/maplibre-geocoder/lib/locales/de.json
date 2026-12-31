@@ -1,0 +1,8 @@
+{
+	"placeholder": "Adresse oder Ort suchen",
+	"ariaLabel": "Nach einer Adresse oder einem Ort suchen",
+	"clearLabel": "Suche leeren",
+	"resultsLabel": "Suchergebnisse",
+	"noResults": "Keine Ergebnisse für „{query}“",
+	"errorMessage": "Die Geocoding-Anfrage ist fehlgeschlagen."
+}

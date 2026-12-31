@@ -1,0 +1,39 @@
+{
+	// The build, recipe, and maintenance root. It compiles to `../out/tools` beside the library's `../out`,
+	// and it references both the library and acquisition projects because neither imports it.
+	"extends": "@sister.software/tsconfig/node",
+	"compilerOptions": {
+		"rootDir": ".",
+		"outDir": "../out/tools",
+		"emitDeclarationOnly": false,
+		"rewriteRelativeImportExtensions": true,
+		"erasableSyntaxOnly": true
+	},
+	"include": ["./**/*"],
+	"exclude": ["./**/*.test.ts", "./**/*.test.tsx"],
+	"references": [
+		{ "path": ".." },
+		{ "path": "../sdk" },
+		{ "path": "../../ban" },
+		{ "path": "../../ban/sdk" },
+		{ "path": "../../bdc" },
+		{ "path": "../../codex" },
+		{ "path": "../../core" },
+		{ "path": "../../dictionaries" },
+		{ "path": "../../duckdb" },
+		{ "path": "../../gazetteer" },
+		{ "path": "../../license" },
+		{ "path": "../../logger" },
+		{ "path": "../../normalize" },
+		{ "path": "../../poi-taxonomy" },
+		{ "path": "../../postcode" },
+		{ "path": "../../recognizer" },
+		{ "path": "../../record" },
+		{ "path": "../../resolver" },
+		{ "path": "../../resolver-wof-sqlite" },
+		{ "path": "../../source-register" },
+		{ "path": "../../spatial" },
+		{ "path": "../../sqlite" },
+		{ "path": "../../tiger" }
+	]
+}

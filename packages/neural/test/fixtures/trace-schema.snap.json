@@ -1,0 +1,584 @@
+{
+	"text": "350 5th Ave 10118",
+	"caseNormalized": false,
+	"pieces": [
+		{
+			"piece": "350",
+			"id": 0,
+			"start": 0,
+			"end": 3,
+			"leftBoundary": "edge",
+			"rightBoundary": "space",
+			"caseShape": "caseless"
+		},
+		{
+			"piece": "5",
+			"id": 0,
+			"start": 4,
+			"end": 5,
+			"leftBoundary": "space",
+			"rightBoundary": "attached",
+			"caseShape": "caseless"
+		},
+		{
+			"piece": "th",
+			"id": 0,
+			"start": 5,
+			"end": 7,
+			"leftBoundary": "attached",
+			"rightBoundary": "space",
+			"caseShape": "lower"
+		},
+		{
+			"piece": "Ave",
+			"id": 0,
+			"start": 8,
+			"end": 11,
+			"leftBoundary": "space",
+			"rightBoundary": "space",
+			"caseShape": "title"
+		},
+		{
+			"piece": "10118",
+			"id": 0,
+			"start": 12,
+			"end": 17,
+			"leftBoundary": "space",
+			"rightBoundary": "edge",
+			"caseShape": "caseless"
+		}
+	],
+	"containmentCountry": "US",
+	"anchor": null,
+	"gazetteer": null,
+	"country": null,
+	"streetType": null,
+	"localitySurface": null,
+	"inputMode": "fragmented",
+	"channelPins": {},
+	"logits": [
+		[
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			3,
+			0
+		],
+		[
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0
+		],
+		[
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0
+		],
+		[
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0
+		],
+		[
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0
+		]
+	],
+	"localeLogits": [
+		10,
+		0,
+		0,
+		0,
+		0,
+		0,
+		0,
+		0,
+		0
+	],
+	"localeCountries": [
+		"US",
+		"FR",
+		"DE",
+		"CA",
+		"GB",
+		"JP",
+		"ES",
+		"IT",
+		"NL"
+	],
+	"spanScores": null,
+	"detectedSystem": "us",
+	"systemSource": "auto",
+	"priors": [
+		{
+			"kind": "queryShape",
+			"applied": false,
+			"probePath": null,
+			"census": null,
+			"censusProbedParents": null
+		},
+		{
+			"kind": "fst",
+			"applied": false,
+			"probePath": null,
+			"census": null,
+			"censusProbedParents": null
+		},
+		{
+			"kind": "anchorRegion",
+			"applied": false,
+			"probePath": null,
+			"census": null,
+			"censusProbedParents": null
+		},
+		{
+			"kind": "streetMorphology",
+			"applied": false,
+			"probePath": null,
+			"census": null,
+			"censusProbedParents": null
+		},
+		{
+			"kind": "spanProposer",
+			"applied": false,
+			"probePath": null,
+			"census": null,
+			"censusProbedParents": null
+		},
+		{
+			"kind": "venueHead",
+			"applied": false,
+			"probePath": null,
+			"census": null,
+			"censusProbedParents": null
+		},
+		{
+			"kind": "placetypePair",
+			"applied": false,
+			"probePath": null,
+			"census": null,
+			"censusProbedParents": null
+		},
+		{
+			"kind": "placetypeCensus",
+			"applied": false,
+			"probePath": null,
+			"census": null,
+			"censusProbedParents": null
+		},
+		{
+			"kind": "conventionsMask",
+			"applied": false,
+			"probePath": null,
+			"census": null,
+			"censusProbedParents": null
+		}
+	],
+	"emissions": [
+		[
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			3,
+			0
+		],
+		[
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0
+		],
+		[
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0
+		],
+		[
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0
+		],
+		[
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0,
+			0
+		]
+	],
+	"labels": [
+		"O",
+		"B-country",
+		"I-country",
+		"B-region",
+		"I-region",
+		"B-locality",
+		"I-locality",
+		"B-dependent_locality",
+		"I-dependent_locality",
+		"B-postcode",
+		"I-postcode",
+		"B-subregion",
+		"I-subregion",
+		"B-cedex",
+		"I-cedex",
+		"B-venue",
+		"I-venue",
+		"B-street",
+		"I-street",
+		"B-house_number",
+		"I-house_number"
+	],
+	"path": [
+		19,
+		0,
+		0,
+		0,
+		0
+	],
+	"margins": [
+		3,
+		0,
+		0,
+		0,
+		0
+	],
+	"decode": "viterbi",
+	"explanation": {
+		"decoderScore": 3,
+		"decodedTerms": {
+			"logits": 3,
+			"queryShape": 0,
+			"fst": 0,
+			"streetMorphology": 0,
+			"spanProposer": 0,
+			"venueHead": 0,
+			"placetypePair": 0,
+			"placetypePairTransitions": 0,
+			"conventionsMask": 0,
+			"transitions": 0
+		},
+		"spans": [
+			{
+				"pieceStart": 0,
+				"pieceEnd": 1,
+				"start": 0,
+				"end": 3,
+				"text": "350",
+				"tag": "house_number",
+				"labels": [
+					"B-house_number"
+				],
+				"runnerUp": {
+					"labels": [
+						"O"
+					],
+					"changes": [
+						{
+							"piece": 0,
+							"text": "350",
+							"from": "B-house_number",
+							"to": "O"
+						}
+					],
+					"total": 0
+				},
+				"margin": 3,
+				"termMargins": {
+					"logits": 3,
+					"queryShape": 0,
+					"fst": 0,
+					"streetMorphology": 0,
+					"spanProposer": 0,
+					"venueHead": 0,
+					"placetypePair": 0,
+					"placetypePairTransitions": 0,
+					"conventionsMask": 0,
+					"transitions": 0
+				}
+			},
+			{
+				"pieceStart": 1,
+				"pieceEnd": 5,
+				"start": 4,
+				"end": 17,
+				"text": "5th Ave 10118",
+				"tag": "O",
+				"labels": [
+					"O",
+					"O",
+					"O",
+					"O"
+				],
+				"runnerUp": {
+					"labels": [
+						"B-country",
+						"O",
+						"O",
+						"O"
+					],
+					"changes": [
+						{
+							"piece": 1,
+							"text": "5",
+							"from": "O",
+							"to": "B-country"
+						}
+					],
+					"total": 3
+				},
+				"margin": 0,
+				"termMargins": {
+					"logits": 0,
+					"queryShape": 0,
+					"fst": 0,
+					"streetMorphology": 0,
+					"spanProposer": 0,
+					"venueHead": 0,
+					"placetypePair": 0,
+					"placetypePairTransitions": 0,
+					"conventionsMask": 0,
+					"transitions": 0
+				}
+			}
+		],
+		"ledger": []
+	},
+	"repairs": [],
+	"rankerHints": {
+		"environmentProfile": null,
+		"rankConfidence": 0.7952574126822434,
+		"ambiguityEntropy": 0.20474258731775669
+	},
+	"tokens": [
+		{
+			"piece": "350",
+			"start": 0,
+			"end": 3,
+			"label": "B-house_number",
+			"confidence": 0.5010669299921263,
+			"runnerUp": {
+				"label": "B-country",
+				"margin": 3
+			}
+		},
+		{
+			"piece": "5",
+			"start": 4,
+			"end": 5,
+			"label": "O",
+			"confidence": 0.047619047619047616,
+			"runnerUp": {
+				"label": "B-country",
+				"margin": 0
+			}
+		},
+		{
+			"piece": "th",
+			"start": 5,
+			"end": 7,
+			"label": "O",
+			"confidence": 0.047619047619047616,
+			"runnerUp": {
+				"label": "B-country",
+				"margin": 0
+			}
+		},
+		{
+			"piece": "Ave",
+			"start": 8,
+			"end": 11,
+			"label": "O",
+			"confidence": 0.047619047619047616,
+			"runnerUp": {
+				"label": "B-country",
+				"margin": 0
+			}
+		},
+		{
+			"piece": "10118",
+			"start": 12,
+			"end": 17,
+			"label": "O",
+			"confidence": 0.047619047619047616,
+			"runnerUp": {
+				"label": "B-country",
+				"margin": 0
+			}
+		}
+	]
+}

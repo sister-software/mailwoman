@@ -1,0 +1,81 @@
+/* SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors */
+/* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
+
+/*
+ * Earth's layout. Color, type and radius come from `@mailwoman/react/tokens.css`, which `styles.css` pulls in;
+ * this file held 19 hand-copied Infima values, and the copy is what let the palette drift from the brand — a
+ * primary of #e0367c against the design system's #ff00b0.
+ *
+ * Color scheme follows `prefers-color-scheme` through `color-scheme: light dark` and `light-dark()` tokens
+ * in `@mailwoman/react/styles.css`, and honors explicit `data-theme` overrides when set.
+ */
+
+html,
+body,
+#root {
+	height: 100%;
+	margin: 0;
+}
+
+body {
+	background: var(--ss-color-background);
+	color: var(--ss-color-content);
+	font-family: var(--ss-font-family-base);
+	font-size: var(--mw-font-size-body);
+	line-height: var(--ss-line-height-base);
+}
+
+main[data-route] {
+	position: relative;
+	height: 100%;
+}
+
+/*
+ * The trace workbench takes the full page: the app root is a fixed, overflow-hidden frame for the map, so this
+ * element scrolls on its own and the three columns use the whole width.
+ */
+.trace,
+.gazette {
+	height: 100%;
+	overflow: auto;
+	padding: 1.5rem;
+	box-sizing: border-box;
+}
+
+/*
+ * MapLibre's own control corners are not part of the chrome, so they have to be told where the chrome already is: the
+ * footer strip owns the bottom edge, and the control capsule owns the top right.
+ */
+main[data-route] .maplibregl-ctrl-bottom-right,
+main[data-route] .maplibregl-ctrl-bottom-left {
+	bottom: calc(var(--mw-map-footer-height) + var(--mw-safe-area-bottom));
+}
+
+main[data-route] .maplibregl-ctrl-top-right {
+	top: calc(6.5rem + var(--mw-safe-area-top));
+	right: var(--mw-safe-area-right);
+}
+
+/* MapLibre paints its controls white; every one of them belongs to the same glass the rest of the chrome is. */
+main[data-route] .maplibregl-ctrl-group {
+	background: var(--mw-material-glass-background);
+	border: 1px solid var(--mw-material-glass-border);
+	box-shadow: var(--mw-material-glass-shadow);
+	border-radius: var(--ss-radius-global);
+	color: var(--ss-color-content);
+}
+
+/*
+ * MapLibre's own attribution control is hidden because the footer strip carries the same credits, and the license
+ * obligation is discharged there. Two copies of "© OpenStreetMap" on one screen reads as a defect, not as diligence.
+ */
+main[data-route] .maplibregl-ctrl-attrib {
+	display: none;
+}
+
+.not-found {
+	display: grid;
+	place-content: center;
+	height: 100%;
+	text-align: center;
+}

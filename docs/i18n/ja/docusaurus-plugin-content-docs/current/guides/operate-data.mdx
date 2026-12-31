@@ -1,0 +1,153 @@
+---
+title: ローカルデータのインストール・検証・ロールバック・整理
+description: データバンドルをデータルートに取得し、有効な世代を確認し、以前の選択へロールバックし、ID 指定でインストールを選択し、未使用ファイルを回収します。
+role: guide
+verified-with: mailwoman v11.0.0
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# ローカルデータのインストール・検証・ロールバック・整理
+
+この手順では、Mailwoman のインストール環境が読み込む地理データを管理する方法を説明します。`mailwoman data pull` を実行するたびに、ファイルがデータルートにインストールされ、新しい選択内容が番号付きの世代（generation）として記録されます。以前の世代に戻すこと、インストール済みファイルを ID で選択すること、保持対象の世代で使用されていないファイルを削除することが可能です。
+
+このガイドでは、各ステップを数秒で完了させるために最も小さい <Country code="US" /> のファイルを使用します。同じコマンドはすべてのバンドルに適用できます。
+
+## 前提条件
+
+- <NodeRequirement />。
+
+まず、必要なパッケージをインストールします。
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+データルートを選択します。ディレクトリがまだ存在しない場合、`data pull` が自動で作成します。
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+```
+
+すべての `data` コマンドは `$MAILWOMAN_DATA_ROOT` を参照し、1 回限りの実行向けに `--data-root <path>` も受け付けます。使用中のデータに触れずに手順を試す場合は、`--data-root` に空のディレクトリを指定してください。
+
+## 1. バンドルをプレビューして取得する
+
+`data --list` は利用可能なバンドル（`candidate`、`poi`、`fr`、`us`）を一覧表示します。取得時に `--dry-run` を追加すると、実際にはダウンロードせずに実行計画、ライセンス条件、ダウンロードサイズを表示します。`--only` は、パスに指定した文字列を含むファイルのみに取得対象を絞り込みます。
+
+```sh
+npx mailwoman data pull us --only us-vi --dry-run
+```
+
+`--dry-run` を外して同じコマンドを実行すると、アメリカ領ヴァージン諸島の住所ポイントがインストールされます。コマンドはライセンス条件とダウンロード計画を出力し、次のメッセージで完了します。
+
+```text
+✓ us: street/us/vi/situs.db: installed: installed and selected at
+$MAILWOMAN_DATA_ROOT/db/address-points/4b03016a0e9f9bda35759d3da8ee5f9fadd7cba78caa7fa40f2f28300586023e/address-points-us-vi.db
+✓ selection: generation 1 is active ($MAILWOMAN_DATA_ROOT/active.json);
+`mailwoman data status` lists it
+✓ next: mailwoman geocode "<an address in the installed area>" --format text
+PASS (17/17 checks)
+```
+
+ここではデータルートのパスを `$MAILWOMAN_DATA_ROOT` として表記しています。各ファイルは自身の SHA-256 ダイジェストを名前とするディレクトリ配下にインストールされるため、新しいリリースのファイルは古いファイルを上書きせず、並べて配置されます。`candidate` がまだインストールされていない場合、計画出力には `us` がそれに依存しているという警告が表示されます。住所ポイント自体は `candidate` なしでもインストールできますが、ジオコーディングの実行には `candidate` も必要です。
+
+## 2. 有効な世代を確認する
+
+データルートの `active.json` ファイルには、現在有効な選択内容が記録されています。続けてワシントン D.C. の補間ファイルを `npx mailwoman data pull us --only dc/2026-10-02` で取得すると、内容は次のようになります。
+
+```json
+{
+	"format": 1,
+	"generation": 2,
+	"previousGeneration": 1,
+	"createdAt": "2026-11-11T04:18:54.936Z",
+	"entries": [
+		{
+			"role": "address-points",
+			"scope": { "country": "US", "subdivision": "US-VI" },
+			"order": [
+				{
+					"installationID": "inst-c84b9e3fb59c6483",
+					"artifactID": "sha256:4b03016a0e9f9bda35759d3da8ee5f9fadd7cba78caa7fa40f2f28300586023e"
+				}
+			]
+		},
+		{
+			"role": "interpolation",
+			"scope": { "country": "US", "subdivision": "US-DC" },
+			"order": [
+				{
+					"installationID": "inst-ef88aea8b6c19743",
+					"artifactID": "sha256:27d02570e495da70b57e242e3fc363bdde16382453a43e281f9f81dc30f1a8cd"
+				}
+			]
+		}
+	]
+}
+```
+
+ここでは見やすくするため、各 `scope` オブジェクトを 1 行に整形しています。取得を行うたびにファイルが選択内容へ追加され、次の世代が作成されます。各エントリは、インストール済みファイルを `installationID` と内容のダイジェストである `artifactID` で識別します。
+
+`npx mailwoman data status` は、各バンドルの各アーティファクトについて `active` または `missing` の状態とパスを報告します。`--json` を追加すると、有効な `generation` を含む同じレポートを JSON 形式で出力します。要求したアーティファクトが 1 つでも不足している場合は終了ステータス 1 で終了するため、`npx mailwoman data status us` のようにインストール済みのバンドル名を指定してください。なお、`us` バンドルで一部の州しかインストールしていない場合も終了ステータスは 1 になります。インストール済みファイルを公開サイズと比較するには `--check-remote` を追加します。
+
+`npx mailwoman data inventory` は、独自にビルドしたファイルも含め、データルート配下のすべてのデータベースを報告します。各データベースについて `layer_manifest` を読み取れたかどうかを示し、読み取れた場合はライセンス式とその義務、および記録されている各データソースと入手先を出力します。サマリーでは、レイヤー種別ごとの読み取り済み・未読み取りデータベース数、各ライセンス識別子と義務、各データソースとその所在、および未読み取りのすべてのデータベースとその理由を一覧表示します。読み取り可能なマニフェストを持たないデータベースにはライセンス情報が記載されていないため、制限なし（unencumbered）ではなく未読み取り（unread）として扱われます。各データベースの直下にこれらのフィールドを表示するには `--all` を追加します。レポート全体を JSON 形式で取得する場合は `--json` を追加し、`layers` 配下のデータベース別フィールドを参照してください。一部のデータベースが未読み取りであっても、レポート生成が完了するとコマンドは終了ステータス 0 で終了します。
+
+## 3. 以前の選択へロールバックする
+
+```sh
+npx mailwoman data activate --rollback
+```
+
+```text
+generation 3 is active, replacing generation 2
+```
+
+ロールバックを実行すると、現在の世代が置き換えた前の世代のエントリを持つ新しい世代が記録されます。世代 3 には世代 1 と同様にアメリカ領ヴァージン諸島のエントリだけが含まれます。ワシントン D.C. の補間ファイルは、整理（prune）によって削除されるまでディスク上に残ります。
+
+## 4. 整理（prune）を計画する
+
+`data prune` は、保持対象の世代にも実行中のジオコーダーセッションにも使用されていないインストール済みファイルを削除します。`--yes` を付けずに実行すると削除計画だけを表示し、ファイルはすべてそのまま残します。デフォルトでは有効な世代を含めて 2 世代を保持します。世代 3 が有効な状態では、デフォルト計画により世代 2 と世代 3 が保持されるため、どちらのファイルも参照されたままになります。
+
+```sh
+npx mailwoman data prune
+```
+
+```text
+generation 3; keeping generations 2, 3 and 0 running session lease(s)
+0 artifact(s), 0 byte reclaimable; run with --yes to delete them
+```
+
+`--retain 1` を指定すると有効な世代のみが保持対象となり、ワシントン D.C. の補間ファイルが削除候補として表示されます。
+
+```sh
+npx mailwoman data prune --retain 1
+```
+
+```text
+generation 3; keeping generations 3 and 0 running session lease(s)
+  would delete    7.6 MB  $MAILWOMAN_DATA_ROOT/db/interpolation/27d02570e495da70b57e242e3fc363bdde16382453a43e281f9f81dc30f1a8cd
+1 artifact(s), 7.6 MB reclaimable; run with --yes to delete them
+```
+
+上記の 2 つのコマンドはいずれもファイルを削除しません。表示された領域を実際に回収するには `--yes` を追加してください。ある世代のファイルを削除したあとで再度必要になった場合は、バンドルをもう一度取得します。
+
+## 5. ID を指定してインストールを選択する
+
+インストール済みファイルを再度選択するには、そのインストール ID を `data activate` に渡します。ID は `active.json` に記載されており、コマンドのヘルプでも参照先として `data status --json` が案内されています。
+
+```sh
+npx mailwoman data activate inst-ef88aea8b6c19743
+```
+
+```text
+generation 4 is active, replacing generation 3
+```
+
+これにより、世代 4 に両方のエントリが再び含まれるようになります。
+
+## 関連ドキュメント
+
+- [データとロケール](../reference/data-and-locales.mdx)では、各バンドルとそれが追加する内容を一覧で説明しています。
+- [データとライセンス](/product/data-and-licensing)では、取得時に表示される条件を解説しています。
+- `mailwoman doctor` を実行すると、インストール環境に不足しているデータを確認できます。

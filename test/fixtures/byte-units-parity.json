@@ -1,0 +1,2815 @@
+{
+	"byteVocabSize": 257,
+	"bytePadId": 256,
+	"defaultByteWindow": 48,
+	"caseVocabSize": 6,
+	"casePadId": 5,
+	"boundaryVocabSize": 17,
+	"boundaryPadId": 16,
+	"cases": [
+		{
+			"name": "us_standard",
+			"text": "350 5th Ave, New York, NY 10118-0110",
+			"units": [
+				{
+					"text": "350",
+					"begin": 0,
+					"end": 3,
+					"bytes": [51, 53, 48],
+					"caseShape": "caseless",
+					"leftBoundary": "edge",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "5",
+					"begin": 4,
+					"end": 5,
+					"bytes": [53],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "th",
+					"begin": 5,
+					"end": 7,
+					"bytes": [116, 104],
+					"caseShape": "lower",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "Ave",
+					"begin": 8,
+					"end": 11,
+					"bytes": [97, 118, 101],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": ",",
+					"begin": 11,
+					"end": 12,
+					"bytes": [44],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "New",
+					"begin": 13,
+					"end": 16,
+					"bytes": [110, 101, 119],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "York",
+					"begin": 17,
+					"end": 21,
+					"bytes": [121, 111, 114, 107],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": ",",
+					"begin": 21,
+					"end": 22,
+					"bytes": [44],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "NY",
+					"begin": 23,
+					"end": 25,
+					"bytes": [110, 121],
+					"caseShape": "upper",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "10118",
+					"begin": 26,
+					"end": 31,
+					"bytes": [49, 48, 49, 49, 56],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "-",
+					"begin": 31,
+					"end": 32,
+					"bytes": [45],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "0110",
+					"begin": 32,
+					"end": 36,
+					"bytes": [48, 49, 49, 48],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "fr_apostrophe_accents",
+			"text": "15 Rue de l'Église, 75001 Paris",
+			"units": [
+				{
+					"text": "15",
+					"begin": 0,
+					"end": 2,
+					"bytes": [49, 53],
+					"caseShape": "caseless",
+					"leftBoundary": "edge",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "Rue",
+					"begin": 3,
+					"end": 6,
+					"bytes": [114, 117, 101],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "de",
+					"begin": 7,
+					"end": 9,
+					"bytes": [100, 101],
+					"caseShape": "lower",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "l",
+					"begin": 10,
+					"end": 11,
+					"bytes": [108],
+					"caseShape": "lower",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "'",
+					"begin": 11,
+					"end": 12,
+					"bytes": [39],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "Église",
+					"begin": 12,
+					"end": 18,
+					"bytes": [195, 169, 103, 108, 105, 115, 101],
+					"caseShape": "title",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": ",",
+					"begin": 18,
+					"end": 19,
+					"bytes": [44],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "75001",
+					"begin": 20,
+					"end": 25,
+					"bytes": [55, 53, 48, 48, 49],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "Paris",
+					"begin": 26,
+					"end": 31,
+					"bytes": [112, 97, 114, 105, 115],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "de_umlaut_eszett",
+			"text": "Kurfürstendamm 26a, 10719 Berlin, Straße",
+			"units": [
+				{
+					"text": "Kurfürstendamm",
+					"begin": 0,
+					"end": 14,
+					"bytes": [107, 117, 114, 102, 195, 188, 114, 115, 116, 101, 110, 100, 97, 109, 109],
+					"caseShape": "title",
+					"leftBoundary": "edge",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "26",
+					"begin": 15,
+					"end": 17,
+					"bytes": [50, 54],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "a",
+					"begin": 17,
+					"end": 18,
+					"bytes": [97],
+					"caseShape": "lower",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": ",",
+					"begin": 18,
+					"end": 19,
+					"bytes": [44],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "10719",
+					"begin": 20,
+					"end": 25,
+					"bytes": [49, 48, 55, 49, 57],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "Berlin",
+					"begin": 26,
+					"end": 32,
+					"bytes": [98, 101, 114, 108, 105, 110],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": ",",
+					"begin": 32,
+					"end": 33,
+					"bytes": [44],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "Straße",
+					"begin": 34,
+					"end": 40,
+					"bytes": [115, 116, 114, 97, 195, 159, 101],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "gb_alnum_postcode",
+			"text": "10 Downing St, London SW1A 2AA",
+			"units": [
+				{
+					"text": "10",
+					"begin": 0,
+					"end": 2,
+					"bytes": [49, 48],
+					"caseShape": "caseless",
+					"leftBoundary": "edge",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "Downing",
+					"begin": 3,
+					"end": 10,
+					"bytes": [100, 111, 119, 110, 105, 110, 103],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "St",
+					"begin": 11,
+					"end": 13,
+					"bytes": [115, 116],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": ",",
+					"begin": 13,
+					"end": 14,
+					"bytes": [44],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "London",
+					"begin": 15,
+					"end": 21,
+					"bytes": [108, 111, 110, 100, 111, 110],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "SW",
+					"begin": 22,
+					"end": 24,
+					"bytes": [115, 119],
+					"caseShape": "upper",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "1",
+					"begin": 24,
+					"end": 25,
+					"bytes": [49],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "A",
+					"begin": 25,
+					"end": 26,
+					"bytes": [97],
+					"caseShape": "upper",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "2",
+					"begin": 27,
+					"end": 28,
+					"bytes": [50],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "AA",
+					"begin": 28,
+					"end": 30,
+					"bytes": [97, 97],
+					"caseShape": "upper",
+					"leftBoundary": "attached",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "jp_unspaced_kanji_kana_digits",
+			"text": "〒100-0005 東京都千代田区丸の内1-9-1",
+			"units": [
+				{
+					"text": "〒",
+					"begin": 0,
+					"end": 1,
+					"bytes": [227, 128, 146],
+					"caseShape": "caseless",
+					"leftBoundary": "edge",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "100",
+					"begin": 1,
+					"end": 4,
+					"bytes": [49, 48, 48],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "-",
+					"begin": 4,
+					"end": 5,
+					"bytes": [45],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "0005",
+					"begin": 5,
+					"end": 9,
+					"bytes": [48, 48, 48, 53],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "東",
+					"begin": 10,
+					"end": 11,
+					"bytes": [230, 157, 177],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "京",
+					"begin": 11,
+					"end": 12,
+					"bytes": [228, 186, 172],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "都",
+					"begin": 12,
+					"end": 13,
+					"bytes": [233, 131, 189],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "千",
+					"begin": 13,
+					"end": 14,
+					"bytes": [229, 141, 131],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "代",
+					"begin": 14,
+					"end": 15,
+					"bytes": [228, 187, 163],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "田",
+					"begin": 15,
+					"end": 16,
+					"bytes": [231, 148, 176],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "区",
+					"begin": 16,
+					"end": 17,
+					"bytes": [229, 140, 186],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "丸",
+					"begin": 17,
+					"end": 18,
+					"bytes": [228, 184, 184],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "の",
+					"begin": 18,
+					"end": 19,
+					"bytes": [227, 129, 174],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "内",
+					"begin": 19,
+					"end": 20,
+					"bytes": [229, 134, 133],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "1",
+					"begin": 20,
+					"end": 21,
+					"bytes": [49],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "-",
+					"begin": 21,
+					"end": 22,
+					"bytes": [45],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "9",
+					"begin": 22,
+					"end": 23,
+					"bytes": [57],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "-",
+					"begin": 23,
+					"end": 24,
+					"bytes": [45],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "1",
+					"begin": 24,
+					"end": 25,
+					"bytes": [49],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "jp_katakana_halfwidth",
+			"text": "渋谷区道玄坂 ビルディング ｱﾊﾟｰﾄ 2F",
+			"units": [
+				{
+					"text": "渋",
+					"begin": 0,
+					"end": 1,
+					"bytes": [230, 184, 139],
+					"caseShape": "caseless",
+					"leftBoundary": "edge",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "谷",
+					"begin": 1,
+					"end": 2,
+					"bytes": [232, 176, 183],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "区",
+					"begin": 2,
+					"end": 3,
+					"bytes": [229, 140, 186],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "道",
+					"begin": 3,
+					"end": 4,
+					"bytes": [233, 129, 147],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "玄",
+					"begin": 4,
+					"end": 5,
+					"bytes": [231, 142, 132],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "坂",
+					"begin": 5,
+					"end": 6,
+					"bytes": [229, 157, 130],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "ビ",
+					"begin": 7,
+					"end": 8,
+					"bytes": [227, 131, 147],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ル",
+					"begin": 8,
+					"end": 9,
+					"bytes": [227, 131, 171],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "デ",
+					"begin": 9,
+					"end": 10,
+					"bytes": [227, 131, 135],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ィ",
+					"begin": 10,
+					"end": 11,
+					"bytes": [227, 130, 163],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ン",
+					"begin": 11,
+					"end": 12,
+					"bytes": [227, 131, 179],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "グ",
+					"begin": 12,
+					"end": 13,
+					"bytes": [227, 130, 176],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "ｱ",
+					"begin": 14,
+					"end": 15,
+					"bytes": [239, 189, 177],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ﾊ",
+					"begin": 15,
+					"end": 16,
+					"bytes": [239, 190, 138],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ﾟ",
+					"begin": 16,
+					"end": 17,
+					"bytes": [239, 190, 159],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ｰ",
+					"begin": 17,
+					"end": 18,
+					"bytes": [239, 189, 176],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ﾄ",
+					"begin": 18,
+					"end": 19,
+					"bytes": [239, 190, 132],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "2",
+					"begin": 20,
+					"end": 21,
+					"bytes": [50],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "F",
+					"begin": 21,
+					"end": 22,
+					"bytes": [102],
+					"caseShape": "upper",
+					"leftBoundary": "attached",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "cn_simplified_han",
+			"text": "北京市朝阳区建国门外大街1号",
+			"units": [
+				{
+					"text": "北",
+					"begin": 0,
+					"end": 1,
+					"bytes": [229, 140, 151],
+					"caseShape": "caseless",
+					"leftBoundary": "edge",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "京",
+					"begin": 1,
+					"end": 2,
+					"bytes": [228, 186, 172],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "市",
+					"begin": 2,
+					"end": 3,
+					"bytes": [229, 184, 130],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "朝",
+					"begin": 3,
+					"end": 4,
+					"bytes": [230, 156, 157],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "阳",
+					"begin": 4,
+					"end": 5,
+					"bytes": [233, 152, 179],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "区",
+					"begin": 5,
+					"end": 6,
+					"bytes": [229, 140, 186],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "建",
+					"begin": 6,
+					"end": 7,
+					"bytes": [229, 187, 186],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "国",
+					"begin": 7,
+					"end": 8,
+					"bytes": [229, 155, 189],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "门",
+					"begin": 8,
+					"end": 9,
+					"bytes": [233, 151, 168],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "外",
+					"begin": 9,
+					"end": 10,
+					"bytes": [229, 164, 150],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "大",
+					"begin": 10,
+					"end": 11,
+					"bytes": [229, 164, 167],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "街",
+					"begin": 11,
+					"end": 12,
+					"bytes": [232, 161, 151],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "1",
+					"begin": 12,
+					"end": 13,
+					"bytes": [49],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "号",
+					"begin": 13,
+					"end": 14,
+					"bytes": [229, 143, 183],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "kr_spaced_hangul",
+			"text": "서울특별시 강남구 테헤란로 152",
+			"units": [
+				{
+					"text": "서",
+					"begin": 0,
+					"end": 1,
+					"bytes": [236, 132, 156],
+					"caseShape": "caseless",
+					"leftBoundary": "edge",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "울",
+					"begin": 1,
+					"end": 2,
+					"bytes": [236, 154, 184],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "특",
+					"begin": 2,
+					"end": 3,
+					"bytes": [237, 138, 185],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "별",
+					"begin": 3,
+					"end": 4,
+					"bytes": [235, 179, 132],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "시",
+					"begin": 4,
+					"end": 5,
+					"bytes": [236, 139, 156],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "강",
+					"begin": 6,
+					"end": 7,
+					"bytes": [234, 176, 149],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "남",
+					"begin": 7,
+					"end": 8,
+					"bytes": [235, 130, 168],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "구",
+					"begin": 8,
+					"end": 9,
+					"bytes": [234, 181, 172],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "테",
+					"begin": 10,
+					"end": 11,
+					"bytes": [237, 133, 140],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "헤",
+					"begin": 11,
+					"end": 12,
+					"bytes": [237, 151, 164],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "란",
+					"begin": 12,
+					"end": 13,
+					"bytes": [235, 158, 128],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "로",
+					"begin": 13,
+					"end": 14,
+					"bytes": [235, 161, 156],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "152",
+					"begin": 15,
+					"end": 18,
+					"bytes": [49, 53, 50],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "kr_unspaced_hangul",
+			"text": "경기도안산시단원구풍도1길16",
+			"units": [
+				{
+					"text": "경",
+					"begin": 0,
+					"end": 1,
+					"bytes": [234, 178, 189],
+					"caseShape": "caseless",
+					"leftBoundary": "edge",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "기",
+					"begin": 1,
+					"end": 2,
+					"bytes": [234, 184, 176],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "도",
+					"begin": 2,
+					"end": 3,
+					"bytes": [235, 143, 132],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "안",
+					"begin": 3,
+					"end": 4,
+					"bytes": [236, 149, 136],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "산",
+					"begin": 4,
+					"end": 5,
+					"bytes": [236, 130, 176],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "시",
+					"begin": 5,
+					"end": 6,
+					"bytes": [236, 139, 156],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "단",
+					"begin": 6,
+					"end": 7,
+					"bytes": [235, 139, 168],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "원",
+					"begin": 7,
+					"end": 8,
+					"bytes": [236, 155, 144],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "구",
+					"begin": 8,
+					"end": 9,
+					"bytes": [234, 181, 172],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "풍",
+					"begin": 9,
+					"end": 10,
+					"bytes": [237, 146, 141],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "도",
+					"begin": 10,
+					"end": 11,
+					"bytes": [235, 143, 132],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "1",
+					"begin": 11,
+					"end": 12,
+					"bytes": [49],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "길",
+					"begin": 12,
+					"end": 13,
+					"bytes": [234, 184, 184],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "16",
+					"begin": 13,
+					"end": 15,
+					"bytes": [49, 54],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "hi_devanagari_combining",
+			"text": "12 महात्मा गांधी रोड, मुंबई 400001",
+			"units": [
+				{
+					"text": "12",
+					"begin": 0,
+					"end": 2,
+					"bytes": [49, 50],
+					"caseShape": "caseless",
+					"leftBoundary": "edge",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "महात्मा",
+					"begin": 3,
+					"end": 10,
+					"bytes": [
+						224, 164, 174, 224, 164, 185, 224, 164, 190, 224, 164, 164, 224, 165, 141, 224, 164, 174, 224, 164, 190
+					],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "गांधी",
+					"begin": 11,
+					"end": 16,
+					"bytes": [224, 164, 151, 224, 164, 190, 224, 164, 130, 224, 164, 167, 224, 165, 128],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "रोड",
+					"begin": 17,
+					"end": 20,
+					"bytes": [224, 164, 176, 224, 165, 139, 224, 164, 161],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": ",",
+					"begin": 20,
+					"end": 21,
+					"bytes": [44],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "मुंबई",
+					"begin": 22,
+					"end": 27,
+					"bytes": [224, 164, 174, 224, 165, 129, 224, 164, 130, 224, 164, 172, 224, 164, 136],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "400001",
+					"begin": 28,
+					"end": 34,
+					"bytes": [52, 48, 48, 48, 48, 49],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "ar_arabic_comma_digits",
+			"text": "شارع الملك فهد، الرياض 12214",
+			"units": [
+				{
+					"text": "شارع",
+					"begin": 0,
+					"end": 4,
+					"bytes": [216, 180, 216, 167, 216, 177, 216, 185],
+					"caseShape": "caseless",
+					"leftBoundary": "edge",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "الملك",
+					"begin": 5,
+					"end": 10,
+					"bytes": [216, 167, 217, 132, 217, 133, 217, 132, 217, 131],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "فهد",
+					"begin": 11,
+					"end": 14,
+					"bytes": [217, 129, 217, 135, 216, 175],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "،",
+					"begin": 14,
+					"end": 15,
+					"bytes": [216, 140],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "الرياض",
+					"begin": 16,
+					"end": 22,
+					"bytes": [216, 167, 217, 132, 216, 177, 217, 138, 216, 167, 216, 182],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "12214",
+					"begin": 23,
+					"end": 28,
+					"bytes": [49, 50, 50, 49, 52],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "ru_cyrillic",
+			"text": "ул. Тверская 13, Москва 125009",
+			"units": [
+				{
+					"text": "ул",
+					"begin": 0,
+					"end": 2,
+					"bytes": [209, 131, 208, 187],
+					"caseShape": "lower",
+					"leftBoundary": "edge",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": ".",
+					"begin": 2,
+					"end": 3,
+					"bytes": [46],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "Тверская",
+					"begin": 4,
+					"end": 12,
+					"bytes": [209, 130, 208, 178, 208, 181, 209, 128, 209, 129, 208, 186, 208, 176, 209, 143],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "13",
+					"begin": 13,
+					"end": 15,
+					"bytes": [49, 51],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": ",",
+					"begin": 15,
+					"end": 16,
+					"bytes": [44],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "Москва",
+					"begin": 17,
+					"end": 23,
+					"bytes": [208, 188, 208, 190, 209, 129, 208, 186, 208, 178, 208, 176],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "125009",
+					"begin": 24,
+					"end": 30,
+					"bytes": [49, 50, 53, 48, 48, 57],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "mixed_latin_han_gb",
+			"text": "Far East Chinese 口福羊汤, 13 Gerrard St, London W1D 5PS",
+			"units": [
+				{
+					"text": "Far",
+					"begin": 0,
+					"end": 3,
+					"bytes": [102, 97, 114],
+					"caseShape": "title",
+					"leftBoundary": "edge",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "East",
+					"begin": 4,
+					"end": 8,
+					"bytes": [101, 97, 115, 116],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "Chinese",
+					"begin": 9,
+					"end": 16,
+					"bytes": [99, 104, 105, 110, 101, 115, 101],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "口",
+					"begin": 17,
+					"end": 18,
+					"bytes": [229, 143, 163],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "福",
+					"begin": 18,
+					"end": 19,
+					"bytes": [231, 166, 143],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "羊",
+					"begin": 19,
+					"end": 20,
+					"bytes": [231, 190, 138],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "汤",
+					"begin": 20,
+					"end": 21,
+					"bytes": [230, 177, 164],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": ",",
+					"begin": 21,
+					"end": 22,
+					"bytes": [44],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "13",
+					"begin": 23,
+					"end": 25,
+					"bytes": [49, 51],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "Gerrard",
+					"begin": 26,
+					"end": 33,
+					"bytes": [103, 101, 114, 114, 97, 114, 100],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "St",
+					"begin": 34,
+					"end": 36,
+					"bytes": [115, 116],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": ",",
+					"begin": 36,
+					"end": 37,
+					"bytes": [44],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "London",
+					"begin": 38,
+					"end": 44,
+					"bytes": [108, 111, 110, 100, 111, 110],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "W",
+					"begin": 45,
+					"end": 46,
+					"bytes": [119],
+					"caseShape": "upper",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "1",
+					"begin": 46,
+					"end": 47,
+					"bytes": [49],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "D",
+					"begin": 47,
+					"end": 48,
+					"bytes": [100],
+					"caseShape": "upper",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "5",
+					"begin": 49,
+					"end": 50,
+					"bytes": [53],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "PS",
+					"begin": 50,
+					"end": 52,
+					"bytes": [112, 115],
+					"caseShape": "upper",
+					"leftBoundary": "attached",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "cross_locale_fr_tokyo",
+			"text": "Rue de la Paix, Tokyo",
+			"units": [
+				{
+					"text": "Rue",
+					"begin": 0,
+					"end": 3,
+					"bytes": [114, 117, 101],
+					"caseShape": "title",
+					"leftBoundary": "edge",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "de",
+					"begin": 4,
+					"end": 6,
+					"bytes": [100, 101],
+					"caseShape": "lower",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "la",
+					"begin": 7,
+					"end": 9,
+					"bytes": [108, 97],
+					"caseShape": "lower",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "Paix",
+					"begin": 10,
+					"end": 14,
+					"bytes": [112, 97, 105, 120],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": ",",
+					"begin": 14,
+					"end": 15,
+					"bytes": [44],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "Tokyo",
+					"begin": 16,
+					"end": 21,
+					"bytes": [116, 111, 107, 121, 111],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "romanized_jp_hyphenated",
+			"text": "1-1-1 Jinnan, Shibuya-ku, Tokyo 150-0041",
+			"units": [
+				{
+					"text": "1",
+					"begin": 0,
+					"end": 1,
+					"bytes": [49],
+					"caseShape": "caseless",
+					"leftBoundary": "edge",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "-",
+					"begin": 1,
+					"end": 2,
+					"bytes": [45],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "1",
+					"begin": 2,
+					"end": 3,
+					"bytes": [49],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "-",
+					"begin": 3,
+					"end": 4,
+					"bytes": [45],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "1",
+					"begin": 4,
+					"end": 5,
+					"bytes": [49],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "Jinnan",
+					"begin": 6,
+					"end": 12,
+					"bytes": [106, 105, 110, 110, 97, 110],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": ",",
+					"begin": 12,
+					"end": 13,
+					"bytes": [44],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "Shibuya",
+					"begin": 14,
+					"end": 21,
+					"bytes": [115, 104, 105, 98, 117, 121, 97],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "-",
+					"begin": 21,
+					"end": 22,
+					"bytes": [45],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ku",
+					"begin": 22,
+					"end": 24,
+					"bytes": [107, 117],
+					"caseShape": "lower",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": ",",
+					"begin": 24,
+					"end": 25,
+					"bytes": [44],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "Tokyo",
+					"begin": 26,
+					"end": 31,
+					"bytes": [116, 111, 107, 121, 111],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "150",
+					"begin": 32,
+					"end": 35,
+					"bytes": [49, 53, 48],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "-",
+					"begin": 35,
+					"end": 36,
+					"bytes": [45],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "0041",
+					"begin": 36,
+					"end": 40,
+					"bytes": [48, 48, 52, 49],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "decimal_house_number",
+			"text": "101.5 Old Richardson Highway",
+			"units": [
+				{
+					"text": "101",
+					"begin": 0,
+					"end": 3,
+					"bytes": [49, 48, 49],
+					"caseShape": "caseless",
+					"leftBoundary": "edge",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": ".",
+					"begin": 3,
+					"end": 4,
+					"bytes": [46],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "5",
+					"begin": 4,
+					"end": 5,
+					"bytes": [53],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "Old",
+					"begin": 6,
+					"end": 9,
+					"bytes": [111, 108, 100],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "Richardson",
+					"begin": 10,
+					"end": 20,
+					"bytes": [114, 105, 99, 104, 97, 114, 100, 115, 111, 110],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "Highway",
+					"begin": 21,
+					"end": 28,
+					"bytes": [104, 105, 103, 104, 119, 97, 121],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "spaced_number_letter",
+			"text": "6 A",
+			"units": [
+				{
+					"text": "6",
+					"begin": 0,
+					"end": 1,
+					"bytes": [54],
+					"caseShape": "caseless",
+					"leftBoundary": "edge",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "A",
+					"begin": 2,
+					"end": 3,
+					"bytes": [97],
+					"caseShape": "upper",
+					"leftBoundary": "space",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "multiline_nbsp_tab",
+			"text": "Flat 4B,\n12\u00a0High St\tLondon",
+			"units": [
+				{
+					"text": "Flat",
+					"begin": 0,
+					"end": 4,
+					"bytes": [102, 108, 97, 116],
+					"caseShape": "title",
+					"leftBoundary": "edge",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "4",
+					"begin": 5,
+					"end": 6,
+					"bytes": [52],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "B",
+					"begin": 6,
+					"end": 7,
+					"bytes": [98],
+					"caseShape": "upper",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": ",",
+					"begin": 7,
+					"end": 8,
+					"bytes": [44],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "newline"
+				},
+				{
+					"text": "12",
+					"begin": 9,
+					"end": 11,
+					"bytes": [49, 50],
+					"caseShape": "caseless",
+					"leftBoundary": "newline",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "High",
+					"begin": 12,
+					"end": 16,
+					"bytes": [104, 105, 103, 104],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "St",
+					"begin": 17,
+					"end": 19,
+					"bytes": [115, 116],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "London",
+					"begin": 20,
+					"end": 26,
+					"bytes": [108, 111, 110, 100, 111, 110],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "decomposed_combining_accent",
+			"text": "Cafe\u0301 42",
+			"units": [
+				{
+					"text": "Cafe\u0301",
+					"begin": 0,
+					"end": 5,
+					"bytes": [99, 97, 102, 101, 204, 129],
+					"caseShape": "title",
+					"leftBoundary": "edge",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "42",
+					"begin": 6,
+					"end": 8,
+					"bytes": [52, 50],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "thai_unspaced_address",
+			"text": "123 ถนนสุขุมวิท แขวงคลองเตย กรุงเทพมหานคร 10110",
+			"units": [
+				{
+					"text": "123",
+					"begin": 0,
+					"end": 3,
+					"bytes": [49, 50, 51],
+					"caseShape": "caseless",
+					"leftBoundary": "edge",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "ถ",
+					"begin": 4,
+					"end": 5,
+					"bytes": [224, 184, 150],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "น",
+					"begin": 5,
+					"end": 6,
+					"bytes": [224, 184, 153],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "น",
+					"begin": 6,
+					"end": 7,
+					"bytes": [224, 184, 153],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "สุ",
+					"begin": 7,
+					"end": 9,
+					"bytes": [224, 184, 170, 224, 184, 184],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ขุ",
+					"begin": 9,
+					"end": 11,
+					"bytes": [224, 184, 130, 224, 184, 184],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ม",
+					"begin": 11,
+					"end": 12,
+					"bytes": [224, 184, 161],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "วิ",
+					"begin": 12,
+					"end": 14,
+					"bytes": [224, 184, 167, 224, 184, 180],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ท",
+					"begin": 14,
+					"end": 15,
+					"bytes": [224, 184, 151],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "แ",
+					"begin": 16,
+					"end": 17,
+					"bytes": [224, 185, 129],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ข",
+					"begin": 17,
+					"end": 18,
+					"bytes": [224, 184, 130],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ว",
+					"begin": 18,
+					"end": 19,
+					"bytes": [224, 184, 167],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ง",
+					"begin": 19,
+					"end": 20,
+					"bytes": [224, 184, 135],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ค",
+					"begin": 20,
+					"end": 21,
+					"bytes": [224, 184, 132],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ล",
+					"begin": 21,
+					"end": 22,
+					"bytes": [224, 184, 165],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "อ",
+					"begin": 22,
+					"end": 23,
+					"bytes": [224, 184, 173],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ง",
+					"begin": 23,
+					"end": 24,
+					"bytes": [224, 184, 135],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "เ",
+					"begin": 24,
+					"end": 25,
+					"bytes": [224, 185, 128],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ต",
+					"begin": 25,
+					"end": 26,
+					"bytes": [224, 184, 149],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ย",
+					"begin": 26,
+					"end": 27,
+					"bytes": [224, 184, 162],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "ก",
+					"begin": 28,
+					"end": 29,
+					"bytes": [224, 184, 129],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "รุ",
+					"begin": 29,
+					"end": 31,
+					"bytes": [224, 184, 163, 224, 184, 184],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ง",
+					"begin": 31,
+					"end": 32,
+					"bytes": [224, 184, 135],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "เ",
+					"begin": 32,
+					"end": 33,
+					"bytes": [224, 185, 128],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ท",
+					"begin": 33,
+					"end": 34,
+					"bytes": [224, 184, 151],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "พ",
+					"begin": 34,
+					"end": 35,
+					"bytes": [224, 184, 158],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ม",
+					"begin": 35,
+					"end": 36,
+					"bytes": [224, 184, 161],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ห",
+					"begin": 36,
+					"end": 37,
+					"bytes": [224, 184, 171],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "า",
+					"begin": 37,
+					"end": 38,
+					"bytes": [224, 184, 178],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "น",
+					"begin": 38,
+					"end": 39,
+					"bytes": [224, 184, 153],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ค",
+					"begin": 39,
+					"end": 40,
+					"bytes": [224, 184, 132],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ร",
+					"begin": 40,
+					"end": 41,
+					"bytes": [224, 184, 163],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "10110",
+					"begin": 42,
+					"end": 47,
+					"bytes": [49, 48, 49, 49, 48],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "lao_unspaced_address",
+			"text": "ຖະໜົນລ້ານຊ້າງ ວຽງຈັນ",
+			"units": [
+				{
+					"text": "ຖ",
+					"begin": 0,
+					"end": 1,
+					"bytes": [224, 186, 150],
+					"caseShape": "caseless",
+					"leftBoundary": "edge",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ະ",
+					"begin": 1,
+					"end": 2,
+					"bytes": [224, 186, 176],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ໜົ",
+					"begin": 2,
+					"end": 4,
+					"bytes": [224, 187, 156, 224, 186, 187],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ນ",
+					"begin": 4,
+					"end": 5,
+					"bytes": [224, 186, 153],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ລ້",
+					"begin": 5,
+					"end": 7,
+					"bytes": [224, 186, 165, 224, 187, 137],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "າ",
+					"begin": 7,
+					"end": 8,
+					"bytes": [224, 186, 178],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ນ",
+					"begin": 8,
+					"end": 9,
+					"bytes": [224, 186, 153],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ຊ້",
+					"begin": 9,
+					"end": 11,
+					"bytes": [224, 186, 138, 224, 187, 137],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "າ",
+					"begin": 11,
+					"end": 12,
+					"bytes": [224, 186, 178],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ງ",
+					"begin": 12,
+					"end": 13,
+					"bytes": [224, 186, 135],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "ວ",
+					"begin": 14,
+					"end": 15,
+					"bytes": [224, 186, 167],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ຽ",
+					"begin": 15,
+					"end": 16,
+					"bytes": [224, 186, 189],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ງ",
+					"begin": 16,
+					"end": 17,
+					"bytes": [224, 186, 135],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ຈັ",
+					"begin": 17,
+					"end": 19,
+					"bytes": [224, 186, 136, 224, 186, 177],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ນ",
+					"begin": 19,
+					"end": 20,
+					"bytes": [224, 186, 153],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "khmer_unspaced_address",
+			"text": "ផ្លូវព្រះនរោត្តម ភ្នំពេញ",
+			"units": [
+				{
+					"text": "ផ្",
+					"begin": 0,
+					"end": 2,
+					"bytes": [225, 158, 149, 225, 159, 146],
+					"caseShape": "caseless",
+					"leftBoundary": "edge",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "លូ",
+					"begin": 2,
+					"end": 4,
+					"bytes": [225, 158, 155, 225, 158, 188],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "វ",
+					"begin": 4,
+					"end": 5,
+					"bytes": [225, 158, 156],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ព្",
+					"begin": 5,
+					"end": 7,
+					"bytes": [225, 158, 150, 225, 159, 146],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "រះ",
+					"begin": 7,
+					"end": 9,
+					"bytes": [225, 158, 154, 225, 159, 135],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ន",
+					"begin": 9,
+					"end": 10,
+					"bytes": [225, 158, 147],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "រោ",
+					"begin": 10,
+					"end": 12,
+					"bytes": [225, 158, 154, 225, 159, 132],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ត្",
+					"begin": 12,
+					"end": 14,
+					"bytes": [225, 158, 143, 225, 159, 146],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ត",
+					"begin": 14,
+					"end": 15,
+					"bytes": [225, 158, 143],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ម",
+					"begin": 15,
+					"end": 16,
+					"bytes": [225, 158, 152],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "ភ្",
+					"begin": 17,
+					"end": 19,
+					"bytes": [225, 158, 151, 225, 159, 146],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "នំ",
+					"begin": 19,
+					"end": 21,
+					"bytes": [225, 158, 147, 225, 159, 134],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ពេ",
+					"begin": 21,
+					"end": 23,
+					"bytes": [225, 158, 150, 225, 159, 129],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ញ",
+					"begin": 23,
+					"end": 24,
+					"bytes": [225, 158, 137],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "myanmar_unspaced_address",
+			"text": "ရန်ကုန်မြို့",
+			"units": [
+				{
+					"text": "ရ",
+					"begin": 0,
+					"end": 1,
+					"bytes": [225, 128, 155],
+					"caseShape": "caseless",
+					"leftBoundary": "edge",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "န်",
+					"begin": 1,
+					"end": 3,
+					"bytes": [225, 128, 148, 225, 128, 186],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "ကု",
+					"begin": 3,
+					"end": 5,
+					"bytes": [225, 128, 128, 225, 128, 175],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "န်",
+					"begin": 5,
+					"end": 7,
+					"bytes": [225, 128, 148, 225, 128, 186],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "မြို့",
+					"begin": 7,
+					"end": 12,
+					"bytes": [225, 128, 153, 225, 128, 188, 225, 128, 173, 225, 128, 175, 225, 128, 183],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "indic_long_word_48b",
+			"text": "तिरुवनन्तपुरम 695001",
+			"units": [
+				{
+					"text": "तिरुवनन्तपुरम",
+					"begin": 0,
+					"end": 13,
+					"bytes": [
+						224, 164, 164, 224, 164, 191, 224, 164, 176, 224, 165, 129, 224, 164, 181, 224, 164, 168, 224, 164, 168,
+						224, 165, 141, 224, 164, 164, 224, 164, 170, 224, 165, 129, 224, 164, 176, 224, 164, 174
+					],
+					"caseShape": "caseless",
+					"leftBoundary": "edge",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "695001",
+					"begin": 14,
+					"end": 20,
+					"bytes": [54, 57, 53, 48, 48, 49],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "korean_space_boundary",
+			"text": "서울특별시 강남구 테헤란로 152",
+			"units": [
+				{
+					"text": "서",
+					"begin": 0,
+					"end": 1,
+					"bytes": [236, 132, 156],
+					"caseShape": "caseless",
+					"leftBoundary": "edge",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "울",
+					"begin": 1,
+					"end": 2,
+					"bytes": [236, 154, 184],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "특",
+					"begin": 2,
+					"end": 3,
+					"bytes": [237, 138, 185],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "별",
+					"begin": 3,
+					"end": 4,
+					"bytes": [235, 179, 132],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "시",
+					"begin": 4,
+					"end": 5,
+					"bytes": [236, 139, 156],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "강",
+					"begin": 6,
+					"end": 7,
+					"bytes": [234, 176, 149],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "남",
+					"begin": 7,
+					"end": 8,
+					"bytes": [235, 130, 168],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "구",
+					"begin": 8,
+					"end": 9,
+					"bytes": [234, 181, 172],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "테",
+					"begin": 10,
+					"end": 11,
+					"bytes": [237, 133, 140],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "헤",
+					"begin": 11,
+					"end": 12,
+					"bytes": [237, 151, 164],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "란",
+					"begin": 12,
+					"end": 13,
+					"bytes": [235, 158, 128],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "로",
+					"begin": 13,
+					"end": 14,
+					"bytes": [235, 161, 156],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "152",
+					"begin": 15,
+					"end": 18,
+					"bytes": [49, 53, 50],
+					"caseShape": "caseless",
+					"leftBoundary": "space",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "cjk_iteration_and_zwsp",
+			"text": "代々木\u200b1-2",
+			"units": [
+				{
+					"text": "代",
+					"begin": 0,
+					"end": 1,
+					"bytes": [228, 187, 163],
+					"caseShape": "caseless",
+					"leftBoundary": "edge",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "々",
+					"begin": 1,
+					"end": 2,
+					"bytes": [227, 128, 133],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "木",
+					"begin": 2,
+					"end": 3,
+					"bytes": [230, 156, 168],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "1",
+					"begin": 4,
+					"end": 5,
+					"bytes": [49],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "-",
+					"begin": 5,
+					"end": 6,
+					"bytes": [45],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "2",
+					"begin": 6,
+					"end": 7,
+					"bytes": [50],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "edge"
+				}
+			]
+		},
+		{
+			"name": "multilingual_case_and_newlines",
+			"text": "PARIS Paris paris McDonald\nМОСКВА ΑΘΗΝΑΣ İSTANBUL\nMain-St",
+			"units": [
+				{
+					"text": "PARIS",
+					"begin": 0,
+					"end": 5,
+					"bytes": [112, 97, 114, 105, 115],
+					"caseShape": "upper",
+					"leftBoundary": "edge",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "Paris",
+					"begin": 6,
+					"end": 11,
+					"bytes": [112, 97, 114, 105, 115],
+					"caseShape": "title",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "paris",
+					"begin": 12,
+					"end": 17,
+					"bytes": [112, 97, 114, 105, 115],
+					"caseShape": "lower",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "McDonald",
+					"begin": 18,
+					"end": 26,
+					"bytes": [109, 99, 100, 111, 110, 97, 108, 100],
+					"caseShape": "mixed",
+					"leftBoundary": "space",
+					"rightBoundary": "newline"
+				},
+				{
+					"text": "МОСКВА",
+					"begin": 27,
+					"end": 33,
+					"bytes": [208, 188, 208, 190, 209, 129, 208, 186, 208, 178, 208, 176],
+					"caseShape": "upper",
+					"leftBoundary": "newline",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "ΑΘΗΝΑΣ",
+					"begin": 34,
+					"end": 40,
+					"bytes": [206, 177, 206, 184, 206, 183, 206, 189, 206, 177, 207, 130],
+					"caseShape": "upper",
+					"leftBoundary": "space",
+					"rightBoundary": "space"
+				},
+				{
+					"text": "İSTANBUL",
+					"begin": 41,
+					"end": 49,
+					"bytes": [105, 204, 135, 115, 116, 97, 110, 98, 117, 108],
+					"caseShape": "upper",
+					"leftBoundary": "space",
+					"rightBoundary": "newline"
+				},
+				{
+					"text": "Main",
+					"begin": 50,
+					"end": 54,
+					"bytes": [109, 97, 105, 110],
+					"caseShape": "title",
+					"leftBoundary": "newline",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "-",
+					"begin": 54,
+					"end": 55,
+					"bytes": [45],
+					"caseShape": "caseless",
+					"leftBoundary": "attached",
+					"rightBoundary": "attached"
+				},
+				{
+					"text": "St",
+					"begin": 55,
+					"end": 57,
+					"bytes": [115, 116],
+					"caseShape": "title",
+					"leftBoundary": "attached",
+					"rightBoundary": "edge"
+				}
+			]
+		}
+	]
+}

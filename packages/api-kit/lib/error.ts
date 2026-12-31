@@ -1,0 +1,52 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+/**
+ *   The native error envelope, for surfaces ours to design (the `@mailwoman/api` routes); surfaces
+ *   carrying a vendor-compat interface (photon, nominatim, libpostal) keep their own error shapes.
+ */
+
+import type { Context } from "hono"
+import type { ContentfulStatusCode } from "hono/utils/http-status"
+import { z } from "zod"
+
+/**
+ * The native error envelope: a short machine-stable `error` string plus a human
+ * `detail`, `null` when there's none.
+ */
+export const APIErrorSchema = z
+	.object({
+		error: z.string(),
+		detail: z.string().nullable(),
+	})
+	.meta({ id: "APIError" })
+
+/**
+ * Respond with the native error envelope.
+ *
+ * `status` stays generic so the returned `TypedResponse` keeps the caller's literal status (e.g. `503`).
+ * A `ContentfulStatusCode` type would fail the response type required by
+ * `app.openapi(route, handler)` because it must match the route's declared response branch.
+ */
+export function errorResponse<S extends ContentfulStatusCode>(
+	c: Context,
+	status: S,
+	error: string,
+	detail: string | null = null
+) {
+	return c.json({ error, detail }, status)
+}
+
+const GEOCODER_UNAVAILABLE_DETAIL =
+	"install @mailwoman/neural + @mailwoman/resolver-wof-sqlite and provide gazetteer data (MAILWOMAN_CANDIDATE_DB)"
+
+/**
+ * The "engine method absent" 503, for the engine method the route needed.
+ *
+ * `<subject> not available` is published verbatim in the http API reference table and the
+ * docker deploy guide, so a caller branching on it is doing what the docs told them to;
+ * `/resolve` answers `resolver` because the method it found missing is `engine.resolveTree`.
+ */
+export function geocoderUnavailableError(c: Context, subject: "geocoder" | "resolver" = "geocoder") {
+	return errorResponse(c, 503, `${subject} not available`, GEOCODER_UNAVAILABLE_DETAIL)
+}

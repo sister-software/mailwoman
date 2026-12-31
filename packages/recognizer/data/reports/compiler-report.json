@@ -1,0 +1,600 @@
+{
+	"crossFamily": {
+		"equivalent": [],
+		"overlaps": [
+			{
+				"a": {
+					"family": "identifiers",
+					"shape": "census.geoid_block"
+				},
+				"b": {
+					"family": "primitives",
+					"shape": "number.digit_run"
+				},
+				"declared": true,
+				"witness": "000000000000000"
+			},
+			{
+				"a": {
+					"family": "identifiers",
+					"shape": "census.geoid_block"
+				},
+				"b": {
+					"family": "primitives",
+					"shape": "number.signed_decimal"
+				},
+				"declared": true,
+				"witness": "000000000000000"
+			},
+			{
+				"a": {
+					"family": "identifiers",
+					"shape": "census.geoid_block_group"
+				},
+				"b": {
+					"family": "primitives",
+					"shape": "number.digit_run"
+				},
+				"declared": true,
+				"witness": "000000000000"
+			},
+			{
+				"a": {
+					"family": "identifiers",
+					"shape": "census.geoid_block_group"
+				},
+				"b": {
+					"family": "primitives",
+					"shape": "number.signed_decimal"
+				},
+				"declared": true,
+				"witness": "000000000000"
+			},
+			{
+				"a": {
+					"family": "identifiers",
+					"shape": "census.geoid_county"
+				},
+				"b": {
+					"family": "primitives",
+					"shape": "number.digit_run"
+				},
+				"declared": true,
+				"witness": "00000"
+			},
+			{
+				"a": {
+					"family": "identifiers",
+					"shape": "census.geoid_county"
+				},
+				"b": {
+					"family": "primitives",
+					"shape": "number.signed_decimal"
+				},
+				"declared": true,
+				"witness": "00000"
+			},
+			{
+				"a": {
+					"family": "identifiers",
+					"shape": "census.geoid_state"
+				},
+				"b": {
+					"family": "primitives",
+					"shape": "number.digit_run"
+				},
+				"declared": true,
+				"witness": "00"
+			},
+			{
+				"a": {
+					"family": "identifiers",
+					"shape": "census.geoid_state"
+				},
+				"b": {
+					"family": "primitives",
+					"shape": "number.signed_decimal"
+				},
+				"declared": true,
+				"witness": "00"
+			},
+			{
+				"a": {
+					"family": "identifiers",
+					"shape": "census.geoid_tract"
+				},
+				"b": {
+					"family": "primitives",
+					"shape": "number.digit_run"
+				},
+				"declared": true,
+				"witness": "00000000000"
+			},
+			{
+				"a": {
+					"family": "identifiers",
+					"shape": "census.geoid_tract"
+				},
+				"b": {
+					"family": "primitives",
+					"shape": "number.signed_decimal"
+				},
+				"declared": true,
+				"witness": "00000000000"
+			},
+			{
+				"a": {
+					"family": "identifiers",
+					"shape": "h3.cell"
+				},
+				"b": {
+					"family": "primitives",
+					"shape": "number.digit_run"
+				},
+				"declared": true,
+				"witness": "800000000000000"
+			},
+			{
+				"a": {
+					"family": "identifiers",
+					"shape": "h3.cell"
+				},
+				"b": {
+					"family": "primitives",
+					"shape": "number.signed_decimal"
+				},
+				"declared": true,
+				"witness": "800000000000000"
+			},
+			{
+				"a": {
+					"family": "primitives",
+					"shape": "number.digit_run"
+				},
+				"b": {
+					"family": "spatial",
+					"shape": "digipin.compact"
+				},
+				"declared": true,
+				"witness": "2222222222"
+			},
+			{
+				"a": {
+					"family": "primitives",
+					"shape": "number.signed_decimal"
+				},
+				"b": {
+					"family": "spatial",
+					"shape": "digipin.compact"
+				},
+				"declared": true,
+				"witness": "2222222222"
+			},
+			{
+				"a": {
+					"family": "primitives",
+					"shape": "word.ascii"
+				},
+				"b": {
+					"family": "spatial",
+					"shape": "digipin.compact"
+				},
+				"declared": true,
+				"witness": "CCCCCCCCCC"
+			}
+		]
+	},
+	"families": {
+		"coordinates": {
+			"automata": [
+				{
+					"backend": "sparse",
+					"bytes": 44215,
+					"patterns": 7,
+					"role": "whole",
+					"states": 780
+				},
+				{
+					"backend": "sparse",
+					"bytes": 25109,
+					"patterns": 5,
+					"role": "embedded",
+					"states": 450
+				}
+			],
+			"equivalent": [],
+			"overlaps": [],
+			"shapes": [
+				{
+					"handler": null,
+					"id": "coordinate.decimal_pair",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": "WGS84Pair"
+				},
+				{
+					"handler": null,
+					"id": "coordinate.decimal_pair_spaced",
+					"scope": "whole",
+					"unreachable": null,
+					"validator": "SpacedPair"
+				},
+				{
+					"handler": null,
+					"id": "coordinate.dms_pair",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": "AnglePair"
+				},
+				{
+					"handler": null,
+					"id": "coordinate.dms_pair_spaced",
+					"scope": "whole",
+					"unreachable": null,
+					"validator": "AnglePair"
+				},
+				{
+					"handler": null,
+					"id": "coordinate.geo_uri",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": "GeoURI"
+				},
+				{
+					"handler": null,
+					"id": "coordinate.labeled_pair",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": "LabeledPair"
+				},
+				{
+					"handler": null,
+					"id": "coordinate.maps_segment",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": "MapsSegment"
+				}
+			],
+			"unreachable": []
+		},
+		"identifiers": {
+			"automata": [
+				{
+					"backend": "sparse",
+					"bytes": 7133,
+					"patterns": 12,
+					"role": "whole",
+					"states": 286
+				},
+				{
+					"backend": "dense",
+					"bytes": 27496,
+					"patterns": 2,
+					"role": "embedded",
+					"states": 51
+				}
+			],
+			"equivalent": [],
+			"overlaps": [
+				{
+					"a": "census.geoid_block",
+					"b": "h3.cell",
+					"declared": true,
+					"witness": "800000000000000"
+				}
+			],
+			"shapes": [
+				{
+					"handler": null,
+					"id": "census.geoid_block",
+					"scope": "whole",
+					"unreachable": null,
+					"validator": "CensusGEOID"
+				},
+				{
+					"handler": null,
+					"id": "census.geoid_block_group",
+					"scope": "whole",
+					"unreachable": null,
+					"validator": "CensusGEOID"
+				},
+				{
+					"handler": null,
+					"id": "census.geoid_county",
+					"scope": "whole",
+					"unreachable": null,
+					"validator": "CensusGEOID"
+				},
+				{
+					"handler": null,
+					"id": "census.geoid_state",
+					"scope": "whole",
+					"unreachable": null,
+					"validator": "CensusGEOID"
+				},
+				{
+					"handler": null,
+					"id": "census.geoid_tract",
+					"scope": "whole",
+					"unreachable": null,
+					"validator": "CensusGEOID"
+				},
+				{
+					"handler": null,
+					"id": "geohash.prefixed",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": "Geohash"
+				},
+				{
+					"handler": null,
+					"id": "gnis.reference",
+					"scope": "whole",
+					"unreachable": null,
+					"validator": "GNISFeatureID"
+				},
+				{
+					"handler": null,
+					"id": "gnis.summary_url",
+					"scope": "whole",
+					"unreachable": null,
+					"validator": "GNISFeatureID"
+				},
+				{
+					"handler": null,
+					"id": "h3.cell",
+					"scope": "whole",
+					"unreachable": null,
+					"validator": "H3Cell"
+				},
+				{
+					"handler": null,
+					"id": "h3.prefixed_cell",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": "H3Cell"
+				},
+				{
+					"handler": null,
+					"id": "wof.reference",
+					"scope": "whole",
+					"unreachable": null,
+					"validator": "WhosOnFirstID"
+				},
+				{
+					"handler": null,
+					"id": "wof.spelunker_url",
+					"scope": "whole",
+					"unreachable": null,
+					"validator": "WhosOnFirstID"
+				}
+			],
+			"unreachable": []
+		},
+		"primitives": {
+			"automata": [
+				{
+					"backend": "dense",
+					"bytes": 2816,
+					"patterns": 4,
+					"role": "whole",
+					"states": 15
+				},
+				{
+					"backend": "dense",
+					"bytes": 3816,
+					"patterns": 4,
+					"role": "embedded",
+					"states": 22
+				}
+			],
+			"equivalent": [],
+			"overlaps": [
+				{
+					"a": "number.digit_run",
+					"b": "number.signed_decimal",
+					"declared": true,
+					"witness": "0"
+				}
+			],
+			"shapes": [
+				{
+					"handler": null,
+					"id": "number.digit_run",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "number.signed_decimal",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "space.whitespace",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "word.ascii",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": null
+				}
+			],
+			"unreachable": []
+		},
+		"spatial": {
+			"automata": [
+				{
+					"backend": "sparse",
+					"bytes": 22259,
+					"patterns": 6,
+					"role": "whole",
+					"states": 272
+				},
+				{
+					"backend": "dense",
+					"bytes": 15624,
+					"patterns": 3,
+					"role": "embedded",
+					"states": 57
+				}
+			],
+			"equivalent": [],
+			"overlaps": [],
+			"shapes": [
+				{
+					"handler": null,
+					"id": "digipin.compact",
+					"scope": "whole",
+					"unreachable": null,
+					"validator": "DIGIPIN"
+				},
+				{
+					"handler": null,
+					"id": "digipin.display",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": "DIGIPIN"
+				},
+				{
+					"handler": null,
+					"id": "geojson.object",
+					"scope": "whole",
+					"unreachable": null,
+					"validator": "GeoJSON"
+				},
+				{
+					"handler": null,
+					"id": "plus_code.token",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": "PlusCode"
+				},
+				{
+					"handler": null,
+					"id": "spatial_id.bare",
+					"scope": "whole",
+					"unreachable": null,
+					"validator": "SpatialID"
+				},
+				{
+					"handler": null,
+					"id": "spatial_id.prefixed",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": "SpatialID"
+				}
+			],
+			"unreachable": []
+		},
+		"structure": {
+			"automata": [
+				{
+					"backend": "dense",
+					"bytes": 19192,
+					"partition": "segment",
+					"patterns": 5,
+					"role": "partition",
+					"states": 70
+				},
+				{
+					"backend": "dense",
+					"bytes": 65840,
+					"partition": "token",
+					"patterns": 6,
+					"role": "partition",
+					"states": 125
+				}
+			],
+			"equivalent": [],
+			"overlaps": [],
+			"shapes": [
+				{
+					"handler": null,
+					"id": "segment.comma",
+					"scope": "partition",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "segment.newline",
+					"scope": "partition",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "segment.space",
+					"scope": "partition",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "segment.tab",
+					"scope": "partition",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "segment.text",
+					"scope": "partition",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "token.arabic",
+					"scope": "partition",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "token.cjk",
+					"scope": "partition",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "token.cyrillic",
+					"scope": "partition",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "token.latin",
+					"scope": "partition",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "token.other",
+					"scope": "partition",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "token.skip",
+					"scope": "partition",
+					"unreachable": null,
+					"validator": null
+				}
+			],
+			"unreachable": []
+		}
+	}
+}

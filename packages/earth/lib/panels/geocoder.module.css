@@ -1,0 +1,25 @@
+/* SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors */
+/* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
+
+/**
+ * Earth's map shell. The chrome that floats over the map — the search pill, the chips, the control column, the
+ * result sheet — is `@mailwoman/react/map`'s and carries its own glass material from the tokens, so this file
+ * positions the shell and nothing else.
+ *
+ * It used to restyle a 400px full-height control panel. That panel is gone: it carried every control at once and
+ * made the map the leftover third of the page.
+ */
+
+.geocoderRoot {
+	position: absolute;
+	inset: 0;
+}
+
+/* The footer spans the map's bottom edge, under the sheet that rises over it. */
+.geocoderRoot :global(.mw-map-footer) {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 2;
+}

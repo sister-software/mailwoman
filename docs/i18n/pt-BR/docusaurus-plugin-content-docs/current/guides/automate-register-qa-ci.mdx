@@ -1,0 +1,146 @@
+---
+title: Automatize a garantia de qualidade de cadastros de endereços no GitHub Actions e GitLab CI
+description: Execute auditorias offline ISO 19160-3 de cadastros de endereços e exportações de diff entre snapshots em cada pull request com mailwoman/register-validate-action ou o modelo do GitLab CI.
+role: guide
+verified-with: "github.com/mailwoman/register-validate-action v1.0.1 and mailwoman v12.7.0, checked 2026-12-17"
+---
+
+# Automatize a garantia de qualidade de cadastros de endereços no GitHub Actions e GitLab CI
+
+Audite cadastros municipais ou de clientes automaticamente em cada pull request antes que um CSV corrompido ou um snapshot `detail.db` com defeito siga para os sistemas downstream.
+
+O repositório [`mailwoman/register-validate-action`](https://github.com/mailwoman/register-validate-action) encapsula `mailwoman register validate` para o GitHub Actions (publicado no [GitHub Actions Marketplace](https://github.com/marketplace/actions/mailwoman-register-validate)) e inclui um modelo correspondente de GitLab CI para o [openCode.de](https://opencode.de) e runners GitLab auto-hospedados. A auditoria é executada sobre seu CSV ou snapshot SQLite selado sem chamar APIs externas de geocodificação. A configuração padrão de CI ainda pode baixar o modelo, a imagem de contêiner ou a CLI.
+
+## Pré-requisitos
+
+- Um repositório no GitHub Actions ou GitLab CI contendo um CSV bruto de endereços (US DOT NAD, NENA NG911, OpenAddresses, OS AddressBase Core ou cabeçalhos personalizados com um mapa de colunas JSON) ou um snapshot `detail.db` selado do Mailwoman.
+- Para exportações de diff entre snapshots: o arquivo `detail.db` selado da versão anterior.
+
+## 1. Adicione a GitHub Action para um cadastro em CSV bruto
+
+Adicione uma etapa de workflow usando `mailwoman/register-validate-action@v1`. A cada execução, a action gera um relatório JSON e um relatório HTML autocontido ISO 19160-3, grava uma tabela de resumo de defeitos em `$GITHUB_STEP_SUMMARY`, envia o artefato do relatório via `actions/upload-artifact@v4` e, em seguida, aplica `strict` para que execuções com falha ainda anexem o relatório de diagnóstico:
+
+```yaml
+name: Register QA
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate municipal address CSV
+        uses: mailwoman/register-validate-action@v1
+        with:
+          input-csv: data/addresses.csv
+          country: US
+          license: CC0-1.0
+          strict: "true"
+          report-name: municipal-register-qa
+```
+
+Os cabeçalhos padrão de NAD, OpenAddresses e OS AddressBase Core são detectados automaticamente. Passe `column-map: path/to/columns.json` para cabeçalhos municipais personalizados.
+
+## 2. Audite um `detail.db` selado e emita feeds de diff de snapshot
+
+Para validar uma camada SQLite selada de pontos de endereço em relação ao snapshot anterior e emitir um diff GeoJSON incremental (`added`, `modified`, `retired`), passe `input-detail`, `diff-against` e um `profile` opcional (`standard` ou `google-content-partners`):
+
+```yaml
+- name: Validate detail.db and export snapshot diff
+  uses: mailwoman/register-validate-action@v1
+  with:
+    input-detail: build/2026-12/detail.db
+    diff-against: build/2026-11/detail.db
+    profile: google-content-partners
+    strict: "true"
+    report-name: monthly-register-qa
+```
+
+## 3. Entradas e saídas da Action
+
+### Entradas
+
+| Entrada             | Padrão                 | Descrição                                                                                                               |
+| ------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `input-csv`         | `""`                   | Caminho para um cadastro de endereços em CSV bruto. Mutuamente exclusivo com `input-detail`.                            |
+| `input-detail`      | `""`                   | Caminho para um banco SQLite `detail.db` selado. Mutuamente exclusivo com `input-csv`.                                  |
+| `country`           | `""`                   | Código de país ISO 3166-1 alpha-2 (por exemplo `US`, `GB`, `FR`, `DE`) gravado nas linhas do CSV.                       |
+| `column-map`        | `""`                   | Caminho para um arquivo JSON de mapeamento de colunas para `input-csv`.                                                 |
+| `license`           | `""`                   | Expressão de licença SPDX para `input-csv`, gravada em um manifesto sintético para verificações de obrigações.          |
+| `strict`            | `"true"`               | Encerra com código diferente de zero quando há defeitos ISO 19160-3 com severidade de erro (`"true"` ou `"false"`).     |
+| `diff-against`      | `""`                   | Caminho para um snapshot `detail.db` selado anterior para emitir um feed de diff GeoJSON.                               |
+| `profile`           | `""`                   | Esquema de feições do feed de diff (`"standard"` ou `"google-content-partners"`). Requer `diff-against`.                |
+| `report-name`       | `"register-qa-report"` | Nome base para os arquivos gerados (`<name>.html`, `<name>.json`, opcional `<name>.diff.geojson`) e envio de artefatos. |
+| `mailwoman-version` | `"latest"`             | Versão npm do `mailwoman` instalada quando `mailwoman-ref` está vazio.                                                  |
+| `mailwoman-ref`     | `""`                   | Referência Git em `sister-software/mailwoman` para compilar a partir do código-fonte em vez de instalar pelo npm.       |
+
+Exatamente uma das entradas `input-csv` ou `input-detail` deve ser definida.
+
+### Saídas
+
+| Saída            | Descrição                                                                                       |
+| ---------------- | ----------------------------------------------------------------------------------------------- |
+| `verdict`        | Veredito da auditoria: `pass` ou `fail`.                                                        |
+| `report-html`    | Caminho para o relatório HTML autocontido ISO 19160-3.                                          |
+| `report-json`    | Caminho para o relatório JSON ISO 19160-3.                                                      |
+| `report-summary` | Caminho para o resumo em Markdown gravado em `$GITHUB_STEP_SUMMARY`.                            |
+| `diff-geojson`   | Caminho para o feed de diff GeoJSON quando `diff-against` está definido (vazio caso contrário). |
+| `error-count`    | Número de categorias de problemas ISO 19160-3 com severidade de erro detectadas.                |
+| `warning-count`  | Número de categorias de problemas ISO 19160-3 com severidade de aviso detectadas.               |
+
+## 4. Execute o modelo do GitLab CI / openCode.de
+
+Órgãos públicos que operam no [openCode.de](https://opencode.de) ou em instâncias auto-hospedadas do GitLab podem incluir `templates/.gitlab-ci.yml`. O modelo executa `mailwoman register validate`, grava relatórios JSON, HTML e JUnit XML (para o widget de testes de Merge Request do GitLab), envia todos os relatórios sob `artifacts: when: always` e aplica `REGISTER_STRICT`:
+
+```yaml
+include:
+  - remote: "https://raw.githubusercontent.com/mailwoman/register-validate-action/v1/templates/.gitlab-ci.yml"
+
+register:validate:
+  extends: .mailwoman_register_validate
+  image: node:24-slim
+  variables:
+    REGISTER_INPUT_CSV: "data/addresses.csv"
+    REGISTER_COUNTRY: "DE"
+    REGISTER_STRICT: "true"
+    REGISTER_REPORT_NAME: "municipal-register-qa"
+```
+
+O campo explícito `image:` no exemplo hospedado também funciona com modelos `v1` mais antigos. Com um modelo atualizado, jobs que omitem `image:` usam `node:24-slim` por padrão e podem sobrescrever `MAILWOMAN_NODE_IMAGE`.
+
+### Execute sem acesso à internet pública
+
+Copie o modelo a partir de um commit revisado para `.gitlab/mailwoman-register-validate.yml` e faça commit no repositório consumidor. Use um runner Docker que consiga acessar seu registro interno e uma imagem que já contenha Node.js 24, Bash e a CLI do Mailwoman fixada no `PATH`. Substitua a referência de imagem do exemplo pela sua imagem interna, de preferência fixada por digest.
+
+```yaml
+include:
+  - local: /.gitlab/mailwoman-register-validate.yml
+
+register:validate:
+  extends: .mailwoman_register_validate
+  image: registry.internal/ci/mailwoman-register-qa:12.7.0
+  before_script:
+    - command -v mailwoman
+  variables:
+    REGISTER_INPUT_CSV: "data/addresses.csv"
+    REGISTER_COUNTRY: "DE"
+    REGISTER_STRICT: "true"
+```
+
+`include:local` evita uma busca no GitHub quando o GitLab cria o pipeline. O job sobrescreve o bootstrap do modelo para falhar caso a CLI esteja ausente, em vez de tentar o npm. O GitLab, o runner e o registro precisam estar acessíveis dentro da rede isolada.
+
+## 5. Inspecione um repositório de exemplo funcional
+
+Clone ou explore [`mailwoman/municipal-register-qa-example`](https://github.com/mailwoman/municipal-register-qa-example) para ver um repositório completo em funcionamento, com snapshots sintéticos limpos e com defeitos de um cadastro municipal de endereços verificados no GitHub Actions.
+
+## Relacionados
+
+- [Auditar cadastros de endereços e exportar diffs de snapshots](./audit-address-registers.mdx) para executar `mailwoman register validate` localmente pela CLI.
+- [Garantia de qualidade de cadastros de endereços para órgãos públicos](/features/public-agency-register-qa) para uma visão geral do setor público e o detalhamento das verificações ISO 19160-3.
+- [Construir camadas privadas de endereços e integrar APIs do Ordnance Survey](./bring-your-own-address-data.mdx) para compilar snapshots `detail.db` selados a partir de CSV.
+- [Implantar uma pilha soberana no país](./sovereign-in-country.mdx) para ambientes isolados (air-gapped) e regras de obrigações de licença.

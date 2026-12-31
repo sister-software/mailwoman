@@ -1,0 +1,62 @@
+{
+	"name": "@mailwoman/neural-weights-en-au",
+	"version": "14.0.1",
+	"description": "Australian English (en-AU) locale overlay and evidence lexicons for Mailwoman neural address-parser weights.",
+	"keywords": [
+		"address-parser",
+		"australia",
+		"en-au",
+		"mailwoman",
+		"neural-weights",
+		"nlp",
+		"onnx",
+		"postal-address"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sister-software/mailwoman.git",
+		"directory": "packages/neural-weights-en-au"
+	},
+	"files": [
+		"model-card.json",
+		"LICENSE.md",
+		"PROVENANCE.json",
+		"fst-street-morphology.bin",
+		"anchor-lexicon-v1.json",
+		"locality-surface-lexicon-v7.json",
+		"street-type-lexicon-v4.json",
+		"country-surface-lexicon-v1.json",
+		"README.md",
+		"README.*.md",
+		"*.ts",
+		"*.tsx",
+		"**/*.ts",
+		"**/*.tsx",
+		"!*.test.ts",
+		"!*.test.tsx",
+		"!**/*.test.ts",
+		"!**/*.test.tsx",
+		"!scripts/**",
+		"!test/**"
+	],
+	"exports": {
+		"./*": "./*"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"dependencies": {
+		"@mailwoman/neural-weights-en-us": "workspace:*"
+	},
+	"devDependencies": {
+		"@mailwoman/resolver-wof-sqlite": "workspace:*"
+	},
+	"mailwoman": {
+		"baseWeights": "@mailwoman/neural-weights-en-us"
+	}
+}

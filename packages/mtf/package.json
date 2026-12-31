@@ -1,0 +1,73 @@
+{
+	"name": "@mailwoman/mtf",
+	"version": "13.1.0",
+	"private": true,
+	"description": "Training-only Rust crates (mtf-channels, mtf-sampler, mtf-node) for Mailwoman.",
+	"keywords": [
+		"mailwoman",
+		"rust",
+		"sampler",
+		"training"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sister-software/mailwoman.git",
+		"directory": "packages/mtf"
+	},
+	"files": [
+		"out/**/*.js",
+		"out/**/*.js.map",
+		"out/**/*.d.ts",
+		"out/**/*.d.ts.map",
+		"lib/**/*.ts",
+		"tools/**/*.ts",
+		"README.md",
+		"README.*.md",
+		"THIRD_PARTY_NOTICES.md",
+		"third-party/**",
+		"!**/*.test.ts",
+		"!**/*.test.tsx"
+	],
+	"type": "module",
+	"sideEffects": [
+		"./tools/**/*.run.ts",
+		"./out/tools/**/*.run.js"
+	],
+	"imports": {
+		"#tools/*": {
+			"types": "./out/tools/*.d.ts",
+			"node": "./tools/*.ts",
+			"default": "./out/tools/*.js"
+		}
+	},
+	"exports": {
+		"./package.json": "./package.json",
+		"./tools/*": {
+			"types": "./out/tools/*.d.ts",
+			"node": "./tools/*.ts",
+			"default": "./out/tools/*.js"
+		}
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"dependencies": {
+		"@mailwoman/core": "workspace:*"
+	},
+	"devDependencies": {
+		"@types/node": "^26.6.12"
+	},
+	"peerDependencies": {
+		"onnxruntime-node": "^1.26.0"
+	},
+	"peerDependenciesMeta": {
+		"onnxruntime-node": {
+			"optional": true
+		}
+	}
+}

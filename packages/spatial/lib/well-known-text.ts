@@ -1,0 +1,90 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+/**
+ *   Provides functions for parsing and converting extended Well-Known text and binary data.
+ */
+
+import wkx from "wkx"
+
+import type { GeometryCollection, GeometryLiteral } from "#index"
+
+/**
+ * Given an extended Well-Known Binary (ewkb) buffer, parse it into a GeoJSON geometry object.
+ *
+ * @category Geo
+ */
+export function parseWellKnownGeometry<T = GeometryLiteral>(extendedWellKnownBinary: Buffer): T
+/**
+ * Given an extended Well-Known-Text, parse it into a GeoJSON geometry object.
+ *
+ * @category Geo
+ */
+export function parseWellKnownGeometry<T = GeometryLiteral>(wellKnownText: string): T
+/**
+ * Given an extended Well-Known-Text, parse it into a GeoJSON geometry object.
+ *
+ * @category Geo
+ */
+export function parseWellKnownGeometry<T = GeometryLiteral>(input: Buffer | string): T
+
+export function parseWellKnownGeometry<T = GeometryLiteral>(input: Buffer | string) {
+	return wkx.Geometry.parse(input).toGeoJSON() as T
+}
+
+/**
+ * Given a GeoJSON geometry object, convert it to an well-known binary (ewkb) buffer.
+ *
+ * @category Geo
+ *
+ * @returns A hex-encoded ewkb string or WKB buffer.
+ */
+export function geometryToWKB(geometry: GeometryLiteral | GeometryCollection) {
+	return wkx.Geometry.parseGeoJSON(geometry).toWkb()
+}
+
+/**
+ * Given a GeoJSON geometry object, convert it to an extended well-known binary (ewkb) buffer.
+ *
+ * @category Geo
+ *
+ * @returns A buffer representing the ewkb.
+ */
+export function geometryToEWKB(geometry: GeometryLiteral | GeometryCollection) {
+	return wkx.Geometry.parseGeoJSON(geometry).toEwkb()
+}
+
+/**
+ * Given a GeoJSON geometry object, convert it to an extended well-known binary (ewkb) buffer.
+ *
+ * @category Geo
+ *
+ * @returns A hex-encoded string representing the ewkb.
+ */
+export function geometryToEWKH(geometry: GeometryLiteral | GeometryCollection) {
+	return geometryToEWKB(geometry).toString("hex")
+}
+
+/**
+ * Given a GeoJSON geometry object, convert it to an extended well-known text (ewkt) string.
+ *
+ * @category Geo
+ */
+export function geometryToWKT(geometry: GeometryLiteral | GeometryCollection): string {
+	return wkx.Geometry.parseGeoJSON(geometry).toWkt()
+}
+
+/**
+ * Given a GeoJSON geometry object, convert it to a SQL geometry string.
+ *
+ * This is useful for composing SQL queries that require geometry literals.
+ *
+ * @category Geo
+ */
+export function geometryToSQL<T extends GeometryLiteral | GeometryCollection>(geometry: T | null) {
+	return () => {
+		if (!geometry) return `NULL`
+
+		return /* sql */ `GeomFromEWKB('${geometryToEWKH(geometry)}')`
+	}
+}

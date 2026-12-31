@@ -1,0 +1,60 @@
+---
+title: Open source and evaluation
+description: Understand AGPL-3.0-only obligations, the internal-use section 13 boundary, 30-day evaluation keys, and open-source or academic declarations.
+role: explanation
+keywords:
+  - agpl
+  - open source
+  - evaluation key
+  - declaration
+---
+
+# Open source and evaluation
+
+Every Mailwoman release is available under **AGPL-3.0-only**. The AGPL grants rights directly, so running the parser, geocoder, and free datasets under AGPL requires no license key.
+
+## AGPL-3.0-only obligations
+
+Three obligations attach under the AGPL:
+
+1. **Attribution:** Keep existing copyright and license notices intact.
+2. **Share-alike:** Distribute modified copies under the same AGPL-3.0-only license.
+3. **Network source offer (section 13):** If external users interact with a modified copy over a network, provide them with its corresponding source.
+
+`mailwoman doctor` prints these three obligations by name for the installation in front of you. Without a commercial license key, CLI commands emit a two-line notice on stderr stating the active branch, HTTP servers emit a `Server` header and `Link: rel="license"` header pointing to `/license`, and JSON payloads include the same metadata under `engine`.
+
+## Deployment boundary
+
+| Deployment scenario                                                                                                                    | License branch                                | Boundary                                                                                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Internal evaluation, local prototypes, or internal back-office batch jobs                                                              | `AGPL-3.0-only` ($0)                          | Internal use doesn't expose a network service to external users under AGPL section 13. Run `mailwoman license evaluate` for a free 30-day key covering every licensed dataset. |
+| Sidecar HTTP server behind an external-facing proprietary application                                                                  | Pro or Business (or AGPL source offer)        | Commercial licensing removes the AGPL section 13 network source-offer obligation for covered Mailwoman code and models without opening your application.                       |
+| In-process npm/Rust library, browser WASM bundle, or proprietary SaaS                                                                  | Pro or Business (Enterprise for OEM / `mwt1`) | Covers proprietary embedding for one legal entity. Enterprise adds standalone OEM/ISV redistribution and the `mwt1` commercial training stack.                                 |
+| Thin HTTP clients, scaffolders, and CI/IaC wrappers (`mailwoman-client`, `@mailwoman/maplibre-geocoder`, `create-mailwoman`, Helm/IaC) | `Apache-2.0` / `MIT` ($0)                     | Permissively licensed with zero dual-licensed runtime dependencies so calling a Mailwoman server over HTTP doesn't pull AGPL into client lockfiles.                            |
+
+## 30-day evaluation key
+
+Every command behaves the same with or without a key, except `mailwoman data pull`, which requires a valid key to download licensed national address tiers. Teams can request a one-time 30-day evaluation key with an email address and no credit card:
+
+```sh
+mailwoman license evaluate --name "Your team" --email you@example.com
+```
+
+Each email address receives one 30-day evaluation key, and evaluation keys are not re-issued. When the evaluation ends, declare an eligible open-source use or switch to a [commercial license](/license/commercial).
+
+## Declare an eligible use
+
+Open-source projects, non-profits, academics, and students can declare an eligible use under the AGPL branch to download licensed national datasets at no charge. The AGPL source offer remains in effect for declared keys.
+
+An open-source project supplies its public repository URL and receives the key immediately. Non-profit, academic, and student declarations provide an organization name and institutional email address, and the key arrives by email while the command waits:
+
+```sh
+mailwoman license declare --intent open-source --name "Your project" --project https://github.com/you/project
+mailwoman license declare --intent academic --name "Dr You" --organization "Your University" --email you@example.edu
+```
+
+- **Open-source and non-profit keys** expire on the next quarterly lead date at least eleven weeks after issuance (11 March, 10 June, 10 September, and 11 December). Within 28 days of expiry, `mailwoman license refresh` re-issues the key.
+- **Academic and student keys** last one year.
+- **Expiry behavior:** An expired key leaves every artifact already on disk working and pauses new downloads of licensed bundles until refreshed.
+
+You can also run `mailwoman setup` interactively to verify your first parse, inspect free and licensed country tiers, and trigger an evaluation or declaration. If your installation lacks `declare`, `evaluate`, or `setup`, update the `mailwoman` package.

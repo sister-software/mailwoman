@@ -1,0 +1,82 @@
+{
+	"name": "@mailwoman/poi-taxonomy",
+	"version": "14.0.1",
+	"description": "Point-of-interest category taxonomy, Overture mappings, multilingual phrase lexicon, and brand lookup for Node and browsers.",
+	"keywords": [
+		"brands",
+		"categories",
+		"geocoding",
+		"mailwoman",
+		"overture",
+		"places",
+		"poi",
+		"taxonomy"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sister-software/mailwoman.git",
+		"directory": "packages/poi-taxonomy"
+	},
+	"files": [
+		"out/**/*.js",
+		"out/**/*.js.map",
+		"out/**/*.d.ts",
+		"out/**/*.d.ts.map",
+		"README.md",
+		"README.*.md",
+		"data/**/*.json",
+		"lib/**/*.ts",
+		"lib/**/*.tsx",
+		"tools/**/*.ts",
+		"!**/*.test.ts",
+		"!**/*.test.tsx"
+	],
+	"type": "module",
+	"imports": {
+		"#tools/*": {
+			"types": "./out/tools/*.d.ts",
+			"node": "./tools/*.ts",
+			"default": "./out/tools/*.js"
+		},
+		"#*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"exports": {
+		"./package.json": "./package.json",
+		".": {
+			"types": "./out/index.d.ts",
+			"node": "./lib/index.ts",
+			"default": "./out/index.js"
+		},
+		"./data/*.json": "./data/*.json",
+		"./tools/*": {
+			"types": "./out/tools/*.d.ts",
+			"node": "./tools/*.ts",
+			"default": "./out/tools/*.js"
+		},
+		"./*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"dependencies": {
+		"@mailwoman/core": "workspace:*",
+		"@mailwoman/match": "workspace:*",
+		"path-ts": "^2.5.0"
+	},
+	"devDependencies": {
+		"spliterator": "^11.0.0"
+	}
+}

@@ -1,0 +1,115 @@
+---
+title: Trouver les lieux administratifs dans une boîte englobante
+description: Interroger les lieux administratifs Who's On First qui intersectent une boîte englobante WGS-84 depuis la CLI, la bibliothèque TypeScript ou le serveur MCP, avec découpage polygonal exact et parts de couverture.
+role: guide
+verified-with: mailwoman v12.5.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Trouver les lieux administratifs dans une boîte englobante
+
+Suivez cette procédure pour lister les lieux administratifs Who's On First (pays, régions, comtés, localités ou quartiers) qui intersectent une fenêtre cartographique ou une boîte englobante WGS-84. Mailwoman classe les correspondances selon la fraction de la boîte de requête couverte par chaque lieu (`boxCoverageShare`), étiquette chaque correspondance avec `relation` (`"contains"`, `"within"` ou `"overlaps"`) et indique si l'inclusion provient d'un découpage polygonal exact (`"polygon"`) ou d'un repli par boîte englobante (`"bbox"`).
+
+## Prérequis
+
+<CommonPrerequisites />
+
+Installez les paquets :
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/resolver-wof-sqlite @mailwoman/sqlite
+```
+
+Cette opération lit un répertoire géographique (gazetteer) administratif doté d'un index R*Tree `place_bbox` (`admin-global-priority.db`, construit avec `mailwoman gazetteer build admin` suivi de `mailwoman gazetteer build fts`) ainsi qu'un fichier annexe facultatif de polygones Who's On First (`wof-polygons.db` ou `wof-polygons-*.db`) :
+
+```sh
+export MAILWOMAN_WOF_ADMIN_DB="$HOME/mailwoman-data/db/wof/admin-global-priority.db"
+export MAILWOMAN_WOF_POLYGONS_DB="$HOME/mailwoman-data/db/wof/wof-polygons.db"
+```
+
+Sans fichier annexe de polygones, `placesIntersecting` et `mailwoman places` réussissent néanmoins et marquent chaque ligne avec `containment: "bbox"`.
+
+## 1. Interroger une boîte englobante depuis la CLI
+
+Passez `--bbox=minLon,minLat,maxLon,maxLat` à `mailwoman places`. Utilisez la forme avec `=` lorsque `minLon` est négatif afin que l'analyseur d'options de Node n'interprète pas le signe `-` initial comme une autre option :
+
+```sh
+npx mailwoman places --bbox=-0.2,51.45,0.05,51.55 --depth locality --limit 5 --format text
+```
+
+Sortie observée avec `admin-global-priority.db` et `wof-polygons-world-t0001-2026-11-25.db` :
+
+```text
+bbox: [-0.2, 51.45, 0.05, 51.55] (5 places)
+  locality       London [wof:101750367] (contains, box=100.0%, place=12.1%, polygon)
+  region         Greater London [wof:1880762729] (contains, box=100.0%, place=12.1%, polygon)
+  macroregion    England [wof:404227469] (contains, box=100.0%, place=0.1%, polygon)
+  country        United Kingdom [wof:85633159] (contains, box=100.0%, place=0.1%, polygon)
+  macrocounty    Greater London [wof:1880762179] (overlaps, box=98.4%, place=11.9%, polygon)
+```
+
+Omettez `--format text` (ou passez `--format json`) pour obtenir du JSON lisible par machine incluant la lignée `ancestors` de chaque lieu. Passez `--placetypes locality,region` pour remplacer `--depth` par une liste explicite de types de lieux.
+
+## 2. Appeler `placesIntersecting` et `WOFPolygonStore` en TypeScript
+
+Enregistrez ce script sous le nom `places-in-bbox.ts` :
+
+```ts
+import { placesIntersecting } from "@mailwoman/resolver-wof-sqlite/extent"
+import { wofExtractPathsByName } from "@mailwoman/resolver-wof-sqlite/paths"
+import { resolveDefaultPolygonsDatabasePath, WOFPolygonStore } from "@mailwoman/resolver-wof-sqlite/polygon-store"
+import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
+import { DatabaseClient } from "@mailwoman/sqlite/client"
+
+using adminDB = new DatabaseClient<WOFDatabase>(wofExtractPathsByName().adminGlobalPriority, { readOnly: true })
+const polygonsPath = await resolveDefaultPolygonsDatabasePath()
+using polygonStore = polygonsPath ? new WOFPolygonStore({ path: polygonsPath }) : null
+
+const places = placesIntersecting(
+	adminDB,
+	{ minLon: -0.2, minLat: 51.45, maxLon: 0.05, maxLat: 51.55 },
+	{ depth: "locality", limit: 5, polygonStore }
+)
+
+for (const place of places) {
+	console.log(
+		`${place.placetype} ${place.name} (wof:${place.id}) relation=${place.relation} ` +
+			`box=${(place.boxCoverageShare * 100).toFixed(1)}% containment=${place.containment}`
+	)
+}
+```
+
+Comportements clés de `placesIntersecting` :
+
+- **Boîtes traversant l'antiméridien :** Lorsque `minLon > maxLon` (par exemple autour des Fidji), la requête se découpe automatiquement de part et d'autre de `±180°` et fusionne les correspondances dédupliquées.
+- **Requêtes ponctuelles :** Une boîte d'aire nulle (`minLat === maxLat && minLon === maxLon`) exécute un test point-dans-polygone sur `WOFPolygonStore` et définit `boxCoverageShare: 1` ainsi que `placeShareInBox: 0`.
+- **Cache polygonal partagé :** Une même instance `WOFPolygonStore` peut être partagée entre `placesIntersecting`, `WOFReverseGeocoder` et des vérifications spatiales personnalisées. Elle met en cache les géométries analysées et les aires sphériques jusqu'à `cacheCap` (`4096` par défaut).
+
+## 3. Orienter l'analyse d'adresses vers une fenêtre cartographique avec l'option `focus`
+
+Les applications qui connaissent déjà la fenêtre cartographique ou une coordonnée d'ancrage de l'utilisateur peuvent passer un objet facultatif `focus` à `parser.parse` :
+
+```ts
+import { createParser } from "mailwoman"
+
+await using parser = await createParser()
+
+const result = await parser.parse("Springfield", {
+	focus: { lat: 39.7817, lon: -89.6501, radiusKm: 50 },
+})
+
+console.log(result.kind.kind)
+```
+
+`focus` accepte `{ lat, lon, radiusKm? }` ou `{ bbox: { minLon, minLat, maxLon, maxLat } }`. Lorsqu'il est omis, le comportement de l'analyseur et du résolveur reste inchangé.
+
+## 4. Interroger depuis un client MCP
+
+`@mailwoman/mcp` enregistre `mailwoman_places_in_bbox` comme outil par défaut en lecture seule. Il détecte automatiquement `$MAILWOMAN_DATA_ROOT/db/wof/admin-global-priority.db` et `wof-polygons*.db`, accepte `min_lon`, `min_lat`, `max_lon`, `max_lat`, les paramètres facultatifs `depth` ou `placetypes` et `limit`, et renvoie la liste classée des lieux avec leur provenance d'inclusion.
+
+## Voir aussi
+
+- [Géocoder en inverse une coordonnée](./reverse-geocode.mdx) résout une coordonnée `(lat, lon)` unique vers sa hiérarchie englobante.
+- [Classer et comparer les points d'intérêt entre villes et pays](./aggregate-pois.mdx) construit des agrégations de POI assignés aux polygones au-dessus de `WOFPolygonStore`.
+- [Utiliser le serveur MCP Mailwoman](./use-mcp.mdx) enregistre `mailwoman_places_in_bbox` aux côtés des autres outils MCP.

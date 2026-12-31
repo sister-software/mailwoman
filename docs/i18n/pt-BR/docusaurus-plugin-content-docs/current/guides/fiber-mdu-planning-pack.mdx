@@ -1,0 +1,135 @@
+---
+title: Planeje implantações de fibra MDU com dossiês de imóveis e dados regulatórios
+description: Separe entradas de edifícios de centroides de lote, exponha contagens conflitantes de unidades antes da modelagem de capex, combine camadas BDC/Ofcom/BDUK sem misturá-las e modele implantações de fibra em rotas compartilhadas.
+role: guide
+verified-with: mailwoman v12.6.0 (@mailwoman/dossier, @mailwoman/bdc, @mailwoman/ofcom, @mailwoman/bduk, @mailwoman/opportunity-map, @mailwoman/route-scenarios, and @mailwoman/geocoder-service/os)
+---
+
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
+import { NodeRequirement } from "#partials/runtime"
+
+# Planeje implantações de fibra MDU com dossiês de imóveis e dados regulatórios
+
+Equipes de implantação de fibra perdem meses — e alocam mal o capex de rede externa — quando uma planilha trata um centroide de lote como entrada de rua, calcula a média sobre contagens conflitantes de apartamentos ou confunde um resumo de "100% gigabit" por código postal com cobertura universal de imóveis.
+
+Este fluxo de trabalho combina o analisador de endereços do Mailwoman, metadados tipados de posicionamento, camadas regulatórias de banda larga, dossiês de imóveis em um ponto no tempo e economia de construção em rotas compartilhadas, para que cada decisão de planejamento remonte a fontes datadas e verificáveis.
+
+## Pacotes públicos vs. pacote corporativo de banda larga
+
+| Nível                            | Pacotes                                                                                               | O que oferecem                                                                                                                                                                                                                               |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Público no npm**               | `mailwoman`, `@mailwoman/core`, `@mailwoman/dossier`, `@mailwoman/bdc`, `@mailwoman/geocoder-service` | Análise global de endereços, posicionamento tipado de entrada e coordenada de edificação (rooftop), dossiês auditáveis em ponto no tempo, leitores US FCC Broadband Data Collection (BDC) e delegação somente por código para o OS Data Hub. |
+| **Pacote corporativo comercial** | `@mailwoman/ofcom`, `@mailwoman/bduk`, `@mailwoman/opportunity-map`, `@mailwoman/route-scenarios`     | Leitores UK Ofcom Connected Nations e BDUK UPRN, GeoJSON de oportunidades por edifício/distrito/rota e modelagem de fluxo de caixa e VPL para vala compartilhada.                                                                            |
+
+## Pré-requisitos
+
+- <NodeRequirement />.
+- Uma raiz de dados inicializada com `candidate` instalado (consulte [Instalar, verificar, reverter e limpar dados locais](./operate-data.mdx)).
+- Conjuntos de dados regulatórios regionais opcionais mantidos localmente (camadas SQLite FCC BDC para mercados dos EUA e camadas Ofcom, BDUK, NSUL e Environment Agency Flood para mercados do Reino Unido).
+
+## Arquitetura: de uma lista bruta de locais à economia de construção
+
+Cada estágio preserva a proveniência da fonte e recusa converter declarações ausentes em zeros silenciosos:
+
+```mermaid
+flowchart LR
+    Addr["Free-form MDU address"] --> Parse["mailwoman parse & geocode\n(components, placement, positions)"]
+    Parse --> Auth["Authoritative connector\n(BYOD SQLite or OS Data Hub)"]
+    Parse --> Reg["Regulatory & hazard layers\n(FCC BDC, Ofcom, BDUK, Flood)"]
+    Auth --> Dossier["@mailwoman/dossier\n(asOf cutoff, claims, checks)"]
+    Reg --> Dossier
+    Dossier --> Map["@mailwoman/opportunity-map\n(building, district & route GeoJSON)"]
+    Dossier --> Econ["@mailwoman/route-scenarios\n(shared capex, cash flow, NPV)"]
+    Econ --> Map
+```
+
+## 1. Diferencie entradas de edifícios de centroides de lote
+
+Analise primeiro strings desorganizadas de locais e apartamentos para limpar `house_number`, `street`, `unit`, `locality` e `postcode` antes de cruzar tabelas de planejamento ou cadastros externos.
+
+Quando uma camada detalhada de pontos de endereço responde, `GeocodeResult` retorna metadados tipados de coordenadas:
+
+- **`placement`:** Classifica a coordenada como `entrance`, `rooftop`, `parcel`, `access` ou `unknown` quando registrado pela camada de origem, impedindo que estimativas de cabo de derivação confundam um centroide de fundo de lote com uma entrada de rua.
+- **`positions`:** Lista ordenada opcional de posições candidatas (`includePositions: true` com `positionPreference`) quando um edifício possui várias entradas ou coordenadas por unidade.
+- **`coordinate_source.source_snapshot_date`:** Registra a data exata de referência do arquivo de origem (`YYYY-MM-DD`).
+
+## 2. Sobreponha dados regulatórios de banda larga e risco sem zeros silenciosos
+
+Cada leitor regulatório corresponde exatamente à granularidade geográfica do seu publicador, em vez de inventar precisão ou transformar registros ausentes em zeros:
+
+| Camada                 | Jurisdição e fonte                   | Garantia principal de planejamento                                                                                                                                                                                                                                                   |
+| ---------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **`@mailwoman/bdc`**   | US FCC Broadband Data Collection     | Lê declarações de cabo (`40`) e FTTP (`50`) por bloco censitário de 15 dígitos e combina ocorrências de POI de telecom `nearestInfrastructure` com células de cobertura H3. Mantém `location_id` da CostQuest como chave opaca de junção sem ingerir geometrias restritas do Fabric. |
+| **`@mailwoman/ofcom`** | UK Ofcom Connected Nations           | Impõe granularidade de área de saída (output area) vs. código postal para que chamadores não interpretem percentuais de código postal como contagens por imóvel.                                                                                                                     |
+| **`@mailwoman/bduk`**  | UK BDUK UPRN-level OMR release       | Preserva `null` (desconhecido) separadamente de `false` (não atendido) e sinaliza UPRNs duplicados ou divergências na contagem de linhas antes da ingestão.                                                                                                                          |
+| **`@mailwoman/flood`** | England Environment Agency Flood Map | Lê `flood.db` selado com datas de referência registradas e informa explicitamente a Flood Zone 1 como zero designado.                                                                                                                                                                |
+
+## 3. Construa dossiês de imóveis em ponto no tempo (`@mailwoman/dossier`)
+
+Passe registros validados para `buildDossier(records, { asOf })` para avaliar cada edifício estritamente em relação às evidências disponíveis até `asOf` — mantendo declarações posteriores fora de comparações históricas ou de linha de base:
+
+- **Identidade e posicionamento:** Vincula lotes, edifícios, entradas, unidades, identificadores externos (`uk:uprn`, `nyc:bin` ou um `location_id` opaco da CostQuest) e vínculos de extensão (`planning-authority`, `census-block`, `postcode`).
+- **Contagens de unidades separadas por estágio:** Acompanha contagens `planned`, `completed` e `occupied` de forma independente. Quando duas fontes autoritativas divergem para o mesmo edifício e data, o dossiê marca o total como `unresolved` e expõe ambos os números em vez de escolher um silenciosamente.
+- **Declarações com fonte e relatórios:** Cada declaração registra se é `observed`, `designated`, `derived` ou `inferred`, além da data de observação e dos IDs de fonte citados.
+
+## 4. Exporte mapas de oportunidades e economia de construção em rotas compartilhadas
+
+`@mailwoman/opportunity-map` projeta um dossiê em GeoJSON em três escalas:
+
+- **Escala de edifício (`buildingFeatures`):** Classifica cada edifício em `unknown_unit_count`, `zero_premises`, `partial_availability`, `known_unserved` ou `unknown_coverage`. Declarações em nível de área nunca marcam um MDU inteiro como universalmente atendido.
+- **Escala distrital (`districtFeatures`):** Agrega edifícios resolvidos por autoridade de planejamento ou setor censitário enquanto isola edifícios sem posicionamento, ambíguos e com contagem de unidades não resolvida em contagens separadas.
+- **Escala de rota (`routeFeatures` + `@mailwoman/route-scenarios`):** Aloca cada trecho de vala compartilhada ou planta externa uma única vez ao longo de um grupo selecionado de edifícios, em vez de contabilizar em duplicidade custos isolados de obra. Toda a contabilidade opera em unidades inteiras exatas da menor fração monetária e recusa calcular capex para uma seleção que contenha uma contagem de unidades não resolvida ou projetos de portfólio sobrepostos.
+
+```ts
+import { UnitStage } from "@mailwoman/dossier"
+import { buildingFeatures, districtFeatures } from "@mailwoman/opportunity-map"
+
+const buildings = buildingFeatures(dossier, { unitStage: UnitStage.Planned })
+
+const districts = districtFeatures(dossier, {
+	unitStage: UnitStage.Planned,
+	extentKind: "planning-authority",
+})
+
+for (const feature of buildings.features) {
+	console.log(feature.properties.label, feature.properties.state, feature.properties.units.total)
+}
+
+for (const district of districts.features) {
+	console.log(
+		district.properties.extent,
+		district.properties.units.resolved,
+		district.properties.units.unresolvedBuildings
+	)
+}
+```
+
+## Achados do mundo real: exemplos de Londres e Brooklyn
+
+Registros de origem separados revelam riscos de planejamento que planilhas simples ocultam:
+
+- **Totais de unidades não resolvidos bloqueiam contas erradas de capex (Londres — `130-154, 154a Pentonville Road`, `N1 9JE`):** O London Development Database da GLA registra `119` unidades planejadas, enquanto o encaminhamento Stage 2 registra `118`. O dossiê marca o edifício como `unknown_unit_count`, os totais distritais informam `1` edifício não resolvido em vez de estimar um valor, e a modelagem de cenários de rota recusa prosseguir até que um planejador resolva a divergência.
+- **Médias por código postal escondem lacunas White no nível de UPRN (Londres — `112-132 Cricklewood Lane`, `NW2 2DP`):** O Ofcom informa `100%` de disponibilidade gigabit em `NW2 2DL`, enquanto o lançamento UPRN de maio de 2026 do BDUK lista `5` de `77` UPRNs em um raio de `50 m` como `Gigabit White`. O dossiê apresenta ambas as declarações lado a lado com suas datas de origem.
+- **Snapshots históricos do BDC explicam lacunas de atendimento (Brooklyn — `11 Ocean Parkway`, `11218`):** Uma data `asOf` de `2023-06-30` mostra `0` registros FTTP no bloco censitário do edifício ao lado de `70` registros no setor ao redor, separando hipóteses de instalação e de rota. Uma data `asOf` posterior, `2026-10-05`, traz a declaração FTTP de `2025-12-31` (`6` registros) e resolve a exceção.
+- **Economia de vala compartilhada quantifica o valor incremental de construção:** Em um exemplo de dois edifícios compartilhando uma vala subterrânea de `400 m` (`24` + `16` unidades concluídas), o capex isolado soma `$13,000` e `$14,000` separadamente, enquanto a modelagem em rota compartilhada contabiliza a vala comum de `$11,000` uma única vez, totalizando `$16,000` combinados (`$3,000` de custo incremental para adicionar o segundo edifício).
+
+## Mantenha dados licenciados restritos isolados
+
+Equipes de telecomunicações frequentemente detêm arquivos licenciados do Ordnance Survey AddressBase Core, tabelas CostQuest Fabric ou inventários proprietários de rede que não podem ser misturados a dados OpenStreetMap sob `ODbL-1.0`. O Mailwoman isola arquivos restritos por dois caminhos somente por código descritos em [Construa camadas privadas de endereços e integre APIs do Ordnance Survey](./bring-your-own-address-data.mdx):
+
+1. **Camadas SQLite locais privadas:** Compile exportações CSV de clientes ou AddressBase Core em arquivos SQLite locais selados de `tier: "private"`, preservando `UPRN`, `USRN` e `TOID` fora de qualquer camada aberta.
+2. **Delegação para API autoritativa:** Encapsule seu geocodificador local com `createOSHybridGeocoderProvider` para que consultas fora da Grã-Bretanha e ruídos que não são endereços permaneçam locais antes de chamar o OS Data Hub com sua própria chave de API.
+
+## Avalie o pacote corporativo de banda larga
+
+Para licenciar `@mailwoman/ofcom`, `@mailwoman/bduk`, `@mailwoman/opportunity-map` ou `@mailwoman/route-scenarios` — ou para revisar uma implantação regional de fibra — agende uma conversa.
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="Agendar conversa" />
+</p>
+
+## Relacionados
+
+- [Visão geral de telecom e fibra MDU](/features/telecom-fiber-mdu) para resultados de negócio e economia de implantação.
+- [Construir camadas privadas de endereços e integrar APIs do Ordnance Survey](./bring-your-own-address-data.mdx) para camadas SQLite BYOD privadas e delegação ao OS Data Hub.
+- [Referência do esquema de resultados](../reference/schema.mdx) para `GeocodeResult`, `AddressPlacement` e `AddressPosition`.

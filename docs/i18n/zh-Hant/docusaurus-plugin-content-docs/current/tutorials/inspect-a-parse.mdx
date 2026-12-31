@@ -1,0 +1,130 @@
+---
+title: 檢視解析背後的判斷過程
+description: 擷取單筆解析器追蹤紀錄、核對標記區段，並檢視其語系、查詢種類與分數欄位。
+role: tutorial
+verified-with: mailwoman v12.3.0 (model 12.2.0) on Node.js v26.2.0 and Linux x64, checked 2026-12-06
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# 檢視解析背後的判斷過程
+
+您將為[首次解析教學](../start.mdx)所使用的同一筆地址儲存解析器追蹤紀錄，接著執行一支簡短指令碼，核對每個回傳區段並印出建構解析樹的各項判斷。在完成該教學的套件安裝後，此練習約需十分鐘。
+
+## 先決條件
+
+- <NodeRequirement />。
+- 來自[安裝 Mailwoman 並檢視首次解析](../start.mdx)的專案目錄，且已安裝 `mailwoman`。
+- 確切的輸入字串 `apt 4b 350 5th ave new york ny 10118`。印出的區段與分數對應於此輸入與上述套件版本。
+
+## 1. 儲存解析器追蹤紀錄
+
+在專案目錄中執行已安裝的指令：
+
+```sh
+npx mailwoman parse --debug "apt 4b 350 5th ave new york ny 10118" > trace.json
+```
+
+此指令會將完整 JSON 追蹤紀錄寫入 `trace.json`。如果找不到郵遞區號前綴索引，它也會在標準錯誤輸出印出一則警告，表示錨點行政區先驗機率已停用。下方的解析結果即是在顯示該警告的情況下擷取的。執行指令時請保持診斷訊息可見。
+
+## 2. 撰寫追蹤紀錄讀取器
+
+在 `trace.json` 旁建立並儲存 `inspect-trace.ts`：
+
+```ts
+import { readFile } from "node:fs/promises"
+
+interface TraceNode {
+	tag: string
+	value: string
+	start: number
+	end: number
+	confidence: number
+	children: TraceNode[]
+}
+
+interface Trace {
+	input: string
+	path: string
+	locale: { locale: string; source: string }
+	kind: { kind: string }
+	queryShape: { knownFormats: Array<{ format: string; span: { start: number; end: number; body: string } }> }
+	tree: { raw: string; roots: TraceNode[] }
+}
+
+const trace: Trace = JSON.parse(await readFile("trace.json", "utf8"))
+const raw = trace.tree.raw
+
+console.log("input:", trace.input)
+console.log("tree.raw:", raw)
+console.log("path:", trace.path)
+console.log("locale:", trace.locale.locale, `(${trace.locale.source})`)
+console.log("kind:", trace.kind.kind)
+
+for (const match of trace.queryShape.knownFormats) {
+	const { start, end, body } = match.span
+
+	console.log(`shape: ${match.format} [${start}, ${end}): ${JSON.stringify(body)}`)
+}
+
+function printNode(node: TraceNode, depth = 0): void {
+	const source = raw.slice(node.start, node.end)
+
+	if (source !== node.value) throw new Error(`Unexpected span for ${node.tag}`)
+	const indent = "  ".repeat(depth)
+
+	console.log(
+		`${indent}${node.tag} [${node.start}, ${node.end}): ${JSON.stringify(node.value)} score ${node.confidence.toFixed(3)}`
+	)
+
+	for (const child of node.children) {
+		printNode(child, depth + 1)
+	}
+}
+
+for (const root of trace.tree.roots) {
+	printNode(root)
+}
+```
+
+`Trace` 介面僅宣告本讀取器從較大追蹤文件中選取的欄位。`raw.slice` 檢查會將每個節點的值，與隨解析樹一同回傳的 `tree.raw` 文字中對應偏移位置的子字串進行比對。對於此筆輸入，每個選取到的子字串都與節點顯示的值完全相符。
+
+## 3. 檢視結果
+
+```sh
+node inspect-trace.ts
+```
+
+```text
+input: apt 4b 350 5th ave new york ny 10118
+tree.raw: Apt 4B 350 5TH Ave New York NY 10118
+path: full
+locale: en-US (detected)
+kind: structured_address
+shape: postcode [31, 36): "10118"
+region [28, 30): "NY" score 0.962
+  locality [19, 27): "New York" score 0.972
+    street [11, 14): "5TH" score 0.970
+      unit [0, 6): "Apt 4B" score 0.963
+      house_number [7, 10): "350" score 0.967
+      street_suffix [15, 18): "Ave" score 0.961
+    postcode [31, 36): "10118" score 0.961
+```
+
+在 `tree.raw` 中找到 `"New York"`。它的 `[19, 27)` 區段起點為 19、終點在 27 之前。指令碼已驗證切片該位置會回傳顯示的值，本次執行中所有其他節點亦通過相同檢查。
+
+`shape` 一行記錄了五位數區段 `"10118"` 符合郵遞區號格式。此比對僅描述詞元的外觀格式，尚未決定國家。`locale` 欄位記錄解析器對整筆輸入所選定的語系，而最終的 `postcode` 節點則是它為該區段選定的標籤。
+
+`path: full` 表示這筆輸入走的是完整解析路徑；`kind: structured_address` 是查詢種類判斷。本次 CLI 執行未指定語系，在未設定 `MW_LOCALE` 的情況下，解析器從輸入偵測出 `en-US`，並將 `locale.source` 記錄為 `detected`。首次教學中的函式庫呼叫同樣未傳入語系，並回傳 `en-US`。
+
+每個節點的 `score` 是其回傳的 `confidence` 四捨五入至小數點後三位以供顯示。這些數值描述的是此模型對這筆地址的輸出，而非在其他地址上的標籤正確率。追蹤紀錄中也包含各階段耗時，由於耗時會隨主機與執行條件而異，本練習的固定輸出略過了這些欄位。
+
+## 目前成果
+
+`trace.json` 記錄了單次解析的輸入、各階段判斷與完整元件樹。`inspect-trace.ts` 則驗證所有區段並印出解釋該結果所需的欄位。
+
+## 下一步
+
+- [解析與地理編碼結果結構描述](../reference/schema.mdx)列出所有可用標籤並定義結果欄位。
+- [函式庫 API](../reference/library.mdx)列出匯入路徑與解析選項。
+- [Mailwoman 如何將文字轉換為解析結果](../explanation/parsing.mdx)說明各階段與解碼器如何產出這棵解析樹。

@@ -1,0 +1,26 @@
+{
+	"extends": "@sister.software/tsconfig/node",
+	"compilerOptions": {
+		"rootDir": "./lib",
+		"outDir": "./out",
+		"emitDeclarationOnly": false,
+		"rewriteRelativeImportExtensions": true,
+		"erasableSyntaxOnly": true,
+		"types": ["@cloudflare/workers-types"],
+		"customConditions": ["workerd"]
+	},
+	"include": ["./lib/**/*"],
+	"exclude": ["./out/**/*", "./**/*.test.ts"],
+	"references": [
+		{ "path": "../api" },
+		{ "path": "../api-kit" },
+		{ "path": "../core" },
+		{ "path": "../license" },
+		{ "path": "../logger" },
+		{ "path": "../resolver-wof-sqlite" },
+		{ "path": "../resolver-wof-wasm" },
+		{ "path": "../spatial" },
+		{ "path": "../browser-runtime" },
+		{ "path": "../mailwoman" }
+	]
+}

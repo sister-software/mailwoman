@@ -1,0 +1,18 @@
+# Local Miniflare Workers runtime configuration used only by `vitest.config.ts`.
+# Declares no routes and no production resources.
+name = "mailwoman-gazetteer-test"
+main = "./lib/index.ts"
+compatibility_date = "2026-10-24"
+
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "9001"
+simple = { limit = 120, period = 60 }
+
+[[r2_buckets]]
+binding = "PUBLIC_BUCKET"
+bucket_name = "test-public-bucket"
+
+[[r2_buckets]]
+binding = "OSM_PLACES_BUCKET"
+bucket_name = "test-osm-bucket"

@@ -1,0 +1,52 @@
+---
+title: Developer guides
+description: Ready-made integrations, deployment paths, and workflows for adding Mailwoman to your stack.
+role: landing
+audience: Developers and operators using Mailwoman in an application
+slug: /guides
+---
+
+# Developer guides
+
+Pick the integration or workflow that fits your stack. If you're new to Mailwoman, start with [Parse your first address](../start.mdx) or run `npm create mailwoman` to scaffold a ready-to-run starter.
+
+## Integrations
+
+- [Add a MapLibre geocoder control](./maplibre-geocoder.mdx) — Drop an accessible autocomplete and geocoding control onto a MapLibre GL JS map.
+- [Add place-name autocomplete](./add-autocomplete.mdx) — Connect search inputs to Mailwoman's built-in autocomplete API and integrations.
+- [Parse an address in a browser](./parse-in-browser.mdx) — Run WebAssembly address parsing inside a Web Worker or React app with zero API calls.
+- [Use the Python client](./use-python-client.mdx) — Install `mailwoman-client` from PyPI or scaffold a `uv` project with `python-starter`.
+- [Use the Rust client](./use-rust-client.mdx) — Add `mailwoman-client` from crates.io or scaffold a workspace with `rust-starter`.
+- [Use a compatible HTTP client](./use-a-compatible-http-client.mdx) — Point existing Nominatim, Photon, or libpostal clients at Mailwoman by changing one URL.
+- [Geocode, parse, and inspect addresses in QGIS](./use-qgis-plugin.mdx) — Use interactive inspection, Locator search, and batch Processing tools inside QGIS.
+- [Parse addresses in DuckDB Spatial and GeoParquet](./duckdb-spatial.mdx) — Parse Parquet and GeoParquet address tables directly inside DuckDB SQL.
+- [Parse and geocode addresses in PostgreSQL and PostGIS](./postgis-enrichment.mdx) — Run in-database parsing and PostGIS coordinate enrichment in PostgreSQL 14–18.
+- [Use the MCP integration](./use-mcp.mdx) — Expose Mailwoman's parsing and geocoding tools to AI and MCP clients.
+- [Install the coding skill](./install-coding-skill.mdx) — Install Mailwoman's packaged coding-agent skill for Claude Code.
+
+## Deployments
+
+For embedding Mailwoman in Hono, Fastify, Express, or Node.js servers, running the official Docker container, or scaffolding starter repositories, start at the [Deployments](../deployments/index.mdx) hub.
+
+## Validation, geocoding, and data management
+
+- [Validate address records](./validate-records.mdx) — Check required fields and country postcode shapes against your intake rules.
+- [Match and deduplicate address records](./match-records.mdx) — Group noisy duplicate records while keeping distinct apartments separate.
+- [Batch geocode records](./batch-geocode.mdx) — Resolve CSV or JSONL files to coordinates with explicit accuracy tiers.
+- [Reverse geocode a coordinate](./reverse-geocode.mdx) — Map latitude/longitude coordinates back to containing cities, regions, and countries.
+- [Find administrative places inside a bounding box](./find-places-in-bbox.mdx) — Query places intersecting a map viewport with coverage shares.
+- [Rank and compare points of interest](./aggregate-pois.mdx) — Compute observed POI rankings, per-capita rates, and category shares.
+- [Annotate a result](./annotate-results.mdx) — Add coordinate formats and country reference fields to matched results.
+- [Review a geocoding result's evidence](./review-geocode-evidence.mdx) — Inspect the source dataset, accuracy tier, and provenance behind a coordinate.
+- [Install, check, and roll back local data](./operate-data.mdx) — Manage local SQLite geographic bundles across environments.
+- [Build private address layers and Ordnance Survey APIs](./bring-your-own-address-data.mdx) — Ingest private CSV or OS AddressBase Core layers locally.
+- [Audit address registers and export snapshot diffs](./audit-address-registers.mdx) — Run offline ISO 19160-3 quality checks and export GeoJSON diffs.
+- [Automate address register QA in CI](./automate-register-qa-ci.mdx) — Run automated register audits in GitHub Actions and GitLab CI.
+
+## Enterprise workflows
+
+- [Prepare a security and HIPAA procurement review](./security-and-hipaa-procurement.mdx) — HIPAA non-Business-Associate boundaries, redacted logging, and supply-chain verification.
+- [Plan fiber MDU builds](./fiber-mdu-planning-pack.mdx) — Combine entrance vs rooftop placement, premise dossiers, and broadband regulatory layers.
+- [Commission and verify custom regional models](./custom-regional-training-runbook.mdx) — Train and verify private parser weights with offline provenance manifests.
+
+For exact method signatures, flags, or field definitions, see the [Library API](../reference/library.mdx), [CLI](../reference/cli.mdx), [HTTP](../reference/http.mdx), and [result schema](../reference/schema.mdx) references.

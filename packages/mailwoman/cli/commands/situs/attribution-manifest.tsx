@@ -1,0 +1,196 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+/**
+ *   `mailwoman situs attribution-manifest` — regenerate a complete situs attribution
+ *   manifest from the address-point databases on disk.
+ *
+ *   Legacy per-state situs databases (`address-points-us-*.db`) can be rebuilt incrementally.
+ *   This reads every `address-points-us-*.db` in the directory and aggregates
+ *   the per-row `source` (`overture:<dataset>`) provenance into a full ledger —
+ *   the document we owe consumers for the OpenAddresses attribution obligation
+ *   (NAD is US public domain, and OpenAddresses data sources request credit).
+ *
+ *   This regenerates a small JSON manifest from read-only databases,
+ *   so `attribution.json` is written directly in place.
+ *   Per-database progress streams to stderr, and the summary lands on stdout.
+ *
+ *   With `--layer-version`, the command writes the attribution notice a customer ships with the
+ *   versioned US address layer instead: `NOTICE.txt` beside `addresses/us/<version>/manifest.json`,
+ *   generated from each region's `ATTRIBUTION.json` and the address-source register,
+ *   the same join the data bill of materials and `mailwoman doctor` read.
+ *   `situs publish` uploads it with the manifest.
+ */
+
+import { OVERTURE_ADDRESSES_RELEASE } from "@mailwoman/core/asset/overture-pins"
+import { sortedGlob } from "@mailwoman/core/fs/readers"
+import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { allRows } from "@mailwoman/core/utils"
+import type { AddressLookupDatabase } from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
+import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { basename, dirname, PathBuilder } from "path-ts"
+
+import {
+	type CommandSpec,
+	CommandSummaryLines,
+	CommandTaskResult,
+	type CommandComponent,
+	useCommandTask,
+} from "#cli-kit"
+
+/**
+ * Native command-line interface consumed by the filesystem command router.
+ */
+export const spec = {
+	name: "attribution-manifest",
+	description:
+		"Regenerate the address-point attribution manifest, or with --layer-version write a US address-layer version's attribution notice",
+	options: {
+		"out-dir": {
+			type: "string",
+			description: "Directory holding the address-points-us-<st>.db databases. Default <data-root>/db/address-points",
+		},
+		release: {
+			type: "string",
+			default: OVERTURE_ADDRESSES_RELEASE,
+			description: "Overture release tag stamped into the manifest (the addresses-theme pin)",
+		},
+		"layer-version": {
+			type: "string",
+			description:
+				"Write the attribution notice of this US address-layer version instead, an ISO date such as 2026-11-13: " +
+				"NOTICE.txt beside the version's manifest under <data-root>/db/addresses/us/, listing every credit its sources " +
+				"require or record and every source whose terms are unread. `situs publish` uploads it with the manifest",
+		},
+	},
+} as const satisfies CommandSpec
+
+/**
+ * Writes the attribution notice of one US address-layer version beside its manifest.
+ */
+async function writeLayerNotice(version: string): Promise<string[]> {
+	const [{ dataRootPath }, { writeLocalTextFile }, mixed] = await Promise.all([
+		import("@mailwoman/core/data-root"),
+		import("@mailwoman/core/fs/writers"),
+		import("#data/terms/mixed-layer"),
+	])
+
+	const root = dataRootPath("db")
+
+	const description = await mixed.describeMixedAddressLayer({
+		license: "LicenseRef-US-Mixed",
+		version,
+		read: mixed.localLayerFileReader(root),
+	})
+
+	const path = root(description.noticePath)
+
+	await writeLocalTextFile(mixed.renderAttributionNotice(description), path)
+
+	return [
+		`notice: ${path}`,
+		`${description.sources.length.toLocaleString("en-US")} sources over ${description.regions} regions`,
+		...mixed
+			.tallyObligationClasses(description)
+			.map(
+				({ obligationClass, sources, records }) =>
+					`  ${obligationClass}: ${sources.toLocaleString("en-US")} sources, ${records.toLocaleString("en-US")} records`
+			),
+	]
+}
+
+interface StateLedger {
+	ok: boolean
+	error?: string
+	points?: number
+	datasets?: Record<string, number>
+}
+
+const SitusAttributionManifest: CommandComponent<typeof spec> = ({ options }) => {
+	const state = useCommandTask(async () => {
+		if (options.layerVersion) return writeLayerNotice(options.layerVersion)
+
+		const { addressPointDatabasePath } = await import("@mailwoman/resolver-wof-sqlite/paths")
+
+		const outDir = PathBuilder.from(options.outDir ?? addressPointDatabasePath)
+
+		// Canonical per-state keyed databases only: address-points-us-<2-letter-slug>/lookup.db.
+		const databaseFiles = (await sortedGlob(outDir, "address-points-us-*/lookup.db"))
+			.filter((entry) => /^address-points-us-[a-z]{2}$/u.test(basename(dirname(entry))))
+			.toSorted()
+
+		const manifest: {
+			release: string
+			regeneratedFromDatabases: number
+			totalPoints: number
+			datasetTotals: Record<string, number>
+			states: Record<string, StateLedger>
+		} = {
+			release: options.release,
+			regeneratedFromDatabases: databaseFiles.length,
+			totalPoints: 0,
+			datasetTotals: {},
+			states: {},
+		}
+
+		for (const file of databaseFiles) {
+			const slug = basename(dirname(file)).replace(/^address-points-us-/u, "")
+			let db: DatabaseClient<AddressLookupDatabase>
+
+			try {
+				db = new DatabaseClient<AddressLookupDatabase>(file, { readOnly: true })
+			} catch {
+				manifest.states[slug] = { ok: false, error: "unreadable" }
+
+				continue
+			}
+
+			try {
+				const rows = allRows<{ name: string; records: number }>(db.prepare("SELECT name, records FROM source"))
+
+				const datasets: Record<string, number> = {}
+				let points = 0
+
+				for (const { name, records } of rows) {
+					const ds = name.replace(/^overture:/u, "")
+					datasets[ds] = Number(records)
+					manifest.datasetTotals[ds] = (manifest.datasetTotals[ds] ?? 0) + Number(records)
+					points += Number(records)
+				}
+
+				manifest.states[slug] = { ok: true, points, datasets }
+				manifest.totalPoints += points
+
+				console.error(`${slug.padEnd(8)} ${points.toLocaleString().padStart(12)} points · ${rows.length} sources`)
+			} finally {
+				await db.destroy()
+			}
+		}
+
+		// Sort datasetTotals descending for readability.
+		manifest.datasetTotals = Object.fromEntries(Object.entries(manifest.datasetTotals).toSorted((a, b) => b[1] - a[1]))
+
+		const attributionPath = outDir("ATTRIBUTION.json")
+		await writeLocalJSONFile(manifest, attributionPath)
+
+		const lines = [
+			`attribution: ${attributionPath}`,
+			`${databaseFiles.length} databases · ${manifest.totalPoints.toLocaleString()} total points`,
+			`top sources:`,
+		]
+
+		for (const [ds, n] of Object.entries(manifest.datasetTotals).slice(0, 6)) {
+			lines.push(`  ${ds.padEnd(40)} ${n.toLocaleString()}`)
+		}
+
+		return lines
+	})
+
+	// Progress streams to stderr until the summary lands.
+	// `CommandTaskResult` renders it.
+	if (state.status !== "done") return <CommandTaskResult state={state} />
+
+	return <CommandSummaryLines lines={state.result} />
+}
+
+export default SitusAttributionManifest

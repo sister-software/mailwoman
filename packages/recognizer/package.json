@@ -1,0 +1,116 @@
+{
+	"name": "@mailwoman/recognizer",
+	"version": "14.0.1",
+	"description": "Declarative grammar engine in WebAssembly that recognizes coordinates, grid codes, geographic identifiers, routes, and query intent.",
+	"keywords": [
+		"coordinates",
+		"geocoding",
+		"grammar",
+		"mailwoman",
+		"query-intent",
+		"recognition",
+		"wasm",
+		"webassembly"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"contributors": [
+		{
+			"name": "Teffen Ellis",
+			"email": "teffen@sister.software"
+		}
+	],
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sister-software/mailwoman.git",
+		"directory": "packages/recognizer"
+	},
+	"files": [
+		"README.md",
+		"README.*.md",
+		"out/**/*.js",
+		"out/**/*.js.map",
+		"out/**/*.d.ts",
+		"out/**/*.d.ts.map",
+		"out/route/exit/surface.fixture.json",
+		"lib/**/*.ts",
+		"lib/route/exit/surface.fixture.json",
+		"tools/**/*.ts",
+		"data/declarations/*.json",
+		"data/definitions/*.json",
+		"data/ir/*.json",
+		"data/artifacts/*.rca1",
+		"data/manifests/*.json",
+		"definitions/*.json",
+		"wasm/*.wasm",
+		"!**/*.test.ts",
+		"!**/*.test.tsx"
+	],
+	"type": "module",
+	"sideEffects": [
+		"./lib/index.ts",
+		"./lib/workerd.ts",
+		"./out/index.js",
+		"./out/workerd.js",
+		"./tools/**/*.run.ts",
+		"./out/tools/**/*.run.js"
+	],
+	"imports": {
+		"#tools/*": {
+			"types": "./out/tools/*.d.ts",
+			"node": "./tools/*.ts",
+			"default": "./out/tools/*.js"
+		},
+		"#*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"exports": {
+		"./package.json": "./package.json",
+		"./wasm/recognizer.wasm": "./wasm/recognizer.wasm",
+		".": {
+			"types": "./out/index.d.ts",
+			"workerd": "./out/workerd.js",
+			"node": "./lib/index.ts",
+			"default": "./out/index.js"
+		},
+		"./tools/*": {
+			"types": "./out/tools/*.d.ts",
+			"node": "./tools/*.ts",
+			"default": "./out/tools/*.js"
+		},
+		"./*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"generate:check": "node tools/generate.run.ts --check",
+		"test:browser": "vitest run --config vitest.browser.config.ts",
+		"test:workers": "vitest run --config vitest.workers.config.ts"
+	},
+	"dependencies": {
+		"@mailwoman/core": "workspace:*",
+		"@mailwoman/registry": "workspace:*"
+	},
+	"devDependencies": {
+		"@cloudflare/vitest-plugin": "^1.11.1",
+		"@types/node": "^26.6.12",
+		"@vitest/browser-playwright": "5.1.2",
+		"esbuild": "0.28.2",
+		"oxfmt": "0.83.0",
+		"playwright": "^1.65.2",
+		"vite": "^8.4.4",
+		"vitest": "^5.1.2",
+		"wrangler": "^4.172.1"
+	}
+}

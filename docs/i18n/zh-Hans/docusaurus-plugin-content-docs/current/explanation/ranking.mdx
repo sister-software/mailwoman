@@ -1,0 +1,91 @@
+---
+title: Mailwoman 如何对地点、地标和场所进行排序
+description: 为什么 Mailwoman 先按空间和结构匹配度排序再考虑显著度，在行政表内采用人口排序，并在跨图层比较中使用 CC0 QRank。
+role: explanation
+source-of-truth: docs/engineering/reference/place-ranking.mdx, docs/engineering/reference/outcome-kinds.mdx, packages/resolver/lib/resolve.ts, packages/resolver/lib/outcome/ordering.ts, packages/mailwoman/lib/geocode/result/fork-entity.ts, packages/core/lib/resolver/referential.ts
+verified-with: mailwoman main branch source and local Wikidata/QRank measurements, inspected 2026-12-03
+---
+
+# Mailwoman 如何对地点、地标和场所进行排序
+
+同一个名称可能同时对应行政区划、地标、街区、场所或街道地址。`Alhambra` 既指格拉纳达的阿尔罕布拉宫建筑群，也指加利福尼亚的一座城市，还指雷阿尔城省的一座小镇。`Mount Tabor` 既是以色列的一座山，也是波特兰的一座火山丘、波特兰的一个街区，以及那座山丘上的公园。`Copacabana` 既是里约热内卢的街区和海滩，也是的的喀喀湖畔的一座小镇。`30 Rockefeller Plaza` 既是街道地址也是地标名称。`Saint-Denis` 在留尼汪和法国本土对应 65 条行政区划记录。`Kharkiv` 则同时指代一座主要城市及其所在的州。
+
+Mailwoman 的排序器不会把这些情形压缩成单一的全局热度分数，而是将问题拆分为四个独立层面：候选是否符合输入中的空间与结构证据、已安装图集支持哪一种解析假设、同一张行政表内的定居点如何比较，以及在没有单张表能涵盖全部解读时如何跨图层比较记录。
+
+## 一致性优先于显著度 \{#conformance-comes-before-prominence\}
+
+地理与结构一致性始终优先于全局显著度。无论人口数量或页面浏览量有多高，满足地址自身约束的候选永远排在违反约束的候选之前。
+
+三项具体机制强制保障这一顺序：
+
+- **上级地点包含关系构成硬划分。** 在 `Weimar, Texas` 中，德国的 Weimar 有 65,228 名居民，而得克萨斯州的 Weimar 仅有 2,152 名居民。由于得克萨斯州的记录位于已解析的 `Texas` 行政区内，包含检查会在同一匹配层级内把所有被包含的记录排在所有未被包含的记录之前。
+- **邮政编码后验概率先于通用显著度引导国家选择。** 当查询包含邮政编码时，定位器会依据邮政编码的国家后验概率为候选打分，而不是回退到全局重要性或首都加权。
+- **局部空间范围限定场所与地标匹配。** 在 `Mt. Tabor, Portland, Oregon` 中，波特兰的火山丘和街区位于所指定的城市范围内，而以色列的山峰位于范围之外。结果排序只在同一一致性类别内部调整候选顺序，因此无论是显式提示还是模型的结果头，都不能把范围外的山峰排到范围内的地点前面。
+
+这种“一致性优先”的顺序与 Carmen 的两阶段 `spatialmatch` / `verifymatch` 架构以及 Nominatim 的“匹配惩罚优先”排序一致。它避免了纯加性加权流水线中常见的失效模式——即遥远特大城市的人口加分盖过本地地点，或盖过调用方目标附近的无人口地理要素。
+
+## 为什么解析器与 SQLite 图集保持分离 \{#why-the-parser-stays-separate-from-the-sqlite-atlas\}
+
+Mailwoman 在地址解析与地理编码之间划定了严格边界。`mailwoman parse` 仅加载神经网络模型、分词器和紧凑型有限状态词典（英语权重包约 60 MB），无需任何 SQLite 数据库，因而可以满足浏览器端与轻量部署的内存预算。`mailwoman geocode` 则在解析器旁打开本地 SQLite 图集：用 `candidate.db` 存储行政地点，用 `landmarks.db` 存储 Wikidata 和 GeoNames 自然与人文地标，用 `poi.db` 存储 Overture Places，用可选的 `places-osm.db` 存储本地构建的 OpenStreetMap 要素，并用区域或国家级地址点数据库提供建筑物级（屋顶级）坐标。
+
+正因为解析器不依赖 SQLite，如果地理编码器把单条 Viterbi 标签序列当作最终结论，就会遇到边界难题。许多歧义必须借助外部记录而不能仅靠表层文本消解：
+
+- `30 Rockefeller Plaza` 与 `Number One Church Street` 在表层都呈现“前置数字 + 名称 + 道路类型词”的模式，但前者往往需要通过建筑物级（屋顶级）地址点或地标解析，而后者标识的是一个场所。
+- `Kharkiv`、`Amman` 和 `Riyadh` 既指行政区划也指其首府城市，如果只保留单一 `region` 解析结果，就会遮蔽 `locality` 记录，除非两个行政层级共同参与竞争。
+- `St David's, Pembrokeshire` 和 `Les Halles, 75001 Paris` 将局部地名与上级行政区或邮政编码配对；当 `venue` 或 `street` 解读未命中时，图集可以验证该上级范围内是否存在对应的 `locality` 或 `neighbourhood`。
+- `Alhambra, Spain` 和 `Copacabana, Brazil` 同时在 `candidate.db` 中有城镇记录、在 `landmarks.db` 中有地标记录，任意的串行查询顺序都可能在地标层运行前先选中一个小镇。
+
+Mailwoman 没有把数 GB 的 POI 或地标表塞进解析器——那样既会破坏浏览器端部署，又会让模型权重与数据库更新紧耦合——而是在图集边界对相互竞争的假设进行仲裁。它会将 `(house_number, street)` 对照地址点校验，同时将 `(venue)` 对照 `poi.db` 和 `landmarks.db` 校验；让独立或带国家限定的 `region` 跨度与 `locality` 记录同台竞争；并在回退到无包含关系或更粗粒度答案之前，先在已解析的上级范围内验证子地名假设。[Mailwoman 如何将文本转化为地址组件](./parsing.mdx)介绍了上游的标注阶段。
+
+## 为什么人口决定行政表内部排序 \{#why-population-governs-within-admin-ranking\}
+
+在 `candidate.db` 内部，定居点首先按人口排名竞争，而非仅按百科知名度排序。Mailwoman 根据已记录的人口计算有界对数人口分数（`referential`），并为缺少人口记录的子地点补充基于其所属定居点推导的保守估计值 `place_population_estimate`。
+
+脱离人口的百科重要性在常见同名行政区上容易失真。在 `Saint-Denis` 下，奥德省（Aude）的一个小村仅有 418 名居民，但其百科重要性高达 `0.5683`；而大巴黎地区的塞纳-圣但尼（Seine-Saint-Denis）市镇拥有 96,128 名居民，百科重要性却只有 `0.1173`。纯按维基百科重要性排序会把小村排在大城市前面。因此，Mailwoman 将百科重要性作为综合分数的一个组成部分，并在同国记录的重要性差值落入 `0.02` 区间时保持按人口排序。
+
+缺失数据的处理方式同样关键。在 `candidate.db` 的主记录中，仅有 29% 满足 `population > 0`，38% 满足 `importance > 0`；英国 Croydon 的 `locality` 记录所载人口为 206，而 Grimsby 两项均无记录。Mailwoman 将缺失值视为“未知”而非零。相比之下，Pelias 的 Elasticsearch `function_score` 会对无人口文档应用 `missing: 1`，同时以 2 到 3 的权重放大 `population`。这种设定会让无人口场所和属性稀疏的行政记录系统性地输给同名的人口聚居地。Mailwoman 避免在稀疏字段上设置数值截断，并在决定排除或验证某个解读时改用成员存在性检查——即该名称是否确实存在对应的行政记录。
+
+## 为什么 CC0 `sqrt(QRank)` 决定跨图层显著度 \{#why-cc0-sqrtqrank-governs-cross-layer-prominence\}
+
+人口可以把城市和城市作比较，但山脉、纪念碑、公园和交通枢纽的常住人口为零。跨图层排序——以及模型查询级结果头的软训练目标——需要一种同时适用于定居点和地标的统一显著度量。
+
+其他开源地理编码器和制图工具采取了三种不同方案：
+
+- **Pelias** 依赖 `population` 和一个可选的 `popularity` 字段，但其四个核心上游导入器均未用 Wikimedia 数据填充该字段。
+- **Nominatim 和 Photon** 基于约 40 个最大语种维基百科（源自 CC-BY-SA 维基百科转储）的对数归一化入链数预计算 `wikimedia_importance`，并对未链接维基百科的 OpenStreetMap 对象回退到 `0.40001 - rank_search / 75`，使无链接行政区排在有维基百科背书的地标之下。
+- **Protomaps** 将 OpenStreetMap 的 `wikidata` 标签直接关联到 [QRank](https://qrank.wmcloud.org/)（`QrankDb.java`），以便在更小缩放级别优先展示著名地标和交通枢纽。
+
+Mailwoman 采用 CC0-1.0 许可的 QRank——即跨全部关联维基媒体项目、近 12 个月滚动累计的人类页面浏览量总和——并对每种解读聚合 `sqrt(QRank)` 而非 `log10(sitelinks + 1)`。这一选择基于两项实测性质：
+
+1. **抗机器人存根条目的干扰且覆盖率高。** 自动化条目生成机器人（如宿务语、瑞典语和瓦莱语中的 Lsjbot 以及欧洲市镇机器人）为大量小市镇（`place`）生成了数百万篇存根条目，抬高了它们相对于纪念碑和自然地貌（`venue` 与 `natural`）的 Wikidata 站点链接数。由于 QRank 统计的是经维基媒体过滤机器人流量后的人类浏览量，存根条目的权重接近于零。在 Mailwoman 的 Who's On First `wd:id` 对照表中，CC0-1.0 QRank 覆盖了 98.7%（`709,096 / 718,497`）的条目（相比之下 `landmarks.db` 覆盖 3.38%，即 `24,292` 条），且没有任何 CC-BY-SA 或 ODbL 许可负担。
+2. **避免对数后求和导致的数量失真。** 对单一解读内的多个实体先取对数再求和（`sum(log10(sitelinks + 1))` 或 `sum(log10(QRank + 1))`）会偏向实体数量而非个体知名度：三个各有 9 条站点链接的小镇合计得分为 `3 * 1.0 = 3.0`，反而超过拥有 100 条站点链接的单一地标（`2.0`）。在归一化前对 `sqrt(QRank)` 求和既能保持地标与城镇的区分度，又比原始线性浏览量更缓和英文流量的倾斜。例如，`sum(sqrt(QRank))` 为 `Alhambra` 分配了 76.9% 的 `venue` 权重与 23.1% 的 `place` 权重，为 `Mount Tabor` 分配了 77.7% 的 `natural` 权重与 22.3% 的 `place` 权重。
+
+当某个实体没有 Wikidata 条目或没有 QRank 记录时，其跨图层显著度保持未知。训练阶段会将包含未测量竞争解读的数据行从结果头损失中掩码剔除，而不是赋予零占比。
+
+## 为什么 Overture POI `confidence` 保持锚定 \{#why-overture-poi-confidence-stays-anchored\}
+
+`poi.db` 存储的是 Overture Places 数据行，其唯一的逐行分数是 Overture 的存在性 `confidence`，并在构建时按 `>= 0.85` 过滤。该数值估计的是一家商户或场所在现实世界中是否真实存在，而不是全球用户在搜索中提及它的概率：田纳西州的一间木屋可能得分 `0.92`，而白金汉宫是 `0.99`。
+
+由于 `confidence` 并非搜索显著度，`poi.db` 探测从不与有 QRank 背书的地标或人口城市在全球范围内直接竞争。无空间锚定的实体探测仅在全世界（或显式指定的国家范围内）恰好只有一个物理 POI 拥有完全相同的规范化名称时才会作答；而多门店连锁品牌和本地商户则必须具备空间锚点（已解析的城市、邮政编码或街道）、国家范围限定或经交叉印证的街道匹配。`POILookup` 会在应用行数上限之前就把 `country` 和锚点 `center` 下推到候选检索中，确保全国连锁品牌的本地门店不会因为排在遥远门店后面而被截断。
+
+## 跨来源交叉印证与宽松许可和 OpenStreetMap 的边界 \{#cross-source-corroboration-and-the-permissive-versus-openstreetmap-boundary\}
+
+大多数地理编码器会在构建阶段把所有上游数据源合并为单一索引。一旦数据行混在一起，调用方就无法分辨某个坐标来自国家级地籍名录还是众包编辑，无法将宽松许可数据集与受 ODbL 约束的数据集隔离开来，也无法发现两个数据源在同一条地址上存在分歧。
+
+Mailwoman 将国家级地址名录、美国人口普查局 TIGER 路段范围、`OS Open Roads`、Overture Places 和 Wikidata 保存在独立的 SQLite 数据库中，与本地构建的 OpenStreetMap 建筑物级（屋顶级）、街道及 POI 图层严格分离。默认的 `candidate.db` 地名词典也将 Overture Divisions 和北爱尔兰 OpenStreetMap 邮政编码行保留在独立的 Collective Database 数据表中，与 Who's On First 和 GeoNames 并列存放（参见[数据与许可](/product/data-and-licensing)）。在默认的 `sourceOrder: "registers-first"` 且 `corroborateSources: false` 配置下，命中国家级地址名录时对本地构建的 OpenStreetMap 图层的读取次数为零。
+
+在宽松许可图层旁同时安装了 OpenStreetMap 图层的调用方，可以在查询时决定两者如何竞争，而无需在构建时合并它们：
+
+- **`registers-first` 配合 `corroborateSources: true`**：完整保留每一条宽松许可坐标，同时在地址点、插值路段、街道表、场所和地名各层面并行探测 OpenStreetMap，输出 `corroborated`、`disputed`、`register_only` 或 `observed_only`，并给出相对于 `50 m` 一致性阈值的实测距离差 `distance_m`。
+- **`osm-first`**：将 OpenStreetMap 与宽松许可图层一并探测，允许 OpenStreetMap 的 `addr:interpolation` 优先于 TIGER 路段范围作答、OpenStreetMap POI 优先于 Overture Places 作答；但在地址点和街道平局时仍保持指定国家级名录优先，并通过 OpenStreetMap 地点行上关联的 WOF ID 维持 Who's On First 的 `placeID` 层级体系。
+- **`osm-first-strict`**：只要 OpenStreetMap 存有对应查询键就优先由其作答，同时将宽松许可数据行记录在 `corroboration.secondary` 中。
+
+每一条由 OpenStreetMap 提供的坐标都会在 `coordinate_source.source` 中打上 `openstreetmap:<cc>` 标记（每一条由 OpenStreetMap 提供的交叉印证端点也会在 `corroboration.secondary.source` 中打上相应标记），从而使 ODbL 署名和 API 保护机制始终与实际参与应答的具体数据行紧密绑定。
+
+## 在哪里查阅完整规则 \{#where-to-read-the-exact-rules\}
+
+本页解释了 Mailwoman 排序体系的设计依据。工程参考文档给出了每个公式、常量、表结构以及平局消解步骤的精确定义：
+
+- [地点排序参考](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/reference/place-ranking.mdx) —— `resolveNode` 中的精确排序步骤、`referential` 公式、`PRIMARY_PREFERENCE_LOG10`、`SAME_COUNTRY_IMPORTANCE_TIE_BAND`、`poi.db` 聚类以及 `landmarks.db` 规则。
+- [结果类别参考](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/reference/outcome-kinds.mdx) —— 封闭的结果类别词表、记录成员断言、`outcomeHint` 与 `outcomeFilter` 契约、一致性类别以及 `sqrt(QRank)` 软目标公式。
+- [为什么地理编码坐标具有精度等级](./geocoding.mdx)与[置信度分数能说明什么](./confidence-and-limits.mdx) —— 所选记录如何映射到 `resolution_tier`、`epistemic_status`、`candidates` 和 `declared_ambiguity`。

@@ -1,0 +1,20 @@
+[package]
+name = "neural-infer-node"
+description = "The `neural-infer-node` Node addon: native CPU SIMD execution of packed MWN1 byte-stem models over libuv worker threads."
+version.workspace = true
+edition.workspace = true
+license = "AGPL-3.0-only OR LicenseRef-Commercial"
+repository.workspace = true
+publish = false
+
+[lib]
+name = "neural_infer_node"
+crate-type = ["cdylib"]
+
+[dependencies]
+neural-infer = { path = "../neural-infer" }
+napi = { version = "3.15", default-features = false, features = ["napi6"] }
+napi-derive = "3.6"
+
+[build-dependencies]
+napi-build = "2.6"

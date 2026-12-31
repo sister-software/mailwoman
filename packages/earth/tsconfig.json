@@ -1,0 +1,42 @@
+{
+	"extends": "@sister.software/tsconfig/web",
+	"compilerOptions": {
+		"rootDir": "./lib",
+		"outDir": "./out",
+		"emitDeclarationOnly": false,
+		"rewriteRelativeImportExtensions": true,
+		"erasableSyntaxOnly": true,
+		"resolveJsonModule": true,
+		"types": ["vite/client", "vite-plugin-pwa/client"]
+	},
+	"include": ["./lib/**/*", "./lib/panels/jurisdictions-summary.json"],
+	"exclude": [
+		"./out/**/*",
+		"./dist/**/*",
+		"./test/**",
+		"./**/*.test.ts",
+		"./**/*.test.tsx",
+		"./vite.config.ts",
+		"./playwright.config.ts"
+	],
+	"references": [
+		{ "path": "../api" },
+		{ "path": "../cartographer" },
+		{ "path": "../core" },
+		{ "path": "../geocoder-service" },
+		{ "path": "../browser-runtime" },
+		{ "path": "../mailwoman" },
+		{ "path": "../maplibre-geocoder" },
+		{ "path": "../maplibre-scene-controls" },
+		{ "path": "../neural" },
+		{ "path": "../normalize" },
+		{ "path": "../react" },
+		{ "path": "../resolver" },
+		{ "path": "../resolver-wof-sqlite" },
+		{ "path": "../resolver-wof-wasm" },
+		{ "path": "../service-worker-cache" },
+		{ "path": "../../lib" },
+		{ "path": "../spatial" },
+		{ "path": "../structures" }
+	]
+}

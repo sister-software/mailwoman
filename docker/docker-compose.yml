@@ -1,0 +1,129 @@
+# Example Compose configuration for ghcr.io/sister-software/mailwoman.
+#
+# Profiles:
+#   - Default (`docker compose up mailwoman`): geocoder + reverse profile with read-only /data volume.
+#   - Parse-only (`docker compose --profile parse-only up mailwoman-parse-only`): zero data volume needed.
+#   - Full + local PMTiles (`docker compose --profile full-with-tiles up mailwoman-full`): mounts /data and /tiles.
+#   - Drop-in compatibility servers: `docker compose up nominatim`, `photon`, or `libpostal`.
+#
+# Rootless Podman on SELinux hosts: append `,Z` to bind mounts (for example `${MAILWOMAN_DATA_HOST:-./data}:/data:ro,Z`).
+# Readiness: `/health` checks process liveness, and `/ready` reports per-capability readiness and data-policy state.
+
+services:
+  # Unified HTTP + OGC API — geocoder + reverse profile (default).
+  mailwoman:
+    image: ghcr.io/sister-software/mailwoman:latest
+    ports:
+      - "9895:9895"
+    volumes:
+      - ${MAILWOMAN_DATA_HOST:-./data}:/data:ro
+    environment:
+      MAILWOMAN_PROFILE: ${MAILWOMAN_PROFILE:-geocoder}
+      # Matches `mailwoman data pull` layout (`/data/db/wof/candidate.db`).
+      MAILWOMAN_CANDIDATE_DB: /data/db/wof/candidate.db
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: ["ALL"]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "node", "-e", "((p=(/^\\d+$/.test(process.env.MAILWOMAN_PORT||'')?process.env.MAILWOMAN_PORT:process.env.PORT)||9895)=>fetch(`http://127.0.0.1:${p}/health`).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1)))()"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+  # Parse-only profile: zero data volume required. Serves /parse, /parse/batch, /format, /health, and /ready.
+  mailwoman-parse-only:
+    image: ghcr.io/sister-software/mailwoman:latest
+    profiles: ["parse-only"]
+    ports:
+      - "9895:9895"
+    environment:
+      MAILWOMAN_PROFILE: parse-only
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: ["ALL"]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9895/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 40s
+      retries: 3
+
+  # Full profile with local PMTiles serving (OGC API - Tiles 1.0 + MapLibre TileJSON 3.0).
+  mailwoman-full:
+    image: ghcr.io/sister-software/mailwoman:latest
+    profiles: ["full-with-tiles"]
+    ports:
+      - "9895:9895"
+    volumes:
+      - ${MAILWOMAN_DATA_HOST:-./data}:/data:ro
+      - ${MAILWOMAN_TILES_HOST:-./tiles}:/tiles:ro
+    environment:
+      MAILWOMAN_PROFILE: full
+      MAILWOMAN_CANDIDATE_DB: /data/db/wof/candidate.db
+      MAILWOMAN_TILES_DIR: /tiles
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: ["ALL"]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9895/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+  # Nominatim-compatible drop-in: GET /search /reverse /lookup /status. OpenCage-style annotations.
+  nominatim:
+    image: ghcr.io/sister-software/mailwoman:latest
+    command: ["nominatim"]
+    ports:
+      - "8080:8080"
+    volumes:
+      - ${MAILWOMAN_DATA_HOST:-./data}:/data:ro
+    environment:
+      MAILWOMAN_CANDIDATE_DB: /data/db/wof/candidate.db
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/status').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+  # Photon-compatible autocomplete drop-in: GET /api /reverse. GeoJSON FeatureCollections.
+  photon:
+    image: ghcr.io/sister-software/mailwoman:latest
+    command: ["photon"]
+    ports:
+      - "2322:2322"
+    volumes:
+      - ${MAILWOMAN_DATA_HOST:-./data}:/data:ro
+    environment:
+      MAILWOMAN_CANDIDATE_DB: /data/db/wof/candidate.db
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:2322/api?q=berlin').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+  # libpostal-compatible drop-in: POST/GET /parse, /expand. Weights-only — no data volume needed.
+  libpostal:
+    image: ghcr.io/sister-software/mailwoman:latest
+    command: ["libpostal"]
+    ports:
+      - "8081:8081"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8081/parse?address=1+main+st').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 40s
+      retries: 3

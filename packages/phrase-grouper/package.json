@@ -1,0 +1,73 @@
+{
+	"name": "@mailwoman/phrase-grouper",
+	"version": "14.0.1",
+	"description": "Structural phrase boundary detection that groups address inputs into candidate street, locality, postcode, and venue spans.",
+	"keywords": [
+		"address-parser",
+		"boundary-detection",
+		"chunking",
+		"mailwoman",
+		"phrase-grouping",
+		"span-proposals"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sister-software/mailwoman.git",
+		"directory": "packages/phrase-grouper"
+	},
+	"files": [
+		"README.md",
+		"README.*.md",
+		"out/**/*.js",
+		"out/**/*.js.map",
+		"out/**/*.d.ts",
+		"out/**/*.d.ts.map",
+		"lib/**/*.ts",
+		"lib/**/*.tsx",
+		"!**/*.test.ts",
+		"!**/*.test.tsx"
+	],
+	"type": "module",
+	"sideEffects": false,
+	"imports": {
+		"#index": {
+			"types": "./out/index.d.ts",
+			"node": "./lib/index.ts",
+			"default": "./out/index.js"
+		},
+		"#*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"exports": {
+		"./package.json": "./package.json",
+		".": {
+			"types": "./out/index.d.ts",
+			"node": "./lib/index.ts",
+			"default": "./out/index.js"
+		},
+		"./*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"dependencies": {
+		"@mailwoman/codex": "workspace:*",
+		"@mailwoman/core": "workspace:*",
+		"@mailwoman/recognizer": "workspace:*"
+	},
+	"devDependencies": {
+		"@mailwoman/postcode": "workspace:*"
+	}
+}

@@ -1,0 +1,50 @@
+{
+	"terminalEgressSpans": [
+		{ "input": "Gate 4, Heathrow Terminal 2", "ref": "4", "expectedText": "Gate 4" },
+		{ "input": "Gate B12, SFO Terminal 1", "ref": "B12", "expectedText": "Gate B12" },
+		{ "input": "Heathrow Terminal 2, Gate 4", "ref": "4", "expectedText": "Gate 4" },
+		{ "input": "Heathrow Terminal 2 Gate 4", "ref": "4", "expectedText": "Gate 4" },
+		{ "input": "Gate A5, Frankfurt Airport", "ref": "A5", "expectedText": "Gate A5" },
+		{ "input": "Concourse B, Gate 14", "ref": "14", "expectedText": "Gate 14" },
+		{ "input": "Airport Gate 4", "ref": "4", "expectedText": "Airport Gate 4" },
+		{ "input": "Boarding Gate B12", "ref": "B12", "expectedText": "Boarding Gate B12" },
+		{ "input": "Flugsteig B12", "ref": "B12", "expectedText": "Flugsteig B12" },
+		{ "input": "Porte d'embarquement K45", "ref": "K45", "expectedText": "Porte d'embarquement K45" },
+		{ "input": "搭乗口 14", "ref": "14", "expectedText": "搭乗口 14" },
+		{ "input": "14番搭乗口", "ref": "14", "expectedText": "14番搭乗口" }
+	],
+	"terminalEgressCompounds": [
+		{ "input": "Gate 4, Heathrow Terminal 2", "subject": "Heathrow Terminal 2", "separator": ",", "ref": "4" },
+		{ "input": "Gate 4 at Heathrow Terminal 2", "subject": "Heathrow Terminal 2", "separator": "at", "ref": "4" },
+		{ "input": "Heathrow Terminal 2, Gate 4", "subject": "Heathrow Terminal 2", "separator": ",", "ref": "4" },
+		{ "input": "Heathrow Terminal 2 Gate 4", "subject": "Heathrow Terminal 2", "separator": " ", "ref": "4" }
+	],
+	"terminalEgressIntents": [
+		{
+			"input": "Gate 4, Heathrow Terminal 2",
+			"ref": "4",
+			"exitText": "Gate 4",
+			"subject": "Heathrow Terminal 2",
+			"separator": ","
+		},
+		{
+			"input": "Heathrow Terminal 2, Gate 4",
+			"ref": "4",
+			"exitText": "Gate 4",
+			"subject": "Heathrow Terminal 2",
+			"separator": ","
+		}
+	],
+	"standaloneTerminalEgress": "Airport Gate 4",
+	"postalControls": ["123 Gate St, London", "Gate St, London", "Gate 4, 123 Airport Rd, London"],
+	"nonExitSpanControls": [
+		"123 Gate St, London",
+		"Gate 4",
+		"Gate 4, Hyde Park",
+		"Gate 4, 123 Airport Rd, London",
+		"Gate 4, Airport Way, London",
+		"East Gate, Lincoln",
+		"Golden Gate Bridge"
+	],
+	"bareToponymControls": ["East Gate, Lincoln", "Golden Gate Bridge", "Gate 4, Hyde Park"]
+}

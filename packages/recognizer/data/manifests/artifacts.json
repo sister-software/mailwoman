@@ -1,0 +1,144 @@
+{
+	"families": {
+		"coordinates": {
+			"artifact": "coordinates.rca1",
+			"automata": [
+				{
+					"backend": "sparse",
+					"bytes": 44215,
+					"patterns": 7,
+					"role": "whole",
+					"states": 780
+				},
+				{
+					"backend": "sparse",
+					"bytes": 25109,
+					"patterns": 5,
+					"role": "embedded",
+					"states": 450
+				}
+			],
+			"bytes": 116112,
+			"compilerVersion": "0.1.0",
+			"declarationsHash": "a4b56ec80695f3755dfa67514a4a073ca93b92785448e91f73c3f365e46522b3",
+			"irHash": "2938c1b4253f2ee588fb5d51220e59e5c711ef8becd647ab5651a63fd79118d8",
+			"sha256": "af4e417535bb66815e732e7cc1a6fc213d81dbc3d4001abce84c0774b948f46e",
+			"unicodeVersion": "16.0.0"
+		},
+		"identifiers": {
+			"artifact": "identifiers.rca1",
+			"automata": [
+				{
+					"backend": "sparse",
+					"bytes": 7133,
+					"patterns": 12,
+					"role": "whole",
+					"states": 286
+				},
+				{
+					"backend": "dense",
+					"bytes": 27496,
+					"patterns": 2,
+					"role": "embedded",
+					"states": 51
+				}
+			],
+			"bytes": 54248,
+			"compilerVersion": "0.1.0",
+			"declarationsHash": "9dfe9ca60c9a8670c5922101762da67f27aa222e9286c3787c62d01871bffce8",
+			"irHash": "430bbbd318241c5a04b859de913b1d0ae18cdbba4bb93c26132db4172a062b2e",
+			"sha256": "48ce576bae22b530ac66a83c0ce985b3d41784262d4f342620d3244228e81104",
+			"unicodeVersion": "16.0.0"
+		},
+		"primitives": {
+			"artifact": "primitives.rca1",
+			"automata": [
+				{
+					"backend": "dense",
+					"bytes": 2816,
+					"patterns": 4,
+					"role": "whole",
+					"states": 15
+				},
+				{
+					"backend": "dense",
+					"bytes": 3816,
+					"patterns": 4,
+					"role": "embedded",
+					"states": 22
+				}
+			],
+			"bytes": 10464,
+			"compilerVersion": "0.1.0",
+			"declarationsHash": "d33b792cde245ced43db7d0a88552c8a6686a1836ab570d69eadbff8cfef0976",
+			"irHash": "8f2175a2ff0692f947a5fc33ade87b8ad9c32397a8f25c73214e26a16793cce6",
+			"sha256": "a333ca2a9a1889a5dc788fdc1eb365f806e3e9e7687f2c12138c12b54f87c7d4",
+			"unicodeVersion": "16.0.0"
+		},
+		"spatial": {
+			"artifact": "spatial.rca1",
+			"automata": [
+				{
+					"backend": "sparse",
+					"bytes": 22259,
+					"patterns": 6,
+					"role": "whole",
+					"states": 272
+				},
+				{
+					"backend": "dense",
+					"bytes": 15624,
+					"patterns": 3,
+					"role": "embedded",
+					"states": 57
+				}
+			],
+			"bytes": 47344,
+			"compilerVersion": "0.1.0",
+			"declarationsHash": "4a53bda168e2901128c521a5d8d13d0c2b483d028eabac0866b65db012a3218b",
+			"irHash": "7893da5f1071dd601ee5c4d29fd5a570ab7c1e8ba9f783f2d186898547906e64",
+			"sha256": "fc437c6d3978381b98d89bf24955afadc7fa550b0fa8afd2586c6ab33110f483",
+			"unicodeVersion": "16.0.0"
+		},
+		"structure": {
+			"artifact": "structure.rca1",
+			"automata": [
+				{
+					"backend": "dense",
+					"bytes": 19192,
+					"partition": "segment",
+					"patterns": 5,
+					"role": "partition",
+					"states": 70
+				},
+				{
+					"backend": "dense",
+					"bytes": 65840,
+					"partition": "token",
+					"patterns": 6,
+					"role": "partition",
+					"states": 125
+				}
+			],
+			"bytes": 94560,
+			"compilerVersion": "0.1.0",
+			"declarationsHash": "204df148bcd9ed73d2e22c033161957189ffd97a2bc58b95c240dc143f3c7233",
+			"irHash": "fff0d258727878d85036d1774ade22733ed1591c930461669b6d4147912219f7",
+			"sha256": "8b247a01e759453863eff182b65722ac683e2a4ba58117c8097299df9aa4b565",
+			"unicodeVersion": "16.0.0"
+		}
+	},
+	"limits": {
+		"buildBytes": 33554432,
+		"denseBytes": 100000,
+		"inputBytes": 65536,
+		"maxCaptures": 64,
+		"maxDepth": 64,
+		"maxLoweredNodes": 100000,
+		"maxProductStates": 1000000,
+		"maxStates": 50000,
+		"nfaBytes": 8388608,
+		"partitionInputBytes": 1048576,
+		"sparseBytes": 2097152
+	}
+}

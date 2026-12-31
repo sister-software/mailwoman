@@ -1,0 +1,142 @@
+---
+title: 都市や国を横断して POI を順位付け・比較する
+description: poi.db から poi-rollups.db を構築し、観測 POI 数・人口あたり件数・カテゴリ構成比で都市や国を順位付けして、カバレッジ診断を確認します。
+role: guide
+verified-with: mailwoman v12.5.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 都市や国を横断して POI を順位付け・比較する
+
+この手順では、「英国で中華料理店が最も多い都市はどこか」「ヨーロッパで人口あたりの中華料理店が最も多い国はどこか」といった POI（Point of Interest）の比較クエリに答えます。Mailwoman はクエリ実行時に数千万行を走査する代わりに、`poi.db` と並べて構築された封印済みサイドカーデータベース `poi-rollups.db` からこれらの質問に回答します。
+
+すべての件数は Overture Maps Places に由来し、`source_present` のカバレッジ基準に基づきます。各レスポンスは観測された下限値と導出された人口あたり指標を分離し、地図整備率（recall）の偏りに対して集中度を比較できるよう上位カテゴリ構成比を付与します。さらに、疎なカバレッジ、分類粒度の違い、分母の不整合が順位を歪める可能性がある場合は、構造化されたアブダクション仮説を添付します。
+
+## 前提条件
+
+<CommonPrerequisites />
+
+ランタイムパッケージをインストールします。
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/resolver-wof-sqlite @mailwoman/sqlite
+```
+
+`db/poi/poi.db`、`db/wof/admin-global-priority.db`、および任意で Who's On First ポリゴンサイドカー（`db/wof/wof-polygons.db` または `db/wof/wof-polygons-*.db`）を配置したディレクトリを `$MAILWOMAN_DATA_ROOT` に設定します。
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+```
+
+## 1. 封印済みサイドカー `poi-rollups.db` を構築する
+
+`poi.db` を構築または更新した後、ロールアップビルダーを 1 回実行します。
+
+```sh
+npx mailwoman gazetteer build poi rollups
+```
+
+このコマンドは `$MAILWOMAN_DATA_ROOT/db/poi/poi.db`、`$MAILWOMAN_DATA_ROOT/db/wof/admin-global-priority.db`、および `$MAILWOMAN_DATA_ROOT/db/wof/` 配下の自動検出されたポリゴンサイドカーを読み取り、読み取り専用の封印済みアーティファクトを `$MAILWOMAN_DATA_ROOT/db/poi/poi-rollups.db` に書き出します。いずれのパスも `--db`、`--admin-db`、`--polygons-db`、`--out` で上書きできます。
+
+各 POI 行は `WOFPolygonStore` を用いて、互いに素な最大 1 つの `locality` と 1 つの `region` に割り当てられます。場所にポリゴン行がない場合は、交差する最小の行政バウンディングボックス（`containment_basis: "bbox"`）へフォールバックします。ビルダーはすべての Overture プライマリカテゴリを `@mailwoman/poi-taxonomy` の上位カテゴリへ展開して `0 <= category_poi_count <= parent_category_poi_count <= all_poi_count` を満たすようにし、`layer_coverage` を書き込んだうえで、`poi_md5`、`admin_md5`、`polygons_md5` を `layer_manifest` に記録します。
+
+2026-11-18.0 のグローバル Overture スナップショット（`439,657` 個の res-6 H3 セルにわたる `32,729,464` 件の POI）に対するビルドでは、`1.7 GB` の封印済み `poi-rollups.db` が生成され、`125,962` 件の国別ロールアップ行（`246` か国）と `13,079,647` 件の場所別ロールアップ行（`260,861` か所）を格納し、場所所属の `98.25%` をポリゴン包含によって割り当てました。
+
+## 2. プログラムから都市と国を順位付けする
+
+次のスクリプトを `poi-rankings.ts` として保存すると、英国の都市を観測された中華料理店数で順位付けし、ヨーロッパ諸国を住民 100,000 人あたりの観測店舗数で順位付けできます。
+
+```ts
+import { wofExtractPathsByName } from "@mailwoman/resolver-wof-sqlite/paths"
+import { poiRollupsDatabasePath, type POIRollupDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
+import type { PopulationDatabase } from "@mailwoman/resolver-wof-sqlite/population"
+import { openBuiltClient } from "@mailwoman/sqlite/sealed"
+import { aggregatePOIs, POIAggregateGroupBy, POIAggregateMetric } from "mailwoman/poi/aggregate"
+
+using rollupsDB = await openBuiltClient<POIRollupDatabase>(poiRollupsDatabasePath())
+using adminDB = await openBuiltClient<PopulationDatabase>(wofExtractPathsByName().adminGlobalPriority)
+
+const ukCities = await aggregatePOIs(
+	{
+		category: "Chinese restaurants",
+		groupBy: POIAggregateGroupBy.Locality,
+		country: "GB",
+		metric: POIAggregateMetric.Count,
+		limit: 5,
+	},
+	{ rollupsDB, adminDB }
+)
+
+for (const row of ukCities.rows) {
+	const sharePct =
+		row.induction.parentCategoryShare == null ? "n/a" : `${(row.induction.parentCategoryShare * 100).toFixed(1)}%`
+
+	console.log(`${row.name} (${row.id}): >=${row.poiCount} (${sharePct} of restaurants, ${row.containmentBasis})`)
+}
+
+const europePerCapita = await aggregatePOIs(
+	{
+		category: "chinese_restaurant",
+		groupBy: POIAggregateGroupBy.Country,
+		grouping: "europe",
+		metric: POIAggregateMetric.PerCapita,
+		includeTranscontinental: true,
+		limit: 5,
+	},
+	{ rollupsDB, adminDB }
+)
+
+for (const row of europePerCapita.rows) {
+	console.log(
+		`${row.name} (${row.country}): ${row.per100kResidents ?? "n/a"} per 100k (>=${row.poiCount} / pop ${row.population.value ?? "absent"})`
+	)
+}
+```
+
+スクリプトを実行します。
+
+```sh
+node poi-rankings.ts
+```
+
+2026-11-18.0 のグローバル `poi-rollups.db` および `admin-global-priority.db` に対する実測出力は次のとおりです。
+
+```text
+London (wof:101750367): >=877 (4.4% of restaurants, polygon)
+Glasgow (wof:1175612707): >=146 (10.5% of restaurants, polygon)
+Birmingham (wof:101750467): >=110 (5.7% of restaurants, polygon)
+Manchester (wof:101750525): >=89 (6.4% of restaurants, polygon)
+Edinburgh (wof:101750629): >=87 (6.5% of restaurants, polygon)
+
+Luxembourg (LU): 14.5647 per 100k (>=94 / pop 645397)
+United Kingdom (GB): 12.1081 per 100k (>=8152 / pop 67326569)
+Isle of Man (IM): 11.8226 per 100k (>=10 / pop 84584)
+Ireland (IE): 9.7035 per 100k (>=491 / pop 5060004)
+Netherlands (NL): 6.6626 per 100k (>=1172 / pop 17590672)
+```
+
+大陸グルーピングから大陸横断国家（`AZ`、`CY`、`ES`、`FR`、`GE`、`IT`、`KZ`、`NL`、`NO`、`RU`、`TR`）を除外するには、`includeTranscontinental: false` を指定します。有効なまま（デフォルト）にした場合、各大陸横断国家の行には `transcontinental: { transcontinental: true, continents, evidence }` が含まれるため、暗黙の除外を招かずに呼び出し元で検査またはフィルタリングできます。
+
+## 3. レスポンスの 3 つの認識論的レイヤーを読む
+
+各 `POIAggregateResult` は、次の 3 つの異なる主張を分離して返します。
+
+| フィールド                                                                                                                       | 役割                            | 立証する内容                                                                                                                                                                                                                                                                                                                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `poiCount`, `lowerBound`, `per100kResidents`, `population`, `regionClaim`                                                        | **演繹（Deduction）**           | 正確な観測件数（`poiCountStatus: "observed"`、`lowerBound: true`）、住民 100,000 人あたりの導出率（人口欠損時は `"unresolved"`、それ以外は `per100kStatus: "derived"`）、正規 Who's On First 人口の来歴（`conflictCount`）、および `coverage_basis: "source_present"` に対する評価済み場所の要約 `RegionClaim`。                                                         |
+| `induction` (`parentCategoryShare`, `allPOIShare`, `mappedParentPer100kResidents`, percentiles, `rankDivergence`), `peerSummary` | **帰納（Induction）**           | 比較対象群の中央値および四分位範囲（IQR）に対する局所的なカテゴリ構成比（`chinese_restaurant / restaurant`）。`parentCategoryShare` が高い一方で `per100kResidents` が低い場合、実店舗の少なさではなくマッピング網羅率の不均一さを示唆します。                                                                                                                           |
+| `diagnostics` (`triggers`, `facts`, `deductions`, `hypotheses`)                                                                  | **アブダクション（Abduction）** | 異常行（0 件ヒット、人口あたり指標の下位四分位、大きな順位乖離、人口の欠損または競合、あるいは `bbox` 包含フォールバック）に対して設定されます。`StatementKind`（`fact`、`deduction`、`estimate`、`hypothesis`）のタグ付きで 4 つの競合仮説（`lower_local_density`、`sparse_source_coverage`、`taxonomy_granularity`、`boundary_or_denominator_mismatch`）を評価します。 |
+
+## 4. MCP クライアントから照会する
+
+`$MAILWOMAN_DATA_ROOT/db/poi/poi-rollups.db` が存在する場合、`@mailwoman/mcp` はこれを自動検出し、読み取り専用のデフォルトツールとして `mailwoman_poi_aggregate` を公開します。[Mailwoman MCP サーバーを使う](./use-mcp.mdx)に従ってサーバーを登録すれば、Codex CLI、Claude Code、その他の MCP クライアントから直接比較クエリを投げられます。
+
+- `"which cities in the uk have the most Chinese restaurants?"` は `category: "chinese_restaurant"`、`group_by: "locality"`、`country: "GB"`、`metric: "count"` で `mailwoman_poi_aggregate` を呼び出します。
+- `"Which European countries have the most Chinese restaurants? How many Chinese restaurants are there per capita?"` は `group_by: "country"`、`grouping: "europe"`、`metric: "count"` / `"per_capita"` で `mailwoman_poi_aggregate` を呼び出します。
+
+## 関連ドキュメント
+
+- [Mailwoman MCP サーバーを使う](./use-mcp.mdx) — Codex CLI および `mcpServers` JSON クライアント向けの `mailwoman-mcp` 設定手順。
+- [バウンディングボックス内の行政区画を検索する](./find-places-in-bbox.mdx) — ポリゴン包含の基盤となる共有 API `WOFPolygonStore` と `placesIntersecting` の解説。
+- [住所の解析・ジオコーディング結果から立証できること](../explanation/trust-and-evidence.mdx) — 認識論的ステータス、カバレッジ基準、および来歴スタンプの解説。

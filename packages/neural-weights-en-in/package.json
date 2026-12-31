@@ -1,0 +1,60 @@
+{
+	"name": "@mailwoman/neural-weights-en-in",
+	"version": "14.0.1",
+	"description": "Indian English (en-IN) placetype pairs and evidence lexicons overlay for Mailwoman neural address-parser weights.",
+	"keywords": [
+		"address-parser",
+		"en-in",
+		"india",
+		"mailwoman",
+		"neural-weights",
+		"nlp",
+		"onnx",
+		"postal-address"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sister-software/mailwoman.git",
+		"directory": "packages/neural-weights-en-in"
+	},
+	"files": [
+		"model-card.json",
+		"LICENSE.md",
+		"PROVENANCE.json",
+		"pair-index-in.bin",
+		"fst-street-morphology.bin",
+		"anchor-lexicon-v1.json",
+		"locality-surface-lexicon-v7.json",
+		"street-type-lexicon-v4.json",
+		"country-surface-lexicon-v1.json",
+		"README.md",
+		"README.*.md",
+		"*.ts",
+		"**/*.ts",
+		"!*.test.ts",
+		"!**/*.test.ts",
+		"!scripts/**",
+		"!test/**"
+	],
+	"type": "module",
+	"exports": {
+		"./*": "./*"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"dependencies": {
+		"@mailwoman/neural-weights-en-us": "workspace:*"
+	},
+	"devDependencies": {
+		"@mailwoman/resolver-wof-sqlite": "workspace:*"
+	},
+	"mailwoman": {
+		"baseWeights": "@mailwoman/neural-weights-en-us"
+	}
+}

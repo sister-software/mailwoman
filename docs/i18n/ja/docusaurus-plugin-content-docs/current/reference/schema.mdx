@@ -1,0 +1,217 @@
+---
+title: パース・ジオコーディング結果スキーマ
+description: コンポーネントタグ、パーススパン、クエリ種別、座標ティア、来歴フィールドのリファレンスです。
+role: reference
+source-of-truth: packages/codex/lib/component.ts, packages/core/lib/decoder/types.ts, packages/core/lib/pipeline/result.ts, packages/core/lib/pipeline/types.ts, packages/core/lib/geocode/result.ts, packages/annotations/lib/geo.ts, packages/evidence/lib/status.ts, packages/neural-weights-en-us/model-card.json
+verified-with: mailwoman, @mailwoman/codex, and @mailwoman/core v12.3.0 with model card v12.2.0 on Node.js v26.2.0 and Linux x64, checked 2026-12-06
+---
+
+import { ECMAScriptModuleProject, NodeRequirement } from "#partials/runtime"
+
+# パース・ジオコーディング結果スキーマ
+
+このページでは、パーサーおよびジオコーダーが使用するコンポーネント語彙と結果型を定義します。パースは `AddressTree` を含む `PipelineResult` を返し、ジオコーディングは別の `GeocodeResult` を返します。以下の各フィールドは、それを所有するインターフェースごとに分類されています。
+
+## コンポーネントタグ \{#component-tags\}
+
+`ComponentTag` は、`@mailwoman/codex/component` が `COMPONENT_TAGS` としてエクスポートする 26 個の文字列のユニオン型です。各タグはスパンの役割を識別します。スキーマには取り得るすべてのタグが定義されており、各モデルが対応するタグはモデルカードに記載されます。右端の列は、`@mailwoman/neural-weights-en-us` の統合グローバルモデルが対応する 24 個のタグを示しています。ルールベースのステージは独自の対応範囲を持ちます。
+
+| タグ                     | コンポーネント                        | en-US モデルヘッド |
+| ------------------------ | ------------------------------------- | ------------------ |
+| `country`                | 国名または国コード                    | 対応               |
+| `region`                 | 第 1 階層行政区画                     | 対応               |
+| `locality`               | 都市または主要な集落                  | 対応               |
+| `dependent_locality`     | `locality` の下位にある集落や地区     | 対応               |
+| `postcode`               | 郵便番号                              | 対応               |
+| `subregion`              | `region` の下位にある行政区画         | 対応               |
+| `house_number`           | 番地・地番                            | 対応               |
+| `street`                 | 基本道路名                            | 対応               |
+| `street_prefix`          | 道路種別または方角の接頭辞            | 対応               |
+| `street_prefix_particle` | 道路接頭辞内の小詞                    | 非対応             |
+| `street_suffix`          | 道路種別または方角の接尾辞            | 対応               |
+| `intersection_a`         | 交差点の 1 本目の道路                 | 対応               |
+| `intersection_b`         | 交差点の 2 本目の道路                 | 対応               |
+| `unit`                   | アパート番号・部屋番号などのユニット  | 対応               |
+| `venue`                  | 目的地となる施設や建物                | 対応               |
+| `attention`              | 宛名または気付（Attention）行         | 非対応             |
+| `po_box`                 | 私書箱                                | 対応               |
+| `cedex`                  | フランスの CEDEX 配送ルーティング情報 | 対応               |
+| `prefecture`             | ロケール固有階層における都道府県・県  | 対応               |
+| `municipality`           | ロケール固有階層における市区町村      | 対応               |
+| `district`               | ロケール固有階層における区・地区      | 対応               |
+| `block`                  | ロケール固有階層における丁目・街区    | 対応               |
+| `sub_block`              | ロケール固有階層における番・小街区    | 対応               |
+| `building_number`        | ロケール固有階層における号・建物番号  | 対応               |
+| `building_name`          | ロケール固有階層における建物名        | 対応               |
+| `locality_unit`          | 中国の農村部住所における単位集落      | 対応               |
+
+`BIO_LABELS` には、コンポーネント外のテキストを表す `O` に加え、各タグの開始を表す `B-<tag>` と継続を表す `I-<tag>` が含まれます。全 53 個のラベルは、1 個の `O` と 26 個のコンポーネントタグに対する各 2 ラベルで構成されます。`@mailwoman/neural-weights-en-us` モデルは、対応する 24 タグの `B-` / `I-` と `O` を合わせた 49 ラベルを宣言しています。
+
+## パース結果 \{#parse-result\}
+
+`parse` は `PipelineResult` を返します。トップレベルフィールドは次のとおりです。呼び出しオプションについては[ライブラリ API](./library.mdx)を参照してください。
+
+| フィールド        | 型                                | 意味                                                                                                                                               |
+| ----------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`           | `string`                          | パーサーに渡された入力文字列。                                                                                                                     |
+| `normalized`      | 正規化済み入力オブジェクト        | パイプラインで使用されたテキストと正規化の詳細。                                                                                                   |
+| `queryShape`      | クエリ形状オブジェクト            | 検出されたフォーマット一致、セグメント、スクリプト、トークンクラス。フォーマット一致は形状を示すのみであり、国を確定するものではありません。       |
+| `locale`          | `LocaleHint`                      | 選択された BCP-47 ロケール、信頼度、代替候補、および `source`。`source` は `caller`、`environment`、`machine`、`detected`、`ensemble` のいずれか。 |
+| `kind`            | `QueryKindResult`                 | 選択されたクエリ種別、信頼度、代替候補、および任意のアドバイザリ。                                                                                 |
+| `phraseProposals` | 配列                              | フレーズ候補。グルーパーが実行されなかった場合や高速パスでスキップされた場合は空配列。                                                             |
+| `tree`            | `AddressTree`                     | ラベル付きコンポーネントツリー。                                                                                                                   |
+| `poiIntent`       | オブジェクトまたは `null`         | POI（施設）インテントステージが結果を生成した場合のインテントオブジェクト。                                                                        |
+| `timing`          | オブジェクト                      | この実行における各ステージの所要時間。                                                                                                             |
+| `faults`          | 配列                              | コーディネーターが捕捉して処理を続行したステージ障害の一覧（発生順）。空配列はどのステージでも障害が発生しなかったことを意味します。               |
+| `intentMarkers`   | 配列                              | クエリインテントのアドバイザリ。一致がない場合は空配列。                                                                                           |
+| `path`            | `fast-path`、`full`、または `poi` | この入力で選択されたパイプライン分岐。                                                                                                             |
+
+`AddressTree.raw` は、返却される各ノードのオフセットの基準となるテキストです。[最初の住所をパースする](../start.mdx)の例のように、分類器が大文字・小文字を調整した結果、`PipelineResult.input` と異なる場合があります。`AddressTree.roots` にはトップレベルノードが格納されます。ツリーにはオプションとして `system`、`country`、`localeCountry` フィールドも含まれます。
+
+| `AddressNode` フィールド          | 型                                            | 意味                                                                    |
+| --------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------- |
+| `tag`                             | `ComponentTag`                                | スパンの役割。                                                          |
+| `value`                           | `string`                                      | コンポーネントに割り当てられたテキスト。                                |
+| `start`, `end`                    | `number`                                      | `tree.raw` における開始位置（含む）と終了位置（含まない）のオフセット。 |
+| `confidence`                      | `number`                                      | 返却されたノードのスコア。住所が実在することの根拠ではありません。      |
+| `children`                        | `AddressNode[]`                               | ネストされた子コンポーネント。子ノードがない場合は空配列。              |
+| `source`, `sourceID`              | 任意の文字列または `null`                     | 記録されている場合のノード由来と、その由来内の識別子。                  |
+| `lat`, `lon`, `placeID`           | 任意の数値、数値、文字列                      | 解決により付与された場合の地名重心座標と正規化済み地名 URI。            |
+| `alternatives`, `interpretations` | 任意の配列                                    | このスパンに対する次点地名候補または副次的なタグ解釈。                  |
+| `metadata`, `script`              | 任意のオブジェクトまたは `null`、任意の文字列 | 利用可能な場合の診断メタデータおよび ISO 15924 スクリプトコード。       |
+
+半開区間 `[start, end)` は `tree.raw.slice(start, end)` を選択します。たとえば、入力 `apt 4b 350 5th ave new york ny 10118` に対する `tree.raw` は `Apt 4B 350 5TH Ave New York NY 10118` となります。その `locality` ノードは `[19, 27)`、値は `New York` であり、`tree.raw.slice(19, 27)` は `New York` を返します。
+
+## クエリ種別 \{#query-kinds\}
+
+`QueryKindResult.kind` は、`@mailwoman/core/pipeline` の `QueryKindSchema` がエクスポートする次の 12 個の値のいずれかです。
+
+| 種別                 | 入力または要求された操作                                           |
+| -------------------- | ------------------------------------------------------------------ |
+| `postcode_only`      | より詳細な住所を含まない郵便番号のみの入力。                       |
+| `locality_only`      | より詳細な住所を含まない市区町村・集落名のみの入力。               |
+| `structured_address` | 道路名やその他の構造化コンポーネントを含む住所。                   |
+| `intersection`       | 交差する 2 本の道路の記述。                                        |
+| `po_box`             | 私書箱クエリ。                                                     |
+| `landmark`           | ランドマーククエリ。                                               |
+| `poi_query`          | POI（施設・地点）クエリ。                                          |
+| `vague`              | より具体的な種別を判定するのに十分な住所構造を持たない入力。       |
+| `bare_toponym`       | 単独の地名。解決時に曖昧さが報告されることがあります。             |
+| `route_pair`         | 2 つの地名の組。パイプラインは経路探索を行わず解釈のみ報告します。 |
+| `near_me`            | 呼び出し元の現在地を必要とする相対位置クエリ。                     |
+| `poi_category`       | 検索アンカーを伴わない POI カテゴリのみの入力。                    |
+
+## ジオコーディング結果と来歴 \{#geocode-result-and-provenance\}
+
+`GeocodeResult` は別途射影された結果型です。以下の各フィールドは、座標、一致したコンポーネント、および根拠を表します。座標が `null` の場合は座標が選択されなかったことを意味します。`coordinate_source` が `null` の場合は、選択された座標に対するソーススタンプが含まれていないことを意味します。
+
+ソーススタンプは、一致した住所ポイント行または補間行に空でない `source` が記録されている場合に、その行からコピーされます。行にリリース値がない場合、`release` は `null` になります。ランドマークの `venue` 回答でも、`release: null` としてランドマークソースが記録されることがあります。その他のティアや、一致した行から後続処理で移動された座標では `coordinate_source` は `null` になります。このスタンプは選択された行に記録されていた情報を識別するものであり、変換されたすべての入力の原発行者を確定したり、データの利用許諾を付与したりするものではありません。これらの論点の区別については[信頼性と根拠の考え方](../explanation/trust-and-evidence.mdx)を参照してください。
+
+| フィールド              | 型                                            | 意味                                                                                                                                                                                                                                                       |
+| ----------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`                 | `string`                                      | ジオコーディング対象の入力文字列。                                                                                                                                                                                                                         |
+| `components`            | `ComponentTag` から `string` への部分レコード | 保持されたパース済みタグごとの 1 値。                                                                                                                                                                                                                      |
+| `dropped_components`    | 配列または `null`                             | 1 タグ 1 値への射影によって除外されたスパン。除外されたスパンがない場合は `null`。                                                                                                                                                                         |
+| `unfollowed_components` | 配列または `null`                             | 選択された座標が追従できなかったパース済みコンポーネント。                                                                                                                                                                                                 |
+| `lat`, `lon`            | 数値または `null`                             | 座標が選択された場合の緯度・経度。                                                                                                                                                                                                                         |
+| `resolution_tier`       | `ResolutionTier`                              | 座標を供給したメカニズム。初期値は `admin` であり、より細かいメカニズムが座標を供給した場合にのみ更新されます。そのため、`lat` と `lon` が `null` の結果でも `admin` が報告されることがあります。                                                          |
+| `epistemic_status`      | `EpistemicStatus`                             | ティアとは独立に、座標の根拠が裏付ける主張の種別。                                                                                                                                                                                                         |
+| `coordinate_source`     | オブジェクトまたは `null`                     | スタンプがある場合の一致した住所ポイント行または補間行の `source` と `release`。公開ランドマークの `venue` 分岐でも `release: null` でソースが設定されることがあります。その他の経路では `null` を返すことがあります。                                     |
+| `uncertainty_m`         | 数値または `null`                             | 利用可能な場合の不確かさ半径（メートル単位）。                                                                                                                                                                                                             |
+| `hierarchy`             | 配列                                          | 解決された行政階層エントリ（最も細かい階層が先頭）。                                                                                                                                                                                                       |
+| `candidates`            | 配列                                          | リゾルバーが比較検討した地名（パース済みスパンごとにグループ化）。主要スパンで選択された地名が先頭、続いて各解決スパンで見送られた地名が並びます。[地名候補](#place-candidates)を参照してください。                                                        |
+| `derivation`            | オブジェクトまたは `null`                     | 呼び出し元がリゾルバートレースシンクを提供した場合の導出射影。                                                                                                                                                                                             |
+| `entity`, `rooftop`     | オブジェクトまたは `null`                     | 該当する場合の一致した POI または住所ポイント行の詳細。                                                                                                                                                                                                    |
+| `corroboration`         | オブジェクト（任意）                          | `corroborateSources` が有効な場合、または `sourceOrder` が OpenStreetMap を先に参照する場合に、許容ライセンス台帳・地名辞書と OpenStreetMap を比較したソース間一致記録。[ソース間裏付け](#cross-source-corroboration-and-source-order)を参照してください。 |
+| `diagnostics`           | オブジェクト（任意）                          | 動作に影響しない任意の診断情報。`--shape-exposure` が有効な場合は `shape_exposure` を含みます。                                                                                                                                                            |
+| `authoritative`         | オブジェクトまたは `null`                     | 権威プロバイダーが設定されている場合の回答。                                                                                                                                                                                                               |
+
+### 地名候補 \{#place-candidates\}
+
+`candidates` の各エントリは、対応するパース済みスパンを `tag` と `value` に記録し、さらに地名辞書の `placetype` を保持します。1 つのスパン内では、リゾルバーが順位付けした次点候補が先に並び、その後にサイドプローブが返した地名や後続のリゾルバーパスで置き換えられた地名が続きます。各地名は `placeID` で識別され、最初に検討されたスパンの下に 1 回だけ現れます。市と同一座標の郡区のように同じ座標を持つ 2 つの地名は、両方とも一覧に含まれます。1 スパンあたり最大 10 件、配列全体で最大 25 件が保持されます。
+
+候補の `score` は 1 つのスパン内で地名を順位付けするための値であり、異なるスパン間や回答間での共通単位はありません。`score` が `null` の場合は理由を示す `scoreUnmeasured` が付与されます。具体的には、地名辞書が人口順で順位付けしているものの当該地名の人口が未記録の場合は `population_unrecorded`、包含する集落から推定した人口で順位付けした場合は `population_estimated`、リゾルバーがスコアを記録しなかった場合は `unrecorded` となります。
+
+この結果型には、選択されたデータベースのコンテンツダイジェスト、候補からソースへの完全なリネージ、学習行の帰属情報、ソースの利用許諾、暗号署名の各フィールドは含まれません。監査目的でこれらの情報が必要な場合は、呼び出し元がインストール済みアーティファクトとリクエストコンテキストを別途記録してください。`derivation` が `null` の場合は、その射影にイベントを供給するリゾルバートレースシンクが指定されなかったことを意味します。運用手順は[ジオコーディング結果の根拠を確認する](../guides/review-geocode-evidence.mdx)を参照してください。
+
+結果には `locality`、`region`、`postcode`、`house_number`、`street`、`venue`、`dependent_locality`、`unit`、`countryCode` の各 nullable な利便フィールドも含まれます。`house_number` は粗いティアの結果でも設定されることがあります。建物位置に座標を配置するのは `address_point` と `interpolated` のみです。このほか、クエリインテントマーカー、行政階層整合性、解決判断を記録するフィールドがあります。残りのフィールドについては、`@mailwoman/core/geocode` がエクスポートする `GeocodeResultSchema` を参照してください。
+
+| `resolution_tier` | 座標メカニズム                                         |
+| ----------------- | ------------------------------------------------------ |
+| `address_point`   | 一致した住所ポイント行。                               |
+| `interpolated`    | 台帳行から番地を補間した結果。                         |
+| `intersection`    | 2 本の道路の交差点に一致した結果。                     |
+| `street`          | 道路レベルの結果。                                     |
+| `postcode`        | 郵便番号レベルの結果。                                 |
+| `admin`           | 行政地名レベルの結果。                                 |
+| `venue`           | POI（施設・地点）レベルの結果。                        |
+| `plus_code`       | Plus Code のデコード結果。                             |
+| `coordinate`      | 直接指定の座標ペア、`geo:` URI、または GeoJSON Point。 |
+| `h3`              | デコードされた H3 六角形セルインデックス。             |
+| `geohash`         | デコードされた接頭辞付きジオハッシュセル。             |
+
+| `epistemic_status` | 根拠によって裏付けられる主張                           |
+| ------------------ | ------------------------------------------------------ |
+| `designated`       | 権威機関が値を割り当てた。                             |
+| `observed`         | 特定されたソースが特定の時点（ビンテージ）で記録した。 |
+| `derived`          | 明示されたルールにより観測値から算出された。           |
+| `inferred`         | 一致する行はなく、制約から推論された。                 |
+| `unresolved`       | 値を裏付ける根拠がない。                               |
+
+`AddressNode.source` はパースまたは解決済みツリー上の個別ノードの由来を表します。`GeocodeResult.coordinate_source` は、住所ポイント、補間、または道路重心について一致した台帳行にソーススタンプがある場合にその行を記録します。公開ランドマーク分岐および OpenStreetMap の施設・地名ティアも、同じフィールドにソーススタンプを書き込みます。`epistemic_status` は選択された座標に対する根拠の主張種別を示します。
+
+### ソース間裏付けとソース順序 \{#cross-source-corroboration-and-source-order\}
+
+Mailwoman は、許容ライセンスの台帳群（国の住所台帳、米国国勢調査 TIGER 範囲、`OS Open Roads`、Overture Places、Who's On First、Wikidata）を、ローカルビルドの OpenStreetMap レイヤーとは別の読み取り専用 SQLite データベースに分離して保持します。OpenStreetMap データベースを持たないデプロイメントは ODbL 依存ゼロで動作します。許容データベースと並べて OpenStreetMap レイヤーをインストールした場合でも、両者は ODbL の Collective Database として分離されたまま維持され、ビルド時に行が統合されることはありません。
+
+3 つの `sourceOrder` モードが、住所ポイント、`addr:interpolation` ウェイ、道路テーブル、施設、地名におけるティアごとの参照順序を制御します。
+
+| `sourceOrder`      | 検索動作                                                                                                                                                                                                                                     |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `registers-first`  | デフォルト。許容ライセンスの台帳と地名辞書を先に参照します。`corroborateSources: false` の場合、許容ソースで回答できれば OpenStreetMap の追加読み取りは一切行いません。                                                                      |
+| `osm-first`        | 許容ソースと並行して OpenStreetMap をプローブし、`corroboration` を付与します。住所ポイント・道路・コンコード済み地名の同率時には公認台帳を優先しつつ、`addr:interpolation` は TIGER より、POI は Overture より OpenStreetMap を優先します。 |
+| `osm-first-strict` | OpenStreetMap が検索キーを保持していれば常に OpenStreetMap から回答し、許容ソース側を `corroboration.secondary` に記録します。                                                                                                               |
+
+`registers-first` の下で `corroborateSources: true` を指定すると、Mailwoman は `lat` と `lon` の供給元を変更することなく、許容ソースと並行して OpenStreetMap をプローブし、`corroboration` を構築します。`corroboration` が付与される場合、以下のフィールドを報告します。
+
+| フィールド              | 型                        | 意味                                                                                                        |
+| ----------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `status`                | 列挙型                    | `corroborated`、`disputed`、`register_only`、または `observed_only`。                                       |
+| `agreement_threshold_m` | 数値                      | `corroborated` と `disputed` を分ける距離しきい値（メートル単位、`50`）。                                   |
+| `distance_m`            | 数値または `null`         | `primary` と `secondary` の間の大圏距離（メートル単位）。一方のソースのみ一致した場合は `null`。            |
+| `primary`               | オブジェクト              | 採用されたエンドポイント: `{ source, epistemic_status, lat, lon }`。                                        |
+| `secondary`             | オブジェクトまたは `null` | 裏付けまたは不一致となった第 2 ソースのエンドポイント。`register_only` および `observed_only` では `null`。 |
+
+OpenStreetMap が採用座標を供給した場合、`coordinate_source.source` には `openstreetmap:<cc>`（または `openstreetmap:planet`）スタンプが格納されます。OpenStreetMap が許容ソースの座標を裏付けた場合は、`corroboration.secondary.source.source` にそのスタンプが格納されるため、下流の帰属表示や API ポリシーフックで OpenStreetMap が関与したすべてのレスポンスを検出できます。
+
+## 例: 公開語彙を確認する \{#example-inspect-the-published-vocabulary\}
+
+この例を実行するには、<NodeRequirement /> と <ECMAScriptModuleProject /> が必要です。まず必要なパッケージをインストールします。
+
+```sh npm2yarn
+npm install @mailwoman/codex @mailwoman/core
+```
+
+以下の完全なコードを `schema.ts` として保存します。
+
+```ts
+import { COMPONENT_TAGS, BIO_LABELS } from "@mailwoman/codex/component"
+import { QueryKindSchema } from "@mailwoman/core/pipeline"
+
+console.log("component tags:", COMPONENT_TAGS.join(", "))
+console.log("BIO labels:", BIO_LABELS.length)
+console.log("query kinds:", QueryKindSchema.options.join(", "))
+```
+
+`node schema.ts` を実行します。
+
+```text
+component tags: country, region, locality, dependent_locality, postcode, subregion, house_number, street, street_prefix, street_prefix_particle, street_suffix, intersection_a, intersection_b, unit, venue, attention, po_box, cedex, prefecture, municipality, district, block, sub_block, building_number, building_name, locality_unit
+BIO labels: 53
+query kinds: postcode_only, locality_only, structured_address, intersection, po_box, landmark, poi_query, vague, bare_toponym, route_pair, near_me, poi_category
+```
+
+## 関連項目 \{#see-also\}
+
+- [最初の住所をパースする](../start.mdx)では、ローカルパーサーを実行してツリーを出力します。
+- [パースの判定根拠を確認する](../tutorials/inspect-a-parse.mdx)では、返却された各スパンとデバッグトレースを確認します。

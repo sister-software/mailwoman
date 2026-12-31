@@ -1,0 +1,170 @@
+---
+title: Mailwoman MCP 서버 사용하기
+description: stdio MCP 서버를 설치하고 Codex CLI 또는 MCP 클라이언트에 등록한 뒤, 파싱·지오코딩·POI 검색 호출을 확인하고 로컬 데이터가 필요한 도구를 파악하는 방법을 안내합니다.
+role: guide
+verified-with: mailwoman v12.5.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Mailwoman MCP 서버 사용하기
+
+Codex CLI, Claude Code 또는 다른 에이전트 같은 MCP 클라이언트에 Mailwoman의 파싱, 지오코딩, 관심 지점(POI) 도구를 연결하려면 이 절차를 따르세요. `@mailwoman/mcp`는 stdio 서버로 동작합니다. 클라이언트가 이를 자식 프로세스로 시작하고 표준 입력과 표준 출력을 통해 JSON-RPC 메시지를 주고받습니다.
+
+## 사전 요구 사항
+
+<CommonPrerequisites />
+
+`mailwoman`과 함께 MCP 서버를 설치합니다:
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/mcp
+```
+
+`mailwoman_parse`는 지리 데이터베이스가 전혀 설치되어 있지 않아도 실행됩니다. `mailwoman_geocode`, `mailwoman_poi_search`, `mailwoman_overpass_export`에는 장소 후보 데이터베이스와 선택적인 `$MAILWOMAN_DATA_ROOT` 아래의 주소 포인트 및 POI 데이터베이스가 필요합니다:
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+
+npx mailwoman data pull places
+npx mailwoman data pull poi
+npx mailwoman data pull us --only us-dc
+```
+
+게시된 `poi` 번들은 미국, 캐나다, 멕시코, 프랑스를 포함합니다. 로컬에서 빌드한 전 세계 `poi.db`를 `$MAILWOMAN_DATA_ROOT/db/poi/poi.db`에 배치하면 POI 커버리지가 전 세계로 확장됩니다.
+
+## 1. 클라이언트에 서버 등록하기
+
+서버 실행 파일은 `mailwoman-mcp`입니다. 등록된 모든 도구는 MCP의 `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`를 설정합니다. CLI 옵션을 확인하려면 `npx mailwoman-mcp --help`를 실행하세요.
+
+### Codex CLI
+
+`~/.codex/config.toml`에 서버 항목을 추가합니다:
+
+```toml
+[mcp_servers.mailwoman]
+command = "npx"
+args = ["mailwoman-mcp"]
+
+[mcp_servers.mailwoman.env]
+MAILWOMAN_DATA_ROOT = "/home/you/mailwoman-data"
+```
+
+### `mcpServers` JSON을 사용하는 클라이언트
+
+Claude Code, Claude Desktop, Cursor처럼 `mcpServers` JSON 설정을 읽는 클라이언트에는 다음 형식의 항목을 추가합니다:
+
+```json
+{
+	"mcpServers": {
+		"mailwoman": {
+			"command": "npx",
+			"args": ["mailwoman-mcp"],
+			"env": { "MAILWOMAN_DATA_ROOT": "/home/you/mailwoman-data" }
+		}
+	}
+}
+```
+
+클라이언트가 사용자의 셸 환경 없이 서버를 시작할 수 있으므로 `MAILWOMAN_DATA_ROOT`는 절대 경로로 지정하세요. 클라이언트가 패키지를 설치한 프로젝트 외부에서 서버를 시작한다면 `command`에 `node_modules/.bin/mailwoman-mcp`의 전체 경로를 지정하세요.
+
+`$MAILWOMAN_DATA_ROOT/db/poi/poi.db`(또는 활성 POI 선택)가 있으면 `mailwoman_poi_search`가 이를 자동으로 탐지합니다. `$MAILWOMAN_DATA_ROOT/db/poi/poi-rollups.db`(`mailwoman gazetteer build poi rollups`로 빌드)가 있으면 `mailwoman_poi_aggregate`가 이를 자동으로 탐지합니다. 다른 POI 데이터베이스를 지정하려는 경우에만 `args`에 `["mailwoman-mcp", "--poi-db", "/path/to/poi.db"]` 또는 `["mailwoman-mcp", "--poi-rollups-db", "/path/to/poi-rollups.db"]`를 전달하세요. 미국 FCC 브로드밴드 및 신고자 도구 4종을 함께 노출하려면 `"--telecom"`을 전달하세요.
+
+## 2. 한 번의 호출로 서버 점검하기
+
+MCP TypeScript SDK를 설치하고 아래 스크립트를 `mcp-check.ts`로 저장합니다. 이 스크립트는 클라이언트와 동일한 방식으로 서버를 시작해 기본 도구 목록을 조회하고 파싱, 지오코딩, POI 검색을 호출합니다:
+
+```sh npm2yarn
+npm install @modelcontextprotocol/sdk
+```
+
+아래 점검에는 `@modelcontextprotocol/sdk` 1.32.2를 사용했습니다. 버전을 고정하지 않고 설치하면 이후 SDK 릴리스가 설치될 수 있습니다.
+
+```ts
+import { Client } from "@modelcontextprotocol/sdk/client/index.js"
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
+import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js"
+
+// Pass the shell's environment, including MAILWOMAN_DATA_ROOT, to the server.
+const env: Record<string, string> = {}
+
+for (const [key, value] of Object.entries(process.env))
+	if (value != null) {
+		env[key] = value
+	}
+
+const transport = new StdioClientTransport({ command: "npx", args: ["mailwoman-mcp"], env, stderr: "ignore" })
+const client = new Client({ name: "mcp-check", version: "1.0.0" })
+
+await client.connect(transport)
+
+const { tools } = await client.listTools()
+
+console.log(`tools: ${tools.map((tool) => tool.name).join(", ")}`)
+
+for (const [name, args] of [
+	["mailwoman_parse", { text: "10 Downing St, London SW1A 2AA" }],
+	["mailwoman_geocode", { text: "10 Downing St, London SW1A 2AA" }],
+	["mailwoman_poi_search", { query: "find all the Chinese restaurants in London", limit: 20 }],
+	[
+		"mailwoman_poi_aggregate",
+		{ category: "Chinese restaurants", group_by: "locality", country: "GB", metric: "count", limit: 10 },
+	],
+] as const) {
+	const result = CallToolResultSchema.parse(await client.callTool({ name, arguments: args }))
+
+	console.log(`\n${name} isError: ${result.isError ?? false}`)
+
+	for (const part of result.content)
+		if (part.type === "text") {
+			console.log(part.text)
+		}
+}
+
+await client.close()
+```
+
+점검 스크립트를 실행합니다:
+
+```sh
+node mcp-check.ts
+```
+
+첫 줄에 기본 도구 7개가 출력됩니다:
+
+```text
+tools: mailwoman_parse, mailwoman_geocode, mailwoman_places_in_bbox, mailwoman_poi_search, mailwoman_poi_aggregate, mailwoman_overpass_export, mailwoman_layer_manifest
+```
+
+`mailwoman_parse`는 간결한 파싱 페이로드(`input`, `normalized`, `locale`, `kind`, `tree`, `faults`)를 반환합니다. `offsetMap`, `tokenClasses`, 단계별 소요 시간을 포함하려면 `verbose: true`를 전달하세요.
+
+`mailwoman_geocode`는 `mailwoman geocode`와 동일한 결과 객체에 더해 활성 로캘과 국가 범위를 설명하는 `applied`를 함께 반환합니다.
+
+`mailwoman_poi_search`는 자연어 또는 구조화된 쿼리(`"find all the Chinese restaurants in London"` 또는 `"Chinese restaurants in London"`)를 받습니다. `in <place>` 형식의 쿼리는 확인된 기준 장소의 경계 상자 안을 스캔하고, `near <place>` 형식의 쿼리는 기준 좌표 주변을 반경 검색합니다. 실행된 각 응답에는 `results`(좌표, `street`, 거리, 가능한 경우 Who's On First 상위 계층 포함)와 페이지네이션용 `search` 메타데이터(`scope`, `totalMatched`, `returned`, `offset`, `limit`, `truncated`)가 포함됩니다.
+
+`mailwoman_poi_aggregate`는 `poi-rollups.db`를 사용해 관측된 POI 개수, 인구 10만 명당 비율, 또는 상위 카테고리 비중(예: `chinese_restaurant / restaurant`)을 기준으로 도시, 주/도, 국가의 순위를 매깁니다. 각 응답은 `coverage_basis: "source_present"`, 표준 인구 출처 및 충돌 정보, 대륙 그룹(`"europe"`, `"asia"`)에 대한 명시적 `transcontinental` 메타데이터, `regionClaim`, 그리고 희소한 원본 커버리지나 분류 세분화 수준이 순위를 왜곡할 수 있을 때 구조화된 가설(`fact`, `deduction`, `estimate`, `hypothesis`)을 보고합니다.
+
+`mailwoman_places_in_bbox`는 WGS-84 경계 상자(`min_lon`, `min_lat`, `max_lon`, `max_lat`)와 교차하는 Who's On First 행정 구역을 조회합니다. `wof-polygons*.db`가 있으면 정확한 폴리곤 교차 면적을 반환하고, 폴리곤이 없는 장소는 `containment: "bbox"`로 표시합니다.
+
+## 3. 로컬 데이터가 필요한 도구 파악하기
+
+서버 오류 메시지에서는 후보 데이터베이스나 Who's On First 추출본 같은 모든 리졸버 데이터베이스를 "gazetteer"라고 통칭합니다. 서버가 둘 다 찾지 못하면 프로세스는 계속 실행 상태를 유지하면서 `mailwoman_geocode`, `mailwoman_poi_search`, `mailwoman_overpass_export`가 `mailwoman data pull places` 명령 안내와 함께 `isError: true`를 반환합니다.
+
+| 도구                                                                                                                 | 기본 모드         | 필요한 데이터                                                                                                            |
+| -------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `mailwoman_parse`                                                                                                    | 활성화            | 일반 파싱에는 불필요. `poi: true`일 때 지명 사전(가제티어) 필요.                                                         |
+| `mailwoman_geocode`                                                                                                  | 활성화            | `$MAILWOMAN_DATA_ROOT`의 지명 사전(가제티어), 건물 수준(루프톱) 위치 결정을 위해 주소 포인트 추가 필요.                  |
+| `mailwoman_places_in_bbox`                                                                                           | 활성화            | `admin-global-priority.db` (정확한 폴리곤 포함 판정을 위해 선택적 `wof-polygons*.db`).                                   |
+| `mailwoman_poi_search`                                                                                               | 활성화            | 지명 사전(가제티어)과 `poi.db` (`$MAILWOMAN_DATA_ROOT`에서 자동 탐지 또는 `--poi-db` / `poi_database_path`로 전달).      |
+| `mailwoman_poi_aggregate`                                                                                            | 활성화            | `poi-rollups.db`와 `admin-global-priority.db` (`$MAILWOMAN_DATA_ROOT`에서 자동 탐지 또는 `--poi-rollups-db`로 전달).     |
+| `mailwoman_overpass_export`                                                                                          | 활성화            | 기준 장소 결정을 위한 지명 사전(가제티어). 국가 범위 OverpassQL을 출력하며 직접 실행하지는 않습니다.                     |
+| `mailwoman_layer_manifest`                                                                                           | 활성화            | `layer_manifest`가 있는 레이어 데이터베이스 경로(`database_path`). `layer_coverage`가 없으면 `coverage: null` 반환.      |
+| `mailwoman_bdc_filing_landscape`, `mailwoman_plausibility_check`, `mailwoman_filer_lookup`, `mailwoman_filer_family` | 선택(`--telecom`) | 미국 FCC `bdc.db` 또는 `filer.db` 경로 (`mailwoman_plausibility_check`가 `address`를 지오코딩할 때 지명 사전(가제티어)). |
+
+## 관련 문서
+
+- `poi-rollups.db` 빌드 방법과 `mailwoman_poi_aggregate`가 반환하는 인식론적 필드 해석은 [도시 및 국가별 관심 지점 순위 비교하기](./aggregate-pois.mdx)를 참고하세요.
+- `mailwoman places --bbox`, `placesIntersecting`, `mailwoman_places_in_bbox`는 [경계 상자 안의 행정 구역 찾기](./find-places-in-bbox.mdx)를 참고하세요.
+- 지오코딩 결과 필드는 [주소 파일 지오코딩하기](../tutorials/geocode-a-file.mdx)에서 설명합니다.
+- 파싱 트리와 오프셋은 [파싱 결과 점검하기](../tutorials/inspect-a-parse.mdx)에서 설명합니다.
+- 게시된 데이터 번들 목록은 [데이터 및 로캘](../reference/data-and-locales.mdx)을 참고하세요.

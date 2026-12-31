@@ -1,0 +1,20 @@
+---
+title: 支援的語言與國家
+description: 查詢 Mailwoman 針對各國家、語言與書寫系統所測試的最深地址元件支援目標。
+role: reference
+source-of-truth: packages/codex/lib/support/targets.json
+---
+
+import SupportMatrix from "@site/src/components/SupportMatrix/SupportMatrix"
+
+# 支援的語言與國家
+
+以下各節列出 Mailwoman 針對每一個國家與輸入語言所測試的最深地址元件支援目標。在目標深度以內，Mailwoman 將錯誤解析或遺漏結果視為工程缺陷（bug）；超出該深度時，Mailwoman 會將元件維持未解析狀態，而不會進行臆測。這些項目僅代表工程測試目標，並非保固或服務水準協議（SLA），且仍受授權條款中的「依現況提供（as-is）」免責聲明約束。
+
+舉例而言，日文文字可用於識別美國城市：`ニューヨーク` 會解析為 New York City；但以片假名書寫的街道名稱（例如 `ブロードウェイ`）則可能維持未解析狀態。相同國家若以拉丁字母書寫英文輸入，則會測試至地址座標點層級。
+
+<SupportMatrix />
+
+## `support` 欄位 \{#the-support-field\}
+
+`POST /geocode` 以及 `POST /batch` 回傳的每一筆地理編碼資料列，都會針對已解析的國家與輸入書寫系統回傳對應的 `support` 項目。若值為 `null`，代表該組合目前沒有涵蓋於支援目標之中，但解析結果仍可能是正確的。`POST /parse` 僅回傳解析後的元件而不進行國家定位，因此其回應中不包含 `support` 欄位。

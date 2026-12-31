@@ -1,0 +1,81 @@
+---
+title: Add place-name autocomplete
+description: Wire place-name autocomplete into a MapLibre map, web application, or HTTP service using Mailwoman's built-in integrations.
+role: guide
+source-of-truth: packages/maplibre-geocoder/lib/index.ts, packages/api/lib/index.ts, packages/mailwoman/lib/autocomplete/core.ts
+verified-with: mailwoman v12.3.0 on Linux x64, checked 2026-12-24
+---
+
+# Add place-name autocomplete
+
+Mailwoman ships ready-made autocomplete integrations so you don't need to build a custom suggestion server or prefix index from scratch. Choose the integration that matches your stack:
+
+## MapLibre GL JS and web maps
+
+If your application uses MapLibre GL JS, install the MapLibre geocoder plugin to get a debounced, keyboard-accessible autocomplete search bar out of the box:
+
+```sh npm2yarn
+npm install @mailwoman/maplibre-geocoder
+```
+
+See [Add a MapLibre geocoder control](./maplibre-geocoder.mdx) for the complete interactive example and `MaplibreGeocoderApi` wiring.
+
+## HTTP API (React, Vue, mobile, or any frontend)
+
+The Mailwoman server already exposes an autocomplete endpoint (`GET /autocomplete?q=...`) backed by the bundled place-name index—no geographic database download is needed for place-name suggestions.
+
+Start the server locally or in Docker:
+
+```sh
+npx mailwoman serve
+```
+
+Or mount the same endpoints directly inside your existing Node server using the framework deployment guides:
+
+- [Embed in Hono](../deployments/embed-in-hono.mdx)
+- [Embed in Fastify](../deployments/embed-in-fastify.mdx)
+- [Embed in Express](../deployments/embed-in-express.mdx)
+
+Query the endpoint from your UI (debouncing user input to ~150–250 ms and skipping queries shorter than 3 characters):
+
+```ts
+interface AutocompleteResponse {
+	suggestions: Array<{ name: string; placetype: string; wofID: number }>
+}
+
+export async function fetchSuggestions(query: string, signal?: AbortSignal) {
+	const trimmed = query.trim()
+
+	if (trimmed.length < 3) return []
+
+	const response = await fetch(`/autocomplete?q=${encodeURIComponent(trimmed)}&limit=5`, { signal })
+
+	if (!response.ok) throw new Error(`Autocomplete failed: HTTP ${response.status}`)
+
+	const data = (await response.json()) as AutocompleteResponse
+
+	return data.suggestions
+}
+```
+
+## Direct Node.js library call
+
+If you're running inside a Node.js backend or CLI without an HTTP hop, install `mailwoman` and call the built-in autocomplete helper directly:
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+```ts
+import { autocompletePlaces } from "mailwoman/autocomplete"
+
+const result = await autocompletePlaces("san franc", { maxSuggestions: 5 })
+
+console.table(result.suggestions.map(({ name, placetype, wofID }) => ({ name, placetype, wofID })))
+```
+
+## Related
+
+- [Add a MapLibre geocoder control](./maplibre-geocoder.mdx) for a full drop-in search box on MapLibre GL JS.
+- [Parse an address in a browser](./parse-in-browser.mdx) to split pasted single-line checkout addresses completely offline.
+- [HTTP reference](../reference/http.mdx) for query parameters, country bias, and response schemas.

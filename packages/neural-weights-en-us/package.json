@@ -1,0 +1,66 @@
+{
+	"name": "@mailwoman/neural-weights-en-us",
+	"version": "14.0.1",
+	"description": "Base neural address-parser weights for Mailwoman covering US English (en-US) and Latin-script locales.",
+	"keywords": [
+		"address-parser",
+		"en-us",
+		"mailwoman",
+		"neural-weights",
+		"nlp",
+		"onnx",
+		"postal-address",
+		"united-states"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sister-software/mailwoman.git",
+		"directory": "packages/neural-weights-en-us"
+	},
+	"files": [
+		"model.onnx",
+		"model-card.json",
+		"crf-transitions.json",
+		"semi-crf-transitions.json",
+		"grammar-families.json",
+		"LICENSE.md",
+		"PROVENANCE.json",
+		"calibration.json",
+		"calibration-per-locale.json",
+		"postcode-us.bin",
+		"postcode-prefix-us.bin",
+		"pair-index-us.bin",
+		"fst-en-us.bin",
+		"fst-street-morphology.bin",
+		"anchor-lexicon-v1.json",
+		"locality-surface-lexicon-v7.json",
+		"street-type-lexicon-v4.json",
+		"country-surface-lexicon-v1.json",
+		"README.md",
+		"README.*.md",
+		"*.ts",
+		"*.tsx",
+		"**/*.ts",
+		"**/*.tsx",
+		"!*.test.ts",
+		"!*.test.tsx",
+		"!**/*.test.ts",
+		"!**/*.test.tsx",
+		"!scripts/**",
+		"!test/**"
+	],
+	"exports": {
+		"./*": "./*"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"devDependencies": {
+		"@mailwoman/resolver-wof-sqlite": "workspace:*"
+	}
+}

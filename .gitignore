@@ -1,0 +1,207 @@
+node_modules
+
+.notes
+
+# Whosonfirst dictionaries: ignore all .txt, then allowlist specific files.
+resources/whosonfirst/dictionaries/*/*.txt
+
+# Allowlisted dictionary files
+!resources/whosonfirst/dictionaries/country/wof:country.txt
+!resources/whosonfirst/dictionaries/country/wof:country_alpha3.txt
+!resources/whosonfirst/dictionaries/country/name:eng_x_preferred.txt
+!resources/whosonfirst/dictionaries/dependency/wof:shortcode.txt
+!resources/whosonfirst/dictionaries/dependency/name:eng_x_preferred.txt
+!resources/whosonfirst/dictionaries/region/wof:shortcode.txt
+!resources/whosonfirst/dictionaries/region/name:eng_x_preferred.txt
+!resources/whosonfirst/dictionaries/region/abrv:eng_x_preferred.txt
+!resources/whosonfirst/dictionaries/locality/name:eng_x_preferred.txt
+!resources/whosonfirst/dictionaries/locality/name:fra_x_preferred.txt
+
+# Custom dictionaries
+resources/custom/dictionaries
+
+# OpenAddresses test cases
+test/oa
+
+# macOS
+.DS_Store
+._*
+
+# Secrets / certs
+.env
+.env.*
+*.env
+*.p12
+*.pfx
+*.pem
+*.key
+*.crt
+certs/
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# Node diagnostic reports
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Build output
+out
+dist
+# The cargo workspace's target directory, and any per-package one an older checkout built.
+target/
+# Lean 4 Lake build cache under `formal/`.
+formal/.lake/
+
+# Storybook build output
+storybook-static
+
+# Generated client build output
+/clients-build/
+
+# Yarn (without zero-installs)
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+
+# Coverage / test artifacts
+/coverage/
+playwright-report
+playwright-traces
+.playwright-mcp/
+test-results
+*.lcov
+.vitest-attachments
+# Vitest 4's browser mode writes failure screenshots under `.vitest/attachments/`.
+.vitest/
+__screenshots__
+
+# Python artifacts
+**/.venv/
+**/__pycache__/
+**/*.egg-info/
+**/*.pyc
+**/.mypy_cache/
+**/.ruff_cache/
+**/.pytest_cache/
+
+# Neural-weights model binaries
+packages/neural-weights-*/model.onnx
+packages/neural-weights-*/tokenizer.model
+
+# Docs static build artifacts
+docs/static/mailwoman/*.onnx
+docs/static/mailwoman/*.model
+docs/static/mailwoman/*.db
+docs/static/mailwoman/*.bin
+docs/static/mailwoman/*.json
+docs/static/mailwoman/sqlite/
+docs/static/mailwoman/pair-index/
+
+# Agents
+.agents/*
+!.agents/plugins/
+.agents/plugins/*
+!.agents/plugins/mailwoman/
+
+# Claude local files
+.claude/settings.local.json
+CLAUDE.local.md
+.claude/scheduled_tasks.lock
+.claude/scheduled_tasks.json
+.claude/settings.local.json
+.claude/state/
+.claude/worktrees
+
+# expand-golden.ts outputs
+data/eval/golden/candidates/
+
+# Calibration confidences (derived)
+data/eval/calibration/confidences.jsonl
+
+# Fetched corpus source data
+data/corpus/sources/
+
+# Local env files
+.env
+.env.*
+
+**/.pytest_cache/
+output/
+.cache/
+# Per-run training-output download dirs
+output-*/
+!.claude/output-styles/
+
+# Pi session state
+.pi/flow.json
+
+# Night-shift scratch
+*-NIGHT-SHIFT-*.md
+*-NIGHT-SHIFT-*.log
+*-NIGHT-SHIFT-*.sh
+*-SESSION-HANDOFF.md
+HANDOFF-*.md
+*-SESSION-RECAP.md
+*-DEEP-DIVE-REVIEW.md
+ds-*.txt
+session-notes-*.md
+
+# DeepSeek consult scratch (SKILL.md remains tracked)
+.agents/skills/deepseek-consult/*
+
+# Coarse-placer training data + model artifacts
+data/coarse-placer/
+
+nightshift
+
+## Conventions
+
+### Never commit shell scripts. Use `.ts` or `.tsx`.
+.sh
+
+### Never commit Python. Use TypeScript or Rust
+.py
+
+# TypeScript incremental build state
+*.tsbuildinfo
+
+# md5 sidecars (derived)
+*.jsonl.md5
+
+# Throwaway benchmark/verification scripts
+*-tmp.ts
+*-tmp.tsx
+
+## Subagent scratch
+.superpowers/
+
+# dev-mcp worktree runner
+.mwdev-arm-runner.ts
+
+# Wrangler local secrets/state
+.dev.vars
+.wrangler/
+
+# Local source archives
+*.tgz
+*.tar.gz
+
+# styleframe generated TypeScript companion
+packages/react/tokens/index.ts
+
+release-plan.json

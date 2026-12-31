@@ -1,0 +1,91 @@
+---
+title: Come Mailwoman ordina luoghi, punti di riferimento e sedi
+description: Perché Mailwoman ordina i candidati per conformità spaziale e strutturale prima della rilevanza, mantiene la popolazione nelle tabelle amministrative e usa QRank CC0 tra i diversi strati.
+role: explanation
+source-of-truth: docs/engineering/reference/place-ranking.mdx, docs/engineering/reference/outcome-kinds.mdx, packages/resolver/lib/resolve.ts, packages/resolver/lib/outcome/ordering.ts, packages/mailwoman/lib/geocode/result/fork-entity.ts, packages/core/lib/resolver/referential.ts
+verified-with: mailwoman main branch source and local Wikidata/QRank measurements, inspected 2026-12-03
+---
+
+# Come Mailwoman ordina luoghi, punti di riferimento e sedi
+
+Uno stesso nome può appartenere a un'area amministrativa, a un punto di riferimento, a un quartiere, a una sede o a un indirizzo stradale. `Alhambra` identifica il complesso palaziale di Granada, una città in California e una località a Ciudad Real. `Mount Tabor` identifica una montagna in Israele, un rilievo vulcanico a Portland, un quartiere di Portland e un parco su quel rilievo. `Copacabana` identifica un quartiere e una spiaggia di Rio de Janeiro e una cittadina sul lago Titicaca. `30 Rockefeller Plaza` è sia un indirizzo stradale sia il nome di un punto di riferimento. `Saint-Denis` identifica 65 record amministrativi tra Riunione e Francia. `Kharkiv` identifica sia una grande città sia l'oblast circostante.
+
+Il sistema di ordinamento di Mailwoman non comprime questi casi in un unico punteggio globale di popolarità. Separa invece quattro domande distinte: se un candidato rispetta le evidenze spaziali e strutturali dell'input, quale ipotesi di parsing è supportata dall'atlante installato, come si confrontano gli insediamenti all'interno di una singola tabella amministrativa e come si confrontano i record tra strati diversi quando nessuna singola tabella contiene tutte le letture.
+
+## La conformità viene prima della rilevanza
+
+La conformità geografica e strutturale prevale sulla rilevanza globale. Un candidato che soddisfa i vincoli propri dell'indirizzo precede sempre uno che li viola, indipendentemente dalla popolazione o dalle visualizzazioni di pagina.
+
+Tre meccanismi concreti applicano questo ordine:
+
+- **Il contenimento nel luogo genitore è una partizione.** In `Weimar, Texas`, Weimar in Germania ha 65,228 abitanti e Weimar in Texas ne ha 2,152. Poiché la riga texana si trova all'interno della regione analizzata `Texas`, il passaggio di contenimento colloca ogni riga contenuta davanti a ogni riga non contenuta all'interno dello stesso livello di corrispondenza.
+- **Le probabilità a posteriori del codice postale guidano la scelta del paese prima della rilevanza generale.** Quando una query fornisce un codice postale (CAP), il risolutore valuta i candidati utilizzando la distribuzione a posteriori per paese del codice postale invece di ripiegare sull'importanza globale o sulla promozione delle capitali.
+- **L'estensione locale delimita la corrispondenza di sedi e punti di riferimento.** In `Mt. Tabor, Portland, Oregon`, il rilievo e il quartiere di Portland si trovano nella città indicata, mentre la montagna in Israele ne è al di fuori. L'ordinamento degli esiti sposta i candidati solo all'interno di una stessa classe di conformità, quindi né un suggerimento esplicito né la testa di esito del modello possono portare una montagna fuori estensione davanti a un luogo contenuto nell'estensione.
+
+Questo ordinamento basato prima sulla conformità rispecchia l'architettura a due stadi `spatialmatch` e `verifymatch` di Carmen e l'ordinamento con penalità di corrispondenza prioritaria di Nominatim. Evita una modalità di errore tipica delle pipeline puramente additive, in cui il bonus di popolazione di una metropoli lontana sovrasta un luogo locale o un elemento privo di abitanti vicino alla destinazione richiesta.
+
+## Perché il parser resta separato dall'atlante SQLite
+
+Mailwoman separa il parsing degli indirizzi dalla geocodifica con un confine rigoroso. `mailwoman parse` carica il modello neurale, il tokenizer e i lessici compatti a stati finiti (circa 60 MB per il pacchetto dei pesi inglesi) con zero database SQLite, restando così entro i limiti di memoria di browser e installazioni leggere. `mailwoman geocode` apre l'atlante SQLite locale accanto a quel parser: `candidate.db` per i luoghi amministrativi, `landmarks.db` per elementi fisici da Wikidata e GeoNames, `poi.db` per Overture Places, l'opzionale `places-osm.db` per elementi OpenStreetMap compilati localmente e database regionali o nazionali di punti indirizzo per il livello edificio (rooftop).
+
+Poiché il parser non usa SQLite, il geocodificatore affronta un problema di confine ogni volta che considera definitiva una singola sequenza di etichette Viterbi. Diverse ambiguità richiedono record esterni invece del solo testo superficiale:
+
+- `30 Rockefeller Plaza` e `Number One Church Street` condividono lo schema superficiale composto da numero iniziale, nome e tipo di strada, ma uno si risolve tramite un punto indirizzo a livello edificio (rooftop) e l'altro identifica una sede.
+- `Kharkiv`, `Amman` e `Riyadh` identificano sia una regione amministrativa sia il suo capoluogo, quindi un singolo parsing `region` nasconde il record `locality` a meno che entrambi i livelli amministrativi competano.
+- `St David's, Pembrokeshire` e `Les Halles, 75001 Paris` abbinano un toponimo locale a una regione genitore o a un codice postale, dove l'atlante può verificare se una `locality` o un `neighbourhood` esiste all'interno di quell'estensione genitore quando una lettura `venue` o `street` non trova corrispondenza.
+- `Alhambra, Spain` e `Copacabana, Brazil` possiedono sia una riga di località in `candidate.db` sia una riga di punto di riferimento in `landmarks.db`, quindi un ordine arbitrario dei passaggi può scegliere una località minore prima dell'esecuzione dello strato dei punti di riferimento.
+
+Invece di inserire tabelle POI o di punti di riferimento da diversi gigabyte nel parser — scelta che impedirebbe l'esecuzione nel browser e accoppierebbe i pesi del modello agli aggiornamenti dei database — il geocodificatore arbitra le ipotesi concorrenti al confine dell'atlante. Verifica `(house_number, street)` contro i punti indirizzo accanto a `(venue)` contro `poi.db` e `landmarks.db`, consente agli intervalli `region` isolati o qualificati dal paese di competere con le righe `locality` e verifica le ipotesi di sub-località all'interno di un'estensione genitore risolta prima di ripiegare su una risposta non contenuta o più grossolana. [Come Mailwoman trasforma il testo in componenti di indirizzo](./parsing.mdx) descrive la fase di etichettatura a monte.
+
+## Perché la popolazione governa l'ordinamento amministrativo interno
+
+All'interno di `candidate.db`, gli insediamenti competono prima per rango di popolazione piuttosto che per fama enciclopedica grezza. Mailwoman calcola un punteggio logaritmico limitato della popolazione (`referential`) dalla popolazione registrata e integra le sub-località prive di conteggio registrato con una stima prudenziale `place_population_estimate` derivata dall'insediamento contenitore.
+
+L'importanza enciclopedica senza popolazione fallisce sui comuni omonimi amministrativi. Sotto `Saint-Denis`, la frazione nell'Aude conta 418 residenti e ha un'importanza enciclopedica di `0.5683`, mentre il sobborgo di Seine-Saint-Denis nella grande Parigi conta 96,128 residenti e ha un'importanza enciclopedica di `0.1173`. Un ordinamento basato unicamente sull'importanza di Wikipedia pone la frazione davanti alla città. Mailwoman memorizza quindi l'importanza enciclopedica come componente di un punteggio combinato e mantiene ordinate per popolazione le righe dello stesso paese entro una banda di importanza di `0.02`.
+
+Altrettanto decisivo è il comportamento dei dati mancanti. Sulle righe primarie di `candidate.db`, `population > 0` vale sul 29% delle righe e `importance > 0` sul 38%; la riga della località di Croydon in Gran Bretagna registra una popolazione di 206 abitanti e Grimsby non registra nessuno dei due valori. Mailwoman tratta un valore mancante come sconosciuto anziché come zero. Al contrario, la `function_score` di Elasticsearch in Pelias applica `missing: 1` ai documenti privi di popolazione amplificando `population` con peso da 2 a 3. Tale impostazione fa perdere sistematicamente le sedi non popolate e i record amministrativi sparsi rispetto alle località popolate che condividono lo stesso nome. Mailwoman evita soglie di magnitudine su campi sparsi e usa controlli di appartenenza — se un nome esista o meno come record amministrativo — quando decide se escludere o verificare una lettura.
+
+## Perché `sqrt(QRank)` CC0 governa la rilevanza tra strati
+
+La popolazione mette a confronto città con città, ma montagne, monumenti, parchi e nodi di trasporto hanno popolazione residente pari a zero. L'ordinamento tra strati — e i target morbidi di addestramento per la testa di esito a livello di query del modello — richiede una singola grandezza di rilevanza definita sia sugli insediamenti sia sui punti di riferimento.
+
+Altri geocodificatori open source e strumenti cartografici seguono tre strade diverse:
+
+- **Pelias** si affida a `population` e a un campo opzionale `popularity` che nessuno dei suoi quattro importatori principali a monte popola da dati Wikimedia.
+- **Nominatim e Photon** precalcolano `wikimedia_importance` dai collegamenti in ingresso normalizzati logaritmicamente su circa le 40 maggiori edizioni linguistiche di Wikipedia (derivati da dump di Wikipedia sotto CC-BY-SA) e ripiegano su `0.40001 - rank_search / 75` per gli oggetti OpenStreetMap privi di collegamenti, così che le aree amministrative non collegate stiano sotto i punti di riferimento presenti su Wikipedia.
+- **Protomaps** collega direttamente i tag `wikidata` di OpenStreetMap a [QRank](https://qrank.wmcloud.org/) (`QrankDb.java`) per promuovere punti di riferimento e nodi di trasporto rilevanti a livelli di zoom inferiori.
+
+Mailwoman adotta QRank in licenza CC0-1.0 — la somma mobile su 12 mesi delle visualizzazioni umane delle pagine Wikimedia in tutti i progetti collegati via sitelink — e aggrega `sqrt(QRank)` per lettura anziché `log10(sitelinks + 1)`. Due proprietà misurate hanno guidato questa scelta:
+
+1. **Immunità agli abbozzi generati da bot e copertura.** Generatori automatici di voci come Lsjbot (in cebuano, svedese e waray) e bot di comuni europei hanno creato milioni di voci abbozzo specificamente per piccoli comuni (`place`), gonfiandone i conteggi di sitelink Wikidata rispetto a monumenti ed elementi naturali (`venue` e `natural`). Poiché QRank conta le visualizzazioni umane dopo il filtraggio bot di Wikimedia, le voci abbozzo contribuiscono con massa quasi nulla. Tra le concordanze `wd:id` di Who's On First in Mailwoman, QRank CC0-1.0 copre il 98.7% (`709,096 / 718,497`) delle voci, rispetto al 3.38% (`24,292`) presente in `landmarks.db`, senza alcun vincolo CC-BY-SA o ODbL.
+2. **Nessuna distorsione da conteggio post-logaritmo.** Una somma post-logaritmo sulle entità di una lettura (`sum(log10(sitelinks + 1))` oppure `sum(log10(QRank + 1))`) premia il numero di entità rispetto alla notorietà della singola entità: tre piccole località con 9 sitelink ciascuna ottengono `3 * 1.0 = 3.0` e superano un singolo punto di riferimento con 100 sitelink (`2.0`). Sommare `sqrt(QRank)` prima della normalizzazione preserva la separazione tra punto di riferimento e località attenuando al contempo la distorsione dovuta al traffico in lingua inglese rispetto alle visualizzazioni lineari grezze. Ad esempio, `sum(sqrt(QRank))` assegna ad `Alhambra` il 76.9% a `venue` contro il 23.1% a `place`, e a `Mount Tabor` il 77.7% a `natural` contro il 22.3% a `place`.
+
+Quando un'entità non ha alcun elemento Wikidata o nessuna voce QRank, la sua rilevanza tra strati rimane sconosciuta. Durante l'addestramento, le righe con una lettura concorrente non misurata vengono mascherate fuori dalla loss della testa di esito invece di ricevere una quota pari a zero.
+
+## Perché `confidence` dei POI Overture rimane ancorata
+
+`poi.db` memorizza righe di Overture Places il cui unico punteggio per riga è la `confidence` di esistenza di Overture, filtrata a `>= 0.85` in fase di compilazione. Quel numero stima se un'attività o un sito esista nel mondo reale, non quanto sia probabile che un chiamante lo cerchi a livello globale: una baita nel Tennessee può segnare `0.92` accanto a Buckingham Palace a `0.99`.
+
+Poiché `confidence` non è rilevanza di ricerca, le sonde su `poi.db` non competono mai globalmente con punti di riferimento supportati da QRank o città popolate. Le sonde di entità non ancorate rispondono solo quando un singolo POI fisico detiene l'esatto nome normalizzato a livello mondiale (o entro uno scope nazionale esplicito), mentre le catene con più sedi e le attività locali richiedono un ancoraggio spaziale (una località, un codice postale o una via risolti), uno scope nazionale o una corrispondenza stradale corroborata. `POILookup` spinge sia `country` sia il `center` di ancoraggio nel recupero dei candidati prima di applicare i limiti sul numero di righe, in modo che una filiale locale di una catena nazionale non venga troncata dietro righe lontane.
+
+## Corroborazione tra fonti e confine tra dati permissivi e OpenStreetMap
+
+La maggior parte dei geocodificatori fonde tutte le fonti a monte in un unico indice unificato in fase di compilazione. Una volta fuse le righe, i chiamanti non possono più stabilire se una coordinata provenga da un registro catastale nazionale o da una modifica collaborativa, non possono separare i dataset con licenza permissiva da quelli soggetti a ODbL e non vedono mai quando due fonti discordano sullo stesso indirizzo.
+
+Mailwoman mantiene registri nazionali di indirizzi, intervalli US Census TIGER, `OS Open Roads`, Overture Places e Wikidata in database SQLite separati dagli strati locali OpenStreetMap per livello edificio (rooftop), vie e POI. Il repertorio geografico (gazetteer) predefinito `candidate.db` mantiene Overture Divisions e le righe dei codici postali OpenStreetMap dell'Irlanda del Nord in tabelle indipendenti di Collective Database accanto a Who's On First e GeoNames (vedi [dati e licenze](/product/data-and-licensing)). Con il comportamento predefinito `sourceOrder: "registers-first"` e `corroborateSources: false`, le corrispondenze sui registri nazionali eseguono zero letture dagli strati locali OpenStreetMap.
+
+I chiamanti che installano strati OpenStreetMap accanto a strati permissivi scelgono come i due competono al momento della query senza fonderli in fase di compilazione:
+
+- **`registers-first` con `corroborateSources: true`** mantiene intatta ogni coordinata permissiva mentre sonda OpenStreetMap in parallelo su punti indirizzo, interpolazione, tabelle stradali, sedi e toponimi, riportando `corroborated`, `disputed`, `register_only` o `observed_only` insieme alla separazione misurata in `distance_m` rispetto alla soglia di accordo di `50 m`.
+- **`osm-first`** sonda OpenStreetMap insieme agli strati permissivi, consente a `addr:interpolation` di OpenStreetMap di rispondere prima degli intervalli TIGER e ai POI di OpenStreetMap di rispondere prima di Overture Places, mantiene i registri nazionali designati in testa in caso di parità su punti indirizzo e vie e preserva la gerarchia `placeID` di Who's On First tramite gli ID WOF concordati sulle righe di luoghi OpenStreetMap.
+- **`osm-first-strict`** consente a OpenStreetMap di rispondere ogniqualvolta detenga la chiave cercata, registrando nel contempo la riga permissiva in `corroboration.secondary`.
+
+Ogni coordinata fornita da OpenStreetMap imposta `coordinate_source.source` a `openstreetmap:<cc>` (e ogni endpoint di corroborazione OpenStreetMap imposta `corroboration.secondary.source`), così che l'attribuzione ODbL e le tutele API rimangano legate alle righe effettive che hanno risposto a ciascuna query.
+
+## Dove leggere le regole esatte
+
+Questa pagina spiega le motivazioni dietro il progetto di ordinamento di Mailwoman. I riferimenti ingegneristici specificano ciascuna formula, costante, schema di tabella e passaggio di spareggio:
+
+- [Riferimento sull'ordinamento dei luoghi](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/reference/place-ranking.mdx) — gli esatti passaggi di ordinamento in `resolveNode`, la formula `referential`, `PRIMARY_PREFERENCE_LOG10`, `SAME_COUNTRY_IMPORTANCE_TIE_BAND`, il clustering di `poi.db` e le regole di `landmarks.db`.
+- [Riferimento sui tipi di esito](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/reference/outcome-kinds.mdx) — il vocabolario chiuso degli esiti, le asserzioni di appartenenza dei record, i contratti di `outcomeHint` e `outcomeFilter`, le classi di conformità e le formule dei target morbidi `sqrt(QRank)`.
+- [Perché una coordinata di geocodifica ha un livello di precisione](./geocoding.mdx) e [Cosa può dirti un punteggio di confidenza](./confidence-and-limits.mdx) — come i record selezionati si mappano su `resolution_tier`, `epistemic_status`, `candidates` e `declared_ambiguity`.

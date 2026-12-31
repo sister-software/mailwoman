@@ -1,0 +1,113 @@
+---
+title: Commission and verify custom regional models
+description: How custom regional parser training isolates your address corpus, proves accuracy gains on unseen holdouts, and delivers offline-verifiable mwt1 grants and mwp1 provenance manifests.
+role: guide
+keywords:
+  - fine-tune
+  - fine-tuning
+  - custom training
+  - training runbook
+  - custom data
+verified-with: mailwoman v12.6.0 (@mailwoman/license, @mailwoman/core/license, and mailwoman license CLI)
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Commission and verify custom regional models
+
+Mailwoman's published global model covers standard postal formats worldwide, yet regional carriers, utilities, and enterprise directories encounter proprietary site codes, local rural addressing, or multilingual conventions that standard weights miss.
+
+Commercial custom training lets your organization commission private parser weights tuned to your regional or proprietary corpus — with strict data isolation, verified accuracy gains over the published baseline, and cryptographic proof of every file shipped into your environment.
+
+## How a custom training engagement works
+
+1. **Source rights and residency review:** Every proposed dataset is audited before ingestion. Customer-proprietary records stay in an isolated corpus manifest and never enter Mailwoman's public training data. Share-alike (`ODbL-1.0`, `CC-BY-SA`) and copyleft (`AGPL-3.0-only`) datasets are excluded from permissive commercial models, and statutory territorial limits (such as domestic-only national registers) stay bound to their authorized jurisdiction.
+2. **Clean held-out evaluation:** Corpora split deterministically by record group so variants of the same address never appear in both training and evaluation. Before grading a new model, Mailwoman audits overlap against both the published baseline corpus and your customer corpus so every comparison runs strictly on verified unseen addresses.
+3. **Cryptographic authorization and provenance:** Platform download keys (`mwl1`) grant zero training permissions. Commercial training runs under a time-bounded, signed **`mwt1` training grant** issued under a written training agreement. Every exported model produces a signed **`mwp1` provenance manifest** (`<model>.provenance.json`) binding the model weights and every sidecar file by byte length and SHA-256 hash.
+4. **Sovereign delivery:** Your organization receives the signed int8 weights, provenance manifest, and evaluation verdict to deploy inside your own VPC or air-gapped infrastructure — verified strictly offline with zero outbound telemetry.
+
+## Prerequisites for verifying delivered models
+
+- <NodeRequirement />.
+- Your `mwt1` commercial training grant token (stored in `MAILWOMAN_TRAINING_GRANT`).
+- Your delivered model directory containing the weights and `<model>.provenance.json`.
+
+## 1. Verify your training grant offline
+
+`mailwoman license verify` validates the Ed25519 signature on your `mwt1` grant against the public key register compiled into every Mailwoman release, with zero network calls:
+
+```sh
+npx mailwoman license verify --key "$MAILWOMAN_TRAINING_GRANT"
+```
+
+The command exits 0 when the grant is valid and unexpired, or 1 with a structured refusal reason (`missing`, `not_a_training_grant`, `invalid`, `unknown_key`, `expired`, `not_permitted`, or `other_grant`).
+
+## 2. Verify delivered model provenance offline
+
+Before promoting a delivered model into staging or production, verify its signed `mwp1` provenance manifest with `--require-signature`:
+
+```sh
+npx mailwoman license provenance \
+  --manifest ./export/model-int8.provenance.json \
+  --require-signature
+```
+
+Verification checks:
+
+- **Separate trust keys:** Provenance signatures verify against dedicated provenance public keys (`provenance_keys`), disjoint from license keys.
+- **Exact byte integrity:** Every bound file (model graph and sidecars) must match its recorded relative path, byte length, and SHA-256 digest. Any modified or swapped file fails immediately with `artifact_mismatch`.
+- **Transformation chain:** Post-export steps such as quantization record their parent `provenance_id`, `manifest_sha256`, and transformation so you can audit the full lineage from trained checkpoint to deployed int8 binary.
+- **Permanent auditability:** A verified provenance manifest stays verifiable after its admitting training grant expires because provenance records run history rather than active entitlement.
+
+## 3. Enforce grant and provenance checks in CI or startup code
+
+Use the TypeScript verification helpers to check model authorization inside your own deployment pipeline or service startup:
+
+```ts
+import { verifyTrainingGrant } from "@mailwoman/core/license/key"
+import { verifyProvenanceManifest } from "@mailwoman/core/license/provenance"
+import { checkTrainingEntitlement } from "@mailwoman/core/license/training"
+import { deploymentAdmission } from "@mailwoman/license/product/entitlement"
+
+const grantToken = process.env["MAILWOMAN_TRAINING_GRANT"] ?? ""
+
+const trainCheck = await checkTrainingEntitlement(grantToken)
+
+if (!trainCheck.admitted) {
+	throw new Error(`Training grant refused (${trainCheck.refusal}): ${trainCheck.reason}`)
+}
+
+const provenance = await verifyProvenanceManifest("./export/model-int8.provenance.json", {
+	requireSignature: true,
+})
+
+if (provenance.status !== "verified") {
+	throw new Error(`Provenance refused (${provenance.refusal}): ${provenance.reason}`)
+}
+
+const recordedGrantID = provenance.payload.training?.grant?.grant
+
+if (!recordedGrantID) {
+	throw new Error("Provenance manifest records no commercial training grant ID.")
+}
+
+const grantVerification = await verifyTrainingGrant(grantToken)
+const deployCheck = deploymentAdmission(grantVerification, recordedGrantID)
+
+if (!deployCheck.admitted) {
+	throw new Error(`Deployment refused (${deployCheck.refusal}): ${deployCheck.reason}`)
+}
+
+console.log("Verified provenance", provenance.payload.provenance_id, "for grant", deployCheck.grant.grant)
+```
+
+## Scope a custom regional model
+
+Commercial training grants (`mwt1`) and attested provenance manifests (`mwp1`) are issued under a written training agreement rather than self-service checkout. See [commercial licensing](/license/commercial#model-training-and-continued-use) or [email licensing](mailto:hello@sister.software?subject=Mailwoman%20custom%20regional%20training) to review your regional corpus, accuracy targets, and delivery timeline.
+
+## Related
+
+- [Custom regional models overview](/features/custom-models) for buyer outcomes and engagement options.
+- [Deploy a sovereign in-country stack](./sovereign-in-country.mdx) for zero-egress and air-gapped deployment.
+- [Parse your first address](../start.mdx) to test the published model on your own addresses first.
+- [What supports a model-quality claim?](../explanation/data-and-model-quality.mdx) for how Mailwoman runs held-out release comparisons.

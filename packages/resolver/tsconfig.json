@@ -1,0 +1,23 @@
+{
+	"extends": "@sister.software/tsconfig/node",
+	"compilerOptions": {
+		"rootDir": "./lib",
+		"outDir": "./out",
+		"emitDeclarationOnly": false,
+		"rewriteRelativeImportExtensions": true,
+		"erasableSyntaxOnly": true
+	},
+	"references": [
+		{ "path": "../gazetteer" },
+		{ "path": "../core" },
+		{ "path": "../postcode" },
+		{ "path": "../recognizer" },
+		{ "path": "../spatial" },
+		{ "path": "../codex" },
+		{ "path": "../evidence" },
+		{ "path": "../match" },
+		{ "path": "../registry" }
+	],
+	"include": ["./lib/**/*"],
+	"exclude": ["./out/**/*", "./test/**/*", "./**/*.test.ts", "./**/*.test.tsx"]
+}

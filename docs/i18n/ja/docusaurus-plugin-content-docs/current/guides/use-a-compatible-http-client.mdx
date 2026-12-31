@@ -1,0 +1,192 @@
+---
+title: Nominatim・Photon・libpostal クライアントを Mailwoman に向ける
+description: 既存の Nominatim、Photon、または libpostal の REST クライアントのベース URL を 1 か所変更するだけで Mailwoman へ切り替え、クライアントが参照するレスポンスフィールドを確認します。
+role: guide
+verified-with: "@mailwoman/libpostal, @mailwoman/nominatim, and @mailwoman/photon source and live libpostal component projection on Node.js v26.2.0, checked 2026-12-15"
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Nominatim・Photon・libpostal クライアントを Mailwoman に向ける
+
+HTTP クライアントを書き直すことなく、Nominatim、Photon、または libpostal サーバーを置き換えられます。各 Mailwoman 互換パッケージはそれぞれのサービスの REST ルートをローカルポートで公開するため、128 GB の PostgreSQL サーバーや 75 GB の Elasticsearch クラスタを構築したり、2 GB の C 製 libpostal データをコンパイルしたりすることなく、ベース URL を 1 つ変更するだけで切り替えられます。
+
+## 互換サーバーを選ぶ
+
+| クライアント種別 | インストールコマンド                         | 起動コマンド                      | 主なルート                                   | 地理データの要否                     |
+| ---------------- | -------------------------------------------- | --------------------------------- | -------------------------------------------- | ------------------------------------ |
+| **Nominatim**    | `npm install mailwoman @mailwoman/nominatim` | `npx nominatim serve --port 7803` | `GET /search`、`GET /reverse`、`GET /status` | 必要（`candidate` + 地域レイヤー）   |
+| **Photon**       | `npm install mailwoman @mailwoman/photon`    | `npx photon serve --port 7804`    | `GET /api`、`GET /reverse`                   | 必要（`candidate` + 地域レイヤー）   |
+| **libpostal**    | `npm install @mailwoman/libpostal`           | `npx libpostal serve --port 7805` | `GET`/`POST /parse`、`GET`/`POST /expand`    | 不要（同梱の重みで住所パースを実行） |
+
+いずれのサーバーも、稼働中の OpenAPI 3.1 スキーマを `GET /openapi.json` で公開します。
+
+## 前提条件
+
+- <NodeRequirement />。
+- **Nominatim** および **Photon** クライアントの場合は、グローバルの `candidate` データベースに加えて、クエリ対象とする国の住所レイヤー（例: ワシントン D.C.）を取得します。
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+
+npx mailwoman data pull places
+npx mailwoman data pull us --only us-dc
+```
+
+**libpostal** クライアントには地理データベースは不要です。
+
+## Nominatim クライアント
+
+サーバーを起動し、クライアントのベース URL を `http://127.0.0.1:7803` に向けます。
+
+```sh
+npx nominatim serve --port 7803 --host 127.0.0.1 --candidate-db "$MAILWOMAN_DATA_ROOT/db/wof/candidate.db"
+```
+
+`format=jsonv2` および `addressdetails=1` を付けて `GET /search` に問い合わせます。
+
+```sh
+curl --get http://127.0.0.1:7803/search \
+  --data-urlencode "q=1600 Pennsylvania Ave NW, Washington, DC 20500" \
+  --data-urlencode "format=jsonv2" \
+  --data-urlencode "addressdetails=1"
+```
+
+```json
+[
+	{
+		"place_id": 2734451821,
+		"lat": "38.89767510742324",
+		"lon": "-77.03654697024702",
+		"display_name": "1600, Pennsylvania Ave NW, Washington, DC, 20500",
+		"class": "place",
+		"type": "house",
+		"address": {
+			"house_number": "1600",
+			"road": "Pennsylvania Ave NW",
+			"city": "Washington",
+			"state": "DC",
+			"postcode": "20500"
+		},
+		"mailwoman": {
+			"coordinate_source": { "source": "overture:NAD", "release": "2026-05-20.0" }
+		}
+	}
+]
+```
+
+_（レスポンスには `licence`、`annotations`、`engine` メタデータも含まれます。すべてのフィールドは `/openapi.json` で確認できます。）_
+
+### 切り替え前に確認すべき Nominatim との差異
+
+- **含まれるフィールド:** `place_id`、`lat`、`lon`（文字列）、`display_name`、`class`、`type`、`address`、および `mailwoman.coordinate_source` が返ります。`jsonv2` では `category` ではなく `class` を返し、`address.state` は `"DC"` のように入力の略称を保持する点に注意してください。
+- **省略される OSM 固有フィールド:** `osm_type`、`osm_id`、`boundingbox`、`importance`、`place_rank` は出力されません。構造化クエリ（`city` + `state` など）では、`class`、`type`、`address` を含まない地名の重心が返ります。
+- **`/lookup` は `501` を返す:** OSM ID ルックアップ（`GET /lookup?osm_ids=...`）は非対応であり、HTTP `501 Not Implemented` を返します。
+- **`/reverse` には行政区画用の地名辞典（ガゼティア）が必要:** `MAILWOMAN_DATA_ROOT` 配下に `db/wof/admin-global-priority.db` を配置してください（[座標を逆ジオコーディングする](./reverse-geocode.mdx)を参照）。配置されていない場合、`/reverse` は HTTP `200` でボディ `null` を返します。
+
+## Photon クライアント
+
+サーバーを起動し、クライアントを `http://127.0.0.1:7804` に向けます。
+
+```sh
+npx photon serve --port 7804 --host 127.0.0.1 --candidate-db "$MAILWOMAN_DATA_ROOT/db/wof/candidate.db"
+```
+
+`GET /api` に問い合わせます。
+
+```sh
+curl --get http://127.0.0.1:7804/api \
+  --data-urlencode "q=1600 Pennsylvania Ave NW, Washington, DC 20500" \
+  --data-urlencode "limit=1"
+```
+
+```json
+{
+	"type": "FeatureCollection",
+	"features": [
+		{
+			"type": "Feature",
+			"geometry": { "type": "Point", "coordinates": [-77.03654697024702, 38.89767510742324] },
+			"properties": {
+				"osm_key": "place",
+				"osm_value": "house",
+				"type": "house",
+				"housenumber": "1600",
+				"street": "Pennsylvania Ave NW",
+				"city": "Washington",
+				"state": "District of Columbia",
+				"postcode": "20500",
+				"country": "United States",
+				"countrycode": "us",
+				"mailwoman": {
+					"coordinate_source": { "source": "overture:NAD", "release": "2026-05-20.0" }
+				}
+			}
+		}
+	]
+}
+```
+
+### 切り替え前に確認すべき Photon との差異
+
+- **含まれるプロパティ:** `osm_key`、`osm_value`、`type`、住所フィールド、`country`、`countrycode`、および `limit` パラメータに対応しています。`state` は正式名称（`"District of Columbia"`）を返します。
+- **省略されるプロパティ:** `osm_id`、`osm_type`、`extent` は出力されず、`house` 結果では `name` が省略されます。
+- **行政区画用の地名辞典（ガゼティア）がない場合の `/reverse`:** `db/wof/admin-global-priority.db` をインストールするまでは、HTTP `200` で空の GeoJSON 配列 `features: []` を返します。
+
+## libpostal クライアント
+
+パーサーサーバーを起動します（地理データベースは不要です）。
+
+```sh
+npx libpostal serve --port 7805 --host 127.0.0.1
+```
+
+`POST /parse` にパースリクエストを送信します。
+
+```sh
+curl -X POST http://127.0.0.1:7805/parse \
+  -H "content-type: application/json" \
+  -d '{"query":"350 5th Ave Apt 4B, New York, NY 10118"}'
+```
+
+```json
+[
+	{ "label": "house_number", "value": "350" },
+	{ "label": "road", "value": "5th Ave" },
+	{ "label": "unit", "value": "Apt 4B" },
+	{ "label": "city", "value": "New York" },
+	{ "label": "state", "value": "NY" },
+	{ "label": "postcode", "value": "10118" }
+]
+```
+
+展開リクエストは `POST /expand` に送信します。
+
+```sh
+curl -X POST http://127.0.0.1:7805/expand \
+  -H "content-type: application/json" \
+  -d '{"address":"781 Franklin Ave Brooklyn NY"}'
+```
+
+```json
+{
+	"expansions": ["781 Franklin Ave Brooklyn NY", "781 Franklin Avenue Brooklyn NY"]
+}
+```
+
+### 切り替え前に確認すべき libpostal との差異
+
+- **元の文字ケースが保持される:** 値は強制的に小文字化されず、入力の大文字・小文字がそのまま維持されます。
+- **同一ラベルの重複があり得る:** 複数パートや入れ子を含む入力では、同じ `label` を持つエントリが複数返る場合があります（例: 2 つの `city` または `road` セグメント）。呼び出し側が単一のマップキーを暗黙に上書きするのではなく、順序付き配列として処理できることを確認してください。
+
+## 安全に切り替えるためのチェックリスト
+
+1. **ステージング環境で代表的なトラフィックをリプレイする:** 本番の実クエリから抽出したサンプルを、既存のエンドポイントと Mailwoman 互換サーバーの両方に送信します。
+2. **クライアントが参照するフィールドの差分を比較する:** 必要なすべての JSON キーと型が揃っていること、またどのハンドラも `osm_id` や `boundingbox` に依存していないことを確認します。
+3. **空状態や未実装レスポンスの処理を確認する:** クライアントが Nominatim `/reverse` の `null`、Photon `/reverse` の `features: []`、Nominatim `/lookup` の `501` を適切に処理できることを確認します。
+4. **ベース URL を切り替える:** クライアント設定またはリバースプロキシのアップストリームを Mailwoman に切り替えます。
+
+## 次のステップ
+
+- [HTTP インターフェースリファレンス](../reference/http.mdx)では、すべての互換ルート、パラメータ、およびステータスコードを一覧で説明しています。
+- [互換 HTTP API](/features/compatible-http-apis)では、Nominatim・Photon・libpostal チーム向けの移行トレードオフをまとめています。

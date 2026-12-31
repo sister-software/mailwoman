@@ -1,0 +1,110 @@
+{
+	"$comment": "Single source of truth for the coordinated release. The npm packages all publish at `version` (sync mode — see RELEASING.md). The model identity (which trained artifact the neural-weights-* packages bundle) lives under `weights`, decoupled from the artifact's historical filename. Paths are relative to the data root ($MAILWOMAN_DATA_ROOT, resolved by `dataRootPath()` — override individual files with MAILWOMAN_PUBLISH_MODEL). Bump `version` here in lockstep with the release; copy-weights.ts, the ship script, and the model card all read this instead of hardcoding the numbers.",
+	"version": "14.0.1",
+	"locales": ["en-us", "fr-fr", "en-gb", "de-de", "en-in", "es-es", "it-it", "en-nz", "en-au"],
+	"weights": {
+		"model": "models/quantized/model-v1010-bytestem-v14-global-v095-s42-step-084500-int8.onnx",
+		"trainingStep": 84500,
+		"lineage": "v10.1.0-bytestem-v14-global-v095-s42 seed 42, step-084500 (2026-12-27; int8 md5 730fd5ea5b9dd716857afa5b39cdc112, sha256 3b23ef51c4a2135ef9631260dfd14c800ef2fa216337a2e0af4b6a10a9edfb88, fp32 md5 84aa161aa6e7129b60ea4b24802110c7, sha256 a85e841b6f8bf1a448c2671efd62841afb224f6010f3a8e4bc510ec9f763ba22, provenance mwprov_af1f5b58e90a1d3e86a649e5, parent fp32 provenance mwprov_3144ef544e8be22d532f5f33, run mwrun_d8105cd1460b0559f242eb1c, resolved config sha256 1faa7253670a38def6ef4811694a4030c8a95f6940d8d457a2e0a7ddae512fae). From scratch, 84,500 steps at batch 512, cosine, seed 42, Rust trainer under LicenseRef-Commercial, config v10.1.0-bytestem-v14-global-v095-s42.yaml on corpus v0.9.5-compact (67,449,807 rows across 205 sources; 196 sources and 247 admitted countries drawn in epoch 0; 66,810,545 train / 262,688 val / 376,574 test) paired with global DMSB1 dark-matter sidecar v0.9.5-compact-v2.dmsb1 (64,728,054 unique canonical pairs, 96.74% row coverage across all 205 sources and 24 support targets). First v14 architecture release: byte_window=48, decoupled case_ids and boundary_ids embeddings, 36-dim Sphere2Vec postcode anchor features (anchor_features[36]), and an 8-channel within-country physical-prior environment_head (4-way softmax settlement simplex plus 4 sigmoid quantiles); drops legacy SentencePiece tokenizer files and enables NativeNeuralRunner by default alongside WASM ABI v4. Release requirements v26 confirmation role against 13.1.0 (17,466 verified-unseen rows across five newly drawn disjoint collections, 50 known-overlap rows excluded, Lean 4 mw-verify-verdict certificate verified): pass, 17 of 17 checks pass (0 fail); objective +0.0007 [-0.0018, +0.0033] (0.9868 to 0.9875), geocode +0.0006 [-0.0017, +0.0029] (0.8494 to 0.8500), overall exact parse 99.17% to 99.24% (22 fixed / 9 broken); gains on country-IN (+0.84 pp, 0.9790 to 0.9874, 8 fixed / 0 broken on 953 unseen NHP hospital groups; IN geocode +0.84 pp), po_box_cedex (+0.13 pp, 0.9975 to 0.9988), venue_unit (+0.11 pp, 0.9910 to 0.9922), and country-AU (0.9990 to 1.0000); reported losses inside registered thresholds on country-ES (-0.30 pp, 0.9600 to 0.9570; ES geocode -0.10 pp) and IT geocode (-0.40 pp, 98.90% to 98.50%, IT exact parse flat at 98.90%). SIGSPATIAL 2026 MESSY STREETS Gold Tier (3,000 obs, 959 distinct): mailwoman-plus-osm 100.0% CRR, 99.7% GH1, 92.7% GH4, 70.9% GH6 (median 48 m, p90 3.36 km), mailwoman-permissive 100.0% CRR, 99.7% GH1, 91.6% GH4, 65.9% GH6 (median 64 m, p90 4.34 km). || Prior: v9.5.0-bytestem-global-v095-s42 seed 42, step-084500 (2026-12-19; int8 md5 b57ed04a6ad1ad2e3c5d240a986e01a7, sha256 003cf2429eed56047308085b3baf49484d4340e958afb9117a80e65bf7c86de3, provenance mwprov_cc0e9d6f80915ae6731602fe, run mwrun_b4ee0eae73ac154482cb6acc) on corpus v0.9.5-compact; passed release requirements v25 (17 of 17 checks pass, Lean 4 certificate verified)."
+	},
+	"softFeed": {
+		"$comment": "Soft-feed artifacts materialized into each neural-weights-<locale> workspace at publish time by copy-weights.ts so `loadFromWeights` feeds the channels the anchor+gazetteer-trained model expects. The PCB1 postcode binary is built from the WOF postcode extract per locale; the gazetteer lexicon is the codex-generated repo file. Paths under `db` are relative to the data root's `wof/`. Like the weights binaries, these are skipped in CI (MAILWOMAN_SKIP_WEIGHTS_COPY) — the publish workflow places them via the HF fetch step.",
+		"gazetteerLexicon": "data/gazetteer/anchor-lexicon-v1.json",
+		"streetTypeLexicon": "data/gazetteer/street-type-lexicon-v4.json",
+		"localitySurfaceLexicon": "gazetteer/locality-surface-lexicon-v7.json",
+		"countryLexicon": "data/gazetteer/country-surface-lexicon-v1.json",
+		"postcodeDBByCountry": {
+			"$comment_gb": "Uses the OGL v3.0 Ordnance Survey Code-Point Open postcode source (`postalcode-gb-codepoint.db`, 1,749,839 unit keys) paired with `requires.anchor.span_mode` in `packages/neural-weights-en-gb/model-card.json`.",
+			"gb": "postalcode-gb-codepoint.db",
+			"us": "postalcode-us.db",
+			"fr": "postalcode-intl.db",
+			"de": "postalcode-intl.db",
+			"es": "postalcode-intl.db",
+			"it": "postalcode-intl.db"
+		},
+		"postcodePrefixByCountry": {
+			"$comment": "The PFX1 postcode-prefix indexes the anchor-region prior reads, one scope per entry, copied by copy-weights.ts from the newest dated file under the data root's `postcode-prefix/` directory as `postcode-prefix-<scope>.bin`. A scope whose PFX1 header records tier `build-local` is refused.",
+			"us": ["us"],
+			"gb": ["gb-esw"]
+		},
+		"pairIndexByCountry": {
+			"$comment": "The PIX1 retrieval index configuration per locale. `source` and `banDir` are relative to the cache root's `sources/`. `boroughDB` resolves under the data root's `db/wof/`. A locale with no entry here ships no pair-index sibling.",
+			"$comment_parentDelta": "`parentDelta` is enabled on us, gb, nz, and fr at delta=5. An absent key means no parentDelta is active for that locale.",
+			"gb": {
+				"$comment": "Great Britain reads Who's On First admin borough pairs and the three committed JSONL pair tables.",
+				"delta": 10,
+				"transitionBeta": 5,
+				"parentDelta": 5,
+				"boroughDB": "admin-global-priority.db",
+				"pairsJsonl": "data/gazetteer/london-pairs-v2.jsonl,data/gazetteer/ni-pairs-v1.jsonl,data/gazetteer/gb-regions-v1.jsonl"
+			},
+			"fr": {
+				"$comment": "Source is the BAN dump (DINUM/IGN, Licence Ouverte 2.0) read through ban/sdk's cleanLieuDit.",
+				"delta": 10,
+				"transitionBeta": 5,
+				"parentDelta": 5,
+				"banDir": "ban"
+			},
+			"in": {
+				"$comment": "WOF-sourced (area, city) pairs with parent-alias expansion.",
+				"delta": 10,
+				"transitionBeta": 5,
+				"boroughDB": "admin-global-priority.db"
+			},
+			"es": {
+				"$comment": "WOF-sourced pairs with parent-alias expansion; leading-postcode locale.",
+				"delta": 10,
+				"transitionBeta": 5,
+				"boroughDB": "admin-global-priority.db"
+			},
+			"it": {
+				"$comment": "WOF-sourced pairs with parent-alias expansion; leading-postcode locale.",
+				"delta": 10,
+				"transitionBeta": 5,
+				"boroughDB": "admin-global-priority.db"
+			},
+			"de": {
+				"$comment": "WOF-sourced (Ortsteil, Gemeinde) pairs.",
+				"delta": 10,
+				"transitionBeta": 5,
+				"boroughDB": "admin-global-priority.db"
+			},
+			"us": {
+				"$comment": "US dependent-locality pairs sourced via Who's On First admin database.",
+				"delta": 10,
+				"transitionBeta": 5,
+				"parentDelta": 5,
+				"boroughDB": "admin-global-priority.db"
+			},
+			"nz": {
+				"source": "openaddresses/extracted/nz/countrywide.csv",
+				"delta": 10,
+				"parentDelta": 5
+			}
+		}
+	},
+	"assets": {
+		"$comment": "Where the model release lives for the demo, the CI weights pull, and public Hugging Face Hub publishing. The release path embeds `version`; publish.yml derives the same path from the model card so CI and local stay in sync.",
+		"r2Bucket": "mailwoman-assets",
+		"r2ReleasePath": "releases/v${version}",
+		"hfBucket": "sister-software/mailwoman",
+		"hfModelRepo": "sister-software/mailwoman-${locale}",
+		"hfOrg": "sister-software",
+		"hfCollection": "sister-software/mailwoman-neural-address-parsing-6b0f3f742318decf748ebafe",
+		"hfDemoSpace": "sister-software/mailwoman",
+		"hfOvertureDivisionsDataset": "sister-software/mailwoman-overture-divisions",
+		"hfFamousPlacesDataset": "sister-software/mailwoman-famous-places"
+	},
+	"addressLayers": {
+		"$comment": "The address-layer version this release serves, by country. `mailwoman data bom` reads that version's manifest and per-region ATTRIBUTION.json from the public bucket, or from the data root when it holds the version, to list each source inside the layer with its publisher's terms. `mailwoman situs publish` prints the line to change here after it publishes a version.",
+		"US": "2026-12-03"
+	},
+	"charWeights": {
+		"cjk": {
+			"model": "models/v8-cjk-regs-s42/served-package/model.onnx",
+			"charVocab": "models/v8-cjk-regs-s42/served-package/char-vocab.json",
+			"lineage": "Legacy v8-cjk-regs step-008000 character weights superseded by unified byte-stem @mailwoman/neural-weights-en-us in v12.1.0+.",
+			"overlays": ["ja-jp", "zh-cn"]
+		}
+	}
+}

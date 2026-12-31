@@ -1,0 +1,119 @@
+---
+title: Adicione um controle de geocodificação no MapLibre
+description: Monte um controle de busca do Mailwoman agnóstico de framework no MapLibre GL JS com navegação ARIA combobox, temas claro e escuro e backends nativo, Photon, Nominatim ou personalizado.
+role: guide
+source-of-truth: packages/maplibre-geocoder/lib/api.ts, packages/maplibre-geocoder/lib/control.ts, packages/maplibre-geocoder/lib/styles.css
+verified-with: "@mailwoman/maplibre-geocoder and maplibre-gl verified in Chromium (Playwright) in light and dark modes, checked 2026-12-16"
+---
+
+import { MapLibreGeocoderDemo } from "#components/MapLibreGeocoderDemo/MapLibreGeocoderDemo"
+import { ECMAScriptModuleProject, NodeRequirement } from "#partials/runtime"
+
+# Adicione um controle de geocodificação no MapLibre
+
+Adicione uma caixa de busca de endereços e lugares a qualquer mapa MapLibre GL JS usando `@mailwoman/maplibre-geocoder`. O pacote tem zero dependências do React, implementa diretamente a interface `IControl` do MapLibre e expõe um módulo de API sem dependência de DOM (`@mailwoman/maplibre-geocoder/api`) que se conecta ao `@maplibre/maplibre-gl-geocoder` ou a interfaces personalizadas.
+
+Teste o controle interativo abaixo. Digite uma consulta como `New York`, `Downing`, `Paris` ou `Tokyo`, navegue pelas sugestões com `ArrowDown` e `ArrowUp`, confirme com `Enter` ou alterne para a API hospedada.
+
+<MapLibreGeocoderDemo />
+
+## Pré-requisitos
+
+- <NodeRequirement /> para compilar seu bundle web.
+- Um <ECMAScriptModuleProject /> usando `maplibre-gl` v4 ou mais recente.
+
+Instale `@mailwoman/maplibre-geocoder` junto com `maplibre-gl`:
+
+```sh npm2yarn
+npm install @mailwoman/maplibre-geocoder maplibre-gl
+```
+
+## 1. Monte `MailwomanGeocoderControl` em um mapa
+
+Importe `MailwomanGeocoderControl` e sua folha de estilos e, em seguida, anexe-o com `map.addControl()`. Informe `apiURL` para sua API nativa do Mailwoman e, opcionalmente, passe `autocompleteURL` quando você executar um worker de preenchimento automático do nomenclátor (gazetteer) (`GET /v1/autocomplete`).
+
+```ts
+import * as maplibregl from "maplibre-gl"
+import "maplibre-gl/dist/maplibre-gl.css"
+import { MailwomanGeocoderControl } from "@mailwoman/maplibre-geocoder"
+import "@mailwoman/maplibre-geocoder/styles.css"
+
+const map = new maplibregl.Map({
+	container: "map",
+	style: "https://tiles.mailwoman.post/styles/light.json",
+	center: [-73.9857, 40.7484],
+	zoom: 12,
+})
+
+const geocoder = new MailwomanGeocoderControl({
+	apiURL: "https://api.mailwoman.post",
+	autocompleteURL: "https://places.mailwoman.post",
+	includeTree: true,
+	maplibre: maplibregl,
+	onResult(feature) {
+		const meta = feature.properties.mailwoman
+
+		console.log(feature.place_name, feature.center, meta.resolution_tier, meta.coordinate_source)
+	},
+})
+
+map.addControl(geocoder, "top-left")
+```
+
+O `mailwoman serve` isolado expõe `/geocode` sem uma rota `/v1/autocomplete`. Quando você omite `autocompleteURL` no modo `native`, `getSuggestions` retorna `{ suggestions: [] }` e pressionar `Enter` envia diretamente para `POST /geocode`.
+
+## 2. Escolha um backend ou integre ao `@maplibre/maplibre-gl-geocoder`
+
+`@mailwoman/maplibre-geocoder/api` não importa APIs do DOM nem código React. Use `createMailwomanGeocoderAPI` para construir um adaptador compatível com `MaplibreGeocoderApi` para qualquer um dos quatro modos de backend:
+
+- **`native` (padrão):** Chama `POST /geocode` e opcionalmente `GET /v1/autocomplete` na sua API Mailwoman. Cada feição Carmen GeoJSON retornada inclui `properties.mailwoman` (`resolution_tier`, `epistemic_status`, `coordinate_source`, `placement`, `components` e, opcionalmente, `tree` e `engine`).
+- **`photon`:** Chama `GET /api` para busca direta e sugestões enquanto o usuário digita contra `@mailwoman/photon`.
+- **`nominatim`:** Chama `GET /search?format=jsonv2&addressdetails=1` contra `@mailwoman/nominatim`.
+- **`custom`:** Delega `forwardGeocode` e `getSuggestions` para seus próprios callbacks, como um runtime WebAssembly no navegador ou um índice offline.
+
+```ts
+import { createMailwomanGeocoderAPI } from "@mailwoman/maplibre-geocoder/api"
+
+const photonAPI = createMailwomanGeocoderAPI({
+	mode: "photon",
+	apiURL: "http://127.0.0.1:2322",
+	limit: 6,
+})
+
+const results = await photonAPI.forwardGeocode({
+	query: "10 Downing Street, London",
+	proximity: [-0.1277, 51.5034],
+})
+
+console.log(results.features[0]?.place_name, results.features[0]?.center)
+```
+
+Para acesso em nível mais baixo a `/geocode` e `/v1/autocomplete` sem projeção Carmen GeoJSON, chame `createMailwomanAPIClient` de `@mailwoman/maplibre-geocoder/api`. O Mailwoman Earth usa esse cliente diretamente para manter intactas árvores completas de análise, marcas do motor e callbacks de progresso de estágio.
+
+## 3. Personalize o tema com propriedades customizadas de CSS
+
+`@mailwoman/maplibre-geocoder/styles.css` responde automaticamente a `[data-theme="dark"]` e `prefers-color-scheme: dark`. Sobrescreva qualquer propriedade customizada `--mw-geocoder-*` em `.mw-geocoder` para combinar com os tokens de superfície da sua aplicação:
+
+```css
+.mw-geocoder {
+	--mw-geocoder-bg: rgba(255, 255, 255, 0.96);
+	--mw-geocoder-text: #111827;
+	--mw-geocoder-accent: #1d4ed8;
+	--mw-geocoder-radius: 0.5rem;
+	--mw-geocoder-width: min(24rem, calc(100vw - 2rem));
+}
+```
+
+## 4. Navegação por teclado e acessibilidade
+
+`MailwomanGeocoderControl` implementa o padrão WAI-ARIA 1.2 combobox (`role="combobox"`, `aria-expanded`, `aria-controls`, `aria-activedescendant`, `role="listbox"`, `role="option"`) além de uma live region `role="status"` em modo polite:
+
+- **`ArrowDown` / `ArrowUp`:** Navegam pelas sugestões abertas e atualizam `aria-activedescendant`.
+- **`Enter`:** Seleciona a sugestão destacada ou executa `forwardGeocode` na entrada atual quando nenhuma opção está destacada.
+- **`Escape`:** Fecha a lista de sugestões no primeiro pressionamento. No segundo pressionamento, limpa o campo e remove o marcador ativo.
+
+## Próximos passos
+
+- [Adicionar preenchimento automático de nomes de lugares](./add-autocomplete.mdx) explica como servir sugestões por prefixo a partir de um índice FST.
+- [Usar um cliente HTTP compatível](./use-a-compatible-http-client.mdx) aborda como executar o Mailwoman por trás de rotas Photon e Nominatim.
+- [Referência da API HTTP](../reference/http.mdx) documenta `/geocode`, endpoints de coordenada para lugar e opções de viés de requisição.

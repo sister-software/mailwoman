@@ -1,0 +1,73 @@
+---
+title: 解析您的第一筆地址
+description: 安裝 Mailwoman，在 Node.js 本機解析自由格式地址並檢視結構化元件。
+role: tutorial
+keywords:
+  - setup
+  - quickstart
+  - getting started
+  - install
+  - npm
+  - first parse
+  - tutorial
+  - node
+  - typescript
+verified-with: mailwoman v12.3.0 (model 12.2.0) on Node.js v26.2.0 and Linux x64, checked 2026-12-24
+---
+
+# 解析您的第一筆地址
+
+無須任何 API 金鑰，即可在 Node.js 本機解析、地理編碼並比對自由格式的國際地址。基礎套件已隨附全球神經網路解析器，不需安裝地理資料庫即可運作。
+
+## 1. 安裝 Mailwoman
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+此套件隨附神經網路解析器及其模型權重。若您需要完整的入門專案架構（Node、Express、Hono、Fastify、瀏覽器結帳或 Docker），請執行 `npm create mailwoman`——詳見[建立專案架構](./guides/scaffold-a-project.mdx)。
+
+## 2. 解析一筆地址
+
+將以下程式碼儲存為 `parse.mts`：
+
+```ts file=./start.snippet.mts
+
+```
+
+`createParser` 只會載入一次模型以供多次請求重複使用，`await using` 則會在區塊結束時自動釋放資源。
+
+## 3. 執行程式碼
+
+Node 可直接執行 TypeScript：
+
+```sh
+node parse.mts
+```
+
+```text
+┌─────────┬─────────────────┬────────────┬────────────┐
+│ (index) │ tag             │ value      │ span       │
+├─────────┼─────────────────┼────────────┼────────────┤
+│ 0       │ 'unit'          │ 'Apt 4B'   │ '[0, 6)'   │
+│ 1       │ 'house_number'  │ '350'      │ '[7, 10)'  │
+│ 2       │ 'street'        │ '5TH'      │ '[11, 14)' │
+│ 3       │ 'street_suffix' │ 'Ave'      │ '[15, 18)' │
+│ 4       │ 'locality'      │ 'New York' │ '[19, 27)' │
+│ 5       │ 'region'        │ 'NY'       │ '[28, 30)' │
+│ 6       │ 'postcode'      │ '10118'    │ '[31, 36)' │
+└─────────┴─────────────────┴────────────┴────────────┘
+```
+
+每一列皆列出元件標籤、對應值，以及在 `result.tree.raw` 中的 `[start, end)` 字元區間。若需用於表單自動填入的扁平鍵值物件，請呼叫 `decodeAsJSON(result.tree)`。
+
+## 選擇您的下一步
+
+- **將地址地理編碼為座標：** 依照[對地址檔案進行地理編碼](./tutorials/geocode-a-file.mdx)下載本機地理資料層，並解析屋頂或街道層級座標。
+- **比對並去重地址紀錄：** 依照[比對紀錄](./guides/match-records.mdx)串聯雜亂資料表，同時完整保留不同的公寓戶號。
+- **離線稽核地址名錄：** 依照[稽核地址名錄](./guides/audit-address-registers.mdx)驗證原始 CSV 檔案並匯出 GeoJSON 差異摘要。
+- **嵌入 Web 伺服器或容器：** 參閱[部署指南](./deployments/index.mdx)，了解 Hono、Fastify、Express 與 Docker 的整合方式。
+- **在瀏覽器分頁內解析：** 依照[在瀏覽器中解析地址](./guides/parse-in-browser.mdx)，於 Web Worker 或 React 應用程式中執行 WebAssembly 解析器。
+- **加入地圖搜尋或自動完成：** 依照[加入 MapLibre 地理編碼控制項](./guides/maplibre-geocoder.mdx)或[加入地名自動完成功能](./guides/add-autocomplete.mdx)。
+- **使用 Python、Rust、SQL 或 HTTP 轉接器：** 瀏覽[實務指南](./guides/index.mdx)。
+- **查閱 API 與結構描述：** 閱讀[函式庫 API](./reference/library.mdx)、[CLI 參考](./reference/cli.mdx)或[結果結構描述](./reference/schema.mdx)。

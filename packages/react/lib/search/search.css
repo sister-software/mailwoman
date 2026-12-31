@@ -1,0 +1,241 @@
+/* SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors */
+/* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
+
+/* ---------------------------------------------------------------------------
+ * The docs search modal.
+ *
+ * The native <dialog> has zero padding, so the only click whose target is the dialog element itself is a click on
+ * the backdrop. The padding sits on the form, the body and the footer instead.
+ *
+ * The selected option is marked by an inset accent bar as well as a fill, so the selection holds 3:1 against the
+ * panel without depending on the fill alone. Colors, radii, spacing, type and motion read semantic tokens from
+ * tokens.css. The layout literals are the panel width and height caps, the 44px input height, the 3px selection
+ * bar, the 640px phone breakpoint, the icon size and the backdrop scrim, for which no token exists.
+ * --------------------------------------------------------------------------- */
+
+.mw-search {
+	width: min(40rem, 92vw);
+	max-height: 70vh;
+	margin: 12vh auto 0;
+	padding: 0;
+	overflow: hidden;
+	color: var(--ss-color-content);
+	font-family: var(--ss-font-family-base);
+	font-size: var(--mw-font-size-callout);
+	line-height: var(--ss-line-height-base);
+	background: var(--ss-color-background-raised);
+	border: 1px solid var(--ss-color-emphasis-300);
+	border-radius: var(--ss-radius-global);
+	box-shadow: var(--mw-material-glass-shadow);
+}
+
+.mw-search[open] {
+	display: flex;
+	flex-direction: column;
+}
+
+.mw-search::backdrop {
+	background: oklch(0% 0 264 / 0.5);
+}
+
+.mw-search__form {
+	display: flex;
+	gap: var(--ss-spacing-2);
+	align-items: center;
+	padding: var(--ss-spacing-3) var(--ss-spacing-4);
+	border-bottom: 1px solid var(--ss-color-emphasis-300);
+}
+
+.mw-search__field {
+	display: flex;
+	flex: 1 1 auto;
+	gap: var(--ss-spacing-2);
+	align-items: center;
+	min-height: 44px;
+	padding: 0 var(--ss-spacing-3);
+	color: var(--ss-color-content);
+	background: var(--ss-color-emphasis-100);
+	border: 1px solid var(--ss-color-emphasis-300);
+	border-radius: var(--ss-radius-global);
+}
+
+.mw-search__field:focus-within {
+	outline: 2px solid var(--ss-color-primary);
+	outline-offset: 1px;
+}
+
+.mw-search__icon {
+	flex: 0 0 auto;
+	width: 20px;
+	height: 20px;
+	color: var(--ss-color-primary);
+}
+
+.mw-search__icon--spinning {
+	animation: mw-search-spin 0.8s linear infinite;
+}
+
+.mw-search__input {
+	flex: 1 1 auto;
+	min-width: 0;
+	padding: var(--ss-spacing-2) 0;
+	color: inherit;
+	font: inherit;
+	font-size: var(--mw-font-size-body);
+	background: transparent;
+	border: 0;
+	outline: 0;
+}
+
+.mw-search__cancel {
+	display: none;
+	padding: calc(var(--ss-spacing-1) * 1.5) var(--ss-spacing-2);
+	color: var(--ss-color-primary);
+	font: inherit;
+	background: transparent;
+	border: 0;
+	cursor: pointer;
+}
+
+.mw-search__corrected {
+	margin: 0;
+	padding: var(--ss-spacing-2) var(--ss-spacing-4) 0;
+	color: var(--ss-color-content-secondary);
+	font-size: var(--mw-font-size-footnote);
+}
+
+.mw-search__body {
+	flex: 1 1 auto;
+	min-height: 0;
+	padding: var(--ss-spacing-2) var(--ss-spacing-3);
+	overflow-y: auto;
+}
+
+.mw-search__category {
+	padding: var(--ss-spacing-3) var(--ss-spacing-3) calc(var(--ss-spacing-1) * 1.5);
+	color: var(--ss-color-content-secondary);
+	font-size: var(--mw-font-size-footnote);
+	font-weight: var(--ss-font-weight-bold);
+}
+
+.mw-search__empty {
+	margin: 0;
+	padding: var(--ss-spacing-4) var(--ss-spacing-3);
+	color: var(--ss-color-content-secondary);
+	text-align: center;
+}
+
+.mw-search__option {
+	border-radius: var(--ss-radius-global);
+	display: flex;
+	flex-direction: column;
+	gap: var(--ss-spacing-1);
+	padding: var(--ss-spacing-2) var(--ss-spacing-3);
+	color: inherit;
+	text-decoration: none;
+}
+
+.mw-search__option--section {
+	padding-left: calc(var(--ss-spacing-3) + var(--ss-spacing-4));
+}
+
+.mw-search__option[aria-selected="true"] {
+	background: var(--ss-color-background-surface);
+	box-shadow: inset 3px 0 0 var(--ss-color-primary);
+}
+
+.mw-search__path {
+	color: var(--ss-color-content-secondary);
+	font-size: var(--mw-font-size-footnote);
+}
+
+.mw-search__title {
+	font-size: var(--mw-font-size-subheadline);
+	font-weight: var(--ss-font-weight-bold);
+}
+
+.mw-search__snippet {
+	color: var(--ss-color-content-secondary);
+	font-size: var(--mw-font-size-footnote);
+}
+
+.mw-search mark {
+	color: var(--ss-color-content);
+	font-weight: var(--ss-font-weight-bold);
+	background: var(--ss-color-primary-contrast-background);
+	border-radius: var(--ss-radius-global);
+}
+
+.mw-search__footer {
+	display: flex;
+	gap: var(--ss-spacing-3);
+	align-items: center;
+	justify-content: space-between;
+	padding: var(--ss-spacing-2) var(--ss-spacing-4);
+	color: var(--ss-color-content-secondary);
+	font-size: var(--mw-font-size-footnote);
+	border-top: 1px solid var(--ss-color-emphasis-300);
+}
+
+.mw-search__status {
+	margin: 0;
+}
+
+.mw-search__hints {
+	display: flex;
+	gap: var(--ss-spacing-3);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.mw-search__hints kbd {
+	display: inline-block;
+	min-width: 1.5em;
+	margin-right: var(--ss-spacing-1);
+	padding: 0 var(--ss-spacing-1);
+	font: inherit;
+	text-align: center;
+	background: var(--ss-color-background-surface);
+	border: 1px solid var(--ss-color-emphasis-300);
+	border-radius: var(--ss-radius-global);
+}
+
+@media (width <= 640px) {
+	.mw-search {
+		width: 100vw;
+		max-width: none;
+		height: 100dvh;
+		max-height: none;
+		margin: 0;
+		border: 0;
+		border-radius: 0;
+	}
+
+	.mw-search__cancel {
+		display: inline-block;
+	}
+
+	.mw-search__hints {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.mw-search[open] {
+		animation: mw-search-open var(--ss-transition-fast) var(--ss-transition-timing-default);
+	}
+}
+
+@keyframes mw-search-open {
+	from {
+		opacity: 0;
+		transform: translateY(calc(var(--ss-spacing-3) * -1));
+	}
+}
+
+@keyframes mw-search-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}

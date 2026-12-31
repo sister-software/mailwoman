@@ -1,0 +1,226 @@
+---
+title: 座標を逆ジオコーディングする
+description: コマンドラインまたはスクリプトから緯度・経度をその座標を包含する行政区画へ変換し、包含判定がポリゴン確認済みか近似かを読み取ります。
+role: guide
+verified-with: mailwoman v11.0.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 座標を逆ジオコーディングする
+
+この手順では、GPS 測位結果の近隣地区・市区町村・都道府県や州・国など、ある座標を包含する地名・行政区画を特定する方法を説明します。Mailwoman の逆ジオコーダーは、最小の包含地名から国までの Who's On First 行政階層を返します。番地や通りの住所は順ジオコーディングで扱います。
+
+## 前提条件
+
+<CommonPrerequisites />
+
+まず、必要なパッケージをインストールします。
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/resolver-wof-sqlite
+```
+
+逆ジオコーダーは、`place_bbox` 空間インデックスを持つ Who's On First SQLite データベース（行政区画用の地名辞典（ガゼティア））を読み込みます。ダウンロード可能な `places` バンドルにはこのインデックスが含まれていません。Who's On First リポジトリのローカルクローンから `admin-global-priority.db` をビルドし、検索インデックスと空間インデックスを追加してください。
+
+```sh
+npx mailwoman gazetteer build admin --data /path/to/whosonfirst-repos --out admin-global-priority.db
+npx mailwoman gazetteer build fts admin-global-priority.db
+```
+
+グローバル版の `admin-global-priority.db` には約 7.3 GB のディスク容量が必要です。
+
+作成したデータベースを逆ジオコーダーに指定します。
+
+```sh
+export MAILWOMAN_WOF_ADMIN_DB="$PWD/admin-global-priority.db"
+```
+
+`$MAILWOMAN_WOF_POLYGONS_DB` から読み込まれるオプションのポリゴンサイドカーには、各地名の境界データが格納されます。これを使用すると、座標が各地名の境界ポリゴン内に含まれるかを直接判定できます。使用しない場合は、地名の重心（セントロイド）とバウンディングボックスから包含を推定します。違いはステップ 2 で確認できます。サイドカーをビルドするには `mailwoman gazetteer polygons` を実行し、`--admin` に行政区画用の地名辞典（ガゼティア）、`--repos` に Who's On First GeoJSON のクローンディレクトリ、`--out` に出力データベースパスを指定します。
+
+出力される正確な地名 ID と名称は、使用する Who's On First スナップショットに依存します。
+
+## 1. 座標を 1 点逆ジオコーディングする
+
+```sh
+npx mailwoman reverse 38.8977 -77.0365
+```
+
+```json
+{
+	"lat": 38.8977,
+	"lon": -77.0365,
+	"containment": "approximate",
+	"hierarchy": [
+		{
+			"id": 1108724059,
+			"name": "White House Grounds",
+			"placetype": "neighbourhood",
+			"country": "US",
+			"lat": 38.897087,
+			"lon": -77.036539,
+			"distanceKm": 0.0682459965296924
+		},
+		{
+			"id": 1108723661,
+			"name": "Northwest Washington",
+			"placetype": "macrohood",
+			"country": "US",
+			"lat": 38.94299,
+			"lon": -77.052654,
+			"distanceKm": null
+		},
+		{
+			"id": 85931779,
+			"name": "Washington",
+			"placetype": "locality",
+			"country": "US",
+			"lat": 38.904831,
+			"lon": -77.016216,
+			"distanceKm": null
+		},
+		{
+			"id": 1377370667,
+			"name": "District of Columbia",
+			"placetype": "county",
+			"country": "US",
+			"lat": 38.912097,
+			"lon": -77.014683,
+			"distanceKm": null
+		},
+		{
+			"id": 85688741,
+			"name": "District of Columbia",
+			"placetype": "region",
+			"country": "US",
+			"lat": 38.912097,
+			"lon": -77.014683,
+			"distanceKm": null
+		},
+		{
+			"id": 85633793,
+			"name": "United States",
+			"placetype": "country",
+			"country": "US",
+			"lat": 39.71614,
+			"lon": -96.999246,
+			"distanceKm": null
+		}
+	],
+	"engine": {
+		"name": "mailwoman",
+		"version": "11.0.0",
+		"license": "AGPL-3.0-only",
+		"license_url": "https://mailwoman.post/license",
+		"notice": "mailwoman is licensed AGPL-3.0-only: modified or network-served copies must offer their source. A commercial license waives that obligation."
+	}
+}
+```
+
+上記の出力は見やすく整形しています。`hierarchy` は最も細かい包含地名から国へと並びます。各エントリの `id` は Who's On First ID、`lat` と `lon` はその地名自身の代表点です。結果のトップレベルにある `lat` と `lon` には、入力した座標がそのまま返されます。
+
+`containment: "approximate"` は、ポリゴンサイドカーが設定されていないことを意味します。最も細かい地名は重心をもとに選ばれており、`distanceKm` が入力座標からその重心までの距離（ここでは 0.07 km）を示します。
+
+## 2. 地名の境界ポリゴンを使用する
+
+ポリゴンサイドカーを設定して、同じコマンドをもう一度実行します。
+
+```sh
+export MAILWOMAN_WOF_POLYGONS_DB="$PWD/wof-polygons.db"
+
+npx mailwoman reverse 38.8977 -77.0365
+```
+
+階層に含まれる 6 つの地名は同じですが、結果は `containment: "polygon"` となり、すべての `distanceKm` が `null` になります。重心からの推定ではなく、境界ポリゴンによって各地名の包含が確認されたためです。
+
+`--format text` を指定すると 1 行に 1 地名ずつ出力されます。バージニア州アーリントンの座標について、サイドカーありの場合となしの場合の出力を以下に示します。
+
+```sh
+npx mailwoman reverse 38.8816 -77.0910 --format text
+```
+
+```text
+containment: polygon
+  neighbourhood    Lyon Park [wof:420546549]
+  locality         Arlington [wof:101729469]
+  county           Arlington [wof:102085953]
+  region           Virginia [wof:85688747]
+  country          United States [wof:85633793]
+```
+
+```text
+containment: approximate
+  neighbourhood    Lyon Park [wof:420546549] (~0.3 km from centroid)
+  locality         Arlington [wof:101729469]
+  county           Arlington [wof:102085953]
+  region           Virginia [wof:85688747]
+  country          United States [wof:85633793]
+```
+
+この座標ではどちらのモードも同じ階層を返します。ただし境界付近では、近似モードは最も近い重心を選ぶため隣接する地名を返すことがあります。正確な境界包含が重要な場合はポリゴンサイドカーを導入し、`approximate` の回答は推定値として扱ってください。
+
+## 3. いずれの地名にも属さない座標を扱う
+
+公海上の座標では、空の階層が返されます。
+
+```sh
+npx mailwoman reverse 35 -40 --format text
+```
+
+```text
+containment: approximate
+(no admin hierarchy — point may be in open ocean or outside the gazetteer coverage)
+```
+
+JSON 出力では `hierarchy` が空配列になります。この場合もコマンドは終了ステータス 0 で終了するため、終了ステータスではなく `hierarchy` の要素数を確認してください。サイドカーが設定されていても座標を包含する境界が存在しないため、`containment` は `approximate` になります。
+
+## 4. スクリプトで座標リストを逆ジオコーディングする
+
+車両の GPS 測位ログなど複数の座標を処理する場合は、逆ジオコーダーを 1 回だけ開いて再利用します。次のスクリプトを `reverse-points.ts` として保存します。
+
+```ts
+import { WOFReverseGeocoder } from "@mailwoman/resolver-wof-sqlite"
+
+const geocoder = new WOFReverseGeocoder({
+	adminDBPath: process.env.MAILWOMAN_WOF_ADMIN_DB,
+	polygonDBPath: process.env.MAILWOMAN_WOF_POLYGONS_DB,
+})
+
+const points = [
+	{ id: "truck-1", lat: 38.8977, lon: -77.0365 },
+	{ id: "truck-2", lat: 38.8816, lon: -77.091 },
+	{ id: "truck-3", lat: 48.8584, lon: 2.2945 },
+	{ id: "ship-1", lat: 35, lon: -40 },
+]
+
+try {
+	for (const point of points) {
+		const result = geocoder.reverseGeocodeSync(point.lat, point.lon)
+		const locality = result.hierarchy.find((place) => place.placetype === "locality")
+		const country = result.hierarchy.find((place) => place.placetype === "country")
+
+		console.log(
+			`${point.id}: ${locality?.name ?? "-"}, ${country?.name ?? "-"} (${result.containment}, ${result.hierarchy.length} places)`
+		)
+	}
+} finally {
+	geocoder[Symbol.dispose]()
+}
+```
+
+```sh
+node reverse-points.ts
+```
+
+```text
+truck-1: Washington, United States (polygon, 6 places)
+truck-2: Arlington, United States (polygon, 5 places)
+truck-3: Paris, France (polygon, 7 places)
+ship-1: -, - (approximate, 0 places)
+```
+
+`reverseGeocodeSync` は開いているデータベースから各地点を同期的に解決します。Promise を返す非同期版として `reverseGeocode` も用意されています。バッチ処理が終わったら、データベースハンドルを解放するため逆ジオコーダーを閉じてください。`ship-1` のように階層が空の地点では、`locality` と `country` に `-` が出力されます。該当なし（unplaced）として元の座標とともに記録してください。
+
+## 関連ドキュメント
+
+[結果スキーマ](../reference/schema.mdx)では順ジオコーディングの結果と `hierarchy` フィールドを解説しています。[ジオコーディングによる座標選択の仕組み](../explanation/geocoding.mdx)では、順解決と並べて逆ジオコーディングの包含判定を説明しています。

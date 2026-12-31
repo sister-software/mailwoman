@@ -1,0 +1,24 @@
+# Example Cloudflare Wrangler configuration for self-hosting `@mailwoman/gazetteer-worker`.
+# Copy to `wrangler.toml` and replace the route and R2 bucket names with your own.
+name = "mailwoman-gazetteer"
+main = "./lib/index.ts"
+compatibility_date = "2026-10-24"
+workers_dev = false
+
+routes = [{ pattern = "places.example.com", custom_domain = true }]
+
+[placement]
+mode = "smart"
+
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1002"
+simple = { limit = 120, period = 60 }
+
+[[r2_buckets]]
+binding = "PUBLIC_BUCKET"
+bucket_name = "your-public-assets-bucket"
+
+[[r2_buckets]]
+binding = "OSM_PLACES_BUCKET"
+bucket_name = "your-private-osm-bucket"

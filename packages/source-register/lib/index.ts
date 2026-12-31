@@ -1,0 +1,75 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+/**
+ *   The address-source register — which jurisdictions exist, what research has
+ *   resolved for each and what's known about every source's terms.
+ *
+ *   It is a backlog made checkable.
+ *   Almost every source row is refused on several conditions at once, so ask
+ *   {@linkcode ingestEligibilityProblems} for the reasons rather than reading a status as permission.
+ */
+
+export {
+	addressSourceRegisterPath,
+	applyLicenseDecisions,
+	auditAddressSourceRegister,
+	ingestEligibilityProblems,
+	readAddressSourceRegister,
+	registerContentDigest,
+} from "#register"
+
+export {
+	AddressRole,
+	BackboneState,
+	JurisdictionResearchState,
+	PersonalDataReading,
+	REGISTER_SECTORS,
+	ResearchPass,
+	SourceGeometry,
+	SourceStatus,
+	UNRESOLVED_FIELDS,
+} from "#types"
+
+export {
+	auditTrainingManifest,
+	combineSourceDecisions,
+	freezeTrainingManifest,
+	NO_LICENSE_RECORDED,
+	resolveSourceDecision,
+	sourcesNotPermitting,
+	TrainingDecisionGapReason,
+	trainingManifestDigest,
+} from "#training-manifest"
+
+export type {
+	SourceDecisionTable,
+	TrainingDecisionGap,
+	TrainingInputDecision,
+	TrainingManifest,
+	TrainingSourceDecision,
+	TrainingSourceRecord,
+} from "#training-manifest"
+
+export {
+	deriveEffectiveTrainingManifest,
+	DrawEvidence,
+	effectiveManifestDigest,
+	epochMixtureAuditPath,
+	ExclusionReason,
+	provenanceDisagreement,
+	provenanceRefusals,
+	readConfigView,
+	requiredAttributions,
+} from "#effective-manifest"
+
+export type {
+	EffectiveConfigView,
+	EffectiveSourceRecord,
+	EffectiveTrainingManifest,
+	EpochMixtureAudit,
+	LabelSetContract,
+	RequiredAttribution,
+} from "#effective-manifest"
+
+export type * from "#types"

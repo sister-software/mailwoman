@@ -1,0 +1,479 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+import { errorMessage } from "@mailwoman/core/errors/schema"
+import { clamp } from "@mailwoman/core/math/numeric"
+import { AsciifyTerminal, cursorTo, SGR_RESET } from "@sister.software/asciify/tui"
+
+import { blitFrame } from "#frame"
+import { decodeInputChunk, type MapTUIInput, MOUSE_DISABLE, MOUSE_ENABLE } from "#input"
+import {
+	lonLatToWorldPx,
+	SUBPIXEL_COLUMNS_PER_CELL,
+	SUBPIXEL_ROWS_PER_CELL,
+	worldPxToLonLat,
+	wrapLongitude,
+} from "#mercator"
+import { MapRenderer } from "#renderer"
+import type { TileSource } from "#tile-source"
+
+const ALT_SCREEN_ENTER = "\u001B[?1049h"
+const ALT_SCREEN_EXIT = "\u001B[?1049l"
+const CURSOR_HIDE = "\u001B[?25l"
+const CURSOR_SHOW = "\u001B[?25h"
+const CLEAR_SCREEN = "\u001B[2J"
+const CLEAR_LINE = "\u001B[2K"
+const REVERSE_VIDEO = "\u001B[7m"
+
+const STATUS_BAR_ROWS = 1
+
+const FALLBACK_COLUMNS = 80
+const FALLBACK_ROWS = 24
+
+/**
+ * A zero-sized pane would divide by zero in the projection.
+ */
+const MIN_COLUMNS = 4
+const MIN_PANE_ROWS = 1
+
+const PAN_FRACTION = 0.125
+
+const MERCATOR_LATITUDE_LIMIT = 85.05112878
+
+const COORDINATE_DIGITS = 4
+
+/**
+ * The subset of a readable stream the browser uses, kept structural so that
+ * `process.stdin` and test doubles both satisfy it.
+ */
+export interface BrowserInput {
+	setRawMode?(mode: boolean): unknown
+	setEncoding(encoding: "utf8"): unknown
+	resume(): unknown
+	pause(): unknown
+	on(event: "data", listener: (chunk: string) => void): unknown
+	off(event: "data", listener: (chunk: string) => void): unknown
+}
+
+/**
+ * The subset of a writable terminal the browser uses.
+ */
+export interface BrowserOutput {
+	write(chunk: string): unknown
+	columns?: number | undefined
+	rows?: number | undefined
+	on(event: "resize", listener: () => void): unknown
+	off(event: "resize", listener: () => void): unknown
+}
+
+/**
+ * Options for {@link MapBrowser}: the tile source, the terminal streams and the initial viewport.
+ */
+export interface MapBrowserOptions {
+	source: TileSource
+	input: BrowserInput
+	output: BrowserOutput
+	lat: number
+	lon: number
+	zoom: number
+}
+
+interface DragAnchor {
+	column: number
+	row: number
+	centerLon: number
+	centerLat: number
+	zoom: number
+	moved: boolean
+}
+
+/**
+ * Code-point counts keep `slice` from splitting a surrogate pair.
+ */
+function clipToCells(text: string, cells: number): string {
+	const codePoints = Array.from(text)
+
+	return codePoints.length <= cells ? text : codePoints.slice(0, cells).join("")
+}
+
+/**
+ * A full-screen terminal map browser built on `MapRenderer` that owns terminal modes,
+ * viewport state and output, leaving the bottom row as a status bar.
+ */
+export class MapBrowser {
+	private readonly source: TileSource
+	private readonly renderer: MapRenderer
+	private readonly input: BrowserInput
+	private readonly output: BrowserOutput
+	private readonly terminal: AsciifyTerminal
+
+	private centerLon: number
+	private centerLat: number
+	private zoom: number
+
+	private columns = FALLBACK_COLUMNS
+	private paneRows = FALLBACK_ROWS - STATUS_BAR_ROWS
+
+	private drag: DragAnchor | null = null
+	private renderInFlight = false
+	private renderQueued = false
+	private started = false
+	private restored = false
+	private error: string | null = null
+	private resolveExit: ((code: number) => void) | null = null
+
+	/**
+	 * The next `decodeInputChunk` call receives trailing bytes from an incomplete escape sequence
+	 * so a mouse report split across reads doesn't decode as an Esc keypress.
+	 */
+	private pendingInput = ""
+
+	private readonly onData = (chunk: string): void => {
+		const decoded = decodeInputChunk(chunk, this.pendingInput)
+
+		this.pendingInput = decoded.pending
+
+		for (const event of decoded.events) {
+			this.handleInput(event)
+		}
+	}
+
+	private readonly onResize = (): void => {
+		this.measure()
+		this.output.write(CLEAR_SCREEN)
+		this.terminal.invalidate()
+		this.scheduleRender()
+	}
+
+	constructor(options: MapBrowserOptions) {
+		this.source = options.source
+		this.renderer = new MapRenderer(options.source)
+		this.input = options.input
+		this.output = options.output
+
+		this.centerLon = wrapLongitude(options.lon)
+		this.centerLat = clamp(options.lat, -MERCATOR_LATITUDE_LIMIT, MERCATOR_LATITUDE_LIMIT)
+		this.zoom = clamp(Math.round(options.zoom), options.source.minZoom, options.source.maxZoom)
+
+		this.terminal = new AsciifyTerminal(this.output, {
+			mode: "braille",
+			colorDepth: "truecolor",
+			synchronizedOutput: true,
+		})
+	}
+
+	/**
+	 * Runs until the user quits, resolving with the exit code (0 for a normal quit, 130 for Ctrl+C)
+	 * after the terminal is restored.
+	 */
+	async run(): Promise<number> {
+		this.start()
+
+		const code = await new Promise<number>((resolve) => {
+			this.resolveExit = resolve
+		})
+
+		this.restore()
+
+		return code
+	}
+
+	/**
+	 * Asks the browser to exit with a code, ignoring calls after the first
+	 * so that a signal handler may call it.
+	 */
+	requestExit(code: number): void {
+		const resolve = this.resolveExit
+
+		if (!resolve) return
+
+		this.resolveExit = null
+		resolve(code)
+	}
+
+	start(): void {
+		if (this.started) return
+
+		this.started = true
+		this.output.write(ALT_SCREEN_ENTER + CURSOR_HIDE + CLEAR_SCREEN + MOUSE_ENABLE)
+
+		this.input.setRawMode?.(true)
+		this.input.setEncoding("utf8")
+		this.input.resume()
+		this.input.on("data", this.onData)
+		this.output.on("resize", this.onResize)
+
+		this.measure()
+		this.scheduleRender()
+	}
+
+	restore(): void {
+		if (!this.started || this.restored) return
+
+		this.restored = true
+
+		this.input.off("data", this.onData)
+		this.output.off("resize", this.onResize)
+		this.input.setRawMode?.(false)
+		this.input.pause()
+
+		this.output.write(MOUSE_DISABLE + SGR_RESET + CURSOR_SHOW + ALT_SCREEN_EXIT)
+	}
+
+	private handleInput(event: MapTUIInput): void {
+		switch (event.kind) {
+			case "quit":
+				return this.requestExit(0)
+
+			case "interrupt":
+				return this.requestExit(130)
+
+			case "pan":
+				return this.panBySteps(event.dx, event.dy)
+
+			case "zoom":
+				return this.zoomBy(event.delta, null)
+
+			case "wheel":
+				return this.zoomBy(event.delta, { column: event.column, row: event.row })
+
+			case "press":
+				return this.beginDrag(event.column, event.row)
+
+			case "drag":
+				return this.continueDrag(event.column, event.row)
+
+			case "release":
+				return this.endDrag()
+		}
+	}
+
+	private panBySteps(dx: number, dy: number): void {
+		const columnStep = Math.max(1, Math.round(this.columns * PAN_FRACTION))
+		const rowStep = Math.max(1, Math.round(this.paneRows * PAN_FRACTION))
+
+		this.panByCells(dx * columnStep, dy * rowStep)
+		this.scheduleRender()
+	}
+
+	/**
+	 * Moves the center by a cell delta in world pixels, so one step covers the
+	 * same screen distance at every latitude.
+	 */
+	private panByCells(columns: number, rows: number): void {
+		const center = lonLatToWorldPx(this.centerLon, this.centerLat, this.zoom)
+
+		const next = worldPxToLonLat(
+			center.x + columns * SUBPIXEL_COLUMNS_PER_CELL,
+			center.y + rows * SUBPIXEL_ROWS_PER_CELL,
+			this.zoom
+		)
+
+		this.setCenter(next.lon, next.lat)
+	}
+
+	private setCenter(lon: number, lat: number): void {
+		this.centerLon = wrapLongitude(lon)
+		this.centerLat = clamp(lat, -MERCATOR_LATITUDE_LIMIT, MERCATOR_LATITUDE_LIMIT)
+	}
+
+	private cellToLonLat(column: number, row: number): { lon: number; lat: number } {
+		const center = lonLatToWorldPx(this.centerLon, this.centerLat, this.zoom)
+		const originX = center.x - (this.columns * SUBPIXEL_COLUMNS_PER_CELL) / 2
+		const originY = center.y - (this.paneRows * SUBPIXEL_ROWS_PER_CELL) / 2
+
+		return worldPxToLonLat(
+			originX + column * SUBPIXEL_COLUMNS_PER_CELL + SUBPIXEL_COLUMNS_PER_CELL / 2,
+			originY + row * SUBPIXEL_ROWS_PER_CELL + SUBPIXEL_ROWS_PER_CELL / 2,
+			this.zoom
+		)
+	}
+
+	/**
+	 * Zooms by whole levels, shifting the center so the point under an anchor cell stays under it.
+	 */
+	private zoomBy(delta: number, anchor: { column: number; row: number } | null): void {
+		const next = clamp(this.zoom + delta, this.source.minZoom, this.source.maxZoom)
+
+		if (next === this.zoom) return
+
+		if (!anchor || !this.withinPane(anchor.column, anchor.row)) {
+			this.zoom = next
+			this.scheduleRender()
+
+			return
+		}
+
+		const target = this.cellToLonLat(anchor.column, anchor.row)
+
+		this.zoom = next
+
+		const landed = this.cellToLonLat(anchor.column, anchor.row)
+		const center = lonLatToWorldPx(this.centerLon, this.centerLat, this.zoom)
+		const targetPx = lonLatToWorldPx(target.lon, target.lat, this.zoom)
+		const landedPx = lonLatToWorldPx(landed.lon, landed.lat, this.zoom)
+
+		const corrected = worldPxToLonLat(
+			center.x + (targetPx.x - landedPx.x),
+			center.y + (targetPx.y - landedPx.y),
+			this.zoom
+		)
+
+		this.setCenter(corrected.lon, corrected.lat)
+		this.scheduleRender()
+	}
+
+	private withinPane(column: number, row: number): boolean {
+		return column >= 0 && column < this.columns && row >= 0 && row < this.paneRows
+	}
+
+	private beginDrag(column: number, row: number): void {
+		if (!this.withinPane(column, row)) return
+
+		this.drag = {
+			column,
+			row,
+			centerLon: this.centerLon,
+			centerLat: this.centerLat,
+			zoom: this.zoom,
+			moved: false,
+		}
+	}
+
+	/**
+	 * Pans relative to the drag's starting point, because summing per-report deltas
+	 * would drift as each report is rounded to a whole cell.
+	 */
+	private continueDrag(column: number, row: number): void {
+		const anchor = this.drag
+
+		if (!anchor || anchor.zoom !== this.zoom) return
+
+		anchor.moved = true
+
+		const center = lonLatToWorldPx(anchor.centerLon, anchor.centerLat, anchor.zoom)
+
+		const next = worldPxToLonLat(
+			center.x + (anchor.column - column) * SUBPIXEL_COLUMNS_PER_CELL,
+			center.y + (anchor.row - row) * SUBPIXEL_ROWS_PER_CELL,
+			anchor.zoom
+		)
+
+		this.setCenter(next.lon, next.lat)
+		this.scheduleRender()
+	}
+
+	/**
+	 * A press and release without motion counts as a click that centers the map on the clicked cell.
+	 */
+	private endDrag(): void {
+		const anchor = this.drag
+
+		this.drag = null
+
+		if (!anchor || anchor.moved) return
+
+		// A zoom between press and release means the cell no longer covers the point the user clicked.
+		if (anchor.zoom !== this.zoom) return
+
+		const target = this.cellToLonLat(anchor.column, anchor.row)
+
+		this.setCenter(target.lon, target.lat)
+		this.scheduleRender()
+	}
+
+	private measure(): void {
+		// The `||` operator also replaces the 0 that a pty without a window size reports.
+		const columns = Math.floor(this.output.columns || FALLBACK_COLUMNS)
+		const rows = Math.floor(this.output.rows || FALLBACK_ROWS)
+
+		this.columns = Math.max(MIN_COLUMNS, columns)
+		this.paneRows = Math.max(MIN_PANE_ROWS, rows - STATUS_BAR_ROWS)
+
+		this.terminal.setSize(this.columns, this.paneRows)
+	}
+
+	/**
+	 * Requests a frame, collapsing requests that arrive during a render into one
+	 * follow-up so renders never overlap.
+	 */
+	private scheduleRender(): void {
+		if (this.renderInFlight) {
+			this.renderQueued = true
+
+			return
+		}
+
+		void this.renderLoop()
+	}
+
+	private async renderLoop(): Promise<void> {
+		this.renderInFlight = true
+
+		try {
+			do {
+				this.renderQueued = false
+
+				await this.renderOnce()
+			} while (this.renderQueued && !this.restored)
+		} finally {
+			this.renderInFlight = false
+		}
+	}
+
+	private async renderOnce(): Promise<void> {
+		const viewport = {
+			centerLon: this.centerLon,
+			centerLat: this.centerLat,
+			zoom: this.zoom,
+			columns: this.columns,
+			rows: this.paneRows,
+		}
+
+		try {
+			const frame = await this.renderer.renderFrame(viewport)
+
+			// A write after restore would draw over the user's shell.
+			if (this.restored) return
+
+			// A resize during the render makes this frame the wrong shape and schedules its own render.
+			if (frame.columns !== this.columns || frame.rows !== this.paneRows) return
+
+			this.error = null
+
+			blitFrame(this.terminal, frame)
+			this.terminal.flush()
+			this.drawStatusBar(frame.attribution)
+		} catch (error) {
+			this.error = errorMessage(error)
+
+			if (!this.restored) {
+				this.drawStatusBar("")
+			}
+		}
+	}
+
+	private statusText(attribution: string): string {
+		if (this.error) return `⚠ ${this.error}  q quit`
+
+		const lat = this.centerLat.toFixed(COORDINATE_DIGITS)
+		const lon = this.centerLon.toFixed(COORDINATE_DIGITS)
+		const status = `${lat},${lon} z${this.zoom}  ←↑↓→ pan  +/- zoom  q quit`
+
+		if (!attribution) return status
+
+		const credited = `${status}  © ${attribution}`
+
+		// The attribution is dropped when it would push the controls off the bar.
+		return Array.from(credited).length < this.columns ? credited : status
+	}
+
+	private drawStatusBar(attribution: string): void {
+		// The line stops one cell short because writing the bottom-right cell leaves
+		// some terminals in a pending-wrap state.
+		const width = Math.max(0, this.columns - 1)
+		const line = clipToCells(this.statusText(attribution), width).padEnd(width)
+
+		this.output.write(`${cursorTo(0, this.paneRows)}${CLEAR_LINE}${REVERSE_VIDEO}${line}${SGR_RESET}`)
+	}
+}

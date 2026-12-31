@@ -1,0 +1,96 @@
+---
+title: تدقيق سجلات العناوين وتصدير فروق اللقطات
+description: تحقّق من قواعد بيانات نقاط العناوين المختومة وفق فحوصات جودة ISO 19160-3 دون اتصال وصدّر تلقيمات فروق GeoJSON على مستوى السجل بين اللقطات المتتالية.
+role: guide
+verified-with: mailwoman v12.6.0 (mailwoman register validate)
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# تدقيق سجلات العناوين وتصدير فروق اللقطات
+
+اكتشف الإحداثيات التالفة، والتكرارات المتراكمة، والرموز البريدية المفقودة، وتسرب رؤوس الأعمدة قبل وصول سجل عناوين وطني أو خاص بالعملاء إلى بيئة الإنتاج.
+
+يعمل الأمر `mailwoman register validate` دون اتصال مقابل أي ملف `detail.db` مختوم أو ملف CSV خام للعناوين (`--csv`)، وينتج تقرير جودة ISO 19160-3 مستقلًا بصيغة HTML أو JSON، ويُفشل CI عند النتائج ذات خطورة الخطأ مع الخيار `--strict`، ويصدّر تلقيمات فروق GeoJSON على مستوى السجل بين اللقطات المتتالية.
+
+## المتطلبات المسبقة
+
+- <NodeRequirement /> مع تثبيت `mailwoman`.
+- إما ملف CSV خام للعناوين (NAD أو OpenAddresses أو OS AddressBase Core أو رؤوس مخصصة عبر `--column-map`) أو قاعدة بيانات نقاط عناوين مختومة `detail.db` (إضافة إلى ملفَّي `lookup.db` و`wof-polygons.db` اختياريين لبيانات البيان الوصفي وفحوصات التسلسل الهرمي للنقطة داخل المضلع).
+
+## 1. دقّق ملف CSV خامًا للعناوين في خطوة واحدة
+
+دقّق ملف CSV خامًا مباشرةً دون بناء قاعدة بيانات خدمة أولًا. يرحّل Mailwoman كل صف غير فارغ دون فقدان إلى ملف SQLite مؤقت ذي إحداثيات تقبل القيم الفارغة، بحيث تُحصى الإحداثيات المفقودة أو غير الرقمية، وصفوف جزيرة الصفر `(0, 0)`، والإحداثيات الخارجة عن النطاق، وخلايا الشوارع أو أرقام المباني الفارغة، والرؤوس المتسربة جميعها:
+
+```sh
+npx mailwoman register validate \
+	--csv /srv/exports/city-addresses-v2.csv \
+	--country US \
+	--license CC0-1.0 \
+	--format html \
+	--out /srv/audits/register-audit-v2.html \
+	--strict
+```
+
+تُستنتج الرؤوس القياسية من US DOT NAD وOpenAddresses (`NUMBER,STREET,UNIT,CITY,DISTRICT,REGION,POSTCODE,LON,LAT`) وOS AddressBase Core (`BUILDING_NUMBER,STREET_NAME,SUB_BUILDING,TOWN_NAME,POSTCODE,LATITUDE,LONGITUDE,UPRN`) تلقائيًا. مرّر `--column-map <json-path>` لأسماء الأعمدة البلدية المخصصة، ومرّر `--license <spdx>` لتدقيق التزامات الترخيص مقابل قواعد `--policy`.
+
+## 2. شغّل تقرير جودة ISO 19160-3 دون اتصال على `detail.db`
+
+أنشئ تقرير تدقيق HTML مستقلًا (دون أي أوراق أنماط خارجية أو طلبات CDN) واخرج برمز غير صفري عند وجود مشكلات بدرجة خطورة خطأ:
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--lookup /srv/mailwoman-data/db/address/v2/lookup.db \
+	--polygons /srv/mailwoman-data/db/wof/wof-polygons.db \
+	--format html \
+	--out /srv/audits/register-audit-v2.html \
+	--strict
+```
+
+يفحص كل تدقيق خمسة أبعاد:
+
+- **الاكتمال:** الرموز البريدية والشوارع وأرقام المباني ومواضع التثبيت و`source_record_id` والمدن وتفصيلات `status` لدورة الحياة المفقودة.
+- **صلاحية الإحداثيات:** قيم WGS84 الخارجة عن النطاق، والأرقام غير المنتهية، وإحداثيات جزيرة الصفر `(0, 0)`.
+- **التكرارات والتراكم:** عناقيد الإحداثيات المتراكمة وأزواج العناوين المكررة.
+- **شوائب الاستيعاب:** اللاحقات المؤقتة (`_1`)، ورؤوس CSV المتسربة، وقيم الشارع أو المدينة المكررة.
+- **التسلسل والترخيص:** عدم تطابقات النقطة داخل المضلع الاختيارية في Who's On First، ومصدر `layer_manifest`، ونتائج التزامات الترخيص.
+
+مرّر `--format json` عند تغذية النتائج إلى خطوط المعالجة الآلية أو لوحات المتابعة.
+
+## 3. صدّر فروق اللقطات بصيغة GeoJSON على مستوى السجل
+
+قارن بين لقطتَي سجل متتاليتين (`v1` و`v2`) لإصدار تلقيمة GeoJSON تزايدية (`added` و`modified` و`retired`، مفهرسة بواسطة `(source_id, source_record_id)` مع التراجع إلى `address_id`):
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--format json \
+	--out /srv/audits/register-audit-v2.json \
+	--diff-against /srv/mailwoman-data/db/address/v1/detail.db \
+	--diff-out /srv/audits/register-diff-v1-to-v2.geojson \
+	--profile standard
+```
+
+## 4. صدّر تلقيمة Google Maps Content Partners
+
+للمسارات المستهدفة لبرنامج Google Maps Content Partners، اضبط `--profile google-content-partners`:
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--out /srv/audits/register-audit-v2.json \
+	--diff-against /srv/mailwoman-data/db/address/v1/detail.db \
+	--diff-out /srv/audits/gcp-feed-v2.geojson \
+	--profile google-content-partners
+```
+
+يربط كل معلم GeoJSON الخصائص بالحقول `operation` (`ADD` أو `UPDATE` أو `DELETE`) و`source_record_id` و`country` و`street` و`house_number` و`unit` و`postcode` و`locality` وحقل `placement` المُطبَّع و`snapshot_date` المقروء من بيان `lookup.db` المرافق عند وجوده.
+
+## مواضيع ذات صلة
+
+- [أتمتة ضمان جودة سجلات العناوين في GitHub Actions وGitLab CI](./automate-register-qa-ci.mdx) لتشغيل `mailwoman/register-validate-action@v1` أو قالب GitLab CI الخاص بـ openCode.de على طلبات السحب.
+- [ضمان جودة سجلات العناوين للجهات العامة](/features/public-agency-register-qa) للحصول على نظرة عامة للقطاع العام وملخص سير عمل CI.
+- [نشر حزمة سيادية داخل البلد](./sovereign-in-country.mdx) لتشغيل عمليات التدقيق داخل بيئات معزولة عن الشبكة.
+- [بناء طبقات عناوين خاصة ودمج واجهات Ordnance Survey API](./bring-your-own-address-data.mdx) لإنشاء طبقات `detail.db` خاصة من ملفات CSV الخاصة بالعملاء.
+- [مرجع واجهة سطر الأوامر](../reference/cli.mdx) للاطلاع على جميع خيارات `mailwoman register validate`.

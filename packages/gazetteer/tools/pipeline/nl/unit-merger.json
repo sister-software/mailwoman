@@ -1,0 +1,23 @@
+{
+	"country": "NL",
+	"placetype": "localadmin",
+	"source": {
+		"citation": "Wikidata, read on 2026-11-29: the item of each merged municipality states the municipalities it replaces (P1365). Altena and Dijk en Waard state their inception (P571). Meierijstad states none, and its three predecessors state their dissolution (P576) on 2016-12-31, so its date is the following day.",
+		"url": "https://www.wikidata.org/wiki/Property:P1365"
+	},
+	"units": [
+		{
+			"id": 9895094950,
+			"wikidata": "Q18655255",
+			"formed": "2017-01-01",
+			"predecessors": [404474419, 404474423, 404474441]
+		},
+		{
+			"id": 9895094953,
+			"wikidata": "Q28057171",
+			"formed": "2019-01-01",
+			"predecessors": [404474345, 404474453, 404474457]
+		},
+		{ "id": 9895094956, "wikidata": "Q104758977", "formed": "2022-01-01", "predecessors": [404474075, 404474093] }
+	]
+}

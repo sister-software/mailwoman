@@ -1,0 +1,50 @@
+{
+	"name": "@mailwoman/neural-weights-zh-cn",
+	"version": "14.0.1",
+	"private": true,
+	"description": "Simplified Chinese (zh-CN) autocomplete data overlay for Mailwoman CJK neural address-parser weights.",
+	"keywords": [
+		"address-parser",
+		"china",
+		"chinese",
+		"cjk",
+		"mailwoman",
+		"neural-weights",
+		"onnx",
+		"postal-address",
+		"zh-cn"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sister-software/mailwoman.git",
+		"directory": "packages/neural-weights-zh-cn"
+	},
+	"files": [
+		"model-card.json",
+		"LICENSE.md",
+		"PROVENANCE.json",
+		"fst-zh-cn.bin",
+		"README.md",
+		"README.*.md",
+		"*.ts",
+		"**/*.ts",
+		"!*.test.ts",
+		"!**/*.test.ts",
+		"!scripts/**"
+	],
+	"type": "module",
+	"dependencies": {
+		"@mailwoman/neural-weights-cjk": "workspace:*"
+	},
+	"devDependencies": {
+		"@mailwoman/resolver-wof-sqlite": "workspace:*"
+	},
+	"mailwoman": {
+		"baseWeights": "@mailwoman/neural-weights-cjk"
+	}
+}

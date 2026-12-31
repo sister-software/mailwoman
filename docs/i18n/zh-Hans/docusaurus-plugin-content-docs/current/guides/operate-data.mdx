@@ -1,0 +1,153 @@
+---
+title: 安装、检查、回滚与清理本地数据
+description: 将数据包拉取到数据根目录、查看当前生效的数据代次、回滚至先前选择、按 ID 选择安装版本并回收未使用的文件。
+role: guide
+verified-with: mailwoman v11.0.0
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# 安装、检查、回滚与清理本地数据
+
+使用此流程管理 Mailwoman 实例所读取的地理数据。每次执行 `mailwoman data pull` 都会将文件安装到数据根目录，并将新的选择记录为一个带编号的数据代次（generation）。您可以回退到上一个代次、按 ID 选择已安装的文件，并删除不再被任何保留代次使用的文件。
+
+本指南使用体积最小的 <Country code="US" /> 文件，因此每一步都能在几秒内完成。相同的命令适用于所有数据包。
+
+## 前置条件
+
+- <NodeRequirement />。
+
+首先安装所需的软件包：
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+选择一个数据根目录。如果该目录尚不存在，`data pull` 会自动创建它：
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+```
+
+所有 `data` 命令都会读取 `$MAILWOMAN_DATA_ROOT`，且每个命令都支持通过 `--data-root <path>` 为单次运行指定路径。如需在不影响现有数据的情况下练习这些步骤，请将 `--data-root` 指向一个空目录。
+
+## 1. 预览并拉取数据包
+
+`data --list` 会列出可用数据包：`candidate`、`poi`、`fr` 和 `us`。在拉取命令中添加 `--dry-run`，可在不实际下载任何文件的情况下打印下载计划、许可条款和下载体积。`--only` 可将拉取范围限制为路径包含指定文本的文件：
+
+```sh
+npx mailwoman data pull us --only us-vi --dry-run
+```
+
+去掉 `--dry-run` 再次运行同一命令，即可安装美属维尔京群岛的地址点数据。该命令会打印许可条款和下载计划，最后输出：
+
+```text
+✓ us: street/us/vi/situs.db: installed: installed and selected at
+$MAILWOMAN_DATA_ROOT/db/address-points/4b03016a0e9f9bda35759d3da8ee5f9fadd7cba78caa7fa40f2f28300586023e/address-points-us-vi.db
+✓ selection: generation 1 is active ($MAILWOMAN_DATA_ROOT/active.json);
+`mailwoman data status` lists it
+✓ next: mailwoman geocode "<an address in the installed area>" --format text
+PASS (17/17 checks)
+```
+
+此处的数据根目录路径以 `$MAILWOMAN_DATA_ROOT` 表示。每个文件都安装在以其 SHA-256 摘要命名的目录下，因此新版本文件会与旧版本并存而不会覆盖它。如果尚未安装 `candidate`，下载计划会提示 `us` 依赖于它。地址点数据可以单独安装，但执行地理编码同时需要 `candidate`。
+
+## 2. 查看当前生效的数据代次
+
+数据根目录中的 `active.json` 文件记录了当前生效的选择。在第二次拉取华盛顿特区插值文件（`npx mailwoman data pull us --only dc/2026-10-02`）后，该文件内容如下：
+
+```json
+{
+	"format": 1,
+	"generation": 2,
+	"previousGeneration": 1,
+	"createdAt": "2026-11-11T04:18:54.936Z",
+	"entries": [
+		{
+			"role": "address-points",
+			"scope": { "country": "US", "subdivision": "US-VI" },
+			"order": [
+				{
+					"installationID": "inst-c84b9e3fb59c6483",
+					"artifactID": "sha256:4b03016a0e9f9bda35759d3da8ee5f9fadd7cba78caa7fa40f2f28300586023e"
+				}
+			]
+		},
+		{
+			"role": "interpolation",
+			"scope": { "country": "US", "subdivision": "US-DC" },
+			"order": [
+				{
+					"installationID": "inst-ef88aea8b6c19743",
+					"artifactID": "sha256:27d02570e495da70b57e242e3fc363bdde16382453a43e281f9f81dc30f1a8cd"
+				}
+			]
+		}
+	]
+}
+```
+
+此处的 `scope` 对象为了便于阅读已压缩为单行。每次拉取都会将新文件加入选择并创建下一个代次。每个条目通过 `installationID` 标识已安装文件，并通过 `artifactID` 记录其内容摘要。
+
+`npx mailwoman data status` 会将每个数据包中的每个构件报告为 `active` 或 `missing`，并附上路径。添加 `--json` 可获取 JSON 格式的同一报告，其中包含当前生效的 `generation`。只要所请求的构件中有任何一项缺失，该命令就会以退出码 1 结束，因此请指定您实际安装的数据包名称，例如 `npx mailwoman data status us`。如果仅安装了美国数据包中的部分州，`us` 仍会以退出码 1 结束。添加 `--check-remote` 可将本地已安装文件与远程发布大小进行比对。
+
+`npx mailwoman data inventory` 会报告数据根目录下的所有数据库，包括您自行构建的文件。针对每个数据库，报告会说明是否成功读取了 `layer_manifest`。成功读取清单时，它会报告许可证表达式及其义务，以及每项已记录的数据来源和获取位置。汇总部分会统计每个图层族中已读和未读数据库的数量，列出每个许可证标识符及其义务、列出每个数据源及其位置，并列出每个未读数据库及其原因。没有可读清单的数据库未声明许可证，因此报告会将其列为未读而非无限制。添加 `--all` 可在每个数据库下方打印这些字段。如需 JSON 格式的完整报告，请添加 `--json`，并在 `layers` 下读取逐库字段。即使部分数据库未读，该命令在报告完成时仍会以退出码 0 结束。
+
+## 3. 回滚至先前选择
+
+```sh
+npx mailwoman data activate --rollback
+```
+
+```text
+generation 3 is active, replacing generation 2
+```
+
+回滚会记录一个新的代次，其条目与当前生效代次所替换的那个代次完全一致。代次 3 仅包含美属维尔京群岛条目，与代次 1 相同。华盛顿特区的插值文件在执行清理前仍保留在磁盘上。
+
+## 4. 规划清理
+
+`data prune` 会删除不再被任何保留代次及运行中的地理编码器会话所使用的已安装文件。未指定 `--yes` 时，它仅打印清理计划并保留所有文件。默认情况下它会保留两个代次（包含当前生效代次）。在代次 3 生效时，默认计划会保留代次 2 和 3，因此两个文件仍处于被引用状态：
+
+```sh
+npx mailwoman data prune
+```
+
+```text
+generation 3; keeping generations 2, 3 and 0 running session lease(s)
+0 artifact(s), 0 byte reclaimable; run with --yes to delete them
+```
+
+使用 `--retain 1` 时，计划仅保留当前生效代次，并将华盛顿特区插值文件列入待删除列表：
+
+```sh
+npx mailwoman data prune --retain 1
+```
+
+```text
+generation 3; keeping generations 3 and 0 running session lease(s)
+  would delete    7.6 MB  $MAILWOMAN_DATA_ROOT/db/interpolation/27d02570e495da70b57e242e3fc363bdde16382453a43e281f9f81dc30f1a8cd
+1 artifact(s), 7.6 MB reclaimable; run with --yes to delete them
+```
+
+以上两个命令都不会删除文件。添加 `--yes` 即可回收列出的磁盘空间。如果清理了某个代次的文件而日后再次需要，重新拉取对应数据包即可。
+
+## 5. 按 ID 选择安装版本
+
+如需重新选用某个已安装的文件，请将其安装 ID 传给 `data activate`。该 ID 显示在 `active.json` 中，命令帮助信息也会提示通过 `data status --json` 获取：
+
+```sh
+npx mailwoman data activate inst-ef88aea8b6c19743
+```
+
+```text
+generation 4 is active, replacing generation 3
+```
+
+代次 4 再次同时包含这两个条目。
+
+## 相关文档
+
+- [数据与区域设置](../reference/data-and-locales.mdx)列出了各个数据包及其新增内容。
+- [数据与许可](/product/data-and-licensing)解释了每次拉取时打印的许可条款。
+- `mailwoman doctor` 可报告当前安装所缺失的数据。

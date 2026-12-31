@@ -1,0 +1,72 @@
+---
+title: 最初の住所をパースする
+description: Mailwoman をインストールし、Node.js で自由形式の住所をローカルパースして構造化コンポーネントを確認します。
+role: tutorial
+keywords:
+  - セットアップ
+  - インストール
+  - クイックスタート
+  - はじめに
+  - setup
+  - npm
+  - node
+  - typescript
+verified-with: mailwoman v12.3.0 (model 12.2.0) on Node.js v26.2.0 and Linux x64, checked 2026-12-24
+---
+
+# 最初の住所をパースする
+
+API キーなしで、自由形式の国際住所のパース、ジオコーディング、レコード照合を Node.js 上でローカル実行します。基本パッケージにはグローバル・ニューラルパーサーが同梱されており、地理データベースは不要です。
+
+## 1. Mailwoman をインストールする
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+このパッケージにはニューラルパーサーとモデルの重みが同梱されています。完成済みのスターターリポジトリ（Node、Express、Hono、Fastify、ブラウザチェックアウト、Docker）から始めたい場合は `npm create mailwoman` を実行してください。詳細は[プロジェクトの雛形を作成する](./guides/scaffold-a-project.mdx)を参照してください。
+
+## 2. 住所をパースする
+
+次の内容を `parse.mts` として保存します。
+
+```ts file=./start.snippet.mts
+
+```
+
+`createParser` は複数リクエストで再利用できるようモデルを一度だけ読み込み、`await using` はブロックを抜ける際にリソースを解放します。
+
+## 3. 実行する
+
+Node.js は TypeScript をそのまま実行できます。
+
+```sh
+node parse.mts
+```
+
+```text
+┌─────────┬─────────────────┬────────────┬────────────┐
+│ (index) │ tag             │ value      │ span       │
+├─────────┼─────────────────┼────────────┼────────────┤
+│ 0       │ 'unit'          │ 'Apt 4B'   │ '[0, 6)'   │
+│ 1       │ 'house_number'  │ '350'      │ '[7, 10)'  │
+│ 2       │ 'street'        │ '5TH'      │ '[11, 14)' │
+│ 3       │ 'street_suffix' │ 'Ave'      │ '[15, 18)' │
+│ 4       │ 'locality'      │ 'New York' │ '[19, 27)' │
+│ 5       │ 'region'        │ 'NY'       │ '[28, 30)' │
+│ 6       │ 'postcode'      │ '10118'    │ '[31, 36)' │
+└─────────┴─────────────────┴────────────┴────────────┘
+```
+
+各行はコンポーネントタグ、値、および `result.tree.raw` に対する `[start, end)` 文字オフセットを示します。フォームの自動入力向けにフラットなキー・バリュー形式が必要な場合は `decodeAsJSON(result.tree)` を呼び出してください。
+
+## 次のステップを選ぶ
+
+- **住所を座標へジオコーディングする：** [住所ファイルをジオコーディングする](./tutorials/geocode-a-file.mdx)に沿ってローカル地理データレイヤーを取得し、建物屋根や通り単位の座標を解決します。
+- **住所レコードを照合・重複排除する：** [レコードを照合する](./guides/match-records.mdx)に沿って、同じ建物の別室を区別したまま表記揺れの多いテーブルを名寄せします。
+- **住所台帳をオフラインで監査する：** [住所台帳を監査する](./guides/audit-address-registers.mdx)に沿って生の CSV を検証し、GeoJSON 差分フィードを出力します。
+- **Web サーバーやコンテナに組み込む：** Hono、Fastify、Express、Docker 向けガイドは[デプロイ構成](./deployments/index.mdx)を参照してください。
+- **ブラウザタブ内でパースする：** [ブラウザ内で住所をパースする](./guides/parse-in-browser.mdx)に沿って、Web Worker や React アプリで WebAssembly パーサーを実行します。
+- **地図検索やオートコンプリートを追加する：** [MapLibre ジオコーダーコントロールを追加する](./guides/maplibre-geocoder.mdx)または[地名オートコンプリートを追加する](./guides/add-autocomplete.mdx)を参照してください。
+- **Python、Rust、SQL、互換 HTTP アダプターを使う：** [開発者ガイド一覧](./guides/index.mdx)をご覧ください。
+- **API やスキーマを確認する：** [ライブラリ API](./reference/library.mdx)、[CLI リファレンス](./reference/cli.mdx)、または[結果スキーマ](./reference/schema.mdx)を参照してください。

@@ -1,0 +1,60 @@
+---
+title: データとロケール
+description: 地理データバンドル、パーサーモデル、およびインストール状態の確認方法を説明します。
+role: reference
+source-of-truth: packages/mailwoman/lib/data/published/bundles.ts, packages/mailwoman/lib/geocode/layers/national-overture.ts, packages/neural/lib/weights/families.ts, packages/neural-weights-en-us/model-card.json, packages/codex/lib/support/targets.json, docs/engineering/SCOPE.mdx, docs/articles/reference/coverage.mdx
+verified-with: mailwoman v12.3.0 (model 12.2.0) checked 2026-12-06
+---
+
+# データとロケール
+
+レジストリにはダウンロード可能な地理データファイルが一覧登録されています。アプリケーションで利用可能なファイルを確認するには、[インストールの確認](#check-an-installation)を参照してください。リゾルバーがそれらのファイルを探索する仕組みは[パッケージとランタイム](./packages-and-runtime.mdx)で説明しています。
+
+## 公開データバンドル
+
+`mailwoman/data/published/bundles` エクスポートでは次のバンドルが宣言されています。国別エントリは、必須の地名ルックアップの後にどの地域でレイヤーが解像度を追加できるかを示します。特定の住所に一致するレコードが存在するかどうかは、そのレイヤーのソースデータに依存します。
+
+| バンドル    | 役割と宣言された対象範囲                                                                  | 必須バンドル  | アーティファクトとソース                                                                                                                                                              |
+| ----------- | ----------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `candidate` | レジストリ上で 244 か国を対象とすると記載されている行政地名候補および郵便番号カバレッジ。 | なし。        | Who's On First、GeoNames、Overture Divisions、および OpenStreetMap の北アイルランド郵便番号行から構築された単一のグローバル候補データベース（`gazetteer/2026-12-11a/candidate.db`）。 |
+| `poi`       | <Countries codes="US CA MX FR" /> の POI（施設・名所）。                                  | 宣言なし。    | 単一の Overture Places データベース（`poi/2026-07-20a/poi.db`）。                                                                                                                     |
+| `fr`        | フランスの住所ポイント。                                                                  | `candidate`。 | 単一の Base Adresse Nationale 住所ポイントデータベース（`street/fr/2026-07-10/situs.db`）。レジストリに補間レイヤーの宣言はありません。                                               |
+| `us`        | 米国の街路補間データ。                                                                    | `candidate`。 | 51 個の州別 TIGER/Line 補間データベース（`street/us/<slug>/2026-10-02/interp.db`）。1 つの州またはワシントン D.C. を選択するには `data pull us --only <slug>` を使用します。          |
+
+4 つのレジストリエントリはすべてアクティブ選択（active-selection）方式でインストールされます。`data pull` はバージョン付きアーティファクトをデータルート配下の `db/<role>/<artifact id>/` ツリーに保存し、そのアクティブ選択を更新します。レジストリの `localPath` はリーダーがフォールバックとして解決し得る慣例パスです。取得成功後に使用されるファイルはアクティブ選択によって特定されます。候補データベースのパス優先順位は[ランタイムリファレンス](./packages-and-runtime.mdx#runtime-variables-and-path-precedence)に記載されています。記録されたソースのライセンス条件は[データとライセンス](/product/data-and-licensing)を、レジストリのサイズ見積もりは[リリース状況](/product/limits-and-status#downloadable-data-in-the-published-registry)を参照してください。
+
+公開 CLI では、<Countries codes="CA DE FR GB ID NL NZ PK PL VN" /> 向けのビルドレシピ `osm-address-points` に加え、コードのみで提供する 2 種類のローカル BYOD レシピを公開しています。すなわち `custom-address-points`（明示的な `--column-map` を指定する任意国の CSV）と `os-addressbase`（顧客が用意する <Country code="GB" /> Ordnance Survey AddressBase Core CSV を入力とし、`UPRN`・`USRN`・`TOID` を保持。[独自の住所データレイヤーを構築する](../guides/bring-your-own-address-data.mdx)を参照）です。さらに、リポジトリのビルドツールでは、パーミッシブライセンスの Overture 住所ポイント対応国 23 か国（<Countries codes="AT BE BR CA CH CZ DK ES FI IT JP LI LU LV MX NL NO NZ PL PT SG SI TW" />、日本の国土交通省位置参照情報（MLIT ISJ）レジスターは街区レベル）が登録されています。レシピや国登録は対象となる入力国を示すものであり、出力を利用するにはローカルでのビルドとインストールを完了する必要があります。4 つのダウンロード可能バンドルエントリは、これらとは別の配布経路です。
+
+## モデルファミリーとロケールパッケージ
+
+`@mailwoman/neural-weights-en-us` には、ラテン文字、キリル文字、アラビア文字、インド系文字、および CJK 文字に対応するパーサーが含まれています。ロケールオーバーレイは郵便番号アンカーなどのルックアップデータを提供します。地理データベースは別途ダウンロードします。
+
+| ファミリーグラフパッケージ        | 入力エンコーダー                     | 宣言されたロケールパッケージまたは ID                                             | 選択メカニズム                                                                                                            |
+| --------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `@mailwoman/neural-weights-en-us` | 統一グローバル `byte-stem` モデル。  | `en-us`、`en-gb`、`en-au`、`en-in`、`en-nz`、`de-de`、`es-es`、`fr-fr`、`it-it`。 | ロケールによって主要グラフとインストール済みオーバーレイが選択されます。このグラフは CJK 文字も処理します。               |
+| `@mailwoman/neural-weights-cjk`   | 文字 ID（レガシー CJK ファミリー）。 | `cjk`、`ja-jp`、`zh-cn`。                                                         | 漢字、カタカナ、ひらがな、ハングル向けに文字グラフを明示的にロードする呼び出し元のため `families.ts` に保持されています。 |
+
+一覧に記載された各ロケール ID は `@mailwoman/neural-weights-<id>` パッケージに対応します。`cjk` ID はレガシー文字グラフパッケージを指します。ファミリー宣言には `ko-kr` や `zh-tw` のオーバーレイは含まれていません。学習済みモデルアーティファクトは [Sister Software Hugging Face Organization](https://huggingface.co/sister-software) でも公開されています。インストール済みの en-US グラフの動作例は[最初のパース](/start)を、パーサーのロケールと種別トレースの確認方法は[パース結果を調べる](/tutorials/inspect-a-parse)を参照してください。
+
+## 対応国と対応言語
+
+[サポートリファレンス](./support.mdx)では Mailwoman のサポート対象、すなわち各国、入力テキストの言語と文字体系、およびターゲットとしてテストされた最深コンポーネントを一覧にしています。この一覧は `@mailwoman/codex/support` に同梱されています。各国グループが記録した日付付きエビデンスは[スコープ宣言](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/SCOPE.mdx)に保持されています。
+
+保有データについては[地域別カバレッジ](./coverage.mdx)を、実測結果については[ベンチマーク](/evidence/benchmarks)を参照してください。
+
+## 領域内データ常駐とローカル専用ビルド \{#territorial-residency-and-local-only-builds\}
+
+一部の国の住所データセットや街路データセットには法令上の国外持ち出し禁止規定があるため、公開バケットから配布できません。Mailwoman ではこうしたレイヤーに `tier: "build-local"` および `LicenseObligation.DataResidency` を付与し、公開をブロックする一方で、認可された運用者が許可された法域内でビルドおよび提供できるようにしています。
+
+たとえば、韓国の道路名住所法第 25 条第 10 項（`도로명주소법 제25조 제10항`）および同施行令第 46 条（`시행령 제46조`）では、行政安全部長官の許可なく、公開制限対象の道路名住所基本図（`주소정보기본도`）、住所情報案内図（`주소정보안내도`）、出入口座標サマリー、および電子住所図を大韓民国外へ持ち出すことが制限されています。大韓民国内で認可されたローカル MOIS 抽出データを保有する運用者は、`@mailwoman/gazetteer/tools/pipeline/streets/kr-juso-local` の `buildKRJusoLocalStreets` を使用して、ローカルの `streets.db`（`EPSG:5179` または WGS84 入力、`tier: "build-local"` および `LicenseRef-KR-Juso-Coordinates-Domestic-Only` を付与）をコンパイルできます。`build-local` アーティファクトは、越境オブジェクトストレージやパブリック CI ランナーにミラーリングしないでください。
+
+## インストールの確認 \{#check-an-installation\}
+
+アプリケーションの環境でデータルートを指定して、次のコマンドを実行してください。
+
+```sh
+mailwoman data status
+mailwoman doctor --verbose
+```
+
+`data status` は宣言された 4 つのバンドル（合計 54 アーティファクト）をローカルファイルと照合し、指定されたバンドルのいずれかが欠けている場合は終了コード 1 で終了します。単一のバンドルまたは特定のデータルートを確認するには、`mailwoman data status places --data-root /absolute/data/root` を実行します。`doctor --verbose` は `$MAILWOMAN_DATA_ROOT` を読み取り、解決されたデータルート、データベースパス、および重みファイルを報告します。地理データベースが存在しない新しいデータルートでは、`mailwoman data status places` は終了コード 1 で終了して不足バンドルと想定サイズを一覧表示する一方、`mailwoman doctor --verbose` はランタイムとモデル重みがパース可能な状態であれば終了コード 0 で終了します。ダウンロードしたバンドルを用いたジオコーディングの例は[住所ファイルをジオコーディングする](../tutorials/geocode-a-file.mdx)を参照してください。

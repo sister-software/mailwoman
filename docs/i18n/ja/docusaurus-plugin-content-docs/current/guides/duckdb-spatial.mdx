@@ -1,0 +1,162 @@
+---
+title: DuckDB Spatial と GeoParquet で住所をパースする
+description: DuckDB に duckdb-mailwoman Rust 拡張を読み込み、ローカルの MWN1 重みを設定して、DuckDB Spatial や GeoParquet のクエリ内で住所パースを実行します。
+role: guide
+verified-with: "mailwoman-parse v0.1.0 and github.com/mailwoman/duckdb-mailwoman v0.1.0, checked 2026-12-16"
+---
+
+# DuckDB Spatial と GeoParquet で住所をパースする
+
+Node.js プロセスを起動することなく、GeoParquet や DuckDB Spatial テーブルに対する DuckDB SQL クエリ内で、Mailwoman のニューラル郵便住所パーサーを直接実行できます。
+
+[`duckdb-mailwoman`](https://github.com/mailwoman/duckdb-mailwoman) リポジトリは、`mailwoman-parse` 上に構築された純 Rust 製 C-API ロード可能拡張機能を提供しています。`C_STRUCT` ABI（`v1.2.0`）上のネイティブな `linux_amd64`、`linux_arm64`、`osx_amd64`、`osx_arm64`、`windows_amd64` の DuckDB ビルドを対象としています。ブラウザの WebAssembly ターゲット（`wasm_eh`、`wasm_mvp`、`wasm_threads`）は、22 MB 以上の `MWN1` 重みやバイナリ辞書を読み込むローカルファイルシステムへのアクセスをブラウザが提供しないため、対象外としています。
+
+## 前提条件
+
+- Linux、macOS、または Windows 上の DuckDB `v1.2` 以降（CLI または組み込みクライアント）。
+- `@mailwoman/neural-weights-en-us` とともにインストールされた重みや `MAILWOMAN_DATA_ROOT` 配下に取得した重みなど、Mailwoman モデル重み（`model.mwn1` と `model-card.json`）を含むローカルディレクトリ。
+- DuckDB Community Extensions リポジトリへ公開される前にソースから拡張をビルドする場合：安定版の Rust ツールチェーンと Python 3。
+
+## 1. 拡張をインストールまたはビルドする
+
+DuckDB Community Extensions に公開された後は、DuckDB セッション内で拡張をインストールして読み込みます。
+
+```sql
+INSTALL mailwoman FROM community;
+LOAD mailwoman;
+```
+
+`github.com/mailwoman/duckdb-mailwoman` からローカルでビルドして読み込む場合は、リリースライブラリをコンパイルし、DuckDB の 512 バイト `C_STRUCT` メタデータフッターを付与します。
+
+```sh
+git clone https://github.com/mailwoman/duckdb-mailwoman.git
+cd duckdb-mailwoman
+cargo build --release
+mkdir -p build
+python3 scripts/append_extension_metadata.py \
+	--library-file target/release/libmailwoman.so \
+	--extension-name mailwoman \
+	--out-file build/mailwoman.duckdb_extension \
+	--duckdb-platform linux_amd64 \
+	--duckdb-version v1.2.0 \
+	--extension-version 0.1.0
+```
+
+macOS では `libmailwoman.so` と `linux_amd64` を `libmailwoman.dylib` および `osx_arm64` または `osx_amd64` に、Windows では `target/release/mailwoman.dll` および `windows_amd64` に置き換えてください。ローカルビルドを読み込むには、`-unsigned` オプションを付けて DuckDB を起動します。
+
+```sql
+LOAD 'build/mailwoman.duckdb_extension';
+```
+
+## 2. モデル重みディレクトリを設定する
+
+モデル重みは拡張バイナリ内には埋め込まれていません。`mw_parse_address` を実行すると、`duckdb-mailwoman` は次の順序で重みディレクトリを解決します。
+
+1. 明示的な第 3 引数：`mw_parse_address(raw, locale, '/path/to/weights')`。
+2. `SELECT mw_set_model_dir('/path/to/weights')` で設定したプロセスデフォルト。
+3. `MAILWOMAN_MODEL_DIR`（`model.mwn1` と `model-card.json` を格納するフォルダを直接指定）。
+4. `MAILWOMAN_WEIGHTS_OVERLAY_ROOT`（直下の `model.mwn1` を確認し、次に `<overlay>/en-us` を確認）。
+5. `MAILWOMAN_DATA_ROOT`（`$MAILWOMAN_DATA_ROOT/weights/en-us`。必要に応じて `$MAILWOMAN_DATA_ROOT/gazetteer` から辞書を自動フォールバック読み込み）。
+
+セッションの開始時に `mw_set_model_dir` を呼び出すと、ディレクトリを一度だけ検証して事前読み込みできます。
+
+```sql
+SELECT mw_set_model_dir('/var/lib/mailwoman/weights/en-us');
+```
+
+`mw_set_model_dir(path)` は `model.mwn1` と `model-card.json` をスレッドセーフな共有プロセスキャッシュへ読み込み、正規化されたディレクトリパスを返します。並列に動作する DuckDB スレッドは 1 つの読み込み済みパーサーを共有し、数百万行にわたってプール済みの呼び出し単位スクラッチパッドを借用します。ディレクトリが存在しない場合や不正な場合は、プロセスをクラッシュさせずに SQL エラーを発生させます。
+
+## 3. SQL で住所をパース・正規化する
+
+この拡張は 3 つのスカラー関数を公開しています。
+
+- `mw_set_model_dir(path VARCHAR) -> VARCHAR`：現在の DuckDB プロセスにおけるデフォルトのモデルディレクトリを設定および検証します。
+- `mw_normalize_address(raw VARCHAR) -> VARCHAR`：モデル重みを読み込まずに、決定論的な大文字・小文字の正規化（`normalize_input_case`）を実行します。
+- `mw_parse_address(raw [, locale [, model_dir]]) -> STRUCT(...)`：生の住所文字列をパースし、11 個の `VARCHAR` フィールドを持つ固定 `STRUCT` を返します。
+
+| フィールド           | 説明                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------- |
+| `house_number`       | 建物番号または番地                                                                      |
+| `street`             | 主な通り名                                                                              |
+| `unit`               | 部屋番号、スイート、階数、または付属区画                                                |
+| `locality`           | 市区町村                                                                                |
+| `dependent_locality` | 地区、区、または町丁・郊外地域                                                          |
+| `region`             | 都道府県、州、または行政地域                                                            |
+| `postcode`           | 郵便番号（または ZIP コード）                                                           |
+| `country`            | 国名または国コード                                                                      |
+| `venue`              | POI、施設・店舗名、またはランドマーク名                                                 |
+| `normalized_text`    | ニューラルエンコーダーに渡される正規化済み入力テキスト（入力が非 NULL の場合は非 NULL） |
+| `locale_country`     | ロケールヘッドによる ISO 3166-1 alpha-2 国予測（確率 `0.8` 以上）                       |
+
+`normalized_text` 以外のすべてのフィールドは NULL を許容する `VARCHAR` です。ロケールヒントなしでパースするには、空文字列または空白のみの `locale`（例：`COALESCE(country_col, '')`）を渡してください。
+
+```sql
+SELECT mw_normalize_address('1600 PENNSYLVANIA AVE NW, WASHINGTON DC 20500');
+
+SELECT mw_parse_address(
+	'1600 Pennsylvania Ave NW, Washington, DC 20500',
+	'US'
+);
+```
+
+## 4. DuckDB Spatial および GeoParquet と組み合わせる
+
+`mailwoman` とあわせて DuckDB の `spatial` 拡張を読み込むことで、`ST_Point(lon, lat)` で点ジオメトリを GeoParquet に書き出し、`read_parquet(...)` からパース済みコンポーネントを直接クエリできます。
+
+```sql
+INSTALL spatial;
+LOAD spatial;
+
+-- Write a GeoParquet file with WGS84 point geometries.
+COPY (
+	SELECT
+		id,
+		raw_address,
+		country_hint,
+		ST_Point(lon, lat) AS geom
+	FROM (
+		VALUES
+			(1, '1600 Pennsylvania Ave NW, Washington, DC 20500', 'US', -77.0365, 38.8977),
+			(2, '10 Rue de la Paix, 75002 Paris', 'FR', 2.3311, 48.8698)
+	) AS rows(id, raw_address, country_hint, lon, lat)
+) TO 'addresses.parquet' (FORMAT PARQUET);
+
+-- Read the GeoParquet file back and parse each address in-process.
+WITH parsed_points AS (
+	SELECT
+		id,
+		mw_normalize_address(raw_address) AS normalized_address,
+		mw_parse_address(raw_address, country_hint) AS parsed,
+		geom
+	FROM read_parquet('addresses.parquet')
+)
+SELECT
+	id,
+	normalized_address,
+	parsed.house_number,
+	parsed.street,
+	parsed.locality,
+	parsed.region,
+	parsed.postcode,
+	parsed.locale_country,
+	ROUND(ST_X(geom), 4) AS lon,
+	ROUND(ST_Y(geom), 4) AS lat,
+	ST_AsText(geom) AS wkt
+FROM parsed_points
+ORDER BY id;
+```
+
+Overture や各国の住所レジスターに対する数百万行規模のスキャンでは、同時実行ワーカースレッドがホストの許容上限を超える推論スクラッチパッドを確保しないよう、DuckDB の `threads` と `memory_limit` 設定に上限を設けてください。
+
+## 制限事項とライセンス
+
+- **パーサーの対象範囲：** `mailwoman-parse` は、大文字・小文字の正規化、バイト語幹分割、7 つすべてのソフトフィード根拠チャネル、`locale_hint` と `outcome_hint` による条件付け、パック済み int8 `MWN1` Transformer 推論、および学習済み CRF Viterbi デコードといった中核のニューラルパイプラインを、TypeScript および WASM ランタイムと同等に実行します。DuckDB 内では FST やペアインデックスの後段ステージおよび順ジオコーディングは実行されません。完全な座標解決が必要な場合は、[バッチジオコーディング](./batch-geocode.mdx)または [HTTP サーバー](./deploy.mdx)を使用してください。
+- **ブラウザ版 DuckDB-Wasm：** ブラウザタブからディスク上の 22 MB 以上の `MWN1` 重みを読み取れないため、`wasm_eh` はサポートされていません。ブラウザタブ内で住所パースを行う場合は、[ブラウザでパースする](./parse-in-browser.mdx)のブラウザランタイムを使用してください。
+- **デュアルライセンス：** Mailwoman および `duckdb-mailwoman` は `AGPL-3.0-only OR LicenseRef-Commercial` のデュアルライセンスで提供されています。Community Extensions の `description.yml` では、単一識別子の SPDX 検証を満たすために `AGPL-3.0-only` を宣言しています。`AGPL-3.0-only` のネットワークコピーレフト条項を満たせないクラウド、SaaS、またはプロプライエタリ BI 事業者は、`hello@sister.software` まで商用ライセンスをご相談ください。
+
+## 関連項目
+
+- [PostgreSQL と PostGIS で住所をパース・ジオコーディングする](./postgis-enrichment.mdx)：`pg_mailwoman` によるデータベース内パースとキュー方式の PostGIS ジオコーディングを説明しています。
+- [レコードのファイルをバッチジオコーディングする](./batch-geocode.mdx)：CSV ファイルからローカルで座標を解決する手順です。
+- [ブラウザでパースする](./parse-in-browser.mdx)：DuckDB-Wasm が利用できない場合のクライアントサイドパース手順です。
+- [結果スキーマ](../reference/schema.mdx)：すべての `ComponentTag` 定義を記載しています。

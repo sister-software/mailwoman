@@ -1,0 +1,14 @@
+{
+	"extends": "@sister.software/tsconfig/node",
+	"compilerOptions": {
+		"rootDir": "./lib",
+		"outDir": "./out",
+		"emitDeclarationOnly": false,
+		"rewriteRelativeImportExtensions": true,
+		"erasableSyntaxOnly": true,
+		"resolveJsonModule": true
+	},
+	"include": ["./lib/**/*", "./lib/product/trust-register.json"],
+	"exclude": ["./out/**/*", "./test/**/*", "./**/*.test.ts"],
+	"references": []
+}

@@ -1,0 +1,50 @@
+---
+title: License keys
+description: Configure MAILWOMAN_LICENSE_KEY, verify offline Ed25519 signatures and online status, adopt refresh secrets, and renew keys without downtime.
+role: reference
+source-of-truth: packages/license/lib/product/token.ts
+keywords:
+  - license key
+  - ed25519
+  - refresh
+  - verify
+---
+
+# License keys
+
+Every Mailwoman license key is a signed Ed25519 token (`mwl1.…`) verified offline against the public keys bundled with each release. Keys never phone home during normal parsing or geocoding and have no runtime kill-switch.
+
+## Configure and verify a key
+
+Export the token in `MAILWOMAN_LICENSE_KEY`, or store it on disk with `mailwoman license adopt`:
+
+```sh
+export MAILWOMAN_LICENSE_KEY="mwl1.…"
+
+mailwoman license verify --online
+mailwoman doctor
+```
+
+- `mailwoman license verify` checks the offline signature and expiry date, reporting `valid`, `expired`, `unknown_key`, or `invalid`.
+- With `--online`, the command queries `mailwoman.post` to check whether the key ID remains active and reports one online status word: `active`, `lapsed`, `revoked`, `unknown`, or `unreachable`.
+- `mailwoman doctor` confirms the active license branch and its obligations. With a valid commercial key, stderr notices are silent and `engine.license` reads `LicenseRef-Commercial`.
+
+## Adopt and refresh a subscription key
+
+Self-service subscriptions renew automatically. Each paid renewal issues a new key expiring at the paid period end plus 14 days (initial 7-day trial keys expire on the trial end date with 0 grace days).
+
+Both the post-checkout page and the confirmation email include a refresh secret. Adopt the key once so Mailwoman stores the token and secret locally:
+
+```sh
+mailwoman license adopt "mwl1.…" --secret "<refresh secret>"
+```
+
+That writes the key to `$MAILWOMAN_CONFIG_ROOT/license/key` (read automatically whenever `MAILWOMAN_LICENSE_KEY` is unset) and saves the refresh secret beside it in `refresh.json` with owner-only permissions.
+
+After a billing renewal, or within 28 days of a declared key's expiry date, fetch the latest key:
+
+```sh
+mailwoman license refresh
+```
+
+You can switch a key from Pro to Business—or from a card subscription to an invoiced key—by replacing the token, with zero service interruption.

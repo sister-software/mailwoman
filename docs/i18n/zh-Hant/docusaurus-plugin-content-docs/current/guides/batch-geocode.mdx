@@ -1,0 +1,231 @@
+---
+title: 批次地理編碼紀錄檔案
+description: 在單一處理程序中對紀錄 CSV 進行地理編碼、保留每筆紀錄的 ID 與結果、明確標記空白與未解析的資料列，並接續執行中斷的作業。
+role: guide
+verified-with: mailwoman v11.0.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 批次地理編碼紀錄檔案
+
+當您有一份每筆資料都帶有 ID 的紀錄檔案需要進行地理編碼時，請採用本程序。本頁的指令碼會在單一地理編碼器處理程序中處理整份檔案，針對每一列輸入寫出一筆輸出紀錄、明確標記缺少座標的資料列，並在再次執行時略過已完成的資料列。
+
+[地理編碼地址檔案](../tutorials/geocode-a-file.mdx) 介紹了本指南所讀取的各項結果欄位。
+
+## 先決條件
+
+<CommonPrerequisites />
+
+先安裝所需套件：
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+安裝您的紀錄所涵蓋地區的資料。本範例資料列需要全球地點候選資料、法國地址點，以及華盛頓特區與佛蒙特州地址點：
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+
+npx mailwoman data pull places fr
+npx mailwoman data pull us --only us-dc
+npx mailwoman data pull us --only us-vt
+```
+
+[資料與地區設定](../reference/data-and-locales.mdx) 列出所有資料包。確切的座標與版本標記取決於您安裝的資料快照。
+
+## 1. 準備輸入資料
+
+將紀錄儲存為 `addresses.csv`，包含標頭列、ID 以及第一個逗號之後的地址：
+
+```text
+id,address
+a1,1600 Pennsylvania Ave NW, Washington, DC 20500
+a2,1 Main St, Burlington, VT 05401
+a3,
+a4,Springfield, IL
+a5,12 Rue de Rivoli, 75001 Paris, France
+a6,Main Street
+```
+
+資料列 `a3` 沒有地址。指令碼會將第一個逗號之後的所有內容視為地址，因此地址中可包含逗號。由於指令碼逐列讀取一筆紀錄，若檔案包含以引號包覆的 CSV 欄位或欄位內換行，請先轉換為此格式。
+
+## 2. 儲存批次指令碼
+
+`mailwoman geocode --stdin` 會逐行讀取地址，並依輸入順序針對每個非空行輸出一筆 JSON 結果。空白行或僅含空白字元的行不會產生輸出。因此以下指令碼會自行記錄空白地址，僅將非空地址傳送給地理編碼器，並比對每筆結果的 `input` 欄位與送出的地址，確保每筆結果與其 ID 正確配對。
+
+將此檔案儲存為 `batch-geocode.ts`：
+
+```ts
+import { spawn } from "node:child_process"
+import { appendFileSync, existsSync, readFileSync } from "node:fs"
+import { createInterface } from "node:readline"
+
+interface InputRow {
+	id: string
+	address: string
+}
+
+interface GeocodeResult {
+	input: string
+	lat: number | null
+	lon: number | null
+	resolution_tier: string
+	coordinate_source: { source: string } | null
+}
+
+type OutputRecord =
+	| { id: string; status: "failed"; reason: string }
+	| {
+			id: string
+			status: "resolved" | "unresolved"
+			tier: string
+			lat: number | null
+			lon: number | null
+			source: string | null
+	  }
+
+const inputPath = process.argv[2] ?? "addresses.csv"
+const outputPath = process.argv[3] ?? "geocoded.jsonl"
+
+// Each input line is `id,address`. The address is everything after the first comma.
+const rows: InputRow[] = readFileSync(inputPath, "utf8")
+	.split("\n")
+	.slice(1)
+	.filter((line) => line.includes(","))
+	.map((line) => {
+		const comma = line.indexOf(",")
+
+		return {
+			id: line.slice(0, comma),
+			address: line
+				.slice(comma + 1)
+				.replaceAll(/\s+/g, " ")
+				.trim(),
+		}
+	})
+
+const done = new Set<string>(
+	existsSync(outputPath)
+		? readFileSync(outputPath, "utf8")
+				.split("\n")
+				.filter(Boolean)
+				.map((line) => (JSON.parse(line) as OutputRecord).id)
+		: []
+)
+
+const pending = rows.filter((row) => !done.has(row.id))
+const write = (record: OutputRecord) => appendFileSync(outputPath, `${JSON.stringify(record)}\n`)
+
+for (const row of pending.filter((candidate) => candidate.address === "")) {
+	write({ id: row.id, status: "failed", reason: "empty address" })
+}
+
+const work = pending.filter((row) => row.address !== "")
+
+if (!work.length) {
+	console.log(`nothing to geocode; ${done.size} rows were already done`)
+
+	process.exit(0)
+}
+
+const started = Date.now()
+
+const geocoder = spawn("npx", ["mailwoman", "geocode", "--stdin"], {
+	stdio: ["pipe", "pipe", "ignore"],
+})
+
+let next = 0
+
+createInterface({ input: geocoder.stdout }).on("line", (line) => {
+	const row = work[next++]
+	const result = JSON.parse(line) as GeocodeResult
+
+	if (result.input !== row.address) {
+		throw new Error(`result for "${result.input}" belongs to a row other than ${row.id}`)
+	}
+
+	write({
+		id: row.id,
+		status: result.lat == null ? "unresolved" : "resolved",
+		tier: result.resolution_tier,
+		lat: result.lat,
+		lon: result.lon,
+		source: result.coordinate_source?.source ?? null,
+	})
+})
+
+for (const row of work) {
+	geocoder.stdin.write(`${row.address}\n`)
+}
+
+geocoder.stdin.end()
+
+geocoder.on("close", (code) => {
+	const seconds = ((Date.now() - started) / 1000).toFixed(1)
+
+	console.log(
+		`geocoder exit ${code}: ${next} of ${work.length} rows written in ${seconds} s; ${done.size} rows were already done`
+	)
+
+	if (code !== 0 || next !== work.length) {
+		process.exitCode = 1
+	}
+})
+```
+
+指令碼在每筆結果回傳時便立即附加至輸出檔案。每筆輸出紀錄會保留 `id`、`status`、`tier`、`lat`、`lon` 與 `source`，若為失敗資料列則記錄 `reason`。您可依需求從[結果結構描述](../reference/schema.mdx#geocode-result-and-provenance)加入其他欄位。
+
+## 3. 執行批次作業
+
+```sh
+node batch-geocode.ts
+```
+
+```text
+geocoder exit 0: 5 of 5 rows written in 7.7 s; 0 rows were already done
+```
+
+耗時取決於主機效能。當地理編碼器以狀態碼 0 結束且每筆送出的資料列都收到結果時，指令碼會以 0 結束；否則以 1 結束。
+
+## 4. 讀取輸出結果
+
+`geocoded.jsonl` 包含六筆輸入資料列各自的對應紀錄：
+
+```json
+{"id":"a3","status":"failed","reason":"empty address"}
+{"id":"a1","status":"resolved","tier":"address_point","lat":38.89767510742324,"lon":-77.03654697024702,"source":"overture:NAD"}
+{"id":"a2","status":"resolved","tier":"address_point","lat":44.4757187630707,"lon":-73.21948742524441,"source":"overture:NAD"}
+{"id":"a4","status":"resolved","tier":"admin","lat":39.797328,"lon":-89.645547,"source":null}
+{"id":"a5","status":"resolved","tier":"address_point","lat":48.855602,"lon":2.35995,"source":"ban:fr"}
+{"id":"a6","status":"unresolved","tier":"admin","lat":null,"lon":null,"source":null}
+```
+
+指令碼會先寫入空白地址紀錄，再依輸入順序寫入地理編碼紀錄。接續執行的作業則會附加至檔案尾端。請透過 `id` 而非列位置將紀錄與輸入資料關聯。每筆紀錄具有以下三種狀態之一：
+
+- `failed` 表示該列沒有可送出的地址。
+- `unresolved` 表示地理編碼器未回傳座標。請將這些資料列送交人工覆核。
+- `resolved` 表示地理編碼器已回傳座標。使用前請先檢查 `tier`：`a4`（`Springfield, IL`）解析至 `admin` 層級的城市座標點，其餘已解析資料列則為單一地址點。
+
+## 5. 接續中斷的作業
+
+再次執行相同指令。指令碼會讀取 `geocoded.jsonl` 中已存在的 ID，並只送出剩餘的資料列：
+
+```sh
+node batch-geocode.ts
+```
+
+```text
+nothing to geocode; 6 rows were already done
+```
+
+若作業中途停止，下次執行會保留現有輸出紀錄並繼續處理剩餘資料列。若要重新對所有資料進行地理編碼，請先刪除或重新命名輸出檔案。
+
+## 資源使用量
+
+單一預熱完成的 `mailwoman geocode --stdin` 處理程序會在記憶體中保留一份模型與索引（基準約 600 MB），並將啟動成本攤提至整份檔案。規劃大型批次作業的資源前，請先以具代表性的自有地址樣本實測吞吐量。
+
+若要運用更多 CPU 核心，可將輸入拆分為多個檔案並為每個檔案各執行一支指令碼，各自寫入獨立的輸出檔。每個處理程序皆會載入獨立的模型與資料副本，因此記憶體用量會隨處理程序數量成比例增加。
+
+針對透過 HTTP 傳送的批次請求，原生伺服器的 `POST /batch` 路由接受 `addresses` 陣列，並在請求過大時回傳 413。詳見 [HTTP 參考文件](../reference/http.mdx)，伺服器啟動步驟請參閱[執行 Mailwoman HTTP 伺服器](../tutorials/run-a-server.mdx)。

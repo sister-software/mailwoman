@@ -1,0 +1,226 @@
+---
+title: 좌표 역지오코딩하기
+description: 명령줄이나 스크립트에서 위도와 경도를 해당 좌표를 포함하는 행정 구역으로 변환하고, 포함 여부가 폴리곤으로 확인되었는지 근사치인지 판별하는 방법을 안내합니다.
+role: guide
+verified-with: mailwoman v11.0.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 좌표 역지오코딩하기
+
+GPS 측정값의 동네, 도시, 주/도, 국가 등 특정 좌표를 포함하는 행정 구역을 찾으려면 이 절차를 사용하세요. Mailwoman의 역지오코더는 가장 작은 포함 구역부터 국가까지 이어지는 Who's On First 행정 계층 구조를 반환합니다. 도로명 주소와 건물 번호는 정방향 지오코딩에서 처리합니다.
+
+## 사전 요구 사항
+
+<CommonPrerequisites />
+
+먼저 필요한 패키지를 설치합니다:
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/resolver-wof-sqlite
+```
+
+역지오코더는 `place_bbox` 공간 인덱스를 포함한 Who's On First SQLite 데이터베이스인 행정 지명 사전(가제티어)을 읽습니다. 다운로드 가능한 `places` 번들에는 이 인덱스가 포함되어 있지 않습니다. 로컬에 클론한 Who's On First 저장소에서 `admin-global-priority.db`를 빌드한 뒤 검색 인덱스와 공간 인덱스를 추가하세요:
+
+```sh
+npx mailwoman gazetteer build admin --data /path/to/whosonfirst-repos --out admin-global-priority.db
+npx mailwoman gazetteer build fts admin-global-priority.db
+```
+
+전 세계 기준 `admin-global-priority.db`는 약 7.3 GB의 디스크 공간이 필요합니다.
+
+역지오코더가 빌드된 파일을 가리키도록 설정합니다:
+
+```sh
+export MAILWOMAN_WOF_ADMIN_DB="$PWD/admin-global-priority.db"
+```
+
+`$MAILWOMAN_WOF_POLYGONS_DB`에서 읽는 선택적 폴리곤 사이드카(polygon sidecar)는 장소 경계 데이터를 보관합니다. 사이드카가 있으면 지오코더가 좌표가 각 장소의 경계 안에 있는지 직접 검사합니다. 사이드카가 없으면 장소 중심점(centroid)과 경계 상자(bounding box)로 포함 여부를 추정합니다. 2단계에서 두 방식의 차이를 확인할 수 있습니다. 사이드카는 `mailwoman gazetteer polygons` 명령에 행정 지명 사전(가제티어)을 `--admin`, Who's On First GeoJSON 클론 경로를 `--repos`, 출력 데이터베이스를 `--out`으로 전달해 빌드합니다.
+
+출력되는 정확한 장소 ID와 이름은 사용한 Who's On First 스냅샷에 따라 달라집니다.
+
+## 1. 단일 좌표 역지오코딩하기
+
+```sh
+npx mailwoman reverse 38.8977 -77.0365
+```
+
+```json
+{
+	"lat": 38.8977,
+	"lon": -77.0365,
+	"containment": "approximate",
+	"hierarchy": [
+		{
+			"id": 1108724059,
+			"name": "White House Grounds",
+			"placetype": "neighbourhood",
+			"country": "US",
+			"lat": 38.897087,
+			"lon": -77.036539,
+			"distanceKm": 0.0682459965296924
+		},
+		{
+			"id": 1108723661,
+			"name": "Northwest Washington",
+			"placetype": "macrohood",
+			"country": "US",
+			"lat": 38.94299,
+			"lon": -77.052654,
+			"distanceKm": null
+		},
+		{
+			"id": 85931779,
+			"name": "Washington",
+			"placetype": "locality",
+			"country": "US",
+			"lat": 38.904831,
+			"lon": -77.016216,
+			"distanceKm": null
+		},
+		{
+			"id": 1377370667,
+			"name": "District of Columbia",
+			"placetype": "county",
+			"country": "US",
+			"lat": 38.912097,
+			"lon": -77.014683,
+			"distanceKm": null
+		},
+		{
+			"id": 85688741,
+			"name": "District of Columbia",
+			"placetype": "region",
+			"country": "US",
+			"lat": 38.912097,
+			"lon": -77.014683,
+			"distanceKm": null
+		},
+		{
+			"id": 85633793,
+			"name": "United States",
+			"placetype": "country",
+			"country": "US",
+			"lat": 39.71614,
+			"lon": -96.999246,
+			"distanceKm": null
+		}
+	],
+	"engine": {
+		"name": "mailwoman",
+		"version": "11.0.0",
+		"license": "AGPL-3.0-only",
+		"license_url": "https://mailwoman.post/license",
+		"notice": "mailwoman is licensed AGPL-3.0-only: modified or network-served copies must offer their source. A commercial license waives that obligation."
+	}
+}
+```
+
+위 출력은 읽기 쉽게 장소별로 줄바꿈해 표시했습니다. `hierarchy`는 가장 작은 포함 구역부터 국가 순으로 나열됩니다. 각 항목의 `id`는 Who's On First ID이며, `lat`과 `lon`은 해당 장소의 대표 좌표입니다. 결과 최상단의 `lat`과 `lon`은 입력한 좌표를 그대로 반환합니다.
+
+`containment: "approximate"`는 폴리곤 사이드카가 설정되지 않았음을 뜻합니다. 가장 세밀한 장소가 중심점 기준으로 선택되었으며, `distanceKm`은 입력 좌표에서 그 중심점까지의 거리(여기서는 0.07 km)를 나타냅니다.
+
+## 2. 장소 경계 데이터 사용하기
+
+폴리곤 사이드카를 설정하고 같은 명령을 다시 실행합니다:
+
+```sh
+export MAILWOMAN_WOF_POLYGONS_DB="$PWD/wof-polygons.db"
+
+npx mailwoman reverse 38.8977 -77.0365
+```
+
+계층 구조는 동일한 6개 장소입니다. 이제 결과에는 `containment: "polygon"`이 표시되며, 각 장소가 중심점 추정이 아니라 실제 경계로 확인되었으므로 모든 `distanceKm`은 `null`이 됩니다.
+
+`--format text`는 장소 하나를 한 줄씩 출력합니다. 버지니아주 알링턴의 좌표를 사이드카가 있을 때와 없을 때 각각 실행한 결과입니다:
+
+```sh
+npx mailwoman reverse 38.8816 -77.0910 --format text
+```
+
+```text
+containment: polygon
+  neighbourhood    Lyon Park [wof:420546549]
+  locality         Arlington [wof:101729469]
+  county           Arlington [wof:102085953]
+  region           Virginia [wof:85688747]
+  country          United States [wof:85633793]
+```
+
+```text
+containment: approximate
+  neighbourhood    Lyon Park [wof:420546549] (~0.3 km from centroid)
+  locality         Arlington [wof:101729469]
+  county           Arlington [wof:102085953]
+  region           Virginia [wof:85688747]
+  country          United States [wof:85633793]
+```
+
+이 좌표에서는 두 모드 모두 동일한 계층 구조를 반환합니다. 하지만 경계 부근에서는 근사 모드가 가장 가까운 중심점을 선택하므로 인접한 다른 장소가 반환될 수 있습니다. 정확한 경계 포함 여부가 중요하다면 폴리곤 사이드카를 설치하고, `approximate` 응답은 추정치로 취급하세요.
+
+## 3. 모든 장소 밖에 있는 좌표 처리하기
+
+공해상의 지점은 빈 계층 구조를 반환합니다:
+
+```sh
+npx mailwoman reverse 35 -40 --format text
+```
+
+```text
+containment: approximate
+(no admin hierarchy — point may be in open ocean or outside the gazetteer coverage)
+```
+
+JSON 출력에서는 `hierarchy`가 빈 배열입니다. 명령은 여전히 종료 코드 0으로 종료되므로 종료 코드 대신 계층 배열의 길이를 확인하세요. 사이드카가 설정되어 있더라도 그 지점을 포함하는 경계가 없으므로 결과는 `approximate`로 표시됩니다.
+
+## 4. 스크립트에서 여러 좌표 역지오코딩하기
+
+차량 GPS 측정값처럼 좌표 목록을 처리할 때는 지오코더를 한 번만 열어 재사용하세요. 다음 스크립트를 `reverse-points.ts`로 저장합니다:
+
+```ts
+import { WOFReverseGeocoder } from "@mailwoman/resolver-wof-sqlite"
+
+const geocoder = new WOFReverseGeocoder({
+	adminDBPath: process.env.MAILWOMAN_WOF_ADMIN_DB,
+	polygonDBPath: process.env.MAILWOMAN_WOF_POLYGONS_DB,
+})
+
+const points = [
+	{ id: "truck-1", lat: 38.8977, lon: -77.0365 },
+	{ id: "truck-2", lat: 38.8816, lon: -77.091 },
+	{ id: "truck-3", lat: 48.8584, lon: 2.2945 },
+	{ id: "ship-1", lat: 35, lon: -40 },
+]
+
+try {
+	for (const point of points) {
+		const result = geocoder.reverseGeocodeSync(point.lat, point.lon)
+		const locality = result.hierarchy.find((place) => place.placetype === "locality")
+		const country = result.hierarchy.find((place) => place.placetype === "country")
+
+		console.log(
+			`${point.id}: ${locality?.name ?? "-"}, ${country?.name ?? "-"} (${result.containment}, ${result.hierarchy.length} places)`
+		)
+	}
+} finally {
+	geocoder[Symbol.dispose]()
+}
+```
+
+```sh
+node reverse-points.ts
+```
+
+```text
+truck-1: Washington, United States (polygon, 6 places)
+truck-2: Arlington, United States (polygon, 5 places)
+truck-3: Paris, France (polygon, 7 places)
+ship-1: -, - (approximate, 0 places)
+```
+
+`reverseGeocodeSync`는 열어 둔 데이터베이스에서 각 좌표에 동기식으로 응답합니다. 프로미스를 반환하는 형태는 `reverseGeocode`입니다. 배치 작업이 끝나면 데이터베이스 핸들이 해제되도록 지오코더를 닫으세요. `ship-1`처럼 계층 구조가 비어 있는 좌표는 도시와 국가에 `-`를 출력합니다. 이런 지점은 원래 좌표와 함께 미배정(unplaced)으로 기록하세요.
+
+## 관련 문서
+
+[결과 스키마](../reference/schema.mdx)에서 정방향 지오코딩 결과와 `hierarchy` 필드를 설명합니다. [지오코딩이 좌표를 선택하는 방법](../explanation/geocoding.mdx)에서는 정방향 위치 결정과 함께 역지오코딩의 포함 판정을 설명합니다.

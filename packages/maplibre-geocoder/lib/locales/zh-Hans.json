@@ -1,0 +1,8 @@
+{
+	"placeholder": "搜索地址或地点",
+	"ariaLabel": "搜索地址或地点",
+	"clearLabel": "清除搜索",
+	"resultsLabel": "搜索结果",
+	"noResults": "未找到“{query}”的结果",
+	"errorMessage": "地理编码请求失败。"
+}

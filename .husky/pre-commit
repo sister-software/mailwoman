@@ -1,0 +1,155 @@
+#!/usr/bin/env sh
+
+# Pre-commit policy (lint-only, staged-scoped):
+# - Tests run in CI, not here.
+# - Repo-wide lint runs in CI (`yarn lint`), not here.
+# - This hook checks only staged paths, so unrelated/untracked WIP won't block commits.
+#
+# Important caveat:
+# - Linters read WORKING-TREE content for staged paths.
+# - If a file is partially staged, linting sees current worktree state.
+
+set -e
+
+# Checkout locality, before any linter loads:
+# - A worktree without its own install resolves `@mailwoman/*` from the checkout above it.
+# - A worktree whose node_modules links to another checkout does the same.
+# - Every check below would then grade the other checkout's packages.
+# - `mwops checkout` names both checkouts and the repair, and exits non-zero.
+node lib/ops-cli/cli.ts checkout
+
+# Build staged-file list:
+# - ACMR only (Added/Copied/Modified/Renamed).
+# - Skip deletions (nothing to lint).
+# - Keep only files that still exist in worktree (prevents crashes).
+STAGED=$(git diff --cached --name-only --diff-filter=ACMR | while IFS= read -r f; do
+	[ -f "$f" ] && printf '%s\n' "$f"
+done)
+
+# CLI freshness setup (computed BEFORE formatting):
+# - `oxfmt --write` can bump mtime even when file bytes do not change.
+# - So the `-newer` freshness check must use timestamps captured before formatter runs,
+#   otherwise command-file commits can fail forever until timing changes.
+# The `cli/` sources compile in their own project, whose buildinfo `tsc -b` writes under `out/cli/`.
+# The library project's buildinfo stays untouched when only `cli/` changed.
+CLI_REF=packages/mailwoman/out/cli/tsconfig.tsbuildinfo
+[ -f "$CLI_REF" ] || CLI_REF=packages/mailwoman/tsconfig.tsbuildinfo
+[ -f "$CLI_REF" ] || CLI_REF=packages/mailwoman/out/tsconfig.tsbuildinfo
+[ -f "$CLI_REF" ] || CLI_REF=packages/mailwoman/out/cli/main.js
+CLI_STALE_SRC=""
+if [ -f "$CLI_REF" ]; then
+	# Source-of-truth paths that can stale generated CLI docs/man output:
+	# - cli/commands
+	# - cli/kit
+	# - cli/native
+	#
+	# Exclude test files:
+	# - Compile excludes `*.test.ts`/`*.test.tsx`.
+	# - Including tests here would create false stale failures (compile can never "refresh" them).
+	CLI_STALE_SRC=$(find packages/mailwoman/cli/commands packages/mailwoman/cli/kit packages/mailwoman/cli/native \( -name '*.tsx' -o -name '*.ts' \) ! -name '*.test.ts' ! -name '*.test.tsx' -newer "$CLI_REF" -print -quit 2>/dev/null)
+fi
+
+if [ -n "$STAGED" ]; then
+	# JS/TS lint:
+	# - oxlint errors on unsupported paths, so pass only code extensions.
+	# - Config/rules still apply when explicit paths are passed.
+	CODE=$(printf '%s\n' "$STAGED" | grep -E '\.(ts|tsx|mts|cts|js|mjs|cjs|jsx)$' || true)
+	# - oxlint exits non-zero when ignore rules exclude every path passed, such as a generated `.mjs` alone.
+	if [ -n "$CODE" ]; then
+		LINT_OUT=$(printf '%s\n' "$CODE" | tr '\n' '\0' | xargs -0 yarn oxlint --fix --deny-warnings 2>&1) || {
+			if printf '%s' "$LINT_OUT" | grep -q "No files found to lint"; then
+				echo "pre-commit: all staged code paths are oxlint-excluded — skipping lint"
+			else
+				printf '%s\n' "$LINT_OUT"
+				exit 1
+			fi
+		}
+	fi
+
+	# Formatter:
+	# - oxfmt has no `--check`; it writes fixes.
+	# - It errors if no input path is a supported format target.
+	# - So pass only known format extensions.
+	FMT=$(printf '%s\n' "$STAGED" | grep -E '\.(ts|tsx|mts|cts|js|mjs|cjs|jsx|json|jsonc|md|mdx|toml|css|html)$' || true)
+	if [ -n "$FMT" ]; then
+		FMT_OUT=$(printf '%s\n' "$FMT" | tr '\n' '\0' | xargs -0 yarn oxfmt --write 2>&1) || {
+			if printf '%s' "$FMT_OUT" | grep -q "may have been excluded by ignore rules"; then
+				echo "pre-commit: all staged format targets are oxfmt-excluded — skipping format"
+			else
+				exit 1
+			fi
+		}
+	fi
+
+	# Re-stage any files modified by auto-fixers. Every path is already staged, and `--force` re-stages one that is
+	# tracked under an ignored directory such as `.agents/skills/`.
+	printf '%s\n' "$STAGED" | tr '\n' '\0' | xargs -0 git add --force --
+
+	# Prose lint (Vale), staged-scoped.
+	node config/vale/lint-prose.ts --staged --deny-warnings -s docs -s docs-vocab -s code
+
+	# Spelling check (typos), staged-scoped with `--force-exclude` so `typos.toml` exclusions
+	# (such as `docs/i18n/**` and `*.fixture.*`) still apply to explicit paths.
+	printf '%s\n' "$STAGED" | yarn typos --force-exclude --file-list -
+fi
+
+# CLI reference + man-page drift prevention:
+# - Only runs when staged changes touch `packages/mailwoman/cli/(commands|kit|native)/`.
+# - Generator reads COMPILED output (`out/cli/...`), not TSX source directly.
+# - Therefore, stale compile output can generate wrong bytes.
+# - Freshness guard converts that into a clear "run compile" instruction.
+if git diff --cached --name-only --diff-filter=ACMRD | grep -qE '^packages/mailwoman/cli/(commands|kit|native)/'; then
+	if [ -f packages/mailwoman/out/cli/main.js ]; then
+		# Why buildinfo is the preferred freshness reference:
+		# - `tsc -b` may leave `cli.js` untouched when bytes are identical.
+		# - But `tsbuildinfo` is touched on each build run.
+		# - So buildinfo avoids "permanent stale" false failures.
+		# - Fallback to `cli.js` only when buildinfo is unavailable.
+		# - Comparison source is precomputed at script start (`CLI_STALE_SRC`) before formatter mtimes shift.
+		if [ -n "$CLI_STALE_SRC" ]; then
+			echo "pre-commit: $CLI_STALE_SRC is newer than the compiled CLI — run 'yarn compile' so the CLI reference regenerates from what you actually changed" >&2
+			exit 1
+		fi
+		node docs/scripts/generate-cli-reference.mts
+		if ! git diff --quiet -- docs/articles/reference/cli.mdx; then
+			echo "pre-commit: the CLI reference moved — it has been regenerated in your worktree; stage it and retry:" >&2
+			echo "  git add docs/articles/reference/cli.mdx" >&2
+			exit 1
+		fi
+		# Also enforce man-page freshness with same remediation pattern.
+		node packages/mailwoman/out/cli/main.js dev generate man-page
+		if ! git diff --quiet -- packages/mailwoman/man/mailwoman.1; then
+			echo "pre-commit: the man page moved — it has been regenerated in your worktree; stage it and retry:" >&2
+			echo "  git add packages/mailwoman/man/mailwoman.1" >&2
+			exit 1
+		fi
+	else
+		echo "pre-commit: packages/mailwoman/out/cli/main.js not compiled — skipping CLI-reference freshness (CI's byte-for-byte test still checks)" >&2
+	fi
+fi
+
+# Docs pages:
+# - `health mdx-angles` reports prose that MDX parses as JSX, such as a bare `<55`, which fails the build.
+# - `code-blocks` lints the pages' JavaScript and TypeScript code blocks with oxlint.
+#   Its cache relints only the pages that changed, and `yarn fix:code-blocks` applies the fixes.
+# - Both run from source through `mwops`, so neither needs `yarn compile`.
+# - Each runs when the staged paths include what it reads.
+DOCS_PAGES='^docs/(articles|src/pages|research)/.*\.mdx?$'
+CODE_BLOCK_SETUP='^(oxlint\.[^/]+\.ts|config/oxlint/.+\.ts|lib/repo-health/markdown/.+\.ts)$'
+if printf '%s\n' "$STAGED" | grep -qE "$DOCS_PAGES"; then
+	node lib/ops-cli/cli.ts health mdx-angles
+	node docs/scripts/check/docs-structure.mts
+fi
+if printf '%s\n' "$STAGED" | grep -qE "$DOCS_PAGES|$CODE_BLOCK_SETUP"; then
+	node lib/ops-cli/cli.ts code-blocks
+fi
+
+# Path-layout checks for newly added or renamed TypeScript files:
+# - `yarn health` reads `git ls-files`, so untracked files stay invisible until `git add`.
+# - Running `prefix-directories` and `test-layout` here catches sibling-prefix and colocated-test
+#   violations as soon as a new or renamed `.ts` or `.tsx` path enters the index.
+# - Both read only the Git index path list and need no compile step.
+if git diff --cached --name-only --diff-filter=AR | grep -qE '\.(ts|tsx)$'; then
+	node lib/ops-cli/cli.ts health prefix-directories
+	node lib/ops-cli/cli.ts health test-layout
+fi

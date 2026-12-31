@@ -1,0 +1,42 @@
+{
+	"linkset": [
+		{
+			"anchor": "https://api.mailwoman.post/",
+			"service-desc": [
+				{
+					"href": "https://api.mailwoman.post/openapi.json",
+					"type": "application/openapi+json"
+				},
+				{
+					"href": "https://mailwoman.post/openapi/mailwoman.json",
+					"type": "application/openapi+json"
+				}
+			],
+			"service-doc": [
+				{
+					"href": "https://mailwoman.post/reference/http",
+					"type": "text/html"
+				},
+				{
+					"href": "https://mailwoman.post/llms.txt",
+					"type": "text/markdown"
+				}
+			],
+			"status": [
+				{
+					"href": "https://api.mailwoman.post/health",
+					"type": "application/json"
+				}
+			]
+		},
+		{
+			"anchor": "https://places.mailwoman.post/",
+			"service-doc": [
+				{
+					"href": "https://mailwoman.post/reference/http",
+					"type": "text/html"
+				}
+			]
+		}
+	]
+}

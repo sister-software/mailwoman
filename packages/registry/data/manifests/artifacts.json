@@ -1,0 +1,72 @@
+{
+	"iso3166-1-alpha2-membership": {
+		"sha256": "7daca3d6e81761ac09a2ddb8940ec8d09ffdf8f02fd7c56e04f2b30bb894022a",
+		"bytes": 672,
+		"profile": "open-2026-11"
+	},
+	"iso3166-1-alpha3-membership": {
+		"sha256": "2fe14e6fe8677e47a5aeb1079cbc4be78b05e55dd2e00c952ad44ab133269beb",
+		"bytes": 2784,
+		"profile": "open-2026-11"
+	},
+	"iso3166-1-records": {
+		"sha256": "6d04f2396d2a6189b8bb6c4da3c8fa621805db2e375b9d17af343b800a00f597",
+		"bytes": 51624,
+		"profile": "open-2026-11"
+	},
+	"iata-airport-membership": {
+		"sha256": "01b6677cd90b33574ce988b169c85445e378c82216f60c7888fce51e451525d9",
+		"bytes": 2792,
+		"profile": "open-2026-11"
+	},
+	"iata-airport-records": {
+		"sha256": "c93d306a490f652f20d1867dfdd33532413e9638e4509ca6d2ce08e68332a972",
+		"bytes": 1123320,
+		"profile": "open-2026-11"
+	},
+	"country-airport-collision": {
+		"sha256": "2154993ce8f65602a0000b9ca3ea0d5ed29a1f1719ce39ff6dd791d0ec8b106b",
+		"bytes": 3056,
+		"profile": "open-2026-11"
+	},
+	"bcp47-language-subtags": {
+		"sha256": "76bb110dddfaa14152ec56d22f17a217786e178aab27be4be941fa5352ab0b77",
+		"bytes": 430494,
+		"profile": "open-2026-11"
+	},
+	"bcp47-extlang-subtags": {
+		"sha256": "afd04073183f12bd2d441296a9a096b536089bc69d678796f4fca91dab8b0cf8",
+		"bytes": 28558,
+		"profile": "open-2026-11"
+	},
+	"bcp47-script-subtags": {
+		"sha256": "cc1df22ac33578051db30a82995730a78886561d69c28f397cc4c62f2ba88a9e",
+		"bytes": 12401,
+		"profile": "open-2026-11"
+	},
+	"bcp47-region-subtags": {
+		"sha256": "90c64d8a94501748af5e970d83c312304791d8fde5b257f6468edcbc7a366c48",
+		"bytes": 15602,
+		"profile": "open-2026-11"
+	},
+	"bcp47-variant-subtags": {
+		"sha256": "c700051c492f068b317280a7f1a396728500fe250d1e74b0706051112b8c0761",
+		"bytes": 14002,
+		"profile": "open-2026-11"
+	},
+	"bcp47-grandfathered-subtags": {
+		"sha256": "391ad938a27deb57ea3eac5e2329123e524b1e9416c159127701b796b7eb88e9",
+		"bytes": 2688,
+		"profile": "open-2026-11"
+	},
+	"bcp47-redundant-subtags": {
+		"sha256": "2126f847feae97610986ad3902871600165717858f061ee61699acae144dc2b6",
+		"bytes": 5969,
+		"profile": "open-2026-11"
+	},
+	"country-groupings": {
+		"sha256": "0e17fceb8fc5da44ac723a94170fbf96ea892a4249f1c588acf57abbc9689ee5",
+		"bytes": 288140,
+		"profile": "open-2026-11"
+	}
+}

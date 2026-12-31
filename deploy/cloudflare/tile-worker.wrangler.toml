@@ -1,0 +1,34 @@
+# Parameterized Cloudflare Worker template: portable OGC API - Tiles 1.0 & MapLibre TileJSON (`tile-worker`).
+#
+# Deploy with:
+#   wrangler deploy --config deploy/cloudflare/tile-worker.wrangler.toml
+
+name = "mailwoman-tiles"
+main = "../../packages/tile-worker/lib/_worker.ts"
+compatibility_date = "2026-10-24"
+workers_dev = false
+
+# Zone-level path routes attaching OGC Tiles and MapLibre styles onto the shared API hostname.
+routes = [
+	{ pattern = "api.<YOUR_DOMAIN>/collections/*/tiles*", zone_name = "<YOUR_ZONE>" },
+	{ pattern = "api.<YOUR_DOMAIN>/tileMatrixSets*", zone_name = "<YOUR_ZONE>" },
+	{ pattern = "api.<YOUR_DOMAIN>/tiles*", zone_name = "<YOUR_ZONE>" },
+	{ pattern = "api.<YOUR_DOMAIN>/styles/*", zone_name = "<YOUR_ZONE>" },
+]
+
+[vars]
+PMTILES_PATH = "tiles"
+MAILWOMAN_TILES_ORIGIN = "https://api.<YOUR_DOMAIN>"
+MAILWOMAN_TILES_CATALOG = "planet.v4"
+MAILWOMAN_ALLOWED_ORIGINS = "*"
+MAILWOMAN_ALLOW_NON_BROWSER = "true"
+
+[[r2_buckets]]
+binding = "MAILWOMAN_TILES_BUCKET"
+bucket_name = "<YOUR_TILES_BUCKET>"
+
+# Optional per-IP rate limiting (account-unique numeric namespace_id):
+# [[ratelimits]]
+# name = "LIMITER"
+# namespace_id = "1003"
+# simple = { limit = 600, period = 60 }

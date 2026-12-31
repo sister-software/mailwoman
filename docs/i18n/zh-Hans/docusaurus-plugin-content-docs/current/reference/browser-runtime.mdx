@@ -1,0 +1,51 @@
+---
+title: 浏览器运行时与二进制产物
+description: Mailwoman Rust WebAssembly SIMD 推理内核、二进制 MWN1 权重、GLX1/PCB1 查找表、Web Worker 执行以及 HTTP Range SQLite 读取参考文档。
+role: reference
+source-of-truth: packages/neural/lib/web/loader.ts, packages/neural/lib/web/wasm-runner.ts, packages/mailwoman/lib/browser-runtime/load-assets.ts, packages/resolver-wof-wasm/lib/httpvfs/database.ts
+verified-with: "@mailwoman/neural and @mailwoman/core v12.2.0, neural-infer-simd.wasm (85,608 B), Vite 8.4.0, and Chromium 159.0.8154.6 (Playwright), checked 2026-12-05"
+---
+
+# 浏览器运行时与二进制产物
+
+本参考文档说明了浏览器端地址解析（`@mailwoman/neural` 与 `@mailwoman/browser-runtime`）及浏览器端 SQLite 范围查询（`@mailwoman/resolver-wof-wasm`）背后的二进制格式、内存占用特征与 Worker 架构。如需分步接入指南，请参阅[在浏览器中解析地址](../guides/parse-in-browser.mdx)。
+
+## Rust WebAssembly 推理内核 \{#rust-webassembly-inference-kernel\}
+
+`WebNeuralWASMRunner`（`@mailwoman/neural/web/wasm-runner`）直接在 WebAssembly 中执行 Mailwoman 按 16 字节对齐的 int8 `model.mwn1` 权重，无需依赖 ONNX Runtime Web。
+
+| 产物 / 指标              | 实测数据（v12.2.0 构建） | 说明                                                                                  |
+| ------------------------ | ------------------------ | ------------------------------------------------------------------------------------- |
+| `neural-infer-simd.wasm` | `83.6 KB`（`85,608 B`）  | 支持 `wasm32-simd128` 浏览器的默认内核（`diagnostics.backend: "neural-wasm-simd"`）。 |
+| `neural-infer.wasm`      | `80.3 KB`                | 自动标量回退内核（`diagnostics.backend: "neural-wasm-scalar"`）。                     |
+| `model.mwn1` 权重        | `21.78 MiB`              | 统一全球 byte-stem int8 解析器权重。                                                  |
+| WASM 线性内存峰值        | `25.31 MiB`              | 固定内存分配，推理期间线性内存零增长。                                                |
+
+两个 WASM 二进制文件均随 `@mailwoman/neural` 一同发布。Vite 等打包工具可通过 `@mailwoman/neural/wasm/neural-infer-simd.wasm?url` 将该二进制文件输出为带哈希的静态资源，并通过 `wasmRunner.wasmURL` 传入其 URL。
+
+## 紧凑型二进制查找表 \{#compact-binary-lookup-tables\}
+
+请在静态托管服务器或 CDN 上将辅助词典与 `model.mwn1` 放置在同一目录中。`loadNeuralClassifierFromURLs` 会根据 `modelURL` 与 `model-card.json` 推导出词典 URL；当设置 `preferBinaryLexicons: true` 时，会优先探测二进制 `.bin` 文件，然后再回退至 JSON 格式。
+
+| 格式   | 示例产物                          | 实测大小    | 用途                                             |
+| ------ | --------------------------------- | ----------- | ------------------------------------------------ |
+| `GLX1` | `locality-surface-lexicon-v7.bin` | `10.23 MiB` | 二进制城市与表层词典，无 `JSON.parse` 内存峰值。 |
+| `PSM1` | `fst-en-US-slim.bin`              | `12.51 MiB` | 精简版 v7 解码器 FST，无额外 JS 堆内存分配。     |
+| `PCB1` | `postcode-gb-sectors.bin`         | `126.1 KiB` | 支持二分查找的邮政编码及扇区前缀表。             |
+
+## 脱离主线程的 Web Worker 执行 \{#off-main-thread-web-worker-execution\}
+
+使用 `@mailwoman/browser-runtime`（`@mailwoman/browser-runtime/parser-worker/client` 中的 `loadReleaseAssets` 与 `ParserWorkerClient`）的应用会在专用的 Web Worker 中执行分词、WASM 推理、FST 先验与追踪，从而确保用户在结账表单中输入时主线程始终保持流畅响应。
+
+## 多路复用的浏览器 SQLite Range 读取 \{#multiplexed-browser-sqlite-range-reads\}
+
+对于无需下载完整数据库的浏览器端地理查询，`openRangeDatabase`（`@mailwoman/resolver-wof-wasm/httpvfs/database`）会通过单个共享的 `@sqlite.org/sqlite-wasm` Web Worker 多路复用已打开的 `.db` 文件，并配有 `64 MiB` 分块 LRU 缓存。
+
+- 当托管服务器返回 `Cross-Origin-Opener-Policy: same-origin` 与 `Cross-Origin-Embedder-Policy: require-corp` 响应头时，嵌套的 `fetch-helper.js` Worker 会借助 `SharedArrayBuffer` 与 `Atomics` 异步读取 HTTP 字节范围。
+- 若未配置跨源隔离响应头，Worker 会自动回退为同步 XHR 范围读取。
+
+## 相关文档 \{#related\}
+
+- [在浏览器中解析地址](../guides/parse-in-browser.mdx)：了解 Vite 分步集成流程。
+- [软件包与运行时](./packages-and-runtime.mdx)：了解 Node.js 软件包边界与环境变量。
+- [数据与区域设置](./data-and-locales.mdx)：了解可下载的地理数据包。

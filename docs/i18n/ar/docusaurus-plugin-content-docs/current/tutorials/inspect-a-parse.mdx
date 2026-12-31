@@ -1,0 +1,130 @@
+---
+title: فحص القرارات وراء عملية التحليل
+description: التقط تتبّعًا واحدًا للمحلل، وتحقّق من نطاقاته الموسومة، واقرأ حقول الإقليم ونوع الاستعلام والدرجات.
+role: tutorial
+verified-with: mailwoman v12.3.0 (model 12.2.0) on Node.js v26.2.0 and Linux x64, checked 2026-12-06
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# فحص القرارات وراء عملية التحليل
+
+ستحفظ تتبّعًا للمحلل للعنوان نفسه المستخدم في [دليل التحليل الأول](../start.mdx)، ثم ستشغّل سكربتًا قصيرًا يتحقق من كل نطاق مُعاد ويطبع القرارات التي قادت إلى الشجرة. يستغرق التمرين نحو عشر دقائق بعد تثبيت حزم ذلك الدليل.
+
+## المتطلبات المسبقة
+
+- <NodeRequirement />.
+- مجلد المشروع من [تثبيت Mailwoman وفحص أول عملية تحليل](../start.mdx)، مع تثبيت `mailwoman`.
+- الإدخال الدقيق `apt 4b 350 5th ave new york ny 10118`. تخص النطاقات والدرجات المطبوعة هذا الإدخال وإصدارات الحزم المذكورة.
+
+## 1. احفظ تتبّع المحلل
+
+شغّل الأمر المثبَّت من داخل مجلد المشروع:
+
+```sh
+npx mailwoman parse --debug "apt 4b 350 5th ave new york ny 10118" > trace.json
+```
+
+يكتب الأمر تتبّع JSON الكامل في `trace.json`. كما يطبع تحذيرًا إلى الخطأ القياسي عندما لا يعثر على فهرس بادئات الرموز البريدية، مشيرًا إلى أن أولوية الإقليم المرتكز متوقفة. وقد التُقط التحليل أدناه مع ظهور ذلك التحذير. أبقِ رسائل التشخيص مرئية عند تشغيل الأمر.
+
+## 2. اكتب قارئًا للتتبّع
+
+احفظ هذا الملف باسم `inspect-trace.ts` بجانب `trace.json`:
+
+```ts
+import { readFile } from "node:fs/promises"
+
+interface TraceNode {
+	tag: string
+	value: string
+	start: number
+	end: number
+	confidence: number
+	children: TraceNode[]
+}
+
+interface Trace {
+	input: string
+	path: string
+	locale: { locale: string; source: string }
+	kind: { kind: string }
+	queryShape: { knownFormats: Array<{ format: string; span: { start: number; end: number; body: string } }> }
+	tree: { raw: string; roots: TraceNode[] }
+}
+
+const trace: Trace = JSON.parse(await readFile("trace.json", "utf8"))
+const raw = trace.tree.raw
+
+console.log("input:", trace.input)
+console.log("tree.raw:", raw)
+console.log("path:", trace.path)
+console.log("locale:", trace.locale.locale, `(${trace.locale.source})`)
+console.log("kind:", trace.kind.kind)
+
+for (const match of trace.queryShape.knownFormats) {
+	const { start, end, body } = match.span
+
+	console.log(`shape: ${match.format} [${start}, ${end}): ${JSON.stringify(body)}`)
+}
+
+function printNode(node: TraceNode, depth = 0): void {
+	const source = raw.slice(node.start, node.end)
+
+	if (source !== node.value) throw new Error(`Unexpected span for ${node.tag}`)
+	const indent = "  ".repeat(depth)
+
+	console.log(
+		`${indent}${node.tag} [${node.start}, ${node.end}): ${JSON.stringify(node.value)} score ${node.confidence.toFixed(3)}`
+	)
+
+	for (const child of node.children) {
+		printNode(child, depth + 1)
+	}
+}
+
+for (const root of trace.tree.roots) {
+	printNode(root)
+}
+```
+
+تُعلن الواجهة `Trace` عن الحقول التي يستخدمها هذا القارئ من أصل مستند التتبّع الأكبر. ويقارن فحص `raw.slice` قيمة كل عقدة بالنص الواقع عند إزاحاتها في `tree.raw`، وهو النص المُعاد مع الشجرة. وبالنسبة إلى هذا الإدخال، يساوي كل نص فرعي مختار القيمة المعروضة للعقدة.
+
+## 3. اقرأ النتيجة
+
+```sh
+node inspect-trace.ts
+```
+
+```text
+input: apt 4b 350 5th ave new york ny 10118
+tree.raw: Apt 4B 350 5TH Ave New York NY 10118
+path: full
+locale: en-US (detected)
+kind: structured_address
+shape: postcode [31, 36): "10118"
+region [28, 30): "NY" score 0.962
+  locality [19, 27): "New York" score 0.972
+    street [11, 14): "5TH" score 0.970
+      unit [0, 6): "Apt 4B" score 0.963
+      house_number [7, 10): "350" score 0.967
+      street_suffix [15, 18): "Ave" score 0.961
+    postcode [31, 36): "10118" score 0.961
+```
+
+اعثر على `"New York"` في `tree.raw`. يبدأ نطاقها `[19, 27)` عند 19 وينتهي قبل 27. يتحقّق السكربت من أن اقتطاع تلك المواضع يعيد القيمة المعروضة. وتجتاز كل عقدة أخرى الفحص نفسه في هذا التشغيل.
+
+يسجّل سطر `shape` مطابقة تنسيق بريدي على النطاق المكوّن من خمسة أرقام `"10118"`. تصف هذه المطابقة شكل الرمز دون تحديد بلده. ويسجّل الحقل `locale` اختيار المحلل للإدخال كاملًا، كما تمثّل عقدة `postcode` النهائية الوسم المختار لذلك النطاق.
+
+يسجّل `path: full` أن الإدخال استخدم مسار المحلل الكامل. ويمثّل `kind: structured_address` قرار نوع الاستعلام. لم يزوّد تشغيل واجهة سطر الأوامر هذا بأي إقليم؛ ومع عدم تعيين `MW_LOCALE`، اختار المحلل `en-US` من الإدخال وسجّل `locale.source` بالقيمة `detected`. ولم يمرّر استدعاء المكتبة في الدليل الأول أي إقليم أيضًا وأعاد `en-US`.
+
+تمثّل قيمة `score` لكل عقدة قيمة `confidence` المُعادة مقرَّبةً إلى ثلاث منازل عشرية للعرض. تصف هذه القيم مخرجات هذا النموذج لهذا العنوان، بخلاف نسبة التصنيفات الصحيحة عبر عناوين أخرى. ويحتوي التتبّع أيضًا على قيم التوقيت لكل مرحلة؛ ولأنها تعتمد على الجهاز المضيف وظروف التشغيل، يستبعدها هذا التمرين من مخرجاته الثابتة.
+
+## ما لديك الآن
+
+يسجّل `trace.json` الإدخال وقرارات المراحل وشجرة المكوّنات الكاملة لعملية تحليل واحدة. ويتحقّق `inspect-trace.ts` من النطاقات ويطبع الحقول اللازمة لتفسير هذه النتيجة.
+
+## الخطوة التالية
+
+- يسرد [مخطط نتائج التحليل والترميز الجغرافي](../reference/schema.mdx) التصنيفات المتاحة ويُعرّف حقول النتائج.
+- تسرد [واجهة برمجة المكتبة](../reference/library.mdx) مسارات الاستيراد وخيارات التحليل.
+- يشرح [كيف يحوّل Mailwoman النص إلى مكوّنات عنوان](../explanation/parsing.mdx) كيفية إنتاج المراحل ومفكّك الترميز لهذه الشجرة.

@@ -1,0 +1,96 @@
+{
+	"$schema": "https://unpkg.com/knip@6/schema.json",
+	"ignore": [
+		"docker/server.ts",
+		"docs/**/*.mdx",
+		"docs/build/**",
+		"docs/sidebars.mts",
+		"config/vale/fixtures/**",
+		"packages/mailwoman/cli/commands/**/*.tsx",
+		"packages/create-mailwoman/templates/**",
+		"packages/*/out/**"
+	],
+	"ignoreBinaries": ["lake", "ogr2ogr", "rg", "script", "uv", "uvx", "wrangler"],
+	"ignoreDependencies": ["@duckdb/node-api", "@vvago/vale"],
+	"workspaces": {
+		".": {
+			"entry": [
+				"docker/server.ts",
+				"*.config.ts",
+				"oxlint.plugin.ts",
+				"config/oxlint/fix-changed.ts",
+				"config/vale/lint-prose.ts",
+				"config/vale/check-rules.ts",
+				"config/vale/fixtures/clean.ts",
+				"config/vale/fixtures/dirty.ts",
+				"docs/scripts/**/*.{ts,mts}",
+				"docs/articles/**/*.snippet.{ts,mts,tsx}",
+				"dependency-cruiser.config.mjs",
+				"lib/release-kit/index.ts",
+				"lib/release-kit/registry.ts",
+				"lib/repo-health/index.ts",
+				"lib/repo-health/registry.ts",
+				"lib/ops-cli/index.ts",
+				"lib/ops-cli/cli.ts",
+				"lib/**/*.test.ts",
+				"lib/**/*.test.tsx",
+				"test/fixtures/check-kit/probe-server.ts",
+				"vitest.fast.config.ts",
+				"vitest.full.config.ts",
+				"vitest.slow.config.ts"
+			]
+		},
+		"packages/*": {
+			"entry": ["lib/index.ts", "lib/cli.ts", "cli/main.ts", "sdk/**/*.ts", "tools/**/*.ts", "lib/tools/**/*.ts"]
+		},
+		"packages/mailwoman": {
+			"entry": [
+				"lib/index.ts",
+				"cli/main.ts",
+				"cli/commands/**/*.tsx",
+				"cli/kit/weights-guard.tsx",
+				"tools/**/*.ts",
+				"lib/geocode/batch/worker.ts",
+				"lib/test-fixtures/**/*"
+			],
+			"ignoreDependencies": ["@mailwoman/neural-weights-en-us"]
+		},
+		"packages/api-kit": {
+			"entry": ["lib/index.ts", "test/fixtures/**/*.ts"]
+		},
+		"packages/react": {
+			"entry": ["lib/index.ts", "styleframe.config.ts"],
+			"ignoreDependencies": ["@sister.software/fonts"]
+		},
+		"packages/{fastify,hono,libpostal,mcp,nominatim,photon}": {
+			"entry": ["lib/index.ts", "cli/main.ts", "tools/**/*.ts"],
+			"ignoreDependencies": ["@mailwoman/neural", "@mailwoman/neural-weights-en-us"]
+		},
+		"packages/neural-weights-*": {
+			"entry": ["index.ts", "scripts/**/*.ts"],
+			"ignoreDependencies": ["@mailwoman/neural-weights-en-us", "@mailwoman/neural-weights-cjk"]
+		},
+		"packages/entity-resolution": {
+			"entry": ["lib/index.ts", "lib/cli.ts", "lib/models/**/*.ts", "tools/**/*.ts"]
+		},
+		"packages/geocoder-service": {
+			"entry": ["lib/index.ts", "lib/os.ts"]
+		},
+		"packages/tile-worker": {
+			"entry": ["lib/index.ts", "lib/_worker.ts"],
+			"ignoreDependencies": ["wrangler"]
+		},
+		"packages/earth": {
+			"entry": [
+				"lib/main.tsx",
+				"lib/service-worker.ts",
+				"vite.config.ts",
+				"playwright.config.ts",
+				"test/browser/**/*.ts"
+			]
+		},
+		"packages/hf-demo": {
+			"entry": ["lib/main.tsx", "vite.config.ts"]
+		}
+	}
+}

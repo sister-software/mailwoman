@@ -1,0 +1,33 @@
+{
+	"country": "IS",
+	"source": {
+		"name": "is-lmi",
+		"citation": "Landmælingar Íslands (National Land Survey of Iceland), INSPIRE Administrative Units (au) Iceland, the municipal boundaries of 2016, as geoBoundaries release ISL-ADM2-244011 reproduces them.",
+		"license": "CC BY 4.0. The survey's catalog record 7CF6A33E-2588-42A8-A483-0B6F729B528A, read on 2026-11-29, states \"Attribution 4.0 International (CC BY 4.0)\".",
+		"url": "https://gatt.lmi.is/geonetwork/srv/eng/catalog.search#/metadata/%7B7CF6A33E-2588-42A8-A483-0B6F729B528A%7D"
+	},
+	"featureKey": "shapeID",
+	"units": [
+		{ "id": 9895095196, "feature": "244011B23966539039805" },
+		{ "id": 9895095197, "feature": "244011B70204278120324" },
+		{ "id": 9895095198, "feature": "244011B24957701647142" },
+		{ "id": 9895095199, "feature": "244011B28727550371532" },
+		{ "id": 9895095202, "feature": "244011B6689541001554" },
+		{ "id": 9895095203, "feature": "244011B10209439874100" },
+		{ "id": 9895095204, "feature": "244011B74336956547693" },
+		{ "id": 9895095205, "feature": "244011B18273074009309" },
+		{ "id": 9895095207, "feature": "244011B19971250001035" },
+		{ "id": 9895095208, "feature": "244011B42175048354153" },
+		{ "id": 9895095209, "feature": "244011B77106600698129" },
+		{ "id": 9895095210, "feature": "244011B85072287894251" },
+		{ "id": 9895095211, "feature": "244011B31453435550318" },
+		{ "id": 9895095212, "feature": "244011B30460955116065" },
+		{ "id": 9895095213, "feature": "244011B74100778143587" },
+		{ "id": 9895095215, "feature": "244011B18729557885943" },
+		{ "id": 9895095216, "feature": "244011B22444435927366" },
+		{ "id": 9895095217, "feature": "244011B2207988314752" },
+		{ "id": 9895095218, "feature": "244011B90835463390859" },
+		{ "id": 9895095219, "feature": "244011B64770191202242" },
+		{ "id": 9895095220, "feature": "244011B29431294757890" }
+	]
+}

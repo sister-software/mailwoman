@@ -1,0 +1,62 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+/**
+ *   cedex, Courrier d'Entreprise à Distribution EXceptionnelle (La Poste business routing, NF Z 10-011 §3.4).
+ *
+ *   The component is the `cedex [NN]` phrase itself, while the preceding postcode
+ *   and locality keep their own tags.
+ */
+
+/**
+ * Matches a cedex phrase: the keyword plus an optional 1–2 digit office number.
+ */
+export const CEDEX_PATTERN = /\bCEDEX(?:\s+(\d{1,2}))?\b/i
+
+/**
+ * A matched cedex phrase with its char range and optional office number.
+ */
+export interface CedexMatch {
+	/**
+	 * The full matched phrase as it appears ("cedex 08", "Cedex").
+	 */
+	matched: string
+	start: number
+	end: number
+	/**
+	 * The office number when present ("08"), null for bare cedex.
+	 */
+	office: string | null
+}
+
+/**
+ * Find the cedex phrase in a line, if any.
+ *
+ * @returns The last match, since a cedex line places the phrase terminally (NF Z 10-011)
+ * and an earlier occurrence is more likely a venue name fragment.
+ */
+export function matchCedex(text: string): CedexMatch | null {
+	let match: CedexMatch | null = null
+	const re = new RegExp(CEDEX_PATTERN.source, "gi")
+
+	for (const m of text.matchAll(re)) {
+		match = {
+			matched: m[0],
+			start: m.index,
+			end: m.index + m[0].length,
+			office: m[1] || null,
+		}
+	}
+
+	return match
+}
+
+/**
+ * True when the string is exactly a cedex phrase (the component-value validator).
+ */
+export function isCedex(input: unknown): boolean {
+	if (typeof input !== "string") return false
+	const m = input.trim().match(CEDEX_PATTERN)
+
+	return m !== null && m[0].length === input.trim().length
+}

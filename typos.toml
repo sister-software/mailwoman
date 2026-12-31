@@ -1,0 +1,713 @@
+[files]
+# Hidden authored configuration participates; Git metadata and bundled Yarn do not.
+ignore-hidden = false
+extend-exclude = [
+	"/.git/",
+	"/.yarn/",
+	"yarn.lock",
+	"docs/static/sbom/",
+	"docs/static/maps/",
+	"docs/static/mailwoman/",
+	"packages/create-mailwoman/templates/",
+	"packages/mailwoman/tools/eval-harness/gauntlet/cases/",
+	"packages/mailwoman/tools/eval-harness/conformance/*.jsonl",
+	"packages/mailwoman/tools/eval-harness/activity-lexicon/collision-census.json",
+	"packages/codex/lib/us/street-suffix.json",
+	# A `<name>.fixture.<ext>` file holds source data verbatim, such as the IANA registry's language codes.
+	"**/*.fixture.*",
+	# Postal designators spelled as each country's operator writes them: `Blok`, `lok.`, `Chambre`.
+	"packages/codex/lib/*/designators.ts",
+	# Layout citations quote each postal operator's example lines verbatim, misspellings included (`183 /185 Marja Bulding`).
+	"packages/codex/lib/address/layouts/citations.ts",
+	"packages/codex/lib/address/layouts/citations/",
+	"packages/codex/lib/address/layouts/description-records.ts",
+	"packages/poi-taxonomy/data/",
+	# Wikidata's labels of each former country in twenty languages: `Nowe Hebrydy`, `huoltohallintoalue`.
+	"packages/gazetteer/tools/pipeline/xy/former-countries.json",
+	# Each quotes its publisher's license statement and dataset title verbatim: `licence`, `Nationaal Georegister`.
+	"packages/gazetteer/tools/pipeline/*/boundary-import.json",
+	"THIRD_PARTY_NOTICES.md",
+	# Address datasets, frozen evaluations, and published provenance retain source spelling.
+	"data/",
+	"evals/",
+	"docs/records/evals/",
+	"**/*preregistration*.md",
+	"**/*preregistration*.mdx",
+	# A registered release specification is hashed into every verdict that cites it, so its text stays as registered.
+	"packages/mailwoman/tools/eval-harness/release/specs/",
+	"docs/static/benchmarks/",
+	"packages/corpus/data/",
+	"packages/source-register/data/",
+	"packages/core/data/libpostal/",
+	# Verbatim FINESS and Annuaire de l'éducation records, in French.
+	"packages/corpus/sdk/fr/adapters/finess/adapter.test.ts",
+	"packages/corpus/sdk/fr/adapters/annuaire-education/adapter.test.ts",
+	"**/model-card.json",
+	"**/PROVENANCE.json",
+	"**/THIRD-PARTY-NOTICES*",
+	# Imported and deliberately malformed fixtures are data, including lint rule examples.
+	"**/fixtures/",
+	"**/test-fixtures/",
+	"config/vale/styles/Spelling.yml",
+	"config/vale/styles/ShellNoun.yml",
+	# Vale's vocabulary and regex rules contain accepted and rejected spellings as data.
+	"config/vale/vocabularies/",
+	"config/vale/styles/Grammar/SloganAssertions.yml",
+	"packages/mailwoman/tools/eval-harness/**/*receipt*.json",
+	"packages/mailwoman/tools/eval-harness/**/*definition*.json",
+	"docs/articles/reference/coverage.mdx",
+	# Generated from address-source-register.json and PROVENANCE.json; quotes upstream publisher names and foreign-language grants verbatim.
+	"docs/articles/reference/osaid-data-information.mdx",
+	# The page prints each country's postcode pattern, whose character classes such as `[ABD-HJLN-UW-Z]` come from the
+	# libaddressinput syntax that `@mailwoman/postcode` compiles. They are data and not words.
+	"docs/engineering/reference/recognizer-shapes/postal.mdx",
+	"packages/mailwoman/tools/eval-harness/baselines.json",
+	"packages/mailwoman/tools/eval-harness/invariance/suite.jsonl",
+	# These modules are generated from models or language registries.
+	"packages/entity-resolution/lib/models/*-gbt-en-us.ts",
+	"packages/codex/lib/country/official-languages.ts",
+	"packages/postcode/lib/country-formats/data.ts",
+	"packages/postcode/lib/subregions.json",
+	"packages/core/lib/resources/languages/types.gen.ts",
+	# Translated Docusaurus locale trees hold non-English prose.
+	"docs/i18n/**",
+	"docs/src/components/LocaleSuggestionBanner/messages.json",
+	# Localized README siblings hold non-English prose.
+	"README.*.md",
+	"**/README.*.md",
+	# Non-English UI locale catalogs hold localized prose rather than en-US text.
+	"packages/*/lib/locales/{ar,de,es,fr,it,ja,ko,pt-BR,zh-Hans,zh-Hant}.json",
+]
+
+[default]
+locale = "en-us"
+# These literal values belong to external interfaces or quoted source names.
+extend-ignore-re = [
+	# French publisher text quoted by the FINESS and Annuaire de l'éducation readers, and two quotations in
+	# the CORDIS reader: an address line and the EU legal notice.
+	'''«[^»]*»''',
+	'''[Cc]entres? d'accueil[^,.]*|CENTRE D'ACCUEIL FAMILIAL SPECIALISE''',
+	'''20 AOUT 7''',
+	'''PIA-Air Contro Adem Jashari''',
+	# GLEIF's terms quoted verbatim, French legal-form names, and the building words (`centre`, `CENTRE`)
+	# that published address lines spell in British English.
+	'''CC0 licence''',
+	'''[Ee]ntreprise(?:\\s\+|\s+)[Ii]ndividuelle''',
+	'''\bCENTRE\b''',
+	'''\|centre\|''',
+	'''\(CC BY 4\.0\) licence''',
+	# La Poste's and OPT-NC's own names for their publications, layers and sites, quoted by the post-office readers.
+	'''Branche Réseau''',
+	'''[Ll]ocalisation[- ]des[- ]agences''',
+	'''Agences_et_Centres''',
+	'''Centre de Traitement Postal''',
+	# OpenStreetMap tag keys (`building:colour`, `roof:shape/height/levels/colour/...`, a bare quoted `colour`) and
+	# the quoted tag value `theatre`, the Arnis functions `facade_tone_for_colour`, `roof_family_for_colour` and
+	# `glass_for_colour`, and Sponge's `.schem` file extension, quoted by the Arnis building review and the
+	# vendored Arnis code in packages/hrt.
+	'''\b(?:building|roof)(?::[a-z]+)*:colour\b''',
+	'''/colour/''',
+	'''["'`]colour["'`]''',
+	'''["'`]theatre["'`]''',
+	'''\b(?:facade_tone|roof_family|glass)_for_colour\b''',
+	'''\.schem\b''',
+	'''["'`]neighbourhood["'`]''',
+	'''\bneighbourhood\s*:|\.neighbourhood\b''',
+	'''["'`]licence["'`]''',
+	'''["'`]metre["'`]''',
+	# A quoted building word as Indian street lines spell it (`Sanat Trade Centre`), in the IN street-line reader's table.
+	'''["'`]centre["'`]''',
+	'''["'`]modelled["'`]''',
+	'''\blicence\s*:|\.licence\b''',
+	# An ordinal street number in capitals, as US registers write it (`SW 92ND AVE`, `3RD ST`).
+	'''\b\d+(?:ST|ND|RD|TH)\b''',
+	'''#fulfil\b|`fulfil`''',
+	'''viewport-centre''',
+	# The buffer join-style constants of JTS (`BufferParameters.JOIN_MITRE`) and the geos crate (`JoinStyle::Mitre`).
+	'''\bJOIN_MITRE\b|JoinStyle::Mitre\b''',
+	# OpenStreetMap tag values matched verbatim (`shop=garden_centre`, `leisure=fitness_centre`, `leisure=sports_centre`, `amenity=arts_centre`, `amenity=theatre`, `information=visitor_centre`).
+	'''\b(?:adult_gaming|arts|fitness|garden|sports|visitor)_centre\b''',
+	'''\bamenity[=:]theatre\b''',
+	'''Licence Ouverte''',
+	'''Open (?:Government |Data )?Licence''',
+	'''Airbus Defence and Space''',
+	'''Norwegian Licence for Open Government Data''',
+	'''Singapore Open Data Licence''',
+	'''Nationaal Wegenbestand''',
+	'''Instituto Geográfico Nacional''',
+	'''\bINSERTs\b|\bUPDATEs\b|\bATTACHed\b''',
+	'''\b(?:\d+(?:nd|ND)(?:Order)?|\d+PN|\d+BA)\b''',
+	'''\b[0-9a-f]{7,40}\b''',
+	'''St Mary Axe|st mary axe''',
+	'''Generalised Zoning(?: Types)?|generalised-zoning-types|Standardised Zoning Objective''',
+	'''District Centre|Neighbourhood Centre|Centre-Val de Loire''',
+	'''Church of the Holy Sepulchre''',
+	'''Vi[eệ]t Nam|Valles Marineris''',
+	'''Courrier d'Entreprise''',
+	# A quoted SentencePiece piece, which carries the `▁` word marker and is tokenizer output rather than a word.
+	'''"▁[^"]*"''',
+	# Postal-guideline citations in the codex: La Poste's division name, Poste Italiane's document code, and
+	# sentences quoted from the La Poste and Deutsche Post guidelines.
+	'''Branche Services-Courrier-Colis''',
+	'''PRS\.INDES\.STA\.1''',
+	'''"Exemple : [^"]*"''',
+	'''Hausnummer geben Sie die Postfachnummer an\. Eine Ortsteilbezeichnung ist nicht notwendig\.''',
+	'''© les contributeurs de la Base Adresse Nationale''',
+	'''\b(?:5th Avenue Theatre|Royal Theatre|Grand Theatre|Belfast Grand Opera Theatre)\b''',
+	'''\bBroadway Theatre(?: Company)?\b|5th\s+Avenue\s+Theatre''',
+	'''\bAvenue du Centre\b|\bPharmacie du Centre\b|100 Centre Street''',
+	'''\b(?:Northfields Community|New Cross Learning|New North Health|NATIONAL SHOOTING|DIABETES & METABOLISM) CENTRE\b''',
+	'''\b(?:Northfields Community|New Cross Learning|New North Health) Centre\b''',
+	'''OR(?:DNANCE SURVEY DATA LICENCE)|http://os.uk/opendata/licence''',
+	'''Licence No\. 2023/OSi_NMA_073''',
+	'''International Licence \(CC-BY\)''',
+	'''Myplan\.ie uses a generalised, homogenised version''',
+	'''presence and effect of flood defences''',
+	'''\bUnicode-Nd\b|\\p\{Nd\}''',
+	'''pre-empted|look-alikes''',
+	'''\blicence(?:\\)?\.txt\b''',
+	'''\|Licence\|License\|Lizenz''',
+	'''\b(?:LPS |Ireland )?End User Licence\b''',
+	'''Brussels Regional Informatics Centre''',
+	'''National Shooting Centre''',
+	'''Licence CC-BY 4\.0''',
+	'''\bVIA\s+CONSOLATO DEL MARE\b''',
+	'''\bHà Nam\b|\bTây Nam Linh Đàm\b''',
+	'''\b(?:band A|city|town) centre\b''',
+	'''\b(?:bad|folded)-defence\.db\b|declared defence domain''',
+	'''maintaining the existing defence during the period, so the mapped zone reflects the defence''',
+	'''\b(?:District, neighbourhood centre|City/Town/village Centre)\b''',
+	'''\bNooYork\b''',
+	'''\bgb-op2-east-west-fortess\b''',
+	'''\b17\. Juni\b''',
+	'''sharpen-the-axe''',
+	'''["'`]ue["'`]''',
+	'''`-feld`''',
+	'''\b(?:ban-licence-ouverte|no-such-licence)\b''',
+	'''autocomplete\(trie, \["new", "yor"\]''',
+	# Existing error text and the frozen filer scorecard retain their tested spelling.
+	'''licence condition|sectional centre''',
+	'''licence \$\{stringifyJSON\(licenseID\)\} reads''',
+	'''one registrant is a modelling choice''',
+	'''Extraction or Re-utilisation''',
+	'''Separately modelled postal jurisdictions''',
+	# Publisher quotations in source surveys retain the quoted spelling.
+	'''(?m)^> a link to this licence"$''',
+	'''further investigations and modelling may be required''',
+	'''Myplan\.ie uses a \*\*generalised, homogenised version\*\*''',
+	'''Territory characterised according to its''',
+	# A place name as Azerbaijan's objects-and-places file spells it.
+	'''Busniss centre''',
+	# Building Digital UK's UPRN-level release names this column with its British spelling.
+	'''\bbduk_recognised_premises\b''',
+	# OpenStreetMap's `leisure=sports_centre`, which the Protomaps basemap carries as a landuse `kind`.
+	'''\bsports_centre\b''',
+	# CityGML's level-of-detail names (`LoD2`, `lod3`) in the structure-source register, and in PLATEAU's
+	# tileset directory names after an underscore (`..._bldg_3dtiles_13101_chiyoda-ku_lod2`).
+	'''(?:\b|_)[Ll]o[Dd][0-4]''',
+	# An SPDX `LicenseRef-` identifier is a source register's wire id, which truncates publisher names
+	# (`…-gis-department-flor`), and the generated weights LICENSE.md files print it verbatim.
+	'''\bLicenseRef-[A-Za-z0-9.-]+''',
+]
+
+[default.extend-words]
+# 3D Level-Of-Detail (LOD) terminology in Earth and structures landmark pipelines.
+lod = "lod"
+lods = "lods"
+# The OECD's own name, "Organisation for Economic Co-operation and Development", as packages/registry spells it.
+organisation = "organisation"
+# ISO 15924 script codes, as packages/codex/lib/country/writing-systems.ts emits them (`Beng` is Bengali).
+arab = "arab"
+armn = "armn"
+beng = "beng"
+cyrl = "cyrl"
+deva = "deva"
+ethi = "ethi"
+geor = "geor"
+grek = "grek"
+hang = "hang"
+hani = "hani"
+hebr = "hebr"
+hira = "hira"
+kana = "kana"
+khmr = "khmr"
+laoo = "laoo"
+latn = "latn"
+mymr = "mymr"
+sinh = "sinh"
+taml = "taml"
+thaa = "thaa"
+thai = "thai"
+tibt = "tibt"
+# Publisher and register names, codes and place names in the decoder-exposure sources: France's FINESS
+# register and the ANS terminology `TRE-R35`, the education ministry's directorate `DNE`, Wallis and Futuna's
+# `Alo` and `Mata Utu`, Latvia's `DAT_BEIG` column, CORDIS's `SME` column, and the German sole-trader marker `Inh.`.
+finess = "finess"
+# Portuguese for "individual", in the Brasília sector name `Setor de Habitações Individuais Sul`.
+individuais = "individuais"
+tre = "tre"
+dne = "dne"
+alo = "alo"
+mata = "mata"
+beig = "beig"
+sme = "sme"
+inh = "inh"
+# These words occur throughout address examples and source descriptions.
+adresse = "adresse"
+adresses = "adresses"
+adres = "adres"
+departement = "departement"
+calle = "calle"
+carrer = "carrer"
+cours = "cours"
+clos = "clos"
+pont = "pont"
+sur = "sur"
+corse = "corse"
+linz = "linz"
+whos = "whos"
+unparseable = "unparseable"
+# The prefix appears in compounds such as mis-parsed.
+mis = "mis"
+comune = "comune"
+unter = "unter"
+vor = "vor"
+quater = "quater"
+# These names and morphological terms appear across prose and address examples.
+amphitheatre = "amphitheatre"
+louvre = "louvre"
+parises = "parises"
+groyne = "groyne"
+alikes = "alikes"
+contextful = "contextful"
+# The accessibility audit tool.
+axe = "axe"
+# The Faroe Islands' ISO code inside source ids and locales (`adressur-fo`, `fo-FO`), Liechtenstein's
+# download theme `officialAdress`, and a Beninese university's name in a CORDIS fixture.
+fo = "fo"
+adress = "adress"
+universite = "universite"
+# Cantonese romanization in Hong Kong street names (`祐民街 Yau Man Street`).
+yau = "yau"
+# Hong Kong's `Hung Hom` and the retailer `Clas Ohlson` in battery address examples, and the attribution method
+# TRAK and the journal iJIST cited in the 2026-10-28 training report.
+hom = "hom"
+clas = "clas"
+trak = "trak"
+jist = "jist"
+
+[default.extend-identifiers]
+# Standard codes, dependency names, and existing API identifiers retain their spelling.
+# Publisher column names: `STATUSS` (status) in Latvia's address-register CSVs, and `organisationID` and `SME`
+# in the CORDIS organization files.
+STATUSS = "STATUSS"
+organisationID = "organisationID"
+ND = "ND"
+# libtorch's `constant_pad_nd`, which `tch` exposes and `F.pad` issues for a constant pad.
+constant_pad_nd = "constant_pad_nd"
+# libtorch's `arange` with a start value, as `tch` exposes it (`Tensor::arange_start`).
+arange_start = "arange_start"
+PNGs = "PNGs"
+OTPs = "OTPs"
+BA = "BA"
+FO = "FO"
+PN = "PN"
+EIN = "EIN"
+HSA = "HSA"
+IIT = "IIT"
+ALS = "ALS"
+OT = "OT"
+ABL = "ABL"
+SER = "SER"
+OFR = "OFR"
+MUC = "MUC"
+GES = "GES"
+BRE = "BRE"
+GIR = "GIR"
+JOD = "JOD"
+CAF = "CAF"
+LSO = "LSO"
+NAM = "NAM"
+SOM = "SOM"
+SUR = "SUR"
+THA = "THA"
+TTO = "TTO"
+sherif = "sherif"
+nd = "nd"
+anc = "anc"
+pn = "pn"
+thr = "thr"
+ein = "ein"
+ontext = "ontext"
+arange = "arange"
+displaCy = "displaCy"
+unexcepted = "unexcepted"
+StNam_Full = "StNam_Full"
+addressNumber2ndExtension = "addressNumber2ndExtension"
+regionAnc = "regionAnc"
+insAnc = "insAnc"
+byAnc = "byAnc"
+FulfilDependencies = "FulfilDependencies"
+fulfilInvoice = "fulfilInvoice"
+MAILWOMAN_LICENCE = "MAILWOMAN_LICENCE"
+FulfilResult = "FulfilResult"
+# docs/superpowers plans keep the historical name.
+FulfilOutcome = "FulfilOutcome"
+neighbourhood_id = "neighbourhood_id"
+mw_neighbourhood = "mw_neighbourhood"
+segmentDistanceMetres = "segmentDistanceMetres"
+nearestEdgeMetres = "nearestEdgeMetres"
+BOUNDARY_TOLERANCE_METRES = "BOUNDARY_TOLERANCE_METRES"
+metresPerDegree = "metresPerDegree"
+squareCentre = "squareCentre"
+neighbourhoodName = "neighbourhoodName"
+defence_type = "defence_type"
+KILOMETRE_POINT = "KILOMETRE_POINT"
+projectedMetres = "projectedMetres"
+TERRARIUM_DATUM_METRES = "TERRARIUM_DATUM_METRES"
+unnamedMetres = "unnamedMetres"
+metresBetween = "metresBetween"
+interiorCentre = "interiorCentre"
+centreLat = "centreLat"
+centreLon = "centreLon"
+METRES_PER_DEGREE = "METRES_PER_DEGREE"
+nearestRingEdgeMetres = "nearestRingEdgeMetres"
+maxNeighbourStreetBias = "maxNeighbourStreetBias"
+neighbourStreetBias = "neighbourStreetBias"
+findNeighbour = "findNeighbour"
+boxExtentMetres = "boxExtentMetres"
+METRES_PER_KM = "METRES_PER_KM"
+metresFromRooftop = "metresFromRooftop"
+defenceType = "defenceType"
+defenceTypeCounts = "defenceTypeCounts"
+EA_EXPECTED_CATALOGUE_LICENCE = "EA_EXPECTED_CATALOGUE_LICENCE"
+expectLicence = "expectLicence"
+NCERM_DEFENCE_TYPES_FOLDED = "NCERM_DEFENCE_TYPES_FOLDED"
+foldDefenceType = "foldDefenceType"
+holeCentre = "holeCentre"
+LabelledSpan = "LabelledSpan"
+service_unlabelled = "service_unlabelled"
+serviceUnlabelled = "serviceUnlabelled"
+insideUnlabelled = "insideUnlabelled"
+isLabelledSpan = "isLabelledSpan"
+unzonedCentre = "unzonedCentre"
+_Licence = "_Licence"
+HSA_OVERRIDE_GFX_VERSION = "HSA_OVERRIDE_GFX_VERSION"
+Nd = "Nd"
+ba = "ba"
+insertAnc = "insertAnc"
+ancRows = "ancRows"
+bestThr = "bestThr"
+has_desig = "has_desig"
+adresseTekst = "adresseTekst"
+LEVL_CODE = "LEVL_CODE"
+CroplandCROS = "CroplandCROS"
+MUC_QUALIFICACIONS = "MUC_QUALIFICACIONS"
+LaMoure = "LaMoure"
+alias_normalisation = "alias_normalisation"
+# Renaming these exported declarations would change the existing BDC API.
+BroadbandServicableLocationID = "BroadbandServicableLocationID"
+isBroadbandServicableLocationID = "isBroadbandServicableLocationID"
+BROADBAND_SERVICABLE_LOCATION_INPUT_PATTERN = "BROADBAND_SERVICABLE_LOCATION_INPUT_PATTERN"
+
+[type.corpus-vocabulary]
+extend-glob = [
+	"adapter*.ts",
+	"emuia*.ts",
+	"inspire.test.ts",
+	"codes.ts",
+	"data.ts",
+	"province.ts",
+	"departement.ts",
+	"level-designator.ts",
+	"cedex.ts",
+	"house-venue.ts",
+	"glossary.json",
+	"street-type.ts",
+	"register.test.ts",
+	"locale.test.ts",
+	"repetition.ts",
+	"repetition.test.ts",
+]
+extend-words = { numer = "numer", registre = "registre", individuels = "individuels", titre = "titre", modificacion = "modificacion", fre = "fre", ue = "ue", thi = "thi", Decies = "Decies", Projektion = "Projektion", Territoires = "Territoires", Somme = "Somme", Gard = "Gard", som = "som", LEVL = "LEVL", CONSOLATO = "CONSOLATO", ASSOCIATO = "ASSOCIATO", MEDA = "MEDA", TRE = "TRE", CONSTITUCION = "CONSTITUCION", Mitre = "Mitre", limite = "limite", LIK = "LIK", IZ = "IZ", ine = "ine", centre = "centre", centres = "centres", organisations = "organisations" }
+
+[type.candidate-parity]
+# The Node and browser candidate parity test queries the misspelling `Philadelpia` on purpose: the Node
+# resolver's fuzzy tier answers a name with no exact row, and the browser resolver, which has no fuzzy tier, abstains.
+extend-glob = ["candidate-parity.test.ts"]
+extend-words = { Philadelpia = "Philadelpia" }
+
+[type.es-sanidad-centros]
+# The reader of Spain's primary-care catalogue, `Centros de Atención Primaria`: its functions are spelled after
+# the source's `centros` (`readSanidadCentre`), and its records hold codes of the statistics institute INE.
+extend-glob = ["sanidad-centros-ap.ts", "sanidad-centros-ap.test.ts"]
+extend-words = { centre = "centre", centres = "centres", ine = "ine" }
+
+[type.nz-charities-register]
+# New Zealand's Charities Register OData service spells its entity set `vOrganisations`, its key
+# `OrganisationId` and its download `organisations.csv`.
+extend-glob = ["charities-register.ts"]
+extend-words = { organisation = "organisation", organisations = "organisations" }
+
+[type.heldout-country-rows]
+# The Brocken, the mountain in Germany's Harz range, as a GeoNames feature in a held-out test row.
+extend-glob = ["country.test.ts"]
+extend-words = { brocken = "brocken" }
+
+[type.french-street-types]
+# FINESS's street-type and postal-line tables, which hold the French words a code stands for.
+extend-glob = ["voie-type.ts", "voie-type.test.ts", "postal-lines.ts", "postal-lines.test.ts"]
+extend-words = { centre = "centre", espace = "espace", objets = "objets", aout = "aout", decembre = "decembre" }
+
+[type.layout-citations]
+# Example addresses quoted verbatim from UPU Postal Addressing Systems descriptions: Wallis and Futuna's and
+# Germany's `Appartment`, New Zealand's `Jollys Jewellery`, and Tema, a district of Ghana. The L–Z readings in
+# `l-z.ts` add Nicaragua's `Residencial`, Turkmenistan's `wel.` (welaýat), Lithuania's `R. SAV.`, South Africa's
+# `Collet Drive`, Viet Nam's `Le Thi Binh`, Tuvalu's `Mose Boreham`, and the ISO 3166-1 alpha-3 file names `tha` and `tto`.
+# The AC–GE readings in `ac-ge.ts` add Brunei's postcode `BA1511`.
+extend-glob = ["citations.ts", "upu-pas.ts", "l-z.ts", "ac-ge.ts", "postal-guide-samples.mts"]
+extend-words = { appartment = "appartment", jewellery = "jewellery", tema = "tema", residencial = "residencial", wel = "wel", sav = "sav", collet = "collet", thi = "thi", mose = "mose", tha = "tha", tto = "tto", ba = "ba" }
+
+[type.layout-citations-mo-zw]
+# The MO–ZW readings in `mo-zw.ts`: the ISO 3166-1 alpha-3 file names `nam` and `som`, the Philippines'
+# barangay `Del Pilar`, Uganda's `Siad Barre Avenue` and Venezuela's `INSTITUTO CARDIÓLOGICO DEL CENTRO`.
+extend-glob = ["mo-zw.ts"]
+extend-words = { nam = "nam", som = "som", pilar = "pilar", siad = "siad", instituto = "instituto" }
+
+[type.german-board]
+extend-glob = ["fragment-board.ts", "fragment-board.test.ts"]
+extend-words = { januar = "januar", februar = "februar", juni = "juni", juli = "juli", oktober = "oktober", dezember = "dezember" }
+
+[type.mexican-states]
+# The abbreviations Correos de México prints for Aguascalientes and Morelos, copied from its UPU sheet.
+extend-glob = ["state.ts"]
+extend-words = { AGS = "AGS", MOR = "MOR" }
+
+[type.fcc-notes]
+extend-glob = ["notes.ts", "notes.test.ts"]
+# The upstream FCC text contains this typo and the parser matches it verbatim.
+extend-words = { accout = "accout" }
+
+[type.autocomplete-fixtures]
+extend-glob = [
+	"autocomplete.test.ts",
+	"autocomplete.integration.test.ts",
+	"ancestrie-parity.integration.test.ts",
+	"demo-autocomplete.spec.ts",
+	"2026-06-14-the-autocomplete-that-couldnt-finish-a-word.mdx",
+]
+extend-words = { yor = "yor", tham = "tham" }
+
+[type.uk-source-audit]
+extend-glob = ["2026-10-05-uk-infrastructure-source-audit.md"]
+# The audit quotes UK publishers' own spellings: `full-fibre` (Ofcom's product category),
+# `utilisation` (UKPN's dataset field), `authorised` (NUAR's access term), and `Licence` in the proper
+# names `Open Government Licence`, `UK Power Networks Shared Data Licence` and the wire value
+# `Licence: None`.
+extend-words = { fibre = "fibre", utilisation = "utilisation", authorised = "authorised", Licence = "Licence" }
+
+[type.uk-three-buildings]
+extend-glob = ["2026-10-05-uk-three-building-competition-sources.md"]
+# The record quotes UK proper names: the operators `CityFibre` and `Community Fibre`, Ofcom's product
+# category `full-fibre`, and the Barnet ward `Childs Hill`.
+extend-words = { fibre = "fibre", Childs = "Childs" }
+
+[type.london-three-buildings]
+extend-glob = ["london-three-buildings.ts", "london-three-buildings.test.ts", "london-three-buildings.full.test.ts"]
+# The London planning references end in `FUL`, a borough's code for a full planning application, and the
+# module keys each building by its lowercased reference, such as `croydon-17-02680-ful`.
+extend-words = { ful = "ful" }
+
+[type.intentional-typos]
+extend-glob = [
+	"intent.test.ts",
+	"input.pty.integration.test.ts",
+	"QueryInput.integration.test.ts",
+	"demo-cascade-rows.test.ts",
+	"correct.test.ts",
+	"2026-10-02-docs-search.md",
+]
+# `decod` is the porter stem of "decoder" that the docs search vocabulary stores.
+extend-words = { resturant = "resturant", worl = "worl", expectd = "expectd", trian = "trian", grammer = "grammer", decod = "decod" }
+
+[type.search-correction-fixtures]
+extend-glob = ["correct.test.ts", "2026-10-02-docs-search.md", "2026-10-02-docs-search-design.md"]
+# The docs search correction tests take misspelled queries as input, and the design names the axe audit tool.
+extend-words = { decod = "decod", grammer = "grammer", axe = "axe" }
+
+[type.unicode-fixtures]
+extend-glob = ["nfc.test.ts", "text.test.ts"]
+extend-words = { caf = "caf" }
+
+[type.postal-family-kinds]
+extend-glob = ["postal.generated.ts"]
+# The generated kinds of the postal family spell each shape from the ISO 3166-1 code that leads its group of countries:
+# `Ba` is Bosnia and Herzegovina and `Pn` is the Pitcairn Islands.
+extend-identifiers = { PostalBa = "PostalBa", PostalPn = "PostalPn" }
+
+[type.coastal-fields]
+extend-glob = ["build-coastal.ts", "chunk.ts", "ckan.ts", "app.ts", "street-morphology.ts", "triage.ts", "cohesion.ts"]
+extend-identifiers = { defence = "defence", licences = "licences", fulfil = "fulfil", neighbour = "neighbour", neighbours = "neighbours" }
+
+[type.lexical-rules]
+extend-glob = ["ingest.ts"]
+# These rules recognize input spellings in multiple dialects.
+extend-words = { theatre = "theatre", centre = "centre", harbour = "harbour", organisation = "organisation" }
+
+[type.bdc-plausibility]
+extend-glob = ["plausibility.test.ts"]
+extend-words = { unsupport = "unsupport" }
+
+[type.issue-prefixes]
+extend-glob = ["issues.ts", "tables.ts"]
+extend-words = { priorit = "priorit", COUNTR = "COUNTR" }
+
+[type.malformed-address-examples]
+extend-glob = [
+	"how-humans-break-addresses.mdx",
+	"input-robustness.mdx",
+	"writing-system.md",
+	"input.pty.integration.test.ts",
+	"inferred.test.ts",
+	"gauntlet-report.test.ts",
+	"attestation.run.ts",
+]
+extend-words = { Postdam = "Postdam", Fransisco = "Fransisco", souce = "souce", worl = "worl", fortess = "fortess", Sacremento = "Sacremento" }
+
+[type.fixture-names]
+extend-glob = ["node-ids.test.ts", "sanitize.integration.test.ts", "layouts.ts", "address-layouts.test.ts"]
+extend-words = { Fibre = "Fibre", Marineris = "Marineris", Gard = "Gard", Yau = "Yau" }
+
+[type.source-words]
+extend-glob = ["channel-arms.run.ts", "exposure.ts", "province.ts"]
+extend-words = { singel = "singel", tha = "tha", Territoires = "Territoires" }
+
+[type.capture-recapture]
+extend-glob = ["capture-recapture*.ts", "unit-ablation.run.ts"]
+extend-identifiers = { metres = "metres" }
+
+[type.wilson-interval]
+extend-glob = ["span.ts", "power.ts", "build.test.ts"]
+extend-identifiers = { centre = "centre" }
+
+# Type globs match basenames. These files quote placetypes in diagrams, output, or adapters.
+[type.wof-placetypes]
+extend-glob = [
+	"add-autocomplete.mdx",
+	"reverse-geocode.mdx",
+	"use-qgis-plugin.mdx",
+	"wof-osm-placetype-map.mdx",
+	"PHASE_1_corpus.mdx",
+	"2026-08-17-mcp-romp-of-to.md",
+	"wof-hierarchy-gap.mdx",
+	"2026-05-28-japanese-address-hierarchy.mdx",
+	"2026-08-02-r7-ni-preregistration.md",
+	"locale-board.test.ts",
+	"adapter.ts",
+	"vale-rule-digest.test.ts",
+	"report.ts",
+	"parse-compare.ts",
+	"locality-surface-lexicon.tsx",
+]
+extend-identifiers = { neighbourhood = "neighbourhood" }
+# The adapter type also reads multilingual publisher fields.
+extend-words = { numer = "numer", registre = "registre", individuels = "individuels", titre = "titre", modificacion = "modificacion", fre = "fre", ue = "ue", thi = "thi", Projektion = "Projektion", CONSOLATO = "CONSOLATO", CONSTITUCION = "CONSTITUCION", IZ = "IZ", ine = "ine", centre = "centre", centres = "centres", organisations = "organisations" }
+
+[type.zoning-source-fields]
+extend-glob = ["vocabulary.ts"]
+extend-words = { COLOUR = "COLOUR", Descriptio = "Descriptio", neighbourhood = "neighbourhood", centre = "centre" }
+
+[type.prior-fixture]
+extend-glob = ["evidence.test.ts", "2026-08-21-evidence-derivation.md"]
+extend-words = { urbanisation = "urbanisation" }
+
+[type.brand-aliases]
+extend-glob = ["franchise-queries.mdx", "regional-variant-queries.mdx", "street-supplement-architecture.mdx"]
+extend-words = { Mek = "Mek" }
+
+[type.paper-authors]
+extend-glob = ["2026-08-16-decoder-interpretability.md"]
+extend-words = { Pinter = "Pinter" }
+
+[type.gdal-and-profession-codes]
+extend-glob = [
+	"2026-09-07-astrogeology-pipeline.md",
+	"organization.ts",
+	"bathymetry.ts",
+	"bathymetry.integration.test.ts",
+	"contours.ts",
+	"contours.integration.test.ts",
+]
+extend-identifiers = { ot = "ot" }
+
+[type.source-survey]
+extend-glob = [
+	"2026-08-27-arability-layer-survey.md",
+	"2026-08-27-erosion-layer-survey.md",
+	"2026-08-27-flood-layer-survey.md",
+	"2026-08-27-zoning-layer-survey.md",
+]
+# These surveys quote publisher terms and source fields, sometimes across lines, in double quotes
+# or in code spans.
+extend-ignore-re = ['''(?s)"[^"]*"''', '''(?s)`[^`]*`''', '''(?m)^\s*>.*$''']
+extend-words = { COLOUR = "COLOUR", Descriptio = "Descriptio", Licence = "Licence", modelled = "modelled" }
+
+[type.recorded-prediction]
+extend-glob = ["2026-06-19-coordinate-leverage-sprint.md"]
+extend-words = { ALLE = "ALLE" }
+
+[type.venue-example]
+extend-glob = ["france-ban.mdx"]
+extend-words = { Centre = "Centre" }
+
+[type.input-vocabulary]
+extend-glob = ["rules.ts"]
+extend-words = { theatre = "theatre", centre = "centre", harbour = "harbour", organisation = "organisation", neighbourhood = "neighbourhood" }
+
+[type.fulfil]
+extend-glob = ["fulfil.ts", "fulfil.test.ts"]
+check-filename = false
+
+[type.ogc-ets]
+# The OGC test suite runs on TestNG, which writes its report as `testng/<run>/testng-results.xml`,
+# and the tool that reads the report spells those paths verbatim.
+extend-glob = ["ogc-ets.run.ts", "ogc-ets.ts", "ets-report.ts", "ets-report.test.ts"]
+extend-words = { testng = "testng" }
+
+[type.publiccode]
+extend-glob = ["publiccode.yml"]
+# publiccode.yml carries multilingual catalog descriptions across 13 languages
+# (de, en, fr, es, it, nl, pl, pt, sv, no, ja, zh, ko) for openCode and the EU OSS Catalogue.
+check-file = false
+
+[type.thoroughfare-terms]
+# Multilingual thoroughfare abbreviations and words: ES `cll`, NL `singel`, Nordic `alle`, Indic `chawk`, USPS `bypas`, and Quebec `victorin`.
+extend-glob = ["thoroughfare-classes.ts", "canonical.ts", "normalize.ts"]
+extend-words = { cll = "cll", singel = "singel", alle = "alle", chawk = "chawk", bypas = "bypas", victorin = "victorin" }
+
+[type.overture-publishers]
+# Upstream Overture address publisher names: Portugal's Instituto Nacional de Estatística (INE)
+# and Québec's Ministère des Ressources naturelles et des Forêts.
+extend-glob = ["national-overture.ts", "address-points.test.ts"]
+extend-words = { INE = "INE", instituto = "instituto", Ressources = "Ressources" }
+
+[type.indonesian-address-terms]
+# Indonesian housing-block designator `Blok`/`blok` in address examples and tests.
+extend-glob = ["designator.ts", "designator.test.ts", "normalize.integration.test.ts", "tier-pairs.test.ts"]
+extend-words = { Blok = "Blok", blok = "blok" }
+
+[type.postal-standardization]
+# Spanish Puerto Rico Pub 28 §291 indicator `RESIDENCIAL` and French AFNOR NF Z 10-011 `ZONE ACTIVITE`.
+extend-glob = ["usps.ts", "afnor.ts"]
+extend-words = { RESIDENCIAL = "RESIDENCIAL", ACTIVITE = "ACTIVITE" }
+
+[type.standardization-fixtures]
+# Real Quebec street names (`boul. Marie-Victorin`, `boul. Industriel`), Texas fixture surname
+# (`Dana De Winn`), and deliberate typo fixture (`Sacremento` -> `Sacramento`) in standardization tests.
+extend-glob = ["canonical.test.ts", "matching.ts", "standardized.test.ts", "headroom.test.ts"]
+extend-words = { Victorin = "Victorin", victorin = "victorin", Industriel = "Industriel", Sacremento = "Sacremento", SACREMENTO = "SACREMENTO", Winn = "Winn" }
+
+[type.contrastive-loss]
+# Standard contrastive-learning objective name (`InfoNCE` / Noise-Contrastive Estimation).
+extend-glob = ["span_embed.rs", "2026-12-26-v14-representation-and-spatial-priors-design.md"]
+extend-words = { InfoNCE = "InfoNCE", NCE = "NCE" }

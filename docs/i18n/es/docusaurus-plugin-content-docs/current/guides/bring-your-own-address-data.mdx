@@ -1,0 +1,151 @@
+---
+title: Crear capas privadas de direcciones e integrar las API de Ordnance Survey
+description: Ingiere localmente archivos CSV propios o de Ordnance Survey AddressBase Core, o delega las consultas de GB a las API de OS Data Hub con abstención local previa y procedencia OGC.
+role: guide
+verified-with: mailwoman v12.5.0 source inspected 2026-12-09 (custom-address-points, os-addressbase, @mailwoman/geocoder-service/os, and @mailwoman/api)
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Crear capas privadas de direcciones e integrar las API de Ordnance Survey
+
+Sigue este procedimiento cuando tu organización posea datos de direcciones con licencia o propietarios que no deban mezclarse con capas `ODbL-1.0` de OpenStreetMap. Mailwoman admite dos rutas puramente de código:
+
+1. **Compilaciones locales BYOD en SQLite** (`mailwoman data build custom-address-points` y `mailwoman data build os-addressbase`) procesan en flujo una exportación CSV local hacia una base de datos SQLite privada y sellada `address-points-<cc>.db` dentro de tu directorio de datos, sin peticiones de red ni binarios externos.
+2. **Delegación a la API de Ordnance Survey** (`@mailwoman/geocoder-service/os`) ejecuta Mailwoman localmente primero en `248` países distintos de GB y aplica abstención local ante consultas que no son direcciones antes de delegar las consultas elegibles de Gran Bretaña mediante tu propia clave de API de OS Data Hub.
+
+Mailwoman no distribuye datos con licencia de Ordnance Survey ni de Royal Mail PAF. Cada base de datos generada registra su propia expresión de licencia en `layer_manifest` y mantiene las filas privadas del cliente separadas de los paquetes abiertos publicados y de las capas superpuestas de OpenStreetMap.
+
+## Requisitos previos
+
+- <NodeRequirement />.
+- Un directorio de datos inicializado con `candidate` instalado para la resolución de lugares administrativos:
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+npx mailwoman data pull places
+```
+
+## 1. Crear una capa privada a partir de cualquier CSV (`custom-address-points`)
+
+Crea un archivo JSON de mapeo de columnas (`column-map.json`) que asigne los campos de puntos de dirección de Mailwoman (`house_number`, `street`, `lat`, `lon`, más los opcionales `unit`, `locality`, `region`, `postcode`, `source_record_id`, `admin_code` y `external_ids`) a los nombres de encabezado de tu CSV. Cada selector acepta o bien un único nombre de columna o bien un array ordenado de respaldo donde prevalece la primera celda no vacía:
+
+```json
+{
+	"house_number": ["BUILDING_NUMBER", "HOUSE_NO"],
+	"street": "STREET_NAME",
+	"unit": "SUB_BUILDING",
+	"locality": ["TOWN_NAME", "POST_TOWN"],
+	"postcode": "POSTCODE",
+	"lat": "LATITUDE",
+	"lon": "LONGITUDE",
+	"source_record_id": "RECORD_ID",
+	"external_ids": {
+		"uprn": "UPRN",
+		"usrn": "USRN",
+		"toid": "TOID"
+	}
+}
+```
+
+También se aceptan las claves abreviadas de primer nivel `uprn`, `usrn` y `toid`, que se combinan dentro de `external_ids`.
+
+Previsualiza el plan de compilación sin escribir archivos añadiendo `--dry-run`, y luego ejecuta la compilación local y activa la base de datos SQLite resultante:
+
+```sh
+npx mailwoman data build custom-address-points \
+  --countries GB \
+  --input /path/to/customer-addresses.csv \
+  --column-map /path/to/column-map.json \
+  --license LicenseRef-Customer-Private \
+  --source-id acme:gb \
+  --activate
+```
+
+Cuando se omite `--license`, `custom-address-points` registra `LicenseRef-Customer-Private` en el `layer_manifest` de SQLite (`tier: "private"`). Cuando se omite `--source-id`, usa por defecto `custom:<cc>`. Cada fila se indexa con claves de ámbito de calle y una estructura H3, se sella de forma atómica en `$MAILWOMAN_DATA_ROOT/db/address-points/<sha256>/address-points-<cc>.db` y se registra como una nueva generación activa.
+
+## 2. Crear una capa local de GB a partir de AddressBase Core (`os-addressbase`)
+
+Si dispones de una exportación CSV con licencia de Ordnance Survey AddressBase Core conforme al encabezado de 27 columnas documentado públicamente en `docs.os.uk` (`UPRN`, `USRN`, `TOID`, `LATITUDE`, `LONGITUDE`, `BUILDING_NUMBER`, `BUILDING_NAME`, `SUB_BUILDING`, `STREET_NAME`, `TOWN_NAME`, `POST_TOWN`, `LOCALITY`, `POSTCODE`, `GSS_CODE`), usa la receta `os-addressbase` sin necesidad de escribir un mapeo de columnas:
+
+```sh
+npx mailwoman data build os-addressbase \
+  --input /path/to/addressbase-core.csv \
+  --activate
+```
+
+`os-addressbase` establece por defecto `--countries` en `GB`, `--license` en `LicenseRef-OrdnanceSurvey-Customer` y `--source-id` en `os-addressbase:gb`, además de registrar la línea de atribución de Crown copyright en `layer_manifest`. Mapea `UPRN` en `source_record_id` y conserva `uprn`, `usrn` y `toid` dentro de `external_ids`. Pasa `--column-map <json-path>` para sobrescribir columnas en exportaciones de AddressBase distintas de Core.
+
+Verifica la capa privada instalada y confirma que no aparezca ninguna obligación de OpenStreetMap junto a ella:
+
+```sh
+npx mailwoman data inventory --all
+```
+
+Cuando una consulta coincide con una fila de una base de datos SQLite privada BYOD o de AddressBase, `GeocodeResult.rooftop` devuelve `sourceRecordID` y `externalIDs` (`uprn`, `usrn`, `toid`), y el endpoint OGC `/search` en `@mailwoman/api` proyecta esos campos sobre cada entidad GeoJSON coincidente junto con `source`, `license` y `attribution`.
+
+## 3. Delegar consultas de GB a las API de OS Data Hub (`@mailwoman/geocoder-service/os`)
+
+En lugar de alojar AddressBase Core localmente, las aplicaciones pueden instalar `@mailwoman/geocoder-service` y envolver un `GeocoderProvider` local de Mailwoman con `OSHybridGeocoderProvider` de `@mailwoman/geocoder-service/os`. Cada petición pasa primero por el motor local de Mailwoman:
+
+- Las entradas que no son direcciones (`poi_category`, `poi_query`, `near_me` o señales locales vacías) responden de inmediato con cero peticiones HTTP a Ordnance Survey (evitando el `92.75%` de las llamadas innecesarias aguas arriba en un conjunto de evaluación de `400` consultas que no son direcciones).
+- Las consultas que se resuelven en cualquiera de los `248` países distintos de GB devuelven el resultado local de Mailwoman con cero peticiones HTTP a Ordnance Survey.
+- Las consultas elegibles de `GB` llaman a `OSPlacesClient.postcode` (para códigos postales británicos aislados) o a `OSPlacesClient.find` (para direcciones postales con calle, usando opcionalmente los componentes analizados y depurados de Mailwoman cuando `useParsedAddressQuery: true`), y después enriquecen opcionalmente los identificadores `USRN` y `TOID` ausentes mediante el servicio OpenData `OSLinkedIdentifiersClient.byUPRN`.
+
+```ts
+import {
+	createOSHybridGeocoderProvider,
+	createOSLinkedIdentifiersClient,
+	createOSPlacesClient,
+	OSAuthMode,
+	OSHybridFallbackPolicy,
+	OSPlacesDataset,
+} from "@mailwoman/geocoder-service/os"
+
+const apiKey = process.env["OS_DATA_HUB_API_KEY"] ?? ""
+
+const placesClient = createOSPlacesClient({
+	apiKey,
+	authMode: OSAuthMode.Header,
+	maxAttempts: 2,
+})
+
+const linkedIdentifiersClient = createOSLinkedIdentifiersClient({ apiKey })
+
+const hybridProvider = createOSHybridGeocoderProvider({
+	local: localMailwomanProvider,
+	placesClient,
+	linkedIdentifiersClient,
+	enrichLinkedIdentifiers: true,
+	useParsedAddressQuery: true,
+	dataset: [OSPlacesDataset.DPA, OSPlacesDataset.LPI],
+	fallbackOnError: OSHybridFallbackPolicy.Local,
+})
+
+const controller = new AbortController()
+
+const result = await hybridProvider.geocode(
+	{ input: "10 Downing Street, London SW1A 2AA" },
+	{ signal: controller.signal }
+)
+
+console.log(result.rooftop?.externalIDs, result.authoritative?.status)
+```
+
+Para acceder directamente a los endpoints de OS Data Hub fuera de la delegación de geocodificación, `@mailwoman/geocoder-service/os` también exporta:
+
+- `OSPlacesClient` (`find`, `postcode`, `uprn` y `nearest` sobre `/search/places/v1/*`)
+- `OSLinkedIdentifiersClient` (`lookup` y `byUPRN` sobre `/search/links/v1/featureTypes/{featureType}/{id}`)
+- `OSNGDFeaturesClient` (`fetchPage`, `fetchPageByURL` y `collectItems` sobre `/features/ngd/ofa/v1/collections/{collectionId}/items` con validación de paginación `rel="next"` en el mismo origen)
+
+Las claves de API del cliente se ocultan en los mensajes lanzados por `OSAPIError` y en las causas envueltas de Axios. Cuando `fallbackOnError` es `OSHybridFallbackPolicy.Local`, los errores `401`, `403`, `429`, `5xx`, los tiempos de espera agotados o los fallos de red aguas arriba devuelven el resultado local de Mailwoman con `authoritative.status = "transport_error"`, mientras que el JSON malformado (`OSAPIErrorCode.InvalidResponse`) y las cancelaciones del llamador (`OSAPIErrorCode.Aborted`) siempre lanzan una excepción.
+
+## Procedencia por entidad en el endpoint OGC `/search`
+
+Tanto las compilaciones locales BYOD como `OSHybridGeocoderProvider` rellenan `GeocodeResult.rooftop` (`sourceRecordID`, `externalIDs`) y `GeocodeResult.coordinate_source` / `GeocodeResult.authoritative`. Al servirse mediante `mailwoman serve` (`@mailwoman/api/ogc`), `geocodeSearchHits` proyecta `sourceRecordID`, `externalIDs`, `source`, `license` y `attribution` en cada entidad de nivel de edificio o calle devuelta por `/search` sin mezclar registros `LicenseRef-OrdnanceSurvey-Customer` o `LicenseRef-Customer-Private` con fuentes `ODbL-1.0`.
+
+## Relacionado
+
+- [Instalar, comprobar, revertir y limpiar datos locales](./operate-data.mdx) explica las generaciones activas, las reversiones y `data inventory`.
+- [Datos y configuraciones regionales](../reference/data-and-locales.mdx) enumera los paquetes publicados y las recetas de compilación local.
+- [Revisar la evidencia de un resultado de geocodificación](./review-geocode-evidence.mdx) detalla cómo auditar `coordinate_source` y los artefactos instalados.

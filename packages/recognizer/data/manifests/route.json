@@ -1,0 +1,42 @@
+{
+	"families": {
+		"route": {
+			"artifact": "route.rca1",
+			"automata": [
+				{
+					"backend": "dense",
+					"bytes": 67004,
+					"patterns": 20,
+					"role": "whole",
+					"states": 257
+				},
+				{
+					"backend": "dense",
+					"bytes": 67916,
+					"patterns": 20,
+					"role": "embedded",
+					"states": 257
+				}
+			],
+			"bytes": 163872,
+			"compilerVersion": "0.1.0",
+			"declarationsHash": "6c56463430996c4d19f42d260abdff63c8bd6eea0eb0b29ffc4969bfe05a756b",
+			"irHash": "b479049b2f8c86fb809cab59aa505dfc83564b9dd00b03e41b3447bb2085f446",
+			"sha256": "6c2460e4c90f149f0a00498fe4cc00ea8bb0b7fb4b26c84e55a939ec7b11f771",
+			"unicodeVersion": "16.0.0"
+		}
+	},
+	"limits": {
+		"buildBytes": 33554432,
+		"denseBytes": 100000,
+		"inputBytes": 65536,
+		"maxCaptures": 64,
+		"maxDepth": 64,
+		"maxLoweredNodes": 100000,
+		"maxProductStates": 1000000,
+		"maxStates": 50000,
+		"nfaBytes": 8388608,
+		"partitionInputBytes": 1048576,
+		"sparseBytes": 2097152
+	}
+}

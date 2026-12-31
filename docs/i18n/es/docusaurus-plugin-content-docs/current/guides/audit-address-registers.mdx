@@ -1,0 +1,96 @@
+---
+title: Auditar registros de direcciones y exportar diffs entre instantáneas
+description: Valida bases de datos selladas de puntos de dirección sin conexión según comprobaciones de calidad ISO 19160-3 y exporta feeds GeoJSON de diferencias a nivel de registro entre instantáneas consecutivas.
+role: guide
+verified-with: mailwoman v12.6.0 (mailwoman register validate)
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Auditar registros de direcciones y exportar diffs entre instantáneas
+
+Detecta coordenadas dañadas, duplicados apilados, códigos postales ausentes y encabezados de columna filtrados antes de que un nuevo registro nacional o de clientes llegue a producción.
+
+`mailwoman register validate` se ejecuta sin conexión sobre cualquier `detail.db` sellado o CSV de direcciones en bruto (`--csv`), produce un informe de calidad ISO 19160-3 autónomo en HTML o JSON, hace fallar CI ante hallazgos con gravedad de error mediante `--strict` y exporta feeds GeoJSON de diferencias a nivel de registro entre instantáneas consecutivas.
+
+## Requisitos previos
+
+- <NodeRequirement /> y `mailwoman` instalado.
+- Un archivo CSV de direcciones en bruto (NAD, OpenAddresses, OS AddressBase Core o encabezados personalizados con `--column-map`) o una base de datos sellada de puntos de dirección `detail.db` (además de los archivos complementarios opcionales `lookup.db` y `wof-polygons.db` para metadatos de manifiesto y comprobaciones de ascendencia punto-en-polígono).
+
+## 1. Auditar un CSV de direcciones en bruto en un solo paso
+
+Audita un CSV en bruto directamente sin compilar antes una base de datos de servicio. Mailwoman carga sin pérdida cada fila no vacía en un archivo SQLite transitorio con coordenadas anulables, de modo que se contabilizan coordenadas ausentes o no numéricas, filas en `(0, 0)` (Null Island), coordenadas fuera de rango, celdas vacías de calle o número de casa y encabezados filtrados:
+
+```sh
+npx mailwoman register validate \
+	--csv /srv/exports/city-addresses-v2.csv \
+	--country US \
+	--license CC0-1.0 \
+	--format html \
+	--out /srv/audits/register-audit-v2.html \
+	--strict
+```
+
+Los encabezados estándar de US DOT NAD, OpenAddresses (`NUMBER,STREET,UNIT,CITY,DISTRICT,REGION,POSTCODE,LON,LAT`) y OS AddressBase Core (`BUILDING_NUMBER,STREET_NAME,SUB_BUILDING,TOWN_NAME,POSTCODE,LATITUDE,LONGITUDE,UPRN`) se infieren automáticamente. Pasa `--column-map <json-path>` para nombres de columna municipales personalizados y `--license <spdx>` para auditar las obligaciones de licencia frente a las reglas de `--policy`.
+
+## 2. Ejecutar un informe de calidad ISO 19160-3 sin conexión sobre `detail.db`
+
+Genera un informe de auditoría HTML autónomo (sin hojas de estilo externas ni peticiones CDN) y devuelve un código de salida distinto de cero ante incidencias con gravedad de error:
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--lookup /srv/mailwoman-data/db/address/v2/lookup.db \
+	--polygons /srv/mailwoman-data/db/wof/wof-polygons.db \
+	--format html \
+	--out /srv/audits/register-audit-v2.html \
+	--strict
+```
+
+Cada auditoría comprueba cinco dimensiones:
+
+- **Completitud:** códigos postales, calles, números de casa, emplazamientos, `source_record_id` y localidades ausentes, además del desglose del ciclo de vida en `status`.
+- **Validez de coordenadas:** valores WGS84 fuera de rango, números no finitos y coordenadas `(0, 0)` en Null Island.
+- **Duplicados y apilamiento:** agrupaciones de coordenadas apiladas y pares de direcciones duplicadas.
+- **Artefactos de ingesta:** sufijos de marcador de posición (`_1`), encabezados CSV filtrados y valores duplicados de calle o localidad.
+- **Ascendencia y licencias:** discrepancias opcionales punto-en-polígono de Who's On First, procedencia en `layer_manifest` y hallazgos sobre obligaciones de licencia.
+
+Pasa `--format json` cuando integres los resultados en canalizaciones automatizadas o paneles de control.
+
+## 3. Exportar diffs de instantáneas en GeoJSON a nivel de registro
+
+Compara dos instantáneas consecutivas del registro (`v1` y `v2`) para emitir un feed GeoJSON incremental (`added`, `modified`, `retired`, indexado por `(source_id, source_record_id)` con `address_id` como respaldo):
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--format json \
+	--out /srv/audits/register-audit-v2.json \
+	--diff-against /srv/mailwoman-data/db/address/v1/detail.db \
+	--diff-out /srv/audits/register-diff-v1-to-v2.geojson \
+	--profile standard
+```
+
+## 4. Exportar un feed para Google Maps Content Partners
+
+En canalizaciones dirigidas a Google Maps Content Partners, establece `--profile google-content-partners`:
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--out /srv/audits/register-audit-v2.json \
+	--diff-against /srv/mailwoman-data/db/address/v1/detail.db \
+	--diff-out /srv/audits/gcp-feed-v2.geojson \
+	--profile google-content-partners
+```
+
+Cada entidad GeoJSON mapea sus propiedades a `operation` (`ADD`, `UPDATE` o `DELETE`), `source_record_id`, `country`, `street`, `house_number`, `unit`, `postcode`, `locality`, `placement` normalizado y `snapshot_date` leído del manifiesto del archivo complementario `lookup.db` cuando está presente.
+
+## Relacionado
+
+- [Automatizar el control de calidad de registros de direcciones en GitHub Actions y GitLab CI](./automate-register-qa-ci.mdx) para ejecutar `mailwoman/register-validate-action@v1` o la plantilla de GitLab CI de openCode.de en pull requests.
+- [Control de calidad de registros de direcciones para organismos públicos](/features/public-agency-register-qa) para la visión general dirigida al sector público y el resumen del flujo de trabajo en CI.
+- [Desplegar una pila soberana en el país](./sovereign-in-country.mdx) para ejecutar auditorías en entornos air-gapped.
+- [Crear capas privadas de direcciones e integrar las API de Ordnance Survey](./bring-your-own-address-data.mdx) para crear capas privadas `detail.db` a partir de archivos CSV de clientes.
+- [Referencia de CLI](../reference/cli.mdx) para consultar todas las opciones de `mailwoman register validate`.

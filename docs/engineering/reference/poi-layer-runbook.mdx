@@ -1,0 +1,180 @@
+---
+title: POI layer runbook — building, verifying, and publishing poi.db
+role: reference
+audience: maintainer
+owner: operations
+source-of-truth: packages/gazetteer/tools/pipeline/poi/build/poi.ts
+tags:
+  - operations
+  - poi
+  - data
+---
+
+# POI layer runbook
+
+Use this runbook to build, verify and publish poi.db. It also describes failures from the first
+poi.db builds (2026-07-18/19, PRs
+#1180–#1185). Read it before touching `gazetteer build poi`, the poi executor, or the layer publish
+path.
+
+poi.db is layer #1. The [spatial-layer interface](./layer-interface.mdx) specifies the schema every
+layer database embeds: the `layer_manifest` / `layer_coverage` interface, the spine keys, tiers, and
+the meaning-of-zero rule this build follows. Read that first if you're authoring a new layer rather
+than rebuilding poi.db.
+
+## Build
+
+```sh
+node mailwoman/out/cli.js gazetteer build poi --countries US,CA,MX,FR \
+	--out $MAILWOMAN_DATA_ROOT/db/poi/poi-full.db
+```
+
+Two phases: DuckDB ingest (Overture Places S3 → per-country parquet under
+`<data-root>/snapshots/overture/<release>/places/`) then the SQLite build (staged bulk load → clustered
+materialize → FTS → `poi_name_key` index → layer manifest + coverage → seal). `--limit N`
+caps rows for smoke builds. `--skipIngest` reuses existing parquet.
+
+### Overture Places schema gotchas
+
+- **Places stores country inside the address list.** The addresses theme has a top-level
+  `country` column. Places uses `addresses[1].country` (1-based DuckDB list
+  index). The builder probes `DESCRIBE` output and picks the right expression
+  (`chooseCountryExpression`); rows with no address struct are **excluded from per-country
+  subsets** under the addresses-based filter. This is the accepted v1 limitation.
+- **The category property is mid-transition.** The old `categories` property is slated for
+  removal in Overture's September 2026 release. The new `taxonomy` property
+  (`taxonomy.primary`) replaces it. The builder probes for both and prefers `taxonomy`
+  (`chooseCategoryColumn`). When bumping the pinned release, re-check the probe output in
+  the build log, where the probe prints the property it chose.
+- **`--limit` samples are geographically clustered rather than representative.** LIMIT takes the
+  first rows the scan yields. The first 50k US rows in the 2026-05-20.0 release all landed
+  in Hawaii. Fine for smoke verification, useless for coverage judgments. Never grade
+  coverage or the query board on a limited build.
+- **`--limit` is also ~200× slower against S3 rather than faster.** DuckDB plans a LIMIT scan
+  serially — one S3 connection at ~10 KB/s on the 2026-08-19 measurement, zero bytes
+  written after 6 minutes — while an unbounded country scan runs 7–8 parallel connections
+  and finishes GB in ~23 minutes. Smoke against S3 with an unbounded single-country ingest rather than a LIMIT.
+- **Overture prunes old releases from the bucket.** The 2026-08-19 listing held exactly
+  one release, and both prior pins were gone. Consequences: a stale `DEFAULT_RELEASE` fails
+  every default build, a sealed artifact from a pruned release can never be
+  rebuilt, and two releases never mix in one artifact, so extending an existing artifact
+  after a prune means re-ingesting every country at the current release. Cost relief: the
+  first country's scan pays the cold cache (~25 min); each further country in the same
+  invocation runs warm at 30–50 s, so batch them.
+- `brand.names.primary` is deliberately not extracted. The QID (`brand.wikidata`) is the
+  join key and the row's own `name` holds the display form. Re-adding it is a schema +
+  builder change rather than a flag.
+
+### Key decisions
+
+- **res-9 H3 clustering** (`(h3_cell, category_id, neg_rank, rowid_key)` WITHOUT ROWID PK):
+  matches `ADDRESS_H3_RESOLUTION = 9` in `@mailwoman/address-id` so the POI↔address join is
+  key-equality, and makes a neighborhood query one contiguous B-tree range — the
+  byte-range/httpvfs serving profile. Coverage cells sit at res 6.
+- **WOF ancestry is decorated at read time rather than build time** (deviation from the spec's
+  original build-time-PIP wording, pre-declared in plan 3). The read-time half plus
+  `gersID` on results landed 2026-07-19 (`packages/mailwoman/lib/poi/executor.ts`'s `reverseGeocode`
+  dep, wired lazily in `runtime-pipeline.ts` from a `WOFReverseGeocoder`) — see the
+  [runtime-flag register](./runtime-flags.mdx).
+- **ODbL never ships.** Infrastructure categories (`source: "mailwoman-infra"` in the
+  taxonomy) abstain with `requires_build_local_layer`; Overture's _base_ theme is ODbL too
+  (Overture doesn't launder OSM's license), so there's no permissive source to "just
+  use." We ship the builder.
+
+## Verify
+
+A build isn't verified until a **live query** returns ranked results:
+
+```sh
+node mailwoman/out/cli.js poi "coffee near <city-in-coverage>" --db <built.db>
+```
+
+The CLI needs a resolver to turn anchor text into coordinates (`--resolve-db` /
+`--candidate-db`, defaulting to the standard data-root paths). Without one, every anchored
+query abstains with `anchor_required`. That abstention looks like a data bug, but it means the
+resolver isn't wired. An empty results list with a resolved anchor means the sample lacks coverage
+there (see the LIMIT note).
+
+Fixture-level tests cannot catch source-schema drift or scale behavior. The first live builds
+caught three bugs (the country column, the CLI resolver gap, and a full-scale OOM) that 800+ green
+tests missed. End every change to `poi.db` with a live smoke build. Verify the first full-scale
+build separately. The 2026-07-19 four-country run died at Node's
+default ~4 GB heap inside DuckDB's buffer-copy path because the parquet reader materialized instead
+of streamed.
+
+The OOM and one more full-scale-only failure, both fixed 2026-07-19, are linear in row count.
+Fixture scale cannot exercise that class. The DuckDB parquet reader must stream with chunked fetches, so memory
+stays flat with row count (a materializing reader OOM'd the ~4 GB JS heap at 13.68M rows, and peak
+RSS is ~2.4 GB streamed). Any Kysely bulk `.values(...)` insert must be chunked:
+`writeLayerCoverage`'s single INSERT for 159,702 res-6 cells exceeded SQLite's bound-variable limit,
+so it now inserts batches of 5,000 rows.
+
+Reference numbers from the first complete 4-country build (release 2026-05-20.0,
+confidence ≥ 0.85): 13,681,698 rows (US 11.52M / CA 794k / FR 721k / MX 644k),
+1,936 categories, 159,702 coverage cells, 3.7 GB sealed. Continental probe:
+"coffee near Springfield IL" → 11 ranked results, nearest 743 m.
+
+A crashed build leaves a partial, unsealed `.db` behind (the builder direct-writes and
+seals at the end, per the candidate-builder precedent). `buildPOIDatabase` doesn't use the temp-path
+build and swap that the [layer interface](./layer-interface.mdx) describes, so the previous
+`poi.db` is already gone when a build crashes. The next run removes the partial file,
+but never point a reader (or the publish path) at an unsealed file. No manifest row is
+the tell (`readLayerManifest` throws).
+
+## Publish (demo)
+
+Decision of record (2026-07-19): publish the full multi-country poi.db to R2 for byte-range
+access — no separate demo extract artifact. Demo config: category queries only (no FTS name
+search over httpvfs — multi-hop traversal is the slow path), ring budget capped ~3–4 (the
+CLI default is 12). Contingency if the shipped file or probe latency surprises: a
+labeled regional extract, as fallback only.
+
+**Publish flow (canonical POI path, 2026-07-20).** The poi.db goes up via the R2 asset
+uploader (`packages/mailwoman/tools/dev-tools/data/publish-public-bucket.run.ts`) rather than the gazetteer path: stage a hardlink dir mirroring the R2 layout
+`poi/<version>/poi.db` (a hardlink avoids re-copying the 3.7 GB file), then
+`set -a; . ./.env; set +a; node packages/mailwoman/tools/dev-tools/data/publish-public-bucket.run.ts --src <staged-dir>`
+(source the repo `.env` first, because the R2 credentials live there). Then bump the browser runtime's
+version constant (`POI_LAYER_VERSION` in `packages/browser-runtime/lib/resources.ts`). Note:
+`gazetteer publish` is admin-gazetteer-shaped — it uploads as `candidate.db` — and **isn't**
+the poi path. It would land the file at the wrong key. The docs tester
+(now in the archived site records)
+is intent-only until the layer is published.
+
+## Flag state
+
+`poiQueryKind` is **default-ON since 2026-07-20** (`"extract" | "none" | { poiDatabasePath }`). The
+promotion eval passed with 0/4,507 golden misroutes, 6/6 demo presets byte-identical, POI board
+v1.1 92.2% (see
+`2026-07-20-poi-promotion-battery.md` and
+the [runtime-flag register](./runtime-flags.mdx)). With #1206/#1208/#1209 (leaf fan-out,
+indexed brand fetch, full ~2,110-category snapshot), the board is at **50/51 = 98.0%** against the
+rebuilt `poi/2026-07-20a/poi.db`, with both hard floors green. On that 2026-07-20 run the one
+failing case was `nm-04` (`hiking trail near Marseille`), a ring-budget case and not a coverage gap
+(see the 2026-07-20 standing update in
+`2026-07-19-poi-query-board-v1-baseline.md`).
+The lookup's default ring budget has since risen from 12 to 16 (`DEFAULT_MAX_RINGS` in
+`packages/resolver-wof-sqlite/lib/poi/lookup.ts`). The 2026-08-03 run in
+`2026-08-03-backend-parity.md` scored 51/51 on
+the FTS backend and 50/51 on the candidate backend, where the one failure is `cat-ca-02`
+(`gas station near Ottawa ON`), the case [resolver backends](./resolver-backends.mdx) reports.
+`"extract"`, the value an unset option takes, is intent/abstain-only with no database. Pass
+`"none"` to remove the POI stage and restore the pre-flag, byte-identical address-only
+classification. `forceFullPipeline` doesn't bypass the poi branch, because the branch is a routing
+branch and not a fast-path (decided, and documented on `PipelineOpts`).
+
+## Rollups sidecar (`poi-rollups.db`)
+
+Build the precomputed spatial aggregation sidecar beside `poi.db` whenever `poi.db`, `admin-global-priority.db`, or `wof-polygons*.db` changes:
+
+```sh
+npx mailwoman gazetteer build poi rollups
+```
+
+The builder (`packages/gazetteer/tools/pipeline/poi/build/rollups.ts`) streams `poi.db` once in ascending res-9 `h3_cell` order, queries `place_bbox` once per res-6 parent cell, assigns every POI to at most one disjoint `locality` and one disjoint `region` through `WOFPolygonStore` (falling back to smallest admin bounding box when no polygon row exists), expands every Overture leaf across its `@mailwoman/poi-taxonomy` ancestors, writes `layer_coverage`, and stamps `poi_md5`, `admin_md5`, and `polygons_md5` in `layer_manifest`.
+
+Reference numbers from the 2026-12-10 global build against `poi-2026-11-18-global.db`:
+
+- Input: `32,729,464` POIs across `6,745,397` res-9 cells and `439,657` res-6 cells.
+- Output: `1.7 GB` sealed read-only `poi-rollups.db` in `1,701.5s`, holding `125,962` country rollup rows (`246` countries) and `13,079,647` place rollup rows (`260,861` places).
+- Containment: `60,275,910` polygon assignments (`98.25%`) and `1,072,595` bounding-box fallbacks (`1.75%`).
+- Freshness check: call `inspectPOIRollupsFreshness` (`packages/gazetteer/tools/pipeline/poi/build/rollups/freshness.ts`) to compare the stamped digests against live inputs (`staleReason === null` when current).

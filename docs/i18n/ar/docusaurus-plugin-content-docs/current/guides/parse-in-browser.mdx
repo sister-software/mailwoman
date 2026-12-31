@@ -1,0 +1,124 @@
+---
+title: تحليل عنوان داخل المتصفح
+description: قسّم مدخلات الدفع والنماذج الفوضوية أحادية السطر إلى حقول عناوين منظّمة داخل تبويب المتصفح دون أي استدعاءات API أو رسوم لكل ضغطة مفتاح.
+role: guide
+source-of-truth: packages/neural/lib/web/loader.ts, packages/neural/lib/web/wasm-runner.ts, packages/mailwoman/lib/browser-runtime/load-assets.ts, packages/neural-weights-en-us/model-card.json
+verified-with: "@mailwoman/neural and @mailwoman/core v12.2.0, neural-infer-simd.wasm (85,608 B), Vite 8.4.0, and Chromium 159.0.8154.6 (Playwright), checked 2026-12-05"
+---
+
+import { ECMAScriptModuleProject, NodeRequirement } from "#partials/runtime"
+
+# تحليل عنوان داخل المتصفح
+
+حلّل عناوين العملاء مباشرةً داخل تبويب المتصفح بحيث تتحول نماذج الدفع أحادية السطر وملصقات الشحن المُلصقة ومدخلات أنظمة CRM إلى حقول منظّمة دون أي طلبات API، ودون أي فوترة لكل ضغطة مفتاح، ودون أن تغادر أي بيانات شخصية جهاز المستخدم.
+
+ينزّل Mailwoman نموذجًا عالميًا واحدًا بحجم ~22 ميجابايت مرةً واحدة لكل ذاكرة تخزين مؤقت في المتصفح ويشغّله داخل نواة Rust WebAssembly بحجم 84 كيلوبايت. يستخرج المحلل الحقول المنظّمة (`house_number` و`street` و`unit` و`locality` و`region` و`postcode`)، بينما يشكّل الترميز الجغرافي الأمامي خطوةً منفصلة.
+
+## المتطلبات الأساسية
+
+- <NodeRequirement /> (يُستخدم أثناء البناء فقط، بينما يشغّل المتصفح الحزمة المُولَّدة).
+- <ECMAScriptModuleProject />.
+
+ثبّت حزم المتصفح وVite:
+
+```sh npm2yarn
+npm install @mailwoman/core @mailwoman/neural vite
+```
+
+## 1. إضافة الصفحة والمحلل
+
+أنشئ ملف `index.html` في جذر المشروع:
+
+```html
+<!doctype html>
+<html lang="en">
+	<meta charset="utf-8" />
+	<title>Mailwoman browser parse</title>
+	<pre id="result">Loading model…</pre>
+	<script type="module" src="/main.ts"></script>
+</html>
+```
+
+أنشئ ملف `main.ts` بجانب `index.html`. يحمّل هذا المثال أصول النموذج المنشورة عبر HTTPS، ويحلّل عنوان شارع واحدًا يتضمن رقم شقة، ويطبع المكوّنات المنظّمة، ثم يحرّر موارد النموذج عند الانتهاء:
+
+```ts
+import { decodeAsJSON } from "@mailwoman/core/decoder"
+import neuralWASMURL from "@mailwoman/neural/wasm/neural-infer-simd.wasm?url"
+import { loadNeuralClassifierFromURLs } from "@mailwoman/neural/web/loader"
+
+const result = document.querySelector<HTMLPreElement>("#result")
+
+if (!result) throw new Error("The page has no #result element")
+
+try {
+	const base = "https://public.mailwoman.post/mailwoman/en-us/v12.2.0"
+
+	const { classifier, diagnostics, release } = await loadNeuralClassifierFromURLs({
+		modelURL: `${base}/model.mwn1`,
+		modelCardURL: `${base}/model-card.json`,
+		postcodeBinaryURLs: [`${base}/postcode-us.bin`],
+		postcodePrefixURLs: [`${base}/postcode-prefix-us.bin`],
+		pairIndexURLs: ["https://public.mailwoman.post/mailwoman/pair-index/2026-10-17/pair-index-us.bin"],
+		preferBinaryLexicons: true,
+		country: "US",
+		wasmRunner: { wasmURL: new URL(neuralWASMURL, globalThis.location.href).href },
+	})
+
+	const tree = await classifier.parse("350 5th Ave Apt 4B, New York, NY 10118")
+
+	result.textContent = JSON.stringify(
+		{
+			backend: diagnostics?.backend,
+			components: decodeAsJSON(tree),
+		},
+		null,
+		2
+	)
+
+	await release()
+} catch (error) {
+	result.textContent = String(error)
+}
+```
+
+## 2. البناء والتحقق من المخرجات
+
+ابنِ المشروع وعاينه محليًا:
+
+```sh
+npx vite build
+npx vite preview --host 127.0.0.1
+```
+
+تطبع صفحة المعاينة مخرجات JSON المنظّمة:
+
+```json
+{
+	"backend": "neural-wasm-simd",
+	"components": {
+		"region": "NY",
+		"locality": "New York",
+		"postcode": "10118",
+		"street": "5th",
+		"unit": "Apt 4B",
+		"house_number": "350",
+		"street_suffix": "Ave"
+	}
+}
+```
+
+تُبلغ قيمة `diagnostics.backend` عن `"neural-wasm-simd"` في المتصفحات الحديثة الداعمة لـ SIMD، وتتراجع تلقائيًا إلى `"neural-wasm-scalar"` في المحركات الأقدم. وتُعيد `decodeAsJSON` كائنًا مسطّحًا مناسبًا للملء التلقائي للنماذج. راجع [مخطط النتيجة](../reference/schema.mdx) عندما تحتاج إلى نطاقات الأحرف أو المكوّنات المتكررة.
+
+## 3. التجهيز لنماذج الدفع في الإنتاج
+
+قبل إطلاق التحليل داخل المتصفح لحركة المرور الفعلية، طبّق ثلاث ممارسات إنتاجية:
+
+1. **أبقِ التحليل خارج الخيط الرئيسي:** في النماذج التفاعلية حيث يكتب المستخدمون حرفًا بحرف، ثبّت `@mailwoman/browser-runtime` واستخدم `ParserWorkerClient` من `@mailwoman/browser-runtime/parser-worker/client` بحيث يجري تحميل النموذج والاستدلال داخل Web Worker بدلًا من تعطيل إدخال واجهة المستخدم.
+2. **استضف الأصول غير القابلة للتغيير على نطاقك أو شبكتك لتوزيع المحتوى (CDN):** انسخ ملفات `model.mwn1` و`model-card.json` والمعاجم الثنائية المطابقة تحت مسار مرقّم الإصدار مع ترويسات تخزين مؤقت طويلة الأمد `Cache-Control: public, max-age=31536000, immutable`. وبذلك تحلّل الزيارات المتكررة فورًا من ذاكرة التخزين المؤقت للمتصفح دون أي طلبات شبكة.
+3. **أعد استخدام مصنّف واحد محمَّل لكل جلسة:** استدعِ `loadNeuralClassifierFromURLs` مرةً واحدة عند تحميل واجهة الدفع (أو عند أول تركيز على حقل الإدخال)، وأعد استخدام `classifier.parse()` عبر التعديلات، ولا تستدعِ `release()` إلا عند إلغاء تحميل الواجهة.
+
+## التالي
+
+- يوثّق مرجع [بيئة تشغيل المتصفح والمُخرَجات الثنائية](../reference/browser-runtime.mdx) تنسيقات `MWN1`/`GLX1`/`PCB1` واستهلاك الذاكرة وقراءات نطاقات SQLite في المتصفح.
+- يشرح مرجع [البيانات واللغات المحلية](../reference/data-and-locales.mdx) البيانات الجغرافية التي ينبغي إضافتها عندما تحتاج إلى إحداثيات أيضًا.
+- تلخّص صفحة [الدفع في التجارة الإلكترونية وإدخال النماذج](/features/ecommerce-checkout) موازنات التكلفة والخصوصية للتحليل في المتصفح.

@@ -1,0 +1,241 @@
+---
+title: 住所ファイルをジオコーディングする
+description: 6 件の住所を 1 回の実行でジオコーディングし、各結果の精度ティア、座標ソース、場所候補を確認し、未解決の行を特定します。
+role: tutorial
+verified-with: mailwoman v11.0.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 住所ファイルをジオコーディングする
+
+このチュートリアルでは、6 行の住所ファイルを 1 つのコマンドでジオコーディングします。その後、結果から 4 つの情報——各座標の精度、座標を供給したレコード、ジオコーダーが比較した場所候補、そして住所がそもそも解決できたか——を読み取ります。ファイルには <Country code="US" /> およびフランスの街路住所、通りのない都市名、そして未解決のまま残るべき 2 件の入力が混在しています。
+
+データを取得する前に `--dry-run` でダウンロード容量を確認してください。出力される正確な座標やソースのリリース識別子は、インストールしたデータスナップショットに依存します。実行結果はインストール済みのデータ世代および[結果スキーマ](../reference/schema.mdx)と照合してください。
+
+## 始める前に
+
+<CommonPrerequisites />
+
+まず必要なパッケージをインストールします。
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+ジオコーダーはローカルディレクトリから地理データを読み込みます。データディレクトリを指定し、グローバル地名候補、フランスの住所ポイント、およびワシントン D.C. とバーモント州の住所ポイントを確認します。
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+
+npx mailwoman data pull places fr --dry-run
+npx mailwoman data pull us --only us-dc --dry-run
+npx mailwoman data pull us --only us-vt --dry-run
+```
+
+実際のダウンロードを実行する前に、`--dry-run` の出力で現在のダウンロード容量（目安として `places` が約 5.1 GB、`fr` が約 7 GB、DC が約 8 MB、バーモント州が約 60 MB）を確認してください。`places` バンドルは世界中の地名を解決し、`fr` はフランスの住所ポイントを供給し、米国州別ダウンロードは補間用の TIGER/Line 通り範囲を提供します。すべてのバンドル一覧は[データとロケール](../reference/data-and-locales.mdx)を参照してください。
+
+```sh
+npx mailwoman data pull places fr
+npx mailwoman data pull us --only us-dc
+npx mailwoman data pull us --only us-vt
+```
+
+## 1. 住所ファイルを作成する
+
+次の 6 行を `addresses.txt` として保存します。
+
+```text
+1600 Pennsylvania Ave NW, Washington, DC 20500
+1 Main St, Burlington, VT 05401
+Springfield, IL
+12 Rue de Rivoli, 75001 Paris, France
+Main Street
+qwerty asdf
+```
+
+## 2. ファイルをジオコーディングする
+
+ファイルに対してジオコーダーを実行します。`--stdin` は 1 行につき 1 件の住所を読み取り、ファイル全体に対してモデルとデータを 1 回だけロードします。出力は 1 行につき 1 つの JSON オブジェクトです。
+
+```sh
+npx mailwoman geocode --stdin < addresses.txt > results.jsonl
+```
+
+コマンドは終了コード 0 で完了し、入力行と同じ順序で 6 行を `results.jsonl` に書き出します。
+
+## 3. 1 件の結果を読む
+
+`results.jsonl` の 1 行目を開きます。座標を記述する主なフィールドは次のとおりです。完全なオブジェクトには 31 のフィールドがあり、それぞれの定義は[結果スキーマ](../reference/schema.mdx#geocode-result-and-provenance)に記載されています。
+
+```json
+{
+	"input": "1600 Pennsylvania Ave NW, Washington, DC 20500",
+	"components": {
+		"region": "DC",
+		"locality": "Washington",
+		"postcode": "20500",
+		"street": "Pennsylvania Ave NW",
+		"house_number": "1600"
+	},
+	"lat": 38.89767510742324,
+	"lon": -77.03654697024702,
+	"resolution_tier": "address_point",
+	"epistemic_status": "observed",
+	"uncertainty_m": 1,
+	"countryCode": "US",
+	"coordinate_source": {
+		"source": "overture:NAD",
+		"release": "2026-05-20.0"
+	},
+	"rooftop": {
+		"localityNorm": "washington",
+		"postcode": "20500"
+	}
+}
+```
+
+`components` はパーサーがテキストから読み取った要素です。`resolution_tier: "address_point"` は、この座標がこの番地と通りに対応する 1 件の記録済み住所ポイントであることを示します。`coordinate_source` はそのポイントを供給した台帳とリリース（Overture Maps リリース `2026-05-20.0` で配布された米国 National Address Database）を特定します。`rooftop` にはその住所ポイントレコードに格納されている市区町村と郵便番号が入ります。これらの値は入力文字列ではなく一致したレコードの内容を表します。
+
+## 4. 6 件の結果を比較する
+
+次のスクリプトを `summarize-results.ts` として保存します。各結果のティア、ステータス、座標、ソースを一覧表示します。`GeocodeRow` インターフェースはスクリプトが読み取るフィールドを宣言しています。
+
+```ts
+import { readFileSync } from "node:fs"
+
+interface GeocodeRow {
+	input: string
+	lat: number | null
+	lon: number | null
+	resolution_tier: string
+	epistemic_status: string
+	coordinate_source: { source: string; release: string } | null
+}
+
+const rows: GeocodeRow[] = readFileSync("results.jsonl", "utf8")
+	.trim()
+	.split("\n")
+	.map((line) => JSON.parse(line))
+
+for (const row of rows) {
+	const where = row.lat == null || row.lon == null ? "no coordinate" : `${row.lat.toFixed(5)}, ${row.lon.toFixed(5)}`
+	const source = row.coordinate_source ? `${row.coordinate_source.source} ${row.coordinate_source.release}` : "-"
+
+	console.log(`${row.input}\n  ${row.resolution_tier} / ${row.epistemic_status} · ${where} · source: ${source}`)
+}
+```
+
+スクリプトを実行します。
+
+```sh
+node summarize-results.ts
+```
+
+```text
+1600 Pennsylvania Ave NW, Washington, DC 20500
+  address_point / observed · 38.89768, -77.03655 · source: overture:NAD 2026-05-20.0
+1 Main St, Burlington, VT 05401
+  address_point / observed · 44.47572, -73.21949 · source: overture:NAD 2026-05-20.0
+Springfield, IL
+  admin / observed · 39.79733, -89.64555 · source: -
+12 Rue de Rivoli, 75001 Paris, France
+  address_point / observed · 48.85560, 2.35995 · source: ban:fr 2026-05-18
+Main Street
+  admin / unresolved · no coordinate · source: -
+qwerty asdf
+  admin / unresolved · no coordinate · source: -
+```
+
+3 件の街路住所が住所ポイントに解決されました。<Country code="US" /> の 2 件は National Address Database（`overture:NAD`）由来、パリの 1 件はフランスの Base Adresse Nationale（`ban:fr`）由来です。座標に疑問がある場合は、このソースから確認すべき公的台帳を特定できます。
+
+`Springfield, IL` は `admin` ティアで解決されました。入力に通りが含まれず都市と州のみであるため、座標はその都市の代表点になります。住所レコードが座標を供給したわけではないため、`coordinate_source` は `null` です。
+
+## 5. 場所候補を確認する
+
+`results.jsonl` の 3 行目を見ると、ジオコーダーがどのようにその Springfield を選択したかがわかります。以下では `hierarchy` と `candidates` フィールドを見やすく整形して抜粋しています。
+
+```json
+{
+	"hierarchy": [
+		{
+			"tag": "locality",
+			"value": "Springfield",
+			"name": "Springfield",
+			"lat": 39.797328,
+			"lon": -89.645547,
+			"placeID": "wof:85940429",
+			"in_winner_lineage": true
+		},
+		{
+			"tag": "region",
+			"value": "IL",
+			"name": "Illinois",
+			"lat": 40.265028,
+			"lon": -89.191575,
+			"placeID": "wof:85688697",
+			"in_winner_lineage": true
+		}
+	],
+	"candidates": [
+		{
+			"name": "Springfield",
+			"tag": "locality",
+			"lat": 39.797328,
+			"lon": -89.645547,
+			"countryCode": "US",
+			"placeID": "wof:85940429",
+			"score": 5.0513262055058465
+		},
+		{
+			"name": "Springfield",
+			"tag": "locality",
+			"lat": 39.860743,
+			"lon": -89.695816,
+			"countryCode": "US",
+			"placeID": "wof:1729438673",
+			"score": 0
+		},
+		{
+			"name": "Springfield Township",
+			"tag": "localadmin",
+			"lat": 39.860743,
+			"lon": -89.695743,
+			"countryCode": "US",
+			"placeID": "wof:404498567",
+			"score": 3.737987326333431,
+			"matchedAlias": true
+		}
+	]
+}
+```
+
+ジオコーダーはイリノイ州内の 2 つの Springfield（`locality`）と `localadmin` の Springfield Township を比較し、最もスコアの高い市区町村である Who's On First の場所 `wof:85940429` を選択しました。`hierarchy` にはその市区町村とそれが属するイリノイ州が列挙されています。2 つの候補のスコアが拮抗している場合、アプリケーション側で追加情報を求めて入力の曖昧性を解消できます。
+
+## 6. 未解決の行を特定する
+
+最後の 2 件の入力には座標がありません。`epistemic_status` は `unresolved` であり、`lat` と `lon` は `null` です。`resolution_tier` は引き続き `admin` となっているため、ティアではなく `epistemic_status` または座標が `null` であるかでフィルタリングしてください。
+
+未解決の各行には、その理由が `intent_markers` に記録されます。`Main Street` の場合、通りには少なくとも `street` 精度が必要であるにもかかわらず探索が `admin` ティアまでしか到達しなかったことがマーカーに示されています。
+
+```json
+{
+	"kind": "locality_only",
+	"code": "declared_coarser_answer",
+	"mechanism": "resolver:tier_shortfall",
+	"message": "The query supplied street, which is located no coarser than street, and the walk reached admin. The coordinate below is the admin-grade one; it does not locate the street.",
+	"evidence": {
+		"unusedComponents": ["street"],
+		"requiredTier": "street",
+		"reachedTier": "admin"
+	}
+}
+```
+
+パーサーは `qwerty asdf` を市区町村 `Qwerty Asdf` として読み取りましたが、ジオコーダーは一致する場所を見つけられませんでした。結果のマーカーには、2 語が 2 つの場所、または 1 つの場所とその地域として解釈され得ることが記録されます。未解決行は `null` 座標のまま出力に保持し、レビュー工程へ回してください。
+
+## 完了した内容
+
+1 回の `--stdin` 実行でモデルとデータを 1 度だけ読み込み、`addresses.txt` の各行に対応する結果を `results.jsonl` に出力しました。`summarize-results.ts` は各結果のティア、ステータス、座標、ソースを表示します。各結果の `candidates` 一覧にはジオコーダーが比較した場所が記録されています。未解決の行は `null` 座標と `epistemic_status: "unresolved"` を保持し、`intent_markers` エントリに理由を示します。
+
+各ティアの意味については[ジオコーディングが座標を選ぶ仕組み](../explanation/geocoding.mdx)、`geocode` の全フラグについては[CLI リファレンス](../reference/cli.mdx)を参照してください。

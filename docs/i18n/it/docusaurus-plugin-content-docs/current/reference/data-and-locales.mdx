@@ -1,0 +1,60 @@
+---
+title: Dati e lingue locali
+description: Bundle di dati geografici, modelli del parser e verifica dell'installazione.
+role: reference
+source-of-truth: packages/mailwoman/lib/data/published/bundles.ts, packages/mailwoman/lib/geocode/layers/national-overture.ts, packages/neural/lib/weights/families.ts, packages/neural-weights-en-us/model-card.json, packages/codex/lib/support/targets.json, docs/engineering/SCOPE.mdx, docs/articles/reference/coverage.mdx
+verified-with: mailwoman v12.3.0 (model 12.2.0) checked 2026-12-06
+---
+
+# Dati e lingue locali
+
+Il registro elenca i file geografici disponibili per il download. Per verificare quali file può utilizzare la tua applicazione, [verifica la tua installazione](#check-an-installation). [Pacchetti e runtime](./packages-and-runtime.mdx) spiega come il resolver individua tali file.
+
+## Bundle di dati pubblicati
+
+L'esportazione `mailwoman/data/published/bundles` dichiara questi bundle. Le relative voci per paese indicano dove uno strato può aggiungere risoluzione dopo la ricerca obbligatoria del luogo. L'esistenza di un record corrispondente per uno specifico indirizzo dipende dai dati sorgente di quello strato.
+
+| Bundle      | Ruolo e copertura dichiarata                                                                             | Bundle richiesto    | Artefatti e fonte                                                                                                                                                                                            |
+| ----------- | -------------------------------------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `candidate` | Candidati di località amministrative e copertura dei codici postali descritti dal registro su 244 paesi. | Nessuno.            | Un database globale dei candidati (`gazetteer/2026-12-11a/candidate.db`) assemblato da Who's On First, GeoNames, Overture Divisions e dalle righe dei codici postali dell'Irlanda del Nord di OpenStreetMap. |
+| `poi`       | Punti di interesse in <Countries codes="US CA MX FR" />.                                                 | Nessuno dichiarato. | Un database Overture Places (`poi/2026-07-20a/poi.db`).                                                                                                                                                      |
+| `fr`        | Punti di indirizzo francesi.                                                                             | `candidate`.        | Un database situs Base Adresse Nationale (`street/fr/2026-07-10/situs.db`). Il registro non dichiara alcuno strato di interpolazione.                                                                        |
+| `us`        | Interpolazione stradale negli Stati Uniti.                                                               | `candidate`.        | 51 database di interpolazione TIGER/Line per stato (`street/us/<slug>/2026-10-02/interp.db`). Usa `data pull us --only <slug>` per selezionare un singolo stato o DC.                                        |
+
+Tutte e quattro le voci del registro utilizzano l'installazione con selezione attiva. `data pull` archivia un artefatto versionato sotto la struttura `db/<role>/<artifact id>/` della radice dei dati e aggiorna la relativa selezione attiva. Il `localPath` del registro è un percorso convenzionale che un lettore può comunque risolvere. La selezione attiva identifica il file utilizzato dopo un download riuscito. Il [riferimento di runtime](./packages-and-runtime.mdx#runtime-variables-and-path-precedence) indica la precedenza dei percorsi per i candidati. [Dati e licenze](/product/data-and-licensing) descrive le condizioni registrate delle fonti, mentre [stato del rilascio](/product/limits-and-status#downloadable-data-in-the-published-registry) riporta le stime di dimensione del registro.
+
+La CLI pubblicata espone `osm-address-points` come ricetta di build per <Countries codes="CA DE FR GB ID NL NZ PK PL VN" />, oltre a due ricette locali BYOD solo codice: `custom-address-points` (qualsiasi CSV nazionale con un `--column-map` esplicito) e `os-addressbase` (CSV <Country code="GB" /> Ordnance Survey AddressBase Core fornito dal cliente che conserva `UPRN`, `USRN` e `TOID`; consulta [crea strati di indirizzi privati](../guides/bring-your-own-address-data.mdx)). Inoltre, gli strumenti di build del repository registrano 23 paesi con punti di indirizzo Overture nazionali con licenza permissiva (<Countries codes="AT BE BR CA CH CZ DK ES FI IT JP LI LU LV MX NL NO NZ PL PT SG SI TW" />, con il registro MLIT ISJ del Giappone a livello di isolato). Una ricetta o una registrazione nazionale identifica i paesi di input idonei. Il relativo output richiede una build e un'installazione locali completate. Le quattro voci di bundle scaricabili coprono un percorso di distribuzione separato.
+
+## Famiglie di modelli e pacchetti di lingua locale
+
+`@mailwoman/neural-weights-en-us` include il parser per gli alfabeti latino, cirillico, arabo, indiano e CJK. Gli overlay di lingua locale forniscono dati di ricerca come gli ancoraggi dei codici postali. I database geografici sono un download separato.
+
+| Pacchetto del grafo di famiglia   | Encoder di input                       | Pacchetti o ID di lingua locale dichiarati                                       | Meccanismo di selezione                                                                                                            |
+| --------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `@mailwoman/neural-weights-en-us` | Modello globale unificato `byte-stem`. | `en-us`, `en-gb`, `en-au`, `en-in`, `en-nz`, `de-de`, `es-es`, `fr-fr`, `it-it`. | La lingua locale seleziona il grafo primario e l'eventuale overlay installato. Il grafo gestisce anche i sistemi di scrittura CJK. |
+| `@mailwoman/neural-weights-cjk`   | ID di caratteri (famiglia CJK legacy). | `cjk`, `ja-jp`, `zh-cn`.                                                         | Mantenuto in `families.ts` per i chiamanti Han, Katakana, Hiragana e Hangul che caricano esplicitamente il grafo a caratteri.      |
+
+Ogni ID di lingua locale elencato corrisponde a un pacchetto `@mailwoman/neural-weights-<id>`. L'ID `cjk` identifica il relativo pacchetto del grafo a caratteri legacy. La dichiarazione di famiglia non elenca alcun overlay `ko-kr` o `zh-tw`. Gli artefatti dei modelli pre-addestrati sono pubblicati anche nell'[organizzazione Hugging Face di Sister Software](https://huggingface.co/sister-software). La [prima analisi](/start) mostra il grafo en-US installato. [Esamina un'analisi](/tutorials/inspect-a-parse) mostra la traccia di lingua locale e tipo del parser.
+
+## Paesi e lingue supportati
+
+Il [riferimento sul supporto](./support.mdx) elenca gli obiettivi di supporto di Mailwoman: ciascun paese, la lingua e il sistema di scrittura del testo digitato e il componente più profondo testato come obiettivo. L'elenco è distribuito in `@mailwoman/codex/support`. La [dichiarazione di ambito](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/SCOPE.mdx) conserva le evidenze datate registrate per ciascun gruppo di paesi.
+
+Consulta [copertura per giurisdizione](./coverage.mdx) per i dati disponibili e [benchmark](/evidence/benchmarks) per i risultati misurati.
+
+## Residenza territoriale e build solo locali \{#territorial-residency-and-local-only-builds\}
+
+Alcuni dataset nazionali di indirizzi o strade sono soggetti a divieti normativi di esportazione e non possono quindi essere distribuiti da bucket pubblici. Mailwoman contrassegna questi strati con `tier: "build-local"` e `LicenseObligation.DataResidency`, bloccandone la pubblicazione ma consentendo agli operatori autorizzati di compilarli ed erogarli all'interno della giurisdizione consentita.
+
+Ad esempio, l'articolo 25(10) del Road Name Address Act della Corea del Sud (`도로명주소법 제25조 제10항`) e l'articolo 46 del relativo decreto attuativo (`시행령 제46조`) limitano l'esportazione al di fuori della Repubblica di Corea, senza autorizzazione ministeriale, delle mappe di base degli indirizzi stradali a divulgazione limitata (`주소정보기본도`), delle mappe guida (`주소정보안내도`), dei riepiloghi delle coordinate di ingresso e delle mappe elettroniche degli indirizzi. Gli operatori in possesso di estratti locali MOIS autorizzati all'interno della Repubblica di Corea possono compilare un file `streets.db` locale (input `EPSG:5179` o WGS84, contrassegnato con `tier: "build-local"` e `LicenseRef-KR-Juso-Coordinates-Domestic-Only`) utilizzando `buildKRJusoLocalStreets` da `@mailwoman/gazetteer/tools/pipeline/streets/kr-juso-local`. Non replicare artefatti `build-local` su object storage transfrontalieri o runner CI pubblici.
+
+## Verifica di un'installazione \{#check-an-installation\}
+
+Esegui questi comandi nell'ambiente della tua applicazione con la relativa radice dei dati:
+
+```sh
+mailwoman data status
+mailwoman doctor --verbose
+```
+
+`data status` confronta i quattro bundle dichiarati (54 artefatti in totale) con i file locali ed esce con codice 1 se manca qualsiasi bundle richiesto. Per verificare un singolo bundle o una specifica radice dei dati, esegui `mailwoman data status places --data-root /absolute/data/root`. `doctor --verbose` legge `$MAILWOMAN_DATA_ROOT` e riporta la radice dei dati risolta, i percorsi dei database e i pesi. Su una radice dei dati nuova priva di database geografici, `mailwoman data status places` esce con codice 1 ed elenca il bundle mancante con la dimensione attesa, mentre `mailwoman doctor --verbose` esce con codice 0 una volta che il runtime e i pesi del modello sono pronti per l'analisi. [Geocodifica un file di indirizzi](../tutorials/geocode-a-file.mdx) mostra la geocodifica rispetto ai bundle scaricati.

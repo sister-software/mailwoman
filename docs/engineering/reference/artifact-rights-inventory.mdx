@@ -1,0 +1,716 @@
+---
+title: Artifact and rights inventory
+description: What every published package ships, the party whose rights govern it, and the provenance questions that are unresolved.
+---
+
+# Artifact and rights inventory
+
+This page records what each published package ships, the party that grants rights to it, and where the
+record is incomplete. It was observed on `main` on 2026-09-20 by reading manifests, model cards and
+rights documents in the checkout.
+
+The page keeps three records separate throughout. A merge would turn a corpus measurement into a
+claim about a released model:
+
+1. **Current corpus composition**: what the corpus on the training volume contains today.
+2. **Historical training inputs**: which records trained a particular released checkpoint.
+3. **Runtime datasets and dependencies**: what an operator downloads separately.
+
+This page measures only the first. The second is unresolved for every published package.
+
+## Rights chain
+
+| role                | party                                             | stated in                                                         |
+| ------------------- | ------------------------------------------------- | ----------------------------------------------------------------- |
+| Copyright holder    | Teffen Ellis                                      | `LICENSE.md` line 3                                               |
+| Contributor grantee | Teffen Ellis                                      | `CONTRIBUTING.md` line 32                                         |
+| Commercial licensor | Nirrius LLC (d/b/a Sister Software)               | `COMMERCIAL-LICENSE.md` line 15, `commercial-2026-10.mdx` line 24 |
+| Services operator   | Nirrius LLC, a Delaware limited liability company | Privacy policy and terms of service on `mailwoman.post`           |
+
+Sister Software is the trade name of Nirrius LLC. The copyright holder and the commercial licensor are
+different parties: Teffen Ellis holds the copyright and receives the contributor grant, and Nirrius LLC
+operates the services and grants the commercial license. Neither role makes Nirrius LLC the copyright
+holder.
+
+Two commercial documents exist and each states which it is. `COMMERCIAL-LICENSE.md` opens with a
+template notice stating it doesn't execute. `commercial-2026-10.mdx` states that acceptance is
+recorded by Stripe Checkout when a buyer ticks the box, and that the page isn't edited after
+publication.
+
+`docs/articles/license/commercial.mdx` (formerly `license.mdx`) identifies the published checkout agreement as the agreement that binds and describes
+`COMMERCIAL-LICENSE.md` as the reference template that its own opening notice declares. The two differ
+in execution mechanism, so the license page doesn't call the template a copy of the same terms.
+Neither agreement was edited to say so.
+
+**Repaired in the template.** `COMMERCIAL-LICENSE.md` section 4 waived attribution without saying whose: "Attribution
+isn't required in end-user-facing software unless mutually agreed in writing." Section 2 of the same document states that
+third-party obligations continue to apply, so the two are consistent read together and section 4 isn't read in isolation. The
+template now scopes the waiver to the licensor's own attribution and states that the licensor has no power to waive an
+upstream one. The checkout agreement records acceptance and is never edited after publication, so it is unchanged.
+
+`COMMERCIAL-LICENSE.md` line 31 limits the grant's scope:
+
+{/* verbatim-quote */}
+
+> This grant covers only the code and model artifacts authored by Licensor. It does not extend to
+> third-party components bundled with Mailwoman … Any attribution, share-alike, or other obligations
+> attaching to those third-party components continue to apply and are not waived or relicensed by
+> this Agreement.
+
+{/* /verbatim-quote */}
+
+The public license page had no equivalent sentence. It now has a section stating that the
+commercial grant covers the code and model artifacts Teffen Ellis authors and the contributions licensed to her, that third-party
+components stay under their own licenses, that attribution and share-alike obligations attaching to
+them continue to apply, and that separately downloaded reference data stays under the terms of whoever
+published it.
+
+## Published packages
+
+The repository has thirteen `neural-weights-*` workspaces. Twelve publish, and `base-latn` is private.
+
+Every column is as first observed on 2026-09-20. The data-artifact column counts files whose
+provenance is in question, so it excludes the README, the model card and the two generated rights
+files. Those files document the package rather than holding data.
+
+| package     | manifest | model card | SPDX field as first observed             | data artifacts | recorded digests | attribution entries | base    |
+| ----------- | -------- | ---------- | ---------------------------------------- | -------------: | ---------------: | ------------------: | ------- |
+| `base-latn` | 7.8.1    | —          | `AGPL-3.0-only OR LicenseRef-Commercial` |              — |                — |                   — | —       |
+| `cjk`       | 10.0.0   | 0.0.3      | `AGPL-3.0-only OR LicenseRef-Commercial` |              2 |                2 |                   6 | —       |
+| `de-de`     | 10.0.0   | 7.0.0      | `AGPL-3.0-only OR LicenseRef-Commercial` |              5 |                0 |                   0 | `en-us` |
+| `en-au`     | 10.0.0   | 9.0.0      | `AGPL-3.0-only OR LicenseRef-Commercial` |              4 |                0 |                   0 | `en-us` |
+| `en-gb`     | 10.0.0   | 9.0.0      | `AGPL-3.0-only OR LicenseRef-Commercial` |              8 |                0 |                   1 | `en-us` |
+| `en-in`     | 10.0.0   | 7.0.0      | `AGPL-3.0-only OR LicenseRef-Commercial` |              5 |                0 |                   0 | `en-us` |
+| `en-nz`     | 10.0.0   | 6.6.3      | `AGPL-3.0-only OR LicenseRef-Commercial` |              6 |                0 |                   0 | `en-us` |
+| `en-us`     | 10.0.0   | 9.1.0      | `AGPL-3.0-only OR LicenseRef-Commercial` |             12 |                4 |                  10 | —       |
+| `es-es`     | 10.0.0   | 7.0.0      | **`AGPL-3.0`**                           |              5 |                0 |                   0 | `en-us` |
+| `fr-fr`     | 10.0.0   | 6.5.0      | `AGPL-3.0-only OR LicenseRef-Commercial` |              8 |                0 |                   0 | `en-us` |
+| `it-it`     | 10.0.0   | 7.0.0      | **`AGPL-3.0`**                           |              5 |                0 |                   0 | `en-us` |
+| `ja-jp`     | 10.0.0   | 7.0.0      | **`AGPL-3.0`**                           |              1 |                0 |                   0 | `cjk`   |
+| `zh-cn`     | 10.0.0   | 7.0.0      | **`AGPL-3.0`**                           |              1 |                0 |                   0 | `cjk`   |
+
+`base-latn` is private, so it ships no generated record and its row reads as unmeasured rather than
+as zero. `en-gb`'s card now records the attribution for `pair-index-gb.bin` itself, and the entry
+no longer sits in `en-us`'s card (see entry 1 under the `en-us` sources below).
+
+The repository has moved since that observation. Read on 2026-11-12 from each package's generated
+`PROVENANCE.json`:
+
+- All twelve manifests are at 11.0.0. `en-us`'s card is at 10.8.0, and the other eleven card versions
+  are unchanged.
+- The records list 72 declared artifacts and a digest for 7 of them: 4 of `en-us`'s 13, both of
+  `cjk`'s, and `pair-index-gb.bin` among `en-gb`'s 9.
+- Ten packages record attribution: `en-us` 10 entries, `cjk` 6, `en-gb` 2, and 1 each for `de-de`,
+  `en-au`, `en-in`, `en-nz`, `es-es`, `fr-fr` and `it-it`. `ja-jp` and `zh-cn` read
+  `none-recorded-in-this-package`.
+
+The sections below describe the first observation unless they say otherwise.
+
+### SPDX license field
+
+`es-es`, `it-it`, `ja-jp` and `zh-cn` declare `AGPL-3.0`. The other nine, and every other workspace
+in the repository including `@mailwoman/core` and `@mailwoman/codex`, declare
+`AGPL-3.0-only OR LicenseRef-Commercial`.
+
+The field has two defects. `AGPL-3.0` is a deprecated SPDX identifier, superseded by
+`AGPL-3.0-only` and `AGPL-3.0-or-later`, so it doesn't say which of the two applies. In addition,
+`docs/articles/license/index.mdx` (formerly `license.mdx`) states that both branches are offered for every release. Those four
+manifests contradict it.
+
+The repository's own admissibility function already refuses the identifier. On this tree,
+`assertAdmissibleLicenseExpression("AGPL-3.0")` throws, and `summarizeLicense("AGPL-3.0")` returns
+`recognized: false` with `unrecognized: ["AGPL-3.0"]` and an empty obligation list. That function
+guarded spatial-layer manifests, and no check had applied it to a package manifest.
+
+**Repaired.** The four fields now read `AGPL-3.0-only OR LicenseRef-Commercial`, the site package manifest
+gained the field it lacked, and the `package-license` repository check enforces the layered policy in
+`packages/core/lib/repo/workspace-license-policy.ts` (mirrored in root `LICENSING.md`): every
+workspace must declare an admissible expression matching its policy (`AGPL-3.0-only OR
+LicenseRef-Commercial` by default, with `packages/mailwoman`, `packages/core`, `packages/trainer`,
+and every `packages/neural-weights-*` package locked against permissive reclassification, and
+published `Apache-2.0` or `MIT` carve-outs such as `packages/create-mailwoman` and
+`packages/maplibre-geocoder` required to ship a plain `LICENSE` matching `LICENSES/<SPDX>.txt` in
+`package.json` `files` and the npm tarball with zero dual-licensed dependencies or shipped imports).
+The four packages haven't been republished, so the versions on npm still have the old field.
+
+### Model-card and manifest version series
+
+Every published package's model-card version differs from its manifest version, `fr-fr` most widely
+at 6.5.0 against 10.0.0.
+
+For the graph packages the difference isn't a release-engineering defect. Each has two version
+series by design, and `docs/engineering/releases.mdx` documents them. Its row for 10.0.0 gives the
+model as 9.1.0 and unchanged: a code-only release over unchanged model bytes.
+`mwops release verify-metadata` keys its three surface checks off the card version rather than the npm
+version for exactly that reason, and `fetch-hf-weights` names the Hugging Face directory
+`<family>/v<card version>/`. Equal version numbers would break both.
+
+What the cards didn't state is which series a given number belongs to. Two packages ship a model
+graph: `en-us` at card 9.1.0 and `cjk` at card 0.0.3. Ten are data-only overlays declaring
+`mailwoman.baseWeights`, and an overlay's card version names that overlay's own artifacts while the
+graph its rows decode through is the base package's. No field in a published tarball said which of the
+two a reader was holding.
+
+**Repaired.** Each published package's generated `PROVENANCE.json` records `version_series`, derived
+from `mailwoman.baseWeights` rather than asserted, together with a sentence stating what that series
+means and how it relates to `package_version`. The numbers are left free to differ.
+
+### Artifact digests
+
+`en-us` records four in `files_md5` — `model.onnx`, `tokenizer.model`,
+`street-type-lexicon-v3.json`, `locality-surface-lexicon-v7.json` — of its twelve. `cjk` records both
+of its two. The remaining ten packages record none of their 48. The table's data-artifact
+column totals 62, so the twelve packages record digests for 6 of their 62 data artifacts, or 9.7%.
+
+`en-us` ships artifacts with separate lineages, and one `data_attribution` list covered all of them.
+
+**Repaired.** Each package's `PROVENANCE.json` now records a role per artifact, derived from the
+filename. `en-us`'s twelve declared files resolve to a model graph, a SentencePiece tokenizer, two
+calibration tables, a US postcode binary, a placetype-pair index, two gazetteer FST binaries and four
+lexicons. A model graph derives from the corpus a training run read. A tokenizer derives from the text
+it was fitted on. A pair index and a postcode binary are each built from one identified register. Each
+of these has its own provenance, and the record no longer covers them with one list.
+
+### Training attribution keys
+
+`en-us` has ten entries at `training.data_attribution`. `cjk` has six at a top-level `attribution`.
+Those are the two packages that ship a model graph. At the first observation the ten weights overlays
+recorded none. That was consistent with inheriting a graph, and it made no statement about the
+artifacts each overlay ships itself.
+
+A reader that checks only `training.data_attribution` reports `cjk` as recording no attribution.
+
+At the first observation, one of `en-us`'s ten entries attributed an artifact that ships in a
+different package. Entry 1 gave `pair-index-gb.bin` in `neural-weights-en-gb`, attributing it to HM
+Land Registry Price Paid Data under OGL v3.0 with Crown copyright and attribution required.
+`neural-weights-en-gb`'s own card had no `training` section and no attribution of its own, so a
+consumer who installed only that weights overlay received the binary and no attribution.
+
+At that observation no package shipped a `LICENSE.md`. Every published weights package now contains two generated files, written by
+`mwops release write-rights-files` and held current by the `weights-rights` repository check.
+`LICENSE.md` states the terms this repository grants, that the commercial grant covers only the code
+and model artifacts Teffen Ellis authors and the contributions licensed to her, and that third-party obligations continue to apply.
+`PROVENANCE.json` records each declared artifact with its digest or `unrecorded`, each attribution
+entry with the license it names or `null`, and an `unresolved` list. A package whose card records no
+attribution reads `none-recorded-in-this-package` rather than reading as a package with no entries to
+attribute. A cross-package case like the one above appears in the shipping package's record under
+`attribution_recorded_in_another_package`, found by matching each package's artifact filenames against
+every other package's attribution text rather than by hand.
+
+The generated files do not satisfy the obligation by themselves: the fix for a cross-package case is
+to move the entry to the package that ships the artifact. `pair-index-gb.bin`'s attribution now sits in
+`neural-weights-en-gb`'s own card, crediting Who's On First and ONS ward pairs rather than Price Paid
+Data, and `attribution_recorded_in_another_package` is empty in every package's record.
+
+## Attributed sources for `en-us`
+
+Eight of ten entries name a license, and five describe rows that trained the model. The entries are
+reproduced as the card stated them at the first observation, without interpretation. The `use` column is read from each entry's own words and
+travels beside the verbatim text in the package's `PROVENANCE.json`.
+
+|   # | source                                     | license as recorded                       | use as stated         |
+| --: | ------------------------------------------ | ----------------------------------------- | --------------------- |
+|   1 | HM Land Registry — Price Paid Data         | OGL v3.0                                  | training              |
+|   2 | LINZ-derived OpenAddresses NZ              | CC-BY 4.0                                 | training              |
+|   3 | OpenAddresses ES tuples                    | CC-BY per OA source                       | training              |
+|   4 | BAN — Base Adresse Nationale (DINUM / IGN) | Licence Ouverte 2.0                       | training              |
+|   5 | Overture Maps Foundation — Addresses theme | per-country register license              | training              |
+|   6 | OpenAddresses CZ — ČÚZK RÚIAN              | CC-BY 4.0                                 | tokenizer, evaluation |
+|   7 | OpenAddresses PL — GUGiK / PRG             | **none stated** — "public, BDOT-derived"  | tokenizer, evaluation |
+|   8 | OpenAddresses SK — MINV/ZBGIS              | CC-0/CC-BY per OA source                  | evaluation            |
+|   9 | OpenAddresses SI — GURS                    | CC-BY per OA source                       | evaluation            |
+|  10 | OpenAddresses / GeoNames / Who's On First  | **a pointer** to `THIRD_PARTY_NOTICES.md` | **unstated**          |
+
+Four of the ten describe data this model never learned from. Entries 8 and 9 are coordinate
+evaluation sets recorded as free-rider validation, and 6 and 7 are tokenizer-splice text. That text is a
+different and far smaller set than the training corpus. A record that read all ten as training
+attribution would say the model learned from rows it never saw. A record that dropped those four
+entries would lose attribution their sources still require. Both readings are wrong, so the record
+stores the split instead.
+
+Entry 10 states no use at all. It is recorded as `unstated` rather than assumed to be training.
+
+**Entry 1's license was wrong (#2635).** HM Land Registry's download page grants OGL v3.0 for Price
+Paid Data and excludes its address fields. Royal Mail and Ordnance Survey
+permit those fields only for personal or non-commercial use and for displaying residential property price
+information. The `synth-gb-v1` rows that earlier base models trained on were built from those fields.
+HM Land Registry Price Paid Data was removed from corpus recipes and training (replaced by Ordnance
+Survey OpenData via `rendered-gb-os-open`), `pair-index-gb.bin` was rebuilt on 2026-10-17 from
+Who's On First and ONS ward pairs (13,380 pairs) without Price Paid Data, and releases from `10.7.0`
+onward ship without Price Paid Data training rows or credits. `pair-index-gb.bin`'s attribution sits in
+`neural-weights-en-gb`'s own card.
+
+Entry 5 reads the per-country register license because Overture's attribution page, read 2026-09-25 at
+`https://docs.overturemaps.org/attribution/` (sha256
+`0074f0dc0d9bbe582174f7efe0581863622a8c3b40897230def5e37ab0a6c383`), declares an SPDX identifier for five
+themes and prose for Addresses. Every `CDLA Permissive 2.0` occurrence on that page sits under Places.
+Places is the grant behind the `poi` bundle. For Addresses the page lists the upstream register per
+country: Spain's `scne.es` under CC BY 4.0, Italy's ANNCSU under CC BY 4.0, and all 18 of Taiwan's county
+and city Civil Affairs bodies under CC BY 4.0. Whether any Overture release document attaches an
+identifier to the Addresses theme is unresolved, because `release/latest/` and `release/2026-05-20.0/`
+answered 404 and 503 that day.
+
+Entry 10 resolves to statements that do not name a single license, and it covers three source
+families whose per-record licenses the notices describe as differing. Excerpted verbatim from
+`THIRD_PARTY_NOTICES.md`, in a fenced block so the prose checks grade this document's own writing
+rather than the file it quotes:
+
+```text
+OpenAddresses. Per-source licenses differ; many require attribution and share-alike.
+OpenStreetMap — ODbL. OpenStreetMap data (via Who's On First and Overture) is licensed under ODbL.
+Who's On First. WOF data draws on several sources with their own licenses.
+```
+
+## Corpus composition
+
+Full scans of `v0.32.0-locality-shape` on the training volume, 2026-09-20. **This is record 1. It
+describes the corpus on the volume today and makes no statement about which records trained a released
+checkpoint.**
+
+| locale |  train rows | `wof-*` rows | share | `overture` |
+| ------ | ----------: | -----------: | ----: | ---------: |
+| GB     |  15,644,707 |   14,812,000 | 94.7% |          0 |
+| DE     |   2,891,912 |    2,503,713 | 86.6% |    150,000 |
+| FR     | 149,866,617 |    4,233,176 |  2.8% |          0 |
+
+Who's On First supplies most rows for GB and DE in this corpus.
+
+**What this doesn't establish.** It doesn't show that any OSM-derived record is present, because
+Who's On First is mixed-provenance and our own notices say it draws on several sources. It doesn't
+show that any of these rows trained a published checkpoint. It doesn't classify a `wof-*` row as
+ODbL, and it doesn't classify one as unrestricted.
+
+Record-level lineage on the training extracts is needed to resolve it: the source files, their lineage
+fields and license metadata, and the transformations applied. Where lineage cannot be recovered, the
+correct record is unresolved.
+
+### Who's On First record-level lineage
+
+Full scan of the four bundles in the local data root — `whosonfirst-data-admin-us`,
+`whosonfirst-data-admin-fr`, `whosonfirst-data-postalcode-us`, `whosonfirst-data-postalcode-fr` —
+on 2026-09-20. 485,498 records after the `**/*-alt-*.geojson` exclusion `walkFeatures` applies. Zero
+unreadable, zero unparseable, zero without properties.
+
+`src:geom` records where a record's geometry came from, and the name fields record where its strings
+came from. The lineage looked unrecoverable because the first was read as if it answered the second.
+
+**Where a record's geometry came from.** `src:geom` is present on 484,537 of 485,498 records, 99.80%.
+42 distinct values across the four bundles.
+
+| `src:geom`        | records | share |
+| ----------------- | ------: | ----: |
+| `geonames`        | 137,456 | 28.3% |
+| `frgov`           |  76,599 | 15.8% |
+| `qs_pg`           |  71,164 | 14.7% |
+| `mz`              |  40,578 |  8.4% |
+| `uscensus`        |  36,473 |  7.5% |
+| `uszcta`          |  32,988 |  6.8% |
+| `geoplanet`       |  30,397 |  6.3% |
+| `quattroshapes`   |  28,399 |  5.8% |
+| `whosonfirst`     |  21,955 |  4.5% |
+| `zetashapes`      |   4,182 |  0.9% |
+| 32 further values |   5,346 |  1.1% |
+| absent            |     961 |  0.2% |
+
+**Where the strings in the corpus came from.** The adapters emit `wof:name`, the `name:*`
+localized variants and ancestor names. They emit no geometry, so the table above describes a field no
+corpus row contains.
+
+Who's On First's own `LICENSE.md`, shipped in each bundle, gives `name:chi_p`, `name:ger_p` and
+`name:kor_p` as its examples of a localized name sourced from GeoPlanet, the `_p` suffix marking it.
+Zero of 7,189,494 `name:*` variant keys across the four bundles have that suffix. Both postalcode
+bundles have no `name:*` variant at all. The admin bundles have only `_x_preferred` and `_x_variant`
+forms, on 195,165 of 293,572 US records (66.5%) and 97,891 of 122,485 FR records (79.9%).
+
+**No record in any bundle declares `src:geom: osm`.** The search was verified with a control that
+found `geonames` records using the same pattern, against the on-disk form `"src:geom":"frgov"`.
+`THIRD_PARTY_NOTICES.md` states that OpenStreetMap data reaches us "via Who's On First and Overture".
+These four bundles do not support the Who's On First half of that sentence. The Overture half is a
+separate adapter and is unmeasured here.
+
+**Lineage is recoverable.** `source_id` is `wof-<adapter>-<wof_id>-<slot>-<variant>`, so every
+`wof-*` corpus row stores the id of the Who's On First record it came from, and that record has
+`src:geom`. `WOFRecord` in `packages/corpus/lib/utils/wof-json.ts` projects a feature to id, parent,
+name, placetype, country and name variants. The provenance properties are dropped at that projection.
+
+**What the adapters assert.** `packages/corpus/sdk/adapters/wof/admin/json/adapter.ts` and
+`packages/corpus/sdk/adapters/wof/postalcode-json/adapter.ts` both set
+`defaultLicense: "CC0-1.0"`, so every `wof-*` row has that label, and
+`packages/license/lib/obligations.ts` reads `CC0-1.0` as having no obligation. The bundles'
+`LICENSE.md` states that Creative Commons Zero covers Mapzen's original work, that the dataset is also a
+modification of existing open data, that some of those projects do require attribution, and that
+"linking back to this License is required". Whether the emitted strings fall inside the original-work
+part is a reading this document doesn't make.
+
+**Scope.** Only the US and FR bundles are in the local data root. GB and DE, the two locales whose
+corpus rows are most `wof-*`, are not measured here.
+
+### Records the `mailwoman` forks add to Who's On First
+
+The `mailwoman/whosonfirst-data-admin-*` forks add records that upstream Who's On First lacks. Each
+new record has an id from 9,895,000,000 to 9,895,999,999 and cites its sources in `mailwoman:sources`.
+A fork record may take data from a public-domain, CC0 or CC BY source. OpenStreetMap and Overture
+Divisions data is ODbL and stays out of the forks.
+
+Counted on 2026-11-28 across the 176 fork clones that hold such a record, by reading every record file
+of that id range: 94,179 records.
+
+| `wof:placetype` | records |
+| --------------- | ------: |
+| `locality`      |  87,530 |
+| `neighbourhood` |   5,547 |
+| `metroarea`     |     935 |
+| `region`        |     115 |
+| `macroregion`   |      35 |
+| `county`        |      15 |
+| `localadmin`    |       2 |
+
+| `src:geom`      | records | what the geometry is                                           | terms                           |
+| --------------- | ------: | -------------------------------------------------------------- | ------------------------------- |
+| `geonames`      |  84,831 | The point GeoNames publishes for the place                     | CC BY 4.0                       |
+| `gnis`          |   8,285 | The point the US Geographic Names Information System publishes | no copyright, 17 U.S.C. § 105   |
+| `whosonfirst`   |     953 | The union of records the fork already holds                    | the terms of the member records |
+| `meso`          |      89 | The boundary of an existing record the new record takes over   | the terms of that record        |
+| `quattroshapes` |       7 | The boundary of an existing record the new record takes over   | the terms of that record        |
+| `wikidata`      |       2 | The point Wikidata states                                      | CC0                             |
+| `no-geonorge`   |       7 | A boundary Geonorge publishes                                  | as `whosonfirst-sources` states |
+| `ie-gov`        |       4 | A boundary the Irish government publishes                      | as `whosonfirst-sources` states |
+| `wikidata`      |       2 | The point Wikidata states                                      | CC0                             |
+| `uscensus`      |       1 | A US Census Bureau boundary                                    | no copyright, 17 U.S.C. § 105   |
+
+The nine rows sum to 94,179.
+
+**One source is unregistered upstream.** `sources-spec-latest.json` in `whosonfirst/whosonfirst-sources`,
+read on 2026-11-28, lists eight of the nine values. It has no `gnis` source, and zero records of the US
+fork outside the fork's own id range state `gnis`. The 8,285 `gnis` records are in zero open upstream
+pull requests, so the gap affects only the fork today. A pull request that offers them upstream needs a
+`gnis` source definition first.
+
+The citations in `mailwoman:sources` name GeoNames, the US Geological Survey, the US Census Bureau,
+Wikidata, ISO 3166-2 and four national publications of statute or statistics.
+
+**Attribution.** GeoNames requires attribution under CC BY 4.0, and 84,831 of the 94,179 records take
+their point from it. `THIRD_PARTY_NOTICES.md` attributes GeoNames under the heading for sources that
+no published npm package redistributes. That heading is right for these records: a gazetteer database
+is downloaded separately, and the notice for Code-Point Open sits under the same heading. The GeoNames
+entry states that the admin gazetteer database and the forks take places and divisions from GeoNames.
+A database built from the forks ships GeoNames-derived locality records, so its attribution output
+must list GeoNames. Whether `mailwoman license attribution` does so for the admin database is
+unmeasured on this page.
+
+**Not measured.** This count reads the fork clones. Which of these records a published
+`admin-global-priority.db` contains depends on the build that made it, and no published database has
+been built from the forks as they stand on 2026-11-28.
+
+## Publication control
+
+The module header of `packages/license/lib/policy.ts` (lines 9–12) states the posture. The build includes
+every row an adapter yields and stamps its license. A build that needs a set free of share-alike obligations
+requests the `LicensePolicy.ShareAlikeFree` policy, and a source is dropped only when the operator selects that
+policy.
+
+Measured 2026-09-27 against commit `dc65605f0`: `--exclude-share-alike` appeared 12 times across 8
+TypeScript files and in 7 Markdown files, and it was never a flag on `mw corpus build` or on any
+other command. `excludeLicenses` was reachable only from `buildCorpus`, whose sole caller was its
+test file, since renamed to `packages/corpus/lib/build.integration.test.ts`, so the mechanism had no
+operator surface. `mw corpus build` now has `--license-policy` and `--exclude-licenses`, and the
+corpus manifest records which policy ran, the row count for each refusal class, and the count of
+admitted rows whose license value resolves to no SPDX expression.
+
+The flag is neither necessary nor sufficient as evidence about a released model. It doesn't record
+which sources contributed, and passing it doesn't establish that an indirectly included or
+misclassified source was caught. A release control needs a reproducible source manifest and an
+explicit eligibility decision per input, including inherited checkpoints and auxiliary artifacts.
+
+**Repaired, in three parts.**
+
+A permission is decided per operation. `SourceOperation` names the acts this repository performs on
+a source, by what leaves its hands — fetch, extract, transform, evaluate, train, distribute-rows,
+answer-queries, distribute-derived, distribute-model and sublicense — and an elected grant records a
+reading per act with the clause it rests on. A reading per purpose, `commercial-use` and `sale`, sits
+beside them.
+An act the grant doesn't name reads `unreviewed`, never `permitted`, so electing terms establishes
+which grant applies rather than that everything under it is allowed.
+
+A corpus build declares what it is for. `BuildProfile.Exploratory` includes every row an adapter
+yields. `BuildProfile.ReleaseEligible` admits a row only when the
+register reports no problem for its source across the four acts ingest performs, and it refuses a
+source the register never names. The check runs before augmentation, so a refused source cannot
+re-enter as the ancestor of a synthetic row.
+
+A build freezes what contributed. `TRAINING_SOURCES.json` records per source the rows that survived
+both refusals, the license stamped on them, and the register's decisions over the source's mapped
+inputs as the build read them, under a digest over itself. `sourcesNotPermitting` is what a publish
+path asks, and it separates the ways a source fails to permit an act: an unmapped source, a missing
+decision, an unelected decision and an elected grant that omits the act. No released model was built from a corpus
+that holds a `TRAINING_SOURCES.json`.
+
+## Runtime datasets and their obligations
+
+The four downloadable bundles are the third record this document keeps apart, and they reach an
+operator through no file the npm tarball contains.
+
+| bundle      | publishers                                                                                          | terms as stated                                                                     |
+| ----------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `candidate` | Who's On First, GeoNames                                                                            | CC0 over Mapzen's own work, GeoNames CC-BY                                          |
+| `poi`       | Overture Maps Foundation                                                                            | CDLA-Permissive-2.0                                                                 |
+| `fr`        | DINUM and IGN, for Base Adresse Nationale                                                           | Licence Ouverte 2.0, the attribution-only half of a dual grant                      |
+| `us`        | US DOT for the National Address Database, 119 OpenAddresses bodies, US Census Bureau for TIGER/Line | no copyright under 17 U.S.C. § 105 for NAD and TIGER/Line, OA terms differ per body |
+
+`mailwoman data pull` prints each bundle's publishers, terms, obligations and open questions before
+the transfer, and `--dry-run` prints the same lines. The declaration is required on the type, so a
+bundle added without one fails to compile rather than downloading with its obligations unstated.
+
+The text behind each of those readings is committed under `packages/corpus/data/licenses/`, retrieved
+2026-09-21. A publisher's page moves and a grant is versioned where the page carrying it isn't, so a
+reading recorded against a page's earlier text cannot be rechecked once the text changes.
+
+### Contents of `@mailwoman/core@10.0.0`'s `data/` directory
+
+Measured 2026-09-21 by unpacking `@mailwoman/core@10.0.0` from the registry. Its `data/` directory
+holds four families, and the notices listed three.
+
+Each row's directory is written as the tarball stores it, under `package/data/`. Core's `data/`
+directory was removed on 2026-10-22 (#2785). In the checkout, `coarse-placer/` now sits under
+`packages/mailwoman/data/`, and the other three directories sit under `packages/dictionaries/data/`.
+The paragraphs below cite those current locations.
+
+| directory in the tarball | files | listed in the notices                         |
+| ------------------------ | ----: | --------------------------------------------- |
+| `libpostal/`             |   825 | yes                                           |
+| `chromium-i18n/`         |   253 | yes                                           |
+| `internal/dictionaries/` |    34 | libpostal yes, Who's On First at a wrong path |
+| `coarse-placer/`         |     2 | no                                            |
+
+`packages/mailwoman/data/coarse-placer/` contains `weights.bin` and `meta.json`: a multinomial logistic-regression
+classifier over 29 country classes on a 65,536-dimension hashed feature space, trained by
+`mailwoman placer train`. Its record states that it is first-party work and that no third-party license
+attaches to the artifact itself. Whether an obligation on its training rows reaches the classifier is one of
+the readings this page doesn't make.
+At the first measurement, the repository didn't record what it was trained on. The notices files described
+the third-party data beside it, the classifier lacked a model card, and core's `data/` directory held no
+`PROVENANCE.md`.
+
+A `PROVENANCE.md` then recorded all four directories and shipped in core's tarball, at 2,208 files.
+The classifier's record now lives in `packages/mailwoman/data/PROVENANCE.md`. It identifies the builder, `mailwoman placer build-dataset`, and its three inputs: the
+`v0.5.0` corpus train extracts sampled per country, a `v0.9.2-multilocale-au` extract for Australian
+rows, and the Overture release pinned as `2026-06-17.0`. Read on this machine, the dataset is
+1,165,072 training rows, 145,629 each for validation and test, and 11,209 off-map test rows, none of
+it committed, and each row is `{raw, country}` with no source field.
+
+The open question is the same one the twelve weights packages leave open: which records trained the
+committed `weights.bin`. The builder records a corpus version, but the shipped artifact includes no
+manifest, so the two cannot be linked. A rebuild would answer the question by freezing a manifest,
+in the same way `buildCorpus` now writes `TRAINING_SOURCES.json`.
+
+### Scope limits of the `data-provenance` check
+
+The check reads every `data/` directory **that already contains a `PROVENANCE.md`** and reports each
+artifact the file omits. Core's `data/` directory had no such file until then, so the directory was
+outside the check by construction, as the check's own header states. Four other packages have
+one: `activity-lexicon`, `corpus`, `geographic-model` and `poi-taxonomy`.
+
+The check is also **non-recursive**. Its header doesn't state that. It collects files whose directory
+equals the `data/` directory itself. Every artifact in core's `data/` directory was a level down, in
+`libpostal/`, `chromium-i18n/`, `internal/` or `coarse-placer/`. The new record brings the
+directory into scope, but the check finds zero artifacts to list and passes. The record itself
+states this limit for readers. The check needs a separate change to become recursive.
+
+The Who's On First path was also wrong. Both notice copies sent a reader to a `whosonfirst`
+directory directly under `data/`, which holds **0 files** in the tarball. The dictionaries are three
+levels in, now at `packages/dictionaries/data/internal/dictionaries/whosonfirst/`. A consumer following the
+notice to find the material found no such directory. Both copies are corrected.
+
+### Publishers of the `us` bundle
+
+Every row in every `address-points-us-*.db` has a `source` column the build stamps. Censused across
+all 52 state databases on 2026-09-21, 125,276,536 address points:
+
+| stamp                      |       rows | share | what it names                                          |
+| -------------------------- | ---------: | ----: | ------------------------------------------------------ |
+| `overture:NAD`             | 85,482,142 | 68.2% | the US DOT National Address Database, through Overture |
+| `overture:OpenAddresses/…` | 39,446,017 | 31.5% | 119 county and state bodies, through Overture          |
+| `openaddresses`            |    348,377 |  0.3% | Hawaii only, built through the `--oa-csv` path         |
+
+The record listed the Census Bureau and OpenAddresses. The publisher of 68.2% of the rows was absent,
+and its open question asked which OpenAddresses source supplied each state's rows while saying a
+per-state answer needed a list the bundle didn't have. The bundle had it on every row.
+
+The 52 databases are the fifty states, the District of Columbia and the US Virgin Islands, the slugs
+`bundles.ts` lists. Thirty-six are NAD-only, eleven are mixed, and four have a single non-NAD source: Colorado,
+Hawaii, Massachusetts and Nevada. Those are 51. The fifty-second is New Hampshire's. `bundles.ts` records it at 20,480 bytes, and the
+[coverage overlay](./coverage-overlay.mdx) records that the state has no rooftop source. Hawaii's rows record release `openaddresses-latest` rather than the
+dated Overture release, so the fleet isn't one build.
+
+**Scope.** The census read this machine's data root. Those files match the bytes `bundles.ts` records
+from a survey of the live bucket exactly on all four states checked: `ak` at 78,602,240, `ca` at
+3,471,339,520, `hi` at 77,320,192 and `ny` at 1,440,923,648. The same isn't true of the other three
+bundles. The local `poi.db` is 4,149,665,792 bytes against a recorded 3,889,184,768, and its manifest
+reads version `2026-07-22.0` against a published path of `poi/2026-07-20a/`. This page therefore
+makes no claim about those bundles from a local read.
+
+The record also omitted a restriction in the National Address Database's disclaimer. The page states the
+data has no copyright under 17 U.S.C. § 105 and is available for re-use without limitation, and
+it also states a restriction on its use:
+
+{/* verbatim-quote */}
+
+> Although the NAD is open data, it is not intended for use as a mailing list and is subject to
+> individual state statutes that prohibit it's use as a mailing list.
+
+{/* /verbatim-quote */}
+
+That restriction doesn't arise from
+copyright, so a record stating only the copyright status loses it. A mailing list is a use of postal
+addresses, and postal addresses are what this bundle holds.
+
+### CDLA-Permissive-2.0 and trained models
+
+Every other question in this document about whether an obligation reaches a model has to be argued
+from what a derived work is. CDLA-Permissive-2.0, the Overture Places grant behind the `poi` bundle,
+answers it in two sentences:
+
+{/* verbatim-quote */}
+
+> 3.1. This agreement does not impose any restriction or obligations with respect to the use,
+> modification, or sharing of Results.
+
+{/* /verbatim-quote */}
+
+> 5.4. "Results" means any outcome obtained by computational analysis of Data, including for example
+> machine learning models and models' insights.
+
+These clauses apply to this agreement only. They do not cover the sources Overture itself drew each
+row from. Those sources remain an open question. The clauses also resolve no question for Who's On First, GeoNames,
+TIGER/Line, OpenAddresses or Base Adresse Nationale. One publisher has answered the model question in
+writing. The question stays open for the other sources because their grants do not address it.
+
+The `poi` bundle's record now separates the two cases. §2.1 requires the agreement's text to
+accompany shared Data. That's an obligation on hosting `poi.db`. The agreement places no
+obligation on the model.
+
+GeoNames states its terms twice, and only one statement gives a version. The export readme beside
+the files specifies Creative Commons Attribution 4.0, while the about page cites the license without
+a version. The record uses 4.0 and states which document it came from, because the conditions differ
+across versions of that license.
+
+### Release hold for `packages/osm`
+
+`packages/osm` was held out of the release for its ODbL question. It isn't `private`, and it
+declares `publishConfig.access: public`. The hold was membership in `SANCTIONED_RELEASE_ABSENCES` in
+`lib/release-kit/release/stage.ts`, a record that `checkReleaseListIdentity` reads so a
+missing workspace fails with its name. No step on the publish path read it. A run of
+`mwops release publish-workspace --allow-unplanned` against that directory, or `npm publish` by
+hand, would have published it.
+
+**Repaired.** `assertWorkspacePublishable` refuses any workspace the record names, quoting the
+recorded reason, and both publish paths call it: `publishWorkspace` before it packs, and
+`blessPackages` across every listed directory before the first publish. A held-out workspace
+can be published only after its entry is deleted. A reviewer sees that deletion in the diff. The check refuses every
+entry, including those held for reasons other than rights. It therefore has no separate
+classification of rights-held entries that could drift out of date.
+
+**What this control doesn't do.** It refuses a workspace by name. It doesn't decide whether an
+artifact's inputs permit publication, and it doesn't read a provenance record, because no frozen
+training manifest exists to read.
+
+**Released as code.** `packages/osm` joined the release list once the operator decided, on 2026-10-17,
+that the builder publishes as code and each operator builds the ODbL database locally. Its
+`package.json` declares `mailwoman.codeOnly`, and `verifyTarball` refuses any tarball that declares it
+and ships a file with a data extension (`.pbf`, `.osm`, `.db`, `.sqlite`, `.geojson`, `.parquet`,
+`.jsonl`, `.csv` and the others `DATA_FILE_EXTENSIONS` lists). Both publish paths run that audit
+before they publish.
+
+### Training-source check on model uploads
+
+`mailwoman release hf` in `packages/mailwoman/tools/release-tools/publish/hf.ts` uploads `model.onnx`,
+`tokenizer.model`, `model-card.json` and the FST and postcode binaries. It read those files' sizes and
+no other property of them. The upload publishes these artifacts. Attribution and share-alike conditions attach
+to a source and survive redistribution. The upload is therefore the last point at which to confirm
+that a provenance record exists.
+
+**Repaired.** `verifyTrainingProvenance` runs after the artifact checks and refuses a card whose
+`training.data_attribution` is absent or empty. The error identifies the card and asks the operator
+to record in it the sources the run trained on. Entries without a license are printed with their text
+instead of being refused, so the operator sees at publication time which source is unaccounted for.
+The printed entries record the evidence gap and leave any finding against a source to a person,
+because a release control shouldn't reach that conclusion.
+
+`verifyTrainingProvenance` reads both `training.data_attribution` and a top-level `attribution` key.
+`neural-weights-cjk` records its six entries under the second. They cite the upstream register's license for
+Overture's Japanese addresses, the
+National Tax Agency's 利用規約, KOGL Type 1 for the Korean road-name address database, the Korean
+permit registry's 이용허락범위 제한 없음, and the Taiwanese Open Government Data License v1.0 together
+with the fifteen county and city bodies whose 顯名聲明 that license makes a condition of the grant. The
+card lists those fifteen from Overture release `2026-06-17.0`, and its corpus covers 15 of 22 縣市. The 18
+under entry 5 above is the count on Overture's attribution page as read on 2026-09-25. At the first
+observation the card cited CDLA-Permissive-2.0 for both Overture entries.
+
+Two spellings exist because the two graph packages were written separately. A check that read only
+the first would refuse `cjk` as recording no attribution.
+
+Both graph packages pass. `en-us` records ten entries, eight naming a license. The two that do not are
+the OpenAddresses PL entry and the pointer to `THIRD_PARTY_NOTICES.md`. The PL entry's parenthetical
+reads `public, BDOT-derived`. `cjk` records six, three naming a license. The three that do not state their
+terms outside a parenthetical rather than stating none.
+
+## Attribution output of `mailwoman license attribution`
+
+`mailwoman license attribution` prints the engine's own expression, then per installed package the
+sources for the artifacts it ships, the entries it inherits from the package whose graph it decodes
+through, and every question that package's record leaves open. `--json` emits the same output for a build
+to read. The command states that a commercial agreement covers the code and model artifacts Sister
+Software authors and none of the sources below them. It lists any package it didn't find instead of
+omitting it. It also prints what it doesn't cover: reference data downloaded separately, and the
+fact that a package recording no attribution may still have sources to attribute.
+
+This was verified end to end on this checkout. `npm pack --dry-run` on `neural-weights-en-gb`
+includes `LICENSE.md` at 2.1 kB and `PROVENANCE.json` at 5.6 kB, so the records in the next release
+will reach consumers.
+
+## What the tarballs already on npm contain
+
+The generated rights files were written after `10.0.0` was published, so no published weights package
+contains one. Measured 2026-09-21 by unpacking the registry's own tarballs:
+
+| package                                  | `LICENSE.md` | `PROVENANCE.json` |
+| ---------------------------------------- | ------------ | ----------------- |
+| `@mailwoman/neural-weights-en-gb@10.0.0` | absent       | absent            |
+| `@mailwoman/neural-weights-en-us@10.0.0` | absent       | absent            |
+| `@mailwoman/neural-weights-cjk@10.0.0`   | absent       | absent            |
+| `@mailwoman/neural-weights-ja-jp@10.0.0` | absent       | absent            |
+
+`en-gb@10.0.0` ships eleven files: `README.md`, `model-card.json`, `package.json` and eight data
+artifacts. A consumer who installed it holds the model card. That card records attribution for `en-us`
+rather than for the artifacts in the package, and the package has no file that states the terms or
+the open questions.
+
+`@mailwoman/core@10.0.0` does ship a `THIRD_PARTY_NOTICES.md`, and its text is the one corrected on
+2026-09-21: it attributes the tokenizer, the rule-based classifiers and the solver to Pelias Parser,
+where the classifiers and `ExclusiveCartesianSolver` were removed in v7.0.0 and are in no published
+package, and it links to the MIT license rather than reproducing the notice MIT requires accompany a
+copy.
+
+The next release corrects both, and the existing tarballs stay unchanged. A published tarball is
+immutable, and none of these has been altered. A consumer holding `10.0.0` can read the record in the
+repository at that tag, or install the version that includes the files.
+
+## Open questions
+
+Each published package's `PROVENANCE.json` lists the open questions that apply to it, so the record
+ships with the tarball instead of existing only in this document. A package with no recorded training
+attribution reads `none-recorded-in-this-package`. An artifact with no recorded digest reads
+`unrecorded`.
+
+No package is recorded as cleared. An evidence gap is recorded as missing, and it is neither evidence
+of compliance nor evidence of infringement. Which license a given upstream value implies, and which
+obligations follow from it, are readings this document doesn't make.
+
+One question is open on the shipped default. `@mailwoman/neural-weights-en-us` 10.1.0
+(`v7.2.0-address-systems`) trained on the v0.7.1 OSM exposure overlay (RU, CN, IN, PK, ID, VN, BD and
+NG, the `osm-*` weights in `v7.2.0-address-systems-60k.yaml`), and its `README.md`, `LICENSE.md`,
+`PROVENANCE.json` and `model-card.json` name neither OpenStreetMap nor ODbL. OSMF's Attribution
+Guideline asks for attribution in the documentation of a model trained on an extract, and the current
+reading treats the weights as a Produced Work with the training extract owed under ODbL. Whether to add
+the attribution and the extract offer is the operator's decision, and it is pending before any further
+release.

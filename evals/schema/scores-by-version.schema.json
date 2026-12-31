@@ -1,0 +1,262 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://github.com/sister-software/mailwoman/blob/main/evals/schema/scores-by-version.schema.json",
+	"title": "Mailwoman eval scores ledger",
+	"description": "Versioned per-(model, eval-set) evaluation scores for the mailwoman neural parser. One file lives at evals/scores-by-version.json; one `runs[]` entry per training run that produced shippable weights or a measured baseline.",
+	"type": "object",
+	"required": ["schema_version", "runs"],
+	"additionalProperties": false,
+	"properties": {
+		"schema_version": {
+			"type": "integer",
+			"const": 1,
+			"description": "Bumps only when a breaking change to this schema requires migration."
+		},
+		"runs": {
+			"type": "array",
+			"items": { "$ref": "#/$defs/Run" }
+		}
+	},
+	"$defs": {
+		"Run": {
+			"type": "object",
+			"required": [
+				"run_id",
+				"model_version",
+				"model_path",
+				"corpus_version",
+				"corpus_sha256",
+				"eval_set_version",
+				"eval_set_sha256",
+				"trained_at",
+				"hardware",
+				"training_steps",
+				"training_wall_clock_seconds",
+				"metrics"
+			],
+			"additionalProperties": false,
+			"patternProperties": {
+				"^\\$[a-z0-9_]+$": {
+					"description": "Historical ledger annotation metadata recorded beside a run."
+				}
+			},
+			"properties": {
+				"run_id": {
+					"type": "string",
+					"pattern": "^[A-Za-z0-9._-]+$",
+					"description": "Stable opaque identifier for the run, e.g. 'v9-5-0-bytestem-global-v095-20261219'. Unique within the file."
+				},
+				"model_version": {
+					"type": "string",
+					"pattern": "^\\d+\\.\\d+\\.\\d+(-[a-z0-9.-]+)?$",
+					"description": "Semver of the shipped @mailwoman/neural-weights-* package this run corresponds to. Pre-release suffixes allowed for non-shipped baselines."
+				},
+				"model_path": {
+					"type": "string",
+					"minLength": 1,
+					"description": "Canonical npm package path or relative filesystem path, e.g. '@mailwoman/neural-weights-en-us@0.1.0' or 'packages/neural-weights-en-us'."
+				},
+				"corpus_version": {
+					"type": "string",
+					"minLength": 1,
+					"description": "Mailwoman corpus version, e.g. 'v0.9.5-compact'."
+				},
+				"corpus_sha256": {
+					"type": "string",
+					"minLength": 1,
+					"description": "SHA-256 of the corpus MANIFEST.json, or the recorded model-card provenance pointer emitted by `eval ledger-append`."
+				},
+				"tokenizer_md5": {
+					"type": ["string", "null"],
+					"pattern": "^[a-f0-9]{32}$",
+					"description": "md5 of the tokenizer.model the graded model reads, from its model card's files_md5. Omitted or null for byte-stem models and rows written before the field existed."
+				},
+				"eval_set_version": {
+					"type": "string",
+					"minLength": 1,
+					"description": "Golden-set or promotion-eval battery version label."
+				},
+				"eval_set_sha256": {
+					"type": "string",
+					"minLength": 1,
+					"description": "SHA-256 of the eval-set manifest, or the recorded per-file pointer emitted by `eval ledger-append`."
+				},
+				"trained_at": {
+					"oneOf": [
+						{
+							"type": "string",
+							"pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+						},
+						{
+							"type": "string",
+							"pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+						},
+						{
+							"type": "null"
+						}
+					],
+					"description": "ISO-8601 UTC timestamp or calendar date the training run completed, or null for code-only releases that did not retrain weights."
+				},
+				"hardware": {
+					"type": "string",
+					"minLength": 1,
+					"description": "Free-text hardware + framework summary, e.g. 'NVIDIA A100-SXM4-40GB (Modal cloud)'."
+				},
+				"training_steps": {
+					"type": "integer",
+					"minimum": 0,
+					"description": "Total optimizer.step() calls completed."
+				},
+				"training_wall_clock_seconds": {
+					"type": ["number", "null"],
+					"minimum": 0,
+					"description": "Wall-clock training time in seconds, or null when unrecorded."
+				},
+				"metrics": {
+					"oneOf": [
+						{ "$ref": "#/$defs/LegacyMetrics" },
+						{ "$ref": "#/$defs/PromotionBatteryMetrics" },
+						{ "$ref": "#/$defs/LegacyConsolidationMetrics" }
+					]
+				},
+				"notes": {
+					"type": "string",
+					"description": "Free-text annotation: notable changes vs prior run, training quirks, calibration notes, etc."
+				}
+			}
+		},
+		"LegacyMetrics": {
+			"type": "object",
+			"required": ["overall", "per_component"],
+			"additionalProperties": false,
+			"properties": {
+				"overall": {
+					"type": "object",
+					"required": ["macro_f1", "micro_f1", "exact_match"],
+					"additionalProperties": false,
+					"properties": {
+						"macro_f1": { "$ref": "#/$defs/Unit" },
+						"micro_f1": { "$ref": "#/$defs/Unit" },
+						"exact_match": {
+							"$ref": "#/$defs/Unit",
+							"description": "Fraction of eval rows where every component matches the gold value exactly (case-insensitive, trimmed)."
+						}
+					}
+				},
+				"per_component": {
+					"type": "object",
+					"description": "Per-component (country, region, locality, ...) metrics. Keys are the component names; values are the metric block.",
+					"patternProperties": {
+						"^[a-z_]+$": { "$ref": "#/$defs/ComponentMetrics" }
+					},
+					"additionalProperties": false
+				},
+				"calibration_buckets": {
+					"type": "array",
+					"description": "Calibration buckets sorted by descending confidence. Mandatory for shipped releases; optional for ad-hoc baselines.",
+					"items": { "$ref": "#/$defs/CalibrationBucket" }
+				},
+				"adversarial_set": {
+					"type": "object",
+					"description": "Per-named-adversarial-case scores (e.g. 'buffalo_buffalo', 'saint_petersburg'). Tracks the bitter-lesson kryptonite cases distinctly. Keys are case-name slugs.",
+					"patternProperties": {
+						"^[a-z0-9_]+$": {
+							"type": "object",
+							"required": ["f1", "sample_count"],
+							"additionalProperties": false,
+							"properties": {
+								"f1": { "$ref": "#/$defs/Unit" },
+								"sample_count": { "type": "integer", "minimum": 1 }
+							}
+						}
+					},
+					"additionalProperties": false
+				}
+			}
+		},
+		"PromotionBatteryMetrics": {
+			"type": "object",
+			"required": ["us"],
+			"additionalProperties": false,
+			"properties": {
+				"us": { "$ref": "#/$defs/PercentageMetricGroup" },
+				"fr": { "$ref": "#/$defs/PercentageMetricGroup" },
+				"de": { "$ref": "#/$defs/PercentageMetricGroup" },
+				"arena": { "$ref": "#/$defs/PercentageMetricGroup" }
+			},
+			"patternProperties": {
+				"^[a-z0-9_]+$": { "$ref": "#/$defs/BoardMetricGroup" }
+			}
+		},
+		"PercentageMetricGroup": {
+			"type": "object",
+			"minProperties": 1,
+			"additionalProperties": false,
+			"patternProperties": {
+				"^[a-z0-9_]+$": { "$ref": "#/$defs/Percent" }
+			}
+		},
+		"BoardMetricGroup": {
+			"type": "object",
+			"minProperties": 1,
+			"additionalProperties": false,
+			"patternProperties": {
+				"^[a-z0-9_]+$": {
+					"oneOf": [{ "$ref": "#/$defs/Percent" }, { "type": "string", "minLength": 1 }]
+				}
+			}
+		},
+		"LegacyConsolidationMetrics": {
+			"type": "object",
+			"oneOf": [
+				{ "required": ["per_component_fp32_gazfed"] },
+				{ "required": ["per_component_int8_gazfed_conventions"] }
+			],
+			"additionalProperties": true
+		},
+		"ComponentMetrics": {
+			"type": "object",
+			"required": ["f1", "precision", "recall", "support"],
+			"additionalProperties": false,
+			"properties": {
+				"f1": { "$ref": "#/$defs/Unit" },
+				"precision": { "$ref": "#/$defs/Unit" },
+				"recall": { "$ref": "#/$defs/Unit" },
+				"support": {
+					"type": "integer",
+					"minimum": 0,
+					"description": "Number of eval rows where this component had a non-empty gold value."
+				}
+			}
+		},
+		"CalibrationBucket": {
+			"type": "object",
+			"required": ["min_conf", "max_conf", "observed_accuracy", "sample_count"],
+			"additionalProperties": false,
+			"properties": {
+				"min_conf": { "$ref": "#/$defs/Unit" },
+				"max_conf": { "$ref": "#/$defs/Unit" },
+				"observed_accuracy": {
+					"$ref": "#/$defs/Unit",
+					"description": "Observed accuracy of predictions whose confidence fell in [min_conf, max_conf]. A well-calibrated bucket has observed_accuracy ≈ (min_conf + max_conf) / 2."
+				},
+				"sample_count": {
+					"type": "integer",
+					"minimum": 0
+				}
+			}
+		},
+		"Unit": {
+			"type": "number",
+			"minimum": 0,
+			"maximum": 1,
+			"description": "A scalar in the unit interval [0, 1]."
+		},
+		"Percent": {
+			"type": "number",
+			"minimum": 0,
+			"maximum": 100,
+			"description": "A percentage score in [0, 100]."
+		}
+	}
+}

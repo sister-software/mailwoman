@@ -1,0 +1,153 @@
+---
+title: Installare, verificare, ripristinare ed eliminare i dati locali
+description: Scarica i bundle di dati in una data root, verifica quale generazione è attiva, ripristina la selezione precedente, seleziona un'installazione per ID e recupera i file inutilizzati.
+role: guide
+verified-with: mailwoman v11.0.0
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Installare, verificare, ripristinare ed eliminare i dati locali
+
+Usa questa procedura per gestire i dati geografici letti da un'installazione di Mailwoman. Ogni comando `mailwoman data pull` installa i file in una data root e registra la nuova selezione come generazione numerata. Puoi tornare alla generazione precedente, selezionare un file installato tramite il suo ID ed eliminare i file non usati da alcuna generazione conservata.
+
+Questa guida usa i file più piccoli per <Country code="US" /> così che ogni passaggio si completi in pochi secondi. Gli stessi comandi si applicano a qualsiasi bundle.
+
+## Prerequisiti
+
+- <NodeRequirement />.
+
+Inizia installando i pacchetti richiesti:
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+Scegli una data root. `data pull` crea la directory se non esiste ancora:
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+```
+
+Ogni comando `data` legge `$MAILWOMAN_DATA_ROOT` e accetta anche `--data-root <path>` per una singola esecuzione. Per fare pratica con questi passaggi senza toccare i dati che utilizzi, punta `--data-root` a una directory vuota.
+
+## 1. Visualizzare l'anteprima e scaricare un bundle
+
+`data --list` stampa i bundle: `candidate`, `poi`, `fr` e `us`. Aggiungi `--dry-run` a un comando `pull` per stampare il piano, i termini di licenza e la dimensione del download senza scaricare nulla. `--only` limita il download ai file il cui percorso contiene il testo indicato:
+
+```sh
+npx mailwoman data pull us --only us-vi --dry-run
+```
+
+Esegui lo stesso comando senza `--dry-run` per installare i punti indirizzo delle Isole Vergini Americane. Il comando stampa i termini di licenza e un piano di download, poi termina con:
+
+```text
+✓ us: street/us/vi/situs.db: installed: installed and selected at
+$MAILWOMAN_DATA_ROOT/db/address-points/4b03016a0e9f9bda35759d3da8ee5f9fadd7cba78caa7fa40f2f28300586023e/address-points-us-vi.db
+✓ selection: generation 1 is active ($MAILWOMAN_DATA_ROOT/active.json);
+`mailwoman data status` lists it
+✓ next: mailwoman geocode "<an address in the installed area>" --format text
+PASS (17/17 checks)
+```
+
+Il percorso della data root è mostrato qui come `$MAILWOMAN_DATA_ROOT`. Ogni file viene installato in una directory il cui nome è il proprio digest SHA-256, quindi una nuova versione di un file viene installata accanto alla precedente anziché sovrascriverla. Se `candidate` non è ancora installato, il piano avvisa che `us` dipende da esso. I punti indirizzo si installano comunque, ma la geocodifica richiede anche `candidate`.
+
+## 2. Leggere la generazione attiva
+
+Il file `active.json` nella data root registra la selezione attiva. Dopo un secondo download del file di interpolazione di DC, `npx mailwoman data pull us --only dc/2026-10-02`, il file contiene:
+
+```json
+{
+	"format": 1,
+	"generation": 2,
+	"previousGeneration": 1,
+	"createdAt": "2026-11-11T04:18:54.936Z",
+	"entries": [
+		{
+			"role": "address-points",
+			"scope": { "country": "US", "subdivision": "US-VI" },
+			"order": [
+				{
+					"installationID": "inst-c84b9e3fb59c6483",
+					"artifactID": "sha256:4b03016a0e9f9bda35759d3da8ee5f9fadd7cba78caa7fa40f2f28300586023e"
+				}
+			]
+		},
+		{
+			"role": "interpolation",
+			"scope": { "country": "US", "subdivision": "US-DC" },
+			"order": [
+				{
+					"installationID": "inst-ef88aea8b6c19743",
+					"artifactID": "sha256:27d02570e495da70b57e242e3fc363bdde16382453a43e281f9f81dc30f1a8cd"
+				}
+			]
+		}
+	]
+}
+```
+
+Gli oggetti `scope` sono riformattati qui su una sola riga ciascuno. Ogni download aggiunge i propri file alla selezione e crea la generazione successiva. Ogni voce identifica un file installato tramite `installationID` e tramite il digest del suo contenuto in `artifactID`.
+
+`npx mailwoman data status` segnala ogni artefatto di ciascun bundle come `active` o `missing`, insieme al suo percorso. Aggiungi `--json` per ottenere lo stesso report in JSON, inclusa la `generation` attiva. Il comando esce con stato 1 finché manca un artefatto richiesto, quindi indica i bundle che hai installato, ad esempio `npx mailwoman data status us`. Il bundle US esce comunque con 1 se hai installato solo alcuni stati. Aggiungi `--check-remote` per confrontare i file installati con le dimensioni pubblicate.
+
+`npx mailwoman data inventory` elenca ogni database presente nella data root, inclusi i file che hai compilato autonomamente. Per ogni database, il report indica se ha letto `layer_manifest`. Quando legge il manifest, riporta l'espressione di licenza e i relativi obblighi, oltre a ciascuna fonte registrata e a dove ottenerla. Il riepilogo conta i database letti e non letti in ogni famiglia di strati, elenca ogni identificatore di licenza con i suoi obblighi, elenca ogni fonte con la sua posizione ed elenca ogni database non letto con il relativo motivo. Un database privo di un manifest leggibile non dichiara alcuna licenza, quindi il report lo classifica come non letto anziché privo di vincoli. Aggiungi `--all` per stampare questi campi sotto ogni database. Per l'intero report in JSON, aggiungi `--json` e leggi i campi per singolo database sotto `layers`. Il comando esce con 0 quando il report viene completato, anche se alcuni database non sono stati letti.
+
+## 3. Ripristinare la selezione precedente
+
+```sh
+npx mailwoman data activate --rollback
+```
+
+```text
+generation 3 is active, replacing generation 2
+```
+
+Un rollback registra una nuova generazione le cui voci sono quelle della generazione che quella attiva aveva sostituito. La generazione 3 contiene solo la voce delle Isole Vergini Americane, esattamente come la generazione 1. Il file di interpolazione di DC rimane su disco finché un'operazione `prune` non lo elimina.
+
+## 4. Pianificare un'eliminazione (`prune`)
+
+`data prune` elimina i file installati non utilizzati da alcuna generazione conservata né da alcuna sessione del geocodificatore in esecuzione. Senza `--yes`, stampa il piano e lascia tutti i file intatti. Per impostazione predefinita conserva due generazioni, contando quella attiva. Con la generazione 3 attiva, il piano predefinito conserva le generazioni 2 e 3, quindi entrambi i file restano referenziati:
+
+```sh
+npx mailwoman data prune
+```
+
+```text
+generation 3; keeping generations 2, 3 and 0 running session lease(s)
+0 artifact(s), 0 byte reclaimable; run with --yes to delete them
+```
+
+Con `--retain 1`, il piano conserva solo la generazione attiva ed elenca il file di interpolazione di DC per l'eliminazione:
+
+```sh
+npx mailwoman data prune --retain 1
+```
+
+```text
+generation 3; keeping generations 3 and 0 running session lease(s)
+  would delete    7.6 MB  $MAILWOMAN_DATA_ROOT/db/interpolation/27d02570e495da70b57e242e3fc363bdde16382453a43e281f9f81dc30f1a8cd
+1 artifact(s), 7.6 MB reclaimable; run with --yes to delete them
+```
+
+Nessuno dei due comandi sopra elimina file. Aggiungi `--yes` per recuperare lo spazio elencato. Se elimini i file di una generazione e ti servono di nuovo in seguito, scarica nuovamente il bundle.
+
+## 5. Selezionare un'installazione per ID
+
+Per selezionare nuovamente un file installato, passa il suo ID di installazione a `data activate`. L'ID compare in `active.json` e la guida del comando rimanda a `data status --json` per recuperarlo:
+
+```sh
+npx mailwoman data activate inst-ef88aea8b6c19743
+```
+
+```text
+generation 4 is active, replacing generation 3
+```
+
+La generazione 4 contiene di nuovo entrambe le voci.
+
+## Risorse correlate
+
+- [Dati e localizzazioni](../reference/data-and-locales.mdx) elenca ogni bundle e cosa aggiunge.
+- [Dati e licenze](/product/data-and-licensing) spiega i termini stampati da ciascun `pull`.
+- `mailwoman doctor` indica quali dati mancano a un'installazione.

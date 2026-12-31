@@ -1,0 +1,576 @@
+# Releases every workspace to npm in two manually dispatched phases.
+#
+# The ruleset on `main` requires every change to arrive through a PR with a green `test` check,
+# so the release splits at the merge.
+#
+# 1. mode=prepare rebuilds the six native `.node` addons on GitHub-hosted runners, bumps every
+#    manifest on a `release/v<version>` branch, opens the release PR and enables auto-merge.
+#    The PR merges when `test` passes.
+# 2. mode=publish runs after the merge. It fetches and audits the release artifacts before
+#    tagging the merged commit, creating the GitHub release and publishing every workspace. Every step
+#    tolerates work that already happened, so re-dispatching this mode recovers a partial failure.
+#
+# npm Trusted Publishing accepts OIDC tokens from this workflow file, so no npm token is stored.
+# A real publish requires the model for the card version to be staged on Hugging Face first,
+# using `mailwoman release hf` on the operator's host.
+#
+# The fetch and tarball audit logic lives in `@mailwoman/release-kit`. Run
+# `yarn release:preflight --source hf` to exercise the same logic locally.
+name: NPM Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "prepare bumps versions and opens the auto-merging release PR. publish tags and publishes the merged release commit on main, and also recovers a partial failure."
+        required: true
+        default: prepare
+        type: choice
+        options:
+          - prepare
+          - publish
+      version:
+        description: "prepare only: version bump (patch / minor / major / specific semver like 2.1.0)"
+        required: false
+        default: patch
+        type: string
+      dry_run:
+        description: "Show what would happen without pushing or publishing anything."
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+  # Skip optional onnxruntime-node postinstall binary downloads; CI uses bundled CPU artifacts.
+  ONNXRUNTIME_NODE_INSTALL: skip
+
+# Runs queue without cancelling because an interrupted push or publish leaves partial state.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  # Phase 1a rebuilds and verifies the six platform `.node` addons on GitHub-hosted runners so
+  # `prepare` commits fresh binaries into the release PR whenever `packages/neural/crates/` changed.
+  build-native-addons:
+    if: ${{ inputs.mode == 'prepare' }}
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    uses: ./.github/workflows/neural-native-build.yml
+    with:
+      ref: main
+      open_pr: false
+
+  # Phase 1b bumps versions on a release branch, materializes the freshly built native addons, and
+  # opens an auto-merging PR.
+  prepare:
+    needs: build-native-addons
+    if: ${{ inputs.mode == 'prepare' }}
+    runs-on:
+      - self-hosted
+      - Linux
+      - X64
+    timeout-minutes: 15
+    permissions:
+      contents: write # push the release/v<version> branch
+      pull-requests: write # open the release PR + enable auto-merge
+      actions: write # dispatch the Test workflow against the release branch
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          # Keep setup-node cache disabled on self-hosted runners.
+          # The global Yarn cache in .yarnrc.yml already serves installs offline.
+
+      - name: Enable Corepack (yarn 4)
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      # This check fails when the model version in the en-US model card is missing from the
+      # ledger, releases page or status page. It also runs on dry runs.
+      - name: Verify release metadata is propagated
+        run: yarn mwops release verify-metadata
+
+      # The audit fails when a weights package's model card records a training corpus that has no
+      # frozen training manifest committed under packages/corpus/data/training-manifests/, because
+      # the generated rights files derive the package's attribution from that record.
+      - name: Audit the rights chain
+        run: yarn mwops release rights-audit
+
+      - name: Resolve + bump versions
+        id: bump
+        run: | # shell
+          set -euo pipefail
+          OUT=$(yarn mwops release prepare-version --version "${{ inputs.version }}" --json)
+          echo "${OUT}"
+          VERSION=$(echo "${OUT}" | jq -r '.resolvedVersion')
+          # Collision guards — the version must be new to both git and npm.
+          if git tag -l "v${VERSION}" | grep -q .; then
+            echo "::error::tag v${VERSION} already exists — pick a different version"; exit 1
+          fi
+          if npm view "mailwoman@${VERSION}" version >/dev/null 2>&1; then
+            echo "::error::mailwoman@${VERSION} is already on npm — pick a different version"; exit 1
+          fi
+          yarn oxfmt package.json '**/package.json'
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+
+      # The man page and CLI reference embed the version, so every bump regenerates them.
+      # The generators spawn the compiled CLI, so the step compiles first.
+      # Each weights package's PROVENANCE.json records the package version, so the bump regenerates the
+      # rights files too. Without this step the committed record describes the previous release.
+      - name: Compile + regenerate version-stamped surfaces
+        run: | # shell
+          yarn compile
+          yarn mwops release generated-surfaces
+          yarn mwops release write-rights-files
+          yarn oxfmt 'packages/neural-weights-*/PROVENANCE.json'
+
+      - name: Clear existing native addons before materializing fresh builds
+        run: rm -f packages/neural/native/*.node
+
+      - name: Materialize freshly built native addons
+        uses: actions/download-artifact@v8
+        with:
+          name: neural-native-addons
+          path: packages/neural/native
+
+      - name: "Dry run: show the bump and stop"
+        if: ${{ inputs.dry_run }}
+        run: | # shell
+          echo "Would open release PR for v${{ steps.bump.outputs.version }} with:"
+          git diff --stat
+          git diff package.json
+
+      - name: Open the auto-merging release PR
+        if: ${{ !inputs.dry_run }}
+        env:
+          # RELEASE_PR_TOKEN is a fine-grained PAT with contents and pull-requests write on this repo.
+          # A PR opened with it runs `on: pull_request` workflows without manual approval.
+          # Without the secret, the step uses GITHUB_TOKEN and dispatches Test explicitly.
+          GH_TOKEN: ${{ secrets.RELEASE_PR_TOKEN || secrets.GITHUB_TOKEN }}
+          HAS_RELEASE_PR_TOKEN: ${{ secrets.RELEASE_PR_TOKEN != '' }}
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: | # shell
+          set -euo pipefail
+          BRANCH="release/v${VERSION}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "${BRANCH}"
+          # The explicit release allowlist (#1891): versioned manifests + the generated
+          # surfaces the bump stales. Anything else dirty is a fault to surface, never to ship —
+          # a release commit that silently includes an unexpected file is how drift hides.
+          git add package.json '*/package.json' release.config.json publiccode.yml packages/mcp/server.json \
+            packages/mailwoman/man/mailwoman.1 docs/articles/reference/cli.mdx \
+            'packages/neural/native/*.node' \
+            'packages/neural-weights-*/PROVENANCE.json' 'packages/neural-weights-*/LICENSE.md'
+          UNEXPECTED=$(git status --porcelain --untracked-files=no | grep -v '^[AMDR]' || true)
+          if [ -n "${UNEXPECTED}" ]; then
+            echo "::error::changed files outside the release allowlist — refusing to commit them silently:"
+            echo "${UNEXPECTED}"
+            exit 1
+          fi
+          git commit -m "release: v${VERSION}"
+          # Push with the same identity that opens the PR (the PAT when present) — a PAT-authored
+          # PR whose branch was pushed by the bot still counts the pusher as the triggering actor
+          # for `on: pull_request`, so both operations must ride the same token.
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${BRANCH}"
+          PR_URL=$(gh pr create --base main --head "${BRANCH}" \
+            --title "release: v${VERSION}" \
+            --body "Automated release PR (publish.yml mode=prepare). Version bump across the root + all $(node -p "require('./.release-it.json').plugins['@release-it-plugins/workspaces'].workspaces.length") workspaces. Auto-merges when the required \`test\` check passes. then dispatch \`publish.yml\` with mode=publish to tag + npm-publish.")
+          echo "release PR: ${PR_URL}"
+          if [ "${HAS_RELEASE_PR_TOKEN}" != "true" ]; then
+            # GITHUB_TOKEN-created PRs don't trigger `on: pull_request` workflows (anti-recursion),
+            # so the required `test` check would never report and auto-merge would hang forever.
+            # Dispatch the Test workflow against the branch explicitly — its check run lands on the
+            # branch head SHA. The ruleset's required check matches on that SHA. (With the PAT,
+            # `pull_request` fires on its own, and a second dispatched run would duplicate work
+            # slot to no purpose. The step skips the dispatch in that case.)
+            gh workflow run test.yml --ref "${BRANCH}"
+          fi
+          gh pr merge --auto --squash "${PR_URL}"
+          {
+            echo "## Release PR opened: v${VERSION}"
+            echo ""
+            echo "- ${PR_URL} (auto-merges when \`test\` is green)"
+            echo "- Next: dispatch this workflow with **mode=publish** after the merge."
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+  # Phase 2 tags, releases and publishes the merged release commit on main.
+  # Re-dispatching it is safe after a partial failure.
+  publish:
+    if: ${{ inputs.mode == 'publish' }}
+    # npm rejects provenance from self-hosted runners, so this job must stay on a GitHub-hosted runner.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # push the version tag + create the GitHub release
+      id-token: write # npm Trusted Publishing (OIDC)
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org
+
+      - name: Enable Corepack (yarn 4)
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      # Every workspace manifest on main must match the root version. A mismatch means the release
+      # PR hasn't merged. After the check passes, the root manifest supplies the version.
+      - name: Verify version sync on main
+        id: version
+        run: | # shell
+          set -euo pipefail
+          yarn mwops health version-sync
+          echo "version=$(node -p "require('./package.json').version")" >> "${GITHUB_OUTPUT}"
+
+      # The same audit the prepare job ran, against the merged release commit.
+      - name: Audit the rights chain
+        run: yarn mwops release rights-audit
+
+      # The fetch reads the public Hugging Face bucket without credentials. It downloads each weights
+      # package's declared `files` that git doesn't track, and checks them against the model card
+      # md5s. It probes every remote object first, so an unstaged version reports all missing
+      # objects in one run. Dry runs skip this step because the preflight step fetches into a
+      # staging tree.
+      - name: Materialize weight artifacts from Hugging Face
+        if: ${{ !inputs.dry_run }}
+        run: yarn mwops release fetch-hf-weights
+
+      # A stale pair index left on the bucket can pass the fetch check and still disagree with its
+      # model card. This parity test checks the fetched files against the cards. The package script
+      # selects the test by name, so moving the test file doesn't break this step.
+      - name: Verify staged pair indexes match their model cards
+        run: yarn ci:test:pair-index-parity
+
+      # PRs run the full-scale locality-surface build only when a lexicon path changes.
+      # A release always runs it because the fixture tests do not cover the full-scale assertions.
+      - name: Full-scale locality-surface build
+        run: yarn ci:test:lexicon-full
+
+      # Both dry and real runs must audit every package before the first release write.
+      # A later package's audit failure must prevent earlier packages from publishing.
+      - name: Materialize from Hugging Face and audit every release tarball
+        run: | # shell
+          set -euo pipefail
+          yarn compile
+          yarn mwops release preflight --source hf
+
+      - name: Tag + GitHub release
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: | # shell
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --tags origin "v${VERSION}" | grep -q .; then
+            echo "tag v${VERSION} already on origin (recovery re-run) — skipping tag push"
+            # A recovery publishes the remaining packages from main. Main can include the fix that let them
+            # publish. The warning records that those packages come from a later commit than the tag.
+            TAGGED=$(git rev-parse "v${VERSION}^{commit}")
+            if [ "${TAGGED}" != "$(git rev-parse HEAD)" ]; then
+              echo "::warning::v${VERSION} tags ${TAGGED}, and this run publishes from $(git rev-parse HEAD). Packages published now come from the later commit."
+            fi
+          else
+            git tag -a "v${VERSION}" -m "Release v${VERSION}"
+            git push origin "v${VERSION}"
+          fi
+          if gh release view "v${VERSION}" >/dev/null 2>&1; then
+            echo "GitHub release v${VERSION} already exists (recovery re-run) — skipping"
+          else
+            gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
+          fi
+
+      # The workspace list and its dependency order come from .release-it.json. The loop keeps going
+      # after a failed package and reports every failure at the end.
+      - name: Publish workspaces (per-workspace, OIDC)
+        if: ${{ !inputs.dry_run }}
+        env:
+          MAILWOMAN_SKIP_WEIGHTS_COPY: "1"
+          RELEASE_IT_WORKSPACES_TAG: latest
+          RELEASE_IT_WORKSPACES_ACCESS: public
+        run: | # shell
+          set -euo pipefail
+          # Plan → execute: seal head, the version, every release workspace and every weights artifact
+          # under one digest, then hand that plan to each publish. publish-workspace refuses when head
+          # is dirty, head moved, or the recomputed digest differs from the plan it was given.
+          PLAN="${RUNNER_TEMP}/release-plan.json"
+          yarn mwops release plan --json > "${PLAN}"
+          echo "release plan: $(jq -r '.planDigest' "${PLAN}") at $(jq -r '.gitHead' "${PLAN}") for v$(jq -r '.version' "${PLAN}")"
+          WORKSPACES=$(node -p "require('./.release-it.json').plugins['@release-it-plugins/workspaces'].workspaces.join(' ')")
+          echo "workspaces (from .release-it.json): ${WORKSPACES}"
+          FAILED=()
+          for ws in ${WORKSPACES}; do
+            echo "::group::publish ${ws}"
+            if yarn mwops release publish-workspace --workspace "./${ws}" --plan "${PLAN}"; then
+              echo "  ✓ ${ws}"
+            else
+              echo "::warning::publish failed for ${ws}"
+              FAILED+=("${ws}")
+            fi
+            echo "::endgroup::"
+          done
+          if [ ${#FAILED[@]} -gt 0 ]; then
+            echo "::error::publish: failed workspaces: ${FAILED[*]}"
+            exit 1
+          fi
+          echo "All workspaces published at v${{ steps.version.outputs.version }}."
+
+      - name: Report completed dry run
+        if: ${{ inputs.dry_run }}
+        run: | # shell
+          echo "Dry run: v${{ steps.version.outputs.version }} staged, packed and audited. The run created no tag, release or npm publish."
+
+  # The release documents, the SBOM PR and the Docker dispatch run on the lab host's runners. The data
+  # bill of materials reads the address-layer manifests from the public bucket, and the bucket answers a
+  # GitHub-hosted runner's request with 403 while it serves the same request from the lab host (#3439).
+  documents:
+    needs: publish
+    if: ${{ inputs.mode == 'publish' && !inputs.dry_run }}
+    runs-on:
+      - self-hosted
+      - Linux
+      - X64
+    timeout-minutes: 30
+    permissions:
+      contents: write # attach the documents to the GitHub release and push the SBOM branch
+      actions: write # dispatch the Docker publish and the Test workflow for the SBOM PR
+      pull-requests: write # open the auto-merging PR that commits the SBOMs under docs/static/sbom
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Enable Corepack (yarn 4)
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Compile
+        run: yarn compile
+
+      # The SBOM generator reads the published tarball from the registry, so it runs after the publish
+      # job, and no job can push to main, so the documents attach to the GitHub release and the next
+      # step commits their docs copy through a PR.
+      # `npm install` of the mailwoman tarball resolves every workspace it depends on, and npm can hold a
+      # fresh version in validation for an hour. The SBOM and the Docker image both install from npm, so
+      # this step waits until the registry serves each release workspace at this version, and the Docker
+      # dispatch reads its outcome rather than the documents step's.
+      - name: Wait for npm to serve every release workspace
+        id: served
+        if: ${{ !inputs.dry_run }}
+        continue-on-error: true
+        env:
+          VERSION: ${{ needs.publish.outputs.version }}
+        run: | # shell
+          set -euo pipefail
+          for attempt in $(seq 1 30); do
+            MISSING=$(node --input-type=module -e "
+              import { readFileSync } from 'node:fs'
+              const read = (path) => JSON.parse(readFileSync(path, 'utf8'))
+              const workspaces = read('.release-it.json').plugins['@release-it-plugins/workspaces'].workspaces
+              const names = ['mailwoman', ...workspaces.map((ws) => read(ws + '/package.json').name)]
+              const served = await Promise.all(names.map((n) => fetch('https://registry.npmjs.org/' + n.replace('/', '%2f') + '/${VERSION}').then((res) => res.ok)))
+              console.log(names.filter((n, i) => !served[i]).join(' '))
+            " 2>/dev/null || echo "registry-unreadable")
+            if [ -z "${MISSING}" ]; then break; fi
+            if [ "${attempt}" = "30" ]; then
+              echo "::warning::npm still holds ${MISSING} after 15 minutes. The publish succeeded. Write and attach the SBOM by hand once the registry serves them (RELEASING.md)."
+              exit 1
+            fi
+            sleep 30
+          done
+
+      - name: Generate the SBOM and the data bill of materials
+        id: sbom-generate
+        if: ${{ !inputs.dry_run && steps.served.outcome == 'success' }}
+        # Every package is on npm by this step, so a failure here leaves a release without its
+        # documents rather than an unpublished release.
+        continue-on-error: true
+        env:
+          VERSION: ${{ needs.publish.outputs.version }}
+        run: | # shell
+          set -euo pipefail
+          BOM="${RUNNER_TEMP}/bom"
+          mkdir -p "${BOM}"
+          yarn mwops release sbom --version "${VERSION}" --out "${BOM}"
+          # The runner holds no data root, so the data BOM lists the bundles and, read from the public bucket,
+          # each source of the address layers release.config.json's addressLayers pins.
+          node packages/mailwoman/out/cli/main.js data bom --skip-inventory --out "${BOM}/mailwoman-data-${VERSION}.cdx.json"
+
+      # GitHub Immutable Releases reject post-publish asset uploads with HTTP 422. Keep this step
+      # separate from generation so the docs/static/sbom PR still opens when immutable releases are on.
+      - name: Attach the SBOM and the data bill of materials to the GitHub release
+        id: sbom-upload
+        if: ${{ !inputs.dry_run && steps.sbom-generate.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.publish.outputs.version }}
+        run: | # shell
+          set -euo pipefail
+          gh release upload "v${VERSION}" "${RUNNER_TEMP}/bom"/* --clobber
+
+      # The ruleset refuses a push to main, so the docs copy of the three documents arrives through a PR
+      # that merges when `test` passes. Until 11.0.0 a post-release docs PR committed them by hand. From 11.1.0
+      # the release matrix moved into the prepare commit and the post-release PR stopped, so 11.1.0 and
+      # 11.2.0 reached the GitHub release only. This step commits them without a person in the loop.
+      - name: Open the auto-merging PR that commits the SBOMs under docs/static/sbom
+        id: sbom-pr
+        if: ${{ !inputs.dry_run && steps.sbom-generate.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          # The same token rule as the release PR: the PAT lets `on: pull_request` run Test, and without it
+          # the step dispatches Test against the branch.
+          GH_TOKEN: ${{ secrets.RELEASE_PR_TOKEN || secrets.GITHUB_TOKEN }}
+          HAS_RELEASE_PR_TOKEN: ${{ secrets.RELEASE_PR_TOKEN != '' }}
+          VERSION: ${{ needs.publish.outputs.version }}
+        run: | # shell
+          set -euo pipefail
+          BRANCH="release/v${VERSION}-sbom"
+          FILES="docs/static/sbom/mailwoman-${VERSION}.spdx.json docs/static/sbom/mailwoman-${VERSION}.cdx.json docs/static/sbom/mailwoman-data-${VERSION}.cdx.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B "${BRANCH}" origin/main
+          cp "${RUNNER_TEMP}/bom/"*.json docs/static/sbom/
+          # Only the three documents are staged: the weights fetched earlier also sit in the tree,
+          # and docs/static/sbom/ is excluded by oxfmt ignore rules.
+          git add ${FILES}
+          if git diff --cached --quiet; then
+            echo "docs/static/sbom already holds the v${VERSION} documents"
+            exit 0
+          fi
+          git commit -m "docs: record the v${VERSION} SBOMs and data bill of materials"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${BRANCH}"
+          PR_URL=$(gh pr create --base main --head "${BRANCH}" \
+            --title "docs: record the v${VERSION} SBOMs and data bill of materials" \
+            --body "Automated by publish.yml mode=publish. Commits the documents attached to the v${VERSION} GitHub release under docs/static/sbom/. Auto-merges when the required \`test\` check passes.")
+          echo "SBOM PR: ${PR_URL}"
+          if [ "${HAS_RELEASE_PR_TOKEN}" != "true" ]; then
+            gh workflow run test.yml --ref "${BRANCH}"
+          fi
+          gh pr merge --auto --squash "${PR_URL}"
+
+      # The release this job creates uses GITHUB_TOKEN, and GitHub starts no workflow from an event
+      # that token raises, so docker-publish.yml's release trigger never fires for it. The image installs
+      # the release's packages from npm, so the dispatch runs once the SBOM step has seen npm serve
+      # every release workspace. A dispatch, unlike a release event, does start a workflow under this token.
+      - name: Dispatch the Docker image publish
+        if: ${{ !inputs.dry_run && steps.served.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.publish.outputs.version }}
+        run: gh workflow run docker-publish.yml --ref main -f tag="${VERSION}"
+
+      - name: Report SBOM PR creation failure
+        if: ${{ !inputs.dry_run && steps.sbom-pr.outcome == 'failure' }}
+        env:
+          VERSION: ${{ needs.publish.outputs.version }}
+        run: | # shell
+          echo "::warning title=SBOM PR FAILED::Failed to open the auto-merging SBOM PR for v${VERSION}. Commit the three SBOM files attached to the GitHub release under docs/static/sbom/ manually."
+          {
+            echo "### Warning: SBOM pull request failed"
+            echo ""
+            echo "The automated \`release/v${VERSION}-sbom\` pull request failed. Commit the three SBOM documents attached to release \`v${VERSION}\` under \`docs/static/sbom/\` manually."
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      # Dispatching publish-clients.yml queues behind this run's `publish` concurrency group and
+      # publishes the matching Python and Rust API clients to PyPI and crates.io without manual steps.
+      - name: Dispatch the Python and Rust API client publish
+        id: dispatch-clients
+        if: ${{ !inputs.dry_run && steps.served.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run publish-clients.yml --ref main -f publish_python=true -f publish_cargo=true
+
+      - name: Report Python and Rust API client dispatch failure
+        if: ${{ !inputs.dry_run && steps.dispatch-clients.outcome == 'failure' }}
+        run: | # shell
+          echo "::warning title=CLIENT PUBLISH DISPATCH FAILED::Failed to dispatch publish-clients.yml. Run \`gh workflow run publish-clients.yml --ref main -f publish_python=true -f publish_cargo=true\` manually."
+          {
+            echo "### Warning: API client publish dispatch failed"
+            echo ""
+            echo "Dispatching \`publish-clients.yml\` failed. Run \`gh workflow run publish-clients.yml --ref main -f publish_python=true -f publish_cargo=true\` manually."
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Report a skipped Docker image publish
+        if: ${{ !inputs.dry_run && steps.served.outcome != 'success' }}
+        env:
+          VERSION: ${{ needs.publish.outputs.version }}
+        run: | # shell
+          echo "::warning::npm wasn't serving every package, so the Docker image wasn't built. Once npm serves every package, run: gh workflow run docker-publish.yml --ref main -f tag=${VERSION}"
+
+  # This job regenerates the Python and Rust API clients as workflow artifacts for inspection.
+  # publish-clients.yml publishes them to their registries.
+  #
+  # A failure here marks the whole run failed, but the npm packages are already published.
+  # Fix the generator and dispatch publish-clients.yml. Do not republish the npm release.
+  clients:
+    needs: publish
+    runs-on:
+      - self-hosted
+      - Linux
+      - X64
+    timeout-minutes: 20
+    # This job holds the `publish` concurrency group. Cancelling it is safe because it publishes no package.
+    permissions:
+      contents: read
+    steps:
+      # Main holds the merged release commit, so the clients take the just-published version.
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      # publish-clients.yml shares this composite action.
+      - name: Generate + verify API clients
+        uses: ./.github/actions/generate-clients
+
+      - name: Upload Python client artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: mailwoman-client-python
+          path: clients-build/python/dist/*
+          if-no-files-found: error
+
+      - name: Upload Rust client artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: mailwoman-client-rust
+          path: clients-build/mailwoman-client-rust.tar.gz
+          if-no-files-found: error

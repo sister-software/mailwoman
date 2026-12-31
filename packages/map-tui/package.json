@@ -1,0 +1,91 @@
+{
+	"name": "@mailwoman/map-tui",
+	"version": "14.0.1",
+	"description": "Interactive terminal vector-tile map browser and braille MapFrame renderer for PMTiles archives.",
+	"keywords": [
+		"braille",
+		"cli",
+		"mailwoman",
+		"maps",
+		"pmtiles",
+		"terminal",
+		"tui",
+		"vector-tiles"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"contributors": [
+		{
+			"name": "Teffen Ellis",
+			"email": "teffen@sister.software"
+		}
+	],
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sister-software/mailwoman.git",
+		"directory": "packages/map-tui"
+	},
+	"bin": "./out/cli/main.js",
+	"files": [
+		"README.md",
+		"README.*.md",
+		"out/",
+		"lib/**/*.ts",
+		"lib/**/*.tsx",
+		"cli/**/*.ts",
+		"!**/*.test.ts",
+		"!test/",
+		"!lib/scripts/",
+		"!__snapshots__/",
+		"!**/*.test.tsx"
+	],
+	"type": "module",
+	"imports": {
+		"#cli/*": {
+			"types": "./out/cli/*.d.ts",
+			"node": "./cli/*.ts",
+			"default": "./out/cli/*.js"
+		},
+		"#*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"exports": {
+		"./package.json": "./package.json",
+		".": {
+			"types": "./out/index.d.ts",
+			"node": "./lib/index.ts",
+			"default": "./out/index.js"
+		},
+		"./cli/*": {
+			"types": "./out/cli/*.d.ts",
+			"node": "./cli/*.ts",
+			"default": "./out/cli/*.js"
+		},
+		"./*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"dependencies": {
+		"@mailwoman/core": "workspace:*",
+		"@mailwoman/spatial": "workspace:*",
+		"@mapbox/vector-tile": "^3.0.0",
+		"@sister.software/asciify": "^4.3.1",
+		"htmlparser2": "^12.0.0",
+		"pbf": "^5.2.1",
+		"pmtiles": "^4.5.0"
+	},
+	"engines": {
+		"node": "^24.24 || >=26.15.1"
+	}
+}

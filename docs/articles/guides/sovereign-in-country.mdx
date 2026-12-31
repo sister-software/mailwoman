@@ -1,0 +1,88 @@
+---
+title: Deploy a sovereign in-country stack
+description: Run Mailwoman HTTP and OGC API servers inside an air-gapped or national-residency enclave with zero network egress, offline Ed25519 license verification, and license obligation guards.
+role: guide
+verified-with: mailwoman v12.6.0 (@mailwoman/api, mailwoman license verify, and mailwoman doctor)
+---
+
+# Deploy a sovereign in-country stack
+
+Run address parsing, forward and reverse geocoding, and license verification entirely inside one national boundary or air-gapped enclave with zero outbound network requests.
+
+Mailwoman ships model weights inside the container image or npm package, validates Ed25519 license keys offline against a compiled public-key register, and enforces `MAILWOMAN_DATA_POLICY` so restricted datasets are blocked before any download or layer load.
+
+## 1. Block restricted license obligations
+
+Set `MAILWOMAN_DATA_POLICY` in your environment before pulling or loading data layers:
+
+```sh
+export MAILWOMAN_DATA_ROOT="/srv/mailwoman-data"
+export MAILWOMAN_CONFIG_ROOT="/srv/mailwoman-config"
+export MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"
+```
+
+- Set `MAILWOMAN_DATA_POLICY=no-share-alike` to block any bundle or layer carrying `ODbL-1.0` or `CC-BY-SA` obligations.
+- Add `no-data-residency` (or use `MAILWOMAN_DATA_POLICY=strict` to block all six restricted or unresolved obligation classes) on cross-border or shared hosts. Inside an authorized domestic enclave where a local residency layer is permitted, set `MAILWOMAN_DATA_POLICY="no-share-alike"` while keeping `no-data-residency` active everywhere else.
+
+## 2. Verify licenses and runtime readiness offline
+
+Verify a platform key (`mwl1…`) or commercial training grant (`mwt1…`) without network access by running `mailwoman license verify` without `--online`:
+
+```sh
+export MAILWOMAN_LICENSE_KEY="mwl1.<payload>.<signature>"
+npx mailwoman license verify
+```
+
+To verify a commercial training grant offline, pass `--token`:
+
+```sh
+npx mailwoman license verify --token "mwt1.<payload>.<signature>"
+```
+
+Both commands check the Ed25519 signature against the public key register compiled into Mailwoman's product license package and emit zero HTTP requests. Confirm installed databases, active license state, and attached layer obligations with:
+
+```sh
+npx mailwoman doctor --json
+```
+
+## 3. Serve HTTP and OGC APIs with zero egress
+
+Run the container on an isolated network (`--network none` or an internal-only bridge with no default gateway) with your staged data directory mounted read-only:
+
+```sh
+podman run -d --name mailwoman-api \
+	--network none \
+	-v "$MAILWOMAN_DATA_ROOT":/data:ro \
+	-e MAILWOMAN_DATA_ROOT=/data \
+	-e MAILWOMAN_LICENSE_KEY="$MAILWOMAN_LICENSE_KEY" \
+	-e MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency" \
+	-e MAILWOMAN_LOG_REDACT="1" \
+	ghcr.io/sister-software/mailwoman:{{release.version}}
+```
+
+When running directly on Node inside an air-gapped VPC, start the unified HTTP and OGC API server against your read-only `MAILWOMAN_DATA_ROOT`:
+
+```sh
+MAILWOMAN_DATA_ROOT=/srv/mailwoman-data \
+MAILWOMAN_DATA_POLICY=no-share-alike \
+npx mailwoman serve --host 127.0.0.1 --port 9895
+```
+
+The server reads only local SQLite databases and bundled model weights, exposing the native parse/geocode endpoints and the OGC API Common, Search, and DGGS routes (`/`, `/conformance`, `/api`, `/collections`, `/search`, `/dggs`) in one process. Add `--serve-items` to expose `/collections/places/items`, or pass `--poi-db` to point `/collections/venues` at an explicit POI database outside `MAILWOMAN_DATA_ROOT`.
+
+## Next steps inside a sovereign enclave
+
+- **Audit local registers offline:** Run ISO 19160-3 quality reports and generate record-level GeoJSON snapshot diffs inside your enclave with [Audit address registers and export snapshot diffs](./audit-address-registers.mdx).
+- **Domestic-only street builds:** For datasets subject to national export restrictions (such as South Korea's Road Name Address Act), see [Territorial residency and local-only builds](../reference/data-and-locales.mdx#territorial-residency-and-local-only-builds).
+- **Container sizing and health probes:** See [Deploy the server in a container](./deploy.mdx).
+
+## Enterprise sovereignty and offline licensing
+
+To arrange multi-year offline Ed25519 keys, air-gapped bundle delivery, or a sovereign architecture review, see [commercial licensing](/license/commercial) or [email licensing](mailto:hello@sister.software?subject=Mailwoman%20sovereign%20licensing).
+
+## Related
+
+- [Prepare a security and HIPAA procurement review](./security-and-hipaa-procurement.mdx) for HIPAA non-Business-Associate boundaries, redacted logging, and supply-chain verification commands.
+- [Security & data sovereignty](/features/security-and-sovereignty) for buyer and compliance overview.
+- [Build private address layers and integrate Ordnance Survey APIs](./bring-your-own-address-data.mdx) for private customer CSV layers.
+- [CLI reference](../reference/cli.mdx) for every `mailwoman license`, `mailwoman doctor`, and `mailwoman serve` option.

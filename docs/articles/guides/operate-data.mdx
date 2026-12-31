@@ -1,0 +1,139 @@
+---
+title: Install, check, roll back and prune local data
+description: Pull data bundles into a data root, read which generation is active, roll back to the previous selection, select an installation by ID, and reclaim unused files.
+role: guide
+verified-with: mailwoman v11.0.0
+---
+
+# Install, check, roll back and prune local data
+
+Use this procedure to manage the geographic data a Mailwoman installation reads. Each `mailwoman data pull` installs files into a data root and records the new selection as a numbered generation. You can return to the previous generation, select an installed file by its ID, and delete files that no kept generation uses.
+
+This guide uses the smallest <Country code="US" /> files so each step finishes in seconds. The same commands apply to every bundle.
+
+## Install
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+## 1. Preview and pull a bundle
+
+`data --list` prints the bundles: `candidate`, `poi`, `fr` and `us`. Add `--dry-run` to a pull to print its plan, licensing terms and download size without downloading anything. `--only` limits a pull to files whose path contains the given text:
+
+```sh
+npx mailwoman data pull us --only us-vi --dry-run
+```
+
+Run the same command without `--dry-run` to install the US Virgin Islands address points. The command prints licensing terms and a download plan, then ends with:
+
+```text
+✓ us: street/us/vi/situs.db: installed: installed and selected at
+$MAILWOMAN_DATA_ROOT/db/address-points/4b03016a0e9f9bda35759d3da8ee5f9fadd7cba78caa7fa40f2f28300586023e/address-points-us-vi.db
+✓ selection: generation 1 is active ($MAILWOMAN_DATA_ROOT/active.json);
+`mailwoman data status` lists it
+✓ next: mailwoman geocode "<an address in the installed area>" --format text
+PASS (17/17 checks)
+```
+
+The data root path is shown here as `$MAILWOMAN_DATA_ROOT`. Each file is installed under a directory whose name is its SHA-256 digest, so a new release of a file is installed beside the old one rather than over it. If `candidate` isn't installed yet, the plan warns that `us` depends on it. The address points install without it, and geocoding needs `candidate` as well.
+
+## 2. Read the active generation
+
+The data root's `active.json` file records the active selection. After a second pull of the DC interpolation file, `npx mailwoman data pull us --only dc/2026-10-02`, it reads:
+
+```json
+{
+	"format": 1,
+	"generation": 2,
+	"previousGeneration": 1,
+	"createdAt": "2026-11-11T04:18:54.936Z",
+	"entries": [
+		{
+			"role": "address-points",
+			"scope": { "country": "US", "subdivision": "US-VI" },
+			"order": [
+				{
+					"installationID": "inst-c84b9e3fb59c6483",
+					"artifactID": "sha256:4b03016a0e9f9bda35759d3da8ee5f9fadd7cba78caa7fa40f2f28300586023e"
+				}
+			]
+		},
+		{
+			"role": "interpolation",
+			"scope": { "country": "US", "subdivision": "US-DC" },
+			"order": [
+				{
+					"installationID": "inst-ef88aea8b6c19743",
+					"artifactID": "sha256:27d02570e495da70b57e242e3fc363bdde16382453a43e281f9f81dc30f1a8cd"
+				}
+			]
+		}
+	]
+}
+```
+
+The `scope` objects are reformatted onto one line each here. Each pull adds its files to the selection and creates the next generation. Each entry identifies an installed file by `installationID` and by the digest of its contents in `artifactID`.
+
+`npx mailwoman data status` reports each artifact of each bundle as `active` or `missing`, with its path. Add `--json` for the same report as JSON, including the active `generation`. The command exits 1 while any requested artifact is missing, so name the bundles you installed, for example `npx mailwoman data status us`. The US bundle still exits 1 when you've installed only some states. Add `--check-remote` to compare installed files with the published sizes.
+
+`npx mailwoman data inventory` reports every database under the data root, including the files you built yourself. For each database, the report states whether it read the `layer_manifest`. When it reads the manifest, it reports the license expression and its obligations, plus each recorded source and where to obtain it. The summary counts the read and unread databases in each layer family, lists each license identifier with its obligations, lists each source with its location, and lists every unread database with the reason. A database without a readable manifest states no license, so the report lists it as unread rather than as unencumbered. Add `--all` to print those fields beneath each database. For the whole report as JSON, add `--json` and read the per-database fields under `layers`. The command exits 0 when the report completes, including when some databases are unread.
+
+## 3. Roll back to the previous selection
+
+```sh
+npx mailwoman data activate --rollback
+```
+
+```text
+generation 3 is active, replacing generation 2
+```
+
+A rollback records a new generation whose entries are those of the generation that the active one replaced. Generation 3 holds only the US Virgin Islands entry, as generation 1 did. The DC interpolation file stays on disk until a prune deletes it.
+
+## 4. Plan a prune
+
+`data prune` deletes installed files that no kept generation and no running geocoder session uses. Without `--yes`, it prints its plan and leaves every file in place. By default it keeps two generations, counting the active one. With generation 3 active, the default plan keeps generations 2 and 3, so both files remain referenced:
+
+```sh
+npx mailwoman data prune
+```
+
+```text
+generation 3; keeping generations 2, 3 and 0 running session lease(s)
+0 artifact(s), 0 byte reclaimable; run with --yes to delete them
+```
+
+With `--retain 1`, the plan keeps only the active generation and lists the DC interpolation file for deletion:
+
+```sh
+npx mailwoman data prune --retain 1
+```
+
+```text
+generation 3; keeping generations 3 and 0 running session lease(s)
+  would delete    7.6 MB  $MAILWOMAN_DATA_ROOT/db/interpolation/27d02570e495da70b57e242e3fc363bdde16382453a43e281f9f81dc30f1a8cd
+1 artifact(s), 7.6 MB reclaimable; run with --yes to delete them
+```
+
+Neither command above deletes files. Add `--yes` to reclaim the listed space. If you prune a generation's files and need them later, pull the bundle again.
+
+## 5. Select an installation by ID
+
+To select an installed file again, pass its installation ID to `data activate`. The ID appears in `active.json`, and the command's help points to `data status --json` for it:
+
+```sh
+npx mailwoman data activate inst-ef88aea8b6c19743
+```
+
+```text
+generation 4 is active, replacing generation 3
+```
+
+Generation 4 holds both entries again.
+
+## Related
+
+- [Data and locales](../reference/data-and-locales.mdx) lists each bundle and what it adds.
+- [Data and licensing](/product/data-and-licensing) explains the terms that each pull prints.
+- `mailwoman doctor` reports which data an installation is missing.

@@ -1,0 +1,51 @@
+---
+title: Runtime del browser e artefatti binari
+description: Riferimento per il kernel Rust WebAssembly SIMD di Mailwoman, i pesi binari MWN1, le tabelle di ricerca GLX1/PCB1, l'esecuzione in Web Worker e le letture SQLite tramite HTTP range.
+role: reference
+source-of-truth: packages/neural/lib/web/loader.ts, packages/neural/lib/web/wasm-runner.ts, packages/mailwoman/lib/browser-runtime/load-assets.ts, packages/resolver-wof-wasm/lib/httpvfs/database.ts
+verified-with: "@mailwoman/neural and @mailwoman/core v12.2.0, neural-infer-simd.wasm (85,608 B), Vite 8.4.0, and Chromium 159.0.8154.6 (Playwright), checked 2026-12-05"
+---
+
+# Runtime del browser e artefatti binari
+
+Questo riferimento documenta i formati binari, il profilo di memoria e l'architettura dei worker alla base dell'analisi nel browser (`@mailwoman/neural` e `@mailwoman/browser-runtime`) e delle ricerche SQLite lato browser tramite byte range (`@mailwoman/resolver-wof-wasm`). Per una configurazione passo passo, consulta [Analizza un indirizzo nel browser](../guides/parse-in-browser.mdx).
+
+## Kernel di inferenza Rust WebAssembly
+
+`WebNeuralWASMRunner` (`@mailwoman/neural/web/wasm-runner`) esegue i pesi int8 `model.mwn1` allineati a 16 byte di Mailwoman direttamente in WebAssembly, senza alcuna dipendenza da ONNX Runtime Web.
+
+| Risorsa / metrica             | Misurazione osservata (build v12.2.0) | Note                                                                                         |
+| ----------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `neural-infer-simd.wasm`      | `83.6 KB` (`85,608 B`)                | Kernel predefinito sui browser `wasm32-simd128` (`diagnostics.backend: "neural-wasm-simd"`). |
+| `neural-infer.wasm`           | `80.3 KB`                             | Fallback scalare automatico (`diagnostics.backend: "neural-wasm-scalar"`).                   |
+| Pesi `model.mwn1`             | `21.78 MiB`                           | Pesi unificati globali byte-stem int8 del parser.                                            |
+| Picco di memoria lineare WASM | `25.31 MiB`                           | Allocazione fissa senza crescita della memoria lineare durante l'inferenza.                  |
+
+Entrambi i file binari WASM sono distribuiti all'interno di `@mailwoman/neural`. Bundler come Vite possono emettere il binario come risorsa statica con hash tramite `@mailwoman/neural/wasm/neural-infer-simd.wasm?url` e passare il relativo URL mediante `wasmRunner.wasmURL`.
+
+## Tabelle di ricerca binarie compatte
+
+Mantieni i lessici di supporto accanto a `model.mwn1` sul tuo host statico o CDN. `loadNeuralClassifierFromURLs` ricava gli URL dei lessici da `modelURL` e `model-card.json`, sondando i file binari `.bin` prima dei fallback JSON quando è impostato `preferBinaryLexicons: true`.
+
+| Formato | Artefatto di esempio              | Dimensione osservata | Scopo                                                                                      |
+| ------- | --------------------------------- | -------------------- | ------------------------------------------------------------------------------------------ |
+| `GLX1`  | `locality-surface-lexicon-v7.bin` | `10.23 MiB`          | Lessico binario di località e forme di superficie senza picchi di memoria di `JSON.parse`. |
+| `PSM1`  | `fst-en-US-slim.bin`              | `12.51 MiB`          | FST slim v7 del decoder senza allocazioni ausiliarie sull'heap JS.                         |
+| `PCB1`  | `postcode-gb-sectors.bin`         | `126.1 KiB`          | Tabelle di prefissi di codici postali e settori con ricerca binaria.                       |
+
+## Esecuzione in Web Worker fuori dal thread principale
+
+Le applicazioni che utilizzano `@mailwoman/browser-runtime` (`loadReleaseAssets` e `ParserWorkerClient` in `@mailwoman/browser-runtime/parser-worker/client`) eseguono tokenizzazione, inferenza WASM, prior FST e tracciamento in un Web Worker dedicato, così che la digitazione nei moduli di checkout resti reattiva sul thread principale.
+
+## Letture SQLite multiplexate tramite range nel browser
+
+Per le ricerche geografiche lato browser senza scaricare un intero database, `openRangeDatabase` (`@mailwoman/resolver-wof-wasm/httpvfs/database`) esegue il multiplexing dei file `.db` aperti attraverso un unico Web Worker `@sqlite.org/sqlite-wasm` condiviso, supportato da una cache LRU di blocchi da `64 MiB`.
+
+- Quando l'host invia `Cross-Origin-Opener-Policy: same-origin` e `Cross-Origin-Embedder-Policy: require-corp`, un worker annidato `fetch-helper.js` legge gli intervalli di byte HTTP in modo asincrono tramite `SharedArrayBuffer` e `Atomics`.
+- Senza gli header di isolamento cross-origin, il worker ricorre a letture sincrone di intervalli tramite XHR.
+
+## Risorse correlate
+
+- [Analizza un indirizzo nel browser](../guides/parse-in-browser.mdx) per l'integrazione passo passo con Vite.
+- [Pacchetti e runtime](./packages-and-runtime.mdx) per i confini dei pacchetti Node.js e le variabili di ambiente.
+- [Dati e lingue locali](./data-and-locales.mdx) per i bundle geografici scaricabili.

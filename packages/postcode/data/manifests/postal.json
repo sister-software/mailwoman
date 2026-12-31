@@ -1,0 +1,42 @@
+{
+	"families": {
+		"postal": {
+			"artifact": "postal.rca1",
+			"automata": [
+				{
+					"backend": "sparse",
+					"bytes": 47252,
+					"patterns": 99,
+					"role": "whole",
+					"states": 1291
+				},
+				{
+					"backend": "sparse",
+					"bytes": 75043,
+					"patterns": 99,
+					"role": "embedded",
+					"states": 1612
+				}
+			],
+			"bytes": 295344,
+			"compilerVersion": "0.1.0",
+			"declarationsHash": "fd82868a58a92ce29cde7678516bf3b83d05eca76d02c0c55e630fbf2673c17a",
+			"irHash": "00a073b926de5a29a1a44b2afdb95c7053dc86e6defce3db21e70ce2f086611a",
+			"sha256": "b212834419bcba142dbfb33b90d17875b642733b35763179af360d9648f4ff81",
+			"unicodeVersion": "16.0.0"
+		}
+	},
+	"limits": {
+		"buildBytes": 33554432,
+		"denseBytes": 0,
+		"inputBytes": 65536,
+		"maxCaptures": 64,
+		"maxDepth": 64,
+		"maxLoweredNodes": 100000,
+		"maxProductStates": 1000000,
+		"maxStates": 50000,
+		"nfaBytes": 8388608,
+		"partitionInputBytes": 1048576,
+		"sparseBytes": 2097152
+	}
+}

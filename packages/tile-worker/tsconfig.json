@@ -1,0 +1,26 @@
+{
+	"extends": "@sister.software/tsconfig/node",
+	"compilerOptions": {
+		"rootDir": "./lib",
+		"outDir": "./out",
+		"allowSyntheticDefaultImports": true,
+		"emitDecoratorMetadata": true,
+		"emitDeclarationOnly": false,
+		"noEmit": false,
+		"experimentalDecorators": true,
+		"rewriteRelativeImportExtensions": true,
+		"erasableSyntaxOnly": true,
+		"types": ["@cloudflare/workers-types"],
+		"customConditions": ["workerd"],
+		"resolveJsonModule": true
+	},
+	"include": ["./lib/**/*"],
+	"exclude": ["./out/**/*", "./**/*.test.ts"],
+	"references": [
+		// ---
+		{ "path": "../core" },
+		{ "path": "../cartographer" },
+		{ "path": "../api-kit" },
+		{ "path": "../api" }
+	]
+}

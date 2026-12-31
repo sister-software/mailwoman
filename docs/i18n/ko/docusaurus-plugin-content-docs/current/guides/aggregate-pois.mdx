@@ -1,0 +1,142 @@
+---
+title: 도시 및 국가별 관심 지점(POI) 순위 매기기 및 비교
+description: poi.db에서 poi-rollups.db를 빌드하고, 관측된 POI 수·인구당 비율·카테고리 비중으로 도시와 국가의 순위를 매기며 인식론적 커버리지 진단을 확인합니다.
+role: guide
+verified-with: mailwoman v12.5.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 도시 및 국가별 관심 지점(POI) 순위 매기기 및 비교
+
+"영국에서 중국 음식점이 가장 많은 도시는 어디인가요?" 또는 "유럽에서 인구당 중국 음식점이 가장 많은 국가는 어디인가요?" 같은 비교형 관심 지점(POI) 질문에 답할 때 이 절차를 사용합니다. Mailwoman은 쿼리 시점에 수천만 행을 스캔하는 대신 `poi.db` 옆에 빌드된 밀봉(sealed) 사이드카 데이터베이스인 `poi-rollups.db`에서 이러한 쿼리에 응답합니다.
+
+모든 집계 수는 `source_present` 커버리지 기준의 Overture Maps Places 데이터에서 산출됩니다. 각 응답은 관측된 하한값과 파생된 인구당 비율을 분리하고, 지역별 매핑 재현율 편차와 대비해 밀집도를 비교할 수 있도록 동료 카테고리 비중을 덧붙이며, 희소한 커버리지·분류체계 세분화 수준·분모 불일치가 순위를 왜곡할 가능성이 있을 때마다 구조화된 귀추(abductive) 가설을 첨부합니다.
+
+## 사전 준비
+
+<CommonPrerequisites />
+
+런타임 패키지를 설치하세요.
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/resolver-wof-sqlite @mailwoman/sqlite
+```
+
+`$MAILWOMAN_DATA_ROOT`가 `db/poi/poi.db`, `db/wof/admin-global-priority.db`, 그리고 선택적 Who's On First 폴리곤 사이드카(`db/wof/wof-polygons.db` 또는 `db/wof/wof-polygons-*.db`)가 들어 있는 디렉터리를 가리키도록 설정합니다.
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+```
+
+## 1. 밀봉된 `poi-rollups.db` 사이드카 빌드
+
+`poi.db`를 빌드하거나 갱신한 뒤 롤업 빌더를 한 번 실행하세요.
+
+```sh
+npx mailwoman gazetteer build poi rollups
+```
+
+이 명령은 `$MAILWOMAN_DATA_ROOT/db/poi/poi.db`, `$MAILWOMAN_DATA_ROOT/db/wof/admin-global-priority.db`, 그리고 `$MAILWOMAN_DATA_ROOT/db/wof/` 아래에서 자동 감지된 폴리곤 사이드카를 읽어 읽기 전용 밀봉 아티팩트를 `$MAILWOMAN_DATA_ROOT/db/poi/poi-rollups.db`에 기록합니다. 경로를 직접 지정하려면 `--db`, `--admin-db`, `--polygons-db`, `--out` 옵션을 전달하세요.
+
+각 POI 행은 `WOFPolygonStore`를 사용해 서로 겹치지 않는 최대 하나의 `locality`와 하나의 `region`에 배정되며, 해당 장소에 폴리곤 행이 없으면 교차하는 가장 작은 행정 경계 상자(`containment_basis: "bbox"`)로 대체합니다. 빌더는 모든 Overture 기본 카테고리를 `@mailwoman/poi-taxonomy` 상위 카테고리로 확장하여 `0 <= category_poi_count <= parent_category_poi_count <= all_poi_count`를 만족하도록 보장하고, `layer_coverage`를 기록하며, `poi_md5`, `admin_md5`, `polygons_md5`를 `layer_manifest`에 스탬프로 남깁니다.
+
+2026-11-18.0 글로벌 Overture 스냅샷(해상도 6 H3 셀 `439,657`개에 걸친 `32,729,464`개 POI) 기준 빌드 결과, `125,962`개 국가 롤업 행(`246`개국)과 `13,079,647`개 장소 롤업 행(`260,861`개 장소)을 담은 `1.7 GB` 크기의 밀봉 `poi-rollups.db`가 생성되었으며 장소 소속의 `98.25%`가 폴리곤 포함 관계로 배정되었습니다.
+
+## 2. 코드로 도시 및 국가 순위 매기기
+
+관측된 중국 음식점 수 기준 영국 도시 순위와 주민 100,000명당 관측된 매장 수 기준 유럽 국가 순위를 구하는 스크립트를 `poi-rankings.ts`로 저장하세요.
+
+```ts
+import { wofExtractPathsByName } from "@mailwoman/resolver-wof-sqlite/paths"
+import { poiRollupsDatabasePath, type POIRollupDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
+import type { PopulationDatabase } from "@mailwoman/resolver-wof-sqlite/population"
+import { openBuiltClient } from "@mailwoman/sqlite/sealed"
+import { aggregatePOIs, POIAggregateGroupBy, POIAggregateMetric } from "mailwoman/poi/aggregate"
+
+using rollupsDB = await openBuiltClient<POIRollupDatabase>(poiRollupsDatabasePath())
+using adminDB = await openBuiltClient<PopulationDatabase>(wofExtractPathsByName().adminGlobalPriority)
+
+const ukCities = await aggregatePOIs(
+	{
+		category: "Chinese restaurants",
+		groupBy: POIAggregateGroupBy.Locality,
+		country: "GB",
+		metric: POIAggregateMetric.Count,
+		limit: 5,
+	},
+	{ rollupsDB, adminDB }
+)
+
+for (const row of ukCities.rows) {
+	const sharePct =
+		row.induction.parentCategoryShare == null ? "n/a" : `${(row.induction.parentCategoryShare * 100).toFixed(1)}%`
+
+	console.log(`${row.name} (${row.id}): >=${row.poiCount} (${sharePct} of restaurants, ${row.containmentBasis})`)
+}
+
+const europePerCapita = await aggregatePOIs(
+	{
+		category: "chinese_restaurant",
+		groupBy: POIAggregateGroupBy.Country,
+		grouping: "europe",
+		metric: POIAggregateMetric.PerCapita,
+		includeTranscontinental: true,
+		limit: 5,
+	},
+	{ rollupsDB, adminDB }
+)
+
+for (const row of europePerCapita.rows) {
+	console.log(
+		`${row.name} (${row.country}): ${row.per100kResidents ?? "n/a"} per 100k (>=${row.poiCount} / pop ${row.population.value ?? "absent"})`
+	)
+}
+```
+
+스크립트를 실행합니다.
+
+```sh
+node poi-rankings.ts
+```
+
+2026-11-18.0 글로벌 `poi-rollups.db`와 `admin-global-priority.db`에 대해 관측된 출력은 다음과 같습니다.
+
+```text
+London (wof:101750367): >=877 (4.4% of restaurants, polygon)
+Glasgow (wof:1175612707): >=146 (10.5% of restaurants, polygon)
+Birmingham (wof:101750467): >=110 (5.7% of restaurants, polygon)
+Manchester (wof:101750525): >=89 (6.4% of restaurants, polygon)
+Edinburgh (wof:101750629): >=87 (6.5% of restaurants, polygon)
+
+Luxembourg (LU): 14.5647 per 100k (>=94 / pop 645397)
+United Kingdom (GB): 12.1081 per 100k (>=8152 / pop 67326569)
+Isle of Man (IM): 11.8226 per 100k (>=10 / pop 84584)
+Ireland (IE): 9.7035 per 100k (>=491 / pop 5060004)
+Netherlands (NL): 6.6626 per 100k (>=1172 / pop 17590672)
+```
+
+대륙 그룹에서 대륙 횡단 국가(`AZ`, `CY`, `ES`, `FR`, `GE`, `IT`, `KZ`, `NL`, `NO`, `RU`, `TR`)를 제외하려면 `includeTranscontinental: false`를 전달하세요. 기본값인 포함 상태를 유지하면 각 대륙 횡단 국가 행에 `transcontinental: { transcontinental: true, continents, evidence }`가 포함되므로 호출자가 묵시적 누락 없이 직접 검토하거나 필터링할 수 있습니다.
+
+## 3. 응답의 세 가지 인식론적 레이어 읽기
+
+각 `POIAggregateResult`는 세 가지 별도의 주장을 구분합니다.
+
+| 필드                                                                                                                          | 역할                | 입증하는 내용                                                                                                                                                                                                                                                                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `poiCount`, `lowerBound`, `per100kResidents`, `population`, `regionClaim`                                                     | **연역(Deduction)** | 정확한 관측 건수(`poiCountStatus: "observed"`, `lowerBound: true`), 주민 100,000명당 파생 비율(`per100kStatus: "derived"`, 인구가 없으면 `"unresolved"`), 표준 Who's On First 인구 출처 정보(`conflictCount`), 그리고 `coverage_basis: "source_present"` 대비 평가된 장소를 요약하는 `RegionClaim`.                                   |
+| `induction` (`parentCategoryShare`, `allPOIShare`, `mappedParentPer100kResidents`, 백분위수, `rankDivergence`), `peerSummary` | **귀납(Induction)** | 동료 그룹 중앙값 및 사분위 범위(IQR)와 비교한 지역 카테고리 밀집도(`chinese_restaurant / restaurant`). `parentCategoryShare`가 높으면서 `per100kResidents`가 낮다면 실제 매장 부족이 아니라 매핑 재현율 편차일 가능성을 시사합니다.                                                                                                   |
+| `diagnostics` (`triggers`, `facts`, `deductions`, `hypotheses`)                                                               | **귀추(Abduction)** | 이상 행(0건, 인구당 비율 하위 사분위, 큰 순위 괴리, 인구 누락 또는 충돌, `bbox` 포함 관계 대체)에 채워집니다. `StatementKind`(`fact`, `deduction`, `estimate`, `hypothesis`) 태그가 붙은 네 가지 경쟁 가설(`lower_local_density`, `sparse_source_coverage`, `taxonomy_granularity`, `boundary_or_denominator_mismatch`)을 평가합니다. |
+
+## 4. MCP 클라이언트에서 쿼리하기
+
+`$MAILWOMAN_DATA_ROOT/db/poi/poi-rollups.db`가 존재하면 `@mailwoman/mcp`가 이를 자동으로 감지해 읽기 전용 기본 도구인 `mailwoman_poi_aggregate`를 노출합니다. [Mailwoman MCP 서버 사용하기](./use-mcp.mdx)에 따라 서버를 등록한 뒤 Codex CLI, Claude Code 또는 다른 MCP 클라이언트에서 비교 질문을 바로 입력해 보세요.
+
+- `"which cities in the uk have the most Chinese restaurants?"`는 `category: "chinese_restaurant"`, `group_by: "locality"`, `country: "GB"`, `metric: "count"`로 `mailwoman_poi_aggregate`를 호출합니다.
+- `"Which European countries have the most Chinese restaurants? How many Chinese restaurants are there per capita?"`는 `group_by: "country"`, `grouping: "europe"`, `metric: "count"` / `"per_capita"`로 `mailwoman_poi_aggregate`를 호출합니다.
+
+## 관련 문서
+
+- [Mailwoman MCP 서버 사용하기](./use-mcp.mdx)는 Codex CLI와 `mcpServers` JSON 클라이언트용 `mailwoman-mcp` 설정을 안내합니다.
+- [경계 상자 안의 행정구역 찾기](./find-places-in-bbox.mdx)는 폴리곤 포함 관계의 기반이 되는 공용 `WOFPolygonStore`와 `placesIntersecting` API를 설명합니다.
+- [주소 결과가 입증할 수 있는 것](../explanation/trust-and-evidence.mdx)은 인식론적 상태, 커버리지 기준, 출처 스탬프를 설명합니다.

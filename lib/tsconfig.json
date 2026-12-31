@@ -1,0 +1,33 @@
+{
+	"extends": "@sister.software/tsconfig/node",
+	"compilerOptions": {
+		"rootDir": "..",
+		"outDir": "./out",
+		"emitDeclarationOnly": true,
+		"rewriteRelativeImportExtensions": true,
+		"erasableSyntaxOnly": true,
+		"lib": ["ESNext", "DOM", "DOM.Iterable"]
+	},
+	"include": ["./**/*", "../.release-it.json"],
+	"exclude": ["./out/**/*", "./test/**/*", "./**/*.test.ts", "./**/*.test.tsx"],
+	"references": [
+		{ "path": "../packages/logger" },
+		{ "path": "../packages/core" },
+		{ "path": "../packages/postcode" },
+		{ "path": "../packages/duckdb" },
+		{ "path": "../packages/source-register" },
+		{ "path": "../packages/corpus" },
+		{ "path": "../packages/corpus/sdk" },
+		{ "path": "../packages/corpus/tools" },
+		{ "path": "../packages/neural" },
+		{ "path": "../packages/sqlite" },
+		{ "path": "../packages/codex" },
+		{ "path": "../packages/resolver-wof-sqlite" },
+		{ "path": "../packages/libpostal" },
+		{ "path": "../packages/mcp" },
+		{ "path": "../packages/resolver" },
+		{ "path": "../packages/mailwoman" },
+		{ "path": "../packages/mailwoman/cli" },
+		{ "path": "../packages/mailwoman/tools" }
+	]
+}

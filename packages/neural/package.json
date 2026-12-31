@@ -1,0 +1,187 @@
+{
+	"name": "@mailwoman/neural",
+	"version": "14.0.1",
+	"description": "Neural address classifier with ONNX Runtime for Node and a Rust WebAssembly SIMD kernel for browsers and Workers.",
+	"keywords": [
+		"address-parser",
+		"mailwoman",
+		"neural-network",
+		"onnx",
+		"sequence-labeling",
+		"viterbi",
+		"wasm",
+		"webassembly"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sister-software/mailwoman.git",
+		"directory": "packages/neural"
+	},
+	"files": [
+		"out/**/*.js",
+		"out/**/*.js.map",
+		"out/**/*.d.ts",
+		"out/**/*.d.ts.map",
+		"lib/**/*.ts",
+		"lib/**/*.tsx",
+		"tools/**/*.ts",
+		"wasm/*.wasm",
+		"native/neural-infer-node.darwin-arm64.node",
+		"native/neural-infer-node.linux-arm64-gnu.node",
+		"native/neural-infer-node.linux-arm64-musl.node",
+		"native/neural-infer-node.linux-x64-gnu.node",
+		"native/neural-infer-node.linux-x64-musl.node",
+		"native/neural-infer-node.win32-x64.node",
+		"!**/*.test.ts",
+		"!**/*.test.tsx",
+		"README.md",
+		"README.*.md"
+	],
+	"type": "module",
+	"sideEffects": [
+		"./tools/**/*.run.ts",
+		"./out/tools/**/*.run.js"
+	],
+	"imports": {
+		"#tools/*": {
+			"types": "./out/tools/*.d.ts",
+			"node": "./tools/*.ts",
+			"default": "./out/tools/*.js"
+		},
+		"#span": {
+			"types": "./out/span.d.ts",
+			"node": "./lib/span.ts",
+			"default": "./out/span.js"
+		},
+		"#classifier": {
+			"types": "./out/classifier.d.ts",
+			"node": "./lib/classifier.ts",
+			"default": "./out/classifier.js"
+		},
+		"#pair": {
+			"types": "./out/pair.d.ts",
+			"node": "./lib/pair.ts",
+			"default": "./out/pair.js"
+		},
+		"#placetype": {
+			"types": "./out/placetype.d.ts",
+			"node": "./lib/placetype.ts",
+			"default": "./out/placetype.js"
+		},
+		"#onnx-runner": {
+			"types": "./out/onnx/runner.d.ts",
+			"browser": "./out/onnx/runner/browser.js",
+			"node": "./lib/onnx/runner.ts",
+			"default": "./out/onnx/runner.js"
+		},
+		"#native-runner": {
+			"types": "./out/native/runner.d.ts",
+			"browser": "./out/native/runner/browser.js",
+			"node": "./lib/native/runner.ts",
+			"default": "./out/native/runner.js"
+		},
+		"#classifier/loader": {
+			"types": "./out/classifier/loader.d.ts",
+			"browser": "./out/classifier/loader/browser.js",
+			"node": "./lib/classifier/loader.ts",
+			"default": "./out/classifier/loader.js"
+		},
+		"#weights": {
+			"types": "./out/weights.d.ts",
+			"node": "./lib/weights.ts",
+			"default": "./out/weights.js"
+		},
+		"#weights/families": {
+			"types": "./out/weights/families.d.ts",
+			"node": "./lib/weights/families.ts",
+			"default": "./out/weights/families.js"
+		},
+		"#wasm/source": {
+			"types": "./out/wasm/source.d.ts",
+			"workerd": "./out/wasm/source.workerd.js",
+			"node": "./lib/wasm/source.ts",
+			"default": "./out/wasm/source.js"
+		},
+		"#*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"exports": {
+		"./package.json": "./package.json",
+		"./wasm/neural-infer-simd.wasm": "./wasm/neural-infer-simd.wasm",
+		"./wasm/neural-infer.wasm": "./wasm/neural-infer.wasm",
+		".": {
+			"types": "./out/index.d.ts",
+			"node": "./lib/index.ts",
+			"default": "./out/index.js"
+		},
+		"./onnx-runner": {
+			"types": "./out/onnx/runner.d.ts",
+			"browser": "./out/onnx/runner/browser.js",
+			"node": "./lib/onnx/runner.ts",
+			"default": "./out/onnx/runner.js"
+		},
+		"./native/runner": {
+			"types": "./out/native/runner.d.ts",
+			"browser": "./out/native/runner/browser.js",
+			"node": "./lib/native/runner.ts",
+			"default": "./out/native/runner.js"
+		},
+		"./wasm/source": {
+			"types": "./out/wasm/source.d.ts",
+			"workerd": "./out/wasm/source.workerd.js",
+			"node": "./lib/wasm/source.ts",
+			"default": "./out/wasm/source.js"
+		},
+		"./tools/*": {
+			"types": "./out/tools/*.d.ts",
+			"node": "./tools/*.ts",
+			"default": "./out/tools/*.js"
+		},
+		"./*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"build:native": "node tools/native-addon.run.ts"
+	},
+	"dependencies": {
+		"@mailwoman/ancestrie": "workspace:*",
+		"@mailwoman/codex": "workspace:*",
+		"@mailwoman/core": "workspace:*",
+		"@mailwoman/gazetteer": "workspace:*",
+		"@mailwoman/locale-hint": "workspace:*",
+		"@mailwoman/normalize": "workspace:*",
+		"@mailwoman/postcode": "workspace:*",
+		"@mailwoman/recognizer": "workspace:*",
+		"@mailwoman/registry": "workspace:*",
+		"path-ts": "^2.5.0",
+		"spliterator": "^11.0.0",
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"esbuild": "0.28.2",
+		"onnxruntime-node": "^1.31.1",
+		"playwright": "^1.65.2"
+	},
+	"peerDependencies": {
+		"onnxruntime-node": "^1.26.0"
+	},
+	"peerDependenciesMeta": {
+		"onnxruntime-node": {
+			"optional": true
+		}
+	}
+}

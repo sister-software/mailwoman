@@ -1,0 +1,8 @@
+{
+	"placeholder": "ابحث عن عنوان أو مكان",
+	"ariaLabel": "البحث عن عنوان أو مكان",
+	"clearLabel": "مسح البحث",
+	"resultsLabel": "نتائج البحث",
+	"noResults": "لا توجد نتائج لـ «{query}»",
+	"errorMessage": "فشل طلب الترميز الجغرافي."
+}

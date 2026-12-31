@@ -1,0 +1,31 @@
+---
+title: 为什么地理编码坐标具有精度等级
+description: 地点身份、可用地理记录与坐标选择机制如何决定一个坐标点所能代表的范围。
+role: explanation
+source-of-truth: packages/mailwoman/lib/geocode/result.ts, packages/resolver/lib/street/tier.ts, packages/resolver-wof-sqlite/lib/lookup/reverse.ts
+verified-with: published mailwoman and @mailwoman/resolver-wof-sqlite v11.0.0 source, inspected 2026-11-24. Geographic output awaits a versioned data run
+---
+
+# 为什么地理编码坐标具有精度等级
+
+为什么 Mailwoman 可以为一条完整的街道地址返回坐标，却未必定位到对应的建筑物？解析器负责从文本中识别街道、门牌号和城市等组件，而地理编码器则根据这些组件在地理记录中检索。它可能找到精确的地址点、沿街道估算出的插值点，或者仅找到邮政编码或行政地点的代表点。`resolution_tier` 字段说明了所选坐标来自哪一类记录。
+
+## 定位器先识别地点，再选择坐标点 \{#the-resolver-identifies-places-before-selecting-a-point\}
+
+解析器无需地理数据库即可将 `New York` 标注为 `locality`。定位器随后向本地安装的地点索引查询哪些 `locality` 记录具有该名称，并可借助调用方提供的国家、邮政编码、上级行政区或邻近偏好来缩小范围并对候选结果排序。名称匹配可能已经确定了城市，但街道和建筑物仍然未能定位。[地址解析原理](./parsing.mdx)说明了上游的标签决策过程。
+
+定位器会将地点身份和候选列表附加到解析树上，地理编码提取器再从已解析的证据中选出一个坐标。候选结果的排序分数用于比较该答案下的不同备选地点，并不衡量到真实目的地的距离。[Mailwoman 如何对地点、地标和场所进行排序](./ranking.mdx)解释了为什么空间一致性、人口规模和 QRank 显著度共同决定跨图层排序。[数据与区域设置参考](../reference/data-and-locales.mdx)列出了已发布的地理数据包；但某个数据包出现在列表中，既不代表本地已安装该数据包，也不代表其中包含输入地址对应的记录。
+
+## 命中的记录决定精度等级 \{#the-selected-record-determines-the-tier\}
+
+结果提取器优先选用命中的地址点。如果不存在合适的地址点，它可以改用插值估算的门牌号位置、街道坐标点，或已解析的邮政编码或行政区划坐标点；命中的场所（venue）也可以提供坐标点。因此，即使地址中解析出了 `house_number`，在没有更细粒度记录匹配时，返回结果仍可能是 `admin` 或 `postcode` 级别的坐标。解析出的文本仍会保留在结果中，而 `resolution_tier` 描述的是所返回坐标的粒度。
+
+地址点直接来源于已记录的数据行；插值坐标根据街道门牌号段计算得出；街道点或地点坐标代表更大的地理范围。当命中的地址点或插值记录自带来源和发行版本信息时，返回的 `coordinate_source` 会标明该来源标记；已发布的地标分支同样可以标注场所来源。如果所选精度等级或记录本身不提供来源标记，该字段可以为 `null`。`epistemic_status` 独立于精度等级，说明所选证据支持何种类型的结论。[结果架构](../reference/schema.mdx#geocode-result-and-provenance)定义了这些字段及其触发条件。
+
+所选机制可能会报告 `uncertainty_m`（以米为单位的不确定半径）；`null` 表示未报告半径。较小的半径值或较多的小数位数，并不代表该输入已具备实测精度。精度只能通过针对特定数据版本和特定输入数据集，与独立已知的真实坐标进行对比来确立。
+
+## 坐标无法证明什么 \{#what-a-coordinate-cannot-establish\}
+
+逆地理编码从调用方提供的坐标出发。已发布的逆地理编码定位器会检索行政区划边界框，并在具备多边形数据时执行多边形包含检查。如果没有多边形确认归属，它可以返回基于最近质心的近似结果。结果中报告的包含关系描述的是输入坐标与现有行政几何图形之间的空间关系，无法证明该坐标点标记着一栋建筑物或一条可投递地址。[逆地理编码指南](../guides/reverse-geocode.mdx)展示了调用方式与返回的包含关系字段。
+
+有关端到端正向查询，请参阅[对地址文件进行地理编码](../tutorials/geocode-a-file.mdx)；有关数据包可用性，请参阅[当前产品边界](/product/limits-and-status)；有关如何结合使用精度等级、数据来源、候选项和未解析状态，请参阅[置信度与歧义](./confidence-and-limits.mdx)。

@@ -1,0 +1,342 @@
+{
+	"version.label": {
+		"message": "Attuale",
+		"description": "The label for version current"
+	},
+	"sidebar.features.category.Parsing & geocoding": {
+		"message": "Analisi e geocodifica",
+		"description": "The label for category 'Parsing & geocoding' in sidebar 'features'"
+	},
+	"sidebar.features.link.Address parsing": {
+		"message": "Analisi degli indirizzi",
+		"description": "The label for link 'Address parsing' in sidebar 'features', linking to '/product#parse-an-address'"
+	},
+	"sidebar.features.link.Address geocoding": {
+		"message": "Geocodifica degli indirizzi",
+		"description": "The label for link 'Address geocoding' in sidebar 'features', linking to '/product#find-coordinates'"
+	},
+	"sidebar.features.link.Reverse lookup": {
+		"message": "Geocodifica inversa",
+		"description": "The label for link 'Reverse lookup' in sidebar 'features', linking to '/product/capabilities#reverse-lookup'"
+	},
+	"sidebar.features.link.Place-name autocomplete": {
+		"message": "Completamento automatico dei luoghi",
+		"description": "The label for link 'Place-name autocomplete' in sidebar 'features', linking to '/product/capabilities#place-name-autocomplete'"
+	},
+	"sidebar.features.link.Postal address formatting": {
+		"message": "Formattazione degli indirizzi postali",
+		"description": "The label for link 'Postal address formatting' in sidebar 'features', linking to '/product/capabilities#postal-address-formatting'"
+	},
+	"sidebar.features.link.Coordinate enrichment": {
+		"message": "Arricchimento delle coordinate",
+		"description": "The label for link 'Coordinate enrichment' in sidebar 'features', linking to '/product/capabilities#coordinate-enrichment'"
+	},
+	"sidebar.features.category.Record processing": {
+		"message": "Elaborazione dei record",
+		"description": "The label for category 'Record processing' in sidebar 'features'"
+	},
+	"sidebar.features.link.Form address parsing": {
+		"message": "Analisi degli indirizzi nei moduli",
+		"description": "The label for link 'Form address parsing' in sidebar 'features', linking to '/features/form-address-parsing'"
+	},
+	"sidebar.features.link.Address validation": {
+		"message": "Validazione degli indirizzi",
+		"description": "The label for link 'Address validation' in sidebar 'features', linking to '/features/address-validation'"
+	},
+	"sidebar.features.link.Duplicate matching": {
+		"message": "Rilevamento dei duplicati",
+		"description": "The label for link 'Duplicate matching' in sidebar 'features', linking to '/features/record-deduplication'"
+	},
+	"sidebar.features.link.E-commerce checkout": {
+		"message": "Checkout e-commerce",
+		"description": "The label for link 'E-commerce checkout' in sidebar 'features', linking to '/features/ecommerce-checkout'"
+	},
+	"sidebar.features.link.CRM, MDM & enrichment": {
+		"message": "CRM, MDM e arricchimento",
+		"description": "The label for link 'CRM, MDM & enrichment' in sidebar 'features', linking to '/features/crm-mdm-enrichment'"
+	},
+	"sidebar.features.link.Batch geocoding": {
+		"message": "Geocodifica in batch",
+		"description": "The label for link 'Batch geocoding' in sidebar 'features', linking to '/features/batch-geocoding'"
+	},
+	"sidebar.features.category.Deployment & integration": {
+		"message": "Distribuzione e integrazione",
+		"description": "The label for category 'Deployment & integration' in sidebar 'features'"
+	},
+	"sidebar.features.link.Browser parsing": {
+		"message": "Analisi nel browser",
+		"description": "The label for link 'Browser parsing' in sidebar 'features', linking to '/features/browser-address-parsing'"
+	},
+	"sidebar.features.link.Self-hosted geocoding": {
+		"message": "Geocodifica auto-ospitata",
+		"description": "The label for link 'Self-hosted geocoding' in sidebar 'features', linking to '/features/self-hosted-geocoding'"
+	},
+	"sidebar.features.link.Compatible HTTP APIs": {
+		"message": "API HTTP compatibili",
+		"description": "The label for link 'Compatible HTTP APIs' in sidebar 'features', linking to '/features/compatible-http-apis'"
+	},
+	"sidebar.features.link.Security & data sovereignty": {
+		"message": "Sicurezza e sovranità dei dati",
+		"description": "The label for link 'Security & data sovereignty' in sidebar 'features', linking to '/features/security-and-sovereignty'"
+	},
+	"sidebar.features.link.Public-agency register QA": {
+		"message": "Controllo qualità per registri pubblici",
+		"description": "The label for link 'Public-agency register QA' in sidebar 'features', linking to '/features/public-agency-register-qa'"
+	},
+	"sidebar.features.link.Telecom & fiber MDU": {
+		"message": "Telecomunicazioni e fibra MDU",
+		"description": "The label for link 'Telecom & fiber MDU' in sidebar 'features', linking to '/features/telecom-fiber-mdu'"
+	},
+	"sidebar.features.link.Custom regional models": {
+		"message": "Modelli regionali personalizzati",
+		"description": "The label for link 'Custom regional models' in sidebar 'features', linking to '/features/custom-models'"
+	},
+	"sidebar.features.link.Application & command line": {
+		"message": "Applicazione e riga di comando",
+		"description": "The label for link 'Application & command line' in sidebar 'features', linking to '/product/deployment'"
+	},
+	"sidebar.integrations.category.Run anywhere": {
+		"message": "Esegui ovunque",
+		"description": "The label for category 'Run anywhere' in sidebar 'integrations'"
+	},
+	"sidebar.integrations.link.Node.js & TypeScript": {
+		"message": "Node.js e TypeScript",
+		"description": "The label for link 'Node.js & TypeScript' in sidebar 'integrations'"
+	},
+	"sidebar.integrations.link.Browser & WebAssembly": {
+		"message": "Browser e WebAssembly",
+		"description": "The label for link 'Browser & WebAssembly' in sidebar 'integrations'"
+	},
+	"sidebar.integrations.link.Docker & containers": {
+		"message": "Docker e container",
+		"description": "The label for link 'Docker & containers' in sidebar 'integrations'"
+	},
+	"sidebar.integrations.link.Hono, Fastify & Express": {
+		"message": "Hono, Fastify ed Express",
+		"description": "The label for link 'Hono, Fastify & Express' in sidebar 'integrations'"
+	},
+	"sidebar.integrations.link.Cloudflare Workers & Lambda": {
+		"message": "Cloudflare Workers e Lambda",
+		"description": "The label for link 'Cloudflare Workers & Lambda' in sidebar 'integrations'"
+	},
+	"sidebar.integrations.link.Air-gapped & sovereign": {
+		"message": "Air-gapped e sovrano",
+		"description": "The label for link 'Air-gapped & sovereign' in sidebar 'integrations'"
+	},
+	"sidebar.integrations.category.Data & GIS stacks": {
+		"message": "Stack dati e GIS",
+		"description": "The label for category 'Data & GIS stacks' in sidebar 'integrations'"
+	},
+	"sidebar.integrations.link.Postgres & PostGIS": {
+		"message": "Postgres e PostGIS",
+		"description": "The label for link 'Postgres & PostGIS' in sidebar 'integrations'"
+	},
+	"sidebar.integrations.link.DuckDB spatial": {
+		"message": "DuckDB spatial",
+		"description": "The label for link 'DuckDB spatial' in sidebar 'integrations'"
+	},
+	"sidebar.integrations.link.QGIS plugin": {
+		"message": "Plugin QGIS",
+		"description": "The label for link 'QGIS plugin' in sidebar 'integrations'"
+	},
+	"sidebar.integrations.link.MapLibre GL JS": {
+		"message": "MapLibre GL JS",
+		"description": "The label for link 'MapLibre GL JS' in sidebar 'integrations'"
+	},
+	"sidebar.integrations.link.Private BYOD registers": {
+		"message": "Registri privati BYOD",
+		"description": "The label for link 'Private BYOD registers' in sidebar 'integrations'"
+	},
+	"sidebar.integrations.category.Drop-in APIs & AI agents": {
+		"message": "API drop-in e agenti IA",
+		"description": "The label for category 'Drop-in APIs & AI agents' in sidebar 'integrations'"
+	},
+	"sidebar.integrations.link.Nominatim, Photon & libpostal": {
+		"message": "Nominatim, Photon e libpostal",
+		"description": "The label for link 'Nominatim, Photon & libpostal' in sidebar 'integrations'"
+	},
+	"sidebar.integrations.link.Python client": {
+		"message": "Client Python",
+		"description": "The label for link 'Python client' in sidebar 'integrations'"
+	},
+	"sidebar.integrations.link.Rust client": {
+		"message": "Client Rust",
+		"description": "The label for link 'Rust client' in sidebar 'integrations'"
+	},
+	"sidebar.integrations.link.MCP server for AI agents": {
+		"message": "Server MCP per agenti IA",
+		"description": "The label for link 'MCP server for AI agents' in sidebar 'integrations'"
+	},
+	"sidebar.integrations.link.Coding agent skill": {
+		"message": "Skill per agenti di coding",
+		"description": "The label for link 'Coding agent skill' in sidebar 'integrations'"
+	},
+	"sidebar.developers.category.Getting started": {
+		"message": "Primi passi",
+		"description": "The label for category 'Getting started' in sidebar 'developers'"
+	},
+	"sidebar.developers.link.Developer hub": {
+		"message": "Hub sviluppatori",
+		"description": "The label for link 'Developer hub' in sidebar 'developers'"
+	},
+	"sidebar.developers.category.Deployments": {
+		"message": "Distribuzioni",
+		"description": "The label for category 'Deployments' in sidebar 'developers'"
+	},
+	"sidebar.developers.category.How-to guides": {
+		"message": "Guide pratiche",
+		"description": "The label for category 'How-to guides' in sidebar 'developers'"
+	},
+	"sidebar.developers.category.Integrations": {
+		"message": "Integrazioni",
+		"description": "The label for category 'Integrations' in sidebar 'developers'"
+	},
+	"sidebar.developers.category.Validate, match, and enrich": {
+		"message": "Valida, abbina e arricchisci",
+		"description": "The label for category 'Validate, match, and enrich' in sidebar 'developers'"
+	},
+	"sidebar.developers.category.Find places and manage data": {
+		"message": "Trova luoghi e gestisci i dati",
+		"description": "The label for category 'Find places and manage data' in sidebar 'developers'"
+	},
+	"sidebar.developers.category.Enterprise workflows": {
+		"message": "Flussi di lavoro enterprise",
+		"description": "The label for category 'Enterprise workflows' in sidebar 'developers'"
+	},
+	"sidebar.developers.category.Reference": {
+		"message": "Riferimento",
+		"description": "The label for category 'Reference' in sidebar 'developers'"
+	},
+	"sidebar.developers.category.Explanation": {
+		"message": "Approfondimenti",
+		"description": "The label for category 'Explanation' in sidebar 'developers'"
+	},
+	"sidebar.developers.category.Data & resources": {
+		"message": "Dati e risorse",
+		"description": "The label for category 'Data & resources' in sidebar 'developers'"
+	},
+	"sidebar.developers.category.Address guides by country": {
+		"message": "Guide agli indirizzi per paese",
+		"description": "The label for category 'Address guides by country' in sidebar 'developers'"
+	},
+	"sidebar.developers.link.All country guides": {
+		"message": "Tutte le guide per paese",
+		"description": "The label for link 'All country guides' in sidebar 'developers'"
+	},
+	"sidebar.developers.link.Australia": {
+		"message": "Australia",
+		"description": "The label for link 'Australia' in sidebar 'developers'"
+	},
+	"sidebar.developers.link.Brazil": {
+		"message": "Brasile",
+		"description": "The label for link 'Brazil' in sidebar 'developers'"
+	},
+	"sidebar.developers.link.Canada": {
+		"message": "Canada",
+		"description": "The label for link 'Canada' in sidebar 'developers'"
+	},
+	"sidebar.developers.link.France": {
+		"message": "Francia",
+		"description": "The label for link 'France' in sidebar 'developers'"
+	},
+	"sidebar.developers.link.Germany": {
+		"message": "Germania",
+		"description": "The label for link 'Germany' in sidebar 'developers'"
+	},
+	"sidebar.developers.link.Japan": {
+		"message": "Giappone",
+		"description": "The label for link 'Japan' in sidebar 'developers'"
+	},
+	"sidebar.developers.link.United Kingdom": {
+		"message": "Regno Unito",
+		"description": "The label for link 'United Kingdom' in sidebar 'developers'"
+	},
+	"sidebar.developers.link.United States": {
+		"message": "Stati Uniti",
+		"description": "The label for link 'United States' in sidebar 'developers'"
+	},
+	"sidebar.developers.category.Data and benchmarks": {
+		"message": "Dati e benchmark",
+		"description": "The label for category 'Data and benchmarks' in sidebar 'developers'"
+	},
+	"sidebar.developers.link.Data sources and licensing": {
+		"message": "Fonti dei dati e licenze",
+		"description": "The label for link 'Data sources and licensing' in sidebar 'developers'"
+	},
+	"sidebar.developers.link.Release status": {
+		"message": "Stato del rilascio",
+		"description": "The label for link 'Release status' in sidebar 'developers'"
+	},
+	"sidebar.developers.link.Benchmarks": {
+		"message": "Benchmark",
+		"description": "The label for link 'Benchmarks' in sidebar 'developers'"
+	},
+	"sidebar.developers.link.Benchmark results by geocoder": {
+		"message": "Risultati dei benchmark per geocodificatore",
+		"description": "The label for link 'Benchmark results by geocoder' in sidebar 'developers'"
+	},
+	"sidebar.developers.category.Project notes": {
+		"message": "Note di progetto",
+		"description": "The label for category 'Project notes' in sidebar 'developers'"
+	},
+	"sidebar.developers.link.Glossary": {
+		"message": "Glossario",
+		"description": "The label for link 'Glossary' in sidebar 'developers'"
+	},
+	"sidebar.developers.link.Field notes": {
+		"message": "Note sul campo",
+		"description": "The label for link 'Field notes' in sidebar 'developers'"
+	},
+	"sidebar.developers.link.Compare geocoders": {
+		"message": "Confronta i geocodificatori",
+		"description": "The label for link 'Compare geocoders' in sidebar 'developers'"
+	},
+	"sidebar.license.category.Legal agreements": {
+		"message": "Accordi legali",
+		"description": "The label for category 'Legal agreements' in sidebar 'license'"
+	},
+	"sidebar.license.link.Commercial (2027-02, current)": {
+		"message": "Commerciale (2027-02, attuale)",
+		"description": "The label for link 'Commercial (2027-02, current)' in sidebar 'license'"
+	},
+	"sidebar.license.link.Commercial training (2026-12, current)": {
+		"message": "Addestramento commerciale (2026-12, attuale)",
+		"description": "The label for link 'Commercial training (2026-12, current)' in sidebar 'license'"
+	},
+	"sidebar.license.link.Commercial (2027-01)": {
+		"message": "Commerciale (2027-01)",
+		"description": "The label for link 'Commercial (2027-01)' in sidebar 'license'"
+	},
+	"sidebar.license.link.Commercial (2026-12)": {
+		"message": "Commerciale (2026-12)",
+		"description": "The label for link 'Commercial (2026-12)' in sidebar 'license'"
+	},
+	"sidebar.license.link.Commercial (2026-11)": {
+		"message": "Commerciale (2026-11)",
+		"description": "The label for link 'Commercial (2026-11)' in sidebar 'license'"
+	},
+	"sidebar.license.link.Commercial (2026-10)": {
+		"message": "Commerciale (2026-10)",
+		"description": "The label for link 'Commercial (2026-10)' in sidebar 'license'"
+	},
+	"sidebar.license.link.Commercial training (2026-11)": {
+		"message": "Addestramento commerciale (2026-11)",
+		"description": "The label for link 'Commercial training (2026-11)' in sidebar 'license'"
+	},
+	"sidebar.license.category.Related references": {
+		"message": "Riferimenti correlati",
+		"description": "The label for category 'Related references' in sidebar 'license'"
+	},
+	"sidebar.license.link.Pricing": {
+		"message": "Prezzi",
+		"description": "The label for link 'Pricing' in sidebar 'license'"
+	},
+	"sidebar.license.link.Data and licensing": {
+		"message": "Dati e licenze",
+		"description": "The label for link 'Data and licensing' in sidebar 'license'"
+	},
+	"sidebar.license.link.OSAID 1.0 Data Information": {
+		"message": "Informazioni sui dati OSAID 1.0",
+		"description": "The label for link 'OSAID 1.0 Data Information' in sidebar 'license'"
+	}
+}

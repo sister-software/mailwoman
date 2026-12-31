@@ -1,0 +1,60 @@
+{
+	"name": "@mailwoman/neural-weights-es-es",
+	"version": "14.0.1",
+	"description": "Spanish (es-ES) postcode anchors, placetype pairs, and autocomplete data overlay for Mailwoman neural weights.",
+	"keywords": [
+		"address-parser",
+		"es-es",
+		"mailwoman",
+		"neural-weights",
+		"nlp",
+		"onnx",
+		"postal-address",
+		"spain",
+		"spanish"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sister-software/mailwoman.git",
+		"directory": "packages/neural-weights-es-es"
+	},
+	"files": [
+		"model-card.json",
+		"LICENSE.md",
+		"PROVENANCE.json",
+		"postcode-es.bin",
+		"pair-index-es.bin",
+		"fst-es-es.bin",
+		"fst-street-morphology.bin",
+		"anchor-lexicon-v1.json",
+		"locality-surface-lexicon-v7.json",
+		"street-type-lexicon-v4.json",
+		"country-surface-lexicon-v1.json",
+		"README.md",
+		"README.*.md",
+		"*.ts",
+		"**/*.ts",
+		"!*.test.ts",
+		"!**/*.test.ts",
+		"!scripts/**",
+		"!test/**"
+	],
+	"type": "module",
+	"exports": {
+		"./*": "./*"
+	},
+	"dependencies": {
+		"@mailwoman/neural-weights-en-us": "workspace:*"
+	},
+	"devDependencies": {
+		"@mailwoman/resolver-wof-sqlite": "workspace:*"
+	},
+	"mailwoman": {
+		"baseWeights": "@mailwoman/neural-weights-en-us"
+	}
+}

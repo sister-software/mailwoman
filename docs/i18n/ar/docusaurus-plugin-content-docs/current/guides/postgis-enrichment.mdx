@@ -1,0 +1,160 @@
+---
+title: تحليل العناوين وترميزها جغرافيًا في PostgreSQL وPostGIS
+description: ثبّت pg_mailwoman على PostgreSQL 14–18 لتحليل العناوين بلغة SQL وإثراء جداول PostGIS بنقاط WGS84 دائمة عبر عامل الترميز الجغرافي المرافق.
+role: guide
+verified-with: "mailwoman-parse v0.1.0 and github.com/mailwoman/pg_mailwoman v0.1.0, checked 2026-12-16"
+---
+
+# تحليل العناوين وترميزها جغرافيًا في PostgreSQL وPostGIS
+
+حلّل العناوين البريدية داخل PostgreSQL 14–18 دون الاعتماد على Node.js، وأثرِ جداول PostGIS بأشكال هندسية دائمة لنقاط WGS84 عبر عامل يعمل بقائمة انتظار بوصفه مكمّلًا عالميًا لـ `postgis_tiger_geocoder`.
+
+يبني مستودع [`pg_mailwoman`](https://github.com/mailwoman/pg_mailwoman) امتداد PostgreSQL أصليًا باستخدام `pgrx` `0.19+` فوق `mailwoman-parse`. يعمل التحليل العصبي بشكل متزامن داخل عمليات PostgreSQL الخلفية، بينما يعمل الترميز الجغرافي الأمامي العالمي بشكل غير متزامن عبر قائمة انتظار مرافقة (`companion/schema.sql` و`companion/worker.mjs`) أمام `mailwoman serve`، مما يُبقي قواعد البيانات المكانية الكبيرة للقراءة فقط خارج ذاكرة عمليات PostgreSQL الخلفية.
+
+## المتطلبات الأساسية
+
+- PostgreSQL 14 أو 15 أو 16 أو 17 أو 18 (مع تثبيت PostGIS إذا كنت تستخدم مرافق الترميز الجغرافي).
+- مجلد أوزان Mailwoman محلي يحتوي على `model.mwn1` و`model-card.json` موصول أو قابل للقراءة من قِبل مستخدم نظام التشغيل `postgres`.
+- للبناء من المصدر: سلسلة أدوات Rust (الإصدار 2024)، و`clang` / `libclang-dev`، وملفات ترويسات تطوير خادم PostgreSQL (`postgresql-server-dev-<major>`)، و`cargo-pgrx` مطابق لـ `Cargo.toml` (`0.19.5`).
+- لمرافق الترميز الجغرافي لـ PostGIS: الإصدار 24 من Node.js أو أحدث، ومثيل عامل من `mailwoman serve` مزوّد ببيانات جغرافية محلية.
+
+## 1. تثبيت `pg_mailwoman`
+
+### البناء من المصدر باستخدام `cargo-pgrx`
+
+انسخ المستودع `github.com/mailwoman/pg_mailwoman`، وهيّئ `cargo-pgrx` مقابل الإصدار الرئيسي من PostgreSQL لديك، ثم ثبّت الامتداد المُجمَّع:
+
+```sh
+git clone https://github.com/mailwoman/pg_mailwoman.git
+cd pg_mailwoman
+cargo install --locked cargo-pgrx --version 0.19.5
+cargo pgrx init --pg17=/usr/lib/postgresql/17/bin/pg_config
+cargo pgrx install --release --pg-config /usr/lib/postgresql/17/bin/pg_config
+```
+
+### التشغيل باستخدام Docker (`postgis/postgis` + `pg_mailwoman`)
+
+يتضمن المستودع ملف Dockerfile يبني `pg_mailwoman` فوق `postgis/postgis`:
+
+```sh
+docker build \
+	--build-arg PG_MAJOR=17 \
+	--build-arg POSTGIS_VERSION=3.5 \
+	-t pg-mailwoman:17 .
+
+docker run -d --name pg-mailwoman \
+	-e POSTGRES_PASSWORD=postgres \
+	-e MAILWOMAN_MODEL_DIR=/var/lib/mailwoman/weights/en-us \
+	-v /path/to/mailwoman/weights:/var/lib/mailwoman/weights:ro \
+	-p 127.0.0.1:5432:5432 \
+	pg-mailwoman:17
+```
+
+### التحزيم لـ PGXN أو Apt أو RPM
+
+- **PGXN:** يتوافق `META.json` مع مواصفة PGXN Meta Spec `v1.0.0` للتوزيع المصدري.
+- **Debian / Ubuntu (Apt) وRHEL / Fedora (RPM):** جهّز المكتبة المشتركة للامتداد وملف التحكم وسكربتات SQL عبر `cargo pgrx package --pg-config /usr/lib/postgresql/17/bin/pg_config`، ثم حزّم `target/release/pg_mailwoman-pg17/` باستخدام `fpm` أو `debhelper` أو `rpmbuild`.
+
+## 2. تفعيل الامتداد وتهيئة `mailwoman.model_dir`
+
+تبقى أوزان النموذج على القرص ولا تُضمَّن في المكتبة المشتركة. يحسم `pg_mailwoman` مسار مجلد الأوزان بهذا الترتيب:
+
+1. متغير GUC المسمى `mailwoman.model_dir` (`GucContext::Userset`)، وهو قابل للتهيئة لكل جلسة عبر `SET`، أو لكل قاعدة بيانات أو دور عبر `ALTER DATABASE` / `ALTER ROLE`، أو على مستوى العنقود كاملًا في `postgresql.conf`.
+2. `MAILWOMAN_MODEL_DIR`.
+3. `MAILWOMAN_WEIGHTS_OVERLAY_ROOT` أو `MAILWOMAN_DATA_ROOT` (`$MAILWOMAN_DATA_ROOT/weights/en-us`).
+
+فعّل الامتداد وتحقق من أنه يقرأ `model-card.json`:
+
+```sql
+CREATE EXTENSION pg_mailwoman;
+
+SET mailwoman.model_dir = '/var/lib/mailwoman/weights/en-us';
+
+SELECT mw_model_version();
+```
+
+لجعل الإعداد دائمًا عبر عمليات إعادة التشغيل، أضف `mailwoman.model_dir = '/var/lib/mailwoman/weights/en-us'` إلى `postgresql.conf` أو شغّل `ALTER DATABASE mydb SET mailwoman.model_dir = '/var/lib/mailwoman/weights/en-us';`. تُخزَّن المحللات المحمَّلة مؤقتًا لكل مجلد محسوم في ذاكرة العملية الخلفية بحيث تعيد الاستدعاءات اللاحقة استخدام الأوزان دون قراءتها من القرص مجددًا.
+
+## 3. تحليل العناوين وتطبيعها بلغة SQL
+
+| الدالة                                                                  | التقلب والتوازي                  | السلوك                                                                                                                    |
+| ----------------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `mw_parse_address(raw text, locale text DEFAULT 'en-US') RETURNS jsonb` | `STABLE PARALLEL SAFE`           | تُعيد JSONB يحتوي على `raw` و`normalized_text` و`components` و`spans` و`tokens` و`locale_country` و`outcome_distribution`. |
+| `mw_normalize_address(raw text) RETURNS text`                           | `IMMUTABLE PARALLEL SAFE STRICT` | تطبّق تطبيع حالة الأحرف الحتمي (`normalize_input_case`) دون تحميل الأوزان.                                                 |
+| `mw_model_version() RETURNS text`                                       | `STABLE PARALLEL SAFE`           | تُعيد حقل `version` من `model-card.json`، أو `NULL` عند عدم تهيئة مجلد نموذج.                                              |
+
+مرّر `NULL` لمعامل `locale` لتعطيل تلميح اللغة المحلية. وتُعيد المدخلة `NULL` في `raw` القيمة `NULL`.
+
+```sql
+SELECT mw_parse_address('350 5th Ave, New York, NY 10118');
+SELECT mw_parse_address('10 Rue de la Paix, 75002 Paris', 'fr-FR');
+SELECT mw_parse_address('10 Rue de la Paix, 75002 Paris', NULL);
+SELECT mw_normalize_address('350 5TH AVE, NEW YORK, NY 10118');
+```
+
+### لماذا تكون `mw_parse_address` من النوع `STABLE` افتراضيًا (غلاف `IMMUTABLE` اختياري)
+
+تُعلَن `mw_parse_address` بوصفها `STABLE PARALLEL SAFE` بدلًا من `IMMUTABLE`. فقد تغيّر ترقية `model.mwn1` النطاقات المحلَّلة وتعيينات المكوّنات لنفس السلسلة النصية المدخلة. وتتطلب فهارس التعبيرات والأعمدة المولَّدة من النوع `STORED` في PostgreSQL دوالّ `IMMUTABLE`. فلو كانت الدالة الأساسية موسومةً بـ `IMMUTABLE`، لأدّت ترقية الأوزان على القرص إلى ترك إدخالات الفهرس القائمة غير متزامنة بصمت مع نتائج الاستعلامات الحية.
+
+عندما تحتاج إلى فهرس تعبير على مكوّن محلَّل، أنشئ دالة غلاف `IMMUTABLE` مثبّتة الإصدار (تطابق `sql/immutable-wrapper-example.sql` في المستودع) وتعامل مع `REINDEX INDEX CONCURRENTLY` كخطوة مطلوبة في كل ترقية للنموذج:
+
+```sql
+CREATE OR REPLACE FUNCTION mw_parse_address_pinned(
+	raw text,
+	locale text DEFAULT 'en-US'
+)
+RETURNS jsonb
+LANGUAGE sql
+IMMUTABLE
+PARALLEL SAFE
+AS $$
+	SELECT mw_parse_address(raw, locale);
+$$;
+
+CREATE INDEX customer_addresses_postcode_idx
+	ON customer_addresses (
+		(mw_parse_address_pinned(raw_address)->'components'->>'postcode')
+	);
+
+-- Run after every model.mwn1 upgrade:
+REINDEX INDEX CONCURRENTLY customer_addresses_postcode_idx;
+```
+
+## 4. إثراء جداول PostGIS باستخدام مرافق الترميز الجغرافي
+
+يتضمن PostGIS الأداة `postgis_tiger_geocoder` لبيانات US TIGER/Line، بينما يعتمد الترميز الجغرافي العالمي على قواعد بيانات مكانية للقراءة فقط يلائمها التشغيل داخل عملية مخصصة أكثر من عمليات PostgreSQL الخلفية. يربط مجلد `companion/` في `pg_mailwoman` جدول قائمة انتظار بعملية `mailwoman serve` محلية.
+
+1. طبّق `companion/schema.sql` لإنشاء `mailwoman_geocode_queue` وفهرسه المكاني `GiST` ومشغّلات الإشعارات ودالة `mw_enqueue_geocode()`:
+
+```sh
+psql "$DATABASE_URL" -f companion/schema.sql
+```
+
+2. أضف العناوين الخام إلى قائمة الانتظار بلغة SQL. مرّر `true` كمعامل ثالث لملء `parsed_components` بشكل متزامن باستخدام `mw_parse_address` قبل تشغيل العامل:
+
+```sql
+SELECT mw_enqueue_geocode('350 5th Ave, New York, NY 10118', 'en-US', true);
+SELECT mw_enqueue_geocode('10 Rue de la Paix, 75002 Paris', 'fr-FR');
+```
+
+3. شغّل العامل المرافق أمام مثيل عامل من `mailwoman serve` (انظر [نشر الخادم في حاوية](./deploy.mdx) لبدء خدمة HTTP):
+
+```sh
+node companion/worker.mjs \
+	--database-url "$DATABASE_URL" \
+	--mailwoman-url http://127.0.0.1:9895
+```
+
+مرّر `--once` لتصريف قائمة الانتظار والخروج في مهام cron أو CI. يحجز `companion/worker.mjs` الصفوف المعلّقة عبر `FOR UPDATE SKIP LOCKED`، ويرسل كل عنوان إلى `POST /geocode`، ويكتب قيم WGS84 دائمة من النوع `geometry(Point, 4326)` (`ST_SetSRID(ST_MakePoint(lon, lat), 4326)`) إلى جانب `parsed_components` (`jsonb`) و`resolution_tier`.
+
+## الحدود والترخيص
+
+- **نطاق المحلل:** يشغّل `mailwoman-parse` المسار العصبي الأساسي (تطبيع حالة الأحرف، وتقطيع الجذور بالبايتات، وقنوات الأدلة السبع للتغذية المرنة، والتكييف عبر `locale_hint` و`outcome_hint`، والاستدلال على محوّل `MWN1` المعبأ بـ int8، وفك تشفير CRF Viterbi المتعلَّم) بتطابق مع بيئتي تشغيل TypeScript وWASM. ولا تُضمَّن مراحل ما بعد المعالجة الخاصة بـ FST وفهرس الأزواج داخل قاعدة البيانات، كما يعمل الترميز الجغرافي الأمامي عبر العامل المرافق أمام `mailwoman serve` بدلًا من تشغيله داخل PostgreSQL.
+- **الترخيص المزدوج:** يُرخَّص كل من Mailwoman و`pg_mailwoman` ترخيصًا مزدوجًا بموجب `AGPL-3.0-only OR LicenseRef-Commercial`. ويمكن لمشغّلي قواعد البيانات السحابية والخدمات المملوكة التي لا تستطيع استيفاء شروط حقوق النسخ المتروك الشبكية في `AGPL-3.0-only` التواصل عبر `hello@sister.software` للحصول على ترخيص تجاري.
+
+## مواضيع ذات صلة
+
+- [تحليل العناوين في DuckDB Spatial وGeoParquet](./duckdb-spatial.mdx) للتحليل التحليلي بلغة SQL على ملفات Parquet وGeoParquet.
+- [نشر الخادم في حاوية](./deploy.mdx) لتشغيل الواجهة الخلفية `mailwoman serve` التي يستخدمها `companion/worker.mjs`.
+- [نشر حزمة سيادية داخل البلد](./sovereign-in-country.mdx) لبيئات انعدام التسرب الخارجي مع التحقق من الترخيص دون اتصال.
+- [مرجع HTTP](../reference/http.mdx) لحقول طلب واستجابة `POST /geocode`.

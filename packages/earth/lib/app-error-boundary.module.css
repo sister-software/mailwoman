@@ -1,0 +1,58 @@
+/* SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors */
+/* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
+
+.screen {
+	display: grid;
+	place-items: center;
+	min-block-size: 100dvh;
+	padding: 1.5rem;
+	background: var(--ss-color-background);
+	color: var(--ss-color-content);
+}
+
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	max-inline-size: 26rem;
+	padding: 1.25rem 1.5rem;
+	border-radius: var(--ss-radius-global);
+	background: var(--ss-color-background-raised);
+	box-shadow: var(--mw-material-glass-shadow);
+}
+
+.title {
+	margin: 0;
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+.message {
+	margin: 0;
+	font-size: var(--mw-font-size-caption);
+	line-height: 1.5;
+	opacity: 0.85;
+}
+
+.action {
+	align-self: flex-start;
+	padding: 0.4rem 0.85rem;
+	background: var(--ss-color-emphasis-100);
+	color: var(--ss-color-content);
+	border: 1px solid var(--ss-color-emphasis-300);
+	border-radius: var(--ss-radius-global);
+	font: inherit;
+	font-size: var(--mw-font-size-caption);
+	font-weight: 500;
+	cursor: pointer;
+}
+
+.action:hover {
+	background: var(--ss-color-emphasis-200);
+	border-color: var(--ss-color-primary);
+}
+
+.action:focus-visible {
+	outline: 2px solid var(--ss-color-primary);
+	outline-offset: 2px;
+}

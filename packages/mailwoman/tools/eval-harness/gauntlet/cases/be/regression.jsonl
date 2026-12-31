@@ -1,0 +1,1 @@
+{"id":"be-bare-capital-antwerpen","input":"Antwerpen","source":"conformance","addressKind":"bare_capital_street_miss","country":"BE","status":"pass","expectComponents":{},"expectLat":51.22047,"expectLon":4.40026,"expectToleranceM":25000,"addedAt":"2026-08-12","note":"Endonym locality resolution in Belgium."}

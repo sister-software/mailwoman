@@ -1,0 +1,230 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+/**
+ * @generated
+ *
+ *   generated — run `node packages/mailwoman/tools/dev-tools/labels/postcode/country-formats.ts` to refresh. Do not edit by hand.
+ *
+ *   One postcode format per country that libaddressinput states one for: its `zip` pattern, the country-code
+ *   prefix its `fmt` prints ahead of the postcode, and whether its `fmt` prints the postcode before or after the
+ *   locality. A country absent here states no postcode.
+ */
+
+/**
+ * Where a country's layout prints the postcode relative to the locality.
+ */
+export type PostcodeLocalityPlacement = "before_locality" | "after_locality"
+
+/**
+ * One country's postcode format as libaddressinput states it.
+ */
+export interface CountryPostcodeFormatSource {
+	/**
+	 * The `zip` pattern, unanchored, in the regex subset JavaScript and Python share.
+	 */
+	readonly pattern: string
+	/**
+	 * The literal the country's layout prints immediately before the postcode, such as `MD-`.
+	 */
+	readonly prefix?: string
+	/**
+	 * Whether `fmt` prints `%Z` before or after `%C`.
+	 * Absent when the layout prints only one of the two.
+	 */
+	readonly postcodePlacement?: PostcodeLocalityPlacement
+}
+
+/**
+ * Postcode formats keyed by ISO 3166-1 alpha-2.
+ */
+export const COUNTRY_POSTCODE_FORMAT_SOURCES: Readonly<Record<string, CountryPostcodeFormatSource>> = {
+	AC: { pattern: "ASCN 1ZZ", postcodePlacement: "after_locality" },
+	AD: { pattern: "AD[1-7]0\\d", postcodePlacement: "before_locality" },
+	AF: { pattern: "\\d{4}", postcodePlacement: "after_locality" },
+	AI: { pattern: "(?:AI-)?2640", postcodePlacement: "after_locality" },
+	AL: { pattern: "\\d{4}", postcodePlacement: "before_locality" },
+	AM: { pattern: "(?:37)?\\d{4}", postcodePlacement: "before_locality" },
+	AR: { pattern: "((?:[A-HJ-NP-Z])?\\d{4})([A-Z]{3})?", postcodePlacement: "before_locality" },
+	AS: { pattern: "(96799)(?:[ \\-](\\d{4}))?", postcodePlacement: "after_locality" },
+	AT: { pattern: "\\d{4}", postcodePlacement: "before_locality" },
+	AU: { pattern: "\\d{4}", postcodePlacement: "after_locality" },
+	AX: { pattern: "22\\d{3}", prefix: "AX-", postcodePlacement: "before_locality" },
+	AZ: { pattern: "\\d{4}", prefix: "AZ ", postcodePlacement: "before_locality" },
+	BA: { pattern: "\\d{5}", postcodePlacement: "before_locality" },
+	BB: { pattern: "BB\\d{5}", postcodePlacement: "after_locality" },
+	BD: { pattern: "\\d{4}", postcodePlacement: "after_locality" },
+	BE: { pattern: "\\d{4}", postcodePlacement: "before_locality" },
+	BG: { pattern: "\\d{4}", postcodePlacement: "before_locality" },
+	BH: { pattern: "(?:^|\\b)(?:1[0-2]|[1-9])\\d{2}(?:$|\\b)", postcodePlacement: "after_locality" },
+	BL: { pattern: "9[78][01]\\d{2}", postcodePlacement: "before_locality" },
+	BM: { pattern: "[A-Z]{2} ?[A-Z0-9]{2}", postcodePlacement: "after_locality" },
+	BN: { pattern: "[A-Z]{2} ?\\d{4}", postcodePlacement: "after_locality" },
+	BR: { pattern: "\\d{5}-?\\d{3}", postcodePlacement: "after_locality" },
+	BT: { pattern: "\\d{5}", postcodePlacement: "after_locality" },
+	BY: { pattern: "\\d{6}", postcodePlacement: "before_locality" },
+	CA: {
+		pattern: "[ABCEGHJKLMNPRSTVXY]\\d[ABCEGHJ-NPRSTV-Z] ?\\d[ABCEGHJ-NPRSTV-Z]\\d",
+		postcodePlacement: "after_locality",
+	},
+	CC: { pattern: "6799", postcodePlacement: "after_locality" },
+	CH: { pattern: "\\d{4}", prefix: "CH-", postcodePlacement: "before_locality" },
+	CL: { pattern: "\\d{7}", postcodePlacement: "before_locality" },
+	CN: { pattern: "\\d{6}", postcodePlacement: "before_locality" },
+	CO: { pattern: "\\d{6}", postcodePlacement: "after_locality" },
+	CR: { pattern: "\\d{4,5}|\\d{3}-\\d{4}", postcodePlacement: "after_locality" },
+	CU: { pattern: "\\d{5}", postcodePlacement: "after_locality" },
+	CV: { pattern: "\\d{4}", postcodePlacement: "before_locality" },
+	CX: { pattern: "6798", postcodePlacement: "after_locality" },
+	CY: { pattern: "\\d{4}", prefix: "CY-", postcodePlacement: "before_locality" },
+	CZ: { pattern: "\\d{3} ?\\d{2}", postcodePlacement: "before_locality" },
+	DE: { pattern: "\\d{5}", postcodePlacement: "before_locality" },
+	DK: { pattern: "\\d{4}", postcodePlacement: "before_locality" },
+	DO: { pattern: "\\d{5}", postcodePlacement: "before_locality" },
+	DZ: { pattern: "\\d{5}", postcodePlacement: "before_locality" },
+	EC: { pattern: "\\d{6}", postcodePlacement: "before_locality" },
+	EE: { pattern: "\\d{5}", postcodePlacement: "before_locality" },
+	EG: { pattern: "\\d{5}", postcodePlacement: "after_locality" },
+	EH: { pattern: "\\d{5}", postcodePlacement: "before_locality" },
+	ES: { pattern: "\\d{5}", postcodePlacement: "before_locality" },
+	ET: { pattern: "\\d{4}", postcodePlacement: "before_locality" },
+	FI: { pattern: "\\d{5}", prefix: "FI-", postcodePlacement: "before_locality" },
+	FK: { pattern: "FIQQ 1ZZ", postcodePlacement: "after_locality" },
+	FM: { pattern: "(9694[1-4])(?:[ \\-](\\d{4}))?", postcodePlacement: "after_locality" },
+	FO: { pattern: "\\d{3}", prefix: "FO", postcodePlacement: "before_locality" },
+	FR: { pattern: "\\d{2} ?\\d{3}", postcodePlacement: "before_locality" },
+	GB: {
+		pattern:
+			"GIR ?0AA|(?:(?:AB|AL|B|BA|BB|BD|BF|BH|BL|BN|BR|BS|BT|BX|CA|CB|CF|CH|CM|CO|CR|CT|CV|CW|DA|DD|DE|DG|DH|DL|DN|DT|DY|E|EC|EH|EN|EX|FK|FY|G|GL|GY|GU|HA|HD|HG|HP|HR|HS|HU|HX|IG|IM|IP|IV|JE|KA|KT|KW|KY|L|LA|LD|LE|LL|LN|LS|LU|M|ME|MK|ML|N|NE|NG|NN|NP|NR|NW|OL|OX|PA|PE|PH|PL|PO|PR|RG|RH|RM|S|SA|SE|SG|SK|SL|SM|SN|SO|SP|SR|SS|ST|SW|SY|TA|TD|TF|TN|TQ|TR|TS|TW|UB|W|WA|WC|WD|WF|WN|WR|WS|WV|YO|ZE)(?:\\d[\\dA-Z]? ?\\d[ABD-HJLN-UW-Z]{2}))|BFPO ?\\d{1,4}",
+		postcodePlacement: "after_locality",
+	},
+	GE: { pattern: "\\d{4}", postcodePlacement: "before_locality" },
+	GF: { pattern: "9[78]3\\d{2}", postcodePlacement: "before_locality" },
+	GG: { pattern: "GY\\d[\\dA-Z]? ?\\d[ABD-HJLN-UW-Z]{2}", postcodePlacement: "after_locality" },
+	GI: { pattern: "GX11 1AA" },
+	GL: { pattern: "39\\d{2}", postcodePlacement: "before_locality" },
+	GN: { pattern: "\\d{3}", postcodePlacement: "before_locality" },
+	GP: { pattern: "9[78][01]\\d{2}", postcodePlacement: "before_locality" },
+	GR: { pattern: "\\d{3} ?\\d{2}", postcodePlacement: "before_locality" },
+	GS: { pattern: "SIQQ 1ZZ", postcodePlacement: "after_locality" },
+	GT: { pattern: "\\d{5}", postcodePlacement: "before_locality" },
+	GU: { pattern: "(969(?:[12]\\d|3[12]))(?:[ \\-](\\d{4}))?", postcodePlacement: "after_locality" },
+	GW: { pattern: "\\d{4}", postcodePlacement: "before_locality" },
+	HM: { pattern: "\\d{4}", postcodePlacement: "after_locality" },
+	HN: { pattern: "\\d{5}", postcodePlacement: "after_locality" },
+	HR: { pattern: "\\d{5}", prefix: "HR-", postcodePlacement: "before_locality" },
+	HT: { pattern: "\\d{4}", prefix: "HT", postcodePlacement: "before_locality" },
+	HU: { pattern: "\\d{4}", postcodePlacement: "after_locality" },
+	ID: { pattern: "\\d{5}", postcodePlacement: "after_locality" },
+	IE: { pattern: "[\\dA-Z]{3} ?[\\dA-Z]{4}", postcodePlacement: "after_locality" },
+	IL: { pattern: "\\d{5}(?:\\d{2})?", postcodePlacement: "after_locality" },
+	IM: { pattern: "IM\\d[\\dA-Z]? ?\\d[ABD-HJLN-UW-Z]{2}", postcodePlacement: "after_locality" },
+	IN: { pattern: "\\d{6}", postcodePlacement: "after_locality" },
+	IO: { pattern: "BBND 1ZZ", postcodePlacement: "after_locality" },
+	IQ: { pattern: "\\d{5}", postcodePlacement: "after_locality" },
+	IR: { pattern: "\\d{5}-?\\d{5}", postcodePlacement: "after_locality" },
+	IS: { pattern: "\\d{3}", postcodePlacement: "before_locality" },
+	IT: { pattern: "\\d{5}", postcodePlacement: "before_locality" },
+	JE: { pattern: "JE\\d[\\dA-Z]? ?\\d[ABD-HJLN-UW-Z]{2}", postcodePlacement: "after_locality" },
+	JO: { pattern: "\\d{5}", postcodePlacement: "after_locality" },
+	JP: { pattern: "\\d{3}-?\\d{4}", prefix: "〒" },
+	KE: { pattern: "\\d{5}", postcodePlacement: "after_locality" },
+	KG: { pattern: "\\d{6}", postcodePlacement: "before_locality" },
+	KH: { pattern: "\\d{5,6}", postcodePlacement: "after_locality" },
+	KR: { pattern: "\\d{5}", postcodePlacement: "after_locality" },
+	KW: { pattern: "\\d{5}", postcodePlacement: "before_locality" },
+	KY: { pattern: "KY\\d-\\d{4}" },
+	KZ: { pattern: "\\d{6}", postcodePlacement: "before_locality" },
+	LA: { pattern: "\\d{5}", postcodePlacement: "before_locality" },
+	LB: { pattern: "(?:\\d{4})(?: ?(?:\\d{4}))?", postcodePlacement: "after_locality" },
+	LI: { pattern: "948[5-9]|949[0-8]", prefix: "FL-", postcodePlacement: "before_locality" },
+	LK: { pattern: "\\d{5}", postcodePlacement: "after_locality" },
+	LR: { pattern: "\\d{4}", postcodePlacement: "before_locality" },
+	LS: { pattern: "\\d{3}", postcodePlacement: "after_locality" },
+	LT: { pattern: "\\d{5}", prefix: "LT-", postcodePlacement: "before_locality" },
+	LU: { pattern: "\\d{4}", prefix: "L-", postcodePlacement: "before_locality" },
+	LV: { pattern: "LV-\\d{4}", postcodePlacement: "after_locality" },
+	MA: { pattern: "\\d{5}", postcodePlacement: "before_locality" },
+	MC: { pattern: "980\\d{2}", prefix: "MC-", postcodePlacement: "before_locality" },
+	MD: { pattern: "\\d{4}", prefix: "MD-", postcodePlacement: "before_locality" },
+	ME: { pattern: "8\\d{4}", postcodePlacement: "before_locality" },
+	MF: { pattern: "9[78][01]\\d{2}", postcodePlacement: "before_locality" },
+	MG: { pattern: "\\d{3}", postcodePlacement: "before_locality" },
+	MH: { pattern: "(969[67]\\d)(?:[ \\-](\\d{4}))?", postcodePlacement: "after_locality" },
+	MK: { pattern: "\\d{4}", postcodePlacement: "before_locality" },
+	MM: { pattern: "\\d{5}", postcodePlacement: "after_locality" },
+	MN: { pattern: "\\d{5}", postcodePlacement: "after_locality" },
+	MP: { pattern: "(9695[012])(?:[ \\-](\\d{4}))?", postcodePlacement: "after_locality" },
+	MQ: { pattern: "9[78]2\\d{2}", postcodePlacement: "before_locality" },
+	MT: { pattern: "[A-Z]{3} ?\\d{2,4}", postcodePlacement: "after_locality" },
+	MU: { pattern: "\\d{3}(?:\\d{2}|[A-Z]{2}\\d{3})", postcodePlacement: "before_locality" },
+	MV: { pattern: "\\d{5}", postcodePlacement: "after_locality" },
+	MX: { pattern: "\\d{5}", postcodePlacement: "before_locality" },
+	MY: { pattern: "\\d{5}", postcodePlacement: "before_locality" },
+	MZ: { pattern: "\\d{4}", postcodePlacement: "before_locality" },
+	NA: { pattern: "\\d{5}", postcodePlacement: "after_locality" },
+	NC: { pattern: "988\\d{2}", postcodePlacement: "before_locality" },
+	NE: { pattern: "\\d{4}", postcodePlacement: "before_locality" },
+	NF: { pattern: "2899", postcodePlacement: "after_locality" },
+	NG: { pattern: "\\d{6}", postcodePlacement: "after_locality" },
+	NI: { pattern: "\\d{5}", postcodePlacement: "before_locality" },
+	NL: { pattern: "[1-9]\\d{3} ?(?:[A-RT-Z][A-Z]|S[BCE-RT-Z])", postcodePlacement: "before_locality" },
+	NO: { pattern: "\\d{4}", postcodePlacement: "before_locality" },
+	NP: { pattern: "\\d{5}", postcodePlacement: "after_locality" },
+	NZ: { pattern: "\\d{4}", postcodePlacement: "after_locality" },
+	OM: { pattern: "(?:PC )?\\d{3}", postcodePlacement: "before_locality" },
+	PE: { pattern: "(?:LIMA \\d{1,2}|CALLAO 0?\\d)|[0-2]\\d{4}", postcodePlacement: "after_locality" },
+	PF: { pattern: "987\\d{2}", postcodePlacement: "before_locality" },
+	PG: { pattern: "\\d{3}", postcodePlacement: "after_locality" },
+	PH: { pattern: "\\d{4}", postcodePlacement: "after_locality" },
+	PK: { pattern: "\\d{5}", postcodePlacement: "after_locality" },
+	PL: { pattern: "\\d{2}-\\d{3}", postcodePlacement: "before_locality" },
+	PM: { pattern: "9[78]5\\d{2}", postcodePlacement: "before_locality" },
+	PN: { pattern: "PCRN 1ZZ", postcodePlacement: "after_locality" },
+	PR: { pattern: "(00[679]\\d{2})(?:[ \\-](\\d{4}))?", postcodePlacement: "after_locality" },
+	PT: { pattern: "\\d{4}-\\d{3}", postcodePlacement: "before_locality" },
+	PW: { pattern: "(969(?:39|40))(?:[ \\-](\\d{4}))?", postcodePlacement: "after_locality" },
+	PY: { pattern: "\\d{4}", postcodePlacement: "before_locality" },
+	RE: { pattern: "9[78]4\\d{2}", postcodePlacement: "before_locality" },
+	RO: { pattern: "\\d{6}", postcodePlacement: "before_locality" },
+	RS: { pattern: "\\d{5,6}", postcodePlacement: "before_locality" },
+	RU: { pattern: "\\d{6}", postcodePlacement: "after_locality" },
+	SA: { pattern: "\\d{5}", postcodePlacement: "after_locality" },
+	SD: { pattern: "\\d{5}", postcodePlacement: "after_locality" },
+	SE: { pattern: "\\d{3} ?\\d{2}", prefix: "SE-", postcodePlacement: "before_locality" },
+	SG: { pattern: "\\d{6}" },
+	SH: { pattern: "(?:ASCN|STHL) 1ZZ", postcodePlacement: "after_locality" },
+	SI: { pattern: "\\d{4}", prefix: "SI-", postcodePlacement: "before_locality" },
+	SJ: { pattern: "\\d{4}", postcodePlacement: "before_locality" },
+	SK: { pattern: "\\d{3} ?\\d{2}", postcodePlacement: "before_locality" },
+	SM: { pattern: "4789\\d", postcodePlacement: "before_locality" },
+	SN: { pattern: "\\d{5}", postcodePlacement: "before_locality" },
+	SO: { pattern: "[A-Z]{2} ?\\d{5}", postcodePlacement: "after_locality" },
+	SV: { pattern: "CP [1-3][1-7][0-2]\\d", postcodePlacement: "before_locality" },
+	SZ: { pattern: "[HLMS]\\d{3}", postcodePlacement: "after_locality" },
+	TA: { pattern: "TDCU 1ZZ", postcodePlacement: "after_locality" },
+	TC: { pattern: "TKCA 1ZZ", postcodePlacement: "after_locality" },
+	TH: { pattern: "\\d{5}", postcodePlacement: "after_locality" },
+	TJ: { pattern: "\\d{6}", postcodePlacement: "before_locality" },
+	TM: { pattern: "\\d{6}", postcodePlacement: "before_locality" },
+	TN: { pattern: "\\d{4}", postcodePlacement: "before_locality" },
+	TR: { pattern: "\\d{5}", postcodePlacement: "before_locality" },
+	TW: { pattern: "\\d{3}(?:\\d{2,3})?", postcodePlacement: "before_locality" },
+	TZ: { pattern: "\\d{4,5}", postcodePlacement: "before_locality" },
+	UA: { pattern: "\\d{5}", postcodePlacement: "after_locality" },
+	UM: { pattern: "96898", postcodePlacement: "after_locality" },
+	US: { pattern: "(\\d{5})(?:[ \\-](\\d{4}))?", postcodePlacement: "after_locality" },
+	UY: { pattern: "\\d{5}", postcodePlacement: "before_locality" },
+	UZ: { pattern: "\\d{6}", postcodePlacement: "before_locality" },
+	VA: { pattern: "00120", postcodePlacement: "before_locality" },
+	VC: { pattern: "VC\\d{4}", postcodePlacement: "after_locality" },
+	VE: { pattern: "\\d{4}", postcodePlacement: "after_locality" },
+	VG: { pattern: "VG\\d{4}", postcodePlacement: "after_locality" },
+	VI: { pattern: "(008(?:(?:[0-4]\\d)|(?:5[01])))(?:[ \\-](\\d{4}))?", postcodePlacement: "after_locality" },
+	VN: { pattern: "\\d{5}\\d?", postcodePlacement: "after_locality" },
+	WF: { pattern: "986\\d{2}", postcodePlacement: "before_locality" },
+	XK: { pattern: "[1-7]\\d{4}", postcodePlacement: "before_locality" },
+	YT: { pattern: "976\\d{2}", postcodePlacement: "before_locality" },
+	ZA: { pattern: "\\d{4}", postcodePlacement: "after_locality" },
+	ZM: { pattern: "\\d{5}", postcodePlacement: "before_locality" },
+}

@@ -1,0 +1,227 @@
+[
+	{
+		"laneID": "tpac-sha-lgb-ie",
+		"description": "Trans-Pacific container ocean Shanghai to Long Beach plus Inland Empire drayage",
+		"cargoMassTonnes": 18,
+		"legs": [
+			{
+				"legID": "sea-main",
+				"mode": "sea",
+				"vehicleClass": "container_ship_ulcv",
+				"origin": { "label": "Port of Shanghai", "code": "CN SHA", "codeType": "un_locode" },
+				"destination": { "label": "Port of Long Beach", "code": "US LGB", "codeType": "un_locode" }
+			},
+			{
+				"legID": "dray-ie",
+				"mode": "road",
+				"vehicleClass": "hgv_rigid_drayage",
+				"origin": { "label": "Port of Long Beach", "code": "US LGB", "codeType": "un_locode" },
+				"destination": { "label": "Ontario CA Logistics Hub", "point": { "latitude": 34.0633, "longitude": -117.6509 } }
+			}
+		]
+	},
+	{
+		"laneID": "tpac-pus-sea-pdx",
+		"description": "Trans-Pacific container ocean Busan to Seattle plus I-5 drayage to Portland",
+		"cargoMassTonnes": 20,
+		"legs": [
+			{
+				"legID": "sea-main",
+				"mode": "sea",
+				"vehicleClass": "container_ship_average",
+				"origin": { "label": "Port of Busan", "code": "KR PUS", "codeType": "un_locode" },
+				"destination": { "label": "Port of Seattle", "code": "US SEA", "codeType": "un_locode" }
+			},
+			{
+				"legID": "road-i5",
+				"mode": "road",
+				"vehicleClass": "hgv_articulated_diesel",
+				"origin": { "label": "Port of Seattle", "code": "US SEA", "codeType": "un_locode" },
+				"destination": { "label": "Portland OR Rivergate", "code": "US PDX", "codeType": "un_locode" }
+			}
+		]
+	},
+	{
+		"laneID": "tatl-rtm-nyc-ewr",
+		"description": "Transatlantic container ocean Rotterdam to New York plus Newark drayage",
+		"cargoMassTonnes": 15,
+		"legs": [
+			{
+				"legID": "sea-main",
+				"mode": "sea",
+				"vehicleClass": "container_ship_average",
+				"origin": { "label": "Port of Rotterdam", "code": "NL RTM", "codeType": "un_locode" },
+				"destination": { "label": "Port of New York", "code": "US NYC", "codeType": "un_locode" }
+			},
+			{
+				"legID": "dray-nj",
+				"mode": "road",
+				"vehicleClass": "hgv_rigid_drayage",
+				"origin": { "label": "Port of New York", "code": "US NYC", "codeType": "un_locode" },
+				"destination": { "label": "Newark NJ Warehouse", "point": { "latitude": 40.7031, "longitude": -74.1614 } }
+			}
+		]
+	},
+	{
+		"laneID": "asia-eu-sin-ham",
+		"description": "Asia to Europe container ocean Singapore to Hamburg via Suez plus hinterland truck",
+		"cargoMassTonnes": 22,
+		"legs": [
+			{
+				"legID": "sea-suez",
+				"mode": "sea",
+				"vehicleClass": "container_ship_ulcv",
+				"origin": { "label": "Port of Singapore", "code": "SG SIN", "codeType": "un_locode" },
+				"destination": { "label": "Port of Hamburg", "code": "DE HAM", "codeType": "un_locode" }
+			},
+			{
+				"legID": "road-de",
+				"mode": "road",
+				"vehicleClass": "hgv_articulated_diesel",
+				"origin": { "label": "Port of Hamburg", "code": "DE HAM", "codeType": "un_locode" },
+				"destination": { "label": "Hanover Distribution Park", "point": { "latitude": 52.3759, "longitude": 9.732 } }
+			}
+		]
+	},
+	{
+		"laneID": "asia-usec-ngb-ga",
+		"description": "Asia to US East Coast ocean Ningbo to Savannah via Panama plus Atlanta truck",
+		"cargoMassTonnes": 19,
+		"legs": [
+			{
+				"legID": "sea-panama",
+				"mode": "sea",
+				"vehicleClass": "container_ship_average",
+				"origin": { "label": "Port of Ningbo", "code": "CN NGB", "codeType": "un_locode" },
+				"destination": { "label": "Port of Savannah", "code": "US SAV", "codeType": "un_locode" }
+			},
+			{
+				"legID": "road-ga",
+				"mode": "road",
+				"vehicleClass": "hgv_articulated_diesel",
+				"origin": { "label": "Port of Savannah", "code": "US SAV", "codeType": "un_locode" },
+				"destination": { "label": "Atlanta GA Southside DC", "point": { "latitude": 33.6407, "longitude": -84.4277 } }
+			}
+		]
+	},
+	{
+		"laneID": "us-truck-sea-lax-planned",
+		"description": "Intra-US West Coast I-5 linehaul truck Seattle to Los Angeles (planned SFD)",
+		"cargoMassTonnes": 16,
+		"legs": [
+			{
+				"legID": "road-i5-long",
+				"mode": "road",
+				"vehicleClass": "hgv_articulated_diesel",
+				"origin": { "label": "Seattle WA", "code": "US SEA", "codeType": "un_locode" },
+				"destination": { "label": "Long Beach CA", "code": "US LGB", "codeType": "un_locode" }
+			}
+		]
+	},
+	{
+		"laneID": "us-truck-sea-lax-odometer",
+		"description": "Intra-US West Coast I-5 linehaul truck Seattle to Los Angeles (primary odometer)",
+		"cargoMassTonnes": 16,
+		"legs": [
+			{
+				"legID": "road-i5-odo",
+				"mode": "road",
+				"vehicleClass": "hgv_articulated_diesel",
+				"origin": { "label": "Seattle WA", "code": "US SEA", "codeType": "un_locode" },
+				"destination": { "label": "Long Beach CA", "code": "US LGB", "codeType": "un_locode" },
+				"primaryOdometerKm": 1852
+			}
+		]
+	},
+	{
+		"laneID": "us-truck-chi-nyc",
+		"description": "Intra-US Midwest to Northeast linehaul truck Chicago to New York",
+		"cargoMassTonnes": 14,
+		"legs": [
+			{
+				"legID": "road-i80",
+				"mode": "road",
+				"vehicleClass": "hgv_articulated_diesel",
+				"origin": { "label": "Chicago IL", "code": "US CHI", "codeType": "un_locode" },
+				"destination": { "label": "New York NY", "code": "US NYC", "codeType": "un_locode" }
+			}
+		]
+	},
+	{
+		"laneID": "air-hkg-lax-dray",
+		"description": "Trans-Pacific air cargo Hong Kong to Los Angeles plus airport drayage",
+		"cargoMassTonnes": 2.5,
+		"legs": [
+			{
+				"legID": "air-main",
+				"mode": "air",
+				"vehicleClass": "air_cargo_long_haul",
+				"origin": { "label": "Hong Kong International", "code": "HKG", "codeType": "iata" },
+				"destination": { "label": "Los Angeles International", "code": "LAX", "codeType": "iata" }
+			},
+			{
+				"legID": "dray-lax",
+				"mode": "road",
+				"vehicleClass": "hgv_rigid_drayage",
+				"origin": { "label": "Los Angeles International", "code": "LAX", "codeType": "iata" },
+				"destination": { "label": "Torrance CA Cold Storage", "point": { "latitude": 33.8358, "longitude": -118.3406 } }
+			}
+		]
+	},
+	{
+		"laneID": "air-fra-ord-dray",
+		"description": "Transatlantic air cargo Frankfurt to Chicago O'Hare plus airport drayage",
+		"cargoMassTonnes": 3,
+		"legs": [
+			{
+				"legID": "air-main",
+				"mode": "air",
+				"vehicleClass": "air_cargo_long_haul",
+				"origin": { "label": "Frankfurt Main", "code": "FRA", "codeType": "iata" },
+				"destination": { "label": "Chicago O'Hare", "code": "ORD", "codeType": "iata" }
+			},
+			{
+				"legID": "dray-ord",
+				"mode": "road",
+				"vehicleClass": "hgv_rigid_drayage",
+				"origin": { "label": "Chicago O'Hare", "code": "ORD", "codeType": "iata" },
+				"destination": { "label": "Elk Grove Village IL", "point": { "latitude": 42.0039, "longitude": -87.9704 } }
+			}
+		]
+	},
+	{
+		"laneID": "air-nrt-sea-dray",
+		"description": "Trans-Pacific air cargo Tokyo Narita to Seattle plus Kent Valley drayage",
+		"cargoMassTonnes": 1.8,
+		"legs": [
+			{
+				"legID": "air-main",
+				"mode": "air",
+				"vehicleClass": "air_cargo_long_haul",
+				"origin": { "label": "Narita International", "code": "NRT", "codeType": "iata" },
+				"destination": { "label": "Seattle-Tacoma International", "code": "SEA", "codeType": "iata" }
+			},
+			{
+				"legID": "dray-sea",
+				"mode": "road",
+				"vehicleClass": "hgv_rigid_drayage",
+				"origin": { "label": "Seattle-Tacoma International", "code": "SEA", "codeType": "iata" },
+				"destination": { "label": "Kent WA Industrial Park", "point": { "latitude": 47.3809, "longitude": -122.2348 } }
+			}
+		]
+	},
+	{
+		"laneID": "air-lhr-fra-short",
+		"description": "Short-haul European air cargo London Heathrow to Frankfurt",
+		"cargoMassTonnes": 1.2,
+		"legs": [
+			{
+				"legID": "air-short",
+				"mode": "air",
+				"vehicleClass": "air_cargo_short_haul",
+				"origin": { "label": "London Heathrow", "code": "LHR", "codeType": "iata" },
+				"destination": { "label": "Frankfurt Main", "code": "FRA", "codeType": "iata" }
+			}
+		]
+	}
+]

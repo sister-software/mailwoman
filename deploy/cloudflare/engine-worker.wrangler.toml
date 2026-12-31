@@ -1,0 +1,29 @@
+# Parameterized Cloudflare Worker template: parse, geocode, reverse, and standardize engine (`engine-worker`).
+#
+# Deploy with:
+#   wrangler deploy --config deploy/cloudflare/engine-worker.wrangler.toml
+
+name = "mailwoman-engine"
+main = "../../packages/engine-worker/lib/index.ts"
+compatibility_date = "2026-10-24"
+workers_dev = false
+
+[vars]
+# Optional custom public asset origin if you expose PUBLIC_BUCKET via a custom domain.
+# Leave unset when reading weights/FSTs directly from the bound `PUBLIC_BUCKET` R2 bucket.
+# MAILWOMAN_ASSET_BASE_URL = "https://public.<YOUR_DOMAIN>/mailwoman/"
+MAILWOMAN_DATA_POLICY = "standard"
+MAILWOMAN_SOURCE_ORDER = "registers-first"
+
+# Private service binding to the gazetteer Worker (`mailwoman-gazetteer`).
+[[services]]
+binding = "GAZETTEER"
+service = "mailwoman-gazetteer"
+
+# Direct R2 binding for private release weights, lexicons, and FST artifacts (zero dependency on mailwoman.post).
+[[r2_buckets]]
+binding = "PUBLIC_BUCKET"
+bucket_name = "<YOUR_PUBLIC_BUCKET>"
+
+# Optional commercial license secret (stamps LicenseRef-Commercial when verified offline):
+#   wrangler secret put MAILWOMAN_LICENSE_KEY --config deploy/cloudflare/engine-worker.wrangler.toml

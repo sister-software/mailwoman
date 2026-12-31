@@ -1,0 +1,50 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+import { expect, test } from "vitest"
+
+import { isUSStateAbbreviation, US_STATE_ABBREVIATIONS, US_STATE_BY_ABBREVIATION, US_STATE_NAMES } from "#us/state"
+
+test("isUSStateAbbreviation: true for a sample of states, DC, and territories", () => {
+	for (const abbr of ["CA", "NY", "TX", "AK", "HI", "DC", "PR", "GU", "VI", "MP", "AS"]) {
+		expect(isUSStateAbbreviation(abbr)).toBe(true)
+	}
+})
+
+test("isUSStateAbbreviation: case-insensitive (abbreviation arrives from raw address text)", () => {
+	expect(isUSStateAbbreviation("ca")).toBe(true)
+	expect(isUSStateAbbreviation("Ny")).toBe(true)
+	expect(isUSStateAbbreviation("tX")).toBe(true)
+})
+
+test("isUSStateAbbreviation: false for non-state / malformed / non-string input", () => {
+	expect(isUSStateAbbreviation("XX")).toBe(false)
+	expect(isUSStateAbbreviation("California")).toBe(false) // full name rather than abbreviation
+	expect(isUSStateAbbreviation("CAL")).toBe(false)
+	expect(isUSStateAbbreviation("C")).toBe(false)
+	expect(isUSStateAbbreviation(" CA ")).toBe(false) // predicate doesn't trim
+	expect(isUSStateAbbreviation("")).toBe(false)
+	expect(isUSStateAbbreviation(42)).toBe(false)
+	expect(isUSStateAbbreviation(null)).toBe(false)
+	expect(isUSStateAbbreviation(undefined)).toBe(false)
+})
+
+test("US_STATE_ABBREVIATIONS: lists no abbreviation twice", () => {
+	expect(new Set(US_STATE_ABBREVIATIONS).size).toBe(US_STATE_ABBREVIATIONS.length)
+})
+
+test("every abbreviation has a name, and every abbreviation in the list keys the name map", () => {
+	expect(Object.keys(US_STATE_BY_ABBREVIATION)).toHaveLength(US_STATE_ABBREVIATIONS.length)
+
+	for (const abbr of US_STATE_ABBREVIATIONS) {
+		expect(US_STATE_BY_ABBREVIATION[abbr]).toBeTruthy()
+	}
+})
+
+test("US_STATE_NAMES: derived from the name map, one name per abbreviation", () => {
+	expect(US_STATE_NAMES).toHaveLength(US_STATE_ABBREVIATIONS.length)
+	expect(US_STATE_NAMES).toContain("California")
+	expect(US_STATE_NAMES).toContain("Georgia")
+	expect(US_STATE_NAMES).toContain("Washington")
+	expect(US_STATE_NAMES).not.toContain("Narnia")
+})

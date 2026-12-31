@@ -1,0 +1,48 @@
+{
+	"name": "@mailwoman/neural-weights-cjk",
+	"version": "14.0.1",
+	"private": true,
+	"description": "Base character-level neural address-parser weights for Mailwoman covering Japanese, Korean, and Chinese scripts.",
+	"keywords": [
+		"address-parser",
+		"chinese",
+		"cjk",
+		"japanese",
+		"korean",
+		"mailwoman",
+		"neural-weights",
+		"onnx",
+		"postal-address"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sister-software/mailwoman.git",
+		"directory": "packages/neural-weights-cjk"
+	},
+	"files": [
+		"model.onnx",
+		"char-vocab.json",
+		"model-card.json",
+		"LICENSE.md",
+		"PROVENANCE.json",
+		"README.md",
+		"README.*.md"
+	],
+	"exports": {
+		"./*": "./*"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"devDependencies": {
+		"@mailwoman/resolver-wof-sqlite": "workspace:*"
+	},
+	"mailwoman": {
+		"encoder": "char"
+	}
+}

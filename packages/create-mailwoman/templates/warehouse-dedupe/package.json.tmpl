@@ -1,0 +1,19 @@
+{
+	"name": "{{PROJECT_NAME}}",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dedupe": "node src/dedupe.ts data/sample-crm.jsonl",
+		"dedupe:csv": "node src/dedupe.ts data/sample-crm.csv",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@mailwoman/match": "{{MAILWOMAN_RANGE}}",
+		"mailwoman": "{{MAILWOMAN_RANGE}}"
+	},
+	"devDependencies": {
+		"@types/node": "{{TYPES_NODE_VERSION}}",
+		"typescript": "{{TYPESCRIPT_VERSION}}"
+	}
+}

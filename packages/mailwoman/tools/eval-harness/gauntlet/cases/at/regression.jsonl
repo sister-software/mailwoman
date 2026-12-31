@@ -1,0 +1,1 @@
+{"id":"intl-vienna-austria","input":"Vienna, Austria","source":"conformance","addressKind":"intl_city_country","country":"AT","status":"pass","expectComponents":{"locality":"Vienna"},"expectLat":48.2083,"expectLon":16.3725,"expectToleranceM":25000,"addedAt":"2026-06-30","note":"Explicit country disambiguates Vienna, Austria from US homonyms."}

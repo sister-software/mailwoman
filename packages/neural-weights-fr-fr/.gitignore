@@ -1,0 +1,28 @@
+# Symlinks created by `scripts/link-dev-weights.sh` for local testing.
+# At publish time these get replaced with real files copied from $MAILWOMAN_DATA_ROOT/
+# (per the `files` array in package.json).
+/model.onnx
+/tokenizer.model
+
+# Soft-feed artifacts materialized at publish time by scripts/copy-weights.ts (#718 D1):
+# the compact PCB1 postcode-anchor binary + the gazetteer-anchor lexicon.
+/postcode-*.bin
+/anchor-lexicon-v1.json
+
+# Per-locale FST gazetteer (FST-distribution arc, 2026-07-25) — dev symlink from
+# $MAILWOMAN_DATA_ROOT/db/wof/fst-per-locale/, real binary staged at publish time.
+/fst-*.bin
+
+# Evidence-bundle lexicons (Option-A, 6.7.0-bundle): materialized at dev-link/publish time from
+# data/gazetteer/ + the data root (same treatment as anchor-lexicon-v1.json above). Version-wildcarded
+# so a lexicon bump never re-strays.
+/street-type-lexicon-*.json
+/locality-surface-lexicon-*.json
+
+# The #1104 country soft-feed lexicon (same treatment — copied from data/gazetteer/ at
+# dev-link/publish time; this line existed in en-us since #1104 but was never mirrored here).
+/country-surface-lexicon-v1.json
+
+# The placetype-pair index (hierarchy campaign R6) — built from the raw BAN dump by
+# `scripts/link-dev-weights.ts` for local dev, fetched from the HF bucket at publish time.
+/pair-index-*.bin

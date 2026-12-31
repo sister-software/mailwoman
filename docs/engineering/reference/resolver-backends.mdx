@@ -1,0 +1,158 @@
+---
+title: Resolver backends
+description: The candidate-table gazetteer backend (`WOFCandidateTableLookup`), how it is selected, and historical FTS comparison records.
+---
+
+Mailwoman resolves places through `WOFCandidateTableLookup` over `candidate.db`. The legacy
+`WOFSQLitePlaceLookup` (FTS5) backend was retired in `#4070`. The backend and the country policy are
+separate settings: `--country-scope` sets the policy (see [Country scope](#country-scope)).
+
+|             | `WOFCandidateTableLookup` (candidate)     | `WOFSQLitePlaceLookup` (retired FTS) |
+| ----------- | ----------------------------------------- | ------------------------------------ |
+| Index       | byte-range candidate table, clustered     | FTS5 over the admin distribution     |
+| Order       | population-first, country-agnostic        | bm25 + exact-match tiering           |
+| Postcodes   | 3.66 M rows                               | none in the admin distribution       |
+| Exonyms     | `name_key` aliases (`Munich` → `München`) | literal string match only            |
+| Selected by | **required** — see below                  | retired (`#4070`)                    |
+
+## Selection
+
+`resolveCandidateDBPath` (`packages/mailwoman/lib/engine/resolver-backend.ts`) reads, in order:
+
+1. an explicit option (`--candidate-db`),
+2. `$MAILWOMAN_CANDIDATE_DB`,
+3. the active selection,
+4. the convention path `<data-root>/db/wof/candidate.db`.
+
+Each source is used only if the file exists on disk. `none` in either the explicit option or the env
+variable disables automatic candidate resolution and causes `createResolverBackend` to fail closed.
+
+## Country scope
+
+`--country-scope` (`parse`, `geocode`) decides whether `--locale`'s region subtag scopes the
+resolver, independent of which backend is selected:
+
+| value            | behavior                      |
+| ---------------- | ----------------------------- |
+| `auto` (default) | scope on the FTS backend only |
+| `locale`         | always scope from `--locale`  |
+| `none`           | never scope                   |
+
+An explicit `--default-country` outranks all three.
+
+`auto` can invalidate backend comparisons because switching backends can also change the country scope.
+`12 Rue de Rivoli, 75001 Paris` resolves to Paris TX on FTS and to Paris FR
+on candidate. That looks like a backend difference, but the country filter causes all of it:
+
+| arm                   | result                                          |
+| --------------------- | ----------------------------------------------- |
+| FTS + `dc=US`         | 33.668553, −95.544350 — `Paris` **TX**          |
+| FTS + `dc=none`       | 48.856599, 2.342841 — `Paris` **FR**            |
+| candidate + `dc=US`   | 32.960001, −96.838499 — `Paris Township` **TX** |
+| candidate + `dc=none` | 48.856599, 2.342841 — `Paris` **FR**            |
+
+The names come from the gazetteer's own `name` field, re-read on 2026-08-04. The `dc=US` candidate
+coordinate lands in Dallas, but the place `wof:404526387` is `Paris Township`. The table gives the
+place's name rather than the metro's, so it shows that both backends match the string `Paris`.
+
+**Any comparison between backends must pin `--country-scope` to `locale` or `none` on both
+arms**, or run the full 2×2. See
+`2026-08-03-backend-parity.md` for the
+investigation that established this, and
+`2026-08-03-postcode-locality-scoping.md`
+for the country-filter half. That half is still an open decision.
+
+## Candidate and FTS on the tier-1 locales
+
+Candidate is the default because of these results. They were measured on 2026-08-04 on the two tier-1 locales, using 150 committed
+OpenAddresses rows for each, with country scope pinned identically across arms. Each row is graded
+by the great-circle distance from the resolved **locality-tier** coordinate to the real address
+point.
+
+**US** (`oa-us-coord-150`): the rows are identical at `dc=US` and `dc=none`, because a well-formed US
+address contains its own region and postcode, so the filter never changes a result:
+
+|           | ≤1 km |   ≤5 km |  ≤25 km | ≤100 km |      p50 |  p90 |    p99 |    max |
+| --------- | ----: | ------: | ------: | ------: | -------: | ---: | -----: | -----: |
+| FTS       |    28 | **101** |     149 |     149 | **3.19** | 10.1 |     20 |    692 |
+| candidate |    28 |     100 | **150** | **150** |     3.22 | 10.1 | **18** | **20** |
+
+**FR** (`oa-fr-coord-150`), `dc=FR`:
+
+|           |  ≤1 km |   ≤5 km |  ≤25 km | ≤100 km |      p50 |     p90 |    p99 |    max |
+| --------- | -----: | ------: | ------: | ------: | -------: | ------: | -----: | -----: |
+| FTS       |     64 |     126 |     126 |     134 |     1.27 |   144.2 |    572 |    572 |
+| candidate | **68** | **141** | **145** | **149** | **1.11** | **2.4** | **53** | **53** |
+
+Candidate moves 1 US row and 19 FR rows inside the 25 km line and moves none outside it. The largest
+gains are in the tail. Worst-case error drops from 692 km to 20 km on US and from 572 km to 53 km on
+FR, and FR's p90 drops from 144.2 km to 2.4 km.
+
+### Residuals
+
+The candidate backend shipped as the default with the regressions below. The project grades the
+assembled coordinate. On that measure candidate is equal or better at every threshold on both tier-1
+locales except two US columns, where FTS leads by one row at ≤5 km (101 against 100) and by 0.03 km at
+p50 (3.19 against 3.22).
+
+- **FR: 1 row of 150 stops resolving.** The row is
+  `Chemin de l'Acco des Guérins 128, 05130 Venterol`. Two French communes are called Venterol (05 and
+  26). FTS returns one, and candidate returns neither.
+- **FR: 5 rows of 150 resolve to a commune with a different name within 25 km.** Locality name-match drops
+  from 150/150 to 145/150, while every one of those rows' coordinates stays inside 25 km, and several
+  stay inside 2 km. Examples: `Agudelle` → `Allineuc` (2.24 km), `Agassac` → `Saint-Pierre-Laval`
+  (2.28 km).
+- **POI board drops from 51/51 to 50/51.** `gas station near Ottawa ON` anchors on Ottawa, Illinois,
+  1151 km away. Canada is in **no** tier (see [support targets](../../articles/reference/support.mdx)), and the cause is upstream of the
+  backend. The parse emits `Ottawa ON` as one locality span, so no region token remains for the
+  coherence check to use. `Ottawa, ON` passes only because the candidate table happens to contain a
+  synthetic Overture row with the name "Ottawa, ON".
+
+### Which tier to grade
+
+Do not grade "the deepest coordinated node". The candidate table holds 3.66 M postcodes, and the
+FTS admin distribution has none, so "deepest" means _postcode_ on one arm and _locality_ on the
+other. That comparison on the FR set reports a 54-row gain at sub-km distance. That gain
+compares a commune centroid (0.5 km from the address) against a postcode-area centroid (7 km).
+French communes are small, and one postcode spans several of them. Choose one specific tier and grade
+both arms at that tier.
+
+To reproduce, pass the model, tokenizer and model card explicitly, because the eval doesn't resolve
+installed weights:
+
+```sh
+mailwoman eval oa-resolver \
+  --eval <rows.jsonl> \
+  --model <model.onnx> --tokenizer <tokenizer.model> --model-card <model-card.json> \
+  --default-country <cc|none> \
+  [--candidate-db <path>]
+```
+
+## Retirement of the legacy FTS backend
+
+`WOFCandidateTableLookup` implements `findPlace`, `ancestors` (over `candidate_ancestor`),
+`postal_city_candidate` alias probing, and SymSpell `candidate_del1` typo recovery. The legacy
+`WOFSQLitePlaceLookup` (FTS5) backend, `ranking/name-score.ts`, `lookup/extracts.ts`, standalone
+`WOFPostalCityAliasLookup`, and `mailwoman gazetteer build fts` were retired in `#4070`. Forward
+place resolution now requires `candidate.db`.
+
+## Resolver scores
+
+`node.metadata.resolver_score` is derived from bm25 on FTS (≈19–41) and from population/`neg_rank`
+on candidate (≈5–7). A consumer must not keep a hardcoded threshold across a backend switch.
+
+Within either backend, the score also **cannot screen out errors**. On 40 gold rows, the range of
+scores for wrong answers falls inside the range for correct answers, and their mean is _higher_ (FTS
+25.67 wrong vs 24.33 correct, candidate 6.52 vs 6.07). Any threshold that discards errors also
+discards correct answers, so this field cannot support an abstention mechanism in its current form.
+
+## Synthetic place IDs
+
+`packages/core/lib/resolver/synthetic-id-ranges.ts` is the single registry of synthetic `spr_id` ranges above real Who's On First IDs (`WOF_ID_CEILING = 2_000_000_000`, `mailwoman`-minted WOF records at `9_895_000_000..9_896_000_000`):
+
+- **Administrative and single-country synthetic bases:** Overture divisions (`8_000_000_000_000`), GeoNames places (`9_000_000_000_000`), GeoNames postal (`9_500_000_000_000`), NL PC6 (`9_600_000_000_000`), NZ localities (`9_650_000_000_000`), GB Code-Point Open (`9_700_000_000_000`), NI OSM postcodes (`9_800_000_000_000`), CZ districts (`9_850_000_000_000`), and TW districts (`9_900_000_000_000`).
+- **Country-partitioned synthetic postcode bases:** Overture postcode centroids (`OVERTURE_POSTAL_ID_BASE = 10_000_000_000_000`) and GeoNames international postcode extracts (`GEONAMES_INTL_POSTAL_ID_BASE = 11_000_000_000_000`). Each holds a `1e12` span partitioned into disjoint `1e9` per-country bands (`assignSyntheticPostcodeIDs`) so separately built country extracts cannot collide with each other or with WOF IDs.
+- **Source-prefixed place IDs:** `formatPlaceID` formats real WOF IDs as `wof:<id>`, registered synthetic IDs as `<range>:<id>` (for example `overture-postal:<id>` or `codepoint:<id>`), and unregistered IDs as `place:<id>`. `parsePlaceID` and `sprIDFromPlaceID` parse those strings back to `{ source, id }` and numeric `spr_id`.
+- **Short-circuits for point-only postcodes:** `isSyntheticPostcodeID` identifies synthetic postcode IDs so callers such as `mailwoman-gazetteer` skip polygon and ancestor lookups for records that have neither boundaries nor `candidate_ancestor` rows.
+
+Because builders for Overture administrative rows can reassign numeric IDs across builds, grade by coordinate when comparing builds or backends.

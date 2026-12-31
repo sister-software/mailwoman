@@ -1,0 +1,170 @@
+---
+title: 使用 Mailwoman MCP 伺服器
+description: 安裝 stdio MCP 伺服器、在 Codex CLI 或其他 MCP 用戶端中註冊、驗證地址解析、地理編碼與 POI 搜尋呼叫，並了解各工具所需的本機資料。
+role: guide
+verified-with: mailwoman v12.5.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 使用 Mailwoman MCP 伺服器
+
+使用此流程為 MCP 用戶端（例如 Codex CLI、Claude Code 或其他代理程式）提供 Mailwoman 的地址解析、地理編碼與興趣點（POI）工具。`@mailwoman/mcp` 以 stdio 伺服器形式執行：用戶端會將其啟動為子程序，並透過標準輸入與輸出交換 JSON-RPC 訊息。
+
+## 前置需求
+
+<CommonPrerequisites />
+
+將 MCP 伺服器與 `mailwoman` 一併安裝：
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/mcp
+```
+
+`mailwoman_parse` 不需要任何地理資料庫即可執行。`mailwoman_geocode`、`mailwoman_poi_search` 與 `mailwoman_overpass_export` 則需要在 `$MAILWOMAN_DATA_ROOT` 下具備地點候選資料庫，以及選用的地址點與 POI 資料庫：
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+
+npx mailwoman data pull places
+npx mailwoman data pull poi
+npx mailwoman data pull us --only us-dc
+```
+
+已發佈的 `poi` 資料包涵蓋美國、加拿大、墨西哥與法國。若於本機建置全球版 `poi.db` 並放置於 `$MAILWOMAN_DATA_ROOT/db/poi/poi.db`，即可將 POI 覆蓋範圍擴展至全球。
+
+## 1. 在您的用戶端中註冊伺服器
+
+伺服器可執行檔名稱為 `mailwoman-mcp`。每個註冊工具皆設定 MCP 提示屬性 `readOnlyHint: true`、`destructiveHint: false`、`idempotentHint: true` 與 `openWorldHint: false`。執行 `npx mailwoman-mcp --help` 可檢視所有 CLI 選項。
+
+### Codex CLI
+
+在 `~/.codex/config.toml` 中加入伺服器項目：
+
+```toml
+[mcp_servers.mailwoman]
+command = "npx"
+args = ["mailwoman-mcp"]
+
+[mcp_servers.mailwoman.env]
+MAILWOMAN_DATA_ROOT = "/home/you/mailwoman-data"
+```
+
+### 使用 `mcpServers` JSON 的用戶端
+
+讀取 `mcpServers` JSON 組態的用戶端（如 Claude Code、Claude Desktop 與 Cursor）請加入以下結構的項目：
+
+```json
+{
+	"mcpServers": {
+		"mailwoman": {
+			"command": "npx",
+			"args": ["mailwoman-mcp"],
+			"env": { "MAILWOMAN_DATA_ROOT": "/home/you/mailwoman-data" }
+		}
+	}
+}
+```
+
+請務必將 `MAILWOMAN_DATA_ROOT` 設為絕對路徑，因為用戶端啟動伺服器時可能未載入您的 Shell 環境變數。若用戶端是在安裝專案之外的目錄啟動伺服器，請將 `command` 設為 `node_modules/.bin/mailwoman-mcp` 的完整路徑。
+
+當 `$MAILWOMAN_DATA_ROOT/db/poi/poi.db`（或已啟用的 POI 選取項目）存在時，`mailwoman_poi_search` 會自動偵測載入。當 `$MAILWOMAN_DATA_ROOT/db/poi/poi-rollups.db`（透過 `mailwoman gazetteer build poi rollups` 建置）存在時，`mailwoman_poi_aggregate` 亦會自動偵測載入。僅在需要指向其他 POI 資料庫時，才需於 `args` 中傳入 `["mailwoman-mcp", "--poi-db", "/path/to/poi.db"]` 或 `["mailwoman-mcp", "--poi-rollups-db", "/path/to/poi-rollups.db"]`。傳入 `"--telecom"` 則可額外開放四個美國 FCC 寬頻與申報人查詢工具。
+
+## 2. 透過單次呼叫驗證伺服器
+
+安裝 MCP TypeScript SDK 並將以下指令碼儲存為 `mcp-check.ts`。該指令碼會比照實際用戶端方式啟動伺服器、列出預設工具，並依序呼叫解析、地理編碼與 POI 搜尋：
+
+```sh npm2yarn
+npm install @modelcontextprotocol/sdk
+```
+
+以下驗證使用 `@modelcontextprotocol/sdk` 1.32.2；若未釘選版本，安裝時可能會解析至較新的 SDK 版本。
+
+```ts
+import { Client } from "@modelcontextprotocol/sdk/client/index.js"
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
+import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js"
+
+// Pass the shell's environment, including MAILWOMAN_DATA_ROOT, to the server.
+const env: Record<string, string> = {}
+
+for (const [key, value] of Object.entries(process.env))
+	if (value != null) {
+		env[key] = value
+	}
+
+const transport = new StdioClientTransport({ command: "npx", args: ["mailwoman-mcp"], env, stderr: "ignore" })
+const client = new Client({ name: "mcp-check", version: "1.0.0" })
+
+await client.connect(transport)
+
+const { tools } = await client.listTools()
+
+console.log(`tools: ${tools.map((tool) => tool.name).join(", ")}`)
+
+for (const [name, args] of [
+	["mailwoman_parse", { text: "10 Downing St, London SW1A 2AA" }],
+	["mailwoman_geocode", { text: "10 Downing St, London SW1A 2AA" }],
+	["mailwoman_poi_search", { query: "find all the Chinese restaurants in London", limit: 20 }],
+	[
+		"mailwoman_poi_aggregate",
+		{ category: "Chinese restaurants", group_by: "locality", country: "GB", metric: "count", limit: 10 },
+	],
+] as const) {
+	const result = CallToolResultSchema.parse(await client.callTool({ name, arguments: args }))
+
+	console.log(`\n${name} isError: ${result.isError ?? false}`)
+
+	for (const part of result.content)
+		if (part.type === "text") {
+			console.log(part.text)
+		}
+}
+
+await client.close()
+```
+
+執行驗證指令碼：
+
+```sh
+node mcp-check.ts
+```
+
+第一行會列出七個預設工具：
+
+```text
+tools: mailwoman_parse, mailwoman_geocode, mailwoman_places_in_bbox, mailwoman_poi_search, mailwoman_poi_aggregate, mailwoman_overpass_export, mailwoman_layer_manifest
+```
+
+`mailwoman_parse` 會回傳精簡的解析承載（`input`、`normalized`、`locale`、`kind`、`tree` 與 `faults`）。傳入 `verbose: true` 可額外取得 `offsetMap`、`tokenClasses` 與各階段耗時。
+
+`mailwoman_geocode` 回傳與 `mailwoman geocode` 相同的結果物件，並附上 `applied` 欄位說明目前套用的語系與國家範圍。
+
+`mailwoman_poi_search` 支援自然語言或結構化查詢（如 `"find all the Chinese restaurants in London"` 或 `"Chinese restaurants in London"`）。使用 `in <place>` 的查詢會掃描解析出之錨點的外接矩形；使用 `near <place>` 的查詢則會以錨點座標為中心進行半徑搜尋。每次執行的回應皆包含 `results`（含座標、`street`、距離以及可用的 Who's On First 行政階層）與供分頁使用的 `search` 中繼資料（`scope`、`totalMatched`、`returned`、`offset`、`limit` 與 `truncated`）。
+
+`mailwoman_poi_aggregate` 會使用 `poi-rollups.db`，依觀測到的 POI 數量、推導的每十萬居民比率，或上層分類占比（例如 `chinese_restaurant / restaurant`）為城市、區域或國家排序。每筆回應皆會回報 `coverage_basis: "source_present"`、標準人口來源證明與衝突資訊、針對洲別分組（`"europe"`、`"asia"`）明確標註的 `transcontinental` 中繼資料、`regionClaim`，以及在資料覆蓋稀疏或分類粒度可能扭曲排名時自動附上的結構化溯因假設（`fact`、`deduction`、`estimate`、`hypothesis`）。
+
+`mailwoman_places_in_bbox` 會查詢與 WGS-84 外接矩形（`min_lon`、`min_lat`、`max_lon`、`max_lat`）相交的 Who's On First 行政區；當存在 `wof-polygons*.db` 時回傳精確的多邊形相交面積，若地點缺少多邊形則標記為 `containment: "bbox"`。
+
+## 3. 了解各工具所需的本機資料
+
+伺服器的錯誤訊息以「gazetteer（地名詞典）」泛指所有定位解析器資料庫（候選資料庫或 Who's On First 擷取檔）。若兩者皆不存在，`mailwoman_geocode`、`mailwoman_poi_search` 與 `mailwoman_overpass_export` 會回傳 `isError: true` 並提示執行 `mailwoman data pull places`，同時伺服器程序會維持運行。
+
+| 工具                                                                                                                 | 預設狀態            | 所需資料                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `mailwoman_parse`                                                                                                    | 已啟用              | 純解析無須資料；設為 `poi: true` 時需要地名詞典。                                                                        |
+| `mailwoman_geocode`                                                                                                  | 已啟用              | `$MAILWOMAN_DATA_ROOT` 下的地名詞典；若需建築物級（屋頂級）定位解析則另需地址點資料。                                    |
+| `mailwoman_places_in_bbox`                                                                                           | 已啟用              | `admin-global-priority.db`（可選配 `wof-polygons*.db` 以取得精確多邊形歸屬）。                                           |
+| `mailwoman_poi_search`                                                                                               | 已啟用              | 地名詞典加上 `poi.db`（自動從 `$MAILWOMAN_DATA_ROOT` 偵測，或透過 `--poi-db` / `poi_database_path` 指定）。              |
+| `mailwoman_poi_aggregate`                                                                                            | 已啟用              | `poi-rollups.db` 加上 `admin-global-priority.db`（自動從 `$MAILWOMAN_DATA_ROOT` 偵測，或透過 `--poi-rollups-db` 指定）。 |
+| `mailwoman_overpass_export`                                                                                          | 已啟用              | 用於解析錨點的地名詞典。僅印出限定國家的 OverpassQL 查詢，不會實際執行。                                                 |
+| `mailwoman_layer_manifest`                                                                                           | 已啟用              | 含有 `layer_manifest` 之圖層資料庫路徑（`database_path`）；缺少 `layer_coverage` 時回傳 `coverage: null`。               |
+| `mailwoman_bdc_filing_landscape`、`mailwoman_plausibility_check`、`mailwoman_filer_lookup`、`mailwoman_filer_family` | 選用（`--telecom`） | 美國 FCC `bdc.db` 或 `filer.db` 路徑（當 `mailwoman_plausibility_check` 對 `address` 進行地理編碼時另需地名詞典）。      |
+
+## 相關資源
+
+- [跨城市與國家排名並比較興趣點](./aggregate-pois.mdx)說明如何建置 `poi-rollups.db` 與解讀 `mailwoman_poi_aggregate` 回傳的知識狀態欄位。
+- [查詢外接矩形內的行政區](./find-places-in-bbox.mdx)說明 `mailwoman places --bbox`、`placesIntersecting` 與 `mailwoman_places_in_bbox`。
+- [對地址檔案進行地理編碼](../tutorials/geocode-a-file.mdx)說明地理編碼結果的各個欄位。
+- [檢視解析結果](../tutorials/inspect-a-parse.mdx)說明解析樹與其偏移量資訊。
+- [資料與語系](../reference/data-and-locales.mdx)列出已發佈的資料包。

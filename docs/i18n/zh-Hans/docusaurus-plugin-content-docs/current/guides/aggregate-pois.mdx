@@ -1,0 +1,142 @@
+---
+title: 跨城市与国家排序和对比兴趣点（POI）
+description: 基于 poi.db 构建 poi-rollups.db，按观测到的 POI 数量、人均密度或类别占比对城市和国家排序，并检查认识论覆盖诊断。
+role: guide
+verified-with: mailwoman v12.5.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 跨城市与国家排序和对比兴趣点（POI）
+
+使用本流程回答跨地区兴趣点对比问题，例如“英国哪些城市的中餐馆最多？”或“欧洲哪些国家的人均中餐馆数量最高？”。Mailwoman 从与 `poi.db` 并排构建的封装附属数据库 `poi-rollups.db` 直接回答此类查询，而无需在查询时扫描数千万条记录。
+
+所有计数均来自 Overture Maps Places，并采用 `source_present` 覆盖基准。每个响应都会区分实测下界与衍生人均比率，附带同级类别占比以便在测绘召回率不均时比较集中度，并在稀疏覆盖、分类粒度或分母失配可能扭曲排名时附加结构化的溯因假设。
+
+## 前置条件 \{#prerequisites\}
+
+<CommonPrerequisites />
+
+安装运行时软件包：
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/resolver-wof-sqlite @mailwoman/sqlite
+```
+
+将 `$MAILWOMAN_DATA_ROOT` 指向包含 `db/poi/poi.db`、`db/wof/admin-global-priority.db` 以及可选 Who's On First 多边形附属库（`db/wof/wof-polygons.db` 或 `db/wof/wof-polygons-*.db`）的目录：
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+```
+
+## 1. 构建封装的 `poi-rollups.db` 附属库 \{#1-build-the-sealed-poi-rollupsdb-sidecar\}
+
+在构建或刷新 `poi.db` 后运行一次汇总构建命令：
+
+```sh
+npx mailwoman gazetteer build poi rollups
+```
+
+该命令会读取 `$MAILWOMAN_DATA_ROOT/db/poi/poi.db`、`$MAILWOMAN_DATA_ROOT/db/wof/admin-global-priority.db` 以及 `$MAILWOMAN_DATA_ROOT/db/wof/` 下自动检测到的多边形附属库，并将只读封装产物写入 `$MAILWOMAN_DATA_ROOT/db/poi/poi-rollups.db`。可通过 `--db`、`--admin-db`、`--polygons-db` 或 `--out` 覆盖任意路径。
+
+每条 POI 记录通过 `WOFPolygonStore` 至多分配到一个互不相交的 `locality` 和一个互不相交的 `region`；当某个地点缺少多边形记录时，回退到面积最小的相交行政边界框（`containment_basis: "bbox"`）。构建器会将每个 Overture 主类别沿 `@mailwoman/poi-taxonomy` 祖先链向上展开，保证 `0 <= category_poi_count <= parent_category_poi_count <= all_poi_count`，写入 `layer_coverage`，并在 `layer_manifest` 中记录 `poi_md5`、`admin_md5` 和 `polygons_md5`。
+
+在 2026-11-18.0 全球 Overture 快照（横跨 `439,657` 个 res-6 H3 网格的 `32,729,464` 条 POI）上，该构建生成了 `1.7 GB` 的封装版 `poi-rollups.db`，包含 `125,962` 条国家汇总行（`246` 个国家/地区）和 `13,079,647` 条地点汇总行（`260,861` 个地点），其中 `98.25%` 的地点归属通过多边形包含判定完成。
+
+## 2. 通过编程方式对城市与国家排序 \{#2-rank-cities-and-countries-programmatically\}
+
+将以下脚本保存为 `poi-rankings.ts`，按观测到的中餐馆数量对英国城市排序，并按每 100,000 名居民观测到的场所数对欧洲国家排序：
+
+```ts
+import { wofExtractPathsByName } from "@mailwoman/resolver-wof-sqlite/paths"
+import { poiRollupsDatabasePath, type POIRollupDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
+import type { PopulationDatabase } from "@mailwoman/resolver-wof-sqlite/population"
+import { openBuiltClient } from "@mailwoman/sqlite/sealed"
+import { aggregatePOIs, POIAggregateGroupBy, POIAggregateMetric } from "mailwoman/poi/aggregate"
+
+using rollupsDB = await openBuiltClient<POIRollupDatabase>(poiRollupsDatabasePath())
+using adminDB = await openBuiltClient<PopulationDatabase>(wofExtractPathsByName().adminGlobalPriority)
+
+const ukCities = await aggregatePOIs(
+	{
+		category: "Chinese restaurants",
+		groupBy: POIAggregateGroupBy.Locality,
+		country: "GB",
+		metric: POIAggregateMetric.Count,
+		limit: 5,
+	},
+	{ rollupsDB, adminDB }
+)
+
+for (const row of ukCities.rows) {
+	const sharePct =
+		row.induction.parentCategoryShare == null ? "n/a" : `${(row.induction.parentCategoryShare * 100).toFixed(1)}%`
+
+	console.log(`${row.name} (${row.id}): >=${row.poiCount} (${sharePct} of restaurants, ${row.containmentBasis})`)
+}
+
+const europePerCapita = await aggregatePOIs(
+	{
+		category: "chinese_restaurant",
+		groupBy: POIAggregateGroupBy.Country,
+		grouping: "europe",
+		metric: POIAggregateMetric.PerCapita,
+		includeTranscontinental: true,
+		limit: 5,
+	},
+	{ rollupsDB, adminDB }
+)
+
+for (const row of europePerCapita.rows) {
+	console.log(
+		`${row.name} (${row.country}): ${row.per100kResidents ?? "n/a"} per 100k (>=${row.poiCount} / pop ${row.population.value ?? "absent"})`
+	)
+}
+```
+
+运行该脚本：
+
+```sh
+node poi-rankings.ts
+```
+
+在 2026-11-18.0 全球 `poi-rollups.db` 与 `admin-global-priority.db` 上的实测输出如下：
+
+```text
+London (wof:101750367): >=877 (4.4% of restaurants, polygon)
+Glasgow (wof:1175612707): >=146 (10.5% of restaurants, polygon)
+Birmingham (wof:101750467): >=110 (5.7% of restaurants, polygon)
+Manchester (wof:101750525): >=89 (6.4% of restaurants, polygon)
+Edinburgh (wof:101750629): >=87 (6.5% of restaurants, polygon)
+
+Luxembourg (LU): 14.5647 per 100k (>=94 / pop 645397)
+United Kingdom (GB): 12.1081 per 100k (>=8152 / pop 67326569)
+Isle of Man (IM): 11.8226 per 100k (>=10 / pop 84584)
+Ireland (IE): 9.7035 per 100k (>=491 / pop 5060004)
+Netherlands (NL): 6.6626 per 100k (>=1172 / pop 17590672)
+```
+
+传入 `includeTranscontinental: false` 可从大洲分组中排除跨洲国家（`AZ`、`CY`、`ES`、`FR`、`GE`、`IT`、`KZ`、`NL`、`NO`、`RU`、`TR`）。保持启用时（默认行为），每个跨洲国家行都会附带 `transcontinental: { transcontinental: true, continents, evidence }`，便于调用方查看或过滤，避免静默遗漏。
+
+## 3. 解读响应中的三个认识论层次 \{#3-read-the-three-epistemic-layers-in-a-response\}
+
+每个 `POIAggregateResult` 将三类不同性质的结论清晰分离：
+
+| 字段                                                                                                                         | 角色                  | 所确立的结论                                                                                                                                                                                                                                                                                                             |
+| ---------------------------------------------------------------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `poiCount`、`lowerBound`、`per100kResidents`、`population`、`regionClaim`                                                    | **演绎（Deduction）** | 精确观测计数（`poiCountStatus: "observed"`，`lowerBound: true`）、每 100,000 居民衍生比率（`per100kStatus: "derived"`，缺失人口时为 `"unresolved"`）、规范的 Who's On First 人口溯源（`conflictCount`），以及基于 `coverage_basis: "source_present"` 汇总已评估地点的 `RegionClaim`。                                    |
+| `induction`（`parentCategoryShare`、`allPOIShare`、`mappedParentPer100kResidents`、百分位、`rankDivergence`）、`peerSummary` | **归纳（Induction）** | 将局部类别集中度（`chinese_restaurant / restaurant`）与同类地区中位数和四分位距（IQR）作比较。较高的 `parentCategoryShare` 配合较低的 `per100kResidents` 往往提示测绘召回率不均，而非物理数量稀缺。                                                                                                                      |
+| `diagnostics`（`triggers`、`facts`、`deductions`、`hypotheses`）                                                             | **溯因（Abduction）** | 仅在异常行上填充（零命中、人均比率落入最低四分位、排名大幅分歧、人口缺失或冲突，或回退至 `bbox` 包含判定）。评估四项竞争假设（`lower_local_density`、`sparse_source_coverage`、`taxonomy_granularity`、`boundary_or_denominator_mismatch`），并用 `StatementKind`（`fact`、`deduction`、`estimate`、`hypothesis`）标注。 |
+
+## 4. 通过 MCP 客户端查询 \{#4-query-from-an-mcp-client\}
+
+当 `$MAILWOMAN_DATA_ROOT/db/poi/poi-rollups.db` 存在时，`@mailwoman/mcp` 会自动发现它，并将 `mailwoman_poi_aggregate` 作为只读默认工具暴露出来。按照[使用 Mailwoman MCP 服务器](./use-mcp.mdx)注册服务后，即可直接在 Codex CLI、Claude Code 或其他 MCP 客户端中提出对比问题：
+
+- `"which cities in the uk have the most Chinese restaurants?"` 会以 `category: "chinese_restaurant"`、`group_by: "locality"`、`country: "GB"` 和 `metric: "count"` 调用 `mailwoman_poi_aggregate`。
+- `"Which European countries have the most Chinese restaurants? How many Chinese restaurants are there per capita?"` 会以 `group_by: "country"`、`grouping: "europe"` 和 `metric: "count"` / `"per_capita"` 调用 `mailwoman_poi_aggregate`。
+
+## 相关文档 \{#related\}
+
+- [使用 Mailwoman MCP 服务器](./use-mcp.mdx)：为 Codex CLI 和 `mcpServers` JSON 客户端配置 `mailwoman-mcp`。
+- [查找边界框内的行政地点](./find-places-in-bbox.mdx)：介绍支撑多边形包含判定的共享 `WOFPolygonStore` 和 `placesIntersecting` API。
+- [地址结果能够证明什么](../explanation/trust-and-evidence.mdx)：解释认识论状态、覆盖基准与溯源标记。

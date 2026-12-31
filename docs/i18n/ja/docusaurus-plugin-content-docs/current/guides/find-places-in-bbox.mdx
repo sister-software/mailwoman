@@ -1,0 +1,115 @@
+---
+title: バウンディングボックス内の行政地名を検索する
+description: CLI、TypeScript ライブラリ、または MCP サーバーから、正確なポリゴンクリッピングと被覆率付きで WGS-84 バウンディングボックスと交差する Who's On First 行政地名を検索します。
+role: guide
+verified-with: mailwoman v12.5.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# バウンディングボックス内の行政地名を検索する
+
+この手順では、地図ビューポートまたは WGS-84 バウンディングボックスと交差する Who's On First の行政地名（国、州・都道府県、郡、市区町村、または地区）を一覧取得します。Mailwoman は各地域がクエリボックスを覆う割合（`boxCoverageShare`）で一致候補を順位付けし、すべての候補に `relation`（`"contains"`、`"within"`、または `"overlaps"`）を付与するとともに、包含判定が正確なポリゴンクリッピング（`"polygon"`）とバウンディングボックスによるフォールバック（`"bbox"`）のどちらに基づくかを記録します。
+
+## 前提条件
+
+<CommonPrerequisites />
+
+パッケージをインストールします。
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/resolver-wof-sqlite @mailwoman/sqlite
+```
+
+この操作では、`place_bbox` R*Tree インデックスを備えた行政地名辞典（ガゼティア）（`mailwoman gazetteer build admin` に続けて `mailwoman gazetteer build fts` で構築される `admin-global-priority.db`）と、任意の Who's On First ポリゴンサイドカー（`wof-polygons.db` または `wof-polygons-*.db`）を読み込みます。
+
+```sh
+export MAILWOMAN_WOF_ADMIN_DB="$HOME/mailwoman-data/db/wof/admin-global-priority.db"
+export MAILWOMAN_WOF_POLYGONS_DB="$HOME/mailwoman-data/db/wof/wof-polygons.db"
+```
+
+ポリゴンサイドカーがない場合でも、`placesIntersecting` と `mailwoman places` は正常に動作し、すべての行に `containment: "bbox"` を設定します。
+
+## 1. CLI からバウンディングボックスを検索する
+
+`mailwoman places` に `--bbox=minLon,minLat,maxLon,maxLat` を渡します。`minLon` が負の値の場合、Node のフラグパーサーが先頭の `-` を別のフラグとして誤認しないよう、`=` 形式を使用してください。
+
+```sh
+npx mailwoman places --bbox=-0.2,51.45,0.05,51.55 --depth locality --limit 5 --format text
+```
+
+`admin-global-priority.db` と `wof-polygons-world-t0001-2026-11-25.db` を用いた実測出力は次のとおりです。
+
+```text
+bbox: [-0.2, 51.45, 0.05, 51.55] (5 places)
+  locality       London [wof:101750367] (contains, box=100.0%, place=12.1%, polygon)
+  region         Greater London [wof:1880762729] (contains, box=100.0%, place=12.1%, polygon)
+  macroregion    England [wof:404227469] (contains, box=100.0%, place=0.1%, polygon)
+  country        United Kingdom [wof:85633159] (contains, box=100.0%, place=0.1%, polygon)
+  macrocounty    Greater London [wof:1880762179] (overlaps, box=98.4%, place=11.9%, polygon)
+```
+
+各地名の `ancestors` 階層を含む機械可読な JSON を取得するには、`--format text` を省略するか `--format json` を指定します。`--depth` を明示的なプレイスタイプ一覧で上書きするには、`--placetypes locality,region` のように指定してください。
+
+## 2. TypeScript から `placesIntersecting` と `WOFPolygonStore` を呼び出す
+
+次のスクリプトを `places-in-bbox.ts` として保存します。
+
+```ts
+import { placesIntersecting } from "@mailwoman/resolver-wof-sqlite/extent"
+import { wofExtractPathsByName } from "@mailwoman/resolver-wof-sqlite/paths"
+import { resolveDefaultPolygonsDatabasePath, WOFPolygonStore } from "@mailwoman/resolver-wof-sqlite/polygon-store"
+import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
+import { DatabaseClient } from "@mailwoman/sqlite/client"
+
+using adminDB = new DatabaseClient<WOFDatabase>(wofExtractPathsByName().adminGlobalPriority, { readOnly: true })
+const polygonsPath = await resolveDefaultPolygonsDatabasePath()
+using polygonStore = polygonsPath ? new WOFPolygonStore({ path: polygonsPath }) : null
+
+const places = placesIntersecting(
+	adminDB,
+	{ minLon: -0.2, minLat: 51.45, maxLon: 0.05, maxLat: 51.55 },
+	{ depth: "locality", limit: 5, polygonStore }
+)
+
+for (const place of places) {
+	console.log(
+		`${place.placetype} ${place.name} (wof:${place.id}) relation=${place.relation} ` +
+			`box=${(place.boxCoverageShare * 100).toFixed(1)}% containment=${place.containment}`
+	)
+}
+```
+
+`placesIntersecting` の主な動作は次のとおりです。
+
+- **日付変更線をまたぐボックス：** `minLon > maxLon` の場合（例：フィジー周辺）、クエリは `±180°` で自動的に分割され、重複排除された地名候補がマージされます。
+- **点クエリ：** 面積がゼロのボックス（`minLat === maxLat && minLon === maxLon`）では、`WOFPolygonStore` に対する点内包判定が実行され、`boxCoverageShare: 1` および `placeShareInBox: 0` が設定されます。
+- **共有ポリゴンキャッシュ：** 単一の `WOFPolygonStore` インスタンスを `placesIntersecting`、`WOFReverseGeocoder`、およびカスタム空間チェックの間で共有できます。パース済みのジオメトリと球面面積を最大 `cacheCap` 件（デフォルト `4096`）までキャッシュします。
+
+## 3. オプトインの `focus` で住所パースをビューポート寄りにバイアスする
+
+ユーザーの地図ビューポートまたは基準座標が分かっているアプリケーションでは、オプトインの `focus` オブジェクトを `parser.parse` に渡せます。
+
+```ts
+import { createParser } from "mailwoman"
+
+await using parser = await createParser()
+
+const result = await parser.parse("Springfield", {
+	focus: { lat: 39.7817, lon: -89.6501, radiusKm: 50 },
+})
+
+console.log(result.kind.kind)
+```
+
+`focus` には `{ lat, lon, radiusKm? }` または `{ bbox: { minLon, minLat, maxLon, maxLat } }` を指定できます。省略した場合、パーサーとリゾルバーの動作は変わりません。
+
+## 4. MCP クライアントから検索する
+
+`@mailwoman/mcp` は、`mailwoman_places_in_bbox` を読み取り専用のデフォルトツールとして登録します。このツールは `$MAILWOMAN_DATA_ROOT/db/wof/admin-global-priority.db` と `wof-polygons*.db` を自動検出し、`min_lon`、`min_lat`、`max_lon`、`max_lat`、任意の `depth` または `placetypes`、および `limit` を受け取り、包含判定の来歴付きで順位付けされた地名リストを返します。
+
+## 関連項目
+
+- [座標を逆ジオコーディングする](./reverse-geocode.mdx)：単一の `(lat, lon)` 座標を包含する地名階層に解決します。
+- [都市・国単位で POI を順位付け・比較する](./aggregate-pois.mdx)：`WOFPolygonStore` 上でポリゴン割り当て済みの POI 集計を構築します。
+- [Mailwoman MCP サーバーを使う](./use-mcp.mdx)：他の MCP ツールとあわせて `mailwoman_places_in_bbox` を登録する方法を説明しています。

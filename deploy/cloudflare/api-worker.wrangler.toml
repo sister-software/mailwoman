@@ -1,0 +1,52 @@
+# Parameterized Cloudflare Worker template: public API gateway (`api-worker`).
+#
+# Replace `<YOUR_DOMAIN>` and `<YOUR_ZONE>` before running:
+#   wrangler deploy --config deploy/cloudflare/api-worker.wrangler.toml
+#
+# Uses zone-level path `routes` (requires a proxied DNS record for `api.<YOUR_DOMAIN>`),
+# never `custom_domain = true`, so tile and collection-item paths can route directly to
+# `tile-worker` and `gazetteer-worker` on the same hostname.
+
+name = "mailwoman-api"
+main = "../../packages/api-worker/lib/index.ts"
+compatibility_date = "2026-10-24"
+workers_dev = false
+
+routes = [{ pattern = "api.<YOUR_DOMAIN>/*", zone_name = "<YOUR_ZONE>" }]
+
+[vars]
+# Comma-separated browser origins (`*` for public APIs, or explicit origins).
+MAILWOMAN_ALLOWED_ORIGINS = "*"
+# Set "true" so curl and backend SDKs without an Origin header are admitted.
+MAILWOMAN_ALLOW_NON_BROWSER = "true"
+# Capability profile advertised on `/openapi.json`, `/conformance`, and `/ready`.
+MAILWOMAN_PROFILE = "full"
+
+# Private compute backend (`mailwoman-engine`).
+[[services]]
+binding = "API_BACKEND"
+service = "mailwoman-engine"
+
+# Optional service bindings for single-entrypoint `wrangler dev` testing:
+# [[services]]
+# binding = "TILES_BACKEND"
+# service = "mailwoman-tiles"
+#
+# [[services]]
+# binding = "GAZETTEER_BACKEND"
+# service = "mailwoman-gazetteer"
+
+# Optional per-IP rate limiting (pick an account-unique numeric namespace_id):
+# [[ratelimits]]
+# name = "LIMITER"
+# namespace_id = "1001"
+# simple = { limit = 60, period = 60 }
+
+# Optional Workers Analytics Engine dataset (logs route/status/tier/latency, zero raw addresses):
+# [[analytics_engine_datasets]]
+# binding = "ANALYTICS"
+# dataset = "mailwoman_api_metrics"
+
+# Optional secrets set via `wrangler secret put`:
+#   MAILWOMAN_API_KEY
+#   REQUEST_SIGNING_SECRET

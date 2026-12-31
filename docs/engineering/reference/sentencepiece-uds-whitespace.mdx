@@ -1,0 +1,24 @@
+---
+title: SentencePiece UDS literals with ASCII space silently fail to match
+topic: failure mode
+project: mailwoman
+tags: [tokenizer]
+written_at: 2026-05-23T18:09:47Z
+container: mailwoman-m-ship-v0-northern-constant-soap
+harvested_at: 2026-05-23T21:08:19.569Z
+source_sha: 378a55d64de58e24d6ddaabb14ec8f30a2422362
+---
+
+SP UDS are stored as the post-normalization form. SP normalizes ASCII spaces to U+2581 (▁) before matching against the UDS vocab, but the user-supplied string keeps the raw space.
+
+Symptom: pass `user_defined_symbols=['PO Box', 'SW1A 1AA']` to `spm.SentencePieceTrainer.train`. The trainer accepts the list (logs a warning about escaped chars in tokenizer.vocab, but doesn't fail). The output piece stream never emits 'PO Box' as a single piece — instead 'PO' decomposes to byte-fallback pieces (`<0x50>` `<0x4F>`) and the box decomposes into 'B' + byte-fallback chars.
+
+Fix: substitute ` ` → `▁` (U+2581 LOWER ONE EIGHTH BLOCK) in every UDS literal before passing to the trainer. Then the encoder matches: input 'Send to PO Box 1234' tokenizes to [..., '▁', 'PO▁Box', '▁', '1', '2', '3', '4'].
+
+Where this lived (retired in v14 when SentencePiece was removed): `sentencePieceSymbol` in the former tokenizer symbol helper and its unit test.
+
+SentencePiece produces no error log when the user-defined symbol fails to match. It encodes the string as byte-fallback pieces. If the byte-fallback rate is higher than expected while measuring it or checking that postcode symbols stay whole, check the symbol's whitespace first.
+
+## See also
+
+- Tokenizer A0 — baseline — the tokenizer retrain that hit this failure mode

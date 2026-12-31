@@ -1,0 +1,126 @@
+# Dependabot version-update config.
+#
+# Quick summary:
+# - Runs weekly.
+# - Covers 4 ecosystems: npm, cargo, GitHub Actions, and Docker.
+# - Minor + patch updates are grouped.
+#
+# Important:
+# - Security updates are handled separately in GitHub repo settings.
+# - `ignore` only suppresses *version-update PRs*.
+# - Security alerts / security PRs still appear, even for ignored packages.
+version: 2
+updates:
+  # npm (Yarn 4 workspaces)
+  # - One root lockfile covers all workspaces.
+  # - Using directory "/" updates everything.
+  # - Minor + patch updates are grouped weekly.
+  # - Major updates come as separate PRs.
+  # - The vitest family travels in its own group, at every update type.
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      # vitest family:
+      # - @vitest/browser-playwright and @vitest/coverage-v8 peer-require the
+      #   exact vitest version they were released with, and the Workers pool
+      #   peer-requires vitest, @vitest/runner and @vitest/snapshot.
+      # - A PR that moves one member without the others installs with Yarn's
+      #   YN0060 peer warning and fails the react browser-mode tests
+      #   (#2672, #2674).
+      # - Listed before npm-dependencies: a dependency joins the first group
+      #   whose patterns match it.
+      vitest:
+        applies-to: version-updates
+        patterns:
+          - "vitest"
+          - "@vitest/*"
+          - "@cloudflare/vitest-pool-workers"
+        update-types:
+          - "major"
+          - "minor"
+          - "patch"
+      npm-dependencies:
+        applies-to: version-updates
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # vitest and @vitest/*:
+      # - @mailwoman/license-worker runs under @cloudflare/vitest-pool-workers,
+      #   whose peer range is vitest ^4.1.0 (0.23.0 is the latest release).
+      # - The root and @mailwoman/react run vitest 5.
+      # - Dependabot reads the lowest installed version (4.1.x) as the current
+      #   one, so every vitest 5.x release is a major update from its point of
+      #   view, while the sibling packages installed only at the root (5.0.x)
+      #   would update as patches. Updating either half without the other
+      #   reproduces the skew above.
+      # - So: the family is bumped by hand until the pool admits vitest 5.
+      #   Then delete these two entries, move the license worker to vitest 5,
+      #   and the vitest group updates the whole family in one PR.
+      - dependency-name: "vitest"
+      - dependency-name: "@vitest/*"
+      # onnxruntime-node:
+      # - Bumps can change Node inference and trainer-parity output.
+      # - Handled manually with eval checks, never via Dependabot PRs.
+      - dependency-name: "onnxruntime-node"
+      # release-it:
+      # - Intentionally pinned to ^19.x.
+      # - @release-it-plugins/workspaces (used for multi-workspace publish)
+      #   only supports release-it peer: "^17 || ^18 || ^19".
+      # - No support for 20/21 yet.
+      # - Ignore major bumps until plugin support catches up.
+      # - Context: #1327 bumped to 21 and would have broken releases.
+      - dependency-name: "release-it"
+        update-types: ["version-update:semver-major"]
+
+  # Rust (cargo)
+  # - Dependency files: the root workspace's Cargo.toml and Cargo.lock.
+  # - `tch` stays pinned: its version selects the libtorch archive the trainer images download.
+  - package-ecosystem: "cargo"
+    directories:
+      - "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      rust-dependencies:
+        applies-to: version-updates
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "tch"
+
+  # GitHub Actions
+  # - Handles tag pins (e.g., @v7).
+  # - Handles SHA pins (updates SHA + trailing `# vX` comment).
+  # - All action updates are grouped into one PR.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      actions:
+        patterns:
+          - "*"
+
+  # Docker
+  # - Tracks the digest-pinned base images in the root Dockerfile
+  #   (`node:24.24-trixie-slim@sha256:...` and `gcr.io/distroless/nodejs24-debian13:nonroot@sha256:...`).
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      docker-base-images:
+        patterns:
+          - "*"

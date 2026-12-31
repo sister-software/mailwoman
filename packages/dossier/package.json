@@ -1,0 +1,75 @@
+{
+	"name": "@mailwoman/dossier",
+	"version": "14.0.1",
+	"description": "As-of building opportunity dossiers combining sourced property claims, layer readings, serviceability checks, and cited Markdown reports.",
+	"keywords": [
+		"building",
+		"dossier",
+		"evidence",
+		"geospatial",
+		"mailwoman",
+		"premises",
+		"provenance",
+		"reporting"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"contributors": [
+		{
+			"name": "Teffen Ellis",
+			"email": "teffen@sister.software"
+		}
+	],
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sister-software/mailwoman.git",
+		"directory": "packages/dossier"
+	},
+	"files": [
+		"out/**/*.js",
+		"out/**/*.js.map",
+		"out/**/*.d.ts",
+		"out/**/*.d.ts.map",
+		"README.md",
+		"README.*.md",
+		"lib/**/*.ts",
+		"!**/*.test.ts",
+		"!**/*.test.tsx"
+	],
+	"type": "module",
+	"sideEffects": false,
+	"imports": {
+		"#test/*": "./test/*.ts",
+		"#*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"exports": {
+		"./package.json": "./package.json",
+		".": {
+			"types": "./out/index.d.ts",
+			"node": "./lib/index.ts",
+			"default": "./out/index.js"
+		},
+		"./*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"dependencies": {
+		"@mailwoman/evidence": "workspace:*",
+		"@mailwoman/record": "workspace:*"
+	},
+	"engines": {
+		"node": "^24.24 || >=26.15.1"
+	}
+}

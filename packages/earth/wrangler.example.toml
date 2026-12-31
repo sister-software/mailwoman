@@ -1,0 +1,9 @@
+# Example Cloudflare Wrangler configuration for self-hosting Mailwoman Earth static assets.
+# Copy to `wrangler.toml` and replace the route with your own domain.
+name = "mailwoman-earth"
+compatibility_date = "2026-09-07"
+routes = [{ pattern = "earth.example.com", custom_domain = true }]
+
+[assets]
+directory = "./dist"
+not_found_handling = "single-page-application"

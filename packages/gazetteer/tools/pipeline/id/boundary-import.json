@@ -1,0 +1,24 @@
+{
+	"country": "ID",
+	"source": {
+		"name": "id-bps",
+		"citation": "Badan Pusat Statistik (Statistics Indonesia), subnational administrative boundaries of 2020, published by the UN Office for the Coordination of Humanitarian Affairs on HDX as cod-ab-idn, as geoBoundaries release IDN-ADM2-22746128 reproduces them.",
+		"license": "CC BY-IGO. The HDX dataset cod-ab-idn, read on 2026-11-29, states \"Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)\" and Badan Pusat Statistik as the source.",
+		"url": "https://data.humdata.org/dataset/cod-ab-idn"
+	},
+	"featureKey": "shapeID",
+	"units": [
+		{ "id": 9895094906, "feature": "22746128B90221566890304" },
+		{ "id": 9895094907, "feature": "22746128B54632748429230" },
+		{ "id": 9895094908, "feature": "22746128B6637644559706" },
+		{ "id": 9895094909, "feature": "22746128B86355072671334" },
+		{ "id": 9895094910, "feature": "22746128B22870517920414" },
+		{ "id": 9895094911, "feature": "22746128B90822416479405" },
+		{ "id": 9895094912, "feature": "22746128B30560862468368" },
+		{ "id": 9895094913, "feature": "22746128B98781354669228" },
+		{ "id": 9895094914, "feature": "22746128B56140662064287" },
+		{ "id": 9895094915, "feature": "22746128B75924443266043" },
+		{ "id": 9895094916, "feature": "22746128B63742079715926" },
+		{ "id": 9895094917, "feature": "22746128B21646641413687" }
+	]
+}

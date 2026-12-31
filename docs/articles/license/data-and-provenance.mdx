@@ -1,0 +1,51 @@
+---
+title: Data and model provenance
+description: Review publisher terms for downloaded reference data bundles, CycloneDX 1.5 data SBOMs, pretrained PROVENANCE.json records, and OSAID 1.0 compliance.
+role: reference
+source-of-truth: packages/mailwoman/lib/data/catalog.ts, packages/neural-weights-en-us/PROVENANCE.json
+keywords:
+  - data licensing
+  - provenance
+  - sbom
+  - osaid
+  - reference data
+---
+
+import { BundleObligationsList, BundleRightsTable } from "#components/DataBundles/DataBundles"
+
+# Data and model provenance
+
+Reference datasets you download and training inputs compiled into pretrained packages stay under their upstream publishers' licenses regardless of whether you run Mailwoman under AGPL-3.0-only or a commercial agreement.
+
+## Reference data you download
+
+The geocoder needs a local gazetteer, and no npm package bundles one. Four bundles are published for download (`candidate`, `poi`, `fr`, and `us`), each containing records published by third parties:
+
+<BundleRightsTable />
+
+This table renders directly from the bundle registry in the `mailwoman` package. The command `mailwoman data bom` emits the same inventory as a CycloneDX 1.5 SBOM (`docs/static/sbom/mailwoman-data-<version>.cdx.json`) with one `data` component per artifact, noting whether each license expression came from the artifact's `layer_manifest` or the registry.
+
+What each bundle requires—and what remains unestablished—is listed below:
+
+<BundleObligationsList />
+
+No CLI command downloads a bundle silently. `mailwoman serve` and `mailwoman geocode` without a gazetteer print the fetch command and exit. The command `mailwoman data pull <bundle>` prints every publisher, license term, obligation, and open question before transferring bytes. `mailwoman data --list` prints descriptions, file counts, sizes, and destinations without terms. Two browser paths fetch assets automatically: a browser engine loads its model and SQLite assets from `public.mailwoman.post`, and map surfaces load fonts and sprites from the same origin.
+
+For full upstream terms and governance policies, read [Data and licensing](/product/data-and-licensing), [Data Extraction Guidelines](/data-extraction-guidelines), [Data Takedown](/data-takedown), and [Copyright Takedown](/copyright-takedown).
+
+## What a pretrained package contains
+
+A model's training inputs are fixed when it is trained. An install of the bundled English model weights without downloading any runtime bundle still includes weights derived from the sources recorded for that package.
+
+Every published weights package includes two generated files inside its tarball:
+
+- `LICENSE.md` states the dual-license terms for the package.
+- `PROVENANCE.json` records each shipped artifact with its SHA-256 digest (or `unrecorded`), the attributed sources and licenses from its model card, any inherited base package lineage for data-only overlays, and any unresolved questions. Read `PROVENANCE.json` as an exact record of the model card rather than legal clearance for a particular use.
+
+Inspect the installed packages in your workspace at any time:
+
+```sh
+mailwoman license attribution
+```
+
+That command reads `PROVENANCE.json` across every installed weights package under `node_modules` and reports sources, inherited lineage, and unresolved items (excluding separately pulled reference data). For the full Open Source AI Definition 1.0 record covering `@mailwoman/neural-weights-en-us` `13.1.0`, see [OSAID 1.0 Data Information](/reference/osaid-data-information).

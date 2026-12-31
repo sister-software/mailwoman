@@ -1,0 +1,99 @@
+{
+	"name": "@mailwoman/postcode",
+	"version": "14.0.1",
+	"description": "International postcode syntax validation, span detection, completion checks, and compact binary postcode lookup readers.",
+	"keywords": [
+		"address-validation",
+		"international-postcodes",
+		"mailwoman",
+		"postal-code",
+		"postcode",
+		"validation",
+		"zip-code"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sister-software/mailwoman.git",
+		"directory": "packages/postcode"
+	},
+	"files": [
+		"out/**/*.js",
+		"out/**/*.js.map",
+		"out/**/*.d.ts",
+		"out/**/*.d.ts.map",
+		"README.md",
+		"README.*.md",
+		"lib/**/*.ts",
+		"lib/**/*.tsx",
+		"tools/**/*.ts",
+		"!**/*.test.ts",
+		"!**/*.test.tsx",
+		"lib/frozen-shapes.json",
+		"out/frozen-shapes.json",
+		"lib/subregions.json",
+		"out/subregions.json"
+	],
+	"type": "module",
+	"sideEffects": [
+		"./tools/**/*.run.ts",
+		"./out/tools/**/*.run.js"
+	],
+	"imports": {
+		"#tools/*": {
+			"types": "./out/tools/*.d.ts",
+			"node": "./tools/*.ts",
+			"default": "./out/tools/*.js"
+		},
+		"#*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"exports": {
+		"./package.json": "./package.json",
+		".": {
+			"types": "./out/index.d.ts",
+			"node": "./lib/index.ts",
+			"default": "./out/index.js"
+		},
+		"./tools/*": {
+			"types": "./out/tools/*.d.ts",
+			"node": "./tools/*.ts",
+			"default": "./out/tools/*.js"
+		},
+		"./*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"generate:check": "node tools/generate.run.ts --check",
+		"test:browser": "vitest run --config vitest.browser.config.ts",
+		"test:workers": "vitest run --config vitest.workers.config.ts"
+	},
+	"dependencies": {
+		"@mailwoman/codex": "workspace:*",
+		"@mailwoman/core": "workspace:*",
+		"@mailwoman/recognizer": "workspace:*"
+	},
+	"devDependencies": {
+		"@cloudflare/vitest-plugin": "^1.11.1",
+		"@vitest/browser-playwright": "5.1.2",
+		"oxfmt": "0.83.0",
+		"playwright": "^1.65.2",
+		"spliterator": "^11.0.0",
+		"vite": "^8.4.4",
+		"vitest": "^5.1.2",
+		"wrangler": "^4.172.1"
+	}
+}

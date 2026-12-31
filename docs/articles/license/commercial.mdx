@@ -1,0 +1,49 @@
+---
+title: Commercial licensing
+description: Commercial license grants for Pro, Business, and Enterprise, checkout agreements, commercial training grants (mwt1), exclusions, and dispute handling.
+role: explanation
+keywords:
+  - commercial license
+  - pro
+  - business
+  - enterprise
+  - training grant
+---
+
+# Commercial licensing
+
+A commercial license lets you run the Mailwoman platform and our pretrained models inside proprietary products, browser WebAssembly bundles, and hosted services without AGPL share-alike or section 13 source-offer obligations for the code and model artifacts covered by your agreement.
+
+## Checkout agreements and tiers
+
+The binding contract for self-service purchases is the [commercial license agreement (`commercial-2027-02`)](/license/terms/commercial-2027-02), published at a permanent URL and never modified after publication:
+
+- **Section 1a (Eligibility):** Pro covers organizations with fewer than 50 full-time equivalent employees and less than $5 million in annual gross revenue (with a 90-day transition window on growth). Business covers organizations of any size for one legal entity.
+- **Section 1b (Support):** Pro includes public issue tracker support. Business includes designated engineering contacts with a 1-business-day email response target. Neither tier includes a hosted uptime SLA because Mailwoman runs on your infrastructure.
+- **Section 2a (Training exclusion):** Commercial model training is excluded from self-service plans and licensed separately.
+
+Subscriptions purchased under an earlier version ([`commercial-2027-01`](/license/terms/commercial-2027-01), [`commercial-2026-12`](/license/terms/commercial-2026-12), [`commercial-2026-11`](/license/terms/commercial-2026-11), or [`commercial-2026-10`](/license/terms/commercial-2026-10)) remain governed by the version accepted at checkout. Neither this documentation nor the site [terms of service](/terms-of-service) overrides your accepted agreement.
+
+[`COMMERCIAL-LICENSE.md`](https://github.com/sister-software/mailwoman/blob/main/COMMERCIAL-LICENSE.md) in the repository is a non-executing reference template used as a starting point for negotiated Enterprise agreements. It mirrors the published agreement's ten sections plus sections 2a, 4a, and 4b, leaving licensee identity, fees, term, and tier rules open for negotiation.
+
+## Purchase a commercial license
+
+Compare plans and start self-service checkout on the [pricing page](/pricing#purchase-a-license).
+
+For OEM redistribution, negotiated terms, or custom model training, [compare enterprise options](/pricing) or [email us about licensing](mailto:hello@sister.software?subject=Mailwoman%20licensing).
+
+## Model training and continued use
+
+Commercial access to the Mailwoman training stack requires a separate written order form incorporating the [commercial training agreement (`commercial-training-2026-12`)](/license/terms/commercial-training-2026-12) (prior version: [`commercial-training-2026-11`](/license/terms/commercial-training-2026-11)). Self-service checkout never sells training grants. [Contact us for training terms and pricing](mailto:hello@sister.software?subject=Mailwoman%20training%20licensing).
+
+Under a training agreement, we issue a signed `mwt1` training grant with its own grant ID, agreement version, and expiry. A platform license key—even one with scope `all`—grants no commercial training rights. The commercial trainer verifies the grant before every start, retry, and resume, and writes a provenance manifest binding each exported model's bytes to the run and grant that produced it. A provenance manifest stays verifiable after expiry and never acts as a grant itself.
+
+Training or fine-tuning a model under AGPL keeps the AGPL in effect for the training code and for any output that qualifies as a covered work under [AGPL section 2](https://www.gnu.org/licenses/agpl-3.0.html). When a commercial platform subscription ends, commercial rights terminate when the last key expires, so continued proprietary use of a model fine-tuned during the subscription requires either AGPL compliance or a separate post-term deployment grant.
+
+## What the commercial grant excludes
+
+Section 2 limits the grant to code and model artifacts Nirrius LLC has authority to license: work authored by Teffen Ellis and contributions licensed to her. Standalone HTTP clients (`mailwoman-client`, `@mailwoman/maplibre-geocoder`), project scaffolders (`create-mailwoman`), and CI/IaC templates (`mailwoman/helm-charts`, `mailwoman/cloud-deploy`, `mailwoman/register-validate-action`) are already licensed permissively (`Apache-2.0` or `MIT`) and require no commercial license on the client side. A commercial license covers the Mailwoman server, in-process libraries, and pretrained weights. A commercial license doesn't waive or relicense third-party components distributed with Mailwoman (listed in [`THIRD_PARTY_NOTICES.md`](https://github.com/sister-software/mailwoman/blob/main/THIRD_PARTY_NOTICES.md)) or reference datasets downloaded through `mailwoman data pull`. See [Data & model provenance](/license/data-and-provenance) for dataset obligations.
+
+## Refunds and disputes
+
+A full refund or open payment dispute marks the license `revoked` online immediately. An offline key continues verifying locally until its signed expiry date because revoking a signed offline statement early would interrupt a customer whose dispute later resolves in their favor. A dispute decided in your favor restores the subscription's normal status. Run `mailwoman license verify --online` when your environment requires online revocation checks before expiry.

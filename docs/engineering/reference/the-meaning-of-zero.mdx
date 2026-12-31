@@ -1,0 +1,134 @@
+# The meaning of zero
+
+A magnitude must not encode its own absence. When `0` means both "we don't know" and
+"we measured zero", a consumer can't tell the two apart. Both readings produce the same valid number.
+The consumer receives no error or log message to distinguish them. This page states the rule and lists
+the places in the code where it was broken.
+
+The operator stated this rule after the defect appeared twice in one day. Two occurrences in one day made it a bug class.
+
+## The rule
+
+Split the **presence bit** from the **magnitude**.
+
+```ts
+// Wrong — one field, two claims.
+interface Evidence {
+	importance: number // 0 = "unknown place"? or "known, unimportant"?
+}
+
+// Right — the bit is separate, and `{exists: true, confidence: 0}` is a
+// DIFFERENT claim from `{exists: false}`.
+interface Evidence {
+	exists: boolean
+	confidence: number
+}
+```
+
+[`StreetNameEvidenceProvider`](./registry-backed-structured-prediction.mdx) uses two fields.
+`exists` reports whether the provider found evidence. `confidence` reports its strength.
+
+Re-encoding the domain doesn't fix it. A proposal to move `importance` to `[-1, 1]` with `0` as
+the default and `-1` as "unknown" was considered and rejected against the data: it still collapses
+absence onto the value axis, and 82% of places would land on `-1`, so the axis would encode mostly
+one thing. A separate presence bit lets the consumer distinguish absence from any measured value.
+
+## The audit
+
+Three confirmed sites, in descending order of how much they cost.
+
+### 1. The postcode-anchor channel
+
+`packages/neural/lib/labels/postcode/anchor.ts` documents it:
+
+```ts
+/**
+ * The anchor strength in [0, 1].
+ *
+ * It equals `1 - log2(k) / log2(10)` for `k` matched countries, multiplied by
+ * the fuzzy penalty and `positionFactor`.
+ * It is `0` when no gazetteer contains the postcode.
+ */
+confidence: number
+```
+
+So `confidence: 0` means **either**:
+
+- `27` isn't a postcode at all, **or**
+- `75008` is a postcode, and it exists in most countries. At ten or more matched countries
+  (`MAX_COUNTRIES`) the formula reaches `0`.
+
+Those are opposite claims. The first means "ignore this token". The second means "this is a postcode,
+just don't trust the country."
+
+The type already has the discriminator — `matchType: "exact" | "outward" | "fuzzy" | "none"`,
+where `"none"` is exactly "in no gazetteer". No code outside `anchor.ts` and its tests reads
+`matchType`.
+
+The audit of 2026-07-16 ranked this site the most expensive, on the grounds that `soft-features.ts`
+builds the model's anchor channel from this `confidence`. The code doesn't do that, and didn't in
+the commit that added this page (`3fe00349a`). `buildAnchorFeatures` in
+`packages/neural/lib/channels/anchor-inference.ts` writes the channel's own per-piece `confidence`, `1` on a
+postcode span the lookup holds and `0` on every other piece, and `soft-features.ts` passes that
+array on. `extractPostcodeAnchors`, which fills the field quoted above, has one caller outside
+tests, in `oa/resolver/coordinate-tiers.ts` (private eval harness). The double
+meaning of `0` is in the type, and the model isn't fed it.
+
+### 2. Gazetteer importance — no bit at all (#1142)
+
+`packages/neural/lib/prior/fst.ts`, as it read on 2026-07-16:
+
+```ts
+const impBias = entry.importance * biasScale * maxBias
+const existing = seenTags.get(bioTag) ?? 0
+
+if (impBias > existing) {
+	seenTags.set(bioTag, impBias)
+}
+```
+
+`importance: 0` ⇒ `impBias: 0` ⇒ never greater than the initial `0` ⇒ **the tag is never biased**.
+An unknown place and a known but unimportant place both got no bias, and 82% of places read `0`.
+The importance bias looked configured and had no effect on those places.
+
+Measured on the Paris fixtures, the shipped FST returned 43 distinct surfaces. 37 of them would
+fire a bias and only 3 (`avenue`, `budapest`, `paix`) were inert at importance `0`, so on that
+corpus the inertia did little harm
+(`2026-07-16-t1b-gazetteer-feedback-verdict.md`).
+
+#1142 closed on 2026-08-25. The prior now multiplies `entry.referential`, a population-based score
+in [0, 1], where it multiplied `entry.importance`. A `referential` of `0` still gives an `impBias`
+of `0` and no bias, and `FSTPlaceEntryLike` has no separate presence field.
+
+### 3. Zero-valued baselines
+
+`baseline-assert.ts` checks a reading against a registered value by relative deviation. At
+`value: 0` the relative band is undefined: every reading is either exactly right or infinitely wrong.
+The fix there was `tolerance_abs`, an absolute tolerance the row declares. The check uses it
+instead of the relative band. It's the same split on a smaller scale: the row states what "zero"
+means instead of leaving it to the arithmetic.
+
+The span scorer's `NEG_INF = -1e4` (`packages/trainer/crates/trainer-model/src/span.rs`, and
+`_NEG_INF` in the deleted `span_scorer.py`) is the sentinel-inside-the-value-domain version: a
+magic number living in the same space as real scores.
+
+## New numeric fields
+
+When you add a numeric channel, score, rate, bias, or weight, ask:
+
+> Can this field's zero mean "absent"?
+
+If yes, add the bit. If the bit already exists somewhere in the type, **check that the consumer reads
+it**. As site 1 shows, a consumer that ignores the bit still sees only the magnitude. The defect can
+escape a review of the type because the type already declares both fields.
+
+One tell is a docstring that reads "`0` when …", as at site 1. Grep for it.
+
+## The Phase 4a rerank
+
+None of the sites above raised an error, and each cost a wrong verdict or a change with no effect.
+Phase 4a's
+first rerank measurement
+was VOID because a resolver reading `0.000` street evidence looked exactly like a resolver with no
+street evidence to give. The number was well-formed, and the report presented it as
+a finding. The type checker accepts a magnitude that also encodes its own absence.

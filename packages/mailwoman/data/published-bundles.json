@@ -1,0 +1,629 @@
+{
+	"measuredAt": "2026-12-18T01:32:20Z",
+	"bucket": "https://public.mailwoman.post/mailwoman/",
+	"bundles": [
+		{
+			"bundle": "places",
+			"rights": {
+				"database": {
+					"status": "unmeasured",
+					"reason": "no published artifact records a database-level license apart from its flat layer_manifest expression"
+				},
+				"components": []
+			},
+			"artifacts": [
+				{
+					"remotePath": "gazetteer/2026-12-11a/candidate.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 5107081216
+					},
+					"manifest": {
+						"status": "measured",
+						"tier": "build-local",
+						"expression": "CC-BY-4.0 AND CDLA-Permissive-2.0 AND LicenseRef-Undeclared-Input AND LicenseRef-WhosOnFirst-Mixed AND ODbL-1.0 AND OGDL-Taiwan-1.0 AND OGL-UK-3.0"
+					}
+				}
+			]
+		},
+		{
+			"bundle": "poi",
+			"rights": {
+				"database": {
+					"status": "unmeasured",
+					"reason": "no published artifact records a database-level license apart from its flat layer_manifest expression"
+				},
+				"components": []
+			},
+			"artifacts": [
+				{
+					"remotePath": "poi/2026-07-20a/poi.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 3889184768
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/poi/poi.db is 10291462144 bytes and the published artifact is 3889184768 bytes, so its manifest describes a different build"
+					}
+				}
+			]
+		},
+		{
+			"bundle": "us",
+			"rights": {
+				"database": {
+					"status": "unmeasured",
+					"reason": "no published artifact records a database-level license apart from its flat layer_manifest expression"
+				},
+				"components": []
+			},
+			"artifacts": [
+				{
+					"remotePath": "street/us/ak/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 27258880
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-ak.db is 27267072 bytes and the published artifact is 27258880 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/al/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 260829184
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-al.db is 260845568 bytes and the published artifact is 260829184 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/ar/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 204488704
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-ar.db is 204509184 bytes and the published artifact is 204488704 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/az/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 211460096
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-az.db is 211464192 bytes and the published artifact is 211460096 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/ca/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 794341376
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-ca.db is 794361856 bytes and the published artifact is 794341376 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/co/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 220385280
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-co.db is 220377088 bytes and the published artifact is 220385280 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/ct/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 96006144
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-ct.db is 96002048 bytes and the published artifact is 96006144 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/dc/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 7565312
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-dc.db is 7577600 bytes and the published artifact is 7565312 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/de/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 29622272
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-de.db is 29634560 bytes and the published artifact is 29622272 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/fl/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 522002432
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-fl.db is 522010624 bytes and the published artifact is 522002432 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/ga/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 371814400
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-ga.db is 371802112 bytes and the published artifact is 371814400 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/hi/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 13447168
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-hi.db is 13459456 bytes and the published artifact is 13447168 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/ia/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 197267456
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-ia.db is 197279744 bytes and the published artifact is 197267456 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/id/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 84283392
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-id.db is 84307968 bytes and the published artifact is 84283392 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/il/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 380829696
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-il.db is 380854272 bytes and the published artifact is 380829696 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/in/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 307281920
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-in.db is 307310592 bytes and the published artifact is 307281920 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/ks/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 151560192
+					},
+					"manifest": {
+						"status": "measured",
+						"tier": "build-local",
+						"expression": "LicenseRef-USGov-Public-Domain"
+					}
+				},
+				{
+					"remotePath": "street/us/ky/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 296521728
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-ky.db is 296525824 bytes and the published artifact is 296521728 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/la/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 168333312
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-la.db is 168337408 bytes and the published artifact is 168333312 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/ma/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 166559744
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-ma.db is 166572032 bytes and the published artifact is 166559744 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/md/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 150126592
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-md.db is 150142976 bytes and the published artifact is 150126592 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/me/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 87293952
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-me.db is 87302144 bytes and the published artifact is 87293952 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/mi/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 312545280
+					},
+					"manifest": {
+						"status": "measured",
+						"tier": "build-local",
+						"expression": "LicenseRef-USGov-Public-Domain"
+					}
+				},
+				{
+					"remotePath": "street/us/mn/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 274706432
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-mn.db is 274714624 bytes and the published artifact is 274706432 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/mo/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 311136256
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-mo.db is 311140352 bytes and the published artifact is 311136256 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/ms/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 178659328
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-ms.db is 178651136 bytes and the published artifact is 178659328 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/mt/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 89899008
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-mt.db is 89919488 bytes and the published artifact is 89899008 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/nc/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 520089600
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-nc.db is 520097792 bytes and the published artifact is 520089600 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/nd/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 78532608
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-nd.db is 78548992 bytes and the published artifact is 78532608 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/ne/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 105988096
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-ne.db is 105996288 bytes and the published artifact is 105988096 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/nh/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 58322944
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-nh.db is 58331136 bytes and the published artifact is 58322944 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/nj/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 169963520
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-nj.db is 169975808 bytes and the published artifact is 169963520 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/nm/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 85282816
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-nm.db is 85295104 bytes and the published artifact is 85282816 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/nv/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 71282688
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-nv.db is 71290880 bytes and the published artifact is 71282688 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/ny/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 323432448
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-ny.db is 323448832 bytes and the published artifact is 323432448 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/oh/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 412696576
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-oh.db is 412692480 bytes and the published artifact is 412696576 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/ok/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 166379520
+					},
+					"manifest": {
+						"status": "measured",
+						"tier": "build-local",
+						"expression": "LicenseRef-USGov-Public-Domain"
+					}
+				},
+				{
+					"remotePath": "street/us/or/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 176451584
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-or.db is 176472064 bytes and the published artifact is 176451584 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/pa/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 490303488
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-pa.db is 490307584 bytes and the published artifact is 490303488 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/ri/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 29446144
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-ri.db is 29458432 bytes and the published artifact is 29446144 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/sc/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 259309568
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-sc.db is 259325952 bytes and the published artifact is 259309568 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/sd/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 73175040
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-sd.db is 73191424 bytes and the published artifact is 73175040 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/tn/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 370663424
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-tn.db is 370688000 bytes and the published artifact is 370663424 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/tx/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 736587776
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-tx.db is 736595968 bytes and the published artifact is 736587776 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/ut/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 87908352
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-ut.db is 87920640 bytes and the published artifact is 87908352 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/va/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 377995264
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-va.db is 377991168 bytes and the published artifact is 377995264 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/vt/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 59269120
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-vt.db is 59285504 bytes and the published artifact is 59269120 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/wa/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 272322560
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-wa.db is 272297984 bytes and the published artifact is 272322560 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/wi/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 188428288
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-wi.db is 188440576 bytes and the published artifact is 188428288 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/wv/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 121982976
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-wv.db is 121995264 bytes and the published artifact is 121982976 bytes, so its manifest describes a different build"
+					}
+				},
+				{
+					"remotePath": "street/us/wy/2026-10-02/interp.db",
+					"size": {
+						"status": "measured",
+						"contentLength": 38330368
+					},
+					"manifest": {
+						"status": "unmeasured",
+						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-wy.db is 38346752 bytes and the published artifact is 38330368 bytes, so its manifest describes a different build"
+					}
+				}
+			]
+		}
+	]
+}

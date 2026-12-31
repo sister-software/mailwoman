@@ -1,0 +1,60 @@
+---
+title: Données et locales
+description: Paquets de données géographiques, modèles d'analyse et vérification de votre installation.
+role: reference
+source-of-truth: packages/mailwoman/lib/data/published/bundles.ts, packages/mailwoman/lib/geocode/layers/national-overture.ts, packages/neural/lib/weights/families.ts, packages/neural-weights-en-us/model-card.json, packages/codex/lib/support/targets.json, docs/engineering/SCOPE.mdx, docs/articles/reference/coverage.mdx
+verified-with: mailwoman v12.3.0 (model 12.2.0) checked 2026-12-06
+---
+
+# Données et locales
+
+Le registre répertorie les fichiers géographiques disponibles au téléchargement. Pour savoir quels fichiers votre application peut utiliser, [vérifiez votre installation](#check-an-installation). [Paquets et exécution](./packages-and-runtime.mdx) explique comment le résolveur localise ces fichiers.
+
+## Paquets de données publiés
+
+L'export `mailwoman/data/published/bundles` déclare ces paquets de données. Ses entrées par pays indiquent où une couche peut affiner la résolution après la recherche de lieu requise. La présence d'un enregistrement correspondant pour une adresse précise dépend des données sources de cette couche.
+
+| Paquet      | Rôle et portée déclarée                                                                        | Paquet requis  | Artefacts et sources                                                                                                                                                                           |
+| ----------- | ---------------------------------------------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `candidate` | Candidats de lieux administratifs et couverture postale déclarée par le registre sur 244 pays. | Aucun.         | Une base mondiale de candidats (`gazetteer/2026-12-11a/candidate.db`) assemblée à partir de Who's On First, GeoNames, Overture Divisions et des codes postaux OpenStreetMap d'Irlande du Nord. |
+| `poi`       | Points d'intérêt pour <Countries codes="US CA MX FR" />.                                       | Aucun déclaré. | Une base Overture Places (`poi/2026-07-20a/poi.db`).                                                                                                                                           |
+| `fr`        | Points d'adresse français.                                                                     | `candidate`.   | Une base situs issue de la Base Adresse Nationale (`street/fr/2026-07-10/situs.db`). Le registre ne déclare aucune couche d'interpolation.                                                     |
+| `us`        | Interpolation de rues aux États-Unis.                                                          | `candidate`.   | 51 bases d'interpolation TIGER/Line par État (`street/us/<slug>/2026-10-02/interp.db`). Utilisez `data pull us --only <slug>` pour sélectionner un État ou DC.                                 |
+
+Les quatre entrées du registre utilisent l'installation par sélection active. `data pull` enregistre un artefact versionné dans l'arborescence `db/<role>/<artifact id>/` du répertoire de données et met à jour sa sélection active. Le champ `localPath` du registre correspond à un chemin conventionnel qu'un lecteur peut également résoudre. La sélection active identifie le fichier utilisé après un téléchargement réussi. La [référence d'exécution](./packages-and-runtime.mdx#runtime-variables-and-path-precedence) précise la priorité des chemins candidats. [Données et licences](/product/data-and-licensing) décrit les conditions de licence enregistrées des sources, tandis que [l'état de la version](/product/limits-and-status#downloadable-data-in-the-published-registry) indique les estimations de taille du registre.
+
+La CLI publiée expose `osm-address-points` comme recette de construction pour <Countries codes="CA DE FR GB ID NL NZ PK PL VN" />, ainsi que deux recettes locales BYOD purement logicielles : `custom-address-points` (n'importe quel CSV national muni d'un `--column-map` explicite) et `os-addressbase` (CSV Ordnance Survey AddressBase Core fourni par le client pour <Country code="GB" />, conservant `UPRN`, `USRN` et `TOID` ; voir [construire des couches d'adresses privées](../guides/bring-your-own-address-data.mdx)). En outre, l'outillage de construction du dépôt enregistre 23 pays disposant de points d'adresse nationaux Overture sous licence permissive (<Countries codes="AT BE BR CA CH CZ DK ES FI IT JP LI LU LV MX NL NO NZ PL PT SG SI TW" />, avec le registre MLIT ISJ du Japon au niveau de l'îlot). Une recette ou un enregistrement de pays identifie les pays sources éligibles. Son résultat nécessite une construction et une installation locales complètes. Les quatre paquets téléchargeables du registre relèvent d'un circuit de distribution distinct.
+
+## Familles de modèles et paquets de locales
+
+`@mailwoman/neural-weights-en-us` inclut l'analyseur pour les écritures latine, cyrillique, arabe, indiennes et CJK. Les surcouches de locales fournissent des données de recherche telles que les ancres de codes postaux. Les bases géographiques font l'objet d'un téléchargement distinct.
+
+| Paquet de graphe familial         | Encodeur d'entrée                                 | Paquets ou identifiants de locales déclarés                                      | Mécanisme de sélection                                                                                                            |
+| --------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `@mailwoman/neural-weights-en-us` | Modèle mondial unifié `byte-stem`.                | `en-us`, `en-gb`, `en-au`, `en-in`, `en-nz`, `de-de`, `es-es`, `fr-fr`, `it-it`. | La locale sélectionne le graphe principal ainsi que toute surcouche installée. Le graphe prend aussi en charge les écritures CJK. |
+| `@mailwoman/neural-weights-cjk`   | Identifiants de caractères (famille CJK héritée). | `cjk`, `ja-jp`, `zh-cn`.                                                         | Conservé dans `families.ts` pour les appelants Han, Katakana, Hiragana et Hangul qui chargent explicitement le graphe caractère.  |
+
+Chaque identifiant de locale répertorié correspond à un paquet `@mailwoman/neural-weights-<id>`. L'identifiant `cjk` désigne son paquet de graphe caractère hérité. La déclaration des familles ne répertorie aucune surcouche `ko-kr` ni `zh-tw`. Des artefacts de modèles pré-entraînés sont également publiés sous l'[organisation Sister Software sur Hugging Face](https://huggingface.co/sister-software). La [première analyse](/start) illustre le graphe en-US installé. [Inspecter une analyse](/tutorials/inspect-a-parse) présente la trace de locale et de type de l'analyseur.
+
+## Pays et langues pris en charge
+
+La [référence de prise en charge](./support.mdx) énumère les cibles de prise en charge de Mailwoman : chaque pays, la langue et l'écriture du texte saisi, ainsi que le composant le plus fin testé comme cible. Cette liste est livrée dans `@mailwoman/codex/support`. La [déclaration de périmètre](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/SCOPE.mdx) conserve les preuves datées enregistrées par chaque groupe de pays.
+
+Consultez la [couverture par juridiction](./coverage.mdx) pour l'inventaire des données et les [benchmarks](/evidence/benchmarks) pour les résultats mesurés.
+
+## Résidence territoriale et constructions exclusivement locales \{#territorial-residency-and-local-only-builds\}
+
+Certains jeux de données nationaux d'adresses ou de rues font l'objet d'interdictions légales d'exportation et ne peuvent donc pas être distribués depuis des compartiments publics. Mailwoman marque ces couches `tier: "build-local"` avec `LicenseObligation.DataResidency`, ce qui bloque leur publication tout en permettant aux opérateurs autorisés de les construire et de les servir dans la juridiction autorisée.
+
+Par exemple, l'article 25(10) de la loi sud-coréenne sur les adresses par nom de rue (`도로명주소법 제25조 제10항`) et l'article 46 de son décret d'application (`시행령 제46조`) restreignent l'exportation hors de la République de Corée, sans autorisation ministérielle, des cartes de base d'adresses à diffusion restreinte (`주소정보기본도`), des cartes guides (`주소정보안내도`), des synthèses de coordonnées d'entrée et des cartes d'adresses électroniques. Les opérateurs disposant d'extractions MOIS locales autorisées en République de Corée peuvent compiler une base locale `streets.db` (entrée `EPSG:5179` ou WGS84, estampillée `tier: "build-local"` et `LicenseRef-KR-Juso-Coordinates-Domestic-Only`) à l'aide de `buildKRJusoLocalStreets` depuis `@mailwoman/gazetteer/tools/pipeline/streets/kr-juso-local`. Ne répliquez pas les artefacts `build-local` vers un stockage objet transfrontalier ni vers des exécuteurs CI publics.
+
+## Vérifier une installation \{#check-an-installation\}
+
+Exécutez ces commandes dans l'environnement de votre application avec son répertoire de données :
+
+```sh
+mailwoman data status
+mailwoman doctor --verbose
+```
+
+`data status` compare les quatre paquets déclarés (54 artefacts au total) aux fichiers locaux et retourne le code 1 si un paquet demandé est manquant. Pour vérifier un seul paquet ou un répertoire de données précis, exécutez `mailwoman data status places --data-root /absolute/data/root`. `doctor --verbose` lit `$MAILWOMAN_DATA_ROOT` et affiche le répertoire de données résolu, les chemins des bases de données et les poids. Sur un répertoire de données vierge sans bases géographiques, `mailwoman data status places` retourne 1 et liste le paquet manquant avec sa taille attendue, tandis que `mailwoman doctor --verbose` retourne 0 dès que l'environnement d'exécution et les poids du modèle sont prêts pour l'analyse. [Géocoder un fichier d'adresses](../tutorials/geocode-a-file.mdx) montre le géocodage à partir de paquets téléchargés.

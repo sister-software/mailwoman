@@ -1,0 +1,1 @@
+{"id":"se-cs-gothenburg","input":"Gothenburg","source":"conformance","addressKind":"exonym_script","country":"SE","status":"pass","expectComponents":{"locality":"Gothenburg"},"expectLat":57.70887,"expectLon":11.97456,"expectToleranceM":25000,"addedAt":"2026-08-05","note":"Exonym locality resolution in Sweden."}

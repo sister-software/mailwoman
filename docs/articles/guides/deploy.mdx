@@ -1,0 +1,94 @@
+---
+title: Deploy the server in a container
+description: Run the published Mailwoman container image with pulled data mounted read-only, check readiness, and size the container.
+role: guide
+keywords:
+  - docker
+  - podman
+  - container
+  - kubernetes
+  - k8s
+  - helm
+  - truenas
+  - oci
+  - self-hosted
+verified-with: mailwoman v14.0.1
+---
+
+# Deploy the server in a container
+
+Use this guide to run the Mailwoman HTTP and OGC API server from `ghcr.io/sister-software/mailwoman`. The image includes the bundled model weights and reads geographic data from `/data`. Substitute `podman` for `docker` if you use Podman.
+
+## Prerequisites
+
+- Docker or Podman on `linux/amd64` or `linux/arm64`.
+
+## 1. Pull the data
+
+Pull the worldwide place candidates into a Docker volume, and optionally add a regional address-point bundle such as Washington, DC:
+
+```sh
+docker run --rm -v mailwoman-data:/data \
+	ghcr.io/sister-software/mailwoman:latest data pull places
+docker run --rm -v mailwoman-data:/data \
+	ghcr.io/sister-software/mailwoman:latest data pull us --only dc
+```
+
+`--only` filters every bundle in the same command, so pull `places` separately. Pass `--dry-run` first to check download sizes before pulling.
+
+To skip this step on first boot against a writable volume, pass `-e MAILWOMAN_AUTO_PULL=places` when starting the server. If you already pulled data with the host CLI, mount it with `-v "$(mailwoman data path):/data:ro"` instead of a Docker volume.
+
+## 2. Run the container
+
+Start the server with the `latest` tag, or pin a release tag such as `:{{release.version}}` for reproducible rollouts:
+
+```sh
+docker run -d --name mailwoman -p 127.0.0.1:9895:9895 \
+	-v mailwoman-data:/data:ro \
+	ghcr.io/sister-software/mailwoman:latest
+```
+
+The container reads data from `/data` and listens on `http://[::]:9895`, which you can override with `MAILWOMAN_HOST` and `MAILWOMAN_PORT`. If `/data` is empty, the server boots parse-only and returns `503` on `/geocode` and `/batch`. Published bundles mount read-only directly. If you build custom SQLite databases, switch them to rollback journal mode before mounting `:ro`.
+
+For the `:distroless` image, hardened container flags, Cosign signature and SBOM verification, and `oras` or `skopeo` air-gap mirroring, see [Prepare a security and HIPAA procurement review](./security-and-hipaa-procurement.mdx) and [`docker/README.md`](https://github.com/sister-software/mailwoman/blob/main/docker/README.md).
+
+## 3. Check readiness
+
+Confirm the server is listening:
+
+```sh
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:9895/health
+```
+
+```text
+200
+```
+
+Send one known address to verify that mounted geographic data is reachable:
+
+```sh
+curl -s -X POST http://127.0.0.1:9895/geocode \
+	-H "content-type: application/json" \
+	-d '{"address":"1600 Pennsylvania Ave NW, Washington, DC 20500"}'
+```
+
+With DC address data mounted, the response reports `"resolution_tier":"address_point"` with a populated `coordinate_source`, whereas `503` means no gazetteer was found under `/data`. Point container health checks and Kubernetes readiness and liveness probes at `GET /health`.
+
+## 4. Size the container
+
+Expect roughly 400–600 MB of baseline memory per worker for the loaded model and indexes, plus headroom for concurrent requests. Data files are read from the mount rather than copied, so disk use inside the container stays at the image size.
+
+## Packaged and one-click deployments
+
+- **TrueNAS SCALE:** Install from the [TrueNAS Apps catalog](https://apps.truenas.com/catalog/mailwoman_community/) (default port `30693`) and mount a host dataset for gazetteer data.
+- **Kubernetes (Helm):** Install from [Artifact Hub](https://artifacthub.io/packages/helm/mailwoman/mailwoman) with `helm install mailwoman oci://ghcr.io/mailwoman/charts/mailwoman`.
+- **Cloud and PaaS templates:** Use [`mailwoman/cloud-deploy`](https://github.com/mailwoman/cloud-deploy) for Render, Fly.io, Portainer, AWS (CloudFormation and Terraform), Google Cloud Marketplace, and Azure Marketplace templates.
+- **NixOS:** Enable the `services.mailwoman` module from the repository flake (`flake.nix`) with optional automatic data pulls. See [`nix/README.md`](https://github.com/sister-software/mailwoman/blob/main/nix/README.md).
+
+## Next
+
+- [Point a Nominatim, Photon or libpostal client at Mailwoman](./use-a-compatible-http-client.mdx)
+- [Install, check, roll back and prune local data](./operate-data.mdx)
+- [Prepare a security and HIPAA procurement review](./security-and-hipaa-procurement.mdx)
+- [Deploy a sovereign in-country stack](./sovereign-in-country.mdx)
+- [Deployments](../deployments/index.mdx)

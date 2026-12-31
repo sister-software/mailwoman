@@ -1,0 +1,108 @@
+---
+title: Check parsed records against an application policy
+description: Classify parsed US street-address records as pass, fail, or unknown using required components and ZIP Code shape.
+role: guide
+keywords:
+  - validate
+  - address validation
+  - record validation
+  - policy check
+verified-with: published mailwoman and @mailwoman/codex v11.3.0 on Linux x64, checked 2026-11-24
+---
+
+# Check parsed records against an application policy
+
+Use this procedure when an application needs a stated completeness check before it accepts a parsed <Country code="US" /> street address. The example requires one `house_number`, `street`, `locality`, `region`, and `postcode` component. It then checks the postcode's <Country code="US" /> ZIP Code shape. These are application requirements for this example, separate from the rules the postal service applies.
+
+The check returns `pass` when all required components appear once and the postcode has ZIP Code shape. It returns `fail` when those components appear and the postcode has the wrong shape. It returns `unknown` when the input, country, parse evidence, or a required component is missing or ambiguous. A parsed component can be wrong, so `pass` establishes only that this policy's presence and shape checks succeeded.
+
+## Install
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+## 1. Save the policy and examples
+
+Save this complete file as `validate-records.ts`:
+
+```ts
+import { isZipCode } from "@mailwoman/codex/us"
+import { createParser, groupTuplesByTag, type Parser } from "mailwoman"
+
+interface AddressRecord {
+	id: string
+	raw: string | null
+	countryCode: string | null
+}
+
+interface PolicyResult {
+	status: "pass" | "fail" | "unknown"
+	reason: string
+}
+
+const required = ["house_number", "street", "locality", "region", "postcode"]
+
+async function check(parser: Parser, record: AddressRecord): Promise<PolicyResult> {
+	if (record.countryCode !== "US")
+		return { status: "unknown", reason: "US policy requires an established US country code" }
+
+	if (typeof record.raw !== "string" || record.raw.trim() === "") {
+		return { status: "unknown", reason: "address input is missing" }
+	}
+
+	const result = await parser.parse(record.raw, { locale: "en-US" })
+
+	if (result.faults.length) return { status: "unknown", reason: "parser reported a stage fault" }
+	const components = groupTuplesByTag(result.tree)
+	const missing = required.filter((tag) => (components.get(tag)?.length ?? 0) !== 1)
+
+	if (missing.length) {
+		return { status: "unknown", reason: `required component is missing or repeated: ${missing.join(", ")}` }
+	}
+
+	const [postcode] = components.get("postcode") ?? []
+
+	if (!isZipCode(postcode)) return { status: "fail", reason: `postcode ${postcode} fails US ZIP Code shape` }
+
+	return { status: "pass", reason: "required components are present and postcode has US ZIP Code shape" }
+}
+
+const records: AddressRecord[] = [
+	{ id: "complete", raw: "350 5th Ave, New York, NY 10118", countryCode: "US" },
+	{ id: "bad-shape", raw: "350 5th Ave, New York, NY 1011", countryCode: "US" },
+	{ id: "no-postcode", raw: "350 5th Ave, New York, NY", countryCode: "US" },
+]
+
+await using parser = await createParser()
+
+for (const record of records) {
+	const { status, reason } = await check(parser, record)
+
+	console.log(`${record.id}: ${status} — ${reason}`)
+}
+```
+
+`groupTuplesByTag` collects every value under its tag, nested nodes and repeated tags included. The policy treats a missing or repeated required tag as unknown, because the parse then holds no single value for that requirement. A parser stage fault also produces unknown. An exception while loading or running the parser stops the script, so an operational failure surfaces as an error instead of a policy result.
+
+## 2. Run the check
+
+```sh
+node validate-records.ts
+```
+
+The script prints this output:
+
+```text
+complete: pass — required components are present and postcode has US ZIP Code shape
+bad-shape: fail — postcode 1011 fails US ZIP Code shape
+no-postcode: unknown — required component is missing or repeated: postcode
+```
+
+The parser returned all five required tags for <Address>350 5th Ave, New York, NY 10118</Address>. It returned `postcode: "1011"` for <Address>350 5th Ave, New York, NY 1011</Address>, and `isZipCode("1011")` returned `false`. It returned no `postcode` node for <Address>350 5th Ave, New York, NY</Address>, so the policy reported that requirement as unknown.
+
+## 3. Apply the result to your workflow
+
+Accept `pass` only for the stated presence and postcode-shape policy. Send `fail` to correction with the recorded reason. Request the missing field or review the parse when the result is `unknown`. Keep the original input with the outcome so a reviewer can check what the parser read.
+
+A ZIP Code can have valid syntax and still be unassigned. Whether a building exists or receives mail is a question for postal and geographic data. A geocode uses separate geographic data and reports its own candidate and coordinate evidence. Read [confidence and limits](../explanation/confidence-and-limits.mdx) before adding geocode evidence to an acceptance policy, and use the [result schema](../reference/schema.mdx) to inspect component tags and `faults`.

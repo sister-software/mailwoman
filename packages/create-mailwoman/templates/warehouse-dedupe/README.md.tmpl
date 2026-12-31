@@ -1,0 +1,22 @@
+# {{PROJECT_NAME}}
+
+Batch CRM / MDM address parsing and Fellegi-Sunter deduplication starter using `mailwoman` and `@mailwoman/match`.
+
+## Quick start
+
+```bash
+npm install
+npm run dedupe
+npm run dedupe:csv
+npm run typecheck
+```
+
+## How it works
+
+1. `createParser` parses each raw address into structured components locally without external API calls.
+2. `block` builds candidate pairs by normalized postcode and `(house_number, locality)`.
+3. `scorePair` computes per-field Fellegi-Sunter Bayes weights (`log2(m/u)`), and `cluster` resolves canonical account clusters via average-linkage clustering.
+
+## License
+
+Starter boilerplate is yours to modify. Mailwoman packages are dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`.

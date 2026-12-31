@@ -1,0 +1,530 @@
+---
+title: Training-row encoder
+role: reference
+audience: maintainer
+owner: model
+source-of-truth: packages/mtf/crates/mtf-channels/src/encoder.rs
+tags:
+  - model
+  - training
+---
+
+# Training-row encoder
+
+The training loader turns each sampled corpus row into the tensors one step reads: piece ids, an attention
+mask, label ids, and the soft-feed channels. The channels are the postcode anchor, gazetteer, country,
+street type, locality surface and code unit. The encoder is `packages/mtf/crates/mtf-channels` (#2870) and the
+sampler `packages/mtf/crates/mtf-sampler` (#2874 Phase 3). The Rust trainer (`packages/trainer/crates/trainer-loop`)
+links both crates. The TypeScript tools reach them through the `mtf-node` addon. Every sampling stage
+draws from the same generator, `mtf-sampler/src/pyrandom.rs`, which reproduces CPython 3.12's
+`random.Random`. Each stage draws at the point where the former Python loader drew. The same seed
+therefore selects the same rows, except in a row-limited train epoch that spreads its reads across groups.
+
+The Rust encoder and the Rust sampler each reproduced the tensors of the deleted Python loader byte for byte (see
+Parity procedure) until the spread read changed which rows a row-limited train epoch draws. The encoder still does.
+
+## What runs where
+
+| Stage                                                           | Implementation                                                                             |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Corpus listing, sha256 verification, split attribute, deletions | Rust: `mtf-sampler/src/corpus_files.rs`                                                    |
+| Row-group reads, row filters, country acceptance, coarse filter | Rust: `file_rows.rs` over the `parquet` crate                                              |
+| Source mixture, source restarts, held-out quotas                | Rust: `mixture.rs`                                                                         |
+| Shuffle buffer, astral skip, observer events, `seed + epoch`    | Rust: `sampler.rs`                                                                         |
+| Augmentation and the affix relabel                              | Rust: `augment/`, `relabel.rs`, `emit.rs`                                                  |
+| `source_reps` weights                                           | Rust: `source_reps.rs`                                                                     |
+| Tokenization                                                    | Rust: `mtf-core`                                                                           |
+| Label projection                                                | Rust: `mtf-channels/src/labels.rs`                                                         |
+| Channel painting                                                | Rust: `anchor.rs`, `gazetteer.rs`, `code_units.rs`                                         |
+| Postcode spans and postcode-syntax acceptance                   | Rust, the `finders` feature: `finders.rs` over `recognizer-core` and the `postal` artifact |
+| Array packing                                                   | Rust: `encoder.rs`                                                                         |
+| The character path (`char_mode != "off"`)                       | Rust: `mtf-sampler/src/char_path.rs`                                                       |
+| `locale_ids`, `address_system_ids`                              | Rust: `trainer-loop/src/batch.rs`, in row order                                            |
+| `outcome_ids`, a model with the outcome hint or head            | Rust: `trainer-loop/src/outcomes.rs` over `packages/trainer/data/outcome_readings.json`    |
+| Tensor conversion                                               | Rust: `trainer-loop/src/batch.rs`, `Tensor::from_slice`                                    |
+
+The painters and the label projection compile without a regex engine. The serving side can therefore
+adopt them later through `mtf-wasm`. For now it keeps its own painters, because the serving painters
+differ from the training painters in two places:
+
+- `buildSoftFeatures` builds the locality-surface channel only when the street-type channel matched a
+  piece, and training always paints it;
+- `tokenizer.ts` trims the leading space from a `▁` piece's range, and training keeps it.
+
+Training uses the Rust encoder while serving continues to use the TypeScript painters.
+
+`outcome_ids` is the outcome head's target and, in training, the outcome hint's source
+([Outcome kinds](./outcome-kinds.mdx)). The encoder and the sampler don't compute it, so no parity record
+holds it, and a model without the outcome hint or head reads no table and gets `IGNORE_INDEX` on every row.
+`outcome_readings.json` maps each corpus source to the identity top level its recipe renders, and refuses a
+row whose source it doesn't map. A corpus's mask file, written by
+`packages/mailwoman/tools/training/outcomes/masks.run.ts` at `data.outcome_masks_path`, lists the
+`geonames-features` ids whose GeoNames class maps to no reading and the single-span surfaces that rows of two
+readings share. A single-postcode row, a row of a source whose reading is `unknown`, and a row either list
+names are masked.
+
+## Interfaces
+
+`mtf_channels::resources` (the `finders` feature) reads an encoder's files once: `EncoderResources::load` takes the
+label schema, the `postal` family's artifact and definition (`packages/postcode/data/artifacts/postal.rca1` and
+`packages/postcode/data/definitions/postal.definition.json`), the anchor table and the lexicons a run configures.
+`read_processor` loads the tokenizer model. The finder requires an artifact from the `postal` family.
+It checks the artifact's schema version and declarations hash against the crate's build and compares
+its shapes with the definition. An error for a mismatch or an unreadable or malformed file includes
+the file path. The trainer
+and the Node addon only convert their options and errors around it. `mtf_channels::Encoder` encodes a batch of rows into an `EncodedBatch`:
+
+- `input_ids`, `attention_mask`, `labels`: int64 `[B, L]`;
+- per configured channel, `<name>_features` float32 `[B, L, D]` and `<name>_confidence` float32 `[B, L]`.
+
+A row with a partial span triple, unsorted, overlapping or out-of-bounds spans, mismatched token and label counts, or a
+token absent from its text is an error naming the row's batch index and text. A failed finder match is an error naming
+the pattern and the text. A `▁` piece's range includes the space before its word.
+
+`mtf_sampler::Sampler::open(config, split, seed, row_limit)` opens a split with a generator seeded as
+`random.Random(seed)`. `config` is the sampler document: the corpus directory, country and source weights, the coarse
+filter's tags, the augmentation probabilities and exclusions, the affix lexicon, the postcode layouts, and the data
+root, volume mount and sha256 cache the corpus listing reads. Each row has `raw`, `tokens`, `labels`, `country`,
+`source` and, for a span-schema file, `span_starts`, `span_ends` and `span_tags`. `rows()` and `batches(batch_size)`
+iterate it until they return `None`. `row_limit` counts rows before the astral skip. An error for a missing,
+unresolvable or unverified file identifies its path. An error for a corrupt row identifies the file, row group
+and text. `open_with` adds a `CancelToken` and an `Observer` that receives `RowEmitted`, `RowSkipped(reason)`,
+`SourceRestarted` and `EpochComplete`. `batch::encode_rows` encodes a batch through `mtf-channels`. The trainer
+reopens the train split with `seed + epoch` for epochs 1, 2, … and skips the batches a resumed run already took. The
+character path encodes `char_ids` int64 `[B, S, W]`, and `attention_mask`, `labels` and an all-zero `input_ids` int64
+`[B, S]`.
+
+### The spread read of a source an epoch reads in part
+
+On the train split, `row_limit` is also the epoch length that sets each source's expected draws,
+`row_limit × weight / total weight`. A source expected to draw at least its row count, and every source of a stream
+with no limit, reads its pass file by file and row group by row group, as the Python loader did. A source expected
+to draw fewer rows uses `fraction = expected / rows` and shuffles the row groups from all its files
+into one order. Each visit takes `⌈fraction × group rows⌉` accepted rows from one group before moving
+to the next group. The fraction is first raised to `256 / the source's largest group rows` when it falls below, so every
+group, a file's short last group included, gives the same fraction of its rows. A sweep over every group covers the
+epoch's expected draws, so every group contributes about its share. Each group's row order comes from a generator seeded by the pass seed and the group's index, so a later
+sweep rebuilds the order, continues from the recorded position, and the pass still reads each row once.
+
+The spread read costs decode work and keeps the memory bound: a visit decodes a whole row group, as before, to take a few hundred
+rows from it, and one decoded group is held at a time. The 256-row floor caps the decoded rows per drawn row at
+about 195 for 50,000-row groups. Where it binds, as for `usgov-nad` (about 3,450 draws an epoch from about 12,000
+groups), an epoch visits about 13 random groups. Over the 1,000,000-row epoch of `v8.7.0-base-c6-90k-usgs-structures-s42` the
+estimate from the epoch's realized draws is 850 row-group visits per epoch against 180 file-by-file. At the 23 to 27 ms per row
+group `examples/read_profile.rs` measured, the 670 extra visits add about 17 s of decoding to an epoch of 7,813 steps. The plan
+draws from the epoch's generator (the group order, then one 64-bit pass seed) at the source's first row, so a seed
+still fixes every row. A resumed run re-draws skipped batches and reads the same rows. The audits'
+`RawRows` plans use the same limit. `openRawRows` defaults that limit to the config's `train_rows_per_epoch`.
+
+`TrainingBatches` places each epoch in its run with an `EpochCursor`: the run seed, the epoch counted from 1, and the
+run's `RunPositions` table. Under a cursor, a spread group's row order is seeded by the run seed, the file and the
+group, the same order in every epoch. The table counts the rows the run has read from each group's order, and each
+epoch starts the order at that count, wrapping at the group's end. The epochs of a run then read each group in turn,
+and a run whose draws of a source equal its rows reads nearly every row once. An epoch seeded without a cursor reads a fresh
+random part of each group instead, and over `E` such epochs about `(1 − 1/E)^E` of the rows are never read.
+
+The table counts the rows each epoch read. An epoch's row limit counts emitted rows, augmented copies
+included, so an epoch draws fewer rows from a source than its weight share of the limit. v8.14.0 and v8.15.0 placed
+epoch `e` at `(e − 1) × ⌈fraction × group rows⌉`, the expected draws. Each epoch then left part of its window
+unread, and the windows wrapped before the run ended. v8.15.0 drew `wof-admin` 2,815,421 times against 2,780,333 train
+rows, and 419,900 rows were never drawn. Of the 429,743 rows drawn twice or more, 407,229 repeated four or more epochs
+after their first draw.
+
+`tests/run_coverage.rs` holds both cases. Eight epochs that each expect an eighth of a 24,000-row source read nearly
+every row. Ten epochs whose augmented other source emits two rows per draw read 82.2% of the rows under the expected
+draws, and read in turn under the table. A resumed run rebuilds the table, because the trainer re-draws the batches it
+skips. `Sampler::open`, `RawRows` and the audits open an epoch without a cursor. Their counts per source, country and
+label order keep the training stream's distribution, and the rows they read differ from the rows the run trains on.
+
+### A reps target counts emitted rows
+
+`source_reps` derives each target's weight from the run's samples. Those samples count emitted rows. The emit step keeps each
+drawn row and adds augmented copies of some, and every emitted row counts toward the epoch's row limit. A source in
+`augment_exclude_sources` emits one row per draw and an augmented source more, so in v8.14.0 `wof-admin` emitted 0.82
+of the rows its target derived (2,277,277 of 2,780,333) and `usgov-usgs-structures` 1.44. The epoch-mixture audit
+measures that ratio per source as `distortion_vs_draw_share`. `data.source_emit_factors` supplies that ratio to
+`derive_source_weights` in `source_reps.rs`. That function reads a target `r` with factor `f` as `r / f` draws per row,
+and both the trainer and the host audits (through `mtf-node`) call it. `tools/training/draw/emit-factors.run.ts` writes the block
+from an audit and gives a source the audit's epoch emitted fewer than 2,000 rows of no factor. The draw report
+compares two configs in emitted rows, both under the current config's factors.
+
+### A draw weight moves draws inside a source
+
+A corpus file may store a `draw_weight` column, a positive float per row with mean 1 over its source's train rows
+(`DRAW_WEIGHT_COLUMN` in `file_rows.rs` and in `@mailwoman/corpus/parquet/schema`). When a train mixture opens a
+source whose files store it, `DrawWeights::of_files` reads the column of every file the source is indexed under and
+keeps its largest value, `B`. A file of the source without the column reads 1.0 for every row and raises `B` to at
+least 1. Each row then passes one acceptance draw with probability `(c / c_max) × (w / B)`, where `c` is its country's
+weight, `c_max` the heaviest country's and `w` its draw weight. The draw is skipped when that probability is 1.
+
+The multinomial picks the source before the source yields a row, so the weights never move draws between sources:
+`source_weights`, `source_reps` and the emit factors keep their meaning. Inside the source, one pass yields each row
+with probability `w / B`, and a source that runs out restarts with a new pass, so over the passes a run makes a row
+draws `w` times the source's draws per row. A row of weight 2 has twice the draws a uniform read gives it. The
+cost is `B` rows read per row drawn, on average over a source with mean 1. A source none of whose files store the column draws exactly as
+before, and a held-out split and a stored-order read ignore it. `tests/draw_weights.rs` holds the ratio, the source
+share, the uniform-column identity and the refusal of a weight that isn't a positive finite number.
+`@mailwoman/corpus/tools/overlay/draw-weight` writes the column into a corpus overlay (#3541).
+
+### Stored order
+
+`data.read_order: stored` replaces the train mixture with `Stored` (`mixture.rs`). It reads the positively weighted
+sources in the order `source_weights` lists them, each source's files in the order the manifest lists them, each
+file's row groups ascending and each group's rows as stored. It runs no source multinomial, shuffle, country
+acceptance draw or shuffle buffer. Each row that passes the row filter, the country weights and the coarse filter is
+read once. `TrainingBatches` opens the split once, without an epoch cursor. After the short final batch it returns
+`None`. The trainer's loop stops there and writes its final checkpoint. `stored_summary` counts the rows each
+source yielded and the rows each check refused, and the trainer prints that count when the files end. The sampler
+refuses the setting when a positively weighted source is missing from `augment_exclude_sources`, because the emit
+step would draw for that source's rows. It also refuses `source_reps` and `source_emit_factors`. An absent key reads
+as `mixture`.
+
+In Node, `packages/mtf/crates/mtf-node` exposes the same streams through napi-rs, and
+`packages/mtf/tools/sampler/native.ts` loads it. `Sampler(config, split, seed, { rowLimit, events })` returns rows
+`nextRows(n)` at a time, `TrainingBatches` returns the train split's batches, and `RawRows` returns the mixture's rows
+before the shuffle buffer, with `nextEmitted(n)` running the emit step on the same generator for the audits. Each call
+hands out one chunk, so a consumer holds one chunk at a time. `takeEvents()` drains the observer events of the kinds
+listed in `events`, and `cancel()` stops a stream and makes it fail with the `Cancelled` status. `createRowEncoder` and
+`createCharEncoder` return the arrays as `BigInt64Array` and `Float32Array`. `packages/mailwoman/tools/training/sampler.ts`
+writes the sampler document from a training config resolved by `packages/corpus/lib/training/config/`, and adds each
+row's locale and address-system ids to an encoded batch.
+
+## Python semantics
+
+The Rust code reproduces the reference interpreter's string semantics rather than Rust's.
+
+- `str.isspace`, `str.isalnum` and `str.isdecimal`, the cased and case-ignorable properties, and the full
+  `str.lower` and `str.upper` mappings come from `src/python_text/tables.rs`. The tables were generated
+  over every scalar value by the Python trainer's table script (Python 3.12, Unicode 15.0.0), which was deleted
+  with that trainer (#2874), so the committed tables are the record. Rust's `char::is_alphanumeric` admits marks such as U+0940
+  that Python's `isalnum` rejects, and its `is_whitespace` rejects U+001C..U+001F.
+- `str.lower` applies CPython's final-sigma rule.
+- The postcode finders no longer read Python semantics. They read the `postal` family through `recognizer-core`.
+  A shape writes `\d` as `[0-9]` and matches either case by Unicode simple case folding. That folding also matches U+212A
+  and U+017F, and the family states one case rule for serving and training. The one place the finder tests a
+  character itself is the white space after a printed prefix. It reads that character as JavaScript's `\s`, the class the
+  family writes.
+- The code-unit segmenter is written out by hand. It reproduces
+  `(?<![A-Za-z0-9])(?=[A-Za-z0-9-]*\d)[A-Za-z0-9]+(?:-(?=\d)[A-Za-z0-9]+)*(?![A-Za-z0-9])`, including the
+  lookahead that accepts a non-ASCII digit after the ASCII run.
+- Channel values are computed in `f64` and converted to `f32` once, as `torch.tensor(..., float32)`
+  converted the Python floats. The anchor posterior is renormalized in the file's key order, with
+  serde_json's `float_roundtrip` parsing so every decimal becomes the double Python's `json` produces.
+
+## Parity procedure
+
+The Python trainer's `audits.encoder_parity capture` drew batches through its loader and wrote each record under
+`$MAILWOMAN_DATA_ROOT/audits/encoder-parity/<name>/`:
+
+- `record.json` holds the source revision, the config and its overrides, the SHA-256 of every input
+  (tokenizer, each lexicon, the shape and syntax records, the corpus manifest), the runtime versions, the
+  requested and emitted row counts, the batch sizes, each row's identity hash, its country, per-channel
+  nonzero counts with their denominators, and a SHA-256 per row of every model-input tensor over its
+  little-endian bytes;
+- `arrays.npz` holds every tensor, so `verify` can report the first differing row, tensor and element with
+  both values.
+
+`parity.run.ts verify --name <name>` (below) re-draws the sample through the current sampler and encoder. It fails on a changed emitted count,
+row identity, batch boundary, tensor set, dtype or shape before it compares digests. A char-path config
+builds no SentencePiece tokenizer: the record hashes its `char_vocab_path` in place of `tokenizer_dir` and
+adds `char_ids` to the tensors. The first nine records were captured from the Python encoder at revision
+`47495cabf` or `1115bbe3f`, and the six #2874 records from the Python sampler with the Rust encoder at
+`553606715`. No record is regenerated from the code it checks. `docs/engineering/reference/encoder-parity-records.json`
+lists every record with its verification against the Rust encoder (`verified`) and the Rust sampler
+(`verified_rust_sampler`).
+
+The recorded configuration matrix:
+
+| Record                  | Config and change                                      | Covers                                                                       |
+| ----------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| `c6-train-50k`          | `v8.3.0-base-c6-90k-mixed-s42`, train, seed 43         | the C6 run's channels on its train draw                                      |
+| `c6-val-36864`          | the same config, val, seed 43                          | the run's whole validation draw                                              |
+| `c6-train-2k`           | the same config, train, 2,000 rows                     | the short check                                                              |
+| `code-unit-train-5k`    | `v8.3.0-probe-code-unit-2k`                            | the code-unit channel and the C4 vocabulary                                  |
+| `c6-gold-spans-5k`      | `anchor_paint_mode=gold`                               | the gold anchor from spans                                                   |
+| `c6-gold-tokens-5k`     | gold, with each row's span triple removed              | token labels and the gold anchor from tokens                                 |
+| `c6-no-choreography-5k` | `gazetteer_choreography=false`                         | the gazetteer without suppression                                            |
+| `c6-channel-free-5k`    | every channel path unset                               | channel-free encoding                                                        |
+| `c6-max-length-16-5k`   | `max_length=16`                                        | exact width and truncation                                                   |
+| `aug-splice-5k`         | `augment_case_prob=0.3`, `augment_upper_case_prob=0.3` | lowercase and all-caps copies beside C6's splices, glue and punctuation drop |
+| `aug-postcode-move-5k`  | `augment_postcode_move_prob=0.5`                       | the postcode move and its skip reasons                                       |
+| `aug-grouping-2k`       | `augment_grouping_prob=0.05`, 1,990 rows               | grouping characters                                                          |
+| `aug-grouping-p50-250`  | `augment_grouping_prob=0.5`, 250 rows                  | grouping at a rate where most rows draw it                                   |
+| `relabel-5k`            | every C6 augmentation probability at 0                 | the affix relabel without augmentation                                       |
+| `char-v8-cjk-regs-5k`   | `v8-cjk-regs`, the sealed corpus below                 | the character path, `char` mode, `stage3-cjk`                                |
+
+The C6 overrides re-root the lexicons to their host copies. Every CJK char-path corpus on the lab host lists
+its files without a sha256, and the loader refuses such a manifest. `char-v8-cjk-regs-5k` therefore reads
+`$MAILWOMAN_DATA_ROOT/audits/port-parity/corpora/v8-cjk-regs-2026-09-08-sealed/MANIFEST.json`: the
+original manifest's entries, unchanged, with each file's sha256 measured on 2026-10-29.
+
+The grouping records stop short of 5,000 rows because, when they were captured, the grouping augmentation raised
+on C6 rows whose tokens do not reach the end of `raw`, in the Python sampler and the Rust sampler alike. At
+probability 0.5, seed 43, the stream raised after 250 rows on `insert position 18 is not a token edge
+(raw='{114, СНТ «Пчёлка»')`; at 0.05 it raised after 1,994 rows on `'(22 Whampoa East S(338527)'`. The `osm-ru`
+row's tokens are `114`, `СНТ` and `Пчёлка`, so its closing guillemet ends `raw` past the last token. `wrap_row`
+now skips a row unless its text begins and ends on a token edge (#2878), in both samplers, and the stream runs on.
+The skip takes no draw, so every row before the first such row is unchanged, and both grouping records still
+verify at 0 differing rows. No training config sets `augment_grouping_prob`. The two grouping records were captured by replacing `iter_batch_rows` with
+the composition the Python loader ran, `random.Random(seed)` over `stream.iter_rows` with the astral skip. That composition
+reproduced `c6-train-2k`'s row identities and tensor digests exactly before it captured them.
+
+The crate's own tests cover what a sample may miss: `encode_row_reference.rs` against the recorded
+`encode_row` fixture, `text_reference.rs` against the recorded string-operation answers and code-unit
+segmentation for every scalar value in 17 templates, `code_unit_parity.rs` from segmentation through acceptance
+counts, `postal_finders.rs` for the finder's refusals and its candidate order, and `postcode_agreement.rs` against
+the committed agreement fixture (see The postal finders).
+
+On 2026-10-28 each record verified with 0 differing rows against the Rust encoder (113,936 emitted rows in total). The
+broad sample requested 86,864 rows and emitted 81,940: 49,989 of 50,000 train rows after the astral skip, and 31,951
+validation rows, where the validation draw exhausts below its 36,864-row limit.
+
+That result no longer holds on `origin/main`. On 2026-11-16, before the postal finders, fourteen of the fifteen older
+records differed only in `address_system_ids`, and `aug-grouping-p50-250` matched. The address-system registry changed
+after the records were captured, and TypeScript computes those ids. Every other tensor of every record still matched on
+`origin/main`. The table in The postal finders lists each record's count. This predates the postal finders, and no
+record was regenerated.
+
+`node packages/mailwoman/tools/training/sampler/parity.run.ts verify --name <record>` re-draws a record through the
+Node binding and compares the same fields from `record.json`, without reading `arrays.npz`. On 2026-10-29 it verified
+`c6-train-2k`, `aug-postcode-move-5k`, `c6-gold-tokens-5k` and `code-unit-train-5k` with 0 differing rows. The binding
+reproduced every row identity and every tensor digest, including the `locale_ids` and `address_system_ids` that
+TypeScript computes.
+
+Every record, the nine and the six, verified with 0 differing rows against the Rust sampler on 2026-10-29
+(136,174 emitted rows in total, the sum of the 15 records' `emitted_rows`; each `verified_rust_sampler` entry records
+its date, revision and host): no emitted count, row identity, batch boundary, tensor set, shape or digest
+moved. `mtf-sampler`'s tests cover what a sample may miss: `loader_split_reference.rs` replays the Python
+loader's recorded fixture in order (train, validation, the char path and source counts), `sampler_stream.rs`
+covers row limits, exhaustion, the astral skip, source restarts, held-out quotas, observer events,
+cancellation, `seed + epoch` and resume, and the remaining files hold the invariants of the Python data
+tests.
+
+The spread read changed the rows of every train record, because each draws a row-limited epoch in which most
+sources are read in part. On 2026-11-16 at `1e43fa4021`, before the `postal` finders, the 14 train records were
+re-drawn under the `shaped` anchor and written as `<record>-spread` beside each original. Each original remains the
+Python loader's record. Seven of them emit a different count after the astral skip, for example
+`c6-train-50k` 49,992 rows against 49,989. These records pin the Rust sampler and encoder at that revision. They're
+no oracle: each was captured from the code it checks. `c6-train-2k-spread` re-verified with 0 differing
+rows in a fresh process. The held-out record `c6-val-36864` reads no mixture, and its 31,951 row identities all
+still match. One row's `address_system_ids` differs (row 31,268), a value TypeScript computes from the
+address-system registry. That registry has changed since 2026-10-29.
+
+## The postal finders
+
+The encoder's two postcode finders read the `postal` family of `@mailwoman/postcode` through `recognizer-core`.
+They don't read a regular-expression engine, a shape record or a syntax record. The serving side reads the same artifact.
+
+**What the finders return.** `Finders::postcode_spans` returns the family's embedded candidates in the order they
+compete. Each candidate is reduced to its code, so a printed prefix and the white space after it fall outside. The order
+is longest first, then earliest start, then form (designated, alphanumeric, numeric) and shape ID, and a range that
+several shapes match appears once. A candidate that a connector separates from the rest of a longer one is dropped
+(`69152` in `69152-656`).
+The anchor painter walks the candidates in that order and keeps the first that the anchor table resolves among those
+that overlap, so a longer candidate the table lacks hides no code inside it. A Somali shape matches `VT 05401`, and
+that candidate hides no ZIP code.
+**The resolution rule.** For each candidate, the encoder reads the countries from every shape in the
+definition that matches its range. The candidate resolves only when its anchor-table entry has weight
+for at least one of those countries. The resulting posterior includes only weights for those countries.
+As with any posterior, the feature vector divides each weight by the total over the locale set. An
+entry whose remaining countries all fall outside the locale set paints zeros with its centroid. A
+candidate with no accepted country is skipped and hides no other. The table's `111 09` entry holds FR and US only, and
+the three-and-two digit shapes belong to other countries, so the house number paints no anchor. A GB unit that fails the
+rule falls back to its outward district under the same rule. The serving side applies it in `anchoredPostcodeSpans`
+(`restrictEntry`) and the encoder in `AnchorLookup::resolve` and `features`, and the agreement check below compares the
+candidates' countries and the keys.
+`Finders::code_units` counts the countries whose syntax accepts a unit with the family's whole-input automaton and the
+shapes' country lists. The family's one case rule is that every shape matches either case.
+`anchor_paint_mode` is `gold` or `postal`. The mode `shaped` is retired. The encoder refuses it with a message that
+points to `postal`, and the 186 historical configs that set it don't run on this encoder.
+
+**Files.** The finder reads `packages/postcode/data/artifacts/postal.rca1` and
+`packages/postcode/data/definitions/postal.definition.json`. Both are generated files of `@mailwoman/postcode`, and
+they replace the two trainer data records that were deleted. The Modal image copies both through `TRAINER_DATA_FILES`
+in `launch/image.ts` to `/repo/packages/postcode/data/`, where `DataFiles::in_repository` reads them.
+
+**Agreement.** `postcode-agreement.run.ts` draws the v8.7.0 config's rows through the sampler (corpus
+`v0.8.19-retention-overlay`, seed 43). It takes the 50,000 train rows and the validation draw, 22,209 rows, because the
+draw exhausts below its 36,864-row limit. For each of the 72,209 rows it compares the encoder's candidates and anchor
+keys with those of `findPostcodeSpans` and `anchoredPostcodeSpans`. On 2026-11-16 no row differed. The committed fixture
+`test/fixtures/postcode-agreement.json` holds a stratified sample of those rows with serving's candidates, and
+`postcode_agreement.rs` and `postal-spans.test.ts` replay it against each side in the fast suites.
+
+**What moved against `shaped`.** The same tool paired each row's anchored spans under the retired table, matched against
+the raw text as the trainer matched it, with the postal finder's:
+
+| Class               |   Rows |
+| ------------------- | -----: |
+| unchanged           | 71,537 |
+| gains a span        |    672 |
+| loses a span        |      0 |
+| span changes extent |      0 |
+
+The 672 rows that gain a span hold spans of two kinds. 639 hold a lower-case letter (`ol15 0bh`, 570 of them GB), and 33
+hold white space inside the code that a shape of the code's own country accepts and the table holds under that country
+(`7553  VZ` NL, `43 300` PL, `58 340` and `74 700` read as French codes). Before the resolution rule the same
+comparison gained 1,928 rows, 1,240 of them with white space inside the code, and 34 of them US rows with a false anchor
+such as the house number `111 09`. The per-country counts are in the tool's moved report. No row loses a span, so no
+loss needs a class.
+The first version of the finder lost 1,776 spans in a 24,210-row run. It dropped every candidate that overlapped a longer
+one before the lookup, and the longer `VT 05401` hid the ZIP code. The next version lost 87 spans in the 72,209-row comparison, and 84
+of them were real codes after a connector (`Lahore-54000`, `FI-FI-01730`) that the engine's connector boundary refused.
+The family's boundary became `alnum`. The connector rule above then removed a side effect, where a code such as
+`69152-656` anchored under the key of another country.
+
+**The records.** The first fifteen records were captured under `shaped`. The anchor tensors of the eleven that paint the
+anchor from the finder no longer match, and they don't decide the new mode. Each of the fifteen was verified on
+2026-11-16 with `--set data.anchor_paint_mode=postal --ignore anchor_features --ignore anchor_confidence`. The two gold
+records and the two records without an anchor channel ran as recorded.
+
+| Record                  | Rows emitted | Rows that differ, `origin/main` | Rows that differ, this change | Rows with a different anchor |
+| ----------------------- | -----------: | ------------------------------: | ----------------------------: | ---------------------------: |
+| `aug-grouping-2k`       |        1,990 |                               2 |                             2 |                           52 |
+| `aug-grouping-p50-250`  |          250 |                               0 |                             0 |                            4 |
+| `aug-postcode-move-5k`  |        4,999 |                               3 |                             3 |                          114 |
+| `aug-splice-5k`         |        4,999 |                               3 |                             3 |                          139 |
+| `c6-channel-free-5k`    |        4,999 |                               6 |                             6 |                            0 |
+| `c6-gold-spans-5k`      |        4,999 |                               6 |                             6 |                            0 |
+| `c6-gold-tokens-5k`     |        5,000 |                               6 |                             6 |                            0 |
+| `c6-max-length-16-5k`   |        4,999 |                               6 |                             6 |                          104 |
+| `c6-no-choreography-5k` |        4,999 |                               6 |                             6 |                          127 |
+| `c6-train-2k`           |        2,000 |                               3 |                             3 |                           64 |
+| `c6-train-50k`          |       49,989 |                              56 |                            56 |                        1,177 |
+| `c6-val-36864`          |       31,951 |                               1 |                             2 |                           13 |
+| `char-v8-cjk-regs-5k`   |        5,000 |                           1,365 |                         1,365 |                            0 |
+| `code-unit-train-5k`    |        5,000 |                               1 |                            63 |                           49 |
+| `relabel-5k`            |        5,000 |                               5 |                             5 |                          146 |
+
+Every row that differs on `origin/main` differs in `address_system_ids`. The address-system registry changed after the
+records were captured, and TypeScript computes those ids. Two records differ from `origin/main` beyond that.
+`c6-val-36864` has one more row, a gazetteer row (`1461  AR  8  Highway  North,  Warren,  AR  71671-0000`). The
+suppression reads the anchor confidence. This row's anchor change moved that confidence. `code-unit-train-5k` has 62 more rows,
+and the code-unit channel's change explains them. The draw holds 8,869 units, and 51 distinct units changed their
+acceptance count. 50 of them have the form `L-dddd`: Luxembourg prints the prefix `L-`, the retired syntax record held
+`null`, so 0 countries accepted the unit before and Luxembourg accepts it now. The other is `FO700`, because the Faroe
+Islands print `FO` and the old record also held `null`. No unit changed for the case-folding defects of issue 3088,
+because a code unit is ASCII. The comparison matched each unit's old countries with the retired patterns and its new
+countries with `countriesAcceptingPostcode`, and its result is archived in the `2026-11-16-recognize-training-encoder-artifacts.md` record.
+
+`parity.run.ts capture --name <record> --config <yaml> --records-dir <directory>` writes a record in the format
+`verify` reads from the current sampler and encoder, and never under the data root. The Python capture is gone, and the
+independent second implementation is serving's finder. The agreement above compares its output with the encoder's on 72,209 rows.
+
+The three postal records were first captured on 2026-11-16 at `66631371cf`, on a branch that didn't hold the spread
+read (`283a1d64fb`, `243b23e881`). The spread read reached `origin/main` in `fbf505cc51`, so on `origin/main` the two
+train records failed `verify` at row 0 (#3120). With only `mtf-sampler` restored to its state before the spread read,
+`postal-v870-train-5k` verified with 0 differing rows on every tensor. With `mtf-sampler` at `243b23e881` it failed at row
+0, as `origin/main` did. `postal-v870-val-5k` reads no mixture and still verified. All three were captured again on
+2026-11-21 at `50bd12b983`, with the recognizer crates and the format identifiers renamed (#3217), and each verified with
+0 differing rows in a fresh process. The new train record shares 18 of its 5,000 row identities with the old one, and the
+code-unit record 13. The validation record's row identities and tensor digests are unchanged. Its header moved: the
+revision, the config file's sha256, and the sha256 of the postal artifact and definition. The Eircode pattern of
+#3143 and the renamed format identifier changed those latter digests. The register `encoder-parity-records.json` lists the old and new digests.
+
+## Measured cost
+
+The Python trainer's `audits.loader_profile` measured the host side of a training step: `iter_batches` and
+`to_tensor_batch` over 40 batches of 128 rows of the C6 config's train stream after the first batch, on the lab host
+and in a Modal container with 8 CPUs. The Python figures were measured
+at revision `1115bbe3f`, the Rust figures at the revision that deleted the Python encoder, on 2026-10-28 and
+2026-10-29.
+
+| Host, path                   | `iter_batches` ms | `to_tensor_batch` ms | Host ms per batch | Initialization s | RSS after init MB | Peak RSS MB |
+| ---------------------------- | ----------------: | -------------------: | ----------------: | ---------------: | ----------------: | ----------: |
+| Lab (Ryzen 9 8945HS), Python |             51.12 |                24.18 |             75.30 |             94.9 |             6,158 |       9,157 |
+| Lab, Rust                    |             13.29 |                 0.11 |             13.40 |            112.1 |             5,516 |       8,569 |
+| Modal cpu=8, Python          |             56.27 |                37.84 |             94.11 |            122.5 |             9,482 |      12,827 |
+| Modal cpu=8, Rust            |             21.41 |                 0.10 |             21.51 |            134.2 |             8,820 |      12,216 |
+
+The same runs timed the Python sampler by itself (`sampler_ms_per_batch`, a field the table omits): 2.7 to 3.1 ms
+per batch on the lab host and 6.8 to 7.2 ms on Modal. That's about a fifth of the Rust path's remaining
+`iter_batches` time on the lab host and about a third on Modal.
+
+### The Rust sampler
+
+Measured on the lab host on 2026-10-29, between 11:52 and 12:06 UTC, with the C6 config, the host lexicon
+overrides of the parity records, seed 43, and 40 batches of 128 rows after the first batch. Both arms encode with
+the Rust row encoder and convert with `to_tensor_batch`, so they differ only in the sampler: the Python arm runs
+`stream.iter_rows` from the parent revision with the astral skip, and the Rust arm runs `mtf-sampler` through the
+Python binding of that revision.
+Both read the sha256 sidecar cache, so neither hashes the 68.7 GB corpus. Each arm ran twice, alternating. The host
+was shared with other jobs: the load average was 26 to 30 during the first pair and 18 to 19 during the second, on
+16 threads, so the first pair is slower in every column and the second pair is the comparison.
+
+| Run             | Init s | Encoder build s | Sampler init s | Sample ms | Encode ms | Conversion ms | Host ms per batch | RSS after init MB | Peak RSS MB |
+| --------------- | -----: | --------------: | -------------: | --------: | --------: | ------------: | ----------------: | ----------------: | ----------: |
+| Python, load 30 |  395.1 |            34.1 |          361.1 |     16.77 |     82.38 |          0.31 |             99.45 |             3,159 |       3,028 |
+| Rust, load 26   |   81.2 |            48.4 |           32.9 |      2.37 |     19.28 |          0.20 |             21.85 |             2,920 |       2,785 |
+| Python, load 18 |  265.5 |            45.2 |          220.3 |      8.09 |     26.52 |          0.23 |             34.83 |             3,585 |       3,431 |
+| Rust, load 19   |   47.5 |            26.5 |           21.0 |      1.75 |     13.12 |          0.17 |             15.03 |             2,918 |       2,783 |
+
+Init is process start to the first converted batch. The sampler's share covers the listing, the sha256 check
+against the cache, the source index and the 131,072-row buffer fill. The milliseconds are per batch. RSS after
+init is read from `/proc/self/statm`, and peak RSS from `ru_maxrss`. Each peak reads lower than its after-init
+figure, and a peak measured in the same unit cannot be lower. In both Rust rows the ratio is 0.9537, the ratio of
+10^6 to 2^20, so the peak column appears to be in MiB and the after-init column in MB. The script that produced
+this table isn't committed, so the units are inferred from that ratio. On the second pair the Rust sampler reduced
+sampling from 8.09 to 1.75 ms per batch and sampler initialization from 220.3 to 21.0 s. Encoding is the same
+Rust code in both arms. Its spread follows the host load rather than the sampler.
+
+Parquet reads cannot be separated inside that window, because the 40 batches draw almost every row from row groups
+the buffer fill already read. `examples/read_profile.rs` times only the read: 60 row groups drawn from the C6
+corpus's files with seed 7 (2,375,564 rows) over the nine columns the sampler reads, against pyarrow's
+`read_row_group` on the same list, alternating, at load 16. pyarrow took 36.12 and 38.97 ms per row group and the
+`parquet` crate 23.43 and 26.92 ms. The parity verifies give the end-to-end cost: a 5,000-row train record verifies
+in 22 to 33 s at a peak of 2.5 to 3.1 GB, where its Python capture took 225 to 335 s at 4.5 to 5.4 GB, and the
+36,864-row validation draw verifies in 131 s. These figures are from the lab host only. No Modal job measured the
+Rust sampler. Initialization is dominated by the sampler's stream
+setup: building the Rust encoder with the 2,286,339-key anchor table takes 2.04 s, against 5.46 s for the
+Python `json.load` of the same table.
+
+A 2,000-step training probe measured the effect on an A100-40GB on 2026-10-29
+(`v8.3.0-probe-rust-loader-2k.yaml`, call `fc-01M62R4Y9MDJW0WMAHRR5KVGQ6`). Over steps 300 to 2,000 its median
+wall time per 100 steps was 6.50 s (17 windows, range 6.10 to 7.70). The control is the same config's seed 42
+run on the Python encoder, `v8.3.0-base-c6-90k-mixed-s42`, over the same steps on the same GPU type: 16.10 s
+(17 windows, range 14.10 to 16.90). The Rust path therefore runs 2.48 times the Python path's steps per second
+(16.10 / 6.50). The probe differs from the control in three settings that do not run in the compared window:
+validation passes, Fisher capture and the run length. Its `source_reps` targets are scaled by 2,000 / 90,000,
+so it draws different rows in the same source proportions.
+
+### Node binding profile
+
+`node packages/mailwoman/tools/training/sampler/parity.run.ts profile --config <yaml> [--set data.key=value]` times
+the same host step through `mtf-node`: the encoder build and the first batch, then sampling and encoding per batch
+over 40 batches of 128 rows. On 2026-10-30 at `3988395a0`, on the lab host at load 4.8 and then 11.7, with the C6
+config and the parity records' host overrides, two runs gave 1.35 and 1.25 ms of sampling and 10.51 and 10.10 ms of
+encoding per batch, a sampler initialization of 55.6 s cold and 37.8 s warm, and a peak resident set of 2,441 and
+2,450 MB. The plan's final measurement table (`2026-10-29-python-removal-plan.mdx`) holds the rows.
+
+### The postal finders
+
+On 2026-11-16 the same `profile` command on the same C6 config, seed 43, 40 batches of 128 rows after the first and the
+parity records' host overrides, measured the encoder before and after the change on the lab host. The first arm is
+`origin/main` at `e2211ef0d0` with `anchor_paint_mode: shaped` and the second is this change with `postal`. Each ran
+twice, alternating. The load average read at the end of each run is the first of the three figures `uptime` gives.
+
+| Run                  | Encode ms per batch | Sample ms per batch | Initialization s | Peak RSS MB | Load average |
+| -------------------- | ------------------: | ------------------: | ---------------: | ----------: | -----------: |
+| `origin/main`, run 1 |                9.62 |                1.66 |             55.9 |       2,535 |         5.22 |
+| `origin/main`, run 2 |                9.66 |                1.66 |             50.7 |       2,543 |         4.14 |
+| this change, run 1   |                6.29 |                1.66 |             50.2 |       2,526 |         3.41 |
+| this change, run 2   |                5.78 |                1.45 |             50.1 |       2,529 |         4.87 |
+
+The encode step takes 35 to 40 percent less time per batch. The sparse postal automata were the concern, and they cost
+less than twelve patterns run under `fancy-regex` with the Python class tables.
+
+## Builds
+
+The root `rust-toolchain.toml` pins the toolchain, and every crate is a member of the root cargo workspace.
+
+- The Rust trainer links the crates directly, and `trainer-cli` builds them with the trainer workspace.
+- The Node addon `mtf-node` builds from source on first use, with
+  `cargo build --profile node --locked -p mtf-node`. The `node` profile is `opt-level = 3` and
+  `panic = "unwind"`, so napi-rs raises a Rust panic as a JavaScript exception. The addon builds on Linux and
+  macOS. It is never part of `wasm/mtf.wasm`. That module's dependency tree is only `mtf-wasm` → `mtf-core`. The
+  wasm build with the addon in the workspace gives the same SHA-256 as a build without it.
+- The CI `rust` job installs the pinned toolchain and runs `cargo fmt --check`, `cargo test` and `cargo clippy` over
+  the root workspace. `lib/repo-health/ci/scope.ts` selects that job for a change
+  to the crates' inputs.
+- The Modal training image builds `trainer-cli`, which links these crates
+  (trainer image specification).

@@ -1,0 +1,47 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+import { expect, test } from "vitest"
+
+import { PLACETYPE_DEPTH, placetypeDepth } from "#ancestry"
+
+// `ancestorLineage` takes a live `DatabaseSync` handle + queries `ancestors`/`spr`,
+// so it's out of scope for a pure unit test.
+// Only the depth helpers below are value-in/value-out.
+
+test("placetypeDepth: depth strictly increases from country down to microhood", () => {
+	const order = [
+		"country",
+		"macroregion",
+		"region",
+		"macrocounty",
+		"county",
+		"localadmin",
+		"locality",
+		"borough",
+		"macrohood",
+		"neighbourhood",
+		"microhood",
+	]
+
+	const depths = order.map(placetypeDepth)
+
+	for (let i = 1; i < depths.length; i++) {
+		expect(depths[i]).toBeGreaterThan(depths[i - 1]!)
+	}
+})
+
+test("placetypeDepth: unknown / never-resolved placetypes map to 0 (sort coarsest)", () => {
+	// continent, empire, planet, … are deliberately absent → 0 so they sort last (coarsest).
+	expect(placetypeDepth("continent")).toBe(0)
+	expect(placetypeDepth("empire")).toBe(0)
+	expect(placetypeDepth("")).toBe(0)
+	expect(placetypeDepth("not-a-placetype")).toBe(0)
+	// A finer placetype always out-ranks an unknown one.
+	expect(placetypeDepth("locality")).toBeGreaterThan(placetypeDepth("continent"))
+})
+
+test("PLACETYPE_DEPTH: no two placetypes share a depth", () => {
+	const depths = Object.values(PLACETYPE_DEPTH)
+	expect(new Set(depths).size).toBe(depths.length)
+})

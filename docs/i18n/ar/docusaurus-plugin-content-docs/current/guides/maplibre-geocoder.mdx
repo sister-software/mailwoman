@@ -1,0 +1,119 @@
+---
+title: إضافة عنصر تحكم MapLibre للترميز الجغرافي
+description: ركّب عنصر بحث Mailwoman مستقلًا عن أطر العمل على خرائط MapLibre GL JS مع تنقل ARIA combobox، وسمتي الإضاءة والداكن، وخلفيات native أو Photon أو Nominatim أو مخصصة.
+role: guide
+source-of-truth: packages/maplibre-geocoder/lib/api.ts, packages/maplibre-geocoder/lib/control.ts, packages/maplibre-geocoder/lib/styles.css
+verified-with: "@mailwoman/maplibre-geocoder and maplibre-gl verified in Chromium (Playwright) in light and dark modes, checked 2026-12-16"
+---
+
+import { MapLibreGeocoderDemo } from "#components/MapLibreGeocoderDemo/MapLibreGeocoderDemo"
+import { ECMAScriptModuleProject, NodeRequirement } from "#partials/runtime"
+
+# إضافة عنصر تحكم MapLibre للترميز الجغرافي
+
+أضف مربع بحث عن العناوين والأماكن إلى أي خريطة MapLibre GL JS باستخدام `@mailwoman/maplibre-geocoder`. لا تعتمد الحزمة على React إطلاقًا، وتنفّذ واجهة `IControl` في MapLibre مباشرةً، وتوفّر وحدة API خالية من DOM (`@mailwoman/maplibre-geocoder/api`) تتكامل مع `@maplibre/maplibre-gl-geocoder` أو الواجهات المخصصة.
+
+جرّب عنصر التحكم المباشر أدناه. اكتب استعلامًا مثل `New York` أو `Downing` أو `Paris` أو `Tokyo`، وتنقّل بين الاقتراحات باستخدام `ArrowDown` و`ArrowUp`، وأكّد بالضغط على `Enter`، أو بدّل إلى API المستضافة.
+
+<MapLibreGeocoderDemo />
+
+## المتطلبات الأساسية
+
+- <NodeRequirement /> لبناء حزمة الويب الخاصة بك.
+- <ECMAScriptModuleProject /> يستخدم `maplibre-gl` بالإصدار v4 أو أحدث.
+
+ثبّت `@mailwoman/maplibre-geocoder` إلى جانب `maplibre-gl`:
+
+```sh npm2yarn
+npm install @mailwoman/maplibre-geocoder maplibre-gl
+```
+
+## 1. تركيب `MailwomanGeocoderControl` على خريطة
+
+استورد `MailwomanGeocoderControl` وملف الأنماط الخاص به، ثم أضفه عبر `map.addControl()`. مرّر `apiURL` لخادم Mailwoman API الأصيل، ومرّر اختياريًا `autocompleteURL` عند تشغيل عامل الإكمال التلقائي للمعجم الجغرافي (Gazetteer) (`GET /v1/autocomplete`).
+
+```ts
+import * as maplibregl from "maplibre-gl"
+import "maplibre-gl/dist/maplibre-gl.css"
+import { MailwomanGeocoderControl } from "@mailwoman/maplibre-geocoder"
+import "@mailwoman/maplibre-geocoder/styles.css"
+
+const map = new maplibregl.Map({
+	container: "map",
+	style: "https://tiles.mailwoman.post/styles/light.json",
+	center: [-73.9857, 40.7484],
+	zoom: 12,
+})
+
+const geocoder = new MailwomanGeocoderControl({
+	apiURL: "https://api.mailwoman.post",
+	autocompleteURL: "https://places.mailwoman.post",
+	includeTree: true,
+	maplibre: maplibregl,
+	onResult(feature) {
+		const meta = feature.properties.mailwoman
+
+		console.log(feature.place_name, feature.center, meta.resolution_tier, meta.coordinate_source)
+	},
+})
+
+map.addControl(geocoder, "top-left")
+```
+
+يخدم `mailwoman serve` المستقل المسار `/geocode` دون مسار `/v1/autocomplete`. وعند إغفال `autocompleteURL` في وضع `native`، تعيد `getSuggestions` القيمة `{ suggestions: [] }`، ويؤدي الضغط على `Enter` إلى الإرسال مباشرةً إلى `POST /geocode`.
+
+## 2. اختيار خلفية أو الربط مع `@maplibre/maplibre-gl-geocoder`
+
+لا تستورد وحدة `@mailwoman/maplibre-geocoder/api` أي واجهات DOM ولا أي شيفرة React. استخدم `createMailwomanGeocoderAPI` لبناء محوّل متوافق مع `MaplibreGeocoderApi` لأيٍّ من أوضاع الخلفية الأربعة:
+
+- **`native` (الافتراضي):** يستدعي `POST /geocode` واختياريًا `GET /v1/autocomplete` على خادم Mailwoman API لديك. ويتضمن كل معلم Carmen GeoJSON مُعاد الكائن `properties.mailwoman` (`resolution_tier` و`epistemic_status` و`coordinate_source` و`placement` و`components` واختياريًا `tree` و`engine`).
+- **`photon`:** يستدعي `GET /api` للبحث الأمامي واقتراحات الكتابة الفورية مقابل `@mailwoman/photon`.
+- **`nominatim`:** يستدعي `GET /search?format=jsonv2&addressdetails=1` مقابل `@mailwoman/nominatim`.
+- **`custom`:** يفوّض `forwardGeocode` و`getSuggestions` إلى دوال الاستدعاء الخاصة بك، مثل بيئة تشغيل WebAssembly داخل المتصفح أو فهرس دون اتصال.
+
+```ts
+import { createMailwomanGeocoderAPI } from "@mailwoman/maplibre-geocoder/api"
+
+const photonAPI = createMailwomanGeocoderAPI({
+	mode: "photon",
+	apiURL: "http://127.0.0.1:2322",
+	limit: 6,
+})
+
+const results = await photonAPI.forwardGeocode({
+	query: "10 Downing Street, London",
+	proximity: [-0.1277, 51.5034],
+})
+
+console.log(results.features[0]?.place_name, results.features[0]?.center)
+```
+
+وللوصول منخفض المستوى إلى `/geocode` و`/v1/autocomplete` دون إسقاط Carmen GeoJSON، استدعِ `createMailwomanAPIClient` من `@mailwoman/maplibre-geocoder/api`. ويستخدم Mailwoman Earth هذا العميل مباشرةً للإبقاء على أشجار التحليل الكاملة وأختام المحرك واستدعاءات تقدم المراحل سليمة.
+
+## 3. تخصيص المظهر بخصائص CSS المخصصة
+
+يستجيب `@mailwoman/maplibre-geocoder/styles.css` تلقائيًا لـ `[data-theme="dark"]` و`prefers-color-scheme: dark`. تجاوز أي خاصية مخصصة `--mw-geocoder-*` على `.mw-geocoder` لمواءمة رموز الأسطح في تطبيقك:
+
+```css
+.mw-geocoder {
+	--mw-geocoder-bg: rgba(255, 255, 255, 0.96);
+	--mw-geocoder-text: #111827;
+	--mw-geocoder-accent: #1d4ed8;
+	--mw-geocoder-radius: 0.5rem;
+	--mw-geocoder-width: min(24rem, calc(100vw - 2rem));
+}
+```
+
+## 4. التنقل بلوحة المفاتيح وإتاحة الوصول
+
+ينفّذ `MailwomanGeocoderControl` نمط WAI-ARIA 1.2 combobox (`role="combobox"` و`aria-expanded` و`aria-controls` و`aria-activedescendant` و`role="listbox"` و`role="option"`) إضافةً إلى منطقة حيّة مهذبة `role="status"`:
+
+- **`ArrowDown` / `ArrowUp`:** التنقل عبر الاقتراحات المفتوحة وتحديث `aria-activedescendant`.
+- **`Enter`:** اختيار الاقتراح المظلَّل، أو تشغيل `forwardGeocode` على المدخل الحالي عند عدم تظليل أي خيار.
+- **`Escape`:** إغلاق قائمة الاقتراحات في الضغطة الأولى، وفي الضغطة الثانية مسح المدخل وإزالة العلامة النشطة من الخريطة.
+
+## الخطوة التالية
+
+- [إضافة الإكمال التلقائي لأسماء الأماكن](./add-autocomplete.mdx) يشرح كيفية تقديم اقتراحات البادئات من فهرس FST.
+- [استخدام عميل HTTP متوافق](./use-a-compatible-http-client.mdx) يغطي تشغيل Mailwoman خلف مسارات Photon وNominatim.
+- [مرجع HTTP API](../reference/http.mdx) يوثّق `/geocode` ونقاط نهاية تحويل الإحداثية إلى مكان وخيارات التحيز في الطلبات.

@@ -1,0 +1,48 @@
+---
+title: Licensing overview
+description: Choose between Mailwoman's AGPL-3.0-only open-source branch and a commercial license, manage offline Ed25519 keys, or review third-party data rights.
+role: landing
+audience: developers, legal reviewers, and procurement teams
+slug: /license
+keywords:
+  - agpl
+  - commercial license
+  - dual license
+  - license key
+  - open source
+---
+
+# License
+
+Mailwoman is dual-licensed by Nirrius LLC (doing business as Sister Software): **AGPL-3.0-only**, or **LicenseRef-Commercial** under a paid agreement. Both branches cover the same releases authored by Teffen Ellis and contributors. Pick the path that matches how you deploy Mailwoman.
+
+## Choose your path
+
+| Path                                  | Best for                                                                            | Where to go                                                                                     |
+| ------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| **Commercial (Pro & Business)**       | Proprietary apps, SaaS, browser WASM, or sidecar servers behind external products   | [Compare plans & start a trial](/pricing) · [Commercial licensing details](/license/commercial) |
+| **Open source & internal evaluation** | AGPL-compatible projects, academic or public-interest work, and internal prototypes | [Open source & evaluation guide](/license/open-source)                                          |
+| **Enterprise, OEM & custom training** | Standalone redistribution, `mwt1` commercial training, or negotiated legal terms    | [Model training & enterprise terms](/license/commercial#model-training-and-continued-use)       |
+| **License keys**                      | Configure `MAILWOMAN_LICENSE_KEY`, verify offline/online status, and refresh keys   | [Manage license keys](/license/keys)                                                            |
+| **Data bundles & model provenance**   | Downloaded gazetteer terms, `PROVENANCE.json`, and OSAID 1.0 records                | [Data & model provenance](/license/data-and-provenance)                                         |
+
+[Compare commercial plans](/pricing#purchase-a-license) or [contact licensing](mailto:hello@sister.software?subject=Mailwoman%20licensing) for enterprise terms.
+
+## Get a key by declaration or evaluation {/* #get-a-key-by-declaration-or-evaluation */}
+
+Commercial subscriptions issue a key automatically after Stripe checkout. Teams evaluating Mailwoman internally, as well as open-source, non-profit, academic, and student projects, can mint an open-source key for licensed national address bundles directly from the CLI:
+
+```sh
+mailwoman license evaluate --name "Your team" --email you@example.com
+mailwoman license declare --intent open-source --name "Your project" --project https://github.com/you/project
+```
+
+Read the [Open source & evaluation guide](/license/open-source) for institutional declarations, renewal dates, and the AGPL section 13 internal-use boundary, or see [License keys](/license/keys) to configure and refresh a key.
+
+## Permissive client SDKs, scaffolders, and CI templates
+
+Standalone HTTP client SDKs (`mailwoman-client` on PyPI and crates.io, `@mailwoman/maplibre-geocoder`), deployment and CI wrappers (`mailwoman/helm-charts`, `mailwoman/cloud-deploy`, `mailwoman/register-validate-action`), project scaffolders (`create-mailwoman`, `mailwoman/python-starter`, `mailwoman/rust-starter`, `mailwoman/homebrew-tap`), and public-domain examples (`mailwoman/municipal-register-qa-example`, `mailwoman/whosonfirst-outcomes`) ship under permissive OSI licenses (`Apache-2.0`, `MIT`, or `CC0-1.0`). Those packages introduce zero AGPL dependencies into your client lockfile. The Mailwoman server, in-process libraries, neural weights, and database extensions remain dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial` (see [`LICENSING.md`](https://github.com/sister-software/mailwoman/blob/main/LICENSING.md)).
+
+## Third-party components and reference data
+
+Neither license branch changes the terms of third-party libraries bundled with Mailwoman or reference datasets you download with `mailwoman data pull`. Review [Data & model provenance](/license/data-and-provenance) and [Data and licensing](/product/data-and-licensing) for upstream source obligations.

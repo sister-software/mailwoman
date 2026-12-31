@@ -1,0 +1,253 @@
+---
+title: Node 函式庫 API
+description: 解析器與地理編碼器的呼叫方式、選項、回傳型別與錯誤處理參考文件。
+role: reference
+source-of-truth: packages/mailwoman/lib/index.ts, packages/mailwoman/lib/engine/parser.ts, packages/mailwoman/lib/engine/runtime-pipeline.ts, packages/mailwoman/lib/geocode.ts, packages/mailwoman/lib/geocode/core.ts, packages/mailwoman/lib/geocode/batch/stream.ts, packages/entity-resolution/lib/geocode-handler.ts, packages/neural/lib/classifier.ts, packages/neural/lib/classifier/loader.ts, packages/core/lib/pipeline/types.ts, packages/core/lib/pipeline/result.ts, packages/core/lib/decoder/serialize/json.ts
+verified-with: mailwoman v12.3.0 (model 12.2.0) first-parse and library runs on Node.js v26.2.0 and Linux x64, checked 2026-12-06, with dated 11.0.0 error checks retained in the neural and geocode sections
+---
+
+import { ECMAScriptModuleProject, NodeRequirement } from "#partials/runtime"
+
+# Node 函式庫 API
+
+本頁說明 Node 函式庫的主要呼叫介面。透過 `createParser` 建立的解析器會將地址解析為帶有標籤的樹狀結構；若要進行地理編碼，還需要搭配定位解析器與地理資料庫。各項結果欄位、標籤、座標精度層級與來源證明數值的定義，請參閱[解析與地理編碼結果結構](./schema.mdx)。
+
+## 匯入路徑 \{#imports\}
+
+| 匯入路徑                            | 本頁涵蓋的公開進入點                                                                    |
+| ----------------------------------- | --------------------------------------------------------------------------------------- |
+| `mailwoman`                         | `createParser`、下方列出的樹狀結構讀取函式，以及 `AddressNode` 與 `PipelineResult` 型別 |
+| `mailwoman/engine/runtime-pipeline` | `createRuntimePipeline`                                                                 |
+| `mailwoman/geocode`                 | `parseForGeocode`、`geocodeAddress`、`geocodeStream`、`createRegionDatabaseProvider`    |
+| `@mailwoman/neural`                 | `NeuralAddressClassifier`                                                               |
+| `@mailwoman/core/decoder`           | `createCalibrator`                                                                      |
+
+執行 `npm install mailwoman` 即可安裝分類器及其預設模型。
+
+## 解析呼叫 \{#parse-calls\}
+
+從 `mailwoman` 匯入 `createParser` 與樹狀結構讀取函式。完整的可執行範例請參閱[解析您的第一筆地址](../start.mdx)。
+
+```ts fragment
+function createParser(options?: ParserOptions): Promise<Parser>
+
+interface Parser extends AsyncDisposable {
+	parse(raw: string, runOpts?: PipelineOpts): Promise<PipelineResult>
+	readonly scope: ServiceRegistry
+}
+```
+
+`createParser` 會依據下方選項載入解析器；若未指定任何選項，預設語系為 `en-US`。呼叫端擁有該解析器的生命週期，解析器會在多次 `parse` 呼叫間持續將模型保留於記憶體中，套件本身不會在呼叫之間保存解析器實例。使用 `await using` 可在所屬作用域結束時自動釋放模型。若是長期執行的處理程序，請保留單一解析器實例，並在關閉時呼叫 `await parser[Symbol.asyncDispose]()`。
+
+```ts fragment
+await using parser = await createParser({ locale: "en-US", machinePreferences: "none" })
+const result = await parser.parse("10118")
+```
+
+當輸入使用其他書寫系統（例如中文或日文文字）時，若已安裝對應書寫系統的權重套件，系統會自動路由至該書寫系統的模型；否則解析器會記錄一則警告，並改用目前語系的模型進行解析。
+
+| 解析器選項           | 型別與預設值                                  | 效果                                                   |
+| -------------------- | --------------------------------------------- | ------------------------------------------------------ |
+| `locale`             | BCP-47 語系；預設 `en-US`                     | 選擇主要模型所對應的權重套件。                         |
+| `dataRoot`           | 路徑，預設省略                                | 以資料根目錄下的 `weights/` 目錄覆蓋已安裝的權重。     |
+| `weightsCacheRoot`   | 路徑，預設省略                                | 僅從指定的快取目錄載入權重。                           |
+| `machinePreferences` | `auto`、`none` 或偏好物件；預設 `auto`        | 當呼叫端與輸入皆未提供偏好設定時，提供主機的語系偏好。 |
+| `caseNormalization`  | `title-case` 或 `preserve`；預設 `title-case` | 設定呼叫時預設的字母大小寫處理方式。                   |
+| `placerCountryUse`   | `filter` 或 `prior`；預設 `filter`            | 設定高信心粗略國家推測如何約束定位解析。               |
+| `poiQueryKind`       | `extract` 或 `none`；預設 `extract`           | 偵測興趣點（POI）查詢。                                |
+| `scope`              | `ServiceRegistry`，預設省略                   | 重用地理編碼處理程序作用域中既有的分類器。             |
+
+下列函式用於讀取解析回傳的樹狀結構：
+
+| 函式                     | 回傳內容                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------ |
+| `decodeAsJSON(tree)`     | 每個標籤對應單一值。其選項請參閱[神經網路分類器](#neural-classifier)一節。           |
+| `decodeAsTuples(tree)`   | 依原始出現順序排列的 `[tag, value]` 配對，包含重複標籤。                             |
+| `groupTuplesByTag(tree)` | 以標籤為鍵、依原始順序排列的所有對應值陣列為值的 `Map`。                             |
+| `flattenTreeNodes(tree)` | 依原始出現順序展開的所有節點，包含標籤、值、區段、分數與已解析地點欄位。             |
+| `decodeAsOutline(tree)`  | 每行一個節點的文字大綱，格式為 `tag [start, end): "value"`，子節點縮排於父節點下方。 |
+| `walkNodes(roots)`       | 以深度優先順序走訪每個節點的產生器，每個父節點皆會先於其子節點輸出。                 |
+
+執行 `console.table(flattenTreeNodes(result.tree), ["tag", "value", "start", "end"])` 即可印出各元件及其區段位置。
+
+## 執行期管線 \{#runtime-pipeline\}
+
+```ts fragment
+interface RuntimePipeline extends AsyncDisposable {
+	(raw: string, runOpts?: PipelineOpts): Promise<PipelineResult>
+}
+
+function createRuntimePipeline(opts?: CreateRuntimePipelineOpts, scope?: { parent?: ServiceRegistry }): RuntimePipeline
+```
+
+`mailwoman/engine/runtime-pipeline` 匯出 `createParser` 底層所建構的工廠函式。當您需要自行提供分類器、定位解析器或 POI 資料庫時，請使用此工廠函式。該工廠函式會同步回傳一個解析函式，而被回傳的函式則會執行非同步管線。
+
+管線擁有其為 `auto` 階段所載入的所有資源，包括內建粗略國家判定器、街道索引與 POI 資料庫。這些資源會在首次呼叫時載入，並在管線釋放時關閉，因此請使用 `await using` 持有管線，或於最後一次解析後呼叫其 `Symbol.asyncDispose`。單一處理程序不會保存這些資源的共用副本。若呼叫端需要建立多條管線，可先對來自 `async-init` 的單一 `ServiceRegistry` 呼叫 `registerRuntimePipelineServices(registry)`，再將 `{ parent: registry }` 傳入每一條管線，讓登錄中心僅載入一次預設資源並於自身釋放時統一關閉。若省略分類器，結構化階段仍可運作，但產生帶標籤的解析結果必須仰賴神經網路分類器。當傳入 `resolver` 時，管線可將已解析的地點加入樹狀結構中。
+
+下方工廠選項供呼叫端選取管線階段與其預設設定。`CreateRuntimePipelineOpts` 亦針對自訂管線公開階段替換回呼函式與先驗控制項；這些進階欄位請直接查閱匯出的 TypeScript 型別宣告。
+
+| 工廠選項              | 型別與預設值                                               | 效果                                                           |
+| --------------------- | ---------------------------------------------------------- | -------------------------------------------------------------- |
+| `classifier`          | 分類階段，預設省略                                         | 提供帶標籤的地址區段。已發行的神經網路分類器實作了此階段。     |
+| `resolver`            | `Resolver`，預設省略                                       | 在背後有地理資料庫支撐時，解析已切分的地點。                   |
+| `fst`                 | `auto`、`none` 或比對器；預設 `auto`                       | 若可用，為分類器載入地名詞典比對器。                           |
+| `streetMorphology`    | `auto`、`none` 或比對器；預設 `auto`                       | 若比對器可用，提供街道構詞形態證據。                           |
+| `anchorRegions`       | `auto`、`none` 或查詢物件；預設 `auto`                     | 在啟用 `auto` 地名詞典時，提供錨定郵遞區號的行政層級上層資訊。 |
+| `streetEvidence`      | `auto`、`none` 或證據索引；預設 `auto`                     | 若可用，提供街道重新排序索引。                                 |
+| `placeCountry`        | `auto`、`none` 或函式；預設 `auto`                         | 提供粗略國家推測結果。                                         |
+| `machinePreferences`  | `auto`、`none` 或偏好物件；預設 `auto`                     | 當呼叫端與輸入皆未提供偏好設定時，提供主機的語系偏好。         |
+| `poiQueryKind`        | `extract`、`none` 或 `{ poiDatabasePath }`；預設 `extract` | 偵測興趣點查詢；物件形式還會開啟查詢物件以供實際執行。         |
+| `caseNormalization`   | `title-case` 或 `preserve`；預設 `title-case`              | 設定呼叫時預設的字母大小寫處理方式。                           |
+| `placerCountryUse`    | `filter` 或 `prior`；預設 `filter`                         | 設定高信心粗略國家推測如何約束定位解析。                       |
+| `hardCountrySafelist` | `ReadonlySet<string>`，產物或內建預設值                    | 替換允許套用強制國家篩選器的國家清單。                         |
+
+`Parser.parse` 與 `createRuntimePipeline` 回傳的函式皆在每次呼叫時接受下列 `PipelineOpts` 欄位。單次呼叫中指定的 `caseNormalization`、`placerCountryUse` 或 `hardCountrySafelist` 會覆寫工廠層級的設定，且僅對該次呼叫生效。
+
+| 單次呼叫選項          | 型別與預設值                                     | 效果                                                     |
+| --------------------- | ------------------------------------------------ | -------------------------------------------------------- |
+| `locale`              | BCP-47 語系，省略時自動偵測                      | 提供語系提示。                                           |
+| `userLocation`        | 座標、國家，或行政區與國家。預設省略。           | 向定位解析器提供呼叫端所在位置。                         |
+| `inputMode`           | `auto`、`fragmented` 或 `formatted`；預設 `auto` | 設為 `auto` 時，依查詢類型自動選擇輸入語域（register）。 |
+| `forceFullPipeline`   | `boolean`，預設 `false`                          | 停用郵遞區號與城市快速路徑；興趣點路由仍會套用。         |
+| `resolveOpts`         | `ResolveOpts`，預設省略                          | 透傳定位解析器專屬選項。                                 |
+| `caseNormalization`   | `title-case` 或 `preserve`；繼承工廠預設值       | 設定字母大小寫處理方式。                                 |
+| `placetypePair`       | `inherit`、`off` 或先驗物件；預設 `inherit`      | 選擇地點類型配對（placetype-pair）先驗設定。             |
+| `placerCountryUse`    | `filter` 或 `prior`；繼承工廠預設值              | 設定粗略國家推測的使用方式。                             |
+| `hardCountrySafelist` | `ReadonlySet<string>`；繼承工廠預設值            | 替換強制國家篩選器集合。                                 |
+| `signal`              | `AbortSignal`，預設省略                          | 允許取消該次呼叫。                                       |
+
+`PipelineResult` 包含 `input`、`normalized`、`queryShape`、`locale`、`kind`、`phraseProposals`、`tree`、`poiIntent`、`timing`、`faults`、`intentMarkers` 與 `path`。`faults` 記錄協調器攔截並繼續執行的階段錯誤；空的 `faults` 陣列表示該次呼叫沒有任何階段出錯。各欄位的型別與含義請參閱[結果結構](./schema.mdx#parse-result)。
+
+## 神經網路分類器 \{#neural-classifier\}
+
+```ts fragment
+NeuralAddressClassifier.loadFromWeights(
+  ...args: Parameters<typeof loadClassifierFromWeights>
+): Promise<NeuralAddressClassifier>
+```
+
+`loadFromWeights` 會為單一語系載入模型。針對 `en-US` 範例，請安裝 `@mailwoman/neural-weights-en-us` 並傳入 `{ locale: "en-US" }`。載入器亦接受明確的 `modelPath`、`tokenizerPath` 或 `charVocabPath`、`modelCardPath`、`tier` 與 `cacheRoot` 選項。`tier` 預設為 `server`；`pocket` 會省略詞彙表但保留郵遞區號錨點。完整的載入、推論與診斷選項請參閱 `@mailwoman/neural` 匯出的 `ResolveWeightsOpts` 型別。
+
+| 方法                           | 回傳型別                                         | 投影形式                                                                                               |
+| ------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `parse(text, opts?)`           | `Promise<AddressTree>`                           | 巢狀帶標籤樹狀結構。                                                                                   |
+| `parseJSON(text, opts?)`       | `Promise<Partial<Record<ComponentTag, string>>>` | 每個保留標籤對應單一字串。搭配序列化選項時，結果也可包含 `unknown` 與 `dropped` 陣列。                 |
+| `parseTuples(text, opts?)`     | `Promise<Array<[ComponentTag, string]>>`         | 依原始出現順序排列的標籤與值配對，包含重複標籤。搭配 `includeUnknown` 時，元組標籤亦可為 `"unknown"`。 |
+| `parseXML(text, opts?)`        | `Promise<string>`                                | XML 序列化字串。                                                                                       |
+| `parseWithLogits(text, opts?)` | `Promise<ParseWithLogitsResult>`                 | 解析後的樹狀結構、套用先驗與修復前的原始模型對數機率（logits），以及片段位移量。                       |
+| `traceParse(text, opts?)`      | `Promise<NeuralParseTrace>`                      | 可序列化的解碼追蹤資訊。此追蹤會省略 `opts.calibrate`。                                                |
+
+凡有標示者，各方法皆接受 `ParseOpts`。常見設定包括 `inputMode`、`caseNormalization`、`queryShape`、`fst`、`calibrate` 與 `placetypePair`。直接呼叫分類器擁有獨立的預設值，且會略過執行期管線的外圍階段。需要完整解析流程時請使用 `createParser`，僅在需要模型直接輸出或對數機率時再呼叫分類器方法。
+
+`decodeAsJSON(tree, opts?)` 會將 `AddressTree` 扁平化為每個標籤對應單一值。其 `includeUnknown` 與 `includeDropped` 選項會附加診斷陣列（若已要求且沒有符合條件的區段，仍會包含空陣列）。當兩個區段具有相同標籤時，投影會優先保留已有實地依據（grounded）的區段；若皆同級，行政區與郵政標籤依文件出現順序決定，其他標籤則依標籤信心分數決定。`dropped` 陣列會指明被捨棄的值以及取代其位置的值。若重複區段或樹狀巢狀結構相當重要，請直接讀取 `tree`。
+
+## 地理編碼與批次呼叫 \{#geocode-and-batch-calls\}
+
+```ts fragment
+function parseForGeocode(
+	input: string,
+	deps: Pick<
+		GeocodeDeps,
+		| "classifier"
+		| "normalizeInput"
+		| "caseNormalization"
+		| "inputMode"
+		| "fst"
+		| "streetMorphology"
+		| "streetMorphologyPrior"
+		| "anchorRegions"
+		| "venueHead"
+		| "venueHeadOpts"
+	>
+): Promise<AddressTree>
+function geocodeAddress(input: string, deps: GeocodeDeps): Promise<GeocodeResult>
+function geocodeStream(
+	records: AsyncIterable<SourceRecord> | Iterable<SourceRecord>,
+	opts: GeocodeStreamOptions
+): AsyncIterableIterator<SourceRecord>
+function geocodeInputs(
+	inputs: AsyncIterable<GeocodeBatchInput> | Iterable<GeocodeBatchInput>,
+	config: GeocodeBatchConfig,
+	opts?: GeocodeBatchPoolOptions
+): AsyncIterableIterator<GeocodeBatchOutput>
+```
+
+這些函式皆從 `mailwoman/geocode` 匯入。`GeocodeDeps` 需要提供 `classifier`、`resolver` 與 `placeCountry`。`placeCountry` 是支撐軟性國家先驗的粗略國家路由器，或設為 `"none"` 以停用先驗。`geocodeAddress` 需要由呼叫端提供該路由器。若要使用內建路由器，請從 `mailwoman/default/placer` 呼叫一次 `loadBundledPlaceCountry()`，並將回傳的函式傳入每一次 `geocodeAddress` 呼叫；若兩者皆未指定，將擲出 `TypeError`。地理編碼亦要求定位解析器背後備有地理資料。選用的 `databases`、`nationalDatabases` 與 `osmDatabases` 欄位可用來選擇額外的區域與地址座標點圖層。`parseForGeocode` 接受 `GeocodeDeps` 中與解析相關的子集合，僅回傳樹狀結構而不執行完整的座標階層查詢。`createRegionDatabaseProvider(factory, dataRoot, catalog?)` 會回傳一個可釋放的提供者，以區域的 ISO 3166-2 代碼（例如 `US-TX`）為鍵，提供各區域的地址座標點與內插資料庫。在回傳前，它會先讀取資料根目錄下所有擁有地址圖層清單的國家，接著讀取發行清單以及 <Country code="US" /> 的各州資料庫路徑。若某區域沒有對應檔案，提供者會回傳空套件；若無法開啟清單中所列的檔案，則會擲出錯誤。有提供 `catalog` 快照時使用該快照，否則讀取目前啟用的組態。其 `factory` 參數負責提供 SQLite 查詢類別。
+
+`geocodeStream` 會依據下列 `GeocodeStreamOptions` 欄位啟動工作執行緒。每個工作執行緒會根據可序列化的 `geocode` 設定（`GeocodeBatchConfig`）建立地理編碼工作階段，與 `mailwoman geocode` 所建立的工作階段相同。當省略 `geocode.session.defaultCountry` 時，工作執行緒會以 `"US"` 作為定位解析器的預設國家；當省略 `geocode.session.placeCountry` 時，粗略國家判定器將保持關閉。`geocodeInputs(inputs, config, pool?)` 會透過相同的工作執行緒對地址字串進行地理編碼，並逐一產出每筆輸入的 `id` 與對應的 `GeocodeResult`。輸入中的 `country` 會用來選取 `config.localeByCountry` 所列對應的權重語系。具有 `raw` 輸入與已對應地址的紀錄會在其 `address` 欄位收到地理編碼結果（若地理編碼器未回傳地址則為 `null`）；沒有 `raw` 輸入或未對應地址的紀錄則會原樣通過。串流會依照工作執行緒完成的順序產出紀錄；若呼叫端需要維持輸入順序，必須自行記錄每筆紀錄的輸入位置並依據 `SourceRecord.id` 重新排序結果。
+
+| 串流選項      | 型別與預設值                                                               | 效果                                                                                             |
+| ------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `mapping`     | `ColumnMapping`，必填                                                      | 在工作執行緒內重新計算每筆紀錄的地址。請使用與正規化輸入時相同的欄位對應設定。                   |
+| `geocode`     | `GeocodeBatchConfig`，必填                                                 | 提供 `dataRoot`、設定檔 `geocode` 鍵所含的 `session` 選項，以及選用的 `localeByCountry` 對照表。 |
+| `concurrency` | `number`；預設 `Math.min(DEFAULT_GEOCODE_WORKERS, availableParallelism())` | 設定工作執行緒池的大小。每個工作執行緒皆會載入模型並開啟資料庫。                                 |
+| `batchSize`   | `number`；預設 `16`                                                        | 設定每次派發批次的紀錄筆數。                                                                     |
+| `worker`      | `string` 或 `URL`；預設為編譯後的地理編碼工作執行緒模組                    | 替換預設的已編譯地理編碼工作執行緒模組。                                                         |
+
+`GeocodeResult` 將解析後的 `components` 與 `lat`、`lon`、`resolution_tier`、`epistemic_status` 及 `coordinate_source` 分開存放。這些欄位的定義請參閱[結果結構](./schema.mdx#geocode-result-and-provenance)。完整的地理編碼範例請見[對地址檔案進行地理編碼](../tutorials/geocode-a-file.mdx)與[批次地理編碼紀錄檔案](../guides/batch-geocode.mdx)。
+
+## 信心分數校準 \{#confidence-calibration\}
+
+```ts fragment
+function createCalibrator(table: CalibrationTable | CalibrationBin[]): Calibrator
+type Calibrator = (rawConfidence: number) => number
+```
+
+來自 `@mailwoman/core/decoder` 的 `createCalibrator` 會根據傳入的校準表建立校準函式。它會依中心點排序區間、在相鄰中心點之間進行線性內插，並將超出表格範圍的輸入值鉗制於端點值。在直接呼叫分類器時，可將此函式作為 `ParseOpts.calibrate` 傳入。預設的解析路徑不會套用校準表；呼叫端必須提供針對所用模型擬合的校準表，此函式本身不會自動選取。
+
+## 錯誤與缺值處理 \{#errors-and-absence\}
+
+| 呼叫或欄位                                 | 行為                                                                       | 呼叫端應採取的動作                                                   |
+| ------------------------------------------ | -------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `loadFromWeights` 搭配不存在的 `modelPath` | 擲出 `Explicit modelPath does not exist: <path>`。                         | 提供存在的模型路徑，或安裝對應語系的權重套件。                       |
+| `createCalibrator([])`                     | 擲出 `createCalibrator: empty calibration table`。                         | 至少提供一個校準區間。                                               |
+| `geocodeAddress`                           | 發生致命的解析、定位或資料庫開啟錯誤時，回傳被拒絕（rejected）的 Promise。 | 檢查失敗呼叫所對應的分類器、定位解析器與資料路徑。                   |
+| `PipelineResult.faults`                    | 依序記錄被攔截的階段錯誤；當所有階段皆成功時為空陣列。                     | 在使用部分解析樹之前，先檢查回報的每個階段名稱、錯誤類型與錯誤訊息。 |
+
+## 範例：解析單一地址 \{#example-parse-one-address\}
+
+此範例需要 <NodeRequirement /> 與 <ECMAScriptModuleProject />。先安裝套件：
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+將以下完整程式碼儲存為 `library.ts`：
+
+```ts
+import { createParser, decodeAsJSON } from "mailwoman"
+
+await using parser = await createParser()
+
+const result = await parser.parse("apt 4b 350 5th ave new york ny 10118")
+
+console.log("kind:", result.kind.kind)
+console.log("path:", result.path)
+console.log("faults:", result.faults.length)
+console.table(decodeAsJSON(result.tree))
+```
+
+執行 `node library.ts`：
+
+```text
+kind: structured_address
+path: full
+faults: 0
+┌───────────────┬────────────┐
+│ (index)       │ Values     │
+├───────────────┼────────────┤
+│ region        │ 'NY'       │
+│ locality      │ 'New York' │
+│ postcode      │ '10118'    │
+│ street        │ '5TH'      │
+│ house_number  │ '350'      │
+│ unit          │ 'Apt 4B'   │
+│ street_suffix │ 'Ave'      │
+└───────────────┴────────────┘
+```
+
+## 延伸閱讀 \{#see-also\}
+
+- [安裝 Mailwoman 並檢視首次解析](../start.mdx)說明如何解讀解析樹。
+- [檢視解析背後的判斷依據](../tutorials/inspect-a-parse.mdx)示範如何擷取解析器追蹤資訊。
+- [解析與地理編碼結果結構](./schema.mdx)定義各項結果欄位與數值。

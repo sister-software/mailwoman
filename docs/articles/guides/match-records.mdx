@@ -1,0 +1,149 @@
+---
+title: Match and deduplicate address records
+description: Parse raw CRM or warehouse addresses with mailwoman, block candidates by postcode, and score pairs with @mailwoman/match so abbreviations merge while separate apartment units stay distinct.
+role: guide
+source-of-truth: packages/match/lib/blocking.ts, packages/match/lib/fellegi-sunter.ts, packages/match/lib/comparators.ts
+verified-with: mailwoman and @mailwoman/match v12.6.0 on Node.js v26.2.0 and Linux x64, checked 2026-12-15
+---
+
+# Match and deduplicate address records
+
+Duplicate customer addresses enter CRMs and data warehouses with different abbreviations (<Address>5th Ave</Address> vs <Address>5th Avenue</Address>, <Address>Apt 4B</Address> vs <Address>Apartment 4B</Address>), while distinct neighbors share the same building and postcode (<Address>Apt 4B</Address> vs <Address>Apt 4C</Address>). Raw string comparisons miss real duplicates, while dropping apartment numbers merges separate households.
+
+Use a two-stage pipeline: parse every raw address into structured fields with `mailwoman`, then block and score candidate pairs with the Mailwoman record-matching package using Fellegi-Sunter log-odds weights.
+
+## Install
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+## 1. Parse raw addresses, block by postcode, and score pairs
+
+Save the following script as `match-records.ts`. It parses four raw address strings, normalizes apartment prefixes, proposes only pairs sharing a postcode via `block`, and scores `house_number`, `street`, and `unit` with `scorePair`:
+
+```ts
+import { decodeAsJSON } from "@mailwoman/core/decoder"
+import { block, exactKey, nameSimilarity, scorePair, similarityComparison } from "@mailwoman/match"
+import { createParser } from "mailwoman"
+
+interface CRMRecord {
+	id: string
+	raw: string
+	houseNumber: string
+	street: string
+	unit: string
+	postcode: string
+}
+
+const normalizeUnit = (value: string) =>
+	value
+		.toLowerCase()
+		.replace(/^(apt|apartment|ste|suite|unit|#)\s*/i, "")
+		.trim()
+
+const rows = [
+	{ id: "A1", raw: "350 5th Ave Apt 4B, New York, NY 10118" },
+	{ id: "A2", raw: "350 5th Avenue, Apartment 4B, New York, NY 10118" },
+	{ id: "B1", raw: "350 5th Ave Apt 4C, New York, NY 10118" },
+	{ id: "C1", raw: "1600 Pennsylvania Ave NW, Washington, DC 20500" },
+]
+
+await using parser = await createParser()
+
+const parsed: CRMRecord[] = []
+
+for (const row of rows) {
+	const { tree } = await parser.parse(row.raw)
+	const c = decodeAsJSON(tree)
+
+	parsed.push({
+		id: row.id,
+		raw: row.raw,
+		houseNumber: String(c.house_number ?? ""),
+		street: String(c.street ?? "").toLowerCase(),
+		unit: normalizeUnit(String(c.unit ?? "")),
+		postcode: String(c.postcode ?? ""),
+	})
+}
+
+const model = {
+	lambda: 0.1,
+	comparisons: [
+		similarityComparison({
+			name: "house_number",
+			extract: (r: CRMRecord) => r.houseNumber,
+			levels: [
+				{ label: "exact", minSimilarity: 1, m: 0.92, u: 0.05 },
+				{ label: "different", minSimilarity: 0, m: 0.08, u: 0.95 },
+			],
+			similarity: (a, b) => Number(a !== "" && a === b),
+		}),
+		similarityComparison({
+			name: "street",
+			extract: (r: CRMRecord) => r.street,
+			levels: [
+				{ label: "exact", minSimilarity: 0.95, m: 0.9, u: 0.03 },
+				{ label: "close", minSimilarity: 0.78, m: 0.08, u: 0.07 },
+				{ label: "different", minSimilarity: 0, m: 0.02, u: 0.9 },
+			],
+			similarity: nameSimilarity,
+		}),
+		similarityComparison({
+			name: "unit",
+			extract: (r: CRMRecord) => r.unit,
+			levels: [
+				{ label: "exact", minSimilarity: 1, m: 0.95, u: 0.05 },
+				{ label: "different", minSimilarity: 0, m: 0.02, u: 0.95 },
+			],
+			similarity: (a, b) => Number(a === b),
+		}),
+	],
+}
+
+const { pairs, droppedBlocks } = block(
+	parsed,
+	exactKey((r: CRMRecord) => r.postcode)
+)
+
+if (droppedBlocks.length) {
+	console.warn(`Dropped ${droppedBlocks.length} oversized blocks`)
+}
+
+for (const [left, right] of pairs) {
+	const result = scorePair(model, left, right)
+	const decision = result.weight >= 6 ? "auto-merge" : result.weight >= 2 ? "review" : "distinct"
+
+	console.log(`${left.id} <-> ${right.id}: weight=${result.weight.toFixed(2)} bits (${decision})`)
+}
+```
+
+## 2. Run and verify the decisions
+
+Run `node match-records.ts`:
+
+```text
+A1 <-> A2: weight=10.19 bits (auto-merge)
+A1 <-> B1: weight=0.37 bits (distinct)
+A2 <-> B1: weight=0.37 bits (distinct)
+```
+
+Notice what each stage accomplished:
+
+- **Postcode blocking filtered out `C1` (20500)** before scoring so unrelated postcodes never burn pairwise comparisons.
+- **Structured parsing + unit normalization merged `A1` and `A2` (`+10.19 bits`)** even though one wrote `5th Ave Apt 4B` and the other wrote `5th Avenue, Apartment 4B`.
+- **Unit disagreement kept `A1`/`A2` separate from `B1` (`+0.37 bits`)** instead of falsely collapsing Apartment 4B and Apartment `4C` at the same street address.
+
+## 3. Calibrate thresholds on your own data
+
+The weights (`m`, `u`, `lambda`) and cutoffs (6 bits for auto-merge, 2 bits for review) above are illustrative starting values. Before automating merges on a production table:
+
+1. **Label separate tuning and holdout samples:** Hand-label a small representative sample of pairs from your own database, split them into a tuning set and an independent evaluation set, and pick your `auto-merge` and `review` thresholds on the tuning set only.
+2. **Use multiple blocking keys when postcodes are noisy:** A single exact postcode key misses duplicates that have a typo in one digit. Combine a second blocking key (such as locality + normalized street, or spatial H3 cells after geocoding) so pairs meet even when a postcode differs.
+3. **Inspect dropped blocks and edge cases:** Check `droppedBlocks` for oversized buckets (such as dense commercial towers or blank postcodes) and audit both false merges and missed duplicates with their original input strings.
+4. **Separate address matching from person/company resolution:** Two occupants at the same apartment share an address. Account merges require name, email, or tax-ID evidence alongside the address score.
+
+## Next
+
+- [Record deduplication overview](/features/record-deduplication) for batch warehouse workflows and economics.
+- [Packages and runtime](../reference/packages-and-runtime.mdx) and [library reference](../reference/library.mdx) for parser and matcher exports.

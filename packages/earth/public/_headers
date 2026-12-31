@@ -1,0 +1,37 @@
+# Cross-origin isolation enables SharedArrayBuffer, which the range reader uses to read byte ranges asynchronously.
+# Security headers enforce strict CSP without inline script execution.
+# Default revalidation covers `/`, SPA routes, `/sqlite/*`, `/foliage/*`, and manifests; `/assets/*` overrides below.
+/*
+  Cache-Control: public, max-age=0, must-revalidate
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://public.sister.software; font-src 'self' https://public.sister.software https://public.mailwoman.post data:; img-src 'self' data: blob: https://public.mailwoman.post https://tiles.mailwoman.post https://upload.wikimedia.org https://thumb.wikimedia.org; connect-src 'self' https://api.mailwoman.post https://places.mailwoman.post https://tiles.mailwoman.post https://public.mailwoman.post https://public.sister.software; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=()
+
+# Content-hashed Vite bundles are immutable once published.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Entry shell, service worker, and manifests revalidate on every deploy.
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/service-worker.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/build.json
+  Cache-Control: public, max-age=0, must-revalidate
+
+/manifest.webmanifest
+  Cache-Control: public, max-age=0, must-revalidate
+
+/.well-known/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+
+/.well-known/gpc.json
+  Content-Type: application/json; charset=utf-8

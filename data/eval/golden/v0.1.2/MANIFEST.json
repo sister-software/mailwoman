@@ -1,0 +1,21 @@
+{
+	"promoted_at": "2026-05-18T15:17:12.093Z",
+	"from": "data/eval/golden/candidates/expand-v012-20260518-171007.jsonl",
+	"from_sha256": "d59d55254dc7d778ac78d324ec3bc63d56cbf42d63a825962c00ea20daf9046c",
+	"files": {
+		"adversarial.jsonl": {
+			"entries": 54,
+			"sha256": "90b4b61355bdc7283917940edc9fd75b53f0660e04251a20c5f8430525070742"
+		},
+		"fr.jsonl": {
+			"entries": 1551,
+			"sha256": "29d72dcd34ea2a576459b78be57ba3c0febd353d4b88bf801772ccdb415f46f6"
+		},
+		"us.jsonl": {
+			"entries": 2956,
+			"sha256": "8cad55caed20e4998543e1bf09faf8da5d6dec8bcc9e4384805da760f950e50f"
+		}
+	},
+	"manifest_refreshed_at": "2026-05-29",
+	"manifest_refreshed_note": "Counts/shas re-synced to the current files (us/fr were expanded after the original 2026-05-18 promotion); promoted_at/from preserve the original provenance."
+}

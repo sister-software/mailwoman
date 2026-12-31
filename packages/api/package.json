@@ -1,0 +1,82 @@
+{
+	"name": "@mailwoman/api",
+	"version": "14.0.1",
+	"description": "Unified HTTP and OGC API (Common, Features, Search, DGGS) for Mailwoman parsing, geocoding, batching, reverse lookup, and OpenAPI 3.1.",
+	"keywords": [
+		"address-parser",
+		"geocoder",
+		"geocoding",
+		"hono",
+		"http-api",
+		"mailwoman",
+		"ogc-api",
+		"openapi"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sister-software/mailwoman.git",
+		"directory": "packages/api"
+	},
+	"files": [
+		"out/**/*.js",
+		"out/**/*.js.map",
+		"out/**/*.d.ts",
+		"out/**/*.d.ts.map",
+		"README.md",
+		"README.*.md",
+		"lib/**/*.ts",
+		"lib/**/*.tsx",
+		"!**/*.test.ts",
+		"!**/*.test.tsx"
+	],
+	"type": "module",
+	"sideEffects": [
+		"./lib/doc-info.ts",
+		"./out/doc-info.js"
+	],
+	"imports": {
+		"#*": {
+			"types": "./out/*.d.ts",
+			"workerd": "./lib/*.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"exports": {
+		"./package.json": "./package.json",
+		".": {
+			"types": "./out/index.d.ts",
+			"workerd": "./lib/index.ts",
+			"node": "./lib/index.ts",
+			"default": "./out/index.js"
+		},
+		"./*": {
+			"types": "./out/*.d.ts",
+			"workerd": "./lib/*.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"dependencies": {
+		"@hono/zod-openapi": "^1.6.4",
+		"@mailwoman/api-kit": "workspace:*",
+		"@mailwoman/codex": "workspace:*",
+		"@mailwoman/core": "workspace:*",
+		"@mailwoman/license": "workspace:*",
+		"@mailwoman/registry": "workspace:*",
+		"@mailwoman/resolver-wof-sqlite": "workspace:*",
+		"@mailwoman/spatial": "workspace:*",
+		"hono": "^4.13.24",
+		"path-ts": "^2.5.0",
+		"pmtiles": "^4.5.0",
+		"zod": "^4.6.7"
+	}
+}

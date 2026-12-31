@@ -1,0 +1,25 @@
+# {{PROJECT_NAME}}
+
+Single-box browser address checkout starter powered by `@mailwoman/browser-runtime` and the Rust `wasm32-simd128` neural inference kernel (`@mailwoman/neural`).
+
+## Quick start
+
+```bash
+npm install
+npm run dev
+```
+
+## Build and typecheck
+
+```bash
+npm run typecheck
+npm run build
+```
+
+## Asset staging
+
+Vite automatically bundles `@mailwoman/neural/wasm/neural-infer-simd.wasm?url`. Run `npm run stage-assets` if you also want a static copy at `public/assets/neural-infer-simd.wasm`.
+
+## License
+
+Starter boilerplate is yours to modify. Mailwoman packages are dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`.

@@ -1,0 +1,73 @@
+---
+title: Erste Adresse parsen
+description: Mailwoman installieren, eine Freitext-Adresse lokal in Node.js parsen und die strukturierten Komponenten prüfen.
+role: tutorial
+keywords:
+  - einrichtung
+  - installation
+  - setup
+  - schnellstart
+  - erste schritte
+  - npm
+  - tutorial
+  - node
+  - typescript
+verified-with: mailwoman v12.3.0 (model 12.2.0) on Node.js v26.2.0 and Linux x64, checked 2026-12-24
+---
+
+# Erste Adresse parsen
+
+Parsen, geokodieren und gleichen Sie internationale Freitext-Adressen lokal in Node.js ab – ganz ohne API-Schlüssel. Das Basispaket bündelt den globalen neuronalen Parser und benötigt keine Geodatenbank.
+
+## 1. Mailwoman installieren
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+Das Paket bündelt den neuronalen Parser samt Modellgewichten. Wenn Sie stattdessen ein vollständiges Starter-Projekt anlegen möchten (Node, Express, Hono, Fastify, Browser-Checkout oder Docker), führen Sie `npm create mailwoman` aus – siehe [Projekt mit create-mailwoman anlegen](./guides/scaffold-a-project.mdx).
+
+## 2. Eine Adresse parsen
+
+Speichern Sie diese Datei als `parse.mts`:
+
+```ts file=./start.snippet.mts
+
+```
+
+`createParser` lädt das Modell einmalig zur Wiederverwendung über mehrere Anfragen, und `await using` gibt es beim Verlassen des Blocks wieder frei.
+
+## 3. Ausführen
+
+Node führt TypeScript direkt aus:
+
+```sh
+node parse.mts
+```
+
+```text
+┌─────────┬─────────────────┬────────────┬────────────┐
+│ (index) │ tag             │ value      │ span       │
+├─────────┼─────────────────┼────────────┼────────────┤
+│ 0       │ 'unit'          │ 'Apt 4B'   │ '[0, 6)'   │
+│ 1       │ 'house_number'  │ '350'      │ '[7, 10)'  │
+│ 2       │ 'street'        │ '5TH'      │ '[11, 14)' │
+│ 3       │ 'street_suffix' │ 'Ave'      │ '[15, 18)' │
+│ 4       │ 'locality'      │ 'New York' │ '[19, 27)' │
+│ 5       │ 'region'        │ 'NY'       │ '[28, 30)' │
+│ 6       │ 'postcode'      │ '10118'    │ '[31, 36)' │
+└─────────┴─────────────────┴────────────┴────────────┘
+```
+
+Jede Zeile nennt ein Komponenten-Tag, seinen Wert und die Zeichen-Offsets `[start, end)` in `result.tree.raw`. Für flaches Schlüssel-Wert-Autofill in Formularen rufen Sie `decodeAsJSON(result.tree)` auf.
+
+## Nächsten Schritt wählen
+
+- **Adressen in Koordinaten geokodieren:** Folgen Sie [Eine Adressdatei geokodieren](./tutorials/geocode-a-file.mdx), um lokale Geodatenebenen zu laden und Haus- oder Straßenkoordinaten aufzulösen.
+- **Adressdatensätze abgleichen und deduplizieren:** Folgen Sie [Adressdatensätze abgleichen](./guides/match-records.mdx), um unsaubere Tabellen zu verknüpfen und dabei getrennte Wohneinheiten zu erhalten.
+- **Ein Adressregister offline prüfen:** Folgen Sie [Adressregister prüfen](./guides/audit-address-registers.mdx), um rohe CSV-Dateien zu validieren und GeoJSON-Diff-Feeds zu exportieren.
+- **In einen Webserver oder Container einbetten:** Siehe [Deployments](./deployments/index.mdx) für Leitfäden zu Hono, Fastify, Express und Docker.
+- **Direkt im Browser-Tab parsen:** Folgen Sie [Eine Adresse im Browser parsen](./guides/parse-in-browser.mdx), um den WebAssembly-Parser in einem Web Worker oder einer React-App auszuführen.
+- **Kartensuche oder Autovervollständigung hinzufügen:** Folgen Sie [Ein MapLibre-Geocoder-Steuerelement hinzufügen](./guides/maplibre-geocoder.mdx) oder [Ortsnamen-Autovervollständigung hinzufügen](./guides/add-autocomplete.mdx).
+- **Python, Rust, SQL oder HTTP-Adapter nutzen:** Durchsuchen Sie die [Entwickler-Leitfäden](./guides/index.mdx).
+- **APIs und Schemata prüfen:** Lesen Sie die [Bibliotheks-API](./reference/library.mdx), die [CLI-Referenz](./reference/cli.mdx) oder das [Ergebnisschema](./reference/schema.mdx).

@@ -1,0 +1,135 @@
+---
+title: 使用建物檔案與監管資料規劃光纖 MDU 建置
+description: 區分建物入口與地塊質心、在資本支出建模前揭露衝突的戶數、在不混用資料的情況下整合 BDC/Ofcom/BDUK 圖層，並模擬共用路由光纖建置。
+role: guide
+verified-with: mailwoman v12.6.0 (@mailwoman/dossier, @mailwoman/bdc, @mailwoman/ofcom, @mailwoman/bduk, @mailwoman/opportunity-map, @mailwoman/route-scenarios, and @mailwoman/geocoder-service/os)
+---
+
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
+import { NodeRequirement } from "#partials/runtime"
+
+# 使用建物檔案與監管資料規劃光纖 MDU 建置
+
+當試算表將地塊質心誤當成街道入口、將相互衝突的公寓戶數取平均，或把郵遞區號層級的「100% Gigabit」摘要誤解為逐戶全面覆蓋時，光纖建置團隊往往會浪費數個月時間並錯置外部管線資本支出。
+
+本工作流程結合 Mailwoman 的地址解析器、具型別定位中繼資料、寬頻監管圖層、時間點建物檔案，以及共用路由建置經濟模型，使每項規劃決策皆可追溯至附帶日期且可驗證的資料來源。
+
+## 公開套件與企業寬頻套件包
+
+| 層級               | 套件                                                                                                  | 提供功能                                                                                                                                                   |
+| ------------------ | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **公開於 npm**     | `mailwoman`、`@mailwoman/core`、`@mailwoman/dossier`、`@mailwoman/bdc`、`@mailwoman/geocoder-service` | 全球地址解析、具型別入口／建築物級（屋頂級）定位、可稽核的時間點建物檔案、美國 FCC Broadband Data Collection（BDC）讀取器，以及純程式碼 OS Data Hub 委派。 |
+| **商業企業套件包** | `@mailwoman/ofcom`、`@mailwoman/bduk`、`@mailwoman/opportunity-map`、`@mailwoman/route-scenarios`     | 英國 Ofcom Connected Nations 與 BDUK UPRN 讀取器、建物／行政區／路由商機 GeoJSON，以及共溝 NPV 現金流建模。                                                |
+
+## 先決條件
+
+- <NodeRequirement />。
+- 已初始化且已安裝 `candidate` 的資料根目錄（參閱[安裝、檢查、回滾與清理本機資料](./operate-data.mdx)）。
+- 選用的本機區域監管資料集（美國市場的 FCC BDC SQLite 圖層；英國市場的 Ofcom、BDUK、NSUL 與 Environment Agency Flood 圖層）。
+
+## 架構：從雜亂站點清單到建置經濟模型
+
+每個階段皆保留來源證明，並拒絕將缺失的申報紀錄默默轉為零：
+
+```mermaid
+flowchart LR
+    Addr["Free-form MDU address"] --> Parse["mailwoman parse & geocode\n(components, placement, positions)"]
+    Parse --> Auth["Authoritative connector\n(BYOD SQLite or OS Data Hub)"]
+    Parse --> Reg["Regulatory & hazard layers\n(FCC BDC, Ofcom, BDUK, Flood)"]
+    Auth --> Dossier["@mailwoman/dossier\n(asOf cutoff, claims, checks)"]
+    Reg --> Dossier
+    Dossier --> Map["@mailwoman/opportunity-map\n(building, district & route GeoJSON)"]
+    Dossier --> Econ["@mailwoman/route-scenarios\n(shared capex, cash flow, NPV)"]
+    Econ --> Map
+```
+
+## 1. 區分建物入口與地塊質心
+
+先解析雜亂的站點與公寓字串，在比對規劃表或外部名錄之前先清理出 `house_number`、`street`、`unit`、`locality` 與 `postcode`。
+
+當詳細地址點圖層回應時，`GeocodeResult` 會回傳具型別的座標中繼資料：
+
+- **`placement`：** 在來源圖層有記錄時，將座標分類為 `entrance`、`rooftop`、`parcel`、`access` 或 `unknown`，防止引入線估算將後方地塊質心與街道入口混為一談。
+- **`positions`：** 當建物擁有多個入口或戶級座標時，提供選用的排序候選位置清單（搭配 `includePositions: true` 與 `positionPreference`）。
+- **`coordinate_source.source_snapshot_date`：** 記錄來源檔案的確切資料基準日（`YYYY-MM-DD`）。
+
+## 2. 疊加寬頻監管與災害資料而不產生靜默零值
+
+每個監管讀取器皆嚴格對齊發佈機構的原始地理粒度，而不杜撰精準度，也不將缺漏申報壓成零值：
+
+| 圖層                   | 司法管轄區與來源                    | 關鍵規劃保證                                                                                                                                                                                               |
+| ---------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`@mailwoman/bdc`**   | 美國 FCC Broadband Data Collection  | 依 15 碼普查街區讀取有線電視（`40`）與 FTTP（`50`）申報紀錄，並將 `nearestInfrastructure` 電信 POI 命中結果與 H3 覆蓋格配對。將 CostQuest `location_id` 保留為不透明關聯鍵，不匯入受限的 Fabric 幾何資料。 |
+| **`@mailwoman/ofcom`** | 英國 Ofcom Connected Nations        | 強制區分輸出區與郵遞區號粒度，避免呼叫端將郵遞區號百分比誤讀為逐戶建物計數。                                                                                                                               |
+| **`@mailwoman/bduk`**  | 英國 BDUK UPRN 層級 OMR 發佈資料    | 將 `null`（未知）與 `false`（未涵蓋）明確分開保留，並在匯入前標記重複 UPRN 或列數不符問題。                                                                                                                |
+| **`@mailwoman/flood`** | 英格蘭 Environment Agency Flood Map | 讀取附帶基準日期的已封存 `flood.db`，並明確將 Flood Zone 1 回報為指定零值（designated zero）。                                                                                                             |
+
+## 3. 建立時間點建物檔案（`@mailwoman/dossier`）
+
+將已驗證紀錄傳入 `buildDossier(records, { asOf })`，嚴格僅依 `asOf` 當日或之前的可用佐證評估每棟建物——避免後續申報滲入歷史或基準比較：
+
+- **識別與定位：** 串聯地塊、建物、入口、戶別、外部識別碼（`uk:uprn`、`nyc:bin` 或不透明 CostQuest `location_id`）及範圍歸屬（`planning-authority`、`census-block`、`postcode`）。
+- **分階段戶數統計：** 獨立追蹤 `planned`、`completed` 與 `occupied` 戶數。當兩份權威來源對同一建物在同一日期給出不同數字時，建物檔案會將總數標記為 `unresolved` 並同時呈現兩個數字，而不是默默擇一。
+- **具出處的主張與報告：** 每項主張皆記錄其性質為 `observed`、`designated`、`derived` 或 `inferred`，以及觀測日期與引用的來源 ID。
+
+## 4. 匯出商機地圖與共用路由建置經濟模型
+
+`@mailwoman/opportunity-map` 將建物檔案投射為三個尺度的 GeoJSON：
+
+- **建物尺度（`buildingFeatures`）：** 將每棟建物分類為 `unknown_unit_count`、`zero_premises`、`partial_availability`、`known_unserved` 或 `unknown_coverage`。範圍層級的申報絕不會將整棟 MDU 標記為全面覆蓋。
+- **行政區尺度（`districtFeatures`）：** 依規劃主管機關或普查區彙總已解析建物，同時將未定位、具歧義與戶數未決的建物隔離至獨立計數欄位。
+- **路由尺度（`routeFeatures` + `@mailwoman/route-scenarios`）：** 對所選建物群組之間的每一段共用管溝或外部管線僅計費一次，避免重複計入單棟建置成本。所有會計計算皆採用精確整數最小貨幣單位，若選取範圍內包含戶數未決建物或重疊的投資組合專案，系統會拒絕計算資本支出。
+
+```ts
+import { UnitStage } from "@mailwoman/dossier"
+import { buildingFeatures, districtFeatures } from "@mailwoman/opportunity-map"
+
+const buildings = buildingFeatures(dossier, { unitStage: UnitStage.Planned })
+
+const districts = districtFeatures(dossier, {
+	unitStage: UnitStage.Planned,
+	extentKind: "planning-authority",
+})
+
+for (const feature of buildings.features) {
+	console.log(feature.properties.label, feature.properties.state, feature.properties.units.total)
+}
+
+for (const district of districts.features) {
+	console.log(
+		district.properties.extent,
+		district.properties.units.resolved,
+		district.properties.units.unresolvedBuildings
+	)
+}
+```
+
+## 實務案例：倫敦與布魯克林
+
+分離的來源紀錄能揭露扁平試算表所掩蓋的規劃風險：
+
+- **未決戶數總計攔截錯誤資本支出計算（倫敦 — `130-154, 154a Pentonville Road`, `N1 9JE`）：** GLA 的 London Development Database 記載 `119` 戶規劃戶數，而 Stage 2 referral 記載 `118` 戶。建物檔案會將該建物標記為 `unknown_unit_count`，行政區統計回報 `1` 棟未決建物而不自行臆測，路由情境建模亦會拒絕繼續執行，直到規劃人員釐清差異。
+- **郵遞區號平均值掩蓋 UPRN 層級的空白缺口（倫敦 — `112-132 Cricklewood Lane`, `NW2 2DP`）：** Ofcom 在 `NW2 2DL` 回報 `100%` Gigabit 可用率，而 BDUK 的 2026 年 5 月 UPRN 發佈資料則顯示 `50 m` 範圍內 `77` 個 UPRN 中有 `5` 個屬於 `Gigabit White`。建物檔案會將兩項主張連同各自來源日期並列呈現。
+- **歷史 BDC 快照釐清可服務性缺口（布魯克林 — `11 Ocean Parkway`, `11218`）：** 設定 `asOf` 日期為 `2023-06-30` 時，該建物所屬普查街區顯示 `0` 筆 FTTP 紀錄，而周邊普查區則有 `70` 筆，得以區分大樓安裝與骨幹路由假設。將 `asOf` 推進至 `2026-10-05` 後，會納入 `2025-12-31` 的 FTTP 申報（`6` 筆紀錄）並解除該例外。
+- **共溝經濟模型量化增量建置價值：** 在兩棟建物共用一條 `400 m` 地下管溝（`24` + `16` 已完工戶）的範例中，各自獨立建置的資本支出分別為 `$13,000` 與 `$14,000`；採用共用路由建模後，`$11,000` 的共溝成本僅計入一次，合計 `$16,000`（納入第二棟建物的增量成本僅為 `$3,000`）。
+
+## 隔離受限制的授權資料
+
+電信團隊常持有受授權保護的 Ordnance Survey AddressBase Core 檔案、CostQuest Fabric 資料表或專有管線資產清冊，這些資料不得與 `ODbL-1.0` OpenStreetMap 資料混用。Mailwoman 透過[建置私有地址圖層並整合 Ordnance Survey API](./bring-your-own-address-data.mdx)詳述的兩條純程式碼路徑隔離受限檔案：
+
+1. **私有本機 SQLite 圖層：** 將客戶 CSV 或 AddressBase Core 匯出檔建置為已封存的本機 `tier: "private"` SQLite 檔案，在任何開放圖層之外保留 `UPRN`、`USRN` 與 `TOID`。
+2. **權威 API 委派：** 以 `createOSHybridGeocoderProvider` 包裝本機地理編碼器，在透過您的 API 金鑰呼叫 OS Data Hub 之前，先將非英國查詢與非地址雜訊留在本機處理。
+
+## 評估企業寬頻套件包
+
+若需取得 `@mailwoman/ofcom`、`@mailwoman/bduk`、`@mailwoman/opportunity-map` 或 `@mailwoman/route-scenarios` 的授權條款——或評估區域光纖建置方案——歡迎預約諮詢通話。
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="預約諮詢通話" />
+</p>
+
+## 相關資源
+
+- [電信與光纖 MDU 概覽](/features/telecom-fiber-mdu)：了解導入效益與部署經濟效益。
+- [建置私有地址圖層並整合 Ordnance Survey API](./bring-your-own-address-data.mdx)：私有 BYOD SQLite 圖層與 OS Data Hub 委派。
+- [結果結構描述參考](../reference/schema.mdx)：檢視 `GeocodeResult`、`AddressPlacement` 與 `AddressPosition`。

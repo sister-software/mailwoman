@@ -1,0 +1,17 @@
+#!/usr/bin/env node
+/**
+ * Copies the local Rust WASM SIMD inference kernel into `public/assets/` for hosts
+ * that prefer serving `neural-infer-simd.wasm` from a fixed path alongside static assets.
+ */
+import { copyFile, mkdir } from "node:fs/promises"
+import { createRequire } from "node:module"
+import { dirname, resolve } from "node:path"
+
+const require = createRequire(import.meta.url)
+const neuralPkg = require.resolve("@mailwoman/neural/package.json")
+const wasmSource = resolve(dirname(neuralPkg), "wasm", "neural-infer-simd.wasm")
+const wasmTarget = resolve(process.cwd(), "public", "assets", "neural-infer-simd.wasm")
+
+await mkdir(dirname(wasmTarget), { recursive: true })
+await copyFile(wasmSource, wasmTarget)
+console.log(`Staged ${wasmTarget} (default model {{MODEL_VERSION}})`)

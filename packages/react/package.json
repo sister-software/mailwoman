@@ -1,0 +1,365 @@
+{
+	"name": "@mailwoman/react",
+	"version": "14.0.1",
+	"description": "React components and headless hooks for Mailwoman address parsing, geocoding, and offline POI intent exploration.",
+	"keywords": [
+		"address-parser",
+		"geocoder",
+		"geocoding",
+		"mailwoman",
+		"poi",
+		"react",
+		"react-components",
+		"react-hooks"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sister-software/mailwoman.git",
+		"directory": "packages/react"
+	},
+	"files": [
+		"out/**/*.js",
+		"out/**/*.js.map",
+		"out/**/*.d.ts",
+		"out/**/*.d.ts.map",
+		"out/**/*.json",
+		"README.md",
+		"README.*.md",
+		"styles.css",
+		"fonts.css",
+		"tokens/index.css",
+		"tokens/tokens.json",
+		"tokens/tokens.resolver.json",
+		"lib/**/*.ts",
+		"lib/**/*.tsx",
+		"lib/**/*.css",
+		"lib/**/*.json",
+		"!**/*.test.ts",
+		"!**/*.test.tsx",
+		"!**/*.stories.ts",
+		"!**/*.stories.tsx",
+		"!.storybook/**",
+		"!vitest.config.ts",
+		"!out/test/**",
+		"!out/storybook-static/**",
+		"!storybook-static/**"
+	],
+	"type": "module",
+	"sideEffects": [
+		"./styles.css",
+		"./fonts.css",
+		"./tokens/index.css"
+	],
+	"imports": {
+		"#test/act": "./test/act.ts",
+		"#test/mocks": "./test/mocks.tsx",
+		"#test/render": "./test/render.tsx",
+		"#index": {
+			"types": "./out/index.d.ts",
+			"node": "./lib/index.ts",
+			"default": "./out/index.js"
+		},
+		"#i18n": {
+			"types": "./out/i18n.d.ts",
+			"node": "./lib/i18n.tsx",
+			"default": "./out/i18n.js"
+		},
+		"#map": {
+			"types": "./out/map.d.ts",
+			"node": "./lib/map.ts",
+			"default": "./out/map.js"
+		},
+		"#*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"exports": {
+		"./package.json": "./package.json",
+		"./styles.css": "./styles.css",
+		"./tokens.css": "./tokens/index.css",
+		"./fonts.css": "./fonts.css",
+		"./tokens.json": "./tokens/tokens.json",
+		".": {
+			"types": "./out/index.d.ts",
+			"node": "./lib/index.ts",
+			"default": "./out/index.js"
+		},
+		"./i18n": {
+			"types": "./out/i18n.d.ts",
+			"node": "./lib/i18n.tsx",
+			"default": "./out/i18n.js"
+		},
+		"./locales/*": "./lib/locales/*.json",
+		"./common/CopyButton": {
+			"types": "./out/common/CopyButton.d.ts",
+			"node": "./lib/common/CopyButton.tsx",
+			"default": "./out/common/CopyButton.js"
+		},
+		"./common/KindBadge": {
+			"types": "./out/common/KindBadge.d.ts",
+			"node": "./lib/common/KindBadge.tsx",
+			"default": "./out/common/KindBadge.js"
+		},
+		"./search/SearchModal": {
+			"types": "./out/search/SearchModal.d.ts",
+			"node": "./lib/search/SearchModal.tsx",
+			"default": "./out/search/SearchModal.js"
+		},
+		"./map/chrome/AppIdentity": {
+			"types": "./out/map/chrome/AppIdentity.d.ts",
+			"node": "./lib/map/chrome/AppIdentity.tsx",
+			"default": "./out/map/chrome/AppIdentity.js"
+		},
+		"./common/LoadingIndicator": {
+			"types": "./out/common/LoadingIndicator.d.ts",
+			"node": "./lib/common/LoadingIndicator.tsx",
+			"default": "./out/common/LoadingIndicator.js"
+		},
+		"./common/PresetChips": {
+			"types": "./out/common/PresetChips.d.ts",
+			"node": "./lib/common/PresetChips.tsx",
+			"default": "./out/common/PresetChips.js"
+		},
+		"./map/canvas/MapCanvas": {
+			"types": "./out/map/canvas/MapCanvas.d.ts",
+			"node": "./lib/map/canvas/MapCanvas.tsx",
+			"default": "./out/map/canvas/MapCanvas.js"
+		},
+		"./map/chrome/MapSearchBar": {
+			"types": "./out/map/chrome/MapSearchBar.d.ts",
+			"node": "./lib/map/chrome/MapSearchBar.tsx",
+			"default": "./out/map/chrome/MapSearchBar.js"
+		},
+		"./map/chrome/MapAnnouncer": {
+			"types": "./out/map/chrome/MapAnnouncer.d.ts",
+			"node": "./lib/map/chrome/MapAnnouncer.tsx",
+			"default": "./out/map/chrome/MapAnnouncer.js"
+		},
+		"./map/chrome/MapChipRow": {
+			"types": "./out/map/chrome/MapChipRow.d.ts",
+			"node": "./lib/map/chrome/MapChipRow.tsx",
+			"default": "./out/map/chrome/MapChipRow.js"
+		},
+		"./map/chrome/MapControlStack": {
+			"types": "./out/map/chrome/MapControlStack.d.ts",
+			"node": "./lib/map/chrome/MapControlStack.tsx",
+			"default": "./out/map/chrome/MapControlStack.js"
+		},
+		"./map/chrome/MapCompass": {
+			"types": "./out/map/chrome/MapCompass.d.ts",
+			"node": "./lib/map/chrome/MapCompass.tsx",
+			"default": "./out/map/chrome/MapCompass.js"
+		},
+		"./map/chrome/MapSheet": {
+			"types": "./out/map/chrome/MapSheet.d.ts",
+			"node": "./lib/map/chrome/MapSheet.tsx",
+			"default": "./out/map/chrome/MapSheet.js"
+		},
+		"./map/chrome/MapProgressBar": {
+			"types": "./out/map/chrome/MapProgressBar.d.ts",
+			"node": "./lib/map/chrome/MapProgressBar.tsx",
+			"default": "./out/map/chrome/MapProgressBar.js"
+		},
+		"./map/chrome/MapFooter": {
+			"types": "./out/map/chrome/MapFooter.d.ts",
+			"node": "./lib/map/chrome/MapFooter.tsx",
+			"default": "./out/map/chrome/MapFooter.js"
+		},
+		"./map/keyboard/ShortcutsSheet": {
+			"types": "./out/map/keyboard/ShortcutsSheet.d.ts",
+			"node": "./lib/map/keyboard/ShortcutsSheet.tsx",
+			"default": "./out/map/keyboard/ShortcutsSheet.js"
+		},
+		"./map/geocoder/Geocoder": {
+			"types": "./out/map/geocoder/Geocoder.d.ts",
+			"node": "./lib/map/geocoder/Geocoder.tsx",
+			"default": "./out/map/geocoder/Geocoder.js"
+		},
+		"./map/camera/ResultCamera": {
+			"types": "./out/map/camera/ResultCamera.d.ts",
+			"node": "./lib/map/camera/ResultCamera.tsx",
+			"default": "./out/map/camera/ResultCamera.js"
+		},
+		"./map/overlays/OverlayLayers": {
+			"types": "./out/map/overlays/OverlayLayers.d.ts",
+			"node": "./lib/map/overlays/OverlayLayers.tsx",
+			"default": "./out/map/overlays/OverlayLayers.js"
+		},
+		"./map/overlays/ResolvedPlaceLayers": {
+			"types": "./out/map/overlays/ResolvedPlaceLayers.d.ts",
+			"node": "./lib/map/overlays/ResolvedPlaceLayers.tsx",
+			"default": "./out/map/overlays/ResolvedPlaceLayers.js"
+		},
+		"./map/geocoder/CompareToggle": {
+			"types": "./out/map/geocoder/CompareToggle.d.ts",
+			"node": "./lib/map/geocoder/CompareToggle.tsx",
+			"default": "./out/map/geocoder/CompareToggle.js"
+		},
+		"./map/geocoder/PlaceAutocomplete": {
+			"types": "./out/map/geocoder/PlaceAutocomplete.d.ts",
+			"node": "./lib/map/geocoder/PlaceAutocomplete.tsx",
+			"default": "./out/map/geocoder/PlaceAutocomplete.js"
+		},
+		"./map/geocoder/ResultPanel": {
+			"types": "./out/map/geocoder/ResultPanel.d.ts",
+			"node": "./lib/map/geocoder/ResultPanel.tsx",
+			"default": "./out/map/geocoder/ResultPanel.js"
+		},
+		"./common/About": {
+			"types": "./out/common/About.d.ts",
+			"node": "./lib/common/About.tsx",
+			"default": "./out/common/About.js"
+		},
+		"./pipeline/AddressRibbonEditor": {
+			"types": "./out/pipeline/AddressRibbonEditor.d.ts",
+			"node": "./lib/pipeline/AddressRibbonEditor.tsx",
+			"default": "./out/pipeline/AddressRibbonEditor.js"
+		},
+		"./pipeline/FailureDiagnostic": {
+			"types": "./out/pipeline/FailureDiagnostic.d.ts",
+			"node": "./lib/pipeline/FailureDiagnostic.tsx",
+			"default": "./out/pipeline/FailureDiagnostic.js"
+		},
+		"./pipeline/SpanHighlight": {
+			"types": "./out/pipeline/SpanHighlight.d.ts",
+			"node": "./lib/pipeline/SpanHighlight.tsx",
+			"default": "./out/pipeline/SpanHighlight.js"
+		},
+		"./pipeline/TimingPanel": {
+			"types": "./out/pipeline/TimingPanel.d.ts",
+			"node": "./lib/pipeline/TimingPanel.tsx",
+			"default": "./out/pipeline/TimingPanel.js"
+		},
+		"./pipeline/TreeView": {
+			"types": "./out/pipeline/TreeView.d.ts",
+			"node": "./lib/pipeline/TreeView.tsx",
+			"default": "./out/pipeline/TreeView.js"
+		},
+		"./pipeline/ViterbiTrellis": {
+			"types": "./out/pipeline/ViterbiTrellis.d.ts",
+			"node": "./lib/pipeline/ViterbiTrellis.tsx",
+			"default": "./out/pipeline/ViterbiTrellis.js"
+		},
+		"./pipeline/viterbi/VerticalDecodeFlow": {
+			"types": "./out/pipeline/viterbi/VerticalDecodeFlow.d.ts",
+			"node": "./lib/pipeline/viterbi/VerticalDecodeFlow.tsx",
+			"default": "./out/pipeline/viterbi/VerticalDecodeFlow.js"
+		},
+		"./map/geocoder/VersionPicker": {
+			"types": "./out/map/geocoder/VersionPicker.d.ts",
+			"node": "./lib/map/geocoder/VersionPicker.tsx",
+			"default": "./out/map/geocoder/VersionPicker.js"
+		},
+		"./pipeline/ComponentTable": {
+			"types": "./out/pipeline/ComponentTable.d.ts",
+			"node": "./lib/pipeline/ComponentTable.tsx",
+			"default": "./out/pipeline/ComponentTable.js"
+		},
+		"./pipeline/PipelineExplorer": {
+			"types": "./out/pipeline/PipelineExplorer.d.ts",
+			"node": "./lib/pipeline/PipelineExplorer.tsx",
+			"default": "./out/pipeline/PipelineExplorer.js"
+		},
+		"./pipeline/ResolvedPlace": {
+			"types": "./out/pipeline/ResolvedPlace.d.ts",
+			"node": "./lib/pipeline/ResolvedPlace.tsx",
+			"default": "./out/pipeline/ResolvedPlace.js"
+		},
+		"./poi/LiveResultsBlock": {
+			"types": "./out/poi/LiveResultsBlock.d.ts",
+			"node": "./lib/poi/LiveResultsBlock.tsx",
+			"default": "./out/poi/LiveResultsBlock.js"
+		},
+		"./poi/OverpassBlock": {
+			"types": "./out/poi/OverpassBlock.d.ts",
+			"node": "./lib/poi/OverpassBlock.tsx",
+			"default": "./out/poi/OverpassBlock.js"
+		},
+		"./poi/POIExplorer": {
+			"types": "./out/poi/POIExplorer.d.ts",
+			"node": "./lib/poi/POIExplorer.tsx",
+			"default": "./out/poi/POIExplorer.js"
+		},
+		"./network/ReachabilityProvider": {
+			"types": "./out/network/ReachabilityProvider.d.ts",
+			"node": "./lib/network/ReachabilityProvider.tsx",
+			"default": "./out/network/ReachabilityProvider.js"
+		},
+		"./poi/SubjectPanel": {
+			"types": "./out/poi/SubjectPanel.d.ts",
+			"node": "./lib/poi/SubjectPanel.tsx",
+			"default": "./out/poi/SubjectPanel.js"
+		},
+		"./*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"tokens": "styleframe build styleframe.config.ts --outputDir tokens --clean && styleframe dtcg export --output tokens --collection Mailwoman && oxfmt tokens",
+		"storybook": "storybook dev -p 6007 --no-open",
+		"build-storybook": "storybook build",
+		"test:browser": "vitest run --config vitest.config.ts",
+		"test:node": "vitest run --config vitest.node.config.ts"
+	},
+	"dependencies": {
+		"@mailwoman/core": "workspace:*",
+		"@mailwoman/kind-classifier": "workspace:*",
+		"@mailwoman/poi-taxonomy": "workspace:*",
+		"@mailwoman/postcode": "workspace:*",
+		"@mailwoman/recognizer": "workspace:*",
+		"@mailwoman/spatial": "workspace:*",
+		"@sister.software/fonts": "^15.1.1",
+		"@sister.software/theme": "^15.1.1",
+		"@types/geojson": "^7946.0.16"
+	},
+	"devDependencies": {
+		"@storybook/addon-docs": "^11.0.3",
+		"@storybook/react-vite": "^11.0.3",
+		"@styleframe/core": "^3.8.1",
+		"@styleframe/license": "^2.0.2",
+		"@styleframe/loader": "^3.0.5",
+		"@styleframe/plugin": "^3.5.1",
+		"@styleframe/transpiler": "^3.5.1",
+		"@types/react": "^19.3.3",
+		"@types/react-dom": "^19.3.0",
+		"@vitejs/plugin-react": "^6.3.1",
+		"@vitest/browser-playwright": "5.1.2",
+		"maplibre-gl": "^6.23.0",
+		"oxfmt": "0.83.0",
+		"playwright": "^1.65.2",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1",
+		"react-map-gl": "^8.1.3",
+		"storybook": "^11.0.3",
+		"styleframe": "^3.9.2",
+		"typescript": "^7.1.2",
+		"vite": "^8.4.4",
+		"vitest": "5.1.2"
+	},
+	"peerDependencies": {
+		"maplibre-gl": ">=5",
+		"react": ">=18",
+		"react-dom": ">=18",
+		"react-map-gl": ">=8"
+	},
+	"peerDependenciesMeta": {
+		"maplibre-gl": {
+			"optional": true
+		},
+		"react-map-gl": {
+			"optional": true
+		}
+	}
+}

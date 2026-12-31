@@ -1,0 +1,1 @@
+{"id":"pl-cs-krakow","input":"Kraków","source":"conformance","addressKind":"exonym_script","country":"PL","status":"pass","expectComponents":{"locality":"Kraków"},"expectLat":50.06465009999999,"expectLon":19.9449799,"expectToleranceM":25000,"addedAt":"2026-08-05","note":"Polish endonym locality resolution."}

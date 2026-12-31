@@ -1,0 +1,226 @@
+---
+title: 逆向地理編碼座標
+description: 透過命令列或指令碼將經緯度轉換為涵蓋該點的行政區層級，並判斷歸屬結果是由多邊形邊界確認還是近似估算。
+role: guide
+verified-with: mailwoman v11.0.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 逆向地理編碼座標
+
+使用此流程查詢包含特定座標的行政區，例如從 GPS 定位點查出對應的社區、城市、州省與國家。Mailwoman 的逆向地理編碼器會回傳 Who's On First 行政區層級，由最小涵蓋區域一路向上至國家。街道地址與門牌號碼則需透過正向地理編碼取得。
+
+## 前置需求
+
+<CommonPrerequisites />
+
+首先安裝所需套件：
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/resolver-wof-sqlite
+```
+
+逆向地理編碼器會讀取行政區地名詞典，也就是帶有 `place_bbox` 空間索引的 Who's On First SQLite 資料庫。可下載的 `places` 資料包不包含該索引。請從本機複製的 Who's On First 儲存庫建置 `admin-global-priority.db`，再建立其搜尋與空間索引：
+
+```sh
+npx mailwoman gazetteer build admin --data /path/to/whosonfirst-repos --out admin-global-priority.db
+npx mailwoman gazetteer build fts admin-global-priority.db
+```
+
+全球版 `admin-global-priority.db` 約需 7.3 GB 磁碟空間。
+
+將逆向地理編碼器指向建置完成的資料庫：
+
+```sh
+export MAILWOMAN_WOF_ADMIN_DB="$PWD/admin-global-priority.db"
+```
+
+選用的多邊形輔助資料庫（由 `$MAILWOMAN_WOF_POLYGONS_DB` 指定）存放各地點的行政邊界。啟用該資料庫時，地理編碼器會檢查座標是否確實落於各地點多邊形邊界內；未啟用時，則改由地點中心點與外接矩形估算歸屬關係。步驟 2 將展示兩者差異。執行 `mailwoman gazetteer polygons`，以 `--admin` 傳入行政區地名詞典、`--repos` 指向 Who's On First GeoJSON 本機複製目錄、並以 `--out` 指定輸出資料庫路徑，即可建置此輔助資料庫。
+
+輸出中的確切地點 ID 與名稱取決於您使用的 Who's On First 快照版本。
+
+## 1. 逆向地理編碼單一座標
+
+```sh
+npx mailwoman reverse 38.8977 -77.0365
+```
+
+```json
+{
+	"lat": 38.8977,
+	"lon": -77.0365,
+	"containment": "approximate",
+	"hierarchy": [
+		{
+			"id": 1108724059,
+			"name": "White House Grounds",
+			"placetype": "neighbourhood",
+			"country": "US",
+			"lat": 38.897087,
+			"lon": -77.036539,
+			"distanceKm": 0.0682459965296924
+		},
+		{
+			"id": 1108723661,
+			"name": "Northwest Washington",
+			"placetype": "macrohood",
+			"country": "US",
+			"lat": 38.94299,
+			"lon": -77.052654,
+			"distanceKm": null
+		},
+		{
+			"id": 85931779,
+			"name": "Washington",
+			"placetype": "locality",
+			"country": "US",
+			"lat": 38.904831,
+			"lon": -77.016216,
+			"distanceKm": null
+		},
+		{
+			"id": 1377370667,
+			"name": "District of Columbia",
+			"placetype": "county",
+			"country": "US",
+			"lat": 38.912097,
+			"lon": -77.014683,
+			"distanceKm": null
+		},
+		{
+			"id": 85688741,
+			"name": "District of Columbia",
+			"placetype": "region",
+			"country": "US",
+			"lat": 38.912097,
+			"lon": -77.014683,
+			"distanceKm": null
+		},
+		{
+			"id": 85633793,
+			"name": "United States",
+			"placetype": "country",
+			"country": "US",
+			"lat": 39.71614,
+			"lon": -96.999246,
+			"distanceKm": null
+		}
+	],
+	"engine": {
+		"name": "mailwoman",
+		"version": "11.0.0",
+		"license": "AGPL-3.0-only",
+		"license_url": "https://mailwoman.post/license",
+		"notice": "mailwoman is licensed AGPL-3.0-only: modified or network-served copies must offer their source. A commercial license waives that obligation."
+	}
+}
+```
+
+上述輸出已重新排版以便檢視。`hierarchy` 由最小涵蓋地點依序排列至國家。每個項目的 `id` 為其 Who's On First ID，其 `lat` 與 `lon` 為該地點本身的代表座標點；結果最上層的 `lat` 與 `lon` 則回傳您輸入的座標。
+
+`containment: "approximate"` 表示尚未設定多邊形輔助資料庫。最細層級地點是依中心點選出，`distanceKm` 代表輸入座標與該中心點的距離，此處為 0.07 公里。
+
+## 2. 使用行政區多邊形邊界
+
+設定多邊形輔助資料庫後再次執行相同指令：
+
+```sh
+export MAILWOMAN_WOF_POLYGONS_DB="$PWD/wof-polygons.db"
+
+npx mailwoman reverse 38.8977 -77.0365
+```
+
+回傳的層級仍是相同的六個地點，但結果改為 `containment: "polygon"`，且所有 `distanceKm` 均為 `null`，因為每個地點都已透過多邊形邊界確認歸屬，而非依中心點估算。
+
+加上 `--format text` 會以每行一個地點的格式輸出。以下示範維吉尼亞州阿靈頓（Arlington, Virginia）某個座標在啟用與未啟用輔助資料庫時的輸出差異：
+
+```sh
+npx mailwoman reverse 38.8816 -77.0910 --format text
+```
+
+```text
+containment: polygon
+  neighbourhood    Lyon Park [wof:420546549]
+  locality         Arlington [wof:101729469]
+  county           Arlington [wof:102085953]
+  region           Virginia [wof:85688747]
+  country          United States [wof:85633793]
+```
+
+```text
+containment: approximate
+  neighbourhood    Lyon Park [wof:420546549] (~0.3 km from centroid)
+  locality         Arlington [wof:101729469]
+  county           Arlington [wof:102085953]
+  region           Virginia [wof:85688747]
+  country          United States [wof:85633793]
+```
+
+在此座標上兩種模式回傳相同的層級。但在行政邊界附近，近似模式會選擇最近的中心點，可能會回傳相鄰的行政區。若業務需求重視精確邊界歸屬，請安裝多邊形輔助資料庫，並將 `approximate` 結果視為估計值。
+
+## 3. 處理落於所有地點之外的座標
+
+位於公海中的點會回傳空的層級：
+
+```sh
+npx mailwoman reverse 35 -40 --format text
+```
+
+```text
+containment: approximate
+(no admin hierarchy — point may be in open ocean or outside the gazetteer coverage)
+```
+
+在 JSON 輸出中，`hierarchy` 為空陣列。指令結束碼仍為 0，因此應檢查 `hierarchy` 的長度而非只看結束狀態。即使已設定多邊形輔助資料庫，由於沒有任何邊界包含該點，結果仍會標示為 `approximate`。
+
+## 4. 在指令碼中批次逆向地理編碼多個點位
+
+若要處理整批座標（例如車隊的 GPS 紀錄），請開啟一次地理編碼器並重複使用。將以下指令碼儲存為 `reverse-points.ts`：
+
+```ts
+import { WOFReverseGeocoder } from "@mailwoman/resolver-wof-sqlite"
+
+const geocoder = new WOFReverseGeocoder({
+	adminDBPath: process.env.MAILWOMAN_WOF_ADMIN_DB,
+	polygonDBPath: process.env.MAILWOMAN_WOF_POLYGONS_DB,
+})
+
+const points = [
+	{ id: "truck-1", lat: 38.8977, lon: -77.0365 },
+	{ id: "truck-2", lat: 38.8816, lon: -77.091 },
+	{ id: "truck-3", lat: 48.8584, lon: 2.2945 },
+	{ id: "ship-1", lat: 35, lon: -40 },
+]
+
+try {
+	for (const point of points) {
+		const result = geocoder.reverseGeocodeSync(point.lat, point.lon)
+		const locality = result.hierarchy.find((place) => place.placetype === "locality")
+		const country = result.hierarchy.find((place) => place.placetype === "country")
+
+		console.log(
+			`${point.id}: ${locality?.name ?? "-"}, ${country?.name ?? "-"} (${result.containment}, ${result.hierarchy.length} places)`
+		)
+	}
+} finally {
+	geocoder[Symbol.dispose]()
+}
+```
+
+```sh
+node reverse-points.ts
+```
+
+```text
+truck-1: Washington, United States (polygon, 6 places)
+truck-2: Arlington, United States (polygon, 5 places)
+truck-3: Paris, France (polygon, 7 places)
+ship-1: -, - (approximate, 0 places)
+```
+
+`reverseGeocodeSync` 會直接從已開啟的資料庫同步回應每個點位；`reverseGeocode` 則為回傳 Promise 的非同步版本。批次處理結束後請關閉地理編碼器以釋放資料庫控制代碼。層級為空的點位（如 `ship-1`）會在城市與國家欄位印出 `-`，請將其記錄為未定位點並保留原始座標。
+
+## 相關資源
+
+[結果結構描述](../reference/schema.mdx)說明正向地理編碼結果及其自身的 `hierarchy` 欄位。[地理編碼如何選擇座標](../explanation/geocoding.mdx)並排說明了逆向歸屬判定與正向定位解析的機制。

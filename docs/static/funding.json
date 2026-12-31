@@ -1,0 +1,92 @@
+{
+	"version": "v1",
+	"entity": {
+		"type": "individual",
+		"role": "owner",
+		"name": "Teffen Ellis",
+		"email": "hello@sister.software",
+		"description": "Creator and maintainer of Mailwoman, publishing as Sister Software. I build open, offline address intelligence: a compact neural parser, local SQLite geocoder, and record matcher built from reproducible open-data artifacts with zero cloud dependency and zero per-query fees.",
+		"webpageUrl": {
+			"url": "https://mailwoman.post"
+		}
+	},
+	"projects": [
+		{
+			"guid": "mailwoman",
+			"name": "Mailwoman",
+			"description": "An open-source (AGPL-3.0, dual-licensed) offline address intelligence platform for logistics teams, public service providers, and developers. A ~22 MiB neural model parses messy multilingual addresses across 215+ regions; local SQLite data layers built from open data (OpenStreetMap, Who's On First, Overture, and 26 permissive national address registers) resolve coordinates down to rooftops and building entrances where registers provide them, and match duplicate records in Node.js, isolated containers, or browsers via WebAssembly. Drop-in compatible with Nominatim, Photon, libpostal, and OGC APIs.",
+			"webpageUrl": {
+				"url": "https://mailwoman.post"
+			},
+			"repositoryUrl": {
+				"url": "https://github.com/sister-software/mailwoman",
+				"wellKnown": "https://github.com/sister-software/mailwoman/blob/main/.well-known/funding-manifest-urls"
+			},
+			"licenses": ["spdx:AGPL-3.0-only"],
+			"tags": [
+				"address-intelligence",
+				"address-parsing",
+				"entity-resolution",
+				"geocoding",
+				"gis",
+				"logistics",
+				"machine-learning",
+				"offline-first",
+				"open-data",
+				"openstreetmap",
+				"record-matching",
+				"self-hosted",
+				"sqlite",
+				"typescript"
+			]
+		}
+	],
+	"funding": {
+		"channels": [
+			{
+				"guid": "bank-transfer",
+				"type": "bank",
+				"address": "",
+				"description": "Bank transfer (ACH/SEPA/wire). Contact hello@sister.software for invoicing and account details."
+			},
+			{
+				"guid": "email",
+				"type": "other",
+				"address": "hello@sister.software",
+				"description": "Email contact for any funding arrangement, grants administration, or invoicing questions."
+			}
+		],
+		"plans": [
+			{
+				"guid": "country-register",
+				"status": "active",
+				"name": "One national address register, end to end",
+				"description": "Fund the ingestion of one country's open address register into a sealed, reproducible geocoding artifact (the France/BAN recipe: 26M addresses, rooftop precision, provenance chain included) plus its evaluation panel. Each register is an independently verifiable milestone.",
+				"amount": 5000,
+				"currency": "USD",
+				"frequency": "one-time",
+				"channels": ["bank-transfer", "email"]
+			},
+			{
+				"guid": "sustained-development",
+				"status": "active",
+				"name": "Sustained development",
+				"description": "Ongoing work across the parser, resolver, data pipelines, evaluation infrastructure, and drop-in APIs — including the maintenance nobody funds: gazetteer rebuilds, regression checks, dependency care.",
+				"amount": 2000,
+				"currency": "USD",
+				"frequency": "monthly",
+				"channels": ["bank-transfer", "email"]
+			},
+			{
+				"guid": "any-support",
+				"status": "active",
+				"name": "Any amount",
+				"description": "Every contribution funds open address infrastructure: open data in, reproducible artifacts out.",
+				"amount": 0,
+				"currency": "USD",
+				"frequency": "one-time",
+				"channels": ["bank-transfer", "email"]
+			}
+		]
+	}
+}

@@ -1,0 +1,268 @@
+# Component Schema
+
+This document defines the canonical `ComponentTag` union. Where another document disagrees, this one wins.
+
+**Rule:** any change to this file requires:
+
+1. A written rationale in the commit message.
+2. A migration plan for existing corpus rows tagged with the old schema.
+3. A check that downstream alignment, training, and inference code is updated in the same commit.
+
+## Tag inventory
+
+### Universal (Phase 1, all locales)
+
+| Tag                  | Description                                             | Example                         |
+| -------------------- | ------------------------------------------------------- | ------------------------------- |
+| `country`            | Sovereign state name or code                            | `USA`, `France`, `FR`           |
+| `region`             | First-level admin (state, région)                       | `OR`, `Île-de-France`           |
+| `locality`           | City, town, commune                                     | `Portland`, `Paris`             |
+| `dependent_locality` | Sub-locality (neighborhood, arrondissement, ward)       | `Brooklyn`, `8e arrondissement` |
+| `postcode`           | Postcode                                                | `97215`, `75008`                |
+| `subregion`          | Optional county-level admin between region and locality | `Multnomah County`              |
+
+### Street-level (Phase 2)
+
+| Tag                      | Description                                    | Example                            |
+| ------------------------ | ---------------------------------------------- | ---------------------------------- |
+| `house_number`           | Number on a street building                    | `6220`, `12bis`                    |
+| `street`                 | Street name proper, without its type           | `Salmon`, `République`             |
+| `street_prefix`          | Directional or descriptive prefix (Anglophone) | `SE`, `North`                      |
+| `street_prefix_particle` | Non-English grammatical particle (FR)          | `de la`, `du`, `des`               |
+| `street_suffix`          | Street type suffix (Anglophone)                | `Street`, `Boulevard`, `Ave`       |
+| `intersection_a`         | First street of an intersection query          | `5th Ave` (in "5th Ave & 42nd St") |
+| `intersection_b`         | Second street of an intersection query         | `42nd St` (in "5th Ave & 42nd St") |
+| `unit`                   | Apartment, suite, floor                        | `Apt 4B`, `Suite 200`, `5e étage`  |
+
+#### The US street split is canonical — `street_suffix` is its own span
+
+> **The terminal-suffix rule (operator-ratified 2026-08-06).** Apply only the terminal street suffix.
+> Earlier suffix-like tokens remain part of the street name unless they're the final suffix element.
+> Preserve post-directionals separately. So `Finel Hollow Road` → street `Finel Hollow` + suffix `Road`,
+> while `Sutton Hollow` → street `Sutton` + suffix `Hollow` (terminal there) — the arrival of a later
+> suffix reverts the earlier ambiguous token to the name. Suffix spans never extend beyond one word.
+> A model emitting `Hollow Road` as a suffix is making a suffix-BOUNDARY error rather than a recognition error.
+
+For a US address the street type is a separate span. `6220 SE Salmon St` is four components rather than two: `house_number: "6220"`, `street_prefix: "SE"`, `street: "Salmon"`,
+`street_suffix: "St"`. `street` never includes the type.
+
+A numbered road is the exception. Its road type and number together are the street name: `7567 Farm to Market 1638`
+is `house_number: "7567"`, `street: "Farm to Market 1638"`, and `4570 County Road 260` is `street: "County Road 260"`.
+USPS Publication 28 lists these as whole primary names in [section 237](https://pe.usps.com/text/pub28/28c2_018.htm)
+(`COUNTY ROAD 20`, `STATE HIGHWAY 335`, `US HIGHWAY 70`) and [Appendix F](https://pe.usps.com/text/pub28/28apf.htm)
+(`FARM to MARKET 1200` → `FM 1200`, `CR 1185` → `COUNTY ROAD 1185`). A directional before the road type stays
+`street_prefix`, as the predirectional rule of [section 233.21](https://pe.usps.com/text/pub28/28c2_014.htm) places
+it: `17722 West Highway 70` is `street_prefix: "West"`, `street: "Highway 70"`. Publication 28 gives no highway
+example of that case, so this placement applies the general rule. NAD records a road type in `St_PreTyp`, and the
+NAD adapter's `decomposeNADStreet` joins it to the street name.
+
+The split is defined by the USPS Publication 28 Appendix C table in
+[`packages/codex/lib/us/street/suffix.ts`](../../../packages/codex/lib/us/street/suffix.ts). `matchTrailingSuffix` is the only
+implementation, and no other code copies the table. The split is canonical because of the table:
+canonicalization (`Aven` / `Avenu` / `Avnue` all mean `AVENUE`), abbreviation preference
+(`AVE` is what the post office prints), and the formatter's conversion between the two forms all
+depend on the suffix being its own span. If the suffix is folded into `street`, none of them work.
+
+Two conventions follow from the table, and measurement established both:
+
+- A trailing **post-directional joins the suffix**: `Pennsylvania Avenue NW` is
+  `street: "Pennsylvania"`, `street_suffix: "Avenue NW"`. There's no post-directional tag, and this
+  is what the corpus adapter emits (`packages/corpus/sdk/us/adapters/tiger/street-decompose.ts`).
+  The golden relabel emits the same two-word suffix (row class `split-suffix-postdirectional`). The
+  rule above limits a suffix span to one word, and the two haven't been reconciled.
+- A **bare** post-directional with no type before it isn't a suffix: the golden relabel leaves
+  `Seymour East` folded (row class `postdirectional-tail-only`). The TIGER adapter doesn't agree:
+  `decomposeStreet("Seymour East")` returns `street: "Seymour"` and `suffix: "East"`.
+  A directional isn't a Pub-28 suffix, and the rows in that class are unit-contaminated
+  (`1ST AVE SW BOX E`, where the trailing `E` is a box letter).
+
+This section leaves the FR convention open, because French street typology comes first
+(`Rue de la Paix`) and has its own vocabulary. The FR golden labels only 7 of 665 street rows with a
+`street_prefix`.
+
+These three components must interpret the convention the same way:
+
+1. **The corpus** splits — TIGER's adapter and the `street-affix` corpus recipe both do.
+2. **The golden answer key** splits, from **v0.1.3** onward (`data/eval/golden/v0.1.3`, relabelled
+   from v0.1.2 by `mailwoman corpus golden-relabel`). The version's `MANIFEST.json` declares it in
+   `convention.street_convention`.
+3. **The scorer** reads that declaration. `per-locale-f1.run.ts` (in the private eval harness) folds
+   `street_prefix`/`street`/`street_suffix` back into one string only for rows whose country isn't
+   declared split. A split-convention key is therefore graded on the separate spans.
+
+Golden v0.1.2 and earlier folded the street, and per-locale-f1 joined the model's spans to match. That
+mismatch changed a release verdict. The v9.0.0 candidate read `us.street` 87.4 against an 87.8 floor and failed
+the eval floor because of a convention disagreement rather than a model regression. The floor came from the
+shipped 7.0.0's folded reading of 90.5 (`v9.0.0-base.json` in the private eval harness), so the
+candidate trailed by 3.1 points. On v0.1.3 the same two models read 71.7 (shipped 7.0.0) and 75.2 (candidate), so
+the candidate leads by 3.5 and the sign of the delta flips.
+
+### Venue-level (Phase 3)
+
+| Tag         | Description                                         | Example                           |
+| ----------- | --------------------------------------------------- | --------------------------------- |
+| `venue`     | Place with a proper name (business, landmark, park) | `Mt Tabor Park`, `Eiffel Tower`   |
+| `attention` | "Attention" or "care of" line                       | `c/o Jane Doe`, `Att: Sales Dept` |
+| `po_box`    | Post office box                                     | `PO Box 1234`, `BP 42`            |
+
+### Locale-specific
+
+| Tag     | Locale | Description                        | Example                              |
+| ------- | ------ | ---------------------------------- | ------------------------------------ |
+| `cedex` | FR     | Special postal routing designation | `CEDEX 08` in `75008 PARIS CEDEX 08` |
+
+### JP-specific
+
+| Tag               | Description                     | Example                |
+| ----------------- | ------------------------------- | ---------------------- |
+| `prefecture`      | JP first-level admin (都道府県) | `東京都`, `Tokyo`      |
+| `municipality`    | JP city/ward (市区町村)         | `千代田区`, `Chiyoda`  |
+| `district`        | JP district (大字)              | `丸の内`, `Marunouchi` |
+| `block`           | JP chōme (丁目)                 | `1丁目`                |
+| `sub_block`       | JP banchi (番地)                | `1番地`                |
+| `building_number` | JP gō (号)                      | `1号`                  |
+| `building_name`   | JP building name (romaji form)  | `Tokyo Building`       |
+
+**Activation status:** The JP tags entered the training stack in CJK Phase 2 (2026-07-29) as `stage3-jp` (`packages/neural/data/label-schema.v1.json`, 47 BIO labels = STAGE3 + these seven) and are now emitted directly alongside Latin and CN tags by the unified global `byte-stem` 49-label model (which superseded the separate Latin and CJK character-path models). Under the encoder-design D4 rule, compact numbers (`2-3-16`) remain whole-span `house_number`, and `block`/`sub_block`/`building_number` label only the kanji-designator long form (`2丁目3番16号`). The `componentsSupported` field on `LocaleProfile` declares which tags a locale uses. `ja-JP` declares these seven plus `house_number`/`country`/`postcode`.
+
+### CN-specific — organizational units (#2034)
+
+| Tag             | Description                                                                                                             | Example                                  |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `locality_unit` | The ordinal organizational chain below a settlement or farm with a proper name: sub-farm, brigade, team, company, group | `三分场八队`, `一零三团七连`, `民权三组` |
+
+China's rural and state-farm addresses contain a hierarchy that the universal tags cannot represent. Examples include `孟定农场 → 三分场 → 八队` (Mengding Farm → No. 3 sub-farm → No. 8 production team), the XPCC ladder `一四三团十二连` (143rd regiment → 12th company), and the villager group `民权三组`. Five overlapping ladders share the same shape: an ordinal followed by a generic (`分场`, `大队`, `队`, `生产队`, `连`, `团`, `组`, `场部`). A census of the 50,000 CN rows in the coarse-placer data found 328 carrying that vocabulary, and 85 of them were numbered teams without any farm marker (`新合七队`). A tag per rung would grow the schema with every new ladder, so the whole ordinal chain is one `locality_unit` span, and the generic that ends each rung gives that rung's type. `@mailwoman/core`'s CN unit reader then reads each generic's rung off the suffix deterministically. The head unit with a proper name that the chain belongs to (`孟定农场`, `新合`, `赵光`) is `dependent_locality`. A farm headquarters marker (`场部`) stays inside the chain, because it denotes a point in the unit rather than a further rung. The unified global `byte-stem` 49-label model emits `locality_unit` directly (superseding the earlier CJK-only sibling model). For ancestry, `locality_unit` nests under `dependent_locality`, then `locality`. A `house_number` may attach directly to it (`古北口村南关生产队6号`).
+
+## BIO labeling
+
+For training and inference, each tag `T` becomes two BIO labels:
+
+- `B-T` — beginning of a span tagged `T`
+- `I-T` — inside (continuation) of a span tagged `T`
+
+Plus one universal label:
+
+- `O` — outside any address component (punctuation, noise, junk)
+
+Example labeling of `"6220 SE Salmon St, Portland OR"`:
+
+```
+Token    Label
+─────    ─────
+6220     B-house_number
+SE       B-street_prefix
+Salmon   B-street
+St       B-street_suffix
+,        O
+Portland B-locality
+OR       B-region
+```
+
+## Implementation notes
+
+### TypeScript representation
+
+```ts
+// packages/codex/lib/component.ts
+
+export const COMPONENT_TAGS = [
+	// Universal
+	"country",
+	"region",
+	"locality",
+	"dependent_locality",
+	"postcode",
+	"subregion",
+	// Street-level
+	"house_number",
+	"street",
+	"street_prefix",
+	"street_prefix_particle",
+	"street_suffix",
+	"intersection_a",
+	"intersection_b",
+	"unit",
+	// Venue-level
+	"venue",
+	"attention",
+	"po_box",
+	// FR-specific
+	"cedex",
+	// JP-specific (ACTIVATED at CJK Phase 2 — the stage3-jp label set; Latin models never emit these)
+	"prefecture",
+	"municipality",
+	"district",
+	"block",
+	"sub_block",
+	"building_number",
+	"building_name",
+	// CN-specific
+	"locality_unit",
+] as const
+
+export type ComponentTag = (typeof COMPONENT_TAGS)[number]
+
+export const BIO_LABELS = ["O", ...COMPONENT_TAGS.flatMap((tag) => [`B-${tag}`, `I-${tag}`] as const)] as const
+
+export type BIOLabel = (typeof BIO_LABELS)[number]
+```
+
+The `as const` and the derived types let TypeScript report schema errors at compile time wherever a tag is referenced.
+
+The `ComponentTag` union in `packages/codex/lib/component.ts` and the containment map in
+`packages/core/lib/decoder/containment.ts` are the single definition. A new tag joins both. The schema
+is never loaded from runtime JSON and never stored in the WOF placetype format, for four reasons. WOF
+answers what kind of feature a record is, while a tag answers what role a span plays in an address:
+`street` has no WOF identity, and `house_number` is no place. A reserved private placetype range
+collides with a future WOF allocation, and WOF has explored `lane`, `block` and `parish`. A
+discriminated union gives compile-time exhaustiveness that a JSON file cannot. WOF encodes
+child-to-parent only, so a list of valid children would be computed from the map anyway. A WOF-format
+projection, if external tooling ever needs one, is a serialization shim over these.
+
+### Validation rule
+
+A `LocaleProfile.componentsSupported` array must be a subset of `COMPONENT_TAGS`. Profile registration checks this at runtime and throws if the check fails.
+
+## Rationale for specific choices
+
+**Why `dependent_locality` and not `neighborhood` or `borough`?** ISO uses `dependent_locality` for the general concept. WOF has no placetype by that name: the WOF admin adapter maps WOF's `borough`, `macrohood`, `neighbourhood` and `microhood` onto it. Names like `borough` are locale-specific. Pick the umbrella term.
+
+**Why split `street_prefix` from `street_prefix_particle`?** English `SE` and French `de la` are grammatically different, so synthesis pipelines need to treat them differently. A combined field produces worse training data.
+
+**Why expose `subregion` if it's optional?** Some US addresses include county (rare in display but common in government data). An explicit `subregion` field is better than forcing the value into `region` or `locality`.
+
+**How is a former administrative division tagged?** A division that no longer exists, written in an
+address that still names it, takes the tag of the level it sat at: `subregion` at county level, `region` at
+the first level, `locality` for a former municipality, and `country` for a former country. Avon, a county of
+England from 1974 to 1996, is `subregion` in `34 Coldharbour Rd, Redland, Avon, Bristol BS6 7NA`. The tag
+records the span's role in the address, so the `ComponentTag` set has no separate tag for former divisions.
+The former divisions table (`@mailwoman/resolver-wof-sqlite/lookup/former-divisions`, built by
+`packages/gazetteer/tools/former-divisions.run.ts`) states each division's level for every country: a ceased
+Who's On First record's placetype, or the placetype the country's current GeoNames divisions of the same
+level map to. The resolver's `formerDivisions` switch accepts such a span when the table links the division
+to the resolved locality, and the span then scopes no lookup.
+
+A name written before the house number, as in `Avon, 52 Upper Belgrave Rd, Clifton, Bristol BS8 2XP`, is a
+premise name and takes `venue`, even when it is also a former division's name.
+
+**Why `cedex` is FR-specific and not subsumed by `postcode`?** A CEDEX designation is a postal routing instruction rather than a postcode. FR postcode statistics become inaccurate if a model classifies it as a postcode.
+
+**Why does `street` have no hierarchy level of its own?** WOF's placetype DAG has no `street` node:
+`neighbourhood` parents `address` directly, because streets are linear, recur per locality and belong to
+highway and postal authorities rather than administrative ones. Mailwoman's `street_prefix`, `street` and
+`street_suffix` are therefore flat siblings of `locality` and `region`, with no gazetteer level between
+locality and address. Because of that gap, `dependent_locality` is the only labeled slot below locality, so a
+street-decomposition corpus trains the model to put sub-locality material there. A proposal for a new tag states which
+hierarchy level the tag inhabits and which gazetteer layer the model sees for it at inference.
+Systems whose hierarchy differs (JP chōme, banchi and gō, Mannheim's grid blocks, landmark-relative addresses) deepen
+the gap.
+
+**Why were the JP tags declared before activation?** The declarations forced the Phase-0 type design to handle them, so activation at CJK Phase 2 required no changes to core types.
+
+## Geocode provenance: `sourceOrder` and `corroboration`
+
+`GeocodeResultSchema` in `packages/core/lib/geocode/result.ts` pairs `coordinate_source` with an optional `corroboration` object (`SourceCorroborationSchema`) across all five resolver tiers governed by `SOURCE_ORDER_TABLE` in `packages/mailwoman/lib/geocode/options/source-order.ts`: address points, interpolation (`addr:interpolation` vs TIGER), street tables, venues/POIs, and place names (preserving Who's On First `placeID` hierarchy via `concordedWOFID` when an OpenStreetMap place row stores one).
+
+- **Zero-ODbL default:** `sourceOrder: "registers-first"` with `corroborateSources: false` emits no `corroboration` record and performs zero OpenStreetMap probes when a permissive source answers.
+- **Opt-in Collective Database corroboration:** Under `corroborateSources: true`, `osm-first`, or `osm-first-strict`, permissive and OpenStreetMap layers stay in separate databases and `corroboration` records `status` (`corroborated`, `disputed`, `register_only`, or `observed_only`), `agreement_threshold_m` (`50`), `distance_m`, `primary`, and `secondary`.
+- **Automatic ODbL boundary detection:** Every OpenStreetMap primary coordinate records an `openstreetmap:<cc>` (or `openstreetmap:planet`) stamp in `coordinate_source.source` and `corroboration.primary.source.source`, and every OpenStreetMap corroborating coordinate records that stamp in `corroboration.secondary.source.source`. `@mailwoman/api-kit` checks all three fields before serving attribution headers, applying OSM rate limits, or refusing bulk batch exports.

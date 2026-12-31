@@ -1,0 +1,7 @@
+{
+	"country": "ID",
+	"placetypes": { "1": "region", "2": "county" },
+	"namePrefixes": ["Kabupaten Administrasi ", "Kabupaten "],
+	"existing": { "8604684": 1108805993 },
+	"only": [1630210, 8613353, 8740093, 8740094, 9827965, 9827967, 9828026, 9828029, 9846667, 9846668, 9849799, 9849855]
+}

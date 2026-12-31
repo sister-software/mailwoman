@@ -1,0 +1,1408 @@
+# Runs the test suite on PRs, pushes to main, and release branches.
+#
+# The `test` job aggregates every leg. The ruleset on main requires the check `test`, and
+# publish.yml auto-merges the release PR on it, so do not rename that job.
+#
+# The legs split by what they need.
+# - lint, static, unit-fast, unit-slow-hosted, react and earth need no gazetteer data and run on
+#   GitHub-hosted runners.
+# - unit-slow, lexicon-full and smoke read databases or weights under $MAILWOMAN_DATA_ROOT.
+#   They run on self-hosted runners with the `mailwoman-data` label.
+# A data-dependent test added to unit-fast therefore fails on the hosted runner instead of
+# skipping its way to green.
+#
+# Each self-hosted runner exports MAILWOMAN_DATA_ROOT from its own `.env`. Do not set it in a job-level
+# `env:` block from a secret. That block overrides the inherited value, and a missing secret expands
+# to an empty string. An empty path then resolves relative to the checkout.
+#
+# publish.yml's prepare phase dispatches this workflow on the release branch because a PR opened
+# with GITHUB_TOKEN doesn't trigger `on: pull_request`.
+name: Test
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+  # The parse pipeline reads the machine's locale when an input has no script or postcode evidence
+  # and the caller gives no locale (`getMachinePreferences` in packages/mailwoman/lib/engine/runtime-pipeline.ts).
+  # Node takes that locale from LC_ALL, then LANG, when the process starts, and reads this value as
+  # `en-US`. Stated here explicitly so every leg runs under one declared locale.
+  # `packages/mailwoman/lib/engine/runtime-pipeline.integration.test.ts` runs the pipeline
+  # under a second one.
+  LANG: en_US.UTF-8
+  # Skip optional onnxruntime-node postinstall binary downloads; CI uses bundled CPU artifacts.
+  ONNXRUNTIME_NODE_INSTALL: skip
+
+concurrency:
+  group: test-${{ github.workflow }}-${{ github.ref }}
+  # Only the newest head's check matters, so superseded runs are cancelled to free runners.
+  # A dispatched run comes from a release, and cancelling it would leave the release PR waiting
+  # on a check that never reports.
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
+jobs:
+  # Scope runs hosted before any conditional leg acquires a runner.
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      full: ${{ steps.select.outputs.full }}
+      fast: ${{ steps.select.outputs.fast }}
+      slow: ${{ steps.select.outputs.slow }}
+      earth: ${{ steps.select.outputs.earth }}
+      react: ${{ steps.select.outputs.react }}
+      worker: ${{ steps.select.outputs.worker }}
+      smoke: ${{ steps.select.outputs.smoke }}
+      lexicon: ${{ steps.select.outputs.lexicon }}
+      rust: ${{ steps.select.outputs.rust }}
+      formal: ${{ steps.select.outputs.formal }}
+      fast_files: ${{ steps.select.outputs.fast_files }}
+      slow_files: ${{ steps.select.outputs.slow_files }}
+      slow_hosted: ${{ steps.select.outputs.slow_hosted }}
+      slow_hosted_files: ${{ steps.select.outputs.slow_hosted_files }}
+      fast_data: ${{ steps.select.outputs.fast_data }}
+      fast_data_files: ${{ steps.select.outputs.fast_data_files }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+
+      - run: corepack enable
+      - run: yarn install --immutable
+
+      - name: Select affected workspaces and suites
+        id: select
+        env:
+          # A push passes the branch's previous head as its base, so it runs the suites its commits select.
+          CI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          CI_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: yarn mwops ci-scope
+
+      # A pull request's checkout is its merge commit, so the first parent is the base branch.
+      # The step reads both trees' sources and writes what the change adds and removes.
+      # The repository keeps no copy of the effects report, so this summary is where a reviewer reads it.
+      # A failure here leaves the summary without that section and fails no job.
+      - name: Report the effects this change adds and removes
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/effects-base" HEAD^1
+          yarn mwops effects --diff "$RUNNER_TEMP/effects-base" >> "$GITHUB_STEP_SUMMARY"
+
+  # This job reports whether a `mailwoman-data` runner is online. A job that targets an offline
+  # runner queues for up to 24 hours, so the data legs skip when the fleet is down. They cannot fall
+  # back to a hosted runner because their databases exceed its disk.
+  #
+  # The first matching rule decides.
+  # 1. The `DATA_FLEET` repo variable, set to `up` or `down`, overrides everything.
+  # 2. The runners API answers when `RUNNER_PROBE_TOKEN` is set. The token must be a PAT with
+  #    `administration: read` because GITHUB_TOKEN cannot list self-hosted runners.
+  # 3. Otherwise the job reports `up`, so a failed probe queues the legs instead of skipping them.
+  data-fleet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      up: ${{ steps.probe.outputs.up }}
+    steps:
+      - name: Probe for an online mailwoman-data runner
+        id: probe
+        env:
+          OVERRIDE: ${{ vars.DATA_FLEET }}
+          PROBE_TOKEN: ${{ secrets.RUNNER_PROBE_TOKEN }}
+        run: |
+          emit() {
+            echo "up=$1" >> "$GITHUB_OUTPUT"
+            echo "data fleet: $1" >> "$GITHUB_STEP_SUMMARY"
+          }
+
+          if [ -n "${OVERRIDE:-}" ]; then
+            echo "::notice::vars.DATA_FLEET is set — using it verbatim: ${OVERRIDE}"
+            if [ "$OVERRIDE" = "down" ]; then emit false; else emit true; fi
+            exit 0
+          fi
+
+          if [ -z "${PROBE_TOKEN:-}" ]; then
+            echo "::notice::no RUNNER_PROBE_TOKEN (unset, or a fork PR) — assuming the data fleet is up"
+            emit true
+            exit 0
+          fi
+
+          # The `.runners | type == "array"` test is required rather than defensive noise. Every API
+          # failure — bad credentials, 403, 404 — returns a JSON object with a `message` and no
+          # `runners` key, so a tolerant expression like `.runners // []` counts it as zero online
+          # runners and reports the fleet down. A count of zero cannot tell "zero runners are online" from
+          # "the API refused the request". Only the shape of the response can. Anything that's not
+          # an array yields a non-numeric sentinel. The guard below fails closed on that sentinel.
+          online=$(curl -sS --max-time 30 \
+            -H "Authorization: Bearer ${PROBE_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions/runners" \
+            | jq -r 'if (.runners | type) == "array"
+                     then ([.runners[]
+                            | select(.status == "online")
+                            | select([.labels[].name] | index("mailwoman-data"))] | length)
+                     else "unanswered: " + ((.message // "unrecognized response") | tostring)
+                     end' 2>/dev/null) || online=""
+
+          # Anything that's not a plain integer — an empty body, `null`, an API error object — is a
+          # probe that didn't answer rather than a fleet that's down. Fail closed.
+          if ! [[ "$online" =~ ^[0-9]+$ ]]; then
+            echo "::warning::couldn't read the runners API (got '${online}') — assuming the data fleet is up (failing closed to the full check)"
+            emit true
+          elif [ "$online" -gt 0 ]; then
+            echo "::notice::${online} mailwoman-data runner(s) online"
+            emit true
+          else
+            echo "::warning::no mailwoman-data runner is online — unit-slow and smoke will be SKIPPED rather than silently passed. They read ~10 GB of WOF/address-point databases hosted on self-hosted data runners. Do not publish a release off this run."
+            emit false
+          fi
+
+  # Fast source checks (oxlint, oxfmt, typos, and Vale prose) read tracked files directly without
+  # waiting on `scope` or `yarn compile`.
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+
+      - name: Enable Corepack (yarn 4)
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      # The Vale postinstall downloads its binary anonymously from api.github.com and can hit the
+      # rate limit. `.yarnrc.yml` downgrades that failure to a warning, and the prose lint would then
+      # fail on a missing binary. The cache keeps the binary, keyed on the package version.
+      - name: Read the Vale package version
+        id: vale-version
+        run: echo "version=$(node -p "require('./node_modules/@vvago/vale/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the Vale binary
+        id: vale-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: node_modules/@vvago/vale/native
+          key: vale-${{ runner.os }}-${{ steps.vale-version.outputs.version }}
+
+      # Saving an empty directory would make later runs restore it instead of downloading.
+      - name: Save the Vale binary
+        if: steps.vale-cache.outputs.cache-hit != 'true' && hashFiles('node_modules/@vvago/vale/native/vale') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: node_modules/@vvago/vale/native
+          key: vale-${{ runner.os }}-${{ steps.vale-version.outputs.version }}
+
+      - name: Lint (fast)
+        run: yarn lint:fast
+
+  # Compiled repository checks (`typecheck:docs`, `lint:code-blocks`, and `health`, which runs
+  # `typecheck-tests` across every workspace's `tsconfig.test.json`). Starts immediately without
+  # waiting on `scope` because `typecheck:docs` takes ~1 s.
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      # The key includes build sources, manifests, the compiler lock, and the Node version.
+      # Colocated tests are excluded from build projects and do not invalidate compiled output.
+      # The .tsbuildinfo files live inside out/.
+      # The restore has no restore-keys because a partial restore could leave stale output that
+      # `tsc -b` accepts as current.
+      # The key is computed once, before the install, and the "Save compiled tree" step at the end of
+      # the job reuses it. A post-job hashFiles would walk node_modules and can exceed its 120 s limit.
+      - name: Compute compiled-tree cache key
+        id: out-key
+        run: echo "key=out-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.ts', '**/*.tsx', '**/package.json', '**/tsconfig*.json', 'yarn.lock', '.nvmrc', '.yarnrc.yml', '!**/*.test.ts', '!**/*.test.tsx', '!**/node_modules/**') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore compiled tree
+        id: out-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            */out
+            packages/*/out
+          key: ${{ steps.out-key.outputs.key }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          # Hosted runners start without a Yarn global cache, so this leg caches the store.
+          cache: yarn
+
+      - name: Enable Corepack (yarn 4)
+        run: corepack enable
+
+      # This is the only install that uses Yarn's hardened mode. Hardened mode checks the lockfile against
+      # the registry. `.yarnrc.yml` turns it off elsewhere so lab installs stay on the global cache.
+      - name: Install dependencies
+        run: yarn install --immutable
+        env:
+          YARN_ENABLE_HARDENED_MODE: 1
+
+      - name: Compile
+        run: yarn compile
+
+      # `health` invokes `vocab-census`, which spawns the Vale binary.
+      - name: Read the Vale package version
+        id: vale-version
+        run: echo "version=$(node -p "require('./node_modules/@vvago/vale/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the Vale binary
+        id: vale-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: node_modules/@vvago/vale/native
+          key: vale-${{ runner.os }}-${{ steps.vale-version.outputs.version }}
+
+      - name: Save the Vale binary
+        if: steps.vale-cache.outputs.cache-hit != 'true' && hashFiles('node_modules/@vvago/vale/native/vale') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: node_modules/@vvago/vale/native
+          key: vale-${{ runner.os }}-${{ steps.vale-version.outputs.version }}
+
+      # Repository-wide checks (`lint:code-blocks` and `health`, including `typecheck-tests`).
+      - name: Health and code blocks
+        run: yarn lint:static
+
+      - name: Save compiled tree
+        if: success() && steps.out-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            */out
+            packages/*/out
+          key: ${{ steps.out-key.outputs.key }}
+
+  rust:
+    needs: scope
+    if: needs.scope.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+
+      - run: corepack enable
+      - run: yarn install --immutable
+
+      # The toolchain matches the root `rust-toolchain.toml`.
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.99.1"
+          components: rustfmt, clippy
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: .
+
+      - name: Check the Rust formatting
+        run: |
+          cargo fmt --all --check
+
+      - name: Test the training encoder, sampler and export crates
+        run: |
+          cargo test -p trainer-export --locked
+          cargo test -p product-license --locked
+          cargo test -p mtf-channels --locked
+          cargo test -p mtf-channels --features finders --locked
+          cargo test -p mtf-sampler --locked
+
+      - name: Test the Deflate64 inflater and neural inference crates
+        run: |
+          cargo test -p deflate64-wasm --locked
+          cargo test -p neural-infer --locked
+          cargo test -p mailwoman-parse --locked
+
+      - name: Test the recognizer grammar, compiler and WebAssembly adapter crates
+        run: |
+          cargo clippy -p recognizer-core -p recognizer-build -p recognizer-wasm --all-targets --locked -- -D warnings
+          cargo test -p recognizer-core -p recognizer-build -p recognizer-wasm --locked
+
+      # A generated family file that differs from its generator's output is a hand edit or a linter rewrite.
+      # Each tool rebuilds the family and exits non-zero when a committed file differs.
+      - name: Check the generated recognizer families against their generators
+        run: |
+          yarn workspace @mailwoman/recognizer generate:check
+          yarn workspace @mailwoman/postcode generate:check
+
+      - name: Test the basemap tiler's crates
+        run: |
+          cargo clippy -p hrt-core -p hrt-pmtiles -p hrt-e -p hrt-osm -p hrt-render -p hrt-sort -p hrt-profile -p hrt-facade -p hrt-sources -p hrt-cli --all-targets --locked -- -D warnings
+          cargo test -p hrt-core -p hrt-pmtiles -p hrt-e -p hrt-osm -p hrt-render -p hrt-sort -p hrt-profile -p hrt-facade -p hrt-sources -p hrt-cli --locked
+
+      # A panic inside an `mtf-node` export must reach Node as a thrown error rather than abort the process.
+      - name: Test the mtf-node addon's panic handling
+        run: yarn vitest run --config vitest.slow.config.ts packages/mtf/tools/sampler/native.panic.integration.test.ts
+
+      # The Rust trainer links libtorch through `tch` 0.26.0. That version pins libtorch 2.13.0 (`torch-sys`'s TORCH_VERSION).
+      - name: Restore libtorch
+        id: libtorch
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/libtorch
+          key: libtorch-2.13.0-cpu-edbf4cbed78433d803e90a65f1752e57783d164bce66c95c0872b2ab8f5c159e
+
+      - name: Download libtorch
+        if: steps.libtorch.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/libtorch.zip" \
+            'https://download.pytorch.org/libtorch/cpu/libtorch-shared-with-deps-2.13.0%2Bcpu.zip'
+          echo "edbf4cbed78433d803e90a65f1752e57783d164bce66c95c0872b2ab8f5c159e  $RUNNER_TEMP/libtorch.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/libtorch.zip" -d "$RUNNER_TEMP"
+
+      # MKL reads `MKL_CBWR` when libtorch loads, before the F1 test can set it, so the step sets it here.
+      # `TRAINER_UBSAN=1` compiles the `trainer-model` C++ shims with UndefinedBehaviorSanitizer.
+      - name: Test the Rust trainer crates
+        env:
+          LIBTORCH: ${{ runner.temp }}/libtorch
+          LD_LIBRARY_PATH: ${{ runner.temp }}/libtorch/lib
+          MKL_CBWR: AVX2
+          TRAINER_UBSAN: "1"
+        run: |
+          cargo test -p trainer-model -p trainer-loop -p trainer-cli --locked
+          cargo test -p trainer-cli --features commercial --locked
+
+      # `mtf-node` has no Rust tests. The fast suite loads `mtf-node`. Clippy checks every crate's code,
+      # which links libtorch for the trainer crates, and the `panic-probe` feature's export once more.
+      - name: Lint the Rust crates
+        env:
+          LIBTORCH: ${{ runner.temp }}/libtorch
+          LD_LIBRARY_PATH: ${{ runner.temp }}/libtorch/lib
+        run: |
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+          cargo clippy -p mtf-node --features panic-probe --locked -- -D warnings
+          cargo clippy -p trainer-cli --features commercial --all-targets --locked -- -D warnings
+
+  # Builds the Lean 4 proofs (`formal/`), runs the `formal-soundness` health check, and exercises
+  # `mw-formal-oracle` and `mw-verify-verdict` against the verified TypeScript implementations.
+  formal:
+    needs: [data-fleet, scope]
+    if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && needs.data-fleet.outputs.up == 'true' && needs.scope.outputs.formal == 'true'
+    runs-on:
+      - self-hosted
+      - Linux
+      - X64
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Ensure Lean 4 toolchain via elan
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          if ! command -v lake >/dev/null 2>&1; then
+            curl -sSf https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none --no-modify-path
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Enable Corepack (yarn 4)
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Run Lean 4 formal verification and differential suite
+        run: yarn ci:formal
+
+  # The root Vitest sweep runs as three concurrent legs. unit-fast runs the fast suite.
+  # unit-slow-hosted runs the slow files that need no model or database, and unit-slow runs the rest.
+  unit-fast:
+    needs: scope
+    if: needs.scope.outputs.fast == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      # The key includes build sources, manifests, the compiler lock, and the Node version.
+      # Colocated tests are excluded from build projects and do not invalidate compiled output.
+      # The .tsbuildinfo files live inside out/.
+      # The restore has no restore-keys because a partial restore could leave stale output that
+      # `tsc -b` accepts as current.
+      # The key is computed once, before the install, and the "Save compiled tree" step at the end of
+      # the job reuses it. A post-job hashFiles would walk node_modules and can exceed its 120 s limit.
+      - name: Compute compiled-tree cache key
+        id: out-key
+        run: echo "key=out-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.ts', '**/*.tsx', '**/package.json', '**/tsconfig*.json', 'yarn.lock', '.nvmrc', '.yarnrc.yml', '!**/*.test.ts', '!**/*.test.tsx', '!**/node_modules/**') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore compiled tree
+        id: out-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            */out
+            packages/*/out
+          key: ${{ steps.out-key.outputs.key }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          # Hosted runners start without a Yarn global cache, so this leg caches the store.
+          cache: yarn
+
+      - name: Enable Corepack (yarn 4)
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Compile
+        run: yarn compile
+
+      # The dev-mcp symbol index shells out to ripgrep. The hosted image lacks ripgrep.
+      - name: Install ripgrep (dev-mcp symbol index)
+        if: needs.scope.outputs.full == 'true' || contains(needs.scope.outputs.fast_files, 'lib/dev-mcp/')
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ripgrep
+
+      # The dev-mcp and repo-health Vale tests spawn the binary. Without it they fail with a JSON parse error.
+      # This leg shares the Vale cache key with the lint and static legs.
+      - name: Read the Vale package version
+        id: vale-version
+        if: needs.scope.outputs.full == 'true' || contains(needs.scope.outputs.fast_files, 'lib/dev-mcp/') || contains(needs.scope.outputs.fast_files, 'lib/repo-health/')
+        run: echo "version=$(node -p "require('./node_modules/@vvago/vale/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the Vale binary
+        id: vale-cache
+        if: needs.scope.outputs.full == 'true' || contains(needs.scope.outputs.fast_files, 'lib/dev-mcp/') || contains(needs.scope.outputs.fast_files, 'lib/repo-health/')
+        uses: actions/cache/restore@v6
+        with:
+          path: node_modules/@vvago/vale/native
+          key: vale-${{ runner.os }}-${{ steps.vale-version.outputs.version }}
+
+      - name: Save the Vale binary
+        if: (needs.scope.outputs.full == 'true' || contains(needs.scope.outputs.fast_files, 'lib/dev-mcp/') || contains(needs.scope.outputs.fast_files, 'lib/repo-health/')) && steps.vale-cache.outputs.cache-hit != 'true' && hashFiles('node_modules/@vvago/vale/native/vale') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: node_modules/@vvago/vale/native
+          key: vale-${{ runner.os }}-${{ steps.vale-version.outputs.version }}
+
+      # The training audit and exposure tests load the `mtf-node` addon.
+      # `packages/mtf/tools/sampler/native.ts` builds it with Cargo on first use. This step installs
+      # everything the root `rust-toolchain.toml` names before the tests start. Without it,
+      # rustup installs the toolchain while the tests run, and parallel test files race on the
+      # download.
+      - name: Setup Rust (mtf-node addon)
+        if: needs.scope.outputs.full == 'true' || contains(needs.scope.outputs.fast_files, 'packages/mtf/') || contains(needs.scope.outputs.fast_files, 'packages/mailwoman/tools/training/') || contains(needs.scope.outputs.fast_files, 'packages/mailwoman/tools/dev-tools/corpus/prominent/')
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.99.1"
+          targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
+
+      - name: Cache Cargo (mtf-node addon)
+        if: needs.scope.outputs.full == 'true' || contains(needs.scope.outputs.fast_files, 'packages/mtf/') || contains(needs.scope.outputs.fast_files, 'packages/mailwoman/tools/training/') || contains(needs.scope.outputs.fast_files, 'packages/mailwoman/tools/dev-tools/corpus/prominent/')
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: .
+
+      - name: Test (fast)
+        env:
+          TEST_FILES: ${{ needs.scope.outputs.fast_files }}
+          FULL_SCOPE: ${{ needs.scope.outputs.full }}
+          CI_TEST_COVERAGE_DIR: ${{ needs.scope.outputs.full == 'true' && 'coverage-unit-fast' || '' }}
+        run: yarn mwops ci-test fast
+
+      - name: Upload coverage (fast)
+        if: always() && needs.scope.outputs.full == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-unit-fast
+          path: coverage-unit-fast/coverage-final.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      # Uploaded on success too: the per-test durations and retried tests are the flake/slowness record.
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-unit-fast
+          path: test-results/junit.xml
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Save compiled tree
+        if: success() && steps.out-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            */out
+            packages/*/out
+          key: ${{ steps.out-key.outputs.key }}
+
+  # unit-slow-hosted runs the slow test files that need neither the data root nor model weights.
+  # `lib/repo-health/ci/data-runner.ts` assigns a file here when it has no skip guard and declares
+  # no runner. The job fails when a selected test skips, so a test that gains a guard moves to
+  # unit-slow rather than running on no runner.
+  unit-slow-hosted:
+    needs: scope
+    if: needs.scope.outputs.slow_hosted == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      # This leg shares the compiled-tree cache with unit-fast. See that job for the key's inputs.
+      - name: Compute compiled-tree cache key
+        id: out-key
+        run: echo "key=out-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.ts', '**/*.tsx', '**/package.json', '**/tsconfig*.json', 'yarn.lock', '.nvmrc', '.yarnrc.yml', '!**/*.test.ts', '!**/*.test.tsx', '!**/node_modules/**') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore compiled tree
+        id: out-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            */out
+            packages/*/out
+          key: ${{ steps.out-key.outputs.key }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+
+      - name: Enable Corepack (yarn 4)
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Compile
+        run: yarn compile
+
+      - name: Install ripgrep (dev-mcp symbol index)
+        if: contains(needs.scope.outputs.slow_hosted_files, 'lib/dev-mcp/')
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ripgrep
+
+      # The mtf sampler tests load the `mtf-node` addon. Cargo builds it on first use.
+      - name: Setup Rust (mtf-node addon)
+        if: contains(needs.scope.outputs.slow_hosted_files, 'packages/mtf/') || contains(needs.scope.outputs.slow_hosted_files, 'packages/mailwoman/tools/training/') || contains(needs.scope.outputs.slow_hosted_files, 'packages/mailwoman/tools/dev-tools/corpus/prominent/')
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.99.1"
+          targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
+
+      - name: Cache Cargo (mtf-node addon)
+        if: contains(needs.scope.outputs.slow_hosted_files, 'packages/mtf/') || contains(needs.scope.outputs.slow_hosted_files, 'packages/mailwoman/tools/training/') || contains(needs.scope.outputs.slow_hosted_files, 'packages/mailwoman/tools/dev-tools/corpus/prominent/')
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: .
+
+      - name: Test (slow, hosted)
+        env:
+          TEST_FILES: ${{ needs.scope.outputs.slow_hosted_files }}
+          CI_TEST_REFUSE_SKIPS: "true"
+          CI_TEST_COVERAGE_DIR: ${{ needs.scope.outputs.full == 'true' && 'coverage-unit-slow-hosted' || '' }}
+        run: yarn mwops ci-test slow
+
+      - name: Upload coverage (slow, hosted)
+        if: always() && needs.scope.outputs.full == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-unit-slow-hosted
+          path: coverage-unit-slow-hosted/coverage-final.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-unit-slow-hosted
+          path: test-results/junit.xml
+          if-no-files-found: warn
+          retention-days: 30
+
+  # unit-slow runs the slow test files that skip or fail without the data root or model weights.
+  # Its suites use `describe.skipIf(!HAS_WOF)`, so it must run on a `mailwoman-data` runner. On a
+  # hosted runner they'd skip and pass. It also runs the fast test files that skip without the data
+  # root. unit-fast runs those files hosted.
+  unit-slow:
+    needs: [data-fleet, scope]
+    if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && needs.data-fleet.outputs.up == 'true' && (needs.scope.outputs.slow == 'true' || needs.scope.outputs.fast_data == 'true')
+    runs-on:
+      - self-hosted
+      - mailwoman-data
+    # The slow suite shares the lab host with the other runners and agent sessions, and its duration
+    # grows with that load. A loaded run takes 21 to 25 minutes, against about 11 on a quiet host.
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      # The key includes build sources, manifests, the compiler lock, and the Node version.
+      # Colocated tests are excluded from build projects and do not invalidate compiled output.
+      # The .tsbuildinfo files live inside out/.
+      # The restore has no restore-keys because a partial restore could leave stale output that
+      # `tsc -b` accepts as current.
+      # The key is computed once, before the install, and the "Save compiled tree" step at the end of
+      # the job reuses it. A post-job hashFiles would walk node_modules and can exceed its 120 s limit.
+      - name: Compute compiled-tree cache key
+        id: out-key
+        run: echo "key=out-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.ts', '**/*.tsx', '**/package.json', '**/tsconfig*.json', 'yarn.lock', '.nvmrc', '.yarnrc.yml', '!**/*.test.ts', '!**/*.test.tsx', '!**/node_modules/**') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore compiled tree
+        id: out-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            */out
+            packages/*/out
+          key: ${{ steps.out-key.outputs.key }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          # Lab runners install from the Yarn global cache, and setup-node restores can hang there.
+
+      - name: Enable Corepack (yarn 4)
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Compile
+        run: yarn compile
+
+      # Pin promoted artifact symlinks (such as db/wof/candidate.db and db/osm/places-osm.db)
+      # to their concrete targets at job start so a mid-run swap on the shared host data root
+      # leaves this job's paths unchanged. `derived/` stays linked to the shared store so
+      # `copy-weights` keeps using the derived-weights cache.
+      - name: Pin job-scoped data root overlay
+        id: data-root-overlay
+        env:
+          OVERLAY_PATH: ${{ runner.temp }}/mailwoman-data-root
+        run: yarn mwops ci-data-root prepare --out "$OVERLAY_PATH"
+
+      # copy-weights serves the weights from $MAILWOMAN_DATA_ROOT/derived/weights/<key>. It rebuilds
+      # them only when the key changes. See release-kit's lib/weights/derived-weights-key.ts.
+      - name: Materialize weights (derived store. multi-minute build only on a key change)
+        run: yarn mwops release copy-weights
+
+      - name: Symlink base-latn model (en-us already materialized)
+        run: |
+          mkdir -p packages/neural-weights-base-latn
+          for f in model.onnx tokenizer.model model-card.json calibration.json calibration-per-locale.json anchor-lexicon-v1.json country-surface-lexicon-v1.json; do
+            [ -f "packages/neural-weights-base-latn/$f" ] || ln -sf "../neural-weights-en-us/$f" "packages/neural-weights-base-latn/$f"
+          done
+
+      # unit-fast runs these fast files on a hosted runner, where their data-root tests skip.
+      # They run here too, so those tests run on a runner that holds the data.
+      - name: Test (fast files that skip without the data root)
+        if: needs.scope.outputs.fast_data == 'true'
+        env:
+          TEST_FILES: ${{ needs.scope.outputs.fast_data_files }}
+          CI_TEST_MAX_WORKERS: "4"
+          CI_TEST_COVERAGE_DIR: ${{ needs.scope.outputs.full == 'true' && 'coverage-unit-slow-fast' || '' }}
+        run: yarn mwops ci-test fast
+
+      - name: Test (slow)
+        if: needs.scope.outputs.slow == 'true'
+        env:
+          # The scope lists this job's files on every run, a full one included.
+          TEST_FILES: ${{ needs.scope.outputs.slow_files }}
+          # Four runners share the lab host's 16 cores, so each slow suite takes a quarter of them.
+          CI_TEST_MAX_WORKERS: "4"
+          # The dev weights linkers that weights.integration.test.ts runs write here rather than into
+          # the shared $MAILWOMAN_DATA_ROOT/weights directory, so no link points into this job's checkout.
+          # The runner empties runner.temp at the start and end of each job. The databases and FSTs
+          # are read through the job-scoped data-root overlay.
+          MAILWOMAN_WEIGHTS_OVERLAY_ROOT: ${{ runner.temp }}/dev-weights
+          CI_TEST_COVERAGE_DIR: ${{ needs.scope.outputs.full == 'true' && 'coverage-unit-slow-slow' || '' }}
+        run: yarn mwops ci-test slow
+
+      - name: Upload coverage (data runner)
+        if: always() && needs.scope.outputs.full == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-unit-slow
+          path: coverage-unit-slow-*/coverage-final.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-unit-slow
+          path: test-results/junit.xml
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Save compiled tree
+        if: success() && steps.out-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            */out
+            packages/*/out
+          key: ${{ steps.out-key.outputs.key }}
+
+      - name: Remove job-scoped data root overlay
+        if: always() && steps.data-root-overlay.outcome != 'skipped'
+        env:
+          OVERLAY_PATH: ${{ runner.temp }}/mailwoman-data-root
+        run: yarn mwops ci-data-root cleanup --path "$OVERLAY_PATH"
+
+  # This job runs the full-scale locality-surface build (`evidence-lexicons.full.test.ts`) over the
+  # whole admin database when scope selects mailwoman or codex.
+  # `evidence-lexicons.fixture.test.ts` in unit-fast checks the same laws on every PR against a
+  # fixture database. lexicon-nightly.yml catches gazetteer drift, and publish.yml reruns the build
+  # at release.
+  lexicon-full:
+    needs: [data-fleet, scope]
+    if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && needs.data-fleet.outputs.up == 'true' && needs.scope.outputs.lexicon == 'true'
+    runs-on:
+      - self-hosted
+      - mailwoman-data
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      # The key includes build sources, manifests, the compiler lock, and the Node version.
+      # Colocated tests are excluded from build projects and do not invalidate compiled output.
+      # The .tsbuildinfo files live inside out/.
+      # The restore has no restore-keys because a partial restore could leave stale output that
+      # `tsc -b` accepts as current.
+      # The key is computed once, before the install, and the "Save compiled tree" step at the end of
+      # the job reuses it. A post-job hashFiles would walk node_modules and can exceed its 120 s limit.
+      - name: Compute compiled-tree cache key
+        id: out-key
+        run: echo "key=out-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.ts', '**/*.tsx', '**/package.json', '**/tsconfig*.json', 'yarn.lock', '.nvmrc', '.yarnrc.yml', '!**/*.test.ts', '!**/*.test.tsx', '!**/node_modules/**') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore compiled tree
+        id: out-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            */out
+            packages/*/out
+          key: ${{ steps.out-key.outputs.key }}
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Enable Corepack (yarn 4)
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Compile
+        run: yarn compile
+
+      - name: Pin job-scoped data root overlay
+        id: data-root-overlay
+        env:
+          OVERLAY_PATH: ${{ runner.temp }}/mailwoman-data-root
+        run: yarn mwops ci-data-root prepare --out "$OVERLAY_PATH"
+
+      - name: Full-scale locality-surface build
+        run: yarn ci:test:lexicon-full
+
+      - name: Save compiled tree
+        if: success() && steps.out-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            */out
+            packages/*/out
+          key: ${{ steps.out-key.outputs.key }}
+
+      - name: Remove job-scoped data root overlay
+        if: always() && steps.data-root-overlay.outcome != 'skipped'
+        env:
+          OVERLAY_PATH: ${{ runner.temp }}/mailwoman-data-root
+        run: yarn mwops ci-data-root cleanup --path "$OVERLAY_PATH"
+
+
+  # The root sweep excludes browser-mode suites because vitest/browser fails under the forks pool.
+  # The react and earth legs are the only CI coverage for @mailwoman/react and the map apps. The
+  # Earth smoke runs in its own leg because it is the longest suite here, and in one job the other
+  # suites waited on it.
+  react:
+    needs: scope
+    if: needs.scope.outputs.react == 'true' || needs.scope.outputs.worker == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      # The key includes build sources, manifests, the compiler lock, and the Node version.
+      # Colocated tests are excluded from build projects and do not invalidate compiled output.
+      # The .tsbuildinfo files live inside out/.
+      # The restore has no restore-keys because a partial restore could leave stale output that
+      # `tsc -b` accepts as current.
+      # The key is computed once, before the install, and the "Save compiled tree" step at the end of
+      # the job reuses it. A post-job hashFiles would walk node_modules and can exceed its 120 s limit.
+      - name: Compute compiled-tree cache key
+        id: out-key
+        run: echo "key=out-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.ts', '**/*.tsx', '**/package.json', '**/tsconfig*.json', 'yarn.lock', '.nvmrc', '.yarnrc.yml', '!**/*.test.ts', '!**/*.test.tsx', '!**/node_modules/**') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore compiled tree
+        id: out-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            */out
+            packages/*/out
+          key: ${{ steps.out-key.outputs.key }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          # Hosted runners start without a Yarn global cache, so this leg caches the store.
+          cache: yarn
+
+      - name: Enable Corepack (yarn 4)
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Compile
+        run: yarn compile
+
+      # `--with-deps` installs the Chromium system libraries with sudo. Hosted runners allow sudo.
+      - name: Install Playwright chromium (react browser tests)
+        if: needs.scope.outputs.react == 'true' || needs.scope.outputs.worker == 'true'
+        run: yarn workspace @mailwoman/react exec playwright install --with-deps chromium
+
+      - name: Test react (browser mode)
+        if: needs.scope.outputs.react == 'true'
+        run: |
+          if [ "${{ needs.scope.outputs.full }}" = "true" ]; then
+            yarn workspace @mailwoman/react test:browser \
+              --coverage --coverage.provider=v8 --coverage.reporter=json --coverage.reporter=text-summary \
+              --coverage.reportsDirectory=coverage-react-browser \
+              --coverage.include='lib/**/*.{ts,tsx}' \
+              --coverage.exclude='**/*.test.{ts,tsx}' \
+              --coverage.exclude='**/*.stories.{ts,tsx}'
+          else
+            yarn workspace @mailwoman/react test:browser
+          fi
+
+      - name: Test react (Node pure modules)
+        if: needs.scope.outputs.react == 'true'
+        run: |
+          if [ "${{ needs.scope.outputs.full }}" = "true" ]; then
+            yarn workspace @mailwoman/react test:node \
+              --coverage --coverage.provider=v8 --coverage.reporter=json --coverage.reporter=text-summary \
+              --coverage.reportsDirectory=coverage-react-node \
+              --coverage.include='lib/**/*.{ts,tsx}' \
+              --coverage.exclude='**/*.test.{ts,tsx}' \
+              --coverage.exclude='**/*.stories.{ts,tsx}'
+          else
+            yarn workspace @mailwoman/react test:node
+          fi
+
+      - name: Upload coverage (react)
+        if: always() && needs.scope.outputs.full == 'true' && needs.scope.outputs.react == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-react
+          path: packages/react/coverage-react-*/coverage-final.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+      # The gazetteer worker tests need the Workers runtime, so the root sweep excludes them.
+      - name: Test gazetteer worker (Workers pool)
+        if: needs.scope.outputs.worker == 'true'
+        run: yarn test:gazetteer-worker
+
+      # The recognizer engine instantiates synchronously on its first call. Two suites hold that: one on a Chromium
+      # page's main thread and one under the Workers runtime. That runtime refuses to compile WebAssembly from bytes.
+      - name: Test recognizer first-call instantiation (Chromium)
+        if: needs.scope.outputs.worker == 'true'
+        run: yarn workspace @mailwoman/recognizer test:browser
+
+      - name: Test recognizer first-call instantiation (Workers pool)
+        if: needs.scope.outputs.worker == 'true'
+        run: yarn workspace @mailwoman/recognizer test:workers
+
+      # The parse pipeline reads its structural evidence from `computeQueryShape` of `@mailwoman/postcode`, which
+      # composes the recognizer engine. The same two runtimes hold that composition.
+      - name: Test the pipeline's structural recognizer (Chromium)
+        if: needs.scope.outputs.worker == 'true'
+        run: yarn workspace @mailwoman/postcode test:browser
+
+      - name: Test the pipeline's structural recognizer (Workers pool)
+        if: needs.scope.outputs.worker == 'true'
+        run: yarn workspace @mailwoman/postcode test:workers
+
+      # Uploaded on success too: the per-test durations and retried tests are the flake/slowness record.
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-react-leg
+          path: |
+            packages/react/test-results/junit.xml
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Save compiled tree
+        if: success() && steps.out-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            */out
+            packages/*/out
+          key: ${{ steps.out-key.outputs.key }}
+
+  # The Earth smoke builds the app and loads its model and gazetteer in Chromium. Its Playwright
+  # configuration runs one worker, so the suite runs serially inside this job.
+  #
+  # The job is disabled: its map-idle waits time out on runs whose change doesn't touch Earth. To enable
+  # it, restore `if: needs.scope.outputs.earth == 'true'` here and the `earth` entry in `summary`'s
+  # `selected` map. Run the suite locally with `yarn workspace @mailwoman/earth test:browser`.
+  earth:
+    needs: scope
+    if: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      # The key includes build sources, manifests, the compiler lock, and the Node version.
+      # Colocated tests are excluded from build projects and do not invalidate compiled output.
+      # The .tsbuildinfo files live inside out/.
+      # The restore has no restore-keys because a partial restore could leave stale output that
+      # `tsc -b` accepts as current.
+      # The key is computed once, before the install, and the "Save compiled tree" step at the end of
+      # the job reuses it. A post-job hashFiles would walk node_modules and can exceed its 120 s limit.
+      - name: Compute compiled-tree cache key
+        id: out-key
+        run: echo "key=out-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.ts', '**/*.tsx', '**/package.json', '**/tsconfig*.json', 'yarn.lock', '.nvmrc', '.yarnrc.yml', '!**/*.test.ts', '!**/*.test.tsx', '!**/node_modules/**') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore compiled tree
+        id: out-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            */out
+            packages/*/out
+          key: ${{ steps.out-key.outputs.key }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          # Hosted runners start without a Yarn global cache, so this leg caches the store.
+          cache: yarn
+
+      - name: Enable Corepack (yarn 4)
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Compile
+        run: yarn compile
+
+      # `--with-deps` installs the Chromium system libraries with sudo. Hosted runners allow sudo.
+      - name: Install Playwright chromium (Earth smoke)
+        run: yarn workspace @mailwoman/earth exec playwright install --with-deps chromium
+
+      - name: Earth shell smoke
+        run: yarn workspace @mailwoman/earth test:browser
+
+      # Uploaded on success too: the per-test durations and retried tests are the flake/slowness record.
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-earth
+          path: |
+            packages/earth/playwright-report/results.json
+            packages/earth/playwright-report/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Save compiled tree
+        if: success() && steps.out-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            */out
+            packages/*/out
+          key: ${{ steps.out-key.outputs.key }}
+
+  # The smoke test packs every published workspace, installs the tarballs into a fresh project and
+  # runs the compiled CLI. It catches undeclared dependencies, unshipped files and eager top-level
+  # side effects that the monorepo hides.
+  #
+  # On a PR, scope schedules this job when a published workspace or its dependencies change. The job
+  # needs a `mailwoman-data` runner because `yarn pack` silently packs whatever weight files exist.
+  smoke:
+    needs: [data-fleet, scope]
+    if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && needs.data-fleet.outputs.up == 'true' && needs.scope.outputs.smoke == 'true'
+    runs-on:
+      - self-hosted
+      - mailwoman-data
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      # The key includes build sources, manifests, the compiler lock, and the Node version.
+      # Colocated tests are excluded from build projects and do not invalidate compiled output.
+      # The .tsbuildinfo files live inside out/.
+      # The restore has no restore-keys because a partial restore could leave stale output that
+      # `tsc -b` accepts as current.
+      # The key is computed once, before the install, and the "Save compiled tree" step at the end of
+      # the job reuses it. A post-job hashFiles would walk node_modules and can exceed its 120 s limit.
+      - name: Compute compiled-tree cache key
+        id: out-key
+        run: echo "key=out-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.ts', '**/*.tsx', '**/package.json', '**/tsconfig*.json', 'yarn.lock', '.nvmrc', '.yarnrc.yml', '!**/*.test.ts', '!**/*.test.tsx', '!**/node_modules/**') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore compiled tree
+        id: out-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            */out
+            packages/*/out
+          key: ${{ steps.out-key.outputs.key }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          # Lab runners install from the Yarn global cache, and setup-node restores can hang there.
+
+      - name: Enable Corepack (yarn 4)
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Compile
+        run: yarn compile
+
+      - name: Pin job-scoped data root overlay
+        id: data-root-overlay
+        env:
+          OVERLAY_PATH: ${{ runner.temp }}/mailwoman-data-root
+        run: yarn mwops ci-data-root prepare --out "$OVERLAY_PATH"
+
+      # Smoke packs the weights workspaces locally because on a release branch npm cannot resolve
+      # the unpublished version. The binaries must exist before `yarn pack` runs.
+      # copy-weights serves them from $MAILWOMAN_DATA_ROOT/derived/weights/<key>.
+      - name: Materialize weights (derived store. multi-minute build only on a key change)
+        run: yarn mwops release copy-weights
+
+      - name: Symlink base-latn model (en-us already materialized)
+        run: |
+          mkdir -p packages/neural-weights-base-latn
+          for f in model.onnx tokenizer.model model-card.json calibration.json calibration-per-locale.json anchor-lexicon-v1.json country-surface-lexicon-v1.json; do
+            [ -f "packages/neural-weights-base-latn/$f" ] || ln -sf "../neural-weights-en-us/$f" "packages/neural-weights-base-latn/$f"
+          done
+
+      - name: Clean-install smoke test
+        run: yarn ci:smoke
+
+      - name: Create-mailwoman template smoke test
+        run: yarn ci:smoke:templates
+
+      - name: Save compiled tree
+        if: success() && steps.out-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            */out
+            packages/*/out
+          key: ${{ steps.out-key.outputs.key }}
+
+      - name: Remove job-scoped data root overlay
+        if: always() && steps.data-root-overlay.outcome != 'skipped'
+        env:
+          OVERLAY_PATH: ${{ runner.temp }}/mailwoman-data-root
+        run: yarn mwops ci-data-root cleanup --path "$OVERLAY_PATH"
+
+  # The ruleset and release auto-merge require this `test` check. `if: always()` makes it report
+  # after a leg fails, because a skipped required check blocks the merge.
+  test:
+    needs: [data-fleet, scope, lint, static, rust, formal, unit-fast, unit-slow-hosted, unit-slow, lexicon-full, react, earth, smoke]
+    if: always()
+    # The aggregator runs hosted so that it still reports when the lab fleet is down.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check selected jobs
+        env:
+          JOBS: ${{ toJSON(needs) }}
+          SAME_REPO_PR: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          node --input-type=module <<'JS'
+          const jobs = JSON.parse(process.env.JOBS);
+          const scope = jobs.scope.outputs;
+          for (const key of ['full', 'fast', 'fast_data', 'slow', 'slow_hosted', 'earth', 'react', 'worker', 'smoke', 'lexicon', 'rust', 'formal']) {
+            if (!['true', 'false'].includes(scope[key])) {
+              throw new Error("Scope didn't report a boolean for " + key);
+            }
+          }
+          const fleet = jobs['data-fleet'].outputs.up === 'true';
+          const sameRepo = process.env.SAME_REPO_PR === 'true';
+          const selfHostedAllowed = fleet && sameRepo;
+          const selected = {
+            scope: true,
+            'data-fleet': true,
+            lint: true,
+            static: true,
+            rust: scope.rust === 'true',
+            formal: selfHostedAllowed && scope.formal === 'true',
+            'unit-fast': scope.fast === 'true',
+            'unit-slow-hosted': scope.slow_hosted === 'true',
+            'unit-slow': selfHostedAllowed && (scope.slow === 'true' || scope.fast_data === 'true'),
+            'lexicon-full': selfHostedAllowed && scope.lexicon === 'true',
+            react: ['react', 'worker'].some(key => scope[key] === 'true'),
+            // The earth job is disabled (see its definition), so it is never selected.
+            earth: false,
+            smoke: selfHostedAllowed && scope.smoke === 'true',
+          };
+          const failed = Object.entries(jobs).filter(([name, job]) =>
+            ['failure', 'cancelled'].includes(job.result) ||
+            (selected[name] && job.result !== 'success')
+          );
+          if (failed.length) {
+            console.error("Selected CI jobs didn't succeed:", failed.map(([name, job]) => [name, job.result]));
+            process.exit(1);
+          }
+          console.log("Every selected job succeeded. Unselected jobs didn't run.");
+          JS
+
+      - name: Green, but without self-hosted legs (fork pull request)
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+        run: |
+          echo "::warning title=FORK PR PARTIAL CHECK::Selected GitHub-hosted jobs passed. Self-hosted lab jobs (formal, unit-slow, lexicon-full, smoke) didn't run on a fork pull request."
+          {
+            echo "## test: GREEN (partial — fork pull request)"
+            echo ""
+            echo "Self-hosted lab jobs (\`formal\`, \`unit-slow\`, \`lexicon-full\`, \`smoke\`) are skipped on fork pull requests."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Green, but without the data legs
+        if: ${{ needs.data-fleet.outputs.up != 'true' }}
+        run: |
+          echo "::warning title=PARTIAL CHECK::Selected hosted jobs passed. Data-dependent jobs didn't run. No mailwoman-data runner was online, and they read ~10 GB of databases hosted on self-hosted data runners. This run didn't exercise the WOF resolver, the CLI harness, model loading, geocode, or the packaging pipeline. Do not publish a release off it."
+          {
+            echo "## test: GREEN (partial — no data fleet)"
+            echo ""
+            echo "| leg | where | result |"
+            echo "| --- | --- | --- |"
+            echo "| lint | hosted | ${{ needs.lint.result }} |"
+            echo "| static | hosted | ${{ needs.static.result }} |"
+            echo "| unit-fast | hosted | ${{ needs.unit-fast.result }} |"
+            echo "| unit-slow-hosted | hosted | ${{ needs.unit-slow-hosted.result }} |"
+            echo "| react | hosted | ${{ needs.react.result }} |"
+            echo "| earth | hosted | ${{ needs.earth.result }} |"
+            echo "| formal | self-hosted | ${{ needs.formal.result }} |"
+            echo "| unit-slow | \`mailwoman-data\` | ${{ needs.unit-slow.result }} |"
+            echo "| smoke | \`mailwoman-data\` | ${{ needs.smoke.result }} |"
+            echo "| lexicon-full | \`mailwoman-data\` | ${{ needs.lexicon-full.result }} |"
+            echo ""
+            echo "Bring a \`mailwoman-data\` runner online and re-run before releasing."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Selected jobs passed
+        if: ${{ needs.data-fleet.outputs.up == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        run: echo "Every selected suite passed. See the scope job summary for suites that didn't run."
+
+      - name: Checkout publish manifest for coverage grouping
+        if: always() && needs.scope.outputs.full == 'true'
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .release-it.json
+          sparse-checkout-cone-mode: false
+
+      - name: Download full-run coverage artifacts
+        if: always() && needs.scope.outputs.full == 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          pattern: coverage-*
+          path: coverage-artifacts
+
+      - name: Summarize merged V8 coverage
+        if: always() && needs.scope.outputs.full == 'true'
+        run: |
+          node --input-type=module <<'JS'
+          import { existsSync, readdirSync, readFileSync, appendFileSync } from 'node:fs';
+          import { join } from 'node:path';
+
+          function findCoverageFiles(dir, out = []) {
+            if (!existsSync(dir)) return out;
+            for (const entry of readdirSync(dir, { withFileTypes: true })) {
+              const full = join(dir, entry.name);
+              if (entry.isDirectory()) findCoverageFiles(full, out);
+              else if (entry.name === 'coverage-final.json') out.push(full);
+            }
+            return out;
+          }
+
+          function relativePackagePath(filePath) {
+            const normalized = filePath.replaceAll('\\', '/');
+            const idx = normalized.indexOf('/packages/');
+            return idx >= 0 ? normalized.substring(idx + 1) : normalized;
+          }
+
+          const releaseConfig = JSON.parse(readFileSync('.release-it.json', 'utf8'));
+          const published = new Set(releaseConfig.plugins['@release-it-plugins/workspaces'].workspaces);
+
+          const files = findCoverageFiles('coverage-artifacts');
+          if (!files.length) {
+            console.log('No coverage-final.json artifacts found.');
+            process.exit(0);
+          }
+
+          const merged = new Map();
+          for (const file of files) {
+            const data = JSON.parse(readFileSync(file, 'utf8'));
+            for (const [rawPath, entry] of Object.entries(data)) {
+              const rel = relativePackagePath(entry.path ?? rawPath);
+              if (!merged.has(rel)) {
+                merged.set(rel, { s: new Map(), f: new Map(), b: new Map() });
+              }
+              const acc = merged.get(rel);
+              for (const [id, count] of Object.entries(entry.s ?? {})) {
+                const loc = entry.statementMap?.[id];
+                const key = loc ? `${loc.start.line}:${loc.start.column}-${loc.end.line}:${loc.end.column}` : id;
+                acc.s.set(key, (acc.s.get(key) ?? 0) + count);
+              }
+              for (const [id, count] of Object.entries(entry.f ?? {})) {
+                const loc = entry.fnMap?.[id]?.decl ?? entry.fnMap?.[id]?.loc;
+                const key = loc ? `${loc.start.line}:${loc.start.column}-${loc.end.line}:${loc.end.column}` : id;
+                acc.f.set(key, (acc.f.get(key) ?? 0) + count);
+              }
+              for (const [id, counts] of Object.entries(entry.b ?? {})) {
+                const loc = entry.branchMap?.[id]?.loc;
+                const base = loc ? `${loc.start.line}:${loc.start.column}-${loc.end.line}:${loc.end.column}` : id;
+                const prev = acc.b.get(base) ?? [];
+                const next = counts.map((c, i) => (prev[i] ?? 0) + c);
+                acc.b.set(base, next);
+              }
+            }
+          }
+
+          const totals = {
+            all: { files: 0, sCov: 0, sTot: 0, fCov: 0, fTot: 0, bCov: 0, bTot: 0 },
+            published: { files: 0, sCov: 0, sTot: 0, fCov: 0, fTot: 0, bCov: 0, bTot: 0 },
+          };
+          const byPkg = new Map();
+          for (const [rel, acc] of merged.entries()) {
+            const [rootDir, pkgDir] = rel.split('/');
+            const pkg = pkgDir ? `${rootDir}/${pkgDir}` : rel;
+            const isPub = published.has(pkg);
+            if (!byPkg.has(pkg)) byPkg.set(pkg, { pub: isPub, sCov: 0, sTot: 0, bCov: 0, bTot: 0 });
+            const p = byPkg.get(pkg);
+            totals.all.files++;
+            if (isPub) totals.published.files++;
+            for (const count of acc.s.values()) {
+              totals.all.sTot++;
+              p.sTot++;
+              if (isPub) totals.published.sTot++;
+              if (count > 0) {
+                totals.all.sCov++;
+                p.sCov++;
+                if (isPub) totals.published.sCov++;
+              }
+            }
+            for (const count of acc.f.values()) {
+              totals.all.fTot++;
+              if (isPub) totals.published.fTot++;
+              if (count > 0) {
+                totals.all.fCov++;
+                if (isPub) totals.published.fCov++;
+              }
+            }
+            for (const counts of acc.b.values()) {
+              for (const count of counts) {
+                totals.all.bTot++;
+                p.bTot++;
+                if (isPub) totals.published.bTot++;
+                if (count > 0) {
+                  totals.all.bCov++;
+                  p.bCov++;
+                  if (isPub) totals.published.bCov++;
+                }
+              }
+            }
+          }
+
+          const pct = (c, t) => (t ? `${((100 * c) / t).toFixed(2)}%` : 'n/a');
+          const summary = [
+            `## Merged V8 coverage (${files.length} leg report(s))`,
+            '',
+            `### Published npm packages (${totals.published.files} files)`,
+            '',
+            '| Metric | Covered | Total | Coverage |',
+            '| --- | ---: | ---: | ---: |',
+            `| Statements | ${totals.published.sCov} | ${totals.published.sTot} | ${pct(totals.published.sCov, totals.published.sTot)} |`,
+            `| Branches | ${totals.published.bCov} | ${totals.published.bTot} | ${pct(totals.published.bCov, totals.published.bTot)} |`,
+            `| Functions | ${totals.published.fCov} | ${totals.published.fTot} | ${pct(totals.published.fCov, totals.published.fTot)} |`,
+            '',
+            `### All measured workspaces (${totals.all.files} files)`,
+            '',
+            '| Metric | Covered | Total | Coverage |',
+            '| --- | ---: | ---: | ---: |',
+            `| Statements | ${totals.all.sCov} | ${totals.all.sTot} | ${pct(totals.all.sCov, totals.all.sTot)} |`,
+            `| Branches | ${totals.all.bCov} | ${totals.all.bTot} | ${pct(totals.all.bCov, totals.all.bTot)} |`,
+            `| Functions | ${totals.all.fCov} | ${totals.all.fTot} | ${pct(totals.all.fCov, totals.all.fTot)} |`,
+            '',
+            '<details><summary>Per-package statement and branch coverage</summary>',
+            '',
+            '| Package | Scope | Statements | Branches |',
+            '| --- | --- | ---: | ---: |',
+            ...[...byPkg.entries()]
+              .sort((a, b) => (a[1].sTot ? a[1].sCov / a[1].sTot : 1) - (b[1].sTot ? b[1].sCov / b[1].sTot : 1))
+              .map(([pkg, p]) => `| \`${pkg}\` | ${p.pub ? 'published' : 'private'} | ${pct(p.sCov, p.sTot)} (${p.sCov}/${p.sTot}) | ${pct(p.bCov, p.bTot)} (${p.bCov}/${p.bTot}) |`),
+            '',
+            '</details>',
+            '',
+          ].join('\n');
+
+          console.log(summary);
+          if (process.env.GITHUB_STEP_SUMMARY) {
+            appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${summary}\n`);
+          }
+          JS

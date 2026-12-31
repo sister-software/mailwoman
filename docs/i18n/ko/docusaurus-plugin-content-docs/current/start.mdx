@@ -1,0 +1,73 @@
+---
+title: 첫 번째 주소 파싱하기
+description: Mailwoman을 설치해 Node.js에서 자유 형식 주소를 로컬로 파싱하고 구조화된 구성 요소를 확인합니다.
+role: tutorial
+keywords:
+  - 설치
+  - 설정
+  - 시작하기
+  - 빠른 시작
+  - setup
+  - quickstart
+  - npm
+  - node
+  - typescript
+verified-with: mailwoman v12.3.0 (model 12.2.0) on Node.js v26.2.0 and Linux x64, checked 2026-12-24
+---
+
+# 첫 번째 주소 파싱하기
+
+API 키 없이 Node.js 로컬 환경에서 자유 형식 국제 주소를 파싱, 지오코딩 및 매칭합니다. 기본 패키지에는 별도의 지리 데이터베이스 없이 동작하는 글로벌 신경망 파서가 번들되어 있습니다.
+
+## 1. Mailwoman 설치
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+이 패키지에는 신경망 파서와 모델 가중치가 함께 포함되어 있습니다. 완성된 스타터 저장소(Node, Express, Hono, Fastify, 브라우저 결제 또는 Docker)가 필요하다면 `npm create mailwoman`을 실행하십시오. 자세한 내용은 [프로젝트 스캐폴딩하기](./guides/scaffold-a-project.mdx)를 참고하십시오.
+
+## 2. 주소 파싱 코드 작성
+
+아래 내용을 `parse.mts`로 저장하십시오.
+
+```ts file=./start.snippet.mts
+
+```
+
+`createParser`는 여러 요청에서 재사용할 수 있도록 모델을 한 번만 불러오며, `await using`은 블록이 종료될 때 리소스를 자동으로 해제합니다.
+
+## 3. 실행하기
+
+Node는 TypeScript 파일을 직접 실행합니다.
+
+```sh
+node parse.mts
+```
+
+```text
+┌─────────┬─────────────────┬────────────┬────────────┐
+│ (index) │ tag             │ value      │ span       │
+├─────────┼─────────────────┼────────────┼────────────┤
+│ 0       │ 'unit'          │ 'Apt 4B'   │ '[0, 6)'   │
+│ 1       │ 'house_number'  │ '350'      │ '[7, 10)'  │
+│ 2       │ 'street'        │ '5TH'      │ '[11, 14)' │
+│ 3       │ 'street_suffix' │ 'Ave'      │ '[15, 18)' │
+│ 4       │ 'locality'      │ 'New York' │ '[19, 27)' │
+│ 5       │ 'region'        │ 'NY'       │ '[28, 30)' │
+│ 6       │ 'postcode'      │ '10118'    │ '[31, 36)' │
+└─────────┴─────────────────┴────────────┴────────────┘
+```
+
+각 행은 구성 요소 태그, 값, 그리고 `result.tree.raw` 기준 `[start, end)` 문자 오프셋을 표시합니다. 폼 자동 입력용 평면 키-값 구조가 필요하면 `decodeAsJSON(result.tree)`를 호출하십시오.
+
+## 다음 단계 선택
+
+- **주소를 좌표로 지오코딩하기:** [주소 파일 지오코딩하기](./tutorials/geocode-a-file.mdx)를 따라 로컬 지리 데이터 레이어를 내려받고 루프톱 또는 도로 좌표를 산출합니다.
+- **주소 레코드 매칭 및 중복 제거하기:** [레코드 매칭 가이드](./guides/match-records.mdx)를 따라 서로 다른 아파트 동·호수를 보존하면서 노이즈가 많은 테이블을 연결합니다.
+- **주소 대장 오프라인 감사하기:** [주소 대장 감사 가이드](./guides/audit-address-registers.mdx)를 따라 원시 CSV를 검증하고 GeoJSON 변경분 피드를 내보냅니다.
+- **웹 서버 또는 컨테이너에 임베드하기:** Hono, Fastify, Express, Docker 가이드는 [배포 가이드](./deployments/index.mdx)에서 확인합니다.
+- **브라우저 탭에서 직접 파싱하기:** [브라우저에서 주소 파싱하기](./guides/parse-in-browser.mdx)를 따라 Web Worker 또는 React 앱에서 WebAssembly 파서를 실행합니다.
+- **지도 검색 또는 자동완성 추가하기:** [MapLibre 지오코더 컨트롤 추가하기](./guides/maplibre-geocoder.mdx) 또는 [지명 자동완성 추가하기](./guides/add-autocomplete.mdx)를 참고합니다.
+- **Python, Rust, SQL 또는 HTTP 어댑터 사용하기:** [개발자 가이드](./guides/index.mdx)를 살펴봅니다.
+- **API 및 스키마 확인하기:** [라이브러리 API](./reference/library.mdx), [CLI 레퍼런스](./reference/cli.mdx) 또는 [결과 스키마](./reference/schema.mdx)를 참고합니다.

@@ -1,0 +1,253 @@
+---
+title: Node ライブラリ API
+description: パーサーおよびジオコーダーの呼び出し方法、オプション、戻り値の型、エラー処理のリファレンスです。
+role: reference
+source-of-truth: packages/mailwoman/lib/index.ts, packages/mailwoman/lib/engine/parser.ts, packages/mailwoman/lib/engine/runtime-pipeline.ts, packages/mailwoman/lib/geocode.ts, packages/mailwoman/lib/geocode/core.ts, packages/mailwoman/lib/geocode/batch/stream.ts, packages/entity-resolution/lib/geocode-handler.ts, packages/neural/lib/classifier.ts, packages/neural/lib/classifier/loader.ts, packages/core/lib/pipeline/types.ts, packages/core/lib/pipeline/result.ts, packages/core/lib/decoder/serialize/json.ts
+verified-with: mailwoman v12.3.0 (model 12.2.0) first-parse and library runs on Node.js v26.2.0 and Linux x64, checked 2026-12-06, with dated 11.0.0 error checks retained in the neural and geocode sections
+---
+
+import { ECMAScriptModuleProject, NodeRequirement } from "#partials/runtime"
+
+# Node ライブラリ API
+
+このページでは、主要な Node ライブラリ呼び出しについて解説します。`createParser` で作成するパーサーは、住所をラベル付きツリーにパースします。ジオコーディングには、さらにリゾルバーと地理データベースが必要です。結果フィールド、タグ、座標ティア、来歴の値については[パース・ジオコーディング結果スキーマ](./schema.mdx)を参照してください。
+
+## インポート \{#imports\}
+
+| インポート                          | このページで扱う公開エントリーポイント                                               |
+| ----------------------------------- | ------------------------------------------------------------------------------------ |
+| `mailwoman`                         | `createParser`、後述のツリーリーダー群、および `AddressNode`・`PipelineResult` 型    |
+| `mailwoman/engine/runtime-pipeline` | `createRuntimePipeline`                                                              |
+| `mailwoman/geocode`                 | `parseForGeocode`、`geocodeAddress`、`geocodeStream`、`createRegionDatabaseProvider` |
+| `@mailwoman/neural`                 | `NeuralAddressClassifier`                                                            |
+| `@mailwoman/core/decoder`           | `createCalibrator`                                                                   |
+
+`npm install mailwoman` を実行すると、分類器とデフォルトモデルがインストールされます。
+
+## パース呼び出し \{#parse-calls\}
+
+`mailwoman` から `createParser` とツリーリーダー群をインポートします。実行可能なサンプルは[最初の住所をパースする](../start.mdx)を参照してください。
+
+```ts fragment
+function createParser(options?: ParserOptions): Promise<Parser>
+
+interface Parser extends AsyncDisposable {
+	parse(raw: string, runOpts?: PipelineOpts): Promise<PipelineResult>
+	readonly scope: ServiceRegistry
+}
+```
+
+`createParser` は以下のオプションでパーサーを読み込みます。オプションを省略した場合のロケールは `en-US` です。パーサーの所有権は呼び出し元にあり、複数回の `parse` 呼び出しにわたってモデルをメモリ上に保持します。パッケージ側が呼び出し間でパーサーを保持することはありません。`await using` を使用すると、囲むスコープの終了時にモデルが解放されます。常駐プロセスではパーサーを 1 つ保持し、終了時に `await parser[Symbol.asyncDispose]()` を呼び出してください。
+
+```ts fragment
+await using parser = await createParser({ locale: "en-US", machinePreferences: "none" })
+const result = await parser.parse("10118")
+```
+
+中国語や日本語など別の文字体系の入力は、対応するスクリプトの重みパッケージがインストールされていればそのモデルへルーティングされます。インストールされていない場合、パーサーは警告を 1 回出力し、現在のロケールのモデルでパースします。
+
+| パーサーオプション   | 型とデフォルト                                 | 効果                                                                             |
+| -------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------- |
+| `locale`             | BCP-47 ロケール、`en-US`                       | 主モデルの重みパッケージを選択します。                                           |
+| `dataRoot`           | パス、省略時は未設定                           | インストール済み重みをデータルートの `weights/` ディレクトリで上書きします。     |
+| `weightsCacheRoot`   | パス、省略時は未設定                           | このキャッシュディレクトリからのみ重みを読み込みます。                           |
+| `machinePreferences` | `auto`、`none`、または設定オブジェクト、`auto` | 呼び出し元や入力からロケール指定がない場合にホスト環境のロケール設定を補います。 |
+| `caseNormalization`  | `title-case` または `preserve`、`title-case`   | 呼び出し時のデフォルトの大文字・小文字処理を設定します。                         |
+| `placerCountryUse`   | `filter` または `prior`、`filter`              | 高信頼度の粗い国推定が解決結果をどのように制約するかを設定します。               |
+| `poiQueryKind`       | `extract` または `none`、`extract`             | POI（施設・地点）クエリを検出します。                                            |
+| `scope`              | `ServiceRegistry`、省略時は未設定              | ジオコーディングプロセススコープがすでに保持している分類器を再利用します。       |
+
+パースが返すツリーを読み取るための関数は次のとおりです。
+
+| 関数                     | 戻り値                                                                                                      |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `decodeAsJSON(tree)`     | タグごとに 1 つの値。オプションの詳細は[ニューラル分類器](#neural-classifier)セクションを参照してください。 |
+| `decodeAsTuples(tree)`   | 出現順の `[tag, value]` ペア配列（重複タグを含む）。                                                        |
+| `groupTuplesByTag(tree)` | 各タグから、出現順のすべての値配列への `Map`。                                                              |
+| `flattenTreeNodes(tree)` | 出現順の全ノード配列（タグ、値、スパン、スコア、解決済み地名フィールドを含む）。                            |
+| `decodeAsOutline(tree)`  | 1 行 1 ノード（`tag [start, end): "value"`）のテキスト。各子ノードは親の下にインデントされます。            |
+| `walkNodes(roots)`       | 各親ノードを子ノードより先に深さ優先順で巡回するジェネレーター。                                            |
+
+`console.table(flattenTreeNodes(result.tree), ["tag", "value", "start", "end"])` を実行すると、各コンポーネントとスパンを表形式で出力できます。
+
+## ランタイムパイプライン \{#runtime-pipeline\}
+
+```ts fragment
+interface RuntimePipeline extends AsyncDisposable {
+	(raw: string, runOpts?: PipelineOpts): Promise<PipelineResult>
+}
+
+function createRuntimePipeline(opts?: CreateRuntimePipelineOpts, scope?: { parent?: ServiceRegistry }): RuntimePipeline
+```
+
+`mailwoman/engine/runtime-pipeline` は、`createParser` の基盤となっているファクトリをエクスポートします。独自の分類器、リゾルバー、または POI データベースを差し込みたい場合に使用してください。このファクトリはパース関数を同期的に返し、返された関数が非同期パイプラインを実行します。
+
+パイプラインは、`auto` ステージで読み込んだリソース（同梱の粗い国推定器、道路インデックス、POI データベース）を所有します。それぞれ初回呼び出し時に読み込まれ、パイプラインの破棄時に閉じられるため、`await using` で保持するか、最後のパース後に `Symbol.asyncDispose` を呼び出してください。プロセス全体で共有されるコピーは存在しません。複数のパイプラインを構築する場合は、`async-init` の単一の `ServiceRegistry` に対して `registerRuntimePipelineServices(registry)` を呼び出し、各パイプラインに `{ parent: registry }` を渡してください。これにより、各デフォルトリソースはレジストリで 1 回だけ読み込まれ、レジストリの破棄時に閉じられます。分類器を省略した場合でも構造解析ステージは利用できますが、ラベル付きパースを行うにはニューラル分類器が必要です。`resolver` を渡すと、パイプラインは解決済み地名をツリーに付加できます。
+
+以下のファクトリオプションでは、ステージ構成とそのデフォルト値を設定します。`CreateRuntimePipelineOpts` にはカスタムパイプライン向けのステージ差し替えコールバックや事前分布制御も用意されています。これらの高度なフィールドについては、エクスポートされている TypeScript 型定義を参照してください。
+
+| ファクトリオプション  | 型とデフォルト                                                  | 効果                                                                               |
+| --------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `classifier`          | 分類ステージ、省略時は未設定                                    | ラベル付き住所スパンを供給します。公開ニューラル分類器がこのステージを実装します。 |
+| `resolver`            | `Resolver`、省略時は未設定                                      | 地理データベースが背後にある場合、パース済み地名を解決します。                     |
+| `fst`                 | `auto`、`none`、またはマッチャー、`auto`                        | 利用可能な場合、分類器の地名辞書マッチャーを読み込みます。                         |
+| `streetMorphology`    | `auto`、`none`、またはマッチャー、`auto`                        | マッチャーが利用可能な場合、道路形態の根拠を供給します。                           |
+| `anchorRegions`       | `auto`、`none`、またはルックアップ、`auto`                      | `auto` 地名辞書と併用して、アンカー郵便番号の行政階層を供給します。                |
+| `streetEvidence`      | `auto`、`none`、または根拠インデックス、`auto`                  | 利用可能な場合、道路再順位付けインデックスを供給します。                           |
+| `placeCountry`        | `auto`、`none`、または関数、`auto`                              | 粗い国推定を供給します。                                                           |
+| `machinePreferences`  | `auto`、`none`、または設定オブジェクト、`auto`                  | 呼び出し元や入力からロケール指定がない場合にホスト環境のロケール設定を補います。   |
+| `poiQueryKind`        | `extract`、`none`、または `{ poiDatabasePath }`、`extract`      | POI クエリを検出します。オブジェクト形式では実行用ルックアップも開きます。         |
+| `caseNormalization`   | `title-case` または `preserve`、`title-case`                    | 呼び出し時のデフォルトの大文字・小文字処理を設定します。                           |
+| `placerCountryUse`    | `filter` または `prior`、`filter`                               | 高信頼度の粗い国推定が解決結果をどのように制約するかを設定します。                 |
+| `hardCountrySafelist` | `ReadonlySet<string>`、アーティファクトまたは組み込みデフォルト | ハード国フィルタの対象となる国セットを置き換えます。                               |
+
+`Parser.parse` および `createRuntimePipeline` が返す関数は、呼び出しごとに以下の `PipelineOpts` フィールドを受け取ります。`caseNormalization`、`placerCountryUse`、`hardCountrySafelist` を呼び出し時に指定すると、その呼び出しではファクトリの設定値が上書きされます。
+
+| 呼び出しオプション    | 型とデフォルト                                          | 効果                                                                                     |
+| --------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `locale`              | BCP-47 ロケール、省略時は自動検出                       | ロケールヒントを供給します。                                                             |
+| `userLocation`        | 座標、国、または地域と国。デフォルトは未設定            | リゾルバーに呼び出し元の位置情報を供給します。                                           |
+| `inputMode`           | `auto`、`fragmented`、または `formatted`、`auto`        | `auto` の場合、クエリ種別に応じて入力レジスタを選択します。                              |
+| `forceFullPipeline`   | `boolean`、`false`                                      | 郵便番号および市区町村の高速パスを無効化します。POI ルーティングは引き続き適用されます。 |
+| `resolveOpts`         | `ResolveOpts`、省略時は未設定                           | リゾルバー固有のオプションをそのまま渡します。                                           |
+| `caseNormalization`   | `title-case` または `preserve`、ファクトリのデフォルト  | 大文字・小文字処理を設定します。                                                         |
+| `placetypePair`       | `inherit`、`off`、または事前分布オブジェクト、`inherit` | 地名種別ペア事前分布を選択します。                                                       |
+| `placerCountryUse`    | `filter` または `prior`、ファクトリのデフォルト         | 粗い国推定の適用方法を設定します。                                                       |
+| `hardCountrySafelist` | `ReadonlySet<string>`、ファクトリのデフォルト           | ハード国フィルタの適用対象セットを置き換えます。                                         |
+| `signal`              | `AbortSignal`、省略時は未設定                           | 呼び出しのキャンセルを可能にします。                                                     |
+
+`PipelineResult` には `input`、`normalized`、`queryShape`、`locale`、`kind`、`phraseProposals`、`tree`、`poiIntent`、`timing`、`faults`、`intentMarkers`、`path` が含まれます。`faults` はコーディネーターが捕捉して処理を続行したステージ障害を記録します。`faults` が空配列の場合、その呼び出しでは障害が発生していません。各フィールドの型と意味については[結果スキーマ](./schema.mdx#parse-result)を参照してください。
+
+## ニューラル分類器 \{#neural-classifier\}
+
+```ts fragment
+NeuralAddressClassifier.loadFromWeights(
+  ...args: Parameters<typeof loadClassifierFromWeights>
+): Promise<NeuralAddressClassifier>
+```
+
+`loadFromWeights` は 1 つのロケール用のモデルを読み込みます。en-US を使用する場合は `@mailwoman/neural-weights-en-us` をインストールし、`{ locale: "en-US" }` を渡します。ローダーは明示的な `modelPath`、`tokenizerPath` または `charVocabPath`、`modelCardPath`、`tier`、`cacheRoot` オプションも受け付けます。`tier` のデフォルトは `server` であり、`pocket` を指定すると語彙辞書を省略して郵便番号アンカーのみを保持します。ローダー、推論、診断オプションの全体については、`@mailwoman/neural` がエクスポートする `ResolveWeightsOpts` 型を参照してください。
+
+| メソッド                       | 戻り値の型                                       | 射影内容                                                                                                             |
+| ------------------------------ | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `parse(text, opts?)`           | `Promise<AddressTree>`                           | ネストされたラベル付きツリー。                                                                                       |
+| `parseJSON(text, opts?)`       | `Promise<Partial<Record<ComponentTag, string>>>` | 保持されたタグごとに 1 文字列。シリアライズオプションを指定すると `unknown` および `dropped` 配列も付加できます。    |
+| `parseTuples(text, opts?)`     | `Promise<Array<[ComponentTag, string]>>`         | 出現順のタグと値のペア配列（重複タグを含む）。`includeUnknown` 指定時はタグに `"unknown"` が含まれることがあります。 |
+| `parseXML(text, opts?)`        | `Promise<string>`                                | XML シリアライズ結果。                                                                                               |
+| `parseWithLogits(text, opts?)` | `Promise<ParseWithLogitsResult>`                 | パース済みツリー、事前分布・修復適用前の生のモデルロジット、およびピースオフセット。                                 |
+| `traceParse(text, opts?)`      | `Promise<NeuralParseTrace>`                      | シリアライズ可能なデコードトレース。トレースでは `opts.calibrate` は省略されます。                                   |
+
+各メソッドは記載のとおり `ParseOpts` を受け取ります。主な設定項目には `inputMode`、`caseNormalization`、`queryShape`、`fst`、`calibrate`、`placetypePair` があります。分類器を直接呼び出す場合は独自のデフォルト値が適用され、ランタイムパイプラインの周辺ステージは実行されません。完全なパース経路には `createParser` を使用し、モデルの直接出力やロジットが必要な場合に分類器メソッドを使用してください。
+
+`decodeAsJSON(tree, opts?)` は `AddressTree` をタグあたり 1 値に平坦化します。`includeUnknown` および `includeDropped` オプションを指定すると診断配列が付加されます（該当スパンがない場合も要求に応じて空配列を含みます）。同じタグを持つスパンが 2 つある場合、射影ではまず根拠付けされたスパンを優先し、行政・郵便タグでは出現順、その他のタグではラベル信頼度で選択します。`dropped` 配列には破棄された値と、そのスロットを採用した値が記録されます。重複スパンやツリーの階層構造が重要な場合は `tree` を直接読み取ってください。
+
+## ジオコーディングとバッチ呼び出し \{#geocode-and-batch-calls\}
+
+```ts fragment
+function parseForGeocode(
+	input: string,
+	deps: Pick<
+		GeocodeDeps,
+		| "classifier"
+		| "normalizeInput"
+		| "caseNormalization"
+		| "inputMode"
+		| "fst"
+		| "streetMorphology"
+		| "streetMorphologyPrior"
+		| "anchorRegions"
+		| "venueHead"
+		| "venueHeadOpts"
+	>
+): Promise<AddressTree>
+function geocodeAddress(input: string, deps: GeocodeDeps): Promise<GeocodeResult>
+function geocodeStream(
+	records: AsyncIterable<SourceRecord> | Iterable<SourceRecord>,
+	opts: GeocodeStreamOptions
+): AsyncIterableIterator<SourceRecord>
+function geocodeInputs(
+	inputs: AsyncIterable<GeocodeBatchInput> | Iterable<GeocodeBatchInput>,
+	config: GeocodeBatchConfig,
+	opts?: GeocodeBatchPoolOptions
+): AsyncIterableIterator<GeocodeBatchOutput>
+```
+
+これらの関数は `mailwoman/geocode` からインポートします。`GeocodeDeps` には `classifier`、`resolver`、および `placeCountry` が必須です。`placeCountry` はソフトな国事前分布の背後にある粗い国ルーターであり、事前分布を使わない場合は `"none"` を指定します。`geocodeAddress` では呼び出し元がルーターを供給する必要があります。同梱のルーターを使う場合は、`mailwoman/default/placer` から `loadBundledPlaceCountry()` を 1 回呼び出し、得られた関数をすべての `geocodeAddress` 呼び出しに渡してください。どちらも指定しない呼び出しは `TypeError` を送出します。ジオコーディングにはリゾルバーの背後に地理データも必要です。任意の `databases`、`nationalDatabases`、`osmDatabases` フィールドで追加の地域レイヤーや住所ポイントレイヤーを指定できます。`parseForGeocode` は `GeocodeDeps` のパース関連サブセットを受け取り、完全な座標解決カスケードを実行せずにツリーを返します。`createRegionDatabaseProvider(factory, dataRoot, catalog?)` は、`US-TX` のような ISO 3166-2 地域コードでキー付けされた各地域の住所ポイントおよび補間データベースの破棄可能プロバイダーを返します。この関数は戻る前に、データルート配下に住所レイヤーマニフェストを持つすべての国のマニフェストを読み込み、続けてリリースマニフェストおよび <Country code="US" /> の州別データベースパスを読み込みます。ファイルを持たない地域に対しては空のバンドルを返し、一覧に記載されたファイルを開けない場合は例外を送出します。`catalog` スナップショットが渡された場合はそれを使用し、省略時はアクティブな選択を読み取ります。`factory` は SQLite ルックアップクラス群を供給します。
+
+`geocodeStream` は以下の `GeocodeStreamOptions` フィールドを使ってワーカーを起動します。各ワーカーはシリアライズ可能な `geocode` 設定（`GeocodeBatchConfig`）からジオコーディングセッションを構築します。これは `mailwoman geocode` が構築するセッションと同一です。`geocode.session.defaultCountry` が未指定の場合、ワーカーはリゾルバーのデフォルト国として `"US"` を使用し、`geocode.session.placeCountry` が未指定の場合、粗い国推定器は無効のままとなります。`geocodeInputs(inputs, config, pool?)` は同じワーカー経由で住所文字列をジオコーディングし、各入力の `id` と `GeocodeResult` を順次返します。入力の `country` は `config.localeByCountry` に記載された重みロケールを選択します。`raw` 入力とマッピング済み住所を持つレコードは、ジオコーディング結果を `address` フィールド（ジオコーダーが住所を返さない場合は `null`）に受け取ります。`raw` 入力またはマッピング済み住所を持たないレコードは変更されずそのまま通過します。ストリームはワーカーの完了順にレコードを返却します。入力順を維持する必要がある呼び出し元は、各レコードの入力位置を保持し、`SourceRecord.id` で結果を並べ替えてください。
+
+| ストリームオプション | 型とデフォルト                                                        | 効果                                                                                                                            |
+| -------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `mapping`            | `ColumnMapping`、必須                                                 | ワーカー内で各レコードの住所を再計算します。入力の正規化に使ったマッピングを指定してください。                                  |
+| `geocode`            | `GeocodeBatchConfig`、必須                                            | `dataRoot`、設定ファイルの `geocode` キーに相当する `session` オプション、および任意の `localeByCountry` テーブルを供給します。 |
+| `concurrency`        | `number`、`Math.min(DEFAULT_GEOCODE_WORKERS, availableParallelism())` | ワーカープールのサイズを設定します。各ワーカーがモデルを読み込み、データベースを開きます。                                      |
+| `batchSize`          | `number`、`16`                                                        | 1 回のディスパッチあたりに送るレコード件数を設定します。                                                                        |
+| `worker`             | `string` または `URL`、コンパイル済みジオコーディングワーカー         | デフォルトのコンパイル済みジオコーディングワーカーモジュールを置き換えます。                                                    |
+
+`GeocodeResult` は、パース済みの `components` を `lat`、`lon`、`resolution_tier`、`epistemic_status`、`coordinate_source` から分離して保持します。これらのフィールドは[結果スキーマ](./schema.mdx#geocode-result-and-provenance)で定義されています。完全なジオコーディング例については、[住所ファイルをジオコーディングする](../tutorials/geocode-a-file.mdx)および[レコードファイルをバッチジオコーディングする](../guides/batch-geocode.mdx)を参照してください。
+
+## 信頼度キャリブレーション \{#confidence-calibration\}
+
+```ts fragment
+function createCalibrator(table: CalibrationTable | CalibrationBin[]): Calibrator
+type Calibrator = (rawConfidence: number) => number
+```
+
+`@mailwoman/core/decoder` の `createCalibrator` は、与えられたキャリブレーションテーブルから関数を生成します。ビンを中心値でソートし、隣接する中心値間を線形補間し、テーブル範囲外の入力は端点値にクランプします。生成した関数は分類器への直接呼び出しで `ParseOpts.calibrate` として渡してください。デフォルトのパース経路ではキャリブレーションテーブルは適用されません。使用中のモデルに適合させたテーブルを呼び出し元が用意する必要があり、この関数が自動で選択することはありません。
+
+## エラーと欠損値の扱い \{#errors-and-absence\}
+
+| 呼び出しまたはフィールド                      | 動作                                                                            | 呼び出し元の対応                                                                         |
+| --------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 存在しない `modelPath` での `loadFromWeights` | `Explicit modelPath does not exist: <path>` を送出します。                      | 実在するモデルパスを指定するか、対象ロケールの重みパッケージをインストールします。       |
+| `createCalibrator([])`                        | `createCalibrator: empty calibration table` を送出します。                      | 少なくとも 1 つのキャリブレーションビンを供給してください。                              |
+| `geocodeAddress`                              | 致命的なパース・リゾルバー・データベースオープンエラーで Promise を拒否します。 | 失敗した呼び出しの分類器、リゾルバー、データパスを確認してください。                     |
+| `PipelineResult.faults`                       | 捕捉されたステージ障害を発生順に記録します。全ステージ成功時は空配列です。      | 部分的なツリーを使用する前に、報告された各ステージ・名前・メッセージを確認してください。 |
+
+## 例: 住所を 1 件パースする \{#example-parse-one-address\}
+
+この例を実行するには、<NodeRequirement /> と <ECMAScriptModuleProject /> が必要です。パッケージをインストールします。
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+以下の完全なファイルを `library.ts` として保存します。
+
+```ts
+import { createParser, decodeAsJSON } from "mailwoman"
+
+await using parser = await createParser()
+
+const result = await parser.parse("apt 4b 350 5th ave new york ny 10118")
+
+console.log("kind:", result.kind.kind)
+console.log("path:", result.path)
+console.log("faults:", result.faults.length)
+console.table(decodeAsJSON(result.tree))
+```
+
+`node library.ts` を実行します。
+
+```text
+kind: structured_address
+path: full
+faults: 0
+┌───────────────┬────────────┐
+│ (index)       │ Values     │
+├───────────────┼────────────┤
+│ region        │ 'NY'       │
+│ locality      │ 'New York' │
+│ postcode      │ '10118'    │
+│ street        │ '5TH'      │
+│ house_number  │ '350'      │
+│ unit          │ 'Apt 4B'   │
+│ street_suffix │ 'Ave'      │
+└───────────────┴────────────┘
+```
+
+## 関連項目 \{#see-also\}
+
+- [最初の住所をパースする](../start.mdx)では、ツリーの読み取り方を解説しています。
+- [パースの判定根拠を確認する](../tutorials/inspect-a-parse.mdx)では、パーサーのトレースを取得する手順を解説しています。
+- [パース・ジオコーディング結果スキーマ](./schema.mdx)では、結果フィールドと値を定義しています。

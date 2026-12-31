@@ -1,0 +1,2940 @@
+{
+	"dataset": {
+		"datasetID": "heldout-confirm-v0.8.22",
+		"version": "5383e65f6aa768bb",
+		"rowsSHA256": "ea90895f98321ce4edf2735ce93bc4cb19a4d0d1548fe495d2a8d549bf867073",
+		"corpusVersion": "0.8.22-overlay"
+	},
+	"specVersion": "14",
+	"verdict": null,
+	"provenanceAudit": "/mnt/mw/corpus/heldout/heldout-confirm-v0.8.22.provenance-11.2.0.json (audit fba20a54c248b682)",
+	"rows": [
+		{
+			"country": "AE",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 15,
+				"sampled": 15
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "AM",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 5,
+				"sampled": 5
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 5,
+			"sources": {
+				"rendered-former-divisions": 5
+			},
+			"provenance": {
+				"verified_unseen": 5,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "AO",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 1,
+				"sampled": 1
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-former-divisions": 1
+			},
+			"provenance": {
+				"verified_unseen": 1,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "AR",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 3,
+				"sampled": 3
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 3
+			},
+			"provenance": {
+				"verified_unseen": 3,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "AT",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 23,
+				"sampled": 23
+			},
+			"places": {
+				"available": 10,
+				"sampled": 10
+			},
+			"groups": 17,
+			"sources": {
+				"rendered-former-divisions": 19,
+				"rendered-prominent-places": 4
+			},
+			"provenance": {
+				"verified_unseen": 23,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "AU",
+			"status": "required",
+			"objective": true,
+			"requirementIDs": ["country-AU"],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "insufficient_evidence",
+				"reasons": ["no sampled address rows (0 available)"]
+			}
+		},
+		{
+			"country": "BB",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 8,
+				"sampled": 8
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "BD",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 9,
+				"sampled": 9
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 4,
+			"sources": {
+				"rendered-prominent-places": 9
+			},
+			"provenance": {
+				"verified_unseen": 7,
+				"unseen_by_candidate": 0,
+				"known_overlap": 2,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "BE",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 1,
+				"sampled": 1
+			},
+			"places": {
+				"available": 8,
+				"sampled": 8
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 1
+			},
+			"provenance": {
+				"verified_unseen": 1,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "BG",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 3,
+				"sampled": 3
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 3
+			},
+			"provenance": {
+				"verified_unseen": 3,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "BH",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 4,
+				"sampled": 4
+			},
+			"places": {
+				"available": 9,
+				"sampled": 9
+			},
+			"groups": 3,
+			"sources": {
+				"rendered-former-divisions": 4
+			},
+			"provenance": {
+				"verified_unseen": 4,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "BO",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 7,
+				"sampled": 7
+			},
+			"places": {
+				"available": 1,
+				"sampled": 1
+			},
+			"groups": 4,
+			"sources": {
+				"rendered-prominent-places": 7
+			},
+			"provenance": {
+				"verified_unseen": 6,
+				"unseen_by_candidate": 0,
+				"known_overlap": 1,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "BR",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 7,
+				"sampled": 7
+			},
+			"places": {
+				"available": 3,
+				"sampled": 3
+			},
+			"groups": 4,
+			"sources": {
+				"rendered-prominent-places": 7
+			},
+			"provenance": {
+				"verified_unseen": 5,
+				"unseen_by_candidate": 0,
+				"known_overlap": 2,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "BW",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 2,
+				"sampled": 2
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 2
+			},
+			"provenance": {
+				"verified_unseen": 2,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "BY",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 7,
+				"sampled": 7
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 4,
+			"sources": {
+				"rendered-prominent-places": 7
+			},
+			"provenance": {
+				"verified_unseen": 7,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "CA",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 9,
+				"sampled": 9
+			},
+			"places": {
+				"available": 14,
+				"sampled": 14
+			},
+			"groups": 7,
+			"sources": {
+				"rendered-prominent-places": 9
+			},
+			"provenance": {
+				"verified_unseen": 7,
+				"unseen_by_candidate": 0,
+				"known_overlap": 2,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "CC",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 1,
+				"sampled": 1
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 1
+			},
+			"provenance": {
+				"verified_unseen": 1,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "CH",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 8,
+				"sampled": 8
+			},
+			"places": {
+				"available": 44,
+				"sampled": 44
+			},
+			"groups": 6,
+			"sources": {
+				"rendered-prominent-places": 2,
+				"rendered-former-divisions": 6
+			},
+			"provenance": {
+				"verified_unseen": 8,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "CI",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 6,
+				"sampled": 6
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 5,
+			"sources": {
+				"rendered-former-divisions": 4,
+				"rendered-prominent-places": 2
+			},
+			"provenance": {
+				"verified_unseen": 5,
+				"unseen_by_candidate": 0,
+				"known_overlap": 1,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "CL",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 3,
+				"sampled": 3
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 3
+			},
+			"provenance": {
+				"verified_unseen": 3,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "CM",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 1,
+				"sampled": 1
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "CN",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 3,
+				"sampled": 3
+			},
+			"places": {
+				"available": 3,
+				"sampled": 3
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 3
+			},
+			"provenance": {
+				"verified_unseen": 2,
+				"unseen_by_candidate": 0,
+				"known_overlap": 1,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "CO",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 3,
+				"sampled": 3
+			},
+			"places": {
+				"available": 2,
+				"sampled": 2
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 3
+			},
+			"provenance": {
+				"verified_unseen": 0,
+				"unseen_by_candidate": 0,
+				"known_overlap": 3,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "CR",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 7,
+				"sampled": 7
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "CU",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 7,
+				"sampled": 7
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "CY",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 2,
+				"sampled": 2
+			},
+			"places": {
+				"available": 2,
+				"sampled": 2
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 2
+			},
+			"provenance": {
+				"verified_unseen": 2,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "CZ",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 3,
+				"sampled": 3
+			},
+			"places": {
+				"available": 5,
+				"sampled": 5
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 3
+			},
+			"provenance": {
+				"verified_unseen": 3,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "DE",
+			"status": "required",
+			"objective": true,
+			"requirementIDs": ["country-DE"],
+			"addresses": {
+				"available": 3261,
+				"sampled": 3261
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 3261,
+			"sources": {
+				"rendered-de": 3261
+			},
+			"provenance": {
+				"verified_unseen": 1,
+				"unseen_by_candidate": 0,
+				"known_overlap": 3260,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "not_evaluated",
+				"reasons": ["no verdict supplied"]
+			}
+		},
+		{
+			"country": "DK",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 3,
+				"sampled": 3
+			},
+			"places": {
+				"available": 12,
+				"sampled": 12
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 3
+			},
+			"provenance": {
+				"verified_unseen": 3,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "DO",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 4,
+				"sampled": 4
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "DZ",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 6,
+				"sampled": 6
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 3,
+			"sources": {
+				"rendered-prominent-places": 6
+			},
+			"provenance": {
+				"verified_unseen": 5,
+				"unseen_by_candidate": 0,
+				"known_overlap": 1,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "EC",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 1,
+				"sampled": 1
+			},
+			"places": {
+				"available": 3,
+				"sampled": 3
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 1
+			},
+			"provenance": {
+				"verified_unseen": 1,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "EE",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 4,
+				"sampled": 4
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 2,
+			"sources": {
+				"rendered-prominent-places": 4
+			},
+			"provenance": {
+				"verified_unseen": 4,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "EG",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 1,
+				"sampled": 1
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "ES",
+			"status": "required",
+			"objective": true,
+			"requirementIDs": ["country-ES"],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "insufficient_evidence",
+				"reasons": ["no sampled address rows (0 available)"]
+			}
+		},
+		{
+			"country": "FI",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 3,
+				"sampled": 3
+			},
+			"places": {
+				"available": 15,
+				"sampled": 15
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 3
+			},
+			"provenance": {
+				"verified_unseen": 3,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "FR",
+			"status": "required",
+			"objective": true,
+			"requirementIDs": ["country-FR"],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "insufficient_evidence",
+				"reasons": ["no sampled address rows (0 available)"]
+			}
+		},
+		{
+			"country": "GB",
+			"status": "required",
+			"objective": true,
+			"requirementIDs": ["country-GB"],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "insufficient_evidence",
+				"reasons": ["no sampled address rows (0 available)"]
+			}
+		},
+		{
+			"country": "GH",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 2,
+				"sampled": 2
+			},
+			"places": {
+				"available": 6,
+				"sampled": 6
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 2
+			},
+			"provenance": {
+				"verified_unseen": 1,
+				"unseen_by_candidate": 0,
+				"known_overlap": 1,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "GR",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 3,
+				"sampled": 3
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 3
+			},
+			"provenance": {
+				"verified_unseen": 3,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "GT",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 3,
+				"sampled": 3
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 2,
+			"sources": {
+				"rendered-prominent-places": 3
+			},
+			"provenance": {
+				"verified_unseen": 3,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "GW",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 1,
+				"sampled": 1
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 1
+			},
+			"provenance": {
+				"verified_unseen": 0,
+				"unseen_by_candidate": 0,
+				"known_overlap": 1,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "GY",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 9,
+				"sampled": 9
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "HK",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 5,
+				"sampled": 5
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "HN",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 3,
+				"sampled": 3
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "HT",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 2,
+				"sampled": 2
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 2
+			},
+			"provenance": {
+				"verified_unseen": 1,
+				"unseen_by_candidate": 0,
+				"known_overlap": 1,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "HU",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 4,
+				"sampled": 4
+			},
+			"places": {
+				"available": 5,
+				"sampled": 5
+			},
+			"groups": 2,
+			"sources": {
+				"rendered-prominent-places": 4
+			},
+			"provenance": {
+				"verified_unseen": 3,
+				"unseen_by_candidate": 0,
+				"known_overlap": 1,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "ID",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 17,
+				"sampled": 17
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 8,
+			"sources": {
+				"rendered-prominent-places": 17
+			},
+			"provenance": {
+				"verified_unseen": 13,
+				"unseen_by_candidate": 0,
+				"known_overlap": 4,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "IE",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 7,
+				"sampled": 7
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 6,
+			"sources": {
+				"rendered-prominent-places": 2,
+				"rendered-former-divisions": 5
+			},
+			"provenance": {
+				"verified_unseen": 7,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "IL",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 3,
+				"sampled": 3
+			},
+			"places": {
+				"available": 12,
+				"sampled": 12
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 3
+			},
+			"provenance": {
+				"verified_unseen": 1,
+				"unseen_by_candidate": 0,
+				"known_overlap": 2,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "IN",
+			"status": "required",
+			"objective": true,
+			"requirementIDs": ["country-IN"],
+			"addresses": {
+				"available": 4,
+				"sampled": 4
+			},
+			"places": {
+				"available": 29,
+				"sampled": 29
+			},
+			"groups": 2,
+			"sources": {
+				"rendered-prominent-places": 4
+			},
+			"provenance": {
+				"verified_unseen": 3,
+				"unseen_by_candidate": 0,
+				"known_overlap": 1,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "not_evaluated",
+				"reasons": ["no verdict supplied"]
+			}
+		},
+		{
+			"country": "IQ",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 7,
+				"sampled": 7
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 7,
+			"sources": {
+				"rendered-former-divisions": 7
+			},
+			"provenance": {
+				"verified_unseen": 7,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "IR",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 10,
+				"sampled": 10
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 6,
+			"sources": {
+				"rendered-prominent-places": 8,
+				"rendered-former-divisions": 2
+			},
+			"provenance": {
+				"verified_unseen": 9,
+				"unseen_by_candidate": 0,
+				"known_overlap": 1,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "IS",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 4,
+				"sampled": 4
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "IT",
+			"status": "required",
+			"objective": true,
+			"requirementIDs": ["country-IT"],
+			"addresses": {
+				"available": 10,
+				"sampled": 10
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 10,
+			"sources": {
+				"rendered-former-divisions": 10
+			},
+			"provenance": {
+				"verified_unseen": 10,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "not_evaluated",
+				"reasons": ["no verdict supplied"]
+			}
+		},
+		{
+			"country": "JM",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 1,
+				"sampled": 1
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "JO",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 3,
+				"sampled": 3
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "JP",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 1,
+				"sampled": 1
+			},
+			"places": {
+				"available": 25,
+				"sampled": 25
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 1
+			},
+			"provenance": {
+				"verified_unseen": 0,
+				"unseen_by_candidate": 0,
+				"known_overlap": 1,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "KE",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 3,
+				"sampled": 3
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-former-divisions": 3
+			},
+			"provenance": {
+				"verified_unseen": 3,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "KP",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 2,
+				"sampled": 2
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "KR",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 2,
+				"sampled": 2
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 2
+			},
+			"provenance": {
+				"verified_unseen": 2,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "KW",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 7,
+				"sampled": 7
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "LB",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 2,
+				"sampled": 2
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "LR",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 1,
+				"sampled": 1
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 1
+			},
+			"provenance": {
+				"verified_unseen": 0,
+				"unseen_by_candidate": 0,
+				"known_overlap": 1,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "LT",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 2,
+				"sampled": 2
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 2
+			},
+			"provenance": {
+				"verified_unseen": 2,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "LU",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 41,
+				"sampled": 41
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "LY",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 3,
+				"sampled": 3
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "MA",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 22,
+				"sampled": 22
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 15,
+			"sources": {
+				"rendered-former-divisions": 19,
+				"rendered-prominent-places": 3
+			},
+			"provenance": {
+				"verified_unseen": 22,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "ME",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 2,
+				"sampled": 2
+			},
+			"places": {
+				"available": 1,
+				"sampled": 1
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 2
+			},
+			"provenance": {
+				"verified_unseen": 2,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "MK",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 1,
+				"sampled": 1
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 1
+			},
+			"provenance": {
+				"verified_unseen": 1,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "MS",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 1,
+				"sampled": 1
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 1
+			},
+			"provenance": {
+				"verified_unseen": 0,
+				"unseen_by_candidate": 0,
+				"known_overlap": 1,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "MU",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 2,
+				"sampled": 2
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 2
+			},
+			"provenance": {
+				"verified_unseen": 1,
+				"unseen_by_candidate": 0,
+				"known_overlap": 1,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "MW",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 2,
+				"sampled": 2
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "MX",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 11,
+				"sampled": 11
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "MY",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 19,
+				"sampled": 19
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "NA",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 3,
+				"sampled": 3
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "NG",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 1,
+				"sampled": 1
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 1
+			},
+			"provenance": {
+				"verified_unseen": 1,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "NI",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 2,
+				"sampled": 2
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "NL",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 2,
+				"sampled": 2
+			},
+			"places": {
+				"available": 117,
+				"sampled": 117
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 2
+			},
+			"provenance": {
+				"verified_unseen": 2,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "NO",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 9,
+				"sampled": 9
+			},
+			"places": {
+				"available": 10,
+				"sampled": 10
+			},
+			"groups": 8,
+			"sources": {
+				"rendered-former-divisions": 9
+			},
+			"provenance": {
+				"verified_unseen": 9,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "NP",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 3,
+				"sampled": 3
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "NR",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 1,
+				"sampled": 1
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 1
+			},
+			"provenance": {
+				"verified_unseen": 0,
+				"unseen_by_candidate": 0,
+				"known_overlap": 1,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "NZ",
+			"status": "required",
+			"objective": true,
+			"requirementIDs": ["country-NZ"],
+			"addresses": {
+				"available": 19,
+				"sampled": 19
+			},
+			"places": {
+				"available": 423,
+				"sampled": 423
+			},
+			"groups": 11,
+			"sources": {
+				"rendered-prominent-places": 19
+			},
+			"provenance": {
+				"verified_unseen": 11,
+				"unseen_by_candidate": 0,
+				"known_overlap": 8,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "not_evaluated",
+				"reasons": ["no verdict supplied"]
+			}
+		},
+		{
+			"country": "OM",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 4,
+				"sampled": 4
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "PE",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 4,
+				"sampled": 4
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 3,
+			"sources": {
+				"rendered-prominent-places": 4
+			},
+			"provenance": {
+				"verified_unseen": 4,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "PH",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 13,
+				"sampled": 13
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 10,
+			"sources": {
+				"rendered-prominent-places": 3,
+				"rendered-former-divisions": 10
+			},
+			"provenance": {
+				"verified_unseen": 13,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "PL",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 2,
+				"sampled": 2
+			},
+			"places": {
+				"available": 18,
+				"sampled": 18
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 2
+			},
+			"provenance": {
+				"verified_unseen": 2,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "PR",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 1,
+				"sampled": 1
+			},
+			"places": {
+				"available": 17,
+				"sampled": 17
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 1
+			},
+			"provenance": {
+				"verified_unseen": 0,
+				"unseen_by_candidate": 0,
+				"known_overlap": 1,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "PS",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 2,
+				"sampled": 2
+			},
+			"places": {
+				"available": 14,
+				"sampled": 14
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 2
+			},
+			"provenance": {
+				"verified_unseen": 1,
+				"unseen_by_candidate": 0,
+				"known_overlap": 1,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "PT",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 4,
+				"sampled": 4
+			},
+			"places": {
+				"available": 5,
+				"sampled": 5
+			},
+			"groups": 2,
+			"sources": {
+				"rendered-prominent-places": 4
+			},
+			"provenance": {
+				"verified_unseen": 4,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "QA",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 9,
+				"sampled": 9
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "RS",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 2,
+				"sampled": 2
+			},
+			"places": {
+				"available": 5,
+				"sampled": 5
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 2
+			},
+			"provenance": {
+				"verified_unseen": 1,
+				"unseen_by_candidate": 0,
+				"known_overlap": 1,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "SA",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 26,
+				"sampled": 26
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "SD",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 2,
+				"sampled": 2
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-former-divisions": 2
+			},
+			"provenance": {
+				"verified_unseen": 2,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "SE",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 2,
+				"sampled": 2
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "SG",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 1,
+				"sampled": 1
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "SI",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 9,
+				"sampled": 9
+			},
+			"places": {
+				"available": 3,
+				"sampled": 3
+			},
+			"groups": 4,
+			"sources": {
+				"rendered-prominent-places": 4,
+				"rendered-former-divisions": 5
+			},
+			"provenance": {
+				"verified_unseen": 8,
+				"unseen_by_candidate": 0,
+				"known_overlap": 1,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "SK",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 3,
+				"sampled": 3
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 2,
+			"sources": {
+				"rendered-prominent-places": 3
+			},
+			"provenance": {
+				"verified_unseen": 2,
+				"unseen_by_candidate": 0,
+				"known_overlap": 1,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "SN",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 2,
+				"sampled": 2
+			},
+			"places": {
+				"available": 1,
+				"sampled": 1
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 2
+			},
+			"provenance": {
+				"verified_unseen": 2,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "SO",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 3,
+				"sampled": 3
+			},
+			"places": {
+				"available": 6,
+				"sampled": 6
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 3
+			},
+			"provenance": {
+				"verified_unseen": 3,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "SV",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 5,
+				"sampled": 5
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "TD",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 3,
+				"sampled": 3
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 3
+			},
+			"provenance": {
+				"verified_unseen": 3,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "TG",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 3,
+				"sampled": 3
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "TH",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 2,
+				"sampled": 2
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 2
+			},
+			"provenance": {
+				"verified_unseen": 2,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "TT",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 1,
+				"sampled": 1
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "TW",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 1,
+				"sampled": 1
+			},
+			"places": {
+				"available": 13,
+				"sampled": 13
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 1
+			},
+			"provenance": {
+				"verified_unseen": 1,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "TZ",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 2,
+				"sampled": 2
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 1,
+			"sources": {
+				"rendered-prominent-places": 2
+			},
+			"provenance": {
+				"verified_unseen": 1,
+				"unseen_by_candidate": 0,
+				"known_overlap": 1,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "UA",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 3,
+				"sampled": 3
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 2,
+			"sources": {
+				"rendered-prominent-places": 3
+			},
+			"provenance": {
+				"verified_unseen": 3,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "US",
+			"status": "required",
+			"objective": true,
+			"requirementIDs": ["country-US"],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "insufficient_evidence",
+				"reasons": ["no sampled address rows (0 available)"]
+			}
+		},
+		{
+			"country": "UY",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 7,
+				"sampled": 7
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "VE",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 0,
+				"sampled": 0
+			},
+			"places": {
+				"available": 11,
+				"sampled": 11
+			},
+			"groups": null,
+			"sources": null,
+			"provenance": null,
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "VN",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 3,
+				"sampled": 3
+			},
+			"places": {
+				"available": 0,
+				"sampled": 0
+			},
+			"groups": 2,
+			"sources": {
+				"rendered-prominent-places": 3
+			},
+			"provenance": {
+				"verified_unseen": 2,
+				"unseen_by_candidate": 0,
+				"known_overlap": 1,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "YE",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 5,
+				"sampled": 5
+			},
+			"places": {
+				"available": 3,
+				"sampled": 3
+			},
+			"groups": 3,
+			"sources": {
+				"rendered-prominent-places": 5
+			},
+			"provenance": {
+				"verified_unseen": 4,
+				"unseen_by_candidate": 0,
+				"known_overlap": 1,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		},
+		{
+			"country": "ZA",
+			"status": "experimental",
+			"objective": false,
+			"requirementIDs": [],
+			"addresses": {
+				"available": 5,
+				"sampled": 5
+			},
+			"places": {
+				"available": 4,
+				"sampled": 4
+			},
+			"groups": 3,
+			"sources": {
+				"rendered-former-divisions": 5
+			},
+			"provenance": {
+				"verified_unseen": 5,
+				"unseen_by_candidate": 0,
+				"known_overlap": 0,
+				"unknown": 0
+			},
+			"evaluation": {
+				"status": "unqualified",
+				"reasons": ["experimental: no registered requirement"]
+			}
+		}
+	]
+}

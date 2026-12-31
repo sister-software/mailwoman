@@ -1,0 +1,83 @@
+{
+	"name": "@mailwoman/fastify",
+	"version": "14.0.1",
+	"description": "Fastify plugin adding local Mailwoman address parsing, geocoding, POI search routes, and a typed fastify.mailwoman decorator.",
+	"keywords": [
+		"address-parser",
+		"fastify",
+		"fastify-plugin",
+		"geocoder",
+		"geocoding",
+		"mailwoman",
+		"offline",
+		"postal-address"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sister-software/mailwoman.git",
+		"directory": "packages/fastify"
+	},
+	"files": [
+		"out/**/*.js",
+		"out/**/*.js.map",
+		"out/**/*.d.ts",
+		"out/**/*.d.ts.map",
+		"README.md",
+		"README.*.md",
+		"lib/**/*.ts",
+		"lib/**/*.tsx",
+		"!**/*.test.ts",
+		"!**/*.test.tsx"
+	],
+	"type": "module",
+	"sideEffects": [
+		"./lib/plugin.ts",
+		"./out/plugin.js"
+	],
+	"imports": {
+		"#*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"exports": {
+		"./package.json": "./package.json",
+		".": {
+			"types": "./out/index.d.ts",
+			"node": "./lib/index.ts",
+			"default": "./out/index.js"
+		},
+		"./*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"dependencies": {
+		"@fastify/swagger": "^9.9.6",
+		"@mailwoman/api": "workspace:*",
+		"@mailwoman/core": "workspace:^",
+		"@mailwoman/neural": "workspace:*",
+		"@mailwoman/neural-weights-en-us": "workspace:*",
+		"fastify-plugin": "^6.0.1",
+		"fastify-type-provider-zod": "^7.0.0",
+		"mailwoman": "workspace:^",
+		"openapi-types": "^12.1.3",
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"fastify": "^5.12.8"
+	},
+	"peerDependencies": {
+		"fastify": ">=5"
+	}
+}

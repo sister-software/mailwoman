@@ -1,0 +1,145 @@
+# Verdict-smoke framework
+
+:::tip[Audience]
+
+🧪 **Operator documentation.** For contributors designing and running training experiments. If you want to use Mailwoman, see [Getting started](/start).
+
+:::
+
+A **verdict smoke** is a short (few-hundred-to-few-thousand-step) training run whose only job is to decide whether to launch a full-length training run. The full-length run is expensive (rented GPU, ~6–10h). The smoke runs in minutes and should surface divergence, NaN, sampler starvation, and other recipe-level bugs before they cost a full-length run.
+
+This document describes the two smoke modes that v0.5.0 and later use, and the v0.4.0 meta-bug that led to them.
+
+## Cosine-LR meta-bug
+
+The v0.4.0 ablation campaign ran a verdict-smoke matrix at `max_steps=3000` over the §1/§3/§4 single-knob ablations. The `cw-only` smoke (§3 class-weighted CE + §4 source rebalance) passed with peak `macro_f1=0.4279` at step 2250, and its curve showed no warning signs.
+
+When promoted to the full 50K run, **`cw-only` diverged at step 2250**, and `macro_f1` fell from 0.41 to 0.29.
+
+The smoke missed the divergence because it ran cosine LR decay over `warmup_steps=1000` → `max_steps=3000`. By step 2250 the cosine schedule had decayed the learning rate to roughly `0.5 * (1 + cos(π * 0.625))` ≈ **30% of peak**, and by step 2750 to ~4%. The destabilizing dynamics needed sustained peak LR to manifest, and the cosine tail had reduced the LR before the loss curve showed the divergence.
+
+The smoke reported that the recipe was stable at this hyperparameter setting, but it had shown stability only while the LR decayed. The mistake cost one 6-hour full training run on a rented GPU.
+
+## Redesigned framework
+
+Pick one of two modes for every smoke. Use **constant-LR** for any new or unstable recipe.
+
+### Mode A — Constant-LR (recommended)
+
+The LR warms up linearly from 0 to `learning_rate` over `warmup_steps`, then **stays flat at `learning_rate` for the entire smoke window** without decay.
+
+- Divergence shows up immediately because no decay masks it.
+- The smoke window tests whether the recipe survives sustained peak LR. The answer predicts whether the full-length run will diverge.
+- Use this for any recipe that introduces a new loss term, a new normalization scheme, new class weights, a tokenizer change, or any other change that hasn't been validated at full LR before.
+
+### Mode B — Long-tail cosine
+
+This mode uses a cosine schedule with `max_steps >= 10000`, so the cosine tail doesn't dominate the visible portion of the smoke window. By step 3000, with `max_steps=10000` and the default `warmup_steps=1000`, LR is still at ~88% of peak. That's close enough for destabilization to surface.
+
+- Use this when the recipe is a tweak on a known-stable baseline (a small source-weight nudge, a tiny class-weight adjustment within a previously-stable family) and when the full-train cosine dynamics matter for the verdict you're trying to reach.
+- This mode costs more wall-clock than constant-LR smokes (a 10K-step smoke is ~6× the wall-clock of a 1.5K-step constant-LR smoke).
+
+### Which to pick
+
+| Situation                                                                  | Mode                                                    |
+| -------------------------------------------------------------------------- | ------------------------------------------------------- |
+| New recipe (new loss, new normalization, new tokenizer, new class weights) | **A — constant-LR**                                     |
+| First time exercising a knob at a new LR                                   | **A — constant-LR**                                     |
+| Tweak on a known-stable baseline (`±20%` source weight, etc.)              | **B — long-tail** if cosine dynamics matter, else **A** |
+| Pre-flight integration check (wiring, dtype, sampler) — not a verdict      | Either, and constant-LR is faster                       |
+| Reproduce a known divergence to characterize it                            | **A — constant-LR**                                     |
+
+When unsure, pick constant-LR. A false positive (a stable recipe flagged at sustained peak LR that would survive cosine decay) costs little, because you promote it to the full-length run anyway. A false negative (a divergent recipe passes the smoke) wastes a full-length run, as it did in the v0.4.0 campaign.
+
+## How to invoke
+
+A smoke is a config whose `train.lr_schedule` states the schedule. Resolve it and run the Rust trainer on the host,
+or launch it on Modal:
+
+```sh
+# New recipe: constant-LR smoke (recommended)
+mailwoman train config resolve packages/corpus/data/training-configs/<recipe>-smoke.yaml --out ./smoke.resolved.json
+cargo run --profile trainer -p trainer-cli -- \
+    train ./smoke.resolved.json --set train.lr_schedule=constant
+
+# The same smoke on Modal, with `lr_schedule: constant` in the YAML
+node packages/mailwoman/tools/training/launch/launch.run.ts start --config <recipe>-smoke.yaml --fresh --open-source
+```
+
+A tweak on a known-stable baseline keeps the cosine schedule and sizes `max_steps` at 10,000 or more, so the smoke
+reaches the cosine tail. Full-length runs use whatever the config declares. The config default is cosine, as in v0.4.0.
+
+## Read a smoke result
+
+A smoke answers **only** whether the recipe survives sustained peak LR for the smoke window. It doesn't predict full-run F1, the full-run convergence step, or anything else.
+
+- **Loss is finite and trending down / sideways across the full smoke window** → promote to full run.
+- **Loss spikes, NaN, or trends up at any point in the smoke window** → recipe is unstable at this LR. Reduce LR or revisit the recipe.
+- **Loss looks fine until the cosine tail (constant-LR mode disabled)** → you've reproduced the v0.4.0 meta-bug. Re-run in constant-LR mode.
+- **Val F1 peaks early and decays** in a constant-LR smoke → the full-length run may still be fine (early stopping or the full cosine schedule recovers it), but the smoke cannot decide this. Promote and let the full-length run decide.
+
+## Diagnostic tools to run with each smoke
+
+Run these v0.4.0 diagnostic tools against every v0.5.0 smoke / full-run pair. All three were in the tree as of 2026-05-23. `regression_diagnostic.py` has since been deleted.
+
+- **`mailwoman corpus audit`** ([`packages/corpus/tools/audit.ts`](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/tools/audit.ts)) — per-source parquet-file-count × source-weight diagnostic. Run it before training to verify that the sampled mix matches intent. It catches misconfigurations like the v0.3.0 "NAD = 35% effective sample" case before they cost a training cycle.
+
+  ```sh
+  mailwoman corpus audit /data/corpus/versioned/<rev>/corpus-<rev> \
+      --config packages/corpus/data/training-configs/<recipe>.yaml
+  ```
+
+- **`regression_diagnostic.py`** bucketed post-eval false positives and negatives (`non_latin` / `case_only` / `bio_slip` / `empty_pred` / `num_confused` / `other`). It was deleted with the Python trainer (#2874) and has no TypeScript port. The v0.4.0 retrospective entry records its reference distributions.
+
+- **Decoder span-trim** (commit [`c72ab4c`](https://github.com/sister-software/mailwoman/commit/c72ab4c), `core/decoder/build-tree.ts:58` at that commit, now `packages/core/lib/decoder/build-tree.ts`) — `trimBoundary(raw, start, end)` shrinks BIO span bounds past leading / trailing non-`/[\p{L}\p{N}]/u` characters. It requires no retrain and covers the `bio_slip` long tail that the phrase grouper (Thread E) was not designed to catch.
+
+## Batch-size and gradient-ratio rules (v0.5.0, 2026-05-24)
+
+The v0.5.0 C-train bisect campaign added two rules, for two failure modes the original framework missed.
+
+### Effective batch size
+
+The v0.5.0 ablation smoke at `batch_size=8, grad_accum=1` (eff_batch=8) passed without error: loss descended, val_macro_f1 climbed, and the run didn't diverge through 1500 steps. The full train at `batch_size=16, grad_accum=8` (eff_batch=128) diverged at step 800.
+
+The recipe's stability depends on the effective batch size. A smoke that doesn't reproduce the full-length run's gradient noise cannot detect this class of failure. The per-step gradient noise at `eff_batch=8` is ~4× larger than at `eff_batch=128`. That extra noise _stabilizes_ training against the curvature-conflict instability, because the model cannot settle deep enough into the basin where the conflict appears.
+
+**Rule:** the smoke's `batch_size` × `grad_accum_steps` must equal the full-length run's product. If the full-length run uses eff_batch=128, the smoke must too, even if that means fewer steps per wall-clock minute.
+
+### Gradient-norm ratio probe before retraining
+
+When a recipe diverges at sustained peak LR, run a **gradient-norm ratio probe** as the first diagnostic instead of another retrain with a different knob.
+
+For a dual-loss model (CE + CRF NLL), load a checkpoint from the last step before divergence. Run one forward pass, then two separate backward passes: one with CE only and one with CRF only. Compare `‖∇_CRF‖ / ‖∇_CE‖`.
+
+```python
+# CE backward
+ce_loss.backward(retain_graph=True)
+ce_norm = flat_grad_norm(model)
+
+# CRF backward
+model.zero_grad()
+crf_loss.backward()
+crf_norm = flat_grad_norm(model)
+
+ratio = crf_norm / max(ce_norm, 1e-12)
+```
+
+The snippet is PyTorch. The repository has never held a script for the probe: in its history `flat_grad_norm` and `retain_graph` appear only in documentation. The Rust trainer has no command that computes the ratio.
+
+**Read the ratio:**
+
+- Ratio &gt;&gt; 1 (v0.5.0 observed 8–20×): The CRF gradient dominates, so the larger loss term drives the updates. Reduce `crf_loss_weight` sharply or drop CRF NLL entirely (CE-only training, with the CRF kept at inference through the frozen mask).
+- Ratio &lt;&lt; 0.01: the CRF gradient has collapsed, and the model has decoupled the two objectives. Use the same repair: CE-only training, or separate optimizers.
+- Ratio ≈ 0.5–2: the losses are reasonably balanced, and the divergence has another cause (capacity, data, LR schedule).
+
+This probe takes 5 minutes against an existing checkpoint. It identifies which loss drives the divergence more precisely than a 25-hour retrain. Run it before spending GPU time on the next hypothesis.
+
+Full technical write-up: dual-loss curvature conflict archive record.
+
+## See also
+
+- The knowledge ladder — why v0.4.0's failure modes mapped to missing pipeline rungs (the smoke meta-bug is the process-side companion).
+- Phase 8 — v0.5.0 fresh-slate — Thread F lands this framework before B/C/E start training.
+- Phase 2 — training iteration log — v0.4.0 entry has the original false-positive case.
+- v0.4.0 ablation campaign retrospective — full incident write-up.
+- Dual-loss curvature conflict — the finding that the CRF gradient dominates, and a model of when the two losses cooperate or conflict.

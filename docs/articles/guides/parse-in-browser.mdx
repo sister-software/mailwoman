@@ -1,0 +1,80 @@
+---
+title: Parse an address in a browser
+description: Add offline WebAssembly address parsing to a browser app or checkout form using starter templates, React components, or the Web Worker client.
+role: guide
+keywords:
+  - browser
+  - wasm
+  - webassembly
+  - client-side
+  - browser parsing
+source-of-truth: packages/browser-runtime/lib/parser-worker/client.ts, packages/react/lib/pipeline/AddressRibbonEditor.tsx, packages/neural/lib/web/loader.ts
+verified-with: mailwoman v12.3.0, @mailwoman/browser-runtime, and @mailwoman/react on Chromium, checked 2026-12-24
+---
+
+# Parse an address in a browser
+
+Parse customer addresses directly inside the browser tab so single-line checkout forms and CRM inputs turn into structured fields with zero API requests, zero per-keystroke fees, and zero personal data leaving the user's device.
+
+Mailwoman downloads one ~22 MB model once into browser cache and runs it in WebAssembly.
+
+## Fastest path: scaffold a browser checkout starter
+
+Use `create-mailwoman` to generate a working Vite + Web Worker browser parsing project:
+
+```sh
+npm create mailwoman my-checkout -- --template checkout-browser
+cd my-checkout
+npm install
+npm run dev
+```
+
+## Add to an existing web app (Web Worker client)
+
+For interactive forms where users type per keystroke, run model loading and parsing inside a Web Worker with Mailwoman's browser runtime package so the UI thread never stalls:
+
+```sh npm2yarn
+npm install @mailwoman/browser-runtime
+```
+
+```ts
+import { ParserWorkerClient } from "@mailwoman/browser-runtime/parser-worker/client"
+
+const client = new ParserWorkerClient()
+
+const result = await client.parse("350 5th Ave Apt 4B, New York, NY 10118")
+
+console.table(result.nodes.map(({ tag, value, confidence }) => ({ tag, value, confidence })))
+```
+
+Reuse one `ParserWorkerClient` instance for the lifetime of the form and dispose of it on unmount so the model loads once per session.
+
+## Add the rich address editor in React
+
+If your frontend uses React, install the React component library to render the live confidence-highlighted ribbon editor (the same editor used in Mailwoman's interactive playground):
+
+```sh npm2yarn
+npm install @mailwoman/react @mailwoman/browser-runtime
+```
+
+```tsx
+import "@mailwoman/react/styles.css"
+import { AddressRibbonEditor } from "@mailwoman/react/pipeline/AddressRibbonEditor"
+import { useState } from "react"
+
+export function CheckoutAddressField() {
+	const [value, setValue] = useState("350 5th Ave Apt 4B, New York, NY 10118")
+
+	return <AddressRibbonEditor value={value} onChange={setValue} label="Shipping address" />
+}
+```
+
+## Self-hosting model assets
+
+By default, the browser runtime fetches the published model manifest and binary assets (`model.mwn1`, `model-card.json`, and compact lexicons) with immutable caching. For strict CSP or zero-third-party-origin environments, mirror those files onto your own CDN with `Cache-Control: public, max-age=31536000, immutable` and point `loadNeuralClassifierFromURLs` (from the neural package) at your origin.
+
+## Related
+
+- [Browser runtime and binary artifacts](../reference/browser-runtime.mdx) for binary formats, memory footprint, and remote SQLite range reads.
+- [E-commerce checkout and form intake](/features/ecommerce-checkout) for checkout UX and cost comparisons.
+- [Scaffold a project](./scaffold-a-project.mdx) for all available starter templates.

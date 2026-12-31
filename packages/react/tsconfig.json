@@ -1,0 +1,31 @@
+{
+	"extends": "@sister.software/tsconfig/web",
+	"compilerOptions": {
+		"rootDir": "./lib",
+		"outDir": "./out",
+		"emitDeclarationOnly": false,
+		"resolveJsonModule": true,
+		"rewriteRelativeImportExtensions": true,
+		"erasableSyntaxOnly": true
+	},
+	"include": ["./lib/**/*", "./lib/**/*.json"],
+	"exclude": [
+		"./out/**/*",
+		"./storybook-static/**",
+		"./test/**",
+		"./**/*.test.ts",
+		"./**/*.test.tsx",
+		"./**/*.stories.ts",
+		"./**/*.stories.tsx",
+		"./.storybook/**",
+		"./vitest.config.ts",
+		"./vitest.node.config.ts"
+	],
+	"references": [
+		{ "path": "../core" },
+		{ "path": "../kind-classifier" },
+		{ "path": "../poi-taxonomy" },
+		{ "path": "../postcode" },
+		{ "path": "../recognizer" }
+	]
+}

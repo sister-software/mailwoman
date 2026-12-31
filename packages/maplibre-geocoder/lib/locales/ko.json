@@ -1,0 +1,8 @@
+{
+	"placeholder": "주소 또는 장소 검색",
+	"ariaLabel": "주소 또는 장소 검색",
+	"clearLabel": "검색어 지우기",
+	"resultsLabel": "검색 결과",
+	"noResults": "“{query}”에 대한 결과가 없습니다",
+	"errorMessage": "지오코딩 요청에 실패했습니다."
+}

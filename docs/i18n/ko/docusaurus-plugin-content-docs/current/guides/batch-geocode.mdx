@@ -1,0 +1,231 @@
+---
+title: 레코드 파일 대량 지오코딩
+description: 단일 프로세스에서 레코드 CSV를 지오코딩하고, 각 레코드의 ID를 결과와 함께 유지하며, 빈 행과 미확인 행을 명시적으로 기록하고, 중단된 작업을 재개하세요.
+role: guide
+verified-with: mailwoman v11.0.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 레코드 파일 대량 지오코딩
+
+각 행에 ID가 있는 레코드 파일을 지오코딩할 때 이 절차를 사용하세요. 이 페이지의 스크립트는 파일 전체에 대해 하나의 지오코더 프로세스를 실행합니다. 입력 행마다 출력 레코드 하나를 기록하고, 좌표를 찾지 못한 행을 명시적으로 표시하며, 다시 실행할 때 이미 완료된 행을 건너뜁니다.
+
+이 가이드에서 읽는 결과 필드는 [주소 파일 지오코딩하기](../tutorials/geocode-a-file.mdx)에서 소개합니다.
+
+## 사전 요구 사항
+
+<CommonPrerequisites />
+
+먼저 필요한 패키지를 설치하세요.
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+레코드가 다루는 지역의 데이터를 설치하세요. 예제 행을 실행하려면 글로벌 장소 후보, 프랑스 주소 포인트, 그리고 워싱턴 D.C.와 버몬트 주소 포인트가 필요합니다.
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+
+npx mailwoman data pull places fr
+npx mailwoman data pull us --only us-dc
+npx mailwoman data pull us --only us-vt
+```
+
+모든 번들 목록은 [데이터 및 로케일](../reference/data-and-locales.mdx)에서 확인할 수 있습니다. 정확한 좌표와 릴리스 스탬프는 설치한 데이터 스냅샷에 따라 달라집니다.
+
+## 1. 입력 준비
+
+헤더 행, ID, 그리고 첫 번째 쉼표 뒤의 주소로 구성된 `addresses.csv` 파일을 저장하세요.
+
+```text
+id,address
+a1,1600 Pennsylvania Ave NW, Washington, DC 20500
+a2,1 Main St, Burlington, VT 05401
+a3,
+a4,Springfield, IL
+a5,12 Rue de Rivoli, 75001 Paris, France
+a6,Main Street
+```
+
+행 `a3`에는 주소가 비어 있습니다. 스크립트는 첫 번째 쉼표 이후의 모든 텍스트를 주소로 읽으므로 주소에 쉼표가 포함되어도 됩니다. 한 줄에 하나의 레코드를 읽으므로, 따옴표로 감싼 CSV 필드나 필드 내 줄바꿈이 있는 파일은 먼저 이 형식으로 변환하세요.
+
+## 2. 배치 스크립트 저장
+
+`mailwoman geocode --stdin`은 한 줄에 하나의 주소를 읽고 비어 있지 않은 각 줄마다 입력 순서대로 JSON 결과 한 줄을 출력합니다. 비어 있거나 공백만 있는 줄에는 결과 줄이 출력되지 않습니다. 따라서 아래 스크립트는 빈 주소를 직접 기록하고 비어 있지 않은 주소만 지오코더로 전달합니다. 또한 각 결과의 `input` 필드를 자신이 보낸 주소와 대조하여 모든 결과가 올바른 ID와 짝지어지도록 확인합니다.
+
+이 파일을 `batch-geocode.ts`로 저장하세요.
+
+```ts
+import { spawn } from "node:child_process"
+import { appendFileSync, existsSync, readFileSync } from "node:fs"
+import { createInterface } from "node:readline"
+
+interface InputRow {
+	id: string
+	address: string
+}
+
+interface GeocodeResult {
+	input: string
+	lat: number | null
+	lon: number | null
+	resolution_tier: string
+	coordinate_source: { source: string } | null
+}
+
+type OutputRecord =
+	| { id: string; status: "failed"; reason: string }
+	| {
+			id: string
+			status: "resolved" | "unresolved"
+			tier: string
+			lat: number | null
+			lon: number | null
+			source: string | null
+	  }
+
+const inputPath = process.argv[2] ?? "addresses.csv"
+const outputPath = process.argv[3] ?? "geocoded.jsonl"
+
+// Each input line is `id,address`. The address is everything after the first comma.
+const rows: InputRow[] = readFileSync(inputPath, "utf8")
+	.split("\n")
+	.slice(1)
+	.filter((line) => line.includes(","))
+	.map((line) => {
+		const comma = line.indexOf(",")
+
+		return {
+			id: line.slice(0, comma),
+			address: line
+				.slice(comma + 1)
+				.replaceAll(/\s+/g, " ")
+				.trim(),
+		}
+	})
+
+const done = new Set<string>(
+	existsSync(outputPath)
+		? readFileSync(outputPath, "utf8")
+				.split("\n")
+				.filter(Boolean)
+				.map((line) => (JSON.parse(line) as OutputRecord).id)
+		: []
+)
+
+const pending = rows.filter((row) => !done.has(row.id))
+const write = (record: OutputRecord) => appendFileSync(outputPath, `${JSON.stringify(record)}\n`)
+
+for (const row of pending.filter((candidate) => candidate.address === "")) {
+	write({ id: row.id, status: "failed", reason: "empty address" })
+}
+
+const work = pending.filter((row) => row.address !== "")
+
+if (!work.length) {
+	console.log(`nothing to geocode; ${done.size} rows were already done`)
+
+	process.exit(0)
+}
+
+const started = Date.now()
+
+const geocoder = spawn("npx", ["mailwoman", "geocode", "--stdin"], {
+	stdio: ["pipe", "pipe", "ignore"],
+})
+
+let next = 0
+
+createInterface({ input: geocoder.stdout }).on("line", (line) => {
+	const row = work[next++]
+	const result = JSON.parse(line) as GeocodeResult
+
+	if (result.input !== row.address) {
+		throw new Error(`result for "${result.input}" belongs to a row other than ${row.id}`)
+	}
+
+	write({
+		id: row.id,
+		status: result.lat == null ? "unresolved" : "resolved",
+		tier: result.resolution_tier,
+		lat: result.lat,
+		lon: result.lon,
+		source: result.coordinate_source?.source ?? null,
+	})
+})
+
+for (const row of work) {
+	geocoder.stdin.write(`${row.address}\n`)
+}
+
+geocoder.stdin.end()
+
+geocoder.on("close", (code) => {
+	const seconds = ((Date.now() - started) / 1000).toFixed(1)
+
+	console.log(
+		`geocoder exit ${code}: ${next} of ${work.length} rows written in ${seconds} s; ${done.size} rows were already done`
+	)
+
+	if (code !== 0 || next !== work.length) {
+		process.exitCode = 1
+	}
+})
+```
+
+스크립트는 결과가 도착하는 즉시 각 레코드를 출력 파일에 추가합니다. 각 출력 레코드는 `id`, `status`, `tier`, `lat`, `lon`, `source`를 유지하며, 실패한 행에는 `reason`을 기록합니다. 필요에 따라 [결과 스키마](../reference/schema.mdx#geocode-result-and-provenance)에서 필드를 추가할 수 있습니다.
+
+## 3. 배치 실행
+
+```sh
+node batch-geocode.ts
+```
+
+```text
+geocoder exit 0: 5 of 5 rows written in 7.7 s; 0 rows were already done
+```
+
+소요 시간은 호스트 환경에 따라 달라집니다. 지오코더가 0으로 종료하고 전송된 모든 행이 결과를 받으면 스크립트는 0으로 종료합니다. 그렇지 않으면 1로 종료합니다.
+
+## 4. 출력 읽기
+
+`geocoded.jsonl`에는 여섯 개의 입력 행 각각에 대한 레코드 하나씩이 저장됩니다.
+
+```json
+{"id":"a3","status":"failed","reason":"empty address"}
+{"id":"a1","status":"resolved","tier":"address_point","lat":38.89767510742324,"lon":-77.03654697024702,"source":"overture:NAD"}
+{"id":"a2","status":"resolved","tier":"address_point","lat":44.4757187630707,"lon":-73.21948742524441,"source":"overture:NAD"}
+{"id":"a4","status":"resolved","tier":"admin","lat":39.797328,"lon":-89.645547,"source":null}
+{"id":"a5","status":"resolved","tier":"address_point","lat":48.855602,"lon":2.35995,"source":"ban:fr"}
+{"id":"a6","status":"unresolved","tier":"admin","lat":null,"lon":null,"source":null}
+```
+
+스크립트는 빈 주소 레코드를 먼저 쓰고, 그 뒤에 지오코딩된 레코드를 입력 순서대로 기록합니다. 재개된 실행은 파일 끝에 이어서 기록합니다. 위치가 아닌 `id`를 기준으로 레코드를 입력과 조인하세요. 각 레코드는 세 가지 상태 중 하나를 가집니다.
+
+- `failed`: 전송할 주소가 없는 행입니다.
+- `unresolved`: 지오코더가 좌표를 반환하지 못한 행입니다. 이 행들은 검토 대상으로 보내세요.
+- `resolved`: 지오코더가 좌표를 반환한 행입니다. 좌표를 사용하기 전에 `tier`를 확인하세요. `a4`(`Springfield, IL`)는 `admin` 계층의 도시 수준 지점으로 확인된 반면, 다른 확인된 행들은 개별 주소 포인트입니다.
+
+## 5. 중단된 실행 재개
+
+같은 명령을 다시 실행하세요. 스크립트는 `geocoded.jsonl`에 이미 있는 ID를 읽고 나머지 행만 전송합니다.
+
+```sh
+node batch-geocode.ts
+```
+
+```text
+nothing to geocode; 6 rows were already done
+```
+
+실행이 도중에 중단되어도 다음 실행에서 기존 출력 레코드를 유지한 채 남은 행만 지오코딩합니다. 전체를 처음부터 다시 지오코딩하려면 먼저 출력 파일을 삭제하거나 이름을 바꾸세요.
+
+## 리소스 사용량
+
+단일 웜 `mailwoman geocode --stdin` 프로세스는 모델과 인덱스 사본 하나를 메모리에 유지(기본 약 600 MB)하며 시작 비용을 파일 전체에 분산합니다. 대규모 배치의 규모를 산정하기 전에 실제 주소를 대표하는 샘플로 처리량을 측정하세요.
+
+더 많은 코어를 활용하려면 입력을 여러 파일로 분할하고 파일마다 별도의 출력 파일을 지정해 스크립트를 하나씩 실행하세요. 각 프로세스가 모델과 데이터를 별도로 적재하므로 프로세스 수에 비례해 메모리 사용량이 증가합니다.
+
+HTTP로 배치를 전송하는 경우 네이티브 서버의 `POST /batch` 경로는 `addresses` 배열을 받으며 요청이 너무 크면 413을 반환합니다. 자세한 내용은 [HTTP 레퍼런스](../reference/http.mdx)를, 서버 시작 방법은 [Mailwoman HTTP 서버 실행하기](../tutorials/run-a-server.mdx)를 참고하세요.

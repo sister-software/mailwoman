@@ -1,0 +1,366 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+/**
+ *   `<CompactBuildings>` draws compact building tiles from `?buildings3d=<tileset>` with
+ *   {@link CompactBuildingsLayer} and city models with {@link CityModelsLayer}.
+ *
+ *   Stock `fill-extrusion` layers stay clamped while compact tileset rendering is active,
+ *   and `MWB2` tiles begin streaming and dithering in as soon as the camera tilts at building zoom.
+ */
+
+import { type CityTileset, cityTilesetPath } from "@mailwoman/structures/city-tilesets"
+import cityTilesets from "@mailwoman/structures/data/city-tilesets.json" with { type: "json" }
+import landmarksData from "@mailwoman/structures/data/landmarks.json" with { type: "json" }
+import type { Landmark } from "@mailwoman/structures/landmarks"
+import type { Map as MapLibreMap } from "maplibre-gl"
+import { useEffect, useRef, useState } from "react"
+import { useMap } from "react-map-gl/maplibre"
+
+import { PRODUCTION_CONFIG } from "#config"
+import { beginThreeDPhase, useMemoryProfile } from "#memory/profile"
+import { isLookDevMode, pageSearchParam } from "#routes"
+import { activeBuildings3dTileset } from "#runtime/basemap/sources"
+import { DWELL_MIN_PITCH, DWELL_MS, type DwellCriteria, useCameraDwell } from "#scene/camera-dwell"
+import type { CityModelsLayer } from "#scene/city-models/layer"
+
+import { shouldEngageCompactBuildings } from "./compact-buildings/handoff.ts"
+import {
+	BUILDING_TEXTURES_LAYER_ID,
+	COMPACT_BUILDINGS_LAYER_ID,
+	COMPACT_BUILDINGS_MIN_ZOOM,
+	CompactBuildingsLayer,
+	createBuildingTexturesToggleLayer,
+} from "./compact-buildings/layer.ts"
+import { MAX_HIDDEN_AREAS } from "./compact-buildings/shader.ts"
+import {
+	applyLoadedBridgeCorridorSuppression,
+	restoreBridgeCorridorSuppression,
+	type SavedBridgeLayerFilters,
+} from "./landmarks/bridge-suppression.ts"
+import { LANDMARKS_LAYER_ID, LandmarksLayer } from "./landmarks/layer.ts"
+import { collectLoadedLandmarkSuppressions } from "./landmarks/placement.ts"
+import { useSceneLayerHandles, useSceneLookStore } from "./look/bridge.tsx"
+import { findFirstSymbolLayer } from "./mercator-world.ts"
+
+/**
+ * The highest zoom a MapLibre style layer can declare.
+ */
+const MAX_STYLE_ZOOM = 24
+
+/**
+ * The city model layer's id, repeated here so removing it needs no import of the layer's module.
+ */
+const CITY_MODELS_LAYER_ID = "city-models"
+
+/**
+ * The lowest zoom the city model layer draws at, repeated from its module for the same reason.
+ */
+const CITY_MODELS_MIN_ZOOM = 14
+
+/**
+ * The camera the city models wait for.
+ */
+const CITY_MODELS_DWELL: DwellCriteria = {
+	minZoom: CITY_MODELS_MIN_ZOOM,
+	minPitch: DWELL_MIN_PITCH,
+	dwellMs: DWELL_MS,
+}
+
+const CITY_TILESETS = cityTilesets as CityTileset[]
+const LANDMARKS = landmarksData as Landmark[]
+
+const WATCHED_LANDMARK_IDS: ReadonlySet<number> = new Set(LANDMARKS.flatMap((entry) => entry.suppressFeatureIDs ?? []))
+
+function resolveLandmarkURL(path: string): string {
+	return path.startsWith("/") ? path : new URL(path, PRODUCTION_CONFIG.tileWorkerURL).href
+}
+
+/**
+ * Marks the 3D phase as running until the map next goes idle or the returned function runs.
+ */
+function guardUntilIdle(map: MapLibreMap): () => void {
+	const end = beginThreeDPhase()
+
+	map.once("idle", end)
+
+	return () => {
+		map.off("idle", end)
+		end()
+	}
+}
+
+/**
+ * Mounts the GPU building and city model layers under the map's first label layer
+ * when the page asks for a compact building tileset.
+ */
+export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): null {
+	const { current: mapRef } = useMap()
+	const lookStore = useSceneLookStore()
+	const layerHandles = useSceneLayerHandles()
+	const tileset = activeBuildings3dTileset(PRODUCTION_CONFIG)
+	const cityModelsEnabled = pageSearchParam("plateau") !== null
+	// The layers wait for the crash guard's reading, and stay off for a load whose guard tripped.
+	const profile = useMemoryProfile()
+	const budget = profile?.threeD ? profile.budget : null
+	const map = tileset && budget ? (mapRef?.getMap() ?? null) : null
+
+	const [buildingsEngaged, setBuildingsEngaged] = useState(false)
+	const cityDwell = useCameraDwell(cityModelsEnabled ? map : null, CITY_MODELS_DWELL, runtimeReady)
+	const buildingsRef = useRef<CompactBuildingsLayer | null>(null)
+	const cityModelsRef = useRef<CityModelsLayer | null>(null)
+	const cityBoundsRef = useRef<Array<readonly [number, number, number, number]>>([])
+	const landmarkFallbackAreasRef = useRef<ReadonlyArray<readonly [number, number, number, number]>>([])
+	const cityArmedRef = useRef(false)
+
+	// Register the building-textures toggle and clamp stock fill-extrusion layers.
+	// Compact MWB2 tiles then dither in directly without low-resolution fallback towers.
+	useEffect(() => {
+		if (!map || !tileset) return
+
+		const toggleLayer = createBuildingTexturesToggleLayer()
+		const extrusionRanges = new Map<string, [number, number]>()
+		let engagedLocal = false
+
+		const syncEngagement = () => {
+			if (engagedLocal) return
+
+			if (shouldEngageCompactBuildings({ zoom: map.getZoom(), pitch: map.getPitch(), everEngaged: false })) {
+				engagedLocal = true
+				setBuildingsEngaged(true)
+			}
+		}
+
+		const discoverStyleLayers = () => {
+			const style = map.getStyle()
+
+			if (!style?.layers?.length) return
+
+			if (!map.getLayer(BUILDING_TEXTURES_LAYER_ID)) {
+				map.addLayer(toggleLayer, findFirstSymbolLayer(map))
+				map.setLayerZoomRange(BUILDING_TEXTURES_LAYER_ID, COMPACT_BUILDINGS_MIN_ZOOM, MAX_STYLE_ZOOM)
+			}
+
+			for (const styleLayer of style.layers) {
+				if (
+					"source-layer" in styleLayer &&
+					styleLayer["source-layer"] === "buildings" &&
+					styleLayer.type === "fill-extrusion" &&
+					!extrusionRanges.has(styleLayer.id)
+				) {
+					const minzoom = styleLayer.minzoom ?? 0
+					const maxzoom = styleLayer.maxzoom ?? MAX_STYLE_ZOOM
+					extrusionRanges.set(styleLayer.id, [minzoom, maxzoom])
+					map.setLayerZoomRange(styleLayer.id, minzoom, Math.min(maxzoom, COMPACT_BUILDINGS_MIN_ZOOM))
+				}
+			}
+
+			syncEngagement()
+		}
+
+		const onStyleLoad = () => {
+			extrusionRanges.clear()
+			discoverStyleLayers()
+		}
+
+		discoverStyleLayers()
+		map.on("pitch", syncEngagement)
+		map.on("move", syncEngagement)
+		map.on("style.load", onStyleLoad)
+		map.on("styledata", discoverStyleLayers)
+		map.on("load", discoverStyleLayers)
+
+		return () => {
+			map.off("pitch", syncEngagement)
+			map.off("move", syncEngagement)
+			map.off("style.load", onStyleLoad)
+			map.off("styledata", discoverStyleLayers)
+			map.off("load", discoverStyleLayers)
+
+			if (map.getLayer(BUILDING_TEXTURES_LAYER_ID)) {
+				map.removeLayer(BUILDING_TEXTURES_LAYER_ID)
+			}
+
+			for (const [id, [minzoom, maxzoom]] of extrusionRanges) {
+				if (map.getLayer(id)) {
+					map.setLayerZoomRange(id, minzoom, maxzoom)
+				}
+			}
+		}
+	}, [map, tileset])
+
+	useEffect(() => {
+		if (!map || !tileset || !buildingsEngaged) return
+
+		const buildings = new CompactBuildingsLayer(
+			(z, x, y) => new URL(`${tileset}/${z}/${x}/${y}.bin`, PRODUCTION_CONFIG.tileWorkerURL).href,
+			{
+				gpuTimer: pageSearchParam("profile") !== null,
+				retainRawTiles: isLookDevMode(),
+			}
+		)
+
+		buildings.setSceneLook(lookStore.resolved)
+		buildings.setWatchAssemblyIDs(WATCHED_LANDMARK_IDS)
+
+		const savedBridgeFilters: SavedBridgeLayerFilters = new Map()
+		let activeBridgeCorridors: ReadonlyArray<readonly (readonly [number, number])[]> = []
+
+		const syncHiddenAreas = () => {
+			buildings.setHiddenAreas([...landmarkFallbackAreasRef.current, ...cityBoundsRef.current])
+		}
+
+		const landmarksLayer = new LandmarksLayer({
+			landmarks: LANDMARKS,
+			resolveModelURL: resolveLandmarkURL,
+			onLoadedChange: (loaded, viewBounds) => {
+				const suppression = collectLoadedLandmarkSuppressions(loaded, viewBounds, MAX_HIDDEN_AREAS)
+				buildings.setSuppressedAssemblyIDs(suppression.assemblyIDs)
+				landmarkFallbackAreasRef.current = suppression.fallbackAreas
+				syncHiddenAreas()
+				activeBridgeCorridors = suppression.bridgeCorridors
+				applyLoadedBridgeCorridorSuppression(map, activeBridgeCorridors, savedBridgeFilters)
+				layerHandles.setSuppressedBridgeCorridors(activeBridgeCorridors)
+			},
+		})
+
+		landmarksLayer.setSceneLook(lookStore.resolved)
+
+		const unsubscribeLook = lookStore.subscribe((resolved) => {
+			buildings.setSceneLook(resolved)
+			landmarksLayer.setSceneLook(resolved)
+		})
+
+		const unregisterLayer = layerHandles.registerCompactBuildings(buildings)
+
+		let endPhase: (() => void) | null = null
+
+		const mount = () => {
+			if (map.getLayer(COMPACT_BUILDINGS_LAYER_ID)) return
+			const style = map.getStyle()
+
+			if (!style?.layers?.length) return
+
+			let buildingsHidden = false
+
+			for (const styleLayer of style.layers) {
+				if (
+					"source-layer" in styleLayer &&
+					styleLayer["source-layer"] === "buildings" &&
+					styleLayer.type === "fill-extrusion" &&
+					map.getLayoutProperty(styleLayer.id, "visibility") === "none"
+				) {
+					buildingsHidden = true
+				}
+			}
+
+			syncHiddenAreas()
+			endPhase = guardUntilIdle(map)
+			const beforeSymbol = findFirstSymbolLayer(map)
+			map.addLayer(buildings, beforeSymbol)
+			map.setLayerZoomRange(COMPACT_BUILDINGS_LAYER_ID, COMPACT_BUILDINGS_MIN_ZOOM, MAX_STYLE_ZOOM)
+
+			if (!map.getLayer(LANDMARKS_LAYER_ID)) {
+				map.addLayer(landmarksLayer, beforeSymbol)
+			}
+
+			if (buildingsHidden) {
+				map.setLayoutProperty(COMPACT_BUILDINGS_LAYER_ID, "visibility", "none")
+				map.setLayoutProperty(LANDMARKS_LAYER_ID, "visibility", "none")
+			}
+
+			if (activeBridgeCorridors.length) {
+				applyLoadedBridgeCorridorSuppression(map, activeBridgeCorridors, savedBridgeFilters)
+			}
+
+			buildingsRef.current = buildings
+		}
+
+		const onStyleReload = () => {
+			savedBridgeFilters.clear()
+			mount()
+		}
+
+		mount()
+		map.on("style.load", onStyleReload)
+		map.on("styledata", mount)
+		map.on("load", mount)
+		map.on("idle", mount)
+
+		return () => {
+			unregisterLayer()
+			unsubscribeLook()
+			map.off("style.load", onStyleReload)
+			map.off("styledata", mount)
+			map.off("load", mount)
+			map.off("idle", mount)
+			endPhase?.()
+			buildingsRef.current = null
+			landmarkFallbackAreasRef.current = []
+			restoreBridgeCorridorSuppression(map, savedBridgeFilters)
+			layerHandles.setSuppressedBridgeCorridors([])
+
+			if (map.getLayer(LANDMARKS_LAYER_ID)) {
+				map.removeLayer(LANDMARKS_LAYER_ID)
+			}
+
+			if (map.getLayer(COMPACT_BUILDINGS_LAYER_ID)) {
+				map.removeLayer(COMPACT_BUILDINGS_LAYER_ID)
+			}
+		}
+	}, [map, tileset, buildingsEngaged, lookStore, layerHandles])
+
+	useEffect(() => {
+		if (!map || !budget || !cityModelsEnabled || !buildingsEngaged || !cityDwell.everArmed) return
+
+		let removed = false
+		let endPhase: (() => void) | null = null
+
+		// three.js and 3DTilesRendererJS load only on a page that draws city models.
+		// The main bundle stays without them.
+		void (async () => {
+			const { CityModelsLayer } = await import("#scene/city-models/layer")
+
+			if (removed || map.getLayer(CITY_MODELS_LAYER_ID)) return
+
+			const cityModels = new CityModelsLayer(
+				CITY_TILESETS,
+				(city) => new URL(cityTilesetPath(city), PRODUCTION_CONFIG.tileWorkerURL).href,
+				(covered) => {
+					cityBoundsRef.current = covered.map((city) => city.bounds)
+					buildingsRef.current?.setHiddenAreas([...landmarkFallbackAreasRef.current, ...cityBoundsRef.current])
+				},
+				budget
+			)
+
+			cityModels.setActivating(cityArmedRef.current)
+			endPhase = guardUntilIdle(map)
+			map.addLayer(cityModels, findFirstSymbolLayer(map))
+			map.setLayerZoomRange(CITY_MODELS_LAYER_ID, CITY_MODELS_MIN_ZOOM, MAX_STYLE_ZOOM)
+			cityModelsRef.current = cityModels
+		})()
+
+		return () => {
+			removed = true
+			endPhase?.()
+			cityModelsRef.current = null
+
+			if (map.getLayer(CITY_MODELS_LAYER_ID)) {
+				map.removeLayer(CITY_MODELS_LAYER_ID)
+			}
+		}
+	}, [map, budget, cityModelsEnabled, buildingsEngaged, cityDwell.everArmed])
+
+	// Once mounted, compact MWB2 tiles stream continuously during pans (capped by MAX_REQUESTS).
+	// Heavy 3D Tiles city models still wait for camera dwell.
+	useEffect(() => {
+		buildingsRef.current?.setFetching(buildingsEngaged)
+	}, [buildingsEngaged])
+
+	useEffect(() => {
+		cityArmedRef.current = cityDwell.armed
+		cityModelsRef.current?.setActivating(cityDwell.armed)
+	}, [cityDwell.armed])
+
+	return null
+}

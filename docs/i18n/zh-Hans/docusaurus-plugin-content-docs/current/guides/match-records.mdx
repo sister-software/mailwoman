@@ -1,0 +1,155 @@
+---
+title: 匹配与去重地址记录
+description: 使用 mailwoman 解析 CRM 或数据仓库中的原始地址，按邮政编码对候选记录分块，并通过 @mailwoman/match 对记录对打分，实现缩写归一的同时保持不同公寓单元相互独立。
+role: guide
+source-of-truth: packages/match/lib/blocking.ts, packages/match/lib/fellegi-sunter.ts, packages/match/lib/comparators.ts
+verified-with: mailwoman and @mailwoman/match v12.6.0 on Node.js v26.2.0 and Linux x64, checked 2026-12-15
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 匹配与去重地址记录
+
+进入 CRM 与数据仓库的重复客户地址常带有不同的缩写写法（例如 `5th Ave` 与 `5th Avenue`、`Apt 4B` 与 `Apartment 4B`），而彼此独立的邻居则可能共享同一栋建筑与同一邮政编码（例如 `Apt 4B` 与 `Apt 4C`）。直接比较原始字符串会漏掉真正的重复记录，而简单丢弃公寓号又会把不同住户误合并。
+
+请采用两阶段流水线：先使用 `mailwoman` 将每条原始地址解析为结构化字段，再使用 `@mailwoman/match` 结合 Fellegi-Sunter 对数优势比权重对候选记录对进行分块与打分。
+
+## 前提条件
+
+<CommonPrerequisites />
+
+安装解析器与匹配器软件包：
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/core @mailwoman/match
+```
+
+## 1. 解析原始地址、按邮政编码分块并对记录对打分
+
+将以下脚本保存为 `match-records.ts`。脚本会解析四条原始地址字符串、规范化公寓前缀，通过 `block` 仅生成共享同一邮政编码的候选对，并使用 `scorePair` 对 `house_number`、`street` 和 `unit` 进行打分：
+
+```ts
+import { decodeAsJSON } from "@mailwoman/core/decoder"
+import { block, exactKey, nameSimilarity, scorePair, similarityComparison } from "@mailwoman/match"
+import { createParser } from "mailwoman"
+
+interface CRMRecord {
+	id: string
+	raw: string
+	houseNumber: string
+	street: string
+	unit: string
+	postcode: string
+}
+
+const normalizeUnit = (value: string) =>
+	value
+		.toLowerCase()
+		.replace(/^(apt|apartment|ste|suite|unit|#)\s*/i, "")
+		.trim()
+
+const rows = [
+	{ id: "A1", raw: "350 5th Ave Apt 4B, New York, NY 10118" },
+	{ id: "A2", raw: "350 5th Avenue, Apartment 4B, New York, NY 10118" },
+	{ id: "B1", raw: "350 5th Ave Apt 4C, New York, NY 10118" },
+	{ id: "C1", raw: "1600 Pennsylvania Ave NW, Washington, DC 20500" },
+]
+
+await using parser = await createParser()
+
+const parsed: CRMRecord[] = []
+
+for (const row of rows) {
+	const { tree } = await parser.parse(row.raw)
+	const c = decodeAsJSON(tree)
+
+	parsed.push({
+		id: row.id,
+		raw: row.raw,
+		houseNumber: String(c.house_number ?? ""),
+		street: String(c.street ?? "").toLowerCase(),
+		unit: normalizeUnit(String(c.unit ?? "")),
+		postcode: String(c.postcode ?? ""),
+	})
+}
+
+const model = {
+	lambda: 0.1,
+	comparisons: [
+		similarityComparison({
+			name: "house_number",
+			extract: (r: CRMRecord) => r.houseNumber,
+			levels: [
+				{ label: "exact", minSimilarity: 1, m: 0.92, u: 0.05 },
+				{ label: "different", minSimilarity: 0, m: 0.08, u: 0.95 },
+			],
+			similarity: (a, b) => Number(a !== "" && a === b),
+		}),
+		similarityComparison({
+			name: "street",
+			extract: (r: CRMRecord) => r.street,
+			levels: [
+				{ label: "exact", minSimilarity: 0.95, m: 0.9, u: 0.03 },
+				{ label: "close", minSimilarity: 0.78, m: 0.08, u: 0.07 },
+				{ label: "different", minSimilarity: 0, m: 0.02, u: 0.9 },
+			],
+			similarity: nameSimilarity,
+		}),
+		similarityComparison({
+			name: "unit",
+			extract: (r: CRMRecord) => r.unit,
+			levels: [
+				{ label: "exact", minSimilarity: 1, m: 0.95, u: 0.05 },
+				{ label: "different", minSimilarity: 0, m: 0.02, u: 0.95 },
+			],
+			similarity: (a, b) => Number(a === b),
+		}),
+	],
+}
+
+const { pairs, droppedBlocks } = block(
+	parsed,
+	exactKey((r: CRMRecord) => r.postcode)
+)
+
+if (droppedBlocks.length) {
+	console.warn(`Dropped ${droppedBlocks.length} oversized blocks`)
+}
+
+for (const [left, right] of pairs) {
+	const result = scorePair(model, left, right)
+	const decision = result.weight >= 6 ? "auto-merge" : result.weight >= 2 ? "review" : "distinct"
+
+	console.log(`${left.id} <-> ${right.id}: weight=${result.weight.toFixed(2)} bits (${decision})`)
+}
+```
+
+## 2. 运行并核对判定结果
+
+运行 `node match-records.ts`：
+
+```text
+A1 <-> A2: weight=10.19 bits (auto-merge)
+A1 <-> B1: weight=0.37 bits (distinct)
+A2 <-> B1: weight=0.37 bits (distinct)
+```
+
+可以看到每个阶段的作用：
+
+- **邮政编码分块在打分前过滤掉了 `C1`（`20500`）**，避免无关邮政编码消耗两两比对计算。
+- **结构化解析加上单元规范化合并了 `A1` 与 `A2`（`+10.19 bits`）**，尽管一条写成 `5th Ave Apt 4B`，另一条写成 `5th Avenue, Apartment 4B`。
+- **单元不一致使 `A1`/`A2` 与 `B1` 保持分离（`+0.37 bits`）**，不会将同一门牌地址下的 Apartment `4B` 与 Apartment `4C` 错误合并。
+
+## 3. 在您自己的数据上校准阈值
+
+上述权重（`m`、`u`、`lambda`）与阈值（自动合并 `6` bits，人工复核 `2` bits）仅为演示起步值。在生产数据表上启用自动合并之前：
+
+1. **分别标注调优集与留出评测集：** 从您自己的数据库中人工标注一小批具有代表性的记录对，划分为调优集和独立评测集，仅在调优集上选定 `auto-merge` 与 `review` 阈值。
+2. **邮政编码存在噪声时使用多组分块键：** 仅靠单个精确邮政编码键会漏掉错输一位数字的重复记录。请结合第二组分块键（例如城市 + 规范化街道，或地理编码后的空间 H3 网格），确保即使邮政编码不同，候选对依然能够进入比对。
+3. **检查被丢弃的分块与边界案例：** 检查 `droppedBlocks` 中的超大分桶（例如高密度写字楼或空邮政编码），并结合原始输入字符串审计误合并与漏检重复项。
+4. **将地址匹配与个人/企业实体解析分开：** 同一套公寓内的两位住户会共享同一个地址。合并账户记录时，除地址得分外，还必须结合姓名、邮箱或税号等证据。
+
+## 下一步
+
+- [记录去重概览](/features/record-deduplication)：了解批量数仓工作流与经济性。
+- [软件包与运行时](../reference/packages-and-runtime.mdx)与[编程库参考](../reference/library.mdx)：查看解析器与匹配器的导出接口。

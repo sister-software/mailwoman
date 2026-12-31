@@ -1,0 +1,244 @@
+# Registry-backed structured prediction
+
+This page describes how Mailwoman may use address registries (BAN, BAG, TIGER, WOF, OSM)
+and why they feed the model instead of deciding for it. Registries supply data for synthetic training
+examples and soft lexical priors at parse time. The model resolves ambiguity.
+
+This page extends [closed-vocab fields: model-first](./closed-vocab-fields-model-first.mdx)
+to streets. That page decided `country` / `po_box` / `cedex`: the gazetteer enters as a soft
+feature and never substitutes for the model. This page decides street names. The temptation
+to substitute is much stronger here, because a national register does contain every street.
+
+## Rejected architectures
+
+The project tried both architectures below before adopting the current design. The failures explain
+why a change that moves toward either architecture can reintroduce old defects.
+
+### Not a dictionary parser
+
+Pelias matches phrases against curated dictionaries. It works very well on exact template
+matches and fails badly on messy input, because its hypothesis space is **closed**: it
+cannot propose a phrase that its dictionaries do not contain. The dictionaries themselves
+show this. In `pelias/parser/resources/pelias/dictionaries`, each file records a synonym or
+word fragment that broke something. Some entries are fixes for past failures and others are
+reasonable design choices, and it is hard to tell which is which. Better maintenance wouldn't
+remove that ambiguity, because it comes from the architecture.
+
+A register used as a veto behaves like a dictionary parser with probabilities attached. It
+fails on the same input for the same reason: it penalizes a street because the register hasn't
+seen it.
+
+### Not resolver-as-arbiter
+
+Phase 4a tried to let the resolver choose between k-best readings. That approach fails in a
+way that tuning can't fix: **the resolver needs a house number or a locality to resolve, so it has no evidence
+for exactly the bare fragments that need it.** `Rue Montmartre` with no other component gives
+the resolver no candidate to resolve, so it can't choose a reading for the class that motivated
+this work. Phase 4a measured this result. See the
+Phase 4a verdict.
+
+Both architectures asked a component downstream of the model to resolve the model's uncertainty.
+The component returned confidence scores without evidence for its choice.
+
+## The two channels
+
+A registry can influence the parse in exactly two ways. The model makes every other
+decision.
+
+### 1. Soft lexical prior
+
+The prior is a positive-only bias, weighted by source tier and scope. Its constant is tuned
+**per locale family** rather than once globally.
+
+### 2. Synthetic coverage
+
+Phenomenon recipes run at a capped ratio and are split source-disjoint by normalized street
+surface. If the model has never seen a bare street, inference-time evidence cannot fix its
+prior, so the fix belongs in training.
+
+## The provider
+
+All registry evidence goes through one abstraction, so that a tier cannot gain a capability
+it was not granted without that change being visible:
+
+```ts
+interface StreetNameEvidenceProvider {
+	lookup(surface: string, locale: LocaleHint, scope?: EvidenceScope): StreetNameEvidence
+}
+
+interface StreetNameEvidence {
+	exists: boolean
+	confidence: number
+	source: string
+	sourceTier: EvidenceTier // A | B | C | D
+	scopeLevel: ScopeLevel // global | region | locality | postcode
+	frequency: number
+}
+```
+
+`sourceTier` is part of the return value, so a consumer doesn't have to derive it by
+pattern-matching `source`. Confidence depends on tier and scope, so the tier must be
+available where the bias is applied.
+
+### Rules
+
+1. **Use positive evidence only.**
+2. **Confidence depends on source tier and scope.**
+3. **Never apply a global veto.**
+4. **Tune bias per locale family** rather than using one universal constant.
+5. **Split eval/train by street surface** rather than by record row.
+
+Rule 1 is the rule most likely to be broken. Negative evidence from an incomplete register
+reproduces Pelias's dictionary failure in a soft form. It penalizes any real street absent from the
+register. The penalty is hard to identify in the output because it appears as a probability. No tier supplies global negative
+evidence, including the tiers that are complete in principle.
+
+Rule 5 addresses a problem we've already encountered in a similar form. A row-disjoint
+split lets the same street surface appear on both sides of the boundary. The eval then
+measures memorization of `Rue de Rivoli` while appearing to measure generalization to
+unseen streets.
+
+## Capability tiers
+
+| Tier  | Data                                                         | Allowed use                                  | Not allowed                                                         |
+| ----- | ------------------------------------------------------------ | -------------------------------------------- | ------------------------------------------------------------------- |
+| **A** | Authoritative street/address registers — FR BAN, NL BAG-like | Eval, augmentation, positive name-index bias | Negative evidence                                                   |
+| **B** | Road/address-range data — US TIGER                           | Positive bias **only with scope**            | Unscoped/global evidence, negative evidence                         |
+| **C** | Admin gazetteers — WOF                                       | Locality/region/country evidence             | **Street existence**, negative evidence                             |
+| **D** | OSM-like broad data                                          | Experiments, coverage-gap analysis           | Product use without licensing/attribution review, negative evidence |
+
+### Tier A: national address registers
+
+BAN is the first test case because it is clean, national, and complete for street names.
+It is the only tier where the absence of a street gives any information, and the only
+source against which the augmentation can be graded with real data. Other locales follow
+**by tier, afterward**, as a separate step.
+
+### Tier B: road and address-range data with scope
+
+`Main St` without scope is weak evidence. It exists in nearly every US locality, so its
+existence doesn't distinguish anything. `Main St` with `CA`, `Santa Clara`, or a ZIP is
+useful.
+
+**A scope reintroduces the dependency on a locality.** The same problem ended Phase 4a. If
+the scope has to come from a resolve, Tier B has no evidence for exactly the bare fragments that need it. Tier B
+evidence is usable only when the scope is present in the input.
+
+### Tier C: admin gazetteers
+
+WOF stores admin polygons. It also stores famous streets **as places**, and `rue`,
+`boulevard`, and `place` are gazetteer entries themselves. A WOF hit shows that the street name
+is a gazetteer entry. It doesn't prove that a street exists. `Rue Montmartre` then looks like evidence for
+`locality`, which is the error this work is trying to fix.
+
+This was measured. Run over the Paris fixtures, the shipped FST (`fst-global-priority.bin`)
+returns 43 distinct surfaces, and 37 of them would fire an emission bias:
+
+| surface        | placetype : importance                  |
+| -------------- | --------------------------------------- |
+| `rue`          | localadmin 0.145, `neighbourhood` 0.149 |
+| `boulevard`    | `neighbourhood` 0.167                   |
+| `place`        | `neighbourhood` 0.169                   |
+| `la`           | locality **0.850**                      |
+| `du`           | region **0.650**                        |
+| `londres`      | region 0.937, locality 0.936            |
+| `saintgermain` | locality 0.386                          |
+| `12`, `2`, …   | localadmin 0.05–0.15                    |
+
+The French particles produce the strongest hits in the table. `la` scores 0.850 as a
+locality inside street phrases like `Rue de la Paix`, and bare house numbers match
+localadmin places.
+
+The measured effect is zero. The Paris target class scores 33/63 with the prior off and 33/63
+with it on, with two fixtures changing in opposite directions. The prior is therefore not what
+causes these addresses to fail today. The model produces the locality reading on its own,
+because it learned from a corpus where bare street fragments are rare and bare localities are
+common. The cause is the training distribution, so the BAN corpus recipe takes priority over
+every inference-time change.
+
+Keep the tier rule even when the measured effect is zero. The rule follows from what the data encodes.
+A channel that answers "is this a locality" must never be read as answering "is this
+a street," and a future consumer that did so would be reading the table above.
+
+### Tier D: broad open data
+
+OSM has the best coverage available for gap analysis and for experiments that need breadth.
+Source quality, licensing, and attribution decide what can ship. The `@mailwoman/osm` package ships
+only code. Operators who opt in build the ODbL database locally.
+
+## Train on phenomenon recipes
+
+Each locale samples these recipes from its Tier A register:
+
+1. **bare street** — `Rue Montmartre`
+2. **street + particle** — `Rue de la Paix`, `Avenue des Champs-Élysées`
+3. **street + house number**
+4. **admin/street homonym** — the polarity class
+5. **date-name** — `Rue du 11-Novembre-1918`
+6. **alphanumeric house number**
+
+**Recipe ratios stay capped** so that full-address performance doesn't regress. The cap
+prevents the regression, and the regression guard on full addresses checks that it did. A
+recipe that fixes fragments by degrading normal addresses moves the failure to rows the
+fragment board doesn't score.
+
+Label policy for street recipes: the **full street phrase** is labeled `street`, including
+affix, particle, apostrophe, hyphenated compound, and date-name material.
+
+## Eval: two boards, three questions
+
+| Board                     | Question                    | Instrument                                                    |
+| ------------------------- | --------------------------- | ------------------------------------------------------------- |
+| **Global parity floor**   | Do no harm                  | `mailwoman eval parity` — broad, the standing floors          |
+| **Locale fragment board** | Did the targeted class move | `mailwoman eval fragment-board` — per-class, Wilson intervals |
+
+A change ships when board 1 stays at or above its floors **and** board 2 improves. Neither
+board is sufficient on its own.
+
+Two boards are needed for a concrete reason. The span-head work scored +23.8pp on its
+target class and roughly +0 net overall. An aggregate report would describe the change as within
+noise and conceal both the +23.8pp gain and the losses in other classes.
+A 3/15 cell on a 63-row fixture has a 95% Wilson interval of 7–45%, which is too wide to
+be useful. The fragment board samples BAN at ~400 rows per class, so each targeted class
+gets a real error bar.
+
+The first run of the board (v264, the shipped model) shows the kind of defect the board is
+designed to catch. The model is the same in every class. The two house-number classes draw
+from the same streets as bare-street, street-particle and date-name, and the only difference
+is a leading number:
+
+| class                             |   n |  rate | 95% CI         |
+| --------------------------------- | --: | ----: | -------------- |
+| street-housenumber                | 400 | 0.925 | [0.895, 0.947] |
+| alnum-housenumber                 | 400 | 0.925 | [0.895, 0.947] |
+| bare-street                       | 400 | 0.215 | [0.178, 0.258] |
+| street-particle                   | 400 | 0.273 | [0.231, 0.318] |
+| admin-street-homonym              | 400 | 0.087 | [0.064, 0.119] |
+| date-name                         | 400 | 0.055 | [0.037, 0.082] |
+| bare-locality _(emits no street)_ | 400 | 0.980 | [0.961, 0.990] |
+
+With a house number, the rate is 92.5% [0.895, 0.947]. Without one, it is 21.5% [0.178, 0.258].
+The intervals don't overlap.
+
+### The third question: what does the board _not_ score?
+
+The two boards as first built missed one failure. Every street metric in the repo keeps only rows
+that have a gold street label. A street **hallucinated on an input that has no street**
+was therefore invisible to all of them: `New York, NY` → `street="new york"` could never
+lose a point. The span decode failed in exactly the rows the filter dropped, so the metric
+overstated that decode's accuracy **in particular**.
+
+The fragment board therefore includes a **negative class**: `bare-locality` rows that
+assert the parser emits _no_ street.
+
+Apply this check generally. This work hit three measurement failures of this kind: starved
+channels, a resolver without evidence, and a filtered corpus. Before trusting a board, ask
+which rows it drops. A registered baseline doesn't catch this: a baseline over a filtered
+corpus reproduces the same number on every run and doesn't test the rows the filter dropped.
+
+## The three causes
+
+This work addresses three interacting causes: a training distribution that
+underrepresents bare streets, an objective that rewards token correctness over useful
+spans, and a resolver that has no evidence where a choice between readings is needed.
+Registries address the first cause. They must not be used to hide the second or the third.

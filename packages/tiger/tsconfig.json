@@ -1,0 +1,20 @@
+{
+	"extends": "@sister.software/tsconfig/node",
+	"compilerOptions": {
+		"rootDir": "./lib",
+		"allowSyntheticDefaultImports": true,
+		"emitDecoratorMetadata": true,
+		"emitDeclarationOnly": false,
+		"rewriteRelativeImportExtensions": true,
+		"erasableSyntaxOnly": true,
+		"experimentalDecorators": true
+	},
+	"include": ["./lib/**/*"],
+	"exclude": ["./out/**/*", "./test/**/*", "./**/*.test.ts"],
+	"references": [
+		{ "path": "../sqlite" },
+		// ---
+		{ "path": "../core" },
+		{ "path": "../spatial" }
+	]
+}

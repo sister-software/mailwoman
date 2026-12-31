@@ -1,0 +1,155 @@
+---
+title: 住所レコードを照合・重複排除する
+description: mailwoman で CRM やデータウェアハウスの生の住所をパースし、郵便番号で候補をブロッキングして @mailwoman/match でペアをスコアリングすることで、表記ゆれを統合しつつ別の部屋番号を分離したまま保ちます。
+role: guide
+source-of-truth: packages/match/lib/blocking.ts, packages/match/lib/fellegi-sunter.ts, packages/match/lib/comparators.ts
+verified-with: mailwoman and @mailwoman/match v12.6.0 on Node.js v26.2.0 and Linux x64, checked 2026-12-15
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 住所レコードを照合・重複排除する
+
+CRM やデータウェアハウスには、同じ顧客の住所が異なる略記（`5th Ave` と `5th Avenue`、`Apt 4B` と `Apartment 4B`）で重複登録される一方、同じ建物と郵便番号を共有する別の世帯（`Apt 4B` と `Apt 4C`）も混在します。生の文字列比較では本来の重複を取りこぼし、部屋番号を切り捨ててしまうと別世帯を誤って統合してしまいます。
+
+そこで 2 段階のパイプラインを使用します。まず `mailwoman` ですべての生の住所を構造化フィールドへパースし、次に `@mailwoman/match` を用いて Fellegi-Sunter の対数オッズ重みで候補ペアをブロッキングおよびスコアリングします。
+
+## 前提条件
+
+<CommonPrerequisites />
+
+パーサーおよびマッチャーパッケージをインストールします。
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/core @mailwoman/match
+```
+
+## 1. 生の住所をパースし、郵便番号でブロッキングしてペアをスコアリングする
+
+次のスクリプトを `match-records.ts` として保存します。4 件の生の住所文字列をパースして部屋番号の接頭辞を正規化し、`block` で郵便番号が一致するペアのみを候補に挙げたうえで、`scorePair` により `house_number`、`street`、`unit` をスコアリングします。
+
+```ts
+import { decodeAsJSON } from "@mailwoman/core/decoder"
+import { block, exactKey, nameSimilarity, scorePair, similarityComparison } from "@mailwoman/match"
+import { createParser } from "mailwoman"
+
+interface CRMRecord {
+	id: string
+	raw: string
+	houseNumber: string
+	street: string
+	unit: string
+	postcode: string
+}
+
+const normalizeUnit = (value: string) =>
+	value
+		.toLowerCase()
+		.replace(/^(apt|apartment|ste|suite|unit|#)\s*/i, "")
+		.trim()
+
+const rows = [
+	{ id: "A1", raw: "350 5th Ave Apt 4B, New York, NY 10118" },
+	{ id: "A2", raw: "350 5th Avenue, Apartment 4B, New York, NY 10118" },
+	{ id: "B1", raw: "350 5th Ave Apt 4C, New York, NY 10118" },
+	{ id: "C1", raw: "1600 Pennsylvania Ave NW, Washington, DC 20500" },
+]
+
+await using parser = await createParser()
+
+const parsed: CRMRecord[] = []
+
+for (const row of rows) {
+	const { tree } = await parser.parse(row.raw)
+	const c = decodeAsJSON(tree)
+
+	parsed.push({
+		id: row.id,
+		raw: row.raw,
+		houseNumber: String(c.house_number ?? ""),
+		street: String(c.street ?? "").toLowerCase(),
+		unit: normalizeUnit(String(c.unit ?? "")),
+		postcode: String(c.postcode ?? ""),
+	})
+}
+
+const model = {
+	lambda: 0.1,
+	comparisons: [
+		similarityComparison({
+			name: "house_number",
+			extract: (r: CRMRecord) => r.houseNumber,
+			levels: [
+				{ label: "exact", minSimilarity: 1, m: 0.92, u: 0.05 },
+				{ label: "different", minSimilarity: 0, m: 0.08, u: 0.95 },
+			],
+			similarity: (a, b) => Number(a !== "" && a === b),
+		}),
+		similarityComparison({
+			name: "street",
+			extract: (r: CRMRecord) => r.street,
+			levels: [
+				{ label: "exact", minSimilarity: 0.95, m: 0.9, u: 0.03 },
+				{ label: "close", minSimilarity: 0.78, m: 0.08, u: 0.07 },
+				{ label: "different", minSimilarity: 0, m: 0.02, u: 0.9 },
+			],
+			similarity: nameSimilarity,
+		}),
+		similarityComparison({
+			name: "unit",
+			extract: (r: CRMRecord) => r.unit,
+			levels: [
+				{ label: "exact", minSimilarity: 1, m: 0.95, u: 0.05 },
+				{ label: "different", minSimilarity: 0, m: 0.02, u: 0.95 },
+			],
+			similarity: (a, b) => Number(a === b),
+		}),
+	],
+}
+
+const { pairs, droppedBlocks } = block(
+	parsed,
+	exactKey((r: CRMRecord) => r.postcode)
+)
+
+if (droppedBlocks.length) {
+	console.warn(`Dropped ${droppedBlocks.length} oversized blocks`)
+}
+
+for (const [left, right] of pairs) {
+	const result = scorePair(model, left, right)
+	const decision = result.weight >= 6 ? "auto-merge" : result.weight >= 2 ? "review" : "distinct"
+
+	console.log(`${left.id} <-> ${right.id}: weight=${result.weight.toFixed(2)} bits (${decision})`)
+}
+```
+
+## 2. 実行して判定結果を確認する
+
+`node match-records.ts` を実行します。
+
+```text
+A1 <-> A2: weight=10.19 bits (auto-merge)
+A1 <-> B1: weight=0.37 bits (distinct)
+A2 <-> B1: weight=0.37 bits (distinct)
+```
+
+各ステージが果たした役割を確認してください。
+
+- **郵便番号ブロッキングにより、スコアリング前に `C1`（`20500`）が除外されました。** 無関係な郵便番号どうしで総当たり比較の計算コストを消費せずに済みます。
+- **構造化パースと部屋番号の正規化により、`A1` と `A2` が統合判定（`+10.19 bits`）されました。** 一方が `5th Ave Apt 4B`、もう一方が `5th Avenue, Apartment 4B` と表記されていても同一と判定されます。
+- **部屋番号の不一致により、`A1`・`A2` と `B1` は分離（`+0.37 bits`）されたまま維持されました。** 同じ番地の `4B` 号室と `4C` 号室を誤って統合することを防いでいます。
+
+## 3. 自社データに合わせてしきい値を較正する
+
+上記の重み（`m`、`u`、`lambda`）としきい値（自動統合 `6` bits、レビュー `2` bits）は例示用の初期値です。本番テーブルで統合を自動化する前に、次の手順を実施してください。
+
+1. **調整用とホールドアウト用のサンプルを分けてラベル付けする：** 自社データベースから代表的なペアの小規模サンプルを人手でラベル付けし、調整用セットと独立した評価用セットに分割したうえで、`auto-merge` と `review` のしきい値は調整用セットのみで選定します。
+2. **郵便番号にノイズがある場合は複数のブロッキングキーを併用する：** 単一の完全一致郵便番号キーでは、1 桁だけ誤入力された重複を取りこぼします。郵便番号が異なる場合でも候補ペアが生成されるよう、第 2 のブロッキングキー（市区町村 + 正規化済み通り名、またはジオコーディング後の空間 H3 セルなど）を組み合わせてください。
+3. **除外されたブロックとエッジケースを検査する：** `droppedBlocks` に過大なバケット（高密度な商業ビルや空の郵便番号など）が含まれていないか確認し、誤統合と重複の見逃しの両方を元の入力文字列とあわせて監査します。
+4. **住所照合と個人・法人名寄せを分離する：** 同じ部屋に住む 2 人の入居者は同じ住所を共有します。アカウントの統合には、住所スコアに加えて氏名、メールアドレス、または法人番号・納税者番号などの根拠が必要です。
+
+## 次のステップ
+
+- [レコード重複排除の概要](/features/record-deduplication)：バッチデータウェアハウス向けワークフローとコスト構造をまとめています。
+- [パッケージとランタイム](../reference/packages-and-runtime.mdx)および[ライブラリリファレンス](../reference/library.mdx)：パーサーとマッチャーのエクスポート仕様です。

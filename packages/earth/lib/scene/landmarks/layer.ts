@@ -1,0 +1,488 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+/**
+ * Dedicated WebGL2 custom layer drawing procedural and GLB v1/v2 landmark meshes with
+ * terrain-aware elevation seating, horizon mist, solar lighting, pitch-accordion sync,
+ * byte-budgeted LRU caching, LOD hysteresis, and loaded-only suppression callbacks.
+ */
+
+import type { ResolvedSceneLook } from "@mailwoman/cartographer/look"
+import { hexToLinearRGB } from "@mailwoman/cartographer/styles/color"
+import { type LatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
+import { mercatorMetersPerWorldUnit } from "@mailwoman/spatial/projection/web-mercator"
+import {
+	isGLBLandmark,
+	type Landmark,
+	type LandmarkMesh,
+	LandmarkModelFormat,
+	readLandmarkMesh,
+} from "@mailwoman/structures/landmarks"
+import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap } from "maplibre-gl"
+
+import {
+	applyResolvedLookToCompactBuildings,
+	createDefaultCompactBuildingLook,
+} from "../compact-buildings/look-uniforms.ts"
+import { computeMapSceneHorizon } from "../horizon-haze/pitch.ts"
+import { DEFAULT_LANDMARK_GPU_BUDGET_BYTES, LandmarkModelCache } from "../landmark-cache.ts"
+import { cameraMercatorPosition, mercatorWorld } from "../mercator-world.ts"
+import { type SceneMesh, tokyoSkytreeMesh, tokyoTowerMesh } from "../meshes.ts"
+import { pitchAccordionFactor } from "../vector-buildings/occlusion.ts"
+import { estimateLandmarkProjectedPixels, resolveLandmarkElevationM, selectLandmarkLOD } from "./placement.ts"
+import { type LandmarkProgram, linkLandmarkProgram } from "./shader.ts"
+
+/**
+ * MapLibre style layer ID for the WebGL2 landmarks custom layer.
+ */
+export const LANDMARKS_LAYER_ID = "earth-landmarks"
+
+const LANDMARK_MIN_ZOOM = 12
+const MAX_PROJECTION_TRANSITION = 0.01
+const MAX_RESIDENT_LANDMARKS = 64
+const DEG_TO_RAD = Math.PI / 180
+const FULL_ALPHA = 255
+const POSITION_COMPONENTS = 3
+const COLOR_COMPONENTS = 4
+const BYTES_PER_FLOAT = 4
+
+const PROCEDURAL_MESH_BUILDERS: Readonly<Record<string, () => SceneMesh>> = {
+	"tokyo-tower": tokyoTowerMesh,
+	"tokyo-skytree": tokyoSkytreeMesh,
+}
+
+interface GPULandmarkMesh {
+	readonly vao: WebGLVertexArrayObject
+	readonly buffers: WebGLBuffer[]
+	readonly indexCount: number
+	readonly hasVertexColor: boolean
+	readonly bytes: number
+	readonly path: string
+}
+
+/**
+ * Multiplies `mercatorToClip` (float64) by the local ENU-to-Mercator matrix into `out`.
+ */
+function composeENUToClip(
+	mercatorToClip: ArrayLike<number>,
+	anchorMercX: number,
+	anchorMercY: number,
+	baseElevM: number,
+	metersToMerc: number,
+	out: Float32Array
+): void {
+	const m0 = mercatorToClip[0]!
+	const m1 = mercatorToClip[1]!
+	const m2 = mercatorToClip[2]!
+	const m3 = mercatorToClip[3]!
+	const m4 = mercatorToClip[4]!
+	const m5 = mercatorToClip[5]!
+	const m6 = mercatorToClip[6]!
+	const m7 = mercatorToClip[7]!
+	const m8 = mercatorToClip[8]!
+	const m9 = mercatorToClip[9]!
+	const m10 = mercatorToClip[10]!
+	const m11 = mercatorToClip[11]!
+	const m12 = mercatorToClip[12]!
+	const m13 = mercatorToClip[13]!
+	const m14 = mercatorToClip[14]!
+	const m15 = mercatorToClip[15]!
+
+	const az = baseElevM * metersToMerc
+
+	// Column 0: +east (+x in Mercator)
+	out[0] = m0 * metersToMerc
+	out[1] = m1 * metersToMerc
+	out[2] = m2 * metersToMerc
+	out[3] = m3 * metersToMerc
+	// Column 1: +north (-y in Mercator)
+	out[4] = -m4 * metersToMerc
+	out[5] = -m5 * metersToMerc
+	out[6] = -m6 * metersToMerc
+	out[7] = -m7 * metersToMerc
+	// Column 2: +up (+z in Mercator)
+	out[8] = m8 * metersToMerc
+	out[9] = m9 * metersToMerc
+	out[10] = m10 * metersToMerc
+	out[11] = m11 * metersToMerc
+	// Column 3: anchor translation in float64
+	out[12] = m0 * anchorMercX + m4 * anchorMercY + m8 * az + m12
+	out[13] = m1 * anchorMercX + m5 * anchorMercY + m9 * az + m13
+	out[14] = m2 * anchorMercX + m6 * anchorMercY + m10 * az + m14
+	out[15] = m3 * anchorMercX + m7 * anchorMercY + m11 * az + m15
+}
+
+function uploadLandmarkMesh(gl: WebGL2RenderingContext, mesh: LandmarkMesh, path: string): GPULandmarkMesh {
+	const vertexCount = mesh.positions.length / POSITION_COMPONENTS
+	const normals = mesh.normals ?? new Float32Array(vertexCount * POSITION_COMPONENTS)
+	const hasVertexColor = mesh.colors != null
+	const colors = mesh.colors ?? new Uint8Array(vertexCount * COLOR_COMPONENTS).fill(FULL_ALPHA)
+
+	const vao = gl.createVertexArray()!
+	gl.bindVertexArray(vao)
+
+	const posBuf = gl.createBuffer()!
+	gl.bindBuffer(gl.ARRAY_BUFFER, posBuf)
+	gl.bufferData(gl.ARRAY_BUFFER, mesh.positions, gl.STATIC_DRAW)
+	gl.enableVertexAttribArray(0)
+	gl.vertexAttribPointer(0, POSITION_COMPONENTS, gl.FLOAT, false, 0, 0)
+
+	const normBuf = gl.createBuffer()!
+	gl.bindBuffer(gl.ARRAY_BUFFER, normBuf)
+	gl.bufferData(gl.ARRAY_BUFFER, normals, gl.STATIC_DRAW)
+	gl.enableVertexAttribArray(1)
+	gl.vertexAttribPointer(1, POSITION_COMPONENTS, gl.FLOAT, false, 0, 0)
+
+	const colBuf = gl.createBuffer()!
+	gl.bindBuffer(gl.ARRAY_BUFFER, colBuf)
+	gl.bufferData(gl.ARRAY_BUFFER, colors, gl.STATIC_DRAW)
+	gl.enableVertexAttribArray(2)
+	gl.vertexAttribPointer(2, COLOR_COMPONENTS, gl.UNSIGNED_BYTE, true, 0, 0)
+
+	const idxBuf = gl.createBuffer()!
+	gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf)
+	gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW)
+
+	gl.bindVertexArray(null)
+
+	const bytes =
+		mesh.positions.byteLength +
+		normals.byteLength +
+		colors.byteLength +
+		mesh.indices.byteLength +
+		vertexCount * BYTES_PER_FLOAT
+
+	return {
+		vao,
+		buffers: [posBuf, normBuf, colBuf, idxBuf],
+		indexCount: mesh.indices.length,
+		hasVertexColor,
+		bytes,
+		path,
+	}
+}
+
+function sceneMeshToLandmarkMesh(sceneMesh: SceneMesh): LandmarkMesh {
+	const positions = sceneMesh.attributes.positions.value
+	const normals = sceneMesh.attributes.normals.value
+	const rgb = sceneMesh.attributes.colors.value
+	const count = positions.length / POSITION_COMPONENTS
+	const colors = new Uint8Array(count * COLOR_COMPONENTS)
+
+	for (let i = 0; i < count; i++) {
+		colors[i * 4] = Math.round(Math.max(0, Math.min(1, rgb[i * 3] ?? 1)) * FULL_ALPHA)
+		colors[i * 4 + 1] = Math.round(Math.max(0, Math.min(1, rgb[i * 3 + 1] ?? 1)) * FULL_ALPHA)
+		colors[i * 4 + 2] = Math.round(Math.max(0, Math.min(1, rgb[i * 3 + 2] ?? 1)) * FULL_ALPHA)
+		colors[i * 4 + 3] = FULL_ALPHA
+	}
+
+	return {
+		positions,
+		normals,
+		colors,
+		indices: sceneMesh.indices.value,
+	}
+}
+
+const MIN_VIEW_PADDING_DEG = 0.012
+
+function expandedBounds(map: MapLibreMap): LatLonBounds {
+	const bounds = map.getBounds()
+	const dLon = Math.max((bounds.getEast() - bounds.getWest()) * 0.5, MIN_VIEW_PADDING_DEG)
+	const dLat = Math.max((bounds.getNorth() - bounds.getSouth()) * 0.5, MIN_VIEW_PADDING_DEG)
+
+	return {
+		minLon: bounds.getWest() - dLon,
+		maxLon: bounds.getEast() + dLon,
+		minLat: bounds.getSouth() - dLat,
+		maxLat: bounds.getNorth() + dLat,
+	}
+}
+
+export interface LandmarksLayerOptions {
+	readonly landmarks: readonly Landmark[]
+	readonly resolveModelURL: (path: string) => string
+	readonly onLoadedChange: (loaded: readonly Landmark[], viewBounds: LatLonBounds) => void
+	readonly gpuBudgetBytes?: number
+}
+
+export class LandmarksLayer implements CustomLayerInterface {
+	readonly id = LANDMARKS_LAYER_ID
+	readonly type = "custom"
+	readonly renderingMode = "3d"
+
+	readonly #landmarks: readonly Landmark[]
+	readonly #resolveModelURL: (path: string) => string
+	readonly #onLoadedChange: (loaded: readonly Landmark[], viewBounds: LatLonBounds) => void
+	readonly #cache: LandmarkModelCache<GPULandmarkMesh>
+	readonly #procedural = new Map<string, GPULandmarkMesh>()
+	readonly #inFlight = new Map<string, string>()
+	readonly #failedPaths = new Set<string>()
+	readonly #mvp = new Float32Array(16)
+	#look = createDefaultCompactBuildingLook()
+	#map: MapLibreMap | null = null
+	#gl: WebGL2RenderingContext | null = null
+	#program: LandmarkProgram | null = null
+	#lastReportedKey = ""
+
+	constructor(options: LandmarksLayerOptions) {
+		this.#landmarks = options.landmarks
+		this.#resolveModelURL = options.resolveModelURL
+		this.#onLoadedChange = options.onLoadedChange
+
+		this.#cache = new LandmarkModelCache<GPULandmarkMesh>(
+			MAX_RESIDENT_LANDMARKS,
+			options.gpuBudgetBytes ?? DEFAULT_LANDMARK_GPU_BUDGET_BYTES
+		)
+	}
+
+	setSceneLook(look: ResolvedSceneLook): void {
+		applyResolvedLookToCompactBuildings(this.#look, look)
+		this.#map?.triggerRepaint()
+	}
+
+	onAdd(map: MapLibreMap, gl: WebGL2RenderingContext | WebGLRenderingContext): void {
+		if (!(gl instanceof WebGL2RenderingContext)) return
+		this.#map = map
+		this.#gl = gl
+		this.#program = linkLandmarkProgram(gl)
+
+		for (const landmark of this.#landmarks) {
+			if (landmark.model.format !== LandmarkModelFormat.Procedural) continue
+			const builder = PROCEDURAL_MESH_BUILDERS[landmark.id]
+
+			if (!builder) continue
+			this.#procedural.set(landmark.id, uploadLandmarkMesh(gl, sceneMeshToLandmarkMesh(builder()), landmark.id))
+		}
+	}
+
+	onRemove(_map: MapLibreMap, gl: WebGL2RenderingContext | WebGLRenderingContext): void {
+		if (gl instanceof WebGL2RenderingContext) {
+			for (const gpu of this.#procedural.values()) {
+				this.#disposeGPU(gl, gpu)
+			}
+
+			for (const landmark of this.#landmarks) {
+				const gpu = this.#cache.delete(landmark.id)
+
+				if (gpu) {
+					this.#disposeGPU(gl, gpu)
+				}
+			}
+
+			if (this.#program) {
+				gl.deleteProgram(this.#program.program)
+			}
+		}
+
+		this.#procedural.clear()
+		this.#cache.clear()
+		this.#inFlight.clear()
+		this.#failedPaths.clear()
+		this.#program = null
+		this.#gl = null
+		this.#map = null
+	}
+
+	#disposeGPU(gl: WebGL2RenderingContext, gpu: GPULandmarkMesh): void {
+		gl.deleteVertexArray(gpu.vao)
+
+		for (const buffer of gpu.buffers) {
+			gl.deleteBuffer(buffer)
+		}
+	}
+
+	#loadGLB(landmark: Landmark, path: string, protectedIDs: ReadonlySet<string>): void {
+		if (this.#inFlight.get(landmark.id) === path || this.#failedPaths.has(path)) return
+
+		this.#inFlight.set(landmark.id, path)
+
+		if (!this.#cache.has(landmark.id)) {
+			this.#cache.markLoading(landmark.id)
+		}
+
+		void fetch(this.#resolveModelURL(path))
+			.then((response) => {
+				if (!response.ok) throw new Error(`${path} answered ${response.status}`)
+
+				return response.arrayBuffer()
+			})
+			.then((buffer) => {
+				const gl = this.#gl
+
+				if (!gl) return
+				const mesh = readLandmarkMesh(new Uint8Array(buffer))
+				const uploaded = uploadLandmarkMesh(gl, mesh, path)
+				const previous = this.#cache.get(landmark.id)
+				const evicted = this.#cache.setLoaded(landmark.id, uploaded, protectedIDs, uploaded.bytes)
+
+				if (previous) {
+					this.#disposeGPU(gl, previous)
+				}
+
+				for (const evictedID of evicted) {
+					const stale = this.#cache.delete(evictedID)
+
+					if (stale) {
+						this.#disposeGPU(gl, stale)
+					}
+				}
+
+				this.#map?.triggerRepaint()
+			})
+			.catch((error: unknown) => {
+				this.#failedPaths.add(path)
+
+				// Ensure a failed fetch doesn't leave a stale slot blocking base-footprint fallback.
+				if (this.#cache.get(landmark.id) === null) {
+					this.#cache.delete(landmark.id)
+				}
+
+				console.warn(`[mailwoman earth] landmark ${landmark.id} (${path}) failed to load`, error)
+
+				this.#map?.triggerRepaint()
+			})
+			.finally(() => {
+				if (this.#inFlight.get(landmark.id) === path) {
+					this.#inFlight.delete(landmark.id)
+				}
+			})
+	}
+
+	render(gl: WebGL2RenderingContext | WebGLRenderingContext, args: CustomRenderMethodInput): void {
+		const map = this.#map
+		const program = this.#program
+
+		if (!map || !program || !(gl instanceof WebGL2RenderingContext)) return
+
+		const projection = args.defaultProjectionData
+		const zoom = map.getZoom()
+		const viewBounds = expandedBounds(map)
+
+		if (zoom < LANDMARK_MIN_ZOOM || projection.projectionTransition > MAX_PROJECTION_TRANSITION) {
+			this.#reportLoaded([], viewBounds)
+
+			return
+		}
+
+		const nearLandmarks = this.#landmarks.filter((landmark) =>
+			latLonBoundsContain(viewBounds, landmark.anchor[1], landmark.anchor[0])
+		)
+
+		const nearIDs = new Set(nearLandmarks.map((entry) => entry.id))
+		const drawable: Array<{ readonly landmark: Landmark; readonly gpu: GPULandmarkMesh }> = []
+
+		for (const landmark of nearLandmarks) {
+			if (landmark.model.format === LandmarkModelFormat.Procedural) {
+				const gpu = this.#procedural.get(landmark.id)
+
+				if (gpu) {
+					drawable.push({ landmark, gpu })
+				}
+
+				continue
+			}
+
+			if (!isGLBLandmark(landmark)) continue
+
+			const resident = this.#cache.get(landmark.id) ?? null
+			const projectedPx = estimateLandmarkProjectedPixels(landmark, zoom)
+			const desiredPath = selectLandmarkLOD(landmark, projectedPx, resident?.path ?? null)
+
+			if (resident) {
+				this.#cache.touch(landmark.id)
+				drawable.push({ landmark, gpu: resident })
+			}
+
+			if (desiredPath && resident?.path !== desiredPath) {
+				this.#loadGLB(landmark, desiredPath, nearIDs)
+			}
+		}
+
+		const evicted = this.#cache.evictOverflow(nearIDs)
+
+		for (const id of evicted) {
+			const gpu = this.#cache.delete(id)
+
+			if (gpu) {
+				this.#disposeGPU(gl, gpu)
+			}
+		}
+
+		this.#reportLoaded(
+			drawable.map((entry) => entry.landmark),
+			viewBounds
+		)
+
+		if (!drawable.length) return
+
+		const pitchDeg = map.getPitch()
+		const pitchExpand = pitchAccordionFactor(pitchDeg, this.#look.pitchAccordion)
+
+		const fog = computeMapSceneHorizon(map, {
+			hazeStartRatio: this.#look.hazeStartRatio,
+			hazeStrength: this.#look.hazeStrength,
+		})
+
+		const cam = cameraMercatorPosition(map, args.fov)
+		const camMercX = cam.x
+		const camMercY = cam.y
+		const camAltM = cam.altitudeMeters
+		const uniform = (name: string) => program.uniforms.get(name) ?? null
+
+		gl.useProgram(program.program)
+		gl.enable(gl.DEPTH_TEST)
+		gl.depthFunc(gl.LEQUAL)
+		gl.depthMask(true)
+		gl.disable(gl.BLEND)
+		gl.disable(gl.CULL_FACE)
+
+		gl.uniform1f(uniform("u_pitch_expand"), pitchExpand)
+		gl.uniform1f(uniform("u_height_scale"), 1)
+		gl.uniform3fv(uniform("u_sun_dir"), this.#look.sunDir)
+		gl.uniform3fv(uniform("u_shadow_color"), this.#look.shadowColor)
+		gl.uniform3fv(uniform("u_midtone_color"), this.#look.midtoneColor)
+		gl.uniform3fv(uniform("u_key_color"), this.#look.keyColor)
+		gl.uniform1f(uniform("u_wrap_bias"), this.#look.wrapBias)
+		gl.uniform1f(uniform("u_wrap_scale"), this.#look.wrapScale)
+		gl.uniform1f(uniform("u_fog_start_m"), fog.fogStartM)
+		gl.uniform1f(uniform("u_fog_end_m"), fog.fogEndM)
+		gl.uniform1f(uniform("u_fog_power"), fog.fogPower)
+		gl.uniform1f(uniform("u_fog_strength"), fog.fogStrength)
+		gl.uniform3fv(uniform("u_haze_color"), this.#look.hazeRGB)
+
+		for (const { landmark, gpu } of drawable) {
+			const [anchorX, anchorY] = mercatorWorld(landmark.anchor[0], landmark.anchor[1])
+			const metersPerWorld = mercatorMetersPerWorldUnit(landmark.anchor[1])
+			const metersToMerc = 1 / metersPerWorld
+			const baseElevM = resolveLandmarkElevationM(map, landmark.anchor, landmark.elevationOffsetM ?? 0)
+
+			composeENUToClip(projection.fallbackMatrix, anchorX, anchorY, baseElevM, metersToMerc, this.#mvp)
+
+			const yawRad = landmark.yaw * DEG_TO_RAD
+			const fallbackRGB = hexToLinearRGB(landmark.color ?? "#d8d4cc")
+			const camRelEastM = (camMercX - anchorX) * metersPerWorld
+			const camRelNorthM = -(camMercY - anchorY) * metersPerWorld
+			const camRelUpM = camAltM - baseElevM
+
+			gl.uniformMatrix4fv(uniform("u_mvp"), false, this.#mvp)
+			gl.uniform2f(uniform("u_yaw_sin_cos"), Math.sin(yawRad), Math.cos(yawRad))
+			gl.uniform3fv(uniform("u_fallback_color"), fallbackRGB)
+			gl.uniform1f(uniform("u_use_vertex_color"), gpu.hasVertexColor ? 1 : 0)
+			gl.uniform3f(uniform("u_camera_rel_m"), camRelEastM, camRelNorthM, camRelUpM)
+
+			gl.bindVertexArray(gpu.vao)
+			gl.drawElements(gl.TRIANGLES, gpu.indexCount, gl.UNSIGNED_INT, 0)
+		}
+
+		gl.bindVertexArray(null)
+	}
+
+	#reportLoaded(loaded: readonly Landmark[], viewBounds: LatLonBounds): void {
+		const key = `${loaded.map((entry) => entry.id).join(",")}|${viewBounds.minLon.toFixed(3)},${viewBounds.minLat.toFixed(3)},${viewBounds.maxLon.toFixed(3)},${viewBounds.maxLat.toFixed(3)}`
+
+		if (key === this.#lastReportedKey) return
+		this.#lastReportedKey = key
+		this.#onLoadedChange(loaded, viewBounds)
+	}
+}

@@ -1,0 +1,96 @@
+---
+title: 稽核地址名錄並匯出快照差異
+description: 離線依據 ISO 19160-3 品質檢查驗證封存地址點資料庫，並在連續快照間匯出紀錄層級的 GeoJSON 差異摘要。
+role: guide
+verified-with: mailwoman v12.6.0 (mailwoman register validate)
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# 稽核地址名錄並匯出快照差異
+
+在新的國家或客戶地址名錄進入正式環境前，先揪出毀損座標、重疊重複點、缺失郵遞區號與欄位標頭外洩等問題。
+
+`mailwoman register validate` 可針對任何封存的 `detail.db` 或原始地址 CSV（`--csv`）離線執行，產生獨立的 HTML 或 JSON 格式 ISO 19160-3 品質報告，透過 `--strict` 在出現錯誤等級問題時讓 CI 失敗，並於連續快照之間匯出紀錄層級的 GeoJSON 差異摘要。
+
+## 先決條件
+
+- <NodeRequirement /> 並已安裝 `mailwoman`。
+- 一份原始地址 CSV 檔案（NAD、OpenAddresses、OS AddressBase Core，或透過 `--column-map` 指定的自訂標頭），或一份封存的 `detail.db` 地址點資料庫（可另搭配 `lookup.db` 與 `wof-polygons.db` 以供清單中繼資料與點在多邊形內所屬階層檢查使用）。
+
+## 1. 單一步驟稽核原始地址 CSV
+
+不需先建置線上服務資料庫，即可直接稽核原始 CSV。Mailwoman 會將每一筆非空白資料列無損暫存至具備可為空座標欄位的暫時 SQLite 檔案中，使缺失或非數值座標、`(0, 0)` 空島（null-island）座標、超出範圍的座標、空白街道或門牌儲存格，以及外洩的 CSV 標頭都能被完整統計：
+
+```sh
+npx mailwoman register validate \
+	--csv /srv/exports/city-addresses-v2.csv \
+	--country US \
+	--license CC0-1.0 \
+	--format html \
+	--out /srv/audits/register-audit-v2.html \
+	--strict
+```
+
+系統會自動推斷 US DOT NAD、OpenAddresses（`NUMBER,STREET,UNIT,CITY,DISTRICT,REGION,POSTCODE,LON,LAT`）與 OS AddressBase Core（`BUILDING_NUMBER,STREET_NAME,SUB_BUILDING,TOWN_NAME,POSTCODE,LATITUDE,LONGITUDE,UPRN`）的標準標頭。若使用自訂市政欄位名稱，請傳入 `--column-map <json-path>`；若需依 `--policy` 規則稽核授權義務，請傳入 `--license <spdx>`。
+
+## 2. 對 `detail.db` 產生離線 ISO 19160-3 品質報告
+
+產生獨立完整的 HTML 稽核報告（零外部樣式表或 CDN 請求），並在出現錯誤等級問題時以非零狀態碼結束：
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--lookup /srv/mailwoman-data/db/address/v2/lookup.db \
+	--polygons /srv/mailwoman-data/db/wof/wof-polygons.db \
+	--format html \
+	--out /srv/audits/register-audit-v2.html \
+	--strict
+```
+
+每次稽核都會檢查五個面向：
+
+- **完整性（Completeness）：** 缺失郵遞區號、街道、門牌號碼、定位類型（placements）、`source_record_id`、城市與生命週期 `status` 分佈。
+- **座標有效性（Coordinate validity）：** 超出範圍的 WGS84 數值、非有限數值，以及 `(0, 0)` 空島座標。
+- **重複與重疊（Duplicates and stacking）：** 座標重疊群集與重複地址配對。
+- **匯入殘留（Ingestion artifacts）：** 佔位後綴（`_1`）、外洩的 CSV 標頭，以及重複的街道／城市值。
+- **所屬階層與授權條款（Ancestry and licensing）：** 選用的 Who's On First 點在多邊形內不符項目、`layer_manifest` 來源脈絡，以及授權義務檢查結果。
+
+若要將結果串接至自動化管線或儀表板，請改傳 `--format json`。
+
+## 3. 匯出紀錄層級的 GeoJSON 快照差異
+
+比較兩份連續的名錄快照（`v1` 與 `v2`），輸出增量 GeoJSON 摘要（`added`、`modified`、`retired`，以 `(source_id, source_record_id)` 為鍵，必要時退回 `address_id`）：
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--format json \
+	--out /srv/audits/register-audit-v2.json \
+	--diff-against /srv/mailwoman-data/db/address/v1/detail.db \
+	--diff-out /srv/audits/register-diff-v1-to-v2.geojson \
+	--profile standard
+```
+
+## 4. 匯出 Google Maps Content Partners 格式摘要
+
+若管線對象為 Google Maps Content Partners，請指定 `--profile google-content-partners`：
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--out /srv/audits/register-audit-v2.json \
+	--diff-against /srv/mailwoman-data/db/address/v1/detail.db \
+	--diff-out /srv/audits/gcp-feed-v2.geojson \
+	--profile google-content-partners
+```
+
+每個 GeoJSON 圖徵會將屬性對應至 `operation`（`ADD`、`UPDATE` 或 `DELETE`）、`source_record_id`、`country`、`street`、`house_number`、`unit`、`postcode`、`locality`、正規化後的 `placement`，以及在搭配 `lookup.db` 時從其清單讀取的 `snapshot_date`。
+
+## 相關資源
+
+- [在 GitHub Actions 與 GitLab CI 中自動化地址名錄品質驗證](./automate-register-qa-ci.mdx)說明如何在 Pull Request 上執行 `mailwoman/register-validate-action@v1` 或 openCode.de GitLab CI 範本。
+- [公部門地址名錄品質驗證](/features/public-agency-register-qa)提供公部門應用總覽與 CI 工作流程摘要。
+- [部署主權境內獨立架構](./sovereign-in-country.mdx)說明如何在實體隔離環境中執行稽核。
+- [建置私有地址圖層並整合 Ordnance Survey API](./bring-your-own-address-data.mdx)說明如何從客戶 CSV 建立私有 `detail.db` 圖層。
+- [CLI 參考](../reference/cli.mdx)列出了所有 `mailwoman register validate` 旗標。

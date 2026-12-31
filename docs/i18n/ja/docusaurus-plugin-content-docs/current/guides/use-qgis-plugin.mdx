@@ -1,0 +1,91 @@
+---
+title: QGIS で住所をジオコーディング・パース・検査する
+description: Mailwoman Address Geocoder QGIS プラグインをインストールし、ポート 9895 で QGIS 管理のローカル Mailwoman サーバーを起動するかチームサーバーへ接続して、対話検索やバッチ処理アルゴリズムを実行します。
+role: guide
+verified-with: "github.com/mailwoman/qgis v2.1.0 and mailwoman v13.0.0, checked 2026-12-18"
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# QGIS で住所をジオコーディング・パース・検査する
+
+QGIS 3.34 から 4.x までを QGIS 管理のローカル Mailwoman サーバーまたはチームの Mailwoman HTTP API に接続し、対話的な住所検査、地図クリックによる逆ジオコーディング、ロケーターバー検索、およびストリーミング型のバッチジオコーディング・住所パース・フォーマット・逆ジオコーディングを実行できます。
+
+**Mailwoman Address Geocoder** プラグイン（[`github.com/mailwoman/qgis`](https://github.com/mailwoman/qgis)、[QGIS Plugins Repository](https://plugins.qgis.org/plugins/mailwoman/) にて公開）は、`GPL-2.0-or-later` ライセンスの純粋な HTTP クライアント兼外部プロセスランナーです。Mailwoman エンジン本体は含まれておらず、QGIS 内に追加の Python パッケージを入れる必要もなく、Qt5（QGIS 3.34〜3.44）と Qt6（QGIS 4.x）の両方で動作します。
+
+## 前提条件
+
+- QGIS `3.34` 以降（QGIS 4.x を含む）。
+- デフォルトのローカル管理サーバーを使う場合: <NodeRequirement />、およびグローバルインストールした `mailwoman`（`npm install -g mailwoman`）または利用可能な `npx`。
+- 共有またはリモートデプロイを使う場合: チームの Mailwoman サーバーの HTTPS URL（および必要に応じて認証情報）。
+
+## 1. Mailwoman CLI をインストールする（ローカルモード）
+
+QGIS がターミナルウィンドウなしでローカルサーバーを自動起動・終了できるよう、`mailwoman` CLI を 1 回インストールしておきます。
+
+```sh
+npm install -g mailwoman
+```
+
+グローバルインストールを省略しても、Node.js（`npx`）が利用可能であれば、プラグインは自動的に `npx --yes mailwoman` へフォールバックします。
+
+## 2. QGIS プラグインをインストールする
+
+次のいずれかの方法で **Mailwoman Address Geocoder** をインストールします。
+
+- **QGIS プラグインリポジトリ:** **Plugins → Manage and Install Plugins → All** を開き、**Mailwoman Address Geocoder** を検索して **Install Plugin** をクリックします。
+- **リリース ZIP:** [GitHub Releases](https://github.com/mailwoman/qgis/releases) から `mailwoman-2.1.0.zip` をダウンロードし、**Plugins → Manage and Install Plugins → Install from ZIP** からインストールします。
+
+インストールすると、QGIS に **Mailwoman** ツールバーが追加され、2 つのアイコン — マゼンタ色の Mailwoman シール（**Search & Inspect Panel**）と十字ピンアイコン（**Reverse Geocode on Map Click**） — が表示されます。あわせて **Plugins → Mailwoman** メニュー、`mw` ロケーターバーフィルタ、および **Mailwoman → Addresses** プロセシングツールボックスグループが追加されます。
+
+デフォルトの **Local server (managed automatically by QGIS)** モードでは、プラグインが `mailwoman` または `npx` の実行ファイル（`nvm`、`volta`、`fnm`、Homebrew、Windows npm パスを含む）を検出し、バックグラウンドで `mailwoman serve --host 127.0.0.1 --port 9895 --cpus 1` を起動します。ポート `9895` で既にサーバーが動作している場合はそれを妨げずに再利用し、QGIS が起動したプロセスは QGIS の終了時に停止します。
+
+## 3. ローカルモードまたはリモートモードを設定する
+
+**Settings → Options → Mailwoman**（または **Plugins → Mailwoman → Mailwoman Settings…**）を開き、2 つのモードから選択します。
+
+- **Local server (managed automatically by QGIS):** ローカルサーバーの起動・停止・再起動、ポート変更（デフォルト `9895`）、QGIS 起動時の自動起動切り替え、任意の `MAILWOMAN_DATA_ROOT` ディレクトリや CLI バイナリパスの指定、**Install Places Data** による地名辞典（ガゼティア）パックのダウンロード、折りたたみ可能な **Server Log** の確認が行えます。
+- **Remote or externally managed server:** サーバーの **Server URL** を入力し、`QgsAuthManager` で管理される **QGIS Authentication** プロファイル（`APIHeader`、`OAuth2`、またはトークン設定）あるいはフォールバックの **Bearer Token** を選択して、**Test Connection** をクリックします。
+
+バッチサイズ（`1–500`、デフォルト `100`）、並列ワーカー数（`1–8`、デフォルト `4`）、リクエストタイムアウト（`30 s`）を調整する必要がある場合は、**Advanced: Batching & Concurrency** を展開してください。
+
+住所パース（`POST /parse`、`POST /parse/batch`）と郵便フォーマット（`POST /format`）はデータを一切ダウンロードせずにすぐ利用できます。ローカルでの順ジオコーディングと逆検索を有効にするには、ドックのバナーまたは設定画面で **Install Places Data** をクリックする（または `mailwoman data pull places` を実行する）必要があります。
+
+## 4. 対話的な地図ツールを使う
+
+プラグインには、アドホックな探索向けの 3 つの対話ツールが組み込まれています。
+
+- **Search & Inspect Panel**（マゼンタ色のシールアイコン）: サーバーの稼働ステータスバーと、ワンクリックの **Start / Stop**、**Install Places Data**、**Settings…** ボタンを表示します。単一の住所を入力して **Geocode** または **Parse Only** を非同期実行できるほか、**Bias to map center** の切り替え、`functional` / `legal` プロファイルの選択、座標配置の優先指定（`auto`、`rooftop`、`entrance`、`parcel`、`access`）、キャンバス上での **Zoom & Pin**、**Add to Pins Layer**（WGS 84 のスクラッチメモリレイヤー `Mailwoman Pins` に追記）、**Copy Coordinates**、`POST /format` による **Copy Formatted** を利用できます。
+- **Reverse Geocode on Map Click**（十字ピンアイコン）: ツールを有効にして地図キャンバス上の任意の地点をクリックします。プラグインがクリック地点をプロジェクト CRS から WGS 84（`EPSG:4326`）へ変換して `GET /reverse` を呼び出し、一時マーカーを配置して、完全な行政階層と **Add Point to Pins Layer** ボタンを備えた **Reverse Inspect** タブを開きます。
+- **Locator Bar（`Ctrl+K`）:** `mw ` に続けて住所または地名を入力します。サーバーが対応していれば `GET /v1/autocomplete` に問い合わせ、未対応の場合は自動的に `POST /geocode` へフォールバックします。候補を選択すると、プラグインがその座標をプロジェクト CRS に変換し、キャンバスを移動・ズームしてピンマーカーを配置します。
+
+## 5. バッチのプロセシングアルゴリズムを実行する
+
+**Processing Toolbox → Mailwoman → Addresses** を開きます（または **Plugins → Mailwoman** から各ダイアログを起動します）。4 つのアルゴリズムはいずれも、並列の keep-alive HTTP リクエストとインメモリ LRU 重複排除キャッシュを用いて、フィーチャを上限付きチャンク単位でストリーミング処理します。
+
+| アルゴリズム                          | エンドポイント      | 出力ジオメトリと追加される主な列                                                                                                                                                                                                                           |
+| ------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Geocode addresses**                 | `POST /batch`       | WGS 84（`EPSG:4326`）ポイント。`mw_status`、`mw_lat`、`mw_lon`、パース済みコンポーネント、`mw_resolution_tier`、`mw_epistemic_status`、`mw_source`、`mw_credit`、`mw_error` を追加します。                                                                 |
+| **Parse addresses into components**   | `POST /parse/batch` | 入力ジオメトリと CRS を保持します。`mw_house_number`、`mw_street`、`mw_unit`、`mw_locality`、`mw_region`、`mw_postcode`、`mw_country`、`mw_other`、`mw_error` を追加します。                                                                               |
+| **Reverse geocode points**            | `GET /reverse`      | 通信時に任意の点 CRS を WGS 84 に変換しつつ、出力 CRS は保持します。`mw_wof_id`、`mw_place_name`、`mw_placetype`、`mw_neighbourhood`、`mw_locality`、`mw_county`、`mw_region`、`mw_country`、`mw_containment`、`mw_distance_km`、`mw_error` を追加します。 |
+| **Format and canonicalize addresses** | `POST /format`      | 入力ジオメトリと CRS を保持します。`mw_*` 列を自動一致させ、`mw_formatted`、`mw_canonical_key`、`mw_error` を書き込みます。                                                                                                                                |
+
+QA やモデルデザイナー（Model Designer）のワークフローに役立つ高度なオプションも 2 つ用意されています。
+
+- **ジオコーディング式と QA 列:** 単一の列名（`"address"`）または QGIS 式（`concat("street", ', ', "city", ' ', "postcode")`）を指定できます。**Include provenance & QA columns** を有効にすると、`mw_dependent_locality`、`mw_placement`、`mw_kind`、`mw_altitude_m`、`mw_admin_coherence`、`mw_corroboration_status`、`mw_corroboration_m`、`mw_support_depth` もあわせて出力されます。
+- **逆ジオコーディングのレイヤーフィルタ:** Advanced Parameters で **WOF placetypes**（例: `locality,region,country`）と **Maximum hierarchy levels** を設定すると、逆ジオコーディング結果を絞り込めます。
+
+## よくあるエラーと対処法
+
+- **Mailwoman CLI が見つからない:** Node.js 24 以降をインストールして `npm install -g mailwoman` を実行するか、**Settings → Options → Mailwoman** で `mailwoman` / `npx` バイナリを指定するか、**Remote or externally managed server** に切り替えてください。
+- **`http://127.0.0.1:9895` への接続が拒否される:** Mailwoman パネル（または **Settings → Options → Mailwoman**）で **Start** をクリックし、起動に失敗する場合は **Show Server Log** を展開して原因を確認してください。
+- **HTTP 403（`origin not allowed`）:** `api.mailwoman.post` はブラウザ地図デモ専用に制限されており、デスクトップクライアントからのアクセスを拒否します。ポート `9895` のローカル管理モードを使うか、リモートモードでチームの Mailwoman サーバーを指定してください。
+- **HTTP 503（`geocoder not available` または `reverse geocoder not available`）:** 地理データパックなしでサーバーが起動しています。パネルまたは設定画面で **Install Places Data** をクリックする（または `mailwoman data pull places` を実行する）必要があります。なお、**Parse** と **Format** アルゴリズムはデータパックなしで動作します。
+- **`mw_credit` の帰属表記:** OpenStreetMap 由来データから解決された行には、地図レイアウトやエクスポートでも帰属表記が保たれるよう、必要な OpenStreetMap の帰属表示が `mw_credit` に自動入力されます。
+
+## 関連ドキュメント
+
+- プラグインが呼び出す全リクエスト・レスポンスフィールドは、[HTTP リファレンス](../reference/http.mdx)を参照してください。
+- QGIS 外でのコマンドライン CSV ジオコーディングは、[レコードをバッチジオコーディングする](./batch-geocode.mdx)を参照してください。
+- `GET /reverse` の包含セマンティクスと placetype フィルタは、[座標を逆ジオコーディングする](./reverse-geocode.mdx)を参照してください。
+- ダウンロード可能な地名辞典（ガゼティア）および住所ポイントバンドルの選び方は、[データとロケール](../reference/data-and-locales.mdx)を参照してください。

@@ -1,0 +1,162 @@
+---
+title: 在 DuckDB Spatial 與 GeoParquet 中解析地址
+description: 在 DuckDB 中載入 duckdb-mailwoman Rust 擴充功能、設定本機 MWN1 權重，並在 DuckDB Spatial 與 GeoParquet 查詢中進行地址解析。
+role: guide
+verified-with: "mailwoman-parse v0.1.0 and github.com/mailwoman/duckdb-mailwoman v0.1.0, checked 2026-12-16"
+---
+
+# 在 DuckDB Spatial 與 GeoParquet 中解析地址
+
+無須啟動 Node.js 處理程序，即可直接在針對 GeoParquet 與 DuckDB Spatial 資料表的 DuckDB SQL 查詢中執行 Mailwoman 的神經網路郵政地址解析器。
+
+[`duckdb-mailwoman`](https://github.com/mailwoman/duckdb-mailwoman) 儲存庫提供基於 `mailwoman-parse` 建置的純 Rust C-API 可載入擴充功能。它支援採用 `C_STRUCT` ABI（`v1.2.0`）的原生 `linux_amd64`、`linux_arm64`、`osx_amd64`、`osx_arm64` 與 `windows_amd64` DuckDB 版本。瀏覽器 WebAssembly 目標（`wasm_eh`、`wasm_mvp` 與 `wasm_threads`）暫緩支援，因為瀏覽器未提供本機檔案系統存取權限以載入超過 22 MB 的 `MWN1` 權重與二進位詞典。
+
+## 先決條件
+
+- Linux、macOS 或 Windows 上的 DuckDB `v1.2` 或更新版本（CLI 或嵌入式用戶端）。
+- 包含 Mailwoman 模型權重（`model.mwn1` 與 `model-card.json`）的本機目錄，例如隨 `@mailwoman/neural-weights-en-us` 安裝或拉取至 `MAILWOMAN_DATA_ROOT` 下的權重。
+- 若要在擴充功能上架至 DuckDB Community Extensions 儲存庫前從原始碼建置：穩定的 Rust 工具鏈與 Python 3。
+
+## 1. 安裝或建置擴充功能
+
+上架至 DuckDB Community Extensions 後，即可在 DuckDB 工作階段中安裝並載入此擴充功能：
+
+```sql
+INSTALL mailwoman FROM community;
+LOAD mailwoman;
+```
+
+若要從 `github.com/mailwoman/duckdb-mailwoman` 在本機建置並載入此擴充功能，請編譯發行版函式庫並附加 DuckDB 的 512 位元組 `C_STRUCT` 中繼資料檔尾：
+
+```sh
+git clone https://github.com/mailwoman/duckdb-mailwoman.git
+cd duckdb-mailwoman
+cargo build --release
+mkdir -p build
+python3 scripts/append_extension_metadata.py \
+	--library-file target/release/libmailwoman.so \
+	--extension-name mailwoman \
+	--out-file build/mailwoman.duckdb_extension \
+	--duckdb-platform linux_amd64 \
+	--duckdb-version v1.2.0 \
+	--extension-version 0.1.0
+```
+
+在 macOS 上請將 `libmailwoman.so` 與 `linux_amd64` 替換為 `libmailwoman.dylib` 搭配 `osx_arm64` 或 `osx_amd64`；在 Windows 上則替換為 `target/release/mailwoman.dll` 搭配 `windows_amd64`。以 `-unsigned` 啟動 DuckDB 以載入本機建置版本：
+
+```sql
+LOAD 'build/mailwoman.duckdb_extension';
+```
+
+## 2. 設定模型權重目錄
+
+模型權重並未內嵌在擴充功能二進位檔中。執行 `mw_parse_address` 時，`duckdb-mailwoman` 會依以下順序解析權重目錄：
+
+1. 明確傳入的第三個引數：`mw_parse_address(raw, locale, '/path/to/weights')`。
+2. 透過 `SELECT mw_set_model_dir('/path/to/weights')` 設定的處理程序預設值。
+3. `MAILWOMAN_MODEL_DIR`，直接指向包含 `model.mwn1` 與 `model-card.json` 的資料夾。
+4. `MAILWOMAN_WEIGHTS_OVERLAY_ROOT`（直接檢查是否有 `model.mwn1`，接著檢查 `<overlay>/en-us`）。
+5. `MAILWOMAN_DATA_ROOT`（`$MAILWOMAN_DATA_ROOT/weights/en-us`，並自動以 `$MAILWOMAN_DATA_ROOT/gazetteer` 作為詞典備援）。
+
+在工作階段開頭呼叫 `mw_set_model_dir`，一次完成目錄驗證與預載：
+
+```sql
+SELECT mw_set_model_dir('/var/lib/mailwoman/weights/en-us');
+```
+
+`mw_set_model_dir(path)` 會將 `model.mwn1` 與 `model-card.json` 載入至共享且執行緒安全的處理程序快取，並回傳正規化後的目錄路徑。並行執行的 DuckDB 執行緒會共用單一已載入的解析器，並在掃描數百萬筆資料列時重複借用集區化的單次呼叫暫存區。若目錄缺失或無效，系統會引發 SQL 錯誤而不會導致處理程序崩潰。
+
+## 3. 在 SQL 中解析與正規化地址
+
+此擴充功能公開三個純量函式：
+
+- `mw_set_model_dir(path VARCHAR) -> VARCHAR`：設定並驗證目前 DuckDB 處理程序的預設模型目錄。
+- `mw_normalize_address(raw VARCHAR) -> VARCHAR`：執行決定性大小寫正規化（`normalize_input_case`），無須載入模型權重。
+- `mw_parse_address(raw [, locale [, model_dir]]) -> STRUCT(...)`：解析原始地址字串並回傳包含十一個 `VARCHAR` 欄位的固定 `STRUCT`：
+
+| 欄位                 | 說明                                                               |
+| -------------------- | ------------------------------------------------------------------ |
+| `house_number`       | 建築物或門牌號碼                                                   |
+| `street`             | 主要道路名稱                                                       |
+| `unit`               | 公寓、室、樓層或次級門牌單位                                       |
+| `locality`           | 城市、城鎮或村落                                                   |
+| `dependent_locality` | 鄰里、行政區或近郊區域                                             |
+| `region`             | 州、省或行政區                                                     |
+| `postcode`           | 郵遞區號或 ZIP Code                                                |
+| `country`            | 國家名稱或代碼                                                     |
+| `venue`              | 興趣點、商家或地標名稱                                             |
+| `normalized_text`    | 傳入神經網路編碼器的大小寫正規化輸入（非空輸入時恆為非空值）       |
+| `locale_country`     | 由語系預測頭產生的 ISO 3166-1 alpha-2 國家預測（機率至少為 `0.8`） |
+
+除 `normalized_text` 外，其餘欄位皆為可為 null 的 `VARCHAR`。若要在不提供地區提示的情況下進行解析，請傳入空字串或僅含空白的 `locale`（例如 `COALESCE(country_col, '')`）。
+
+```sql
+SELECT mw_normalize_address('1600 PENNSYLVANIA AVE NW, WASHINGTON DC 20500');
+
+SELECT mw_parse_address(
+	'1600 Pennsylvania Ave NW, Washington, DC 20500',
+	'US'
+);
+```
+
+## 4. 結合 DuckDB Spatial 與 GeoParquet
+
+將 DuckDB 的 `spatial` 擴充功能與 `mailwoman` 一併載入，即可使用 `ST_Point(lon, lat)` 將點幾何實體化至 GeoParquet，並直接從 `read_parquet(...)` 查詢解析後的地址元件：
+
+```sql
+INSTALL spatial;
+LOAD spatial;
+
+-- Write a GeoParquet file with WGS84 point geometries.
+COPY (
+	SELECT
+		id,
+		raw_address,
+		country_hint,
+		ST_Point(lon, lat) AS geom
+	FROM (
+		VALUES
+			(1, '1600 Pennsylvania Ave NW, Washington, DC 20500', 'US', -77.0365, 38.8977),
+			(2, '10 Rue de la Paix, 75002 Paris', 'FR', 2.3311, 48.8698)
+	) AS rows(id, raw_address, country_hint, lon, lat)
+) TO 'addresses.parquet' (FORMAT PARQUET);
+
+-- Read the GeoParquet file back and parse each address in-process.
+WITH parsed_points AS (
+	SELECT
+		id,
+		mw_normalize_address(raw_address) AS normalized_address,
+		mw_parse_address(raw_address, country_hint) AS parsed,
+		geom
+	FROM read_parquet('addresses.parquet')
+)
+SELECT
+	id,
+	normalized_address,
+	parsed.house_number,
+	parsed.street,
+	parsed.locality,
+	parsed.region,
+	parsed.postcode,
+	parsed.locale_country,
+	ROUND(ST_X(geom), 4) AS lon,
+	ROUND(ST_Y(geom), 4) AS lat,
+	ST_AsText(geom) AS wkt
+FROM parsed_points
+ORDER BY id;
+```
+
+針對 Overture 或國家地址名錄執行數百萬列掃描時，請限制 DuckDB 的 `threads` 與 `memory_limit` 設定，避免並行工作執行緒配置的推論暫存區超出主機可用上限。
+
+## 限制與授權條款
+
+- **解析器範圍：** `mailwoman-parse` 執行核心神經網路管線——包含大小寫正規化、位元組詞幹切分、全部七個軟饋送佐證通道、`locale_hint` 與 `outcome_hint` 條件輸入、壓縮 int8 `MWN1` Transformer 推論，以及習得 CRF Viterbi 解碼——與 TypeScript 及 WASM 執行環境維持一致。它不會在 DuckDB 內部執行 FST 或配對索引後處理階段，也不提供正向地理編碼。若需完整座標定位，請使用[批次地理編碼](./batch-geocode.mdx)或 [HTTP 伺服器](./deploy.mdx)。
+- **瀏覽器 DuckDB-Wasm：** 由於瀏覽器分頁無法從磁碟讀取本機超過 22 MB 的 `MWN1` 權重，因此不支援 `wasm_eh`。若需在瀏覽器分頁中解析地址，請使用[在瀏覽器中解析](./parse-in-browser.mdx)所介紹的瀏覽器執行環境。
+- **雙重授權條款：** Mailwoman 與 `duckdb-mailwoman` 皆以 `AGPL-3.0-only OR LicenseRef-Commercial` 雙重授權條款發佈。Community Extensions 的 `description.yml` 宣告為 `AGPL-3.0-only`，以滿足單一識別碼的 SPDX 驗證需求。無法遵守 `AGPL-3.0-only` 網路著佐權條款的雲端、SaaS 與專有商業智慧營運商，可來信 `hello@sister.software` 申請商業授權條款。
+
+## 相關資源
+
+- [在 PostgreSQL 與 PostGIS 中解析與地理編碼地址](./postgis-enrichment.mdx)：使用 `pg_mailwoman` 進行資料庫內地址解析與佇列驅動的 PostGIS 地理編碼。
+- [批次地理編碼紀錄檔案](./batch-geocode.mdx)：在本機從 CSV 檔案解析座標。
+- [在瀏覽器中解析](./parse-in-browser.mdx)：無法使用 DuckDB-Wasm 時的用戶端地址解析方案。
+- [結果結構描述](../reference/schema.mdx)：完整的 `ComponentTag` 定義。

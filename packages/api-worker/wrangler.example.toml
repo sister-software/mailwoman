@@ -1,0 +1,17 @@
+# Example Cloudflare Wrangler configuration for self-hosting `@mailwoman/api-worker`.
+# Copy to `wrangler.toml` and replace the route and service binding names with your own.
+name = "mailwoman-api"
+main = "./lib/index.ts"
+compatibility_date = "2026-10-24"
+workers_dev = false
+
+routes = [{ pattern = "api.example.com", custom_domain = true }]
+
+[[services]]
+binding = "API_BACKEND"
+service = "mailwoman-engine"
+
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }

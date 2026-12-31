@@ -1,0 +1,26 @@
+# {{PROJECT_NAME}}
+
+Drop-in compatibility server starter for migrating off Nominatim, Photon, or libpostal without rewriting existing API clients.
+
+## Quick start
+
+```bash
+npm install
+npm run data:pull
+```
+
+Start your selected compatibility server (`npm run start:nominatim`, `npm run start:photon`, or `npm run start:libpostal`), then replay shadow queries:
+
+```bash
+npm run shadow-diff
+```
+
+To compare side-by-side against an existing deployment, set `BASELINE_URL`:
+
+```bash
+BASELINE_URL=https://your-existing-server.example npm run shadow-diff
+```
+
+## License
+
+Starter boilerplate is yours to modify. Mailwoman packages are dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`.

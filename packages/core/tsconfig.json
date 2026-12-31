@@ -1,0 +1,20 @@
+{
+	"extends": "@sister.software/tsconfig/node",
+	"compilerOptions": {
+		"rootDir": "./lib",
+		"outDir": "./out",
+		"emitDeclarationOnly": false,
+		"rewriteRelativeImportExtensions": true,
+		"erasableSyntaxOnly": true
+	},
+	"references": [
+		{ "path": "../annotations" },
+		{ "path": "../codex" },
+		{ "path": "../evidence" },
+		{ "path": "../license" },
+		{ "path": "../logger" },
+		{ "path": "../registry" }
+	],
+	"include": ["./lib/**/*"],
+	"exclude": ["./out/**/*", "./test/**/*", "./**/*.test.ts", "./**/*.test.tsx"]
+}

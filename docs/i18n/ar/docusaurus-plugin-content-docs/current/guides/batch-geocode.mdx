@@ -1,0 +1,231 @@
+---
+title: الترميز الجغرافي الدُفعي لملف سجلات
+description: نفّذ الترميز الجغرافي لملف CSV من السجلات في عملية واحدة، واحتفظ بمعرّف كل سجل مع نتيجته، وسجّل الصفوف الفارغة وغير المطابَقة صراحةً، واستأنف التشغيل المتوقف.
+role: guide
+verified-with: mailwoman v11.0.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# الترميز الجغرافي الدُفعي لملف سجلات
+
+استخدم هذا الإجراء لتنفيذ الترميز الجغرافي لملف سجلات يحمل كل منها معرّفًا (`id`). يشغّل السكربت في هذه الصفحة عملية مُرمِّز جغرافي واحدة للملف كاملًا، ويكتب سجل مخرجات واحدًا لكل صف مدخل، ويميّز الصفوف التي بقيت دون إحداثية، ويتخطى الصفوف المكتملة بالفعل عند إعادة تشغيله.
+
+يُعرّف دليل [الترميز الجغرافي لملف عناوين](../tutorials/geocode-a-file.mdx) حقول النتائج التي يقرأها هذا الدليل.
+
+## المتطلبات الأساسية
+
+<CommonPrerequisites />
+
+ابدأ بتثبيت الحزم المطلوبة:
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+ثبّت البيانات الخاصة بالأماكن التي تغطيها سجلاتك. تحتاج صفوف المثال إلى مرشحي الأماكن العالمية ونقاط العناوين الفرنسية ونقاط عناوين واشنطن العاصمة وفيرمونت:
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+
+npx mailwoman data pull places fr
+npx mailwoman data pull us --only us-dc
+npx mailwoman data pull us --only us-vt
+```
+
+يسرد مرجع [البيانات واللغات المحلية](../reference/data-and-locales.mdx) كل حزمة متاحة. تعتمد الإحداثيات الدقيقة وأختام الإصدار على لقطة البيانات التي تثبّتها.
+
+## 1. تجهيز المدخلات
+
+احفظ السجلات باسم `addresses.csv`، مع صف ترويسة ومعرّف والعنوان بعد الفاصلة الأولى:
+
+```text
+id,address
+a1,1600 Pennsylvania Ave NW, Washington, DC 20500
+a2,1 Main St, Burlington, VT 05401
+a3,
+a4,Springfield, IL
+a5,12 Rue de Rivoli, 75001 Paris, France
+a6,Main Street
+```
+
+لا يحتوي الصف `a3` على عنوان. يقرأ السكربت كل ما بعد الفاصلة الأولى بوصفه العنوان، لذا يمكن أن تحتوي العناوين على فواصل. كما يقرأ سجلًا واحدًا في كل سطر، لذا حوّل أولًا أي ملف يحتوي على حقول CSV محاطة بعلامات اقتباس أو فواصل أسطر داخل الحقل إلى هذا الشكل.
+
+## 2. حفظ سكربت الدُفعة
+
+يقرأ الأمر `mailwoman geocode --stdin` عنوانًا واحدًا في كل سطر ويكتب نتيجة JSON واحدة لكل سطر غير فارغ بترتيب الإدخال نفسه. ولا يحصل السطر الفارغ أو المكون من مسافات فقط على سطر نتيجة. لذلك يسجّل السكربت أدناه العناوين الفارغة بنفسه ويرسل العناوين غير الفارغة فقط إلى المُرمِّز الجغرافي. كما يتحقق من حقل `input` في كل نتيجة مقابل العنوان الذي أرسله، بحيث تبقى كل نتيجة مقترنة بمعرّفها الصحيح.
+
+احفظ هذا الملف باسم `batch-geocode.ts`:
+
+```ts
+import { spawn } from "node:child_process"
+import { appendFileSync, existsSync, readFileSync } from "node:fs"
+import { createInterface } from "node:readline"
+
+interface InputRow {
+	id: string
+	address: string
+}
+
+interface GeocodeResult {
+	input: string
+	lat: number | null
+	lon: number | null
+	resolution_tier: string
+	coordinate_source: { source: string } | null
+}
+
+type OutputRecord =
+	| { id: string; status: "failed"; reason: string }
+	| {
+			id: string
+			status: "resolved" | "unresolved"
+			tier: string
+			lat: number | null
+			lon: number | null
+			source: string | null
+	  }
+
+const inputPath = process.argv[2] ?? "addresses.csv"
+const outputPath = process.argv[3] ?? "geocoded.jsonl"
+
+// Each input line is `id,address`. The address is everything after the first comma.
+const rows: InputRow[] = readFileSync(inputPath, "utf8")
+	.split("\n")
+	.slice(1)
+	.filter((line) => line.includes(","))
+	.map((line) => {
+		const comma = line.indexOf(",")
+
+		return {
+			id: line.slice(0, comma),
+			address: line
+				.slice(comma + 1)
+				.replaceAll(/\s+/g, " ")
+				.trim(),
+		}
+	})
+
+const done = new Set<string>(
+	existsSync(outputPath)
+		? readFileSync(outputPath, "utf8")
+				.split("\n")
+				.filter(Boolean)
+				.map((line) => (JSON.parse(line) as OutputRecord).id)
+		: []
+)
+
+const pending = rows.filter((row) => !done.has(row.id))
+const write = (record: OutputRecord) => appendFileSync(outputPath, `${JSON.stringify(record)}\n`)
+
+for (const row of pending.filter((candidate) => candidate.address === "")) {
+	write({ id: row.id, status: "failed", reason: "empty address" })
+}
+
+const work = pending.filter((row) => row.address !== "")
+
+if (!work.length) {
+	console.log(`nothing to geocode; ${done.size} rows were already done`)
+
+	process.exit(0)
+}
+
+const started = Date.now()
+
+const geocoder = spawn("npx", ["mailwoman", "geocode", "--stdin"], {
+	stdio: ["pipe", "pipe", "ignore"],
+})
+
+let next = 0
+
+createInterface({ input: geocoder.stdout }).on("line", (line) => {
+	const row = work[next++]
+	const result = JSON.parse(line) as GeocodeResult
+
+	if (result.input !== row.address) {
+		throw new Error(`result for "${result.input}" belongs to a row other than ${row.id}`)
+	}
+
+	write({
+		id: row.id,
+		status: result.lat == null ? "unresolved" : "resolved",
+		tier: result.resolution_tier,
+		lat: result.lat,
+		lon: result.lon,
+		source: result.coordinate_source?.source ?? null,
+	})
+})
+
+for (const row of work) {
+	geocoder.stdin.write(`${row.address}\n`)
+}
+
+geocoder.stdin.end()
+
+geocoder.on("close", (code) => {
+	const seconds = ((Date.now() - started) / 1000).toFixed(1)
+
+	console.log(
+		`geocoder exit ${code}: ${next} of ${work.length} rows written in ${seconds} s; ${done.size} rows were already done`
+	)
+
+	if (code !== 0 || next !== work.length) {
+		process.exitCode = 1
+	}
+})
+```
+
+يُلحق السكربت كل سجل بملف المخرجات فور وصول نتيجته. ويحتفظ كل سجل مخرجات بالحقول `id` و`status` و`tier` و`lat` و`lon` و`source`، أو `reason` للصف الفاشل. أضف أي حقول أخرى تحتاجها من [مخطط النتائج](../reference/schema.mdx#geocode-result-and-provenance).
+
+## 3. تشغيل الدُفعة
+
+```sh
+node batch-geocode.ts
+```
+
+```text
+geocoder exit 0: 5 of 5 rows written in 7.7 s; 0 rows were already done
+```
+
+يعتمد الزمن المستغرق على الجهاز المضيف. يخرج السكربت برمز 0 عندما يخرج المُرمِّز الجغرافي برمز 0 ويتلقى كل صف مُرسل نتيجة، وإلا فإنه يخرج برمز 1.
+
+## 4. قراءة المخرجات
+
+يحتوي `geocoded.jsonl` على سجل واحد لكل صف من الصفوف الستة المدخلة:
+
+```json
+{"id":"a3","status":"failed","reason":"empty address"}
+{"id":"a1","status":"resolved","tier":"address_point","lat":38.89767510742324,"lon":-77.03654697024702,"source":"overture:NAD"}
+{"id":"a2","status":"resolved","tier":"address_point","lat":44.4757187630707,"lon":-73.21948742524441,"source":"overture:NAD"}
+{"id":"a4","status":"resolved","tier":"admin","lat":39.797328,"lon":-89.645547,"source":null}
+{"id":"a5","status":"resolved","tier":"address_point","lat":48.855602,"lon":2.35995,"source":"ban:fr"}
+{"id":"a6","status":"unresolved","tier":"admin","lat":null,"lon":null,"source":null}
+```
+
+يكتب السكربت سجلات العناوين الفارغة أولًا ثم السجلات المُرمَّزة جغرافيًا بعدها بترتيب الإدخال. ويُلحق التشغيل المستأنَف السجلات الجديدة بنهاية الملف. اربط السجلات بمدخلاتك باستخدام `id` لا حسب الموضع. ويحمل كل سجل إحدى ثلاث حالات:
+
+- `failed`: تعني أن الصف لم يحتوِ على عنوان لإرساله.
+- `unresolved`: تعني أن المُرمِّز الجغرافي لم يُعد أي إحداثية. أرسل هذه الصفوف إلى المراجعة.
+- `resolved`: تعني أن المُرمِّز الجغرافي أعاد إحداثية. افحص `tier` قبل استخدامها: فقد طوبِق الصف `a4`، وهو `Springfield, IL`، إلى نقطة على مستوى المدينة في مستوى `admin`، بينما تمثّل الصفوف المطابَقة الأخرى نقاط عناوين مفردة.
+
+## 5. استئناف تشغيل متوقف
+
+شغّل الأمر نفسه مجددًا. يقرأ السكربت المعرّفات الموجودة بالفعل في `geocoded.jsonl` ويرسل الباقي فقط:
+
+```sh
+node batch-geocode.ts
+```
+
+```text
+nothing to geocode; 6 rows were already done
+```
+
+إذا توقف التشغيل في منتصفه، يحتفظ التشغيل التالي بسجلات المخرجات الموجودة وينفّذ الترميز الجغرافي للصفوف المتبقية. ولإعادة الترميز الجغرافي لجميع الصفوف من جديد، احذف ملف المخرجات أو أعد تسميته أولًا.
+
+## استهلاك الموارد
+
+تحتفظ عملية `mailwoman geocode --stdin` دافئة واحدة بنسخة واحدة من النموذج والفهارس في الذاكرة (نحو 600 ميجابايت كأساس) وتوزّع كلفة البدء على الملف بأكمله. قِس معدل الإنتاجية على عينة تمثيلية من عناوينك قبل تحجيم دُفعة كبيرة.
+
+لاستغلال مزيد من الأنوية، قسّم المدخلات إلى ملفات منفصلة وشغّل سكربتًا واحدًا لكل ملف مع ملف مخرجات خاص به. تحمل كل عملية نسختها الخاصة من النموذج والبيانات، لذا يزداد استهلاك الذاكرة بزيادة عدد العمليات.
+
+وبالنسبة للدُفعات المُرسلة عبر HTTP، يقبل المسار `POST /batch` في الخادم الأصيل مصفوفة `addresses` ويعيد 413 عندما يكون الطلب أكبر من الحد المسموح. يصف [مرجع HTTP](../reference/http.mdx) هذا المسار، ويوضح دليل [تشغيل خادم Mailwoman HTTP](../tutorials/run-a-server.mdx) كيفية تشغيل الخادم.

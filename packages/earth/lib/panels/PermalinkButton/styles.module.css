@@ -1,0 +1,23 @@
+/* SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors */
+/* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
+
+/* Permalink button — same chip-shape as example buttons but a different color family so
+   it reads as an action rather than an example. Pinned right via margin-left:auto so it
+   floats to the end of the .examples row regardless of how many examples are listed. */
+.permalinkBtn {
+	font-size: 0.8rem;
+	padding: 0.25rem 0.55rem;
+	background: transparent;
+	color: var(--ss-color-primary);
+	border: 1px solid var(--ss-color-primary);
+	border-radius: var(--ss-radius-global);
+	font-weight: 500;
+	cursor: pointer;
+	font-family: inherit;
+	margin-left: auto;
+}
+
+.permalinkBtn:hover {
+	background: var(--ss-color-primary);
+	color: var(--ss-color-content-inverse);
+}

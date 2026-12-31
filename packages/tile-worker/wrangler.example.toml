@@ -1,0 +1,15 @@
+# Example Cloudflare Wrangler configuration for self-hosting `@mailwoman/tile-worker`.
+# Copy to `wrangler.toml` and replace the route and R2 bucket name with your own.
+name = "mailwoman-tiles"
+main = "./lib/_worker.ts"
+compatibility_date = "2026-10-24"
+minify = false
+
+routes = [{ pattern = "tiles.example.com", custom_domain = true }]
+
+[[r2_buckets]]
+binding = "MAILWOMAN_TILES_BUCKET"
+bucket_name = "your-tiles-bucket"
+
+[vars]
+PMTILES_PATH = "tiles"

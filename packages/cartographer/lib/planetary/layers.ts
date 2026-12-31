@@ -1,0 +1,165 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+import type {
+	BackgroundLayerSpecification,
+	CircleLayerSpecification,
+	HillshadeLayerSpecification,
+	SymbolLayerSpecification,
+} from "@maplibre/maplibre-gl-style-spec"
+
+import { PlanetaryHillshadeSourceID, PlanetaryNomenclatureSourceID } from "#planetary/sources"
+import { MAP_FONT_REGULAR } from "#styles/fonts"
+import { LayerID } from "#styles/layers"
+
+export interface PlanetaryPalette {
+	/**
+	 * The body's own surface tone, under the relief, painted on the sphere
+	 * rather than the page behind the canvas.
+	 */
+	space: string
+	/**
+	 * Where a slope faces the light.
+	 *
+	 * The tiles store encoded elevation and have no color of their own.
+	 */
+	reliefHighlight: string
+	/**
+	 * Where a slope faces away, kept translucent so the surface tone reads through flat ground.
+	 */
+	reliefShadow: string
+	/**
+	 * The steepness wash, translucent for the same reason.
+	 */
+	reliefAccent: string
+	labelColor: string
+	labelHalo: string
+	selection: string
+}
+
+/**
+ * One palette per body with a published style, so a body without a row here
+ * has no style rather than a wrong one.
+ */
+export const PALETTES = {
+	moon: {
+		space: "#8d8f95",
+		reliefHighlight: "#eef2f8",
+		reliefShadow: "rgba(20, 26, 40, 0.55)",
+		reliefAccent: "rgba(90, 100, 120, 0.4)",
+		labelColor: "#e8eef7",
+		labelHalo: "#05070d",
+		selection: "#7fd1ff",
+	},
+	mars: {
+		space: "#9a5334",
+		reliefHighlight: "#f4a26b",
+		reliefShadow: "rgba(74, 29, 14, 0.55)",
+		reliefAccent: "rgba(140, 58, 28, 0.4)",
+		labelColor: "#f6e3d1",
+		labelHalo: "#1a0c06",
+		selection: "#ffb37f",
+	},
+} as const satisfies Record<string, PlanetaryPalette>
+
+export type PlanetaryStyleBody = keyof typeof PALETTES
+
+const PLANETARY_NAMESPACE = "planetary"
+
+/**
+ * The body's surface tone, under the relief, painted on the sphere rather than the viewport.
+ */
+export const PlanetarySpaceLayerID = LayerID(PLANETARY_NAMESPACE, "space")
+
+/**
+ * The hillshade raster layer, present only when the body has a hillshade tileset.
+ */
+export const PlanetaryHillshadeLayerID = LayerID(PLANETARY_NAMESPACE, "hillshade")
+
+/**
+ * The nomenclature label layer, the one an app reads feature properties from on a click.
+ */
+export const PlanetaryLabelsLayerID = LayerID(PLANETARY_NAMESPACE, "nomenclature-labels")
+
+/**
+ * The selection ring layer, the one an app sets a feature `id` filter on.
+ */
+export const PlanetarySelectionLayerID = LayerID(PLANETARY_NAMESPACE, "selection")
+
+/**
+ * The IAU feature-type codes for features that span a region rather than marking
+ * a point, drawn as spaced capitals.
+ */
+const REGION_FEATURE_TYPE_CODES = ["ME", "PL", "OC", "TA"]
+
+export function spaceLayer(palette: PlanetaryPalette): BackgroundLayerSpecification {
+	return {
+		id: PlanetarySpaceLayerID,
+		type: "background",
+		paint: { "background-color": palette.space },
+	}
+}
+
+/**
+ * The relief, shaded at draw time from the body's encoded elevation,
+ * since the tiles store height and have no color.
+ */
+export function hillshadeLayer(palette: PlanetaryPalette): HillshadeLayerSpecification {
+	return {
+		id: PlanetaryHillshadeLayerID,
+		type: "hillshade",
+		source: PlanetaryHillshadeSourceID,
+		paint: {
+			// Under 1: these bodies have relief sharper than Earth's relative to their radius.
+			// Unexaggerated shading reads as noise at globe zoom levels.
+			"hillshade-exaggeration": 0.6,
+			"hillshade-highlight-color": palette.reliefHighlight,
+			"hillshade-shadow-color": palette.reliefShadow,
+			"hillshade-accent-color": palette.reliefAccent,
+		},
+	}
+}
+
+/**
+ * Labels by feature scale: the tile's per-feature `minzoom` already hides a
+ * small crater at a low zoom, so the symbol layer only sizes and prioritizes,
+ * reading the IAU feature-type code and diameter properties.
+ */
+export function labelLayer(palette: PlanetaryPalette): SymbolLayerSpecification {
+	return {
+		id: PlanetaryLabelsLayerID,
+		type: "symbol",
+		source: PlanetaryNomenclatureSourceID,
+		"source-layer": "nomenclature",
+		layout: {
+			"text-field": ["get", "name"],
+			"text-font": [MAP_FONT_REGULAR],
+			"text-size": ["interpolate", ["linear"], ["coalesce", ["get", "diameterKm"], 0], 0, 11, 100, 14, 1000, 18],
+			"text-transform": ["match", ["get", "featureTypeCode"], REGION_FEATURE_TYPE_CODES, "uppercase", "none"],
+			"text-letter-spacing": ["match", ["get", "featureTypeCode"], REGION_FEATURE_TYPE_CODES, 0.15, 0.02],
+			"symbol-sort-key": ["-", 0, ["coalesce", ["get", "diameterKm"], 0]],
+			"text-allow-overlap": false,
+		},
+		paint: { "text-color": palette.labelColor, "text-halo-color": palette.labelHalo, "text-halo-width": 1.2 },
+	}
+}
+
+/**
+ * The selection ring, shipped in the style with a filter that matches no feature
+ * until the app sets one by `id`.
+ */
+export function selectionLayer(palette: PlanetaryPalette): CircleLayerSpecification {
+	return {
+		id: PlanetarySelectionLayerID,
+		type: "circle",
+		source: PlanetaryNomenclatureSourceID,
+		"source-layer": "nomenclature",
+		filter: ["==", ["get", "id"], ""],
+		paint: {
+			"circle-radius": 14,
+			"circle-color": "transparent",
+			"circle-stroke-color": palette.selection,
+			"circle-stroke-width": 2,
+		},
+	}
+}

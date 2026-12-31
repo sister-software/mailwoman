@@ -1,0 +1,673 @@
+---
+sidebar_position: 3
+title: Held-out data and evaluation specification
+sidebar_label: Held-out data & evaluation
+description: How corpus rows are divided between training and evaluation, the checks that hold the division correct, what a candidate is compared against, and when a training run may start.
+---
+
+# Held-out data and evaluation specification
+
+**Adopted 2026-10-24**. This page revises
+the proposal of 2026-10-22 under its review's nine acceptance criteria and writes in the four decisions the
+operator made on 2026-10-23. Section 11 lists which criterion changed which section. The evidence behind each
+rule comes from the training postmortem of 2026-10-20 to 2026-10-22. Each measurement is quoted with its
+denominator where it decides a rule.
+
+## 1. Purpose
+
+The corpus serves two jobs that compete for the same rows. Training learns address structure from rows: which
+tokens are a street, a locality, a region, a postcode, and the order each country writes them in. Evaluation
+decides whether a new model may replace the published one by scoring both on rows that show how they behave on
+addresses users will send. A row held out for evaluation is a row the model never learns from, and a row trained
+on no longer measures generalization. This page sets how rows are divided, what checks hold the division correct,
+what a candidate is compared against, and when a training run may start.
+
+## 2. Principles
+
+**P1. Train on the rows that evaluation doesn't need.** For each registered evaluation claim, reserve
+the smallest sample that meets its coverage and precision requirements. Train on the remaining rows.
+Independent evaluation data stays frozen until its replacement is frozen and audited. When the available rows cannot satisfy both
+jobs, the conflict is recorded in the allocation report (section 4.5) and the claim is reported as unmeasured,
+rather than either requirement being weakened in silence.
+
+Motivation: the operator's standing direction is to use the data rather than withhold it over memorization. A
+perturbation test on 2026-10-22 moved the published model's exact-parse rate by at most 0.021 when held-out rows
+were altered off its training text. This page reads that as a descriptive paired effect over the rows tested. A
+claim about memorization in general needs a controlled training comparison. That experiment is still pending.
+
+**P2. Hold out places below the region, and keep every capability's training support.** Held-out groups are
+geographic and sit below the first-level region wherever the data permits. Training keeps measured support for
+every required component role, every parent region, every script and every layout. Evaluation may introduce
+unseen lexical values where lexical generalization is the capability under test. If a population cannot
+meet both requirements, document the conflict and the decision in the allocation report.
+
+Motivation: corpus v0.8.0 held out whole first-level regions, among them VT, ND and WY in the US, Asturias and
+the Balearic Islands in ES, Trento and Bolzano in IT, and Kerala, Cornwall, TAS and NT. Those regions then had zero region spans in training, and the model relabeled them as localities.
+Measured on the US golden set, 2,324 of 2,660 rows with a region lie on VT, ND or WY. Correct rows on that subset
+fell from 1,902 to 1,821, and the remaining 336 rows scored 254 correct under both models. The `us.region` score
+fell from 89.5 to 87.8. Those two are
+measured scores. The registered floor at the time was 89.4.
+
+**P3. Evaluation readiness is structural first, then numerical.** Before a release-directed run, the evaluator
+runs on the published model with the dataset the run will be graded on and answers three questions apart. First,
+can every required check read enough admissible evidence under the registered rules. Second, does the published
+model meet the absolute requirements. Third, what candidate identities are still pending. The first must be yes.
+The second informs the work and doesn't block a candidate meant to repair a published deficiency. The third is
+recorded as pending and required before any verdict.
+
+Motivation: four from-scratch runs, about 17 GPU-hours, were trained before anyone checked that release
+specification v7 could return `pass` on this data. It couldn't. The candidate artifact was unregistered, and the
+comparison set for US, ES and IT was empty because the published model had trained on every row those countries
+hold in this corpus family.
+
+**P4. Measure once on the CPU before shipping a change.** Publish the measurement in an allocation report
+(section 4.5) for each change to the split, corpus or recipe. A from-scratch training run is never the
+first measurement of a corpus change.
+
+**P5. One variable per run, a single control first, and three runs per arm before a change is judged.** On a new
+corpus, one unchanged-recipe control is trained and graded before any sweep. That control is a first
+measurement. Replication comes from further runs under section 7.2, where a corpus or recipe change is judged on
+three runs of the candidate against three runs of the control.
+
+Motivation for the seed rule: v8.1.0 trained with seed 42 against seed 43 flipped 87 regression-board rows of
+1,277 and 28 blocking cases of 643, a 25-pass gap. The corpus change under test, v8.2.0 against v8.1.0 at seed 42,
+flipped 93 rows with a 35-pass gap. One seed per run cannot tell those apart. The seed-noise floor rests on one
+seed pair, so its own variance is unknown. Three runs per arm (section 7.2) bound it for the change at hand
+without claiming more.
+
+## 3. Identities
+
+The split and its audits use five identities, recorded apart because each answers a different question:
+
+1. **Row identity**, `source_id`, the key the split attribute files are applied by.
+2. **Record identity**, the part of `source_id` before its last `#`. It keeps a record's rendered variants
+   together in validation and test.
+3. **Geographic identity**, the place key a holdout selects: a postcode district, else a locality spelling folded
+   with `foldNFKCWhitespace`, with the region as context. A folded spelling merges homonymous localities and
+   separates aliases of one place. That limitation stands until places are resolved with geographic context, and
+   the allocation report lists the merged keys it finds.
+4. **Statistical group**, the unit uncertainty is estimated over, the held-out place or the frozen dataset's
+   group, never the row.
+5. **Overlap relation**, the audit of exposure to training data, by record identity, by folded text and, for a
+   source keyed by address (section 4.6), by address key.
+
+The held-out decision reads a row's components before the record-based validation and test assignment, so a
+variant that changes the chosen key can change that earlier decision. The record-ancestry audit (section 4.4)
+checks every record's rows across train, validation and test.
+
+## 4. The row split and its checks
+
+Every row receives exactly one of `train`, `val` or `test`. The assignment is deterministic and depends only on
+the row's content and the split policy in `packages/corpus/lib/utils/split.ts`. The policy identity is a hash
+over the implementation, the resolved holdout tables, the normalization rules and every population-dependent
+choice, and every split record states the hash it was made under. From v0.8.19 the default is the
+evaluation-group policy of section 4.6: training gets every row except the frozen evaluation groups and a small
+validation sample, and sections 4.1 to 4.3 choose the places that sample is drawn from.
+
+### 4.1 The declared holdout path
+
+A country may declare small places to hold out, as postcode districts or localities. A key is a place below the
+first-level region. A region name, or a postcode prefix that covers a whole region, isn't a valid key. EG
+`postcode:42` once held out 1,000 of Port Said's 1,008 rows and in effect the governorate. Keys are chosen by a
+deterministic walk over the corpus, never by hand. The walk targets the country's current held-out share and lets
+the share fall rather than adding places. No first-level region with at least `HOLDOUT_CAP_MIN_ROWS` rows may lose
+more than `heldOutRegionCap(share)`, `min(0.25, max(0.05, 3 × share))`, of its rows or of its no-postcode rows. A
+spelling that matches a region's surface form is excluded from the candidates.
+
+### 4.2 The hashed holdout path and its region cap
+
+A country without a declared list holds out one place in fifty, chosen by a hash of its key (venue, else
+locality, else postcode). The region cap applies to each hash-selected place on its own. Its rows inside one
+region are divided by that region's rows, and its rows with no region by the country's rows with no region. A
+denominator under `HOLDOUT_CAP_MIN_ROWS` isn't checked. A place over `heldOutRegionCap(0.02)`, which is 0.06,
+trains instead and isn't replaced. Measured on v0.8.1 this returns 9 places in 7 countries, 2,067 rows, both EG
+governorate postcodes among them.
+
+### 4.3 The population-sized source cap
+
+A hash-selected place may hold only part of one source's held-out rows in its country. That part is a ceiling
+that scales with how much of the country the place is, so a small or less important place is represented in
+proportion rather than at a fixed share. The operator decided this on 2026-10-23, and a flat quarter remains
+as the fallback described below.
+
+The rule's form: for a source `S` in country `C`, a hash-selected place `p` may hold at most
+`max(floor, k × share(p, C))` of `S`'s held-out rows in `C`, where `share(p, C)` is the place's population
+divided by the country's. The place's population is the Who's On First `population` of the admin place the key
+resolves to, read from the admin gazetteer. A postcode key takes the population of the locality with the most
+rows under that postcode. The country's population is `COUNTRY_POPULATION` in
+`packages/codex/lib/country/population.ts`, derived from GeoNames. A key with no population reading, or a
+country GeoNames declines to estimate, falls back to the flat quarter and is listed as unsized in the allocation
+report. A place over its ceiling trains instead and isn't replaced.
+
+The two parameters, `floor` and `k`, are registered only after the allocation report in section 4.5 has been
+produced over every country for a candidate pair, with the newly returned places inspected. A threshold fitted
+to the places that failed under the flat quarter would measure that quarter's defect rather than the
+distribution. The motivating case stays: v0.8.1's draw held out `locality:new delhi`, 82% of India's held-out
+OSM rows and the only OSM training rows ending `, New Delhi`, and the model then read the city as a
+`neighbourhood` (confidence 0.94 against 0.40 to 0.80). New Delhi holds about 1.2% of India's population, so
+under any `k` below sixty-five the rule returns it to training.
+
+Known cost, accepted under P1: small countries lose most or all of their held-out rows. After the region cap and
+the flat quarter on v0.8.1, AX and TZ have 0, HT and SV 1, the Dominican Republic 3, HK and SM 6, and EG, MK and
+KG 8. None is a required country, and each is marked experimental for evaluation purposes.
+
+### 4.4 Checks that run before a manifest exists
+
+The manifest admission step is designed to run each check below once per corpus on the corpus rows.
+A failed check prevents admission. Today that step runs the held-out span check. Section 10 gives
+the state of the others. The parquet writer stages its manifest as `MANIFEST.unchecked.json`.
+`admitParquetManifest` in `packages/corpus/lib/build/holdout-check.ts` runs the held-out span check over it,
+writes `HOLDOUT_CHECK.json` beside it with every finding, and moves it to `MANIFEST.json` only on a pass. A
+corpus the check refuses therefore has no manifest a training run can read, and the top-level manifest records
+when the check ran, the countries it read and the files it counted.
+
+1. **Held-out span check** (`packages/corpus/lib/overlay/held-out-spans.ts`). Two-sided: no train row
+   holds a declared locality or postcode prefix, and every first-level region of every declared country keeps a
+   train region-span share of at least half its country's median, over all rows and over no-postcode rows. A
+   region-name key is refused. It took 1,344 s on v0.8.1 and runs inside the build.
+2. **Concentration check.** For every source with 1,000 or more rows in a country, every held-out place stays
+   under its ceiling from section 4.3, and the source keeps at least 100 held-out rows unless P1 gave them to
+   training.
+3. **Record-ancestry audit.** Every record's rows sit on one side of train against held out, and its variants
+   never straddle validation and test. Development and confirmation sets are disjoint by record group.
+4. **Policy identity.** The manifest binds the source file hashes, the row identities, the policy hash, the
+   attribute hashes and the audit results. The loader rejects a missing attribute, a duplicate assignment, a
+   mismatched source identity and an unsupported version.
+5. **Label-support floors and exposure receipts** are re-derived from each new corpus, never copied forward. A
+   label's validation floor is half its measured support rounded down, with no floor under 20 rows. An exposure
+   receipt is re-derived from the corpus's own epoch-mixture audit. A receipt copied from an older corpus fails
+   on supply the new split moved, as `fr-annuaire-education-overseas` did at 1,278 of a stale 1,300. A receipt
+   scoped to one source can state its floor as `min_fraction_of_expected`. The audit computes the expected draws
+   on every run from the configured weights and the corpus it reads. It uses those draws to derive the
+   fractional floor and refuses an absolute `min_draws` above the expected draws.
+
+### 4.5 The allocation report
+
+Before any training run on a new split, a report compares the proposed split with the preceding policy. For every
+affected country, source, region and required capability it shows the available rows, the retained training
+rows, the held-out records and groups, the change from the preceding policy, and the same figures over
+no-postcode rows. It lists every place a cap returned to training with its denominators, the capabilities
+recovered in training, the evaluation coverage lost, the keys found to merge homonymous places, and the unsized
+keys of section 4.3. A corpus-consistency assertion (a floor re-derived from the new corpus passes) is reported
+apart from a product-quality requirement (a required capability's supply fell against the previous corpus), so a
+reduced supply stays visible when a derived floor passes.
+
+### 4.6 The evaluation-group policy: the default from v0.8.19
+
+**Training gets every row except the frozen evaluation groups.** The operator decided this on 2026-11-15, and it is
+the default split from corpus v0.8.19 on. The release requirements of specification v8 read only two frozen sets,
+`heldout-dev-v0.8.18` and `heldout-confirm-v0.8.18`, so a held-out row outside their groups served no registered
+claim, and P1 gives it to training. No controlled memorization comparison was run for this change.
+
+Measured on v0.8.18-retention-overlay's split attributes (623,020,227 rows, read 2026-11-15), the policy moves
+5,312,608 of the 5,558,733 held-out rows to training and keeps the other 246,125 out. 1,819 rows that sat in that
+corpus's train split belong to a frozen or validation group and leave training with it, so 247,944 rows stay out:
+224,839 rows of frozen groups in `test` and 23,105 in `val`.
+
+A row's group is `recordIDOf(base_source_id ?? source_id)`, the key the freeze writes on each dataset entry and the
+overlap audit compares against training rows, so a base row, its case, comma and spacing variants and the other
+rendered rows of its record take one split.
+
+A source that issues one address a new record id on a re-ingest also keys its groups by address
+(`GROUP_ADDRESS_KEY_SOURCES` in `@mailwoman/corpus/utils/evaluation-groups`, #3125). Two sources do. NAD's
+release gave the addresses of earlier records new UUIDs, and 2,240 of `heldout-dev-v0.8.21`'s 4,000 US rows
+repeat the text of a v0.8.21 training row under another record. A NAD row's address key is its state, five-digit
+ZIP Code, house number, street and unit, folded so that every augmentation of one record gives one key
+(`nadAddressKey`). NAD rows hold no county column, and the ZIP Code within its state stands in for it. The frozen list
+records the address key of every frozen NAD row (`addressKeys`, written by `evaluation-groups.run.ts`), a row
+whose key the list holds is frozen with the group it repeats, and its record's other rows follow it to `test`.
+A list written before #3125 holds no keys, and `evaluation-groups.v0.8.22.json` is the first with them: v0.8.21's
+groups and the 5,553 keys of the frozen NAD rows.
+
+`overture-latam` is the second (#3457). Its `source_id` hashes the row's aligned components, so the run that
+renders the Brazilian, Mexican and Canadian rows again with their region and the operator's postcode grouping
+gives every row a new id. Its address key is the postcode's letters and digits, the locality, the house number,
+the street and the unit, folded, without the region or the country (`overtureAddressKey`), so
+`225 County 2 RD, CARDINAL K0E1E0` and `225 County 2 RD, CARDINAL ON K0E 1E0` share one key.
+`evaluation-groups.v0.8.24.json` adds the 14,577 keys of the 14,675 frozen `overture-latam` rows to the v0.8.23
+list. The overlap audit compares a keyed source's rows by address key under `--match-address`, and
+`--preview-evaluation-groups <list>` audits a corpus as a re-split under that list would write it.
+
+Under the policy `splitForRow` decides each row by its group and the two lists:
+
+1. A frozen group goes to `test`. Neither the holdout table nor the retention table is read, so a shape the
+   retention table keeps in training can't return a frozen group's variant to training. Development and
+   confirmation groups both go to `test`, because the overlap audit reads `val` as training data, and a frozen row
+   in `val` would read as `known_overlap`.
+2. A validation group goes to `val`. The validation-coverage and label-support audits read this split.
+   The trainer uses `val` to compute validation loss and reads no other held-out split.
+3. Every other row trains.
+
+**The validation quota.** `packages/mailwoman/tools/dev-tools/corpus/validation/quota.run.ts` chooses the validation groups from the corpus manifest the
+re-split reads. A country's pool is every group with a row the manifest's current split holds out, the places of
+sections 4.1 and 4.2, less the frozen groups, so validation rows name places training never saw. The quota walks
+each country's pool lowest `hashUint32(group)` first and takes groups until the country holds
+`min(cap, max(margin × floor, minimum))` rows and `min(cap, margin × street floor)` street rows, the floors being
+the `val` entries of the training config's `required_validation_coverage`, expanded as the preflight expands
+them. The registered quota is margin 2, minimum 200 rows and cap 20,000 rows (`DEFAULT_VALIDATION_QUOTA`). A
+country whose pool is under its target keeps the whole pool, and the run lists it. On v0.8.18 with the v8.7.0
+config, GB, FR, DE and US each take about 2,000 rows, every other country with a pool of at least 200 rows takes
+200, and 197 of 245 countries keep a smaller pool, NG 27 rows and PF 69 among them. Every floor of that config is met,
+and so is every label-support floor over the 23,105 rows (`country` 2,670 against 41, `unit` 447 against 69).
+
+The frozen list is committed as `packages/corpus/data/holdout/evaluation-groups.v0.8.18.json`, written by
+`heldout/dataset/evaluation-groups.run.ts` from the two frozen manifests. The validation list is written beside
+the corpus it was drawn from, because it depends on that corpus's rows. `resplit.run.ts --evaluation-groups
+--validation-groups` applies both to every file of an overlay manifest, rebuilt and inherited alike, and refuses
+`--retention` beside them. Both lists' sha256, the frozen sets and the quota join the split policy hash and the
+corpus manifest's `evaluation_groups` record. A new frozen set needs a new list, a new quota pass and a new
+re-split before any corpus trains on rows outside it.
+
+**Groups a training receipt requires stay in train.** An evaluation freeze and the validation quota
+each take whole groups out of training. A receipt in the next training config can require some of
+those groups to stay in training. A `rendered-prominent-places` row's group is its place's WOF record,
+`wof-admin-<record>`, and that record's
+`wof-admin` rows sit in `wof-admin-<record>-…` groups. On corpus v0.8.22 the v14 confirmation freeze and the quota
+took 139 of the 16,425 prominent places out of training, and the prominent-place receipt (#3156) failed 11 of 813
+demand cells. `readRequiredTrainingGroups` in `tools/training/audits/required-groups.ts` reads the receipt's places
+table through the receipt's own reader and returns the WOF record of every required place in the countries the config
+admits. `freeze.run.ts --training-config <yaml>` and `quota.run.ts --config <yaml>` both skip every group of those
+records, and each records the skip in its output (`sampling.requiredTrainingGroups`, `requiredTrainingGroups`) and
+prints it by country. A row of another source that writes the place keeps its own group, and a draw can still take
+that group. `freeze.run.ts --dry-run` prints the pool's counts and the skip and draws no row. A reserve draw also
+skips every group whose train rows write a required form by the receipt's match, and every group of a top-decile place
+the `prominent-places` recipe may write demand rows for, so no draw takes a recipe row out of train after the recipe
+is sized.
+
+**Held out by design, per form.** The receipt holds out one form of a place at a time. A form is held out by design when rows
+of the groups on the evaluation-group list or the validation list the corpus manifest records write the form's own
+surface in its shape, and no drawable train row does. Neither the receipt nor the recipe's sizing then requires that
+form, and its place leaves the population of that form's cell. Every other form of the place stays required, so a
+frozen row of another name of a place keeps its primary-name forms in training. To find those forms the receipt reads
+the short admin rows of the listed groups from the data files the corpus manifest lists, the rows this policy sends to
+`val` and `test`. It reads no file under `data/eval`, no collection's rows file and no reserve's rows file. It compares
+surfaces inside DuckDB, prints counts and group ids, and records which files it read
+(training launcher runbook).
+
+**A forward reserve.** A collection frozen from a build's held-out places holds only the rows the build adds, so a
+build that adds little leaves the objective countries under their group target (the v14 record, section 7).
+`freeze.run.ts --reserve-groups-per-country <n>` draws `n` groups per country and row kind from the corpus's train
+rows instead (`heldout/dataset/reserve.ts`), never a group with a held-out row, an excluded collection's group or
+a required group. It draws only in the countries a release reads, the objective and country requirements of the
+specification `--reserve-spec` names: in a small country `n` groups is most of the train pool, and the first v0.8.22
+reserve, drawn in all 259 countries, emptied the train rows of 17 sources (the v14 record, section 8). Its manifest records the collection kind `reserve` and the sampling method
+`per-group-train-pool-hash-order`. Listed in the evaluation-group list with the cycle's other collections, its
+groups go to `test` in the re-split so the candidate never trains on them. The next cycle freezes its
+confirmation collection from those groups. A reserve is never scored: `release/collection.ts` refuses one.
+
+**The pass proof runs before any re-split.** A re-split commits a training run to the collections its list names.
+Before it runs, `release/pass/proof.run.ts` asks whether the evaluator can return `pass` on those collections under
+the specification that will grade the run (principle P3):
+
+```sh
+node packages/mailwoman/tools/eval-harness/release/pass/proof.run.ts \
+  --datasets <collection manifest>,<probe manifest> --provenance <audit provenance>,<probe audit provenance> \
+  --spec <spec .json> --role confirmation --out <report .json>
+```
+
+It reads each manifest's row entries (identity, country, source, kind and group) and the overlap audit's provenance
+classes. It reads no rows file, so no label, and it scores no model. Each row's exact flags are drawn from a hash of
+its identity, at 0.85 for the published arm and 0.95 for the candidate, then at 0.85 for both. The first arm must
+read `pass` and the second must not, or the command exits 1. An unregistered artifact identity gets a synthetic
+digest. A `withoutTags` selector needs labels. The proof drops it and lists the requirement, and that check's rows
+are an upper bound. A check that's insufficient on the first arm reports its rows and groups before any GPU time is
+spent on a corpus the collections can't grade.
+
+Run on the three v13 development collections with their v8.9.0 audits on 2026-11-22, the proof read `pass` on all 16
+checks at 0.95 against 0.85 (136,823 rows in 109,248 groups, `postal_unit` read without its tag selector), and `fail`
+at 0.85 against 0.85.
+
+Under this policy a corpus's test split holds no probe row outside the frozen groups: v0.8.19's test split holds
+126 of 50,000 `invented-po-box-cedex` rows, 15 of 6,000 `invented-postal-guideline` rows and 70 of 10,000
+`invented-postal-unit-guideline` rows. A larger probe draw therefore comes from a render that no
+training source emits. `heldout/probes/build.run.ts` runs the three probe recipes with a seed no corpus build
+uses, drops every rendered row whose group or folded text a `--corpora` manifest holds in any split, and freezes a
+development and a confirmation set stratified by probe leg and rendered template. The rows keep the recipes'
+source names, so the capability selectors read them, and a later render of the same components takes the same
+group. `evaluation-groups.v0.8.19.json` lists the v0.8.18 sets' groups and the probe sets' groups
+(`heldout-dev-v0.8.19-probes-r2`, `heldout-confirm-v0.8.19-probes-r2`, which replaced the first render after its
+recipe labels were corrected), so the next re-split keeps a repeated render in `test`. Each set in a list records what it was drawn from. The v0.8.18 list predates that field and stays as
+written, because corpus v0.8.19's policy hash records its sha256.
+
+The no-leak guarantee is the overlap audit's: no frozen group may appear in a corpus's train or val split.
+`overlap.integration.test.ts` splits a fixture under the policy and audits it, and a list missing one group is
+its negative control. The guarantee compares groups and identities. A frozen address that another source writes
+under another id isn't a group match, and only `overlap.run.ts --match-text` detects it. The v0.8.18 audits ran
+without `--match-text`.
+
+The held-out span check of section 4.4 still admits each rebuilt source's build. That build splits under the
+holdout policy. The check's train side no longer describes a corpus re-split under this policy, and
+`held-out-spans.full.test.ts` skips a manifest that records `evaluation_groups`.
+
+## 5. Building a new split
+
+A split-policy change doesn't rebuild the corpus. The store holds every source's parsed rows as parquet, and a
+re-split writes a split-attribute file beside each parquet file and a new manifest. Measured: 853 files, 675.5
+million rows, 76 minutes on 8 workers, peak 937 MiB per worker, 391 MB of new files, against 4 h 04 min for the
+last full rebuild. The loader applies the attribute files as row filters at no measured throughput cost in that
+configuration, 21.2 batches per second on v0.8.1 against 20.6 on v0.8.0. That benchmark covers one loader and
+storage setup and doesn't establish equivalence under others.
+
+### 5.1 Ordered shapes, closure supply, and the retention floor
+
+The split and every allocation report count addresses by ordered shape, under four definitions versioned here
+(#2893).
+
+1. **Independent group.** One real address record: `coalesce(base_source_id, source_id)`. Every rendered
+   variant of a record shares the group, and the group shares one split assignment. A real-world address present
+   in two sources is two groups until a cross-source dedup exists, and the allocation report lists them.
+2. **Ordered shape.** A row's rendered shape is its exact `span_tags` sequence, consecutive duplicates kept.
+3. **Shape closure.** A group's closure is every order-preserving subset of every rendered sequence the group
+   holds. A sequence of k components reaches 2^k − 1 shapes: `28 Hershberger Ln, Grantsville, MD 21536-1004`
+   reaches its full shape, the same shape without the postcode, and `locality → region`.
+4. **Eligible population and closure supply.** Per country, all groups in the corpus build, collated across
+   sources. A shape's closure supply is the count of groups whose closure contains it. Supply is counted on the
+   closure rather than on rendered rows, because recipes render few permutations: on v0.8.8-nppes-overlay,
+   0.19% of 112,125,570 groups render more than one sequence.
+
+**Retention.** A holdout allocates a country's held-out groups across shapes in proportion to closure supply,
+subject to three rules in this precedence: the retention floor, geographic integrity, proportionality.
+
+1. **Retention floor.** A country×shape whose post-holdout training remainder would fall below the floor keeps
+   every group in training, and its held-out accuracy is reported as unmeasured until independent evaluation
+   data exists. The floor is registered at **10 independent groups** (2026-11-01, #2893). The allocation report
+   over v0.8.8-nppes-overlay (`/mnt/mw/audits/2893/supply/allocation-report-floor-10.md`, with
+   `SPLIT_RETENTION.floor-10.json`) measured the registration: 3,975 of 10,345 combinations sit below the floor,
+   retention keeps 997 rendered rows in training that the split held out, and all 24 combinations with zero
+   training groups return to training. A floor of 100 would have left 1,223 combinations that currently hold
+   evaluation rows without any. A floor of 10 limits that loss to 274 combinations. The registration followed the census rather than
+   the failures: the candidate table was priced over every country before the value was chosen.
+2. **Launch check.** A country×shape whose total closure supply is under the floor fails the pre-launch audit of
+   section 8.
+3. **Proportionality and shortfall.** Where geography prevents the proportional allocation, the allocation
+   report states the target share, the actual share and the cause per combo, as section 4.5 already requires of
+   returned places. The census of 2026-11-01 measured the failure the rule prevents: 24 combos held 115 val and
+   test rows with zero training rows, the largest French Polynesia's 69 `street → dependent_locality → postcode
+→ locality` rows, all in Pirae under held-out postcode 98716.
+
+The same definitions cover the Who's On First language permutations: a language rendering is a member of the
+group's closure, so a per-country language shape enters the census, the allocation and the floor like any other
+shape. The census also counts groups whose variants straddle two splits — 1,025,841 on v0.8.8-nppes-overlay,
+against the record-ancestry audit of section 4.4 — so the re-split that applies this section repairs them.
+
+## 6. Evaluation
+
+### 6.1 Provenance classes
+
+Every held-out row is audited against the training corpora of both the published model and the candidate.
+`verified_unseen` sits in neither. `unseen_by_candidate` sits in the published model's training data only.
+`known_overlap` and `unknown` are admitted to no check. A minimum check admits `verified_unseen` and
+`unseen_by_candidate` rows. A comparative check admits `verified_unseen` only.
+
+### 6.2 The comparator
+
+A candidate is graded against the published package the users install: the weights npm serves under the
+`@mailwoman/neural-weights-*` version the release config states at grading time, identified by the sha256 of
+its `model.onnx`. The published model is the comparison for every gain and loss reported, and its own past
+answers do not define a minimum.
+
+### 6.3 Evaluation rows from unsampled source rows
+
+A corpus build samples a source's rows. The rows it leaves unsampled on disk are rows no training run of that
+corpus family has read. Evaluation may draw from them, under two guards read from the support index that
+`packages/mailwoman/tools/dev-tools/corpus/support-index.run.ts` writes beside a corpus manifest and
+`mwdev_support` reads: the train rows per country for each tag set, and each value's rows under its own tag and
+under every other tag.
+
+- **Variety.** The draw is stratified by tag set within each country, so the evaluation set holds every address
+  shape the country's training rows hold, in proportion to the on-disk supply rather than to the sampled corpus.
+- **Supply.** A tag set whose on-disk supply for a country is under twice the draw's share for that shape keeps
+  every row for training, and the draw takes none of it. A row drawn for evaluation is excluded from every later
+  training draw of its source, so it stays unseen. The guard keeps that exclusion from taking a country's last
+  rows of a shape.
+
+A drawn set is frozen, audited by the overlap relation against both training lineages, inspected for labels, and
+checked for representativeness against the required address forms, because newly sampled rows can
+disproportionately represent newly developed areas or improved source coverage.
+
+### 6.4 The comparison problem for US, ES and IT
+
+The published model 10.7.0 trained on v0.7.10, and that corpus's holdout leaked: 716,356 VT, ND and WY rows
+reached training, 95.3% of them as lowercased `+case-lower` variants that a case-sensitive match missed. The
+audited comparison sets for US, ES and IT lack sufficient admissible evidence against 10.7.0. Whether every row
+of those countries in this corpus family was seen is established only by a full-family scan, and the
+perturbation report's positive control left one row of 2,111 unmatched. The fix is an evaluation source outside
+both corpora, a newer snapshot of a source the adapters already read, kept only where absent from both lineages
+by id and by folded text. The operator's constraint of 2026-10-22 is unchanged: the pull is deferred, and when
+needed it is US only. ES and IT therefore remain unresolved requirements under the nine-country objective, and a
+US-only acquisition is reported as leaving them unresolved.
+
+For ES, IT, AU and NZ, an evaluation source can also be a different publication from every training source, with
+no shared upstream. `heldout/fresh/build.run.ts` freezes rows from the evaluation-only sources in
+`@mailwoman/corpus/evaluation/sources`, whose register decisions refuse `train`. Such a row can't match a training
+row by identity, so `heldout/dataset/overlap.run.ts --match-text` also compares folded text against both lineages.
+The archived 2026-11-14 fresh-source evaluation record documents the first such set. No release
+specification registers it. The published model 10.8.0 trained on v0.8.18 and no other corpus, so the v0.8.18 development
+collection already holds held-out ES, IT, AU and NZ rows it never saw, and the operator chose to train on the four
+sources' rows rather than hold them out. Their decisions now permit `train`, and `heldout/fresh/build.ts`
+refuses to freeze a new set from them.
+
+### 6.5 Confirmation access
+
+The development set guides work. The release decision is read once, on the confirmation set. Preflight may
+inspect confirmation metadata, coverage and provenance. Baseline scoring of the published model on confirmation
+is allowed once per specification version and recorded. Only the release report reads row-level outcomes on
+confirmation. Every confirmation read is recorded in the next specification's rationale. A candidate that read
+confirmation and failed retires that set for recipe selection, and its successor is drawn and frozen before the
+next release-directed run.
+
+### 6.6 Collection identity
+
+A frozen collection has the identifier `<datasetID>@<version>`. The rows file's sha256 covers each row's identity,
+text, expected spans and group. The version hashes that digest together with the drawn-from manifest's sha256,
+the sampling rule and the source set (`heldoutDatasetVersion` in `heldout/dataset/manifest.ts`). Two collections with different
+rows therefore have different versions, even when their settings and counts are equal. The manifest reader
+recomputes the version and refuses a manifest that records another one. The writer refuses a collection whose
+version a sibling manifest holds over different rows. `release/evaluate.run.ts` reads the collection a report
+records again from its path and refuses a specification pin that gives the same collection another version.
+A manifest frozen under the earlier rule is schema version 1. That rule hashed no rows. The reader refuses the manifest until
+`heldout/dataset/restamp.run.ts` rewrites it.
+
+An answer-key decision never edits a frozen collection's rows. `heldout/dataset/relabel.run.ts` writes a new
+manifest beside the source, under the source's datasetID. The new manifest's `revision` field records the source's version and
+rows sha256, states the rule and lists every changed row's spans before and after. Its rows file is new, so its
+version is new. The first revision, `county-in-locality-slot-subregion` (2026-11-17), relabels a `locality` span
+written with its country's county designator as `subregion`. The second, `county-designator-codex-tag`
+(2026-11-18), gives such a span the tag the codex `county-designators` table records for the country's counties:
+`subregion` in US and CA, and `region` in IE, where WOF holds the written counties as regions.
+
+From release specification v9 each evaluation role lists its collections, and a report scores all of them
+together (`heldout/per/country.run.ts --dataset <a>,<b>`). `release/evaluate.run.ts` reads the role a report's
+collections make up and reads insufficient evidence when they match no role exactly.
+
+## 7. Candidate grading and the three-run rule
+
+### 7.1 The grading
+
+1. **Self-control.** A staged copy of the published weights graded against the installed weights differs on 0
+   board rows.
+2. **Release requirements**, the current specification: minimum checks per required country and capability, and
+   the comparative objective against the comparator of section 6.2.
+3. **Promotion battery floors** not yet retired. A floor the published model itself misses is a conflict to
+   investigate. A scorer correction, an answer-key revision and an accepted quality reduction are three different
+   decisions, each with its own recorded reason.
+4. **The regression board** as findings. Every regressed row is explained with its address. The board's net count
+   is a finding and never a verdict, because it sits inside seed noise.
+5. **Provenance split** of every held-out rate.
+
+### 7.2 Three runs per arm before a corpus or recipe change is judged
+
+A corpus or recipe change is judged on three runs of the candidate, graded beside three runs of the control on the
+previous corpus or recipe, with every run on the same trainer. A run is a seed, or a repeat of one seed: on the
+A100, two runs of one config and one seed disagreed on 5.1% of battery rows, and two seeds on 6.5% to 7.6%. The comparison is
+read with `battery/groups.run.ts` over a battery report that holds all six runs.
+
+- A suite or the battery total counts as changed when the tool's two-sided p is below 0.05. Its standard error adds
+  the between-run variance of the two group means to the row-sampling variance of their difference, with
+  `k_a + k_b - 2` degrees of freedom.
+- A country counts as changed when its Holm-adjusted p, over every country with at least 200 decision rows, is
+  below 0.05.
+- A difference that doesn't meet the bar is reported as unestablished, in place of a gain or a loss. A difference
+  smaller than the cell's smallest detectable difference for the runs used is unestablished by construction.
+- The tool lists the rows that move under the all-but-one agreement rule, and the difference of every regrouping
+  of the pooled runs. A shape that moves in the observed split and also in splits that mix the two arms is noise.
+- A board flip count is a finding to read, never the verdict.
+
+The rule comes from #2869's Phase 2 and Phase 3, measured 2026-10-31 on the Rust trainer at 90,000 steps
+(int8, 26,743 battery decision rows). Three control seeds on `v0.8.7-overlay` scored 73.6%, 72.7% and 72.3%. Three
+runs on `v0.8.8-nppes-overlay`, seeds 42, 42 again and 43, scored 70.6%, 71.8% and 72.4%. The two seed 42 runs
+disagree on 1,368 rows (5.1%), and pairs of control seeds on 1,750 to 2,031 (6.5% to 7.6%). The pooled standard
+deviation of the run rates is 0.81 points on the total and 1.35 on `osm-venue-with-address`. With it, the smallest
+difference a comparison detects (two-sided, alpha 0.05, power 0.8) is:
+
+| Cell                        | 2 runs per arm | 3 runs | 4 runs | 5 runs |
+| --------------------------- | -------------: | -----: | -----: | -----: |
+| all suites                  |            4.4 |    2.5 |    2.0 |    1.7 |
+| `osm-venue-with-address`    |            7.3 |    4.2 |    3.3 |    2.8 |
+| `osm-district-before-city`  |            1.9 |    1.1 |    0.9 |    0.8 |
+| `osm-region-after-locality` |           30.2 |   17.1 |   13.4 |   11.4 |
+
+Two runs per arm therefore cannot resolve the 1.3-point difference the Phase 2 corpus change produced (p = 0.13 with
+three runs per arm). `osm-region-after-locality` swings by more
+than 10 points between control seeds (95.2%, 83.7% and 92.2%), so a single comparison cannot read that suite.
+
+A run on the Rust trainer costs about $4.30 on an A100-40GB (#2887). A comparison against a control whose three
+runs already exist costs three candidate runs, about $13. A comparison that needs new control runs too costs six,
+about $26.
+
+### 7.3 When a screen run decides
+
+A screen run reads an arm at an intermediate checkpoint of one seed in place of the arm's final result.
+A screen decides a comparison between two arms only when all three of these hold:
+
+1. **The two arms share their stage structure up to the screen step.** Neither arm changes its data or its
+   schedule after the screen step. A primer stage followed by a second stage fails this, because the second stage
+   changes what the first stage taught.
+2. **The screen gap exceeds the registered margin** `m = max(0.05, 2s)`, where `s` is the larger seed difference of
+   the two arms on the measure, on every seed screened.
+3. **A second seed's screen agrees in sign.**
+
+Otherwise the comparison runs both arms in full under section 7.2.
+
+The rule comes from the 30,000-step checkpoints of the three #2857 arms, exported locally from the Modal volume's
+checkpoints and graded in fp32 on the held-out structure board (measured 2026-10-29). H is the
+`wof-heldout-order` rate on 556 rows:
+
+| Arm                        | Screen checkpoint                | H at the screen, s42 / s43 | H at the final step, s42 / s43 |
+| -------------------------- | -------------------------------- | -------------------------- | ------------------------------ |
+| B, one stage, 90,000 steps | step 30,000                      | 0.642 / 0.626              | 0.656 / 0.653                  |
+| A, primer then base        | base step 30,000 (60,000 in all) | 0.610 / 0.613              | 0.601 / 0.613                  |
+| A, primer then base        | primer step 30,000               | 0.683 / 0.673              | 0.601 / 0.613                  |
+| C, one stage, 60,000 steps | step 30,000                      | 0.426 / 0.396              | 0.439 / 0.424                  |
+
+The final two-seed order is B, then A, then C. Against it:
+
+- The screen of B against C clears the margin on both seeds (gaps 0.216 and 0.230) and agrees with the final order.
+- The screen of B against A, each at its own step 30,000, gives the final order's sign on both seeds. Its gaps
+  of 0.032 and 0.013 are inside the margin, so under rule 2 the comparison needs the full arms. The final gap is 0.055 and 0.040.
+- The screen of A at its primer's step 30,000, the same number of total steps as B's screen, ranks A first on both
+  seeds by 0.041 and 0.047. The final order ranks A second. Rule 1 excludes that screen.
+
+The comparison battery (`battery/battery.run.ts`, 26,743 decision rows, percent right) reads the same checkpoints
+differently:
+
+| Arm                   | At the screen, s42 / s43 | At the final step, s42 / s43 |
+| --------------------- | ------------------------ | ---------------------------- |
+| B, step 30,000        | 66.7 / 68.7              | 69.7 / 69.2                  |
+| A, base step 30,000   | 69.9 / 70.9              | 70.1 / 69.6                  |
+| A, primer step 30,000 | 0.0 / 0.0                | 70.1 / 69.6                  |
+| C, step 30,000        | 67.4 / 67.4              | 67.9 / 67.9                  |
+
+The battery registers no margin, so `m` is twice the largest final seed difference of the two arms, 1.0 point.
+
+- A against B: the screen gaps (3.2 and 2.2 points) clear `m` and agree in sign. The final gaps (0.4 and 0.4) agree
+  in sign but sit inside the seed spread. The screen decides the order correctly and overstates its size.
+- B against C: the screen gaps are −0.7 and +1.3, opposite in sign, so under rule 3 the comparison runs both arms
+  in full. The final order puts B ahead by 1.8 and 1.3.
+- The WOF-only primer parses no battery row right. Rule 1 excludes its screen.
+
+Arms A, B and C cast their parameters to bf16. A run that keeps fp32 master weights (#2871) follows a different
+optimization path, so whether its step-30,000 checkpoint ranks arms the way its final step does is unknown. The
+rule is unverified for that lineage. The first comparison inside it, the Phase 2 pair of #2869 against the
+fp32-master control, can check it: grade both arms' step-30,000 checkpoints beside their final steps before the
+screen decides any fp32-master comparison.
+
+The two measures disagree on the final order of A and B: the structure board puts B ahead by 0.040 to 0.055, and
+the battery puts A ahead by 0.4 points. A screen inherits whichever measure it is read on, so a screen decision
+identifies its measure. These are three arm pairs, each with two seeds, so the rule rests on 12 screen readings and
+stays provisional until another arm family is measured.
+
+## 8. When a training run launches
+
+A run launches only when all of the following hold, checked in this order:
+
+1. The corpus manifest was admitted with the checks of section 4.4 passing, and the allocation report of section
+   4.5 exists for the split.
+2. The evaluator, run on the published model under the current specification with the run's evaluation dataset,
+   answers yes to the first question of P3, and every pending candidate identity is recorded as pending.
+3. The configuration's floors and receipts were re-derived from this corpus.
+4. The corpus-receipt preflight passes on Modal's CPU before a GPU is allocated.
+5. The run has a written prediction: which checks it should move, by how much, and on which rows.
+6. When the corpus is new, the run is the single control (P5). A corpus change's candidate runs under section 7.2 follow the control.
+
+A bounded diagnostic run, one that will never be graded for release, may skip items 2 and 5 and is recorded as
+diagnostic in its configuration. Runs launch with automatic resume when the checkpoint matches the same run,
+corpus, tokenizer and configuration and restores optimizer and scheduler state. A changed configuration or a
+completed learning-rate schedule requires an explicit new-run decision.
+
+## 9. Measured costs (October 2026)
+
+| Operation                         | Cost                                |
+| --------------------------------- | ----------------------------------- |
+| Full corpus build, parallel       | 4 h 04 min CPU                      |
+| Re-split, 853 files               | 76 min CPU, 8 workers               |
+| Held-out span check               | 22 to 50 min CPU, inside the build  |
+| Held-out freeze and overlap audit | about 3 and 2.5 min per set         |
+| 90,000-step from-scratch run      | about 1.4 h on an A100, about $4.30 |
+| One candidate graded              | about 1 h CPU                       |
+| A change judged under section 7.2 | three candidate runs, about $13     |
+
+The run figures come from #2887's run of `v8.3.0-base-c6-90k-mixed-s42` on the Rust trainer (2026-10-31), on an
+A100-40GB in a sandbox of 4 CPUs and 16 GiB. It trained 90,000 steps in 4,831 s, a cumulative 18.63 steps/s,
+and billed 1.41 GPU-hours, about $4.30 of Modal with CPU and memory included. `launch/wall-clock.ts` holds the
+step rates the preflight reads. The Python trainer's fp32-master pair (#2871) cost $14.74 for two runs.
+
+## 10. Current state against this specification
+
+| Rule                                             | State on 2026-10-24. A later change states its own date                  |
+| ------------------------------------------------ | ------------------------------------------------------------------------ |
+| P2, declared keys below the region               | Done, in v0.8.1                                                          |
+| Region cap on the hashed path                    | Implemented in `split.ts`                                                |
+| Population-sized source cap (4.3)                | Specified. The parameters wait on the allocation report                  |
+| Record identity (`#` discriminator)              | Done, effective at the next build of four renderers                      |
+| Held-out span check in the manifest writer       | Done                                                                     |
+| Concentration check and record-ancestry audit    | Specified. Measured by script so far, and a build step remains to write  |
+| Policy identity and loader rejections (4.4.4)    | Specified. Implementation open                                           |
+| Allocation report (4.5)                          | Specified. Implementation open                                           |
+| Floors and receipts re-derived per corpus        | Receipts: `min_fraction_of_expected` (2026-11-14). Label floors by hand  |
+| Evaluation rows from unsampled source rows (6.3) | Specified. The first draw waits on the support index for the corpus      |
+| Fresh US evaluation source (6.4)                 | Deferred by the operator                                                 |
+| Three-run rule (7.2)                             | Adopted 2026-10-31, replacing the two-seed rule. Applied first in #2869  |
+| Pre-launch evaluator rule (P3)                   | An agent rule. Launcher enforcement open                                 |
+| Automatic resume by default                      | Open                                                                     |
+| Shape definitions and closure supply (5.1)       | Specified. Census measured on v0.8.8-nppes-overlay 2026-11-01 (#2893)    |
+| Retention floor and launch check (5.1)           | Floor registered at 10 groups (2026-11-01). First split under it is open |
+| Evaluation-group policy (4.6)                    | Default from v0.8.19 (2026-11-15). Its first re-split is open            |
+
+## 11. What the nine acceptance criteria changed
+
+| Criterion                                       | Where it landed                                                                                                                         |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Correct the perturbation evidence claim      | P1 reads the 0.021 result as a paired effect over the tested rows and leaves the general claim open                                     |
+| 2. Define the evaluation population and novelty | P2 states the capabilities training keeps and the lexical values evaluation may introduce                                               |
+| 3. Specify the selection algorithm completely   | Section 3 states the five identities. Sections 4.1 to 4.3 state keys, normalization, denominators, exemptions, order and the empty case |
+| 4. Produce a before/after allocation report     | Section 4.5, and 4.3's parameters wait on it                                                                                            |
+| 5. Separate consistency from product quality    | Section 4.5's last sentence and the floors rule in 4.4.5                                                                                |
+| 6. Bind the split to immutable identities       | Section 4's policy hash, 4.4.3 and 4.4.4                                                                                                |
+| 7. Preflight checks and diagnostic runs         | P3's three questions and section 8's diagnostic-run clause                                                                              |
+| 8. State the deferred acquisition's consequence | Section 6.4's last two sentences                                                                                                        |
+| 9. Confirmation access, reads and retirement    | Section 6.5                                                                                                                             |
+
+The operator's four decisions of 2026-10-23 sit in P5 and 7.2 (two seeds, raised to three runs per arm on
+2026-10-31 from #2869's measurements), 6.2 (the comparator), 6.3 (unsampled rows with the variety and supply
+guards) and 4.3 (the population-sized cap).

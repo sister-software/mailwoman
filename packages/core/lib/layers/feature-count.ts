@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+/**
+ * The count a build may check a stream against when `limit` bounds the read.
+ *
+ * A limit above the layer's own count reads every feature there's, so the declaration is
+ * the layer's count rather than the limit's: a builder that compares streamed count to
+ * the limit as strict equality would otherwise refuse a complete download as short.
+ */
+export function limitedFeatureCount(layerCount: number, limit: number | null): number {
+	return limit === null ? layerCount : Math.min(limit, layerCount)
+}
+
+export interface DeclaredFeatureCountInput {
+	/**
+	 * A count the caller supplies for a range it is reading, because `ogrinfo`
+	 * reports a layer's total and no narrower count.
+	 *
+	 * It wins when present, even at zero, since a chunk that declares no size passes 0
+	 * and the parent checks the sum.
+	 */
+	declared?: number
+	limit?: number
+	layerCount: number
+}
+
+/**
+ * The feature count a source declares: the caller's own range count when it supplied one,
+ * else the layer's count bounded by the limit.
+ */
+export function declaredFeatureCount(input: DeclaredFeatureCountInput): number {
+	return input.declared ?? limitedFeatureCount(input.layerCount, input.limit ?? null)
+}

@@ -1,0 +1,68 @@
+{
+	"name": "@mailwoman/neural-weights-en-gb",
+	"version": "14.0.1",
+	"description": "UK English (en-GB) postcode anchors, placetype pairs, and autocomplete data overlay for Mailwoman neural weights.",
+	"keywords": [
+		"address-parser",
+		"en-gb",
+		"mailwoman",
+		"neural-weights",
+		"nlp",
+		"onnx",
+		"postal-address",
+		"uk",
+		"united-kingdom"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sister-software/mailwoman.git",
+		"directory": "packages/neural-weights-en-gb"
+	},
+	"files": [
+		"model-card.json",
+		"LICENSE.md",
+		"PROVENANCE.json",
+		"postcode-gb.bin",
+		"postcode-prefix-gb-esw.bin",
+		"pair-index-gb.bin",
+		"fst-en-gb.bin",
+		"fst-street-morphology.bin",
+		"anchor-lexicon-v1.json",
+		"locality-surface-lexicon-v7.json",
+		"street-type-lexicon-v4.json",
+		"country-surface-lexicon-v1.json",
+		"README.md",
+		"README.*.md",
+		"*.ts",
+		"*.tsx",
+		"**/*.ts",
+		"**/*.tsx",
+		"!*.test.ts",
+		"!*.test.tsx",
+		"!**/*.test.ts",
+		"!**/*.test.tsx",
+		"!scripts/**",
+		"!test/**"
+	],
+	"exports": {
+		"./*": "./*"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"dependencies": {
+		"@mailwoman/neural-weights-en-us": "workspace:*"
+	},
+	"devDependencies": {
+		"@mailwoman/core": "workspace:*",
+		"@mailwoman/resolver-wof-sqlite": "workspace:*"
+	},
+	"mailwoman": {
+		"baseWeights": "@mailwoman/neural-weights-en-us"
+	}
+}

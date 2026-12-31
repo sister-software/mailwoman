@@ -1,0 +1,8 @@
+{
+	"placeholder": "Search an address or place",
+	"ariaLabel": "Search for an address or place",
+	"clearLabel": "Clear search",
+	"resultsLabel": "Search results",
+	"noResults": "No results for “{query}”",
+	"errorMessage": "Geocoder request failed."
+}

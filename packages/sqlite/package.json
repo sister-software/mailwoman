@@ -1,0 +1,74 @@
+{
+	"name": "@mailwoman/sqlite",
+	"version": "14.0.1",
+	"description": "Typed Kysely SQLite client over node:sqlite with atomic build and read-only sealed-artifact support.",
+	"keywords": [
+		"database",
+		"kysely",
+		"mailwoman",
+		"node-sqlite",
+		"read-only",
+		"sqlite",
+		"typescript"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"contributors": [
+		{
+			"name": "Teffen Ellis",
+			"email": "teffen@sister.software"
+		}
+	],
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sister-software/mailwoman.git",
+		"directory": "packages/sqlite"
+	},
+	"files": [
+		"out/",
+		"README.md",
+		"README.*.md",
+		"lib/**/*.ts",
+		"lib/**/*.tsx",
+		"!**/*.test.ts",
+		"!**/*.test.tsx"
+	],
+	"type": "module",
+	"sideEffects": false,
+	"imports": {
+		"#*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"exports": {
+		"./package.json": "./package.json",
+		".": {
+			"types": "./out/index.d.ts",
+			"node": "./lib/index.ts",
+			"default": "./out/index.js"
+		},
+		"./*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"dependencies": {
+		"kysely": "^0.29.9",
+		"path-ts": "^2.5.0"
+	},
+	"devDependencies": {
+		"@mailwoman/core": "workspace:*"
+	},
+	"engines": {
+		"node": "^24.24 || >=26.15.1"
+	}
+}

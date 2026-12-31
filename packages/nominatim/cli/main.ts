@@ -1,0 +1,315 @@
+#!/usr/bin/env node
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+/**
+ *   `mailwoman-nominatim`, booting a Nominatim-compatible endpoint through the `serve` command.
+ *   Usage and examples live in the package readme.
+ *
+ *   Wires the real engine: `/search` over `geocodeAddress` and `/reverse`
+ *   over `WOFReverseGeocoder` (point-in-polygon over WOF admin polygons),
+ *   reusing the resolver-backend selector `GeocodeRouter` uses.
+ *   Results include the OpenCage-style `annotations` block composed from the `@mailwoman/*` annotators.
+ */
+
+import { composeAnnotators, toOpenCage } from "@mailwoman/annotations"
+import { serveNode } from "@mailwoman/api-kit"
+import { countryReferenceAnnotator, matchCountry } from "@mailwoman/codex/country"
+import { dataRootPath } from "@mailwoman/core/data-root"
+import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { makeNUTSAnnotator, NUTSLookup } from "@mailwoman/nuts-lookup"
+import { coordinateFormatAnnotator } from "@mailwoman/spatial"
+import { makeTimezoneAnnotator, TimezoneLookup } from "@mailwoman/timezone-lookup"
+import { timezoneDatabasePath } from "@mailwoman/timezone-lookup/paths"
+import { makeUNLocodeAnnotator, UNLocodeLookup } from "@mailwoman/un-locode-lookup"
+import {
+	corsBannerLine,
+	gazetteerBannerLines,
+	rightsBannerLines,
+	gazetteerFreshness,
+	openAPICommand,
+	readListenPort,
+	runDropInCLI,
+} from "mailwoman/cli/kit/dropin"
+import type { ResolvedEngineStamp } from "mailwoman/cli/kit/engine-stamp"
+import { resolvePolygonDBPath } from "mailwoman/engine/reverse"
+import { resolvePath } from "path-ts"
+
+import { openNominatimGeocoder } from "#cli/geocoder"
+import { forwardToResolved, searchWithCountryCodes } from "#forward-address"
+import {
+	createNominatimApp,
+	type NominatimAddressDetails,
+	type NominatimEngine,
+	nominatimStatus,
+	NOMINATIM_DOC_INFO,
+	type ResolvedAddress,
+	toNominatimResult,
+} from "#index"
+
+/**
+ * WOF placetype → Nominatim address key.
+ */
+const PLACETYPE_TO_KEY: Record<string, keyof NominatimAddressDetails> = {
+	venue: "road",
+	street: "road",
+	locality: "city",
+	localadmin: "city",
+	borough: "city_district",
+	neighbourhood: "suburb",
+	county: "county",
+	region: "state",
+	macroregion: "state",
+	country: "country",
+}
+
+/**
+ * A real address fits comfortably and anything longer is malformed input that
+ * would exceed the model's input window.
+ *
+ * Cap defensively so a giant query returns no results instead of faulting.
+ */
+const MAX_QUERY_LEN = 512
+
+const BINARY_NAME = "mailwoman-nominatim"
+
+function joinNonEmpty(...parts: Array<string | null | undefined>): string {
+	return parts.filter((part) => part != null && part.length).join(", ")
+}
+
+async function serve(engineStamp: ResolvedEngineStamp): Promise<void> {
+	const { values } = parseArguments({
+		options: {
+			port: { type: "string", default: "8080" },
+			host: { type: "string", default: "0.0.0.0" },
+			"candidate-db": { type: "string" },
+			// Permissive CORS is on by default (browser geocoder clients need it).
+			// `--no-cors` turns it off for deployments where a reverse proxy already sets the headers.
+			cors: { type: "boolean", default: true },
+		},
+		allowNegative: true,
+		allowPositionals: true,
+	})
+
+	const port = readListenPort(values.port)
+	const host = values.host ?? "0.0.0.0"
+
+	const { WOFReverseGeocoder } = await import("@mailwoman/resolver-wof-sqlite")
+	const { gazetteer, geocode } = await openNominatimGeocoder(values["candidate-db"] ?? null)
+	const { adminDBPath, candidateDB } = gazetteer
+	// The annotation fallback adds no country constraint to the geocode.
+	// The default-on placer already routes the query's country.
+	// `defaultCountry` is a hard override that beats it, so forcing "US" would
+	// resolve every non-US query to its US namesake.
+	// The fallback only annotates the flag, currency and calling code when the
+	// resolved hierarchy omits the country tag.
+	// US-centric data without a candidate DB omits it for US results, where "US" is
+	// the right guess, while non-US results include the country tag.
+	const annotationCountryFallback = candidateDB ? undefined : "US"
+	const polygonDBPath = adminDBPath ? await resolvePolygonDBPath() : undefined
+
+	const reverseGeo = adminDBPath
+		? new WOFReverseGeocoder({
+				adminDBPath,
+				...(polygonDBPath ? { polygonDBPath } : {}),
+			})
+		: null
+
+	const annotators = [coordinateFormatAnnotator, countryReferenceAnnotator]
+	const tzDBPath = timezoneDatabasePath("timezone.db")
+
+	if (await pathExists(tzDBPath)) {
+		annotators.push(makeTimezoneAnnotator(new TimezoneLookup({ databasePath: resolvePath(tzDBPath) })))
+	}
+
+	const ulDBPath = dataRootPath("un-locode", "un-locode.db")
+
+	if (await pathExists(ulDBPath)) {
+		annotators.push(makeUNLocodeAnnotator(new UNLocodeLookup({ databasePath: resolvePath(ulDBPath) })))
+	}
+
+	const nutsDBPath = dataRootPath("nuts", "nuts.db")
+
+	if (await pathExists(nutsDBPath)) {
+		annotators.push(makeNUTSAnnotator(new NUTSLookup({ databasePath: resolvePath(nutsDBPath) })))
+	}
+
+	const annotate = composeAnnotators(annotators)
+
+	// Read once at boot from the artifacts themselves, so this describes what the
+	// endpoint serves for as long as it runs.
+	// Every artifact appears, including one carrying no manifest.
+	const status = nominatimStatus(await gazetteerFreshness(gazetteer))
+
+	const engine: NominatimEngine = {
+		async search(params) {
+			const query = (
+				params.q ??
+				joinNonEmpty(params.street, params.city, params.county, params.state, params.postalcode, params.country)
+			)?.trim()
+
+			if (!query || query.length > MAX_QUERY_LEN || params.limit <= 0) return []
+
+			const hits = await searchWithCountryCodes(query, params.countrycodes, params.limit, geocode)
+
+			if (!hits.length) return []
+
+			const results = []
+
+			for (const result of hits) {
+				if (result.lat == null || result.lon == null) continue
+				const resolved = forwardToResolved(result)
+
+				// House-grade tiers map to Nominatim's `class: place` and `type: house`.
+				// Admin tiers keep no class here.
+				if (
+					result.resolution_tier === "address_point" ||
+					result.resolution_tier === "interpolated" ||
+					result.resolution_tier === "plus_code"
+				) {
+					resolved.category = "place"
+					resolved.type = "house"
+				}
+
+				// The geocode result already includes the parse's street spans, so no second parse.
+				if (result.house_number) {
+					resolved.address.house_number = result.house_number
+				}
+
+				if (result.street) {
+					resolved.address.road = result.street
+				}
+
+				// The country tag isn't always in the hierarchy, since US admin results omit it.
+				// Backfill from the US-centric-data default so the address, display name,
+				// flag, currency and calling code agree.
+				const countryName =
+					result.hierarchy.find((h) => h.tag === "country")?.value ?? annotationCountryFallback ?? null
+
+				const country = matchCountry(countryName)
+
+				if (country) {
+					if (!resolved.address.country && country.canonical) {
+						resolved.address.country = country.canonical
+					}
+
+					resolved.address.country_code = country.iso2.toLowerCase()
+				}
+
+				if (result.house_number || result.street) {
+					resolved.displayName =
+						joinNonEmpty(
+							result.house_number ?? undefined,
+							result.street ?? undefined,
+							resolved.address.city,
+							resolved.address.state,
+							resolved.address.postcode,
+							resolved.address.country
+						) || resolved.displayName
+				}
+
+				const out = toNominatimResult(resolved, { addressdetails: params.addressdetails })
+
+				out.annotations = toOpenCage(
+					await annotate({
+						lat: result.lat,
+						lon: result.lon,
+						countryCode: country?.iso2,
+						placeName: result.locality ?? undefined,
+					})
+				)
+
+				results.push(out)
+
+				if (results.length >= params.limit) break
+			}
+
+			return results
+		},
+
+		async reverse(params) {
+			if (!reverseGeo) return null
+			const { hierarchy } = await reverseGeo.reverseGeocode(params.lat, params.lon)
+
+			if (!hierarchy.length) return null
+			const address: NominatimAddressDetails = {}
+
+			for (const place of hierarchy) {
+				const key = PLACETYPE_TO_KEY[place.placetype]
+
+				if (key && !address[key]) {
+					address[key] = place.name
+				}
+			}
+
+			const deepest = hierarchy[0]!
+
+			if (deepest.country) {
+				address.country_code = deepest.country.toLowerCase()
+			}
+
+			const resolved: ResolvedAddress = {
+				lat: params.lat,
+				lon: params.lon,
+				address,
+				displayName: hierarchy.map((p) => p.name).join(", "),
+				placeID: deepest.id,
+				boundingbox: deepest.bbox
+					? [
+							String(deepest.bbox.minLat),
+							String(deepest.bbox.maxLat),
+							String(deepest.bbox.minLon),
+							String(deepest.bbox.maxLon),
+						]
+					: undefined,
+			}
+
+			const out = toNominatimResult(resolved, { addressdetails: params.addressdetails })
+
+			out.annotations = toOpenCage(
+				await annotate({ lat: params.lat, lon: params.lon, countryCode: address.country_code })
+			)
+
+			return out
+		},
+
+		async status() {
+			return status
+		},
+	}
+
+	const app = createNominatimApp(engine, { cors: values.cors, engine: engineStamp.stamp })
+
+	await serveNode({
+		fetch: app.fetch,
+		port,
+		hostname: host,
+		onListen: (info) => {
+			console.error(`[@mailwoman/nominatim] listening on http://${host}:${info.port}`)
+
+			for (const line of gazetteerBannerLines(gazetteer)) {
+				console.error(line)
+			}
+
+			// The terms come from the same `layer_manifest` rows the `/status` payload includes,
+			// so the operator reads them at boot rather than by querying the endpoint they started.
+			for (const line of rightsBannerLines({ dataUpdated: null, artifacts: status.mailwoman?.artifacts ?? [] })) {
+				console.error(line)
+			}
+
+			console.error(corsBannerLine(values.cors))
+			console.error(`  endpoints: GET /  GET /search  GET /reverse  GET /status  GET /openapi.json`)
+		},
+	})
+}
+
+await runDropInCLI({
+	binaryName: BINARY_NAME,
+	openapi: openAPICommand(BINARY_NAME, createNominatimApp, NOMINATIM_DOC_INFO, {}),
+	serve,
+	usage: [
+		"  serve [--port 8080] [--host 0.0.0.0] [--candidate-db <path>] [--no-cors]",
+		"  openapi [--flavor 3.1|3.0] [--out <path>]",
+	],
+})

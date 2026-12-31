@@ -1,0 +1,231 @@
+---
+title: Géocoder un fichier d'enregistrements par lots
+description: Géocoder un fichier CSV d'enregistrements dans un seul processus, conserver l'identifiant de chaque enregistrement avec son résultat, consigner explicitement les lignes vides ou non résolues et reprendre une exécution interrompue.
+role: guide
+verified-with: mailwoman v11.0.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Géocoder un fichier d'enregistrements par lots
+
+Suivez cette procédure pour géocoder un fichier d'enregistrements disposant chacun d'un identifiant. Le script présenté sur cette page exécute un seul processus de géocodage pour l'ensemble du fichier. Il écrit un enregistrement de sortie par ligne d'entrée, marque les lignes restées sans coordonnées et ignore les lignes déjà traitées lorsque vous le relancez.
+
+[Géocoder un fichier d'adresses](../tutorials/geocode-a-file.mdx) présente les champs de résultat utilisés par ce guide.
+
+## Prérequis
+
+<CommonPrerequisites />
+
+Commencez par installer les paquets requis :
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+Installez les données correspondant aux zones couvertes par vos enregistrements. Les lignes d'exemple nécessitent les candidats de lieux mondiaux, les points d'adresse français ainsi que les points d'adresse de Washington, DC et du Vermont :
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+
+npx mailwoman data pull places fr
+npx mailwoman data pull us --only us-dc
+npx mailwoman data pull us --only us-vt
+```
+
+[Données et paramètres régionaux](../reference/data-and-locales.mdx) répertorie chaque paquet de données. Les coordonnées exactes et les horodatages de version dépendent de l'instantané de données installé.
+
+## 1. Préparer les données d'entrée
+
+Enregistrez les enregistrements dans `addresses.csv`, avec une ligne d'en-tête, un identifiant et l'adresse après la première virgule :
+
+```text
+id,address
+a1,1600 Pennsylvania Ave NW, Washington, DC 20500
+a2,1 Main St, Burlington, VT 05401
+a3,
+a4,Springfield, IL
+a5,12 Rue de Rivoli, 75001 Paris, France
+a6,Main Street
+```
+
+La ligne `a3` ne contient pas d'adresse. Le script lit tout ce qui suit la première virgule comme l'adresse, ce qui permet aux adresses de contenir des virgules. Il lit un enregistrement par ligne : convertissez d'abord à ce format tout fichier contenant des champs CSV entre guillemets ou des sauts de ligne à l'intérieur d'un champ.
+
+## 2. Enregistrer le script de traitement par lots
+
+`mailwoman geocode --stdin` lit une adresse par ligne et écrit un résultat JSON par ligne non vide, dans l'ordre d'entrée. Une ligne vide ou ne contenant que des espaces ne produit aucune ligne de résultat. Le script ci-dessous consigne donc lui-même les adresses vides et n'envoie que les adresses non vides au géocodeur. Il vérifie également le champ `input` de chaque résultat par rapport à l'adresse envoyée, afin que chaque résultat reste associé à son propre identifiant.
+
+Enregistrez ce fichier sous le nom `batch-geocode.ts` :
+
+```ts
+import { spawn } from "node:child_process"
+import { appendFileSync, existsSync, readFileSync } from "node:fs"
+import { createInterface } from "node:readline"
+
+interface InputRow {
+	id: string
+	address: string
+}
+
+interface GeocodeResult {
+	input: string
+	lat: number | null
+	lon: number | null
+	resolution_tier: string
+	coordinate_source: { source: string } | null
+}
+
+type OutputRecord =
+	| { id: string; status: "failed"; reason: string }
+	| {
+			id: string
+			status: "resolved" | "unresolved"
+			tier: string
+			lat: number | null
+			lon: number | null
+			source: string | null
+	  }
+
+const inputPath = process.argv[2] ?? "addresses.csv"
+const outputPath = process.argv[3] ?? "geocoded.jsonl"
+
+// Each input line is `id,address`. The address is everything after the first comma.
+const rows: InputRow[] = readFileSync(inputPath, "utf8")
+	.split("\n")
+	.slice(1)
+	.filter((line) => line.includes(","))
+	.map((line) => {
+		const comma = line.indexOf(",")
+
+		return {
+			id: line.slice(0, comma),
+			address: line
+				.slice(comma + 1)
+				.replaceAll(/\s+/g, " ")
+				.trim(),
+		}
+	})
+
+const done = new Set<string>(
+	existsSync(outputPath)
+		? readFileSync(outputPath, "utf8")
+				.split("\n")
+				.filter(Boolean)
+				.map((line) => (JSON.parse(line) as OutputRecord).id)
+		: []
+)
+
+const pending = rows.filter((row) => !done.has(row.id))
+const write = (record: OutputRecord) => appendFileSync(outputPath, `${JSON.stringify(record)}\n`)
+
+for (const row of pending.filter((candidate) => candidate.address === "")) {
+	write({ id: row.id, status: "failed", reason: "empty address" })
+}
+
+const work = pending.filter((row) => row.address !== "")
+
+if (!work.length) {
+	console.log(`nothing to geocode; ${done.size} rows were already done`)
+
+	process.exit(0)
+}
+
+const started = Date.now()
+
+const geocoder = spawn("npx", ["mailwoman", "geocode", "--stdin"], {
+	stdio: ["pipe", "pipe", "ignore"],
+})
+
+let next = 0
+
+createInterface({ input: geocoder.stdout }).on("line", (line) => {
+	const row = work[next++]
+	const result = JSON.parse(line) as GeocodeResult
+
+	if (result.input !== row.address) {
+		throw new Error(`result for "${result.input}" belongs to a row other than ${row.id}`)
+	}
+
+	write({
+		id: row.id,
+		status: result.lat == null ? "unresolved" : "resolved",
+		tier: result.resolution_tier,
+		lat: result.lat,
+		lon: result.lon,
+		source: result.coordinate_source?.source ?? null,
+	})
+})
+
+for (const row of work) {
+	geocoder.stdin.write(`${row.address}\n`)
+}
+
+geocoder.stdin.end()
+
+geocoder.on("close", (code) => {
+	const seconds = ((Date.now() - started) / 1000).toFixed(1)
+
+	console.log(
+		`geocoder exit ${code}: ${next} of ${work.length} rows written in ${seconds} s; ${done.size} rows were already done`
+	)
+
+	if (code !== 0 || next !== work.length) {
+		process.exitCode = 1
+	}
+})
+```
+
+Le script ajoute chaque enregistrement à la sortie dès réception de son résultat. Chaque enregistrement de sortie conserve `id`, `status`, `tier`, `lat`, `lon` et `source`, ou `reason` pour une ligne en échec. Ajoutez au besoin d'autres champs issus du [schéma de résultat](../reference/schema.mdx#geocode-result-and-provenance).
+
+## 3. Exécuter le traitement par lots
+
+```sh
+node batch-geocode.ts
+```
+
+```text
+geocoder exit 0: 5 of 5 rows written in 7.7 s; 0 rows were already done
+```
+
+Le temps d'exécution dépend de la machine hôte. Le script retourne le code `0` lorsque le géocodeur s'est terminé avec le code `0` et que chaque ligne envoyée a reçu un résultat. Dans le cas contraire, il retourne `1`.
+
+## 4. Lire la sortie
+
+`geocoded.jsonl` contient un enregistrement pour chacune des six lignes d'entrée :
+
+```json
+{"id":"a3","status":"failed","reason":"empty address"}
+{"id":"a1","status":"resolved","tier":"address_point","lat":38.89767510742324,"lon":-77.03654697024702,"source":"overture:NAD"}
+{"id":"a2","status":"resolved","tier":"address_point","lat":44.4757187630707,"lon":-73.21948742524441,"source":"overture:NAD"}
+{"id":"a4","status":"resolved","tier":"admin","lat":39.797328,"lon":-89.645547,"source":null}
+{"id":"a5","status":"resolved","tier":"address_point","lat":48.855602,"lon":2.35995,"source":"ban:fr"}
+{"id":"a6","status":"unresolved","tier":"admin","lat":null,"lon":null,"source":null}
+```
+
+Le script écrit d'abord les enregistrements dont l'adresse est vide, puis les enregistrements géocodés dans l'ordre d'entrée. Une exécution reprise ajoute les nouveaux résultats à la fin du fichier. Reliez les enregistrements à vos données d'entrée par `id` plutôt que par position. Chaque enregistrement porte l'un des trois statuts suivants :
+
+- `failed` indique que la ligne ne contenait aucune adresse à envoyer.
+- `unresolved` indique que le géocodeur n'a renvoyé aucune coordonnée. Transférez ces lignes pour vérification.
+- `resolved` indique que le géocodeur a renvoyé des coordonnées. Vérifiez `tier` avant de les utiliser : `a4`, `Springfield, IL`, a été résolu sur un point de niveau ville au palier `admin`, tandis que les autres lignes résolues correspondent à des points d'adresse individuels.
+
+## 5. Reprendre une exécution interrompue
+
+Relancez la même commande. Le script lit les identifiants déjà présents dans `geocoded.jsonl` et n'envoie que les autres :
+
+```sh
+node batch-geocode.ts
+```
+
+```text
+nothing to geocode; 6 rows were already done
+```
+
+Si une exécution s'interrompt en cours de route, la suivante conserve les enregistrements déjà écrits et géocode les lignes restantes. Pour tout géocoder à nouveau, supprimez ou renommez d'abord le fichier de sortie.
+
+## Utilisation des ressources
+
+Un seul processus actif `mailwoman geocode --stdin` conserve une copie du modèle et des index en mémoire (environ 600 Mo de base) et amortit le temps de démarrage sur l'ensemble du fichier. Mesurez le débit sur un échantillon représentatif de vos propres adresses avant de dimensionner un lot volumineux.
+
+Pour exploiter davantage de cœurs, découpez l'entrée en plusieurs fichiers distincts et exécutez un script par fichier, chacun avec son propre fichier de sortie. Chaque processus charge sa propre copie du modèle et des données : l'utilisation mémoire augmente donc avec le nombre de processus.
+
+Pour les lots envoyés via HTTP, la route `POST /batch` du serveur natif accepte un tableau `addresses` et renvoie `413` lorsque la requête est trop volumineuse. La [référence HTTP](../reference/http.mdx) la détaille, et [Exécuter le serveur HTTP Mailwoman](../tutorials/run-a-server.mdx) montre comment démarrer le serveur.

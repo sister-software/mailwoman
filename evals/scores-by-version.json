@@ -1,0 +1,1948 @@
+{
+	"schema_version": 1,
+	"runs": [
+		{
+			"run_id": "stage1-coarse-v0.1.0-vs-golden-v0.1.0",
+			"model_version": "0.1.0",
+			"model_path": "@mailwoman/neural-weights-en-us@0.1.0",
+			"corpus_version": "0.1.1",
+			"corpus_sha256": "2d8999a8bd2ee097a319a07757e3722ce1d7f28855def0c51c7e4a1bc242bdfc",
+			"eval_set_version": "golden-v0.1.0",
+			"eval_set_sha256": "1490af3b6a1af40e515296378fea3d839b3bac56a2bc1943565a919276f5caa0",
+			"trained_at": "2026-05-18T01:04:00Z",
+			"hardware": "AMD Radeon 780M (gfx1103), ROCm 6.2, torch 2.5.1+rocm6.2",
+			"training_steps": 6000,
+			"training_wall_clock_seconds": 14400,
+			"metrics": {
+				"overall": {
+					"macro_f1": 0.0365,
+					"micro_f1": 0,
+					"exact_match": 0
+				},
+				"per_component": {
+					"country": {
+						"f1": 0,
+						"precision": 0,
+						"recall": 0,
+						"support": 0
+					},
+					"region": {
+						"f1": 0.104,
+						"precision": 0,
+						"recall": 0,
+						"support": 0
+					},
+					"locality": {
+						"f1": 0.042,
+						"precision": 0,
+						"recall": 0,
+						"support": 0
+					},
+					"postcode": {
+						"f1": 0,
+						"precision": 0,
+						"recall": 0,
+						"support": 0
+					}
+				}
+			},
+			"notes": "Phase 2 ship. F1 reported from PR #42 session-notes (only the per-component F1 numbers were captured; precision/recall/support/calibration not preserved at that time). Early-stopped at step 6000/50000 per §6 '<90% F1 stop and re-examine' clause. See PR #42 for full diagnosis (positional-heuristic overfit from 75% wof-admin single-name training corpus)."
+		},
+		{
+			"run_id": "stage1-coarse-v0.1.0-vs-golden-v0.1.2",
+			"model_version": "0.1.0",
+			"model_path": "@mailwoman/neural-weights-en-us@0.1.0",
+			"corpus_version": "0.1.1",
+			"corpus_sha256": "2d8999a8bd2ee097a319a07757e3722ce1d7f28855def0c51c7e4a1bc242bdfc",
+			"eval_set_version": "golden-v0.1.2",
+			"eval_set_sha256": "4b258868d4578074ec83f7315d782c19a2f3fcb1f2c8ddc48ac1516752d957ec",
+			"trained_at": "2026-05-18T01:04:00Z",
+			"hardware": "AMD Radeon 780M (gfx1103), ROCm 6.2, torch 2.5.1+rocm6.2 (eval re-run CPU-only)",
+			"training_steps": 6000,
+			"training_wall_clock_seconds": 14400,
+			"metrics": {
+				"overall": {
+					"macro_f1": 0.0314,
+					"micro_f1": 0,
+					"exact_match": 0.00882
+				},
+				"per_component": {
+					"country": {
+						"f1": 0.0246,
+						"precision": 0.0135,
+						"recall": 0.1388,
+						"support": 245
+					},
+					"region": {
+						"f1": 0.0367,
+						"precision": 0.0333,
+						"recall": 0.0409,
+						"support": 3205
+					},
+					"locality": {
+						"f1": 0.0776,
+						"precision": 0.0677,
+						"recall": 0.0909,
+						"support": 3357
+					},
+					"postcode": {
+						"f1": 0.0007,
+						"precision": 1,
+						"recall": 0.0003,
+						"support": 2980
+					}
+				},
+				"calibration_buckets": [
+					{
+						"min_conf": 0.95,
+						"max_conf": 1,
+						"observed_accuracy": 0.3366,
+						"sample_count": 38328
+					},
+					{
+						"min_conf": 0.8,
+						"max_conf": 0.9,
+						"observed_accuracy": 0.2472,
+						"sample_count": 5627
+					},
+					{
+						"min_conf": 0.7,
+						"max_conf": 0.8,
+						"observed_accuracy": 0.2183,
+						"sample_count": 4206
+					},
+					{
+						"min_conf": 0.6,
+						"max_conf": 0.7,
+						"observed_accuracy": 0.2042,
+						"sample_count": 3981
+					},
+					{
+						"min_conf": 0.5,
+						"max_conf": 0.6,
+						"observed_accuracy": 0.1846,
+						"sample_count": 4030
+					},
+					{
+						"min_conf": 0.4,
+						"max_conf": 0.5,
+						"observed_accuracy": 0.1366,
+						"sample_count": 3207
+					},
+					{
+						"min_conf": 0.3,
+						"max_conf": 0.4,
+						"observed_accuracy": 0.1084,
+						"sample_count": 1660
+					},
+					{
+						"min_conf": 0.2,
+						"max_conf": 0.3,
+						"observed_accuracy": 0.0913,
+						"sample_count": 208
+					}
+				]
+			},
+			"notes": "Apples-to-apples baseline against the expanded golden v0.1.2 (4535 entries) so v0.2.0 (in-flight) gets a direct delta. Calibration is the headline finding — 38K predictions in 0.9-1.0 conf bucket are only 33.7% accurate (model is confidently wrong, severe overconfidence). Postcode precision is artifically 1.0 because the model only emitted ONE postcode prediction out of 2980 (recall 0.0003); not meaningful. Eval ONNX checkpoint: /data/models/quantized/model-v0.1.0-int8.onnx sha256 aa8c2acf55e25fb23beead3bcafd543e44bc874c664d19182a2681554f73ebe6 (but eval ran against the archived pytorch checkpoint at stage1-coarse-v0.1.0-archived/step-006000 which is the source the ONNX was exported from)."
+		},
+		{
+			"run_id": "stage1-coarse-v0.2.0-vs-golden-v0.1.0",
+			"model_version": "0.2.0",
+			"model_path": "@mailwoman/neural-weights-en-us@0.2.0",
+			"corpus_version": "0.2.0",
+			"corpus_sha256": "2d8999a8bd2ee097a319a07757e3722ce1d7f28855def0c51c7e4a1bc242bdfc",
+			"eval_set_version": "golden-v0.1.0",
+			"eval_set_sha256": "1490af3b6a1af40e515296378fea3d839b3bac56a2bc1943565a919276f5caa0",
+			"trained_at": "2026-05-18T21:25:00Z",
+			"hardware": "AMD Radeon 780M (gfx1103), ROCm 6.2, torch 2.5.1+rocm6.2, bf16 batch=32 grad_accum=4",
+			"training_steps": 50000,
+			"training_wall_clock_seconds": 23520,
+			"metrics": {
+				"overall": {
+					"macro_f1": 0.3337,
+					"micro_f1": 0.7176,
+					"exact_match": 0.527
+				},
+				"per_component": {
+					"country": {
+						"f1": 0,
+						"precision": 0,
+						"recall": 0,
+						"support": 6
+					},
+					"region": {
+						"f1": 0.8293,
+						"precision": 0.85,
+						"recall": 0.8095,
+						"support": 63
+					},
+					"locality": {
+						"f1": 0.6471,
+						"precision": 0.6875,
+						"recall": 0.6111,
+						"support": 72
+					},
+					"postcode": {
+						"f1": 0.8594,
+						"precision": 0.873,
+						"recall": 0.8462,
+						"support": 65
+					}
+				},
+				"calibration_buckets": [
+					{
+						"min_conf": 0.9,
+						"max_conf": 1,
+						"observed_accuracy": 0.8824,
+						"sample_count": 1114
+					},
+					{
+						"min_conf": 0.8,
+						"max_conf": 0.9,
+						"observed_accuracy": 0.4,
+						"sample_count": 25
+					},
+					{
+						"min_conf": 0.7,
+						"max_conf": 0.8,
+						"observed_accuracy": 0.3684,
+						"sample_count": 19
+					},
+					{
+						"min_conf": 0.6,
+						"max_conf": 0.7,
+						"observed_accuracy": 0.5,
+						"sample_count": 8
+					},
+					{
+						"min_conf": 0.5,
+						"max_conf": 0.6,
+						"observed_accuracy": 0.4,
+						"sample_count": 20
+					},
+					{
+						"min_conf": 0.4,
+						"max_conf": 0.5,
+						"observed_accuracy": 0.4444,
+						"sample_count": 9
+					},
+					{
+						"min_conf": 0.3,
+						"max_conf": 0.4,
+						"observed_accuracy": 0.2,
+						"sample_count": 5
+					}
+				]
+			},
+			"notes": "Stage 1 coarse v0.2.0 — same architecture as v0.1.0 (8.87M params, 6L/256H/4-heads), trained on corpus-v0.2.0 (263M aligned rows, 6 train sources) with source-weighted multinomial sampler + relaxed coarse check (fix in PR for #43). The v0.1.0 positional-heuristic overfit was driven by a strict country-tag check that dropped ~94% of v0.2.0 before any source weighting; with the check relaxed and the loader interleaving sources at the row level, the model now sees a fixed mix per batch instead of mono-source blocks.\n\nONNX int8 sha256: dece533c5ad0507256a1ee1dbe9768451491802e09d9c6082ea27f7221eb2098.\n\nDelta vs v0.1.0 on the same golden v0.1.0 eval set:\n  region    F1 0.104 → 0.829  (8.0x)\n  locality  F1 0.042 → 0.647  (15.4x)\n  postcode  F1 0.000 → 0.859  (n/a; v0.1.0 only emitted 1 prediction)\n  country   F1 0.000 → 0.000  (only 6 support entries; both models fail; investigate)\n  exact match 0.00 → 0.527\n\nCalibration much tighter: conf>0.9 bucket accuracy 0.337 → 0.882. Below §6 95% target but a real 9x macro-F1 win + 2.6x calibration tightening; ship-worthy per the graceful-failure framing."
+		},
+		{
+			"run_id": "stage2-v3.0.0-vs-golden-v0.1.2",
+			"model_version": "3.0.0",
+			"model_path": "@mailwoman/neural-weights-en-us@3.0.0",
+			"corpus_version": "0.3.0",
+			"corpus_sha256": "1ef404e1716e1407ca21b5e4bc9e14b77a44aafc162654d1683f5656beb374bf",
+			"eval_set_version": "golden-v0.1.2",
+			"eval_set_sha256": "53c7de0e5913ae24af204946312e4ccb684c67c28c52bd9a8021aed24a289d94",
+			"trained_at": "2026-05-22T10:11:00Z",
+			"hardware": "AMD Radeon 780M (gfx1103), ROCm 6.2, torch 2.5.1+rocm6.2, bf16 batch=32 grad_accum=4",
+			"training_steps": 1800,
+			"training_wall_clock_seconds": 1067,
+			"metrics": {
+				"overall": {
+					"macro_f1": 0.3245,
+					"micro_f1": 0,
+					"exact_match": 0.1074
+				},
+				"per_component": {
+					"country": {
+						"f1": 0.2796,
+						"precision": 0.2955,
+						"recall": 0.2653,
+						"support": 245
+					},
+					"region": {
+						"f1": 0.1759,
+						"precision": 0.4411,
+						"recall": 0.1098,
+						"support": 3205
+					},
+					"locality": {
+						"f1": 0.2657,
+						"precision": 0.233,
+						"recall": 0.3089,
+						"support": 3357
+					},
+					"dependent_locality": {
+						"f1": 0,
+						"precision": 0,
+						"recall": 0,
+						"support": 40
+					},
+					"postcode": {
+						"f1": 0.7554,
+						"precision": 0.8426,
+						"recall": 0.6846,
+						"support": 2980
+					},
+					"cedex": {
+						"f1": 0,
+						"precision": 0,
+						"recall": 0,
+						"support": 1
+					},
+					"venue": {
+						"f1": 0.3941,
+						"precision": 0.3862,
+						"recall": 0.4024,
+						"support": 1101
+					},
+					"street": {
+						"f1": 0.266,
+						"precision": 0.3326,
+						"recall": 0.2217,
+						"support": 2928
+					},
+					"house_number": {
+						"f1": 0.7835,
+						"precision": 0.7316,
+						"recall": 0.8433,
+						"support": 1742
+					}
+				},
+				"calibration_buckets": [
+					{
+						"min_conf": 0.9,
+						"max_conf": 1,
+						"observed_accuracy": 0.5988,
+						"sample_count": 37314
+					},
+					{
+						"min_conf": 0.8,
+						"max_conf": 0.9,
+						"observed_accuracy": 0.4396,
+						"sample_count": 7716
+					},
+					{
+						"min_conf": 0.7,
+						"max_conf": 0.8,
+						"observed_accuracy": 0.4063,
+						"sample_count": 4610
+					},
+					{
+						"min_conf": 0.6,
+						"max_conf": 0.7,
+						"observed_accuracy": 0.3884,
+						"sample_count": 3659
+					},
+					{
+						"min_conf": 0.5,
+						"max_conf": 0.6,
+						"observed_accuracy": 0.3548,
+						"sample_count": 3647
+					},
+					{
+						"min_conf": 0.4,
+						"max_conf": 0.5,
+						"observed_accuracy": 0.3413,
+						"sample_count": 2754
+					},
+					{
+						"min_conf": 0.3,
+						"max_conf": 0.4,
+						"observed_accuracy": 0.3776,
+						"sample_count": 1213
+					},
+					{
+						"min_conf": 0.2,
+						"max_conf": 0.3,
+						"observed_accuracy": 0.3323,
+						"sample_count": 316
+					}
+				]
+			},
+			"notes": "Stage 2 v3.0.0 (formerly tagged v0.3.0 in the model-series numbering; realigned at publish to match the npm @mailwoman/neural-weights-en-us@3.0.0 release) — same encoder geometry as v2.0.x (8.87M params, 6L/256H/4-heads) plus a linear-chain CRF decoder (+~500 params with a frozen BIO transition mask) and a 21-label classifier head (was 15) that adds venue / street / house_number BIO classes. Trained on corpus-v0.3.0 (~103M aligned canonical rows, 11 sources incl. the new usgov-nad source with 57M structured 911-grade address points; +30% over v0.2.0). \n\nONNX int8 sha256: 24f74f0b0dc1233e7278063d9e5deffd6d2d329d366100961967dc100aaaf276.\n\nFOUR hparam-iteration runs converged on lr=1.5e-4 (vs v0.2.0's 5e-4), crf_loss_weight=0.05 (down from 1.0), label_smoothing=0.0 (was 0.1), grad_clip_norm=1.0 (new). The dual CE+CRF loss is far more LR-sensitive than v0.2.0's CE-only path. See DECISIONS.md \"v0.3.0 Stage 2 dual loss\" entry for the diagnostic trail; CRF NLL is per-sequence/unbounded vs CE's per-token/log-bounded, and equal-weight summing drowns out CE gradients.\n\nShipped checkpoint: step-001800. Training stopped after observing the same divergence pattern that broke runs 1–3, but delayed enough that this checkpoint reaches val_macro_f1=0.4 on the eval val split before drift kicks in. Per the v0.3.0 success metric (improve over v0.2.0 in at least one of F1, calibration, capability surface), the **capability-surface win is decisive** — v0.3.0 emits 3 new label classes (venue/street/house_number) where v0.2.0 emitted none, with house_number F1=0.78 and venue F1=0.39 on golden v0.1.2's substantial coverage (1742 and 1101 entries respectively).\n\nCoarse F1 vs v0.2.0's small-sample slice eval — **regression on every coarse class** (region 0.83 → 0.18, locality 0.65 → 0.27, postcode 0.86 → 0.76, country n/a → 0.28 on a 245-entry support pool). The combined effect of (a) early-stopping at step 1800 of 50K and (b) the 15→21 label space pulling per-token softmax mass off the coarse predictions explains the drop. v0.4.0 specifically targets recovery. Calibration: conf>0.9 bucket accuracy 0.60 — looser than v0.2.0's 0.88 (small-sample) but a real recalibration on v0.1.2's 37k high-conf predictions.\n\nKnown limitations: the live demo's JS classifier does per-token argmax instead of Viterbi (eval-vs-production drift on orphan-I cases). Viterbi decode in JS + transition-tensor export is the v0.4.0 follow-up."
+		},
+		{
+			"run_id": "v1.0.2-consolidation-runB-step020000",
+			"model_version": "4.2.0",
+			"model_path": "$MAILWOMAN_DATA_ROOT/models/quantized/model-v102-runB-step-20000-int8.onnx",
+			"corpus_version": "0.4.12-consolidation",
+			"corpus_sha256": "see corpus MANIFEST (v0.4.12-consolidation)",
+			"eval_set_version": "golden v0.1.2 + real-OOD set (affix/unit/country-homograph) + honest-eval VT",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-06-10",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 20000,
+			"training_wall_clock_seconds": null,
+			"metrics": {
+				"per_component_fp32_gazfed": {
+					"us": {
+						"postcode": 97.3,
+						"country_homograph": 89.8,
+						"micro": 84.8,
+						"locality": 72.9,
+						"region": 89.1,
+						"street": 76.2,
+						"street_prefix": 64.9,
+						"street_suffix": 48.8,
+						"unit": 90.6
+					},
+					"fr": {
+						"postcode": 99.7,
+						"house_number": 94.6,
+						"region": 27.6
+					},
+					"de": {
+						"native_locality_anchor_on": 90.7
+					}
+				},
+				"ship_gate": {
+					"honest_eval_vt": {
+						"n": 1428,
+						"region_match": 99.9,
+						"coord_p50_km": 3.4,
+						"coord_p90_km": 7.4,
+						"pip_coverage_adj": 47.1,
+						"baseline_v410_region": 100,
+						"verdict": "PASS"
+					},
+					"demo_presets": "PASS (5/6 identical; 6th = intended affix split)",
+					"int8_spot_check": "PASS (country 89.8, prefix 64.9, suffix 48.8, unit 90.6 — all within 0.1pp of fp32; DE 90.9)",
+					"int8_md5": "9eb4a99f6db06cccff57939f657c09f9",
+					"quant_deterministic": true
+				},
+				"stated_re_baselines": {
+					"street_prefix": "64.9 vs canonical 78 (29M stability ceiling, #492)",
+					"street_suffix": "48.8 vs 67",
+					"us_street": "76.2 vs 80.4 (-2.3 vs shipped; mitigations #478/#492)",
+					"unit": "90.6 vs 92"
+				}
+			},
+			"notes": "Parity flag-plant candidate. Capacity wall measured (#492). Check procedure requires --gazetteer-lexicon + --suppress-gaz-near-postcode. All check numbers repairs-OFF (#486). Lineage: v1.0.2-consolidation-runB @ step 20000 — init_from consolidation v1.0.0 step-040000 (NOT resume; fresh optimizer — recorded honestly, see session doc), affix 17x, corpus v0.4.12-consolidation; shipped as the unified 4.2.0 release int8 md5 9eb4a99f6db06cccff57939f657c09f9."
+		},
+		{
+			"run_id": "v1.1.0-relabel-consolidation-step040000",
+			"model_version": "4.3.0",
+			"model_path": "$MAILWOMAN_DATA_ROOT/models/quantized/model-v110-step-40000-locale-int8.onnx",
+			"corpus_version": "0.4.12-consolidation + loader affix-relabel pass (lexicon affix-relabel-v1, #511)",
+			"corpus_sha256": "see corpus MANIFEST (v0.4.12-consolidation); relabel is a load-time transform stamped in the training config",
+			"eval_set_version": "golden v0.1.2 + real-OOD (affix 32-row + NAD-native v2 + unit + country-homograph) + honest-eval VT",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-06-10",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 40000,
+			"training_wall_clock_seconds": 4900,
+			"metrics": {
+				"per_component_int8_gazfed_conventions": {
+					"us": {
+						"postcode": 97.8,
+						"country_homograph": 85.1,
+						"micro": 85.1,
+						"locality": 74.4,
+						"region": 89.1,
+						"street": 75.5,
+						"street_prefix": 93.6,
+						"street_suffix": 96.6,
+						"unit": 92.1
+					},
+					"fr": {
+						"postcode": 99.7,
+						"house_number": 97.7,
+						"region": 16.2
+					},
+					"de": {
+						"native_locality_anchor_on": 90.1
+					}
+				},
+				"affix_nad_native_v2_int8": {
+					"street_prefix_f1": 92.2,
+					"street_suffix_f1": 90.3,
+					"precision": 100
+				},
+				"honest_eval_vt": {
+					"n": 1428,
+					"region_match_pct": 99.6,
+					"coord_p50_km": 3.4,
+					"coord_p90_km": 7.4
+				}
+			},
+			"notes": "FROM SCRATCH (clean lineage — no init_from). The #511 relabel run: the #492 ladder's root cause (1,039:1 contradictory street labels) fixed by a loader-level affix-split relabel pass; affix compensations reverted (synth-affix 17→2.0, tag weights →1.5). First check FAILed fr.postcode 99.3/99.5 (NEW leading-postcode digit-split class) — corrected by the conventions mask (#478 slice 1: locale_logits export + codex fr conventions + emission mask + shape-triggered snap repair), same weights, re-check PASS 12/12. Ship config: addressSystemConventions:'auto'. Check record: docs/articles/evals/2026-06-11-v4.3.0-ship-check.md. Country leg note: this check fixed the historically gaz-starved country invocation; 85.1 is not comparable to v4.2.0's 89.8."
+		},
+		{
+			"run_id": "v1.3.0-boundary-consolidation-step040000",
+			"model_version": "4.4.0",
+			"model_path": "$MAILWOMAN_DATA_ROOT/models/quantized/model-v130-step-40000-int8.onnx",
+			"corpus_version": "0.4.15-boundary",
+			"corpus_sha256": "see corpus MANIFEST (v0.4.15-boundary)",
+			"eval_set_version": "golden v0.1.2 + real-OOD (affix/v2/unit/country/po_box-cedex/intersection) + arena perturb + honest-eval VT",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-06-11",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 40000,
+			"training_wall_clock_seconds": 4080,
+			"metrics": {
+				"us": {
+					"postcode": 98.3,
+					"country_homograph": 89.8,
+					"micro": 86.1,
+					"locality": 75.7,
+					"region": 90.3,
+					"street": 77.9,
+					"street_prefix": 93.6,
+					"street_suffix": 96.6,
+					"unit": 92.1,
+					"po_box_real": 89.1,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 99.6,
+					"house_number": 97.2,
+					"region": 25.6,
+					"cedex_real": 96.1
+				},
+				"de": {
+					"native_locality_anchor_on": 91
+				}
+			},
+			"notes": "FROM SCRATCH, clean lineage. PASS 17/17 on the densest pre-registered spec to date (arena floor gated for the first time). Three-battery verdict: po_box FAIL 60.4 (dotted-leader truncation — the corpus format cannot label intra-span punctuation) → span bridge corrective → fr.postcode FAIL 99.0 (comma over-merge) → separator exclusion → PASS. Both correctives decode-side, $0 GPU. Ship config: addressSystemConventions:'auto' + bridgePunctuationGaps:true (REQUIRED — see model card notes)."
+		},
+		{
+			"run_id": "v193a3-anchor-absorption-step080000-rescore-20260702",
+			"model_version": "5.0.0",
+			"model_path": "@mailwoman/neural-weights-en-us@5.0.0 (model.onnx md5 4dec4f460a934949580d8e7b43adae7e; weights = the v4.15.0 line unchanged)",
+			"corpus_version": "corpus-v0.9.3a3",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"eval_set_version": "promotion-eval battery (v4.15.0-boundary): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-06-25",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 80000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 95,
+					"country_homograph": 87.5,
+					"micro": 85.7,
+					"locality": 76.7,
+					"region": 88.6,
+					"street": 82.3,
+					"street_prefix": 98,
+					"street_suffix": 94.9,
+					"unit": 97,
+					"po_box_real": 91.4,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 99.3,
+					"house_number": 98.1,
+					"region": 48.4,
+					"cedex_real": 89.4
+				},
+				"de": {
+					"native_locality_anchor_on": 91.1
+				},
+				"arena": {
+					"perturb": 78
+				}
+			},
+			"notes": "The #885 measurement re-anchor: first full per-tag re-score since v4.4.0 (17/17 PASS; scorecard parity-scorecard-2026-07-02.md). Rows for 4.5.0-4.16.2 were never populated (the ledger froze at v4.4.0) - their per-release headlines live in releases.mdx + each version's model-card.json; the re-score cadence rule in CONTRIBUTING_MODEL_WORK.mdx now backstops the gap going forward. Scored 2026-07-02 on the shipped int8. [graded_artifact=int8; check=v4.15.0-boundary; out-dir=$MAILWOMAN_DATA_ROOT/scratch-825/rescore-885]"
+		},
+		{
+			"run_id": "bsplice-meaninit-v193a3-step080000-postship-20260702",
+			"model_version": "5.1.0",
+			"model_path": "@mailwoman/neural-weights-en-us@5.1.0 (model.onnx md5 12fa2d645162e90cf028dbc333218f2c + tokenizer v0.6.0-bsplice md5 b0397ce3d89ab459be6dd901eae8f0a1)",
+			"corpus_version": "corpus-v0.9.3a3",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"eval_set_version": "promotion-eval battery (v4.15.0-boundary): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-07-02",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 80000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 95,
+					"country_homograph": 87.5,
+					"micro": 85.7,
+					"locality": 76.7,
+					"region": 88.7,
+					"street": 82.3,
+					"street_prefix": 98,
+					"street_suffix": 94.9,
+					"unit": 97,
+					"po_box_real": 91.4,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 99.3,
+					"house_number": 98.1,
+					"region": 48.4,
+					"cedex_real": 89.4
+				},
+				"de": {
+					"native_locality_anchor_on": 91.1
+				},
+				"arena": {
+					"perturb": 78
+				}
+			},
+			"notes": "The #884 vocab-splice ship (training-free; v1.9.3a3 encoder unchanged + 10,582 mean-init rows; coordinated model+tokenizer bump). POST-SHIP battery on the published pair: 17/17 PASS incl. both zero-margin postcode floors exactly held — per-tag F1 unmoved at check precision across the tokenizer change (cross-lingual leakage measured separately: 52/15k EU rows re-tokenize, net-positive, FR coord ni PASS). Coordinate wins: wrong-city CZ 22.4->14.8, PL 27.9->7.9, SK 22.2->13.2, SI 18.9->10.6 (n=1k). Re-score cadence entry #1. [graded_artifact=int8; check=v4.15.0-boundary; out-dir=$MAILWOMAN_DATA_ROOT/scratch-825/gate-v510]"
+		},
+		{
+			"run_id": "nsplice-v2-exonym-meaninit-20260703",
+			"model_version": "5.2.0",
+			"model_path": "@mailwoman/neural-weights-en-us@5.2.0",
+			"corpus_version": "corpus-v0.9.3a3",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"eval_set_version": "promotion-eval battery (v4.15.0-boundary): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-07-03",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 80000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 94.8,
+					"country_homograph": 87.5,
+					"micro": 86.5,
+					"locality": 78.9,
+					"region": 88.8,
+					"street": 82.6,
+					"street_prefix": 98,
+					"street_suffix": 94.9,
+					"unit": 97,
+					"po_box_real": 89,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 99.3,
+					"house_number": 98.4,
+					"region": 50.6,
+					"cedex_real": 89.4
+				},
+				"de": {
+					"native_locality_anchor_on": 91.1
+				},
+				"arena": {
+					"perturb": 78
+				}
+			},
+			"notes": "Coordinated model+code cut on check v5.2.0-nordic (one $revision: us.postcode 95→94.8, measurement identity — shipped-fp32 reads the same 94.8, 0/2660 parse diffs; operator-approved). Nordic vocab-splice: SE 83.8→90.2 (p90res 113→12.7km), NO 92.7→98.1, DK 91.4→95.2, Åbo 0.12km; 14/14 ni; US byte-identical. Post-ship gauntlet 19/19 + metamorphic PASS. Carries the resolver arc #910/#920/#922/#923/#927/#929/#930/#931. [graded_artifact=fp32; check=v4.15.0-boundary; out-dir=$MAILWOMAN_DATA_ROOT/scratch-825/gate-v193/v520-gate-out]"
+		},
+		{
+			"run_id": "v220-full-family-100k-postship-20260704",
+			"model_version": "5.3.0",
+			"model_path": "@mailwoman/neural-weights-en-us@5.3.0 (model.onnx md5 a64ad2e6b9ee73a6b63f3c94c01b1966; tokenizer v0.7.1-nsplice md5 8e1cab7c unchanged from 5.2.0)",
+			"corpus_version": "corpus-v0.10.0-boundary-family",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"eval_set_version": "promotion-eval battery (v5.3.0-family): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-07-03",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 100000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 96.5,
+					"country_homograph": 85.1,
+					"micro": 87.3,
+					"locality": 78.7,
+					"region": 90.7,
+					"street": 82.1,
+					"street_prefix": 98,
+					"street_suffix": 94.9,
+					"unit": 97,
+					"po_box_real": 90.1,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 99.2,
+					"house_number": 98.2,
+					"region": 52,
+					"cedex_real": 93.1
+				},
+				"de": {
+					"native_locality_anchor_on": 91.3
+				},
+				"arena": {
+					"perturb": 79
+				}
+			},
+			"notes": "v2.2.0-full-family promoted from the 2026-07-03 archive at the #901 operator fork (fixes #949: FR bare street 16->34/40; CZ wrong-city 13.7->6.6, SK 13.3->6.6; SE +4.6pp; Abo fixed; US/FR ni identical; SI +2.7pp trade floored by #942 default-ON). POST-SHIP battery on the published pair: every floor PASS incl. fr.postcode at exactly its revised 99.2 floor (check v5.3.0-family.json) and fr.cedex_real recovered 89.4->93.1 (the 07-02 scorecard's unsigned drift substantially healed). Re-score cadence entry #2. OPERATOR-EXCEPTED CHECKS (adjudicated at the promote fork, see the check spec's revision comment): int8_delta.us.country_homograph_f1. [graded_artifact=int8; check=v5.3.0-family; out-dir=$MAILWOMAN_DATA_ROOT/scratch-825/gate-v530-postship]"
+		},
+		{
+			"run_id": "v2-4-1-fr-nsplice-ft-20260709",
+			"model_version": "5.9.0",
+			"model_path": "@mailwoman/neural-weights-en-us@5.9.0",
+			"corpus_version": "corpus-v0.10.1-nl-postcode",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"eval_set_version": "promotion-eval battery (v2.3.0-nl-postcode): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-07-09",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 12000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 96.5,
+					"country_homograph": 85.1,
+					"micro": 87.5,
+					"locality": 78.3,
+					"region": 90.7,
+					"street": 82.6,
+					"street_prefix": 98,
+					"street_suffix": 94.9,
+					"unit": 97,
+					"po_box_real": 89.8,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 99.2,
+					"house_number": 98.8,
+					"region": 50.2,
+					"cedex_real": 93.3
+				},
+				"de": {
+					"native_locality_anchor_on": 91.3
+				},
+				"arena": {
+					"perturb": 81
+				}
+			},
+			"notes": "Promoted 2026-07-09 via the gauntlet battery (mangle 23.5→17.7% int8, Honoré+René repros, held-out FR z=+0.90 / US z=+0.29 — table on #444); this promotion-eval run executed post-hoc for the ledger per the re-anchor discipline. Tokenizer v0.8.0-fr-nsplice (spliced; training-free path falsified first, #1047). Clears the int8 homograph floor outright (85.1 vs 83.3) — the 5.3.0/5.4.0 adjudicated int8-delta exception is no longer needed. [graded_artifact=int8; check=v2.3.0-nl-postcode; out-dir=/tmp/claude-1000/-home-lab-Projects-mailwoman/fc0a4401-3bda-4fa5-b4b9-4031dda9cbeb/scratchpad/gate-v241-ledger]"
+		},
+		{
+			"run_id": "hono-api-cutover-6-0-0",
+			"model_version": "6.0.0",
+			"model_path": "@mailwoman/neural-weights-en-us@6.0.0",
+			"corpus_version": "corpus-v0.10.1-nl-postcode",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"eval_set_version": "promotion-eval battery (v2.3.0-nl-postcode): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-07-09",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 12000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 96.5,
+					"country_homograph": 85.1,
+					"micro": 87.5,
+					"locality": 78.3,
+					"region": 90.7,
+					"street": 82.6,
+					"street_prefix": 98,
+					"street_suffix": 94.9,
+					"unit": 97,
+					"po_box_real": 89.8,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 99.2,
+					"house_number": 98.8,
+					"region": 50.2,
+					"cedex_real": 93.3
+				},
+				"de": {
+					"native_locality_anchor_on": 91.3
+				},
+				"arena": {
+					"perturb": 81
+				}
+			},
+			"notes": "Code-only Hono API-surface cutover (#1084/#1085); the trained model is UNCHANGED from 5.9.0 (v2.4.1-fr-nsplice-ft, v241) — its model-card stayed at 5.9.0. Metrics carried from the 5.9.0 row, not re-graded (a model-unchanged code release produces byte-identical parses). See releases.mdx."
+		},
+		{
+			"run_id": "v2-6-1-span-boundary-full-20260714",
+			"model_version": "6.1.0",
+			"model_path": "@mailwoman/neural-weights-en-us@6.1.0",
+			"corpus_version": "v257 fragment-campaign corpus (slice-v5) re-tokenized through v0.9.0-multisplice; span-boundary aux head from BIO labels.",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"eval_set_version": "promotion-eval battery (v5.3.0-family): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-07-14",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 8000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 96.9,
+					"country_homograph": 89.8,
+					"micro": 87.2,
+					"locality": 78.7,
+					"region": 90.4,
+					"street": 81.7,
+					"street_prefix": 98,
+					"street_suffix": 94.9,
+					"unit": 97,
+					"po_box_real": 88.8,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 98.9,
+					"house_number": 96.5,
+					"region": 47.2,
+					"cedex_real": 87.6
+				},
+				"de": {
+					"native_locality_anchor_on": 91.5
+				},
+				"arena": {
+					"perturb": 80
+				}
+			},
+			"notes": "POST-HOC ledger measurement (package-shaped, eval check --weights-cache). v261 (#727 stage-1 span-boundary) shipped on the gauntlet COORDINATE check + operator-approved documented country cosmetic exception (#1104), NOT this v5.3.0-family parity check. One floor-fail, coordinate-invisible (operator-excepted): fr.postcode 98.9<99.2 — a small FR-postcode dip shared across the multisplice/fragment line, held-out FR coordinate flat. country_homograph 89.x PASSES (v261 has no country channel). See releases.mdx 6.1.0 row. OPERATOR-EXCEPTED CHECKS (adjudicated at the promote fork, see the check spec's revision comment): fr.postcode. [graded_artifact=fp32; check=v5.3.0-family; out-dir=/tmp/claude-1000/-home-lab-Projects-mailwoman/68bebf18-8fe3-4263-ae64-70c79a08f97c/scratchpad/gate-v261-610]"
+		},
+		{
+			"run_id": "v2-6-3-country-channel-20260714",
+			"model_version": "6.2.0",
+			"model_path": "@mailwoman/neural-weights-en-us@6.2.0",
+			"corpus_version": "v257 fragment-campaign corpus (slice-v5) — UNCHANGED from v261; the country channel paints features on existing rows from the country-surface lexicon at encode time (no new slice).",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"eval_set_version": "promotion-eval battery (v5.3.0-family): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-07-14",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 8000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 96.7,
+					"country_homograph": 82.6,
+					"micro": 87.1,
+					"locality": 78.5,
+					"region": 90,
+					"street": 81.9,
+					"street_prefix": 98,
+					"street_suffix": 94.9,
+					"unit": 97,
+					"po_box_real": 88.9,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 98.8,
+					"house_number": 96.5,
+					"region": 44.2,
+					"cedex_real": 87.8
+				},
+				"de": {
+					"native_locality_anchor_on": 91.4
+				},
+				"arena": {
+					"perturb": 80
+				}
+			},
+			"notes": "POST-HOC ledger measurement (package-shaped, eval check --weights-cache). v263 shipped on the gauntlet COORDINATE check + operator-approved documented per-tag trades, NOT this v5.3.0-family parity check. Two floor-fails, both coordinate-invisible (operator-excepted): us.country_homograph 82.6<83.3 (the country channel's ambiguity guard over-suppresses homograph countries Georgia/Jordan/Jamaica — trades homograph recall for precision) and fr.postcode 98.8<99.2. The channel LIFTS WOF-admin/golden country recall 84.8->89.3% (the #1104 target); held-out US/FR coordinate flat (z -0.16/-0.17). See 2026-07-14-v263-country-channel-result.md. OPERATOR-EXCEPTED CHECKS (adjudicated at the promote fork, see the check spec's revision comment): us.country_homograph_f1, fr.postcode. [graded_artifact=fp32; check=v5.3.0-family; out-dir=/tmp/claude-1000/-home-lab-Projects-mailwoman/68bebf18-8fe3-4263-ae64-70c79a08f97c/scratchpad/gate-v263-620]"
+		},
+		{
+			"run_id": "v264-country-softguard-6-3-0",
+			"model_version": "6.3.0",
+			"model_path": "@mailwoman/neural-weights-en-us@6.3.0",
+			"corpus_version": "v257 fragment-campaign corpus (slice-v5) — UNCHANGED from v261; the country channel paints features on existing rows from the country-surface lexicon at encode time (no new slice).",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"eval_set_version": "promotion-eval battery (v5.3.0-family): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-07-15",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 8000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 96.7,
+					"country_homograph": 85.1,
+					"micro": 87.1,
+					"locality": 78.6,
+					"region": 90,
+					"street": 82,
+					"street_prefix": 98,
+					"street_suffix": 94.9,
+					"unit": 97,
+					"po_box_real": 88.7,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 99,
+					"house_number": 96.6,
+					"region": 43.8,
+					"cedex_real": 87.8
+				},
+				"de": {
+					"native_locality_anchor_on": 91.4
+				},
+				"arena": {
+					"perturb": 80
+				}
+			},
+			"notes": "v264 country-softguard (init_from v263 + country_ambiguous_scale 0.5). Strictly dominates v263: country-homograph 82.6->85.1, golden WOF-admin country 89.3->91.1%, aggregate golden label-fails 1101->1098. Coordinate gauntlet PASS both locales (the ship check). fr.postcode 99.0 vs family-floor 99.2 = the standing saturated-metric exception (same as v261/v263), coordinate-invisible. OPERATOR-EXCEPTED CHECKS (adjudicated at the promote fork, see the check spec's revision comment): fr.postcode. [graded_artifact=fp32; check=v5.3.0-family; out-dir=scratchpad/gate-v264-630]"
+		},
+		{
+			"run_id": "v310-fr-fragment-6-4-0",
+			"model_version": "6.4.0",
+			"model_path": "@mailwoman/neural-weights-en-us@6.4.0",
+			"corpus_version": "v257 fragment-campaign corpus (slice-v5) PLUS the new `synth-fr-fragment` slice @ weight 12.0 — the ONE variable vs v264. 144,865 rows generated by corpus/lib/recipes/fr-fragment.ts from BAN (Base Adresse Nationale, Licence Ouverte) across 6 fragment forms, plus a 20% bare-locality counter-distribution so the model cannot satisfy the slice by flipping its bare-toponym default. The recipe REQUIRES --exclude-surfaces (it throws otherwise): all 2,400 fragment-board eval surfaces are reserved out, so the split is by street SURFACE, not record row. Measured cross_pollution 0.00%.",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"eval_set_version": "promotion-eval battery (v6.0.0-shipped-baseline): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-07-16",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 8000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 96.5,
+					"country_homograph": 87.5,
+					"micro": 87.2,
+					"locality": 78.8,
+					"region": 89.8,
+					"street": 82.5,
+					"street_prefix": 98,
+					"street_suffix": 94.9,
+					"unit": 97,
+					"po_box_real": 88.8,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 98.9,
+					"house_number": 96.8,
+					"region": 47.2,
+					"cedex_real": 89.1
+				},
+				"de": {
+					"native_locality_anchor_on": 91.4
+				},
+				"arena": {
+					"perturb": 79
+				}
+			},
+			"notes": "The house-number licence: init_from v264 + the synth-fr-fragment BAN slice @ 12.0. FR fragment board bare-street 0.215->0.715. Backfilled 2026-07-17 (the ship did not auto-append). Grade re-run on 2026-07-17 vs v6.0.0-shipped-baseline. [graded_artifact=weights-cache; check=v6.0.0-shipped-baseline; out-dir=/tmp/gate-v310]"
+		},
+		{
+			"run_id": "v381-punct-fix-6-5-0",
+			"model_version": "6.5.0",
+			"model_path": "@mailwoman/neural-weights-en-us@6.5.0",
+			"corpus_version": "v0.11.0-no-fragment overlay (v0.10.9-fr-fragment base + the synth-no-fragment slice at all-length long-number boost 6) + augment_punct_drop_prob 0.3",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"eval_set_version": "promotion-eval battery (v6.0.0-shipped-baseline): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-07-17",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 8000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 96.6,
+					"country_homograph": 89.8,
+					"micro": 87,
+					"locality": 78.3,
+					"region": 89.9,
+					"street": 81.8,
+					"street_prefix": 98,
+					"street_suffix": 94.9,
+					"unit": 97,
+					"po_box_real": 88.6,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 98.9,
+					"house_number": 96.4,
+					"region": 47.2,
+					"cedex_real": 89.1
+				},
+				"de": {
+					"native_locality_anchor_on": 91.5
+				},
+				"arena": {
+					"perturb": 79
+				}
+			},
+			"notes": "First model to pass the full Gauntlet clean. #1101 comma-free rooftop fix (augment_punct_drop_prob) + the no-fragment digit-ownership slice (NO bare-street-hn 0.693->0.733). Golden check PASS, 0 tags >2pp below shipped, us.country_homograph +2.3. Weights-only off v310. [graded_artifact=weights-cache; check=v6.0.0-shipped-baseline; out-dir=/tmp/gate-v381]"
+		},
+		{
+			"run_id": "v385-latam-camx-6-6-0",
+			"model_version": "6.6.0",
+			"model_path": "@mailwoman/neural-weights-en-us@7.1.0",
+			"corpus_version": "v0.13.0-latam overlay (v0.11.0-no-fragment base + a 456,230-row `overture-latam` slice: CA 299,809 + MX 156,421 Overture-Addresses rows) — the dedicated LATAM source does NOT dilute the trained EU `overture` rows",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"eval_set_version": "promotion-eval battery (v6.0.0-shipped-baseline): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-07-18",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 8000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 96.9,
+					"country_homograph": 89.8,
+					"micro": 86.7,
+					"locality": 77.9,
+					"region": 89.7,
+					"street": 80.9,
+					"street_prefix": 98,
+					"street_suffix": 94.9,
+					"unit": 97,
+					"po_box_real": 88.1,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 98.8,
+					"house_number": 95.7,
+					"region": 44.4,
+					"cedex_real": 85.6
+				},
+				"de": {
+					"native_locality_anchor_on": 91.3
+				},
+				"arena": {
+					"perturb": 80
+				}
+			},
+			"notes": "v385 CA/MX Overture locale add (npm 7.1.0). Golden 2pp vs shipped v381 PASS (country -1.6 small-N); gauntlet 33/33; MX locality +8.7. v6.0.0-shipped-baseline: sole floor miss fr.cedex_real 85.6 vs 85.8 (-0.2pp, ~1 row, FR tag orthogonal to CA/MX) — operator-adjudicated as noise 2026-07-18. OPERATOR-EXCEPTED CHECKS (adjudicated at the promote fork, see the check spec's revision comment): fr.cedex_real. [graded_artifact=weights-cache; check=v6.0.0-shipped-baseline; out-dir=scratchpad/release-v7.1.0/gate-out]"
+		},
+		{
+			"run_id": "v385-en-gb-pair-prior-6-6-1",
+			"model_version": "6.6.1",
+			"model_path": "@mailwoman/neural-weights-en-us@7.7.0 (+ @mailwoman/neural-weights-en-gb@7.7.0 pair-index δ=10)",
+			"corpus_version": "v0.13.0-latam overlay (v0.11.0-no-fragment base + a 456,230-row `overture-latam` slice: CA 299,809 + MX 156,421 Overture-Addresses rows) — the dedicated LATAM source does NOT dilute the trained EU `overture` rows — MODEL BYTES UNCHANGED from 6.6.0 (v385); 6.6.1 is a decode-artifact bundle revision, no training",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"eval_set_version": "placetype-pair v1.1 battery (pre-registered): gb-golden 120 (69 dep-loc + 51 no-DL), comma-stripped variant, gb-venue-confound 6,500, invariance suite (--baseline v385), presets + golden us/fr byte-identity",
+			"eval_set_sha256": "per-file, see .superpowers/sdd/task-8-report.md provenance blocks",
+			"trained_at": null,
+			"training_steps": 0,
+			"training_wall_clock_seconds": 0,
+			"hardware": "zero-GPU (decode-side artifact + code only)",
+			"metrics": {
+				"us": {
+					"postcode": 96.9,
+					"country_homograph": 89.8,
+					"micro": 86.7,
+					"locality": 77.9,
+					"region": 89.7,
+					"street": 80.9,
+					"street_prefix": 98,
+					"street_suffix": 94.9,
+					"unit": 97,
+					"po_box_real": 88.1,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 98.8,
+					"house_number": 95.7,
+					"region": 44.4,
+					"cedex_real": 85.6
+				},
+				"de": {
+					"native_locality_anchor_on": 91.3
+				},
+				"gb_dependent_locality": {
+					"golden_emit": "69/69",
+					"golden_tag_correct": "69/69 (100%)",
+					"comma_stripped_emit": "50/69",
+					"comma_stripped_tag_correct": "47/50 (94.0%)",
+					"golden_no_dl_fp": "0/51",
+					"venue_confound_fp_segment_path": "217/6500 (3.338%)",
+					"venue_confound_fp_anchored_path": "4/6500 (0.062%)"
+				},
+				"arena": {
+					"perturb": 80
+				}
+			},
+			"notes": "GB dependent_locality LIVE via the placetype-pair decode prior alone on the untouched v385 (Option-A δ-sweep: deficit uniform ~7.0 logits, δ=10 saturates board + FP curves together). neural 7.7.0 auto probe chain: segment path (comma'd, byte-identical to prior default) / anchored-adjacent path (comma-free; parent anchored at post-town position, child adjacent left-maximal). us/fr/de/arena metrics carried from the 6.6.0 row VERBATIM — model bytes unchanged, presets + golden us/fr verified byte-identical in the battery. Training resurrection lineage closed (5 falsified mechanisms, 3 stop rules); record: docs/superpowers/plans/2026-07-23-deploc-redesign-dossier.md + 2026-07-24-pair-prior-comma-scope-*.md."
+		},
+		{
+			"run_id": "v385-en-nz-pair-prior-6-6-2",
+			"model_version": "6.6.2",
+			"model_path": "@mailwoman/neural-weights-en-us@7.8.0 (+ en-gb δ=10, + NEW en-nz pair-index δ=10)",
+			"corpus_version": "v0.13.0-latam overlay (v0.11.0-no-fragment base + a 456,230-row `overture-latam` slice: CA 299,809 + MX 156,421 Overture-Addresses rows) — the dedicated LATAM source does NOT dilute the trained EU `overture` rows — MODEL BYTES UNCHANGED from 6.6.0 (v385); 6.6.1 is a decode-artifact bundle revision, no training",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"eval_set_version": "en-nz battery (pre-registered): nz suburb board 246 (as-written + comma-stripped), nz golden no-suburb 54, synthetic venue 510 (INTERIM #1279), GB reproduction suite, invariance --baseline v385",
+			"eval_set_sha256": "per-file, see .superpowers/sdd/task-8-report.md provenance blocks",
+			"trained_at": null,
+			"training_steps": 0,
+			"training_wall_clock_seconds": 0,
+			"hardware": "zero-GPU (decode-side artifact + code only)",
+			"metrics": {
+				"us": {
+					"postcode": 96.9,
+					"country_homograph": 89.8,
+					"micro": 86.7,
+					"locality": 77.9,
+					"region": 89.7,
+					"street": 80.9,
+					"street_prefix": 98,
+					"street_suffix": 94.9,
+					"unit": 97,
+					"po_box_real": 88.1,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 98.8,
+					"house_number": 95.7,
+					"region": 44.4,
+					"cedex_real": 85.6
+				},
+				"de": {
+					"native_locality_anchor_on": 91.3
+				},
+				"gb_dependent_locality": {
+					"golden_emit": "69/69",
+					"golden_tag_correct": "69/69 (100%)",
+					"comma_stripped_emit": "50/69",
+					"comma_stripped_tag_correct": "47/50 (94.0%)",
+					"golden_no_dl_fp": "0/51",
+					"venue_confound_fp_segment_path": "217/6500 (3.338%)",
+					"venue_confound_fp_anchored_path": "4/6500 (0.062%)"
+				},
+				"arena": {
+					"perturb": 80
+				},
+				"nz_dependent_locality": {
+					"board_emit": "246/246",
+					"board_tag_correct": "246/246 (100%)",
+					"comma_stripped": "244/246 (99.2%)",
+					"golden_no_suburb_fp": "0/54",
+					"venue_synthetic_interim": "0/510"
+				}
+			},
+			"notes": "NZ dependent_locality LIVE: as-written 246/246 emit + 246/246 tag-correct (100% — the (x,x) identical-adjacent-segment rule recovers all 63 repeated-name rows, e.g. 'Mangawhai, Mangawhai'); comma-free 244/246 (99.2%); golden FP 0/54; GB surfaces reproduced byte-exact (0 identity pairs in the GB index — structural inertness verified). Model bytes unchanged (v385). NZ venue precision evidence is synthetic-interim until #1279.",
+			"$re_anchor_2026_07_24": "GB comma-stripped baseline RE-ANCHORED 50/69 → 55/69 emit (52/55, 94.5% tag-correct): the v1.1 battery's harness cache was en-us-shaped (no postcode-gb.bin → anchor channel silent); production en-gb resolution consults the GB anchors and correctly splits 5 more localities (Steeple Ashton, Pocklington, Farnsfield, Caergwrle, Wheatley). Verified NOT code drift (identical-artifact rerun of both code bases = 50/69 exactly under the old cache). Production-faithful number, dated re-anchor per no-silent-check-drift. Receipts: task-8 report § 'Comma-free baseline drift root-cause'."
+		},
+		{
+			"run_id": "v385-transition-beta-6-6-3",
+			"model_version": "6.6.3",
+			"model_path": "@mailwoman/neural-weights-en-us@7.8.1 (+ en-gb pair-index δ=10 β=5, en-nz unchanged)",
+			"corpus_version": "v0.13.0-latam overlay (v0.11.0-no-fragment base + a 456,230-row `overture-latam` slice: CA 299,809 + MX 156,421 Overture-Addresses rows) — the dedicated LATAM source does NOT dilute the trained EU `overture` rows — MODEL BYTES UNCHANGED from 6.6.0 (v385); 6.6.1 is a decode-artifact bundle revision, no training",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"eval_set_version": "transition-beta v2 battery (operator-ratified bars + named-row prediction): GB comma-free, all GB/NZ dep-loc + venue surfaces, golden/presets byte-identity, invariance --baseline v385, postcode-fix compose",
+			"eval_set_sha256": "per-file, see .superpowers/sdd/task-8-report.md provenance blocks",
+			"trained_at": null,
+			"training_steps": 0,
+			"training_wall_clock_seconds": 0,
+			"hardware": "zero-GPU (decode-side artifact + code only)",
+			"metrics": {
+				"us": {
+					"postcode": 96.9,
+					"country_homograph": 89.8,
+					"micro": 86.7,
+					"locality": 77.9,
+					"region": 89.7,
+					"street": 80.9,
+					"street_prefix": 98,
+					"street_suffix": 94.9,
+					"unit": 97,
+					"po_box_real": 88.1,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 98.8,
+					"house_number": 95.7,
+					"region": 44.4,
+					"cedex_real": 85.6
+				},
+				"de": {
+					"native_locality_anchor_on": 91.3
+				},
+				"gb_dependent_locality": {
+					"golden_emit": "69/69",
+					"golden_tag_correct": "69/69 (100%)",
+					"comma_stripped_emit": "63/69",
+					"comma_stripped_tag_correct": "60/63 (95.2%)",
+					"golden_no_dl_fp": "0/51",
+					"venue_confound_fp_segment_path": "217/6500 (3.338%)",
+					"venue_confound_fp_anchored_path": "4/6500 (0.062%)"
+				},
+				"arena": {
+					"perturb": 80
+				},
+				"nz_dependent_locality": {
+					"board_emit": "246/246",
+					"board_tag_correct": "246/246 (100%)",
+					"comma_stripped": "244/246 (99.2%)",
+					"golden_no_suburb_fp": "0/54",
+					"venue_synthetic_interim": "0/510"
+				},
+				"gb_postcode": {
+					"golden_exact": "83/106 (was 26)",
+					"clips": "0 (was 44)"
+				}
+			},
+			"notes": "Model bytes STILL v385. 6.6.3 = GB pair-index rebuilt with transitionBeta 5 (position-scoped Viterbi transition bonus at pair-hit child starts, neural 7.8.1) + title-preposition suppression ({at, of}). GB comma-free 55→63/69 emit, 60/63 (95.2%) correct — named-row prediction matched exactly, 8 net-new. Venue-anchored FP restored to the exact pre-beta 4/6500 after the v1 battery caught the 'New Inn at Hoff' collateral (1-row FAIL → suppression → v2 PASS all 5). Also ships #1290 (GB postcode conventions row: exact 26→83, clips 44→0). NZ/golden/presets byte-identical throughout.",
+			"$re_anchor_2026_07_24": "GB comma-stripped baseline RE-ANCHORED 50/69 → 55/69 emit (52/55, 94.5% tag-correct): the v1.1 battery's harness cache was en-us-shaped (no postcode-gb.bin → anchor channel silent); production en-gb resolution consults the GB anchors and correctly splits 5 more localities (Steeple Ashton, Pocklington, Farnsfield, Caergwrle, Wheatley). Verified NOT code drift (identical-artifact rerun of both code bases = 50/69 exactly under the old cache). Production-faithful number, dated re-anchor per no-silent-check-drift. Receipts: task-8 report § 'Comma-free baseline drift root-cause'."
+		},
+		{
+			"run_id": "v385-fst-curation-6-6-4",
+			"model_version": "6.6.4",
+			"model_path": "@mailwoman/neural-weights-en-us@8.1.0 (curated per-locale FSTs + street-morphology artifact; model bytes v385 unchanged)",
+			"corpus_version": "v0.13.0-latam overlay (v0.11.0-no-fragment base + a 456,230-row `overture-latam` slice: CA 299,809 + MX 156,421 Overture-Addresses rows) — the dedicated LATAM source does NOT dilute the trained EU `overture` rows — MODEL BYTES UNCHANGED from 6.6.0 (v385); 6.6.1 is a decode-artifact bundle revision, no training",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"eval_set_version": "FST-curation battery (2026-07-26, PR #1332): fragment board P0/shipped/uncurated-control/curated 4-way, golden us/fr row-exact, gauntlet 3-layer, degenerate-surface audit ×4 locales",
+			"eval_set_sha256": "see .superpowers/sdd/progress.md FST-curation block + the PR #1332 commit messages",
+			"trained_at": null,
+			"training_steps": 0,
+			"training_wall_clock_seconds": 0,
+			"hardware": "zero-GPU (decode-side artifact + code only)",
+			"metrics": {
+				"us": {
+					"postcode": 96.9,
+					"country_homograph": 89.8,
+					"micro": 86.7,
+					"locality": 77.9,
+					"region": 89.7,
+					"street": 80.9,
+					"street_prefix": 98,
+					"street_suffix": 94.9,
+					"unit": 97,
+					"po_box_real": 88.1,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 98.8,
+					"house_number": 95.7,
+					"region": 44.4,
+					"cedex_real": 85.6
+				},
+				"de": {
+					"native_locality_anchor_on": 91.3
+				},
+				"gb_dependent_locality": {
+					"golden_emit": "69/69",
+					"golden_tag_correct": "69/69 (100%)",
+					"comma_stripped_emit": "63/69",
+					"comma_stripped_tag_correct": "60/63 (95.2%)",
+					"golden_no_dl_fp": "0/51",
+					"venue_confound_fp_segment_path": "217/6500 (3.338%)",
+					"venue_confound_fp_anchored_path": "4/6500 (0.062%)"
+				},
+				"arena": {
+					"perturb": 80
+				},
+				"nz_dependent_locality": {
+					"board_emit": "246/246",
+					"board_tag_correct": "246/246 (100%)",
+					"comma_stripped": "244/246 (99.2%)",
+					"golden_no_suburb_fp": "0/54",
+					"venue_synthetic_interim": "0/510"
+				},
+				"gb_postcode": {
+					"golden_exact": "83/106 (was 26)",
+					"clips": "0 (was 44)"
+				},
+				"fragment_board_fr": {
+					"street_particle": "298/400 (P0 301; shipped-pre-curation 290)",
+					"bare_street": "241/400 (= P0)",
+					"admin_street_homonym": "159/400 (= P0 exact)",
+					"all_classes": "1889/2800 vs P0 1893 (-0.1pp)"
+				}
+			},
+			"notes": "Bundle revision on unchanged model bytes: per-locale FSTs rebuilt with build-time degenerate-surface curation (policy degenerate-surface-exclusion v1.1 in each artifact trailer). Fragment street-particle 290→298/400 (residual 3 = true homographs: La Grange / La Grande OR / Pierre SD), bare-street 240→241 = P0 parity, admin-street-homonym 159 = exact P0 parity (with the D2 check pin, closed #1320); golden us/fr byte-equal to shipped (+52/+0 vs P0 unchanged); uncurated A/B control == shipped exactly (delta is pure curation); gauntlet PASS ×3 layers incl. candidate weights-cache (held-out z=0.00). Per-tag golden metrics carried forward from 6.6.3 — measured byte-identical. Also ships fst-street-morphology.bin (sealed, locale-general) unifying 3 build sites + enabling the browser street-context check at the next docs deploy.",
+			"$re_anchor_2026_07_24": "GB comma-stripped baseline RE-ANCHORED 50/69 → 55/69 emit (52/55, 94.5% tag-correct): the v1.1 battery's harness cache was en-us-shaped (no postcode-gb.bin → anchor channel silent); production en-gb resolution consults the GB anchors and correctly splits 5 more localities (Steeple Ashton, Pocklington, Farnsfield, Caergwrle, Wheatley). Verified NOT code drift (identical-artifact rerun of both code bases = 50/69 exactly under the old cache). Production-faithful number, dated re-anchor per no-silent-check-drift. Receipts: task-8 report § 'Comma-free baseline drift root-cause'."
+		},
+		{
+			"run_id": "v670-bundle-ordinal-ship-gate",
+			"model_version": "6.7.0",
+			"model_path": "@mailwoman/neural-weights-en-us@8.2.0",
+			"corpus_version": "v0.13.0-latam (v385's own feed, VERBATIM data section incl. punct_drop 0.3 + all source weights except synth-po-box-cedex 1.5→3.0 — the fine-tune replay boost) — the deploc additions (synth-gb 10.0 / nz / es-pedania / fr-lieudit) are PROBE PASSENGERS removed after the v3.22 feed attribution (GB street-boundary transfer + CA po-box dilution).",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"eval_set_version": "promotion-eval battery (v6.0.0-shipped-baseline): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-07-29",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 8000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 97.7,
+					"country_homograph": 83.3,
+					"micro": 87.1,
+					"locality": 77.5,
+					"region": 90.3,
+					"street": 81.2,
+					"street_prefix": 98,
+					"street_suffix": 94.9,
+					"unit": 97,
+					"po_box_real": 90.5,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 98.9,
+					"house_number": 95,
+					"region": 46.7,
+					"cedex_real": 82.8
+				},
+				"de": {
+					"native_locality_anchor_on": 91.5
+				},
+				"arena": {
+					"perturb": 82
+				}
+			},
+			"notes": "6.7.0-bundle (v3.24.0-bundle-ordinal step-4000, npm 8.2.0): the Option-A evidence bundle ships — street_type+locality_surface channels, digit-guarded four-law lexicons (street v3/locality-surface v6), inputMode register gating (Decision A) + the street-context check, ordinal-street augmentation (the 8.2.0 pre-ship metamorphic catch trained out). G5 graded the ABLATED column = formatted-mode production; fragment register: homonym +0.258 asis/+0.730 lower+heal, ALL +0.267 lower+heal. fr.cedex under the noise-honest 82.2 floor (NAMED WATCH). street-hn asis raw -0.022 (one row past the diagnostic bar; +0.022 heal-on production register — recorded). [graded_artifact=weights-cache; check=v6.0.0-shipped-baseline; out-dir=/tmp/claude-1000/-home-lab-Projects-mailwoman/fbec2b20-ca6b-49a8-bc4c-e23903c72b93/scratchpad/gate-v3240-ablated]"
+		},
+		{
+			"run_id": "v401-base-60k-s42",
+			"model_version": "7.0.0",
+			"model_path": "@mailwoman/neural-weights-en-us@7.0.0",
+			"corpus_version": "v0.13.0-latam (v385's own feed, VERBATIM data section incl. punct_drop 0.3 + all source weights except synth-po-box-cedex 1.5→3.0 — the fine-tune replay boost) — the deploc additions (synth-gb 10.0 / nz / es-pedania / fr-lieudit) are PROBE PASSENGERS removed after the v3.22 feed attribution (GB street-boundary transfer + CA po-box dilution).",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"eval_set_version": "promotion-eval battery (undefined): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-07-30",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 8000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 95.9,
+					"country_homograph": 87.5,
+					"micro": 89.8,
+					"locality": 81,
+					"region": 91.5,
+					"street": 90.5,
+					"street_prefix": 91.3,
+					"street_suffix": 96.6,
+					"unit": 97,
+					"po_box_real": 90.9,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 99.8,
+					"house_number": 98.3,
+					"region": 44.1,
+					"cedex_real": 90.5
+				},
+				"de": {
+					"native_locality_anchor_on": 91.1
+				},
+				"arena": {
+					"perturb": 78
+				}
+			},
+			"notes": "model 7.0.0 from-scratch base (v4.0.1-base-60k step-60000); new v7.0.0-base check spec (Wilson support-aware margins); locality lexicon v6 per the G8 revert; Fisher artifact fisher-diag-v1 beside the weights; one named watch: si-sentinel-ucakar (char-path lineage fix) [graded_artifact=weights-cache; check=undefined; out-dir=/tmp/claude-1000/-home-lab-Projects-mailwoman/fbec2b20-ca6b-49a8-bc4c-e23903c72b93/scratchpad/gate-v700-final] npm release 8.3.0."
+		},
+		{
+			"run_id": "v420-base-anchor-v2-s42-20260806",
+			"model_version": "9.0.0",
+			"model_path": "@mailwoman/neural-weights-en-us@9.0.0",
+			"corpus_version": "v0.17.0-batch (v0.15.0-venue + synth-sub-venue 120k @12.0 + synth-gb 800k @6.0 — the manifest-chain overlay, #1490)",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"eval_set_version": "promotion-eval battery (v9.0.0-base): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-08-05",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 60000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 98.9,
+					"country_homograph": 87.5,
+					"micro": 87.5,
+					"locality": 86.1,
+					"region": 91.6,
+					"street": 75.2,
+					"street_prefix": 91.3,
+					"street_suffix": 96.6,
+					"unit": 93.9,
+					"po_box_real": 97,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 99.7,
+					"house_number": 99.1,
+					"region": 81.2,
+					"cedex_real": 99.8
+				},
+				"de": {
+					"native_locality_anchor_on": 91.6
+				},
+				"arena": {
+					"perturb": 66
+				}
+			},
+			"notes": "model 9.0.0 anchor-cure base (v4.2.0-base-anchor-v2 step-60000, from scratch on v0.17.0-batch). Check v9.0.0-base PASS on golden v0.1.3 (the split-canonical answer key — v0.1.2's us.street miss was the folded key crediting non-splitting; corrected instrument reads candidate 75.2 vs baseline 71.7). Anchor cure receipts: gb-golden 318/318 channel-FED, Fisher slot-4 11.28% w/ CA/JP zero controls, GB dep-loc 0->205/207 base package. Watch: us.unit_real 93.9 vs 97.0 (n=34); golden street_prefix 79.8 vs 86.7 (not floored). npm release 9.0.0. [graded_artifact=weights-cache; check=v9.0.0-base; out-dir=/tmp/claude-1000/-home-lab-Projects-mailwoman/89eb8ad2-8fb4-4c96-b44b-867d2df4a0f1/scratchpad/gate-v900-verdict]"
+		},
+		{
+			"run_id": "v9-0-0-base-20260811",
+			"model_version": "9.1.0",
+			"model_path": "@mailwoman/neural-weights-en-us@9.1.0",
+			"corpus_version": "v0.13.0-latam (v385's own feed, VERBATIM data section incl. punct_drop 0.3 + all source weights except synth-po-box-cedex 1.5→3.0 — the fine-tune replay boost) — the deploc additions (synth-gb 10.0 / nz / es-pedania / fr-lieudit) are PROBE PASSENGERS removed after the v3.22 feed attribution (GB street-boundary transfer + CA po-box dilution).",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"eval_set_version": "promotion-eval battery (v9.0.0-base): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-08-11",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 8000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 97.2,
+					"country_homograph": 83.3,
+					"micro": 88.1,
+					"locality": 88.4,
+					"region": 92.9,
+					"street": 75.1,
+					"street_prefix": 98,
+					"street_suffix": 100,
+					"unit": 97,
+					"po_box_real": 97.3,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 99.8,
+					"house_number": 98.8,
+					"region": 82.6,
+					"cedex_real": 98.8
+				},
+				"de": {
+					"native_locality_anchor_on": 91.6
+				},
+				"arena": {
+					"perturb": 64
+				}
+			},
+			"notes": "[graded_artifact=weights-cache; check=v9.0.0-base; out-dir=/home/lab/Projects/mailwoman/scratchpad/gate-v440-60k-int8-wc]"
+		},
+		{
+			"run_id": "v720-address-systems-20261003",
+			"model_version": "10.1.0",
+			"model_path": "@mailwoman/neural-weights-en-us@10.1.0",
+			"corpus_version": "v0.13.0-latam (v385's own feed, VERBATIM data section incl. punct_drop 0.3 + all source weights except synth-po-box-cedex 1.5→3.0 — the fine-tune replay boost) — the deploc additions (synth-gb 10.0 / nz / es-pedania / fr-lieudit) are PROBE PASSENGERS removed after the v3.22 feed attribution (GB street-boundary transfer + CA po-box dilution).",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"eval_set_version": "promotion-eval battery (v9.0.0-base): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-10-03",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 8000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 96.1,
+					"country_homograph": 89.8,
+					"micro": 86.8,
+					"locality": 86.4,
+					"region": 88.9,
+					"street": 77.4,
+					"street_prefix": 98,
+					"street_suffix": 100,
+					"unit": 98.5,
+					"po_box_real": 96.9,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 99.5,
+					"house_number": 99.1,
+					"region": 37.4,
+					"cedex_real": 98.8
+				},
+				"de": {
+					"native_locality_anchor_on": 91.6
+				},
+				"arena": {
+					"perturb": 63
+				}
+			},
+			"notes": "v7.2.0-address-systems step 60000. us.region 88.9 against the 89.4 floor, accepted by the operator with the D-rule rows in #2439. OPERATOR-EXCEPTED CHECKS (adjudicated at the promote fork, see the eval spec's revision comment): us.region. [graded_artifact=weights-cache; check=v9.0.0-base; out-dir=/tmp/claude-1000/-home-lab-Projects-mailwoman/cb44fdf4-0f2d-41d1-a357-67226673a2d5/scratchpad/promotion-v720-b]"
+		},
+		{
+			"run_id": "v7100-gb-county-s42-20261018",
+			"model_version": "10.7.0",
+			"model_path": "@mailwoman/neural-weights-en-us@10.7.0",
+			"corpus_version": "v0.7.10-gb-county",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"eval_set_version": "promotion-eval battery (v9.0.0-base): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-10-18",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 60000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 92.1,
+					"country_homograph": 92,
+					"micro": 85.9,
+					"locality": 84.5,
+					"region": 89.5,
+					"street": 78.1,
+					"street_prefix": 95.8,
+					"street_suffix": 100,
+					"unit": 100,
+					"po_box_real": 97.3,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 98.6,
+					"house_number": 96.5,
+					"region": 52,
+					"cedex_real": 99.8
+				},
+				"de": {
+					"native_locality_anchor_on": 91.6
+				},
+				"arena": {
+					"perturb": 62
+				}
+			},
+			"notes": "Rights-clean model (v7.10.0 seed 42). Operator accepted us.postcode 92.1, fr.postcode 98.6 and fr.house_number 96.5 below their floors to retire 10.1.0's training-rights violations (#2682). OPERATOR-EXCEPTED CHECKS (adjudicated at the promote fork, see the eval spec's revision comment): us.postcode, fr.postcode, fr.house_number. [graded_artifact=weights-cache; check=v9.0.0-base; out-dir=/tmp/claude-1000/-home-lab-Projects-mailwoman/fa269c16-8422-42f8-b944-7d4b32b5974f/scratchpad/promo-v7100-s42-fixed]"
+		},
+		{
+			"run_id": "v9-0-0-base-20261104",
+			"model_version": "10.8.0",
+			"model_path": "@mailwoman/neural-weights-en-us@10.8.0",
+			"corpus_version": "v0.8.18-retention-overlay",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"tokenizer_md5": "5a1759ca2a384ab7fe1ac2166399106c",
+			"eval_set_version": "promotion-eval battery (v9.0.0-base): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-11-04",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 90000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 95.5,
+					"country_homograph": 98.1,
+					"micro": 87.7,
+					"locality": 87.9,
+					"region": 93.1,
+					"street": 75.9,
+					"street_prefix": 100,
+					"street_suffix": 100,
+					"unit": 100,
+					"po_box_real": 97.4,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 99.1,
+					"house_number": 98.2,
+					"region": 81.6,
+					"cedex_real": 100
+				},
+				"de": {
+					"native_locality_anchor_on": 91.6
+				},
+				"arena": {
+					"perturb": 68
+				}
+			},
+			"notes": "[graded_artifact=weights-cache; check=v9.0.0-base; out-dir=/mnt/mw/audits/2925/promotion-v863]"
+		},
+		{
+			"run_id": "v890-s42-20261119",
+			"model_version": "11.2.0",
+			"model_path": "@mailwoman/neural-weights-en-us@11.2.0",
+			"corpus_version": "v0.8.21-retention-overlay",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"tokenizer_md5": "5a1759ca2a384ab7fe1ac2166399106c",
+			"eval_set_version": "promotion-eval battery (v9.0.0-base): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-11-19",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 90000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 94.9,
+					"country_homograph": 96.2,
+					"micro": 88.4,
+					"locality": 89.4,
+					"region": 93.8,
+					"street": 77,
+					"street_prefix": 98,
+					"street_suffix": 100,
+					"unit": 100,
+					"po_box_real": 99.1,
+					"intersection_real": 97.2
+				},
+				"fr": {
+					"postcode": 98.6,
+					"house_number": 97.6,
+					"region": 82.5,
+					"cedex_real": 100
+				},
+				"de": {
+					"native_locality_anchor_on": 91.6
+				},
+				"arena": {
+					"perturb": 68
+				}
+			},
+			"notes": "v8.9.0 seed 42 int8 (md5 75b1e6f6b4c7d85221091ab5ffa12063), the first model to pass a release verdict: requirements v13, confirmation role, 16 of 16 checks, objective +0.081 [+0.061, +0.101] against 10.8.0. Battery: 17 of 18 floors, int8 against fp32 delta 0 on all 17 legs. The operator accepted fr.postcode 98.6 against its 98.8 floor (tp 1,258, fp 6, fn 30 of 1,288) as a reported loss; the v9.0.0-base spec is unrevised. fr.bare_street_intact 100 against its 75 floor has no ledger key. OPERATOR-EXCEPTED CHECKS: fr.postcode. [graded_artifact=weights-cache; check=v9.0.0-base; out-dir=/mnt/mw/models/arms/v890/battery-pair]"
+		},
+		{
+			"run_id": "v9-0-0-base-20261123",
+			"model_version": "11.3.0",
+			"model_path": "@mailwoman/neural-weights-en-us@11.3.0",
+			"corpus_version": "v0.8.22-retention-overlay",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"tokenizer_md5": "5a1759ca2a384ab7fe1ac2166399106c",
+			"eval_set_version": "promotion-eval battery (v9.0.0-base): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-11-23",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 90000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 95,
+					"country_homograph": 98.1,
+					"micro": 88.4,
+					"locality": 90.2,
+					"region": 93.2,
+					"street": 77.1,
+					"street_prefix": 95.8,
+					"street_suffix": 100,
+					"unit": 100,
+					"po_box_real": 98.2,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 98.8,
+					"house_number": 97.9,
+					"region": 85.5,
+					"cedex_real": 100
+				},
+				"de": {
+					"native_locality_anchor_on": 91.6
+				},
+				"arena": {
+					"perturb": 67
+				}
+			},
+			"notes": "[graded_artifact=weights-cache; check=v9.0.0-base; out-dir=/mnt/mw/models/arms/v8100/promotion]"
+		},
+		{
+			"run_id": "v9-0-0-base-20261126",
+			"model_version": "11.4.0",
+			"model_path": "@mailwoman/neural-weights-en-us@11.4.0",
+			"corpus_version": "v0.8.22-retention-overlay",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"tokenizer_md5": "5a1759ca2a384ab7fe1ac2166399106c",
+			"eval_set_version": "promotion-eval battery (v9.0.0-base): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-11-26",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 122000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 96.7,
+					"country_homograph": 100,
+					"micro": 88.6,
+					"locality": 91.4,
+					"region": 93.5,
+					"street": 75.7,
+					"street_prefix": 93.9,
+					"street_suffix": 100,
+					"unit": 100,
+					"po_box_real": 99,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 99.4,
+					"house_number": 98.9,
+					"region": 90.5,
+					"cedex_real": 100
+				},
+				"de": {
+					"native_locality_anchor_on": 91.6
+				},
+				"arena": {
+					"perturb": 68
+				}
+			},
+			"notes": "[graded_artifact=weights-cache; check=v9.0.0-base; out-dir=/mnt/mw/models/arms/v8130/promotion]"
+		},
+		{
+			"run_id": "v9-0-0-base-20261127",
+			"model_version": "11.5.0",
+			"model_path": "@mailwoman/neural-weights-en-us@11.5.0",
+			"corpus_version": "v0.8.22-nz-overlay",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"tokenizer_md5": "5a1759ca2a384ab7fe1ac2166399106c",
+			"eval_set_version": "promotion-eval battery (v9.0.0-base): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-11-27",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 31965,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 96.7,
+					"country_homograph": 98.1,
+					"micro": 88.3,
+					"locality": 88.8,
+					"region": 92.5,
+					"street": 76.4,
+					"street_prefix": 93.9,
+					"street_suffix": 100,
+					"unit": 100,
+					"po_box_real": 99.1,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 99.4,
+					"house_number": 98.6,
+					"region": 81.3,
+					"cedex_real": 100
+				},
+				"de": {
+					"native_locality_anchor_on": 91.6
+				},
+				"arena": {
+					"perturb": 70
+				}
+			},
+			"notes": "v8.19.0 seed 42 int8 (md5 b8b3d9e2a2db04c697de8f168304784f). Promotion check v9.0.0-base: 18 of 18 floors. Release requirements v19 against 11.4.0: insufficient_evidence (objective +0.0045 [-0.0007, +0.0097]; po_box_cedex loss -0.0597 [-0.0712, -0.0483] against -0.05; postal_unit loss -0.0010 [-0.0146, +0.0125]); every minimum passes. Operator-authorized promotion under the instruction to ship a candidate that \"improves or remains comparable to the current release on typical addresses\"; accepted loss po_box_cedex 0.8765 against 0.936 (-5.97 points, minimum 0.85). [graded_artifact=weights-cache; check=v9.0.0-base; out-dir=/mnt/mw/models/arms/v8190/promotion]"
+		},
+		{
+			"run_id": "v900-bytestem-v090-s42-20261130",
+			"model_version": "12.0.0",
+			"model_path": "@mailwoman/neural-weights-en-us@12.0.0",
+			"corpus_version": "v0.9.0-compact",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"tokenizer_md5": "5a1759ca2a384ab7fe1ac2166399106c",
+			"eval_set_version": "promotion-eval battery (v9.0.0-base): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-11-30",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 75000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 97.4,
+					"country_homograph": 96.2,
+					"micro": 90.5,
+					"locality": 91.6,
+					"region": 94.2,
+					"street": 81.2,
+					"street_prefix": 93.6,
+					"street_suffix": 100,
+					"unit": 100,
+					"po_box_real": 100,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 98.5,
+					"house_number": 98.5,
+					"region": 92.4,
+					"cedex_real": 99.3
+				},
+				"de": {
+					"native_locality_anchor_on": 91.6
+				},
+				"arena": {
+					"perturb": 88
+				}
+			},
+			"notes": "v9.0.0 byte-stem seed 42 step-075000 int8 (md5 f310a9b4e31d7772b9112b8c6a84fc5c); fr.postcode 98.5% vs 98.8% floor accepted by operator authorization on 2026-11-30 OPERATOR-EXCEPTED CHECKS (adjudicated at the promote fork, see the eval spec's revision comment): fr.postcode. [graded_artifact=weights-cache; check=v9.0.0-base; out-dir=/mnt/mw/runs/v9.0.0-bytestem-v090-s42/eval-v900-base-paired-fp32-int8]"
+		},
+		{
+			"run_id": "v920-bytestem-global-v092-s42-20261202",
+			"model_version": "12.1.0",
+			"model_path": "@mailwoman/neural-weights-en-us@12.1.0",
+			"corpus_version": "v0.9.2-compact",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"tokenizer_md5": "5a1759ca2a384ab7fe1ac2166399106c",
+			"eval_set_version": "promotion-eval battery (v9.0.0-base): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-12-02",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 80000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 98.5,
+					"country_homograph": 96.2,
+					"micro": 90.3,
+					"locality": 89.6,
+					"region": 93.8,
+					"street": 80.4,
+					"street_prefix": 93.6,
+					"street_suffix": 100,
+					"unit": 100,
+					"po_box_real": 100,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 99.9,
+					"house_number": 99.7,
+					"region": 90.5,
+					"cedex_real": 100
+				},
+				"de": {
+					"native_locality_anchor_on": 91.6
+				},
+				"arena": {
+					"perturb": 88
+				}
+			},
+			"notes": "[graded_artifact=weights-cache; check=v9.0.0-base; out-dir=/mnt/mw/runs/v9.2.0-bytestem-global-v092-s42/eval-v900-base-int8]"
+		},
+		{
+			"run_id": "v930-bytestem-global-v093-s42-20261203",
+			"model_version": "12.2.0",
+			"model_path": "@mailwoman/neural-weights-en-us@12.2.0",
+			"corpus_version": "v0.9.3-compact",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"tokenizer_md5": "5a1759ca2a384ab7fe1ac2166399106c",
+			"eval_set_version": "promotion-eval battery (v9.0.0-base): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-12-03",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 80000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 97.9,
+					"country_homograph": 96.2,
+					"micro": 90.3,
+					"locality": 90.9,
+					"region": 93.6,
+					"street": 81,
+					"street_prefix": 98,
+					"street_suffix": 100,
+					"unit": 100,
+					"po_box_real": 100,
+					"intersection_real": 97.2
+				},
+				"fr": {
+					"postcode": 99.8,
+					"house_number": 99.6,
+					"region": 88.7,
+					"cedex_real": 100
+				},
+				"de": {
+					"native_locality_anchor_on": 91.6
+				},
+				"arena": {
+					"perturb": 89
+				}
+			},
+			"notes": "[graded_artifact=weights-cache; check=v9.0.0-base; out-dir=/mnt/mw/runs/v9.3.0-bytestem-global-v093-s42/eval-v900-base-int8]"
+		},
+		{
+			"run_id": "v940-bytestem-global-v094-s42-20261210",
+			"model_version": "12.6.0",
+			"model_path": "@mailwoman/neural-weights-en-us@12.6.0",
+			"corpus_version": "v0.9.4-compact",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"tokenizer_md5": "5a1759ca2a384ab7fe1ac2166399106c",
+			"eval_set_version": "promotion-eval battery (v9.0.0-base): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-12-10",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 80000,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 98.1,
+					"country_homograph": 96.2,
+					"micro": 90,
+					"locality": 91,
+					"region": 93.4,
+					"street": 79.4,
+					"street_prefix": 100,
+					"street_suffix": 100,
+					"unit": 100,
+					"po_box_real": 100,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 99.9,
+					"house_number": 99.8,
+					"region": 90.5,
+					"cedex_real": 100
+				},
+				"de": {
+					"native_locality_anchor_on": 91.6
+				},
+				"arena": {
+					"perturb": 88
+				}
+			},
+			"notes": "[graded_artifact=weights-cache; check=v9.0.0-base; out-dir=/mnt/mw/runs/v9.4.0-bytestem-global-v094-s42/eval-v900-base-int8]"
+		},
+		{
+			"run_id": "v9-5-0-bytestem-global-v095-20261219",
+			"model_version": "13.1.0",
+			"model_path": "@mailwoman/neural-weights-en-us@13.1.0",
+			"corpus_version": "v0.9.5-compact",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"tokenizer_md5": "5a1759ca2a384ab7fe1ac2166399106c",
+			"eval_set_version": "promotion-eval battery (v9.0.0-base): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-12-19",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 84500,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 98.2,
+					"country_homograph": 96.2,
+					"micro": 89.7,
+					"locality": 90.2,
+					"region": 92.4,
+					"street": 79.5,
+					"street_prefix": 100,
+					"street_suffix": 100,
+					"unit": 100,
+					"po_box_real": 100,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 99.9,
+					"house_number": 99.7,
+					"region": 89.8,
+					"cedex_real": 100
+				},
+				"de": {
+					"native_locality_anchor_on": 91.6
+				},
+				"arena": {
+					"perturb": 88
+				}
+			},
+			"notes": "[graded_artifact=weights-cache; check=v9.0.0-base; out-dir=/mnt/mw/runs/v9.5.0-bytestem-global-v095-s42/eval-v900-base-int8]"
+		},
+		{
+			"run_id": "v9-0-0-base-20261227",
+			"model_version": "14.0.0",
+			"model_path": "@mailwoman/neural-weights-en-us@14.0.0",
+			"corpus_version": "v0.9.5-compact",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"eval_set_version": "promotion-eval battery (v9.0.0-base): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-12-27",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 84500,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 98.2,
+					"country_homograph": 96.2,
+					"micro": 90.5,
+					"locality": 91.7,
+					"region": 93.9,
+					"street": 81.5,
+					"street_prefix": 100,
+					"street_suffix": 100,
+					"unit": 100,
+					"po_box_real": 100,
+					"intersection_real": 97.2
+				},
+				"fr": {
+					"postcode": 99.9,
+					"house_number": 99.4,
+					"region": 84.6,
+					"cedex_real": 100
+				},
+				"de": {
+					"native_locality_anchor_on": 90.9
+				},
+				"arena": {
+					"perturb": 87
+				}
+			},
+			"notes": "[graded_artifact=weights-cache; check=v9.0.0-base; out-dir=/mnt/mw/audits/v26-confirm/eval-v900-base-int8]"
+		}
+	]
+}

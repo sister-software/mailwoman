@@ -1,0 +1,155 @@
+---
+title: Adressdatensätze abgleichen und deduplizieren
+description: Rohadressen aus CRM oder Data Warehouse mit mailwoman parsen, Kandidaten nach Postleitzahl blocken und Paare mit @mailwoman/match bewerten, sodass Abkürzungen zusammengeführt werden, getrennte Wohneinheiten aber getrennt bleiben.
+role: guide
+source-of-truth: packages/match/lib/blocking.ts, packages/match/lib/fellegi-sunter.ts, packages/match/lib/comparators.ts
+verified-with: mailwoman and @mailwoman/match v12.6.0 on Node.js v26.2.0 and Linux x64, checked 2026-12-15
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Adressdatensätze abgleichen und deduplizieren
+
+Doppelte Kundenadressen gelangen mit unterschiedlichen Abkürzungen in CRM-Systeme und Data Warehouses (`5th Ave` vs. `5th Avenue`, `Apt 4B` vs. `Apartment 4B`), während verschiedene Nachbarn dasselbe Gebäude und dieselbe Postleitzahl teilen (`Apt 4B` vs. `Apt 4C`). Rohe Zeichenkettenvergleiche übersehen echte Duplikate, während das Weglassen von Wohnungsnummern getrennte Haushalte zusammenlegt.
+
+Nutzen Sie eine zweistufige Pipeline: Parsen Sie jede Rohadresse mit `mailwoman` in strukturierte Felder, blocken Sie Kandidatenpaare und bewerten Sie diese anschließend mit `@mailwoman/match` anhand von Fellegi-Sunter-Log-Odds-Gewichten.
+
+## Voraussetzungen
+
+<CommonPrerequisites />
+
+Installieren Sie das Parser- und das Matcher-Paket:
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/core @mailwoman/match
+```
+
+## 1. Rohadressen parsen, nach Postleitzahl blocken und Paare bewerten
+
+Speichern Sie das folgende Skript als `match-records.ts`. Es parst vier rohe Adresszeichenketten, normalisiert Wohnungspräfixe, bildet mit `block` nur Paare mit gemeinsamer Postleitzahl und bewertet `house_number`, `street` sowie `unit` mit `scorePair`:
+
+```ts
+import { decodeAsJSON } from "@mailwoman/core/decoder"
+import { block, exactKey, nameSimilarity, scorePair, similarityComparison } from "@mailwoman/match"
+import { createParser } from "mailwoman"
+
+interface CRMRecord {
+	id: string
+	raw: string
+	houseNumber: string
+	street: string
+	unit: string
+	postcode: string
+}
+
+const normalizeUnit = (value: string) =>
+	value
+		.toLowerCase()
+		.replace(/^(apt|apartment|ste|suite|unit|#)\s*/i, "")
+		.trim()
+
+const rows = [
+	{ id: "A1", raw: "350 5th Ave Apt 4B, New York, NY 10118" },
+	{ id: "A2", raw: "350 5th Avenue, Apartment 4B, New York, NY 10118" },
+	{ id: "B1", raw: "350 5th Ave Apt 4C, New York, NY 10118" },
+	{ id: "C1", raw: "1600 Pennsylvania Ave NW, Washington, DC 20500" },
+]
+
+await using parser = await createParser()
+
+const parsed: CRMRecord[] = []
+
+for (const row of rows) {
+	const { tree } = await parser.parse(row.raw)
+	const c = decodeAsJSON(tree)
+
+	parsed.push({
+		id: row.id,
+		raw: row.raw,
+		houseNumber: String(c.house_number ?? ""),
+		street: String(c.street ?? "").toLowerCase(),
+		unit: normalizeUnit(String(c.unit ?? "")),
+		postcode: String(c.postcode ?? ""),
+	})
+}
+
+const model = {
+	lambda: 0.1,
+	comparisons: [
+		similarityComparison({
+			name: "house_number",
+			extract: (r: CRMRecord) => r.houseNumber,
+			levels: [
+				{ label: "exact", minSimilarity: 1, m: 0.92, u: 0.05 },
+				{ label: "different", minSimilarity: 0, m: 0.08, u: 0.95 },
+			],
+			similarity: (a, b) => Number(a !== "" && a === b),
+		}),
+		similarityComparison({
+			name: "street",
+			extract: (r: CRMRecord) => r.street,
+			levels: [
+				{ label: "exact", minSimilarity: 0.95, m: 0.9, u: 0.03 },
+				{ label: "close", minSimilarity: 0.78, m: 0.08, u: 0.07 },
+				{ label: "different", minSimilarity: 0, m: 0.02, u: 0.9 },
+			],
+			similarity: nameSimilarity,
+		}),
+		similarityComparison({
+			name: "unit",
+			extract: (r: CRMRecord) => r.unit,
+			levels: [
+				{ label: "exact", minSimilarity: 1, m: 0.95, u: 0.05 },
+				{ label: "different", minSimilarity: 0, m: 0.02, u: 0.95 },
+			],
+			similarity: (a, b) => Number(a === b),
+		}),
+	],
+}
+
+const { pairs, droppedBlocks } = block(
+	parsed,
+	exactKey((r: CRMRecord) => r.postcode)
+)
+
+if (droppedBlocks.length) {
+	console.warn(`Dropped ${droppedBlocks.length} oversized blocks`)
+}
+
+for (const [left, right] of pairs) {
+	const result = scorePair(model, left, right)
+	const decision = result.weight >= 6 ? "auto-merge" : result.weight >= 2 ? "review" : "distinct"
+
+	console.log(`${left.id} <-> ${right.id}: weight=${result.weight.toFixed(2)} bits (${decision})`)
+}
+```
+
+## 2. Ausführen und Entscheidungen prüfen
+
+Führen Sie `node match-records.ts` aus:
+
+```text
+A1 <-> A2: weight=10.19 bits (auto-merge)
+A1 <-> B1: weight=0.37 bits (distinct)
+A2 <-> B1: weight=0.37 bits (distinct)
+```
+
+Beachten Sie, was jede Stufe geleistet hat:
+
+- **Postleitzahl-Blocking filterte `C1` (`20500`) heraus**, bevor überhaupt bewertet wurde, sodass nicht zusammengehörige Postleitzahlen keine paarweisen Vergleiche verbrauchen.
+- **Strukturiertes Parsing + Einheiten-Normalisierung führten `A1` und `A2` zusammen (`+10.19 bits`)**, obwohl einmal `5th Ave Apt 4B` und einmal `5th Avenue, Apartment 4B` geschrieben wurde.
+- **Unterschiedliche Wohneinheiten hielten `A1`/`A2` von `B1` getrennt (`+0.37 bits`)**, anstatt Apartment `4B` und Apartment `4C` an derselben Straßenadresse fälschlich zusammenzulegen.
+
+## 3. Schwellenwerte auf Ihren eigenen Daten kalibrieren
+
+Die oben verwendeten Gewichte (`m`, `u`, `lambda`) und Schwellenwerte (`6` Bits für `auto-merge`, `2` Bits für `review`) sind beispielhafte Startwerte. Bevor Sie Zusammenführungen auf einer Produktionstabelle automatisieren:
+
+1. **Getrennte Tuning- und Holdout-Stichproben labeln:** Labeln Sie eine kleine, repräsentative Stichprobe von Paaren aus Ihrer eigenen Datenbank von Hand, teilen Sie sie in ein Tuning-Set und ein unabhängiges Evaluations-Set auf und wählen Sie Ihre `auto-merge`- und `review`-Schwellenwerte ausschließlich auf dem Tuning-Set.
+2. **Bei fehleranfälligen Postleitzahlen mehrere Blocking-Schlüssel einsetzen:** Ein einzelner exakter Postleitzahl-Schlüssel übersieht Duplikate mit einem Zahlendreher oder Tippfehler in einer Ziffer. Kombinieren Sie einen zweiten Blocking-Schlüssel (etwa Ort + normalisierte Straße oder räumliche H3-Zellen nach der Geokodierung), damit Paare auch bei abweichender Postleitzahl aufeinandertreffen.
+3. **Verworfene Blöcke und Grenzfälle prüfen:** Prüfen Sie `droppedBlocks` auf zu große Gruppen (etwa dichte Bürohochhäuser oder leere Postleitzahlen) und kontrollieren Sie sowohl falsche Zusammenführungen als auch übersehene Duplikate anhand ihrer ursprünglichen Eingaben.
+4. **Adressabgleich von Personen- oder Firmenauflösung trennen:** Zwei Bewohnende derselben Wohnung teilen eine Adresse. Das Zusammenführen von Konten erfordert neben dem Adress-Score zusätzliche Nachweise wie Name, E-Mail-Adresse oder Steuer-ID.
+
+## Nächste Schritte
+
+- [Überblick zur Datensatz-Deduplizierung](/features/record-deduplication) für Batch-Workflows im Data Warehouse und deren Wirtschaftlichkeit.
+- [Pakete und Laufzeit](../reference/packages-and-runtime.mdx) sowie [Bibliotheks-Referenz](../reference/library.mdx) für alle Exporte von Parser und Matcher.

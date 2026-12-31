@@ -1,0 +1,56 @@
+{
+	"$comment": "Ten canonical structural address-grammar archetypes partitioning all 58 systems in packages/trainer/data/address_systems.json for the v9 layer-2 grammar posterior and SMEAR LoRA/FiLM adapters.",
+	"version": 1,
+	"families": [
+		{
+			"id": 0,
+			"key": "top_down_admin",
+			"systems": [16, 21, 23, 25, 29, 40, 51]
+		},
+		{
+			"id": 1,
+			"key": "num_first_region_pc",
+			"systems": [7, 14, 22, 42, 48, 54, 56, 57]
+		},
+		{
+			"id": 2,
+			"key": "num_first_posttown_pc",
+			"systems": [0, 18, 26, 30, 44]
+		},
+		{
+			"id": 3,
+			"key": "num_first_cedex",
+			"systems": [9, 10, 15, 24]
+		},
+		{
+			"id": 4,
+			"key": "num_first_pc_before_loc",
+			"systems": [1, 5, 19, 28, 33, 34, 38, 47]
+		},
+		{
+			"id": 5,
+			"key": "num_first_no_pc",
+			"systems": [2, 13, 20, 50]
+		},
+		{
+			"id": 6,
+			"key": "street_first_pc_before_loc",
+			"systems": [4, 8, 53]
+		},
+		{
+			"id": 7,
+			"key": "street_first_pc_before_loc_region",
+			"systems": [6, 35, 37, 43, 46, 55]
+		},
+		{
+			"id": 8,
+			"key": "street_first_loc_before_pc",
+			"systems": [3, 11, 17, 31, 36, 41, 45, 52]
+		},
+		{
+			"id": 9,
+			"key": "street_first_no_pc",
+			"systems": [12, 27, 32, 39, 49]
+		}
+	]
+}

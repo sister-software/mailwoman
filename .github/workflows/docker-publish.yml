@@ -1,0 +1,420 @@
+# Builds, signs, scans, and pushes the ghcr.io/sister-software/mailwoman container images.
+#
+# Both multi-arch targets (`linux/amd64` and `linux/arm64`) are published from the root Dockerfile:
+#   - default slim runtime (`:<version>`, `:latest`)
+#   - opt-in distroless runtime (`:<version>-distroless`, `:distroless`)
+#
+# publish.yml dispatches this workflow with the release version once npm serves the release, and a
+# manual run takes the same explicit `tag` input. A GitHub release also triggers it and tags the
+# image with the release version. The `:latest` and `:distroless` moving tags are skipped for prereleases.
+#
+# Every published index and per-platform digest receives BuildKit SLSA provenance (`mode=max`),
+# inline SPDX SBOM attestations, keyless Cosign OIDC signatures, Trivy CVSS >= 7.0 SARIF scans,
+# signed CycloneDX SBOM attestations (`https://cyclonedx.org/bom`), and signed CycloneDX 1.6 VEX
+# attestations (`https://cyclonedx.org/vex`) from tracked `docker/vex/` files or a Trivy baseline.
+
+name: Docker publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Image version tag (e.g. 13.0.0). Also pushed as :latest and :distroless."
+        required: true
+        type: string
+  release:
+    types: [published]
+
+permissions: {}
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+  IMAGE_NAME: ghcr.io/${{ github.repository }}
+
+concurrency:
+  group: docker-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-push:
+    # A GitHub-hosted runner, because buildx, QEMU, Cosign, and Trivy run against Docker directly.
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The dispatch input wins. Otherwise the release tag is used without its leading "v".
+      - name: Resolve version
+        id: version
+        env:
+          DISPATCH_TAG: ${{ inputs.tag }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [ -n "$DISPATCH_TAG" ]; then
+            value="$DISPATCH_TAG"
+          else
+            value="${RELEASE_TAG#v}"
+          fi
+          if [ -z "$value" ]; then
+            echo "::error::couldn't resolve a version tag"
+            exit 1
+          fi
+          echo "value=$value" >> "$GITHUB_OUTPUT"
+
+          resolve_vex() {
+            local variant="$1"
+            if [ -f "docker/vex/${value}-${variant}.vex.json" ]; then
+              echo "docker/vex/${value}-${variant}.vex.json"
+            elif [ -f "docker/vex/${value}.vex.json" ]; then
+              echo "docker/vex/${value}.vex.json"
+            else
+              echo ""
+            fi
+          }
+
+          slim_vex="$(resolve_vex slim)"
+          distroless_vex="$(resolve_vex distroless)"
+          echo "slim_vex_file=${slim_vex}" >> "$GITHUB_OUTPUT"
+          echo "distroless_vex_file=${distroless_vex}" >> "$GITHUB_OUTPUT"
+          echo "Resolved image version: $value (slim VEX: ${slim_vex:-generated}, distroless VEX: ${distroless_vex:-generated})"
+
+      - name: Validate tracked release VEX documents if present
+        if: steps.version.outputs.slim_vex_file != '' || steps.version.outputs.distroless_vex_file != ''
+        env:
+          SLIM_VEX_FILE: ${{ steps.version.outputs.slim_vex_file }}
+          DISTROLESS_VEX_FILE: ${{ steps.version.outputs.distroless_vex_file }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const files = [...new Set([process.env.SLIM_VEX_FILE, process.env.DISTROLESS_VEX_FILE].filter(Boolean))];
+            for (const file of files) {
+              const doc = JSON.parse(fs.readFileSync(file, "utf8"));
+              if (doc.bomFormat !== "CycloneDX" || !Array.isArray(doc.vulnerabilities)) {
+                throw new Error("Invalid CycloneDX VEX document: " + file);
+              }
+              if (typeof doc.metadata?.component?.purl !== "string" || doc.metadata.component.purl.trim() === "") {
+                throw new Error("Missing metadata.component.purl in VEX document: " + file);
+              }
+              for (const v of doc.vulnerabilities) {
+                if (!v.id || !v.analysis?.state || !v.analysis?.detail) {
+                  throw new Error("Incomplete VEX vulnerability entry in " + file + ": " + JSON.stringify(v));
+                }
+                if (v.analysis.state === "not_affected" && !v.analysis.justification) {
+                  throw new Error("Missing not_affected justification in " + file + ": " + v.id);
+                }
+              }
+              console.log("Validated CycloneDX VEX:", file, "entries:", doc.vulnerabilities.length);
+            }
+          '
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Docker metadata (default slim)
+        id: meta-slim
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=${{ steps.version.outputs.value }}
+            type=raw,value=latest,enable=${{ github.event_name == 'workflow_dispatch' || !github.event.release.prerelease }}
+          labels: |
+            org.opencontainers.image.title=mailwoman
+            org.opencontainers.image.source=https://github.com/sister-software/mailwoman
+            org.opencontainers.image.url=https://mailwoman.post
+            org.opencontainers.image.documentation=https://mailwoman.post/docs
+            org.opencontainers.image.licenses=AGPL-3.0-only OR LicenseRef-Commercial
+            org.opencontainers.image.vendor=Sister Software
+            org.opencontainers.image.version=${{ steps.version.outputs.value }}
+
+      - name: Build and push default slim image (linux/amd64, linux/arm64)
+        id: build-slim
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./Dockerfile
+          target: runtime
+          platforms: linux/amd64,linux/arm64
+          push: true
+          outputs: type=registry,oci-mediatypes=true
+          tags: ${{ steps.meta-slim.outputs.tags }}
+          labels: ${{ steps.meta-slim.outputs.labels }}
+          build-args: |
+            MAILWOMAN_VERSION=${{ steps.version.outputs.value }}
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Docker metadata (opt-in distroless)
+        id: meta-distroless
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=${{ steps.version.outputs.value }}-distroless
+            type=raw,value=distroless,enable=${{ github.event_name == 'workflow_dispatch' || !github.event.release.prerelease }}
+          labels: |
+            org.opencontainers.image.title=mailwoman
+            org.opencontainers.image.source=https://github.com/sister-software/mailwoman
+            org.opencontainers.image.url=https://mailwoman.post
+            org.opencontainers.image.documentation=https://mailwoman.post/docs
+            org.opencontainers.image.licenses=AGPL-3.0-only OR LicenseRef-Commercial
+            org.opencontainers.image.vendor=Sister Software
+            org.opencontainers.image.version=${{ steps.version.outputs.value }}
+
+      - name: Build and push opt-in distroless image (linux/amd64, linux/arm64)
+        id: build-distroless
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./Dockerfile
+          target: runtime-distroless
+          platforms: linux/amd64,linux/arm64
+          push: true
+          outputs: type=registry,oci-mediatypes=true
+          tags: ${{ steps.meta-distroless.outputs.tags }}
+          labels: ${{ steps.meta-distroless.outputs.labels }}
+          build-args: |
+            MAILWOMAN_VERSION=${{ steps.version.outputs.value }}
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Scan slim image with Trivy (CVSS >= 7.0)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE_NAME }}@${{ steps.build-slim.outputs.digest }}
+          format: sarif
+          output: trivy-slim.sarif
+          severity: CRITICAL,HIGH
+          limit-severities-for-sarif: true
+          exit-code: "0"
+
+      - name: Scan distroless image with Trivy (CVSS >= 7.0)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE_NAME }}@${{ steps.build-distroless.outputs.digest }}
+          format: sarif
+          output: trivy-distroless.sarif
+          severity: CRITICAL,HIGH
+          limit-severities-for-sarif: true
+          exit-code: "0"
+
+      - name: Generate CycloneDX SBOM for slim image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE_NAME }}@${{ steps.build-slim.outputs.digest }}
+          format: cyclonedx
+          output: sbom-slim.cdx.json
+          exit-code: "0"
+
+      - name: Generate CycloneDX SBOM for distroless image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE_NAME }}@${{ steps.build-distroless.outputs.digest }}
+          format: cyclonedx
+          output: sbom-distroless.cdx.json
+          exit-code: "0"
+
+      - name: Prepare CycloneDX SBOM and VEX predicates
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+          SLIM_DIGEST: ${{ steps.build-slim.outputs.digest }}
+          DISTROLESS_DIGEST: ${{ steps.build-distroless.outputs.digest }}
+          SLIM_VEX_FILE: ${{ steps.version.outputs.slim_vex_file }}
+          DISTROLESS_VEX_FILE: ${{ steps.version.outputs.distroless_vex_file }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            for (const sbomFile of ["sbom-slim.cdx.json", "sbom-distroless.cdx.json"]) {
+              const sbom = JSON.parse(fs.readFileSync(sbomFile, "utf8"));
+              if (sbom.bomFormat !== "CycloneDX" || !Array.isArray(sbom.components) || sbom.components.length === 0) {
+                throw new Error("Invalid or empty CycloneDX SBOM: " + sbomFile);
+              }
+              console.log("Validated CycloneDX SBOM:", sbomFile, "components:", sbom.components.length);
+            }
+
+            const buildBaselineVEX = (variant, digest, sarifPath) => {
+              const sarif = JSON.parse(fs.readFileSync(sarifPath, "utf8"));
+              const run = sarif.runs?.[0] ?? {};
+              const rules = new Map((run.tool?.driver?.rules ?? []).map((r) => [r.id, r]));
+              const tag = variant === "distroless" ? `${process.env.VERSION}-distroless` : process.env.VERSION;
+              const purl = `pkg:oci/mailwoman@${tag}?repository_url=${process.env.IMAGE_NAME}`;
+              const seen = new Map();
+
+              for (const res of run.results ?? []) {
+                const msg = res.message?.text ?? "";
+                const sevMatch = msg.match(/Severity:\s*(CRITICAL|HIGH)/i);
+                const rule = rules.get(res.ruleId);
+                const score = Number(rule?.properties?.["security-severity"] ?? "0");
+                let severity = sevMatch?.[1]?.toLowerCase() ?? "";
+                if (!severity && score >= 9.0) severity = "critical";
+                else if (!severity && score >= 7.0) severity = "high";
+                if (severity !== "critical" && severity !== "high") continue;
+                if (!res.ruleId || seen.has(res.ruleId)) continue;
+
+                const now = new Date().toISOString();
+                seen.set(res.ruleId, {
+                  id: res.ruleId,
+                  ratings: [{ method: "CVSSv3", severity }],
+                  analysis: {
+                    state: "in_triage",
+                    firstIssued: now,
+                    lastUpdated: now,
+                    detail: "Detected by Trivy during release build; awaiting maintainer triage in docker/vex/.",
+                  },
+                  affects: [{ ref: purl }],
+                });
+              }
+
+              return {
+                $schema: "https://cyclonedx.org/schema/bom-1.6.schema.json",
+                bomFormat: "CycloneDX",
+                specVersion: "1.6",
+                version: 1,
+                metadata: {
+                  timestamp: new Date().toISOString(),
+                  authors: [{ name: "Sister Software Security" }],
+                  component: {
+                    type: "container",
+                    name: process.env.IMAGE_NAME,
+                    version: tag,
+                    purl,
+                  },
+                  properties: [
+                    { name: "mailwoman:image-digest", value: digest },
+                    { name: "mailwoman:vex-source", value: "trivy-release-baseline" },
+                  ],
+                },
+                vulnerabilities: [...seen.values()],
+              };
+            };
+
+            const prepareVariant = (variant, trackedFile, digest, sarifPath, outPath) => {
+              if (trackedFile) {
+                fs.copyFileSync(trackedFile, outPath);
+                console.log(`Using tracked VEX for ${variant}: ${trackedFile} -> ${outPath}`);
+                return;
+              }
+              const doc = buildBaselineVEX(variant, digest, sarifPath);
+              fs.writeFileSync(outPath, JSON.stringify(doc, null, 2) + "\n");
+              console.log(`Generated baseline VEX for ${variant}: ${outPath} (entries: ${doc.vulnerabilities.length})`);
+            };
+
+            prepareVariant("slim", process.env.SLIM_VEX_FILE, process.env.SLIM_DIGEST, "trivy-slim.sarif", "vex-slim.json");
+            prepareVariant("distroless", process.env.DISTROLESS_VEX_FILE, process.env.DISTROLESS_DIGEST, "trivy-distroless.sarif", "vex-distroless.json");
+          '
+
+      - name: Sign and attest image indexes and per-platform digests with Cosign keyless OIDC
+        env:
+          SLIM_DIGEST: ${{ steps.build-slim.outputs.digest }}
+          DISTROLESS_DIGEST: ${{ steps.build-distroless.outputs.digest }}
+        run: |
+          set -euo pipefail
+          sign_tree() {
+            local index_digest="$1"
+            local sbom_file="$2"
+            local vex_file="$3"
+            local index_ref="${IMAGE_NAME}@${index_digest}"
+            echo "Signing and attesting index ${index_ref}"
+            cosign sign --yes "${index_ref}"
+            cosign attest --yes --type https://cyclonedx.org/bom --predicate "${sbom_file}" "${index_ref}"
+            cosign attest --yes --type https://cyclonedx.org/vex --predicate "${vex_file}" "${index_ref}"
+
+            mapfile -t platform_digests < <(
+              docker buildx imagetools inspect --raw "${index_ref}" | node -e '
+                const fs = require("node:fs");
+                const raw = JSON.parse(fs.readFileSync(0, "utf8"));
+                for (const m of raw.manifests ?? []) {
+                  if (m.annotations?.["vnd.docker.reference.type"] === "attestation-manifest") continue;
+                  if (m.platform?.architecture === "unknown") continue;
+                  if (m.digest) console.log(m.digest);
+                }
+              '
+            )
+
+            for pdigest in "${platform_digests[@]}"; do
+              local pref="${IMAGE_NAME}@${pdigest}"
+              echo "Signing and attesting platform manifest ${pref}"
+              cosign sign --yes "${pref}"
+              cosign attest --yes --type https://cyclonedx.org/bom --predicate "${sbom_file}" "${pref}"
+              cosign attest --yes --type https://cyclonedx.org/vex --predicate "${vex_file}" "${pref}"
+            done
+          }
+
+          sign_tree "${SLIM_DIGEST}" "sbom-slim.cdx.json" "vex-slim.json"
+          sign_tree "${DISTROLESS_DIGEST}" "sbom-distroless.cdx.json" "vex-distroless.json"
+
+      - name: Upload Trivy SARIF reports
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          sarif_file: trivy-slim.sarif
+          category: container-slim
+
+      - name: Upload distroless Trivy SARIF report
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          sarif_file: trivy-distroless.sarif
+          category: container-distroless
+
+      - name: Write and upload digest manifest
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+          SLIM_DIGEST: ${{ steps.build-slim.outputs.digest }}
+          DISTROLESS_DIGEST: ${{ steps.build-distroless.outputs.digest }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const manifest = {
+              version: process.env.VERSION,
+              image: process.env.IMAGE_NAME,
+              platforms: ["linux/amd64", "linux/arm64"],
+              slim: {
+                digest: process.env.SLIM_DIGEST,
+                ref: `${process.env.IMAGE_NAME}@${process.env.SLIM_DIGEST}`,
+              },
+              distroless: {
+                digest: process.env.DISTROLESS_DIGEST,
+                ref: `${process.env.IMAGE_NAME}@${process.env.DISTROLESS_DIGEST}`,
+              },
+            };
+            fs.writeFileSync("digest-manifest.json", JSON.stringify(manifest, null, 2) + "\n");
+          '
+
+      - name: Upload digest manifest artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: container-digests-${{ steps.version.outputs.value }}
+          path: |
+            digest-manifest.json
+            trivy-slim.sarif
+            trivy-distroless.sarif
+            sbom-slim.cdx.json
+            sbom-distroless.cdx.json
+            vex-slim.json
+            vex-distroless.json
+          retention-days: 30

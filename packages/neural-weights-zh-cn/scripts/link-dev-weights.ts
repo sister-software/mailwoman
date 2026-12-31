@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+/**
+ *   Dev-weights linker for `@mailwoman/neural-weights-zh-cn`.
+ *
+ *   This file is the manifest for `materializeDevOverlay`.
+ *   The package declares `mailwoman.baseWeights` on `@mailwoman/neural-weights-cjk`.
+ *
+ *   The graph, the character vocabulary and the encoder are therefore the cjk card's.
+ *   This links the card and the per-locale FST (`fst-zh-cn.bin`).
+ */
+import { materializeDevOverlay } from "@mailwoman/resolver-wof-sqlite/weights/overlay-linker"
+
+await materializeDevOverlay({
+	locale: "zh-cn",
+	model: { kind: "inherit" },
+	localeFST: true,
+})

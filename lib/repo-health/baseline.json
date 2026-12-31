@@ -1,0 +1,17 @@
+{
+	"privateNameShadows": 0,
+	"exportNameAffix": 0,
+	"danglingDocLinks": 0,
+	"duplicateExportedShapes": 0,
+	"testOnlyExports": 591,
+	"asNever": 0,
+	"doubleCast": 0,
+	"deepRelativeImports": 0,
+	"filterBoolean": 0,
+	"productionFilesOver1000Lines": 0,
+	"selfPackageImports": 0,
+	"synchronousFilesystemCalls": 0,
+	"rawNULBytes": 0,
+	"bannedVocabulary": 0,
+	"handRolledTreeWalks": 0
+}

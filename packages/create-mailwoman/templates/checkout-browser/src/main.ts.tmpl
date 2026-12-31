@@ -1,0 +1,100 @@
+import { GLOBAL_RELEASE_LOCALE } from "@mailwoman/browser-runtime/classify"
+import { fetchReleasesManifest } from "@mailwoman/browser-runtime/manifest"
+import { ParserWorkerClient } from "@mailwoman/browser-runtime/parser-worker/client"
+import neuralWASMURL from "@mailwoman/neural/wasm/neural-infer-simd.wasm?url"
+
+const FIELD_IDS = ["house_number", "street", "unit", "locality", "region", "postcode", "country"] as const
+
+const inputEl = document.getElementById("address-input") as HTMLInputElement
+const statusEl = document.getElementById("status") as HTMLDivElement
+const rawEl = document.getElementById("raw-output") as HTMLPreElement
+
+function resolveNeuralWASMURL(): string {
+	return new URL(neuralWASMURL, globalThis.location.href).href
+}
+
+function setFields(values: Record<string, string>): void {
+	for (const id of FIELD_IDS) {
+		const el = document.getElementById(id) as HTMLInputElement | null
+		if (el) el.value = values[id] ?? ""
+	}
+}
+
+async function boot(): Promise<void> {
+	const worker = new Worker(new URL("./parser.worker.ts", import.meta.url), { type: "module" })
+	const client = new ParserWorkerClient(worker)
+
+	const manifest = await fetchReleasesManifest(GLOBAL_RELEASE_LOCALE)
+	if (!manifest) {
+		throw new Error("Could not fetch Mailwoman browser release manifest.")
+	}
+
+	const release = manifest.releases.find((entry) => entry.version === manifest.defaultVersion) ?? manifest.releases[0]
+	if (!release) {
+		throw new Error("Release manifest does not contain a compatible browser release.")
+	}
+
+	const controller = new AbortController()
+	const loaded = await client.loadRelease(
+		release,
+		{
+			signal: controller.signal,
+			setProgress: (message) => {
+				statusEl.textContent = message
+			},
+			setStepLabels: () => {},
+			setStepIndex: () => {},
+			setBackend: () => {},
+		},
+		{
+			locale: manifest.locale,
+			neuralWASMURL: resolveNeuralWASMURL(),
+		}
+	)
+
+	let requestSequence = 0
+
+	const runParse = async (): Promise<void> => {
+		const text = inputEl.value.trim()
+		if (!text) {
+			setFields({})
+			rawEl.textContent = "{}"
+			statusEl.textContent = `Ready (${loaded.backend}, model ${release.version})`
+			return
+		}
+
+		const seq = ++requestSequence
+		const startedAt = performance.now()
+		const classified = await client.classify(text)
+		if (seq !== requestSequence) return
+
+		const elapsedMs = performance.now() - startedAt
+		const grouped: Record<string, string> = {}
+
+		for (const node of classified.nodes) {
+			grouped[node.tag] = grouped[node.tag] ? `${grouped[node.tag]} ${node.value}` : node.value
+		}
+
+		setFields(grouped)
+		rawEl.textContent = JSON.stringify(
+			{
+				kind: classified.kindResult?.kind ?? "structured_address",
+				components: grouped,
+				nodes: classified.nodes.map((node) => ({ tag: node.tag, value: node.value, confidence: node.confidence })),
+			},
+			null,
+			2
+		)
+		statusEl.textContent = `${loaded.backend} · ${elapsedMs.toFixed(1)} ms · 0 network requests · model ${release.version}`
+	}
+
+	inputEl.addEventListener("input", () => {
+		void runParse()
+	})
+
+	await runParse()
+}
+
+void boot().catch((error: unknown) => {
+	statusEl.textContent = `Failed to initialize parser: ${error instanceof Error ? error.message : String(error)}`
+})

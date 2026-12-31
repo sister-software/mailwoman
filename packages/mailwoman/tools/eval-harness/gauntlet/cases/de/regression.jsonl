@@ -1,0 +1,2 @@
+{"id":"bare-country-de","input":"Germany","source":"conformance","addressKind":"bare_country","country":"DE","status":"pass","expectLat":51.1657,"expectLon":10.4515,"expectToleranceM":100000,"addedAt":"2026-08-13","note":"Bare country resolution for Germany."}
+{"id":"bare-country-de-endonym","input":"Deutschland","source":"conformance","addressKind":"bare_country","country":"DE","status":"pass","expectLat":51.1657,"expectLon":10.4515,"expectToleranceM":100000,"addedAt":"2026-08-13","note":"Endonym bare country resolution for Germany."}

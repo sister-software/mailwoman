@@ -1,0 +1,217 @@
+---
+title: 파싱 및 지오코딩 결과 스키마
+description: 구성 요소 태그, 파싱 스팬, 쿼리 종류, 좌표 등급 및 출처 필드를 확인합니다.
+role: reference
+source-of-truth: packages/codex/lib/component.ts, packages/core/lib/decoder/types.ts, packages/core/lib/pipeline/result.ts, packages/core/lib/pipeline/types.ts, packages/core/lib/geocode/result.ts, packages/annotations/lib/geo.ts, packages/evidence/lib/status.ts, packages/neural-weights-en-us/model-card.json
+verified-with: mailwoman, @mailwoman/codex, and @mailwoman/core v12.3.0 with model card v12.2.0 on Node.js v26.2.0 and Linux x64, checked 2026-12-06
+---
+
+import { ECMAScriptModuleProject, NodeRequirement } from "#partials/runtime"
+
+# 파싱 및 지오코딩 결과 스키마
+
+이 페이지에서는 파서와 지오코더가 사용하는 구성 요소 어휘와 결과 타입을 설명합니다. 파싱은 `AddressTree`를 포함하는 `PipelineResult`를 반환하며, 지오코딩은 별도의 `GeocodeResult`를 반환합니다. 아래 필드는 해당 필드를 소유한 인터페이스별로 구분되어 있습니다.
+
+## 구성 요소 태그 \{#component-tags\}
+
+`ComponentTag`는 `@mailwoman/codex/component`가 `COMPONENT_TAGS`로 내보내는 26개 문자열의 유니온 타입입니다. 각 태그는 스팬의 역할을 식별합니다. 스키마는 가능한 모든 태그를 나열하며, 각 모델의 모델 카드는 해당 모델이 지원하는 태그를 나열합니다. 마지막 열은 `@mailwoman/neural-weights-en-us`의 통합 글로벌 모델이 지원하는 24개 태그를 보여 줍니다. 규칙 기반 단계는 별도의 지원 범위를 가집니다.
+
+| 태그                     | 구성 요소                                     | en-US 모델 헤드 |
+| ------------------------ | --------------------------------------------- | --------------- |
+| `country`                | 국가명 또는 국가 코드                         | 예              |
+| `region`                 | 1차 행정구역                                  | 예              |
+| `locality`               | 도시 또는 주요 정주지                         | 예              |
+| `dependent_locality`     | 도시 하위의 정주지 또는 근린 구역             | 예              |
+| `postcode`               | 우편번호                                      | 예              |
+| `subregion`              | `region` 하위의 행정구역                      | 예              |
+| `house_number`           | 건물 번호(번지)                               | 예              |
+| `street`                 | 기본 도로명                                   | 예              |
+| `street_prefix`          | 도로 유형 또는 방위 접두사                    | 예              |
+| `street_prefix_particle` | 도로 접두사 내 조사·전치사 요소               | 아니요          |
+| `street_suffix`          | 도로 유형 또는 방위 접미사                    | 예              |
+| `intersection_a`         | 교차로의 첫 번째 도로                         | 예              |
+| `intersection_b`         | 교차로의 두 번째 도로                         | 예              |
+| `unit`                   | 아파트 동·호수, 스위트 또는 기타 세부 호실    | 예              |
+| `venue`                  | 목적지로 사용되는 장소 또는 건물              | 예              |
+| `attention`              | 수취인 또는 참조(Attn) 줄                     | 아니요          |
+| `po_box`                 | 우체국 사서함                                 | 예              |
+| `cedex`                  | 프랑스 CEDEX 우편 라우팅 세부 정보            | 예              |
+| `prefecture`             | 로케일별 계층 구조의 도·부·현(광역 구역)      | 예              |
+| `municipality`           | 로케일별 계층 구조의 시·구·정·촌(기초 지자체) | 예              |
+| `district`               | 로케일별 계층 구조의 구역(district)           | 예              |
+| `block`                  | 로케일별 계층 구조의 블록(block)              | 예              |
+| `sub_block`              | 로케일별 계층 구조의 하위 블록(sub-block)     | 예              |
+| `building_number`        | 로케일별 계층 구조의 건물 번호                | 예              |
+| `building_name`          | 로케일별 계층 구조의 건물명                   | 예              |
+| `locality_unit`          | 중국 농촌 주소의 단위 정주지                  | 예              |
+
+`BIO_LABELS`는 구성 요소 바깥의 텍스트를 뜻하는 `O`와 각 태그의 시작을 뜻하는 `B-<tag>`, 연속을 뜻하는 `I-<tag>`를 포함합니다. 총 53개 레이블은 1개의 `O`와 26개 구성 요소 태그당 2개의 레이블로 이루어집니다. `@mailwoman/neural-weights-en-us` 모델은 `O`와 지원하는 24개 태그 각각의 `B-` 및 `I-`를 합쳐 49개 레이블을 선언합니다.
+
+## 파싱 결과 \{#parse-result\}
+
+`parse`는 `PipelineResult`를 반환합니다. 최상위 필드는 다음과 같으며, 호출 옵션은 [라이브러리 API](./library.mdx)에서 설명합니다.
+
+| 필드              | 타입                           | 의미                                                                                                                                           |
+| ----------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`           | `string`                       | 파서에 전달된 입력 문자열입니다.                                                                                                               |
+| `normalized`      | 정규화 입력 객체               | 파이프라인이 사용하는 텍스트 및 정규화 세부 정보입니다.                                                                                        |
+| `queryShape`      | 쿼리 형태 객체                 | 감지된 형식 일치, 세그먼트, 문자 체계 및 토큰 클래스입니다. 형식 일치는 형태를 설명할 뿐 국가를 확정하지는 않습니다.                           |
+| `locale`          | `LocaleHint`                   | 선택된 BCP-47 로케일, 신뢰도, 대안 및 `source`입니다. `source`는 `caller`, `environment`, `machine`, `detected` 또는 `ensemble` 중 하나입니다. |
+| `kind`            | `QueryKindResult`              | 선택된 쿼리 종류, 신뢰도, 대안 및 선택적 권고 사항입니다.                                                                                      |
+| `phraseProposals` | 배열                           | 구문(phrase) 후보 목록입니다. 그루퍼가 실행되지 않았거나 빠른 경로로 건너뛴 경우 빈 배열입니다.                                                |
+| `tree`            | `AddressTree`                  | 레이블이 지정된 구성 요소 트리입니다.                                                                                                          |
+| `poiIntent`       | 객체 또는 `null`               | POI 의도 단계가 결과를 생성한 경우 해당 결과입니다.                                                                                            |
+| `timing`          | 객체                           | 해당 실행의 단계별 소요 시간입니다.                                                                                                            |
+| `faults`          | 배열                           | 포착된 단계 실패 목록(발생 순서)입니다. 빈 배열이면 실패한 단계가 없음을 의미합니다.                                                           |
+| `intentMarkers`   | 배열                           | 쿼리 의도 권고 사항입니다. 빈 배열이면 일치하는 항목이 없음을 의미합니다.                                                                      |
+| `path`            | `fast-path`, `full` 또는 `poi` | 해당 입력에 대해 실행된 파이프라인 분기입니다.                                                                                                 |
+
+`AddressTree.raw`는 반환된 노드의 오프셋이 가리키는 기준 텍스트입니다. [첫 번째 파싱 튜토리얼](../start.mdx)의 예제처럼 분류기가 대소문자를 조정한 뒤에는 `PipelineResult.input`과 다를 수 있습니다. `AddressTree.roots`는 최상위 노드를 담습니다. 트리에는 선택적으로 `system`, `country`, `localeCountry` 필드도 포함됩니다.
+
+| `AddressNode` 필드                | 타입                                   | 의미                                                                             |
+| --------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------- |
+| `tag`                             | `ComponentTag`                         | 스팬의 역할입니다.                                                               |
+| `value`                           | `string`                               | 구성 요소에 할당된 텍스트입니다.                                                 |
+| `start`, `end`                    | `number`                               | `tree.raw` 기준 시작(포함) 및 끝(제외) 오프셋입니다.                             |
+| `confidence`                      | `number`                               | 반환된 노드 점수입니다. 실제 주소의 존재를 입증하는 근거는 아닙니다.             |
+| `children`                        | `AddressNode[]`                        | 중첩된 하위 구성 요소입니다. 빈 배열이면 하위 노드가 없습니다.                   |
+| `source`, `sourceID`              | 선택적 문자열 또는 `null`              | 기록된 경우 노드의 출처 및 해당 출처 내 식별자입니다.                            |
+| `lat`, `lon`, `placeID`           | 선택적 number, number, string          | 위치 결정 단계가 제공한 경우 해석된 장소의 중심 좌표 및 정규화된 장소 URI입니다. |
+| `alternatives`, `interpretations` | 선택적 배열                            | 이 스팬에 대한 차순위 장소 또는 보조 태그입니다.                                 |
+| `metadata`, `script`              | 선택적 객체 또는 `null`, 선택적 문자열 | 사용 가능한 경우 진단 메타데이터 및 ISO 15924 문자 체계 코드입니다.              |
+
+반열린 구간 `[start, end)`는 `tree.raw.slice(start, end)`를 선택합니다. 예를 들어 입력 `apt 4b 350 5th ave new york ny 10118`의 `tree.raw`는 `Apt 4B 350 5TH Ave New York NY 10118`이 됩니다. 여기서 `locality` 노드는 `[19, 27)` 오프셋과 값 `New York`을 가지며, `tree.raw.slice(19, 27)` 표현식은 `New York`을 반환합니다.
+
+## 쿼리 종류 \{#query-kinds\}
+
+`QueryKindResult.kind`는 `@mailwoman/core/pipeline`의 `QueryKindSchema`가 내보내는 다음 12개 값 중 하나입니다.
+
+| 종류                 | 입력 또는 요청된 작업                                                   |
+| -------------------- | ----------------------------------------------------------------------- |
+| `postcode_only`      | 전체 주소 없이 우편번호만 있는 입력입니다.                              |
+| `locality_only`      | 전체 주소 없이 도시·지역명만 있는 입력입니다.                           |
+| `structured_address` | 도로명 또는 기타 구조화된 구성 요소를 포함한 주소입니다.                |
+| `intersection`       | 교차하는 두 도로를 기술한 입력입니다.                                   |
+| `po_box`             | 우체국 사서함 쿼리입니다.                                               |
+| `landmark`           | 랜드마크 쿼리입니다.                                                    |
+| `poi_query`          | 관심 지점(POI) 쿼리입니다.                                              |
+| `vague`              | 더 구체적인 종류로 분류할 만큼 주소 구조가 충분하지 않은 입력입니다.    |
+| `bare_toponym`       | 단독 지명입니다. 위치 결정 시 모호함이 보고될 수 있습니다.              |
+| `route_pair`         | 두 개의 지명입니다. 파이프라인은 경로 탐색 없이 해석 결과만 보고합니다. |
+| `near_me`            | 호출자의 현재 위치가 필요한 상대 위치 쿼리입니다.                       |
+| `poi_category`       | 검색 기준점(anchor)이 없는 관심 지점 카테고리입니다.                    |
+
+## 지오코딩 결과 및 출처 \{#geocode-result-and-provenance\}
+
+`GeocodeResult`는 별도로 투영된 결과입니다. 다음 필드는 좌표, 매칭된 구성 요소 및 근거를 설명합니다. 좌표가 `null`이면 선택된 좌표가 없음을 의미하고, `coordinate_source`가 `null`이면 선택된 좌표에 기록된 출처 스탬프가 없음을 의미합니다.
+
+매칭된 주소 지점 또는 보간 행에 비어 있지 않은 `source`가 있으면 그 행의 출처 스탬프가 복사됩니다. 해당 행에 릴리스 값이 없으면 `release`는 `null`입니다. 랜드마크 `venue` 응답도 `release`가 `null`인 상태로 랜드마크 출처를 기록할 수 있습니다. 다른 등급이거나 매칭된 행에서 좌표가 이후 이동된 경우에는 `coordinate_source`가 `null`입니다. 이 스탬프는 선택된 행에 기록된 출처를 식별할 뿐, 변환된 모든 입력의 최초 발행자를 확정하거나 데이터 사용 권한을 부여하지는 않습니다. 이러한 구분은 [신뢰와 근거 설명](../explanation/trust-and-evidence.mdx)에서 다룹니다.
+
+| 필드                    | 타입                                          | 의미                                                                                                                                                                                                                                                       |
+| ----------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`                 | `string`                                      | 지오코딩된 입력 문자열입니다.                                                                                                                                                                                                                              |
+| `components`            | `ComponentTag`에서 `string`으로의 부분 레코드 | 유지된 각 파싱 태그당 하나의 값입니다.                                                                                                                                                                                                                     |
+| `dropped_components`    | 배열 또는 `null`                              | 태그당 단일 값 투영 과정에서 제외된 스팬 목록입니다. 제외된 스팬이 없으면 `null`입니다.                                                                                                                                                                    |
+| `unfollowed_components` | 배열 또는 `null`                              | 선택된 좌표가 반영하지 못한 파싱 구성 요소 목록입니다.                                                                                                                                                                                                     |
+| `lat`, `lon`            | number 또는 `null`                            | 좌표가 선택된 경우 반환되는 위도·경도입니다.                                                                                                                                                                                                               |
+| `resolution_tier`       | `ResolutionTier`                              | 좌표를 제공한 메커니즘입니다. 기본값은 `admin`이며 더 세밀한 메커니즘이 좌표를 제공할 때만 변경되므로, `lat`과 `lon`이 `null`인 결과도 여전히 `admin`을 보고할 수 있습니다.                                                                                |
+| `epistemic_status`      | `EpistemicStatus`                             | 등급과 무관하게 좌표의 근거가 뒷받침하는 신뢰 수준(claim)입니다.                                                                                                                                                                                           |
+| `coordinate_source`     | 객체 또는 `null`                              | 스탬프가 기록된 경우 매칭된 주소 지점 또는 보간 행의 `source`와 `release`입니다. 공개된 랜드마크 `venue` 분기도 `release: null`로 출처를 설정할 수 있습니다. 그 외 경로는 `null`을 반환할 수 있습니다.                                                     |
+| `uncertainty_m`         | number 또는 `null`                            | 사용 가능한 경우 미터 단위로 보고되는 불확실성 반경입니다.                                                                                                                                                                                                 |
+| `hierarchy`             | 배열                                          | 해석된 행정구역 계층 항목입니다(가장 구체적인 항목이 먼저 옵니다).                                                                                                                                                                                         |
+| `candidates`            | 배열                                          | 리졸버가 검토한 장소 목록으로, 파싱된 스팬별로 묶여 있습니다. 기본 스팬에서 선택된 장소가 먼저 나오고, 이어서 해석된 각 스팬에서 선택되지 않은 후보 장소가 나옵니다. [장소 후보](#place-candidates)를 참고하세요.                                          |
+| `derivation`            | 객체 또는 `null`                              | 호출자가 리졸버 추적 싱크(trace sink)를 제공한 경우의 도출 과정 투영입니다.                                                                                                                                                                                |
+| `entity`, `rooftop`     | 객체 또는 `null`                              | 해당되는 경우 매칭된 관심 지점 또는 주소 지점 행의 세부 정보입니다.                                                                                                                                                                                        |
+| `corroboration`         | 객체(선택)                                    | `corroborateSources`가 활성화되었거나 `sourceOrder`가 OpenStreetMap을 먼저 읽을 때 허용적 주소 대장·지명사전과 OpenStreetMap을 비교한 교차 검증 기록입니다. [교차 출처 교차 검증 및 출처 순서](#cross-source-corroboration-and-source-order)를 참고하세요. |
+| `diagnostics`           | 객체(선택)                                    | `--shape-exposure`가 활성화된 경우의 `shape_exposure`를 포함한 선택적 비동작(non-behavioral) 진단 정보입니다.                                                                                                                                              |
+| `authoritative`         | 객체 또는 `null`                              | 공식(authoritative) 공급자가 구성된 경우 해당 공급자의 응답입니다.                                                                                                                                                                                         |
+
+### 장소 후보 \{#place-candidates\}
+
+각 `candidates` 항목은 자신이 대응하는 파싱 스팬을 `tag`와 `value`로 기록하며, 장소의 지명사전 `placetype`도 함께 기록합니다. 하나의 스팬 안에서는 리졸버의 차순위 후보가 먼저 오고, 보조 프로브가 반환한 장소와 이후 리졸버 패스에서 대체된 장소가 뒤따릅니다. 각 장소는 `placeID` 기준으로 자신을 처음 검토한 스팬 아래에 한 번만 나타납니다. 도시와 그에 일치하는 타운십처럼 같은 좌표에 있는 두 장소는 둘 다 나열됩니다. 스팬당 최대 10개 장소가 나열되며 배열 전체는 최대 25개 항목을 담습니다.
+
+후보의 `score`는 하나의 스팬 안에서 장소들의 순위를 매깁니다. 서로 다른 스팬이나 응답 간에 통용되는 단위는 없습니다. `score`가 `null`이면 그 이유를 나타내는 `scoreUnmeasured`가 함께 제공됩니다. 지명사전이 순위 산정에 사용하는 인구 데이터가 해당 장소에 기록되어 있지 않으면 `population_unrecorded`, 해당 장소를 포함하는 정주지에서 추정한 인구를 사용하면 `population_estimated`, 리졸버가 점수를 기록하지 않았으면 `unrecorded`가 됩니다.
+
+이 결과에는 선택된 데이터베이스의 콘텐츠 다이제스트, 후보에서 출처까지의 전체 계보, 학습 행 출처 표시, 출처 사용 허가 또는 암호화 서명 필드가 포함되지 않습니다. 감사를 위해 이러한 세부 정보가 필요하다면 호출자가 설치된 아티팩트와 요청 컨텍스트를 별도로 기록해야 합니다. `derivation`이 `null`이면 해당 투영에 이벤트를 제공한 리졸버 추적 싱크가 없었음을 뜻합니다. 운영자 절차는 [지오코딩 근거 검토 가이드](../guides/review-geocode-evidence.mdx)를 참고하세요.
+
+결과에는 `locality`, `region`, `postcode`, `house_number`, `street`, `venue`, `dependent_locality`, `unit`, `countryCode`에 대한 nullable 편의 필드도 포함됩니다. `house_number`는 상위(coarse) 등급 결과에도 존재할 수 있지만, 좌표를 실제 건물 위치에 배치하는 등급은 `address_point`와 `interpolated`뿐입니다. 나머지 필드는 쿼리 의도 마커, 행정구역 정합성 및 위치 결정 내역을 기록합니다. 그 외 필드는 `@mailwoman/core/geocode`가 내보내는 `GeocodeResultSchema`를 참고하세요.
+
+| `resolution_tier` | 좌표 결정 메커니즘                                        |
+| ----------------- | --------------------------------------------------------- |
+| `address_point`   | 매칭된 주소 지점 행입니다.                                |
+| `interpolated`    | 주소 대장 행에서 보간한 번호입니다.                       |
+| `intersection`    | 매칭된 두 도로의 교차점입니다.                            |
+| `street`          | 도로 단위 결과입니다.                                     |
+| `postcode`        | 우편번호 단위 결과입니다.                                 |
+| `admin`           | 행정구역 장소 결과입니다.                                 |
+| `venue`           | 관심 지점(POI) 결과입니다.                                |
+| `plus_code`       | 플러스 코드(Plus Code) 결과입니다.                        |
+| `coordinate`      | 직접 입력된 좌표 쌍, `geo:` URI 또는 GeoJSON Point입니다. |
+| `h3`              | 디코딩된 H3 육각형 셀 인덱스입니다.                       |
+| `geohash`         | 디코딩된 접두사 지오해시 셀입니다.                        |
+
+| `epistemic_status` | 근거가 뒷받침하는 신뢰 수준                              |
+| ------------------ | -------------------------------------------------------- |
+| `designated`       | 공식 기관이 지정한 값입니다.                             |
+| `observed`         | 식별된 출처가 특정 시점(vintage)에 관측·기록한 값입니다. |
+| `derived`          | 명시된 규칙으로 관측치에서 계산한 값입니다.              |
+| `inferred`         | 매칭된 행 없이 제약 조건으로부터 추론한 값입니다.        |
+| `unresolved`       | 근거가 어떠한 값의 주장도 뒷받침하지 못합니다.           |
+
+`AddressNode.source`는 개별 파싱 노드 또는 해석된 트리 노드의 출처를 설명합니다. `GeocodeResult.coordinate_source`는 주소 지점, 보간 또는 도로 중심점에 출처 스탬프가 있는 경우 매칭된 주소 대장 행을 기록합니다. 공개된 랜드마크 분기와 OpenStreetMap 장소·지명 등급도 같은 필드에 출처 스탬프를 기록합니다. `epistemic_status`는 선택된 좌표에 대한 근거 주장을 나타냅니다.
+
+### 교차 출처 교차 검증 및 출처 순서 \{#cross-source-corroboration-and-source-order\}
+
+Mailwoman은 허용적 주소 대장(국가 주소 대장, US Census TIGER 범위, `OS Open Roads`, Overture Places, Who's On First, Wikidata)을 빌드 로컬 OpenStreetMap 레이어와 별도의 읽기 전용 SQLite 데이터베이스에 보관합니다. OpenStreetMap 데이터베이스가 없는 배포 환경은 ODbL 의존성 없이 동작합니다. OpenStreetMap 레이어가 허용적 데이터베이스와 함께 설치되어 있더라도 두 세트는 ODbL 집합 데이터베이스(Collective Database)로 분리된 상태를 유지하며 빌드 시 행을 병합하지 않습니다.
+
+세 가지 `sourceOrder` 모드는 주소 지점, `addr:interpolation` 웨이, 도로 테이블, 장소(venue) 및 지명에 걸친 등급별 조회 순서를 제어합니다.
+
+| `sourceOrder`      | 조회 동작                                                                                                                                                                                                                                        |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `registers-first`  | 기본값입니다. 허용적 주소 대장과 지명사전을 먼저 조회합니다. `corroborateSources: false`이면 허용적 출처가 응답했을 때 OpenStreetMap을 추가로 읽지 않습니다.                                                                                     |
+| `osm-first`        | 허용적 출처와 함께 OpenStreetMap을 프로브하고 `corroboration`을 첨부합니다. 주소 지점, 도로 및 일치 장소 동점에서는 공식 주소 대장 우선을 유지하되, TIGER보다 OpenStreetMap `addr:interpolation`을, Overture보다 OpenStreetMap POI를 우선합니다. |
+| `osm-first-strict` | OpenStreetMap이 조회된 키를 보유하고 있으면 항상 OpenStreetMap에서 응답하고, 허용적 출처는 `corroboration.secondary`에 기록합니다.                                                                                                               |
+
+`registers-first` 모드에서 `corroborateSources: true`를 설정하면 Mailwoman은 `lat`과 `lon`을 제공하는 출처는 바꾸지 않은 채 허용적 출처와 함께 OpenStreetMap을 프로브하여 `corroboration`을 채웁니다. `corroboration`이 존재할 때 보고하는 필드는 다음과 같습니다.
+
+| 필드                    | 타입               | 의미                                                                                                           |
+| ----------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `status`                | 열거형             | `corroborated`, `disputed`, `register_only` 또는 `observed_only` 중 하나입니다.                                |
+| `agreement_threshold_m` | number             | `corroborated`와 `disputed`를 구분하는 거리 임계값(미터)입니다(`50`).                                          |
+| `distance_m`            | number 또는 `null` | `primary`와 `secondary` 사이의 대원 거리(미터)입니다. 한 출처만 매칭된 경우 `null`입니다.                      |
+| `primary`               | 객체               | 채택된 엔드포인트 `{ source, epistemic_status, lat, lon }`입니다.                                              |
+| `secondary`             | 객체 또는 `null`   | 교차 검증하거나 불일치한 두 번째 출처 엔드포인트입니다. `register_only` 및 `observed_only`에서는 `null`입니다. |
+
+OpenStreetMap이 최종 좌표를 제공할 때마다 `coordinate_source.source`에는 `openstreetmap:<cc>`(또는 `openstreetmap:planet`) 스탬프가 저장됩니다. OpenStreetMap이 허용적 좌표를 교차 검증할 때마다 `corroboration.secondary.source.source`에 해당 스탬프가 저장되므로, 하위 출처 표시 및 API 정책 훅이 OpenStreetMap이 관여한 모든 응답을 감지할 수 있습니다.
+
+## 예제: 공개 어휘 확인하기 \{#example-inspect-the-published-vocabulary\}
+
+이 예제를 실행하려면 <NodeRequirement />와 <ECMAScriptModuleProject />가 필요합니다. 먼저 필요한 패키지를 설치하세요.
+
+```sh npm2yarn
+npm install @mailwoman/codex @mailwoman/core
+```
+
+다음 전체 코드를 `schema.ts`로 저장하세요.
+
+```ts
+import { COMPONENT_TAGS, BIO_LABELS } from "@mailwoman/codex/component"
+import { QueryKindSchema } from "@mailwoman/core/pipeline"
+
+console.log("component tags:", COMPONENT_TAGS.join(", "))
+console.log("BIO labels:", BIO_LABELS.length)
+console.log("query kinds:", QueryKindSchema.options.join(", "))
+```
+
+`node schema.ts`를 실행하세요.
+
+```text
+component tags: country, region, locality, dependent_locality, postcode, subregion, house_number, street, street_prefix, street_prefix_particle, street_suffix, intersection_a, intersection_b, unit, venue, attention, po_box, cedex, prefecture, municipality, district, block, sub_block, building_number, building_name, locality_unit
+BIO labels: 53
+query kinds: postcode_only, locality_only, structured_address, intersection, po_box, landmark, poi_query, vague, bare_toponym, route_pair, near_me, poi_category
+```
+
+## 함께 보기 \{#see-also\}
+
+- [Mailwoman 설치 및 첫 번째 파싱 확인](../start.mdx)에서 로컬 파서를 실행하고 트리를 출력하는 방법을 확인할 수 있습니다.
+- [파싱 뒤의 결정 과정 살펴보기](../tutorials/inspect-a-parse.mdx)에서 반환된 각 스팬을 확인하고 디버그 추적을 읽는 방법을 다룹니다.

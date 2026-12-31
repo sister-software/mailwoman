@@ -1,0 +1,73 @@
+---
+title: Parse your first address
+description: Install Mailwoman, parse a free-form address locally in Node.js, and inspect the structured components.
+role: tutorial
+keywords:
+  - setup
+  - quickstart
+  - getting started
+  - install
+  - npm
+  - first parse
+  - tutorial
+  - node
+  - typescript
+verified-with: mailwoman v12.3.0 (model 12.2.0) on Node.js v26.2.0 and Linux x64, checked 2026-12-24
+---
+
+# Parse your first address
+
+Parse, geocode, and match free-form international addresses locally in Node.js with no API key. The base package bundles the global neural parser with no geographic database required.
+
+## 1. Install Mailwoman
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+The package bundles the neural parser and its model weights. If you want a complete starter repository instead (Node, Express, Hono, Fastify, browser checkout, or Docker), run `npm create mailwoman` — see [Scaffold a project](./guides/scaffold-a-project.mdx).
+
+## 2. Parse an address
+
+Save this as `parse.mts`:
+
+```ts file=./start.snippet.mts
+
+```
+
+`createParser` loads the model once for reuse across requests, and `await using` releases it when the block exits.
+
+## 3. Run it
+
+Node runs TypeScript directly:
+
+```sh
+node parse.mts
+```
+
+```text
+┌─────────┬─────────────────┬────────────┬────────────┐
+│ (index) │ tag             │ value      │ span       │
+├─────────┼─────────────────┼────────────┼────────────┤
+│ 0       │ 'unit'          │ 'Apt 4B'   │ '[0, 6)'   │
+│ 1       │ 'house_number'  │ '350'      │ '[7, 10)'  │
+│ 2       │ 'street'        │ '5TH'      │ '[11, 14)' │
+│ 3       │ 'street_suffix' │ 'Ave'      │ '[15, 18)' │
+│ 4       │ 'locality'      │ 'New York' │ '[19, 27)' │
+│ 5       │ 'region'        │ 'NY'       │ '[28, 30)' │
+│ 6       │ 'postcode'      │ '10118'    │ '[31, 36)' │
+└─────────┴─────────────────┴────────────┴────────────┘
+```
+
+Each row lists a component tag, its value, and its `[start, end)` character offsets into `result.tree.raw`. For flat key-value form autofill, call `decodeAsJSON(result.tree)`.
+
+## Choose your next step
+
+- **Geocode addresses to coordinates:** Follow [Geocode a file](./tutorials/geocode-a-file.mdx) to pull local geographic data layers and resolve rooftop or street coordinates.
+- **Match and deduplicate address records:** Follow [Match records](./guides/match-records.mdx) to link noisy tables while preserving distinct apartment units.
+- **Audit an address register offline:** Follow [Audit address registers](./guides/audit-address-registers.mdx) to validate raw CSVs and export GeoJSON diff feeds.
+- **Embed in a web server or container:** See [Deployments](./deployments/index.mdx) for Hono, Fastify, Express, and Docker guides.
+- **Parse inside a browser tab:** Follow [Parse an address in a browser](./guides/parse-in-browser.mdx) to run the WebAssembly parser in a Web Worker or React app.
+- **Add map search or autocomplete:** Follow [Add a MapLibre geocoder control](./guides/maplibre-geocoder.mdx) or [Add place-name autocomplete](./guides/add-autocomplete.mdx).
+- **Use Python, Rust, SQL, or HTTP adapters:** Browse [Developer guides](./guides/index.mdx).
+- **Inspect APIs and schemas:** Read the [Library API](./reference/library.mdx), [CLI reference](./reference/cli.mdx), or [result schema](./reference/schema.mdx).

@@ -1,0 +1,1 @@
+{"id":"jp-cross-language-shibuya-station-ja","input":"渋谷駅","source":"conformance","addressKind":"cross_language_place","country":"JP","status":"pass","expectLat":35.658,"expectLon":139.7016,"expectToleranceM":1500,"addedAt":"2026-10-25","note":"Japanese-script station name resolution."}

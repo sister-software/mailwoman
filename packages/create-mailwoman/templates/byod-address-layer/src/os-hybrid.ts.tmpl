@@ -1,0 +1,72 @@
+/**
+ * Opt-in customer-supplied Ordnance Survey Data Hub hybrid geocoder example.
+ *
+ * Notice: Mailwoman is an independent project and is not affiliated with, sponsored by,
+ * or endorsed by Ordnance Survey. This script contains zero OS or PAF data and performs
+ * zero disk caching of OS API responses. Supply your own licensed `OS_DATA_HUB_API_KEY`.
+ */
+import { resolve } from "node:path"
+
+import {
+	createOSHybridGeocoderProvider,
+	createOSPlacesClient,
+	OS_PLACES_ATTRIBUTION,
+	OSHybridFallbackPolicy,
+	type OSHybridGeocodeQuery,
+} from "@mailwoman/geocoder-service/os"
+import { type GeocodeAttempt, type GeocoderProvider, ProviderPlacement } from "@mailwoman/geocoder-service/provider"
+import { createGeocodeSession, createGeocodeSessionOptions } from "mailwoman/geocode"
+
+const apiKey = process.env.OS_DATA_HUB_API_KEY?.trim()
+if (!apiKey) {
+	throw new Error("Set OS_DATA_HUB_API_KEY in your environment before running src/os-hybrid.ts.")
+}
+
+const dataRoot = resolve(process.cwd(), process.env.MAILWOMAN_DATA_ROOT ?? "./data-root")
+const query = process.argv[2] ?? "10 Downing Street, London SW1A 2AA"
+
+const options = createGeocodeSessionOptions({
+	dataRoot,
+	defaultCountry: "GB",
+})
+
+await using session = await createGeocodeSession(options)
+type LocalGeocodeResult = Awaited<ReturnType<typeof session.geocode>>["result"]
+
+const localProvider: GeocoderProvider<OSHybridGeocodeQuery, LocalGeocodeResult> = {
+	id: "mailwoman-local",
+	placement: ProviderPlacement.Local,
+	isReady: () => true,
+	async geocode(req: OSHybridGeocodeQuery, _attempt: GeocodeAttempt): Promise<LocalGeocodeResult> {
+		const run = await session.geocode(req.input)
+		return run.result
+	},
+}
+
+const hybrid = createOSHybridGeocoderProvider({
+	local: localProvider,
+	placesClient: createOSPlacesClient({ apiKey }),
+	fallbackOnError: OSHybridFallbackPolicy.Local,
+})
+
+const controller = new AbortController()
+const result = await hybrid.geocode(
+	{ input: query, countryHint: "GB" },
+	{ signal: controller.signal, onStage: () => {} }
+)
+
+console.log(
+	JSON.stringify(
+		{
+			query,
+			resolution_tier: result.resolution_tier,
+			epistemic_status: result.epistemic_status,
+			lat: result.lat,
+			lon: result.lon,
+			authoritative: result.authoritative ?? null,
+			requiredAttribution: OS_PLACES_ATTRIBUTION,
+		},
+		null,
+		2
+	)
+)

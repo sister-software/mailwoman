@@ -1,0 +1,125 @@
+---
+title: 在浏览器中解析地址
+description: 在浏览器标签页内将杂乱的单框结账与表单输入拆分为结构化地址字段，零 API 调用，无按按键计费。
+role: guide
+source-of-truth: packages/neural/lib/web/loader.ts, packages/neural/lib/web/wasm-runner.ts, packages/mailwoman/lib/browser-runtime/load-assets.ts, packages/neural-weights-en-us/model-card.json
+verified-with: "@mailwoman/neural and @mailwoman/core v12.2.0, neural-infer-simd.wasm (85,608 B), Vite 8.4.0, and Chromium 159.0.8154.6 (Playwright), checked 2026-12-05"
+---
+
+import { ECMAScriptModuleProject, NodeRequirement } from "#partials/runtime"
+
+# 在浏览器中解析地址
+
+直接在浏览器标签页内解析客户地址，让单行结账表单、粘贴的运单标签和 CRM 输入实时转为结构化字段，实现零 API 请求、零按按键计费，且无任何个人数据离开用户设备。
+
+Mailwoman 在每个浏览器缓存中仅下载一次约 22 MB 的全球模型，并在 84 KB 的 Rust WebAssembly 内核中运行推理。解析器负责提取结构化字段（`house_number`、`street`、`unit`、`locality`、`region`、`postcode`），而正向地理编码属于独立步骤。
+
+## 前置条件
+
+- <NodeRequirement />
+  （仅用于构建阶段，浏览器运行的是构建生成的产物）。
+- 一个 <ECMAScriptModuleProject />。
+
+安装浏览器端软件包与 Vite：
+
+```sh npm2yarn
+npm install @mailwoman/core @mailwoman/neural vite
+```
+
+## 1. 添加页面与解析器
+
+在项目根目录创建 `index.html`：
+
+```html
+<!doctype html>
+<html lang="en">
+	<meta charset="utf-8" />
+	<title>Mailwoman browser parse</title>
+	<pre id="result">Loading model…</pre>
+	<script type="module" src="/main.ts"></script>
+</html>
+```
+
+在 `index.html` 同级目录创建 `main.ts`。以下示例通过 HTTPS 加载已发布的模型资源，解析一条带公寓号的街道地址，打印结构化组件，并在完成后释放模型：
+
+```ts
+import { decodeAsJSON } from "@mailwoman/core/decoder"
+import neuralWASMURL from "@mailwoman/neural/wasm/neural-infer-simd.wasm?url"
+import { loadNeuralClassifierFromURLs } from "@mailwoman/neural/web/loader"
+
+const result = document.querySelector<HTMLPreElement>("#result")
+
+if (!result) throw new Error("The page has no #result element")
+
+try {
+	const base = "https://public.mailwoman.post/mailwoman/en-us/v12.2.0"
+
+	const { classifier, diagnostics, release } = await loadNeuralClassifierFromURLs({
+		modelURL: `${base}/model.mwn1`,
+		modelCardURL: `${base}/model-card.json`,
+		postcodeBinaryURLs: [`${base}/postcode-us.bin`],
+		postcodePrefixURLs: [`${base}/postcode-prefix-us.bin`],
+		pairIndexURLs: ["https://public.mailwoman.post/mailwoman/pair-index/2026-10-17/pair-index-us.bin"],
+		preferBinaryLexicons: true,
+		country: "US",
+		wasmRunner: { wasmURL: new URL(neuralWASMURL, globalThis.location.href).href },
+	})
+
+	const tree = await classifier.parse("350 5th Ave Apt 4B, New York, NY 10118")
+
+	result.textContent = JSON.stringify(
+		{
+			backend: diagnostics?.backend,
+			components: decodeAsJSON(tree),
+		},
+		null,
+		2
+	)
+
+	await release()
+} catch (error) {
+	result.textContent = String(error)
+}
+```
+
+## 2. 构建并验证输出
+
+在本地构建并预览：
+
+```sh
+npx vite build
+npx vite preview --host 127.0.0.1
+```
+
+预览页面将打印结构化 JSON 输出：
+
+```json
+{
+	"backend": "neural-wasm-simd",
+	"components": {
+		"region": "NY",
+		"locality": "New York",
+		"postcode": "10118",
+		"street": "5th",
+		"unit": "Apt 4B",
+		"house_number": "350",
+		"street_suffix": "Ave"
+	}
+}
+```
+
+`diagnostics.backend` 在支持 SIMD 的现代浏览器上报告 `"neural-wasm-simd"`，并在较旧引擎上自动回退为 `"neural-wasm-scalar"`。`decodeAsJSON` 返回适用于表单自动填充的扁平对象。当您需要字符跨度或重复组件时，请查阅[结果模式](../reference/schema.mdx)。
+
+## 3. 为生产环境结账表单做好准备
+
+在将浏览器端解析上线至真实流量之前，请采用以下三项生产实践：
+
+1. **避免在主线程中运行解析：** 在用户逐字输入的交互式表单中，安装 `@mailwoman/browser-runtime` 并使用 `@mailwoman/browser-runtime/parser-worker/client` 中的 `ParserWorkerClient`，使模型加载与推理在 Web Worker 中执行，避免阻塞界面输入。
+2. **在自有源站或 CDN 上托管不可变资源：** 将 `model.mwn1`、`model-card.json` 及配套的二进制词典镜像到带版本号的路径下，并配置长期有效的 `Cache-Control: public, max-age=31536000, immutable` 响应头。重复访问将直接从浏览器缓存解析，零网络请求。
+3. **每个会话复用一个已加载的分类器：** 在结账视图挂载时（或首次输入框获得焦点时）调用一次 `loadNeuralClassifierFromURLs`，在后续编辑中持续复用 `classifier.parse()`，仅在组件卸载时调用 `release()`。
+
+## 后续步骤
+
+- [浏览器运行时与二进制构件](../reference/browser-runtime.mdx)记录了 `MWN1`/`GLX1`/`PCB1` 格式、内存占用以及浏览器端 SQLite 范围读取。
+- [数据与区域设置](../reference/data-and-locales.mdx)说明了在需要坐标时应添加哪些地理数据。
+- [电商结账与表单录入](/features/ecommerce-checkout)总结了浏览器端解析的成本与隐私权衡。

@@ -1,0 +1,818 @@
+{
+	"name": "@mailwoman/core",
+	"version": "14.0.1",
+	"description": "Core pipeline coordinator, parse-tree decoder, tokenization primitives, and runtime utilities for Mailwoman.",
+	"keywords": [
+		"address-parser",
+		"decoder",
+		"geocoding",
+		"mailwoman",
+		"pipeline",
+		"tokenization",
+		"typescript"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sister-software/mailwoman.git",
+		"directory": "packages/core"
+	},
+	"files": [
+		"out/**/*.js",
+		"out/**/*.js.map",
+		"out/**/*.d.ts",
+		"out/**/*.d.ts.map",
+		"README.md",
+		"README.*.md",
+		"THIRD_PARTY_NOTICES.md",
+		"lib/**/*.ts",
+		"lib/**/*.tsx",
+		"tools/**/*.ts",
+		"wasm/deflate64.wasm",
+		"!**/*.test.ts",
+		"!**/*.test.tsx"
+	],
+	"type": "module",
+	"imports": {
+		"#tools/*": {
+			"types": "./out/tools/*.d.ts",
+			"node": "./tools/*.ts",
+			"default": "./out/tools/*.js"
+		},
+		"#test/*": "./test/*.ts",
+		"#utils": {
+			"types": "./out/utils.d.ts",
+			"node": "./lib/utils.ts",
+			"default": "./out/utils.js"
+		},
+		"#tokenization": {
+			"types": "./out/tokenization.d.ts",
+			"node": "./lib/tokenization.ts",
+			"default": "./out/tokenization.js"
+		},
+		"#types": {
+			"types": "./out/types.d.ts",
+			"node": "./lib/types.ts",
+			"default": "./out/types.js"
+		},
+		"#resources": {
+			"types": "./out/resources.d.ts",
+			"node": "./lib/resources.ts",
+			"default": "./out/resources.js"
+		},
+		"#resources/languages": {
+			"types": "./out/resources/languages.d.ts",
+			"node": "./lib/resources/languages.ts",
+			"default": "./out/resources/languages.js"
+		},
+		"#env": {
+			"types": "./out/env.d.ts",
+			"node": "./lib/env.ts",
+			"default": "./out/env.js"
+		},
+		"#license/docs-site": {
+			"types": "./out/license/docs-site.d.ts",
+			"workerd": "./out/license/docs-site/edge.js",
+			"browser": "./out/license/docs-site/edge.js",
+			"node": "./lib/license/docs-site.ts",
+			"default": "./out/license/docs-site.js"
+		},
+		"#scripting/utils": {
+			"types": "./out/scripting/utils.d.ts",
+			"node": "./lib/scripting/utils.ts",
+			"default": "./out/scripting/utils.js"
+		},
+		"#*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"exports": {
+		"./package.json": "./package.json",
+		".": {
+			"types": "./out/index.d.ts",
+			"node": "./lib/index.ts",
+			"default": "./out/index.js"
+		},
+		"./cloudflare": {
+			"types": "./out/cloudflare.d.ts",
+			"node": "./lib/cloudflare.ts",
+			"default": "./out/cloudflare.js"
+		},
+		"./coarse-placer": {
+			"types": "./out/coarse-placer/coarse-placer.d.ts",
+			"node": "./lib/coarse-placer/coarse-placer.ts",
+			"default": "./out/coarse-placer/coarse-placer.js"
+		},
+		"./coarse-placer/fnv-hash": {
+			"types": "./out/coarse-placer/fnv-hash.d.ts",
+			"node": "./lib/coarse-placer/fnv-hash.ts",
+			"default": "./out/coarse-placer/fnv-hash.js"
+		},
+		"./crypto": {
+			"types": "./out/crypto/node.d.ts",
+			"node": "./lib/crypto/node.ts",
+			"default": "./out/crypto/node.js"
+		},
+		"./tokenization": {
+			"types": "./out/tokenization.d.ts",
+			"node": "./lib/tokenization.ts",
+			"default": "./out/tokenization.js"
+		},
+		"./types": {
+			"types": "./out/types.d.ts",
+			"node": "./lib/types.ts",
+			"default": "./out/types.js"
+		},
+		"./decoder": {
+			"types": "./out/decoder.d.ts",
+			"node": "./lib/decoder.ts",
+			"default": "./out/decoder.js"
+		},
+		"./geocode": {
+			"types": "./out/geocode/result.d.ts",
+			"node": "./lib/geocode/result.ts",
+			"default": "./out/geocode/result.js"
+		},
+		"./geocode/access-hint": {
+			"types": "./out/geocode/access-hint.d.ts",
+			"workerd": "./lib/geocode/access-hint.ts",
+			"node": "./lib/geocode/access-hint.ts",
+			"default": "./out/geocode/access-hint.js"
+		},
+		"./geocode/shape-exposure": {
+			"types": "./out/geocode/shape-exposure.d.ts",
+			"node": "./lib/geocode/shape-exposure.ts",
+			"default": "./out/geocode/shape-exposure.js"
+		},
+		"./env": {
+			"types": "./out/env.d.ts",
+			"node": "./lib/env.ts",
+			"default": "./out/env.js"
+		},
+		"./layers": {
+			"types": "./out/layers.d.ts",
+			"node": "./lib/layers.ts",
+			"default": "./out/layers.js"
+		},
+		"./license": {
+			"types": "./out/license.d.ts",
+			"node": "./lib/license.ts",
+			"default": "./out/license.js"
+		},
+		"./license/key": {
+			"types": "./out/license/key.d.ts",
+			"node": "./lib/license/key.ts",
+			"default": "./out/license/key.js"
+		},
+		"./license/branch": {
+			"types": "./out/license/branch.d.ts",
+			"node": "./lib/license/branch.ts",
+			"default": "./out/license/branch.js"
+		},
+		"./license/declaration": {
+			"types": "./out/license/declaration.d.ts",
+			"node": "./lib/license/declaration.ts",
+			"default": "./out/license/declaration.js"
+		},
+		"./license/install-id": {
+			"types": "./out/license/install-id.d.ts",
+			"node": "./lib/license/install-id.ts",
+			"default": "./out/license/install-id.js"
+		},
+		"./license/register": {
+			"types": "./out/license/register.d.ts",
+			"node": "./lib/license/register.ts",
+			"default": "./out/license/register.js"
+		},
+		"./license/publication": {
+			"types": "./out/license/publication.d.ts",
+			"node": "./lib/license/publication.ts",
+			"default": "./out/license/publication.js"
+		},
+		"./license/status": {
+			"types": "./out/license/status.d.ts",
+			"node": "./lib/license/status.ts",
+			"default": "./out/license/status.js"
+		},
+		"./license/training": {
+			"types": "./out/license/training.d.ts",
+			"node": "./lib/license/training.ts",
+			"default": "./out/license/training.js"
+		},
+		"./license/provenance": {
+			"types": "./out/license/provenance.d.ts",
+			"node": "./lib/license/provenance.ts",
+			"default": "./out/license/provenance.js"
+		},
+		"./license/stamp": {
+			"types": "./out/license/stamp.d.ts",
+			"node": "./lib/license/stamp.ts",
+			"default": "./out/license/stamp.js"
+		},
+		"./license/text-url": {
+			"types": "./out/license/text-url.d.ts",
+			"node": "./lib/license/text-url.ts",
+			"default": "./out/license/text-url.js"
+		},
+		"./resources": {
+			"types": "./out/resources.d.ts",
+			"node": "./lib/resources.ts",
+			"default": "./out/resources.js"
+		},
+		"./resources/locale": {
+			"types": "./out/resources/locale.d.ts",
+			"node": "./lib/resources/locale.ts",
+			"default": "./out/resources/locale.js"
+		},
+		"./resources/languages": {
+			"types": "./out/resources/languages.d.ts",
+			"node": "./lib/resources/languages.ts",
+			"default": "./out/resources/languages.js"
+		},
+		"./resources/languages/types.gen": {
+			"types": "./out/resources/languages/types.gen.d.ts",
+			"node": "./lib/resources/languages/types.gen.ts",
+			"default": "./out/resources/languages/types.gen.js"
+		},
+		"./resources/libpostal": {
+			"types": "./out/resources/libpostal.d.ts",
+			"node": "./lib/resources/libpostal.ts",
+			"default": "./out/resources/libpostal.js"
+		},
+		"./utils": {
+			"types": "./out/utils.d.ts",
+			"node": "./lib/utils.ts",
+			"default": "./out/utils.js"
+		},
+		"./utils/system": {
+			"types": "./out/utils/system.d.ts",
+			"node": "./lib/utils/system.ts",
+			"default": "./out/utils/system.js"
+		},
+		"./utils/sleep": {
+			"types": "./out/utils/sleep.d.ts",
+			"node": "./lib/utils/sleep.ts",
+			"default": "./out/utils/sleep.js"
+		},
+		"./scripting/workers": {
+			"types": "./out/scripting/workers.d.ts",
+			"node": "./lib/scripting/workers.ts",
+			"default": "./out/scripting/workers.js"
+		},
+		"./utils/events": {
+			"types": "./out/utils/events.d.ts",
+			"node": "./lib/utils/events.ts",
+			"default": "./out/utils/events.js"
+		},
+		"./fs/*": {
+			"types": "./out/fs/*.d.ts",
+			"node": "./lib/fs/*.ts",
+			"default": "./out/fs/*.js"
+		},
+		"./module/*": {
+			"types": "./out/module/*.d.ts",
+			"node": "./lib/module/*.ts",
+			"default": "./out/module/*.js"
+		},
+		"./repo/git": {
+			"types": "./out/repo/git.d.ts",
+			"node": "./lib/repo/git.ts",
+			"default": "./out/repo/git.js"
+		},
+		"./repo/vale": {
+			"types": "./out/repo/vale.d.ts",
+			"node": "./lib/repo/vale.ts",
+			"default": "./out/repo/vale.js"
+		},
+		"./scripting/process": {
+			"types": "./out/scripting/process.d.ts",
+			"node": "./lib/scripting/process.ts",
+			"default": "./out/scripting/process.js"
+		},
+		"./scripting": {
+			"types": "./out/scripting.d.ts",
+			"node": "./lib/scripting.ts",
+			"default": "./out/scripting.js"
+		},
+		"./state-machine": {
+			"types": "./out/state-machine.d.ts",
+			"node": "./lib/state-machine.ts",
+			"default": "./out/state-machine.js"
+		},
+		"./scripting/arguments": {
+			"types": "./out/scripting/arguments.d.ts",
+			"node": "./lib/scripting/arguments.ts",
+			"default": "./out/scripting/arguments.js"
+		},
+		"./scripting/command": {
+			"types": "./out/scripting/command.d.ts",
+			"node": "./lib/scripting/command.ts",
+			"default": "./out/scripting/command.js"
+		},
+		"./scripting/utils": {
+			"types": "./out/scripting/utils.d.ts",
+			"node": "./lib/scripting/utils.ts",
+			"default": "./out/scripting/utils.js"
+		},
+		"./values/objects": {
+			"types": "./out/values/objects.d.ts",
+			"node": "./lib/values/objects.ts",
+			"default": "./out/values/objects.js"
+		},
+		"./values/identical": {
+			"types": "./out/values/identical.d.ts",
+			"node": "./lib/values/identical.ts",
+			"default": "./out/values/identical.js"
+		},
+		"./locale": {
+			"types": "./out/locale.d.ts",
+			"node": "./lib/locale.ts",
+			"default": "./out/locale.js"
+		},
+		"./api": {
+			"types": "./out/api.d.ts",
+			"node": "./lib/api.ts",
+			"default": "./out/api.js"
+		},
+		"./api/test-clocks": {
+			"types": "./out/api/test/clocks.d.ts",
+			"node": "./lib/api/test/clocks.ts",
+			"default": "./out/api/test/clocks.js"
+		},
+		"./api/test-transport": {
+			"types": "./out/api/test/transport.d.ts",
+			"node": "./lib/api/test/transport.ts",
+			"default": "./out/api/test/transport.js"
+		},
+		"./api/*": {
+			"types": "./out/api/*.d.ts",
+			"node": "./lib/api/*.ts",
+			"default": "./out/api/*.js"
+		},
+		"./policy": {
+			"types": "./out/policy.d.ts",
+			"node": "./lib/policy.ts",
+			"default": "./out/policy.js"
+		},
+		"./pipeline": {
+			"types": "./out/pipeline.d.ts",
+			"node": "./lib/pipeline.ts",
+			"default": "./out/pipeline.js"
+		},
+		"./resolver": {
+			"types": "./out/resolver.d.ts",
+			"node": "./lib/resolver.ts",
+			"default": "./out/resolver.js"
+		},
+		"./resolver/fixture-authoritative-provider": {
+			"types": "./out/resolver/fixture-authoritative-provider.d.ts",
+			"node": "./lib/resolver/fixture-authoritative-provider.ts",
+			"default": "./out/resolver/fixture-authoritative-provider.js"
+		},
+		"./errors": {
+			"types": "./out/errors/schema.d.ts",
+			"node": "./lib/errors/schema.ts",
+			"default": "./out/errors/schema.js"
+		},
+		"./network/*": {
+			"types": "./out/network/*.d.ts",
+			"node": "./lib/network/*.ts",
+			"default": "./out/network/*.js"
+		},
+		"./strings/*": {
+			"types": "./out/strings/*.d.ts",
+			"node": "./lib/strings/*.ts",
+			"default": "./out/strings/*.js"
+		},
+		"./html/trust-policies": {
+			"types": "./out/html/trust-policies.d.ts",
+			"node": "./lib/html/trust-policies.ts",
+			"default": "./out/html/trust-policies.js"
+		},
+		"./errors/schema": {
+			"types": "./out/errors/schema.d.ts",
+			"node": "./lib/errors/schema.ts",
+			"default": "./out/errors/schema.js"
+		},
+		"./api/APIClient": {
+			"types": "./out/api/APIClient.d.ts",
+			"node": "./lib/api/APIClient.ts",
+			"default": "./out/api/APIClient.js"
+		},
+		"./api/responses": {
+			"types": "./out/api/responses.d.ts",
+			"node": "./lib/api/responses.ts",
+			"default": "./out/api/responses.js"
+		},
+		"./api/pacer": {
+			"types": "./out/api/pacer.d.ts",
+			"node": "./lib/api/pacer.ts",
+			"default": "./out/api/pacer.js"
+		},
+		"./api/retry": {
+			"types": "./out/api/retry.d.ts",
+			"node": "./lib/api/retry.ts",
+			"default": "./out/api/retry.js"
+		},
+		"./decoder/parse-diff": {
+			"types": "./out/decoder/parse-diff.d.ts",
+			"node": "./lib/decoder/parse-diff.ts",
+			"default": "./out/decoder/parse-diff.js"
+		},
+		"./decoder/build-tree": {
+			"types": "./out/decoder/build-tree.d.ts",
+			"node": "./lib/decoder/build-tree.ts",
+			"default": "./out/decoder/build-tree.js"
+		},
+		"./decoder/types": {
+			"types": "./out/decoder/types.d.ts",
+			"node": "./lib/decoder/types.ts",
+			"default": "./out/decoder/types.js"
+		},
+		"./decoder/calibration": {
+			"types": "./out/decoder/calibration.d.ts",
+			"node": "./lib/decoder/calibration.ts",
+			"default": "./out/decoder/calibration.js"
+		},
+		"./decoder/proposals-to-tree": {
+			"types": "./out/decoder/proposals-to-tree.d.ts",
+			"node": "./lib/decoder/proposals-to-tree.ts",
+			"default": "./out/decoder/proposals-to-tree.js"
+		},
+		"./tokenization/Span": {
+			"types": "./out/tokenization/Span.d.ts",
+			"node": "./lib/tokenization/Span.ts",
+			"default": "./out/tokenization/Span.js"
+		},
+		"./decoder/serialize-json": {
+			"types": "./out/decoder/serialize/json.d.ts",
+			"node": "./lib/decoder/serialize/json.ts",
+			"default": "./out/decoder/serialize/json.js"
+		},
+		"./decoder/serialize-tuples": {
+			"types": "./out/decoder/serialize/tuples.d.ts",
+			"node": "./lib/decoder/serialize/tuples.ts",
+			"default": "./out/decoder/serialize/tuples.js"
+		},
+		"./decoder/serialize-xml": {
+			"types": "./out/decoder/serialize/xml.d.ts",
+			"node": "./lib/decoder/serialize/xml.ts",
+			"default": "./out/decoder/serialize/xml.js"
+		},
+		"./decoder/containment": {
+			"types": "./out/decoder/containment.d.ts",
+			"node": "./lib/decoder/containment.ts",
+			"default": "./out/decoder/containment.js"
+		},
+		"./decoder/validate-tree": {
+			"types": "./out/decoder/validate-tree.d.ts",
+			"node": "./lib/decoder/validate-tree.ts",
+			"default": "./out/decoder/validate-tree.js"
+		},
+		"./decoder/unknown-spans": {
+			"types": "./out/decoder/unknown-spans.d.ts",
+			"node": "./lib/decoder/unknown-spans.ts",
+			"default": "./out/decoder/unknown-spans.js"
+		},
+		"./env/env-file": {
+			"types": "./out/env/env-file.d.ts",
+			"node": "./lib/env/env-file.ts",
+			"default": "./out/env/env-file.js"
+		},
+		"./env/schema": {
+			"types": "./out/env/schema.d.ts",
+			"node": "./lib/env/schema.ts",
+			"default": "./out/env/schema.js"
+		},
+		"./env/utils": {
+			"types": "./out/env/utils.d.ts",
+			"node": "./lib/env/utils.ts",
+			"default": "./out/env/utils.js"
+		},
+		"./layers/manifest": {
+			"types": "./out/layers/manifest.d.ts",
+			"node": "./lib/layers/manifest.ts",
+			"default": "./out/layers/manifest.js"
+		},
+		"./layers/planet-release": {
+			"types": "./out/layers/planet/release.d.ts",
+			"node": "./lib/layers/planet/release.ts",
+			"default": "./out/layers/planet/release.js"
+		},
+		"./layers/planet-release-io": {
+			"types": "./out/layers/planet/release/io.d.ts",
+			"node": "./lib/layers/planet/release/io.ts",
+			"default": "./out/layers/planet/release/io.js"
+		},
+		"./layers/provenance": {
+			"types": "./out/layers/provenance.d.ts",
+			"node": "./lib/layers/provenance.ts",
+			"default": "./out/layers/provenance.js"
+		},
+		"./layers/schema": {
+			"types": "./out/layers/schema.d.ts",
+			"node": "./lib/layers/schema.ts",
+			"default": "./out/layers/schema.js"
+		},
+		"./locale/display": {
+			"types": "./out/locale/display.d.ts",
+			"node": "./lib/locale/display.ts",
+			"default": "./out/locale/display.js"
+		},
+		"./locale/profiles": {
+			"types": "./out/locale/profiles.d.ts",
+			"node": "./lib/locale/profiles.ts",
+			"default": "./out/locale/profiles.js"
+		},
+		"./locale/registry": {
+			"types": "./out/locale/registry.d.ts",
+			"node": "./lib/locale/registry.ts",
+			"default": "./out/locale/registry.js"
+		},
+		"./locale/zh-cn-units": {
+			"types": "./out/locale/zh-cn-units.d.ts",
+			"node": "./lib/locale/zh-cn-units.ts",
+			"default": "./out/locale/zh-cn-units.js"
+		},
+		"./pipeline/runtime-pipeline": {
+			"types": "./out/pipeline/runtime-pipeline.d.ts",
+			"node": "./lib/pipeline/runtime-pipeline.ts",
+			"default": "./out/pipeline/runtime-pipeline.js"
+		},
+		"./pipeline/types": {
+			"types": "./out/pipeline/types.d.ts",
+			"node": "./lib/pipeline/types.ts",
+			"default": "./out/pipeline/types.js"
+		},
+		"./pipeline/client-result": {
+			"types": "./out/pipeline/client-result.d.ts",
+			"node": "./lib/pipeline/client-result.ts",
+			"default": "./out/pipeline/client-result.js"
+		},
+		"./resolver/types": {
+			"types": "./out/resolver/types.d.ts",
+			"node": "./lib/resolver/types.ts",
+			"default": "./out/resolver/types.js"
+		},
+		"./resolver/synthetic-id-ranges": {
+			"types": "./out/resolver/synthetic-id-ranges.d.ts",
+			"node": "./lib/resolver/synthetic-id-ranges.ts",
+			"default": "./out/resolver/synthetic-id-ranges.js"
+		},
+		"./resolver/outcome": {
+			"types": "./out/resolver/outcome.d.ts",
+			"node": "./lib/resolver/outcome.ts",
+			"default": "./out/resolver/outcome.js"
+		},
+		"./resolver/work-budget": {
+			"types": "./out/resolver/work-budget.d.ts",
+			"node": "./lib/resolver/work-budget.ts",
+			"default": "./out/resolver/work-budget.js"
+		},
+		"./pipeline/span-proposer": {
+			"types": "./out/pipeline/span-proposer.d.ts",
+			"node": "./lib/pipeline/span-proposer.ts",
+			"default": "./out/pipeline/span-proposer.js"
+		},
+		"./policy/defaults": {
+			"types": "./out/policy/defaults.d.ts",
+			"node": "./lib/policy/defaults.ts",
+			"default": "./out/policy/defaults.js"
+		},
+		"./policy/registry": {
+			"types": "./out/policy/registry.d.ts",
+			"node": "./lib/policy/registry.ts",
+			"default": "./out/policy/registry.js"
+		},
+		"./tokenization/normalizer": {
+			"types": "./out/tokenization/normalizer.d.ts",
+			"node": "./lib/tokenization/normalizer.ts",
+			"default": "./out/tokenization/normalizer.js"
+		},
+		"./types/mapping": {
+			"types": "./out/types/mapping.d.ts",
+			"node": "./lib/types/mapping.ts",
+			"default": "./out/types/mapping.js"
+		},
+		"./math/random": {
+			"types": "./out/math/random.d.ts",
+			"node": "./lib/math/random.ts",
+			"default": "./out/math/random.js"
+		},
+		"./math/numeric": {
+			"types": "./out/math/numeric.d.ts",
+			"node": "./lib/math/numeric.ts",
+			"default": "./out/math/numeric.js"
+		},
+		"./paths": {
+			"types": "./out/paths.d.ts",
+			"node": "./lib/paths.ts",
+			"default": "./out/paths.js"
+		},
+		"./repo/release-config": {
+			"types": "./out/repo/release-config.d.ts",
+			"node": "./lib/repo/release-config.ts",
+			"default": "./out/repo/release-config.js"
+		},
+		"./repo/scope-config": {
+			"types": "./out/repo/scope-config.d.ts",
+			"node": "./lib/repo/scope-config.ts",
+			"default": "./out/repo/scope-config.js"
+		},
+		"./repo/workspaces": {
+			"types": "./out/repo/workspaces.d.ts",
+			"node": "./lib/repo/workspaces.ts",
+			"default": "./out/repo/workspaces.js"
+		},
+		"./data-root": {
+			"types": "./out/data-root.d.ts",
+			"node": "./lib/data-root.ts",
+			"default": "./out/data-root.js"
+		},
+		"./asset-names": {
+			"types": "./out/asset/names.d.ts",
+			"node": "./lib/asset/names.ts",
+			"default": "./out/asset/names.js"
+		},
+		"./asset-paths": {
+			"types": "./out/asset/paths.d.ts",
+			"node": "./lib/asset/paths.ts",
+			"default": "./out/asset/paths.js"
+		},
+		"./asset/postcode-prefix-files": {
+			"types": "./out/asset/postcode-prefix-files.d.ts",
+			"node": "./lib/asset/postcode-prefix-files.ts",
+			"default": "./out/asset/postcode-prefix-files.js"
+		},
+		"./asset/overture-pins": {
+			"types": "./out/asset/overture-pins.d.ts",
+			"node": "./lib/asset/overture-pins.ts",
+			"default": "./out/asset/overture-pins.js"
+		},
+		"./crypto/base64url": {
+			"types": "./out/crypto/base64url.d.ts",
+			"node": "./lib/crypto/base64url.ts",
+			"default": "./out/crypto/base64url.js"
+		},
+		"./crypto/digest": {
+			"types": "./out/crypto/digest.d.ts",
+			"node": "./lib/crypto/digest.ts",
+			"default": "./out/crypto/digest.js"
+		},
+		"./crypto/ed25519": {
+			"types": "./out/crypto/ed25519.d.ts",
+			"node": "./lib/crypto/ed25519.ts",
+			"default": "./out/crypto/ed25519.js"
+		},
+		"./values/json": {
+			"types": "./out/values/json.d.ts",
+			"node": "./lib/values/json.ts",
+			"default": "./out/values/json.js"
+		},
+		"./repo/spdx-header": {
+			"types": "./out/repo/spdx-header.d.ts",
+			"node": "./lib/repo/spdx-header.ts",
+			"default": "./out/repo/spdx-header.js"
+		},
+		"./repo/workspace-license-policy": {
+			"types": "./out/repo/workspace-license-policy.d.ts",
+			"node": "./lib/repo/workspace-license-policy.ts",
+			"default": "./out/repo/workspace-license-policy.js"
+		},
+		"./asset/binary-frame": {
+			"types": "./out/asset/binary-frame.d.ts",
+			"node": "./lib/asset/binary-frame.ts",
+			"default": "./out/asset/binary-frame.js"
+		},
+		"./crypto/hash": {
+			"types": "./out/crypto/hash.d.ts",
+			"node": "./lib/crypto/hash.ts",
+			"default": "./out/crypto/hash.js"
+		},
+		"./async/promises": {
+			"types": "./out/async/promises.d.ts",
+			"node": "./lib/async/promises.ts",
+			"default": "./out/async/promises.js"
+		},
+		"./async/abort": {
+			"types": "./out/async/abort.d.ts",
+			"node": "./lib/async/abort.ts",
+			"default": "./out/async/abort.js"
+		},
+		"./asset/load-ledger": {
+			"types": "./out/asset/load-ledger.d.ts",
+			"node": "./lib/asset/load-ledger.ts",
+			"default": "./out/asset/load-ledger.js"
+		},
+		"./async/memoize": {
+			"types": "./out/async/memoize.d.ts",
+			"node": "./lib/async/memoize.ts",
+			"default": "./out/async/memoize.js"
+		},
+		"./math/stats": {
+			"types": "./out/math/stats.d.ts",
+			"node": "./lib/math/stats.ts",
+			"default": "./out/math/stats.js"
+		},
+		"./html/tables": {
+			"types": "./out/html/tables.d.ts",
+			"node": "./lib/html/tables.ts",
+			"default": "./out/html/tables.js"
+		},
+		"./html/text": {
+			"types": "./out/html/text.d.ts",
+			"node": "./lib/html/text.ts",
+			"default": "./out/html/text.js"
+		},
+		"./html/document": {
+			"types": "./out/html/document.d.ts",
+			"node": "./lib/html/document.ts",
+			"default": "./out/html/document.js"
+		},
+		"./html/elements": {
+			"types": "./out/html/elements.d.ts",
+			"node": "./lib/html/elements.ts",
+			"default": "./out/html/elements.js"
+		},
+		"./storage/object-byte-source": {
+			"types": "./out/storage/object-byte-source.d.ts",
+			"workerd": "./lib/storage/object-byte-source.ts",
+			"node": "./lib/storage/object-byte-source.ts",
+			"default": "./out/storage/object-byte-source.js"
+		},
+		"./storage/cloud-byte-sources": {
+			"types": "./out/storage/cloud-byte-sources.d.ts",
+			"workerd": "./lib/storage/cloud-byte-sources.ts",
+			"node": "./lib/storage/cloud-byte-sources.ts",
+			"default": "./out/storage/cloud-byte-sources.js"
+		},
+		"./utils/time": {
+			"types": "./out/utils/time.d.ts",
+			"workerd": "./lib/utils/time.ts",
+			"node": "./lib/utils/time.ts",
+			"default": "./out/utils/time.js"
+		},
+		"./tools/*": {
+			"types": "./out/tools/*.d.ts",
+			"node": "./tools/*.ts",
+			"default": "./out/tools/*.js"
+		}
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"dependencies": {
+		"@mailwoman/annotations": "workspace:*",
+		"@mailwoman/codex": "workspace:*",
+		"@mailwoman/evidence": "workspace:*",
+		"@mailwoman/license": "workspace:*",
+		"@mailwoman/logger": "workspace:*",
+		"@mailwoman/registry": "workspace:*",
+		"adm-zip": "^0.6.1",
+		"async-init": "^2.0.0",
+		"axios": "^1.22.0",
+		"axios-cache-interceptor": "^1.13.0",
+		"change-case": "^5.4.4",
+		"dom-serializer": "^3.2.0",
+		"domhandler": "^6.0.1",
+		"domutils": "^4.1.2",
+		"entities": "^9.0.0",
+		"env-paths": "^4.0.0",
+		"htmlparser2": "^12.0.0",
+		"http-status-codes": "^2.3.0",
+		"iconv-lite": "^0.7.3",
+		"isomorphic-dompurify": "^4.10.0",
+		"kysely": "^0.29.9",
+		"path-ts": "^2.5.0",
+		"regenerate": "^1.5.0",
+		"spliterator": "^11.0.0",
+		"trusted-types": "^2.0.0",
+		"type-fest": "^6.0.3",
+		"yauzl-promise": "^4.0.0",
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"@duckdb/node-api": "^2.0.1-r.1",
+		"@mailwoman/sqlite": "workspace:*",
+		"@types/trusted-types": "^2.0.7",
+		"@types/yauzl-promise": "^4.0.1"
+	},
+	"peerDependencies": {
+		"@mailwoman/sqlite": "workspace:*",
+		"wrangler": "^4.156.0"
+	},
+	"peerDependenciesMeta": {
+		"@mailwoman/sqlite": {
+			"optional": true
+		},
+		"wrangler": {
+			"optional": true
+		}
+	}
+}

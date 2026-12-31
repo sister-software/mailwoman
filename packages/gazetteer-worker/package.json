@@ -1,0 +1,63 @@
+{
+	"name": "@mailwoman/gazetteer-worker",
+	"version": "0.0.0",
+	"private": true,
+	"description": "The Cloudflare Worker that answers gazetteer place lookups over a service binding, reading candidate.db from R2.",
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"type": "module",
+	"imports": {
+		"#*": {
+			"types": "./out/*.d.ts",
+			"workerd": "./lib/*.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"exports": {
+		"./package.json": "./package.json",
+		".": {
+			"types": "./out/index.d.ts",
+			"workerd": "./lib/index.ts",
+			"node": "./lib/index.ts",
+			"default": "./out/index.js"
+		},
+		"./*": {
+			"types": "./out/*.d.ts",
+			"workerd": "./lib/*.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"scripts": {
+		"test": "vitest run",
+		"deploy:dry-run": "wrangler deploy --dry-run"
+	},
+	"dependencies": {
+		"@journeyapps/wa-sqlite": "2.0.11",
+		"@mailwoman/ancestrie": "workspace:*",
+		"@mailwoman/api-kit": "workspace:*",
+		"@mailwoman/browser-runtime": "workspace:*",
+		"@mailwoman/core": "workspace:*",
+		"@mailwoman/license": "workspace:*",
+		"@mailwoman/logger": "workspace:*",
+		"@mailwoman/neural": "workspace:*",
+		"@mailwoman/resolver": "workspace:*",
+		"@mailwoman/resolver-wof-sqlite": "workspace:*",
+		"@mailwoman/resolver-wof-wasm": "workspace:*",
+		"@mailwoman/spatial": "workspace:*",
+		"@sister.software/h3": "^1.1.0",
+		"async-init": "^2.0.0",
+		"mailwoman": "workspace:*"
+	},
+	"devDependencies": {
+		"@cloudflare/vitest-plugin": "^1.11.1",
+		"@cloudflare/workers-types": "^5.20261208.1",
+		"@mailwoman/sqlite": "workspace:*",
+		"vite": "^8.4.4",
+		"vitest": "^5.1.2",
+		"wrangler": "^4.172.1"
+	},
+	"engines": {
+		"node": "^24.24 || >=26.15.1"
+	}
+}
