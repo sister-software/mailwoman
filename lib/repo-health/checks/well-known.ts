@@ -11,13 +11,16 @@
  */
 
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { isFileSync } from "@mailwoman/core/fs/readers/stat"
+import { isFileSync, tryStat } from "@mailwoman/core/fs/readers/stat"
 import { parseJSONStrict } from "@mailwoman/core/values/json"
 import { resolvePath } from "path-ts"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"
 
 const SECURITY_TXT_FILE = "docs/static/.well-known/security.txt"
+const SECURITY_ASC_FILE = "docs/static/.well-known/security.asc"
+const WKD_POLICY_FILE = "docs/static/.well-known/openpgpkey/policy"
+const WKD_KEY_FILE = "docs/static/.well-known/openpgpkey/hu/t5s8ztdbon8yzntexy6oz5y48etqsnbb"
 const DOCS_FUNDING_URLS_FILE = "docs/static/.well-known/funding-manifest-urls"
 const ROOT_FUNDING_URLS_FILE = ".well-known/funding-manifest-urls"
 const API_CATALOG_FILE = "docs/static/.well-known/api-catalog"
@@ -53,10 +56,40 @@ async function readRequiredText(repoRoot: string, file: string, diagnostics: Dia
 	return readLocalTextFile(fullPath)
 }
 
+function unwrapClearsignedBody(text: string): string {
+	const lines = text.split(/\r?\n/u)
+
+	if (lines[0]?.trim() !== "-----BEGIN PGP SIGNED MESSAGE-----") {
+		return text
+	}
+
+	let index = 1
+
+	// Skip PGP clearsign armor headers (such as `Hash: SHA256`) through the blank separator line.
+	while (index < lines.length && lines[index]!.trim() !== "") {
+		index++
+	}
+
+	index++
+
+	const body: string[] = []
+
+	for (; index < lines.length; index++) {
+		const line = lines[index]!
+
+		if (line.trim() === "-----BEGIN PGP SIGNATURE-----") break
+
+		// RFC 4880 dash-escaping prefixes lines starting with `-` with `- `.
+		body.push(line.startsWith("- ") ? line.slice(2) : line)
+	}
+
+	return body.join("\n")
+}
+
 function parseSecurityFields(text: string): Map<string, string[]> {
 	const fields = new Map<string, string[]>()
 
-	for (const rawLine of text.split(/\r?\n/u)) {
+	for (const rawLine of unwrapClearsignedBody(text).split(/\r?\n/u)) {
 		const line = rawLine.trim()
 
 		if (!line || line.startsWith("#")) continue
@@ -86,7 +119,7 @@ async function checkSecurityTxt(repoRoot: string, diagnostics: Diagnostic[]): Pr
 
 	const fields = parseSecurityFields(text)
 
-	for (const required of ["Contact", "Expires", "Canonical", "Policy"]) {
+	for (const required of ["Contact", "Encryption", "Expires", "Canonical", "Policy"]) {
 		if (!fields.get(required)?.length) {
 			diagnostics.push(
 				errorAt(SECURITY_TXT_FILE, `${SECURITY_TXT_FILE} is missing required RFC 9116 field \`${required}:\``)
@@ -260,6 +293,32 @@ async function checkAPICatalog(repoRoot: string, diagnostics: Diagnostic[]): Pro
 	}
 }
 
+async function checkOpenPGPWKD(repoRoot: string, diagnostics: Diagnostic[]): Promise<void> {
+	const ascText = await readRequiredText(repoRoot, SECURITY_ASC_FILE, diagnostics)
+
+	if (ascText !== null && !ascText.includes("-----BEGIN PGP PUBLIC KEY BLOCK-----")) {
+		diagnostics.push(
+			errorAt(SECURITY_ASC_FILE, `${SECURITY_ASC_FILE} must contain an ASCII-armored OpenPGP public key block`)
+		)
+	}
+
+	const policyStat = await tryStat(resolvePath(repoRoot, WKD_POLICY_FILE))
+
+	if (!policyStat?.isFile()) {
+		diagnostics.push(errorAt(WKD_POLICY_FILE, `${WKD_POLICY_FILE} is missing`))
+	} else if (policyStat.size) {
+		diagnostics.push(errorAt(WKD_POLICY_FILE, `${WKD_POLICY_FILE} must be a 0-byte WKD policy file`))
+	}
+
+	const wkdKeyStat = await tryStat(resolvePath(repoRoot, WKD_KEY_FILE))
+
+	if (!wkdKeyStat?.isFile()) {
+		diagnostics.push(errorAt(WKD_KEY_FILE, `${WKD_KEY_FILE} is missing`))
+	} else if (!wkdKeyStat.size) {
+		diagnostics.push(errorAt(WKD_KEY_FILE, `${WKD_KEY_FILE} must contain a non-empty binary OpenPGP public key`))
+	}
+}
+
 /**
  * The `well-known` check: verifies committed `.well-known` compliance files and `security.txt` expiry.
  */
@@ -270,6 +329,7 @@ export const wellKnownCheck: RepoCheck = {
 		const diagnostics: Diagnostic[] = []
 
 		await checkSecurityTxt(context.repoRoot, diagnostics)
+		await checkOpenPGPWKD(context.repoRoot, diagnostics)
 		await checkFundingManifestURLs(context.repoRoot, diagnostics)
 
 		for (const file of GPC_FILES) {

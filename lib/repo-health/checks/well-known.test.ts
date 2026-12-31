@@ -18,13 +18,19 @@ function validWellKnownFixture(expires: string = isoDaysFromNow(180)): FixtureFi
 		".well-known/funding-manifest-urls": "https://mailwoman.post/funding.json\n",
 		"docs/static/.well-known/funding-manifest-urls": "https://mailwoman.post/funding.json\n",
 		"docs/static/.well-known/security.txt": [
+			"Contact: mailto:security@mailwoman.post",
 			"Contact: mailto:hello@sister.software",
+			"Encryption: https://mailwoman.post/.well-known/security.asc",
 			`Expires: ${expires}`,
 			"Preferred-Languages: en",
 			"Canonical: https://mailwoman.post/.well-known/security.txt",
 			"Policy: https://github.com/sister-software/mailwoman/blob/main/SECURITY.md",
 			"",
 		].join("\n"),
+		"docs/static/.well-known/security.asc":
+			"-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nTEST\n-----END PGP PUBLIC KEY BLOCK-----\n",
+		"docs/static/.well-known/openpgpkey/policy": "",
+		"docs/static/.well-known/openpgpkey/hu/t5s8ztdbon8yzntexy6oz5y48etqsnbb": "binary-openpgp-key",
 		"docs/static/.well-known/gpc.json": { gpc: true, lastUpdate: "2026-12-29" },
 		"packages/earth/public/.well-known/gpc.json": { gpc: true, lastUpdate: "2026-12-29" },
 		"docs/static/.well-known/tdmrep.json": [{ location: "/", "tdm-reservation": 1 }],
@@ -76,4 +82,41 @@ test("well-known: flags mismatched funding-manifest-urls", async () => {
 	const diagnostics = await wellKnownCheck.run(context)
 
 	expect(diagnostics.map((diagnostic) => diagnostic.file)).toEqual(["docs/static/.well-known/funding-manifest-urls"])
+})
+
+test("well-known: accepts a PGP-clearsigned security.txt", async () => {
+	const signed = [
+		"-----BEGIN PGP SIGNED MESSAGE-----",
+		"Hash: SHA256",
+		"",
+		"Contact: mailto:security@mailwoman.post",
+		"Encryption: https://mailwoman.post/.well-known/security.asc",
+		`Expires: ${isoDaysFromNow(180)}`,
+		"Preferred-Languages: en",
+		"Canonical: https://mailwoman.post/.well-known/security.txt",
+		"Policy: https://github.com/sister-software/mailwoman/blob/main/SECURITY.md",
+		"-----BEGIN PGP SIGNATURE-----",
+		"",
+		"iHUEARYKAB0WIQQhEovXuRJJdRPi6gl9Mg3XqdWu2QUCazXmCQAKCRB9Mg3XqdWu",
+		"-----END PGP SIGNATURE-----",
+		"",
+	].join("\n")
+
+	await using context = await plantFixtureRepository({
+		...validWellKnownFixture(),
+		"docs/static/.well-known/security.txt": signed,
+	})
+
+	await expect(wellKnownCheck.run(context)).resolves.toEqual([])
+})
+
+test("well-known: flags a non-empty WKD policy file", async () => {
+	await using context = await plantFixtureRepository({
+		...validWellKnownFixture(),
+		"docs/static/.well-known/openpgpkey/policy": "non-empty\n",
+	})
+
+	const diagnostics = await wellKnownCheck.run(context)
+
+	expect(diagnostics.map((diagnostic) => diagnostic.file)).toEqual(["docs/static/.well-known/openpgpkey/policy"])
 })
