@@ -46,6 +46,7 @@ function validWellKnownFixture(expires: string = isoDaysFromNow(180)): FixtureFi
 			"Preferred-Languages: en",
 			"Canonical: https://mailwoman.post/.well-known/security.txt",
 			"Policy: https://github.com/sister-software/mailwoman/blob/main/SECURITY.md",
+			"CSAF: https://mailwoman.post/.well-known/csaf/provider-metadata.json",
 			"",
 		].join("\n"),
 		"docs/static/.well-known/security.asc":
@@ -139,6 +140,7 @@ test("well-known: accepts a PGP-clearsigned security.txt", async () => {
 		"Preferred-Languages: en",
 		"Canonical: https://mailwoman.post/.well-known/security.txt",
 		"Policy: https://github.com/sister-software/mailwoman/blob/main/SECURITY.md",
+		"CSAF: https://mailwoman.post/.well-known/csaf/provider-metadata.json",
 		"-----BEGIN PGP SIGNATURE-----",
 		"",
 		"iHUEARYKAB0WIQQhEovXuRJJdRPi6gl9Mg3XqdWu2QUCazXmCQAKCRB9Mg3XqdWu",

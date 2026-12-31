@@ -134,7 +134,7 @@ async function checkSecurityTxt(repoRoot: string, diagnostics: Diagnostic[]): Pr
 
 	const fields = parseSecurityFields(text)
 
-	for (const required of ["Contact", "Encryption", "Expires", "Canonical", "Policy"]) {
+	for (const required of ["Contact", "Encryption", "Expires", "Canonical", "Policy", "CSAF"]) {
 		if (!fields.get(required)?.length) {
 			diagnostics.push(
 				errorAt(SECURITY_TXT_FILE, `${SECURITY_TXT_FILE} is missing required RFC 9116 field \`${required}:\``)

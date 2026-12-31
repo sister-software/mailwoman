@@ -378,7 +378,7 @@ export function buildProviderMetadata(options: BuildProviderMetadataOptions): CS
 			},
 		],
 		last_updated: lastUpdated,
-		list_on_CSAF_aggregators: options.listOnAggregators ?? false,
+		list_on_CSAF_aggregators: options.listOnAggregators ?? true,
 		metadata_version: "2.0",
 		mirror_on_CSAF_aggregators: options.mirrorOnAggregators ?? true,
 		public_openpgp_keys: [

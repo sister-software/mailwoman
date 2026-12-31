@@ -58,7 +58,7 @@ test("buildProviderMetadata populates required CSAF 2.0 provider fields", () => 
 	expect(metadata.canonical_url).toBe(CSAF_PROVIDER_METADATA_URL)
 	expect(metadata.distributions).toEqual([{ directory_url: CSAF_DIRECTORY_URL }])
 	expect(metadata.public_openpgp_keys[0]?.fingerprint).toBe(CSAF_SECURITY_KEY_FINGERPRINT)
-	expect(metadata.list_on_CSAF_aggregators).toBe(false)
+	expect(metadata.list_on_CSAF_aggregators).toBe(true)
 	expect(metadata.mirror_on_CSAF_aggregators).toBe(true)
 	expect(metadata.role).toBe("csaf_trusted_provider")
 })

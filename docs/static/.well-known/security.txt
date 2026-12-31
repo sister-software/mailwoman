@@ -8,11 +8,12 @@ Expires: 2027-12-29T00:00:00.000Z
 Preferred-Languages: en
 Canonical: https://mailwoman.post/.well-known/security.txt
 Policy: https://github.com/sister-software/mailwoman/blob/main/SECURITY.md
+CSAF: https://mailwoman.post/.well-known/csaf/provider-metadata.json
 -----BEGIN PGP SIGNATURE-----
 
-iJEEARYIADkWIQRD0hx+9Uqb3bxA1FN5YBeB2xjLNwUCazXrABsUgAAAAAAEAA5t
-YW51MiwyLjUrMS4xMiwwLDMACgkQeWAXgdsYyzfHHAD6Ah1oTTRgStkyLPZkIasb
-s3gQi/JU4X23mliL2LNx2QQBAN9jYJy66W6ABXsy5wvsoiOZtiW5VemJvz7rB0lx
-D1kI
-=zelR
+iJEEARYIADkWIQRD0hx+9Uqb3bxA1FN5YBeB2xjLNwUCazYNYhsUgAAAAAAEAA5t
+YW51MiwyLjUrMS4xMiwwLDMACgkQeWAXgdsYyzcaowD/UdHTxQ40iBsknInym/k0
+O0/zzulkC5L6nbBCWMwsnBIBAOoKwi7JQc7JXZFOmgVBUrsm6rM+2jFkfaBlA9rD
+h3cL
+=fyCz
 -----END PGP SIGNATURE-----
