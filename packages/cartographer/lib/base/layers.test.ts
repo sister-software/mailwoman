@@ -5,7 +5,7 @@ import { stringifyJSON } from "@mailwoman/core/values/json"
 import { type SourceSpecification, validateStyleMin } from "@maplibre/maplibre-gl-style-spec"
 import { describe, expect, test } from "vitest"
 
-import { BaseLayers, HillsLayerID, HillsSlopeLayerID } from "#base/layers"
+import { BaseLayers, HillsLayerID, HillsSlopeLayerID, HillsZ4LayerID, HillsZ5LayerID } from "#base/layers"
 import { OceanPalette } from "#base/ocean"
 import { GuideMapPalette, MailwomanBaseFlavor, MailwomanDarkFlavor } from "#base/theme"
 import { resolveLayerToggle } from "#layer-toggles"
@@ -70,6 +70,14 @@ describe("BaseLayers ocean order", () => {
 		)
 
 		expect(BaseLayers.findIndex((layer) => layer.id === "land_texture")).toBeLessThan(
+			BaseLayers.findIndex((layer) => layer.id === "landcover_nature_detail_z11")
+		)
+
+		expect(BaseLayers.findIndex((layer) => layer.id === "landcover_nature_detail_z11")).toBeLessThan(
+			BaseLayers.findIndex((layer) => layer.id === "landcover_nature_detail_z12")
+		)
+
+		expect(BaseLayers.findIndex((layer) => layer.id === "landcover_nature_detail_z12")).toBeLessThan(
 			BaseLayers.findIndex((layer) => layer.id === "landcover_nature_detail")
 		)
 
@@ -139,16 +147,31 @@ describe("BaseLayers ocean order", () => {
 	test("draws no relief shading on the sea floor", () => {
 		expect(BaseLayers.some((layer) => layer.id.endsWith("ocean-floor"))).toBe(false)
 
+		const hillsZ4 = BaseLayers.findIndex((layer) => layer.id === HillsZ4LayerID)
+		const hillsZ5 = BaseLayers.findIndex((layer) => layer.id === HillsZ5LayerID)
 		const hills = BaseLayers.findIndex((layer) => layer.id === HillsLayerID)
 		const hillsSlope = BaseLayers.findIndex((layer) => layer.id === HillsSlopeLayerID)
 		const earth = BaseLayers.findIndex((layer) => layer.id === "earth")
 		const oceanFill = indexOf("ocean-fill")
 		const roads = BaseLayers.findIndex((layer) => layer.id === "roads_major")
 
-		expect(hills).toBeGreaterThan(earth)
+		expect(hillsZ4).toBeGreaterThan(earth)
+		expect(hillsZ5).toBe(hillsZ4 + 1)
+		expect(hills).toBe(hillsZ5 + 1)
 		expect(hillsSlope).toBe(hills + 1)
 		expect(hillsSlope).toBeLessThan(oceanFill)
 		expect(hills).toBeLessThan(roads)
+
+		for (const id of [HillsZ4LayerID, HillsZ5LayerID, HillsLayerID, HillsSlopeLayerID]) {
+			const layer = BaseLayers.find((entry) => entry.id === id)
+			const exag = layer?.type === "hillshade" ? layer.paint?.["hillshade-exaggeration"] : null
+
+			expect(Array.isArray(exag) ? exag[4] : null).toBe(0)
+		}
+
+		const naturalSurface = BaseLayers.find((layer) => layer.id === "landuse_natural_surface")
+		const naturalOpacity = naturalSurface?.type === "fill" ? naturalSurface.paint?.["fill-opacity"] : null
+		expect(Array.isArray(naturalOpacity) ? naturalOpacity.slice(3, 5) : null).toEqual([9, 0])
 	})
 
 	test("styles ocean and inland water labels for contrast over bathymetry and shallow water", () => {

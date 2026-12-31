@@ -10,7 +10,7 @@ import {
 	MailwomanCommercialTileSetID,
 	MailwomanLandTextureTileSetID,
 } from "#base/theme"
-import { NatureLandcoverLayer } from "#base/trees"
+import { NatureLandcoverLayer, NatureLandcoverZ11Layer, NatureLandcoverZ12Layer } from "#base/trees"
 
 /**
  * The land fill color by zoom.
@@ -143,6 +143,8 @@ const NaturalSurfaceLanduseLayer: LayerSpecification = {
 			["linear"],
 			["zoom"],
 			9,
+			0,
+			9.6,
 			["match", ["get", "kind"], "winter_sports", 0.3, 0.45],
 			12,
 			["match", ["get", "kind"], "winter_sports", 0.45, 0.78],
@@ -206,21 +208,21 @@ const GuideMapLanduseLayer: LayerSpecification = {
 export const LAND_TEXTURE_LAYER_ID = "land_texture"
 
 /**
- * Zoom opacity ramp fading the z0–z11 biome raster out into vector landcover over z11.5–z13.2.
+ * Zoom opacity ramp fading the z0–z11 biome raster out into vector landcover over z10–z11.2.
  */
-export const LAND_TEXTURE_OPACITY: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 11.5, 1, 13.2, 0]
+export const LAND_TEXTURE_OPACITY: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 10, 1, 11.2, 0]
 
 /**
  * Unified z0–z11 albedo-only biome raster (`land-texture.v1.pmtiles`).
  *
- * Cross-fades to vector landcover over z11.5–z13.2 beneath hillshade and ocean fills.
+ * Cross-fades to vector landcover over z10–z11.2 beneath hillshade and ocean fills.
  */
 export const LandTextureLayer: LayerSpecification = {
 	id: LAND_TEXTURE_LAYER_ID,
 	type: "raster",
 	source: MailwomanLandTextureTileSetID,
 	minzoom: 0,
-	maxzoom: 14,
+	maxzoom: 11.5,
 	paint: {
 		"raster-opacity": LAND_TEXTURE_OPACITY,
 		"raster-resampling": "linear",
@@ -235,6 +237,8 @@ export const LandTextureLayer: LayerSpecification = {
  */
 export const BelowOceanLanduseLayers: LayerSpecification[] = [
 	LandTextureLayer,
+	NatureLandcoverZ11Layer,
+	NatureLandcoverZ12Layer,
 	NatureLandcoverLayer,
 	CommercialAreaLayer,
 	{

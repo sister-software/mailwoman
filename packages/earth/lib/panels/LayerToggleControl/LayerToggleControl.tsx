@@ -19,7 +19,10 @@
 import {
 	NATURE_LANDCOVER_CROSSFADE_OPACITY,
 	NATURE_LANDCOVER_DEFAULT_OPACITY,
+	NATURE_LANDCOVER_Z11_CROSSFADE_OPACITY,
+	NATURE_LANDCOVER_Z11_DEFAULT_OPACITY,
 	NatureLandcoverLayer,
+	NatureLandcoverZ11Layer,
 } from "@mailwoman/cartographer/base/trees"
 import {
 	composeToggleLayerFilter,
@@ -219,9 +222,19 @@ function setVisibility(map: MapInstance, layerIDs: readonly string[], visible: b
 }
 
 function syncBiomeTextureCrossfade(map: MapInstance, biomeTextureVisible: boolean): void {
-	if (!map.getLayer(NatureLandcoverLayer.id)) return
-
 	try {
+		if (map.getLayer(NatureLandcoverZ11Layer.id)) {
+			map.setPaintProperty(
+				NatureLandcoverZ11Layer.id,
+				"fill-opacity",
+				biomeTextureVisible ? NATURE_LANDCOVER_Z11_CROSSFADE_OPACITY : NATURE_LANDCOVER_Z11_DEFAULT_OPACITY
+			)
+
+			return
+		}
+
+		if (!map.getLayer(NatureLandcoverLayer.id)) return
+
 		map.setPaintProperty(
 			NatureLandcoverLayer.id,
 			"fill-opacity",

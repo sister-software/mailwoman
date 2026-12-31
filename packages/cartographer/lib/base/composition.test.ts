@@ -14,10 +14,17 @@ import {
 	MailwomanDistrictsTileSetID,
 	MailwomanLandTextureTileSetID,
 	MailwomanNatureTileSetID,
+	MailwomanNatureZ11TileSetID,
+	MailwomanNatureZ12TileSetID,
 	MailwomanStreetsTileSetID,
 	MailwomanTreesTileSetID,
 } from "#base/theme"
-import { NATURE_LANDCOVER_CROSSFADE_OPACITY, NATURE_LANDCOVER_DEFAULT_OPACITY } from "#base/trees"
+import {
+	NATURE_LANDCOVER_CROSSFADE_OPACITY,
+	NATURE_LANDCOVER_DEFAULT_OPACITY,
+	NATURE_LANDCOVER_Z11_CROSSFADE_OPACITY,
+	NATURE_LANDCOVER_Z13_OPACITY,
+} from "#base/trees"
 
 test("createLightSpec: an override shadows the matching default key", () => {
 	const spec = createLightSpec({ intensity: 0.5 })
@@ -323,4 +330,28 @@ test("Composer: land-texture raster drops when absent and cross-fades NatureLand
 	expect(crossfadeNature?.type === "fill" ? crossfadeNature.paint?.["fill-opacity"] : null).toEqual(
 		NATURE_LANDCOVER_CROSSFADE_OPACITY
 	)
+
+	const nature: SourceSpecification = { type: "vector", url: "https://tiles.mailwoman.post/nature.json" }
+
+	const withNatureAndTexture = new StyleSpecificationComposer({
+		sources: {
+			[MailwomanBaseTileSetID]: base,
+			[MailwomanNatureTileSetID]: nature,
+			[MailwomanLandTextureTileSetID]: landTexture,
+		},
+	}).toJSON()
+
+	expect(withNatureAndTexture.sources[MailwomanNatureZ11TileSetID]).toMatchObject({ maxzoom: 11 })
+	expect(withNatureAndTexture.sources[MailwomanNatureZ12TileSetID]).toMatchObject({ maxzoom: 12 })
+
+	const natureZ11 = withNatureAndTexture.layers.find((layer) => layer.id === "landcover_nature_detail_z11")
+	const natureZ13 = withNatureAndTexture.layers.find((layer) => layer.id === "landcover_nature_detail")
+
+	expect(natureZ11?.type === "fill" ? natureZ11.paint?.["fill-opacity"] : null).toEqual(
+		NATURE_LANDCOVER_Z11_CROSSFADE_OPACITY
+	)
+
+	expect(natureZ13?.minzoom).toBe(13)
+
+	expect(natureZ13?.type === "fill" ? natureZ13.paint?.["fill-opacity"] : null).toEqual(NATURE_LANDCOVER_Z13_OPACITY)
 })

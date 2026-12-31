@@ -216,7 +216,7 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 				key: "land-use",
 				label: "Land use & parks",
 				match:
-					/^(?:landcover(?:_nature_detail)?|landuse_(?:commercial_area|park|natural_surface|tidal_flat|guide_map|urban_green|hospital|industrial|school|beach|zoo|parking|pedestrian|pier)|roads_pier)$/,
+					/^(?:landcover(?:_nature_detail(?:_z11|_z12)?)?|landuse_(?:commercial_area|park|natural_surface|tidal_flat|guide_map|urban_green|hospital|industrial|school|beach|zoo|parking|pedestrian|pier)|roads_pier)$/,
 			},
 			{
 				key: "inland-water",
@@ -225,7 +225,11 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 					/^(?:water(?:_(?:globe|coarse))?|water_(?:stream|river)(?:_intermittent)?|water_(?:canal|weir_rapids)|water-outline(?:-(?:globe|coarse))?|water_label_lakes|water_waterway_label)$/,
 			},
 			{ key: "ocean-depth", label: "Ocean depth", match: /^ocean-(?:depth|coast-glow|isobaths|isobath-labels)$/ },
-			{ key: "relief", label: "Relief shading", match: /^(?:hills(?:-slope)?|earth_(?:cliffs|labels_cliff))$/ },
+			{
+				key: "relief",
+				label: "Relief shading",
+				match: /^(?:hills(?:-(?:z4|z5|slope))?|earth_(?:cliffs|labels_cliff))$/,
+			},
 			{ key: "grid", label: "Latitude & longitude grid", match: /^mw-graticule-line$/ },
 		],
 	},

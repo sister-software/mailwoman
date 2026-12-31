@@ -18,6 +18,8 @@ import {
 	createBathymetryContoursSource,
 	createBathymetrySource,
 	createTerrainDEMSource,
+	HillshadeCoarseZ4TileSetID,
+	HillshadeCoarseZ5TileSetID,
 	HillshadeTileSetID,
 	TerrainTileSetID,
 } from "#base/terrain"
@@ -30,10 +32,18 @@ import {
 	MailwomanDistrictsTileSetID,
 	MailwomanLandTextureTileSetID,
 	MailwomanNatureTileSetID,
+	MailwomanNatureZ11TileSetID,
+	MailwomanNatureZ12TileSetID,
 	MailwomanStreetsTileSetID,
 	MailwomanTreesTileSetID,
 } from "#base/theme"
-import { NATURE_LANDCOVER_CROSSFADE_OPACITY, NatureLandcoverLayer } from "#base/trees"
+import {
+	NATURE_LANDCOVER_CROSSFADE_OPACITY,
+	NATURE_LANDCOVER_Z11_CROSSFADE_OPACITY,
+	NATURE_LANDCOVER_Z13_OPACITY,
+	NatureLandcoverLayer,
+	NatureLandcoverZ11Layer,
+} from "#base/trees"
 import type { LookConfig } from "#look/types"
 import { PROTOMAPS_GLYPHS_URL, PROTOMAPS_SPRITE_URL } from "#styles/assets"
 import {
@@ -146,6 +156,18 @@ export class StyleSpecificationComposer {
 				? { ...hillshadeSource, maxzoom: Math.min(hillshadeSource.maxzoom ?? 15, 11) }
 				: hillshadeSource
 
+		// Cap low-zoom hillshade DEM clones at z4 and z5 so Terrarium pyramid steps crossfade
+		// across 3.5z and 4.5z instead of snapping in a single frame.
+		const hillshadeZ4Source =
+			!spec.baseLayers && hillshadeSource && hillshadeSource.type === "raster-dem"
+				? { ...hillshadeSource, maxzoom: Math.min(hillshadeSource.maxzoom ?? 15, 4) }
+				: null
+
+		const hillshadeZ5Source =
+			!spec.baseLayers && hillshadeSource && hillshadeSource.type === "raster-dem"
+				? { ...hillshadeSource, maxzoom: Math.min(hillshadeSource.maxzoom ?? 15, 5) }
+				: null
+
 		const baseSource = spec.sources[MailwomanBaseTileSetID]
 
 		// Cap cloned geography sources at z1 and z5 so lower-zoom Natural Earth lakes stay
@@ -160,14 +182,38 @@ export class StyleSpecificationComposer {
 				? { ...baseSource, maxzoom: Math.min(baseSource.maxzoom ?? 15, 5) }
 				: null
 
+		const natureSource = spec.sources[MailwomanNatureTileSetID]
+
+		// Cap cloned WorldCover sources at z11 and z12 so landcover detail crossfades smoothly
+		// across the 12.0z and 13.0z tile switches rather than snapping in a single frame.
+		const natureZ11Source =
+			!spec.baseLayers &&
+			natureSource &&
+			natureSource.type === "vector" &&
+			!(MailwomanNatureZ11TileSetID in spec.sources)
+				? { ...natureSource, maxzoom: Math.min(natureSource.maxzoom ?? 13, 11) }
+				: null
+
+		const natureZ12Source =
+			!spec.baseLayers &&
+			natureSource &&
+			natureSource.type === "vector" &&
+			!(MailwomanNatureZ12TileSetID in spec.sources)
+				? { ...natureSource, maxzoom: Math.min(natureSource.maxzoom ?? 13, 12) }
+				: null
+
 		this.sources = {
 			...spec.sources,
 			...(globeBaseSource ? { [MailwomanBaseGlobeTileSetID]: globeBaseSource } : {}),
 			...(coarseBaseSource ? { [MailwomanBaseCoarseTileSetID]: coarseBaseSource } : {}),
+			...(natureZ11Source ? { [MailwomanNatureZ11TileSetID]: natureZ11Source } : {}),
+			...(natureZ12Source ? { [MailwomanNatureZ12TileSetID]: natureZ12Source } : {}),
 			...(hillshadeSource && terrainMeshSource
 				? {
 						[HillshadeTileSetID]: hillshadeSource,
 						[TerrainTileSetID]: terrainMeshSource,
+						...(hillshadeZ4Source ? { [HillshadeCoarseZ4TileSetID]: hillshadeZ4Source } : {}),
+						...(hillshadeZ5Source ? { [HillshadeCoarseZ5TileSetID]: hillshadeZ5Source } : {}),
 					}
 				: {}),
 			// The default base layers include the ocean layers.
@@ -198,6 +244,11 @@ export class StyleSpecificationComposer {
 	public get layers(): LayerSpecificationListItem[] {
 		const hasGlobeBase = MailwomanBaseGlobeTileSetID in this.sources
 		const hasCoarseBase = MailwomanBaseCoarseTileSetID in this.sources
+		const hasNatureZ11 = MailwomanNatureZ11TileSetID in this.sources
+		const hasNatureZ12 = MailwomanNatureZ12TileSetID in this.sources
+		const hasNatureCrossfade = hasNatureZ11 && hasNatureZ12
+		const hasHillshadeZ4 = HillshadeCoarseZ4TileSetID in this.sources
+		const hasHillshadeZ5 = HillshadeCoarseZ5TileSetID in this.sources
 		const hasLandTexture = MailwomanLandTextureTileSetID in this.sources
 		const hasStreets = MailwomanStreetsTileSetID in this.sources
 		const hasNature = MailwomanNatureTileSetID in this.sources
@@ -207,16 +258,44 @@ export class StyleSpecificationComposer {
 				(layer) =>
 					(hasLandTexture || !("source" in layer) || layer.source !== MailwomanLandTextureTileSetID) &&
 					(hasGlobeBase || !("source" in layer) || layer.source !== MailwomanBaseGlobeTileSetID) &&
-					(hasCoarseBase || !("source" in layer) || layer.source !== MailwomanBaseCoarseTileSetID)
+					(hasCoarseBase || !("source" in layer) || layer.source !== MailwomanBaseCoarseTileSetID) &&
+					(hasNatureCrossfade ||
+						!("source" in layer) ||
+						(layer.source !== MailwomanNatureZ11TileSetID && layer.source !== MailwomanNatureZ12TileSetID)) &&
+					(hasHillshadeZ4 || !("source" in layer) || layer.source !== HillshadeCoarseZ4TileSetID) &&
+					(hasHillshadeZ5 || !("source" in layer) || layer.source !== HillshadeCoarseZ5TileSetID)
 			)
 			.map((layer) => {
-				if (hasLandTexture && layer.id === NatureLandcoverLayer.id && layer.type === "fill") {
+				if (hasNatureCrossfade && layer.id === NatureLandcoverZ11Layer.id && layer.type === "fill" && hasLandTexture) {
 					return {
 						...layer,
 						paint: {
 							...layer.paint,
-							"fill-opacity": NATURE_LANDCOVER_CROSSFADE_OPACITY,
+							"fill-opacity": NATURE_LANDCOVER_Z11_CROSSFADE_OPACITY,
 						},
+					}
+				}
+
+				if (layer.id === NatureLandcoverLayer.id && layer.type === "fill") {
+					if (hasNatureCrossfade) {
+						return {
+							...layer,
+							minzoom: 13,
+							paint: {
+								...layer.paint,
+								"fill-opacity": NATURE_LANDCOVER_Z13_OPACITY,
+							},
+						}
+					}
+
+					if (hasLandTexture) {
+						return {
+							...layer,
+							paint: {
+								...layer.paint,
+								"fill-opacity": NATURE_LANDCOVER_CROSSFADE_OPACITY,
+							},
+						}
 					}
 				}
 

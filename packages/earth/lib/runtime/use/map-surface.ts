@@ -17,6 +17,8 @@ import {
 	MailwomanDistrictsTileSetID,
 	MailwomanLandTextureTileSetID,
 	MailwomanNatureTileSetID,
+	MailwomanNatureZ11TileSetID,
+	MailwomanNatureZ12TileSetID,
 	MailwomanStreetsTileSetID,
 	MailwomanTreesTileSetID,
 	StyleSpecificationComposer,
@@ -161,6 +163,8 @@ export function useEarthMapStyle(config: EarthConfig): MapCanvasStyle | null {
 
 		if (nature) {
 			optionalSourceLayers.set(MailwomanNatureTileSetID, nature.layers)
+			optionalSourceLayers.set(MailwomanNatureZ11TileSetID, nature.layers)
+			optionalSourceLayers.set(MailwomanNatureZ12TileSetID, nature.layers)
 		}
 
 		if (trees) {

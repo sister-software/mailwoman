@@ -36,7 +36,7 @@ import {
 	SurfaceRoadLayers,
 	TunnelRoadLayers,
 } from "#base/roads"
-import { HillshadeTileSetID } from "#base/terrain"
+import { HillshadeCoarseZ4TileSetID, HillshadeCoarseZ5TileSetID, HillshadeTileSetID } from "#base/terrain"
 import { MailwomanBaseTileSetID, MailwomanStreetsTileSetID } from "#base/theme"
 import { TreeLayers, TreePointsAnchorLayer } from "#base/trees"
 import {
@@ -54,6 +54,16 @@ import type { LookConfig } from "#look/types"
 import { LayerID } from "#styles/layers"
 
 /**
+ * Layer id for the z4 low-zoom multidirectional hillshade underlay.
+ */
+export const HillsZ4LayerID = LayerID(HillshadeTileSetID, "hills-z4")
+
+/**
+ * Layer id for the z5 low-zoom multidirectional hillshade underlay.
+ */
+export const HillsZ5LayerID = LayerID(HillshadeTileSetID, "hills-z5")
+
+/**
  * Layer id for the primary multidirectional hillshade raster drawn beneath the ocean fill.
  */
 export const HillsLayerID = LayerID(HillshadeTileSetID, "hills")
@@ -63,37 +73,74 @@ export const HillsLayerID = LayerID(HillshadeTileSetID, "hills")
  */
 export const HillsSlopeLayerID = LayerID(HillshadeTileSetID, "hills-slope")
 
+const MULTIDIRECTIONAL_HILLSHADE_BASE_PAINT = {
+	"hillshade-method": "multidirectional" as const,
+	"hillshade-illumination-anchor": "map" as const,
+	"hillshade-illumination-direction": [315, 270, 20],
+	"hillshade-illumination-altitude": [30, 30, 30],
+	"hillshade-highlight-color": ["rgba(255, 252, 238, 0.62)", "rgba(252, 248, 236, 0.45)", "rgba(244, 248, 252, 0.35)"],
+	"hillshade-shadow-color": ["rgba(48, 68, 86, 0.46)", "rgba(62, 78, 92, 0.34)", "rgba(72, 86, 98, 0.28)"],
+}
+
+/**
+ * z4 Terrarium multidirectional hillshade underlay.
+ *
+ * Fades in from z3 to z3.45 and dissolves into z5 relief from z3.55 to z4.05.
+ */
+const HillsZ4Layer: LayerSpecification = {
+	id: HillsZ4LayerID,
+	type: "hillshade",
+	source: HillshadeCoarseZ4TileSetID,
+	minzoom: 3,
+	maxzoom: 4.1,
+	paint: {
+		...MULTIDIRECTIONAL_HILLSHADE_BASE_PAINT,
+		"hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 3, 0, 3.45, 0.32, 3.55, 0.32, 4.05, 0],
+	},
+}
+
+/**
+ * z5 Terrarium multidirectional hillshade underlay.
+ *
+ * Fades in from z3.55 to z4.05 and dissolves into z6+ relief from z4.5 to z5.05.
+ */
+const HillsZ5Layer: LayerSpecification = {
+	id: HillsZ5LayerID,
+	type: "hillshade",
+	source: HillshadeCoarseZ5TileSetID,
+	minzoom: 3.55,
+	maxzoom: 5.1,
+	paint: {
+		...MULTIDIRECTIONAL_HILLSHADE_BASE_PAINT,
+		"hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 3.55, 0, 4.05, 0.38, 4.5, 0.42, 5.05, 0],
+	},
+}
+
 /**
  * Swiss-style multidirectional terrain hillshade drawn over land fills and beneath the ocean fill.
  *
  * Every illumination source sits at `altitude = 30°` (`sin(30°) = 0.5`) so flat plains receive
  * zero washout while mountain slopes receive warm NW sunlit highlights and cool alpine-slate shadows.
  *
+ * Fades in from z4.55 to z5.05 over {@link HillsZ5Layer} so Terrarium pyramid steps stay smooth.
  * This layer draws before the opaque ocean fill so ocean slopes stay hidden.
  */
 const HillsLayer: LayerSpecification = {
 	id: HillsLayerID,
 	type: "hillshade",
 	source: HillshadeTileSetID,
-	minzoom: 3,
+	minzoom: 4.55,
 	maxzoom: 16.5,
 	paint: {
-		"hillshade-method": "multidirectional",
-		"hillshade-illumination-anchor": "map",
-		"hillshade-illumination-direction": [315, 270, 20],
-		"hillshade-illumination-altitude": [30, 30, 30],
-		"hillshade-highlight-color": [
-			"rgba(255, 252, 238, 0.62)",
-			"rgba(252, 248, 236, 0.45)",
-			"rgba(244, 248, 252, 0.35)",
-		],
-		"hillshade-shadow-color": ["rgba(48, 68, 86, 0.46)", "rgba(62, 78, 92, 0.34)", "rgba(72, 86, 98, 0.28)"],
+		...MULTIDIRECTIONAL_HILLSHADE_BASE_PAINT,
 		"hillshade-exaggeration": [
 			"interpolate",
 			["linear"],
 			["zoom"],
-			3,
-			0.3,
+			4.55,
+			0,
+			5.05,
+			0.46,
 			6,
 			0.52,
 			9,
@@ -127,7 +174,23 @@ const HillsSlopeLayer: LayerSpecification = {
 		"hillshade-illumination-altitude": 35,
 		"hillshade-highlight-color": "rgba(255, 252, 242, 0.26)",
 		"hillshade-shadow-color": "rgba(52, 68, 84, 0.28)",
-		"hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 6, 0.18, 10, 0.26, 13, 0.3, 15, 0.14, 16, 0],
+		"hillshade-exaggeration": [
+			"interpolate",
+			["linear"],
+			["zoom"],
+			6,
+			0,
+			6.8,
+			0.18,
+			10,
+			0.26,
+			13,
+			0.3,
+			15,
+			0.14,
+			16,
+			0,
+		],
 	},
 }
 
@@ -230,6 +293,8 @@ export function createBaseLayers(language = "en", look?: LookConfig): LayerSpeci
 		...BelowOceanLanduseLayers,
 		...AirportRunwayLayers,
 		AirportLanduseLayer,
+		HillsZ4Layer,
+		HillsZ5Layer,
 		HillsLayer,
 		HillsSlopeLayer,
 		EarthCliffLayer,

@@ -109,6 +109,20 @@ export const BathymetryContoursTileSetID = TileSetSourceID("bathymetry-contours"
 export const HillshadeTileSetID = TileSetSourceID("hillshade")
 
 /**
+ * Identifier for the `maxzoom: 4` hillshade DEM clone.
+ *
+ * Holds z4 Terrarium relief steady across `3.5z` while z5 relief fades in.
+ */
+export const HillshadeCoarseZ4TileSetID = TileSetSourceID("hillshade-z4")
+
+/**
+ * Identifier for the `maxzoom: 5` hillshade DEM clone.
+ *
+ * Holds z5 Terrarium relief steady across `4.5z` while z6+ relief fades in.
+ */
+export const HillshadeCoarseZ5TileSetID = TileSetSourceID("hillshade-z5")
+
+/**
  * Identifier for the 3D terrain mesh DEM tileset.
  *
  * Separate from {@link HillshadeTileSetID} so MapLibre avoids shared-source contention.

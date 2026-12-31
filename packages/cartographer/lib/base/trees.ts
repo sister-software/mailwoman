@@ -3,7 +3,14 @@
 
 import type { ExpressionSpecification, LayerSpecification } from "@maplibre/maplibre-gl-style-spec"
 
-import { GuideMapPalette, MailwomanBaseTileSetID, MailwomanNatureTileSetID, MailwomanTreesTileSetID } from "#base/theme"
+import {
+	GuideMapPalette,
+	MailwomanBaseTileSetID,
+	MailwomanNatureTileSetID,
+	MailwomanNatureZ11TileSetID,
+	MailwomanNatureZ12TileSetID,
+	MailwomanTreesTileSetID,
+} from "#base/theme"
 import { LayerID } from "#styles/layers"
 
 /**
@@ -24,7 +31,7 @@ export const NATURE_LANDCOVER_DEFAULT_OPACITY: ExpressionSpecification = [
 ]
 
 /**
- * Cross-fade opacity ramp for `NatureLandcoverLayer` when `LandTextureLayer` covers z0–z11.5.
+ * Cross-fade opacity ramp for `NatureLandcoverLayer` when `LandTextureLayer` covers z0–z10.
  *
  * Keeps `layout.visibility: "visible"` so high-zoom tree staging always receives `landcover` polygons.
  */
@@ -32,12 +39,97 @@ export const NATURE_LANDCOVER_CROSSFADE_OPACITY: ExpressionSpecification = [
 	"interpolate",
 	["linear"],
 	["zoom"],
-	11.5,
+	10,
 	0,
-	13.2,
+	11.2,
 	0.62,
 	15,
 	0.66,
+]
+
+/**
+ * Opacity ramp for the z11 WorldCover underlay when `LandTextureLayer` is hidden.
+ *
+ * Matches {@link NATURE_LANDCOVER_DEFAULT_OPACITY} through z12, then dissolves into z12 detail.
+ */
+export const NATURE_LANDCOVER_Z11_DEFAULT_OPACITY: ExpressionSpecification = [
+	"interpolate",
+	["linear"],
+	["zoom"],
+	7.5,
+	0,
+	8.5,
+	0.58,
+	12,
+	0.62,
+	12.25,
+	0.384,
+	12.5,
+	0,
+]
+
+/**
+ * Opacity ramp for the z11 WorldCover underlay when `LandTextureLayer` covers z0–z10.
+ *
+ * Fades in over z10–z11.2, then dissolves into z12 detail over z12–z12.5 with constant combined alpha.
+ */
+export const NATURE_LANDCOVER_Z11_CROSSFADE_OPACITY: ExpressionSpecification = [
+	"interpolate",
+	["linear"],
+	["zoom"],
+	10,
+	0,
+	11.2,
+	0.62,
+	12,
+	0.62,
+	12.25,
+	0.384,
+	12.5,
+	0,
+]
+
+/**
+ * Opacity ramp for the z13 WorldCover detail layer when z11 and z12 underlays are mounted.
+ */
+export const NATURE_LANDCOVER_Z13_OPACITY: ExpressionSpecification = [
+	"interpolate",
+	["linear"],
+	["zoom"],
+	13,
+	0,
+	13.25,
+	0.384,
+	13.5,
+	0.62,
+	15,
+	0.66,
+]
+
+const NATURE_LANDCOVER_FILTER: ExpressionSpecification = [
+	"in",
+	["get", "kind"],
+	["literal", ["forest", "scrub", "grassland", "farmland", "barren", "glacier", "wetland", "mangrove"]],
+]
+
+const NATURE_LANDCOVER_FILL_COLOR: ExpressionSpecification = [
+	"match",
+	["get", "kind"],
+	"forest",
+	GuideMapPalette.planted,
+	"scrub",
+	GuideMapPalette.scrub,
+	"grassland",
+	GuideMapPalette.lawn,
+	"farmland",
+	GuideMapPalette.paddy,
+	"wetland",
+	GuideMapPalette.wetland,
+	"mangrove",
+	GuideMapPalette.mangrove,
+	"glacier",
+	GuideMapPalette.glacier,
+	GuideMapPalette.barren,
 ]
 
 /**
@@ -54,6 +146,56 @@ export const TreePalette = {
 const TreeLayerID = LayerID.bind(null, MailwomanBaseTileSetID)
 
 /**
+ * z11 WorldCover landcover underlay dissolving into z12 detail over z12–z12.5.
+ */
+export const NatureLandcoverZ11Layer: LayerSpecification = {
+	id: "landcover_nature_detail_z11",
+	type: "fill",
+	source: MailwomanNatureZ11TileSetID,
+	"source-layer": "landcover",
+	minzoom: 7.5,
+	maxzoom: 12.55,
+	filter: NATURE_LANDCOVER_FILTER,
+	paint: {
+		"fill-color": NATURE_LANDCOVER_FILL_COLOR,
+		"fill-opacity": NATURE_LANDCOVER_Z11_DEFAULT_OPACITY,
+	},
+}
+
+/**
+ * z12 WorldCover landcover underlay dissolving in over z12–z12.5 and out over z13–z13.5.
+ */
+export const NatureLandcoverZ12Layer: LayerSpecification = {
+	id: "landcover_nature_detail_z12",
+	type: "fill",
+	source: MailwomanNatureZ12TileSetID,
+	"source-layer": "landcover",
+	minzoom: 12,
+	maxzoom: 13.55,
+	filter: NATURE_LANDCOVER_FILTER,
+	paint: {
+		"fill-color": NATURE_LANDCOVER_FILL_COLOR,
+		"fill-opacity": [
+			"interpolate",
+			["linear"],
+			["zoom"],
+			12,
+			0,
+			12.25,
+			0.384,
+			12.5,
+			0.62,
+			13,
+			0.62,
+			13.25,
+			0.384,
+			13.5,
+			0,
+		],
+	},
+}
+
+/**
  * High-resolution landcover polygons (ESA WorldCover 10 m, zooms 8 to 13, overzoomed through z22).
  *
  * Reads the `landcover` source layer of a standalone `nature.pmtiles` archive
@@ -68,31 +210,9 @@ export const NatureLandcoverLayer: LayerSpecification = {
 	source: MailwomanNatureTileSetID,
 	"source-layer": "landcover",
 	minzoom: 7.5,
-	filter: [
-		"in",
-		["get", "kind"],
-		["literal", ["forest", "scrub", "grassland", "farmland", "barren", "glacier", "wetland", "mangrove"]],
-	],
+	filter: NATURE_LANDCOVER_FILTER,
 	paint: {
-		"fill-color": [
-			"match",
-			["get", "kind"],
-			"forest",
-			GuideMapPalette.planted,
-			"scrub",
-			GuideMapPalette.scrub,
-			"grassland",
-			GuideMapPalette.lawn,
-			"farmland",
-			GuideMapPalette.paddy,
-			"wetland",
-			GuideMapPalette.wetland,
-			"mangrove",
-			GuideMapPalette.mangrove,
-			"glacier",
-			GuideMapPalette.glacier,
-			GuideMapPalette.barren,
-		],
+		"fill-color": NATURE_LANDCOVER_FILL_COLOR,
 		"fill-opacity": NATURE_LANDCOVER_DEFAULT_OPACITY,
 	},
 }

@@ -55,6 +55,20 @@ export const MailwomanBuildingsTileSetID = TileSetSourceID("mailwoman-buildings"
 export const MailwomanNatureTileSetID = TileSetSourceID("mailwoman-nature")
 
 /**
+ * Identifier for the `maxzoom: 11` clone of {@linkcode MailwomanNatureTileSetID}.
+ *
+ * Holds z11 WorldCover polygons steady across `12.0z` while z12 detail fades in.
+ */
+export const MailwomanNatureZ11TileSetID = TileSetSourceID("mailwoman-nature-z11")
+
+/**
+ * Identifier for the `maxzoom: 12` clone of {@linkcode MailwomanNatureTileSetID}.
+ *
+ * Holds z12 WorldCover polygons steady across `13.0z` while z13 detail fades in.
+ */
+export const MailwomanNatureZ12TileSetID = TileSetSourceID("mailwoman-nature-z12")
+
+/**
  * Identifier for the separate z15 `trees.pmtiles` source.
  *
  * Without it, `StyleSpecificationComposer` falls back to `mailwoman-nature`, then the basemap.
