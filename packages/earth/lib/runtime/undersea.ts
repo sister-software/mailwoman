@@ -17,7 +17,7 @@
 
 import type { ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
 
-import { type UnderseaAsset, type UnderseaFeatureProperties, UnderseaIndex } from "#runtime/undersea/index"
+import { type UnderseaAsset, type UnderseaFeatureProperties, UnderseaIndex } from "#runtime/undersea/names"
 
 /**
  * Shared empty GeoJSON FeatureCollection used as the initial MapLibre source data

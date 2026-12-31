@@ -20,7 +20,7 @@ import {
 import { commitURL } from "@mailwoman/universe/site-kit/build-info"
 import type { ReactNode } from "react"
 
-import { UNDERSEA_ATTRIBUTION } from "#runtime/undersea/index"
+import { UNDERSEA_ATTRIBUTION } from "#runtime/undersea/names"
 
 /**
  * The basemap the page loads.

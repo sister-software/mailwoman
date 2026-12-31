@@ -5,7 +5,7 @@ import { stringifyJSON } from "@mailwoman/core/values/json"
 import { describe, expect, test, vi } from "vitest"
 
 import { loadUnderseaAsset, loadUnderseaIndex } from "#runtime/undersea"
-import type { UnderseaAsset } from "#runtime/undersea/index"
+import type { UnderseaAsset } from "#runtime/undersea/names"
 
 const SAMPLE_ASSET: UnderseaAsset = {
 	type: "FeatureCollection",

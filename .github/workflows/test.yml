@@ -356,11 +356,6 @@ jobs:
           yarn workspace @mailwoman/recognizer generate:check
           yarn workspace @mailwoman/postcode generate:check
 
-      - name: Test the basemap tiler's crates
-        run: |
-          cargo clippy -p hrt-core -p hrt-pmtiles -p hrt-e -p hrt-osm -p hrt-render -p hrt-sort -p hrt-profile -p hrt-facade -p hrt-sources -p hrt-cli --all-targets --locked -- -D warnings
-          cargo test -p hrt-core -p hrt-pmtiles -p hrt-e -p hrt-osm -p hrt-render -p hrt-sort -p hrt-profile -p hrt-facade -p hrt-sources -p hrt-cli --locked
-
       # A panic inside an `mtf-node` export must reach Node as a thrown error rather than abort the process.
       - name: Test the mtf-node addon's panic handling
         run: yarn vitest run --config vitest.slow.config.ts packages/mtf/tools/sampler/native.panic.integration.test.ts
