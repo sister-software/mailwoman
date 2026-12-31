@@ -44,6 +44,21 @@ describe("BaseLayers ocean order", () => {
 			expect(idx).toBeLessThan(oceanFill)
 		}
 
+		for (const boundaryID of ["boundaries_protected_band", "boundaries_protected", "boundaries_military"]) {
+			const layer = BaseLayers.find((entry) => entry.id === boundaryID)
+			expect(layer?.minzoom).toBe(9)
+
+			expect(layer?.type === "line" ? layer.paint?.["line-opacity"] : null).toEqual([
+				"interpolate",
+				["linear"],
+				["zoom"],
+				9,
+				0,
+				9.6,
+				expect.any(Number),
+			])
+		}
+
 		const municipalLayer = BaseLayers.find((layer) => layer.id === "boundaries_locality")
 		expect(municipalLayer?.layout?.visibility).toBe("none")
 
@@ -90,8 +105,21 @@ describe("BaseLayers ocean order", () => {
 		expect(isobathLabelIndex).toBeGreaterThan(-1)
 		expect(isobathLabelIndex).toBeLessThan(oceanLabelIndex)
 
-		const inland = BaseLayers.find((layer) => layer.id === "water")
+		const globeWaterIndex = BaseLayers.findIndex((layer) => layer.id === "water_globe")
+		const coarseWaterIndex = BaseLayers.findIndex((layer) => layer.id === "water_coarse")
+		const inlandIndex = BaseLayers.findIndex((layer) => layer.id === "water")
+		const globeWater = BaseLayers[globeWaterIndex]
+		const coarseWater = BaseLayers[coarseWaterIndex]
+		const inland = BaseLayers[inlandIndex]
 
+		expect(globeWaterIndex).toBeGreaterThan(-1)
+		expect(coarseWaterIndex).toBe(globeWaterIndex + 1)
+		expect(inlandIndex).toBe(coarseWaterIndex + 1)
+		expect(globeWater?.minzoom).toBe(1)
+		expect(globeWater?.maxzoom).toBe(2.75)
+		expect(coarseWater?.minzoom).toBe(2)
+		expect(coarseWater?.maxzoom).toBe(6.75)
+		expect(inland?.minzoom).toBe(6)
 		expect(inland?.type).toBe("fill")
 		expect(inland?.type === "fill" ? inland.filter : null).toContainEqual(["!=", ["get", "kind"], "ocean"])
 	})

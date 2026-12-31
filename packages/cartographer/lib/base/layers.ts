@@ -39,7 +39,17 @@ import {
 import { HillshadeTileSetID } from "#base/terrain"
 import { MailwomanBaseTileSetID, MailwomanStreetsTileSetID } from "#base/theme"
 import { TreeLayers, TreePointsAnchorLayer } from "#base/trees"
-import { FerryDashesLayer, FerryLayer, InlandWaterFillLayer, WaterLineLayers, WaterOutlineLayer } from "#base/water"
+import {
+	FerryDashesLayer,
+	FerryLayer,
+	InlandWaterCoarseFillLayer,
+	InlandWaterFillLayer,
+	InlandWaterGlobeFillLayer,
+	WaterCoarseOutlineLayer,
+	WaterGlobeOutlineLayer,
+	WaterLineLayers,
+	WaterOutlineLayer,
+} from "#base/water"
 import type { LookConfig } from "#look/types"
 import { LayerID } from "#styles/layers"
 
@@ -227,6 +237,8 @@ export function createBaseLayers(language = "en", look?: LookConfig): LayerSpeci
 		...SubNationalBoundaryLayers,
 		...oceanLayers,
 		...OceanCoastLayers,
+		InlandWaterGlobeFillLayer,
+		InlandWaterCoarseFillLayer,
 		InlandWaterFillLayer,
 		FerryLayer,
 		...WaterLineLayers,
@@ -237,6 +249,8 @@ export function createBaseLayers(language = "en", look?: LookConfig): LayerSpeci
 		...surfaceRoadPavementLayers,
 		BuildingFootprintLayer,
 		...roadSets.bridge,
+		WaterGlobeOutlineLayer,
+		WaterCoarseOutlineLayer,
 		WaterOutlineLayer,
 		...NonRoadInfrastructureLayers,
 		...bridgeRoadPavementLayers,

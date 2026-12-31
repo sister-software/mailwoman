@@ -6,6 +6,8 @@ import { expect, test } from "vitest"
 
 import { createLightSpec, createSkySpec, StyleSpecificationComposer } from "#base/composition"
 import {
+	MailwomanBaseCoarseTileSetID,
+	MailwomanBaseGlobeTileSetID,
 	MailwomanBaseTileSetID,
 	MailwomanBuildingsTileSetID,
 	MailwomanCommercialTileSetID,
@@ -268,7 +270,7 @@ test("Composer: street-network layers read a separate streets source when presen
 	)
 
 	expect(sourcesOf({ [MailwomanBaseTileSetID]: base, [MailwomanStreetsTileSetID]: streets }, geographyLayers)).toEqual(
-		new Set([MailwomanBaseTileSetID])
+		new Set([MailwomanBaseTileSetID, MailwomanBaseCoarseTileSetID, MailwomanBaseGlobeTileSetID])
 	)
 
 	const addressSource = new StyleSpecificationComposer({

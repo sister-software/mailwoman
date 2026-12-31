@@ -17,6 +17,19 @@ import { TileSetSourceID } from "#styles/sources"
 export const MailwomanBaseTileSetID = TileSetSourceID(PROTOMAPS_PLANET_TILESET_NAME)
 
 /**
+ * Identifier for the `maxzoom: 1` clone of {@linkcode MailwomanBaseTileSetID}.
+ *
+ * Holds z1 Natural Earth super-lakes opaque while z2 regional lakes fade in.
+ */
+export const MailwomanBaseGlobeTileSetID = TileSetSourceID("mailwoman-base-globe")
+
+/**
+ * Identifier for the `maxzoom: 5` clone of {@linkcode MailwomanBaseTileSetID} used to hold
+ * Natural Earth major lakes opaque while z6+ OSM inland water polygons crossfade in.
+ */
+export const MailwomanBaseCoarseTileSetID = TileSetSourceID("mailwoman-base-coarse")
+
+/**
  * Identifier for the source the street-network layers (`roads`, `transit`, `places`, `pois`,
  * `landuse`, `infrastructure`, and `address_label`) read from a separate streets tileset.
  *

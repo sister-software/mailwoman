@@ -47,11 +47,14 @@ const protectedLineColor: ExpressionSpecification = [
 	"#4c7a48",
 ]
 
+const PROTECTED_BOUNDARY_MIN_ZOOM = 9
+const PROTECTED_BOUNDARY_FULL_ZOOM = 9.6
+
 /**
  * Regional, county, municipal, park, indigenous, and military perimeters drawn beneath the ocean fill.
  *
- * Municipal borders default to hidden (`visibility: "none"`) so dense township
- * lines do not clutter mid-zoom maps.
+ * Municipal borders default to hidden (`visibility: "none"`) so dense township lines stay off mid-zoom maps.
+ * Park, reserve, indigenous, and military outlines fade in together over `9.0z..9.6z`.
  */
 export const SubNationalBoundaryLayers: LayerSpecification[] = [
 	{
@@ -116,12 +119,21 @@ export const SubNationalBoundaryLayers: LayerSpecification[] = [
 		type: "line",
 		source: MailwomanBaseTileSetID,
 		"source-layer": "boundaries",
+		minzoom: PROTECTED_BOUNDARY_MIN_ZOOM,
 		filter: protectedBoundaryFilter,
 		paint: {
 			"line-color": protectedBandColor,
-			"line-opacity": 0.18,
+			"line-opacity": [
+				"interpolate",
+				["linear"],
+				["zoom"],
+				PROTECTED_BOUNDARY_MIN_ZOOM,
+				0,
+				PROTECTED_BOUNDARY_FULL_ZOOM,
+				0.18,
+			],
 			"line-blur": 2,
-			"line-width": ["interpolate", ["linear"], ["zoom"], 6, 1.5, 11, 4, 15, 6],
+			"line-width": ["interpolate", ["linear"], ["zoom"], PROTECTED_BOUNDARY_MIN_ZOOM, 2.6, 11, 4, 15, 6],
 		},
 	},
 	{
@@ -129,11 +141,20 @@ export const SubNationalBoundaryLayers: LayerSpecification[] = [
 		type: "line",
 		source: MailwomanBaseTileSetID,
 		"source-layer": "boundaries",
+		minzoom: PROTECTED_BOUNDARY_MIN_ZOOM,
 		filter: protectedBoundaryFilter,
 		paint: {
 			"line-color": protectedLineColor,
-			"line-opacity": 0.85,
-			"line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.6, 12, 1.2, 16, 1.5],
+			"line-opacity": [
+				"interpolate",
+				["linear"],
+				["zoom"],
+				PROTECTED_BOUNDARY_MIN_ZOOM,
+				0,
+				PROTECTED_BOUNDARY_FULL_ZOOM,
+				0.85,
+			],
+			"line-width": ["interpolate", ["linear"], ["zoom"], PROTECTED_BOUNDARY_MIN_ZOOM, 0.9, 12, 1.2, 16, 1.5],
 			"line-dasharray": [6, 2, 1.5, 2],
 		},
 	},
@@ -142,12 +163,20 @@ export const SubNationalBoundaryLayers: LayerSpecification[] = [
 		type: "line",
 		source: MailwomanBaseTileSetID,
 		"source-layer": "landuse",
-		minzoom: 9,
+		minzoom: PROTECTED_BOUNDARY_MIN_ZOOM,
 		filter: ["in", ["get", "kind"], ["literal", ["military", "naval_base", "airfield"]]],
 		paint: {
 			"line-color": "#736f67",
-			"line-opacity": 0.62,
-			"line-width": ["interpolate", ["linear"], ["zoom"], 9, 0.75, 12, 1.1, 16, 1.4],
+			"line-opacity": [
+				"interpolate",
+				["linear"],
+				["zoom"],
+				PROTECTED_BOUNDARY_MIN_ZOOM,
+				0,
+				PROTECTED_BOUNDARY_FULL_ZOOM,
+				0.62,
+			],
+			"line-width": ["interpolate", ["linear"], ["zoom"], PROTECTED_BOUNDARY_MIN_ZOOM, 0.75, 12, 1.1, 16, 1.4],
 			"line-dasharray": [6, 2, 1.5, 2],
 		},
 	},

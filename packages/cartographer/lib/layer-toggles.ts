@@ -222,7 +222,7 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 				key: "inland-water",
 				label: "Rivers & lakes",
 				match:
-					/^(?:water|water_(?:stream|river)(?:_intermittent)?|water_(?:canal|weir_rapids)|water-outline|water_label_lakes|water_waterway_label)$/,
+					/^(?:water(?:_(?:globe|coarse))?|water_(?:stream|river)(?:_intermittent)?|water_(?:canal|weir_rapids)|water-outline(?:-(?:globe|coarse))?|water_label_lakes|water_waterway_label)$/,
 			},
 			{ key: "ocean-depth", label: "Ocean depth", match: /^ocean-(?:depth|coast-glow|isobaths|isobath-labels)$/ },
 			{ key: "relief", label: "Relief shading", match: /^(?:hills(?:-slope)?|earth_(?:cliffs|labels_cliff))$/ },

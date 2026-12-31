@@ -9,6 +9,8 @@
  */
 
 import {
+	MailwomanBaseCoarseTileSetID,
+	MailwomanBaseGlobeTileSetID,
 	MailwomanBaseTileSetID,
 	MailwomanBuildingsTileSetID,
 	MailwomanCommercialTileSetID,
@@ -91,7 +93,11 @@ function sourceHasVectorLayer(
 
 	const sourceLayer = String(layer["source-layer"])
 
-	if (layer.source === MailwomanBaseTileSetID) {
+	if (
+		layer.source === MailwomanBaseTileSetID ||
+		layer.source === MailwomanBaseCoarseTileSetID ||
+		layer.source === MailwomanBaseGlobeTileSetID
+	) {
 		return baseLayers.size ? baseLayers.has(sourceLayer) : !BUILD_ONLY_SOURCE_LAYERS.has(sourceLayer)
 	}
 

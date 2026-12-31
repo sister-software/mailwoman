@@ -22,6 +22,8 @@ import {
 	TerrainTileSetID,
 } from "#base/terrain"
 import {
+	MailwomanBaseCoarseTileSetID,
+	MailwomanBaseGlobeTileSetID,
 	MailwomanBaseTileSetID,
 	MailwomanBuildingsTileSetID,
 	MailwomanCommercialTileSetID,
@@ -144,8 +146,24 @@ export class StyleSpecificationComposer {
 				? { ...hillshadeSource, maxzoom: Math.min(hillshadeSource.maxzoom ?? 15, 11) }
 				: hillshadeSource
 
+		const baseSource = spec.sources[MailwomanBaseTileSetID]
+
+		// Cap cloned geography sources at z1 and z5 so lower-zoom Natural Earth lakes stay
+		// opaque underneath newly appearing lakes while z2 and z6 water polygons fade in.
+		const globeBaseSource =
+			!spec.baseLayers && baseSource && baseSource.type === "vector" && !(MailwomanBaseGlobeTileSetID in spec.sources)
+				? { ...baseSource, maxzoom: Math.min(baseSource.maxzoom ?? 15, 1) }
+				: null
+
+		const coarseBaseSource =
+			!spec.baseLayers && baseSource && baseSource.type === "vector" && !(MailwomanBaseCoarseTileSetID in spec.sources)
+				? { ...baseSource, maxzoom: Math.min(baseSource.maxzoom ?? 15, 5) }
+				: null
+
 		this.sources = {
 			...spec.sources,
+			...(globeBaseSource ? { [MailwomanBaseGlobeTileSetID]: globeBaseSource } : {}),
+			...(coarseBaseSource ? { [MailwomanBaseCoarseTileSetID]: coarseBaseSource } : {}),
 			...(hillshadeSource && terrainMeshSource
 				? {
 						[HillshadeTileSetID]: hillshadeSource,
@@ -178,12 +196,19 @@ export class StyleSpecificationComposer {
 	 * An omitted split source falls back to its combined parent tileset or the basemap.
 	 */
 	public get layers(): LayerSpecificationListItem[] {
+		const hasGlobeBase = MailwomanBaseGlobeTileSetID in this.sources
+		const hasCoarseBase = MailwomanBaseCoarseTileSetID in this.sources
 		const hasLandTexture = MailwomanLandTextureTileSetID in this.sources
 		const hasStreets = MailwomanStreetsTileSetID in this.sources
 		const hasNature = MailwomanNatureTileSetID in this.sources
 
 		const layers = Array.from(this.layersList)
-			.filter((layer) => hasLandTexture || !("source" in layer) || layer.source !== MailwomanLandTextureTileSetID)
+			.filter(
+				(layer) =>
+					(hasLandTexture || !("source" in layer) || layer.source !== MailwomanLandTextureTileSetID) &&
+					(hasGlobeBase || !("source" in layer) || layer.source !== MailwomanBaseGlobeTileSetID) &&
+					(hasCoarseBase || !("source" in layer) || layer.source !== MailwomanBaseCoarseTileSetID)
+			)
 			.map((layer) => {
 				if (hasLandTexture && layer.id === NatureLandcoverLayer.id && layer.type === "fill") {
 					return {
