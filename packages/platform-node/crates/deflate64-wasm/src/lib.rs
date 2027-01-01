@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: MIT
 
-//! The WebAssembly boundary for `@mailwoman/core`'s Deflate64 inflater.
+//! The WebAssembly boundary for `@mailwoman/platform-node`'s Deflate64 inflater.
 //!
-//! The exports form a C ABI that `packages/core/lib/fs/deflate64.ts` calls directly. The caller
+//! The exports form a C ABI that `packages/platform-node/lib/fs/deflate64.ts` calls directly. The caller
 //! creates a decoder with `d64_new`, stages a compressed chunk in linear memory allocated by
 //! `d64_alloc`, and calls `d64_inflate` with that chunk and a caller-owned output span. The call
 //! decompresses until the output span is full, the chunk is spent, or the stream ends, and

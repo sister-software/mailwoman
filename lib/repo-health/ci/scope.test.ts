@@ -135,11 +135,21 @@ describe("selectCIScope", () => {
 		}
 	)
 
-	it("selects the rust job and core's suites for a change to core's Deflate64 crate", () => {
-		const scope = selectCIScope(workspaces, files, ["packages/core/crates/deflate64-wasm/src/lib.rs"], [])
+	it("selects the rust job and platform-node's suites for a change to platform-node's Deflate64 crate", () => {
+		const withPlatformNode = [
+			...workspaces,
+			{ name: "@mailwoman/platform-node", directory: "packages/platform-node", dependencies: [] },
+		]
+
+		const scope = selectCIScope(
+			withPlatformNode,
+			files,
+			["packages/platform-node/crates/deflate64-wasm/src/lib.rs"],
+			[]
+		)
 
 		expect(scope).toMatchObject({ full: false, rust: true })
-		expect(scope.affected).toContain("packages/core")
+		expect(scope.affected).toContain("packages/platform-node")
 	})
 
 	it("selects the rust job and neural's suites for a change to a neural crate", () => {

@@ -87,7 +87,7 @@ export interface CIScope {
  * A change to a root workspace file selects every suite.
  */
 const RUST_CRATE_INPUTS = [
-	"packages/core/crates/",
+	"packages/platform-node/crates/",
 	"packages/mtf/crates/",
 	"packages/neural/crates/",
 	"packages/recognizer/crates/",

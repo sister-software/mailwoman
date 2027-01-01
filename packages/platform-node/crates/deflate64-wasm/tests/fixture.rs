@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: MIT
 
-//! Inflates the member of `packages/core/test/fixtures/zip/deflate64.zip` through `Decoder` with
+//! Inflates the member of `packages/platform-node/test/fixtures/zip/deflate64.zip` through `Decoder` with
 //! input and output spans of several sizes, and checks that every split yields the same bytes, the
 //! length and CRC-32 the archive's local header records, and a `DONE` status. The TypeScript suite
 //! compares the bytes with the source itself.
