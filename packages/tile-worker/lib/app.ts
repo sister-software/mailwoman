@@ -23,8 +23,10 @@ import { createR2TileArchiveProvider, DEFAULT_R2_TILE_CATALOG } from "#protomaps
 import {
 	CITY_TILESET_FILE,
 	CITY_TILESET_NAME,
+	FOLIAGE_PACK_FILE,
 	LANDMARK_MODEL_FILE,
 	serveCityModelFile,
+	serveFoliagePack,
 	serveLandmarkModel,
 } from "#routes/city-models"
 import {
@@ -121,9 +123,14 @@ const CITY_MODEL_ROUTE = `/3dtiles/:tileset{${CITY_TILESET_NAME}}/:file{${CITY_T
 const LANDMARK_MODEL_ROUTE = `/landmarks/:file{${LANDMARK_MODEL_FILE}}`
 
 /**
+ * The path of one content-addressed `MWF1` foliage pack.
+ */
+const FOLIAGE_PACK_ROUTE = `/foliage/:file{${FOLIAGE_PACK_FILE}}`
+
+/**
  * Routes that bypass the response cache.
  *
- * A city model file or landmark model goes out gzipped with `encodeBody: "manual"`.
+ * A city model file, landmark model, or foliage pack goes out gzipped with `encodeBody: "manual"`.
  * The cache hands such a body back as unencoded bytes.
  *
  * The edge then compresses those bytes again.
@@ -134,6 +141,7 @@ const LANDMARK_MODEL_ROUTE = `/landmarks/:file{${LANDMARK_MODEL_FILE}}`
 const UNCACHED_ROUTES = new Set([
 	CITY_MODEL_ROUTE,
 	LANDMARK_MODEL_ROUTE,
+	FOLIAGE_PACK_ROUTE,
 	"/geolocate",
 	EARTH_RUNTIME_CATALOG_ROUTE,
 	EARTH_RUNTIME_LANDMARK_ROUTE,
@@ -183,6 +191,7 @@ export const TILE_WORKER_ROUTES: ReadonlyArray<readonly [path: string, handler: 
 	[`/styles/:style{${STYLE_FILE}}`, serveBasemapStyle],
 	[EARTH_RUNTIME_CATALOG_ROUTE, serveEarthRuntimeCatalog],
 	[EARTH_RUNTIME_LANDMARK_ROUTE, serveEarthRuntimeLandmark],
+	[FOLIAGE_PACK_ROUTE, serveFoliagePack],
 ]
 
 function catalogForEnv(rawCatalog: string | undefined): readonly TileCatalogEntry[] {

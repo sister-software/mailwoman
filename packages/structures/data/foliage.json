@@ -1,0 +1,17 @@
+{
+	"schemaVersion": 1,
+	"id": "mailwoman-foliage-pack",
+	"format": "MWF1",
+	"formatVersion": 1,
+	"distribution": "public-redistribution",
+	"cacheMode": "public-immutable",
+	"path": "foliage/505f10f7-pack.bin",
+	"sha256": "505f10f730dcc9f428069d11ccba6e011972a5ef41cf6d8522ab4bb5edfc32d7",
+	"bytes": 39900,
+	"archetypeCount": 24,
+	"license": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial",
+	"copyrightHolder": "Teffen Ellis",
+	"creator": "Catty Donnelly",
+	"operator": "Nirrius LLC d/b/a Sister Software",
+	"attribution": "© Teffen Ellis (artwork by Catty Donnelly, CC-BY-NC-SA-4.0 OR LicenseRef-Commercial via Nirrius LLC d/b/a Sister Software: https://earth.mailwoman.post/sources)"
+}

@@ -55,6 +55,9 @@ const BASEMAP_ATTRIBUTION = [
 	<a key="gebco" href="https://www.gebco.net" target="_blank" rel="noreferrer">
 		{UNDERSEA_ATTRIBUTION}
 	</a>,
+	<a key="foliage" href="https://earth.mailwoman.post/sources" target="_blank" rel="noreferrer">
+		Foliage © Teffen Ellis (artwork by Catty Donnelly)
+	</a>,
 	<a key="protomaps" href="https://protomaps.com" target="_blank" rel="noreferrer">
 		Protomaps
 	</a>,

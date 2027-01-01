@@ -10,6 +10,8 @@ import { hexToLinearRGB, type LinearRGB } from "@mailwoman/cartographer/styles/c
 import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
 import type { CustomRenderMethodInput, Map as MapLibreMap } from "maplibre-gl"
 
+import { PRODUCTION_CONFIG } from "#config"
+
 import type { SceneHorizon } from "../horizon-haze/pitch.ts"
 import type { cameraMercatorPosition } from "../mercator-world.ts"
 import { mercatorWorld } from "../mercator-world.ts"
@@ -18,10 +20,10 @@ import {
 	type DecodedFoliageArchetype,
 	decodeFoliagePack,
 	FOLIAGE_ARCHETYPE_COUNT,
-	FOLIAGE_PACK_URL,
 	FOLIAGE_VERTEX_STRIDE,
 	type FoliageArchetypeID,
 	type FoliageMeshGeometry,
+	resolveFoliagePackURL,
 } from "./foliage-pack.ts"
 import { TREE_TILE_EXTENT, TREE_TILE_SCALE, TREE_TILE_ZOOM } from "./stage.ts"
 
@@ -419,11 +421,12 @@ export function createTreeBatchVAO(
 }
 
 /**
- * Fetches and decodes `public/foliage/pack.bin` (`MWF1`) once per browser session.
+ * Fetches and decodes the content-addressed `MWF1` foliage pack from the tile
+ * Worker once per browser session.
  */
 export function loadFoliagePack(): Promise<readonly DecodedFoliageArchetype[]> {
 	if (!cachedFoliagePackPromise) {
-		cachedFoliagePackPromise = fetch(FOLIAGE_PACK_URL)
+		cachedFoliagePackPromise = fetch(resolveFoliagePackURL(PRODUCTION_CONFIG.tileWorkerURL))
 			.then(async (response) => {
 				if (!response.ok) {
 					throw new Error(`Failed to fetch foliage pack (${response.status})`)
