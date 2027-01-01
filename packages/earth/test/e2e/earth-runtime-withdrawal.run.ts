@@ -63,7 +63,7 @@ function randomHexSecret(byteLength: number): string {
 
 function parseCLIArgs(argv: readonly string[]): { readonly reportDir: string | null; readonly ffsRoot: string } {
 	let reportDir: string | null = null
-	let ffsRoot = DEFAULT_FFS_ROOT
+	let ffsRoot: string = DEFAULT_FFS_ROOT
 
 	for (let i = 0; i < argv.length; i += 1) {
 		const arg = argv[i]
@@ -78,7 +78,9 @@ function parseCLIArgs(argv: readonly string[]): { readonly reportDir: string | n
 	return { reportDir, ffsRoot }
 }
 
-function createDiskR2Bucket(rootDir: string): { readonly bucket: R2Bucket; readonly readKeys: string[] } {
+type LocalR2Bucket = TileWorkerEnv["MAILWOMAN_TILES_BUCKET"]
+
+function createDiskR2Bucket(rootDir: string): { readonly bucket: LocalR2Bucket; readonly readKeys: string[] } {
 	const readKeys: string[] = []
 
 	const bucket = {
@@ -109,7 +111,7 @@ function createDiskR2Bucket(rootDir: string): { readonly bucket: R2Bucket; reado
 				return null
 			}
 		},
-	} as unknown as R2Bucket
+	} as unknown as LocalR2Bucket
 
 	return { bucket, readKeys }
 }
@@ -500,11 +502,11 @@ async function run(): Promise<void> {
 
 		const retainedToken = preWithdrawSession.assetTokens[tonkaLod0Path]!
 
-		let releaseHeldLOD0: (() => void) | null = null
+		const heldLOD0: { release?: () => void } = {}
 
 		await page.route(`**/earth-runtime/v1/${tonkaMeta.lods[0]!.path}`, async (route) => {
 			await new Promise<void>((resolveHold) => {
-				releaseHeldLOD0 = resolveHold
+				heldLOD0.release = resolveHold
 				setTimeout(resolveHold, 4000)
 			})
 
@@ -557,7 +559,7 @@ async function run(): Promise<void> {
 		const clientRemovalMs = Date.now() - withdrawnAtMs
 
 		// Release any held in-flight response and assert no stale reactivation.
-		releaseHeldLOD0?.()
+		heldLOD0.release?.()
 		await page.waitForTimeout(800)
 		assert((await tonkaCredit.count()) === 0, "Delayed response must not reactivate withdrawn Tonka Tower")
 
