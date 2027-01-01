@@ -10,7 +10,7 @@
  *   The pipeline module is lazy-imported so `--help` never faults without optional peers.
  */
 
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
 
 import { type CommandComponent, type CommandSpec, CommandTaskResult, useCommandTask, useStageProgress } from "#cli-kit"
 

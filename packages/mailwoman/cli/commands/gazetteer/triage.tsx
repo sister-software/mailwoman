@@ -7,9 +7,9 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { makeDirectories, writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import type { TriageRow, TriageSummary } from "@mailwoman/gazetteer/tools/pipeline/wof/triage"
+import { makeDirectories, writeLocalJSONLFile } from "@mailwoman/platform-node/fs/writers"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
 import { Box, Text } from "ink"
 import { PathBuilder, dirname } from "path-ts"
 
@@ -44,7 +44,7 @@ const GazetteerTriage: CommandComponent<typeof spec> = ({ options }) => {
 			triage: { CoverageVerdict, triageWOFCurrency },
 		} = await allKeyed({
 			utils: import("@mailwoman/core/utils"),
-			dataRoot: import("@mailwoman/core/data-root"),
+			dataRoot: import("@mailwoman/platform-node/data-root"),
 			paths: import("@mailwoman/resolver-wof-sqlite/paths"),
 			triage: import("@mailwoman/gazetteer/tools/pipeline/wof/triage"),
 		})

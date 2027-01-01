@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
 import { readLayerManifest, type layerschemadatabase } from "@mailwoman/core/layers"
 import { LayerTier } from "@mailwoman/license/publication"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import type { StreetTableDatabase } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
 import { StreetTableCentroidLookup } from "@mailwoman/resolver-wof-sqlite/labels/street/table/centroid"

@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { readLayerCoverage, readLayerManifest, type layerschemadatabase } from "@mailwoman/core/layers"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { STAGING_MANIFEST_FILE } from "@mailwoman/osm/tools/staging/manifest"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import type { StreetTableDatabase } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
 import { RangeStreetTable } from "@mailwoman/resolver-wof-wasm/httpvfs/street/table"
 import { shortCellToInt } from "@mailwoman/spatial"

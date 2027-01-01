@@ -16,8 +16,8 @@
  */
 
 import { isOfficialLanguage } from "@mailwoman/codex/country"
-import { simpleSHA3 } from "@mailwoman/core/crypto"
 import { OVERTURE_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
+import { simpleSHA3 } from "@mailwoman/platform-node/crypto/node"
 // These imports are type-only because the package is an optional peer that callers load lazily.
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite"
 import { classifyOvertureDivisionName } from "@mailwoman/resolver-wof-sqlite/schema/name-variant"

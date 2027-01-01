@@ -6,16 +6,16 @@
  * under the data root and opens the backend and its capital index over them.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { ServingRole } from "@mailwoman/core/layers"
-import { repoRootPathBuilder } from "@mailwoman/core/paths"
 import type { ResolverBackend } from "@mailwoman/core/resolver"
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
-import { CommandError } from "@mailwoman/core/scripting/command"
 import { createLogger } from "@mailwoman/logger"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { repoRootPathBuilder } from "@mailwoman/platform-node/paths"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import type { PlaceLookup, WOFCandidateTableLookup } from "@mailwoman/resolver-wof-sqlite"
 import { readCapitalPoints } from "@mailwoman/resolver-wof-sqlite/candidate/capital-schema"
 import { CapitalIndex, type CapitalPoint } from "@mailwoman/resolver-wof-sqlite/candidate/capitals"

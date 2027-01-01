@@ -8,8 +8,8 @@
  *   Both throw for an unreadable file, so a caller cannot mistake a read failure for an empty file.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import type { PathBuilderLike } from "path-ts"
 
 import { openParquetRowStream, type ParquetRowStreamOptions, validateRowLimit } from "#parquet/streams"

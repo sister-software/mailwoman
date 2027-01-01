@@ -5,10 +5,10 @@
  * Computes CI scope and writes GitHub Actions outputs without running tests.
  */
 
-import { liveEnv } from "@mailwoman/core/env"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { appendLocalTextFile } from "@mailwoman/core/fs/writers"
-import { git, trackedFiles } from "@mailwoman/core/repo/git"
+import { liveEnv } from "@mailwoman/platform-node/env"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { appendLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { git, trackedFiles } from "@mailwoman/platform-node/repo/git"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 import { z } from "zod"

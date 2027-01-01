@@ -11,9 +11,9 @@
  *   Skips per-package when the binary is absent, since a lean checkout legitimately has none.
  */
 
-import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { repoRootPath } from "@mailwoman/core/paths"
+import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { describe, expect, test } from "vitest"
 

@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { isFileSync, pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { AddressPointLookup } from "@mailwoman/core/resolver"
+import { isFileSync, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { dirname, resolvePath, type PathBuilderLike } from "path-ts"
 

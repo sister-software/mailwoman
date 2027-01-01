@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
 import {
 	createLayerCoverageTable,
 	createLayerManifestTable,
@@ -9,6 +8,7 @@ import {
 	writeLayerManifest,
 	type layerschemadatabase,
 } from "@mailwoman/core/layers"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import {
 	POILookup,

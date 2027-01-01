@@ -9,8 +9,8 @@
 
 import { OVERTURE_ADDRESSES_RELEASE } from "@mailwoman/core/asset/overture-pins"
 import { hashFNV1a } from "@mailwoman/core/coarse-placer/fnv-hash"
-import { dataRootPath, snapshotSourcePath } from "@mailwoman/core/data-root"
-import { makeDirectories, writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
+import { dataRootPath, snapshotSourcePath } from "@mailwoman/platform-node/data-root"
+import { makeDirectories, writeLocalJSONLFile } from "@mailwoman/platform-node/fs/writers"
 import { errorMessage } from "@mailwoman/sdk/errors/schema"
 import { type PathBuilderLike, resolvePath, resolvePathBuilder } from "path-ts"
 

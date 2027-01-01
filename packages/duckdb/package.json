@@ -63,7 +63,8 @@
 		"access": "public"
 	},
 	"dependencies": {
-		"@mailwoman/core": "workspace:*"
+		"@mailwoman/core": "workspace:*",
+		"@mailwoman/platform-node": "workspace:*"
 	},
 	"devDependencies": {
 		"@duckdb/node-api": "^2.0.1-r.1"

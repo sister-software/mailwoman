@@ -12,11 +12,11 @@
  *   Usage: node packages/mailwoman/tools/dev-tools/data/wof/unit-merger.run.ts --spec <file> [--dry-run]
  */
 
-import { wofReposPath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments, requiredArgument } from "@mailwoman/core/scripting/arguments"
 import { applyUnitMergers, type UnitMergerSpec } from "@mailwoman/gazetteer/tools/pipeline/wof/unit-merger"
+import { wofReposPath } from "@mailwoman/platform-node/data-root"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments, requiredArgument } from "@mailwoman/platform-node/scripting/arguments"
 
 const { values } = parseArguments({
 	options: {

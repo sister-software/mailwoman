@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { removePathIfPresent } from "@mailwoman/core/fs/writers"
-import { workspacePath } from "@mailwoman/core/paths"
+import { removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 import { describe, expect, it } from "vitest"
 
 import { runAdapter } from "#runner"

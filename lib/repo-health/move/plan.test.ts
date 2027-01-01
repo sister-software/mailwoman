@@ -11,11 +11,11 @@
  *   The index records each rename, so reviewers see moved files instead of a deletion beside an addition.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { realPath } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { createSymbolicLink, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { git } from "@mailwoman/core/repo/git"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { realPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { createSymbolicLink, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { git } from "@mailwoman/platform-node/repo/git"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 import { describe, expect, test } from "vitest"

@@ -5,8 +5,8 @@
  * @file `countHoldoutSpans` and `holdoutSpanFindings`: region and locality spans on each side of the split.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { afterAll, describe, expect, it } from "vitest"
 
 import {

@@ -16,12 +16,12 @@
 
 import { isAlpha2CodeShape } from "@mailwoman/codex/country"
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { CommandError } from "@mailwoman/core/scripting/command"
 import { BuildProfile, PriorOutput } from "@mailwoman/corpus/build/types"
 import type { AdapterOptions } from "@mailwoman/corpus/types"
 import { LicensePolicy } from "@mailwoman/license/policy"
 import { createLogger } from "@mailwoman/logger"
 import { createInkLogger, createInkLogSink, type InkLogRecord } from "@mailwoman/logger/ink"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { Box, Text } from "ink"
 import { useEffect, useState } from "react"
 

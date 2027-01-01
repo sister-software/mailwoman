@@ -5,7 +5,7 @@
  * @file Tests for {@linkcode parseForm499} (streaming TSV parser) and {@linkcode classifyFiler}
  */
 
-import { resolvePackageDirectory } from "@mailwoman/core/module/resolvers"
+import { resolvePackageDirectory } from "@mailwoman/platform-node/module/resolvers"
 import type { PathBuilder } from "path-ts"
 import { describe, expect, it } from "vitest"
 

@@ -12,8 +12,8 @@
  */
 
 import { type LayerTerms, resolveLayerTerms, type SourceLocator } from "@mailwoman/core/layers/provenance"
-import { licenseTextURL } from "@mailwoman/core/license/text-url"
 import { licenseIdentifiers, summarizeLicense } from "@mailwoman/license/obligations"
+import { licenseTextURL } from "@mailwoman/license/runtime/text-url"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { type InventoryEntry, type InventoryReport, type LayerManifest, Provenance } from "#data/catalog/inventory"

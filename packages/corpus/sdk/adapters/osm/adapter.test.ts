@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
 import { LicensePolicy, LicenseRefusalKind, licenseVerdict } from "@mailwoman/license/policy"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { writeLocalJSONLFile } from "@mailwoman/platform-node/fs/writers"
 import { OSM_LICENSE } from "@mailwoman/source-register/sources/osm"
 import type { PathBuilder } from "path-ts"
 import { describe, expect, it } from "vitest"

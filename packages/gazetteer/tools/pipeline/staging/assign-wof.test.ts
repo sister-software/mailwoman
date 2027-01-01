@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, writeLocalJSONFileAtomically } from "@mailwoman/platform-node/fs/writers"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import type { PolygonDatabase } from "@mailwoman/resolver-wof-sqlite/schema/polygon"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"

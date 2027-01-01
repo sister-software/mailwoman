@@ -8,9 +8,9 @@
  *   the same derivation identity.
  */
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { LicensePolicy } from "@mailwoman/license/policy"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { canonicalJSON } from "@mailwoman/sdk/values/json"
 import { committedRowLicenseInputs } from "@mailwoman/source-register/row-license"
 

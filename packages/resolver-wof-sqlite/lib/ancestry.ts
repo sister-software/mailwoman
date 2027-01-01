@@ -13,7 +13,7 @@
  *   Forward resolution rarely sees those as ancestor placetypes, while reverse geocoding always does.
  */
 
-import { allRows } from "@mailwoman/core/utils"
+import { allRows } from "@mailwoman/platform-node/utils/sqlite-rows"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 
 import { placetypeDepth } from "#ancestry/depth"

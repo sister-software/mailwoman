@@ -6,12 +6,12 @@
  *   outputs it still knows, so orphaned files left by a source rename or branch switch are removed too.
  */
 
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { removeDirectory } from "@mailwoman/core/fs/writers"
-import { assertDirectoryIsUntracked, cleanDirectory, cleanFile } from "@mailwoman/core/module/clean"
-import { WorkspacePackages, type WorkspacePackage } from "@mailwoman/core/module/workspace"
-import { retiredWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
-import { OperationEffect } from "@mailwoman/core/scripting"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { removeDirectory } from "@mailwoman/platform-node/fs/writers"
+import { assertDirectoryIsUntracked, cleanDirectory, cleanFile } from "@mailwoman/platform-node/module/clean"
+import { WorkspacePackages, type WorkspacePackage } from "@mailwoman/platform-node/module/workspace"
+import { retiredWorkspaceDirectories } from "@mailwoman/platform-node/repo/workspaces"
+import { OperationEffect } from "@mailwoman/platform-node/scripting"
 import { relative, resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 import { z } from "zod"

@@ -20,7 +20,12 @@
  *   because capture runs to the outermost requested element's close.
  */
 
-import { childElement, childElements, type MarkupElement, streamMarkupElements } from "@mailwoman/core/html/elements"
+import {
+	childElement,
+	childElements,
+	type MarkupElement,
+	streamMarkupElements,
+} from "@mailwoman/transport/html/elements"
 
 /**
  * One `<link>` of a feed or of one of its entries.

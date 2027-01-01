@@ -16,6 +16,8 @@
 		{ "path": "../core" },
 		{ "path": "../match" },
 		{ "path": "../record" },
-		{ "path": "../entity-resolution" }
+		{ "path": "../entity-resolution" },
+		{ "path": "../platform-node" },
+		{ "path": "../transport" }
 	]
 }

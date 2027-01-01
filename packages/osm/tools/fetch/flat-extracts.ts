@@ -20,11 +20,11 @@
  *   The planner reports and doesn't move a file when none of these sources settles its region.
  */
 
-import { readLocalJSONFile, sortedGlob } from "@mailwoman/core/fs/readers"
-import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
-import { writeSnapshot } from "@mailwoman/core/fs/snapshot"
-import { copyPath, movePath, removePath } from "@mailwoman/core/fs/writers"
 import { isoDate } from "@mailwoman/core/utils"
+import { readLocalJSONFile, sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeSnapshot } from "@mailwoman/platform-node/fs/snapshot"
+import { copyPath, movePath, removePath } from "@mailwoman/platform-node/fs/writers"
 import { basename, PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { geofabrikExtractFileName, geofabrikExtractPath, geofabrikSnapshotDirectory } from "#paths"

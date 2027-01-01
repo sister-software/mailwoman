@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { AddressTree } from "@mailwoman/core/decoder"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { GeocodeResultSchema, SHAPE_EXPOSURE_STATUS } from "@mailwoman/core/geocode"
 import {
 	buildShapeExposureArtifactFromCounts,
@@ -11,6 +9,8 @@ import {
 	type ModelArtifactIdentity,
 } from "@mailwoman/core/geocode/shape-exposure"
 import { EMPTY_PLACE_FIELDS, type ResolvedPlace, type Resolver } from "@mailwoman/core/resolver"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { createWOFResolver } from "@mailwoman/resolver"
 import { describe, expect, test } from "vitest"
 

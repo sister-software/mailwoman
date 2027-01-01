@@ -60,7 +60,7 @@
  * then ends on the first page that returns no features instead of recording a wrong total.
  */
 
-import { readCheckedWFSFeatureCount, type APIClient } from "@mailwoman/core/api"
+import { readCheckedWFSFeatureCount, type APIClient } from "@mailwoman/transport"
 import type { PathBuilderLike } from "path-ts"
 
 import type { BaseFetchOptions, FetchSummary } from "#sdk/fetch/download"

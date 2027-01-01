@@ -18,9 +18,9 @@
  *   A record already filed under a parent keeps it, and a second run changes zero files.
  */
 
-import { sortedGlob } from "@mailwoman/core/fs/readers"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { nextMailwomanWOFID } from "@mailwoman/core/resolver/synthetic-id-ranges"
+import { sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { readGeonamesDivisions, type GeonamesCurrentDivision } from "#tools/pipeline/admin/former-divisions"

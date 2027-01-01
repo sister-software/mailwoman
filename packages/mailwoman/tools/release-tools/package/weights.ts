@@ -14,7 +14,6 @@
  *   The JSON files are tab-indented with each `Map` in its insertion order (`packageFileText`).
  */
 
-import { copyFileTo, makeDirectories, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { pyFixed } from "@mailwoman/core/math/numeric"
 import {
 	bioLabelsOf,
@@ -28,6 +27,7 @@ import {
 } from "@mailwoman/neural/labels"
 import { labelSetContract } from "@mailwoman/neural/labels/semantic-tags"
 import type { AddressSystemRegistry } from "@mailwoman/neural/tools/address-system-registry"
+import { copyFileTo, makeDirectories, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { orderedJSON, parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { join, type PathBuilderLike } from "path-ts"
 

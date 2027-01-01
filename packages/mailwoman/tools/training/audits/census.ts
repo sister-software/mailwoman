@@ -19,9 +19,9 @@
  *   The grouping augmentation is left off, as the Python audits' emit policy left it.
  */
 
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import type { TrainingConfig } from "@mailwoman/corpus/training/config/schema"
 import { mtfNode, type MTFNode, type SampledRow } from "@mailwoman/mtf/tools/sampler/native"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 import { loadTrainingConfig } from "../config.ts"
 import { configAugment, emittedDraws, openRawRows, type AugmentProbabilities } from "../sampler.ts"

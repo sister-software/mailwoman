@@ -17,10 +17,10 @@
  *   `packages/structures/data/licenses/` with the publisher's terms, per `packages/structures/AGENTS.md`.
  */
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { writeLocalBuffer, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalBuffer, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 /**
  * The publisher's landing page.

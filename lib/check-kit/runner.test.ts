@@ -5,9 +5,9 @@
  * The runner propagates a failing command's exit status and writes its output to the log it names.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { repoRootPath } from "@mailwoman/core/paths"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { describe, expect, it } from "vitest"
 
 import { findCheckCommand } from "#check-kit/registry"

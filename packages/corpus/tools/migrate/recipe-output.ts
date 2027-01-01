@@ -8,8 +8,8 @@
  * `register` is `mailwoman-derived-tuples` for every row, because naming a publisher would record inference as fact.
  */
 
-import { openWriteStream } from "@mailwoman/core/fs/streams"
-import { once } from "@mailwoman/core/utils/events"
+import { openWriteStream } from "@mailwoman/platform-node/fs/streams"
+import { once } from "@mailwoman/platform-node/utils/events"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { retiredSourceName } from "@mailwoman/source-register/source-names"
 import type { PathBuilderLike } from "path-ts"

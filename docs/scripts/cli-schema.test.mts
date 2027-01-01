@@ -6,8 +6,8 @@
  *   entries, and a directory beside a command file of the same name keeps that command in the tree.
  */
 
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { afterEach, describe, expect, it } from "vitest"
 

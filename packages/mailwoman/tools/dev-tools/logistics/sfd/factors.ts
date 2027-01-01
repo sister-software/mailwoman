@@ -7,7 +7,7 @@
  * Uses UK DESNZ (OGL-UK-3.0) and US EPA (public domain) tables with zero proprietary GLEC IP.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import type { PathBuilderLike } from "path-ts"
 
 import { type EmissionFactorEntry, type EmissionFactorTable, TransportMode } from "#tools/dev-tools/logistics/sfd/types"

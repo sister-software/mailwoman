@@ -35,12 +35,12 @@
  *     --ids es-op3-label-cabestreros,gb-op2-east-west-fortess [--release 2026-05-20.0] [--json <out>]
  */
 
-import { snapshotSourceDirectory } from "@mailwoman/core/data-root"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { gbOSOpenCanonicalRowsPath } from "@mailwoman/corpus/sdk/gb/adapters/os-open/adapter"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { snapshotSourceDirectory } from "@mailwoman/platform-node/data-root"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import {
 	normalizeStreetForKeyLocale,
 	parseStreetLocale,

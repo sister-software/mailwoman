@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
 import { Text } from "ink"
 
 import { type CommandSpec, CommandTaskResult, type CommandComponent, useCommandTask, useStageProgress } from "#cli-kit"

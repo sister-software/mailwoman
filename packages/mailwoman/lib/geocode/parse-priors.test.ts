@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { NUMBERED_MORPHOLOGY_OPTS, type FSTMatcherLike } from "@mailwoman/core/pipeline"
 import { createAnchorRegionLookup } from "@mailwoman/neural/labels/postcode/anchor/regions"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { describe, expect, it } from "vitest"
 
 import { loadParsePriors, parsePriorOptions, postcodePrefixIndexPaths } from "#geocode/parse-priors"

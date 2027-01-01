@@ -3,7 +3,7 @@
 
 import type { ComponentTag } from "@mailwoman/codex/component"
 import type { AddressNode, AddressTree } from "@mailwoman/core/decoder/types"
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
 import { aroundAll, describe, expect, test } from "vitest"
 
 import type { MailwomanLookupLike } from "#browser-cascade"

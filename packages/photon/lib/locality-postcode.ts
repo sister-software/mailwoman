@@ -10,8 +10,8 @@
  *   A machine without the DBs degrades to no enrichment.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { PostcodeLocalityDatabase } from "@mailwoman/gazetteer/locality-postcode-schema"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 

@@ -23,12 +23,12 @@ import {
 	servedCollections,
 } from "@mailwoman/api/ogc"
 import { worldCountries } from "@mailwoman/codex/country/sets"
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { LayerTerms } from "@mailwoman/core/layers/provenance"
-import type { NamedPath } from "@mailwoman/core/paths"
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { parseDataPolicy } from "@mailwoman/license/refusals"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import type { NamedPath } from "@mailwoman/platform-node/paths"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
 import {
 	PostcodePlaceBrowser,
 	wofDatabaseHoldsPostcodes,

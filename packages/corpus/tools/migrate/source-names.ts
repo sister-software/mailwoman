@@ -22,8 +22,8 @@
  *   re-encodes the file.
  */
 
-import { md5Hex } from "@mailwoman/core/crypto/hash"
 import { escapeSQLIdentifier, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { md5Hex } from "@mailwoman/platform-node/crypto/hash"
 import { currentSourceName } from "@mailwoman/source-register/source-names"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 

@@ -6,13 +6,13 @@
  *   the candidate gazetteer, graded on the board's own coordinate.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { mulberry32 } from "@mailwoman/core/math/random"
 import type { Resolver } from "@mailwoman/core/resolver"
-import { runIfScript } from "@mailwoman/core/scripting"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { NeuralAddressClassifier } from "@mailwoman/neural"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { runIfScript } from "@mailwoman/platform-node/scripting"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { createWOFResolver } from "@mailwoman/resolver"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"

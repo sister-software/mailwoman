@@ -6,10 +6,10 @@
  *   TIGER/Line archives stream straight to disk without response caching.
  */
 
-import type { ClockLike } from "@mailwoman/core/api/clock"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { verifyZipIntegrity } from "@mailwoman/core/fs/zip"
-import { streamToDisk } from "@mailwoman/core/utils"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { verifyZipIntegrity } from "@mailwoman/platform-node/fs/zip"
+import type { ClockLike } from "@mailwoman/sdk/async/clock"
+import { streamToDisk } from "@mailwoman/transport/stream-to-disk"
 import type { PathBuilderLike } from "path-ts"
 
 /**

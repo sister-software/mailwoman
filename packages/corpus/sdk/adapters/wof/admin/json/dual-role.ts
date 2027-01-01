@@ -20,8 +20,8 @@
  */
 
 import { foldToken } from "@mailwoman/codex/names/normalize"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { repoRootPath } from "@mailwoman/core/paths"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import type { PathBuilderLike } from "path-ts"
 

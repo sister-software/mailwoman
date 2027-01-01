@@ -20,8 +20,8 @@
  */
 
 import { CA_PROVINCES } from "@mailwoman/codex/ca"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"

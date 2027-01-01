@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { copyFileTo } from "@mailwoman/core/fs/writers"
 import { OVERTURE_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import { allRows, getRow } from "@mailwoman/core/utils"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { copyFileTo } from "@mailwoman/platform-node/fs/writers"
+import { allRows, getRow } from "@mailwoman/platform-node/utils/sqlite-rows"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { rectanglePolygon } from "@mailwoman/spatial/geometries/shapes"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

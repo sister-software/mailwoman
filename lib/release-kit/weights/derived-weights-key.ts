@@ -8,12 +8,12 @@
  *   produces new artifacts rather than letting the store serve old ones under the old key.
  */
 
-import { createHash } from "@mailwoman/core/crypto/hash"
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
-import { type NamedPath, repoRootPath, repoRootPathBuilder } from "@mailwoman/core/paths"
 import { POSTCODE_BINARY_KEY_FLOORS } from "@mailwoman/gazetteer/tools/pipeline/postcode/binary"
+import { createHash } from "@mailwoman/platform-node/crypto/hash"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { type NamedPath, repoRootPath, repoRootPathBuilder } from "@mailwoman/platform-node/paths"
 import { type PathBuilderLike, relative, resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

@@ -6,8 +6,8 @@
  *   `@mailwoman/license/policy` matches.
  */
 
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { escapeRegExp } from "@mailwoman/core/strings/regexp"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
 
 /**
  * Compile an `--exclude-licenses` spec (comma-separated, e.g. `"ODbL,CC-BY-SA"`) into anchored,

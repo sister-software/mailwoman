@@ -5,7 +5,7 @@
  * @file Locates the `mailwoman` executable inside a clean-install probe project.
  */
 
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
 import type { PathBuilder } from "path-ts"
 
 /**

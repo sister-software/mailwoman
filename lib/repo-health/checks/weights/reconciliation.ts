@@ -7,8 +7,8 @@
  * A card version and a manifest version are two series by design, so this check doesn't compare them.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
 import { resolvePath } from "path-ts"
 
 import { weightsRightsRecords } from "#release-kit/weights/rights/write"

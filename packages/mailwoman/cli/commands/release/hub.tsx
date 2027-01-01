@@ -90,7 +90,7 @@ export const spec = {
 const ReleaseHFHub: CommandComponent<typeof spec> = ({ options, args }) => {
 	const state = useCommandTask(async () => {
 		const { argsMod, hubMod } = await allKeyed({
-			argsMod: import("@mailwoman/core/scripting/arguments"),
+			argsMod: import("@mailwoman/platform-node/scripting/arguments"),
 			hubMod: import("#tools/release-tools/publish/hub"),
 		})
 

@@ -31,10 +31,10 @@
  *   The shipped bundle's delta is 10.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { removePath } from "@mailwoman/core/fs/writers"
-import { repoRootPathBuilder } from "@mailwoman/core/paths"
-import { spawnProcessSync } from "@mailwoman/core/scripting/process"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { removePath } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPathBuilder } from "@mailwoman/platform-node/paths"
+import { spawnProcessSync } from "@mailwoman/platform-node/scripting/process"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import {
 	committedSoftFeedLinks,

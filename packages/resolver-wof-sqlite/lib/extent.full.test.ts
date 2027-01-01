@@ -6,7 +6,7 @@
  *   and `wof-polygons-world-t0001-2026-11-25.db` artifacts on disk.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { openBuiltClient } from "@mailwoman/sqlite/sealed"
 import { describe, expect, test } from "vitest"
 

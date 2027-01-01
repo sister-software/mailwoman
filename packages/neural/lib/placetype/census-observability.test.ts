@@ -14,8 +14,8 @@
  */
 
 import type { ComponentTag } from "@mailwoman/codex/component"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
 import { afterAll, describe, expect, test } from "vitest"
 
 import { NeuralAddressClassifier } from "#classifier"

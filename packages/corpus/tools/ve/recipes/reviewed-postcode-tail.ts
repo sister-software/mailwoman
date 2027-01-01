@@ -9,9 +9,9 @@
  *   None does today, so the file holds no tuple and the recipe refuses to run.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { resolveModulePath } from "@mailwoman/core/module/resolvers"
 import { stripCombiningMarks } from "@mailwoman/normalize/fold"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { resolveModulePath } from "@mailwoman/platform-node/module/resolvers"
 import { defaultRecipeSource } from "@mailwoman/source-register/source-names"
 import type { PathBuilderLike } from "path-ts"
 

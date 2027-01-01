@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { GitClient } from "@mailwoman/core/repo/git"
-import { spawnProcess } from "@mailwoman/core/scripting/process"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { GitClient } from "@mailwoman/platform-node/repo/git"
+import { spawnProcess } from "@mailwoman/platform-node/scripting/process"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilder } from "path-ts"
 import { afterAll, describe, expect, it } from "vitest"

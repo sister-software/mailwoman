@@ -7,6 +7,10 @@
 		{ "path": "../sdk" },
 		{ "path": "./tsconfig.json" },
 		{ "path": "./tools" },
-		{ "path": "../resolver-wof-wasm" }
+		{ "path": "../resolver-wof-wasm" },
+		{ "path": "../license" },
+		{ "path": "../osm" },
+		{ "path": "../platform-node" },
+		{ "path": "../transport" }
 	]
 }

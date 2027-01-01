@@ -6,13 +6,13 @@
  *   manifest formatted so `oxfmt --check` exits 0 under the repository configuration.
  */
 
-import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { copyFileTo, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { pathToFileURL } from "@mailwoman/core/module/file-url"
-import { resolvePackageCommand } from "@mailwoman/core/module/package-command"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { spawnProcessSync } from "@mailwoman/core/scripting/process"
+import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { copyFileTo, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { pathToFileURL } from "@mailwoman/platform-node/module/file-url"
+import { resolvePackageCommand } from "@mailwoman/platform-node/module/package-command"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { spawnProcessSync } from "@mailwoman/platform-node/scripting/process"
 import { describe, expect, it } from "vitest"
 
 import { appendAdminBuildLog } from "#tools/pipeline/admin/build-log"

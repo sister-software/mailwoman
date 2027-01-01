@@ -17,7 +17,7 @@
  *   A point with no postcode is counted for its state and left out of every county.
  */
 
-import { APIClient } from "@mailwoman/core/api"
+import { APIClient } from "@mailwoman/transport"
 
 /**
  * The ratio below which the census reports a county as thin: address points

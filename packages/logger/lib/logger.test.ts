@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: MIT
 
 import { spawnSync } from "node:child_process"
 import { dirname, resolve } from "node:path"

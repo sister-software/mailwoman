@@ -6,8 +6,6 @@
  *   and any POI-shaped layer whose caller states its own manifest terms.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, removePath } from "@mailwoman/core/fs/writers"
 import {
 	type CoverageCell,
 	createLayerCoverageTable,
@@ -19,6 +17,8 @@ import {
 import { CoverageBasis, EpistemicStatus, NameKind } from "@mailwoman/evidence"
 import { assertTierMatchesLicense, LayerTier } from "@mailwoman/license/publication"
 import type { POISourceRow } from "@mailwoman/osm/sdk/extract/poi"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories, removePath } from "@mailwoman/platform-node/fs/writers"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { POI_ROW_PLACETYPE, writeOutcomeDefaults } from "@mailwoman/resolver-wof-sqlite/outcome/schema"
 import {

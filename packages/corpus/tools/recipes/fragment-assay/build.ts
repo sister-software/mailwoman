@@ -11,12 +11,12 @@
  */
 
 import { layoutForCountry, layoutPrintsNumberBeforeStreet } from "@mailwoman/codex/address/layouts"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { pySum } from "@mailwoman/core/math/numeric"
 import { SeededRandom } from "@mailwoman/core/math/random"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
 import { splitWhitespace } from "@mailwoman/core/strings/unicode"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { orderedJSON } from "@mailwoman/sdk/values/json"
 import { stampRowLicenses } from "@mailwoman/source-register/row-license"
 import { TextSpliterator } from "spliterator"

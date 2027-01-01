@@ -6,8 +6,8 @@
  * check for the unified OpenStreetMap staging place-assignment job.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFileAtomically } from "@mailwoman/platform-node/fs/writers"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 /**

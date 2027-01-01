@@ -8,7 +8,7 @@
  *   is created, so a refused source costs no request and leaves no directory.
  */
 
-import { makeDirectories } from "@mailwoman/core/fs/writers"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import { type SourceRightsAdmission, writeSourceRightsRecord } from "@mailwoman/source-register/corpus-inputs"
 import { resolvePath } from "path-ts"
 

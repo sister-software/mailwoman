@@ -10,7 +10,7 @@
  * Imports no `node:` modules so it runs in Node, Cloudflare Workers, and browsers.
  */
 
-import { hexOf, sha256Bytes } from "@mailwoman/core/crypto/digest"
+import { hexOf, sha256Bytes } from "@mailwoman/license/crypto/digest"
 
 import { RaBitQFormatError } from "#rabitq/format"
 

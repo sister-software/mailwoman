@@ -10,9 +10,9 @@
  *   in force when validation fails.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
 import type { LayerInstallationID } from "@mailwoman/core/layers"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { Text } from "ink"
 
 import { type CommandSpec, CommandTaskResult, type CommandComponent, useCommandTask, writeRawStdout } from "#cli-kit"

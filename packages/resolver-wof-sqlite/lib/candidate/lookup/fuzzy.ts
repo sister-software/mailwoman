@@ -6,9 +6,9 @@
  */
 
 import { allowsScriptEdit1Recovery, isShortHanJapaneseToken } from "@mailwoman/codex/names/script-folds"
-import { allRows } from "@mailwoman/core/utils"
 import { jaroWinkler, levenshteinSimilarity, oneEditDistance } from "@mailwoman/match/comparators"
 import { weightedEditSimilarity } from "@mailwoman/match/weighted-edit"
+import { allRows } from "@mailwoman/platform-node/utils/sqlite-rows"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 
 import { CANDIDATE_DEL1_MAX_LENGTH, CANDIDATE_DEL1_TABLE, del1Keys, firstCodePoint } from "#candidate/del1/keys"

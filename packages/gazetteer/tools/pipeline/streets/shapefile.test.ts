@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { describe, expect, it } from "vitest"
 
 import { streamShapefileRecords } from "#tools/pipeline/streets/shapefile"

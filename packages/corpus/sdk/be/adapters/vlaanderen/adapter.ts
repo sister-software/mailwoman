@@ -75,10 +75,10 @@
  */
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { openReadStream } from "@mailwoman/core/fs/streams"
-import { type MarkupElement, streamMarkupElements } from "@mailwoman/core/html/elements"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { openReadStream } from "@mailwoman/platform-node/fs/streams"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { type MarkupElement, streamMarkupElements } from "@mailwoman/transport/html/elements"
 import { PathBuilder } from "path-ts"
 
 import { UnsupportedCountryError } from "#adapters/errors"

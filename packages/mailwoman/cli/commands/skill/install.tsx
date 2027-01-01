@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { copyPath, removePathIfPresent } from "@mailwoman/core/fs/writers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { copyPath, removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { Text } from "ink"
 import { resolvePath } from "path-ts"
 

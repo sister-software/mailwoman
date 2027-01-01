@@ -11,14 +11,14 @@
  *   An absent layer is reported separately from a built layer with zero rows.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { LayerManifestState, probeLayerManifest, type layerschemadatabase } from "@mailwoman/core/layers"
 import { median, percentile } from "@mailwoman/core/math/stats"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { osmDatabaseRoot } from "@mailwoman/osm/paths"
 import { supportedOSMCountries } from "@mailwoman/osm/street-locale"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { openAddressLayerLookup, readLatestAddressLayerManifest } from "@mailwoman/resolver-wof-sqlite"
 import { prettyJSON, tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"

@@ -53,9 +53,6 @@
  *   span check's half-the-median convention (HOLDOUT §4.4).
  */
 
-import { sha256File, sha256Hex } from "@mailwoman/core/crypto/hash"
-import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import {
 	PLACE_BANDS,
 	prominentPlaceTag,
@@ -67,6 +64,9 @@ import { foldSurfaceSQL } from "@mailwoman/corpus/tools/support-index"
 import type { TrainingConfig } from "@mailwoman/corpus/training/config/schema"
 import { type DisposableDuckDB, type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import type { MTFNode, SourceCount } from "@mailwoman/mtf/tools/sampler/native"
+import { sha256File, sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { PathBuilder } from "path-ts"
 
 import type { ShortAdminScanRecord } from "#tools/dev-tools/corpus/prominent/places"

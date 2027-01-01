@@ -72,7 +72,7 @@
  * and which a resumed run appends to after truncating back to the last page boundary.
  */
 
-import { countWFSFeaturesByPaging, readCheckedWFSFeatureCount, type APIClient } from "@mailwoman/core/api"
+import { countWFSFeaturesByPaging, readCheckedWFSFeatureCount, type APIClient } from "@mailwoman/transport"
 import type { PathBuilderLike } from "path-ts"
 
 import type { BaseFetchOptions, FetchSummary } from "#sdk/fetch/download"

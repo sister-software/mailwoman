@@ -15,8 +15,8 @@
  * before any heavy optional dependency loads and is the same listing a human would check.
  */
 
-import { APIClient } from "@mailwoman/core/api"
-import { elementText, elementTexts } from "@mailwoman/core/html/document"
+import { APIClient } from "@mailwoman/transport"
+import { elementText, elementTexts } from "@mailwoman/transport/html/document"
 
 const BUCKET_URL = "https://overturemaps-us-west-2.s3.amazonaws.com"
 

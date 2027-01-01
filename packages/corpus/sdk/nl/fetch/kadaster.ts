@@ -31,11 +31,11 @@
  *   age would be kept for as long as the feed stayed silent.
  */
 
-import { APIClient, assertNoOGCServiceException } from "@mailwoman/core/api"
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
+import { APIClient, assertNoOGCServiceException } from "@mailwoman/transport"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { feedChunks, linkWithRel, readAtomFeed } from "#sdk/fetch/atom"

@@ -18,7 +18,7 @@
  *   (the BAN-derived index is ~6 MB, the admin-DB borough recipe ~1.9 kB).
  */
 
-import { currentSourcePath } from "@mailwoman/core/data-root"
+import { currentSourcePath } from "@mailwoman/platform-node/data-root"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import {
 	committedSoftFeedLinks,

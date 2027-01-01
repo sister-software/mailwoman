@@ -7,10 +7,10 @@
  *   The helpers are pure so tests can cover selection and rejection directly.
  */
 
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
-import { CommandError } from "@mailwoman/core/scripting/command"
 import { WOF_DATA_OWNER, wofRepoName } from "@mailwoman/gazetteer/whosonfirst"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 
 /**
  * GitHub owner of the country data repositories.

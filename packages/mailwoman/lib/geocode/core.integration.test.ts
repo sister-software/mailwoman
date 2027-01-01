@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
 import {
 	CORROBORATION_STATUS,
 	GeocodeResultSchema,
@@ -18,6 +16,8 @@ import {
 	type StreetCentroidLookup,
 } from "@mailwoman/core/resolver"
 import { LayerTier } from "@mailwoman/license/publication"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import { openAddressLayerLookup } from "@mailwoman/resolver-wof-sqlite/address/keys/open"
 import { AddressNameForm, type AddressRecord } from "@mailwoman/resolver-wof-sqlite/address/record"

@@ -9,11 +9,11 @@
  * candidate gazetteer, it runs `mailwoman data pull` before starting `./server.ts`.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { pathToFileURL } from "@mailwoman/core/module/file-url"
-import { resolvePackageCommand } from "@mailwoman/core/module/package-command"
-import { cliArguments, scriptEntryPath } from "@mailwoman/core/scripting/arguments"
-import { spawnProcess } from "@mailwoman/core/scripting/process"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { pathToFileURL } from "@mailwoman/platform-node/module/file-url"
+import { resolvePackageCommand } from "@mailwoman/platform-node/module/package-command"
+import { cliArguments, scriptEntryPath } from "@mailwoman/platform-node/scripting/arguments"
+import { spawnProcess } from "@mailwoman/platform-node/scripting/process"
 import { resolveCandidateDBPath } from "mailwoman/engine/resolver-backend"
 import { $public } from "mailwoman/env"
 

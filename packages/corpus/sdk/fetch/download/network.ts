@@ -5,9 +5,9 @@
  *   Download and manifest utilities for `mailwoman corpus fetch <source>`.
  */
 
-import { openWriteStream, pipeline, Readable } from "@mailwoman/core/fs/streams"
-import { movePath, removePathIfPresent, writeLocalFile } from "@mailwoman/core/fs/writers"
-import { sleep } from "@mailwoman/core/utils/sleep"
+import { openWriteStream, pipeline, Readable } from "@mailwoman/platform-node/fs/streams"
+import { movePath, removePathIfPresent, writeLocalFile } from "@mailwoman/platform-node/fs/writers"
+import { sleep } from "@mailwoman/platform-node/utils/sleep"
 import type { PathBuilder, PathBuilderLike } from "path-ts"
 
 /**

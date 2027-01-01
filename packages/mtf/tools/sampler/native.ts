@@ -13,9 +13,9 @@
  *   the library to `libmtf_node.so` and `libmtf_node.dylib`.
  */
 
-import { repoRootPath, workspacePath } from "@mailwoman/core/paths"
-import { runFile } from "@mailwoman/core/scripting/process"
-import { platformName as platform } from "@mailwoman/core/utils/system"
+import { repoRootPath, workspacePath } from "@mailwoman/platform-node/paths"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
+import { platformName as platform } from "@mailwoman/platform-node/utils/system"
 
 /**
  * One sampled row.

@@ -7,9 +7,9 @@
  *   Written without JSX because Node type stripping cannot compile it.
  */
 
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import type { ProcessProgress } from "@mailwoman/core/scripting/process"
-import { TypedEventTarget } from "@mailwoman/core/utils/events"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import type { ProcessProgress } from "@mailwoman/platform-node/scripting/process"
+import { TypedEventTarget } from "@mailwoman/platform-node/utils/events"
 import { Box, Text, useStderr, useStdout } from "ink"
 import { createElement as h, useCallback, useState } from "react"
 import type * as React from "react"

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { $private as corePrivate, $public as corePublic } from "@mailwoman/core/env"
+import { $private as corePrivate, $public as corePublic } from "@mailwoman/platform-node/env"
 import { $public as resolverPublic } from "@mailwoman/resolver-wof-sqlite/env"
 import { afterEach, describe, expect, test, vi } from "vitest"
 

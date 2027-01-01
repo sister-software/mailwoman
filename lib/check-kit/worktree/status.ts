@@ -13,12 +13,16 @@
  * reported beside them, because `prepare` changes neither.
  */
 
-import { resolveEnvFile } from "@mailwoman/core/env/env-file"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { type CheckoutLocality, NodeModulesState, readCheckoutLocality } from "@mailwoman/core/module/checkout-locality"
-import { commitsAheadBehind, currentBranch, git, gitHead, trackedFiles } from "@mailwoman/core/repo/git"
-import { readReleaseConfig } from "@mailwoman/core/repo/release-config"
-import { runFile } from "@mailwoman/core/scripting/process"
+import { resolveEnvFile } from "@mailwoman/platform-node/env/env-file"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import {
+	type CheckoutLocality,
+	NodeModulesState,
+	readCheckoutLocality,
+} from "@mailwoman/platform-node/module/checkout-locality"
+import { commitsAheadBehind, currentBranch, git, gitHead, trackedFiles } from "@mailwoman/platform-node/repo/git"
+import { readReleaseConfig } from "@mailwoman/platform-node/repo/release-config"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
 import { errorMessage } from "@mailwoman/sdk/errors/schema"
 import { resolvePath } from "path-ts"
 

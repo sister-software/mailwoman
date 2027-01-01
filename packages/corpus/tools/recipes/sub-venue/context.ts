@@ -5,8 +5,8 @@
  * @file Reads address context and derives street-side negatives for the sub-venue recipe.
  */
 
-import { currentSourcePath } from "@mailwoman/core/data-root"
 import { mulberry32 as makeMulberry32 } from "@mailwoman/core/utils"
+import { currentSourcePath } from "@mailwoman/platform-node/data-root"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilderLike } from "path-ts"
 

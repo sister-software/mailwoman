@@ -16,6 +16,7 @@
 		},
 		{
 			"path": "../match"
-		}
+		},
+		{ "path": "../platform-node" }
 	]
 }

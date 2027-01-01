@@ -48,9 +48,9 @@
  *   regression fails loudly instead of silently drifting.
  */
 
-import { repoRootPath } from "@mailwoman/core/paths"
-import { runProcess } from "@mailwoman/core/scripting/process"
-import { failScript } from "@mailwoman/core/scripting/utils"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { runProcess } from "@mailwoman/platform-node/scripting/process"
+import { failScript } from "@mailwoman/platform-node/scripting/utils"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 
 import { valeCommand } from "../../lib/tooling/vale.ts"

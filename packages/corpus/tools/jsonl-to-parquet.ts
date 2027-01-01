@@ -18,9 +18,9 @@
  * Fail loudly and report the row number.
  */
 
-import { openWriteStream } from "@mailwoman/core/fs/streams"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { openWriteStream } from "@mailwoman/platform-node/fs/streams"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { committedRowLicenses, type RowLicenses } from "@mailwoman/source-register/row-license"
 import type { PathBuilderLike } from "path-ts"

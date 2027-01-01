@@ -12,10 +12,10 @@
  *   The report sets no exit status. The `side-effects` check decides whether a declaration is true.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
+import { readWorkspaceDirectories } from "@mailwoman/platform-node/repo/workspaces"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { build, type Plugin } from "esbuild"
 import { resolvePath, resolvePathBuilder } from "path-ts"

@@ -11,7 +11,7 @@
  *   An artifact that's not on disk is reported as absent rather than contributing zero rows.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilderLike } from "path-ts"
 

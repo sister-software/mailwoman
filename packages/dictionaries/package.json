@@ -82,6 +82,8 @@
 	},
 	"dependencies": {
 		"@mailwoman/core": "workspace:*",
+		"@mailwoman/platform-node": "workspace:*",
+		"@mailwoman/transport": "workspace:*",
 		"path-ts": "^2.5.0",
 		"spliterator": "^11.0.0"
 	},

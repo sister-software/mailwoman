@@ -25,12 +25,6 @@
  * The independent ground-truth sweep is `pair-index-hierarchy-verify.ts`.
  */
 
-import { md5File } from "@mailwoman/core/crypto/hash"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { movePath, writeLocalFile, makeDirectories } from "@mailwoman/core/fs/writers"
-import { runIfScript } from "@mailwoman/core/scripting"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { allRows } from "@mailwoman/core/utils"
 import {
 	PairIndexLookup,
 	serializePairIndex,
@@ -38,6 +32,12 @@ import {
 	type PairIndexHeaderInput,
 } from "@mailwoman/neural/pair"
 import { normalizeFSTToken } from "@mailwoman/neural/prior/fst"
+import { md5File } from "@mailwoman/platform-node/crypto/hash"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { movePath, writeLocalFile, makeDirectories } from "@mailwoman/platform-node/fs/writers"
+import { runIfScript } from "@mailwoman/platform-node/scripting"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { allRows } from "@mailwoman/platform-node/utils/sqlite-rows"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

@@ -5,8 +5,8 @@
  * @file A corpus file of either schema reads as the current columns.
  */
 
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { committedRowLicenses } from "@mailwoman/source-register/row-license"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 

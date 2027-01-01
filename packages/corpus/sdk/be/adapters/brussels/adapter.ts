@@ -136,8 +136,8 @@
  */
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
-import { streamMarkupElements } from "@mailwoman/core/html/elements"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { streamMarkupElements } from "@mailwoman/transport/html/elements"
 
 import { UnsupportedCountryError } from "#adapters/errors"
 import { stableSourceID } from "#adapters/source-id"

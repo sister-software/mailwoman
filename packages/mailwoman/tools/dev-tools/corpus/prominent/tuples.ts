@@ -41,7 +41,6 @@
  *   The scan must be of the base corpus the recipe's output joins, before the recipe's rows exist.
  */
 
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { createDisplayCountryName } from "@mailwoman/corpus/sdk/fetch/wikidata/vital-places/render"
 import {
 	PROMINENT_PLACES_SOURCE,
@@ -50,6 +49,7 @@ import {
 	type QueryShape,
 } from "@mailwoman/corpus/tools/recipes/prominent/places"
 import { type DisposableDuckDB, type DuckDBLimits, openDuckDB } from "@mailwoman/duckdb"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { openBuiltClient } from "@mailwoman/sqlite/sealed"

@@ -12,7 +12,7 @@
  *   state another writer has since left is refused rather than written over it.
  */
 
-import type { OperationEffect } from "@mailwoman/core/scripting"
+import type { OperationEffect } from "@mailwoman/platform-node/scripting"
 
 /**
  * A write a transition asks its shell to run after the state lands, described rather than performed.

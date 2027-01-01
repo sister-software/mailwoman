@@ -11,8 +11,8 @@
  */
 
 import { MaskProfile } from "@mailwoman/core/pipeline"
-import { workerThreadID, workerUserData } from "@mailwoman/core/scripting/workers"
 import { makeGeocodeHandler, type SourceRecord } from "@mailwoman/entity-resolution"
+import { workerThreadID, workerUserData } from "@mailwoman/platform-node/scripting/workers"
 
 import { createBatchGeocodeSessions } from "#geocode/batch/config"
 import { ingestGeocoderOf } from "#geocode/batch/ingest"

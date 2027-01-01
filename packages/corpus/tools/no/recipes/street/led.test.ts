@@ -15,7 +15,7 @@
  * `tømmerlien` therefore gets a test with a diacritic surface.
  */
 
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { describe, expect, it } from "vitest"
 
 import { noStreetLedRecipe } from "#tools/no/recipes/street/led"

@@ -7,8 +7,8 @@
  * Reads postcode grain, POI and landmark totals, locale FSTs, local-script shares, and blockers.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { allRows } from "@mailwoman/core/utils"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { allRows } from "@mailwoman/platform-node/utils/sqlite-rows"
 import { type AddressSourceRegister, BackboneState } from "@mailwoman/source-register"
 import { LicenseReviewState } from "@mailwoman/license/decision"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

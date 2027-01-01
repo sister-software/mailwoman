@@ -5,7 +5,7 @@
  *   The builder reports each phase and its detail unformatted, so the CLI's stage line formats it once.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { expect, test } from "vitest"
 
 import { buildStreetMorphologyArtifact } from "./street-morphology.ts"

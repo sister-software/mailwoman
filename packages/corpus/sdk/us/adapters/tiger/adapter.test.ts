@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { removePathIfPresent } from "@mailwoman/core/fs/writers"
-import { workspacePath } from "@mailwoman/core/paths"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { TIGERDatabase } from "@mailwoman/tiger/schema"
 import type { PathBuilder } from "path-ts"

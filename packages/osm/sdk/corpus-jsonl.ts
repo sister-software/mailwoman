@@ -8,7 +8,7 @@
  *   ⚠ ODbL: the output is derived from OpenStreetMap and has the share-alike obligation.
  */
 
-import { makeDirectories } from "@mailwoman/core/fs/writers"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { dirname, type PathBuilderLike } from "path-ts"
 import { createNewlineWriter } from "spliterator"

@@ -21,7 +21,7 @@
  *   spelling stored in their corpus, so both spellings of a recipe source pass by design.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { relative } from "path-ts"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"

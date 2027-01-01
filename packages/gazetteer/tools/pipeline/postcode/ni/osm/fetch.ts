@@ -5,12 +5,16 @@
  *   Fetches Northern Ireland postcodes from OpenStreetMap through Overpass for a build-local database.
  */
 
-import { APIClient } from "@mailwoman/core/api"
-import { md5File } from "@mailwoman/core/crypto/hash"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalBuffer, writeLocalJSONFile, makeDirectories, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { md5Hex } from "@mailwoman/core/utils"
+import { md5File, md5Hex } from "@mailwoman/platform-node/crypto/hash"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import {
+	writeLocalBuffer,
+	writeLocalJSONFile,
+	makeDirectories,
+	writeLocalTextFile,
+} from "@mailwoman/platform-node/fs/writers"
 import { OSM_ATTRIBUTION, OSM_LICENSE_URL } from "@mailwoman/source-register/sources/osm"
+import { APIClient } from "@mailwoman/transport"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 /**

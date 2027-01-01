@@ -8,9 +8,9 @@
  * over `dev`, `calibration`, and `confirm` split keys without reading target labels.
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { LicensePolicy, licenseVerdict } from "@mailwoman/license/policy"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { resolvePath, type PathBuilderLike } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 

@@ -10,5 +10,10 @@
 	},
 	"include": ["./lib/**/*", "./lib/product/trust-register.json"],
 	"exclude": ["./out/**/*", "./test/**/*", "./**/*.test.ts"],
-	"references": []
+	"references": [
+		{ "path": "../logger" },
+		{ "path": "../platform-node" },
+		{ "path": "../sdk" },
+		{ "path": "../transport" }
+	]
 }

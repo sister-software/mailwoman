@@ -9,17 +9,22 @@ import { wordNorm } from "@mailwoman/codex"
 import { DE_BUNDESLAENDER, DE_STATE_NAME_TO_CODE, type GermanStateCode } from "@mailwoman/codex/de"
 import { THOROUGHFARE_CLASS_TERMS } from "@mailwoman/codex/labels/street/thoroughfare-classes"
 import { US_STATE_ABBREVIATIONS, US_STATE_NAMES } from "@mailwoman/codex/us"
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, writeLocalBuffer, writeLocalJSONFile, writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
-import { repoRootPathBuilder } from "@mailwoman/core/paths"
 import { resourceDictionaryPathBuilder } from "@mailwoman/dictionaries/paths"
 import {
 	binaryLexiconPathFor,
 	parseGazetteerLexicon,
 	serializeGazetteerLexiconBinary,
 } from "@mailwoman/neural/channels/gazetteer-inference"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import {
+	makeDirectories,
+	writeLocalBuffer,
+	writeLocalJSONFile,
+	writeLocalJSONLFile,
+} from "@mailwoman/platform-node/fs/writers"
+import { repoRootPathBuilder } from "@mailwoman/platform-node/paths"
 import { normalizeTokens } from "@mailwoman/resolver-wof-sqlite/fst"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"

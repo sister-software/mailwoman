@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { removePathIfPresent, writeLocalTextFile, writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
+import { removePathIfPresent, writeLocalTextFile, writeLocalJSONLFile } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilder } from "path-ts"
 import { describe, expect, it } from "vitest"

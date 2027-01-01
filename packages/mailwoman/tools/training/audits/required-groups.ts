@@ -25,10 +25,10 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import type { TrainingConfig } from "@mailwoman/corpus/training/config/schema"
 import type { RequiredGroupReceipt, RequiredGroupSkip } from "@mailwoman/corpus/utils/evaluation-groups"
 import { type DisposableDuckDB, type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { PathBuilder } from "path-ts"
 
 import {

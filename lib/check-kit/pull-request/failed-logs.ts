@@ -14,9 +14,9 @@
  * with the reason and the log path.
  */
 
-import { cacheRootPath } from "@mailwoman/core/data-root"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { runFile } from "@mailwoman/core/scripting/process"
+import { cacheRootPath } from "@mailwoman/platform-node/data-root"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
 
 import { checkOutputLines } from "#check-kit/output-lines"
 import { type FailingTest, MAX_ERROR_LINES, type ParsedSource } from "#check-kit/parsed"

@@ -15,7 +15,7 @@
  */
 
 import type { ComponentTag } from "@mailwoman/codex/component"
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
 
 import { SourceRegister } from "#registers"
 import { type ClassRoots, ROAD_ROOTS, SETTLEMENT_ROOTS, SITE_ROOTS } from "#sdk/fetch/wikidata/vital-places/classify"

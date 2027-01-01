@@ -24,14 +24,15 @@
  *   Run: `mailwoman placer probe-frontier [--model <dir>] [--n 2000] [--out <md>]`
  */
 
-import { CoarsePlacer, type CoarsePlacerMeta } from "@mailwoman/core/coarse-placer"
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import type { CoarsePlacerMeta } from "@mailwoman/core/coarse-placer"
 import { formatPercent, median } from "@mailwoman/core/utils"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { PathBuilder } from "path-ts"
 import { TSVSpliterator } from "spliterator"
 
+import { loadCoarsePlacer } from "#tools/coarse-placer/load"
 import { shippedModelDir } from "#tools/coarse-placer/paths"
 
 /**
@@ -144,8 +145,8 @@ export async function probeFrontier(
 	const { ISO2_TO_NAME } = await import("@mailwoman/codex/country")
 
 	const meta = await readLocalJSONFile<CoarsePlacerMeta>(modelDir("meta.json"))
-	// The deployed bundle is int8-per-row quantized — fromArtifactDir dequantizes via meta.scales.
-	const placer = await CoarsePlacer.fromArtifactDir(modelDir, { abstainBelow: 0 })
+	// The deployed bundle is int8-per-row quantized — loadCoarsePlacer dequantizes via meta.scales.
+	const placer = await loadCoarsePlacer(modelDir, { abstainBelow: 0 })
 	const classSet = new Set(meta.classes)
 
 	const CITIES = dataRootPath("geonames", "cities15000.txt")

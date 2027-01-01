@@ -12,15 +12,15 @@
  * so Western register density never biases targets.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { openWriteStream } from "@mailwoman/core/fs/streams"
-import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { once } from "@mailwoman/core/utils/events"
 import { CoordinateProvenance } from "@mailwoman/corpus/registers"
 import { type DuckDBConnection, openDuckDB } from "@mailwoman/duckdb"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { openWriteStream } from "@mailwoman/platform-node/fs/streams"
+import { makeDirectories, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { once } from "@mailwoman/platform-node/utils/events"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
 import { dirname, type PathBuilderLike } from "path-ts"
 

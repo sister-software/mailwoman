@@ -21,9 +21,9 @@
  * in the other, so the suite exercises the join across documents that the service's paging forces.
  */
 
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { copyFileTo, makeDirectories, removePathIfPresent } from "@mailwoman/core/fs/writers"
-import { workspacePath } from "@mailwoman/core/paths"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { copyFileTo, makeDirectories, removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 import type { PathBuilderLike } from "path-ts"
 import { describe, expect, it } from "vitest"
 

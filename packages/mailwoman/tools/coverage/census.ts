@@ -5,23 +5,23 @@
  * Reports per-country coverage across the corpus, training admission, weights packages, gazetteer and board.
  */
 
-import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { isDirectory, pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import type { ProcessProgress } from "@mailwoman/core/scripting/process"
+import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { isDirectory, pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import type { ProcessProgress } from "@mailwoman/platform-node/scripting/process"
 import { tryParsingJSON } from "@mailwoman/sdk/values/json"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { readReleaseConfig, weightsPackageByCountry } from "@mailwoman/core/repo/release-config"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { readReleaseConfig, weightsPackageByCountry } from "@mailwoman/platform-node/repo/release-config"
 import {
 	readScopeConfig,
 	type ScopeConfig,
 	shippedTrainingConfig,
 	shippedTrainingConfigs,
-} from "@mailwoman/core/repo/scope-config"
-import { dataRootPath } from "@mailwoman/core/data-root"
+} from "@mailwoman/platform-node/repo/scope-config"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { baseManifestFiles, localManifestFilePath } from "@mailwoman/corpus/overlay/manifest"
-import { allRows } from "@mailwoman/core/utils"
+import { allRows } from "@mailwoman/platform-node/utils/sqlite-rows"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { type PathBuilder, type PathBuilderLike, resolvePathBuilder } from "path-ts"

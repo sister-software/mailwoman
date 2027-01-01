@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { ObligationRefusal, parseDataPolicy } from "@mailwoman/license/refusals"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { describe, expect, it } from "vitest"
 
 import { planInstallation } from "#data/install/plan"

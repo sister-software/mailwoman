@@ -9,12 +9,12 @@
  * The counts separate files that had the old JSDoc header from files that had none.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { trackedFiles } from "@mailwoman/core/repo/git"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { SPDX_HEADER_EXEMPT_PATHS, spdxHeaderOptionsForPath } from "@mailwoman/license/workspace-policy"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { trackedFiles } from "@mailwoman/platform-node/repo/git"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { isScriptSourcePath, rewriteSourceHeader, sourceHeaderSyntax } from "@sister.software/oxlint-config"
 import { parseSync } from "oxc-parser"

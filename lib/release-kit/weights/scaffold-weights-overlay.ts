@@ -14,12 +14,12 @@
  *     yarn mwops release scaffold-weights-overlay --locale es-ES --artifact pair-index-es.bin
  */
 
-import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { isRegisteredWorkspace } from "@mailwoman/core/repo/workspaces"
 import { SourceHeaderSyntax, spdxHeaderText } from "@mailwoman/license/workspace-policy"
+import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
+import { isRegisteredWorkspace } from "@mailwoman/platform-node/repo/workspaces"
 import { resolvePath } from "path-ts"
 
 export interface ScaffoldWeightsOverlayOptions {

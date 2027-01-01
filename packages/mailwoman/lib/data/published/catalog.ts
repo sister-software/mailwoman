@@ -10,12 +10,12 @@
  *   A corrupt live manifest raises an error instead of silently falling back to stale metadata.
  */
 
-import { APIClient, isTransientResourceError } from "@mailwoman/core/api"
 import type { ServingRole } from "@mailwoman/core/layers"
 import { isoSeconds } from "@mailwoman/core/utils"
 import { isPlainObject } from "@mailwoman/core/values/objects"
 import { silentLogger } from "@mailwoman/logger"
 import { ResourceError } from "@mailwoman/sdk/errors/schema"
+import { APIClient, isTransientResourceError } from "@mailwoman/transport"
 
 import {
 	BUNDLE_ALIASES,

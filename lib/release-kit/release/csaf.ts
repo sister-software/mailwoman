@@ -11,13 +11,13 @@
  *   Usage: yarn mwops release csaf [--version <x.y.z>] [--id <advisory-id>] [--date <iso8601>] [--sync-only]
  */
 
-import { createHash, sha256Hex } from "@mailwoman/core/crypto/hash"
-import { readLocalTextFile, sortedGlob } from "@mailwoman/core/fs/readers"
-import { isFileSync } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, toLinesText, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
 import { escapeHTML } from "@mailwoman/core/strings/escape"
 import { isoSeconds } from "@mailwoman/core/utils"
+import { createHash, sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalTextFile, sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { isFileSync } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories, toLinesText, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
 import { parseJSONStrict, prettyJSON } from "@mailwoman/sdk/values/json"
 import { basename, dirname, PathBuilder, relative, resolvePathBuilder } from "path-ts"
 

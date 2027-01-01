@@ -15,7 +15,7 @@
  *   See the pipeline module docstring.
  */
 
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
 
 import { type CommandSpec, CommandTaskResult, type CommandComponent, useCommandTask } from "#cli-kit"
 

@@ -12,7 +12,7 @@
  *   Progress goes to standard error.
  */
 
-import { parseArguments, requiredArgument, type ParseArgsConfig } from "@mailwoman/core/scripting/arguments"
+import { parseArguments, requiredArgument, type ParseArgsConfig } from "@mailwoman/platform-node/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { DatabaseClient } from "#client"

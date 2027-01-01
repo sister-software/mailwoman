@@ -8,8 +8,6 @@
  * Conflated FHWA+OSM tables belong in a separate `build-local` layer.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import {
 	createLayerCoverageTable,
 	createLayerManifestTable,
@@ -20,6 +18,8 @@ import {
 	writeLayerManifest,
 } from "@mailwoman/core/layers"
 import { LayerTier } from "@mailwoman/license/publication"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { shortCellToInt } from "@mailwoman/spatial/h3/cell"
 import { buildSealedArtifact } from "@mailwoman/sqlite/sealed/build"
 import { latLngToCell } from "@sister.software/h3"

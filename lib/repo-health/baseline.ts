@@ -6,7 +6,7 @@
  *   after a reviewed reduction, called only by `mwops health baseline debt`.
  */
 
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { relative } from "path-ts"
 
 import type { RepoContext } from "#repo-health/check"

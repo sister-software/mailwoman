@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { PortableTileReader } from "@mailwoman/api/tiles/source"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalBuffer } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalBuffer } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, test } from "vitest"
 

@@ -8,7 +8,7 @@
  * and upstream transformation list from this manifest before constructing its `layer_manifest`.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { assertExtractProvenance, type ExtractProvenance } from "#sdk/extract/receipt"

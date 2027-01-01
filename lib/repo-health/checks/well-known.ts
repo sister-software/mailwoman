@@ -10,9 +10,9 @@
  * Verifies GPC, TDMRep, and RFC 9727 `api-catalog` schemas and host boundaries.
  */
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { isFileSync, tryStat } from "@mailwoman/core/fs/readers/stat"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { isFileSync, tryStat } from "@mailwoman/platform-node/fs/readers/stat"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { basename, dirname, resolvePath } from "path-ts"
 

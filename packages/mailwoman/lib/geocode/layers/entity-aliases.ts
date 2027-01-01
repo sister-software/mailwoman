@@ -9,7 +9,6 @@
  *   and consulted with precedence ahead of shipped `poi.db` and build-local OpenStreetMap layers.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import {
 	type ArtifactManifest,
 	BuildRecipeName,
@@ -20,6 +19,7 @@ import {
 	type layerschemadatabase,
 } from "@mailwoman/core/layers"
 import { parseDataPolicy } from "@mailwoman/license/refusals"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { POILookup } from "@mailwoman/resolver-wof-sqlite/poi"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { resolvePathBuilder, type PathBuilderLike } from "path-ts"

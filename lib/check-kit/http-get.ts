@@ -25,10 +25,10 @@
 import { lookup as lookupHost } from "node:dns/promises"
 import { BlockList, isIP } from "node:net"
 
-import { APIClient } from "@mailwoman/core/api"
-import type { Readable } from "@mailwoman/core/fs/streams"
 import { silentLogger } from "@mailwoman/logger"
+import type { Readable } from "@mailwoman/platform-node/fs/streams"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
+import { APIClient } from "@mailwoman/transport"
 
 import { readPath } from "#dev-mcp/result/tally"
 

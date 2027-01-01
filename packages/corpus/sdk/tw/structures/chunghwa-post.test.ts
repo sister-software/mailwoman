@@ -8,7 +8,7 @@
  */
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
-import { workspacePath } from "@mailwoman/core/paths"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 import { describe, expect, it } from "vitest"
 
 import { readCSVRecords } from "#recipes/scaffold"

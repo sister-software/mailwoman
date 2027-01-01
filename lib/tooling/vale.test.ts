@@ -8,9 +8,9 @@
  *   then exits 1, the same exit code as a prose finding. `valeCommand` must therefore throw before it spawns anything.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, writeLocalTextFile, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { pathToFileURL } from "@mailwoman/core/module/file-url"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, writeLocalTextFile, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { pathToFileURL } from "@mailwoman/platform-node/module/file-url"
 import type { PathBuilder } from "path-ts"
 import { describe, expect, it } from "vitest"
 

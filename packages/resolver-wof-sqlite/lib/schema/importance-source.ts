@@ -13,7 +13,7 @@
  *   its admin database by hashing that database, and checks the stamp before reading a score.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { tableExists } from "@mailwoman/sqlite/introspection"
 import type { Kysely } from "kysely"

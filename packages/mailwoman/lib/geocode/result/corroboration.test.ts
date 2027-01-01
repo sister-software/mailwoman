@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { AddressTree } from "@mailwoman/core/decoder"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
 import {
 	CORROBORATION_AGREEMENT_THRESHOLD_M,
 	CORROBORATION_STATUS,
@@ -28,6 +26,8 @@ import {
 } from "@mailwoman/core/resolver"
 import { OSM_ATTRIBUTION, OSM_LICENSE } from "@mailwoman/osm/license"
 import { osmDatabaseRoot } from "@mailwoman/osm/paths"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import {
 	ADDRESS_POINT_H3_RESOLUTION,
 	type AddressLookupDatabase,

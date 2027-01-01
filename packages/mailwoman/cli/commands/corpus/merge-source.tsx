@@ -10,8 +10,8 @@
  *   The command merges and shuffles records so every output row-group contains every country in the source.
  */
 
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { Box, Text } from "ink"
 
 import { type CommandSpec, CommandTaskResult, type CommandComponent, useCommandTask } from "#cli-kit"

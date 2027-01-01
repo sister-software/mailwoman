@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { gzip } from "@mailwoman/core/fs/compression"
-import { writeLocalBuffer, writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { gzip } from "@mailwoman/platform-node/fs/compression"
+import { writeLocalBuffer, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { normalizeStreetForKeyLocale, parseStreetLocale } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { CSVSpliterator } from "spliterator"

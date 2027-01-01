@@ -7,11 +7,11 @@
  */
 
 import { dependentTerritories, hasCountry } from "@mailwoman/codex/country/sets"
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { resolveModulePath } from "@mailwoman/core/module/resolvers"
 import { isPresent } from "@mailwoman/core/values/objects"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { resolveModulePath } from "@mailwoman/platform-node/module/resolvers"
 import { regionKeys } from "@mailwoman/resolver-wof-sqlite/labels/region"
 import {
 	normalizeLocalityForKey,

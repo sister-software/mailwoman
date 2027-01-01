@@ -17,11 +17,11 @@
  *   [--training-duration-seconds 0] [--notes ""] [--eval-report <report.json>] [--completed-at <ISO time>] [--smoke]`
  */
 
-import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { parseArguments, requiredArgument } from "@mailwoman/core/scripting/arguments"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { readAddressSystemRegistry } from "@mailwoman/neural/tools/address-system-registry"
+import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { parseArguments, requiredArgument } from "@mailwoman/platform-node/scripting/arguments"
 import { join } from "path-ts"
 
 import {

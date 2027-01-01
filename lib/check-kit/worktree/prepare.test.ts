@@ -6,7 +6,7 @@
  * so each step returns a fixed result.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { afterAll, describe, expect, it } from "vitest"
 
 import type { CheckResult } from "#check-kit/check"

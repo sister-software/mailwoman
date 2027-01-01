@@ -12,8 +12,6 @@
  */
 
 import { orderedShapeOf, parseCountryShapeKey, shapeKeyOf } from "@mailwoman/core/decoder"
-import { readLocalJSONFile, sortedGlob } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import {
 	buildShapeExposureArtifactFromCounts,
 	hasModelIdentity,
@@ -22,6 +20,8 @@ import {
 	type ShapeExposureSegmentRecord,
 } from "@mailwoman/core/geocode/shape-exposure"
 import { readModelArtifactIdentity } from "@mailwoman/neural/weights/identity"
+import { readLocalJSONFile, sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { basename, dirname, type PathBuilderLike, resolvePath } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 

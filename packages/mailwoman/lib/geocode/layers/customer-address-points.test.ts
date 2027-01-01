@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalJSONFileAtomically, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { ObligationRefusal } from "@mailwoman/license/refusals"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalJSONFileAtomically, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { afterAll, describe, expect, it } from "vitest"
 
 import { createCustomAddressPointsRecipe } from "#data/build/custom-address-points"

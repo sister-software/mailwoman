@@ -68,6 +68,7 @@
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/license": "workspace:*",
 		"@mailwoman/logger": "workspace:*",
+		"@mailwoman/platform-node": "workspace:*",
 		"@mailwoman/sdk": "workspace:*",
 		"hono": "^4.13.24",
 		"zod": "^4.6.7"

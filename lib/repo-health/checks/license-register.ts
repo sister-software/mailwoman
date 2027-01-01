@@ -10,9 +10,9 @@
  *   Parsed JSON is compared rather than text, so the repository formatter may lay the file out as it likes.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { publishedLicenseKeys } from "@mailwoman/core/license"
-import { isIdentical } from "@mailwoman/core/values/identical"
+import { publishedLicenseKeys } from "@mailwoman/license/runtime"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { isIdentical } from "@mailwoman/platform-node/values/identical"
 import { resolvePath } from "path-ts"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"

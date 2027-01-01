@@ -5,8 +5,8 @@
  * @file A small repository written to a temporary directory, for a test that plants a violation and runs a check on it.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
 import { dirname } from "path-ts"
 

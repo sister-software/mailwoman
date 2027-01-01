@@ -9,8 +9,8 @@
  *
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { resolvePackagedDataPath } from "@mailwoman/core/module/packaged-data"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { resolvePackagedDataPath } from "@mailwoman/platform-node/module/packaged-data"
 
 import type { AliasLookupResult, LocaleScopeMatch, VariantAlias, VariantAliasTable } from "#types"
 

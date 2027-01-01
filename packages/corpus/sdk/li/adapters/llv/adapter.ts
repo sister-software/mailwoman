@@ -31,9 +31,9 @@
  * Every row records that license.
  */
 
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { decodeBytes } from "@mailwoman/core/fs/streams"
-import { readZipEntry } from "@mailwoman/core/fs/zip"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { decodeBytes } from "@mailwoman/platform-node/fs/streams"
+import { readZipEntry } from "@mailwoman/platform-node/fs/zip"
 import { acceptPostcode } from "@mailwoman/postcode/country-formats"
 import { resolvePath } from "path-ts"
 import { CSVSpliterator } from "spliterator"

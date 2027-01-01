@@ -8,7 +8,7 @@
  *   performing no git, GitHub, npm-registry, R2, or Hugging Face writes.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 
 import { formatTarballAudit } from "#release-kit/pack/verify-tarball"
 import {

@@ -24,8 +24,8 @@
  *   It refuses a claim under its floor, and any contrast group with a failing arm.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { workspacePath } from "@mailwoman/core/paths"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 
 /**
  * The committed floors.

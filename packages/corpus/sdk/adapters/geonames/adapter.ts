@@ -9,8 +9,8 @@
  */
 
 import { componentsPresentIn } from "@mailwoman/codex/address/format"
-import { readUnquotedTSV } from "@mailwoman/core/fs/delimited"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { readUnquotedTSV } from "@mailwoman/platform-node/fs/delimited"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { PathBuilder } from "path-ts"
 
 import { stableSourceID } from "#adapters/source-id"

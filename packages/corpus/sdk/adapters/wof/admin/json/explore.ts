@@ -13,8 +13,8 @@
  *   The resulting rows match what a build would emit for the record.
  */
 
-import { wofReposPath } from "@mailwoman/core/data-root"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { wofReposPath } from "@mailwoman/platform-node/data-root"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

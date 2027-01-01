@@ -22,11 +22,11 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { formatFileSize } from "@mailwoman/core/fs/readers/stat"
-import { repoRootPath } from "@mailwoman/core/paths"
 import { buildSHA as resolveBuildSHA } from "@mailwoman/gazetteer/tools/pipeline/manifest/stamp-manifest"
 import { stripCombiningMarks } from "@mailwoman/normalize"
 import type { POISourceRow } from "@mailwoman/osm/sdk/extract/poi"
+import { formatFileSize } from "@mailwoman/platform-node/fs/readers/stat"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { H3_MAX_RESOLUTION } from "@mailwoman/spatial"
 

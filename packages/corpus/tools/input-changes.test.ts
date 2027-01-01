@@ -5,8 +5,8 @@
  * @file The input-change listing reports each WOF record committed or edited since the recorded commit.
  */
 
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { gitSync } from "@mailwoman/core/repo/git"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { gitSync } from "@mailwoman/platform-node/repo/git"
 import type { PathBuilderLike } from "path-ts"
 import { describe, expect, it } from "vitest"
 

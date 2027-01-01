@@ -46,12 +46,12 @@
  * from the archive, and partition 1's member is 307,117 bytes against its archive's 7,476.
  */
 
-import { APIClient, assertNoOGCServiceException } from "@mailwoman/core/api"
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { APIClient, assertNoOGCServiceException } from "@mailwoman/transport"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { ES_NAVARRA_ADAPTER_ID, ES_NAVARRA_LICENSE } from "#sdk/es/adapters/navarra/adapter"

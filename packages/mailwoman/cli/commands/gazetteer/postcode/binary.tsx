@@ -27,11 +27,11 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
-import { allRows } from "@mailwoman/core/utils"
 import type { GBGranularity } from "@mailwoman/gazetteer/tools/pipeline/postcode/binary"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
+import { allRows } from "@mailwoman/platform-node/utils/sqlite-rows"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import type { NamedLatLon } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

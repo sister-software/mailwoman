@@ -10,9 +10,9 @@
  *   timestamp, and that the record states an md5 the transfer can be checked against.
  */
 
-import { APIClient } from "@mailwoman/core/api"
-import { md5File } from "@mailwoman/core/crypto/hash"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { md5File } from "@mailwoman/platform-node/crypto/hash"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { APIClient } from "@mailwoman/transport"
 import { describe, expect, it } from "vitest"
 
 import { readManifest } from "#sdk/fetch/download"

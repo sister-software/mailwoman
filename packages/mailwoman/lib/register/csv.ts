@@ -10,13 +10,13 @@
  * out-of-range coordinates, stacked points, duplicates, and header leaks.
  */
 
-import { headerColumnIndex } from "@mailwoman/core/fs/delimited"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, removePath } from "@mailwoman/core/fs/writers"
 import { createLayerManifestTable, LayerFreshnessPolicy, writeLayerManifest } from "@mailwoman/core/layers"
 import type { AddressPointRecordName } from "@mailwoman/core/resolver"
 import { isoDate } from "@mailwoman/core/utils"
 import { LayerTier } from "@mailwoman/license/publication"
+import { headerColumnIndex } from "@mailwoman/platform-node/fs/delimited"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories, removePath } from "@mailwoman/platform-node/fs/writers"
 import { getCountryByAlpha2 } from "@mailwoman/registry/iso3166/records"
 import {
 	type AddressLookupDatabase,

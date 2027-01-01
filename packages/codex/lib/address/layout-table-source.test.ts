@@ -23,8 +23,8 @@
  *   A separate `@mailwoman/codex` test records the reason for each difference.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { resolvePackageDirectory } from "@mailwoman/core/module/resolvers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { resolvePackageDirectory } from "@mailwoman/platform-node/module/resolvers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { Globerator } from "spliterator/node/fs"
 import { describe, expect, it } from "vitest"

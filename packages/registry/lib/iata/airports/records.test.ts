@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { workspacePath } from "@mailwoman/core/paths"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 import { describe, expect, it } from "vitest"
 
 import {

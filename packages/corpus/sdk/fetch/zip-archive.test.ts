@@ -6,12 +6,12 @@
  *   and that a body which isn't an archive is refused instead of being written under an archive's name.
  */
 
-import { APIClient } from "@mailwoman/core/api"
-import { type StubResult, stubTransport } from "@mailwoman/core/api/test-transport"
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { silentLogger } from "@mailwoman/logger"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { APIClient } from "@mailwoman/transport"
+import { type StubResult, stubTransport } from "@mailwoman/transport/test/transport"
 import { describe, expect, it } from "vitest"
 
 import { downloadZipArchive } from "#sdk/fetch/zip-archive"

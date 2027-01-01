@@ -14,9 +14,9 @@
  * Published package manifests must include both `"README.md"` and `"README.*.md"`.
  */
 
-import { readLocalJSONFile, readLocalTextFile, sortedGlob } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
+import { readLocalJSONFile, readLocalTextFile, sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
 import { dirname, relative, resolvePath } from "path-ts"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"

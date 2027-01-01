@@ -11,9 +11,9 @@
  *   The POI category lookup reads one language's stopwords at session start.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { libpostalLineSurfaces } from "@mailwoman/core/resources/libpostal"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { TextSpliterator } from "spliterator"
 
 import { resourceDictionaryPathBuilder } from "#paths"

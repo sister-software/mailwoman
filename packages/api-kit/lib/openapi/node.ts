@@ -6,8 +6,8 @@
  */
 
 import type { OpenAPIHono } from "@hono/zod-openapi"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { emitOpenAPIDocuments, type OpenAPIDocInfo } from "#openapi/emit"

@@ -12,10 +12,6 @@
  *   The Gauntlet grades the assembled output — coordinate + tier — not raw parse F1.
  */
 
-import { md5Hex } from "@mailwoman/core/crypto/hash"
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalBuffer, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { AdminCoherenceReport, GeocodeResult, VariantAliasExemption } from "@mailwoman/core/geocode"
 import { deriveInputMode, type QueryKind } from "@mailwoman/core/pipeline"
 import type { ResolveNodeTrace } from "@mailwoman/core/resolver"
@@ -25,6 +21,10 @@ import { ScriptRoutedClassifier } from "@mailwoman/neural/classifier/script-rout
 import type { FSTMatcherLike } from "@mailwoman/neural/prior/fst"
 import { resolveWeights, weightsCachePackageDir } from "@mailwoman/neural/weights"
 import { readDeclaredArtifactFile } from "@mailwoman/neural/weights/channels"
+import { md5Hex } from "@mailwoman/platform-node/crypto/hash"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalBuffer, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import type { ServiceRegistry } from "async-init"
 import { resolvePath, type PathBuilder, type PathBuilderLike } from "path-ts"

@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { appendLocalTextFile, removeFile, removePath, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { workspacePath } from "@mailwoman/core/paths"
 import { LicensePolicy, LicenseRefusalKind } from "@mailwoman/license/policy"
 import { createCollectorLogger, silentLogger } from "@mailwoman/logger"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { appendLocalTextFile, removeFile, removePath, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { committedRowLicenses } from "@mailwoman/source-register/row-license"
 import type { PathBuilder } from "path-ts"

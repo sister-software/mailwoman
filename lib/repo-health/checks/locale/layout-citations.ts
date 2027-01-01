@@ -16,7 +16,7 @@
  */
 
 import { uncitedLayoutJurisdictions } from "@mailwoman/codex/address/layouts"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { resolvePath } from "path-ts"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"

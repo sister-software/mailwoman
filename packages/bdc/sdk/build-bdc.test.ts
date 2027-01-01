@@ -5,12 +5,8 @@
  *   Tests for {@linkcode buildBDCDatabase}, the stage, materialize and seal build of `bdc.db`.
  */
 
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { pathExists, statPath, isFile } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { readLayerCoverage, readLayerManifest } from "@mailwoman/core/layers"
 import type { layerschemadatabase } from "@mailwoman/core/layers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import {
 	createFilerAttributeTable,
 	createFilerClusterTable,
@@ -26,6 +22,10 @@ import {
 } from "@mailwoman/filer"
 import { toFRN } from "@mailwoman/filer/frn"
 import type { ProviderListRow } from "@mailwoman/filer/sdk/provider-list"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { pathExists, statPath, isFile } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { multiPolygon, rectanglePolygon, squarePolygon } from "@mailwoman/spatial/geometries/shapes"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

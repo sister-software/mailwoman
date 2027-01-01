@@ -6,8 +6,8 @@
  *   normalized JSON, and checks the discriminated interpretations the operator's rule reads.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { workspacePath } from "@mailwoman/core/paths"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 import { describe, expect, it } from "vitest"
 
 import { airportMembership } from "#iata/airports/validate"

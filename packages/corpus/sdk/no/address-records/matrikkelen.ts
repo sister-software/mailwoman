@@ -9,11 +9,11 @@
  * `lookup.db`, `detail.db`, `ATTRIBUTION.json`, and `manifest.json` artifacts.
  */
 
-import { tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
 import { AddressLifecycleStatus } from "@mailwoman/core/resolver"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
 import { LayerTier } from "@mailwoman/license/publication"
+import { tryReadLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFileAtomically } from "@mailwoman/platform-node/fs/writers"
 import { writeAddressLayerAttribution } from "@mailwoman/resolver-wof-sqlite/address/keys/attribution"
 import {
 	ADDRESS_LAYER_STACK_LIMIT,

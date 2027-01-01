@@ -18,9 +18,9 @@
  *   https://www2.census.gov/programs-surveys/decennial/2020/data/01-Redistricting_File--PL_94-171/
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
-import { extractZipEntries } from "@mailwoman/core/fs/zip"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
+import { extractZipEntries } from "@mailwoman/platform-node/fs/zip"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { PathBuilder } from "path-ts"
 import { TextSpliterator } from "spliterator"

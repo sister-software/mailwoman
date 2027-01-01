@@ -9,9 +9,9 @@
  *   Workers Builds checks out the commit it deploys.
  */
 
-import { repoRootPath } from "@mailwoman/core/paths"
-import { gitHead } from "@mailwoman/core/repo/git"
 import { isoSeconds } from "@mailwoman/core/utils"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { gitHead } from "@mailwoman/platform-node/repo/git"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { Plugin } from "vite"
 

@@ -5,8 +5,8 @@
  * @file Tests release-metadata surfaces over a planted tree and the constraint that keeps the status page published.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { afterAll, describe, expect, it } from "vitest"
 

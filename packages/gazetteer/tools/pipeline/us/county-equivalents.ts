@@ -19,9 +19,9 @@
  *   replaced them as statistical units only, and a town's hierarchy keeps the county it states.
  */
 
-import { sortedGlob } from "@mailwoman/core/fs/readers"
 import { nextMailwomanWOFID } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { isPresent } from "@mailwoman/core/values/objects"
+import { sortedGlob } from "@mailwoman/platform-node/fs/readers"
 import { ogr2ogrGeoJSONSeq } from "@mailwoman/spatial/tools/ogr/stream"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 

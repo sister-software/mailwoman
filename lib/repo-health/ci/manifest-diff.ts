@@ -7,10 +7,10 @@
  * while keeping packaging, governance, and external lockfile resolution changes on full scope.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { GitClient } from "@mailwoman/core/repo/git"
 import { isPlainObject } from "@mailwoman/core/values/objects"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { GitClient } from "@mailwoman/platform-node/repo/git"
 import { canonicalJSON, parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 import { TextSpliterator } from "spliterator"

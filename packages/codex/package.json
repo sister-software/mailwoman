@@ -69,6 +69,7 @@
 	},
 	"devDependencies": {
 		"@mailwoman/annotations": "workspace:*",
+		"@mailwoman/platform-node": "workspace:*",
 		"@mailwoman/sdk": "workspace:*"
 	}
 }

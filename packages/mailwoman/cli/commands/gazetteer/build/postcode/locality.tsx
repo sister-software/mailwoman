@@ -18,7 +18,7 @@
  *   optional `@mailwoman/resolver-wof-sqlite` peer.
  */
 
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 
 import { type CommandSpec, CommandTaskResult, type CommandComponent, useCommandTask } from "#cli-kit"
 

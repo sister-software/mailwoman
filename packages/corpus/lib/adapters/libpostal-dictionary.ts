@@ -5,8 +5,8 @@
  *   The curated libpostal dictionary reader the street-decompose modules share.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { resourceDictionaryPath } from "@mailwoman/dictionaries/paths"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { TextSpliterator } from "spliterator"
 
 /**

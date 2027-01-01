@@ -14,13 +14,13 @@
  */
 
 import { COUNTRY_LOOKUP } from "@mailwoman/codex/country"
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { readLocalTextFile, sortedGlob } from "@mailwoman/core/fs/readers"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { runIfScript } from "@mailwoman/core/scripting"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { runFile } from "@mailwoman/core/scripting/process"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalTextFile, sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { runIfScript } from "@mailwoman/platform-node/scripting"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 

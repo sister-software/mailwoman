@@ -9,8 +9,8 @@
  * `@isaacs/cliui` is reached only from {@link renderCommandHelp}.
  */
 
-import { type OptionPropertyName, parseArguments } from "@mailwoman/core/scripting/arguments"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { type OptionPropertyName, parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type * as React from "react"
 

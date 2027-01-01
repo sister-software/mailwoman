@@ -6,8 +6,8 @@
  *   Overture Divisions place, and it leaves out an alias the Overture step added to a WOF record.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { OVERTURE_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"
 

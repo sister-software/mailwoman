@@ -30,7 +30,7 @@ describe("refusalFor", () => {
 
 	it("refuses a package subpath specifier, which shares the shape of a path", () => {
 		expect(refusalFor("mailwoman/gazetteer-pipeline")).toBe(CitationRefusal.NotRepositoryRooted)
-		expect(refusalFor("@mailwoman/core/fs/readers")).toBe(CitationRefusal.NotRepositoryRooted)
+		expect(refusalFor("@mailwoman/platform-node/fs/readers")).toBe(CitationRefusal.NotRepositoryRooted)
 	})
 
 	it("refuses a bare directory name, which names the tree rather than a file in it", () => {

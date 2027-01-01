@@ -71,7 +71,7 @@ const GazetteerBuildCandidate: CommandComponent<typeof spec> = ({ options }) => 
 			pipeline: { buildCandidate, DEFAULT_ADMIN_DB, resolvePostcodeDatabases },
 			paths: { wofDatabasePath },
 		} = await allKeyed({
-			dataRoot: import("@mailwoman/core/data-root"),
+			dataRoot: import("@mailwoman/platform-node/data-root"),
 			pipeline: import("@mailwoman/gazetteer/tools/pipeline"),
 			paths: import("@mailwoman/resolver-wof-sqlite/paths"),
 		})

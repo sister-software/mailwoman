@@ -13,7 +13,7 @@
  *   The admin gazetteer never wanted postcode rows added to it.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilderLike } from "path-ts"

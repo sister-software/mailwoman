@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { currentSourcesRoot, snapshotSourcesRoot } from "@mailwoman/core/data-root"
+import { currentSourcesRoot, snapshotSourcesRoot } from "@mailwoman/platform-node/data-root"
 import { describe, expect, it } from "vitest"
 
 import { overtureStagingPath } from "./paths.ts"

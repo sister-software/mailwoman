@@ -9,10 +9,10 @@
  *   planted directory with no history cannot exercise the test that makes the check usable.
  */
 
-import { realPath } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { git } from "@mailwoman/core/repo/git"
+import { realPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { git } from "@mailwoman/platform-node/repo/git"
 import { PathBuilder } from "path-ts"
 import { afterAll, describe, expect, it } from "vitest"
 
@@ -64,7 +64,7 @@ describe("isRepositoryPathLiteral", () => {
 
 	it("refuses a package specifier, which is a subpath export and not a directory", () => {
 		expect(isRepositoryPathLiteral("mailwoman/gazetteer-pipeline")).toBe(false)
-		expect(isRepositoryPathLiteral("@mailwoman/core/repo/git")).toBe(false)
+		expect(isRepositoryPathLiteral("@mailwoman/platform-node/repo/git")).toBe(false)
 	})
 
 	it("refuses a directory, a glob, an interpolation and a URL", () => {

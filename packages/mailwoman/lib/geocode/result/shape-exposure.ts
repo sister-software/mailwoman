@@ -6,7 +6,6 @@
  */
 
 import { orderedShapeOfTree, type AddressTree } from "@mailwoman/core/decoder"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import {
 	evaluateShapeExposure,
@@ -15,6 +14,7 @@ import {
 	type ShapeExposureLookup,
 } from "@mailwoman/core/geocode/shape-exposure"
 import type { DefaultCountry } from "@mailwoman/core/resolver"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import type { PathBuilderLike } from "path-ts"
 
 /**

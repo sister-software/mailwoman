@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { gzip } from "@mailwoman/core/fs/compression"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, writeLocalFile, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { gzip } from "@mailwoman/platform-node/fs/compression"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, writeLocalFile, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import {
 	LEARNED_RANKER_ARTIFACT_VERSION,
 	LEARNED_RANKER_FEATURE_NAMES,

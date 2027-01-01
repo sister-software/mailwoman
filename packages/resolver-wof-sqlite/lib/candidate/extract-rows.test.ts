@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { GEONAMES_POSTAL_ID_BASE, indiaPostPINID } from "@mailwoman/core/resolver/synthetic-id-ranges"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilder } from "path-ts"
 import { describe, expect, it } from "vitest"

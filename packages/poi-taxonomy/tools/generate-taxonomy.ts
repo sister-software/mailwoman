@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { APIClient, pluckResponseData } from "@mailwoman/core/api"
-import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { writeLocalFile, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
-import { runIfScript } from "@mailwoman/core/scripting"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { compareByCodePoint } from "@mailwoman/core/strings/compare"
+import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalFile, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
+import { runIfScript } from "@mailwoman/platform-node/scripting"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { APIClient, pluckResponseData } from "@mailwoman/transport"
 import { resolvePath } from "path-ts"
 import { CSVSpliterator, sentenceCase, TextSpliterator } from "spliterator"
 

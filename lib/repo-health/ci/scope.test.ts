@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { describe, expect, it } from "vitest"
 
 import { readCIWorkspaces, selectCIScope, type CIWorkspace } from "#repo-health/ci/scope"
@@ -135,11 +135,21 @@ describe("selectCIScope", () => {
 		}
 	)
 
-	it("selects the rust job and core's suites for a change to core's Deflate64 crate", () => {
-		const scope = selectCIScope(workspaces, files, ["packages/core/crates/deflate64-wasm/src/lib.rs"], [])
+	it("selects the rust job and platform-node's suites for a change to platform-node's Deflate64 crate", () => {
+		const withPlatformNode = [
+			...workspaces,
+			{ name: "@mailwoman/platform-node", directory: "packages/platform-node", dependencies: [] },
+		]
+
+		const scope = selectCIScope(
+			withPlatformNode,
+			files,
+			["packages/platform-node/crates/deflate64-wasm/src/lib.rs"],
+			[]
+		)
 
 		expect(scope).toMatchObject({ full: false, rust: true })
-		expect(scope.affected).toContain("packages/core")
+		expect(scope.affected).toContain("packages/platform-node")
 	})
 
 	it("selects the rust job and neural's suites for a change to a neural crate", () => {
@@ -332,8 +342,8 @@ describe("readCIWorkspaces", () => {
 
 		await writeLocalTextFile(
 			[
-				'import { readLocalJSONFile } from "@mailwoman/core/fs/readers"',
-				'import { repoRootPath } from "@mailwoman/core/paths"',
+				'import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"',
+				'import { repoRootPath } from "@mailwoman/platform-node/paths"',
 				'import { resolvePath } from "path-ts"',
 				'await readLocalJSONFile(resolvePath(import.meta.dirname, "fixtures", "row.json"))',
 				'scan(repoRootPath("packages", "codex"))',
@@ -343,8 +353,8 @@ describe("readCIWorkspaces", () => {
 
 		await writeLocalTextFile(
 			[
-				'import { readLocalTextFile } from "@mailwoman/core/fs/readers"',
-				'import { repoRootPath } from "@mailwoman/core/paths"',
+				'import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"',
+				'import { repoRootPath } from "@mailwoman/platform-node/paths"',
 				"export const load = (path = repoRootPath()) => readLocalTextFile(path)",
 			].join("\n"),
 			root(sourceFile)
@@ -391,8 +401,13 @@ describe("readCIWorkspaces", () => {
 		await writeLocalJSONFile({ name: "reader" }, root("packages/reader/package.json"))
 		const sourceFile = "packages/reader/lib/fixture.ts"
 		const testFile = "packages/reader/lib/fixture.test.ts"
-		await writeLocalTextFile('import { readLocalJSONFile } from "@mailwoman/core/fs/readers"', root(sourceFile))
-		await writeLocalTextFile("// readLocalJSONFile from @mailwoman/core/fs/readers", root(testFile))
+
+		await writeLocalTextFile(
+			'import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"',
+			root(sourceFile)
+		)
+
+		await writeLocalTextFile("// readLocalJSONFile from @mailwoman/platform-node/fs/readers", root(testFile))
 		const graph = await readCIWorkspaces(root.toString(), [sourceFile, testFile])
 		expect(graph.find((workspace) => workspace.name === "reader")?.runtimeReads).toBeUndefined()
 	})

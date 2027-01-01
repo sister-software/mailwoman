@@ -27,7 +27,7 @@
  */
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
-import type { MarkupElement } from "@mailwoman/core/html/elements"
+import type { MarkupElement } from "@mailwoman/transport/html/elements"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

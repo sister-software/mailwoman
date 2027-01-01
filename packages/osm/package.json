@@ -91,11 +91,13 @@
 	"dependencies": {
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/license": "workspace:*",
+		"@mailwoman/platform-node": "workspace:*",
 		"@mailwoman/registry": "workspace:*",
 		"@mailwoman/resolver-wof-sqlite": "workspace:*",
 		"@mailwoman/sdk": "workspace:*",
 		"@mailwoman/spatial": "workspace:*",
 		"@mailwoman/sqlite": "workspace:*",
+		"@mailwoman/transport": "workspace:*",
 		"@sister.software/h3": "^1.1.0",
 		"kysely": "^0.29.9",
 		"path-ts": "^2.5.0",

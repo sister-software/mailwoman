@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { runFile } from "@mailwoman/core/scripting/process"
-import { childEnv } from "@mailwoman/core/scripting/utils"
 import { stripANSI } from "@mailwoman/core/strings/terminal"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
+import { childEnv } from "@mailwoman/platform-node/scripting/utils"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { describe, expect, test } from "vitest"
 

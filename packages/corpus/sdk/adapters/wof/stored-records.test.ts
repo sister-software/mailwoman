@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { reduceWOFFeature } from "@mailwoman/gazetteer/whosonfirst/record-store"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { Globerator } from "spliterator/node/fs"
 import { describe, expect, it } from "vitest"

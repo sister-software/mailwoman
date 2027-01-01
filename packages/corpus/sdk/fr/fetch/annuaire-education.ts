@@ -24,12 +24,12 @@
  * when they agree and the file is on disk at the recorded length.
  */
 
-import { APIClient } from "@mailwoman/core/api"
-import { isSuccessStatus } from "@mailwoman/core/api/responses"
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, removePathIfPresent } from "@mailwoman/core/fs/writers"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories, removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
+import { APIClient } from "@mailwoman/transport"
+import { isSuccessStatus } from "@mailwoman/transport/responses"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"
 

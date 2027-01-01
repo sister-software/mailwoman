@@ -8,9 +8,9 @@
  *   OpenStreetMap row. The committed tree's en-us card passes because it trained on OpenStreetMap extracts.
  */
 
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { repoRootPath } from "@mailwoman/core/paths"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { openStreetMapAttributionRefusals, readOpenStreetMapAncestry } from "#release-kit/weights/rights/osm-ancestry"

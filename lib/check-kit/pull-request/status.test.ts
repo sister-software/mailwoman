@@ -6,10 +6,10 @@
  * and the human view of a failed CodeQL check through its recorded annotations.
  */
 
-import { createFakeClock } from "@mailwoman/core/api/test-clocks"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { repoRootPath } from "@mailwoman/core/paths"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { createFakeClock } from "@mailwoman/platform-node/test/clocks"
 import { describe, expect, it } from "vitest"
 
 import { readCheckRunAnnotations } from "#check-kit/pull-request/annotations"

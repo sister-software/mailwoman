@@ -9,9 +9,6 @@
  *   and the provenance manifest.
  */
 
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { encodeTrainingGrant, verifyTrainingGrant } from "@mailwoman/core/license"
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { isoDate } from "@mailwoman/core/utils"
 import { TRAINING_AGREEMENT_VERSION } from "@mailwoman/license/product/agreement"
 import { trainingAdmission } from "@mailwoman/license/product/entitlement"
@@ -21,6 +18,9 @@ import {
 	TrainingPermission,
 } from "@mailwoman/license/product/token"
 import { trustedLicenseSigningKeys, trustedProvenanceSigningKeys } from "@mailwoman/license/product/trust"
+import { encodeTrainingGrant, verifyTrainingGrant } from "@mailwoman/license/runtime"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
 
 import {
@@ -162,7 +162,7 @@ export async function provenanceCommand(parsed: ParsedCommand): Promise<number> 
 
 	if (!manifest) throw new CLIUsageError("provenance needs --manifest <graph.provenance.json>.")
 
-	const { verifyProvenanceManifest } = await import("@mailwoman/core/license/provenance")
+	const { verifyProvenanceManifest } = await import("@mailwoman/license/runtime/provenance")
 
 	const result = await verifyProvenanceManifest(manifest, {
 		requireSignature: booleanValue(parsed.values, "require-signature"),
@@ -206,7 +206,7 @@ export async function attestCommand(parsed: ParsedCommand): Promise<number> {
 
 	if (!manifest || !out) throw new CLIUsageError("attest needs --manifest <submitted manifest> and --out <path>.")
 
-	const { encodeProvenanceManifest, verifyProvenanceManifest } = await import("@mailwoman/core/license/provenance")
+	const { encodeProvenanceManifest, verifyProvenanceManifest } = await import("@mailwoman/license/runtime/provenance")
 	const submitted = await verifyProvenanceManifest(manifest, { trustedKeys: trustedProvenanceSigningKeys() })
 
 	if (submitted.status !== "verified") {

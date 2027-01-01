@@ -10,7 +10,6 @@
 
 import type { PostalStandard } from "@mailwoman/codex/address/standardize"
 import type { AddressTree } from "@mailwoman/core/decoder"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { GeocodeProfile, GeocodeResult } from "@mailwoman/core/geocode"
 import type { ShapeExposureLookup } from "@mailwoman/core/geocode/shape-exposure"
 import {
@@ -38,11 +37,12 @@ import {
 	type WorkBudgetUsage,
 } from "@mailwoman/core/resolver"
 import { hasOutcomeOptions, type OutcomeOptions } from "@mailwoman/core/resolver/outcome"
-import { CommandError } from "@mailwoman/core/scripting/command"
 import { OUTCOME_VOCABULARY } from "@mailwoman/gazetteer/whosonfirst/outcomes/vocabulary"
 import { ConsoleLogger } from "@mailwoman/logger"
 import type { NeuralParseTrace } from "@mailwoman/neural"
 import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import type { QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 import { createWOFResolver } from "@mailwoman/resolver"
 import type { LearnedCandidateRankerArtifact, RankerAddressScript } from "@mailwoman/resolver/ranking/learned-ranker"

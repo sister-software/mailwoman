@@ -8,7 +8,7 @@
  *   downloads, and the corpus `tiger` adapter, `gazetteer build bdc` and `tiger race-dots` read it.
  */
 
-import { databaseRootPath, dataRootPath } from "@mailwoman/core/data-root"
+import { databaseRootPath, dataRootPath } from "@mailwoman/platform-node/data-root"
 import type { PathBuilder, PathBuilderLike } from "path-ts"
 
 /**

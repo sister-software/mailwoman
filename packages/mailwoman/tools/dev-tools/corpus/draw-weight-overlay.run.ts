@@ -25,12 +25,12 @@
  *     --out <data root>/corpus/versioned/<version>/corpus-<version> --version <version without v>
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { referentialFromPopulation } from "@mailwoman/core/resolver"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { assembleOverlayManifest, baseManifestFiles, localManifestFilePath } from "@mailwoman/corpus/overlay/manifest"
 import { writeDrawWeightedFiles } from "@mailwoman/corpus/tools/overlay/draw-weight"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { readImportanceSource } from "@mailwoman/resolver-wof-sqlite/schema/importance-source"
 import type { PlaceImportanceDatabase } from "@mailwoman/resolver-wof-sqlite/schema/place-importance"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"

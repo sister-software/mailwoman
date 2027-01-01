@@ -12,9 +12,9 @@
  * `unchecked-access-free-ca-ourairports` records the decision.
  */
 
-import { APIClient } from "@mailwoman/core/api"
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
+import { APIClient } from "@mailwoman/transport"
 
 import type { BaseFetchOptions, FetchSummary } from "#sdk/fetch/download"
 import { downloadToFile, writeManifest } from "#sdk/fetch/download"

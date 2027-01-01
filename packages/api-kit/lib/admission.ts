@@ -9,7 +9,7 @@
  * one admission policy without leaking auth or rate limits across zone routes.
  */
 
-import { fromBase64URL, toBase64URL, utf8Bytes } from "@mailwoman/core/crypto/base64url"
+import { fromBase64URL, toBase64URL, utf8Bytes } from "@mailwoman/license/crypto/base64url"
 import type { MiddlewareHandler } from "hono"
 
 import { isMailwomanSiteOrigin } from "#cors"

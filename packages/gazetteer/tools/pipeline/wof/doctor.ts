@@ -19,8 +19,8 @@
  *   A record laid out in some other order is parsed whole, and the report counts those records.
  */
 
-import { readFileRange, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { streamTrackedFiles } from "@mailwoman/core/repo/git"
+import { readFileRange, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { streamTrackedFiles } from "@mailwoman/platform-node/repo/git"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import type { PathBuilderLike } from "path-ts"
 import { parallelMap, TextSpliterator } from "spliterator"

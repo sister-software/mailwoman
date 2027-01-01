@@ -7,7 +7,7 @@
  */
 
 import { MultiSelect } from "@inkjs/ui"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
 import { Box, Text, useInput } from "ink"
 import { createElement, type ReactElement } from "react"
 

@@ -30,8 +30,8 @@
  */
 
 import { hashFNV1a } from "@mailwoman/core/coarse-placer/fnv-hash"
-import { currentSourcePath } from "@mailwoman/core/data-root"
-import { appendLocalTextFile, writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
+import { currentSourcePath } from "@mailwoman/platform-node/data-root"
+import { appendLocalTextFile, writeLocalJSONLFile } from "@mailwoman/platform-node/fs/writers"
 import { errorMessage } from "@mailwoman/sdk/errors/schema"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 

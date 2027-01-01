@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { md5File } from "@mailwoman/core/crypto/hash"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { createSymbolicLink, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { readLayerManifest, type layerschemadatabase } from "@mailwoman/core/layers"
+import { md5File } from "@mailwoman/platform-node/crypto/hash"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { createSymbolicLink, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import type { PolygonDatabase } from "@mailwoman/resolver-wof-sqlite/schema/polygon"

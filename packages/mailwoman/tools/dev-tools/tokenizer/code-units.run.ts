@@ -10,12 +10,12 @@
  *   --manifest <MANIFEST.json> [--rows 200000] [--out <report.json>]
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { baseManifestFiles, localManifestFilePath } from "@mailwoman/corpus/overlay/manifest"
 import { openCorpusRowStream } from "@mailwoman/corpus/parquet/corpus-rows"
 import { codeUnitPattern, segmentCodeUnits } from "@mailwoman/neural/channels/code/units"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { acceptPostcode, countriesAcceptingPostcode } from "@mailwoman/postcode/country-formats"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
 

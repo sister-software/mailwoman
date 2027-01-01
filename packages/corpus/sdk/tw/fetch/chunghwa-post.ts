@@ -18,18 +18,18 @@
  *   Invoke via `mailwoman corpus fetch tw-chunghwa-post-offices`.
  */
 
-import { APIClient } from "@mailwoman/core/api"
-import { isSuccessStatus } from "@mailwoman/core/api/responses"
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { statPath } from "@mailwoman/core/fs/readers/stat"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { statPath } from "@mailwoman/platform-node/fs/readers/stat"
 import {
 	makeDirectories,
 	movePath,
 	removePathIfPresent,
 	stagingSiblingPath,
 	writeLocalJSONFile,
-} from "@mailwoman/core/fs/writers"
+} from "@mailwoman/platform-node/fs/writers"
+import { APIClient } from "@mailwoman/transport"
+import { isSuccessStatus } from "@mailwoman/transport/responses"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { readCSVRecords } from "#recipes/scaffold"

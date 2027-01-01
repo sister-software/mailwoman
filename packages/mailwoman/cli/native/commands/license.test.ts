@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { stubTransport } from "@mailwoman/core/api/test-transport"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import type { LicenseKeyPayload } from "@mailwoman/license/product/token"
 import {
 	encodeLicenseKey,
 	generateLicenseSigningKeyPair,
@@ -10,8 +9,9 @@ import {
 	readConfiguredLicenseToken,
 	readInstallationID,
 	readRefreshCredentials,
-} from "@mailwoman/core/license"
-import type { LicenseKeyPayload } from "@mailwoman/license/product/token"
+} from "@mailwoman/license/runtime"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { stubTransport } from "@mailwoman/transport/test/transport"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { declareAction, evaluateAction, spec } from "#cli/native/commands/license"

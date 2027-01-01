@@ -13,8 +13,8 @@
  */
 
 import type { R2Bucket, R2ObjectBody } from "@cloudflare/workers-types"
-import { hexOf, sha256Bytes } from "@mailwoman/core/crypto/digest"
 import type { WorkBudget, WorkBudgetTracker } from "@mailwoman/core/resolver/work-budget"
+import { hexOf, sha256Bytes } from "@mailwoman/license/crypto/digest"
 import { ConsoleLogger } from "@mailwoman/logger"
 import { segmentByteUnits } from "@mailwoman/neural/input/byte-units"
 import { readMWN1 } from "@mailwoman/neural/mwn1/corruption"

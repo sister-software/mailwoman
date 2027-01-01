@@ -16,10 +16,10 @@
  *   The suite skips when the tree hasn't been built.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { runFile } from "@mailwoman/core/scripting/process"
-import { childEnv } from "@mailwoman/core/scripting/utils"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
+import { childEnv } from "@mailwoman/platform-node/scripting/utils"
 import { describe, expect, test } from "vitest"
 
 import { mailwomanCLIPath } from "#package/metadata"

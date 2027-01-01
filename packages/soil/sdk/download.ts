@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
-import { runFile } from "@mailwoman/core/scripting/process"
-import { streamToDisk } from "@mailwoman/core/utils"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
+import { streamToDisk } from "@mailwoman/transport/stream-to-disk"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 /**

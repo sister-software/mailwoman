@@ -13,7 +13,7 @@
  *   fixed sleep, so the screenshot can't race the (async) WebGL paint.
  */
 
-import { pathToFileURL } from "@mailwoman/core/module/file-url"
+import { pathToFileURL } from "@mailwoman/platform-node/module/file-url"
 import { resolvePath as resolve } from "path-ts"
 
 import { withChromiumPage } from "#tools/viz/browser"

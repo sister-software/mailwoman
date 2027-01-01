@@ -9,7 +9,12 @@
  * Neither takes nor releases the host lock.
  */
 
-import { type Operation, OperationEffect, type OperationContext, operationDefiner } from "@mailwoman/core/scripting"
+import {
+	type Operation,
+	OperationEffect,
+	type OperationContext,
+	operationDefiner,
+} from "@mailwoman/platform-node/scripting"
 import { z } from "zod"
 
 import { describeCIRun } from "#check-kit/ci-runs"

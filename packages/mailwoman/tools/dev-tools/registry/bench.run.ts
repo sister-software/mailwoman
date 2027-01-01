@@ -20,11 +20,11 @@
  *   The report records the host, Node and the artifact digests beside them.
  */
 
-import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { mulberry32, shuffleWith } from "@mailwoman/core/math/random"
-import { workspacePath } from "@mailwoman/core/paths"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { cpuCount, cpuModel, totalMemoryBytes } from "@mailwoman/core/utils/system"
+import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { cpuCount, cpuModel, totalMemoryBytes } from "@mailwoman/platform-node/utils/system"
 import { decode3, KEY_SPACE_3 } from "@mailwoman/registry/key"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
 

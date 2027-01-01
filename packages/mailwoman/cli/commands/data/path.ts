@@ -5,7 +5,7 @@
  * Prints the resolved Mailwoman data root directory followed by a single newline.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
 
 import type { CommandSpec } from "#cli-kit"
 

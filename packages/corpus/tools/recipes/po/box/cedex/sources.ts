@@ -3,9 +3,9 @@
 
 import { isAuPostcode, isAuStateAbbreviation } from "@mailwoman/codex/au"
 import { isNZPostcode } from "@mailwoman/codex/nz"
-import { currentSourcePath, dataRootPath } from "@mailwoman/core/data-root"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { readZipEntry } from "@mailwoman/core/fs/zip"
+import { currentSourcePath, dataRootPath } from "@mailwoman/platform-node/data-root"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { readZipEntry } from "@mailwoman/platform-node/fs/zip"
 import type { PathBuilderLike } from "path-ts"
 import { TextSpliterator, TSVSpliterator } from "spliterator"
 

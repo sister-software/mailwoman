@@ -10,7 +10,7 @@
  *   `packages/mailwoman/tools/dev-tools/corpus/nad-skeletons.run.ts`.
  */
 
-import { currentSourcePath, dataRootPath } from "@mailwoman/core/data-root"
+import { currentSourcePath, dataRootPath } from "@mailwoman/platform-node/data-root"
 import type { PathBuilderLike } from "path-ts"
 
 /**

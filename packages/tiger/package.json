@@ -95,9 +95,11 @@
 	},
 	"dependencies": {
 		"@mailwoman/core": "workspace:*",
+		"@mailwoman/platform-node": "workspace:*",
 		"@mailwoman/sdk": "workspace:*",
 		"@mailwoman/spatial": "workspace:*",
 		"@mailwoman/sqlite": "workspace:*",
+		"@mailwoman/transport": "workspace:*",
 		"@turf/boolean-contains": "^7.5.1",
 		"kysely": "^0.29.9",
 		"path-ts": "^2.5.0",

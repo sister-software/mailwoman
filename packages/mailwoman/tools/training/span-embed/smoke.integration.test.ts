@@ -8,13 +8,7 @@
  * builds a version-bound `RBQ1` index, queries top-K, and verifies parser -> retriever -> parser parity.
  */
 
-import { readLocalBuffer, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { mulberry32 } from "@mailwoman/core/math/random"
-import { repoRootPath, workspacePath } from "@mailwoman/core/paths"
-import { runFile } from "@mailwoman/core/scripting/process"
 import { segmentByteUnits } from "@mailwoman/neural/input/byte-units"
 import { readMWN1 } from "@mailwoman/neural/mwn1/corruption"
 import {
@@ -30,6 +24,12 @@ import {
 import { openRaBitQIndex } from "@mailwoman/neural/rabitq/codec"
 import { convertSafetensorsToMWN1 } from "@mailwoman/neural/tools/mwn1/safetensors"
 import { WebNeuralWASMInstance, WebNeuralWASMRunner } from "@mailwoman/neural/web/wasm-runner"
+import { readLocalBuffer, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPath, workspacePath } from "@mailwoman/platform-node/paths"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 import { describe, expect, test } from "vitest"

@@ -8,8 +8,8 @@
  *   cannot control `readdir` order on a real filesystem.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalFile, makeDirectories } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalFile, makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
 import { dirname, resolvePath } from "path-ts"
 import { afterAll, describe, expect, it } from "vitest"

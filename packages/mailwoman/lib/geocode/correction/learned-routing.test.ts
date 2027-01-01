@@ -3,7 +3,6 @@
 
 import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
 import { GeocodeResultSchema, type GeocodeResult } from "@mailwoman/core/geocode"
-import { repoRootPath } from "@mailwoman/core/paths"
 import { ScopeStrength, WorkBudgetTracker, type AddressPointRecord, type Resolver } from "@mailwoman/core/resolver"
 import { trainGBT } from "@mailwoman/match/gbt"
 import {
@@ -16,6 +15,7 @@ import {
 import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
 import { CORRUPTION_CLASS_NAMES, CorruptionClass } from "@mailwoman/neural/mwn1/corruption"
 import { buildRaBitQIndex, createRaBitQRotation, type RaBitQExpectedBinding } from "@mailwoman/neural/rabitq"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import {
 	extractRankerFeatureMatrix,
 	LEARNED_RANKER_ARTIFACT_VERSION,

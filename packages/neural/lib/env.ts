@@ -7,8 +7,8 @@
  *   never follows it.
  */
 
-import { $public as corePublic, liveEnv } from "@mailwoman/core/env"
-import { blankAsAbsent } from "@mailwoman/core/env/utils"
+import { $public as corePublic, liveEnv } from "@mailwoman/platform-node/env"
+import { blankAsAbsent } from "@mailwoman/platform-node/env/utils"
 import { z } from "zod"
 
 /**

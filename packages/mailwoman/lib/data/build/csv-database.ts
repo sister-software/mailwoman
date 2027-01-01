@@ -8,10 +8,10 @@
  *   Zero remote files are fetched and zero external binaries are required.
  */
 
-import { headerColumnIndex } from "@mailwoman/core/fs/delimited"
 import { LayerFreshnessPolicy } from "@mailwoman/core/layers"
 import { assertAdmissibleLicenseExpression } from "@mailwoman/license/obligations"
 import { LayerTier } from "@mailwoman/license/publication"
+import { headerColumnIndex } from "@mailwoman/platform-node/fs/delimited"
 import { type AddressSourceTerms, buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import { AddressNameForm, type AddressRecord, collectAddressNames } from "@mailwoman/resolver-wof-sqlite/address/record"
 import {

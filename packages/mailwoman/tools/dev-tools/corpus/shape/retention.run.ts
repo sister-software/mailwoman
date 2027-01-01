@@ -17,11 +17,6 @@
  *     node packages/mailwoman/tools/dev-tools/corpus/shape/retention.run.ts --manifest <MANIFEST.json> --floor 10 --out <path> --limit-files 2
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { openWriteStream } from "@mailwoman/core/fs/streams"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { recordIDSQL } from "@mailwoman/corpus/adapters/record-id"
 import { localManifestFilePath } from "@mailwoman/corpus/overlay/manifest"
 import {
@@ -31,6 +26,11 @@ import {
 } from "@mailwoman/corpus/overlay/split/attribute"
 import type { ShapeSupplyEntry } from "@mailwoman/corpus/utils/retention"
 import { openDuckDB, escapeSQLString } from "@mailwoman/duckdb"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { openWriteStream } from "@mailwoman/platform-node/fs/streams"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 interface ManifestFile {

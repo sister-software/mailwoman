@@ -18,7 +18,6 @@
  *       --mode contains --split train --source usgov-nad --limit 20 --seed 42 --json
  */
 
-import { integerArgument, parseArguments, requiredArgument } from "@mailwoman/core/scripting/arguments"
 import {
 	DEFAULT_SHAPE_QUERY_LIMIT,
 	formatShapeQueryResult,
@@ -30,6 +29,7 @@ import {
 	type ShapeQueryOptions,
 	type ShapeQuerySplitFilter,
 } from "@mailwoman/corpus/tools/query-shapes"
+import { integerArgument, parseArguments, requiredArgument } from "@mailwoman/platform-node/scripting/arguments"
 import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 
 const USAGE = [

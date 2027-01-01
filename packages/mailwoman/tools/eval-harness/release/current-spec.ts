@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 
 /**
  * The committed path of one release-requirement specification version.

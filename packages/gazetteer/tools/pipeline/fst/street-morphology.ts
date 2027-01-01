@@ -22,8 +22,8 @@
  *   (a previously sealed 0444 file cannot be overwritten in place), then sealed read-only.
  */
 
-import { changeMode, makeDirectories, movePath, writeLocalFile } from "@mailwoman/core/fs/writers"
 import { resourceDictionaryPath } from "@mailwoman/dictionaries/paths"
+import { changeMode, makeDirectories, movePath, writeLocalFile } from "@mailwoman/platform-node/fs/writers"
 import { serializeFST } from "@mailwoman/resolver-wof-sqlite/fst"
 import {
 	buildStreetMorphologyFST,

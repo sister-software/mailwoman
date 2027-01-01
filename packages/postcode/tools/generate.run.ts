@@ -30,13 +30,13 @@
  * Usage: `node packages/postcode/tools/generate.run.ts [--check]`
  */
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { readLocalBuffer, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { repoRootPath, workspacePath } from "@mailwoman/core/paths"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { runFile } from "@mailwoman/core/scripting/process"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalBuffer, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPath, workspacePath } from "@mailwoman/platform-node/paths"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
 import { parseJSONStrict, prettyJSON } from "@mailwoman/sdk/values/json"
 import { type FormatConfig, format } from "oxfmt"
 

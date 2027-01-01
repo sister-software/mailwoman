@@ -14,7 +14,7 @@
  *   This is a file read rather than a dependency. The shipped package never calls this.
  */
 
-import { repoRootPath } from "@mailwoman/core/paths"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 import { Globerator } from "spliterator/node/fs"

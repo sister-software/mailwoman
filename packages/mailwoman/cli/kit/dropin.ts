@@ -13,11 +13,11 @@
  */
 
 import { printOpenAPIDocument } from "@mailwoman/api-kit"
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import type { NamedPath } from "@mailwoman/core/paths"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { failScript } from "@mailwoman/core/scripting/utils"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import type { NamedPath } from "@mailwoman/platform-node/paths"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { failScript } from "@mailwoman/platform-node/scripting/utils"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { printLicenseNotice, resolveEngineStamp, type ResolvedEngineStamp } from "#cli/kit/engine-stamp"

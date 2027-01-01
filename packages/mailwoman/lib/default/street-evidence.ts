@@ -9,7 +9,7 @@
  *   The scope opens the database once and closes it at its disposal.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import type { StreetLocalityEvidence } from "@mailwoman/resolver"
 import { createToken, optional, type ServiceRegistry, type ServiceToken } from "async-init"
 import { resolvePath } from "path-ts"

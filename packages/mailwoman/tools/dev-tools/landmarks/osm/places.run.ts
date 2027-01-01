@@ -9,23 +9,23 @@
  *   <yyyy-mm-dd> [--countries us,vn] [--opensearch http://127.0.0.1:9201] [--out <path>]
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { dataRootPath, databaseRootPath, wofReposPath } from "@mailwoman/core/data-root"
-import { statPath } from "@mailwoman/core/fs/readers/stat"
 import {
 	createLayerManifestTable,
 	LayerFreshnessPolicy,
 	osmPlanetArtifactKey,
 	OSMPlanetArtifactKind,
-	recordOSMPlanetArtifact,
 	writeLayerManifest,
 } from "@mailwoman/core/layers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { resolveWOFRepo } from "@mailwoman/gazetteer/whosonfirst/extract-repo"
 import { OUTCOMES_REPO } from "@mailwoman/gazetteer/whosonfirst/outcomes/definition"
 import { createOutcomeEvidenceTable } from "@mailwoman/gazetteer/whosonfirst/outcomes/evidence"
 import { readPinnedOutcomeSpec } from "@mailwoman/gazetteer/whosonfirst/outcomes/read"
 import { LayerTier } from "@mailwoman/license/publication"
+import { recordOSMPlanetArtifact } from "@mailwoman/osm/planet/release-io"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { dataRootPath, databaseRootPath, wofReposPath } from "@mailwoman/platform-node/data-root"
+import { statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import {
 	createLandmarkTables,
 	LANDMARK_NAME_COLUMNS,

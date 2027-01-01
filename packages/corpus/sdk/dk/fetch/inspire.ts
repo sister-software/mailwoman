@@ -44,12 +44,17 @@
 /* oxlint-disable sister-software/prefer-region-over-marks -- these markers label steps inside one
    procedure rather than sections of declarations. A region there folds no element a reader wants folded. */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, removePathIfPresent } from "@mailwoman/core/fs/writers"
-import { extractZipEntry, listZipEntries } from "@mailwoman/core/fs/zip"
-import { childElement, childElements, type MarkupElement, streamMarkupElements } from "@mailwoman/core/html/elements"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories, removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
+import { extractZipEntry, listZipEntries } from "@mailwoman/platform-node/fs/zip"
+import {
+	childElement,
+	childElements,
+	type MarkupElement,
+	streamMarkupElements,
+} from "@mailwoman/transport/html/elements"
 
 import type { BaseFetchOptions, FetchSummary, SourceManifest } from "#sdk/fetch/download"
 import { readManifest, streamBodyToFile, writeManifest } from "#sdk/fetch/download"

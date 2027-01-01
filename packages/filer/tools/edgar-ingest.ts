@@ -5,8 +5,8 @@
  *   Runs the EDGAR ingest against the SEC and writes subsidiary rows.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { writeLocalTextFile, makeDirectories } from "@mailwoman/core/fs/writers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalTextFile, makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { parseCIKLookupData, type CompanyTickerEntry } from "#sdk/edgar/filings"

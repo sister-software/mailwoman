@@ -8,7 +8,7 @@
  * `mwops pr status`, `mwops pr wait` and `mwdev_pull_request`'s `status` action return this result.
  */
 
-import { type ClockLike, systemClock } from "@mailwoman/core/api/clock"
+import { type ClockLike, systemClock } from "@mailwoman/sdk/async/clock"
 
 import { describeAnnotation, type ReadCheckAnnotations } from "#check-kit/pull-request/annotations"
 import {

@@ -14,9 +14,9 @@
  *   A lexicon in another script needs its own parity test.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { describe, expect, test } from "vitest"
 
 import { gazetteerCharPaint, parseGazetteerLexicon } from "#channels/gazetteer-inference"

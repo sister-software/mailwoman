@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { makeDirectories, removePathIfPresent } from "@mailwoman/core/fs/writers"
+import { makeDirectories, removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
 import { dirname, type PathBuilderLike } from "path-ts"
 
 import { DatabaseClient } from "#client"

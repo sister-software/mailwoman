@@ -11,8 +11,8 @@
  * Kept off `@mailwoman/spatial`'s main barrel because it imports Node compression and fs writers.
  */
 
-import { deflateSync, inflateSync } from "@mailwoman/core/fs/compression"
-import { writeLocalBuffer } from "@mailwoman/core/fs/writers"
+import { deflateSync, inflateSync } from "@mailwoman/platform-node/fs/compression"
+import { writeLocalBuffer } from "@mailwoman/platform-node/fs/writers"
 import type { PathBuilderLike } from "path-ts"
 
 import type { BBox2DLiteral } from "#bbox"

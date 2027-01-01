@@ -13,7 +13,7 @@
  * A cluster primary forks its workers from that thread.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 
 /**
  * One process's memory reading, or why it couldn't be read.

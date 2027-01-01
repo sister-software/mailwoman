@@ -1,26 +1,29 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { newestPostcodePrefixFiles, shippedPostcodePrefixName } from "@mailwoman/core/asset/postcode-prefix-files"
-import { currentSourcePath, dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { pathExists, tryStat } from "@mailwoman/core/fs/readers/stat"
+import {
+	newestPostcodePrefixFiles,
+	shippedPostcodePrefixName,
+} from "@mailwoman/platform-node/asset/postcode-prefix-files"
+import { currentSourcePath, dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { pathExists, tryStat } from "@mailwoman/platform-node/fs/readers/stat"
 import {
 	makeDirectories,
 	movePath,
 	removePathIfPresent,
 	replaceFileAtomically,
 	stagingSiblingPath,
-} from "@mailwoman/core/fs/writers"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
+} from "@mailwoman/platform-node/fs/writers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
 import {
 	type PairIndexInputs,
 	type ReleaseConfig,
 	readReleaseConfig,
 	repoCommittedSoftFeedSources,
 	type SoftFeedRecipe,
-} from "@mailwoman/core/repo/release-config"
-import { spawnProcessSync } from "@mailwoman/core/scripting/process"
+} from "@mailwoman/platform-node/repo/release-config"
+import { spawnProcessSync } from "@mailwoman/platform-node/scripting/process"
 import { PostcodePrefixIndexLookup } from "@mailwoman/postcode/prefix"
 import { readWOFSourceIdentity } from "@mailwoman/resolver-wof-sqlite/fst/freshness"
 import { wofDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"

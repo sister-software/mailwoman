@@ -5,7 +5,7 @@
  * @file Shared helpers for the SQLite-backed lookups.
  */
 
-import { allRows, getRow } from "@mailwoman/core/utils"
+import { allRows, getRow } from "@mailwoman/platform-node/utils/sqlite-rows"
 import type { DatabaseClient, SQLInputValue } from "@mailwoman/sqlite/client"
 import { hasColumn as columnExists, tableExists } from "@mailwoman/sqlite/introspection"
 

@@ -24,13 +24,13 @@
  *   A second run finds each unit's record by its `iso:id` concordance and writes the same ids.
  */
 
-import { readUnquotedTSV } from "@mailwoman/core/fs/delimited"
-import { readLocalTextFile, sortedGlob } from "@mailwoman/core/fs/readers"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { git } from "@mailwoman/core/repo/git"
 import { nextMailwomanWOFID } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { readUnquotedTSV } from "@mailwoman/platform-node/fs/delimited"
+import { readLocalTextFile, sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { git } from "@mailwoman/platform-node/repo/git"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { arealPolygons, pointInPolygon } from "@mailwoman/spatial/geometries/polygon"
 import { PathBuilder, type PathBuilderLike } from "path-ts"

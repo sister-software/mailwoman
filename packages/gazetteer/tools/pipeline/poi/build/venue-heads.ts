@@ -28,12 +28,12 @@
 
 import { countryDisplayNames } from "@mailwoman/codex/country/display-names"
 import { officialLanguagesAlpha3 } from "@mailwoman/codex/country/region-languages"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { compareByCodePoint } from "@mailwoman/core/strings/compare"
 import { baseManifestFiles } from "@mailwoman/corpus/overlay/manifest"
 import { normalizeFSTToken } from "@mailwoman/neural/prior/fst"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import type {
 	VenueHeadBiases,
 	VenueHeadCountry,

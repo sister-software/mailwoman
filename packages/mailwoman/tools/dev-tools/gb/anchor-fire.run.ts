@@ -13,16 +13,16 @@
  */
 
 import { UK_POSTCODE_PATTERN } from "@mailwoman/codex/gb"
+import { anchorLookupFromPostcodes } from "@mailwoman/neural/channels/anchor-inference"
+import { collectMatches } from "@mailwoman/neural/labels/postcode"
+import { normalizeInputCase } from "@mailwoman/normalize/case"
 // `@mailwoman/neural` exports no `./postcode-repair` subpath.
 // `collectMatches` is the exact span source `buildAnchorFeatures`'s shaped mode reads.
 // `normalizeInputCase` transforms the text before the anchor sees it.
 // `parse` applies this transformation by default.
 // These must not drift from `parse`, so this repo-local diagnostic imports the same modules.
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { anchorLookupFromPostcodes } from "@mailwoman/neural/channels/anchor-inference"
-import { collectMatches } from "@mailwoman/neural/labels/postcode"
-import { normalizeInputCase } from "@mailwoman/normalize/case"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { PostcodeBinaryLookup } from "@mailwoman/postcode/binary-resolver"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { JSONSpliterator } from "spliterator"

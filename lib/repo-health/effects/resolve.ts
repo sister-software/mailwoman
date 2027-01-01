@@ -99,7 +99,7 @@ const PATH_STRING_FUNCTIONS = new Set([
 /**
  * Modules whose `temporaryDirectory` answers a scratch directory owned by the run.
  */
-const TEMPORARY_MODULES = new Set(["@mailwoman/core/fs/temporary", "#fs/temporary"])
+const TEMPORARY_MODULES = new Set(["@mailwoman/platform-node/fs/temporary", "#fs/temporary"])
 
 type Binding =
 	| { kind: "effect"; effect: EffectInterface }

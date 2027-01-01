@@ -13,9 +13,9 @@
  *   moves when a document that states rights changed.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { repoRootPath } from "@mailwoman/core/paths"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { readAddressSourceRegister, type AddressSourceRegister } from "@mailwoman/source-register"
 import { beforeAll, describe, expect, it } from "vitest"
 

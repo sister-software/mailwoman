@@ -7,7 +7,6 @@
  *   and a production row can never disagree on which cell a coordinate keys to.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import {
 	createLayerCoverageTable,
 	createLayerManifestTable,
@@ -17,6 +16,7 @@ import {
 } from "@mailwoman/core/layers"
 import { CoverageBasis } from "@mailwoman/evidence"
 import { LayerTier } from "@mailwoman/license/publication"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilder } from "path-ts"

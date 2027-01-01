@@ -15,6 +15,7 @@
 		{ "path": "../codex" },
 		{ "path": "../registry" },
 		{ "path": "../spatial" },
-		{ "path": "../sqlite" }
+		{ "path": "../sqlite" },
+		{ "path": "../platform-node" }
 	]
 }

@@ -6,8 +6,8 @@
  *   modeled from public `docs.os.uk/os-apis` specifications.
  */
 
-import { APIClient } from "@mailwoman/core/api"
 import { isPlainObject } from "@mailwoman/core/values/objects"
+import { APIClient } from "@mailwoman/transport"
 
 import {
 	attachOSQueryAuth,

@@ -18,7 +18,7 @@
  *   files.
  */
 
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { patchWOFRecordText } from "#tools/pipeline/wof/record"

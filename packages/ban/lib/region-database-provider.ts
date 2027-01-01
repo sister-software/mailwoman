@@ -7,13 +7,13 @@
  *   The registry is deliberately FR-only today.
  */
 
-import { isDirectory, pathExists } from "@mailwoman/core/fs/readers/stat"
 import type {
 	AddressPointLookup,
 	RegionDatabaseProvider,
 	RegionDatabases,
 	RegionLayerDatabase,
 } from "@mailwoman/core/resolver"
+import { isDirectory, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { openAddressLayerLookup, StreetCentroidSqliteLookup } from "@mailwoman/resolver-wof-sqlite"
 import { resolvePath, type PathBuilder } from "path-ts"
 

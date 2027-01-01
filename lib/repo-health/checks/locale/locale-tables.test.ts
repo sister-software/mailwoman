@@ -5,8 +5,8 @@
  * @file The country→locale guard over a planted tree: discovery, a missing shipping locale, a transposed pair.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { afterAll, describe, expect, it } from "vitest"
 

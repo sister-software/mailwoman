@@ -18,10 +18,10 @@
  *   [--tolerance 1e-4] [--threads 4] [--out <receipt.json>]`
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments, requiredArgument } from "@mailwoman/core/scripting/arguments"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments, requiredArgument } from "@mailwoman/platform-node/scripting/arguments"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
 import * as ort from "onnxruntime-node"
 

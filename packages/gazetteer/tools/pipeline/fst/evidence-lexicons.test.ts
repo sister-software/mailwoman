@@ -9,13 +9,13 @@
  *   the regression fence around that tuition.
  */
 
-import { tempRootPath } from "@mailwoman/core/data-root"
-import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import {
 	gazetteerCharPaint,
 	parseGazetteerLexicon,
 	parseGazetteerLexiconBinary,
 } from "@mailwoman/neural/channels/gazetteer-inference"
+import { tempRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { describe, expect, it } from "vitest"
 
 import { loadDegenerateSurfaces } from "#tools/pipeline/fst"

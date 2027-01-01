@@ -6,7 +6,7 @@
  *   top candidate and skipped when the artifact is absent.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { WOFCandidateTableLookup as NodeCandidateLookup } from "@mailwoman/resolver-wof-sqlite"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"

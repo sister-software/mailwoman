@@ -9,9 +9,6 @@
  */
 
 import { worldCountries } from "@mailwoman/codex/country/sets"
-import { headerColumnIndex } from "@mailwoman/core/fs/delimited"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { makeDirectories, removePathIfPresent } from "@mailwoman/core/fs/writers"
 import {
 	ArtifactFormat,
 	type ArtifactSourceInput,
@@ -29,11 +26,14 @@ import {
 	writeLayerCoverage,
 	writeLayerManifest,
 } from "@mailwoman/core/layers"
-import { pathToFileURL } from "@mailwoman/core/module/file-url"
 import { isoDate } from "@mailwoman/core/utils"
 import { CoverageBasis, EpistemicStatus, NameKind } from "@mailwoman/evidence"
 import { assertAdmissibleLicenseExpression } from "@mailwoman/license/obligations"
 import { LayerTier } from "@mailwoman/license/publication"
+import { headerColumnIndex } from "@mailwoman/platform-node/fs/delimited"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { makeDirectories, removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
+import { pathToFileURL } from "@mailwoman/platform-node/module/file-url"
 import { getCountryByAlpha2 } from "@mailwoman/registry/iso3166/records"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import {

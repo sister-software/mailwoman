@@ -8,8 +8,8 @@
  *   so it is never emitted into `out/` and never reaches the published tarball.
  */
 
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile, writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile, writeLocalJSONLFile } from "@mailwoman/platform-node/fs/writers"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import type { PathBuilder } from "path-ts"
 

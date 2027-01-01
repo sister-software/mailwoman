@@ -6,7 +6,7 @@
  *   built `admin-global-priority.db` artifact on disk.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { openBuiltClient } from "@mailwoman/sqlite/sealed"
 import { describe, expect, test } from "vitest"
 

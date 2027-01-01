@@ -7,11 +7,11 @@
  *   order of the rows is the assertion: one moved draw re-renders the corpus.
  */
 
-import { readLocalJSONFile, sortedGlob } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalBuffer } from "@mailwoman/core/fs/writers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { readLocalJSONFile, sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalBuffer } from "@mailwoman/platform-node/fs/writers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { JSONSpliterator } from "spliterator"
 import { describe, expect, it } from "vitest"
 

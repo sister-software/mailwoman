@@ -9,8 +9,8 @@
 
 // ci-runner: mailwoman-data
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalBuffer } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalBuffer } from "@mailwoman/platform-node/fs/writers"
 import { expect, it } from "vitest"
 
 import { extractAddrPoints } from "#sdk/extract"

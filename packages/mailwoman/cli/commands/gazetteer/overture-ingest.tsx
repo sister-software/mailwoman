@@ -3,8 +3,8 @@
 
 import { OVERTURE_GAZETTEER_RELEASE } from "@mailwoman/core/asset/overture-pins"
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { writeLocalTextFile, makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { writeLocalTextFile, makeDirectories, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { PathBuilder } from "path-ts"
 
 import {
@@ -99,7 +99,7 @@ const GazetteerOvertureIngest: CommandComponent<typeof spec> = ({ options }) => 
 			dataRoot: { snapshotSourcePath },
 			overturePaths: { overtureStagingPath },
 		} = await allKeyed({
-			dataRoot: import("@mailwoman/core/data-root"),
+			dataRoot: import("@mailwoman/platform-node/data-root"),
 			overturePaths: import("@mailwoman/corpus/sdk/adapters/overture/paths"),
 		})
 

@@ -18,8 +18,8 @@
  *   The check reads syntax. It misses set objects held in variables and SQL assembled from fragments.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { resolvePath } from "path-ts"
 import * as ts from "typescript/ast"
 

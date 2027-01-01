@@ -17,7 +17,7 @@ import {
 	resolveCapabilities,
 } from "@mailwoman/api"
 import { serveNode } from "@mailwoman/api-kit"
-import { dataRootPath } from "@mailwoman/core/data-root"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
 import { createCapabilityEngine } from "mailwoman/engine/api"
 import { createStatelessOGCEngine } from "mailwoman/engine/ogc"
 import { resolveCandidateDBPath } from "mailwoman/engine/resolver-backend"

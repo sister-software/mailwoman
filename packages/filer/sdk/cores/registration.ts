@@ -5,7 +5,7 @@
  * @file cores registration page parsing.
  */
 
-import { extractTableRows } from "@mailwoman/core/html/tables"
+import { extractTableRows } from "@mailwoman/transport/html/tables"
 
 import type { FRN } from "#frn"
 

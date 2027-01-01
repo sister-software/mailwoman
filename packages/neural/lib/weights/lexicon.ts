@@ -6,7 +6,7 @@
  *   versions its model card declares.
  */
 
-import { pathExists, readLink, tryStatLink } from "@mailwoman/core/fs/readers/stat"
+import { pathExists, readLink, tryStatLink } from "@mailwoman/platform-node/fs/readers/stat"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { type PathBuilder, resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"

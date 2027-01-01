@@ -9,9 +9,9 @@
  *   Without `--dry-run` the command refuses and leaves the data root as it was.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { Text } from "ink"
 
 import { type CommandSpec, CommandTaskResult, type CommandComponent, useCommandTask, writeRawStdout } from "#cli-kit"

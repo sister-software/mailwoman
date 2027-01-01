@@ -14,7 +14,6 @@
 
 import { banExtractCountryFor } from "@mailwoman/ban/street-locale"
 import type { AddressTree } from "@mailwoman/core/decoder"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type {
 	AddressPointLookup,
 	InterpolationLookup,
@@ -22,6 +21,7 @@ import type {
 	RegionDatabases,
 	RegionLayerDatabase,
 } from "@mailwoman/core/resolver"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import type { AddressLayerCountryManifest } from "@mailwoman/resolver-wof-sqlite/address/keys/layout"
 import { subdivisionOfResolvedTree } from "@mailwoman/resolver-wof-sqlite/address/keys/select"
 import { resolvePath, type PathBuilderLike } from "path-ts"

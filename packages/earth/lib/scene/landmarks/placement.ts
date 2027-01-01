@@ -7,7 +7,13 @@
 
 import { boundsIntersect, type LatLonBounds } from "@mailwoman/spatial/bbox"
 import { mercatorMetersPerWorldUnit } from "@mailwoman/spatial/projection/web-mercator"
-import { isGLBLandmark, type Landmark, landmarkBounds } from "@mailwoman/structures/landmarks"
+import {
+	isGLBLandmark,
+	type Landmark,
+	landmarkBounds,
+	type LandmarkElevationReference,
+	resolveLandmarkElevationReference,
+} from "@mailwoman/structures/landmarks"
 import type { Map as MapLibreMap } from "maplibre-gl"
 
 import type { SpatialSuppressionShape } from "../compact-buildings/spatial-suppression.ts"
@@ -40,22 +46,30 @@ export interface LandmarkElevationInputs {
 	readonly terrainActive: boolean
 	readonly terrainElevationM: number
 	readonly elevationOffsetM?: number
+	readonly elevationReference?: LandmarkElevationReference
 }
 
 /**
  * Computes a landmark's base elevation in meters from terrain state and vertical offset.
  *
- * Across regional terrain zooms (`zoom <= TERRAIN_MAX_ZOOM`), the model tracks the surface.
- * Once Earth flattens terrain at street zooms (`zoom > TERRAIN_MAX_ZOOM`), only `elevationOffsetM` applies.
+ * Across regional terrain zooms (`zoom <= TERRAIN_MAX_ZOOM`), `"ground"` models track terrain.
+ * Models with `"sea"` measure directly from sea level.
+ *
+ * Above `TERRAIN_MAX_ZOOM`, Earth flattens terrain and applies only `elevationOffsetM`.
  */
 export function resolveLandmarkElevationFromInputs({
 	zoom,
 	terrainActive,
 	terrainElevationM,
 	elevationOffsetM = 0,
+	elevationReference,
 }: LandmarkElevationInputs): number {
+	const usesGround = resolveLandmarkElevationReference({ elevationReference }) === "ground"
+
 	const groundM =
-		terrainActive && zoom <= TERRAIN_MAX_ZOOM && Number.isFinite(terrainElevationM) ? terrainElevationM : 0
+		usesGround && terrainActive && zoom <= TERRAIN_MAX_ZOOM && Number.isFinite(terrainElevationM)
+			? terrainElevationM
+			: 0
 
 	return groundM + elevationOffsetM
 }
@@ -66,8 +80,13 @@ export function resolveLandmarkElevationFromInputs({
 export function resolveLandmarkElevationM(
 	map: MapLibreMap,
 	anchor: readonly [number, number],
-	elevationOffsetM = 0
+	elevationOffsetM = 0,
+	elevationReference?: LandmarkElevationReference
 ): number {
+	if (resolveLandmarkElevationReference({ elevationReference }) === "sea") {
+		return elevationOffsetM
+	}
+
 	const zoom = map.getZoom()
 	const terrain = typeof map.getTerrain === "function" ? map.getTerrain() : null
 	const terrainActive = terrain != null && zoom <= TERRAIN_MAX_ZOOM
@@ -86,6 +105,7 @@ export function resolveLandmarkElevationM(
 		terrainActive,
 		terrainElevationM,
 		elevationOffsetM,
+		elevationReference,
 	})
 }
 

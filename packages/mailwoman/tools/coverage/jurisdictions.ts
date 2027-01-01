@@ -12,10 +12,10 @@
  */
 
 import type { SupportDepth } from "@mailwoman/codex/support"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { runProcess } from "@mailwoman/core/scripting/process"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { runProcess } from "@mailwoman/platform-node/scripting/process"
 import {
 	type AddressSourceRegister,
 	ingestEligibilityProblems,

@@ -20,16 +20,16 @@
  */
 
 import { adminGazetteerURL } from "@mailwoman/browser-runtime/resources"
-import { APIClient } from "@mailwoman/core/api"
-import { $public } from "@mailwoman/core/env"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, removePath } from "@mailwoman/core/fs/writers"
-import { GitClient } from "@mailwoman/core/repo/git"
-import { CommandError } from "@mailwoman/core/scripting/command"
-import { runProcess } from "@mailwoman/core/scripting/process"
 import { FORK_ORG } from "@mailwoman/gazetteer/tools/pipeline/wof/repo-origin"
 import { wofRepoName } from "@mailwoman/gazetteer/whosonfirst/extract-repo"
+import { $public } from "@mailwoman/platform-node/env"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories, removePath } from "@mailwoman/platform-node/fs/writers"
+import { GitClient } from "@mailwoman/platform-node/repo/git"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
+import { runProcess } from "@mailwoman/platform-node/scripting/process"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
+import { APIClient } from "@mailwoman/transport"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { parallelMap } from "spliterator"
 

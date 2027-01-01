@@ -14,9 +14,9 @@
  *   (`../required-groups.ts`) skip a required place's groups.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { repoRootPath } from "@mailwoman/core/paths"
 import { readEvaluationGroupPolicy } from "@mailwoman/corpus/utils/validation-groups"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 
 /**
  * The WOF record a corpus row's group belongs to, as a DuckDB `BIGINT` expression

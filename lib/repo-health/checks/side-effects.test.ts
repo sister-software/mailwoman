@@ -20,7 +20,7 @@ describe("importTimeEffects", () => {
 		const effects = importTimeEffects(
 			parse(`
 				import "./styles.css"
-				import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
+				import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 
 				window.addEventListener("message", () => {})
 				const table = await readLocalJSONFile("table.json")
@@ -45,7 +45,7 @@ describe("importTimeEffects", () => {
 		const effects = importTimeEffects(
 			parse(`
 				"use client"
-				import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
+				import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 				import type { Shape } from "#types"
 
 				export const SHAPES = new Set(Object.keys({ a: 1 }))
@@ -76,7 +76,7 @@ describe("pureAnnotatedEffects", () => {
 	test("reports a pure annotation on an effect-interface call and passes one on a constructor", () => {
 		const found = pureAnnotatedEffects(
 			parse(`
-				import { readLocalTextFile } from "@mailwoman/core/fs/readers"
+				import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 
 				const text = /* @__PURE__ */ readLocalTextFile("notes.txt")
 				const names = /* @__PURE__ */ new Set(["a", "b"])

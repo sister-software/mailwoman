@@ -12,10 +12,10 @@
  * (`ADM1H` through `ADM5H`, `PCLH`), which name the places that division contained.
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { makeDirectories, removePathIfPresent } from "@mailwoman/core/fs/writers"
-import { extractZipEntry } from "@mailwoman/core/fs/zip"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { makeDirectories, removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
+import { extractZipEntry } from "@mailwoman/platform-node/fs/zip"
 
 import type { BaseFetchOptions, FetchSummary } from "#sdk/fetch/download"
 import { downloadToFile, writeManifest } from "#sdk/fetch/download"

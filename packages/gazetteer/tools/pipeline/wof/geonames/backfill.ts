@@ -20,11 +20,11 @@
  *   their GeoNames feature code, because a locality record would misstate each of them.
  */
 
-import { readUnquotedTSV } from "@mailwoman/core/fs/delimited"
-import { sortedGlob } from "@mailwoman/core/fs/readers"
 import { isMailwomanWOFID, nextMailwomanWOFID } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { levenshteinSimilarity } from "@mailwoman/match/comparators"
+import { readUnquotedTSV } from "@mailwoman/platform-node/fs/delimited"
+import { sortedGlob } from "@mailwoman/platform-node/fs/readers"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { arealPolygons, pointInPolygon } from "@mailwoman/spatial/geometries/polygon"

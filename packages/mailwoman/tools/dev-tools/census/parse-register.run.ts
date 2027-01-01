@@ -27,15 +27,15 @@
  *     node packages/mailwoman/tools/dev-tools/census/parse-register.run.ts --corpus <dir> --corpus-limit 200000
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { formatPercent } from "@mailwoman/core/math/stats"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { dirtyTrackedFiles, gitHead } from "@mailwoman/core/repo/git"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { isoSeconds } from "@mailwoman/core/utils"
 import { classifyKindSync } from "@mailwoman/kind-classifier"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { dirtyTrackedFiles, gitHead } from "@mailwoman/platform-node/repo/git"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 import { JSONSpliterator } from "spliterator"
 

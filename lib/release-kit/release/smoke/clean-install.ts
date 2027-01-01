@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { runFileSync, spawnProcess } from "@mailwoman/core/scripting/process"
-import { isIdentical } from "@mailwoman/core/values/identical"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
+import { runFileSync, spawnProcess } from "@mailwoman/platform-node/scripting/process"
+import { isIdentical } from "@mailwoman/platform-node/values/identical"
 import { tryParsingJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { type PathBuilder, type PathBuilderLike, resolvePath as resolve } from "path-ts"
 

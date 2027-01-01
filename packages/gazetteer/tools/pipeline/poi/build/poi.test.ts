@@ -6,12 +6,12 @@
  *   fed a synthetic `Iterable<POISourceRow>` so the suite runs without DuckDB or network.
  */
 
-import { isFile, statPath } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { readLayerCoverage, readLayerManifest } from "@mailwoman/core/layers"
 import { CoverageBasis } from "@mailwoman/evidence"
 import { LayerTier } from "@mailwoman/license/publication"
 import type { POISourceRow } from "@mailwoman/osm/sdk/extract/poi"
+import { isFile, statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { POILookup } from "@mailwoman/resolver-wof-sqlite/poi"
 import type { POICategoryCodeTable, POIDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
 import { shortCellToInt, type LatLonBounds } from "@mailwoman/spatial"

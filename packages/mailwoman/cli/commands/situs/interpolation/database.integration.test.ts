@@ -7,12 +7,12 @@
  *   Run `yarn compile` before this suite.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, removePathIfPresent } from "@mailwoman/core/fs/writers"
-import { runFile } from "@mailwoman/core/scripting/process"
-import { childEnv } from "@mailwoman/core/scripting/utils"
 import { stripANSI } from "@mailwoman/core/strings/terminal"
 import { openDuckDB } from "@mailwoman/duckdb"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
+import { childEnv } from "@mailwoman/platform-node/scripting/utils"
 import type { StreetSegmentDatabase } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { openBuiltClient } from "@mailwoman/sqlite/sealed"
 import type { PathBuilder } from "path-ts"

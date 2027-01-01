@@ -48,8 +48,8 @@ const CoverageCommand: CommandComponent<typeof spec> = ({ options }) => {
 			scopeConfig: { readScopeConfig },
 		} = await allKeyed({
 			census: import("#tools/coverage/census"),
-			paths: import("@mailwoman/core/paths"),
-			scopeConfig: import("@mailwoman/core/repo/scope-config"),
+			paths: import("@mailwoman/platform-node/paths"),
+			scopeConfig: import("@mailwoman/platform-node/repo/scope-config"),
 		})
 
 		const repoRoot = repoRootPath()

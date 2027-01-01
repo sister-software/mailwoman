@@ -24,7 +24,7 @@
  */
 
 import { countriesDeclaredBy, type CountrySet } from "@mailwoman/codex/country/sets"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import type { PathBuilderLike } from "path-ts"
 
 import {

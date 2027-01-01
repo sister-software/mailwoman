@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
 import {
 	assignSyntheticPostcodeIDs,
 	FR_BAN_LOCALITY_ID_BASE,
@@ -15,7 +14,8 @@ import {
 	OVERTURE_POSTAL_ID_BASE,
 	WOF_ID_CEILING,
 } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import { allRows, getRow } from "@mailwoman/core/utils"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { allRows, getRow } from "@mailwoman/platform-node/utils/sqlite-rows"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilder, PathBuilderLike } from "path-ts"
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "vitest"

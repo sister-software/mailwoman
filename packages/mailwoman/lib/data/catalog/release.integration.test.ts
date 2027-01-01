@@ -6,8 +6,8 @@
  *   the release a manifest pins at construction.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { addressPointDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { PathBuilder } from "path-ts"
 import { afterAll, describe, expect, test } from "vitest"

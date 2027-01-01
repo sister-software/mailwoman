@@ -17,7 +17,6 @@ import type {
 	CoordinateSource,
 	EngineStamp,
 	GeocodeBiasPoint,
-	GeocodeCandidate,
 	GeocodeRequest,
 	GeocodeResponse,
 	ReverseResponse,
@@ -26,11 +25,17 @@ import type {
 
 import {
 	BBOX_2D_LENGTH,
+	candidateToCarmenFeature,
+	extractProximity,
+	extractReverseCoordinates,
 	formatCarmenLabel,
-	projectNominatimResult,
+	joinRoute,
 	type NominatimResultWire,
-	projectPhotonResult,
+	normalizeStringList,
 	type PhotonFeatureWire,
+	projectNominatimResult,
+	projectPhotonResult,
+	toURL,
 } from "#backends"
 
 /**
@@ -339,8 +344,22 @@ export interface MailwomanGeocoderAPIOptions {
 	limit?: number
 	/**
 	 * Optional default country codes (`ISO 3166-1 alpha-2`) applied to requests.
+	 *
+	 * Accepts either an array (`["us", "ca"]`) or a comma-separated string (`"us,ca"`).
 	 */
-	countries?: readonly string[]
+	countries?: string | readonly string[]
+	/**
+	 * Optional default `[west, south, east, north]` bounding box forwarded to backend queries.
+	 */
+	bbox?: [number, number, number, number]
+	/**
+	 * Optional default feature type or layer filter (`"address,place"` or `["address", "place"]`).
+	 */
+	types?: string | readonly string[]
+	/**
+	 * Optional default BCP 47 language code(s) (`"fr"` or `["fr", "en"]`) forwarded to backend queries.
+	 */
+	language?: string | readonly string[]
 	/**
 	 * Optional extra headers sent with HTTP requests.
 	 */
@@ -353,18 +372,6 @@ export interface MailwomanGeocoderAPIOptions {
 
 const DEFAULT_LIMIT = 5
 const AUTOCOMPLETE_ROUTE = "/v1/autocomplete"
-
-function toURL(input: string | URL): URL {
-	if (input instanceof URL) return new URL(input.href)
-
-	const normalized = input.endsWith("/") ? input : `${input}/`
-
-	return new URL(normalized)
-}
-
-function joinRoute(baseURL: URL, route: string): URL {
-	return new URL(route.replace(/^\//u, ""), baseURL.href.endsWith("/") ? baseURL : `${baseURL.href}/`)
-}
 
 async function requestJSON<T>(
 	fetchFn: typeof globalThis.fetch,
@@ -388,98 +395,6 @@ async function requestJSON<T>(
 	}
 
 	return parsed as T
-}
-
-function extractProximity(proximity: MapLibreGeocoderAPIConfig["proximity"]): { lat: number; lon: number } | null {
-	if (!proximity) return null
-
-	if (Array.isArray(proximity)) {
-		const [lon, lat] = proximity
-
-		return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null
-	}
-
-	const { latitude: lat, longitude: lon } = proximity
-
-	return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null
-}
-
-function extractReverseCoordinates(query: MapLibreGeocoderAPIConfig["query"]): { lat: number; lon: number } | null {
-	if (Array.isArray(query)) {
-		const [lon, lat] = query
-
-		return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null
-	}
-
-	if (typeof query === "object" && query !== null) {
-		const { lat, lon } = query
-
-		return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null
-	}
-
-	if (typeof query === "string") {
-		const parts = query
-			.split(",")
-			.map((part) => Number(part.trim()))
-			.filter((value) => Number.isFinite(value))
-
-		if (parts.length === 2) {
-			return { lat: parts[0]!, lon: parts[1]! }
-		}
-	}
-
-	return null
-}
-
-function normalizeStringList(value: string | readonly string[] | undefined): string[] {
-	if (!value) return []
-
-	if (typeof value === "string") {
-		return value
-			.split(",")
-			.map((part) => part.trim())
-			.filter((part) => part.length > 0)
-	}
-
-	return value.map((part) => part.trim()).filter((part) => part.length > 0)
-}
-
-function candidateToCarmenFeature(
-	candidate: GeocodeCandidate,
-	response: StampedGeocodeResponse,
-	index: number
-): CarmenGeoJSONFeature {
-	const subtitle = [candidate.placetype, candidate.countryCode].filter(isPresent).join(" · ")
-	const placeName = formatCarmenLabel([candidate.name, candidate.countryCode], candidate.name)
-
-	return {
-		id: candidate.placeID ?? `mailwoman:candidate:${index}:${candidate.lat},${candidate.lon}`,
-		type: "Feature",
-		place_type: [candidate.placetype || candidate.tag],
-		relevance: Math.max(0.1, 0.9 - index * 0.08),
-		text: candidate.name,
-		place_name: placeName,
-		center: [candidate.lon, candidate.lat],
-		geometry: {
-			type: "Point",
-			coordinates: [candidate.lon, candidate.lat],
-		},
-		properties: {
-			country_code: candidate.countryCode,
-			placetype: candidate.placetype,
-			subtitle: subtitle || null,
-			mailwoman: {
-				resolution_tier: null,
-				epistemic_status: response.epistemic_status,
-				coordinate_source: null,
-				placement: null,
-				components: response.components,
-				place_id: candidate.placeID,
-				score: candidate.score,
-				...(response.engine ? { engine: response.engine } : {}),
-			},
-		},
-	}
 }
 
 /**
@@ -792,7 +707,10 @@ export function createMailwomanGeocoderAPI(options: MailwomanGeocoderAPIOptions)
 
 	const apiURL = toURL(options.apiURL)
 	const defaultLimit = options.limit ?? DEFAULT_LIMIT
-	const defaultCountries = options.countries ?? []
+	const defaultCountries = normalizeStringList(options.countries)
+	const defaultBBox = options.bbox
+	const defaultTypes = normalizeStringList(options.types)
+	const defaultLanguages = normalizeStringList(options.language)
 	const fetchFn = options.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => globalThis.fetch(input, init))
 	const headers = options.headers ?? {}
 
@@ -831,7 +749,8 @@ export function createMailwomanGeocoderAPI(options: MailwomanGeocoderAPIOptions)
 
 				if (!coords) return { type: "FeatureCollection", features: [] }
 
-				const layers = normalizeStringList(config.types)
+				const requestedLayers = normalizeStringList(config.types)
+				const layers = requestedLayers.length ? requestedLayers : defaultTypes
 
 				const response = await client.reverse(coords.lat, coords.lon, {
 					...(layers.length ? { layers } : {}),
@@ -895,10 +814,24 @@ export function createMailwomanGeocoderAPI(options: MailwomanGeocoderAPIOptions)
 				url.searchParams.set("lon", String(proximity.lon))
 			}
 
-			const languages = normalizeStringList(config.language)
+			const bbox = config.bbox ?? defaultBBox
 
-			if (languages[0]) {
-				url.searchParams.set("lang", languages[0])
+			if (bbox?.length === BBOX_2D_LENGTH) {
+				url.searchParams.set("bbox", bbox.join(","))
+			}
+
+			const languages = normalizeStringList(config.language)
+			const effectiveLanguage = languages[0] ?? defaultLanguages[0]
+
+			if (effectiveLanguage) {
+				url.searchParams.set("lang", effectiveLanguage)
+			}
+
+			const types = normalizeStringList(config.types)
+			const effectiveTypes = types.length ? types : defaultTypes
+
+			for (const layer of effectiveTypes) {
+				url.searchParams.append("layer", layer)
 			}
 
 			const payload = await requestJSON<{ features?: PhotonFeatureWire[] }>(fetchFn, url, "/api", {
@@ -974,8 +907,17 @@ export function createMailwomanGeocoderAPI(options: MailwomanGeocoderAPIOptions)
 			url.searchParams.set("countrycodes", effectiveCountries.map((code) => code.toLowerCase()).join(","))
 		}
 
-		if (config.bbox?.length === BBOX_2D_LENGTH) {
-			url.searchParams.set("viewbox", config.bbox.join(","))
+		const bbox = config.bbox ?? defaultBBox
+
+		if (bbox?.length === BBOX_2D_LENGTH) {
+			url.searchParams.set("viewbox", bbox.join(","))
+		}
+
+		const languages = normalizeStringList(config.language)
+		const effectiveLanguages = languages.length ? languages : defaultLanguages
+
+		if (effectiveLanguages.length) {
+			url.searchParams.set("accept-language", effectiveLanguages.join(","))
 		}
 
 		const payload = await requestJSON<NominatimResultWire[]>(fetchFn, url, "/search", {

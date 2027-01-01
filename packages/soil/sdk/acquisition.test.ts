@@ -14,7 +14,7 @@
  *   so the test checks the response body rather than the status.
  */
 
-import { readOGCServiceException as readServiceException } from "@mailwoman/core/api"
+import { readOGCServiceException as readServiceException } from "@mailwoman/transport"
 import { describe, expect, it } from "vitest"
 
 import { readFGDCMetadata } from "#sdk/survey-area"

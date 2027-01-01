@@ -17,10 +17,6 @@
  * Throws (exits non-zero under `runIfScript`) on any failure.
  */
 
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { runIfScript } from "@mailwoman/core/scripting"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { allRows } from "@mailwoman/core/utils"
 import {
 	KNOWN_SCHEMA_VERSION,
 	type PairIndexHeader,
@@ -28,6 +24,10 @@ import {
 	peekPairIndexHeader,
 } from "@mailwoman/neural/pair"
 import { normalizeFSTToken } from "@mailwoman/neural/prior/fst"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { runIfScript } from "@mailwoman/platform-node/scripting"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { allRows } from "@mailwoman/platform-node/utils/sqlite-rows"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"

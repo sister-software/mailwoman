@@ -6,11 +6,11 @@
  *   fetch replaces a vintage on disk only when the command states that vintage and passes `--force`.
  */
 
-import { assertVintage, currentSourcePath, snapshotSourcePath } from "@mailwoman/core/data-root"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { SnapshotExistsError } from "@mailwoman/core/fs/snapshot"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
+import { assertVintage, currentSourcePath, snapshotSourcePath } from "@mailwoman/platform-node/data-root"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { SnapshotExistsError } from "@mailwoman/platform-node/fs/snapshot"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
 import type { PathBuilder } from "path-ts"
 import { describe, expect, it } from "vitest"
 

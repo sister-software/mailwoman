@@ -38,12 +38,12 @@
  *   and `--roles` is the directory of the reviewed name-role `roles-reviewed-*.jsonl` files.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { sortedGlob } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalJSONFile, writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
 import { isOverturePartID, OVERTURE_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import { parseArguments, requiredArgument } from "@mailwoman/core/scripting/arguments"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalJSONFile, writeLocalJSONLFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments, requiredArgument } from "@mailwoman/platform-node/scripting/arguments"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"

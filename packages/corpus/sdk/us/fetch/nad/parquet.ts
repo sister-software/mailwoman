@@ -6,10 +6,10 @@
  *   and county, so a query about one county reads only that county's row groups.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { escapeSQLIdentifier, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import type { PathBuilderLike } from "path-ts"
 
 import { recordPathFor } from "#parquet/record"

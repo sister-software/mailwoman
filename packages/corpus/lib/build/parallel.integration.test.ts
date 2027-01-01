@@ -11,13 +11,18 @@
  *   build still lands on the serial bytes.
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, removePath, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { workspacePath } from "@mailwoman/core/paths"
-import { hostName } from "@mailwoman/core/utils/system"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import {
+	makeDirectories,
+	removePath,
+	writeLocalJSONFile,
+	writeLocalTextFile,
+} from "@mailwoman/platform-node/fs/writers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
+import { hostName } from "@mailwoman/platform-node/utils/system"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import type { PathBuilder } from "path-ts"
 import { TextSpliterator } from "spliterator"

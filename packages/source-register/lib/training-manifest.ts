@@ -10,9 +10,9 @@
  *   A change to a source, its elected grant, row count or recipe changes the digest.
  */
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { LicenseReviewState, type LicenseDecision } from "@mailwoman/license/decision"
 import { SourceOperation } from "@mailwoman/license/operations"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { mappingInputsFor, type CorpusSourceInputs } from "#corpus-inputs"

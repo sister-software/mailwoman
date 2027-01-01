@@ -14,8 +14,8 @@
  */
 
 import type { POISearchScope } from "@mailwoman/core/pipeline"
-import { allRows } from "@mailwoman/core/utils"
 import type { NameMatch } from "@mailwoman/evidence"
+import { allRows } from "@mailwoman/platform-node/utils/sqlite-rows"
 import { haversine, shortCellToInt } from "@mailwoman/spatial"
 import { latLonBoundsContain, type LatLonBounds } from "@mailwoman/spatial/bbox"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"

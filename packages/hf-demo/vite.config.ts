@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { repoRootPath } from "@mailwoman/core/paths"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import react from "@vitejs/plugin-react"
 import { resolvePath } from "path-ts"
 import { defineConfig } from "vite"

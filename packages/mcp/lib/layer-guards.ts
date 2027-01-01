@@ -33,9 +33,9 @@
  */
 
 import type { BDCDatabase, PlausibilityDeps } from "@mailwoman/bdc"
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { pathExists, tryRealPath } from "@mailwoman/core/fs/readers/stat"
 import type { FilerDatabase } from "@mailwoman/filer"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { pathExists, tryRealPath } from "@mailwoman/platform-node/fs/readers/stat"
 import type { POIDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { basename, dirname, resolvePath, type PathBuilderLike } from "path-ts"

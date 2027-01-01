@@ -10,9 +10,9 @@
  * Returns `null` when no compatible native binary is present on the host.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { tryResolveModulePath } from "@mailwoman/core/module/resolvers"
-import { architecture, platformName } from "@mailwoman/core/utils/system"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { tryResolveModulePath } from "@mailwoman/platform-node/module/resolvers"
+import { architecture, platformName } from "@mailwoman/platform-node/utils/system"
 import { dirname, join } from "path-ts"
 
 /**

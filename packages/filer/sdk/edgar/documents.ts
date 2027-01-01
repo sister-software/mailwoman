@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { BLOCK_ELEMENTS, htmlToLayoutText } from "@mailwoman/core/html/text"
+import { BLOCK_ELEMENTS, htmlToLayoutText } from "@mailwoman/transport/html/text"
 import { TextSpliterator } from "spliterator"
 
 import type { CIK } from "#sdk/edgar/cik"

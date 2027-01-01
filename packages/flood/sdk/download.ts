@@ -18,7 +18,7 @@
  *   so "just check the size" starts a real 367 MB transfer.
  */
 
-import { downloadZippedGeodatabase, type GeodatabaseVintageOptions } from "@mailwoman/core/utils"
+import { downloadZippedGeodatabase, type GeodatabaseVintageOptions } from "@mailwoman/transport/geodatabase-archive"
 
 /**
  * The resource name the catalogue entry uses for the file geodatabase.

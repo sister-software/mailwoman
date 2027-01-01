@@ -21,9 +21,6 @@
  *   and every place name is folded by the same SQL before the join.
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import {
 	REFERENTIAL_LOG2_SCALE,
 	REFERENTIAL_POPULATION_DIVISOR,
@@ -38,6 +35,9 @@ import { foldSurfaceSQL, stageTrainRows, type TrainManifestFile } from "@mailwom
 import { type DisposableDuckDB, type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { isPostalLocalityPair, readPostalPoints } from "@mailwoman/gazetteer/tools/pipeline/pair/postal-children"
 import { normalizeFSTToken } from "@mailwoman/neural/prior/fst"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import { openBuiltClient } from "@mailwoman/sqlite/sealed"
 import { resolvePath } from "path-ts"
@@ -741,7 +741,7 @@ export interface ShortAdminScanRecord {
  */
 export async function scanShortAdminRows(options: ShortAdminScanOptions): Promise<ShortAdminScanRecord> {
 	const startedAt = Date.now()
-	const { readLocalJSONFile } = await import("@mailwoman/core/fs/readers")
+	const { readLocalJSONFile } = await import("@mailwoman/platform-node/fs/readers")
 
 	const manifest = await readLocalJSONFile<{ corpus_version?: string; deletions?: CorpusDeletion[] }>(options.manifest)
 

@@ -10,9 +10,9 @@
 
 /// <reference types="vitest/config" />
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { assertCheckoutLocality } from "@mailwoman/core/module/checkout-locality"
-import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { assertCheckoutLocality } from "@mailwoman/platform-node/module/checkout-locality"
+import { readWorkspaceDirectories } from "@mailwoman/platform-node/repo/workspaces"
 import { resolvePath } from "path-ts"
 import type { Alias } from "vite"
 import { defineConfig } from "vite"

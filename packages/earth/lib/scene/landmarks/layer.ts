@@ -718,7 +718,13 @@ export class LandmarksLayer implements CustomLayerInterface {
 			const [anchorX, anchorY] = mercatorWorld(landmark.anchor[0], landmark.anchor[1])
 			const metersPerWorld = mercatorMetersPerWorldUnit(landmark.anchor[1])
 			const metersToMerc = 1 / metersPerWorld
-			const baseElevM = resolveLandmarkElevationM(map, landmark.anchor, landmark.elevationOffsetM ?? 0)
+
+			const baseElevM = resolveLandmarkElevationM(
+				map,
+				landmark.anchor,
+				landmark.elevationOffsetM ?? 0,
+				landmark.elevationReference
+			)
 
 			composeENUToClip(projection.fallbackMatrix, anchorX, anchorY, baseElevM, metersToMerc, this.#mvp)
 

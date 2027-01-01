@@ -13,8 +13,8 @@
  */
 
 import { serveNode } from "@mailwoman/api-kit"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { expandAbbreviations, normalize } from "@mailwoman/normalize"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import {
 	corsBannerLine,
 	openAPICommand,

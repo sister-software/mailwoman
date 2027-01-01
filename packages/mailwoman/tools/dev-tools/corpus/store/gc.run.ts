@@ -19,12 +19,12 @@
  *   --delete --retain-days 30
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { isDirectory } from "@mailwoman/core/fs/readers/stat"
-import { removeDirectory } from "@mailwoman/core/fs/writers"
-import { repoRootPathBuilder } from "@mailwoman/core/paths"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { isDirectory } from "@mailwoman/platform-node/fs/readers/stat"
+import { removeDirectory } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPathBuilder } from "@mailwoman/platform-node/paths"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"

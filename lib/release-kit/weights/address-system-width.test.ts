@@ -6,7 +6,7 @@
  *   registry's table at its head's width, so the staged card matches the graph it describes.
  */
 
-import { repoRootPath } from "@mailwoman/core/paths"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { describe, expect, it } from "vitest"
 
 import { fitAddressSystemTable } from "#release-kit/weights/address-system-width"

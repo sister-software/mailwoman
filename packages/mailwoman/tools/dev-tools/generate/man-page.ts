@@ -19,9 +19,9 @@
  * It spawns the compiled CLI, the same binary consumers run.
  */
 
-import { makeDirectories, toLinesText, writeLocalFile } from "@mailwoman/core/fs/writers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
-import { runFile } from "@mailwoman/core/scripting/process"
+import { makeDirectories, toLinesText, writeLocalFile } from "@mailwoman/platform-node/fs/writers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
 import { dirname } from "path-ts"
 
 /**

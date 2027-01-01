@@ -10,15 +10,6 @@
  * and records per-country and per-kind boundary-hit shares in `wof-assignment-manifest.json`.
  */
 
-import { sortedGlob } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import {
-	copyFileTo,
-	makeDirectories,
-	removePathIfPresent,
-	replaceFileAtomically,
-	stagingSiblingPath,
-} from "@mailwoman/core/fs/writers"
 import {
 	defaultDuckDBMemoryLimitBytes,
 	type DuckDBConnection,
@@ -27,6 +18,15 @@ import {
 	openDuckDB,
 } from "@mailwoman/duckdb"
 import type { StagingKind } from "@mailwoman/osm/tools/staging/types"
+import { sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import {
+	copyFileTo,
+	makeDirectories,
+	removePathIfPresent,
+	replaceFileAtomically,
+	stagingSiblingPath,
+} from "@mailwoman/platform-node/fs/writers"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 

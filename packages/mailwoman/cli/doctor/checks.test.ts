@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
 import { ObligationClass } from "@mailwoman/license/mixed"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
 import { describe, expect, it } from "vitest"
 
 import {

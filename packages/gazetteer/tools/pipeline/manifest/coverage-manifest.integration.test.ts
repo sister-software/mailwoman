@@ -12,9 +12,9 @@
  *   A measured-and-failed country is a present row that stays distinguishable from a never-measured one.
  */
 
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { HARD_PLACE_COUNTRY_SAFELIST, hardCountryFor } from "@mailwoman/core/pipeline"
 import { hardCountrySafelistFromCoverage } from "@mailwoman/core/resolver"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { COUNTRY_BBOX } from "@mailwoman/resolver"
 import { readGazetteerCoverageManifest, WOFCandidateTableLookup } from "@mailwoman/resolver-wof-sqlite"
 import { buildCandidateTable } from "@mailwoman/resolver-wof-sqlite/build/candidate"

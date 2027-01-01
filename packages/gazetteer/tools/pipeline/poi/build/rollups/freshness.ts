@@ -5,9 +5,9 @@
  *   Freshness verification and default output path helpers for `poi-rollups.db`.
  */
 
-import { md5File } from "@mailwoman/core/crypto/hash"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { manifestTransformationValue, readLayerManifest, type layerschemadatabase } from "@mailwoman/core/layers"
+import { md5File } from "@mailwoman/platform-node/crypto/hash"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { poiRollupsDatabasePath } from "@mailwoman/resolver-wof-sqlite/poi"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { tableExists } from "@mailwoman/sqlite/introspection"

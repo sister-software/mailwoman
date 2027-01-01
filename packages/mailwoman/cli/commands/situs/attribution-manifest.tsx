@@ -23,9 +23,9 @@
  */
 
 import { OVERTURE_ADDRESSES_RELEASE } from "@mailwoman/core/asset/overture-pins"
-import { sortedGlob } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { allRows } from "@mailwoman/core/utils"
+import { sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { allRows } from "@mailwoman/platform-node/utils/sqlite-rows"
 import type { AddressLookupDatabase } from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { basename, dirname, PathBuilder } from "path-ts"
@@ -70,8 +70,8 @@ export const spec = {
  */
 async function writeLayerNotice(version: string): Promise<string[]> {
 	const [{ dataRootPath }, { writeLocalTextFile }, mixed] = await Promise.all([
-		import("@mailwoman/core/data-root"),
-		import("@mailwoman/core/fs/writers"),
+		import("@mailwoman/platform-node/data-root"),
+		import("@mailwoman/platform-node/fs/writers"),
 		import("#data/terms/mixed-layer"),
 	])
 

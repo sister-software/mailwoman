@@ -16,8 +16,8 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 // `@mailwoman/resolver-wof-sqlite` is an optional peer dependency.
 // Runtime values from its root module are imported inside the command,
 // so loading the command list works without it.

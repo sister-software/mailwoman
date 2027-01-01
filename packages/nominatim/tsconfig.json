@@ -22,6 +22,7 @@
 		{ "path": "../un-locode-lookup" },
 		{ "path": "../neural" },
 		{ "path": "../resolver-wof-sqlite" },
-		{ "path": "../mailwoman" }
+		{ "path": "../mailwoman" },
+		{ "path": "../platform-node" }
 	]
 }

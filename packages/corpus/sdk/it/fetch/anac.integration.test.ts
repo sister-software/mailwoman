@@ -5,8 +5,8 @@
  * @file Reaches the OCP Data Registry. In the slow suite, so the fast suite stays offline.
  */
 
-import { APIClient } from "@mailwoman/core/api"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { APIClient } from "@mailwoman/transport"
 import { describe, expect, it } from "vitest"
 
 import { type SourceCollectionManifest, readManifest } from "#sdk/fetch/download"

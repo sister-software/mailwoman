@@ -15,8 +15,8 @@
  *   A package's `files` array states what it publishes.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { FAMILIES, FAMILY_VOCABULARY_ARTIFACT } from "@mailwoman/neural/weights/families"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { relative, resolvePath } from "path-ts"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"

@@ -31,11 +31,11 @@
 		"THIRD_PARTY_NOTICES.md",
 		"lib/**/*.ts",
 		"lib/**/*.tsx",
-		"wasm/deflate64.wasm",
 		"!**/*.test.ts",
 		"!**/*.test.tsx"
 	],
 	"type": "module",
+	"sideEffects": false,
 	"imports": {
 		"#test/*": "./test/*.ts",
 		"#utils": {
@@ -57,23 +57,6 @@
 			"types": "./out/resources.d.ts",
 			"node": "./lib/resources.ts",
 			"default": "./out/resources.js"
-		},
-		"#env": {
-			"types": "./out/env.d.ts",
-			"node": "./lib/env.ts",
-			"default": "./out/env.js"
-		},
-		"#license/docs-site": {
-			"types": "./out/license/docs-site.d.ts",
-			"workerd": "./out/license/docs-site/edge.js",
-			"browser": "./out/license/docs-site/edge.js",
-			"node": "./lib/license/docs-site.ts",
-			"default": "./out/license/docs-site.js"
-		},
-		"#scripting/utils": {
-			"types": "./out/scripting/utils.d.ts",
-			"node": "./lib/scripting/utils.ts",
-			"default": "./out/scripting/utils.js"
 		},
 		"#*": {
 			"types": "./out/*.d.ts",
@@ -108,11 +91,6 @@
 			"node": "./lib/coarse-placer/math.ts",
 			"default": "./out/coarse-placer/math.js"
 		},
-		"./crypto": {
-			"types": "./out/crypto/node.d.ts",
-			"node": "./lib/crypto/node.ts",
-			"default": "./out/crypto/node.js"
-		},
 		"./tokenization": {
 			"types": "./out/tokenization.d.ts",
 			"node": "./lib/tokenization.ts",
@@ -144,75 +122,10 @@
 			"node": "./lib/geocode/shape-exposure.ts",
 			"default": "./out/geocode/shape-exposure.js"
 		},
-		"./env": {
-			"types": "./out/env.d.ts",
-			"node": "./lib/env.ts",
-			"default": "./out/env.js"
-		},
 		"./layers": {
 			"types": "./out/layers.d.ts",
 			"node": "./lib/layers.ts",
 			"default": "./out/layers.js"
-		},
-		"./license": {
-			"types": "./out/license.d.ts",
-			"node": "./lib/license.ts",
-			"default": "./out/license.js"
-		},
-		"./license/key": {
-			"types": "./out/license/key.d.ts",
-			"node": "./lib/license/key.ts",
-			"default": "./out/license/key.js"
-		},
-		"./license/branch": {
-			"types": "./out/license/branch.d.ts",
-			"node": "./lib/license/branch.ts",
-			"default": "./out/license/branch.js"
-		},
-		"./license/declaration": {
-			"types": "./out/license/declaration.d.ts",
-			"node": "./lib/license/declaration.ts",
-			"default": "./out/license/declaration.js"
-		},
-		"./license/install-id": {
-			"types": "./out/license/install-id.d.ts",
-			"node": "./lib/license/install-id.ts",
-			"default": "./out/license/install-id.js"
-		},
-		"./license/register": {
-			"types": "./out/license/register.d.ts",
-			"node": "./lib/license/register.ts",
-			"default": "./out/license/register.js"
-		},
-		"./license/publication": {
-			"types": "./out/license/publication.d.ts",
-			"node": "./lib/license/publication.ts",
-			"default": "./out/license/publication.js"
-		},
-		"./license/status": {
-			"types": "./out/license/status.d.ts",
-			"node": "./lib/license/status.ts",
-			"default": "./out/license/status.js"
-		},
-		"./license/training": {
-			"types": "./out/license/training.d.ts",
-			"node": "./lib/license/training.ts",
-			"default": "./out/license/training.js"
-		},
-		"./license/provenance": {
-			"types": "./out/license/provenance.d.ts",
-			"node": "./lib/license/provenance.ts",
-			"default": "./out/license/provenance.js"
-		},
-		"./license/stamp": {
-			"types": "./out/license/stamp.d.ts",
-			"node": "./lib/license/stamp.ts",
-			"default": "./out/license/stamp.js"
-		},
-		"./license/text-url": {
-			"types": "./out/license/text-url.d.ts",
-			"node": "./lib/license/text-url.ts",
-			"default": "./out/license/text-url.js"
 		},
 		"./resources": {
 			"types": "./out/resources.d.ts",
@@ -234,100 +147,15 @@
 			"node": "./lib/utils.ts",
 			"default": "./out/utils.js"
 		},
-		"./utils/system": {
-			"types": "./out/utils/system.d.ts",
-			"node": "./lib/utils/system.ts",
-			"default": "./out/utils/system.js"
-		},
-		"./utils/sleep": {
-			"types": "./out/utils/sleep.d.ts",
-			"node": "./lib/utils/sleep.ts",
-			"default": "./out/utils/sleep.js"
-		},
-		"./scripting/workers": {
-			"types": "./out/scripting/workers.d.ts",
-			"node": "./lib/scripting/workers.ts",
-			"default": "./out/scripting/workers.js"
-		},
-		"./utils/events": {
-			"types": "./out/utils/events.d.ts",
-			"node": "./lib/utils/events.ts",
-			"default": "./out/utils/events.js"
-		},
-		"./fs/*": {
-			"types": "./out/fs/*.d.ts",
-			"node": "./lib/fs/*.ts",
-			"default": "./out/fs/*.js"
-		},
-		"./module/*": {
-			"types": "./out/module/*.d.ts",
-			"node": "./lib/module/*.ts",
-			"default": "./out/module/*.js"
-		},
-		"./repo/git": {
-			"types": "./out/repo/git.d.ts",
-			"node": "./lib/repo/git.ts",
-			"default": "./out/repo/git.js"
-		},
-		"./scripting/process": {
-			"types": "./out/scripting/process.d.ts",
-			"node": "./lib/scripting/process.ts",
-			"default": "./out/scripting/process.js"
-		},
-		"./scripting": {
-			"types": "./out/scripting.d.ts",
-			"node": "./lib/scripting.ts",
-			"default": "./out/scripting.js"
-		},
-		"./scripting/arguments": {
-			"types": "./out/scripting/arguments.d.ts",
-			"node": "./lib/scripting/arguments.ts",
-			"default": "./out/scripting/arguments.js"
-		},
-		"./scripting/command": {
-			"types": "./out/scripting/command.d.ts",
-			"node": "./lib/scripting/command.ts",
-			"default": "./out/scripting/command.js"
-		},
-		"./scripting/utils": {
-			"types": "./out/scripting/utils.d.ts",
-			"node": "./lib/scripting/utils.ts",
-			"default": "./out/scripting/utils.js"
-		},
 		"./values/objects": {
 			"types": "./out/values/objects.d.ts",
 			"node": "./lib/values/objects.ts",
 			"default": "./out/values/objects.js"
 		},
-		"./values/identical": {
-			"types": "./out/values/identical.d.ts",
-			"node": "./lib/values/identical.ts",
-			"default": "./out/values/identical.js"
-		},
 		"./locale": {
 			"types": "./out/locale.d.ts",
 			"node": "./lib/locale.ts",
 			"default": "./out/locale.js"
-		},
-		"./api": {
-			"types": "./out/api.d.ts",
-			"node": "./lib/api.ts",
-			"default": "./out/api.js"
-		},
-		"./api/test-clocks": {
-			"types": "./out/api/test/clocks.d.ts",
-			"node": "./lib/api/test/clocks.ts",
-			"default": "./out/api/test/clocks.js"
-		},
-		"./api/test-transport": {
-			"types": "./out/api/test/transport.d.ts",
-			"node": "./lib/api/test/transport.ts",
-			"default": "./out/api/test/transport.js"
-		},
-		"./api/*": {
-			"types": "./out/api/*.d.ts",
-			"node": "./lib/api/*.ts",
-			"default": "./out/api/*.js"
 		},
 		"./policy": {
 			"types": "./out/policy.d.ts",
@@ -358,26 +186,6 @@
 			"types": "./out/strings/*.d.ts",
 			"node": "./lib/strings/*.ts",
 			"default": "./out/strings/*.js"
-		},
-		"./api/APIClient": {
-			"types": "./out/api/APIClient.d.ts",
-			"node": "./lib/api/APIClient.ts",
-			"default": "./out/api/APIClient.js"
-		},
-		"./api/responses": {
-			"types": "./out/api/responses.d.ts",
-			"node": "./lib/api/responses.ts",
-			"default": "./out/api/responses.js"
-		},
-		"./api/pacer": {
-			"types": "./out/api/pacer.d.ts",
-			"node": "./lib/api/pacer.ts",
-			"default": "./out/api/pacer.js"
-		},
-		"./api/retry": {
-			"types": "./out/api/retry.d.ts",
-			"node": "./lib/api/retry.ts",
-			"default": "./out/api/retry.js"
 		},
 		"./decoder/parse-diff": {
 			"types": "./out/decoder/parse-diff.d.ts",
@@ -439,21 +247,6 @@
 			"node": "./lib/decoder/unknown-spans.ts",
 			"default": "./out/decoder/unknown-spans.js"
 		},
-		"./env/env-file": {
-			"types": "./out/env/env-file.d.ts",
-			"node": "./lib/env/env-file.ts",
-			"default": "./out/env/env-file.js"
-		},
-		"./env/schema": {
-			"types": "./out/env/schema.d.ts",
-			"node": "./lib/env/schema.ts",
-			"default": "./out/env/schema.js"
-		},
-		"./env/utils": {
-			"types": "./out/env/utils.d.ts",
-			"node": "./lib/env/utils.ts",
-			"default": "./out/env/utils.js"
-		},
 		"./layers/manifest": {
 			"types": "./out/layers/manifest.d.ts",
 			"node": "./lib/layers/manifest.ts",
@@ -463,11 +256,6 @@
 			"types": "./out/layers/planet/release.d.ts",
 			"node": "./lib/layers/planet/release.ts",
 			"default": "./out/layers/planet/release.js"
-		},
-		"./layers/planet-release-io": {
-			"types": "./out/layers/planet/release/io.d.ts",
-			"node": "./lib/layers/planet/release/io.ts",
-			"default": "./out/layers/planet/release/io.js"
 		},
 		"./layers/provenance": {
 			"types": "./out/layers/provenance.d.ts",
@@ -564,75 +352,20 @@
 			"node": "./lib/math/numeric.ts",
 			"default": "./out/math/numeric.js"
 		},
-		"./paths": {
-			"types": "./out/paths.d.ts",
-			"node": "./lib/paths.ts",
-			"default": "./out/paths.js"
-		},
-		"./repo/release-config": {
-			"types": "./out/repo/release-config.d.ts",
-			"node": "./lib/repo/release-config.ts",
-			"default": "./out/repo/release-config.js"
-		},
-		"./repo/scope-config": {
-			"types": "./out/repo/scope-config.d.ts",
-			"node": "./lib/repo/scope-config.ts",
-			"default": "./out/repo/scope-config.js"
-		},
-		"./repo/workspaces": {
-			"types": "./out/repo/workspaces.d.ts",
-			"node": "./lib/repo/workspaces.ts",
-			"default": "./out/repo/workspaces.js"
-		},
-		"./data-root": {
-			"types": "./out/data-root.d.ts",
-			"node": "./lib/data-root.ts",
-			"default": "./out/data-root.js"
-		},
 		"./asset-names": {
 			"types": "./out/asset/names.d.ts",
 			"node": "./lib/asset/names.ts",
 			"default": "./out/asset/names.js"
-		},
-		"./asset-paths": {
-			"types": "./out/asset/paths.d.ts",
-			"node": "./lib/asset/paths.ts",
-			"default": "./out/asset/paths.js"
-		},
-		"./asset/postcode-prefix-files": {
-			"types": "./out/asset/postcode-prefix-files.d.ts",
-			"node": "./lib/asset/postcode-prefix-files.ts",
-			"default": "./out/asset/postcode-prefix-files.js"
 		},
 		"./asset/overture-pins": {
 			"types": "./out/asset/overture-pins.d.ts",
 			"node": "./lib/asset/overture-pins.ts",
 			"default": "./out/asset/overture-pins.js"
 		},
-		"./crypto/base64url": {
-			"types": "./out/crypto/base64url.d.ts",
-			"node": "./lib/crypto/base64url.ts",
-			"default": "./out/crypto/base64url.js"
-		},
-		"./crypto/digest": {
-			"types": "./out/crypto/digest.d.ts",
-			"node": "./lib/crypto/digest.ts",
-			"default": "./out/crypto/digest.js"
-		},
-		"./crypto/ed25519": {
-			"types": "./out/crypto/ed25519.d.ts",
-			"node": "./lib/crypto/ed25519.ts",
-			"default": "./out/crypto/ed25519.js"
-		},
 		"./asset/binary-frame": {
 			"types": "./out/asset/binary-frame.d.ts",
 			"node": "./lib/asset/binary-frame.ts",
 			"default": "./out/asset/binary-frame.js"
-		},
-		"./crypto/hash": {
-			"types": "./out/crypto/hash.d.ts",
-			"node": "./lib/crypto/hash.ts",
-			"default": "./out/crypto/hash.js"
 		},
 		"./async/promises": {
 			"types": "./out/async/promises.d.ts",
@@ -648,26 +381,6 @@
 			"types": "./out/math/stats.d.ts",
 			"node": "./lib/math/stats.ts",
 			"default": "./out/math/stats.js"
-		},
-		"./html/tables": {
-			"types": "./out/html/tables.d.ts",
-			"node": "./lib/html/tables.ts",
-			"default": "./out/html/tables.js"
-		},
-		"./html/text": {
-			"types": "./out/html/text.d.ts",
-			"node": "./lib/html/text.ts",
-			"default": "./out/html/text.js"
-		},
-		"./html/document": {
-			"types": "./out/html/document.d.ts",
-			"node": "./lib/html/document.ts",
-			"default": "./out/html/document.js"
-		},
-		"./html/elements": {
-			"types": "./out/html/elements.d.ts",
-			"node": "./lib/html/elements.ts",
-			"default": "./out/html/elements.js"
 		},
 		"./storage/cloud-byte-sources": {
 			"types": "./out/storage/cloud-byte-sources.d.ts",
@@ -693,30 +406,18 @@
 		"@mailwoman/logger": "workspace:*",
 		"@mailwoman/registry": "workspace:*",
 		"@mailwoman/sdk": "workspace:*",
-		"adm-zip": "^0.6.1",
-		"async-init": "^3.0.0",
-		"axios": "^1.22.0",
-		"axios-cache-interceptor": "^1.13.0",
-		"dom-serializer": "^3.2.0",
-		"domhandler": "^6.0.1",
-		"domutils": "^4.1.2",
-		"entities": "^9.0.0",
-		"env-paths": "^4.0.0",
-		"htmlparser2": "^12.0.0",
-		"http-status-codes": "^2.3.0",
-		"iconv-lite": "^0.7.3",
 		"kysely": "^0.29.9",
 		"path-ts": "^2.5.0",
 		"regenerate": "^1.5.0",
 		"spliterator": "^11.0.0",
 		"type-fest": "^6.0.3",
-		"yauzl-promise": "^4.0.0",
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
 		"@duckdb/node-api": "^2.0.1-r.1",
+		"@mailwoman/platform-node": "workspace:*",
 		"@mailwoman/sqlite": "workspace:*",
-		"@types/yauzl-promise": "^4.0.1"
+		"@mailwoman/transport": "workspace:*"
 	},
 	"peerDependencies": {
 		"@mailwoman/sqlite": "workspace:*"

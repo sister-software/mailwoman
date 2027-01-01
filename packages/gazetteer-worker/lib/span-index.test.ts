@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { hexOf, sha256Bytes } from "@mailwoman/core/crypto/digest"
 import { mulberry32 } from "@mailwoman/core/math/random"
 import { WorkBudgetTracker } from "@mailwoman/core/resolver/work-budget"
+import { hexOf, sha256Bytes } from "@mailwoman/license/crypto/digest"
 import { segmentByteUnits } from "@mailwoman/neural/input/byte-units"
 import {
 	MWN1DType,

@@ -19,8 +19,8 @@
  */
 
 import { us } from "@mailwoman/codex"
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { normalize } from "@mailwoman/normalize"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
 import type { GeoCoordinate } from "@mailwoman/spatial"
 import { latLngToCell } from "@sister.software/h3"
 

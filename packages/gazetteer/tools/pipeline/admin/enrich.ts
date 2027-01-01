@@ -17,10 +17,10 @@
  *      Both enrichment steps must precede the FTS build.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { sslAddressSpecsPath } from "@mailwoman/dictionaries/paths"
 import { EpistemicStatus, NameKind } from "@mailwoman/evidence"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { detectNameScript } from "@mailwoman/resolver-wof-sqlite/schema/name-variant"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import { PathBuilder, type PathBuilderLike } from "path-ts"

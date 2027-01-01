@@ -59,8 +59,8 @@ Susumu Yata, BSD 2-clause) to Rust.
 
 ### deflate64 — MIT
 
-`@mailwoman/core` ships the [deflate64](https://github.com/anatawa12/deflate64-rs) crate, version
-0.1.12, compiled to WASM as `wasm/deflate64.wasm`, to inflate zip members compressed with method 9. `packages/core/THIRD_PARTY_NOTICES.md` reproduces its MIT notice.
+`@mailwoman/platform-node` ships the [deflate64](https://github.com/anatawa12/deflate64-rs) crate, version
+0.1.12, compiled to WASM as `wasm/deflate64.wasm`, to inflate zip members compressed with method 9. `packages/platform-node/THIRD_PARTY_NOTICES.md` reproduces its MIT notice.
 
 ### Arnis — Apache-2.0
 

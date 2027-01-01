@@ -5,7 +5,7 @@
  *   One chunk of the soil ingest as its own process, spawned by `buildSoilDatabase` and never run by hand.
  */
 
-import { requiredArgument } from "@mailwoman/core/scripting/arguments"
+import { requiredArgument } from "@mailwoman/platform-node/scripting/arguments"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import { INGEST_CHUNK_FLAGS, runIngestChunkScript } from "@mailwoman/sqlite/ingest-chunk-script"
 

@@ -9,11 +9,14 @@
  *   and a call to `materializeDevOverlay`.
  */
 
-import { newestPostcodePrefixFiles, shippedPostcodePrefixName } from "@mailwoman/core/asset/postcode-prefix-files"
-import { md5File } from "@mailwoman/core/crypto/hash"
-import { dataRootPath, weightsOverlayPath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile, readLocalTextFile, readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
+import {
+	newestPostcodePrefixFiles,
+	shippedPostcodePrefixName,
+} from "@mailwoman/platform-node/asset/postcode-prefix-files"
+import { md5File } from "@mailwoman/platform-node/crypto/hash"
+import { dataRootPath, weightsOverlayPath } from "@mailwoman/platform-node/data-root"
+import { readLocalJSONFile, readLocalTextFile, readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
 import {
 	createSymbolicLink,
 	makeDirectories,
@@ -21,10 +24,10 @@ import {
 	removePath,
 	replaceFileAtomically,
 	writeLocalTextFile,
-} from "@mailwoman/core/fs/writers"
-import { repoRootPath, repoRootPathBuilder, workspacePathBuilder } from "@mailwoman/core/paths"
-import { readReleaseConfig, repoCommittedSoftFeedSources } from "@mailwoman/core/repo/release-config"
-import { spawnProcessSync } from "@mailwoman/core/scripting/process"
+} from "@mailwoman/platform-node/fs/writers"
+import { repoRootPath, repoRootPathBuilder, workspacePathBuilder } from "@mailwoman/platform-node/paths"
+import { readReleaseConfig, repoCommittedSoftFeedSources } from "@mailwoman/platform-node/repo/release-config"
+import { spawnProcessSync } from "@mailwoman/platform-node/scripting/process"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { basename, type PathBuilder, type PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"

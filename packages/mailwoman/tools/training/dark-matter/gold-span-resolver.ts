@@ -12,9 +12,9 @@
  * and never consult national address DBs or restricted publisher coordinate files.
  */
 
-import { sortedGlob } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { CoordinateProvenance } from "@mailwoman/corpus/registers"
+import { sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { composeCandidateKeyFold } from "@mailwoman/resolver-wof-sqlite/candidate/key-fold/apply"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

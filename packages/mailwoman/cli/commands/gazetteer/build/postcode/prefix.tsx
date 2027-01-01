@@ -16,9 +16,9 @@
 
 import { POSTCODE_PREFIX_LEVELS, type PostcodePrefixLevel } from "@mailwoman/codex/labels/postcode/prefix"
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { changeMode, movePath, writeLocalFile, makeDirectories } from "@mailwoman/core/fs/writers"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { changeMode, movePath, writeLocalFile, makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import type { PostcodePrefixHeader, PostcodePrefixTier } from "@mailwoman/postcode/prefix"
 import { PathBuilder } from "path-ts"
 
@@ -114,12 +114,14 @@ const GazetteerBuildPostcodePrefix: CommandComponent<typeof spec, [DatabaseName]
 		const {
 			dataRoot: { dataRootPath },
 			paths: { wofDatabasePath },
-			utils: { md5File, median },
+			hash: { md5File },
+			utils: { median },
 			index: { PostcodePrefixIndexLookup, serializePostcodePrefixIndex },
 			prefix: { buildPostcodePrefixIndex },
 		} = await allKeyed({
-			dataRoot: import("@mailwoman/core/data-root"),
+			dataRoot: import("@mailwoman/platform-node/data-root"),
 			paths: import("@mailwoman/resolver-wof-sqlite/paths"),
+			hash: import("@mailwoman/platform-node/crypto/hash"),
 			utils: import("@mailwoman/core/utils"),
 			index: import("@mailwoman/postcode/prefix"),
 			prefix: import("@mailwoman/gazetteer/tools/pipeline/postcode/prefix"),

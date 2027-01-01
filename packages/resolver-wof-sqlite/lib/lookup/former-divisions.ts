@@ -11,10 +11,10 @@
  *   `former-divisions` corpus recipe reads it to place a former division in rendered addresses.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { FormerDivisionLookup, FormerDivisionMatch } from "@mailwoman/core/resolver"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import type { PathBuilder, PathBuilderLike } from "path-ts"
 
 import { normalizeLocalityForKey } from "#labels/street/normalize"

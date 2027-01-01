@@ -16,11 +16,11 @@
  */
 
 import { layoutCitationForCountry, layoutForCountry, layoutPrintsTag } from "@mailwoman/codex/address/layouts"
-import { readLocalTextFileSync } from "@mailwoman/core/fs/readers"
-import { isFileSync } from "@mailwoman/core/fs/readers/stat"
 import { escapeRegExp } from "@mailwoman/core/strings/regexp"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { sslAddressSpecsPath } from "@mailwoman/dictionaries/paths"
+import { readLocalTextFileSync } from "@mailwoman/platform-node/fs/readers"
+import { isFileSync } from "@mailwoman/platform-node/fs/readers/stat"
 import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 
 /**

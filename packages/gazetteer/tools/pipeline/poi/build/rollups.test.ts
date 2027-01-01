@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { CoverageQuestionKind, defaultLayerCoverageProvider, readLayerManifest } from "@mailwoman/core/layers"
 import { CoverageBasis } from "@mailwoman/evidence"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { PLACE_BBOX_TABLE } from "@mailwoman/resolver-wof-sqlite"
 import {
 	createPOITable,

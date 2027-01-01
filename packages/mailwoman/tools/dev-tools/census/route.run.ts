@@ -32,13 +32,7 @@
  *     node packages/mailwoman/tools/dev-tools/census/route.run.ts [--checking-only] [--out-json <path>]
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { formatPercent } from "@mailwoman/core/math/stats"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { dirtyTrackedFiles, gitHead } from "@mailwoman/core/repo/git"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { isoSeconds } from "@mailwoman/core/utils"
 import { detectLocale, scoreByPostcode, scoreByScript } from "@mailwoman/locale-hint"
 import {
@@ -49,6 +43,12 @@ import {
 	routeFamilyWithPostcode,
 } from "@mailwoman/neural"
 import { DEFAULT_WEIGHTS_LOCALE } from "@mailwoman/neural/weights/families"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { dirtyTrackedFiles, gitHead } from "@mailwoman/platform-node/repo/git"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 import { JSONSpliterator } from "spliterator"
 import { Globerator } from "spliterator/node/fs"

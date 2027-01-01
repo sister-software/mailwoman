@@ -62,16 +62,11 @@
  *   `maxRedirects: 0` and re-validate the `Location` host per hop before following it.
  */
 
-import {
-	API_CLIENT_DEFAULTS,
-	APIClient,
-	assertAllowedHost,
-	type APIClientConfig,
-	type ClockLike,
-} from "@mailwoman/core/api"
-import { buildDiskStorage } from "@mailwoman/core/api/disk-storage"
-import { dataRootPath } from "@mailwoman/core/data-root"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import type { ClockLike } from "@mailwoman/sdk/async/clock"
 import { ResourceError } from "@mailwoman/sdk/errors/schema"
+import { API_CLIENT_DEFAULTS, APIClient, assertAllowedHost, type APIClientConfig } from "@mailwoman/transport"
+import { buildDiskStorage } from "@mailwoman/transport/disk-storage"
 import type { PathBuilderLike } from "path-ts"
 
 import { $private } from "#env"

@@ -13,7 +13,7 @@
  *   The resulting diff would look clean.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { describe, expect, it } from "vitest"
 
 import { addCountry, removeCountry } from "#tools/pipeline/recipe/recipe-edit"

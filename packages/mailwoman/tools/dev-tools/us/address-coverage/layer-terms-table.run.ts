@@ -18,14 +18,14 @@
  *   and leaves the file unchanged.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { pathToFileURL } from "@mailwoman/core/module/file-url"
-import { resolvePackageCommand } from "@mailwoman/core/module/package-command"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { runFileSync } from "@mailwoman/core/scripting/process"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { pathToFileURL } from "@mailwoman/platform-node/module/file-url"
+import { resolvePackageCommand } from "@mailwoman/platform-node/module/package-command"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { runFileSync } from "@mailwoman/platform-node/scripting/process"
 
 import { describeMixedAddressLayer, localLayerFileReader, type MixedLayerSource } from "#data/terms/mixed-layer"
 

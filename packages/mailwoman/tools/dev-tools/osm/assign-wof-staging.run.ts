@@ -16,8 +16,6 @@
  *     [--max-boundary-drop 1.0] [--min-regression-rows 100]
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { extractDelimited, parseArguments } from "@mailwoman/core/scripting/arguments"
 import {
 	assignWOFToStaging,
 	resolveDefaultBoundariesPath,
@@ -25,6 +23,8 @@ import {
 } from "@mailwoman/gazetteer/tools/pipeline/staging/assign-wof"
 import { BoundaryRegressionError } from "@mailwoman/gazetteer/tools/pipeline/staging/manifest"
 import type { StagingKind } from "@mailwoman/osm/tools/staging/types"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { extractDelimited, parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 
 const GIB = 1024 ** 3

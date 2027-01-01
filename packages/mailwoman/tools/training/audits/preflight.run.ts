@@ -20,7 +20,7 @@
  *       --audit-root <dir> --token <key> --require corpus_receipts [--require …]
  */
 
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 import { preflightKey, verifyPreflightReceipt, writePreflightReceipt } from "./receipt.ts"
 

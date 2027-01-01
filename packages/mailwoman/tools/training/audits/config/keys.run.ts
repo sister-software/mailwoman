@@ -12,11 +12,11 @@
  *   Usage: node packages/mailwoman/tools/training/audits/config/keys.run.ts
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { workingTreeFiles } from "@mailwoman/core/repo/git"
 import { readTrainingConfigText, typedTrainingConfig } from "@mailwoman/corpus/training/config/load"
 import { parsePythonYAML } from "@mailwoman/corpus/training/config/python-yaml"
 import { CONFIG_SECTION } from "@mailwoman/corpus/training/config/schema"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { workingTreeFiles } from "@mailwoman/platform-node/repo/git"
 
 import { trainingConfigPath } from "../../config.ts"
 import { unknownConfigKeys } from "./keys.ts"

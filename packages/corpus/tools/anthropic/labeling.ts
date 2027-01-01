@@ -11,8 +11,8 @@
  *   with its reason, and its items receive no label.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFile, writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFile, writeLocalJSONLFile } from "@mailwoman/platform-node/fs/writers"
 import type { PathBuilder } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 

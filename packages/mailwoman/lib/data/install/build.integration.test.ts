@@ -14,13 +14,13 @@
 
 // ci-runner: mailwoman-data
 
-import { APIClient } from "@mailwoman/core/api"
-import { md5Hex, sha256Hex } from "@mailwoman/core/crypto/hash"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { type AcquiredBuildInput, type BuildRecipe, BuildRecipeName, ServingRole } from "@mailwoman/core/layers"
 import { createOSMAddressPointsRecipe } from "@mailwoman/osm/tools/address-points-recipe"
 import { writePBF } from "@mailwoman/osm/tools/pbf-writer"
+import { md5Hex, sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { APIClient } from "@mailwoman/transport"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { LayerCatalog, readActiveSelection, replaceActiveSelection } from "#data/catalog"

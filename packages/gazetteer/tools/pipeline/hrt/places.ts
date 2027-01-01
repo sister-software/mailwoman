@@ -11,11 +11,11 @@
  *   Localities rank by importance, population, and capital status across zooms 2 to 6.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { replaceFileAtomically, stagingSiblingPath, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { repoRootPathBuilder } from "@mailwoman/core/paths"
 import { referentialFromPopulation } from "@mailwoman/core/resolver"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { replaceFileAtomically, stagingSiblingPath, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPathBuilder } from "@mailwoman/platform-node/paths"
 import {
 	CAPITAL_LEVEL,
 	CapitalIndex,

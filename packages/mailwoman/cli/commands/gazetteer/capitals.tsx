@@ -39,8 +39,8 @@ const GazetteerCapitals: CommandComponent<typeof spec> = ({ options }) => {
 			paths: { repoRootPathBuilder },
 		} = await allKeyed({
 			capitals: import("@mailwoman/gazetteer/tools/pipeline/admin/capitals"),
-			dataRoot: import("@mailwoman/core/data-root"),
-			paths: import("@mailwoman/core/paths"),
+			dataRoot: import("@mailwoman/platform-node/data-root"),
+			paths: import("@mailwoman/platform-node/paths"),
 		})
 
 		const result = await buildCapitalsReference({

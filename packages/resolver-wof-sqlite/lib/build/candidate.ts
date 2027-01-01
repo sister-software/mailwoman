@@ -3,10 +3,10 @@
 
 import { COUNTRY_POPULATION } from "@mailwoman/codex/country"
 import { bareAdminName } from "@mailwoman/codex/country/bare-admin-names"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { removePath } from "@mailwoman/core/fs/writers"
 import { isOverturePartID } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { EpistemicStatus, NameKind } from "@mailwoman/evidence"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { removePath } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { PathBuilder, type PathBuilderLike } from "path-ts"

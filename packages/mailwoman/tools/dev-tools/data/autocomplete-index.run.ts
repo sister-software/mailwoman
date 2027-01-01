@@ -12,8 +12,8 @@
  *   `AUTOCOMPLETE_INDEX_VERSION` in `packages/browser-runtime/lib/resources.ts`.
  */
 
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 
 import { buildAutocompleteIndex, DEFAULT_POPULATION_FLOOR } from "#tools/release-tools/publish/autocomplete-index"

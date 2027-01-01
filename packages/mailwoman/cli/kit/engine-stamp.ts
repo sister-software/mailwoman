@@ -9,8 +9,8 @@
  *   and passes it to the app as an option value.
  */
 
-import { buildEngineStamp, licenseNoticeLines, verifyConfiguredLicenseKey } from "@mailwoman/core/license"
 import type { LicenseKeyVerification } from "@mailwoman/license/product/token"
+import { buildEngineStamp, licenseNoticeLines, verifyConfiguredLicenseKey } from "@mailwoman/license/runtime"
 import type { EngineStamp } from "@mailwoman/sdk/wire/geocode"
 
 import { readMailwomanManifest } from "#package/metadata"

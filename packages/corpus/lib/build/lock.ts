@@ -10,7 +10,7 @@
  *   the next build.
  */
 
-import { acquireDirectoryLock, type DirectoryLock } from "@mailwoman/core/fs/lock"
+import { acquireDirectoryLock, type DirectoryLock } from "@mailwoman/platform-node/fs/lock"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 /**

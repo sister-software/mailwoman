@@ -63,12 +63,12 @@
  *   A group whose members straddle the cap is reported with the members below it.
  */
 
-import { md5Bytes } from "@mailwoman/core/crypto/hash"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { canonicalDedupKey } from "@mailwoman/corpus/adapters/dedup-key"
 import { defaultAdapterRegistry } from "@mailwoman/corpus/sdk/adapters"
 import type { CanonicalRow } from "@mailwoman/corpus/types"
+import { md5Bytes } from "@mailwoman/platform-node/crypto/hash"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { PathBuilder } from "path-ts"
 import { CSVSpliterator, JSONSpliterator } from "spliterator"

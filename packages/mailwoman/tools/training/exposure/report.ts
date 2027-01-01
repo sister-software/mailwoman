@@ -25,11 +25,11 @@
  */
 
 import { countInto } from "@mailwoman/core/math/stats"
-import { gitHead } from "@mailwoman/core/repo/git"
 import type { PythonText } from "@mailwoman/mtf/tools/sampler/native"
 import { IGNORE_INDEX } from "@mailwoman/neural/labels"
 import type { LabelSetContract } from "@mailwoman/neural/labels/semantic-tags"
 import type { AddressSystemRegistry } from "@mailwoman/neural/tools/address-system-registry"
+import { gitHead } from "@mailwoman/platform-node/repo/git"
 import { JSONSpliterator } from "spliterator"
 
 import { sortedByKey } from "../audits/receipt.ts"

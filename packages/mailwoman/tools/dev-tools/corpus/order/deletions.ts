@@ -9,7 +9,6 @@
  *   the matching `source_id`s as a deletion sidecar (#2750).
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
 import { moduleGraphHash } from "@mailwoman/corpus/build/code-hash"
 import { openCorpusRowStream } from "@mailwoman/corpus/parquet/corpus-rows"
 import type { ParquetFileRecord } from "@mailwoman/corpus/parquet/record"
@@ -17,6 +16,7 @@ import type { ParquetRow } from "@mailwoman/corpus/parquet/schema"
 import { openParquetRowStream } from "@mailwoman/corpus/parquet/streams"
 import { writeParquetFile } from "@mailwoman/corpus/parquet/writers"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
 import { postcodePlacement } from "@mailwoman/postcode/country-formats"
 import type { PostcodeLocalityPlacement } from "@mailwoman/postcode/country-formats/data"
 import type { PathBuilderLike } from "path-ts"

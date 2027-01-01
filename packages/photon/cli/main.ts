@@ -11,7 +11,7 @@
 import { serveNode } from "@mailwoman/api-kit"
 import { matchCountry } from "@mailwoman/codex/country"
 import { sprIDFromPlaceID } from "@mailwoman/core/resolver"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { classifyAutocompleteQuery, type UnifiedAutocompleteSuggestion } from "@mailwoman/resolver/autocomplete"
 import {
 	corsBannerLine,

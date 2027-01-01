@@ -5,9 +5,9 @@
  * CLI builder and latency verifier for the sealed Freight Terminal Layer (`terminals.db`).
  */
 
-import { gitHead } from "@mailwoman/core/repo/git"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { isoDate, isoSeconds } from "@mailwoman/core/utils"
+import { gitHead } from "@mailwoman/platform-node/repo/git"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
 
 import { buildFreightTerminalDatabase } from "#tools/dev-tools/logistics/terminals/build"

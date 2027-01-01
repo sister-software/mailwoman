@@ -11,9 +11,9 @@
  *   where pacing and retry add overhead.
  */
 
-import { createHash } from "@mailwoman/core/crypto/hash"
-import { movePath } from "@mailwoman/core/fs/writers"
-import { streamToDisk } from "@mailwoman/core/utils"
+import { createHash } from "@mailwoman/platform-node/crypto/hash"
+import { movePath } from "@mailwoman/platform-node/fs/writers"
+import { streamToDisk } from "@mailwoman/transport/stream-to-disk"
 import { basename } from "path-ts"
 
 const GEOFABRIK_BASE = "https://download.geofabrik.de"

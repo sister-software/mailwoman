@@ -8,9 +8,6 @@
  * jurisdiction and are dropped, because they name a lookup rather than a national source.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
 import {
 	LicenseReviewState,
 	type ElectedLicense,
@@ -18,6 +15,9 @@ import {
 	type RefusedLicense,
 	type UncheckedLicense,
 } from "@mailwoman/license/decision"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
 import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import {
 	applyLicenseDecisions,

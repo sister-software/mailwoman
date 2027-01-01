@@ -7,8 +7,8 @@
 
 import { OVERTURE_ADDRESSES_RELEASE } from "@mailwoman/core/asset/overture-pins"
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { EXCLUDE_SHARE_ALIKE_SOURCES, EXCLUDE_UNREAD_SOURCES } from "@mailwoman/source-register/us/rights"
 
 import {
@@ -97,9 +97,9 @@ const SitusAddressLayer: CommandComponent<typeof spec> = ({ options }) => {
 			layer: { buildUSAddressLayer },
 			paths2: { wofDatabasePath },
 		} = await allKeyed({
-			dataRoot: import("@mailwoman/core/data-root"),
-			readers: import("@mailwoman/core/fs/readers"),
-			paths: import("@mailwoman/core/paths"),
+			dataRoot: import("@mailwoman/platform-node/data-root"),
+			readers: import("@mailwoman/platform-node/fs/readers"),
+			paths: import("@mailwoman/platform-node/paths"),
 			stampManifest: import("@mailwoman/gazetteer/tools/pipeline/manifest/stamp-manifest"),
 			nad: import("@mailwoman/corpus/sdk/us/fetch/nad"),
 			layer: import("@mailwoman/corpus/sdk/us/address-records/layer"),

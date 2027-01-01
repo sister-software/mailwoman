@@ -9,8 +9,8 @@
  *   The flags skip the HEAD and checksum requests that R2 answers with 501 after a PUT.
  */
 
-import { CommandError } from "@mailwoman/core/scripting/command"
-import { runProcess } from "@mailwoman/core/scripting/process"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
+import { runProcess } from "@mailwoman/platform-node/scripting/process"
 
 const REQUIRED_ENV = ["RCLONE_S3_ENDPOINT", "RCLONE_S3_ACCESS_KEY_ID", "RCLONE_S3_SECRET_ACCESS_KEY"] as const
 

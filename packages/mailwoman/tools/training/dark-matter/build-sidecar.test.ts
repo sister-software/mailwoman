@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { workspacePath } from "@mailwoman/core/paths"
-import { runFile } from "@mailwoman/core/scripting/process"
 import { CoordinateProvenance, REGISTER_COORDINATE_PROVENANCE, SourceRegister } from "@mailwoman/corpus/registers"
 import { openDuckDB } from "@mailwoman/duckdb"
+import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
 import { CONTINENT_IDS, ECONOMIC_CLASSIFICATION_IDS, TRADE_UNION_IDS } from "@mailwoman/registry"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

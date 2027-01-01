@@ -15,11 +15,11 @@
 /* oxlint-disable sister-software/prefer-region-over-marks -- these markers label steps inside one
    procedure rather than sections of declarations. A region there folds no element a reader wants folded. */
 
-import { APIClient, pluckResponseData } from "@mailwoman/core/api"
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { statPath } from "@mailwoman/core/fs/readers/stat"
-import { removePathIfPresent } from "@mailwoman/core/fs/writers"
-import { extractZipEntry, listZipEntries } from "@mailwoman/core/fs/zip"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
+import { extractZipEntry, listZipEntries } from "@mailwoman/platform-node/fs/zip"
+import { APIClient, pluckResponseData } from "@mailwoman/transport"
 import { basename, type PathBuilder, type PathBuilderLike } from "path-ts"
 
 import type { FetchSummary, SourceManifest } from "#sdk/fetch/download"

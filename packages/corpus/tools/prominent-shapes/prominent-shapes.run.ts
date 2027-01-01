@@ -22,12 +22,12 @@
  *   The output is a candidates file for review. No corpus build reads it.
  */
 
-import { pluckResponseData } from "@mailwoman/core/api"
-import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { makeDirectories, writeLocalJSONFile, writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { makeDirectories, writeLocalJSONFile, writeLocalJSONLFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { pluckResponseData } from "@mailwoman/transport"
 import { resolvePath } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 

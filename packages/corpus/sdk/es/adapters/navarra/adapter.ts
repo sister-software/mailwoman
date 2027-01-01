@@ -63,7 +63,7 @@
  * The adapter keeps that letter as the publisher wrote it.
  */
 
-import { type MarkupElement, streamMarkupElements } from "@mailwoman/core/html/elements"
+import { type MarkupElement, streamMarkupElements } from "@mailwoman/transport/html/elements"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

@@ -7,7 +7,7 @@
  *   The fixture is the smallest database that reproduces all four, each earned by a row in `postalcode-us.db` rather than by anticipation.
  */
 
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import type { PolygonDatabase } from "@mailwoman/resolver-wof-sqlite/schema/polygon"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"

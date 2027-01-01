@@ -12,9 +12,9 @@
  *   The bogus root must fail at the weights check.
  */
 
-import { weightsOverlayRootPath } from "@mailwoman/core/data-root"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { weightsOverlayRootPath } from "@mailwoman/platform-node/data-root"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { afterAll, describe, expect, it } from "vitest"
 

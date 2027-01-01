@@ -18,9 +18,9 @@
  *   `heldout/dataset/evaluation-groups.run.ts`. Its sha256 joins the split policy hash.
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { resolveModulePath } from "@mailwoman/core/module/resolvers"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { resolveModulePath } from "@mailwoman/platform-node/module/resolvers"
 
 import {
 	OVERTURE_LATAM_SOURCE,

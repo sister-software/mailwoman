@@ -6,11 +6,11 @@
  * in `codex/country/reference/data.ts`.
  */
 
-import { APIClient, pluckResponseData } from "@mailwoman/core/api"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { SourceHeaderSyntax, spdxHeaderText } from "@mailwoman/license/workspace-policy"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { APIClient, pluckResponseData } from "@mailwoman/transport"
 
 const SOURCE = "https://raw.githubusercontent.com/mledoze/countries/master/countries.json"
 

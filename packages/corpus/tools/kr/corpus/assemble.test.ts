@@ -7,11 +7,11 @@
  *   `fixtures/builders/kr/kr-build-reference.json`. `gdaltransform` is replaced by the Python test's stub.
  */
 
-import { readLocalJSONFile, readLocalTextFile, sortedGlob } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalBuffer } from "@mailwoman/core/fs/writers"
 import { pyRound } from "@mailwoman/core/math/numeric"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { readLocalJSONFile, readLocalTextFile, sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalBuffer } from "@mailwoman/platform-node/fs/writers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { JSONSpliterator } from "spliterator"
 import { describe, expect, it } from "vitest"
 

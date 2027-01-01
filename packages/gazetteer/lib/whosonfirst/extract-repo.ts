@@ -14,8 +14,8 @@
  *   {@link WOFFeature} type for parsed records.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { isDirectory, pathExists } from "@mailwoman/core/fs/readers/stat"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { isDirectory, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { resolvePath, resolvePathBuilder, type PathBuilderLike } from "path-ts"
 
 import type { WOFFeature } from "#whosonfirst/placetypes/admin"

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { OPENSTREETMAP_CREDIT, type SourceCorroboration } from "@mailwoman/core/geocode"
-import { buildEngineStamp } from "@mailwoman/core/license"
 import { LicenseObligation } from "@mailwoman/license/obligations"
+import { buildEngineStamp } from "@mailwoman/license/runtime"
 import { Hono } from "hono"
 import { describe, expect, test, vi } from "vitest"
 

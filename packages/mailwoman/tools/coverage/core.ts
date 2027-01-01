@@ -11,10 +11,10 @@
  *   v3 without DuckDB, intermediate NDJSON, or `tippecanoe`.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { runProcess } from "@mailwoman/core/scripting/process"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { runProcess } from "@mailwoman/platform-node/scripting/process"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { dirname } from "path-ts"
 

@@ -91,6 +91,7 @@
 		"@mailwoman/neural": "workspace:*",
 		"@mailwoman/neural-weights-en-us": "workspace:*",
 		"@mailwoman/nuts-lookup": "workspace:*",
+		"@mailwoman/platform-node": "workspace:*",
 		"@mailwoman/resolver-wof-sqlite": "workspace:*",
 		"@mailwoman/sdk": "workspace:*",
 		"@mailwoman/spatial": "workspace:*",
@@ -102,5 +103,8 @@
 		"path-ts": "^2.5.0",
 		"spliterator": "^11.0.0",
 		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"@mailwoman/license": "workspace:*"
 	}
 }

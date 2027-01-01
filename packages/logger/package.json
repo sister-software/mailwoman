@@ -15,7 +15,7 @@
 	"bugs": {
 		"url": "https://github.com/sister-software/mailwoman/issues"
 	},
-	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"license": "MIT",
 	"contributors": [
 		{
 			"name": "Teffen Ellis",
@@ -28,6 +28,7 @@
 		"directory": "packages/logger"
 	},
 	"files": [
+		"LICENSE",
 		"README.md",
 		"README.*.md",
 		"out/",

@@ -155,7 +155,7 @@ const EVALUATORS = {
 			(async function* () {
 				const { stream, dataRoot } = await allKeyed({
 					stream: import("#geocode/batch/stream"),
-					dataRoot: import("@mailwoman/core/data-root"),
+					dataRoot: import("@mailwoman/platform-node/data-root"),
 				})
 
 				yield* stream.geocodeStream(records, {

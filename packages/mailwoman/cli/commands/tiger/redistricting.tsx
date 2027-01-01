@@ -11,7 +11,7 @@
  */
 
 import { Spinner } from "@inkjs/ui"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { Box, Text } from "ink"
 import { useState } from "react"
 

@@ -13,8 +13,8 @@
  *   and `.yarn`.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { isPresent } from "@mailwoman/core/values/objects"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { resolvePath } from "path-ts"
 
 import type { RepoContext } from "#repo-health/check"

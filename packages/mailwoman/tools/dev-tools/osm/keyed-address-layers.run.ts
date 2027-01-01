@@ -13,10 +13,10 @@
  *     [--recover] [--recover-radius-m 30] [--release 2026-10-26]
  */
 
-import { scriptBuildCommand } from "@mailwoman/core/layers"
-import { gitHead } from "@mailwoman/core/repo/git"
-import { extractDelimited, parseArguments } from "@mailwoman/core/scripting/arguments"
 import { buildKeyedOSMAddressLayersFromStaging } from "@mailwoman/gazetteer/tools/pipeline/staging/keyed-address"
+import { scriptBuildCommand } from "@mailwoman/platform-node/module/build-command"
+import { gitHead } from "@mailwoman/platform-node/repo/git"
+import { extractDelimited, parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 

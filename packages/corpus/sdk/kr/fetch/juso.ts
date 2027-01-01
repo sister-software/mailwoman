@@ -29,7 +29,7 @@
  *   Each month is a snapshot under `$MAILWOMAN_DATA_ROOT/snapshots/juso-kr/<YYYY-MM>/`.
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilder } from "path-ts"
 

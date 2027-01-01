@@ -6,10 +6,10 @@
  *   boundaries its patterns read as Python's `re` reads them.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { JSONSpliterator } from "spliterator"
 import { describe, expect, it } from "vitest"

@@ -19,10 +19,10 @@
  *   <file> [--cwd <dir>] -- <command> [arg ...]
  */
 
-import { open } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { spawnProcess } from "@mailwoman/core/scripting/process"
+import { open } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { spawnProcess } from "@mailwoman/platform-node/scripting/process"
 import { dirname } from "path-ts"
 
 const { values, positionals } = parseArguments({

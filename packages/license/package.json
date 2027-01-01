@@ -45,6 +45,13 @@
 	"type": "module",
 	"sideEffects": false,
 	"imports": {
+		"#runtime/docs-site": {
+			"types": "./out/runtime/docs-site.d.ts",
+			"workerd": "./out/runtime/docs-site/edge.js",
+			"browser": "./out/runtime/docs-site/edge.js",
+			"node": "./lib/runtime/docs-site.ts",
+			"default": "./out/runtime/docs-site.js"
+		},
 		"#*": {
 			"types": "./out/*.d.ts",
 			"node": "./lib/*.ts",
@@ -68,6 +75,11 @@
 		"access": "public"
 	},
 	"dependencies": {
+		"@mailwoman/logger": "workspace:*",
+		"@mailwoman/platform-node": "workspace:*",
+		"@mailwoman/sdk": "workspace:*",
+		"@mailwoman/transport": "workspace:*",
+		"path-ts": "^2.5.0",
 		"zod": "^4.6.7"
 	},
 	"engines": {

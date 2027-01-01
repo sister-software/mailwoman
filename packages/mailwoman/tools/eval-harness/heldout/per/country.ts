@@ -20,11 +20,8 @@
  */
 
 import { type StreetSpanConvention, streetSpanConventionFor } from "@mailwoman/codex/labels/street/convention"
-import { sha256File, sha256Hex } from "@mailwoman/core/crypto/hash"
 import type { AddressTree } from "@mailwoman/core/decoder"
 import { walkNodes } from "@mailwoman/core/decoder"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { readReleaseConfig, weightsPackageByCountry } from "@mailwoman/core/repo/release-config"
 import { recordIDOf, recordIDSQL } from "@mailwoman/corpus/adapters/record-id"
 import { baseManifestFiles } from "@mailwoman/corpus/overlay/manifest"
 import { readSplitAttribute } from "@mailwoman/corpus/overlay/split/attribute"
@@ -34,6 +31,9 @@ import type { RequiredGroupSkip } from "@mailwoman/corpus/utils/evaluation-group
 import { type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { NeuralAddressClassifier } from "@mailwoman/neural"
 import { foldCaseWhitespace } from "@mailwoman/normalize/fold"
+import { sha256File, sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { readReleaseConfig, weightsPackageByCountry } from "@mailwoman/platform-node/repo/release-config"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilderLike } from "path-ts"
 

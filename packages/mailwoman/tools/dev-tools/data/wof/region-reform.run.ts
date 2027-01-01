@@ -12,16 +12,16 @@
  *   Usage: node packages/mailwoman/tools/dev-tools/data/wof/region-reform.run.ts --spec <file> [--dry-run]
  */
 
-import { dataRootPath, wofReposPath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import {
 	applyRegionReform,
 	applyRegionRenames,
 	type RegionReformSpec,
 	type RegionRenameSpec,
 } from "@mailwoman/gazetteer/tools/pipeline/wof/region-reform"
+import { dataRootPath, wofReposPath } from "@mailwoman/platform-node/data-root"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 const { values } = parseArguments({
 	options: {

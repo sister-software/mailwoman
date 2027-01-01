@@ -5,8 +5,8 @@
  * @file Enforce that each test sits beside the module it covers.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { readWorkspaceDirectories } from "@mailwoman/platform-node/repo/workspaces"
 import { dirname, relative, resolvePath, sep } from "path-ts"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"

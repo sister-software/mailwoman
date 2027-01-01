@@ -210,17 +210,17 @@ const BUILD_STAMPS: readonly EffectInterface[] = [{ name: "buildSHA", parameters
  * Each effect module by every specifier that reaches it: the public subpath, and inside core its `#` alias.
  */
 export const EFFECT_MODULES: ReadonlyMap<string, readonly EffectInterface[]> = new Map([
-	["@mailwoman/core/fs/readers", [...FS_READERS, ...FS_STATS]],
+	["@mailwoman/platform-node/fs/readers", [...FS_READERS, ...FS_STATS]],
 	["#fs/readers", [...FS_READERS, ...FS_STATS]],
-	["@mailwoman/core/fs/readers/stat", FS_STATS],
+	["@mailwoman/platform-node/fs/readers/stat", FS_STATS],
 	["#fs/readers/stat", FS_STATS],
-	["@mailwoman/core/fs/writers", FS_WRITERS],
+	["@mailwoman/platform-node/fs/writers", FS_WRITERS],
 	["#fs/writers", FS_WRITERS],
-	["@mailwoman/core/fs/streams", FS_STREAMS],
+	["@mailwoman/platform-node/fs/streams", FS_STREAMS],
 	["#fs/streams", FS_STREAMS],
-	["@mailwoman/core/scripting/process", PROCESSES],
+	["@mailwoman/platform-node/scripting/process", PROCESSES],
 	["#scripting/process", PROCESSES],
-	["@mailwoman/core/repo/git", GIT_QUERIES],
+	["@mailwoman/platform-node/repo/git", GIT_QUERIES],
 	["#repo/git", GIT_QUERIES],
 	["@mailwoman/gazetteer/tools/pipeline/manifest/stamp-manifest", BUILD_STAMPS],
 	["#tools/pipeline/manifest/stamp-manifest", BUILD_STAMPS],
@@ -302,8 +302,8 @@ export const CONSTRUCTOR_MODULES: ReadonlyMap<string, readonly EffectInterface[]
  * is a network edge whose target is the request's `url`.
  */
 export const API_CLIENT_MODULES: ReadonlySet<string> = new Set([
-	"@mailwoman/core/api",
-	"@mailwoman/core/api/APIClient",
+	"@mailwoman/transport",
+	"@mailwoman/transport/APIClient",
 	"#api",
 	"#api/APIClient",
 ])
@@ -410,10 +410,10 @@ const PACKAGE_BUILDERS: readonly PathRootBuilder[] = [
  * route repository paths through.
  */
 export const PATH_BUILDER_MODULES: ReadonlyMap<string, readonly PathRootBuilder[]> = new Map([
-	["@mailwoman/core/paths", REPOSITORY_BUILDERS],
+	["@mailwoman/platform-node/paths", REPOSITORY_BUILDERS],
 	["#paths", REPOSITORY_BUILDERS],
-	["@mailwoman/core/data-root", DATA_ROOT_BUILDERS],
+	["@mailwoman/platform-node/data-root", DATA_ROOT_BUILDERS],
 	["#data-root", DATA_ROOT_BUILDERS],
-	["@mailwoman/core/module/resolvers", PACKAGE_BUILDERS],
+	["@mailwoman/platform-node/module/resolvers", PACKAGE_BUILDERS],
 	["#module/resolvers", PACKAGE_BUILDERS],
 ])

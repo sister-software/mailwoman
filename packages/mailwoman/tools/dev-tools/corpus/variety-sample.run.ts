@@ -15,8 +15,8 @@
  *     [--ceiling 50000] [--per-place 100] [--per-street 2] [--seed 20261017]
  */
 
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { writeVarietySample } from "@mailwoman/corpus/tools/variety-sample"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 const { values } = parseArguments({

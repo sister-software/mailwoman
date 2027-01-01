@@ -14,12 +14,12 @@
  *   The count applies neither the coarse filter nor the astral skip. Both drop a few rows at draw time.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { openWriteStream } from "@mailwoman/core/fs/streams"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import type { ProcessProgress } from "@mailwoman/core/scripting/process"
 import { baseManifestFiles, localManifestFilePath } from "@mailwoman/corpus/overlay/manifest"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { openWriteStream } from "@mailwoman/platform-node/fs/streams"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import type { ProcessProgress } from "@mailwoman/platform-node/scripting/process"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 /**

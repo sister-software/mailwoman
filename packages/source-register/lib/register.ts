@@ -5,15 +5,15 @@
  *   Reads and audits the address-source register.
  */
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { resolveModulePath } from "@mailwoman/core/module/resolvers"
 import { AssertedProposition } from "@mailwoman/evidence/status"
 import { LicenseAction } from "@mailwoman/license/actions"
 import { auditLicenseDecision, type LicenseDecision } from "@mailwoman/license/decision"
 import { SourceOperation } from "@mailwoman/license/operations"
 import { auditSourceReservation } from "@mailwoman/license/reservation"
 import { evaluateLicense, type LicenseRequest } from "@mailwoman/license/tree"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { resolveModulePath } from "@mailwoman/platform-node/module/resolvers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilderLike } from "path-ts"
 

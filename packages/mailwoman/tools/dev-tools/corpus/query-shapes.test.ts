@@ -5,12 +5,12 @@
  * @file End-to-end CLI tests for the internal `query-shapes.run.ts` dev tool.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { spawnProcessSync } from "@mailwoman/core/scripting/process"
 import type { ParquetRow } from "@mailwoman/corpus/parquet/schema"
 import { writeParquetFile } from "@mailwoman/corpus/parquet/writers"
 import type { ShapeQueryResult } from "@mailwoman/corpus/tools/query-shapes"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { spawnProcessSync } from "@mailwoman/platform-node/scripting/process"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 import { afterAll, describe, expect, it } from "vitest"

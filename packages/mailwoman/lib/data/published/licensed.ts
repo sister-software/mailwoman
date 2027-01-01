@@ -11,8 +11,8 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { docsSiteURL } from "@mailwoman/core/license"
 import { type LicenseKeyVerification, scopeAdmits } from "@mailwoman/license/product/token"
+import { docsSiteURL } from "@mailwoman/license/runtime"
 
 import type { BundleArtifact, DataBundle } from "#data/published/bundles"
 
@@ -70,7 +70,7 @@ export async function readConfiguredKey(): Promise<ConfiguredKey | null> {
 		license: { readConfiguredLicenseToken, verifyLicenseKey },
 		trust: { trustedLicenseSigningKeys },
 	} = await allKeyed({
-		license: import("@mailwoman/core/license"),
+		license: import("@mailwoman/license/runtime"),
 		trust: import("@mailwoman/license/product/trust"),
 	})
 
@@ -105,7 +105,10 @@ export async function requestGrantedDownload(token: string, artifact: string): P
 	const {
 		status: { requestDownload },
 		license: { readInstallationID },
-	} = await allKeyed({ status: import("@mailwoman/core/license/status"), license: import("@mailwoman/core/license") })
+	} = await allKeyed({
+		status: import("@mailwoman/license/runtime/status"),
+		license: import("@mailwoman/license/runtime"),
+	})
 
 	const install = await readInstallationID()
 	const answer = await requestDownload({ token, artifact, ...(install ? { install } : {}) })

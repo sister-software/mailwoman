@@ -5,7 +5,7 @@
  * The credentials the landmark model tools send to model hosts.
  */
 
-import { $private as corePrivate, liveEnv } from "@mailwoman/core/env"
+import { $private as corePrivate, liveEnv } from "@mailwoman/platform-node/env"
 import { z } from "zod"
 
 /**

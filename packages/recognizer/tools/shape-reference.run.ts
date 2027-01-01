@@ -28,10 +28,10 @@
  *   `--check` leaves the pages as they are and exits non-zero when a committed page differs.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
-import { repoRootPath, workspacePath } from "@mailwoman/core/paths"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPath, workspacePath } from "@mailwoman/platform-node/paths"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { type FormatConfig, format } from "oxfmt"
 

@@ -8,9 +8,9 @@
 import { OFFICIAL_LANGUAGES } from "@mailwoman/codex/country/official-languages"
 import { DESIGNATOR_CLASS, foldDesignatorSpelling } from "@mailwoman/codex/designators/concepts"
 import { designatorTableFor } from "@mailwoman/codex/designators/tables"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
 import { escapeRegExp } from "@mailwoman/core/strings/regexp"
 import { resourceDictionaryPath } from "@mailwoman/dictionaries/paths"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
 import { acceptPostcode } from "@mailwoman/postcode/country-formats"
 import type { StreetLocalityEvidence } from "@mailwoman/resolver"
 

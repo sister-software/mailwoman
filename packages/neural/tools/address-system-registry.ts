@@ -14,8 +14,8 @@
  */
 
 import type { AddressScript } from "@mailwoman/codex/address/layouts"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { repoRootPath } from "@mailwoman/core/paths"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 
 import type { LabelSchemaAddressSystems } from "#labels/schema"
 

@@ -19,14 +19,17 @@
  *   artifact classes to nonexistent paths.
  */
 
-import { newestPostcodePrefixFiles, shippedPostcodePrefixName } from "@mailwoman/core/asset/postcode-prefix-files"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import {
+	newestPostcodePrefixFiles,
+	shippedPostcodePrefixName,
+} from "@mailwoman/platform-node/asset/postcode-prefix-files"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import {
 	readReleaseConfig,
 	repoCommittedSoftFeedSources,
 	type SoftFeedRecipe,
-} from "@mailwoman/core/repo/release-config"
+} from "@mailwoman/platform-node/repo/release-config"
 import { wofDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
 import { resolvePath, type PathBuilder, type PathBuilderLike } from "path-ts"
 

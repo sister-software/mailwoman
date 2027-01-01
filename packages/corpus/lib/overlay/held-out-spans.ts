@@ -19,10 +19,10 @@
  */
 
 import { SHAPE_SEPARATOR } from "@mailwoman/core/decoder"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { median } from "@mailwoman/core/math/stats"
 import { escapeSQLString, openDuckDB, type DuckDBLimits } from "@mailwoman/duckdb"
 import { foldNFKCWhitespace } from "@mailwoman/normalize/fold"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 
 import { baseManifestFiles, localManifestFilePath } from "#overlay/manifest"
 import { readSplitAttribute } from "#overlay/split/attribute"

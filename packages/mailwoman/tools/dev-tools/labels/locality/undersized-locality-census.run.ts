@@ -8,9 +8,9 @@
  *   district: what separates them is how common the name is and whether a second register agrees.
  */
 
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { renderMarkdownTable } from "@mailwoman/core/strings/markdown-table"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { prettyJSON } from "@mailwoman/sdk/values/json"

@@ -15,7 +15,7 @@
  */
 
 import { COMPONENT_TAGS } from "@mailwoman/codex/component"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import type { PathBuilderLike } from "path-ts"
 
 import type { HeldoutProvenance, HeldoutRowKind } from "#tools/eval-harness/heldout/per/country"

@@ -23,9 +23,9 @@
  */
 
 import { decodeAsJSON } from "@mailwoman/core/decoder"
-import { workspacePath } from "@mailwoman/core/paths"
 import { WORD_CONSISTENCY_SHIP_DEFAULT } from "@mailwoman/core/pipeline"
 import { NeuralAddressClassifier } from "@mailwoman/neural"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 import { JSONSpliterator } from "spliterator"
 import { describe, expect, test } from "vitest"
 

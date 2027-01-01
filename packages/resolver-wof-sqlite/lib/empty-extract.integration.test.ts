@@ -5,7 +5,7 @@
  * A present-but-tableless extract must make the street-level lookups a no-op miss.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilder } from "path-ts"
 import { afterAll, describe, expect, it } from "vitest"

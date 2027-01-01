@@ -17,6 +17,7 @@
 		{ "path": "../license" },
 		{ "path": "../registry" },
 		{ "path": "../resolver-wof-sqlite" },
-		{ "path": "../spatial" }
+		{ "path": "../spatial" },
+		{ "path": "../platform-node" }
 	]
 }

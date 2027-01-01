@@ -9,7 +9,7 @@
  * A loader is the only edge from the router to a command module.
  */
 
-import type { UnsafeCLIArguments } from "@mailwoman/core/scripting/arguments"
+import type { UnsafeCLIArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 export interface NativeCommandModule {
 	run(args: readonly string[]): Promise<number>

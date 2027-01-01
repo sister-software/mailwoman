@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { MarkupElement } from "@mailwoman/core/html/elements"
-import { workspacePath } from "@mailwoman/core/paths"
+import { workspacePath } from "@mailwoman/platform-node/paths"
+import type { MarkupElement } from "@mailwoman/transport/html/elements"
 import { describe, expect, it } from "vitest"
 
 import { createOpenRoadsReadStats, readOpenRoadsLink, readOpenRoadsLinks } from "#sdk/gb/os-open/open/roads"

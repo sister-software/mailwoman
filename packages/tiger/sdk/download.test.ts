@@ -5,11 +5,11 @@
  * @file Verifies HTTP 429 retry behavior in the TIGER archive downloader.
  */
 
-import { createFakeClock } from "@mailwoman/core/api/test-clocks"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { StreamHTTPStatusError } from "@mailwoman/core/utils"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { createFakeClock } from "@mailwoman/platform-node/test/clocks"
+import { StreamHTTPStatusError } from "@mailwoman/transport/stream-to-disk"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { downloadIfNeeded } from "#sdk/download"

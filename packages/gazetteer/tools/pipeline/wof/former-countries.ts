@@ -19,10 +19,10 @@
  *   zero records.
  */
 
-import { sortedGlob, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { git } from "@mailwoman/core/repo/git"
 import { nextMailwomanWOFID } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { isPresent } from "@mailwoman/core/values/objects"
+import { sortedGlob, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { git } from "@mailwoman/platform-node/repo/git"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { parallelMap, TextSpliterator } from "spliterator"

@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { createFakeClock } from "@mailwoman/core/api/test-clocks"
-import { type StubResult, stubTransport } from "@mailwoman/core/api/test-transport"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { silentLogger } from "@mailwoman/logger"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { createFakeClock } from "@mailwoman/platform-node/test/clocks"
+import { type StubResult, stubTransport } from "@mailwoman/transport/test/transport"
 import { describe, expect, it } from "vitest"
 
 import { createWikidataClient, type SPARQLResults } from "#sdk/fetch/wikidata/subvenue"

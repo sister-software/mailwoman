@@ -23,10 +23,10 @@
  *   For a request with no published artifact, it prints the build as a separate command.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { CommandError } from "@mailwoman/core/scripting/command"
 import { DATA_POLICY_RULES, dataPolicyRuleOf, parseDataPolicy } from "@mailwoman/license/refusals"
 import { createConsoleLogger, type IRuntimeLogger } from "@mailwoman/logger"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { Box, Text, useApp } from "ink"
 import { type ReactElement, useEffect, useState } from "react"
 
@@ -316,7 +316,7 @@ async function pull(
 
 	if (opts.dryRun || plan.fitsOnDisk === false) return { ...planned, terms, report }
 
-	const { APIClient } = await import("@mailwoman/core/api")
+	const { APIClient } = await import("@mailwoman/transport")
 
 	// The client's request lines are diagnostics for a developer.
 	// Its warnings and errors still print.

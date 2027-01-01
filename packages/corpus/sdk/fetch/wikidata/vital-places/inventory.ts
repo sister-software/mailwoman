@@ -6,7 +6,7 @@
  * and the counts by country and by class that size the training source.
  */
 
-import { writeLocalJSONFile, writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
+import { writeLocalJSONFile, writeLocalJSONLFile } from "@mailwoman/platform-node/fs/writers"
 import type { PathBuilderLike } from "path-ts"
 
 import {

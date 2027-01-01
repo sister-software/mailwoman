@@ -32,12 +32,12 @@
  */
 
 import { UK_POSTCODE_PATTERN } from "@mailwoman/codex/gb"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { mtfNode } from "@mailwoman/mtf/tools/sampler/native"
 import { anchorKey, anchoredPostcodeSpans, parseAnchorLookup } from "@mailwoman/neural/channels/anchor-inference"
 import { collectMatches } from "@mailwoman/neural/labels/postcode/repair"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { findPostcodeSpans } from "@mailwoman/postcode/postal-spans"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 

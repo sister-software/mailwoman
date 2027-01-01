@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { DefaultMailwomanPaths } from "@mailwoman/core/env"
+import { DefaultMailwomanPaths } from "@mailwoman/platform-node/env"
 import { afterEach, expect, test, vi } from "vitest"
 
 import { wofDatabasePath, wofExtractPaths } from "#paths"

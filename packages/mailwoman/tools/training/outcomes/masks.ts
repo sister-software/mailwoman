@@ -18,9 +18,9 @@
  * Surfaces without complete prominence coverage stay in `shared_surfaces` for loss masking.
  */
 
-import { gunzipChunks } from "@mailwoman/core/fs/compression"
-import { openReadStream } from "@mailwoman/core/fs/streams"
 import { OUTCOME_VOCABULARY } from "@mailwoman/gazetteer/whosonfirst/outcomes/vocabulary"
+import { gunzipChunks } from "@mailwoman/platform-node/fs/compression"
+import { openReadStream } from "@mailwoman/platform-node/fs/streams"
 import { normalizeTokens } from "@mailwoman/resolver-wof-sqlite/fst"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 

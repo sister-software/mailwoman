@@ -6,7 +6,7 @@
  *   data root's `db/` group, and where each Geofabrik extract they're built from is kept.
  */
 
-import { assertVintage, databaseRootPath, dataRootPath, snapshotSourcesRoot } from "@mailwoman/core/data-root"
+import { assertVintage, databaseRootPath, dataRootPath, snapshotSourcesRoot } from "@mailwoman/platform-node/data-root"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 /**

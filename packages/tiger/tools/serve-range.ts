@@ -17,10 +17,10 @@
 
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http"
 
-import { tempRootPath } from "@mailwoman/core/data-root"
-import type { Stats } from "@mailwoman/core/fs/readers"
-import { statPath } from "@mailwoman/core/fs/readers/stat"
-import { openReadStream } from "@mailwoman/core/fs/streams"
+import { tempRootPath } from "@mailwoman/platform-node/data-root"
+import type { Stats } from "@mailwoman/platform-node/fs/readers"
+import { statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { openReadStream } from "@mailwoman/platform-node/fs/streams"
 import { extname, join, normalize } from "path-ts"
 
 /**

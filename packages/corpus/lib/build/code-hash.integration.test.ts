@@ -9,9 +9,9 @@
  *   `@fixture/helper` workspace and the third-party `leftpad`, whose version `yarn.lock` records.
  */
 
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { createSymbolicLink, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { repoRootPath } from "@mailwoman/core/paths"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { createSymbolicLink, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { adapterModules, cruiseModuleGraph, moduleGraphHashes, reachableModules } from "#build/code-hash"

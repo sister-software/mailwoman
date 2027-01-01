@@ -5,10 +5,15 @@
  * @file Applies a module move plan to the checkout and re-resolves every rewritten specifier against the real tree.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, removePath, removePathIfPresent, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { git } from "@mailwoman/core/repo/git"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import {
+	makeDirectories,
+	removePath,
+	removePathIfPresent,
+	writeLocalTextFile,
+} from "@mailwoman/platform-node/fs/writers"
+import { git } from "@mailwoman/platform-node/repo/git"
 import { dirname, resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

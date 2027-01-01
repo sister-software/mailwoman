@@ -12,13 +12,13 @@
  * Usage: `node packages/mailwoman/tools/dev-tools/repository/prose-candidates.run.ts [--workspace <name-or-path>]`
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { workingTreeFiles } from "@mailwoman/core/repo/git"
-import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
-import { runIfScript } from "@mailwoman/core/scripting"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { workingTreeFiles } from "@mailwoman/platform-node/repo/git"
+import { readWorkspaceDirectories } from "@mailwoman/platform-node/repo/workspaces"
+import { runIfScript } from "@mailwoman/platform-node/scripting"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { resolvePath } from "path-ts"
 import { TextSpliterator } from "spliterator"
 

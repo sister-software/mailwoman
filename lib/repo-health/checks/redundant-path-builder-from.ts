@@ -10,9 +10,9 @@
  *   Calls at `string | PathBuilderLike` boundaries remain permitted.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { resolveModulePath } from "@mailwoman/core/module/resolvers"
 import { isPresent } from "@mailwoman/core/values/objects"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { resolveModulePath } from "@mailwoman/platform-node/module/resolvers"
 import { relative } from "path-ts"
 import * as ts from "typescript/ast"
 import {

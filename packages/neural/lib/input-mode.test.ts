@@ -9,8 +9,8 @@
  *   Asserted at the runner boundary via a stub — the same interface the ONNX session sees.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { describe, expect, it } from "vitest"
 
 import { parseGazetteerLexicon } from "#channels/gazetteer-inference"

@@ -39,13 +39,13 @@
  *     # --limit-files 2 for a smoke run
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { localManifestFilePath, rerootBaseFilePath } from "@mailwoman/corpus/overlay/manifest"
 import { readSplitRetention, SPLIT_ATTRIBUTE } from "@mailwoman/corpus/overlay/split/attribute"
 import { evaluationGroupPolicyIdentity, readEvaluationGroupPolicy } from "@mailwoman/corpus/utils/validation-groups"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { makeDirectories, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePathBuilder } from "path-ts"
 import { parallelMapWorkers } from "spliterator"

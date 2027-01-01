@@ -5,7 +5,7 @@
  * @file One ogr2ogr harness for every streaming extraction.
  */
 
-import { spawnProcess } from "@mailwoman/core/scripting/process"
+import { spawnProcess } from "@mailwoman/platform-node/scripting/process"
 import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"

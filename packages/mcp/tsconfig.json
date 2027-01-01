@@ -19,6 +19,7 @@
 		{ "path": "../poi-taxonomy" },
 		{ "path": "../resolver" },
 		{ "path": "../resolver-wof-sqlite" },
-		{ "path": "../mailwoman" }
+		{ "path": "../mailwoman" },
+		{ "path": "../platform-node" }
 	]
 }

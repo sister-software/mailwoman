@@ -5,7 +5,7 @@
  * @file Reads the flood features around a point from the Environment Agency service.
  */
 
-import { createOGCFeaturesBBoxReader, type OGCFeature } from "@mailwoman/core/api"
+import { createOGCFeaturesBBoxReader, type OGCFeature } from "@mailwoman/transport"
 
 import { EA_SPATIAL_BASE_URL, type EAFloodClient } from "#sdk/client"
 import { EA_FLOOD_LAYER } from "#vocabulary"

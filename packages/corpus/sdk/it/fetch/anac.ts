@@ -36,13 +36,13 @@
  * The manifest records the license and the attribution, and the adapter records the license on every row.
  */
 
-import { APIClient } from "@mailwoman/core/api"
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { gunzipChunks } from "@mailwoman/core/fs/compression"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { openReadStream, openWriteStream, pipeline, Readable } from "@mailwoman/core/fs/streams"
-import { makeDirectories, removePathIfPresent } from "@mailwoman/core/fs/writers"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { gunzipChunks } from "@mailwoman/platform-node/fs/compression"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { openReadStream, openWriteStream, pipeline, Readable } from "@mailwoman/platform-node/fs/streams"
+import { makeDirectories, removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
+import { APIClient } from "@mailwoman/transport"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import type { BaseFetchOptions, FetchSummary, SourceCollectionManifest, SourceManifest } from "#sdk/fetch/download"

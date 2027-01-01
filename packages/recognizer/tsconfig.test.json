@@ -8,6 +8,7 @@
 		{ "path": "./tsconfig.json" },
 		{ "path": "./tools" },
 		{ "path": "../core" },
-		{ "path": "../registry" }
+		{ "path": "../registry" },
+		{ "path": "../platform-node" }
 	]
 }

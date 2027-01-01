@@ -21,9 +21,9 @@ describe("summarizeRuntimeReads", () => {
 	it("maps package, absolute and data-root reads to repository paths and the data-root flag", () => {
 		expect(
 			summarize(`
-				import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-				import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
-				import { dataRootPath } from "@mailwoman/core/data-root"
+				import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+				import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
+				import { dataRootPath } from "@mailwoman/platform-node/data-root"
 
 				await readLocalJSONFile(resolvePackagePath("@mailwoman/codex", "data", "tables.json"))
 				await readLocalJSONFile(resolvePackagePath("left-pad", "package.json"))
@@ -41,9 +41,9 @@ describe("summarizeRuntimeReads", () => {
 
 	it("keeps a stat or a real path to its exact path, and counts a path built for an effect call once", () => {
 		const reads = summarize(`
-			import { tryRealPath } from "@mailwoman/core/fs/readers"
-			import { pathExists } from "@mailwoman/core/fs/readers/stat"
-			import { repoRootPath } from "@mailwoman/core/paths"
+			import { tryRealPath } from "@mailwoman/platform-node/fs/readers"
+			import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+			import { repoRootPath } from "@mailwoman/platform-node/paths"
 
 			await tryRealPath(repoRootPath())
 			await pathExists(repoRootPath("packages", "codex", "out"))
@@ -56,9 +56,9 @@ describe("summarizeRuntimeReads", () => {
 
 	it("reads only the checkout's git metadata for a commit query, and the whole tree for a listing", () => {
 		const stamp = summarize(`
-			import { gitHead } from "@mailwoman/core/repo/git"
+			import { gitHead } from "@mailwoman/platform-node/repo/git"
 			import { buildSHA } from "@mailwoman/gazetteer/tools/pipeline/manifest/stamp-manifest"
-			import { repoRootPath } from "@mailwoman/core/paths"
+			import { repoRootPath } from "@mailwoman/platform-node/paths"
 
 			const commit = await gitHead(repoRootPath(), { short: true })
 			const stamped = buildSHA(repoRootPath())
@@ -68,8 +68,8 @@ describe("summarizeRuntimeReads", () => {
 		expect(readsAnyOf(stamp!, ["packages/postcode/lib/shapes.ts"], [])).toBe(false)
 
 		const listing = summarize(`
-			import { dirtyTrackedFiles } from "@mailwoman/core/repo/git"
-			import { repoRootPath } from "@mailwoman/core/paths"
+			import { dirtyTrackedFiles } from "@mailwoman/platform-node/repo/git"
+			import { repoRootPath } from "@mailwoman/platform-node/paths"
 
 			const dirty = await dirtyTrackedFiles(repoRootPath())
 		`)
@@ -83,7 +83,8 @@ describe("summarizeRuntimeReads", () => {
 		)
 
 		expect(
-			summarize('import { runFile } from "@mailwoman/core/scripting/process"\nawait runFile("node", [])')?.unbounded
+			summarize('import { runFile } from "@mailwoman/platform-node/scripting/process"\nawait runFile("node", [])')
+				?.unbounded
 		).toBe("runs node")
 	})
 
@@ -91,15 +92,15 @@ describe("summarizeRuntimeReads", () => {
 		const raw = 'import { readFileSync } from "node:fs"'
 
 		const read =
-			'import { readLocalTextFile } from "@mailwoman/core/fs/readers"\nexport const load = (path) => readLocalTextFile(path)'
+			'import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"\nexport const load = (path) => readLocalTextFile(path)'
 
-		const git = 'import { runFile } from "@mailwoman/core/scripting/process"\nawait runFile("git", ["status"])'
+		const git = 'import { runFile } from "@mailwoman/platform-node/scripting/process"\nawait runFile("git", ["status"])'
 
 		expect(summarize(raw, TEST)?.unbounded).toBe("imports node:fs")
 		expect(summarize(read, TEST)?.unbounded).toBe("reads path")
 
 		const callerScript =
-			'import { spawnProcess } from "@mailwoman/core/scripting/process"\nexport const run = (script) => spawnProcess(process.execPath, [script])'
+			'import { spawnProcess } from "@mailwoman/platform-node/scripting/process"\nexport const run = (script) => spawnProcess(process.execPath, [script])'
 
 		expect(summarize(raw)).toBeNull()
 		expect(summarize(read)).toBeNull()
@@ -134,7 +135,7 @@ describe("summarizeRuntimeReads", () => {
 
 	it("counts the paths a module builds as reads, including a parameter's default", () => {
 		const text = [
-			'import { repoRootPath } from "@mailwoman/core/paths"',
+			'import { repoRootPath } from "@mailwoman/platform-node/paths"',
 			"export function collect(root = repoRootPath()) {}",
 			'check(repoRootPath("lib"))',
 		].join("\n")

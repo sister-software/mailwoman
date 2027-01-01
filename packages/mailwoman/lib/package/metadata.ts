@@ -40,7 +40,7 @@ export interface MailwomanManifest {
  * is read from it rather than assembled from a path no sweep or check covers.
  */
 export async function mailwomanCLIPath(): Promise<string> {
-	const { resolvePackagePath } = await import("@mailwoman/core/module/resolvers")
+	const { resolvePackagePath } = await import("@mailwoman/platform-node/module/resolvers")
 	const { bin } = await readMailwomanManifest()
 	const entry = bin?.mailwoman
 
@@ -72,8 +72,8 @@ async function readManifestFile(): Promise<MailwomanManifest> {
 		resolvers: { resolvePackagePath },
 		readers: { readLocalJSONFile },
 	} = await allKeyed({
-		resolvers: import("@mailwoman/core/module/resolvers"),
-		readers: import("@mailwoman/core/fs/readers"),
+		resolvers: import("@mailwoman/platform-node/module/resolvers"),
+		readers: import("@mailwoman/platform-node/fs/readers"),
 	})
 
 	const manifestPath = resolvePackagePath("mailwoman", "package.json")

@@ -18,8 +18,8 @@
  * fetcher it runs, and because one table lets a test check that every fetch source declares a class.
  */
 
-import { assertVintage, currentSourcesRoot, snapshotSourcesRoot } from "@mailwoman/core/data-root"
-import { type SnapshotWriteOptions, writeSnapshot } from "@mailwoman/core/fs/snapshot"
+import { assertVintage, currentSourcesRoot, snapshotSourcesRoot } from "@mailwoman/platform-node/data-root"
+import { type SnapshotWriteOptions, writeSnapshot } from "@mailwoman/platform-node/fs/snapshot"
 import { PathBuilder } from "path-ts"
 
 import type { FetchSourceID } from "#sdk/fetch"

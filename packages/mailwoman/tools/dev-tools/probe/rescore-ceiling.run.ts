@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { dataRootPath } from "@mailwoman/core/data-root"
 /**
  *   Rescore-ceiling probe: sizes how much of the unresolved tail a parse and resolve
  *   rescoring loop could recover, against a true gazetteer coverage gap.
@@ -25,9 +24,10 @@ import { dataRootPath } from "@mailwoman/core/data-root"
  *   [--model out/v191/model.onnx] [--n 150]
  */
 import { decodeAsJSON, firstNodeWhere } from "@mailwoman/core/decoder"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { percentile } from "@mailwoman/core/math/stats"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { createWOFResolver } from "@mailwoman/resolver"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { resolvePath } from "path-ts"

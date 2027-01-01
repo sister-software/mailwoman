@@ -8,8 +8,8 @@
  *   The browser-safe `./table` entry takes its table from the caller instead.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { resolvePackagedDataPath } from "@mailwoman/core/module/packaged-data"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { resolvePackagedDataPath } from "@mailwoman/platform-node/module/packaged-data"
 
 const moduleDir = import.meta.dirname
 

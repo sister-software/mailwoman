@@ -5,7 +5,7 @@
  *   Node readers for a split release's MWE1 embedding row files on local disk.
  */
 
-import { readFileRange, readLocalBuffer } from "@mailwoman/core/fs/readers"
+import { readFileRange, readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
 import type { PathBuilderLike } from "path-ts"
 
 import { EmbeddingTable, type EmbeddingRangeReader } from "#embedding/rows"

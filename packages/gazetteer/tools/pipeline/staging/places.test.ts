@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { readLayerCoverage, readLayerManifest } from "@mailwoman/core/layers"
 import {
 	admittedOutcomeIDs,
@@ -14,6 +12,8 @@ import {
 } from "@mailwoman/core/resolver/outcome"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { STAGING_MANIFEST_FILE } from "@mailwoman/osm/tools/staging/manifest"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { createWOFResolver } from "@mailwoman/resolver"
 import {
 	createLandmarkTables,

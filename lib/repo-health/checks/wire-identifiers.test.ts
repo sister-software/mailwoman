@@ -5,8 +5,8 @@
  * @file Tests the wire-identifiers check over a planted config and over the current tree.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { afterAll, describe, expect, test } from "vitest"
 
 import { configSourceNames, wireIdentifiersCheck } from "#repo-health/checks/wire-identifiers"

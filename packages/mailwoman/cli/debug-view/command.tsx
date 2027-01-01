@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { CommandError } from "@mailwoman/core/scripting/command"
 import { type MapFrame, MapRenderer, TileSource } from "@mailwoman/map-tui"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { render, Text, useApp } from "ink"
 import React, { useEffect } from "react"
 

@@ -17,9 +17,8 @@
  *   record stays `null`.
  */
 
+import { sha256Hex } from "@mailwoman/sdk/crypto/sha256"
 import { canonicalJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
-
-import { sha256Hex } from "#crypto/hash"
 
 const SHA256_HEX = /^[0-9a-f]{64}$/
 

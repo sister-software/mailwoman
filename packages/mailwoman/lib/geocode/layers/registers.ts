@@ -14,8 +14,6 @@
 
 import { banDatabaseRoot } from "@mailwoman/ban/paths"
 import { banExtractCountryFor } from "@mailwoman/ban/street-locale"
-import { sortedGlob } from "@mailwoman/core/fs/readers"
-import { isDirectory, pathExists } from "@mailwoman/core/fs/readers/stat"
 import {
 	LayerManifestState,
 	probeLayerManifest,
@@ -31,6 +29,8 @@ import type {
 } from "@mailwoman/core/resolver"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
 import { parseDataPolicy } from "@mailwoman/license/refusals"
+import { sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { isDirectory, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { openAddressLayerLookup, StreetCentroidSqliteLookup } from "@mailwoman/resolver-wof-sqlite"
 import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { addressPointDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"

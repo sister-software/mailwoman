@@ -4,9 +4,9 @@
 /* oxlint-disable unicorn/text-encoding-identifier-case -- these assertions mirror ParquetType enum
    members (`"UTF8"`), not text-encoding identifiers. see the note in parquet/schema.ts. */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { removePathIfPresent } from "@mailwoman/core/fs/writers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { countParquetRows, parquetColumnNames, readParquetRows, tryReadParquetRows } from "#parquet/readers"

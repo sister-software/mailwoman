@@ -7,11 +7,11 @@
  */
 
 import { artifactMismatch, readArtifactIntegrityTable } from "@mailwoman/browser-runtime/integrity"
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalFile, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { isGazetteerLexiconBinary, parseGazetteerLexiconBinary } from "@mailwoman/neural/channels/gazetteer-inference"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalFile, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { PostcodeBinaryLookup, serializePostcodeBinary } from "@mailwoman/postcode/binary-resolver"
 import { deserializeFSTWeb } from "@mailwoman/resolver-wof-sqlite/fst/deserialize-web"
 import { FSTMatcher } from "@mailwoman/resolver-wof-sqlite/fst/matcher"

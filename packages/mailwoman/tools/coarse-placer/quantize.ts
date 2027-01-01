@@ -16,11 +16,12 @@
  *   Run: `mailwoman placer quantize [--in <fp32 dir>] [--out <int8 dir>]`
  */
 
-import { type CoarsePlacerMeta, readWeightsBin } from "@mailwoman/core/coarse-placer"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { makeDirectories, writeLocalBuffer, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import type { CoarsePlacerMeta } from "@mailwoman/core/coarse-placer"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { makeDirectories, writeLocalBuffer, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { type PathBuilderLike, resolvePath, resolvePathBuilder } from "path-ts"
 
+import { readWeightsBin } from "#tools/coarse-placer/load"
 import { defaultInt8Dir, defaultModelDir } from "#tools/coarse-placer/paths"
 
 /**

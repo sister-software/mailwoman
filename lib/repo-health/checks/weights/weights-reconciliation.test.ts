@@ -5,8 +5,8 @@
  * @file What the reconciliation check refuses, exercised against a scratch tree rather than against today's packages.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { describe, expect, it } from "vitest"
 
 import { weightsReconciliationCheck } from "#repo-health/checks/weights/reconciliation"

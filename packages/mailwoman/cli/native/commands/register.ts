@@ -9,10 +9,10 @@
  * Exports an optional record-level GeoJSON diff feed against a prior snapshot.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { DATA_POLICY_RULES, OBLIGATION_REFUSALS, parseDataPolicy } from "@mailwoman/license/refusals"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { ADDRESS_DUPLICATE_STACK_LIMIT } from "@mailwoman/resolver-wof-sqlite/address/duplicate"
 import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 

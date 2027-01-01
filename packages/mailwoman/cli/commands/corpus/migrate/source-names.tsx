@@ -16,7 +16,7 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 
 import { type CommandSpec, CommandTaskResult, type CommandComponent, useCommandTask } from "#cli-kit"
 
@@ -45,8 +45,8 @@ const Cmd: CommandComponent<typeof spec> = ({ options }) => {
 			pathTs: { dirname, resolvePath },
 			sourceNames: { rewriteSourceNames },
 		} = await allKeyed({
-			arguments: import("@mailwoman/core/scripting/arguments"),
-			writers: import("@mailwoman/core/fs/writers"),
+			arguments: import("@mailwoman/platform-node/scripting/arguments"),
+			writers: import("@mailwoman/platform-node/fs/writers"),
 			pathTs: import("path-ts"),
 			sourceNames: import("@mailwoman/corpus/tools/migrate/source-names"),
 		})

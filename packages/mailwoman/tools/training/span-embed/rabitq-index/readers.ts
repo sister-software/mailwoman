@@ -5,9 +5,6 @@
  * Local file readers opening per-country and single-file dense-ordinal `RBQ1` + `RBM1` indexes.
  */
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { segmentByteUnits } from "@mailwoman/neural/input/byte-units"
 import { readMWN1 } from "@mailwoman/neural/mwn1/corruption"
 import { openRaBitQIndex, type RaBitQSearchHit } from "@mailwoman/neural/rabitq/codec"
@@ -20,6 +17,9 @@ import {
 	type RaBitQMetadataSidecar,
 } from "@mailwoman/neural/rabitq/sidecar"
 import { WebNeuralWASMRunner } from "@mailwoman/neural/web/wasm-runner"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { dirname, PathBuilder, type PathBuilderLike } from "path-ts"
 
 import type { LearnedSpanRetrievalCandidate, LearnedSpanRetriever } from "#geocode/correction/learned-routing"

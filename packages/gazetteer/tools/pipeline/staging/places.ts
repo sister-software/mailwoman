@@ -11,8 +11,6 @@
  * and measured res-6 `layer_coverage`.
  */
 
-import { wofReposPath } from "@mailwoman/core/data-root"
-import { readFileSize } from "@mailwoman/core/fs/readers/stat"
 import {
 	createLayerCoverageTable,
 	createLayerManifestTable,
@@ -42,6 +40,8 @@ import {
 	STAGING_SPINE_H3_RESOLUTION,
 	StagingKind,
 } from "@mailwoman/osm/tools/staging/types"
+import { wofReposPath } from "@mailwoman/platform-node/data-root"
+import { readFileSize } from "@mailwoman/platform-node/fs/readers/stat"
 import {
 	createLandmarkTables,
 	LANDMARK_NAME_COLUMNS,

@@ -14,8 +14,6 @@
  *     [--input <release parquet>] [--states IL,MA] [--cap 100000] [--seed 20261017]
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { nadReleaseParquetPath } from "@mailwoman/corpus/sdk/us/fetch/nad"
 import { buildNADSkeletons, writeNADSkeletonSummary } from "@mailwoman/corpus/tools/us/nad-skeletons"
 import {
@@ -23,6 +21,8 @@ import {
 	NAD_SKELETON_STATES,
 	NAD_ZIP_CITY_COUNTIES,
 } from "@mailwoman/corpus/tools/us/recipes/skeleton-sources"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 const { values } = parseArguments({
 	options: {

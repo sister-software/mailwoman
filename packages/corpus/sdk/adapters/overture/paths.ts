@@ -5,7 +5,7 @@
  * Returns the directory where `gazetteer overture-ingest` stores files derived from an Overture release.
  */
 
-import { assertVintage, dataRootPath } from "@mailwoman/core/data-root"
+import { assertVintage, dataRootPath } from "@mailwoman/platform-node/data-root"
 import type { PathBuilder } from "path-ts"
 
 /**

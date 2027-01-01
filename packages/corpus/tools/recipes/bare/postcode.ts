@@ -10,10 +10,10 @@
  */
 
 import { isNLPostcodeKey } from "@mailwoman/codex/nl"
-import { currentSourcePath } from "@mailwoman/core/data-root"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { isPostcodeFormat } from "@mailwoman/core/pipeline/types"
 import { SeededRandom } from "@mailwoman/core/utils"
+import { currentSourcePath } from "@mailwoman/platform-node/data-root"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { compactPostcode } from "@mailwoman/postcode/display-form"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 import { defaultRecipeSource } from "@mailwoman/source-register/source-names"

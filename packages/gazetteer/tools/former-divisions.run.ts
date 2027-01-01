@@ -16,16 +16,16 @@
  */
 
 import { ISO2_TO_NAME } from "@mailwoman/codex/country/country"
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { currentSourcePath, dataRootPath } from "@mailwoman/core/data-root"
-import { readUnquotedTSV } from "@mailwoman/core/fs/delimited"
-import { sortedGlob } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { GEONAMES_POSTAL_COLUMNS } from "@mailwoman/corpus/sdk/adapters/geonames/postal/adapter"
 import { COUNTRY_DISPLAY_NAME } from "@mailwoman/corpus/sdk/adapters/wof/json-rows"
 import { POSTCODE_CONVENTIONS } from "@mailwoman/corpus/tools/postcode/triples"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { currentSourcePath, dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readUnquotedTSV } from "@mailwoman/platform-node/fs/delimited"
+import { sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import {
 	type FormerDivisionRecord,
 	type FormerDivisionsTable,

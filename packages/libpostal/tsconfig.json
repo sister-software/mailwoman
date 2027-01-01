@@ -9,5 +9,11 @@
 	},
 	"include": ["./lib/**/*"],
 	"exclude": ["./out/**/*", "./test/**/*", "./**/*.test.ts", "./**/*.test.tsx"],
-	"references": [{ "path": "../sdk" }, { "path": "../api-kit" }, { "path": "../mailwoman" }, { "path": "../normalize" }]
+	"references": [
+		{ "path": "../sdk" },
+		{ "path": "../api-kit" },
+		{ "path": "../mailwoman" },
+		{ "path": "../normalize" },
+		{ "path": "../platform-node" }
+	]
 }

@@ -13,7 +13,7 @@
  *   The `--` separates flags from coordinates so negative coordinates parse as positionals.
  */
 
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
 
 import { buildNUTSDB } from "#build"

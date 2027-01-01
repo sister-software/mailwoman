@@ -5,9 +5,9 @@
  * @file The license id a corpus row's `license` column holds, read from the register.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import type { LicenseDecision } from "@mailwoman/license/decision"
 import { createLicenseVerdictCache, LicensePolicy } from "@mailwoman/license/policy"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { beforeAll, describe, expect, it } from "vitest"
 
 import {

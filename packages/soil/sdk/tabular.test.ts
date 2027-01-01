@@ -14,8 +14,8 @@
  *   The fixtures below reproduce that shape at a size a test can hold.
  */
 
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { readDeclaredDomains, readTable, readTabularDictionary, saverestToISODate } from "#sdk/tabular"

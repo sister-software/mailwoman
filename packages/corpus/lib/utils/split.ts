@@ -16,13 +16,18 @@
  * a holdout to a built corpus would leak rows the model already trained on.
  */
 
-import { sha256Buffer } from "@mailwoman/core/crypto/hash"
 import { shapeKeyOf } from "@mailwoman/core/decoder"
-import { openWriteStream } from "@mailwoman/core/fs/streams"
-import { writeLocalJSONFile, writeLocalTextFile, makeDirectories, removePath } from "@mailwoman/core/fs/writers"
-import { spawnProcess } from "@mailwoman/core/scripting/process"
-import { childEnv } from "@mailwoman/core/scripting/utils"
 import { foldNFKCWhitespace } from "@mailwoman/normalize/fold"
+import { sha256Buffer } from "@mailwoman/platform-node/crypto/hash"
+import { openWriteStream } from "@mailwoman/platform-node/fs/streams"
+import {
+	writeLocalJSONFile,
+	writeLocalTextFile,
+	makeDirectories,
+	removePath,
+} from "@mailwoman/platform-node/fs/writers"
+import { spawnProcess } from "@mailwoman/platform-node/scripting/process"
+import { childEnv } from "@mailwoman/platform-node/scripting/utils"
 import { compactPostcode } from "@mailwoman/postcode/display-form"
 import { type PathBuilderLike, resolvePathBuilder } from "path-ts"
 import { JSONSpliterator } from "spliterator"
@@ -1134,25 +1139,16 @@ export async function sortLines(
 	outPath: PathBuilderLike,
 	options: { merge?: boolean } = {}
 ): Promise<void> {
-	if (!inputs.length) {
-		await writeLocalTextFile("", outPath)
-
-		return
-	}
+	if (!inputs.length) return writeLocalTextFile("", outPath)
 
 	const args = [...(options.merge ? ["-m"] : []), ...inputs.map((input) => input.toString()), "-o", outPath.toString()]
 
 	await new Promise<void>((resolve, reject) => {
 		// `LC_ALL=C` sorts by byte, so the order is the same on every host.
 		const proc = spawnProcess("sort", args, { env: childEnv({ LC_ALL: "C" }) })
-		proc.on("error", reject)
+		const fail = (code: number | null) => reject(new Error(`sort ${args.join(" ")} exited with code ${code}`))
 
-		proc.on("exit", (code) => {
-			if (code === 0) {
-				resolve()
-			} else {
-				reject(new Error(`sort ${args.join(" ")} exited with code ${code}`))
-			}
-		})
+		proc.on("error", reject)
+		proc.on("exit", (code) => (code === 0 ? resolve() : fail(code)))
 	})
 }

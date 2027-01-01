@@ -5,10 +5,10 @@
  * Does an `fst-*.bin` still match the gazetteer it was built from?
  */
 
-import { md5File } from "@mailwoman/core/crypto/hash"
-import { readFileRange, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { md5File } from "@mailwoman/platform-node/crypto/hash"
+import { readFileRange, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { basename, resolvePath, type PathBuilderLike } from "path-ts"
 

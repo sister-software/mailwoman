@@ -5,7 +5,7 @@
  *   Where the soil layer database and its download caches live under the data root's `db/` group.
  */
 
-import { databaseRootPath, dataRootPath } from "@mailwoman/core/data-root"
+import { databaseRootPath, dataRootPath } from "@mailwoman/platform-node/data-root"
 import type { PathBuilder, PathBuilderLike } from "path-ts"
 
 /**

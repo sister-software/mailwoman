@@ -12,8 +12,6 @@ import { numbersHousesInSettlements } from "@mailwoman/codex/labels/house-number
 import { buildAddressTree } from "@mailwoman/core/decoder/build-tree"
 import type { AddressNode, DecoderToken } from "@mailwoman/core/decoder/types"
 import { validateTree } from "@mailwoman/core/decoder/validate-tree"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { repoRootPath } from "@mailwoman/core/paths"
 import type { ResolvedPlace } from "@mailwoman/core/resolver"
 import {
 	checkOutcomeOptions,
@@ -23,7 +21,6 @@ import {
 	outcomeSatisfies,
 	unionOutcomes,
 } from "@mailwoman/core/resolver/outcome"
-import { runFileSync, spawnProcessSync } from "@mailwoman/core/scripting/process"
 import { type CoverageBasis, requireExclusionBasis } from "@mailwoman/evidence/coverage"
 import { summarizeLicense } from "@mailwoman/license/obligations"
 import { deploymentAdmission, trainingAdmission } from "@mailwoman/license/product/entitlement"
@@ -45,6 +42,9 @@ import {
 } from "@mailwoman/neural/decode/semi-markov"
 import { buildBIOEndMask, buildBIOStartMask, buildBIOTransitionMask, viterbi } from "@mailwoman/neural/decode/viterbi"
 import { packByteUnitsToWindow, segmentByteUnits } from "@mailwoman/neural/input/byte-units"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { runFileSync, spawnProcessSync } from "@mailwoman/platform-node/scripting/process"
 import { adminContainmentVerdict, partitionByContainment } from "@mailwoman/resolver/admin/containment"
 import { conformanceKey, type OutcomeOrder, partitionByOutcome } from "@mailwoman/resolver/outcome/ordering"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"

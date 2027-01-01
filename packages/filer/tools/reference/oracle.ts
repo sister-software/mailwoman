@@ -9,8 +9,8 @@
  *   output with the source documents before changing `expected.json`.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { isPresent } from "@mailwoman/core/values/objects"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { canonicalizeOrganizationName } from "@mailwoman/record/organization"
 import render from "dom-serializer"
 import { isTag, type AnyNode, type Element } from "domhandler"

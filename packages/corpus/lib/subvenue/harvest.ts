@@ -37,7 +37,7 @@
  *   A confound board can then distinguish `hall` found on a platform from `hall` found on a terminal.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { TextSpliterator } from "spliterator"
 

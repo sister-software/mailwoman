@@ -15,7 +15,7 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { formatFileSize } from "@mailwoman/core/fs/readers/stat"
+import { formatFileSize } from "@mailwoman/platform-node/fs/readers/stat"
 
 import {
 	type CommandSpec,
@@ -48,7 +48,7 @@ const GazetteerBuildUPRN: CommandComponent<typeof spec> = ({ options }) => {
 			stampManifest: { buildSHA },
 			uprnLayer: { buildUPRNLayer, OPEN_UPRN_COVERAGE_NOTE },
 		} = await allKeyed({
-			paths: import("@mailwoman/core/paths"),
+			paths: import("@mailwoman/platform-node/paths"),
 			stampManifest: import("@mailwoman/gazetteer/tools/pipeline/manifest/stamp-manifest"),
 			uprnLayer: import("@mailwoman/gazetteer/tools/pipeline/gb/uprn-layer"),
 		})

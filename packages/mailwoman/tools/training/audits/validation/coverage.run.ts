@@ -12,8 +12,8 @@
  *       [--corpus-dir <dir>] [--countries US,FR,DE,GB]
  */
 
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { mtfNode } from "@mailwoman/mtf/tools/sampler/native"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 import { loadTrainingConfig } from "../../config.ts"
 import { writeAuditReport } from "../receipt.ts"

@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { encodeLicenseKey, generateLicenseSigningKeyPair, licenseKeyID } from "@mailwoman/core/license/key"
 import { LicenseIntent, type LicenseKeyPayload, LicenseTerms } from "@mailwoman/license/product/token"
+import { encodeLicenseKey, generateLicenseSigningKeyPair, licenseKeyID } from "@mailwoman/license/runtime/key"
 import { describe, expect, test } from "vitest"
 
 import { createWorkerEngineStampVerifier } from "#stamp"

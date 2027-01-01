@@ -8,8 +8,8 @@
  */
 
 import type { TileArchiveProvider, TileCatalogEntry } from "@mailwoman/api/tiles/source"
-import { type FileHandle, readLocalTextFile, sortedGlob } from "@mailwoman/core/fs/readers"
-import { open, pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
+import { type FileHandle, readLocalTextFile, sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { open, pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
 import {
 	ObjectByteEtagMismatchError,
 	type ObjectByteHead,

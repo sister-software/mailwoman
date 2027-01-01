@@ -8,9 +8,9 @@
  * That second log must come back unparsed rather than as zero failures.
  */
 
-import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { repoRootPath } from "@mailwoman/core/paths"
+import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { describe, expect, it } from "vitest"
 
 import { type DownloadJobLog, readFailedCheckLogs } from "#check-kit/pull-request/failed-logs"

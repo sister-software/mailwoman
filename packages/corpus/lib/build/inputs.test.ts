@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { cacheRootPathBuilder, dataRootPath } from "@mailwoman/core/data-root"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { cacheRootPathBuilder, dataRootPath } from "@mailwoman/platform-node/data-root"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { buildInputsPath, readBuildInputs, readSourceRuns, sourceRunDirectoryName } from "#build/inputs"

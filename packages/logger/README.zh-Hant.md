@@ -156,4 +156,4 @@ logger.warn({ retries: 2 }, "retrying request")
 
 ## 授權條款
 
-採 `AGPL-3.0-only OR LicenseRef-Commercial` 雙重授權。詳見 [https://mailwoman.post/license](https://mailwoman.post/license)。
+採 `MIT` 授權（詳見 [`LICENSE`](./LICENSE)）。Mailwoman 核心執行階段套件仍採 `AGPL-3.0-only OR LicenseRef-Commercial` 雙重授權（詳見 [mailwoman.post/license](https://mailwoman.post/license)）。

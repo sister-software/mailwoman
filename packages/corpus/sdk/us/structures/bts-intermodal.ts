@@ -7,7 +7,7 @@
  * Covers the Rail TOFC/COFC, Marine Roll-on/Roll-off, and Air-to-Truck FeatureServer tables.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import type { PathBuilderLike } from "path-ts"
 
 /**

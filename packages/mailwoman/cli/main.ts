@@ -8,8 +8,8 @@
  *   Runs the preamble before dynamically importing command code.
  */
 
-import { enableCompileCache } from "@mailwoman/core/module/runtime"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { enableCompileCache } from "@mailwoman/platform-node/module/runtime"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 // Attempt to cache compiled code to speed up each CLI run.
 try {
@@ -55,8 +55,8 @@ async function printVersion(): Promise<number> {
 }
 
 function dispatchCommand(): Promise<number> {
-	const runnerModule = import("@mailwoman/core/scripting/command")
-	const localityModule = import("@mailwoman/core/module/checkout-locality")
+	const runnerModule = import("@mailwoman/platform-node/scripting/command")
+	const localityModule = import("@mailwoman/platform-node/module/checkout-locality")
 
 	return Promise.all([runnerModule, localityModule]).then(([{ runCLICommand }, { assertCheckoutLocality }]) =>
 		runCLICommand(async () => {
@@ -69,7 +69,7 @@ function dispatchCommand(): Promise<number> {
 				await Promise.all([
 					import("#cli/native/router"),
 					import("#cli/native/command/router"),
-					import("@mailwoman/core/scripting/arguments"),
+					import("@mailwoman/platform-node/scripting/arguments"),
 				])
 
 			const launchArguments = cliArguments()

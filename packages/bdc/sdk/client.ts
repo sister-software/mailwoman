@@ -16,10 +16,11 @@
  *   | undecodable body                  | programmer bug   | `isTransientResourceError(error)` is false |
  */
 
-import { API_CLIENT_DEFAULTS, APIClient, type APIClientConfig, type ClockLike, systemClock } from "@mailwoman/core/api"
-import { buildDiskStorage } from "@mailwoman/core/api/disk-storage"
-import { dataRootPath } from "@mailwoman/core/data-root"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { type ClockLike, systemClock } from "@mailwoman/sdk/async/clock"
 import { ResourceError } from "@mailwoman/sdk/errors/schema"
+import { API_CLIENT_DEFAULTS, APIClient, type APIClientConfig } from "@mailwoman/transport"
+import { buildDiskStorage } from "@mailwoman/transport/disk-storage"
 import type { PathBuilderLike } from "path-ts"
 
 import { $private } from "#env"

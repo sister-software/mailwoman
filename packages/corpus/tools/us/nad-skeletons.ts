@@ -10,10 +10,10 @@
  */
 
 import { matchLeadingDesignator } from "@mailwoman/codex/us"
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalBuffer, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { mulberry32 } from "@mailwoman/core/math/random"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalBuffer, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import ADMZip from "adm-zip"
 import type { PathBuilderLike } from "path-ts"
 

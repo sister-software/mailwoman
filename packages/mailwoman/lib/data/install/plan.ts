@@ -15,9 +15,6 @@
  *   conventional path a reader resolves today is left as it is, as `data pull` always has, unless `--force`.
  */
 
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { type FilesystemSpace, readFilesystemSpace } from "@mailwoman/core/fs/readers/stat"
 import type { ArtifactID, ArtifactManifest, LayerInstallationID, SelectedSource } from "@mailwoman/core/layers"
 import { selectedSources } from "@mailwoman/core/layers"
 import {
@@ -26,6 +23,9 @@ import {
 	obligationFindings,
 	type ObligationRefusal,
 } from "@mailwoman/license/refusals"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { tryReadLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { type FilesystemSpace, readFilesystemSpace } from "@mailwoman/platform-node/fs/readers/stat"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 
 import { catalogPaths, LayerCatalog, readInstallations, readInstalledManifest } from "#data/catalog"

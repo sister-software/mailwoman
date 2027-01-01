@@ -19,25 +19,25 @@
  *     node packages/ban/out/tools/build/street-centroid-database.js --country fr --out /tmp/sc-fr.db
  */
 
-import { md5File } from "@mailwoman/core/crypto/hash"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { isDirectory, pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalTextFile, removePathIfPresent, makeDirectories } from "@mailwoman/core/fs/writers"
 import {
 	createLayerCoverageTable,
 	createLayerManifestTable,
 	type layerschemadatabase,
 	LayerFreshnessPolicy,
-	scriptBuildCommand,
 	writeLayerCoverage,
 	writeLayerManifest,
 } from "@mailwoman/core/layers"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { gitHead } from "@mailwoman/core/repo/git"
-import { runIfScript } from "@mailwoman/core/scripting"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { isoSeconds } from "@mailwoman/core/utils"
 import { assertTierMatchesLicense, LayerTier } from "@mailwoman/license/publication"
+import { md5File } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { isDirectory, pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalTextFile, removePathIfPresent, makeDirectories } from "@mailwoman/platform-node/fs/writers"
+import { scriptBuildCommand } from "@mailwoman/platform-node/module/build-command"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { gitHead } from "@mailwoman/platform-node/repo/git"
+import { runIfScript } from "@mailwoman/platform-node/scripting"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { foldStreetSurface } from "@mailwoman/resolver"
 import type { AddressDetailDatabase } from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
 import {

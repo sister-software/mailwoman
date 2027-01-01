@@ -7,7 +7,6 @@
  * Used by CI OGC TEAM Engine conformance runs and container smoke checks when no full data root is mounted.
  */
 
-import { makeDirectories } from "@mailwoman/core/fs/writers"
 import {
 	createLayerManifestTable,
 	LayerFreshnessPolicy,
@@ -16,6 +15,7 @@ import {
 } from "@mailwoman/core/layers"
 import { isoSeconds } from "@mailwoman/core/utils"
 import { LayerTier } from "@mailwoman/license/publication"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import {
 	type CandidateDatabase,
 	createCandidatePostcodePlaceIndex,

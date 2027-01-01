@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { type layerschemadatabase, readLayerManifest } from "@mailwoman/core/layers"
 import { frBANCommuneID } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { LayerTier } from "@mailwoman/license/publication"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { buildPlaceSearchFTS } from "@mailwoman/resolver-wof-sqlite"
 import { buildCandidateTable } from "@mailwoman/resolver-wof-sqlite/build/candidate"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"

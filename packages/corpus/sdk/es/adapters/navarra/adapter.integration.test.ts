@@ -30,7 +30,7 @@
  *   short answer raises.
  */
 
-import { workspacePath } from "@mailwoman/core/paths"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 import { describe, expect, it } from "vitest"
 
 import { createESNavarraAdapter } from "#sdk/es/adapters/navarra/adapter"

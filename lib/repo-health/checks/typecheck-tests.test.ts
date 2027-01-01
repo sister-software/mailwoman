@@ -7,10 +7,10 @@ import type { RepoContext } from "#repo-health/check"
 
 const mocks = vi.hoisted(() => ({ resolveCommand: vi.fn(), run: vi.fn() }))
 
-vi.mock("@mailwoman/core/module/package-command", () => ({ resolvePackageCommand: mocks.resolveCommand }))
+vi.mock("@mailwoman/platform-node/module/package-command", () => ({ resolvePackageCommand: mocks.resolveCommand }))
 
-vi.mock("@mailwoman/core/scripting/process", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@mailwoman/core/scripting/process")>()),
+vi.mock("@mailwoman/platform-node/scripting/process", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@mailwoman/platform-node/scripting/process")>()),
 	runFile: mocks.run,
 }))
 

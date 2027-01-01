@@ -14,7 +14,7 @@
 
 import { ProgressBar } from "@inkjs/ui"
 import { isAlpha2CodeShape } from "@mailwoman/codex/country"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { Box, Text } from "ink"
 

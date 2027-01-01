@@ -7,9 +7,9 @@
  *   `crossAgencyOnly` removes links whose sources belong to one agency.
  */
 
-import { dataRootPath, tempRootPath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
+import { dataRootPath, tempRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
 import type { GeoFeature, GeoFeatureCollection, PointLiteral } from "@mailwoman/spatial"
 
 import { type MapFeatureData, toMapHTML } from "#index"

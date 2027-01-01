@@ -24,10 +24,10 @@
  *   [--input <canonical.jsonl>] [--out <path>]
  */
 
-import { writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
-import { workspacePath } from "@mailwoman/core/paths"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { GB_OS_OPEN_ADAPTER_ID, gbOSOpenCanonicalRowsPath } from "@mailwoman/corpus/sdk/gb/adapters/os-open/adapter"
+import { writeLocalJSONLFile } from "@mailwoman/platform-node/fs/writers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { JSONSpliterator } from "spliterator"
 
 const { values } = parseArguments({

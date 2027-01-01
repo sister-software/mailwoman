@@ -24,9 +24,9 @@
  *     [--country ZZ] [--candidate-db <path>] [--json <out>]
  */
 
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { openDuckDB } from "@mailwoman/duckdb"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { WOFCandidateTableLookup } from "@mailwoman/resolver-wof-sqlite/candidate/lookup"
 
 import { resolveCandidateDBPath } from "#engine/resolver-backend"

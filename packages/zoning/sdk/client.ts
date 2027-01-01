@@ -6,11 +6,11 @@
  * {@linkcode APIClient}; the bulk export streams to disk on raw `fetch` instead.
  */
 
-import { APIClient, type APIClientConfig, assertNoArcGISError } from "@mailwoman/core/api"
-import { createPacedCachedClient, type CreatePacedCachedClientOptions } from "@mailwoman/core/api/paced-client"
-import { htmlToText } from "@mailwoman/core/html/text"
 import { isoDate } from "@mailwoman/core/utils"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { APIClient, type APIClientConfig, assertNoArcGISError } from "@mailwoman/transport"
+import { htmlToText } from "@mailwoman/transport/html/text"
+import { createPacedCachedClient, type CreatePacedCachedClientOptions } from "@mailwoman/transport/paced-client"
 
 import { GZT_ATTRIBUTION, GZT_ITEM_ID, GZT_SERVICE_URL, GZT_SOURCE_EPSG } from "#vocabulary"
 

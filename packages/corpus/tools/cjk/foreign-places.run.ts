@@ -10,7 +10,7 @@
  *       --out-dir $MAILWOMAN_DATA_ROOT/corpus/versioned/v8-cjk-foreign-places-<date> [--force]
  */
 
-import { parseArguments, requiredArgument } from "@mailwoman/core/scripting/arguments"
+import { parseArguments, requiredArgument } from "@mailwoman/platform-node/scripting/arguments"
 import { orderedJSON } from "@mailwoman/sdk/values/json"
 
 import { buildForeignPlaces } from "#sdk/cjk/foreign-places"

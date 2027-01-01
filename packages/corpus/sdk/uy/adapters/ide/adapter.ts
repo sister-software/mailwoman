@@ -27,10 +27,10 @@
  */
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { decodeBytes } from "@mailwoman/core/fs/streams"
 import { AddressLifecycleStatus } from "@mailwoman/core/resolver"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { decodeBytes } from "@mailwoman/platform-node/fs/streams"
 import { acceptPostcode } from "@mailwoman/postcode/country-formats"
 import {
 	AddressNameForm,

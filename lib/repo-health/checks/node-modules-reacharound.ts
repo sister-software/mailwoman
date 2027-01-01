@@ -16,7 +16,7 @@
  *   `.gitignore`-shaped arrays, or prose.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { join, relative } from "path-ts"
 import * as ts from "typescript/ast"
 
@@ -106,7 +106,7 @@ const ALLOWED: Record<string, string> = {
 	// Plants a fake `@vvago/vale` install under a scratch root so `valeCommand`'s resolution
 	// of the launcher and binary from an installed layout can be tested.
 	"lib/tooling/vale.test.ts": "builds a fake @vvago/vale install for the resolver under test",
-	"packages/core/lib/module/package-command.test.ts":
+	"packages/platform-node/lib/module/package-command.test.ts":
 		"builds nested fixture installs independently of package executable resolution",
 	"packages/corpus/lib/build/code-hash.ts": "resolves installed package directories for dependency graph hashing",
 	"packages/corpus/lib/build/code-hash.integration.test.ts":
@@ -117,11 +117,11 @@ const ALLOWED: Record<string, string> = {
 	// node_modules link, and the install above a worktree that Node's upward walk reaches.
 	// Reads the entry tree's own `node_modules` entry with lstat to report whether it is absent or a link.
 	// Package resolution would answer through the link, and the link is the condition under inspection.
-	"packages/core/lib/module/checkout-locality.ts":
+	"packages/platform-node/lib/module/checkout-locality.ts":
 		"inspects the entry checkout's own node_modules entry rather than a package inside it",
-	"packages/core/lib/module/checkout-locality.test.ts":
+	"packages/platform-node/lib/module/checkout-locality.test.ts":
 		"links a scratch tree's node_modules to name the link state the guard reports",
-	"packages/core/lib/module/checkout-locality.integration.test.ts":
+	"packages/platform-node/lib/module/checkout-locality.integration.test.ts":
 		"links this checkout's install above and inside a worktree to reproduce the resolution leak",
 	"lib/check-kit/worktree/status.test.ts":
 		"builds a scratch tree's node_modules directory and link for the status reader under test",

@@ -14,16 +14,16 @@
  *       --retention <SPLIT_RETENTION.json> --floor 10 --json <table.json> --markdown <table.md> [--memory-gb 12]
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { openWriteStream } from "@mailwoman/core/fs/streams"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { formatPercent } from "@mailwoman/core/math/stats"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { recordIDSQL } from "@mailwoman/corpus/adapters/record-id"
 import { localManifestFilePath } from "@mailwoman/corpus/overlay/manifest"
 import { defaultHoldouts, HASHED_PLACE_HOLDOUT_SHARE } from "@mailwoman/corpus/utils/split"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { openWriteStream } from "@mailwoman/platform-node/fs/streams"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 const { values: args } = parseArguments({

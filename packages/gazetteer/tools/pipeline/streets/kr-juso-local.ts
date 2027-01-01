@@ -11,10 +11,10 @@
  * Stays excluded from `STREET_BUILD_ADAPTERS` and every public bucket publish catalog.
  */
 
-import { currentSourcePath } from "@mailwoman/core/data-root"
 import type { LayerManifest } from "@mailwoman/core/layers"
 import { LayerTier } from "@mailwoman/license/publication"
 import { STAGING_COVERAGE_H3_RESOLUTION } from "@mailwoman/osm/tools/staging/types"
+import { currentSourcePath } from "@mailwoman/platform-node/data-root"
 import type { LatLon } from "@mailwoman/spatial/position"
 import type { PathBuilderLike } from "path-ts"
 

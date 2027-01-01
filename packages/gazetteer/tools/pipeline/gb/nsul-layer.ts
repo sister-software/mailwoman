@@ -32,11 +32,6 @@
 
 import { ukCountryForGSS, type UkCountryCode } from "@mailwoman/codex/gb/country"
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { md5File } from "@mailwoman/core/crypto/hash"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, removePath } from "@mailwoman/core/fs/writers"
-import { listZipEntries, readZipEntry } from "@mailwoman/core/fs/zip"
 import {
 	createLayerCoverageTable,
 	createLayerManifestTable,
@@ -47,6 +42,11 @@ import {
 } from "@mailwoman/core/layers"
 import { CoverageBasis } from "@mailwoman/evidence"
 import { LayerTier } from "@mailwoman/license/publication"
+import { md5File } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories, removePath } from "@mailwoman/platform-node/fs/writers"
+import { listZipEntries, readZipEntry } from "@mailwoman/platform-node/fs/zip"
 import type { NSULDatabase } from "@mailwoman/resolver-wof-sqlite/nsul"
 import { nsulDatabasePath, uprnDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { UPRNDatabase } from "@mailwoman/resolver-wof-sqlite/uprn"

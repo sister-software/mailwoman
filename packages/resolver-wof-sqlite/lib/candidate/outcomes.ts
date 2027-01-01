@@ -11,10 +11,10 @@
  *   range id of a place the GeoNames step added, or a record's `gn:id` concordance.
  */
 
-import { readUnquotedTSV } from "@mailwoman/core/fs/delimited"
 import { GEONAMES_ID_BASE, GEONAMES_POSTAL_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { createOutcomeEvidenceTable } from "@mailwoman/gazetteer/whosonfirst/outcomes/evidence"
 import type { CompiledOutcomeSpec, OutcomeSpecPin } from "@mailwoman/gazetteer/whosonfirst/outcomes/spec"
+import { readUnquotedTSV } from "@mailwoman/platform-node/fs/delimited"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import { resolvePath, type PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"

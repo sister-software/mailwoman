@@ -7,12 +7,12 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
-import { runProcess } from "@mailwoman/core/scripting/process"
-import { childEnv } from "@mailwoman/core/scripting/utils"
 import type { BuildCorpusManifest } from "@mailwoman/corpus/build"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
+import { runProcess } from "@mailwoman/platform-node/scripting/process"
+import { childEnv } from "@mailwoman/platform-node/scripting/utils"
 import { Box, Text } from "ink"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { useState } from "react"
@@ -119,7 +119,7 @@ export interface CorpusUploadSource {
  * or an unrecorded one, and a manifest that cannot be read is neither.
  */
 async function readRequiredManifest(version: string, path: PathBuilderLike): Promise<UploadedCorpusManifest> {
-	const { readLocalJSONFile } = await import("@mailwoman/core/fs/readers")
+	const { readLocalJSONFile } = await import("@mailwoman/platform-node/fs/readers")
 
 	try {
 		return await readLocalJSONFile<UploadedCorpusManifest>(path)

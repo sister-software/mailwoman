@@ -9,9 +9,9 @@
  *   admin ingest globs the whole root and reads a stray's GeoJSON as well.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { createSymbolicLink, makeDirectories, writeLocalFile } from "@mailwoman/core/fs/writers"
-import { gitSync } from "@mailwoman/core/repo/git"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { createSymbolicLink, makeDirectories, writeLocalFile } from "@mailwoman/platform-node/fs/writers"
+import { gitSync } from "@mailwoman/platform-node/repo/git"
 import type { PathBuilder } from "path-ts"
 import { afterAll, describe, expect, it } from "vitest"
 

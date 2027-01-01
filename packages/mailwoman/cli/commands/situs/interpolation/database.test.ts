@@ -5,9 +5,9 @@
  * @file Unit tests for the live-database county coverage check in `situs interpolation-database`.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import {
 	createStreetSegmentTable,
 	STREET_SEGMENT_COLUMNS,

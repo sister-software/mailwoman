@@ -5,7 +5,7 @@
  * Environment variables naming the browser-shaped WOF artifact this resolver and its evaluations open.
  */
 
-import { $public as corePublic, liveEnv } from "@mailwoman/core/env"
+import { $public as corePublic, liveEnv } from "@mailwoman/platform-node/env"
 import { z } from "zod"
 
 /**

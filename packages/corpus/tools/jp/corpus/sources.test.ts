@@ -5,10 +5,10 @@
  *   The KEN_ALL 〒 join's tiers, ported from the deleted `test_jp_corpus.py`.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalBuffer } from "@mailwoman/core/fs/writers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalBuffer } from "@mailwoman/platform-node/fs/writers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { afterAll, beforeAll, expect, it } from "vitest"
 
 import { type KenAllIndex, loadKenAllPostcodes } from "#tools/jp/corpus/sources"

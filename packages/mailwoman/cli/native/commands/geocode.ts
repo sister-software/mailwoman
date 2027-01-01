@@ -6,10 +6,10 @@
  */
 
 import { POSTAL_STANDARDS } from "@mailwoman/codex/address/standardize"
-import { dataRootPath } from "@mailwoman/core/data-root"
 import { GeocodeProfile, type GeocodeResult } from "@mailwoman/core/geocode"
 import type { MaskProfile, MaskProfileSnapshot, PipelineTiming } from "@mailwoman/core/pipeline"
 import { ADDRESS_POSITION_PREFERENCES } from "@mailwoman/core/resolver"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
 import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { EngineCoverage } from "@mailwoman/sdk/wire/geocode"
 
@@ -463,7 +463,7 @@ async function createOptionalMaskProfile(outputPath: string | undefined): Promis
 }
 
 async function writeMaskProfileSnapshot(outputPath: string, snapshot: MaskProfileSnapshot): Promise<void> {
-	const { writeLocalJSONFile } = await import("@mailwoman/core/fs/writers")
+	const { writeLocalJSONFile } = await import("@mailwoman/platform-node/fs/writers")
 
 	await writeLocalJSONFile(snapshot, outputPath)
 }

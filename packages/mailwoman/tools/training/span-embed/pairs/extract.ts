@@ -8,7 +8,7 @@
  * `train.jsonl` groups, mining confusable hard negatives strictly from training-only entities.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { openBuiltClient } from "@mailwoman/sqlite/sealed"
 import type { PathBuilderLike } from "path-ts"

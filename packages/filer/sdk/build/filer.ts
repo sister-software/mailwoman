@@ -5,8 +5,8 @@
  *   Builds and seals `filer.db` from Form 499, BDC provider-list and EDGAR Exhibit 21 rows.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { removePath, movePath, makeDirectories } from "@mailwoman/core/fs/writers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { removePath, movePath, makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { countRows } from "@mailwoman/sqlite"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

@@ -5,7 +5,7 @@
  * @file The workspace closure is computed from the manifests, so it follows the dependency graph as it changes.
  */
 
-import { repoRootPath } from "@mailwoman/core/paths"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { describe, expect, it } from "vitest"
 
 import { GET_STARTED_SEEDS } from "#release-kit/release/smoke/get-started"

@@ -8,7 +8,7 @@
  * `mailwoman:reassess-on`) and rejects incomplete `not_affected` justifications.
  */
 
-import { readLocalJSONFile, sortedGlob } from "@mailwoman/core/fs/readers"
+import { readLocalJSONFile, sortedGlob } from "@mailwoman/platform-node/fs/readers"
 import type { PathBuilderLike } from "path-ts"
 
 const VALID_STATES = new Set([

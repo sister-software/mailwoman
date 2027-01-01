@@ -20,6 +20,7 @@
 		{ "path": "../postcode" },
 		{ "path": "../resolver" },
 		{ "path": "../resolver-wof-sqlite" },
-		{ "path": "../spatial" }
+		{ "path": "../spatial" },
+		{ "path": "../platform-node" }
 	]
 }

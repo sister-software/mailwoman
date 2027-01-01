@@ -23,11 +23,11 @@
  *   them. A corpus build runs from the checkout.
  */
 
-import { sha256File, sha256Hex } from "@mailwoman/core/crypto/hash"
-import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { pathToFileURL } from "@mailwoman/core/module/file-url"
-import { repoRootPath } from "@mailwoman/core/paths"
+import { sha256File, sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { pathToFileURL } from "@mailwoman/platform-node/module/file-url"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { dirname, relative, resolvePath } from "path-ts"
 
 import type { CorpusAdapter } from "#types"

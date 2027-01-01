@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { allRows } from "@mailwoman/core/utils"
+import { allRows } from "@mailwoman/platform-node/utils/sqlite-rows"
 import type { PostalCityCandidateDatabase } from "@mailwoman/resolver-wof-sqlite"
 
 import {

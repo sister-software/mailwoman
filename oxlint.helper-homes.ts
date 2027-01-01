@@ -76,7 +76,7 @@ export const HELPER_HOMES: readonly HelperHome[] = [
 				"ls-files -z",
 			],
 		},
-		specifier: "@mailwoman/core/repo/git",
+		specifier: "@mailwoman/platform-node/repo/git",
 		symbol: "gitHead, currentBranch, dirtyTrackedFiles, or trackedFiles",
 		reason: "a reading of the working tree's git state",
 	},

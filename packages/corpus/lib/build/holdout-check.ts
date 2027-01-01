@@ -12,9 +12,9 @@
  *   receipt beside the staged manifest lists each finding (#2777, #2823).
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { movePath, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import type { DuckDBLimits } from "@mailwoman/duckdb"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { movePath, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import type { PathBuilder } from "path-ts"
 
 import type { BuildStage } from "#build/types"

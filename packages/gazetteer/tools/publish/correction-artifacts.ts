@@ -11,10 +11,10 @@
  * - `mailwoman/<locale>/<version>/correction-ranker.json` (immutable compact JSON, SHA-256 verified).
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { readFileRange, readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { isDirectory, isFile, readFileSize } from "@mailwoman/core/fs/readers/stat"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { readFileRange, readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { isDirectory, isFile, readFileSize } from "@mailwoman/platform-node/fs/readers/stat"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { validateLearnedRankerArtifact } from "@mailwoman/resolver/ranking/learned-ranker"
 import type { CountryRBQ1DirectoryManifest } from "mailwoman/geocode/correction/learned-routing/scoped-index"
 import { PathBuilder, type PathBuilderLike } from "path-ts"

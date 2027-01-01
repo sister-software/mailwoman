@@ -9,7 +9,12 @@
  * `prepare` runs the missing steps in that tree, under one host lock.
  */
 
-import { type Operation, OperationEffect, type OperationContext, operationDefiner } from "@mailwoman/core/scripting"
+import {
+	type Operation,
+	OperationEffect,
+	type OperationContext,
+	operationDefiner,
+} from "@mailwoman/platform-node/scripting"
 import { resolvePath } from "path-ts"
 import { z } from "zod"
 

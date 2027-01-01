@@ -14,7 +14,7 @@
  *   Link the dev weights with `node neural-weights-en-us/scripts/link-dev-weights.ts` after `yarn compile`.
  */
 
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { buildGauntletDeps } from "#tools/eval-harness/gauntlet/harness"

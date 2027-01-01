@@ -61,8 +61,8 @@
 	},
 	"dependencies": {
 		"@mailwoman/codex": "workspace:*",
-		"@mailwoman/core": "workspace:*",
 		"@mailwoman/normalize": "workspace:*",
+		"@mailwoman/platform-node": "workspace:*",
 		"@mailwoman/spatial": "workspace:*",
 		"@sister.software/h3": "^1.1.0"
 	},

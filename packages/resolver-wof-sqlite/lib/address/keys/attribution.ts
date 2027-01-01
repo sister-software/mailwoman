@@ -5,7 +5,7 @@
  *   Writes the `ATTRIBUTION.json` that sits beside a built address-layer region's files.
  */
 
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { sql } from "kysely"
 import { dirname, resolvePathBuilder, type PathBuilder, type PathBuilderLike } from "path-ts"

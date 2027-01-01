@@ -14,7 +14,7 @@
  *   adapter phase, 0.48 GiB in align and 4.39 GiB in the parquet phase of a serial build holding every source.
  */
 
-import { availableParallelism, totalMemoryBytes } from "@mailwoman/core/utils/system"
+import { availableParallelism, totalMemoryBytes } from "@mailwoman/platform-node/utils/system"
 
 const GiB = 1024 ** 3
 

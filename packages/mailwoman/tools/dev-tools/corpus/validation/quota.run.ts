@@ -24,10 +24,6 @@
  *   The read is one DuckDB pass over each file's id, country and span-tag columns.
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { evaluationGroupsIdentity, readEvaluationGroups } from "@mailwoman/corpus/utils/evaluation-groups"
 import {
 	DEFAULT_VALIDATION_QUOTA,
@@ -37,6 +33,10 @@ import {
 	type ValidationQuota,
 	validationTarget,
 } from "@mailwoman/corpus/utils/validation-groups"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 import { readValidationPool, validationFloorsFromConfig } from "#tools/dev-tools/corpus/validation/quota"
 import { describeRequiredGroupSkip, readRequiredTrainingGroups } from "#tools/training/audits/required-groups"

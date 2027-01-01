@@ -19,9 +19,9 @@
  *   The index resolution is a measurement this layer takes rather than a number argued to.
  */
 
-import { formatFileSize } from "@mailwoman/core/fs/readers/stat"
-import { repoRootPath } from "@mailwoman/core/paths"
 import { buildSHA as resolveBuildSHA } from "@mailwoman/gazetteer/tools/pipeline/manifest/stamp-manifest"
+import { formatFileSize } from "@mailwoman/platform-node/fs/readers/stat"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { PathBuilder } from "path-ts"
 
 import {

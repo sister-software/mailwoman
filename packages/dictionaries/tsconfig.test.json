@@ -3,5 +3,10 @@
 	"extends": ["./tsconfig.json", "../../tsconfig.test-base.json"],
 	"include": ["./**/*.test.ts", "./**/*.test.tsx", "./test/**/*"],
 	"exclude": ["./out/**/*"],
-	"references": [{ "path": "./tsconfig.json" }, { "path": "./sdk" }]
+	"references": [
+		{ "path": "./tsconfig.json" },
+		{ "path": "./sdk" },
+		{ "path": "../platform-node" },
+		{ "path": "../transport" }
+	]
 }

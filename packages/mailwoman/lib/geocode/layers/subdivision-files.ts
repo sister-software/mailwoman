@@ -13,12 +13,12 @@
  *      with `releases.json` version pinning.
  */
 
-import { databaseRootPath } from "@mailwoman/core/data-root"
-import { sortedGlob, tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { isDirectory, pathExists } from "@mailwoman/core/fs/readers/stat"
 import { ServingRole } from "@mailwoman/core/layers"
 import type { AddressPointLookup, InterpolationLookup } from "@mailwoman/core/resolver"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
+import { databaseRootPath } from "@mailwoman/platform-node/data-root"
+import { sortedGlob, tryReadLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { isDirectory, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import {
 	type InterpolationLayerManifest,
 	parseInterpolationIndex,

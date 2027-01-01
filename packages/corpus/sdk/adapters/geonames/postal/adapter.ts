@@ -7,7 +7,7 @@
  */
 
 import { componentsPresentIn } from "@mailwoman/codex/address/format"
-import { readUnquotedTSV } from "@mailwoman/core/fs/delimited"
+import { readUnquotedTSV } from "@mailwoman/platform-node/fs/delimited"
 
 import { stableSourceID } from "#adapters/source-id"
 import { SourceRegister } from "#registers"

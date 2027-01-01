@@ -5,9 +5,9 @@
  * Shared read-only SQLite detail-table helpers for register auditing and snapshot diffing.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { readLayerManifest, type LayerManifest } from "@mailwoman/core/layers"
 import type { AddressLifecycleStatus, AddressPointRecordName } from "@mailwoman/core/resolver"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import type { AddressDetailDatabase, AddressLookupDatabase } from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
 import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

@@ -42,11 +42,11 @@
 
 import { pipeline } from "node:stream/promises"
 
-import { APIClient } from "@mailwoman/core/api"
-import { openReadStream, openWriteStream } from "@mailwoman/core/fs/streams"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { inspireGMLChunks } from "@mailwoman/corpus/sdk/inspire/archive"
+import { openReadStream, openWriteStream } from "@mailwoman/platform-node/fs/streams"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { APIClient } from "@mailwoman/transport"
 import { basename } from "path-ts"
 
 /**

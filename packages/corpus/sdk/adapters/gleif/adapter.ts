@@ -130,7 +130,7 @@
 import { formatAddressRow, scriptOfComponents } from "@mailwoman/codex/address/format"
 import { type AddressScript, layoutForCountry } from "@mailwoman/codex/address/layouts"
 import { isAlpha2CodeShape, matchSubdivisionIn } from "@mailwoman/codex/country"
-import { readZipEntry } from "@mailwoman/core/fs/zip"
+import { readZipEntry } from "@mailwoman/platform-node/fs/zip"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { CSVSpliterator } from "spliterator"
 import { Globerator } from "spliterator/node/fs"

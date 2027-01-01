@@ -5,8 +5,8 @@
  * @file Tests the SPDX header check on a temporary tree holding files oxlint never reads.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { afterAll, describe, expect, it } from "vitest"
 
 import { checkSPDXHeaders, spdxHeaderCheck } from "#repo-health/checks/spdx-header"

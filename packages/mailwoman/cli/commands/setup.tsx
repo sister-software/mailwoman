@@ -17,7 +17,7 @@
  */
 
 import { Select, TextInput } from "@inkjs/ui"
-import { configRootPath, dataRootPath } from "@mailwoman/core/data-root"
+import { configRootPath, dataRootPath } from "@mailwoman/platform-node/data-root"
 import { Box, Text } from "ink"
 import React, { useEffect, useState } from "react"
 

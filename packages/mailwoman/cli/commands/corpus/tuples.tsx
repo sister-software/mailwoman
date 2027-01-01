@@ -3,8 +3,8 @@
 
 import { countryDisplayNames } from "@mailwoman/codex/country"
 import { US_STREET_SUFFIX_LOOKUP } from "@mailwoman/codex/us/street/suffix"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { Text } from "ink"
 

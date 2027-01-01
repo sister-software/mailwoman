@@ -17,9 +17,9 @@
 
 import { componentsPresentIn } from "@mailwoman/codex/address/format"
 import { hashFNV1a } from "@mailwoman/core/coarse-placer/fnv-hash"
-import { readUnquotedTSV } from "@mailwoman/core/fs/delimited"
-import { isDirectory } from "@mailwoman/core/fs/readers/stat"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
+import { readUnquotedTSV } from "@mailwoman/platform-node/fs/delimited"
+import { isDirectory } from "@mailwoman/platform-node/fs/readers/stat"
 import { PathBuilder } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

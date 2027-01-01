@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import {
 	createLayerCoverageTable,
 	createLayerManifestTable,
@@ -11,6 +10,7 @@ import {
 } from "@mailwoman/core/layers"
 import { CoverageBasis, EpistemicStatus, StatementKind } from "@mailwoman/evidence"
 import { LayerTier } from "@mailwoman/license/publication"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import {
 	createPOIRollupIndexes,
 	createPOIRollupTables,

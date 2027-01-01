@@ -23,11 +23,11 @@
  * The rights record doesn't grant permission to use data.
  */
 
-import { readLocalJSONFile, tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
 import { actionOperations, actionPurposes, LicenseAction } from "@mailwoman/license/actions"
 import type { UsePurpose } from "@mailwoman/license/decision"
 import type { SourceOperation } from "@mailwoman/license/operations"
+import { readLocalJSONFile, tryReadLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import {
 	auditTrainingManifest,

@@ -13,8 +13,8 @@
  *   and no consumer reads raw wire keys outside it.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { afterEach, describe, expect, test, vi } from "vitest"
 
 import { fetchPairIndexManifest, normalizeReleasesManifest } from "#manifest"

@@ -11,8 +11,8 @@
 	"exclude": ["./out/**/*", "./test/**/*", "./**/*.test.ts", "./**/*.test.tsx"],
 	"references": [
 		{ "path": "../sdk" },
-		{ "path": "../core" },
 		{ "path": "../geographic-model" },
-		{ "path": "../variant-aliases" }
+		{ "path": "../variant-aliases" },
+		{ "path": "../platform-node" }
 	]
 }

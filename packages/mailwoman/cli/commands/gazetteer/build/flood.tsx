@@ -24,10 +24,10 @@
  *   the authority's statement rather than from the polygons.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { formatFileSize } from "@mailwoman/core/fs/readers/stat"
-import { repoRootPath } from "@mailwoman/core/paths"
 import { buildSHA as resolveBuildSHA } from "@mailwoman/gazetteer/tools/pipeline/manifest/stamp-manifest"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { formatFileSize } from "@mailwoman/platform-node/fs/readers/stat"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 
 import {
 	type CommandSpec,

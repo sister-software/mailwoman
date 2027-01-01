@@ -9,7 +9,6 @@
  *   2026-11-09, Bethany College as served on 2026-11-13, and one record with no point.
  */
 
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { readLayerManifest } from "@mailwoman/core/layers"
 import {
 	postOfficeCategoryID,
@@ -17,6 +16,7 @@ import {
 	type StructureRecord,
 	type StructureSource,
 } from "@mailwoman/corpus/structures/source"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { POILookup, type POIDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"

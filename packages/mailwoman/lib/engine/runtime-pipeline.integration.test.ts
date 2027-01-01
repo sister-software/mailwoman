@@ -3,9 +3,9 @@
 
 import { type AddressClassifier, MaskProfile } from "@mailwoman/core/pipeline"
 import type { Resolver } from "@mailwoman/core/resolver"
-import { runFile } from "@mailwoman/core/scripting/process"
-import { childEnv } from "@mailwoman/core/scripting/utils"
 import { NeuralAddressClassifier } from "@mailwoman/neural"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
+import { childEnv } from "@mailwoman/platform-node/scripting/utils"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, it, vi } from "vitest"
 

@@ -5,8 +5,8 @@
  * @file `buildSupportIndex` and `querySupport`: a corpus's train shapes and surfaces, counted once and read per row.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { afterAll, describe, expect, it } from "vitest"
 
 import type { ParquetRow } from "#parquet/schema"

@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { readLayerManifest, type layerschemadatabase } from "@mailwoman/core/layers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { PostcodePlaceBrowser } from "@mailwoman/resolver-wof-sqlite/candidate/postcode-browse"
 import { WOFPlaceBrowser } from "@mailwoman/resolver-wof-sqlite/lookup/browse"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

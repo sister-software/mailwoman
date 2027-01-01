@@ -5,12 +5,12 @@
  * @file Locates a built corpus's parquet files and opens DuckDB over them for mixture measurements.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { baseManifestFiles } from "@mailwoman/corpus/overlay/manifest"
 import type { ParquetManifest } from "@mailwoman/corpus/parquet/writers"
 import { type DisposableDuckDB, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 /**

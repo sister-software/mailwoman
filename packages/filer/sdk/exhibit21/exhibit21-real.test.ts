@@ -7,10 +7,10 @@
  * `test-fixtures/edgar/expected.json` is ground truth from an independent DOM-based reference implementation rather than from this parser — do not regenerate it from parser output.
  */
 
-import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { htmlToText } from "@mailwoman/core/html/text"
-import { resolvePackageDirectory } from "@mailwoman/core/module/resolvers"
+import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { resolvePackageDirectory } from "@mailwoman/platform-node/module/resolvers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { htmlToText } from "@mailwoman/transport/html/text"
 import { describe, expect, it } from "vitest"
 
 import { parseExhibit21 } from "#sdk/exhibit21"

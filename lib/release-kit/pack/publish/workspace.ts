@@ -46,8 +46,8 @@
  *   The skip is a local-run switch.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { spawnProcessSync } from "@mailwoman/core/scripting/process"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { spawnProcessSync } from "@mailwoman/platform-node/scripting/process"
 import { resolvePath } from "path-ts"
 
 import { $private, $public } from "#release-kit/env"

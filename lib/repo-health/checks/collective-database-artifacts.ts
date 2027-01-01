@@ -10,9 +10,9 @@
  *   OpenStreetMap Collective Database layers.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { LicenseObligation } from "@mailwoman/license/obligations"
 import { obligationFindings, ObligationRefusal } from "@mailwoman/license/refusals"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 

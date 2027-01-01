@@ -13,8 +13,8 @@
  *   held in a variable, or built by an interpolating template literal.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { movedAwayPaths } from "@mailwoman/core/repo/git"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { movedAwayPaths } from "@mailwoman/platform-node/repo/git"
 import { relative, resolvePath } from "path-ts"
 import * as ts from "typescript/ast"
 

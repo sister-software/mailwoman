@@ -22,11 +22,6 @@
  *   database: each role's provider opens and disposes its own handles.
  */
 
-import { acquireDirectoryLock } from "@mailwoman/core/fs/lock"
-import type { Dirent } from "@mailwoman/core/fs/readers"
-import { tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
 import {
 	type ActiveSelection,
 	ACTIVE_SELECTION_FORMAT,
@@ -49,6 +44,11 @@ import {
 	UnreadableArtifactError,
 	UnreadableReason,
 } from "@mailwoman/core/layers"
+import { acquireDirectoryLock } from "@mailwoman/platform-node/fs/lock"
+import type { Dirent } from "@mailwoman/platform-node/fs/readers"
+import { tryReadLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalJSONFileAtomically } from "@mailwoman/platform-node/fs/writers"
 import { JSONParseError } from "@mailwoman/sdk/values/json"
 import { PathBuilder, type PathBuilderLike, resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"

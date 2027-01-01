@@ -19,9 +19,9 @@
  *   [--out-jsonl <path>]`
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
 import { jaccard } from "@mailwoman/match"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { writeLocalJSONLFile } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { colocatedDistinctPairs, scanColocatedProviders, stateOption } from "#tools/shared"

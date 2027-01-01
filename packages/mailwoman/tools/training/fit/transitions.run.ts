@@ -14,10 +14,10 @@
  *   differ from the encoder's label schema.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { mtfNode } from "@mailwoman/mtf/tools/sampler/native"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 import { applyOverrides, loadTrainingConfig, rerootToHost } from "../config.ts"
 import { createConfigByteStemEncoder, LABEL_SCHEMA_PATH, openSampler, sampledBatches } from "../sampler.ts"

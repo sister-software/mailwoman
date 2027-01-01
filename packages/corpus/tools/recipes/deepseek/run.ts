@@ -9,9 +9,9 @@
  *   again. Deterministic row source ids keep a row the second request repeats from becoming a duplicate downstream.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { appendLocalTextFile, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { appendLocalTextFile, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { orderedJSON } from "@mailwoman/sdk/values/json"
 
 /**

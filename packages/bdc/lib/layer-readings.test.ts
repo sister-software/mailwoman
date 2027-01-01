@@ -10,10 +10,10 @@
  *   one it places in an uncovered cell, and one it cannot place.
  */
 
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { changeMode } from "@mailwoman/core/fs/writers"
 import { readLayerCoverage } from "@mailwoman/core/layers"
 import { buildDossier, classifyReading, type DossierRecords, type LayerReading } from "@mailwoman/dossier"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { changeMode } from "@mailwoman/platform-node/fs/writers"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { openBuiltClient } from "@mailwoman/sqlite/sealed"
 import type { PathBuilder } from "path-ts"

@@ -12,7 +12,7 @@
  */
 
 import { GEONAMES_ID_BASE, OVERTURE_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import { allRows, getRow } from "@mailwoman/core/utils"
+import { allRows, getRow } from "@mailwoman/platform-node/utils/sqlite-rows"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { resolvePath } from "path-ts"
 

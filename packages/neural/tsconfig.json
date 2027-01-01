@@ -20,6 +20,8 @@
 		{ "path": "../mtf" },
 		{ "path": "../normalize" },
 		{ "path": "../recognizer" },
-		{ "path": "../registry" }
+		{ "path": "../registry" },
+		{ "path": "../license" },
+		{ "path": "../platform-node" }
 	]
 }

@@ -8,9 +8,9 @@
  *   manifest's own `bin` field is the interface and is read at call time.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { resolvePackageCommand, type PackageCommand } from "@mailwoman/core/module/package-command"
-import { resolvePackageJSON } from "@mailwoman/core/module/resolve-from"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { resolvePackageCommand, type PackageCommand } from "@mailwoman/platform-node/module/package-command"
+import { resolvePackageJSON } from "@mailwoman/platform-node/module/resolve-from"
 import { PathBuilder } from "path-ts"
 
 /**

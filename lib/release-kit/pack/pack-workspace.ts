@@ -13,11 +13,11 @@
  *   let the v7.2.0 ship-break class through untested.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { readLink, tryStatLink } from "@mailwoman/core/fs/readers/stat"
-import { copyFileTo, removePath, writeLocalFile, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { spawnProcessSync } from "@mailwoman/core/scripting/process"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { readLink, tryStatLink } from "@mailwoman/platform-node/fs/readers/stat"
+import { copyFileTo, removePath, writeLocalFile, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
+import { spawnProcessSync } from "@mailwoman/platform-node/scripting/process"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { PathBuilder, type PathBuilderLike, resolvePath } from "path-ts"
 

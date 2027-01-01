@@ -10,8 +10,9 @@
  *   a 2 s base wait. A final failure is a `ResourceError` carrying the HTTP status.
  */
 
-import { APIClient, type APIClientConfig, type ClockLike, pluckResponseData } from "@mailwoman/core/api"
 import type { IRuntimeLogger } from "@mailwoman/logger"
+import type { ClockLike } from "@mailwoman/sdk/async/clock"
+import { APIClient, type APIClientConfig, pluckResponseData } from "@mailwoman/transport"
 
 import { $private } from "#env"
 

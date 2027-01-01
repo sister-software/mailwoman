@@ -13,17 +13,17 @@
  * to a process with another start time.
  */
 
-import { type ClockLike, systemClock } from "@mailwoman/core/api/clock"
-import { cacheRootPath } from "@mailwoman/core/data-root"
+import { cacheRootPath } from "@mailwoman/platform-node/data-root"
 import {
 	type DirectoryLock,
 	type DirectoryLockOwner,
 	staleOwnerReason,
 	waitForDirectoryLock,
-} from "@mailwoman/core/fs/lock"
-import { tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
+} from "@mailwoman/platform-node/fs/lock"
+import { tryReadLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
+import { type ClockLike, systemClock } from "@mailwoman/sdk/async/clock"
 import { dirname } from "path-ts"
 
 import { type CIRunsReading, readActiveCIRuns } from "#check-kit/ci-runs"

@@ -16,9 +16,9 @@
  *   box for a fully-fed fixture when that state matters.
  */
 
-import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { repoRootPathBuilder } from "@mailwoman/core/paths"
 import { NeuralAddressClassifier } from "@mailwoman/neural"
+import { makeDirectories, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPathBuilder } from "@mailwoman/platform-node/paths"
 import { PathBuilder, dirname } from "path-ts"
 
 const DEFAULT_OUT = repoRootPathBuilder(

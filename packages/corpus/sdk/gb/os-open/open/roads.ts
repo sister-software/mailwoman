@@ -19,8 +19,8 @@
  *   The reader honors the line's `srsDimension` so a 3D tile would still read its first two ordinates.
  */
 
-import { openReadStream } from "@mailwoman/core/fs/streams"
-import { elementAtPath, streamMarkupElements, textAtPath, type MarkupElement } from "@mailwoman/core/html/elements"
+import { openReadStream } from "@mailwoman/platform-node/fs/streams"
+import { elementAtPath, streamMarkupElements, textAtPath, type MarkupElement } from "@mailwoman/transport/html/elements"
 import type { PathBuilderLike } from "path-ts"
 
 /**

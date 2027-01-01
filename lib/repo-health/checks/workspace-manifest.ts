@@ -19,8 +19,8 @@
  *   A root config and a package-root `tools/` directory stay out of the tarball.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { readWorkspaceDirectories } from "@mailwoman/platform-node/repo/workspaces"
 import { parseJSONStrict, prettyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 

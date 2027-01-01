@@ -11,16 +11,16 @@
  *   generation select once.
  */
 
-import { APIClient } from "@mailwoman/core/api"
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { movePath, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { ServingRole } from "@mailwoman/core/layers"
-import { runProcess } from "@mailwoman/core/scripting/process"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { movePath, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { runProcess } from "@mailwoman/platform-node/scripting/process"
 import { openAddressLayerLookup } from "@mailwoman/resolver-wof-sqlite/address/keys/open"
 import { StreetInterpolator } from "@mailwoman/resolver-wof-sqlite/labels/street/interpolation"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { APIClient } from "@mailwoman/transport"
 import { dirname, type PathBuilder } from "path-ts"
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 

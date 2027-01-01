@@ -1,12 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { mulberry32 } from "@mailwoman/core/math/random"
-import { workspacePath } from "@mailwoman/core/paths"
-import { isProcessError, runFile } from "@mailwoman/core/scripting/process"
 import { segmentByteUnits } from "@mailwoman/neural/input/byte-units"
 import { CORRUPTION_CLASS_NAMES, CorruptionClass, isCorruptionErrorClass } from "@mailwoman/neural/mwn1/corruption"
 import {
@@ -19,6 +14,11 @@ import {
 	type MWN1TensorIDValue,
 	type MWN1TensorPayload,
 } from "@mailwoman/neural/mwn1/format"
+import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
+import { isProcessError, runFile } from "@mailwoman/platform-node/scripting/process"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 import { describe, expect, test } from "vitest"

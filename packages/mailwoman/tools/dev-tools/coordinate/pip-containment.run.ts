@@ -8,13 +8,13 @@
  *   locality, independent of name spelling.
  */
 
-import { wofReposPath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { pyFixed } from "@mailwoman/core/math/numeric"
-import { runIfScript } from "@mailwoman/core/scripting"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { readWOFFeature } from "@mailwoman/gazetteer/whosonfirst"
+import { wofReposPath } from "@mailwoman/platform-node/data-root"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { runIfScript } from "@mailwoman/platform-node/scripting"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import type { GeometryLiteral } from "@mailwoman/spatial"
 import { geometryContains } from "@mailwoman/spatial/geometries/polygon"
 import { Globerator } from "spliterator/node/fs"

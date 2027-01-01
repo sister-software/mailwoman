@@ -11,8 +11,6 @@
 
 import { isCountryToken } from "@mailwoman/codex/country"
 import { streetTypeWordTestFor } from "@mailwoman/codex/labels/street/type"
-import { newestPostcodePrefixFiles, POSTCODE_PREFIX_DIRECTORY } from "@mailwoman/core/asset/postcode-prefix-files"
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import {
 	type AnchorRegionLookupLike,
 	type ClassifierOpts,
@@ -24,6 +22,11 @@ import {
 import { ConsoleLogger } from "@mailwoman/logger"
 import { createAnchorRegionLookup } from "@mailwoman/neural/labels/postcode/anchor/regions"
 import { isStreetAffix } from "@mailwoman/neural/prior/fst"
+import {
+	newestPostcodePrefixFiles,
+	POSTCODE_PREFIX_DIRECTORY,
+} from "@mailwoman/platform-node/asset/postcode-prefix-files"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
 import { venueHeadLexicon } from "@mailwoman/poi-taxonomy/venue-heads"
 import { PostcodePrefixIndexLookup } from "@mailwoman/postcode/prefix"
 import { deserializeFST } from "@mailwoman/resolver-wof-sqlite/fst"

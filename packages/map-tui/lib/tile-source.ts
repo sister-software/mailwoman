@@ -10,9 +10,9 @@
  * of decoded tiles so repeated draws of the same viewport don't re-decode.
  */
 
-import type { FileHandle } from "@mailwoman/core/fs/readers"
-import { open } from "@mailwoman/core/fs/readers/stat"
 import { normalizeWhitespace } from "@mailwoman/core/strings/format"
+import type { FileHandle } from "@mailwoman/platform-node/fs/readers"
+import { open } from "@mailwoman/platform-node/fs/readers/stat"
 import { Parser } from "htmlparser2"
 import { PMTiles, type RangeResponse, type Source } from "pmtiles"
 

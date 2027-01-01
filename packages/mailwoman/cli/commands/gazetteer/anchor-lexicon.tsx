@@ -28,7 +28,7 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { makeDirectories, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { Box, Text } from "ink"
 import { dirname } from "path-ts"
 
@@ -82,7 +82,7 @@ const GazetteerAnchorLexicon: CommandComponent<typeof spec> = ({ options }) => {
 			codex: import("@mailwoman/codex"),
 			country: import("@mailwoman/codex/country"),
 			us: import("@mailwoman/codex/us"),
-			paths: import("@mailwoman/core/paths"),
+			paths: import("@mailwoman/platform-node/paths"),
 		})
 
 		const output = options.out ?? repoRootPathBuilder("data", "gazetteer", "anchor-lexicon-v1.json")

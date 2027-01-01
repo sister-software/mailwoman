@@ -132,6 +132,7 @@
 		"@mailwoman/evidence": "workspace:*",
 		"@mailwoman/gazetteer": "workspace:*",
 		"@mailwoman/match": "workspace:*",
+		"@mailwoman/platform-node": "workspace:*",
 		"@mailwoman/postcode": "workspace:*",
 		"@mailwoman/resolver": "workspace:*",
 		"@mailwoman/sdk": "workspace:*",

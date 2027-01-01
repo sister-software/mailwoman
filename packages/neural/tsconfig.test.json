@@ -9,5 +9,11 @@
 	},
 	"include": ["./**/*.test.ts", "./**/*.test.tsx", "./test/**/*"],
 	"exclude": ["./out/**/*"],
-	"references": [{ "path": "../sdk" }, { "path": "./tsconfig.json" }, { "path": "../resolver-wof-wasm" }]
+	"references": [
+		{ "path": "../sdk" },
+		{ "path": "./tsconfig.json" },
+		{ "path": "../resolver-wof-wasm" },
+		{ "path": "../license" },
+		{ "path": "../platform-node" }
+	]
 }

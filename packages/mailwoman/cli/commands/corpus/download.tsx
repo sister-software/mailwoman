@@ -12,8 +12,8 @@
  *   Requires RCLONE_S3_* env vars (Cloudflare R2 credentials).
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { runProcess } from "@mailwoman/core/scripting/process"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { runProcess } from "@mailwoman/platform-node/scripting/process"
 import { Box, Text } from "ink"
 import { useState } from "react"
 

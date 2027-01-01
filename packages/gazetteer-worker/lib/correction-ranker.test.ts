@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { hexOf, sha256Bytes } from "@mailwoman/core/crypto/digest"
+import { hexOf, sha256Bytes } from "@mailwoman/license/crypto/digest"
 import {
 	LEARNED_RANKER_ARTIFACT_VERSION,
 	LEARNED_RANKER_FEATURE_NAMES,

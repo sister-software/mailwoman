@@ -12,9 +12,9 @@
  *   so a moving `latest` never enters an artifact unnoticed.
  */
 
-import { currentSourcePath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { workspacePath } from "@mailwoman/core/paths"
+import { currentSourcePath } from "@mailwoman/platform-node/data-root"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 import type { GroupingCategory, MembershipRole } from "@mailwoman/registry/types"
 import type { PathBuilder } from "path-ts"
 

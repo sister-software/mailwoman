@@ -8,9 +8,9 @@
  *   would reformat it wholesale.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { repoRootPath } from "@mailwoman/core/paths"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 import { beforeAll, describe, expect, it } from "vitest"

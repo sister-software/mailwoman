@@ -5,7 +5,7 @@
  * @file `distinctRowIDs` — a file whose rendered variants share one `source_id` becomes one the split can route.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { afterAll, describe, expect, it } from "vitest"
 
 import { recordIDOf } from "#adapters/record-id"

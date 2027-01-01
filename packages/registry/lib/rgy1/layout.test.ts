@@ -7,8 +7,8 @@
  *   and `Artifact.parse` agreeing with each other is never the only check.
  */
 
-import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { workspacePath } from "@mailwoman/core/paths"
+import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { describe, expect, it } from "vitest"
 

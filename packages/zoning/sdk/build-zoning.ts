@@ -7,7 +7,6 @@
  * Its coverage basis and license tier can each refuse publication.
  */
 
-import { readFileSize } from "@mailwoman/core/fs/readers/stat"
 import {
 	areaAgreementFrom,
 	assertNoNegativeClaim as assertCoverageNoNegativeClaim,
@@ -20,10 +19,12 @@ import {
 	type AreaAgreementReading,
 	type CoverageCell,
 } from "@mailwoman/core/layers"
-import { resolveModulePath } from "@mailwoman/core/module/resolvers"
-import { ingestChunkArguments, mergeCountsInto, runChunkProcess } from "@mailwoman/core/utils"
+import { mergeCountsInto } from "@mailwoman/core/utils"
 import { CoverageBasis } from "@mailwoman/evidence"
 import { assertTierMatchesLicense, LayerTier } from "@mailwoman/license/publication"
+import { readFileSize } from "@mailwoman/platform-node/fs/readers/stat"
+import { resolveModulePath } from "@mailwoman/platform-node/module/resolvers"
+import { ingestChunkArguments, runChunkProcess } from "@mailwoman/platform-node/scripting/chunk-process"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { M2_PER_KM2 } from "@mailwoman/spatial"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"

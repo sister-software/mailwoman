@@ -8,8 +8,8 @@
  *   reader, because a newline crossing a chunk boundary is where line-first parsing fails.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { resolvePath } from "path-ts"
 import { expect, test } from "vitest"
 

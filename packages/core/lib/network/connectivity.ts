@@ -7,7 +7,6 @@
  */
 
 import { ResourceError } from "@mailwoman/sdk/errors/schema"
-import type { StatusCodes } from "http-status-codes"
 
 /**
  * What a client knows about its connection, from two independent sources.
@@ -95,13 +94,7 @@ const OFFLINE_MESSAGES: Record<OfflineReason, string> = {
  * that prompted the check, if one did.
  */
 export function offlineResourceError(reason: OfflineReason, cause?: unknown): ResourceError {
-	const error = ResourceError.from(
-		503 as StatusCodes,
-		OFFLINE_MESSAGES[reason],
-		CONNECTIVITY_ERROR_SOURCE,
-		"network",
-		reason
-	)
+	const error = ResourceError.from(503, OFFLINE_MESSAGES[reason], CONNECTIVITY_ERROR_SOURCE, "network", reason)
 
 	if (cause != null) {
 		error.cause = cause

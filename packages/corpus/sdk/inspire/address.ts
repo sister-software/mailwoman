@@ -39,7 +39,7 @@
  * {@linkcode componentJoinKey} reads all four.
  */
 
-import type { MarkupElement } from "@mailwoman/core/html/elements"
+import type { MarkupElement } from "@mailwoman/transport/html/elements"
 
 /**
  * Whether an element's name is `wanted`, ignoring the case of both.

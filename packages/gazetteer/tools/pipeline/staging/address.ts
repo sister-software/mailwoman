@@ -6,7 +6,6 @@
  * from enriched `kind=address` and `kind=road` Parquet staging partitions.
  */
 
-import { makeDirectories } from "@mailwoman/core/fs/writers"
 import type { DuckDBLimits } from "@mailwoman/duckdb"
 import {
 	DEFAULT_STAGING_RECOVERY_RADIUS_KM,
@@ -19,6 +18,7 @@ import {
 	stagingReleaseTag,
 } from "@mailwoman/osm/tools/staging/manifest"
 import { StagingKind } from "@mailwoman/osm/tools/staging/types"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { UNKNOWN_COUNTRY_PARTITION } from "#tools/pipeline/staging/manifest"

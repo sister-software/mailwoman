@@ -17,6 +17,7 @@
 		{ "path": "../annotations" },
 		{ "path": "../postcode" },
 		{ "path": "../recognizer" },
-		{ "path": "../core" }
+		{ "path": "../core" },
+		{ "path": "../platform-node" }
 	]
 }

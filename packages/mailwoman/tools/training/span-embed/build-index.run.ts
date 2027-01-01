@@ -8,16 +8,16 @@
  * (`<cc>.rbq1`, `<cc>.meta.rbm1`, and `manifest.json` published last).
  */
 
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
+import type { RaBitQBitDepth } from "@mailwoman/neural/rabitq/format"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
 import {
 	makeDirectories,
 	movePath,
 	removePathIfPresent,
 	writeLocalFile,
 	writeLocalJSONFileAtomically,
-} from "@mailwoman/core/fs/writers"
-import { integerArgument, parseArguments } from "@mailwoman/core/scripting/arguments"
-import type { RaBitQBitDepth } from "@mailwoman/neural/rabitq/format"
+} from "@mailwoman/platform-node/fs/writers"
+import { integerArgument, parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { basename, PathBuilder, resolvePath } from "path-ts"
 import { JSONSpliterator } from "spliterator"

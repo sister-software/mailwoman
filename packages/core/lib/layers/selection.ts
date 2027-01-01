@@ -19,9 +19,9 @@
  *   behavior change that needs its own evaluation.
  */
 
+import { sha256Hex } from "@mailwoman/sdk/crypto/sha256"
 import { canonicalJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 
-import { sha256Hex } from "#crypto/hash"
 import {
 	type ArtifactID,
 	type ArtifactScope,

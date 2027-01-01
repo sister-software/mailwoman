@@ -13,10 +13,11 @@
  *   Run: `mailwoman placer eval latin-offmap --model <dir> [--abstain 0.5]`
  */
 
-import { CoarsePlacer, isOffMapHandled } from "@mailwoman/core/coarse-placer"
+import { isOffMapHandled } from "@mailwoman/core/coarse-placer"
 import { formatPercent } from "@mailwoman/core/utils"
 import { basename, type PathBuilderLike, resolvePath, resolvePathBuilder } from "path-ts"
 
+import { loadCoarsePlacer } from "#tools/coarse-placer/load"
 import { defaultDataDir, defaultModelDir, readLatinOffmapRows } from "#tools/coarse-placer/paths"
 
 /**
@@ -74,7 +75,7 @@ export async function evalLatinOffmap(options: EvalLatinOffmapOptions = {}): Pro
 	const abstain = options.abstain ?? 0.5
 	const dataDir = options.data || defaultDataDir()
 
-	const placer = await CoarsePlacer.fromArtifactDir(resolvePath(modelDir), { abstainBelow: abstain })
+	const placer = await loadCoarsePlacer(resolvePath(modelDir), { abstainBelow: abstain })
 
 	const rows = await readLatinOffmapRows<OffMapRow>(dataDir)
 

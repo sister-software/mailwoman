@@ -11,10 +11,10 @@
 
 import { COMPONENT_TAGS, type ComponentTag } from "@mailwoman/codex/component"
 import { orderedShapeOf } from "@mailwoman/core/decoder"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { type DisposableDuckDB, type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { recordIDOf } from "#adapters/record-id"

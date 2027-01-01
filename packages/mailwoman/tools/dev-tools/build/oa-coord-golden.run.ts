@@ -29,12 +29,12 @@
 
 // oxlint-disable max-depth -- the streaming source-format state machine is intentionally kept in one pass
 
-import { openReadStream } from "@mailwoman/core/fs/streams"
-import { makeDirectories, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { readZipEntry } from "@mailwoman/core/fs/zip"
 import { pyFloat } from "@mailwoman/core/math/numeric"
 import { SeededRandom } from "@mailwoman/core/math/random"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { openReadStream } from "@mailwoman/platform-node/fs/streams"
+import { makeDirectories, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { readZipEntry } from "@mailwoman/platform-node/fs/zip"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { orderedJSON } from "@mailwoman/sdk/values/json"
 import { dirname } from "path-ts"
 import { titleCaseIfUpper, CSVSpliterator, type CSVSpliteratorInit } from "spliterator"

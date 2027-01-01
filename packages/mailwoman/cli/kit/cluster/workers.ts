@@ -12,7 +12,7 @@
  *   The default therefore budgets 4 GiB of host RAM per worker.
  */
 
-import { availableParallelism, totalMemoryBytes } from "@mailwoman/core/utils/system"
+import { availableParallelism, totalMemoryBytes } from "@mailwoman/platform-node/utils/system"
 
 /**
  * Peak worker count before SQLite I/O contention lowers aggregate geocoding throughput.

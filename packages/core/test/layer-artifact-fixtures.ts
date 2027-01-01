@@ -10,7 +10,8 @@
  *   France, one OpenStreetMap region spanning several countries, and an FST with its pair index.
  */
 
-import { sha256Hex } from "#crypto/hash"
+import { sha256Hex } from "@mailwoman/sdk/crypto/sha256"
+
 import {
 	type ArtifactManifest,
 	artifactIDFromSHA256,

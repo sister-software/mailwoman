@@ -9,7 +9,7 @@
 
 import type { LandmarkHit, LandmarkLookup } from "@mailwoman/core/resolver"
 import { OutcomeLayer, type OutcomeQuery, refuseMissingOutcomeTables } from "@mailwoman/core/resolver/outcome"
-import { allRows } from "@mailwoman/core/utils"
+import { allRows } from "@mailwoman/platform-node/utils/sqlite-rows"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { sql, type Kysely } from "kysely"
 import type { PathBuilderLike } from "path-ts"

@@ -12,8 +12,8 @@
  *   whether that string is an officially assigned ISO code, a source extension such as `XK`, or absent.
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { TextSpliterator } from "spliterator"
 

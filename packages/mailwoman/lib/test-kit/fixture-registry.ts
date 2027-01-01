@@ -11,13 +11,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http"
 import type { AddressInfo } from "node:net"
 
-import { md5Hex, sha256Hex } from "@mailwoman/core/crypto/hash"
-import {
-	removePathIfPresent,
-	writeLocalBuffer,
-	writeLocalJSONFileAtomically,
-	writeLocalTextFile,
-} from "@mailwoman/core/fs/writers"
 import {
 	type ArtifactManifest,
 	ArtifactFormat,
@@ -33,6 +26,13 @@ import {
 	ServingRole,
 } from "@mailwoman/core/layers"
 import { LayerTier } from "@mailwoman/license/publication"
+import { md5Hex, sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import {
+	removePathIfPresent,
+	writeLocalBuffer,
+	writeLocalJSONFileAtomically,
+	writeLocalTextFile,
+} from "@mailwoman/platform-node/fs/writers"
 import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import { AddressNameForm } from "@mailwoman/resolver-wof-sqlite/address/record"
 import {

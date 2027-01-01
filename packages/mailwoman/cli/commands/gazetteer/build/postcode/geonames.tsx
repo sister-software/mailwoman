@@ -11,8 +11,8 @@
  *   `meta` table.
  */
 
-import { formatFileSize } from "@mailwoman/core/fs/readers/stat"
 import { DEFAULT_GEONAMES_TAIL_COUNTRIES } from "@mailwoman/gazetteer/tools/pipeline/recipe/defaults"
+import { formatFileSize } from "@mailwoman/platform-node/fs/readers/stat"
 
 import {
 	type CommandSpec,

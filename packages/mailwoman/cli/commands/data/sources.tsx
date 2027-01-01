@@ -27,7 +27,7 @@ export const spec = {
 
 const DataSources: CommandComponent<typeof spec> = ({ options, args }) => {
 	const state = useCommandTask(async () => {
-		const { dataRootPath } = await import("@mailwoman/core/data-root")
+		const { dataRootPath } = await import("@mailwoman/platform-node/data-root")
 		const dataRoot = options.dataRoot ?? dataRootPath()
 		const names = args.length ? args : Object.keys(BUNDLES)
 

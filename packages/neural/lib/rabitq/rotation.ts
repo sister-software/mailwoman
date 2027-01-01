@@ -10,8 +10,8 @@
  * Hashes canonical float32 matrix bytes with WebCrypto SHA-256.
  */
 
-import { hexOf, sha256Bytes } from "@mailwoman/core/crypto/digest"
 import { SeededRandom } from "@mailwoman/core/math/random"
+import { hexOf, sha256Bytes } from "@mailwoman/license/crypto/digest"
 
 const TWO_PI = 2 * Math.PI
 const MIN_UNIFORM = 1e-12

@@ -46,8 +46,8 @@
 import { formatAddressRow } from "@mailwoman/codex/address/format"
 import { writtenLayoutForCountry } from "@mailwoman/codex/address/layouts"
 import { foldName } from "@mailwoman/codex/names/normalize"
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { mulberry32 } from "@mailwoman/core/math/random"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
 
 import { type RegionNames, tryReadDefaultRegionNames } from "#build/region/names"
 import { openParquetRowStream } from "#parquet/streams"

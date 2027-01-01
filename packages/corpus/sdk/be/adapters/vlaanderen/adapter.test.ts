@@ -19,8 +19,8 @@
  *   Element and attribute bytes are unchanged.
  */
 
-import { removePathIfPresent } from "@mailwoman/core/fs/writers"
-import { workspacePath } from "@mailwoman/core/paths"
+import { removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 import { describe, expect, it } from "vitest"
 
 import { runAdapter } from "#runner"

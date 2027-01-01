@@ -28,9 +28,9 @@
 
 import { isNLPostcodeKey } from "@mailwoman/codex/nl"
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { removePathIfPresent } from "@mailwoman/core/fs/writers"
 import { NL_PC6_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

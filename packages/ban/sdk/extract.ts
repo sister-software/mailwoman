@@ -23,7 +23,7 @@
  *   via {@link cleanLieuDit} (`.superpowers/sdd/deploc-world-survey.md`, FR section, 2026-07-22).
  */
 
-import { gunzipChunks } from "@mailwoman/core/fs/compression"
+import { gunzipChunks } from "@mailwoman/platform-node/fs/compression"
 import type { PathBuilderLike } from "path-ts"
 import { CSVSpliterator } from "spliterator"
 import { createReadStream } from "spliterator/node/fs"

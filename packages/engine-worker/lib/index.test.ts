@@ -1,11 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { hexOf, sha256Bytes } from "@mailwoman/core/crypto/digest"
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { mulberry32 } from "@mailwoman/core/math/random"
-import { resolvePackagePathFrom } from "@mailwoman/core/module/resolve-from"
-import { repoRootPath, workspacePath } from "@mailwoman/core/paths"
+import { hexOf, sha256Bytes } from "@mailwoman/license/crypto/digest"
 import { segmentByteUnits } from "@mailwoman/neural/input/byte-units"
 import {
 	MWN1DType,
@@ -24,6 +21,9 @@ import {
 	type RaBitQMetadataRecord,
 } from "@mailwoman/neural/rabitq"
 import { WebNeuralWASMRunner } from "@mailwoman/neural/web/wasm-runner"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { resolvePackagePathFrom } from "@mailwoman/platform-node/module/resolve-from"
+import { repoRootPath, workspacePath } from "@mailwoman/platform-node/paths"
 import {
 	LEARNED_RANKER_ARTIFACT_VERSION,
 	LEARNED_RANKER_FEATURE_NAMES,

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { tryWithBackoff } from "@mailwoman/core/utils/sleep"
+import { tryWithBackoff } from "@mailwoman/platform-node/utils/sleep"
 import {
 	type Alpha2LanguageCode,
 	type Alpha3bLanguageCode,

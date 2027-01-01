@@ -14,6 +14,7 @@
  *     Only the second copy has a year. {@linkcode parseAttributionStatement} rejects copies without a year.
  */
 
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import {
 	APIClient,
 	readCKANPackageRecord,
@@ -22,9 +23,8 @@ import {
 	type APIClientConfig,
 	type CKANPackageRecord,
 	assertNoOGCServiceException,
-} from "@mailwoman/core/api"
-import { createPacedCachedClient, type CreatePacedCachedClientOptions } from "@mailwoman/core/api/paced-client"
-import { stringifyJSON } from "@mailwoman/sdk/values/json"
+} from "@mailwoman/transport"
+import { createPacedCachedClient, type CreatePacedCachedClientOptions } from "@mailwoman/transport/paced-client"
 
 import { NCERM_ATTRIBUTION, NCERM_CATALOGUE_PACKAGE_ID, NCERM_DATASET_ID, NCERM_SERVICE_SLUG } from "#vocabulary"
 

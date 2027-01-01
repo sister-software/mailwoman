@@ -8,7 +8,7 @@
  * The resolver's database paths are inherited from `@mailwoman/resolver-wof-sqlite/env`.
  */
 
-import { blankAsAbsent } from "@mailwoman/core/env/utils"
+import { blankAsAbsent } from "@mailwoman/platform-node/env/utils"
 import { z } from "zod"
 
 const MIN_TCP_PORT = 1

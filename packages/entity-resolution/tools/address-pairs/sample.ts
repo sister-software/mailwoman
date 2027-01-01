@@ -28,7 +28,7 @@
 
 import { usUnitIdentifier } from "@mailwoman/codex/us/unit/designator"
 import { hashFNV1a } from "@mailwoman/core/coarse-placer/fnv-hash"
-import { writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
+import { writeLocalJSONLFile } from "@mailwoman/platform-node/fs/writers"
 import { addressLayerFiles } from "@mailwoman/resolver-wof-sqlite/address/keys/layout"
 import { addressPointStacksSQL } from "@mailwoman/resolver-wof-sqlite/address/stack"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"

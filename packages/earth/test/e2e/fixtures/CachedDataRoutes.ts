@@ -13,9 +13,9 @@
  *   from the cached whole file with proper 206 responses.
  */
 
-import { readFileRange, readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalBuffer } from "@mailwoman/core/fs/writers"
+import { readFileRange, readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalBuffer } from "@mailwoman/platform-node/fs/writers"
 import type { Page, Route } from "@playwright/test"
 
 /**

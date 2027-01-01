@@ -16,9 +16,9 @@
  *   written absolute and used as written.
  */
 
-import { cacheRootPathBuilder, dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { resolveModulePath } from "@mailwoman/core/module/resolvers"
+import { cacheRootPathBuilder, dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { resolveModulePath } from "@mailwoman/platform-node/module/resolvers"
 import { isAbsolute, type PathBuilderLike } from "path-ts"
 
 import type { AdapterOptions } from "#types"

@@ -5,9 +5,9 @@
  * @file FCC BDC availability-file download + zip extraction.
  */
 
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, writeLocalFile } from "@mailwoman/core/fs/writers"
-import { extractSingleFileZip } from "@mailwoman/core/fs/zip"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories, writeLocalFile } from "@mailwoman/platform-node/fs/writers"
+import { extractSingleFileZip } from "@mailwoman/platform-node/fs/zip"
 import type { PathBuilderLike } from "path-ts"
 import { resolvePath } from "path-ts/resolve"
 

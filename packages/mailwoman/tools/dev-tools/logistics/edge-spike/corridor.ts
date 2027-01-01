@@ -7,8 +7,8 @@
  * Partitions OSM ways into Levels 0, 1, and 2 tiles and models `.gph` sizes and gzip speed.
  */
 
-import { gunzip, gzipSync } from "@mailwoman/core/fs/compression"
 import { extractOSMHighways, type OSMHighwayWay } from "@mailwoman/osm/sdk/extract/highway"
+import { gunzip, gzipSync } from "@mailwoman/platform-node/fs/compression"
 import type { LatLonBounds } from "@mailwoman/spatial/bbox"
 import type { PathBuilderLike } from "path-ts"
 

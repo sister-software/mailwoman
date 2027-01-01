@@ -18,8 +18,8 @@
  *   This module plans only and writes no file.
  */
 
-import { pathExists, readLink, statLink, tryStat } from "@mailwoman/core/fs/readers/stat"
 import { ServingRole } from "@mailwoman/core/layers"
+import { pathExists, readLink, statLink, tryStat } from "@mailwoman/platform-node/fs/readers/stat"
 import type { PathBuilderLike } from "path-ts"
 import { relative, resolvePath } from "path-ts"
 

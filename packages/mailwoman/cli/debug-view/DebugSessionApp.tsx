@@ -3,8 +3,8 @@
 
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import { clamp } from "@mailwoman/core/math/numeric"
-import { CommandError } from "@mailwoman/core/scripting/command"
 import { lonLatToWorldPx, MapRenderer, TileSource, worldPxToLonLat, type MapFrame } from "@mailwoman/map-tui"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { Text, useApp, useInput, useWindowSize, type Key } from "ink"
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 

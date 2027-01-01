@@ -5,7 +5,7 @@
  * @file France's house-venue tuples: French title case and the reserved board surfaces.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { describe, expect, it } from "vitest"
 
 import { frenchTitleCase, frReservedSurfacesPath, readFRReservedSurfaces } from "#tools/fr/recipes/house-venue-tuples"

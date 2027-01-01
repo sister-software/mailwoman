@@ -9,10 +9,10 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { formatFileSize, pathExists } from "@mailwoman/core/fs/readers/stat"
-import { repoRootPath } from "@mailwoman/core/paths"
 import type { FilerDatabase } from "@mailwoman/filer"
 import { buildSHA as resolveBuildSHA } from "@mailwoman/gazetteer/tools/pipeline/manifest/stamp-manifest"
+import { formatFileSize, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import type { DatabaseClient as DatabaseClientHandle } from "@mailwoman/sqlite/client"
 import { resolvePath, type PathBuilderLike } from "path-ts"
 
@@ -74,7 +74,7 @@ const GazetteerBuildBDC: CommandComponent<typeof spec> = ({ options }) => {
 			providerList: { parseProviderList },
 		} = await allKeyed({
 			client: import("@mailwoman/sqlite/client"),
-			dataRoot: import("@mailwoman/core/data-root"),
+			dataRoot: import("@mailwoman/platform-node/data-root"),
 			providerList: import("@mailwoman/filer/sdk/provider-list"),
 		})
 

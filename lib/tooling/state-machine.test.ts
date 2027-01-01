@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { OperationEffect } from "@mailwoman/core/scripting"
+import { OperationEffect } from "@mailwoman/platform-node/scripting"
 import { describe, expect, it } from "vitest"
 
 import { applyStep, defineStateMachine, type StateCarrier } from "#tooling/state-machine"

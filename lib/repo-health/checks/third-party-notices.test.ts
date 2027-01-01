@@ -5,8 +5,8 @@
  * @file Tests the third-party notices check against temporary trees of notice copies and derived modules.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { afterAll, describe, expect, it } from "vitest"
 
 import { thirdPartyNoticesCheck } from "#repo-health/checks/third-party-notices"

@@ -8,7 +8,7 @@
  *   Pipe the output through tippecanoe, then render with `tiger race-dots-map`.
  */
 
-import { tempRootPath } from "@mailwoman/core/data-root"
+import { tempRootPath } from "@mailwoman/platform-node/data-root"
 import { Text } from "ink"
 
 import { type CommandSpec, CommandTaskResult, type CommandComponent, reportToStderr, useCommandTask } from "#cli-kit"

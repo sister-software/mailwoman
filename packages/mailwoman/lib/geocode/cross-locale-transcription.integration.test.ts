@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { AddressTree } from "@mailwoman/core/decoder"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import type { StreetCentroidLookup } from "@mailwoman/core/resolver"
 import { EpistemicStatus, NameKind } from "@mailwoman/evidence"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { createWOFResolver } from "@mailwoman/resolver"
 import { buildCandidateTable } from "@mailwoman/resolver-wof-sqlite/build/candidate"
 import { WOFCandidateTableLookup } from "@mailwoman/resolver-wof-sqlite/candidate/lookup"

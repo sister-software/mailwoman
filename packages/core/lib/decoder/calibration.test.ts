@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { describe, expect, test } from "vitest"
 
 import { buildAddressTree } from "#decoder/build-tree"
 import { createCalibrator, type CalibrationTable } from "#decoder/calibration"
 import type { DecoderToken } from "#decoder/types"
-import { readLocalJSONFile } from "#fs/readers"
-import { repoRootPath } from "#paths"
 import { findByTag, tok } from "#test/decoder-fixtures"
 
 // A tiny monotone table: low confidence maps down, high maps up.

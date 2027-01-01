@@ -15,8 +15,8 @@
  *   A record keeps that rank.
  */
 
-import { appendLocalTextFile } from "@mailwoman/core/fs/writers"
 import { formatQuantity } from "@mailwoman/core/resources/locale"
+import { appendLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { LatLon } from "@mailwoman/spatial/position"
 import type { PathBuilderLike } from "path-ts"

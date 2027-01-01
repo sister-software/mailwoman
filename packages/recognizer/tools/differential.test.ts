@@ -13,8 +13,8 @@
  *   and its summary is `data/reports/structure-differential.json`.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { workspacePath } from "@mailwoman/core/paths"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 import { unicodeScriptsOf } from "@mailwoman/registry"
 import type { BCP47 } from "@mailwoman/registry/types"
 import { describe, expect, it } from "vitest"

@@ -7,8 +7,8 @@
  *   Usage: node packages/structures/sdk/plateau/tilesets.run.ts
  */
 
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 
 import { electedPlateauTilesets } from "#jp/plateau"
 import { createPlateauClient, readPlateauTilesets } from "#sdk/plateau"

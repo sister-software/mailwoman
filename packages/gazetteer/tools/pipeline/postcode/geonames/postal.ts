@@ -5,8 +5,8 @@
  * @file The GeoNames postal-dump row reader the CJK postcode-locality builders share.
  */
 
-import { readUnquotedTSV } from "@mailwoman/core/fs/delimited"
 import { pyFloat } from "@mailwoman/core/math/numeric"
+import { readUnquotedTSV } from "@mailwoman/platform-node/fs/delimited"
 
 /**
  * One usable row of a GeoNames postal dump: a postcode with a parseable coordinate,

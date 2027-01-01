@@ -8,6 +8,10 @@
 		{ "path": "../gazetteer/tools" },
 		{ "path": "./tsconfig.json" },
 		{ "path": "./cli" },
-		{ "path": "./tools" }
+		{ "path": "./tools" },
+		{ "path": "../license" },
+		{ "path": "../osm" },
+		{ "path": "../platform-node" },
+		{ "path": "../transport" }
 	]
 }

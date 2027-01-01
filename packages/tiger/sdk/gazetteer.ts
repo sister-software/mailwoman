@@ -13,10 +13,10 @@
  *   A work of the United States Government, public domain under 17 U.S.C. § 105.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { readUnquotedTSV } from "@mailwoman/core/fs/delimited"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
-import { extractZipEntries } from "@mailwoman/core/fs/zip"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readUnquotedTSV } from "@mailwoman/platform-node/fs/delimited"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
+import { extractZipEntries } from "@mailwoman/platform-node/fs/zip"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { downloadIfNeeded } from "#sdk/download"

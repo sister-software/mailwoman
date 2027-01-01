@@ -16,14 +16,14 @@
  * The tool reads the `test` split only, and it has no `--split` flag.
  */
 
-import { writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import {
 	NON_NATIVE_ORDER_SPLIT,
 	nonNativeOrderGoldenRows,
 	readNonNativeOrderTuples,
 	sampleNonNativeOrderTuples,
 } from "@mailwoman/corpus/tools/postcode/non-native-order"
+import { writeLocalJSONLFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 import { readMixtureFiles } from "#tools/dev-tools/corpus/mixture"
 

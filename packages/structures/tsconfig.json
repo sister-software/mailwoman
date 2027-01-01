@@ -9,5 +9,11 @@
 	},
 	"include": ["./lib/**/*"],
 	"exclude": ["./out/**/*", "./**/*.test.ts", "./**/*.test.tsx"],
-	"references": [{ "path": "../sdk" }, { "path": "../core" }, { "path": "../license" }, { "path": "../mailwoman" }]
+	"references": [
+		{ "path": "../sdk" },
+		{ "path": "../license" },
+		{ "path": "../mailwoman" },
+		{ "path": "../platform-node" },
+		{ "path": "../transport" }
+	]
 }

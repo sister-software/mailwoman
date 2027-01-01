@@ -5,12 +5,12 @@
  * @file France's house-venue tuples, sampled from the BAN national address register.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { SeededRandom } from "@mailwoman/core/math/random"
-import { repoRootPath } from "@mailwoman/core/paths"
 import { capitalize, splitLines, splitWhitespace } from "@mailwoman/core/strings/unicode"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import type { PathBuilderLike } from "path-ts"
 
 import { sampleAddressPoints } from "#tools/recipes/address-points"

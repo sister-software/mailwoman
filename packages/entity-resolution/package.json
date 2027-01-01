@@ -92,6 +92,7 @@
 		"spliterator": "^11.0.0"
 	},
 	"devDependencies": {
+		"@mailwoman/platform-node": "workspace:*",
 		"@types/node": "^26.6.12",
 		"path-ts": "^2.5.0",
 		"playwright": "^1.65.2"

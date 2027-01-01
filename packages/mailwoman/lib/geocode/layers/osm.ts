@@ -8,9 +8,6 @@
  */
 
 import { OSM_RELEASE } from "@mailwoman/browser-runtime/resources"
-import { databaseRootPath } from "@mailwoman/core/data-root"
-import { sortedGlob } from "@mailwoman/core/fs/readers"
-import { isDirectory, pathExists } from "@mailwoman/core/fs/readers/stat"
 import {
 	type ArtifactManifest,
 	BuildRecipeName,
@@ -21,6 +18,9 @@ import {
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
 import { parseDataPolicy } from "@mailwoman/license/refusals"
 import type { OSMRegionDatabaseProvider } from "@mailwoman/osm/region-database-provider"
+import { databaseRootPath } from "@mailwoman/platform-node/data-root"
+import { sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { isDirectory, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import type { StreetTableCentroidLookup } from "@mailwoman/resolver-wof-sqlite/labels/street/table/centroid"
 import type { LandmarkSqliteLookup } from "@mailwoman/resolver-wof-sqlite/landmark"
 import type { POILookup } from "@mailwoman/resolver-wof-sqlite/poi"

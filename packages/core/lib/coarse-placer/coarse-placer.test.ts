@@ -6,22 +6,17 @@
  *   abstention and posterior filtering.
  */
 
-import type { PathBuilder } from "path-ts"
-import { afterAll, describe, expect, test } from "vitest"
+import { describe, expect, test } from "vitest"
 
 import {
 	CoarsePlacer,
+	type CoarsePlacerMeta,
 	dequantizeInt8Weights,
 	FEATURE_DIM,
 	featurize,
 	inMapPosterior,
 } from "#coarse-placer/coarse-placer"
-import { temporaryDirectory } from "#fs/temporary"
-import { makeDirectories, writeLocalBuffer, writeLocalJSONFile } from "#fs/writers"
 import { makeLcg } from "#math/random"
-
-const tmpRoot = await temporaryDirectory("coarse-placer-test-")
-afterAll(() => tmpRoot[Symbol.asyncDispose]())
 
 /**
  * Generates seeded weights in `[-0.05, 0.05)`.
@@ -64,30 +59,28 @@ function quantize(w: Float32Array, classCount: number, dim: number) {
 }
 
 /**
- * Writes fp32 and int8 artifact directories for the same weights.
+ * Builds fp32 and int8 in-memory artifact buffers for the same weights.
  */
-async function writeArtifacts(
+function buildArtifacts(
 	classes: string[],
 	dim: number,
 	weights: Float32Array,
 	bias: number[],
 	temperature = 1
-): Promise<{ fp32Dir: PathBuilder; int8Dir: PathBuilder }> {
-	const fp32Dir = tmpRoot.path(`fp32-${classes.join("")}-${dim}`)
-	const int8Dir = tmpRoot.path(`int8-${classes.join("")}-${dim}`)
-	await makeDirectories(fp32Dir)
-	await makeDirectories(int8Dir)
-
-	const baseMeta = { classes, featureDim: dim, temperature, bias }
-	await writeLocalJSONFile(baseMeta, fp32Dir("meta.json"))
-
-	await writeLocalBuffer(Buffer.from(weights.buffer, weights.byteOffset, weights.byteLength), fp32Dir("weights.bin"))
+): {
+	fp32: { meta: CoarsePlacerMeta; raw: ArrayBufferLike }
+	int8: { meta: CoarsePlacerMeta; raw: ArrayBufferLike }
+} {
+	const baseMeta: CoarsePlacerMeta = { classes, featureDim: dim, temperature, bias }
+	const fp32Raw = weights.buffer.slice(weights.byteOffset, weights.byteOffset + weights.byteLength)
 
 	const { int8, scales } = quantize(weights, classes.length, dim)
-	await writeLocalJSONFile({ ...baseMeta, quantization: "int8-per-row", scales }, int8Dir("meta.json"))
-	await writeLocalBuffer(Buffer.from(int8.buffer), int8Dir("weights.bin"))
+	const int8Raw = int8.buffer.slice(int8.byteOffset, int8.byteOffset + int8.byteLength)
 
-	return { fp32Dir, int8Dir }
+	return {
+		fp32: { meta: baseMeta, raw: fp32Raw },
+		int8: { meta: { ...baseMeta, quantization: "int8-per-row", scales }, raw: int8Raw },
+	}
 }
 
 describe("featurize", () => {
@@ -136,19 +129,24 @@ describe("dequantizeInt8Weights", () => {
 	})
 })
 
-// The artifacts are written at module level because `describe` callbacks cannot await.
 const ARTIFACT_CLASSES = ["AA", "BB", "CC"]
 const ARTIFACT_BIAS = [0.1, -0.2, 0.05]
 const ARTIFACT_WEIGHTS = seededWeights(ARTIFACT_CLASSES.length, FEATURE_DIM, 12_345)
-const { fp32Dir, int8Dir } = await writeArtifacts(ARTIFACT_CLASSES, FEATURE_DIM, ARTIFACT_WEIGHTS, ARTIFACT_BIAS)
 
-describe("CoarsePlacer.fromArtifactDir", () => {
+const { fp32: fp32Artifact, int8: int8Artifact } = buildArtifacts(
+	ARTIFACT_CLASSES,
+	FEATURE_DIM,
+	ARTIFACT_WEIGHTS,
+	ARTIFACT_BIAS
+)
+
+describe("CoarsePlacer.fromArtifactBuffers", () => {
 	const classes = ARTIFACT_CLASSES
 	const bias = ARTIFACT_BIAS
 	const samples = ["123 Main St", "10 Rue de la Paix", "1-2-3 Chiyoda Tokyo", "Calle Mayor 7"]
 
-	test("loads the fp32 artifact and predicts", async () => {
-		const placer = await CoarsePlacer.fromArtifactDir(fp32Dir, { abstainBelow: 0 })
+	test("loads the fp32 artifact and predicts", () => {
+		const placer = CoarsePlacer.fromArtifactBuffers(fp32Artifact.meta, fp32Artifact.raw, { abstainBelow: 0 })
 
 		for (const s of samples) {
 			const p = placer.predict(s)
@@ -159,9 +157,9 @@ describe("CoarsePlacer.fromArtifactDir", () => {
 		}
 	})
 
-	test("int8 artifact predicts the same class with near-identical confidence", async () => {
-		const fp32 = await CoarsePlacer.fromArtifactDir(fp32Dir, { abstainBelow: 0 })
-		const int8 = await CoarsePlacer.fromArtifactDir(int8Dir, { abstainBelow: 0 })
+	test("int8 artifact predicts the same class with near-identical confidence", () => {
+		const fp32 = CoarsePlacer.fromArtifactBuffers(fp32Artifact.meta, fp32Artifact.raw, { abstainBelow: 0 })
+		const int8 = CoarsePlacer.fromArtifactBuffers(int8Artifact.meta, int8Artifact.raw, { abstainBelow: 0 })
 
 		for (const s of samples) {
 			const a = fp32.predict(s)
@@ -171,17 +169,18 @@ describe("CoarsePlacer.fromArtifactDir", () => {
 		}
 	})
 
-	test("int8 artifact missing scales is rejected", async () => {
-		const badDir = tmpRoot.path("int8-noscales")
-		await makeDirectories(badDir)
+	test("int8 artifact missing scales is rejected", () => {
+		const badMeta: CoarsePlacerMeta = {
+			classes,
+			featureDim: FEATURE_DIM,
+			temperature: 1,
+			bias,
+			quantization: "int8-per-row",
+		}
 
-		await writeLocalJSONFile(
-			{ classes, featureDim: FEATURE_DIM, temperature: 1, bias, quantization: "int8-per-row" },
-			badDir("meta.json")
-		)
+		const badRaw = new ArrayBuffer(classes.length * FEATURE_DIM)
 
-		await writeLocalBuffer(Buffer.from(new Int8Array(classes.length * FEATURE_DIM).buffer), badDir("weights.bin"))
-		await expect(CoarsePlacer.fromArtifactDir(badDir)).rejects.toThrow(/scales/)
+		expect(() => CoarsePlacer.fromArtifactBuffers(badMeta, badRaw)).toThrow(/scales/)
 	})
 })
 

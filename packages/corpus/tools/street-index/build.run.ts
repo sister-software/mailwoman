@@ -8,7 +8,7 @@
  *       [--duckdb-threads 8] [--duckdb-memory-gb 12]
  */
 
-import { integerArgument, parseArguments } from "@mailwoman/core/scripting/arguments"
+import { integerArgument, parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
 
 import { buildStreetIndex } from "#tools/street-index/build"

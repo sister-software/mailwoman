@@ -32,8 +32,8 @@
  *   and the region that every address in the file writes.
  */
 
-import { removePathIfPresent } from "@mailwoman/core/fs/writers"
-import { workspacePath } from "@mailwoman/core/paths"
+import { removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 import { describe, expect, it } from "vitest"
 
 import { runAdapter } from "#runner"

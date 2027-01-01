@@ -16,14 +16,14 @@
  * The re-run check compares both before downloading again.
  */
 
-import type { APIClient } from "@mailwoman/core/api"
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { gunzipChunks } from "@mailwoman/core/fs/compression"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { openReadStream } from "@mailwoman/core/fs/streams"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { formatQuantity } from "@mailwoman/core/resources/locale"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { gunzipChunks } from "@mailwoman/platform-node/fs/compression"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { openReadStream } from "@mailwoman/platform-node/fs/streams"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import type { APIClient } from "@mailwoman/transport"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { CSVSpliterator } from "spliterator"
 

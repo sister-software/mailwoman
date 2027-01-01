@@ -8,8 +8,8 @@
  *   launch reads the list without loading the build.
  */
 
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 
 /**
  * The row sets that each get a tile set, in build order.

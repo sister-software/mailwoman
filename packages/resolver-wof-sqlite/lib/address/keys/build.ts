@@ -9,14 +9,14 @@
  *   so its B-tree pages hold contiguous keys.
  */
 
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { readFilesystemSpace, statPath } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, removePathIfPresent } from "@mailwoman/core/fs/writers"
 import { type CoverageCell, sourcePresentCoverageCells } from "@mailwoman/core/layers"
 import { type LayerManifest, writeLayerCoverage, writeLayerManifest } from "@mailwoman/core/layers/manifest"
 import { createLayerCoverageTable, createLayerManifestTable } from "@mailwoman/core/layers/schema"
 import { AddressLifecycleStatus } from "@mailwoman/core/resolver"
 import { CoverageBasis } from "@mailwoman/evidence"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { readFilesystemSpace, statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories, removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
 import { canonicalJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { shortCellToInt } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

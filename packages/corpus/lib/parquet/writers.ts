@@ -31,11 +31,12 @@
  *   SHA-256, the digest computed by re-reading the file once after close — cheap against the cost of writing it.
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists, tryStat } from "@mailwoman/core/fs/readers/stat"
-import { openWriteStream, type WriteStream } from "@mailwoman/core/fs/streams"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { type DuckDBLimits, escapeSQLIdentifier, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists, tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { openWriteStream, type WriteStream } from "@mailwoman/platform-node/fs/streams"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import {
 	makeDirectories,
 	movePath,
@@ -43,9 +44,8 @@ import {
 	removePathIfPresent,
 	writeLocalBuffer,
 	writeLocalJSONFile,
-} from "@mailwoman/core/fs/writers"
-import { once } from "@mailwoman/core/utils/events"
-import { type DuckDBLimits, escapeSQLIdentifier, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+} from "@mailwoman/platform-node/fs/writers"
+import { once } from "@mailwoman/platform-node/utils/events"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { committedRowLicenses, type RowLicenses } from "@mailwoman/source-register/row-license"
 import { Field, Int32, Int64, List, Null, Table as ArrowTable, tableToIPC, Utf8, vectorFromArray } from "apache-arrow"

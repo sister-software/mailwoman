@@ -10,7 +10,7 @@
  * A failing step stops the sequence.
  */
 
-import { OperationEffect } from "@mailwoman/core/scripting"
+import { OperationEffect } from "@mailwoman/platform-node/scripting"
 
 import { type CheckResult, HOST_BUSY_EXIT, type RegisteredCheckOptions, runRegisteredCheck } from "#check-kit/check"
 import { acquireHost, describeHolder, type HostAcquisition, HostLoad, type HostServices } from "#check-kit/host"

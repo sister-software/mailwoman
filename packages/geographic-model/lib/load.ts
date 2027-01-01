@@ -18,9 +18,9 @@
  *   The loader checks only that each file parses, holds an object and uses known table keys.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { compareByCodePoint as compareIdentifiers } from "@mailwoman/core/strings/compare"
 import { isPlainObject } from "@mailwoman/core/values/objects"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

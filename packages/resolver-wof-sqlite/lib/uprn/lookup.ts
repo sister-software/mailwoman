@@ -6,7 +6,7 @@
  * coverage, so callers building negative evidence must consult `readLayerCoverage`.
  */
 
-import { allRows } from "@mailwoman/core/utils"
+import { allRows } from "@mailwoman/platform-node/utils/sqlite-rows"
 import { haversine, shortCellToInt, type GeoCoordinate } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { gridDisk } from "@sister.software/h3"

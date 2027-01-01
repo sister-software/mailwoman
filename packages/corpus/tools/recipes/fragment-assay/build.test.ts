@@ -6,9 +6,9 @@
  *   order with `fixtures/builders/fragment-assay/fragment-build-reference.json`, which the Python builder wrote.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { mappingInputsFor, readCorpusSourceInputs, sourceRightsGaps } from "@mailwoman/source-register/corpus-inputs"
 import { readAddressSourceRegister } from "@mailwoman/source-register/register"
 import { JSONSpliterator } from "spliterator"

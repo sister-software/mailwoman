@@ -55,6 +55,7 @@
 				"packages/osm",
 				"packages/photon",
 				"packages/phrase-grouper",
+				"packages/platform-node",
 				"packages/poi-taxonomy",
 				"packages/react",
 				"packages/record",
@@ -71,6 +72,7 @@
 				"packages/sqlite",
 				"packages/tiger",
 				"packages/timezone-lookup",
+				"packages/transport",
 				"packages/un-locode-lookup",
 				"packages/variant-aliases",
 				"packages/zoning"

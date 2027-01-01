@@ -10,8 +10,8 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { dataRootPath } from "@mailwoman/core/data-root"
 import type { StreetTableCounts } from "@mailwoman/gazetteer/tools/pipeline/streets"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import {
@@ -105,7 +105,7 @@ const GazetteerBuildStreets: CommandComponent<typeof spec> = ({ options }) => {
 			stampManifest: { buildSHA },
 		} = await allKeyed({
 			streetsBuild: import("@mailwoman/gazetteer/tools/pipeline/streets/build"),
-			corePaths: import("@mailwoman/core/paths"),
+			corePaths: import("@mailwoman/platform-node/paths"),
 			stampManifest: import("@mailwoman/gazetteer/tools/pipeline/manifest/stamp-manifest"),
 		})
 

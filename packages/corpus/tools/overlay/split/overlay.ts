@@ -9,9 +9,9 @@
  */
 
 import type { ComponentTag } from "@mailwoman/codex/component"
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import type { DuckDBLimits } from "@mailwoman/duckdb"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { basename, type PathBuilderLike, resolvePath } from "path-ts"
 
 import {

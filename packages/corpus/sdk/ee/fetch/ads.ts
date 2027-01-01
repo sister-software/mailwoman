@@ -43,8 +43,8 @@
  * and the manifest records them per page instead.
  */
 
-import { readCheckedWFSFeatureCount, type APIClient, type ReadWFSFeatureCountOptions } from "@mailwoman/core/api"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { readCheckedWFSFeatureCount, type APIClient, type ReadWFSFeatureCountOptions } from "@mailwoman/transport"
 import type { PathBuilderLike } from "path-ts"
 
 import type { BaseFetchOptions, FetchSummary } from "#sdk/fetch/download"

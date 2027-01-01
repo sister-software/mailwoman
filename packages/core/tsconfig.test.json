@@ -3,5 +3,12 @@
 	"extends": ["./tsconfig.json", "../../tsconfig.test-base.json"],
 	"include": ["./**/*.test.ts", "./**/*.test.tsx", "./test/**/*"],
 	"exclude": ["./out/**/*"],
-	"references": [{ "path": "../sdk" }, { "path": "./tsconfig.json" }, { "path": "../sqlite" }]
+	"references": [
+		{ "path": "../platform-node" },
+		{ "path": "../sdk" },
+		{ "path": "../sqlite" },
+		{ "path": "../transport" },
+		{ "path": "./tsconfig.json" },
+		{ "path": "../license" }
+	]
 }

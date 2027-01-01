@@ -7,8 +7,8 @@
  *   What's tested here is what this package adds: the workspace SET a spawned CLI loads and the refusal.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, setTimestamps, writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, setTimestamps, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import type { PathBuilder, PathBuilderLike } from "path-ts"
 import { afterAll, describe, expect, it } from "vitest"
 

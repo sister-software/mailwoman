@@ -23,10 +23,10 @@
  * Usage: `node packages/postcode/tools/bench.run.ts [--json]`
  */
 
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { gitHead } from "@mailwoman/core/repo/git"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { cpuModel } from "@mailwoman/core/utils/system"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { gitHead } from "@mailwoman/platform-node/repo/git"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { cpuModel } from "@mailwoman/platform-node/utils/system"
 import { createRecognizer } from "@mailwoman/recognizer"
 import { coordinates } from "@mailwoman/recognizer/coordinates"
 import { defineFamily } from "@mailwoman/recognizer/family"

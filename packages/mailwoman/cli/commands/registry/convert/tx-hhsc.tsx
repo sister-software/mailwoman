@@ -8,7 +8,7 @@
  *   coordinates via `oa-resolver-eval --address-points`.
  */
 
-import { tempRootPath } from "@mailwoman/core/data-root"
+import { tempRootPath } from "@mailwoman/platform-node/data-root"
 import { Text } from "ink"
 
 import { type CommandSpec, CommandTaskResult, type CommandComponent, useCommandTask } from "#cli-kit"

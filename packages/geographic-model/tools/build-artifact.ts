@@ -10,7 +10,7 @@
  * against a fresh compile and asserts byte equality between two compiles instead.
  */
 
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 
 import type { CompiledGeographicModel } from "#artifact"
 import { compileGeographicModel } from "#compile"

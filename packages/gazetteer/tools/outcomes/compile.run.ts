@@ -14,12 +14,12 @@
  *   Otherwise it writes the module pinned to the clone's `HEAD`.
  */
 
-import { wofReposPath } from "@mailwoman/core/data-root"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { gitSync } from "@mailwoman/core/repo/git"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { runFileSync } from "@mailwoman/core/scripting/process"
+import { wofReposPath } from "@mailwoman/platform-node/data-root"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { gitSync } from "@mailwoman/platform-node/repo/git"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { runFileSync } from "@mailwoman/platform-node/scripting/process"
 import { resolvePath } from "path-ts"
 
 import { outcomeKindsModulePath, renderOutcomeKindsModule } from "#tools/outcomes/render"

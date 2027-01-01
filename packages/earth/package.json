@@ -85,6 +85,7 @@
 		"workbox-strategies": "^7.4.1"
 	},
 	"devDependencies": {
+		"@mailwoman/platform-node": "workspace:*",
 		"@playwright/test": "^1.65.2",
 		"@types/react": "^19.3.3",
 		"@types/react-dom": "^19.3.0",

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { createHash, sha256Hex } from "@mailwoman/core/crypto/hash"
+import { createHash, sha256Hex } from "@mailwoman/platform-node/crypto/hash"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
 import { expect, test } from "vitest"
 

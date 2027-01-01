@@ -5,7 +5,7 @@
  * The identifying User-Agent strings the SEC edgar and FCC cores clients send.
  */
 
-import { $private as corePrivate, liveEnv } from "@mailwoman/core/env"
+import { $private as corePrivate, liveEnv } from "@mailwoman/platform-node/env"
 import { z } from "zod"
 
 /**

@@ -9,10 +9,10 @@
  * Lower counts warn so the baseline can be ratcheted.
  */
 
-import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
+import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { readWorkspaceDirectories } from "@mailwoman/platform-node/repo/workspaces"
 import { relative, resolvePath } from "path-ts"
 import { TextSpliterator } from "spliterator"
 import * as ts from "typescript/ast"
@@ -400,7 +400,7 @@ function visit(
  */
 const UNCOUNTED = [
 	// Runtime implementation files.
-	"packages/core/lib/fs/",
+	"packages/platform-node/lib/fs/",
 	// This checker file itself.
 	SELF,
 ]

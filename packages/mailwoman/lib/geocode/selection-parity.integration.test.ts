@@ -15,16 +15,6 @@
  *   when the first is absent. One OpenStreetMap artifact scoped to four countries is selected for each of them.
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import {
-	copyFileTo,
-	makeDirectories,
-	removePath,
-	removePathIfPresent,
-	writeLocalBuffer,
-} from "@mailwoman/core/fs/writers"
 import {
 	artifactSetID,
 	ArtifactFormat,
@@ -34,6 +24,16 @@ import {
 	ServingRole,
 } from "@mailwoman/core/layers"
 import { LayerTier } from "@mailwoman/license/publication"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import {
+	copyFileTo,
+	makeDirectories,
+	removePath,
+	removePathIfPresent,
+	writeLocalBuffer,
+} from "@mailwoman/platform-node/fs/writers"
 import { WOFReverseGeocoder } from "@mailwoman/resolver-wof-sqlite"
 import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import { openAddressLayerLookup } from "@mailwoman/resolver-wof-sqlite/address/keys/open"

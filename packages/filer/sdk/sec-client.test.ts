@@ -6,12 +6,12 @@
  *   `@mailwoman/core/api`'s {@linkcode APIClient}.
  */
 
-import { createFakeClock, maxCountInSlidingWindow, VirtualClock } from "@mailwoman/core/api/test-clocks"
-import { type StubResult, stubTransport, type StubTransport } from "@mailwoman/core/api/test-transport"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { createFakeClock, maxCountInSlidingWindow, VirtualClock } from "@mailwoman/platform-node/test/clocks"
 // `ResourceError` arrives as a value via the post-reset dynamic import below,
 // so the type position needs this type-only static import.
 import type { ResourceError as ResourceErrorShape } from "@mailwoman/sdk/errors/schema"
+import { type StubResult, stubTransport, type StubTransport } from "@mailwoman/transport/test/transport"
 import { Globerator } from "spliterator/node/fs"
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -40,7 +40,7 @@ afterAll(() => vi.resetModules())
 const { createSECClient, isImmutableArchiveURL, SEC_DEFAULT_REQUESTS_PER_SECOND, SEC_MAX_REQUESTS_PER_SECOND } =
 	await import("#sdk/sec-client")
 
-const { isTransientResourceError } = await import("@mailwoman/core/api")
+const { isTransientResourceError } = await import("@mailwoman/transport")
 const { ResourceError } = await import("@mailwoman/sdk/errors/schema")
 
 const TEST_USER_AGENT = "Test Harness test@example.com"

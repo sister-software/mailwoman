@@ -15,8 +15,8 @@
  *   written under them. Its `reusedFrom` field records the directory it came from.
  */
 
-import type { RecordedFile } from "@mailwoman/core/crypto/hash"
-import { cloneFileTo, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import type { RecordedFile } from "@mailwoman/platform-node/crypto/hash"
+import { cloneFileTo, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { isAbsolute, PathBuilder, relative, resolvePath, type PathBuilderLike } from "path-ts"
 
 import {

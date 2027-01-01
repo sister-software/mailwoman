@@ -17,10 +17,10 @@
  *   [--show 20] [--json <out>]
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { repoRootPathBuilder } from "@mailwoman/core/paths"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { gazetteerCharPaint, parseGazetteerLexicon } from "@mailwoman/neural/channels/gazetteer-inference"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { repoRootPathBuilder } from "@mailwoman/platform-node/paths"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 import { loadRegressionCases } from "#tools/eval-harness/gauntlet/cases/load"
 
@@ -104,7 +104,7 @@ for (const verdict of unpainted.slice(0, show)) {
 }
 
 if (values.json) {
-	const { writeLocalJSONFile } = await import("@mailwoman/core/fs/writers")
+	const { writeLocalJSONFile } = await import("@mailwoman/platform-node/fs/writers")
 
 	await writeLocalJSONFile(
 		{

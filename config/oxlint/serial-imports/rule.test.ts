@@ -7,7 +7,7 @@ import { keyFor } from "./rule.ts"
 
 describe("the keyed form's module keys", () => {
 	it("keys a module by its last segment in camel case", () => {
-		expect(keyFor("@mailwoman/core/data-root", new Set())).toBe("dataRoot")
+		expect(keyFor("@mailwoman/platform-node/data-root", new Set())).toBe("dataRoot")
 		expect(keyFor("@mailwoman/resolver-wof-sqlite", new Set())).toBe("resolverWofSqlite")
 	})
 

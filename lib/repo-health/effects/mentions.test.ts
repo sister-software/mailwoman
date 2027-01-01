@@ -10,8 +10,8 @@ const FILE = "packages/postcode/lib/shapes.test.ts"
 
 it("lists the outermost path each expression builds, and the literal prefix of a path it builds from a variable", () => {
 	const text = `
-		import { repoRootPath } from "@mailwoman/core/paths"
-		import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+		import { repoRootPath } from "@mailwoman/platform-node/paths"
+		import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 		import { relative, resolvePath } from "path-ts"
 
 		const fixture = resolvePath(import.meta.dirname, "fixtures", "rows.json")

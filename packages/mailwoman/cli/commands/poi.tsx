@@ -32,8 +32,8 @@
 
 import { Spinner } from "@inkjs/ui"
 import type { POIIntent, POIQueryResult, POIResult } from "@mailwoman/core/pipeline"
-import { CommandError } from "@mailwoman/core/scripting/command"
 import { DEFAULT_WEIGHTS_LOCALE } from "@mailwoman/neural/weights/families"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
 import { Text } from "ink"
 

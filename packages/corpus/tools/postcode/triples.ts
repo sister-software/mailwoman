@@ -10,9 +10,9 @@
 
 import { officialLanguagesAlpha3, regionLanguagesAlpha3 } from "@mailwoman/codex/country"
 import { foldName } from "@mailwoman/codex/names/normalize"
-import { currentSourcesRoot } from "@mailwoman/core/data-root"
-import { assertPathExists } from "@mailwoman/core/fs/readers/stat"
 import { escapeSQLString } from "@mailwoman/duckdb"
+import { currentSourcesRoot } from "@mailwoman/platform-node/data-root"
+import { assertPathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

@@ -13,7 +13,7 @@
  *   `--only` downloads the sources whose ids it lists and leaves every other locked entry unchanged.
  */
 
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 import { retrieveRegistrySources } from "#tools/dev-tools/registry/fetch"
 import { SOURCE_IDS, type SourceID } from "#tools/dev-tools/registry/sources"

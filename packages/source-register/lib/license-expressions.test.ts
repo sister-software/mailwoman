@@ -9,14 +9,14 @@
  * Its `\s+(?:AND|OR)\s+` backtracks polynomially on a long whitespace run, and no register string has one.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { ExpressionOperator, licenseExpressionTerms, licenseWithoutException } from "@mailwoman/license/expression"
 import { licenseIdentifiers } from "@mailwoman/license/obligations"
 import { soldUnderCommercialTerms } from "@mailwoman/license/operations"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { readWorkspaceDirectories } from "@mailwoman/platform-node/repo/workspaces"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 import { describe, expect, it } from "vitest"

@@ -8,9 +8,9 @@
 
 import { CountryISO2, CountryNames } from "@mailwoman/codex/country"
 import { decodeAsJSON } from "@mailwoman/core/decoder"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { NeuralAddressClassifier } from "@mailwoman/neural"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 import { loadRegressionCases } from "#tools/eval-harness/gauntlet/cases/load"
 

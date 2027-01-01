@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { OVERTURE_GAZETTEER_RELEASE } from "@mailwoman/core/asset/overture-pins"
-import { snapshotSourcePath } from "@mailwoman/core/data-root"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
 import { EpistemicStatus, NameKind } from "@mailwoman/evidence"
+import { snapshotSourcePath } from "@mailwoman/platform-node/data-root"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import type { POINameVariant } from "@mailwoman/resolver-wof-sqlite/poi"
 import { detectNameScript } from "@mailwoman/resolver-wof-sqlite/schema/name-variant"

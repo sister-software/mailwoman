@@ -11,7 +11,7 @@
  *   before `instance.unmount()`.
  */
 
-import { Duplex } from "@mailwoman/core/fs/streams"
+import { Duplex } from "@mailwoman/platform-node/fs/streams"
 import { render } from "ink"
 import type React from "react"
 

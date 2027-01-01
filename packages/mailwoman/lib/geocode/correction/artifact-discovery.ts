@@ -11,13 +11,13 @@
  * The `span-embed-v1.mwn1` WASM runner stays unloaded until a fallback miss calls it.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { isDirectory, isFile, pathExists } from "@mailwoman/core/fs/readers/stat"
 import { ConsoleLogger } from "@mailwoman/logger"
 import { segmentByteUnits } from "@mailwoman/neural/input/byte-units"
 import { readMWN1 } from "@mailwoman/neural/mwn1/corruption"
 import { WebNeuralWASMRunner } from "@mailwoman/neural/web/wasm-runner"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { isDirectory, isFile, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import {
 	validateLearnedRankerArtifact,
 	type LearnedCandidateRankerArtifact,

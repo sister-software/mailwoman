@@ -71,6 +71,7 @@
 		"@mailwoman/codex": "workspace:*",
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/license": "workspace:*",
+		"@mailwoman/platform-node": "workspace:*",
 		"@mailwoman/registry": "workspace:*",
 		"@mailwoman/resolver-wof-sqlite": "workspace:*",
 		"@mailwoman/sdk": "workspace:*",

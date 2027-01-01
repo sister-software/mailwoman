@@ -156,4 +156,4 @@ logger.warn({ retries: 2 }, "retrying request")
 
 ## Licence
 
-Sous double licence `AGPL-3.0-only OR LicenseRef-Commercial`. Voir [https://mailwoman.post/license](https://mailwoman.post/license).
+Sous licence `MIT` (voir [`LICENSE`](./LICENSE)). Les paquets cœur de Mailwoman restent sous double licence `AGPL-3.0-only OR LicenseRef-Commercial` (voir [mailwoman.post/license](https://mailwoman.post/license)).

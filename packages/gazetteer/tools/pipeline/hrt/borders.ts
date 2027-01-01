@@ -11,10 +11,10 @@
  *   Enclaves and microstates therefore precede their enclosing neighbors.
  */
 
-import { wofReposPath } from "@mailwoman/core/data-root"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
+import { wofReposPath } from "@mailwoman/platform-node/data-root"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalJSONFileAtomically } from "@mailwoman/platform-node/fs/writers"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import {
 	createFeature,

@@ -20,13 +20,17 @@
  *   planning and execution stops the prune rather than deleting what it now needs.
  */
 
-import { acquireDirectoryLock, processExists } from "@mailwoman/core/fs/lock"
-import type { Dirent } from "@mailwoman/core/fs/readers"
-import { tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { removeEmptyDirectory, removePathIfPresent, writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
 import type { ActiveSelection, ArtifactID, LayerInstallationID } from "@mailwoman/core/layers"
-import { hostName } from "@mailwoman/core/utils/system"
+import { acquireDirectoryLock, processExists } from "@mailwoman/platform-node/fs/lock"
+import type { Dirent } from "@mailwoman/platform-node/fs/readers"
+import { tryReadLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import {
+	removeEmptyDirectory,
+	removePathIfPresent,
+	writeLocalJSONFileAtomically,
+} from "@mailwoman/platform-node/fs/writers"
+import { hostName } from "@mailwoman/platform-node/utils/system"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"

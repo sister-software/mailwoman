@@ -77,9 +77,13 @@
 		"@mailwoman/neural": "workspace:*",
 		"@mailwoman/neural-weights-en-us": "workspace:*",
 		"@mailwoman/normalize": "workspace:*",
+		"@mailwoman/platform-node": "workspace:*",
 		"@mailwoman/sdk": "workspace:*",
 		"hono": "^4.13.24",
 		"mailwoman": "workspace:*",
 		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"@mailwoman/license": "workspace:*"
 	}
 }
