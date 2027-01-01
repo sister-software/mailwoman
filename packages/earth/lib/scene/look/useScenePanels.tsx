@@ -81,6 +81,23 @@ const TREES_ICON = (
 	</svg>
 )
 
+const LANDMARKS_ICON = (
+	<svg
+		viewBox="0 0 20 20"
+		width="16"
+		height="16"
+		fill="none"
+		stroke="currentColor"
+		strokeWidth="1.6"
+		strokeLinecap="round"
+		strokeLinejoin="round"
+		aria-hidden="true"
+		focusable="false"
+	>
+		<path d="M10 2.5 12.5 7v10h-5V7L10 2.5ZM4 17h12M6 17v-3h8v3" />
+	</svg>
+)
+
 const ROADS_ICON = (
 	<svg
 		viewBox="0 0 20 20"
@@ -146,6 +163,14 @@ const LazyFoliagePanel = lazyWithChunkRecovery(async () => {
 	return mod?.FoliagePanelBody ? { default: mod.FoliagePanelBody } : null
 })
 
+const LazyLandmarksPanel = lazyWithChunkRecovery(async () => {
+	const mod = (await import("#scene/look/lookdev-panels")) as
+		| { LandmarksPanelBody?: typeof import("#scene/look/lookdev-panels").LandmarksPanelBody }
+		| undefined
+
+	return mod?.LandmarksPanelBody ? { default: mod.LandmarksPanelBody } : null
+})
+
 const LazyTransitionsPanel = lazyWithChunkRecovery(async () => {
 	const mod = (await import("#scene/look/lookdev-panels")) as
 		| { TransitionsPanelBody?: typeof import("#scene/look/lookdev-panels").TransitionsPanelBody }
@@ -204,6 +229,19 @@ function buildPanelEntry(id: EarthPanelID, lookDev: boolean): MapPanelEntry {
 			shortcut: "f",
 			shortcutDescription: "Foliage Look Dev",
 			Component: LazyFoliagePanel,
+		}
+	}
+
+	if (id === "landmarks") {
+		return {
+			id,
+			label: "Landmarks Look Dev",
+			title: "Landmarks Look Dev",
+			icon: LANDMARKS_ICON,
+			group: "lookdev",
+			shortcut: "l",
+			shortcutDescription: "Landmarks Look Dev",
+			Component: LazyLandmarksPanel,
 		}
 	}
 

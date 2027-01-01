@@ -11,12 +11,13 @@ describe("resolveEarthPanelIDs", () => {
 		expect(resolveEarthPanelIDs("?q=Tokyo")).toEqual(["temporal", "atmosphere"])
 	})
 
-	test("enables all five panels when ?lookdev=1 is set", () => {
+	test("enables all six panels when ?lookdev=1 is set", () => {
 		expect(resolveEarthPanelIDs("?lookdev=1")).toEqual([
 			"temporal",
 			"atmosphere",
 			"buildings",
 			"foliage",
+			"landmarks",
 			"transitions",
 		])
 	})

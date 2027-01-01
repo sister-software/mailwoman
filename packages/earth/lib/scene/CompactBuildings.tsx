@@ -393,6 +393,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 
 		const unregisterLayer = layerHandles.registerCompactBuildings(buildings)
 		const unregisterBridges = compactBridges ? layerHandles.registerCompactBridges(compactBridges) : null
+		const unregisterLandmarks = layerHandles.registerLandmarks(landmarksLayer)
 
 		let endPhase: (() => void) | null = null
 
@@ -467,6 +468,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 
 			unregisterLayer()
 			unregisterBridges?.()
+			unregisterLandmarks()
 			unsubscribeLook()
 			map.off("style.load", onStyleReload)
 			map.off("styledata", mount)
