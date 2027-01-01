@@ -3849,7 +3849,6 @@ __metadata:
     async-init: "npm:^2.0.0"
     axios: "npm:^1.22.0"
     axios-cache-interceptor: "npm:^1.13.0"
-    change-case: "npm:^5.4.4"
     dom-serializer: "npm:^3.2.0"
     domhandler: "npm:^6.0.1"
     domutils: "npm:^4.1.2"
@@ -3982,6 +3981,7 @@ __metadata:
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/structures": "workspace:*"
     "@mailwoman/universe": "workspace:*"
+    "@maplibre/maplibre-gl-style-spec": "npm:^27.6.0"
     "@math.gl/core": "npm:^4.1.1"
     "@math.gl/geospatial": "npm:^4.1.1"
     "@playwright/test": "npm:^1.65.2"
@@ -4252,7 +4252,6 @@ __metadata:
   resolution: "@mailwoman/hono@workspace:packages/hono"
   dependencies:
     "@mailwoman/api": "workspace:*"
-    "@mailwoman/core": "workspace:*"
     "@mailwoman/neural-weights-en-us": "workspace:*"
     "@mailwoman/sdk": "workspace:*"
     hono: "npm:^4.13.24"
@@ -9721,13 +9720,6 @@ __metadata:
   version: 6.0.1
   resolution: "chalk@npm:6.0.1"
   checksum: 10/1457692e6327f299da7d7cd6a7774fe1de25bda6c0e33791901d6762a6c0f2409bd3d92bf7695519825c2fbb405c104a0a73fd489e4e9f88af3ef2a1d97455c9
-  languageName: node
-  linkType: hard
-
-"change-case@npm:^5.4.4":
-  version: 5.4.4
-  resolution: "change-case@npm:5.4.4"
-  checksum: 10/446e5573f3c854290a91292afef92b957d2e43a928260c91989b482aa860caaa29711b6725fc40c200af68061cbab357b033446d16a17bc5c553636994074e92
   languageName: node
   linkType: hard
 

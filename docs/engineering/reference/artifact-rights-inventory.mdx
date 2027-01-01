@@ -124,7 +124,7 @@ guarded spatial-layer manifests, and no check had applied it to a package manife
 
 **Repaired.** The four fields now read `AGPL-3.0-only OR LicenseRef-Commercial`, the site package manifest
 gained the field it lacked, and the `package-license` repository check enforces the layered policy in
-`packages/core/lib/repo/workspace-license-policy.ts` (mirrored in root `LICENSING.md`): every
+`packages/license/lib/workspace-policy.ts` (mirrored in root `LICENSING.md`): every
 workspace must declare an admissible expression matching its policy (`AGPL-3.0-only OR
 LicenseRef-Commercial` by default, with `packages/mailwoman`, `packages/core`, `packages/trainer`,
 and every `packages/neural-weights-*` package locked against permissive reclassification, and
