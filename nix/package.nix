@@ -36,7 +36,7 @@ buildNpmPackage {
   # Update `npmDepsHash` whenever `nix/runtime-package-lock.json` is bumped on an npm release
   # by setting an empty hash placeholder, running `nix build .#mailwoman.npmDeps --no-link`,
   # and copying the reported SRI digest here.
-  npmDepsHash = "sha256-OXBrVhFcZYlDUqfCHmPseJIK5SEixdgubnVZsl2SZN8=";
+  npmDepsHash = "sha256-HV/ny6U8vlOKhH8L0TFENstGBDFL2GW/zrWhf/LRGL8=";
 
   # Runtime packages ship precompiled `out/` JavaScript, packed weights, and prebuilt glibc <= 2.28
   # `neural-infer-node.*.node` addons. Never execute lifecycle scripts inside the sandbox.

@@ -3795,7 +3795,7 @@ __metadata:
     "@mailwoman/sdk": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@types/node": "npm:^26.6.12"
-    async-init: "npm:^2.0.0"
+    async-init: "npm:^3.0.0"
     zod: "npm:^4.6.7"
   languageName: unknown
   linkType: soft
@@ -3858,7 +3858,7 @@ __metadata:
     "@mailwoman/sqlite": "workspace:*"
     "@types/yauzl-promise": "npm:^4.0.1"
     adm-zip: "npm:^0.6.1"
-    async-init: "npm:^2.0.0"
+    async-init: "npm:^3.0.0"
     axios: "npm:^1.22.0"
     axios-cache-interceptor: "npm:^1.13.0"
     dom-serializer: "npm:^3.2.0"
@@ -4002,7 +4002,7 @@ __metadata:
     "@types/react-dom": "npm:^19.3.0"
     "@types/three": "npm:0.187.0"
     "@vitejs/plugin-react": "npm:^6.3.1"
-    async-init: "npm:^2.0.0"
+    async-init: "npm:^3.0.0"
     mailwoman: "workspace:*"
     maplibre-gl: "npm:^6.23.0"
     react: "npm:^19.3.1"
@@ -4040,7 +4040,7 @@ __metadata:
     "@mailwoman/resolver-wof-wasm": "workspace:*"
     "@mailwoman/sdk": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
-    async-init: "npm:^2.0.0"
+    async-init: "npm:^3.0.0"
     esbuild: "npm:0.28.2"
     mailwoman: "workspace:*"
     miniflare: "npm:5.20261207.1"
@@ -4163,7 +4163,7 @@ __metadata:
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     "@sister.software/h3": "npm:^1.1.0"
-    async-init: "npm:^2.0.0"
+    async-init: "npm:^3.0.0"
     mailwoman: "workspace:*"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
@@ -9071,10 +9071,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"async-init@npm:^2.0.0":
-  version: 2.0.0
-  resolution: "async-init@npm:2.0.0"
-  checksum: 10/c9845dd5b680d799cbe7303e0a45e330c673b3ae8c92415cc705d5d492aac49d3db31f897600e388c0dd14672e40d84ac7bf51a28601fdb188f7c762e57172e3
+"async-init@npm:^3.0.0":
+  version: 3.0.0
+  resolution: "async-init@npm:3.0.0"
+  checksum: 10/953d0c4a37ce740c8bd29f656bb561bc666d67ea4b21784caf90eb244f7badfca374a5e72be7bb78208a7ce5367b160838ee94618b5f7bcfd381b5fb2da71f66
   languageName: node
   linkType: hard
 
@@ -14034,7 +14034,7 @@ __metadata:
     "@mailwoman/zoning": "workspace:*"
     "@sister.software/h3": "npm:^1.1.0"
     "@sister.software/oxlint-config": "npm:^15.1.1"
-    async-init: "npm:^2.0.0"
+    async-init: "npm:^3.0.0"
     c12: "npm:4.0.0-rc.4"
     chalk: "npm:^6.0.1"
     d3-scale-chromatic: "npm:^3.1.1"

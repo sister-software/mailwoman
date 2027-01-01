@@ -694,7 +694,7 @@
 		"@mailwoman/registry": "workspace:*",
 		"@mailwoman/sdk": "workspace:*",
 		"adm-zip": "^0.6.1",
-		"async-init": "^2.0.0",
+		"async-init": "^3.0.0",
 		"axios": "^1.22.0",
 		"axios-cache-interceptor": "^1.13.0",
 		"dom-serializer": "^3.2.0",

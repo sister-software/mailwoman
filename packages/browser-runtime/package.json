@@ -74,7 +74,7 @@
 		"@mailwoman/resolver-wof-wasm": "workspace:*",
 		"@mailwoman/sdk": "workspace:*",
 		"@mailwoman/spatial": "workspace:*",
-		"async-init": "^2.0.0",
+		"async-init": "^3.0.0",
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {

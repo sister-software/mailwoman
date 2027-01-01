@@ -47,7 +47,7 @@
 		"@mailwoman/sdk": "workspace:*",
 		"@mailwoman/spatial": "workspace:*",
 		"@sister.software/h3": "^1.1.0",
-		"async-init": "^2.0.0",
+		"async-init": "^3.0.0",
 		"mailwoman": "workspace:*"
 	},
 	"devDependencies": {
