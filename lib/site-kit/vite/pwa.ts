@@ -62,8 +62,8 @@ export interface PWAIdentity {
 /**
  * Upper bound for a single precached shell asset in Workbox's `injectManifest` list.
  *
- * Earth's bundled entry chunk includes MapLibre GL, the landmark catalog, and the client runtime
- * (~6.3 MB uncompressed, ~1.5 MB gzipped), which exceeds Workbox's 2 MiB default.
+ * Earth's bundled entry chunk includes MapLibre GL, the landmark catalog, and the client
+ * runtime (~6.3 MB uncompressed, ~1.5 MB gzipped), which exceeds Workbox's 2 MiB default.
  */
 const MAX_PRECACHE_FILE_BYTES = 8 * 1024 * 1024
 
