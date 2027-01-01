@@ -62,10 +62,10 @@ export interface PWAIdentity {
 /**
  * Upper bound for a single precached shell asset in Workbox's `injectManifest` list.
  *
- * Earth's bundled entry chunk includes MapLibre GL and the client runtime
- * (~4 MB uncompressed, ~900 KB gzipped), which exceeds Workbox's 2 MiB default.
+ * Earth's bundled entry chunk includes MapLibre GL, the landmark catalog, and the client
+ * runtime (~6.3 MB uncompressed, ~1.5 MB gzipped), which exceeds Workbox's 2 MiB default.
  */
-const MAX_PRECACHE_FILE_BYTES = 6 * 1024 * 1024
+const MAX_PRECACHE_FILE_BYTES = 8 * 1024 * 1024
 
 export function installablePWA(identity: PWAIdentity): Partial<VitePWAOptions> {
 	const maskable = identity.maskableIcon

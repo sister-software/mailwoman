@@ -462,6 +462,10 @@ const BANNED_VOCABULARY_ALLOWED: ReadonlyArray<readonly [prefix: string, reason:
 		"Arnis's tables quote Minecraft block ids and OpenStreetMap tag values verbatim: `cut_sandstone_slab`, `historic=city_gate`",
 	],
 	[
+		"packages/structures/data/landmarks.json",
+		"landmark catalog records real-world proper names verbatim: Golden Gate Bridge, Brandenburg Gate",
+	],
+	[
 		"packages/hrt/crates/hrt-facade/tests/",
 		"the parity fixtures record Arnis's own outputs verbatim, Minecraft block ids such as `cut_sandstone_slab` included",
 	],
