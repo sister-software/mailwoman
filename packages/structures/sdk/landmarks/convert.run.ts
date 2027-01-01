@@ -20,7 +20,8 @@ import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 
-import { isGLBLandmark, type Landmark } from "#landmarks"
+import { type Landmark, selectConvertiblePublicLandmarks } from "#landmarks"
+import { publishProblems, STRUCTURE_SOURCE_REGISTER } from "#register"
 import { convertLandmarkModel } from "#sdk/landmarks"
 import { resolveModelDownloadURL } from "#sdk/landmarks/sketchfab"
 
@@ -37,11 +38,21 @@ const landmarks = await readLocalJSONFile<Landmark[]>(
 	resolvePackagePath("@mailwoman/structures", "data", "landmarks.json")
 )
 
-const chosen = landmarks
-	.filter(isGLBLandmark)
-	.filter((landmark) => !values.landmark?.length || values.landmark.includes(landmark.id))
+const chosen = selectConvertiblePublicLandmarks(landmarks, values.landmark)
 
 for (const landmark of chosen) {
+	const registerSource = STRUCTURE_SOURCE_REGISTER.sources.find(({ sourceID }) => sourceID === landmark.model.source)
+
+	if (!registerSource) {
+		throw new Error(`${landmark.id}: register source "${landmark.model.source}" is not declared`)
+	}
+
+	const problems = publishProblems(registerSource)
+
+	if (problems.length) {
+		throw new Error(`${landmark.id}: register refuses public conversion (${problems.join("; ")})`)
+	}
+
 	const response = await fetch(await resolveModelDownloadURL(landmark.model.sourceURL), {
 		headers: { "User-Agent": "mailwoman-landmarks (+https://github.com/sister-software/mailwoman)" },
 	})

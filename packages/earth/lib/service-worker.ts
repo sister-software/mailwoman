@@ -84,6 +84,13 @@ import { CacheFirst, NetworkFirst, NetworkOnly } from "workbox-strategies"
 import { PRODUCTION_CONFIG } from "#config"
 import { createReleaseArtifactLengthLookup } from "#release-artifact-length"
 
+import {
+	isEarthRuntimeNoStoreRequest,
+	purgeEarthRuntimeCacheEntries,
+	shouldCacheManifestJSON,
+	shouldCacheTileAsset,
+} from "./runtime/cache-policy.ts"
+
 declare const self: ServiceWorkerGlobalScope
 
 /**
@@ -240,6 +247,7 @@ self.addEventListener("activate", (event) => {
 	event.waitUntil(
 		Promise.all([
 			deleteOtherBuildCaches(caches, CACHE_PREFIX, CURRENT_CACHES),
+			purgeEarthRuntimeCacheEntries(caches, [MANIFEST_CACHE, TILE_CACHE, ASSET_CACHE]),
 			self.registration.navigationPreload?.enable().catch(() => {}),
 		]).then(() => self.clients.claim())
 	)
@@ -353,8 +361,12 @@ registerRoute(
 	createRangeGuardHandler()
 )
 
+// Restricted first-party Earth runtime catalogs and meshes (`/earth-runtime/...`) stay strictly
+// `NetworkOnly` and must never enter `MANIFEST_CACHE`, `ASSET_CACHE`, or `TILE_CACHE`.
+registerRoute(({ url }) => isEarthRuntimeNoStoreRequest(url), new NetworkOnly())
+
 registerRoute(
-	({ url }) => (url.hostname === DATA_HOST || url.hostname === TILE_HOST) && url.pathname.endsWith(".json"),
+	({ url }) => shouldCacheManifestJSON(url, { dataHost: DATA_HOST, tileHost: TILE_HOST }),
 	new NetworkFirst({
 		cacheName: MANIFEST_CACHE,
 		networkTimeoutSeconds: MANIFEST_NETWORK_TIMEOUT_SECONDS,
@@ -385,7 +397,7 @@ registerRoute(
 )
 
 registerRoute(
-	({ url }) => url.hostname === TILE_HOST && TILE_PATH.test(url.pathname),
+	({ url }) => shouldCacheTileAsset(url, TILE_HOST, TILE_PATH),
 	new CacheFirst({
 		cacheName: TILE_CACHE,
 		plugins: [

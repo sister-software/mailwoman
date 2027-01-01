@@ -27,7 +27,7 @@ export const US_SOURCES: readonly StructureSource[] = [
 		attribution: "Engineering dimensions: Historic American Engineering Record (Library of Congress, Public Domain)",
 		attributionURL: "https://www.loc.gov/pictures/collection/hh/",
 		note:
-			"US federal government architectural and engineering surveys such as HAER NY-1234 (Brooklyn Bridge) " +
+			"US federal government architectural and engineering surveys such as HAER NY-18 (Brooklyn Bridge, LOC item ny1234) " +
 			"used as dimensional references for procedural Blender models.",
 	},
 	{

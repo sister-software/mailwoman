@@ -18,9 +18,11 @@ import {
 	HILLSHADE_INPUTS,
 } from "@mailwoman/structures/basemaps"
 import { commitURL } from "@mailwoman/universe/site-kit/build-info"
-import type { ReactNode } from "react"
+import { type ReactNode, useMemo } from "react"
 
 import { UNDERSEA_ATTRIBUTION } from "#runtime/undersea/names"
+
+import { useActiveLandmarkCredits } from "../scene/look/bridge.tsx"
 
 /**
  * The basemap the page loads.
@@ -84,11 +86,38 @@ export interface EarthFooterProps {
 }
 
 export function EarthFooter({ status }: EarthFooterProps): ReactNode {
+	const activeLandmarkCredits = useActiveLandmarkCredits()
+
+	const attribution = useMemo(() => {
+		if (!activeLandmarkCredits.length) return ATTRIBUTION
+
+		return [
+			...ATTRIBUTION,
+			...activeLandmarkCredits.map((credit) => (
+				<a
+					key={`landmark:${credit.id}`}
+					href={credit.url}
+					target="_blank"
+					rel="noreferrer"
+					data-landmark-credit={credit.id}
+					data-distribution={credit.distribution}
+					aria-label={
+						credit.isServiceRuntime
+							? `${credit.text}. Runtime display notice and source terms.`
+							: `${credit.text}. Source and license notice.`
+					}
+				>
+					{credit.text}
+				</a>
+			)),
+		]
+	}, [activeLandmarkCredits])
+
 	return (
 		<MapFooter
 			identity={<AppIdentity name="Mailwoman Earth" docsURL="https://mailwoman.post/docs" commitHref={commitURL} />}
 			status={status}
-			attribution={ATTRIBUTION}
+			attribution={attribution}
 		/>
 	)
 }

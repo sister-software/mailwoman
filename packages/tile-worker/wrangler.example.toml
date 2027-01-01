@@ -1,5 +1,8 @@
 # Example Cloudflare Wrangler configuration for self-hosting `@mailwoman/tile-worker`.
-# Copy to `wrangler.toml` and replace the route and R2 bucket name with your own.
+# Copy to `wrangler.toml` and replace the route, R2 bucket names, and secrets with your own.
+#
+# Restricted first-party Earth runtime delivery (`/earth-runtime/v1/*`) stays OFF by default
+# unless `MAILWOMAN_EARTH_RUNTIME_BUCKET` and `MAILWOMAN_EARTH_RUNTIME_SIGNING_SECRET` are set.
 name = "mailwoman-tiles"
 main = "./lib/_worker.ts"
 compatibility_date = "2026-10-24"
@@ -13,3 +16,58 @@ bucket_name = "your-tiles-bucket"
 
 [vars]
 PMTILES_PATH = "tiles"
+
+# ---------------------------------------------------------------------------
+# Staging environment with restricted first-party Earth runtime bucket
+# Store `MAILWOMAN_EARTH_RUNTIME_SIGNING_SECRET` via `wrangler secret put --env staging`.
+# Never point `MAILWOMAN_EARTH_RUNTIME_BUCKET` at the public `MAILWOMAN_TILES_BUCKET`.
+# ---------------------------------------------------------------------------
+# [env.staging]
+# name = "mailwoman-tiles-staging"
+# routes = [{ pattern = "tiles-staging.example.com", custom_domain = true }]
+#
+# [[env.staging.r2_buckets]]
+# binding = "MAILWOMAN_TILES_BUCKET"
+# bucket_name = "your-tiles-bucket-staging"
+#
+# [[env.staging.r2_buckets]]
+# binding = "MAILWOMAN_EARTH_RUNTIME_BUCKET"
+# bucket_name = "mailwoman-earth-runtime-staging"
+#
+# [[env.staging.ratelimits]]
+# name = "LIMITER"
+# namespace_id = "2001"
+# simple = { limit = 60, period = 60 }
+#
+# [env.staging.vars]
+# PMTILES_PATH = "tiles"
+# MAILWOMAN_EARTH_RUNTIME_ALLOWED_ORIGINS = "https://earth-staging.example.com"
+# MAILWOMAN_EARTH_RUNTIME_TOKEN_MAX_AGE_SECONDS = "300"
+# MAILWOMAN_EARTH_RUNTIME_WITHDRAWN_IDS = ""
+
+# ---------------------------------------------------------------------------
+# Production environment (operator-authorized rollout only)
+# Store `MAILWOMAN_EARTH_RUNTIME_SIGNING_SECRET` via `wrangler secret put --env production`.
+# ---------------------------------------------------------------------------
+# [env.production]
+# name = "mailwoman-tiles"
+# routes = [{ pattern = "tiles.mailwoman.post", custom_domain = true }]
+#
+# [[env.production.r2_buckets]]
+# binding = "MAILWOMAN_TILES_BUCKET"
+# bucket_name = "mailwoman-tiles"
+#
+# [[env.production.r2_buckets]]
+# binding = "MAILWOMAN_EARTH_RUNTIME_BUCKET"
+# bucket_name = "mailwoman-earth-runtime"
+#
+# [[env.production.ratelimits]]
+# name = "LIMITER"
+# namespace_id = "2002"
+# simple = { limit = 120, period = 60 }
+#
+# [env.production.vars]
+# PMTILES_PATH = "tiles"
+# MAILWOMAN_EARTH_RUNTIME_ALLOWED_ORIGINS = "https://earth.mailwoman.post"
+# MAILWOMAN_EARTH_RUNTIME_TOKEN_MAX_AGE_SECONDS = "300"
+# MAILWOMAN_EARTH_RUNTIME_WITHDRAWN_IDS = ""

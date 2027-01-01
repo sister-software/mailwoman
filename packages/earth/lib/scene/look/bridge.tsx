@@ -12,6 +12,7 @@ import type { TemporalPlaybackController, TransitionsSweepController } from "@ma
 import { createContext, type ReactNode, useCallback, useContext, useState, useSyncExternalStore } from "react"
 
 import type { CompactBuildingsLayer } from "../compact-buildings/layer.ts"
+import type { ActiveLandmarkCredit } from "../landmarks/runtime-catalog.ts"
 import type { InstancedTreesLayer } from "../trees/layer.ts"
 
 /**
@@ -24,6 +25,33 @@ export class SceneLayerRegistry {
 	#transitionsSweep: TransitionsSweepController | null = null
 	#suppressedBridgeCorridors: readonly BridgeCorridorRing[] = []
 	#bridgeCorridorListeners = new Set<(corridors: readonly BridgeCorridorRing[]) => void>()
+	#activeLandmarkCredits: readonly ActiveLandmarkCredit[] = []
+	#landmarkCreditListeners = new Set<() => void>()
+
+	get activeLandmarkCredits(): readonly ActiveLandmarkCredit[] {
+		return this.#activeLandmarkCredits
+	}
+
+	setActiveLandmarkCredits(credits: readonly ActiveLandmarkCredit[]): void {
+		const prevKey = this.#activeLandmarkCredits.map((entry) => `${entry.id}:${entry.text}`).join("|")
+		const nextKey = credits.map((entry) => `${entry.id}:${entry.text}`).join("|")
+
+		if (prevKey === nextKey) return
+
+		this.#activeLandmarkCredits = credits
+
+		for (const listener of this.#landmarkCreditListeners) {
+			listener()
+		}
+	}
+
+	subscribeActiveLandmarkCredits(listener: () => void): () => void {
+		this.#landmarkCreditListeners.add(listener)
+
+		return () => {
+			this.#landmarkCreditListeners.delete(listener)
+		}
+	}
 
 	get suppressedBridgeCorridors(): readonly BridgeCorridorRing[] {
 		return this.#suppressedBridgeCorridors
@@ -143,6 +171,30 @@ export function useSceneLookStore(): SceneLookStore {
  */
 export function useSceneLayerHandles(): SceneLayerRegistry {
 	return useSceneLookBridge().layers
+}
+
+const EMPTY_LANDMARK_CREDITS: readonly ActiveLandmarkCredit[] = []
+const NOOP_SUBSCRIBE = () => () => {}
+
+/**
+ * Subscribes to active loaded landmark credits when mounted inside `<SceneLookProvider>`,
+ * returning an empty array when rendered standalone outside the provider.
+ */
+export function useActiveLandmarkCredits(): readonly ActiveLandmarkCredit[] {
+	const bridge = useContext(SceneLookContext)
+
+	const subscribe = useCallback(
+		(onStoreChange: () => void) =>
+			bridge ? bridge.layers.subscribeActiveLandmarkCredits(onStoreChange) : NOOP_SUBSCRIBE(),
+		[bridge]
+	)
+
+	const getSnapshot = useCallback(
+		() => (bridge ? bridge.layers.activeLandmarkCredits : EMPTY_LANDMARK_CREDITS),
+		[bridge]
+	)
+
+	return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
 
 /**

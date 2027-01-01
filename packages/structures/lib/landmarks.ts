@@ -11,7 +11,7 @@
  */
 
 import { readAccessor, readGLB, readGLTFPrimitiveColors } from "#glb"
-import type { DepictedWorkRights } from "#types"
+import { AssetDistribution, type DepictedWorkRights, type EarthDeliveryCacheMode } from "#types"
 
 /**
  * How Earth gets a landmark's mesh.
@@ -35,6 +35,10 @@ export type LandmarkModelFormat = (typeof LandmarkModelFormat)[keyof typeof Land
  */
 export interface LandmarkLOD {
 	/**
+	 * Optional integer LOD index (`0` finest, increasing for coarser levels).
+	 */
+	lod?: number
+	/**
 	 * Minimum projected screen extent in CSS pixels at which this LOD activates.
 	 */
 	minPixels?: number
@@ -54,6 +58,23 @@ export interface LandmarkLOD {
 	 * Triangle count recorded at build time for budget audits.
 	 */
 	triangles?: number
+	/**
+	 * Uncompressed GLB byte length recorded at build time.
+	 */
+	bytes?: number
+}
+
+/**
+ * One centerline elevation control point along a modeled bridge deck, in meters above sea level.
+ */
+export interface DeckProfilePoint {
+	/**
+	 * Human-readable structural reference label, such as `anchorage.manhattan` or `midspan`.
+	 */
+	label: string
+	lon: number
+	lat: number
+	elevationM: number
 }
 
 /**
@@ -90,6 +111,10 @@ export interface LandmarkGLBModel {
 	 */
 	preserveScale?: boolean
 	/**
+	 * When `true`, vertex and material colors encoded in the GLB v2 payload render directly.
+	 */
+	preserveMaterials?: boolean
+	/**
 	 * Optional multi-LOD GLB variants ordered from coarsest to finest.
 	 */
 	lods?: readonly LandmarkLOD[]
@@ -100,6 +125,15 @@ export interface LandmarkProceduralModel {
 }
 
 export type LandmarkModel = LandmarkGLBModel | LandmarkProceduralModel
+
+/**
+ * Credit and rights notice metadata rendered in Earth's footer when a landmark is active.
+ */
+export interface LandmarkCredit {
+	readonly text: string
+	readonly url?: string
+	readonly termsSummary?: string
+}
 
 /**
  * One landmark.
@@ -163,6 +197,33 @@ export interface Landmark {
 	 */
 	suppressBridgeCorridor?: readonly (readonly [number, number])[]
 	/**
+	 * Optional ordered centerline elevation points for bespoke bridge deck interpolation and ramp handoff.
+	 */
+	deckProfile?: readonly DeckProfilePoint[]
+	/**
+	 * Distribution class governing where and how this landmark may be served.
+	 *
+	 * Entries in public `data/landmarks.json` default to `public-redistribution`.
+	 */
+	distribution?: AssetDistribution
+	/**
+	 * Browser and edge cache policy required for this landmark's geometry.
+	 */
+	cacheMode?: EarthDeliveryCacheMode
+	/**
+	 * Policy and generator revision tag for runtime catalog staleness and withdrawal checks.
+	 */
+	policyRevision?: string
+	/**
+	 * Visible attribution and terms summary surfaced in Earth's footer while loaded.
+	 */
+	credit?: LandmarkCredit
+	/**
+	 * When a service-runtime landmark supersedes a public placeholder or procedural entry,
+	 * names the public landmark id replaced only while the runtime entry is active.
+	 */
+	replacesPublicID?: string
+	/**
 	 * Separate copyright and freedom-of-panorama posture for the depicted physical structure.
 	 */
 	depictedWorkRights?: DepictedWorkRights
@@ -174,6 +235,95 @@ export interface Landmark {
  */
 export function isGLBLandmark(landmark: Landmark): landmark is Landmark & { model: LandmarkGLBModel } {
 	return landmark.model.format === LandmarkModelFormat.GLB
+}
+
+/**
+ * Whether a landmark is classified for public redistribution (the default for `data/landmarks.json`).
+ */
+export function isPublicLandmark(landmark: Landmark): boolean {
+	return (landmark.distribution ?? AssetDistribution.PublicRedistribution) === AssetDistribution.PublicRedistribution
+}
+
+/**
+ * Whether a landmark is restricted to first-party Mailwoman Earth service-runtime delivery.
+ */
+export function isServiceRuntimeLandmark(landmark: Landmark): boolean {
+	return landmark.distribution === AssetDistribution.ServiceRuntime
+}
+
+const DOWNLOADABLE_MODEL_URL_PATTERN = /\.(?:glb|gltf|zip)(?:$|\?)/iu
+
+/**
+ * Whether a public GLB landmark's `sourceURL` points at a downloadable 3D model source
+ * (Sketchfab model page or direct `.glb`/`.gltf`/`.zip` download) rather than a reference webpage.
+ */
+export function isDownloadableModelSourceURL(url: string): boolean {
+	try {
+		const parsed = new URL(url)
+
+		if (parsed.hostname === "sketchfab.com" || parsed.hostname.endsWith(".sketchfab.com")) {
+			return parsed.pathname.includes("/3d-models/")
+		}
+
+		if (parsed.hostname === "3dmr.eu" && parsed.pathname.startsWith("/api/model/")) {
+			return true
+		}
+
+		return DOWNLOADABLE_MODEL_URL_PATTERN.test(parsed.pathname)
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Filters `landmarks` to explicitly public, downloadable v1 GLB entries suitable for
+ * the legacy third-party model converter (`sdk/landmarks/convert.run.ts`).
+ *
+ * Refuses explicitly requested IDs that are restricted (`service-runtime`, `customer-deployment`, `private`),
+ * FFS v2 authored meshes, or reference webpages rather than downloadable model assets.
+ */
+export function selectConvertiblePublicLandmarks(
+	landmarks: readonly Landmark[],
+	requestedIDs?: readonly string[]
+): Array<Landmark & { model: LandmarkGLBModel }> {
+	const requested = requestedIDs?.length ? new Set(requestedIDs) : null
+	const selected: Array<Landmark & { model: LandmarkGLBModel }> = []
+
+	for (const landmark of landmarks) {
+		if (requested && !requested.has(landmark.id)) continue
+
+		if (!isGLBLandmark(landmark)) {
+			if (requested) {
+				throw new Error(`${landmark.id}: procedural landmarks are not converted by convert.run.ts`)
+			}
+
+			continue
+		}
+
+		if (!isPublicLandmark(landmark)) {
+			if (requested) {
+				throw new Error(
+					`${landmark.id}: refusing convert.run.ts for non-public distribution "${landmark.distribution ?? "unknown"}"`
+				)
+			}
+
+			continue
+		}
+
+		if (landmark.model.version === 2 || !isDownloadableModelSourceURL(landmark.model.sourceURL)) {
+			if (requested) {
+				throw new Error(
+					`${landmark.id}: sourceURL "${landmark.model.sourceURL}" is a reference webpage or FFS v2 build, not a downloadable model asset`
+				)
+			}
+
+			continue
+		}
+
+		selected.push(landmark)
+	}
+
+	return selected
 }
 
 /**

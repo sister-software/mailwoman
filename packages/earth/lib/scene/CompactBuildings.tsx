@@ -12,7 +12,7 @@
 import { type CityTileset, cityTilesetPath } from "@mailwoman/structures/city-tilesets"
 import cityTilesets from "@mailwoman/structures/data/city-tilesets.json" with { type: "json" }
 import landmarksData from "@mailwoman/structures/data/landmarks.json" with { type: "json" }
-import type { Landmark } from "@mailwoman/structures/landmarks"
+import { isPublicLandmark, type Landmark } from "@mailwoman/structures/landmarks"
 import type { Map as MapLibreMap } from "maplibre-gl"
 import { useEffect, useRef, useState } from "react"
 import { useMap } from "react-map-gl/maplibre"
@@ -40,6 +40,13 @@ import {
 } from "./landmarks/bridge-suppression.ts"
 import { LANDMARKS_LAYER_ID, LandmarksLayer } from "./landmarks/layer.ts"
 import { collectLoadedLandmarkSuppressions } from "./landmarks/placement.ts"
+import {
+	collectActiveLandmarkCredits,
+	type EarthRuntimeCatalogResponse,
+	EarthRuntimeSessionStore,
+	mergeLandmarkCatalogs,
+	resolveLandmarkFetchRequest,
+} from "./landmarks/runtime-catalog.ts"
 import { useSceneLayerHandles, useSceneLookStore } from "./look/bridge.tsx"
 import { findFirstSymbolLayer } from "./mercator-world.ts"
 
@@ -68,12 +75,65 @@ const CITY_MODELS_DWELL: DwellCriteria = {
 }
 
 const CITY_TILESETS = cityTilesets as CityTileset[]
-const LANDMARKS = landmarksData as Landmark[]
+const PUBLIC_LANDMARKS = (landmarksData as Landmark[]).filter(isPublicLandmark)
 
-const WATCHED_LANDMARK_IDS: ReadonlySet<number> = new Set(LANDMARKS.flatMap((entry) => entry.suppressFeatureIDs ?? []))
+function watchIDsForLandmarks(landmarks: readonly Landmark[]): ReadonlySet<number> {
+	return new Set(landmarks.flatMap((entry) => entry.suppressFeatureIDs ?? []))
+}
 
 function resolveLandmarkURL(path: string): string {
 	return path.startsWith("/") ? path : new URL(path, PRODUCTION_CONFIG.tileWorkerURL).href
+}
+
+function isAdmittedRuntimeOrigin(resolved: URL): boolean {
+	if (globalThis.location === undefined) return false
+
+	if (resolved.origin === globalThis.location.origin) return true
+
+	if (resolved.hostname === "127.0.0.1" || resolved.hostname === "localhost") {
+		return globalThis.location.hostname === "localhost" || globalThis.location.hostname === "127.0.0.1"
+	}
+
+	return resolved.hostname === "mailwoman.post" || resolved.hostname.endsWith(".mailwoman.post")
+}
+
+/**
+ * Resolves an optional explicit static runtime catalog URL from `?earth-runtime=<url>`
+ * for local rendering smoke tests.
+ *
+ * Returns `null` when unset so production incurs zero extra requests.
+ */
+function resolveEarthRuntimeCatalogURL(): URL | null {
+	const raw = pageSearchParam("earth-runtime")
+
+	if (!raw || globalThis.location === undefined) return null
+
+	try {
+		const resolved = new URL(raw, globalThis.location.href)
+
+		return isAdmittedRuntimeOrigin(resolved) ? resolved : null
+	} catch {
+		return null
+	}
+}
+
+/**
+ * Resolves an optional explicit runtime Worker origin from `?earth-runtime-origin=<url>`
+ * so Earth connects to `POST /earth-runtime/v1/session`, `GET /earth-runtime/v1/catalog.json`,
+ * and tokenized `GET /earth-runtime/v1/landmarks/:file`.
+ */
+function resolveEarthRuntimeWorkerOrigin(): URL | null {
+	const raw = pageSearchParam("earth-runtime-origin")
+
+	if (!raw || globalThis.location === undefined) return null
+
+	try {
+		const resolved = new URL(raw, globalThis.location.href)
+
+		return isAdmittedRuntimeOrigin(resolved) ? new URL("/", resolved) : null
+	} catch {
+		return null
+	}
 }
 
 /**
@@ -201,18 +261,32 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 		)
 
 		buildings.setSceneLook(lookStore.resolved)
-		buildings.setWatchAssemblyIDs(WATCHED_LANDMARK_IDS)
+		buildings.setWatchAssemblyIDs(watchIDsForLandmarks(PUBLIC_LANDMARKS))
 
 		const savedBridgeFilters: SavedBridgeLayerFilters = new Map()
 		let activeBridgeCorridors: ReadonlyArray<readonly (readonly [number, number])[]> = []
+		const runtimeWorkerOrigin = resolveEarthRuntimeWorkerOrigin()
+		const runtimeCatalogURL = runtimeWorkerOrigin ? null : resolveEarthRuntimeCatalogURL()
+
+		const sessionClient = runtimeWorkerOrigin
+			? new EarthRuntimeSessionStore({ runtimeOrigin: runtimeWorkerOrigin })
+			: null
+
+		const runtimeBaseURL = runtimeWorkerOrigin ?? (runtimeCatalogURL ? new URL("/", runtimeCatalogURL) : null)
 
 		const syncHiddenAreas = () => {
 			buildings.setHiddenAreas([...landmarkFallbackAreasRef.current, ...cityBoundsRef.current])
 		}
 
 		const landmarksLayer = new LandmarksLayer({
-			landmarks: LANDMARKS,
+			landmarks: PUBLIC_LANDMARKS,
 			resolveModelURL: resolveLandmarkURL,
+			resolveModelRequest: (landmark, path) =>
+				resolveLandmarkFetchRequest(landmark, path, {
+					publicTileOrigin: PRODUCTION_CONFIG.tileWorkerURL,
+					runtimeBaseURL,
+					...(sessionClient ? { getRuntimeToken: (pathname) => sessionClient.getTokenForPath(pathname) } : {}),
+				}),
 			onLoadedChange: (loaded, viewBounds) => {
 				const suppression = collectLoadedLandmarkSuppressions(loaded, viewBounds, MAX_HIDDEN_AREAS)
 				buildings.setSuppressedAssemblyIDs(suppression.assemblyIDs)
@@ -221,10 +295,65 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 				activeBridgeCorridors = suppression.bridgeCorridors
 				applyLoadedBridgeCorridorSuppression(map, activeBridgeCorridors, savedBridgeFilters)
 				layerHandles.setSuppressedBridgeCorridors(activeBridgeCorridors)
+				layerHandles.setActiveLandmarkCredits(collectActiveLandmarkCredits(loaded))
 			},
 		})
 
 		landmarksLayer.setSceneLook(lookStore.resolved)
+
+		let runtimeDisposed = false
+
+		const applyRuntimeCatalogPayload = (payload: EarthRuntimeCatalogResponse | null) => {
+			if (runtimeDisposed) return
+
+			const merged = mergeLandmarkCatalogs(PUBLIC_LANDMARKS, payload)
+			buildings.setWatchAssemblyIDs(watchIDsForLandmarks(merged.landmarks))
+			landmarksLayer.setLandmarks(merged.landmarks)
+		}
+
+		const refreshRuntimeCatalog = async (forceSessionRefresh = false) => {
+			if (runtimeDisposed) return
+
+			if (sessionClient) {
+				try {
+					const payload = await sessionClient.fetchCatalog(forceSessionRefresh)
+					applyRuntimeCatalogPayload(payload)
+				} catch {
+					applyRuntimeCatalogPayload(null)
+				}
+
+				return
+			}
+
+			if (!runtimeCatalogURL) return
+
+			try {
+				const response = await fetch(runtimeCatalogURL.href, { cache: "no-store" })
+
+				if (!response.ok) {
+					applyRuntimeCatalogPayload(null)
+
+					return
+				}
+
+				const payload = (await response.json()) as EarthRuntimeCatalogResponse
+				applyRuntimeCatalogPayload(payload)
+			} catch {
+				// Graceful fallback to public/procedural landmarks when runtime catalog is unreachable.
+				applyRuntimeCatalogPayload(null)
+			}
+		}
+
+		const onRuntimeRefresh = () => {
+			void refreshRuntimeCatalog(true)
+		}
+
+		const hasRuntimeSource = Boolean(sessionClient || runtimeCatalogURL)
+
+		if (hasRuntimeSource) {
+			void refreshRuntimeCatalog(false)
+			globalThis.addEventListener("mailwoman:earth-runtime-refresh", onRuntimeRefresh)
+		}
 
 		const unsubscribeLook = lookStore.subscribe((resolved) => {
 			buildings.setSceneLook(resolved)
@@ -288,6 +417,13 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 		map.on("idle", mount)
 
 		return () => {
+			runtimeDisposed = true
+			sessionClient?.clear()
+
+			if (hasRuntimeSource) {
+				globalThis.removeEventListener("mailwoman:earth-runtime-refresh", onRuntimeRefresh)
+			}
+
 			unregisterLayer()
 			unsubscribeLook()
 			map.off("style.load", onStyleReload)
@@ -299,6 +435,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			landmarkFallbackAreasRef.current = []
 			restoreBridgeCorridorSuppression(map, savedBridgeFilters)
 			layerHandles.setSuppressedBridgeCorridors([])
+			layerHandles.setActiveLandmarkCredits([])
 
 			if (map.getLayer(LANDMARKS_LAYER_ID)) {
 				map.removeLayer(LANDMARKS_LAYER_ID)

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { LicenseReviewState, OperationPermission, PermissionBasis } from "@mailwoman/license/decision"
+import { LicenseReviewState, OperationPermission, PermissionBasis, UsePurpose } from "@mailwoman/license/decision"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -15,8 +15,20 @@ import {
 	HILLSHADE_INPUTS,
 } from "#basemaps"
 import { basemapBOMComponent } from "#bom"
-import { auditStructureRegister, publishProblems, STRUCTURE_SOURCE_REGISTER } from "#register"
-import { PUBLISH_OPERATIONS, StructureDetail, type StructureSourceRegister } from "#types"
+import {
+	auditStructureRegister,
+	distributionProblems,
+	earthDeliveryProblems,
+	publishProblems,
+	STRUCTURE_SOURCE_REGISTER,
+} from "#register"
+import {
+	AssetDistribution,
+	EARTH_DELIVERY_OPERATIONS,
+	PUBLISH_OPERATIONS,
+	StructureDetail,
+	type StructureSourceRegister,
+} from "#types"
 
 const SOURCE = {
 	sourceID: "zz-example",
@@ -87,6 +99,83 @@ describe("publishProblems", () => {
 		}
 
 		expect(publishProblems(SOURCE, register)).toHaveLength(PUBLISH_OPERATIONS.length - 1)
+	})
+})
+
+describe("earthDeliveryProblems and distributionProblems", () => {
+	it("reports unreviewed commercial-use and sale purposes separately from operation grants", () => {
+		const register: StructureSourceRegister = {
+			sources: [SOURCE],
+			licenses: [
+				{
+					licenseID: "zz-example",
+					state: LicenseReviewState.Elected,
+					electedTerms: "Example Service Runtime License",
+					retrievedCopy: "data/licenses/zz-example.txt",
+					electedBecause: "permits first-party service runtime without customer sales",
+					operations: Object.fromEntries(
+						EARTH_DELIVERY_OPERATIONS.map((operation) => [
+							operation,
+							{ permission: OperationPermission.Permitted, basis: PermissionBasis.PublisherGrant, because: "§2" },
+						])
+					),
+					purposes: {
+						[UsePurpose.CommercialUse]: {
+							permission: OperationPermission.Permitted,
+							basis: PermissionBasis.PublisherGrant,
+							because: "§2 commercial service runtime",
+						},
+						[UsePurpose.Sale]: {
+							permission: OperationPermission.Refused,
+							because: "§3 prohibits selling or sublicensing meshes to customers",
+						},
+					},
+				},
+			],
+		}
+
+		expect(earthDeliveryProblems(SOURCE, register)).toEqual([])
+		expect(distributionProblems(SOURCE, AssetDistribution.ServiceRuntime, register)).toEqual([])
+
+		const customerProblems = distributionProblems(SOURCE, AssetDistribution.CustomerDeployment, register)
+		expect(customerProblems.some((problem) => problem.includes("commercial-sublicense"))).toBe(true)
+		expect(customerProblems.some((problem) => problem.includes("sale"))).toBe(true)
+
+		// Missing purposes field fails earthDeliveryProblems even if all operations are permitted.
+		const missingPurposesRegister: StructureSourceRegister = {
+			sources: [SOURCE],
+			licenses: [
+				{
+					...register.licenses[0]!,
+					state: LicenseReviewState.Elected,
+					electedTerms: "Example Open Licence 1.0",
+					retrievedCopy: "data/licenses/zz-example.txt",
+					electedBecause: "operations reviewed without purpose review",
+					operations: Object.fromEntries(
+						PUBLISH_OPERATIONS.map((operation) => [
+							operation,
+							{ permission: OperationPermission.Permitted, basis: PermissionBasis.PublisherGrant, because: "§2" },
+						])
+					),
+					purposes: undefined,
+				},
+			],
+		}
+
+		expect(publishProblems(SOURCE, missingPurposesRegister)).toEqual([])
+
+		expect(earthDeliveryProblems(SOURCE, missingPurposesRegister)).toEqual([
+			"the elected terms read unreviewed for commercial-use: the elected terms do not state whether commercial-use is permitted",
+		])
+	})
+
+	it("keeps br-rio-corcovado-reference unchecked and blocked for every delivery class", () => {
+		const rio = STRUCTURE_SOURCE_REGISTER.sources.find((entry) => entry.sourceID === "br-rio-corcovado-reference")
+
+		expect(rio).toBeDefined()
+		expect(publishProblems(rio!)).not.toEqual([])
+		expect(distributionProblems(rio!, AssetDistribution.ServiceRuntime)).not.toEqual([])
+		expect(distributionProblems(rio!, AssetDistribution.CustomerDeployment)).not.toEqual([])
 	})
 })
 
