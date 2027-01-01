@@ -10,7 +10,7 @@
 
 import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { resolvePackageDirectory } from "@mailwoman/core/module/resolvers"
-import { tryParsingJSON, stringifyJSON } from "@mailwoman/core/values/json"
+import { tryParsingJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { type PathBuilder, type PathBuilderLike, resolvePathBuilder } from "path-ts"
 import { TextSpliterator } from "spliterator"
 import { Globerator } from "spliterator/node/fs"

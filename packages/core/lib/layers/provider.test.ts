@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { CoverageBasis } from "@mailwoman/evidence"
+import { LayerTier } from "@mailwoman/license/publication"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"
 
@@ -11,7 +12,6 @@ import {
 	createLayerCoverageTable,
 	createLayerManifestTable,
 	LayerFreshnessPolicy,
-	LayerTier,
 	type layerschemadatabase,
 } from "#layers/schema"
 

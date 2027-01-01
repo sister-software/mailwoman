@@ -16,8 +16,8 @@
  */
 
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { writeVarietySample } from "@mailwoman/corpus/tools/variety-sample"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 const { values } = parseArguments({
 	options: {

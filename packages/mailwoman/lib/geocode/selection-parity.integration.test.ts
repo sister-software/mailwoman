@@ -30,11 +30,10 @@ import {
 	ArtifactFormat,
 	BuildRecipeName,
 	LayerFreshnessPolicy,
-	LayerTier,
 	type SelectionEntry,
 	ServingRole,
 } from "@mailwoman/core/layers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { LayerTier } from "@mailwoman/license/publication"
 import { WOFReverseGeocoder } from "@mailwoman/resolver-wof-sqlite"
 import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import { openAddressLayerLookup } from "@mailwoman/resolver-wof-sqlite/address/keys/open"
@@ -50,6 +49,7 @@ import {
 } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { wofDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { ServiceRegistry } from "async-init"
 import type { PathBuilder, PathBuilderLike } from "path-ts"

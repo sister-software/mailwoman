@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { createHash, sha256Hex } from "@mailwoman/core/crypto/hash"
-import { prettyJSON } from "@mailwoman/core/values/json"
+import { prettyJSON } from "@mailwoman/sdk/values/json"
 import { expect, test } from "vitest"
 
 import { wellKnownCheck } from "#repo-health/checks/well-known"

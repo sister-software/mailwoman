@@ -18,8 +18,8 @@
 
 import { formatFileSize } from "@mailwoman/core/fs/readers/stat"
 import { repoRootPath } from "@mailwoman/core/paths"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { buildSHA as resolveBuildSHA } from "@mailwoman/gazetteer/tools/pipeline/manifest/stamp-manifest"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import {
 	type CommandSpec,

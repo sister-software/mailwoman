@@ -10,8 +10,8 @@
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { GitClient } from "@mailwoman/core/repo/git"
-import { canonicalJSON, parseJSONStrict } from "@mailwoman/core/values/json"
 import { isPlainObject } from "@mailwoman/core/values/objects"
+import { canonicalJSON, parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 import { TextSpliterator } from "spliterator"
 

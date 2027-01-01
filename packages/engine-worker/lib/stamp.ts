@@ -6,9 +6,10 @@
  */
 
 import { verifyLicenseKey } from "@mailwoman/core/license/key"
-import { buildEngineStamp, type EngineStamp } from "@mailwoman/core/license/stamp"
+import { buildEngineStamp } from "@mailwoman/core/license/stamp"
 import { licenseExpiryInstant } from "@mailwoman/license/product/token"
 import { trustedLicenseSigningKeys } from "@mailwoman/license/product/trust"
+import type { EngineStamp } from "@mailwoman/sdk/wire/geocode"
 
 /**
  * Configuration for {@link createWorkerEngineStampVerifier}.

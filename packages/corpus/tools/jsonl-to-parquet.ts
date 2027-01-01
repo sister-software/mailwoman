@@ -20,8 +20,8 @@
 
 import { openWriteStream } from "@mailwoman/core/fs/streams"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { committedRowLicenses, type RowLicenses } from "@mailwoman/source-register/row-license"
 import type { PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"

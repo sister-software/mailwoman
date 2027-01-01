@@ -8,7 +8,7 @@
  */
 
 import type { LoadLedgerSnapshot } from "@mailwoman/core/asset/load-ledger"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { afterAll, afterEach, describe, expect, test, vi } from "vitest"
 
 const { classifierLoad, fstLoad, morphologyLoad } = vi.hoisted(() => ({

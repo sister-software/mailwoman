@@ -8,7 +8,7 @@
  * and Earth's Look Dev drag-and-drop archetype hot-swap so browser previews match baked assets.
  */
 
-import { parseJSONStrict } from "@mailwoman/core/values/json"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 
 import {
 	type FoliageArchetypeID,

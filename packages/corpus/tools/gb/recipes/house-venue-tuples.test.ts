@@ -9,7 +9,7 @@
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { SeededRandom } from "@mailwoman/core/math/random"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, it } from "vitest"
 
 import { GB_OS_OPEN_ADAPTER_ID } from "#sdk/gb/adapters/os-open/adapter"

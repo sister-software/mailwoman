@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { parseJSONArray, tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, it, test } from "vitest"
 
-import { parseJSONArray, tryParsingJSON } from "#values/json"
 import { flattenObject, isRecordLike, omitNullable, pick } from "#values/objects"
 
 test("pick: selects the listed keys from an array of keys", () => {

@@ -95,7 +95,7 @@ if (process.getBuiltinModule("node:cluster").isPrimary && exitCode === 0 && !isH
 
 		printLicenseNotice(await resolveEngineStamp())
 	} catch (error) {
-		const { errorMessage } = await import("@mailwoman/core/errors")
+		const { errorMessage } = await import("@mailwoman/sdk/errors/schema")
 
 		console.error(`[license] posture unavailable: ${errorMessage(error)}`)
 	}

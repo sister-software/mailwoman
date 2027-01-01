@@ -7,11 +7,11 @@ import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { runFileSync, spawnProcessSync } from "@mailwoman/core/scripting/process"
 import { childEnv } from "@mailwoman/core/scripting/utils"
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
 import {
 	type AddressDetailDatabase,
 	createAddressDetailTable,
 } from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
+import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, test } from "vitest"
 

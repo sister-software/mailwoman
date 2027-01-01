@@ -3,7 +3,7 @@
 
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { Globerator } from "spliterator/node/fs"
 import { describe, expect, it } from "vitest"
 

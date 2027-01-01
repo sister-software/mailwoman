@@ -13,8 +13,8 @@ import {
 	ResourceErrorKind,
 	resourceErrorKind,
 } from "@mailwoman/core/api"
-import { ResourceError } from "@mailwoman/core/errors"
 import type { IRuntimeLogger } from "@mailwoman/logger"
+import { ResourceError } from "@mailwoman/sdk/errors/schema"
 
 /**
  * Default base URL for Ordnance Survey Data Hub APIs.

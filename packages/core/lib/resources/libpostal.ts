@@ -7,9 +7,8 @@
  *   The dictionary files themselves ship in `@mailwoman/dictionaries`, which also owns their readers.
  */
 
+import type { Alpha2LanguageCode } from "@mailwoman/registry/iso639/codes"
 import { TextSpliterator } from "spliterator"
-
-import type { Alpha2LanguageCode } from "#resources/languages/types.gen"
 
 /**
  * A libpostal dictionary language, or `all` for the language-agnostic directory.

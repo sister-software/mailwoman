@@ -2,11 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type {
+	LayerSpecification,
 	RasterDEMSourceSpecification,
 	RasterSourceSpecification,
 	VectorSourceSpecification,
 } from "@maplibre/maplibre-gl-style-spec"
 
+import { withLayerToggle } from "#layer-toggles"
+import { LayerID } from "#styles/layers"
 import { TileSetSourceID } from "#styles/sources"
 
 /**
@@ -109,9 +112,172 @@ export const BathymetryContoursTileSetID = TileSetSourceID("bathymetry-contours"
 export const HillshadeTileSetID = TileSetSourceID("hillshade")
 
 /**
+ * Identifier for the `maxzoom: 4` hillshade DEM clone.
+ *
+ * Holds z4 Terrarium relief steady across `3.5z` while z5 relief fades in.
+ */
+export const HillshadeCoarseZ4TileSetID = TileSetSourceID("hillshade-z4")
+
+/**
+ * Identifier for the `maxzoom: 5` hillshade DEM clone.
+ *
+ * Holds z5 Terrarium relief steady across `4.5z` while z6+ relief fades in.
+ */
+export const HillshadeCoarseZ5TileSetID = TileSetSourceID("hillshade-z5")
+
+/**
  * Identifier for the 3D terrain mesh DEM tileset.
  *
  * Separate from {@link HillshadeTileSetID} so MapLibre avoids shared-source contention.
  * Both sources share the same edge-cached Terrarium tile URL.
  */
 export const TerrainTileSetID = TileSetSourceID("terrain")
+
+/**
+ * Layer id for the z4 low-zoom multidirectional hillshade underlay.
+ */
+export const HillsZ4LayerID = LayerID(HillshadeTileSetID, "hills-z4")
+
+/**
+ * Layer id for the z5 low-zoom multidirectional hillshade underlay.
+ */
+export const HillsZ5LayerID = LayerID(HillshadeTileSetID, "hills-z5")
+
+/**
+ * Layer id for the primary multidirectional hillshade raster drawn beneath the ocean fill.
+ */
+export const HillsLayerID = LayerID(HillshadeTileSetID, "hills")
+
+/**
+ * Layer id for the secondary slope-weighted relief raster drawn directly above {@link HillsLayerID}.
+ */
+export const HillsSlopeLayerID = LayerID(HillshadeTileSetID, "hills-slope")
+
+const MULTIDIRECTIONAL_HILLSHADE_BASE_PAINT = {
+	"hillshade-method": "multidirectional" as const,
+	"hillshade-illumination-anchor": "map" as const,
+	"hillshade-illumination-direction": [315, 270, 20],
+	"hillshade-illumination-altitude": [30, 30, 30],
+	"hillshade-highlight-color": ["rgba(255, 252, 238, 0.62)", "rgba(252, 248, 236, 0.45)", "rgba(244, 248, 252, 0.35)"],
+	"hillshade-shadow-color": ["rgba(48, 68, 86, 0.46)", "rgba(62, 78, 92, 0.34)", "rgba(72, 86, 98, 0.28)"],
+}
+
+/**
+ * z4 Terrarium multidirectional hillshade underlay.
+ *
+ * Fades in from z3 to z3.45 and dissolves into z5 relief from z3.55 to z4.05.
+ */
+export const HillsZ4Layer: LayerSpecification = withLayerToggle(
+	{
+		id: HillsZ4LayerID,
+		type: "hillshade",
+		source: HillshadeCoarseZ4TileSetID,
+		minzoom: 3,
+		maxzoom: 4.1,
+		paint: {
+			...MULTIDIRECTIONAL_HILLSHADE_BASE_PAINT,
+			"hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 3, 0, 3.45, 0.32, 3.55, 0.32, 4.05, 0],
+		},
+	},
+	"relief"
+)
+
+/**
+ * z5 Terrarium multidirectional hillshade underlay.
+ *
+ * Fades in from z3.55 to z4.05 and dissolves into z6+ relief from z4.5 to z5.05.
+ */
+export const HillsZ5Layer: LayerSpecification = withLayerToggle(
+	{
+		id: HillsZ5LayerID,
+		type: "hillshade",
+		source: HillshadeCoarseZ5TileSetID,
+		minzoom: 3.55,
+		maxzoom: 5.1,
+		paint: {
+			...MULTIDIRECTIONAL_HILLSHADE_BASE_PAINT,
+			"hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 3.55, 0, 4.05, 0.38, 4.5, 0.42, 5.05, 0],
+		},
+	},
+	"relief"
+)
+
+/**
+ * Swiss-style multidirectional terrain hillshade drawn over land fills and beneath the ocean fill.
+ */
+export const HillsLayer: LayerSpecification = withLayerToggle(
+	{
+		id: HillsLayerID,
+		type: "hillshade",
+		source: HillshadeTileSetID,
+		minzoom: 4.55,
+		maxzoom: 16.5,
+		paint: {
+			...MULTIDIRECTIONAL_HILLSHADE_BASE_PAINT,
+			"hillshade-exaggeration": [
+				"interpolate",
+				["linear"],
+				["zoom"],
+				4.55,
+				0,
+				5.05,
+				0.46,
+				6,
+				0.52,
+				9,
+				0.58,
+				12.5,
+				0.48,
+				14.5,
+				0.28,
+				16,
+				0,
+			],
+		},
+	},
+	"relief"
+)
+
+/**
+ * Slope-weighted secondary relief pass using MapLibre's `combined` shader.
+ */
+export const HillsSlopeLayer: LayerSpecification = withLayerToggle(
+	{
+		id: HillsSlopeLayerID,
+		type: "hillshade",
+		source: HillshadeTileSetID,
+		minzoom: 6,
+		maxzoom: 16,
+		paint: {
+			"hillshade-method": "combined",
+			"hillshade-illumination-anchor": "map",
+			"hillshade-illumination-direction": 315,
+			"hillshade-illumination-altitude": 35,
+			"hillshade-highlight-color": "rgba(255, 252, 242, 0.26)",
+			"hillshade-shadow-color": "rgba(52, 68, 84, 0.28)",
+			"hillshade-exaggeration": [
+				"interpolate",
+				["linear"],
+				["zoom"],
+				6,
+				0,
+				6.8,
+				0.18,
+				10,
+				0.26,
+				13,
+				0.3,
+				15,
+				0.14,
+				16,
+				0,
+			],
+		},
+	},
+	"relief"
+)
+
+/**
+ * Ordered hillshade relief band spanning z3 through z16.5.
+ */
+export const ReliefLayers: LayerSpecification[] = [HillsZ4Layer, HillsZ5Layer, HillsLayer, HillsSlopeLayer]

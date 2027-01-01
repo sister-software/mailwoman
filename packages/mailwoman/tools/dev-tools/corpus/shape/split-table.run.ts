@@ -20,11 +20,11 @@ import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { formatPercent } from "@mailwoman/core/math/stats"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { recordIDSQL } from "@mailwoman/corpus/adapters/record-id"
 import { localManifestFilePath } from "@mailwoman/corpus/overlay/manifest"
 import { defaultHoldouts, HASHED_PLACE_HOLDOUT_SHARE } from "@mailwoman/corpus/utils/split"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 const { values: args } = parseArguments({
 	options: {

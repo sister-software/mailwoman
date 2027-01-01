@@ -26,8 +26,8 @@ import { wofReposPath } from "@mailwoman/core/data-root"
 import { sortedGlob } from "@mailwoman/core/fs/readers"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { integerArgument, parseArguments } from "@mailwoman/core/scripting/arguments"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { applyCorrectionLedgers } from "@mailwoman/gazetteer/tools/pipeline/wof/corrections/apply"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 const { values } = parseArguments({
 	options: {

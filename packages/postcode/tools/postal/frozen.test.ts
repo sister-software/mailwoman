@@ -13,7 +13,7 @@
 
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { workspacePath } from "@mailwoman/core/paths"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, it } from "vitest"
 
 import { canComplete } from "#completion"

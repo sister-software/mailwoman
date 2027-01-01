@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { LicenseKeyPayload } from "@mailwoman/license/product/token"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -13,7 +14,6 @@ import {
 	licensePageURL,
 	verifyLicenseKey,
 } from "#license"
-import { stringifyJSON } from "#values/json"
 
 const EXPRESSION = "AGPL-3.0-only OR LicenseRef-Commercial"
 const pair = await generateLicenseSigningKeyPair()

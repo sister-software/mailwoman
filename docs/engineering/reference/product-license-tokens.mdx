@@ -15,7 +15,7 @@ This page specifies Mailwoman's own product credentials and the provenance recor
 implementations read them. The TypeScript side has the schemas in `@mailwoman/license/product/*` and the signatures in
 `@mailwoman/core/license/key` and `@mailwoman/core/license/provenance`. The Rust side is the
 `packages/license/crates/product-license` crate. The trainer and exporter link that crate. Both run the fixtures under
-`packages/license/test/fixtures/product/`. `packages/core/tools/license/product-fixtures.run.ts` writes those fixtures from the
+`packages/license/test/fixtures/product/`. `packages/mailwoman/tools/dev-tools/license/product-fixtures.run.ts` writes those fixtures from the
 test keys in `keys.json`. A case the two disagree on is a defect in one of them.
 
 ## Trust register

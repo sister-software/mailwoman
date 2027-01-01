@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { AbortKind, AbortReason } from "@mailwoman/core/async/abort"
 import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import { GeocodeResultSchema } from "@mailwoman/core/geocode"
 import { createRequestContext } from "@mailwoman/core/pipeline"
@@ -14,6 +13,7 @@ import {
 } from "@mailwoman/core/resolver"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 import { createWOFResolver } from "@mailwoman/resolver"
+import { AbortKind, AbortReason } from "@mailwoman/sdk/async/abort"
 import { describe, expect, it, vi } from "vitest"
 
 import {

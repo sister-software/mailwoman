@@ -17,8 +17,8 @@
  *   A numeric literal could read another class's rows under this class's name.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { POIDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { LatLonBounds } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilderLike } from "path-ts"

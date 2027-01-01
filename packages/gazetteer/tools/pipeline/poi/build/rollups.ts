@@ -17,7 +17,6 @@ import {
 	createLayerCoverageTable,
 	createLayerManifestTable,
 	LayerFreshnessPolicy,
-	LayerTier,
 	readLayerManifest,
 	writeLayerCoverage,
 	writeLayerManifest,
@@ -25,6 +24,7 @@ import {
 } from "@mailwoman/core/layers"
 import { allRows, isoDate } from "@mailwoman/core/utils"
 import { CoverageBasis } from "@mailwoman/evidence"
+import { LayerTier } from "@mailwoman/license/publication"
 import {
 	buildOvertureRollupAncestry,
 	getAllCategories,

@@ -260,7 +260,7 @@ const CorpusBuild: CommandComponent<typeof spec> = ({ options }) => {
 			inputs: { readBuildInputs },
 			license: { compileLicenseExcludes },
 		} = await allKeyed({
-			json: import("@mailwoman/core/values/json"),
+			json: import("@mailwoman/sdk/values/json"),
 			build: import("@mailwoman/corpus/build"),
 			adapters: import("@mailwoman/corpus/sdk/adapters"),
 			budget: import("@mailwoman/corpus/build/budget"),

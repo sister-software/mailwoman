@@ -6,8 +6,9 @@
  *   Contributors. `THIRD_PARTY_NOTICES.md` in this package contains the MIT notice that covers it.
  */
 
+import type { Alpha3bLanguageCode } from "@mailwoman/registry/iso639/codes"
+
 import type { Displayable } from "#resources/debugging"
-import type { Alpha3bLanguageCode } from "#resources/languages/types.gen"
 import type { LibPostalLanguageCode } from "#resources/libpostal"
 import { Graph } from "#tokenization/Graph"
 // Imported via deep relative path (not @mailwoman/core/classification) to avoid a runtime cycle:

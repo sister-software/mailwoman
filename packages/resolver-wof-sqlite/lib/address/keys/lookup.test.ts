@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
+import { LayerFreshnessPolicy } from "@mailwoman/core/layers"
 import { WORK_BUDGET_NODE_DEFAULT, WORK_BUDGET_WORKER_DEFAULT, WorkBudgetTracker } from "@mailwoman/core/resolver"
 import { sleep } from "@mailwoman/core/utils/sleep"
+import { LayerTier } from "@mailwoman/license/publication"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"
 

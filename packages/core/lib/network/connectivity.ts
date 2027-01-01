@@ -6,9 +6,8 @@
  *   when they say the request cannot reach its service.
  */
 
+import { ResourceError } from "@mailwoman/sdk/errors/schema"
 import type { StatusCodes } from "http-status-codes"
-
-import { ResourceError } from "#errors/schema"
 
 /**
  * What a client knows about its connection, from two independent sources.

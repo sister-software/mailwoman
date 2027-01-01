@@ -14,7 +14,7 @@ import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { openReadStream } from "@mailwoman/core/fs/streams"
 import type { ModelArtifactIdentity } from "@mailwoman/core/geocode/shape-exposure"
-import { tryParsingJSON } from "@mailwoman/core/values/json"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { basename, dirname, type PathBuilderLike, resolvePath } from "path-ts"
 
 const RUN_ID_PATTERN = /\bmwrun_[0-9a-f]+\b/u

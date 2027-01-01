@@ -13,7 +13,7 @@
  */
 
 import { parseArguments, requiredArgument, type ParseArgsConfig } from "@mailwoman/core/scripting/arguments"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { DatabaseClient } from "#client"
 

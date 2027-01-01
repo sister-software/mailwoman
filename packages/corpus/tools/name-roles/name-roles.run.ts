@@ -18,10 +18,10 @@
 
 import { writeLocalJSONFile, writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { openBuiltClient } from "@mailwoman/sqlite/sealed"
 import { PathBuilder, resolvePath } from "path-ts"

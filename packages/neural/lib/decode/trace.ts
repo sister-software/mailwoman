@@ -6,8 +6,9 @@
  */
 
 import type { SystemCode } from "@mailwoman/codex"
-import type { DecoderToken, OutcomeProbability } from "@mailwoman/core/decoder"
+import type { DecoderToken } from "@mailwoman/core/decoder"
 import type { ChannelPins, InputMode } from "@mailwoman/core/pipeline"
+import type { OutcomeProbability } from "@mailwoman/sdk/wire/geocode"
 
 import type { SoftFeatureChannel } from "#channels/soft-features"
 import type { CachedViterbiDecodeState } from "#decode/constrained"

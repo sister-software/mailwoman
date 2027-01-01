@@ -8,7 +8,7 @@
 import { gitHead } from "@mailwoman/core/repo/git"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { isoDate, isoSeconds } from "@mailwoman/core/utils"
-import { prettyJSON } from "@mailwoman/core/values/json"
+import { prettyJSON } from "@mailwoman/sdk/values/json"
 
 import { buildFreightTerminalDatabase } from "#tools/dev-tools/logistics/terminals/build"
 import { TerminalLookup } from "#tools/dev-tools/logistics/terminals/lookup"

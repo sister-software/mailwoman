@@ -7,7 +7,7 @@
  * Imports zero DOM, React, or `zod` modules so regular Earth loads pay minimal bundle overhead.
  */
 
-import { prettyJSON } from "@mailwoman/core/values/json"
+import { prettyJSON } from "@mailwoman/sdk/values/json"
 
 import { GUIDE_DAY_SUN_AZIMUTH_DEG, GUIDE_DAY_SUN_ELEVATION_DEG, LOOK_PRESETS } from "#look/presets"
 import { computeSolarPosition, solarStateFromAngles } from "#look/solar"

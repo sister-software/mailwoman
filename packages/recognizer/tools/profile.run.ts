@@ -36,7 +36,7 @@
 import { gitHead } from "@mailwoman/core/repo/git"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { cpuModel } from "@mailwoman/core/utils/system"
-import { prettyJSON } from "@mailwoman/core/values/json"
+import { prettyJSON } from "@mailwoman/sdk/values/json"
 
 import { coordinates } from "#coordinates"
 import { createRecognizer } from "#index"

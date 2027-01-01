@@ -14,7 +14,7 @@ import type { ComponentTag } from "@mailwoman/codex/component"
 import { departementForCodePostal } from "@mailwoman/codex/fr"
 import { tempRootPath } from "@mailwoman/core/data-root"
 import { mulberry32 as makeMulberry32 } from "@mailwoman/core/utils"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { defaultRecipeSource } from "@mailwoman/source-register/source-names"
 import { CSVSpliterator, Delimiters } from "spliterator"
 

@@ -6,9 +6,9 @@
  */
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { formatPersonName } from "@mailwoman/record/name"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilderLike } from "path-ts"
 import { CSVSpliterator } from "spliterator"
 

@@ -3,7 +3,6 @@
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { CoverageQuestionKind, defaultLayerCoverageProvider, readLayerManifest } from "@mailwoman/core/layers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { CoverageBasis } from "@mailwoman/evidence"
 import { PLACE_BBOX_TABLE } from "@mailwoman/resolver-wof-sqlite"
 import {
@@ -16,6 +15,7 @@ import {
 } from "@mailwoman/resolver-wof-sqlite/poi"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { createPolygonsTable, type PolygonDatabase } from "@mailwoman/resolver-wof-sqlite/schema/polygon"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { shortCellToInt } from "@mailwoman/spatial/h3/cell"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { latLngToCell } from "@sister.software/h3"

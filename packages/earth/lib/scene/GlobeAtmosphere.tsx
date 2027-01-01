@@ -13,7 +13,7 @@ import { useMap } from "react-map-gl/maplibre"
 import { globeAtmospherePaletteForLook } from "./globe-atmosphere/geometry.ts"
 import { GLOBE_ATMOSPHERE_LAYER_ID, GlobeAtmosphereLayer } from "./globe-atmosphere/layer.ts"
 import { useSceneLookStore } from "./look/bridge.tsx"
-import { findFirstSymbolLayer } from "./mercator-world.ts"
+import { getRuntimeStyleCoordinator } from "./runtime-style-coordinator.ts"
 
 function muteBuiltinAtmosphere(map: MapLibreMap): void {
 	if (typeof map.getSky !== "function" || typeof map.setSky !== "function") return
@@ -54,7 +54,7 @@ export function GlobeAtmosphere(): null {
 
 			if (map.getLayer(GLOBE_ATMOSPHERE_LAYER_ID)) return
 
-			map.addLayer(layer, findFirstSymbolLayer(map))
+			map.addLayer(layer, getRuntimeStyleCoordinator(map).beforeSlot("point-labels"))
 		}
 
 		mount()

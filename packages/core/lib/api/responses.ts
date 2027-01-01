@@ -5,11 +5,11 @@
  *   API response utilities.
  */
 
+import { ResourceError } from "@mailwoman/sdk/errors/schema"
 import { AxiosError, HttpStatusCode, isAxiosError } from "axios"
 import type { StatusCodes } from "http-status-codes"
 
 import { isRetryableStatus } from "#api/retry"
-import { ResourceError } from "#errors/schema"
 
 /**
  * Whether an http status is a 2xx success.

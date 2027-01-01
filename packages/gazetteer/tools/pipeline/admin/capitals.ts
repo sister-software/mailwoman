@@ -25,9 +25,9 @@
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { makeDirectories, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
 import { looksLikeGazetteerDump, parseCountryInfo } from "@mailwoman/corpus/sdk/fetch/geonames/dump"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
+import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { dirname, PathBuilder, type PathBuilderLike } from "path-ts"
 
 /**

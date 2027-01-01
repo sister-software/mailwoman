@@ -17,7 +17,7 @@ import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { writeLocalBuffer, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { CitySource, type CityTileset } from "#city-tilesets"
 import { electedPlateauTilesets, type PlateauTileset } from "#jp/plateau"

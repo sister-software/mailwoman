@@ -4,7 +4,7 @@
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { GitClient } from "@mailwoman/core/repo/git"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, it } from "vitest"
 
 import { classifyManifestDiff, classifyYarnLockDiff, inspectManifestDiffs } from "#repo-health/ci/manifest-diff"

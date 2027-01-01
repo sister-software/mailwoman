@@ -6,11 +6,11 @@ import {
 	createLayerCoverageTable,
 	createLayerManifestTable,
 	LayerFreshnessPolicy,
-	LayerTier,
 	writeLayerCoverage,
 	writeLayerManifest,
 } from "@mailwoman/core/layers"
 import { CoverageBasis, EpistemicStatus, StatementKind } from "@mailwoman/evidence"
+import { LayerTier } from "@mailwoman/license/publication"
 import {
 	createPOIRollupIndexes,
 	createPOIRollupTables,

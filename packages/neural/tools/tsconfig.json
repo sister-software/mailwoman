@@ -11,5 +11,11 @@
 	},
 	"include": ["./**/*"],
 	"exclude": ["./**/*.test.ts", "./**/*.test.tsx"],
-	"references": [{ "path": ".." }, { "path": "../../codex" }, { "path": "../../core" }, { "path": "../../mtf/tools" }]
+	"references": [
+		{ "path": "../../sdk" },
+		{ "path": ".." },
+		{ "path": "../../codex" },
+		{ "path": "../../core" },
+		{ "path": "../../mtf/tools" }
+	]
 }

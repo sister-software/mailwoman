@@ -8,10 +8,10 @@
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { mulberry32 } from "@mailwoman/core/math/random"
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
 import { createWOFRecordStoreTables, type WOFRecordStoreDatabase } from "@mailwoman/gazetteer/whosonfirst/record-store"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { createUnifiedSchema } from "@mailwoman/resolver-wof-sqlite/schema/unified"
+import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { recipeSource } from "@mailwoman/source-register/source-names"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { afterAll, describe, expect, it } from "vitest"

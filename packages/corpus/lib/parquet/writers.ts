@@ -45,8 +45,8 @@ import {
 	writeLocalJSONFile,
 } from "@mailwoman/core/fs/writers"
 import { once } from "@mailwoman/core/utils/events"
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
 import { type DuckDBLimits, escapeSQLIdentifier, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { committedRowLicenses, type RowLicenses } from "@mailwoman/source-register/row-license"
 import { Field, Int32, Int64, List, Null, Table as ArrowTable, tableToIPC, Utf8, vectorFromArray } from "apache-arrow"
 import { Compression, Table as WasmTable, WriterPropertiesBuilder, writeParquet } from "parquet-wasm"

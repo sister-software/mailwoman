@@ -3,8 +3,8 @@
 
 import { statPath } from "@mailwoman/core/fs/readers/stat"
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { LayerTier } from "@mailwoman/core/layers"
 import { CoverageBasis, supportsExclusion } from "@mailwoman/evidence"
+import { LayerTier } from "@mailwoman/license/publication"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilder } from "path-ts"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"

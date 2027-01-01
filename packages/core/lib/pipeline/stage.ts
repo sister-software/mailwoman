@@ -11,9 +11,10 @@
  *   The parse pipeline and the geocode path run their stages through {@linkcode runStage}.
  */
 
+import { errorMessage } from "@mailwoman/sdk/errors/schema"
+
 import { decodeAsOutlineLines } from "#decoder/serialize/outline"
 import type { AddressTree } from "#decoder/types"
-import { errorMessage } from "#errors/schema"
 import type { PipelineTiming } from "#pipeline/types"
 
 /**
@@ -210,7 +211,7 @@ export interface PipelineStage<Input, Output, Trace = StageRecord, ID extends st
  * Runs one stage: checks the abort signal, runs the stage, and adds its duration to the context's timing.
  *
  * An aborted request rejects with the signal's reason, the value the cancelling code aborted with.
- * `abortKindOf` in `#async/abort` reads that reason's kind.
+ * `abortKindOf` in `@mailwoman/sdk/async/abort` reads that reason's kind.
  *
  * The signal is checked before the stage, so a running stage finishes first.
  *

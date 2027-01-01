@@ -4,7 +4,7 @@
 import { OSM_RELEASE, osmAddressLayerManifestKey, osmAddressLayerObjectKey } from "@mailwoman/browser-runtime/resources"
 import { CORROBORATION_STATUS } from "@mailwoman/core/geocode"
 import { WORK_BUDGET_WORKER_DEFAULT, WorkBudgetTracker } from "@mailwoman/core/resolver"
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
+import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { env, exports } from "cloudflare:workers"
 import { beforeAll, describe, expect, test } from "vitest"
 

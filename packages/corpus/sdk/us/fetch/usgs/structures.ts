@@ -39,7 +39,7 @@ import {
 	writeLocalJSONFile,
 } from "@mailwoman/core/fs/writers"
 import { isoDate } from "@mailwoman/core/utils"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import type { BaseFetchOptions, FetchSummary, SourceManifest } from "#sdk/fetch/download"

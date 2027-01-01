@@ -2,14 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { LayerTier, readLayerManifest, type layerschemadatabase } from "@mailwoman/core/layers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { readLayerManifest, type layerschemadatabase } from "@mailwoman/core/layers"
+import { LayerTier } from "@mailwoman/license/publication"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import type { StreetTableDatabase } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
 import { StreetTableCentroidLookup } from "@mailwoman/resolver-wof-sqlite/labels/street/table/centroid"
 import type { PolygonDatabase } from "@mailwoman/resolver-wof-sqlite/schema/polygon"
 import { RangeStreetTable } from "@mailwoman/resolver-wof-wasm/httpvfs/street/table"
 import { readStreetFromTable } from "@mailwoman/resolver-wof-wasm/remote/street"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { shortCellToInt } from "@mailwoman/spatial"
 import { rectanglePolygon } from "@mailwoman/spatial/geometries/shapes"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

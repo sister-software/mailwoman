@@ -17,7 +17,7 @@ import { isFileSync } from "@mailwoman/core/fs/readers/stat"
 import { makeDirectories, toLinesText, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
 import { isoSeconds } from "@mailwoman/core/utils"
-import { parseJSONStrict, prettyJSON } from "@mailwoman/core/values/json"
+import { parseJSONStrict, prettyJSON } from "@mailwoman/sdk/values/json"
 import { basename, dirname, PathBuilder, relative, resolvePathBuilder } from "path-ts"
 
 /**

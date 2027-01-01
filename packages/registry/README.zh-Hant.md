@@ -83,8 +83,8 @@ registry.countryAirport.classifyManyInto(packed, masks)
 
 ## 資料來源標示
 
-編譯自固定版本的開放快照：[Wikidata](https://www.wikidata.org/) 的 ISO 3166-1 與洲別歸屬宣告（CC0）、[OurAirports](https://ourairports.com/) 的 `airports.csv`（公眾領域），以及 [IANA Language Subtag Registry](https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry)（CC0 1.0）。
+編譯自固定版本的開放快照：[Wikidata](https://www.wikidata.org/) 的 ISO 3166-1 與洲別歸屬宣告（CC0）、[OurAirports](https://ourairports.com/) 的 `airports.csv`（公眾領域）、[IANA Language Subtag Registry](https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry)（CC0 1.0），以及[世界銀行](https://www.worldbank.org/ext/en/legal/terms-conditions/datasets)國家所得組別分類（CC BY 4.0）。
 
 ## 授權
 
-採用 `AGPL-3.0-only OR LicenseRef-Commercial` 雙重授權。商業授權免除 AGPL 原始碼分享義務——請見 [mailwoman.post/license](https://mailwoman.post/license)。
+採用 `Apache-2.0` 授權——請見 [`LICENSE`](./LICENSE) 與 [`NOTICE`](./NOTICE)。

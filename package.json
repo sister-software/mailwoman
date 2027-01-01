@@ -116,6 +116,7 @@
 		"@mailwoman/registry": "workspace:*",
 		"@mailwoman/resolver-wof-sqlite": "workspace:*",
 		"@mailwoman/resolver-wof-wasm": "workspace:*",
+		"@mailwoman/sdk": "workspace:*",
 		"@mailwoman/source-register": "workspace:*",
 		"@mailwoman/sqlite": "workspace:*",
 		"@ocular-d/typos-bin": "^1.53.0",

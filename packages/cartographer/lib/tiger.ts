@@ -1,14 +1,16 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { HillsLayerID } from "#base/layers"
-import type { LayerSpecificationListInput } from "#styles/layers"
+import type { LayerSpecification } from "@maplibre/maplibre-gl-style-spec"
+
+import type { EarthSlot } from "#base/layers"
 import { TileSetSourceID } from "#styles/sources"
 
 /**
  * Tile set id for US Census tract polygons.
  */
 export const TIGERTractsTileSetID = TileSetSourceID("tiger-tracts")
+
 /**
  * Tile set ID for US Census block polygons.
  * Blocks are finer than tracts and require more data.
@@ -16,15 +18,21 @@ export const TIGERTractsTileSetID = TileSetSourceID("tiger-tracts")
 export const TIGERBlocksTileSetID = TileSetSourceID("tiger-blocks")
 
 /**
- * Layer definitions drawing the tiger tract and block tile sets.
+ * Slot-tagged layer specification for declarative composition via `composeEarthStyle({ slots })`.
  */
-export const TIGERLayers: LayerSpecificationListInput[] = [
+export type SlottedLayerSpecification<T extends LayerSpecification = LayerSpecification> = T & {
+	readonly slot: EarthSlot
+}
+
+/**
+ * Layer definitions drawing the TIGER tract and block tile sets.
+ */
+export const TIGERLayers: SlottedLayerSpecification[] = [
 	{
-		afterID: HillsLayerID,
+		slot: "relief",
 		metadata: {
 			queryable: false,
 		},
-
 		id: "boundary-tracts",
 		"source-layer": "tracts",
 		source: TIGERTractsTileSetID,
@@ -34,22 +42,11 @@ export const TIGERLayers: LayerSpecificationListInput[] = [
 		paint: {
 			"line-color": "white",
 			"line-width": 1,
-
-			"line-opacity": [
-				// We fade out the outline at higher zoom levels
-				"interpolate",
-				["linear"],
-				["zoom"],
-				5,
-				0.01,
-				10,
-				0.25,
-			],
+			"line-opacity": ["interpolate", ["linear"], ["zoom"], 5, 0.01, 10, 0.25],
 		},
 	},
-
 	{
-		beforeID: "water",
+		slot: "inland-water",
 		metadata: {
 			queryable: false,
 		},
@@ -62,17 +59,7 @@ export const TIGERLayers: LayerSpecificationListInput[] = [
 		paint: {
 			"line-color": "orange",
 			"line-width": 1,
-
-			"line-opacity": [
-				// We fade out the outline at higher zoom levels
-				"interpolate",
-				["linear"],
-				["zoom"],
-				9,
-				0.01,
-				16,
-				0.5,
-			],
+			"line-opacity": ["interpolate", ["linear"], ["zoom"], 9, 0.01, 16, 0.5],
 		},
 	},
 ]

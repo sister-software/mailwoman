@@ -87,6 +87,9 @@ than hides: OurAirports lists `XK`, `XP` and `ZZ`, which are not ISO codes, and 
 
 Network access happens only in step 1. A build never fetches.
 
+This package is licensed under `Apache-2.0` and ships a `NOTICE` file carrying required open-data
+attributions (including the World Bank `CC BY 4.0` notice).
+
 ## What's not committed
 
 The raw source files live under the data root and are not committed. The lock's digests identify them.

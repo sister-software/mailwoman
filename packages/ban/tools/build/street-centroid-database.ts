@@ -24,12 +24,10 @@ import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { isDirectory, pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalTextFile, removePathIfPresent, makeDirectories } from "@mailwoman/core/fs/writers"
 import {
-	assertTierMatchesLicense,
 	createLayerCoverageTable,
 	createLayerManifestTable,
 	type layerschemadatabase,
 	LayerFreshnessPolicy,
-	LayerTier,
 	scriptBuildCommand,
 	writeLayerCoverage,
 	writeLayerManifest,
@@ -39,7 +37,7 @@ import { gitHead } from "@mailwoman/core/repo/git"
 import { runIfScript } from "@mailwoman/core/scripting"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { isoSeconds } from "@mailwoman/core/utils"
-import { tryParsingJSON, prettyJSON } from "@mailwoman/core/values/json"
+import { assertTierMatchesLicense, LayerTier } from "@mailwoman/license/publication"
 import { foldStreetSurface } from "@mailwoman/resolver"
 import type { AddressDetailDatabase } from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
 import {
@@ -52,6 +50,7 @@ import {
 	normalizeStreetForKeyLocale,
 	stripArrondissement,
 } from "@mailwoman/resolver-wof-sqlite/labels/street"
+import { tryParsingJSON, prettyJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { sealDatabase, swapDatabaseIntoPlace } from "@mailwoman/sqlite/sealed/db"
 import { basename, dirname, resolvePath } from "path-ts"

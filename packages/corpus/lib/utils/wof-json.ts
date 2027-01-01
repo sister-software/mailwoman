@@ -16,8 +16,8 @@
 
 import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { resolveModulePath } from "@mailwoman/core/module/resolvers"
-import { tryParsingJSON } from "@mailwoman/core/values/json"
 import { agreedHierarchyAncestors } from "@mailwoman/gazetteer/whosonfirst/hierarchy"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 
 /**
  * A WOF GeoJSON feature, as published by the per-record bundles.

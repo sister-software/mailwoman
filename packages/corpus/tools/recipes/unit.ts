@@ -15,7 +15,7 @@ import { US_UNIT_DESIGNATOR_PREFERRED_ABBR, type USUnitDesignator } from "@mailw
 import { currentSourcePath, dataRootPath } from "@mailwoman/core/data-root"
 import { sample } from "@mailwoman/core/math/random"
 import { mulberry32 as makeMulberry32 } from "@mailwoman/core/utils"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { defaultRecipeSource } from "@mailwoman/source-register/source-names"
 
 import { stableSourceID } from "#adapters/source-id"

@@ -18,7 +18,7 @@
 	"bugs": {
 		"url": "https://github.com/sister-software/mailwoman/issues"
 	},
-	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"license": "Apache-2.0",
 	"contributors": [
 		{
 			"name": "Teffen Ellis",
@@ -35,11 +35,15 @@
 		"out/**/*.js.map",
 		"out/**/*.d.ts",
 		"out/**/*.d.ts.map",
+		"LICENSE",
+		"NOTICE",
 		"README.md",
 		"README.*.md",
 		"lib/**/*.ts",
 		"lib/artifacts/**/*.fixture.json",
+		"lib/iso639/*.fixture.json",
 		"out/artifacts/**/*.fixture.json",
+		"out/iso639/*.fixture.json",
 		"data/manifests/*.json",
 		"data/normalized/*.json",
 		"definitions/*.json",
@@ -76,6 +80,7 @@
 		"access": "public"
 	},
 	"devDependencies": {
+		"@mailwoman/sdk": "workspace:*",
 		"@types/node": "^26.6.12"
 	}
 }

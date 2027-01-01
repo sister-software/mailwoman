@@ -18,7 +18,7 @@
 
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { NamedPath } from "@mailwoman/core/paths"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { basename } from "path-ts"
 
 import { probeManifest } from "#data/catalog/inventory"

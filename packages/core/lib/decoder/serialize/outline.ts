@@ -5,8 +5,9 @@
  * @file An indented text outline of a parse tree, one node per line.
  */
 
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
+
 import type { AddressNode, AddressTree } from "#decoder/types"
-import { stringifyJSON } from "#values/json"
 
 function outlineLines(node: AddressNode, depth: number, lines: string[], metadata: boolean): void {
 	const stated =

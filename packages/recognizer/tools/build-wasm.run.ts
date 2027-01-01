@@ -41,7 +41,7 @@ import { replaceFileAtomically, writeLocalFile } from "@mailwoman/core/fs/writer
 import { repoRootPath, workspacePath } from "@mailwoman/core/paths"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { runFile } from "@mailwoman/core/scripting/process"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { type FormatConfig, format } from "oxfmt"
 
 const { values } = parseArguments({ options: { check: { type: "boolean", default: false } } })

@@ -5,12 +5,13 @@
  *   OS Open Roads as a street network source, under the Open Government Licence v3.0.
  */
 
-import { LayerTier, type LayerManifest } from "@mailwoman/core/layers"
+import type { LayerManifest } from "@mailwoman/core/layers"
 import {
 	createOpenRoadsReadStats,
 	readOpenRoadsNetwork,
 	type OpenRoadsReadStats,
 } from "@mailwoman/corpus/sdk/gb/os-open/open/roads"
+import { LayerTier } from "@mailwoman/license/publication"
 import { STAGING_COVERAGE_H3_RESOLUTION } from "@mailwoman/osm/tools/staging/types"
 import { osgb36ToWGS84 } from "@mailwoman/spatial/osgb36"
 import type { PathBuilderLike } from "path-ts"

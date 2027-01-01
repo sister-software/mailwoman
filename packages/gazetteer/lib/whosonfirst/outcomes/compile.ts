@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { orderedJSON } from "@mailwoman/core/values/json"
+import { orderedJSON } from "@mailwoman/sdk/values/json"
 
 import type { OutcomeDefinitionsInput } from "#whosonfirst/outcomes/definition"
 import {

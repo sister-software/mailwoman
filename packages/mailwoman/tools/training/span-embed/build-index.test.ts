@@ -9,7 +9,6 @@ import { mulberry32 } from "@mailwoman/core/math/random"
 import { workspacePath } from "@mailwoman/core/paths"
 import { GEONAMES_ID_BASE, MAILWOMAN_WOF_ID_BASE, NI_OSM_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { isProcessError, runFile } from "@mailwoman/core/scripting/process"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import {
 	MWN1DType,
 	MWN1Flag,
@@ -23,6 +22,7 @@ import {
 import { openRaBitQIndex } from "@mailwoman/neural/rabitq/codec"
 import { RaBitQHeaderMismatchError } from "@mailwoman/neural/rabitq/format"
 import { RaBitQSidecarError } from "@mailwoman/neural/rabitq/sidecar"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { buildSealedArtifact } from "@mailwoman/sqlite/sealed/build"
 import { describe, expect, test } from "vitest"
 

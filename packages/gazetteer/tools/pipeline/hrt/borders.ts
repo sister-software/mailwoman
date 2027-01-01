@@ -15,7 +15,7 @@ import { wofReposPath } from "@mailwoman/core/data-root"
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import {
 	createFeature,
 	createFeatureCollection,

@@ -13,7 +13,7 @@ import { ServingRole } from "@mailwoman/core/layers"
 import { CommandError } from "@mailwoman/core/scripting/command"
 import { runFile } from "@mailwoman/core/scripting/process"
 import { childEnv } from "@mailwoman/core/scripting/utils"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import type { PathBuilderLike } from "path-ts"
 
 import {

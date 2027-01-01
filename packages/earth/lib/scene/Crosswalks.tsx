@@ -18,7 +18,7 @@ import { CrosswalksLayer, STYLE_CROSSWALKS_LAYER_ID, STYLE_STAIR_TREADS_LAYER_ID
 import { createIntersectionFilletLayers } from "./intersection-fillets/layer.ts"
 import { LaneDividersLayer, STYLE_LANE_DIVIDER_CENTER_ID } from "./lane-dividers/layer.ts"
 import { useSceneLayerHandles, useSceneLookStore } from "./look/bridge.tsx"
-import { findFirstSymbolLayer } from "./mercator-world.ts"
+import { getRuntimeStyleCoordinator } from "./runtime-style-coordinator.ts"
 
 const MAX_STYLE_ZOOM = 24
 const STYLE_SIDEWALK_LAYER_ID = "roads_other_sidewalk"
@@ -60,30 +60,65 @@ export function Crosswalks(): null {
 		const stairTreads = new CrosswalksLayer("surface", "steps")
 
 		const entries = [
-			{ layer: sidewalkLayer, beforeStyleID: STYLE_SIDEWALK_LAYER_ID, streetZoomOnly: true },
-			{ layer: stairTreads, beforeStyleID: STYLE_STAIR_TREADS_LAYER_ID, streetZoomOnly: false, minZoom: 14.5 },
-			{ layer: curbLayer, beforeStyleID: STYLE_SURFACE_ROAD_FILL_LAYER_ID, streetZoomOnly: true },
-			{ layer: bikeSurface, beforeStyleID: STYLE_BIKE_LANES_ANCHOR_ID, streetZoomOnly: true },
-			{ layer: lanesSurface, beforeStyleID: STYLE_LANE_DIVIDER_CENTER_ID, streetZoomOnly: true },
-			{ layer: crosswalksSurface, beforeStyleID: STYLE_CROSSWALKS_LAYER_ID, streetZoomOnly: true },
+			{
+				layer: sidewalkLayer,
+				beforeStyleID: STYLE_SIDEWALK_LAYER_ID,
+				fallbackSlot: "surface-markings",
+				streetZoomOnly: true,
+			},
+			{
+				layer: stairTreads,
+				beforeStyleID: STYLE_STAIR_TREADS_LAYER_ID,
+				fallbackSlot: "surface-markings",
+				streetZoomOnly: false,
+				minZoom: 14.5,
+			},
+			{
+				layer: curbLayer,
+				beforeStyleID: STYLE_SURFACE_ROAD_FILL_LAYER_ID,
+				fallbackSlot: "surface-markings",
+				streetZoomOnly: true,
+			},
+			{
+				layer: bikeSurface,
+				beforeStyleID: STYLE_BIKE_LANES_ANCHOR_ID,
+				fallbackSlot: "surface-markings",
+				streetZoomOnly: true,
+			},
+			{
+				layer: lanesSurface,
+				beforeStyleID: STYLE_LANE_DIVIDER_CENTER_ID,
+				fallbackSlot: "surface-markings",
+				streetZoomOnly: true,
+			},
+			{
+				layer: crosswalksSurface,
+				beforeStyleID: STYLE_CROSSWALKS_LAYER_ID,
+				fallbackSlot: "surface-markings",
+				streetZoomOnly: true,
+			},
 			{
 				layer: bikeBridge,
 				beforeStyleID: `${STYLE_BIKE_LANES_ANCHOR_ID}--bridge`,
+				fallbackSlot: "bridge-markings",
 				streetZoomOnly: true,
 			},
 			{
 				layer: lanesBridge,
 				beforeStyleID: `${STYLE_LANE_DIVIDER_CENTER_ID}--bridge`,
+				fallbackSlot: "bridge-markings",
 				streetZoomOnly: true,
 			},
 			{
 				layer: crosswalksBridge,
 				beforeStyleID: `${STYLE_CROSSWALKS_LAYER_ID}--bridge`,
+				fallbackSlot: "bridge-markings",
 				streetZoomOnly: true,
 			},
 			{
 				layer: createStreetFurnitureToggleLayer(),
 				beforeStyleID: STYLE_CROSSWALKS_LAYER_ID,
+				fallbackSlot: "surface-markings",
 				streetZoomOnly: false,
 			},
 		] as const
@@ -131,11 +166,13 @@ export function Crosswalks(): null {
 
 			if (!style?.layers?.length) return
 
+			const coordinator = getRuntimeStyleCoordinator(map)
+
 			for (const entry of entries) {
-				const { layer, beforeStyleID, streetZoomOnly } = entry
+				const { layer, beforeStyleID, fallbackSlot, streetZoomOnly } = entry
 
 				if (map.getLayer(layer.id)) continue
-				const beforeID = map.getLayer(beforeStyleID) ? beforeStyleID : findFirstSymbolLayer(map)
+				const beforeID = map.getLayer(beforeStyleID) ? beforeStyleID : coordinator.beforeSlot(fallbackSlot)
 				map.addLayer(layer, beforeID)
 
 				if (streetZoomOnly) {

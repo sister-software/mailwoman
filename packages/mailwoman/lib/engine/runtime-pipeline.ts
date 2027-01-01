@@ -6,7 +6,6 @@
  * a classifier, and an optional resolver and POI stage into one parse function.
  */
 
-import { memoizeResettable } from "@mailwoman/core/async/memoize"
 import {
 	type AnchorRegionLookupLike,
 	type CaseNormalization,
@@ -37,6 +36,7 @@ import { venueHeadLexicon } from "@mailwoman/poi-taxonomy/venue-heads"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 import type { StreetLocalityEvidence } from "@mailwoman/resolver"
 import type { POILookup } from "@mailwoman/resolver-wof-sqlite/poi"
+import { memoizeResettable } from "@mailwoman/sdk/async/memoize"
 import { createToken, ServiceRegistry, type ServiceToken } from "async-init"
 import { resolvePath, type PathBuilderLike } from "path-ts"
 

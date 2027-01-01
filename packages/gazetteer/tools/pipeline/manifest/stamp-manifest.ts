@@ -8,19 +8,18 @@
  */
 
 import {
-	assertTierMatchesLicense,
 	createLayerManifestTable,
 	LayerFreshnessPolicy,
 	type layerschemadatabase,
 	type LayerManifest,
-	type LayerTier,
 	type SpineKeys,
 	writeLayerManifest,
 } from "@mailwoman/core/layers"
 import { gitSync } from "@mailwoman/core/repo/git"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { assertAdmissibleLicenseExpression } from "@mailwoman/license/obligations"
+import { assertTierMatchesLicense, type LayerTier } from "@mailwoman/license/publication"
 import { LicenseResolution, readLicenseRecord } from "@mailwoman/license/record"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilderLike } from "path-ts"
 

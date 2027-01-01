@@ -9,13 +9,13 @@ import {
 	createLayerManifestTable,
 	createOSMPlanetReleaseManifest,
 	LayerFreshnessPolicy,
-	LayerTier,
 	osmPlanetArtifactKey,
 	OSMPlanetArtifactKind,
 	osmPlanetReleaseManifestKey,
 	writeLayerManifest,
 	writeOSMPlanetReleaseManifest,
 } from "@mailwoman/core/layers"
+import { LayerTier } from "@mailwoman/license/publication"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { sealDatabase } from "@mailwoman/sqlite/sealed/db"
 import { dirname } from "path-ts"

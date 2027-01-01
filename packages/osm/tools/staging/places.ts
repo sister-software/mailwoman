@@ -7,8 +7,8 @@
  */
 
 import { OSM_LANDMARK_PREFIX } from "@mailwoman/core/resolver"
-import { tryParsingJSON } from "@mailwoman/core/values/json"
 import { landmarkNameKey, type LandmarkNameTable } from "@mailwoman/resolver-wof-sqlite/landmark/rows"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { shortCellToInt } from "@mailwoman/spatial"
 import { latLngToCell } from "@sister.software/h3"
 

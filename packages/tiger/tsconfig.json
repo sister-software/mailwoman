@@ -12,6 +12,7 @@
 	"include": ["./lib/**/*"],
 	"exclude": ["./out/**/*", "./test/**/*", "./**/*.test.ts"],
 	"references": [
+		{ "path": "../sdk" },
 		{ "path": "../sqlite" },
 		// ---
 		{ "path": "../core" },

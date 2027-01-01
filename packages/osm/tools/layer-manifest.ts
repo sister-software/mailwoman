@@ -10,13 +10,8 @@
  *   Local Geofabrik builds and `hrt extract` consumers share this builder.
  */
 
-import {
-	assertTierMatchesLicense,
-	LayerFreshnessPolicy,
-	LayerTier,
-	type LayerManifest,
-	type SpineKeys,
-} from "@mailwoman/core/layers"
+import { LayerFreshnessPolicy, type LayerManifest, type SpineKeys } from "@mailwoman/core/layers"
+import { assertTierMatchesLicense, LayerTier } from "@mailwoman/license/publication"
 import { ADDRESS_POINT_H3_RESOLUTION } from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
 
 import { OSM_ATTRIBUTION, OSM_LICENSE } from "#license"

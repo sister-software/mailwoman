@@ -3,7 +3,7 @@
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { LayerTier } from "@mailwoman/core/layers"
+import { LayerTier } from "@mailwoman/license/publication"
 import { expect, test } from "vitest"
 
 import { buildFreightTerminalDatabase } from "#tools/dev-tools/logistics/terminals/build"

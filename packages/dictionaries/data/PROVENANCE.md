@@ -45,10 +45,8 @@ added upstream appears on the next run rather than needing a list edited here.
 
 These tables are curated here rather than fetched. The directory name `internal` marks that.
 
-`languages.csv` is the ISO 639 table `generateLanguageTypes`
-(`packages/core/tools/generate-language-types.ts`) reads to regenerate
-`core/lib/resources/languages/types.gen.ts`. A CSV edit without a re-run of that tool leaves the
-committed types describing an older table.
+`languages.csv` is the legacy ISO 639 table that was consolidated into `@mailwoman/registry/iso639/codes`
+(`packages/registry/lib/iso639/codes.ts`).
 
 `libpostal/` under this directory holds curated overrides and additions that sit apart from the
 vendored copy above, so a re-fetch of upstream cannot overwrite them.

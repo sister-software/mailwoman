@@ -5,7 +5,8 @@
  * Lightweight JSON-catalog localization for `@mailwoman/maplibre-geocoder`.
  */
 
-import { resolveBestLocaleTag } from "#internal"
+import { MAILWOMAN_UI_LOCALES, type MailwomanUILocale } from "@mailwoman/sdk"
+import { getBestMatchLocale } from "@mailwoman/sdk/locale/display"
 
 import arCatalog from "./locales/ar.json" with { type: "json" }
 import deCatalog from "./locales/de.json" with { type: "json" }
@@ -20,33 +21,11 @@ import zhHansCatalog from "./locales/zh-Hans.json" with { type: "json" }
 import zhHantCatalog from "./locales/zh-Hant.json" with { type: "json" }
 
 /**
- * Bundled BCP 47 locales for `@mailwoman/maplibre-geocoder`.
- */
-export const MAPLIBRE_GEOCODER_LOCALES = [
-	"en",
-	"de",
-	"es",
-	"fr",
-	"it",
-	"pt-BR",
-	"ar",
-	"zh-Hans",
-	"zh-Hant",
-	"ja",
-	"ko",
-] as const
-
-/**
- * Supported bundled geocoder control locale tag.
- */
-export type MapLibreGeocoderLocale = (typeof MAPLIBRE_GEOCODER_LOCALES)[number]
-
-/**
  * Message catalog for {@link MailwomanGeocoderControl}.
  */
 export type MapLibreGeocoderMessages = typeof enCatalog
 
-const CATALOGS: Record<MapLibreGeocoderLocale, MapLibreGeocoderMessages> = {
+const CATALOGS: Record<MailwomanUILocale, MapLibreGeocoderMessages> = {
 	en: enCatalog,
 	de: deCatalog,
 	es: esCatalog,
@@ -67,8 +46,7 @@ export function resolveGeocoderMessages(
 	locale?: string | null,
 	overrides?: Partial<MapLibreGeocoderMessages>
 ): MapLibreGeocoderMessages {
-	const matched: MapLibreGeocoderLocale =
-		(locale ? resolveBestLocaleTag(locale, MAPLIBRE_GEOCODER_LOCALES) : null) ?? "en"
+	const matched: MailwomanUILocale = (locale ? getBestMatchLocale(locale, MAILWOMAN_UI_LOCALES) : null) ?? "en"
 
 	const base = CATALOGS[matched]
 

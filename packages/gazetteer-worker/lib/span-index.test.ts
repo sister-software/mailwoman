@@ -4,7 +4,6 @@
 import { hexOf, sha256Bytes } from "@mailwoman/core/crypto/digest"
 import { mulberry32 } from "@mailwoman/core/math/random"
 import { WorkBudgetTracker } from "@mailwoman/core/resolver/work-budget"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { segmentByteUnits } from "@mailwoman/neural/input/byte-units"
 import {
 	MWN1DType,
@@ -24,6 +23,7 @@ import {
 } from "@mailwoman/neural/rabitq"
 import { defaultNeuralWASMSource } from "@mailwoman/neural/wasm/source"
 import { WebNeuralWASMRunner } from "@mailwoman/neural/web/wasm-runner"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { env, exports } from "cloudflare:workers"
 import type {
 	CountryRBQ1DirectoryManifest,

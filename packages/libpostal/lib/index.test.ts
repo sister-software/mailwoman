@@ -3,7 +3,7 @@
 
 import type { AddressTree } from "@mailwoman/core/decoder"
 import { buildEngineStamp } from "@mailwoman/core/license"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { expect, test } from "vitest"
 
 import {

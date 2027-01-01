@@ -25,8 +25,8 @@ import { mulberry32, shuffleWith } from "@mailwoman/core/math/random"
 import { workspacePath } from "@mailwoman/core/paths"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { cpuCount, cpuModel, totalMemoryBytes } from "@mailwoman/core/utils/system"
-import { prettyJSON } from "@mailwoman/core/values/json"
 import { decode3, KEY_SPACE_3 } from "@mailwoman/registry/key"
+import { prettyJSON } from "@mailwoman/sdk/values/json"
 
 const { values } = parseArguments({ options: { json: { type: "boolean", default: false } } })
 

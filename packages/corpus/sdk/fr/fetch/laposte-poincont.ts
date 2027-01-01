@@ -31,7 +31,7 @@ import {
 	stagingSiblingPath,
 	writeLocalJSONFile,
 } from "@mailwoman/core/fs/writers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import type { BaseFetchOptions, FetchSummary, SourceManifest } from "#sdk/fetch/download"

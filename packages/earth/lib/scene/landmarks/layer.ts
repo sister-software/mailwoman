@@ -20,6 +20,7 @@ import {
 } from "@mailwoman/structures/landmarks"
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap } from "maplibre-gl"
 
+import type { BridgeHeightSampler } from "../bridges/height-sampler.ts"
 import {
 	applyResolvedLookToCompactBuildings,
 	createDefaultCompactBuildingLook,
@@ -206,6 +207,7 @@ export interface LandmarksLayerOptions {
 	readonly resolveModelURL: (path: string) => string
 	readonly resolveModelRequest?: (landmark: Landmark, path: string) => Promise<ResolvedLandmarkRequest>
 	readonly onLoadedChange: (loaded: readonly Landmark[], viewBounds: LatLonBounds) => void
+	readonly heightSampler?: BridgeHeightSampler
 	readonly gpuBudgetBytes?: number
 	readonly fetchImpl?: typeof fetch
 }
@@ -219,6 +221,7 @@ export class LandmarksLayer implements CustomLayerInterface {
 	readonly #resolveModelURL: (path: string) => string
 	readonly #resolveModelRequest: ((landmark: Landmark, path: string) => Promise<ResolvedLandmarkRequest>) | null
 	readonly #onLoadedChange: (loaded: readonly Landmark[], viewBounds: LatLonBounds) => void
+	readonly #heightSampler: BridgeHeightSampler | null
 	readonly #fetchImpl: typeof fetch
 	readonly #cache: LandmarkModelCache<GPULandmarkMesh>
 	readonly #procedural = new Map<string, GPULandmarkMesh>()
@@ -237,6 +240,7 @@ export class LandmarksLayer implements CustomLayerInterface {
 		this.#resolveModelURL = options.resolveModelURL
 		this.#resolveModelRequest = options.resolveModelRequest ?? null
 		this.#onLoadedChange = options.onLoadedChange
+		this.#heightSampler = options.heightSampler ?? null
 		this.#fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis)
 
 		this.#cache = new LandmarkModelCache<GPULandmarkMesh>(
@@ -541,6 +545,7 @@ export class LandmarksLayer implements CustomLayerInterface {
 
 		const pitchDeg = map.getPitch()
 		const pitchExpand = pitchAccordionFactor(pitchDeg, this.#look.pitchAccordion)
+		this.#heightSampler?.setPitchExpand(pitchExpand)
 
 		const fog = computeMapSceneHorizon(map, {
 			hazeStartRatio: this.#look.hazeStartRatio,

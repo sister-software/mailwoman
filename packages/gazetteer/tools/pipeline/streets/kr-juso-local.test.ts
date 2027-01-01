@@ -3,16 +3,15 @@
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { type layerschemadatabase, readLayerManifest } from "@mailwoman/core/layers"
 import {
 	assertPublishable,
 	assertTierMatchesLicense,
-	type layerschemadatabase,
 	LayerTier,
-	readLayerManifest,
 	refusalsForPublication,
-} from "@mailwoman/core/layers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+} from "@mailwoman/license/publication"
 import { ObligationRefusal, obligationFindings } from "@mailwoman/license/refusals"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"
 

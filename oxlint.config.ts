@@ -5,8 +5,11 @@
  * @file oxlint configuration for the Mailwoman monorepo.
  */
 
-import { SPDX_FILE_COPYRIGHT_TEXT, SPDX_LICENSE_EXPRESSION } from "@mailwoman/core/repo/spdx-header"
-import { oxlintSPDXOverrides } from "@mailwoman/core/repo/workspace-license-policy"
+import {
+	CORE_DUAL_LICENSE_EXPRESSION,
+	oxlintSPDXOverrides,
+	SPDX_FILE_COPYRIGHT_TEXT,
+} from "@mailwoman/license/workspace-policy"
 import { createOxlintConfig, DefaultIgnorePatterns } from "@sister.software/oxlint-config"
 
 import { JSON_PARSE, JSON_STRINGIFY, restrictedPropertiesExcept } from "./config/oxlint/restricted-properties.ts"
@@ -15,7 +18,7 @@ const config = createOxlintConfig({
 	// Mailwoman ships Ink UIs, so the React rules stay on.
 	react: true,
 	copyrightText: SPDX_FILE_COPYRIGHT_TEXT,
-	spdxLicenseIdentifier: SPDX_LICENSE_EXPRESSION,
+	spdxLicenseIdentifier: CORE_DUAL_LICENSE_EXPRESSION,
 	// Vale fixtures assert alerts by line number.
 	// Docs code blocks and snippets render directly to readers.
 	headerExemptPatterns: ["config/vale/fixtures/**", ".cache/code-blocks/**", "docs/**/*.snippet.{ts,mts,tsx}"],
@@ -260,13 +263,6 @@ export default {
 			},
 		},
 		{
-			// `@mailwoman/maplibre-geocoder` is an `Apache-2.0` SDK and cannot depend on `@mailwoman/core`.
-			files: ["packages/maplibre-geocoder/lib/**/*.ts"],
-			rules: {
-				"no-restricted-properties": restrictedPropertiesExcept(JSON_PARSE, JSON_STRINGIFY),
-			},
-		},
-		{
 			// A test may import modules in a set order, as when one evaluates only after an earlier one sets up a mock.
 			files: ["**/*.test.ts", "**/*.test.tsx"],
 			rules: {
@@ -275,7 +271,7 @@ export default {
 		},
 		{
 			// This file holds the JSON wrappers that the rule recommends.
-			files: ["packages/core/lib/values/json.ts"],
+			files: ["packages/sdk/lib/values/json.ts"],
 			rules: {
 				"no-restricted-properties": restrictedPropertiesExcept(JSON_PARSE, JSON_STRINGIFY),
 			},

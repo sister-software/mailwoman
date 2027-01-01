@@ -8,10 +8,10 @@
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { spawnProcessSync } from "@mailwoman/core/scripting/process"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
 import type { ParquetRow } from "@mailwoman/corpus/parquet/schema"
 import { writeParquetFile } from "@mailwoman/corpus/parquet/writers"
 import type { ShapeQueryResult } from "@mailwoman/corpus/tools/query-shapes"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 import { afterAll, describe, expect, it } from "vitest"
 

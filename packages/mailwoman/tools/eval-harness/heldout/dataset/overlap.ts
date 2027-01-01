@@ -54,7 +54,6 @@
 import { sha256File, sha256Hex } from "@mailwoman/core/crypto/hash"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { canonicalJSON } from "@mailwoman/core/values/json"
 import { recordIDOf, recordIDSQL } from "@mailwoman/corpus/adapters/record-id"
 import { baseManifestFiles } from "@mailwoman/corpus/overlay/manifest"
 import { readSplitAttribute } from "@mailwoman/corpus/overlay/split/attribute"
@@ -67,6 +66,7 @@ import {
 	groupAddressKeyOf,
 } from "@mailwoman/corpus/utils/evaluation-groups"
 import { type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { canonicalJSON } from "@mailwoman/sdk/values/json"
 
 import type { HeldoutDatasetManifest } from "#tools/eval-harness/heldout/dataset/manifest"
 import type { HeldoutProvenance, ProvenanceRecord } from "#tools/eval-harness/heldout/per/country"

@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { expandPlacetypeFilter } from "@mailwoman/codex/labels/placetype-map"
-import { memoizeResettable } from "@mailwoman/core/async/memoize"
 import {
 	isODbLSyntheticPlaceID,
 	isSyntheticPostcodeID,
@@ -10,7 +9,6 @@ import {
 	populationScoreUnmeasured,
 	referentialFromPopulation,
 } from "@mailwoman/core/resolver"
-import { tryParsingJSON } from "@mailwoman/core/values/json"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { jaroWinkler, levenshteinSimilarity, oneEditDistance } from "@mailwoman/match/comparators"
 import { weightedEditSimilarity } from "@mailwoman/match/weighted-edit"
@@ -43,6 +41,8 @@ import {
 	RERANK_FETCH,
 } from "@mailwoman/resolver-wof-sqlite/ranking/primary-preference"
 import { applyProximityRerank } from "@mailwoman/resolver-wof-sqlite/ranking/proximity-rerank"
+import { memoizeResettable } from "@mailwoman/sdk/async/memoize"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 
 import type { MailwomanLookupLike } from "#browser-cascade"
 import { type RangeDatabase, tableExists } from "#httpvfs/database"

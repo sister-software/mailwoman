@@ -1,0 +1,26 @@
+@mailwoman/registry
+Copyright (c) Teffen Ellis and Mailwoman contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This package compiles and distributes lookup artifacts derived from the following
+pinned open reference datasets:
+
+1. World Bank Country and Lending Groups (Countries API)
+   Source: https://api.worldbank.org/v2/country?format=json&per_page=400
+   License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+   Terms: https://www.worldbank.org/ext/en/legal/terms-conditions/datasets
+   Attribution: The World Bank: World Bank Country and Lending Groups (Countries API).
+
+2. Wikidata ISO 3166-1, Political Organization, and Continent Membership Claims
+   Source: https://www.wikidata.org/
+   License: Creative Commons Zero 1.0 Universal (CC0-1.0)
+   Terms: https://www.wikidata.org/wiki/Wikidata:Licensing
+
+3. OurAirports airports.csv and countries.csv
+   Source: https://ourairports.com/data/
+   License: Public Domain
+
+4. IANA Language Subtag Registry
+   Source: https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry
+   License: Creative Commons Zero 1.0 Universal (CC0-1.0)

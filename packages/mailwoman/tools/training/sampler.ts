@@ -17,7 +17,6 @@ import { isLatinScriptText } from "@mailwoman/codex/address/format"
 import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { repoRootPath, workspacePath } from "@mailwoman/core/paths"
 import { pythonJSONDumps } from "@mailwoman/core/strings/python-json"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { $public } from "@mailwoman/corpus/env"
 import type { TrainingConfig } from "@mailwoman/corpus/training/config/schema"
 import type {
@@ -33,6 +32,7 @@ import type {
 } from "@mailwoman/mtf/tools/sampler/native"
 import { IGNORE_INDEX, LABEL_SETS, LOCALE_COUNTRIES, STAGE3_TAGS } from "@mailwoman/neural/labels"
 import { readAddressSystemRegistry } from "@mailwoman/neural/tools/address-system-registry"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 /**
  * A data file the Rust trainer and the sampler read, under `packages/trainer/data`.

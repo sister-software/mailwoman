@@ -40,7 +40,7 @@ import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
 import { git } from "@mailwoman/core/repo/git"
 import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
 import { isProcessError, runFile } from "@mailwoman/core/scripting/process"
-import { parseJSONStrict, prettyJSON } from "@mailwoman/core/values/json"
+import { parseJSONStrict, prettyJSON } from "@mailwoman/sdk/values/json"
 import { dirname, join } from "path-ts"
 import { TextSpliterator } from "spliterator"
 

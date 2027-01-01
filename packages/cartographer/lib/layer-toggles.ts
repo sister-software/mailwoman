@@ -4,17 +4,15 @@
 /**
  *   The switches a map's layer panel offers, grouped by what a reader looks for on the map.
  *
- *   A style layer reaches its switch in one of two ways.
- *   A layer this package composes for an overlay states its switch in its `metadata`
- *   under {@linkcode LAYER_TOGGLE_METADATA_KEY}.
- *
- *   Every other layer is matched by the last `/` segment of its ID against the patterns
- *   in {@linkcode LAYER_TOGGLE_GROUPS}, which match each known layer exactly once.
- *   The land, sea and background fills match {@linkcode BASE_CANVAS_LAYER}
- *   and get no switch, because hiding them leaves a blank map.
+ *   A style layer reaches its switch in one of two ways:
+ *   1. Static style layers declare their switch in `metadata` under {@linkcode LAYER_TOGGLE_METADATA_KEY}
+ *      (and optional filter-binding groups under {@linkcode LAYER_FILTER_GROUP_METADATA_KEY}).
+ *      Derived clones (`--bridge`, `--asphalt`, `--path`) preserve this metadata automatically.
+ *   2. Custom WebGL2 and runtime-cloned layers added outside the composed style fall back to the
+ *      runtime-only patterns in {@linkcode LAYER_TOGGLE_GROUPS} and {@linkcode BASE_CANVAS_LAYER}.
  */
 
-import type { ExpressionSpecification, FilterSpecification } from "@maplibre/maplibre-gl-style-spec"
+import type { ExpressionSpecification, FilterSpecification, LayerSpecification } from "@maplibre/maplibre-gl-style-spec"
 
 /**
  * One switch of the layer panel.
@@ -26,8 +24,7 @@ export interface LayerToggle {
 	key: string
 	label: string
 	/**
-	 * The layer-ID leaves the switch owns.
-	 * A switch declared in layer metadata has none.
+	 * Fallback pattern matching custom or runtime-added layer IDs that declare no style metadata.
 	 */
 	match?: RegExp
 	/**
@@ -66,10 +63,25 @@ export interface LayerToggleGroup {
 export const DATA_OVERLAY_GROUP = "overlays"
 
 /**
- * The layer metadata key under which a composed overlay layer states its switch,
- * as a {@linkcode LayerToggleDeclaration}.
+ * The layer metadata key under which a composed layer states its switch
+ * (as a {@linkcode LayerToggleDeclaration} or `"canvas"`).
  */
 export const LAYER_TOGGLE_METADATA_KEY = "mailwoman:toggle"
+
+/**
+ * The layer metadata key under which a shared symbol layer declares its toggle filter-binding groups.
+ */
+export const LAYER_FILTER_GROUP_METADATA_KEY = "mailwoman:filter-group"
+
+/**
+ * Canonical filter-binding group names shared between basemap symbol layers and toggle exclusions.
+ */
+export type LayerFilterGroup =
+	| "major-road-labels"
+	| "minor-road-labels"
+	| "oneway-arrows"
+	| "poi-labels"
+	| "poi-landmarks"
 
 /**
  * A switch stated in a layer's metadata, with the group it belongs to.
@@ -79,153 +91,98 @@ export interface LayerToggleDeclaration extends LayerToggle {
 }
 
 /**
- * The layer-ID leaves of the land, sea and background fills.
- * These layers get no switch.
+ * Minimal layer shape inspected by {@linkcode resolveLayerToggle},
+ * {@linkcode hasToggleFilterBinding}, and {@linkcode composeToggleLayerFilter}.
  */
-const BASE_CANVAS_LAYER = /^(?:background|earth|land-underlay|ocean-fill|horizon-haze)$/
+export interface ToggleableLayerLike {
+	readonly id: string
+	readonly metadata?: unknown
+}
 
 /**
- * The panel's groups and the basemap switches in each, in the order the panel lists them:
- * names over the map first, then borders, transport, built form, the ground, and the data overlays.
+ * Fallback pattern for custom runtime canvas layers (which store no serialized style metadata).
  */
-export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
+const BASE_CANVAS_LAYER = /^(?:horizon-haze|globe-atmosphere)$/
+
+/**
+ * The panel's groups and built-in switches, in the order the panel lists them: names over
+ * the map first, then borders, transport, built form, the ground, and the data overlays.
+ *
+ * `match` patterns cover only custom WebGL2 and runtime-cloned layers added outside the composed style.
+ * All static style layers declare their switch via {@linkcode LAYER_TOGGLE_METADATA_KEY}.
+ */
+export const LAYER_TOGGLE_GROUPS = [
 	{
 		key: "places",
 		label: "Places & labels",
 		toggles: [
-			{ key: "countries", label: "Countries", match: /^places_country$/ },
-			{ key: "regions", label: "Regions", match: /^places_region$/ },
-			{ key: "cities", label: "Cities & towns", match: /^places_locality$/ },
-			{ key: "neighborhoods", label: "Neighborhoods", match: /^places_subplace$/ },
-			{ key: "districts", label: "Districts & wards", match: /^districts_label$/ },
-			{ key: "pois", label: "Points of interest", match: /^pois(?:_dots|_landmarks)?(?:_pitched)?$/ },
-			{ key: "house-numbers", label: "House numbers", match: /^address_label(?:_pitched)?$/ },
-			{
-				key: "road-names",
-				label: "Road names & shields",
-				match: /^roads_(?:labels_(?:minor|major)|shields)(?:--bridge)?$/,
-			},
-			{
-				key: "water-names",
-				label: "Ocean, bay & island names",
-				match: /^(?:water_label_(?:ocean|coastal)|earth_label_islands|undersea-(?:line|point)-labels)$/,
-			},
+			{ key: "countries", label: "Countries" },
+			{ key: "regions", label: "Regions" },
+			{ key: "cities", label: "Cities & towns" },
+			{ key: "neighborhoods", label: "Neighborhoods" },
+			{ key: "districts", label: "Districts & wards" },
+			{ key: "pois", label: "Points of interest", match: /^pois(?:_dots|_landmarks)?_pitched$/ },
+			{ key: "house-numbers", label: "House numbers", match: /^address_label_pitched$/ },
+			{ key: "road-names", label: "Road names & shields" },
+			{ key: "water-names", label: "Ocean, bay & island names" },
 		],
 	},
 	{
 		key: "borders",
 		label: "Borders",
 		toggles: [
-			{ key: "national-borders", label: "Countries & disputed", match: /^boundaries_country$/ },
-			{ key: "region-borders", label: "States & regions", match: /^boundaries_region(?:_band)?$/ },
-			{ key: "county-borders", label: "Counties & districts", match: /^boundaries_county$/ },
-			{ key: "district-borders", label: "Districts & wards", match: /^districts_boundary$/ },
-			{
-				key: "municipal-borders",
-				label: "Municipal & local",
-				match: /^boundaries_locality$/,
-				groupDefault: false,
-			},
-			{
-				key: "protected-borders",
-				label: "Parks, reserves & indigenous",
-				match: /^boundaries_(?:protected(?:_band)?|military)$/,
-			},
+			{ key: "national-borders", label: "Countries & disputed" },
+			{ key: "region-borders", label: "States & regions" },
+			{ key: "county-borders", label: "Counties & districts" },
+			{ key: "district-borders", label: "Districts & wards" },
+			{ key: "municipal-borders", label: "Municipal & local", groupDefault: false },
+			{ key: "protected-borders", label: "Parks, reserves & indigenous" },
 		],
 	},
 	{
 		key: "transport",
 		label: "Roads & transit",
 		toggles: [
-			{
-				key: "highways",
-				label: "Motorways & highways",
-				match: /^roads_(?:(?:tunnels|bridges)_)?(?:highway|link)/,
-			},
-			{
-				key: "roads",
-				label: "Major & local roads",
-				match: /^(?:roads_(?:(?:tunnels|bridges)_)?(?:major|minor)|intersection-(?:sidewalk|curb)-fillets)/,
-			},
-			{
-				key: "paths-trails",
-				label: "Paths & trails",
-				match:
-					/^(?:roads_(?:(?:tunnels|bridges)_)?(?:other|trails|steps|piste|aerialway|labels_trails)|vector-stair-treads)/,
-			},
-			{
-				key: "railways",
-				label: "Railways",
-				match: /^roads_(?:rail(?:_hatch)?|bridges_rail(?:_hatch)?)$/,
-			},
-			{
-				key: "underground-rail",
-				label: "Underground rail & subways",
-				match: /^roads_rail_tunnel$/,
-				groupDefault: false,
-			},
-			{ key: "ferries", label: "Ferries", match: /^(?:ferry(?:-dashes)?|roads_labels_ferry)$/ },
-			{ key: "airports", label: "Airports", match: /^(?:roads_(?:runway|taxiway)|landuse_(?:runway|aerodrome))$/ },
-			{ key: "one-way", label: "One-way arrows", match: /^(?:roads_oneway|oneway-arrows(?:--bridge)?)$/ },
+			{ key: "highways", label: "Motorways & highways" },
+			{ key: "roads", label: "Major & local roads", match: /^intersection-(?:sidewalk|curb)-fillets$/ },
+			{ key: "paths-trails", label: "Paths & trails", match: /^vector-stair-treads$/ },
+			{ key: "railways", label: "Railways" },
+			{ key: "underground-rail", label: "Underground rail & subways", groupDefault: false },
+			{ key: "ferries", label: "Ferries" },
+			{ key: "airports", label: "Airports" },
+			{ key: "one-way", label: "One-way arrows" },
 			{
 				key: "street-detail",
 				label: "Street detail",
-				match:
-					/^(?:(?:crosswalks|vector-crosswalks|vector-lane-dividers|vector-bike-lanes|bike-(?:greenways|lanes(?:-buffer|-painted)?(?:-left)?(?:--[a-z]+)?)|lane-dividers-(?:center|left|right))(?:--bridge)?|infrastructure-(?:areas|embankments|hedges|walls|kerbs|street-marks))$/,
+				match: /^vector-(?:crosswalks|lane-dividers|bike-lanes)(?:--bridge)?$/,
 			},
-			{
-				key: "street-furniture",
-				label: "Street furniture",
-				match: /^(?:street-furniture|pois_street_furniture)$/,
-			},
-			{
-				key: "utilities",
-				label: "Power lines & pipelines",
-				match: /^infrastructure-(?:pipelines|power-lines|towers)$/,
-			},
+			{ key: "street-furniture", label: "Street furniture", match: /^street-furniture$/ },
+			{ key: "utilities", label: "Power lines & pipelines", match: /^overhead-power-lines$/ },
 		],
 	},
 	{
 		key: "built",
 		label: "Buildings & trees",
 		toggles: [
-			{
-				key: "building-footprints",
-				label: "2D building footprints",
-				match: /^(?:buildings|basemap-buildings-outline)$/,
-			},
+			{ key: "building-footprints", label: "2D building footprints" },
 			{
 				key: "buildings-3d",
 				label: "3D buildings & landmarks",
-				match: /^(?:buildings-extruded|compact-buildings|vector-buildings|city-models)$/,
+				match: /^(?:compact-buildings|compact-bridges|earth-landmarks|vector-buildings|city-models)$/,
 			},
 			{ key: "building-textures", label: "Building textures", match: /^building-textures$/ },
-			{ key: "trees", label: "Trees", match: /^(?:tree-(?:trunks|crowns|points)|instanced-trees)$/ },
+			{ key: "trees", label: "Trees", match: /^instanced-trees$/ },
 		],
 	},
 	{
 		key: "ground",
 		label: "Land, water & terrain",
 		toggles: [
-			{
-				key: "biome-texture",
-				label: "Biome texture",
-				match: /^land_texture$/,
-			},
-			{
-				key: "land-use",
-				label: "Land use & parks",
-				match:
-					/^(?:landcover(?:_nature_detail)?|landuse_(?:commercial_area|park|natural_surface|tidal_flat|guide_map|urban_green|hospital|industrial|school|beach|zoo|parking|pedestrian|pier)|roads_pier)$/,
-			},
-			{
-				key: "inland-water",
-				label: "Rivers & lakes",
-				match:
-					/^(?:water|water_(?:stream|river)(?:_intermittent)?|water_(?:canal|weir_rapids)|water-outline|water_label_lakes|water_waterway_label)$/,
-			},
-			{ key: "ocean-depth", label: "Ocean depth", match: /^ocean-(?:depth|coast-glow|isobaths|isobath-labels)$/ },
-			{ key: "relief", label: "Relief shading", match: /^(?:hills(?:-slope)?|earth_(?:cliffs|labels_cliff))$/ },
+			{ key: "biome-texture", label: "Biome texture" },
+			{ key: "land-use", label: "Land use & parks" },
+			{ key: "inland-water", label: "Rivers & lakes" },
+			{ key: "ocean-depth", label: "Ocean depth" },
+			{ key: "relief", label: "Relief shading" },
 			{ key: "grid", label: "Latitude & longitude grid", match: /^mw-graticule-line$/ },
 		],
 	},
@@ -236,68 +193,118 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 			{
 				key: "coverage-diagnostic",
 				label: "Coverage · diagnostic",
-				match: /^(?:coverage-diag-|jurisdictions-parser-(?:hatch|hit)$)/,
 				exclusive: "coverage-analysis",
 				groupDefault: false,
 			},
 			{
 				key: "coverage-retrieval",
 				label: "Coverage · retrieval only",
-				match: /^coverage-ret-/,
 				exclusive: "coverage-analysis",
 				groupDefault: false,
 			},
 			{
 				key: "jurisdiction-parser-familiarity",
 				label: "Jurisdictions · parser familiarity",
-				match: /^jurisdictions-parser-familiarity$/,
 				exclusive: "coverage-analysis",
 				groupDefault: false,
 			},
 			{
 				key: "jurisdiction-support-target",
 				label: "Jurisdictions · tested to",
-				match: /^jurisdictions-support-target$/,
 				exclusive: "coverage-analysis",
 				groupDefault: false,
 			},
 			{
 				key: "jurisdiction-draws",
 				label: "Jurisdictions · training draws",
-				match: /^jurisdictions-draws$/,
 				exclusive: "coverage-analysis",
 				groupDefault: false,
 			},
 			{
 				key: "jurisdiction-sources",
 				label: "Jurisdictions · eligible sources",
-				match: /^jurisdictions-sources$/,
 				exclusive: "coverage-analysis",
 				groupDefault: false,
 			},
 			{
 				key: "jurisdiction-address-system",
 				label: "Jurisdictions · address system",
-				match: /^jurisdictions-address-system$/,
 				exclusive: "coverage-analysis",
 				groupDefault: false,
 			},
 			{
 				key: "jurisdiction-shapes",
 				label: "Jurisdictions · address shapes",
-				match: /^jurisdictions-shapes$/,
 				exclusive: "coverage-analysis",
 				groupDefault: false,
 			},
 			{
 				key: "jurisdiction-borders",
 				label: "Jurisdictions · borders",
-				match: /^jurisdictions-outline$/,
 				groupDefault: false,
 			},
 		],
 	},
-]
+] as const satisfies readonly LayerToggleGroup[]
+
+/**
+ * Union of every built-in switch key declared in {@linkcode LAYER_TOGGLE_GROUPS}.
+ */
+export type BuiltinLayerToggleKey = (typeof LAYER_TOGGLE_GROUPS)[number]["toggles"][number]["key"]
+
+const BUILTIN_TOGGLE_BY_KEY = new Map<BuiltinLayerToggleKey, LayerToggleDeclaration>(
+	LAYER_TOGGLE_GROUPS.flatMap((group) =>
+		group.toggles.map((toggle): [BuiltinLayerToggleKey, LayerToggleDeclaration] => [
+			toggle.key,
+			{
+				key: toggle.key,
+				label: toggle.label,
+				group: group.key,
+				...("exclusive" in toggle && toggle.exclusive ? { exclusive: toggle.exclusive } : {}),
+				...("groupDefault" in toggle && toggle.groupDefault === false ? { groupDefault: false } : {}),
+			},
+		])
+	)
+)
+
+/**
+ * Stamps `metadata["mailwoman:toggle"]` (and optional `metadata["mailwoman:filter-group"]`) on
+ * a style layer at definition time so derived clones inherit toggle ownership automatically.
+ */
+export function withLayerToggle<T extends LayerSpecification>(
+	layer: T,
+	toggle: BuiltinLayerToggleKey | "canvas",
+	filterGroups?: readonly LayerFilterGroup[]
+): T {
+	const existing =
+		layer.metadata && typeof layer.metadata === "object" && !Array.isArray(layer.metadata)
+			? (layer.metadata as Record<string, unknown>)
+			: {}
+
+	const toggleValue: LayerToggleDeclaration | "canvas" =
+		toggle === "canvas" ? "canvas" : BUILTIN_TOGGLE_BY_KEY.get(toggle)!
+
+	return {
+		...layer,
+		metadata: {
+			...existing,
+			[LAYER_TOGGLE_METADATA_KEY]: toggleValue,
+			...(filterGroups?.length ? { [LAYER_FILTER_GROUP_METADATA_KEY]: [...filterGroups] } : {}),
+		},
+	}
+}
+
+/**
+ * Stamps `metadata["mailwoman:toggle"]` (and optional `metadata["mailwoman:filter-group"]`)
+ * on every layer in `layers`.
+ */
+export function withLayersToggle<T extends LayerSpecification>(
+	layers: readonly T[],
+	toggle: BuiltinLayerToggleKey | "canvas",
+	filterGroups?: readonly LayerFilterGroup[]
+): T[] {
+	return layers.map((layer) => withLayerToggle(layer, toggle, filterGroups))
+}
 
 /**
  * One rule binding a feature switch to a feature subset inside shared symbol layers.
@@ -306,29 +313,19 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
  * `symbol-sort-key` priority intact without splitting symbol layers.
  */
 interface LayerFilterBinding {
-	readonly toggleKey: string
-	readonly layerLeaves: readonly string[]
+	readonly toggleKey: BuiltinLayerToggleKey
+	readonly groups: readonly LayerFilterGroup[]
 	readonly exclude: ExpressionSpecification
 }
 
-const MAJOR_ROAD_LABEL_LEAVES = [
-	"roads_labels_major",
-	"roads_labels_major--bridge",
-	"roads_shields",
-	"roads_shields--bridge",
-] as const
-
-const MINOR_ROAD_LABEL_LEAVES = ["roads_labels_minor", "roads_labels_minor--bridge"] as const
-const ONEWAY_ARROW_LEAVES = ["oneway-arrows", "oneway-arrows--bridge"] as const
-
-const POI_LABEL_LEAVES = [
-	"pois_dots",
-	"pois",
-	"pois_landmarks",
-	"pois_dots_pitched",
-	"pois_pitched",
-	"pois_landmarks_pitched",
-] as const
+/**
+ * Fallback filter-group assignments for runtime-cloned pitched POI layers that may be passed by ID only.
+ */
+const RUNTIME_FILTER_GROUPS_BY_LEAF: ReadonlyMap<string, readonly LayerFilterGroup[]> = new Map([
+	["pois_dots_pitched", ["poi-labels"]],
+	["pois_pitched", ["poi-labels"]],
+	["pois_landmarks_pitched", ["poi-labels", "poi-landmarks"]],
+])
 
 /**
  * Filter bindings that hide feature-specific labels when their parent feature switch turns off.
@@ -336,32 +333,32 @@ const POI_LABEL_LEAVES = [
 const LAYER_FILTER_BINDINGS: readonly LayerFilterBinding[] = [
 	{
 		toggleKey: "highways",
-		layerLeaves: [...MAJOR_ROAD_LABEL_LEAVES, ...ONEWAY_ARROW_LEAVES],
+		groups: ["major-road-labels", "oneway-arrows"],
 		exclude: ["==", ["get", "kind"], "highway"],
 	},
 	{
 		toggleKey: "roads",
-		layerLeaves: MAJOR_ROAD_LABEL_LEAVES,
+		groups: ["major-road-labels"],
 		exclude: ["==", ["get", "kind"], "major_road"],
 	},
 	{
 		toggleKey: "roads",
-		layerLeaves: MINOR_ROAD_LABEL_LEAVES,
+		groups: ["minor-road-labels"],
 		exclude: ["==", ["get", "kind"], "minor_road"],
 	},
 	{
 		toggleKey: "roads",
-		layerLeaves: ONEWAY_ARROW_LEAVES,
+		groups: ["oneway-arrows"],
 		exclude: ["in", ["get", "kind"], ["literal", ["major_road", "minor_road"]]],
 	},
 	{
 		toggleKey: "paths-trails",
-		layerLeaves: MINOR_ROAD_LABEL_LEAVES,
+		groups: ["minor-road-labels"],
 		exclude: ["in", ["get", "kind"], ["literal", ["other", "path"]]],
 	},
 	{
 		toggleKey: "paths-trails",
-		layerLeaves: POI_LABEL_LEAVES,
+		groups: ["poi-labels"],
 		exclude: [
 			"in",
 			["get", "kind"],
@@ -370,22 +367,22 @@ const LAYER_FILTER_BINDINGS: readonly LayerFilterBinding[] = [
 	},
 	{
 		toggleKey: "railways",
-		layerLeaves: POI_LABEL_LEAVES,
+		groups: ["poi-labels"],
 		exclude: ["in", ["get", "kind"], ["literal", ["station", "tram_stop", "halt", "subway_entrance"]]],
 	},
 	{
 		toggleKey: "ferries",
-		layerLeaves: POI_LABEL_LEAVES,
+		groups: ["poi-labels"],
 		exclude: ["==", ["get", "kind"], "ferry_terminal"],
 	},
 	{
 		toggleKey: "airports",
-		layerLeaves: POI_LABEL_LEAVES,
+		groups: ["poi-labels"],
 		exclude: ["in", ["get", "kind"], ["literal", ["aerodrome", "heliport", "terminal", "airfield"]]],
 	},
 	{
 		toggleKey: "land-use",
-		layerLeaves: POI_LABEL_LEAVES,
+		groups: ["poi-labels"],
 		exclude: [
 			"in",
 			["get", "kind"],
@@ -408,7 +405,7 @@ const LAYER_FILTER_BINDINGS: readonly LayerFilterBinding[] = [
 	},
 	{
 		toggleKey: "inland-water",
-		layerLeaves: POI_LABEL_LEAVES,
+		groups: ["poi-labels"],
 		exclude: [
 			"in",
 			["get", "kind"],
@@ -417,7 +414,7 @@ const LAYER_FILTER_BINDINGS: readonly LayerFilterBinding[] = [
 	},
 	{
 		toggleKey: "relief",
-		layerLeaves: POI_LABEL_LEAVES,
+		groups: ["poi-labels"],
 		exclude: [
 			"in",
 			["get", "kind"],
@@ -442,20 +439,36 @@ const LAYER_FILTER_BINDINGS: readonly LayerFilterBinding[] = [
 	},
 	{
 		toggleKey: "protected-borders",
-		layerLeaves: ["pois_landmarks", "pois_landmarks_pitched"],
+		groups: ["poi-landmarks"],
 		exclude: ["in", ["get", "kind"], ["literal", ["aboriginal_lands", "indigenous_land", "military", "naval_base"]]],
 	},
 ]
 
-const FILTER_BOUND_LEAVES = new Set(LAYER_FILTER_BINDINGS.flatMap((binding) => binding.layerLeaves))
+function readFilterGroups(layer: string | ToggleableLayerLike): readonly LayerFilterGroup[] {
+	if (
+		typeof layer !== "string" &&
+		layer.metadata &&
+		typeof layer.metadata === "object" &&
+		!Array.isArray(layer.metadata)
+	) {
+		const declared = (layer.metadata as Record<string, unknown>)[LAYER_FILTER_GROUP_METADATA_KEY]
+
+		if (Array.isArray(declared) && declared.length) {
+			return declared.filter((entry): entry is LayerFilterGroup => typeof entry === "string")
+		}
+	}
+
+	const id = typeof layer === "string" ? layer : layer.id
+	const leaf = id.slice(id.lastIndexOf("/") + 1)
+
+	return RUNTIME_FILTER_GROUPS_BY_LEAF.get(leaf) ?? []
+}
 
 /**
- * Returns whether a layer ID participates in dynamic toggle-driven label filtering.
+ * Returns whether a layer participates in dynamic toggle-driven label filtering.
  */
-export function hasToggleFilterBinding(layerID: string): boolean {
-	const leaf = layerID.slice(layerID.lastIndexOf("/") + 1)
-
-	return FILTER_BOUND_LEAVES.has(leaf)
+export function hasToggleFilterBinding(layer: string | ToggleableLayerLike): boolean {
+	return readFilterGroups(layer).length > 0
 }
 
 /**
@@ -463,21 +476,22 @@ export function hasToggleFilterBinding(layerID: string): boolean {
  */
 export function composeToggleLayerFilter(
 	baseFilter: FilterSpecification | undefined,
-	layerID: string,
+	layer: string | ToggleableLayerLike,
 	disabledToggleKeys: ReadonlySet<string>
 ): FilterSpecification | undefined {
 	if (!disabledToggleKeys.size) return baseFilter
 
-	const leaf = layerID.slice(layerID.lastIndexOf("/") + 1)
+	const groups = readFilterGroups(layer)
 
-	if (!FILTER_BOUND_LEAVES.has(leaf)) return baseFilter
+	if (!groups.length) return baseFilter
 
+	const groupSet = new Set<LayerFilterGroup>(groups)
 	const negations: ExpressionSpecification[] = []
 
 	for (const binding of LAYER_FILTER_BINDINGS) {
 		if (!disabledToggleKeys.has(binding.toggleKey)) continue
 
-		if (!binding.layerLeaves.includes(leaf)) continue
+		if (!binding.groups.some((group) => groupSet.has(group))) continue
 
 		negations.push(["!", binding.exclude])
 	}
@@ -496,13 +510,10 @@ export function composeToggleLayerFilter(
  *
  * - `"canvas"` for a land, sea or background fill.
  *   A fill has no switch.
- * - `null` for a layer neither its metadata nor a pattern places.
+ * - `null` for a layer neither its metadata nor a runtime fallback pattern places.
  *   The panel can't list such a layer.
  */
-export function resolveLayerToggle(layer: {
-	id: string
-	metadata?: unknown
-}): LayerToggleDeclaration | "canvas" | null {
+export function resolveLayerToggle(layer: ToggleableLayerLike): LayerToggleDeclaration | "canvas" | null {
 	const declared = readToggleDeclaration(layer.metadata)
 
 	if (declared) return declared
@@ -512,7 +523,7 @@ export function resolveLayerToggle(layer: {
 	if (BASE_CANVAS_LAYER.test(leaf)) return "canvas"
 
 	for (const group of LAYER_TOGGLE_GROUPS) {
-		const toggle = group.toggles.find((candidate) => candidate.match?.test(leaf))
+		const toggle = group.toggles.find((candidate) => "match" in candidate && candidate.match?.test(leaf))
 
 		if (toggle) return { ...toggle, group: group.key }
 	}
@@ -520,10 +531,12 @@ export function resolveLayerToggle(layer: {
 	return null
 }
 
-function readToggleDeclaration(metadata: unknown): LayerToggleDeclaration | null {
+function readToggleDeclaration(metadata: unknown): LayerToggleDeclaration | "canvas" | null {
 	if (typeof metadata !== "object" || metadata === null) return null
 
 	const declared = (metadata as Record<string, unknown>)[LAYER_TOGGLE_METADATA_KEY]
+
+	if (declared === "canvas") return "canvas"
 
 	if (typeof declared !== "object" || declared === null) return null
 

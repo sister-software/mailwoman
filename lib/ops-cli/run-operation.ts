@@ -9,7 +9,7 @@
 
 import type { Operation, OperationContext } from "@mailwoman/core/scripting"
 import { parseArguments, type ParseArgsOptionsConfig } from "@mailwoman/core/scripting/arguments"
-import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
+import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 
 /**
  * The flags every operation and health command accepts.

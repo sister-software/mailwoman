@@ -16,7 +16,6 @@ import { SHAPE_SEPARATOR } from "@mailwoman/core/decoder"
 import { readLocalJSONFile, sortedGlob, tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { isFile } from "@mailwoman/core/fs/readers/stat"
 import { countInto } from "@mailwoman/core/math/stats"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { CorpusDeletion } from "@mailwoman/corpus/overlay/deletions"
 import { baseManifestFiles } from "@mailwoman/corpus/overlay/manifest"
 import {
@@ -26,6 +25,7 @@ import {
 	type TrainManifestFile,
 } from "@mailwoman/corpus/tools/support-index"
 import { type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { basename, dirname, join, resolvePath } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 

@@ -18,7 +18,7 @@ import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { writeLocalBuffer } from "@mailwoman/core/fs/writers"
 import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { type Landmark, selectConvertiblePublicLandmarks } from "#landmarks"
 import { publishProblems, STRUCTURE_SOURCE_REGISTER } from "#register"

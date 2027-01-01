@@ -8,13 +8,14 @@
  * polygon containment and assemble administrative hierarchies over plain clustered H3 B-tree probes.
  */
 
-import { memoizeResettable } from "@mailwoman/core/async/memoize"
 import { placetypeDepth } from "@mailwoman/resolver-wof-sqlite/ancestry/depth"
 import type { ContainmentKind } from "@mailwoman/resolver-wof-sqlite/lookup/reverse"
 import {
 	ADMIN_CENTROID_H3_RESOLUTION,
 	ADMIN_H3_RESOLUTIONS,
 } from "@mailwoman/resolver-wof-sqlite/reverse/admin-h3/schema"
+import { memoizeResettable } from "@mailwoman/sdk/async/memoize"
+import type { ReversePlace } from "@mailwoman/sdk/wire/geocode"
 import { shortCellToInt } from "@mailwoman/spatial"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { arealPolygons, pointInMultiPolygon } from "@mailwoman/spatial/geometries/polygon"
@@ -33,24 +34,11 @@ const CENTROID_QUERY_LIMIT = 64
 const MAX_PARENT_WALK_DEPTH = 16
 
 /**
- * One administrative place in a byte-range reverse-geocoded hierarchy.
- */
-export interface RangeReversePlace {
-	id: number
-	name: string
-	placetype: string
-	country: string
-	lat: number
-	lon: number
-	distanceKm: number | null
-}
-
-/**
  * Result of {@link RangeReverseGeocoder.reverseGeocode}.
  */
 export interface RangeReverseResult {
 	containment: ContainmentKind
-	hierarchy: RangeReversePlace[]
+	hierarchy: ReversePlace[]
 }
 
 /**
@@ -382,10 +370,10 @@ export class RangeReverseGeocoder {
 		rootWinner: AdminPlaceRow | null,
 		deepestDistanceKm: number | null,
 		codeMaps: CodeMaps
-	): Promise<RangeReversePlace[]> {
-		const byID = new Map<number, RangeReversePlace>()
+	): Promise<ReversePlace[]> {
+		const byID = new Map<number, ReversePlace>()
 
-		const toPlace = (row: AdminPlaceRow, distanceKm: number | null): RangeReversePlace => ({
+		const toPlace = (row: AdminPlaceRow, distanceKm: number | null): ReversePlace => ({
 			id: row.spr_id,
 			name: row.name,
 			placetype: codeMaps.idToPlacetype.get(row.placetype_id) ?? "",
@@ -410,7 +398,7 @@ export class RangeReverseGeocoder {
 		return [...byID.values()]
 	}
 
-	async #appendAncestors(seed: AdminPlaceRow, byID: Map<number, RangeReversePlace>, codeMaps: CodeMaps): Promise<void> {
+	async #appendAncestors(seed: AdminPlaceRow, byID: Map<number, ReversePlace>, codeMaps: CodeMaps): Promise<void> {
 		const country = codeMaps.idToCountry.get(seed.country_id) ?? ""
 
 		if (this.#ancestors) {

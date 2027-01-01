@@ -9,6 +9,7 @@ import type { ExpressionSpecification, LineLayerSpecification } from "@maplibre/
 
 import { pixelsPerMeter } from "#base/road-width"
 import { MailwomanBaseTileSetID } from "#base/theme"
+import { withLayersToggle, withLayerToggle } from "#layer-toggles"
 
 /**
  * Matches unpaved or alpine paths and hiking routes styled as opaque neutral ground paths.
@@ -117,27 +118,9 @@ const isRestrictedTrack: ExpressionSpecification = [
  * Darker grey casing drawn beneath trails and park footpaths so junctions merge
  * into one continuous outlined ribbon.
  */
-export const BackcountryTrailCasingLayer: LineLayerSpecification = {
-	id: "roads_trails_casing",
-	type: "line",
-	source: MailwomanBaseTileSetID,
-	"source-layer": "roads",
-	minzoom: 12,
-	filter: ["all", ["!", ["has", "is_tunnel"]], ["!", ["has", "is_bridge"]], isBackcountryTrail],
-	layout: { "line-join": "round", "line-cap": "round" },
-	paint: {
-		"line-color": TRAIL_OUTLINE_COLOR,
-		"line-width": TRAIL_CASING_WIDTH_CURVE,
-		"line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 13, 1],
-	},
-}
-
-/**
- * Opaque neutral park trails and hatched pedestrian stairways drawn above terrain and beneath road fills.
- */
-export const BackcountryTrailLayers: LineLayerSpecification[] = [
+export const BackcountryTrailCasingLayer: LineLayerSpecification = withLayerToggle(
 	{
-		id: "roads_trails",
+		id: "roads_trails_casing",
 		type: "line",
 		source: MailwomanBaseTileSetID,
 		"source-layer": "roads",
@@ -145,88 +128,115 @@ export const BackcountryTrailLayers: LineLayerSpecification[] = [
 		filter: ["all", ["!", ["has", "is_tunnel"]], ["!", ["has", "is_bridge"]], isBackcountryTrail],
 		layout: { "line-join": "round", "line-cap": "round" },
 		paint: {
-			"line-color": ["case", isRestrictedTrack, "#dce0d7", "#d5d8ce"],
-			"line-width": TRAIL_WIDTH_CURVE,
+			"line-color": TRAIL_OUTLINE_COLOR,
+			"line-width": TRAIL_CASING_WIDTH_CURVE,
 			"line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 13, 1],
 		},
 	},
-	{
-		id: "roads_steps",
-		type: "line",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "roads",
-		minzoom: 14,
-		filter: ["all", ["!", ["has", "is_tunnel"]], ["!", ["has", "is_bridge"]], isStairway],
-		layout: { "line-join": "round", "line-cap": "butt" },
-		paint: {
-			"line-color": "#d6dce6",
-			"line-width": STEP_WIDTH_CURVE,
-			"line-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0, 14.8, 1],
+	"paths-trails"
+)
+
+/**
+ * Opaque neutral park trails and hatched pedestrian stairways drawn above terrain and beneath road fills.
+ */
+export const BackcountryTrailLayers: LineLayerSpecification[] = withLayersToggle(
+	[
+		{
+			id: "roads_trails",
+			type: "line",
+			source: MailwomanBaseTileSetID,
+			"source-layer": "roads",
+			minzoom: 12,
+			filter: ["all", ["!", ["has", "is_tunnel"]], ["!", ["has", "is_bridge"]], isBackcountryTrail],
+			layout: { "line-join": "round", "line-cap": "round" },
+			paint: {
+				"line-color": ["case", isRestrictedTrack, "#dce0d7", "#d5d8ce"],
+				"line-width": TRAIL_WIDTH_CURVE,
+				"line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 13, 1],
+			},
 		},
-	},
-	{
-		id: "roads_steps_treads",
-		type: "line",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "roads",
-		minzoom: 15,
-		filter: ["all", ["!", ["has", "is_tunnel"]], ["!", ["has", "is_bridge"]], isStairway],
-		layout: { "line-join": "round", "line-cap": "butt" },
-		paint: {
-			"line-color": "#8d96a6",
-			"line-width": STEP_WIDTH_CURVE,
-			"line-dasharray": [0.22, 0.28],
-			"line-opacity": ["interpolate", ["linear"], ["zoom"], 15, 0, 15.8, 1],
+		{
+			id: "roads_steps",
+			type: "line",
+			source: MailwomanBaseTileSetID,
+			"source-layer": "roads",
+			minzoom: 14,
+			filter: ["all", ["!", ["has", "is_tunnel"]], ["!", ["has", "is_bridge"]], isStairway],
+			layout: { "line-join": "round", "line-cap": "butt" },
+			paint: {
+				"line-color": "#d6dce6",
+				"line-width": STEP_WIDTH_CURVE,
+				"line-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0, 14.8, 1],
+			},
 		},
-	},
-]
+		{
+			id: "roads_steps_treads",
+			type: "line",
+			source: MailwomanBaseTileSetID,
+			"source-layer": "roads",
+			minzoom: 15,
+			filter: ["all", ["!", ["has", "is_tunnel"]], ["!", ["has", "is_bridge"]], isStairway],
+			layout: { "line-join": "round", "line-cap": "butt" },
+			paint: {
+				"line-color": "#8d96a6",
+				"line-width": STEP_WIDTH_CURVE,
+				"line-dasharray": [0.22, 0.28],
+				"line-opacity": ["interpolate", ["linear"], ["zoom"], 15, 0, 15.8, 1],
+			},
+		},
+	],
+	"paths-trails"
+)
 
 /**
  * Alpine ski runs and cable-car or chairlift lines drawn above surface roads and railways.
  */
-export const AlpineTransitLayers: LineLayerSpecification[] = [
-	{
-		id: "roads_piste",
-		type: "line",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "roads",
-		minzoom: 12,
-		filter: ["==", ["get", "kind"], "piste"],
-		layout: { "line-join": "round", "line-cap": "butt" },
-		paint: {
-			"line-color": pisteColor,
-			"line-width": ["interpolate", ["linear"], ["zoom"], 12, 1, 15, 2.2],
-			"line-dasharray": [4, 2],
-			"line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 12.6, 0.72],
+export const AlpineTransitLayers: LineLayerSpecification[] = withLayersToggle(
+	[
+		{
+			id: "roads_piste",
+			type: "line",
+			source: MailwomanBaseTileSetID,
+			"source-layer": "roads",
+			minzoom: 12,
+			filter: ["==", ["get", "kind"], "piste"],
+			layout: { "line-join": "round", "line-cap": "butt" },
+			paint: {
+				"line-color": pisteColor,
+				"line-width": ["interpolate", ["linear"], ["zoom"], 12, 1, 15, 2.2],
+				"line-dasharray": [4, 2],
+				"line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 12.6, 0.72],
+			},
 		},
-	},
-	{
-		id: "roads_aerialway",
-		type: "line",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "roads",
-		minzoom: 11,
-		filter: ["==", ["get", "kind"], "aerialway"],
-		layout: { "line-join": "round", "line-cap": "round" },
-		paint: {
-			"line-color": "#5a636c",
-			"line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.85, 15, 1.5],
-			"line-opacity": ["interpolate", ["linear"], ["zoom"], 11, 0, 11.6, 0.88],
+		{
+			id: "roads_aerialway",
+			type: "line",
+			source: MailwomanBaseTileSetID,
+			"source-layer": "roads",
+			minzoom: 11,
+			filter: ["==", ["get", "kind"], "aerialway"],
+			layout: { "line-join": "round", "line-cap": "round" },
+			paint: {
+				"line-color": "#5a636c",
+				"line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.85, 15, 1.5],
+				"line-opacity": ["interpolate", ["linear"], ["zoom"], 11, 0, 11.6, 0.88],
+			},
 		},
-	},
-	{
-		id: "roads_aerialway_ticks",
-		type: "line",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "roads",
-		minzoom: 12,
-		filter: ["==", ["get", "kind"], "aerialway"],
-		layout: { "line-join": "round", "line-cap": "butt" },
-		paint: {
-			"line-color": "#5a636c",
-			"line-width": ["interpolate", ["linear"], ["zoom"], 12, 4.5, 15, 6.5],
-			"line-dasharray": [0.4, 5.5],
-			"line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 12.6, 0.78],
+		{
+			id: "roads_aerialway_ticks",
+			type: "line",
+			source: MailwomanBaseTileSetID,
+			"source-layer": "roads",
+			minzoom: 12,
+			filter: ["==", ["get", "kind"], "aerialway"],
+			layout: { "line-join": "round", "line-cap": "butt" },
+			paint: {
+				"line-color": "#5a636c",
+				"line-width": ["interpolate", ["linear"], ["zoom"], 12, 4.5, 15, 6.5],
+				"line-dasharray": [0.4, 5.5],
+				"line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 12.6, 0.78],
+			},
 		},
-	},
-]
+	],
+	"paths-trails"
+)

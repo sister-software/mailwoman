@@ -8,10 +8,10 @@
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { makeDirectories } from "@mailwoman/core/fs/writers"
-import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
+import { LayerFreshnessPolicy } from "@mailwoman/core/layers"
 import { SeededRandom } from "@mailwoman/core/math/random"
 import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { LayerTier } from "@mailwoman/license/publication"
 import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import {
 	type AddressDetailDatabase,
@@ -26,6 +26,7 @@ import {
 	normalizeStreetForKeyLocale,
 	streetLocaleForCountry,
 } from "@mailwoman/resolver-wof-sqlite/labels/street"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { resolvePath } from "path-ts"
 import { describe, expect, it } from "vitest"

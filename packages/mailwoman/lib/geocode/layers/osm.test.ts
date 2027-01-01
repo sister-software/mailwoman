@@ -9,7 +9,6 @@ import {
 	ACTIVE_SELECTION_FORMAT,
 	ArtifactFormat,
 	createLayerManifestTable,
-	LayerTier,
 	ServingRole,
 	writeLayerManifest,
 	type ActiveSelection,
@@ -17,7 +16,7 @@ import {
 	type ArtifactManifest,
 	type LayerInstallation,
 } from "@mailwoman/core/layers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { LayerTier } from "@mailwoman/license/publication"
 import { normalizeStreetForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { STREET_TABLE_DDL, type StreetTableDatabase } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
 import {
@@ -26,6 +25,7 @@ import {
 	createPOITable,
 	type POIDatabase,
 } from "@mailwoman/resolver-wof-sqlite/poi/schema"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { dirname, relative, type PathBuilderLike } from "path-ts"
 import { afterEach, describe, expect, it, vi } from "vitest"

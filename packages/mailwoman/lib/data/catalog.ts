@@ -49,7 +49,7 @@ import {
 	UnreadableArtifactError,
 	UnreadableReason,
 } from "@mailwoman/core/layers"
-import { JSONParseError } from "@mailwoman/core/values/json"
+import { JSONParseError } from "@mailwoman/sdk/values/json"
 import { PathBuilder, type PathBuilderLike, resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

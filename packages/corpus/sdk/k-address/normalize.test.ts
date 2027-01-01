@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { LayerTier } from "@mailwoman/core/layers/schema"
 import { AddressLifecycleStatus } from "@mailwoman/core/resolver"
+import { LayerTier } from "@mailwoman/license/publication"
 import { describe, expect, it } from "vitest"
 
 import {

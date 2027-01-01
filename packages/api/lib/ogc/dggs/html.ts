@@ -6,7 +6,7 @@
  */
 
 import { escapeHTML } from "@mailwoman/core/strings/escape"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import type { OGCDGGRSDefinition, OGCDGGRSListResponse, OGCDGGSZoneFeature } from "#ogc/dggs/schema"
 import type { OGCLink } from "#ogc/schema"

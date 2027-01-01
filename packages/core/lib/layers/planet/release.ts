@@ -9,8 +9,9 @@
  *   This module stays free of Node filesystem imports so browser runtimes and Workers can share it.
  */
 
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
+
 import { isoDate } from "#utils/time"
-import { stringifyJSON } from "#values/json"
 
 /**
  * Number of previous planet dates retained alongside the current release during a swap.

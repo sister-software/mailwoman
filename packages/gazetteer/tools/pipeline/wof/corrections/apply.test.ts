@@ -4,7 +4,7 @@
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { makeDirectories, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
+import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { applyCorrectionLedgers, diffWOFRecordProperties } from "#tools/pipeline/wof/corrections/apply"

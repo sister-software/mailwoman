@@ -7,7 +7,6 @@ import { writeLocalFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { mulberry32 } from "@mailwoman/core/math/random"
 import { workspacePath } from "@mailwoman/core/paths"
 import { isProcessError, runFile } from "@mailwoman/core/scripting/process"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { segmentByteUnits } from "@mailwoman/neural/input/byte-units"
 import { CORRUPTION_CLASS_NAMES, CorruptionClass, isCorruptionErrorClass } from "@mailwoman/neural/mwn1/corruption"
 import {
@@ -20,6 +19,7 @@ import {
 	type MWN1TensorIDValue,
 	type MWN1TensorPayload,
 } from "@mailwoman/neural/mwn1/format"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 import { describe, expect, test } from "vitest"
 

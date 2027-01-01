@@ -27,7 +27,7 @@ import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { readLocalJSONFile, readLocalTextFile, sortedGlob } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalJSONFile, writeLocalJSONFileAtomically, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { canonicalJSON, stringifyJSON } from "@mailwoman/core/values/json"
+import { canonicalJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { basename, dirname, type PathBuilderLike, resolvePath } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 

@@ -15,7 +15,8 @@ import {
 	type ObjectByteRangeResult,
 	type ObjectByteSource,
 	ObjectByteEtagMismatchError,
-} from "#storage/object-byte-source"
+} from "@mailwoman/sdk/storage/object-byte-source"
+
 import { isoSeconds } from "#utils/time"
 
 const HTTP_PRECONDITION_FAILED = 412

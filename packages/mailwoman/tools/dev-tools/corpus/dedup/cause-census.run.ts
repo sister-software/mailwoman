@@ -66,10 +66,10 @@
 import { md5Bytes } from "@mailwoman/core/crypto/hash"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { canonicalDedupKey } from "@mailwoman/corpus/adapters/dedup-key"
 import { defaultAdapterRegistry } from "@mailwoman/corpus/sdk/adapters"
 import type { CanonicalRow } from "@mailwoman/corpus/types"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { PathBuilder } from "path-ts"
 import { CSVSpliterator, JSONSpliterator } from "spliterator"
 

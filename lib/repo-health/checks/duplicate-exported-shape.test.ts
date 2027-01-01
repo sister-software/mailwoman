@@ -134,27 +134,15 @@ describe("findDuplicateShapes", () => {
 		])
 	})
 
-	it("exempts identical shapes crossing the permissive vs. dual-licensed workspace boundary", async () => {
+	it("reports identical shapes even across permissive and dual-licensed workspaces because @mailwoman/sdk is MIT", async () => {
 		const context = await plant({
 			"packages/sdk/lib/types.ts": "export interface GeocodeBiasPoint { lat: number; lon: number }\n",
 			"packages/api/lib/address.ts": "export interface GeocodeBiasPoint { lat: number; lon: number }\n",
 		})
 
-		const duplicates = await findDuplicateShapes(context, { "packages/sdk": "Apache-2.0" })
-
-		expect(duplicates).toEqual([])
-	})
-
-	it("still reports duplicates when two dual-licensed workspaces share a shape alongside a permissive one", async () => {
-		const context = await plant({
-			"packages/sdk/lib/types.ts": "export interface GeocodeBiasPoint { lat: number; lon: number }\n",
-			"packages/api/lib/address.ts": "export interface GeocodeBiasPoint { lat: number; lon: number }\n",
-			"packages/core/lib/address.ts": "export interface GeocodeBiasPoint { lat: number; lon: number }\n",
-		})
-
-		const duplicates = await findDuplicateShapes(context, { "packages/sdk": "Apache-2.0" })
+		const duplicates = await findDuplicateShapes(context)
 
 		expect(duplicates).toHaveLength(1)
-		expect(duplicates[0]?.sites.map((site) => site.workspace)).toEqual(["api", "core"])
+		expect(duplicates[0]?.sites.map((site) => site.workspace)).toEqual(["api", "sdk"])
 	})
 })

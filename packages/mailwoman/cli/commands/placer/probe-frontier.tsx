@@ -33,7 +33,7 @@ export const spec = {
 
 const PlacerProbeFrontier: CommandComponent<typeof spec> = ({ options }) => {
 	const state = useCommandTask(async () => {
-		const { probeFrontier } = await import("@mailwoman/core/tools/coarse-placer/probe-frontier")
+		const { probeFrontier } = await import("#tools/coarse-placer/probe-frontier")
 
 		return probeFrontier({ model: options.model, n: options.n, out: options.out }, reportToStderr)
 	})

@@ -7,7 +7,7 @@
  * Emits RFC 7807 `application/problem+json` errors on `/processes/*` and delegates to native handlers.
  */
 
-import { stringifyJSON, tryParsingJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON, tryParsingJSON } from "@mailwoman/sdk/values/json"
 import type { Context, Hono } from "hono"
 
 import type { APICapability } from "#capabilities"

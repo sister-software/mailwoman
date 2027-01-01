@@ -10,17 +10,19 @@
 
 import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { isFile } from "@mailwoman/core/fs/readers/stat"
-import {
-	assertValidWorkspaceLicensePolicy,
-	CORE_DUAL_LICENSE_EXPRESSION,
-	expectedWorkspaceLicense,
-	isPermissiveLicenseExpression,
-	type PermissiveLicenseExpression,
-	WORKSPACE_LICENSE_OVERRIDES,
-	type WorkspaceLicenseExpression,
-} from "@mailwoman/core/repo/workspace-license-policy"
 import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
 import { assertAdmissibleLicenseExpression } from "@mailwoman/license/obligations"
+import {
+	assertValidWorkspaceLicensePolicy,
+	expectedWorkspaceLicense,
+	expectedWorkspaceTier,
+	isPermissiveLicenseExpression,
+	mayTierDependOn,
+	type PermissiveLicenseExpression,
+	type PermissivenessTier,
+	WORKSPACE_LICENSE_OVERRIDES,
+	workspaceRequiresNoticeFile,
+} from "@mailwoman/license/workspace-policy"
 import { resolvePath } from "path-ts"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck, type RepoContext } from "#repo-health/check"
@@ -36,6 +38,7 @@ interface PackageManifest {
 }
 
 const PLAIN_LICENSE_FILENAME = "LICENSE"
+const NOTICE_FILENAME = "NOTICE"
 const FORBIDDEN_PERMISSIVE_DEPENDENCY_FIELDS = ["dependencies", "peerDependencies", "optionalDependencies"] as const
 
 function normalizeManifestFileEntry(entry: string): string {
@@ -155,11 +158,53 @@ async function checkPermissiveLicenseFile(
 	return null
 }
 
+async function checkPermissiveNoticeFile(
+	repoRoot: string,
+	workspace: string,
+	manifest: PackageManifest,
+	expected: PermissiveLicenseExpression
+): Promise<Diagnostic | null> {
+	if (manifest.private === true || !workspaceRequiresNoticeFile(workspace)) return null
+
+	const file = `${workspace}/package.json`
+
+	const declaredFiles = Array.isArray(manifest.files)
+		? manifest.files
+				.filter((entry): entry is string => typeof entry === "string")
+				.map((entry) => normalizeManifestFileEntry(entry))
+		: []
+
+	const noticePath = resolvePath(repoRoot, workspace, NOTICE_FILENAME)
+
+	if (!(await isFile(noticePath))) {
+		return {
+			severity: DiagnosticSeverity.Error,
+			message: `${workspace} bundles attributed open data under "${expected}" without a local "${NOTICE_FILENAME}" file`,
+			file,
+			line: null,
+			details: null,
+		}
+	}
+
+	if (!declaredFiles.includes(NOTICE_FILENAME)) {
+		return {
+			severity: DiagnosticSeverity.Error,
+			message: `${workspace} bundles attributed open data under "${expected}" but omits "${NOTICE_FILENAME}" from package.json "files"`,
+			file,
+			line: null,
+			details: null,
+		}
+	}
+
+	return null
+}
+
 function checkPermissiveWorkspaceDependencies(
 	workspace: string,
 	manifest: PackageManifest,
 	expected: PermissiveLicenseExpression,
-	expectedLicenseByPackageName: ReadonlyMap<string, WorkspaceLicenseExpression>
+	consumerTier: PermissivenessTier,
+	expectedTierByPackageName: ReadonlyMap<string, PermissivenessTier>
 ): Diagnostic[] {
 	const file = `${workspace}/package.json`
 	const diagnostics: Diagnostic[] = []
@@ -170,13 +215,13 @@ function checkPermissiveWorkspaceDependencies(
 		if (!block || typeof block !== "object" || Array.isArray(block)) continue
 
 		for (const dependencyName of Object.keys(block as Record<string, unknown>)) {
-			const dependencyLicense = expectedLicenseByPackageName.get(dependencyName)
+			const dependencyTier = expectedTierByPackageName.get(dependencyName)
 
-			if (dependencyLicense !== CORE_DUAL_LICENSE_EXPRESSION) continue
+			if (dependencyTier == null || mayTierDependOn(consumerTier, dependencyTier)) continue
 
 			diagnostics.push({
 				severity: DiagnosticSeverity.Error,
-				message: `${workspace} declares permissive license "${expected}" but lists dual-licensed workspace "${dependencyName}" in "${field}"`,
+				message: `${workspace} declares "${expected}" (${consumerTier}) but lists incompatible workspace "${dependencyName}" in "${field}" (${dependencyTier})`,
 				file,
 				line: null,
 				details: null,
@@ -209,7 +254,7 @@ export async function checkPackageLicenses(
 			{
 				severity: DiagnosticSeverity.Error,
 				message: error instanceof Error ? error.message : String(error),
-				file: "packages/core/lib/repo/workspace-license-policy.ts",
+				file: "packages/license/lib/workspace-policy.ts",
 				line: null,
 				details: null,
 			},
@@ -242,20 +287,21 @@ export async function checkPackageLicenses(
 			const file = `${workspace}/package.json`
 			const manifest = await readPackageManifest(context.repoRoot, file)
 			const expected = expectedWorkspaceLicense(workspace, overrides)
+			const tier = expectedWorkspaceTier(workspace, overrides)
 
-			return { workspace, file, manifest, expected }
+			return { workspace, file, manifest, expected, tier }
 		})
 	)
 
-	const expectedLicenseByPackageName = new Map<string, WorkspaceLicenseExpression>()
+	const expectedTierByPackageName = new Map<string, PermissivenessTier>()
 
 	for (const entry of loadedWorkspaces) {
 		if (typeof entry.manifest.name === "string" && entry.manifest.name.length) {
-			expectedLicenseByPackageName.set(entry.manifest.name, entry.expected)
+			expectedTierByPackageName.set(entry.manifest.name, entry.tier)
 		}
 	}
 
-	for (const { workspace, file, manifest, expected } of loadedWorkspaces) {
+	for (const { workspace, file, manifest, expected, tier } of loadedWorkspaces) {
 		if (typeof manifest.license !== "string" || !manifest.license) {
 			diagnostics.push({
 				severity: DiagnosticSeverity.Error,
@@ -295,8 +341,14 @@ export async function checkPackageLicenses(
 				diagnostics.push(licenseFileDiagnostic)
 			}
 
+			const noticeFileDiagnostic = await checkPermissiveNoticeFile(context.repoRoot, workspace, manifest, expected)
+
+			if (noticeFileDiagnostic) {
+				diagnostics.push(noticeFileDiagnostic)
+			}
+
 			diagnostics.push(
-				...checkPermissiveWorkspaceDependencies(workspace, manifest, expected, expectedLicenseByPackageName)
+				...checkPermissiveWorkspaceDependencies(workspace, manifest, expected, tier, expectedTierByPackageName)
 			)
 		}
 	}

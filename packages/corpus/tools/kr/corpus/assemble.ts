@@ -21,7 +21,7 @@ import { countInto, mostCommon } from "@mailwoman/core/math/stats"
 import { runFileSync } from "@mailwoman/core/scripting/process"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
 import { splitLines, splitWhitespace } from "@mailwoman/core/strings/unicode"
-import { orderedJSON } from "@mailwoman/core/values/json"
+import { orderedJSON } from "@mailwoman/sdk/values/json"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 
 import {

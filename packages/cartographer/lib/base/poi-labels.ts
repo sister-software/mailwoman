@@ -6,9 +6,10 @@
  */
 
 import type { ExpressionSpecification, LayerSpecification } from "@maplibre/maplibre-gl-style-spec"
-import { get_multiline_name } from "@protomaps/basemaps"
 
+import { getMultilineNameExpression } from "#base/i18n"
 import { GuideMapPalette, MailwomanBaseTileSetID } from "#base/theme"
+import { withLayerToggle } from "#layer-toggles"
 import { MAP_FONT_ITALIC, MAP_FONT_MEDIUM, MAP_FONT_REGULAR } from "#styles/fonts"
 
 const STREET_FURNITURE_MIN_ZOOM = 19.5
@@ -614,99 +615,114 @@ const poiCrispHaloPaint = {
  * Builds tiered POI symbol layers localized for `language` (defaults to `"en"`).
  */
 export function createPOILabelLayers(language = "en"): LayerSpecification[] {
-	const multilineName = get_multiline_name(language, undefined, MAP_FONT_REGULAR) as ExpressionSpecification
+	const multilineName = getMultilineNameExpression(language, undefined, MAP_FONT_REGULAR)
 	const landmarkTextField = buildLandmarkTextField(language)
 
 	return [
-		{
-			id: "pois_street_furniture",
-			type: "symbol",
-			source: MailwomanBaseTileSetID,
-			"source-layer": "pois",
-			minzoom: STREET_FURNITURE_MIN_ZOOM,
-			filter: ["all", isMicroFurniture, poiMinZoomFilter],
-			layout: {
-				"icon-image": poiIconImage,
-				"icon-size": 0.78,
-				"text-font": [MAP_FONT_MEDIUM],
-				"text-justify": "auto",
-				"text-field": multilineName,
-				"text-size": poiTextSize,
-				"text-max-width": 8,
-				"text-offset": [1.1, 0],
-				"text-variable-anchor": ["left", "right"],
-				"symbol-sort-key": poiSortKey,
+		withLayerToggle(
+			{
+				id: "pois_street_furniture",
+				type: "symbol",
+				source: MailwomanBaseTileSetID,
+				"source-layer": "pois",
+				minzoom: STREET_FURNITURE_MIN_ZOOM,
+				filter: ["all", isMicroFurniture, poiMinZoomFilter],
+				layout: {
+					"icon-image": poiIconImage,
+					"icon-size": 0.78,
+					"text-font": [MAP_FONT_MEDIUM],
+					"text-justify": "auto",
+					"text-field": multilineName,
+					"text-size": poiTextSize,
+					"text-max-width": 8,
+					"text-offset": [1.1, 0],
+					"text-variable-anchor": ["left", "right"],
+					"symbol-sort-key": poiSortKey,
+				},
+				paint: poiCrispHaloPaint,
 			},
-			paint: poiCrispHaloPaint,
-		},
-		{
-			id: "pois_dots",
-			type: "circle",
-			source: MailwomanBaseTileSetID,
-			"source-layer": "pois",
-			minzoom: 15,
-			filter: ["all", isStandardPOI, poiMinZoomFilter, hasPOIName, ["!", isMicroFurniture], ["!", isLandmark]],
-			paint: {
-				"circle-radius": ["interpolate", ["linear"], ["zoom"], 15, 2.5, 17, 3.2, 19, 3.8],
-				"circle-color": poiDotColor,
-				"circle-stroke-width": 1.25,
-				"circle-stroke-color": "rgba(255, 255, 255, 0.92)",
-				"circle-opacity": ["interpolate", ["linear"], ["zoom"], 15, 0, 15.6, 0.88],
-				"circle-stroke-opacity": ["interpolate", ["linear"], ["zoom"], 15, 0, 15.6, 0.92],
+			"street-furniture"
+		),
+		withLayerToggle(
+			{
+				id: "pois_dots",
+				type: "circle",
+				source: MailwomanBaseTileSetID,
+				"source-layer": "pois",
+				minzoom: 15,
+				filter: ["all", isStandardPOI, poiMinZoomFilter, hasPOIName, ["!", isMicroFurniture], ["!", isLandmark]],
+				paint: {
+					"circle-radius": ["interpolate", ["linear"], ["zoom"], 15, 2.5, 17, 3.2, 19, 3.8],
+					"circle-color": poiDotColor,
+					"circle-stroke-width": 1.25,
+					"circle-stroke-color": "rgba(255, 255, 255, 0.92)",
+					"circle-opacity": ["interpolate", ["linear"], ["zoom"], 15, 0, 15.6, 0.88],
+					"circle-stroke-opacity": ["interpolate", ["linear"], ["zoom"], 15, 0, 15.6, 0.92],
+				},
 			},
-		},
-		{
-			id: "pois",
-			type: "symbol",
-			source: MailwomanBaseTileSetID,
-			"source-layer": "pois",
-			filter: ["all", isStandardPOI, poiMinZoomFilter, hasPOIName, ["!", isMicroFurniture], ["!", isLandmark]],
-			layout: {
-				"icon-image": poiIconImage,
-				"icon-size": ["interpolate", ["linear"], ["zoom"], 15, 0.78, 17, 0.86, 19, 0.94],
-				"icon-padding": 6,
-				"text-padding": 2,
-				"text-font": [MAP_FONT_MEDIUM],
-				"text-justify": "auto",
-				"text-field": multilineName,
-				"text-size": poiTextSize,
-				"text-max-width": 8,
-				"text-variable-anchor-offset": poiVariableAnchorOffset,
-				"symbol-sort-key": poiSortKey,
+			"pois",
+			["poi-labels"]
+		),
+		withLayerToggle(
+			{
+				id: "pois",
+				type: "symbol",
+				source: MailwomanBaseTileSetID,
+				"source-layer": "pois",
+				filter: ["all", isStandardPOI, poiMinZoomFilter, hasPOIName, ["!", isMicroFurniture], ["!", isLandmark]],
+				layout: {
+					"icon-image": poiIconImage,
+					"icon-size": ["interpolate", ["linear"], ["zoom"], 15, 0.78, 17, 0.86, 19, 0.94],
+					"icon-padding": 6,
+					"text-padding": 2,
+					"text-font": [MAP_FONT_MEDIUM],
+					"text-justify": "auto",
+					"text-field": multilineName,
+					"text-size": poiTextSize,
+					"text-max-width": 8,
+					"text-variable-anchor-offset": poiVariableAnchorOffset,
+					"symbol-sort-key": poiSortKey,
+				},
+				paint: {
+					...poiCrispHaloPaint,
+					"icon-opacity": ["interpolate", ["linear"], ["zoom"], 15, 0, 15.5, 1],
+					"text-opacity": ["interpolate", ["linear"], ["zoom"], 15, 0, 15.5, 1],
+				},
 			},
-			paint: {
-				...poiCrispHaloPaint,
-				"icon-opacity": ["interpolate", ["linear"], ["zoom"], 15, 0, 15.5, 1],
-				"text-opacity": ["interpolate", ["linear"], ["zoom"], 15, 0, 15.5, 1],
+			"pois",
+			["poi-labels"]
+		),
+		withLayerToggle(
+			{
+				id: "pois_landmarks",
+				type: "symbol",
+				source: MailwomanBaseTileSetID,
+				"source-layer": "pois",
+				filter: ["all", isLandmark, poiMinZoomFilter, hasPOIName],
+				layout: {
+					"icon-image": landmarkIconImage,
+					"icon-padding": 6,
+					"text-field": landmarkTextField,
+					"text-padding": 2,
+					"text-justify": "auto",
+					"text-max-width": 8,
+					"text-variable-anchor-offset": landmarkVariableAnchorOffset,
+					"text-font": [
+						"case",
+						["in", ["get", "kind"], ["literal", ITALIC_LANDMARK_KINDS]],
+						["literal", [MAP_FONT_ITALIC]],
+						["literal", [MAP_FONT_MEDIUM]],
+					],
+					"text-size": ["interpolate", ["linear"], ["zoom"], 8, 12, 10, 13, 12, 13.5, 15, 14.5, 19, 15],
+					"symbol-sort-key": poiSortKey,
+				},
+				paint: {
+					...poiCrispHaloPaint,
+					"text-color": landmarkTextColor,
+				},
 			},
-		},
-		{
-			id: "pois_landmarks",
-			type: "symbol",
-			source: MailwomanBaseTileSetID,
-			"source-layer": "pois",
-			filter: ["all", isLandmark, poiMinZoomFilter, hasPOIName],
-			layout: {
-				"icon-image": landmarkIconImage,
-				"icon-padding": 6,
-				"text-field": landmarkTextField,
-				"text-padding": 2,
-				"text-justify": "auto",
-				"text-max-width": 8,
-				"text-variable-anchor-offset": landmarkVariableAnchorOffset,
-				"text-font": [
-					"case",
-					["in", ["get", "kind"], ["literal", ITALIC_LANDMARK_KINDS]],
-					["literal", [MAP_FONT_ITALIC]],
-					["literal", [MAP_FONT_MEDIUM]],
-				],
-				"text-size": ["interpolate", ["linear"], ["zoom"], 8, 12, 10, 13, 12, 13.5, 15, 14.5, 19, 15],
-				"symbol-sort-key": poiSortKey,
-			},
-			paint: {
-				...poiCrispHaloPaint,
-				"text-color": landmarkTextColor,
-			},
-		},
+			"pois",
+			["poi-labels", "poi-landmarks"]
+		),
 	]
 }

@@ -64,7 +64,7 @@ import { sha256File, sha256Hex } from "@mailwoman/core/crypto/hash"
 import { ByteFormatter } from "@mailwoman/core/fs/formatters"
 import { tryStat } from "@mailwoman/core/fs/readers/stat"
 import { makeDirectories, writeLocalFile } from "@mailwoman/core/fs/writers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { CZ_CUZK_ADAPTER_ID, CZ_CUZK_LICENSE } from "#sdk/cz/adapters/cuzk/adapter"

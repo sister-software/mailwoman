@@ -11,7 +11,7 @@
  */
 
 import { parseArguments, requiredArgument } from "@mailwoman/core/scripting/arguments"
-import { orderedJSON } from "@mailwoman/core/values/json"
+import { orderedJSON } from "@mailwoman/sdk/values/json"
 
 import { buildForeignPlaces } from "#sdk/cjk/foreign-places"
 

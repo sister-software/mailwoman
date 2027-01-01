@@ -6,7 +6,7 @@
  *   street-type and locality surfaces.
  */
 
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
+import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import type { TokenizedPiece } from "#input/byte-units"
 import { PackedStringMap } from "#latn/packed-string-map"

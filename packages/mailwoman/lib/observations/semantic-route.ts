@@ -15,7 +15,6 @@ import {
 	resolveActivityPhraseLocale,
 } from "@mailwoman/activity-lexicon"
 import { compareByCodePoint } from "@mailwoman/core/strings/compare"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import type {
 	CompiledGeographicModel,
 	ConceptRecord,
@@ -24,6 +23,7 @@ import type {
 	SourceProvenance,
 } from "@mailwoman/geographic-model"
 import type { POIPhraseLookup, POIPhraseMatch } from "@mailwoman/kind-classifier"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { LocaleScope, LocaleScopeMatch } from "@mailwoman/variant-aliases"
 
 import { localeToCountry } from "#geocode/scope/country"

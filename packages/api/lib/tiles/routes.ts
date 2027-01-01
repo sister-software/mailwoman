@@ -7,7 +7,7 @@
  * Accepts an optional `renderStyle` hook so `@mailwoman/api/tiles` stays free of `@mailwoman/cartographer`.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { Context, Hono } from "hono"
 
 import { DATA_ATTRIBUTION_HEADER, DATA_LICENSE_HEADER, DATA_VINTAGE_HEADER } from "#provenance"

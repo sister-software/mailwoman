@@ -10,13 +10,14 @@ import {
 	isOpenStreetMapSource,
 	SourceCorroborationSchema,
 } from "@mailwoman/core/geocode"
-import { createLayerManifestTable, LayerFreshnessPolicy, LayerTier, writeLayerManifest } from "@mailwoman/core/layers"
+import { createLayerManifestTable, LayerFreshnessPolicy, writeLayerManifest } from "@mailwoman/core/layers"
 import {
 	EMPTY_PLACE_FIELDS,
 	type ResolvedPlace,
 	type ResolverBackend,
 	type StreetCentroidLookup,
 } from "@mailwoman/core/resolver"
+import { LayerTier } from "@mailwoman/license/publication"
 import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import { openAddressLayerLookup } from "@mailwoman/resolver-wof-sqlite/address/keys/open"
 import { AddressNameForm, type AddressRecord } from "@mailwoman/resolver-wof-sqlite/address/record"

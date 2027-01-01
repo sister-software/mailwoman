@@ -11,7 +11,7 @@
 
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi"
 import { asString, errorContent, legacyQuery, withEngineStamp } from "@mailwoman/api-kit"
-import type { EngineStamp } from "@mailwoman/core/license"
+import type { EngineStamp } from "@mailwoman/sdk/wire/geocode"
 
 import type {
 	NominatimEngine,

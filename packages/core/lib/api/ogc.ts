@@ -10,11 +10,11 @@
  *   Every two-path agreement check re-asks the count through the second distribution channel.
  */
 
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { decodeXML } from "entities"
 
 import type { APIClient } from "#api/APIClient"
 import { rootAttribute } from "#html/document"
-import { stringifyJSON } from "#values/json"
 
 /**
  * The error an OGC `ServiceExceptionReport` becomes.

@@ -10,7 +10,6 @@
  */
 
 import { readFileSize } from "@mailwoman/core/fs/readers/stat"
-import { tryParsingJSON } from "@mailwoman/core/values/json"
 import { type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { osmDerivedLayerManifest } from "@mailwoman/osm/tools/layer-manifest"
 import {
@@ -21,6 +20,7 @@ import {
 } from "@mailwoman/osm/tools/staging/manifest"
 import { STAGING_SPINE_H3_RESOLUTION, StagingKind, type StagingRoadRow } from "@mailwoman/osm/tools/staging/types"
 import { streetNameForms } from "@mailwoman/osm/tools/street-names"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilderLike } from "path-ts"
 
 import { discoverStagingPartitions } from "#tools/pipeline/staging/parquet"

@@ -8,8 +8,8 @@
  * `fra-insee:code` (plus any missing `wd:id`) from `admin-global-priority.db` when available.
  */
 
-import { parseJSONStrict } from "@mailwoman/core/values/json"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { tableExists } from "@mailwoman/sqlite/introspection"
 import type { PathBuilderLike } from "path-ts"

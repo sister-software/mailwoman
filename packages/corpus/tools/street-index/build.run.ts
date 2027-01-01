@@ -9,7 +9,7 @@
  */
 
 import { integerArgument, parseArguments } from "@mailwoman/core/scripting/arguments"
-import { prettyJSON } from "@mailwoman/core/values/json"
+import { prettyJSON } from "@mailwoman/sdk/values/json"
 
 import { buildStreetIndex } from "#tools/street-index/build"
 

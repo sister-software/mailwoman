@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { isAlpha3bLanguageCode } from "@mailwoman/core/resources/languages"
+import { tryWithBackoff } from "@mailwoman/core/utils/sleep"
 import {
 	type Alpha2LanguageCode,
 	type Alpha3bLanguageCode,
 	Alpha3bToAlpha2,
-} from "@mailwoman/core/resources/languages/types.gen"
-import { tryWithBackoff } from "@mailwoman/core/utils/sleep"
+	isAlpha3bLanguageCode,
+} from "@mailwoman/registry/iso639/codes"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { DatabaseSyncOptions, SQLInputValue } from "@mailwoman/sqlite/client"
 import { PathBuilder, type PathBuilderLike } from "path-ts"

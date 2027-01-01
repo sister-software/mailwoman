@@ -3,7 +3,7 @@
 
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { AddressLifecycleStatus } from "@mailwoman/core/resolver"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, it } from "vitest"
 
 import {

@@ -115,6 +115,20 @@ Reference dictionaries derived from [Who's On First](https://whosonfirst.org/), 
 licenses; see the [Who's On First licenses](https://www.whosonfirst.org/docs/licenses/), archived as
 retrieved at `packages/corpus/data/licenses/whosonfirst-licenses.md`.
 
+### World Bank Country Classifications — CC BY 4.0
+
+`@mailwoman/registry` bundles World Bank income-group country classifications from the
+[World Bank Countries API](https://api.worldbank.org/v2/country?format=json&per_page=400) under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (see the
+[World Bank Datasets Terms and Conditions](https://www.worldbank.org/ext/en/legal/terms-conditions/datasets)):
+
+> Attribution: The World Bank: World Bank Country and Lending Groups (Countries API).
+
+`@mailwoman/registry` also compiles pinned open snapshots from [Wikidata](https://www.wikidata.org/)
+(CC0-1.0), [OurAirports](https://ourairports.com/) `airports.csv` (Public Domain), and the
+[IANA Language Subtag Registry](https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry)
+(CC0-1.0).
+
 ## The model
 
 `@mailwoman/neural-weights-en-us` and `@mailwoman/neural-weights-fr-fr` ship an ONNX model

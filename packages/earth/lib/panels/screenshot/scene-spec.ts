@@ -7,7 +7,7 @@
  */
 
 import type { LookConfig } from "@mailwoman/cartographer/look"
-import { prettyJSON } from "@mailwoman/core/values/json"
+import { prettyJSON } from "@mailwoman/sdk/values/json"
 
 import type { AspectPreset, CameraReadout } from "./presets.ts"
 

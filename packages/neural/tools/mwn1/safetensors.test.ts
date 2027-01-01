@@ -4,7 +4,7 @@
 import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { mulberry32 } from "@mailwoman/core/math/random"
 import { workspacePath } from "@mailwoman/core/paths"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, test } from "vitest"
 
 import { segmentByteUnits } from "#input/byte-units"

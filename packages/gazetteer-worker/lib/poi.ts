@@ -10,10 +10,10 @@
  *   primary key so R2 chunk reads stay bounded and reusable across consecutive keystrokes.
  */
 
-import { memoizeResettable } from "@mailwoman/core/async/memoize"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import type { RangeDatabase } from "@mailwoman/resolver-wof-wasm/httpvfs/database"
 import type { POIRouteHit, POIRouteQuery } from "@mailwoman/resolver-wof-wasm/remote/poi"
+import { memoizeResettable } from "@mailwoman/sdk/async/memoize"
 import { shortCellToInt } from "@mailwoman/spatial"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { arealPolygons, pointInMultiPolygon } from "@mailwoman/spatial/geometries/polygon"

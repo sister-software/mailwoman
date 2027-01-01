@@ -8,11 +8,16 @@
  *   This Storybook file needs no network or runtime dependencies.
  */
 
-import { sleep } from "@mailwoman/core/utils/sleep"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 
 import type { AssetsLoadContext, ReleaseBase, ReleaseManifest } from "#runtime/useReleaseRuntime"
 import { useReleaseRuntime } from "#runtime/useReleaseRuntime"
+
+function waitMs(ms: number): Promise<void> {
+	return new Promise((resolve) => {
+		setTimeout(resolve, ms)
+	})
+}
 
 interface StoryRelease extends ReleaseBase {
 	modelSize: string
@@ -33,7 +38,7 @@ const MANIFEST: ReleaseManifest<StoryRelease> = {
 
 function makeLoaders(delayMs: number, fail: boolean) {
 	const loadManifest = async (): Promise<ReleaseManifest<StoryRelease>> => {
-		await sleep(delayMs)
+		await waitMs(delayMs)
 
 		return MANIFEST
 	}
@@ -42,16 +47,16 @@ function makeLoaders(delayMs: number, fail: boolean) {
 		ctx.setProgress(`Loading ${release.version} model (~${release.modelSize})…`)
 		ctx.setStepLabels(["Loading classifier", "Loading FST gazetteer", "Loading WOF database"])
 
-		await sleep(delayMs)
+		await waitMs(delayMs)
 
 		if (ctx.signal.aborted) return { loadedVersion: release.version }
 		ctx.setBackend("wasm (28 MB int8)")
 		ctx.setStepIndex(0)
 
-		await sleep(delayMs)
+		await waitMs(delayMs)
 		ctx.setStepIndex(1)
 
-		await sleep(delayMs)
+		await waitMs(delayMs)
 
 		if (fail) throw new Error("Failed to open WOF database (simulated)")
 		ctx.setStepIndex(2)

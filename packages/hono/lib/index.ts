@@ -15,7 +15,7 @@ import { createMailwomanAPI, type MailwomanAPIOGCOptions } from "@mailwoman/api/
 import { type APICapability, type APIProfile, resolveCapabilities } from "@mailwoman/api/capabilities"
 import type { MailwomanAPIEngine } from "@mailwoman/api/engine"
 import type { TileArchiveProvider } from "@mailwoman/api/tiles/source"
-import { memoizeResettable } from "@mailwoman/core/async/memoize"
+import { memoizeResettable } from "@mailwoman/sdk/async/memoize"
 import { Hono } from "hono"
 import { createCapabilityEngine, type ServeEngine } from "mailwoman/engine/api"
 import type { GeocodeSessionOptionsInput } from "mailwoman/geocode/options"

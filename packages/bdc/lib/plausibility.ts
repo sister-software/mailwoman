@@ -15,9 +15,9 @@
  */
 
 import { readLayerCoverage, readLayerManifest, type layerschemahandle } from "@mailwoman/core/layers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { Evidence } from "@mailwoman/evidence"
 import type { POILookup } from "@mailwoman/resolver-wof-sqlite/poi"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { shortCellToInt, type NullableLatLon, type PointLiteral } from "@mailwoman/spatial"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import { latLngToCell } from "@sister.software/h3"

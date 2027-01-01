@@ -57,7 +57,6 @@ import {
 import { repoRootPath } from "@mailwoman/core/paths"
 import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { isoDate } from "@mailwoman/core/utils"
-import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
 import {
 	isSelfServicePayload,
 	LicenseIntent,
@@ -66,6 +65,7 @@ import {
 	TRAINING_GRANT_PREFIX,
 } from "@mailwoman/license/product/token"
 import { trustedLicenseSigningKeys } from "@mailwoman/license/product/trust"
+import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { attributionReport, renderAttributionReport } from "#cli/native/commands/license/attribution"
 import {

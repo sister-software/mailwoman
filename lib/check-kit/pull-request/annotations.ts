@@ -15,7 +15,7 @@
  */
 
 import { isProcessError } from "@mailwoman/core/scripting/process"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 
 import { PULL_REQUEST_REPO } from "#check-kit/pull-request/checks"
 import { type RunGitHub, runGitHub } from "#dev-mcp/github"

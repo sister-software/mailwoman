@@ -8,7 +8,6 @@
  *   The module is separate from `main.ts` because that file connects the server when it loads.
  */
 
-import { memoizeResettable } from "@mailwoman/core/async/memoize"
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
@@ -18,6 +17,8 @@ import { createWOFResolver } from "@mailwoman/resolver"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { poiRollupsDatabasePath } from "@mailwoman/resolver-wof-sqlite/poi"
 import { resolveDefaultPolygonsDatabasePath } from "@mailwoman/resolver-wof-sqlite/polygon-store"
+import { memoizeResettable } from "@mailwoman/sdk/async/memoize"
+import type { GeocodeParent } from "@mailwoman/sdk/wire/geocode"
 import { createParser, type Parser } from "mailwoman/engine/parser"
 import { buildNoGazetteerMessage, resolveCandidateDBPath } from "mailwoman/engine/resolver-backend"
 import type { LayerContribution } from "mailwoman/geocode/layers/contributions"
@@ -25,8 +26,6 @@ import { resolveLayerDatabasePath } from "mailwoman/geocode/layers/paths"
 import type { GeocodeRun, GeocodeSession } from "mailwoman/geocode/session"
 import { createDropInGeocodeSession } from "mailwoman/geocode/session/drop-in"
 import { NODE_LAYER_CONTRIBUTIONS } from "mailwoman/services/entry/node"
-
-import type { MCPGeocodeParent } from "#tools"
 
 const CORE_BACKED_TOOLS =
 	"mailwoman_geocode, mailwoman_poi_search, mailwoman_overpass_export (plus mailwoman_parse with poi: true and mailwoman_plausibility_check with address)"
@@ -181,7 +180,7 @@ export async function closeCore(): Promise<void> {
  */
 export async function geocodeRunThroughCore(
 	address: string,
-	parent: MCPGeocodeParent | null = null
+	parent: GeocodeParent | null = null
 ): Promise<Pick<GeocodeRun, "result" | "applied">> {
 	const { session } = await loadCore()
 
@@ -196,9 +195,6 @@ export async function geocodeRunThroughCore(
 /**
  * The `result` of {@linkcode geocodeRunThroughCore}, for a caller that reads only the answer.
  */
-export async function geocodeThroughCore(
-	address: string,
-	parent: MCPGeocodeParent | null = null
-): Promise<GeocodeResult> {
+export async function geocodeThroughCore(address: string, parent: GeocodeParent | null = null): Promise<GeocodeResult> {
 	return (await geocodeRunThroughCore(address, parent)).result
 }

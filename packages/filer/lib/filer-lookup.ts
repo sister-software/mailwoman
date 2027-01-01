@@ -6,7 +6,7 @@
  */
 
 import { isoDate } from "@mailwoman/core/utils"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 
 import { isFRN, type FRN } from "#frn"

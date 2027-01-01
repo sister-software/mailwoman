@@ -8,10 +8,10 @@
 
 import { createFakeClock, maxCountInSlidingWindow, VirtualClock } from "@mailwoman/core/api/test-clocks"
 import { type StubResult, stubTransport, type StubTransport } from "@mailwoman/core/api/test-transport"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
 // `ResourceError` arrives as a value via the post-reset dynamic import below,
 // so the type position needs this type-only static import.
-import type { ResourceError as ResourceErrorShape } from "@mailwoman/core/errors"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
+import type { ResourceError as ResourceErrorShape } from "@mailwoman/sdk/errors/schema"
 import { Globerator } from "spliterator/node/fs"
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -41,7 +41,7 @@ const { createSECClient, isImmutableArchiveURL, SEC_DEFAULT_REQUESTS_PER_SECOND,
 	await import("#sdk/sec-client")
 
 const { isTransientResourceError } = await import("@mailwoman/core/api")
-const { ResourceError } = await import("@mailwoman/core/errors")
+const { ResourceError } = await import("@mailwoman/sdk/errors/schema")
 
 const TEST_USER_AGENT = "Test Harness test@example.com"
 

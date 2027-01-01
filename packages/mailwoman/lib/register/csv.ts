@@ -13,15 +13,16 @@
 import { headerColumnIndex } from "@mailwoman/core/fs/delimited"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { makeDirectories, removePath } from "@mailwoman/core/fs/writers"
-import { createLayerManifestTable, LayerFreshnessPolicy, LayerTier, writeLayerManifest } from "@mailwoman/core/layers"
+import { createLayerManifestTable, LayerFreshnessPolicy, writeLayerManifest } from "@mailwoman/core/layers"
 import type { AddressPointRecordName } from "@mailwoman/core/resolver"
 import { isoDate } from "@mailwoman/core/utils"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { LayerTier } from "@mailwoman/license/publication"
 import { getCountryByAlpha2 } from "@mailwoman/registry/iso3166/records"
 import {
 	type AddressLookupDatabase,
 	createAddressSourceTable,
 } from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { Kysely } from "kysely"
 import { basename, dirname, resolvePath, type PathBuilderLike } from "path-ts"

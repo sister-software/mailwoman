@@ -8,6 +8,7 @@
 
 import type { DataDrivenPropertyValueSpecification, Map as MapLibreMap, PaddingSpecification } from "maplibre-gl"
 
+import { getRuntimeStyleCoordinator } from "../runtime-style-coordinator.ts"
 import type { BuildingTileOcclusionIndex } from "./building-label-occlusion.ts"
 import {
 	createPitchedPOIOverlayState,
@@ -20,6 +21,9 @@ import {
 	resetPitchedPOIOverlayForStyleReload,
 	schedulePitchedPOIOverlaySync,
 } from "./pitched-poi-overlay.ts"
+
+const PITCH_LABELS_OWNER = "pitch-labels"
+const VECTOR_BUILDINGS_MUTE_OWNER = "vector-buildings-mute"
 
 /**
  * Maximum MapLibre zoom passed to `setLayerZoomRange` when hiding a faded-out layer
@@ -194,6 +198,8 @@ export function muteExtrudedBuildingLayers(map: MapLibreMap, state: BuildingStyl
 
 	if (!style?.layers?.length) return
 
+	const coordinator = getRuntimeStyleCoordinator(map)
+
 	for (const styleLayer of style.layers) {
 		if (
 			styleLayer.type === "fill-extrusion" &&
@@ -204,12 +210,14 @@ export function muteExtrudedBuildingLayers(map: MapLibreMap, state: BuildingStyl
 				| DataDrivenPropertyValueSpecification<number>
 				| undefined
 
+			coordinator.claimPaintProperty(VECTOR_BUILDINGS_MUTE_OWNER, styleLayer.id, "fill-extrusion-opacity")
+
 			if (current !== 0) {
 				if (!state.hiddenExtrusions.has(styleLayer.id)) {
 					state.hiddenExtrusions.set(styleLayer.id, current)
 				}
 
-				map.setPaintProperty(styleLayer.id, "fill-extrusion-opacity", 0)
+				coordinator.setClaimedPaintProperty(VECTOR_BUILDINGS_MUTE_OWNER, styleLayer.id, "fill-extrusion-opacity", 0)
 			}
 		}
 	}
@@ -285,10 +293,12 @@ function syncToggleLayer(
 		state.pitchToggles.set(id, baseline)
 	}
 
+	const coordinator = getRuntimeStyleCoordinator(map)
 	const targetOpacity = active ? 1 : 0
 
 	if (active !== baseline.lastActive) {
-		map.setLayerZoomRange(
+		coordinator.setClaimedZoomRange(
+			PITCH_LABELS_OWNER,
 			id,
 			active ? baseline.minzoom : MAPLIBRE_MAX_ZOOM,
 			active ? baseline.maxzoom : MAPLIBRE_MAX_ZOOM
@@ -300,13 +310,29 @@ function syncToggleLayer(
 	if (targetOpacity !== baseline.lastOpacity) {
 		if (targetOpacity === 0 || baseline.lastOpacity !== -1) {
 			if (kind === "circle") {
-				map.setPaintProperty(id, "circle-opacity-transition", { duration: LABEL_FADE_TRANSITION_MS })
-				map.setPaintProperty(id, "circle-opacity", active ? (baseline.opacity ?? 1) : 0)
-				map.setPaintProperty(id, "circle-stroke-opacity-transition", { duration: LABEL_FADE_TRANSITION_MS })
-				map.setPaintProperty(id, "circle-stroke-opacity", active ? (baseline.strokeOpacity ?? 1) : 0)
+				coordinator.setClaimedPaintProperty(
+					PITCH_LABELS_OWNER,
+					id,
+					"circle-opacity",
+					active ? (baseline.opacity ?? 1) : 0,
+					{ duration: LABEL_FADE_TRANSITION_MS }
+				)
+
+				coordinator.setClaimedPaintProperty(
+					PITCH_LABELS_OWNER,
+					id,
+					"circle-stroke-opacity",
+					active ? (baseline.strokeOpacity ?? 1) : 0,
+					{ duration: LABEL_FADE_TRANSITION_MS }
+				)
 			} else {
-				map.setPaintProperty(id, "text-opacity-transition", { duration: LABEL_FADE_TRANSITION_MS })
-				map.setPaintProperty(id, "text-opacity", active ? (baseline.opacity ?? 1) : 0)
+				coordinator.setClaimedPaintProperty(
+					PITCH_LABELS_OWNER,
+					id,
+					"text-opacity",
+					active ? (baseline.opacity ?? 1) : 0,
+					{ duration: LABEL_FADE_TRANSITION_MS }
+				)
 			}
 		}
 
@@ -352,7 +378,13 @@ function applySettledPitchLabels(
 			const targetPadding = spec.iconPaddingMatrix[pitchBand][zoomBand]
 
 			if (targetPadding !== baseline.lastValue) {
-				map.setLayoutProperty(spec.id, "icon-padding", targetPadding)
+				getRuntimeStyleCoordinator(map).setClaimedLayoutProperty(
+					PITCH_LABELS_OWNER,
+					spec.id,
+					"icon-padding",
+					targetPadding
+				)
+
 				baseline.lastValue = targetPadding
 			}
 		}
@@ -551,6 +583,10 @@ export function resetBuildingStyleOverlayForStyleReload(state: BuildingStyleOver
 export function restoreBuildingStyleOverlays(map: MapLibreMap, state: BuildingStyleOverlayState): void {
 	clearZoomSettleTimer(state)
 	disposePitchedPOIOverlay(map, state.pitchedOverlay)
+
+	const coordinator = getRuntimeStyleCoordinator(map)
+	coordinator.releaseOwner(VECTOR_BUILDINGS_MUTE_OWNER)
+	coordinator.releaseOwner(PITCH_LABELS_OWNER)
 
 	for (const [layerID, opacity] of state.hiddenExtrusions) {
 		if (map.getLayer(layerID)) {

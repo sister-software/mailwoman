@@ -5,8 +5,8 @@
  * @file cores registration document lookup.
  */
 
-import { ResourceError } from "@mailwoman/core/errors"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { ResourceError } from "@mailwoman/sdk/errors/schema"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { isFRN, type FRN } from "#frn"
 import { parseCORESRegistration, type CORESRegistration } from "#sdk/cores/registration"

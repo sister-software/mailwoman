@@ -11,7 +11,6 @@
 
 import { isDirectory, pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { SeededRandom } from "@mailwoman/core/math/random"
-import { tryParsingJSON } from "@mailwoman/core/values/json"
 import type { AddressDetailDatabase, AddressLookupDatabase } from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
 import {
 	normalizeLocalityForKey,
@@ -19,6 +18,7 @@ import {
 	streetLocaleForCountry,
 	streetLocaleForSurface,
 } from "@mailwoman/resolver-wof-sqlite/labels/street"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { openBuiltClient } from "@mailwoman/sqlite/sealed"
 import { sql } from "kysely"
 import { basename, dirname, resolvePath, type PathBuilderLike } from "path-ts"

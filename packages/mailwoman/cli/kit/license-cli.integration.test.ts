@@ -23,7 +23,7 @@ import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { isProcessError, type ProcessOutput, runFile } from "@mailwoman/core/scripting/process"
 import { childEnv } from "@mailwoman/core/scripting/utils"
 import { isoDate } from "@mailwoman/core/utils"
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
+import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 import { describe, expect, test } from "vitest"
 

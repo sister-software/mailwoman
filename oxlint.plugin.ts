@@ -5,7 +5,7 @@
  * @file Repository-specific oxlint rules, loaded through `jsPlugins` in `oxlint.config.ts`.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { CreateRule } from "@oxlint/plugins"
 import type { AstNode } from "@sister.software/oxlint-config/plugin-types"
 

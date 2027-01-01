@@ -11,7 +11,8 @@
  *   128 KiB window, so memory stays fixed whatever the member's size.
  */
 
-import { memoizeResettable } from "#async/memoize"
+import { memoizeResettable } from "@mailwoman/sdk/async/memoize"
+
 import { readLocalBuffer } from "#fs/readers"
 
 /**

@@ -46,8 +46,8 @@
  *   `--country` flag and is expected to stamp it onto each row before the rows reach `buildPOIDatabase`.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { POINameVariant } from "@mailwoman/resolver-wof-sqlite/poi"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { ogr2ogrGeoJSONSeq } from "@mailwoman/spatial/tools/ogr/stream"
 

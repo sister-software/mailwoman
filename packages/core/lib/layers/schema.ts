@@ -19,25 +19,6 @@ import type { CoverageBasis } from "@mailwoman/evidence"
 import { sql, type Kysely } from "kysely"
 
 /**
- * Distribution tier of a layer.
- *
- * Shipped = permissive-license, published by us.
- */
-export const LayerTier = {
-	Shipped: "shipped",
-	/**
-	 * Share-alike sources (ODbL): we ship the builder CLI, the user builds locally.
-	 */
-	BuildLocal: "build-local",
-	/**
-	 * The user's own data, conforming to the interface, never distributed.
-	 */
-	Private: "private",
-} as const
-
-export type LayerTier = (typeof LayerTier)[keyof typeof LayerTier]
-
-/**
  * How a layer is kept current.
  */
 export const LayerFreshnessPolicy = {

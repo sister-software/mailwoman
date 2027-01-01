@@ -9,6 +9,7 @@
  */
 
 import {
+	composeEarthStyle,
 	MailwomanBaseTileSetID,
 	MailwomanBuildingsTileSetID,
 	MailwomanCommercialTileSetID,
@@ -17,10 +18,9 @@ import {
 	MailwomanNatureTileSetID,
 	MailwomanStreetsTileSetID,
 	MailwomanTreesTileSetID,
-	StyleSpecificationComposer,
+	parentSourceOf,
 } from "@mailwoman/cartographer/base"
 import { LAND_TEXTURE_LAYER_ID } from "@mailwoman/cartographer/base/landuse"
-import { ASPHALT_END_ZOOM, ASPHALT_START_ZOOM } from "@mailwoman/cartographer/base/road-width"
 import { GuideMapLight, GuideMapSky } from "@mailwoman/cartographer/base/theme"
 import {
 	createUnderseaLabelSource,
@@ -57,7 +57,6 @@ import {
 } from "#runtime/basemap/sources"
 import { EMPTY_UNDERSEA_ASSET } from "#runtime/undersea"
 
-import { applyAsphaltModeToLayers } from "../../scene/look/asphalt-mode.ts"
 import { FLAT_POWER_LINES_LAYER_ID, FLAT_POWER_TOWERS_LAYER_ID } from "../../scene/power-lines.ts"
 
 /**
@@ -71,11 +70,6 @@ const PAGE_OVERLAY_SOURCE_ID = "page-overlay"
 const PAGE_POSTCODES_SOURCE_ID = "page-overlay-postcodes"
 
 /**
- * The Protomaps label layer the undersea labels draw beneath: the ocean and sea names.
- */
-const UNDERSEA_LABELS_BEFORE = "water_label_ocean"
-
-/**
  * Whether a basemap style layer reads a source layer the basemap holds.
  *
  * MapLibre logs an error for every style layer that reads a missing source layer,
@@ -83,19 +77,20 @@ const UNDERSEA_LABELS_BEFORE = "water_label_ocean"
  * With an unreadable TileJSON (an empty `vectorLayers`), only the build-only layers are dropped.
  */
 function sourceHasVectorLayer(
-	layer: ReturnType<StyleSpecificationComposer["toJSON"]>["layers"][number],
+	layer: ReturnType<typeof composeEarthStyle>["layers"][number],
 	baseLayers: ReadonlySet<string>,
 	optionalSourceLayers: ReadonlyMap<string, ReadonlySet<string>>
 ): boolean {
 	if (!("source-layer" in layer)) return true
 
 	const sourceLayer = String(layer["source-layer"])
+	const canonicalSource = parentSourceOf(layer.source)
 
-	if (layer.source === MailwomanBaseTileSetID) {
+	if (canonicalSource === MailwomanBaseTileSetID) {
 		return baseLayers.size ? baseLayers.has(sourceLayer) : !BUILD_ONLY_SOURCE_LAYERS.has(sourceLayer)
 	}
 
-	const layers = optionalSourceLayers.get(layer.source)
+	const layers = optionalSourceLayers.get(canonicalSource)
 
 	if (layers != null) {
 		return layers.has(sourceLayer)
@@ -161,7 +156,7 @@ export function useEarthMapStyle(config: EarthConfig): MapCanvasStyle | null {
 			optionalSourceLayers.set(MailwomanTreesTileSetID, trees.layers)
 		}
 
-		const style = new StyleSpecificationComposer({
+		const style = composeEarthStyle({
 			sources: {
 				[MailwomanBaseTileSetID]: { type: "vector", url: baseURL },
 				...(overlay ? { [PAGE_OVERLAY_SOURCE_ID]: { type: "vector", url: overlay.url } as const } : {}),
@@ -177,12 +172,12 @@ export function useEarthMapStyle(config: EarthConfig): MapCanvasStyle | null {
 					: {}),
 				[UnderseaTileSetID]: createUnderseaLabelSource(EMPTY_UNDERSEA_ASSET),
 			},
-			// Undersea names draw under the ocean and island labels, so a sea's name wins a collision with a seamount's.
-			layers: UnderseaLabelLayers.map((layer) => ({ ...layer, beforeID: UNDERSEA_LABELS_BEFORE })),
+			// Undersea names draw directly after OceanIsobathLabelLayers and beneath water_label_ocean.
+			slots: { "undersea-labels": UnderseaLabelLayers },
 			light: GuideMapLight,
 			// Mute MapLibre's stock `atmosphere-blend` because `<GlobeAtmosphere>` renders the orbital limb glow.
 			sky: { ...GuideMapSky, "atmosphere-blend": 0 },
-		}).toJSON()
+		})
 
 		const useVectorBuildings = pageSearchParam("no-3d") === null && activeBuildings3dTileset(config) === null
 
@@ -190,40 +185,33 @@ export function useEarthMapStyle(config: EarthConfig): MapCanvasStyle | null {
 		// handle 3D extrusion, preventing full-height buildings from flashing on initial flat load.
 		// Start `land_texture` at zero opacity so its opaque coastal dilation never bleeds through
 		// transparent continental shelves in `ocean-depth` before `ocean-fill` vector tiles load.
-		const basemap = applyAsphaltModeToLayers(
-			style.layers
-				.filter((layer) => sourceHasVectorLayer(layer, baseLayers, optionalSourceLayers))
-				.map((layer) => {
-					if (
-						useVectorBuildings &&
-						layer.type === "fill-extrusion" &&
-						"source-layer" in layer &&
-						layer["source-layer"] === "buildings"
-					) {
-						return { ...layer, paint: { ...layer.paint, "fill-extrusion-opacity": 0 } }
-					}
+		const basemap = style.layers
+			.filter((layer) => sourceHasVectorLayer(layer, baseLayers, optionalSourceLayers))
+			.map((layer) => {
+				if (
+					useVectorBuildings &&
+					layer.type === "fill-extrusion" &&
+					"source-layer" in layer &&
+					layer["source-layer"] === "buildings"
+				) {
+					return { ...layer, paint: { ...layer.paint, "fill-extrusion-opacity": 0 } }
+				}
 
-					if (layer.id === LAND_TEXTURE_LAYER_ID && layer.type === "raster") {
-						return { ...layer, paint: { ...layer.paint, "raster-opacity": 0 } }
-					}
+				if (layer.id === LAND_TEXTURE_LAYER_ID && layer.type === "raster") {
+					return { ...layer, paint: { ...layer.paint, "raster-opacity": 0 } }
+				}
 
-					// Hide flat 2D power lines and pole circles so utility poles and 3D catenary wires appear only at z >= 18.
-					if (layer.id === FLAT_POWER_LINES_LAYER_ID && layer.type === "line") {
-						return { ...layer, paint: { ...layer.paint, "line-opacity": 0 } }
-					}
+				// Hide flat 2D power lines and pole circles so utility poles and 3D catenary wires appear only at z >= 18.
+				if (layer.id === FLAT_POWER_LINES_LAYER_ID && layer.type === "line") {
+					return { ...layer, paint: { ...layer.paint, "line-opacity": 0 } }
+				}
 
-					if (layer.id === FLAT_POWER_TOWERS_LAYER_ID && layer.type === "circle") {
-						return { ...layer, paint: { ...layer.paint, "circle-opacity": 0, "circle-stroke-opacity": 0 } }
-					}
+				if (layer.id === FLAT_POWER_TOWERS_LAYER_ID && layer.type === "circle") {
+					return { ...layer, paint: { ...layer.paint, "circle-opacity": 0, "circle-stroke-opacity": 0 } }
+				}
 
-					return layer
-				}),
-			{
-				asphaltStart: ASPHALT_START_ZOOM,
-				asphaltEnd: ASPHALT_END_ZOOM,
-				asphaltActive: false,
-			}
-		)
+				return layer
+			})
 
 		return {
 			...style,

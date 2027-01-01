@@ -22,9 +22,9 @@ import sqliteModule from "@journeyapps/wa-sqlite/dist/wa-sqlite-jspi.wasm"
 import { FacadeVFS } from "@journeyapps/wa-sqlite/src/FacadeVFS.js"
 import * as VFS from "@journeyapps/wa-sqlite/src/VFS.js"
 import type { WorkBudgetTracker } from "@mailwoman/core/resolver/work-budget"
-import type { ObjectByteSource } from "@mailwoman/core/storage/object-byte-source"
 import type { RangeDatabase } from "@mailwoman/resolver-wof-wasm/httpvfs/database"
 import type { SQLValue } from "@mailwoman/resolver-wof-wasm/httpvfs/worker-protocol"
+import type { ObjectByteSource } from "@mailwoman/sdk/storage/object-byte-source"
 
 /**
  * The name the VFS opens.

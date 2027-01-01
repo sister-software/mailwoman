@@ -83,8 +83,8 @@ registry.countryAirport.classifyManyInto(packed, masks)
 
 ## データ出典
 
-固定されたオープンスナップショットからコンパイルしています：[Wikidata](https://www.wikidata.org/) の ISO 3166-1 および大陸所属情報（CC0）、[OurAirports](https://ourairports.com/) の `airports.csv`（パブリックドメイン）、および [IANA Language Subtag Registry](https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry)（CC0 1.0）。
+固定されたオープンスナップショットからコンパイルしています：[Wikidata](https://www.wikidata.org/) の ISO 3166-1 および大陸所属情報（CC0）、[OurAirports](https://ourairports.com/) の `airports.csv`（パブリックドメイン）、[IANA Language Subtag Registry](https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry)（CC0 1.0）、および[世界銀行](https://www.worldbank.org/ext/en/legal/terms-conditions/datasets)の国別所得グループ分類（CC BY 4.0）。
 
 ## ライセンス
 
-`AGPL-3.0-only OR LicenseRef-Commercial` のデュアルライセンスです。商用ライセンスでは AGPL のソース共有義務が免除されます — 詳細は [mailwoman.post/license](https://mailwoman.post/license) をご覧ください。
+`Apache-2.0` ライセンスの下で公開されています — [`LICENSE`](./LICENSE) および [`NOTICE`](./NOTICE) をご覧ください。

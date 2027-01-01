@@ -9,6 +9,7 @@ import {
 	LicenseTerms,
 	scopeAdmits,
 } from "@mailwoman/license/product/token"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, it } from "vitest"
 
 import { readLocalJSONFile } from "#fs/readers"
@@ -21,7 +22,6 @@ import {
 	verifyLicenseKey,
 } from "#license"
 import { resolvePackagePath } from "#module/resolvers"
-import { stringifyJSON } from "#values/json"
 
 interface LegacyFixture {
 	privateKeyPEM: string

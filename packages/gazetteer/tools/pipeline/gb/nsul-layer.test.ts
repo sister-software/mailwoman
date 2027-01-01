@@ -16,7 +16,6 @@ import {
 	createLayerCoverageTable,
 	createLayerManifestTable,
 	LayerFreshnessPolicy,
-	LayerTier,
 	readLayerCoverage,
 	readLayerManifest,
 	writeLayerCoverage,
@@ -24,6 +23,7 @@ import {
 	type layerschemadatabase,
 } from "@mailwoman/core/layers"
 import { CoverageBasis } from "@mailwoman/evidence"
+import { LayerTier } from "@mailwoman/license/publication"
 import { NSUL_COVERAGE_H3_RESOLUTION, NSULLookup } from "@mailwoman/resolver-wof-sqlite/nsul"
 import { createUPRNTable, uprnFullCell, uprnH3Cell, type UPRNDatabase } from "@mailwoman/resolver-wof-sqlite/uprn"
 import { shortCellToInt } from "@mailwoman/spatial"

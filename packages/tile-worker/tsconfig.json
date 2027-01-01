@@ -17,6 +17,7 @@
 	"include": ["./lib/**/*"],
 	"exclude": ["./out/**/*", "./**/*.test.ts"],
 	"references": [
+		{ "path": "../sdk" },
 		// ---
 		{ "path": "../core" },
 		{ "path": "../cartographer" },

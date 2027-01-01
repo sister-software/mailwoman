@@ -7,7 +7,6 @@
  * Updates the map's zoom-dependent maximum camera pitch (`60°` at globe zooms up to `80°` in streets).
  */
 
-import type { Map as MapLibreMap } from "maplibre-gl"
 import { useEffect } from "react"
 import { useMap } from "react-map-gl/maplibre"
 
@@ -19,27 +18,13 @@ import {
 	resolveSnappedPitch,
 } from "./horizon-haze/pitch.ts"
 import { useSceneLookStore } from "./look/bridge.tsx"
-import { findFirstSymbolLayer } from "./mercator-world.ts"
+import { getRuntimeStyleCoordinator } from "./runtime-style-coordinator.ts"
 
 const MAX_STYLE_ZOOM = 24
 const PITCH_SNAP_SETTLE_MS = 60
 const PITCH_SNAP_DURATION_MS = 220
 const PITCH_SNAP_EVENT_FLAG = "mailwomanPitchSnap"
 const THREE_D_OVERLAY_IDS = new Set(["compact-buildings", "vector-buildings", "instanced-trees", "city-models"])
-
-function findBeforeThreeDOrSymbolLayer(map: MapLibreMap): string | undefined {
-	const layers = map.getStyle()?.layers
-
-	if (layers) {
-		for (const layer of layers) {
-			if (THREE_D_OVERLAY_IDS.has(layer.id) || layer.id.startsWith("landmark-")) {
-				return layer.id
-			}
-		}
-	}
-
-	return findFirstSymbolLayer(map)
-}
 
 /**
  * Synchronizes dynamic zoom-dependent max pitch and mounts the gentle high-pitch horizon mist layer.
@@ -145,7 +130,12 @@ export function HorizonHaze(): null {
 
 			if (!style?.layers?.length) return
 
-			map.addLayer(layer, findBeforeThreeDOrSymbolLayer(map))
+			const beforeID = getRuntimeStyleCoordinator(map).beforeSlot("point-labels", {
+				beforeExistingIDs: THREE_D_OVERLAY_IDS,
+				beforePrefixes: ["landmark-"],
+			})
+
+			map.addLayer(layer, beforeID)
 			map.setLayerZoomRange(HORIZON_HAZE_LAYER_ID, HORIZON_HAZE_MIN_ZOOM, MAX_STYLE_ZOOM)
 		}
 

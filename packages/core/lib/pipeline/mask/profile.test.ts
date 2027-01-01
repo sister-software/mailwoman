@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { ComponentTag } from "@mailwoman/codex/component"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, it } from "vitest"
 
 import type { AddressNode, AddressTree } from "#decoder/types"
@@ -14,7 +15,6 @@ import {
 	UNMASKED_SHAPE_KEY,
 } from "#pipeline/mask/profile"
 import type { QueryShapeLite } from "#pipeline/types"
-import { stringifyJSON } from "#values/json"
 
 function makeShape(
 	tokens: ReadonlyArray<{ body: string; class: string; segment?: number }>,

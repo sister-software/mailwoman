@@ -6,15 +6,16 @@
  *
  * Oxlint's `sister-software/spdx-header` rule covers JavaScript and TypeScript, using the parser's comment ranges.
  * This check covers the tracked files oxlint never reads: Rust, Java, C++, CSS and shell.
- * Both resolve per-workspace license expressions from `@mailwoman/core/repo/workspace-license-policy`.
+ * Both resolve per-workspace license expressions from `@mailwoman/license/workspace-policy`.
  */
 
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { SPDX_HEADER_EXEMPT_PATHS, spdxHeaderOptionsForPath } from "@mailwoman/core/repo/spdx-header"
 import {
 	type PermissiveLicenseExpression,
+	SPDX_HEADER_EXEMPT_PATHS,
+	spdxHeaderOptionsForPath,
 	WORKSPACE_LICENSE_OVERRIDES,
-} from "@mailwoman/core/repo/workspace-license-policy"
+} from "@mailwoman/license/workspace-policy"
 import { isScriptSourcePath, sourceHeaderProblem, sourceHeaderSyntax } from "@sister.software/oxlint-config"
 import { resolvePath } from "path-ts"
 

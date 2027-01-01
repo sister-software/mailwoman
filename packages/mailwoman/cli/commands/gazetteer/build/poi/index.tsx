@@ -27,9 +27,9 @@ import { OVERTURE_GAZETTEER_RELEASE } from "@mailwoman/core/asset/overture-pins"
 import { allKeyed } from "@mailwoman/core/async/promises"
 import { formatFileSize } from "@mailwoman/core/fs/readers/stat"
 import { repoRootPath } from "@mailwoman/core/paths"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { buildSHA as resolveBuildSHA } from "@mailwoman/gazetteer/tools/pipeline/manifest/stamp-manifest"
 import type { POISourceRow } from "@mailwoman/osm/sdk/extract/poi"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { LatLonBounds } from "@mailwoman/spatial"
 
 import {
@@ -92,13 +92,13 @@ const GazetteerBuildPOI: CommandComponent<typeof spec> = ({ options }) => {
 
 	const state = useCommandTask(async () => {
 		const {
-			layers: { LayerTier },
+			publication: { LayerTier },
 			dataRoot: { snapshotSourcePath },
 			paths: { poiDatabasePath },
 			poi: { bboxCoverageCells, buildPOIDatabase },
 			overture: { ingestPlaces },
 		} = await allKeyed({
-			layers: import("@mailwoman/core/layers"),
+			publication: import("@mailwoman/license/publication"),
 			dataRoot: import("@mailwoman/core/data-root"),
 			paths: import("@mailwoman/resolver-wof-sqlite/paths"),
 			poi: import("@mailwoman/gazetteer/tools/pipeline/poi/build/poi"),

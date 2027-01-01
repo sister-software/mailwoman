@@ -19,9 +19,9 @@ import { openWriteStream } from "@mailwoman/core/fs/streams"
 import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { once } from "@mailwoman/core/utils/events"
-import { prettyJSON } from "@mailwoman/core/values/json"
 import { CoordinateProvenance } from "@mailwoman/corpus/registers"
 import { type DuckDBConnection, openDuckDB } from "@mailwoman/duckdb"
+import { prettyJSON } from "@mailwoman/sdk/values/json"
 import { dirname, type PathBuilderLike } from "path-ts"
 
 import {

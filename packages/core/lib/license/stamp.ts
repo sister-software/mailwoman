@@ -14,6 +14,7 @@ import {
 	type LicenseKeyVerification,
 	LicenseTerms,
 } from "@mailwoman/license/product/token"
+import type { EngineStamp } from "@mailwoman/sdk/wire/geocode"
 
 import { appliedLicenseBranch, grantsCommercialTerms } from "#license/branch"
 import { EXPIRY_NOTICE_DAYS } from "#license/declaration"
@@ -31,35 +32,6 @@ export const LICENSE_PAGE_PATH = "/license"
  */
 const NOTICE_OBLIGATION = "modified or network-served copies must offer their source."
 const NOTICE_REMEDY = "A commercial license waives that obligation"
-
-/**
- * The wire shape every stamped output uses, keyed in snake case.
- */
-/**
- * A precision ceiling a result met: the level it resolved to, the uninstalled tier
- * that covers the country, and the command that fetches it.
- */
-export interface EngineCoverage {
-	resolved: string
-	tier: string
-	command: string
-}
-
-export interface EngineStamp {
-	name: "mailwoman"
-	version: string
-	/**
-	 * The license branch that applies to this installation: `AGPL-3.0-only`,
-	 * or `LicenseRef-Commercial` when the configured key verifies on the commercial branch.
-	 */
-	license: string
-	license_url: string
-	notice: string | null
-	/**
-	 * Present only on a result that an uninstalled tier would have resolved further.
-	 */
-	coverage?: EngineCoverage
-}
 
 const MILLISECONDS_PER_DAY = 86_400_000
 

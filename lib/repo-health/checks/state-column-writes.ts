@@ -19,6 +19,7 @@
  */
 
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
+import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { resolvePath } from "path-ts"
 import * as ts from "typescript/ast"
 
@@ -171,7 +172,11 @@ export const stateColumnWritesCheck: RepoCheck = {
 		for (const file of context.trackedFiles) {
 			if (!SOURCE_FILE.test(file) || file.endsWith(".d.ts") || isTestSource(file)) continue
 
-			const text = await readLocalTextFile(resolvePath(context.repoRoot, file))
+			const fullPath = resolvePath(context.repoRoot, file)
+
+			if (!(await pathExists(fullPath))) continue
+
+			const text = await readLocalTextFile(fullPath)
 
 			// Most sources hold no state column, so a substring search skips them before parsing.
 			if (!text.includes("_state")) continue
@@ -183,7 +188,7 @@ export const stateColumnWritesCheck: RepoCheck = {
 					severity: DiagnosticSeverity.Error,
 					message:
 						`${file}:${write.line} writes ${write.columns.join(", ")} without comparing the state it moves from. ` +
-						"Add the compare to the write, or apply the step through applyStep from @mailwoman/core/state-machine.",
+						"Add the compare to the write, or apply the step through applyStep from #tooling/state-machine.",
 					file,
 					line: write.line,
 					details: null,

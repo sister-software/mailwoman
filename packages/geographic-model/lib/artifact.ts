@@ -19,8 +19,8 @@
  */
 
 import { compareByCodePoint } from "@mailwoman/core/strings/compare"
-import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
 import { isPlainObject } from "@mailwoman/core/values/objects"
+import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import type {
 	ConceptID,

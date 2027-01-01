@@ -13,7 +13,6 @@ import {
 	createLayerCoverageTable,
 	createLayerManifestTable,
 	LayerFreshnessPolicy,
-	LayerTier,
 	sourcePresentCoverageCells,
 	writeLayerCoverage,
 	writeLayerManifest,
@@ -30,6 +29,7 @@ import {
 	normalizeUNLocode,
 	wpiTerminalRecord,
 } from "@mailwoman/corpus/sdk/us/structures/nga-wpi"
+import { LayerTier } from "@mailwoman/license/publication"
 import { shortCellToInt } from "@mailwoman/spatial/h3/cell"
 import { buildSealedArtifact } from "@mailwoman/sqlite/sealed/build"
 import { latLngToCell } from "@sister.software/h3"

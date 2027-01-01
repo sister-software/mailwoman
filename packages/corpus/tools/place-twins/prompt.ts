@@ -7,7 +7,7 @@
  *   the same settlement as a WOF record within the match radius under a different spelling or script.
  */
 
-import { stringifyJSON, tryParsingJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON, tryParsingJSON } from "@mailwoman/sdk/values/json"
 
 import type { MessageBatchRequest } from "#tools/anthropic/batches"
 

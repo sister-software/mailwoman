@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { cfRequestToGeoFeature, type CloudflareRequestGeo } from "@mailwoman/api-kit/cloudflare-geo"
-import { ResourceError } from "@mailwoman/core/errors"
-import { prettyJSON } from "@mailwoman/core/values/json"
+import { ResourceError } from "@mailwoman/sdk/errors/schema"
+import { prettyJSON } from "@mailwoman/sdk/values/json"
 import type { Context } from "hono"
 
 import type { TileWorkerHono } from "#caching"

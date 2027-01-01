@@ -4,12 +4,12 @@
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import {
 	LayerFreshnessPolicy,
-	LayerTier,
 	manifestTransformationValue,
 	readLayerCoverage,
 	readLayerManifest,
 } from "@mailwoman/core/layers"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
+import { LayerTier } from "@mailwoman/license/publication"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { shortCellToInt } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { latLngToCell } from "@sister.software/h3"

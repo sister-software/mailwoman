@@ -4,7 +4,7 @@
 import { PortableTileReader } from "@mailwoman/api/tiles/source"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalBuffer } from "@mailwoman/core/fs/writers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, test } from "vitest"
 
 import { NodeFileTileSource } from "#engine/tiles"

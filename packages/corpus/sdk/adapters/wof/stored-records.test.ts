@@ -3,8 +3,8 @@
 
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
 import { reduceWOFFeature } from "@mailwoman/gazetteer/whosonfirst/record-store"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { Globerator } from "spliterator/node/fs"
 import { describe, expect, it } from "vitest"
 

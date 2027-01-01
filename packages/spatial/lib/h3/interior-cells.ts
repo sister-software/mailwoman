@@ -8,7 +8,7 @@
  *   vertices lie inside the outline.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { cellToBoundary, gridDisk, polygonToCells, type H3Cell } from "@sister.software/h3"
 
 import { arealPolygons, geometryContains, type ParsedGeometry, type PolygonRings } from "#geometries/polygon"

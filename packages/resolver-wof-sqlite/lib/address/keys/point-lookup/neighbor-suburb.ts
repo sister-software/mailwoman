@@ -12,7 +12,7 @@ import {
 	type AddressPointLookup,
 	type AddressPointRecordName,
 } from "@mailwoman/core/resolver"
-import { tryParsingJSON } from "@mailwoman/core/values/json"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import type { LatLonBounds } from "@mailwoman/spatial/bbox"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 

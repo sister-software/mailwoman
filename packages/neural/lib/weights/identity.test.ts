@@ -5,7 +5,7 @@ import { toBase64URL, utf8Bytes } from "@mailwoman/core/crypto/base64url"
 import { md5Hex, sha256Hex } from "@mailwoman/core/crypto/hash"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, test } from "vitest"
 
 import { readModelArtifactIdentity } from "#weights/identity"

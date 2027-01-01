@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { LayerTier, readLayerManifest } from "@mailwoman/core/layers"
+import { readLayerManifest } from "@mailwoman/core/layers"
+import { LayerTier } from "@mailwoman/license/publication"
 import { openBuiltClient } from "@mailwoman/sqlite/sealed"
 import { expect, test } from "vitest"
 

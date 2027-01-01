@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { LayerTier } from "@mailwoman/core/layers/schema"
 import { AddressLifecycleStatus } from "@mailwoman/core/resolver"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { LayerTier } from "@mailwoman/license/publication"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, it } from "vitest"
 
 import { KR_DOMESTIC_COORDINATES_LICENSE } from "#sdk/k-address/normalize"

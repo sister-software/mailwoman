@@ -9,7 +9,7 @@
 import { openWriteStream } from "@mailwoman/core/fs/streams"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { once } from "@mailwoman/core/utils/events"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { retiredSourceName } from "@mailwoman/source-register/source-names"
 import type { PathBuilderLike } from "path-ts"
 

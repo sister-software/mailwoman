@@ -6,10 +6,13 @@ import type { ExpressionSpecification, LayerSpecification } from "@maplibre/mapl
 import {
 	ASPHALT_END_ZOOM,
 	ASPHALT_START_ZOOM,
+	BIKE_CARRIAGEWAY_BUCKETS,
+	type BikeCarriagewayBucket,
 	carriagewayMetersExpression,
 	metersToPixelsCurve,
 } from "#base/road-width"
 import { GuideMapPalette, MailwomanBaseTileSetID, MailwomanStreetsTileSetID } from "#base/theme"
+import { withLayersToggle, withLayerToggle } from "#layer-toggles"
 import type { LookConfig } from "#look/types"
 import { LayerID } from "#styles/layers"
 
@@ -54,26 +57,6 @@ const base = {
 } as const
 
 const CARRIAGEWAY_METERS = carriagewayMetersExpression()
-
-interface BikeCarriagewayBucket {
-	readonly suffix: string
-	readonly halfWidthMeters: number
-	readonly minMeters?: number
-	readonly maxMeters?: number
-}
-
-/**
- * Carriageway width buckets matching the street-zoom road body buckets in `roads.ts`.
- *
- * Filter-level width buckets keep every bike-lane `line-offset` a pure camera-zoom expression
- * so lanes stay flush against the asphalt curb across pitched tiles without per-tile zoom clamping.
- */
-const BIKE_CARRIAGEWAY_BUCKETS: readonly BikeCarriagewayBucket[] = [
-	{ suffix: "--narrow", halfWidthMeters: 3, maxMeters: 7.5 },
-	{ suffix: "", halfWidthMeters: 4.75, minMeters: 7.5, maxMeters: 11.5 },
-	{ suffix: "--wide", halfWidthMeters: 6.5, minMeters: 11.5, maxMeters: 15.5 },
-	{ suffix: "--boulevard", halfWidthMeters: 9, minMeters: 15.5 },
-]
 
 const DEDICATED_BIKE_VALUES = ["track", "lane", "opposite_track", "opposite_lane"] as const
 const FORWARD_BIKE_VALUES = ["track", "lane"] as const
@@ -216,124 +199,129 @@ export function createRoadMarkingLayers(look?: LookConfig): LayerSpecification[]
 		})
 	})
 
-	return [
-		{
-			// Dedicated separated greenways and cycleway paths (e.g. Hudson River Greenway), centered on their own geometry.
-			source: MailwomanStreetsTileSetID,
-			"source-layer": "roads",
-			id: InfrastructureLayerID("bike-greenways"),
-			type: "line",
-			minzoom: 14,
-			filter: [
-				"all",
-				["==", ["get", "kind"], "path"],
-				["==", ["get", "kind_detail"], "cycleway"],
-				["!=", ["coalesce", ["get", "cycleway"], ""], "crossing"],
-				["!", ["has", "is_tunnel"]],
-			],
-			layout: { "line-cap": "round", "line-join": "round" },
-			paint: {
-				"line-color": [
-					"interpolate-lab",
-					["linear"],
-					["zoom"],
-					asphaltStart,
-					InfrastructurePalette.bikeLane,
-					asphaltEnd,
-					bikeAsphaltColor,
+	return withLayersToggle(
+		[
+			{
+				// Dedicated separated greenways and cycleway paths (e.g. Hudson River Greenway),
+				// centered on their own geometry.
+				source: MailwomanStreetsTileSetID,
+				"source-layer": "roads",
+				id: InfrastructureLayerID("bike-greenways"),
+				type: "line",
+				minzoom: 14,
+				filter: [
+					"all",
+					["==", ["get", "kind"], "path"],
+					["==", ["get", "kind_detail"], "cycleway"],
+					["!=", ["coalesce", ["get", "cycleway"], ""], "crossing"],
+					["!", ["has", "is_tunnel"]],
 				],
-				"line-width": metersToPixelsCurve(2.4, { rampFromZoom: 14, rampFromPixels: 1.2 }),
+				layout: { "line-cap": "round", "line-join": "round" },
+				paint: {
+					"line-color": [
+						"interpolate-lab",
+						["linear"],
+						["zoom"],
+						asphaltStart,
+						InfrastructurePalette.bikeLane,
+						asphaltEnd,
+						bikeAsphaltColor,
+					],
+					"line-width": metersToPixelsCurve(2.4, { rampFromZoom: 14, rampFromPixels: 1.2 }),
+				},
 			},
-		},
-		// Separated bike tracks (`cycleway == "track"`) and painted lanes (`"lane"`), drawn beneath crosswalks.
-		// Shared sharrow lanes (`shared_lane`) and crossings are omitted so asphalt stays unmarked.
-		...bikeLaneLayers,
-		// Crisp white painted lane border separating curb-side green bike tracks from motor traffic.
-		...bikeTrackBufferLayers,
-		{
-			// Dashed white centerline for multi-lane paved streets as roads shift to asphalt.
-			source: MailwomanStreetsTileSetID,
-			"source-layer": "roads",
-			id: InfrastructureLayerID("lane-dividers-center"),
-			type: "line",
-			minzoom: asphaltStart,
-			filter: [
-				"all",
-				["in", ["get", "kind"], ["literal", ["major_road", "minor_road", "highway"]]],
-				[">=", ["to-number", ["coalesce", ["get", "lanes"], 0]], 2],
-				["!", ["has", "is_tunnel"]],
-			],
-			paint: {
-				"line-color": laneMarkingColor,
-				"line-width": metersToPixelsCurve(0.15, { floorPixels: 0.8 }),
-				"line-dasharray": [4, 4],
-				"line-opacity": ["interpolate", ["linear"], ["zoom"], asphaltStart, 0, asphaltEnd, 1],
+			// Separated bike tracks (`cycleway == "track"`) and painted lanes (`"lane"`),
+			// drawn beneath crosswalks.
+			// Shared sharrow lanes (`shared_lane`) and crossings are omitted so asphalt stays unmarked.
+			...bikeLaneLayers,
+			// Crisp white painted lane border separating curb-side green bike tracks from motor traffic.
+			...bikeTrackBufferLayers,
+			{
+				// Dashed white centerline for multi-lane paved streets as roads shift to asphalt.
+				source: MailwomanStreetsTileSetID,
+				"source-layer": "roads",
+				id: InfrastructureLayerID("lane-dividers-center"),
+				type: "line",
+				minzoom: asphaltStart,
+				filter: [
+					"all",
+					["in", ["get", "kind"], ["literal", ["major_road", "minor_road", "highway"]]],
+					[">=", ["to-number", ["coalesce", ["get", "lanes"], 0]], 2],
+					["!", ["has", "is_tunnel"]],
+				],
+				paint: {
+					"line-color": laneMarkingColor,
+					"line-width": metersToPixelsCurve(0.15, { floorPixels: 0.8 }),
+					"line-dasharray": [4, 4],
+					"line-opacity": ["interpolate", ["linear"], ["zoom"], asphaltStart, 0, asphaltEnd, 1],
+				},
 			},
-		},
-		{
-			// Outer dashed white lane divider (+1 lane offset, 3.25 m) on roads with 3 or more lanes.
-			source: MailwomanStreetsTileSetID,
-			"source-layer": "roads",
-			id: InfrastructureLayerID("lane-dividers-right"),
-			type: "line",
-			minzoom: asphaltStart,
-			filter: [
-				"all",
-				["in", ["get", "kind"], ["literal", ["major_road", "minor_road", "highway"]]],
-				[">=", ["to-number", ["coalesce", ["get", "lanes"], 0]], 3],
-				["!", ["has", "is_tunnel"]],
-			],
-			paint: {
-				"line-color": laneMarkingColor,
-				"line-width": metersToPixelsCurve(0.14, { floorPixels: 0.75 }),
-				"line-offset": metersToPixelsCurve(3.25),
-				"line-dasharray": [4, 4],
-				"line-opacity": ["interpolate", ["linear"], ["zoom"], asphaltStart, 0, asphaltEnd, 0.9],
+			{
+				// Outer dashed white lane divider (+1 lane offset, 3.25 m) on roads with 3 or more lanes.
+				source: MailwomanStreetsTileSetID,
+				"source-layer": "roads",
+				id: InfrastructureLayerID("lane-dividers-right"),
+				type: "line",
+				minzoom: asphaltStart,
+				filter: [
+					"all",
+					["in", ["get", "kind"], ["literal", ["major_road", "minor_road", "highway"]]],
+					[">=", ["to-number", ["coalesce", ["get", "lanes"], 0]], 3],
+					["!", ["has", "is_tunnel"]],
+				],
+				paint: {
+					"line-color": laneMarkingColor,
+					"line-width": metersToPixelsCurve(0.14, { floorPixels: 0.75 }),
+					"line-offset": metersToPixelsCurve(3.25),
+					"line-dasharray": [4, 4],
+					"line-opacity": ["interpolate", ["linear"], ["zoom"], asphaltStart, 0, asphaltEnd, 0.9],
+				},
 			},
-		},
-		{
-			// Outer dashed white lane divider (-1 lane offset, -3.25 m) on roads with 3 or more lanes.
-			source: MailwomanStreetsTileSetID,
-			"source-layer": "roads",
-			id: InfrastructureLayerID("lane-dividers-left"),
-			type: "line",
-			minzoom: asphaltStart,
-			filter: [
-				"all",
-				["in", ["get", "kind"], ["literal", ["major_road", "minor_road", "highway"]]],
-				[">=", ["to-number", ["coalesce", ["get", "lanes"], 0]], 3],
-				["!", ["has", "is_tunnel"]],
-			],
-			paint: {
-				"line-color": laneMarkingColor,
-				"line-width": metersToPixelsCurve(0.14, { floorPixels: 0.75 }),
-				"line-offset": metersToPixelsCurve(-3.25),
-				"line-dasharray": [4, 4],
-				"line-opacity": ["interpolate", ["linear"], ["zoom"], asphaltStart, 0, asphaltEnd, 0.9],
+			{
+				// Outer dashed white lane divider (-1 lane offset, -3.25 m) on roads with 3 or more lanes.
+				source: MailwomanStreetsTileSetID,
+				"source-layer": "roads",
+				id: InfrastructureLayerID("lane-dividers-left"),
+				type: "line",
+				minzoom: asphaltStart,
+				filter: [
+					"all",
+					["in", ["get", "kind"], ["literal", ["major_road", "minor_road", "highway"]]],
+					[">=", ["to-number", ["coalesce", ["get", "lanes"], 0]], 3],
+					["!", ["has", "is_tunnel"]],
+				],
+				paint: {
+					"line-color": laneMarkingColor,
+					"line-width": metersToPixelsCurve(0.14, { floorPixels: 0.75 }),
+					"line-offset": metersToPixelsCurve(-3.25),
+					"line-dasharray": [4, 4],
+					"line-opacity": ["interpolate", ["linear"], ["zoom"], asphaltStart, 0, asphaltEnd, 0.9],
+				},
 			},
-		},
-		{
-			// Zebra crossings: marked crossing ways of the road network, striped across their direction above bike lanes.
-			source: MailwomanStreetsTileSetID,
-			"source-layer": "roads",
-			id: InfrastructureLayerID("crosswalks"),
-			type: "line",
-			minzoom: asphaltStart,
-			filter: [
-				"all",
-				["==", ["get", "kind_detail"], "crossing"],
-				["!=", ["get", "crossing"], "unmarked"],
-				["!=", ["get", "crossing_markings"], "no"],
-			],
-			layout: { "line-cap": "butt" },
-			paint: {
-				"line-color": InfrastructurePalette.crosswalk,
-				"line-width": metersToPixelsCurve(2.6, { rampFromZoom: asphaltStart, rampFromPixels: 3.2 }),
-				"line-dasharray": [0.3, 0.25],
-				"line-opacity": ["interpolate", ["linear"], ["zoom"], asphaltStart, 0, asphaltEnd, 0.96],
+			{
+				// Zebra crossings: marked crossing ways of the road network, striped across their direction above bike lanes.
+				source: MailwomanStreetsTileSetID,
+				"source-layer": "roads",
+				id: InfrastructureLayerID("crosswalks"),
+				type: "line",
+				minzoom: asphaltStart,
+				filter: [
+					"all",
+					["==", ["get", "kind_detail"], "crossing"],
+					["!=", ["get", "crossing"], "unmarked"],
+					["!=", ["get", "crossing_markings"], "no"],
+				],
+				layout: { "line-cap": "butt" },
+				paint: {
+					"line-color": InfrastructurePalette.crosswalk,
+					"line-width": metersToPixelsCurve(2.6, { rampFromZoom: asphaltStart, rampFromPixels: 3.2 }),
+					"line-dasharray": [0.3, 0.25],
+					"line-opacity": ["interpolate", ["linear"], ["zoom"], asphaltStart, 0, asphaltEnd, 0.96],
+				},
 			},
-		},
-	]
+		],
+		"street-detail"
+	)
 }
 
 /**
@@ -345,155 +333,180 @@ export const RoadMarkingLayers: LayerSpecification[] = createRoadMarkingLayers()
  * Non-road infrastructure layers (structures, walls, hedges, utilities, emergency marks).
  */
 export const NonRoadInfrastructureLayers: LayerSpecification[] = [
-	{
-		...base,
-		id: InfrastructureLayerID("infrastructure-areas"),
-		type: "fill",
-		minzoom: 13,
-		filter: ["all", isArea, ["in", ["get", "kind"], ["literal", ["power", "water", "telecom", "man_made"]]]],
-		paint: {
-			"fill-color": InfrastructurePalette.structure,
-			"fill-outline-color": GuideMapPalette.buildingEdge,
-			"fill-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0, 13.6, 1],
-		},
-	},
-	{
-		...base,
-		id: InfrastructureLayerID("infrastructure-embankments"),
-		type: "line",
-		minzoom: 15,
-		filter: ["all", isLine, kindIs("man_made"), ["!", detailIn("pipeline")]],
-		paint: {
-			"line-color": InfrastructurePalette.embankment,
-			"line-width": ["interpolate", ["linear"], ["zoom"], 15, 1, 18, 3],
-		},
-	},
-	{
-		...base,
-		id: InfrastructureLayerID("infrastructure-hedges"),
-		type: "line",
-		minzoom: 16,
-		filter: ["any", ["all", isLine, kindIs("barrier"), detailIn("hedge")], ["all", isLine, kindIs("natural")]],
-		layout: { "line-cap": "round", "line-join": "round" },
-		paint: {
-			"line-color": ["match", ["get", "kind"], "natural", InfrastructurePalette.treeRow, InfrastructurePalette.hedge],
-			"line-width": ["interpolate", ["linear"], ["zoom"], 16, 1.5, 19, 4],
-			// A tree row reads as a chain of crowns.
-			"line-dasharray": [0.5, 1.5],
-		},
-	},
-	{
-		...base,
-		id: InfrastructureLayerID("infrastructure-walls"),
-		type: "line",
-		minzoom: 16,
-		filter: ["all", isLine, kindIs("barrier"), detailIn("fence", "wall", "retaining_wall")],
-		paint: {
-			"line-color": ["match", ["get", "kind_detail"], "fence", InfrastructurePalette.fence, InfrastructurePalette.wall],
-			"line-width": ["interpolate", ["linear"], ["zoom"], 16, 0.5, 19, 1.5],
-		},
-	},
-	{
-		...base,
-		id: InfrastructureLayerID("infrastructure-kerbs"),
-		type: "line",
-		minzoom: 18,
-		filter: ["all", isLine, kindIs("barrier"), detailIn("kerb")],
-		paint: {
-			"line-color": InfrastructurePalette.kerb,
-			"line-opacity": 0.35,
-			"line-width": ["interpolate", ["linear"], ["zoom"], 18, 0.5, 20, 1],
-		},
-	},
-	{
-		...base,
-		id: InfrastructureLayerID("infrastructure-pipelines"),
-		type: "line",
-		minzoom: 14,
-		filter: [
-			"all",
-			isLine,
-			["in", ["get", "kind"], ["literal", ["water", "man_made", "telecom"]]],
-			["any", ["!=", ["get", "kind"], "man_made"], detailIn("pipeline")],
+	...withLayersToggle(
+		[
+			{
+				...base,
+				id: InfrastructureLayerID("infrastructure-areas"),
+				type: "fill",
+				minzoom: 13,
+				filter: ["all", isArea, ["in", ["get", "kind"], ["literal", ["power", "water", "telecom", "man_made"]]]],
+				paint: {
+					"fill-color": InfrastructurePalette.structure,
+					"fill-outline-color": GuideMapPalette.buildingEdge,
+					"fill-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0, 13.6, 1],
+				},
+			},
+			{
+				...base,
+				id: InfrastructureLayerID("infrastructure-embankments"),
+				type: "line",
+				minzoom: 15,
+				filter: ["all", isLine, kindIs("man_made"), ["!", detailIn("pipeline")]],
+				paint: {
+					"line-color": InfrastructurePalette.embankment,
+					"line-width": ["interpolate", ["linear"], ["zoom"], 15, 1, 18, 3],
+				},
+			},
+			{
+				...base,
+				id: InfrastructureLayerID("infrastructure-hedges"),
+				type: "line",
+				minzoom: 16,
+				filter: ["any", ["all", isLine, kindIs("barrier"), detailIn("hedge")], ["all", isLine, kindIs("natural")]],
+				layout: { "line-cap": "round", "line-join": "round" },
+				paint: {
+					"line-color": [
+						"match",
+						["get", "kind"],
+						"natural",
+						InfrastructurePalette.treeRow,
+						InfrastructurePalette.hedge,
+					],
+					"line-width": ["interpolate", ["linear"], ["zoom"], 16, 1.5, 19, 4],
+					// A tree row reads as a chain of crowns.
+					"line-dasharray": [0.5, 1.5],
+				},
+			},
+			{
+				...base,
+				id: InfrastructureLayerID("infrastructure-walls"),
+				type: "line",
+				minzoom: 16,
+				filter: ["all", isLine, kindIs("barrier"), detailIn("fence", "wall", "retaining_wall")],
+				paint: {
+					"line-color": [
+						"match",
+						["get", "kind_detail"],
+						"fence",
+						InfrastructurePalette.fence,
+						InfrastructurePalette.wall,
+					],
+					"line-width": ["interpolate", ["linear"], ["zoom"], 16, 0.5, 19, 1.5],
+				},
+			},
+			{
+				...base,
+				id: InfrastructureLayerID("infrastructure-kerbs"),
+				type: "line",
+				minzoom: 18,
+				filter: ["all", isLine, kindIs("barrier"), detailIn("kerb")],
+				paint: {
+					"line-color": InfrastructurePalette.kerb,
+					"line-opacity": 0.35,
+					"line-width": ["interpolate", ["linear"], ["zoom"], 18, 0.5, 20, 1],
+				},
+			},
 		],
-		paint: {
-			"line-color": [
-				"match",
-				["get", "kind"],
-				"water",
-				InfrastructurePalette.waterNetwork,
-				"telecom",
-				InfrastructurePalette.telecom,
-				InfrastructurePalette.power,
-			],
-			"line-width": 1,
-			"line-dasharray": [4, 2],
-		},
-	},
-	{
-		...base,
-		id: InfrastructureLayerID("infrastructure-power-lines"),
-		type: "line",
-		minzoom: 12,
-		filter: ["all", isLine, kindIs("power")],
-		paint: {
-			"line-color": InfrastructurePalette.power,
-			"line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 12.6, 0.4, 15, 0.8],
-			"line-width": ["match", ["get", "kind_detail"], "line", 1, 0.6],
-		},
-	},
-	{
-		...base,
-		id: InfrastructureLayerID("infrastructure-towers"),
-		type: "circle",
-		minzoom: 15,
-		filter: ["all", isPoint, ["in", ["get", "kind"], ["literal", ["power", "telecom"]]]],
-		paint: {
-			"circle-color": "#ffffff",
-			"circle-stroke-color": [
-				"match",
-				["get", "kind"],
-				"telecom",
-				InfrastructurePalette.telecom,
-				InfrastructurePalette.power,
-			],
-			"circle-stroke-width": 1,
-			"circle-radius": [
-				"interpolate",
-				["linear"],
-				["zoom"],
-				15,
-				["match", ["get", "kind_detail"], ["tower", "mast"], 1.5, 0.75],
-				18,
-				["match", ["get", "kind_detail"], ["tower", "mast"], 3.5, 2],
-			],
-		},
-	},
-	{
-		...base,
-		id: InfrastructureLayerID("infrastructure-street-marks"),
-		type: "circle",
-		minzoom: 18,
-		// Restrict 2D point marks to emergency utilities so kerbs, crossing nodes, bollards,
-		// barriers, and 3D-modeled lamps and signals never clutter streets with unclassified dots.
-		filter: [
-			"all",
-			isPoint,
-			["in", ["get", "kind_detail"], ["literal", ["fire_hydrant", "defibrillator", "water_tank", "suction_point"]]],
+		"street-detail"
+	),
+	...withLayersToggle(
+		[
+			{
+				...base,
+				id: InfrastructureLayerID("infrastructure-pipelines"),
+				type: "line",
+				minzoom: 14,
+				filter: [
+					"all",
+					isLine,
+					["in", ["get", "kind"], ["literal", ["water", "man_made", "telecom"]]],
+					["any", ["!=", ["get", "kind"], "man_made"], detailIn("pipeline")],
+				],
+				paint: {
+					"line-color": [
+						"match",
+						["get", "kind"],
+						"water",
+						InfrastructurePalette.waterNetwork,
+						"telecom",
+						InfrastructurePalette.telecom,
+						InfrastructurePalette.power,
+					],
+					"line-width": 1,
+					"line-dasharray": [4, 2],
+				},
+			},
+			{
+				...base,
+				id: InfrastructureLayerID("infrastructure-power-lines"),
+				type: "line",
+				minzoom: 12,
+				filter: ["all", isLine, kindIs("power")],
+				paint: {
+					"line-color": InfrastructurePalette.power,
+					"line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 12.6, 0.4, 15, 0.8],
+					"line-width": ["match", ["get", "kind_detail"], "line", 1, 0.6],
+				},
+			},
+			{
+				...base,
+				id: InfrastructureLayerID("infrastructure-towers"),
+				type: "circle",
+				minzoom: 15,
+				filter: ["all", isPoint, ["in", ["get", "kind"], ["literal", ["power", "telecom"]]]],
+				paint: {
+					"circle-color": "#ffffff",
+					"circle-stroke-color": [
+						"match",
+						["get", "kind"],
+						"telecom",
+						InfrastructurePalette.telecom,
+						InfrastructurePalette.power,
+					],
+					"circle-stroke-width": 1,
+					"circle-radius": [
+						"interpolate",
+						["linear"],
+						["zoom"],
+						15,
+						["match", ["get", "kind_detail"], ["tower", "mast"], 1.5, 0.75],
+						18,
+						["match", ["get", "kind_detail"], ["tower", "mast"], 3.5, 2],
+					],
+				},
+			},
 		],
-		paint: {
-			"circle-color": [
-				"match",
-				["get", "kind_detail"],
-				"fire_hydrant",
-				InfrastructurePalette.hydrant,
-				["water_tank", "suction_point"],
-				InfrastructurePalette.cistern,
-				InfrastructurePalette.defibrillator,
+		"utilities"
+	),
+	withLayerToggle(
+		{
+			...base,
+			id: InfrastructureLayerID("infrastructure-street-marks"),
+			type: "circle",
+			minzoom: 18,
+			// Restrict 2D point marks to emergency utilities so kerbs, crossing nodes, bollards,
+			// barriers, and 3D-modeled lamps and signals never clutter streets with unclassified dots.
+			filter: [
+				"all",
+				isPoint,
+				["in", ["get", "kind_detail"], ["literal", ["fire_hydrant", "defibrillator", "water_tank", "suction_point"]]],
 			],
-			"circle-radius": ["interpolate", ["linear"], ["zoom"], 18, 2, 20, 3.5],
-			"circle-stroke-color": "#ffffff",
-			"circle-stroke-width": 1,
+			paint: {
+				"circle-color": [
+					"match",
+					["get", "kind_detail"],
+					"fire_hydrant",
+					InfrastructurePalette.hydrant,
+					["water_tank", "suction_point"],
+					InfrastructurePalette.cistern,
+					InfrastructurePalette.defibrillator,
+				],
+				"circle-radius": ["interpolate", ["linear"], ["zoom"], 18, 2, 20, 3.5],
+				"circle-stroke-color": "#ffffff",
+				"circle-stroke-width": 1,
+			},
 		},
-	},
+		"street-detail"
+	),
 ]

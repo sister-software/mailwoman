@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { ExpressionSpecification, FilterSpecification, LayerSpecification } from "@maplibre/maplibre-gl-style-spec"
 
 /**
@@ -108,15 +108,116 @@ interface RoadWidthBucket {
 }
 
 /**
+ * Canonical street-zoom (`z >= 15`) surface road carriageway bucket shared across road fills,
+ * casings, bike lanes, bike buffers, and `paintedRoadWidthMeters()`.
+ */
+export interface SurfaceCarriagewayBucket {
+	readonly key: "service" | "minor" | "major" | "wide" | "boulevard"
+	readonly suffix: string
+	readonly fillID: string
+	readonly casingID: string
+	readonly roadClass: "minor" | "major"
+	readonly meters: number
+	readonly overviewMeters: number
+	readonly minMeters?: number
+	readonly maxMeters?: number
+	readonly fillMinzoom?: number
+	readonly casingMinzoom: number
+	readonly bikeSuffix?: string
+}
+
+/**
  * Shared street-zoom (`z >= 15`) carriageway width buckets for unified major and minor surface roads.
  */
-const UNIFIED_SURFACE_ROAD_BUCKETS: readonly RoadWidthBucket[] = [
-	{ suffix: "_service", meters: 4, maxMeters: 5 },
-	{ suffix: "", meters: 6, minMeters: 5, maxMeters: 7.5 },
-	{ suffix: "--medium", meters: 9.5, minMeters: 7.5, maxMeters: 11.5 },
-	{ suffix: "--wide", meters: 13, minMeters: 11.5, maxMeters: 15.5 },
-	{ suffix: "--boulevard", meters: 18, minMeters: 15.5 },
-]
+export const SURFACE_CARRIAGEWAY_BUCKETS: readonly SurfaceCarriagewayBucket[] = [
+	{
+		key: "service",
+		suffix: "_service",
+		fillID: "roads_minor_service",
+		casingID: "roads_minor_service_casing",
+		roadClass: "minor",
+		meters: 4,
+		overviewMeters: 4,
+		maxMeters: 5,
+		fillMinzoom: 13,
+		casingMinzoom: 13,
+	},
+	{
+		key: "minor",
+		suffix: "",
+		fillID: "roads_minor",
+		casingID: "roads_minor_casing",
+		roadClass: "minor",
+		meters: 6,
+		overviewMeters: 6,
+		minMeters: 5,
+		maxMeters: 7.5,
+		fillMinzoom: 12,
+		casingMinzoom: 12,
+		bikeSuffix: "--narrow",
+	},
+	{
+		key: "major",
+		suffix: "--medium",
+		fillID: "roads_major",
+		casingID: "roads_major_casing_late",
+		roadClass: "major",
+		meters: 9.5,
+		overviewMeters: 9.5,
+		minMeters: 7.5,
+		maxMeters: 11.5,
+		casingMinzoom: 12,
+		bikeSuffix: "",
+	},
+	{
+		key: "wide",
+		suffix: "--wide",
+		fillID: "roads_major--wide",
+		casingID: "roads_major_casing_late--wide",
+		roadClass: "major",
+		meters: 13,
+		overviewMeters: 9.5,
+		minMeters: 11.5,
+		maxMeters: 15.5,
+		casingMinzoom: 12,
+		bikeSuffix: "--wide",
+	},
+	{
+		key: "boulevard",
+		suffix: "--boulevard",
+		fillID: "roads_major--boulevard",
+		casingID: "roads_major_casing_late--boulevard",
+		roadClass: "major",
+		meters: 18,
+		overviewMeters: 9.5,
+		minMeters: 15.5,
+		casingMinzoom: 12,
+		bikeSuffix: "--boulevard",
+	},
+] as const
+
+/**
+ * Bike-lane carriageway half-width bucket derived from {@linkcode SURFACE_CARRIAGEWAY_BUCKETS}.
+ */
+export interface BikeCarriagewayBucket {
+	readonly suffix: string
+	readonly halfWidthMeters: number
+	readonly minMeters?: number
+	readonly maxMeters?: number
+}
+
+/**
+ * Canonical bike-lane and curb-buffer buckets aligned 1:1 with {@linkcode SURFACE_CARRIAGEWAY_BUCKETS}.
+ */
+export const BIKE_CARRIAGEWAY_BUCKETS: readonly BikeCarriagewayBucket[] = SURFACE_CARRIAGEWAY_BUCKETS.filter(
+	(bucket): bucket is SurfaceCarriagewayBucket & { readonly bikeSuffix: string } => bucket.bikeSuffix != null
+).map((bucket) => ({
+	suffix: bucket.bikeSuffix,
+	halfWidthMeters: bucket.meters / 2,
+	// Narrow streets (< 7.5 m) include service roads so alleys with cycleways stay flush at the curb.
+	...(bucket.key === "minor" ? {} : bucket.minMeters != null ? { minMeters: bucket.minMeters } : {}),
+	...(bucket.maxMeters != null ? { maxMeters: bucket.maxMeters } : {}),
+}))
 
 /**
  * Discrete carriageway width buckets per road class.
@@ -405,7 +506,7 @@ export function paintedRoadWidthMeters(properties: Readonly<Record<string, unkno
 	}
 
 	if (kind === "major_road" || kind === "minor_road") {
-		return matchBucketMeters(UNIFIED_SURFACE_ROAD_BUCKETS, rawWidth)
+		return matchBucketMeters(SURFACE_CARRIAGEWAY_BUCKETS, rawWidth)
 	}
 
 	return matchBucketMeters(ROAD_WIDTH_BUCKETS.other, rawWidth)

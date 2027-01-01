@@ -11,11 +11,11 @@
  */
 
 import { APIClient, isTransientResourceError } from "@mailwoman/core/api"
-import { ResourceError } from "@mailwoman/core/errors"
 import type { ServingRole } from "@mailwoman/core/layers"
 import { isoSeconds } from "@mailwoman/core/utils"
 import { isPlainObject } from "@mailwoman/core/values/objects"
 import { silentLogger } from "@mailwoman/logger"
+import { ResourceError } from "@mailwoman/sdk/errors/schema"
 
 import {
 	BUNDLE_ALIASES,

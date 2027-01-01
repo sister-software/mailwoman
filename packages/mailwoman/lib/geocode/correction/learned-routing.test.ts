@@ -5,7 +5,6 @@ import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
 import { GeocodeResultSchema, type GeocodeResult } from "@mailwoman/core/geocode"
 import { repoRootPath } from "@mailwoman/core/paths"
 import { ScopeStrength, WorkBudgetTracker, type AddressPointRecord, type Resolver } from "@mailwoman/core/resolver"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { trainGBT } from "@mailwoman/match/gbt"
 import {
 	buildBIOEndMask,
@@ -31,6 +30,7 @@ import {
 	MixedScriptProfile,
 	UTS39RestrictionLevel,
 } from "@mailwoman/resolver/ranking/learned-ranker/script"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { build } from "esbuild"
 import { describe, expect, it, vi } from "vitest"
 

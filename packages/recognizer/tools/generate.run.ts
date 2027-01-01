@@ -37,7 +37,7 @@ import { writeLocalFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { repoRootPath, workspacePath } from "@mailwoman/core/paths"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { runFile } from "@mailwoman/core/scripting/process"
-import { parseJSONStrict, prettyJSON } from "@mailwoman/core/values/json"
+import { parseJSONStrict, prettyJSON } from "@mailwoman/sdk/values/json"
 import { type FormatConfig, format } from "oxfmt"
 
 import { IR_FORMAT, IR_VERSION } from "#ir"

@@ -16,8 +16,8 @@
  *   An id the table doesn't map is reported rather than read as reading no source.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { SOURCE_RESERVATION_SCOPE } from "@mailwoman/license/reservation"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { mappingInputsFor, type CorpusSourceInputs } from "#corpus-inputs"
 import type { TrainingManifest } from "#training-manifest"

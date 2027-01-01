@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { TextFragment } from "@mailwoman/core/tokenization/Span"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { DEFAULT_BYTE_WINDOW, DEFAULT_MAX_BYTE_UNITS } from "#input/byte-units"
 import { familyFallbackFor } from "#weights/families"

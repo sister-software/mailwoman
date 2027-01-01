@@ -8,7 +8,7 @@
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { prettyJSON } from "@mailwoman/core/values/json"
+import { prettyJSON } from "@mailwoman/sdk/values/json"
 import { PathBuilder } from "path-ts"
 
 import { calculateMultimodalShipment, renderMultimodalReportMarkdown } from "#tools/dev-tools/logistics/sfd/calculator"

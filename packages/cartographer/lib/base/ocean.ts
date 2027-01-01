@@ -10,6 +10,7 @@ import {
 	BathymetryTileSetID,
 } from "#base/terrain"
 import { GuideMapPalette, MailwomanBaseTileSetID } from "#base/theme"
+import { withLayerToggle } from "#layer-toggles"
 import type { LookConfig } from "#look/types"
 import { MAP_FONT_REGULAR } from "#styles/fonts"
 import { LayerID } from "#styles/layers"
@@ -96,13 +97,16 @@ export const OCEAN_DEPTH_STOPS: readonly OceanDepthStop[] = [
  * It is lawn green because at that scale the land cover over it is mostly vegetation.
  */
 export const LandUnderlayLayers: LayerSpecification[] = [
-	{
-		id: OceanLayerID("land-underlay"),
-		type: "fill",
-		source: LandUnderlayTileSetID,
-		maxzoom: LAND_UNDERLAY_MAX_ZOOM,
-		paint: { "fill-color": GuideMapPalette.lawn },
-	},
+	withLayerToggle(
+		{
+			id: OceanLayerID("land-underlay"),
+			type: "fill",
+			source: LandUnderlayTileSetID,
+			maxzoom: LAND_UNDERLAY_MAX_ZOOM,
+			paint: { "fill-color": GuideMapPalette.lawn },
+		},
+		"canvas"
+	),
 ]
 
 /**
@@ -128,78 +132,87 @@ export function createOceanLayers(look?: LookConfig): LayerSpecification[] {
 	const midZoom = Math.min(outStart - 0.1, Math.max(inEnd + 0.1, 8))
 
 	return [
-		{
-			id: OceanLayerID("ocean-fill"),
-			type: "fill",
-			source: MailwomanBaseTileSetID,
-			"source-layer": "water",
-			filter: ["==", ["get", "kind"], "ocean"],
-			paint: {
-				"fill-color": OceanPalette.shelf,
+		withLayerToggle(
+			{
+				id: OceanLayerID("ocean-fill"),
+				type: "fill",
+				source: MailwomanBaseTileSetID,
+				"source-layer": "water",
+				filter: ["==", ["get", "kind"], "ocean"],
+				paint: {
+					"fill-color": OceanPalette.shelf,
+				},
 			},
-		},
-		{
-			id: OceanLayerID("ocean-depth"),
-			type: "raster",
-			source: BathymetryTileSetID,
-			paint: {
-				"raster-resampling": "linear",
-				"raster-fade-duration": 200,
+			"canvas"
+		),
+		withLayerToggle(
+			{
+				id: OceanLayerID("ocean-depth"),
+				type: "raster",
+				source: BathymetryTileSetID,
+				paint: {
+					"raster-resampling": "linear",
+					"raster-fade-duration": 200,
+				},
 			},
-		},
-		{
-			id: OceanLayerID("ocean-isobaths"),
-			type: "line",
-			source: BathymetryContoursTileSetID,
-			"source-layer": BATHYMETRY_CONTOURS_SOURCE_LAYER,
-			minzoom: Math.min(BATHYMETRY_CONTOURS_MIN_ZOOM, inStart),
-			maxzoom: outEnd,
-			layout: {
-				"line-join": "round",
-				"line-cap": "round",
+			"ocean-depth"
+		),
+		withLayerToggle(
+			{
+				id: OceanLayerID("ocean-isobaths"),
+				type: "line",
+				source: BathymetryContoursTileSetID,
+				"source-layer": BATHYMETRY_CONTOURS_SOURCE_LAYER,
+				minzoom: Math.min(BATHYMETRY_CONTOURS_MIN_ZOOM, inStart),
+				maxzoom: outEnd,
+				layout: {
+					"line-join": "round",
+					"line-cap": "round",
+				},
+				paint: {
+					"line-color": [
+						"interpolate",
+						["linear"],
+						["get", "depthM"],
+						100,
+						"rgba(22, 104, 174, 0.32)",
+						1000,
+						"rgba(14, 80, 148, 0.34)",
+						4000,
+						"rgba(196, 234, 252, 0.28)",
+						10_000,
+						"rgba(214, 244, 253, 0.38)",
+					],
+					"line-width": [
+						"interpolate",
+						["linear"],
+						["zoom"],
+						4,
+						["case", ["==", ["get", "tier"], "major"], 0.7, 0.45],
+						10,
+						["case", ["==", ["get", "tier"], "major"], 1.15, 0.75],
+						14,
+						["case", ["==", ["get", "tier"], "major"], 1.4, 0.9],
+					],
+					"line-opacity": [
+						"interpolate",
+						["linear"],
+						["zoom"],
+						inStart,
+						0,
+						inEnd,
+						0.85,
+						midZoom,
+						1,
+						outStart,
+						1,
+						outEnd,
+						0,
+					],
+				},
 			},
-			paint: {
-				"line-color": [
-					"interpolate",
-					["linear"],
-					["get", "depthM"],
-					100,
-					"rgba(22, 104, 174, 0.32)",
-					1000,
-					"rgba(14, 80, 148, 0.34)",
-					4000,
-					"rgba(196, 234, 252, 0.28)",
-					10_000,
-					"rgba(214, 244, 253, 0.38)",
-				],
-				"line-width": [
-					"interpolate",
-					["linear"],
-					["zoom"],
-					4,
-					["case", ["==", ["get", "tier"], "major"], 0.7, 0.45],
-					10,
-					["case", ["==", ["get", "tier"], "major"], 1.15, 0.75],
-					14,
-					["case", ["==", ["get", "tier"], "major"], 1.4, 0.9],
-				],
-				"line-opacity": [
-					"interpolate",
-					["linear"],
-					["zoom"],
-					inStart,
-					0,
-					inEnd,
-					0.85,
-					midZoom,
-					1,
-					outStart,
-					1,
-					outEnd,
-					0,
-				],
-			},
-		},
+			"ocean-depth"
+		),
 	]
 }
 
@@ -222,30 +235,33 @@ export const OceanLayers: LayerSpecification[] = createOceanLayers()
  * Ordered beneath `water_label_ocean` and undersea feature layers so sea and trench labels win collisions.
  */
 export const OceanIsobathLabelLayers: LayerSpecification[] = [
-	{
-		id: OceanLayerID("ocean-isobath-labels"),
-		type: "symbol",
-		source: BathymetryContoursTileSetID,
-		"source-layer": BATHYMETRY_CONTOURS_SOURCE_LAYER,
-		minzoom: ISOBATH_LABEL_MIN_ZOOM,
-		maxzoom: ISOBATH_MAX_ZOOM,
-		filter: ["==", ["get", "tier"], "major"],
-		layout: {
-			"symbol-placement": "line",
-			"symbol-spacing": 450,
-			"text-field": ["concat", ["number-format", ["get", "depthM"], { locale: "en-US" }], " m"],
-			"text-font": [MAP_FONT_REGULAR],
-			"text-size": ["interpolate", ["linear"], ["zoom"], 6, 9, 10, 10.5, 14, 11.5],
-			"text-max-angle": 25,
-			"text-optional": true,
+	withLayerToggle(
+		{
+			id: OceanLayerID("ocean-isobath-labels"),
+			type: "symbol",
+			source: BathymetryContoursTileSetID,
+			"source-layer": BATHYMETRY_CONTOURS_SOURCE_LAYER,
+			minzoom: ISOBATH_LABEL_MIN_ZOOM,
+			maxzoom: ISOBATH_MAX_ZOOM,
+			filter: ["==", ["get", "tier"], "major"],
+			layout: {
+				"symbol-placement": "line",
+				"symbol-spacing": 450,
+				"text-field": ["concat", ["number-format", ["get", "depthM"], { locale: "en-US" }], " m"],
+				"text-font": [MAP_FONT_REGULAR],
+				"text-size": ["interpolate", ["linear"], ["zoom"], 6, 9, 10, 10.5, 14, 11.5],
+				"text-max-angle": 25,
+				"text-optional": true,
+			},
+			paint: {
+				"text-color": "#e6f6fe",
+				"text-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0, 7, 0.72, 12.5, 0.72, ISOBATH_MAX_ZOOM, 0],
+				"text-halo-color": "rgba(18, 96, 166, 0.65)",
+				"text-halo-width": 1.2,
+			},
 		},
-		paint: {
-			"text-color": "#e6f6fe",
-			"text-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0, 7, 0.72, 12.5, 0.72, ISOBATH_MAX_ZOOM, 0],
-			"text-halo-color": "rgba(18, 96, 166, 0.65)",
-			"text-halo-width": 1.2,
-		},
-	},
+		"ocean-depth"
+	),
 ]
 
 /**
@@ -254,22 +270,25 @@ export const OceanIsobathLabelLayers: LayerSpecification[] = [
  * Fades out over `z10..z12.5` so detailed shorelines and islets render with unoutlined edges.
  */
 export const OceanCoastLayers: LayerSpecification[] = [
-	{
-		id: OceanLayerID("ocean-coast-glow"),
-		type: "line",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "water",
-		maxzoom: 12.5,
-		filter: ["==", ["get", "kind"], "ocean"],
-		layout: {
-			"line-join": "round",
-			"line-cap": "round",
+	withLayerToggle(
+		{
+			id: OceanLayerID("ocean-coast-glow"),
+			type: "line",
+			source: MailwomanBaseTileSetID,
+			"source-layer": "water",
+			maxzoom: 12.5,
+			filter: ["==", ["get", "kind"], "ocean"],
+			layout: {
+				"line-join": "round",
+				"line-cap": "round",
+			},
+			paint: {
+				"line-color": OceanPalette.coastGlow,
+				"line-opacity": ["interpolate", ["linear"], ["zoom"], 3, 0, 5, 0.45, 10, 0.45, 12.5, 0],
+				"line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 4, 2, 10, 5],
+				"line-blur": ["interpolate", ["exponential", 1.5], ["zoom"], 4, 2, 10, 4],
+			},
 		},
-		paint: {
-			"line-color": OceanPalette.coastGlow,
-			"line-opacity": ["interpolate", ["linear"], ["zoom"], 3, 0, 5, 0.45, 10, 0.45, 12.5, 0],
-			"line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 4, 2, 10, 5],
-			"line-blur": ["interpolate", ["exponential", 1.5], ["zoom"], 4, 2, 10, 4],
-		},
-	},
+		"ocean-depth"
+	),
 ]

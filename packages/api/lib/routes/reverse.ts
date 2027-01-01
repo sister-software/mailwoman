@@ -19,8 +19,8 @@ import {
 } from "@mailwoman/api-kit/osm"
 import { formatAddress } from "@mailwoman/codex/address/format"
 import type { ComponentDict } from "@mailwoman/codex/address/render"
-import type { EngineStamp } from "@mailwoman/core/license"
 import { parseDataPolicy, refusesShareAlike } from "@mailwoman/license/refusals"
+import type { EngineStamp } from "@mailwoman/sdk/wire/geocode"
 import type { Context } from "hono"
 
 import type { MailwomanAPIEngine, ReverseInit } from "#engine"

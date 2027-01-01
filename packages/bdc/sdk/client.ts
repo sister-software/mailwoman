@@ -19,7 +19,7 @@
 import { API_CLIENT_DEFAULTS, APIClient, type APIClientConfig, type ClockLike, systemClock } from "@mailwoman/core/api"
 import { buildDiskStorage } from "@mailwoman/core/api/disk-storage"
 import { dataRootPath } from "@mailwoman/core/data-root"
-import { ResourceError } from "@mailwoman/core/errors"
+import { ResourceError } from "@mailwoman/sdk/errors/schema"
 import type { PathBuilderLike } from "path-ts"
 
 import { $private } from "#env"

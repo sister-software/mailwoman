@@ -10,7 +10,6 @@
 
 import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { isoSecondsUTC } from "@mailwoman/core/utils"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { segmentByteUnits } from "@mailwoman/neural/input/byte-units"
 import { readMWN1 } from "@mailwoman/neural/mwn1/corruption"
 import { buildRaBitQIndex, openRaBitQIndex } from "@mailwoman/neural/rabitq/codec"
@@ -23,6 +22,7 @@ import {
 	type RaBitQMetadataSidecar,
 } from "@mailwoman/neural/rabitq/sidecar"
 import { WebNeuralWASMRunner, type WebNeuralWASMInstance } from "@mailwoman/neural/web/wasm-runner"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import type {
 	ByCountryQuantizationEntry,

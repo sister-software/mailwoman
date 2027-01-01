@@ -134,6 +134,7 @@
 		"@mailwoman/match": "workspace:*",
 		"@mailwoman/postcode": "workspace:*",
 		"@mailwoman/resolver": "workspace:*",
+		"@mailwoman/sdk": "workspace:*",
 		"@mailwoman/spatial": "workspace:*",
 		"@mailwoman/sqlite": "workspace:*",
 		"@sister.software/h3": "^1.1.0",
@@ -142,5 +143,8 @@
 		"spliterator": "^11.0.0",
 		"type-fest": "^6.0.3",
 		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"@mailwoman/license": "workspace:*"
 	}
 }

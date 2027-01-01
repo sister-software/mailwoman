@@ -22,7 +22,6 @@ import { openWriteStream } from "@mailwoman/core/fs/streams"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { recordIDSQL } from "@mailwoman/corpus/adapters/record-id"
 import { localManifestFilePath } from "@mailwoman/corpus/overlay/manifest"
 import {
@@ -32,6 +31,7 @@ import {
 } from "@mailwoman/corpus/overlay/split/attribute"
 import type { ShapeSupplyEntry } from "@mailwoman/corpus/utils/retention"
 import { openDuckDB, escapeSQLString } from "@mailwoman/duckdb"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 interface ManifestFile {
 	path: string

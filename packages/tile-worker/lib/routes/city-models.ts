@@ -14,7 +14,7 @@
  *   as the renderer asks for it.
  */
 
-import { ResourceError } from "@mailwoman/core/errors"
+import { ResourceError } from "@mailwoman/sdk/errors/schema"
 import type { Context } from "hono"
 
 import type { TileWorkerHono } from "#caching"

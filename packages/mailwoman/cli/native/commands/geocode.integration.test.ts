@@ -12,7 +12,7 @@ import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import type { MaskProfileSnapshot } from "@mailwoman/core/pipeline"
 import { runFileSync } from "@mailwoman/core/scripting/process"
 import { childEnv } from "@mailwoman/core/scripting/utils"
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
+import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { TextSpliterator } from "spliterator"
 import { describe, expect, test } from "vitest"
 

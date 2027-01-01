@@ -19,11 +19,11 @@ import {
 	type LayerManifest,
 	type layerschemadatabase,
 } from "@mailwoman/core/layers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { STAGING_COVERAGE_H3_RESOLUTION, STAGING_SPINE_H3_RESOLUTION } from "@mailwoman/osm/tools/staging/types"
 import { normalizeStreetForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { STREET_TABLE_DDL, type StreetTableDatabase } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { shortCellToInt } from "@mailwoman/spatial"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { buildSealedArtifact } from "@mailwoman/sqlite/sealed/build"

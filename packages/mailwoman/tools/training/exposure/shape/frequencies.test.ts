@@ -8,9 +8,9 @@
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { buildSupportIndex } from "@mailwoman/corpus/tools/support-index"
 import { openDuckDB } from "@mailwoman/duckdb"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { afterAll, describe, expect, test } from "vitest"
 
 import { readCorpusShapeAvailability, readRealizedShapeCounts, RealizedExposureSourceMode } from "./frequencies.ts"

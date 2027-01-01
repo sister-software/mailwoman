@@ -32,7 +32,6 @@ import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { compareByCodePoint } from "@mailwoman/core/strings/compare"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
 import { baseManifestFiles } from "@mailwoman/corpus/overlay/manifest"
 import { normalizeFSTToken } from "@mailwoman/neural/prior/fst"
 import type {
@@ -43,6 +42,7 @@ import type {
 	VenueHeadTable,
 } from "@mailwoman/poi-taxonomy/venue-heads"
 import { isSpacelessScriptWord } from "@mailwoman/poi-taxonomy/venue-heads"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 
 /**
  * The minimum number of distinct venue names in which a head must appear before it gets an entry.

@@ -11,7 +11,7 @@ import { pathExists, readLink, isSymbolicLink, statPath } from "@mailwoman/core/
 import { LayerManifestState, type LayerManifestRead, probeLayerManifest } from "@mailwoman/core/layers/manifest"
 import type { layerschemadatabase } from "@mailwoman/core/layers/schema"
 import { getRow } from "@mailwoman/core/utils"
-import { tryParsingJSON } from "@mailwoman/core/values/json"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { tableExists } from "@mailwoman/sqlite/introspection"
 import { basename, PathBuilder, type PathBuilderLike, relative, resolvePath } from "path-ts"

@@ -1,13 +1,27 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
-import { type SourceSpecification, validateStyleMin } from "@maplibre/maplibre-gl-style-spec"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec"
 import { describe, expect, test } from "vitest"
 
-import { BaseLayers, HillsLayerID, HillsSlopeLayerID } from "#base/layers"
+import { composeEarthStyle } from "#base/composition"
+import { MailwomanBaseFlavor, MailwomanDarkFlavor } from "#base/flavors"
+import { BaseLayers } from "#base/layers"
 import { OceanPalette } from "#base/ocean"
-import { GuideMapPalette, MailwomanBaseFlavor, MailwomanDarkFlavor } from "#base/theme"
+import { HillsLayerID, HillsSlopeLayerID, HillsZ4LayerID, HillsZ5LayerID } from "#base/terrain"
+import {
+	GuideMapPalette,
+	MailwomanBaseTileSetID,
+	MailwomanBuildingsTileSetID,
+	MailwomanCommercialTileSetID,
+	MailwomanDistrictsTileSetID,
+	MailwomanLandTextureTileSetID,
+	MailwomanNatureTileSetID,
+	MailwomanStreetsTileSetID,
+	MailwomanTreesTileSetID,
+} from "#base/theme"
+import { createUnderseaLabelSource, UnderseaLabelLayers, UnderseaTileSetID } from "#base/undersea"
 import { resolveLayerToggle } from "#layer-toggles"
 import { byteRGBToOKLab, hexToByteRGB } from "#styles/color"
 
@@ -44,6 +58,29 @@ describe("BaseLayers ocean order", () => {
 			expect(idx).toBeLessThan(oceanFill)
 		}
 
+		for (const [boundaryID, minZoom, fullZoom] of [
+			["boundaries_region_band", 1, 1.6],
+			["boundaries_region", 1, 1.6],
+			["boundaries_county", 8, 8.6],
+			["boundaries_locality", 10, 10.6],
+			["boundaries_protected_band", 9, 9.6],
+			["boundaries_protected", 9, 9.6],
+			["boundaries_military", 9, 9.6],
+		] as const) {
+			const layer = BaseLayers.find((entry) => entry.id === boundaryID)
+			expect(layer?.minzoom).toBe(minZoom)
+
+			expect(layer?.type === "line" ? layer.paint?.["line-opacity"] : null).toEqual([
+				"interpolate",
+				["linear"],
+				["zoom"],
+				minZoom,
+				0,
+				fullZoom,
+				expect.any(Number),
+			])
+		}
+
 		const municipalLayer = BaseLayers.find((layer) => layer.id === "boundaries_locality")
 		expect(municipalLayer?.layout?.visibility).toBe("none")
 
@@ -55,6 +92,14 @@ describe("BaseLayers ocean order", () => {
 		)
 
 		expect(BaseLayers.findIndex((layer) => layer.id === "land_texture")).toBeLessThan(
+			BaseLayers.findIndex((layer) => layer.id === "landcover_nature_detail_z11")
+		)
+
+		expect(BaseLayers.findIndex((layer) => layer.id === "landcover_nature_detail_z11")).toBeLessThan(
+			BaseLayers.findIndex((layer) => layer.id === "landcover_nature_detail_z12")
+		)
+
+		expect(BaseLayers.findIndex((layer) => layer.id === "landcover_nature_detail_z12")).toBeLessThan(
 			BaseLayers.findIndex((layer) => layer.id === "landcover_nature_detail")
 		)
 
@@ -90,8 +135,21 @@ describe("BaseLayers ocean order", () => {
 		expect(isobathLabelIndex).toBeGreaterThan(-1)
 		expect(isobathLabelIndex).toBeLessThan(oceanLabelIndex)
 
-		const inland = BaseLayers.find((layer) => layer.id === "water")
+		const globeWaterIndex = BaseLayers.findIndex((layer) => layer.id === "water_globe")
+		const coarseWaterIndex = BaseLayers.findIndex((layer) => layer.id === "water_coarse")
+		const inlandIndex = BaseLayers.findIndex((layer) => layer.id === "water")
+		const globeWater = BaseLayers[globeWaterIndex]
+		const coarseWater = BaseLayers[coarseWaterIndex]
+		const inland = BaseLayers[inlandIndex]
 
+		expect(globeWaterIndex).toBeGreaterThan(-1)
+		expect(coarseWaterIndex).toBe(globeWaterIndex + 1)
+		expect(inlandIndex).toBe(coarseWaterIndex + 1)
+		expect(globeWater?.minzoom).toBe(1)
+		expect(globeWater?.maxzoom).toBe(2.75)
+		expect(coarseWater?.minzoom).toBe(2)
+		expect(coarseWater?.maxzoom).toBe(6.75)
+		expect(inland?.minzoom).toBe(6)
 		expect(inland?.type).toBe("fill")
 		expect(inland?.type === "fill" ? inland.filter : null).toContainEqual(["!=", ["get", "kind"], "ocean"])
 	})
@@ -111,16 +169,31 @@ describe("BaseLayers ocean order", () => {
 	test("draws no relief shading on the sea floor", () => {
 		expect(BaseLayers.some((layer) => layer.id.endsWith("ocean-floor"))).toBe(false)
 
+		const hillsZ4 = BaseLayers.findIndex((layer) => layer.id === HillsZ4LayerID)
+		const hillsZ5 = BaseLayers.findIndex((layer) => layer.id === HillsZ5LayerID)
 		const hills = BaseLayers.findIndex((layer) => layer.id === HillsLayerID)
 		const hillsSlope = BaseLayers.findIndex((layer) => layer.id === HillsSlopeLayerID)
 		const earth = BaseLayers.findIndex((layer) => layer.id === "earth")
 		const oceanFill = indexOf("ocean-fill")
 		const roads = BaseLayers.findIndex((layer) => layer.id === "roads_major")
 
-		expect(hills).toBeGreaterThan(earth)
+		expect(hillsZ4).toBeGreaterThan(earth)
+		expect(hillsZ5).toBe(hillsZ4 + 1)
+		expect(hills).toBe(hillsZ5 + 1)
 		expect(hillsSlope).toBe(hills + 1)
 		expect(hillsSlope).toBeLessThan(oceanFill)
 		expect(hills).toBeLessThan(roads)
+
+		for (const id of [HillsZ4LayerID, HillsZ5LayerID, HillsLayerID, HillsSlopeLayerID]) {
+			const layer = BaseLayers.find((entry) => entry.id === id)
+			const exag = layer?.type === "hillshade" ? layer.paint?.["hillshade-exaggeration"] : null
+
+			expect(Array.isArray(exag) ? exag[4] : null).toBe(0)
+		}
+
+		const naturalSurface = BaseLayers.find((layer) => layer.id === "landuse_natural_surface")
+		const naturalOpacity = naturalSurface?.type === "fill" ? naturalSurface.paint?.["fill-opacity"] : null
+		expect(Array.isArray(naturalOpacity) ? naturalOpacity.slice(3, 5) : null).toEqual([9, 0])
 	})
 
 	test("styles ocean and inland water labels for contrast over bathymetry and shallow water", () => {
@@ -157,38 +230,27 @@ describe("BaseLayers ocean order", () => {
 		expect(laneCenter?.type).toBe("line")
 		expect(majorLabel?.type).toBe("symbol")
 
-		// Validate every layer expression against the official MapLibre style specification.
-		const sourceIDs = new Set<string>()
+		// Validate the complete composed post-asphalt Earth style against the official MapLibre style specification.
+		const composedStyle = composeEarthStyle({
+			sources: {
+				[MailwomanBaseTileSetID]: { type: "vector", tiles: ["https://example.com/base/{z}/{x}/{y}.mvt"] },
+				[MailwomanStreetsTileSetID]: { type: "vector", tiles: ["https://example.com/streets/{z}/{x}/{y}.mvt"] },
+				[MailwomanBuildingsTileSetID]: { type: "vector", tiles: ["https://example.com/buildings/{z}/{x}/{y}.mvt"] },
+				[MailwomanCommercialTileSetID]: { type: "vector", tiles: ["https://example.com/commercial/{z}/{x}/{y}.mvt"] },
+				[MailwomanDistrictsTileSetID]: { type: "vector", tiles: ["https://example.com/districts/{z}/{x}/{y}.mvt"] },
+				[MailwomanNatureTileSetID]: { type: "vector", tiles: ["https://example.com/nature/{z}/{x}/{y}.mvt"] },
+				[MailwomanTreesTileSetID]: { type: "vector", tiles: ["https://example.com/trees/{z}/{x}/{y}.mvt"] },
+				[MailwomanLandTextureTileSetID]: {
+					type: "raster",
+					tiles: ["https://example.com/land-texture/{z}/{x}/{y}.png"],
+					tileSize: 256,
+				},
+				[UnderseaTileSetID]: createUnderseaLabelSource({ type: "FeatureCollection", features: [] }),
+			},
+			slots: { "undersea-labels": UnderseaLabelLayers },
+		})
 
-		for (const layer of BaseLayers) {
-			if ("source" in layer && typeof layer.source === "string") {
-				sourceIDs.add(layer.source)
-			}
-		}
-
-		const sources: Record<string, SourceSpecification> = Object.fromEntries(
-			[...sourceIDs].map((id): [string, SourceSpecification] => [
-				id,
-				id.includes("hillshade") || id.includes("terrain")
-					? { type: "raster-dem", tiles: ["https://example.com/{z}/{x}/{y}.png"] }
-					: id.includes("ocean") || id.includes("land-texture")
-						? { type: "raster", tiles: ["https://example.com/{z}/{x}/{y}.png"] }
-						: { type: "vector", tiles: ["https://example.com/{z}/{x}/{y}.mvt"] },
-			])
-		)
-
-		const errors = validateStyleMin({
-			version: 8,
-			sources,
-			glyphs: "https://example.com/{fontstack}/{range}.pbf",
-			sprite: "https://example.com/sprite",
-			layers: BaseLayers,
-		}).filter(
-			(error) =>
-				!error.message.includes("raster-dem") &&
-				!error.message.includes("ocean") &&
-				!error.message.includes("source-layer")
-		)
+		const errors = validateStyleMin(composedStyle)
 
 		expect(errors).toEqual([])
 	})

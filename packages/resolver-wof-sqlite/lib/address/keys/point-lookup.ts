@@ -6,7 +6,6 @@
  *   through `AddressKeyLookup` and ranked by publisher, placement, and distance.
  */
 
-import { memoizeResettable } from "@mailwoman/core/async/memoize"
 import type {
 	AddressLifecycleStatus,
 	AddressPointCandidate,
@@ -18,7 +17,8 @@ import type {
 	StreetMatchKind,
 	WorkBudgetTracker,
 } from "@mailwoman/core/resolver"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
+import { memoizeResettable } from "@mailwoman/sdk/async/memoize"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { type LatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 

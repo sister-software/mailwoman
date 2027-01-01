@@ -5,7 +5,7 @@ import { countryDisplayNames } from "@mailwoman/codex/country"
 import { US_STREET_SUFFIX_LOOKUP } from "@mailwoman/codex/us/street/suffix"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { CommandError } from "@mailwoman/core/scripting/command"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { Text } from "ink"
 
 import { type CommandSpec, CommandTaskResult, type CommandComponent, splitCountryCodes, useCommandTask } from "#cli-kit"

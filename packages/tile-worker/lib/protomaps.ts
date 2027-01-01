@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { TileCoords, TileJSON } from "@mailwoman/cartographer"
-import { ResourceError } from "@mailwoman/core/errors"
+import { ResourceError } from "@mailwoman/sdk/errors/schema"
 import { type TileType, PMTiles, type RangeResponse, ResolvedValueCache } from "pmtiles"
 
 import { decompressPMTileBuffer } from "#protomaps/compression"

@@ -13,8 +13,8 @@
  */
 
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { buildSupportIndex } from "@mailwoman/corpus/tools/support-index"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 const { values: args } = parseArguments({
 	options: {

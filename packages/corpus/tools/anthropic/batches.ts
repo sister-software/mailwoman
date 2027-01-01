@@ -10,7 +10,7 @@
  */
 
 import { APIClient, pluckResponseData } from "@mailwoman/core/api"
-import { tryParsingJSON } from "@mailwoman/core/values/json"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { TextSpliterator } from "spliterator"
 
 import { $private } from "#env"

@@ -12,7 +12,7 @@
  *   A refused form is dropped and counted under its reason.
  */
 
-import { tryParsingJSON } from "@mailwoman/core/values/json"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 
 import { type SeedSurface, type ShapeSeed, SurfaceSlot } from "#tools/prominent-shapes/seeds"
 

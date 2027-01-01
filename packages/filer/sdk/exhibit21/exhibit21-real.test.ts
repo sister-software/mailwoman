@@ -10,7 +10,7 @@
 import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { htmlToText } from "@mailwoman/core/html/text"
 import { resolvePackageDirectory } from "@mailwoman/core/module/resolvers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, it } from "vitest"
 
 import { parseExhibit21 } from "#sdk/exhibit21"

@@ -2174,19 +2174,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@exodus/bytes@npm:^1.15.1":
-  version: 1.15.1
-  resolution: "@exodus/bytes@npm:1.15.1"
-  peerDependencies:
-    "@noble/hashes": ^1.8.0 || ^2.0.0
-  peerDependenciesMeta:
-    "@noble/hashes":
-      optional: true
-  checksum: 10/7dde00ae8040ec032ba3c287d210d7d555986caaf81a1215311c180422697d739a1952eb9d91e841132b18a19a910cdd02e4914136db3cc87baaa0fdd84b1e87
-  languageName: node
-  linkType: hard
-
-"@exodus/bytes@npm:^1.16.0":
+"@exodus/bytes@npm:^1.15.1, @exodus/bytes@npm:^1.16.0":
   version: 1.16.0
   resolution: "@exodus/bytes@npm:1.16.0"
   peerDependencies:
@@ -3669,6 +3657,7 @@ __metadata:
   dependencies:
     "@mailwoman/core": "workspace:*"
     "@mailwoman/geographic-model": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/variant-aliases": "workspace:*"
     path-ts: "npm:^2.5.0"
   languageName: unknown
@@ -3708,6 +3697,7 @@ __metadata:
     "@mailwoman/core": "workspace:*"
     "@mailwoman/license": "workspace:*"
     "@mailwoman/logger": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     hono: "npm:^4.13.24"
     zod: "npm:^4.6.7"
   languageName: unknown
@@ -3720,7 +3710,7 @@ __metadata:
     "@cloudflare/workers-types": "npm:^5.20261208.1"
     "@mailwoman/api": "workspace:*"
     "@mailwoman/api-kit": "workspace:*"
-    "@mailwoman/core": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     hono: "npm:^4.13.24"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
@@ -3739,6 +3729,7 @@ __metadata:
     "@mailwoman/license": "workspace:*"
     "@mailwoman/registry": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     hono: "npm:^4.13.24"
     path-ts: "npm:^2.5.0"
@@ -3753,8 +3744,10 @@ __metadata:
   dependencies:
     "@mailwoman/core": "workspace:*"
     "@mailwoman/evidence": "workspace:*"
+    "@mailwoman/license": "workspace:*"
     "@mailwoman/resolver": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     "@sister.software/h3": "npm:^1.1.0"
@@ -3771,7 +3764,9 @@ __metadata:
     "@mailwoman/dossier": "workspace:*"
     "@mailwoman/evidence": "workspace:*"
     "@mailwoman/filer": "workspace:*"
+    "@mailwoman/license": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     "@sister.software/h3": "npm:^1.1.0"
@@ -3797,6 +3792,7 @@ __metadata:
     "@mailwoman/postcode": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
     "@mailwoman/resolver-wof-wasm": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@types/node": "npm:^26.6.12"
     async-init: "npm:^2.0.0"
@@ -3809,6 +3805,8 @@ __metadata:
   resolution: "@mailwoman/cartographer@workspace:packages/cartographer"
   dependencies:
     "@mailwoman/core": "workspace:*"
+    "@mailwoman/registry": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/tiger": "workspace:*"
     "@maplibre/maplibre-gl-style-spec": "npm:^27.6.0"
     "@protomaps/basemaps": "npm:^5.7.2"
@@ -3825,6 +3823,7 @@ __metadata:
   dependencies:
     "@mailwoman/core": "workspace:*"
     "@mailwoman/evidence": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     "@sister.software/h3": "npm:^1.1.0"
@@ -3838,6 +3837,7 @@ __metadata:
   resolution: "@mailwoman/codex@workspace:packages/codex"
   dependencies:
     "@mailwoman/annotations": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     spliterator: "npm:^11.0.0"
     type-fest: "npm:^6.0.3"
   languageName: unknown
@@ -3854,14 +3854,13 @@ __metadata:
     "@mailwoman/license": "workspace:*"
     "@mailwoman/logger": "workspace:*"
     "@mailwoman/registry": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
-    "@types/trusted-types": "npm:^2.0.7"
     "@types/yauzl-promise": "npm:^4.0.1"
     adm-zip: "npm:^0.6.1"
     async-init: "npm:^2.0.0"
     axios: "npm:^1.22.0"
     axios-cache-interceptor: "npm:^1.13.0"
-    change-case: "npm:^5.4.4"
     dom-serializer: "npm:^3.2.0"
     domhandler: "npm:^6.0.1"
     domutils: "npm:^4.1.2"
@@ -3870,22 +3869,17 @@ __metadata:
     htmlparser2: "npm:^12.0.0"
     http-status-codes: "npm:^2.3.0"
     iconv-lite: "npm:^0.7.3"
-    isomorphic-dompurify: "npm:^4.10.0"
     kysely: "npm:^0.29.9"
     path-ts: "npm:^2.5.0"
     regenerate: "npm:^1.5.0"
     spliterator: "npm:^11.0.0"
-    trusted-types: "npm:^2.0.0"
     type-fest: "npm:^6.0.3"
     yauzl-promise: "npm:^4.0.0"
     zod: "npm:^4.6.7"
   peerDependencies:
     "@mailwoman/sqlite": "workspace:*"
-    wrangler: ^4.156.0
   peerDependenciesMeta:
     "@mailwoman/sqlite":
-      optional: true
-    wrangler:
       optional: true
   languageName: unknown
   linkType: soft
@@ -3910,6 +3904,7 @@ __metadata:
     "@mailwoman/record": "workspace:*"
     "@mailwoman/resolver": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/source-register": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
@@ -3993,10 +3988,12 @@ __metadata:
     "@mailwoman/resolver": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
     "@mailwoman/resolver-wof-wasm": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/service-worker-cache": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/structures": "workspace:*"
     "@mailwoman/universe": "workspace:*"
+    "@maplibre/maplibre-gl-style-spec": "npm:^27.6.0"
     "@math.gl/core": "npm:^4.1.1"
     "@math.gl/geospatial": "npm:^4.1.1"
     "@playwright/test": "npm:^1.65.2"
@@ -4041,6 +4038,7 @@ __metadata:
     "@mailwoman/resolver": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
     "@mailwoman/resolver-wof-wasm": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     async-init: "npm:^2.0.0"
     esbuild: "npm:0.28.2"
@@ -4060,9 +4058,11 @@ __metadata:
     "@mailwoman/annotations": "workspace:*"
     "@mailwoman/codex": "workspace:*"
     "@mailwoman/core": "workspace:*"
+    "@mailwoman/license": "workspace:*"
     "@mailwoman/match": "workspace:*"
     "@mailwoman/record": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     "@protomaps/basemaps": "npm:^5.7.2"
@@ -4091,6 +4091,7 @@ __metadata:
     "@mailwoman/core": "workspace:^"
     "@mailwoman/neural": "workspace:*"
     "@mailwoman/neural-weights-en-us": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     fastify: "npm:^5.12.8"
     fastify-plugin: "npm:^6.0.1"
     fastify-type-provider-zod: "npm:^7.0.0"
@@ -4110,6 +4111,7 @@ __metadata:
     "@mailwoman/entity-resolution": "workspace:*"
     "@mailwoman/match": "workspace:*"
     "@mailwoman/record": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     dom-serializer: "npm:^3.2.0"
     domhandler: "npm:^6.0.1"
@@ -4131,6 +4133,7 @@ __metadata:
   dependencies:
     "@mailwoman/core": "workspace:*"
     "@mailwoman/dossier": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     "@sister.software/h3": "npm:^1.1.0"
@@ -4156,6 +4159,7 @@ __metadata:
     "@mailwoman/resolver": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
     "@mailwoman/resolver-wof-wasm": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     "@sister.software/h3": "npm:^1.1.0"
@@ -4186,9 +4190,11 @@ __metadata:
     "@mailwoman/osm": "workspace:*"
     "@mailwoman/poi-taxonomy": "workspace:*"
     "@mailwoman/postcode": "workspace:*"
+    "@mailwoman/registry": "workspace:*"
     "@mailwoman/resolver": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
     "@mailwoman/resolver-wof-wasm": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/source-register": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
@@ -4218,6 +4224,7 @@ __metadata:
     "@mailwoman/codex": "workspace:*"
     "@mailwoman/core": "workspace:*"
     "@mailwoman/logger": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -4227,6 +4234,7 @@ __metadata:
   dependencies:
     "@mailwoman/core": "workspace:*"
     "@mailwoman/poi-taxonomy": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     path-ts: "npm:^2.5.0"
     type-fest: "npm:^6.0.3"
   languageName: unknown
@@ -4256,8 +4264,8 @@ __metadata:
   resolution: "@mailwoman/hono@workspace:packages/hono"
   dependencies:
     "@mailwoman/api": "workspace:*"
-    "@mailwoman/core": "workspace:*"
     "@mailwoman/neural-weights-en-us": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     hono: "npm:^4.13.24"
     mailwoman: "workspace:*"
   peerDependencies:
@@ -4272,6 +4280,7 @@ __metadata:
     "@mailwoman/codex": "workspace:*"
     "@mailwoman/core": "workspace:*"
     "@mailwoman/postcode": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -4285,6 +4294,7 @@ __metadata:
     "@mailwoman/neural": "workspace:*"
     "@mailwoman/neural-weights-en-us": "workspace:*"
     "@mailwoman/normalize": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     hono: "npm:^4.13.24"
     mailwoman: "workspace:*"
     zod: "npm:^4.6.7"
@@ -4331,6 +4341,7 @@ __metadata:
   resolution: "@mailwoman/map-tui@workspace:packages/map-tui"
   dependencies:
     "@mailwoman/core": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mapbox/vector-tile": "npm:^3.0.0"
     "@sister.software/asciify": "npm:^4.3.1"
@@ -4348,6 +4359,7 @@ __metadata:
   dependencies:
     "@mailwoman/api": "workspace:*"
     "@mailwoman/core": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@types/node": "npm:^26.6.12"
   peerDependencies:
     maplibre-gl: ">=4.0.0 || >=5.0.0"
@@ -4363,6 +4375,7 @@ __metadata:
   dependencies:
     "@mailwoman/cartographer": "workspace:*"
     "@types/node": "npm:^26.6.12"
+    jsdom: "npm:31.0.1"
   peerDependencies:
     maplibre-gl: ">=4.0.0 || >=5.0.0 || >=6.0.0"
   peerDependenciesMeta:
@@ -4393,6 +4406,7 @@ __metadata:
     "@mailwoman/poi-taxonomy": "workspace:*"
     "@mailwoman/resolver": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     "@modelcontextprotocol/sdk": "npm:^1.32.2"
     mailwoman: "workspace:*"
@@ -4539,6 +4553,7 @@ __metadata:
     "@mailwoman/postcode": "workspace:*"
     "@mailwoman/recognizer": "workspace:*"
     "@mailwoman/registry": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     esbuild: "npm:0.28.2"
     onnxruntime-node: "npm:^1.31.1"
     path-ts: "npm:^2.5.0"
@@ -4567,6 +4582,7 @@ __metadata:
     "@mailwoman/neural-weights-en-us": "workspace:*"
     "@mailwoman/nuts-lookup": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     "@mailwoman/timezone-lookup": "workspace:*"
@@ -4597,6 +4613,7 @@ __metadata:
   dependencies:
     "@mailwoman/annotations": "workspace:*"
     "@mailwoman/core": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
   bin:
@@ -4612,6 +4629,7 @@ __metadata:
     "@mailwoman/license": "workspace:*"
     "@mailwoman/registry": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     "@sister.software/h3": "npm:^1.1.0"
@@ -4635,6 +4653,7 @@ __metadata:
     "@mailwoman/neural-weights-en-us": "workspace:*"
     "@mailwoman/resolver": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     hono: "npm:^4.13.24"
     mailwoman: "workspace:*"
@@ -4661,6 +4680,7 @@ __metadata:
   dependencies:
     "@mailwoman/core": "workspace:*"
     "@mailwoman/match": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     path-ts: "npm:^2.5.0"
     spliterator: "npm:^11.0.0"
   languageName: unknown
@@ -4674,6 +4694,7 @@ __metadata:
     "@mailwoman/codex": "workspace:*"
     "@mailwoman/core": "workspace:*"
     "@mailwoman/recognizer": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@vitest/browser-playwright": "npm:5.1.2"
     oxfmt: "npm:0.83.0"
     playwright: "npm:^1.65.2"
@@ -4693,6 +4714,7 @@ __metadata:
     "@mailwoman/poi-taxonomy": "workspace:*"
     "@mailwoman/postcode": "workspace:*"
     "@mailwoman/recognizer": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@sister.software/fonts": "npm:^15.1.1"
     "@sister.software/theme": "npm:^15.1.1"
@@ -4739,6 +4761,7 @@ __metadata:
     "@cloudflare/vitest-plugin": "npm:^1.11.1"
     "@mailwoman/core": "workspace:*"
     "@mailwoman/registry": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@types/node": "npm:^26.6.12"
     "@vitest/browser-playwright": "npm:5.1.2"
     esbuild: "npm:0.28.2"
@@ -4766,6 +4789,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@mailwoman/registry@workspace:packages/registry"
   dependencies:
+    "@mailwoman/sdk": "workspace:*"
     "@types/node": "npm:^26.6.12"
   languageName: unknown
   linkType: soft
@@ -4780,9 +4804,11 @@ __metadata:
     "@mailwoman/dictionaries": "workspace:*"
     "@mailwoman/evidence": "workspace:*"
     "@mailwoman/gazetteer": "workspace:*"
+    "@mailwoman/license": "workspace:*"
     "@mailwoman/match": "workspace:*"
     "@mailwoman/postcode": "workspace:*"
     "@mailwoman/resolver": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     "@sister.software/h3": "npm:^1.1.0"
@@ -4800,11 +4826,13 @@ __metadata:
   dependencies:
     "@mailwoman/codex": "workspace:*"
     "@mailwoman/core": "workspace:*"
+    "@mailwoman/license": "workspace:*"
     "@mailwoman/logger": "workspace:*"
     "@mailwoman/match": "workspace:*"
     "@mailwoman/postcode": "workspace:*"
     "@mailwoman/resolver": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     "@sister.software/h3": "npm:^1.1.0"
@@ -4826,9 +4854,19 @@ __metadata:
     "@mailwoman/postcode": "workspace:*"
     "@mailwoman/recognizer": "workspace:*"
     "@mailwoman/registry": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     path-ts: "npm:^2.5.0"
     spliterator: "npm:^11.0.0"
+  languageName: unknown
+  linkType: soft
+
+"@mailwoman/sdk@workspace:*, @mailwoman/sdk@workspace:packages/sdk":
+  version: 0.0.0-use.local
+  resolution: "@mailwoman/sdk@workspace:packages/sdk"
+  dependencies:
+    "@mailwoman/registry": "workspace:*"
+    "@types/node": "npm:^26.6.12"
   languageName: unknown
   linkType: soft
 
@@ -4845,6 +4883,7 @@ __metadata:
   resolution: "@mailwoman/soil@workspace:packages/soil"
   dependencies:
     "@mailwoman/core": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     "@sister.software/h3": "npm:^1.1.0"
@@ -4862,6 +4901,7 @@ __metadata:
     "@mailwoman/evidence": "workspace:*"
     "@mailwoman/license": "workspace:*"
     "@mailwoman/logger": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     path-ts: "npm:^2.5.0"
   languageName: unknown
   linkType: soft
@@ -4874,6 +4914,7 @@ __metadata:
     "@mailwoman/core": "workspace:*"
     "@mailwoman/postcode": "workspace:*"
     "@mailwoman/recognizer": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@sister.software/h3": "npm:^1.1.0"
     "@types/google.maps": "npm:^3.67.1"
     geo-coordinates-parser: "npm:^1.7.4"
@@ -4889,6 +4930,7 @@ __metadata:
   resolution: "@mailwoman/sqlite@workspace:packages/sqlite"
   dependencies:
     "@mailwoman/core": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     kysely: "npm:^0.29.9"
     path-ts: "npm:^2.5.0"
   languageName: unknown
@@ -4900,6 +4942,7 @@ __metadata:
   dependencies:
     "@mailwoman/core": "workspace:*"
     "@mailwoman/license": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     http-status-codes: "npm:^2.3.0"
     mailwoman: "workspace:*"
     sharp: "npm:0.35.6"
@@ -4912,6 +4955,7 @@ __metadata:
   resolution: "@mailwoman/tiger@workspace:packages/tiger"
   dependencies:
     "@mailwoman/core": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     "@protomaps/basemaps": "npm:^5.7.2"
@@ -4932,6 +4976,7 @@ __metadata:
     "@mailwoman/api-kit": "workspace:*"
     "@mailwoman/cartographer": "workspace:*"
     "@mailwoman/core": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     hono: "npm:^4.13.24"
     pmtiles: "npm:^4.5.0"
     wrangler: "npm:^4.172.1"
@@ -4944,6 +4989,7 @@ __metadata:
   dependencies:
     "@mailwoman/annotations": "workspace:*"
     "@mailwoman/core": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     path-ts: "npm:^2.5.0"
@@ -4982,6 +5028,7 @@ __metadata:
     "@mailwoman/registry": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
     "@mailwoman/resolver-wof-wasm": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/source-register": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     "@ocular-d/typos-bin": "npm:^1.53.0"
@@ -5034,6 +5081,8 @@ __metadata:
   dependencies:
     "@mailwoman/core": "workspace:*"
     "@mailwoman/evidence": "workspace:*"
+    "@mailwoman/license": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     "@sister.software/h3": "npm:^1.1.0"
@@ -8153,7 +8202,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/trusted-types@npm:^2.0.2, @types/trusted-types@npm:^2.0.7":
+"@types/trusted-types@npm:^2.0.2":
   version: 2.0.7
   resolution: "@types/trusted-types@npm:2.0.7"
   checksum: 10/8e4202766a65877efcf5d5a41b7dd458480b36195e580a3b1085ad21e948bc417d55d6f8af1fd2a7ad008015d4117d5fdfe432731157da3c68678487174e4ba3
@@ -9705,13 +9754,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"change-case@npm:^5.4.4":
-  version: 5.4.4
-  resolution: "change-case@npm:5.4.4"
-  checksum: 10/446e5573f3c854290a91292afef92b957d2e43a928260c91989b482aa860caaa29711b6725fc40c200af68061cbab357b033446d16a17bc5c553636994074e92
-  languageName: node
-  linkType: hard
-
 "chardet@npm:^2.1.1":
   version: 2.1.1
   resolution: "chardet@npm:2.1.1"
@@ -10561,18 +10603,6 @@ __metadata:
   dependencies:
     domelementtype: "npm:^3.0.0"
   checksum: 10/370e7c121cf3223a5aa21ce03666189eebac8d5b16af83efc221a93ed4f6c7b9f2cf2cc92ef7d50cbbd05787e1fbad42ec3c4717f6eb578667280443b94ffe10
-  languageName: node
-  linkType: hard
-
-"dompurify@npm:^3.5.1":
-  version: 3.5.1
-  resolution: "dompurify@npm:3.5.1"
-  dependencies:
-    "@types/trusted-types": "npm:^2.0.7"
-  dependenciesMeta:
-    "@types/trusted-types":
-      optional: true
-  checksum: 10/c992394444b553fcfbb85adeca336503d62e822d64c8b5231206367b21cd8c0679fef03fa7dea3e611fb0552ccaf4d7eb3744464107f5394ce42deaa862d4f4f
   languageName: node
   linkType: hard
 
@@ -13241,16 +13271,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"isomorphic-dompurify@npm:^4.10.0":
-  version: 4.10.0
-  resolution: "isomorphic-dompurify@npm:4.10.0"
-  dependencies:
-    dompurify: "npm:^3.5.1"
-    jsdom: "npm:^31.0.1"
-  checksum: 10/68bd411c708403a8b1961c99f86ebe060b6624433f8efa2dbcde73beba0922f15d5e617632f8bf48e9e33c69be4e3ec2656f4a97bf2b1e95280fd27fef7c3cd8
-  languageName: node
-  linkType: hard
-
 "issue-parser@npm:7.0.1":
   version: 7.0.1
   resolution: "issue-parser@npm:7.0.1"
@@ -13407,7 +13427,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"jsdom@npm:^31.0.1":
+"jsdom@npm:31.0.1":
   version: 31.0.1
   resolution: "jsdom@npm:31.0.1"
   dependencies:
@@ -13884,9 +13904,9 @@ __metadata:
   linkType: hard
 
 "lru-cache@npm:^11.5.3":
-  version: 11.5.3
-  resolution: "lru-cache@npm:11.5.3"
-  checksum: 10/824394f43827de37e961e9e344d4f0d2afb0347106ddafae620d0035c36337bc64e64cddbc17f6c630a73c9db34cf3f81211e3d43699a32e9f3641f391415b82
+  version: 11.6.8
+  resolution: "lru-cache@npm:11.6.8"
+  checksum: 10/2b1f007718e4b0cdf7d6db40971adff5d84d2b879258e07294edd25a6c2971bbadeec8f194a51b2ddd8928071781b70d7f8192717f4bba91741c584b6cf192a2
   languageName: node
   linkType: hard
 
@@ -14004,6 +14024,7 @@ __metadata:
     "@mailwoman/registry": "workspace:*"
     "@mailwoman/resolver": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/soil": "workspace:*"
     "@mailwoman/source-register": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
@@ -18134,21 +18155,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tldts-core@npm:^7.4.11":
-  version: 7.4.11
-  resolution: "tldts-core@npm:7.4.11"
-  checksum: 10/f0b5350cc10c553780e334f7db911ed9eb08bc798ff20b6cf082e7a8b72ebd4ac3d24198ac5fe39cc114507ab675f234685563775e04ccab6a2439f65bf4c18c
+"tldts-core@npm:^7.6.10":
+  version: 7.6.10
+  resolution: "tldts-core@npm:7.6.10"
+  checksum: 10/550e9afafd49f4ba254c7bea7d7d26d2b87df19ba1cfdee3f390e72eff94f5ae3360af75e9d63ae1b88ebfcadd53e3aededa0bfb5fdb2314ccf2ece92441c906
   languageName: node
   linkType: hard
 
 "tldts@npm:^7.0.5":
-  version: 7.4.11
-  resolution: "tldts@npm:7.4.11"
+  version: 7.6.10
+  resolution: "tldts@npm:7.6.10"
   dependencies:
-    tldts-core: "npm:^7.4.11"
+    tldts-core: "npm:^7.6.10"
   bin:
     tldts: bin/cli.js
-  checksum: 10/a66a136621065cf8992698c5dec0e9060b6e6a019a0c702c3f86f456e0108e49a394844350e9d50601bcfdf66d0db9a65cd5c699c96c614b5f0ffd4f86584176
+  checksum: 10/f7d6345b9bdc7e3cc23c601970b1fa20e68c0feaa6eb97a4440c27c72a7c8fa238ac384db12eda88ff8ed5d711517121cc7459f378fe4ee1ca7f829a901ef989
   languageName: node
   linkType: hard
 
@@ -18194,11 +18215,11 @@ __metadata:
   linkType: hard
 
 "tough-cookie@npm:^6.0.2":
-  version: 6.0.2
-  resolution: "tough-cookie@npm:6.0.2"
+  version: 6.1.1
+  resolution: "tough-cookie@npm:6.1.1"
   dependencies:
     tldts: "npm:^7.0.5"
-  checksum: 10/b231eb744709ce2369ea063f7a3d3816c0c7801a22ccd30a7ab46e90a5bbc531fcbbcc26520f79cfd8516de4340eb9f3568616beb93302548fc989ccb6a974b8
+  checksum: 10/02c7a01b63ad14e77a8eaf1ef913fb385bb12c45385722f1e35f0ef1facd8164ce59b3fc02b16f3d16911dbb659f3a5a9c9dd437d28621a0a980bded80074afb
   languageName: node
   linkType: hard
 
@@ -18215,13 +18236,6 @@ __metadata:
   version: 0.0.3
   resolution: "tr46@npm:0.0.3"
   checksum: 10/8f1f5aa6cb232f9e1bdc86f485f916b7aa38caee8a778b378ffec0b70d9307873f253f5cbadbe2955ece2ac5c83d0dc14a77513166ccd0a0c7fe197e21396695
-  languageName: node
-  linkType: hard
-
-"trusted-types@npm:^2.0.0":
-  version: 2.0.0
-  resolution: "trusted-types@npm:2.0.0"
-  checksum: 10/b980ae6ad15f70e8f4c4b38063c7e8fd284f4189f9abb47a55e0148ba349a1a97c3439cad2e63f3778e40136e9f8e64dcddff010d68a55fdb50278b7e03ae031
   languageName: node
   linkType: hard
 
@@ -19115,25 +19129,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"whatwg-url@npm:^17.1.2":
-  version: 17.2.0
-  resolution: "whatwg-url@npm:17.2.0"
+"whatwg-url@npm:^17.1.2, whatwg-url@npm:^17.3.0":
+  version: 17.3.2
+  resolution: "whatwg-url@npm:17.3.2"
   dependencies:
     "@exodus/bytes": "npm:^1.16.0"
     tr46: "npm:^7.0.0"
     webidl-conversions: "npm:^8.0.1"
-  checksum: 10/47217ee808470350ad1e087a10822e2144b3bb6127744d76dbe0337a9c466b13cf14f5d104167f0355a388d4cbbc7e4218abdf092950216c45c93d38f2744b62
-  languageName: node
-  linkType: hard
-
-"whatwg-url@npm:^17.3.0":
-  version: 17.3.0
-  resolution: "whatwg-url@npm:17.3.0"
-  dependencies:
-    "@exodus/bytes": "npm:^1.16.0"
-    tr46: "npm:^7.0.0"
-    webidl-conversions: "npm:^8.0.1"
-  checksum: 10/dbbd7b43d02e091628d1f14b3d34017b66d78ee3ec15d08318f1e1504c6586b610430d6913f2ccdf7f9efb5b3d48df7aa8b8c318fc4dc389ad3a8c7e9011538c
+  checksum: 10/dbc0e771bfab2348256c3678555d0d4460fa318ea3a2e641383708fdb96b91ac4f51b097abb4c461ef76169e3aedf5f48101f2e65c6ae397cc3b4677037ee9fe
   languageName: node
   linkType: hard
 

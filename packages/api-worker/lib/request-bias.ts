@@ -12,7 +12,7 @@
 import { type CloudflareRequestGeo, pluckCFRequestGeo } from "@mailwoman/api-kit/cloudflare-geo"
 import { MAX_BIAS_POINTS } from "@mailwoman/api/input-limits"
 import type { GeocodeBiasPoint } from "@mailwoman/api/operations/geocode/address"
-import { stringifyJSON, tryParsingJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON, tryParsingJSON } from "@mailwoman/sdk/values/json"
 
 /**
  * The weight of the request-location point.

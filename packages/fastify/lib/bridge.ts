@@ -7,7 +7,7 @@
  * `204 No Content` responses, and response headers.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { FastifyReply, FastifyRequest } from "fastify"
 
 const HTTP_NO_CONTENT = 204

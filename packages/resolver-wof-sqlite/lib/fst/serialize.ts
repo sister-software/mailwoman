@@ -23,7 +23,7 @@
  *   Presence bits keep a missing value distinct from a stored zero.
  */
 
-import { tryParsingJSON, stringifyJSON } from "@mailwoman/core/values/json"
+import { tryParsingJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import {
 	compareUTF8Slices,

@@ -27,6 +27,7 @@
  *      the array in bias order has its ordering silently discarded downstream.
  */
 
+import type { GeocodeBiasPoint } from "@mailwoman/sdk/wire/geocode"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
 /**
@@ -60,15 +61,6 @@ export const POP_SCALE_LOG10 = 6
 export const PROX_SCALE_KM = 30
 
 /**
- * One bias hint, a coordinate the user is looking at or standing on, optionally weighted.
- */
-export interface ProximityBias {
-	lat: number
-	lon: number
-	weight?: number
-}
-
-/**
  * The candidate fields the re-rank reads and writes.
  *
  * This is structural, so the Node reader's `PlaceCandidate` and the browser twin's
@@ -87,7 +79,7 @@ export interface ProximityRerankable {
  * Exported for tests and for a caller that wants the value without the sort.
  * Ordinary callers want {@link applyProximityRerank}.
  */
-export function combinedProminence(candidate: ProximityRerankable, bias: readonly ProximityBias[]): number {
+export function combinedProminence(candidate: ProximityRerankable, bias: readonly GeocodeBiasPoint[]): number {
 	const popBase = candidate.prominence ?? candidate.score
 	const popTerm = POP_BOOST * Math.min(1, Math.max(0, popBase) / POP_SCALE_LOG10)
 	let proxTerm = 0
@@ -119,7 +111,7 @@ export function combinedProminence(candidate: ProximityRerankable, bias: readonl
  */
 export function applyProximityRerank<T extends ProximityRerankable>(
 	candidates: T[],
-	bias: readonly ProximityBias[]
+	bias: readonly GeocodeBiasPoint[]
 ): T[] {
 	candidates
 		.map((c, i) => {

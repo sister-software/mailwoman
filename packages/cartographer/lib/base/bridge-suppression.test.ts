@@ -25,6 +25,7 @@ describe("bridge-suppression helpers", () => {
 		expect(isBridgeDeckStyleLayer("mailwoman-base/bike-greenways--bridge")).toBe(true)
 		expect(isBridgeDeckStyleLayer("mailwoman-base/oneway-arrows--bridge")).toBe(true)
 		expect(isBridgeDeckStyleLayer("roads_labels_major--bridge")).toBe(true)
+		expect(isBridgeDeckStyleLayer("roads_labels_trails")).toBe(true)
 		expect(isBridgeDeckStyleLayer("roads_major")).toBe(false)
 		expect(isBridgeDeckStyleLayer("roads_tunnels_highway")).toBe(false)
 		expect(isBridgeDeckStyleLayer("mailwoman-base/oneway-arrows")).toBe(false)

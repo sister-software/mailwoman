@@ -16,7 +16,7 @@
  */
 
 import { parseArguments, requiredArgument } from "@mailwoman/core/scripting/arguments"
-import { orderedJSON } from "@mailwoman/core/values/json"
+import { orderedJSON } from "@mailwoman/sdk/values/json"
 import { openSourceRightsAdmission, writeSourceRightsRecord } from "@mailwoman/source-register/corpus-inputs"
 
 import { buildCJKOverlay, CN_UNITS_SOURCE, OVERLAY_JP_SOURCE, OVERLAY_JP_VERSION } from "#sdk/cjk/overlay"

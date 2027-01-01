@@ -20,7 +20,7 @@ import { repoRootPath } from "@mailwoman/core/paths"
 import { codePointLength } from "@mailwoman/core/strings/code-points"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
 import { isWhitespaceCharacter, splitWhitespace } from "@mailwoman/core/strings/unicode"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { stampRowLicenses } from "@mailwoman/source-register/row-license"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 

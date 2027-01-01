@@ -7,7 +7,7 @@
  * Works identically over Cloudflare R2, local Node file handles, HTTP Range servers, S3, and GCS.
  */
 
-import { ObjectByteEtagMismatchError, type ObjectByteSource } from "@mailwoman/core/storage/object-byte-source"
+import { ObjectByteEtagMismatchError, type ObjectByteSource } from "@mailwoman/sdk/storage/object-byte-source"
 import { EtagMismatch, PMTiles, type RangeResponse, ResolvedValueCache, type Source, TileType } from "pmtiles"
 
 import { decompressPMTileBuffer } from "#tiles/compression"

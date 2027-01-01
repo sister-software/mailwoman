@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { ProvenanceManifest, ProvenancePayload } from "@mailwoman/license/product/provenance"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 import { describe, expect, it } from "vitest"
 
@@ -11,7 +12,6 @@ import { temporaryDirectory } from "#fs/temporary"
 import { copyFileTo, removePath, writeLocalBuffer, writeLocalJSONFile } from "#fs/writers"
 import { bindArtifacts, encodeProvenanceManifest, verifyProvenanceManifest } from "#license/provenance"
 import { resolvePackagePath } from "#module/resolvers"
-import { parseJSONStrict } from "#values/json"
 
 interface ProvenanceFixtures {
 	trusted_provenance_keys: Record<string, string>

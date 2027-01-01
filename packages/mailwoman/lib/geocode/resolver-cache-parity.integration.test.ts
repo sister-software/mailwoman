@@ -4,8 +4,8 @@
 import { createMailwomanAPI } from "@mailwoman/api"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { isMemoizedResolverBackend } from "@mailwoman/core/resolver"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { resolveWeights } from "@mailwoman/neural/weights"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, test } from "vitest"
 
 import { createServeEngine } from "#engine/api"

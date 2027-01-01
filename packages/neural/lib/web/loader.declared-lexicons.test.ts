@@ -8,7 +8,7 @@
  *   The sibling defaults are a legacy fallback for bundles that predate the declarations.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { afterAll, beforeEach, describe, expect, test, vi } from "vitest"
 
 import { parseGazetteerLexicon, serializeGazetteerLexiconBinary } from "#channels/gazetteer-inference"

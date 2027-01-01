@@ -31,7 +31,7 @@ export const spec = {
 
 const PlacerTrain: CommandComponent<typeof spec> = ({ options }) => {
 	const state = useCommandTask(async () => {
-		const { trainCoarsePlacer } = await import("@mailwoman/core/tools/coarse-placer/train")
+		const { trainCoarsePlacer } = await import("#tools/coarse-placer/train")
 
 		return trainCoarsePlacer(
 			{ epochs: options.epochs, lr: options.lr, l2: options.l2, out: options.out, data: options.data },

@@ -19,7 +19,7 @@
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { isDirectory, pathExists } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { canonicalJSON, tryParsingJSON } from "@mailwoman/core/values/json"
+import { canonicalJSON, tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { CorrectionOp, parseLedgerLine, type CorrectionEntry } from "#tools/pipeline/wof/corrections/ledger"

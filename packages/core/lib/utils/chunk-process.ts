@@ -24,10 +24,10 @@
  *   Downstream code reads the incomplete database as a smaller source rather than as a failure.
  */
 
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { TextSpliterator } from "spliterator"
 
 import { spawnProcess } from "#scripting/process"
-import { parseJSONStrict } from "#values/json"
 
 export interface RunChunkProcessOptions {
 	/**

@@ -45,10 +45,10 @@ type Options = OptionsOf<typeof spec>
 
 async function run(options: Options): Promise<string> {
 	const [{ buildDataset }, { buildOutlierExposure }, { buildOutlierLatin }, { buildOutlierOA }] = await Promise.all([
-		import("@mailwoman/core/tools/coarse-placer/build/dataset"),
-		import("@mailwoman/core/tools/coarse-placer/build/outlier/exposure"),
-		import("@mailwoman/core/tools/coarse-placer/build/outlier/latin"),
-		import("@mailwoman/core/tools/coarse-placer/build/outlier/oa"),
+		import("#tools/coarse-placer/build/dataset"),
+		import("#tools/coarse-placer/build/outlier/exposure"),
+		import("#tools/coarse-placer/build/outlier/latin"),
+		import("#tools/coarse-placer/build/outlier/oa"),
 	])
 
 	switch (options.outliers) {

@@ -10,13 +10,13 @@
  * Road fills then cover the tucked inner edge without color overlap on the street.
  */
 
+import { ASPHALT_ZOOM_HYSTERESIS } from "@mailwoman/cartographer/base/asphalt-mode"
 import { ASPHALT_START_ZOOM } from "@mailwoman/cartographer/base/road-width"
 import { MailwomanBaseTileSetID, MailwomanStreetsTileSetID } from "@mailwoman/cartographer/base/theme"
 import { hexToLinearRGB } from "@mailwoman/cartographer/styles/color"
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap, MapSourceDataEvent } from "maplibre-gl"
 
 import { MIN_DRAW_OPACITY } from "../dither.ts"
-import { ASPHALT_ZOOM_HYSTERESIS } from "../look/asphalt-mode.ts"
 import { isTileBehindGlobeHorizon } from "../mercator-world.ts"
 import { queryCachedRoadsFeatures, resolveRoadsSourceID } from "../roads-source-cache.ts"
 import { DEFAULT_THRESHOLD_TRANSITION_MS, ThresholdTransition } from "../threshold-transition.ts"

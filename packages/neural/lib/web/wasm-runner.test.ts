@@ -5,7 +5,7 @@ import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { mulberry32 } from "@mailwoman/core/math/random"
 import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { repoRootPath, workspacePath } from "@mailwoman/core/paths"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { build } from "esbuild"
 import { describe, expect, test } from "vitest"
 

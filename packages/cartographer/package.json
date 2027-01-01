@@ -65,6 +65,8 @@
 	},
 	"dependencies": {
 		"@mailwoman/core": "workspace:*",
+		"@mailwoman/registry": "workspace:*",
+		"@mailwoman/sdk": "workspace:*",
 		"@mailwoman/tiger": "workspace:*",
 		"@maplibre/maplibre-gl-style-spec": "^27.6.0",
 		"@protomaps/basemaps": "^5.7.2",

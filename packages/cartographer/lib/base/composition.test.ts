@@ -4,18 +4,29 @@
 import type { SourceSpecification } from "@maplibre/maplibre-gl-style-spec"
 import { expect, test } from "vitest"
 
-import { createLightSpec, createSkySpec, StyleSpecificationComposer } from "#base/composition"
+import { composeEarthStyle, createLightSpec, createSkySpec, StyleSpecificationComposer } from "#base/composition"
+import { DERIVED_SOURCES, parentSourceOf } from "#base/derived-sources"
+import { EARTH_SLOT_METADATA_KEY, EARTH_SLOTS, STANDARD_SLOT_ALIASES } from "#base/layers"
 import {
+	MailwomanBaseCoarseTileSetID,
+	MailwomanBaseGlobeTileSetID,
 	MailwomanBaseTileSetID,
 	MailwomanBuildingsTileSetID,
 	MailwomanCommercialTileSetID,
 	MailwomanDistrictsTileSetID,
 	MailwomanLandTextureTileSetID,
 	MailwomanNatureTileSetID,
+	MailwomanNatureZ11TileSetID,
+	MailwomanNatureZ12TileSetID,
 	MailwomanStreetsTileSetID,
 	MailwomanTreesTileSetID,
 } from "#base/theme"
-import { NATURE_LANDCOVER_CROSSFADE_OPACITY, NATURE_LANDCOVER_DEFAULT_OPACITY } from "#base/trees"
+import {
+	NATURE_LANDCOVER_CROSSFADE_OPACITY,
+	NATURE_LANDCOVER_DEFAULT_OPACITY,
+	NATURE_LANDCOVER_Z11_CROSSFADE_OPACITY,
+	NATURE_LANDCOVER_Z13_OPACITY,
+} from "#base/trees"
 
 test("createLightSpec: an override shadows the matching default key", () => {
 	const spec = createLightSpec({ intensity: 0.5 })
@@ -268,7 +279,7 @@ test("Composer: street-network layers read a separate streets source when presen
 	)
 
 	expect(sourcesOf({ [MailwomanBaseTileSetID]: base, [MailwomanStreetsTileSetID]: streets }, geographyLayers)).toEqual(
-		new Set([MailwomanBaseTileSetID])
+		new Set([MailwomanBaseTileSetID, MailwomanBaseCoarseTileSetID, MailwomanBaseGlobeTileSetID])
 	)
 
 	const addressSource = new StyleSpecificationComposer({
@@ -280,15 +291,36 @@ test("Composer: street-network layers read a separate streets source when presen
 	expect(addressSource && "source" in addressSource ? addressSource.source : null).toBe(MailwomanStreetsTileSetID)
 })
 
-test("Composer: two instances from the shared BaseLayers have independent layer lists", () => {
-	const a = new StyleSpecificationComposer({ sources: {} })
-	const b = new StyleSpecificationComposer({ sources: {} })
-	const baseIDs = b.layers.map((layer) => layer.id)
+test("composeEarthStyle: stamps mailwoman:slot metadata on every layer and supports slot insertions and Standard aliases", () => {
+	const a = composeEarthStyle({
+		sources: {},
+		slots: {
+			"undersea-labels": [{ id: "mw-undersea-slot", type: "background", paint: {} }],
+			top: [{ id: "mw-top-alias-slot", type: "background", paint: {} }],
+		},
+	})
 
-	a.layersList.insert({ id: "mw-only-in-a", type: "background", paint: {}, afterID: baseIDs[0]! })
+	const b = composeEarthStyle({ sources: {} })
 
-	expect(a.layers.map((layer) => layer.id)).toContain("mw-only-in-a")
-	expect(b.layers.map((layer) => layer.id)).toEqual(baseIDs)
+	expect(a.layers.map((layer) => layer.id)).toContain("mw-undersea-slot")
+	expect(a.layers.map((layer) => layer.id)).toContain("mw-top-alias-slot")
+	expect(b.layers.map((layer) => layer.id)).not.toContain("mw-undersea-slot")
+
+	const underseaIdx = a.layers.findIndex((layer) => layer.id === "mw-undersea-slot")
+	const oceanLabelIdx = a.layers.findIndex((layer) => layer.id === "water_label_ocean")
+	expect(underseaIdx).toBeGreaterThan(-1)
+	expect(underseaIdx).toBeLessThan(oceanLabelIdx)
+
+	for (const layer of a.layers) {
+		const slot = (layer.metadata as Record<string, unknown> | undefined)?.[EARTH_SLOT_METADATA_KEY]
+
+		expect(EARTH_SLOTS).toContain(slot)
+	}
+
+	const topLayer = a.layers.find((layer) => layer.id === "mw-top-alias-slot")
+	expect((topLayer?.metadata as Record<string, unknown>)?.[EARTH_SLOT_METADATA_KEY]).toBe(STANDARD_SLOT_ALIASES.top)
+	expect(DERIVED_SOURCES).toHaveLength(7)
+	expect(parentSourceOf("mailwoman-base-globe")).toBe(MailwomanBaseTileSetID)
 })
 
 test("Composer: land-texture raster drops when absent and cross-fades NatureLandcoverLayer when mounted", () => {
@@ -321,4 +353,28 @@ test("Composer: land-texture raster drops when absent and cross-fades NatureLand
 	expect(crossfadeNature?.type === "fill" ? crossfadeNature.paint?.["fill-opacity"] : null).toEqual(
 		NATURE_LANDCOVER_CROSSFADE_OPACITY
 	)
+
+	const nature: SourceSpecification = { type: "vector", url: "https://tiles.mailwoman.post/nature.json" }
+
+	const withNatureAndTexture = new StyleSpecificationComposer({
+		sources: {
+			[MailwomanBaseTileSetID]: base,
+			[MailwomanNatureTileSetID]: nature,
+			[MailwomanLandTextureTileSetID]: landTexture,
+		},
+	}).toJSON()
+
+	expect(withNatureAndTexture.sources[MailwomanNatureZ11TileSetID]).toMatchObject({ maxzoom: 11 })
+	expect(withNatureAndTexture.sources[MailwomanNatureZ12TileSetID]).toMatchObject({ maxzoom: 12 })
+
+	const natureZ11 = withNatureAndTexture.layers.find((layer) => layer.id === "landcover_nature_detail_z11")
+	const natureZ13 = withNatureAndTexture.layers.find((layer) => layer.id === "landcover_nature_detail")
+
+	expect(natureZ11?.type === "fill" ? natureZ11.paint?.["fill-opacity"] : null).toEqual(
+		NATURE_LANDCOVER_Z11_CROSSFADE_OPACITY
+	)
+
+	expect(natureZ13?.minzoom).toBe(13)
+
+	expect(natureZ13?.type === "fill" ? natureZ13.paint?.["fill-opacity"] : null).toEqual(NATURE_LANDCOVER_Z13_OPACITY)
 })

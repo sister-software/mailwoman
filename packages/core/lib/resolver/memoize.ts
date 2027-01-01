@@ -13,8 +13,9 @@
  * Every stored or returned candidate list is cloned so downstream mutations cannot corrupt cached results.
  */
 
+import { canonicalJSON } from "@mailwoman/sdk/values/json"
+
 import type { ResolvedPlace, ResolverBackend } from "#resolver/types"
-import { canonicalJSON } from "#values/json"
 
 /**
  * Default maximum number of cached `findPlace` query entries retained before LRU eviction.

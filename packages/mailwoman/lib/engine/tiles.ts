@@ -16,8 +16,8 @@ import {
 	type ObjectByteRangeOptions,
 	type ObjectByteRangeResult,
 	type ObjectByteSource,
-} from "@mailwoman/core/storage/object-byte-source"
-import { tryParsingJSON } from "@mailwoman/core/values/json"
+} from "@mailwoman/sdk/storage/object-byte-source"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { type PathBuilder, type PathBuilderLike, resolvePathBuilder } from "path-ts"
 
 const MAX_OPEN_HANDLES = 32

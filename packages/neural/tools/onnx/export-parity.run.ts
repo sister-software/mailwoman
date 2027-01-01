@@ -30,7 +30,7 @@ import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { createRequire } from "@mailwoman/core/module/resolvers"
 import { parseArguments, requiredArgument } from "@mailwoman/core/scripting/arguments"
-import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
+import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import * as ort from "onnxruntime-node"
 import { JSONSpliterator } from "spliterator"
 

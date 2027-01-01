@@ -3,11 +3,11 @@
 
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { workspacePath } from "@mailwoman/core/paths"
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
 import type { HandlerMap, KindsOf } from "@mailwoman/recognizer"
 import { CoordinatesKind, coordinates } from "@mailwoman/recognizer/coordinates"
 import { IdentifiersKind, identifiers } from "@mailwoman/recognizer/identifiers"
 import { SpatialKind, spatial } from "@mailwoman/recognizer/spatial"
+import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, expectTypeOf, test } from "vitest"
 
 import { decodePlusCode, recoverNearestPlusCode } from "#open-location-code"

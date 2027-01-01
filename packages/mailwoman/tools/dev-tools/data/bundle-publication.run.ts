@@ -22,8 +22,8 @@
  */
 
 import { dataRootPath } from "@mailwoman/core/data-root"
-import { refusalsForPublication, type PublicationSubject } from "@mailwoman/core/layers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { refusalsForPublication, type PublicationSubject } from "@mailwoman/license/publication"
 
 import { BUNDLES, bundleArtifactPath, probeManifest } from "#data"
 

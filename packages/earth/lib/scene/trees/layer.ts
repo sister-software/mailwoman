@@ -29,6 +29,7 @@ import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap,
 import { MIN_DRAW_OPACITY, TREE_MIN_ZOOM } from "../dither.ts"
 import { computeMapSceneHorizon, mapVerticalFovRadians } from "../horizon-haze/pitch.ts"
 import { cameraMercatorPosition, isTileBehindGlobeHorizon } from "../mercator-world.ts"
+import { getRuntimeStyleCoordinator } from "../runtime-style-coordinator.ts"
 import { DEFAULT_THRESHOLD_TRANSITION_MS, ThresholdTransition } from "../threshold-transition.ts"
 import type { DecodedFoliageArchetype, FoliageArchetypeID, FoliageMeshGeometry } from "./foliage-pack.ts"
 import {
@@ -147,7 +148,6 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 	#syncFrame = 0
 	#mainMatrix = new Float32Array(16)
 	#fallbackMatrix = new Float32Array(16)
-	#hiddenTreeLayers = new Map<string, "visible" | "none" | undefined>()
 	#stagedSnapshot: {
 		readonly rev: number
 		readonly sourceID: string | null
@@ -266,18 +266,9 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		map.off("idle", this.#onIdle)
 
 		if (map.getStyle()?.layers?.length) {
-			for (const [layerID, visibility] of this.#hiddenTreeLayers) {
-				try {
-					if (map.getLayer(layerID)) {
-						map.setLayoutProperty(layerID, "visibility", visibility ?? "visible")
-					}
-				} catch {
-					// Skip layout restoration when the map style is tearing down after context loss.
-				}
-			}
+			getRuntimeStyleCoordinator(map).clearOwnerVisibilityLeases(`takeover:${this.id}`)
 		}
 
-		this.#hiddenTreeLayers.clear()
 		this.#stagedSnapshot = null
 		this.#visibilityTransition.reset()
 		this.#trunkTransition.reset()
@@ -358,19 +349,13 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 	}
 
 	#hideExtrudedTreeLayers(map: MapLibreMap): void {
+		const coordinator = getRuntimeStyleCoordinator(map)
+
 		for (const layer of TreeLayers) {
 			if (!map.getLayer(layer.id)) continue
 
-			const current = map.getLayoutProperty(layer.id, "visibility") as "visible" | "none" | undefined
-
-			if (current === "none") continue
-
-			if (!this.#hiddenTreeLayers.has(layer.id)) {
-				this.#hiddenTreeLayers.set(layer.id, current)
-			}
-
 			// Disable extruded tree layers so MapLibre skips earcut while `tree-points` keeps tiles fetching.
-			map.setLayoutProperty(layer.id, "visibility", "none")
+			coordinator.setVisibilityLease(`takeover:${this.id}`, layer.id, false)
 		}
 	}
 

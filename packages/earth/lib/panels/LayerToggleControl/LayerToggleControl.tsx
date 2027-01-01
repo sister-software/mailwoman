@@ -17,23 +17,20 @@
  */
 
 import {
-	NATURE_LANDCOVER_CROSSFADE_OPACITY,
-	NATURE_LANDCOVER_DEFAULT_OPACITY,
-	NatureLandcoverLayer,
-} from "@mailwoman/cartographer/base/trees"
-import {
 	composeToggleLayerFilter,
 	DATA_OVERLAY_GROUP,
 	hasToggleFilterBinding,
 	LAYER_TOGGLE_GROUPS,
 	type LayerToggleDeclaration,
 	resolveLayerToggle,
+	type ToggleableLayerLike,
 } from "@mailwoman/cartographer/layer-toggles"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { OverlaySpec } from "@mailwoman/react/map"
 import type { FilterSpecification } from "maplibre-gl"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { MapInstance } from "react-map-gl/maplibre"
+
+import { getRuntimeStyleCoordinator } from "#scene/runtime-style-coordinator"
 
 import styles from "./styles.module.css"
 
@@ -58,9 +55,12 @@ interface GroupState {
 type DefaultVisibility = Map<string, boolean>
 
 /**
- * Each filter-bound layer's style baseline filter before toggle-driven exclusions apply.
+ * Each filter-bound layer's style baseline filter and layer metadata before toggle-driven exclusions apply.
  */
-type BaselineFilters = Map<string, FilterSpecification | undefined>
+type BaselineFilters = Map<
+	string,
+	{ readonly layer: ToggleableLayerLike; readonly filter: FilterSpecification | undefined }
+>
 
 function layerShown(layer: { layout?: unknown }): boolean {
 	const layout = layer.layout as { visibility?: string } | undefined
@@ -88,8 +88,11 @@ function readGroups(
 
 		if (layer.id.startsWith("mailwoman-")) continue
 
-		if (hasToggleFilterBinding(layer.id) && !baseFilters.has(layer.id)) {
-			baseFilters.set(layer.id, "filter" in layer ? (layer.filter as FilterSpecification | undefined) : undefined)
+		if (hasToggleFilterBinding(layer) && !baseFilters.has(layer.id)) {
+			baseFilters.set(layer.id, {
+				layer: { id: layer.id, metadata: layer.metadata },
+				filter: "filter" in layer ? (layer.filter as FilterSpecification | undefined) : undefined,
+			})
 		}
 
 		const toggle = resolveLayerToggle(layer)
@@ -202,46 +205,28 @@ function rank(order: readonly string[], key: string): number {
 	return index === -1 ? order.length : index
 }
 
+const LAYER_TOGGLE_FILTER_OWNER = "layer-toggles"
+
 /**
- * Sets the visibility of each layer.
+ * Sets the user visibility lease of each layer through `RuntimeStyleCoordinator`.
  *
- * A layer can leave the style between the read and the click, so a failed write
- * skips that layer and the rest still switch.
+ * Reactive rules (such as `biome-texture` -> `NatureLandcover` crossfade) respond
+ * automatically via the coordinator's visibility listeners.
  */
 function setVisibility(map: MapInstance, layerIDs: readonly string[], visible: boolean): void {
+	const coordinator = getRuntimeStyleCoordinator(map)
+
 	for (const layerID of layerIDs) {
-		try {
-			map.setLayoutProperty(layerID, "visibility", visible ? "visible" : "none")
-		} catch {
-			continue
-		}
-	}
-}
-
-function syncBiomeTextureCrossfade(map: MapInstance, biomeTextureVisible: boolean): void {
-	if (!map.getLayer(NatureLandcoverLayer.id)) return
-
-	try {
-		map.setPaintProperty(
-			NatureLandcoverLayer.id,
-			"fill-opacity",
-			biomeTextureVisible ? NATURE_LANDCOVER_CROSSFADE_OPACITY : NATURE_LANDCOVER_DEFAULT_OPACITY
-		)
-	} catch {
-		// Layer may be absent while style reloads.
+		coordinator.setUserVisibility(layerID, visible)
 	}
 }
 
 /**
- * Applies composed toggle-driven filters on shared symbol layers so disabling a feature
- * switch hides its associated labels without splitting symbol layers.
+ * Applies composed toggle-driven filters on shared symbol layers through `RuntimeStyleCoordinator`
+ * so disabling a feature switch hides its associated labels without overwriting other filter owners.
  */
-function syncToggleFilters(
-	map: MapInstance,
-	groups: readonly GroupState[],
-	baseFilters: BaselineFilters,
-	appliedFilters: Map<string, string>
-): void {
+function syncToggleFilters(map: MapInstance, groups: readonly GroupState[], baseFilters: BaselineFilters): void {
+	const coordinator = getRuntimeStyleCoordinator(map)
 	const disabled = new Set<string>()
 
 	for (const group of groups) {
@@ -252,20 +237,12 @@ function syncToggleFilters(
 		}
 	}
 
-	for (const [layerID, baseFilter] of baseFilters) {
+	for (const [layerID, baseline] of baseFilters) {
 		if (!map.getLayer(layerID)) continue
 
-		const composed = composeToggleLayerFilter(baseFilter, layerID, disabled)
-		const serialized = composed ? stringifyJSON(composed) : ""
-
-		if (appliedFilters.get(layerID) === serialized) continue
-
-		try {
-			map.setFilter(layerID, composed ?? null)
-			appliedFilters.set(layerID, serialized)
-		} catch {
-			// Skip filter updates while a style reload tears down layers.
-		}
+		coordinator.setBaseFilter(layerID, baseline.filter)
+		const exclusion = composeToggleLayerFilter(undefined, baseline.layer, disabled)
+		coordinator.setFilterClause(LAYER_TOGGLE_FILTER_OWNER, layerID, exclusion)
 	}
 }
 
@@ -287,7 +264,9 @@ function applyToggle(
 		setVisibility(map, toggle.layerIDs, false)
 
 		const toRestore = (toggle.replaces ?? []).filter((layerID) => {
-			const owner = resolveLayerToggle({ id: layerID })
+			const owner =
+				groups.flatMap((group) => group.toggles).find((candidate) => candidate.layerIDs.includes(layerID)) ??
+				resolveLayerToggle({ id: layerID })
 
 			if (owner && owner !== "canvas" && userSelection.get(owner.key) === false) {
 				return false
@@ -297,10 +276,6 @@ function applyToggle(
 		})
 
 		setVisibility(map, toRestore, true)
-
-		if (toggle.key === "biome-texture") {
-			syncBiomeTextureCrossfade(map, false)
-		}
 
 		return
 	}
@@ -341,10 +316,6 @@ function applyToggle(
 	setVisibility(map, toggle.layerIDs, false)
 	setVisibility(map, shownByDefault.length ? shownByDefault : toggle.layerIDs, true)
 	setVisibility(map, toggle.replaces ?? [], false)
-
-	if (toggle.key === "biome-texture") {
-		syncBiomeTextureCrossfade(map, true)
-	}
 }
 
 interface GroupCheckboxProps {
@@ -413,7 +384,6 @@ export function LayerToggleControl({ map, deferredOverlays, onActivateOverlay }:
 	const [groups, setGroups] = useState<GroupState[]>([])
 	const defaults = useRef<DefaultVisibility>(new Map())
 	const baseFilters = useRef<BaselineFilters>(new Map())
-	const appliedFilters = useRef(new Map<string, string>())
 	const userSelection = useRef(new Map<string, boolean>())
 	const unplaced = useRef(new Set<string>())
 	const lastFingerprint = useRef("")
@@ -424,7 +394,7 @@ export function LayerToggleControl({ map, deferredOverlays, onActivateOverlay }:
 		const next = readGroups(map, defaults.current, baseFilters.current, unplaced.current, deferredOverlays)
 
 		if (next.length) {
-			syncToggleFilters(map, next, baseFilters.current, appliedFilters.current)
+			syncToggleFilters(map, next, baseFilters.current)
 			const fingerprint = groupsFingerprint(next)
 
 			if (fingerprint !== lastFingerprint.current) {
@@ -459,7 +429,6 @@ export function LayerToggleControl({ map, deferredOverlays, onActivateOverlay }:
 
 		const onStyleLoad = () => {
 			baseFilters.current.clear()
-			appliedFilters.current.clear()
 			scheduleRefresh()
 		}
 

@@ -41,7 +41,7 @@ import { ByteFormatter } from "@mailwoman/core/fs/formatters"
 import { readFileHead, readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { tryStat } from "@mailwoman/core/fs/readers/stat"
 import { makeDirectories, removePathIfPresent } from "@mailwoman/core/fs/writers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import type { FetchSummary, SourceCollectionManifest, SourceManifest } from "#sdk/fetch/download"

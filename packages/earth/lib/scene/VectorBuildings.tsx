@@ -14,7 +14,7 @@ import { PRODUCTION_CONFIG } from "#config"
 import { activeBuildings3dTileset } from "#runtime/basemap/sources"
 
 import { useSceneLookStore } from "./look/bridge.tsx"
-import { findFirstSymbolLayer } from "./mercator-world.ts"
+import { getRuntimeStyleCoordinator } from "./runtime-style-coordinator.ts"
 import { VECTOR_BUILDINGS_LAYER_ID, VECTOR_BUILDINGS_MIN_ZOOM, VectorBuildingsLayer } from "./vector-buildings/layer.ts"
 
 const MAX_STYLE_ZOOM = 24
@@ -40,7 +40,7 @@ export function VectorBuildings(): null {
 			const style = map.getStyle()
 
 			if (!style?.layers?.length) return
-			map.addLayer(layer, findFirstSymbolLayer(map))
+			map.addLayer(layer, getRuntimeStyleCoordinator(map).beforeSlot("point-labels"))
 			map.setLayerZoomRange(VECTOR_BUILDINGS_LAYER_ID, VECTOR_BUILDINGS_MIN_ZOOM, MAX_STYLE_ZOOM)
 		}
 

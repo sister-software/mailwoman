@@ -11,7 +11,7 @@
  */
 
 import { compareByCodePoint } from "@mailwoman/core/strings/compare"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { ABSENCE_REFUSALS } from "#observations"
 import {

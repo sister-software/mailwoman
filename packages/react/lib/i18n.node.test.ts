@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { MAILWOMAN_UI_LOCALES } from "@mailwoman/sdk"
 import { describe, expect, test } from "vitest"
 
-import { formatMessage, MAILWOMAN_UI_LOCALES, messagesForLocale, resolveMailwomanLocale } from "#i18n"
+import { formatMessage, messagesForLocale, resolveMailwomanLocale } from "#i18n"
 
 function placeholders(template: string): string[] {
 	return [...template.matchAll(/\{([a-zA-Z0-9_]+)\}/g)].map((match) => match[1]!).toSorted()

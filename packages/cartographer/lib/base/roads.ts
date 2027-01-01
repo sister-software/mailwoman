@@ -12,6 +12,8 @@ import {
 	expandGroundWidthLayers,
 	type GroundWidthExpansionOptions,
 	metersToPixelsCurve,
+	SURFACE_CARRIAGEWAY_BUCKETS,
+	type SurfaceCarriagewayBucket,
 } from "#base/road-width"
 import { buildRoadExpressions, resolveRoadLook } from "#base/roads/expressions"
 import { GuideMapPalette, MailwomanBaseTileSetID } from "#base/theme"
@@ -22,6 +24,7 @@ import {
 	isBackcountryTrail,
 	TRAIL_OUTLINE_COLOR,
 } from "#base/trails"
+import { type BuiltinLayerToggleKey, withLayerToggle } from "#layer-toggles"
 import type { LookConfig } from "#look/types"
 
 const majorMinorSortKey: ExpressionSpecification = [
@@ -58,7 +61,8 @@ function roadLine(
 	id: string,
 	filter: ExpressionSpecification,
 	paint: NonNullable<LineLayerSpecification["paint"]>,
-	options?: {
+	options: {
+		readonly toggle: BuiltinLayerToggleKey
 		readonly minzoom?: number
 		readonly maxzoom?: number
 		readonly cap?: "butt" | "round" | "square"
@@ -66,22 +70,25 @@ function roadLine(
 		readonly visibility?: "visible" | "none"
 	}
 ): LineLayerSpecification {
-	return {
-		id,
-		type: "line",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "roads",
-		...(options?.minzoom != null ? { minzoom: options.minzoom } : {}),
-		...(options?.maxzoom != null ? { maxzoom: options.maxzoom } : {}),
-		filter,
-		layout: {
-			"line-join": "round",
-			"line-cap": options?.cap ?? "round",
-			...(options?.sortKey ? { "line-sort-key": options.sortKey } : {}),
-			...(options?.visibility ? { visibility: options.visibility } : {}),
+	return withLayerToggle(
+		{
+			id,
+			type: "line",
+			source: MailwomanBaseTileSetID,
+			"source-layer": "roads",
+			...(options.minzoom != null ? { minzoom: options.minzoom } : {}),
+			...(options.maxzoom != null ? { maxzoom: options.maxzoom } : {}),
+			filter,
+			layout: {
+				"line-join": "round",
+				"line-cap": options.cap ?? "round",
+				...(options.sortKey ? { "line-sort-key": options.sortKey } : {}),
+				...(options.visibility ? { visibility: options.visibility } : {}),
+			},
+			paint,
 		},
-		paint,
-	}
+		options.toggle
+	)
 }
 
 function bridgeShadowLayers(casing: LineLayerSpecification, shadowMeters?: number): LayerSpecification[] {
@@ -120,10 +127,15 @@ function withBridgeShadow(
  */
 export const AirportRunwayLayers: LayerSpecification[] = [
 	...expandGroundWidthLayers(
-		roadLine("roads_runway", ["==", ["get", "kind_detail"], "runway"], {
-			"line-color": GuideMapPalette.railwayLand,
-			"line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 10, 0, 12, 4, 18, 30],
-		})
+		roadLine(
+			"roads_runway",
+			["==", ["get", "kind_detail"], "runway"],
+			{
+				"line-color": GuideMapPalette.railwayLand,
+				"line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 10, 0, 12, 4, 18, 30],
+			},
+			{ toggle: "airports" }
+		)
 	),
 	...expandGroundWidthLayers(
 		roadLine(
@@ -133,7 +145,7 @@ export const AirportRunwayLayers: LayerSpecification[] = [
 				"line-color": GuideMapPalette.railwayLand,
 				"line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 13, 0, 13.5, 1, 15, 6],
 			},
-			{ minzoom: 13 }
+			{ toggle: "airports", minzoom: 13 }
 		)
 	),
 ]
@@ -236,85 +248,29 @@ const MAJOR_TERTIARY_FADE_OPACITY: ExpressionSpecification = [
 const MINOR_FADE_OPACITY: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 12, 0, 12.8, 1]
 const SERVICE_FADE_OPACITY: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 13, 0, 13.8, 1]
 
-const SURFACE_MAJOR_MINOR_BUCKETS: ReadonlyArray<{
-	readonly fillID: string
-	readonly casingID: string
-	readonly roadClass: "minor" | "major"
-	readonly widthCurve: ExpressionSpecification
-	readonly meters: number
-	readonly overviewMeters: number
-	readonly minMeters?: number
-	readonly maxMeters?: number
-	readonly fillMinzoom?: number
-	readonly casingMinzoom: number
-	readonly fillOpacity: ExpressionSpecification
-}> = [
-	{
-		fillID: "roads_minor_service",
-		casingID: "roads_minor_service_casing",
-		roadClass: "minor",
-		widthCurve: SERVICE_WIDTH_CURVE,
-		meters: 4,
-		overviewMeters: 4,
-		maxMeters: 5,
-		fillMinzoom: 13,
-		casingMinzoom: 13,
-		fillOpacity: SERVICE_FADE_OPACITY,
-	},
-	{
-		fillID: "roads_minor",
-		casingID: "roads_minor_casing",
-		roadClass: "minor",
-		widthCurve: MINOR_WIDTH_CURVE,
-		meters: 6,
-		overviewMeters: 6,
-		minMeters: 5,
-		maxMeters: 7.5,
-		fillMinzoom: 12,
-		casingMinzoom: 12,
-		fillOpacity: MINOR_FADE_OPACITY,
-	},
-	{
-		fillID: "roads_major",
-		casingID: "roads_major_casing_late",
-		roadClass: "major",
-		widthCurve: MAJOR_WIDTH_CURVE,
-		meters: 9.5,
-		overviewMeters: 9.5,
-		minMeters: 7.5,
-		maxMeters: 11.5,
-		casingMinzoom: 12,
-		fillOpacity: MAJOR_TERTIARY_FADE_OPACITY,
-	},
-	{
-		fillID: "roads_major--wide",
-		casingID: "roads_major_casing_late--wide",
-		roadClass: "major",
-		widthCurve: MAJOR_WIDTH_CURVE,
-		meters: 13,
-		overviewMeters: 9.5,
-		minMeters: 11.5,
-		maxMeters: 15.5,
-		casingMinzoom: 12,
-		fillOpacity: MAJOR_TERTIARY_FADE_OPACITY,
-	},
-	{
-		fillID: "roads_major--boulevard",
-		casingID: "roads_major_casing_late--boulevard",
-		roadClass: "major",
-		widthCurve: MAJOR_WIDTH_CURVE,
-		meters: 18,
-		overviewMeters: 9.5,
-		minMeters: 15.5,
-		casingMinzoom: 12,
-		fillOpacity: MAJOR_TERTIARY_FADE_OPACITY,
-	},
-]
+const SURFACE_BUCKET_CURVES: Record<
+	SurfaceCarriagewayBucket["key"],
+	{ readonly widthCurve: ExpressionSpecification; readonly fillOpacity: ExpressionSpecification }
+> = {
+	service: { widthCurve: SERVICE_WIDTH_CURVE, fillOpacity: SERVICE_FADE_OPACITY },
+	minor: { widthCurve: MINOR_WIDTH_CURVE, fillOpacity: MINOR_FADE_OPACITY },
+	major: { widthCurve: MAJOR_WIDTH_CURVE, fillOpacity: MAJOR_TERTIARY_FADE_OPACITY },
+	wide: { widthCurve: MAJOR_WIDTH_CURVE, fillOpacity: MAJOR_TERTIARY_FADE_OPACITY },
+	boulevard: { widthCurve: MAJOR_WIDTH_CURVE, fillOpacity: MAJOR_TERTIARY_FADE_OPACITY },
+}
+
+const SURFACE_MAJOR_MINOR_BUCKETS = SURFACE_CARRIAGEWAY_BUCKETS.map((bucket) => ({
+	...bucket,
+	...SURFACE_BUCKET_CURVES[bucket.key],
+}))
 
 /**
  * Builds tunnel, surface, and bridge road layer sets parameterized by an optional `LookConfig`.
  */
-export function createRoadLayerSets(lookConfig?: LookConfig): {
+export function createRoadLayerSets(
+	lookConfig?: LookConfig,
+	options?: { surfaceGreenways?: readonly LayerSpecification[] }
+): {
 	readonly tunnel: LayerSpecification[]
 	readonly surface: LayerSpecification[]
 	readonly bridge: LayerSpecification[]
@@ -336,7 +292,7 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 					"line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 7, 0, 7.5, 1, 20, 15],
 					"line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, TUNNEL_HANDOFF_END_ZOOM, casingOpacity],
 				},
-				{ minzoom: 12 }
+				{ toggle: "highways", minzoom: 12 }
 			),
 			{ splitBuckets: false, ...expandOpts }
 		),
@@ -350,7 +306,7 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 					"line-width": PATH_TUNNEL_BRIDGE_WIDTH_CURVE,
 					"line-opacity": expr.pathOpacity,
 				},
-				{ minzoom: 13 }
+				{ toggle: "paths-trails", minzoom: 13 }
 			),
 			{ splitBuckets: false, ...expandOpts }
 		),
@@ -362,7 +318,7 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 					"line-color": expr.majorMinorRoadColor,
 					"line-width": MAJOR_WIDTH_CURVE,
 				},
-				{ minzoom: 11, sortKey: majorMinorSortKey }
+				{ toggle: "roads", minzoom: 11, sortKey: majorMinorSortKey }
 			),
 			{ splitBuckets: false, fixedMeters: 8, ...expandOpts }
 		),
@@ -374,7 +330,7 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 					"line-color": expr.highwayLinkRoadColor,
 					"line-width": HIGHWAY_WIDTH_CURVE,
 				},
-				{ minzoom: 10, sortKey: highwayLinkSortKey }
+				{ toggle: "highways", minzoom: 10, sortKey: highwayLinkSortKey }
 			),
 			{ splitBuckets: false, ...expandOpts }
 		),
@@ -391,7 +347,7 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 					"line-width": expr.sidewalkApronWidth,
 					...(casingOpacity !== 1 ? { "line-opacity": casingOpacity } : {}),
 				},
-				{ minzoom: bucket.casingMinzoom, cap: "butt" }
+				{ toggle: "roads", minzoom: bucket.casingMinzoom, cap: "butt" }
 			),
 			bucket.roadClass,
 			bucket.meters,
@@ -416,6 +372,7 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 				},
 				// Butt caps prevent wider terminating streets from bulging round caps past narrower through-streets.
 				{
+					toggle: "roads",
 					...(bucket.fillMinzoom != null ? { minzoom: bucket.fillMinzoom } : {}),
 					sortKey: majorMinorSortKey,
 					cap: "butt",
@@ -440,7 +397,7 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 				"line-color": GuideMapPalette.railwayLand,
 				"line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 12, 0, 12.5, 0.5, 20, 16],
 			},
-			{ minzoom: 12 }
+			{ toggle: "land-use", minzoom: 12 }
 		),
 		...surfaceUnifiedCasings,
 		BackcountryTrailCasingLayer,
@@ -461,7 +418,7 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 					"line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.7, 16, 0.9, 19, 1.1, 22, 1.3],
 					"line-opacity": expr.pathOpacity,
 				},
-				{ minzoom: 13 }
+				{ toggle: "paths-trails", minzoom: 13 }
 			),
 			{ splitBuckets: false, ...expandOpts }
 		),
@@ -478,7 +435,7 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 					"line-width": PATH_SURFACE_WIDTH_CURVE,
 					"line-opacity": expr.pathOpacity,
 				},
-				{ minzoom: 14, cap: "butt" }
+				{ toggle: "paths-trails", minzoom: 14, cap: "butt" }
 			),
 			{ splitBuckets: false, fixedMeters: 2.2, ...expandOpts }
 		),
@@ -497,10 +454,11 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 					"line-width": PATH_SURFACE_WIDTH_CURVE,
 					"line-opacity": expr.pathOpacity,
 				},
-				{ minzoom: 13 }
+				{ toggle: "paths-trails", minzoom: 13 }
 			),
 			{ splitBuckets: false, ...expandOpts }
 		),
+		...(options?.surfaceGreenways ?? []),
 		...expandGroundWidthLayers(
 			roadLine(
 				"roads_link",
@@ -510,7 +468,7 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 					"line-width": LINK_WIDTH_CURVE,
 					"line-opacity": ["interpolate", ["linear"], ["zoom"], 12.5, 0, 13.5, 1],
 				},
-				{ minzoom: 12.5 }
+				{ toggle: "highways", minzoom: 12.5 }
 			),
 			expandOpts
 		),
@@ -533,7 +491,7 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 						casingOpacity,
 					],
 				},
-				{ maxzoom: 12 }
+				{ toggle: "roads", maxzoom: 12 }
 			),
 			{ splitBuckets: false, ...expandOpts }
 		),
@@ -549,7 +507,7 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 					"line-width": MAJOR_WIDTH_CURVE,
 					"line-opacity": TUNNEL_HANDOFF_OPACITY,
 				},
-				{ minzoom: 12, maxzoom: TUNNEL_HANDOFF_END_ZOOM, sortKey: majorMinorSortKey }
+				{ toggle: "roads", minzoom: 12, maxzoom: TUNNEL_HANDOFF_END_ZOOM, sortKey: majorMinorSortKey }
 			),
 			{ splitBuckets: false, fixedMeters: 8, ...expandOpts }
 		),
@@ -563,15 +521,20 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 					"line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 7, 0, 7.5, 1],
 					...(casingOpacity !== 1 ? { "line-opacity": casingOpacity } : {}),
 				},
-				{ maxzoom: 12 }
+				{ toggle: "highways", maxzoom: 12 }
 			),
 			{ splitBuckets: false, ...expandOpts }
 		),
 		...expandGroundWidthLayers(
-			roadLine("roads_highway", surfaceHighwayFilter, {
-				"line-color": expr.highwayRoadColor,
-				"line-width": HIGHWAY_WIDTH_CURVE,
-			}),
+			roadLine(
+				"roads_highway",
+				surfaceHighwayFilter,
+				{
+					"line-color": expr.highwayRoadColor,
+					"line-width": HIGHWAY_WIDTH_CURVE,
+				},
+				{ toggle: "highways" }
+			),
 			expandOpts
 		),
 		...expandGroundWidthLayers(
@@ -583,7 +546,7 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 					"line-width": HIGHWAY_WIDTH_CURVE,
 					"line-opacity": TUNNEL_HANDOFF_OPACITY,
 				},
-				{ minzoom: 12, maxzoom: TUNNEL_HANDOFF_END_ZOOM, sortKey: highwayLinkSortKey }
+				{ toggle: "highways", minzoom: 12, maxzoom: TUNNEL_HANDOFF_END_ZOOM, sortKey: highwayLinkSortKey }
 			),
 			{ splitBuckets: false, ...expandOpts }
 		),
@@ -595,7 +558,7 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 				"line-width": railWidth,
 				"line-opacity": expr.railOpacity,
 			},
-			{ minzoom: look.railStart, cap: "butt" }
+			{ toggle: "railways", minzoom: look.railStart, cap: "butt" }
 		),
 		roadLine(
 			"roads_rail_hatch",
@@ -606,7 +569,7 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 				"line-dasharray": [3.5, 3.5],
 				"line-opacity": expr.railOpacity,
 			},
-			{ minzoom: look.railStart, cap: "butt" }
+			{ toggle: "railways", minzoom: look.railStart, cap: "butt" }
 		),
 		roadLine(
 			"roads_rail_tunnel",
@@ -617,7 +580,7 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 				"line-width": ["interpolate", ["linear"], ["zoom"], 12, 1, 18, 2],
 				"line-dasharray": [4, 3],
 			},
-			{ minzoom: 12, cap: "butt", visibility: "none" }
+			{ toggle: "underground-rail", minzoom: 12, cap: "butt", visibility: "none" }
 		),
 		...AlpineTransitLayers,
 	]
@@ -633,7 +596,7 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 					"line-width": metersToPixelsCurve(0.7, { rampFromZoom: 14, rampFromPixels: 1.1 }),
 					"line-opacity": expr.pathOpacity,
 				},
-				{ minzoom: 13, cap: "square" }
+				{ toggle: "paths-trails", minzoom: 13, cap: "square" }
 			),
 			{ splitBuckets: false, fixedMeters: 4.5, shadowMeters: 4.5, ...expandOpts }
 		),
@@ -647,7 +610,7 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 					"line-width": expr.sidewalkApronWidth,
 					...(casingOpacity !== 1 ? { "line-opacity": casingOpacity } : {}),
 				},
-				{ minzoom: 12, cap: "square" }
+				{ toggle: "roads", minzoom: 12, cap: "square" }
 			),
 			{ bridgeGroup: "major-minor", shadowMeters: 10, ...expandOpts }
 		),
@@ -659,7 +622,7 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 				"line-width": metersToPixelsCurve(4.5, { rampFromZoom: 14, rampFromPixels: 2.2 }),
 				"line-opacity": expr.pathOpacity,
 			},
-			{ minzoom: 13, cap: "butt" }
+			{ toggle: "paths-trails", minzoom: 13, cap: "butt" }
 		),
 		...expandGroundWidthLayers(
 			roadLine(
@@ -669,7 +632,7 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 					"line-color": expr.majorMinorRoadColor,
 					"line-width": MAJOR_WIDTH_CURVE,
 				},
-				{ minzoom: 12, sortKey: majorMinorSortKey }
+				{ toggle: "roads", minzoom: 12, sortKey: majorMinorSortKey }
 			),
 			{ bridgeGroup: "major-minor", ...expandOpts }
 		),
@@ -683,7 +646,7 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 					"line-width": metersToPixelsCurve(0.85, { rampFromZoom: 13, rampFromPixels: 1.1 }),
 					...(casingOpacity !== 1 ? { "line-opacity": casingOpacity } : {}),
 				},
-				{ minzoom: 12, cap: "square" }
+				{ toggle: "highways", minzoom: 12, cap: "square" }
 			),
 			{ bridgeGroup: "highway-link", shadowMeters: 11, ...expandOpts }
 		),
@@ -695,7 +658,7 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 					"line-color": expr.highwayLinkRoadColor,
 					"line-width": HIGHWAY_WIDTH_CURVE,
 				},
-				{ minzoom: 11, sortKey: highwayLinkSortKey }
+				{ toggle: "highways", minzoom: 11, sortKey: highwayLinkSortKey }
 			),
 			{ bridgeGroup: "highway-link", ...expandOpts }
 		),
@@ -707,7 +670,7 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 				"line-width": railWidth,
 				"line-opacity": expr.railOpacity,
 			},
-			{ minzoom: look.railStart, cap: "butt" }
+			{ toggle: "railways", minzoom: look.railStart, cap: "butt" }
 		),
 		roadLine(
 			"roads_bridges_rail_hatch",
@@ -718,7 +681,7 @@ export function createRoadLayerSets(lookConfig?: LookConfig): {
 				"line-dasharray": [3.5, 3.5],
 				"line-opacity": expr.railOpacity,
 			},
-			{ minzoom: look.railStart, cap: "butt" }
+			{ toggle: "railways", minzoom: look.railStart, cap: "butt" }
 		),
 	]
 

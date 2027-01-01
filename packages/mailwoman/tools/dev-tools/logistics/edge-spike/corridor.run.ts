@@ -7,7 +7,7 @@
 
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { prettyJSON } from "@mailwoman/core/values/json"
+import { prettyJSON } from "@mailwoman/sdk/values/json"
 
 import { analyzeCorridorPBFs, I5_PNW_FREIGHT_CORRIDOR } from "#tools/dev-tools/logistics/edge-spike/corridor"
 

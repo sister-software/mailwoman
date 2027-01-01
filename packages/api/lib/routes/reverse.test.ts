@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { OPENSTREETMAP_ATTRIBUTION, OSM_ATTRIBUTION_HEADER } from "@mailwoman/api-kit/osm"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, test } from "vitest"
 
 import { createMailwomanAPI } from "#app"

@@ -19,6 +19,8 @@
  *   behavior change that needs its own evaluation.
  */
 
+import { canonicalJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
+
 import { sha256Hex } from "#crypto/hash"
 import {
 	type ArtifactID,
@@ -29,7 +31,6 @@ import {
 	isScopeSubdivisionCode,
 	ServingRole,
 } from "#layers/artifact"
-import { canonicalJSON, stringifyJSON } from "#values/json"
 
 const ROLES = new Set<string>(Object.values(ServingRole))
 

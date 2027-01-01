@@ -10,7 +10,7 @@
  */
 
 import type { TileCoords, TileJSON } from "@mailwoman/cartographer"
-import { ResourceError } from "@mailwoman/core/errors"
+import { ResourceError } from "@mailwoman/sdk/errors/schema"
 
 /**
  * Manifest written by `hrt build-cells` at `<pathPrefix>/<tileSetName>/cells-manifest.json`.

@@ -18,7 +18,7 @@ import { readLink, tryStatLink } from "@mailwoman/core/fs/readers/stat"
 import { copyFileTo, removePath, writeLocalFile, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
 import { spawnProcessSync } from "@mailwoman/core/scripting/process"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { PathBuilder, type PathBuilderLike, resolvePath } from "path-ts"
 
 import {

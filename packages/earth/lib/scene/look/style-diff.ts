@@ -2,21 +2,34 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Non-destructive in-place MapLibre style diffing for Look Dev road and zoom-transition updates.
+ * Non-destructive in-place MapLibre style diffing powered by `@maplibre/maplibre-gl-style-spec`
+ * `diff()`, filtered through {@linkcode RuntimeStyleCoordinator}'s per-property claim table.
  *
- * Updates only changed paint, layout, and zoom-range properties on existing layers via
- * `setPaintProperty`, `setLayoutProperty`, and `setLayerZoomRange` so MapLibre never
- * invokes `map.setStyle` or detaches imperative custom WebGL2 layers.
+ * Applies only unclaimed paint, layout, zoom-range, filter, and guarded layer additions/removals
+ * so MapLibre never invokes `map.setStyle`, resets `global-state`, or detaches custom WebGL2 layers.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
-import type { LayerSpecification } from "maplibre-gl"
+import {
+	diff,
+	type FilterSpecification,
+	type LayerSpecification,
+	type StyleSpecification,
+} from "@maplibre/maplibre-gl-style-spec"
+
+import { FLAT_POWER_LINES_LAYER_ID, FLAT_POWER_TOWERS_LAYER_ID } from "../power-lines.ts"
+import {
+	getRuntimeStyleCoordinator,
+	type RuntimeStyleCoordinator,
+	type RuntimeStyleMap,
+} from "../runtime-style-coordinator.ts"
 
 /**
- * Minimal MapLibre map surface required by {@link applyLookStyleDiff}.
+ * Minimal MapLibre map surface required by {@linkcode applyLookStyleDiff}.
  */
-export interface StyleDiffTargetMap {
+export interface StyleDiffTargetMap extends RuntimeStyleMap {
 	getLayer(id: string): unknown
+	addLayer?(layer: LayerSpecification, beforeID?: string): unknown
+	removeLayer?(id: string): unknown
 	setPaintProperty(layerID: string, name: string, value: unknown): unknown
 	setLayoutProperty(layerID: string, name: string, value: unknown): unknown
 	setLayerZoomRange(layerID: string, minzoom: number, maxzoom: number): unknown
@@ -24,11 +37,16 @@ export interface StyleDiffTargetMap {
 }
 
 /**
- * Paint and layout keys managed by live Earth runtime controllers
- * (`AdaptiveBackground`, `attachLandTextureReveal`, `LayerToggleControl`, and muted WebGL2 overlays)
- * that style diffs must leave untouched.
+ * Fallback paint keys owned by Earth runtime controllers even before their React mounts claim them.
  */
-export const RUNTIME_OWNED_PAINT_KEYS: ReadonlySet<string> = new Set(["background-color", "raster-opacity"])
+export const RUNTIME_OWNED_PAINT_KEYS: ReadonlySet<string> = new Set(["fill-extrusion-opacity"])
+
+const FALLBACK_LAYER_PAINT_CLAIMS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+	["background", new Set(["background-color", "background-color-transition"])],
+	["land_texture", new Set(["raster-opacity", "raster-opacity-transition"])],
+	[FLAT_POWER_LINES_LAYER_ID, new Set(["line-opacity"])],
+	[FLAT_POWER_TOWERS_LAYER_ID, new Set(["circle-opacity", "circle-stroke-opacity"])],
+])
 
 /**
  * Layout keys managed by `LayerToggleControl` and muted WebGL2 overlays that
@@ -39,95 +57,183 @@ export const RUNTIME_OWNED_LAYOUT_KEYS: ReadonlySet<string> = new Set(["visibili
 const MAX_STYLE_ZOOM = 24
 
 /**
- * Counts of in-place MapLibre mutations applied by {@link applyLookStyleDiff}.
+ * Counts of in-place MapLibre mutations applied by {@linkcode applyLookStyleDiff}.
  */
 export interface LookStyleDiffResult {
 	readonly paintUpdates: number
 	readonly layoutUpdates: number
 	readonly zoomRangeUpdates: number
+	readonly filterUpdates: number
+	readonly layerAdditions: number
+	readonly layerRemovals: number
 }
 
-function isRuntimeClampedZoomLayer(layer: LayerSpecification): boolean {
-	return layer.type === "fill-extrusion" && "source-layer" in layer && layer["source-layer"] === "buildings"
+function isRuntimeClampedZoomLayer(layer: LayerSpecification | undefined): boolean {
+	return (
+		layer != null && layer.type === "fill-extrusion" && "source-layer" in layer && layer["source-layer"] === "buildings"
+	)
+}
+
+function isFallbackPaintClaimed(layerID: string, property: string): boolean {
+	if (RUNTIME_OWNED_PAINT_KEYS.has(property)) return true
+
+	return FALLBACK_LAYER_PAINT_CLAIMS.get(layerID)?.has(property) ?? false
+}
+
+function toStyleStub(layers: readonly LayerSpecification[]): StyleSpecification {
+	return {
+		version: 8,
+		sources: {},
+		layers: [...layers],
+	}
 }
 
 /**
- * Diffs `prevLayers` against `nextLayers` by layer id and applies only changed paint,
- * layout, and zoom-range properties in place on `map`.
+ * Diffs `prevLayers` against `nextLayers` using `@maplibre/maplibre-gl-style-spec` `diff()`
+ * and applies unclaimed mutations in place on `map`.
+ *
+ * Explicitly ignores `"setGlobalState"` commands (so Look Dev edits above `15.75z` never reset
+ * `"asphaltActive"`), respects `RuntimeStyleCoordinator` property and zoom-range claims,
+ * and guards `addLayer` / `removeLayer` against missing sources or runtime-only layers.
  */
 export function applyLookStyleDiff(
 	map: StyleDiffTargetMap,
 	prevLayers: readonly LayerSpecification[],
-	nextLayers: readonly LayerSpecification[]
+	nextLayers: readonly LayerSpecification[],
+	coordinator: RuntimeStyleCoordinator = getRuntimeStyleCoordinator(map)
 ): LookStyleDiffResult {
 	const prevByID = new Map<string, LayerSpecification>()
+	const nextByID = new Map<string, LayerSpecification>()
 
 	for (const layer of prevLayers) {
 		prevByID.set(layer.id, layer)
 	}
 
+	for (const layer of nextLayers) {
+		nextByID.set(layer.id, layer)
+	}
+
+	const commands = diff(toStyleStub(prevLayers), toStyleStub(nextLayers))
+
 	let paintUpdates = 0
 	let layoutUpdates = 0
 	let zoomRangeUpdates = 0
+	let filterUpdates = 0
+	let layerAdditions = 0
+	let layerRemovals = 0
 
-	for (const next of nextLayers) {
-		if (!map.getLayer(next.id)) continue
+	for (const command of commands) {
+		switch (command.command) {
+			case "setGlobalState": {
+				// Never reset live `global-state` (e.g. `asphaltActive`) during a Look Dev style diff.
+				break
+			}
 
-		const prev = prevByID.get(next.id)
+			case "setPaintProperty": {
+				const [layerID, property, value] = command.args
 
-		if (!prev || prev.type !== next.type) continue
+				if (!map.getLayer(layerID)) break
 
-		const prevPaint = ("paint" in prev && prev.paint ? prev.paint : {}) as Record<string, unknown>
-		const nextPaint = ("paint" in next && next.paint ? next.paint : {}) as Record<string, unknown>
-		const paintKeys = new Set([...Object.keys(prevPaint), ...Object.keys(nextPaint)])
+				if (coordinator.isPaintPropertyClaimed(layerID, property) || isFallbackPaintClaimed(layerID, property)) {
+					break
+				}
 
-		for (const key of paintKeys) {
-			if (RUNTIME_OWNED_PAINT_KEYS.has(key)) continue
+				map.setPaintProperty(layerID, property, value ?? null)
 
-			const before = prevPaint[key]
-			const after = nextPaint[key]
+				paintUpdates++
 
-			if (stringifyJSON(before ?? null) === stringifyJSON(after ?? null)) continue
+				break
+			}
 
-			map.setPaintProperty(next.id, key, after ?? null)
+			case "setLayoutProperty": {
+				const [layerID, property, value] = command.args
 
-			paintUpdates++
-		}
+				if (!map.getLayer(layerID)) break
 
-		const prevLayout = ("layout" in prev && prev.layout ? prev.layout : {}) as Record<string, unknown>
-		const nextLayout = ("layout" in next && next.layout ? next.layout : {}) as Record<string, unknown>
-		const layoutKeys = new Set([...Object.keys(prevLayout), ...Object.keys(nextLayout)])
+				if (RUNTIME_OWNED_LAYOUT_KEYS.has(property) || coordinator.isLayoutPropertyClaimed(layerID, property)) {
+					break
+				}
 
-		for (const key of layoutKeys) {
-			if (RUNTIME_OWNED_LAYOUT_KEYS.has(key)) continue
+				map.setLayoutProperty(layerID, property, value ?? null)
 
-			const before = prevLayout[key]
-			const after = nextLayout[key]
+				layoutUpdates++
 
-			if (stringifyJSON(before ?? null) === stringifyJSON(after ?? null)) continue
+				break
+			}
 
-			map.setLayoutProperty(next.id, key, after ?? null)
+			case "setLayerZoomRange": {
+				const [layerID, minzoom, maxzoom] = command.args
 
-			layoutUpdates++
-		}
+				if (!map.getLayer(layerID)) break
 
-		if (!isRuntimeClampedZoomLayer(next)) {
-			const prevMin = "minzoom" in prev ? (prev.minzoom ?? 0) : 0
-			const prevMax = "maxzoom" in prev ? (prev.maxzoom ?? MAX_STYLE_ZOOM) : MAX_STYLE_ZOOM
-			const nextMin = "minzoom" in next ? (next.minzoom ?? 0) : 0
-			const nextMax = "maxzoom" in next ? (next.maxzoom ?? MAX_STYLE_ZOOM) : MAX_STYLE_ZOOM
+				if (coordinator.isZoomRangeClaimed(layerID) || isRuntimeClampedZoomLayer(nextByID.get(layerID))) {
+					break
+				}
 
-			if (prevMin !== nextMin || prevMax !== nextMax) {
-				map.setLayerZoomRange(next.id, nextMin, nextMax)
+				map.setLayerZoomRange(layerID, minzoom ?? 0, maxzoom ?? MAX_STYLE_ZOOM)
 
 				zoomRangeUpdates++
+
+				break
 			}
+
+			case "setFilter": {
+				const [layerID, filter] = command.args
+
+				if (!map.getLayer(layerID)) break
+
+				coordinator.setBaseFilter(layerID, (filter as FilterSpecification | null | undefined) ?? undefined)
+
+				filterUpdates++
+
+				break
+			}
+
+			case "addLayer": {
+				const [layer, beforeID] = command.args
+
+				if (!map.addLayer || map.getLayer(layer.id)) break
+
+				if ("source" in layer && typeof layer.source === "string" && map.getSource && !map.getSource(layer.source)) {
+					break
+				}
+
+				const anchor = beforeID && map.getLayer(beforeID) ? beforeID : undefined
+
+				map.addLayer(layer, anchor)
+
+				layerAdditions++
+
+				break
+			}
+
+			case "removeLayer": {
+				const [layerID] = command.args
+
+				if (!map.removeLayer || !prevByID.has(layerID) || !map.getLayer(layerID)) break
+
+				map.removeLayer(layerID)
+
+				layerRemovals++
+
+				break
+			}
+
+			default:
+				break
 		}
 	}
 
-	if (paintUpdates || layoutUpdates || zoomRangeUpdates) {
+	if (paintUpdates || layoutUpdates || zoomRangeUpdates || filterUpdates || layerAdditions || layerRemovals) {
 		map.triggerRepaint()
 	}
 
-	return { paintUpdates, layoutUpdates, zoomRangeUpdates }
+	return {
+		paintUpdates,
+		layoutUpdates,
+		zoomRangeUpdates,
+		filterUpdates,
+		layerAdditions,
+		layerRemovals,
+	}
 }

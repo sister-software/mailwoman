@@ -21,7 +21,6 @@ import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { runIfScript } from "@mailwoman/core/scripting"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { allRows } from "@mailwoman/core/utils"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import {
 	KNOWN_SCHEMA_VERSION,
 	type PairIndexHeader,
@@ -31,6 +30,7 @@ import {
 import { normalizeFSTToken } from "@mailwoman/neural/prior/fst"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { PathBuilder } from "path-ts"
 

@@ -13,8 +13,8 @@
  * The adapter omits that field because mapping it would inflate alignment quarantine.
  */
 
-import { tryParsingJSON } from "@mailwoman/core/values/json"
 import { createLicenseVerdictCache, LicensePolicy } from "@mailwoman/license/policy"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { TextSpliterator } from "spliterator"
 
 import { stableSourceID } from "#adapters/source-id"

@@ -9,6 +9,7 @@
  *   source active, so stripe counts stay invariant across every fractional zoom level.
  */
 
+import { ASPHALT_ZOOM_HYSTERESIS } from "@mailwoman/cartographer/base/asphalt-mode"
 import { ASPHALT_START_ZOOM, REFERENCE_LATITUDE } from "@mailwoman/cartographer/base/road-width"
 import { MailwomanBaseTileSetID, MailwomanStreetsTileSetID } from "@mailwoman/cartographer/base/theme"
 import { TRAIL_WIDTH_METERS } from "@mailwoman/cartographer/base/trails"
@@ -19,7 +20,6 @@ import { linearPolylines } from "@mailwoman/spatial/geometries/line-string"
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap, MapSourceDataEvent } from "maplibre-gl"
 
 import { MIN_DRAW_OPACITY } from "../dither.ts"
-import { ASPHALT_ZOOM_HYSTERESIS } from "../look/asphalt-mode.ts"
 import { isTileBehindGlobeHorizon, mercatorWorld } from "../mercator-world.ts"
 import { buildRoadCarriagewayIndex, type RoadCarriagewayIndex } from "../road-carriageways.ts"
 import {
@@ -28,6 +28,7 @@ import {
 	queryCachedStairwayFeatures,
 	resolveRoadsSourceID,
 } from "../roads-source-cache.ts"
+import { getRuntimeStyleCoordinator } from "../runtime-style-coordinator.ts"
 import { DEFAULT_THRESHOLD_TRANSITION_MS, ThresholdTransition } from "../threshold-transition.ts"
 import { linkSceneProgram, PROJECTION_UNIFORMS, type SceneProgram } from "../webgl.ts"
 import {
@@ -224,8 +225,6 @@ export class CrosswalksLayer implements CustomLayerInterface {
 	#emptyAtRev = new Map<number, number>()
 	#sourceRevision = 0
 	#settledRevision = -1
-	#savedStyleVisibility: "visible" | "none" | undefined
-	#styleMuted = false
 	#syncFrame = 0
 	#frame = 0
 	#mainMatrix = new Float32Array(16)
@@ -288,18 +287,9 @@ export class CrosswalksLayer implements CustomLayerInterface {
 			this.#syncFrame = 0
 		}
 
-		if (this.#styleMuted && map.getStyle()?.layers?.length) {
-			try {
-				if (map.getLayer(this.#styleLayerID)) {
-					map.setLayoutProperty(this.#styleLayerID, "visibility", this.#savedStyleVisibility ?? "visible")
-				}
-			} catch {
-				// Skip layout restoration when the style is tearing down.
-			}
+		if (map.getStyle()?.layers?.length) {
+			getRuntimeStyleCoordinator(map).clearOwnerVisibilityLeases(`takeover:${this.id}`)
 		}
-
-		this.#styleMuted = false
-		this.#savedStyleVisibility = undefined
 
 		if (gl instanceof WebGL2RenderingContext) {
 			this.#clearTiles(gl)
@@ -367,17 +357,8 @@ export class CrosswalksLayer implements CustomLayerInterface {
 	#muteStyleCrosswalks(map: MapLibreMap): void {
 		if (!map.getLayer(this.#styleLayerID)) return
 
-		const current = map.getLayoutProperty(this.#styleLayerID, "visibility") as "visible" | "none" | undefined
-
-		if (current === "none") return
-
-		if (!this.#styleMuted) {
-			this.#savedStyleVisibility = current
-			this.#styleMuted = true
-		}
-
 		// Hide MapLibre's dashed crosswalk layer so the painter skips it while other road layers keep tiles loading.
-		map.setLayoutProperty(this.#styleLayerID, "visibility", "none")
+		getRuntimeStyleCoordinator(map).setVisibilityLease(`takeover:${this.id}`, this.#styleLayerID, false)
 	}
 
 	#visibleTiles(allowFadeOut = false): Array<[number, number, number]> {

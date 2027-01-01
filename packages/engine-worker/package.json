@@ -49,6 +49,7 @@
 	},
 	"devDependencies": {
 		"@cloudflare/workers-types": "^5.20261208.1",
+		"@mailwoman/sdk": "workspace:*",
 		"esbuild": "0.28.2",
 		"miniflare": "5.20261207.1",
 		"vite": "^8.4.4",

@@ -14,7 +14,7 @@
  */
 
 import { isOverturePartID } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import { tryParsingJSON } from "@mailwoman/core/values/json"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import {
 	arealPolygons,
 	type ContainmentRing,

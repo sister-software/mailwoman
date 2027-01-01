@@ -153,7 +153,7 @@ export async function refuseShareAlike(version: string, upload: CorpusUploadSour
 	const {
 		json: { stringifyJSON },
 		license: { shareAlikeFindings },
-	} = await allKeyed({ json: import("@mailwoman/core/values/json"), license: import("@mailwoman/license/policy") })
+	} = await allKeyed({ json: import("@mailwoman/sdk/values/json"), license: import("@mailwoman/license/policy") })
 
 	const uploadedPath = PathBuilder.from(upload.source)("MANIFEST.json")
 	const uploaded = await readRequiredManifest(version, uploadedPath)

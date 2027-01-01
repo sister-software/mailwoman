@@ -12,7 +12,7 @@
 
 import { emitOpenAPIDocuments, type OpenAPIDocInfo } from "@mailwoman/api-kit/openapi/emit"
 import { makeDirectories, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
+import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { z } from "zod"
 

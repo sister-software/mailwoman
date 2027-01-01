@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { parseTileCoordParams } from "@mailwoman/cartographer/tiles/coords"
-import { ResourceError } from "@mailwoman/core/errors"
+import { ResourceError } from "@mailwoman/sdk/errors/schema"
 import type { Context } from "hono"
 
 import { cacheResponse, type TileWorkerHono } from "#caching"

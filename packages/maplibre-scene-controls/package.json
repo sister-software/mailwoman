@@ -70,7 +70,8 @@
 		"@mailwoman/cartographer": "workspace:*"
 	},
 	"devDependencies": {
-		"@types/node": "^26.6.12"
+		"@types/node": "^26.6.12",
+		"jsdom": "31.0.1"
 	},
 	"peerDependencies": {
 		"maplibre-gl": ">=4.0.0 || >=5.0.0 || >=6.0.0"

@@ -10,8 +10,8 @@
 
 import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { canonicalJSON } from "@mailwoman/core/values/json"
 import { LicensePolicy } from "@mailwoman/license/policy"
+import { canonicalJSON } from "@mailwoman/sdk/values/json"
 import { committedRowLicenseInputs } from "@mailwoman/source-register/row-license"
 
 import { adapterModules, moduleGraphHashes } from "#build/code-hash"

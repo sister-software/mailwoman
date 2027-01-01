@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { parseJSONStrict } from "@mailwoman/core/values/json"
 import { createLicenseVerdictCache, LicensePolicy } from "@mailwoman/license/policy"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { describe, expect, it } from "vitest"
 
 import { createUnitSplitter } from "#adapters/street/unit"

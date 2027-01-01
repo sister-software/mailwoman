@@ -17,7 +17,6 @@
  *   It never reads as a grouping with no members.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { GroupingID } from "@mailwoman/registry/artifacts/groupings/groupings"
 import type {
 	CountryRecord,
@@ -27,6 +26,7 @@ import type {
 	MembershipRow,
 	StatedDate,
 } from "@mailwoman/registry/types"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { readOurAirportsContinents, type SPARQLResults } from "#tools/dev-tools/registry/normalize"
 import type { GroupingDefinitions } from "#tools/dev-tools/registry/sources"

@@ -83,8 +83,8 @@ registry.countryAirport.classifyManyInto(packed, masks)
 
 ## 数据归属
 
-由固定版本的开放快照编译生成：[Wikidata](https://www.wikidata.org/) 的 ISO 3166-1 与大洲归属声明（CC0）、[OurAirports](https://ourairports.com/) 的 `airports.csv`（公有领域），以及 [IANA Language Subtag Registry](https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry)（CC0 1.0）。
+由固定版本的开放快照编译生成：[Wikidata](https://www.wikidata.org/) 的 ISO 3166-1 与大洲归属声明（CC0）、[OurAirports](https://ourairports.com/) 的 `airports.csv`（公有领域）、[IANA Language Subtag Registry](https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry)（CC0 1.0），以及[世界银行](https://www.worldbank.org/ext/en/legal/terms-conditions/datasets)国家收入组别分类（CC BY 4.0）。
 
 ## 许可证
 
-采用 `AGPL-3.0-only OR LicenseRef-Commercial` 双重许可。商业许可豁免 AGPL 源码共享义务——详见 [mailwoman.post/license](https://mailwoman.post/license)。
+采用 `Apache-2.0` 许可——请参阅 [`LICENSE`](./LICENSE) 与 [`NOTICE`](./NOTICE)。

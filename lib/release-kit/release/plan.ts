@@ -20,7 +20,7 @@ import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
 import { dirtyTrackedFiles, gitHead } from "@mailwoman/core/repo/git"
-import { canonicalJSON } from "@mailwoman/core/values/json"
+import { canonicalJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 
 import { releaseWorkspaces } from "#release-kit/release/stage"

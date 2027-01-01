@@ -98,6 +98,7 @@
 		"@mailwoman/entity-resolution": "workspace:*",
 		"@mailwoman/match": "workspace:*",
 		"@mailwoman/record": "workspace:*",
+		"@mailwoman/sdk": "workspace:*",
 		"@mailwoman/sqlite": "workspace:*",
 		"kysely": "^0.29.9",
 		"path-ts": "^2.5.0",

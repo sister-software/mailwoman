@@ -13,11 +13,11 @@ import type { PolicyMode } from "@mailwoman/core/policy"
 import type { ResolveOpts, Resolver } from "@mailwoman/core/resolver"
 import { CommandError } from "@mailwoman/core/scripting/command"
 import type { Section } from "@mailwoman/core/types"
-import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
 import type { NeuralAddressClassifier, ScriptRoutedClassifier } from "@mailwoman/neural"
 import { weightsPackageName } from "@mailwoman/neural/weights"
 import { DEFAULT_WEIGHTS_LOCALE } from "@mailwoman/neural/weights/families"
 import type { FSTMatcher } from "@mailwoman/resolver-wof-sqlite/fst"
+import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import type React from "react"
 
 import {

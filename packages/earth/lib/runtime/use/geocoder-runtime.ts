@@ -21,7 +21,6 @@ import { postcodeFallbackKeys } from "@mailwoman/browser-runtime/postcode-fallba
 import type { ParseTraceLike } from "@mailwoman/browser-runtime/types"
 import type { PostalStandard } from "@mailwoman/codex/address/standardize"
 import type { LoadLedgerSnapshot } from "@mailwoman/core/asset/load-ledger"
-import { AbortKind, AbortReason } from "@mailwoman/core/async/abort"
 import { startEarly } from "@mailwoman/core/async/promises"
 import { walkNodes, type AddressNode } from "@mailwoman/core/decoder"
 import type {
@@ -57,6 +56,7 @@ import {
 	RemoteStreetTable,
 	type StreetTableAnswer,
 } from "@mailwoman/resolver-wof-wasm/remote/street"
+import { AbortKind, AbortReason } from "@mailwoman/sdk/async/abort"
 import { postPruneMessage } from "@mailwoman/service-worker-cache/prune"
 import type { Coordinates2D } from "@mailwoman/spatial"
 import { isLatLonBounds, type LatLonBounds } from "@mailwoman/spatial/bbox"

@@ -12,7 +12,7 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { prettyJSON } from "@mailwoman/core/values/json"
+import { prettyJSON } from "@mailwoman/sdk/values/json"
 
 import {
 	type CommandSpec,

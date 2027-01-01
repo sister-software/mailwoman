@@ -24,11 +24,11 @@ import {
 	removePathIfPresent,
 	writeLocalFile,
 } from "@mailwoman/core/fs/writers"
-import { refusalsForPublication } from "@mailwoman/core/layers"
 import { repoRootPath, repoRootPathBuilder } from "@mailwoman/core/paths"
 import { CommandError } from "@mailwoman/core/scripting/command"
 import { createPhaseClock, isoDate, type PhaseTiming } from "@mailwoman/core/utils"
 import { LicensePolicy, licenseVerdict } from "@mailwoman/license/policy"
+import { refusalsForPublication } from "@mailwoman/license/publication"
 // resolver-wof-sqlite's runtime modules are imported inside the functions that use them,
 // because `mailwoman --help` imports every command and a module-level value import
 // would evaluate the resolver's module graph on that path.

@@ -21,10 +21,10 @@ import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalFile } from "@mailwoman/core/fs/writers"
 import { repoRootPath, workspacePath } from "@mailwoman/core/paths"
-import { SourceHeaderSyntax, spdxHeaderText } from "@mailwoman/core/repo/spdx-header"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { runFile } from "@mailwoman/core/scripting/process"
-import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
+import { SourceHeaderSyntax, spdxHeaderText } from "@mailwoman/license/workspace-policy"
+import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { artifactModulePath } from "#tools/dev-tools/registry/artifact-path"
 import { formatGroupings, type NormalizedGroupings } from "#tools/dev-tools/registry/groupings"
@@ -91,7 +91,9 @@ for (const name of ARTIFACTS) {
 
 	manifest[name] = { sha256, bytes: bytes.byteLength, profile: profile.profile }
 
-	const module = `${spdxHeaderText(SourceHeaderSyntax.Slash)}/**
+	const targetRelPath = `packages/registry/lib/artifacts/${artifactModulePath(name)}.ts`
+
+	const module = `${spdxHeaderText(SourceHeaderSyntax.Slash, targetRelPath)}/**
  *   The \`${name}\` artifact of the \`${profile.profile}\` profile, ${bytes.byteLength} bytes,
  *   SHA-256 ${sha256}.
  *
@@ -137,7 +139,9 @@ for (const table of Object.keys(SUBTAG_TABLES) as SubtagTable[]) {
 
 	await emit(registry("lib", "artifacts", "bcp47", `${table}.fixture.json`), fixture)
 
-	const module = `${spdxHeaderText(SourceHeaderSyntax.Slash)}/**
+	const targetRelPath = `packages/registry/lib/artifacts/bcp47/${table}.ts`
+
+	const module = `${spdxHeaderText(SourceHeaderSyntax.Slash, targetRelPath)}/**
  *   The \`${name}\` table of the \`${profile.profile}\` profile, ${rows.length} rows,
  *   read from the IANA Language Subtag Registry of File-Date ${subtags.fileDate}.
  *
@@ -264,7 +268,7 @@ export type ${typeName} = (typeof ${constName})[number]`
 		.join("\n\n")
 
 	// The header is written in the shape the comment-reflow rule leaves it, one sentence per line.
-	const module = `${spdxHeaderText(SourceHeaderSyntax.Slash)}/**
+	const module = `${spdxHeaderText(SourceHeaderSyntax.Slash, "packages/registry/lib/artifacts/groupings/groupings.ts")}/**
  *   The \`${name}\` table of the \`${profile.profile}\` profile: ${groupings.groupings.length} groupings and ${groupings.records.length} membership rows.
  *
  *   The rows live in \`./groupings.fixture.json\`,

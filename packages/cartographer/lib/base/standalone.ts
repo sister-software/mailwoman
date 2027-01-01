@@ -12,19 +12,14 @@
  *   a plain basemap, reads this style instead.
  */
 
-import { getBestMatchLocale } from "@mailwoman/core/locale/display"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { getBestMatchLocale } from "@mailwoman/sdk/locale/display"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from "@maplibre/maplibre-gl-style-spec"
-import {
-	type Flavor,
-	get_country_name,
-	get_multiline_name,
-	language_script_pairs,
-	layers,
-	namedFlavor,
-} from "@protomaps/basemaps"
+import { type Flavor, language_script_pairs, layers, namedFlavor } from "@protomaps/basemaps"
 
-import { MailwomanBaseFlavor, MailwomanBaseTileSetID, MailwomanDarkFlavor } from "#base/theme"
+import { MailwomanBaseFlavor, MailwomanDarkFlavor } from "#base/flavors"
+import { getCountryNameExpression, getMultilineNameExpression } from "#base/i18n"
+import { MailwomanBaseTileSetID } from "#base/theme"
 import { PROTOMAPS_GLYPHS_URL, protomapsSpriteURL, type ProtomapsSpriteName } from "#styles/assets"
 import { MAP_FONT_ITALIC, MAP_FONT_MEDIUM, MAP_FONT_REGULAR } from "#styles/fonts"
 import type { TileJSON } from "#tiles/schema"
@@ -73,7 +68,13 @@ export function isBasemapLanguage(value: string): boolean {
 	return LANGUAGE_TAG.test(value)
 }
 
-const PROTOMAPS_BASEMAP_LANGUAGES: readonly string[] = language_script_pairs.map((pair) => pair.lang)
+let cachedProtomapsLanguages: readonly string[] | null = null
+
+function protomapsBasemapLanguages(): readonly string[] {
+	cachedProtomapsLanguages ??= language_script_pairs.map((pair) => pair.lang)
+
+	return cachedProtomapsLanguages
+}
 
 /**
  * Normalizes a BCP 47 UI locale tag to the Protomaps vector-tile language key it corresponds to.
@@ -86,7 +87,7 @@ const PROTOMAPS_BASEMAP_LANGUAGES: readonly string[] = language_script_pairs.map
 export function normalizeBasemapLanguage(lang?: string): string {
 	if (!lang) return "en"
 
-	return getBestMatchLocale(lang, PROTOMAPS_BASEMAP_LANGUAGES) ?? "en"
+	return getBestMatchLocale(lang, protomapsBasemapLanguages()) ?? "en"
 }
 
 export interface BasemapStyleOptions {
@@ -582,8 +583,8 @@ export function createNativeBasemapStyle(options: NativeBasemapOptions): StyleSp
 
 	const palette = NATIVE_PALETTES[options.colorMode]
 	const popRank: ExpressionSpecification = ["coalesce", ["get", "population_rank"], 0]
-	const countryName = get_country_name(lang) as ExpressionSpecification
-	const multilineName = get_multiline_name(lang, undefined, MAP_FONT_REGULAR) as ExpressionSpecification
+	const countryName = getCountryNameExpression(lang)
+	const multilineName = getMultilineNameExpression(lang, undefined, MAP_FONT_REGULAR)
 
 	const styleLayers: LayerSpecification[] = [
 		{

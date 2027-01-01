@@ -19,7 +19,7 @@
 
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { type Operation, OperationEffect, type OperationContext, operationDefiner } from "@mailwoman/core/scripting"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 import { z } from "zod"
 

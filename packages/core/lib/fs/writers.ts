@@ -23,12 +23,12 @@ import {
 	writeFile,
 } from "node:fs/promises"
 
+import { prettyJSON, stringifyJSON, type StringifiedJSON } from "@mailwoman/sdk/values/json"
 import { dirname, type PathBuilderLike, resolvePath } from "path-ts"
 import { createNewlineWriter } from "spliterator"
 
 import type { Stats } from "#fs/readers"
 import { statPath } from "#fs/readers/stat"
-import { prettyJSON, stringifyJSON, type StringifiedJSON } from "#values/json"
 
 // #region Directories
 

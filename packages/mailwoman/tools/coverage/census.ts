@@ -9,7 +9,7 @@ import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers
 import { isDirectory, pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import type { ProcessProgress } from "@mailwoman/core/scripting/process"
-import { tryParsingJSON } from "@mailwoman/core/values/json"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { repoRootPath } from "@mailwoman/core/paths"
 import { readReleaseConfig, weightsPackageByCountry } from "@mailwoman/core/repo/release-config"
 import {

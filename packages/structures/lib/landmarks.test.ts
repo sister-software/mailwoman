@@ -57,6 +57,15 @@ describe("data/landmarks.json", () => {
 			}
 		}
 	})
+
+	it("publishes bridge deckProfile control points for modeled bridges with bridge corridors", () => {
+		const brooklyn = LANDMARKS.find(({ id }) => id === "brooklyn-bridge")
+
+		expect(brooklyn?.deckProfile?.length).toBeGreaterThanOrEqual(3)
+		expect(brooklyn?.deckProfile?.[0]?.elevationM).toBe(25.5)
+		expect(brooklyn?.deckProfile?.at(-1)?.elevationM).toBe(25.5)
+		expect(Math.max(...(brooklyn?.deckProfile?.map((point) => point.elevationM) ?? []))).toBe(41.1)
+	})
 })
 
 describe("landmarkCovering", () => {

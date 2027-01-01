@@ -19,7 +19,7 @@ import { copyFileTo, createSymbolicLink, removePath, writeLocalTextFile } from "
 import { repoRootPath } from "@mailwoman/core/paths"
 import { gitSync } from "@mailwoman/core/repo/git"
 import { isProcessError, runFile } from "@mailwoman/core/scripting/process"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 

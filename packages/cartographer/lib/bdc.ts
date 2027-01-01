@@ -12,7 +12,7 @@ import type {
 } from "@maplibre/maplibre-gl-style-spec"
 import { interpolateTurbo } from "d3-scale-chromatic"
 
-import type { LayerSpecificationListInput } from "#styles/layers"
+import type { EarthSlot } from "#base/layers"
 import { TileSetSourceID } from "#styles/sources"
 
 /**
@@ -21,18 +21,18 @@ import { TileSetSourceID } from "#styles/sources"
 export const BDCTileSetID = TileSetSourceID("bdc")
 
 /**
- * Broadband Data Collection layer specifications.
+ * Broadband Data Collection layer specifications tagged with their target {@linkcode EarthSlot}.
  *
  * @internal
  */
-export type BDCLayerSpecificationInput = LayerSpecificationListInput<
+export type BDCLayerSpecificationInput = (
 	| FillLayerSpecification
 	| LineLayerSpecification
 	| CircleLayerSpecification
 	| HeatmapLayerSpecification
 	| SymbolLayerSpecification
 	| FillExtrusionLayerSpecification
->
+) & { readonly slot: EarthSlot }
 
 /**
  * Base specification for a Broadband Data Collection layer.
@@ -98,7 +98,7 @@ const GIGABIT_BROADBAND_SPEED = 1000
  */
 export const BroadbandDataCollectionLayers: BDCLayerSpecificationInput[] = [
 	{
-		afterID: "earth",
+		slot: "landcover",
 		id: "blocks-underserved",
 		layout: {
 			visibility: "none",
@@ -123,7 +123,7 @@ export const BroadbandDataCollectionLayers: BDCLayerSpecificationInput[] = [
 	},
 
 	{
-		afterID: "blocks-underserved",
+		slot: "landcover",
 		id: "bdc-boundary-blocks",
 		layout: {
 			visibility: "none",
@@ -142,7 +142,7 @@ export const BroadbandDataCollectionLayers: BDCLayerSpecificationInput[] = [
 		},
 	},
 	{
-		afterID: "blocks-underserved",
+		slot: "landcover",
 		metadata: {
 			queryable: false,
 		},
@@ -171,7 +171,7 @@ export const BroadbandDataCollectionLayers: BDCLayerSpecificationInput[] = [
 	},
 	...createBDCLayer({
 		id: "coverage-fiber-label",
-		beforeID: "places_subplace",
+		slot: "point-labels",
 		filter: ["all", ["==", ["get", "provider_id"], 131_425]],
 		type: "symbol",
 		layout: {
@@ -231,7 +231,7 @@ export const BroadbandDataCollectionLayers: BDCLayerSpecificationInput[] = [
 		},
 	}),
 	{
-		afterID: "blocks-underserved",
+		slot: "landcover",
 		type: "line",
 		source: "composite",
 		id: "lm-routes",
@@ -246,7 +246,7 @@ export const BroadbandDataCollectionLayers: BDCLayerSpecificationInput[] = [
 		"source-layer": "CENTURYLINK_ROUTE",
 	},
 	...createBDCLayer({
-		afterID: "earth",
+		slot: "landcover",
 		id: "coverage-fiber-heat",
 		filter: ["all", ["==", ["get", "provider_id"], 131_425]],
 		minzoom: 10,
@@ -271,7 +271,7 @@ export const BroadbandDataCollectionLayers: BDCLayerSpecificationInput[] = [
 
 	{
 		maxzoom: 13,
-		beforeID: "places_locality",
+		slot: "point-labels",
 		type: "circle",
 		id: "datacenter-marker",
 		source: "composite",
@@ -291,7 +291,7 @@ export const BroadbandDataCollectionLayers: BDCLayerSpecificationInput[] = [
 	{
 		maxzoom: 13,
 		minzoom: 8,
-		afterID: "datacenter-marker",
+		slot: "point-labels",
 		id: "datacenter-label",
 		type: "symbol",
 		source: "composite",

@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { AbortKind, AbortReason } from "@mailwoman/sdk/async/abort"
 import { describe, expect, it, vi } from "vitest"
 
-import { AbortKind, AbortReason } from "#async/abort"
 import type { AddressNode, AddressTree } from "#decoder/types"
 import {
 	createRequestContext,

@@ -12,7 +12,7 @@
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { resolvePackagedDataPath } from "@mailwoman/core/module/packaged-data"
 import { isIdentical } from "@mailwoman/core/values/identical"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { LocaleScopeMatch } from "@mailwoman/variant-aliases"
 import { resolveLocaleScope } from "@mailwoman/variant-aliases"
 

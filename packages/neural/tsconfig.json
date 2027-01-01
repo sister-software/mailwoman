@@ -10,6 +10,7 @@
 	"include": ["./lib/**/*"],
 	"exclude": ["./out/**/*", "./test/**/*", "./**/*.test.ts", "./**/*.test.tsx"],
 	"references": [
+		{ "path": "../sdk" },
 		{ "path": "../gazetteer" },
 		{ "path": "../ancestrie" },
 		{ "path": "../core" },

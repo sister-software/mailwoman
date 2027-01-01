@@ -7,10 +7,11 @@
  */
 
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { LayerFreshnessPolicy, type LayerManifest, LayerTier } from "@mailwoman/core/layers"
+import { LayerFreshnessPolicy, type LayerManifest } from "@mailwoman/core/layers"
 import type { layerschemadatabase } from "@mailwoman/core/layers/schema"
 import { SYNTHETIC_ID_RANGES } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { licenseIdentifiers } from "@mailwoman/license/obligations"
+import { LayerTier } from "@mailwoman/license/publication"
 import { readLicenseRecord } from "@mailwoman/license/record"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { tableExists } from "@mailwoman/sqlite/introspection"

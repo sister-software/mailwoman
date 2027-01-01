@@ -180,6 +180,31 @@ const config = {
 			to: { path: "^packages/sqlite/" },
 		},
 		{
+			name: "no-browser-or-edge-to-node",
+			comment:
+				"Browser, edge, and MIT/Apache leaf workspaces (including Storybook `*.stories.tsx`) must not import " +
+				"Node builtins (`node:*`) or Node-only `@mailwoman/core` subpaths (`fs`, `env`, `module`, `scripting`, " +
+				"`repo`, `data-root`, `paths`, `utils/sleep`, `utils/system`, `utils/events`, `crypto/hash`). " +
+				"Use `@mailwoman/sdk` primitives or Web-standard APIs instead.",
+			severity: "error",
+			from: {
+				path: "^packages/(?:react|earth|cartographer|browser-runtime|tile-worker|api-worker|engine-worker|hono|sdk|registry)/",
+				pathNot: [
+					"[.]test[.]tsx?$",
+					"[.]spec[.]tsx?$",
+					"^packages/[^/]+/(?:tools|test)/",
+					"(^|/)(?:vitest|vitest[.]node|vitest[.]browser|vitest[.]workers|vite|playwright|styleframe)[.]config[.](?:js|cjs|mjs|ts)$",
+					"(^|/)[.]storybook/",
+				],
+			},
+			to: {
+				path:
+					"^node:|" +
+					"^packages/core/lib/(?:fs|env|module|scripting|repo|data-root|paths|utils/sleep|utils/system|utils/events|crypto/hash)(?:/|[.]ts$)",
+				dependencyTypesNot: ["type-only", "type-import"],
+			},
+		},
+		{
 			name: "no-registry-library-to-core",
 			comment:
 				"`@mailwoman/registry` is a zero-dependency leaf package that both `@mailwoman/core` and " +

@@ -3,7 +3,6 @@
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { createCandidateAncestorTable } from "@mailwoman/resolver-wof-sqlite/candidate/ancestors/schema"
 import { createCandidateDel1 } from "@mailwoman/resolver-wof-sqlite/candidate/del1"
 import {
@@ -13,6 +12,7 @@ import {
 } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import { normalizeStreetForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { STREET_TABLE_DDL, type StreetTableDatabase } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"
 

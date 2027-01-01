@@ -13,7 +13,8 @@
  */
 
 import type { LayerManifest } from "@mailwoman/core/layers"
-import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
+import { LayerFreshnessPolicy } from "@mailwoman/core/layers"
+import { LayerTier } from "@mailwoman/license/publication"
 import { GazetteerSourceName } from "@mailwoman/resolver-wof-sqlite/build/sources"
 
 import { OVERTURE_PART_NOTICE } from "#tools/pipeline/manifest/collective-offer"

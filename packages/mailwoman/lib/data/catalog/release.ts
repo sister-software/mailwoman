@@ -16,8 +16,8 @@
 import { tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { UnreadableArtifactError, UnreadableReason } from "@mailwoman/core/layers"
-import { JSONParseError, stringifyJSON } from "@mailwoman/core/values/json"
 import { addressPointDatabaseRoot, interpolationDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
+import { JSONParseError, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePathBuilder, type PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { LayerCatalog } from "#data/catalog"

@@ -11,11 +11,11 @@
  * Each class's roots are cached in a JSON file, so a rerun asks only about classes it hasn't seen.
  */
 
-import { errorMessage } from "@mailwoman/core/errors/schema"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { formatQuantity } from "@mailwoman/core/resources/locale"
+import { errorMessage } from "@mailwoman/sdk/errors/schema"
 import type { PathBuilderLike } from "path-ts"
 
 import type { SPARQLResults, WikidataClient } from "#sdk/fetch/wikidata/subvenue"

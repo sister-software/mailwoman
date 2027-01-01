@@ -9,8 +9,9 @@
  */
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
+import { LayerFreshnessPolicy } from "@mailwoman/core/layers"
 import { LicenseObligation, summarizeLicense } from "@mailwoman/license/obligations"
+import { LayerTier } from "@mailwoman/license/publication"
 import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import { AddressNameForm } from "@mailwoman/resolver-wof-sqlite/address/record"
 import {

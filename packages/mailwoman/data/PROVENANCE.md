@@ -24,12 +24,12 @@ it. Neither is derived from the flat expression.
 `meta.json` and `weights.bin`: a multinomial logistic-regression classifier over 29 country classes
 on a 65,536-dimension hashed character-n-gram feature space, with a single temperature fitted on the
 validation split. Written by `mailwoman placer train`
-(`packages/core/tools/coarse-placer/train.ts`). It is first-party work, so no third-party license
+(`packages/mailwoman/tools/coarse-placer/train.ts`). It is first-party work, so no third-party license
 attaches to the artifact itself. `loadBundledCoarsePlacer` (`lib/default/placer.ts`) reads it, and
 `$MAILWOMAN_COARSE_PLACER_DIR` replaces it. The package's `files` array ships it.
 
 Its training rows are assembled by `mailwoman placer build-dataset`
-(`packages/core/tools/coarse-placer/build/dataset.ts`) into
+(`packages/mailwoman/tools/coarse-placer/build/dataset.ts`) into
 `<repo>/data/coarse-placer/{train,val,test}.jsonl`. Those files are **not committed**, and the directory
 holds 0 tracked files. On this machine they hold 1,165,072 training rows, 145,629 each for
 validation and test, plus 11,209 in `test-latin-offmap.jsonl`. Each row is `{raw, country}` and

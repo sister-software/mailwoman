@@ -19,7 +19,6 @@ import type { APIClient } from "@mailwoman/core/api"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { ReleaseConfig } from "@mailwoman/core/repo/release-config"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import {
 	obligationNoticeText,
 	ObligationStrength,
@@ -34,6 +33,7 @@ import {
 	type AddressLayerAttribution,
 } from "@mailwoman/resolver-wof-sqlite/address/keys/attribution"
 import type { AddressLayerCountryManifest } from "@mailwoman/resolver-wof-sqlite/address/keys/layout"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { RegisterTermsBasis, type RegisterRowTerms } from "@mailwoman/source-register/terms"
 import { readUSAddressSourceTerms, type USAddressSourceTermsReader } from "@mailwoman/source-register/us/source-terms"
 import { resolvePath, type PathBuilderLike } from "path-ts"

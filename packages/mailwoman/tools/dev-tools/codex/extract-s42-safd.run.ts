@@ -21,7 +21,7 @@ import { repoRootPath } from "@mailwoman/core/paths"
 import { runIfScript } from "@mailwoman/core/scripting"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { runFile } from "@mailwoman/core/scripting/process"
-import { prettyJSON } from "@mailwoman/core/values/json"
+import { prettyJSON } from "@mailwoman/sdk/values/json"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { parseSAFDText, type ExtractedSAFD } from "#tools/dev-tools/codex/s42-safd"

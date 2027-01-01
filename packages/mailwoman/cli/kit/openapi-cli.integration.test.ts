@@ -3,7 +3,7 @@
 
 import { runFile } from "@mailwoman/core/scripting/process"
 import { childEnv } from "@mailwoman/core/scripting/utils"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { describe, expect, test } from "vitest"
 
 import { mailwomanCLIPath } from "#package/metadata"

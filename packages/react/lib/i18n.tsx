@@ -8,7 +8,8 @@
  * formatting, native `Intl.NumberFormat` formatting, and BCP 47 locale matching.
  */
 
-import { findSupportedLocale } from "@mailwoman/core/locale/display"
+import { MAILWOMAN_UI_LOCALES, type MailwomanUILocale } from "@mailwoman/sdk"
+import { findSupportedLocale } from "@mailwoman/sdk/locale/display"
 import { createContext, type ReactNode, useContext, useMemo } from "react"
 
 import arCatalog from "./locales/ar.json" with { type: "json" }
@@ -22,28 +23,6 @@ import koCatalog from "./locales/ko.json" with { type: "json" }
 import ptBRCatalog from "./locales/pt-BR.json" with { type: "json" }
 import zhHansCatalog from "./locales/zh-Hans.json" with { type: "json" }
 import zhHantCatalog from "./locales/zh-Hant.json" with { type: "json" }
-
-/**
- * Canonical BCP 47 UI locale tags bundled with `@mailwoman/react`.
- */
-export const MAILWOMAN_UI_LOCALES = [
-	"en",
-	"de",
-	"es",
-	"fr",
-	"it",
-	"pt-BR",
-	"ar",
-	"zh-Hans",
-	"zh-Hant",
-	"ja",
-	"ko",
-] as const
-
-/**
- * Supported bundled UI locale tag.
- */
-export type MailwomanUILocale = (typeof MAILWOMAN_UI_LOCALES)[number]
 
 /**
  * Full message catalog shape for `@mailwoman/react`.

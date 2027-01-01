@@ -8,6 +8,7 @@
 		"erasableSyntaxOnly": true
 	},
 	"references": [
+		{ "path": "../sdk" },
 		{ "path": "../gazetteer" },
 		{ "path": "../core" },
 		{ "path": "../postcode" },

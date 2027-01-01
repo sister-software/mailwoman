@@ -19,9 +19,9 @@
 
 import { openCandidateTableLookupFromDatabase } from "@mailwoman/browser-runtime/load-assets"
 import { adminGazetteerURL, wofPolygonsURL } from "@mailwoman/browser-runtime/resources"
-import { AbortKind, AbortReason } from "@mailwoman/core/async/abort"
 import type { MailwomanLookupLike } from "@mailwoman/resolver-wof-wasm/browser-cascade"
 import type { RangeDatabase } from "@mailwoman/resolver-wof-wasm/httpvfs/database"
+import { AbortKind, AbortReason } from "@mailwoman/sdk/async/abort"
 import { createToken, ServiceRegistry, type ServiceToken } from "async-init"
 
 import { type Gazetteer, openGazetteerFromDatabase } from "#explorers/Gazette/gazetteer"

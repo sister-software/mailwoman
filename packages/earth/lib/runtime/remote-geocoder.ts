@@ -12,7 +12,6 @@
 import type { GeocodeBiasPoint, GeocodeRequest, GeocodeResponse } from "@mailwoman/api/operations/geocode/address"
 import { type AddressTree, flattenTreeNodes } from "@mailwoman/core/decoder"
 import type { GeocodeCandidate } from "@mailwoman/core/geocode"
-import type { EngineStamp } from "@mailwoman/core/license"
 import type { ParseResult, ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
 import { isPresent } from "@mailwoman/core/values/objects"
 import {
@@ -22,6 +21,7 @@ import {
 	REMOTE_GEOCODE_STAGE_LABELS,
 	type StampedGeocodeResponse,
 } from "@mailwoman/maplibre-geocoder/api"
+import type { EngineStamp } from "@mailwoman/sdk/wire/geocode"
 
 /**
  * The progress labels {@link remoteGeocode} reports through `onStage`.

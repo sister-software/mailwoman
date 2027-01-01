@@ -11,8 +11,9 @@
 import { currentSourcePath } from "@mailwoman/core/data-root"
 import { sortedGlob } from "@mailwoman/core/fs/readers"
 import { isDirectory } from "@mailwoman/core/fs/readers/stat"
-import { LayerTier, type LayerManifest } from "@mailwoman/core/layers"
+import type { LayerManifest } from "@mailwoman/core/layers"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
+import { LayerTier } from "@mailwoman/license/publication"
 import { STAGING_COVERAGE_H3_RESOLUTION } from "@mailwoman/osm/tools/staging/types"
 import { resolvePath, type PathBuilderLike } from "path-ts"
 

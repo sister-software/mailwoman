@@ -18,7 +18,7 @@ import { pySum } from "@mailwoman/core/math/numeric"
 import { SeededRandom } from "@mailwoman/core/math/random"
 import { countInto, mostCommon } from "@mailwoman/core/math/stats"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
-import { orderedJSON } from "@mailwoman/core/values/json"
+import { orderedJSON } from "@mailwoman/sdk/values/json"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 
 import {

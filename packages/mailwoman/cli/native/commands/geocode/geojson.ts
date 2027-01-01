@@ -9,7 +9,7 @@
  */
 
 import type { GeocodeResult } from "@mailwoman/core/geocode"
-import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
+import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { isValidLatitude, isValidLongitude } from "@mailwoman/spatial/coordinate/bounds"
 import { createFeature, type GeoFeature } from "@mailwoman/spatial/feature"
 import type { PointLiteral } from "@mailwoman/spatial/geometries/point/coordinates"

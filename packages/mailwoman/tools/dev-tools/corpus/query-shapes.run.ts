@@ -19,7 +19,6 @@
  */
 
 import { integerArgument, parseArguments, requiredArgument } from "@mailwoman/core/scripting/arguments"
-import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
 import {
 	DEFAULT_SHAPE_QUERY_LIMIT,
 	formatShapeQueryResult,
@@ -31,6 +30,7 @@ import {
 	type ShapeQueryOptions,
 	type ShapeQuerySplitFilter,
 } from "@mailwoman/corpus/tools/query-shapes"
+import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 
 const USAGE = [
 	"Usage:",

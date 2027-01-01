@@ -11,15 +11,15 @@ import {
 	createLayerCoverageTable,
 	createLayerManifestTable,
 	LayerFreshnessPolicy,
-	LayerTier,
 	writeLayerCoverage,
 	writeLayerManifest,
 } from "@mailwoman/core/layers"
 import { isoDate, streamToDisk } from "@mailwoman/core/utils"
-import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
 import { CoverageBasis } from "@mailwoman/evidence"
+import { LayerTier } from "@mailwoman/license/publication"
 import { uprnDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { UPRNDatabase } from "@mailwoman/resolver-wof-sqlite/uprn"
+import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { LATITUDE_MAX, LATITUDE_MIN, LONGITUDE_MAX, LONGITUDE_MIN, shortCellToInt } from "@mailwoman/spatial"
 import { OS_DOWNLOADS_API_BASE, type OSDownload } from "@mailwoman/spatial/gb/os-downloads"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

@@ -19,7 +19,7 @@ import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { makeDirectories, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { countInto, mostCommon } from "@mailwoman/core/math/stats"
 import { isLetter } from "@mailwoman/core/strings/unicode"
-import { orderedJSON } from "@mailwoman/core/values/json"
+import { orderedJSON } from "@mailwoman/sdk/values/json"
 import { basename, resolvePath } from "path-ts"
 
 import { openParquetRowStream } from "#parquet/streams"

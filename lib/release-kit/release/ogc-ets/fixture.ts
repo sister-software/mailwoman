@@ -11,11 +11,11 @@ import { makeDirectories } from "@mailwoman/core/fs/writers"
 import {
 	createLayerManifestTable,
 	LayerFreshnessPolicy,
-	LayerTier,
 	type layerschemadatabase,
 	writeLayerManifest,
 } from "@mailwoman/core/layers"
 import { isoSeconds } from "@mailwoman/core/utils"
+import { LayerTier } from "@mailwoman/license/publication"
 import {
 	type CandidateDatabase,
 	createCandidatePostcodePlaceIndex,

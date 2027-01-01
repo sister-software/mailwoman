@@ -9,6 +9,7 @@
  *   These tests pin the behavior the corpus build depends on.
  */
 
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 import { JSONSpliterator, TextSpliterator } from "spliterator"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
@@ -16,7 +17,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { unzstd, zstd } from "#fs/compression"
 import { temporaryDirectory, type TemporaryDirectory } from "#fs/temporary"
 import { writeLocalFile, writeLocalTextFile } from "#fs/writers"
-import { stringifyJSON } from "#values/json"
 
 interface Row {
 	street: string

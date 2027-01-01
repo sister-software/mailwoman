@@ -8,7 +8,7 @@
  * Flat ground-level vector layers stay hidden until the camera returns near top-down.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type {
 	ExpressionSpecification,
 	FilterSpecification,

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import type { GeocodeParent } from "@mailwoman/sdk/wire/geocode"
 import { z } from "zod"
 
 /**
@@ -9,7 +10,7 @@ import { z } from "zod"
  */
 export interface MCPToolDeps {
 	parse: (text: string, opts?: { poi?: boolean | null; verbose?: boolean | null }) => Promise<unknown>
-	geocode: (text: string, opts?: { parent?: MCPGeocodeParent | null }) => Promise<unknown>
+	geocode: (text: string, opts?: { parent?: GeocodeParent | null }) => Promise<unknown>
 	poiSearch: (q: {
 		query: string
 		poiDatabasePath?: string
@@ -145,14 +146,6 @@ const GeocodeInputSchema = z.object({
 			"How `parent` acts: hard (default) keeps only places inside it, the place itself and its ancestors; soft ranks the places inside it first."
 		),
 })
-
-/**
- * A caller's parent place for {@link MCPToolDeps.geocode}.
- */
-export interface MCPGeocodeParent {
-	id: number
-	scope: "hard" | "soft"
-}
 
 const DEFAULT_POI_SEARCH_LIMIT = 50
 const MAX_POI_SEARCH_LIMIT = 500

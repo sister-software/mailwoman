@@ -24,7 +24,7 @@ import { type APICapability, type APIProfile, resolveCapabilities } from "@mailw
 import { OGCCollectionID } from "@mailwoman/api/ogc/collections"
 import type { GeocodeBiasPoint } from "@mailwoman/api/operations/geocode/address"
 import type { TileCatalogEntry } from "@mailwoman/api/tiles/source"
-import { stringifyJSON, tryParsingJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON, tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { Hono } from "hono"
 import { cors } from "hono/cors"
 

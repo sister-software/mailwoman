@@ -8,7 +8,7 @@ import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
 import { workspacePath } from "@mailwoman/core/paths"
 import { type ChildProcess, runFile, spawnProcess } from "@mailwoman/core/scripting/process"
 import { childEnv } from "@mailwoman/core/scripting/utils"
-import { parseJSONStrict, tryParsingJSON, stringifyJSON } from "@mailwoman/core/values/json"
+import { parseJSONStrict, tryParsingJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { PathBuilder } from "path-ts"
 import { afterAll, afterEach, describe, expect, test } from "vitest"
 

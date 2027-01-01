@@ -62,6 +62,7 @@
 		"access": "public"
 	},
 	"dependencies": {
+		"@mailwoman/sdk": "workspace:*",
 		"kysely": "^0.29.9",
 		"path-ts": "^2.5.0"
 	},

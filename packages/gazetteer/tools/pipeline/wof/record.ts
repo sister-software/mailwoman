@@ -21,7 +21,7 @@ import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { git } from "@mailwoman/core/repo/git"
 import { isMailwomanWOFID } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { pythonJSONString } from "@mailwoman/core/strings/python-json"
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
+import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { parallelMap, TextSpliterator } from "spliterator"
 

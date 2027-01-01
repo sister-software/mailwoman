@@ -14,6 +14,7 @@
 	"include": ["./**/*"],
 	"exclude": ["./**/*.test.ts", "./**/*.test.tsx"],
 	"references": [
+		{ "path": "../../sdk" },
 		{ "path": "../../gazetteer" },
 		{ "path": "../../gazetteer/tools" },
 		{ "path": ".." },
@@ -28,7 +29,6 @@
 		{ "path": "../../coastal" },
 		{ "path": "../../coastal/sdk" },
 		{ "path": "../../core" },
-		{ "path": "../../core/tools" },
 		{ "path": "../../dictionaries" },
 		{ "path": "../../dictionaries/sdk" },
 		{ "path": "../../corpus" },

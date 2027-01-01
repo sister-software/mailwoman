@@ -13,7 +13,10 @@ import { useEffect } from "react"
 import { useMap } from "react-map-gl/maplibre"
 
 import { ADAPTIVE_BACKGROUND_MIN_ZOOM, chooseAdaptiveBackgroundColor } from "./adaptive-background.ts"
-import { attachLandTextureReveal } from "./land-texture-reveal.ts"
+import { attachBiomeTextureCrossfadeRule, attachLandTextureReveal } from "./land-texture-reveal.ts"
+import { getRuntimeStyleCoordinator } from "./runtime-style-coordinator.ts"
+
+const ADAPTIVE_BACKGROUND_OWNER = "adaptive-background"
 
 const BACKGROUND_LAYER_ID = "background"
 const EARTH_LAYER_ID = "earth"
@@ -81,6 +84,10 @@ export const AdaptiveBackground: React.FC = () => {
 	useEffect(() => {
 		if (!map) return
 
+		const coordinator = getRuntimeStyleCoordinator(map)
+		coordinator.claimPaintProperty(ADAPTIVE_BACKGROUND_OWNER, BACKGROUND_LAYER_ID, "background-color")
+		coordinator.claimPaintProperty(ADAPTIVE_BACKGROUND_OWNER, BACKGROUND_LAYER_ID, "background-color-transition")
+
 		let frame = 0
 		let lastColor: string | null = null
 		let lastSampleKey = ""
@@ -102,16 +109,15 @@ export const AdaptiveBackground: React.FC = () => {
 
 			if (nextColor === lastColor) return
 
-			if (!transitionApplied) {
-				map.setPaintProperty(BACKGROUND_LAYER_ID, "background-color-transition", {
-					duration: TRANSITION_DURATION_MS,
-					delay: 0,
-				})
+			coordinator.setClaimedPaintProperty(
+				ADAPTIVE_BACKGROUND_OWNER,
+				BACKGROUND_LAYER_ID,
+				"background-color",
+				nextColor,
+				!transitionApplied ? { duration: TRANSITION_DURATION_MS, delay: 0 } : undefined
+			)
 
-				transitionApplied = true
-			}
-
-			map.setPaintProperty(BACKGROUND_LAYER_ID, "background-color", nextColor)
+			transitionApplied = true
 			lastColor = nextColor
 		}
 
@@ -134,6 +140,7 @@ export const AdaptiveBackground: React.FC = () => {
 		}
 
 		const detachLandTexture = attachLandTextureReveal(map)
+		const detachBiomeCrossfade = attachBiomeTextureCrossfadeRule(map)
 
 		map.on("idle", schedule)
 		map.on("sourcedata", onSourceData)
@@ -142,7 +149,9 @@ export const AdaptiveBackground: React.FC = () => {
 
 		return () => {
 			cancelAnimationFrame(frame)
+			detachBiomeCrossfade()
 			detachLandTexture()
+			coordinator.releaseOwner(ADAPTIVE_BACKGROUND_OWNER)
 			map.off("idle", schedule)
 			map.off("sourcedata", onSourceData)
 			map.off("style.load", onStyleLoad)

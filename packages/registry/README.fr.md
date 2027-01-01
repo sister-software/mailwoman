@@ -83,8 +83,8 @@ registry.countryAirport.classifyManyInto(packed, masks)
 
 ## Attribution des données
 
-Compilé à partir d'instantanés ouverts figés : déclarations ISO 3166-1 et d'appartenance aux continents issues de [Wikidata](https://www.wikidata.org/) (CC0), `airports.csv` de [OurAirports](https://ourairports.com/) (domaine public) et l'[IANA Language Subtag Registry](https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry) (CC0 1.0).
+Compilé à partir d'instantanés ouverts figés : déclarations ISO 3166-1 et d'appartenance aux continents issues de [Wikidata](https://www.wikidata.org/) (CC0), `airports.csv` de [OurAirports](https://ourairports.com/) (domaine public), l'[IANA Language Subtag Registry](https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry) (CC0 1.0) et les classifications par groupe de revenu des pays de la [Banque mondiale](https://www.worldbank.org/ext/en/legal/terms-conditions/datasets) (CC BY 4.0).
 
 ## Licence
 
-Double licence sous `AGPL-3.0-only OR LicenseRef-Commercial`. La licence commerciale lève les obligations de partage du code source de l'AGPL — voir [mailwoman.post/license](https://mailwoman.post/license).
+Sous licence `Apache-2.0` — voir [`LICENSE`](./LICENSE) et [`NOTICE`](./NOTICE).

@@ -14,10 +14,11 @@ import {
 } from "@mailwoman/api-kit"
 import type { AddressTree } from "@mailwoman/core/decoder"
 import { type GeocodeResult, OPENSTREETMAP_CREDIT, type SourceCorroboration } from "@mailwoman/core/geocode"
-import { buildEngineStamp, type EngineStamp } from "@mailwoman/core/license"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { buildEngineStamp } from "@mailwoman/core/license"
 import { LicenseObligation } from "@mailwoman/license/obligations"
 import { OSMStandardizationRefusedError } from "@mailwoman/license/refusals"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import type { EngineStamp } from "@mailwoman/sdk/wire/geocode"
 import { beforeEach, expect, test } from "vitest"
 
 import {

@@ -25,7 +25,7 @@ import { isDirectory } from "@mailwoman/core/fs/readers/stat"
 import { removeDirectory } from "@mailwoman/core/fs/writers"
 import { repoRootPathBuilder } from "@mailwoman/core/paths"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

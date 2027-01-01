@@ -13,7 +13,7 @@
 import { type RecordedFile, sha256File } from "@mailwoman/core/crypto/hash"
 import { tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { canonicalJSON } from "@mailwoman/core/values/json"
+import { canonicalJSON } from "@mailwoman/sdk/values/json"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import type { AlignSettings } from "#build/checkpoint"

@@ -52,7 +52,7 @@ import {
 	selectionScopesOf,
 } from "@mailwoman/core/layers"
 import { isoDate } from "@mailwoman/core/utils"
-import { canonicalJSON } from "@mailwoman/core/values/json"
+import { canonicalJSON } from "@mailwoman/sdk/values/json"
 import { PathBuilder, type PathBuilderLike, relative, resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

@@ -14,12 +14,12 @@
  */
 
 import { resolveEnvFile } from "@mailwoman/core/env/env-file"
-import { errorMessage } from "@mailwoman/core/errors/schema"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { type CheckoutLocality, NodeModulesState, readCheckoutLocality } from "@mailwoman/core/module/checkout-locality"
 import { commitsAheadBehind, currentBranch, git, gitHead, trackedFiles } from "@mailwoman/core/repo/git"
 import { readReleaseConfig } from "@mailwoman/core/repo/release-config"
 import { runFile } from "@mailwoman/core/scripting/process"
+import { errorMessage } from "@mailwoman/sdk/errors/schema"
 import { resolvePath } from "path-ts"
 
 import { checkSpawnedTreeFreshness } from "#dev-mcp/process/compiled-tree"

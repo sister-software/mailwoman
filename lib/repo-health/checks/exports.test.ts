@@ -12,8 +12,8 @@
  *   file. A planted report holds none of those entries, so each case reads only the diagnostics that state a file.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { isPresent } from "@mailwoman/core/values/objects"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { RepoContext } from "#repo-health/check"

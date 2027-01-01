@@ -15,11 +15,11 @@ import {
 	createLayerManifestTable,
 	LayerFreshnessPolicy,
 	type layerschemadatabase,
-	LayerTier,
 	sourcePresentCoverageCells,
 	writeLayerCoverage,
 	writeLayerManifest,
 } from "@mailwoman/core/layers"
+import { LayerTier } from "@mailwoman/license/publication"
 import { shortCellToInt } from "@mailwoman/spatial/h3/cell"
 import { buildSealedArtifact } from "@mailwoman/sqlite/sealed/build"
 import { latLngToCell } from "@sister.software/h3"

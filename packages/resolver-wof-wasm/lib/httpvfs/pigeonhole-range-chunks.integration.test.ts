@@ -10,9 +10,10 @@
 
 import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
+import { LayerFreshnessPolicy } from "@mailwoman/core/layers"
 import { pathToFileURL } from "@mailwoman/core/module/file-url"
 import { resolveModulePath } from "@mailwoman/core/module/resolvers"
+import { LayerTier } from "@mailwoman/license/publication"
 import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import { AddressKeyLookup, type AddressStatementRunner } from "@mailwoman/resolver-wof-sqlite/address/keys/lookup"
 import { probePigeonholeEdit1InScope } from "@mailwoman/resolver-wof-sqlite/address/keys/lookup/recovery"

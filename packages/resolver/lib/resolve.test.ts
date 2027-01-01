@@ -14,7 +14,7 @@ import type {
 	ResolverBackend,
 	StreetCentroidLookup,
 } from "@mailwoman/core/resolver"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, test, vi } from "vitest"
 
 import { createWOFResolver } from "#resolve"

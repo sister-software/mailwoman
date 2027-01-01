@@ -19,12 +19,6 @@
  *   deep. A nested type literal keeps its written order.
  */
 
-import {
-	expectedWorkspaceLicense,
-	isPermissiveLicenseExpression,
-	type PermissiveLicenseExpression,
-	WORKSPACE_LICENSE_OVERRIDES,
-} from "@mailwoman/core/repo/workspace-license-policy"
 import { relative } from "path-ts"
 import * as ts from "typescript/ast"
 
@@ -165,14 +159,11 @@ function declaredShapeSites(file: string, source: ts.SourceFile): ShapeSite[] {
 }
 
 /**
- * Every shape two or more workspaces within the same license tier export under `packages/*\/lib`.
+ * Every shape two or more workspaces export under `packages/*\/lib`.
  *
- * Wire types shared across a permissive and a dual-licensed workspace are exempt.
+ * Shared wire types belong in `@mailwoman/sdk` (`MIT`) so every workspace tier can import one home.
  */
-export async function findDuplicateShapes(
-	context: RepoContext,
-	overrides: Readonly<Record<string, PermissiveLicenseExpression>> = WORKSPACE_LICENSE_OVERRIDES
-): Promise<DuplicateShape[]> {
+export async function findDuplicateShapes(context: RepoContext): Promise<DuplicateShape[]> {
 	const paths = await trackedSourcePaths(context, {
 		// Both depths: git's fnmatch reads `**` as two stars, so `lib/**/*.ts` by itself skips a file
 		// directly under `lib/` (`lib/index.ts`), the same quirk `tracked-sources.ts` documents.
@@ -201,29 +192,14 @@ export async function findDuplicateShapes(
 	const duplicates: DuplicateShape[] = []
 
 	for (const [key, sites] of byKey) {
-		const permissiveSites: ShapeSite[] = []
-		const dualLicensedSites: ShapeSite[] = []
+		const workspaces = new Set(sites.map((site) => site.workspace))
 
-		for (const site of sites) {
-			const license = expectedWorkspaceLicense(`packages/${site.workspace}`, overrides)
+		if (workspaces.size < 2) continue
 
-			if (isPermissiveLicenseExpression(license)) {
-				permissiveSites.push(site)
-			} else {
-				dualLicensedSites.push(site)
-			}
-		}
-
-		for (const tierSites of [permissiveSites, dualLicensedSites]) {
-			const workspaces = new Set(tierSites.map((site) => site.workspace))
-
-			if (workspaces.size < 2) continue
-
-			duplicates.push({
-				key,
-				sites: tierSites.toSorted((a, b) => a.file.localeCompare(b.file) || a.line - b.line),
-			})
-		}
+		duplicates.push({
+			key,
+			sites: sites.toSorted((a, b) => a.file.localeCompare(b.file) || a.line - b.line),
+		})
 	}
 
 	return duplicates.toSorted(

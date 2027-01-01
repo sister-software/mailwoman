@@ -7,8 +7,8 @@
  *   Verifies 503 on required OSM routes and `source: null` misses when OSM streets are absent.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { StreetRouteResponse } from "@mailwoman/resolver-wof-wasm/remote/street"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { env, exports } from "cloudflare:workers"
 import { describe, expect, test } from "vitest"
 

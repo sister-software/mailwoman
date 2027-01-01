@@ -5,9 +5,9 @@
  * Error responses for edge Workers.
  */
 
-import { ResourceError } from "@mailwoman/core/errors"
-import { prettyJSON } from "@mailwoman/core/values/json"
 import { ConsoleLogger } from "@mailwoman/logger"
+import { ResourceError } from "@mailwoman/sdk/errors/schema"
+import { prettyJSON } from "@mailwoman/sdk/values/json"
 
 /**
  * A JSON error response, `{ "error": <message> }`, with `status`.

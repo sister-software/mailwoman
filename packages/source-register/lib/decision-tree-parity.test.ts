@@ -11,7 +11,6 @@
  * the published models' offering, so every action that delivers its result performs `sale`.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { LicenseAction } from "@mailwoman/license/actions"
 import {
 	LicenseReviewState,
@@ -22,6 +21,7 @@ import {
 } from "@mailwoman/license/decision"
 import { SourceOperation } from "@mailwoman/license/operations"
 import { evaluateLicense, DecisionVerdict } from "@mailwoman/license/tree"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, it } from "vitest"
 
 import { readAddressSourceRegister } from "#register"

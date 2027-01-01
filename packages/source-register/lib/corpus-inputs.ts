@@ -23,7 +23,6 @@
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { resolveModulePath } from "@mailwoman/core/module/resolvers"
-import { stringifyJSON, orderedJSON } from "@mailwoman/core/values/json"
 import { actionOperations, actionPurposes, LicenseAction } from "@mailwoman/license/actions"
 import {
 	LicenseReviewState,
@@ -38,6 +37,7 @@ import { SourceOperation } from "@mailwoman/license/operations"
 import { refusingReservation, reservationProblem } from "@mailwoman/license/reservation"
 import { evaluateLicense, DecisionVerdict, type LicenseRequest } from "@mailwoman/license/tree"
 import { createLogger, type IRuntimeLogger } from "@mailwoman/logger"
+import { stringifyJSON, orderedJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath, type PathBuilderLike } from "path-ts"
 
 import { readAddressSourceRegister } from "#register"
