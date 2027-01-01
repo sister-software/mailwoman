@@ -48,6 +48,74 @@ const HTTP_GONE = 410
 const POSITION_COMPONENTS = 3
 const COLOR_COMPONENTS = 4
 const BYTES_PER_FLOAT = 4
+const MONUMENT_TRIANGLE_WARN_BUDGET = 15_000
+const FLOATING_BASE_WARN_M = 0.25
+
+/**
+ * Geometry and validation metrics returned when hot-swapping a landmark preview `.glb`.
+ */
+export interface LandmarkPreviewMetrics {
+	readonly triangleCount: number
+	readonly vertexCount: number
+	readonly widthM: number
+	readonly depthM: number
+	readonly heightM: number
+	readonly minZM: number
+	readonly hasVertexColor: boolean
+	readonly warnings: readonly string[]
+}
+
+function measureLandmarkMesh(mesh: LandmarkMesh): LandmarkPreviewMetrics {
+	let minX = Infinity
+	let maxX = -Infinity
+	let minY = Infinity
+	let maxY = -Infinity
+	let minZ = Infinity
+	let maxZ = -Infinity
+
+	for (let i = 0; i < mesh.positions.length; i += 3) {
+		const x = mesh.positions[i]!
+		const y = mesh.positions[i + 1]!
+		const z = mesh.positions[i + 2]!
+		minX = Math.min(minX, x)
+		maxX = Math.max(maxX, x)
+		minY = Math.min(minY, y)
+		maxY = Math.max(maxY, y)
+		minZ = Math.min(minZ, z)
+		maxZ = Math.max(maxZ, z)
+	}
+
+	const triangleCount = Math.floor(mesh.indices.length / 3)
+	const vertexCount = Math.floor(mesh.positions.length / 3)
+	const widthM = Number.isFinite(minX) ? maxX - minX : 0
+	const depthM = Number.isFinite(minY) ? maxY - minY : 0
+	const heightM = Number.isFinite(minZ) ? maxZ - minZ : 0
+	const minZM = Number.isFinite(minZ) ? minZ : 0
+	const warnings: string[] = []
+
+	if (!mesh.colors) {
+		warnings.push("Missing COLOR_0 vertex colors.")
+	}
+
+	if (triangleCount > MONUMENT_TRIANGLE_WARN_BUDGET) {
+		warnings.push(`Triangle count (${triangleCount}) exceeds ${MONUMENT_TRIANGLE_WARN_BUDGET}.`)
+	}
+
+	if (minZM > FLOATING_BASE_WARN_M) {
+		warnings.push(`Base sits ${minZM.toFixed(2)} m above ground (add foundation skirt <= 0 m).`)
+	}
+
+	return {
+		triangleCount,
+		vertexCount,
+		widthM,
+		depthM,
+		heightM,
+		minZM,
+		hasVertexColor: mesh.colors !== null,
+		warnings,
+	}
+}
 
 const PROCEDURAL_MESH_BUILDERS: Readonly<Record<string, () => SceneMesh>> = {
 	"tokyo-tower": tokyoTowerMesh,
@@ -225,6 +293,8 @@ export class LandmarksLayer implements CustomLayerInterface {
 	readonly #fetchImpl: typeof fetch
 	readonly #cache: LandmarkModelCache<GPULandmarkMesh>
 	readonly #procedural = new Map<string, GPULandmarkMesh>()
+	readonly #previewOverrides = new Map<string, { readonly gpu: GPULandmarkMesh; visible: boolean }>()
+	readonly #forcedLODByID = new Map<string, number>()
 	readonly #inFlight = new Map<string, { readonly path: string; readonly generation: number }>()
 	readonly #failedPaths = new Set<string>()
 	readonly #mvp = new Float32Array(16)
@@ -252,6 +322,71 @@ export class LandmarksLayer implements CustomLayerInterface {
 				}
 			}
 		)
+	}
+
+	/**
+	 * Uploads a local Look Dev preview `.glb` override for `landmarkID`, disposing any prior preview mesh.
+	 */
+	setPreviewOverride(landmarkID: string, glbBytes: Uint8Array): LandmarkPreviewMetrics {
+		const mesh = readLandmarkMesh(glbBytes)
+		const metrics = measureLandmarkMesh(mesh)
+		const gl = this.#gl
+
+		if (!gl) {
+			throw new Error("Landmarks layer is not attached to a WebGL2 context.")
+		}
+
+		const existing = this.#previewOverrides.get(landmarkID)
+
+		if (existing) {
+			this.#disposeGPU(gl, existing.gpu)
+		}
+
+		const gpu = uploadLandmarkMesh(gl, mesh, `preview://${landmarkID}`)
+		this.#previewOverrides.set(landmarkID, { gpu, visible: true })
+		this.#map?.triggerRepaint()
+
+		return metrics
+	}
+
+	/**
+	 * Toggles visibility of an uploaded Look Dev preview override for instant before/after comparison.
+	 */
+	setPreviewOverrideVisible(landmarkID: string, visible: boolean): void {
+		const entry = this.#previewOverrides.get(landmarkID)
+
+		if (!entry) return
+		entry.visible = visible
+		this.#map?.triggerRepaint()
+	}
+
+	/**
+	 * Removes and disposes a Look Dev preview override, restoring the catalog landmark mesh.
+	 */
+	clearPreviewOverride(landmarkID: string): void {
+		const entry = this.#previewOverrides.get(landmarkID)
+
+		if (!entry) return
+
+		if (this.#gl) {
+			this.#disposeGPU(this.#gl, entry.gpu)
+		}
+
+		this.#previewOverrides.delete(landmarkID)
+		this.#map?.triggerRepaint()
+	}
+
+	/**
+	 * Forces a specific LOD index for `landmarkID`, or restores auto selection when `null`.
+	 */
+	setForcedLOD(landmarkID: string, lodIndex: number | null): void {
+		if (lodIndex === null) {
+			this.#forcedLODByID.delete(landmarkID)
+		} else {
+			this.#forcedLODByID.set(landmarkID, lodIndex)
+		}
+
+		this.#map?.triggerRepaint()
 	}
 
 	/**
@@ -370,6 +505,10 @@ export class LandmarksLayer implements CustomLayerInterface {
 				}
 			}
 
+			for (const entry of this.#previewOverrides.values()) {
+				this.#disposeGPU(gl, entry.gpu)
+			}
+
 			if (this.#program) {
 				gl.deleteProgram(this.#program.program)
 			}
@@ -377,6 +516,8 @@ export class LandmarksLayer implements CustomLayerInterface {
 
 		this.#generation += 1
 		this.#procedural.clear()
+		this.#previewOverrides.clear()
+		this.#forcedLODByID.clear()
 		this.#cache.clear()
 		this.#inFlight.clear()
 		this.#failedPaths.clear()
@@ -497,6 +638,14 @@ export class LandmarksLayer implements CustomLayerInterface {
 		const drawable: Array<{ readonly landmark: Landmark; readonly gpu: GPULandmarkMesh }> = []
 
 		for (const landmark of nearLandmarks) {
+			const preview = this.#previewOverrides.get(landmark.id)
+
+			if (preview?.visible) {
+				drawable.push({ landmark, gpu: preview.gpu })
+
+				continue
+			}
+
 			if (landmark.model.format === LandmarkModelFormat.Procedural) {
 				const gpu = this.#procedural.get(landmark.id)
 
@@ -510,8 +659,16 @@ export class LandmarksLayer implements CustomLayerInterface {
 			if (!isGLBLandmark(landmark)) continue
 
 			const resident = this.#cache.get(landmark.id) ?? null
+			const forcedLOD = this.#forcedLODByID.get(landmark.id)
+
+			const forcedPath =
+				forcedLOD !== undefined && landmark.model.lods?.length
+					? (landmark.model.lods[Math.max(0, Math.min(forcedLOD, landmark.model.lods.length - 1))]?.path ??
+						landmark.model.path)
+					: null
+
 			const projectedPx = estimateLandmarkProjectedPixels(landmark, zoom)
-			const desiredPath = selectLandmarkLOD(landmark, projectedPx, resident?.path ?? null)
+			const desiredPath = forcedPath ?? selectLandmarkLOD(landmark, projectedPx, resident?.path ?? null)
 
 			if (resident) {
 				this.#cache.touch(landmark.id)

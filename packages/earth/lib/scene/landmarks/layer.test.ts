@@ -392,4 +392,47 @@ describe("LandmarksLayer generation-bound lifecycle and retry policy", () => {
 		expect(gl.deletedVAOs).toBe(1)
 		expect(gl.deletedBuffers).toBe(4)
 	})
+
+	it("uploads, toggles, replaces, and disposes Look Dev preview overrides cleanly", () => {
+		Object.defineProperty(globalThis, "WebGL2RenderingContext", {
+			value: FakeWebGL2Context,
+			configurable: true,
+			writable: true,
+		})
+
+		const gl = new FakeWebGL2Context()
+		const rawGL: unknown = gl
+		const glContext = rawGL as WebGL2RenderingContext
+		const { map } = makeFakeMap()
+		const glbBytes = makeTinyGLB()
+
+		const layer = new LandmarksLayer({
+			landmarks: [TEST_TOWER],
+			resolveModelURL: (path) => `https://tiles.mailwoman.post/${path}`,
+			onLoadedChange: () => {},
+		})
+
+		layer.onAdd(map, glContext)
+
+		const metrics = layer.setPreviewOverride(TEST_TOWER.id, glbBytes)
+		expect(metrics.triangleCount).toBe(1)
+		expect(metrics.vertexCount).toBe(3)
+		expect(metrics.hasVertexColor).toBe(true)
+		expect(gl.uploadedVAOs).toBe(1)
+		expect(gl.deletedVAOs).toBe(0)
+
+		// Replacing an existing preview disposes the prior preview GPU resources.
+		layer.setPreviewOverride(TEST_TOWER.id, glbBytes)
+		expect(gl.uploadedVAOs).toBe(2)
+		expect(gl.deletedVAOs).toBe(1)
+		expect(gl.deletedBuffers).toBe(4)
+
+		// Toggling visibility keeps GPU buffers resident. Clearing disposes them.
+		layer.setPreviewOverrideVisible(TEST_TOWER.id, false)
+		expect(gl.deletedVAOs).toBe(1)
+
+		layer.clearPreviewOverride(TEST_TOWER.id)
+		expect(gl.deletedVAOs).toBe(2)
+		expect(gl.deletedBuffers).toBe(8)
+	})
 })

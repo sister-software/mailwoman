@@ -30,6 +30,15 @@ export {
 } from "#foliage-control"
 
 export {
+	type LandmarkDropResult,
+	type LandmarkPreviewDescriptor,
+	LandmarksControl,
+	type LandmarksControlOptions,
+	type LandmarksPanelOptions,
+	mountLandmarksPanel,
+} from "#landmarks-control"
+
+export {
 	BaseSceneControl,
 	type ControlShell,
 	createColorRow,

@@ -10,13 +10,14 @@ import { isLookDevMode } from "#routes"
 /**
  * Identifiers for Earth's composable scene and Look Dev side-sheet panels.
  */
-export type EarthPanelID = "temporal" | "atmosphere" | "buildings" | "foliage" | "transitions"
+export type EarthPanelID = "temporal" | "atmosphere" | "buildings" | "foliage" | "landmarks" | "transitions"
 
 const KNOWN_PANEL_IDS: ReadonlySet<string> = new Set<EarthPanelID>([
 	"temporal",
 	"atmosphere",
 	"buildings",
 	"foliage",
+	"landmarks",
 	"transitions",
 ])
 
@@ -27,6 +28,7 @@ const LOOKDEV_EARTH_PANEL_IDS: readonly EarthPanelID[] = [
 	"atmosphere",
 	"buildings",
 	"foliage",
+	"landmarks",
 	"transitions",
 ]
 

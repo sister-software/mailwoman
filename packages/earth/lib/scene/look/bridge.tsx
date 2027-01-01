@@ -14,6 +14,7 @@ import { createContext, type ReactNode, useCallback, useContext, useState, useSy
 import { BridgeHeightSampler } from "../bridges/height-sampler.ts"
 import type { CompactBridgesLayer } from "../bridges/layer.ts"
 import type { CompactBuildingsLayer } from "../compact-buildings/layer.ts"
+import type { LandmarksLayer } from "../landmarks/layer.ts"
 import type { ActiveLandmarkCredit } from "../landmarks/runtime-catalog.ts"
 import type { InstancedTreesLayer } from "../trees/layer.ts"
 
@@ -24,6 +25,7 @@ export class SceneLayerRegistry {
 	#trees: InstancedTreesLayer | null = null
 	#compactBuildings: CompactBuildingsLayer | null = null
 	#compactBridges: CompactBridgesLayer | null = null
+	#landmarks: LandmarksLayer | null = null
 	readonly #bridgeHeightSampler = new BridgeHeightSampler()
 	#temporalPlayback: TemporalPlaybackController | null = null
 	#transitionsSweep: TransitionsSweepController | null = null
@@ -90,6 +92,10 @@ export class SceneLayerRegistry {
 		return this.#compactBridges
 	}
 
+	get landmarks(): LandmarksLayer | null {
+		return this.#landmarks
+	}
+
 	get bridgeHeightSampler(): BridgeHeightSampler {
 		return this.#bridgeHeightSampler
 	}
@@ -128,6 +134,16 @@ export class SceneLayerRegistry {
 		return () => {
 			if (this.#compactBridges === layer) {
 				this.#compactBridges = null
+			}
+		}
+	}
+
+	registerLandmarks(layer: LandmarksLayer): () => void {
+		this.#landmarks = layer
+
+		return () => {
+			if (this.#landmarks === layer) {
+				this.#landmarks = null
 			}
 		}
 	}

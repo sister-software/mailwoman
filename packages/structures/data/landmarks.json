@@ -1648,15 +1648,75 @@
 		"deckProfile": [
 			{
 				"label": "anchorage.manhattan",
-				"lon": -74.000657,
-				"lat": 40.709127,
+				"lon": -74.0006529,
+				"lat": 40.7091233,
 				"elevationM": 25.5
 			},
 			{
+				"label": "station.01",
+				"lon": -73.9994941,
+				"lat": 40.7082015,
+				"elevationM": 30.9
+			},
+			{
 				"label": "tower.manhattan",
-				"lon": -73.998334,
-				"lat": 40.707269,
+				"lon": -73.9983353,
+				"lat": 40.7072797,
 				"elevationM": 36.3
+			},
+			{
+				"label": "station.03",
+				"lon": -73.9981365,
+				"lat": 40.7071216,
+				"elevationM": 37.212
+			},
+			{
+				"label": "station.04",
+				"lon": -73.9979377,
+				"lat": 40.7069635,
+				"elevationM": 38.028
+			},
+			{
+				"label": "station.05",
+				"lon": -73.9977389,
+				"lat": 40.7068054,
+				"elevationM": 38.748
+			},
+			{
+				"label": "station.06",
+				"lon": -73.9975402,
+				"lat": 40.7066472,
+				"elevationM": 39.372
+			},
+			{
+				"label": "station.07",
+				"lon": -73.9973414,
+				"lat": 40.7064891,
+				"elevationM": 39.9
+			},
+			{
+				"label": "station.08",
+				"lon": -73.9971426,
+				"lat": 40.706331,
+				"elevationM": 40.332
+			},
+			{
+				"label": "station.09",
+				"lon": -73.9969438,
+				"lat": 40.7061729,
+				"elevationM": 40.668
+			},
+			{
+				"label": "station.10",
+				"lon": -73.9967451,
+				"lat": 40.7060147,
+				"elevationM": 40.908
+			},
+			{
+				"label": "station.11",
+				"lon": -73.9965463,
+				"lat": 40.7058566,
+				"elevationM": 41.052
 			},
 			{
 				"label": "midspan",
@@ -1665,15 +1725,75 @@
 				"elevationM": 41.1
 			},
 			{
+				"label": "station.13",
+				"lon": -73.9961487,
+				"lat": 40.7055404,
+				"elevationM": 41.052
+			},
+			{
+				"label": "station.14",
+				"lon": -73.9959499,
+				"lat": 40.7053822,
+				"elevationM": 40.908
+			},
+			{
+				"label": "station.15",
+				"lon": -73.9957512,
+				"lat": 40.7052241,
+				"elevationM": 40.668
+			},
+			{
+				"label": "station.16",
+				"lon": -73.9955524,
+				"lat": 40.705066,
+				"elevationM": 40.332
+			},
+			{
+				"label": "station.17",
+				"lon": -73.9953536,
+				"lat": 40.7049079,
+				"elevationM": 39.9
+			},
+			{
+				"label": "station.18",
+				"lon": -73.9951548,
+				"lat": 40.7047497,
+				"elevationM": 39.372
+			},
+			{
+				"label": "station.19",
+				"lon": -73.9949561,
+				"lat": 40.7045916,
+				"elevationM": 38.748
+			},
+			{
+				"label": "station.20",
+				"lon": -73.9947573,
+				"lat": 40.7044335,
+				"elevationM": 38.028
+			},
+			{
+				"label": "station.21",
+				"lon": -73.9945585,
+				"lat": 40.7042754,
+				"elevationM": 37.212
+			},
+			{
 				"label": "tower.brooklyn",
-				"lon": -73.994354,
-				"lat": 40.704103,
+				"lon": -73.9943597,
+				"lat": 40.7041172,
 				"elevationM": 36.3
 			},
 			{
+				"label": "station.23",
+				"lon": -73.9932009,
+				"lat": 40.7031954,
+				"elevationM": 30.9
+			},
+			{
 				"label": "anchorage.brooklyn",
-				"lon": -73.992038,
-				"lat": 40.70227,
+				"lon": -73.9920421,
+				"lat": 40.7022735,
 				"elevationM": 25.5
 			}
 		],
@@ -2968,15 +3088,75 @@
 		"deckProfile": [
 			{
 				"label": "anchorage.south",
-				"lon": -122.477518,
-				"lat": 37.810945,
+				"lon": -122.4775166,
+				"lat": 37.8109705,
 				"elevationM": 63.5
 			},
 			{
+				"label": "station.01",
+				"lon": -122.4776981,
+				"lat": 37.8125046,
+				"elevationM": 65.25
+			},
+			{
 				"label": "tower.south",
-				"lon": -122.47788,
-				"lat": 37.814022,
+				"lon": -122.4778796,
+				"lat": 37.8140386,
 				"elevationM": 67
+			},
+			{
+				"label": "station.03",
+				"lon": -122.4779473,
+				"lat": 37.8146112,
+				"elevationM": 67.665
+			},
+			{
+				"label": "station.04",
+				"lon": -122.478015,
+				"lat": 37.8151837,
+				"elevationM": 68.26
+			},
+			{
+				"label": "station.05",
+				"lon": -122.4780828,
+				"lat": 37.8157563,
+				"elevationM": 68.785
+			},
+			{
+				"label": "station.06",
+				"lon": -122.4781505,
+				"lat": 37.8163288,
+				"elevationM": 69.24
+			},
+			{
+				"label": "station.07",
+				"lon": -122.4782183,
+				"lat": 37.8169014,
+				"elevationM": 69.625
+			},
+			{
+				"label": "station.08",
+				"lon": -122.478286,
+				"lat": 37.8174739,
+				"elevationM": 69.94
+			},
+			{
+				"label": "station.09",
+				"lon": -122.4783538,
+				"lat": 37.8180464,
+				"elevationM": 70.185
+			},
+			{
+				"label": "station.10",
+				"lon": -122.4784215,
+				"lat": 37.818619,
+				"elevationM": 70.36
+			},
+			{
+				"label": "station.11",
+				"lon": -122.4784893,
+				"lat": 37.8191915,
+				"elevationM": 70.465
 			},
 			{
 				"label": "midspan",
@@ -2985,15 +3165,75 @@
 				"elevationM": 70.5
 			},
 			{
+				"label": "station.13",
+				"lon": -122.4786247,
+				"lat": 37.8203365,
+				"elevationM": 70.465
+			},
+			{
+				"label": "station.14",
+				"lon": -122.4786925,
+				"lat": 37.820909,
+				"elevationM": 70.36
+			},
+			{
+				"label": "station.15",
+				"lon": -122.4787602,
+				"lat": 37.8214815,
+				"elevationM": 70.185
+			},
+			{
+				"label": "station.16",
+				"lon": -122.478828,
+				"lat": 37.822054,
+				"elevationM": 69.94
+			},
+			{
+				"label": "station.17",
+				"lon": -122.4788957,
+				"lat": 37.8226265,
+				"elevationM": 69.625
+			},
+			{
+				"label": "station.18",
+				"lon": -122.4789635,
+				"lat": 37.823199,
+				"elevationM": 69.24
+			},
+			{
+				"label": "station.19",
+				"lon": -122.4790312,
+				"lat": 37.8237715,
+				"elevationM": 68.785
+			},
+			{
+				"label": "station.20",
+				"lon": -122.479099,
+				"lat": 37.824344,
+				"elevationM": 68.26
+			},
+			{
+				"label": "station.21",
+				"lon": -122.4791667,
+				"lat": 37.8249165,
+				"elevationM": 67.665
+			},
+			{
 				"label": "tower.north",
-				"lon": -122.479234,
-				"lat": 37.825506,
+				"lon": -122.4792344,
+				"lat": 37.8254889,
 				"elevationM": 67
 			},
 			{
+				"label": "station.23",
+				"lon": -122.4794159,
+				"lat": 37.8270227,
+				"elevationM": 65.25
+			},
+			{
 				"label": "anchorage.north",
-				"lon": -122.479596,
-				"lat": 37.828583,
+				"lon": -122.4795974,
+				"lat": 37.8285565,
 				"elevationM": 63.5
 			}
 		],
@@ -5621,15 +5861,63 @@
 		"deckProfile": [
 			{
 				"label": "anchorage.manhattan",
-				"lon": -73.992599,
-				"lat": 40.710807,
+				"lon": -73.9925994,
+				"lat": 40.7107802,
 				"elevationM": 25
 			},
 			{
+				"label": "station.01",
+				"lon": -73.9920449,
+				"lat": 40.7097901,
+				"elevationM": 31.25
+			},
+			{
 				"label": "tower.manhattan",
-				"lon": -73.99149,
-				"lat": 40.708813,
+				"lon": -73.9914905,
+				"lat": 40.7087999,
 				"elevationM": 37.5
+			},
+			{
+				"label": "station.03",
+				"lon": -73.991362,
+				"lat": 40.7085705,
+				"elevationM": 38.344
+			},
+			{
+				"label": "station.04",
+				"lon": -73.9912336,
+				"lat": 40.7083412,
+				"elevationM": 39.075
+			},
+			{
+				"label": "station.05",
+				"lon": -73.9911052,
+				"lat": 40.7081118,
+				"elevationM": 39.694
+			},
+			{
+				"label": "station.06",
+				"lon": -73.9909767,
+				"lat": 40.7078824,
+				"elevationM": 40.2
+			},
+			{
+				"label": "station.07",
+				"lon": -73.9908483,
+				"lat": 40.7076531,
+				"elevationM": 40.594
+			},
+			{
+				"label": "station.08",
+				"lon": -73.9907199,
+				"lat": 40.7074237,
+				"elevationM": 40.875
+			},
+			{
+				"label": "station.09",
+				"lon": -73.9905914,
+				"lat": 40.7071944,
+				"elevationM": 41.044
 			},
 			{
 				"label": "midspan",
@@ -5638,15 +5926,63 @@
 				"elevationM": 41.1
 			},
 			{
+				"label": "station.11",
+				"lon": -73.9903346,
+				"lat": 40.7067356,
+				"elevationM": 41.044
+			},
+			{
+				"label": "station.12",
+				"lon": -73.9902061,
+				"lat": 40.7065063,
+				"elevationM": 40.875
+			},
+			{
+				"label": "station.13",
+				"lon": -73.9900777,
+				"lat": 40.7062769,
+				"elevationM": 40.594
+			},
+			{
+				"label": "station.14",
+				"lon": -73.9899493,
+				"lat": 40.7060475,
+				"elevationM": 40.2
+			},
+			{
+				"label": "station.15",
+				"lon": -73.9898208,
+				"lat": 40.7058182,
+				"elevationM": 39.694
+			},
+			{
+				"label": "station.16",
+				"lon": -73.9896924,
+				"lat": 40.7055888,
+				"elevationM": 39.075
+			},
+			{
+				"label": "station.17",
+				"lon": -73.989564,
+				"lat": 40.7053594,
+				"elevationM": 38.344
+			},
+			{
 				"label": "tower.brooklyn",
-				"lon": -73.989436,
-				"lat": 40.705117,
+				"lon": -73.9894355,
+				"lat": 40.7051301,
 				"elevationM": 37.5
 			},
 			{
+				"label": "station.19",
+				"lon": -73.9888811,
+				"lat": 40.7041398,
+				"elevationM": 31.25
+			},
+			{
 				"label": "anchorage.brooklyn",
-				"lon": -73.988327,
-				"lat": 40.703123,
+				"lon": -73.9883266,
+				"lat": 40.7031496,
 				"elevationM": 25
 			}
 		],
@@ -7868,15 +8204,63 @@
 		"deckProfile": [
 			{
 				"label": "approach.south",
-				"lon": 151.2078279,
-				"lat": -33.8568629,
+				"lon": 151.2078282,
+				"lat": -33.8568552,
 				"elevationM": 42
 			},
 			{
+				"label": "station.01",
+				"lon": 151.2085535,
+				"lat": -33.8556963,
+				"elevationM": 46.25
+			},
+			{
 				"label": "pylon.south",
-				"lon": 151.2092871,
-				"lat": -33.8545275,
+				"lon": 151.2092787,
+				"lat": -33.8545374,
 				"elevationM": 50.5
+			},
+			{
+				"label": "station.03",
+				"lon": 151.2094556,
+				"lat": -33.8542547,
+				"elevationM": 51.086
+			},
+			{
+				"label": "station.04",
+				"lon": 151.2096325,
+				"lat": -33.853972,
+				"elevationM": 51.594
+			},
+			{
+				"label": "station.05",
+				"lon": 151.2098094,
+				"lat": -33.8536894,
+				"elevationM": 52.023
+			},
+			{
+				"label": "station.06",
+				"lon": 151.2099863,
+				"lat": -33.8534067,
+				"elevationM": 52.375
+			},
+			{
+				"label": "station.07",
+				"lon": 151.2101631,
+				"lat": -33.853124,
+				"elevationM": 52.648
+			},
+			{
+				"label": "station.08",
+				"lon": 151.21034,
+				"lat": -33.8528413,
+				"elevationM": 52.844
+			},
+			{
+				"label": "station.09",
+				"lon": 151.2105169,
+				"lat": -33.8525587,
+				"elevationM": 52.961
 			},
 			{
 				"label": "midspan",
@@ -7885,15 +8269,111 @@
 				"elevationM": 53
 			},
 			{
+				"label": "station.11",
+				"lon": 151.2108707,
+				"lat": -33.8519933,
+				"elevationM": 52.961
+			},
+			{
+				"label": "station.12",
+				"lon": 151.2110476,
+				"lat": -33.8517107,
+				"elevationM": 52.844
+			},
+			{
+				"label": "station.13",
+				"lon": 151.2112245,
+				"lat": -33.851428,
+				"elevationM": 52.648
+			},
+			{
+				"label": "station.14",
+				"lon": 151.2114013,
+				"lat": -33.8511453,
+				"elevationM": 52.375
+			},
+			{
+				"label": "station.15",
+				"lon": 151.2115782,
+				"lat": -33.8508626,
+				"elevationM": 52.023
+			},
+			{
+				"label": "station.16",
+				"lon": 151.2117551,
+				"lat": -33.8505799,
+				"elevationM": 51.594
+			},
+			{
+				"label": "station.17",
+				"lon": 151.211932,
+				"lat": -33.8502973,
+				"elevationM": 51.086
+			},
+			{
 				"label": "pylon.north",
-				"lon": 151.2121006,
-				"lat": -33.8500245,
+				"lon": 151.2121089,
+				"lat": -33.8500146,
 				"elevationM": 50.5
+			},
+			{
+				"label": "station.19",
+				"lon": 151.2122283,
+				"lat": -33.8498006,
+				"elevationM": 49.65
+			},
+			{
+				"label": "station.20",
+				"lon": 151.2123295,
+				"lat": -33.8495787,
+				"elevationM": 48.8
+			},
+			{
+				"label": "station.21",
+				"lon": 151.2124145,
+				"lat": -33.8493498,
+				"elevationM": 47.95
+			},
+			{
+				"label": "station.22",
+				"lon": 151.2124842,
+				"lat": -33.8491144,
+				"elevationM": 47.1
+			},
+			{
+				"label": "station.23",
+				"lon": 151.2125394,
+				"lat": -33.8488726,
+				"elevationM": 46.25
+			},
+			{
+				"label": "station.24",
+				"lon": 151.2125805,
+				"lat": -33.8486248,
+				"elevationM": 45.4
+			},
+			{
+				"label": "station.25",
+				"lon": 151.212608,
+				"lat": -33.8483711,
+				"elevationM": 44.55
+			},
+			{
+				"label": "station.26",
+				"lon": 151.212622,
+				"lat": -33.8481116,
+				"elevationM": 43.7
+			},
+			{
+				"label": "station.27",
+				"lon": 151.2126229,
+				"lat": -33.8478464,
+				"elevationM": 42.85
 			},
 			{
 				"label": "approach.north",
 				"lon": 151.212611,
-				"lat": -33.847576,
+				"lat": -33.8475757,
 				"elevationM": 42
 			}
 		],
@@ -8950,20 +9430,20 @@
 		"deckProfile": [
 			{
 				"label": "anchorage.south",
-				"lon": -0.0761822,
-				"lat": 51.5043078,
+				"lon": -0.076216,
+				"lat": 51.5042666,
 				"elevationM": 9
 			},
 			{
 				"label": "abutment.south",
 				"lon": -0.0761401,
-				"lat": 51.5043703,
+				"lat": 51.5043783,
 				"elevationM": 9
 			},
 			{
 				"label": "tower.south",
 				"lon": -0.0755978,
-				"lat": 51.5051734,
+				"lat": 51.5051758,
 				"elevationM": 9
 			},
 			{
@@ -8975,19 +9455,19 @@
 			{
 				"label": "tower.north",
 				"lon": -0.0751354,
-				"lat": 51.5058582,
+				"lat": 51.5058558,
 				"elevationM": 9
 			},
 			{
 				"label": "abutment.north",
 				"lon": -0.0745931,
-				"lat": 51.5066613,
+				"lat": 51.5066533,
 				"elevationM": 9
 			},
 			{
 				"label": "anchorage.north",
-				"lon": -0.074551,
-				"lat": 51.5067238,
+				"lon": -0.0745172,
+				"lat": 51.506765,
 				"elevationM": 9
 			}
 		],
