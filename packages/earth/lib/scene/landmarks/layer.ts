@@ -9,6 +9,7 @@
 
 import type { ResolvedSceneLook } from "@mailwoman/cartographer/look"
 import { hexToLinearRGB } from "@mailwoman/cartographer/styles/color"
+import type { LandmarkDropResult } from "@mailwoman/maplibre-scene-controls/landmarks-control"
 import { type LatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { mercatorMetersPerWorldUnit } from "@mailwoman/spatial/projection/web-mercator"
 import {
@@ -51,21 +52,7 @@ const BYTES_PER_FLOAT = 4
 const MONUMENT_TRIANGLE_WARN_BUDGET = 15_000
 const FLOATING_BASE_WARN_M = 0.25
 
-/**
- * Geometry and validation metrics returned when hot-swapping a landmark preview `.glb`.
- */
-export interface LandmarkPreviewMetrics {
-	readonly triangleCount: number
-	readonly vertexCount: number
-	readonly widthM: number
-	readonly depthM: number
-	readonly heightM: number
-	readonly minZM: number
-	readonly hasVertexColor: boolean
-	readonly warnings: readonly string[]
-}
-
-function measureLandmarkMesh(mesh: LandmarkMesh): LandmarkPreviewMetrics {
+function measureLandmarkMesh(mesh: LandmarkMesh): LandmarkDropResult {
 	let minX = Infinity
 	let maxX = -Infinity
 	let minY = Infinity
@@ -327,7 +314,7 @@ export class LandmarksLayer implements CustomLayerInterface {
 	/**
 	 * Uploads a local Look Dev preview `.glb` override for `landmarkID`, disposing any prior preview mesh.
 	 */
-	setPreviewOverride(landmarkID: string, glbBytes: Uint8Array): LandmarkPreviewMetrics {
+	setPreviewOverride(landmarkID: string, glbBytes: Uint8Array): LandmarkDropResult {
 		const mesh = readLandmarkMesh(glbBytes)
 		const metrics = measureLandmarkMesh(mesh)
 		const gl = this.#gl
