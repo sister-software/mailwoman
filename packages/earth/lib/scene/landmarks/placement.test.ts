@@ -6,6 +6,7 @@ import { describe, expect, test } from "vitest"
 
 import {
 	collectLoadedLandmarkSuppressions,
+	estimateLandmarkProjectedPixels,
 	filterVisibleSuppressionAreas,
 	resolveLandmarkElevationFromInputs,
 	selectLandmarkLOD,
@@ -147,6 +148,44 @@ describe("selectLandmarkLOD", () => {
 		// Screen height above 180 * 1.15 switches up to lod0.
 		expect(selectLandmarkLOD(bridge, 220, "landmarks/brooklyn-bridge/a1b2c3d4-lod1.glb")).toBe(
 			"landmarks/brooklyn-bridge/a1b2c3d4-lod0.glb"
+		)
+	})
+})
+
+describe("estimateLandmarkProjectedPixels", () => {
+	test("keeps tall narrow towers height-driven while lifting long bridges and broad museums", () => {
+		const tower = makeLandmark(1, 2.2945, 48.8583, { height: 310.5, suppressRadius: 95 })
+		const narrowHeightOnly = makeLandmark(2, 2.2945, 48.8583, { height: 310.5, suppressRadius: 10 })
+
+		expect(estimateLandmarkProjectedPixels(tower, 14)).toBeCloseTo(
+			estimateLandmarkProjectedPixels(narrowHeightOnly, 14),
+			6
+		)
+
+		// Long bridge (84.3 m tall, ~1,100 m corridor) projects well above its 84.3 m height alone.
+		const bridge = makeLandmark(3, -73.9963, 40.7057, {
+			height: 84.3,
+			suppressRadius: 35,
+			suppressBridgeCorridor: [
+				[-74.0005, 40.7092],
+				[-73.9921, 40.7022],
+				[-73.9924, 40.7019],
+				[-74.0008, 40.7089],
+			],
+		})
+
+		const bridgeHeightOnly = makeLandmark(4, -73.9963, 40.7057, { height: 84.3, suppressRadius: 10 })
+
+		expect(estimateLandmarkProjectedPixels(bridge, 14)).toBeGreaterThan(
+			estimateLandmarkProjectedPixels(bridgeHeightOnly, 14) * 3
+		)
+
+		// Broad low museum (35 m tall, 185 m suppressRadius) projects wider than height alone.
+		const museum = makeLandmark(5, -73.9632, 40.7794, { height: 35, suppressRadius: 185 })
+		const museumHeightOnly = makeLandmark(6, -73.9632, 40.7794, { height: 35, suppressRadius: 10 })
+
+		expect(estimateLandmarkProjectedPixels(museum, 15)).toBeGreaterThan(
+			estimateLandmarkProjectedPixels(museumHeightOnly, 15) * 3
 		)
 	})
 })

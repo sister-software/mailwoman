@@ -245,7 +245,12 @@ export class LandmarksLayer implements CustomLayerInterface {
 
 		this.#cache = new LandmarkModelCache<GPULandmarkMesh>(
 			MAX_RESIDENT_LANDMARKS,
-			options.gpuBudgetBytes ?? DEFAULT_LANDMARK_GPU_BUDGET_BYTES
+			options.gpuBudgetBytes ?? DEFAULT_LANDMARK_GPU_BUDGET_BYTES,
+			(_id, gpu) => {
+				if (this.#gl) {
+					this.#disposeGPU(this.#gl, gpu)
+				}
+			}
 		)
 	}
 
@@ -428,18 +433,10 @@ export class LandmarksLayer implements CustomLayerInterface {
 				const mesh = readLandmarkMesh(new Uint8Array(buffer))
 				const uploaded = uploadLandmarkMesh(gl, mesh, path)
 				const previous = this.#cache.get(landmark.id)
-				const evicted = this.#cache.setLoaded(landmark.id, uploaded, protectedIDs, uploaded.bytes)
+				this.#cache.setLoaded(landmark.id, uploaded, protectedIDs, uploaded.bytes)
 
 				if (previous) {
 					this.#disposeGPU(gl, previous)
-				}
-
-				for (const evictedID of evicted) {
-					const stale = this.#cache.delete(evictedID)
-
-					if (stale) {
-						this.#disposeGPU(gl, stale)
-					}
 				}
 
 				this.#map?.triggerRepaint()
@@ -526,15 +523,7 @@ export class LandmarksLayer implements CustomLayerInterface {
 			}
 		}
 
-		const evicted = this.#cache.evictOverflow(nearIDs)
-
-		for (const id of evicted) {
-			const gpu = this.#cache.delete(id)
-
-			if (gpu) {
-				this.#disposeGPU(gl, gpu)
-			}
-		}
+		this.#cache.evictOverflow(nearIDs)
 
 		this.#reportLoaded(
 			drawable.map((entry) => entry.landmark),

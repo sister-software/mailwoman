@@ -23,12 +23,18 @@ interface CacheEntry<TMesh> {
 export class LandmarkModelCache<TMesh> {
 	readonly #maxEntries: number
 	readonly #maxBytes: number
+	readonly #onEvict: ((id: string, mesh: TMesh) => void) | undefined
 	readonly #entries = new Map<string, CacheEntry<TMesh>>()
 	#totalBytes = 0
 
-	constructor(maxEntries: number = LANDMARK_MODEL_CACHE_LIMIT, maxBytes: number = DEFAULT_LANDMARK_GPU_BUDGET_BYTES) {
+	constructor(
+		maxEntries: number = LANDMARK_MODEL_CACHE_LIMIT,
+		maxBytes: number = DEFAULT_LANDMARK_GPU_BUDGET_BYTES,
+		onEvict?: (id: string, mesh: TMesh) => void
+	) {
 		this.#maxEntries = Math.max(1, Math.floor(maxEntries))
 		this.#maxBytes = Math.max(1, Math.floor(maxBytes))
+		this.#onEvict = onEvict
 	}
 
 	get size(): number {
@@ -102,6 +108,10 @@ export class LandmarkModelCache<TMesh> {
 			this.#totalBytes -= entry.bytes
 			this.#entries.delete(id)
 			evicted.push(id)
+
+			if (entry.mesh !== null) {
+				this.#onEvict?.(id, entry.mesh)
+			}
 		}
 
 		return evicted
