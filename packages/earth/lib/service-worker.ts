@@ -235,9 +235,9 @@ const TILE_HOST = PRODUCTION_CONFIG.tileWorkerURL.hostname
 const PLACES_HOST = PRODUCTION_CONFIG.landmarkAPIURL.hostname
 
 /**
- * A tile path ends in `/<z>/<x>/<y>.<extension>`, the tile Worker's tile route.
+ * A tile or content-addressed foliage pack path served by the tile Worker.
  */
-const TILE_PATH = /\/\d+\/\d+\/\d+\.[a-z0-9]+$/u
+const TILE_PATH = /^(?:.*\/\d+\/\d+\/\d+\.[a-z0-9]+|\/foliage\/[0-9a-f]{8,64}-pack\.bin)$/u
 
 self.addEventListener("install", () => {
 	void self.skipWaiting()
@@ -326,17 +326,6 @@ registerRoute(
 registerRoute(
 	({ url }) =>
 		url.origin === self.location.origin && url.pathname.startsWith(`${PRODUCTION_CONFIG.sqliteRuntimeBaseURL}/`),
-	new NetworkFirst({
-		cacheName: APP_ASSET_CACHE,
-		networkTimeoutSeconds: NAVIGATION_NETWORK_TIMEOUT_SECONDS,
-		plugins: [rejectHTMLFallbackPlugin(), new CacheableResponsePlugin({ statuses: [200] }), tornBodyPlugin()],
-	})
-)
-
-// The baked 3D foliage pack (`/foliage/pack.bin`) has no content hash, so network-first
-// keeps updated models fresh while caching the pack for offline 3D tree rendering.
-registerRoute(
-	({ url }) => url.origin === self.location.origin && url.pathname.startsWith("/foliage/"),
 	new NetworkFirst({
 		cacheName: APP_ASSET_CACHE,
 		networkTimeoutSeconds: NAVIGATION_NETWORK_TIMEOUT_SECONDS,

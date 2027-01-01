@@ -10,6 +10,7 @@
 
 import { TreePalette } from "@mailwoman/cartographer/base/trees"
 import { hexToLinearRGB } from "@mailwoman/cartographer/styles/color"
+import foliageManifest from "@mailwoman/structures/data/foliage.json" with { type: "json" }
 
 /**
  * Stable index for each of the 24 foliage archetypes in `MWF1` pack order.
@@ -79,12 +80,19 @@ export const FOLIAGE_ARCHETYPE_SLUGS: readonly string[] = [
 export const FOLIAGE_ARCHETYPE_COUNT = 24
 
 /**
- * Static asset path served by Earth's Vite public directory.
+ * Content-addressed R2 object path for the active `MWF1` foliage pack served by the tile Worker.
  */
-export const FOLIAGE_PACK_URL = "/foliage/pack.bin"
+const FOLIAGE_PACK_PATH = foliageManifest.path
 
 /**
- * Packed material codes written by `build-foliage-pack.run.ts` and expanded at decode time.
+ * Resolves the active content-addressed `MWF1` foliage pack URL against `tileWorkerURL`.
+ */
+export function resolveFoliagePackURL(tileWorkerURL: URL): string {
+	return new URL(FOLIAGE_PACK_PATH, tileWorkerURL).href
+}
+
+/**
+ * Packed material codes written by `mailwoman/ffs` (`tools/foliage.run.ts`) and expanded at decode time.
  */
 export const FoliageMaterialCode = {
 	TrunkBrown: 0,

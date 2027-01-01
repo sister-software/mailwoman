@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { describe, expect, test } from "vitest"
 
 import { classifyHabitatFoliage, classifyTreeInstance, TREE_FOLIAGE_PALETTE } from "#scene/trees/archetypes"
@@ -14,6 +12,7 @@ import {
 	FOLIAGE_VERTEX_STRIDE,
 	FoliageArchetypeID,
 	FoliageMaterialCode,
+	resolveFoliagePackURL,
 } from "#scene/trees/foliage-pack"
 
 const VERTEX_FLOATS = FOLIAGE_VERTEX_STRIDE / Float32Array.BYTES_PER_ELEMENT
@@ -29,9 +28,34 @@ const CONIFER_ARCHETYPE_IDS = new Set<FoliageArchetypeID>([
 const PALM_ARCHETYPE_IDS = new Set<FoliageArchetypeID>([FoliageArchetypeID.FanPalm, FoliageArchetypeID.FeatherPalm])
 
 describe("MWF1 designer foliage pack and 24-archetype routing", () => {
-	test("decodes all 24 baked foliage models grounded at z=0 with valid bounds, masks, and shadows", async () => {
-		const bytes = await readLocalBuffer(resolvePackagePath("@mailwoman/earth", "public", "foliage", "pack.bin"))
-		const archetypes = decodeFoliagePack(bytes)
+	test("resolves the content-addressed R2 foliage pack URL and decodes all 24 archetypes with bounds, masks, and shadows", () => {
+		expect(resolveFoliagePackURL(new URL("https://tiles.mailwoman.post/"))).toMatch(
+			/^https:\/\/tiles\.mailwoman\.post\/foliage\/[0-9a-f]{8,64}-pack\.bin$/u
+		)
+
+		const synthetic = FOLIAGE_ARCHETYPE_SLUGS.map((_, i) => ({
+			id: i as FoliageArchetypeID,
+			vertices: [
+				{ px: 0, py: 0, pz: 0, nx: 0, ny: 0, nz: 1, material: FoliageMaterialCode.TrunkBrown, ao: 0.9 },
+				{ px: 0.4, py: 0, pz: 1, nx: 0, ny: 1, nz: 0, material: FoliageMaterialCode.FoliagePalette, ao: 1 },
+				{
+					px: -0.4,
+					py: 0.2,
+					pz: 0.6,
+					nx: -1,
+					ny: 0,
+					nz: 0,
+					material: FoliageMaterialCode.FoliageVioletAccent,
+					ao: 0.85,
+				},
+			],
+			indices: [0, 1, 2],
+			naturalAspect: 0.85,
+			shadowRadius: 0.45,
+			hasTrunk: true,
+		}))
+
+		const archetypes = decodeFoliagePack(encodeFoliagePack(synthetic))
 
 		expect(archetypes).toHaveLength(FOLIAGE_ARCHETYPE_COUNT)
 
@@ -43,8 +67,7 @@ describe("MWF1 designer foliage pack and 24-archetype routing", () => {
 			expect(entry.naturalAspect).toBeGreaterThan(0.15)
 			expect(entry.naturalAspect).toBeLessThan(3.5)
 			expect(geom.vertices.length % VERTEX_FLOATS).toBe(0)
-			expect(geom.bodyIndexCount).toBeGreaterThanOrEqual(150)
-			expect(geom.bodyIndexCount).toBeLessThanOrEqual(500)
+			expect(geom.bodyIndexCount).toBe(3)
 			expect(geom.shadowIndexCount).toBeGreaterThan(0)
 			expect(geom.bodyIndexOffset).toBe(geom.shadowIndexCount)
 			expect(geom.shadowIndexCount + geom.bodyIndexCount).toBe(geom.indices.length)
@@ -75,10 +98,7 @@ describe("MWF1 designer foliage pack and 24-archetype routing", () => {
 			expect(maxZ).toBeLessThanOrEqual(1.02)
 			expect(foliageVertices).toBeGreaterThan(0)
 			expect(shadowVertices).toBeGreaterThan(0)
-
-			if (entry.hasTrunk) {
-				expect(trunkVertices).toBeGreaterThan(0)
-			}
+			expect(trunkVertices).toBeGreaterThan(0)
 		}
 	})
 

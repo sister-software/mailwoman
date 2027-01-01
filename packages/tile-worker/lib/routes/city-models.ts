@@ -34,6 +34,7 @@ export const CITY_TILESET_FILE = "[a-zA-Z0-9_\\-]+(?:/[a-zA-Z0-9_\\-]+)*\\.(?:js
 const CONTENT_TYPES: Readonly<Record<string, string>> = {
 	json: "application/json",
 	glb: "model/gltf-binary",
+	bin: "application/octet-stream",
 }
 
 /**
@@ -72,6 +73,22 @@ export async function serveLandmarkModel(c: Context<TileWorkerHono>): Promise<Re
 	const cacheControl = file.includes("/") ? IMMUTABLE_CACHE_CONTROL : MUTABLE_CACHE_CONTROL
 
 	return serveGzippedObject(c, `landmarks/${file}`, CONTENT_TYPES["glb"]!, cacheControl)
+}
+
+/**
+ * A content-addressed `MWF1` foliage pack under `foliage/`, such as `505f10f7-pack.bin`.
+ */
+export const FOLIAGE_PACK_FILE = "[0-9a-f]{8,64}-pack\\.bin"
+
+/**
+ * Serves one content-addressed `MWF1` foliage pack from the tiles bucket's `foliage/` prefix.
+ */
+export async function serveFoliagePack(c: Context<TileWorkerHono>): Promise<Response> {
+	const file = c.req.param("file") ?? ""
+
+	if (!file) throw ResourceError.from(400, "Invalid foliage pack path")
+
+	return serveGzippedObject(c, `foliage/${file}`, CONTENT_TYPES["bin"]!, IMMUTABLE_CACHE_CONTROL)
 }
 
 /**

@@ -102,6 +102,15 @@ describe("tile worker routes", () => {
 		expect(await probe("/landmarks/models/eiffel-tower.glb")).toBeNull()
 	})
 
+	it("sends a content-addressed foliage pack to the foliage route and refuses other names", async () => {
+		const probe = routeProbe()
+
+		expect((await probe("/foliage/505f10f7-pack.bin"))?.params).toEqual({ file: "505f10f7-pack.bin" })
+		expect(await probe("/foliage/pack.bin")).toBeNull()
+		expect(await probe("/foliage/505f10f7-pack.glb")).toBeNull()
+		expect(await probe("/foliage/nested/505f10f7-pack.bin")).toBeNull()
+	})
+
 	it("captures a dotted tile set name and the tile file whole", async () => {
 		const probe = routeProbe()
 

@@ -15,7 +15,7 @@ const HOSTS = {
 	tileHost: "tiles.mailwoman.post",
 }
 
-const TILE_PATH = /^\/(?:[^/]+\/\d+\/\d+\/\d+\.[a-z0-9]+|landmarks\/.+\.glb)$/u
+const TILE_PATH = /^\/(?:[^/]+\/\d+\/\d+\/\d+\.[a-z0-9]+|landmarks\/.+\.glb|foliage\/[0-9a-f]{8,64}-pack\.bin)$/u
 
 describe("Earth service worker runtime exclusion policy", () => {
 	it("marks every /earth-runtime/ catalog and GLB URL as NetworkOnly", () => {
@@ -65,6 +65,10 @@ describe("Earth service worker runtime exclusion policy", () => {
 				HOSTS.tileHost,
 				TILE_PATH
 			)
+		).toBe(true)
+
+		expect(
+			shouldCacheTileAsset(new URL("https://tiles.mailwoman.post/foliage/505f10f7-pack.bin"), HOSTS.tileHost, TILE_PATH)
 		).toBe(true)
 	})
 
