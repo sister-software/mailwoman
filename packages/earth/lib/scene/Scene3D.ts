@@ -27,6 +27,7 @@ import plateauTilesets from "@mailwoman/structures/data/plateau-tilesets.json" w
 import { electedPlateauTilesets, plateauTilesetsInView, type PlateauTileset } from "@mailwoman/structures/jp/plateau"
 import {
 	isGLBLandmark,
+	isPublicLandmark,
 	landmarkCovering,
 	LandmarkModelFormat,
 	readLandmarkMesh,
@@ -102,7 +103,7 @@ const MIN_PROP_HEIGHT_SCALE = 0.02
  * hrt leaves their footprints out of the building tiles, and {@link markModeledFootprints}
  * hides them in older tiles.
  */
-const LANDMARKS = landmarkList as Landmark[]
+const LANDMARKS = (landmarkList as Landmark[]).filter(isPublicLandmark)
 
 /**
  * The mesh builder for each landmark whose model is procedural, by landmark id.

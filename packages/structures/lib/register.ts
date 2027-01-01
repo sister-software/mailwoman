@@ -10,7 +10,15 @@
  */
 
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import { auditLicenseDecision, operationProblems } from "@mailwoman/license/decision"
+import {
+	auditLicenseDecision,
+	LicenseReviewState,
+	OperationPermission,
+	operationProblems,
+	operationReadingProblem,
+	purposeFor,
+	UsePurpose,
+} from "@mailwoman/license/decision"
 
 import { BR_LICENSES, BR_SOURCES } from "#br/sources"
 import { CH_LICENSES, CH_SOURCES } from "#ch/sources"
@@ -20,6 +28,8 @@ import { INTERNATIONAL_LICENSES, INTERNATIONAL_SOURCES } from "#international/so
 import { JP_LICENSES, JP_SOURCES } from "#jp/sources"
 import { NL_LICENSES, NL_SOURCES } from "#nl/sources"
 import {
+	AssetDistribution,
+	EARTH_DELIVERY_OPERATIONS,
 	INTERNATIONAL,
 	PUBLISH_OPERATIONS,
 	StructureOperation,
@@ -65,6 +75,88 @@ export function publishProblems(
 	const decision = register.licenses.find((entry) => entry.licenseID === source.license)
 
 	return operationProblems(source.license, decision, operations)
+}
+
+/**
+ * Options for {@link earthDeliveryProblems}.
+ */
+export interface EarthDeliveryCheckOptions {
+	readonly operations?: readonly StructureOperation[]
+	readonly purposes?: readonly UsePurpose[]
+}
+
+/**
+ * Returns every reason a source may not be delivered for Mailwoman Earth under the requested
+ * operations and {@link UsePurpose} set, checking both `operations` and `purposeFor` reviews.
+ *
+ * Unlike {@link publishProblems}, missing purpose reviews (such as `commercial-use` or `sale`)
+ * are reported individually so first-party service runtime delivery and downstream
+ * customer sales stay independently auditable.
+ */
+export function earthDeliveryProblems(
+	source: StructureSource,
+	register: StructureSourceRegister = STRUCTURE_SOURCE_REGISTER,
+	options: EarthDeliveryCheckOptions = {}
+): string[] {
+	const operations = options.operations ?? EARTH_DELIVERY_OPERATIONS
+	const purposes = options.purposes ?? [UsePurpose.CommercialUse]
+	const decision = register.licenses.find((entry) => entry.licenseID === source.license)
+	const problems = operationProblems(source.license, decision, operations)
+
+	if (!decision || decision.state !== LicenseReviewState.Elected) {
+		return problems
+	}
+
+	const reportedPurposeLabels = new Set<string>()
+
+	for (const purpose of purposes) {
+		for (const operation of operations) {
+			const { reading, label } = purposeFor(decision, operation, purpose)
+
+			if (reading.permission !== OperationPermission.Permitted && !reportedPurposeLabels.has(label)) {
+				reportedPurposeLabels.add(label)
+				problems.push(operationReadingProblem(label, reading))
+			}
+		}
+	}
+
+	return problems
+}
+
+/**
+ * Evaluates a structure source against one {@link AssetDistribution} channel's
+ * required operations and commercial use purposes.
+ */
+export function distributionProblems(
+	source: StructureSource,
+	distribution: AssetDistribution,
+	register: StructureSourceRegister = STRUCTURE_SOURCE_REGISTER
+): string[] {
+	switch (distribution) {
+		case AssetDistribution.Private:
+			return earthDeliveryProblems(source, register, {
+				operations: [StructureOperation.Fetch, StructureOperation.Convert, StructureOperation.Adapt],
+				purposes: [],
+			})
+
+		case AssetDistribution.ServiceRuntime:
+			return earthDeliveryProblems(source, register, {
+				operations: EARTH_DELIVERY_OPERATIONS,
+				purposes: [UsePurpose.CommercialUse],
+			})
+
+		case AssetDistribution.CustomerDeployment:
+			return earthDeliveryProblems(source, register, {
+				operations: PUBLISH_OPERATIONS,
+				purposes: [UsePurpose.CommercialUse, UsePurpose.Sale],
+			})
+
+		case AssetDistribution.PublicRedistribution:
+			return earthDeliveryProblems(source, register, {
+				operations: PUBLISH_OPERATIONS,
+				purposes: [UsePurpose.CommercialUse],
+			})
+	}
 }
 
 /**

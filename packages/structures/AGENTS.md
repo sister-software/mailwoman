@@ -12,8 +12,12 @@ the modules, and `auditStructureRegister` checks ids, regions and every decision
 
 License decisions use the shape in `@mailwoman/license/decision`, which the corpus address-source register
 also uses. The operations are `StructureOperation`: `fetch`, `convert`, `adapt`, `redistribute` and
-`commercial-sublicense`. A published layer needs all five, because every viewer's browser downloads the adapted
-geometry.
+`commercial-sublicense`. A published public layer calls `publishProblems`, which checks all five operations.
+First-party Mailwoman Earth runtime delivery and customer deployments call `earthDeliveryProblems` or
+`distributionProblems`, which evaluate both per-operation permissions and `@mailwoman/license/decision`
+`UsePurpose` reviews (`commercial-use`, plus `sale` for customer deployments). Keep `permittedByGrant`
+strictly scoped to explicit publisher grants, and leave unreviewed entries such as `br-rio-corcovado-reference`
+in `unchecked` state until a reviewer elects written terms.
 
 ## How to elect a decision
 

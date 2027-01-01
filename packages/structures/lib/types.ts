@@ -51,10 +51,52 @@ export const StructureOperation = {
 export type StructureOperation = (typeof StructureOperation)[keyof typeof StructureOperation]
 
 /**
+ * Distribution class separating private internal assets, first-party Earth service
+ * runtime delivery, entitled customer deployments, and public redistribution.
+ * No class implies another.
+ */
+export const AssetDistribution = {
+	Private: "private",
+	ServiceRuntime: "service-runtime",
+	CustomerDeployment: "customer-deployment",
+	PublicRedistribution: "public-redistribution",
+} as const
+
+/**
+ * One of the {@link AssetDistribution} values.
+ */
+export type AssetDistribution = (typeof AssetDistribution)[keyof typeof AssetDistribution]
+
+/**
+ * Cache posture allowed when delivering a landmark asset to a browser client.
+ */
+export const EarthDeliveryCacheMode = {
+	NoStore: "no-store",
+	PrivateBounded: "private-bounded",
+	PublicImmutable: "public-immutable",
+} as const
+
+/**
+ * One of the {@link EarthDeliveryCacheMode} values.
+ */
+export type EarthDeliveryCacheMode = (typeof EarthDeliveryCacheMode)[keyof typeof EarthDeliveryCacheMode]
+
+/**
  * The operations a published map layer performs on a source: every one of them,
- * because a browser downloads the adapted geometry.
+ * because a browser downloads the adapted geometry and commercial sublicensing applies.
  */
 export const PUBLISH_OPERATIONS: readonly StructureOperation[] = Object.values(StructureOperation)
+
+/**
+ * The operations first-party Mailwoman Earth runtime delivery performs on a source without
+ * implying downstream commercial sublicensing or independent redistribution.
+ */
+export const EARTH_DELIVERY_OPERATIONS: readonly StructureOperation[] = [
+	StructureOperation.Fetch,
+	StructureOperation.Convert,
+	StructureOperation.Adapt,
+	StructureOperation.Redistribute,
+]
 
 /**
  * What a source's geometry represents, from least to most detailed.
@@ -171,8 +213,10 @@ export interface StructureSource {
 export const DepictedWorkRightsStatus = {
 	PublicDomain: "public-domain",
 	FoPCleared: "fop-cleared",
+	FreedomOfPanorama: "freedom-of-panorama",
 	Licensed: "licensed",
 	Unreviewed: "unreviewed",
+	NeedsReview: "needs-review",
 } as const
 
 export type DepictedWorkRightsStatus = (typeof DepictedWorkRightsStatus)[keyof typeof DepictedWorkRightsStatus]
@@ -182,7 +226,11 @@ export type DepictedWorkRightsStatus = (typeof DepictedWorkRightsStatus)[keyof t
  */
 export interface DepictedWorkRights {
 	readonly status: DepictedWorkRightsStatus
-	readonly note: string
+	readonly recordID?: string
+	readonly workYear?: number
+	readonly confirmedPublicDomainDate?: string | null
+	readonly note?: string
+	readonly notes?: string
 	readonly jurisdiction?: string
 	readonly sourceURL?: string
 }

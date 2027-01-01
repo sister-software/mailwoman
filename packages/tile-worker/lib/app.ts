@@ -10,7 +10,7 @@
  *   captures the segment and its handler parses it.
  */
 
-import { checkEdgeAdmission, isOriginAdmitted } from "@mailwoman/api-kit/admission"
+import { checkEdgeAdmission, isOriginAdmitted, REQUEST_TOKEN_HEADER } from "@mailwoman/api-kit/admission"
 import { mailwomanCORS } from "@mailwoman/api-kit/cors"
 import { renderWorkerError } from "@mailwoman/api-kit/worker-errors"
 import { registerTileRoutes } from "@mailwoman/api/tiles/routes"
@@ -27,6 +27,14 @@ import {
 	serveCityModelFile,
 	serveLandmarkModel,
 } from "#routes/city-models"
+import {
+	EARTH_RUNTIME_CATALOG_ROUTE,
+	EARTH_RUNTIME_LANDMARK_ROUTE,
+	EARTH_RUNTIME_SESSION_ROUTE,
+	serveEarthRuntimeCatalog,
+	serveEarthRuntimeLandmark,
+	serveEarthRuntimeSession,
+} from "#routes/earth-runtime"
 import { serveGeolocation } from "#routes/geolocation"
 import { serveHeartbeat, serveHome } from "#routes/healthcheck"
 import { serveBasemapStyle, STYLE_FILE } from "#routes/style"
@@ -58,6 +66,7 @@ const ALLOWED_REQUEST_HEADERS = [
 	"x-goog-meta-frames",
 	"X-Mailwoman-Request",
 	"X-Mailwoman-Response",
+	REQUEST_TOKEN_HEADER,
 	"X-Requested-With",
 ]
 
@@ -122,7 +131,13 @@ const LANDMARK_MODEL_ROUTE = `/landmarks/:file{${LANDMARK_MODEL_FILE}}`
  *
  * `/geolocate` answers per-caller IP location from `request.cf` and must never enter the shared cache.
  */
-const UNCACHED_ROUTES = new Set([CITY_MODEL_ROUTE, LANDMARK_MODEL_ROUTE, "/geolocate"])
+const UNCACHED_ROUTES = new Set([
+	CITY_MODEL_ROUTE,
+	LANDMARK_MODEL_ROUTE,
+	"/geolocate",
+	EARTH_RUNTIME_CATALOG_ROUTE,
+	EARTH_RUNTIME_LANDMARK_ROUTE,
+])
 
 /**
  * The tile Worker's routes in match order, as path and handler.
@@ -166,6 +181,8 @@ export const TILE_WORKER_ROUTES: ReadonlyArray<readonly [path: string, handler: 
 	[CITY_MODEL_ROUTE, serveCityModelFile],
 	[LANDMARK_MODEL_ROUTE, serveLandmarkModel],
 	[`/styles/:style{${STYLE_FILE}}`, serveBasemapStyle],
+	[EARTH_RUNTIME_CATALOG_ROUTE, serveEarthRuntimeCatalog],
+	[EARTH_RUNTIME_LANDMARK_ROUTE, serveEarthRuntimeLandmark],
 ]
 
 function catalogForEnv(rawCatalog: string | undefined): readonly TileCatalogEntry[] {
@@ -233,6 +250,18 @@ export function createTileWorkerApp(options: TileWorkerAppOptions = {}): Hono<Ti
 	})
 
 	app.use(async (c, next) => {
+		if (c.req.path.startsWith("/earth-runtime/")) {
+			const runtimeCORS = cors({
+				origin: (origin) =>
+					origin && isOriginAdmitted(origin, c.env?.MAILWOMAN_EARTH_RUNTIME_ALLOWED_ORIGINS ?? null) ? origin : "",
+				allowMethods: ["GET", "HEAD", "POST", "OPTIONS"],
+				allowHeaders: [REQUEST_TOKEN_HEADER, "Accept", "Content-Type", "If-None-Match", "Range"],
+				exposeHeaders: ["Content-Length", "Content-Range", "Etag", "X-Mailwoman-Distribution"],
+			})
+
+			return runtimeCORS(c, next)
+		}
+
 		const configuredOrigins = c.env?.MAILWOMAN_ALLOWED_ORIGINS
 
 		if (configuredOrigins != null) {
@@ -286,6 +315,9 @@ export function createTileWorkerApp(options: TileWorkerAppOptions = {}): Hono<Ti
 			app.on(["GET", "HEAD"], path, fromCache, handler)
 		}
 	}
+
+	// Session issuance for first-party Earth runtime delivery stays strictly uncached and POST-only.
+	app.on(["POST"], EARTH_RUNTIME_SESSION_ROUTE, serveEarthRuntimeSession)
 
 	app.notFound((c) => new Response(`URL path ${c.req.path} does not match any known route`, { status: 404 }))
 	app.onError((error) => renderWorkerError(error))

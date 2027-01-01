@@ -30,6 +30,7 @@ import { cameraMercatorPosition, mercatorWorld } from "../mercator-world.ts"
 import { type SceneMesh, tokyoSkytreeMesh, tokyoTowerMesh } from "../meshes.ts"
 import { pitchAccordionFactor } from "../vector-buildings/occlusion.ts"
 import { estimateLandmarkProjectedPixels, resolveLandmarkElevationM, selectLandmarkLOD } from "./placement.ts"
+import { type ResolvedLandmarkRequest, shouldSuppressRetryAfterFailure } from "./runtime-catalog.ts"
 import { type LandmarkProgram, linkLandmarkProgram } from "./shader.ts"
 
 /**
@@ -42,6 +43,7 @@ const MAX_PROJECTION_TRANSITION = 0.01
 const MAX_RESIDENT_LANDMARKS = 64
 const DEG_TO_RAD = Math.PI / 180
 const FULL_ALPHA = 255
+const HTTP_GONE = 410
 const POSITION_COMPONENTS = 3
 const COLOR_COMPONENTS = 4
 const BYTES_PER_FLOAT = 4
@@ -202,8 +204,10 @@ function expandedBounds(map: MapLibreMap): LatLonBounds {
 export interface LandmarksLayerOptions {
 	readonly landmarks: readonly Landmark[]
 	readonly resolveModelURL: (path: string) => string
+	readonly resolveModelRequest?: (landmark: Landmark, path: string) => Promise<ResolvedLandmarkRequest>
 	readonly onLoadedChange: (loaded: readonly Landmark[], viewBounds: LatLonBounds) => void
 	readonly gpuBudgetBytes?: number
+	readonly fetchImpl?: typeof fetch
 }
 
 export class LandmarksLayer implements CustomLayerInterface {
@@ -211,14 +215,17 @@ export class LandmarksLayer implements CustomLayerInterface {
 	readonly type = "custom"
 	readonly renderingMode = "3d"
 
-	readonly #landmarks: readonly Landmark[]
+	#landmarks: readonly Landmark[]
 	readonly #resolveModelURL: (path: string) => string
+	readonly #resolveModelRequest: ((landmark: Landmark, path: string) => Promise<ResolvedLandmarkRequest>) | null
 	readonly #onLoadedChange: (loaded: readonly Landmark[], viewBounds: LatLonBounds) => void
+	readonly #fetchImpl: typeof fetch
 	readonly #cache: LandmarkModelCache<GPULandmarkMesh>
 	readonly #procedural = new Map<string, GPULandmarkMesh>()
-	readonly #inFlight = new Map<string, string>()
+	readonly #inFlight = new Map<string, { readonly path: string; readonly generation: number }>()
 	readonly #failedPaths = new Set<string>()
 	readonly #mvp = new Float32Array(16)
+	#generation = 0
 	#look = createDefaultCompactBuildingLook()
 	#map: MapLibreMap | null = null
 	#gl: WebGL2RenderingContext | null = null
@@ -228,12 +235,96 @@ export class LandmarksLayer implements CustomLayerInterface {
 	constructor(options: LandmarksLayerOptions) {
 		this.#landmarks = options.landmarks
 		this.#resolveModelURL = options.resolveModelURL
+		this.#resolveModelRequest = options.resolveModelRequest ?? null
 		this.#onLoadedChange = options.onLoadedChange
+		this.#fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis)
 
 		this.#cache = new LandmarkModelCache<GPULandmarkMesh>(
 			MAX_RESIDENT_LANDMARKS,
 			options.gpuBudgetBytes ?? DEFAULT_LANDMARK_GPU_BUDGET_BYTES
 		)
+	}
+
+	/**
+	 * Replaces the active landmark set under a new generation token.
+	 *
+	 * Immediately disposes GPU geometry for any removed, withdrawn, or revised landmark,
+	 * ignores stale in-flight fetches from prior generations, resets generation-scoped failure
+	 * records, and triggers a repaint so building suppressions and credits update immediately.
+	 */
+	setLandmarks(nextLandmarks: readonly Landmark[]): void {
+		const previousByID = new Map(this.#landmarks.map((entry) => [entry.id, entry]))
+		const nextByID = new Map(nextLandmarks.map((entry) => [entry.id, entry]))
+		const gl = this.#gl
+
+		this.#generation += 1
+		this.#failedPaths.clear()
+
+		for (const [id, prev] of previousByID) {
+			const next = nextByID.get(id)
+
+			const changed =
+				!next ||
+				next.policyRevision !== prev.policyRevision ||
+				next.distribution !== prev.distribution ||
+				next.model.format !== prev.model.format ||
+				(isGLBLandmark(prev) && isGLBLandmark(next) && prev.model.path !== next.model.path)
+
+			if (!changed) continue
+
+			this.#inFlight.delete(id)
+			const gpu = this.#cache.delete(id)
+
+			if (gpu && gl) {
+				this.#disposeGPU(gl, gpu)
+			}
+
+			const proceduralGPU = this.#procedural.get(id)
+
+			if (proceduralGPU) {
+				if (gl) {
+					this.#disposeGPU(gl, proceduralGPU)
+				}
+
+				this.#procedural.delete(id)
+			}
+		}
+
+		this.#landmarks = nextLandmarks
+
+		if (gl) {
+			for (const landmark of this.#landmarks) {
+				if (landmark.model.format !== LandmarkModelFormat.Procedural) continue
+
+				if (this.#procedural.has(landmark.id)) continue
+				const builder = PROCEDURAL_MESH_BUILDERS[landmark.id]
+
+				if (!builder) continue
+				this.#procedural.set(landmark.id, uploadLandmarkMesh(gl, sceneMeshToLandmarkMesh(builder()), landmark.id))
+			}
+		}
+
+		this.#lastReportedKey = ""
+
+		if (this.#map) {
+			const viewBounds = expandedBounds(this.#map)
+
+			const stillLoaded = this.#landmarks.filter((entry) =>
+				entry.model.format === LandmarkModelFormat.Procedural
+					? this.#procedural.has(entry.id)
+					: this.#cache.get(entry.id) != null
+			)
+
+			this.#reportLoaded(stillLoaded, viewBounds)
+			this.#map.triggerRepaint()
+		}
+	}
+
+	/**
+	 * Current catalog generation number, exposed for deterministic unit tests.
+	 */
+	get generation(): number {
+		return this.#generation
 	}
 
 	setSceneLook(look: ResolvedSceneLook): void {
@@ -275,10 +366,12 @@ export class LandmarksLayer implements CustomLayerInterface {
 			}
 		}
 
+		this.#generation += 1
 		this.#procedural.clear()
 		this.#cache.clear()
 		this.#inFlight.clear()
 		this.#failedPaths.clear()
+		this.#lastReportedKey = ""
 		this.#program = null
 		this.#gl = null
 		this.#map = null
@@ -293,24 +386,41 @@ export class LandmarksLayer implements CustomLayerInterface {
 	}
 
 	#loadGLB(landmark: Landmark, path: string, protectedIDs: ReadonlySet<string>): void {
-		if (this.#inFlight.get(landmark.id) === path || this.#failedPaths.has(path)) return
+		const generation = this.#generation
+		const active = this.#inFlight.get(landmark.id)
 
-		this.#inFlight.set(landmark.id, path)
+		if ((active && active.path === path && active.generation === generation) || this.#failedPaths.has(path)) return
+
+		this.#inFlight.set(landmark.id, { path, generation })
 
 		if (!this.#cache.has(landmark.id)) {
 			this.#cache.markLoading(landmark.id)
 		}
 
-		void fetch(this.#resolveModelURL(path))
+		const requestPromise: Promise<ResolvedLandmarkRequest> = this.#resolveModelRequest
+			? this.#resolveModelRequest(landmark, path)
+			: Promise.resolve({ url: this.#resolveModelURL(path) })
+
+		let failureStatus: number | null = null
+
+		void requestPromise
+			.then((request) => this.#fetchImpl(request.url, request.init))
 			.then((response) => {
-				if (!response.ok) throw new Error(`${path} answered ${response.status}`)
+				if (!response.ok) {
+					failureStatus = response.status
+					throw new Error(`${path} answered ${response.status}`)
+				}
 
 				return response.arrayBuffer()
 			})
 			.then((buffer) => {
+				// Discard stale responses if the landmark was withdrawn or catalog generation changed mid-flight.
+				if (this.#generation !== generation) return
+
 				const gl = this.#gl
 
-				if (!gl) return
+				if (!gl || !this.#landmarks.some((entry) => entry.id === landmark.id)) return
+
 				const mesh = readLandmarkMesh(new Uint8Array(buffer))
 				const uploaded = uploadLandmarkMesh(gl, mesh, path)
 				const previous = this.#cache.get(landmark.id)
@@ -331,10 +441,21 @@ export class LandmarksLayer implements CustomLayerInterface {
 				this.#map?.triggerRepaint()
 			})
 			.catch((error: unknown) => {
-				this.#failedPaths.add(path)
+				if (this.#generation !== generation) return
 
-				// Ensure a failed fetch doesn't leave a stale slot blocking base-footprint fallback.
-				if (this.#cache.get(landmark.id) === null) {
+				if (shouldSuppressRetryAfterFailure(failureStatus)) {
+					this.#failedPaths.add(path)
+				}
+
+				// On 410 Gone withdrawal, immediately dispose any resident GPU mesh for this landmark.
+				if (failureStatus === HTTP_GONE) {
+					const resident = this.#cache.delete(landmark.id)
+
+					if (resident && this.#gl) {
+						this.#disposeGPU(this.#gl, resident)
+					}
+				} else if (this.#cache.get(landmark.id) === null) {
+					// Ensure a failed fetch doesn't leave a stale slot blocking base-footprint fallback.
 					this.#cache.delete(landmark.id)
 				}
 
@@ -343,7 +464,9 @@ export class LandmarksLayer implements CustomLayerInterface {
 				this.#map?.triggerRepaint()
 			})
 			.finally(() => {
-				if (this.#inFlight.get(landmark.id) === path) {
+				const current = this.#inFlight.get(landmark.id)
+
+				if (current && current.path === path && current.generation === generation) {
 					this.#inFlight.delete(landmark.id)
 				}
 			})

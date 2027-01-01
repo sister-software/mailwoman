@@ -3,8 +3,18 @@
 
 import { describe, expect, it } from "vitest"
 
-import { isGLBLandmark, landmarkBounds, landmarkCovering, type Landmark } from "#landmarks"
+import {
+	isDownloadableModelSourceURL,
+	isGLBLandmark,
+	isPublicLandmark,
+	isServiceRuntimeLandmark,
+	landmarkBounds,
+	landmarkCovering,
+	selectConvertiblePublicLandmarks,
+	type Landmark,
+} from "#landmarks"
 import { publishProblems, STRUCTURE_SOURCE_REGISTER } from "#register"
+import { AssetDistribution } from "#types"
 
 import landmarks from "../data/landmarks.json" with { type: "json" }
 
@@ -76,5 +86,46 @@ describe("landmarkCovering", () => {
 
 		expect(landmarkCovering(LANDMARKS, eiffel.anchor[0], eiffel.anchor[1] + degrees)).toBeNull()
 		expect(landmarkCovering(LANDMARKS, eiffel.anchor[0] + degrees, eiffel.anchor[1])?.id).toBe("eiffel-tower")
+	})
+})
+
+describe("public vs service-runtime landmark filtering", () => {
+	const samplePublic = LANDMARKS.find(({ id }) => id === "eiffel-tower")!
+
+	const sampleRuntime: Landmark = {
+		...samplePublic,
+		id: "test-earth-tower",
+		name: "Synthetic Earth Runtime Tower",
+		distribution: AssetDistribution.ServiceRuntime,
+	}
+
+	const sampleWebpageRef: Landmark = {
+		...samplePublic,
+		id: "washington-square-arch",
+		model: {
+			format: "glb",
+			version: 2,
+			source: "us-loc-habs-haer",
+			sourceURL: "https://www.openstreetmap.org/way/248166269",
+			path: "landmarks/washington-square-arch/deadbeef-lod0.glb",
+		},
+	}
+
+	it("separates public-redistribution from service-runtime and blocks webpage reference URLs in convert.run.ts", () => {
+		expect(isPublicLandmark(samplePublic)).toBe(true)
+		expect(isServiceRuntimeLandmark(samplePublic)).toBe(false)
+		expect(isPublicLandmark(sampleRuntime)).toBe(false)
+		expect(isServiceRuntimeLandmark(sampleRuntime)).toBe(true)
+
+		expect(isDownloadableModelSourceURL("https://sketchfab.com/3d-models/eiffel-tower-abc")).toBe(true)
+		expect(isDownloadableModelSourceURL("https://example.test/models/tower.glb")).toBe(true)
+		expect(isDownloadableModelSourceURL("https://www.openstreetmap.org/way/248166269")).toBe(false)
+		expect(isDownloadableModelSourceURL("https://www.loc.gov/item/ny1234/")).toBe(false)
+
+		const all = [samplePublic, sampleRuntime, sampleWebpageRef]
+		expect(selectConvertiblePublicLandmarks(all).map((entry) => entry.id)).toEqual(["eiffel-tower"])
+
+		expect(() => selectConvertiblePublicLandmarks(all, ["test-earth-tower"])).toThrow(/non-public distribution/u)
+		expect(() => selectConvertiblePublicLandmarks(all, ["washington-square-arch"])).toThrow(/reference webpage/u)
 	})
 })

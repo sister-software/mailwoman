@@ -82,6 +82,29 @@ export interface TileWorkerEnv {
 	 * Optional per-IP rate limiter (`[[ratelimits]]`).
 	 */
 	LIMITER?: RequestLimiter
+	/**
+	 * Separate restricted R2 bucket for first-party `service-runtime` Earth landmark catalogs and meshes.
+	 * Never falls back to `MAILWOMAN_TILES_BUCKET`.
+	 */
+	MAILWOMAN_EARTH_RUNTIME_BUCKET?: R2Bucket
+	/**
+	 * Shared HMAC-SHA256 secret verifying short-lived `x-mailwoman-token` headers on `/earth-runtime/v1/*`.
+	 */
+	MAILWOMAN_EARTH_RUNTIME_SIGNING_SECRET?: string
+	/**
+	 * Optional comma-separated allowed Earth origins for `/earth-runtime/v1/*`.
+	 * Defaults strictly to Mailwoman site origins when omitted.
+	 */
+	MAILWOMAN_EARTH_RUNTIME_ALLOWED_ORIGINS?: string
+	/**
+	 * Optional maximum token age in seconds for `/earth-runtime/v1/*` (defaults to `300`).
+	 */
+	MAILWOMAN_EARTH_RUNTIME_TOKEN_MAX_AGE_SECONDS?: string
+	/**
+	 * Optional comma-separated kill-switch list of withdrawn landmark IDs taking
+	 * immediate priority over any catalog.
+	 */
+	MAILWOMAN_EARTH_RUNTIME_WITHDRAWN_IDS?: string
 }
 
 /**
