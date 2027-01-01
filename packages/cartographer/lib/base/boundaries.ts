@@ -47,6 +47,12 @@ const protectedLineColor: ExpressionSpecification = [
 	"#4c7a48",
 ]
 
+const REGION_BOUNDARY_MIN_ZOOM = 1
+const REGION_BOUNDARY_FULL_ZOOM = 1.6
+const COUNTY_BOUNDARY_MIN_ZOOM = 8
+const COUNTY_BOUNDARY_FULL_ZOOM = 8.6
+const LOCALITY_BOUNDARY_MIN_ZOOM = 10
+const LOCALITY_BOUNDARY_FULL_ZOOM = 10.6
 const PROTECTED_BOUNDARY_MIN_ZOOM = 9
 const PROTECTED_BOUNDARY_FULL_ZOOM = 9.6
 
@@ -54,7 +60,7 @@ const PROTECTED_BOUNDARY_FULL_ZOOM = 9.6
  * Regional, county, municipal, park, indigenous, and military perimeters drawn beneath the ocean fill.
  *
  * Municipal borders default to hidden (`visibility: "none"`) so dense township lines stay off mid-zoom maps.
- * Park, reserve, indigenous, and military outlines fade in together over `9.0z..9.6z`.
+ * Each border tier fades in over `0.6z` at the zoom where its vector features enter the geography tiles.
  */
 export const SubNationalBoundaryLayers: LayerSpecification[] = [
 	{
@@ -62,10 +68,19 @@ export const SubNationalBoundaryLayers: LayerSpecification[] = [
 		type: "line",
 		source: MailwomanBaseTileSetID,
 		"source-layer": "boundaries",
+		minzoom: REGION_BOUNDARY_MIN_ZOOM,
 		filter: regionBoundaryFilter,
 		paint: {
 			"line-color": GuideMapPalette.boundaryBand,
-			"line-opacity": 0.18,
+			"line-opacity": [
+				"interpolate",
+				["linear"],
+				["zoom"],
+				REGION_BOUNDARY_MIN_ZOOM,
+				0,
+				REGION_BOUNDARY_FULL_ZOOM,
+				0.18,
+			],
 			"line-blur": 2,
 			"line-width": ["interpolate", ["linear"], ["zoom"], 6, 1.5, 11, 4, 15, 6],
 		},
@@ -75,10 +90,19 @@ export const SubNationalBoundaryLayers: LayerSpecification[] = [
 		type: "line",
 		source: MailwomanBaseTileSetID,
 		"source-layer": "boundaries",
+		minzoom: REGION_BOUNDARY_MIN_ZOOM,
 		filter: regionBoundaryFilter,
 		paint: {
 			"line-color": GuideMapPalette.boundaryLine,
-			"line-opacity": 0.85,
+			"line-opacity": [
+				"interpolate",
+				["linear"],
+				["zoom"],
+				REGION_BOUNDARY_MIN_ZOOM,
+				0,
+				REGION_BOUNDARY_FULL_ZOOM,
+				0.85,
+			],
 			"line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.6, 12, 1.2, 16, 1.5],
 			"line-dasharray": [6, 2, 1.5, 2],
 		},
@@ -88,12 +112,20 @@ export const SubNationalBoundaryLayers: LayerSpecification[] = [
 		type: "line",
 		source: MailwomanBaseTileSetID,
 		"source-layer": "boundaries",
-		minzoom: 7,
+		minzoom: COUNTY_BOUNDARY_MIN_ZOOM,
 		filter: countyBoundaryFilter,
 		paint: {
 			"line-color": "#8a857e",
-			"line-opacity": 0.45,
-			"line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.45, 12, 0.75, 16, 1.1],
+			"line-opacity": [
+				"interpolate",
+				["linear"],
+				["zoom"],
+				COUNTY_BOUNDARY_MIN_ZOOM,
+				0,
+				COUNTY_BOUNDARY_FULL_ZOOM,
+				0.45,
+			],
+			"line-width": ["interpolate", ["linear"], ["zoom"], COUNTY_BOUNDARY_MIN_ZOOM, 0.45, 12, 0.75, 16, 1.1],
 			"line-dasharray": [6, 2, 1.5, 2],
 		},
 	},
@@ -102,15 +134,23 @@ export const SubNationalBoundaryLayers: LayerSpecification[] = [
 		type: "line",
 		source: MailwomanBaseTileSetID,
 		"source-layer": "boundaries",
-		minzoom: 9,
+		minzoom: LOCALITY_BOUNDARY_MIN_ZOOM,
 		filter: municipalBoundaryFilter,
 		layout: {
 			visibility: "none",
 		},
 		paint: {
 			"line-color": GuideMapPalette.boundaryLine,
-			"line-opacity": 0.65,
-			"line-width": ["interpolate", ["linear"], ["zoom"], 9, 0.55, 12, 0.9, 16, 1.2],
+			"line-opacity": [
+				"interpolate",
+				["linear"],
+				["zoom"],
+				LOCALITY_BOUNDARY_MIN_ZOOM,
+				0,
+				LOCALITY_BOUNDARY_FULL_ZOOM,
+				0.65,
+			],
+			"line-width": ["interpolate", ["linear"], ["zoom"], LOCALITY_BOUNDARY_MIN_ZOOM, 0.55, 12, 0.9, 16, 1.2],
 			"line-dasharray": [5, 2.5],
 		},
 	},

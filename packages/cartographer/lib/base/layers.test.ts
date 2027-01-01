@@ -44,17 +44,25 @@ describe("BaseLayers ocean order", () => {
 			expect(idx).toBeLessThan(oceanFill)
 		}
 
-		for (const boundaryID of ["boundaries_protected_band", "boundaries_protected", "boundaries_military"]) {
+		for (const [boundaryID, minZoom, fullZoom] of [
+			["boundaries_region_band", 1, 1.6],
+			["boundaries_region", 1, 1.6],
+			["boundaries_county", 8, 8.6],
+			["boundaries_locality", 10, 10.6],
+			["boundaries_protected_band", 9, 9.6],
+			["boundaries_protected", 9, 9.6],
+			["boundaries_military", 9, 9.6],
+		] as const) {
 			const layer = BaseLayers.find((entry) => entry.id === boundaryID)
-			expect(layer?.minzoom).toBe(9)
+			expect(layer?.minzoom).toBe(minZoom)
 
 			expect(layer?.type === "line" ? layer.paint?.["line-opacity"] : null).toEqual([
 				"interpolate",
 				["linear"],
 				["zoom"],
-				9,
+				minZoom,
 				0,
-				9.6,
+				fullZoom,
 				expect.any(Number),
 			])
 		}
