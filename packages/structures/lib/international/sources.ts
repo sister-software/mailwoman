@@ -276,6 +276,22 @@ export const INTERNATIONAL_SOURCES: readonly StructureSource[] = [
 			"`packages/structures/sdk/landmarks/convert.run.ts` drops the model's textures and UV coordinates, merges its " +
 			"meshes into one, and the map draws it in one color.",
 	},
+	{
+		sourceID: "international-ffs-public-domain",
+		jurisdiction: INTERNATIONAL,
+		name: "Mailwoman FFS Procedural Models of Public-Domain Monuments",
+		publisher: "Teffen Ellis / Nirrius LLC d/b/a Sister Software (mailwoman/ffs)",
+		datasetURL: "https://github.com/mailwoman/ffs",
+		detail: [StructureDetail.Model],
+		formats: ["glTF binary"],
+		license: "international-ffs-public-domain",
+		attribution:
+			"Landmark 3D models © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial via Nirrius LLC d/b/a Sister Software)",
+		attributionURL: "https://earth.mailwoman.post/sources",
+		note:
+			"Original Blender procedural meshes authored from factual heritage dimensions of worldwide public-domain " +
+			"monuments; each entry records its item-level heritage reference URL in model.sourceURL.",
+	},
 ]
 
 /**
@@ -534,6 +550,26 @@ export const INTERNATIONAL_LICENSES: readonly LicenseDecision<StructureOperation
 			adapt: "CC0 1.0 §2 waives the right to adapt the work.",
 			redistribute: "CC0 1.0 §2 waives the rights of distribution and public display.",
 			"commercial-sublicense": "CC0 1.0 §2 waives every right for any purpose, including commercial purposes.",
+		}),
+	},
+	{
+		licenseID: "international-ffs-public-domain",
+		state: LicenseReviewState.Elected,
+		electedTerms:
+			"Original Mailwoman FFS procedural meshes (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial) of worldwide public-domain monuments",
+		spdx: "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial",
+		retrievedCopy: `${TERMS}/international-ffs-public-domain.md`,
+		retrievedAt: "2027-01-01",
+		electedBecause:
+			"Teffen Ellis owns the original procedural Blender geometry and authorizes commercial operation and sublicensing " +
+			"through Nirrius LLC d/b/a Sister Software alongside CC-BY-NC-SA-4.0 public redistribution; every underlying " +
+			"monument is audited as worldwide public domain in mailwoman/ffs.",
+		operations: permittedByGrant({
+			fetch: "Authored in mailwoman/ffs by Teffen Ellis for Mailwoman Earth.",
+			convert: "Dual-licensed under CC-BY-NC-SA-4.0 OR LicenseRef-Commercial by Teffen Ellis.",
+			adapt: "Dual-licensed under CC-BY-NC-SA-4.0 OR LicenseRef-Commercial by Teffen Ellis.",
+			redistribute: "Publicly redistributed under CC-BY-NC-SA-4.0 with attribution to Teffen Ellis.",
+			"commercial-sublicense": "Commercial licensing administered by Nirrius LLC d/b/a Sister Software.",
 		}),
 	},
 ]

@@ -435,5 +435,3629 @@
 				}
 			]
 		}
+	},
+	{
+		"id": "great-pyramid-of-giza",
+		"name": "Great Pyramid of Giza",
+		"wikidata": "Q37200",
+		"osm": "way/4420397",
+		"anchor": [31.134212, 29.97917],
+		"height": 138.5,
+		"yaw": 0,
+		"color": "#d8c298",
+		"suppressRadius": 140,
+		"foundationSkirtM": 4,
+		"suppressPolygon": [
+			[31.132989, 29.978106],
+			[31.135435, 29.978106],
+			[31.135435, 29.980234],
+			[31.132989, 29.980234],
+			[31.132989, 29.978106]
+		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Great Pyramid of Giza 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:eg-gz-great-pyramid-of-giza@v1",
+			"workYear": -2560,
+			"confirmedPublicDomainDate": "0001-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Ancient Fourth Dynasty monument completed c. 2560 BC; public domain worldwide by antiquity (over 4,500 years old). Inscribed under UNESCO World Heritage Property #86 (Memphis and its Necropolis – the Pyramid Fields from Giza to Dahshur).",
+			"upstreamSourceRef": "unesco-whc-86",
+			"exclusions": [
+				"Underlying ancient monument (Great Pyramid of Khufu, c. 2560 BC, UNESCO World Heritage List #86) and OpenStreetMap factual footprint geometry are excluded from proprietary claims."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage List #86",
+							"url": "https://whc.unesco.org/en/list/86",
+							"citation": "Completed c. 2560 BC; ancient public-domain monument worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage List #86",
+							"url": "https://whc.unesco.org/en/list/86",
+							"citation": "Completed c. 2560 BC; ancient public-domain monument worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser delivery of Great Pyramid of Giza LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage List #86",
+							"url": "https://whc.unesco.org/en/list/86",
+							"citation": "Completed c. 2560 BC; ancient public-domain monument worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser and CDN caching of public Great Pyramid of Giza GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage List #86",
+							"url": "https://whc.unesco.org/en/list/86",
+							"citation": "Completed c. 2560 BC; ancient public-domain monument worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Offline client caching and map display.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage List #86",
+							"url": "https://whc.unesco.org/en/list/86",
+							"citation": "Completed c. 2560 BC; ancient public-domain monument worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage List #86",
+							"url": "https://whc.unesco.org/en/list/86",
+							"citation": "Completed c. 2560 BC; ancient public-domain monument worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Static and interactive map export including Great Pyramid of Giza.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage List #86",
+							"url": "https://whc.unesco.org/en/list/86",
+							"citation": "Completed c. 2560 BC; ancient public-domain monument worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage List #86",
+							"url": "https://whc.unesco.org/en/list/86",
+							"citation": "Completed c. 2560 BC; ancient public-domain monument worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Great Pyramid mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage List #86",
+							"url": "https://whc.unesco.org/en/list/86",
+							"citation": "Completed c. 2560 BC; ancient public-domain monument worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original pyramid mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "non-commercial",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original pyramid mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"scope": "Commercial sublicensing of Mailwoman's original 3D pyramid mesh and code only.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and code only, excluding the underlying public-domain ancient monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Physical reproduction of the public-domain ancient monument.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage List #86",
+							"url": "https://whc.unesco.org/en/list/86",
+							"citation": "Completed c. 2560 BC; ancient public-domain monument worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage List #86",
+							"url": "https://whc.unesco.org/en/list/86",
+							"citation": "Completed c. 2560 BC; ancient public-domain monument worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://whc.unesco.org/en/list/86",
+			"path": "landmarks/great-pyramid-of-giza/59248bc8-lod0.glb",
+			"sha256": "59248bc8eb3e31834d0911d87d0dd0c06584f260405ec52ab4b50e78fcc224cb",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/great-pyramid-of-giza/59248bc8-lod0.glb",
+					"sha256": "59248bc8eb3e31834d0911d87d0dd0c06584f260405ec52ab4b50e78fcc224cb",
+					"minPixels": 50,
+					"triangles": 766,
+					"bytes": 74996
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/great-pyramid-of-giza/5d1def46-lod1.glb",
+					"sha256": "5d1def4650657ca264a5916d28b6b486a4ae0322d51c29936e954f88b70b2dbf",
+					"minPixels": 0,
+					"maxPixels": 50,
+					"triangles": 56,
+					"bytes": 6824
+				}
+			]
+		}
+	},
+	{
+		"id": "great-sphinx-of-giza",
+		"name": "Great Sphinx of Giza",
+		"wikidata": "Q130958",
+		"osm": "way/540058405",
+		"anchor": [31.137595, 29.975281],
+		"height": 20,
+		"yaw": 90,
+		"color": "#d4bc92",
+		"suppressRadius": 45,
+		"foundationSkirtM": 3,
+		"suppressPolygon": [
+			[31.137181, 29.975164],
+			[31.138009, 29.975164],
+			[31.138009, 29.975398],
+			[31.137181, 29.975398],
+			[31.137181, 29.975164]
+		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Great Sphinx of Giza 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:eg-gz-great-sphinx-of-giza@v1",
+			"workYear": -2500,
+			"confirmedPublicDomainDate": "0001-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Ancient Old Kingdom limestone monolith completed c. 2500 BC; public domain worldwide by antiquity (over 4,500 years old). Inscribed under UNESCO World Heritage Property #86 (Memphis and its Necropolis – the Pyramid Fields from Giza to Dahshur).",
+			"upstreamSourceRef": "unesco-whc-86",
+			"exclusions": [
+				"Underlying ancient limestone sculpture (Great Sphinx of Giza, c. 2500 BC, UNESCO World Heritage List #86) and OpenStreetMap factual footprint geometry are excluded from proprietary claims."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage List #86",
+							"url": "https://whc.unesco.org/en/list/86",
+							"citation": "Completed c. 2500 BC; ancient public-domain monument worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage List #86",
+							"url": "https://whc.unesco.org/en/list/86",
+							"citation": "Completed c. 2500 BC; ancient public-domain monument worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser delivery of Great Sphinx of Giza LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage List #86",
+							"url": "https://whc.unesco.org/en/list/86",
+							"citation": "Completed c. 2500 BC; ancient public-domain monument worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser and CDN caching of public Great Sphinx of Giza GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage List #86",
+							"url": "https://whc.unesco.org/en/list/86",
+							"citation": "Completed c. 2500 BC; ancient public-domain monument worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Offline client caching and map display.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage List #86",
+							"url": "https://whc.unesco.org/en/list/86",
+							"citation": "Completed c. 2500 BC; ancient public-domain monument worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage List #86",
+							"url": "https://whc.unesco.org/en/list/86",
+							"citation": "Completed c. 2500 BC; ancient public-domain monument worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Static and interactive map export including Great Sphinx of Giza.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage List #86",
+							"url": "https://whc.unesco.org/en/list/86",
+							"citation": "Completed c. 2500 BC; ancient public-domain monument worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage List #86",
+							"url": "https://whc.unesco.org/en/list/86",
+							"citation": "Completed c. 2500 BC; ancient public-domain monument worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Great Sphinx mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage List #86",
+							"url": "https://whc.unesco.org/en/list/86",
+							"citation": "Completed c. 2500 BC; ancient public-domain monument worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Sphinx mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "non-commercial",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Sphinx mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"scope": "Commercial sublicensing of Mailwoman's original 3D Sphinx mesh and code only.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and code only, excluding the underlying public-domain ancient monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Physical reproduction of the public-domain ancient monument.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage List #86",
+							"url": "https://whc.unesco.org/en/list/86",
+							"citation": "Completed c. 2500 BC; ancient public-domain monument worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage List #86",
+							"url": "https://whc.unesco.org/en/list/86",
+							"citation": "Completed c. 2500 BC; ancient public-domain monument worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://whc.unesco.org/en/list/86",
+			"path": "landmarks/great-sphinx-of-giza/35eab670-lod0.glb",
+			"sha256": "35eab670a5ff2f9fa52d9bd0488efe3da4874bcba60e4a38dd9c93a90ef0d792",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/great-sphinx-of-giza/35eab670-lod0.glb",
+					"sha256": "35eab670a5ff2f9fa52d9bd0488efe3da4874bcba60e4a38dd9c93a90ef0d792",
+					"minPixels": 40,
+					"triangles": 916,
+					"bytes": 89336
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/great-sphinx-of-giza/6ae6a8c2-lod1.glb",
+					"sha256": "6ae6a8c2d1121335371858df410bd8cec236c7f3111cdbfdf75a2f0d4fcbde8d",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 464,
+					"bytes": 45944
+				}
+			]
+		}
+	},
+	{
+		"id": "arc-de-triomphe",
+		"name": "Arc de Triomphe",
+		"wikidata": "Q64436",
+		"osm": "way/226413508",
+		"anchor": [2.295028, 48.873778],
+		"height": 50,
+		"yaw": 115.5,
+		"color": "#dfd6c5",
+		"suppressRadius": 34,
+		"foundationSkirtM": 1,
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Arc de Triomphe 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:fr-idf-arc-de-triomphe@v1",
+			"workYear": 1836,
+			"confirmedPublicDomainDate": "1882-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Inaugurated 1836; Jean-François Chalgrin (d. 1811), Louis-Robert Goust (d. 1838), Jean-Nicolas Huyot (d. 1840), Guillaume-Abel Blouet (d. 1853), and relief sculptors François Rude (d. 1855), Jean-Pierre Cortot (d. 1843), Antoine Étex (d. 1888) are all >135 years deceased; public domain worldwide including France (CPI L123-1), EU, and US.",
+			"upstreamSourceRef": "fr-cmn-arc-de-triomphe",
+			"exclusions": [
+				"Underlying public-domain monument (Jean-François Chalgrin, 1806–1836) and OpenStreetMap factual footprint measurements are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Centre des monuments nationaux — Arc de Triomphe",
+							"url": "https://www.paris-arc-de-triomphe.fr/",
+							"citation": "Inaugurated 29 July 1836; architect Jean-François Chalgrin (d. 1811)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Centre des monuments nationaux — Arc de Triomphe",
+							"url": "https://www.paris-arc-de-triomphe.fr/",
+							"citation": "Inaugurated 29 July 1836; architect Jean-François Chalgrin (d. 1811)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of Arc de Triomphe LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Centre des monuments nationaux — Arc de Triomphe",
+							"url": "https://www.paris-arc-de-triomphe.fr/",
+							"citation": "Inaugurated 29 July 1836; architect Jean-François Chalgrin (d. 1811)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public Arc de Triomphe GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Centre des monuments nationaux — Arc de Triomphe",
+							"url": "https://www.paris-arc-de-triomphe.fr/",
+							"citation": "Inaugurated 29 July 1836; architect Jean-François Chalgrin (d. 1811)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Arc de Triomphe LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Centre des monuments nationaux — Arc de Triomphe",
+							"url": "https://www.paris-arc-de-triomphe.fr/",
+							"citation": "Inaugurated 29 July 1836; architect Jean-François Chalgrin (d. 1811)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Centre des monuments nationaux — Arc de Triomphe",
+							"url": "https://www.paris-arc-de-triomphe.fr/",
+							"citation": "Inaugurated 29 July 1836; architect Jean-François Chalgrin (d. 1811)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting the Arc de Triomphe.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Centre des monuments nationaux — Arc de Triomphe",
+							"url": "https://www.paris-arc-de-triomphe.fr/",
+							"citation": "Inaugurated 29 July 1836; architect Jean-François Chalgrin (d. 1811)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Centre des monuments nationaux — Arc de Triomphe",
+							"url": "https://www.paris-arc-de-triomphe.fr/",
+							"citation": "Inaugurated 29 July 1836; architect Jean-François Chalgrin (d. 1811)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Arc de Triomphe mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Centre des monuments nationaux — Arc de Triomphe",
+							"url": "https://www.paris-arc-de-triomphe.fr/",
+							"citation": "Inaugurated 29 July 1836; architect Jean-François Chalgrin (d. 1811)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Arc de Triomphe mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "non-commercial",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Arc de Triomphe mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying monument remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain monument.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Centre des monuments nationaux — Arc de Triomphe",
+							"url": "https://www.paris-arc-de-triomphe.fr/",
+							"citation": "Inaugurated 29 July 1836; architect Jean-François Chalgrin (d. 1811)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Centre des monuments nationaux — Arc de Triomphe",
+							"url": "https://www.paris-arc-de-triomphe.fr/",
+							"citation": "Inaugurated 29 July 1836; architect Jean-François Chalgrin (d. 1811)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://www.paris-arc-de-triomphe.fr/",
+			"path": "landmarks/arc-de-triomphe/64a9e4a0-lod0.glb",
+			"sha256": "64a9e4a05b1d64cf846e6b87a8b91b107723f77f7cf1eddd2e03f0a962c40c62",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/arc-de-triomphe/64a9e4a0-lod0.glb",
+					"sha256": "64a9e4a05b1d64cf846e6b87a8b91b107723f77f7cf1eddd2e03f0a962c40c62",
+					"minPixels": 40,
+					"triangles": 3544,
+					"bytes": 341684
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/arc-de-triomphe/dd2231aa-lod1.glb",
+					"sha256": "dd2231aa7aeae5f5c56a730d7befe8b1d2f28a60fb3d22b7e0e3a3a980c8d134",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 584,
+					"bytes": 57512
+				}
+			]
+		}
+	},
+	{
+		"id": "elizabeth-tower",
+		"name": "Elizabeth Tower (Big Ben)",
+		"wikidata": "Q41225",
+		"osm": "way/123557148",
+		"anchor": [-0.1245735, 51.5007005],
+		"height": 96,
+		"yaw": 6.29,
+		"color": "#d9cbb4",
+		"suppressRadius": 16,
+		"foundationSkirtM": 1.5,
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Elizabeth Tower (Big Ben) 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:gb-ldn-elizabeth-tower@v1",
+			"workYear": 1859,
+			"confirmedPublicDomainDate": "1931-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Sir Charles Barry (d. 1860) and Augustus Pugin (d. 1852), completed 1859; public domain worldwide (>160 years p.m.a., UK CDPA 1988 s. 12 and global Berne 70-year p.m.a. term expired 1931-01-01).",
+			"upstreamSourceRef": "uk-historic-england-nhle-1226284",
+			"exclusions": [
+				"Underlying public-domain architectural work Elizabeth Tower / Palace of Westminster (Sir Charles Barry, d. 1860; Augustus Pugin, d. 1852; completed 1859), Historic England NHLE 1226284 factual descriptions, UK Parliament factual measurements, and OpenStreetMap way/123557148 coordinates are excluded from proprietary claims."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1226284 (Palace of Westminster)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1226284",
+							"citation": "Grade I Listed Building, NHLE 1226284; completed 1859; Barry d. 1860, Pugin d. 1852"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1226284 (Palace of Westminster)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1226284",
+							"citation": "Completed 1859; authors deceased >160 years (UK CDPA 1988 s. 12)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser delivery of Elizabeth Tower LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1226284 (Palace of Westminster)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1226284",
+							"citation": "Completed 1859; authors deceased >160 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser and CDN caching of public Elizabeth Tower GLB.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1226284 (Palace of Westminster)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1226284",
+							"citation": "Completed 1859; authors deceased >160 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Elizabeth Tower LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1226284 (Palace of Westminster)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1226284",
+							"citation": "Completed 1859; authors deceased >160 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1226284 (Palace of Westminster)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1226284",
+							"citation": "Completed 1859; authors deceased >160 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Exported cartographic imagery or scene snapshots containing Elizabeth Tower.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1226284 (Palace of Westminster)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1226284",
+							"citation": "Completed 1859; authors deceased >160 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1226284 (Palace of Westminster)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1226284",
+							"citation": "Completed 1859; authors deceased >160 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Elizabeth Tower mesh.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1226284 (Palace of Westminster)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1226284",
+							"citation": "Completed 1859; authors deceased >160 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Elizabeth Tower mesh.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "UK Parliament Elizabeth Tower Facts & Figures; 17 U.S.C. § 103",
+							"url": "https://www.parliament.uk/about/living-heritage/building/palace/big-ben/facts-figures/",
+							"citation": "Completed 1859; public domain worldwide; original 3D mesh expression by Teffen Ellis"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "non-commercial",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Elizabeth Tower mesh.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1226284 (Palace of Westminster)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1226284",
+							"citation": "Completed 1859; authors deceased >160 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D tower mesh and code only.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1226284 (Palace of Westminster)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1226284",
+							"citation": "Completed 1859; authors deceased >160 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and code only, excluding the underlying public-domain Elizabeth Tower"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain clock tower.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1226284 (Palace of Westminster)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1226284",
+							"citation": "Completed 1859; authors deceased >160 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1226284 (Palace of Westminster)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1226284",
+							"citation": "Completed 1859; authors deceased >160 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://historicengland.org.uk/listing/the-list/list-entry/1226284",
+			"path": "landmarks/elizabeth-tower/0c2272f7-lod0.glb",
+			"sha256": "0c2272f7edbba8f756604d193ab724846380f9ba7bf23117c3fc248e8a49151d",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/elizabeth-tower/0c2272f7-lod0.glb",
+					"sha256": "0c2272f7edbba8f756604d193ab724846380f9ba7bf23117c3fc248e8a49151d",
+					"minPixels": 40,
+					"triangles": 4080,
+					"bytes": 393088
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/elizabeth-tower/483d2be2-lod1.glb",
+					"sha256": "483d2be24fd12804f1ea2bf903f858a9530ce87855ea36307c1b4b003eebea9a",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 1284,
+					"bytes": 124664
+				}
+			]
+		}
+	},
+	{
+		"id": "tower-bridge",
+		"name": "Tower Bridge",
+		"wikidata": "Q83125",
+		"osm": "way/378541210",
+		"anchor": [-0.0753666, 51.5055158],
+		"height": 65,
+		"yaw": 22.94,
+		"color": "#cfc5b5",
+		"suppressRadius": 20,
+		"foundationSkirtM": 3,
+		"suppressBridgeCorridor": [
+			[-0.0765365, 51.5042937],
+			[-0.0759517, 51.5041386],
+			[-0.0741967, 51.5067379],
+			[-0.0747815, 51.506893],
+			[-0.0765365, 51.5042937]
+		],
+		"deckProfile": [
+			{
+				"label": "anchorage.south",
+				"lon": -0.0761822,
+				"lat": 51.5043078,
+				"elevationM": 9
+			},
+			{
+				"label": "abutment.south",
+				"lon": -0.0761401,
+				"lat": 51.5043703,
+				"elevationM": 9
+			},
+			{
+				"label": "tower.south",
+				"lon": -0.0755978,
+				"lat": 51.5051734,
+				"elevationM": 9
+			},
+			{
+				"label": "midspan",
+				"lon": -0.0753666,
+				"lat": 51.5055158,
+				"elevationM": 9
+			},
+			{
+				"label": "tower.north",
+				"lon": -0.0751354,
+				"lat": 51.5058582,
+				"elevationM": 9
+			},
+			{
+				"label": "abutment.north",
+				"lon": -0.0745931,
+				"lat": 51.5066613,
+				"elevationM": 9
+			},
+			{
+				"label": "anchorage.north",
+				"lon": -0.074551,
+				"lat": 51.5067238,
+				"elevationM": 9
+			}
+		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Tower Bridge 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:gb-ldn-tower-bridge@v1",
+			"workYear": 1894,
+			"confirmedPublicDomainDate": "1989-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Sir Horace Jones (d. 1887) and Sir John Wolfe Barry (d. 1918), opened 30 June 1894; public domain worldwide (>100 years p.m.a., UK CDPA 1988 s. 12 and global Berne 70-year p.m.a. term expired 1989-01-01).",
+			"upstreamSourceRef": "uk-historic-england-nhle-1357515",
+			"exclusions": [
+				"Underlying public-domain architectural and engineering work Tower Bridge (Sir Horace Jones, d. 1887; Sir John Wolfe Barry, d. 1918; opened 1894), Historic England NHLE 1357515 & 1385980 factual listings, Tower Bridge factual dimensions, and OpenStreetMap way/378541210 alignments are excluded from proprietary claims."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1357515 & 1385980 (Tower Bridge)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1357515",
+							"citation": "Grade I Listed Building, NHLE 1357515 (Tower Hamlets) & 1385980 (Southwark); opened 1894; Jones d. 1887, Wolfe Barry d. 1918"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1357515 (Tower Bridge)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1357515",
+							"citation": "Opened 1894; authors deceased >100 years (UK CDPA 1988 s. 12)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser delivery of Tower Bridge LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1357515 (Tower Bridge)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1357515",
+							"citation": "Opened 1894; authors deceased >100 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser and CDN caching of public Tower Bridge GLB.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1357515 (Tower Bridge)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1357515",
+							"citation": "Opened 1894; authors deceased >100 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Tower Bridge LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1357515 (Tower Bridge)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1357515",
+							"citation": "Opened 1894; authors deceased >100 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1357515 (Tower Bridge)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1357515",
+							"citation": "Opened 1894; authors deceased >100 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Exported cartographic imagery or scene snapshots containing Tower Bridge.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1357515 (Tower Bridge)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1357515",
+							"citation": "Opened 1894; authors deceased >100 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1357515 (Tower Bridge)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1357515",
+							"citation": "Opened 1894; authors deceased >100 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Tower Bridge mesh.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1357515 (Tower Bridge)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1357515",
+							"citation": "Opened 1894; authors deceased >100 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Tower Bridge mesh.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Tower Bridge History (City Bridge Foundation); 17 U.S.C. § 103",
+							"url": "https://www.towerbridge.org.uk/discover/history",
+							"citation": "Opened 1894; public domain worldwide; original 3D bridge mesh by Teffen Ellis"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "non-commercial",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Tower Bridge mesh.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1357515 (Tower Bridge)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1357515",
+							"citation": "Opened 1894; authors deceased >100 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D bridge mesh and code only.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1357515 (Tower Bridge)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1357515",
+							"citation": "Opened 1894; authors deceased >100 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and code only, excluding the underlying public-domain Tower Bridge"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain bridge structure.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1357515 (Tower Bridge)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1357515",
+							"citation": "Opened 1894; authors deceased >100 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Historic England NHLE 1357515 (Tower Bridge)",
+							"url": "https://historicengland.org.uk/listing/the-list/list-entry/1357515",
+							"citation": "Opened 1894; authors deceased >100 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://historicengland.org.uk/listing/the-list/list-entry/1357515",
+			"path": "landmarks/tower-bridge/16c8e590-lod0.glb",
+			"sha256": "16c8e590a0dca70c9625bf46d837a66a84452328cb2fa591cdc99920d4224ec9",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/tower-bridge/16c8e590-lod0.glb",
+					"sha256": "16c8e590a0dca70c9625bf46d837a66a84452328cb2fa591cdc99920d4224ec9",
+					"minPixels": 60,
+					"triangles": 7376,
+					"bytes": 709560
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/tower-bridge/073ab9bc-lod1.glb",
+					"sha256": "073ab9bce250561a4516c8b259eb0cb897c01ec959de03337c48772b2a0fa4f1",
+					"minPixels": 24,
+					"maxPixels": 60,
+					"triangles": 3168,
+					"bytes": 305588
+				},
+				{
+					"lod": 2,
+					"path": "landmarks/tower-bridge/4fcef0a1-lod2.glb",
+					"sha256": "4fcef0a1c9d477b5f1300a9b3574f9f515a3ead9407d262eb557b8d90c494457",
+					"minPixels": 0,
+					"maxPixels": 24,
+					"triangles": 1468,
+					"bytes": 142384
+				}
+			]
+		}
+	},
+	{
+		"id": "colosseum",
+		"name": "Colosseum",
+		"wikidata": "Q10285",
+		"osm": "relation/1834818",
+		"anchor": [12.4923265, 41.890192],
+		"height": 48.5,
+		"yaw": 21,
+		"color": "#d8cab4",
+		"suppressRadius": 105,
+		"foundationSkirtM": 1.5,
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Colosseum 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:it-rm-colosseum@v1",
+			"workYear": 80,
+			"confirmedPublicDomainDate": "0080-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Completed 80 AD; ancient Roman monument in the public domain worldwide. Original low-poly procedural mesh constructed from published architectural dimensions and OSM footprint without using restricted archival photography or museum scans.",
+			"upstreamSourceRef": "it-parco-colosseo",
+			"exclusions": [
+				"Underlying ancient public-domain monument (Flavian Amphitheatre, 80 AD) and OpenStreetMap factual footprint measurements are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Parco archeologico del Colosseo",
+							"url": "https://colosseo.it/",
+							"citation": "Flavian Amphitheatre (Colosseum), completed 80 AD"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Parco archeologico del Colosseo",
+							"url": "https://colosseo.it/",
+							"citation": "Flavian Amphitheatre (Colosseum), completed 80 AD"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of Colosseum LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Parco archeologico del Colosseo",
+							"url": "https://colosseo.it/",
+							"citation": "Flavian Amphitheatre (Colosseum), completed 80 AD"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public Colosseum GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Parco archeologico del Colosseo",
+							"url": "https://colosseo.it/",
+							"citation": "Flavian Amphitheatre (Colosseum), completed 80 AD"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Colosseum LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Parco archeologico del Colosseo",
+							"url": "https://colosseo.it/",
+							"citation": "Flavian Amphitheatre (Colosseum), completed 80 AD"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Historic Centre of Rome",
+							"url": "https://whc.unesco.org/en/list/91/",
+							"citation": "UNESCO World Heritage List #91 (Flavian Amphitheatre, 80 AD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting the Colosseum.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Parco archeologico del Colosseo",
+							"url": "https://colosseo.it/",
+							"citation": "Flavian Amphitheatre (Colosseum), completed 80 AD"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Parco archeologico del Colosseo",
+							"url": "https://colosseo.it/",
+							"citation": "Flavian Amphitheatre (Colosseum), completed 80 AD"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Colosseum mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Parco archeologico del Colosseo",
+							"url": "https://colosseo.it/",
+							"citation": "Flavian Amphitheatre (Colosseum), completed 80 AD"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Colosseum mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "non-commercial",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Colosseum mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying monument remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain monument.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Historic Centre of Rome",
+							"url": "https://whc.unesco.org/en/list/91/",
+							"citation": "UNESCO World Heritage List #91 (Flavian Amphitheatre, 80 AD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Parco archeologico del Colosseo",
+							"url": "https://colosseo.it/",
+							"citation": "Flavian Amphitheatre (Colosseum), completed 80 AD"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://colosseo.it/",
+			"path": "landmarks/colosseum/c3526d13-lod0.glb",
+			"sha256": "c3526d13d7251e5efc70db439662cca7b4d02588b47fe18927b8bd1dad1a2008",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/colosseum/c3526d13-lod0.glb",
+					"sha256": "c3526d13d7251e5efc70db439662cca7b4d02588b47fe18927b8bd1dad1a2008",
+					"minPixels": 60,
+					"triangles": 18716,
+					"bytes": 1798184
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/colosseum/a196e0e8-lod1.glb",
+					"sha256": "a196e0e87db1d12e3fc8bcf840277906dd52ffaabf1d4c2e0c37e419f5e35579",
+					"minPixels": 24,
+					"maxPixels": 60,
+					"triangles": 6116,
+					"bytes": 588576
+				},
+				{
+					"lod": 2,
+					"path": "landmarks/colosseum/f818674f-lod2.glb",
+					"sha256": "f818674f02e5b849bd603f9a1915623eb3c5c5380bed7c383ca31af17515b1f6",
+					"minPixels": 0,
+					"maxPixels": 24,
+					"triangles": 1164,
+					"bytes": 113176
+				}
+			]
+		}
+	},
+	{
+		"id": "pantheon-rome",
+		"name": "Pantheon",
+		"wikidata": "Q99309",
+		"osm": "relation/3374342",
+		"anchor": [12.4768335, 41.8985542],
+		"height": 43.3,
+		"yaw": 356.5,
+		"color": "#cbb89d",
+		"suppressRadius": 54,
+		"foundationSkirtM": 1,
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Pantheon 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:it-rm-pantheon-rome@v1",
+			"workYear": 126,
+			"confirmedPublicDomainDate": "0126-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Completed ca. 126 AD under Emperor Hadrian; ancient Roman monument in the public domain worldwide. Original low-poly procedural mesh constructed from published architectural dimensions and OSM footprint.",
+			"upstreamSourceRef": "unesco-rome-pantheon",
+			"exclusions": [
+				"Underlying ancient public-domain monument (Pantheon of Rome, ca. 126 AD) and OpenStreetMap factual footprint measurements are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Historic Centre of Rome",
+							"url": "https://whc.unesco.org/en/list/91/",
+							"citation": "UNESCO World Heritage List #91 (Pantheon, ca. 126 AD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Historic Centre of Rome",
+							"url": "https://whc.unesco.org/en/list/91/",
+							"citation": "UNESCO World Heritage List #91 (Pantheon, ca. 126 AD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of Pantheon LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Historic Centre of Rome",
+							"url": "https://whc.unesco.org/en/list/91/",
+							"citation": "UNESCO World Heritage List #91 (Pantheon, ca. 126 AD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public Pantheon GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Historic Centre of Rome",
+							"url": "https://whc.unesco.org/en/list/91/",
+							"citation": "UNESCO World Heritage List #91 (Pantheon, ca. 126 AD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Pantheon LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Historic Centre of Rome",
+							"url": "https://whc.unesco.org/en/list/91/",
+							"citation": "UNESCO World Heritage List #91 (Pantheon, ca. 126 AD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Historic Centre of Rome",
+							"url": "https://whc.unesco.org/en/list/91/",
+							"citation": "UNESCO World Heritage List #91 (Pantheon, ca. 126 AD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting the Pantheon.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Historic Centre of Rome",
+							"url": "https://whc.unesco.org/en/list/91/",
+							"citation": "UNESCO World Heritage List #91 (Pantheon, ca. 126 AD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Historic Centre of Rome",
+							"url": "https://whc.unesco.org/en/list/91/",
+							"citation": "UNESCO World Heritage List #91 (Pantheon, ca. 126 AD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Pantheon mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Historic Centre of Rome",
+							"url": "https://whc.unesco.org/en/list/91/",
+							"citation": "UNESCO World Heritage List #91 (Pantheon, ca. 126 AD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Pantheon mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "non-commercial",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Pantheon mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying monument remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain monument.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Historic Centre of Rome",
+							"url": "https://whc.unesco.org/en/list/91/",
+							"citation": "UNESCO World Heritage List #91 (Pantheon, ca. 126 AD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Historic Centre of Rome",
+							"url": "https://whc.unesco.org/en/list/91/",
+							"citation": "UNESCO World Heritage List #91 (Pantheon, ca. 126 AD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://whc.unesco.org/en/list/91/",
+			"path": "landmarks/pantheon-rome/c53fd19a-lod0.glb",
+			"sha256": "c53fd19a49e4ef8fa9d5a9b6c4bc39047d48bb1df1e101bf89a0a25aed64f2ee",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/pantheon-rome/c53fd19a-lod0.glb",
+					"sha256": "c53fd19a49e4ef8fa9d5a9b6c4bc39047d48bb1df1e101bf89a0a25aed64f2ee",
+					"minPixels": 40,
+					"triangles": 8208,
+					"bytes": 789432
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/pantheon-rome/39c7c19d-lod1.glb",
+					"sha256": "39c7c19d8205b374e4c1622e1513881549319eea3c78716fd6c81e86d71b8ef3",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 2816,
+					"bytes": 271796
+				}
+			]
+		}
+	},
+	{
+		"id": "golden-gate-bridge",
+		"name": "Golden Gate Bridge",
+		"wikidata": "Q44440",
+		"osm": "relation/451971",
+		"anchor": [-122.478557, 37.819764],
+		"height": 227.4,
+		"yaw": 354.66,
+		"color": "#c0362c",
+		"suppressRadius": 25,
+		"foundationSkirtM": 6,
+		"suppressBridgeCorridor": [
+			[-122.477774, 37.810411],
+			[-122.477141, 37.810458],
+			[-122.47934, 37.829117],
+			[-122.479973, 37.82907],
+			[-122.477774, 37.810411]
+		],
+		"deckProfile": [
+			{
+				"label": "anchorage.south",
+				"lon": -122.477518,
+				"lat": 37.810945,
+				"elevationM": 63.5
+			},
+			{
+				"label": "tower.south",
+				"lon": -122.47788,
+				"lat": 37.814022,
+				"elevationM": 67
+			},
+			{
+				"label": "midspan",
+				"lon": -122.478557,
+				"lat": 37.819764,
+				"elevationM": 70.5
+			},
+			{
+				"label": "tower.north",
+				"lon": -122.479234,
+				"lat": 37.825506,
+				"elevationM": 67
+			},
+			{
+				"label": "anchorage.north",
+				"lon": -122.479596,
+				"lat": 37.828583,
+				"elevationM": 63.5
+			}
+		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Golden Gate Bridge 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:us-ca-golden-gate-bridge@v1",
+			"workYear": 1937,
+			"confirmedPublicDomainDate": "2023-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Public works suspension bridge opened May 27, 1937; chief engineer Joseph Strauss (d. 1938), design engineer Charles Alton Ellis (d. 1949), consulting architect Irving Morrow (d. 1952). Functional engineering structure predating the 1990 AWCPA in the US and >70 years p.m.a. worldwide since 2023-01-01; documented by Library of Congress HAER CA-31 (item ca1355).",
+			"upstreamSourceRef": "us-loc-habs-haer",
+			"exclusions": [
+				"Underlying public-domain suspension bridge (completed 1937; Strauss d. 1938, Ellis d. 1949, Morrow d. 1952), Library of Congress HAER CA-31 federal survey (item ca1355), and OpenStreetMap factual alignments are excluded from proprietary claims."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER CA-31",
+							"url": "https://www.loc.gov/pictures/item/ca1355/",
+							"citation": "17 U.S.C. § 105; completed 1937; authors deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER CA-31",
+							"url": "https://www.loc.gov/pictures/item/ca1355/",
+							"citation": "Completed 1937; authors deceased >70 years (Morrow d. 1952)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser delivery of Golden Gate Bridge LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Library of Congress HAER CA-31",
+							"url": "https://www.loc.gov/pictures/item/ca1355/",
+							"citation": "Completed 1937; authors deceased >70 years (Morrow d. 1952)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser and CDN caching of public Golden Gate Bridge GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Library of Congress HAER CA-31",
+							"url": "https://www.loc.gov/pictures/item/ca1355/",
+							"citation": "Completed 1937; authors deceased >70 years (Morrow d. 1952)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Offline client caching and map display.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER CA-31",
+							"url": "https://www.loc.gov/pictures/item/ca1355/",
+							"citation": "Completed 1937; authors deceased >70 years (Morrow d. 1952)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER CA-31",
+							"url": "https://www.loc.gov/pictures/item/ca1355/",
+							"citation": "Completed 1937; authors deceased >70 years (Morrow d. 1952)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Static and interactive map export including Golden Gate Bridge.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER CA-31",
+							"url": "https://www.loc.gov/pictures/item/ca1355/",
+							"citation": "Completed 1937; authors deceased >70 years (Morrow d. 1952)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER CA-31",
+							"url": "https://www.loc.gov/pictures/item/ca1355/",
+							"citation": "Completed 1937; authors deceased >70 years (Morrow d. 1952)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Golden Gate Bridge mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER CA-31",
+							"url": "https://www.loc.gov/pictures/item/ca1355/",
+							"citation": "Completed 1937; authors deceased >70 years (Morrow d. 1952)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original bridge mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "non-commercial",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original bridge mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"scope": "Commercial sublicensing of Mailwoman's original 3D bridge mesh and code only.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and code only, excluding the underlying public-domain bridge and HAER drawings"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Physical reproduction of the public-domain bridge structure.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER CA-31",
+							"url": "https://www.loc.gov/pictures/item/ca1355/",
+							"citation": "Completed 1937; authors deceased >70 years (Morrow d. 1952)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER CA-31",
+							"url": "https://www.loc.gov/pictures/item/ca1355/",
+							"citation": "Completed 1937; authors deceased >70 years (Morrow d. 1952)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "us-loc-habs-haer",
+			"sourceURL": "https://www.loc.gov/pictures/item/ca1355/",
+			"path": "landmarks/golden-gate-bridge/be0c49b4-lod0.glb",
+			"sha256": "be0c49b490197d295fc0addc5573a89ea806167b640669127a98ceff473fad60",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/golden-gate-bridge/be0c49b4-lod0.glb",
+					"sha256": "be0c49b490197d295fc0addc5573a89ea806167b640669127a98ceff473fad60",
+					"minPixels": 60,
+					"triangles": 8408,
+					"bytes": 808620
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/golden-gate-bridge/6888adba-lod1.glb",
+					"sha256": "6888adbab852b4e9fab9bf92303c20bd231c1615be654cfb8f35308347c86c07",
+					"minPixels": 24,
+					"maxPixels": 60,
+					"triangles": 3256,
+					"bytes": 314020
+				},
+				{
+					"lod": 2,
+					"path": "landmarks/golden-gate-bridge/9fad12b1-lod2.glb",
+					"sha256": "9fad12b10e904089917a520cb597294db729d56ba1b83b8985cd1f137e299676",
+					"minPixels": 0,
+					"maxPixels": 24,
+					"triangles": 1784,
+					"bytes": 172708
+				}
+			]
+		}
+	},
+	{
+		"id": "lincoln-memorial",
+		"name": "Lincoln Memorial",
+		"wikidata": "Q213559",
+		"osm": "way/398769543",
+		"anchor": [-77.050172, 38.889272],
+		"height": 30.2,
+		"yaw": 0,
+		"color": "#ece7dc",
+		"suppressRadius": 58,
+		"foundationSkirtM": 2.5,
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Lincoln Memorial 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:us-dc-lincoln-memorial@v1",
+			"workYear": 1922,
+			"confirmedPublicDomainDate": "2002-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Henry Bacon (d. 1924) and Daniel Chester French (d. 1931), dedicated May 30, 1922; public-domain federal monument worldwide (>70 years p.m.a. globally and pre-1923 US federal work). Corroborated against Library of Congress item dc0472 (HABS DC-3 / DC,WASH,462-) and National Park Service Lincoln Memorial Features.",
+			"upstreamSourceRef": "us-loc-habs-haer",
+			"exclusions": [
+				"Underlying public-domain U.S. federal monument (Henry Bacon d. 1924, Daniel Chester French d. 1931, dedicated May 30, 1922) and NPS / Library of Congress HABS DC-3 (LOC item dc0472) records are excluded from proprietary claims."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-3 (item dc0472)",
+							"url": "https://www.loc.gov/pictures/item/dc0472/",
+							"citation": "17 U.S.C. § 105; dedicated 1922; Bacon d. 1924, French d. 1931"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-3 (item dc0472)",
+							"url": "https://www.loc.gov/pictures/item/dc0472/",
+							"citation": "Dedicated 1922; creators deceased >95 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser delivery of Lincoln Memorial LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-3 (item dc0472)",
+							"url": "https://www.loc.gov/pictures/item/dc0472/",
+							"citation": "Dedicated 1922; creators deceased >95 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser and CDN caching of public Lincoln Memorial GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-3 (item dc0472)",
+							"url": "https://www.loc.gov/pictures/item/dc0472/",
+							"citation": "Dedicated 1922; creators deceased >95 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Offline client caching and map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-3 (item dc0472)",
+							"url": "https://www.loc.gov/pictures/item/dc0472/",
+							"citation": "Dedicated 1922; creators deceased >95 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-3 (item dc0472)",
+							"url": "https://www.loc.gov/pictures/item/dc0472/",
+							"citation": "Dedicated 1922; creators deceased >95 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Static or interactive map exports containing the Lincoln Memorial mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-3 (item dc0472)",
+							"url": "https://www.loc.gov/pictures/item/dc0472/",
+							"citation": "Dedicated 1922; creators deceased >95 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-3 (item dc0472)",
+							"url": "https://www.loc.gov/pictures/item/dc0472/",
+							"citation": "Dedicated 1922; creators deceased >95 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Lincoln Memorial mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-3 (item dc0472)",
+							"url": "https://www.loc.gov/pictures/item/dc0472/",
+							"citation": "Dedicated 1922; creators deceased >95 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original stylized mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "non-commercial",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original stylized mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"scope": "Commercial sublicensing of Mailwoman's original stylized 3D mesh only.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Physical reproduction of the public-domain monument.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-3 (item dc0472)",
+							"url": "https://www.loc.gov/pictures/item/dc0472/",
+							"citation": "Dedicated 1922; creators deceased >95 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-3 (item dc0472)",
+							"url": "https://www.loc.gov/pictures/item/dc0472/",
+							"citation": "Dedicated 1922; creators deceased >95 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "us-loc-habs-haer",
+			"sourceURL": "https://www.loc.gov/pictures/item/dc0472/",
+			"path": "landmarks/lincoln-memorial/417a5bf4-lod0.glb",
+			"sha256": "417a5bf430ff299e2e26da696e5c48a09d1bf8f2c7e582ee5bae39f7405bed18",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/lincoln-memorial/417a5bf4-lod0.glb",
+					"sha256": "417a5bf430ff299e2e26da696e5c48a09d1bf8f2c7e582ee5bae39f7405bed18",
+					"minPixels": 40,
+					"triangles": 2804,
+					"bytes": 270624
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/lincoln-memorial/5ce17bbf-lod1.glb",
+					"sha256": "5ce17bbf7911acb1e99a166d8326a058fb06419dfb5d1df510daa9eabc8b733c",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 996,
+					"bytes": 97036
+				}
+			]
+		}
+	},
+	{
+		"id": "us-capitol",
+		"name": "United States Capitol",
+		"wikidata": "Q54109",
+		"osm": "way/66418809",
+		"anchor": [-77.008951, 38.889813],
+		"height": 87.8,
+		"yaw": 0,
+		"color": "#f0ece4",
+		"suppressRadius": 135,
+		"foundationSkirtM": 3,
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "United States Capitol 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:us-dc-us-capitol@v1",
+			"workYear": 1866,
+			"confirmedPublicDomainDate": "1958-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "William Thornton (d. 1828), Benjamin Henry Latrobe (d. 1820), Charles Bulfinch (d. 1844), Thomas Ustick Walter (d. 1887), and Thomas Crawford (d. 1857), built 1793-1866; public-domain federal landmark worldwide (>70 years p.m.a. globally and 17 U.S.C. § 105 federal work). Corroborated against Library of Congress item dc0253 (HABS DC-38 / DC,WASH,1-) and Architect of the Capitol building and dome records.",
+			"upstreamSourceRef": "us-loc-habs-haer",
+			"exclusions": [
+				"Underlying public-domain U.S. federal building (William Thornton d. 1828, Thomas Ustick Walter d. 1887, Thomas Crawford d. 1857, built 1793-1866) and Architect of the Capitol / Library of Congress HABS DC-38 (LOC item dc0253) records are excluded from proprietary claims."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-38 (item dc0253)",
+							"url": "https://www.loc.gov/pictures/item/dc0253/",
+							"citation": "17 U.S.C. § 105; built 1793-1866; Thornton d. 1828, Walter d. 1887"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-38 (item dc0253)",
+							"url": "https://www.loc.gov/pictures/item/dc0253/",
+							"citation": "Built 1793-1866; architects deceased >135 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser delivery of United States Capitol LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-38 (item dc0253)",
+							"url": "https://www.loc.gov/pictures/item/dc0253/",
+							"citation": "Built 1793-1866; architects deceased >135 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser and CDN caching of public United States Capitol GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-38 (item dc0253)",
+							"url": "https://www.loc.gov/pictures/item/dc0253/",
+							"citation": "Built 1793-1866; architects deceased >135 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Offline client caching and map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-38 (item dc0253)",
+							"url": "https://www.loc.gov/pictures/item/dc0253/",
+							"citation": "Built 1793-1866; architects deceased >135 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-38 (item dc0253)",
+							"url": "https://www.loc.gov/pictures/item/dc0253/",
+							"citation": "Built 1793-1866; architects deceased >135 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Static or interactive map exports containing the United States Capitol mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-38 (item dc0253)",
+							"url": "https://www.loc.gov/pictures/item/dc0253/",
+							"citation": "Built 1793-1866; architects deceased >135 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-38 (item dc0253)",
+							"url": "https://www.loc.gov/pictures/item/dc0253/",
+							"citation": "Built 1793-1866; architects deceased >135 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original United States Capitol mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-38 (item dc0253)",
+							"url": "https://www.loc.gov/pictures/item/dc0253/",
+							"citation": "Built 1793-1866; architects deceased >135 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original stylized mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "non-commercial",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original stylized mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"scope": "Commercial sublicensing of Mailwoman's original stylized 3D mesh only.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain federal building"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Physical reproduction of the public-domain federal building.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-38 (item dc0253)",
+							"url": "https://www.loc.gov/pictures/item/dc0253/",
+							"citation": "Built 1793-1866; architects deceased >135 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-38 (item dc0253)",
+							"url": "https://www.loc.gov/pictures/item/dc0253/",
+							"citation": "Built 1793-1866; architects deceased >135 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "us-loc-habs-haer",
+			"sourceURL": "https://www.loc.gov/pictures/item/dc0253/",
+			"path": "landmarks/us-capitol/887050a4-lod0.glb",
+			"sha256": "887050a4ad518be9b8f02dde68b35436f7912fe74f11334574c23c917d631f82",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/us-capitol/887050a4-lod0.glb",
+					"sha256": "887050a4ad518be9b8f02dde68b35436f7912fe74f11334574c23c917d631f82",
+					"minPixels": 60,
+					"triangles": 6648,
+					"bytes": 639628
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/us-capitol/6d456688-lod1.glb",
+					"sha256": "6d456688124462752284aeb644cd2f94542678edda94ecc33c5ff813cf8e147d",
+					"minPixels": 24,
+					"maxPixels": 60,
+					"triangles": 2432,
+					"bytes": 234884
+				},
+				{
+					"lod": 2,
+					"path": "landmarks/us-capitol/871b62fb-lod2.glb",
+					"sha256": "871b62fbda7107149667a0b5f22bf86b40852770d30cfec638c4adb3057d1d8d",
+					"minPixels": 0,
+					"maxPixels": 24,
+					"triangles": 1116,
+					"bytes": 108560
+				}
+			]
+		}
+	},
+	{
+		"id": "washington-monument",
+		"name": "Washington Monument",
+		"wikidata": "Q178114",
+		"osm": "way/766761337",
+		"anchor": [-77.035243, 38.889475],
+		"height": 169.046,
+		"yaw": 0,
+		"color": "#e8e3d9",
+		"suppressRadius": 32,
+		"foundationSkirtM": 2,
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Washington Monument 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:us-dc-washington-monument@v1",
+			"workYear": 1885,
+			"confirmedPublicDomainDate": "1967-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Robert Mills (d. 1855) and U.S. Army Corps of Engineers Thomas Lincoln Casey (d. 1896), capped 1884 and dedicated 1885; public-domain federal monument worldwide (>70 years p.m.a. globally and 17 U.S.C. § 105 federal work). Corroborated against Library of Congress item dc0261 (HABS DC-428) and National Park Service Washington Monument facts.",
+			"upstreamSourceRef": "us-loc-habs-haer",
+			"exclusions": [
+				"Underlying public-domain U.S. federal monument (Robert Mills d. 1855, Thomas Lincoln Casey d. 1896, dedicated 1885) and NPS / Library of Congress HABS DC-428 (LOC item dc0261) records are excluded from proprietary claims."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-428 (item dc0261)",
+							"url": "https://www.loc.gov/pictures/item/dc0261/",
+							"citation": "17 U.S.C. § 105; dedicated 1885; Mills d. 1855, Casey d. 1896"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-428 (item dc0261)",
+							"url": "https://www.loc.gov/pictures/item/dc0261/",
+							"citation": "Dedicated 1885; creators deceased >130 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser delivery of Washington Monument LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-428 (item dc0261)",
+							"url": "https://www.loc.gov/pictures/item/dc0261/",
+							"citation": "Dedicated 1885; creators deceased >130 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser and CDN caching of public Washington Monument GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-428 (item dc0261)",
+							"url": "https://www.loc.gov/pictures/item/dc0261/",
+							"citation": "Dedicated 1885; creators deceased >130 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Offline client caching and map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-428 (item dc0261)",
+							"url": "https://www.loc.gov/pictures/item/dc0261/",
+							"citation": "Dedicated 1885; creators deceased >130 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-428 (item dc0261)",
+							"url": "https://www.loc.gov/pictures/item/dc0261/",
+							"citation": "Dedicated 1885; creators deceased >130 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Static or interactive map exports containing the Washington Monument mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-428 (item dc0261)",
+							"url": "https://www.loc.gov/pictures/item/dc0261/",
+							"citation": "Dedicated 1885; creators deceased >130 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-428 (item dc0261)",
+							"url": "https://www.loc.gov/pictures/item/dc0261/",
+							"citation": "Dedicated 1885; creators deceased >130 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Washington Monument mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-428 (item dc0261)",
+							"url": "https://www.loc.gov/pictures/item/dc0261/",
+							"citation": "Dedicated 1885; creators deceased >130 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original stylized mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "non-commercial",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original stylized mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"scope": "Commercial sublicensing of Mailwoman's original stylized 3D mesh only.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Physical reproduction of the public-domain monument.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-428 (item dc0261)",
+							"url": "https://www.loc.gov/pictures/item/dc0261/",
+							"citation": "Dedicated 1885; creators deceased >130 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS DC-428 (item dc0261)",
+							"url": "https://www.loc.gov/pictures/item/dc0261/",
+							"citation": "Dedicated 1885; creators deceased >130 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "us-loc-habs-haer",
+			"sourceURL": "https://www.loc.gov/pictures/item/dc0261/",
+			"path": "landmarks/washington-monument/a1296fcd-lod0.glb",
+			"sha256": "a1296fcd6c20cf36b85f5d520f0d6c9d1327fc5908d3f39cdef6c2cee43b5753",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/washington-monument/a1296fcd-lod0.glb",
+					"sha256": "a1296fcd6c20cf36b85f5d520f0d6c9d1327fc5908d3f39cdef6c2cee43b5753",
+					"minPixels": 36,
+					"triangles": 508,
+					"bytes": 50180
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/washington-monument/9ca812b9-lod1.glb",
+					"sha256": "9ca812b967e9a6ac5433f2e32ffd4682c531f2b786168b572e1a22d8fcb61688",
+					"minPixels": 0,
+					"maxPixels": 36,
+					"triangles": 88,
+					"bytes": 9904
+				}
+			]
+		}
 	}
 ]
