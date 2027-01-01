@@ -64,6 +64,7 @@
 				"packages/resolver",
 				"packages/resolver-wof-sqlite",
 				"packages/resolver-wof-wasm",
+				"packages/sdk",
 				"packages/soil",
 				"packages/source-register",
 				"packages/spatial",

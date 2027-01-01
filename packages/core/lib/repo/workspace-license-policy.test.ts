@@ -21,6 +21,7 @@ describe("workspace-license-policy", () => {
 		expect(expectedWorkspaceLicense("packages/core")).toBe(CORE_DUAL_LICENSE_EXPRESSION)
 		expect(expectedWorkspaceLicense("packages/create-mailwoman")).toBe("MIT")
 		expect(expectedWorkspaceLicense("packages/maplibre-geocoder")).toBe("Apache-2.0")
+		expect(expectedWorkspaceLicense("packages/sdk")).toBe("MIT")
 	})
 
 	it("locks core packages, trainer, and neural weights against permissive reclassification", () => {

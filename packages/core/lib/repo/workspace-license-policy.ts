@@ -48,6 +48,7 @@ export const LOCKED_CORE_WORKSPACE_PREFIXES = [
 export const WORKSPACE_LICENSE_OVERRIDES: Readonly<Record<string, PermissiveLicenseExpression>> = {
 	"packages/create-mailwoman": "MIT",
 	"packages/maplibre-geocoder": "Apache-2.0",
+	"packages/sdk": "MIT",
 }
 
 const SCRIPT_EXTENSIONS_GLOB = "{js,mjs,cjs,ts,mts,cts,tsx,jsx}"

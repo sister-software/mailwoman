@@ -4832,6 +4832,14 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@mailwoman/sdk@workspace:packages/sdk":
+  version: 0.0.0-use.local
+  resolution: "@mailwoman/sdk@workspace:packages/sdk"
+  dependencies:
+    "@types/node": "npm:^26.6.12"
+  languageName: unknown
+  linkType: soft
+
 "@mailwoman/service-worker-cache@workspace:*, @mailwoman/service-worker-cache@workspace:packages/service-worker-cache":
   version: 0.0.0-use.local
   resolution: "@mailwoman/service-worker-cache@workspace:packages/service-worker-cache"
