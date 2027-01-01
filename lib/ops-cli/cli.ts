@@ -3,31 +3,46 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   The `mwops` binary: argv in, exit code out.
+ *   The mwops entry point checks which checkout supplies repoRootPath.
  *
- *   Everything else is `dispatch.ts`, so the routing is testable without a process.
- *
- *   The checkout-locality guard runs before anything else loads.
- *   A worktree without its own install resolves `@mailwoman/*` from the checkout above it,
- *   and every operation here reads or writes through `repoRootPath`.
- *
- *   The guard is the one static import beyond the command runner, so a worktree whose
- *   tool graph wouldn't load against the other checkout's packages still reaches it.
- *
- *   Elevation lives at the entry point.
- *   `storage prepare` writes a partition table and `/etc/fstab`, so it needs root —
- *   and acquiring root means re-exec'ing.
- *
- *   Re-exec replaces the process.
- *   Re-execution belongs at an entry point.
- *
- *   A capability deep in a call graph shouldn't manage it.
- *   The wrapper resolves the privilege once and elevates if the requested operation declares a host write.
- *   It hands dispatch a plain boolean.
+ *   A nested worktree can resolve workspace packages from the checkout above it.
+ *   In that case, `yarn clean` would delete the other checkout's build output.
  */
 
-import { assertCheckoutLocality } from "@mailwoman/platform-node/module/checkout-locality"
-import { runCLICommand } from "@mailwoman/platform-node/scripting/command"
+// oxlint-disable-next-line typescript/no-restricted-imports -- The resolver must run before Node can import platform-node.
+import { registerHooks } from "node:module"
+
+// oxlint-disable-next-line sister-software/no-process-globals -- The package that provides cliArguments may still be unlinked.
+const [verb, name] = process.argv.slice(2, 4)
+const cleaning = verb === "release" && (name === "clean" || name === "release.clean")
+
+// After a pull, yarn clean can precede the install that links new workspaces.
+// Try normal resolution first so the locality check still sees links to another checkout.
+if (cleaning) {
+	registerHooks({
+		resolve(specifier, context, nextResolve) {
+			try {
+				return nextResolve(specifier, context)
+			} catch (error) {
+				if ((error as NodeJS.ErrnoException).code !== "ERR_MODULE_NOT_FOUND") throw error
+
+				const workspace = ["platform-node", "sdk"].find((key) => specifier.startsWith(`@mailwoman/${key}/`))
+
+				if (!workspace) throw error
+
+				// Node uses the package's exports map for imports from within the package.
+				const parentURL = new URL(`../../packages/${workspace}/package.json`, import.meta.url).href
+
+				return nextResolve(specifier, { ...context, parentURL })
+			}
+		},
+	})
+}
+
+const [{ assertCheckoutLocality }, { runCLICommand }] = await Promise.all([
+	import("@mailwoman/platform-node/module/checkout-locality"),
+	import("@mailwoman/platform-node/scripting/command"),
+])
 
 process.exitCode =
 	(await runCLICommand(async () => {
@@ -40,11 +55,8 @@ process.exitCode =
 
 		const repoRoot = repoRootPath()
 		const args = [...cliArguments()]
-		const [verb, name] = args
 
-		// `yarn clean` runs after a pull and before `yarn install` links newly added workspaces,
-		// so load only the clean operation instead of every release and repo-health registry.
-		if (verb === "release" && (name === "clean" || name === "release.clean")) {
+		if (cleaning) {
 			const [{ cleanOperation }, { runResolvedOperation }] = await Promise.all([
 				import("#release-kit/operations/clean"),
 				import("#ops-cli/run-operation"),

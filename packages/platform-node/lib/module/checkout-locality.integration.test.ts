@@ -2,20 +2,24 @@
 // SPDX-License-Identifier: MIT
 
 /**
- *   The checkout-locality guard in a real git worktree of this repository that has no node_modules.
+ *   These tests run mwops in checkouts with missing workspace links.
  *
- *   The worktree sits in a scratch directory whose `node_modules` links to this checkout's install,
- *   the layout a worktree under `.claude/worktrees/<name>` has below the primary checkout.
- *   Node's upward walk then resolves `@mailwoman/core` from this checkout.
- *   The guard exists to refuse that resolution.
+ *   A nested worktree can inherit another checkout's install through a parent directory.
+ *   A separate fixture has its own dependencies but lacks links to newly added workspaces.
  *
- *   The worktree is added without a checkout and given the current working-tree copies of
- *   the files under test, so the test exercises uncommitted source rather than `HEAD`.
+ *   Both fixtures copy the working files to exercise uncommitted changes.
  */
 
-import { realPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { pathExists, realPath } from "@mailwoman/platform-node/fs/readers/stat"
 import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
-import { copyFileTo, createSymbolicLink, removePath, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import {
+	copyFileTo,
+	copyPath,
+	createSymbolicLink,
+	removePath,
+	writeLocalTextFile,
+} from "@mailwoman/platform-node/fs/writers"
+import { resolvePackageDirectory } from "@mailwoman/platform-node/module/resolvers"
 import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { gitSync } from "@mailwoman/platform-node/repo/git"
 import { isProcessError, runFile } from "@mailwoman/platform-node/scripting/process"
@@ -80,7 +84,7 @@ async function runInWorktree(...args: string[]): Promise<{ status: number; stdou
 }
 
 describe("a worktree without node_modules", () => {
-	it("resolves this checkout's core, so repository paths and writes name this checkout", async () => {
+	it("resolves platform-node from the parent checkout and uses its repository root", async () => {
 		const { status, stdout, stderr } = await runInWorktree("probe.ts")
 
 		expect(stderr).toBe("")
@@ -98,15 +102,18 @@ describe("a worktree without node_modules", () => {
 		})
 	})
 
-	it("is refused by mwops before any operation loads", async () => {
-		const { status, stdout, stderr } = await runInWorktree("lib/ops-cli/cli.ts", "checkout")
+	it.each([["checkout"], ["release", "clean", "--dry-run"]])(
+		"refuses mwops %s before any operation loads",
+		async (...args) => {
+			const { status, stdout, stderr } = await runInWorktree("lib/ops-cli/cli.ts", ...args)
 
-		expect(status).toBe(1)
-		expect(stdout).toBe("")
-		expect(stderr).toContain(`This entry point is in ${worktree} but runs on the packages of ${checkout}.`)
-		expect(stderr).toContain(`${worktree} has no node_modules`)
-		expect(stderr).toContain(`Run \`yarn install\` in ${worktree}.`)
-	})
+			expect(status).toBe(1)
+			expect(stdout).toBe("")
+			expect(stderr).toContain(`This entry point is in ${worktree} but runs on the packages of ${checkout}.`)
+			expect(stderr).toContain(`${worktree} has no node_modules`)
+			expect(stderr).toContain(`Run \`yarn install\` in ${worktree}.`)
+		}
+	)
 
 	it("is refused when its node_modules links to another checkout's install", async () => {
 		const link = resolvePath(worktree, "node_modules")
@@ -124,4 +131,39 @@ describe("a worktree without node_modules", () => {
 			await removePath(link)
 		}
 	})
+})
+
+it("plans a local clean before Yarn links platform-node and sdk", async () => {
+	await using scratch = await temporaryDirectory("unlinked-clean-")
+
+	await writeLocalTextFile("gitdir: /nowhere/.git/worktrees/scratch\n", scratch.path(".git"))
+
+	for (const path of [
+		"package.json",
+		"lib/ops-cli/cli.ts",
+		"lib/ops-cli/run-operation.ts",
+		"lib/release-kit/operation.ts",
+		"lib/release-kit/operations/clean.ts",
+		"lib/release-kit/operations/inputs.ts",
+		"packages/platform-node/package.json",
+		"packages/platform-node/lib",
+		"packages/sdk/package.json",
+		"packages/sdk/lib",
+	]) {
+		await copyPath(repoRootPath(path), scratch.path(path))
+	}
+
+	for (const name of ["path-ts", "spliterator", "zod"]) {
+		await createSymbolicLink(resolvePackageDirectory(name), scratch.path("node_modules", name))
+	}
+
+	const stale = scratch.path("packages/sdk/out/stale.js")
+
+	await writeLocalTextFile("stale", stale)
+
+	const args = ["lib/ops-cli/cli.ts", "release", "clean", "--dry-run", "--json"]
+	const { stdout } = await runFile(process.execPath, args, { cwd: scratch.path })
+
+	expect(parseJSONStrict(stdout)).toEqual({ dryRun: true, directories: ["packages/sdk/out"], files: [] })
+	await expect(pathExists(stale)).resolves.toBe(true)
 })
