@@ -99,7 +99,17 @@ describe("landmarkCovering", () => {
 })
 
 describe("public vs service-runtime landmark filtering", () => {
-	const samplePublic = LANDMARKS.find(({ id }) => id === "eiffel-tower")!
+	const baseLandmark = LANDMARKS.find(({ id }) => id === "eiffel-tower")!
+
+	const samplePublic: Landmark = {
+		...baseLandmark,
+		model: {
+			format: "glb",
+			source: "international-3dmr-4",
+			sourceURL: "https://3dmr.eu/api/model/4/3",
+			path: "landmarks/eiffel-tower.glb",
+		},
+	}
 
 	const sampleRuntime: Landmark = {
 		...samplePublic,

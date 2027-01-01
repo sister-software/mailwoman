@@ -563,7 +563,9 @@ export class LandmarksLayer implements CustomLayerInterface {
 		gl.depthFunc(gl.LEQUAL)
 		gl.depthMask(true)
 		gl.disable(gl.BLEND)
-		gl.disable(gl.CULL_FACE)
+		gl.enable(gl.CULL_FACE)
+		gl.cullFace(gl.BACK)
+		gl.frontFace(gl.CCW)
 
 		gl.uniform1f(uniform("u_pitch_expand"), pitchExpand)
 		gl.uniform1f(uniform("u_height_scale"), 1)
@@ -603,6 +605,7 @@ export class LandmarksLayer implements CustomLayerInterface {
 			gl.drawElements(gl.TRIANGLES, gpu.indexCount, gl.UNSIGNED_INT, 0)
 		}
 
+		gl.disable(gl.CULL_FACE)
 		gl.bindVertexArray(null)
 	}
 

@@ -22,6 +22,7 @@ import {
 } from "../vector-buildings/building-label-occlusion.ts"
 import { type ParsedBuildingRecord, unifyOverlappingBuildingDistricts } from "./assembly-colors.ts"
 import { curvedDrumEdges, recordWallBiasBucket, ringNormalOutwardBit, withoutWallWindows } from "./curved-facets.ts"
+import { filterCompactTileRecords, type SpatialSuppressionShape } from "./spatial-suppression.ts"
 
 /**
  * The first four bytes of a decompressed tile.
@@ -810,8 +811,8 @@ function writeWallRecord(
 }
 
 /**
- * Decodes a decompressed tile body for row `tileY` at `zoom` (defaults to z14),
- * optionally applying Look Dev OKLab `materialTones` overrides.
+ * Decodes a decompressed tile body for row `tileY` at `zoom` (defaults to z14), optionally
+ * applying Look Dev OKLab `materialTones` overrides and whole-assembly suppression.
  *
  * @throws When the body doesn't start with `MWB2` or ends inside a record.
  */
@@ -821,15 +822,17 @@ export function decodeBuildingTile(
 	zoom = TILE_ZOOM,
 	materialTones?: LookBuildingsConfig["materialTones"],
 	options?: {
+		readonly tileX?: number
 		readonly includeBuildingSlices?: boolean
 		readonly suppressedAssemblyIDs?: ReadonlySet<number>
+		readonly suppressedShapes?: readonly SpatialSuppressionShape[]
 	}
 ): DecodedBuildingTile {
 	const metersPerUnit = tileUnitMeters(zoom, tileY, TILE_EXTENT)
 	const allRecords = parseCompactTileRecords(bytes, metersPerUnit)
 	const assemblyIDs = new Set(allRecords.map((rec) => rec.assemblyID))
-	const suppressed = options?.suppressedAssemblyIDs
-	const records = suppressed?.size ? allRecords.filter((rec) => !suppressed.has(rec.assemblyID)) : allRecords
+	const records = filterCompactTileRecords(allRecords, zoom, tileY, TILE_EXTENT, options)
+
 	const count = records.length
 	const palettes = resolveBlockPalettes(materialTones)
 	const slices: BuildingGeometrySlice[] | null = options?.includeBuildingSlices ? [] : null

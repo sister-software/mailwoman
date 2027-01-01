@@ -11,44 +11,280 @@
 		"suppressRadius": 165,
 		"foundationSkirtM": 1.5,
 		"suppressFeatureIDs": [3092358534630804],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "American Museum of Natural History 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
 		"depictedWorkRights": {
 			"status": "public-domain",
+			"recordID": "rights:us-ny-american-museum-of-natural-history@v1",
 			"workYear": 1877,
+			"confirmedPublicDomainDate": null,
 			"jurisdiction": "US",
-			"notes": "Calvert Vaux, J. Cleaveland Cady, and John Russell Pope civic museum complex (1877-1936); US architectural work exemption (17 U.S.C. § 120(a))."
+			"notes": "Historic 1877-1936 core — Calvert Vaux (d. 1895) original 1877 wing, J. Cleaveland Cady (d. 1919) West 77th Street Romanesque Revival range, and John Russell Pope (d. 1937) 1936 Theodore Roosevelt Memorial Rotunda — is public domain. Post-1990 contemporary additions (2000 Rose Center for Earth and Space; 2023 Richard Gilder Center for Science, Education, and Innovation) are separated in inputs[] and modeled only as simplified factual exterior roof envelopes, avoiding architectural-plan or physical-reproduction claims (not relying on a blanket 17 U.S.C. § 120(a) mesh grant). HABS/HAER reference remains collection-level pending item-specific survey sheets.",
+			"upstreamSourceRef": "us-loc-habs-haer",
+			"exclusions": [
+				"Underlying historic civic architecture (1877-1936 core: Calvert Vaux, J. Cleaveland Cady, John Russell Pope) and post-1990 contemporary additions (2000 Rose Center for Earth and Space; 2023 Richard Gilder Center for Science, Education, and Innovation) are excluded from Mailwoman proprietary claims."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS/HAER Collection (collection-level landing page)",
+							"url": "https://www.loc.gov/pictures/collection/hh/",
+							"citation": "1877-1936 historic core (Calvert Vaux d. 1895, J. Cleaveland Cady d. 1919, John Russell Pope d. 1937) distinct from post-1990 additions (2000 Rose Center for Earth and Space; 2023 Richard Gilder Center for Science, Education, and Innovation)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Interactive Earth map rendering of historic museum complex.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS/HAER Collection (collection-level landing page)",
+							"url": "https://www.loc.gov/pictures/collection/hh/",
+							"citation": "1877-1936 public-domain core (Calvert Vaux, J. Cleaveland Cady, John Russell Pope) + simplified factual exterior envelopes for 2000 Rose Center for Earth and Space and 2023 Richard Gilder Center for Science, Education, and Innovation"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser delivery of stylized museum massing for Mailwoman Earth.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Library of Congress HABS/HAER Collection (collection-level landing page)",
+							"url": "https://www.loc.gov/pictures/collection/hh/",
+							"citation": "1877-1936 public-domain core (Calvert Vaux, J. Cleaveland Cady, John Russell Pope) + simplified factual exterior envelopes for 2000 Rose Center for Earth and Space and 2023 Richard Gilder Center for Science, Education, and Innovation"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 3
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser and CDN caching of public museum GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Library of Congress HABS/HAER Collection (collection-level landing page)",
+							"url": "https://www.loc.gov/pictures/collection/hh/",
+							"citation": "1877-1936 public-domain core (Calvert Vaux, J. Cleaveland Cady, John Russell Pope) + simplified factual exterior envelopes for 2000 Rose Center for Earth and Space and 2023 Richard Gilder Center for Science, Education, and Innovation"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 3
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS/HAER Collection (collection-level landing page)",
+							"url": "https://www.loc.gov/pictures/collection/hh/",
+							"citation": "1877-1936 public-domain core (Calvert Vaux, J. Cleaveland Cady, John Russell Pope) + simplified factual exterior envelopes for 2000 Rose Center for Earth and Space and 2023 Richard Gilder Center for Science, Education, and Innovation"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download of Mailwoman's original low-poly museum massing.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS/HAER Collection (collection-level landing page)",
+							"url": "https://www.loc.gov/pictures/collection/hh/",
+							"citation": "1877-1936 public-domain core (Calvert Vaux, J. Cleaveland Cady, John Russell Pope) + simplified factual exterior envelopes for 2000 Rose Center for Earth and Space and 2023 Richard Gilder Center for Science, Education, and Innovation"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 3
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original museum massing.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS/HAER Collection (collection-level landing page)",
+							"url": "https://www.loc.gov/pictures/collection/hh/",
+							"citation": "1877-1936 public-domain core (Calvert Vaux, J. Cleaveland Cady, John Russell Pope) + simplified factual exterior envelopes for 2000 Rose Center for Earth and Space and 2023 Richard Gilder Center for Science, Education, and Innovation"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 3
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original stylized contribution only.",
+					"jurisdiction": "US",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "non-commercial",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original stylized contribution only.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"scope": "Commercial sublicensing of Mailwoman's original low-poly stylization only; excludes contemporary addition architectural rights.",
+					"jurisdiction": "US",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"conditions": [
+						"Excludes architectural design rights in post-1990 additions (2000 Rose Center for Earth and Space; 2023 Richard Gilder Center for Science, Education, and Innovation)"
+					],
+					"revision": 2
+				},
+				"physical-reproduction": {
+					"outcome": "denied",
+					"basis": "unresolved",
+					"commercialContext": "both",
+					"scope": "Physical 3D printing or architectural scale replicas.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 120(a)",
+							"url": "https://www.law.cornell.edu/uscode/text/17/120",
+							"citation": "17 U.S.C. § 120(a)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"conditions": [
+						"Physical reproduction excluded due to post-1990 contemporary additions (2000 Rose Center for Earth and Space; 2023 Richard Gilder Center for Science, Education, and Innovation) and unpinned architectural survey sheets"
+					],
+					"revision": 2
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post for map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HABS/HAER Collection (collection-level landing page)",
+							"url": "https://www.loc.gov/pictures/collection/hh/",
+							"citation": "1877-1936 public-domain core (Calvert Vaux, J. Cleaveland Cady, John Russell Pope) + simplified factual exterior envelopes for 2000 Rose Center for Earth and Space and 2023 Richard Gilder Center for Science, Education, and Innovation"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				}
+			}
 		},
 		"model": {
 			"format": "glb",
 			"version": 2,
 			"source": "us-loc-habs-haer",
 			"sourceURL": "https://www.loc.gov/pictures/collection/hh/",
-			"path": "landmarks/american-museum-of-natural-history/d6f78c62-lod0.glb",
+			"path": "landmarks/american-museum-of-natural-history/83e89e39-lod0.glb",
+			"sha256": "83e89e39bae3bb33e00f6963c83392367bb49f04fdd830b74688326b679e438d",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/american-museum-of-natural-history/d6f78c62-lod0.glb",
+					"path": "landmarks/american-museum-of-natural-history/83e89e39-lod0.glb",
+					"sha256": "83e89e39bae3bb33e00f6963c83392367bb49f04fdd830b74688326b679e438d",
 					"minPixels": 60,
 					"triangles": 2456,
-					"bytes": 236996
+					"bytes": 237252
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/american-museum-of-natural-history/93346f51-lod1.glb",
+					"path": "landmarks/american-museum-of-natural-history/cceeefd2-lod1.glb",
+					"sha256": "cceeefd24a8fab3a09bba53a0a6887cbba761474b506e4001f474dccc083f575",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 1040,
-					"bytes": 101056
+					"bytes": 101312
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/american-museum-of-natural-history/3d635b92-lod2.glb",
+					"path": "landmarks/american-museum-of-natural-history/45245596-lod2.glb",
+					"sha256": "45245596f7fc3fcecb897a3a678d1fed09c68e526edb73f2ca427700c587875c",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 744,
-					"bytes": 72640
+					"bytes": 72892
 				}
 			]
 		}
@@ -369,24 +605,24 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/668",
-			"path": "landmarks/angkor-wat/1ac2283a-lod0.glb",
-			"sha256": "1ac2283a7532c26bd1da07aa6088dd1a71ea9cebb43f917e2d446e047d77745e",
+			"path": "landmarks/angkor-wat/3b47c218-lod0.glb",
+			"sha256": "3b47c21806a8ed025ceae8ff74ecac697d9a495c159addd2d14df985e768d0d3",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/angkor-wat/1ac2283a-lod0.glb",
-					"sha256": "1ac2283a7532c26bd1da07aa6088dd1a71ea9cebb43f917e2d446e047d77745e",
+					"path": "landmarks/angkor-wat/3b47c218-lod0.glb",
+					"sha256": "3b47c21806a8ed025ceae8ff74ecac697d9a495c159addd2d14df985e768d0d3",
 					"minPixels": 60,
 					"triangles": 7540,
 					"bytes": 725284
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/angkor-wat/2a458201-lod1.glb",
-					"sha256": "2a4582016e356ddbcd095d10c9dcd076d0d43954ecb349a96475236e87ee7c14",
+					"path": "landmarks/angkor-wat/0bfb4084-lod1.glb",
+					"sha256": "0bfb4084e374511fa70e2874575bfa766820933a9bee58a9ce08240043a0701a",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 3432,
@@ -394,8 +630,8 @@
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/angkor-wat/92e39acb-lod2.glb",
-					"sha256": "92e39acb4281e87c7250acb90bb887b4285e212595080d5e6ed9ad806d9ee863",
+					"path": "landmarks/angkor-wat/186549b9-lod2.glb",
+					"sha256": "186549b9c2d49e1088f0e79c3d6eb3c94470dd5acf08f95e904c510159f09c75",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 1600,
@@ -695,24 +931,24 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://www.paris-arc-de-triomphe.fr/",
-			"path": "landmarks/arc-de-triomphe/64a9e4a0-lod0.glb",
-			"sha256": "64a9e4a05b1d64cf846e6b87a8b91b107723f77f7cf1eddd2e03f0a962c40c62",
+			"path": "landmarks/arc-de-triomphe/c32d81d5-lod0.glb",
+			"sha256": "c32d81d50fe152eebd85279fd006dff32e53e6a34abd275a92973a7009cac6b7",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/arc-de-triomphe/64a9e4a0-lod0.glb",
-					"sha256": "64a9e4a05b1d64cf846e6b87a8b91b107723f77f7cf1eddd2e03f0a962c40c62",
+					"path": "landmarks/arc-de-triomphe/c32d81d5-lod0.glb",
+					"sha256": "c32d81d50fe152eebd85279fd006dff32e53e6a34abd275a92973a7009cac6b7",
 					"minPixels": 40,
 					"triangles": 3544,
 					"bytes": 341684
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/arc-de-triomphe/dd2231aa-lod1.glb",
-					"sha256": "dd2231aa7aeae5f5c56a730d7befe8b1d2f28a60fb3d22b7e0e3a3a980c8d134",
+					"path": "landmarks/arc-de-triomphe/80b1b7f8-lod1.glb",
+					"sha256": "80b1b7f8720465c4026eacd5628fae533a37ebbefdb3328ee70cb9499b77ccd8",
 					"minPixels": 0,
 					"maxPixels": 40,
 					"triangles": 584,
@@ -1008,37 +1244,37 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/356",
-			"path": "landmarks/blue-mosque/12d70db3-lod0.glb",
-			"sha256": "12d70db31525b14db4626f3456c887f72994cf88b35ceea7a55d4d61cf4dfae7",
+			"path": "landmarks/blue-mosque/bc51f5c1-lod0.glb",
+			"sha256": "bc51f5c1559817afe56c1cf3f150bd026adf1b8658ce4ab878043b309071f02b",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/blue-mosque/12d70db3-lod0.glb",
-					"sha256": "12d70db31525b14db4626f3456c887f72994cf88b35ceea7a55d4d61cf4dfae7",
+					"path": "landmarks/blue-mosque/bc51f5c1-lod0.glb",
+					"sha256": "bc51f5c1559817afe56c1cf3f150bd026adf1b8658ce4ab878043b309071f02b",
 					"minPixels": 60,
 					"triangles": 7532,
-					"bytes": 724480
+					"bytes": 724496
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/blue-mosque/adef3757-lod1.glb",
-					"sha256": "adef3757ebf328f3be7b493c20b51ffba0068766818bd8b03610f2c0184026bc",
+					"path": "landmarks/blue-mosque/433fede7-lod1.glb",
+					"sha256": "433fede74fcb311a6af68f5012fefd5bfb9fda411dd375711161f439e2df1606",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 3152,
-					"bytes": 303996
+					"bytes": 304012
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/blue-mosque/98fcc6b8-lod2.glb",
-					"sha256": "98fcc6b86f9ba521c66a83f1c286c864c716e1b1bb253bd9b51126cefa817266",
+					"path": "landmarks/blue-mosque/495ea8f9-lod2.glb",
+					"sha256": "495ea8f9a1cf47f64363f04040a6fb0383c4ddcae3b0bc264685fb2d6ef4f134",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 1276,
-					"bytes": 123908
+					"bytes": 123924
 				}
 			]
 		}
@@ -1364,28 +1600,28 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://denkmaldatenbank.berlin.de/daobj.php?obj_dok_nr=09065019",
-			"path": "landmarks/brandenburg-gate/94fd19ff-lod0.glb",
-			"sha256": "94fd19ff49a1746fd479227fc3ce0f8639835c1b3713ab02e8dad0aa5f34da46",
+			"path": "landmarks/brandenburg-gate/02cfa2a1-lod0.glb",
+			"sha256": "02cfa2a16b9949bbe7f1689ca7cf1c66a1b4c9067858ee527d9209da37f95b83",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/brandenburg-gate/94fd19ff-lod0.glb",
-					"sha256": "94fd19ff49a1746fd479227fc3ce0f8639835c1b3713ab02e8dad0aa5f34da46",
+					"path": "landmarks/brandenburg-gate/02cfa2a1-lod0.glb",
+					"sha256": "02cfa2a16b9949bbe7f1689ca7cf1c66a1b4c9067858ee527d9209da37f95b83",
 					"minPixels": 40,
 					"triangles": 4332,
-					"bytes": 417344
+					"bytes": 417360
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/brandenburg-gate/d5580368-lod1.glb",
-					"sha256": "d5580368739b08487006d7f60e334307856ad32906ebd5a87e33206814ca076f",
+					"path": "landmarks/brandenburg-gate/1c638bf7-lod1.glb",
+					"sha256": "1c638bf78ef83ef8aee9a562988768556da7bbf31023731c8596cb3e4b4ecd3e",
 					"minPixels": 0,
 					"maxPixels": 40,
 					"triangles": 2100,
-					"bytes": 203064
+					"bytes": 203080
 				}
 			]
 		}
@@ -1441,44 +1677,277 @@
 				"elevationM": 25.5
 			}
 		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Brooklyn Bridge 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
 		"depictedWorkRights": {
 			"status": "public-domain",
+			"recordID": "rights:us-ny-brooklyn-bridge@v1",
 			"workYear": 1883,
-			"jurisdiction": "US",
-			"notes": "John A. Roebling, completed 1883; Library of Congress HAER NY-18 (item ny1234) public-domain drawings."
+			"confirmedPublicDomainDate": "1997-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "John A. Roebling (d. 1869) and Washington Roebling (d. 1926), completed 1883; public domain worldwide (>70 years p.m.a.) and Library of Congress HAER NY-18 (item ny1234) public-domain drawings.",
+			"upstreamSourceRef": "us-loc-habs-haer",
+			"exclusions": [
+				"Underlying public-domain structure (John A. Roebling, 1883), HAER NY-18 public-domain records (LOC item ny1234), and OpenStreetMap factual alignments are excluded from proprietary claims."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-1234",
+							"url": "https://www.loc.gov/item/ny1234/",
+							"citation": "17 U.S.C. § 105; completed 1883"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2026-12-31",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-1234",
+							"url": "https://www.loc.gov/item/ny1234/",
+							"citation": "Completed 1883; authors deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2026-12-31",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser delivery of Brooklyn Bridge LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-1234",
+							"url": "https://www.loc.gov/item/ny1234/",
+							"citation": "Completed 1883; authors deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser and CDN caching of public Brooklyn Bridge GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-1234",
+							"url": "https://www.loc.gov/item/ny1234/",
+							"citation": "Completed 1883; authors deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-1234",
+							"url": "https://www.loc.gov/item/ny1234/",
+							"citation": "Completed 1883; authors deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2026-12-31",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-1234",
+							"url": "https://www.loc.gov/item/ny1234/",
+							"citation": "Completed 1883; authors deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Brooklyn Bridge mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-1234",
+							"url": "https://www.loc.gov/item/ny1234/",
+							"citation": "Completed 1883; authors deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original bridge mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "non-commercial",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original bridge mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"scope": "Commercial sublicensing of Mailwoman's original 3D bridge mesh and code only.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2026-12-31",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and code only, excluding upstream public-domain bridge and HAER drawings"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Physical reproduction of the public-domain bridge structure.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-1234",
+							"url": "https://www.loc.gov/item/ny1234/",
+							"citation": "Completed 1883; authors deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2026-12-31",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-1234",
+							"url": "https://www.loc.gov/item/ny1234/",
+							"citation": "Completed 1883; authors deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2026-12-31",
+					"revision": 1
+				}
+			}
 		},
 		"model": {
 			"format": "glb",
 			"version": 2,
 			"source": "us-loc-habs-haer",
 			"sourceURL": "https://www.loc.gov/item/ny1234/",
-			"path": "landmarks/brooklyn-bridge/b61d1e2a-lod0.glb",
+			"path": "landmarks/brooklyn-bridge/8c4a3ddc-lod0.glb",
+			"sha256": "8c4a3ddc3678ba08e58470a2880ca39f9511704fac4efd0ab71ab5b1e4bf45b2",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/brooklyn-bridge/b61d1e2a-lod0.glb",
+					"path": "landmarks/brooklyn-bridge/8c4a3ddc-lod0.glb",
+					"sha256": "8c4a3ddc3678ba08e58470a2880ca39f9511704fac4efd0ab71ab5b1e4bf45b2",
 					"minPixels": 60,
 					"triangles": 6064,
-					"bytes": 583392
+					"bytes": 583612
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/brooklyn-bridge/13955704-lod1.glb",
+					"path": "landmarks/brooklyn-bridge/059b1c0a-lod1.glb",
+					"sha256": "059b1c0a4039a775f0197a0ad68f9fd04d74782fac909972994c296e428993a5",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 2952,
-					"bytes": 284636
+					"bytes": 284856
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/brooklyn-bridge/f2fe5e20-lod2.glb",
+					"path": "landmarks/brooklyn-bridge/7ba04e06-lod2.glb",
+					"sha256": "7ba04e06f3448ce9987dbd15553fbf234a017eed2989e961abf529268c087e28",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 1208,
-					"bytes": 117208
+					"bytes": 117428
 				}
 			]
 		}
@@ -1774,24 +2243,24 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://colosseo.it/",
-			"path": "landmarks/colosseum/c3526d13-lod0.glb",
-			"sha256": "c3526d13d7251e5efc70db439662cca7b4d02588b47fe18927b8bd1dad1a2008",
+			"path": "landmarks/colosseum/6afa45fa-lod0.glb",
+			"sha256": "6afa45fa17f13b6bdc958092045e6697a66bfa41e4041fc46f92ef196637f56d",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/colosseum/c3526d13-lod0.glb",
-					"sha256": "c3526d13d7251e5efc70db439662cca7b4d02588b47fe18927b8bd1dad1a2008",
+					"path": "landmarks/colosseum/6afa45fa-lod0.glb",
+					"sha256": "6afa45fa17f13b6bdc958092045e6697a66bfa41e4041fc46f92ef196637f56d",
 					"minPixels": 60,
 					"triangles": 18716,
 					"bytes": 1798184
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/colosseum/a196e0e8-lod1.glb",
-					"sha256": "a196e0e87db1d12e3fc8bcf840277906dd52ffaabf1d4c2e0c37e419f5e35579",
+					"path": "landmarks/colosseum/72fb1f3d-lod1.glb",
+					"sha256": "72fb1f3ddcdc1bd262cdea97056c11e2ddc1a3cc5b818808a9c91f9a888fe2a9",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 6116,
@@ -1799,8 +2268,8 @@
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/colosseum/f818674f-lod2.glb",
-					"sha256": "f818674f02e5b849bd603f9a1915623eb3c5c5380bed7c383ca31af17515b1f6",
+					"path": "landmarks/colosseum/8d3b77d4-lod2.glb",
+					"sha256": "8d3b77d4006c8212ea7fccf8c42c7059853ce6f3411d5b6110f3ef7a8615f86c",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 1164,
@@ -1820,10 +2289,12 @@
 		"color": "#706550",
 		"suppressRadius": 95,
 		"model": {
+			"version": 2,
 			"format": "glb",
 			"source": "international-3dmr-4",
 			"sourceURL": "https://3dmr.eu/api/model/4/3",
-			"path": "landmarks/eiffel-tower.glb"
+			"path": "landmarks/eiffel-tower/58993948-lod0.glb",
+			"sha256": "589939482d93b7b3ceb968021a82d915f3084bab49f1afd4ba2d98b82d4262f5"
 		}
 	},
 	{
@@ -2118,28 +2589,28 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/483",
-			"path": "landmarks/el-castillo-chichen-itza/7045f2b6-lod0.glb",
-			"sha256": "7045f2b6b5141925b918a7db907f9c9b5d57cad3cf13326c58da158711618904",
+			"path": "landmarks/el-castillo-chichen-itza/9dd93ecb-lod0.glb",
+			"sha256": "9dd93ecbd945d2a777b5978636564238c5177f21a051814243808545588092c2",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/el-castillo-chichen-itza/7045f2b6-lod0.glb",
-					"sha256": "7045f2b6b5141925b918a7db907f9c9b5d57cad3cf13326c58da158711618904",
+					"path": "landmarks/el-castillo-chichen-itza/9dd93ecb-lod0.glb",
+					"sha256": "9dd93ecbd945d2a777b5978636564238c5177f21a051814243808545588092c2",
 					"minPixels": 40,
 					"triangles": 3544,
-					"bytes": 341700
+					"bytes": 341712
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/el-castillo-chichen-itza/7ca6785d-lod1.glb",
-					"sha256": "7ca6785d03e1645dfa8df7f17e73c556a3e34e6a604893b14f4d026c36d063c2",
+					"path": "landmarks/el-castillo-chichen-itza/8fd569b0-lod1.glb",
+					"sha256": "8fd569b0b23449ae47ceb9dbfe9365b2a3fdf654498e828b4215453689994db2",
 					"minPixels": 0,
 					"maxPixels": 40,
 					"triangles": 1128,
-					"bytes": 109756
+					"bytes": 109768
 				}
 			]
 		}
@@ -2450,24 +2921,24 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://historicengland.org.uk/listing/the-list/list-entry/1226284",
-			"path": "landmarks/elizabeth-tower/0c2272f7-lod0.glb",
-			"sha256": "0c2272f7edbba8f756604d193ab724846380f9ba7bf23117c3fc248e8a49151d",
+			"path": "landmarks/elizabeth-tower/2bc2ec6d-lod0.glb",
+			"sha256": "2bc2ec6d45bbc6eb12095bd22a960ce59197ab93434089f2048caac87e957180",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/elizabeth-tower/0c2272f7-lod0.glb",
-					"sha256": "0c2272f7edbba8f756604d193ab724846380f9ba7bf23117c3fc248e8a49151d",
+					"path": "landmarks/elizabeth-tower/2bc2ec6d-lod0.glb",
+					"sha256": "2bc2ec6d45bbc6eb12095bd22a960ce59197ab93434089f2048caac87e957180",
 					"minPixels": 40,
 					"triangles": 4080,
 					"bytes": 393088
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/elizabeth-tower/483d2be2-lod1.glb",
-					"sha256": "483d2be24fd12804f1ea2bf903f858a9530ce87855ea36307c1b4b003eebea9a",
+					"path": "landmarks/elizabeth-tower/df994d79-lod1.glb",
+					"sha256": "df994d790d564f4b0e0086ea4ba69146a970561a9c14ad595bdbe362e1b79968",
 					"minPixels": 0,
 					"maxPixels": 40,
 					"triangles": 1284,
@@ -2800,24 +3271,24 @@
 			"version": 2,
 			"source": "us-loc-habs-haer",
 			"sourceURL": "https://www.loc.gov/pictures/item/ca1355/",
-			"path": "landmarks/golden-gate-bridge/be0c49b4-lod0.glb",
-			"sha256": "be0c49b490197d295fc0addc5573a89ea806167b640669127a98ceff473fad60",
+			"path": "landmarks/golden-gate-bridge/a03b713d-lod0.glb",
+			"sha256": "a03b713d39918cfe9afffaa89b2ea21949a885324bb0f91bae5e0972e1c8acfe",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/golden-gate-bridge/be0c49b4-lod0.glb",
-					"sha256": "be0c49b490197d295fc0addc5573a89ea806167b640669127a98ceff473fad60",
+					"path": "landmarks/golden-gate-bridge/a03b713d-lod0.glb",
+					"sha256": "a03b713d39918cfe9afffaa89b2ea21949a885324bb0f91bae5e0972e1c8acfe",
 					"minPixels": 60,
 					"triangles": 8408,
 					"bytes": 808620
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/golden-gate-bridge/6888adba-lod1.glb",
-					"sha256": "6888adbab852b4e9fab9bf92303c20bd231c1615be654cfb8f35308347c86c07",
+					"path": "landmarks/golden-gate-bridge/6f4ab702-lod1.glb",
+					"sha256": "6f4ab70266f772bc25d8500f196782b5702574ca835e21ac48008f75b87edb87",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 3256,
@@ -2825,12 +3296,12 @@
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/golden-gate-bridge/9fad12b1-lod2.glb",
-					"sha256": "9fad12b10e904089917a520cb597294db729d56ba1b83b8985cd1f137e299676",
+					"path": "landmarks/golden-gate-bridge/433527c5-lod2.glb",
+					"sha256": "433527c58075d654df24e08c1ea33c523bfc352356326a00de521b857ef5c090",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 1784,
-					"bytes": 172708
+					"bytes": 172704
 				}
 			]
 		}
@@ -3127,24 +3598,24 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/86",
-			"path": "landmarks/great-pyramid-of-giza/59248bc8-lod0.glb",
-			"sha256": "59248bc8eb3e31834d0911d87d0dd0c06584f260405ec52ab4b50e78fcc224cb",
+			"path": "landmarks/great-pyramid-of-giza/62a1b2f5-lod0.glb",
+			"sha256": "62a1b2f518be38e02e13eaad9dc7d81942dd92b67a455fff876cfcf4fb8dd01f",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/great-pyramid-of-giza/59248bc8-lod0.glb",
-					"sha256": "59248bc8eb3e31834d0911d87d0dd0c06584f260405ec52ab4b50e78fcc224cb",
+					"path": "landmarks/great-pyramid-of-giza/62a1b2f5-lod0.glb",
+					"sha256": "62a1b2f518be38e02e13eaad9dc7d81942dd92b67a455fff876cfcf4fb8dd01f",
 					"minPixels": 50,
 					"triangles": 766,
-					"bytes": 74996
+					"bytes": 75008
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/great-pyramid-of-giza/5d1def46-lod1.glb",
-					"sha256": "5d1def4650657ca264a5916d28b6b486a4ae0322d51c29936e954f88b70b2dbf",
+					"path": "landmarks/great-pyramid-of-giza/8c6aa2b3-lod1.glb",
+					"sha256": "8c6aa2b363c6a4542b19f7eb9bbed5faaab348297b016c640dfdd3cd3fc3c4af",
 					"minPixels": 0,
 					"maxPixels": 50,
 					"triangles": 56,
@@ -3445,24 +3916,24 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/86",
-			"path": "landmarks/great-sphinx-of-giza/35eab670-lod0.glb",
-			"sha256": "35eab670a5ff2f9fa52d9bd0488efe3da4874bcba60e4a38dd9c93a90ef0d792",
+			"path": "landmarks/great-sphinx-of-giza/b9c35518-lod0.glb",
+			"sha256": "b9c355186c1f1db15ef9b5966e57febe13f22c7cee68dfc51efe88ef8b95f95f",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/great-sphinx-of-giza/35eab670-lod0.glb",
-					"sha256": "35eab670a5ff2f9fa52d9bd0488efe3da4874bcba60e4a38dd9c93a90ef0d792",
+					"path": "landmarks/great-sphinx-of-giza/b9c35518-lod0.glb",
+					"sha256": "b9c355186c1f1db15ef9b5966e57febe13f22c7cee68dfc51efe88ef8b95f95f",
 					"minPixels": 40,
 					"triangles": 916,
-					"bytes": 89336
+					"bytes": 89364
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/great-sphinx-of-giza/6ae6a8c2-lod1.glb",
-					"sha256": "6ae6a8c2d1121335371858df410bd8cec236c7f3111cdbfdf75a2f0d4fcbde8d",
+					"path": "landmarks/great-sphinx-of-giza/1cd7ef5d-lod1.glb",
+					"sha256": "1cd7ef5d8a18de56966dcc764905ab86ed22d34662f5f41c2537e692d5441e86",
 					"minPixels": 0,
 					"maxPixels": 40,
 					"triangles": 464,
@@ -3476,12 +3947,19 @@
 		"name": "Hagia Sophia",
 		"wikidata": "Q12506",
 		"osm": "way/109862851",
-		"anchor": [28.98005, 41.008526],
+		"anchor": [28.979839, 41.008597],
 		"height": 60,
-		"yaw": 32.7,
+		"yaw": 35,
 		"color": "#d6b497",
-		"suppressRadius": 72,
+		"suppressRadius": 55,
 		"foundationSkirtM": 1.5,
+		"suppressPolygon": [
+			[28.979068, 41.008533],
+			[28.980023, 41.008028],
+			[28.98061, 41.008661],
+			[28.979655, 41.009166],
+			[28.979068, 41.008533]
+		],
 		"distribution": "public-redistribution",
 		"credit": {
 			"text": "Hagia Sophia 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
@@ -3758,37 +4236,37 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/356",
-			"path": "landmarks/hagia-sophia/9da759d8-lod0.glb",
-			"sha256": "9da759d8009bfe18b4b0d6e8fc6b1daab79c3099c9f0f6923b01fcc7ed6bcc55",
+			"path": "landmarks/hagia-sophia/859f6668-lod0.glb",
+			"sha256": "859f6668e4cc49eb44e63d71eeb2026f42210f035da77d6a1dc22dd2d6bf2587",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/hagia-sophia/9da759d8-lod0.glb",
-					"sha256": "9da759d8009bfe18b4b0d6e8fc6b1daab79c3099c9f0f6923b01fcc7ed6bcc55",
+					"path": "landmarks/hagia-sophia/859f6668-lod0.glb",
+					"sha256": "859f6668e4cc49eb44e63d71eeb2026f42210f035da77d6a1dc22dd2d6bf2587",
 					"minPixels": 60,
 					"triangles": 4308,
-					"bytes": 414996
+					"bytes": 415008
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/hagia-sophia/33263694-lod1.glb",
-					"sha256": "3326369412b30b5cb38c8647e06fb96b8ed0b63de0da79518a950f96d28e3217",
+					"path": "landmarks/hagia-sophia/6aae1634-lod1.glb",
+					"sha256": "6aae1634969343f7e9cffa37a2a32e39e39332886c5ab95d99440c41bc788134",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 1896,
-					"bytes": 183436
+					"bytes": 183452
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/hagia-sophia/b26ee85f-lod2.glb",
-					"sha256": "b26ee85f196c0b6d01ae91af7b20674821920d07e1d1dfb2eed71d4b178ad317",
+					"path": "landmarks/hagia-sophia/7a24bf29-lod2.glb",
+					"sha256": "7a24bf291160bb4678244e69387d04fb29346f1f9bd305b20d12f54457091525",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 1092,
-					"bytes": 106248
+					"bytes": 106264
 				}
 			]
 		}
@@ -3802,7 +4280,7 @@
 		"height": 46.4,
 		"yaw": 5.4,
 		"color": "#f2efe9",
-		"suppressRadius": 55,
+		"suppressRadius": 38,
 		"foundationSkirtM": 2,
 		"distribution": "public-redistribution",
 		"credit": {
@@ -4097,37 +4575,37 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/661",
-			"path": "landmarks/himeji-castle/9706d920-lod0.glb",
-			"sha256": "9706d9203c3f12bb21a1bd5d5b1621b10b955b0984f907caa5fd29f0742e02cf",
+			"path": "landmarks/himeji-castle/8e268638-lod0.glb",
+			"sha256": "8e268638aad09f39cd0f9ded77a2ea532a83615b5e99364be1098f8d3b9ce638",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/himeji-castle/9706d920-lod0.glb",
-					"sha256": "9706d9203c3f12bb21a1bd5d5b1621b10b955b0984f907caa5fd29f0742e02cf",
+					"path": "landmarks/himeji-castle/8e268638-lod0.glb",
+					"sha256": "8e268638aad09f39cd0f9ded77a2ea532a83615b5e99364be1098f8d3b9ce638",
 					"minPixels": 60,
 					"triangles": 3664,
-					"bytes": 353212
+					"bytes": 353224
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/himeji-castle/ec4feac6-lod1.glb",
-					"sha256": "ec4feac6dd01d0ba9a16b083f9c9bcdbdd836baaa61c61c20f7e1930688d13d0",
+					"path": "landmarks/himeji-castle/51bc6a4b-lod1.glb",
+					"sha256": "51bc6a4b739386efaaeda464b20c41fb94acd0d5dcb6acfbb9531ac8a78df457",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 1920,
-					"bytes": 185780
+					"bytes": 185792
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/himeji-castle/86714ac5-lod2.glb",
-					"sha256": "86714ac5abbf43944b3479e0ecf5077b5091daf5f8aceaa9a67e56f4d9861d3e",
+					"path": "landmarks/himeji-castle/c195a734-lod2.glb",
+					"sha256": "c195a73499e6e7183eacca41d7733ad36c19f743cc54760dc318102697e4be64",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 1064,
-					"bytes": 103604
+					"bytes": 103616
 				}
 			]
 		}
@@ -4436,24 +4914,24 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/688",
-			"path": "landmarks/kinkaku-ji/8201c329-lod0.glb",
-			"sha256": "8201c329f5886649eefdf6753aa2b100050c7b7e168e8012e6f1c6ddce3dc565",
+			"path": "landmarks/kinkaku-ji/3b4b36b3-lod0.glb",
+			"sha256": "3b4b36b3f15127a86638d4bf59cb71454ffea8c4e6e853de1c1d84e55fbf8d96",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/kinkaku-ji/8201c329-lod0.glb",
-					"sha256": "8201c329f5886649eefdf6753aa2b100050c7b7e168e8012e6f1c6ddce3dc565",
+					"path": "landmarks/kinkaku-ji/3b4b36b3-lod0.glb",
+					"sha256": "3b4b36b3f15127a86638d4bf59cb71454ffea8c4e6e853de1c1d84e55fbf8d96",
 					"minPixels": 40,
 					"triangles": 1972,
 					"bytes": 190780
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/kinkaku-ji/fcce3843-lod1.glb",
-					"sha256": "fcce3843b44c070d0fb81813ceb5c4884c398d85a25300b8f9642c5f8ce4844e",
+					"path": "landmarks/kinkaku-ji/e3e24507-lod1.glb",
+					"sha256": "e3e2450734acabf8287efe7327b90f145db0e695dc879b579cc46906c066aee6",
 					"minPixels": 0,
 					"maxPixels": 40,
 					"triangles": 596,
@@ -4783,24 +5261,24 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/395",
-			"path": "landmarks/leaning-tower-of-pisa/757e5095-lod0.glb",
-			"sha256": "757e50953a6286b57feea7ff3f977e3a6ffd7e8e78a4fc61a743dc789dbdbb06",
+			"path": "landmarks/leaning-tower-of-pisa/43f18fcc-lod0.glb",
+			"sha256": "43f18fccbaf387ce1d47b4fe0e298e6713e980bf04c0c2ca073778f1517c9505",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/leaning-tower-of-pisa/757e5095-lod0.glb",
-					"sha256": "757e50953a6286b57feea7ff3f977e3a6ffd7e8e78a4fc61a743dc789dbdbb06",
+					"path": "landmarks/leaning-tower-of-pisa/43f18fcc-lod0.glb",
+					"sha256": "43f18fccbaf387ce1d47b4fe0e298e6713e980bf04c0c2ca073778f1517c9505",
 					"minPixels": 40,
 					"triangles": 7604,
 					"bytes": 731476
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/leaning-tower-of-pisa/bc3fe75c-lod1.glb",
-					"sha256": "bc3fe75ca4cbc58ddffef4a781d1a5697e74a20321f3c81baf43e8beced2c697",
+					"path": "landmarks/leaning-tower-of-pisa/fe0b8f86-lod1.glb",
+					"sha256": "fe0b8f861298939205bd6f51f6f66ddb73875ccd4dc23513db5b9722c8b6ef6f",
 					"minPixels": 0,
 					"maxPixels": 40,
 					"triangles": 3600,
@@ -5095,24 +5573,24 @@
 			"version": 2,
 			"source": "us-loc-habs-haer",
 			"sourceURL": "https://www.loc.gov/pictures/item/dc0472/",
-			"path": "landmarks/lincoln-memorial/417a5bf4-lod0.glb",
-			"sha256": "417a5bf430ff299e2e26da696e5c48a09d1bf8f2c7e582ee5bae39f7405bed18",
+			"path": "landmarks/lincoln-memorial/fafbc6ce-lod0.glb",
+			"sha256": "fafbc6ce223d53b92e5a238690fe106a2bbd02aac028d67a1397c7530638f197",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/lincoln-memorial/417a5bf4-lod0.glb",
-					"sha256": "417a5bf430ff299e2e26da696e5c48a09d1bf8f2c7e582ee5bae39f7405bed18",
+					"path": "landmarks/lincoln-memorial/fafbc6ce-lod0.glb",
+					"sha256": "fafbc6ce223d53b92e5a238690fe106a2bbd02aac028d67a1397c7530638f197",
 					"minPixels": 40,
 					"triangles": 2804,
 					"bytes": 270624
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/lincoln-memorial/5ce17bbf-lod1.glb",
-					"sha256": "5ce17bbf7911acb1e99a166d8326a058fb06419dfb5d1df510daa9eabc8b733c",
+					"path": "landmarks/lincoln-memorial/3e757863-lod1.glb",
+					"sha256": "3e757863c4d19456c35b9c53baf8a25c3bdd6e18cdc41dbc3c6004b6aacd2e7e",
 					"minPixels": 0,
 					"maxPixels": 40,
 					"triangles": 996,
@@ -5172,44 +5650,275 @@
 				"elevationM": 25
 			}
 		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Manhattan Bridge 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
 		"depictedWorkRights": {
 			"status": "public-domain",
+			"recordID": "rights:us-ny-manhattan-bridge@v1",
 			"workYear": 1909,
-			"jurisdiction": "US",
-			"notes": "Leon Moisseiff and Carrere & Hastings, opened 1909; public-domain bridge structure (HAER NY-127, LOC item ny0980)."
+			"confirmedPublicDomainDate": "2014-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Leon Moisseiff (d. 1943) and Carrere & Hastings (d. 1911 / 1929), opened 1909; public domain worldwide (>70 years p.m.a.) and HAER NY-127 federal records (LOC item ny0980). Prior incorrect survey citation is preserved in inputs[].originalClaim.",
+			"upstreamSourceRef": "us-loc-habs-haer",
+			"exclusions": [
+				"Underlying public-domain bridge structure (1909), HAER NY-127 drawings (LOC item ny0980), and OpenStreetMap factual alignments are excluded from proprietary claims."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-128",
+							"url": "https://www.loc.gov/item/ny1589/",
+							"citation": "17 U.S.C. § 105; opened 1909"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2026-12-31",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-128",
+							"url": "https://www.loc.gov/item/ny1589/",
+							"citation": "Opened 1909; authors deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2026-12-31",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser delivery of Manhattan Bridge LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-128",
+							"url": "https://www.loc.gov/item/ny1589/",
+							"citation": "Opened 1909; authors deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser and CDN caching of public Manhattan Bridge GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-128",
+							"url": "https://www.loc.gov/item/ny1589/",
+							"citation": "Opened 1909; authors deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-128",
+							"url": "https://www.loc.gov/item/ny1589/",
+							"citation": "Opened 1909; authors deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2026-12-31",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-128",
+							"url": "https://www.loc.gov/item/ny1589/",
+							"citation": "Opened 1909; authors deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Manhattan Bridge mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-128",
+							"url": "https://www.loc.gov/item/ny1589/",
+							"citation": "Opened 1909; authors deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original bridge mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "non-commercial",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original bridge mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"scope": "Commercial sublicensing of Mailwoman's original 3D bridge mesh and code only.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2026-12-31",
+					"conditions": ["Commercial license covers original Mailwoman mesh and code only"],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Physical reproduction of the public-domain bridge structure.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-128",
+							"url": "https://www.loc.gov/item/ny1589/",
+							"citation": "Opened 1909; authors deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2026-12-31",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-128",
+							"url": "https://www.loc.gov/item/ny1589/",
+							"citation": "Opened 1909; authors deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2026-12-31",
+					"revision": 1
+				}
+			}
 		},
 		"model": {
 			"format": "glb",
 			"version": 2,
 			"source": "us-loc-habs-haer",
 			"sourceURL": "https://www.loc.gov/item/ny0980/",
-			"path": "landmarks/manhattan-bridge/90c57177-lod0.glb",
+			"path": "landmarks/manhattan-bridge/43d865dd-lod0.glb",
+			"sha256": "43d865dd764d7368e2e6ac6a36cbef8be9891dee9a8f940347f0faa1e52238d5",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/manhattan-bridge/90c57177-lod0.glb",
+					"path": "landmarks/manhattan-bridge/43d865dd-lod0.glb",
+					"sha256": "43d865dd764d7368e2e6ac6a36cbef8be9891dee9a8f940347f0faa1e52238d5",
 					"minPixels": 60,
 					"triangles": 6536,
-					"bytes": 628704
+					"bytes": 628928
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/manhattan-bridge/88ad4988-lod1.glb",
+					"path": "landmarks/manhattan-bridge/b76febd9-lod1.glb",
+					"sha256": "b76febd967a6694bf8f20fb3c77a05da33f4809f24c61689eae0e539e83df2c2",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 3336,
-					"bytes": 321504
+					"bytes": 321728
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/manhattan-bridge/e073340b-lod2.glb",
+					"path": "landmarks/manhattan-bridge/f4f904dc-lod2.glb",
+					"sha256": "f4f904dca1d173e1180e17dadac668accfd1a1db98f8d01d0f638aa43a0e59aa",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 1808,
-					"bytes": 174812
+					"bytes": 175032
 				}
 			]
 		}
@@ -5226,44 +5935,280 @@
 		"suppressRadius": 175,
 		"foundationSkirtM": 1.5,
 		"suppressFeatureIDs": [3868779335930516],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "The Metropolitan Museum of Art 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
 		"depictedWorkRights": {
 			"status": "public-domain",
+			"recordID": "rights:us-ny-metropolitan-museum-of-art@v1",
 			"workYear": 1880,
+			"confirmedPublicDomainDate": null,
 			"jurisdiction": "US",
-			"notes": "Calvert Vaux, Richard Morris Hunt, and McKim, Mead & White Beaux-Arts museum complex (1880-1902 core); US architectural work exemption (17 U.S.C. § 120(a))."
+			"notes": "Historic 1880-1926 core (Calvert Vaux d. 1895, Richard Morris Hunt d. 1895, McKim, Mead & White: McKim d. 1909, White d. 1906, Mead d. 1928) is public domain. Modeled later additions — Robert Lehman Wing (1975), Temple of Dendur Wing (1978, formerly Sackler Wing), American Wing conservatory (1980), and Lila Acheson Wallace Wing (1987) — all predate 1990 per The Met History (correcting an earlier post-1990 grouping); item-level architectural survey sheets and wing-level dimensional inputs remain to be verified separately.",
+			"upstreamSourceRef": "us-met-history",
+			"exclusions": [
+				"Underlying historic civic architecture (1880-1926 core by Calvert Vaux, Richard Morris Hunt, and McKim, Mead & White) and factual exterior massing of later museum wings (1975 Robert Lehman Wing, 1978 Temple of Dendur Wing, 1980 American Wing expansion, 1987 Lila Acheson Wallace Wing) are excluded from Mailwoman proprietary claims."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "The Metropolitan Museum of Art — History of the Museum",
+							"url": "https://www.metmuseum.org/about-the-met/history",
+							"citation": "1880-1926 historic core (Calvert Vaux, Richard Morris Hunt, McKim, Mead & White; architects deceased >70 years) distinct from 1975 Robert Lehman Wing, 1978 Temple of Dendur Wing, and 1987 Lila Acheson Wallace Wing"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Interactive Earth map rendering of historic civic building massing.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "The Metropolitan Museum of Art — History of the Museum",
+							"url": "https://www.metmuseum.org/about-the-met/history",
+							"citation": "1880-1926 public-domain core (Calvert Vaux, Richard Morris Hunt, McKim, Mead & White) + factual exterior roof envelope of pre-1990 later wings (1975 Robert Lehman Wing, 1978 Temple of Dendur Wing, 1987 Lila Acheson Wallace Wing)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser delivery of stylized museum massing for Mailwoman Earth.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "The Metropolitan Museum of Art — History of the Museum",
+							"url": "https://www.metmuseum.org/about-the-met/history",
+							"citation": "1880-1926 public-domain core (Calvert Vaux, Richard Morris Hunt, McKim, Mead & White) + factual exterior roof envelope of pre-1990 later wings (1975 Robert Lehman Wing, 1978 Temple of Dendur Wing, 1987 Lila Acheson Wallace Wing)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 3
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser and CDN caching of public museum GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "The Metropolitan Museum of Art — History of the Museum",
+							"url": "https://www.metmuseum.org/about-the-met/history",
+							"citation": "1880-1926 public-domain core (Calvert Vaux, Richard Morris Hunt, McKim, Mead & White) + factual exterior roof envelope of pre-1990 later wings (1975 Robert Lehman Wing, 1978 Temple of Dendur Wing, 1987 Lila Acheson Wallace Wing)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 3
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "The Metropolitan Museum of Art — History of the Museum",
+							"url": "https://www.metmuseum.org/about-the-met/history",
+							"citation": "1880-1926 public-domain core (Calvert Vaux, Richard Morris Hunt, McKim, Mead & White) + factual exterior roof envelope of pre-1990 later wings (1975 Robert Lehman Wing, 1978 Temple of Dendur Wing, 1987 Lila Acheson Wallace Wing)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download of Mailwoman's original museum massing.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "The Metropolitan Museum of Art — History of the Museum",
+							"url": "https://www.metmuseum.org/about-the-met/history",
+							"citation": "1880-1926 public-domain core (Calvert Vaux, Richard Morris Hunt, McKim, Mead & White) + factual exterior roof envelope of pre-1990 later wings (1975 Robert Lehman Wing, 1978 Temple of Dendur Wing, 1987 Lila Acheson Wallace Wing)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 3
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original museum massing.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "The Metropolitan Museum of Art — History of the Museum",
+							"url": "https://www.metmuseum.org/about-the-met/history",
+							"citation": "1880-1926 public-domain core (Calvert Vaux, Richard Morris Hunt, McKim, Mead & White) + factual exterior roof envelope of pre-1990 later wings (1975 Robert Lehman Wing, 1978 Temple of Dendur Wing, 1987 Lila Acheson Wallace Wing)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 3
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original stylized contribution only.",
+					"jurisdiction": "US",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "non-commercial",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original stylized contribution only.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"scope": "Commercial sublicensing of Mailwoman's original low-poly stylization only; excludes any underlying architectural design rights in later museum wing additions (1975 Robert Lehman Wing, 1978 Temple of Dendur Wing, 1987 Lila Acheson Wallace Wing).",
+					"jurisdiction": "US",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"conditions": [
+						"Excludes underlying architectural design rights in later twentieth-century wing additions (1975 Robert Lehman Wing, 1978 Temple of Dendur Wing, 1987 Lila Acheson Wallace Wing)"
+					],
+					"revision": 2
+				},
+				"physical-reproduction": {
+					"outcome": "denied",
+					"basis": "unresolved",
+					"commercialContext": "both",
+					"scope": "Physical 3D printing or architectural scale replicas.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 120(a)",
+							"url": "https://www.law.cornell.edu/uscode/text/17/120",
+							"citation": "17 U.S.C. § 120(a)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"conditions": [
+						"Physical reproduction excluded pending item-level architectural survey verification and rights clearance for later twentieth-century wings (1975 Robert Lehman Wing, 1978 Temple of Dendur Wing, 1987 Lila Acheson Wallace Wing)"
+					],
+					"revision": 2
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post for map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "The Metropolitan Museum of Art — History of the Museum",
+							"url": "https://www.metmuseum.org/about-the-met/history",
+							"citation": "1880-1926 public-domain core (Calvert Vaux, Richard Morris Hunt, McKim, Mead & White) + factual exterior roof envelope of pre-1990 later wings (1975 Robert Lehman Wing, 1978 Temple of Dendur Wing, 1987 Lila Acheson Wallace Wing)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				}
+			}
 		},
 		"model": {
 			"format": "glb",
 			"version": 2,
 			"source": "us-loc-habs-haer",
-			"sourceURL": "https://www.loc.gov/pictures/collection/hh/",
-			"path": "landmarks/metropolitan-museum-of-art/db8ca7ce-lod0.glb",
+			"sourceURL": "https://www.metmuseum.org/about-the-met/history",
+			"path": "landmarks/metropolitan-museum-of-art/6aa5c567-lod0.glb",
+			"sha256": "6aa5c5676a19b1e882959260f292cede3b9b4212a96202a2f7ef33f2ce45df27",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/metropolitan-museum-of-art/db8ca7ce-lod0.glb",
+					"path": "landmarks/metropolitan-museum-of-art/6aa5c567-lod0.glb",
+					"sha256": "6aa5c5676a19b1e882959260f292cede3b9b4212a96202a2f7ef33f2ce45df27",
 					"minPixels": 60,
 					"triangles": 1772,
-					"bytes": 171348
+					"bytes": 171580
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/metropolitan-museum-of-art/7e79da20-lod1.glb",
+					"path": "landmarks/metropolitan-museum-of-art/8349704b-lod1.glb",
+					"sha256": "8349704be4a14dfee415790bfa18bf1ea5637c5147ec6c5fd27e151b369b40e5",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 1220,
-					"bytes": 118356
+					"bytes": 118588
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/metropolitan-museum-of-art/bcbfe47d-lod2.glb",
+					"path": "landmarks/metropolitan-museum-of-art/753de5d6-lod2.glb",
+					"sha256": "753de5d6e3018ffd890e8f27bce18b78531e304546358d8ee4bca6221ff36e67",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 976,
-					"bytes": 94944
+					"bytes": 95176
 				}
 			]
 		}
@@ -5589,24 +6534,24 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/600",
-			"path": "landmarks/notre-dame-de-paris/25f0fb80-lod0.glb",
-			"sha256": "25f0fb80f6c3a1ceb8b9149854a6a7e122ea378d21e09b30716d322587228676",
+			"path": "landmarks/notre-dame-de-paris/6a37495d-lod0.glb",
+			"sha256": "6a37495d96a7ac0a3dc570d6ed18273e32a6607f6ec29a11e29a73bf1e553c7d",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/notre-dame-de-paris/25f0fb80-lod0.glb",
-					"sha256": "25f0fb80f6c3a1ceb8b9149854a6a7e122ea378d21e09b30716d322587228676",
+					"path": "landmarks/notre-dame-de-paris/6a37495d-lod0.glb",
+					"sha256": "6a37495d96a7ac0a3dc570d6ed18273e32a6607f6ec29a11e29a73bf1e553c7d",
 					"minPixels": 60,
 					"triangles": 3776,
 					"bytes": 363960
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/notre-dame-de-paris/db60155e-lod1.glb",
-					"sha256": "db60155e3154568c6bf9674b78336b6d7696aa373a844a963545a6bcb93f2e85",
+					"path": "landmarks/notre-dame-de-paris/9ed2b5e8-lod1.glb",
+					"sha256": "9ed2b5e868b859d043f2b03b93c2876db7550fe1b9bb247b5b5e9e8ff87b4d9a",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 2240,
@@ -5614,8 +6559,8 @@
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/notre-dame-de-paris/37506d54-lod2.glb",
-					"sha256": "37506d5468a6c2dde6cc637467fbcf7519dcbafdf9e468bb35066ba89072db04",
+					"path": "landmarks/notre-dame-de-paris/2b9636c9-lod2.glb",
+					"sha256": "2b9636c9382e7ae8242c8f4f71464c55add06315843fca52432d5f87e35a4c53",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 756,
@@ -5633,8 +6578,15 @@
 		"height": 49,
 		"yaw": 350.61,
 		"color": "#c9a080",
-		"suppressRadius": 135,
+		"suppressRadius": 60,
 		"foundationSkirtM": 2,
+		"suppressPolygon": [
+			[-122.448808, 37.801634],
+			[-122.447776, 37.801769],
+			[-122.448276, 37.804161],
+			[-122.449308, 37.804027],
+			[-122.448808, 37.801634]
+		],
 		"distribution": "public-redistribution",
 		"credit": {
 			"text": "Palace of Fine Arts 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
@@ -5916,37 +6868,37 @@
 			"version": 2,
 			"source": "us-loc-habs-haer",
 			"sourceURL": "https://www.loc.gov/item/ca1909/",
-			"path": "landmarks/palace-of-fine-arts/e73afa25-lod0.glb",
-			"sha256": "e73afa2590f6b418437ef8dc1bc379df835d5704309d7e7e55173cc1fc004cd6",
+			"path": "landmarks/palace-of-fine-arts/7919baf1-lod0.glb",
+			"sha256": "7919baf13c55d64a25ec34f54e6e39df838a4b04fa7e11c3ea1ad33cf72303e0",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/palace-of-fine-arts/e73afa25-lod0.glb",
-					"sha256": "e73afa2590f6b418437ef8dc1bc379df835d5704309d7e7e55173cc1fc004cd6",
+					"path": "landmarks/palace-of-fine-arts/7919baf1-lod0.glb",
+					"sha256": "7919baf13c55d64a25ec34f54e6e39df838a4b04fa7e11c3ea1ad33cf72303e0",
 					"minPixels": 60,
 					"triangles": 8384,
-					"bytes": 806332
+					"bytes": 806344
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/palace-of-fine-arts/c82b0ab3-lod1.glb",
-					"sha256": "c82b0ab3cd34eedcd059d9c8248a676fbca948873f98d83d8f6a57d313824028",
+					"path": "landmarks/palace-of-fine-arts/623bb46a-lod1.glb",
+					"sha256": "623bb46a8ad2e84a7276bd5a91022105d5bd6675cf22e2a890f0bea7e23d36b2",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 3912,
-					"bytes": 377016
+					"bytes": 377032
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/palace-of-fine-arts/47d9ca6c-lod2.glb",
-					"sha256": "47d9ca6c0b22557b7e64f141e601f300f82cdb40f8ba07594e619c87f696f632",
+					"path": "landmarks/palace-of-fine-arts/4bada98b-lod2.glb",
+					"sha256": "4bada98b7d28896ff4ac3e05834af64d2603fc1bb486f1693eac79b4bfd1b5d8",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 2016,
-					"bytes": 194996
+					"bytes": 195008
 				}
 			]
 		}
@@ -6242,28 +7194,28 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/91/",
-			"path": "landmarks/pantheon-rome/c53fd19a-lod0.glb",
-			"sha256": "c53fd19a49e4ef8fa9d5a9b6c4bc39047d48bb1df1e101bf89a0a25aed64f2ee",
+			"path": "landmarks/pantheon-rome/decabdc6-lod0.glb",
+			"sha256": "decabdc61af15e870694d78f23cd5ee38d04c15d3a3a01f1a8029d8269097f80",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/pantheon-rome/c53fd19a-lod0.glb",
-					"sha256": "c53fd19a49e4ef8fa9d5a9b6c4bc39047d48bb1df1e101bf89a0a25aed64f2ee",
+					"path": "landmarks/pantheon-rome/decabdc6-lod0.glb",
+					"sha256": "decabdc61af15e870694d78f23cd5ee38d04c15d3a3a01f1a8029d8269097f80",
 					"minPixels": 40,
 					"triangles": 8208,
-					"bytes": 789432
+					"bytes": 789448
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/pantheon-rome/39c7c19d-lod1.glb",
-					"sha256": "39c7c19d8205b374e4c1622e1513881549319eea3c78716fd6c81e86d71b8ef3",
+					"path": "landmarks/pantheon-rome/3d949228-lod1.glb",
+					"sha256": "3d94922834bc3811f6d4b8a616338b5de6924db8570ea119bd29645266fbc1ae",
 					"minPixels": 0,
 					"maxPixels": 40,
 					"triangles": 2816,
-					"bytes": 271796
+					"bytes": 271812
 				}
 			]
 		}
@@ -6555,24 +7507,24 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/404",
-			"path": "landmarks/parthenon/98d5edad-lod0.glb",
-			"sha256": "98d5edad179ae25ebdb38fcfc99fcc48e94669d29f5ee3b69ce074cf074194a8",
+			"path": "landmarks/parthenon/964145e0-lod0.glb",
+			"sha256": "964145e0bea3f13ff93372de0b789060430c8fc46c06aa8c249a2c051787957d",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/parthenon/98d5edad-lod0.glb",
-					"sha256": "98d5edad179ae25ebdb38fcfc99fcc48e94669d29f5ee3b69ce074cf074194a8",
+					"path": "landmarks/parthenon/964145e0-lod0.glb",
+					"sha256": "964145e0bea3f13ff93372de0b789060430c8fc46c06aa8c249a2c051787957d",
 					"minPixels": 40,
 					"triangles": 5840,
 					"bytes": 562100
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/parthenon/d82c81ce-lod1.glb",
-					"sha256": "d82c81ce01bc93e6b8c849122926a1462f51e0d26c54adf94ad5dc043c5bc746",
+					"path": "landmarks/parthenon/0e0018ae-lod1.glb",
+					"sha256": "0e0018aec2910bf37a2dcf151ad12f1f2af709961b9b2b2452ac1c02c7b9b70d",
 					"minPixels": 0,
 					"maxPixels": 40,
 					"triangles": 1348,
@@ -6593,44 +7545,277 @@
 		"suppressRadius": 55,
 		"foundationSkirtM": 2,
 		"suppressFeatureIDs": [2535109208490500],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Statue of Liberty 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
 		"depictedWorkRights": {
 			"status": "public-domain",
+			"recordID": "rights:us-ny-statue-of-liberty@v1",
 			"workYear": 1886,
-			"jurisdiction": "US",
-			"notes": "Frederic Auguste Bartholdi and Richard Morris Hunt, dedicated 1886; public-domain US National Monument (HAER NY-138, LOC item ny1251; NPS Statue Statistics)."
+			"confirmedPublicDomainDate": "1975-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Frederic Auguste Bartholdi (d. 1904) and Richard Morris Hunt (d. 1895), dedicated 1886; public-domain monument worldwide (>70 years p.m.a. in US, EU, and Brazil). Corroborated against LOC item ny1251 (HAER NY-138) and NPS Statue Statistics; prior incorrect citation is preserved in inputs[].originalClaim.",
+			"upstreamSourceRef": "us-loc-habs-haer",
+			"exclusions": [
+				"Underlying public-domain sculpture and pedestal (Bartholdi d. 1904, Hunt d. 1895, dedicated 1886) and NPS / Library of Congress HAER NY-138 records are excluded from proprietary claims."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS / Library of Congress HABS NY-6073",
+							"url": "https://www.loc.gov/item/ny1500/",
+							"citation": "17 U.S.C. § 105; dedicated 1886; Bartholdi d. 1904, Hunt d. 1895"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2026-12-31",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS / Library of Congress HABS NY-6073",
+							"url": "https://www.loc.gov/item/ny1500/",
+							"citation": "Dedicated 1886; creators deceased >120 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2026-12-31",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser delivery of Statue of Liberty LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "NPS / Library of Congress HABS NY-6073",
+							"url": "https://www.loc.gov/item/ny1500/",
+							"citation": "Dedicated 1886; creators deceased >120 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser and CDN caching of public Statue of Liberty GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "NPS / Library of Congress HABS NY-6073",
+							"url": "https://www.loc.gov/item/ny1500/",
+							"citation": "Dedicated 1886; creators deceased >120 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS / Library of Congress HABS NY-6073",
+							"url": "https://www.loc.gov/item/ny1500/",
+							"citation": "Dedicated 1886; creators deceased >120 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2026-12-31",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS / Library of Congress HABS NY-6073",
+							"url": "https://www.loc.gov/item/ny1500/",
+							"citation": "Dedicated 1886; creators deceased >120 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Statue of Liberty mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS / Library of Congress HABS NY-6073",
+							"url": "https://www.loc.gov/item/ny1500/",
+							"citation": "Dedicated 1886; creators deceased >120 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original stylized mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "non-commercial",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original stylized mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"scope": "Commercial sublicensing of Mailwoman's original stylized 3D mesh only.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2026-12-31",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Physical reproduction of the public-domain monument.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS / Library of Congress HABS NY-6073",
+							"url": "https://www.loc.gov/item/ny1500/",
+							"citation": "Dedicated 1886; creators deceased >120 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2026-12-31",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS / Library of Congress HABS NY-6073",
+							"url": "https://www.loc.gov/item/ny1500/",
+							"citation": "Dedicated 1886; creators deceased >120 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2026-12-31",
+					"revision": 1
+				}
+			}
 		},
 		"model": {
 			"format": "glb",
 			"version": 2,
 			"source": "us-loc-habs-haer",
 			"sourceURL": "https://www.loc.gov/pictures/item/ny1251/",
-			"path": "landmarks/statue-of-liberty/14e67039-lod0.glb",
+			"path": "landmarks/statue-of-liberty/8a2ecf71-lod0.glb",
+			"sha256": "8a2ecf71033642f43d7922ae4aa2173b4fe22415692bd3655acb39204a8073a6",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/statue-of-liberty/14e67039-lod0.glb",
+					"path": "landmarks/statue-of-liberty/8a2ecf71-lod0.glb",
+					"sha256": "8a2ecf71033642f43d7922ae4aa2173b4fe22415692bd3655acb39204a8073a6",
 					"minPixels": 48,
 					"triangles": 1520,
-					"bytes": 147132
+					"bytes": 147356
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/statue-of-liberty/6f2313cd-lod1.glb",
+					"path": "landmarks/statue-of-liberty/70d83860-lod1.glb",
+					"sha256": "70d838604f31f2a35c3a1ed4608d950d17933c9d7f77d3062fcb7fd8234c79ed",
 					"minPixels": 18,
 					"maxPixels": 48,
 					"triangles": 1176,
-					"bytes": 114108
+					"bytes": 114332
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/statue-of-liberty/c957557a-lod2.glb",
+					"path": "landmarks/statue-of-liberty/1033fa07-lod2.glb",
+					"sha256": "1033fa0766032e9e76d89498bd1b4c770037a171a206cdf42bf05c82804e1097",
 					"minPixels": 0,
 					"maxPixels": 18,
 					"triangles": 748,
-					"bytes": 73016
+					"bytes": 73240
 				}
 			]
 		}
@@ -6646,12 +7831,39 @@
 		"color": "#7b848c",
 		"suppressRadius": 35,
 		"foundationSkirtM": 6,
+		"suppressPolygon": [
+			[151.207502, -33.856715],
+			[151.208952, -33.854397],
+			[151.210367, -33.852135],
+			[151.211783, -33.849874],
+			[151.212081, -33.84923],
+			[151.212253, -33.848494],
+			[151.212285, -33.847435],
+			[151.212937, -33.847717],
+			[151.212905, -33.848776],
+			[151.212734, -33.849512],
+			[151.212435, -33.850155],
+			[151.21102, -33.852417],
+			[151.209605, -33.854678],
+			[151.208155, -33.856996],
+			[151.207502, -33.856715]
+		],
 		"suppressBridgeCorridor": [
-			[151.20743, -33.856797],
-			[151.208121, -33.857096],
-			[151.213958, -33.847755],
-			[151.213267, -33.847456],
-			[151.20743, -33.856797]
+			[151.207502, -33.856715],
+			[151.208952, -33.854397],
+			[151.210367, -33.852135],
+			[151.211783, -33.849874],
+			[151.212081, -33.84923],
+			[151.212253, -33.848494],
+			[151.212285, -33.847435],
+			[151.212937, -33.847717],
+			[151.212905, -33.848776],
+			[151.212734, -33.849512],
+			[151.212435, -33.850155],
+			[151.21102, -33.852417],
+			[151.209605, -33.854678],
+			[151.208155, -33.856996],
+			[151.207502, -33.856715]
 		],
 		"deckProfile": [
 			{
@@ -6680,8 +7892,8 @@
 			},
 			{
 				"label": "approach.north",
-				"lon": 151.2135598,
-				"lat": -33.8476891,
+				"lon": 151.212611,
+				"lat": -33.847576,
 				"elevationM": 42
 			}
 		],
@@ -6966,37 +8178,37 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://www.dcceew.gov.au/parks-heritage/heritage/places/national/sydney-harbour-bridge",
-			"path": "landmarks/sydney-harbour-bridge/b4f040c5-lod0.glb",
-			"sha256": "b4f040c5e20a75acef46d2383ab50fc8215ff1f371b7f9c073af40c1a614b24f",
+			"path": "landmarks/sydney-harbour-bridge/3744e0fa-lod0.glb",
+			"sha256": "3744e0faebf151652965135552e9faae4f377b86d7895c4ba2bf0bec50e348e4",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/sydney-harbour-bridge/b4f040c5-lod0.glb",
-					"sha256": "b4f040c5e20a75acef46d2383ab50fc8215ff1f371b7f9c073af40c1a614b24f",
+					"path": "landmarks/sydney-harbour-bridge/3744e0fa-lod0.glb",
+					"sha256": "3744e0faebf151652965135552e9faae4f377b86d7895c4ba2bf0bec50e348e4",
 					"minPixels": 60,
-					"triangles": 7776,
-					"bytes": 747964
+					"triangles": 8484,
+					"bytes": 815944
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/sydney-harbour-bridge/ad380492-lod1.glb",
-					"sha256": "ad380492effe1e32f23fd706cba2a00a9a59308a38ad4055aac0ecfefd161606",
+					"path": "landmarks/sydney-harbour-bridge/e9c4ff9a-lod1.glb",
+					"sha256": "e9c4ff9ace048d3e05fbe53568a11b56e8598e61471871ce526c0fb2bc4575e9",
 					"minPixels": 24,
 					"maxPixels": 60,
-					"triangles": 3824,
-					"bytes": 368572
+					"triangles": 4268,
+					"bytes": 411208
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/sydney-harbour-bridge/23bea83a-lod2.glb",
-					"sha256": "23bea83a6119148e1087487e3dfeb83b1d68b53354b5e6627c77785eb6e3de3c",
+					"path": "landmarks/sydney-harbour-bridge/90391372-lod2.glb",
+					"sha256": "903913720af5ff08266e2cbd55378bb88c08660f37a5106ffb78997fced0f6c8",
 					"minPixels": 0,
 					"maxPixels": 24,
-					"triangles": 1960,
-					"bytes": 189608
+					"triangles": 2332,
+					"bytes": 225344
 				}
 			]
 		}
@@ -7317,24 +8529,24 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/252",
-			"path": "landmarks/taj-mahal/7175f841-lod0.glb",
-			"sha256": "7175f84150f72bd0b731938bb5c45fe0ea9fa1af701fc465ca6cd30db53d0eb4",
+			"path": "landmarks/taj-mahal/9a099cad-lod0.glb",
+			"sha256": "9a099cad4c56721d306d5a13af4d13e6b010f38c229e52341fc470390a157223",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/taj-mahal/7175f841-lod0.glb",
-					"sha256": "7175f84150f72bd0b731938bb5c45fe0ea9fa1af701fc465ca6cd30db53d0eb4",
+					"path": "landmarks/taj-mahal/9a099cad-lod0.glb",
+					"sha256": "9a099cad4c56721d306d5a13af4d13e6b010f38c229e52341fc470390a157223",
 					"minPixels": 60,
 					"triangles": 10400,
 					"bytes": 999792
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/taj-mahal/8b461a70-lod1.glb",
-					"sha256": "8b461a70e657c8c77cfa53756eb5da2a585c87ad9f639ea96dddb5c4798a6b7e",
+					"path": "landmarks/taj-mahal/7b538596-lod1.glb",
+					"sha256": "7b538596bda76afa14fae94ccdef6dbc799f825cb3a51ed48253232c695858fe",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 4992,
@@ -7342,8 +8554,8 @@
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/taj-mahal/2af6c797-lod2.glb",
-					"sha256": "2af6c7979d42fbc9c419e1ad73d4e0c7a3f0a3ee2078d82e43a61f6d86fb0dc5",
+					"path": "landmarks/taj-mahal/a4cc1a4b-lod2.glb",
+					"sha256": "a4cc1a4b3faa81f471463c2c9599da560bf0d51dc8950f083d39520339c06082",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 2056,
@@ -7361,7 +8573,7 @@
 		"height": 38,
 		"yaw": 357.8,
 		"color": "#244b8f",
-		"suppressRadius": 50,
+		"suppressRadius": 46,
 		"foundationSkirtM": 1.5,
 		"distribution": "public-redistribution",
 		"credit": {
@@ -7656,37 +8868,37 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/881",
-			"path": "landmarks/temple-of-heaven/74569a72-lod0.glb",
-			"sha256": "74569a72873766d20254224a3993b1a42cd6661d5893138fdc59b6f8d736e547",
+			"path": "landmarks/temple-of-heaven/a1fc6ddf-lod0.glb",
+			"sha256": "a1fc6ddfd7a90bb7d2425549daa181584f7175e212b1a3d8118e1fb520c94c55",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/temple-of-heaven/74569a72-lod0.glb",
-					"sha256": "74569a72873766d20254224a3993b1a42cd6661d5893138fdc59b6f8d736e547",
+					"path": "landmarks/temple-of-heaven/a1fc6ddf-lod0.glb",
+					"sha256": "a1fc6ddfd7a90bb7d2425549daa181584f7175e212b1a3d8118e1fb520c94c55",
 					"minPixels": 60,
 					"triangles": 12012,
-					"bytes": 1154612
+					"bytes": 1154628
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/temple-of-heaven/7af2aa1e-lod1.glb",
-					"sha256": "7af2aa1e9b1b964d7040f28d3a6420a6342a54e04ce685052a2cc2a9b22336d4",
+					"path": "landmarks/temple-of-heaven/8a8267c7-lod1.glb",
+					"sha256": "8a8267c7548f7ed006b21ddf1810ecc92f803be9047e6473da9fc5795aed0886",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 5620,
-					"bytes": 540976
+					"bytes": 540992
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/temple-of-heaven/49d2fbc2-lod2.glb",
-					"sha256": "49d2fbc2db8c6edd2aae13446f1fab144c26f714097f34b366754342f449f0c1",
+					"path": "landmarks/temple-of-heaven/e8c18e43-lod2.glb",
+					"sha256": "e8c18e435c1fd19df120427d8460d97682b0ac301589d2f7254e13ada4867c73",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 2104,
-					"bytes": 203432
+					"bytes": 203448
 				}
 			]
 		}
@@ -8074,24 +9286,24 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://historicengland.org.uk/listing/the-list/list-entry/1357515",
-			"path": "landmarks/tower-bridge/16c8e590-lod0.glb",
-			"sha256": "16c8e590a0dca70c9625bf46d837a66a84452328cb2fa591cdc99920d4224ec9",
+			"path": "landmarks/tower-bridge/9cb482c7-lod0.glb",
+			"sha256": "9cb482c7b0ec846188c00764ee8d5af85b4055137100e04acb90db1928384f47",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/tower-bridge/16c8e590-lod0.glb",
-					"sha256": "16c8e590a0dca70c9625bf46d837a66a84452328cb2fa591cdc99920d4224ec9",
+					"path": "landmarks/tower-bridge/9cb482c7-lod0.glb",
+					"sha256": "9cb482c7b0ec846188c00764ee8d5af85b4055137100e04acb90db1928384f47",
 					"minPixels": 60,
 					"triangles": 7376,
 					"bytes": 709560
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/tower-bridge/073ab9bc-lod1.glb",
-					"sha256": "073ab9bce250561a4516c8b259eb0cb897c01ec959de03337c48772b2a0fa4f1",
+					"path": "landmarks/tower-bridge/5f0b5ee6-lod1.glb",
+					"sha256": "5f0b5ee60338f95ddd013c6b236086e6c77042c92d70b97f415e268b59ccf060",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 3168,
@@ -8099,8 +9311,8 @@
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/tower-bridge/4fcef0a1-lod2.glb",
-					"sha256": "4fcef0a1c9d477b5f1300a9b3574f9f515a3ead9407d262eb557b8d90c494457",
+					"path": "landmarks/tower-bridge/fcb0d8ff-lod2.glb",
+					"sha256": "fcb0d8ffd3b9652be084d2cf6a8d5e2cd916c387ed7f60d208281efcb97fe941",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 1468,
@@ -8395,37 +9607,37 @@
 			"version": 2,
 			"source": "us-loc-habs-haer",
 			"sourceURL": "https://www.loc.gov/pictures/item/dc0253/",
-			"path": "landmarks/us-capitol/887050a4-lod0.glb",
-			"sha256": "887050a4ad518be9b8f02dde68b35436f7912fe74f11334574c23c917d631f82",
+			"path": "landmarks/us-capitol/a88ff2e4-lod0.glb",
+			"sha256": "a88ff2e40af4edcc469e937e388a4fbfadd99e6323867d5410f442f3bdf84331",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/us-capitol/887050a4-lod0.glb",
-					"sha256": "887050a4ad518be9b8f02dde68b35436f7912fe74f11334574c23c917d631f82",
+					"path": "landmarks/us-capitol/a88ff2e4-lod0.glb",
+					"sha256": "a88ff2e40af4edcc469e937e388a4fbfadd99e6323867d5410f442f3bdf84331",
 					"minPixels": 60,
 					"triangles": 6648,
-					"bytes": 639628
+					"bytes": 639640
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/us-capitol/6d456688-lod1.glb",
-					"sha256": "6d456688124462752284aeb644cd2f94542678edda94ecc33c5ff813cf8e147d",
+					"path": "landmarks/us-capitol/917c6ed1-lod1.glb",
+					"sha256": "917c6ed188755b5af75768eed88c4d47a765f2f71791f03b19ed370352a2c226",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 2432,
-					"bytes": 234884
+					"bytes": 234896
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/us-capitol/871b62fb-lod2.glb",
-					"sha256": "871b62fbda7107149667a0b5f22bf86b40852770d30cfec638c4adb3057d1d8d",
+					"path": "landmarks/us-capitol/419e3b3a-lod2.glb",
+					"sha256": "419e3b3afbab6302ca3431c54b65362ecdcbfcce0ee7ee2074f68a2a23677b35",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 1116,
-					"bytes": 108560
+					"bytes": 108572
 				}
 			]
 		}
@@ -8716,24 +9928,24 @@
 			"version": 2,
 			"source": "us-loc-habs-haer",
 			"sourceURL": "https://www.loc.gov/pictures/item/dc0261/",
-			"path": "landmarks/washington-monument/a1296fcd-lod0.glb",
-			"sha256": "a1296fcd6c20cf36b85f5d520f0d6c9d1327fc5908d3f39cdef6c2cee43b5753",
+			"path": "landmarks/washington-monument/51968ffe-lod0.glb",
+			"sha256": "51968ffe53607f452548b952d7c949d7ddb9219098e4d7cb1eed0acbfe57b5f0",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/washington-monument/a1296fcd-lod0.glb",
-					"sha256": "a1296fcd6c20cf36b85f5d520f0d6c9d1327fc5908d3f39cdef6c2cee43b5753",
+					"path": "landmarks/washington-monument/51968ffe-lod0.glb",
+					"sha256": "51968ffe53607f452548b952d7c949d7ddb9219098e4d7cb1eed0acbfe57b5f0",
 					"minPixels": 36,
 					"triangles": 508,
 					"bytes": 50180
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/washington-monument/9ca812b9-lod1.glb",
-					"sha256": "9ca812b967e9a6ac5433f2e32ffd4682c531f2b786168b572e1a22d8fcb61688",
+					"path": "landmarks/washington-monument/be21353f-lod1.glb",
+					"sha256": "be21353f50a93c136c6276615944a7411dd6a6f94ad8545607d307d973539a73",
 					"minPixels": 0,
 					"maxPixels": 36,
 					"triangles": 88,
@@ -8754,36 +9966,268 @@
 		"suppressRadius": 15,
 		"foundationSkirtM": 0.4,
 		"suppressFeatureIDs": [961210724739124],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Washington Square Arch 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
 		"depictedWorkRights": {
 			"status": "public-domain",
+			"recordID": "rights:us-ny-washington-square-arch@v1",
 			"workYear": 1892,
-			"jurisdiction": "US",
-			"notes": "Stanford White, dedicated 1892; public-domain monument in the United States."
+			"confirmedPublicDomainDate": "1977-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Stanford White (d. 1906), dedicated 1892; public-domain monument worldwide (>70 years p.m.a. and pre-1929 US work). Corroborated against NYC Parks Monument 1657 and Highlights 19882 (73 ft 6 in = 22.40 m height, 56 ft 10 in = 17.32 m width, 30 ft = 9.14 m opening span); OSM/generator dimensions (23.50 m height x 19.08 m width) remain held unchanged pending ground datum and plinth verification.",
+			"upstreamSourceRef": "us-loc-habs-haer",
+			"exclusions": [
+				"Underlying public-domain monument (Stanford White, 1892) and OpenStreetMap factual footprint measurements are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NYC Parks Washington Square Arch Monument Record (1657) & Highlights (19882)",
+							"url": "https://www.nycgovparks.org/parks/washington-square-park/monuments/1657",
+							"citation": "NYC Parks Monument 1657 & Highlights 19882 (73 ft 6 in = 22.40 m height, 56 ft 10 in = 17.32 m width, 30 ft = 9.14 m span); dedicated 1892; Stanford White d. 1906"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NYC Parks Washington Square Arch Monument Record (1657) & Highlights (19882)",
+							"url": "https://www.nycgovparks.org/parks/washington-square-park/monuments/1657",
+							"citation": "NYC Parks Monument 1657 & Highlights 19882 (73 ft 6 in = 22.40 m height, 56 ft 10 in = 17.32 m width, 30 ft = 9.14 m span); dedicated 1892; Stanford White d. 1906"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser delivery of Washington Square Arch LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "NYC Parks Washington Square Arch Monument Record (1657) & Highlights (19882)",
+							"url": "https://www.nycgovparks.org/parks/washington-square-park/monuments/1657",
+							"citation": "NYC Parks Monument 1657 & Highlights 19882 (73 ft 6 in = 22.40 m height, 56 ft 10 in = 17.32 m width, 30 ft = 9.14 m span); dedicated 1892; Stanford White d. 1906"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 3
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use"],
+					"scope": "Browser and CDN caching of public Washington Square Arch GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "NYC Parks Washington Square Arch Monument Record (1657) & Highlights (19882)",
+							"url": "https://www.nycgovparks.org/parks/washington-square-park/monuments/1657",
+							"citation": "NYC Parks Monument 1657 & Highlights 19882 (73 ft 6 in = 22.40 m height, 56 ft 10 in = 17.32 m width, 30 ft = 9.14 m span); dedicated 1892; Stanford White d. 1906"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 3
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NYC Parks Washington Square Arch Monument Record (1657) & Highlights (19882)",
+							"url": "https://www.nycgovparks.org/parks/washington-square-park/monuments/1657",
+							"citation": "NYC Parks Monument 1657 & Highlights 19882 (73 ft 6 in = 22.40 m height, 56 ft 10 in = 17.32 m width, 30 ft = 9.14 m span); dedicated 1892; Stanford White d. 1906"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NYC Parks Washington Square Arch Monument Record (1657) & Highlights (19882)",
+							"url": "https://www.nycgovparks.org/parks/washington-square-park/monuments/1657",
+							"citation": "NYC Parks Monument 1657 & Highlights 19882 (73 ft 6 in = 22.40 m height, 56 ft 10 in = 17.32 m width, 30 ft = 9.14 m span); dedicated 1892; Stanford White d. 1906"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 3
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Washington Square Arch mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NYC Parks Washington Square Arch Monument Record (1657) & Highlights (19882)",
+							"url": "https://www.nycgovparks.org/parks/washington-square-park/monuments/1657",
+							"citation": "NYC Parks Monument 1657 & Highlights 19882 (73 ft 6 in = 22.40 m height, 56 ft 10 in = 17.32 m width, 30 ft = 9.14 m span); dedicated 1892; Stanford White d. 1906"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 3
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original arch mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "non-commercial",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original arch mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying monument remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2026-12-31",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Physical reproduction of the public-domain monument.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NYC Parks Washington Square Arch Monument Record (1657) & Highlights (19882)",
+							"url": "https://www.nycgovparks.org/parks/washington-square-park/monuments/1657",
+							"citation": "NYC Parks Monument 1657 & Highlights 19882 (73 ft 6 in = 22.40 m height, 56 ft 10 in = 17.32 m width, 30 ft = 9.14 m span); dedicated 1892; Stanford White d. 1906"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NYC Parks Washington Square Arch Monument Record (1657) & Highlights (19882)",
+							"url": "https://www.nycgovparks.org/parks/washington-square-park/monuments/1657",
+							"citation": "NYC Parks Monument 1657 & Highlights 19882 (73 ft 6 in = 22.40 m height, 56 ft 10 in = 17.32 m width, 30 ft = 9.14 m span); dedicated 1892; Stanford White d. 1906"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-01",
+					"revision": 2
+				}
+			}
 		},
 		"model": {
 			"format": "glb",
 			"version": 2,
 			"source": "us-loc-habs-haer",
 			"sourceURL": "https://www.openstreetmap.org/way/248166269",
-			"path": "landmarks/washington-square-arch/f5cb3312-lod0.glb",
+			"path": "landmarks/washington-square-arch/2a7317c6-lod0.glb",
+			"sha256": "2a7317c680bd61b3ef697f11ef89f62e48addfe6c097e7bf1950d9e87ff34378",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/washington-square-arch/f5cb3312-lod0.glb",
+					"path": "landmarks/washington-square-arch/2a7317c6-lod0.glb",
+					"sha256": "2a7317c680bd61b3ef697f11ef89f62e48addfe6c097e7bf1950d9e87ff34378",
 					"minPixels": 40,
 					"triangles": 600,
-					"bytes": 58844
+					"bytes": 59072
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/washington-square-arch/14c7f595-lod1.glb",
+					"path": "landmarks/washington-square-arch/46ce2ee1-lod1.glb",
+					"sha256": "46ce2ee1478265d9869f9933d8eb921306f9063560374ec8a5e9a9235e459f4e",
 					"minPixels": 0,
 					"maxPixels": 40,
 					"triangles": 232,
-					"bytes": 23508
+					"bytes": 23736
 				}
 			]
 		}
