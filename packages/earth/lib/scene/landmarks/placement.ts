@@ -10,6 +10,8 @@ import { mercatorMetersPerWorldUnit } from "@mailwoman/spatial/projection/web-me
 import { isGLBLandmark, type Landmark, landmarkBounds } from "@mailwoman/structures/landmarks"
 import type { Map as MapLibreMap } from "maplibre-gl"
 
+import type { SpatialSuppressionShape } from "../compact-buildings/spatial-suppression.ts"
+import { mercatorWorld } from "../mercator-world.ts"
 import { TERRAIN_MAX_ZOOM } from "../terrain/exaggeration.ts"
 
 const TILE_SIZE_PX = 512
@@ -160,17 +162,78 @@ function polygonBounds(ring: readonly (readonly [number, number])[]): readonly [
 	return [west, south, east, north]
 }
 
+function polygonToSpatialShape(ring: readonly (readonly [number, number])[]): SpatialSuppressionShape {
+	let minX = Infinity
+	let minY = Infinity
+	let maxX = -Infinity
+	let maxY = -Infinity
+
+	const mercRing = ring.map(([lon, lat]) => {
+		const [mx, my] = mercatorWorld(lon, lat)
+		minX = Math.min(minX, mx)
+		minY = Math.min(minY, my)
+		maxX = Math.max(maxX, mx)
+		maxY = Math.max(maxY, my)
+
+		return [mx, my] as const
+	})
+
+	return {
+		kind: "polygon",
+		ring: mercRing,
+		bounds: [minX, minY, maxX, maxY],
+	}
+}
+
+function landmarkRadiusShape(landmark: Landmark): SpatialSuppressionShape {
+	const [centerMercX, centerMercY] = mercatorWorld(landmark.anchor[0], landmark.anchor[1])
+	const radiusMerc = landmark.suppressRadius / mercatorMetersPerWorldUnit(landmark.anchor[1])
+
+	return {
+		kind: "circle",
+		centerMercX,
+		centerMercY,
+		radiusMerc,
+		bounds: [centerMercX - radiusMerc, centerMercY - radiusMerc, centerMercX + radiusMerc, centerMercY + radiusMerc],
+	}
+}
+
+/**
+ * Returns Mercator bounding boxes covering every configured landmark's spatial suppression footprint
+ * so `CompactBuildingsLayer` retains raw `MWB2` bytes only for tiles overlapping a landmark.
+ */
+export function collectLandmarkWatchBounds(
+	landmarks: readonly Landmark[]
+): Array<readonly [number, number, number, number]> {
+	const bounds: Array<readonly [number, number, number, number]> = []
+
+	for (const landmark of landmarks) {
+		if (landmark.suppressPolygon?.length) {
+			bounds.push(polygonToSpatialShape(landmark.suppressPolygon).bounds)
+		} else if (!landmark.suppressFeatureIDs?.length) {
+			bounds.push(landmarkRadiusShape(landmark).bounds)
+		}
+
+		if (landmark.suppressBridgeCorridor?.length && !landmark.suppressPolygon?.length) {
+			bounds.push(polygonToSpatialShape(landmark.suppressBridgeCorridor).bounds)
+		}
+	}
+
+	return bounds
+}
+
 /**
  * Footprint and bridge-deck suppressions derived strictly from loaded, drawable landmarks.
  */
 export interface LoadedLandmarkSuppressions {
 	readonly assemblyIDs: ReadonlySet<number>
 	readonly fallbackAreas: ReadonlyArray<readonly [number, number, number, number]>
+	readonly spatialShapes: readonly SpatialSuppressionShape[]
 	readonly bridgeCorridors: ReadonlyArray<readonly (readonly [number, number])[]>
 }
 
 /**
- * Collects assembly IDs, fallback areas, and bridge corridors for loaded landmarks in view.
+ * Collects assembly IDs, whole-assembly shapes, fallback areas, and bridge corridors.
  *
  * Unloaded or failed landmarks stay absent so base footprints remain visible on rollback.
  */
@@ -181,6 +244,7 @@ export function collectLoadedLandmarkSuppressions(
 ): LoadedLandmarkSuppressions {
 	const assemblyIDs = new Set<number>()
 	const candidateAreas: Array<readonly [number, number, number, number]> = []
+	const spatialShapes: SpatialSuppressionShape[] = []
 	const bridgeCorridors: Array<readonly (readonly [number, number])[]> = []
 
 	for (const landmark of loadedLandmarks) {
@@ -190,18 +254,25 @@ export function collectLoadedLandmarkSuppressions(
 			}
 		} else if (landmark.suppressPolygon?.length) {
 			candidateAreas.push(polygonBounds(landmark.suppressPolygon))
+			spatialShapes.push(polygonToSpatialShape(landmark.suppressPolygon))
 		} else {
 			candidateAreas.push(landmarkBounds(landmark))
+			spatialShapes.push(landmarkRadiusShape(landmark))
 		}
 
 		if (landmark.suppressBridgeCorridor?.length) {
 			bridgeCorridors.push(landmark.suppressBridgeCorridor)
+
+			if (!landmark.suppressPolygon?.length) {
+				spatialShapes.push(polygonToSpatialShape(landmark.suppressBridgeCorridor))
+			}
 		}
 	}
 
 	return {
 		assemblyIDs,
 		fallbackAreas: filterVisibleSuppressionAreas(candidateAreas, viewBounds, maxAreas),
+		spatialShapes,
 		bridgeCorridors,
 	}
 }

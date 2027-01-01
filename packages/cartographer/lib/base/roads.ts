@@ -317,6 +317,7 @@ export function createRoadLayerSets(
 				{
 					"line-color": expr.majorMinorRoadColor,
 					"line-width": MAJOR_WIDTH_CURVE,
+					"line-opacity": 0.38,
 				},
 				{ toggle: "roads", minzoom: 11, sortKey: majorMinorSortKey }
 			),
@@ -329,6 +330,7 @@ export function createRoadLayerSets(
 				{
 					"line-color": expr.highwayLinkRoadColor,
 					"line-width": HIGHWAY_WIDTH_CURVE,
+					"line-opacity": 0.38,
 				},
 				{ toggle: "highways", minzoom: 10, sortKey: highwayLinkSortKey }
 			),

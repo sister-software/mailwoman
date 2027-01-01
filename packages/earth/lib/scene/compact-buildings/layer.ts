@@ -30,12 +30,14 @@ import { selectSceneGPUBudgetBytes } from "../webgl.ts"
 import { decodeBuildingTile, TILE_EXTENT } from "./decode.ts"
 import {
 	applyResolvedLookToCompactBuildings,
+	applySuppressedAssemblyIDsUpdate,
+	applySuppressedShapesUpdate,
 	bindCompactFrameUniforms,
 	bindCompactTileUniforms,
 	type CompactFrameUniforms,
 	createDefaultCompactBuildingLook,
 	deleteCompactProgramSet,
-	findSuppressionAffectedTiles,
+	drainCompactGPUTimerQueries,
 	packVisibleHiddenAreas,
 	type PreparedTileDraw,
 	type ResidentTile,
@@ -43,6 +45,12 @@ import {
 	uploadCompactBuildingTileBuffers,
 } from "./look-uniforms.ts"
 import { type CompactProgramSet, type CompactShaderProgram, linkCompactPrograms, MAX_HIDDEN_AREAS } from "./shader.ts"
+import {
+	compactDecodeSuppressionOptions,
+	createCompactSuppressionState,
+	shouldRetainCompactTileForSuppression,
+	type SpatialSuppressionShape,
+} from "./spatial-suppression.ts"
 import {
 	COARSE_SKYLINE_ZOOM,
 	COMPACT_MIN_ZOOM,
@@ -231,8 +239,7 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 	#hidden = new Float32Array(MAX_HIDDEN_AREAS * 4)
 	#hiddenCount = 0
 	#allHiddenAreas: ReadonlyArray<readonly [number, number, number, number]> = []
-	#watchAssemblyIDs: ReadonlySet<number> = new Set()
-	#suppressedAssemblyIDs: ReadonlySet<number> = new Set()
+	#suppression = createCompactSuppressionState()
 	#look = createDefaultCompactBuildingLook()
 	#map: MapLibreMap | null = null
 	#gl: WebGL2RenderingContext | null = null
@@ -430,14 +437,15 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 
 				const bytes = await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()
 
-				const decodeOpts = this.#suppressedAssemblyIDs.size
-					? { suppressedAssemblyIDs: this.#suppressedAssemblyIDs }
-					: undefined
+				const decoded = decodeBuildingTile(
+					bytes,
+					y,
+					z,
+					this.#look.materialTones,
+					compactDecodeSuppressionOptions(this.#suppression, x)
+				)
 
-				const decoded = decodeBuildingTile(bytes, y, z, this.#look.materialTones, decodeOpts)
-
-				const retainForWatch =
-					this.#watchAssemblyIDs.size > 0 && [...decoded.assemblyIDs].some((id) => this.#watchAssemblyIDs.has(id))
+				const retainForWatch = shouldRetainCompactTileForSuppression(this.#suppression, z, x, y, decoded.assemblyIDs)
 
 				this.#upload(z, x, y, key, decoded, this.#retainRawTiles || retainForWatch ? bytes : undefined)
 				this.stats.tileReadyMs.push(Math.round(performance.now() - started))
@@ -655,7 +663,8 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 					this.#gl,
 					this.#tiles.values(),
 					this.#look.materialTones,
-					this.#suppressedAssemblyIDs
+					this.#suppression.suppressedAssemblyIDs,
+					this.#suppression.suppressedShapes
 				)
 
 				this.#map?.triggerRepaint()
@@ -669,20 +678,34 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 	 * Registers 52-bit assembly IDs whose tiles retain raw `MWB2` bytes for suppression toggles.
 	 */
 	setWatchAssemblyIDs(ids: ReadonlySet<number>): void {
-		this.#watchAssemblyIDs = ids
+		this.#suppression.watchAssemblyIDs = ids
 	}
 
 	/**
 	 * Updates 52-bit assembly IDs suppressed by loaded landmarks and re-uploads affected tiles.
 	 */
 	setSuppressedAssemblyIDs(ids: ReadonlySet<number>): void {
-		const affected = findSuppressionAffectedTiles(this.#tiles.values(), this.#suppressedAssemblyIDs, ids)
+		if (
+			applySuppressedAssemblyIDsUpdate(this.#gl, this.#tiles.values(), this.#suppression, this.#look.materialTones, ids)
+		) {
+			this.#map?.triggerRepaint()
+		}
+	}
 
-		if (!affected) return
-		this.#suppressedAssemblyIDs = new Set(ids)
+	/**
+	 * Registers landmark Mercator bounds so overlapping tiles retain raw `MWB2` bytes.
+	 */
+	setWatchSuppressionBounds(bounds: ReadonlyArray<readonly [number, number, number, number]>): void {
+		this.#suppression.watchBounds = bounds
+	}
 
-		if (this.#gl && affected.length) {
-			reuploadRetainedCompactTiles(this.#gl, affected, this.#look.materialTones, this.#suppressedAssemblyIDs)
+	/**
+	 * Updates whole-assembly spatial suppression shapes and re-uploads affected tiles.
+	 */
+	setSuppressedShapes(shapes: readonly SpatialSuppressionShape[]): void {
+		if (
+			applySuppressedShapesUpdate(this.#gl, this.#tiles.values(), this.#suppression, this.#look.materialTones, shapes)
+		) {
 			this.#map?.triggerRepaint()
 		}
 	}
@@ -697,27 +720,7 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 	}
 
 	#readTimer(gl: WebGL2RenderingContext): void {
-		const timer = this.#timer
-
-		if (!timer) return
-
-		while (timer.queries.length) {
-			const query = timer.queries[0]!
-
-			if (!gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) break
-			timer.queries.shift()
-			const disjoint = gl.getParameter(timer.extension.GPU_DISJOINT_EXT) as boolean
-
-			if (!disjoint) {
-				this.stats.gpuFrameMs.push((gl.getQueryParameter(query, gl.QUERY_RESULT) as number) / 1e6)
-
-				if (this.stats.gpuFrameMs.length > FRAME_TIMES_KEPT) {
-					this.stats.gpuFrameMs.shift()
-				}
-			}
-
-			gl.deleteQuery(query)
-		}
+		drainCompactGPUTimerQueries(gl, this.#timer, this.stats.gpuFrameMs, FRAME_TIMES_KEPT)
 	}
 
 	#drawSolidPasses(

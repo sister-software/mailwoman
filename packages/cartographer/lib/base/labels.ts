@@ -76,7 +76,12 @@ export function createOneWayArrowLayer(look?: LookConfig): LayerSpecification {
 			source: MailwomanBaseTileSetID,
 			"source-layer": "roads",
 			minzoom: 16,
-			filter: ["all", ["in", ["get", "oneway"], ["literal", ["yes", "-1"]]], ["!=", ["get", "kind"], "path"]],
+			filter: [
+				"all",
+				["in", ["get", "oneway"], ["literal", ["yes", "-1"]]],
+				["!=", ["get", "kind"], "path"],
+				["!", ["has", "is_tunnel"]],
+			],
 			layout: {
 				"symbol-placement": "line",
 				"symbol-spacing": 110,

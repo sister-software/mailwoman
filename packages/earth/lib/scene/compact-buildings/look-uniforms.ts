@@ -22,6 +22,12 @@ import { mercatorWorld } from "../mercator-world.ts"
 import type { BuildingTileOcclusionIndex } from "../vector-buildings/building-label-occlusion.ts"
 import { decodeBuildingTile, type DecodedBuildingTile, ROOF_STRIDE, WALL_STRIDE } from "./decode.ts"
 import { type CompactProgramSet, type CompactShaderProgram, MAX_HIDDEN_AREAS } from "./shader.ts"
+import {
+	type CompactSuppressionState,
+	type SpatialSuppressionShape,
+	spatialSuppressionKey,
+	tileOverlapsMercatorBounds,
+} from "./spatial-suppression.ts"
 
 /**
  * Uploaded GPU tile entry held in `CompactBuildingsLayer`.
@@ -345,7 +351,8 @@ export function reuploadRetainedCompactTiles(
 	gl: WebGL2RenderingContext,
 	tiles: Iterable<ResidentTile>,
 	materialTones: LookBuildingsConfig["materialTones"] | undefined,
-	suppressedAssemblyIDs?: ReadonlySet<number>
+	suppressedAssemblyIDs?: ReadonlySet<number>,
+	suppressedShapes?: readonly SpatialSuppressionShape[]
 ): void {
 	for (const tile of tiles) {
 		if (!tile.rawBytes) continue
@@ -355,7 +362,18 @@ export function reuploadRetainedCompactTiles(
 
 		if (!wallBuffer || !roofBuffer || !indexBuffer) continue
 
-		const options = suppressedAssemblyIDs?.size ? { suppressedAssemblyIDs } : undefined
+		const hasAssembly = Boolean(suppressedAssemblyIDs?.size)
+		const hasShapes = Boolean(suppressedShapes?.length)
+
+		const options =
+			hasAssembly || hasShapes
+				? {
+						tileX: tile.x,
+						...(hasAssembly ? { suppressedAssemblyIDs } : {}),
+						...(hasShapes ? { suppressedShapes } : {}),
+					}
+				: undefined
+
 		const decoded = decodeBuildingTile(tile.rawBytes, tile.y, tile.z, materialTones, options)
 
 		gl.bindBuffer(gl.ARRAY_BUFFER, wallBuffer)
@@ -570,6 +588,107 @@ export function findSuppressionAffectedTiles(
 
 				break
 			}
+		}
+	}
+
+	return affected
+}
+
+/**
+ * Applies a landmark assembly-ID suppression update and re-uploads affected tiles.
+ *
+ * Returns `true` when any tile changed and the map should repaint.
+ */
+export function applySuppressedAssemblyIDsUpdate(
+	gl: WebGL2RenderingContext | null,
+	tiles: Iterable<ResidentTile>,
+	state: CompactSuppressionState,
+	materialTones: LookBuildingsConfig["materialTones"] | undefined,
+	ids: ReadonlySet<number>
+): boolean {
+	const affected = findSuppressionAffectedTiles(tiles, state.suppressedAssemblyIDs, ids)
+
+	if (!affected) return false
+	state.suppressedAssemblyIDs = new Set(ids)
+
+	if (!gl || !affected.length) return false
+	reuploadRetainedCompactTiles(gl, affected, materialTones, state.suppressedAssemblyIDs, state.suppressedShapes)
+
+	return true
+}
+
+/**
+ * Applies a spatial suppression update and re-uploads affected tiles.
+ *
+ * Returns `true` when any tile changed and the map should repaint.
+ */
+export function applySuppressedShapesUpdate(
+	gl: WebGL2RenderingContext | null,
+	tiles: Iterable<ResidentTile>,
+	state: CompactSuppressionState,
+	materialTones: LookBuildingsConfig["materialTones"] | undefined,
+	shapes: readonly SpatialSuppressionShape[]
+): boolean {
+	const nextKey = spatialSuppressionKey(shapes)
+
+	if (nextKey === state.shapesKey) return false
+	const previous = state.suppressedShapes
+	state.suppressedShapes = shapes
+	state.shapesKey = nextKey
+	const affected = gl ? findSpatialSuppressionAffectedTiles(tiles, previous, shapes) : []
+
+	if (!gl || !affected.length) return false
+	reuploadRetainedCompactTiles(gl, affected, materialTones, state.suppressedAssemblyIDs, shapes)
+
+	return true
+}
+
+/**
+ * Drains completed GPU timer queries into `gpuFrameMs`, bounded to `maxKept` samples.
+ */
+export function drainCompactGPUTimerQueries(
+	gl: WebGL2RenderingContext,
+	timer: { extension: { GPU_DISJOINT_EXT: number }; queries: WebGLQuery[] } | null,
+	gpuFrameMs: number[],
+	maxKept: number
+): void {
+	if (!timer) return
+
+	while (timer.queries.length) {
+		const query = timer.queries[0]!
+
+		if (!gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) break
+		timer.queries.shift()
+		const disjoint = gl.getParameter(timer.extension.GPU_DISJOINT_EXT) as boolean
+
+		if (!disjoint) {
+			gpuFrameMs.push((gl.getQueryParameter(query, gl.QUERY_RESULT) as number) / 1e6)
+
+			if (gpuFrameMs.length > maxKept) {
+				gpuFrameMs.shift()
+			}
+		}
+
+		gl.deleteQuery(query)
+	}
+}
+
+/**
+ * Returns retained resident tiles whose Mercator bounds overlap any shape in `previous` or `next`.
+ */
+export function findSpatialSuppressionAffectedTiles(
+	tiles: Iterable<ResidentTile>,
+	previous: readonly SpatialSuppressionShape[],
+	next: readonly SpatialSuppressionShape[]
+): ResidentTile[] {
+	const bounds = [...previous.map((shape) => shape.bounds), ...next.map((shape) => shape.bounds)]
+
+	if (!bounds.length) return []
+	const affected: ResidentTile[] = []
+
+	for (const tile of tiles) {
+		if (tile.rawBytes && tileOverlapsMercatorBounds(tile.z, tile.x, tile.y, bounds)) {
+			affected.push(tile)
 		}
 	}
 

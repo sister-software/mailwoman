@@ -101,11 +101,16 @@ class FakeWebGL2Context {
 	readonly LEQUAL = 0x02_03
 	readonly BLEND = 0x0b_e2
 	readonly CULL_FACE = 0x0b_44
+	readonly BACK = 0x04_05
+	readonly CCW = 0x09_01
 	readonly TRIANGLES = 0x00_04
 
 	deletedVAOs = 0
 	deletedBuffers = 0
 	uploadedVAOs = 0
+
+	cullFace() {}
+	frontFace() {}
 
 	createShader() {
 		return {}

@@ -40,7 +40,7 @@ import {
 	type SavedBridgeLayerFilters,
 } from "./landmarks/bridge-suppression.ts"
 import { LANDMARKS_LAYER_ID, LandmarksLayer } from "./landmarks/layer.ts"
-import { collectLoadedLandmarkSuppressions } from "./landmarks/placement.ts"
+import { collectLandmarkWatchBounds, collectLoadedLandmarkSuppressions } from "./landmarks/placement.ts"
 import {
 	collectActiveLandmarkCredits,
 	type EarthRuntimeCatalogResponse,
@@ -276,6 +276,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 
 		buildings.setSceneLook(lookStore.resolved)
 		buildings.setWatchAssemblyIDs(watchIDsForLandmarks(PUBLIC_LANDMARKS))
+		buildings.setWatchSuppressionBounds(collectLandmarkWatchBounds(PUBLIC_LANDMARKS))
 
 		const savedBridgeFilters: SavedBridgeLayerFilters = new Map()
 		let activeBridgeCorridors: ReadonlyArray<readonly (readonly [number, number])[]> = []
@@ -314,7 +315,9 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			onLoadedChange: (loaded, viewBounds) => {
 				const suppression = collectLoadedLandmarkSuppressions(loaded, viewBounds, MAX_HIDDEN_AREAS)
 				buildings.setSuppressedAssemblyIDs(suppression.assemblyIDs)
-				landmarkFallbackAreasRef.current = suppression.fallbackAreas
+				buildings.setSuppressedShapes(suppression.spatialShapes)
+				// Whole-assembly spatial suppression handles landmarks without per-vertex GPU slicing.
+				landmarkFallbackAreasRef.current = []
 				syncHiddenAreas()
 				activeBridgeCorridors = suppression.bridgeCorridors
 				applyLoadedBridgeCorridorSuppression(map, activeBridgeCorridors, savedBridgeFilters)
@@ -334,6 +337,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 
 			const merged = mergeLandmarkCatalogs(PUBLIC_LANDMARKS, payload)
 			buildings.setWatchAssemblyIDs(watchIDsForLandmarks(merged.landmarks))
+			buildings.setWatchSuppressionBounds(collectLandmarkWatchBounds(merged.landmarks))
 			landmarksLayer.setLandmarks(merged.landmarks)
 		}
 
