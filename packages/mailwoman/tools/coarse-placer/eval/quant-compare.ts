@@ -12,11 +12,12 @@
  *   Run: `mailwoman placer eval quant-compare [--fp32 <dir>] [--int8 <dir>] [--abstain 0.5]`
  */
 
-import { CoarsePlacer, type CoarsePlacerMeta } from "@mailwoman/core/coarse-placer"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
+import type { CoarsePlacerMeta } from "@mailwoman/core/coarse-placer"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { type PathBuilderLike, resolvePath, resolvePathBuilder } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 
+import { loadCoarsePlacer } from "#tools/coarse-placer/load"
 import { defaultDataDir, defaultInt8Dir, defaultModelDir } from "#tools/coarse-placer/paths"
 
 interface TestRow {
@@ -85,8 +86,8 @@ export async function evalQuantCompare(options: EvalQuantCompareOptions = {}): P
 	const abstainBelow = options.abstain ?? 0.5
 	const dataDir = options.data || defaultDataDir()
 
-	const fp32 = await CoarsePlacer.fromArtifactDir(resolvePath(fp32Dir), { abstainBelow })
-	const int8 = await CoarsePlacer.fromArtifactDir(resolvePath(int8Dir), { abstainBelow })
+	const fp32 = await loadCoarsePlacer(resolvePath(fp32Dir), { abstainBelow })
+	const int8 = await loadCoarsePlacer(resolvePath(int8Dir), { abstainBelow })
 
 	const test = await JSONSpliterator.fromAsync<TestRow>(resolvePath(dataDir, "test.jsonl")).toArray()
 

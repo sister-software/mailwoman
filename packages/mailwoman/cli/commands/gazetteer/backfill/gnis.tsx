@@ -59,7 +59,7 @@ const GazetteerBackfillGNIS: ParsedCommandComponent<Options> = ({ options }) => 
 			gazetteer: { CensusGazetteerKind, fetchCensusGazetteer, readCensusGazetteer },
 		} = await allKeyed({
 			backfill: import("@mailwoman/gazetteer/tools/pipeline/us/gnis-backfill"),
-			dataRoot: import("@mailwoman/core/data-root"),
+			dataRoot: import("@mailwoman/platform-node/data-root"),
 			paths: import("@mailwoman/resolver-wof-sqlite/paths"),
 			gnis: import("@mailwoman/corpus/sdk/us/fetch/usgs/gnis"),
 			gazetteer: import("@mailwoman/tiger/sdk/gazetteer"),

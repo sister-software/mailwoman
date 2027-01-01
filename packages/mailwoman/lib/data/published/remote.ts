@@ -5,8 +5,8 @@
  *   Reads a published artifact's size from the bucket without downloading it.
  */
 
-import type { APIClient } from "@mailwoman/core/api"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import type { APIClient } from "@mailwoman/transport"
 
 import { readMailwomanVersion } from "#package/metadata"
 

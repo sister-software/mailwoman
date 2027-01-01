@@ -64,8 +64,8 @@
  */
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
-import { openReadStream } from "@mailwoman/core/fs/streams"
-import { streamMarkupElements, textAtPath, type MarkupElement } from "@mailwoman/core/html/elements"
+import { openReadStream } from "@mailwoman/platform-node/fs/streams"
+import { streamMarkupElements, textAtPath, type MarkupElement } from "@mailwoman/transport/html/elements"
 
 import { UnsupportedCountryError } from "#adapters/errors"
 import { stableSourceID } from "#adapters/source-id"

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { writeLocalFile, makeDirectories } from "@mailwoman/core/fs/writers"
 import { DEFAULT_COVERAGE_FLOOR } from "@mailwoman/gazetteer/tools/pipeline/recipe/defaults"
+import { writeLocalFile, makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import { dirname, isAbsolute, relative, resolvePath, sep } from "path-ts"
 
 import {
@@ -37,14 +37,14 @@ const GazetteerGranularity: CommandComponent<typeof spec> = ({ options }) => {
 	const state = useCommandTask(async () => {
 		const {
 			paths: { wofDatabasePath },
-			utils: { md5File },
+			hash: { md5File },
 			dataRoot: { dataRootPath },
 			granularity: { bottomsOutAt, buildGranularityLadder },
 			report: { renderGranularityReport },
 		} = await allKeyed({
 			paths: import("@mailwoman/resolver-wof-sqlite/paths"),
-			utils: import("@mailwoman/core/utils"),
-			dataRoot: import("@mailwoman/core/data-root"),
+			hash: import("@mailwoman/platform-node/crypto/hash"),
+			dataRoot: import("@mailwoman/platform-node/data-root"),
 			granularity: import("@mailwoman/gazetteer/tools/pipeline/granularity"),
 			report: import("@mailwoman/gazetteer/tools/pipeline/granularity/report"),
 		})

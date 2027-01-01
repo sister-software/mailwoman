@@ -10,7 +10,7 @@
  * while in raw mode leaves the shell unusable.
  */
 
-import { createRequire } from "@mailwoman/core/module/resolvers"
+import { createRequire } from "@mailwoman/platform-node/module/resolvers"
 import { errorMessage } from "@mailwoman/sdk/errors/schema"
 
 import { MapBrowser } from "#browser"

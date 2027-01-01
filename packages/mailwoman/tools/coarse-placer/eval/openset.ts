@@ -11,14 +11,15 @@
 /* oxlint-disable sister-software/prefer-region-over-marks -- these markers label steps inside one
    procedure rather than sections of declarations. A region there folds no code a reader wants folded. */
 
-import { type CoarsePlacerMeta, readWeightsBin } from "@mailwoman/core/coarse-placer"
+import type { CoarsePlacerMeta } from "@mailwoman/core/coarse-placer"
 import { COARSE_CLASSES, featurize } from "@mailwoman/core/coarse-placer/featurize"
 import { logsumexp, softmaxInto } from "@mailwoman/core/coarse-placer/math"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
 import { basename, type PathBuilderLike, resolvePath, resolvePathBuilder } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 
+import { readWeightsBin } from "#tools/coarse-placer/load"
 import { defaultDataDir, defaultModelDir, readLatinOffmapRows } from "#tools/coarse-placer/paths"
 
 const QUANTILE_SWEEP_STEPS = 200

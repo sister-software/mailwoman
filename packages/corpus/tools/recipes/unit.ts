@@ -12,9 +12,9 @@
 
 import type { ComponentTag } from "@mailwoman/codex/component"
 import { US_UNIT_DESIGNATOR_PREFERRED_ABBR, type USUnitDesignator } from "@mailwoman/codex/us"
-import { currentSourcePath, dataRootPath } from "@mailwoman/core/data-root"
 import { sample } from "@mailwoman/core/math/random"
 import { mulberry32 as makeMulberry32 } from "@mailwoman/core/utils"
+import { currentSourcePath, dataRootPath } from "@mailwoman/platform-node/data-root"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { defaultRecipeSource } from "@mailwoman/source-register/source-names"
 

@@ -37,13 +37,13 @@
  *     --out packages/corpus/data/training-manifests/<corpus version>.json
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { readSourceDecisionTable } from "@mailwoman/corpus/build/eligibility"
 import { baseManifestFiles, localManifestFilePath } from "@mailwoman/corpus/overlay/manifest"
 import { foldSourceLicenses, rowsBySourceFromTally } from "@mailwoman/corpus/parquet/record"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { freezeTrainingManifest, type TrainingManifest } from "@mailwoman/source-register"
 import { dirname, resolvePath } from "path-ts"
 

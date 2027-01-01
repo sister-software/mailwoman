@@ -24,14 +24,14 @@
 
 import { isAlpha2CodeShape } from "@mailwoman/codex/country"
 import { OFFICIAL_LANGUAGES } from "@mailwoman/codex/country/official-languages"
-import { APIClient, pluckResponseData } from "@mailwoman/core/api"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { countInto } from "@mailwoman/core/math/stats"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
-import { runIfScript } from "@mailwoman/core/scripting"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { SourceHeaderSyntax, spdxHeaderText } from "@mailwoman/license/workspace-policy"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
+import { runIfScript } from "@mailwoman/platform-node/scripting"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { APIClient, pluckResponseData } from "@mailwoman/transport"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 /**

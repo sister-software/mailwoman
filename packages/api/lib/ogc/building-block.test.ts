@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
+import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, test } from "vitest"
 

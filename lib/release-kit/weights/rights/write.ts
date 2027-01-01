@@ -15,10 +15,10 @@
  *   state terms for a tarball that never publishes.
  */
 
-import { readLocalTextFile, tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalFile, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
+import { readLocalTextFile, tryReadLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalFile, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
+import { readWorkspaceDirectories } from "@mailwoman/platform-node/repo/workspaces"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 
 import {

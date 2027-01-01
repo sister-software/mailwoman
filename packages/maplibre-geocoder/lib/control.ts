@@ -17,6 +17,15 @@ import {
 	type MapLibreGeocoderSuggestion,
 } from "#api"
 import { BBOX_2D_LENGTH } from "#backends"
+import {
+	createClearIcon,
+	createSearchIcon,
+	defaultZoomForFeature,
+	formatBadge,
+	isReducedMotionPreferred,
+	parseCoordinateQuery,
+	suggestionToFallbackFeature,
+} from "#dom"
 import { type MapLibreGeocoderMessages, resolveGeocoderMessages } from "#i18n"
 
 /**
@@ -75,7 +84,12 @@ export interface MailwomanMarkerOptions {
  * Event payload map emitted by {@link MailwomanGeocoderControl.on}.
  */
 export interface MailwomanGeocoderEventMap {
-	result: { feature: CarmenGeoJSONFeature; collection?: CarmenFeatureCollection }
+	/**
+	 * Selected result payload.
+	 *
+	 * `result` aliases `feature` for Mapbox GL Geocoder compatibility.
+	 */
+	result: { feature: CarmenGeoJSONFeature; result: CarmenGeoJSONFeature; collection?: CarmenFeatureCollection }
 	results: CarmenFeatureCollection
 	clear: undefined
 	error: Error
@@ -98,10 +112,23 @@ export interface MailwomanGeocoderControlOptions extends MailwomanGeocoderAPIOpt
 	messages?: Partial<MapLibreGeocoderMessages>
 	debounceMs?: number
 	minLength?: number
-	proximity?: "map-center" | [number, number] | false
+	proximity?: "map-center" | [number, number] | { longitude: number; latitude: number } | false
+	/**
+	 * When `true`, submitting a `"lat, lon"` coordinate string invokes `reverseGeocode`
+	 * instead of `forwardGeocode`, matching Mapbox GL Geocoder's `reverseGeocode` option.
+	 */
+	reverseGeocode?: boolean
 	flyTo?: boolean | MailwomanFlyToOptions
 	marker?: boolean | MailwomanMarkerOptions
 	maplibre?: MapLibreNamespaceLike
+	/**
+	 * Alias for {@link MailwomanGeocoderControlOptions.maplibre} for `@maplibre/maplibre-gl-geocoder` callers.
+	 */
+	maplibregl?: MapLibreNamespaceLike
+	/**
+	 * Alias for {@link MailwomanGeocoderControlOptions.maplibre} for `@mapbox/mapbox-gl-geocoder` callers.
+	 */
+	mapboxgl?: MapLibreNamespaceLike
 	createMarker?: (center: [number, number], feature: CarmenGeoJSONFeature, map: MapLibreMapLike) => MapLibreMarkerLike
 	showTierBadge?: boolean
 	clearOnEscape?: boolean
@@ -133,110 +160,6 @@ let nextControlInstanceID = 1
 
 function isAbortError(error: unknown): boolean {
 	return error instanceof Error && error.name === "AbortError"
-}
-
-function defaultZoomForFeature(feature: CarmenGeoJSONFeature): number {
-	const tier = feature.properties.mailwoman.resolution_tier ?? feature.place_type[0] ?? ""
-
-	if (tier === "address_point" || tier === "interpolated" || tier === "venue") return 16
-
-	if (tier === "street" || tier === "intersection" || tier === "postcode") return 14
-
-	if (tier === "country") return 5
-
-	if (tier === "region" || tier === "macroregion") return 7
-
-	return 11
-}
-
-function formatBadge(raw: string | null | undefined): string | null {
-	if (!raw) return null
-
-	return raw.replaceAll("_", " ")
-}
-
-function isReducedMotionPreferred(): boolean {
-	return (
-		typeof globalThis.matchMedia === "function" && globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches
-	)
-}
-
-function suggestionToFallbackFeature(suggestion: MapLibreGeocoderSuggestion): CarmenGeoJSONFeature | null {
-	if (!suggestion.center) return null
-
-	const [lon, lat] = suggestion.center
-	const placeName = suggestion.subtitle ? `${suggestion.text}, ${suggestion.subtitle}` : suggestion.text
-
-	return {
-		id: suggestion.placeId ?? `mailwoman:suggestion:${lon},${lat}`,
-		type: "Feature",
-		place_type: [suggestion.placetype ?? "place"],
-		text: suggestion.text,
-		place_name: placeName,
-		center: [lon, lat],
-		geometry: {
-			type: "Point",
-			coordinates: [lon, lat],
-		},
-		properties: {
-			country_code: suggestion.countryCode ?? null,
-			placetype: suggestion.placetype ?? null,
-			subtitle: suggestion.subtitle ?? null,
-			mailwoman: {
-				resolution_tier: null,
-				epistemic_status: null,
-				coordinate_source: null,
-				placement: null,
-				place_id: suggestion.placeId ?? null,
-			},
-		},
-	}
-}
-
-function createSearchIcon(doc: Document): SVGSVGElement {
-	const svgNS = "http://www.w3.org/2000/svg"
-	const svg = doc.createElementNS(svgNS, "svg")
-	svg.setAttribute("viewBox", "0 0 20 20")
-	svg.setAttribute("width", "16")
-	svg.setAttribute("height", "16")
-	svg.setAttribute("fill", "none")
-	svg.setAttribute("stroke", "currentColor")
-	svg.setAttribute("stroke-width", "1.75")
-	svg.setAttribute("stroke-linecap", "round")
-	svg.setAttribute("stroke-linejoin", "round")
-	svg.setAttribute("aria-hidden", "true")
-	svg.setAttribute("class", "mw-geocoder-icon")
-
-	const circle = doc.createElementNS(svgNS, "circle")
-	circle.setAttribute("cx", "9")
-	circle.setAttribute("cy", "9")
-	circle.setAttribute("r", "5.75")
-
-	const path = doc.createElementNS(svgNS, "path")
-	path.setAttribute("d", "M13.5 13.5L17 17")
-
-	svg.append(circle, path)
-
-	return svg
-}
-
-function createClearIcon(doc: Document): SVGSVGElement {
-	const svgNS = "http://www.w3.org/2000/svg"
-	const svg = doc.createElementNS(svgNS, "svg")
-	svg.setAttribute("viewBox", "0 0 20 20")
-	svg.setAttribute("width", "14")
-	svg.setAttribute("height", "14")
-	svg.setAttribute("fill", "none")
-	svg.setAttribute("stroke", "currentColor")
-	svg.setAttribute("stroke-width", "2")
-	svg.setAttribute("stroke-linecap", "round")
-	svg.setAttribute("aria-hidden", "true")
-
-	const path = doc.createElementNS(svgNS, "path")
-	path.setAttribute("d", "M5.5 5.5L14.5 14.5M14.5 5.5L5.5 14.5")
-	svg.append(path)
-
-	return svg
 }
 
 /**
@@ -541,13 +464,38 @@ export class MailwomanGeocoderControl {
 			}
 		} else if (Array.isArray(proximityOption)) {
 			proximity = proximityOption
+		} else if (
+			proximityOption !== false &&
+			typeof proximityOption === "object" &&
+			Number.isFinite(proximityOption.longitude) &&
+			Number.isFinite(proximityOption.latitude)
+		) {
+			proximity = [proximityOption.longitude, proximityOption.latitude]
 		}
+
+		const hasCountries =
+			typeof this.#options.countries === "string"
+				? this.#options.countries.trim().length > 0
+				: Boolean(this.#options.countries?.length)
+
+		const hasTypes =
+			typeof this.#options.types === "string"
+				? this.#options.types.trim().length > 0
+				: Boolean(this.#options.types?.length)
+
+		const languageOption = this.#options.language ?? this.#options.locale
+
+		const hasLanguage =
+			typeof languageOption === "string" ? languageOption.trim().length > 0 : Boolean(languageOption?.length)
 
 		return {
 			query,
 			limit: this.#options.limit ?? DEFAULT_LIMIT,
 			...(proximity ? { proximity } : {}),
-			...(this.#options.countries?.length ? { countries: this.#options.countries } : {}),
+			...(this.#options.bbox?.length === BBOX_2D_LENGTH ? { bbox: this.#options.bbox } : {}),
+			...(hasCountries ? { countries: this.#options.countries } : {}),
+			...(hasTypes ? { types: this.#options.types } : {}),
+			...(hasLanguage ? { language: languageOption } : {}),
 			signal,
 		}
 	}
@@ -646,7 +594,13 @@ export class MailwomanGeocoderControl {
 		this.#options.onLoading?.(query)
 
 		try {
-			const collection = await this.#api.forwardGeocode(this.#buildRequestConfig(query, controller.signal))
+			const requestConfig = this.#buildRequestConfig(query, controller.signal)
+			const reverseCoords = this.#options.reverseGeocode ? parseCoordinateQuery(query) : null
+
+			const collection =
+				reverseCoords && this.#api.reverseGeocode
+					? await this.#api.reverseGeocode({ ...requestConfig, query: [reverseCoords.lon, reverseCoords.lat] })
+					: await this.#api.forwardGeocode(requestConfig)
 
 			if (controller.signal.aborted) {
 				return { type: "FeatureCollection", features: [] }
@@ -750,7 +704,7 @@ export class MailwomanGeocoderControl {
 		this.#flyToFeature(feature)
 		this.#placeMarker(feature)
 		this.#announce(`Selected ${feature.place_name}.`)
-		this.#emit("result", { feature, ...(collection ? { collection } : {}) })
+		this.#emit("result", { feature, result: feature, ...(collection ? { collection } : {}) })
 		this.#options.onResult?.(feature, collection)
 	}
 
@@ -807,7 +761,8 @@ export class MailwomanGeocoderControl {
 			return
 		}
 
-		const MarkerCtor = this.#options.maplibre?.Marker
+		const namespace = this.#options.maplibre ?? this.#options.maplibregl ?? this.#options.mapboxgl
+		const MarkerCtor = namespace?.Marker
 
 		if (!MarkerCtor) return
 

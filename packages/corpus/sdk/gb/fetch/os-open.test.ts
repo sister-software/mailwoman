@@ -6,10 +6,10 @@
  *   so no test reaches the network.
  */
 
-import { APIClient } from "@mailwoman/core/api"
-import { type StubResult, stubTransport } from "@mailwoman/core/api/test-transport"
 import { silentLogger } from "@mailwoman/logger"
 import { OS_DOWNLOADS_API_BASE, type OSDownload } from "@mailwoman/spatial/gb/os-downloads"
+import { APIClient } from "@mailwoman/transport"
+import { type StubResult, stubTransport } from "@mailwoman/transport/test/transport"
 import { describe, expect, it } from "vitest"
 
 import { GB_OS_OPEN_PRODUCTS, readOSDownloads, selectOSDownload } from "#sdk/gb/fetch/os-open"

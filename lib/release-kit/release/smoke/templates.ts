@@ -9,11 +9,11 @@
  *   no hoisting, and verifies typechecking, builds, and offline dry-run / parse commands.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { runFileSync } from "@mailwoman/core/scripting/process"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { runFileSync } from "@mailwoman/platform-node/scripting/process"
 import { type PathBuilder, type PathBuilderLike, resolvePath } from "path-ts"
 
 import { packWorkspaces, walkWorkspaceClosure } from "#release-kit/release/workspace-closure"

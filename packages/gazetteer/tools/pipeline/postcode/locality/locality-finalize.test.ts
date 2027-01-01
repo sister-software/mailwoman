@@ -9,9 +9,9 @@
  *   table accumulates across country runs.
  */
 
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { type layerschemadatabase, readLayerManifest } from "@mailwoman/core/layers"
 import { LayerTier } from "@mailwoman/license/publication"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { afterAll, beforeAll, expect, test, vi } from "vitest"
 

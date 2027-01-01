@@ -11,13 +11,13 @@
  *   so the committed manifest stays clean for `yarn lint` after every build.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { pathToFileURL } from "@mailwoman/core/module/file-url"
-import { resolvePackageCommand } from "@mailwoman/core/module/package-command"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { runFileSync } from "@mailwoman/core/scripting/process"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { pathToFileURL } from "@mailwoman/platform-node/module/file-url"
+import { resolvePackageCommand } from "@mailwoman/platform-node/module/package-command"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { runFileSync } from "@mailwoman/platform-node/scripting/process"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilderLike } from "path-ts"
 

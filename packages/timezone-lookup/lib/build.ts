@@ -8,7 +8,7 @@
  *   prefilter), and the geometry normalized to MultiPolygon coordinates as JSON.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { GeoFeature, InferGeoFeatureCollection, MultiPolygonLiteral, PolygonLiteral } from "@mailwoman/spatial"
 import type { MultiPolygonRings } from "@mailwoman/spatial/geometries/polygon"

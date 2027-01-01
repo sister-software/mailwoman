@@ -8,7 +8,7 @@
  *   grants. The services operator, `Nirrius LLC`, isn't the copyright holder and is intentionally left out.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { resolvePath } from "path-ts"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"

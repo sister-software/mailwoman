@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalBuffer } from "@mailwoman/core/fs/writers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalBuffer } from "@mailwoman/platform-node/fs/writers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { expect, test } from "vitest"
 
 import { readPermitFile } from "#sdk/kr/adapters/localdata/permit-rows"

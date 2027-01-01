@@ -26,8 +26,8 @@
  *   Run from the repository root: `node packages/mailwoman/tools/dev-tools/labels/postcode/coherence/coverage.run.ts`
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
 import type { ResolverBackend } from "@mailwoman/core/resolver"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
 import { candidateSystemsForPostcode } from "@mailwoman/postcode/systems"
 import { findPostcodeCountryScope } from "@mailwoman/resolver"
 import { WOFCandidateTableLookup } from "@mailwoman/resolver-wof-sqlite"

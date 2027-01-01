@@ -8,9 +8,9 @@
  *   fork's tip destroys the only copy, and the corrections are authored in these directories.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { GitClient, type GitProgress } from "@mailwoman/core/repo/git"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { GitClient, type GitProgress } from "@mailwoman/platform-node/repo/git"
 import type { PathBuilder } from "path-ts"
 import { describe, expect, it } from "vitest"
 

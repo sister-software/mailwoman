@@ -6,7 +6,7 @@
  *   and street-centroid databases and their attribution records.
  */
 
-import { databaseRootPath, dataRootPath } from "@mailwoman/core/data-root"
+import { databaseRootPath, dataRootPath } from "@mailwoman/platform-node/data-root"
 import type { PathBuilder, PathBuilderLike } from "path-ts"
 
 /**

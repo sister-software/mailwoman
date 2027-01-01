@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { createLayerCoverageTable, createLayerManifestTable } from "@mailwoman/core/layers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { compactPostcode } from "@mailwoman/postcode/display-form"
 import { createNSULIndexes, createUPRNPostcodeTable, type NSULDatabase } from "@mailwoman/resolver-wof-sqlite/nsul"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

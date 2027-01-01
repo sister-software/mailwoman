@@ -8,17 +8,17 @@
  */
 
 import { isCompactablePostcodeCountry } from "@mailwoman/codex/labels/postcode/compact"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
-import { CommandError } from "@mailwoman/core/scripting/command"
 import {
 	binaryLexiconPathFor,
 	parseGazetteerLexicon,
 	serializeGazetteerLexiconBinary,
 } from "@mailwoman/neural/channels/gazetteer-inference"
 import { convertONNXToMWN1 } from "@mailwoman/neural/mwn1/convert"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import {
 	aggregateCompactPostcodeEntries,
 	type PostcodeBinaryEntry,

@@ -16,9 +16,9 @@
  *   so a commit's diff is selected against today's graph rather than the graph at that commit.
  */
 
-import { git, trackedFiles } from "@mailwoman/core/repo/git"
-import { runFile } from "@mailwoman/core/scripting/process"
 import { stripANSI } from "@mailwoman/core/strings/terminal"
+import { git, trackedFiles } from "@mailwoman/platform-node/repo/git"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { TextSpliterator } from "spliterator"
 import { z } from "zod"

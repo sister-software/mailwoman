@@ -35,10 +35,10 @@
  *     --intermediate <corpus>/intermediate --adapters usgov-nad,ban,wof-admin [--cap 10000000]
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { extractDelimited, parseArguments } from "@mailwoman/core/scripting/arguments"
 import { canonicalDedupKey } from "@mailwoman/corpus/adapters/dedup-key"
 import type { CanonicalRow } from "@mailwoman/corpus/types"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { extractDelimited, parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { PathBuilder } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 

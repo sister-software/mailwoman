@@ -33,7 +33,7 @@
 
 import { percentile } from "@mailwoman/core/math/stats"
 import { isOverturePartID } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import { allRows } from "@mailwoman/core/utils"
+import { allRows } from "@mailwoman/platform-node/utils/sqlite-rows"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 
 import { SETTLEMENT_PLACETYPES, SUB_LOCALITY_PLACETYPES } from "#whosonfirst/placetypes/specificity"

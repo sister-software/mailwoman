@@ -21,9 +21,9 @@
  *   The rewrite refuses a file whose rows it cannot match one to one by `source_id` and `raw`.
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { makeDirectories, movePath, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { makeDirectories, movePath, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { basename, PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { readSplitAttribute, splitAttributeFilename } from "#overlay/split/attribute"

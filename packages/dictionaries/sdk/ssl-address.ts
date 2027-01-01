@@ -30,8 +30,8 @@
  *     Default: `8`.
  */
 
-import { APIClient, pluckResponseData } from "@mailwoman/core/api"
-import { makeDirectories, writeLocalFile } from "@mailwoman/core/fs/writers"
+import { makeDirectories, writeLocalFile } from "@mailwoman/platform-node/fs/writers"
+import { APIClient, pluckResponseData } from "@mailwoman/transport"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { sslAddressSpecsPath } from "#paths"

@@ -6,9 +6,9 @@
  *   least as tall as the viewport emits `\x1b[2J\x1b[3J\x1b[H`, and `3J` wipes the scrollback.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { repoRootPathBuilder } from "@mailwoman/core/paths"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { repoRootPathBuilder } from "@mailwoman/platform-node/paths"
 
 import { type CommandSpec, CommandTaskResult, type CommandComponent, useCommandTask, writeRawStdout } from "#cli-kit"
 import {

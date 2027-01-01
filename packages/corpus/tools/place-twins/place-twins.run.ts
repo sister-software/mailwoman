@@ -18,14 +18,14 @@
  *   part, and a GeoNames pair in the WOF forks' concordances. This tool writes to neither.
  */
 
+import { OVERTURE_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import {
 	appendLocalTextFile,
 	writeLocalJSONFile,
 	writeLocalJSONLFile,
 	writeLocalTextFile,
-} from "@mailwoman/core/fs/writers"
-import { OVERTURE_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+} from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { ownNameSimilarity, romanizeNameKey } from "@mailwoman/resolver-wof-sqlite/candidate/own-name"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"

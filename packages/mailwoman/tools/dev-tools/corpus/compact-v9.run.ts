@@ -20,8 +20,8 @@
  *     [--modal-root /data/corpus/versioned/v0.9.0-compact/corpus-v0.9.0-compact]
  */
 
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { compactCorpusV9, DEFAULT_SKELETON_CAP, DEFAULT_TIER2_SOURCES } from "@mailwoman/corpus/tools/compact-v9"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 const { values } = parseArguments({
 	options: {

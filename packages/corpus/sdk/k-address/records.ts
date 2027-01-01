@@ -14,9 +14,9 @@
 
 import { formatDualRegimeAddress, kAddressConventionFor } from "@mailwoman/codex/k-address/conventions"
 import { AddressingRegime } from "@mailwoman/codex/k-address/types"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { AddressLifecycleStatus } from "@mailwoman/core/resolver"
 import type { LayerTier } from "@mailwoman/license/publication"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import {
 	AddressNameForm,
 	type AddressRecord,

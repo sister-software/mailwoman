@@ -15,16 +15,16 @@
  *   `new AxiosError(...)`, because `bdc` reaches axios only through `@mailwoman/core`.
  */
 
-import { createFakeClock, maxCountInSlidingWindow, VirtualClock } from "@mailwoman/core/api/test-clocks"
-import { type StubResult, stubTransport, type StubTransport } from "@mailwoman/core/api/test-transport"
-import { crc32 } from "@mailwoman/core/fs/compression"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectoryExclusive } from "@mailwoman/core/fs/writers"
+import { crc32 } from "@mailwoman/platform-node/fs/compression"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectoryExclusive } from "@mailwoman/platform-node/fs/writers"
+import { createFakeClock, maxCountInSlidingWindow, VirtualClock } from "@mailwoman/platform-node/test/clocks"
 // `ResourceError` is used both as a value (`toBeInstanceOf`) and as a type (`as ResourceError`);
 // the value arrives via the post-reset dynamic import below, while a `const` has no type side,
 // so the type position needs its own static import (type-only, so it never evaluates the mock chain).
 import type { ResourceError as ResourceErrorShape } from "@mailwoman/sdk/errors/schema"
+import { type StubResult, stubTransport, type StubTransport } from "@mailwoman/transport/test/transport"
 import type { PathBuilder } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -59,7 +59,7 @@ afterAll(() => vi.resetModules())
 const { BDC_API_BASE_URL, BDC_DEFAULT_REQUESTS_PER_MINUTE, createBDCClient, formatBDCThrottleStats } =
 	await import("#sdk/client")
 
-const { isTransientResourceError } = await import("@mailwoman/core/api")
+const { isTransientResourceError } = await import("@mailwoman/transport")
 const { ResourceError } = await import("@mailwoman/sdk/errors/schema")
 
 const { BDCFileCategory, BDCFilingDataType, BDCStateSubCategory } = await import("#sdk/common")

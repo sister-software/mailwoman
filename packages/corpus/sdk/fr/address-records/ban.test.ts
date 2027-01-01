@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { describe, expect, it } from "vitest"
 
 import { arrondissementCity, BAN_ADDRESS_SOURCE, readBANAddressRecords } from "#sdk/fr/address-records/ban"

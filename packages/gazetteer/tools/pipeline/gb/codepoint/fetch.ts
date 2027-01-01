@@ -5,12 +5,12 @@
  *   Downloads and verifies the Ordnance Survey Code-Point Open archive.
  */
 
-import { APIClient } from "@mailwoman/core/api"
-import { createHash, md5File } from "@mailwoman/core/crypto/hash"
-import { makeDirectories, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { streamToDisk } from "@mailwoman/core/utils"
+import { createHash, md5File } from "@mailwoman/platform-node/crypto/hash"
+import { makeDirectories, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
 import { OS_DOWNLOADS_API_BASE, type OSDownload } from "@mailwoman/spatial/gb/os-downloads"
+import { APIClient } from "@mailwoman/transport"
+import { streamToDisk } from "@mailwoman/transport/stream-to-disk"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 /**

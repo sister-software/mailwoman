@@ -13,12 +13,12 @@
  * place name in Georgia, and the nearest postcode to its own WOF record names another place.
  */
 
-import { readUnquotedTSV } from "@mailwoman/core/fs/delimited"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { readZipEntry } from "@mailwoman/core/fs/zip"
-import { allRows } from "@mailwoman/core/utils"
 import type { PairIndexEntry } from "@mailwoman/neural/pair"
 import { normalizeFSTToken } from "@mailwoman/neural/prior/fst"
+import { readUnquotedTSV } from "@mailwoman/platform-node/fs/delimited"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { readZipEntry } from "@mailwoman/platform-node/fs/zip"
+import { allRows } from "@mailwoman/platform-node/utils/sqlite-rows"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { resolvePath, type PathBuilderLike } from "path-ts"

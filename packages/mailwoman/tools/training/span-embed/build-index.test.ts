@@ -1,14 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { mulberry32 } from "@mailwoman/core/math/random"
-import { workspacePath } from "@mailwoman/core/paths"
 import { GEONAMES_ID_BASE, MAILWOMAN_WOF_ID_BASE, NI_OSM_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import { isProcessError, runFile } from "@mailwoman/core/scripting/process"
 import {
 	MWN1DType,
 	MWN1Flag,
@@ -22,6 +16,12 @@ import {
 import { openRaBitQIndex } from "@mailwoman/neural/rabitq/codec"
 import { RaBitQHeaderMismatchError } from "@mailwoman/neural/rabitq/format"
 import { RaBitQSidecarError } from "@mailwoman/neural/rabitq/sidecar"
+import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
+import { isProcessError, runFile } from "@mailwoman/platform-node/scripting/process"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { buildSealedArtifact } from "@mailwoman/sqlite/sealed/build"
 import { describe, expect, test } from "vitest"

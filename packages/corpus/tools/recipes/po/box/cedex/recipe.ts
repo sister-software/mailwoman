@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { currentSourcePath, dataRootPath } from "@mailwoman/core/data-root"
 import { sample } from "@mailwoman/core/math/random"
 import { mulberry32 as makeMulberry32 } from "@mailwoman/core/utils"
+import { currentSourcePath, dataRootPath } from "@mailwoman/platform-node/data-root"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { defaultRecipeSource } from "@mailwoman/source-register/source-names"
 

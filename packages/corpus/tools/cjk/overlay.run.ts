@@ -15,7 +15,7 @@
  *   `--volume-root` defaults to the training volume's `corpus/versioned`, where the manifest's paths point.
  */
 
-import { parseArguments, requiredArgument } from "@mailwoman/core/scripting/arguments"
+import { parseArguments, requiredArgument } from "@mailwoman/platform-node/scripting/arguments"
 import { orderedJSON } from "@mailwoman/sdk/values/json"
 import { openSourceRightsAdmission, writeSourceRightsRecord } from "@mailwoman/source-register/corpus-inputs"
 

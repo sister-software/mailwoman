@@ -25,6 +25,8 @@
 		{ "path": "../poi-taxonomy" },
 		{ "path": "../recognizer" },
 		{ "path": "../source-register" },
-		{ "path": "../spatial" }
+		{ "path": "../spatial" },
+		{ "path": "../platform-node" },
+		{ "path": "../transport" }
 	]
 }

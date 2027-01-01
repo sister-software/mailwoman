@@ -17,9 +17,9 @@
  *   are deterministic over the compiled CLI.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { dirtyTrackedFiles } from "@mailwoman/core/repo/git"
-import { runProcess } from "@mailwoman/core/scripting/process"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { dirtyTrackedFiles } from "@mailwoman/platform-node/repo/git"
+import { runProcess } from "@mailwoman/platform-node/scripting/process"
 import { resolvePath } from "path-ts"
 
 /**

@@ -14,15 +14,15 @@
 
 // ci-runner: mailwoman-data
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { changeMode, writeLocalBuffer } from "@mailwoman/core/fs/writers"
 import { artifactIDFromSHA256, ServingRole } from "@mailwoman/core/layers"
-import { runFile } from "@mailwoman/core/scripting/process"
-import { childEnv } from "@mailwoman/core/scripting/utils"
 import { stripANSI } from "@mailwoman/core/strings/terminal"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { changeMode, writeLocalBuffer } from "@mailwoman/platform-node/fs/writers"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
+import { childEnv } from "@mailwoman/platform-node/scripting/utils"
 import { buildCandidateTable } from "@mailwoman/resolver-wof-sqlite/build/candidate"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"

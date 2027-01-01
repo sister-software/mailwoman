@@ -12,8 +12,8 @@
  *   Usage: node packages/mailwoman/tools/training/step/rates.run.ts <train_log.csv>...
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 import { measureTrainLog } from "./rates.ts"
 

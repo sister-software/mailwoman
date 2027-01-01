@@ -5,8 +5,8 @@
  * @file The affix finder and the doc-link finder over planted trees.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { afterAll, describe, expect, it } from "vitest"
 
 import { docLinkTargetsCheck, findDanglingLinks } from "#repo-health/checks/doc-link-targets"

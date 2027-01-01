@@ -8,7 +8,6 @@
  * without hardcoding any country list.
  */
 
-import { sortedGlob } from "@mailwoman/core/fs/readers"
 import { type DuckDBConnection, type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import type {
 	StagingAddressRow,
@@ -19,6 +18,7 @@ import type {
 	StagingRoadRow,
 	StagingWOFEnrichment,
 } from "@mailwoman/osm/tools/staging/types"
+import { sortedGlob } from "@mailwoman/platform-node/fs/readers"
 import type { PathBuilderLike } from "path-ts"
 
 /**

@@ -38,9 +38,9 @@
  *   --out /tmp/corpus-stats-local.json
  */
 
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { statPath } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { PathBuilder } from "path-ts"
 import { Globerator } from "spliterator/node/fs"

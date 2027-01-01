@@ -13,10 +13,10 @@
  */
 
 import { groupTuplesByTag } from "@mailwoman/core/decoder"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { CommandError } from "@mailwoman/core/scripting/command"
 import { NeuralAddressClassifier } from "@mailwoman/neural"
 import { foldCaseWhitespace } from "@mailwoman/normalize/fold"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { JSONSpliterator } from "spliterator"
 

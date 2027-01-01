@@ -6,8 +6,8 @@
  * log with two timeouts, and a JSON report in the shape Vitest's JSON reporter writes.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { repoRootPath } from "@mailwoman/core/paths"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { describe, expect, it } from "vitest"
 
 import { parseVitestReport, parseVitestText } from "#check-kit/parsers/vitest"

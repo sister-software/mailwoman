@@ -17,10 +17,10 @@
  *   The cross-package pass also finds artifacts whose attribution sits in another package's card.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
 import { attributionEntries, licenseNamedIn } from "@mailwoman/license/record"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
 import type { EffectiveTrainingManifest, RequiredAttribution, TrainingManifest } from "@mailwoman/source-register"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 

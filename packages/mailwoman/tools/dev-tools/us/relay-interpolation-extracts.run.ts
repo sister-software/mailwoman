@@ -17,10 +17,10 @@
  *   [--source <dir>] [--state <slug>]
  */
 
-import { statPath } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, removePathIfPresent } from "@mailwoman/core/fs/writers"
-import { runIfScript } from "@mailwoman/core/scripting"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories, removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
+import { runIfScript } from "@mailwoman/platform-node/scripting"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import {
 	clusterStreetSegments,
 	createStreetSegmentIndexes,

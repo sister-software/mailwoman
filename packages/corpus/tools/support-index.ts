@@ -16,11 +16,11 @@
  */
 
 import { COMPONENT_TAGS, type ComponentTag } from "@mailwoman/codex/component"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { type DisposableDuckDB, type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { dirname, resolvePath } from "path-ts"
 

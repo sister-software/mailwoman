@@ -14,7 +14,7 @@
  *   `DEEPSEEK_API_KEY` is read from the private environment after the sources are admitted.
  */
 
-import { parseArguments, requiredArgument } from "@mailwoman/core/scripting/arguments"
+import { parseArguments, requiredArgument } from "@mailwoman/platform-node/scripting/arguments"
 import { openSourceRightsAdmission } from "@mailwoman/source-register/corpus-inputs"
 import { resolvePath } from "path-ts"
 

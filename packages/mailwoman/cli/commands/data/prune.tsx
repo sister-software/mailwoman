@@ -9,8 +9,8 @@
  *   The retention policy is in `lib/data/install/retention.ts`.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { Text } from "ink"
 

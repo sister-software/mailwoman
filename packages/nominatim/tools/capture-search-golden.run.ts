@@ -12,8 +12,8 @@
  *   Run from the repo root after `yarn compile`: `node nominatim/dev-tools/capture-search-golden.run.ts`
  */
 
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { spawnProcess } from "@mailwoman/core/scripting/process"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { spawnProcess } from "@mailwoman/platform-node/scripting/process"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { JSONSpliterator, TextSpliterator } from "spliterator"
 

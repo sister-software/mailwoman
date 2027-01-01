@@ -38,10 +38,10 @@
  *     The criteria otherwise leave the "100-1000" bucket untested.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { changeMode } from "@mailwoman/core/fs/writers"
 import { readLayerCoverage, readLayerManifest } from "@mailwoman/core/layers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { changeMode } from "@mailwoman/platform-node/fs/writers"
 import { shortCellToInt } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { openBuiltClient } from "@mailwoman/sqlite/sealed"

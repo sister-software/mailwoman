@@ -9,7 +9,7 @@
  */
 
 import type { StreetCentroidHit, StreetCentroidLookup, StreetCrossingHit } from "@mailwoman/core/resolver"
-import { allRows } from "@mailwoman/core/utils"
+import { allRows } from "@mailwoman/platform-node/utils/sqlite-rows"
 import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"

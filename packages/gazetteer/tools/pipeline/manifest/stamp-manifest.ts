@@ -15,10 +15,10 @@ import {
 	type SpineKeys,
 	writeLayerManifest,
 } from "@mailwoman/core/layers"
-import { gitSync } from "@mailwoman/core/repo/git"
 import { assertAdmissibleLicenseExpression } from "@mailwoman/license/obligations"
 import { assertTierMatchesLicense, type LayerTier } from "@mailwoman/license/publication"
 import { LicenseResolution, readLicenseRecord } from "@mailwoman/license/record"
+import { gitSync } from "@mailwoman/platform-node/repo/git"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilderLike } from "path-ts"

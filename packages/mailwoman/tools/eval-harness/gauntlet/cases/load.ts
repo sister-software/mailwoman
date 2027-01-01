@@ -8,8 +8,8 @@
  *   ascending within the file, so a hand-appended row at the bottom cannot change what the corpus is.
  */
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { resolvePackageDirectory } from "@mailwoman/core/module/resolvers"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { resolvePackageDirectory } from "@mailwoman/platform-node/module/resolvers"
 import { tryParsingJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { type PathBuilder, type PathBuilderLike, resolvePathBuilder } from "path-ts"
 import { TextSpliterator } from "spliterator"

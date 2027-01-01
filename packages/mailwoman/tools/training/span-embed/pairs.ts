@@ -10,10 +10,10 @@
  * with `dev`, `calibration`, and `confirm` splits.
  */
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { mulberry32 } from "@mailwoman/core/math/random"
 import { isoSecondsUTC } from "@mailwoman/core/utils"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath, type PathBuilderLike } from "path-ts"
 

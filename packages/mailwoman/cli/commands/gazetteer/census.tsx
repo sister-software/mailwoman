@@ -21,9 +21,9 @@
 
 import type { ComponentTag } from "@mailwoman/codex/component"
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
 import type { PlacetypeCensusHeader, PlacetypeCensusNode } from "@mailwoman/neural/placetype"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
 import { PathBuilder } from "path-ts"
 
 import {
@@ -63,13 +63,13 @@ const GazetteerCensus: CommandComponent<typeof spec> = ({ options }) => {
 	const state = useCommandTask(async () => {
 		const {
 			paths: { wofDatabasePath },
-			utils: { md5File },
+			hash: { md5File },
 			fstPrior: { normalizeFSTToken },
 			placetype: { PlacetypeCensusLookup, serializePlacetypeCensus },
 			placetypeCensus: { buildPlacetypeCensus, toBaseRates },
 		} = await allKeyed({
 			paths: import("@mailwoman/resolver-wof-sqlite/paths"),
-			utils: import("@mailwoman/core/utils"),
+			hash: import("@mailwoman/platform-node/crypto/hash"),
 			fstPrior: import("@mailwoman/neural/prior/fst"),
 			placetype: import("@mailwoman/neural/placetype"),
 			placetypeCensus: import("@mailwoman/gazetteer/tools/pipeline/granularity/placetype-census"),

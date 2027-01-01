@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { APIClient } from "@mailwoman/core/api"
-import { makeDirectories, removePathIfPresent, writeLocalFile } from "@mailwoman/core/fs/writers"
-import { md5Hex } from "@mailwoman/core/utils"
+import { md5Hex } from "@mailwoman/platform-node/crypto/hash"
+import { makeDirectories, removePathIfPresent, writeLocalFile } from "@mailwoman/platform-node/fs/writers"
+import { APIClient } from "@mailwoman/transport"
 import { resolvePath } from "path-ts"
 
 import type { WeightsArtifactPlan } from "#release-kit/weights/fetch-hf-weights/plan"

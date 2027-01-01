@@ -12,8 +12,8 @@
  *   Ported from the Python builders' `countries/jp/kana.py`.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { codePointLength } from "@mailwoman/core/strings/code-points"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { openBuiltClient } from "@mailwoman/sqlite/sealed"
 import { sql } from "kysely"
 import type { PathBuilderLike } from "path-ts"

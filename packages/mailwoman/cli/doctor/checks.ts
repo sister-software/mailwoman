@@ -5,14 +5,14 @@
  * Classifies the observations that `mailwoman doctor` gathers into check verdicts.
  */
 
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { chooseLicenseBranch, docsSiteURL } from "@mailwoman/core/license"
-import type { LicenseKeyPublication } from "@mailwoman/core/license/publication"
-import type { LicenseStatusAnswer } from "@mailwoman/core/license/status"
 import { ObligationClass } from "@mailwoman/license/mixed"
 import { LicenseObligation, summarizeLicense } from "@mailwoman/license/obligations"
 import { isSelfServicePayload, type LicenseKeyVerification } from "@mailwoman/license/product/token"
 import { obligationFindings, type ObligationRefusal } from "@mailwoman/license/refusals"
+import { chooseLicenseBranch, docsSiteURL } from "@mailwoman/license/runtime"
+import type { LicenseKeyPublication } from "@mailwoman/license/runtime/publication"
+import type { LicenseStatusAnswer } from "@mailwoman/license/runtime/status"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 /**

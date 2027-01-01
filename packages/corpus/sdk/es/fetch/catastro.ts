@@ -64,13 +64,13 @@
  * from the archive, and Ceuta's member is 11,861,975 bytes against its archive's 354,647.
  */
 
-import { APIClient, assertNoOGCServiceException } from "@mailwoman/core/api"
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { decodeBytes } from "@mailwoman/core/fs/streams"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { decodeBytes } from "@mailwoman/platform-node/fs/streams"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { APIClient, assertNoOGCServiceException } from "@mailwoman/transport"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { ES_CATASTRO_ADAPTER_ID, ES_CATASTRO_LICENSE } from "#sdk/es/adapters/catastro/adapter"

@@ -17,10 +17,10 @@
  *   [--data-root <dir>] [--out-md docs/articles/evals/resolver-geo/<date>-...md]`
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
 import { percentile } from "@mailwoman/core/math/stats"
 import { isPresent } from "@mailwoman/core/values/objects"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { TextSpliterator } from "spliterator"
 

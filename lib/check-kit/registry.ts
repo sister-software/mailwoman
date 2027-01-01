@@ -11,7 +11,7 @@
  * Every other heavy check starts beside them.
  */
 
-import { OperationEffect } from "@mailwoman/core/scripting"
+import { OperationEffect } from "@mailwoman/platform-node/scripting"
 
 import { HostLoad } from "#check-kit/host"
 import type { ParsedCheckOutput } from "#check-kit/parsed"

@@ -12,10 +12,10 @@
  *   while still looking correct for `mw --version`.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
-import { runFile, runFileSync } from "@mailwoman/core/scripting/process"
-import { childEnv } from "@mailwoman/core/scripting/utils"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
+import { runFile, runFileSync } from "@mailwoman/platform-node/scripting/process"
+import { childEnv } from "@mailwoman/platform-node/scripting/utils"
 import { describe, expect, it } from "vitest"
 
 const CLI = resolvePackagePath("mailwoman", "cli", "main.ts")

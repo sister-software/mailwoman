@@ -5,10 +5,10 @@
  * @file The DeepSeek client's request and retry, against a stub transport. No request leaves the process.
  */
 
-import { createFakeClock } from "@mailwoman/core/api/test-clocks"
-import { type StubRequestConfig, stubTransport } from "@mailwoman/core/api/test-transport"
 import { silentLogger } from "@mailwoman/logger"
+import { createFakeClock } from "@mailwoman/platform-node/test/clocks"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
+import { type StubRequestConfig, stubTransport } from "@mailwoman/transport/test/transport"
 import { describe, expect, it } from "vitest"
 
 import {

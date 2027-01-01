@@ -9,9 +9,9 @@
  *   A shuffle across the inputs mixes each source's countries within each row group.
  */
 
-import { sha256File, sha256Hex } from "@mailwoman/core/crypto/hash"
 import { mulberry32 } from "@mailwoman/core/utils"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { sha256File, sha256Hex } from "@mailwoman/platform-node/crypto/hash"
 import type { PathBuilderLike } from "path-ts"
 
 import { moduleGraphHash } from "#build/code-hash"

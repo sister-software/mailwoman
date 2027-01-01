@@ -9,5 +9,10 @@
 	},
 	"include": ["./lib/**/*"],
 	"exclude": ["./out/**/*", "./test/**/*", "./**/*.test.ts", "./**/*.test.tsx"],
-	"references": [{ "path": "../codex" }, { "path": "../core" }, { "path": "../normalize" }, { "path": "../spatial" }]
+	"references": [
+		{ "path": "../codex" },
+		{ "path": "../normalize" },
+		{ "path": "../spatial" },
+		{ "path": "../platform-node" }
+	]
 }

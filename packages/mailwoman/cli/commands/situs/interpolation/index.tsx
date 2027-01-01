@@ -1,18 +1,18 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { type ClockLike, systemClock } from "@mailwoman/core/api/clock"
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
-import { scriptEntryPath } from "@mailwoman/core/scripting/arguments"
-import { CommandError } from "@mailwoman/core/scripting/command"
-import { spawnProcessSync } from "@mailwoman/core/scripting/process"
 import { stripANSI } from "@mailwoman/core/strings/terminal"
-import { streamToDisk } from "@mailwoman/core/utils"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
+import { scriptEntryPath } from "@mailwoman/platform-node/scripting/arguments"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
+import { spawnProcessSync } from "@mailwoman/platform-node/scripting/process"
 import { interpolationDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
+import { type ClockLike, systemClock } from "@mailwoman/sdk/async/clock"
+import { streamToDisk } from "@mailwoman/transport/stream-to-disk"
 import { basename, dirname, PathBuilder, resolvePath, resolvePathBuilder, type PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"
 import { Globerator } from "spliterator/node/fs"
@@ -233,7 +233,7 @@ const SHAPEFILE_MEMBERS = /\.(?:shp|dbf|prj|shx)$/i
  * Unpacks the shapefile members of an archive into a flat directory, overwriting existing files.
  */
 async function extractEdgesZip(zipPath: PathBuilderLike, destDir: PathBuilderLike): Promise<void> {
-	const { extractZipEntries } = await import("@mailwoman/core/fs/zip")
+	const { extractZipEntries } = await import("@mailwoman/platform-node/fs/zip")
 
 	await extractZipEntries(zipPath, destDir, { selector: SHAPEFILE_MEMBERS, flatten: true })
 }

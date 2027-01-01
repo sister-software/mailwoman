@@ -5,9 +5,9 @@
  * @file Verifies `packages/mcp/server.json` against `packages/mcp/package.json` and Official MCP Registry constraints.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, it } from "vitest"
 

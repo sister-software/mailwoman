@@ -20,18 +20,18 @@
  *   differs from what the run would write.
  */
 
-import { toBase64URL, utf8Bytes } from "@mailwoman/core/crypto/base64url"
-import { signEd25519 } from "@mailwoman/core/crypto/ed25519"
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { encodeLicenseKey, encodeTrainingGrant } from "@mailwoman/core/license/key"
-import { encodeProvenanceManifest } from "@mailwoman/core/license/provenance"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { toBase64URL, utf8Bytes } from "@mailwoman/license/crypto/base64url"
+import { signEd25519 } from "@mailwoman/license/crypto/ed25519"
 import type { ProvenancePayload, TrainingRecord } from "@mailwoman/license/product/provenance"
 import type { LicenseKeyPayload, TrainingGrantPayload } from "@mailwoman/license/product/token"
+import { encodeLicenseKey, encodeTrainingGrant } from "@mailwoman/license/runtime/key"
+import { encodeProvenanceManifest } from "@mailwoman/license/runtime/provenance"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 
 interface FixtureKey {

@@ -20,8 +20,8 @@
  *   The parquet writers record it in the file's `RECORD.json` under `licenseStatements`.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { LicenseReviewState, type LicenseDecision } from "@mailwoman/license/decision"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import {

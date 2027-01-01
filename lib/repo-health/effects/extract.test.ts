@@ -16,10 +16,10 @@ function edges(text: string, file = FILE, importedPaths: ImportedPaths | null = 
 describe("extractEffectEdges", () => {
 	it("resolves a literal, a root builder and a module-relative path, each to its root", () => {
 		const found = edges(`
-			import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-			import { dataRootPath } from "@mailwoman/core/data-root"
-			import { repoRootPath } from "@mailwoman/core/paths"
-			import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+			import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+			import { dataRootPath } from "@mailwoman/platform-node/data-root"
+			import { repoRootPath } from "@mailwoman/platform-node/paths"
+			import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 			import { resolvePath } from "path-ts"
 
 			await readLocalTextFile("/etc/hosts")
@@ -41,8 +41,8 @@ describe("extractEffectEdges", () => {
 
 	it("reads the path argument a writer takes after its content, and both paths of a copy", () => {
 		const found = edges(`
-			import { copyFileTo, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-			import { dataRootPath } from "@mailwoman/core/data-root"
+			import { copyFileTo, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+			import { dataRootPath } from "@mailwoman/platform-node/data-root"
 
 			await writeLocalJSONFile({ a: 1 }, dataRootPath("out", "a.json"))
 			await copyFileTo("/tmp/in.db", dataRootPath("db", "out.db"))
@@ -57,8 +57,8 @@ describe("extractEffectEdges", () => {
 
 	it("follows a module-level constant and an aliased import", () => {
 		const found = edges(`
-			import { readLocalTextFile as read } from "@mailwoman/core/fs/readers"
-			import { dataRootPath } from "@mailwoman/core/data-root"
+			import { readLocalTextFile as read } from "@mailwoman/platform-node/fs/readers"
+			import { dataRootPath } from "@mailwoman/platform-node/data-root"
 
 			const ADMIN = dataRootPath("db", "admin.db")
 
@@ -82,10 +82,10 @@ describe("extractEffectEdges", () => {
 
 	it("follows a function-local constant, a PathBuilder value and a temporary directory's paths", () => {
 		const found = edges(`
-			import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-			import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-			import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-			import { dataRootPath } from "@mailwoman/core/data-root"
+			import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+			import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+			import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+			import { dataRootPath } from "@mailwoman/platform-node/data-root"
 			import { PathBuilder } from "path-ts"
 
 			export async function run() {
@@ -108,8 +108,8 @@ describe("extractEffectEdges", () => {
 
 	it("treats a temporary directory reached through a stack, a let binding or a builder as scratch", () => {
 		const found = edges(`
-			import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-			import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+			import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+			import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 
 			const fixtures = new AsyncDisposableStack()
 			let dir
@@ -135,8 +135,8 @@ describe("extractEffectEdges", () => {
 
 	it("treats a temporary directory's `path` property, and a scratch path's string form, as scratch", () => {
 		const found = edges(`
-			import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-			import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+			import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+			import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 			import { resolvePath } from "path-ts"
 
 			let root
@@ -165,9 +165,9 @@ describe("extractEffectEdges", () => {
 
 	it("resolves a workspace path and a package directory builder", () => {
 		const found = edges(`
-			import { readLocalBuffer, readLocalTextFile } from "@mailwoman/core/fs/readers"
-			import { resolvePackageDirectory } from "@mailwoman/core/module/resolvers"
-			import { workspacePath, workspacePathBuilder } from "@mailwoman/core/paths"
+			import { readLocalBuffer, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+			import { resolvePackageDirectory } from "@mailwoman/platform-node/module/resolvers"
+			import { workspacePath, workspacePathBuilder } from "@mailwoman/platform-node/paths"
 
 			const fixture = workspacePath("corpus", "fixtures", "es-catastro", "A.gml")
 			const fixtures = workspacePathBuilder("corpus", "fixtures")
@@ -186,10 +186,10 @@ describe("extractEffectEdges", () => {
 
 	it("resolves a path with a runtime segment to the directory its literal segments name", () => {
 		const found = edges(`
-			import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-			import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
-			import { repoRootPath } from "@mailwoman/core/paths"
-			import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+			import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+			import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
+			import { repoRootPath } from "@mailwoman/platform-node/paths"
+			import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 			import { PathBuilder } from "path-ts"
 
 			export async function load(name) {
@@ -211,7 +211,7 @@ describe("extractEffectEdges", () => {
 
 	it("reports an unresolved name by the shape of the value it holds", () => {
 		const found = edges(`
-			import { readLocalTextFile } from "@mailwoman/core/fs/readers"
+			import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 
 			export async function load(root) {
 				const path = sourcePathFor(root)
@@ -227,7 +227,7 @@ describe("extractEffectEdges", () => {
 
 	it("resolves a name declared in two functions to the declaration in scope at each use", () => {
 		const found = edges(`
-			import { readLocalTextFile } from "@mailwoman/core/fs/readers"
+			import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 
 			function a() {
 				const path = "/a"
@@ -248,7 +248,7 @@ describe("extractEffectEdges", () => {
 
 	it("records a path built from runtime values as unresolved, with its expression, rather than dropping it", () => {
 		const found = edges(`
-			import { readLocalTextFile } from "@mailwoman/core/fs/readers"
+			import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 
 			export function load(path: string) {
 				return readLocalTextFile(path)
@@ -285,7 +285,7 @@ describe("extractEffectEdges", () => {
 		const pathsFile = "packages/ban/lib/paths.ts"
 
 		const pathsSource = `
-			import { databaseRootPath, dataRootPath } from "@mailwoman/core/data-root"
+			import { databaseRootPath, dataRootPath } from "@mailwoman/platform-node/data-root"
 			import { PathBuilder } from "path-ts"
 
 			export function banDatabaseRoot(dataRoot) {
@@ -311,8 +311,8 @@ describe("extractEffectEdges", () => {
 
 		const found = edges(
 			`
-				import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-				import { dataRootPath } from "@mailwoman/core/data-root"
+				import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+				import { dataRootPath } from "@mailwoman/platform-node/data-root"
 				import { banDatabasePath, banDatabaseRoot } from "@mailwoman/ban/paths"
 
 				await readLocalTextFile(banDatabasePath("ban-fr.db"))
@@ -354,7 +354,7 @@ describe("extractEffectEdges", () => {
 
 	it("records a fetch on an APIClient, its subclass and a bound instance, with the url its request states", () => {
 		const found = edges(`
-			import { APIClient } from "@mailwoman/core/api"
+			import { APIClient } from "@mailwoman/transport"
 
 			const BASE = "https://example.invalid/api"
 
@@ -381,7 +381,7 @@ describe("extractEffectEdges", () => {
 
 	it("records each variable an env object, process.env or a binding of it reads, and every variable for a whole use", () => {
 		const found = edges(`
-			import { $private, $public as corePublic } from "@mailwoman/core/env"
+			import { $private, $public as corePublic } from "@mailwoman/platform-node/env"
 
 			const agent = $private.SEC_EDGAR_USER_AGENT
 			const root = corePublic.MAILWOMAN_DATA_ROOT
@@ -414,7 +414,7 @@ describe("extractEffectEdges", () => {
 		const found = edges(`
 			import { JSONSpliterator } from "spliterator"
 			import { Globerator } from "spliterator/node/fs"
-			import { repoRootPath } from "@mailwoman/core/paths"
+			import { repoRootPath } from "@mailwoman/platform-node/paths"
 
 			await JSONSpliterator.fromAsync(repoRootPath("data", "rows.jsonl")).toArray()
 			await Globerator.files("ts", { cwd: repoRootPath("lib"), absolute: true }).toArray()
@@ -430,7 +430,7 @@ describe("extractEffectEdges", () => {
 
 	it("records a child process and a fetch as their own edge kinds", () => {
 		const found = edges(`
-			import { runFile } from "@mailwoman/core/scripting/process"
+			import { runFile } from "@mailwoman/platform-node/scripting/process"
 
 			await runFile("git", ["status"])
 			await fetch("https://example.invalid/data.json")

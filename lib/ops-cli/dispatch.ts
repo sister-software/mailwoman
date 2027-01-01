@@ -21,13 +21,13 @@
  *   and `health fix <check>` applies a check's mechanical repair.
  */
 
-import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { describeCheckoutLeak, readCheckoutLocality } from "@mailwoman/core/module/checkout-locality"
-import { filesAtRef, renamesSince } from "@mailwoman/core/repo/git"
-import { findOperation, type Operation, type OperationContext } from "@mailwoman/core/scripting"
-import type { ParseArgsOptionsConfig } from "@mailwoman/core/scripting/arguments"
 import { isPresent } from "@mailwoman/core/values/objects"
+import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { describeCheckoutLeak, readCheckoutLocality } from "@mailwoman/platform-node/module/checkout-locality"
+import { filesAtRef, renamesSince } from "@mailwoman/platform-node/repo/git"
+import { findOperation, type Operation, type OperationContext } from "@mailwoman/platform-node/scripting"
+import type { ParseArgsOptionsConfig } from "@mailwoman/platform-node/scripting/arguments"
 import { parseJSONStrict, prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 

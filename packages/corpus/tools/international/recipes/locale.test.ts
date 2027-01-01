@@ -7,9 +7,9 @@
  */
 
 import { COUNTRY_SURFACE_FORMS } from "@mailwoman/codex/country"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { removePathIfPresent, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { mulberry32 as makeMulberry32 } from "@mailwoman/core/utils"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { removePathIfPresent, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilder } from "path-ts"
 import { afterAll, describe, expect, it } from "vitest"

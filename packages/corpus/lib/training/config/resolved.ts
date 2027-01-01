@@ -7,8 +7,8 @@
  *   derived from it, and its source-rights admission.
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import type { SourceRightsRecord } from "@mailwoman/source-register/corpus-inputs"
 import { resolvePath, type PathBuilderLike } from "path-ts"
 

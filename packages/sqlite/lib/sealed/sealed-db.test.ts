@@ -3,11 +3,11 @@
 
 import { DatabaseSync } from "node:sqlite"
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { runProcess } from "@mailwoman/core/scripting/process"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { runProcess } from "@mailwoman/platform-node/scripting/process"
 import type { PathBuilder } from "path-ts"
 import { afterAll, describe, expect, it } from "vitest"
 

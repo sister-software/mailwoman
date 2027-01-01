@@ -8,9 +8,9 @@
  *   other three files from it, and `packages/trainer/crates/trainer-export/tests/export.rs` checks that by bytes.
  */
 
-import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { describe, expect, test } from "vitest"
 
 import { ANCHOR_FEATURE_DIM, anchorFeatureVector, LEGACY_ANCHOR_FEATURE_DIM } from "#channels/anchor-inference"

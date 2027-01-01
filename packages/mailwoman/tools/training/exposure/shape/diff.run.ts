@@ -16,9 +16,9 @@
  *       [--source <source>[,<source>…]] [--tolerance 0.05] [--explain IN="…"]… [--memory-gb <n>] [--json <report.json>]
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 import { countTrainShapes, type TrainShapeCount } from "../train-shapes.ts"
 import { compareShapeDistributions, shapeDistribution, ShapeView, type ShapeDifference } from "./diff.ts"

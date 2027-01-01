@@ -19,10 +19,9 @@
  *   Invoke via `mailwoman corpus fetch fr-laposte-poincont`.
  */
 
-import { APIClient } from "@mailwoman/core/api"
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { statPath } from "@mailwoman/core/fs/readers/stat"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { statPath } from "@mailwoman/platform-node/fs/readers/stat"
 import {
 	appendLocalTextFile,
 	makeDirectories,
@@ -30,8 +29,9 @@ import {
 	removePathIfPresent,
 	stagingSiblingPath,
 	writeLocalJSONFile,
-} from "@mailwoman/core/fs/writers"
+} from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { APIClient } from "@mailwoman/transport"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import type { BaseFetchOptions, FetchSummary, SourceManifest } from "#sdk/fetch/download"

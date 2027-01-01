@@ -29,9 +29,9 @@
  *   map to in the greatest number, so no per-country table states which level is a county.
  */
 
-import { readUnquotedTSV } from "@mailwoman/core/fs/delimited"
 import { geonamesPlaceID } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { FORMER_DIVISION_SHAPES, type FormerDivisionTuple } from "@mailwoman/corpus/tools/recipes/former-divisions"
+import { readUnquotedTSV } from "@mailwoman/platform-node/fs/delimited"
 import type { FormerDivisionLink, FormerDivisionRecord } from "@mailwoman/resolver-wof-sqlite/lookup/former-divisions"
 import { FormerDivisionEvidence } from "@mailwoman/resolver-wof-sqlite/lookup/former-divisions"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"

@@ -6,9 +6,9 @@
  *   from the WOF record rather than a guess, and the locality rows reach every county and state.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { mulberry32 } from "@mailwoman/core/math/random"
 import { createWOFRecordStoreTables, type WOFRecordStoreDatabase } from "@mailwoman/gazetteer/whosonfirst/record-store"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { createUnifiedSchema } from "@mailwoman/resolver-wof-sqlite/schema/unified"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"

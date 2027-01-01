@@ -6,9 +6,9 @@
  *   offline.
  */
 
-import { APIClient } from "@mailwoman/core/api"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { listZipEntries } from "@mailwoman/core/fs/zip"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { listZipEntries } from "@mailwoman/platform-node/fs/zip"
+import { APIClient } from "@mailwoman/transport"
 import { describe, expect, it } from "vitest"
 
 import { createESBizkaiaAdapter } from "#sdk/es/adapters/bizkaia/adapter"

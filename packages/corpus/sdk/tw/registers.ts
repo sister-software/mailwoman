@@ -8,10 +8,10 @@
  *   Ported from the Python builders' `countries/tw/registers.py`. Offsets are code points.
  */
 
-import { sortedGlob } from "@mailwoman/core/fs/readers"
-import { isDirectory } from "@mailwoman/core/fs/readers/stat"
 import { codePointLength } from "@mailwoman/core/strings/code-points"
 import { splitWhitespace } from "@mailwoman/core/strings/unicode"
+import { sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { isDirectory } from "@mailwoman/platform-node/fs/readers/stat"
 import type { PathBuilderLike } from "path-ts"
 import { CSVSpliterator } from "spliterator"
 

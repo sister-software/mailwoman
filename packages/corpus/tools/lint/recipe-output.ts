@@ -15,9 +15,9 @@
  * before training consumes it.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalFile, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalFile, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 
 import {
 	accumulateCooccurrences,

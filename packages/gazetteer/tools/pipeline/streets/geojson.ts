@@ -7,7 +7,7 @@
  * Extracts `LineString` and `MultiLineString` polyline summaries without external GIS tools.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { resolvePath, type PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"

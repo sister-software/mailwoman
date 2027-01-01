@@ -13,12 +13,12 @@
  *   destination remains unchanged so a dev server watching it sees no change.
  */
 
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
-import { copyFileTo } from "@mailwoman/core/fs/writers"
-import { tryResolvePackageSpecifier } from "@mailwoman/core/module/resolve-from"
 import { ConsoleLogger } from "@mailwoman/logger"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { copyFileTo } from "@mailwoman/platform-node/fs/writers"
+import { tryResolvePackageSpecifier } from "@mailwoman/platform-node/module/resolve-from"
 import { dirname, resolvePath, type PathBuilderLike } from "path-ts"
 
 import { RANGE_FETCH_HELPER_FILE, RANGE_WORKER_FILE, SQLITE_RUNTIME_MODULE_FILE } from "#httpvfs/database"

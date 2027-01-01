@@ -13,8 +13,8 @@
  *   and skipping for the same reasons, so the two suites run and skip together.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { resolveWeights } from "@mailwoman/neural/weights"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { describe, expect, test } from "vitest"
 
 import { conventionCandidateDBPath } from "#engine/resolver-backend"

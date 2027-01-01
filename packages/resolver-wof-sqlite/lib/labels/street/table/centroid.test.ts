@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { createLayerManifestTable, writeLayerManifest } from "@mailwoman/core/layers"
 import { LayerTier } from "@mailwoman/license/publication"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"

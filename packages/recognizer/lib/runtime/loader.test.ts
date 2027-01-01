@@ -10,8 +10,8 @@
  *   one engine instance per module graph.
  */
 
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { workspacePath } from "@mailwoman/core/paths"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { ABI_VERSION } from "#runtime/abi"

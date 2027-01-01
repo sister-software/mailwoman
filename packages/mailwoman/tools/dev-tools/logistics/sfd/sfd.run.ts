@@ -5,9 +5,9 @@
  * CLI runner for multimodal ISO 14083 Shortest Feasible Distance and Scope 3 lane reports.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
 import { PathBuilder } from "path-ts"
 

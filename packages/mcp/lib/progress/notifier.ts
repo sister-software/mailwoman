@@ -9,7 +9,7 @@
  * a `notifications/progress` when the client sent a progress token, and returns null when it didn't.
  */
 
-import type { ProcessProgress } from "@mailwoman/core/scripting/process"
+import type { ProcessProgress } from "@mailwoman/platform-node/scripting/process"
 import type { ProgressToken, ServerNotification } from "@modelcontextprotocol/sdk/types.js"
 
 /**

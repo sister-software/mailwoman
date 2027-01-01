@@ -95,8 +95,8 @@
  */
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
-import { openReadStream } from "@mailwoman/core/fs/streams"
-import { streamMarkupElements, type MarkupElement } from "@mailwoman/core/html/elements"
+import { openReadStream } from "@mailwoman/platform-node/fs/streams"
+import { streamMarkupElements, type MarkupElement } from "@mailwoman/transport/html/elements"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

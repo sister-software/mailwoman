@@ -29,7 +29,7 @@
  */
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
 import { acceptPostcode } from "@mailwoman/postcode/country-formats"
 import { resolvePath } from "path-ts"
 import { CSVSpliterator } from "spliterator"

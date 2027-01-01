@@ -24,8 +24,8 @@
  *   plus secret and endpoint) before running.
  */
 
-import { formatFileSize, pathExists } from "@mailwoman/core/fs/readers/stat"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { formatFileSize, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 
 import { copyWithRclone } from "#tools/tiles/rclone"
 

@@ -11,10 +11,10 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { readScopeConfig } from "@mailwoman/core/repo/scope-config"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { readScopeConfig } from "@mailwoman/platform-node/repo/scope-config"
 import { Box, Text } from "ink"
 import { resolvePath } from "path-ts"
 

@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { spawnProcessSync } from "@mailwoman/core/scripting/process"
 import { isPresent } from "@mailwoman/core/values/objects"
 import {
 	isPermissiveLicenseExpression,
@@ -11,6 +10,7 @@ import {
 	WORKSPACE_LICENSE_OVERRIDES,
 	workspaceRequiresNoticeFile,
 } from "@mailwoman/license/workspace-policy"
+import { spawnProcessSync } from "@mailwoman/platform-node/scripting/process"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import type { PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"

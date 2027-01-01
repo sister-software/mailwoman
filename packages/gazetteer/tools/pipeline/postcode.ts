@@ -16,10 +16,10 @@
  *   The artifact is read-only from the moment it exists.
  */
 
-import { dataRootPath, wofReposPath } from "@mailwoman/core/data-root"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { removePath } from "@mailwoman/core/fs/writers"
+import { dataRootPath, wofReposPath } from "@mailwoman/platform-node/data-root"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { removePath } from "@mailwoman/platform-node/fs/writers"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

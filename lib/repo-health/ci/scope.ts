@@ -11,10 +11,10 @@
  * workspace-local, and select every suite when diff context is absent or a global field changes.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
+import { readWorkspaceDirectories } from "@mailwoman/platform-node/repo/workspaces"
 import { dirname, isAbsolute, join, relative, resolvePath } from "path-ts"
 import * as ts from "typescript/ast"
 

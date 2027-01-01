@@ -6,18 +6,18 @@
  *   so a test drives `runDoctor` with fakes and the default deps wire the real ones.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { DefaultMailwomanPaths } from "@mailwoman/core/env"
-import { isWritable, pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
 import { readLayerManifest, type layerschemadatabase, ServingRole } from "@mailwoman/core/layers"
-import { docsSiteURL, readInstallationID, verifyConfiguredLicenseKey } from "@mailwoman/core/license"
-import { confirmLicenseKeyPublished, type LicenseKeyPublication } from "@mailwoman/core/license/publication"
-import { checkLicenseStatus, type LicenseStatusAnswer } from "@mailwoman/core/license/status"
 import { isSelfServicePayload, type LicenseKeyVerification } from "@mailwoman/license/product/token"
 import { DATA_POLICY_RULES, type ObligationRefusal, parseDataPolicy } from "@mailwoman/license/refusals"
+import { docsSiteURL, readInstallationID, verifyConfiguredLicenseKey } from "@mailwoman/license/runtime"
+import { confirmLicenseKeyPublished, type LicenseKeyPublication } from "@mailwoman/license/runtime/publication"
+import { checkLicenseStatus, type LicenseStatusAnswer } from "@mailwoman/license/runtime/status"
 import { tryLoadNativeNeuralAddon } from "@mailwoman/neural/native/addon"
 import { defaultNeuralWASMSource } from "@mailwoman/neural/wasm/source"
 import { resolveWeights, weightsPackageName } from "@mailwoman/neural/weights"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { DefaultMailwomanPaths } from "@mailwoman/platform-node/env"
+import { isWritable, pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { resolvePathBuilder, type PathBuilderLike } from "path-ts"
 

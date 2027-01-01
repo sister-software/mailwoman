@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { describe, expect, it } from "vitest"
 
 import { assertExtractProvenance, extractReceiptPath, readExtractProvenance } from "#sdk/extract/receipt"

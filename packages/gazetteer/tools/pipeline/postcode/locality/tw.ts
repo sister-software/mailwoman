@@ -8,10 +8,10 @@
  *   It also uses the WOF admin database.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { movePath, removePathIfPresent } from "@mailwoman/core/fs/writers"
 import { isoSecondsUTC } from "@mailwoman/core/utils"
 import { isPresent } from "@mailwoman/core/values/objects"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { movePath, removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { ParsedGeometry } from "@mailwoman/spatial"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"

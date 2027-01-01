@@ -15,8 +15,8 @@
  *   The card's `requires.outcome_hint` states the need.
  */
 
-import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import ortNode from "onnxruntime-node"
 import { describe, expect, it } from "vitest"
 

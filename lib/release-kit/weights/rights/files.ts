@@ -13,9 +13,9 @@
  *   `LICENSE.md` states that the commercial grant excludes third-party inputs.
  */
 
-import { isIdentical } from "@mailwoman/core/values/identical"
 import { LicenseReviewState } from "@mailwoman/license/decision"
 import { AGREEMENT_VERSION, agreementPath } from "@mailwoman/license/product/agreement"
+import { isIdentical } from "@mailwoman/platform-node/values/identical"
 import {
 	ExclusionReason,
 	TrainingDecisionGapReason,

@@ -11,9 +11,9 @@
  *   The command verifies the SHA and refuses with the checkout command otherwise.
  */
 
-import { repoRootPath } from "@mailwoman/core/paths"
-import { gitHead } from "@mailwoman/core/repo/git"
-import { runProcess } from "@mailwoman/core/scripting/process"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { gitHead } from "@mailwoman/platform-node/repo/git"
+import { runProcess } from "@mailwoman/platform-node/scripting/process"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { Box, Text } from "ink"
 

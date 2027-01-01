@@ -83,9 +83,9 @@
  * no value for that component, and every other unresolved reference raises.
  */
 
-import { decodeByteStream } from "@mailwoman/core/fs/streams"
-import type { MarkupElement } from "@mailwoman/core/html/elements"
+import { decodeByteStream } from "@mailwoman/platform-node/fs/streams"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import type { MarkupElement } from "@mailwoman/transport/html/elements"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

@@ -6,8 +6,8 @@
  */
 
 import { thoroughfareClassOf } from "@mailwoman/codex/labels/street/thoroughfare-classes"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { afterAll, describe, expect, it } from "vitest"
 
 import {

@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { type DisposableDuckDB, openDuckDB } from "@mailwoman/duckdb"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, it } from "vitest"
 

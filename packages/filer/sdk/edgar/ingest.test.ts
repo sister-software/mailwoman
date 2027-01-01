@@ -7,8 +7,8 @@
  * No test performs a live request. The client is an object literal satisfying {@link SECIngestClient}.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { describe, expect, it } from "vitest"
 
 import { toCIK, type CompanyTickerEntry } from "#sdk/edgar/filings"

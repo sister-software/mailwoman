@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -103,7 +103,7 @@ describe("exploreWOFRecord", () => {
 		await writeTree()
 
 		const missing = scratch.path("whosonfirst-data-admin-us")(wofFeatureRelativePath(REGION))
-		const { removePath } = await import("@mailwoman/core/fs/writers")
+		const { removePath } = await import("@mailwoman/platform-node/fs/writers")
 
 		await removePath(missing)
 

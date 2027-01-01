@@ -7,10 +7,10 @@
  *   The module imports `c12` only once a file is there to load, so a run with no config file never loads it.
  */
 
-import { sortedGlob } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { CommandError } from "@mailwoman/core/scripting/command"
 import { pick } from "@mailwoman/core/values/objects"
+import { sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 import { z } from "zod"
 

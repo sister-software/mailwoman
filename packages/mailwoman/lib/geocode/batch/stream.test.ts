@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { workspacePath } from "@mailwoman/core/paths"
 import type { MaskProfileSnapshot } from "@mailwoman/core/pipeline"
 import type { SourceRecord } from "@mailwoman/entity-resolution"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 import { describe, expect, it } from "vitest"
 
 import { geocodeStream } from "#geocode"

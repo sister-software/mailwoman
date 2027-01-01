@@ -7,15 +7,10 @@
  *   returns 403 to our host. The page lists registration details only, so it cannot support ownership edges.
  */
 
-import {
-	API_CLIENT_DEFAULTS,
-	APIClient,
-	assertAllowedHost,
-	type APIClientConfig,
-	type ClockLike,
-} from "@mailwoman/core/api"
-import { buildDiskStorage } from "@mailwoman/core/api/disk-storage"
-import { dataRootPath } from "@mailwoman/core/data-root"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import type { ClockLike } from "@mailwoman/sdk/async/clock"
+import { API_CLIENT_DEFAULTS, APIClient, assertAllowedHost, type APIClientConfig } from "@mailwoman/transport"
+import { buildDiskStorage } from "@mailwoman/transport/disk-storage"
 
 import { $private } from "#env"
 

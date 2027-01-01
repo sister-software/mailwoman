@@ -6,10 +6,10 @@
  *   Python module first wrote and which was re-frozen when the recipe moved to `SeededRandom` (#2879 T62).
  */
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { canonicalJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, it } from "vitest"
 

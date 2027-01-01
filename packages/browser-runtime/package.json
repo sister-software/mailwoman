@@ -79,6 +79,7 @@
 	},
 	"devDependencies": {
 		"@mailwoman/codex": "workspace:*",
+		"@mailwoman/platform-node": "workspace:*",
 		"@types/node": "^26.6.12"
 	}
 }

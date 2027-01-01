@@ -9,8 +9,8 @@
  *   Result lines arrive in any order, so a caller joins them to its requests by `custom_id`.
  */
 
-import { APIClient, pluckResponseData } from "@mailwoman/core/api"
 import { tryParsingJSON } from "@mailwoman/sdk/values/json"
+import { APIClient, pluckResponseData } from "@mailwoman/transport"
 import { TextSpliterator } from "spliterator"
 
 import { $private } from "#env"

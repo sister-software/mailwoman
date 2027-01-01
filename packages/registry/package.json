@@ -80,6 +80,7 @@
 		"access": "public"
 	},
 	"devDependencies": {
+		"@mailwoman/platform-node": "workspace:*",
 		"@mailwoman/sdk": "workspace:*",
 		"@types/node": "^26.6.12"
 	}

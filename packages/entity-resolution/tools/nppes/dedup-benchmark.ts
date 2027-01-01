@@ -10,10 +10,10 @@
  * `mailwoman registry scorer-eval nppes-benchmark [--state TX] [--max-npis 300] [--wof <admin.db>] [--data-root <dir>] [--no-train-em] [--out-md docs/articles/evals/matcher-dedup/<date>-nppes-dedup-benchmark.md]`
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
-import { pathToFileURL } from "@mailwoman/core/module/file-url"
 import type { GBT } from "@mailwoman/match"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
+import { pathToFileURL } from "@mailwoman/platform-node/module/file-url"
 import { resolvePath } from "path-ts"
 
 import {

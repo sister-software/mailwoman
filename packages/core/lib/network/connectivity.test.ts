@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { isTransientResourceError, resourceErrorKind } from "@mailwoman/transport/responses"
 import { afterEach, describe, expect, test, vi } from "vitest"
 
-import { isTransientResourceError, resourceErrorKind } from "#api/responses"
 import {
 	OfflineReason,
 	offlineReason,

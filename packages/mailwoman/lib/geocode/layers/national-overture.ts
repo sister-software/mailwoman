@@ -5,10 +5,10 @@
  * @file Opens the national address-point databases built from Overture, one for each country that has one under the data root.
  */
 
-import { sortedGlob } from "@mailwoman/core/fs/readers"
-import { isDirectory, pathExists } from "@mailwoman/core/fs/readers/stat"
 import { ServingRole } from "@mailwoman/core/layers"
 import type { RegionDatabaseProvider, RegionDatabases } from "@mailwoman/core/resolver"
+import { sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { isDirectory, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { openAddressLayerLookup } from "@mailwoman/resolver-wof-sqlite"
 import { streetLocaleForCountry, type StreetLocale } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { addressPointDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"

@@ -1,12 +1,17 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, writeLocalFile, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { readLayerManifest, type layerschemadatabase } from "@mailwoman/core/layers"
 import { assertPublishable, LayerTier } from "@mailwoman/license/publication"
 import { obligationFindings, ObligationRefusal } from "@mailwoman/license/refusals"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import {
+	makeDirectories,
+	writeLocalFile,
+	writeLocalJSONFile,
+	writeLocalTextFile,
+} from "@mailwoman/platform-node/fs/writers"
 import { parseStreetIndex, parseStreetLayerManifest } from "@mailwoman/resolver-wof-sqlite/labels/street/manifest"
 import type { StreetTableDatabase } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
 import { StreetTableCentroidLookup } from "@mailwoman/resolver-wof-sqlite/labels/street/table/centroid"

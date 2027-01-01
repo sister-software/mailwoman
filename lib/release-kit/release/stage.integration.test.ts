@@ -5,14 +5,14 @@
  * @file Regression fixtures for the release preflight and the release-list identity.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { repoRootPath, repoRootPathBuilder } from "@mailwoman/core/paths"
-import { trackedFiles } from "@mailwoman/core/repo/git"
-import { runProcess } from "@mailwoman/core/scripting/process"
 import { isPresent } from "@mailwoman/core/values/objects"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
+import { repoRootPath, repoRootPathBuilder } from "@mailwoman/platform-node/paths"
+import { trackedFiles } from "@mailwoman/platform-node/repo/git"
+import { runProcess } from "@mailwoman/platform-node/scripting/process"
 import type { PathBuilder } from "path-ts"
 import { TextSpliterator } from "spliterator"
 import { afterAll, describe, expect, it } from "vitest"

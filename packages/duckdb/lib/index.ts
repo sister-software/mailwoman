@@ -68,7 +68,7 @@ export const DUCKDB_THREAD_SHARE = 0.25
  * {@linkcode DUCKDB_MEMORY_SHARE} of host memory.
  */
 export async function defaultDuckDBMemoryLimitBytes(): Promise<number> {
-	const { totalMemoryBytes } = await import("@mailwoman/core/utils/system")
+	const { totalMemoryBytes } = await import("@mailwoman/platform-node/utils/system")
 
 	return Math.floor(totalMemoryBytes() * DUCKDB_MEMORY_SHARE)
 }
@@ -78,7 +78,7 @@ export async function defaultDuckDBMemoryLimitBytes(): Promise<number> {
  * {@linkcode DUCKDB_THREAD_SHARE} of the host's.
  */
 export async function defaultDuckDBThreads(): Promise<number> {
-	const { availableParallelism } = await import("@mailwoman/core/utils/system")
+	const { availableParallelism } = await import("@mailwoman/platform-node/utils/system")
 
 	return Math.max(1, Math.floor(availableParallelism() * DUCKDB_THREAD_SHARE))
 }
@@ -136,9 +136,9 @@ export async function openDuckDB(limits: DuckDBLimits = {}): Promise<DisposableD
 		writers: { makeDirectories },
 	} = await allKeyed({
 		nodeApi: import("@duckdb/node-api"),
-		dataRoot: import("@mailwoman/core/data-root"),
-		formatters: import("@mailwoman/core/fs/formatters"),
-		writers: import("@mailwoman/core/fs/writers"),
+		dataRoot: import("@mailwoman/platform-node/data-root"),
+		formatters: import("@mailwoman/platform-node/fs/formatters"),
+		writers: import("@mailwoman/platform-node/fs/writers"),
 	})
 
 	const memoryLimitBytes = limits.memoryLimitBytes ?? (await defaultDuckDBMemoryLimitBytes())

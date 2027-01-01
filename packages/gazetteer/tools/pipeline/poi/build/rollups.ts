@@ -11,8 +11,6 @@
  *   and stamps input md5 digests in `layer_manifest`.
  */
 
-import { md5File } from "@mailwoman/core/crypto/hash"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import {
 	createLayerCoverageTable,
 	createLayerManifestTable,
@@ -22,9 +20,12 @@ import {
 	writeLayerManifest,
 	type CoverageCell,
 } from "@mailwoman/core/layers"
-import { allRows, isoDate } from "@mailwoman/core/utils"
+import { isoDate } from "@mailwoman/core/utils"
 import { CoverageBasis } from "@mailwoman/evidence"
 import { LayerTier } from "@mailwoman/license/publication"
+import { md5File } from "@mailwoman/platform-node/crypto/hash"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { allRows } from "@mailwoman/platform-node/utils/sqlite-rows"
 import {
 	buildOvertureRollupAncestry,
 	getAllCategories,

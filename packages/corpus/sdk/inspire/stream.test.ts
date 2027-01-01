@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { MarkupElement } from "@mailwoman/core/html/elements"
+import type { MarkupElement } from "@mailwoman/transport/html/elements"
 import { describe, expect, it } from "vitest"
 
 import { streamInspireRows } from "#sdk/inspire/stream"

@@ -6,9 +6,9 @@
  */
 
 import { isPresent } from "@mailwoman/sdk/values/objects"
-import type { CoordinateSource } from "@mailwoman/sdk/wire/geocode"
+import type { CoordinateSource, GeocodeCandidate } from "@mailwoman/sdk/wire/geocode"
 
-import type { CarmenGeoJSONFeature } from "#api"
+import type { CarmenGeoJSONFeature, MapLibreGeocoderAPIConfig, StampedGeocodeResponse } from "#api"
 
 /**
  * Number of coordinates in a 2D GeoJSON bounding box (`[west, south, east, north]`).
@@ -239,6 +239,132 @@ export function projectNominatimResult(result: NominatimResultWire, index: numbe
 				components,
 				attribution: result.licence ?? null,
 				place_id: result.place_id ?? null,
+			},
+		},
+	}
+}
+
+/**
+ * Normalizes a base URL string or `URL` instance with a trailing slash.
+ */
+export function toURL(input: string | URL): URL {
+	if (input instanceof URL) return new URL(input.href)
+
+	const normalized = input.endsWith("/") ? input : `${input}/`
+
+	return new URL(normalized)
+}
+
+/**
+ * Joins a relative route path onto `baseURL`.
+ */
+export function joinRoute(baseURL: URL, route: string): URL {
+	return new URL(route.replace(/^\//u, ""), baseURL.href.endsWith("/") ? baseURL : `${baseURL.href}/`)
+}
+
+/**
+ * Normalizes a MapLibre or Mapbox proximity value into `{ lat, lon }`.
+ */
+export function extractProximity(
+	proximity: MapLibreGeocoderAPIConfig["proximity"]
+): { lat: number; lon: number } | null {
+	if (!proximity) return null
+
+	if (Array.isArray(proximity)) {
+		const [lon, lat] = proximity
+
+		return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null
+	}
+
+	const { latitude: lat, longitude: lon } = proximity
+
+	return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null
+}
+
+/**
+ * Extracts `{ lat, lon }` from a reverse-geocode query tuple, object, or `"lat, lon"` string.
+ */
+export function extractReverseCoordinates(
+	query: MapLibreGeocoderAPIConfig["query"]
+): { lat: number; lon: number } | null {
+	if (Array.isArray(query)) {
+		const [lon, lat] = query
+
+		return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null
+	}
+
+	if (typeof query === "object" && query !== null) {
+		const { lat, lon } = query
+
+		return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null
+	}
+
+	if (typeof query === "string") {
+		const parts = query
+			.split(",")
+			.map((part) => Number(part.trim()))
+			.filter((value) => Number.isFinite(value))
+
+		if (parts.length === 2) {
+			return { lat: parts[0]!, lon: parts[1]! }
+		}
+	}
+
+	return null
+}
+
+/**
+ * Splits a comma-separated string or trims a string array into non-empty entries.
+ */
+export function normalizeStringList(value: string | readonly string[] | undefined): string[] {
+	if (!value) return []
+
+	if (typeof value === "string") {
+		return value
+			.split(",")
+			.map((part) => part.trim())
+			.filter((part) => part.length > 0)
+	}
+
+	return value.map((part) => part.trim()).filter((part) => part.length > 0)
+}
+
+/**
+ * Projects a native geocode candidate into a Carmen GeoJSON feature.
+ */
+export function candidateToCarmenFeature(
+	candidate: GeocodeCandidate,
+	response: StampedGeocodeResponse,
+	index: number
+): CarmenGeoJSONFeature {
+	const subtitle = [candidate.placetype, candidate.countryCode].filter(isPresent).join(" · ")
+	const placeName = formatCarmenLabel([candidate.name, candidate.countryCode], candidate.name)
+
+	return {
+		id: candidate.placeID ?? `mailwoman:candidate:${index}:${candidate.lat},${candidate.lon}`,
+		type: "Feature",
+		place_type: [candidate.placetype || candidate.tag],
+		relevance: Math.max(0.1, 0.9 - index * 0.08),
+		text: candidate.name,
+		place_name: placeName,
+		center: [candidate.lon, candidate.lat],
+		geometry: {
+			type: "Point",
+			coordinates: [candidate.lon, candidate.lat],
+		},
+		properties: {
+			country_code: candidate.countryCode,
+			placetype: candidate.placetype,
+			subtitle: subtitle || null,
+			mailwoman: {
+				resolution_tier: null,
+				epistemic_status: response.epistemic_status,
+				coordinate_source: null,
+				placement: null,
+				components: response.components,
+				place_id: candidate.placeID,
+				score: candidate.score,
+				...(response.engine ? { engine: response.engine } : {}),
 			},
 		},
 	}

@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { gzip } from "@mailwoman/core/fs/compression"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalBuffer, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { repoRootPath } from "@mailwoman/core/paths"
 import { OUTCOME_KINDS } from "@mailwoman/gazetteer/whosonfirst/outcomes/kinds"
+import { gzip } from "@mailwoman/platform-node/fs/compression"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalBuffer, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 

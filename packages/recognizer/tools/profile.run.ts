@@ -33,9 +33,9 @@
  *   Usage: `node packages/recognizer/tools/profile.run.ts [--json]`
  */
 
-import { gitHead } from "@mailwoman/core/repo/git"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { cpuModel } from "@mailwoman/core/utils/system"
+import { gitHead } from "@mailwoman/platform-node/repo/git"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { cpuModel } from "@mailwoman/platform-node/utils/system"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
 
 import { coordinates } from "#coordinates"

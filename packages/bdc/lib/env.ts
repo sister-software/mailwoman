@@ -5,7 +5,7 @@
  * The FCC Broadband Map credentials the BDC client sends.
  */
 
-import { $private as corePrivate, liveEnv } from "@mailwoman/core/env"
+import { $private as corePrivate, liveEnv } from "@mailwoman/platform-node/env"
 import { z } from "zod"
 
 /**

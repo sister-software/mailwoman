@@ -6,12 +6,12 @@
  *   rest, and refuses to delete when the selection moved after planning.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { createSymbolicLink, removePath, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { ServingRole } from "@mailwoman/core/layers"
 import { escapeRegExp } from "@mailwoman/core/strings/regexp"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { createSymbolicLink, removePath, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"

@@ -7,7 +7,7 @@
  *   Its negative half must fail an artifact that would answer Zone 1 outside England.
  */
 
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { squarePolygon } from "@mailwoman/spatial"
 import type { PathBuilder } from "path-ts"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"

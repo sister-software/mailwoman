@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { openWriteStream } from "@mailwoman/core/fs/streams"
-import { movePath, removePathIfPresent, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { CommandError } from "@mailwoman/core/scripting/command"
 import { createRecipeLineWriter, admittingRecipeLineWriter } from "@mailwoman/corpus/recipes/scaffold"
 import type { RecipeOptions } from "@mailwoman/corpus/tools/recipes"
+import { openWriteStream } from "@mailwoman/platform-node/fs/streams"
+import { movePath, removePathIfPresent, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { Box, Text } from "ink"
 
 import {

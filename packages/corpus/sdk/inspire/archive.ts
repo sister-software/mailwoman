@@ -15,8 +15,8 @@
  * and that step belongs to the adapter rather than to this module.
  */
 
-import { openReadStream } from "@mailwoman/core/fs/streams"
-import { readZipEntry, type ZipEntrySelector } from "@mailwoman/core/fs/zip"
+import { openReadStream } from "@mailwoman/platform-node/fs/streams"
+import { readZipEntry, type ZipEntrySelector } from "@mailwoman/platform-node/fs/zip"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 /**

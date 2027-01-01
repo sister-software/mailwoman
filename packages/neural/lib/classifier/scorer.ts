@@ -7,9 +7,9 @@
  */
 
 import { ADDRESS_SYSTEM_CONVENTIONS } from "@mailwoman/codex"
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { dirname, resolvePath, type PathBuilderLike } from "path-ts"
 import { z } from "zod"
 

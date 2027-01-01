@@ -16,18 +16,18 @@
  *   without copying data files.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { liveEnv } from "@mailwoman/core/env"
-import { type Dirent, directoryHasEntries, tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { assertIsDirectory, readLink, tryRealPath, tryStatLink } from "@mailwoman/core/fs/readers/stat"
+import { compareByScalarValue } from "@mailwoman/core/strings/compare"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { liveEnv } from "@mailwoman/platform-node/env"
+import { type Dirent, directoryHasEntries, tryReadLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { assertIsDirectory, readLink, tryRealPath, tryStatLink } from "@mailwoman/platform-node/fs/readers/stat"
 import {
 	appendLocalTextFile,
 	createSymbolicLink,
 	makeDirectories,
 	removePath,
 	writeLocalJSONFile,
-} from "@mailwoman/core/fs/writers"
-import { compareByScalarValue } from "@mailwoman/core/strings/compare"
+} from "@mailwoman/platform-node/fs/writers"
 import { dirname, isAbsolute, type PathBuilderLike, relative, resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 import { z } from "zod"

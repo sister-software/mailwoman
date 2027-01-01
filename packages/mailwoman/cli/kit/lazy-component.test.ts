@@ -7,17 +7,17 @@
  *   It strips ANSI codes before checking stdout and stderr, so color cannot make a negative match pass.
  */
 
-import { repoRootPath } from "@mailwoman/core/paths"
-import { runFile } from "@mailwoman/core/scripting/process"
-import { childEnv } from "@mailwoman/core/scripting/utils"
 import { stripANSI } from "@mailwoman/core/strings/terminal"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
+import { childEnv } from "@mailwoman/platform-node/scripting/utils"
 import { describe, expect, test } from "vitest"
 
 function harness(thrown: string): string {
 	return `
 		import { createElement } from "react"
 		import { render } from "ink"
-		import { CommandError } from "@mailwoman/core/scripting/command"
+		import { CommandError } from "@mailwoman/platform-node/scripting/command"
 		import { lazyComponent } from "mailwoman/cli/kit"
 
 		const Boom = lazyComponent(async () => {

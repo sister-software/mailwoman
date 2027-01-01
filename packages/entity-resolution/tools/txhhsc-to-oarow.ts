@@ -13,9 +13,9 @@
  *   Run: `mailwoman registry convert tx-hhsc [--src <tsv>] [--out /tmp/txhhsc-oarow.jsonl]`
  */
 
-import { dataRootPath, tempRootPath } from "@mailwoman/core/data-root"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { dataRootPath, tempRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilderLike } from "path-ts"
 import { TSVSpliterator } from "spliterator"

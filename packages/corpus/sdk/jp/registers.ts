@@ -16,10 +16,10 @@
  *   Ported from the Python builders' `countries/jp/registers.py`. Offsets are code points.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { readZipEntry } from "@mailwoman/core/fs/zip"
 import { codePointLength } from "@mailwoman/core/strings/code-points"
 import { isDecimalDigits, splitWhitespace } from "@mailwoman/core/strings/unicode"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { readZipEntry } from "@mailwoman/platform-node/fs/zip"
 import type { PathBuilderLike } from "path-ts"
 import { CSVSpliterator } from "spliterator"
 

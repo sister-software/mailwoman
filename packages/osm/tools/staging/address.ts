@@ -8,7 +8,7 @@
  * Tags recovered rows as `openstreetmap:<cc>#recovered` and writes `wof_ids` into `key_place`.
  */
 
-import { readFileSize } from "@mailwoman/core/fs/readers/stat"
+import { readFileSize } from "@mailwoman/platform-node/fs/readers/stat"
 import { type AddressSourceTerms, buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import { AddressNameForm, type AddressRecord, collectAddressNames } from "@mailwoman/resolver-wof-sqlite/address/record"
 import {

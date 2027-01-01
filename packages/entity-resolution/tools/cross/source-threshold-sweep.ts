@@ -12,10 +12,10 @@
  *   [--wof <admin.db>] [--data-root <dir>] [--out-md <md>]`
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
 import { formatPercent } from "@mailwoman/core/math/stats"
-import { pathToFileURL } from "@mailwoman/core/module/file-url"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
+import { pathToFileURL } from "@mailwoman/platform-node/module/file-url"
 import { resolvePath } from "path-ts"
 
 import {

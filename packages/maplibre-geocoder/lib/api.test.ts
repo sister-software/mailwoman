@@ -554,4 +554,46 @@ describe("createMailwomanGeocoderAPI", () => {
 		expect(result.features[0]?.place_name).toBe("Tokyo, Local")
 		await expect(api.getSuggestions!({ query: "Tok" })).resolves.toEqual({ suggestions: [] })
 	})
+
+	it("applies default bbox, types, language, and comma-separated countries options across backends", async () => {
+		const photonURLs: URL[] = []
+
+		const photon = createMailwomanGeocoderAPI({
+			mode: "photon",
+			apiURL: "https://photon.example.test",
+			bbox: [-74.1, 40.6, -73.8, 40.9],
+			types: "house,street",
+			language: "fr",
+			fetch: async (input) => {
+				photonURLs.push(new URL(String(input)))
+
+				return Response.json({ features: [] })
+			},
+		})
+
+		await photon.forwardGeocode({ query: "Broadway" })
+		expect(photonURLs[0]?.searchParams.get("bbox")).toBe("-74.1,40.6,-73.8,40.9")
+		expect(photonURLs[0]?.searchParams.get("lang")).toBe("fr")
+		expect(photonURLs[0]?.searchParams.getAll("layer")).toEqual(["house", "street"])
+
+		const nominatimURLs: URL[] = []
+
+		const nominatim = createMailwomanGeocoderAPI({
+			mode: "nominatim",
+			apiURL: "https://nominatim.example.test",
+			countries: "us,ca",
+			bbox: [-74.1, 40.6, -73.8, 40.9],
+			language: ["de", "en"],
+			fetch: async (input) => {
+				nominatimURLs.push(new URL(String(input)))
+
+				return Response.json([])
+			},
+		})
+
+		await nominatim.forwardGeocode({ query: "Broadway" })
+		expect(nominatimURLs[0]?.searchParams.get("countrycodes")).toBe("us,ca")
+		expect(nominatimURLs[0]?.searchParams.get("viewbox")).toBe("-74.1,40.6,-73.8,40.9")
+		expect(nominatimURLs[0]?.searchParams.get("accept-language")).toBe("de,en")
+	})
 })

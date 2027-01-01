@@ -5,7 +5,7 @@
  *   Where the timezone database lives under the data root's `db/` group.
  */
 
-import { databaseRootPath, dataRootPath } from "@mailwoman/core/data-root"
+import { databaseRootPath, dataRootPath } from "@mailwoman/platform-node/data-root"
 import type { PathBuilder } from "path-ts"
 
 /**

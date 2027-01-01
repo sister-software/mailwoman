@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import type { LocaleHint, PipelineResult } from "@mailwoman/core/pipeline"
 import { EMPTY_QUERY_SHAPE_VIEW } from "@mailwoman/core/pipeline/types"
 import { readLibPostalSingleWordStopwords } from "@mailwoman/dictionaries/libpostal"
 import { createKindClassifier } from "@mailwoman/kind-classifier"
 import type { POIPhraseMatch } from "@mailwoman/kind-classifier"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import type { POIDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

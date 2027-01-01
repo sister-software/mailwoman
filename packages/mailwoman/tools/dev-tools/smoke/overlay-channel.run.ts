@@ -17,13 +17,13 @@
  */
 
 import { caseNormalizationOf, DEFAULT_CASE_NORMALIZATION } from "@mailwoman/core/pipeline"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { NeuralAddressClassifier } from "@mailwoman/neural"
 import { buildSoftFeatures } from "@mailwoman/neural/channels/soft-features"
 import { DEFAULT_TOGGLE } from "@mailwoman/neural/classifier/options"
 import { byteUnitsToPieces, segmentByteUnits } from "@mailwoman/neural/input/byte-units"
 import { resolveWeights } from "@mailwoman/neural/weights"
 import { normalizeInputCase } from "@mailwoman/normalize/case"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 const { values } = parseArguments({

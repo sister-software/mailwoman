@@ -9,8 +9,8 @@
  *   `mailwoman tiles publish` uploads the result to `mailwoman-tiles`.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { Box, Text } from "ink"
 import { resolvePath } from "path-ts"

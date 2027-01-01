@@ -6,9 +6,9 @@
  */
 
 import { countriesOfScript, minus, union } from "@mailwoman/codex/country/sets"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { splitWhitespace } from "@mailwoman/core/strings/unicode"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, it } from "vitest"
 

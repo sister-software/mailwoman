@@ -9,11 +9,7 @@
  *   The module runs in Node and browsers.
  */
 
-import type { PathBuilderLike } from "path-ts"
-
 import { featurize } from "#coarse-placer/featurize"
-import { $public } from "#env"
-import { readLocalBuffer, readLocalJSONFile } from "#fs/readers"
 
 export { COARSE_CLASSES, FEATURE_DIM, featurize } from "#coarse-placer/featurize"
 
@@ -84,18 +80,6 @@ export function dequantizeInt8Weights(
 	}
 
 	return out
-}
-
-/**
- * Reads `weights.bin` into an array buffer that covers exactly the file's bytes.
- *
- * A Node `Buffer` can share a larger pooled buffer, so the result covers only the buffer's own byte range.
- */
-export async function readWeightsBin(dir: PathBuilderLike): Promise<ArrayBufferLike> {
-	const { PathBuilder } = await import("path-ts")
-	const buf = await readLocalBuffer(PathBuilder.from(dir)("weights.bin"))
-
-	return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)
 }
 
 /**
@@ -170,17 +154,13 @@ export class CoarsePlacer {
 	}
 
 	/**
-	 * Loads fp32 or per-row int8 weights from an artifact directory.
-	 * This method requires Node.
+	 * Builds a {@link CoarsePlacer} from decoded `meta.json` metadata and raw `weights.bin` bytes.
 	 */
-	static async fromArtifactDir(dir: PathBuilderLike, opts?: CoarsePlacerOpts): Promise<CoarsePlacer> {
-		const { PathBuilder } = await import("path-ts")
-		const meta = await readLocalJSONFile<CoarsePlacerMeta>(PathBuilder.from(dir)("meta.json"))
-		const bytes = await readWeightsBin(dir)
+	static fromArtifactBuffers(meta: CoarsePlacerMeta, bytes: ArrayBufferLike, opts?: CoarsePlacerOpts): CoarsePlacer {
 		let weights: Float32Array
 
 		if (meta.quantization === "int8-per-row") {
-			if (!meta.scales) throw new Error(`CoarsePlacer.fromArtifactDir: int8 artifact at ${dir} has no scales`)
+			if (!meta.scales) throw new Error("CoarsePlacer.fromArtifactBuffers: int8 artifact has no scales")
 			weights = dequantizeInt8Weights(new Int8Array(bytes), meta.scales, meta.classes.length, meta.featureDim)
 		} else {
 			weights = new Float32Array(bytes)
@@ -190,17 +170,6 @@ export class CoarsePlacer {
 			{ classes: meta.classes, featureDim: meta.featureDim, temperature: meta.temperature, bias: meta.bias, weights },
 			opts
 		)
-	}
-
-	/**
-	 * Loads the artifact in `$MAILWOMAN_COARSE_PLACER_DIR` when it is set,
-	 * and the one in `defaultDir` otherwise.
-	 *
-	 * The shipped model lives in the `mailwoman` package.
-	 * Its `loadBundledCoarsePlacer` passes that package's directory.
-	 */
-	static async fromDefaultDir(defaultDir: PathBuilderLike, opts?: CoarsePlacerOpts): Promise<CoarsePlacer> {
-		return CoarsePlacer.fromArtifactDir($public.MAILWOMAN_COARSE_PLACER_DIR ?? defaultDir, opts)
 	}
 
 	/**

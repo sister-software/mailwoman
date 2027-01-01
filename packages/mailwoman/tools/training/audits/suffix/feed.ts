@@ -14,9 +14,9 @@
  *   The rows of the suffix-boundary sources are counted apart from every other source's.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import type { TrainingConfig } from "@mailwoman/corpus/training/config/schema"
 import type { MTFNode } from "@mailwoman/mtf/tools/sampler/native"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 
 import { openRawRows } from "../../sampler.ts"
 

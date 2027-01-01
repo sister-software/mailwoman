@@ -5,7 +5,7 @@
  *   Spatial cell bounds and disjoint admin-place assignment for `poi-rollups.db` builds.
  */
 
-import { allRows } from "@mailwoman/core/utils"
+import { allRows } from "@mailwoman/platform-node/utils/sqlite-rows"
 import { POIContainmentBasis, type POIRollupPlacetype } from "@mailwoman/resolver-wof-sqlite/poi"
 import type { WOFPolygonStore } from "@mailwoman/resolver-wof-sqlite/polygon-store"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"

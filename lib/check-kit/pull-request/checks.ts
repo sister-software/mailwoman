@@ -13,7 +13,7 @@
  * so its zero checks are reported as their own condition with that reason rather than as passed.
  */
 
-import { isProcessError } from "@mailwoman/core/scripting/process"
+import { isProcessError } from "@mailwoman/platform-node/scripting/process"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 
 import { type RunGitHub, runGitHub } from "#dev-mcp/github"

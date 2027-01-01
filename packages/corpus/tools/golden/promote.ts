@@ -33,10 +33,10 @@
 
 import { layoutForCountry, layoutPrintsPostcodeBeforeLocality } from "@mailwoman/codex/address/layouts"
 import { matchCountry } from "@mailwoman/codex/country"
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { copyFileTo, makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { foldCaseWhitespace } from "@mailwoman/normalize/fold"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { copyFileTo, makeDirectories, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { createNewlineWriter, JSONSpliterator } from "spliterator"

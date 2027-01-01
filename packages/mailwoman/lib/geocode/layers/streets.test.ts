@@ -7,9 +7,6 @@
  * `LayerCatalog`, and deprecated `db/wof/streets-<cc>-*.db` compatibility files.
  */
 
-import { databaseRootPath } from "@mailwoman/core/data-root"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
 import {
 	ArtifactFormat,
 	BuildRecipeName,
@@ -21,6 +18,9 @@ import {
 } from "@mailwoman/core/layers"
 import { LayerTier } from "@mailwoman/license/publication"
 import { ObligationRefusal } from "@mailwoman/license/refusals"
+import { databaseRootPath } from "@mailwoman/platform-node/data-root"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, writeLocalJSONFileAtomically } from "@mailwoman/platform-node/fs/writers"
 import { normalizeStreetForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { STREET_TABLE_DDL, type StreetTableDatabase } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
 import { wofDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"

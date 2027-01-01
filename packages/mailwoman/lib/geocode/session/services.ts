@@ -33,10 +33,10 @@ import {
 	type FormerDivisionLookup,
 	type RegionDatabases,
 } from "@mailwoman/core/resolver"
-import { CommandError } from "@mailwoman/core/scripting/command"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { readLibPostalSingleWordStopwords } from "@mailwoman/dictionaries/libpostal"
 import { createKindClassifier } from "@mailwoman/kind-classifier"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import {
 	createToken,
 	optional,

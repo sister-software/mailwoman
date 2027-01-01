@@ -1,15 +1,15 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { APIClient } from "@mailwoman/core/api"
-import { type StubResult, stubTransport } from "@mailwoman/core/api/test-transport"
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { gzip } from "@mailwoman/core/fs/compression"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
 import { silentLogger } from "@mailwoman/logger"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { gzip } from "@mailwoman/platform-node/fs/compression"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { APIClient } from "@mailwoman/transport"
+import { type StubResult, stubTransport } from "@mailwoman/transport/test/transport"
 import { PathBuilder } from "path-ts"
 import { describe, expect, it } from "vitest"
 

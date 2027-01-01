@@ -25,9 +25,9 @@
  *      Every coordinate still comes from our own admin DB.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { readUnquotedTSV } from "@mailwoman/core/fs/delimited"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readUnquotedTSV } from "@mailwoman/platform-node/fs/delimited"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import { PathBuilder, type PathBuilderLike } from "path-ts"

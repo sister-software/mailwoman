@@ -8,20 +8,25 @@
  * `/data:ro` geocoding, OGC `/search`, `SIGTERM`, drop-ins, and CycloneDX VEX files.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { copyFileTo, makeDirectories, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import {
 	createLayerManifestTable,
 	LayerFreshnessPolicy,
 	type layerschemadatabase,
 	writeLayerManifest,
 } from "@mailwoman/core/layers"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { runProcess } from "@mailwoman/core/scripting/process"
 import { isoSeconds } from "@mailwoman/core/utils"
-import { sleep } from "@mailwoman/core/utils/sleep"
 import { LayerTier } from "@mailwoman/license/publication"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import {
+	copyFileTo,
+	makeDirectories,
+	writeLocalJSONFile,
+	writeLocalTextFile,
+} from "@mailwoman/platform-node/fs/writers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
+import { runProcess } from "@mailwoman/platform-node/scripting/process"
+import { sleep } from "@mailwoman/platform-node/utils/sleep"
 import {
 	type CandidateDatabase,
 	createCandidatePostcodePlaceIndex,

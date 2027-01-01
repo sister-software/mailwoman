@@ -39,9 +39,9 @@
  *       --out $MAILWOMAN_DATA_ROOT/db/osm/corpus/osm-cn.corpus.jsonl
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import type { ParsedGeometry } from "@mailwoman/spatial"
 
 import { createAdminAreaLookup } from "#sdk/admin-area-lookup"

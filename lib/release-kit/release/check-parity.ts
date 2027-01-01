@@ -20,8 +20,8 @@
  *   `warnOnly` downgrades mismatches to warnings (useful mid-release, before the repoint lands).
  */
 
-import { APIClient, pluckResponseData } from "@mailwoman/core/api"
-import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
+import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { APIClient, pluckResponseData } from "@mailwoman/transport"
 import { resolvePath } from "path-ts"
 
 import { currentMatrixVersion } from "#release-kit/release/verify-metadata"

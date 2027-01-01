@@ -326,6 +326,7 @@
 		"@types/geojson": "^7946.0.16"
 	},
 	"devDependencies": {
+		"@mailwoman/platform-node": "workspace:*",
 		"@storybook/addon-docs": "^11.0.3",
 		"@storybook/react-vite": "^11.0.3",
 		"@styleframe/core": "^3.8.1",

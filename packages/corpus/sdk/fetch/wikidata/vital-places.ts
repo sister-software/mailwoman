@@ -25,12 +25,12 @@
  * selection queries, while `wbgetentities` described 5,171 items without a timeout.
  */
 
-import { APIClient } from "@mailwoman/core/api"
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { formatQuantity } from "@mailwoman/core/resources/locale"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { APIClient } from "@mailwoman/transport"
 import type { PathBuilder } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

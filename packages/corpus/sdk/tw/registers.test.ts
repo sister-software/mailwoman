@@ -6,9 +6,9 @@
  *   `fixtures/builders/cjk-helpers.json`.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { describe, expect, it } from "vitest"
 
 import type { CJKRecord } from "#sdk/cjk/builder"

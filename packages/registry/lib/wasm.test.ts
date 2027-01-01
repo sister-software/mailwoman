@@ -6,7 +6,7 @@
  *   reader over every three-letter key.
  */
 
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
 import { describe, expect, it } from "vitest"
 
 import { airportMembership } from "#iata/airports/validate"

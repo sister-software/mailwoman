@@ -23,8 +23,15 @@
  *   Neither command writes a token this build cannot verify.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalTextFile, writePrivateTextFile } from "@mailwoman/core/fs/writers"
+import { isoDate } from "@mailwoman/core/utils"
+import {
+	isSelfServicePayload,
+	LicenseIntent,
+	type LicenseKeyPayload,
+	type LicenseKeyVerification,
+	TRAINING_GRANT_PREFIX,
+} from "@mailwoman/license/product/token"
+import { trustedLicenseSigningKeys } from "@mailwoman/license/product/trust"
 import {
 	type DeclarationAnswer,
 	type DeclarationClaimAnswer,
@@ -41,8 +48,8 @@ import {
 	verifyLicenseKey,
 	writeLicenseKeyFile,
 	writeRefreshCredentials,
-} from "@mailwoman/core/license"
-import { confirmLicenseKeyPublished, licenseKeysWellKnownURL } from "@mailwoman/core/license/publication"
+} from "@mailwoman/license/runtime"
+import { confirmLicenseKeyPublished, licenseKeysWellKnownURL } from "@mailwoman/license/runtime/publication"
 import {
 	checkLicenseStatus,
 	claimDeclaration,
@@ -53,18 +60,11 @@ import {
 	licenseWorkerURL,
 	refreshLicenseKey,
 	requestEvaluation,
-} from "@mailwoman/core/license/status"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
-import { isoDate } from "@mailwoman/core/utils"
-import {
-	isSelfServicePayload,
-	LicenseIntent,
-	type LicenseKeyPayload,
-	type LicenseKeyVerification,
-	TRAINING_GRANT_PREFIX,
-} from "@mailwoman/license/product/token"
-import { trustedLicenseSigningKeys } from "@mailwoman/license/product/trust"
+} from "@mailwoman/license/runtime/status"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalTextFile, writePrivateTextFile } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
 import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { attributionReport, renderAttributionReport } from "#cli/native/commands/license/attribution"

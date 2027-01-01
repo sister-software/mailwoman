@@ -7,8 +7,8 @@
  *   A blanket allowance would miss the accident.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { describe, expect, it } from "vitest"
 
 import { planCountryMove, servingSources } from "#tools/pipeline/country/plan"

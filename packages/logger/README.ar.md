@@ -158,6 +158,6 @@ logger.warn({ retries: 2 }, "retrying request")
 
 ## الترخيص
 
-مرخّص ترخيصًا مزدوجًا بموجب `AGPL-3.0-only OR LicenseRef-Commercial`. راجع [https://mailwoman.post/license](https://mailwoman.post/license).
+مرخّص بموجب `MIT` (راجع [`LICENSE`](./LICENSE)). تبقى حزم Mailwoman الأساسية مرخّصة ترخيصًا مزدوجًا بموجب `AGPL-3.0-only OR LicenseRef-Commercial` (راجع [mailwoman.post/license](https://mailwoman.post/license)).
 
 </div>

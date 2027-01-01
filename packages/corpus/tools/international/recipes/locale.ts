@@ -12,13 +12,13 @@
  */
 
 import { countryRenderForms } from "@mailwoman/codex/country"
-import { currentSourcePath } from "@mailwoman/core/data-root"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { openReadStream } from "@mailwoman/core/fs/streams"
-import { readZipEntry } from "@mailwoman/core/fs/zip"
 import { sample } from "@mailwoman/core/math/random"
 import { mulberry32 as makeMulberry32 } from "@mailwoman/core/utils"
 import { isPresent } from "@mailwoman/core/values/objects"
+import { currentSourcePath } from "@mailwoman/platform-node/data-root"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { openReadStream } from "@mailwoman/platform-node/fs/streams"
+import { readZipEntry } from "@mailwoman/platform-node/fs/zip"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { defaultRecipeSource } from "@mailwoman/source-register/source-names"
 import type { PathBuilderLike } from "path-ts"

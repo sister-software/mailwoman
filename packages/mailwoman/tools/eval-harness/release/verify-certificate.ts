@@ -6,9 +6,9 @@
  *   4 certificate verifier (`formal/.lake/build/bin/mw-verify-verdict`).
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { spawnProcessSync } from "@mailwoman/core/scripting/process"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { spawnProcessSync } from "@mailwoman/platform-node/scripting/process"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import type { ReleaseOutcome, ReleaseVerdict } from "#tools/eval-harness/release/evaluate"

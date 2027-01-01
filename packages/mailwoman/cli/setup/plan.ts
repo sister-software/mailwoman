@@ -8,11 +8,11 @@
  *   The Ink command in `cli/commands/setup.tsx` draws these and adds the prompts.
  */
 
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
 import { ServingRole } from "@mailwoman/core/layers"
-import { CommandError } from "@mailwoman/core/scripting/command"
-import { runFile } from "@mailwoman/core/scripting/process"
-import { childEnv } from "@mailwoman/core/scripting/utils"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
+import { childEnv } from "@mailwoman/platform-node/scripting/utils"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import type { PathBuilderLike } from "path-ts"
 

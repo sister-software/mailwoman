@@ -35,13 +35,13 @@
  * That line states the extraction date Licence Ouverte's attribution requires.
  */
 
-import { APIClient } from "@mailwoman/core/api"
-import { createHash, md5File, sha256File } from "@mailwoman/core/crypto/hash"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { readFileHead, readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, removePathIfPresent } from "@mailwoman/core/fs/writers"
+import { createHash, md5File, sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { readFileHead, readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories, removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { APIClient } from "@mailwoman/transport"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import type { FetchSummary, SourceCollectionManifest, SourceManifest } from "#sdk/fetch/download"

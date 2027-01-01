@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { changeMode, writeLocalFile } from "@mailwoman/core/fs/writers"
 import { isoDate } from "@mailwoman/core/utils"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { changeMode, writeLocalFile } from "@mailwoman/platform-node/fs/writers"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 
 import { familyRollup } from "#family-rollup"

@@ -6,10 +6,10 @@
  *   around an evidence label means `\s+` cannot span the gap in a colored frame.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { workspacePath } from "@mailwoman/core/paths"
 import { stripANSI } from "@mailwoman/core/strings/terminal"
 import { resolveWeights } from "@mailwoman/neural/weights"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 import { runStaticDebug } from "mailwoman/debug-view/command"
 import { mapPaneCellSize } from "mailwoman/debug-view/DebugFrame"
 import { describe, expect, test } from "vitest"

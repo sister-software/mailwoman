@@ -5,8 +5,8 @@
  * @file The name-shadow finder over a planted tree: one true shadow, one marked copy, one generic name, one short name.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { afterAll, describe, expect, it } from "vitest"
 
 import { findPrivateNameShadows, privateNameShadowsCheck } from "#repo-health/checks/private-name-shadows"

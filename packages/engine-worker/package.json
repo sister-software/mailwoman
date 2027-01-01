@@ -43,13 +43,14 @@
 		"@mailwoman/resolver": "workspace:*",
 		"@mailwoman/resolver-wof-sqlite": "workspace:*",
 		"@mailwoman/resolver-wof-wasm": "workspace:*",
+		"@mailwoman/sdk": "workspace:*",
 		"@mailwoman/spatial": "workspace:*",
 		"async-init": "^3.0.0",
 		"mailwoman": "workspace:*"
 	},
 	"devDependencies": {
 		"@cloudflare/workers-types": "^5.20261208.1",
-		"@mailwoman/sdk": "workspace:*",
+		"@mailwoman/platform-node": "workspace:*",
 		"esbuild": "0.28.2",
 		"miniflare": "5.20261207.1",
 		"vite": "^8.4.4",

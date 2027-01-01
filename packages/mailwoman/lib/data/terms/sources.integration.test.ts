@@ -5,9 +5,9 @@
  * @file `mailwoman data sources` over planted databases. Cases include a bundle with no publisher column, one with no download record, one whose stamps match the record and one that couldn't be read.
  */
 
-import { databaseRootPath } from "@mailwoman/core/data-root"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
+import { databaseRootPath } from "@mailwoman/platform-node/data-root"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { dirname } from "path-ts"
 import { afterAll, describe, expect, it } from "vitest"

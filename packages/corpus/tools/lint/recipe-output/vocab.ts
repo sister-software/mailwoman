@@ -21,9 +21,9 @@
  * is expected, because the loader's affix-relabel handles it.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
 import { pyRound } from "@mailwoman/core/math/numeric"
 import { type DuckDBConnection, openDuckDB } from "@mailwoman/duckdb"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
 import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { PathBuilder } from "path-ts"
 import { Globerator } from "spliterator/node/fs"

@@ -20,11 +20,11 @@
  *   independently of that tutorial.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { runFileSync } from "@mailwoman/core/scripting/process"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { runFileSync } from "@mailwoman/platform-node/scripting/process"
 import { wofDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { type PathBuilderLike, resolvePath } from "path-ts"

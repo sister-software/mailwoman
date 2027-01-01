@@ -15,9 +15,9 @@
  *   `npx mailwoman` covers every other case, and fetches the package on first use.
  */
 
-import { liveEnv } from "@mailwoman/core/env"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { platformName } from "@mailwoman/core/utils/system"
+import { liveEnv } from "@mailwoman/platform-node/env"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { platformName } from "@mailwoman/platform-node/utils/system"
 import { dirname, resolvePath } from "path-ts"
 import { z } from "zod"
 

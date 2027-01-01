@@ -32,8 +32,8 @@
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
 import { foldToken } from "@mailwoman/codex/names/normalize"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"

@@ -12,10 +12,10 @@
  *       --manifest "$MAILWOMAN_DATA_ROOT/corpus/versioned/v0.9.3-compact/corpus-v0.9.3-compact/MANIFEST.json"
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { integerArgument, parseArguments, requiredArgument } from "@mailwoman/core/scripting/arguments"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { integerArgument, parseArguments, requiredArgument } from "@mailwoman/platform-node/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 

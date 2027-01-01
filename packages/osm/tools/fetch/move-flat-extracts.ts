@@ -16,8 +16,8 @@
  *       [--region berlin=europe/germany/berlin …] [--out-root <snapshot root>] [--apply]
  */
 
-import { snapshotSourcesRoot } from "@mailwoman/core/data-root"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { snapshotSourcesRoot } from "@mailwoman/platform-node/data-root"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { PathBuilder } from "path-ts"
 
 import { applyFlatExtractMove, describeFlatExtractMove, planFlatExtractMove } from "#tools/fetch/flat-extracts"

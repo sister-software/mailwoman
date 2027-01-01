@@ -13,9 +13,9 @@
  *   A caller therefore never mistakes a short or damaged export for a postcode's absence.
  */
 
-import { readUnquotedTSV } from "@mailwoman/core/fs/delimited"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { readZipEntry } from "@mailwoman/core/fs/zip"
+import { readUnquotedTSV } from "@mailwoman/platform-node/fs/delimited"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { readZipEntry } from "@mailwoman/platform-node/fs/zip"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 import { TSVSpliterator } from "spliterator"
 

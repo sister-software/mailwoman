@@ -10,10 +10,10 @@
  *   --country BW [--geonames-country SO] [--dry-run]
  */
 
-import { dataRootPath, wofReposPath } from "@mailwoman/core/data-root"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments, requiredArgument } from "@mailwoman/core/scripting/arguments"
 import { backfillGeoNamesProperties } from "@mailwoman/gazetteer/tools/pipeline/wof/geonames/properties"
+import { dataRootPath, wofReposPath } from "@mailwoman/platform-node/data-root"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments, requiredArgument } from "@mailwoman/platform-node/scripting/arguments"
 
 const { values } = parseArguments({
 	options: {

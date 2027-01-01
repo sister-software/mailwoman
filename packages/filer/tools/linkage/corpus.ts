@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { createHash } from "@mailwoman/core/crypto/hash"
 import { createUnionFind } from "@mailwoman/core/utils"
+import { createHash } from "@mailwoman/platform-node/crypto/hash"
 
 import { toFRN, type FRN } from "#frn"
 import { FilerIdentifierType } from "#schema"

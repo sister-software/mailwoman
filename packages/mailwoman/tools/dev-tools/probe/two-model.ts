@@ -8,9 +8,9 @@
  *   Each probe keeps its own scoring.
  */
 
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { escapeRegExp } from "@mailwoman/core/strings/regexp"
 import { NeuralAddressClassifier } from "@mailwoman/neural"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { JSONSpliterator } from "spliterator"
 
 /**

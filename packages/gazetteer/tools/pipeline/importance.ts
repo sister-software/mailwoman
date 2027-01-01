@@ -31,14 +31,14 @@
  *   Dropped places fall through to the population fallback instead of remaining blank.
  */
 
-import { cacheRootPath } from "@mailwoman/core/data-root"
-import { gunzipChunks } from "@mailwoman/core/fs/compression"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { changeMode, copyFileTo, makeDirectories } from "@mailwoman/core/fs/writers"
 import { referentialFromPopulation } from "@mailwoman/core/resolver"
 import { isOverturePartID } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import { CommandError } from "@mailwoman/core/scripting/command"
-import { allRows, streamToDisk } from "@mailwoman/core/utils"
+import { cacheRootPath } from "@mailwoman/platform-node/data-root"
+import { gunzipChunks } from "@mailwoman/platform-node/fs/compression"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { changeMode, copyFileTo, makeDirectories } from "@mailwoman/platform-node/fs/writers"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
+import { allRows } from "@mailwoman/platform-node/utils/sqlite-rows"
 import { type FSTSourceIdentity, readWOFSourceIdentity } from "@mailwoman/resolver-wof-sqlite/fst/freshness"
 import {
 	importanceDatabasePath,
@@ -55,6 +55,7 @@ import {
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { countRows } from "@mailwoman/sqlite/introspection"
 import { recoverInterruptedBuilds, sealDatabase, swapDatabaseIntoPlace } from "@mailwoman/sqlite/sealed/db"
+import { streamToDisk } from "@mailwoman/transport/stream-to-disk"
 import { dirname, type PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"
 import { createReadStream } from "spliterator/node/fs"

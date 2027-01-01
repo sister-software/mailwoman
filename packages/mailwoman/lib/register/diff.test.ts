@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { createLayerManifestTable, LayerFreshnessPolicy, writeLayerManifest } from "@mailwoman/core/layers"
 import { AddressLifecycleStatus } from "@mailwoman/core/resolver"
 import { LayerTier } from "@mailwoman/license/publication"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import {
 	type AddressDetailDatabase,
 	type AddressDetailTable,
@@ -42,7 +42,7 @@ describe("diffAddressRegisters", () => {
 		const currDetailPath = dir.path("curr", "detail.db").toString()
 		const currLookupPath = dir.path("curr", "lookup.db").toString()
 
-		const { makeDirectories } = await import("@mailwoman/core/fs/writers")
+		const { makeDirectories } = await import("@mailwoman/platform-node/fs/writers")
 
 		await makeDirectories(dir.path("prev"))
 		await makeDirectories(dir.path("curr"))

@@ -21,8 +21,8 @@
  *   {@link INITIALIZATION_ANCESTRY_UNREAD} states that gap in the audit.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import type { EffectiveSourceRecord, EffectiveTrainingManifest } from "@mailwoman/source-register"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 

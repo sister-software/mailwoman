@@ -15,12 +15,12 @@
  *   `wof:geomhash` is computed over.
  */
 
-import { readLocalJSONFile, sortedGlob } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { git } from "@mailwoman/core/repo/git"
 import { isMailwomanWOFID } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { pythonJSONString } from "@mailwoman/core/strings/python-json"
+import { readLocalJSONFile, sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { git } from "@mailwoman/platform-node/repo/git"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { parallelMap, TextSpliterator } from "spliterator"

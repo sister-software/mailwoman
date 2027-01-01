@@ -6,18 +6,18 @@
  * and plans retention pruning for superseded staging directories in the Hugging Face bucket.
  */
 
-import { APIClient, isSuccessStatus } from "@mailwoman/core/api"
-import { readLocalJSONFile, sortedGlob } from "@mailwoman/core/fs/readers"
-import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { copyFileTo } from "@mailwoman/core/fs/writers"
-import { repoRootPathBuilder } from "@mailwoman/core/paths"
-import { readReleaseConfig } from "@mailwoman/core/repo/release-config"
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
-import { CommandError } from "@mailwoman/core/scripting/command"
-import { runProcess } from "@mailwoman/core/scripting/process"
-import { childEnv } from "@mailwoman/core/scripting/utils"
+import { readLocalJSONFile, sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { copyFileTo } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPathBuilder } from "@mailwoman/platform-node/paths"
+import { readReleaseConfig } from "@mailwoman/platform-node/repo/release-config"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
+import { runProcess } from "@mailwoman/platform-node/scripting/process"
+import { childEnv } from "@mailwoman/platform-node/scripting/utils"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
+import { APIClient, isSuccessStatus } from "@mailwoman/transport"
 import { basename, dirname, resolvePath, type PathBuilderLike } from "path-ts"
 
 import {

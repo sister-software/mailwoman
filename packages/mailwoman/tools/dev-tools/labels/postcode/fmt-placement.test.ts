@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { repoRootPathBuilder } from "@mailwoman/core/paths"
 import { sslAddressSpecsPath } from "@mailwoman/dictionaries/paths"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { repoRootPathBuilder } from "@mailwoman/platform-node/paths"
 import { COUNTRY_POSTCODE_FORMAT_SOURCES } from "@mailwoman/postcode/country-formats/data"
 import { Globerator } from "spliterator/node/fs"
 import { describe, expect, test } from "vitest"

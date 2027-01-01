@@ -17,9 +17,9 @@
  */
 
 import { OVERTURE_GAZETTEER_RELEASE } from "@mailwoman/core/asset/overture-pins"
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { statPath } from "@mailwoman/core/fs/readers/stat"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { statPath } from "@mailwoman/platform-node/fs/readers/stat"
 import type { PathBuilder } from "path-ts"
 
 import { countParquetRows } from "#parquet/readers"

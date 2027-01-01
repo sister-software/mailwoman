@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { AddressTree } from "@mailwoman/core/decoder"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { StandardizationAction } from "@mailwoman/core/geocode"
 import { LayerFreshnessPolicy } from "@mailwoman/core/layers"
 import {
@@ -14,8 +13,9 @@ import {
 	WORK_BUDGET_WORKER_DEFAULT,
 	WorkBudgetTracker,
 } from "@mailwoman/core/resolver"
-import { sleep } from "@mailwoman/core/utils/sleep"
 import { LayerTier } from "@mailwoman/license/publication"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { sleep } from "@mailwoman/platform-node/utils/sleep"
 import { createWOFResolver } from "@mailwoman/resolver"
 import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import { localAddressStatementRunner } from "@mailwoman/resolver-wof-sqlite/address/keys/local-runner"

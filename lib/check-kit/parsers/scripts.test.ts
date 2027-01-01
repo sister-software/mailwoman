@@ -5,8 +5,8 @@
  * The script reader over trimmed real `yarn lint`, `yarn health` and `mwops health all` output.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { repoRootPath } from "@mailwoman/core/paths"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { describe, expect, it } from "vitest"
 
 import { parseScriptOutput } from "#check-kit/parsers/scripts"

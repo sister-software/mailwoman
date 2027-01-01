@@ -24,9 +24,9 @@ import {
 	FIXTURE_SIDE,
 } from "@mailwoman/coastal/sdk/test-kit"
 import type { AddressNode } from "@mailwoman/core/decoder"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
 import type { QueryKind } from "@mailwoman/core/pipeline"
 import type { Resolver } from "@mailwoman/core/resolver"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import type { PathBuilder } from "path-ts"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 

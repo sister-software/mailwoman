@@ -5,11 +5,11 @@
  * @file Retries and resumes interrupted corpus downloads.
  */
 
-import { contentRangeTotal } from "@mailwoman/core/api/content-range"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { openWriteStream, pipeline, Readable } from "@mailwoman/core/fs/streams"
-import { movePath } from "@mailwoman/core/fs/writers"
-import { sleep } from "@mailwoman/core/utils/sleep"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { openWriteStream, pipeline, Readable } from "@mailwoman/platform-node/fs/streams"
+import { movePath } from "@mailwoman/platform-node/fs/writers"
+import { sleep } from "@mailwoman/platform-node/utils/sleep"
+import { contentRangeTotal } from "@mailwoman/transport/content-range"
 import type { PathBuilderLike } from "path-ts"
 
 import { DEFAULT_RETRY_DELAY_MS, HTTPStatusError } from "#sdk/fetch/download/network"

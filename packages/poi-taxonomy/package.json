@@ -74,10 +74,12 @@
 	"dependencies": {
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/match": "workspace:*",
+		"@mailwoman/platform-node": "workspace:*",
 		"@mailwoman/sdk": "workspace:*",
 		"path-ts": "^2.5.0"
 	},
 	"devDependencies": {
+		"@mailwoman/transport": "workspace:*",
 		"spliterator": "^11.0.0"
 	}
 }

@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { wofReposPath } from "@mailwoman/core/data-root"
-import { gitSync } from "@mailwoman/core/repo/git"
 import { OUTCOME_KINDS_MODULE, outcomeKindRows } from "@mailwoman/gazetteer/tools/outcomes/render"
 import { resolveWOFRepo } from "@mailwoman/gazetteer/whosonfirst/extract-repo"
 import { OUTCOMES_REPO, OUTCOMES_SPEC_FILE } from "@mailwoman/gazetteer/whosonfirst/outcomes/definition"
 import { OUTCOME_DEFINITIONS_PIN, OUTCOME_KINDS } from "@mailwoman/gazetteer/whosonfirst/outcomes/kinds"
 import type { CompiledOutcomeSpec } from "@mailwoman/gazetteer/whosonfirst/outcomes/spec"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { wofReposPath } from "@mailwoman/platform-node/data-root"
+import { gitSync } from "@mailwoman/platform-node/repo/git"
 import { canonicalJSON, parseJSONStrict } from "@mailwoman/sdk/values/json"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"

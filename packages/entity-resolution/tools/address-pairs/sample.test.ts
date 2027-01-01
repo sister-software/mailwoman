@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { LayerFreshnessPolicy } from "@mailwoman/core/layers"
 import { LayerTier } from "@mailwoman/license/publication"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import { addressLayerFiles } from "@mailwoman/resolver-wof-sqlite/address/keys/layout"
 import { AddressNameForm, type AddressRecord } from "@mailwoman/resolver-wof-sqlite/address/record"

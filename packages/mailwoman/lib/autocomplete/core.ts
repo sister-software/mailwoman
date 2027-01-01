@@ -5,10 +5,10 @@
  * Framework-free FST autocomplete shared by CLI and library-facing adapters.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { wofDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
 import type {
 	AutocompleteRouterOptions,

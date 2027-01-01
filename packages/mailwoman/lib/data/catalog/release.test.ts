@@ -6,9 +6,9 @@
  *   file it cannot use is an error naming the file.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { changeMode, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { UnreadableArtifactError } from "@mailwoman/core/layers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { changeMode, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { describe, expect, it } from "vitest"
 
 import { readReleaseManifest } from "#data/catalog/release"

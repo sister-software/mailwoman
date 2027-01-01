@@ -15,8 +15,8 @@
  *       --report exposure-realized-from-0.json --claim … [--contrast-failure <id> …]
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { orderedJSON } from "@mailwoman/sdk/values/json"
 
 import { claimFromArgument, completedRun, type ExposureForms, loadFloors, preflight, refused } from "./check.ts"

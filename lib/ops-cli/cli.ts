@@ -26,16 +26,16 @@
  *   It hands dispatch a plain boolean.
  */
 
-import { assertCheckoutLocality } from "@mailwoman/core/module/checkout-locality"
-import { runCLICommand } from "@mailwoman/core/scripting/command"
+import { assertCheckoutLocality } from "@mailwoman/platform-node/module/checkout-locality"
+import { runCLICommand } from "@mailwoman/platform-node/scripting/command"
 
 process.exitCode =
 	(await runCLICommand(async () => {
 		await assertCheckoutLocality(import.meta.dirname)
 
 		const [{ repoRootPath }, { cliArguments }] = await Promise.all([
-			import("@mailwoman/core/paths"),
-			import("@mailwoman/core/scripting/arguments"),
+			import("@mailwoman/platform-node/paths"),
+			import("@mailwoman/platform-node/scripting/arguments"),
 		])
 
 		const repoRoot = repoRootPath()
@@ -63,7 +63,7 @@ process.exitCode =
 		}
 
 		const [{ trackedFiles }, { dispatch }] = await Promise.all([
-			import("@mailwoman/core/repo/git"),
+			import("@mailwoman/platform-node/repo/git"),
 			import("#ops-cli/dispatch"),
 		])
 

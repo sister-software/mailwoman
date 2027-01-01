@@ -13,10 +13,10 @@
  *   name of it. `--out` also lists each country's leading sources and values.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments, requiredArgument } from "@mailwoman/core/scripting/arguments"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments, requiredArgument } from "@mailwoman/platform-node/scripting/arguments"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 
 import {

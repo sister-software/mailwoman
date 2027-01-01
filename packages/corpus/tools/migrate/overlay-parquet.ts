@@ -6,9 +6,9 @@
  *   `mailwoman-derived-tuples` wherever the upstream was not recorded.
  */
 
-import { openWriteStream } from "@mailwoman/core/fs/streams"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { once } from "@mailwoman/core/utils/events"
+import { openWriteStream } from "@mailwoman/platform-node/fs/streams"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { once } from "@mailwoman/platform-node/utils/events"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { retiredSourceName } from "@mailwoman/source-register/source-names"
 import type { PathBuilderLike } from "path-ts"

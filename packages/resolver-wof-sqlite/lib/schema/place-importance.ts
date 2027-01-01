@@ -7,7 +7,7 @@
  */
 
 import { referentialFromPopulation } from "@mailwoman/core/resolver"
-import { allRows } from "@mailwoman/core/utils"
+import { allRows } from "@mailwoman/platform-node/utils/sqlite-rows"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { Kysely } from "kysely"
 

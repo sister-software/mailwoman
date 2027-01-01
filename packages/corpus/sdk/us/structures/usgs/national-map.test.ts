@@ -6,8 +6,8 @@
  *   the structures source, laid out as `mailwoman corpus fetch usgs-structures` writes it.
  */
 
-import { copyFileTo, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { workspacePath } from "@mailwoman/core/paths"
+import { copyFileTo, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 import { getPOICategory } from "@mailwoman/poi-taxonomy/lookup"
 import type { PathBuilder } from "path-ts"
 import { JSONSpliterator } from "spliterator"

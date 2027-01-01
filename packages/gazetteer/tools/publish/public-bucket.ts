@@ -11,13 +11,13 @@
  *   because a byte-range read of an encoded object returns encoded bytes.
  */
 
-import { $public } from "@mailwoman/core/env"
-import { gunzip, gzip } from "@mailwoman/core/fs/compression"
-import { readFileRange, readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { isDirectory, readFileSize } from "@mailwoman/core/fs/readers/stat"
-import { openReadStream } from "@mailwoman/core/fs/streams"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { $public } from "@mailwoman/platform-node/env"
+import { gunzip, gzip } from "@mailwoman/platform-node/fs/compression"
+import { readFileRange, readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { isDirectory, readFileSize } from "@mailwoman/platform-node/fs/readers/stat"
+import { openReadStream } from "@mailwoman/platform-node/fs/streams"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
 import { isSealed } from "@mailwoman/sqlite/sealed/db"
 import { relative, type PathBuilderLike } from "path-ts"

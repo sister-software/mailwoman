@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { OperationEffect } from "@mailwoman/core/scripting"
+import { OperationEffect } from "@mailwoman/platform-node/scripting"
 import { z } from "zod"
 
 import { defineOperation } from "#release-kit/operation"

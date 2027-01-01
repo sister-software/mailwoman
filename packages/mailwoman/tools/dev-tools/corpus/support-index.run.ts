@@ -12,8 +12,8 @@
  *     node packages/mailwoman/tools/dev-tools/corpus/support-index.run.ts --manifest <MANIFEST.json> --limit-files 2 --out <dir>
  */
 
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { buildSupportIndex } from "@mailwoman/corpus/tools/support-index"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 const { values: args } = parseArguments({

@@ -56,10 +56,8 @@
 	"publishConfig": {
 		"access": "public"
 	},
-	"dependencies": {
-		"@mailwoman/core": "workspace:*"
-	},
 	"devDependencies": {
+		"@mailwoman/platform-node": "workspace:*",
 		"@types/node": "^26.6.12"
 	},
 	"peerDependencies": {

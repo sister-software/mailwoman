@@ -5,17 +5,17 @@
  * @file Rewrites a golden-set directory and renders its review deck.
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { readLocalBuffer, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { isPresent } from "@mailwoman/core/values/objects"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalBuffer, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import {
 	makeDirectories,
 	writeLocalFile,
 	writeLocalJSONFile,
 	writeLocalTextFile,
 	writeLocalJSONLFile,
-} from "@mailwoman/core/fs/writers"
-import { isPresent } from "@mailwoman/core/values/objects"
+} from "@mailwoman/platform-node/fs/writers"
 import { parseJSONStrict, tryParsingJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { basename, PathBuilder, type PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"

@@ -14,7 +14,7 @@
  * returns an empty list marked as read, so a reader can tell the two apart.
  */
 
-import { isProcessError } from "@mailwoman/core/scripting/process"
+import { isProcessError } from "@mailwoman/platform-node/scripting/process"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 
 import { PULL_REQUEST_REPO } from "#check-kit/pull-request/checks"

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
 import { describe, expect, it } from "vitest"
 
 import {

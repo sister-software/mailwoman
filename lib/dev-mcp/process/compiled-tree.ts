@@ -28,7 +28,7 @@
  *   This module defines the workspace set because that set depends on what this server spawns.
  */
 
-import { checkCompiledFreshness, type CompiledFreshness } from "@mailwoman/core/module/compiled-freshness"
+import { checkCompiledFreshness, type CompiledFreshness } from "@mailwoman/platform-node/module/compiled-freshness"
 import type { PathBuilderLike } from "path-ts"
 
 import { FINGERPRINTED_WORKSPACES } from "#dev-mcp/process/tree-fingerprint"

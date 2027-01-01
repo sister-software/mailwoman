@@ -12,8 +12,8 @@
  */
 
 import { hashFNV1a } from "@mailwoman/core/coarse-placer/fnv-hash"
-import { toLinesText } from "@mailwoman/core/fs/writers"
 import { isPresent } from "@mailwoman/core/values/objects"
+import { toLinesText } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 /**

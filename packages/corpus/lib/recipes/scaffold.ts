@@ -9,9 +9,9 @@
  *   The `mailwoman corpus recipe <recipe>` command supplies the I/O.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { readZipEntry } from "@mailwoman/core/fs/zip"
 import { createLogger, type IRuntimeLogger } from "@mailwoman/logger"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { readZipEntry } from "@mailwoman/platform-node/fs/zip"
 import { parseJSONStrict, tryParsingJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { SourceRightsAdmission } from "@mailwoman/source-register/corpus-inputs"
 import type { PathBuilderLike } from "path-ts"

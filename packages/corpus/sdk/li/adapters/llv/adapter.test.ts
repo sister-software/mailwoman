@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { writeLocalBuffer } from "@mailwoman/core/fs/writers"
+import { writeLocalBuffer } from "@mailwoman/platform-node/fs/writers"
 import ADMZip from "adm-zip"
 import { describe, expect, it } from "vitest"
 

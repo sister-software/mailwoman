@@ -9,8 +9,8 @@
  *       --relabel-lexicon <json> [--rows 250000] [--seed 1569] [--corpus-dir <dir>] [--json <path>]
  */
 
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { mtfNode } from "@mailwoman/mtf/tools/sampler/native"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 import { loadTrainingConfig } from "../../config.ts"
 import { writeAuditReport } from "../receipt.ts"

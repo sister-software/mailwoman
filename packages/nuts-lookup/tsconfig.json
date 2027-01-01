@@ -11,9 +11,9 @@
 	"exclude": ["./out/**/*", "./test/**/*", "./**/*.test.ts", "./**/*.test.tsx"],
 	"references": [
 		{ "path": "../sdk" },
-		{ "path": "../core" },
 		{ "path": "../sqlite" },
 		{ "path": "../annotations" },
-		{ "path": "../spatial" }
+		{ "path": "../spatial" },
+		{ "path": "../platform-node" }
 	]
 }

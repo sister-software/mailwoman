@@ -15,10 +15,6 @@
  *   Its obligations read `unknown`, because no record states what its publisher requires.
  */
 
-import type { APIClient } from "@mailwoman/core/api"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import type { ReleaseConfig } from "@mailwoman/core/repo/release-config"
 import {
 	obligationNoticeText,
 	ObligationStrength,
@@ -28,6 +24,9 @@ import {
 import { obligationClassOf, ObligationClass, ObligationState } from "@mailwoman/license/mixed"
 import { LicenseObligation, summarizeLicense } from "@mailwoman/license/obligations"
 import { mentionsShareAlike, readLicenseRecord } from "@mailwoman/license/record"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import type { ReleaseConfig } from "@mailwoman/platform-node/repo/release-config"
 import {
 	ADDRESS_LAYER_ATTRIBUTION_FILE,
 	type AddressLayerAttribution,
@@ -36,6 +35,7 @@ import type { AddressLayerCountryManifest } from "@mailwoman/resolver-wof-sqlite
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { RegisterTermsBasis, type RegisterRowTerms } from "@mailwoman/source-register/terms"
 import { readUSAddressSourceTerms, type USAddressSourceTermsReader } from "@mailwoman/source-register/us/source-terms"
+import type { APIClient } from "@mailwoman/transport"
 import { resolvePath, type PathBuilderLike } from "path-ts"
 
 import { PUBLIC_BUCKET_BASE_URL } from "#data/published/bundles"

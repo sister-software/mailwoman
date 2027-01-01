@@ -11,7 +11,7 @@
  * Move those targets together. A root beside `lib/` emits to `out/<root>/`.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 

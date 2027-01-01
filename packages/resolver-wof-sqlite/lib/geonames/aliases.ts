@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { isOfficialLanguage } from "@mailwoman/codex/country"
-import { readUnquotedTSV } from "@mailwoman/core/fs/delimited"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import {
 	GEONAMES_ID_BASE,
 	GEONAMES_POSTAL_ID_BASE,
 	geonamesPlaceID,
 } from "@mailwoman/core/resolver/synthetic-id-ranges"
+import { readUnquotedTSV } from "@mailwoman/platform-node/fs/delimited"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import type { DatabaseClient, StatementSync } from "@mailwoman/sqlite/client"
 import { type PathBuilderLike, resolvePathBuilder } from "path-ts"
 

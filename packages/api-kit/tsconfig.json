@@ -9,5 +9,11 @@
 	},
 	"include": ["./lib/**/*"],
 	"exclude": ["./out/**/*", "./test/**/*", "./**/*.test.ts", "./**/*.test.tsx"],
-	"references": [{ "path": "../sdk" }, { "path": "../core" }, { "path": "../license" }, { "path": "../logger" }]
+	"references": [
+		{ "path": "../sdk" },
+		{ "path": "../core" },
+		{ "path": "../license" },
+		{ "path": "../logger" },
+		{ "path": "../platform-node" }
+	]
 }

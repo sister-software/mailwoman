@@ -12,9 +12,12 @@
  *   The service is `null` when the bundled model can't be read, so a consumer runs without the prior.
  */
 
-import type { CoarsePlacer, CoarsePlacerOpts } from "@mailwoman/core/coarse-placer"
-import { resolvePackagePathFrom } from "@mailwoman/core/module/resolve-from"
+import type { CoarsePlacer, CoarsePlacerMeta, CoarsePlacerOpts } from "@mailwoman/core/coarse-placer"
+import { $public } from "@mailwoman/platform-node/env"
+import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { resolvePackagePathFrom } from "@mailwoman/platform-node/module/resolve-from"
 import { createToken, type ServiceRegistry, type ServiceToken } from "async-init"
+import { resolvePath } from "path-ts"
 
 import { defineUnlessProvided } from "#services/define"
 
@@ -30,8 +33,16 @@ export function bundledCoarsePlacerDir(): string {
  */
 export async function loadBundledCoarsePlacer(opts?: CoarsePlacerOpts): Promise<CoarsePlacer> {
 	const { CoarsePlacer } = await import("@mailwoman/core/coarse-placer")
+	const dir = $public.MAILWOMAN_COARSE_PLACER_DIR || bundledCoarsePlacerDir()
 
-	return CoarsePlacer.fromDefaultDir(bundledCoarsePlacerDir(), opts)
+	const [meta, raw] = await Promise.all([
+		readLocalJSONFile<CoarsePlacerMeta>(resolvePath(dir, "meta.json")),
+		readLocalBuffer(resolvePath(dir, "weights.bin")),
+	])
+
+	const bytes = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)
+
+	return CoarsePlacer.fromArtifactBuffers(meta, bytes, opts)
 }
 
 /**

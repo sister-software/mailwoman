@@ -1,12 +1,6 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { createHash, md5File } from "@mailwoman/core/crypto/hash"
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { tryStat, pathExists } from "@mailwoman/core/fs/readers/stat"
-import { removePath, makeDirectories, writeLocalFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { extractZipEntries, listZipEntries } from "@mailwoman/core/fs/zip"
 import {
 	createLayerCoverageTable,
 	createLayerManifestTable,
@@ -14,9 +8,15 @@ import {
 	writeLayerCoverage,
 	writeLayerManifest,
 } from "@mailwoman/core/layers"
-import { isoDate, streamToDisk } from "@mailwoman/core/utils"
+import { isoDate } from "@mailwoman/core/utils"
 import { CoverageBasis } from "@mailwoman/evidence"
 import { LayerTier } from "@mailwoman/license/publication"
+import { createHash, md5File } from "@mailwoman/platform-node/crypto/hash"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { tryStat, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { removePath, makeDirectories, writeLocalFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { extractZipEntries, listZipEntries } from "@mailwoman/platform-node/fs/zip"
 import { uprnDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { UPRNDatabase } from "@mailwoman/resolver-wof-sqlite/uprn"
 import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
@@ -24,6 +24,7 @@ import { LATITUDE_MAX, LATITUDE_MIN, LONGITUDE_MAX, LONGITUDE_MIN, shortCellToIn
 import { OS_DOWNLOADS_API_BASE, type OSDownload } from "@mailwoman/spatial/gb/os-downloads"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { sealDatabase, swapDatabaseIntoPlace } from "@mailwoman/sqlite/sealed/db"
+import { streamToDisk } from "@mailwoman/transport/stream-to-disk"
 import { cellToParent } from "@sister.software/h3"
 import { dirname, PathBuilder, resolvePathBuilder, type PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"

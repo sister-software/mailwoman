@@ -10,10 +10,10 @@
  * It replaces the US-only `fst-en-us.bin` default across CLI, Photon, and eval tools.
  */
 
-import { databaseRootPath, dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { ObligationRefusal, parseDataPolicy } from "@mailwoman/license/refusals"
+import { databaseRootPath, dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { AddressKeyPointLookup, type AddressPrefixHit } from "@mailwoman/resolver-wof-sqlite/address/keys/point-lookup"
 import { parseAddressLayerManifest, selectAddressLayerRegion } from "@mailwoman/resolver-wof-sqlite/address/keys/select"
 import {

@@ -16,9 +16,9 @@
  *   The run writes files and makes no commit. Under `dryRun` it writes zero files.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { isDirectory, pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { isDirectory, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { canonicalJSON, tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 

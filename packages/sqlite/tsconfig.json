@@ -9,5 +9,5 @@
 	},
 	"include": ["./lib/**/*"],
 	"exclude": ["./out/**/*", "./test/**/*", "./**/*.test.ts"],
-	"references": [{ "path": "../sdk" }, { "path": "../core" }]
+	"references": [{ "path": "../sdk" }, { "path": "../platform-node" }]
 }

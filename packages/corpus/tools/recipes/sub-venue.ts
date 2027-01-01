@@ -6,10 +6,10 @@
  *   as `unit` beside a `venue`, with confound rows as negatives.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
 import { sample } from "@mailwoman/core/math/random"
 import { mulberry32 as makeMulberry32 } from "@mailwoman/core/utils"
 import { upperFirst } from "@mailwoman/normalize/case"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { defaultRecipeSource } from "@mailwoman/source-register/source-names"
 import type { PathBuilderLike } from "path-ts"

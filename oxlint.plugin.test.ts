@@ -161,7 +161,7 @@ test("prefer-home names the home for a re-typed constant and ignores other numbe
 
 test("prefer-home names the git home for a shell-out string in a literal or a template", () => {
 	expect(reportsFor("prefer-home", { type: "Literal", value: "rev-parse HEAD", range: [0, 0] })[0]).toContain(
-		"`@mailwoman/core/repo/git`"
+		"`@mailwoman/platform-node/repo/git`"
 	)
 
 	const template = {
@@ -448,7 +448,7 @@ test("no-sync-fs-in-async reports a sync filesystem call inside an async functio
 	const messages = reportsFor("no-sync-fs-in-async", functionCallingProgram(true, "readFileSync"))
 
 	expect(messages).toHaveLength(1)
-	expect(messages[0]).toMatch(/readFileSync.*@mailwoman\/core\/fs/u)
+	expect(messages[0]).toMatch(/readFileSync.*@mailwoman\/platform-node\/fs/u)
 })
 
 test("no-sync-fs-in-async leaves a sync function and an unlisted call alone", () => {

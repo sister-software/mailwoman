@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { SeededRandom } from "@mailwoman/core/math/random"
-import { repoRootPath } from "@mailwoman/core/paths"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { build } from "esbuild"
 import { describe, expect, test } from "vitest"
 

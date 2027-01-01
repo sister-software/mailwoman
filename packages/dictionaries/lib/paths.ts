@@ -8,7 +8,7 @@
  *   and an npm install return the same layout.
  */
 
-import { resolvePackagePathFrom } from "@mailwoman/core/module/resolve-from"
+import { resolvePackagePathFrom } from "@mailwoman/platform-node/module/resolve-from"
 import { PathBuilder } from "path-ts"
 
 /**

@@ -5,7 +5,7 @@
  * @file Implements the `mwops ci-data-root` subcommands (`prepare` and `cleanup`).
  */
 
-import { parseArguments, type ParseArgsOptionsConfig } from "@mailwoman/core/scripting/arguments"
+import { parseArguments, type ParseArgsOptionsConfig } from "@mailwoman/platform-node/scripting/arguments"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
 
 import { createDataRootOverlay, removeDataRootOverlay } from "#repo-health/ci/overlay"

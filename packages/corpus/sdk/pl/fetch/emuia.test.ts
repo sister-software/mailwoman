@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { APIClient } from "@mailwoman/core/api"
-import { stubFetchingBodies } from "@mailwoman/core/api/test-transport"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { streamMarkupElements } from "@mailwoman/core/html/elements"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import type { APIClient } from "@mailwoman/transport"
+import { streamMarkupElements } from "@mailwoman/transport/html/elements"
+import { stubFetchingBodies } from "@mailwoman/transport/test/transport"
 import { describe, expect, it } from "vitest"
 
 import {

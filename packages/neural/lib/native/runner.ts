@@ -9,8 +9,8 @@
  * Falls back automatically to `WebNeuralWASMRunner` when no native binary is available.
  */
 
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
 import { memoizeResettable } from "@mailwoman/sdk/async/memoize"
 import { dirname, type PathBuilderLike, resolvePath } from "path-ts"
 

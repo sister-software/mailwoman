@@ -7,8 +7,8 @@
  *   these, so a fix to how a closure is walked or packed lands in one place.
  */
 
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
+import { readWorkspaceDirectories } from "@mailwoman/platform-node/repo/workspaces"
 import { PathBuilder, type PathBuilderLike, resolvePath } from "path-ts"
 
 import { packWorkspaceForPublish } from "#release-kit/pack/pack-workspace"

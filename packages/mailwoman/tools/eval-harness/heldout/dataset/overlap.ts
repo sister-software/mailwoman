@@ -51,9 +51,6 @@
  *   is refused for `verified_unseen`, because the ancestry's corpora are unrecorded.
  */
 
-import { sha256File, sha256Hex } from "@mailwoman/core/crypto/hash"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { recordIDOf, recordIDSQL } from "@mailwoman/corpus/adapters/record-id"
 import { baseManifestFiles } from "@mailwoman/corpus/overlay/manifest"
 import { readSplitAttribute } from "@mailwoman/corpus/overlay/split/attribute"
@@ -66,6 +63,9 @@ import {
 	groupAddressKeyOf,
 } from "@mailwoman/corpus/utils/evaluation-groups"
 import { type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { sha256File, sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { canonicalJSON } from "@mailwoman/sdk/values/json"
 
 import type { HeldoutDatasetManifest } from "#tools/eval-harness/heldout/dataset/manifest"

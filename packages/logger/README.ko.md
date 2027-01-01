@@ -156,4 +156,4 @@ logger.warn({ retries: 2 }, "retrying request")
 
 ## 라이선스
 
-`AGPL-3.0-only OR LicenseRef-Commercial` 이중 라이선스로 제공됩니다. [https://mailwoman.post/license](https://mailwoman.post/license)를 참고하세요.
+`MIT` 라이선스로 제공됩니다([`LICENSE`](./LICENSE) 참고). Mailwoman 핵심 런타임 패키지는 계속 `AGPL-3.0-only OR LicenseRef-Commercial` 이중 라이선스로 제공됩니다([mailwoman.post/license](https://mailwoman.post/license) 참고).

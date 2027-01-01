@@ -5,9 +5,9 @@
  * @file Tests what the region provider answers for a region with data, a region without, and a file it can't read.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import type { AddressPointLookup, InterpolationLookup } from "@mailwoman/core/resolver"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import type { AddressLayerCountryManifest } from "@mailwoman/resolver-wof-sqlite/address/keys/layout"
 import type { PathBuilder } from "path-ts"
 import { afterAll, describe, expect, it } from "vitest"

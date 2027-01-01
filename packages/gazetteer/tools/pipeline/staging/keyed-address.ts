@@ -11,7 +11,6 @@
  *   Node, Earth, and `R2AddressPointReader` then share one `AddressKeyPointLookup` reader.
  */
 
-import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import type { DuckDBLimits } from "@mailwoman/duckdb"
 import { OSM_LICENSE } from "@mailwoman/osm/license"
 import { osmAddressPointLayerManifest, rooftopTransformations } from "@mailwoman/osm/tools/layer-manifest"
@@ -26,6 +25,7 @@ import {
 } from "@mailwoman/osm/tools/staging/manifest"
 import { type StagingAddressRow, StagingKind } from "@mailwoman/osm/tools/staging/types"
 import { streetNameForms } from "@mailwoman/osm/tools/street-names"
+import { makeDirectories, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import {
 	ADDRESS_LAYER_STACK_LIMIT,
 	type AddressLayerBuildSummary,

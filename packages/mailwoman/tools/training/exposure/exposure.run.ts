@@ -19,13 +19,13 @@
  *       --config <config>.yaml [--countries RU,KZ] [--draws <n>] [--replay-only] --json exposure.json
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import type { TrainingConfig } from "@mailwoman/corpus/training/config/schema"
 import { mtfNode, type MTFNode, type SampledRow } from "@mailwoman/mtf/tools/sampler/native"
 import type { LabelSetName } from "@mailwoman/neural/labels"
 import { labelSetContract } from "@mailwoman/neural/labels/semantic-tags"
 import { readAddressSystemRegistry } from "@mailwoman/neural/tools/address-system-registry"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 import { drawnRows } from "../audits/census.ts"
 import { resolveSourceWeights } from "../audits/epoch/mixture.ts"

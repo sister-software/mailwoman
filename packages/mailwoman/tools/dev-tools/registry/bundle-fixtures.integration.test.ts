@@ -10,8 +10,8 @@
  *   only a record pool holds, so they measure the emitted bytes rather than the import graph.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { workspacePath } from "@mailwoman/core/paths"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 import { build } from "esbuild"
 import { describe, expect, it } from "vitest"
 

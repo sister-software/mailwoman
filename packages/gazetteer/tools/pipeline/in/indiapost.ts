@@ -9,7 +9,7 @@
  * features published under Government Open Data License – India (`LicenseRef-GODL-India`).
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

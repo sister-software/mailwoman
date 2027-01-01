@@ -17,12 +17,12 @@
  *   go through the same adapter and error mapping they do against the publisher.
  */
 
-import { APIClient } from "@mailwoman/core/api"
-import { type StubResult, stubTransport } from "@mailwoman/core/api/test-transport"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
 import { silentLogger } from "@mailwoman/logger"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
+import { APIClient } from "@mailwoman/transport"
+import { type StubResult, stubTransport } from "@mailwoman/transport/test/transport"
 import { describe, expect, it } from "vitest"
 
 import {

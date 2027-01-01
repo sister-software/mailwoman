@@ -20,12 +20,12 @@
  *   [--data-root <dir>] [--out registry/models/dedup-gbt-en-us.ts]`
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { makeDirectories, writeLocalFile } from "@mailwoman/core/fs/writers"
 import { makeLcg } from "@mailwoman/core/math/random"
 import { isoDate } from "@mailwoman/core/utils"
 import { SourceHeaderSyntax, spdxHeaderText } from "@mailwoman/license/workspace-policy"
 import { block, gbtScore, trainGBT } from "@mailwoman/match"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { makeDirectories, writeLocalFile } from "@mailwoman/platform-node/fs/writers"
 import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { dirname } from "path-ts"
 

@@ -5,7 +5,7 @@
  *   GitHub CLI runner shared by check-kit utilities.
  */
 
-import { runFile } from "@mailwoman/core/scripting/process"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
 
 /**
  * Runs one GitHub CLI operation.

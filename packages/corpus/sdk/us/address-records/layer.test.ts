@@ -6,8 +6,8 @@
  *   under a version it already holds stops before it writes, and its error states the region.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalFile, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalFile, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { addressLayerFiles } from "@mailwoman/resolver-wof-sqlite/address/keys/layout"
 import { describe, expect, it } from "vitest"
 

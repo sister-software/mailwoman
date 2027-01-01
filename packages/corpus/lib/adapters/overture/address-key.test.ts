@@ -6,7 +6,7 @@
  *   address key of the row it replaces.
  */
 
-import { writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
+import { writeLocalJSONLFile } from "@mailwoman/platform-node/fs/writers"
 import { describe, expect, it } from "vitest"
 
 import { overtureAddressBlock, overtureAddressKey } from "#adapters/overture/address-key"

@@ -10,8 +10,8 @@
  *   recognition breadth against it would read the shortfall as the world rather than as the file.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { removePathIfPresent, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { removePathIfPresent, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { resolvePath } from "path-ts"
 import { describe, expect, it } from "vitest"
 

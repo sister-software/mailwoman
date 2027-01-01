@@ -23,12 +23,12 @@
  *   https://huggingface.co/datasets/sister-software/mailwoman-osm-ni-postcode-fold.
  */
 
-import { md5File } from "@mailwoman/core/crypto/hash"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { removePathIfPresent } from "@mailwoman/core/fs/writers"
-import { repoRootPath } from "@mailwoman/core/paths"
 import { GEONAMES_ID_BASE, OVERTURE_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { LayerTier } from "@mailwoman/license/publication"
+import { md5File } from "@mailwoman/platform-node/crypto/hash"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { tableExists } from "@mailwoman/sqlite/introspection"

@@ -6,7 +6,7 @@
  *   never written to, so the flag parses and has no effect.
  */
 
-import { OPTION_INITIALISMS, optionPropertyName } from "@mailwoman/core/scripting/arguments"
+import { OPTION_INITIALISMS, optionPropertyName } from "@mailwoman/platform-node/scripting/arguments"
 import { describe, expect, expectTypeOf, test } from "vitest"
 
 import type { CommandSpec, OptionsOf } from "#cli/native/spec"

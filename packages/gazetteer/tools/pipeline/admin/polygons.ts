@@ -9,10 +9,6 @@
  *   or deprecated record the same way.
  */
 
-import { md5File } from "@mailwoman/core/crypto/hash"
-import { wofReposPath } from "@mailwoman/core/data-root"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import {
 	createLayerManifestTable,
 	LayerFreshnessPolicy,
@@ -22,6 +18,10 @@ import {
 } from "@mailwoman/core/layers"
 import { isoDate } from "@mailwoman/core/utils"
 import { LayerTier } from "@mailwoman/license/publication"
+import { md5File } from "@mailwoman/platform-node/crypto/hash"
+import { wofReposPath } from "@mailwoman/platform-node/data-root"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"

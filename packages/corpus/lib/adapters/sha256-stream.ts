@@ -5,7 +5,7 @@
  *   The incremental digest the runner records in `manifest.json`.
  */
 
-import { createHash, type Hash } from "@mailwoman/core/crypto/hash"
+import { createHash, type Hash } from "@mailwoman/platform-node/crypto/hash"
 
 /**
  * A digest built from chunks rather than from one value.

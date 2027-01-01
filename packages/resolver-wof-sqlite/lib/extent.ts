@@ -9,7 +9,7 @@
  *   box-coverage and place-coverage shares, and tags every row with `containment: "polygon" | "bbox"`.
  */
 
-import { allRows } from "@mailwoman/core/utils"
+import { allRows } from "@mailwoman/platform-node/utils/sqlite-rows"
 import { boundsAreaM2, boundsIntersect, splitBoundsAtAntimeridian, type LatLonBounds } from "@mailwoman/spatial/bbox"
 import { isValidLatitude, isValidLongitude } from "@mailwoman/spatial/coordinate/bounds"
 import { boundsIntersectionAreaM2 } from "@mailwoman/spatial/geometries/clip"

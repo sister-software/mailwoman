@@ -10,15 +10,15 @@
  *   region subtag is the place's country, when one exists.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalJSONLFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { readReleaseConfig, weightsPackageByCountry } from "@mailwoman/core/repo/release-config"
 import { sprIDFromPlaceID } from "@mailwoman/core/resolver"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { QUERY_SHAPES, type QueryShape } from "@mailwoman/corpus/tools/recipes/prominent/places"
 import { type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { DEFAULT_WEIGHTS_LOCALE } from "@mailwoman/neural/weights/families"
 import { foldNFKCWhitespace } from "@mailwoman/normalize/fold"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalJSONLFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { readReleaseConfig, weightsPackageByCountry } from "@mailwoman/platform-node/repo/release-config"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { resolvePath } from "path-ts"

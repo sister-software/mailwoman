@@ -8,8 +8,8 @@
  *   each source's completion record. Both reach the same two files through this one function.
  */
 
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import type { LicensePolicy } from "@mailwoman/license/policy"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import type { SourceRightsAdmission } from "@mailwoman/source-register/corpus-inputs"
 import { committedRowLicenses } from "@mailwoman/source-register/row-license"
 import { freezeTrainingManifest, type SourceDecisionTable } from "@mailwoman/source-register/training-manifest"

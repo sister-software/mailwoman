@@ -12,8 +12,8 @@
  *   The endpoint exists to let clients distinguish those cases.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { stampLayerManifest } from "@mailwoman/gazetteer/tools/pipeline/manifest/stamp-manifest"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { readFreshness } from "mailwoman/diagnostics/freshness"
 import type { PathBuilder } from "path-ts"

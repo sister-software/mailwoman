@@ -16,8 +16,8 @@
  *   `--required` overrides the config's `data.required_place_coverage`, to measure a config that sets none.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 import { loadTrainingConfig } from "../../config.ts"
 import { hostPath } from "../../sampler.ts"

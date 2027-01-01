@@ -14,18 +14,19 @@
  *     node packages/ban/tools/build/address-point-database.ts --depts 48,2A,05 --out /tmp/ban-sample
  */
 
-import { md5File } from "@mailwoman/core/crypto/hash"
-import { currentSourcePath } from "@mailwoman/core/data-root"
-import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { LayerFreshnessPolicy, scriptBuildCommand } from "@mailwoman/core/layers"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { gitHead } from "@mailwoman/core/repo/git"
+import { LayerFreshnessPolicy } from "@mailwoman/core/layers"
 import { AddressLifecycleStatus } from "@mailwoman/core/resolver"
-import { runIfScript } from "@mailwoman/core/scripting"
-import { extractDelimited, parseArguments } from "@mailwoman/core/scripting/arguments"
 import { isoSeconds } from "@mailwoman/core/utils"
 import { assertTierMatchesLicense, LayerTier } from "@mailwoman/license/publication"
+import { md5File } from "@mailwoman/platform-node/crypto/hash"
+import { currentSourcePath } from "@mailwoman/platform-node/data-root"
+import { pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { scriptBuildCommand } from "@mailwoman/platform-node/module/build-command"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { gitHead } from "@mailwoman/platform-node/repo/git"
+import { runIfScript } from "@mailwoman/platform-node/scripting"
+import { extractDelimited, parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import {
 	type AddressLayerBuildSummary,
 	type AddressSourceTerms,

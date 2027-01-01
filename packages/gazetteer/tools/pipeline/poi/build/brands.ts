@@ -25,11 +25,11 @@
  *      point (`POISourceRow`) and `chooseCategoryColumn`'s pure-function-over-decoded-rows pattern.
  */
 
-import { makeDirectories, writeLocalFile } from "@mailwoman/core/fs/writers"
 import { readLayerManifest, type layerschemadatabase } from "@mailwoman/core/layers"
-import { workspacePathBuilder } from "@mailwoman/core/paths"
-import { allRows } from "@mailwoman/core/utils"
 import { obligationFindings, ObligationRefusal } from "@mailwoman/license/refusals"
+import { makeDirectories, writeLocalFile } from "@mailwoman/platform-node/fs/writers"
+import { workspacePathBuilder } from "@mailwoman/platform-node/paths"
+import { allRows } from "@mailwoman/platform-node/utils/sqlite-rows"
 import type { BrandRecord, POIBrandSourceLayer, POIBrandTable } from "@mailwoman/poi-taxonomy"
 import { poiDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { POIDatabase } from "@mailwoman/resolver-wof-sqlite/poi"

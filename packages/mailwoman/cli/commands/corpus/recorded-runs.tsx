@@ -10,7 +10,7 @@
  *   The runs' rows join a corpus as an overlay, so `corpus build` never reads them.
  */
 
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { Box, Text } from "ink"
 

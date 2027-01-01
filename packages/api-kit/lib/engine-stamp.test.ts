@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi"
-import { buildEngineStamp } from "@mailwoman/core/license"
+import { buildEngineStamp } from "@mailwoman/license/runtime"
 import { expect, test } from "vitest"
 
 import { engineHeaders, EngineStampSchema, withEngineStamp } from "#index"

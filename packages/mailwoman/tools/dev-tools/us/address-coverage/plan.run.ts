@@ -13,12 +13,12 @@
  *   kept with its recorded license and a null job, and the members the new plan adds are counted.
  */
 
-import { currentSourcePath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { buildOpenAddressesPlan, createOpenAddressesClient } from "@mailwoman/corpus/sdk/fetch/openaddresses"
 import { cachedRun, type OpenAddressesPlanEntry } from "@mailwoman/corpus/sdk/us/address-records/layer"
+import { currentSourcePath } from "@mailwoman/platform-node/data-root"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 const { values } = parseArguments({ options: { out: { type: "string" }, previous: { type: "string" } } })
 

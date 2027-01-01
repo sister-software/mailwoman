@@ -18,12 +18,12 @@ import {
 	type PlaceSuggestionPayload,
 } from "@mailwoman/browser-runtime/autocomplete-index"
 import { AUTOCOMPLETE_INDEX_EXTENSION } from "@mailwoman/browser-runtime/resources"
-import { makeDirectories, writeLocalFile, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { isoSeconds } from "@mailwoman/core/utils"
 import {
 	REGION_AND_COARSER_PLACETYPES,
 	SUB_LOCALITY_PLACETYPES,
 } from "@mailwoman/gazetteer/whosonfirst/placetypes/specificity"
+import { makeDirectories, writeLocalFile, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { openBuiltClient } from "@mailwoman/sqlite/sealed"
 import type { PathBuilderLike } from "path-ts"
 import { resolvePathBuilder } from "path-ts"

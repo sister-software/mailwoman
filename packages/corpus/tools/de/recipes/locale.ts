@@ -24,9 +24,9 @@
  * ({@link ortsteilStreetComponents}).
  */
 
-import { currentSourcePath } from "@mailwoman/core/data-root"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { mulberry32 as makeMulberry32 } from "@mailwoman/core/utils"
+import { currentSourcePath } from "@mailwoman/platform-node/data-root"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"

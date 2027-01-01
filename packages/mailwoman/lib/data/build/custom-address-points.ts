@@ -9,7 +9,6 @@
  */
 
 import { worldCountries } from "@mailwoman/codex/country/sets"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import {
 	ArtifactFormat,
 	type ArtifactSourceInput,
@@ -22,9 +21,10 @@ import {
 	type BuiltArtifact,
 	ServingRole,
 } from "@mailwoman/core/layers"
-import { pathToFileURL } from "@mailwoman/core/module/file-url"
 import { isoDate } from "@mailwoman/core/utils"
 import { assertAdmissibleLicenseExpression } from "@mailwoman/license/obligations"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathToFileURL } from "@mailwoman/platform-node/module/file-url"
 import { getCountryByAlpha2 } from "@mailwoman/registry/iso3166/records"
 import { STREET_KEY_NORMALIZATION, streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { basename, resolvePath } from "path-ts"

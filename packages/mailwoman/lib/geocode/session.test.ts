@@ -3,8 +3,8 @@
 
 import { setTimeout as sleep } from "node:timers/promises"
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { ServingRole } from "@mailwoman/core/layers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { expect, test } from "vitest"
 
 import { replaceActiveSelection } from "#data/catalog"

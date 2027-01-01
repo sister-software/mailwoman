@@ -5,11 +5,11 @@
  * The host wait over a scratch lock directory, a fake clock and a stubbed CI reader.
  */
 
-import { createFakeClock } from "@mailwoman/core/api/test-clocks"
-import { acquireDirectoryLock } from "@mailwoman/core/fs/lock"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { hostName } from "@mailwoman/core/utils/system"
+import { acquireDirectoryLock } from "@mailwoman/platform-node/fs/lock"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { createFakeClock } from "@mailwoman/platform-node/test/clocks"
+import { hostName } from "@mailwoman/platform-node/utils/system"
 import { describe, expect, it } from "vitest"
 
 import type { CIRunsReading } from "#check-kit/ci-runs"

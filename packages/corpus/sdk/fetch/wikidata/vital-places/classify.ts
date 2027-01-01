@@ -11,10 +11,10 @@
  * Each class's roots are cached in a JSON file, so a rerun asks only about classes it hasn't seen.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { formatQuantity } from "@mailwoman/core/resources/locale"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { errorMessage } from "@mailwoman/sdk/errors/schema"
 import type { PathBuilderLike } from "path-ts"
 

@@ -10,7 +10,7 @@
 
 import type { R2Bucket } from "@cloudflare/workers-types"
 import { DEFAULT_LOCALE } from "@mailwoman/browser-runtime/classify"
-import { hexOf, sha256Bytes } from "@mailwoman/core/crypto/digest"
+import { hexOf, sha256Bytes } from "@mailwoman/license/crypto/digest"
 import {
 	validateLearnedRankerArtifact,
 	type LearnedCandidateRankerArtifact,

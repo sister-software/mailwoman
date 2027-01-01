@@ -7,9 +7,9 @@
  *   The output requires an http origin because the tile server doesn't serve `file:` origins.
  */
 
-import { dataRootPath, tempRootPath } from "@mailwoman/core/data-root"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
 import { isPresent } from "@mailwoman/core/values/objects"
+import { dataRootPath, tempRootPath } from "@mailwoman/platform-node/data-root"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
 import { readLatestAddressLayerManifest } from "@mailwoman/resolver-wof-sqlite/address/keys/layout"
 import type { AddressDetailDatabase } from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
 import type { GeoFeature, GeoFeatureCollection, PointLiteral } from "@mailwoman/spatial"

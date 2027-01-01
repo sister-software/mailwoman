@@ -8,12 +8,12 @@
  *   It strips ANSI codes before matching stdout.
  */
 
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { type ProcessProgress, runFile } from "@mailwoman/core/scripting/process"
-import { childEnv } from "@mailwoman/core/scripting/utils"
 import { stripANSI } from "@mailwoman/core/strings/terminal"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { type ProcessProgress, runFile } from "@mailwoman/platform-node/scripting/process"
+import { childEnv } from "@mailwoman/platform-node/scripting/utils"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { expect, test } from "vitest"
 
@@ -56,7 +56,7 @@ async function runHarness(harness: string, ...args: string[]): Promise<{ stdout:
 const HARNESS = `
 	import { createElement as h, useEffect } from "react"
 	import { render } from "ink"
-	import { TypedEventTarget } from "@mailwoman/core/utils/events"
+	import { TypedEventTarget } from "@mailwoman/platform-node/utils/events"
 	import { ProgressLines, useProgressFeed } from "mailwoman/cli/kit"
 	${TERMINAL}
 
@@ -99,7 +99,7 @@ const DOWNLOAD_HARNESS = `
 	import { createServer } from "node:http"
 	import { createElement as h, useEffect } from "react"
 	import { render } from "ink"
-	import { streamToDisk } from "@mailwoman/core/utils"
+	import { streamToDisk } from "@mailwoman/transport/stream-to-disk"
 	import { ProgressLines, TransferProgress, useProgressFeed } from "mailwoman/cli/kit"
 	${TERMINAL}
 

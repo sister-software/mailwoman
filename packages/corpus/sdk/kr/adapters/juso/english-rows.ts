@@ -9,8 +9,8 @@
  * 17 columns and zero coordinate columns, labeled `이용허락범위 제한 없음` on `data.go.kr` (`15050414`).
  */
 
-import { decodeByteStream } from "@mailwoman/core/fs/streams"
-import { listZipEntries, readZipEntry } from "@mailwoman/core/fs/zip"
+import { decodeByteStream } from "@mailwoman/platform-node/fs/streams"
+import { listZipEntries, readZipEntry } from "@mailwoman/platform-node/fs/zip"
 import type { PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"
 

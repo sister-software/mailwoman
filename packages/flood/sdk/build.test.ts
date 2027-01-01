@@ -7,8 +7,8 @@
  *   the same empty geometry answer carrying opposite meanings.
  */
 
-import { statPath } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { rectangleRing } from "@mailwoman/spatial"
 import { latLngToCell } from "@sister.software/h3"
 import type { PathBuilder } from "path-ts"

@@ -5,9 +5,9 @@
  * @file Tests for {@linkcode parseExhibit21}/{@linkcode fetchExhibit21}.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { htmlToText } from "@mailwoman/core/html/text"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
+import { htmlToText } from "@mailwoman/transport/html/text"
 import { describe, expect, it } from "vitest"
 
 import { fetchExhibit21, parseExhibit21, type SECDocumentClient } from "#sdk/exhibit21"

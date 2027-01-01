@@ -14,7 +14,7 @@
  *   still reads back as `<record>`.
  */
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
 
 /**
  * The separator between a record's id and the per-row discriminator.

@@ -5,10 +5,10 @@
  * Isolate-scoped commercial license verification and expiry-aware caching for `engine-worker`.
  */
 
-import { verifyLicenseKey } from "@mailwoman/core/license/key"
-import { buildEngineStamp } from "@mailwoman/core/license/stamp"
 import { licenseExpiryInstant } from "@mailwoman/license/product/token"
 import { trustedLicenseSigningKeys } from "@mailwoman/license/product/trust"
+import { verifyLicenseKey } from "@mailwoman/license/runtime/key"
+import { buildEngineStamp } from "@mailwoman/license/runtime/stamp"
 import type { EngineStamp } from "@mailwoman/sdk/wire/geocode"
 
 /**

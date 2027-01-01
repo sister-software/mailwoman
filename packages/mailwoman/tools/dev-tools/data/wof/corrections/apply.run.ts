@@ -22,11 +22,11 @@
  *   --ledger '/path/to/corrections/*.checked.jsonl' --dry-run --report corrections.json
  */
 
-import { wofReposPath } from "@mailwoman/core/data-root"
-import { sortedGlob } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { integerArgument, parseArguments } from "@mailwoman/core/scripting/arguments"
 import { applyCorrectionLedgers } from "@mailwoman/gazetteer/tools/pipeline/wof/corrections/apply"
+import { wofReposPath } from "@mailwoman/platform-node/data-root"
+import { sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { integerArgument, parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 const { values } = parseArguments({

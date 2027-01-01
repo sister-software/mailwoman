@@ -10,8 +10,8 @@
  */
 
 import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { WORK_BUDGET_NODE_DEFAULT, WORK_BUDGET_WORKER_DEFAULT } from "@mailwoman/core/resolver"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import {
 	LEARNED_RANKER_ARTIFACT_VERSION,

@@ -6,11 +6,11 @@
  *   before it plans, and keeps the active generation's files. Run `yarn compile` before this suite.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { ServingRole } from "@mailwoman/core/layers"
-import { runFile } from "@mailwoman/core/scripting/process"
-import { childEnv } from "@mailwoman/core/scripting/utils"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
+import { childEnv } from "@mailwoman/platform-node/scripting/utils"
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest"
 
 import { replaceActiveSelection } from "#data/catalog"

@@ -30,9 +30,9 @@
 
 import { open } from "node:fs/promises"
 
-import { APIClient } from "@mailwoman/core/api"
-import { makeDirectories, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { rootAttribute } from "@mailwoman/core/html/document"
+import { makeDirectories, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { APIClient } from "@mailwoman/transport"
+import { rootAttribute } from "@mailwoman/transport/html/document"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

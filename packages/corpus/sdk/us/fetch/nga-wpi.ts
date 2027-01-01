@@ -18,18 +18,18 @@
  *   Invoke via `mailwoman corpus fetch nga-wpi`.
  */
 
-import { APIClient } from "@mailwoman/core/api"
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { statPath } from "@mailwoman/core/fs/readers/stat"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { statPath } from "@mailwoman/platform-node/fs/readers/stat"
 import {
 	makeDirectories,
 	movePath,
 	removePathIfPresent,
 	stagingSiblingPath,
 	writeLocalFile,
-} from "@mailwoman/core/fs/writers"
-import { readZipEntry } from "@mailwoman/core/fs/zip"
+} from "@mailwoman/platform-node/fs/writers"
+import { readZipEntry } from "@mailwoman/platform-node/fs/zip"
+import { APIClient } from "@mailwoman/transport"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { readCSVRecords } from "#recipes/scaffold"

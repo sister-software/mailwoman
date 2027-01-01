@@ -11,7 +11,7 @@ import {
 	type OperationContext,
 	type OperationEffect,
 	operationDefiner,
-} from "@mailwoman/core/scripting"
+} from "@mailwoman/platform-node/scripting"
 
 /**
  * What every release operation receives beside its input.

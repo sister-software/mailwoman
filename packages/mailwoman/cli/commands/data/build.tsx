@@ -14,12 +14,12 @@
  *   This command reports a missing package or tool before it acquires anything.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { type BuildRecipe, BuildRecipeName } from "@mailwoman/core/layers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { Text } from "ink"
 
 import {
@@ -291,7 +291,7 @@ async function build(
 	const needsRemoteClient = report.inputs.some((planned) => !planned.input.localPath)
 
 	const client = needsRemoteClient
-		? new (await import("@mailwoman/core/api")).APIClient({
+		? new (await import("@mailwoman/transport")).APIClient({
 				displayName: "mailwoman data build",
 				minRequestIntervalMs: 150,
 				retry: true,

@@ -8,13 +8,13 @@
 
 /// <reference types="node" />
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { repoRootPathBuilder } from "@mailwoman/core/paths"
-import { GitClient, workingTreeFiles } from "@mailwoman/core/repo/git"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { runCLICommand } from "@mailwoman/core/scripting/command"
-import { isProcessError, type ProcessOutput, runFile } from "@mailwoman/core/scripting/process"
-import { availableParallelism } from "@mailwoman/core/utils/system"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { repoRootPathBuilder } from "@mailwoman/platform-node/paths"
+import { GitClient, workingTreeFiles } from "@mailwoman/platform-node/repo/git"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { runCLICommand } from "@mailwoman/platform-node/scripting/command"
+import { isProcessError, type ProcessOutput, runFile } from "@mailwoman/platform-node/scripting/process"
+import { availableParallelism } from "@mailwoman/platform-node/utils/system"
 import { chunks } from "spliterator"
 import { Globerator } from "spliterator/node/fs"
 

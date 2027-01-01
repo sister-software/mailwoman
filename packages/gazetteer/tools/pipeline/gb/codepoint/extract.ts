@@ -32,10 +32,10 @@
  *   A human debugging a postcode can `grep` the same bytes the builder saw.
  */
 
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { readLocalBuffer, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
-import { extractZipEntries, listZipEntries } from "@mailwoman/core/fs/zip"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { readLocalBuffer, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
+import { extractZipEntries, listZipEntries } from "@mailwoman/platform-node/fs/zip"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 /**

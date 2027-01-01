@@ -9,8 +9,8 @@
  *   WOF leg ingests whatever repositories are present.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { getRow } from "@mailwoman/core/utils"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { getRow } from "@mailwoman/platform-node/utils/sqlite-rows"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 

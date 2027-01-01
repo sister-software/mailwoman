@@ -4,8 +4,8 @@
 import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
 
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { afterAll, describe, expect, it } from "vitest"
 
 import { readAttribution, TileSource } from "#tile-source"

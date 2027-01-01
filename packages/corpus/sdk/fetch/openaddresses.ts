@@ -1,22 +1,22 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { isoDate, isoSeconds } from "@mailwoman/core/utils"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { currentSourcePath } from "@mailwoman/platform-node/data-root"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { readFileRange, readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { statPath, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { openWriteStream, pipeline } from "@mailwoman/platform-node/fs/streams"
+import { movePath, removePathIfPresent, makeDirectories } from "@mailwoman/platform-node/fs/writers"
+import { spawnProcess } from "@mailwoman/platform-node/scripting/process"
+import { OPENADDRESSES_BATCH_URL } from "@mailwoman/source-register/sources/openaddresses"
 /**
  * Fetch from batch.openaddresses.io: a country collection, or individual sources' latest job outputs.
  */
 /* oxlint-disable sister-software/prefer-region-over-marks -- these markers label steps inside one
    procedure rather than sections of declarations. A region there folds no element a reader wants folded. */
-import { APIClient, isSuccessStatus } from "@mailwoman/core/api"
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { currentSourcePath } from "@mailwoman/core/data-root"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { readFileRange, readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { statPath, pathExists } from "@mailwoman/core/fs/readers/stat"
-import { openWriteStream, pipeline } from "@mailwoman/core/fs/streams"
-import { movePath, removePathIfPresent, makeDirectories } from "@mailwoman/core/fs/writers"
-import { spawnProcess } from "@mailwoman/core/scripting/process"
-import { isoDate, isoSeconds } from "@mailwoman/core/utils"
-import { OPENADDRESSES_BATCH_URL } from "@mailwoman/source-register/sources/openaddresses"
+import { APIClient, isSuccessStatus } from "@mailwoman/transport"
 import { resolvePath, type PathBuilderLike } from "path-ts"
 import { AsyncSpliterator } from "spliterator"
 

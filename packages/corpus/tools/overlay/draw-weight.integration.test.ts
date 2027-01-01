@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { openDuckDB } from "@mailwoman/duckdb"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { describe, expect, it } from "vitest"
 
 import { readSplitAttribute, type SplitAttributeFile } from "#overlay/split/attribute"

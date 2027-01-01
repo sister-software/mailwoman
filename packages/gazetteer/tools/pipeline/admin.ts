@@ -12,12 +12,12 @@
  */
 
 import { OVERTURE_GAZETTEER_RELEASE as DEFAULT_OVERTURE_RELEASE } from "@mailwoman/core/asset/overture-pins"
-import { md5File } from "@mailwoman/core/crypto/hash"
-import { dataRootPath, wofReposPath } from "@mailwoman/core/data-root"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { removePath, writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
-import { repoRootPath } from "@mailwoman/core/paths"
 import { createPhaseClock, formatPhaseTimings, isoDate, type PhaseTiming } from "@mailwoman/core/utils"
+import { md5File } from "@mailwoman/platform-node/crypto/hash"
+import { dataRootPath, wofReposPath } from "@mailwoman/platform-node/data-root"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { removePath, writeLocalJSONLFile } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import type { OvertureWOFMatchDatabase } from "@mailwoman/resolver-wof-sqlite/schema/overture-match"

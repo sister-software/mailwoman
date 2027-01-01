@@ -25,8 +25,6 @@
  *   so the provider leaves it unattached and lists it in `unreadExtracts`.
  */
 
-import { sortedGlob } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import {
 	LayerManifestState,
 	probeLayerManifest,
@@ -39,6 +37,8 @@ import type {
 	RegionDatabases,
 	RegionLayerDatabase,
 } from "@mailwoman/core/resolver"
+import { sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { openAddressLayerLookup } from "@mailwoman/resolver-wof-sqlite"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { basename, dirname, type PathBuilder } from "path-ts"

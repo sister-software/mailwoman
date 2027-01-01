@@ -11,9 +11,9 @@
  *   finished checkpoint's outputs without a word.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { isDirectory, tryStat } from "@mailwoman/core/fs/readers/stat"
-import { removePathIfPresent } from "@mailwoman/core/fs/writers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { isDirectory, tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
 import type { PathBuilder } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

@@ -10,9 +10,14 @@
  *   They also check that third-party artifacts stay outside Mailwoman's inventory counts.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { changeMode, createSymbolicLink, makeDirectories, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import type { layerschemadatabase } from "@mailwoman/core/layers/schema"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import {
+	changeMode,
+	createSymbolicLink,
+	makeDirectories,
+	writeLocalTextFile,
+} from "@mailwoman/platform-node/fs/writers"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilder } from "path-ts"
 import { afterAll, describe, expect, it } from "vitest"

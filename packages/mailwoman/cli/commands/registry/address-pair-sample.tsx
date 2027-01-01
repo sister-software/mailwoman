@@ -7,8 +7,8 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 
 import {
 	type CommandSpec,
@@ -43,7 +43,7 @@ const RegistryAddressPairSample: CommandComponent<typeof spec> = ({ options }) =
 			dataRoot: { dataRootPath },
 			sample: { addressPairSample },
 		} = await allKeyed({
-			dataRoot: import("@mailwoman/core/data-root"),
+			dataRoot: import("@mailwoman/platform-node/data-root"),
 			sample: import("@mailwoman/entity-resolution/tools/address-pairs/sample"),
 		})
 

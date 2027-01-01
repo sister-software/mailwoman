@@ -13,9 +13,9 @@
  *   Example `releases.json`: { "address-points": "2026-05-20.0", "interpolation": "TIGER2023" }
  */
 
-import { tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { UnreadableArtifactError, UnreadableReason } from "@mailwoman/core/layers"
+import { tryReadLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { addressPointDatabaseRoot, interpolationDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
 import { JSONParseError, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePathBuilder, type PathBuilder, type PathBuilderLike } from "path-ts"

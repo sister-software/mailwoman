@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { Box, Text } from "ink"
 
 import { type CommandSpec, CommandTaskResult, type CommandComponent, useCommandTask, useStageProgress } from "#cli-kit"
@@ -57,8 +57,8 @@ const GazetteerRelease: CommandComponent<typeof spec> = ({ options }) => {
 			},
 			paths2: { wofDatabasePath },
 		} = await allKeyed({
-			dataRoot: import("@mailwoman/core/data-root"),
-			paths: import("@mailwoman/core/paths"),
+			dataRoot: import("@mailwoman/platform-node/data-root"),
+			paths: import("@mailwoman/platform-node/paths"),
 			pipeline: import("@mailwoman/gazetteer/tools/pipeline"),
 			paths2: import("@mailwoman/resolver-wof-sqlite/paths"),
 		})

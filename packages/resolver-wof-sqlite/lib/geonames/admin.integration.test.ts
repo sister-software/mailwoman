@@ -7,8 +7,8 @@
  * region to country ancestry, so `parentID` scoping and adminCoherence reach the gap countries.
  */
 
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile, writeLocalFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile, writeLocalFile } from "@mailwoman/platform-node/fs/writers"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { afterAll, beforeAll, expect, test } from "vitest"
 

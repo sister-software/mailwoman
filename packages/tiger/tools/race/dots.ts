@@ -6,8 +6,8 @@
  *   it belongs to, making no statement about any individual address.
  */
 
-import { tempRootPath } from "@mailwoman/core/data-root"
-import { openWriteStream } from "@mailwoman/core/fs/streams"
+import { tempRootPath } from "@mailwoman/platform-node/data-root"
+import { openWriteStream } from "@mailwoman/platform-node/fs/streams"
 import { tryParsingJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 

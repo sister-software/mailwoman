@@ -11,11 +11,11 @@
  *   lists, so the GPU run checks it in milliseconds without hashing a parquet file.
  */
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { isFile } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { readTrainingConfig, typedTrainingConfig } from "@mailwoman/corpus/training/config/load"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { isFile } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { orderedJSON } from "@mailwoman/sdk/values/json"
 
 import { hostPath } from "#tools/training/sampler"

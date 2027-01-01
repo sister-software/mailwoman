@@ -16,9 +16,9 @@
  *   to an effect interface or registers a listener.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
+import { readWorkspaceDirectories } from "@mailwoman/platform-node/repo/workspaces"
 import { resolvePath } from "path-ts"
 import * as ts from "typescript/ast"
 

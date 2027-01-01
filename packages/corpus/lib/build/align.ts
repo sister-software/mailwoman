@@ -9,15 +9,15 @@
  *   build to resume at the next adapter without aligning earlier adapters again.
  */
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { openWriteStream, type WriteStream } from "@mailwoman/core/fs/streams"
-import { truncateFile } from "@mailwoman/core/fs/writers"
 import {
 	createLicenseVerdictCache,
 	type LicensePolicy,
 	type LicenseRefusalKind,
 	type LicenseVerdictCache,
 } from "@mailwoman/license/policy"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { openWriteStream, type WriteStream } from "@mailwoman/platform-node/fs/streams"
+import { truncateFile } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilder } from "path-ts"
 

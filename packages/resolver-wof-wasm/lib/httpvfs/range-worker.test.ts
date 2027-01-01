@@ -9,10 +9,10 @@
 // oxlint-disable-next-line no-restricted-imports -- Atomics.wait blocks the test thread so the helper runs in a real OS thread
 import { Worker as NodeWorker } from "node:worker_threads"
 
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { pathToFileURL } from "@mailwoman/core/module/file-url"
-import { resolveModulePath } from "@mailwoman/core/module/resolvers"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { pathToFileURL } from "@mailwoman/platform-node/module/file-url"
+import { resolveModulePath } from "@mailwoman/platform-node/module/resolvers"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest"
 

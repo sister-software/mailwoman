@@ -10,7 +10,7 @@
  *   so `--allow-unplanned` keeps that path runnable — loudly.
  */
 
-import { OperationEffect } from "@mailwoman/core/scripting"
+import { OperationEffect } from "@mailwoman/platform-node/scripting"
 import { z } from "zod"
 
 import { defineOperation } from "#release-kit/operation"

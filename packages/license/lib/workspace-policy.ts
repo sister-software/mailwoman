@@ -190,9 +190,17 @@ export const WORKSPACE_LICENSE_POLICY: Readonly<Record<string, WorkspaceLicenseP
 		tier: PermissivenessTier.PermissiveMinimal,
 		role: "scaffolder",
 	},
+	"packages/logger": {
+		tier: PermissivenessTier.PermissiveMinimal,
+		role: "primitives",
+	},
 	"packages/maplibre-geocoder": {
 		tier: PermissivenessTier.PermissivePatent,
 		role: "client-sdk",
+	},
+	"packages/platform-node": {
+		tier: PermissivenessTier.PermissiveMinimal,
+		role: "primitives",
 	},
 	"packages/registry": {
 		tier: PermissivenessTier.PermissivePatent,
@@ -202,6 +210,10 @@ export const WORKSPACE_LICENSE_POLICY: Readonly<Record<string, WorkspaceLicenseP
 	"packages/sdk": {
 		tier: PermissivenessTier.PermissiveMinimal,
 		role: "wire-types",
+	},
+	"packages/transport": {
+		tier: PermissivenessTier.PermissiveMinimal,
+		role: "primitives",
 	},
 }
 

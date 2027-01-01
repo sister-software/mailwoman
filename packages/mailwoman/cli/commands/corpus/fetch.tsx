@@ -10,11 +10,11 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { currentSourcePath } from "@mailwoman/core/data-root"
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import type { FetchSourceID } from "@mailwoman/corpus/sdk/fetch"
 import type { FetchSummary } from "@mailwoman/corpus/sdk/fetch/download/network"
 import type { FetchDestinations } from "@mailwoman/corpus/sdk/fetch/storage"
+import { currentSourcePath } from "@mailwoman/platform-node/data-root"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
 import { Text } from "ink"
 
 import {
@@ -286,7 +286,7 @@ const FETCHERS = {
 	openaddresses: async (base, options) => {
 		const { openaddresses, readers } = await allKeyed({
 			openaddresses: import("@mailwoman/corpus/sdk/fetch/openaddresses"),
-			readers: import("@mailwoman/core/fs/readers"),
+			readers: import("@mailwoman/platform-node/fs/readers"),
 		})
 
 		const planned = options.plan

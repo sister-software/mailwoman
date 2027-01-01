@@ -13,10 +13,10 @@
 
 import { cloudflareTest } from "@cloudflare/vitest-plugin"
 import { OSM_RELEASE } from "@mailwoman/browser-runtime/resources"
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { LayerFreshnessPolicy } from "@mailwoman/core/layers"
 import { LayerTier } from "@mailwoman/license/publication"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import { localAddressStatementRunner } from "@mailwoman/resolver-wof-sqlite/address/keys/local-runner"
 import { AddressKeyPointLookup } from "@mailwoman/resolver-wof-sqlite/address/keys/point-lookup"

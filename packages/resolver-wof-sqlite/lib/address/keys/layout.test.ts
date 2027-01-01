@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { createSymbolicLink, writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { createSymbolicLink, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { resolvePath } from "path-ts"
 import { describe, expect, it } from "vitest"
 

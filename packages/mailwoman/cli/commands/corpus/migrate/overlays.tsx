@@ -12,7 +12,7 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 
 import { type CommandSpec, CommandTaskResult, type CommandComponent, useCommandTask } from "#cli-kit"
 
@@ -39,7 +39,7 @@ const Cmd: CommandComponent<typeof spec> = ({ options }) => {
 			manifest: { baseManifestFiles, localManifestFilePath },
 			overlayParquet: { migrateOverlayParquet },
 		} = await allKeyed({
-			readers: import("@mailwoman/core/fs/readers"),
+			readers: import("@mailwoman/platform-node/fs/readers"),
 			manifest: import("@mailwoman/corpus/overlay/manifest"),
 			overlayParquet: import("@mailwoman/corpus/tools/migrate/overlay-parquet"),
 		})

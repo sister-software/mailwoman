@@ -28,10 +28,10 @@
  *   Fixtures cannot exercise those source-dependent checks.
  */
 
-import { formatFileSize } from "@mailwoman/core/fs/readers/stat"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { buildSHA as resolveBuildSHA } from "@mailwoman/gazetteer/tools/pipeline/manifest/stamp-manifest"
+import { formatFileSize } from "@mailwoman/platform-node/fs/readers/stat"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
 
 import {
 	type CommandSpec,

@@ -10,6 +10,7 @@ import {
 	isServiceRuntimeLandmark,
 	landmarkBounds,
 	landmarkCovering,
+	resolveLandmarkElevationReference,
 	selectConvertiblePublicLandmarks,
 	type Landmark,
 } from "#landmarks"
@@ -65,6 +66,15 @@ describe("data/landmarks.json", () => {
 		expect(brooklyn?.deckProfile?.[0]?.elevationM).toBe(25.5)
 		expect(brooklyn?.deckProfile?.at(-1)?.elevationM).toBe(25.5)
 		expect(Math.max(...(brooklyn?.deckProfile?.map((point) => point.elevationM) ?? []))).toBe(41.1)
+	})
+
+	it("defaults Landmark.elevationReference to ground and preserves explicit sea elevationReference", () => {
+		for (const landmark of LANDMARKS) {
+			expect(resolveLandmarkElevationReference(landmark)).toBe("ground")
+		}
+
+		expect(resolveLandmarkElevationReference({ elevationReference: "sea" })).toBe("sea")
+		expect(resolveLandmarkElevationReference({ elevationReference: "ground" })).toBe("ground")
 	})
 })
 

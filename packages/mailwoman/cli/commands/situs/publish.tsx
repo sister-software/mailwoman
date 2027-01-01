@@ -6,7 +6,7 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 
 import {
 	type CommandSpec,
@@ -75,17 +75,17 @@ const SitusPublish: CommandComponent<typeof spec> = ({ options }) => {
 			pathTs: { dirname, resolvePath },
 			sleep: { sleep },
 		} = await allKeyed({
-			dataRoot: import("@mailwoman/core/data-root"),
-			readers: import("@mailwoman/core/fs/readers"),
-			stat: import("@mailwoman/core/fs/readers/stat"),
-			temporary: import("@mailwoman/core/fs/temporary"),
-			writers: import("@mailwoman/core/fs/writers"),
+			dataRoot: import("@mailwoman/platform-node/data-root"),
+			readers: import("@mailwoman/platform-node/fs/readers"),
+			stat: import("@mailwoman/platform-node/fs/readers/stat"),
+			temporary: import("@mailwoman/platform-node/fs/temporary"),
+			writers: import("@mailwoman/platform-node/fs/writers"),
 			layout: import("@mailwoman/resolver-wof-sqlite/address/keys/layout"),
 			attributionLedger: import("@mailwoman/resolver-wof-sqlite/address/keys/attribution"),
 			mixedLayer: import("#data/terms/mixed-layer"),
 			publicBucket: import("@mailwoman/gazetteer/tools/publish/public-bucket"),
 			pathTs: import("path-ts"),
-			sleep: import("@mailwoman/core/utils/sleep"),
+			sleep: import("@mailwoman/platform-node/utils/sleep"),
 		})
 
 		type Manifest = import("@mailwoman/resolver-wof-sqlite/address/keys/layout").AddressLayerCountryManifest

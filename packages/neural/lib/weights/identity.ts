@@ -8,12 +8,12 @@
  * so a replaced binary can't inherit a stale model card's identity.
  */
 
-import { fromBase64URL } from "@mailwoman/core/crypto/base64url"
-import { createHash } from "@mailwoman/core/crypto/hash"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { openReadStream } from "@mailwoman/core/fs/streams"
 import type { ModelArtifactIdentity } from "@mailwoman/core/geocode/shape-exposure"
+import { fromBase64URL } from "@mailwoman/license/crypto/base64url"
+import { createHash } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { openReadStream } from "@mailwoman/platform-node/fs/streams"
 import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { basename, dirname, type PathBuilderLike, resolvePath } from "path-ts"
 

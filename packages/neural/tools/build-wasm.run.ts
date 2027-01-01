@@ -16,12 +16,12 @@
  * Usage: `node packages/neural/tools/build-wasm.run.ts [--check]`
  */
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { readLocalBuffer, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { replaceFileAtomically, writeLocalFile } from "@mailwoman/core/fs/writers"
-import { repoRootPath, workspacePath } from "@mailwoman/core/paths"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { runFile } from "@mailwoman/core/scripting/process"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalBuffer, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { replaceFileAtomically, writeLocalFile } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPath, workspacePath } from "@mailwoman/platform-node/paths"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { type FormatConfig, format } from "oxfmt"
 

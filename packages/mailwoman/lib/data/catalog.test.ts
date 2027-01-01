@@ -6,10 +6,10 @@
  *   generation, rolls back to the generation it replaced, and reports a damaged artifact instead of skipping it.
  */
 
-import { tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import * as writers from "@mailwoman/core/fs/writers"
 import { type ActiveSelection, ServingRole, UnreadableArtifactError } from "@mailwoman/core/layers"
+import { tryReadLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import * as writers from "@mailwoman/platform-node/fs/writers"
 import type { PathBuilderLike } from "path-ts"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 

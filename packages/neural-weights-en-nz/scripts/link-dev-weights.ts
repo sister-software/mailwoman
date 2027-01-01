@@ -27,7 +27,7 @@
  *   so the anchor channel resolves off for en-nz until that extract is built.
  */
 
-import { currentSourcePath } from "@mailwoman/core/data-root"
+import { currentSourcePath } from "@mailwoman/platform-node/data-root"
 import {
 	committedSoftFeedLinks,
 	materializeDevOverlay,

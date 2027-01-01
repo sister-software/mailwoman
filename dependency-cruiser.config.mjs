@@ -54,6 +54,7 @@ const LOADED_WITHOUT_AN_IMPORT = [
 	// `@mailwoman/neural`'s `./onnx-runner` and `./native/runner` are the cases.
 	"(^|/)lib/onnx/runner/browser[.]ts$",
 	"(^|/)lib/native/runner/browser[.]ts$",
+	"(^|/)lib/runtime/docs-site/edge[.]ts$",
 ]
 
 /**
@@ -182,25 +183,24 @@ const config = {
 		{
 			name: "no-browser-or-edge-to-node",
 			comment:
-				"Browser, edge, and MIT/Apache leaf workspaces (including Storybook `*.stories.tsx`) must not import " +
-				"Node builtins (`node:*`) or Node-only `@mailwoman/core` subpaths (`fs`, `env`, `module`, `scripting`, " +
-				"`repo`, `data-root`, `paths`, `utils/sleep`, `utils/system`, `utils/events`, `crypto/hash`). " +
+				"Browser, edge, and isomorphic domain packages (including Storybook `*.stories.tsx`) must not import " +
+				"Node builtins (`node:*`), `@mailwoman/platform-node`, or `@mailwoman/transport`. " +
 				"Use `@mailwoman/sdk` primitives or Web-standard APIs instead.",
 			severity: "error",
 			from: {
-				path: "^packages/(?:react|earth|cartographer|browser-runtime|tile-worker|api-worker|engine-worker|hono|sdk|registry)/",
+				path: "^packages/(?:sdk|core|registry|license|logger|cartographer|maplibre-geocoder|maplibre-scene-controls|react|earth|browser-runtime|tile-worker|api-worker|engine-worker|hono)/",
 				pathNot: [
 					"[.]test[.]tsx?$",
 					"[.]spec[.]tsx?$",
 					"^packages/[^/]+/(?:tools|test)/",
+					"^packages/license/lib/(?:runtime[.]ts$|runtime/(?:key/file|configured|install-id|provenance|publication|branch|status|docs-site)[.]ts$)",
+					"^packages/logger/lib/(?:ink[.]ts$|node/)",
 					"(^|/)(?:vitest|vitest[.]node|vitest[.]browser|vitest[.]workers|vite|playwright|styleframe)[.]config[.](?:js|cjs|mjs|ts)$",
 					"(^|/)[.]storybook/",
 				],
 			},
 			to: {
-				path:
-					"^node:|" +
-					"^packages/core/lib/(?:fs|env|module|scripting|repo|data-root|paths|utils/sleep|utils/system|utils/events|crypto/hash)(?:/|[.]ts$)",
+				path: "^node:|^packages/platform-node/|^packages/transport/",
 				dependencyTypesNot: ["type-only", "type-import"],
 			},
 		},
@@ -228,7 +228,7 @@ const config = {
 				"seeds a generator with it.",
 			severity: "error",
 			from: {
-				path: "^packages/core/lib/(?:fs|module|utils|strings|values|math|async)(?:/|[.]ts$)",
+				path: "^packages/core/lib/(?:utils|strings|values|math|async)(?:/|[.]ts$)",
 				pathNot: "[.]test[.]tsx?$",
 			},
 			to: {

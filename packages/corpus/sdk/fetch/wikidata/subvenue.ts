@@ -7,11 +7,12 @@
  * The labels are candidates that need curation before any recipe uses them as designators.
  */
 
-import { APIClient, type ClockLike } from "@mailwoman/core/api"
-import { buildDiskStorage } from "@mailwoman/core/api/disk-storage"
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { makeDirectories, writeLocalFile } from "@mailwoman/core/fs/writers"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { makeDirectories, writeLocalFile } from "@mailwoman/platform-node/fs/writers"
+import type { ClockLike } from "@mailwoman/sdk/async/clock"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
+import { APIClient } from "@mailwoman/transport"
+import { buildDiskStorage } from "@mailwoman/transport/disk-storage"
 import type { PathBuilder, PathBuilderLike } from "path-ts"
 
 import type { BaseFetchOptions, FetchSummary } from "#sdk/fetch/download"

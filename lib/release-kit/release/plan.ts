@@ -16,10 +16,10 @@
  *   the same commit with the same manifests produce the same plan regardless of where they live.
  */
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { dirtyTrackedFiles, gitHead } from "@mailwoman/core/repo/git"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
+import { dirtyTrackedFiles, gitHead } from "@mailwoman/platform-node/repo/git"
 import { canonicalJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 

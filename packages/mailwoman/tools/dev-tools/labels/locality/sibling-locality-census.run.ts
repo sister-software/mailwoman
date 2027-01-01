@@ -35,11 +35,11 @@
  */
 
 import { collectNodes, buildAddressTree } from "@mailwoman/core/decoder"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFile, writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import type { ResolveNodeTrace } from "@mailwoman/core/resolver"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFile, writeLocalJSONLFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 

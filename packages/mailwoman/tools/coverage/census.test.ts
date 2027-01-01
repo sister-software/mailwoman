@@ -7,13 +7,13 @@
  *   Every failure this file pins is silent: an answer that's wrong and confident rather than thrown.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, writeLocalFile, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { readScopeConfig, shippedTrainingConfigs } from "@mailwoman/core/repo/scope-config"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, writeLocalFile, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { readScopeConfig, shippedTrainingConfigs } from "@mailwoman/platform-node/repo/scope-config"
 import {
 	buildCorpusCensus,
 	ConfigProvenance,

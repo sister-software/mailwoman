@@ -12,8 +12,8 @@
  *   the kebab name itself and derives no property.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { optionPropertyName } from "@mailwoman/core/scripting/arguments"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { optionPropertyName } from "@mailwoman/platform-node/scripting/arguments"
 import { relative } from "path-ts"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"

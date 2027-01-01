@@ -11,9 +11,9 @@
  *       [--out packages/mailwoman/tools/eval-harness/fixtures/overture-fragments-de.jsonl]
  */
 
-import { dataRootPath, snapshotSourcePath } from "@mailwoman/core/data-root"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { integerArgument, parseArguments } from "@mailwoman/core/scripting/arguments"
+import { dataRootPath, snapshotSourcePath } from "@mailwoman/platform-node/data-root"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { integerArgument, parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 import { buildDEFragmentBoard } from "#sdk/de/fragment-board"
 

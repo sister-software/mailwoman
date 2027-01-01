@@ -50,7 +50,6 @@
  *   difference as a conversion defect.
  */
 
-import type { OGCFeature } from "@mailwoman/core/api"
 import type { OutsideCoverageRow } from "@mailwoman/core/layers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import {
@@ -62,6 +61,7 @@ import {
 	type PolygonRings,
 } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import type { OGCFeature } from "@mailwoman/transport"
 import type { PathBuilderLike } from "path-ts"
 
 import { ZoningLookup, ZoningReadingKind, type ZoningReading } from "#index"

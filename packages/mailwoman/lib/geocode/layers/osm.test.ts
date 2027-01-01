@@ -2,9 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { OSM_RELEASE } from "@mailwoman/browser-runtime/resources"
-import { statPath } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
 import {
 	ACTIVE_SELECTION_FORMAT,
 	ArtifactFormat,
@@ -17,6 +14,9 @@ import {
 	type LayerInstallation,
 } from "@mailwoman/core/layers"
 import { LayerTier } from "@mailwoman/license/publication"
+import { statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, writeLocalJSONFileAtomically } from "@mailwoman/platform-node/fs/writers"
 import { normalizeStreetForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { STREET_TABLE_DDL, type StreetTableDatabase } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
 import {

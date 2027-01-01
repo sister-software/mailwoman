@@ -3,7 +3,7 @@
 
 import { DatabaseSync } from "node:sqlite"
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { resolvePath } from "path-ts"
 import { describe, expect, it } from "vitest"
 

@@ -11,8 +11,8 @@
  * and both its member names and its contents need the publisher's encoding.
  */
 
-import { decodeByteStream } from "@mailwoman/core/fs/streams"
-import { listZipEntries, readZipEntry } from "@mailwoman/core/fs/zip"
+import { decodeByteStream } from "@mailwoman/platform-node/fs/streams"
+import { listZipEntries, readZipEntry } from "@mailwoman/platform-node/fs/zip"
 import type { PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"
 

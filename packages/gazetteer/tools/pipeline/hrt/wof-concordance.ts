@@ -8,7 +8,7 @@
  *   When two active rows at the same highest placetype rank share a Wikidata QID, the QID is omitted.
  */
 
-import { replaceFileAtomically, stagingSiblingPath, writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { replaceFileAtomically, stagingSiblingPath, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

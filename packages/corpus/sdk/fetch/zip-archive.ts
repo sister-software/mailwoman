@@ -17,9 +17,9 @@
  *   the body itself makes.
  */
 
-import type { APIClient } from "@mailwoman/core/api"
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
+import type { APIClient } from "@mailwoman/transport"
 import type { PathBuilderLike } from "path-ts"
 
 /**

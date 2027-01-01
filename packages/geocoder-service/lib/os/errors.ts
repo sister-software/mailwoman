@@ -5,16 +5,16 @@
  * @file Shared types, error mapping, and request-building helpers for the code-only Ordnance Survey API clients.
  */
 
+import type { IRuntimeLogger } from "@mailwoman/logger"
+import type { ClockLike } from "@mailwoman/sdk/async/clock"
+import { ResourceError } from "@mailwoman/sdk/errors/schema"
 import {
 	API_CLIENT_DEFAULTS,
 	type APIClientConfig,
-	type ClockLike,
 	isTransientResourceError,
 	ResourceErrorKind,
 	resourceErrorKind,
-} from "@mailwoman/core/api"
-import type { IRuntimeLogger } from "@mailwoman/logger"
-import { ResourceError } from "@mailwoman/sdk/errors/schema"
+} from "@mailwoman/transport"
 
 /**
  * Default base URL for Ordnance Survey Data Hub APIs.

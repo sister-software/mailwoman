@@ -6,9 +6,9 @@
  *   keyed `street_locality` and `street_postcode` tables, and resolves synthetic AU addresses.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { LayerManifestState, probeLayerManifest, type layerschemadatabase } from "@mailwoman/core/layers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { openAddressLayerLookup } from "@mailwoman/resolver-wof-sqlite/address/keys/open"
 import { GNAF_ATTRIBUTION, GNAF_LICENSE } from "@mailwoman/source-register/sources/gnaf"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

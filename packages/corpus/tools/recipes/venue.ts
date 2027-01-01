@@ -26,10 +26,10 @@
  *   is an input on a gauntlet board, is refused.
  */
 
-import { snapshotSourcePath } from "@mailwoman/core/data-root"
 import { mulberry32 as makeMulberry32 } from "@mailwoman/core/utils"
 import { type DisposableDuckDB, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { foldCaseWhitespace } from "@mailwoman/normalize/fold"
+import { snapshotSourcePath } from "@mailwoman/platform-node/data-root"
 import { isSpacelessScriptWord, venueHeadLexicon } from "@mailwoman/poi-taxonomy/venue-heads"
 import { defaultRecipeSource } from "@mailwoman/source-register/source-names"
 import type { PathBuilderLike } from "path-ts"

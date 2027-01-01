@@ -24,9 +24,9 @@
  *   Test selection reads their edges from the census itself.
  */
 
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
+import { readWorkspaceDirectories } from "@mailwoman/platform-node/repo/workspaces"
 import { type PathBuilderLike, relative, resolvePath } from "path-ts"
 import { parallelMap } from "spliterator"
 

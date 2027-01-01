@@ -7,8 +7,8 @@
  */
 
 import { decodeAsJSON, walkNodes } from "@mailwoman/core/decoder"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { describe, expect, it, vi } from "vitest"
 
 import { NeuralAddressClassifier, type ParseOpts } from "#classifier"

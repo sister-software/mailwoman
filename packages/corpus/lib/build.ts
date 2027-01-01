@@ -11,9 +11,9 @@
  *   and the coordinator assembles the same files from the sources' records.
  */
 
-import { makeDirectories } from "@mailwoman/core/fs/writers"
-import { heapLimitBytes } from "@mailwoman/core/utils/system"
 import { createLogger } from "@mailwoman/logger"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
+import { heapLimitBytes } from "@mailwoman/platform-node/utils/system"
 import { openSourceRightsAdmission } from "@mailwoman/source-register/corpus-inputs"
 import { PathBuilder } from "path-ts"
 

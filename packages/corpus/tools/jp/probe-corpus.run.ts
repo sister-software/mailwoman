@@ -11,8 +11,8 @@
  *       [--unshippable-reason <why>]
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { integerArgument, parseArguments } from "@mailwoman/core/scripting/arguments"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { integerArgument, parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { orderedJSON } from "@mailwoman/sdk/values/json"
 import { openSourceRightsAdmission, writeSourceRightsRecord } from "@mailwoman/source-register/corpus-inputs"
 

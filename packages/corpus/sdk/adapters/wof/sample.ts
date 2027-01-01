@@ -7,8 +7,8 @@
 
 import type { ComponentTag } from "@mailwoman/codex/component"
 import { hashFNV1a } from "@mailwoman/core/coarse-placer/fnv-hash"
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { writeLocalJSONFile, writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { writeLocalJSONFile, writeLocalJSONLFile } from "@mailwoman/platform-node/fs/writers"
 
 import { canonicalDedupKey } from "#adapters/dedup-key"
 import type { CanonicalRow, RowSample } from "#types"

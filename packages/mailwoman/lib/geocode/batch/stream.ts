@@ -17,8 +17,8 @@
 
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import { type MaskProfileOptions, type MaskProfileSnapshot, mergeMaskProfileSnapshots } from "@mailwoman/core/pipeline"
-import { availableParallelism } from "@mailwoman/core/utils/system"
 import type { ColumnMapping, SourceRecord } from "@mailwoman/entity-resolution"
+import { availableParallelism } from "@mailwoman/platform-node/utils/system"
 import { parallelMapWorkers, WorkerPool } from "spliterator"
 
 import type { GeocodeBatchConfig } from "#geocode/batch/config"

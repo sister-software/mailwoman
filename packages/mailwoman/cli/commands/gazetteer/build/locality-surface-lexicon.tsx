@@ -9,7 +9,7 @@
  *   weights-package sibling at the model promote that requires it.
  */
 
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
 
 import { type CommandSpec, CommandTaskResult, type CommandComponent, useCommandTask, useStageProgress } from "#cli-kit"
 

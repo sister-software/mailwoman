@@ -6,9 +6,9 @@
  *   and a flag the user didn't type never overwrites a config file's value.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { optionPropertyName } from "@mailwoman/core/scripting/arguments"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { optionPropertyName } from "@mailwoman/platform-node/scripting/arguments"
 import { afterEach, describe, expect, test, vi } from "vitest"
 
 import { spec } from "#cli/native/commands/geocode"

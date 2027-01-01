@@ -10,8 +10,8 @@ import {
 	isSyntheticPostcodeID,
 } from "@mailwoman/core/resolver"
 import { refuseMissingOutcomeTables } from "@mailwoman/core/resolver/outcome"
-import { allRows } from "@mailwoman/core/utils"
 import { levenshteinSimilarity } from "@mailwoman/match/comparators"
+import { allRows } from "@mailwoman/platform-node/utils/sqlite-rows"
 import { partitionByContainment } from "@mailwoman/resolver"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import { SQLiteLookup, type SQLiteLookupOptions } from "@mailwoman/sqlite/lookup"

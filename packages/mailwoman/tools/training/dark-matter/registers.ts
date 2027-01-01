@@ -6,10 +6,10 @@
  * and GHSL table reader for dark-matter sidecars.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { type DuckDBConnection, escapeSQLString } from "@mailwoman/duckdb"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { dirname, resolvePath, type PathBuilderLike } from "path-ts"
 

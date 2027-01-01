@@ -12,8 +12,8 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { DEFAULT_CANDIDATE_OUT } from "@mailwoman/gazetteer/tools/pipeline/recipe/defaults"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { Box, Text } from "ink"
 
 import { type CommandSpec, CommandTaskResult, type CommandComponent, useCommandTask, useStageProgress } from "#cli-kit"
@@ -52,7 +52,7 @@ const GazetteerPublish: CommandComponent<typeof spec> = ({ options, args }) => {
 			pipeline: { defaultGazetteerVersion, publishGazetteer },
 			paths2: { wofDatabasePath },
 		} = await allKeyed({
-			paths: import("@mailwoman/core/paths"),
+			paths: import("@mailwoman/platform-node/paths"),
 			pipeline: import("@mailwoman/gazetteer/tools/pipeline"),
 			paths2: import("@mailwoman/resolver-wof-sqlite/paths"),
 		})

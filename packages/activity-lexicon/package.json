@@ -70,8 +70,8 @@
 		"access": "public"
 	},
 	"dependencies": {
-		"@mailwoman/core": "workspace:*",
 		"@mailwoman/geographic-model": "workspace:*",
+		"@mailwoman/platform-node": "workspace:*",
 		"@mailwoman/sdk": "workspace:*",
 		"@mailwoman/variant-aliases": "workspace:*"
 	},

@@ -16,13 +16,13 @@
  * `--check` leaves the file as it is and exits non-zero when the committed file differs.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
-import { workspacePath } from "@mailwoman/core/paths"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { runFile } from "@mailwoman/core/scripting/process"
 import { SourceHeaderSyntax, spdxHeaderText } from "@mailwoman/license/workspace-policy"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
 import { AdminLevel1Code } from "@mailwoman/tiger/state"
 
 const { values } = parseArguments({ options: { check: { type: "boolean", default: false } } })

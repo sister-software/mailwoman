@@ -16,11 +16,11 @@
  *   board's coins.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { SeededRandom } from "@mailwoman/core/math/random"
 import { countInto } from "@mailwoman/core/math/stats"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { orderedJSON } from "@mailwoman/sdk/values/json"
 import { stampRowLicenses } from "@mailwoman/source-register/row-license"
 import { resolvePath } from "path-ts"

@@ -14,11 +14,11 @@
  *   whose files still have the recorded sizes, and aligns every other range again from its first byte.
  */
 
-import { readFileRange, tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { openReadStream, openWriteStream, type WriteStream } from "@mailwoman/core/fs/streams"
-import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { createLicenseVerdictCache, type LicensePolicy } from "@mailwoman/license/policy"
+import { readFileRange, tryReadLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { openReadStream, openWriteStream, type WriteStream } from "@mailwoman/platform-node/fs/streams"
+import { makeDirectories, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { committedRowLicenses } from "@mailwoman/source-register/row-license"
 import { PathBuilder, type PathBuilderLike } from "path-ts"

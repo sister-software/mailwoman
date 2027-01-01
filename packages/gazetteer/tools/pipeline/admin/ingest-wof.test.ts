@@ -8,8 +8,8 @@
  *   Those cases are where a useful point matters most.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { createSymbolicLink, writeLocalFile, makeDirectories } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { createSymbolicLink, writeLocalFile, makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { createUnifiedSchema } from "@mailwoman/resolver-wof-sqlite/schema/unified"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"

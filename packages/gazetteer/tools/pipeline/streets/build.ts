@@ -8,13 +8,13 @@
  * Emits the per-country `manifest.json` (`StreetLayerManifest`) and optionally updates `streets/index.json`.
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { currentSourcePath, dataRootPath } from "@mailwoman/core/data-root"
-import { tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists, readFileSize } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
 import { isoDate } from "@mailwoman/core/utils"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { currentSourcePath, dataRootPath } from "@mailwoman/platform-node/data-root"
+import { tryReadLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists, readFileSize } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories, writeLocalJSONFileAtomically } from "@mailwoman/platform-node/fs/writers"
 import {
 	parseStreetIndex,
 	parseStreetLayerManifest,

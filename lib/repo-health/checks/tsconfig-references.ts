@@ -12,10 +12,10 @@
  *   fails until a second `yarn compile` runs.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
 import { escapeRegExp } from "@mailwoman/core/strings/regexp"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
+import { readWorkspaceDirectories } from "@mailwoman/platform-node/repo/workspaces"
 import { dirname, relative, resolvePath } from "path-ts"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck, type RepoContext } from "#repo-health/check"

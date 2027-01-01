@@ -6,10 +6,10 @@
  */
 
 import { isAlpha2CodeShape } from "@mailwoman/codex/country"
-import { APIClient, pluckResponseData } from "@mailwoman/core/api"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { SourceHeaderSyntax, spdxHeaderText } from "@mailwoman/license/workspace-policy"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
+import { APIClient, pluckResponseData } from "@mailwoman/transport"
 import { TSVSpliterator } from "spliterator"
 
 const SOURCE = "https://download.geonames.org/export/dump/countryInfo.txt"

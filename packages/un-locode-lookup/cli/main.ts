@@ -15,7 +15,7 @@
  *   (the coordinate form is the nearest-code lookup, formerly `--near`).
  */
 
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 import { buildUNLocodeDB } from "#build"
 import { UNLocodeLookup } from "#index"

@@ -3,11 +3,11 @@
 
 import type { ComponentTag } from "@mailwoman/codex/component"
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { openReadStream } from "@mailwoman/core/fs/streams"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import type { PairIndexHeaderInput } from "@mailwoman/neural/pair"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { openReadStream } from "@mailwoman/platform-node/fs/streams"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
 import { basename, PathBuilder, type PathBuilderLike } from "path-ts"
 
 import {
@@ -143,7 +143,7 @@ async function postalChildrenFor(country: string, wofDB: string | undefined, pos
 	}
 
 	const [{ dataRootPath }, { partitionPostalChildren, readChildLocations, readPostalPoints }] = await Promise.all([
-		import("@mailwoman/core/data-root"),
+		import("@mailwoman/platform-node/data-root"),
 		import("@mailwoman/gazetteer/tools/pipeline/pair/postal-children"),
 	])
 
@@ -161,7 +161,7 @@ async function postalChildrenFor(country: string, wofDB: string | undefined, pos
 const GazetteerPairIndex: CommandComponent<typeof spec> = ({ options }) => {
 	const state = useCommandTask(async () => {
 		const {
-			utils: { md5File, md5Hex },
+			hash: { md5File, md5Hex },
 			fstPrior: { normalizeFSTToken },
 			pair: { PairIndexLookup, serializePairIndex },
 			pair2: { PairIndexBuilder, applyPairIndexHoldout },
@@ -169,7 +169,7 @@ const GazetteerPairIndex: CommandComponent<typeof spec> = ({ options }) => {
 			boroughPairs: { extractBoroughPairs },
 			lieuditPairs: { extractLieuDitPairs },
 		} = await allKeyed({
-			utils: import("@mailwoman/core/utils"),
+			hash: import("@mailwoman/platform-node/crypto/hash"),
 			fstPrior: import("@mailwoman/neural/prior/fst"),
 			pair: import("@mailwoman/neural/pair"),
 			pair2: import("@mailwoman/gazetteer/tools/pipeline/pair"),

@@ -9,9 +9,6 @@
  *   read per artifact kind, and per-country coverage against `previousPlanetDate`.
  */
 
-import { sha256File, sha256Stream } from "@mailwoman/core/crypto/hash"
-import { readFileRange } from "@mailwoman/core/fs/readers"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
 import {
 	assertOSMPlanetDate,
 	compareOSMPlanetCoverage,
@@ -23,8 +20,11 @@ import {
 	osmPlanetReleaseManifestKey,
 	parseOSMPlanetReleaseManifest,
 	readLayerManifest,
-	readOSMPlanetReleaseManifest,
 } from "@mailwoman/core/layers"
+import { readOSMPlanetReleaseManifest } from "@mailwoman/osm/planet/release-io"
+import { sha256File, sha256Stream } from "@mailwoman/platform-node/crypto/hash"
+import { readFileRange } from "@mailwoman/platform-node/fs/readers"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import { openBuiltClient } from "@mailwoman/sqlite/sealed"
 import { resolvePath } from "path-ts"

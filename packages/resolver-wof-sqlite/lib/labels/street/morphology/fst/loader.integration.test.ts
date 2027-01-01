@@ -12,10 +12,10 @@
  *     dictionary build (warning, never a throw)
  */
 
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalBuffer, changeMode, writeLocalFile } from "@mailwoman/core/fs/writers"
 import { resourceDictionaryPath } from "@mailwoman/dictionaries/paths"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalBuffer, changeMode, writeLocalFile } from "@mailwoman/platform-node/fs/writers"
 import { afterAll, describe, expect, it } from "vitest"
 
 import { BinaryFSTDel1Lookup, del1SidecarPathFor, deserializeFSTWeb, serializeFST } from "#fst"

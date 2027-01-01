@@ -14,13 +14,13 @@
  *   exit code and the records it leaves on disk. Those records outlive the worker process.
  */
 
-import { readLocalJSONFile, tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { removePathIfPresent, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { cliArguments } from "@mailwoman/core/scripting/arguments"
-import { heapLimitBytes } from "@mailwoman/core/utils/system"
 import type { LicensePolicy } from "@mailwoman/license/policy"
 import { createLogger } from "@mailwoman/logger"
+import { readLocalJSONFile, tryReadLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { removePathIfPresent, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { cliArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { heapLimitBytes } from "@mailwoman/platform-node/utils/system"
 import { committedRowLicenses } from "@mailwoman/source-register/row-license"
 import { PathBuilder } from "path-ts"
 import { TextSpliterator } from "spliterator"

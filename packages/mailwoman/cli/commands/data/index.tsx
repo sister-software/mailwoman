@@ -9,7 +9,7 @@
  *   The bundle list can exceed a short terminal.
  */
 
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
 import type { PathBuilderLike } from "path-ts"
 
 import { type CommandSpec, CommandTaskResult, type CommandComponent, useCommandTask, writeRawStdout } from "#cli-kit"
@@ -102,7 +102,7 @@ function overview(dataRoot: PathBuilderLike): string {
  */
 const DataIndex: CommandComponent<typeof spec> = ({ options }) => {
 	const state = useCommandTask(async () => {
-		const { dataRootPath } = await import("@mailwoman/core/data-root")
+		const { dataRootPath } = await import("@mailwoman/platform-node/data-root")
 
 		const dataRoot = dataRootPath()
 

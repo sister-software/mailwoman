@@ -9,7 +9,7 @@
  *   an Andorran office, a site with no street line, and a street name holding a date.
  */
 
-import { workspacePath } from "@mailwoman/core/paths"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 import { JSONSpliterator } from "spliterator"
 import { describe, expect, it } from "vitest"
 

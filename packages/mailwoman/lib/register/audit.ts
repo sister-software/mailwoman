@@ -9,7 +9,6 @@
  * junk artifacts, ancestry containment, and license obligations.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { AddressPlacement } from "@mailwoman/core/resolver"
 import { type LicenseSummary, summarizeLicense } from "@mailwoman/license/obligations"
 import {
@@ -18,6 +17,7 @@ import {
 	type ObligationRefusal,
 	obligationFindings,
 } from "@mailwoman/license/refusals"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { ADDRESS_DUPLICATE_STACK_LIMIT } from "@mailwoman/resolver-wof-sqlite/address/duplicate"
 import { classifyPlacement } from "@mailwoman/resolver-wof-sqlite/address/keys/ranking"
 import type { AddressLookupDatabase } from "@mailwoman/resolver-wof-sqlite/address/keys/schema"

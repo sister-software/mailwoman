@@ -8,8 +8,8 @@
  *   The supplied prior is illustrative and the output is self-contained html.
  */
 
-import { tempRootPath } from "@mailwoman/core/data-root"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
+import { tempRootPath } from "@mailwoman/platform-node/data-root"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 /**

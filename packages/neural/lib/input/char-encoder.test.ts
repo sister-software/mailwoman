@@ -5,8 +5,8 @@
  * @file The TypeScript character encoder matches the training encoder's row encoding (`mtf-channels`) for 56 rows encoded under the v8-cjk interface (S 96, W 7, ctx 3). The set contains 50 JP board rows, 4 CN board rows with a Latin tail, one row past S and one row with an astral code point.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { describe, expect, it } from "vitest"
 
 import { encodeCharUnits, PAD_CHAR_ID, UNK_CHAR_ID } from "#input/char-encoder"

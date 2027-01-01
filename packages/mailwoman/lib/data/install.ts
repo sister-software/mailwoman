@@ -15,17 +15,6 @@
  *   A conventional-path bundle is written where its readers resolve it today, sealed and swapped into place.
  */
 
-import type { APIClient } from "@mailwoman/core/api"
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { acquireDirectoryLock } from "@mailwoman/core/fs/lock"
-import { readFileHead } from "@mailwoman/core/fs/readers"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import {
-	makeDirectories,
-	movePath,
-	removePathIfPresent,
-	writeLocalJSONFileAtomically,
-} from "@mailwoman/core/fs/writers"
 import {
 	type ActiveSelection,
 	type ArtifactManifest,
@@ -48,6 +37,16 @@ import {
 } from "@mailwoman/core/layers"
 import type { layerschemadatabase } from "@mailwoman/core/layers/schema"
 import { dataPolicyRuleOf } from "@mailwoman/license/refusals"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { acquireDirectoryLock } from "@mailwoman/platform-node/fs/lock"
+import { readFileHead } from "@mailwoman/platform-node/fs/readers"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import {
+	makeDirectories,
+	movePath,
+	removePathIfPresent,
+	writeLocalJSONFileAtomically,
+} from "@mailwoman/platform-node/fs/writers"
 import { STREET_KEY_NORMALIZATION, STREET_LOCALES } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { tableExists } from "@mailwoman/sqlite/introspection"
@@ -57,6 +56,7 @@ import {
 	sealDatabase,
 	swapDatabaseIntoPlace,
 } from "@mailwoman/sqlite/sealed/db"
+import type { APIClient } from "@mailwoman/transport"
 import { basename, dirname, type PathBuilderLike, relative, resolvePath } from "path-ts"
 
 import { catalogPaths, readInstalledManifest, replaceActiveSelection, writeInstallation } from "#data/catalog"

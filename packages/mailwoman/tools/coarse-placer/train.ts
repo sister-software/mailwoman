@@ -16,8 +16,8 @@
 
 import { COARSE_CLASSES, FEATURE_DIM, featurize } from "@mailwoman/core/coarse-placer/featurize"
 import { logsumexp, softmaxInto } from "@mailwoman/core/coarse-placer/math"
-import { makeDirectories, writeLocalBuffer, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { makeGlibcLcgInt32, shuffleWith } from "@mailwoman/core/math/random"
+import { makeDirectories, writeLocalBuffer, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { type PathBuilderLike, resolvePath, resolvePathBuilder } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 

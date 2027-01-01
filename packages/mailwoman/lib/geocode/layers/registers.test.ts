@@ -9,11 +9,11 @@
  * while share-alike or unmanifested databases fail under an obligation refusal.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
 import { LayerFreshnessPolicy } from "@mailwoman/core/layers"
 import { LayerTier } from "@mailwoman/license/publication"
 import { ObligationRefusal } from "@mailwoman/license/refusals"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import {
 	type AddressLookupDatabase,

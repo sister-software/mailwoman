@@ -14,9 +14,9 @@
  * so an `is_current = 1` filter silently emits zero rows from the real corpus.
  */
 
-import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { resolveModulePath } from "@mailwoman/core/module/resolvers"
 import { agreedHierarchyAncestors } from "@mailwoman/gazetteer/whosonfirst/hierarchy"
+import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { resolveModulePath } from "@mailwoman/platform-node/module/resolvers"
 import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 
 /**

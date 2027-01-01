@@ -31,9 +31,9 @@
  *   --corpus <corpus dir> [--json <out>]
  */
 
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { join } from "path-ts"
 
 const { values } = parseArguments({

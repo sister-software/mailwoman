@@ -10,7 +10,7 @@
  *   `cli.ts` builds the real `MCPToolDeps` and connects a transport.
  */
 
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js"

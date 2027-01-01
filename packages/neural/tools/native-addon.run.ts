@@ -15,13 +15,13 @@
  * Usage: `node packages/neural/tools/native-addon.run.ts [--target <triple>] [--zigbuild] [--out-dir <dir>] [--check]`
  */
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { makeDirectories, replaceFileAtomically } from "@mailwoman/core/fs/writers"
-import { resolveModulePath } from "@mailwoman/core/module/resolvers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { runFile } from "@mailwoman/core/scripting/process"
-import { architecture, platformName } from "@mailwoman/core/utils/system"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { makeDirectories, replaceFileAtomically } from "@mailwoman/platform-node/fs/writers"
+import { resolveModulePath } from "@mailwoman/platform-node/module/resolvers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
+import { architecture, platformName } from "@mailwoman/platform-node/utils/system"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { dirname, join } from "path-ts"
 

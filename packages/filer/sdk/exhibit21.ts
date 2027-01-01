@@ -5,12 +5,12 @@
  * See `exhibit21-parser.md` for the parsing interface and abstention rules.
  */
 
-import { narrowDocument } from "@mailwoman/core/html/document"
-import { extractTableRows, padAndDropBlankColumns, type TableCell, widestRow } from "@mailwoman/core/html/tables"
-import { BLOCK_ELEMENTS, htmlToLayoutText } from "@mailwoman/core/html/text"
 import { normalizeWhitespace } from "@mailwoman/core/strings/format"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { canonicalizeOrganizationName } from "@mailwoman/record"
+import { narrowDocument } from "@mailwoman/transport/html/document"
+import { extractTableRows, padAndDropBlankColumns, type TableCell, widestRow } from "@mailwoman/transport/html/tables"
+import { BLOCK_ELEMENTS, htmlToLayoutText } from "@mailwoman/transport/html/text"
 
 import {
 	carriesLegalDesignation,

@@ -8,9 +8,9 @@
  *   only when that body's own decision permits transform and train.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { LicenseReviewState, OperationPermission, PermissionBasis } from "@mailwoman/license/decision"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import type { RegisterDecisions } from "@mailwoman/source-register/corpus-inputs"
 import { describe, expect, it } from "vitest"
 

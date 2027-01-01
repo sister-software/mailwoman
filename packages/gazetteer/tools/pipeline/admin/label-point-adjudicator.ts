@@ -5,9 +5,9 @@
  *   Chooses between a WOF record's label point and geometry point by comparing both with a GeoNames anchor.
  */
 
-import { readUnquotedTSVText } from "@mailwoman/core/fs/delimited"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { readUnquotedTSVText } from "@mailwoman/platform-node/fs/delimited"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import type { GeoCoordinate } from "@mailwoman/spatial"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { type PathBuilderLike, resolvePathBuilder } from "path-ts"

@@ -13,12 +13,12 @@
  *     node packages/mailwoman/tools/training/libtorch.run.ts [--variant cpu | cu130] [--out <dir>]
  */
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, removePathIfPresent, writeLocalBuffer } from "@mailwoman/core/fs/writers"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { runFile } from "@mailwoman/core/scripting/process"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories, removePathIfPresent, writeLocalBuffer } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
 import { resolvePath } from "path-ts"
 
 const LIBTORCH_VERSION = "2.13.0"

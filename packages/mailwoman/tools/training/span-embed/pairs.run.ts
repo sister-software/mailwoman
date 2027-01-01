@@ -11,9 +11,9 @@
  * - `node packages/mailwoman/tools/training/span-embed/pairs.run.ts --out-dir <dir> [--splits-dir <dir>]`
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { integerArgument, parseArguments } from "@mailwoman/core/scripting/arguments"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { integerArgument, parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { resolvePath } from "path-ts"
 

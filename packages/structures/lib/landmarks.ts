@@ -136,6 +136,12 @@ export interface LandmarkCredit {
 }
 
 /**
+ * Vertical datum against which a landmark's {@link Landmark.elevationOffsetM} is measured,
+ * matching Mapbox Standard's `model-elevation-reference`.
+ */
+export type LandmarkElevationReference = "ground" | "sea"
+
+/**
  * One landmark.
  */
 export interface Landmark {
@@ -180,6 +186,11 @@ export interface Landmark {
 	 * Vertical offset in meters above active terrain or sea-level ground.
 	 */
 	elevationOffsetM?: number
+	/**
+	 * Vertical datum for {@link Landmark.elevationOffsetM} (`"ground"` terrain surface or `"sea"` level).
+	 * Defaults to `"ground"` when omitted.
+	 */
+	elevationReference?: LandmarkElevationReference
 	/**
 	 * Optional downward foundation skirt height in meters for sloped hillside sites.
 	 */
@@ -228,6 +239,15 @@ export interface Landmark {
 	 */
 	depictedWorkRights?: DepictedWorkRights
 	model: LandmarkModel
+}
+
+/**
+ * Resolves a landmark's vertical datum, defaulting omitted entries to `"ground"`.
+ */
+export function resolveLandmarkElevationReference(
+	landmark: Pick<Landmark, "elevationReference">
+): LandmarkElevationReference {
+	return landmark.elevationReference ?? "ground"
 }
 
 /**

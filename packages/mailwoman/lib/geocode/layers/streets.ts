@@ -11,9 +11,6 @@
  * Provenance (`source`, `release`, `license`, `sourceLocations`) is read from manifests.
  */
 
-import { databaseRootPath } from "@mailwoman/core/data-root"
-import { sortedGlob, tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { isDirectory, pathExists } from "@mailwoman/core/fs/readers/stat"
 import {
 	LayerManifestState,
 	probeLayerManifest,
@@ -32,6 +29,9 @@ import type {
 } from "@mailwoman/core/resolver"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
 import { parseDataPolicy } from "@mailwoman/license/refusals"
+import { databaseRootPath } from "@mailwoman/platform-node/data-root"
+import { sortedGlob, tryReadLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { isDirectory, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import {
 	parseStreetIndex,
 	parseStreetLayerManifest,

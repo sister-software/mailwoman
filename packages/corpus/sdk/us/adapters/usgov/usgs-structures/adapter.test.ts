@@ -10,7 +10,7 @@
  *   full address in a layer that doesn't train.
  */
 
-import { workspacePath } from "@mailwoman/core/paths"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 import { JSONSpliterator } from "spliterator"
 import { describe, expect, it } from "vitest"
 

@@ -10,12 +10,12 @@
  *   Ported from the Python builders' `countries/jp/corpora/sources.py`.
  */
 
-import { dataRootPath, snapshotSourcePath } from "@mailwoman/core/data-root"
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { countInto } from "@mailwoman/core/math/stats"
 import { codePointLength } from "@mailwoman/core/strings/code-points"
 import { isDecimalDigits, splitLines } from "@mailwoman/core/strings/unicode"
+import { dataRootPath, snapshotSourcePath } from "@mailwoman/platform-node/data-root"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import type { PathBuilderLike } from "path-ts"
 
 import { parquetRowGroupRows } from "#parquet/readers"

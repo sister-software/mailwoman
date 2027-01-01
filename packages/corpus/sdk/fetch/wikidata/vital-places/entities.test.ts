@@ -2,17 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { SUPPORT_TARGETS } from "@mailwoman/codex/support"
-import { createFakeClock, type FakeClock, realDelay } from "@mailwoman/core/api/test-clocks"
+import { silentLogger } from "@mailwoman/logger"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalJSONLFile } from "@mailwoman/platform-node/fs/writers"
+import { createFakeClock, type FakeClock, realDelay } from "@mailwoman/platform-node/test/clocks"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import {
 	type AxiosOverrides,
 	type StubRequestConfig,
 	type StubResult,
 	stubTransport,
-} from "@mailwoman/core/api/test-transport"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
-import { silentLogger } from "@mailwoman/logger"
-import { stringifyJSON } from "@mailwoman/sdk/values/json"
+} from "@mailwoman/transport/test/transport"
 import { describe, expect, it } from "vitest"
 
 import {

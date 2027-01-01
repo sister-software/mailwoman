@@ -16,10 +16,10 @@
  *   --country BW --geonames-id 933773 [--dry-run]
  */
 
-import { dataRootPath, wofReposPath } from "@mailwoman/core/data-root"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { integerArgument, parseArguments, requiredArgument } from "@mailwoman/core/scripting/arguments"
 import { backfillGeoNamesPlaces, readGeoNamesPlaces } from "@mailwoman/gazetteer/tools/pipeline/wof/geonames/backfill"
+import { dataRootPath, wofReposPath } from "@mailwoman/platform-node/data-root"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { integerArgument, parseArguments, requiredArgument } from "@mailwoman/platform-node/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { JSONSpliterator } from "spliterator"
 

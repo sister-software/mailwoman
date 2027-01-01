@@ -22,9 +22,9 @@
  * `ad:LocatorName`. 26 designators read `S/N`.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { makeDirectories, removePathIfPresent, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { workspacePath } from "@mailwoman/core/paths"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { makeDirectories, removePathIfPresent, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilderLike } from "path-ts"
 import { describe, expect, it } from "vitest"

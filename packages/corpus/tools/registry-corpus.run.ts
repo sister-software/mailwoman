@@ -11,7 +11,7 @@
  *       [--stats-sample 50000] [--max-row-groups <n>] [--seed 42] [--force] [--unshippable-reason <why>]
  */
 
-import { integerArgument, parseArguments, requiredArgument } from "@mailwoman/core/scripting/arguments"
+import { integerArgument, parseArguments, requiredArgument } from "@mailwoman/platform-node/scripting/arguments"
 import { orderedJSON } from "@mailwoman/sdk/values/json"
 import { openSourceRightsAdmission, writeSourceRightsRecord } from "@mailwoman/source-register/corpus-inputs"
 

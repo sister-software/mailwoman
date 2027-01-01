@@ -24,9 +24,9 @@
  *     [--split train] [--stride 18] [--country GB] [--json <out>]
  */
 
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

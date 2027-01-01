@@ -10,9 +10,9 @@
  *   and the receipt sits beside the extract.
  */
 
-import { assertVintage, snapshotSourcesRoot } from "@mailwoman/core/data-root"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { isoDate } from "@mailwoman/core/utils"
+import { assertVintage, snapshotSourcesRoot } from "@mailwoman/platform-node/data-root"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import type { PathBuilder, PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

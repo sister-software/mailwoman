@@ -18,9 +18,6 @@
  *   Under the mixture, presence is a precondition, and the draws decide.
  */
 
-import { md5Bytes } from "@mailwoman/core/crypto/hash"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { isFile } from "@mailwoman/core/fs/readers/stat"
 import { recordIDSQL } from "@mailwoman/corpus/adapters/record-id"
 import type { CorpusDeletion } from "@mailwoman/corpus/overlay/deletions"
 import { baseManifestFiles, localManifestFilePath } from "@mailwoman/corpus/overlay/manifest"
@@ -49,6 +46,9 @@ import {
 	wofRecordStorePathFor,
 	wofRepositories,
 } from "@mailwoman/gazetteer/whosonfirst/record-store"
+import { md5Bytes } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { isFile } from "@mailwoman/platform-node/fs/readers/stat"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 
 import { readListedGroups } from "../prominent/records.ts"

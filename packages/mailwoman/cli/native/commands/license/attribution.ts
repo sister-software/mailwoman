@@ -11,9 +11,9 @@
  *   Upstream attribution and share-alike conditions still apply.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { resolvePackageDirectory } from "@mailwoman/core/module/resolvers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { resolvePackageDirectory } from "@mailwoman/platform-node/module/resolvers"
 import type { PathBuilder } from "path-ts"
 
 /**

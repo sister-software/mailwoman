@@ -10,8 +10,8 @@
  *   `street-locale.test.ts` (same normalizer).
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import type { PathBuilder } from "path-ts"
 import { afterAll, expect, test } from "vitest"
 

@@ -75,7 +75,7 @@
 	},
 	"dependencies": {
 		"@mailwoman/annotations": "workspace:*",
-		"@mailwoman/core": "workspace:*",
+		"@mailwoman/platform-node": "workspace:*",
 		"@mailwoman/sdk": "workspace:*",
 		"@mailwoman/spatial": "workspace:*",
 		"@mailwoman/sqlite": "workspace:*",

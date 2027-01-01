@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { mtfNode } from "@mailwoman/mtf/tools/sampler/native"
 import { IGNORE_INDEX } from "@mailwoman/neural/labels"
 import type { AddressSystemRegistry } from "@mailwoman/neural/tools/address-system-registry"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { parseJSONStrict, stringifyJSON, orderedJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, test } from "vitest"
 

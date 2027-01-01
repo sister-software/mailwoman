@@ -14,7 +14,7 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { makeDirectories, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { Box, Text } from "ink"
 import { dirname } from "path-ts"
 
@@ -36,7 +36,7 @@ const GazetteerAffixRelabel: CommandComponent<typeof spec> = ({ options }) => {
 		const {
 			us: { AbbreviationToDirectional, DirectionalToAbbreviationMap, NAME_PRONE_US_SUFFIXES, US_STREET_SUFFIX_LOOKUP },
 			paths: { repoRootPathBuilder },
-		} = await allKeyed({ us: import("@mailwoman/codex/us"), paths: import("@mailwoman/core/paths") })
+		} = await allKeyed({ us: import("@mailwoman/codex/us"), paths: import("@mailwoman/platform-node/paths") })
 
 		const output = options.out ?? repoRootPathBuilder("data", "gazetteer", "affix-relabel-lexicon-v2.json")
 

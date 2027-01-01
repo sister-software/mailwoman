@@ -10,8 +10,8 @@
  *   changed path also gives the WOF id of the record that changed.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { changedFiles, git } from "@mailwoman/core/repo/git"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { changedFiles, git } from "@mailwoman/platform-node/repo/git"
 import { basename, type PathBuilderLike, resolvePath } from "path-ts"
 
 import { baseManifestFiles, localManifestFilePath } from "#overlay/manifest"

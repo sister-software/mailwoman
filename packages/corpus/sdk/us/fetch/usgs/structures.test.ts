@@ -9,11 +9,11 @@
  *   The service text is what its MapServer description stated on 2026-11-11.
  */
 
-import { APIClient } from "@mailwoman/core/api"
-import { type StubResult, stubTransport } from "@mailwoman/core/api/test-transport"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { silentLogger } from "@mailwoman/logger"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { APIClient } from "@mailwoman/transport"
+import { type StubResult, stubTransport } from "@mailwoman/transport/test/transport"
 import { JSONSpliterator } from "spliterator"
 import { describe, expect, it } from "vitest"
 

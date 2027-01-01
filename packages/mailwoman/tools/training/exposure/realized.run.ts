@@ -20,12 +20,12 @@
  *       <output_dir>/exposure-realized-from-0.rows.json [--json <report.json>]
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { mtfNode } from "@mailwoman/mtf/tools/sampler/native"
 import type { LabelSetName } from "@mailwoman/neural/labels"
 import { labelSetContract } from "@mailwoman/neural/labels/semantic-tags"
 import { readAddressSystemRegistry } from "@mailwoman/neural/tools/address-system-registry"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { dirname, join } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 

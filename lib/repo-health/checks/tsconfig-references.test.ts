@@ -6,8 +6,8 @@
  *   sub-root projects, reference cycles, and the live checkout.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { describe, expect, test } from "vitest"
 
 import type { RepoContext } from "#repo-health/check"

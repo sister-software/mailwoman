@@ -12,9 +12,9 @@
  *   A key that omits the code generating the cached thing is a stale-artifact machine.
  */
 
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { removePath, writeLocalBuffer, writeLocalFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import type { NamedPath } from "@mailwoman/core/paths"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { removePath, writeLocalBuffer, writeLocalFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import type { NamedPath } from "@mailwoman/platform-node/paths"
 import { basename, type PathBuilder } from "path-ts"
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest"
 

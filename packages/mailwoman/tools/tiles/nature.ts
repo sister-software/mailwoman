@@ -6,9 +6,9 @@
  * and runs `hrt` to build a standalone `nature.pmtiles` archive.
  */
 
-import { makeDirectories } from "@mailwoman/core/fs/writers"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { runProcess } from "@mailwoman/core/scripting/process"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { runProcess } from "@mailwoman/platform-node/scripting/process"
 import type { BBox2DLiteral } from "@mailwoman/spatial/bbox"
 import { fetchCOGWindowToGeoTIFF } from "@mailwoman/spatial/geotiff"
 import { lonLatToQuadkey } from "@mailwoman/spatial/projection/web-mercator"

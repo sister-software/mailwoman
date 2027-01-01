@@ -5,8 +5,8 @@
  * @file Tests CORES registration parsing and fetching against saved HTML pages.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { describe, expect, it } from "vitest"
 
 import { toFRN, type FRN } from "#frn"

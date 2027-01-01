@@ -21,7 +21,6 @@
  *   The layer is `shipped` unless a contributing license has a share-alike obligation.
  */
 
-import { removePathIfPresent } from "@mailwoman/core/fs/writers"
 import { type StructureSource, structureRecordCountry } from "@mailwoman/corpus/structures/source"
 import { LayerTier } from "@mailwoman/license/publication"
 import {
@@ -33,6 +32,7 @@ import {
 	readLicenseRecord,
 } from "@mailwoman/license/record"
 import type { POISourceRow } from "@mailwoman/osm/sdk/extract/poi"
+import { removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
 import { getPOICategory } from "@mailwoman/poi-taxonomy/lookup"
 import type { POIDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"

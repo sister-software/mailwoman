@@ -5,12 +5,12 @@
  *   Inventories databases in the data root and reports their provenance and symlink targets.
  */
 
-import { databaseRootPath } from "@mailwoman/core/data-root"
-import type { Dirent } from "@mailwoman/core/fs/readers"
-import { pathExists, readLink, isSymbolicLink, statPath } from "@mailwoman/core/fs/readers/stat"
 import { LayerManifestState, type LayerManifestRead, probeLayerManifest } from "@mailwoman/core/layers/manifest"
 import type { layerschemadatabase } from "@mailwoman/core/layers/schema"
-import { getRow } from "@mailwoman/core/utils"
+import { databaseRootPath } from "@mailwoman/platform-node/data-root"
+import type { Dirent } from "@mailwoman/platform-node/fs/readers"
+import { pathExists, readLink, isSymbolicLink, statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { getRow } from "@mailwoman/platform-node/utils/sqlite-rows"
 import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { tableExists } from "@mailwoman/sqlite/introspection"

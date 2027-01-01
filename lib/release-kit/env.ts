@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { $private as corePrivate, liveEnv } from "@mailwoman/core/env"
+import { $private as corePrivate, liveEnv } from "@mailwoman/platform-node/env"
 import { $public as resolverPublic } from "@mailwoman/resolver-wof-sqlite/env"
 
 import { PrivateReleaseEnvSchema, PublicReleaseEnvSchema } from "./env/schema.ts"

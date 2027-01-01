@@ -21,9 +21,9 @@
  *   and the config omits is excluded by construction. The record reports that exclusion instead of a zero draw.
  */
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { dataRootPath } from "@mailwoman/core/data-root"
 import { LicenseObligation, summarizeLicense } from "@mailwoman/license/obligations"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilder } from "path-ts"
 

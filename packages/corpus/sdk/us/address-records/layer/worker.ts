@@ -9,9 +9,9 @@
  *   The state's own `build.json` records its record and refusal counts.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { cliArguments } from "@mailwoman/core/scripting/arguments"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { cliArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 import {
 	buildUSAddressLayer,

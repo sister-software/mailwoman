@@ -11,8 +11,8 @@
  *   It is pure JSON with no weights, so it is CI-safe.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { resolveModulePath } from "@mailwoman/core/module/resolvers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { resolveModulePath } from "@mailwoman/platform-node/module/resolvers"
 import { describe, expect, test } from "vitest"
 
 /**

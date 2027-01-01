@@ -8,10 +8,10 @@
  *   It returns `{}` when the database is missing or the country is unregistered.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { LayerFreshnessPolicy } from "@mailwoman/core/layers"
 import { LicenseObligation, summarizeLicense } from "@mailwoman/license/obligations"
 import { LayerTier } from "@mailwoman/license/publication"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import { AddressNameForm } from "@mailwoman/resolver-wof-sqlite/address/record"
 import {

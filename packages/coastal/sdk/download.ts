@@ -19,7 +19,7 @@
  *   this URL returns http 200 with `size_download=70296882`, the whole file.
  */
 
-import { downloadZippedGeodatabase, type GeodatabaseVintageOptions } from "@mailwoman/core/utils"
+import { downloadZippedGeodatabase, type GeodatabaseVintageOptions } from "@mailwoman/transport/geodatabase-archive"
 
 /**
  * The resource name the catalogue entry uses for the file geodatabase.

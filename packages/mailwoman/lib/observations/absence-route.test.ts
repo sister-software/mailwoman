@@ -13,7 +13,6 @@
  */
 
 import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import {
 	createLayerCoverageTable,
 	createLayerManifestTable,
@@ -25,6 +24,7 @@ import type { POIIntent, POIQueryResult, POIResult } from "@mailwoman/core/pipel
 import { CoverageBasis } from "@mailwoman/evidence"
 import type { CompiledGeographicModel } from "@mailwoman/geographic-model"
 import { LayerTier } from "@mailwoman/license/publication"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import type { POIDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
 import { shortCellToInt } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

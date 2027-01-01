@@ -11,9 +11,9 @@
  *   The coverage recipe lives in `gazetteer-pipeline/defaults.ts`.
  */
 
-import { formatFileSize } from "@mailwoman/core/fs/readers/stat"
-import { CommandError } from "@mailwoman/core/scripting/command"
 import { formatPhaseTimings } from "@mailwoman/core/utils"
+import { formatFileSize } from "@mailwoman/platform-node/fs/readers/stat"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 
 import {
 	type CommandSpec,

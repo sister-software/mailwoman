@@ -9,9 +9,9 @@
 
 import { OVERTURE_ADDRESSES_RELEASE } from "@mailwoman/core/asset/overture-pins"
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
-import { CommandError } from "@mailwoman/core/scripting/command"
 import type { LayerSourceExclusion } from "@mailwoman/license/admission"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import type { AddressSourceTerms } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import type { AddressRecord } from "@mailwoman/resolver-wof-sqlite/address/record"
 import { EXCLUDE_SHARE_ALIKE_SOURCES, EXCLUDE_UNREAD_SOURCES } from "@mailwoman/source-register/us/rights"
@@ -365,7 +365,7 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 			paths: { addressPointDatabaseRoot },
 		} = await allKeyed({
 			client: import("@mailwoman/sqlite/client"),
-			dataRoot: import("@mailwoman/core/data-root"),
+			dataRoot: import("@mailwoman/platform-node/data-root"),
 			paths: import("@mailwoman/resolver-wof-sqlite/paths"),
 		})
 
@@ -652,7 +652,7 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 			stampManifest: import("@mailwoman/gazetteer/tools/pipeline/manifest/stamp-manifest"),
 			layers: import("@mailwoman/core/layers"),
 			publication: import("@mailwoman/license/publication"),
-			paths: import("@mailwoman/core/paths"),
+			paths: import("@mailwoman/platform-node/paths"),
 		})
 
 		const preliminaryTerms = await manifestTerms({

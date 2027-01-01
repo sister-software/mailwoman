@@ -9,10 +9,10 @@
  *   A record that cannot be read raises an error with its path, never an empty list.
  */
 
-import type { Dirent } from "@mailwoman/core/fs/readers"
-import { tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
 import { selectedSources, UnreadableArtifactError, UnreadableReason } from "@mailwoman/core/layers"
+import type { Dirent } from "@mailwoman/platform-node/fs/readers"
+import { tryReadLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
 import type { PathBuilderLike } from "path-ts"
 import { resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"

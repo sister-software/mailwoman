@@ -9,7 +9,7 @@
  *   national filer in 53 jurisdictions.
  */
 
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { describe, expect, it } from "vitest"
 
 import type { Form499Row } from "#sdk/form499"

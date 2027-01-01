@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { currentSourcePath, dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { isFile, pathExists } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { createSymbolicLink, makeDirectories, writeLocalFile } from "@mailwoman/core/fs/writers"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { workspacePath } from "@mailwoman/core/paths"
-import { runFileSync } from "@mailwoman/core/scripting/process"
+import { currentSourcePath, dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { isFile, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { createSymbolicLink, makeDirectories, writeLocalFile } from "@mailwoman/platform-node/fs/writers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
+import { workspacePath } from "@mailwoman/platform-node/paths"
+import { runFileSync } from "@mailwoman/platform-node/scripting/process"
 import { PathBuilder } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 import { afterAll, describe, expect, test, vi } from "vitest"

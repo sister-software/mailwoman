@@ -81,9 +81,11 @@
 	"dependencies": {
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/dossier": "workspace:*",
+		"@mailwoman/platform-node": "workspace:*",
 		"@mailwoman/sdk": "workspace:*",
 		"@mailwoman/spatial": "workspace:*",
 		"@mailwoman/sqlite": "workspace:*",
+		"@mailwoman/transport": "workspace:*",
 		"@sister.software/h3": "^1.1.0",
 		"kysely": "^0.29.9",
 		"path-ts": "^2.5.0"

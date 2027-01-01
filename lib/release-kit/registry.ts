@@ -12,7 +12,7 @@
  *   They do not import operation modules directly.
  */
 
-import { findOperation as findRegisteredOperation } from "@mailwoman/core/scripting"
+import { findOperation as findRegisteredOperation } from "@mailwoman/platform-node/scripting"
 
 import type { ReleaseOperation } from "#release-kit/operation"
 import { blessPackage } from "#release-kit/operations/bless-package"

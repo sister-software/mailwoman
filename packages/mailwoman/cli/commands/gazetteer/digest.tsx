@@ -36,7 +36,7 @@ const GazetteerDigest: ParsedCommandComponent<{ countryColumn?: string; out?: st
 		} = await allKeyed({
 			digest: import("@mailwoman/sqlite/sealed/digest"),
 			sealed: import("@mailwoman/sqlite/sealed"),
-			writers: import("@mailwoman/core/fs/writers"),
+			writers: import("@mailwoman/platform-node/fs/writers"),
 		})
 
 		const digests: Record<string, Awaited<ReturnType<typeof databaseContentDigest>>> = {}

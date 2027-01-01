@@ -8,9 +8,9 @@
  */
 
 import type { AddressNode } from "@mailwoman/core/decoder"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { ResolverBackend } from "@mailwoman/core/resolver"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { findPostcodeCountryScope } from "@mailwoman/resolver"
 import { WOFCandidateTableLookup } from "@mailwoman/resolver-wof-sqlite"
 import { JSONSpliterator } from "spliterator"

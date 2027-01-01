@@ -9,7 +9,7 @@
  *   so these helpers are how a flag becomes a boolean and a comma list becomes an array.
  */
 
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
 import { z } from "zod"
 
 /**

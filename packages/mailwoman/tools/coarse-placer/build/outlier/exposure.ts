@@ -13,8 +13,8 @@
 
 import { scriptOf } from "@mailwoman/core/coarse-placer/featurize"
 import { hashFNV1a } from "@mailwoman/core/coarse-placer/fnv-hash"
-import { databaseRootPath, dataRootPath } from "@mailwoman/core/data-root"
-import { appendLocalTextFile } from "@mailwoman/core/fs/writers"
+import { databaseRootPath, dataRootPath } from "@mailwoman/platform-node/data-root"
+import { appendLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { type PathBuilderLike, resolvePath } from "path-ts"

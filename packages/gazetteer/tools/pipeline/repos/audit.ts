@@ -20,8 +20,8 @@
  *   The audit lists strays so a sync or a build log can say so.
  */
 
-import { entryLeadsToDirectory, pathExists } from "@mailwoman/core/fs/readers/stat"
-import { gitSync } from "@mailwoman/core/repo/git"
+import { entryLeadsToDirectory, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { gitSync } from "@mailwoman/platform-node/repo/git"
 import { type PathBuilder, type PathBuilderLike, resolvePathBuilder } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

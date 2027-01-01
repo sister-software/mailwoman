@@ -16,8 +16,8 @@
  *   The reader doesn't infer a date from file modification time or filename.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import type { NamedPath } from "@mailwoman/core/paths"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import type { NamedPath } from "@mailwoman/platform-node/paths"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { basename } from "path-ts"
 

@@ -6,11 +6,11 @@
  *   before a release packs it.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { assertAddressSystemWidth, parseAddressSystemTable } from "@mailwoman/neural/labels/address-system"
 import { ONNXRunner } from "@mailwoman/neural/onnx-runner"
 import { readAddressSystemRegistry } from "@mailwoman/neural/tools/address-system-registry"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { addressSystemCard } from "mailwoman/tools/release-tools/package/weights"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 

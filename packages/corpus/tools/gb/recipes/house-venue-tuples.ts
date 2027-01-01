@@ -13,8 +13,8 @@
  *   and any input that's not JSONL.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { SeededRandom } from "@mailwoman/core/math/random"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilderLike } from "path-ts"
 import { JSONSpliterator } from "spliterator"

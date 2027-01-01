@@ -7,10 +7,10 @@
  *   own state, and none of the unread ones reports a license.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { type LayerManifest, writeLayerManifest } from "@mailwoman/core/layers/manifest"
 import { createLayerManifestTable, type layerschemadatabase } from "@mailwoman/core/layers/schema"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilder } from "path-ts"
 import { afterAll, describe, expect, it } from "vitest"

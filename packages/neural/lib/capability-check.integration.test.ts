@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { ADDRESS_SYSTEM_CONVENTIONS, type AddressSystemConventions } from "@mailwoman/codex"
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { workspacePath, repoRootPath } from "@mailwoman/core/paths"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { workspacePath, repoRootPath } from "@mailwoman/platform-node/paths"
 import { afterEach, beforeEach, describe, expect, test } from "vitest"
 
 import { createScorer } from "#classifier/scorer"

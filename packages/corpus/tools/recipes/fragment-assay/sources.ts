@@ -11,11 +11,11 @@
  *   builder measured and sorted.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { SeededRandom } from "@mailwoman/core/math/random"
 import { codePointLength } from "@mailwoman/core/strings/code-points"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
 import { isDecimalDigits } from "@mailwoman/core/strings/unicode"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { CSVSpliterator } from "spliterator"
 import { Globerator } from "spliterator/node/fs"
 

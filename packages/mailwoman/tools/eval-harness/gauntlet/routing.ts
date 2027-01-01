@@ -5,8 +5,8 @@
  * Shared weights-overlay routing metadata for board runners.
  */
 
-import { readReleaseConfig, weightsPackageByCountry } from "@mailwoman/core/repo/release-config"
 import { DEFAULT_WEIGHTS_LOCALE } from "@mailwoman/neural/weights/families"
+import { readReleaseConfig, weightsPackageByCountry } from "@mailwoman/platform-node/repo/release-config"
 
 /**
  * Maps a routed country to the weights overlay the release ships for it, in BCP 47 casing.

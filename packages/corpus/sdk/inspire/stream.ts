@@ -28,8 +28,8 @@
  * Those two read the member twice and index first.
  */
 
-import type { MarkupElement } from "@mailwoman/core/html/elements"
-import { streamMarkupElements } from "@mailwoman/core/html/elements"
+import type { MarkupElement } from "@mailwoman/transport/html/elements"
+import { streamMarkupElements } from "@mailwoman/transport/html/elements"
 
 import type { CanonicalRow } from "#types"
 

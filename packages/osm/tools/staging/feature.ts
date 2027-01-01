@@ -10,7 +10,6 @@
  * (`ODbL-1.0`, `tier = build-local`) plus measured res-6 `layer_coverage`.
  */
 
-import { readFileSize } from "@mailwoman/core/fs/readers/stat"
 import {
 	createLayerCoverageTable,
 	createLayerManifestTable,
@@ -19,6 +18,7 @@ import {
 	writeLayerManifest,
 	type layerschemadatabase,
 } from "@mailwoman/core/layers"
+import { readFileSize } from "@mailwoman/platform-node/fs/readers/stat"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { shortCellToInt } from "@mailwoman/spatial"
 import { buildSealedArtifact } from "@mailwoman/sqlite/sealed/build"

@@ -14,21 +14,21 @@
  * only repo-coupled path, so callers pass it in.
  */
 
-import { dataRootPath, wofReposPath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists, statLink } from "@mailwoman/core/fs/readers/stat"
+import { createPhaseClock, isoDate, type PhaseTiming } from "@mailwoman/core/utils"
+import { LicensePolicy, licenseVerdict } from "@mailwoman/license/policy"
+import { refusalsForPublication } from "@mailwoman/license/publication"
+import { dataRootPath, wofReposPath } from "@mailwoman/platform-node/data-root"
+import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists, statLink } from "@mailwoman/platform-node/fs/readers/stat"
 import {
 	createSymbolicLink,
 	makeDirectories,
 	removePath,
 	removePathIfPresent,
 	writeLocalFile,
-} from "@mailwoman/core/fs/writers"
-import { repoRootPath, repoRootPathBuilder } from "@mailwoman/core/paths"
-import { CommandError } from "@mailwoman/core/scripting/command"
-import { createPhaseClock, isoDate, type PhaseTiming } from "@mailwoman/core/utils"
-import { LicensePolicy, licenseVerdict } from "@mailwoman/license/policy"
-import { refusalsForPublication } from "@mailwoman/license/publication"
+} from "@mailwoman/platform-node/fs/writers"
+import { repoRootPath, repoRootPathBuilder } from "@mailwoman/platform-node/paths"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 // resolver-wof-sqlite's runtime modules are imported inside the functions that use them,
 // because `mailwoman --help` imports every command and a module-level value import
 // would evaluate the resolver's module graph on that path.

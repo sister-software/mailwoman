@@ -13,7 +13,7 @@
  *     node packages/mailwoman/tools/training/audits/schema/invariants.run.ts --corpus-dir <dir> [--json <path>]
  */
 
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { loadTrainingConfig } from "../../config.ts"

@@ -31,22 +31,8 @@
  *     yarn mwops release stage-weights-cache --out <dir> --omit locality-surface-lexicon-v7.json
  */
 
-import { md5File, sha256File } from "@mailwoman/core/crypto/hash"
-import { dataRootPath, weightsOverlayPath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { isFile, pathExists, tryStat } from "@mailwoman/core/fs/readers/stat"
-import {
-	copyFileTo,
-	createSymbolicLink,
-	makeDirectories,
-	movePath,
-	removePathIfPresent,
-	stagingSiblingPath,
-	writeLocalJSONFile,
-} from "@mailwoman/core/fs/writers"
-import { verifyProvenanceManifest } from "@mailwoman/core/license/provenance"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
 import { readTrainingConfig, typedTrainingConfig } from "@mailwoman/corpus/training/config/load"
+import { verifyProvenanceManifest } from "@mailwoman/license/runtime/provenance"
 import { bioLabelsOf, LABEL_SETS, type LabelSetName } from "@mailwoman/neural/labels"
 import { resolveWeights, weightsCachePackageDir } from "@mailwoman/neural/weights"
 import {
@@ -56,6 +42,20 @@ import {
 	type WeightsFamily,
 } from "@mailwoman/neural/weights/families"
 import { EVIDENCE_LEXICON_FAMILIES } from "@mailwoman/neural/weights/lexicon"
+import { md5File, sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { dataRootPath, weightsOverlayPath } from "@mailwoman/platform-node/data-root"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { isFile, pathExists, tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import {
+	copyFileTo,
+	createSymbolicLink,
+	makeDirectories,
+	movePath,
+	removePathIfPresent,
+	stagingSiblingPath,
+	writeLocalJSONFile,
+} from "@mailwoman/platform-node/fs/writers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
 import { basename, dirname, PathBuilder, type PathBuilderLike, relative, resolvePathBuilder } from "path-ts"
 
 import { auditAddressSystemWidths, fitAddressSystemTable } from "#release-kit/weights/address-system-width"

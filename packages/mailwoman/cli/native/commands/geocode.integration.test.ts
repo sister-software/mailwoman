@@ -6,12 +6,12 @@
  *   yields results in completion order.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import type { MaskProfileSnapshot } from "@mailwoman/core/pipeline"
-import { runFileSync } from "@mailwoman/core/scripting/process"
-import { childEnv } from "@mailwoman/core/scripting/utils"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { runFileSync } from "@mailwoman/platform-node/scripting/process"
+import { childEnv } from "@mailwoman/platform-node/scripting/utils"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { TextSpliterator } from "spliterator"
 import { describe, expect, test } from "vitest"

@@ -1,0 +1,6 @@
+{
+	"extends": ["./tsconfig.json", "../../tsconfig.test-base.json"],
+	"include": ["./**/*.test.ts", "./**/*.test.tsx", "./test/**/*"],
+	"exclude": ["./out/**/*"],
+	"references": [{ "path": "../logger" }, { "path": "../sdk" }, { "path": "./tsconfig.json" }]
+}

@@ -7,12 +7,12 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { dataRootPath } from "@mailwoman/core/data-root"
 import type { LayerManifest } from "@mailwoman/core/layers"
-import { repoRootPath } from "@mailwoman/core/paths"
 import { CODEPOINT_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { isoDate } from "@mailwoman/core/utils"
 import { LayerTier } from "@mailwoman/license/publication"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"

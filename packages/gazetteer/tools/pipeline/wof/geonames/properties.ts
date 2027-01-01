@@ -14,9 +14,9 @@
  *   block. Every other property keeps its bytes, and a second run changes zero files.
  */
 
-import { readUnquotedTSV } from "@mailwoman/core/fs/delimited"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { isMailwomanWOFID } from "@mailwoman/core/resolver/synthetic-id-ranges"
+import { readUnquotedTSV } from "@mailwoman/platform-node/fs/delimited"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { patchWOFRecordText, type WOFRecordFeature } from "#tools/pipeline/wof/record"

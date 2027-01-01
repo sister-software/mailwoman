@@ -16,13 +16,13 @@
  *   whose batch job the build then reads instead.
  */
 
-import { currentSourcePath, dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { cachedRun, type OpenAddressesPlanEntry } from "@mailwoman/corpus/sdk/us/address-records/layer"
 import { createSourceAdmitter } from "@mailwoman/license/admission"
+import { currentSourcePath, dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import {
 	addressLayerManifestPath,
 	type AddressLayerCountryManifest,

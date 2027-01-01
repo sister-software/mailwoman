@@ -9,13 +9,13 @@
  * Both resolve per-workspace license expressions from `@mailwoman/license/workspace-policy`.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import {
 	type PermissiveLicenseExpression,
 	SPDX_HEADER_EXEMPT_PATHS,
 	spdxHeaderOptionsForPath,
 	WORKSPACE_LICENSE_OVERRIDES,
 } from "@mailwoman/license/workspace-policy"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { isScriptSourcePath, sourceHeaderProblem, sourceHeaderSyntax } from "@sister.software/oxlint-config"
 import { resolvePath } from "path-ts"
 

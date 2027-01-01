@@ -9,7 +9,6 @@
  *   so customer private layers remain isolated from share-alike refusals and from OpenStreetMap layers.
  */
 
-import { isDirectory, pathExists } from "@mailwoman/core/fs/readers/stat"
 import {
 	type ArtifactManifest,
 	BuildRecipeName,
@@ -21,6 +20,7 @@ import {
 } from "@mailwoman/core/layers"
 import type { RegionDatabaseProvider, RegionDatabases, RegionLayerDatabase } from "@mailwoman/core/resolver"
 import { parseDataPolicy } from "@mailwoman/license/refusals"
+import { isDirectory, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { openAddressLayerLookup } from "@mailwoman/resolver-wof-sqlite"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { resolvePath, resolvePathBuilder, type PathBuilderLike } from "path-ts"

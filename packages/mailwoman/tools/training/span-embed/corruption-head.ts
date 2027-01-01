@@ -10,8 +10,6 @@
  * and verifies bit-for-bit parser logits parity before and after attachment.
  */
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { mulberry32, shuffleWith } from "@mailwoman/core/math/random"
 import { isoSecondsUTC } from "@mailwoman/core/utils"
 import { segmentByteUnits, type ByteUnit } from "@mailwoman/neural/input/byte-units"
@@ -25,6 +23,8 @@ import {
 	type AttachedCorruptionHeadResult,
 } from "@mailwoman/neural/mwn1/corruption"
 import { WebNeuralWASMRunner, type WebNeuralWASMInstance } from "@mailwoman/neural/web/wasm-runner"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { resolvePath, type PathBuilderLike } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 

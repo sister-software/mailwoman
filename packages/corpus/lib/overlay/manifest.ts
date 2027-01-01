@@ -6,13 +6,13 @@
  *   A replaced source's base files are dropped.
  */
 
-import { sha256File, sha256Hex } from "@mailwoman/core/crypto/hash"
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { createLogger, type IRuntimeLogger } from "@mailwoman/logger"
+import { sha256File, sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { openSourceRightsAdmission, type SourceRightsRecord } from "@mailwoman/source-register/corpus-inputs"
 import { basename, dirname, normalize, PathBuilder, type PathBuilderLike } from "path-ts"

@@ -6,11 +6,11 @@
  */
 
 import { US_STATE_ABBREVIATIONS, lookupUSState } from "@mailwoman/codex/us/state"
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { formatPercent } from "@mailwoman/core/math/stats"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { componentAtIndexSQL } from "@mailwoman/corpus/parquet/span-sql"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 import { openMixture, readMixtureFiles } from "#tools/dev-tools/corpus/mixture"
 

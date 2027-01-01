@@ -77,6 +77,7 @@
 	},
 	"dependencies": {
 		"@mailwoman/core": "workspace:*",
+		"@mailwoman/platform-node": "workspace:*",
 		"@mailwoman/postcode": "workspace:*",
 		"@mailwoman/recognizer": "workspace:*",
 		"@mailwoman/sdk": "workspace:*",

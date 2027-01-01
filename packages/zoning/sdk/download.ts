@@ -6,9 +6,9 @@
  * following the result URL's redirect and keying the cache on the item's own modified date.
  */
 
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
-import { streamToDisk } from "@mailwoman/core/utils"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
+import { streamToDisk } from "@mailwoman/transport/stream-to-disk"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 /**

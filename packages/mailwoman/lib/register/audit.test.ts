@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { createLayerManifestTable, LayerFreshnessPolicy, writeLayerManifest } from "@mailwoman/core/layers"
 import { AddressLifecycleStatus } from "@mailwoman/core/resolver"
 import { LayerTier } from "@mailwoman/license/publication"
 import { ObligationRefusal } from "@mailwoman/license/refusals"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import {
 	type AddressDetailDatabase,
 	type AddressDetailTable,

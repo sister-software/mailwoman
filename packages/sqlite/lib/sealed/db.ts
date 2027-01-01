@@ -22,10 +22,10 @@
 
 import type { DatabaseSync } from "node:sqlite"
 
-import { processExists } from "@mailwoman/core/fs/lock"
-import { sortedGlob } from "@mailwoman/core/fs/readers"
-import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
-import { changeMode, movePath, removePath, removePathIfPresent } from "@mailwoman/core/fs/writers"
+import { processExists } from "@mailwoman/platform-node/fs/lock"
+import { sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { changeMode, movePath, removePath, removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
 import { basename, dirname, type PathBuilderLike } from "path-ts"
 
 /**

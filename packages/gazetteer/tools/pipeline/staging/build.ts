@@ -6,9 +6,9 @@
  * consumers (`address`, `street`, `poi`, `power`, `places`) and writing `build-summary.json`.
  */
 
-import { makeDirectories, writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
 import type { DuckDBLimits } from "@mailwoman/duckdb"
 import type { FeatureCollectionBuildResult } from "@mailwoman/osm/tools/staging/feature"
+import { makeDirectories, writeLocalJSONFileAtomically } from "@mailwoman/platform-node/fs/writers"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import {

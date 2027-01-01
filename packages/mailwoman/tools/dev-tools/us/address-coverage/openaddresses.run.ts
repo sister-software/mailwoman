@@ -22,15 +22,15 @@
  *   `situs address-points` build gains its runs there.
  */
 
-import { currentSourcePath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { openWriteStream, pipeline, Readable } from "@mailwoman/core/fs/streams"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, movePath, removePathIfPresent } from "@mailwoman/core/fs/writers"
-import { extractZipEntry } from "@mailwoman/core/fs/zip"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { createSourceAdmitter } from "@mailwoman/license/admission"
+import { currentSourcePath } from "@mailwoman/platform-node/data-root"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { openWriteStream, pipeline, Readable } from "@mailwoman/platform-node/fs/streams"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, movePath, removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
+import { extractZipEntry } from "@mailwoman/platform-node/fs/zip"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { ADDRESS_POINT_H3_RESOLUTION } from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
 import { addressPointDatabasePath, interpolationDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { EXCLUDE_UNREAD_SOURCES, readUSAddressSourceAdmission } from "@mailwoman/source-register/us/rights"

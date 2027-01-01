@@ -14,8 +14,8 @@
  *   then read different denominators.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 import { type CountyCoverage, coverageRatio, THIN_COUNTY_RATIO } from "#tools/dev-tools/us/address-coverage/census"
 

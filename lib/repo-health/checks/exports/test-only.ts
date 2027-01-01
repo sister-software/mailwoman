@@ -25,10 +25,10 @@
  *   This check lists each site.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
 import { isPresent } from "@mailwoman/core/values/objects"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
+import { readWorkspaceDirectories } from "@mailwoman/platform-node/repo/workspaces"
 import { relative, resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 import * as ts from "typescript/ast"

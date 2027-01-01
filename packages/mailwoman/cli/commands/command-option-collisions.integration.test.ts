@@ -5,8 +5,8 @@
  * Guard command-owned flags against root-owned --help/--version and -h/-v.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { workspacePath } from "@mailwoman/core/paths"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 import { relative, sep } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 import * as ts from "typescript/ast"

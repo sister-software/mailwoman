@@ -6,8 +6,8 @@
  * check run 136612629639, a run with zero annotations, and a failed call.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { repoRootPath } from "@mailwoman/core/paths"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { describe, expect, it } from "vitest"
 
 import { readCheckRunAnnotations } from "#check-kit/pull-request/annotations"

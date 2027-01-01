@@ -19,8 +19,8 @@
 
 import { isAlpha2CodeShape } from "@mailwoman/codex/country"
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { CommandError } from "@mailwoman/core/scripting/command"
-import { allRows } from "@mailwoman/core/utils"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
+import { allRows } from "@mailwoman/platform-node/utils/sqlite-rows"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

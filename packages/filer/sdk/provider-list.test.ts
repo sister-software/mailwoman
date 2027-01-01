@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { resolvePackageDirectory } from "@mailwoman/core/module/resolvers"
+import { resolvePackageDirectory } from "@mailwoman/platform-node/module/resolvers"
 import type { PathBuilder } from "path-ts"
 import { describe, expect, it } from "vitest"
 

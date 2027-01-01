@@ -29,12 +29,12 @@
  *   - `--force` — delete an existing `./dictionaries` directory instead of erroring out
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { isDirectory } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { copyPath, removePathIfPresent, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { GitClient } from "@mailwoman/core/repo/git"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { isDirectory } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { copyPath, removePathIfPresent, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { GitClient } from "@mailwoman/platform-node/repo/git"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import type { PathBuilder } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

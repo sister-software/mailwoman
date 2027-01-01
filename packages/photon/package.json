@@ -79,14 +79,16 @@
 		"@mailwoman/gazetteer": "workspace:*",
 		"@mailwoman/neural": "workspace:*",
 		"@mailwoman/neural-weights-en-us": "workspace:*",
+		"@mailwoman/platform-node": "workspace:*",
 		"@mailwoman/resolver": "workspace:*",
 		"@mailwoman/resolver-wof-sqlite": "workspace:*",
+		"@mailwoman/sdk": "workspace:*",
 		"@mailwoman/sqlite": "workspace:*",
 		"hono": "^4.13.24",
 		"mailwoman": "workspace:*",
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
-		"@mailwoman/sdk": "workspace:*"
+		"@mailwoman/license": "workspace:*"
 	}
 }

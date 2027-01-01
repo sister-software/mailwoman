@@ -8,8 +8,8 @@
  *   column-mapping resolution, the command-specific logic that avoids the heavy runtime.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { DEFAULT_MAPPING, loadMapping, loadSources } from "mailwoman/commands/registry/run"
 import type { PathBuilder } from "path-ts"
 import { afterAll, describe, expect, test } from "vitest"

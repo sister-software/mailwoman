@@ -25,10 +25,10 @@
  *     node packages/osm/tools/fetch/extract.ts --region russia --region asia/china
  */
 
-import { assertVintage, snapshotSourcesRoot } from "@mailwoman/core/data-root"
-import { SnapshotExistsError, assertSnapshotWritable, writeSnapshot } from "@mailwoman/core/fs/snapshot"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { assertVintage, snapshotSourcesRoot } from "@mailwoman/platform-node/data-root"
+import { SnapshotExistsError, assertSnapshotWritable, writeSnapshot } from "@mailwoman/platform-node/fs/snapshot"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { PathBuilder } from "path-ts"
 
 import { geofabrikExtractFileName, geofabrikExtractPath, geofabrikSnapshotDirectory } from "#paths"

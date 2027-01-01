@@ -5,8 +5,8 @@
  * @file Reads the coastal-zone features around a point from the Environment Agency service.
  */
 
-import { createOGCFeaturesBBoxReader, type OGCFeature } from "@mailwoman/core/api"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { createOGCFeaturesBBoxReader, type OGCFeature } from "@mailwoman/transport"
 
 import { EA_NCERM_SPATIAL_BASE_URL, type EANCERMClient } from "#sdk/client"
 import { NCERM_SCENARIOS_BY_KEY } from "#vocabulary"

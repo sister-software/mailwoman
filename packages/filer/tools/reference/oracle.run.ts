@@ -6,7 +6,7 @@
  *   packages/filer/tools/reference-oracle.run.ts packages/filer/test-fixtures/edgar/*.htm
  */
 
-import { cliArguments } from "@mailwoman/core/scripting/arguments"
+import { cliArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
 
 import { analyzeReferenceDocument } from "./oracle.ts"

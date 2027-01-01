@@ -16,12 +16,12 @@
  *   address-source register records.
  */
 
-import { APIClient } from "@mailwoman/core/api"
-import { md5File, sha256File } from "@mailwoman/core/crypto/hash"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
-import { extractZipEntries } from "@mailwoman/core/fs/zip"
+import { md5File, sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
+import { extractZipEntries } from "@mailwoman/platform-node/fs/zip"
 import { OS_DOWNLOADS_API_BASE, type OSDownload } from "@mailwoman/spatial/gb/os-downloads"
+import { APIClient } from "@mailwoman/transport"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import type { BaseFetchOptions, FetchSummary, SourceCollectionManifest, SourceManifest } from "#sdk/fetch/download"

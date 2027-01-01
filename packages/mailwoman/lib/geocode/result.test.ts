@@ -9,7 +9,6 @@
  */
 
 import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { GeocodeResultSchema, isOpenStreetMapSource } from "@mailwoman/core/geocode"
 import { LayerFreshnessPolicy } from "@mailwoman/core/layers"
 import {
@@ -21,6 +20,7 @@ import {
 	type ResolvedPlace,
 } from "@mailwoman/core/resolver"
 import { LayerTier } from "@mailwoman/license/publication"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { createWOFResolver } from "@mailwoman/resolver"
 import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import { openAddressLayerLookup } from "@mailwoman/resolver-wof-sqlite/address/keys/open"

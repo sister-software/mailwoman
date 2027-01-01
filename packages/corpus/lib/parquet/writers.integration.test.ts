@@ -8,11 +8,11 @@
 
 import { dirname } from "node:path"
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { openWriteStream } from "@mailwoman/core/fs/streams"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { openWriteStream } from "@mailwoman/platform-node/fs/streams"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 

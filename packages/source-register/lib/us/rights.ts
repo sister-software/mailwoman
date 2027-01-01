@@ -13,9 +13,6 @@
  *   decides an unread or unmapped one.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { LicenseAction } from "@mailwoman/license/actions"
 import {
 	createSourceAdmitter,
@@ -27,6 +24,9 @@ import { electedTermsLabel } from "@mailwoman/license/decision"
 import { LicenseObligation } from "@mailwoman/license/obligations"
 import { LicensePolicy, licenseVerdict } from "@mailwoman/license/policy"
 import { DecisionNode, evaluateLicense, DecisionVerdict } from "@mailwoman/license/tree"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import type { PathBuilderLike } from "path-ts"
 
 import type { RegisterDecisions } from "#corpus-inputs"

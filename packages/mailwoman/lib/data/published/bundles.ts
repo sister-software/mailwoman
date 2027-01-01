@@ -6,9 +6,9 @@
  */
 
 import { ADMIN_GAZETTEER_VERSION } from "@mailwoman/browser-runtime/resources"
-import { databaseRootPath } from "@mailwoman/core/data-root"
 import { ServingRole } from "@mailwoman/core/layers"
 import { summarizeLicense } from "@mailwoman/license/obligations"
+import { databaseRootPath } from "@mailwoman/platform-node/data-root"
 import type { PathBuilderLike } from "path-ts"
 
 import type { DataReleaseManifest } from "#data/catalog/release"

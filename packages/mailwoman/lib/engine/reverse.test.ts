@@ -3,8 +3,8 @@
 
 import { createMailwomanAPI } from "@mailwoman/api"
 import type { ReverseResponse } from "@mailwoman/api/operations/reverse/point"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { rectanglePolygon } from "@mailwoman/spatial/geometries/shapes"

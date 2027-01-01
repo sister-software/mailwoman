@@ -6,9 +6,9 @@
  *   and the read of a private key whose public half the shipped trust register lists.
  */
 
-import { configRootPath } from "@mailwoman/core/data-root"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { configRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { resolvePath } from "path-ts"
 
 import { CLIError, type ParsedCommand, stringValue } from "#cli/native/spec"

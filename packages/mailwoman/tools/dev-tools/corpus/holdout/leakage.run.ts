@@ -22,12 +22,12 @@
  *   Usage: node packages/mailwoman/tools/dev-tools/corpus/holdout/leakage.run.ts --corpus <corpus dir>
  */
 
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { componentAtSpanSQL } from "@mailwoman/corpus/parquet/span-sql"
 import { normalizeDuckDBValue } from "@mailwoman/corpus/parquet/streams"
 import { holdoutComponents } from "@mailwoman/corpus/tools/overlay/split/overlay"
 import { defaultHoldouts, holdoutPolicyFor, splitForRow } from "@mailwoman/corpus/utils/split"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { join } from "path-ts"
 

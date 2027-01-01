@@ -22,12 +22,12 @@
  *       --out <directory> --kill-after 110 --resume-step 100 --batch-size 8 [--threads 4]
  */
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { unzstd } from "@mailwoman/core/fs/compression"
-import { readLocalBuffer, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { makeDirectories, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { runFile, spawnProcess } from "@mailwoman/core/scripting/process"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { unzstd } from "@mailwoman/platform-node/fs/compression"
+import { readLocalBuffer, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { makeDirectories, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { runFile, spawnProcess } from "@mailwoman/platform-node/scripting/process"
 import { PathBuilder, resolvePath } from "path-ts"
 
 const { values } = parseArguments({

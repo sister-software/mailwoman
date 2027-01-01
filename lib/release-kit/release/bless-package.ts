@@ -13,10 +13,10 @@
  *   After trust is configured, CI publishes over OIDC.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { type PackageJSONLike, readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { ProcessTask, runProcess } from "@mailwoman/core/scripting/process"
-import { sleep } from "@mailwoman/core/utils/sleep"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { type PackageJSONLike, readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
+import { ProcessTask, runProcess } from "@mailwoman/platform-node/scripting/process"
+import { sleep } from "@mailwoman/platform-node/utils/sleep"
 import { PathBuilder, type PathBuilderLike, resolvePath } from "path-ts"
 
 import { packWorkspaceForPublish } from "#release-kit/pack/pack-workspace"

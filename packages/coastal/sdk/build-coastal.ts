@@ -17,7 +17,6 @@
  *   That error would cover ground the source didn't map.
  */
 
-import { readFileSize } from "@mailwoman/core/fs/readers/stat"
 import {
 	areaAgreementFrom,
 	assertAreaAgreement,
@@ -31,9 +30,11 @@ import {
 	type AreaAgreementReading,
 	type CoverageCell,
 } from "@mailwoman/core/layers"
-import { resolveModulePath } from "@mailwoman/core/module/resolvers"
-import { ingestChunkArguments, mergeCountsInto, runChunkProcess } from "@mailwoman/core/utils"
+import { mergeCountsInto } from "@mailwoman/core/utils"
 import { CoverageBasis } from "@mailwoman/evidence"
+import { readFileSize } from "@mailwoman/platform-node/fs/readers/stat"
+import { resolveModulePath } from "@mailwoman/platform-node/module/resolvers"
+import { ingestChunkArguments, runChunkProcess } from "@mailwoman/platform-node/scripting/chunk-process"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import { buildSealedArtifact } from "@mailwoman/sqlite/sealed/build"

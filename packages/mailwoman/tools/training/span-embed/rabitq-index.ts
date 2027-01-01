@@ -8,7 +8,6 @@
  * metadata sidecars, and compares `fp32`, `int8`, and packed `RBQ1` quantization recall.
  */
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { isoSecondsUTC } from "@mailwoman/core/utils"
 import { segmentByteUnits } from "@mailwoman/neural/input/byte-units"
 import { readMWN1 } from "@mailwoman/neural/mwn1/corruption"
@@ -22,6 +21,7 @@ import {
 	type RaBitQMetadataSidecar,
 } from "@mailwoman/neural/rabitq/sidecar"
 import { WebNeuralWASMRunner, type WebNeuralWASMInstance } from "@mailwoman/neural/web/wasm-runner"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import type {

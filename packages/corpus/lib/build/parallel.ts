@@ -24,14 +24,14 @@
  *   The signal handler stops every worker with SIGTERM and rejects the same way.
  */
 
-import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { openReadStream, openWriteStream, pipeline } from "@mailwoman/core/fs/streams"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, removePathIfPresent, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { forkProcess, type ChildProcess } from "@mailwoman/core/scripting/process"
-import { childEnv } from "@mailwoman/core/scripting/utils"
-import { sleep } from "@mailwoman/core/utils/sleep"
+import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { openReadStream, openWriteStream, pipeline } from "@mailwoman/platform-node/fs/streams"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, removePathIfPresent, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { forkProcess, type ChildProcess } from "@mailwoman/platform-node/scripting/process"
+import { childEnv } from "@mailwoman/platform-node/scripting/utils"
+import { sleep } from "@mailwoman/platform-node/utils/sleep"
 import type { SourceRightsAdmission } from "@mailwoman/source-register/corpus-inputs"
 import type { PathBuilder, PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"

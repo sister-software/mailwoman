@@ -9,7 +9,6 @@
  */
 
 import { POSTAL_STANDARDS } from "@mailwoman/codex/address/standardize"
-import { dataRootPath } from "@mailwoman/core/data-root"
 import { AddressPositionPreferenceSchema } from "@mailwoman/core/geocode"
 import type { ShapeExposureLookup } from "@mailwoman/core/geocode/shape-exposure"
 import type { ChannelPins, MaskProfile } from "@mailwoman/core/pipeline"
@@ -21,6 +20,7 @@ import {
 	type WorkBudgetTracker,
 } from "@mailwoman/core/resolver"
 import { DEFAULT_WEIGHTS_LOCALE } from "@mailwoman/neural/weights/families"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
 import type { LearnedCandidateRankerArtifact } from "@mailwoman/resolver/ranking/learned-ranker"
 import type { PathBuilderLike } from "path-ts"
 import { z } from "zod"

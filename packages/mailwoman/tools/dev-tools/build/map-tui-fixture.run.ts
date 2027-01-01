@@ -8,10 +8,10 @@
  * The output is committed so tests and CI never need `tippecanoe` installed.
  */
 
-import { workspacePath } from "@mailwoman/core/paths"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { CommandError } from "@mailwoman/core/scripting/command"
-import { runProcess } from "@mailwoman/core/scripting/process"
+import { workspacePath } from "@mailwoman/platform-node/paths"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
+import { runProcess } from "@mailwoman/platform-node/scripting/process"
 import { PathBuilder } from "path-ts"
 
 const { values } = parseArguments({

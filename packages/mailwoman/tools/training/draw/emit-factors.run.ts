@@ -24,8 +24,8 @@
  *       [--min-emitted 2000]
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 import { loadTrainingConfig } from "../config.ts"
 

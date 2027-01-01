@@ -16,12 +16,12 @@
  *   reading every data file's rows by source and country.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { baseManifestFiles } from "@mailwoman/corpus/overlay/manifest"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { mtfNode } from "@mailwoman/mtf/tools/sampler/native"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 import { loadTrainingConfig, rerootToHost } from "../config.ts"
 import { hostPath } from "../sampler.ts"

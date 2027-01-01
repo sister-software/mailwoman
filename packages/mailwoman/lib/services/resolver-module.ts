@@ -5,7 +5,7 @@
  * @file The resolver module service: `@mailwoman/resolver-wof-sqlite`, an optional peer of this package.
  */
 
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { createToken, type ServiceRegistry, type ServiceToken } from "async-init"
 
 import { defineUnlessProvided } from "#services/define"

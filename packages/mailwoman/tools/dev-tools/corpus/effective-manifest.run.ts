@@ -24,10 +24,10 @@
  *     [--mixture-audit <path>] [--out <path>] [--declared a,b,c]
  */
 
-import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { extractDelimited, parseArguments } from "@mailwoman/core/scripting/arguments"
+import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { extractDelimited, parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import {
 	deriveEffectiveTrainingManifest,
 	epochMixtureAuditPath,

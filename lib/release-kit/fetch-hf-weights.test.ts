@@ -6,8 +6,8 @@
  *   own card. It is planned only once its workspace is in the release list.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { repoRootPath } from "@mailwoman/core/paths"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { resolvePath } from "path-ts"
 import { describe, expect, it } from "vitest"
 

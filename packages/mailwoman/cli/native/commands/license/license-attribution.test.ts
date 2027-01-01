@@ -8,7 +8,7 @@
  *   This catches a disclaimer whose wording stays the same while behavior changes.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, it, vi } from "vitest"
 

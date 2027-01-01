@@ -5,9 +5,9 @@
  * @file Reads the compiled model this package ships in `data/geographic-model.json`.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { resolvePath } from "path-ts"
 
 import { type CompiledGeographicModel, parseCompiledGeographicModel } from "#artifact"

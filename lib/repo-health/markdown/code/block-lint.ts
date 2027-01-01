@@ -25,21 +25,21 @@
  *   back into its page, then lints the rewritten pages.
  */
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { readLocalTextFile, tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalTextFile, tryReadLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
 import {
 	makeDirectories,
 	removePathIfPresent,
 	writeLocalJSONFileAtomically,
 	writeLocalTextFile,
-} from "@mailwoman/core/fs/writers"
-import { pathToFileURL } from "@mailwoman/core/module/file-url"
-import { resolvePackageCommand } from "@mailwoman/core/module/package-command"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { git } from "@mailwoman/core/repo/git"
-import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
-import { isProcessError, runFile } from "@mailwoman/core/scripting/process"
+} from "@mailwoman/platform-node/fs/writers"
+import { pathToFileURL } from "@mailwoman/platform-node/module/file-url"
+import { resolvePackageCommand } from "@mailwoman/platform-node/module/package-command"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
+import { git } from "@mailwoman/platform-node/repo/git"
+import { readWorkspaceDirectories } from "@mailwoman/platform-node/repo/workspaces"
+import { isProcessError, runFile } from "@mailwoman/platform-node/scripting/process"
 import { parseJSONStrict, prettyJSON } from "@mailwoman/sdk/values/json"
 import { dirname, join } from "path-ts"
 import { TextSpliterator } from "spliterator"

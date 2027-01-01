@@ -19,12 +19,12 @@
  * sibling of the shipped `fst-per-locale/`) — staged beside, never overwriting.
  */
 
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, writeLocalFile } from "@mailwoman/core/fs/writers"
 import { libpostalLineSurfaces } from "@mailwoman/core/resources/libpostal"
 import { resourceDictionaryPathBuilder } from "@mailwoman/dictionaries/paths"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories, writeLocalFile } from "@mailwoman/platform-node/fs/writers"
 import {
 	buildFSTFromWOF,
 	fstStaleReason,

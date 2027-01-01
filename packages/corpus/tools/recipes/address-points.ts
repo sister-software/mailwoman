@@ -9,8 +9,8 @@
  *   in the order of the Python sampler (`corpora/address_points.py`).
  */
 
-import { isDirectory, pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { SeededRandom } from "@mailwoman/core/math/random"
+import { isDirectory, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import type { AddressDetailDatabase, AddressLookupDatabase } from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
 import {
 	normalizeLocalityForKey,

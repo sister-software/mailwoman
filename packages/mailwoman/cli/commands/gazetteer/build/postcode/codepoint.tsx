@@ -19,7 +19,7 @@
  *   optional `@mailwoman/resolver-wof-sqlite` peer.
  */
 
-import { formatFileSize } from "@mailwoman/core/fs/readers/stat"
+import { formatFileSize } from "@mailwoman/platform-node/fs/readers/stat"
 
 import {
 	type CommandSpec,

@@ -5,7 +5,7 @@
  * @file The comment inventory as an operation over a repo context, so `mwops` can run it the way it runs a check.
  */
 
-import { makeDirectories } from "@mailwoman/core/fs/writers"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import { dirname, resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

@@ -29,8 +29,8 @@
  * Every row records those terms.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
 import { acceptPostcode } from "@mailwoman/postcode/country-formats"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"

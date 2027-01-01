@@ -21,9 +21,9 @@
  *   Usage: node packages/mailwoman/tools/dev-tools/data/bundle-publication.run.ts [--bundle <name>]
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { refusalsForPublication, type PublicationSubject } from "@mailwoman/license/publication"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 import { BUNDLES, bundleArtifactPath, probeManifest } from "#data"
 

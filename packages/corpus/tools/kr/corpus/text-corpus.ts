@@ -13,14 +13,14 @@
  * It retires the 2017 OpenAddresses `korea-feb2017.zip` (`entrc_*.txt`) text lineage.
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { directoryHasEntries } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { pySum } from "@mailwoman/core/math/numeric"
 import { SeededRandom } from "@mailwoman/core/math/random"
 import { countInto, mostCommon } from "@mailwoman/core/math/stats"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { directoryHasEntries } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { orderedJSON } from "@mailwoman/sdk/values/json"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 

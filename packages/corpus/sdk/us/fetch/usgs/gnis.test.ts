@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { APIClient } from "@mailwoman/core/api"
-import { type StubResult, stubTransport } from "@mailwoman/core/api/test-transport"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { silentLogger } from "@mailwoman/logger"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { APIClient } from "@mailwoman/transport"
+import { type StubResult, stubTransport } from "@mailwoman/transport/test/transport"
 import { JSONSpliterator } from "spliterator"
 import { describe, expect, it } from "vitest"
 

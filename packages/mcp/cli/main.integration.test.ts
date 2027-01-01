@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { buildBDCDatabase } from "@mailwoman/bdc/sdk/build-bdc"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { createLayerManifestTable, type layerschemadatabase } from "@mailwoman/core/layers"
-import { runFileSync } from "@mailwoman/core/scripting/process"
 import { createFilerFamilyTable, createFilerManifestTable, type FilerDatabase } from "@mailwoman/filer/schema"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { runFileSync } from "@mailwoman/platform-node/scripting/process"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"

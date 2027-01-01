@@ -21,9 +21,9 @@
  *   testable without a network or a clone.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
-import { GitClient } from "@mailwoman/core/repo/git"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
+import { GitClient } from "@mailwoman/platform-node/repo/git"
 import { dirname, type PathBuilderLike } from "path-ts"
 
 import { type ForkHost, type ForkUpdate, type RepoOrigin, wofRepoOrigin } from "#tools/pipeline/wof/repo-origin"

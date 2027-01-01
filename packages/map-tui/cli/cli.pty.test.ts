@@ -8,10 +8,10 @@
  * controlling-terminal-less pty reports 0x0.
  */
 
-import { isExecutable } from "@mailwoman/core/fs/readers/stat"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
-import { spawnProcess } from "@mailwoman/core/scripting/process"
-import { sleep } from "@mailwoman/core/utils/sleep"
+import { isExecutable } from "@mailwoman/platform-node/fs/readers/stat"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
+import { spawnProcess } from "@mailwoman/platform-node/scripting/process"
+import { sleep } from "@mailwoman/platform-node/utils/sleep"
 import { describe, expect, it } from "vitest"
 
 const ESC = "\u001B"

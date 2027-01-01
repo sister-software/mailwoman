@@ -156,4 +156,4 @@ logger.warn({ retries: 2 }, "retrying request")
 
 ## ライセンス
 
-`AGPL-3.0-only OR LicenseRef-Commercial` のデュアルライセンスで提供されます。[https://mailwoman.post/license](https://mailwoman.post/license) を参照してください。
+`MIT` ライセンスの下で提供されます（[`LICENSE`](./LICENSE) を参照）。Mailwoman コアランタイムパッケージは引き続き `AGPL-3.0-only OR LicenseRef-Commercial` のデュアルライセンスです（[mailwoman.post/license](https://mailwoman.post/license) を参照）。

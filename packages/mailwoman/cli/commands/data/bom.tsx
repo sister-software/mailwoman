@@ -13,11 +13,11 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { repoRootPathBuilder } from "@mailwoman/core/paths"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPathBuilder } from "@mailwoman/platform-node/paths"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { resolvePath } from "path-ts"
 
 import { type CommandSpec, CommandTaskResult, type CommandComponent, useCommandTask, writeRawStdout } from "#cli-kit"
@@ -73,8 +73,8 @@ async function readMixedLayers(from: string, dataRoot: string) {
 		remote: { dataClientHeaders },
 		mixedLayer: { bucketLayerFileReader, describeMixedAddressLayer, localLayerFileReader, servedMixedAddressLayers },
 	} = await allKeyed({
-		api: import("@mailwoman/core/api"),
-		releaseConfig: import("@mailwoman/core/repo/release-config"),
+		api: import("@mailwoman/transport"),
+		releaseConfig: import("@mailwoman/platform-node/repo/release-config"),
 		remote: import("#data/published/remote"),
 		mixedLayer: import("#data/terms/mixed-layer"),
 	})

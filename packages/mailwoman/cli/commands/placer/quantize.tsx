@@ -7,7 +7,7 @@
  *   Measure the accuracy cost with `placer eval quant-compare`.
  */
 
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
 import { Text } from "ink"
 
 import { type CommandSpec, CommandTaskResult, type CommandComponent, reportToStderr, useCommandTask } from "#cli-kit"

@@ -8,10 +8,10 @@
  *   A `finally` block always releases the lock.
  */
 
-import { tempRootPathBuilder } from "@mailwoman/core/data-root"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { makeDirectoryExclusive, removePathIfPresent, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { sleep } from "@mailwoman/core/utils/sleep"
+import { tempRootPathBuilder } from "@mailwoman/platform-node/data-root"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { makeDirectoryExclusive, removePathIfPresent, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { sleep } from "@mailwoman/platform-node/utils/sleep"
 
 const LOCK_DIR = tempRootPathBuilder("mailwoman-cli-spawn.lock")
 const PID_FILE = LOCK_DIR("pid")

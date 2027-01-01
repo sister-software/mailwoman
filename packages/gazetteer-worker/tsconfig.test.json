@@ -7,5 +7,12 @@
 	},
 	"include": ["./**/*.test.ts", "./test/**/*", "./vitest.config.ts"],
 	"exclude": ["./out/**/*"],
-	"references": [{ "path": "../sdk" }, { "path": "./tsconfig.json" }, { "path": "../core" }, { "path": "../sqlite" }]
+	"references": [
+		{ "path": "../sdk" },
+		{ "path": "./tsconfig.json" },
+		{ "path": "../core" },
+		{ "path": "../sqlite" },
+		{ "path": "../license" },
+		{ "path": "../platform-node" }
+	]
 }

@@ -56,7 +56,7 @@
  * It doesn't check the address the publisher would print.
  */
 
-import type { MarkupElement } from "@mailwoman/core/html/elements"
+import type { MarkupElement } from "@mailwoman/transport/html/elements"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

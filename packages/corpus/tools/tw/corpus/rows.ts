@@ -11,11 +11,11 @@
  *   Ported from the Python builders' `countries/tw/corpora/rows.py`.
  */
 
-import { snapshotSourcePath } from "@mailwoman/core/data-root"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { SeededRandom } from "@mailwoman/core/math/random"
 import { countInto } from "@mailwoman/core/math/stats"
 import { codePointLength } from "@mailwoman/core/strings/code-points"
+import { snapshotSourcePath } from "@mailwoman/platform-node/data-root"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import type { PathBuilderLike } from "path-ts"
 
 import { parquetRowGroupRows } from "#parquet/readers"

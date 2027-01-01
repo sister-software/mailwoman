@@ -16,10 +16,6 @@
  *   the viewport emits `\x1b[3J`. That code wipes the scrollback.
  */
 
-import { wofReposPath } from "@mailwoman/core/data-root"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
-import { repoRootPath } from "@mailwoman/core/paths"
 import {
 	adminDBAvailable,
 	censusForCountry,
@@ -40,6 +36,10 @@ import {
 } from "@mailwoman/gazetteer/tools/pipeline/recipe/defaults"
 import { addCountry, removeCountry } from "@mailwoman/gazetteer/tools/pipeline/recipe/recipe-edit"
 import { auditReposRoot, clonedCountries, reposSentence } from "@mailwoman/gazetteer/tools/pipeline/repos/audit"
+import { wofReposPath } from "@mailwoman/platform-node/data-root"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { wofExtractPathsByName } from "@mailwoman/resolver-wof-sqlite/paths"
 
 import { type CommandSpec, CommandTaskResult, type CommandComponent, useCommandTask, writeRawStdout } from "#cli-kit"

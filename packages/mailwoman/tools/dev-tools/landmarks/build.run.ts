@@ -11,11 +11,6 @@
  *   wrote under, by default the current-source root `$MAILWOMAN_CACHE_ROOT/sources/`.
  */
 
-import { currentSourcesRoot, dataRootPath, wofReposPath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { createWikidataClient } from "@mailwoman/corpus/sdk/fetch/wikidata/subvenue"
 import { VITAL_PLACES_FILES, vitalPlacesPath } from "@mailwoman/corpus/sdk/fetch/wikidata/vital-places"
 import type { ClassRoots } from "@mailwoman/corpus/sdk/fetch/wikidata/vital-places/classify"
@@ -24,6 +19,11 @@ import { buildInventory, type VitalPlace } from "@mailwoman/corpus/sdk/fetch/wik
 import { resolveWOFRepo } from "@mailwoman/gazetteer/whosonfirst/extract-repo"
 import { OUTCOMES_REPO } from "@mailwoman/gazetteer/whosonfirst/outcomes/definition"
 import { readPinnedOutcomeSpec } from "@mailwoman/gazetteer/whosonfirst/outcomes/read"
+import { currentSourcesRoot, dataRootPath, wofReposPath } from "@mailwoman/platform-node/data-root"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { poiDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
 import { PathBuilder, resolvePath } from "path-ts"
 import { JSONSpliterator } from "spliterator"

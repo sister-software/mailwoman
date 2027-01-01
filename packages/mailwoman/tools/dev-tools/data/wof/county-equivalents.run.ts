@@ -11,10 +11,10 @@
  *   --state 09 --counties <tl_2024_us_county.shp> [--dry-run]
  */
 
-import { wofReposPath } from "@mailwoman/core/data-root"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments, requiredArgument } from "@mailwoman/core/scripting/arguments"
 import { backfillCountyEquivalents, readTIGERCounties } from "@mailwoman/gazetteer/tools/pipeline/us/county-equivalents"
+import { wofReposPath } from "@mailwoman/platform-node/data-root"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments, requiredArgument } from "@mailwoman/platform-node/scripting/arguments"
 import {
 	CensusGazetteerKind,
 	DEFAULT_CENSUS_GAZETTEER_VINTAGE,

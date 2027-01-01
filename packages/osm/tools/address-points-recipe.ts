@@ -15,7 +15,6 @@
  *   A country derived from its own extract isn't clipped, as the command-line builder has never clipped one.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import {
 	ArtifactFormat,
 	type ArtifactSourceInput,
@@ -29,7 +28,8 @@ import {
 	type BuiltArtifact,
 	ServingRole,
 } from "@mailwoman/core/layers"
-import { runFile } from "@mailwoman/core/scripting/process"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
 import { getCountryByAlpha2 } from "@mailwoman/registry/iso3166/records"
 import { STREET_KEY_NORMALIZATION } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import type { ParsedGeometry } from "@mailwoman/spatial"

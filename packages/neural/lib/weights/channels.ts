@@ -5,8 +5,8 @@
  * @file Reads a weights package's model card: required channels, declared files, capabilities and labels.
  */
 
-import { readLocalBuffer, readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { readLocalBuffer, readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { PostcodeBinaryLookup } from "@mailwoman/postcode/binary-resolver"
 import { tryParsingJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { type PathBuilderLike, resolvePath } from "path-ts"

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { availableParallelism } from "@mailwoman/core/utils/system"
+import { availableParallelism } from "@mailwoman/platform-node/utils/system"
 import { describe, expect, it } from "vitest"
 
 import { defaultBuildJobs, HOST_RESERVE_BYTES, planWorkerBudget, workerReservationBytes } from "#build/budget"

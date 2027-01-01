@@ -9,8 +9,8 @@
  *   Remove the entry when that order changes.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { repoRootPath } from "@mailwoman/core/paths"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { dirname, join, relative, resolvePath } from "path-ts"
 import { describe, expect, test } from "vitest"
 

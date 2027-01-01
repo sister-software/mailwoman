@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { availableParallelism, totalMemoryBytes } from "@mailwoman/core/utils/system"
+import { availableParallelism, totalMemoryBytes } from "@mailwoman/platform-node/utils/system"
 import { describe, expect, it } from "vitest"
 
 import { defaultDuckDBThreads, DUCKDB_MEMORY_SHARE, DUCKDB_THREAD_SHARE, openDuckDB } from "#index"
@@ -56,7 +56,7 @@ describe("openDuckDB", () => {
 
 		expect(directory.length).toBeGreaterThan(0)
 
-		const { pathExists } = await import("@mailwoman/core/fs/readers/stat")
+		const { pathExists } = await import("@mailwoman/platform-node/fs/readers/stat")
 
 		await expect(pathExists(directory)).resolves.toBe(true)
 	})

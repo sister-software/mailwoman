@@ -9,7 +9,7 @@
  *   check compares.
  */
 
-import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { resolvePath } from "path-ts"
 import { describe, expect, it } from "vitest"
 

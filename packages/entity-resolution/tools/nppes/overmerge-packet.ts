@@ -5,7 +5,7 @@
  * @file Writes the over-merged NPPES clusters with every matcher-visible field for human adjudication.
  */
 
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { formatPersonName } from "@mailwoman/record/name"
 import type { PathBuilderLike } from "path-ts"
 

@@ -6,13 +6,12 @@
  *   before the key is read. No request leaves the process.
  */
 
-import { createFakeClock } from "@mailwoman/core/api/test-clocks"
-import { stubTransport, type StubResult } from "@mailwoman/core/api/test-transport"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { silentLogger } from "@mailwoman/logger"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { createFakeClock } from "@mailwoman/platform-node/test/clocks"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { readAddressSourceRegister } from "@mailwoman/source-register"
 import {
@@ -21,6 +20,7 @@ import {
 	SourceRightsError,
 } from "@mailwoman/source-register/corpus-inputs"
 import type { AddressSourceRegister } from "@mailwoman/source-register/types"
+import { stubTransport, type StubResult } from "@mailwoman/transport/test/transport"
 import { JSONSpliterator } from "spliterator"
 import { describe, expect, it } from "vitest"
 

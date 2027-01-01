@@ -5,9 +5,9 @@
  * @file The shared runner's checkpoint: what it records, what it leaves pending, and what it refuses to read.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { TextSpliterator } from "spliterator"
 import { describe, expect, it } from "vitest"
 

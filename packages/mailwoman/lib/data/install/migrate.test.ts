@@ -6,9 +6,9 @@
  *   reason, reports symlinks, hard links and WAL sidecars, and leaves the data root's files as they were.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { createSymbolicLink, makeDirectories, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { ServingRole } from "@mailwoman/core/layers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { createSymbolicLink, makeDirectories, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"

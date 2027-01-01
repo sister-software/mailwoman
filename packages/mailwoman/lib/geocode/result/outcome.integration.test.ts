@@ -7,10 +7,10 @@
  *   That build holds `outcome_default` and `record_outcome`, and the suite skips on a host without it.
  */
 
-import { dataRootPath, databaseRootPath } from "@mailwoman/core/data-root"
 import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { OutcomeMembership, OutcomeVocabularyLike } from "@mailwoman/core/resolver/outcome"
+import { dataRootPath, databaseRootPath } from "@mailwoman/platform-node/data-root"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { createWOFResolver } from "@mailwoman/resolver"
 import { WOFCandidateTableLookup } from "@mailwoman/resolver-wof-sqlite"
 import { LandmarkSqliteLookup } from "@mailwoman/resolver-wof-sqlite/landmark"

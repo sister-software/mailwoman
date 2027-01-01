@@ -10,11 +10,11 @@
  */
 
 import type { BIOLabel } from "@mailwoman/codex/component"
-import { dataRootPath } from "@mailwoman/core/data-root"
 import { buildAddressTree, collectNodes } from "@mailwoman/core/decoder"
 import type { DecoderToken } from "@mailwoman/core/decoder/types"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { AddressPointLookup } from "@mailwoman/core/resolver"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { createWOFResolver } from "@mailwoman/resolver"
 import { resolvePath } from "path-ts"
 import { describe, expect, test } from "vitest"

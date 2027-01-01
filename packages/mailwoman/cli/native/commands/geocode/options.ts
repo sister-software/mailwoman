@@ -12,7 +12,7 @@
 import type { GeocodeProfile } from "@mailwoman/core/geocode"
 import type { ScopeStrength } from "@mailwoman/core/resolver"
 import type { OutcomeOptions } from "@mailwoman/core/resolver/outcome"
-import { optionPropertyName } from "@mailwoman/core/scripting/arguments"
+import { optionPropertyName } from "@mailwoman/platform-node/scripting/arguments"
 import type { PathBuilderLike } from "path-ts"
 
 import { booleanValue, numberValue, type ParsedCommand, stringValue } from "#cli/native/spec"

@@ -8,7 +8,7 @@
  * CLI flags (`--resolve-db`, …) override these values at the call site.
  */
 
-import { $public as corePublic, liveEnv } from "@mailwoman/core/env"
+import { $public as corePublic, liveEnv } from "@mailwoman/platform-node/env"
 import { z } from "zod"
 
 /**

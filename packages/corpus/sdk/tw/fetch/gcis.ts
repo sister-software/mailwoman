@@ -27,11 +27,11 @@
  *   Invoke via `mailwoman corpus fetch gcis-tw --out-root <path>`.
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { BYTES_PER_KIB } from "@mailwoman/core/fs/formatters"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
-import { sleep } from "@mailwoman/core/utils/sleep"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { BYTES_PER_KIB } from "@mailwoman/platform-node/fs/formatters"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
+import { sleep } from "@mailwoman/platform-node/utils/sleep"
 
 import type { BaseFetchOptions, FetchSummary, SourceCollectionManifest, SourceManifest } from "#sdk/fetch/download"
 import { loadCollectionFiles, streamBodyToFile, withRetries, writeManifest } from "#sdk/fetch/download"

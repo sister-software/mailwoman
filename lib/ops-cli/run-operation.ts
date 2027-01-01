@@ -7,8 +7,8 @@
  * This runner omits registry imports so `release clean` runs before `yarn install`.
  */
 
-import type { Operation, OperationContext } from "@mailwoman/core/scripting"
-import { parseArguments, type ParseArgsOptionsConfig } from "@mailwoman/core/scripting/arguments"
+import type { Operation, OperationContext } from "@mailwoman/platform-node/scripting"
+import { parseArguments, type ParseArgsOptionsConfig } from "@mailwoman/platform-node/scripting/arguments"
 import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 
 /**

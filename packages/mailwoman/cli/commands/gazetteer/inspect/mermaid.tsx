@@ -10,11 +10,11 @@
  */
 
 import { Spinner } from "@inkjs/ui"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
-import { CommandError } from "@mailwoman/core/scripting/command"
-import { availableParallelism } from "@mailwoman/core/utils/system"
 import type { InterpolateColorCallback, PlacetypeRole } from "@mailwoman/gazetteer"
 import { PlacetypeRoles } from "@mailwoman/gazetteer/whosonfirst/placetypes/definition"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
+import { availableParallelism } from "@mailwoman/platform-node/utils/system"
 import { Box, Text } from "ink"
 import { PathBuilder } from "path-ts"
 

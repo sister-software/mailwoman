@@ -9,8 +9,8 @@
  *   only the moved segment of a glob changes.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { isSymbolicLink, pathExists } from "@mailwoman/core/fs/readers/stat"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { isSymbolicLink, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { resolvePath } from "path-ts"
 
 import type { ModuleMove, PathLiteralRewrite } from "#repo-health/move/types"

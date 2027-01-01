@@ -33,11 +33,11 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { copyFileTo } from "@mailwoman/core/fs/writers"
 import { assignSyntheticPostcodeIDs, GEONAMES_INTL_POSTAL_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import { CommandError } from "@mailwoman/core/scripting/command"
-import { getRow } from "@mailwoman/core/utils"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { copyFileTo } from "@mailwoman/platform-node/fs/writers"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
+import { getRow } from "@mailwoman/platform-node/utils/sqlite-rows"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite"
 import { GeoPoint } from "@mailwoman/spatial"
 import type { PathBuilderLike } from "path-ts"
@@ -385,7 +385,7 @@ const GazetteerPostcodeIntl: CommandComponent<typeof spec> = ({ options }) => {
 			dataRoot: { dataRootPath },
 			paths: { wofDatabasePath },
 		} = await allKeyed({
-			dataRoot: import("@mailwoman/core/data-root"),
+			dataRoot: import("@mailwoman/platform-node/data-root"),
 			paths: import("@mailwoman/resolver-wof-sqlite/paths"),
 		})
 

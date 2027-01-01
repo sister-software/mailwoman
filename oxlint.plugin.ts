@@ -312,34 +312,34 @@ const GLOBERATOR_DIRECTORY_HINT =
  * Map from each synchronous `node:fs` function to the async helper that replaces it.
  */
 const ASYNC_FILESYSTEM_HELPERS = new Map<string, string>([
-	["appendFileSync", "`appendLocalTextFile(content, path)` (@mailwoman/core/fs/writers)"],
-	["chmodSync", "`changeMode(path, mode)` (@mailwoman/core/fs/writers)"],
-	["copyFileSync", "`copyFileTo(source, destination)` (@mailwoman/core/fs/writers)"],
-	["cpSync", "`copyPath(source, destination)` (@mailwoman/core/fs/writers)"],
-	["existsSync", "`pathExists(path)` (@mailwoman/core/fs/readers)"],
-	["lstatSync", "`statLink(path)` (@mailwoman/core/fs/readers)"],
+	["appendFileSync", "`appendLocalTextFile(content, path)` (@mailwoman/platform-node/fs/writers)"],
+	["chmodSync", "`changeMode(path, mode)` (@mailwoman/platform-node/fs/writers)"],
+	["copyFileSync", "`copyFileTo(source, destination)` (@mailwoman/platform-node/fs/writers)"],
+	["cpSync", "`copyPath(source, destination)` (@mailwoman/platform-node/fs/writers)"],
+	["existsSync", "`pathExists(path)` (@mailwoman/platform-node/fs/readers)"],
+	["lstatSync", "`statLink(path)` (@mailwoman/platform-node/fs/readers)"],
 	[
 		"mkdirSync",
 		"`makeDirectories(...paths)` when the call passes `{ recursive: true }`, and `makeDirectoryExclusive(path)` " +
-			"when it does not — bare `mkdir` raises EEXIST, which is how a lock is held (@mailwoman/core/fs/writers)",
+			"when it does not — bare `mkdir` raises EEXIST, which is how a lock is held (@mailwoman/platform-node/fs/writers)",
 	],
-	["mkdtempSync", "`temporaryDirectory(prefix)` (@mailwoman/core/fs/temporary), bound with `await using`"],
-	["readFileSync", "`readLocalTextFile(path)` or `readLocalBuffer(path)` (@mailwoman/core/fs/readers)"],
+	["mkdtempSync", "`temporaryDirectory(prefix)` (@mailwoman/platform-node/fs/temporary), bound with `await using`"],
+	["readFileSync", "`readLocalTextFile(path)` or `readLocalBuffer(path)` (@mailwoman/platform-node/fs/readers)"],
 	["readdirSync", GLOBERATOR_DIRECTORY_HINT],
-	["realpathSync", "`realPath(path)`, or `tryRealPath(path)` for null-on-absent (@mailwoman/core/fs/readers)"],
-	["renameSync", "`movePath(source, destination)` (@mailwoman/core/fs/writers)"],
+	["realpathSync", "`realPath(path)`, or `tryRealPath(path)` for null-on-absent (@mailwoman/platform-node/fs/readers)"],
+	["renameSync", "`movePath(source, destination)` (@mailwoman/platform-node/fs/writers)"],
 	[
 		"rmSync",
 		"`removePathIfPresent(path)` for `rm -rf`, or `removePath(path)` where absence should raise " +
-			"(@mailwoman/core/fs/writers)",
+			"(@mailwoman/platform-node/fs/writers)",
 	],
-	["statSync", "`statPath(path)`, or `tryStat(path)` for null-on-absent (@mailwoman/core/fs/readers)"],
-	["symlinkSync", "`createSymbolicLink(target, linkPath)` (@mailwoman/core/fs/writers)"],
-	["unlinkSync", "`removePath(path)` (@mailwoman/core/fs/writers)"],
-	["utimesSync", "`setTimestamps(path, accessedAt, modifiedAt)` (@mailwoman/core/fs/writers)"],
+	["statSync", "`statPath(path)`, or `tryStat(path)` for null-on-absent (@mailwoman/platform-node/fs/readers)"],
+	["symlinkSync", "`createSymbolicLink(target, linkPath)` (@mailwoman/platform-node/fs/writers)"],
+	["unlinkSync", "`removePath(path)` (@mailwoman/platform-node/fs/writers)"],
+	["utimesSync", "`setTimestamps(path, accessedAt, modifiedAt)` (@mailwoman/platform-node/fs/writers)"],
 	[
 		"writeFileSync",
-		"`writeLocalTextFile(content, path)` or `writeLocalBuffer(bytes, path)` (@mailwoman/core/fs/writers)",
+		"`writeLocalTextFile(content, path)` or `writeLocalBuffer(bytes, path)` (@mailwoman/platform-node/fs/writers)",
 	],
 ])
 
@@ -468,7 +468,7 @@ const noRawGitSpawnRule: Rule = {
 			context.report({
 				node,
 				message:
-					"Run git through `@mailwoman/core/repo/git`: a `GitClient` method or `client.read(args)` for an async caller, " +
+					"Run git through `@mailwoman/platform-node/repo/git`: a `GitClient` method or `client.read(args)` for an async caller, " +
 					"`client.start(args)` for a transfer whose progress a caller renders, or `gitSync(args, { cwd })` " +
 					"for a synchronous one.",
 			})
@@ -513,7 +513,7 @@ const noImportMetaResolveRule: Rule = {
 					node,
 					message:
 						"`import.meta.resolve` answers a `file:` URL string. Use `resolveModulePath(specifier)` or " +
-						"`resolvePackageDirectory(name)` from `@mailwoman/core/module/resolvers`, or " +
+						"`resolvePackageDirectory(name)` from `@mailwoman/platform-node/module/resolvers`, or " +
 						"`resolvePath(import.meta.dirname, …)` for a sibling of this module.",
 				})
 			},
@@ -547,8 +547,8 @@ const noImportMetaDirnameWalkRule: Rule = {
 					node,
 					message:
 						`${stringifyJSON(text)} counts directories up from this module. Use ` +
-						'`resolvePackagePath("<package>", …)` from `@mailwoman/core/module/resolvers` for a file in this ' +
-						"package, or `repoRootPath(…)` from `@mailwoman/core/utils` for a repository file.",
+						'`resolvePackagePath("<package>", …)` from `@mailwoman/platform-node/module/resolvers` for a file in this ' +
+						"package, or `repoRootPath(…)` from `@mailwoman/platform-node/paths` for a repository file.",
 				})
 			},
 		}

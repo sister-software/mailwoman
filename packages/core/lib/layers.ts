@@ -8,13 +8,11 @@
  */
 
 export * from "#layers/artifact"
-export * from "#layers/build-command"
 export * from "#layers/coverage"
 export * from "#layers/feature-count"
 export * from "#layers/manifest"
 export * from "#layers/outcome"
 export * from "#layers/planet/release"
-export * from "#layers/planet/release/io"
 export * from "#layers/provider"
 export * from "#layers/recipe"
 export * from "#layers/schema"

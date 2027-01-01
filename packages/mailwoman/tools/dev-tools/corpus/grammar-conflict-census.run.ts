@@ -30,9 +30,9 @@
  *     [--split train] [--files 40] [--rows-per-file 20000] [--min-country-rows 500] [--json <out>]
  */
 
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { classOfScan, scanScripts } from "@mailwoman/recognizer/query-shape/script-run"
 import { resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"

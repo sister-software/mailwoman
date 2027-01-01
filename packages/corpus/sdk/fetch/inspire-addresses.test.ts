@@ -6,8 +6,8 @@
  * `rageo.minv.sk/geoserver/ad/wfs` and Flanders' `geo.api.vlaanderen.be/ad/wfs`.
  */
 
-import { stubFetchingBodies } from "@mailwoman/core/api/test-transport"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { stubFetchingBodies } from "@mailwoman/transport/test/transport"
 import { describe, expect, it } from "vitest"
 
 import {

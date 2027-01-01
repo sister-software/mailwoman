@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -309,15 +309,17 @@ describe("full Overture snapshot + curated overlay", () => {
 
 describe("taxonomy integrity — malformed table", () => {
 	afterEach(() => {
-		vi.doUnmock("@mailwoman/core/fs/readers")
+		vi.doUnmock("@mailwoman/platform-node/fs/readers")
 		vi.resetModules()
 	})
 
 	it("throws at module init when a synonym's categoryID points at a nonexistent category", async () => {
 		vi.resetModules()
 
-		vi.doMock("@mailwoman/core/fs/readers", async () => {
-			const actual = await vi.importActual<typeof import("@mailwoman/core/fs/readers")>("@mailwoman/core/fs/readers")
+		vi.doMock("@mailwoman/platform-node/fs/readers", async () => {
+			const actual = await vi.importActual<typeof import("@mailwoman/platform-node/fs/readers")>(
+				"@mailwoman/platform-node/fs/readers"
+			)
 
 			const malformed = {
 				version: "0.0.0",

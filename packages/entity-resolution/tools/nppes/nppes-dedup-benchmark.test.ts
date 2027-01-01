@@ -5,9 +5,9 @@
  * @file Unit tests for the pure stages of the NPPES dedup benchmark.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { jaccard, type TermFrequencyTable } from "@mailwoman/match"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { describe, expect, it } from "vitest"
 
 import { ORG_TAU, type NPIPrimary } from "#tools/nppes/org-name"

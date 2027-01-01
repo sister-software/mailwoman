@@ -5,9 +5,9 @@
  * Runs one of the root Vitest suites with the file list selected by `ci-scope`.
  */
 
-import { liveEnv } from "@mailwoman/core/env"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { runProcess } from "@mailwoman/core/scripting/process"
+import { liveEnv } from "@mailwoman/platform-node/env"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { runProcess } from "@mailwoman/platform-node/scripting/process"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { z } from "zod"
 

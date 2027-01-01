@@ -48,13 +48,13 @@
  *     Cost of wasted tokens is trivial (~$0.0006/each).
  */
 
-import { APIClient, pluckResponseData } from "@mailwoman/core/api"
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
 import { SeededRandom } from "@mailwoman/core/math/random"
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { foldCaseWhitespace } from "@mailwoman/normalize/fold"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
 import { tryParsingJSON, stringifyJSON, prettyJSON } from "@mailwoman/sdk/values/json"
+import { APIClient, pluckResponseData } from "@mailwoman/transport"
 import { dirname } from "path-ts"
 import { createNewlineWriter, TextSpliterator } from "spliterator"
 

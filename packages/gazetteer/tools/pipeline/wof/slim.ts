@@ -15,7 +15,7 @@
  *   It rewrites only the geometry line and the `wof:geomhash` value.
  */
 
-import { md5Hex } from "@mailwoman/core/crypto/hash"
+import { md5Hex } from "@mailwoman/platform-node/crypto/hash"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { roundGeometryCoordinates } from "@mailwoman/spatial/geometries/rounding"

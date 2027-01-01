@@ -12,8 +12,8 @@
  *   A partial harvest leaves it that way, and the test proves that the adapter reads the result.
  */
 
-import { APIClient } from "@mailwoman/core/api"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { APIClient } from "@mailwoman/transport"
 import { describe, expect, it } from "vitest"
 
 import { createEMUiAAdapter } from "#sdk/pl/adapters/emuia/adapter"

@@ -12,7 +12,7 @@
  *   API trips it on the commit that adds it.
  */
 
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
 import { describe, expect, it } from "vitest"
 
 import * as geographicModel from "#index"

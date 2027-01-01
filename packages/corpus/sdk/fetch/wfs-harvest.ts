@@ -38,14 +38,19 @@
  *    size is read whole instead of being read in strides that skip features.
  */
 
-import { APIClient, assertNoOGCServiceException, type CheckedWFSFeatureCount } from "@mailwoman/core/api"
-import { sha256File, sha256Hex } from "@mailwoman/core/crypto/hash"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { readFileRange } from "@mailwoman/core/fs/readers"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { appendLocalTextFile, makeDirectories, removePathIfPresent, truncateFile } from "@mailwoman/core/fs/writers"
 import { isoSecondsUTC } from "@mailwoman/core/utils"
+import { sha256File, sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { readFileRange } from "@mailwoman/platform-node/fs/readers"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import {
+	appendLocalTextFile,
+	makeDirectories,
+	removePathIfPresent,
+	truncateFile,
+} from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { APIClient, assertNoOGCServiceException, type CheckedWFSFeatureCount } from "@mailwoman/transport"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { readManifest, writeManifest, type FetchSummary } from "#sdk/fetch/download"

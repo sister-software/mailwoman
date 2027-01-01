@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { readUnquotedTSVText } from "@mailwoman/core/fs/delimited"
+import { readUnquotedTSVText } from "@mailwoman/platform-node/fs/delimited"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import type { LatLon } from "@mailwoman/spatial"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"

@@ -391,4 +391,89 @@ describe("MailwomanGeocoderControl", () => {
 		expect(onError.mock.calls[0]![0]?.message).toBe("geocoder unreachable")
 		control.onRemove()
 	})
+
+	it("forwards Mapbox-compatible options, proximity objects, mapboxgl/maplibregl aliases, reverseGeocode, and result payload", async () => {
+		const markerSetLngLat = vi.fn()
+		const markerAddTo = vi.fn()
+		const markerRemove = vi.fn()
+
+		class FakeMarker implements MapLibreMarkerLike {
+			setLngLat(lngLat: [number, number]): MapLibreMarkerLike {
+				markerSetLngLat(lngLat)
+
+				return this
+			}
+
+			addTo(): MapLibreMarkerLike {
+				markerAddTo()
+
+				return this
+			}
+
+			remove(): void {
+				markerRemove()
+			}
+		}
+
+		const forwardGeocode = vi.fn(async () => ({
+			type: "FeatureCollection" as const,
+			features: [EMPIRE_STATE],
+		}))
+
+		const reverseGeocode = vi.fn(async () => ({
+			type: "FeatureCollection" as const,
+			features: [CENTRAL_PARK],
+		}))
+
+		const emitted: Array<{ feature: CarmenGeoJSONFeature; result: CarmenGeoJSONFeature }> = []
+
+		const control = new MailwomanGeocoderControl({
+			geocoderAPI: { forwardGeocode, reverseGeocode },
+			bbox: [-74.1, 40.6, -73.8, 40.9],
+			types: "address,poi",
+			language: "fr",
+			countries: "us,ca",
+			proximity: { longitude: -73.99, latitude: 40.75 },
+			reverseGeocode: true,
+			mapboxgl: { Marker: FakeMarker },
+		})
+
+		control.on("result", ({ feature, result }) => emitted.push({ feature, result }))
+		control.onAdd({})
+
+		await control.query("350 5th Ave")
+
+		expect(forwardGeocode).toHaveBeenCalledWith(
+			expect.objectContaining({
+				query: "350 5th Ave",
+				bbox: [-74.1, 40.6, -73.8, 40.9],
+				types: "address,poi",
+				language: "fr",
+				countries: "us,ca",
+				proximity: [-73.99, 40.75],
+			})
+		)
+
+		expect(markerSetLngLat).toHaveBeenCalledWith(EMPIRE_STATE.center)
+		expect(markerAddTo).toHaveBeenCalledTimes(1)
+		expect(emitted[0]).toEqual({ feature: EMPIRE_STATE, result: EMPIRE_STATE })
+
+		await control.query("40.78286, -73.96535")
+
+		expect(reverseGeocode).toHaveBeenCalledWith(
+			expect.objectContaining({
+				query: [-73.96535, 40.78286],
+				bbox: [-74.1, 40.6, -73.8, 40.9],
+				types: "address,poi",
+				language: "fr",
+				countries: "us,ca",
+				proximity: [-73.99, 40.75],
+			})
+		)
+
+		expect(emitted[1]).toEqual({ feature: CENTRAL_PARK, result: CENTRAL_PARK })
+
+		control.onRemove()
+		expect(markerRemove).toHaveBeenCalledTimes(2)
+	})
 })

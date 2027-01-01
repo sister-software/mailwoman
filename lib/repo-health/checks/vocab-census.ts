@@ -9,8 +9,8 @@
  *   the meaning from the paragraph.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { isProcessError, runFile } from "@mailwoman/core/scripting/process"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { isProcessError, runFile } from "@mailwoman/platform-node/scripting/process"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { relative, resolvePath } from "path-ts"
 import { TextSpliterator } from "spliterator"

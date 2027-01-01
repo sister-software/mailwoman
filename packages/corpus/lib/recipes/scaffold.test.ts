@@ -13,9 +13,9 @@
  *   and the case where a scanner that loses quote state across a chunk boundary splits a record in two.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { createCollectorLogger } from "@mailwoman/logger"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { describe, expect, it } from "vitest"
 

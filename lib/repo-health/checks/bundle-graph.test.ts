@@ -6,8 +6,8 @@
  * because `@mailwoman/core/fs/readers` imports `node:fs/promises` statically by design.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { describe, expect, test } from "vitest"
 
 import { bundleGraphCheck, evaluateBundleRow } from "#repo-health/checks/bundle-graph"
@@ -31,12 +31,12 @@ describe("the bundle-graph check", () => {
 		const context = await collectRepoContext()
 
 		const diagnostics = await evaluateBundleRow(
-			{ entry: "@mailwoman/core/fs/readers", platform: "browser", conditions: ["browser"] },
+			{ entry: "@mailwoman/platform-node/fs/readers", platform: "browser", conditions: ["browser"] },
 			context.repoRoot
 		)
 
 		expect(diagnostics.map((item) => item.message)).toContainEqual(
-			expect.stringMatching(/core\/out\/fs\/readers\.js → node:fs\/promises on a static chain$/u)
+			expect.stringMatching(/platform-node\/out\/fs\/readers\.js → node:fs\/promises on a static chain$/u)
 		)
 	})
 

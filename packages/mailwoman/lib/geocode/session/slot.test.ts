@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { sleep } from "@mailwoman/core/utils/sleep"
+import { sleep } from "@mailwoman/platform-node/utils/sleep"
 import { describe, expect, it } from "vitest"
 
 import { GeocodeSessionSlot } from "#geocode/session/slot"

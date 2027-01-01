@@ -16,9 +16,9 @@
  */
 
 import { LicenseObligation, licenseIdentifiers, summarizeLicense } from "@mailwoman/license/obligations"
+import { licenseTextURL } from "@mailwoman/license/runtime/text-url"
 
 import { manifestSourceNames } from "#layers/manifest"
-import { licenseTextURL } from "#license/text-url"
 import type { SourceLocation } from "#resolver/region-database-provider"
 
 /**

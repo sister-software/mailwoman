@@ -12,8 +12,8 @@
  *   decides each row, so a change to either writes a new attribute file rather than relabeling an old one.
  */
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { canonicalJSON } from "@mailwoman/sdk/values/json"
 
 import { moduleGraphHash } from "#build/code-hash"

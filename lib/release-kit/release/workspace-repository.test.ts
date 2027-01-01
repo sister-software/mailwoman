@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { repoRootPath } from "@mailwoman/core/paths"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { resolvePath } from "path-ts"
 /**
  *   Fail-fast guard for the npm-provenance `repository` requirement.

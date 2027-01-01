@@ -19,7 +19,7 @@
  *   it. Test sources are skipped. A list of subdivision codes held by a name such as `STATES` isn't read as countries.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { relative, resolvePath } from "path-ts"
 import * as ts from "typescript/ast"
 

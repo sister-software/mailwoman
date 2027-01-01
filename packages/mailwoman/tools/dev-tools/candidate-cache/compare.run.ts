@@ -13,11 +13,11 @@
  *   Usage: node packages/mailwoman/tools/dev-tools/candidate-cache/compare.run.ts <cache a> <cache b>
  */
 
-import { md5File } from "@mailwoman/core/crypto/hash"
-import { readLocalJSONFile, sortedGlob } from "@mailwoman/core/fs/readers"
-import { isFile, isSymbolicLink } from "@mailwoman/core/fs/readers/stat"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { weightsCachePackageDir } from "@mailwoman/neural/weights"
+import { md5File } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalJSONFile, sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { isFile, isSymbolicLink } from "@mailwoman/platform-node/fs/readers/stat"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { PathBuilder } from "path-ts"
 
 const { positionals } = parseArguments({ options: {}, allowPositionals: true })

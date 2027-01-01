@@ -19,6 +19,9 @@
 		{ "path": "../filer" },
 		{ "path": "../resolver-wof-sqlite" },
 		{ "path": "../spatial" },
-		{ "path": "../tiger" }
+		{ "path": "../tiger" },
+		{ "path": "../license" },
+		{ "path": "../platform-node" },
+		{ "path": "../transport" }
 	]
 }

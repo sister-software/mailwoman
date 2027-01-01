@@ -121,10 +121,10 @@ const NODE_ONLY_NEURAL_MODULES = [
 	"#weights",
 	"#classifier/scorer",
 	"onnxruntime-node",
-	// `@mailwoman/core/env` imports Node builtins.
+	// `@mailwoman/platform-node/env` imports Node builtins.
 	// The `node:*` pattern cannot detect that import.
 	// `./env.ts` and `#env` extend it.
-	"@mailwoman/core/env",
+	"@mailwoman/platform-node/env",
 	"./env.ts",
 	"#env",
 ]
@@ -183,24 +183,8 @@ export default {
 			files: [
 				// `@mailwoman/sqlite` opens connections, so it may import `node:sqlite`.
 				"packages/sqlite/**/*.ts",
-				// `sqlite-rows.ts` imports `node:sqlite` types only so `@mailwoman/core` doesn't reference `@mailwoman/sqlite`.
-				"packages/core/lib/utils/sqlite-rows.ts",
-				// The import rule redirects `node:fs` to these wrappers, so they may import it.
-				"packages/core/lib/fs/**/*.ts",
-				// `identical.ts` wraps `isDeepStrictEqual` from `node:util`, `process.ts` wraps
-				// `node:child_process`, and `scripting/arguments.ts` wraps `parseArgs` from `node:util`.
-				"packages/core/lib/values/identical.ts",
-				"packages/core/lib/scripting/process.ts",
-				"packages/core/lib/scripting/arguments.ts",
-				// These core modules wrap `node:os`, `node:timers/promises`, `node:events`,
-				// `node:crypto` and `node:module`.
-				"packages/core/lib/utils/system.ts",
-				"packages/core/lib/utils/sleep.ts",
-				"packages/core/lib/utils/events.ts",
-				"packages/core/lib/scripting/workers.ts",
-				"packages/core/lib/crypto/hash.ts",
-				"packages/core/lib/module/runtime.ts",
-				"packages/core/lib/crypto/**/*.ts",
+				// `@mailwoman/platform-node` is the Node platform layer and wraps Node builtins.
+				"packages/platform-node/**/*.ts",
 				// Corpus tests sit beside their modules and start local HTTP and TCP servers.
 				"packages/corpus/lib/**/*.test.ts",
 				"packages/corpus/lib/**/*.test.tsx",
@@ -302,15 +286,15 @@ export default {
 			},
 		},
 		{
-			// `@mailwoman/core/repo/git` is the module the raw-git rule points at.
-			files: ["packages/core/lib/repo/git.ts"],
+			// `@mailwoman/platform-node/repo/git` is the module the raw-git rule points at.
+			files: ["packages/platform-node/lib/repo/git.ts"],
 			rules: {
 				"mailwoman/no-raw-git-spawn": "off",
 			},
 		},
 		{
 			// These modules resolve package directories and convert `file:` URLs with `node:url`.
-			files: ["packages/core/lib/module/**/*.ts"],
+			files: ["packages/platform-node/lib/module/**/*.ts"],
 			rules: {
 				"typescript/no-restricted-imports": "off",
 				"mailwoman/no-import-meta-resolve": "off",
@@ -322,7 +306,7 @@ export default {
 			files: [
 				"packages/core/lib/utils/time.ts",
 				"packages/core/lib/math/random.ts",
-				"packages/core/lib/repo/git.ts",
+				"packages/platform-node/lib/repo/git.ts",
 				"packages/spatial/**/*.ts",
 				"oxlint.plugin.ts",
 				"oxlint.plugin.test.ts",
@@ -352,7 +336,7 @@ export default {
 			files: [
 				"packages/*/lib/**/*.test.{ts,tsx}",
 				"packages/logger/lib/shared.ts",
-				"packages/core/lib/scripting/command.ts",
+				"packages/platform-node/lib/scripting/command.ts",
 				"packages/sqlite/lib/ingest-chunk-script.ts",
 				"packages/resolver-wof-wasm/lib/httpvfs/range-worker.ts",
 				"packages/corpus/lib/**/*.{ts,tsx}",
@@ -423,13 +407,14 @@ export default {
 					{
 						group: [NODE_BUILTIN_PATTERN],
 						message:
-							"`@mailwoman/core` is the only package that reaches a Node builtin, and each has a home there: `node:fs` → " +
-							"`@mailwoman/core/fs/*` (`/temporary` for a scratch directory), `node:path` → `path-ts`, `node:url` → " +
-							"`import.meta.dirname` / `@mailwoman/core/module/file-url`, `node:child_process` → `@mailwoman/core/scripting/process`, " +
-							"`parseArgs` → `@mailwoman/core/scripting/arguments`, `node:crypto` → `@mailwoman/core/crypto/hash`, `node:os` → " +
-							"`@mailwoman/core/utils/system`, `node:timers/promises` → `@mailwoman/core/utils/sleep`, `node:events` → " +
-							"`@mailwoman/core/utils/events`, `node:stream` → `@mailwoman/core/fs/streams`, `node:zlib` → " +
-							"`@mailwoman/core/fs/compression`, `node:sqlite` → `@mailwoman/sqlite`.",
+							"`@mailwoman/platform-node` is the only package that reaches a Node builtin, and each has a home there: " +
+							"`node:fs` → `@mailwoman/platform-node/fs/*` (`/temporary` for a scratch directory), `node:path` → `path-ts`, " +
+							"`node:url` → `import.meta.dirname` / `@mailwoman/platform-node/module/file-url`, `node:child_process` → " +
+							"`@mailwoman/platform-node/scripting/process`, `parseArgs` → `@mailwoman/platform-node/scripting/arguments`, " +
+							"`node:crypto` → `@mailwoman/platform-node/crypto/hash`, `node:os` → `@mailwoman/platform-node/utils/system`, " +
+							"`node:timers/promises` → `@mailwoman/platform-node/utils/sleep`, `node:events` → " +
+							"`@mailwoman/platform-node/utils/events`, `node:stream` → `@mailwoman/platform-node/fs/streams`, " +
+							"`node:zlib` → `@mailwoman/platform-node/fs/compression`, `node:sqlite` → `@mailwoman/sqlite`.",
 					},
 					{
 						group: ["node:sqlite"],
@@ -444,9 +429,9 @@ export default {
 					{
 						group: ["zx", "zx/*", "execa", "simple-git"],
 						message:
-							"Child processes go through `@mailwoman/core/scripting/process`: `runProcess` (pass `reject: false` to read a " +
+							"Child processes go through `@mailwoman/platform-node/scripting/process`: `runProcess` (pass `reject: false` to read a " +
 							"non-zero exit), `ProcessTask` for line and progress events, and the `*Sync` functions for a synchronous " +
-							"caller. Git goes through `@mailwoman/core/repo/git`.",
+							"caller. Git goes through `@mailwoman/platform-node/repo/git`.",
 					},
 				],
 			},

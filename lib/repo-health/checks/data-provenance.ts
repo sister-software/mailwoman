@@ -18,7 +18,7 @@
  *   `packages/dictionaries/data/PROVENANCE.md` to list 1,112 vendored dictionary files, a list that's difficult to review and keep current.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { basename, dirname, resolvePath } from "path-ts"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"

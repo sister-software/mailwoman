@@ -6,12 +6,12 @@
  *   the same table and seed.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
 import { LayerFreshnessPolicy } from "@mailwoman/core/layers"
 import { SeededRandom } from "@mailwoman/core/math/random"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { LayerTier } from "@mailwoman/license/publication"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import {
 	type AddressDetailDatabase,

@@ -12,14 +12,15 @@
  *   Run: `mailwoman placer eval in-distribution [--model <dir>] [--abstain 0.5]`
  */
 
-import { CoarsePlacer, type CoarsePlacerMeta, isOffMapHandled } from "@mailwoman/core/coarse-placer"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { repoRootPath } from "@mailwoman/core/paths"
+import { type CoarsePlacerMeta, isOffMapHandled } from "@mailwoman/core/coarse-placer"
 import { formatPercent } from "@mailwoman/core/utils"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { errorMessage } from "@mailwoman/sdk/errors/schema"
 import { type PathBuilderLike, resolvePath, resolvePathBuilder } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 
+import { loadCoarsePlacer } from "#tools/coarse-placer/load"
 import { defaultDataDir, defaultModelDir } from "#tools/coarse-placer/paths"
 
 /**
@@ -94,7 +95,7 @@ export async function evalCoarsePlacer(options: EvalCoarsePlacerOptions = {}): P
 	const dataDir = options.data || defaultDataDir()
 
 	const meta = await readLocalJSONFile<CoarsePlacerMeta>(resolvePath(modelDir, "meta.json"))
-	const placer = await CoarsePlacer.fromArtifactDir(resolvePath(modelDir), { abstainBelow: abstain })
+	const placer = await loadCoarsePlacer(resolvePath(modelDir), { abstainBelow: abstain })
 
 	let testN = 0
 	let correct = 0

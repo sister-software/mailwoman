@@ -26,19 +26,16 @@
  *       --region europe/france/ile-de-france --vintage 2026-06-27
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
-import {
-	osmPlanetArtifactKey,
-	OSMPlanetArtifactKind,
-	recordOSMPlanetArtifact,
-	scriptBuildCommand,
-} from "@mailwoman/core/layers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { osmPlanetArtifactKey, OSMPlanetArtifactKind } from "@mailwoman/core/layers"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { scriptBuildCommand } from "@mailwoman/platform-node/module/build-command"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { basename, resolvePath } from "path-ts"
 
 import { osmLicenseNotice } from "#license"
 import { osmDatabasePath } from "#paths"
+import { recordOSMPlanetArtifact } from "#planet/release-io"
 import { readExtractProvenance } from "#sdk/extract/receipt"
 import { resolveExtractOption } from "#sdk/geofabrik/snapshot"
 import { streetLocaleForOSMCountry } from "#street-locale"

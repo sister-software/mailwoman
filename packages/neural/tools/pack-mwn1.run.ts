@@ -13,10 +13,10 @@
  * - `node packages/neural/tools/pack-mwn1.run.ts --base-mwn1 <model.mwn1> --attach-corruption-head <head.json> --out <out.mwn1>`
  */
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { readLocalBuffer, readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalBuffer, readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { resolvePath } from "path-ts"
 
 import { convertONNXToMWN1 } from "#mwn1/convert"

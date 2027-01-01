@@ -11,8 +11,8 @@
  *   Pass a country and an earlier tuples-file path to reuse that country's rows.
  */
 
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { orderedJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 

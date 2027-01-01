@@ -12,9 +12,9 @@
  *   The checks one invocation runs then read and parse each file once between them.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { repoRootPath } from "@mailwoman/core/paths"
-import { trackedFiles } from "@mailwoman/core/repo/git"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { trackedFiles } from "@mailwoman/platform-node/repo/git"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 import { parallelMap } from "spliterator"
 import * as ts from "typescript/ast"

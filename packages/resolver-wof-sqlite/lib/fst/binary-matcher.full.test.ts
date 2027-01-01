@@ -6,9 +6,9 @@
  *   gazetteer, the file `mwops release copy-weights` writes into `@mailwoman/neural-weights-en-us`.
  */
 
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { describe, expect, test } from "vitest"
 
 import { BinaryFSTMatcher } from "#fst/binary-matcher"

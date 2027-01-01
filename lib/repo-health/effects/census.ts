@@ -9,8 +9,8 @@
  *   of the census rather than excluded from it.
  */
 
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
 import { relative, resolvePath } from "path-ts"
 import { parallelMap } from "spliterator"
 

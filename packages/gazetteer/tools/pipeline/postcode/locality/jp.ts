@@ -33,10 +33,10 @@
  *   The output is written directly to `--output` as a full single-country rebuild.
  */
 
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { decodeBytes } from "@mailwoman/core/fs/streams"
 import { pyRound } from "@mailwoman/core/math/numeric"
 import { isoSecondsUTC } from "@mailwoman/core/utils"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { decodeBytes } from "@mailwoman/platform-node/fs/streams"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { sealDatabase } from "@mailwoman/sqlite/sealed/db"
 import { CSVSpliterator } from "spliterator"

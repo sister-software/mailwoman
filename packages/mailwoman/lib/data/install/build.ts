@@ -21,17 +21,6 @@
  *   A national register selected for a country therefore stays first.
  */
 
-import type { APIClient } from "@mailwoman/core/api"
-import { md5File, sha256File, sha256Hex } from "@mailwoman/core/crypto/hash"
-import { acquireDirectoryLock } from "@mailwoman/core/fs/lock"
-import { tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import {
-	makeDirectories,
-	movePath,
-	removePathIfPresent,
-	writeLocalJSONFileAtomically,
-} from "@mailwoman/core/fs/writers"
 import {
 	type AcquiredBuildInput,
 	type ArtifactManifest,
@@ -52,7 +41,18 @@ import {
 	selectionScopesOf,
 } from "@mailwoman/core/layers"
 import { isoDate } from "@mailwoman/core/utils"
+import { md5File, sha256File, sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { acquireDirectoryLock } from "@mailwoman/platform-node/fs/lock"
+import { tryReadLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import {
+	makeDirectories,
+	movePath,
+	removePathIfPresent,
+	writeLocalJSONFileAtomically,
+} from "@mailwoman/platform-node/fs/writers"
 import { canonicalJSON } from "@mailwoman/sdk/values/json"
+import type { APIClient } from "@mailwoman/transport"
 import { PathBuilder, type PathBuilderLike, relative, resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

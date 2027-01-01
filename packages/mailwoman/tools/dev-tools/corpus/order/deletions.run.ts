@@ -18,7 +18,7 @@
  *   --in <file.parquet> --out <sidecar.parquet> [--country ES --country BE --country PL] [--dry-run]
  */
 
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { findReversedRows, writeNativeRows, writeSourceIDSidecar } from "./deletions.ts"

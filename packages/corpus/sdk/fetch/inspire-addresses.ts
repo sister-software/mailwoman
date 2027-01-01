@@ -25,8 +25,8 @@
  * `@mailwoman/core/api`, which owns every WFS count this repository takes.
  */
 
-import { assertNoOGCServiceException, type APIClient } from "@mailwoman/core/api"
 import { stringifyJSON, tryParsingJSON } from "@mailwoman/sdk/values/json"
+import { assertNoOGCServiceException, type APIClient } from "@mailwoman/transport"
 
 import { WFS_VERSION } from "#sdk/fetch/wfs-harvest"
 import { componentJoinKey } from "#sdk/inspire/address"

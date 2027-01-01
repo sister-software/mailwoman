@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { createMailwomanAPI } from "@mailwoman/api"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { isMemoizedResolverBackend } from "@mailwoman/core/resolver"
 import { resolveWeights } from "@mailwoman/neural/weights"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, test } from "vitest"
 

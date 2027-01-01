@@ -5,10 +5,10 @@
  * Counts uppercase two-letter corpus spans by tag to find tokens labeled as more than one component.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { formatPercent } from "@mailwoman/core/math/stats"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { TextSpliterator } from "spliterator"
 
 import { openMixture, readMixtureFiles } from "#tools/dev-tools/corpus/mixture"

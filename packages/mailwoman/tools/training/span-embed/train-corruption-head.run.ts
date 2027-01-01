@@ -13,11 +13,11 @@
  *     [--bottleneck-dim 0] [--epochs 8] [--max-cases 2000]
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { writeLocalFile, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { workspacePath } from "@mailwoman/core/paths"
-import { integerArgument, parseArguments } from "@mailwoman/core/scripting/arguments"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalFile, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
+import { integerArgument, parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { resolvePath } from "path-ts"
 
 import { trainFrozenBackboneCorruptionHead } from "#tools/training/span-embed/corruption-head"

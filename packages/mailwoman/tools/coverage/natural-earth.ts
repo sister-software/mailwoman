@@ -10,12 +10,12 @@
  *   The countries file folds the five departments into France.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { streamToDisk } from "@mailwoman/core/utils"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { streamToDisk } from "@mailwoman/transport/stream-to-disk"
 import { dirname, type PathBuilder } from "path-ts"
 
 /**

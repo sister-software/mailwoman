@@ -25,9 +25,9 @@
  * (col_0, col_1, ...) --dry-run Print inferred schema, skip import
  */
 
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { tryStat, pathExists } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { tryStat, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import type { SQLInputValue } from "@mailwoman/sqlite/client"
 import type { Database } from "@mailwoman/sqlite/database-schema"
 import { basename, dirname, extname, PathBuilder } from "path-ts"

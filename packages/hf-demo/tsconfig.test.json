@@ -4,5 +4,5 @@
 	"extends": ["./tsconfig.json", "../../tsconfig.test-base.json"],
 	"include": ["./lib/**/*", "./vite.config.ts"],
 	"exclude": ["./out/**/*", "./dist/**/*"],
-	"references": [{ "path": "./tsconfig.json" }]
+	"references": [{ "path": "./tsconfig.json" }, { "path": "../platform-node" }]
 }

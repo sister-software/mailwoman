@@ -19,8 +19,8 @@
  *   rather than as a disagreement.
  */
 
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { workspacePath } from "@mailwoman/core/paths"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 import { describe, expect, it } from "vitest"
 
 import { createESCatastroAdapter } from "#sdk/es/adapters/catastro/adapter"

@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { readDeletionIDs } from "@mailwoman/corpus/overlay/deletions"
 import { readParquetRows } from "@mailwoman/corpus/parquet/readers"
 import { openDuckDB } from "@mailwoman/duckdb"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { postcodePlacement } from "@mailwoman/postcode/country-formats"
 import { afterAll, describe, expect, test } from "vitest"
 

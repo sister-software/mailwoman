@@ -11,16 +11,16 @@
  *   (`countries/kr/corpora/assemble.py`), so hoisting one draw above another re-renders both corpora.
  */
 
-import { currentSourcePath, snapshotSourcePath } from "@mailwoman/core/data-root"
-import { directoryHasEntries } from "@mailwoman/core/fs/readers"
-import { isDirectory, pathExists } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { pySum } from "@mailwoman/core/math/numeric"
 import { SeededRandom } from "@mailwoman/core/math/random"
 import { countInto, mostCommon } from "@mailwoman/core/math/stats"
-import { runFileSync } from "@mailwoman/core/scripting/process"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
 import { splitLines, splitWhitespace } from "@mailwoman/core/strings/unicode"
+import { currentSourcePath, snapshotSourcePath } from "@mailwoman/platform-node/data-root"
+import { directoryHasEntries } from "@mailwoman/platform-node/fs/readers"
+import { isDirectory, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { runFileSync } from "@mailwoman/platform-node/scripting/process"
 import { orderedJSON } from "@mailwoman/sdk/values/json"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 

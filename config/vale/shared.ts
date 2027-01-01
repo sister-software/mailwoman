@@ -5,9 +5,9 @@
  * @file Shared utilities for Vale.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { repoRootPathBuilder } from "@mailwoman/core/paths"
-import { workingTreeFiles } from "@mailwoman/core/repo/git"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { repoRootPathBuilder } from "@mailwoman/platform-node/paths"
+import { workingTreeFiles } from "@mailwoman/platform-node/repo/git"
 import type { PathBuilder } from "path-ts"
 import { TextSpliterator } from "spliterator"
 

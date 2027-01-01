@@ -5,8 +5,8 @@
  * @file Tests the weights-family check against the current tree and against fixture manifests.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { expect, test } from "vitest"
 
 import { weightsFamilyCheck } from "#repo-health/checks/weights/family"

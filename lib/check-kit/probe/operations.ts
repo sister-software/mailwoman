@@ -17,8 +17,13 @@
  * below 1 GiB runs beside one as a `vitest` check of a few files does.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { type Operation, OperationEffect, type OperationContext, operationDefiner } from "@mailwoman/core/scripting"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import {
+	type Operation,
+	OperationEffect,
+	type OperationContext,
+	operationDefiner,
+} from "@mailwoman/platform-node/scripting"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 import { z } from "zod"

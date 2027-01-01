@@ -6,7 +6,7 @@
  * the shipped layer's, because no type checker covers the projection against the real schema.
  */
 
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { sql } from "kysely"
 import type { PathBuilder } from "path-ts"

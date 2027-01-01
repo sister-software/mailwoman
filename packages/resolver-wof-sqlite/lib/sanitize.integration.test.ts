@@ -5,7 +5,7 @@
  *   Tests for the FTS5 sanitizer, driven directly against an in-memory `place_search` FTS5 index.
  */
 
-import { allRows } from "@mailwoman/core/utils"
+import { allRows } from "@mailwoman/platform-node/utils/sqlite-rows"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { afterEach, beforeEach, describe, expect, test } from "vitest"
 

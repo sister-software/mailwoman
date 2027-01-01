@@ -5,10 +5,10 @@
  * @file The process-scope neural classifier service that the parser, the geocode session and the API engine share.
  */
 
-import { CommandError } from "@mailwoman/core/scripting/command"
 import { NeuralAddressClassifier, type ScriptRoutedClassifier } from "@mailwoman/neural"
 import type { ModelCardToggle } from "@mailwoman/neural/classifier/options"
 import { weightsPackageName } from "@mailwoman/neural/weights"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import { createToken, type ServiceRegistry, type ServiceToken } from "async-init"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 

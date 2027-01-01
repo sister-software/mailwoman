@@ -99,9 +99,9 @@
  */
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
-import { gunzipChunks } from "@mailwoman/core/fs/compression"
-import { openReadStream } from "@mailwoman/core/fs/streams"
-import type { MarkupElement } from "@mailwoman/core/html/elements"
+import { gunzipChunks } from "@mailwoman/platform-node/fs/compression"
+import { openReadStream } from "@mailwoman/platform-node/fs/streams"
+import type { MarkupElement } from "@mailwoman/transport/html/elements"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

@@ -8,9 +8,6 @@
  * They must also omit dual-licensed runtime, peer, and optional dependencies.
  */
 
-import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { isFile } from "@mailwoman/core/fs/readers/stat"
-import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
 import { assertAdmissibleLicenseExpression } from "@mailwoman/license/obligations"
 import {
 	assertValidWorkspaceLicensePolicy,
@@ -23,6 +20,9 @@ import {
 	WORKSPACE_LICENSE_OVERRIDES,
 	workspaceRequiresNoticeFile,
 } from "@mailwoman/license/workspace-policy"
+import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { isFile } from "@mailwoman/platform-node/fs/readers/stat"
+import { readWorkspaceDirectories } from "@mailwoman/platform-node/repo/workspaces"
 import { resolvePath } from "path-ts"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck, type RepoContext } from "#repo-health/check"

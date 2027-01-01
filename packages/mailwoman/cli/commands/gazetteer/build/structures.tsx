@@ -9,10 +9,10 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { currentSourcesRoot } from "@mailwoman/core/data-root"
-import { formatFileSize } from "@mailwoman/core/fs/readers/stat"
-import { repoRootPath } from "@mailwoman/core/paths"
 import { buildSHA as resolveBuildSHA } from "@mailwoman/gazetteer/tools/pipeline/manifest/stamp-manifest"
+import { currentSourcesRoot } from "@mailwoman/platform-node/data-root"
+import { formatFileSize } from "@mailwoman/platform-node/fs/readers/stat"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { PathBuilder } from "path-ts"
 
 import {

@@ -8,9 +8,9 @@
  *   rather than a sweep of every tool's option default.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { repoRootPathBuilder, workspacePathBuilder } from "@mailwoman/core/paths"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { repoRootPathBuilder, workspacePathBuilder } from "@mailwoman/platform-node/paths"
 import { type PathBuilder, type PathBuilderLike, resolvePath } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 

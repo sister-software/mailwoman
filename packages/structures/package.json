@@ -74,9 +74,10 @@
 		"test": "vitest run"
 	},
 	"dependencies": {
-		"@mailwoman/core": "workspace:*",
 		"@mailwoman/license": "workspace:*",
+		"@mailwoman/platform-node": "workspace:*",
 		"@mailwoman/sdk": "workspace:*",
+		"@mailwoman/transport": "workspace:*",
 		"http-status-codes": "^2.3.0",
 		"sharp": "0.35.6",
 		"zod": "^4.6.7"

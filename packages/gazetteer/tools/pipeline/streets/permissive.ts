@@ -8,13 +8,13 @@
  * records and stamps validated `tier: "shipped"` manifests across five inhabited continents.
  */
 
-import { currentSourcePath } from "@mailwoman/core/data-root"
-import { sortedGlob } from "@mailwoman/core/fs/readers"
-import { isDirectory } from "@mailwoman/core/fs/readers/stat"
 import type { LayerManifest } from "@mailwoman/core/layers"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
 import { LayerTier } from "@mailwoman/license/publication"
 import { STAGING_COVERAGE_H3_RESOLUTION } from "@mailwoman/osm/tools/staging/types"
+import { currentSourcePath } from "@mailwoman/platform-node/data-root"
+import { sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { isDirectory } from "@mailwoman/platform-node/fs/readers/stat"
 import { resolvePath, type PathBuilderLike } from "path-ts"
 
 import { contributingLayerManifest } from "#tools/pipeline/manifest/stamp-manifest"

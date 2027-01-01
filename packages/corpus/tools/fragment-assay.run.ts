@@ -17,8 +17,8 @@
  *   main glob. `--ryhti-file` defaults to `RYHTI_FILE` under the cache root's `sources/`, and an empty value writes no Finnish rows.
  */
 
-import { currentSourcesRoot, dataRootPath } from "@mailwoman/core/data-root"
-import { parseArguments, requiredArgument } from "@mailwoman/core/scripting/arguments"
+import { currentSourcesRoot, dataRootPath } from "@mailwoman/platform-node/data-root"
+import { parseArguments, requiredArgument } from "@mailwoman/platform-node/scripting/arguments"
 import { openSourceRightsAdmission, writeSourceRightsRecord } from "@mailwoman/source-register/corpus-inputs"
 import { dirname } from "path-ts"
 

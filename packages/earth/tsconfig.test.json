@@ -4,5 +4,10 @@
 	"extends": ["./tsconfig.json", "../../tsconfig.test-base.json"],
 	"include": ["./lib/**/*", "./test/**/*", "./vite.config.ts", "./playwright.config.ts"],
 	"exclude": ["./out/**/*", "./dist/**/*"],
-	"references": [{ "path": "../sdk" }, { "path": "../tile-worker" }, { "path": "./tsconfig.json" }]
+	"references": [
+		{ "path": "../sdk" },
+		{ "path": "../tile-worker" },
+		{ "path": "./tsconfig.json" },
+		{ "path": "../platform-node" }
+	]
 }

@@ -17,12 +17,12 @@
 
 /// <reference types="node" />
 
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { repoRootPathBuilder } from "@mailwoman/core/paths"
-import { git } from "@mailwoman/core/repo/git"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { runCLICommand } from "@mailwoman/core/scripting/command"
-import { spawnProcessSync } from "@mailwoman/core/scripting/process"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { repoRootPathBuilder } from "@mailwoman/platform-node/paths"
+import { git } from "@mailwoman/platform-node/repo/git"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { runCLICommand } from "@mailwoman/platform-node/scripting/command"
+import { spawnProcessSync } from "@mailwoman/platform-node/scripting/process"
 
 /**
  * The extensions oxlint lints.

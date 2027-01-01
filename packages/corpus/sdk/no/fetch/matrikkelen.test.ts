@@ -13,9 +13,9 @@
  *   go through the same adapter and header normalization they do against the publisher.
  */
 
-import { APIClient } from "@mailwoman/core/api"
-import { type StubResult, stubTransport } from "@mailwoman/core/api/test-transport"
 import { silentLogger } from "@mailwoman/logger"
+import { APIClient } from "@mailwoman/transport"
+import { type StubResult, stubTransport } from "@mailwoman/transport/test/transport"
 import { PathBuilder } from "path-ts"
 import { describe, expect, it } from "vitest"
 

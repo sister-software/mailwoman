@@ -41,11 +41,11 @@
  *   so unpacking it here would cost 39 times the disk for no reader that wants it.
  */
 
-import { APIClient, assertNoOGCServiceException } from "@mailwoman/core/api"
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
+import { APIClient, assertNoOGCServiceException } from "@mailwoman/transport"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { ES_GIPUZKOA_ADAPTER_ID } from "#sdk/es/adapters/gipuzkoa/adapter"

@@ -28,7 +28,7 @@
  *   and the date of the last update (`data/licenses/es-sanidad-aviso-legal.md`).
  */
 
-import { readZipEntry } from "@mailwoman/core/fs/zip"
+import { readZipEntry } from "@mailwoman/platform-node/fs/zip"
 import type { PathBuilder, PathBuilderLike } from "path-ts"
 import { CSVSpliterator } from "spliterator"
 

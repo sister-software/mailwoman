@@ -21,7 +21,7 @@
  *   so it can't flake if a future Chromium drops software GL — see `map/canvas/MapCanvas.test.tsx`.
  */
 
-import { isFile } from "@mailwoman/core/fs/readers/stat"
+import { isFile } from "@mailwoman/platform-node/fs/readers/stat"
 import react from "@vitejs/plugin-react"
 import { playwright } from "@vitest/browser-playwright"
 import { resolvePath } from "path-ts"

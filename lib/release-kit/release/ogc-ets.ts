@@ -8,15 +8,15 @@
  * With `fixture: true`, it seeds synthetic SQLite databases in a temporary data root.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalTextFile, sortedGlob } from "@mailwoman/core/fs/readers"
-import { statPath } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
-import { ProcessTask, runProcess } from "@mailwoman/core/scripting/process"
 import { isoSeconds } from "@mailwoman/core/utils"
-import { sleep } from "@mailwoman/core/utils/sleep"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalTextFile, sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
+import { ProcessTask, runProcess } from "@mailwoman/platform-node/scripting/process"
+import { sleep } from "@mailwoman/platform-node/utils/sleep"
 import { PathBuilder } from "path-ts"
 
 import { type OGCETSReportedTest, summarizeTestNGReport } from "#release-kit/release/ogc-ets/ets-report"

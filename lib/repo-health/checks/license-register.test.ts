@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { publishedLicenseKeys } from "@mailwoman/core/license"
+import { publishedLicenseKeys } from "@mailwoman/license/runtime"
 import { expect, test } from "vitest"
 
 import { licenseRegisterCheck } from "#repo-health/checks/license-register"

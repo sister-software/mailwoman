@@ -9,7 +9,7 @@
  *   and holds the process open — the long-running posture of `mailwoman serve`.
  */
 
-import { tempRootPath } from "@mailwoman/core/data-root"
+import { tempRootPath } from "@mailwoman/platform-node/data-root"
 import { Box, Text } from "ink"
 import { useState } from "react"
 

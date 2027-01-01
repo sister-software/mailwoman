@@ -7,7 +7,7 @@
  */
 
 import type { GeocodeResult } from "@mailwoman/core/geocode"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 
 import type { GeocodeCommandOptions } from "#cli/native/commands/geocode/options"
 

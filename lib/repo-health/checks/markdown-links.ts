@@ -6,8 +6,8 @@
  * and its localized `README.<locale>.md` siblings resolves to an existing path on disk.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { dirname, relative, resolvePath } from "path-ts"
 import { TextSpliterator } from "spliterator"
 

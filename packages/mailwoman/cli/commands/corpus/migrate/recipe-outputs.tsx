@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
-import { CommandError } from "@mailwoman/core/scripting/command"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 
 import { type CommandSpec, CommandTaskResult, type CommandComponent, useCommandTask } from "#cli-kit"
 
@@ -24,7 +24,7 @@ const Cmd: CommandComponent<typeof spec> = ({ options }) => {
 			writers: { movePath, removePathIfPresent },
 			recipeOutput: { migrateRecipeOutput },
 		} = await allKeyed({
-			writers: import("@mailwoman/core/fs/writers"),
+			writers: import("@mailwoman/platform-node/fs/writers"),
 			recipeOutput: import("@mailwoman/corpus/tools/migrate/recipe-output"),
 		})
 

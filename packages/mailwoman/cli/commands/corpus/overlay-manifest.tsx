@@ -6,9 +6,9 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
-import { CommandError } from "@mailwoman/core/scripting/command"
 import type { DuckDBLimits } from "@mailwoman/duckdb"
+import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
 
 import {
 	isCorpusVersion,

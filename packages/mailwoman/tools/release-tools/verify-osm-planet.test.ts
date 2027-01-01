@@ -1,10 +1,6 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { statPath } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, writeLocalBuffer } from "@mailwoman/core/fs/writers"
 import {
 	createLayerManifestTable,
 	createOSMPlanetReleaseManifest,
@@ -13,9 +9,13 @@ import {
 	OSMPlanetArtifactKind,
 	osmPlanetReleaseManifestKey,
 	writeLayerManifest,
-	writeOSMPlanetReleaseManifest,
 } from "@mailwoman/core/layers"
 import { LayerTier } from "@mailwoman/license/publication"
+import { writeOSMPlanetReleaseManifest } from "@mailwoman/osm/planet/release-io"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, writeLocalBuffer } from "@mailwoman/platform-node/fs/writers"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { sealDatabase } from "@mailwoman/sqlite/sealed/db"
 import { dirname } from "path-ts"
@@ -276,7 +276,7 @@ describe("verifyOSMPlanetRelease", () => {
 	test("verifies remote HTTP/R2 releases by streaming bytes and checking digests", async () => {
 		const tilesKey = osmPlanetArtifactKey("2026-12-04", OSMPlanetArtifactKind.Tiles)
 		const tilesBody = new TextEncoder().encode("PMTiles\u0003remote-archive")
-		const { sha256Hex } = await import("@mailwoman/core/crypto/hash")
+		const { sha256Hex } = await import("@mailwoman/platform-node/crypto/hash")
 		const tilesSHA = sha256Hex(tilesBody)
 
 		const manifest = createOSMPlanetReleaseManifest({

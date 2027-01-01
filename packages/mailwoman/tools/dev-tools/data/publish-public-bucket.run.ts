@@ -6,11 +6,11 @@
  *   --src <staged-dir> [--bucket mailwoman-public] [--prefix mailwoman] [--dry-run]
  */
 
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import {
 	formatPublicBucketPublishResult,
 	publishToPublicBucket,
 } from "@mailwoman/gazetteer/tools/publish/public-bucket"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 
 import { $public } from "#env"
 

@@ -41,7 +41,7 @@
  */
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 

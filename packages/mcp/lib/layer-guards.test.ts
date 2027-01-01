@@ -8,7 +8,7 @@
  *   missing file and path set with a present file.
  */
 
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import {
 	createPOISearchFTS,
 	createPOIStagingTables,

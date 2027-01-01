@@ -10,11 +10,11 @@
  *   instance held to the threads and memory the coordinator gave each worker.
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { workerUserData } from "@mailwoman/core/scripting/workers"
 import { readSplitRetention } from "@mailwoman/corpus/overlay/split/attribute"
 import { splitOverlaySlice } from "@mailwoman/corpus/tools/overlay/split/overlay"
 import { readEvaluationGroupPolicy } from "@mailwoman/corpus/utils/validation-groups"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { workerUserData } from "@mailwoman/platform-node/scripting/workers"
 
 /**
  * What the coordinator passes every worker.

@@ -6,7 +6,7 @@
  *   streets and preserves bare localities as counterexamples.
  */
 
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { describe, expect, it } from "vitest"
 
 import { frFragmentRecipe } from "#tools/fr/recipes/fragment"

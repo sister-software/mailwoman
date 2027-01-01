@@ -7,8 +7,8 @@
  *   Skips when local artifacts are absent.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { CoverageBasis, EpistemicStatus } from "@mailwoman/evidence"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { wofExtractPathsByName } from "@mailwoman/resolver-wof-sqlite/paths"
 import { poiRollupsDatabasePath, type POIRollupDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
 import type { PopulationDatabase } from "@mailwoman/resolver-wof-sqlite/population"

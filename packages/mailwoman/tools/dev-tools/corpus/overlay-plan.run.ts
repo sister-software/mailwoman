@@ -30,11 +30,11 @@
  *     --search <dir,dir,...> --out <plan.json>
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { baseManifestFiles } from "@mailwoman/corpus/overlay/manifest"
 import { openDuckDB } from "@mailwoman/duckdb"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { CARRIED_SOURCES, currentSourceName } from "@mailwoman/source-register/source-names"
 import { basename, dirname, join } from "path-ts"

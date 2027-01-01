@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { APIClient, pluckResponseData } from "@mailwoman/core/api"
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
-import { extractZipEntries } from "@mailwoman/core/fs/zip"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
+import { extractZipEntries } from "@mailwoman/platform-node/fs/zip"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { ogr2ogrGeoJSONSeq } from "@mailwoman/spatial/tools/ogr/stream"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { APIClient, pluckResponseData } from "@mailwoman/transport"
 import { PathBuilder } from "path-ts"
 
 import { tigerDatabaseRoot } from "#paths"

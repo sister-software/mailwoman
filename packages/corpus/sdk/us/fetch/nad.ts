@@ -25,13 +25,13 @@
  *   ```
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { snapshotSourceDirectory } from "@mailwoman/core/data-root"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { pathExists, tryStat } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, removePathIfPresent } from "@mailwoman/core/fs/writers"
-import { extractZipEntries, listZipEntries } from "@mailwoman/core/fs/zip"
-import { ResumeRefusedError, streamToDisk } from "@mailwoman/core/utils"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { snapshotSourceDirectory } from "@mailwoman/platform-node/data-root"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { pathExists, tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories, removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
+import { extractZipEntries, listZipEntries } from "@mailwoman/platform-node/fs/zip"
+import { ResumeRefusedError, streamToDisk } from "@mailwoman/transport/stream-to-disk"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

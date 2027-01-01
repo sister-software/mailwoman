@@ -6,8 +6,8 @@
  *   the nearest project stops there rather than at a checkout above the temporary root.
  */
 
-import { type TemporaryDirectory, temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { type TemporaryDirectory, temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { afterEach, describe, expect, test, vi } from "vitest"
 
 import { pathListDelimiter, resolveMailwomanCommand } from "#cli/kit/invocation"

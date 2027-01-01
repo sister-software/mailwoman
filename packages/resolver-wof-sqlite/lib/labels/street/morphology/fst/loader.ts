@@ -21,9 +21,9 @@
  *   They deserialize the same artifact through `fst-deserialize-web.ts` (see the docs demo loader).
  */
 
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { resourceDictionaryPath } from "@mailwoman/dictionaries/paths"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import type { PathBuilder, PathBuilderLike } from "path-ts"
 
 import { BinaryFSTDel1Lookup, del1SidecarPathFor } from "#fst/del1-sidecar"

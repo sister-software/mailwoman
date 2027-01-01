@@ -12,7 +12,6 @@
  *   or access-denied polygons reach, get no coverage row.
  */
 
-import { readFileSize } from "@mailwoman/core/fs/readers/stat"
 import {
 	areaAgreementFrom,
 	createLayerCoverageTable,
@@ -24,8 +23,10 @@ import {
 	type AreaAgreementReading,
 	type CoverageCell,
 } from "@mailwoman/core/layers"
-import { resolveModulePath } from "@mailwoman/core/module/resolvers"
-import { ingestChunkArguments, mergeCountsInto, runChunkProcess } from "@mailwoman/core/utils"
+import { mergeCountsInto } from "@mailwoman/core/utils"
+import { readFileSize } from "@mailwoman/platform-node/fs/readers/stat"
+import { resolveModulePath } from "@mailwoman/platform-node/module/resolvers"
+import { ingestChunkArguments, runChunkProcess } from "@mailwoman/platform-node/scripting/chunk-process"
 import {
 	arealPolygons,
 	geometryContains,

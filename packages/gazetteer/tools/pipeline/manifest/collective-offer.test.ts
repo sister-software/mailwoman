@@ -6,8 +6,8 @@
  *   under ODbL 1.0 with Overture's credit.
  */
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { OVERTURE_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { isSealed } from "@mailwoman/sqlite/sealed/db"
 import type { PathBuilderLike } from "path-ts"

@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { buildAddressTree, orderedShapeOfTree } from "@mailwoman/core/decoder"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { SHAPE_EXPOSURE_STATUS } from "@mailwoman/core/geocode"
 import {
 	createShapeExposureLookup,
 	type ModelArtifactIdentity,
 	SHAPE_EXPOSURE_INDEX_SCHEMA,
 } from "@mailwoman/core/geocode/shape-exposure"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, test } from "vitest"
 

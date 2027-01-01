@@ -11,7 +11,7 @@
  *   so it requires a compiled tree.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { build, type Metafile, type Plugin } from "esbuild"
 import { resolvePath } from "path-ts"
 
@@ -94,16 +94,16 @@ const browserRow = (entry: string, extra: Partial<BundleRow> = {}): BundleRow =>
  */
 const BUNDLE_ROWS: readonly BundleRow[] = [
 	{
-		entry: "@mailwoman/core/license/key",
+		entry: "@mailwoman/license/runtime/key",
 		platform: "neutral",
 		conditions: WORKER_CONDITIONS,
-		mustInclude: [/license\/key\.js$/u],
+		mustInclude: [/runtime\/key\.js$/u],
 	},
 	{
-		entry: "@mailwoman/core/license/register",
+		entry: "@mailwoman/license/runtime/register",
 		platform: "neutral",
 		conditions: WORKER_CONDITIONS,
-		mustInclude: [/license\/register\.js$/u],
+		mustInclude: [/runtime\/register\.js$/u],
 	},
 	{
 		entry: "@mailwoman/sdk/storage/object-byte-source",
@@ -161,6 +161,9 @@ const BUNDLE_ROWS: readonly BundleRow[] = [
 		conditions: WORKER_CONDITIONS,
 	},
 	browserRow("@mailwoman/sdk"),
+	browserRow("@mailwoman/logger"),
+	browserRow("@mailwoman/core"),
+	browserRow("@mailwoman/license"),
 	browserRow("@mailwoman/registry"),
 	browserRow("@mailwoman/react"),
 	browserRow("@mailwoman/core/values/objects"),
@@ -222,7 +225,7 @@ const BARE_BUILTINS = new Set([
 
 const isNodeBuiltin = (path: string): boolean => path.startsWith("node:") || BARE_BUILTINS.has(path)
 
-const CORE_FS_HOME = /packages\/core\/(?:lib|out)\/fs\//u
+const PLATFORM_NODE_HOME = /packages\/(?:platform-node|transport)\/(?:lib|out)\//u
 
 /**
  * Marks builtins and, unless the row follows them, dynamic imports as external.
@@ -320,9 +323,9 @@ export async function evaluateBundleRow(row: BundleRow, repoRoot: string): Promi
 				continue
 			}
 
-			const entersCoreFS = CORE_FS_HOME.test(edge.path) && !CORE_FS_HOME.test(file)
+			const entersNodeLayer = PLATFORM_NODE_HOME.test(edge.path) && !PLATFORM_NODE_HOME.test(file)
 
-			if (isNodeBuiltin(edge.path) || entersCoreFS) {
+			if (isNodeBuiltin(edge.path) || entersNodeLayer) {
 				diagnostics.push(diagnostic(`${row.entry}: ${file} → ${edge.path} on a static chain`, file))
 			}
 		}

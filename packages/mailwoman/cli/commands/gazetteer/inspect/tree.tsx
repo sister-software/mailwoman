@@ -9,11 +9,11 @@
  */
 
 import { Spinner } from "@inkjs/ui"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
-import { CommandError } from "@mailwoman/core/scripting/command"
-import { availableParallelism } from "@mailwoman/core/utils/system"
 import type { PlacetypeRole } from "@mailwoman/gazetteer"
 import { PlacetypeRoles } from "@mailwoman/gazetteer/whosonfirst/placetypes/definition"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
+import { CommandError } from "@mailwoman/platform-node/scripting/command"
+import { availableParallelism } from "@mailwoman/platform-node/utils/system"
 import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { Box, Text } from "ink"
 import { PathBuilder } from "path-ts"

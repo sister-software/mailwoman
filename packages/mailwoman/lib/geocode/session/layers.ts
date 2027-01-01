@@ -10,7 +10,7 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { dirname, resolvePath, type PathBuilderLike } from "path-ts"
 
 import type { LayerCatalog } from "#data/catalog"

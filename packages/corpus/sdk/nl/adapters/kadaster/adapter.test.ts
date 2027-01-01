@@ -20,10 +20,10 @@
  * and the reader's inflating path has to be exercised on the same bytes.
  */
 
-import { gzip } from "@mailwoman/core/fs/compression"
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { removePathIfPresent, writeLocalFile } from "@mailwoman/core/fs/writers"
-import { workspacePath } from "@mailwoman/core/paths"
+import { gzip } from "@mailwoman/platform-node/fs/compression"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { removePathIfPresent, writeLocalFile } from "@mailwoman/platform-node/fs/writers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 import type { PathBuilderLike } from "path-ts"
 import { describe, expect, it } from "vitest"
 

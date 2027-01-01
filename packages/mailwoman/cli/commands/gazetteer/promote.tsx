@@ -37,7 +37,7 @@ const GazetteerPromote: ParsedCommandComponent<Record<string, never>> = ({ args 
 			pipeline: { promoteCandidate },
 			paths: { wofDatabasePath },
 		} = await allKeyed({
-			dataRoot: import("@mailwoman/core/data-root"),
+			dataRoot: import("@mailwoman/platform-node/data-root"),
 			pipeline: import("@mailwoman/gazetteer/tools/pipeline"),
 			paths: import("@mailwoman/resolver-wof-sqlite/paths"),
 		})

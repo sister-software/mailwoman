@@ -14,15 +14,15 @@
  *   verified by either is refused rather than trusted.
  */
 
-import type { APIClient } from "@mailwoman/core/api"
-import { rangedResponseTotal } from "@mailwoman/core/api/content-range"
-import { md5File, sha256Hex } from "@mailwoman/core/crypto/hash"
-import { acquireDirectoryLock } from "@mailwoman/core/fs/lock"
-import { tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, removePathIfPresent, writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
 import { UnreadableArtifactError, UnreadableReason } from "@mailwoman/core/layers"
-import { ResumeRefusedError, streamToDisk } from "@mailwoman/core/utils"
+import { md5File, sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { acquireDirectoryLock } from "@mailwoman/platform-node/fs/lock"
+import { tryReadLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories, removePathIfPresent, writeLocalJSONFileAtomically } from "@mailwoman/platform-node/fs/writers"
+import type { APIClient } from "@mailwoman/transport"
+import { rangedResponseTotal } from "@mailwoman/transport/content-range"
+import { ResumeRefusedError, streamToDisk } from "@mailwoman/transport/stream-to-disk"
 import type { PathBuilder, PathBuilderLike } from "path-ts"
 
 import { catalogPaths } from "#data/catalog"

@@ -8,11 +8,11 @@
  * Yarn symlinks under `node_modules/.bin/` stay unexecutable until their targets are marked executable.
  */
 
-import { tryStat } from "@mailwoman/core/fs/readers/stat"
-import { changeMode } from "@mailwoman/core/fs/writers"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { WorkspacePackages, type WorkspacePackage } from "@mailwoman/core/module/workspace"
-import { OperationEffect } from "@mailwoman/core/scripting"
+import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { changeMode } from "@mailwoman/platform-node/fs/writers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
+import { WorkspacePackages, type WorkspacePackage } from "@mailwoman/platform-node/module/workspace"
+import { OperationEffect } from "@mailwoman/platform-node/scripting"
 import { relative } from "path-ts"
 import { z } from "zod"
 

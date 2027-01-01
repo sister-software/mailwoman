@@ -16,9 +16,6 @@
  */
 
 import { OVERTURE_GAZETTEER_RELEASE } from "@mailwoman/core/asset/overture-pins"
-import { wofReposPath } from "@mailwoman/core/data-root"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
 import {
 	GEONAMES_ID_BASE,
 	MAILWOMAN_WOF_ID_BASE,
@@ -27,6 +24,9 @@ import {
 	SYNTHETIC_ID_RANGES,
 } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { type DisposableDuckDB, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { wofReposPath } from "@mailwoman/platform-node/data-root"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { parallelMap } from "spliterator"

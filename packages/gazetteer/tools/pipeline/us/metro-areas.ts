@@ -20,9 +20,9 @@
  *   writes only the areas the first one didn't, and reported when a member county has no record.
  */
 
-import { sortedGlob } from "@mailwoman/core/fs/readers"
 import { nextMailwomanWOFID } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { isPresent } from "@mailwoman/core/values/objects"
+import { sortedGlob } from "@mailwoman/platform-node/fs/readers"
 import { ogr2ogrGeoJSONSeq } from "@mailwoman/spatial/tools/ogr/stream"
 import type { CBSAGazetteerEntry } from "@mailwoman/tiger/sdk/gazetteer"
 import { PathBuilder, type PathBuilderLike } from "path-ts"

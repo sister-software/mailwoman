@@ -5,11 +5,11 @@
  * @file Unit tests for HTTP 429 retry, Retry-After parsing, backoff, and shared host cooldown in `situs interpolation`.
  */
 
-import { createFakeClock, VirtualClock } from "@mailwoman/core/api/test-clocks"
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { StreamHTTPStatusError } from "@mailwoman/core/utils"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { createFakeClock, VirtualClock } from "@mailwoman/platform-node/test/clocks"
+import { StreamHTTPStatusError } from "@mailwoman/transport/stream-to-disk"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { downloadFile, downloadParallel, spec } from "./index.tsx"

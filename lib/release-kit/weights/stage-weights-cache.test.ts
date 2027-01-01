@@ -7,19 +7,19 @@
  *   before it reaches `out`.
  */
 
-import { md5Hex, sha256Hex } from "@mailwoman/core/crypto/hash"
-import { readLocalJSONFile, readLocalTextFile, sortedGlob } from "@mailwoman/core/fs/readers"
-import { pathExists, statLink } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { resolveWeights } from "@mailwoman/neural/weights"
+import { md5Hex, sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalJSONFile, readLocalTextFile, sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { pathExists, statLink } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import {
 	copyFileTo,
 	createSymbolicLink,
 	makeDirectories,
 	writeLocalJSONFile,
 	writeLocalTextFile,
-} from "@mailwoman/core/fs/writers"
-import { resolvePackageDirectory } from "@mailwoman/core/module/resolvers"
-import { resolveWeights } from "@mailwoman/neural/weights"
+} from "@mailwoman/platform-node/fs/writers"
+import { resolvePackageDirectory } from "@mailwoman/platform-node/module/resolvers"
 import type { PathBuilder } from "path-ts"
 import { afterAll, describe, expect, it } from "vitest"
 

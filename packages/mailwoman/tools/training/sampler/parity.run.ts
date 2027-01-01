@@ -40,13 +40,13 @@
  *       [--batch-size 128] [--seed 43] [--set data.key=value] [--report <json>]
  */
 
-import { sha256File, sha256Hex } from "@mailwoman/core/crypto/hash"
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { gitSync } from "@mailwoman/core/repo/git"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { mtfNode, type SampledRow } from "@mailwoman/mtf/tools/sampler/native"
+import { sha256File, sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { gitSync } from "@mailwoman/platform-node/repo/git"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { applyOverrides, loadTrainingConfig, recordedConfigPath, rerootToHost } from "../config.ts"

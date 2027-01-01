@@ -5,7 +5,7 @@
  * Country-scoped `RBQ1` + `RBM1` index map with bounded LRU caching and sidecar verification.
  */
 
-import { hexOf, sha256Bytes } from "@mailwoman/core/crypto/digest"
+import { hexOf, sha256Bytes } from "@mailwoman/license/crypto/digest"
 import {
 	createRaBitQRotation,
 	openRaBitQMetadataSidecar,

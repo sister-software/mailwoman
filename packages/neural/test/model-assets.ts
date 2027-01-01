@@ -10,8 +10,8 @@
  *   suite that reads `null` skips rather than asserting on a model it doesn't have.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { workspacePath } from "@mailwoman/core/paths"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 
 import { $public } from "#env"
 import { resolveWeights } from "#weights"

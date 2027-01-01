@@ -7,8 +7,8 @@
  *   Run `yarn compile` before this suite.
  */
 
-import { runFile } from "@mailwoman/core/scripting/process"
-import { childEnv } from "@mailwoman/core/scripting/utils"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
+import { childEnv } from "@mailwoman/platform-node/scripting/utils"
 import { describe, expect, test, vi } from "vitest"
 
 import { mailwomanCLIPath } from "#package/metadata"

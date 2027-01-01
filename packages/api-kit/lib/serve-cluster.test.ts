@@ -10,9 +10,9 @@
  *   This test forks the fixture as a real process and reads what the primary reports.
  */
 
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
-import { isProcessError, runFile } from "@mailwoman/core/scripting/process"
-import { childEnv } from "@mailwoman/core/scripting/utils"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
+import { isProcessError, runFile } from "@mailwoman/platform-node/scripting/process"
+import { childEnv } from "@mailwoman/platform-node/scripting/utils"
 import { expect, test } from "vitest"
 
 const fixture = resolvePackagePath("@mailwoman/api-kit", "test", "fixtures", "cluster-serve.ts")

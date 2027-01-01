@@ -9,8 +9,8 @@
  * This module performs format parsing only and makes no license election.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { AddressLifecycleStatus } from "@mailwoman/core/resolver"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import {
 	AddressNameForm,
 	type AddressRecord,

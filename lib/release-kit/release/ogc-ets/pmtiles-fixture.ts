@@ -5,7 +5,7 @@
  * Minimal PMTiles v3 binary archive builder for deterministic OGC API - Tiles tests and CITE fixtures.
  */
 
-import { writeLocalBuffer } from "@mailwoman/core/fs/writers"
+import { writeLocalBuffer } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilderLike } from "path-ts"
 import { resolvePathBuilder } from "path-ts"

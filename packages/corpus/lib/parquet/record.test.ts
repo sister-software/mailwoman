@@ -5,12 +5,12 @@
  * @file The derivation hash, the per-file record, and the fold of records into a training manifest's tally.
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories, removeFile, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { gitSync } from "@mailwoman/core/repo/git"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { makeDirectories, removeFile, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { gitSync } from "@mailwoman/platform-node/repo/git"
 import { committedRowLicenses } from "@mailwoman/source-register/row-license"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 

@@ -16,14 +16,14 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { dataRootPath, wofReposPath } from "@mailwoman/core/data-root"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { formatQuantity } from "@mailwoman/core/resources/locale"
 import type {
 	PostcodeAuditReport,
 	PostcodeCloneAudit,
 	PostcodeFinding,
 } from "@mailwoman/gazetteer/tools/pipeline/wof/postcode-audit"
+import { dataRootPath, wofReposPath } from "@mailwoman/platform-node/data-root"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { PathBuilder } from "path-ts"
 
 import {

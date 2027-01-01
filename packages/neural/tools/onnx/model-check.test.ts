@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { spawnProcessSync } from "@mailwoman/core/scripting/process"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { spawnProcessSync } from "@mailwoman/platform-node/scripting/process"
 import { expect, test } from "vitest"
 
 const SCRIPT = new URL("./model-check.run.ts", import.meta.url).pathname

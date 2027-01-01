@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { banDatabaseRoot } from "@mailwoman/ban/paths"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { changeMode, makeDirectories } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { changeMode, makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import { describe, expect, it } from "vitest"
 
 import { openBANRegionDatabases } from "#geocode/layers/ban"

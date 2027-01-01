@@ -13,11 +13,11 @@
  *   The tile worker serves the stored bytes with that encoding.
  */
 
-import { gzip } from "@mailwoman/core/fs/compression"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalBuffer } from "@mailwoman/core/fs/writers"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { gzip } from "@mailwoman/platform-node/fs/compression"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalBuffer } from "@mailwoman/platform-node/fs/writers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { type Landmark, selectConvertiblePublicLandmarks } from "#landmarks"

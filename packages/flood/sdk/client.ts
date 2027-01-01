@@ -13,6 +13,7 @@
  *   The EA dataset page renders client-side, so a fetch returns no metadata.
  */
 
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import {
 	APIClient,
 	readCKANPackageRecord,
@@ -20,9 +21,8 @@ import {
 	readWFSFeatureCount,
 	type APIClientConfig,
 	type CKANPackageRecord,
-} from "@mailwoman/core/api"
-import { createPacedCachedClient, type CreatePacedCachedClientOptions } from "@mailwoman/core/api/paced-client"
-import { stringifyJSON } from "@mailwoman/sdk/values/json"
+} from "@mailwoman/transport"
+import { createPacedCachedClient, type CreatePacedCachedClientOptions } from "@mailwoman/transport/paced-client"
 
 import { EA_FLOOD_DATASET_ID, EA_FLOOD_LAYER } from "#vocabulary"
 

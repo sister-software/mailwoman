@@ -9,8 +9,8 @@
  *   being split never attests itself.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { escapeSQLString, openDuckDB, type DuckDBLimits } from "@mailwoman/duckdb"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import type { PathBuilderLike } from "path-ts"
 
 import { localManifestFilePath } from "#overlay/manifest"

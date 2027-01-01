@@ -27,9 +27,9 @@
  */
 
 import { Spinner } from "@inkjs/ui"
-import { spawnProcess } from "@mailwoman/core/scripting/process"
 import { resolveWeights, weightsCacheDir, weightsPackageName } from "@mailwoman/neural/weights"
 import { DEFAULT_WEIGHTS_LOCALE } from "@mailwoman/neural/weights/families"
+import { spawnProcess } from "@mailwoman/platform-node/scripting/process"
 import { Box, Text, useInput, useStdin } from "ink"
 import { resolvePath, type PathBuilderLike } from "path-ts"
 import React, { useEffect, useState } from "react"

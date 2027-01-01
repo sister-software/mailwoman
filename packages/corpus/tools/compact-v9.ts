@@ -12,17 +12,17 @@
  * while keeping rare unit, PO box, cedex, intersection, venue, and building patterns exempt.
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { isFile, pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
+import { escapeSQLString, openDuckDB, type DisposableDuckDB, type DuckDBLimits } from "@mailwoman/duckdb"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { isFile, pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
 import {
 	cloneFileTo,
 	makeDirectories,
 	movePath,
 	removePathIfPresent,
 	writeLocalJSONFile,
-} from "@mailwoman/core/fs/writers"
-import { escapeSQLString, openDuckDB, type DisposableDuckDB, type DuckDBLimits } from "@mailwoman/duckdb"
+} from "@mailwoman/platform-node/fs/writers"
 import { PathBuilder, resolvePath, type PathBuilderLike } from "path-ts"
 
 import { baseManifestFiles, localManifestFilePath } from "#overlay/manifest"

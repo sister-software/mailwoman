@@ -12,10 +12,10 @@
  *   summaries never fabricate runtime numbers.
  */
 
-import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists, readFileSize, tryStat } from "@mailwoman/core/fs/readers/stat"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { spawnProcess } from "@mailwoman/core/scripting/process"
+import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists, readFileSize, tryStat } from "@mailwoman/platform-node/fs/readers/stat"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { spawnProcess } from "@mailwoman/platform-node/scripting/process"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { z } from "zod"
 

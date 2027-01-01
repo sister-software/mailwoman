@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
 import { makeLcg } from "@mailwoman/core/math/random"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
 
 import { resolveEntities, type SourceRecord } from "#index"
 

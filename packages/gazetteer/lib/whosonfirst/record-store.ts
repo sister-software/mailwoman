@@ -14,14 +14,14 @@
  *   in a transaction when that repository's key changes, and leaves the other repositories' rows.
  */
 
-import { sha256File, sha256Hex } from "@mailwoman/core/crypto/hash"
-import { cacheRootPath } from "@mailwoman/core/data-root"
-import { readLocalTextFile, sortedGlob } from "@mailwoman/core/fs/readers"
-import { pathExists, statLink } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
-import { git, gitHead } from "@mailwoman/core/repo/git"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
 import { isPresent } from "@mailwoman/core/values/objects"
+import { sha256File, sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { cacheRootPath } from "@mailwoman/platform-node/data-root"
+import { readLocalTextFile, sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { pathExists, statLink } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
+import { git, gitHead } from "@mailwoman/platform-node/repo/git"
 import { parseJSONStrict, stringifyJSON, tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { Kysely } from "kysely"

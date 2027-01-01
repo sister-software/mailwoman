@@ -24,7 +24,7 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { removePathIfPresent, makeDirectories } from "@mailwoman/core/fs/writers"
+import { removePathIfPresent, makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import type { PostalCityAliasDatabase } from "@mailwoman/resolver-wof-sqlite"
 import { dirname } from "path-ts"
 
@@ -62,7 +62,7 @@ const GazetteerPostalAlias: CommandComponent<typeof spec> = ({ options }) => {
 			paths: { wofDatabasePath },
 		} = await allKeyed({
 			client: import("@mailwoman/sqlite/client"),
-			dataRoot: import("@mailwoman/core/data-root"),
+			dataRoot: import("@mailwoman/platform-node/data-root"),
 			paths: import("@mailwoman/resolver-wof-sqlite/paths"),
 		})
 

@@ -13,7 +13,7 @@
  *   read. It also reports a size mismatch between the registry and snapshot.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import {
 	assertPublishedBundlesSnapshot,
 	BUNDLES,

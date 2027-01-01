@@ -93,6 +93,7 @@
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/evidence": "workspace:*",
 		"@mailwoman/license": "workspace:*",
+		"@mailwoman/platform-node": "workspace:*",
 		"@mailwoman/resolver": "workspace:*",
 		"@mailwoman/resolver-wof-sqlite": "workspace:*",
 		"@mailwoman/sdk": "workspace:*",

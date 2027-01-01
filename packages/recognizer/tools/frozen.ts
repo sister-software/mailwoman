@@ -20,8 +20,8 @@
  *   compare the recognizer's output with it.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { workspacePath } from "@mailwoman/core/paths"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
 
 import type { KnownFormatHit, StructureFields } from "#types"
 

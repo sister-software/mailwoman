@@ -9,15 +9,15 @@
  *   `placesIntersecting`, and POI rollup builders.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
-import { sortedGlob } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import {
 	readLayerManifest,
 	type LayerManifest,
 	type layerschemadatabase,
 	type layerschemahandle,
 } from "@mailwoman/core/layers"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import type { ParsedGeometry } from "@mailwoman/spatial"
 import { geometryContains } from "@mailwoman/spatial/geometries/polygon"

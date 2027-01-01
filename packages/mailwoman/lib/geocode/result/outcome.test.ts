@@ -11,7 +11,6 @@
  */
 
 import { walkNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
-import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import type { ResolvedPlace, ResolveOpts } from "@mailwoman/core/resolver"
 import {
@@ -22,6 +21,7 @@ import {
 	type OutcomeVocabularyLike,
 	type ResolveOutcome,
 } from "@mailwoman/core/resolver/outcome"
+import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { createWOFResolver } from "@mailwoman/resolver"
 import { WOFCandidateTableLookup } from "@mailwoman/resolver-wof-sqlite"
 import { buildCandidateTable } from "@mailwoman/resolver-wof-sqlite/build/candidate"

@@ -14,10 +14,10 @@
  *   `--check-remote` adds a live head `Content-Length` probe through `APIClient`.
  */
 
-import type { APIClient } from "@mailwoman/core/api"
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { statPath } from "@mailwoman/core/fs/readers/stat"
 import { UnreadableArtifactError, type UnreadableReason } from "@mailwoman/core/layers"
+import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
+import { statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import type { APIClient } from "@mailwoman/transport"
 import { Text } from "ink"
 import type { PathBuilderLike } from "path-ts"
 
@@ -116,7 +116,7 @@ async function statusForBundles(
 	let ok = true
 
 	const client = checkRemote
-		? new (await import("@mailwoman/core/api")).APIClient({
+		? new (await import("@mailwoman/transport")).APIClient({
 				displayName: "mailwoman data status",
 				minRequestIntervalMs: 150,
 				retry: true,
@@ -262,7 +262,7 @@ async function statusForBundles(
 const DataStatus: CommandComponent<typeof spec> = ({ options, args }) => {
 	const state = useCommandTask(
 		async () => {
-			const { dataRootPath } = await import("@mailwoman/core/data-root")
+			const { dataRootPath } = await import("@mailwoman/platform-node/data-root")
 
 			const dataRoot = options.dataRoot ?? dataRootPath()
 			const names = args.length ? args : Object.keys(BUNDLES)

@@ -19,7 +19,7 @@
  *       [--unshippable-reason <why>]
  */
 
-import { integerArgument, parseArguments, requiredArgument } from "@mailwoman/core/scripting/arguments"
+import { integerArgument, parseArguments, requiredArgument } from "@mailwoman/platform-node/scripting/arguments"
 import { openSourceRightsAdmission, writeSourceRightsRecord } from "@mailwoman/source-register/corpus-inputs"
 
 import { buildKRCorpus, jusoZipPath, KR_CORPUS_DEFAULTS, permitDirectoryPath } from "#tools/kr/corpus/assemble"

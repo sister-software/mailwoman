@@ -16,6 +16,8 @@
 		{ "path": "../sqlite" },
 		// ---
 		{ "path": "../core" },
-		{ "path": "../spatial" }
+		{ "path": "../spatial" },
+		{ "path": "../platform-node" },
+		{ "path": "../transport" }
 	]
 }

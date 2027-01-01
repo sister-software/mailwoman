@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { APIClient, type APIClientConfig, type ClockLike, assertNoOGCServiceException } from "@mailwoman/core/api"
-import { buildDiskStorage } from "@mailwoman/core/api/disk-storage"
+import type { ClockLike } from "@mailwoman/sdk/async/clock"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
+import { APIClient, type APIClientConfig, assertNoOGCServiceException } from "@mailwoman/transport"
+import { buildDiskStorage } from "@mailwoman/transport/disk-storage"
 import type { PathBuilderLike } from "path-ts"
 
 import { soilDatabasePath } from "#paths"

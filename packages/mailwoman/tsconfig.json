@@ -59,6 +59,8 @@
 		{ "path": "../variant-aliases" },
 		{ "path": "../osm" },
 		{ "path": "../osm/sdk" },
-		{ "path": "../map-tui" }
+		{ "path": "../map-tui" },
+		{ "path": "../platform-node" },
+		{ "path": "../transport" }
 	]
 }

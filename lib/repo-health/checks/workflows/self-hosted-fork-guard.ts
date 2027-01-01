@@ -8,7 +8,7 @@
  * Each `self-hosted` job must exclude `pull_request` runs or require a same-repo PR.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { relative } from "path-ts"
 import { TextSpliterator } from "spliterator"
 

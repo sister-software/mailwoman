@@ -10,10 +10,10 @@
  *   so code holds no list of countries or subdivisions.
  */
 
-import { type RecordedFile, sha256File } from "@mailwoman/core/crypto/hash"
-import { readLocalJSONFile, sortedGlob } from "@mailwoman/core/fs/readers"
-import { isDirectory, pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { type RecordedFile, sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { readLocalJSONFile, sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { isDirectory, pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import type { LatLonBounds } from "@mailwoman/spatial/bbox"
 import { relative, resolvePathBuilder, type PathBuilder, type PathBuilderLike } from "path-ts"
 

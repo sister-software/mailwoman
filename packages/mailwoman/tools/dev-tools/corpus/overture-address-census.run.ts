@@ -26,10 +26,10 @@
  *     [--release 2026-06-17.0] [--min-street-rows 50000] [--json <out>]
  */
 
-import { snapshotSourceDirectory } from "@mailwoman/core/data-root"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { snapshotSourceDirectory } from "@mailwoman/platform-node/data-root"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
+import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { Globerator } from "spliterator/node/fs"
 
 /**

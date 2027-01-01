@@ -14,8 +14,8 @@
  *   A passing check establishes that the root and every release workspace use the same version.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
 import { resolvePath } from "path-ts"
 
 import { releaseWorkspaces } from "#release-kit/release/stage"

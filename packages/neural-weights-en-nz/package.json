@@ -55,7 +55,7 @@
 		"@mailwoman/neural-weights-en-us": "workspace:*"
 	},
 	"devDependencies": {
-		"@mailwoman/core": "workspace:*",
+		"@mailwoman/platform-node": "workspace:*",
 		"@mailwoman/resolver-wof-sqlite": "workspace:*"
 	},
 	"mailwoman": {

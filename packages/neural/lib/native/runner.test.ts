@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { mulberry32 } from "@mailwoman/core/math/random"
-import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { describe, expect, test } from "vitest"
 
 import { ANCHOR_FEATURE_DIM, anchorFeatureVector, LEGACY_ANCHOR_FEATURE_DIM } from "#channels/anchor-inference"

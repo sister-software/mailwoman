@@ -16,8 +16,8 @@
  *   A record that already has a boundary is skipped, so a second run changes zero files.
  */
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { patchWOFRecordText, type WOFRecordFeature } from "#tools/pipeline/wof/record"

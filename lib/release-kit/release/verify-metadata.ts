@@ -18,8 +18,8 @@
  *       --status docs/engineering/benchmarks.mdx
  */
 
-import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { escapeRegExp } from "@mailwoman/core/strings/regexp"
+import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 import { TextSpliterator } from "spliterator"
 

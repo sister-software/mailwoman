@@ -6,11 +6,11 @@
  *   so `yarn compile` must run first.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { isFile } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
-import { resolvePackageDirectory } from "@mailwoman/core/module/resolvers"
-import { repoRootPath } from "@mailwoman/core/paths"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { isFile } from "@mailwoman/platform-node/fs/readers/stat"
+import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
+import { resolvePackageDirectory } from "@mailwoman/platform-node/module/resolvers"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilder } from "path-ts"
 import { Globerator } from "spliterator/node/fs"

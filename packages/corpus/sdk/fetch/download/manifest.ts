@@ -5,10 +5,10 @@
  * @file Reads and writes corpus-source manifests.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { openWriteStream, pipeline, Readable } from "@mailwoman/core/fs/streams"
-import { movePath, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { openWriteStream, pipeline, Readable } from "@mailwoman/platform-node/fs/streams"
+import { movePath, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilderLike } from "path-ts"
 

@@ -26,11 +26,11 @@
  *   `wrong_format_present` and doesn't count as coverage.
  */
 
-import { sha256File } from "@mailwoman/core/crypto/hash"
-import { readFileHead, readLocalBuffer, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, removePathIfPresent } from "@mailwoman/core/fs/writers"
-import { extractZipEntry } from "@mailwoman/core/fs/zip"
+import { sha256File } from "@mailwoman/platform-node/crypto/hash"
+import { readFileHead, readLocalBuffer, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories, removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
+import { extractZipEntry } from "@mailwoman/platform-node/fs/zip"
 import { TSVSpliterator } from "spliterator"
 
 import type { BaseFetchOptions, FetchSummary } from "#sdk/fetch/download"

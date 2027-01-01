@@ -6,7 +6,7 @@
  * or `native_decide` proof escapes.
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { resolvePath } from "path-ts"
 import { TextSpliterator } from "spliterator"
 

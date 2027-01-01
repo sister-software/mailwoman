@@ -7,9 +7,9 @@
  * A change makes the engine unreachable rather than wrong.
  */
 
-import { sha256Hex } from "@mailwoman/core/crypto/hash"
-import { statPath } from "@mailwoman/core/fs/readers/stat"
-import { gitSync } from "@mailwoman/core/repo/git"
+import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { statPath } from "@mailwoman/platform-node/fs/readers/stat"
+import { gitSync } from "@mailwoman/platform-node/repo/git"
 import { type PathBuilder, resolvePath, resolvePathBuilder, type PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

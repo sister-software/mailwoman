@@ -13,10 +13,10 @@
 
 /// <reference types="node" />
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { cliArguments } from "@mailwoman/core/scripting/arguments"
-import { runCLICommand } from "@mailwoman/core/scripting/command"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { cliArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { runCLICommand } from "@mailwoman/platform-node/scripting/command"
 import * as ts from "typescript/ast"
 import { API } from "typescript/sync"
 

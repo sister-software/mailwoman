@@ -7,10 +7,10 @@
  */
 
 import { coastalDatabaseRoot } from "@mailwoman/coastal/paths"
-import { databaseRootPath } from "@mailwoman/core/data-root"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { type SelectionScope, ServingRole } from "@mailwoman/core/layers"
 import { floodDatabaseRoot } from "@mailwoman/flood/paths"
+import { databaseRootPath } from "@mailwoman/platform-node/data-root"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { poiDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
 import { soilDatabaseRoot } from "@mailwoman/soil/paths"
 import { zoningDatabaseRoot } from "@mailwoman/zoning/paths"

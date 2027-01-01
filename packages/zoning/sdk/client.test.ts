@@ -6,7 +6,7 @@
  *   field text, including its markup.
  */
 
-import { htmlToText } from "@mailwoman/core/html/text"
+import { htmlToText } from "@mailwoman/transport/html/text"
 import { describe, expect, it } from "vitest"
 
 import { assertAttributionUnchanged } from "#sdk/client"

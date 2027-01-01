@@ -12,7 +12,7 @@
  *   that a source needs no shift makes the guard fire on the day a source arrives that does.
  */
 
-import { runFile } from "@mailwoman/core/scripting/process"
+import { runFile } from "@mailwoman/platform-node/scripting/process"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { assertDatumTransformationAvailable } from "#projection/transform"

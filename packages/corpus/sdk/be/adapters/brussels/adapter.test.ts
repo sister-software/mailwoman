@@ -32,11 +32,11 @@
  *   one postal descriptor, and four street names, each spelled in French and in Dutch.
  */
 
-import { openReadStream } from "@mailwoman/core/fs/streams"
-import { removePathIfPresent } from "@mailwoman/core/fs/writers"
-import { childElement, streamMarkupElements } from "@mailwoman/core/html/elements"
-import { workspacePath } from "@mailwoman/core/paths"
 import { LicensePolicy, licenseVerdict } from "@mailwoman/license/policy"
+import { openReadStream } from "@mailwoman/platform-node/fs/streams"
+import { removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
+import { workspacePath } from "@mailwoman/platform-node/paths"
+import { childElement, streamMarkupElements } from "@mailwoman/transport/html/elements"
 import { describe, expect, it } from "vitest"
 
 import { runAdapter } from "#runner"

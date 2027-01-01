@@ -22,10 +22,10 @@
  *   (the partial-reader rule: a reference that couldn't measure a country must say so).
  */
 
-import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { looksLikeGazetteerDump, parseCountryInfo } from "@mailwoman/corpus/sdk/fetch/geonames/dump"
+import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { makeDirectories, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { dirname, PathBuilder, type PathBuilderLike } from "path-ts"

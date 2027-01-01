@@ -5,10 +5,10 @@
  * @file The United States' house-venue tuples, sampled from the admitted rows of the per-state situs databases.
  */
 
-import { dataRootPath } from "@mailwoman/core/data-root"
 import type { SeededRandom } from "@mailwoman/core/math/random"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
 import { capitalize, splitWhitespace } from "@mailwoman/core/strings/unicode"
+import { dataRootPath } from "@mailwoman/platform-node/data-root"
 import { type RegisterDecisions, registerSourcePermitsTraining } from "@mailwoman/source-register/corpus-inputs"
 import { readAddressSourceRegister } from "@mailwoman/source-register/register"
 import { readUSSitusSources, usSitusSourcesPath } from "@mailwoman/source-register/us/rights"

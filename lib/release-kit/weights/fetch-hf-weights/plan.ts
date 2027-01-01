@@ -2,12 +2,12 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { trackedFiles } from "@mailwoman/core/repo/git"
-import { readReleaseConfig, repoCommittedSoftFeedSources } from "@mailwoman/core/repo/release-config"
 import { isPresent } from "@mailwoman/core/values/objects"
+import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
+import { trackedFiles } from "@mailwoman/platform-node/repo/git"
+import { readReleaseConfig, repoCommittedSoftFeedSources } from "@mailwoman/platform-node/repo/release-config"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 
 import { $private } from "#release-kit/env"

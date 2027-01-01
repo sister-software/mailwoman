@@ -9,10 +9,10 @@
  * Each test confirms by process id that the server is gone after the probe returns.
  */
 
-import { createFakeClock } from "@mailwoman/core/api/test-clocks"
-import { processExists } from "@mailwoman/core/fs/lock"
-import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { repoRootPath } from "@mailwoman/core/paths"
+import { processExists } from "@mailwoman/platform-node/fs/lock"
+import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import { repoRootPath } from "@mailwoman/platform-node/paths"
+import { createFakeClock } from "@mailwoman/platform-node/test/clocks"
 import { describe, expect, it } from "vitest"
 
 import { ProbeExit, runProbe } from "#check-kit/probe/server"
