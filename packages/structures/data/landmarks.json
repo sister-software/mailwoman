@@ -254,37 +254,37 @@
 			"version": 2,
 			"source": "us-loc-habs-haer",
 			"sourceURL": "https://www.loc.gov/pictures/collection/hh/",
-			"path": "landmarks/american-museum-of-natural-history/83e89e39-lod0.glb",
-			"sha256": "83e89e39bae3bb33e00f6963c83392367bb49f04fdd830b74688326b679e438d",
+			"path": "landmarks/american-museum-of-natural-history/47ab35ca-lod0.glb",
+			"sha256": "47ab35ca5835e880d5c41f30eae5602c9aa208e2fa4f20624ac6765f39d04cf2",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/american-museum-of-natural-history/83e89e39-lod0.glb",
-					"sha256": "83e89e39bae3bb33e00f6963c83392367bb49f04fdd830b74688326b679e438d",
+					"path": "landmarks/american-museum-of-natural-history/47ab35ca-lod0.glb",
+					"sha256": "47ab35ca5835e880d5c41f30eae5602c9aa208e2fa4f20624ac6765f39d04cf2",
 					"minPixels": 60,
 					"triangles": 2456,
-					"bytes": 237252
+					"bytes": 147988
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/american-museum-of-natural-history/cceeefd2-lod1.glb",
-					"sha256": "cceeefd24a8fab3a09bba53a0a6887cbba761474b506e4001f474dccc083f575",
+					"path": "landmarks/american-museum-of-natural-history/3dfbb559-lod1.glb",
+					"sha256": "3dfbb559917092eec63613146f3a9a917baff6aab21ef33c6979c362fb912399",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 1040,
-					"bytes": 101312
+					"bytes": 57520
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/american-museum-of-natural-history/45245596-lod2.glb",
-					"sha256": "45245596f7fc3fcecb897a3a678d1fed09c68e526edb73f2ca427700c587875c",
+					"path": "landmarks/american-museum-of-natural-history/4fc94d2f-lod2.glb",
+					"sha256": "4fc94d2f9f9fa31d1f1e4bff2bc9bd476ed89e4f0ee305dc87c39d062f94196c",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 744,
-					"bytes": 72892
+					"bytes": 49372
 				}
 			]
 		}
@@ -605,37 +605,37 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/668",
-			"path": "landmarks/angkor-wat/3b47c218-lod0.glb",
-			"sha256": "3b47c21806a8ed025ceae8ff74ecac697d9a495c159addd2d14df985e768d0d3",
+			"path": "landmarks/angkor-wat/214489bd-lod0.glb",
+			"sha256": "214489bd0194d76c397023c4870367813aa968250beb6a9cfc6965a80f34f1a0",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/angkor-wat/3b47c218-lod0.glb",
-					"sha256": "3b47c21806a8ed025ceae8ff74ecac697d9a495c159addd2d14df985e768d0d3",
+					"path": "landmarks/angkor-wat/214489bd-lod0.glb",
+					"sha256": "214489bd0194d76c397023c4870367813aa968250beb6a9cfc6965a80f34f1a0",
 					"minPixels": 60,
 					"triangles": 7540,
-					"bytes": 725284
+					"bytes": 474292
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/angkor-wat/0bfb4084-lod1.glb",
-					"sha256": "0bfb4084e374511fa70e2874575bfa766820933a9bee58a9ce08240043a0701a",
+					"path": "landmarks/angkor-wat/1a8438b2-lod1.glb",
+					"sha256": "1a8438b2ece02c823c61c7420341361fad7bb0d064e30c7cb1dd8f320b782969",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 3432,
-					"bytes": 330916
+					"bytes": 218684
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/angkor-wat/186549b9-lod2.glb",
-					"sha256": "186549b9c2d49e1088f0e79c3d6eb3c94470dd5acf08f95e904c510159f09c75",
+					"path": "landmarks/angkor-wat/25ce2efc-lod2.glb",
+					"sha256": "25ce2efcc04a3ff3d2781fab1c1b7b1caf9b6a93254a6f00a88bfb5c1242027c",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 1600,
-					"bytes": 154984
+					"bytes": 103464
 				}
 			]
 		}
@@ -931,28 +931,28 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://www.paris-arc-de-triomphe.fr/",
-			"path": "landmarks/arc-de-triomphe/c32d81d5-lod0.glb",
-			"sha256": "c32d81d50fe152eebd85279fd006dff32e53e6a34abd275a92973a7009cac6b7",
+			"path": "landmarks/arc-de-triomphe/c42db5d6-lod0.glb",
+			"sha256": "c42db5d696729be91f935c2be46bc4bc52f504cff8cc84f86ec89ed1146107f4",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/arc-de-triomphe/c32d81d5-lod0.glb",
-					"sha256": "c32d81d50fe152eebd85279fd006dff32e53e6a34abd275a92973a7009cac6b7",
+					"path": "landmarks/arc-de-triomphe/c42db5d6-lod0.glb",
+					"sha256": "c42db5d696729be91f935c2be46bc4bc52f504cff8cc84f86ec89ed1146107f4",
 					"minPixels": 40,
 					"triangles": 3544,
-					"bytes": 341684
+					"bytes": 223348
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/arc-de-triomphe/80b1b7f8-lod1.glb",
-					"sha256": "80b1b7f8720465c4026eacd5628fae533a37ebbefdb3328ee70cb9499b77ccd8",
+					"path": "landmarks/arc-de-triomphe/723f6043-lod1.glb",
+					"sha256": "723f604336d6052a7f044b9cb7e4a4eb4573ee463f13431cd330fa0dcd05f696",
 					"minPixels": 0,
 					"maxPixels": 40,
 					"triangles": 584,
-					"bytes": 57512
+					"bytes": 37744
 				}
 			]
 		}
@@ -1244,37 +1244,37 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/356",
-			"path": "landmarks/blue-mosque/bc51f5c1-lod0.glb",
-			"sha256": "bc51f5c1559817afe56c1cf3f150bd026adf1b8658ce4ab878043b309071f02b",
+			"path": "landmarks/blue-mosque/2e0c29e4-lod0.glb",
+			"sha256": "2e0c29e439e502264415d1257f011628c16aa2ed272ea77e08e8caba544cdc8b",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/blue-mosque/bc51f5c1-lod0.glb",
-					"sha256": "bc51f5c1559817afe56c1cf3f150bd026adf1b8658ce4ab878043b309071f02b",
+					"path": "landmarks/blue-mosque/2e0c29e4-lod0.glb",
+					"sha256": "2e0c29e439e502264415d1257f011628c16aa2ed272ea77e08e8caba544cdc8b",
 					"minPixels": 60,
 					"triangles": 7532,
-					"bytes": 724496
+					"bytes": 310648
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/blue-mosque/433fede7-lod1.glb",
-					"sha256": "433fede74fcb311a6af68f5012fefd5bfb9fda411dd375711161f439e2df1606",
+					"path": "landmarks/blue-mosque/dc5258d3-lod1.glb",
+					"sha256": "dc5258d3e437e288271816fa35a21a369c2c9e6d9551d9f3fadc103bbf92f0ff",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 3152,
-					"bytes": 304012
+					"bytes": 164568
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/blue-mosque/495ea8f9-lod2.glb",
-					"sha256": "495ea8f9a1cf47f64363f04040a6fb0383c4ddcae3b0bc264685fb2d6ef4f134",
+					"path": "landmarks/blue-mosque/94ca10b7-lod2.glb",
+					"sha256": "94ca10b75f50ee2996d7b0ac82dde54e090e1f1e5f813a3e065a372529b528e1",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 1276,
-					"bytes": 123924
+					"bytes": 69320
 				}
 			]
 		}
@@ -1600,28 +1600,28 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://denkmaldatenbank.berlin.de/daobj.php?obj_dok_nr=09065019",
-			"path": "landmarks/brandenburg-gate/02cfa2a1-lod0.glb",
-			"sha256": "02cfa2a16b9949bbe7f1689ca7cf1c66a1b4c9067858ee527d9209da37f95b83",
+			"path": "landmarks/brandenburg-gate/9980537b-lod0.glb",
+			"sha256": "9980537b83dc8befef12efe2e0e238294f6ff44bf95fa166869454a4c74c763c",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/brandenburg-gate/02cfa2a1-lod0.glb",
-					"sha256": "02cfa2a16b9949bbe7f1689ca7cf1c66a1b4c9067858ee527d9209da37f95b83",
+					"path": "landmarks/brandenburg-gate/9980537b-lod0.glb",
+					"sha256": "9980537b83dc8befef12efe2e0e238294f6ff44bf95fa166869454a4c74c763c",
 					"minPixels": 40,
 					"triangles": 4332,
-					"bytes": 417360
+					"bytes": 268168
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/brandenburg-gate/1c638bf7-lod1.glb",
-					"sha256": "1c638bf78ef83ef8aee9a562988768556da7bbf31023731c8596cb3e4b4ecd3e",
+					"path": "landmarks/brandenburg-gate/25ca2b22-lod1.glb",
+					"sha256": "25ca2b22ea9687a4a2c0b87bcd34ff24a3e9fe39a3641f1da818a85a5c354cba",
 					"minPixels": 0,
 					"maxPixels": 40,
 					"triangles": 2100,
-					"bytes": 203080
+					"bytes": 135656
 				}
 			]
 		}
@@ -1917,37 +1917,37 @@
 			"version": 2,
 			"source": "us-loc-habs-haer",
 			"sourceURL": "https://www.loc.gov/item/ny1234/",
-			"path": "landmarks/brooklyn-bridge/8c4a3ddc-lod0.glb",
-			"sha256": "8c4a3ddc3678ba08e58470a2880ca39f9511704fac4efd0ab71ab5b1e4bf45b2",
+			"path": "landmarks/brooklyn-bridge/5d72ab9c-lod0.glb",
+			"sha256": "5d72ab9c57fc383fbc5968c4071bcb1e92d20747cde7f1ef2a203465c8f7dd66",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/brooklyn-bridge/8c4a3ddc-lod0.glb",
-					"sha256": "8c4a3ddc3678ba08e58470a2880ca39f9511704fac4efd0ab71ab5b1e4bf45b2",
+					"path": "landmarks/brooklyn-bridge/5d72ab9c-lod0.glb",
+					"sha256": "5d72ab9c57fc383fbc5968c4071bcb1e92d20747cde7f1ef2a203465c8f7dd66",
 					"minPixels": 60,
 					"triangles": 6064,
-					"bytes": 583612
+					"bytes": 410460
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/brooklyn-bridge/059b1c0a-lod1.glb",
-					"sha256": "059b1c0a4039a775f0197a0ad68f9fd04d74782fac909972994c296e428993a5",
+					"path": "landmarks/brooklyn-bridge/2f9699e4-lod1.glb",
+					"sha256": "2f9699e46b772254b889670aac762af884dd44f22e9c3958f1d916f1e3322302",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 2952,
-					"bytes": 284856
+					"bytes": 200180
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/brooklyn-bridge/7ba04e06-lod2.glb",
-					"sha256": "7ba04e06f3448ce9987dbd15553fbf234a017eed2989e961abf529268c087e28",
+					"path": "landmarks/brooklyn-bridge/16e066cb-lod2.glb",
+					"sha256": "16e066cb3a806eff5fcead0331cd31f1e82b1eeff7667ae843a62fb6d98befc1",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 1208,
-					"bytes": 117428
+					"bytes": 81584
 				}
 			]
 		}
@@ -2243,37 +2243,37 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://colosseo.it/",
-			"path": "landmarks/colosseum/6afa45fa-lod0.glb",
-			"sha256": "6afa45fa17f13b6bdc958092045e6697a66bfa41e4041fc46f92ef196637f56d",
+			"path": "landmarks/colosseum/34135155-lod0.glb",
+			"sha256": "34135155b77635c21fc4bf65a7b7f276feedee54bb7fff64f3706c17fc714e50",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/colosseum/6afa45fa-lod0.glb",
-					"sha256": "6afa45fa17f13b6bdc958092045e6697a66bfa41e4041fc46f92ef196637f56d",
+					"path": "landmarks/colosseum/34135155-lod0.glb",
+					"sha256": "34135155b77635c21fc4bf65a7b7f276feedee54bb7fff64f3706c17fc714e50",
 					"minPixels": 60,
 					"triangles": 18716,
-					"bytes": 1798184
+					"bytes": 1125004
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/colosseum/72fb1f3d-lod1.glb",
-					"sha256": "72fb1f3ddcdc1bd262cdea97056c11e2ddc1a3cc5b818808a9c91f9a888fe2a9",
+					"path": "landmarks/colosseum/8e5e8529-lod1.glb",
+					"sha256": "8e5e8529565ad3d7da5e313811ea27c4ada41a8f71645710c5f3225bee54b2de",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 6116,
-					"bytes": 588576
+					"bytes": 356904
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/colosseum/8d3b77d4-lod2.glb",
-					"sha256": "8d3b77d4006c8212ea7fccf8c42c7059853ce6f3411d5b6110f3ef7a8615f86c",
+					"path": "landmarks/colosseum/a573556c-lod2.glb",
+					"sha256": "a573556ceb0b712ed6de0d0d11beb0ca09211544c608bace50a83ab1707cbf81",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 1164,
-					"bytes": 113176
+					"bytes": 65296
 				}
 			]
 		}
@@ -2589,28 +2589,28 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/483",
-			"path": "landmarks/el-castillo-chichen-itza/9dd93ecb-lod0.glb",
-			"sha256": "9dd93ecbd945d2a777b5978636564238c5177f21a051814243808545588092c2",
+			"path": "landmarks/el-castillo-chichen-itza/cc2a75d3-lod0.glb",
+			"sha256": "cc2a75d30e8d29de956c0f2e5f5ccb416a40dadd310c79c5ff4b9165b251e742",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/el-castillo-chichen-itza/9dd93ecb-lod0.glb",
-					"sha256": "9dd93ecbd945d2a777b5978636564238c5177f21a051814243808545588092c2",
+					"path": "landmarks/el-castillo-chichen-itza/cc2a75d3-lod0.glb",
+					"sha256": "cc2a75d30e8d29de956c0f2e5f5ccb416a40dadd310c79c5ff4b9165b251e742",
 					"minPixels": 40,
 					"triangles": 3544,
-					"bytes": 341712
+					"bytes": 237548
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/el-castillo-chichen-itza/8fd569b0-lod1.glb",
-					"sha256": "8fd569b0b23449ae47ceb9dbfe9365b2a3fdf654498e828b4215453689994db2",
+					"path": "landmarks/el-castillo-chichen-itza/fc0700a5-lod1.glb",
+					"sha256": "fc0700a5ebd7876212c0af1f652dbdc940c25ea5c9ec35a0a80b04aff02ed7fa",
 					"minPixels": 0,
 					"maxPixels": 40,
 					"triangles": 1128,
-					"bytes": 109768
+					"bytes": 75492
 				}
 			]
 		}
@@ -2921,28 +2921,28 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://historicengland.org.uk/listing/the-list/list-entry/1226284",
-			"path": "landmarks/elizabeth-tower/2bc2ec6d-lod0.glb",
-			"sha256": "2bc2ec6d45bbc6eb12095bd22a960ce59197ab93434089f2048caac87e957180",
+			"path": "landmarks/elizabeth-tower/0023f303-lod0.glb",
+			"sha256": "0023f30395c8e0079ae49ae6a6359b0a0df20ca4008350b56c19c0445c1ac1b3",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/elizabeth-tower/2bc2ec6d-lod0.glb",
-					"sha256": "2bc2ec6d45bbc6eb12095bd22a960ce59197ab93434089f2048caac87e957180",
+					"path": "landmarks/elizabeth-tower/0023f303-lod0.glb",
+					"sha256": "0023f30395c8e0079ae49ae6a6359b0a0df20ca4008350b56c19c0445c1ac1b3",
 					"minPixels": 40,
 					"triangles": 4080,
-					"bytes": 393088
+					"bytes": 263048
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/elizabeth-tower/df994d79-lod1.glb",
-					"sha256": "df994d790d564f4b0e0086ea4ba69146a970561a9c14ad595bdbe362e1b79968",
+					"path": "landmarks/elizabeth-tower/b9f482d0-lod1.glb",
+					"sha256": "b9f482d03202fe4628d860d806f24e35956d884dd1ad8e761f7f19f3bf3207c9",
 					"minPixels": 0,
 					"maxPixels": 40,
 					"triangles": 1284,
-					"bytes": 124664
+					"bytes": 82660
 				}
 			]
 		}
@@ -3271,37 +3271,37 @@
 			"version": 2,
 			"source": "us-loc-habs-haer",
 			"sourceURL": "https://www.loc.gov/pictures/item/ca1355/",
-			"path": "landmarks/golden-gate-bridge/a03b713d-lod0.glb",
-			"sha256": "a03b713d39918cfe9afffaa89b2ea21949a885324bb0f91bae5e0972e1c8acfe",
+			"path": "landmarks/golden-gate-bridge/f440f9d5-lod0.glb",
+			"sha256": "f440f9d56dc94bf220d1e23fdbc88a08c11d82ec4c4f307417c545566a9506ac",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/golden-gate-bridge/a03b713d-lod0.glb",
-					"sha256": "a03b713d39918cfe9afffaa89b2ea21949a885324bb0f91bae5e0972e1c8acfe",
+					"path": "landmarks/golden-gate-bridge/f440f9d5-lod0.glb",
+					"sha256": "f440f9d56dc94bf220d1e23fdbc88a08c11d82ec4c4f307417c545566a9506ac",
 					"minPixels": 60,
 					"triangles": 8408,
-					"bytes": 808620
+					"bytes": 573192
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/golden-gate-bridge/6f4ab702-lod1.glb",
-					"sha256": "6f4ab70266f772bc25d8500f196782b5702574ca835e21ac48008f75b87edb87",
+					"path": "landmarks/golden-gate-bridge/a823ce99-lod1.glb",
+					"sha256": "a823ce99361ccd246efe151f99f4830c51607d902b78f1095fc2ce96fcdee84f",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 3256,
-					"bytes": 314020
+					"bytes": 222848
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/golden-gate-bridge/433527c5-lod2.glb",
-					"sha256": "433527c58075d654df24e08c1ea33c523bfc352356326a00de521b857ef5c090",
+					"path": "landmarks/golden-gate-bridge/accbde40-lod2.glb",
+					"sha256": "accbde405ff0cd282c3c8f40d66988d72b541e89c150bcbedd6fd69636e8300b",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 1784,
-					"bytes": 172704
+					"bytes": 122752
 				}
 			]
 		}
@@ -3598,28 +3598,28 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/86",
-			"path": "landmarks/great-pyramid-of-giza/62a1b2f5-lod0.glb",
-			"sha256": "62a1b2f518be38e02e13eaad9dc7d81942dd92b67a455fff876cfcf4fb8dd01f",
+			"path": "landmarks/great-pyramid-of-giza/066505ea-lod0.glb",
+			"sha256": "066505eafe4b5f5aafcc2f36a8e14aa4bd07353ce5fddb7d4556f27005197bd6",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/great-pyramid-of-giza/62a1b2f5-lod0.glb",
-					"sha256": "62a1b2f518be38e02e13eaad9dc7d81942dd92b67a455fff876cfcf4fb8dd01f",
+					"path": "landmarks/great-pyramid-of-giza/066505ea-lod0.glb",
+					"sha256": "066505eafe4b5f5aafcc2f36a8e14aa4bd07353ce5fddb7d4556f27005197bd6",
 					"minPixels": 50,
 					"triangles": 766,
-					"bytes": 75008
+					"bytes": 50312
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/great-pyramid-of-giza/8c6aa2b3-lod1.glb",
-					"sha256": "8c6aa2b363c6a4542b19f7eb9bbed5faaab348297b016c640dfdd3cd3fc3c4af",
+					"path": "landmarks/great-pyramid-of-giza/8c5c877d-lod1.glb",
+					"sha256": "8c5c877db184f7dc269bd751c594e1cda195bf81c1cfc4679d786233ab048d63",
 					"minPixels": 0,
 					"maxPixels": 50,
 					"triangles": 56,
-					"bytes": 6824
+					"bytes": 5256
 				}
 			]
 		}
@@ -3916,28 +3916,28 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/86",
-			"path": "landmarks/great-sphinx-of-giza/b9c35518-lod0.glb",
-			"sha256": "b9c355186c1f1db15ef9b5966e57febe13f22c7cee68dfc51efe88ef8b95f95f",
+			"path": "landmarks/great-sphinx-of-giza/78f541e7-lod0.glb",
+			"sha256": "78f541e7faa8eab5f128a0818878699b000bada6fe8cc552918b306fe227cad1",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/great-sphinx-of-giza/b9c35518-lod0.glb",
-					"sha256": "b9c355186c1f1db15ef9b5966e57febe13f22c7cee68dfc51efe88ef8b95f95f",
+					"path": "landmarks/great-sphinx-of-giza/78f541e7-lod0.glb",
+					"sha256": "78f541e7faa8eab5f128a0818878699b000bada6fe8cc552918b306fe227cad1",
 					"minPixels": 40,
 					"triangles": 916,
-					"bytes": 89364
+					"bytes": 61756
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/great-sphinx-of-giza/1cd7ef5d-lod1.glb",
-					"sha256": "1cd7ef5d8a18de56966dcc764905ab86ed22d34662f5f41c2537e692d5441e86",
+					"path": "landmarks/great-sphinx-of-giza/ea0a102f-lod1.glb",
+					"sha256": "ea0a102f82da755e04d5a05101d64d4a4c394087195dfa239786829914d12fd4",
 					"minPixels": 0,
 					"maxPixels": 40,
 					"triangles": 464,
-					"bytes": 45944
+					"bytes": 31772
 				}
 			]
 		}
@@ -4236,37 +4236,37 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/356",
-			"path": "landmarks/hagia-sophia/859f6668-lod0.glb",
-			"sha256": "859f6668e4cc49eb44e63d71eeb2026f42210f035da77d6a1dc22dd2d6bf2587",
+			"path": "landmarks/hagia-sophia/a7dadc6e-lod0.glb",
+			"sha256": "a7dadc6ecc65feae128e266ef38ad07525bd4e45419e12b885ffe091661f9f1e",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/hagia-sophia/859f6668-lod0.glb",
-					"sha256": "859f6668e4cc49eb44e63d71eeb2026f42210f035da77d6a1dc22dd2d6bf2587",
+					"path": "landmarks/hagia-sophia/a7dadc6e-lod0.glb",
+					"sha256": "a7dadc6ecc65feae128e266ef38ad07525bd4e45419e12b885ffe091661f9f1e",
 					"minPixels": 60,
 					"triangles": 4308,
-					"bytes": 415008
+					"bytes": 222784
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/hagia-sophia/6aae1634-lod1.glb",
-					"sha256": "6aae1634969343f7e9cffa37a2a32e39e39332886c5ab95d99440c41bc788134",
+					"path": "landmarks/hagia-sophia/d84a5bab-lod1.glb",
+					"sha256": "d84a5babf7e705a4e9d25a620929909afc0f5c2aa56b00cd87fa0953cbea04c0",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 1896,
-					"bytes": 183452
+					"bytes": 98804
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/hagia-sophia/7a24bf29-lod2.glb",
-					"sha256": "7a24bf291160bb4678244e69387d04fb29346f1f9bd305b20d12f54457091525",
+					"path": "landmarks/hagia-sophia/e77b242b-lod2.glb",
+					"sha256": "e77b242bb65dafbce4df389d5ac86f65a292e961116beb41e12910540fbc4855",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 1092,
-					"bytes": 106264
+					"bytes": 63564
 				}
 			]
 		}
@@ -4575,37 +4575,37 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/661",
-			"path": "landmarks/himeji-castle/8e268638-lod0.glb",
-			"sha256": "8e268638aad09f39cd0f9ded77a2ea532a83615b5e99364be1098f8d3b9ce638",
+			"path": "landmarks/himeji-castle/c9a0befb-lod0.glb",
+			"sha256": "c9a0befbd11d16b513d020cb403470d127fd6e7f4f419d71e059e2449cbe7d86",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/himeji-castle/8e268638-lod0.glb",
-					"sha256": "8e268638aad09f39cd0f9ded77a2ea532a83615b5e99364be1098f8d3b9ce638",
+					"path": "landmarks/himeji-castle/c9a0befb-lod0.glb",
+					"sha256": "c9a0befbd11d16b513d020cb403470d127fd6e7f4f419d71e059e2449cbe7d86",
 					"minPixels": 60,
 					"triangles": 3664,
-					"bytes": 353224
+					"bytes": 245476
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/himeji-castle/51bc6a4b-lod1.glb",
-					"sha256": "51bc6a4b739386efaaeda464b20c41fb94acd0d5dcb6acfbb9531ac8a78df457",
+					"path": "landmarks/himeji-castle/ed3ecf5b-lod1.glb",
+					"sha256": "ed3ecf5b02e9e9dd66ef68f7c67a35d0d5baab2aecf0f4d026286de1f7b9c81a",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 1920,
-					"bytes": 185792
+					"bytes": 128560
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/himeji-castle/c195a734-lod2.glb",
-					"sha256": "c195a73499e6e7183eacca41d7733ad36c19f743cc54760dc318102697e4be64",
+					"path": "landmarks/himeji-castle/f6f2949e-lod2.glb",
+					"sha256": "f6f2949e839223772e4f327a123aa33c00a9781b3c23e917c7b81de7676d237b",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 1064,
-					"bytes": 103616
+					"bytes": 73372
 				}
 			]
 		}
@@ -4914,28 +4914,28 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/688",
-			"path": "landmarks/kinkaku-ji/3b4b36b3-lod0.glb",
-			"sha256": "3b4b36b3f15127a86638d4bf59cb71454ffea8c4e6e853de1c1d84e55fbf8d96",
+			"path": "landmarks/kinkaku-ji/29e50da1-lod0.glb",
+			"sha256": "29e50da1f21664219c90b5ba0f4c5d1eada744c863ef93a326953756b54833e0",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/kinkaku-ji/3b4b36b3-lod0.glb",
-					"sha256": "3b4b36b3f15127a86638d4bf59cb71454ffea8c4e6e853de1c1d84e55fbf8d96",
+					"path": "landmarks/kinkaku-ji/29e50da1-lod0.glb",
+					"sha256": "29e50da1f21664219c90b5ba0f4c5d1eada744c863ef93a326953756b54833e0",
 					"minPixels": 40,
 					"triangles": 1972,
-					"bytes": 190780
+					"bytes": 132144
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/kinkaku-ji/e3e24507-lod1.glb",
-					"sha256": "e3e2450734acabf8287efe7327b90f145db0e695dc879b579cc46906c066aee6",
+					"path": "landmarks/kinkaku-ji/6cf64104-lod1.glb",
+					"sha256": "6cf6410431e04aea0729ee400ef77b00295b2a5f1529933431e4f0e40c207a4d",
 					"minPixels": 0,
 					"maxPixels": 40,
 					"triangles": 596,
-					"bytes": 58664
+					"bytes": 40632
 				}
 			]
 		}
@@ -5261,28 +5261,28 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/395",
-			"path": "landmarks/leaning-tower-of-pisa/43f18fcc-lod0.glb",
-			"sha256": "43f18fccbaf387ce1d47b4fe0e298e6713e980bf04c0c2ca073778f1517c9505",
+			"path": "landmarks/leaning-tower-of-pisa/cc6e2c9d-lod0.glb",
+			"sha256": "cc6e2c9d39fa09e173021d7437465db96f7c9efceffc956f4e9bedd404d9eb9a",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/leaning-tower-of-pisa/43f18fcc-lod0.glb",
-					"sha256": "43f18fccbaf387ce1d47b4fe0e298e6713e980bf04c0c2ca073778f1517c9505",
+					"path": "landmarks/leaning-tower-of-pisa/cc6e2c9d-lod0.glb",
+					"sha256": "cc6e2c9d39fa09e173021d7437465db96f7c9efceffc956f4e9bedd404d9eb9a",
 					"minPixels": 40,
 					"triangles": 7604,
-					"bytes": 731476
+					"bytes": 452960
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/leaning-tower-of-pisa/fe0b8f86-lod1.glb",
-					"sha256": "fe0b8f861298939205bd6f51f6f66ddb73875ccd4dc23513db5b9722c8b6ef6f",
+					"path": "landmarks/leaning-tower-of-pisa/b064faa2-lod1.glb",
+					"sha256": "b064faa23a02e6b875b6789d8e1b56996b688e50ebc8de436126974afdcb2f7a",
 					"minPixels": 0,
 					"maxPixels": 40,
 					"triangles": 3600,
-					"bytes": 347096
+					"bytes": 217392
 				}
 			]
 		}
@@ -5573,28 +5573,28 @@
 			"version": 2,
 			"source": "us-loc-habs-haer",
 			"sourceURL": "https://www.loc.gov/pictures/item/dc0472/",
-			"path": "landmarks/lincoln-memorial/fafbc6ce-lod0.glb",
-			"sha256": "fafbc6ce223d53b92e5a238690fe106a2bbd02aac028d67a1397c7530638f197",
+			"path": "landmarks/lincoln-memorial/fa00003c-lod0.glb",
+			"sha256": "fa00003c3be4a0698e9c1ea9d6ae7fa98117801854341df2a2011def4620605d",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/lincoln-memorial/fafbc6ce-lod0.glb",
-					"sha256": "fafbc6ce223d53b92e5a238690fe106a2bbd02aac028d67a1397c7530638f197",
+					"path": "landmarks/lincoln-memorial/fa00003c-lod0.glb",
+					"sha256": "fa00003c3be4a0698e9c1ea9d6ae7fa98117801854341df2a2011def4620605d",
 					"minPixels": 40,
 					"triangles": 2804,
-					"bytes": 270624
+					"bytes": 174860
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/lincoln-memorial/3e757863-lod1.glb",
-					"sha256": "3e757863c4d19456c35b9c53baf8a25c3bdd6e18cdc41dbc3c6004b6aacd2e7e",
+					"path": "landmarks/lincoln-memorial/f7cbc843-lod1.glb",
+					"sha256": "f7cbc8430bfd9c7b5375cd0fe1b246dd8933e86c3b8762085058229b3bdff1e4",
 					"minPixels": 0,
 					"maxPixels": 40,
 					"triangles": 996,
-					"bytes": 97036
+					"bytes": 65116
 				}
 			]
 		}
@@ -5888,37 +5888,37 @@
 			"version": 2,
 			"source": "us-loc-habs-haer",
 			"sourceURL": "https://www.loc.gov/item/ny0980/",
-			"path": "landmarks/manhattan-bridge/43d865dd-lod0.glb",
-			"sha256": "43d865dd764d7368e2e6ac6a36cbef8be9891dee9a8f940347f0faa1e52238d5",
+			"path": "landmarks/manhattan-bridge/5a2837b0-lod0.glb",
+			"sha256": "5a2837b0ba924bd9f3a587fcd5c8a1d8e115852791f1e9e2d0cd5d9e8faf68cd",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/manhattan-bridge/43d865dd-lod0.glb",
-					"sha256": "43d865dd764d7368e2e6ac6a36cbef8be9891dee9a8f940347f0faa1e52238d5",
+					"path": "landmarks/manhattan-bridge/5a2837b0-lod0.glb",
+					"sha256": "5a2837b0ba924bd9f3a587fcd5c8a1d8e115852791f1e9e2d0cd5d9e8faf68cd",
 					"minPixels": 60,
 					"triangles": 6536,
-					"bytes": 628928
+					"bytes": 445920
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/manhattan-bridge/b76febd9-lod1.glb",
-					"sha256": "b76febd967a6694bf8f20fb3c77a05da33f4809f24c61689eae0e539e83df2c2",
+					"path": "landmarks/manhattan-bridge/b827539a-lod1.glb",
+					"sha256": "b827539aca170f44599979ad27a557dd863fccff130409cbd84bf5de0ff7aa35",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 3336,
-					"bytes": 321728
+					"bytes": 228312
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/manhattan-bridge/f4f904dc-lod2.glb",
-					"sha256": "f4f904dca1d173e1180e17dadac668accfd1a1db98f8d01d0f638aa43a0e59aa",
+					"path": "landmarks/manhattan-bridge/625d9868-lod2.glb",
+					"sha256": "625d98685e8d1a4f0a26219da24d45d060af22ab7501850e5e3c4a6fceedc4cc",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 1808,
-					"bytes": 175032
+					"bytes": 124408
 				}
 			]
 		}
@@ -6178,37 +6178,37 @@
 			"version": 2,
 			"source": "us-loc-habs-haer",
 			"sourceURL": "https://www.metmuseum.org/about-the-met/history",
-			"path": "landmarks/metropolitan-museum-of-art/6aa5c567-lod0.glb",
-			"sha256": "6aa5c5676a19b1e882959260f292cede3b9b4212a96202a2f7ef33f2ce45df27",
+			"path": "landmarks/metropolitan-museum-of-art/946c50af-lod0.glb",
+			"sha256": "946c50afcedf2bcd8587628a4b13fc9956a00d7ac33973c50a92f194be37f760",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/metropolitan-museum-of-art/6aa5c567-lod0.glb",
-					"sha256": "6aa5c5676a19b1e882959260f292cede3b9b4212a96202a2f7ef33f2ce45df27",
+					"path": "landmarks/metropolitan-museum-of-art/946c50af-lod0.glb",
+					"sha256": "946c50afcedf2bcd8587628a4b13fc9956a00d7ac33973c50a92f194be37f760",
 					"minPixels": 60,
 					"triangles": 1772,
-					"bytes": 171580
+					"bytes": 121460
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/metropolitan-museum-of-art/8349704b-lod1.glb",
-					"sha256": "8349704be4a14dfee415790bfa18bf1ea5637c5147ec6c5fd27e151b369b40e5",
+					"path": "landmarks/metropolitan-museum-of-art/49cffe84-lod1.glb",
+					"sha256": "49cffe844c4e203bc9df8755b63c9b772560ab2f9f86be5f34c1ed583f2a525c",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 1220,
-					"bytes": 118588
+					"bytes": 83920
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/metropolitan-museum-of-art/753de5d6-lod2.glb",
-					"sha256": "753de5d6e3018ffd890e8f27bce18b78531e304546358d8ee4bca6221ff36e67",
+					"path": "landmarks/metropolitan-museum-of-art/14e2e928-lod2.glb",
+					"sha256": "14e2e928fa3e9e18e9a019eb63501f00edc01fc11bdb7c2493747e06f93d30d9",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 976,
-					"bytes": 95176
+					"bytes": 67344
 				}
 			]
 		}
@@ -6534,37 +6534,37 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/600",
-			"path": "landmarks/notre-dame-de-paris/6a37495d-lod0.glb",
-			"sha256": "6a37495d96a7ac0a3dc570d6ed18273e32a6607f6ec29a11e29a73bf1e553c7d",
+			"path": "landmarks/notre-dame-de-paris/28763ed2-lod0.glb",
+			"sha256": "28763ed20217ad850771078f750e2897c4bd3b6d6220a27a84fbe60c456099fa",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/notre-dame-de-paris/6a37495d-lod0.glb",
-					"sha256": "6a37495d96a7ac0a3dc570d6ed18273e32a6607f6ec29a11e29a73bf1e553c7d",
+					"path": "landmarks/notre-dame-de-paris/28763ed2-lod0.glb",
+					"sha256": "28763ed20217ad850771078f750e2897c4bd3b6d6220a27a84fbe60c456099fa",
 					"minPixels": 60,
 					"triangles": 3776,
-					"bytes": 363960
+					"bytes": 248596
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/notre-dame-de-paris/9ed2b5e8-lod1.glb",
-					"sha256": "9ed2b5e868b859d043f2b03b93c2876db7550fe1b9bb247b5b5e9e8ff87b4d9a",
+					"path": "landmarks/notre-dame-de-paris/8f89f798-lod1.glb",
+					"sha256": "8f89f79860e3a19b4aa7bb3d4f11dcf5d4545943af8c302c5f69f97fc0b12cd4",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 2240,
-					"bytes": 216500
+					"bytes": 148180
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/notre-dame-de-paris/2b9636c9-lod2.glb",
-					"sha256": "2b9636c9382e7ae8242c8f4f71464c55add06315843fca52432d5f87e35a4c53",
+					"path": "landmarks/notre-dame-de-paris/698d5bef-lod2.glb",
+					"sha256": "698d5bef65a6a1b6881c02bab73c021c7358d4c0be573d492454fc973c8791ff",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 756,
-					"bytes": 74032
+					"bytes": 50512
 				}
 			]
 		}
@@ -6868,37 +6868,37 @@
 			"version": 2,
 			"source": "us-loc-habs-haer",
 			"sourceURL": "https://www.loc.gov/item/ca1909/",
-			"path": "landmarks/palace-of-fine-arts/7919baf1-lod0.glb",
-			"sha256": "7919baf13c55d64a25ec34f54e6e39df838a4b04fa7e11c3ea1ad33cf72303e0",
+			"path": "landmarks/palace-of-fine-arts/09673d3a-lod0.glb",
+			"sha256": "09673d3aaf8da01c0fb07d3919c8d5cf38bb903ba57d743b52c4c44360b84b61",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/palace-of-fine-arts/7919baf1-lod0.glb",
-					"sha256": "7919baf13c55d64a25ec34f54e6e39df838a4b04fa7e11c3ea1ad33cf72303e0",
+					"path": "landmarks/palace-of-fine-arts/09673d3a-lod0.glb",
+					"sha256": "09673d3aaf8da01c0fb07d3919c8d5cf38bb903ba57d743b52c4c44360b84b61",
 					"minPixels": 60,
 					"triangles": 8384,
-					"bytes": 806344
+					"bytes": 425656
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/palace-of-fine-arts/623bb46a-lod1.glb",
-					"sha256": "623bb46a8ad2e84a7276bd5a91022105d5bd6675cf22e2a890f0bea7e23d36b2",
+					"path": "landmarks/palace-of-fine-arts/3973a705-lod1.glb",
+					"sha256": "3973a705591945455958f2ef2f643e9626712844f20c644c4cda50e7ccaf9067",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 3912,
-					"bytes": 377032
+					"bytes": 245200
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/palace-of-fine-arts/4bada98b-lod2.glb",
-					"sha256": "4bada98b7d28896ff4ac3e05834af64d2603fc1bb486f1693eac79b4bfd1b5d8",
+					"path": "landmarks/palace-of-fine-arts/551ad218-lod2.glb",
+					"sha256": "551ad218bbdf8b88726bb8d1968882124f2f8f60e9dcb24882032b05786e8757",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 2016,
-					"bytes": 195008
+					"bytes": 126128
 				}
 			]
 		}
@@ -7194,28 +7194,28 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/91/",
-			"path": "landmarks/pantheon-rome/decabdc6-lod0.glb",
-			"sha256": "decabdc61af15e870694d78f23cd5ee38d04c15d3a3a01f1a8029d8269097f80",
+			"path": "landmarks/pantheon-rome/3dea5278-lod0.glb",
+			"sha256": "3dea527838801168e96ea6e55172ebedb224133e713da846b535972d02c3c347",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/pantheon-rome/decabdc6-lod0.glb",
-					"sha256": "decabdc61af15e870694d78f23cd5ee38d04c15d3a3a01f1a8029d8269097f80",
+					"path": "landmarks/pantheon-rome/3dea5278-lod0.glb",
+					"sha256": "3dea527838801168e96ea6e55172ebedb224133e713da846b535972d02c3c347",
 					"minPixels": 40,
 					"triangles": 8208,
-					"bytes": 789448
+					"bytes": 350292
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/pantheon-rome/3d949228-lod1.glb",
-					"sha256": "3d94922834bc3811f6d4b8a616338b5de6924db8570ea119bd29645266fbc1ae",
+					"path": "landmarks/pantheon-rome/2d944b7b-lod1.glb",
+					"sha256": "2d944b7bed9102a9b5e1b0bc71a629afc147e4f47a77fee0e406512666ea25d3",
 					"minPixels": 0,
 					"maxPixels": 40,
 					"triangles": 2816,
-					"bytes": 271812
+					"bytes": 137296
 				}
 			]
 		}
@@ -7507,28 +7507,28 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/404",
-			"path": "landmarks/parthenon/964145e0-lod0.glb",
-			"sha256": "964145e0bea3f13ff93372de0b789060430c8fc46c06aa8c249a2c051787957d",
+			"path": "landmarks/parthenon/48a7fa7b-lod0.glb",
+			"sha256": "48a7fa7b643ddc265e89c082c2a73541e54837cee9cfd2009935c6fdcafe0ab7",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/parthenon/964145e0-lod0.glb",
-					"sha256": "964145e0bea3f13ff93372de0b789060430c8fc46c06aa8c249a2c051787957d",
+					"path": "landmarks/parthenon/48a7fa7b-lod0.glb",
+					"sha256": "48a7fa7b643ddc265e89c082c2a73541e54837cee9cfd2009935c6fdcafe0ab7",
 					"minPixels": 40,
 					"triangles": 5840,
-					"bytes": 562100
+					"bytes": 362124
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/parthenon/0e0018ae-lod1.glb",
-					"sha256": "0e0018aec2910bf37a2dcf151ad12f1f2af709961b9b2b2452ac1c02c7b9b70d",
+					"path": "landmarks/parthenon/3f11e0a0-lod1.glb",
+					"sha256": "3f11e0a0cb4a909204d69ad054963fe590fd54a8c4fcd19820c6d5038094494d",
 					"minPixels": 0,
 					"maxPixels": 40,
 					"triangles": 1348,
-					"bytes": 130860
+					"bytes": 87796
 				}
 			]
 		}
@@ -7785,37 +7785,37 @@
 			"version": 2,
 			"source": "us-loc-habs-haer",
 			"sourceURL": "https://www.loc.gov/pictures/item/ny1251/",
-			"path": "landmarks/statue-of-liberty/8a2ecf71-lod0.glb",
-			"sha256": "8a2ecf71033642f43d7922ae4aa2173b4fe22415692bd3655acb39204a8073a6",
+			"path": "landmarks/statue-of-liberty/b9cd8c5b-lod0.glb",
+			"sha256": "b9cd8c5b0d81eb279a1ba306aff5a7dee443c2f9c1256652a4bd611f018dbeff",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/statue-of-liberty/8a2ecf71-lod0.glb",
-					"sha256": "8a2ecf71033642f43d7922ae4aa2173b4fe22415692bd3655acb39204a8073a6",
+					"path": "landmarks/statue-of-liberty/b9cd8c5b-lod0.glb",
+					"sha256": "b9cd8c5b0d81eb279a1ba306aff5a7dee443c2f9c1256652a4bd611f018dbeff",
 					"minPixels": 48,
 					"triangles": 1520,
-					"bytes": 147356
+					"bytes": 78472
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/statue-of-liberty/70d83860-lod1.glb",
-					"sha256": "70d838604f31f2a35c3a1ed4608d950d17933c9d7f77d3062fcb7fd8234c79ed",
+					"path": "landmarks/statue-of-liberty/e297a2b4-lod1.glb",
+					"sha256": "e297a2b438ef6970c89f3141696478eb95046a6fb171ed222d914beb3d0dbdeb",
 					"minPixels": 18,
 					"maxPixels": 48,
 					"triangles": 1176,
-					"bytes": 114332
+					"bytes": 60904
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/statue-of-liberty/1033fa07-lod2.glb",
-					"sha256": "1033fa0766032e9e76d89498bd1b4c770037a171a206cdf42bf05c82804e1097",
+					"path": "landmarks/statue-of-liberty/6a743e54-lod2.glb",
+					"sha256": "6a743e54b3d5ba2b26c52e42a851dd94f90ba30ba16dcdb31a7956a8209cd7e5",
 					"minPixels": 0,
 					"maxPixels": 18,
 					"triangles": 748,
-					"bytes": 73240
+					"bytes": 47368
 				}
 			]
 		}
@@ -8178,37 +8178,37 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://www.dcceew.gov.au/parks-heritage/heritage/places/national/sydney-harbour-bridge",
-			"path": "landmarks/sydney-harbour-bridge/3744e0fa-lod0.glb",
-			"sha256": "3744e0faebf151652965135552e9faae4f377b86d7895c4ba2bf0bec50e348e4",
+			"path": "landmarks/sydney-harbour-bridge/32f2816c-lod0.glb",
+			"sha256": "32f2816c97815465db40dcded5e7e59eb91945e101b2f4481abebdcea354ffdd",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/sydney-harbour-bridge/3744e0fa-lod0.glb",
-					"sha256": "3744e0faebf151652965135552e9faae4f377b86d7895c4ba2bf0bec50e348e4",
+					"path": "landmarks/sydney-harbour-bridge/32f2816c-lod0.glb",
+					"sha256": "32f2816c97815465db40dcded5e7e59eb91945e101b2f4481abebdcea354ffdd",
 					"minPixels": 60,
 					"triangles": 8484,
-					"bytes": 815944
+					"bytes": 578392
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/sydney-harbour-bridge/e9c4ff9a-lod1.glb",
-					"sha256": "e9c4ff9ace048d3e05fbe53568a11b56e8598e61471871ce526c0fb2bc4575e9",
+					"path": "landmarks/sydney-harbour-bridge/ff18c508-lod1.glb",
+					"sha256": "ff18c508453e3b6e3343e4b028cbae7de265856afd9175cabc8a1e3072536eff",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 4268,
-					"bytes": 411208
+					"bytes": 291700
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/sydney-harbour-bridge/90391372-lod2.glb",
-					"sha256": "903913720af5ff08266e2cbd55378bb88c08660f37a5106ffb78997fced0f6c8",
+					"path": "landmarks/sydney-harbour-bridge/49212532-lod2.glb",
+					"sha256": "49212532ecdde9ede9057d12763f5519b942fca9433f8fcf7774d22614e5007e",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 2332,
-					"bytes": 225344
+					"bytes": 160048
 				}
 			]
 		}
@@ -8529,37 +8529,37 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/252",
-			"path": "landmarks/taj-mahal/9a099cad-lod0.glb",
-			"sha256": "9a099cad4c56721d306d5a13af4d13e6b010f38c229e52341fc470390a157223",
+			"path": "landmarks/taj-mahal/7e9f755a-lod0.glb",
+			"sha256": "7e9f755a220987fe3cd26408d9a65ee4519693189f5fa0210a50d2c0de3a6baa",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/taj-mahal/9a099cad-lod0.glb",
-					"sha256": "9a099cad4c56721d306d5a13af4d13e6b010f38c229e52341fc470390a157223",
+					"path": "landmarks/taj-mahal/7e9f755a-lod0.glb",
+					"sha256": "7e9f755a220987fe3cd26408d9a65ee4519693189f5fa0210a50d2c0de3a6baa",
 					"minPixels": 60,
 					"triangles": 10400,
-					"bytes": 999792
+					"bytes": 467680
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/taj-mahal/7b538596-lod1.glb",
-					"sha256": "7b538596bda76afa14fae94ccdef6dbc799f825cb3a51ed48253232c695858fe",
+					"path": "landmarks/taj-mahal/278132b9-lod1.glb",
+					"sha256": "278132b9adfe13e1ef59a1a1bdd506437c50cfdb9256cd026631b31d422ec186",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 4992,
-					"bytes": 480620
+					"bytes": 238360
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/taj-mahal/a4cc1a4b-lod2.glb",
-					"sha256": "a4cc1a4b3faa81f471463c2c9599da560bf0d51dc8950f083d39520339c06082",
+					"path": "landmarks/taj-mahal/d0f92a89-lod2.glb",
+					"sha256": "d0f92a8905ccd80675f6e543721d1a1319ac742467c5a62d0edcab45b65a7045",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 2056,
-					"bytes": 198760
+					"bytes": 98572
 				}
 			]
 		}
@@ -8868,37 +8868,37 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://whc.unesco.org/en/list/881",
-			"path": "landmarks/temple-of-heaven/a1fc6ddf-lod0.glb",
-			"sha256": "a1fc6ddfd7a90bb7d2425549daa181584f7175e212b1a3d8118e1fb520c94c55",
+			"path": "landmarks/temple-of-heaven/52eefee9-lod0.glb",
+			"sha256": "52eefee9603176664cadd0f01ce80d9f16c80406d242a7fcf4432e07fa8bf66e",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/temple-of-heaven/a1fc6ddf-lod0.glb",
-					"sha256": "a1fc6ddfd7a90bb7d2425549daa181584f7175e212b1a3d8118e1fb520c94c55",
+					"path": "landmarks/temple-of-heaven/52eefee9-lod0.glb",
+					"sha256": "52eefee9603176664cadd0f01ce80d9f16c80406d242a7fcf4432e07fa8bf66e",
 					"minPixels": 60,
 					"triangles": 12012,
-					"bytes": 1154628
+					"bytes": 591376
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/temple-of-heaven/8a8267c7-lod1.glb",
-					"sha256": "8a8267c7548f7ed006b21ddf1810ecc92f803be9047e6473da9fc5795aed0886",
+					"path": "landmarks/temple-of-heaven/16b45bf5-lod1.glb",
+					"sha256": "16b45bf57be1b39bbbba9d42e1d952d48c97602272e29a7f5678da1f4725a586",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 5620,
-					"bytes": 540992
+					"bytes": 326284
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/temple-of-heaven/e8c18e43-lod2.glb",
-					"sha256": "e8c18e435c1fd19df120427d8460d97682b0ac301589d2f7254e13ada4867c73",
+					"path": "landmarks/temple-of-heaven/df54d6cd-lod2.glb",
+					"sha256": "df54d6cd4c0e7926683a3246a32af4cd4532596a952353785dd72ac55d49dfb1",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 2104,
-					"bytes": 203448
+					"bytes": 125492
 				}
 			]
 		}
@@ -9286,37 +9286,37 @@
 			"version": 2,
 			"source": "international-ffs-public-domain",
 			"sourceURL": "https://historicengland.org.uk/listing/the-list/list-entry/1357515",
-			"path": "landmarks/tower-bridge/9cb482c7-lod0.glb",
-			"sha256": "9cb482c7b0ec846188c00764ee8d5af85b4055137100e04acb90db1928384f47",
+			"path": "landmarks/tower-bridge/0d372f90-lod0.glb",
+			"sha256": "0d372f904ba72d2de4084580aff15c0305e00d64d922e88137a0f3570873f109",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/tower-bridge/9cb482c7-lod0.glb",
-					"sha256": "9cb482c7b0ec846188c00764ee8d5af85b4055137100e04acb90db1928384f47",
+					"path": "landmarks/tower-bridge/0d372f90-lod0.glb",
+					"sha256": "0d372f904ba72d2de4084580aff15c0305e00d64d922e88137a0f3570873f109",
 					"minPixels": 60,
 					"triangles": 7376,
-					"bytes": 709560
+					"bytes": 493512
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/tower-bridge/5f0b5ee6-lod1.glb",
-					"sha256": "5f0b5ee60338f95ddd013c6b236086e6c77042c92d70b97f415e268b59ccf060",
+					"path": "landmarks/tower-bridge/f6f1c157-lod1.glb",
+					"sha256": "f6f1c157e1903cb3a4d85c7756128d62fdbc213141dd8405b2bae9be84a54d38",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 3168,
-					"bytes": 305588
+					"bytes": 210496
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/tower-bridge/fcb0d8ff-lod2.glb",
-					"sha256": "fcb0d8ffd3b9652be084d2cf6a8d5e2cd916c387ed7f60d208281efcb97fe941",
+					"path": "landmarks/tower-bridge/97826473-lod2.glb",
+					"sha256": "978264735a6063fab28118a6cd3e6958342a57f41ed4ac71ae51283d06e05bd7",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 1468,
-					"bytes": 142384
+					"bytes": 96688
 				}
 			]
 		}
@@ -9607,37 +9607,37 @@
 			"version": 2,
 			"source": "us-loc-habs-haer",
 			"sourceURL": "https://www.loc.gov/pictures/item/dc0253/",
-			"path": "landmarks/us-capitol/a88ff2e4-lod0.glb",
-			"sha256": "a88ff2e40af4edcc469e937e388a4fbfadd99e6323867d5410f442f3bdf84331",
+			"path": "landmarks/us-capitol/dd05e7a4-lod0.glb",
+			"sha256": "dd05e7a4c47c8004a3c50065eb4ea96b6946b30f802ad0a4e8100a9e5e68b7c5",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/us-capitol/a88ff2e4-lod0.glb",
-					"sha256": "a88ff2e40af4edcc469e937e388a4fbfadd99e6323867d5410f442f3bdf84331",
+					"path": "landmarks/us-capitol/dd05e7a4-lod0.glb",
+					"sha256": "dd05e7a4c47c8004a3c50065eb4ea96b6946b30f802ad0a4e8100a9e5e68b7c5",
 					"minPixels": 60,
 					"triangles": 6648,
-					"bytes": 639640
+					"bytes": 318028
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/us-capitol/917c6ed1-lod1.glb",
-					"sha256": "917c6ed188755b5af75768eed88c4d47a765f2f71791f03b19ed370352a2c226",
+					"path": "landmarks/us-capitol/c8adec67-lod1.glb",
+					"sha256": "c8adec674ef069fd2118d2c3ff59945e76d98fbfb120302217e3c1754dad0249",
 					"minPixels": 24,
 					"maxPixels": 60,
 					"triangles": 2432,
-					"bytes": 234896
+					"bytes": 142216
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/us-capitol/419e3b3a-lod2.glb",
-					"sha256": "419e3b3afbab6302ca3431c54b65362ecdcbfcce0ee7ee2074f68a2a23677b35",
+					"path": "landmarks/us-capitol/9a9c6780-lod2.glb",
+					"sha256": "9a9c67803ad9e32e2f038075406dbe2868520f8739c1fc60071ed2e765de2889",
 					"minPixels": 0,
 					"maxPixels": 24,
 					"triangles": 1116,
-					"bytes": 108572
+					"bytes": 73012
 				}
 			]
 		}
@@ -9928,28 +9928,28 @@
 			"version": 2,
 			"source": "us-loc-habs-haer",
 			"sourceURL": "https://www.loc.gov/pictures/item/dc0261/",
-			"path": "landmarks/washington-monument/51968ffe-lod0.glb",
-			"sha256": "51968ffe53607f452548b952d7c949d7ddb9219098e4d7cb1eed0acbfe57b5f0",
+			"path": "landmarks/washington-monument/ae416e8c-lod0.glb",
+			"sha256": "ae416e8c899f9ead0c178d51de5bf069606da322a82014890853cc523685c89b",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/washington-monument/51968ffe-lod0.glb",
-					"sha256": "51968ffe53607f452548b952d7c949d7ddb9219098e4d7cb1eed0acbfe57b5f0",
+					"path": "landmarks/washington-monument/ae416e8c-lod0.glb",
+					"sha256": "ae416e8c899f9ead0c178d51de5bf069606da322a82014890853cc523685c89b",
 					"minPixels": 36,
 					"triangles": 508,
-					"bytes": 50180
+					"bytes": 33712
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/washington-monument/be21353f-lod1.glb",
-					"sha256": "be21353f50a93c136c6276615944a7411dd6a6f94ad8545607d307d973539a73",
+					"path": "landmarks/washington-monument/d91043b4-lod1.glb",
+					"sha256": "d91043b415eb279b8b17ef4446dfeecc846614da3d297eec236df6b046d5af4b",
 					"minPixels": 0,
 					"maxPixels": 36,
 					"triangles": 88,
-					"bytes": 9904
+					"bytes": 7216
 				}
 			]
 		}
@@ -10206,28 +10206,28 @@
 			"version": 2,
 			"source": "us-loc-habs-haer",
 			"sourceURL": "https://www.openstreetmap.org/way/248166269",
-			"path": "landmarks/washington-square-arch/2a7317c6-lod0.glb",
-			"sha256": "2a7317c680bd61b3ef697f11ef89f62e48addfe6c097e7bf1950d9e87ff34378",
+			"path": "landmarks/washington-square-arch/7f7301b6-lod0.glb",
+			"sha256": "7f7301b61ab7c1fd8cc02c560224247ff012df23b987db59e60e604452df1191",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/washington-square-arch/2a7317c6-lod0.glb",
-					"sha256": "2a7317c680bd61b3ef697f11ef89f62e48addfe6c097e7bf1950d9e87ff34378",
+					"path": "landmarks/washington-square-arch/7f7301b6-lod0.glb",
+					"sha256": "7f7301b61ab7c1fd8cc02c560224247ff012df23b987db59e60e604452df1191",
 					"minPixels": 40,
 					"triangles": 600,
-					"bytes": 59072
+					"bytes": 39416
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/washington-square-arch/46ce2ee1-lod1.glb",
-					"sha256": "46ce2ee1478265d9869f9933d8eb921306f9063560374ec8a5e9a9235e459f4e",
+					"path": "landmarks/washington-square-arch/59158bee-lod1.glb",
+					"sha256": "59158beec051870f1478203f851842673c400943dff98a685bd4e4c63bf6e81f",
 					"minPixels": 0,
 					"maxPixels": 40,
 					"triangles": 232,
-					"bytes": 23736
+					"bytes": 16512
 				}
 			]
 		}

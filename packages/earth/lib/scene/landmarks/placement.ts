@@ -17,6 +17,17 @@ import { TERRAIN_MAX_ZOOM } from "../terrain/exaggeration.ts"
 const TILE_SIZE_PX = 512
 
 /**
+ * Fraction of horizontal footprint span blended with height when picking LODs.
+ *
+ * Keeps tall towers height-driven while keeping wide bridges and museums sharp.
+ */
+const HORIZONTAL_SPAN_WEIGHT = 0.35
+
+const METERS_PER_DEGREE_LAT = 110_540
+const METERS_PER_DEGREE_LON = 111_320
+const DEG_TO_RAD = Math.PI / 180
+
+/**
  * Hysteresis margin preventing repeated LOD switches near a projected-pixel threshold.
  */
 const LOD_HYSTERESIS_RATIO = 0.15
@@ -78,14 +89,33 @@ export function resolveLandmarkElevationM(
 	})
 }
 
+function landmarkHorizontalSpanM(landmark: Landmark): number {
+	const ring = landmark.suppressBridgeCorridor?.length ? landmark.suppressBridgeCorridor : landmark.suppressPolygon
+
+	if (ring?.length) {
+		const [west, south, east, north] = polygonBounds(ring)
+		const cosLat = Math.max(0.1, Math.cos(landmark.anchor[1] * DEG_TO_RAD))
+		const dx = (east - west) * METERS_PER_DEGREE_LON * cosLat
+		const dy = (north - south) * METERS_PER_DEGREE_LAT
+
+		return Math.hypot(dx, dy)
+	}
+
+	return landmark.suppressRadius * 2
+}
+
 /**
  * Estimates a landmark's projected screen extent in CSS pixels at `zoom`.
+ *
+ * Incorporates horizontal footprint span alongside vertical height so wide structures
+ * such as bridges and museums hold higher detail at mid-range zooms.
  */
 export function estimateLandmarkProjectedPixels(landmark: Landmark, zoom: number): number {
 	const metersPerWorld = mercatorMetersPerWorldUnit(landmark.anchor[1])
 	const worldPixels = TILE_SIZE_PX * 2 ** zoom
+	const effectiveExtentM = Math.max(landmark.height, landmarkHorizontalSpanM(landmark) * HORIZONTAL_SPAN_WEIGHT)
 
-	return (landmark.height / metersPerWorld) * worldPixels
+	return (effectiveExtentM / metersPerWorld) * worldPixels
 }
 
 /**

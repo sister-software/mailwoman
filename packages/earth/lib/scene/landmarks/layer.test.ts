@@ -329,4 +329,67 @@ describe("LandmarksLayer generation-bound lifecycle and retry policy", () => {
 		await tick()
 		expect(gl.uploadedVAOs).toBe(1)
 	})
+
+	it("disposes GPU VAOs and buffers when LRU eviction drops a cached landmark", async () => {
+		Object.defineProperty(globalThis, "WebGL2RenderingContext", {
+			value: FakeWebGL2Context,
+			configurable: true,
+			writable: true,
+		})
+
+		const gl = new FakeWebGL2Context()
+		const rawGL: unknown = gl
+		const glContext = rawGL as WebGL2RenderingContext
+		const glbBytes = makeTinyGLB()
+		const toResponseBody = (bytes: Uint8Array): Uint8Array<ArrayBuffer> => new Uint8Array(bytes)
+
+		let viewLon = -74.0182
+		let viewLat = 40.7014
+
+		const partialMap: Partial<MapLibreMap> = {
+			getZoom: () => 16,
+			getPitch: () => 45,
+			getBearing: () => 0,
+			getCenter: () => ({ lng: viewLon, lat: viewLat }) as ReturnType<MapLibreMap["getCenter"]>,
+			getBounds: () =>
+				({
+					getWest: () => viewLon - 0.01,
+					getEast: () => viewLon + 0.01,
+					getSouth: () => viewLat - 0.01,
+					getNorth: () => viewLat + 0.01,
+				}) as ReturnType<MapLibreMap["getBounds"]>,
+			getCanvas: () => ({ width: 800, height: 600, clientWidth: 800, clientHeight: 600 }) as HTMLCanvasElement,
+			queryTerrainElevation: () => 0,
+			triggerRepaint: () => {},
+		}
+
+		const towerA: Landmark = { ...TEST_TOWER, id: "tower-a", anchor: [-74.0182, 40.7014] }
+		const towerB: Landmark = { ...TEST_TOWER, id: "tower-b", anchor: [-73.5, 40.7014] }
+
+		// Budget holds 1 tiny GLB (~108 bytes) so loading tower-b while viewing tower-b evicts tower-a.
+		const layer = new LandmarksLayer({
+			landmarks: [towerA, towerB],
+			resolveModelURL: (path) => `https://tiles.mailwoman.post/${path}`,
+			onLoadedChange: () => {},
+			gpuBudgetBytes: 120,
+			fetchImpl: async () => new Response(toResponseBody(glbBytes), { status: 200 }),
+		})
+
+		layer.onAdd(partialMap as MapLibreMap, glContext)
+
+		layer.render(glContext, RENDER_ARGS)
+		await tick()
+		expect(gl.uploadedVAOs).toBe(1)
+		expect(gl.deletedVAOs).toBe(0)
+
+		// Pan away to tower-b so tower-a falls outside the viewport and evicts on upload.
+		viewLon = -73.5
+		viewLat = 40.7014
+		layer.render(glContext, RENDER_ARGS)
+		await tick()
+
+		expect(gl.uploadedVAOs).toBe(2)
+		expect(gl.deletedVAOs).toBe(1)
+		expect(gl.deletedBuffers).toBe(4)
+	})
 })
