@@ -16,6 +16,7 @@ import { readLocalTextFile, sortedGlob } from "@mailwoman/core/fs/readers"
 import { isFileSync } from "@mailwoman/core/fs/readers/stat"
 import { makeDirectories, toLinesText, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
+import { escapeHTML } from "@mailwoman/core/strings/escape"
 import { isoSeconds } from "@mailwoman/core/utils"
 import { parseJSONStrict, prettyJSON } from "@mailwoman/sdk/values/json"
 import { basename, dirname, PathBuilder, relative, resolvePathBuilder } from "path-ts"
@@ -23,7 +24,7 @@ import { basename, dirname, PathBuilder, relative, resolvePathBuilder } from "pa
 /**
  * Public web origin serving Mailwoman's `.well-known` and CSAF endpoints.
  */
-export const CSAF_ORIGIN = "https://mailwoman.post"
+const CSAF_ORIGIN = "https://mailwoman.post"
 
 /**
  * Directory root URL advertised in `provider-metadata.json`.
@@ -35,20 +36,14 @@ export const CSAF_DIRECTORY_URL = `${CSAF_ORIGIN}/csaf/`
  */
 export const CSAF_PROVIDER_METADATA_URL = `${CSAF_ORIGIN}/.well-known/csaf/provider-metadata.json`
 
-/**
- * Public OpenPGP key URL advertised in both `security.txt` and `provider-metadata.json`.
- */
-export const CSAF_SECURITY_KEY_URL = `${CSAF_ORIGIN}/.well-known/security.asc`
+const CSAF_SECURITY_KEY_URL = `${CSAF_ORIGIN}/.well-known/security.asc`
 
 /**
  * Primary OpenPGP key fingerprint for `Mailwoman Security <security@mailwoman.post>`.
  */
 export const CSAF_SECURITY_KEY_FINGERPRINT = "21128BD7B912497513E2EA097D320DD7A9D5AED9"
 
-/**
- * Internal hosts and private companion repositories that public CSAF files must never mention.
- */
-export const CSAF_FORBIDDEN_PRIVATE_REFERENCES = [
+const CSAF_FORBIDDEN_PRIVATE_REFERENCES = [
 	"license.mailwoman.post",
 	"kb.mailwoman.post",
 	"engine.internal",
@@ -59,9 +54,9 @@ export const CSAF_FORBIDDEN_PRIVATE_REFERENCES = [
 	"mailwoman/internal",
 ] as const
 
-export type CSAFProviderRole = "csaf_publisher" | "csaf_provider" | "csaf_trusted_provider"
+type CSAFProviderRole = "csaf_publisher" | "csaf_provider" | "csaf_trusted_provider"
 
-export interface CSAFPublisher {
+interface CSAFPublisher {
 	category: "vendor"
 	contact_details: string
 	issuing_authority: string
@@ -392,14 +387,10 @@ export function buildProviderMetadata(options: BuildProviderMetadataOptions): CS
 	}
 }
 
-function escapeHTML(value: string): string {
-	return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;")
-}
-
 /**
  * Renders a minimal static HTML5 directory listing for OASIS CSAF 2.0 Requirement 14.
  */
-export function renderDirectoryListingHTML(title: string, entries: readonly string[]): string {
+function renderDirectoryListingHTML(title: string, entries: readonly string[]): string {
 	const escapedTitle = escapeHTML(title)
 	const links = entries.map((entry) => `\t\t<li><a href="${escapeHTML(entry)}">${escapeHTML(entry)}</a></li>`)
 

@@ -10,12 +10,13 @@
  * Verifies GPC, TDMRep, and RFC 9727 `api-catalog` schemas and host boundaries.
  */
 
-import { createHash, sha256Hex } from "@mailwoman/core/crypto/hash"
+import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { isFileSync, tryStat } from "@mailwoman/core/fs/readers/stat"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { basename, dirname, resolvePath } from "path-ts"
 
+import { cleanCSAFFileName, sha512Hex } from "#release-kit/release/csaf"
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"
 
 const SECURITY_TXT_FILE = "docs/static/.well-known/security.txt"
@@ -332,17 +333,6 @@ async function checkOpenPGPWKD(repoRoot: string, diagnostics: Diagnostic[]): Pro
 	} else if (!wkdKeyStat.size) {
 		diagnostics.push(errorAt(WKD_KEY_FILE, `${WKD_KEY_FILE} must contain a non-empty binary OpenPGP public key`))
 	}
-}
-
-function cleanCSAFFileName(id: string): string {
-	return `${id
-		.toLowerCase()
-		.replace(/\.json$/u, "")
-		.replaceAll(/[^+\-a-z0-9]+/gu, "_")}.json`
-}
-
-function sha512Hex(data: string): string {
-	return createHash("sha512").update(data).digest("hex")
 }
 
 function stripCSVQuotes(value: string): string {

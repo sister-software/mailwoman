@@ -80,6 +80,10 @@
 			"entry": ["lib/index.ts", "lib/_worker.ts"],
 			"ignoreDependencies": ["wrangler"]
 		},
+		"packages/{postcode,recognizer}": {
+			"entry": ["lib/index.ts", "lib/cli.ts", "cli/main.ts", "sdk/**/*.ts", "tools/**/*.ts", "lib/tools/**/*.ts"],
+			"ignoreDependencies": ["wrangler"]
+		},
 		"packages/earth": {
 			"entry": [
 				"lib/main.tsx",
