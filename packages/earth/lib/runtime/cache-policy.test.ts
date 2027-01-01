@@ -8,7 +8,7 @@ import {
 	purgeEarthRuntimeCacheEntries,
 	shouldCacheManifestJSON,
 	shouldCacheTileAsset,
-} from "#service-worker-policy"
+} from "#runtime/cache-policy"
 
 const HOSTS = {
 	dataHost: "public.mailwoman.post",
@@ -85,7 +85,7 @@ describe("Earth service worker runtime exclusion policy", () => {
 				keys: async () => [...stored.values()],
 				delete: async (req: Request) => stored.delete(req.url),
 			}),
-		} as unknown as CacheStorage
+		}
 
 		const removed = await purgeEarthRuntimeCacheEntries(fakeStorage, ["earth-manifests"])
 		expect(removed).toBe(1)

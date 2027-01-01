@@ -29,7 +29,7 @@ const DEFAULT_RENEWAL_WINDOW_MS = 60_000
 /**
  * Short-lived token bundle returned by `POST /earth-runtime/v1/session`.
  *
- * Kept strictly in memory inside {@link EarthRuntimeSessionClient}.
+ * Kept strictly in memory inside {@link EarthRuntimeSessionStore}.
  */
 export interface EarthRuntimeSessionPayload {
 	readonly version?: number
@@ -45,9 +45,9 @@ export interface EarthRuntimeSessionPayload {
 }
 
 /**
- * Options for {@link EarthRuntimeSessionClient}.
+ * Options for {@link EarthRuntimeSessionStore}.
  */
-export interface EarthRuntimeSessionClientOptions {
+export interface EarthRuntimeSessionStoreOptions {
 	readonly runtimeOrigin: URL
 	readonly fetchImpl?: typeof fetch
 	readonly nowSeconds?: () => number
@@ -64,7 +64,7 @@ export interface EarthRuntimeSessionClientOptions {
  * deduplicates concurrent renewals, bounds renewal frequency so denied or expired states
  * never loop, and never writes credentials to persistent storage, URLs, or console logs.
  */
-export class EarthRuntimeSessionClient {
+export class EarthRuntimeSessionStore {
 	readonly #runtimeOrigin: URL
 	readonly #fetchImpl: typeof fetch
 	readonly #nowSeconds: () => number
@@ -76,7 +76,7 @@ export class EarthRuntimeSessionClient {
 	#renewalTimestampsMs: number[] = []
 	#sessionCount = 0
 
-	constructor(options: EarthRuntimeSessionClientOptions) {
+	constructor(options: EarthRuntimeSessionStoreOptions) {
 		this.#runtimeOrigin = new URL("/", options.runtimeOrigin)
 		this.#fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis)
 		this.#nowSeconds = options.nowSeconds ?? (() => Math.floor(Date.now() / 1000))

@@ -83,8 +83,8 @@ type LocalR2Bucket = TileWorkerEnv["MAILWOMAN_TILES_BUCKET"]
 function createDiskR2Bucket(rootDir: string): { readonly bucket: LocalR2Bucket; readonly readKeys: string[] } {
 	const readKeys: string[] = []
 
-	const bucket = {
-		get: async (key: string) => {
+	const bucket: Partial<LocalR2Bucket> = {
+		get: (async (key: string) => {
 			readKeys.push(key)
 			const normalized = key.replace(/^\/+/u, "")
 			const fullPath = resolvePath(rootDir, normalized)
@@ -110,10 +110,10 @@ function createDiskR2Bucket(rootDir: string): { readonly bucket: LocalR2Bucket; 
 			} catch {
 				return null
 			}
-		},
-	} as unknown as LocalR2Bucket
+		}) as LocalR2Bucket["get"],
+	}
 
-	return { bucket, readKeys }
+	return { bucket: bucket as LocalR2Bucket, readKeys }
 }
 
 async function isPreviewReachable(): Promise<boolean> {
@@ -238,14 +238,14 @@ async function run(): Promise<void> {
 		const publicBucket = createDiskR2Bucket(join(publicDistDir, "r2"))
 		const workerApp = createTileWorkerApp()
 
-		const workerEnv = {
+		const workerEnv: TileWorkerEnv = {
 			MAILWOMAN_TILES_BUCKET: publicBucket.bucket,
 			PMTILES_PATH: "",
 			MAILWOMAN_EARTH_RUNTIME_BUCKET: runtimeBucket.bucket,
 			MAILWOMAN_EARTH_RUNTIME_SIGNING_SECRET: signingSecret,
 			MAILWOMAN_EARTH_RUNTIME_ALLOWED_ORIGINS: EARTH_PREVIEW_ORIGIN,
 			MAILWOMAN_EARTH_RUNTIME_TOKEN_MAX_AGE_SECONDS: String(TOKEN_TTL_SECONDS),
-		} as unknown as TileWorkerEnv
+		}
 
 		const execCtx = {
 			waitUntil: () => {},
@@ -287,7 +287,7 @@ async function run(): Promise<void> {
 		const res503 = await unconfiguredApp.request(
 			"/earth-runtime/v1/catalog.json",
 			{ headers: { origin: EARTH_PREVIEW_ORIGIN } },
-			{ MAILWOMAN_TILES_BUCKET: publicBucket.bucket, PMTILES_PATH: "" } as unknown as TileWorkerEnv,
+			{ MAILWOMAN_TILES_BUCKET: publicBucket.bucket, PMTILES_PATH: "" },
 			execCtx
 		)
 

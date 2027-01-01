@@ -37,8 +37,8 @@ function makeFakeR2Bucket(objects: Readonly<Record<string, Uint8Array | string>>
 } {
 	const requestedKeys: string[] = []
 
-	const bucket = {
-		get: async (key: string) => {
+	const bucket: Partial<R2Bucket> = {
+		get: (async (key: string) => {
 			requestedKeys.push(key)
 			const raw = objects[key]
 
@@ -58,10 +58,10 @@ function makeFakeR2Bucket(objects: Readonly<Record<string, Uint8Array | string>>
 				}),
 				text: async () => new TextDecoder().decode(bytes),
 			}
-		},
-	} as unknown as R2Bucket
+		}) as R2Bucket["get"],
+	}
 
-	return { bucket, requestedKeys }
+	return { bucket: bucket as R2Bucket, requestedKeys }
 }
 
 const ACTIVE_CATALOG_JSON = stringifyJSON({
@@ -93,10 +93,10 @@ describe("/earth-runtime/v1/* restricted routes", () => {
 		const app = createTileWorkerApp({ cache })
 		const publicBucket = makeFakeR2Bucket({ [`earth-runtime/v1/${SAMPLE_PATH}`]: SAMPLE_GZIP_BYTES })
 
-		const env = {
+		const env: TileWorkerEnv = {
 			MAILWOMAN_TILES_BUCKET: publicBucket.bucket,
 			PMTILES_PATH: "",
-		} as unknown as TileWorkerEnv
+		}
 
 		const res = await app.request(
 			`/earth-runtime/v1/${SAMPLE_PATH}`,
@@ -120,12 +120,12 @@ describe("/earth-runtime/v1/* restricted routes", () => {
 			[`earth-runtime/v1/${SAMPLE_PATH}`]: SAMPLE_GZIP_BYTES,
 		})
 
-		const env = {
+		const env: TileWorkerEnv = {
 			MAILWOMAN_TILES_BUCKET: makeFakeR2Bucket({}).bucket,
 			PMTILES_PATH: "",
 			MAILWOMAN_EARTH_RUNTIME_BUCKET: runtimeBucket.bucket,
 			MAILWOMAN_EARTH_RUNTIME_SIGNING_SECRET: TEST_SECRET,
-		} as unknown as TileWorkerEnv
+		}
 
 		const nowSeconds = Math.floor(Date.now() / 1000)
 
@@ -213,12 +213,12 @@ describe("/earth-runtime/v1/* restricted routes", () => {
 			"landmarks/eiffel-tower.glb": SAMPLE_GZIP_BYTES,
 		})
 
-		const baseEnv = {
+		const baseEnv: TileWorkerEnv = {
 			MAILWOMAN_TILES_BUCKET: publicBucket.bucket,
 			PMTILES_PATH: "",
 			MAILWOMAN_EARTH_RUNTIME_BUCKET: runtimeBucket.bucket,
 			MAILWOMAN_EARTH_RUNTIME_SIGNING_SECRET: TEST_SECRET,
-		} as unknown as TileWorkerEnv
+		}
 
 		const nowSeconds = Math.floor(Date.now() / 1000)
 
@@ -352,12 +352,12 @@ describe("/earth-runtime/v1/* restricted routes", () => {
 			[`earth-runtime/v1/${SAMPLE_PATH}`]: SAMPLE_GZIP_BYTES,
 		})
 
-		const env = {
+		const env: TileWorkerEnv = {
 			MAILWOMAN_TILES_BUCKET: makeFakeR2Bucket({}).bucket,
 			PMTILES_PATH: "",
 			MAILWOMAN_EARTH_RUNTIME_BUCKET: runtimeBucket.bucket,
 			MAILWOMAN_EARTH_RUNTIME_SIGNING_SECRET: TEST_SECRET,
-		} as unknown as TileWorkerEnv
+		}
 
 		// 1. Third-party origin is refused at session issuer before R2 read.
 		const deniedSession = await app.request(

@@ -89,7 +89,7 @@ import {
 	purgeEarthRuntimeCacheEntries,
 	shouldCacheManifestJSON,
 	shouldCacheTileAsset,
-} from "./service-worker-policy.ts"
+} from "./runtime/cache-policy.ts"
 
 declare const self: ServiceWorkerGlobalScope
 

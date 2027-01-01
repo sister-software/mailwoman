@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest"
 
 import {
 	collectActiveLandmarkCredits,
-	EarthRuntimeSessionClient,
+	EarthRuntimeSessionStore,
 	mergeLandmarkCatalogs,
 	resolveLandmarkFetchRequest,
 	shouldSuppressRetryAfterFailure,
@@ -202,7 +202,7 @@ describe("shouldSuppressRetryAfterFailure and collectActiveLandmarkCredits", () 
 	})
 })
 
-describe("EarthRuntimeSessionClient bounded renewal", () => {
+describe("EarthRuntimeSessionStore bounded renewal", () => {
 	it("acquires anonymous session tokens, renews once past expiry, and caps repeated renewals", async () => {
 		let now = 1_700_000_000
 		let sessionCalls = 0
@@ -239,7 +239,7 @@ describe("EarthRuntimeSessionClient bounded renewal", () => {
 			)
 		}
 
-		const client = new EarthRuntimeSessionClient({
+		const client = new EarthRuntimeSessionStore({
 			runtimeOrigin: new URL("https://runtime.mailwoman.post/"),
 			fetchImpl,
 			nowSeconds: () => now,

@@ -86,7 +86,8 @@
 				"lib/service-worker.ts",
 				"vite.config.ts",
 				"playwright.config.ts",
-				"test/browser/**/*.ts"
+				"test/browser/**/*.ts",
+				"test/e2e/**/*.run.ts"
 			]
 		},
 		"packages/hf-demo": {

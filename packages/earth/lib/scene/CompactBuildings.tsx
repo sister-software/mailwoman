@@ -43,7 +43,7 @@ import { collectLoadedLandmarkSuppressions } from "./landmarks/placement.ts"
 import {
 	collectActiveLandmarkCredits,
 	type EarthRuntimeCatalogResponse,
-	EarthRuntimeSessionClient,
+	EarthRuntimeSessionStore,
 	mergeLandmarkCatalogs,
 	resolveLandmarkFetchRequest,
 } from "./landmarks/runtime-catalog.ts"
@@ -269,7 +269,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 		const runtimeCatalogURL = runtimeWorkerOrigin ? null : resolveEarthRuntimeCatalogURL()
 
 		const sessionClient = runtimeWorkerOrigin
-			? new EarthRuntimeSessionClient({ runtimeOrigin: runtimeWorkerOrigin })
+			? new EarthRuntimeSessionStore({ runtimeOrigin: runtimeWorkerOrigin })
 			: null
 
 		const runtimeBaseURL = runtimeWorkerOrigin ?? (runtimeCatalogURL ? new URL("/", runtimeCatalogURL) : null)

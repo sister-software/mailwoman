@@ -170,34 +170,35 @@ class FakeWebGL2Context {
 function makeFakeMap(): { readonly map: MapLibreMap; readonly repaints: () => number } {
 	let repaintCount = 0
 
-	const map = {
+	const partial: Partial<MapLibreMap> = {
 		getZoom: () => 16,
 		getPitch: () => 45,
 		getBearing: () => 0,
-		getCenter: () => ({ lng: -74.0182, lat: 40.7014 }),
-		getBounds: () => ({
-			getWest: () => -74.03,
-			getEast: () => -74,
-			getSouth: () => 40.69,
-			getNorth: () => 40.71,
-		}),
-		getCanvas: () => ({ width: 800, height: 600, clientWidth: 800, clientHeight: 600 }),
+		getCenter: () => ({ lng: -74.0182, lat: 40.7014 }) as ReturnType<MapLibreMap["getCenter"]>,
+		getBounds: () =>
+			({
+				getWest: () => -74.03,
+				getEast: () => -74,
+				getSouth: () => 40.69,
+				getNorth: () => 40.71,
+			}) as ReturnType<MapLibreMap["getBounds"]>,
+		getCanvas: () => ({ width: 800, height: 600, clientWidth: 800, clientHeight: 600 }) as HTMLCanvasElement,
 		queryTerrainElevation: () => 0,
 		triggerRepaint: () => {
 			repaintCount += 1
 		},
-	} as unknown as MapLibreMap
+	}
 
-	return { map, repaints: () => repaintCount }
+	return { map: partial as MapLibreMap, repaints: () => repaintCount }
 }
 
-const RENDER_ARGS = {
+const RENDER_ARGS: CustomRenderMethodInput = {
 	fov: 45,
 	defaultProjectionData: {
 		projectionTransition: 0,
 		fallbackMatrix: new Float64Array(16),
 	},
-} as unknown as CustomRenderMethodInput
+} as CustomRenderMethodInput
 
 const TEST_TOWER: Landmark = {
 	id: "test-earth-tower",
@@ -235,9 +236,15 @@ function tick(): Promise<void> {
 
 describe("LandmarksLayer generation-bound lifecycle and retry policy", () => {
 	it("disposes GPU resources on withdrawal, drops stale in-flight fetches, and retries after transient 401", async () => {
-		globalThis.WebGL2RenderingContext = FakeWebGL2Context as unknown as typeof WebGL2RenderingContext
+		Object.defineProperty(globalThis, "WebGL2RenderingContext", {
+			value: FakeWebGL2Context,
+			configurable: true,
+			writable: true,
+		})
 
 		const gl = new FakeWebGL2Context()
+		const rawGL: unknown = gl
+		const glContext = rawGL as WebGL2RenderingContext
 		const { map } = makeFakeMap()
 		const glbBytes = makeTinyGLB()
 		const loadedReports: Array<readonly string[]> = []
@@ -276,22 +283,22 @@ describe("LandmarksLayer generation-bound lifecycle and retry policy", () => {
 			fetchImpl,
 		})
 
-		layer.onAdd(map, gl as unknown as WebGL2RenderingContext)
+		layer.onAdd(map, glContext)
 
 		// Render 1 triggers attempt 1 (401).
-		layer.render(gl as unknown as WebGL2RenderingContext, RENDER_ARGS)
+		layer.render(glContext, RENDER_ARGS)
 		await tick()
 		expect(attempt).toBe(1)
 		expect(gl.uploadedVAOs).toBe(0)
 
 		// Render 2 retries immediately because 401 was transient, succeeding and uploading GPU mesh!
-		layer.render(gl as unknown as WebGL2RenderingContext, RENDER_ARGS)
+		layer.render(glContext, RENDER_ARGS)
 		await tick()
 		expect(attempt).toBe(2)
 		expect(gl.uploadedVAOs).toBe(1)
 
 		// Render 3 draws the loaded landmark and reports it active.
-		layer.render(gl as unknown as WebGL2RenderingContext, RENDER_ARGS)
+		layer.render(glContext, RENDER_ARGS)
 		expect(loadedReports.at(-1)).toEqual(["test-earth-tower"])
 
 		// Withdraw landmark via setLandmarks([]): GPU VAO + 4 buffers disposed immediately and loaded report cleared!
@@ -302,7 +309,7 @@ describe("LandmarksLayer generation-bound lifecycle and retry policy", () => {
 
 		// Start a new fetch on re-add, then withdraw before it resolves so the stale response is ignored.
 		layer.setLandmarks([TEST_TOWER])
-		layer.render(gl as unknown as WebGL2RenderingContext, RENDER_ARGS)
+		layer.render(glContext, RENDER_ARGS)
 		await tick()
 		expect(attempt).toBe(3)
 

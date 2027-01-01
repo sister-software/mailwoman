@@ -42,12 +42,21 @@ export function shouldCacheTileAsset(url: URL, tileHost: string, tilePathPattern
 	return url.hostname === tileHost && tilePathPattern.test(url.pathname)
 }
 
+export interface RuntimeCacheLike {
+	keys(): Promise<readonly Request[]>
+	delete(request: Request): Promise<boolean>
+}
+
+export interface RuntimeCacheStorageLike {
+	open(cacheName: string): Promise<RuntimeCacheLike>
+}
+
 /**
  * Purges any legacy `/earth-runtime/` responses from existing Service Worker caches on
  * upgrade from older builds whose `.json` matcher didn't exclude `/earth-runtime/`.
  */
 export async function purgeEarthRuntimeCacheEntries(
-	cacheStorage: CacheStorage,
+	cacheStorage: RuntimeCacheStorageLike,
 	cacheNames: readonly string[]
 ): Promise<number> {
 	let deleted = 0
