@@ -9,5 +9,12 @@
 	},
 	"include": ["./lib/**/*"],
 	"exclude": ["./out/**/*", "./test/**/*", "./**/*.test.ts", "./**/*.test.tsx"],
-	"references": [{ "path": "../core" }, { "path": "../codex" }, { "path": "../spatial" }, { "path": "../sqlite" }]
+	"references": [
+		{ "path": "../sdk" },
+		{ "path": "../core" },
+		{ "path": "../codex" },
+		{ "path": "../registry" },
+		{ "path": "../spatial" },
+		{ "path": "../sqlite" }
+	]
 }

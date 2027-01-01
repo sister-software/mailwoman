@@ -15,8 +15,8 @@ import {
 	writeLocalTextFile,
 	writeLocalJSONLFile,
 } from "@mailwoman/core/fs/writers"
-import { parseJSONStrict, tryParsingJSON, stringifyJSON } from "@mailwoman/core/values/json"
 import { isPresent } from "@mailwoman/core/values/objects"
+import { parseJSONStrict, tryParsingJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { basename, PathBuilder, type PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"
 import { Globerator } from "spliterator/node/fs"

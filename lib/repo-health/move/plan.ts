@@ -17,8 +17,8 @@
  */
 
 import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
 import { isPresent } from "@mailwoman/core/values/objects"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { basename, dirname, resolvePath } from "path-ts"
 
 import type { RepoContext } from "#repo-health/check"

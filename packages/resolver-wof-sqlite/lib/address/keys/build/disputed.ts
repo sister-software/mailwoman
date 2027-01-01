@@ -11,7 +11,7 @@
  * - `d >= 500 m` covers 0.28% of pairs: distinct or unmergeable locations.
  */
 
-import { parseJSONStrict } from "@mailwoman/core/values/json"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 

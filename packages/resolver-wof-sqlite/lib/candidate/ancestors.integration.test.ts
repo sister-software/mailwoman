@@ -5,7 +5,7 @@ import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/
 import { copyFileTo } from "@mailwoman/core/fs/writers"
 import { OVERTURE_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { allRows, getRow } from "@mailwoman/core/utils"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { rectanglePolygon } from "@mailwoman/spatial/geometries/shapes"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilder, PathBuilderLike } from "path-ts"

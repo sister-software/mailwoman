@@ -112,6 +112,13 @@ describe("tile worker routes", () => {
 			tile: "12905.mvt",
 		})
 
+		expect((await probe("/bridges.v1/14/4824/6161.bin"))?.params).toEqual({
+			tileSetName: "bridges.v1",
+			z: "14",
+			x: "4824",
+			tile: "6161.bin",
+		})
+
 		expect((await probe("/planet.v4.json"))?.params).toEqual({ tileSet: "planet.v4.json" })
 	})
 })

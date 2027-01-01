@@ -15,16 +15,16 @@ import {
 	BuildRecipeName,
 	createLayerManifestTable,
 	LayerFreshnessPolicy,
-	LayerTier,
 	ServingRole,
 	writeLayerManifest,
 	type ArtifactManifest,
 } from "@mailwoman/core/layers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { LayerTier } from "@mailwoman/license/publication"
 import { ObligationRefusal } from "@mailwoman/license/refusals"
 import { normalizeStreetForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { STREET_TABLE_DDL, type StreetTableDatabase } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
 import { wofDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { dirname } from "path-ts"
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest"

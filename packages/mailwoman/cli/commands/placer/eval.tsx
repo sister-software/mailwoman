@@ -49,10 +49,10 @@ type Kind = (typeof kinds)[number]
 
 async function runKind(kind: Kind, options: Options): Promise<string> {
 	const [{ evalCoarsePlacer }, { evalLatinOffmap }, { evalOpenSet }, { evalQuantCompare }] = await Promise.all([
-		import("@mailwoman/core/tools/coarse-placer/eval"),
-		import("@mailwoman/core/tools/coarse-placer/eval/latin-offmap"),
-		import("@mailwoman/core/tools/coarse-placer/eval/openset"),
-		import("@mailwoman/core/tools/coarse-placer/eval/quant-compare"),
+		import("#tools/coarse-placer/eval"),
+		import("#tools/coarse-placer/eval/latin-offmap"),
+		import("#tools/coarse-placer/eval/openset"),
+		import("#tools/coarse-placer/eval/quant-compare"),
 	])
 
 	switch (kind) {

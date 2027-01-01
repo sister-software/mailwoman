@@ -11,9 +11,9 @@ import { formatAsUSStateAbbreviation, type USStateAbbreviation } from "@mailwoma
 // Subpath imports from core keep each command's dependency graph small.
 import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { CommandError, formatCommandError } from "@mailwoman/core/scripting/command"
-import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
 import { type PlacetypeRole, PlacetypeRoles } from "@mailwoman/gazetteer/whosonfirst/placetypes/definition"
 import type { NeuralAddressClassifier, ScriptRoutedClassifier } from "@mailwoman/neural"
+import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { Box, Text } from "ink"
 import { createElement as h, Fragment, useEffect, useState } from "react"
 import type * as React from "react"

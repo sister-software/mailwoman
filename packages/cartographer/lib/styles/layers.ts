@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { ResourceError } from "@mailwoman/core/errors"
+import { ResourceError } from "@mailwoman/sdk/errors/schema"
 import type { LayerSpecification } from "@maplibre/maplibre-gl-style-spec"
 
 const kNext: unique symbol = Symbol("next")
@@ -17,14 +17,36 @@ export function LayerID<Namespace extends string, LayerID extends string>(
 	return `${namespace}/${layer}`
 }
 
+/**
+ * @deprecated Prefer slot declarations via `composeEarthStyle({ slots })`.
+ */
 export type LayerSpecificationListInput<T extends LayerSpecification = LayerSpecification> = T &
 	({ beforeID?: string; afterID?: never } | { afterID?: string; beforeID?: never })
 
+/**
+ * @deprecated Prefer plain `LayerSpecification` arrays from `composeEarthStyle`.
+ */
 export type LayerSpecificationListItem<T extends LayerSpecification = LayerSpecification> = T & {
 	[kNext]?: LayerSpecificationListItem
 	[kPrev]?: LayerSpecificationListItem
 }
 
+function stripInsertionKeys<T extends LayerSpecification>(input: LayerSpecificationListInput<T>): T {
+	const {
+		beforeID: _before,
+		afterID: _after,
+		...rest
+	} = input as LayerSpecificationListInput<T> & {
+		beforeID?: string
+		afterID?: string
+	}
+
+	return rest as T
+}
+
+/**
+ * @deprecated Prefer slot-based composition via `composeEarthStyle`.
+ */
 export class LayerSpecificationList {
 	#layersByID = new Map<string, LayerSpecificationListItem>()
 	#headLayer: LayerSpecificationListItem | undefined
@@ -34,9 +56,6 @@ export class LayerSpecificationList {
 			throw new Error("No layers provided")
 		}
 
-		// Copy each layer so the kNext/kPrev link symbols below are set on this list's own items.
-		// Two lists that share an array (such as the module-level BaseLayers) would mutate
-		// the same layer objects' links in place and corrupt each other's traversal.
 		const layers: LayerSpecificationListItem[] = inputLayers.map((layer) => ({ ...layer }))
 
 		layers.forEach((item, index) => {
@@ -86,7 +105,7 @@ export class LayerSpecificationList {
 	}
 
 	public insert(input: LayerSpecificationListInput) {
-		const layerToInsert: LayerSpecificationListItem = input
+		const layerToInsert: LayerSpecificationListItem = stripInsertionKeys(input)
 
 		if (input.beforeID && input.afterID) {
 			throw ResourceError.from(400, `Layer (${layerToInsert.id}) cannot provide both \`beforeID\` and \`afterID\``)
@@ -103,6 +122,9 @@ export class LayerSpecificationList {
 
 			if (prev) {
 				prev[kNext] = layerToInsert
+				layerToInsert[kPrev] = prev
+			} else {
+				this.#headLayer = layerToInsert
 			}
 
 			beforeLayer[kPrev] = layerToInsert
@@ -140,6 +162,8 @@ export class LayerSpecificationList {
 
 		if (prev) {
 			prev[kNext] = next
+		} else {
+			this.#headLayer = next
 		}
 
 		if (next) {

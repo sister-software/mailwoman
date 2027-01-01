@@ -42,7 +42,6 @@
  */
 
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { createDisplayCountryName } from "@mailwoman/corpus/sdk/fetch/wikidata/vital-places/render"
 import {
 	PROMINENT_PLACES_SOURCE,
@@ -52,6 +51,7 @@ import {
 } from "@mailwoman/corpus/tools/recipes/prominent/places"
 import { type DisposableDuckDB, type DuckDBLimits, openDuckDB } from "@mailwoman/duckdb"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { openBuiltClient } from "@mailwoman/sqlite/sealed"
 
 import {

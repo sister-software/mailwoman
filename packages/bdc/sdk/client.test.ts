@@ -17,14 +17,14 @@
 
 import { createFakeClock, maxCountInSlidingWindow, VirtualClock } from "@mailwoman/core/api/test-clocks"
 import { type StubResult, stubTransport, type StubTransport } from "@mailwoman/core/api/test-transport"
-// `ResourceError` is used both as a value (`toBeInstanceOf`) and as a type (`as ResourceError`);
-// the value arrives via the post-reset dynamic import below, while a `const` has no type side,
-// so the type position needs its own static import (type-only, so it never evaluates the mock chain).
-import type { ResourceError as ResourceErrorShape } from "@mailwoman/core/errors"
 import { crc32 } from "@mailwoman/core/fs/compression"
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { makeDirectoryExclusive } from "@mailwoman/core/fs/writers"
+// `ResourceError` is used both as a value (`toBeInstanceOf`) and as a type (`as ResourceError`);
+// the value arrives via the post-reset dynamic import below, while a `const` has no type side,
+// so the type position needs its own static import (type-only, so it never evaluates the mock chain).
+import type { ResourceError as ResourceErrorShape } from "@mailwoman/sdk/errors/schema"
 import type { PathBuilder } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -60,7 +60,7 @@ const { BDC_API_BASE_URL, BDC_DEFAULT_REQUESTS_PER_MINUTE, createBDCClient, form
 	await import("#sdk/client")
 
 const { isTransientResourceError } = await import("@mailwoman/core/api")
-const { ResourceError } = await import("@mailwoman/core/errors")
+const { ResourceError } = await import("@mailwoman/sdk/errors/schema")
 
 const { BDCFileCategory, BDCFilingDataType, BDCStateSubCategory } = await import("#sdk/common")
 const { downloadBDCFile } = await import("#sdk/download")

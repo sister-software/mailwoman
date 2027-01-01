@@ -27,8 +27,8 @@ import { describeCheckoutLeak, readCheckoutLocality } from "@mailwoman/core/modu
 import { filesAtRef, renamesSince } from "@mailwoman/core/repo/git"
 import { findOperation, type Operation, type OperationContext } from "@mailwoman/core/scripting"
 import type { ParseArgsOptionsConfig } from "@mailwoman/core/scripting/arguments"
-import { parseJSONStrict, prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
 import { isPresent } from "@mailwoman/core/values/objects"
+import { parseJSONStrict, prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 
 import {

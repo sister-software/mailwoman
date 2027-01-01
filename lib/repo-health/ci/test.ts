@@ -8,7 +8,7 @@
 import { liveEnv } from "@mailwoman/core/env"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { runProcess } from "@mailwoman/core/scripting/process"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { z } from "zod"
 
 const ciEnvironment = liveEnv(

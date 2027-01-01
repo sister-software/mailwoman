@@ -9,7 +9,7 @@
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { repoRootPath } from "@mailwoman/core/paths"
 import { spawnProcessSync } from "@mailwoman/core/scripting/process"
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
+import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import type { ReleaseOutcome, ReleaseVerdict } from "#tools/eval-harness/release/evaluate"
 

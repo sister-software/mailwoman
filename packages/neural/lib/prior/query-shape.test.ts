@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, it } from "vitest"
 
 import { addEmissionMatrix, buildEmissionPriors, type QueryShapeLike } from "#prior/query-shape"

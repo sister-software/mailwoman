@@ -11,7 +11,6 @@ import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/
 import { readLayerCoverage, readLayerManifest } from "@mailwoman/core/layers"
 import type { layerschemadatabase } from "@mailwoman/core/layers"
 import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import {
 	createFilerAttributeTable,
 	createFilerClusterTable,
@@ -27,6 +26,7 @@ import {
 } from "@mailwoman/filer"
 import { toFRN } from "@mailwoman/filer/frn"
 import type { ProviderListRow } from "@mailwoman/filer/sdk/provider-list"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { multiPolygon, rectanglePolygon, squarePolygon } from "@mailwoman/spatial/geometries/shapes"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilder } from "path-ts"

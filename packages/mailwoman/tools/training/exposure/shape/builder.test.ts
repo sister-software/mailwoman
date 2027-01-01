@@ -10,7 +10,7 @@ import {
 	type ModelArtifactIdentity,
 	SHAPE_EXPOSURE_INDEX_SCHEMA,
 } from "@mailwoman/core/geocode/shape-exposure"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, test } from "vitest"
 
 import {

@@ -23,10 +23,10 @@
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { makeDirectories, writeLocalFile } from "@mailwoman/core/fs/writers"
 import { makeLcg } from "@mailwoman/core/math/random"
-import { SourceHeaderSyntax, spdxHeaderText } from "@mailwoman/core/repo/spdx-header"
 import { isoDate } from "@mailwoman/core/utils"
-import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
+import { SourceHeaderSyntax, spdxHeaderText } from "@mailwoman/license/workspace-policy"
 import { block, gbtScore, trainGBT } from "@mailwoman/match"
+import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { dirname } from "path-ts"
 
 import {

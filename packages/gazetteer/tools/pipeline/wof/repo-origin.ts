@@ -12,9 +12,9 @@
  *   fork on GitHub before a clone fetches from it.
  */
 
-import { errorMessage } from "@mailwoman/core/errors/schema"
 import { isProcessError, runFile } from "@mailwoman/core/scripting/process"
 import { sleep } from "@mailwoman/core/utils/sleep"
+import { errorMessage } from "@mailwoman/sdk/errors/schema"
 
 import { WOF_DATA_OWNER } from "#whosonfirst/extract-repo"
 import { PLACETYPES_REPO } from "#whosonfirst/placetypes/Placetype"

@@ -6,6 +6,7 @@
  * DEM sanitization and continuous camera-driven exaggeration schedule.
  */
 
+import { HILLSHADE_DEM_SOURCE_IDS } from "@mailwoman/cartographer/base/derived-sources"
 import { HillshadeTileSetID, TerrainTileSetID } from "@mailwoman/cartographer/base/terrain"
 import type { Map as MapLibreMap } from "maplibre-gl"
 
@@ -184,7 +185,6 @@ export function sanitizeTerrainTileAndNeighbors(map: TerrainSyncMap, tile: MapLi
 export function sanitizeLoadedDEMTiles(map: TerrainSyncMap): void {
 	const internal = asTerrainInternals(map)
 	const terrainTiles = internal.style?.tileManagers?.[TerrainTileSetID]?._inViewTiles?.getAllTiles?.()
-	const hillshadeTiles = internal.style?.tileManagers?.[HillshadeTileSetID]?._inViewTiles?.getAllTiles?.()
 	const terrainTileManager = internal.terrain?.tileManager
 
 	let terrainChanged = false
@@ -198,7 +198,11 @@ export function sanitizeLoadedDEMTiles(map: TerrainSyncMap): void {
 		}
 	}
 
-	if (hillshadeTiles?.length) {
+	for (const sourceID of HILLSHADE_DEM_SOURCE_IDS) {
+		const hillshadeTiles = internal.style?.tileManagers?.[sourceID]?._inViewTiles?.getAllTiles?.()
+
+		if (!hillshadeTiles?.length) continue
+
 		for (const tile of hillshadeTiles) {
 			if (sanitizeHillshadeTile(tile)) {
 				hillshadeChanged = true
@@ -223,16 +227,15 @@ export function sanitizeLoadedDEMTiles(map: TerrainSyncMap): void {
 /**
  * Despikes an arriving hillshade tile and releases cached terrain RTT textures
  * for neighbors whose borders MapLibre backfilled.
- *
- * MapLibre invalidates RTT only for the arriving tile, leaving neighbor border updates stale
- * until those neighbor RTT textures are released.
- * Methods on MapLibre's in-view tile store and terrain tile manager must remain bound to
- * their owning objects because throwing inside `sourcedata` marks the tile as errored.
  */
-export function handleHillshadeTileLoaded(map: TerrainSyncMap, tile: MapLibreTileLike): void {
+export function handleHillshadeTileLoaded(
+	map: TerrainSyncMap,
+	tile: MapLibreTileLike,
+	sourceID: string = HillshadeTileSetID
+): void {
 	const internal = asTerrainInternals(map)
 	const terrainTileManager = internal.terrain?.tileManager
-	const inViewTiles = internal.style?.tileManagers?.[HillshadeTileSetID]?._inViewTiles
+	const inViewTiles = internal.style?.tileManagers?.[sourceID]?._inViewTiles
 	const canReleaseRTT = typeof terrainTileManager?.releaseRTT === "function"
 
 	let shouldRepaint = false

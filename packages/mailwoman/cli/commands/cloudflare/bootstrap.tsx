@@ -10,12 +10,12 @@
  */
 
 import { Spinner } from "@inkjs/ui"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import {
 	planPublicBucketUploads,
 	publishToPublicBucket,
 	type PublicBucketUpload,
 } from "@mailwoman/gazetteer/tools/publish/public-bucket"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { Box, Text } from "ink"
 
 import { type CommandComponent, type CommandSpec, CommandTaskResult, useCommandTask } from "#cli-kit"

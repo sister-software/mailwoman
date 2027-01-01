@@ -8,13 +8,13 @@
 import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { resolveModulePath } from "@mailwoman/core/module/resolvers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { AssertedProposition } from "@mailwoman/evidence/status"
 import { LicenseAction } from "@mailwoman/license/actions"
 import { auditLicenseDecision, type LicenseDecision } from "@mailwoman/license/decision"
 import { SourceOperation } from "@mailwoman/license/operations"
 import { auditSourceReservation } from "@mailwoman/license/reservation"
 import { evaluateLicense, type LicenseRequest } from "@mailwoman/license/tree"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilderLike } from "path-ts"
 
 import {

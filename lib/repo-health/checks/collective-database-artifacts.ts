@@ -11,9 +11,9 @@
  */
 
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
 import { LicenseObligation } from "@mailwoman/license/obligations"
 import { obligationFindings, ObligationRefusal } from "@mailwoman/license/refusals"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"

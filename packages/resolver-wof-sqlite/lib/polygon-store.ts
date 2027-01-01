@@ -18,7 +18,7 @@ import {
 	type layerschemadatabase,
 	type layerschemahandle,
 } from "@mailwoman/core/layers"
-import { tryParsingJSON } from "@mailwoman/core/values/json"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import type { ParsedGeometry } from "@mailwoman/spatial"
 import { geometryContains } from "@mailwoman/spatial/geometries/polygon"
 import { polygonAreaM2 } from "@mailwoman/spatial/geometries/ring-blob"

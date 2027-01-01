@@ -52,7 +52,6 @@ import { COMPACT_BUILDINGS_LAYER_ID } from "./compact-buildings/layer.ts"
 import { STREET_FURNITURE_LAYER_ID } from "./Crosswalks.tsx"
 import { MapLibreSyncedMapView } from "./deck-camera.ts"
 import { LANDMARKS_LAYER_ID } from "./landmarks/layer.ts"
-import { findFirstSymbolLayer } from "./mercator-world.ts"
 import { type SceneMesh, StreetProp, streetPropMeshes, tokyoSkytreeMesh, tokyoTowerMesh } from "./meshes.ts"
 import {
 	buildOverheadPowerNetwork,
@@ -66,6 +65,7 @@ import {
 } from "./power-lines.ts"
 import { buildRoadSegmentIndex, inferPropHeading } from "./prop-orientation.ts"
 import { queryCachedRoadsFeatures, resolveRoadsSourceID } from "./roads-source-cache.ts"
+import { getRuntimeStyleCoordinator } from "./runtime-style-coordinator.ts"
 import { DEFAULT_THRESHOLD_TRANSITION_MS, ThresholdTransition } from "./threshold-transition.ts"
 
 /**
@@ -896,7 +896,7 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 			// Place them before the first non-pavement symbol layer so meshes draw over roads and under labels.
 			// `@deck.gl/mapbox` reads the prop from every layer and declares it in an
 			// internal type, so each layer spreads it in from this object.
-			const placement = { beforeId: findFirstSymbolLayer(map) }
+			const placement = { beforeId: getRuntimeStyleCoordinator(map).beforeSlot("point-labels") }
 
 			const landmarkMaterial = {
 				ambient: 0.55,

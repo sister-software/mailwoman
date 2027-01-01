@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { landmarkPlaceID } from "@mailwoman/core/resolver"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { createOutcomeEvidenceTable } from "@mailwoman/gazetteer/whosonfirst/outcomes/evidence"
 import type { CompiledOutcomeSpec, OutcomeDefinition } from "@mailwoman/gazetteer/whosonfirst/outcomes/spec"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, it } from "vitest"
 
 import { osmPlaceAssertions, osmPlaceQuery, osmPlaceRows } from "./places.ts"

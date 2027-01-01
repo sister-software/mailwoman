@@ -10,7 +10,7 @@
  */
 
 import { makeLcg } from "@mailwoman/core/math/random"
-import { tryParsingJSON } from "@mailwoman/core/values/json"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { defaultRecipeSource } from "@mailwoman/source-register/source-names"
 import { TextSpliterator } from "spliterator"
 

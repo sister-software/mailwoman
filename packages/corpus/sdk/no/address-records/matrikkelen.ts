@@ -11,9 +11,9 @@
 
 import { tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
-import { LayerTier } from "@mailwoman/core/layers"
 import { AddressLifecycleStatus } from "@mailwoman/core/resolver"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
+import { LayerTier } from "@mailwoman/license/publication"
 import { writeAddressLayerAttribution } from "@mailwoman/resolver-wof-sqlite/address/keys/attribution"
 import {
 	ADDRESS_LAYER_STACK_LIMIT,

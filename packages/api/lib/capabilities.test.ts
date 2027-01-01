@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { OSM_ATTRIBUTION_HEADER } from "@mailwoman/api-kit"
-import type { EngineStamp } from "@mailwoman/core/license"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import type { EngineStamp } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, test } from "vitest"
 
 import {

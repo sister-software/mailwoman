@@ -7,8 +7,8 @@
  *   and the `outcome_logits` output's classes stand for, and the definitions revision they follow.
  */
 
-import type { OutcomeProbability } from "@mailwoman/core/decoder"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import type { OutcomeProbability } from "@mailwoman/sdk/wire/geocode"
 
 import { softmax } from "#decode/viterbi"
 

@@ -11,6 +11,7 @@
 	"include": ["./lib/**/*", "./lib/frozen-shapes.json", "./lib/subregions.json"],
 	"exclude": ["./out/**/*", "./test/**/*", "./**/*.test.ts", "./**/*.test.tsx"],
 	"references": [
+		{ "path": "../sdk" },
 		{
 			"path": "../codex"
 		},

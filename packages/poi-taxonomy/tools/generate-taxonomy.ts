@@ -8,7 +8,7 @@ import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { runIfScript } from "@mailwoman/core/scripting"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { compareByCodePoint } from "@mailwoman/core/strings/compare"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 import { CSVSpliterator, sentenceCase, TextSpliterator } from "spliterator"
 

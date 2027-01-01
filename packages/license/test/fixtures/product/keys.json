@@ -1,5 +1,5 @@
 {
-	"$comment": "Test-only Ed25519 signing keys for the shared product-token fixtures. No production trust register lists these key ids, so nothing they sign verifies outside a test that passes them in. `packages/core/tools/license/product-fixtures.run.ts` reads this file and writes tokens.json and the provenance fixture.",
+	"$comment": "Test-only Ed25519 signing keys for the shared product-token fixtures. No production trust register lists these key ids, so nothing they sign verifies outside a test that passes them in. `packages/mailwoman/tools/dev-tools/license/product-fixtures.run.ts` reads this file and writes tokens.json and the provenance fixture.",
 	"license": {
 		"kid": "v0-9652eafe",
 		"privateKeyPEM": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIJ37oHri5Y/agWrHTy43YxBKFUZqfEqprq1RRS/KwxeC\n-----END PRIVATE KEY-----\n",

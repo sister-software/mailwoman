@@ -10,7 +10,7 @@
 
 import { openWriteStream } from "@mailwoman/core/fs/streams"
 import { once } from "@mailwoman/core/utils/events"
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
+import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { retiredSourceName } from "@mailwoman/source-register/source-names"
 import type { PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"

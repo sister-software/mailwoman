@@ -11,9 +11,9 @@
  */
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
+import { LayerFreshnessPolicy } from "@mailwoman/core/layers"
 import type { AddressPointLookup } from "@mailwoman/core/resolver"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { LayerTier } from "@mailwoman/license/publication"
 import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import { localAddressStatementRunner } from "@mailwoman/resolver-wof-sqlite/address/keys/local-runner"
 import { AddressKeyPointLookup } from "@mailwoman/resolver-wof-sqlite/address/keys/point-lookup"
@@ -23,6 +23,7 @@ import {
 	normalizeLocalityForKey,
 	normalizeStreetForKey,
 } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, test, vi } from "vitest"
 

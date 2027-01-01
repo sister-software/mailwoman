@@ -9,7 +9,7 @@
  */
 
 import { splitCNUnitChain } from "@mailwoman/core/locale/zh-cn-units"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { TextSpliterator } from "spliterator"
 
 import { type CorpusRecipe, readTuples, recipeSourceID } from "#recipes/scaffold"

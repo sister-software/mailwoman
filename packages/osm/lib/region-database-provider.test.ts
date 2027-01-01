@@ -6,11 +6,11 @@ import { makeDirectories } from "@mailwoman/core/fs/writers"
 import {
 	createLayerManifestTable,
 	LayerFreshnessPolicy,
-	LayerTier,
 	writeLayerManifest,
 	type LayerManifest,
 	type layerschemadatabase,
 } from "@mailwoman/core/layers"
+import { LayerTier } from "@mailwoman/license/publication"
 import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import {
 	ADDRESS_POINT_H3_RESOLUTION,

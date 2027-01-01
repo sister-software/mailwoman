@@ -22,8 +22,8 @@
  */
 
 import { removePathIfPresent } from "@mailwoman/core/fs/writers"
-import { LayerTier } from "@mailwoman/core/layers"
 import { type StructureSource, structureRecordCountry } from "@mailwoman/corpus/structures/source"
+import { LayerTier } from "@mailwoman/license/publication"
 import {
 	carriesConfidentiality,
 	carriesDataResidency,

@@ -28,7 +28,7 @@ import {
 import { utimes } from "node:fs/promises"
 import type { PathBuilder } from "path-ts"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
-import { stringifyJSON } from "@mailwoman/core/values/json";
+import { stringifyJSON } from "@mailwoman/sdk/values/json";
 
 const fixtures = new AsyncDisposableStack()
 

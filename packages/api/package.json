@@ -73,6 +73,7 @@
 		"@mailwoman/license": "workspace:*",
 		"@mailwoman/registry": "workspace:*",
 		"@mailwoman/resolver-wof-sqlite": "workspace:*",
+		"@mailwoman/sdk": "workspace:*",
 		"@mailwoman/spatial": "workspace:*",
 		"hono": "^4.13.24",
 		"path-ts": "^2.5.0",

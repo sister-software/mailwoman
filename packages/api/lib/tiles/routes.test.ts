@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { createInMemoryByteSource } from "@mailwoman/core/storage/object-byte-source"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { createInMemoryByteSource } from "@mailwoman/sdk/storage/object-byte-source"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { Hono } from "hono"
 import { Compression, TileType, zxyToTileId } from "pmtiles"
 import { describe, expect, test } from "vitest"

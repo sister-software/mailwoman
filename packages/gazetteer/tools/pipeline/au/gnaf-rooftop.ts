@@ -32,7 +32,8 @@
  */
 
 import { dataRootPath } from "@mailwoman/core/data-root"
-import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
+import { LayerFreshnessPolicy } from "@mailwoman/core/layers"
+import { LayerTier } from "@mailwoman/license/publication"
 import { type AddressSourceTerms, buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import { AddressNameForm, type AddressRecord, collectAddressNames } from "@mailwoman/resolver-wof-sqlite/address/record"
 import {

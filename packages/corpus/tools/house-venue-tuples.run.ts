@@ -13,7 +13,7 @@
 
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { orderedJSON } from "@mailwoman/core/values/json"
+import { orderedJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 
 import {

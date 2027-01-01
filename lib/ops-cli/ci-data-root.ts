@@ -6,7 +6,7 @@
  */
 
 import { parseArguments, type ParseArgsOptionsConfig } from "@mailwoman/core/scripting/arguments"
-import { prettyJSON } from "@mailwoman/core/values/json"
+import { prettyJSON } from "@mailwoman/sdk/values/json"
 
 import { createDataRootOverlay, removeDataRootOverlay } from "#repo-health/ci/overlay"
 

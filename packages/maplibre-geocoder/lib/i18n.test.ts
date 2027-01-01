@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import { MAILWOMAN_UI_LOCALES } from "@mailwoman/sdk"
 import { describe, expect, test } from "vitest"
 
-import { MAPLIBRE_GEOCODER_LOCALES, resolveGeocoderMessages } from "#i18n"
+import { resolveGeocoderMessages } from "#i18n"
 
 function placeholders(template: string): string[] {
 	return [...template.matchAll(/\{([a-zA-Z0-9_]+)\}/g)].map((match) => match[1]!).toSorted()
@@ -14,7 +15,7 @@ describe("@mailwoman/maplibre-geocoder i18n", () => {
 		const en = resolveGeocoderMessages("en")
 		const enKeys = Object.keys(en).toSorted()
 
-		for (const locale of MAPLIBRE_GEOCODER_LOCALES) {
+		for (const locale of MAILWOMAN_UI_LOCALES) {
 			const catalog = resolveGeocoderMessages(locale)
 
 			expect(Object.keys(catalog).toSorted()).toEqual(enKeys)
@@ -29,7 +30,7 @@ describe("@mailwoman/maplibre-geocoder i18n", () => {
 	})
 
 	test("resolves regional tags, script variants, and applies overrides", () => {
-		expect(MAPLIBRE_GEOCODER_LOCALES).toHaveLength(11)
+		expect(MAILWOMAN_UI_LOCALES).toHaveLength(11)
 
 		const messages = resolveGeocoderMessages("de-AT", { placeholder: "Custom placeholder" })
 

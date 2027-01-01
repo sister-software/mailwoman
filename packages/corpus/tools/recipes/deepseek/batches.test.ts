@@ -11,7 +11,7 @@ import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
-import { stringifyJSON, orderedJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON, orderedJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, it } from "vitest"
 
 import {

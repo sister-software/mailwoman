@@ -10,7 +10,8 @@
 
 import { readLocalBuffer, sortedGlob } from "@mailwoman/core/fs/readers"
 import { isDirectory, pathExists } from "@mailwoman/core/fs/readers/stat"
-import { LayerTier, type LayerManifest } from "@mailwoman/core/layers"
+import type { LayerManifest } from "@mailwoman/core/layers"
+import { LayerTier } from "@mailwoman/license/publication"
 import { STAGING_COVERAGE_H3_RESOLUTION } from "@mailwoman/osm/tools/staging/types"
 import { AdminLevel1CodeToAbbreviation, isAdminLevel1FIPSCode } from "@mailwoman/tiger/state"
 import { basename, dirname, resolvePath, type PathBuilderLike } from "path-ts"

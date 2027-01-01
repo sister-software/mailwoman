@@ -8,9 +8,9 @@
  */
 
 import { silentLogger } from "@mailwoman/logger"
+import { ResourceError } from "@mailwoman/sdk/errors/schema"
 
 import { APIClient, type APIClientConfig } from "#api/APIClient"
-import { ResourceError } from "#errors/schema"
 import { docsSiteURL } from "#license/docs-site"
 import type { PublishedLicenseKeys } from "#license/register"
 

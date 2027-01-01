@@ -24,10 +24,10 @@
 import { allKeyed } from "@mailwoman/core/async/promises"
 import { formatFileSize } from "@mailwoman/core/fs/readers/stat"
 import { repoRootPath } from "@mailwoman/core/paths"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { buildSHA as resolveBuildSHA } from "@mailwoman/gazetteer/tools/pipeline/manifest/stamp-manifest"
 import { stripCombiningMarks } from "@mailwoman/normalize"
 import type { POISourceRow } from "@mailwoman/osm/sdk/extract/poi"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { H3_MAX_RESOLUTION } from "@mailwoman/spatial"
 
 import {
@@ -96,7 +96,7 @@ const GazetteerBuildPOICoverage: CommandComponent<typeof spec> = ({ options }) =
 		}
 
 		const {
-			layers: { LayerTier },
+			publication: { LayerTier },
 			paths: { poiDatabasePath },
 			lookup: { getPOICategory },
 			poi: { buildPOIDatabase },
@@ -104,7 +104,7 @@ const GazetteerBuildPOICoverage: CommandComponent<typeof spec> = ({ options }) =
 			spatial: { geometryBBox },
 			referenceInventory: { readReferenceInventory },
 		} = await allKeyed({
-			layers: import("@mailwoman/core/layers"),
+			publication: import("@mailwoman/license/publication"),
 			paths: import("@mailwoman/resolver-wof-sqlite/paths"),
 			lookup: import("@mailwoman/poi-taxonomy/lookup"),
 			poi: import("@mailwoman/gazetteer/tools/pipeline/poi/build/poi"),

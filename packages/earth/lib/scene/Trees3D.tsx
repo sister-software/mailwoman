@@ -12,7 +12,7 @@ import { useMap } from "react-map-gl/maplibre"
 
 import { TREE_MIN_ZOOM } from "./dither.ts"
 import { useSceneLayerHandles, useSceneLookStore } from "./look/bridge.tsx"
-import { findFirstSymbolLayer } from "./mercator-world.ts"
+import { getRuntimeStyleCoordinator } from "./runtime-style-coordinator.ts"
 import { INSTANCED_TREES_LAYER_ID, InstancedTreesLayer } from "./trees/layer.ts"
 
 const MAX_STYLE_ZOOM = 24
@@ -39,7 +39,7 @@ export function Trees3D(): null {
 			const style = map.getStyle()
 
 			if (!style?.layers?.length) return
-			map.addLayer(layer, findFirstSymbolLayer(map))
+			map.addLayer(layer, getRuntimeStyleCoordinator(map).beforeSlot("point-labels"))
 			// Keep the custom layer mounted one zoom below TREE_MIN_ZOOM so timed fade-outs finish.
 			map.setLayerZoomRange(INSTANCED_TREES_LAYER_ID, Math.max(0, TREE_MIN_ZOOM - 1), MAX_STYLE_ZOOM)
 		}

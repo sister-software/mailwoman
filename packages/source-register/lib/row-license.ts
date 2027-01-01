@@ -21,8 +21,8 @@
  */
 
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { LicenseReviewState, type LicenseDecision } from "@mailwoman/license/decision"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import {
 	type CorpusSourceInput,

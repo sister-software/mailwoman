@@ -3,7 +3,7 @@
 
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
-import { prettyJSON } from "@mailwoman/core/values/json"
+import { prettyJSON } from "@mailwoman/sdk/values/json"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import {

@@ -50,11 +50,11 @@ import {
 	RequestPacer,
 	systemClock,
 } from "@mailwoman/core/api"
-import { errorMessage } from "@mailwoman/core/errors/schema"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { appendLocalTextFile, toLinesText } from "@mailwoman/core/fs/writers"
 import { formatQuantity } from "@mailwoman/core/resources/locale"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { errorMessage } from "@mailwoman/sdk/errors/schema"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { LatLon } from "@mailwoman/spatial/position"
 import type { PathBuilderLike } from "path-ts"
 import { JSONSpliterator } from "spliterator"

@@ -10,7 +10,6 @@
  */
 
 import type { GeocodeBiasPoint } from "@mailwoman/api/operations/geocode/address"
-import type { EngineStamp } from "@mailwoman/core/license"
 import { offlineReason } from "@mailwoman/core/network/connectivity"
 import type { ParseResult, ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
 import { type GeocoderProvider, GeocoderService, ProviderPlacement } from "@mailwoman/geocoder-service"
@@ -26,6 +25,7 @@ import type {
 import type { PlaceGeometry } from "@mailwoman/react/map/overlays/geometry"
 import { useConnectivity } from "@mailwoman/react/network/ReachabilityProvider"
 import { RemotePlaceGeometryLookup } from "@mailwoman/resolver-wof-wasm/remote/geometry"
+import type { EngineStamp } from "@mailwoman/sdk/wire/geocode"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import type { EarthConfig } from "#config"

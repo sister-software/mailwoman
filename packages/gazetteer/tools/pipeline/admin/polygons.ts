@@ -16,17 +16,17 @@ import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import {
 	createLayerManifestTable,
 	LayerFreshnessPolicy,
-	LayerTier,
 	readLayerManifest,
 	writeLayerManifest,
 	type layerschemadatabase,
 } from "@mailwoman/core/layers"
 import { isoDate } from "@mailwoman/core/utils"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
+import { LayerTier } from "@mailwoman/license/publication"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { createPolygonsTable, type PolygonDatabase } from "@mailwoman/resolver-wof-sqlite/schema/polygon"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { asAreaGeometry, fitAreaGeometry, type AreaGeometry } from "@mailwoman/spatial/geometries/simplify"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { tableExists } from "@mailwoman/sqlite/introspection"

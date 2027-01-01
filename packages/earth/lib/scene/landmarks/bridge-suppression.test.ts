@@ -54,6 +54,7 @@ describe("applyLoadedBridgeCorridorSuppression", () => {
 				"mailwoman-base/bike-greenways--bridge": highwayBase,
 				"mailwoman-base/oneway-arrows--bridge": onewayBase,
 				"roads_labels_major--bridge": highwayBase,
+				roads_labels_trails: surfaceBase,
 				roads_major: surfaceBase,
 			},
 			["vector-lane-dividers--bridge", "vector-bike-lanes--bridge"]
@@ -63,10 +64,11 @@ describe("applyLoadedBridgeCorridorSuppression", () => {
 
 		applyLoadedBridgeCorridorSuppression(map, [BROOKLYN_CORRIDOR], saved)
 
-		expect(saved.size).toBe(5)
+		expect(saved.size).toBe(6)
 		expect(filters.get("roads_major")).toEqual(surfaceBase)
 		expect(Array.isArray(filters.get("roads_bridges_highway"))).toBe(true)
 		expect((filters.get("mailwoman-base/oneway-arrows--bridge") as unknown[])[0]).toBe("all")
+		expect((filters.get("roads_labels_trails") as unknown[])[0]).toBe("all")
 
 		// Empty corridors (e.g. landmark 404 fallback or zoom-out eviction) restores exact original filters.
 		applyLoadedBridgeCorridorSuppression(map, [], saved)
@@ -75,6 +77,7 @@ describe("applyLoadedBridgeCorridorSuppression", () => {
 		expect(filters.get("roads_bridges_highway")).toEqual(highwayBase)
 		expect(filters.get("roads_bridges_highway_casing--shadow")).toEqual(highwayBase)
 		expect(filters.get("mailwoman-base/oneway-arrows--bridge")).toEqual(onewayBase)
+		expect(filters.get("roads_labels_trails")).toEqual(surfaceBase)
 		expect(filters.get("roads_major")).toEqual(surfaceBase)
 	})
 })

@@ -6,7 +6,7 @@
  *   directly into the flat, 16-byte-aligned `MWN1` container.
  */
 
-import { parseJSONStrict } from "@mailwoman/core/values/json"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 
 import {
 	MWN1_CHANNEL_NAMES,

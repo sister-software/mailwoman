@@ -1,13 +1,27 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
-import { type SourceSpecification, validateStyleMin } from "@maplibre/maplibre-gl-style-spec"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec"
 import { describe, expect, test } from "vitest"
 
-import { BaseLayers, HillsLayerID, HillsSlopeLayerID, HillsZ4LayerID, HillsZ5LayerID } from "#base/layers"
+import { composeEarthStyle } from "#base/composition"
+import { MailwomanBaseFlavor, MailwomanDarkFlavor } from "#base/flavors"
+import { BaseLayers } from "#base/layers"
 import { OceanPalette } from "#base/ocean"
-import { GuideMapPalette, MailwomanBaseFlavor, MailwomanDarkFlavor } from "#base/theme"
+import { HillsLayerID, HillsSlopeLayerID, HillsZ4LayerID, HillsZ5LayerID } from "#base/terrain"
+import {
+	GuideMapPalette,
+	MailwomanBaseTileSetID,
+	MailwomanBuildingsTileSetID,
+	MailwomanCommercialTileSetID,
+	MailwomanDistrictsTileSetID,
+	MailwomanLandTextureTileSetID,
+	MailwomanNatureTileSetID,
+	MailwomanStreetsTileSetID,
+	MailwomanTreesTileSetID,
+} from "#base/theme"
+import { createUnderseaLabelSource, UnderseaLabelLayers, UnderseaTileSetID } from "#base/undersea"
 import { resolveLayerToggle } from "#layer-toggles"
 import { byteRGBToOKLab, hexToByteRGB } from "#styles/color"
 
@@ -216,38 +230,27 @@ describe("BaseLayers ocean order", () => {
 		expect(laneCenter?.type).toBe("line")
 		expect(majorLabel?.type).toBe("symbol")
 
-		// Validate every layer expression against the official MapLibre style specification.
-		const sourceIDs = new Set<string>()
+		// Validate the complete composed post-asphalt Earth style against the official MapLibre style specification.
+		const composedStyle = composeEarthStyle({
+			sources: {
+				[MailwomanBaseTileSetID]: { type: "vector", tiles: ["https://example.com/base/{z}/{x}/{y}.mvt"] },
+				[MailwomanStreetsTileSetID]: { type: "vector", tiles: ["https://example.com/streets/{z}/{x}/{y}.mvt"] },
+				[MailwomanBuildingsTileSetID]: { type: "vector", tiles: ["https://example.com/buildings/{z}/{x}/{y}.mvt"] },
+				[MailwomanCommercialTileSetID]: { type: "vector", tiles: ["https://example.com/commercial/{z}/{x}/{y}.mvt"] },
+				[MailwomanDistrictsTileSetID]: { type: "vector", tiles: ["https://example.com/districts/{z}/{x}/{y}.mvt"] },
+				[MailwomanNatureTileSetID]: { type: "vector", tiles: ["https://example.com/nature/{z}/{x}/{y}.mvt"] },
+				[MailwomanTreesTileSetID]: { type: "vector", tiles: ["https://example.com/trees/{z}/{x}/{y}.mvt"] },
+				[MailwomanLandTextureTileSetID]: {
+					type: "raster",
+					tiles: ["https://example.com/land-texture/{z}/{x}/{y}.png"],
+					tileSize: 256,
+				},
+				[UnderseaTileSetID]: createUnderseaLabelSource({ type: "FeatureCollection", features: [] }),
+			},
+			slots: { "undersea-labels": UnderseaLabelLayers },
+		})
 
-		for (const layer of BaseLayers) {
-			if ("source" in layer && typeof layer.source === "string") {
-				sourceIDs.add(layer.source)
-			}
-		}
-
-		const sources: Record<string, SourceSpecification> = Object.fromEntries(
-			[...sourceIDs].map((id): [string, SourceSpecification] => [
-				id,
-				id.includes("hillshade") || id.includes("terrain")
-					? { type: "raster-dem", tiles: ["https://example.com/{z}/{x}/{y}.png"] }
-					: id.includes("ocean") || id.includes("land-texture")
-						? { type: "raster", tiles: ["https://example.com/{z}/{x}/{y}.png"] }
-						: { type: "vector", tiles: ["https://example.com/{z}/{x}/{y}.mvt"] },
-			])
-		)
-
-		const errors = validateStyleMin({
-			version: 8,
-			sources,
-			glyphs: "https://example.com/{fontstack}/{range}.pbf",
-			sprite: "https://example.com/sprite",
-			layers: BaseLayers,
-		}).filter(
-			(error) =>
-				!error.message.includes("raster-dem") &&
-				!error.message.includes("ocean") &&
-				!error.message.includes("source-layer")
-		)
+		const errors = validateStyleMin(composedStyle)
 
 		expect(errors).toEqual([])
 	})

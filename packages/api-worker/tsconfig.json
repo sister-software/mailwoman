@@ -11,5 +11,5 @@
 	},
 	"include": ["./lib/**/*"],
 	"exclude": ["./out/**/*", "./**/*.test.ts"],
-	"references": [{ "path": "../core" }, { "path": "../api-kit" }, { "path": "../api" }]
+	"references": [{ "path": "../sdk" }, { "path": "../core" }, { "path": "../api-kit" }, { "path": "../api" }]
 }

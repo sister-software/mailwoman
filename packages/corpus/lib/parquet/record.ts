@@ -26,9 +26,9 @@ import { isFile, statPath } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { gitHead, workingTreeStatus } from "@mailwoman/core/repo/git"
-import { canonicalJSON } from "@mailwoman/core/values/json"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { canonicalJSON } from "@mailwoman/sdk/values/json"
 import {
 	type CorpusSourceInput,
 	type CorpusSourceInputs,

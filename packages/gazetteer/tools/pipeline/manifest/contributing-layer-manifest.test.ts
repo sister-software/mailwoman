@@ -13,7 +13,7 @@
  *   They also check the GeoNames tail's terms function for both country shapes.
  */
 
-import { LayerTier } from "@mailwoman/core/layers"
+import { LayerTier } from "@mailwoman/license/publication"
 import { describe, expect, it } from "vitest"
 
 import { codePointLayerManifest } from "#tools/pipeline/gb/codepoint/database"

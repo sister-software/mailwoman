@@ -9,7 +9,6 @@
  *   operation in {@link PUBLISH_OPERATIONS}.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import {
 	auditLicenseDecision,
 	LicenseReviewState,
@@ -19,6 +18,7 @@ import {
 	purposeFor,
 	UsePurpose,
 } from "@mailwoman/license/decision"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { BR_LICENSES, BR_SOURCES } from "#br/sources"
 import { CH_LICENSES, CH_SOURCES } from "#ch/sources"

@@ -10,7 +10,7 @@
  *   It supplies no name: `#tools/prominent-shapes/validate` drops a text holding anything but cited surfaces.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import type { MessageBatchRequest } from "#tools/anthropic/batches"
 import { type SeedSurface, type ShapeSeed, SurfaceSlot } from "#tools/prominent-shapes/seeds"

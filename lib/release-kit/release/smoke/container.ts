@@ -14,7 +14,6 @@ import { copyFileTo, makeDirectories, writeLocalJSONFile, writeLocalTextFile } f
 import {
 	createLayerManifestTable,
 	LayerFreshnessPolicy,
-	LayerTier,
 	type layerschemadatabase,
 	writeLayerManifest,
 } from "@mailwoman/core/layers"
@@ -22,13 +21,14 @@ import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
 import { runProcess } from "@mailwoman/core/scripting/process"
 import { isoSeconds } from "@mailwoman/core/utils"
 import { sleep } from "@mailwoman/core/utils/sleep"
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
+import { LayerTier } from "@mailwoman/license/publication"
 import {
 	type CandidateDatabase,
 	createCandidatePostcodePlaceIndex,
 	createCandidateStagingTables,
 	createCandidateTable,
 } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
+import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { type PathBuilder, resolvePath } from "path-ts"
 

@@ -27,7 +27,6 @@
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
 import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
-import type { MachineEffect, StateMachine } from "@mailwoman/core/state-machine"
 import { type PathBuilderLike, relative, resolvePath } from "path-ts"
 import { parallelMap } from "spliterator"
 
@@ -40,6 +39,8 @@ import { type EffectEdge, extractEffectEdges } from "#repo-health/effects/extrac
 import { EffectKind } from "#repo-health/effects/interfaces"
 import { trackedSourcePaths } from "#repo-health/tracked-sources"
 
+import type { MachineEffect, StateMachine } from "../../tooling/state-machine.ts"
+
 /**
  * The index page's file name in a written report.
  */
@@ -49,7 +50,7 @@ const INDEX_PAGE = "index.md"
  * The module that defines the machine helper.
  * It mentions `defineStateMachine` and declares no machine.
  */
-const MACHINE_HELPER = "packages/core/lib/state-machine.ts"
+const MACHINE_HELPER = "lib/tooling/state-machine.ts"
 
 /**
  * A call to the helper, with or without type arguments: `defineStateMachine(` or `defineStateMachine<…>(`.
@@ -397,7 +398,7 @@ function indexPage(groups: ReadonlyMap<string, ModuleEntry[]>, machines: readonl
 		"",
 		"## State machines",
 		"",
-		"A state machine is declared with `defineStateMachine` from `@mailwoman/core/state-machine`.",
+		"A state machine is declared with `defineStateMachine` from `lib/tooling/state-machine.ts`.",
 		"In each transition table, a cell holds the state the transition moves to from the row's state on the column's example event.",
 		"The `state-column-writes` check reports an update of a `_state` column that skips comparing the state it moves from.",
 		...machines.flatMap(machineSection)

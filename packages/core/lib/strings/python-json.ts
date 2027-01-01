@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { stringifyJSON } from "#values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 /**
  *   Python's one-line `json.dumps`, kept for the two hashes whose recorded
@@ -13,7 +13,7 @@ import { stringifyJSON } from "#values/json"
  *   hashes the seed ids as the first requested batches did, so a resumed run
  *   skips the batches already requested.
  *
- *   New output uses `orderedJSON` from `@mailwoman/core/values/json`.
+ *   New output uses `orderedJSON` from `@mailwoman/sdk/values/json`.
  *
  *   {@linkcode pythonJSONString} also prints the strings of a Who's On First
  *   record (`@mailwoman/gazetteer/tools/pipeline/wof/record`).

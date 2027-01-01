@@ -25,7 +25,7 @@ import {
 import { repoRootPath, repoRootPathBuilder, workspacePathBuilder } from "@mailwoman/core/paths"
 import { readReleaseConfig, repoCommittedSoftFeedSources } from "@mailwoman/core/repo/release-config"
 import { spawnProcessSync } from "@mailwoman/core/scripting/process"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { basename, type PathBuilder, type PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

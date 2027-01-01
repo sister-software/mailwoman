@@ -5,8 +5,8 @@
  * The compiler, its derivations and the artifact's two determinism properties.
  */
 
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
 import { toPOICategoryID } from "@mailwoman/poi-taxonomy/types"
+import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, it } from "vitest"
 
 import {

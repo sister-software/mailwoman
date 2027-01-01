@@ -6,9 +6,9 @@
  *   gazetteer's places, as GeoParquet: the input of the overlay tile build.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { WOFGeoParquetCounts } from "@mailwoman/gazetteer/tools/pipeline/geoparquet"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { type CommandSpec, CommandTaskResult, type CommandComponent, useCommandTask, useStageProgress } from "#cli-kit"
 

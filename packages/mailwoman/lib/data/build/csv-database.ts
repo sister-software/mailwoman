@@ -9,8 +9,9 @@
  */
 
 import { headerColumnIndex } from "@mailwoman/core/fs/delimited"
-import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
+import { LayerFreshnessPolicy } from "@mailwoman/core/layers"
 import { assertAdmissibleLicenseExpression } from "@mailwoman/license/obligations"
+import { LayerTier } from "@mailwoman/license/publication"
 import { type AddressSourceTerms, buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import { AddressNameForm, type AddressRecord, collectAddressNames } from "@mailwoman/resolver-wof-sqlite/address/record"
 import {

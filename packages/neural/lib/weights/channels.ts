@@ -7,8 +7,8 @@
 
 import { readLocalBuffer, readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { tryParsingJSON, stringifyJSON } from "@mailwoman/core/values/json"
 import { PostcodeBinaryLookup } from "@mailwoman/postcode/binary-resolver"
+import { tryParsingJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 
 import {

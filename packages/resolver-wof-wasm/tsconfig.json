@@ -13,6 +13,7 @@
 	"include": ["./lib/**/*"],
 	"exclude": ["./out/**/*", "./test/**/*", "./**/*.test.ts", "./**/*.test.tsx"],
 	"references": [
+		{ "path": "../sdk" },
 		{ "path": "../core" },
 		{ "path": "../logger" },
 		{ "path": "../match" },

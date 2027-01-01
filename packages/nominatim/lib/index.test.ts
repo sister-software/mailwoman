@@ -3,7 +3,8 @@
 
 import type { SchemaOrgPlace } from "@mailwoman/annotations"
 import { OPENSTREETMAP_CREDIT } from "@mailwoman/core/geocode"
-import { buildEngineStamp, type EngineStamp } from "@mailwoman/core/license"
+import { buildEngineStamp } from "@mailwoman/core/license"
+import type { EngineStamp } from "@mailwoman/sdk/wire/geocode"
 import { expect, test } from "vitest"
 
 import {

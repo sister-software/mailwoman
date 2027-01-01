@@ -23,7 +23,7 @@ import { makeDirectories, writeLocalBuffer, writeLocalTextFile } from "@mailwoma
 import { repoRootPath } from "@mailwoman/core/paths"
 import { cliArguments } from "@mailwoman/core/scripting/arguments"
 import { runFile, spawnProcess, type ChildProcess } from "@mailwoman/core/scripting/process"
-import { prettyJSON } from "@mailwoman/core/values/json"
+import { prettyJSON } from "@mailwoman/sdk/values/json"
 import { createTileWorkerApp } from "@mailwoman/tile-worker/app"
 import type { TileWorkerEnv } from "@mailwoman/tile-worker/caching"
 import { chromium } from "@playwright/test"

@@ -30,7 +30,7 @@ import {
 	verifyRequestToken,
 } from "@mailwoman/api-kit/admission"
 import { jsonError } from "@mailwoman/api-kit/worker-errors"
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
+import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { Context } from "hono"
 
 import type { TileWorkerEnv, TileWorkerHono } from "#caching"

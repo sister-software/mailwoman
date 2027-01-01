@@ -10,7 +10,6 @@
  *   whatever its rows' `license` label reads.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import {
 	LicenseReviewState,
 	OperationPermission,
@@ -18,6 +17,7 @@ import {
 	type LicenseDecision,
 } from "@mailwoman/license/decision"
 import { SourceOperation } from "@mailwoman/license/operations"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, it } from "vitest"
 
 import { indexCorpusSourceInputs, type CorpusSourceInputsFile } from "#corpus-inputs"

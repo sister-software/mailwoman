@@ -83,8 +83,8 @@ registry.countryAirport.classifyManyInto(packed, masks)
 
 ## 데이터 출처
 
-고정된 오픈 스냅샷에서 컴파일되었습니다: [Wikidata](https://www.wikidata.org/) ISO 3166-1 및 대륙 소속 정보(CC0), [OurAirports](https://ourairports.com/) `airports.csv`(퍼블릭 도메인), [IANA Language Subtag Registry](https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry)(CC0 1.0).
+고정된 오픈 스냅샷에서 컴파일되었습니다: [Wikidata](https://www.wikidata.org/) ISO 3166-1 및 대륙 소속 정보(CC0), [OurAirports](https://ourairports.com/) `airports.csv`(퍼블릭 도메인), [IANA Language Subtag Registry](https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry)(CC0 1.0), [세계은행](https://www.worldbank.org/ext/en/legal/terms-conditions/datasets) 국가 소득 그룹 분류(CC BY 4.0).
 
 ## 라이선스
 
-`AGPL-3.0-only OR LicenseRef-Commercial`로 이중 라이선스가 적용됩니다. 상업용 라이선스는 AGPL 소스 공개 의무를 면제합니다 — 자세한 내용은 [mailwoman.post/license](https://mailwoman.post/license)를 참고하세요.
+`Apache-2.0` 라이선스 하에 배포됩니다 — [`LICENSE`](./LICENSE) 및 [`NOTICE`](./NOTICE)를 참고하세요.

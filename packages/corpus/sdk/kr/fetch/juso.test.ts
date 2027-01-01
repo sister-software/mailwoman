@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
+import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { assertUnrestrictedJusoProductID, fetchJusoKR } from "#sdk/kr/fetch/juso"

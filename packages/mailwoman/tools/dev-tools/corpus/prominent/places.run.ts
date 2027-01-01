@@ -32,9 +32,9 @@ import { dataRootPath } from "@mailwoman/core/data-root"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { mtfNode } from "@mailwoman/mtf/tools/sampler/native"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { PathBuilder, resolvePath } from "path-ts"
 
 import {

@@ -12,9 +12,9 @@ import {
 	type StandardizedAddressProjection,
 	StandardizedAddressProjectionSchema,
 } from "@mailwoman/core/geocode"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { LicenseObligation } from "@mailwoman/license/obligations"
 import { OSMStandardizationRefusedError } from "@mailwoman/license/refusals"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, it, vi } from "vitest"
 
 import { createMailwomanAPI } from "#app"

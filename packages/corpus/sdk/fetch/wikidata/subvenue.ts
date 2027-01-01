@@ -11,7 +11,7 @@ import { APIClient, type ClockLike } from "@mailwoman/core/api"
 import { buildDiskStorage } from "@mailwoman/core/api/disk-storage"
 import { sha256File } from "@mailwoman/core/crypto/hash"
 import { makeDirectories, writeLocalFile } from "@mailwoman/core/fs/writers"
-import { prettyJSON } from "@mailwoman/core/values/json"
+import { prettyJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilder, PathBuilderLike } from "path-ts"
 
 import type { BaseFetchOptions, FetchSummary } from "#sdk/fetch/download"

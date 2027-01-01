@@ -23,8 +23,8 @@
 
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { pyRound } from "@mailwoman/core/math/numeric"
-import { tryParsingJSON } from "@mailwoman/core/values/json"
 import { type DuckDBConnection, openDuckDB } from "@mailwoman/duckdb"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { PathBuilder } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

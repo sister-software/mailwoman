@@ -6,8 +6,8 @@
  *   as the Node loader and the scorer do, or a GB unit written with a space gets no anchor signal.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { serializePostcodeBinary } from "@mailwoman/postcode/binary-resolver"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { afterAll, beforeEach, describe, expect, test, vi } from "vitest"
 
 import { shapedKeyerObligationViolation } from "#channels/anchor-inference"

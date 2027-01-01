@@ -11,6 +11,8 @@ import { type ResolvedSceneLook, SceneLookStore } from "@mailwoman/cartographer/
 import type { TemporalPlaybackController, TransitionsSweepController } from "@mailwoman/maplibre-scene-controls/sync"
 import { createContext, type ReactNode, useCallback, useContext, useState, useSyncExternalStore } from "react"
 
+import { BridgeHeightSampler } from "../bridges/height-sampler.ts"
+import type { CompactBridgesLayer } from "../bridges/layer.ts"
 import type { CompactBuildingsLayer } from "../compact-buildings/layer.ts"
 import type { ActiveLandmarkCredit } from "../landmarks/runtime-catalog.ts"
 import type { InstancedTreesLayer } from "../trees/layer.ts"
@@ -21,6 +23,8 @@ import type { InstancedTreesLayer } from "../trees/layer.ts"
 export class SceneLayerRegistry {
 	#trees: InstancedTreesLayer | null = null
 	#compactBuildings: CompactBuildingsLayer | null = null
+	#compactBridges: CompactBridgesLayer | null = null
+	readonly #bridgeHeightSampler = new BridgeHeightSampler()
 	#temporalPlayback: TemporalPlaybackController | null = null
 	#transitionsSweep: TransitionsSweepController | null = null
 	#suppressedBridgeCorridors: readonly BridgeCorridorRing[] = []
@@ -82,6 +86,14 @@ export class SceneLayerRegistry {
 		return this.#compactBuildings
 	}
 
+	get compactBridges(): CompactBridgesLayer | null {
+		return this.#compactBridges
+	}
+
+	get bridgeHeightSampler(): BridgeHeightSampler {
+		return this.#bridgeHeightSampler
+	}
+
 	get temporalPlayback(): TemporalPlaybackController | null {
 		return this.#temporalPlayback
 	}
@@ -106,6 +118,16 @@ export class SceneLayerRegistry {
 		return () => {
 			if (this.#compactBuildings === layer) {
 				this.#compactBuildings = null
+			}
+		}
+	}
+
+	registerCompactBridges(layer: CompactBridgesLayer): () => void {
+		this.#compactBridges = layer
+
+		return () => {
+			if (this.#compactBridges === layer) {
+				this.#compactBridges = null
 			}
 		}
 	}

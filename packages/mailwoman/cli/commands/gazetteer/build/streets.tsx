@@ -11,8 +11,8 @@
 
 import { allKeyed } from "@mailwoman/core/async/promises"
 import { dataRootPath } from "@mailwoman/core/data-root"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { StreetTableCounts } from "@mailwoman/gazetteer/tools/pipeline/streets"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import {
 	type CommandSpec,

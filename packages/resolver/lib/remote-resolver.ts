@@ -3,7 +3,7 @@
 
 import type { AddressTree } from "@mailwoman/core/decoder"
 import type { GazetteerArtifactCoverage, ResolveOpts, Resolver } from "@mailwoman/core/resolver"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 /**
  * Describes the `ResolveOpts` sent over the wire.

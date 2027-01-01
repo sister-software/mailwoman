@@ -14,7 +14,7 @@ import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers
 import { writeLocalFile, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { workspacePath, workspacePathBuilder } from "@mailwoman/core/paths"
 import { isoDate } from "@mailwoman/core/utils"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { readSourceLock } from "#tools/dev-tools/registry/fetch"
 import { formatGroupings, normalizeGroupings } from "#tools/dev-tools/registry/groupings"

@@ -67,7 +67,7 @@ import { ByteFormatter } from "@mailwoman/core/fs/formatters"
 import { tryStat } from "@mailwoman/core/fs/readers/stat"
 import { makeDirectories, writeLocalFile } from "@mailwoman/core/fs/writers"
 import { rootAttribute } from "@mailwoman/core/html/document"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { ES_BIZKAIA_ADAPTER_ID, ES_BIZKAIA_LICENSE } from "#sdk/es/adapters/bizkaia/adapter"

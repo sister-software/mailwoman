@@ -44,9 +44,9 @@
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { baseManifestFiles, localManifestFilePath } from "@mailwoman/corpus/overlay/manifest"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { readAdmittedCountries } from "#tools/coverage/census"
 

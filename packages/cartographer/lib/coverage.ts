@@ -20,6 +20,7 @@ import type {
 import { interpolatePurples } from "d3-scale-chromatic"
 
 import type { JurisdictionLegend } from "#jurisdictions"
+import { withLayerToggle } from "#layer-toggles"
 import { TileSetSourceID } from "#styles/sources"
 
 /**
@@ -230,20 +231,20 @@ export const CoverageLegends: Record<string, JurisdictionLegend> = {
  * Layers from the ceiling archive (`admin_0`, `admin_1`, and disjoint `GHS_SMOD >= 12` cells).
  */
 export const CoverageCeilingLayers: Array<FillLayerSpecification | LineLayerSpecification> = [
-	adminFillLayer(CoverageLayerID.diagnosticAdminFill),
-	ceilingCellsLayer(CoverageLayerID.diagnosticCeilingCells),
-	adminBordersLayer(CoverageLayerID.diagnosticAdminBorders),
-	adminFillLayer(CoverageLayerID.retrievalAdminFill),
-	ceilingCellsLayer(CoverageLayerID.retrievalCeilingCells),
-	adminBordersLayer(CoverageLayerID.retrievalAdminBorders),
+	withLayerToggle(adminFillLayer(CoverageLayerID.diagnosticAdminFill), "coverage-diagnostic"),
+	withLayerToggle(ceilingCellsLayer(CoverageLayerID.diagnosticCeilingCells), "coverage-diagnostic"),
+	withLayerToggle(adminBordersLayer(CoverageLayerID.diagnosticAdminBorders), "coverage-diagnostic"),
+	withLayerToggle(adminFillLayer(CoverageLayerID.retrievalAdminFill), "coverage-retrieval"),
+	withLayerToggle(ceilingCellsLayer(CoverageLayerID.retrievalCeilingCells), "coverage-retrieval"),
+	withLayerToggle(adminBordersLayer(CoverageLayerID.retrievalAdminBorders), "coverage-retrieval"),
 ]
 
 /**
  * Fine-cell archive layers (`res 7` `z8–9`, `res 8` `z10–11`, `res 9` `z12` occupied rooftop/street cells).
  */
 export const CoverageFineLayers: FillLayerSpecification[] = [
-	fineCellsLayer(CoverageLayerID.diagnosticFineCells),
-	fineCellsLayer(CoverageLayerID.retrievalFineCells),
+	withLayerToggle(fineCellsLayer(CoverageLayerID.diagnosticFineCells), "coverage-diagnostic"),
+	withLayerToggle(fineCellsLayer(CoverageLayerID.retrievalFineCells), "coverage-retrieval"),
 ]
 
 /**

@@ -39,9 +39,9 @@ import {
 	toOSRMHint,
 	toValhallaLocation,
 } from "@mailwoman/core/geocode/access-hint"
-import type { EngineStamp } from "@mailwoman/core/license"
 import { OutcomeRequestError } from "@mailwoman/core/resolver/outcome"
 import { assertOSMStandardizationAccepted, OSMStandardizationRefusedError } from "@mailwoman/license/refusals"
+import type { EngineStamp } from "@mailwoman/sdk/wire/geocode"
 
 import type { APICapability } from "#capabilities"
 import type { MailwomanAPIEngine } from "#engine"

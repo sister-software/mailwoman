@@ -11,7 +11,7 @@
 
 import { runIfScript } from "@mailwoman/core/scripting"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { createGeocodeSessionOptions, SessionOptionSource } from "#geocode/options"
 import { describeGeocodeServices } from "#geocode/session/services"

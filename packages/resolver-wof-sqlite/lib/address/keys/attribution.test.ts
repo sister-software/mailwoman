@@ -3,7 +3,8 @@
 
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
+import { LayerFreshnessPolicy } from "@mailwoman/core/layers"
+import { LayerTier } from "@mailwoman/license/publication"
 import { describe, expect, it } from "vitest"
 
 import { type AddressLayerAttribution, writeAddressLayerAttribution } from "#address/keys/attribution"

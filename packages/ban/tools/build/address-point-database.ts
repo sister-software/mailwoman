@@ -18,14 +18,14 @@ import { md5File } from "@mailwoman/core/crypto/hash"
 import { currentSourcePath } from "@mailwoman/core/data-root"
 import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { assertTierMatchesLicense, LayerFreshnessPolicy, LayerTier, scriptBuildCommand } from "@mailwoman/core/layers"
+import { LayerFreshnessPolicy, scriptBuildCommand } from "@mailwoman/core/layers"
 import { repoRootPath } from "@mailwoman/core/paths"
 import { gitHead } from "@mailwoman/core/repo/git"
 import { AddressLifecycleStatus } from "@mailwoman/core/resolver"
 import { runIfScript } from "@mailwoman/core/scripting"
 import { extractDelimited, parseArguments } from "@mailwoman/core/scripting/arguments"
 import { isoSeconds } from "@mailwoman/core/utils"
-import { prettyJSON } from "@mailwoman/core/values/json"
+import { assertTierMatchesLicense, LayerTier } from "@mailwoman/license/publication"
 import {
 	type AddressLayerBuildSummary,
 	type AddressSourceTerms,
@@ -38,6 +38,7 @@ import {
 	normalizeStreetForKeyLocale,
 	stripArrondissement,
 } from "@mailwoman/resolver-wof-sqlite/labels/street"
+import { prettyJSON } from "@mailwoman/sdk/values/json"
 import { basename, dirname, resolvePath, type PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

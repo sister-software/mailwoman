@@ -5,8 +5,8 @@
  * @file One EDGAR Exhibit 21 subsidiary disclosure and the two edges it can produce.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { canonicalizeOrganizationName } from "@mailwoman/record"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { StatementSync } from "@mailwoman/sqlite/client"
 
 import { FilerEdgeAssertion, FilerIdentifierType, FilerRelationship } from "#schema"

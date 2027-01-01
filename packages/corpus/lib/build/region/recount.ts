@@ -11,7 +11,7 @@
  *   refused.
  */
 
-import { canonicalJSON } from "@mailwoman/core/values/json"
+import { canonicalJSON } from "@mailwoman/sdk/values/json"
 
 import type { AlignTotalsRecord } from "#build/align/totals"
 import { ComponentRule, countRegionUnknown } from "#build/component-check"

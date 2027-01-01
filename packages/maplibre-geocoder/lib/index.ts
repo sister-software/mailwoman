@@ -9,4 +9,3 @@
 export * from "#api"
 export * from "#control"
 export * from "#i18n"
-export * from "#types"

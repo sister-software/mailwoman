@@ -13,10 +13,10 @@
  *   product doesn't finish at gazetteer scale.
  */
 
-import { tryParsingJSON } from "@mailwoman/core/values/json"
 import { isPresent } from "@mailwoman/core/values/objects"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import type { PolygonDatabase } from "@mailwoman/resolver-wof-sqlite/schema/polygon"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { pointInMultiPolygon, pointInPolygon } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilderLike } from "path-ts"

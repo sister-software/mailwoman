@@ -183,7 +183,7 @@ checkout>` lists the effects this checkout adds to and removes from another.
 ## State machines
 
 A lifecycle whose state is stored, such as a ledger column, is declared with `defineStateMachine` from
-`@mailwoman/core/state-machine`. Its transition is a pure function from a state and an event to a step:
+`#tooling/state-machine` (`lib/tooling/state-machine.ts`). Its transition is a pure function from a state and an event to a step:
 the next state, the columns written with it, and the effects to run after the write. `applyStep`
 writes the step through a carrier's compare-and-set, so a step decided from a state another writer has
 since left fails as a conflict. A machine's `events` table holds one event per case its transition

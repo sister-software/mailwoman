@@ -9,15 +9,8 @@
  * contract across `native`, `photon`, `nominatim`, and custom local/browser backends.
  */
 
-import {
-	BBOX_2D_LENGTH,
-	formatCarmenLabel,
-	projectNominatimResult,
-	type NominatimResultWire,
-	projectPhotonResult,
-	type PhotonFeatureWire,
-} from "#backends"
-import { encodeJSONString, isNonNullishValue, parseJSONSafely } from "#internal"
+import { stringifyJSON, tryParsingJSON } from "@mailwoman/sdk/values/json"
+import { isPresent } from "@mailwoman/sdk/values/objects"
 import type {
 	AddressTree,
 	AuthoritativeAssertion,
@@ -29,7 +22,16 @@ import type {
 	GeocodeResponse,
 	ReverseResponse,
 	Rooftop,
-} from "#types"
+} from "@mailwoman/sdk/wire/geocode"
+
+import {
+	BBOX_2D_LENGTH,
+	formatCarmenLabel,
+	projectNominatimResult,
+	type NominatimResultWire,
+	projectPhotonResult,
+	type PhotonFeatureWire,
+} from "#backends"
 
 /**
  * Progress labels reported through {@link MailwomanGeocodeOptions.onStage} for a `/geocode` call.
@@ -372,7 +374,7 @@ async function requestJSON<T>(
 ): Promise<T> {
 	const response = await fetchFn(url, init)
 	const text = await response.text()
-	const parsed = parseJSONSafely(text)
+	const parsed = tryParsingJSON(text)
 
 	if (parsed == null) {
 		throw new MailwomanAPIError(route, response.status, `unreadable body: ${text.slice(0, 200)}`)
@@ -380,7 +382,7 @@ async function requestJSON<T>(
 
 	if (!response.ok) {
 		const { error, detail, message } = parsed as { error?: string; detail?: string | null; message?: string }
-		const summary = [error, detail, message].filter(isNonNullishValue).join(": ") || text
+		const summary = [error, detail, message].filter(isPresent).join(": ") || text
 
 		throw new MailwomanAPIError(route, response.status, summary)
 	}
@@ -447,7 +449,7 @@ function candidateToCarmenFeature(
 	response: StampedGeocodeResponse,
 	index: number
 ): CarmenGeoJSONFeature {
-	const subtitle = [candidate.placetype, candidate.countryCode].filter(isNonNullishValue).join(" · ")
+	const subtitle = [candidate.placetype, candidate.countryCode].filter(isPresent).join(" · ")
 	const placeName = formatCarmenLabel([candidate.name, candidate.countryCode], candidate.name)
 
 	return {
@@ -493,7 +495,7 @@ export function geocodeResponseToCarmenFeatures(
 	const seenCoords = new Set<string>()
 
 	if (response.lat != null && response.lon != null) {
-		const streetLine = [response.house_number, response.street].filter(isNonNullishValue).join(" ")
+		const streetLine = [response.house_number, response.street].filter(isPresent).join(" ")
 
 		const primaryText =
 			response.entity?.name ??
@@ -672,7 +674,7 @@ export function createMailwomanAPIClient(options: MailwomanAPIClientOptions): Ma
 					accept: "application/json",
 					...baseHeaders,
 				},
-				body: encodeJSONString(body),
+				body: stringifyJSON(body),
 				signal: requestOptions.signal,
 			})
 
@@ -700,7 +702,7 @@ export function createMailwomanAPIClient(options: MailwomanAPIClientOptions): Ma
 					accept: "application/json",
 					...baseHeaders,
 				},
-				body: encodeJSONString(body),
+				body: stringifyJSON(body),
 				signal: requestOptions.signal,
 			})
 		},
@@ -905,9 +907,7 @@ export function createMailwomanGeocoderAPI(options: MailwomanGeocoderAPIOptions)
 				signal: config.signal,
 			})
 
-			return (payload.features ?? [])
-				.map((feature, index) => projectPhotonResult(feature, index))
-				.filter(isNonNullishValue)
+			return (payload.features ?? []).map((feature, index) => projectPhotonResult(feature, index)).filter(isPresent)
 		}
 
 		return {
@@ -935,7 +935,7 @@ export function createMailwomanGeocoderAPI(options: MailwomanGeocoderAPIOptions)
 					type: "FeatureCollection",
 					features: (payload.features ?? [])
 						.map((feature, index) => projectPhotonResult(feature, index))
-						.filter(isNonNullishValue),
+						.filter(isPresent),
 				}
 			},
 
@@ -986,7 +986,7 @@ export function createMailwomanGeocoderAPI(options: MailwomanGeocoderAPIOptions)
 
 		return (Array.isArray(payload) ? payload : [])
 			.map((row, index) => projectNominatimResult(row, index))
-			.filter(isNonNullishValue)
+			.filter(isPresent)
 	}
 
 	return {

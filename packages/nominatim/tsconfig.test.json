@@ -4,6 +4,7 @@
 	"include": ["./**/*.test.ts", "./**/*.test.tsx", "./test/**/*"],
 	"exclude": ["./out/**/*"],
 	"references": [
+		{ "path": "../sdk" },
 		{ "path": "../gazetteer/tools" },
 		{ "path": "./tsconfig.json" },
 		{ "path": "./cli" },

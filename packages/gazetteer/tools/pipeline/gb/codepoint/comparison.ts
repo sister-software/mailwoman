@@ -18,8 +18,8 @@
  */
 
 import { percentile } from "@mailwoman/core/math/stats"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilderLike } from "path-ts"

@@ -13,9 +13,9 @@
  * Every returned place list is ordered smallest bounding-box area first.
  */
 
-import { parseJSONStrict } from "@mailwoman/core/values/json"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import type { PolygonDatabase } from "@mailwoman/resolver-wof-sqlite/schema/polygon"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { geometryContains, type ParsedGeometry } from "@mailwoman/spatial/geometries/polygon"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilderLike } from "path-ts"

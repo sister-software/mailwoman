@@ -21,7 +21,6 @@ import {
 	writeLayerManifest,
 	type layerschemadatabase,
 } from "@mailwoman/core/layers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { DuckDBLimits } from "@mailwoman/duckdb"
 import { osmDerivedLayerManifest } from "@mailwoman/osm/tools/layer-manifest"
 import {
@@ -49,6 +48,7 @@ import {
 	type LandmarkDatabase,
 } from "@mailwoman/resolver-wof-sqlite/landmark"
 import { writeOutcomeDefaults } from "@mailwoman/resolver-wof-sqlite/outcome/schema"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { shortCellToInt } from "@mailwoman/spatial"
 import { buildSealedArtifact } from "@mailwoman/sqlite/sealed/build"
 import { cellToParent, latLngToCell } from "@sister.software/h3"

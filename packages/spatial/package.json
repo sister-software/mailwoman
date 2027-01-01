@@ -79,6 +79,7 @@
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/postcode": "workspace:*",
 		"@mailwoman/recognizer": "workspace:*",
+		"@mailwoman/sdk": "workspace:*",
 		"@sister.software/h3": "^1.1.0",
 		"@types/google.maps": "^3.67.1",
 		"geo-coordinates-parser": "^1.7.4",

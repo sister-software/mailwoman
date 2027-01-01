@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { CoverageBasis } from "@mailwoman/evidence"
+import { LayerTier } from "@mailwoman/license/publication"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { sql } from "kysely"
 import { describe, expect, it } from "vitest"
 
 import { readLayerCoverage, writeLayerCoverage } from "#layers/manifest"
-import { createLayerCoverageTable, createLayerManifestTable, LayerTier, type layerschemadatabase } from "#layers/schema"
-import { stringifyJSON } from "#values/json"
+import { createLayerCoverageTable, createLayerManifestTable, type layerschemadatabase } from "#layers/schema"
 
 function openMemoryDB(): DatabaseClient<layerschemadatabase> {
 	return DatabaseClient.temp<layerschemadatabase>()

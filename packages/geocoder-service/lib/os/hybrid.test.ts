@@ -13,7 +13,7 @@ import type { AddressInfo } from "node:net"
 
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import { QueryIntentCode } from "@mailwoman/core/pipeline"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest"
 
 import {

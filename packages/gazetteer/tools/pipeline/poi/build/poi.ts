@@ -11,14 +11,13 @@ import { makeDirectories, removePath } from "@mailwoman/core/fs/writers"
 import {
 	type CoverageCell,
 	createLayerCoverageTable,
-	assertTierMatchesLicense,
 	createLayerManifestTable,
 	type LayerManifest,
-	LayerTier,
 	writeLayerCoverage,
 	writeLayerManifest,
 } from "@mailwoman/core/layers"
 import { CoverageBasis, EpistemicStatus, NameKind } from "@mailwoman/evidence"
+import { assertTierMatchesLicense, LayerTier } from "@mailwoman/license/publication"
 import type { POISourceRow } from "@mailwoman/osm/sdk/extract/poi"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { POI_ROW_PLACETYPE, writeOutcomeDefaults } from "@mailwoman/resolver-wof-sqlite/outcome/schema"

@@ -14,7 +14,7 @@
 
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { spawnProcess } from "@mailwoman/core/scripting/process"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { JSONSpliterator, TextSpliterator } from "spliterator"
 
 const PORT = 8199

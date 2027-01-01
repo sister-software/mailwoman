@@ -21,7 +21,7 @@
 
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
-import { parseJSONStrict, prettyJSON } from "@mailwoman/core/values/json"
+import { parseJSONStrict, prettyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck, type RepoContext } from "#repo-health/check"

@@ -6,7 +6,7 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 export interface CommandArgumentMetadata {
 	name: string

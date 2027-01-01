@@ -4,8 +4,8 @@
 import { sha256File } from "@mailwoman/core/crypto/hash"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { openDuckDB } from "@mailwoman/duckdb"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, it } from "vitest"
 
 import { scanShortAdminRows } from "#tools/dev-tools/corpus/prominent/places"

@@ -14,7 +14,7 @@
 
 import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { canonicalJSON } from "@mailwoman/core/values/json"
+import { canonicalJSON } from "@mailwoman/sdk/values/json"
 
 import { moduleGraphHash } from "#build/code-hash"
 import type { ShapeSupplyEntry, SplitRetention } from "#utils/retention"

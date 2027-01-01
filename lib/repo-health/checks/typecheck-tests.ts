@@ -15,11 +15,11 @@
  *   This runs them all and reports one diagnostic per `tsc` error line.
  */
 
-import { errorMessage } from "@mailwoman/core/errors/schema"
 import { pathToFileURL } from "@mailwoman/core/module/file-url"
 import { resolvePackageCommand, type PackageCommand } from "@mailwoman/core/module/package-command"
 import { isProcessError, runFile } from "@mailwoman/core/scripting/process"
 import { cpuCount } from "@mailwoman/core/utils/system"
+import { errorMessage } from "@mailwoman/sdk/errors/schema"
 import { join } from "path-ts"
 import { TextSpliterator } from "spliterator"
 

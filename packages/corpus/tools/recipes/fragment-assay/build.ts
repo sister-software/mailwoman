@@ -17,7 +17,7 @@ import { pySum } from "@mailwoman/core/math/numeric"
 import { SeededRandom } from "@mailwoman/core/math/random"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
 import { splitWhitespace } from "@mailwoman/core/strings/unicode"
-import { orderedJSON } from "@mailwoman/core/values/json"
+import { orderedJSON } from "@mailwoman/sdk/values/json"
 import { stampRowLicenses } from "@mailwoman/source-register/row-license"
 import { TextSpliterator } from "spliterator"
 

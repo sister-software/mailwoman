@@ -93,6 +93,7 @@
 		"@mailwoman/license": "workspace:*",
 		"@mailwoman/registry": "workspace:*",
 		"@mailwoman/resolver-wof-sqlite": "workspace:*",
+		"@mailwoman/sdk": "workspace:*",
 		"@mailwoman/spatial": "workspace:*",
 		"@mailwoman/sqlite": "workspace:*",
 		"@sister.software/h3": "^1.1.0",

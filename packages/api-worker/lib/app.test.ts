@@ -8,7 +8,7 @@ import {
 	type RequestLimiter,
 	signRequestToken,
 } from "@mailwoman/api-kit/admission"
-import { stringifyJSON, tryParsingJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON, tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, it } from "vitest"
 
 import { type APIBackend, createAPIWorkerApp } from "#app"

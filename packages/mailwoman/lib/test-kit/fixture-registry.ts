@@ -27,13 +27,12 @@ import {
 	type LayerInstallationID,
 	layerInstallationID,
 	LayerFreshnessPolicy,
-	LayerTier,
 	type SelectionEntry,
 	NormalizationRequirement,
 	ROLE_REQUIREMENTS,
 	ServingRole,
 } from "@mailwoman/core/layers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { LayerTier } from "@mailwoman/license/publication"
 import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import { AddressNameForm } from "@mailwoman/resolver-wof-sqlite/address/record"
 import {
@@ -47,6 +46,7 @@ import {
 	STREET_SEGMENT_COLUMNS,
 	type StreetSegmentDatabase,
 } from "@mailwoman/resolver-wof-sqlite/labels/street/segment-schema"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { type PathBuilderLike, relative } from "path-ts"
 

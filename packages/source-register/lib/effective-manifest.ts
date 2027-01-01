@@ -23,8 +23,8 @@
 
 import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { dataRootPath } from "@mailwoman/core/data-root"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { LicenseObligation, summarizeLicense } from "@mailwoman/license/obligations"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilder } from "path-ts"
 
 import { currentSourceName } from "#source-names"

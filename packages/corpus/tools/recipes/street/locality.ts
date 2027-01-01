@@ -24,7 +24,7 @@ import { isBritishStreetWord } from "@mailwoman/codex/gb/street-type"
 import { streetTypeWordTestFor } from "@mailwoman/codex/labels/street/type"
 import { isStreetSuffixToken } from "@mailwoman/codex/us/street/suffix"
 import { mulberry32 as makeMulberry32 } from "@mailwoman/core/utils"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { defaultRecipeSource } from "@mailwoman/source-register/source-names"
 import { OSM_LICENSE } from "@mailwoman/source-register/sources/osm"
 

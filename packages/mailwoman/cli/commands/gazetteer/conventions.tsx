@@ -18,7 +18,6 @@
 import { allKeyed } from "@mailwoman/core/async/promises"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { CommandError } from "@mailwoman/core/scripting/command"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 // `@mailwoman/resolver-wof-sqlite` is an optional peer dependency.
 // Runtime values from its root module are imported inside the command,
 // so loading the command list works without it.
@@ -28,6 +27,7 @@ import {
 	createConventionMetaTable,
 	type ConventionDatabase,
 } from "@mailwoman/resolver-wof-sqlite/convention/schema"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 
 import {

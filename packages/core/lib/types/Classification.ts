@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import type { Alpha3bLanguageCode } from "@mailwoman/registry/iso639/codes"
+
 import type { Displayable } from "#resources/debugging"
-import type { Alpha3bLanguageCode } from "#resources/languages/types.gen"
 import type { LibPostalLanguageCode } from "#resources/libpostal"
 
 /**

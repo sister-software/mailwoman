@@ -13,7 +13,7 @@
  */
 
 import { runFile } from "@mailwoman/core/scripting/process"
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
+import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { assertDatumTransformationAvailable } from "#projection/transform"
 

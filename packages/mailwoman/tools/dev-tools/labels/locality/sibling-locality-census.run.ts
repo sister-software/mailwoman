@@ -40,7 +40,7 @@ import { writeLocalJSONFile, writeLocalJSONLFile } from "@mailwoman/core/fs/writ
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import type { ResolveNodeTrace } from "@mailwoman/core/resolver"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
 import { DECODER_SETTING_KEYS } from "#geocode/core"

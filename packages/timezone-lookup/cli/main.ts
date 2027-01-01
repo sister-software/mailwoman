@@ -14,7 +14,7 @@
  */
 
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { buildTimezoneDB } from "#build"
 import { offsetSecForTimezone, TimezoneLookup } from "#index"

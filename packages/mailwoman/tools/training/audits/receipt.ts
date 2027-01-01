@@ -15,8 +15,8 @@ import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { isFile } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { orderedJSON } from "@mailwoman/core/values/json"
 import { readTrainingConfig, typedTrainingConfig } from "@mailwoman/corpus/training/config/load"
+import { orderedJSON } from "@mailwoman/sdk/values/json"
 
 import { hostPath } from "#tools/training/sampler"
 

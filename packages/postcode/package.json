@@ -84,7 +84,8 @@
 	"dependencies": {
 		"@mailwoman/codex": "workspace:*",
 		"@mailwoman/core": "workspace:*",
-		"@mailwoman/recognizer": "workspace:*"
+		"@mailwoman/recognizer": "workspace:*",
+		"@mailwoman/sdk": "workspace:*"
 	},
 	"devDependencies": {
 		"@cloudflare/vitest-plugin": "^1.11.1",

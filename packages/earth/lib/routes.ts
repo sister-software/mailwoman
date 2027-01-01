@@ -8,8 +8,8 @@
  */
 
 import { formatPlaceID, parsePlaceID } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { PlaceTarget } from "@mailwoman/react/map"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { isValidLatitude, isValidLongitude } from "@mailwoman/spatial/coordinate/bounds"
 import { wrapLongitude } from "@mailwoman/spatial/position"
 

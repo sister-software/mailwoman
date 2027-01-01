@@ -19,7 +19,7 @@
  *   may matter to it. A run stops at a comment between declarations, so the fix never deletes one.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { CreateRule, ESTree, Fix, Fixer } from "@oxlint/plugins"
 
 /**

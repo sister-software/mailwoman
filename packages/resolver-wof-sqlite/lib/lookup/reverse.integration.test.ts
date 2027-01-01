@@ -8,7 +8,7 @@
  * It also runs an environment-restricted integration pass against the production databases.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { pointInPolygon, rectangleRing } from "@mailwoman/spatial/geometries/polygon"
 import { rectanglePolygon } from "@mailwoman/spatial/geometries/shapes"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

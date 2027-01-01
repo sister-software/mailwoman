@@ -63,8 +63,8 @@
 	},
 	"dependencies": {
 		"@mailwoman/api": "workspace:*",
-		"@mailwoman/core": "workspace:*",
 		"@mailwoman/neural-weights-en-us": "workspace:*",
+		"@mailwoman/sdk": "workspace:*",
 		"mailwoman": "workspace:*"
 	},
 	"devDependencies": {

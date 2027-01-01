@@ -78,6 +78,7 @@
 	},
 	"dependencies": {
 		"@mailwoman/core": "workspace:*",
+		"@mailwoman/sdk": "workspace:*",
 		"@mailwoman/spatial": "workspace:*",
 		"@mapbox/vector-tile": "^3.0.0",
 		"@sister.software/asciify": "^4.3.1",

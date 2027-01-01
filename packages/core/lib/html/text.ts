@@ -4,15 +4,13 @@
 /**
  *   This module reads an HTML fragment as text through `htmlparser2`, using one rule in two ways.
  *
- *   `stripHTMLToText` (`@mailwoman/core/html/trust-policies`) decodes entities, survives a
- *   `<` inside an attribute value and leaves source whitespace runs intact, but `textContent`
- *   inserts no separator at an element boundary, so `<td>a</td><td>b</td>` reads as `"ab"` and
- *   `<p>Acme Fiber</p><p>LLC</p>` as `"Acme FiberLLC"`, a name that appears nowhere in the document.
+ *   A DOM `textContent` read decodes entities, survives a `<` inside an attribute value
+ *   and leaves source whitespace runs intact, but inserts no separator at an element boundary,
+ *   so `<td>a</td><td>b</td>` reads as `"ab"` and `<p>Acme Fiber</p><p>LLC</p>` as
+ *   `"Acme FiberLLC"`, a name that appears nowhere in the document.
  *
- *   Reach for the sanitizer only from a module that already sanitizes:
- *   its Node build constructs a jsdom window at
- *   import (measured 422 ms, 71 MB, against `htmlparser2`'s 12 ms), priced for sanitizing rather than for reading
- *   a table.
+ *   `htmlparser2` streams tokens directly without constructing a DOM window, keeping table
+ *   and attribution extraction lightweight in Node and browser runtimes.
  */
 
 import { Parser } from "htmlparser2"

@@ -82,6 +82,7 @@
 		"@mailwoman/poi-taxonomy": "workspace:*",
 		"@mailwoman/resolver": "workspace:*",
 		"@mailwoman/resolver-wof-sqlite": "workspace:*",
+		"@mailwoman/sdk": "workspace:*",
 		"@mailwoman/sqlite": "workspace:*",
 		"@modelcontextprotocol/sdk": "^1.32.2",
 		"mailwoman": "workspace:*",

@@ -319,6 +319,7 @@
 		"@mailwoman/poi-taxonomy": "workspace:*",
 		"@mailwoman/postcode": "workspace:*",
 		"@mailwoman/recognizer": "workspace:*",
+		"@mailwoman/sdk": "workspace:*",
 		"@mailwoman/spatial": "workspace:*",
 		"@sister.software/fonts": "^15.1.1",
 		"@sister.software/theme": "^15.1.1",

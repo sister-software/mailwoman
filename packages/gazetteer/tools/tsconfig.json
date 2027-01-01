@@ -12,6 +12,7 @@
 	"include": ["./**/*"],
 	"exclude": ["./**/*.test.ts", "./**/*.test.tsx"],
 	"references": [
+		{ "path": "../../sdk" },
 		{ "path": ".." },
 		{ "path": "../../ban" },
 		{ "path": "../../codex" },

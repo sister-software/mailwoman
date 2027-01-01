@@ -21,7 +21,6 @@
 import { md5Bytes } from "@mailwoman/core/crypto/hash"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { isFile } from "@mailwoman/core/fs/readers/stat"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
 import { recordIDSQL } from "@mailwoman/corpus/adapters/record-id"
 import type { CorpusDeletion } from "@mailwoman/corpus/overlay/deletions"
 import { baseManifestFiles, localManifestFilePath } from "@mailwoman/corpus/overlay/manifest"
@@ -50,6 +49,7 @@ import {
 	wofRecordStorePathFor,
 	wofRepositories,
 } from "@mailwoman/gazetteer/whosonfirst/record-store"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 
 import { readListedGroups } from "../prominent/records.ts"
 

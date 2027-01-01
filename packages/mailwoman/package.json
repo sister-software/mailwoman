@@ -242,6 +242,7 @@
 		"@mailwoman/registry": "workspace:*",
 		"@mailwoman/resolver": "workspace:*",
 		"@mailwoman/resolver-wof-sqlite": "workspace:*",
+		"@mailwoman/sdk": "workspace:*",
 		"@mailwoman/soil": "workspace:*",
 		"@mailwoman/source-register": "workspace:*",
 		"@mailwoman/spatial": "workspace:*",

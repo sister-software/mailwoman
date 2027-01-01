@@ -13,7 +13,7 @@ import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { runFile } from "@mailwoman/core/scripting/process"
 import { childEnv } from "@mailwoman/core/scripting/utils"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest"
 
 import { DEFAULT_OS_ADDRESSBASE_LICENSE, OS_ADDRESSBASE_CORE_HEADERS } from "#data/build/os-addressbase"

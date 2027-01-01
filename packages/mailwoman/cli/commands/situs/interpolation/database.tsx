@@ -5,13 +5,14 @@ import { allKeyed } from "@mailwoman/core/async/promises"
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { removePathIfPresent, makeDirectories } from "@mailwoman/core/fs/writers"
-import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
+import { LayerFreshnessPolicy } from "@mailwoman/core/layers"
 import { repoRootPath } from "@mailwoman/core/paths"
 import { CommandError } from "@mailwoman/core/scripting/command"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { buildSHA, stampLayerManifest } from "@mailwoman/gazetteer/tools/pipeline/manifest/stamp-manifest"
+import { LayerTier } from "@mailwoman/license/publication"
 import type { StreetSegmentDatabase } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { interpolationDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { openBuiltClient } from "@mailwoman/sqlite/sealed"
 import { swapDatabaseIntoPlace } from "@mailwoman/sqlite/sealed/db"
 import { basename, dirname, resolvePath, type PathBuilderLike } from "path-ts"
@@ -197,7 +198,7 @@ const SitusInterpolationDatabase: CommandComponent<typeof spec> = ({ options }) 
 			interpCalibration: { INTERP_RADIUS_CALIBRATION },
 		} = await allKeyed({
 			client: import("@mailwoman/sqlite/client"),
-			json: import("@mailwoman/core/values/json"),
+			json: import("@mailwoman/sdk/values/json"),
 			interpCalibration: import("#street/interp-calibration"),
 		})
 

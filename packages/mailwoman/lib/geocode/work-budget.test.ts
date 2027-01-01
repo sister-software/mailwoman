@@ -4,7 +4,7 @@
 import type { AddressTree } from "@mailwoman/core/decoder"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { StandardizationAction } from "@mailwoman/core/geocode"
-import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
+import { LayerFreshnessPolicy } from "@mailwoman/core/layers"
 import {
 	type AddressPointLookup,
 	type ResolvedPlace,
@@ -15,6 +15,7 @@ import {
 	WorkBudgetTracker,
 } from "@mailwoman/core/resolver"
 import { sleep } from "@mailwoman/core/utils/sleep"
+import { LayerTier } from "@mailwoman/license/publication"
 import { createWOFResolver } from "@mailwoman/resolver"
 import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import { localAddressStatementRunner } from "@mailwoman/resolver-wof-sqlite/address/keys/local-runner"

@@ -20,10 +20,10 @@
  *   so a workspace that stubs a request needs no `axios` dependency of its own.
  */
 
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { AxiosResponse } from "axios"
 
 import type { APIClient, APIClientConfig } from "#api/APIClient"
-import { stringifyJSON } from "#values/json"
 
 const HTTP_OK = 200
 const HTTP_MULTIPLE_CHOICES = 300

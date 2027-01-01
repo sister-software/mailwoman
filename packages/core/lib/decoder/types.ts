@@ -6,6 +6,7 @@
  */
 
 import { type BIOLabel, COMPONENT_TAGS, type ComponentTag } from "@mailwoman/codex/component"
+import type { AddressNodeInterpretation, OutcomeProbability } from "@mailwoman/sdk/wire/geocode"
 import { z } from "zod"
 
 import { isRecordLike } from "#values/objects"
@@ -117,20 +118,8 @@ export interface AddressNode {
 /**
  * A secondary tag assigned to an address span.
  */
-export interface Interpretation {
+export type Interpretation = Omit<AddressNodeInterpretation, "tag"> & {
 	tag: ComponentTag
-	/**
-	 * The normalized place URI for this tag.
-	 */
-	placeID?: string
-	sourceID?: string
-	/**
-	 * The centroid of this tag's place.
-	 */
-	lat?: number
-	lon?: number
-	confidence?: number
-	metadata?: Record<string, unknown>
 }
 
 /**
@@ -212,15 +201,6 @@ export interface AddressTree {
 	 * True when the neural encoder truncated input at `maxLength` or `byteWindow`.
 	 */
 	truncated?: boolean
-}
-
-/**
- * One reading of the outcome head's distribution: an identity top level of the
- * outcome vocabulary and its probability.
- */
-export interface OutcomeProbability {
-	outcome: string
-	probability: number
 }
 
 /**

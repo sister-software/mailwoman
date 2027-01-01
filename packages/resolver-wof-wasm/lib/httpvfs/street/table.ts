@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { parseJSONStrict } from "@mailwoman/core/values/json"
 import { normalizeStreetForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import {
 	clampStreetPrefixLimit,
@@ -23,6 +22,7 @@ import {
 	type StreetTableLookup,
 	type StreetTableQuery,
 } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
 import type { RangeDatabase } from "#httpvfs/database"

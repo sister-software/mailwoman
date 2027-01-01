@@ -3,7 +3,7 @@ name = "registry-core"
 description = "The borrowed RGY1 reader and the identifier lookups @mailwoman/registry's TypeScript, native and WebAssembly surfaces share."
 version.workspace = true
 edition.workspace = true
-license = "AGPL-3.0-only OR LicenseRef-Commercial"
+license = "Apache-2.0"
 repository.workspace = true
 
 [dependencies]

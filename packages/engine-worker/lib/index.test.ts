@@ -6,7 +6,6 @@ import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { mulberry32 } from "@mailwoman/core/math/random"
 import { resolvePackagePathFrom } from "@mailwoman/core/module/resolve-from"
 import { repoRootPath, workspacePath } from "@mailwoman/core/paths"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { segmentByteUnits } from "@mailwoman/neural/input/byte-units"
 import {
 	MWN1DType,
@@ -31,6 +30,7 @@ import {
 	LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
 	type LearnedCandidateRankerArtifact,
 } from "@mailwoman/resolver/ranking/learned-ranker"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { build } from "esbuild"
 import type { CountryRBQ1DirectoryManifest } from "mailwoman/geocode/correction/learned-routing/scoped-index"
 import { convertV4MiniflareOptions, Miniflare } from "miniflare"

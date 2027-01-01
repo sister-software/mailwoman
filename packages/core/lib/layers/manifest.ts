@@ -7,12 +7,12 @@
 
 import { supportsExclusion, CoverageBasis } from "@mailwoman/evidence"
 import { assertAdmissibleLicenseExpression } from "@mailwoman/license/obligations"
+import { assertTierMatchesLicense, LayerTier } from "@mailwoman/license/publication"
+import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { sql } from "kysely"
 
-import { assertTierMatchesLicense } from "#layers/publication"
-import { LayerFreshnessPolicy, LayerTier, type layerschemahandle } from "#layers/schema"
+import { LayerFreshnessPolicy, type layerschemahandle } from "#layers/schema"
 import { isoDate } from "#utils/time"
-import { parseJSONStrict, stringifyJSON } from "#values/json"
 
 /**
  * Join keys available in a layer.

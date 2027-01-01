@@ -20,7 +20,7 @@
  *   DE has none, because the Deutsche Post page states no unit rule.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { defaultRecipeSource } from "@mailwoman/source-register/source-names"
 
 import type { CorpusRecipe } from "#recipes/scaffold"

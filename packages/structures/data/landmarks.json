@@ -25,7 +25,9 @@
 		"height": 634,
 		"yaw": 0,
 		"suppressRadius": 45,
-		"model": { "format": "procedural" }
+		"model": {
+			"format": "procedural"
+		}
 	},
 	{
 		"id": "tokyo-tower",
@@ -36,7 +38,9 @@
 		"height": 333,
 		"yaw": 0,
 		"suppressRadius": 45,
-		"model": { "format": "procedural" }
+		"model": {
+			"format": "procedural"
+		}
 	},
 	{
 		"id": "washington-square-arch",
@@ -103,6 +107,38 @@
 			[-73.99213, 40.70202],
 			[-74.00105, 40.70902]
 		],
+		"deckProfile": [
+			{
+				"label": "anchorage.manhattan",
+				"lon": -74.000657,
+				"lat": 40.709127,
+				"elevationM": 25.5
+			},
+			{
+				"label": "tower.manhattan",
+				"lon": -73.998334,
+				"lat": 40.707269,
+				"elevationM": 36.3
+			},
+			{
+				"label": "midspan",
+				"lon": -73.9963475,
+				"lat": 40.7056985,
+				"elevationM": 41.1
+			},
+			{
+				"label": "tower.brooklyn",
+				"lon": -73.994354,
+				"lat": 40.704103,
+				"elevationM": 36.3
+			},
+			{
+				"label": "anchorage.brooklyn",
+				"lon": -73.992038,
+				"lat": 40.70227,
+				"elevationM": 25.5
+			}
+		],
 		"depictedWorkRights": {
 			"status": "public-domain",
 			"workYear": 1883,
@@ -141,6 +177,261 @@
 					"maxPixels": 24,
 					"triangles": 1208,
 					"bytes": 117208
+				}
+			]
+		}
+	},
+	{
+		"id": "american-museum-of-natural-history",
+		"name": "American Museum of Natural History",
+		"wikidata": "Q217717",
+		"osm": "way/248441711",
+		"anchor": [-73.974126, 40.781237],
+		"height": 46,
+		"yaw": 29,
+		"color": "#d9cec1",
+		"suppressRadius": 165,
+		"foundationSkirtM": 1.5,
+		"suppressFeatureIDs": [3092358534630804],
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"workYear": 1877,
+			"jurisdiction": "US",
+			"notes": "Calvert Vaux, J. Cleaveland Cady, and John Russell Pope civic museum complex (1877-1936); US architectural work exemption (17 U.S.C. § 120(a))."
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "us-loc-habs-haer",
+			"sourceURL": "https://www.loc.gov/pictures/collection/hh/",
+			"path": "landmarks/american-museum-of-natural-history/d6f78c62-lod0.glb",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/american-museum-of-natural-history/d6f78c62-lod0.glb",
+					"minPixels": 60,
+					"triangles": 2456,
+					"bytes": 236996
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/american-museum-of-natural-history/93346f51-lod1.glb",
+					"minPixels": 24,
+					"maxPixels": 60,
+					"triangles": 1040,
+					"bytes": 101056
+				},
+				{
+					"lod": 2,
+					"path": "landmarks/american-museum-of-natural-history/3d635b92-lod2.glb",
+					"minPixels": 0,
+					"maxPixels": 24,
+					"triangles": 744,
+					"bytes": 72640
+				}
+			]
+		}
+	},
+	{
+		"id": "manhattan-bridge",
+		"name": "Manhattan Bridge",
+		"wikidata": "Q125050",
+		"osm": "way/46177153",
+		"anchor": [-73.990463, 40.706965],
+		"height": 102.4,
+		"yaw": 157,
+		"color": "#5a7ea6",
+		"suppressRadius": 20,
+		"foundationSkirtM": 3,
+		"suppressFeatureIDs": [2399653561183540, 327084810771604, 3888578232042132, 719708347614084],
+		"suppressBridgeCorridor": [
+			[-73.992455, 40.711057],
+			[-73.992935, 40.710901],
+			[-73.988471, 40.702873],
+			[-73.987991, 40.703029],
+			[-73.992455, 40.711057]
+		],
+		"deckProfile": [
+			{
+				"label": "anchorage.manhattan",
+				"lon": -73.992599,
+				"lat": 40.710807,
+				"elevationM": 25
+			},
+			{
+				"label": "tower.manhattan",
+				"lon": -73.99149,
+				"lat": 40.708813,
+				"elevationM": 37.5
+			},
+			{
+				"label": "midspan",
+				"lon": -73.990463,
+				"lat": 40.706965,
+				"elevationM": 41.1
+			},
+			{
+				"label": "tower.brooklyn",
+				"lon": -73.989436,
+				"lat": 40.705117,
+				"elevationM": 37.5
+			},
+			{
+				"label": "anchorage.brooklyn",
+				"lon": -73.988327,
+				"lat": 40.703123,
+				"elevationM": 25
+			}
+		],
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"workYear": 1909,
+			"jurisdiction": "US",
+			"notes": "Leon Moisseiff and Carrere & Hastings, opened 1909; public-domain bridge structure (HAER NY-127, LOC item ny0980)."
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "us-loc-habs-haer",
+			"sourceURL": "https://www.loc.gov/item/ny0980/",
+			"path": "landmarks/manhattan-bridge/90c57177-lod0.glb",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/manhattan-bridge/90c57177-lod0.glb",
+					"minPixels": 60,
+					"triangles": 6536,
+					"bytes": 628704
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/manhattan-bridge/88ad4988-lod1.glb",
+					"minPixels": 24,
+					"maxPixels": 60,
+					"triangles": 3336,
+					"bytes": 321504
+				},
+				{
+					"lod": 2,
+					"path": "landmarks/manhattan-bridge/e073340b-lod2.glb",
+					"minPixels": 0,
+					"maxPixels": 24,
+					"triangles": 1808,
+					"bytes": 174812
+				}
+			]
+		}
+	},
+	{
+		"id": "metropolitan-museum-of-art",
+		"name": "The Metropolitan Museum of Art",
+		"wikidata": "Q160236",
+		"osm": "relation/3698894",
+		"anchor": [-73.963548, 40.779488],
+		"height": 29,
+		"yaw": 29,
+		"color": "#dfd7ca",
+		"suppressRadius": 175,
+		"foundationSkirtM": 1.5,
+		"suppressFeatureIDs": [3868779335930516],
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"workYear": 1880,
+			"jurisdiction": "US",
+			"notes": "Calvert Vaux, Richard Morris Hunt, and McKim, Mead & White Beaux-Arts museum complex (1880-1902 core); US architectural work exemption (17 U.S.C. § 120(a))."
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "us-loc-habs-haer",
+			"sourceURL": "https://www.loc.gov/pictures/collection/hh/",
+			"path": "landmarks/metropolitan-museum-of-art/db8ca7ce-lod0.glb",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/metropolitan-museum-of-art/db8ca7ce-lod0.glb",
+					"minPixels": 60,
+					"triangles": 1772,
+					"bytes": 171348
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/metropolitan-museum-of-art/7e79da20-lod1.glb",
+					"minPixels": 24,
+					"maxPixels": 60,
+					"triangles": 1220,
+					"bytes": 118356
+				},
+				{
+					"lod": 2,
+					"path": "landmarks/metropolitan-museum-of-art/bcbfe47d-lod2.glb",
+					"minPixels": 0,
+					"maxPixels": 24,
+					"triangles": 976,
+					"bytes": 94944
+				}
+			]
+		}
+	},
+	{
+		"id": "statue-of-liberty",
+		"name": "Statue of Liberty",
+		"wikidata": "Q9202",
+		"osm": "way/32965412",
+		"anchor": [-74.044535, 40.68924],
+		"height": 93,
+		"yaw": 150,
+		"color": "#6ea894",
+		"suppressRadius": 55,
+		"foundationSkirtM": 2,
+		"suppressFeatureIDs": [2535109208490500],
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"workYear": 1886,
+			"jurisdiction": "US",
+			"notes": "Frederic Auguste Bartholdi and Richard Morris Hunt, dedicated 1886; public-domain US National Monument (HAER NY-138, LOC item ny1251; NPS Statue Statistics)."
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "us-loc-habs-haer",
+			"sourceURL": "https://www.loc.gov/pictures/item/ny1251/",
+			"path": "landmarks/statue-of-liberty/14e67039-lod0.glb",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/statue-of-liberty/14e67039-lod0.glb",
+					"minPixels": 48,
+					"triangles": 1520,
+					"bytes": 147132
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/statue-of-liberty/6f2313cd-lod1.glb",
+					"minPixels": 18,
+					"maxPixels": 48,
+					"triangles": 1176,
+					"bytes": 114108
+				},
+				{
+					"lod": 2,
+					"path": "landmarks/statue-of-liberty/c957557a-lod2.glb",
+					"minPixels": 0,
+					"maxPixels": 18,
+					"triangles": 748,
+					"bytes": 73016
 				}
 			]
 		}

@@ -10,9 +10,9 @@
 
 import type { Stats } from "node:fs"
 
+import { ResourceError } from "@mailwoman/sdk/errors/schema"
 import { isAbsolute, relative, resolvePath, sep, type PathBuilderLike } from "path-ts"
 
-import { ResourceError } from "#errors/schema"
 import { assertIsDirectory, assertIsFile, tryStat } from "#fs/readers/stat"
 import { makeDirectories, removeDirectory, removeFile } from "#fs/writers"
 import type { WorkspacePackages, WorkspacePackage } from "#module/workspace"

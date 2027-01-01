@@ -100,7 +100,8 @@
 	},
 	"dependencies": {
 		"@mailwoman/core": "workspace:*",
-		"@mailwoman/registry": "workspace:*"
+		"@mailwoman/registry": "workspace:*",
+		"@mailwoman/sdk": "workspace:*"
 	},
 	"devDependencies": {
 		"@cloudflare/vitest-plugin": "^1.11.1",

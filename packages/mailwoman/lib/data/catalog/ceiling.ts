@@ -11,7 +11,7 @@
  */
 
 import type { GeocodeResult } from "@mailwoman/core/geocode"
-import type { EngineCoverage } from "@mailwoman/core/license"
+import type { EngineCoverage } from "@mailwoman/sdk/wire/geocode"
 import type { PathBuilderLike } from "path-ts"
 
 import { LayerCatalog } from "#data/catalog"

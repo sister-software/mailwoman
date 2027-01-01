@@ -27,13 +27,13 @@ import {
 } from "@mailwoman/license/product/provenance"
 import { schemaIssue } from "@mailwoman/license/product/token"
 import { trustedProvenanceSigningKeys } from "@mailwoman/license/product/trust"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { dirname, type PathBuilderLike, resolvePath } from "path-ts"
 
 import { fromBase64URL, toBase64URL, utf8Bytes } from "#crypto/base64url"
 import { ED25519_SIGNATURE_BYTES, signEd25519, verifyEd25519 } from "#crypto/ed25519"
 import { sha256Hex } from "#crypto/hash"
 import { readLocalBuffer, readLocalTextFile } from "#fs/readers"
-import { stringifyJSON } from "#values/json"
 
 /**
  * A provenance signing key: its key ID and its PKCS8 private half.

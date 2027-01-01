@@ -23,14 +23,24 @@ export const BRIDGE_DECK_LAYER_PREFIX = "roads_bridges_"
  */
 export const BRIDGE_PARTITION_LAYER_SUFFIX = "--bridge"
 
+/**
+ * Unpartitioned pedestrian and cycling trail label layer whose labels inside a loaded bridge
+ * corridor are clipped by geographic polygon distance while leaving surface trail labels untouched.
+ */
+export const BRIDGE_CORRIDOR_TRAIL_LABEL_LAYER_ID = "roads_labels_trails"
+
 const MIN_POLYGON_VERTICES = 3
 const MIN_CLOSED_RING_VERTICES = 4
 
 /**
- * Whether a MapLibre style layer ID draws 2D elevated bridge decks, markings, arrows, or labels.
+ * Whether a MapLibre style layer ID draws 2D elevated bridge decks, markings, arrows, or corridor labels.
  */
 export function isBridgeDeckStyleLayer(layerID: string): boolean {
-	return layerID.startsWith(BRIDGE_DECK_LAYER_PREFIX) || layerID.endsWith(BRIDGE_PARTITION_LAYER_SUFFIX)
+	return (
+		layerID.startsWith(BRIDGE_DECK_LAYER_PREFIX) ||
+		layerID.endsWith(BRIDGE_PARTITION_LAYER_SUFFIX) ||
+		layerID === BRIDGE_CORRIDOR_TRAIL_LABEL_LAYER_ID
+	)
 }
 
 function closeRing(ring: BridgeCorridorRing): Array<[number, number]> {

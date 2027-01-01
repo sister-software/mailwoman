@@ -5,8 +5,8 @@
  * @file Chooses which geocoder provider answers each query.
  */
 
-import { AbortKind, abortKindOf } from "@mailwoman/core/async/abort"
 import { type ConnectivityReading, offlineReason, offlineResourceError } from "@mailwoman/core/network/connectivity"
+import { AbortKind, abortKindOf } from "@mailwoman/sdk/async/abort"
 
 import type { GeocoderProvider, ProviderPlacement } from "#provider"
 

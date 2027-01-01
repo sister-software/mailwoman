@@ -15,7 +15,6 @@ import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/write
 import { mulberry32 } from "@mailwoman/core/math/random"
 import { repoRootPath, workspacePath } from "@mailwoman/core/paths"
 import { runFile } from "@mailwoman/core/scripting/process"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { segmentByteUnits } from "@mailwoman/neural/input/byte-units"
 import { readMWN1 } from "@mailwoman/neural/mwn1/corruption"
 import {
@@ -31,6 +30,7 @@ import {
 import { openRaBitQIndex } from "@mailwoman/neural/rabitq/codec"
 import { convertSafetensorsToMWN1 } from "@mailwoman/neural/tools/mwn1/safetensors"
 import { WebNeuralWASMInstance, WebNeuralWASMRunner } from "@mailwoman/neural/web/wasm-runner"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 import { describe, expect, test } from "vitest"
 

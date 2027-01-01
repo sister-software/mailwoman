@@ -19,8 +19,8 @@
 import { dataRootPath, wofReposPath } from "@mailwoman/core/data-root"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { integerArgument, parseArguments, requiredArgument } from "@mailwoman/core/scripting/arguments"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { backfillGeoNamesPlaces, readGeoNamesPlaces } from "@mailwoman/gazetteer/tools/pipeline/wof/geonames/backfill"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { JSONSpliterator } from "spliterator"
 
 const { values } = parseArguments({

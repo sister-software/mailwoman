@@ -167,6 +167,7 @@
 		"@mailwoman/postcode": "workspace:*",
 		"@mailwoman/recognizer": "workspace:*",
 		"@mailwoman/registry": "workspace:*",
+		"@mailwoman/sdk": "workspace:*",
 		"path-ts": "^2.5.0",
 		"spliterator": "^11.0.0",
 		"zod": "^4.6.7"

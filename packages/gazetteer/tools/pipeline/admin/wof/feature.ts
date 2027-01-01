@@ -12,9 +12,9 @@
  */
 
 import { isOfficialLanguage } from "@mailwoman/codex/country"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
 import type { EpistemicStatus, NameKind } from "@mailwoman/evidence"
 import { classifyWOFName } from "@mailwoman/resolver-wof-sqlite/schema/name-variant"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import type { GeoCoordinate } from "@mailwoman/spatial/position"
 
 import { isSupersededRecord, type WOFNamesOf } from "#tools/pipeline/wof/slim"

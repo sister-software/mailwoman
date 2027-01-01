@@ -9,11 +9,11 @@ import { ByteFormatter } from "@mailwoman/core/fs/formatters"
 import { chooseLicenseBranch, docsSiteURL } from "@mailwoman/core/license"
 import type { LicenseKeyPublication } from "@mailwoman/core/license/publication"
 import type { LicenseStatusAnswer } from "@mailwoman/core/license/status"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { ObligationClass } from "@mailwoman/license/mixed"
 import { LicenseObligation, summarizeLicense } from "@mailwoman/license/obligations"
 import { isSelfServicePayload, type LicenseKeyVerification } from "@mailwoman/license/product/token"
 import { obligationFindings, type ObligationRefusal } from "@mailwoman/license/refusals"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 /**
  * Enumerates check results: working, absent but fixable, or present but impaired.

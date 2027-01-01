@@ -8,6 +8,7 @@
  * `fwidth`-antialiased dashes and solid double-yellow centerlines locked to ground meters.
  */
 
+import { ASPHALT_ZOOM_HYSTERESIS } from "@mailwoman/cartographer/base/asphalt-mode"
 import {
 	type BridgeCorridorRing,
 	polylineIntersectsBridgeCorridors,
@@ -20,7 +21,6 @@ import { linearPolylines } from "@mailwoman/spatial/geometries/line-string"
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap, MapSourceDataEvent } from "maplibre-gl"
 
 import { MIN_DRAW_OPACITY } from "../dither.ts"
-import { ASPHALT_ZOOM_HYSTERESIS } from "../look/asphalt-mode.ts"
 import { isTileBehindGlobeHorizon, mercatorWorld } from "../mercator-world.ts"
 import { buildRoadCarriagewayIndex, type RoadCarriagewayIndex } from "../road-carriageways.ts"
 import {
@@ -28,6 +28,7 @@ import {
 	queryCachedRoadsFeatures,
 	resolveRoadsSourceID,
 } from "../roads-source-cache.ts"
+import { getRuntimeStyleCoordinator } from "../runtime-style-coordinator.ts"
 import { DEFAULT_THRESHOLD_TRANSITION_MS, ThresholdTransition } from "../threshold-transition.ts"
 import { linkSceneProgram, PROJECTION_UNIFORMS, type SceneProgram } from "../webgl.ts"
 import {
@@ -177,7 +178,6 @@ export class LaneDividersLayer implements CustomLayerInterface {
 	#emptyAtRev = new Map<number, number>()
 	#sourceRevision = 0
 	#settledRevision = -1
-	#savedVisibilities = new Map<string, "visible" | "none" | undefined>()
 	#syncFrame = 0
 	#frame = 0
 	#gpuBytes = 0
@@ -257,18 +257,8 @@ export class LaneDividersLayer implements CustomLayerInterface {
 		}
 
 		if (map.getStyle()?.layers?.length) {
-			for (const [layerID, visibility] of this.#savedVisibilities) {
-				try {
-					if (map.getLayer(layerID)) {
-						map.setLayoutProperty(layerID, "visibility", visibility ?? "visible")
-					}
-				} catch {
-					// Skip layout restoration when the style is tearing down.
-				}
-			}
+			getRuntimeStyleCoordinator(map).clearOwnerVisibilityLeases(`takeover:${this.id}`)
 		}
-
-		this.#savedVisibilities.clear()
 
 		if (gl instanceof WebGL2RenderingContext) {
 			this.#clearTiles(gl)
@@ -342,18 +332,12 @@ export class LaneDividersLayer implements CustomLayerInterface {
 	}
 
 	#muteStyleLayers(map: MapLibreMap): void {
+		const coordinator = getRuntimeStyleCoordinator(map)
+
 		for (const layerID of this.#mutedLayerIDs) {
 			if (!map.getLayer(layerID)) continue
 
-			const current = map.getLayoutProperty(layerID, "visibility") as "visible" | "none" | undefined
-
-			if (current === "none") continue
-
-			if (!this.#savedVisibilities.has(layerID)) {
-				this.#savedVisibilities.set(layerID, current)
-			}
-
-			map.setLayoutProperty(layerID, "visibility", "none")
+			coordinator.setVisibilityLease(`takeover:${this.id}`, layerID, false)
 		}
 	}
 

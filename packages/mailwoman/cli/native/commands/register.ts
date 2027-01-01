@@ -12,9 +12,9 @@
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
 import { DATA_POLICY_RULES, OBLIGATION_REFUSALS, parseDataPolicy } from "@mailwoman/license/refusals"
 import { ADDRESS_DUPLICATE_STACK_LIMIT } from "@mailwoman/resolver-wof-sqlite/address/duplicate"
+import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import {
 	booleanValue,

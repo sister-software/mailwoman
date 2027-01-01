@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { DebugControlBase } from "@mailwoman/react/map/chrome/map-debug"
 
 import "maplibre-gl/dist/maplibre-gl.css"
-import { DebugControlBase } from "@mailwoman/react/map/chrome/map-debug"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { LngLat, MapGeoJSONFeature, MapLayerMouseEvent, MapLibreMap, Point } from "maplibre-gl"
 import { Fragment, memo, useEffect, useState } from "react"
 import { createPortal } from "react-dom"

@@ -12,7 +12,8 @@
  */
 
 import { currentSourcePath } from "@mailwoman/core/data-root"
-import { LayerTier, type LayerManifest } from "@mailwoman/core/layers"
+import type { LayerManifest } from "@mailwoman/core/layers"
+import { LayerTier } from "@mailwoman/license/publication"
 import { STAGING_COVERAGE_H3_RESOLUTION } from "@mailwoman/osm/tools/staging/types"
 import type { LatLon } from "@mailwoman/spatial/position"
 import type { PathBuilderLike } from "path-ts"

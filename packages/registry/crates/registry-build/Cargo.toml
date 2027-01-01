@@ -3,7 +3,7 @@ name = "registry-build"
 description = "The RGY1 compiler: reads @mailwoman/registry's normalized JSON and writes its lookup artifacts deterministically."
 version.workspace = true
 edition.workspace = true
-license = "AGPL-3.0-only OR LicenseRef-Commercial"
+license = "Apache-2.0"
 repository.workspace = true
 
 [[bin]]

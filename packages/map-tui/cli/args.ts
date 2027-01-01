@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { errorMessage } from "@mailwoman/core/errors/schema"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { errorMessage } from "@mailwoman/sdk/errors/schema"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 /**
  * Argument parsing for the `map-tui` bin.

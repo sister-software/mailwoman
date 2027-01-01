@@ -25,7 +25,7 @@
  */
 
 import { COUNTRY_LOOKUP } from "@mailwoman/codex/country/country"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilder } from "path-ts"
 
 import { readCSVRecords } from "#recipes/scaffold"

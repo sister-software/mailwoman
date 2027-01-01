@@ -9,7 +9,8 @@
 
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { type layerschemadatabase, LayerTier, readLayerManifest } from "@mailwoman/core/layers"
+import { type layerschemadatabase, readLayerManifest } from "@mailwoman/core/layers"
+import { LayerTier } from "@mailwoman/license/publication"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { afterAll, beforeAll, expect, test } from "vitest"
 

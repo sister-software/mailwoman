@@ -11,7 +11,6 @@
 
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { AddressLifecycleStatus } from "@mailwoman/core/resolver"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
 import {
 	AddressNameForm,
 	type AddressRecord,
@@ -24,6 +23,7 @@ import {
 	normalizeStreetForKeyLocale,
 	parseStreetLocale,
 } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import type { PathBuilderLike } from "path-ts"
 import { CSVSpliterator } from "spliterator"
 

@@ -24,7 +24,6 @@ import {
 	unionOutcomes,
 } from "@mailwoman/core/resolver/outcome"
 import { runFileSync, spawnProcessSync } from "@mailwoman/core/scripting/process"
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
 import { type CoverageBasis, requireExclusionBasis } from "@mailwoman/evidence/coverage"
 import { summarizeLicense } from "@mailwoman/license/obligations"
 import { deploymentAdmission, trainingAdmission } from "@mailwoman/license/product/entitlement"
@@ -48,6 +47,7 @@ import { buildBIOEndMask, buildBIOStartMask, buildBIOTransitionMask, viterbi } f
 import { packByteUnitsToWindow, segmentByteUnits } from "@mailwoman/neural/input/byte-units"
 import { adminContainmentVerdict, partitionByContainment } from "@mailwoman/resolver/admin/containment"
 import { conformanceKey, type OutcomeOrder, partitionByOutcome } from "@mailwoman/resolver/outcome/ordering"
+import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { classifyRowProvenance } from "mailwoman/tools/eval-harness/heldout/dataset/overlap"
 import { evaluateReleaseSpec, type PairedRow } from "mailwoman/tools/eval-harness/release/evaluate"
 import { type ReleaseRequirementSpec, validateReleaseSpec } from "mailwoman/tools/eval-harness/release/requirements"

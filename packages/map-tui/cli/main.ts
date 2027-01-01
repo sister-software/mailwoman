@@ -10,8 +10,8 @@
  * while in raw mode leaves the shell unusable.
  */
 
-import { errorMessage } from "@mailwoman/core/errors/schema"
 import { createRequire } from "@mailwoman/core/module/resolvers"
+import { errorMessage } from "@mailwoman/sdk/errors/schema"
 
 import { MapBrowser } from "#browser"
 import { type CLIArgs, CLIArgsError, HELP_TEXT, parseCLIArgs } from "#cli/args"

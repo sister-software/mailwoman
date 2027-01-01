@@ -9,8 +9,15 @@ import type {
 import type { ReverseResponse as CoreAPIReverseResponse } from "@mailwoman/api/operations/reverse/point"
 import type { AddressTree as CoreAddressTree } from "@mailwoman/core/decoder"
 import type { StandardizedAddressProjection as CoreStandardizedAddressProjection } from "@mailwoman/core/geocode"
-import type { EngineStamp as CoreEngineStamp } from "@mailwoman/core/license"
-import { tryParsingJSON } from "@mailwoman/core/values/json"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
+import type {
+	AddressTree,
+	GeocodeBiasPoint,
+	GeocodeRequest,
+	GeocodeResponse,
+	ReverseResponse,
+	StandardizedAddressProjection,
+} from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -20,15 +27,6 @@ import {
 	MailwomanAPIError,
 	type StampedGeocodeResponse,
 } from "#api"
-import type {
-	AddressTree,
-	EngineStamp,
-	GeocodeBiasPoint,
-	GeocodeRequest,
-	GeocodeResponse,
-	ReverseResponse,
-	StandardizedAddressProjection,
-} from "#types"
 
 // Compile-time structural parity checks between self-contained Apache-2.0 wire types
 // and `@mailwoman/api` / `@mailwoman/core`.
@@ -40,9 +38,8 @@ const WIRE_TYPE_PARITY: readonly [
 	AssertBidirectional<GeocodeRequest, CoreAPIGeocodeRequest>,
 	AssertBidirectional<GeocodeBiasPoint, CoreAPIGeocodeBiasPoint>,
 	AssertBidirectional<AddressTree, CoreAddressTree>,
-	AssertBidirectional<EngineStamp, CoreEngineStamp>,
 	AssertBidirectional<StandardizedAddressProjection, CoreStandardizedAddressProjection>,
-] = [true, true, true, true, true, true, true]
+] = [true, true, true, true, true, true]
 
 const SAMPLE_TREE: AddressTree = {
 	raw: "350 5th Ave, New York, NY 10118",

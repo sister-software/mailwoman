@@ -5,6 +5,8 @@
  * @file Tests for {@linkcode APIClient}: pacing, cooldown budget, bounded retry and error mapping.
  */
 
+import { ResourceError } from "@mailwoman/sdk/errors/schema"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { AxiosError, type AxiosRequestConfig, type AxiosResponse, type InternalAxiosRequestConfig } from "axios"
 import { buildMemoryStorage, buildStorage } from "axios-cache-interceptor"
 import { describe, expect, it, vi } from "vitest"
@@ -13,8 +15,6 @@ import { APIClient } from "#api/APIClient"
 import { isTransientResourceError, ResourceErrorKind, resourceErrorKind } from "#api/responses"
 import { createFakeClock, drainMicrotasks, maxCountInSlidingWindow, VirtualClock } from "#api/test/clocks"
 import { stubTransport } from "#api/test/transport"
-import { ResourceError } from "#errors/schema"
-import { stringifyJSON } from "#values/json"
 
 function get(url: string): AxiosRequestConfig {
 	return { url }

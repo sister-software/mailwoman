@@ -6,8 +6,8 @@
  * and flattens to `0` before street-level WebGL2 layers appear.
  */
 
-import { HillsLayerID } from "@mailwoman/cartographer/base/layers"
-import { HillshadeTileSetID, TerrainTileSetID } from "@mailwoman/cartographer/base/terrain"
+import { HILLSHADE_DEM_SOURCE_IDS } from "@mailwoman/cartographer/base/derived-sources"
+import { HillsLayerID, TerrainTileSetID } from "@mailwoman/cartographer/base/terrain"
 import type { Map as MapLibreMap, MapSourceDataEvent } from "maplibre-gl"
 import type React from "react"
 import { useEffect } from "react"
@@ -181,6 +181,8 @@ export const Terrain3D: React.FC = () => {
 			schedule()
 		}
 
+		const hillshadeSourceIDs = new Set<string>(HILLSHADE_DEM_SOURCE_IDS)
+
 		const onSourceData = (event: MapSourceDataEvent): void => {
 			const tile = (event as MapSourceDataEvent & { tile?: MapLibreTileLike }).tile
 
@@ -188,8 +190,8 @@ export const Terrain3D: React.FC = () => {
 
 			if (event.sourceId === TerrainTileSetID) {
 				sanitizeTerrainTileAndNeighbors(map, tile)
-			} else if (event.sourceId === HillshadeTileSetID) {
-				handleHillshadeTileLoaded(map, tile)
+			} else if (hillshadeSourceIDs.has(event.sourceId)) {
+				handleHillshadeTileLoaded(map, tile, event.sourceId)
 			}
 		}
 

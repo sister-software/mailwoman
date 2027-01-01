@@ -61,5 +61,8 @@
 		"@mailwoman/codex": "workspace:*",
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/postcode": "workspace:*"
+	},
+	"devDependencies": {
+		"@mailwoman/sdk": "workspace:*"
 	}
 }

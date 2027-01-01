@@ -8,7 +8,7 @@
  *   That behavior follows the layer interface's meaning-of-zero rule.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 /**
  * The supported source-order modes for geocode retrieval.

@@ -11,7 +11,6 @@
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { repoRootPathBuilder } from "@mailwoman/core/paths"
 import { GitClient, workingTreeFiles } from "@mailwoman/core/repo/git"
-import { type ValeCommand, valeCommand } from "@mailwoman/core/repo/vale"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { runCLICommand } from "@mailwoman/core/scripting/command"
 import { isProcessError, type ProcessOutput, runFile } from "@mailwoman/core/scripting/process"
@@ -27,6 +26,8 @@ import {
 	type Surface,
 	describeUnmatched,
 } from "#config/vale/shared"
+
+import { type ValeCommand, valeCommand } from "../../lib/tooling/vale.ts"
 
 async function pathspecsFor(value: Surface): Promise<string[]> {
 	const ignoreFileName = value === "code" ? "code" : "docs"

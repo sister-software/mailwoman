@@ -28,7 +28,6 @@ import type {
 } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
 import type { ContainmentKind } from "@mailwoman/resolver-wof-sqlite/lookup/reverse"
 import type { MailwomanLookupLike } from "@mailwoman/resolver-wof-wasm/browser-cascade"
-import type { RangeReversePlace } from "@mailwoman/resolver-wof-wasm/httpvfs/reverse"
 import type { AutocompleteQueryOptions, AutocompleteSuggestion } from "@mailwoman/resolver-wof-wasm/remote/autocomplete"
 import type { PlaceGeometryRouteResponse } from "@mailwoman/resolver-wof-wasm/remote/geometry"
 import {
@@ -44,6 +43,7 @@ import {
 	type POIRouteResponse,
 } from "@mailwoman/resolver-wof-wasm/remote/poi"
 import { CROSSING_ROUTE, STREET_ROUTE, type StreetRouteResponse } from "@mailwoman/resolver-wof-wasm/remote/street"
+import type { ReversePlace } from "@mailwoman/sdk/wire/geocode"
 import type { AreaGeometry } from "@mailwoman/spatial/geometries/simplify"
 import { WorkerEntrypoint } from "cloudflare:workers"
 import {
@@ -136,7 +136,7 @@ export interface WorkerReverseResult {
 	lat: number
 	lon: number
 	containment: ContainmentKind
-	hierarchy: RangeReversePlace[]
+	hierarchy: ReversePlace[]
 	pois?: POIRouteHit[]
 	osmUsed: boolean
 	osmRelease: string | null
@@ -470,7 +470,7 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 		const scope = gazetteerScope(this.env)
 
 		let containment: ContainmentKind = "approximate"
-		let hierarchy: RangeReversePlace[] = []
+		let hierarchy: ReversePlace[] = []
 
 		if (wantsAdmin) {
 			const reverseGeocoder = await resolveOptionalService(scope, GazetteerServices.reverseGeocoder)

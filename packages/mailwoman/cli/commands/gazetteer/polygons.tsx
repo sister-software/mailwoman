@@ -36,9 +36,9 @@ import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { removePath } from "@mailwoman/core/fs/writers"
 import { CommandError } from "@mailwoman/core/scripting/command"
 import { allRows, getRow } from "@mailwoman/core/utils"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { wofIDPathSegments, wofRepoName } from "@mailwoman/gazetteer/whosonfirst"
 import type { PolygonDatabase } from "@mailwoman/resolver-wof-sqlite/schema/polygon"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { swapDatabaseIntoPlace } from "@mailwoman/sqlite/sealed/db"
 import { resolvePath } from "path-ts"
 
@@ -195,7 +195,7 @@ const GazetteerPolygons: CommandComponent<typeof spec> = ({ options }) => {
 		} = await allKeyed({
 			client: import("@mailwoman/sqlite/client"),
 			polygonSchema: import("@mailwoman/resolver-wof-sqlite/schema/polygon"),
-			json: import("@mailwoman/core/values/json"),
+			json: import("@mailwoman/sdk/values/json"),
 		})
 
 		const out = options.out

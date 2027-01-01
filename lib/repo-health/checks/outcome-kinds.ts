@@ -4,12 +4,12 @@
 import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { wofReposPath } from "@mailwoman/core/data-root"
 import { gitSync } from "@mailwoman/core/repo/git"
-import { canonicalJSON, parseJSONStrict } from "@mailwoman/core/values/json"
 import { OUTCOME_KINDS_MODULE, outcomeKindRows } from "@mailwoman/gazetteer/tools/outcomes/render"
 import { resolveWOFRepo } from "@mailwoman/gazetteer/whosonfirst/extract-repo"
 import { OUTCOMES_REPO, OUTCOMES_SPEC_FILE } from "@mailwoman/gazetteer/whosonfirst/outcomes/definition"
 import { OUTCOME_DEFINITIONS_PIN, OUTCOME_KINDS } from "@mailwoman/gazetteer/whosonfirst/outcomes/kinds"
 import type { CompiledOutcomeSpec } from "@mailwoman/gazetteer/whosonfirst/outcomes/spec"
+import { canonicalJSON, parseJSONStrict } from "@mailwoman/sdk/values/json"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"
 

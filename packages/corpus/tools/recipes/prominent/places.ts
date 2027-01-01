@@ -28,7 +28,7 @@
 
 import type { ComponentTag } from "@mailwoman/codex/component"
 import { countryRenderForms } from "@mailwoman/codex/country/country"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { defaultRecipeSource } from "@mailwoman/source-register/source-names"
 import { JSONSpliterator } from "spliterator"
 

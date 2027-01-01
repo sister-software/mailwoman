@@ -17,7 +17,7 @@
 
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { orderedJSON } from "@mailwoman/core/values/json"
+import { orderedJSON } from "@mailwoman/sdk/values/json"
 
 import { claimFromArgument, completedRun, type ExposureForms, loadFloors, preflight, refused } from "./check.ts"
 

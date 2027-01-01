@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { hexOf, sha256Bytes } from "@mailwoman/core/crypto/digest"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import {
 	LEARNED_RANKER_ARTIFACT_VERSION,
 	LEARNED_RANKER_FEATURE_NAMES,
 	LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
 	type LearnedCandidateRankerArtifact,
 } from "@mailwoman/resolver/ranking/learned-ranker"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { env, exports } from "cloudflare:workers"
 import { describe, expect, test } from "vitest"
 

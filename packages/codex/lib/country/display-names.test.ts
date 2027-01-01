@@ -7,9 +7,11 @@
  *   These cases pin the specific strings rather than the mechanism.
  */
 
+import { MAILWOMAN_UI_LOCALES } from "@mailwoman/sdk"
+import { getBestMatchLocale } from "@mailwoman/sdk/locale/display"
 import { describe, expect, it } from "vitest"
 
-import { countryDisplayNames, enumerateCountryDisplayNames } from "#country"
+import { countryDisplayNames, DISPLAY_NAME_LOCALES, enumerateCountryDisplayNames } from "#country"
 
 describe("enumerateCountryDisplayNames", () => {
 	it("supplies the exact surfaces the bare-toponym probe could not resolve", () => {
@@ -76,5 +78,14 @@ describe("enumerateCountryDisplayNames", () => {
 		// Exact counts would fail after a Node bump.
 		expect(countries.size).toBeGreaterThanOrEqual(240)
 		expect(rows.length).toBeGreaterThanOrEqual(3000)
+	})
+
+	it("covers every canonical Mailwoman UI locale", () => {
+		for (const locale of MAILWOMAN_UI_LOCALES) {
+			expect(
+				getBestMatchLocale(locale, DISPLAY_NAME_LOCALES),
+				`DISPLAY_NAME_LOCALES must cover UI locale "${locale}"`
+			).not.toBeNull()
+		}
 	})
 })

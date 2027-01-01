@@ -16,8 +16,8 @@
 import { scriptBuildCommand } from "@mailwoman/core/layers"
 import { gitHead } from "@mailwoman/core/repo/git"
 import { extractDelimited, parseArguments } from "@mailwoman/core/scripting/arguments"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { buildKeyedOSMAddressLayersFromStaging } from "@mailwoman/gazetteer/tools/pipeline/staging/keyed-address"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 
 const { values } = parseArguments({

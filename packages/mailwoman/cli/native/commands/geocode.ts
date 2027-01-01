@@ -8,10 +8,10 @@
 import { POSTAL_STANDARDS } from "@mailwoman/codex/address/standardize"
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { GeocodeProfile, type GeocodeResult } from "@mailwoman/core/geocode"
-import type { EngineCoverage } from "@mailwoman/core/license"
 import type { MaskProfile, MaskProfileSnapshot, PipelineTiming } from "@mailwoman/core/pipeline"
 import { ADDRESS_POSITION_PREFERENCES } from "@mailwoman/core/resolver"
-import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
+import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
+import type { EngineCoverage } from "@mailwoman/sdk/wire/geocode"
 
 import { resolveEngineStamp } from "#cli/kit/engine-stamp"
 import { formatGeocodeGeoJSON, formatGeocodeGeoJSONSeq, writeGeocodeStream } from "#cli/native/commands/geocode/geojson"

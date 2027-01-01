@@ -9,7 +9,7 @@
 import { setTimeout as sleep } from "node:timers/promises"
 
 import { APIClient, API_CLIENT_DEFAULTS, type APIClientConfig } from "@mailwoman/core/api"
-import { ResourceError } from "@mailwoman/core/errors"
+import { ResourceError } from "@mailwoman/sdk/errors/schema"
 import { StatusCodes } from "http-status-codes"
 
 import type { PlateauTileset } from "#jp/plateau"

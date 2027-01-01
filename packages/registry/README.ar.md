@@ -85,10 +85,10 @@ registry.countryAirport.classifyManyInto(packed, masks)
 
 ## إسناد البيانات
 
-مجمّع من لقطات مفتوحة مثبّتة: بيانات ISO 3166-1 وعضوية القارات من [Wikidata](https://www.wikidata.org/)‏ (CC0)، وملف `airports.csv` من [OurAirports](https://ourairports.com/) (ملك عام)، وسجل [IANA Language Subtag Registry](https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry)‏ (CC0 1.0).
+مجمّع من لقطات مفتوحة مثبّتة: بيانات ISO 3166-1 وعضوية القارات من [Wikidata](https://www.wikidata.org/)‏ (CC0)، وملف `airports.csv` من [OurAirports](https://ourairports.com/) (ملك عام)، وسجل [IANA Language Subtag Registry](https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry)‏ (CC0 1.0)، وتصنيفات فئات الدخل للدول من [البنك الدولي](https://www.worldbank.org/ext/en/legal/terms-conditions/datasets)‏ (CC BY 4.0).
 
 ## الترخيص
 
-مرخّص ترخيصاً مزدوجاً بموجب `AGPL-3.0-only OR LicenseRef-Commercial`. يُعفي الترخيص التجاري من التزامات مشاركة الشيفرة المصدرية في AGPL — راجع [mailwoman.post/license](https://mailwoman.post/license).
+مرخّص بموجب `Apache-2.0` — راجع [`LICENSE`](./LICENSE) و[`NOTICE`](./NOTICE).
 
 </div>

@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { TileArchiveProvider, TileCatalogEntry } from "@mailwoman/api/tiles/source"
-import { ResourceError } from "@mailwoman/core/errors"
+import { ResourceError } from "@mailwoman/sdk/errors/schema"
 import {
 	ObjectByteEtagMismatchError,
 	type ObjectByteHead,
 	type ObjectByteRangeOptions,
 	type ObjectByteRangeResult,
 	type ObjectByteSource,
-} from "@mailwoman/core/storage/object-byte-source"
+} from "@mailwoman/sdk/storage/object-byte-source"
 import { EtagMismatch, type RangeResponse, type Source } from "pmtiles"
 
 import { assertR2KeyMatch, assertR2ObjectBody } from "#storage"

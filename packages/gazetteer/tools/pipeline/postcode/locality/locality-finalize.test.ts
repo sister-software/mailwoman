@@ -10,7 +10,8 @@
  */
 
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { type layerschemadatabase, LayerTier, readLayerManifest } from "@mailwoman/core/layers"
+import { type layerschemadatabase, readLayerManifest } from "@mailwoman/core/layers"
+import { LayerTier } from "@mailwoman/license/publication"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { afterAll, beforeAll, expect, test, vi } from "vitest"
 

@@ -8,7 +8,7 @@
  * `?lookdev=1` never bundle `zod` into their initial entry chunk.
  */
 
-import { parseJSONStrict } from "@mailwoman/core/values/json"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { z } from "zod"
 
 import { type LookConfig, LookTemporalMode } from "#look/types"

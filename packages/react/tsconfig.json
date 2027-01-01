@@ -22,6 +22,7 @@
 		"./vitest.node.config.ts"
 	],
 	"references": [
+		{ "path": "../sdk" },
 		{ "path": "../core" },
 		{ "path": "../kind-classifier" },
 		{ "path": "../poi-taxonomy" },

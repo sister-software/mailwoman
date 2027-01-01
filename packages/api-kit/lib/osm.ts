@@ -16,9 +16,9 @@ import {
 	isOpenStreetMapSource,
 	OPENSTREETMAP_CREDIT,
 } from "@mailwoman/core/geocode"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { LicenseObligation, summarizeLicense } from "@mailwoman/license/obligations"
 import { ConsoleLogger } from "@mailwoman/logger"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { Context } from "hono"
 import { z } from "zod"
 

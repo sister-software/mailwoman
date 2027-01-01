@@ -2,9 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { ConsoleLogger } from "@mailwoman/logger"
+import { ResourceError } from "@mailwoman/sdk/errors/schema"
 import { defaultRegistry } from "async-init"
-
-import { ResourceError } from "#errors/schema"
 
 /**
  * Print a message to stderr and exit non-zero.

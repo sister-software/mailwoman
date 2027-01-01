@@ -18,7 +18,7 @@ import { pathToFileURL } from "@mailwoman/core/module/file-url"
 import { resolvePackageCommand } from "@mailwoman/core/module/package-command"
 import { repoRootPath } from "@mailwoman/core/paths"
 import { runFileSync } from "@mailwoman/core/scripting/process"
-import { prettyJSON } from "@mailwoman/core/values/json"
+import { prettyJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilderLike } from "path-ts"
 
 /**

@@ -20,9 +20,9 @@
  */
 
 import { mulberry32 as makeMulberry32 } from "@mailwoman/core/utils"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { escapeSQLString } from "@mailwoman/duckdb"
 import { postcodePlacement } from "@mailwoman/postcode/country-formats"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilderLike } from "path-ts"
 
 import { openParquetRowStream } from "#parquet/streams"

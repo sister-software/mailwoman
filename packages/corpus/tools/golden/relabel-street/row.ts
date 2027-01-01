@@ -13,7 +13,7 @@ import {
 	NAME_PRONE_US_SUFFIXES,
 } from "@mailwoman/codex/us"
 import { escapeRegExp } from "@mailwoman/core/strings/regexp"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 /**
  * The golden row fields that the relabeler reads.

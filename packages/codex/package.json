@@ -68,6 +68,7 @@
 		"type-fest": "^6.0.3"
 	},
 	"devDependencies": {
-		"@mailwoman/annotations": "workspace:*"
+		"@mailwoman/annotations": "workspace:*",
+		"@mailwoman/sdk": "workspace:*"
 	}
 }

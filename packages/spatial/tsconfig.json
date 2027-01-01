@@ -12,6 +12,7 @@
 	"include": ["./lib/**/*"],
 	"exclude": ["./out/**/*", "./**/*.test.ts", "./**/*.test.tsx"],
 	"references": [
+		{ "path": "../sdk" },
 		// ---
 		{ "path": "../annotations" },
 		{ "path": "../postcode" },

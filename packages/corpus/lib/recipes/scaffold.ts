@@ -11,8 +11,8 @@
 
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { readZipEntry } from "@mailwoman/core/fs/zip"
-import { parseJSONStrict, tryParsingJSON, stringifyJSON } from "@mailwoman/core/values/json"
 import { createLogger, type IRuntimeLogger } from "@mailwoman/logger"
+import { parseJSONStrict, tryParsingJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { SourceRightsAdmission } from "@mailwoman/source-register/corpus-inputs"
 import type { PathBuilderLike } from "path-ts"
 import type { AsyncChunkIterator, AsyncDataResource } from "spliterator"

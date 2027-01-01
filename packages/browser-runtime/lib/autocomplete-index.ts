@@ -12,9 +12,9 @@
  */
 
 import { Ancestrie, autocomplete } from "@mailwoman/ancestrie"
-import { memoizeResettable } from "@mailwoman/core/async/memoize"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
+import { memoizeResettable } from "@mailwoman/sdk/async/memoize"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { z } from "zod"
 

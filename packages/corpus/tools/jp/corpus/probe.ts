@@ -21,7 +21,7 @@ import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { SeededRandom } from "@mailwoman/core/math/random"
 import { countInto } from "@mailwoman/core/math/stats"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
-import { orderedJSON } from "@mailwoman/core/values/json"
+import { orderedJSON } from "@mailwoman/sdk/values/json"
 import { stampRowLicenses } from "@mailwoman/source-register/row-license"
 import { resolvePath } from "path-ts"
 

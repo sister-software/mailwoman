@@ -27,7 +27,7 @@ import { tryStat } from "@mailwoman/core/fs/readers/stat"
 import { removeEmptyDirectory, removePathIfPresent, writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
 import type { ActiveSelection, ArtifactID, LayerInstallationID } from "@mailwoman/core/layers"
 import { hostName } from "@mailwoman/core/utils/system"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

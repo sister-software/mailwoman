@@ -31,8 +31,8 @@
  *   component with no license field reads as unlicensed rather than as unrecorded.
  */
 
-import { prettyJSON } from "@mailwoman/core/values/json"
 import { isMixedLicenseExpression } from "@mailwoman/license/mixed"
+import { prettyJSON } from "@mailwoman/sdk/values/json"
 
 import { Provenance, type InventoryEntry, type InventoryReport } from "#data/catalog/inventory"
 import { BUNDLES, type BundlePart, PUBLIC_BUCKET_BASE_URL, type DataBundle } from "#data/published/bundles"

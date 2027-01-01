@@ -12,9 +12,9 @@
 import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { writeLocalFile } from "@mailwoman/core/fs/writers"
 import { workspacePath } from "@mailwoman/core/paths"
-import { SourceHeaderSyntax, spdxHeaderText } from "@mailwoman/core/repo/spdx-header"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { SourceHeaderSyntax, spdxHeaderText } from "@mailwoman/license/workspace-policy"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 interface SectionDefinitions {
 	envelope: { magic: string; version: number; headerOffset: number; directoryEntryBytes: number; alignment: number }
@@ -28,7 +28,7 @@ const definitions = await readLocalJSONFile<SectionDefinitions>(registry("defini
 
 const constant = (name: string): string => name.toUpperCase().replaceAll("-", "_")
 
-const typescript = `${spdxHeaderText(SourceHeaderSyntax.Slash)}/**
+const typescript = `${spdxHeaderText(SourceHeaderSyntax.Slash, "packages/registry/lib/rgy1/sections.generated.ts")}/**
  *   The RGY1 section kinds. Generated from definitions/sections.json by tools/generate-sections.run.ts. Edit the
  *   definition rather than this file.
  */
@@ -87,7 +87,7 @@ ${definitions.kinds.map((kind) => `\t[SectionKind.${constant(kind.name)}]: ${str
 }
 `
 
-const rust = `${spdxHeaderText(SourceHeaderSyntax.Slash)}//! The RGY1 section kinds. Generated from \`definitions/sections.json\` by
+const rust = `${spdxHeaderText(SourceHeaderSyntax.Slash, "packages/registry/crates/registry-core/src/sections.rs")}//! The RGY1 section kinds. Generated from \`definitions/sections.json\` by
 //! \`tools/generate-sections.run.ts\`. Edit the definition rather than this file.
 
 pub const MAGIC: &[u8; 4] = b${stringifyJSON(definitions.envelope.magic)};

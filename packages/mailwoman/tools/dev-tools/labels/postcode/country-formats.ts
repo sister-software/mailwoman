@@ -14,9 +14,9 @@ import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { resolvePackageDirectory } from "@mailwoman/core/module/resolvers"
 import { repoRootPathBuilder } from "@mailwoman/core/paths"
-import { SourceHeaderSyntax, spdxHeaderText } from "@mailwoman/core/repo/spdx-header"
-import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
 import { sslAddressSpecsPath } from "@mailwoman/dictionaries/paths"
+import { SourceHeaderSyntax, spdxHeaderText } from "@mailwoman/license/workspace-policy"
+import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { Globerator } from "spliterator/node/fs"
 
 import {

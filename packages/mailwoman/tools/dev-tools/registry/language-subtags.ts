@@ -13,8 +13,8 @@
  *   variants, and the grandfathered and redundant whole tags.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { type SubtagRow, SubtagType } from "@mailwoman/registry/types"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 /**
  * The subtag types in the order the normalized file sorts them.

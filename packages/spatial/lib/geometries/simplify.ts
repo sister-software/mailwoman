@@ -6,7 +6,7 @@
  *   for a place boundary drawn on a map.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { planarSegmentDistanceSquared } from "#distance"
 import type { ParsedGeometry } from "#geometries/polygon"

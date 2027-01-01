@@ -10,7 +10,6 @@
  *   so the three runtimes share one read order.
  */
 
-import { memoizeResettable } from "@mailwoman/core/async/memoize"
 import type {
 	AddressLifecycleStatus,
 	NumberMatchKind,
@@ -18,6 +17,7 @@ import type {
 	StreetMatchKind,
 	WorkBudgetTracker,
 } from "@mailwoman/core/resolver"
+import { memoizeResettable } from "@mailwoman/sdk/async/memoize"
 
 import {
 	type KeyRow,

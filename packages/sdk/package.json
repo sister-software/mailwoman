@@ -59,6 +59,7 @@
 		"access": "public"
 	},
 	"devDependencies": {
+		"@mailwoman/registry": "workspace:*",
 		"@types/node": "^26.6.12"
 	}
 }

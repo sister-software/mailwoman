@@ -9,5 +9,5 @@
 	},
 	"include": ["./lib/**/*"],
 	"exclude": ["./out/**/*", "./test/**/*", "./**/*.test.ts", "./**/*.test.tsx"],
-	"references": [{ "path": "../api" }, { "path": "../core" }, { "path": "../mailwoman" }]
+	"references": [{ "path": "../sdk" }, { "path": "../api" }, { "path": "../core" }, { "path": "../mailwoman" }]
 }

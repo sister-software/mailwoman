@@ -46,8 +46,8 @@ import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { gitSync } from "@mailwoman/core/repo/git"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
 import { mtfNode, type SampledRow } from "@mailwoman/mtf/tools/sampler/native"
+import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { applyOverrides, loadTrainingConfig, recordedConfigPath, rerootToHost } from "../config.ts"
 import {

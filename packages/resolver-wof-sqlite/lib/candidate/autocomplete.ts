@@ -11,12 +11,12 @@
  *   applying `candidate_del1` 1-edit typo recovery, and ranking with viewport bias.
  */
 
-import { memoizeResettable } from "@mailwoman/core/async/memoize"
 import {
 	REGION_AND_COARSER_PLACETYPES,
 	SUB_LOCALITY_PLACETYPES,
 } from "@mailwoman/gazetteer/whosonfirst/placetypes/specificity"
 import { oneEditDistance } from "@mailwoman/match/comparators"
+import { memoizeResettable } from "@mailwoman/sdk/async/memoize"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
 import { del1Keys } from "#candidate/del1/keys"

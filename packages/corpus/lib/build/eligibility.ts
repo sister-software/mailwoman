@@ -5,8 +5,8 @@
  * @file What the address-source register records about a row's source, read once per build.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { LicenseAction } from "@mailwoman/license/actions"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import {
 	ingestEligibilityProblems,
 	readAddressSourceRegister,

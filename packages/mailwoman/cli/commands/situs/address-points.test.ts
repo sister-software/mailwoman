@@ -6,9 +6,10 @@
  */
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
+import { LayerFreshnessPolicy } from "@mailwoman/core/layers"
 import { CommandError } from "@mailwoman/core/scripting/command"
 import { openDuckDB } from "@mailwoman/duckdb"
+import { LayerTier } from "@mailwoman/license/publication"
 import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import { openAddressLayerLookup } from "@mailwoman/resolver-wof-sqlite/address/keys/open"
 import { AddressNameForm } from "@mailwoman/resolver-wof-sqlite/address/record"

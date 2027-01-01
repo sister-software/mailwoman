@@ -16,7 +16,6 @@
 
 import { copyFileTo, makeDirectories, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { pyFixed } from "@mailwoman/core/math/numeric"
-import { orderedJSON, parseJSONStrict } from "@mailwoman/core/values/json"
 import {
 	bioLabelsOf,
 	DEFAULT_LABEL_SET,
@@ -29,6 +28,7 @@ import {
 } from "@mailwoman/neural/labels"
 import { labelSetContract } from "@mailwoman/neural/labels/semantic-tags"
 import type { AddressSystemRegistry } from "@mailwoman/neural/tools/address-system-registry"
+import { orderedJSON, parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { join, type PathBuilderLike } from "path-ts"
 
 /**

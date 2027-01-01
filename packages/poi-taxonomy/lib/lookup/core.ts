@@ -10,8 +10,8 @@
  *   Not exported via a subpath of its own.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { oneEditDistance } from "@mailwoman/match/comparators"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { createPhraseIndex } from "#phrase-index"
 import type { AmbiguousPhraseEntry, CategoryRecord, POITaxonomyTable, SynonymEntry } from "#types"

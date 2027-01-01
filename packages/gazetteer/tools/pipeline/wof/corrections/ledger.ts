@@ -14,7 +14,7 @@
  *   therefore reported by its status and never as a malformed line.
  */
 
-import { tryParsingJSON } from "@mailwoman/core/values/json"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { z } from "zod"
 
 /**

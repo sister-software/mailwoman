@@ -30,7 +30,7 @@
  */
 
 import { sha256File } from "@mailwoman/core/crypto/hash"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilder } from "path-ts"
 
 import type { FetchSummary, SourceCollectionManifest, SourceManifest } from "#sdk/fetch/download"

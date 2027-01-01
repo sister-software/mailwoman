@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Reversible MapLibre style-layer suppression for 2D bridge decks beneath loaded 3D bridges.
+ * Reversible MapLibre style-layer suppression for 2D bridge decks beneath loaded 3D bridges,
+ * arbitrated through {@linkcode RuntimeStyleCoordinator} so bridge corridor exclusions
+ * compose with `LayerToggleControl` filters instead of overwriting them.
  */
 
 import {
@@ -11,6 +13,13 @@ import {
 	isBridgeDeckStyleLayer,
 } from "@mailwoman/cartographer/base/bridge-suppression"
 import type { FilterSpecification, Map as MapLibreMap } from "maplibre-gl"
+
+import { getRuntimeStyleCoordinator } from "../runtime-style-coordinator.ts"
+
+/**
+ * Owner key used for bridge-corridor filter clauses on {@linkcode RuntimeStyleCoordinator}.
+ */
+export const BRIDGE_SUPPRESSION_FILTER_OWNER = "bridge-suppression"
 
 /**
  * Saved original filters keyed by `roads_bridges_*` style layer ID so 404 or unload restores them.
@@ -37,6 +46,9 @@ export function applyLoadedBridgeCorridorSuppression(
 		return
 	}
 
+	const coordinator = getRuntimeStyleCoordinator(map)
+	const exclusionClause = buildBridgeCorridorExclusionFilter(undefined, corridors)
+
 	for (const layer of style.layers) {
 		if (!("source" in layer) || !isBridgeDeckStyleLayer(layer.id) || !map.getLayer(layer.id)) continue
 
@@ -44,26 +56,15 @@ export function applyLoadedBridgeCorridorSuppression(
 			savedFilters.set(layer.id, map.getFilter(layer.id) as FilterSpecification | undefined)
 		}
 
-		const original = savedFilters.get(layer.id)
-		const combined = buildBridgeCorridorExclusionFilter(original, corridors)
-
-		map.setFilter(layer.id, combined ?? null)
+		coordinator.setFilterClause(BRIDGE_SUPPRESSION_FILTER_OWNER, layer.id, exclusionClause)
 	}
 }
 
 /**
- * Restores every modified `roads_bridges_*` style layer to its saved pre-suppression filter.
+ * Restores every modified `roads_bridges_*` style layer to its pre-suppression filter.
  */
 export function restoreBridgeCorridorSuppression(map: MapLibreMap, savedFilters: SavedBridgeLayerFilters): void {
-	for (const [layerID, original] of savedFilters) {
-		try {
-			if (map.getLayer(layerID)) {
-				map.setFilter(layerID, original ?? null)
-			}
-		} catch {
-			// Skip filter restoration while MapLibre tears down a style.
-		}
-	}
-
+	const coordinator = getRuntimeStyleCoordinator(map)
+	coordinator.clearOwnerFilters(BRIDGE_SUPPRESSION_FILTER_OWNER)
 	savedFilters.clear()
 }

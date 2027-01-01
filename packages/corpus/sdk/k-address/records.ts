@@ -15,9 +15,8 @@
 import { formatDualRegimeAddress, kAddressConventionFor } from "@mailwoman/codex/k-address/conventions"
 import { AddressingRegime } from "@mailwoman/codex/k-address/types"
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import type { LayerTier } from "@mailwoman/core/layers/schema"
 import { AddressLifecycleStatus } from "@mailwoman/core/resolver"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
+import type { LayerTier } from "@mailwoman/license/publication"
 import {
 	AddressNameForm,
 	type AddressRecord,
@@ -30,6 +29,7 @@ import {
 	normalizeStreetForKeyLocale,
 	parseStreetLocale,
 } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import type { PathBuilderLike } from "path-ts"
 import { CSVSpliterator } from "spliterator"
 

@@ -9,7 +9,7 @@ import { DistrictBoundaryLayer, DistrictLabelLayer } from "#base/districts"
 import { createRoadMarkingLayers, NonRoadInfrastructureLayers, RoadMarkingLayers } from "#base/infrastructure"
 import {
 	createOneWayArrowLayer,
-	createOverlayLabelLayers,
+	createOverlayLabelBands,
 	createPavementLabelLayers,
 	OneWayArrowLayer,
 } from "#base/labels"
@@ -29,14 +29,8 @@ import {
 	OceanIsobathLabelLayers,
 	OceanLayers,
 } from "#base/ocean"
-import {
-	AirportRunwayLayers,
-	BridgeRoadLayers,
-	createRoadLayerSets,
-	SurfaceRoadLayers,
-	TunnelRoadLayers,
-} from "#base/roads"
-import { HillshadeCoarseZ4TileSetID, HillshadeCoarseZ5TileSetID, HillshadeTileSetID } from "#base/terrain"
+import { AirportRunwayLayers, createRoadLayerSets } from "#base/roads"
+import { ReliefLayers } from "#base/terrain"
 import { MailwomanBaseTileSetID, MailwomanStreetsTileSetID } from "#base/theme"
 import { TreeLayers, TreePointsAnchorLayer } from "#base/trees"
 import {
@@ -51,147 +45,85 @@ import {
 	WaterOutlineLayer,
 } from "#base/water"
 import type { LookConfig } from "#look/types"
-import { LayerID } from "#styles/layers"
 
 /**
- * Layer id for the z4 low-zoom multidirectional hillshade underlay.
+ * Ordered Z-order bands of Mailwoman's native Earth style.
  */
-export const HillsZ4LayerID = LayerID(HillshadeTileSetID, "hills-z4")
+export const EARTH_SLOTS = [
+	"canvas",
+	"landcover",
+	"relief",
+	"sub-boundaries",
+	"ocean",
+	"inland-water",
+	"over-water-landuse",
+	"tunnels",
+	"surface-roads",
+	"national-borders",
+	"surface-markings",
+	"footprints",
+	"bridges",
+	"water-outlines",
+	"non-road-infrastructure",
+	"bridge-markings",
+	"structures-3d",
+	"undersea-labels",
+	"point-labels",
+	"overlays",
+] as const
 
 /**
- * Layer id for the z5 low-zoom multidirectional hillshade underlay.
+ * One canonical Z-order slot name from {@linkcode EARTH_SLOTS}.
  */
-export const HillsZ5LayerID = LayerID(HillshadeTileSetID, "hills-z5")
+export type EarthSlot = (typeof EARTH_SLOTS)[number]
 
 /**
- * Layer id for the primary multidirectional hillshade raster drawn beneath the ocean fill.
+ * Mapbox Standard compatibility slot aliases mapped onto {@linkcode EARTH_SLOTS}.
  */
-export const HillsLayerID = LayerID(HillshadeTileSetID, "hills")
+export const STANDARD_SLOT_ALIASES = {
+	bottom: "tunnels",
+	middle: "structures-3d",
+	top: "overlays",
+} as const satisfies Record<string, EarthSlot>
 
 /**
- * Layer id for the secondary slope-weighted relief raster drawn directly above {@link HillsLayerID}.
+ * Mapbox Standard slot alias (`"bottom" | "middle" | "top"`).
  */
-export const HillsSlopeLayerID = LayerID(HillshadeTileSetID, "hills-slope")
+export type StandardSlotAlias = keyof typeof STANDARD_SLOT_ALIASES
 
-const MULTIDIRECTIONAL_HILLSHADE_BASE_PAINT = {
-	"hillshade-method": "multidirectional" as const,
-	"hillshade-illumination-anchor": "map" as const,
-	"hillshade-illumination-direction": [315, 270, 20],
-	"hillshade-illumination-altitude": [30, 30, 30],
-	"hillshade-highlight-color": ["rgba(255, 252, 238, 0.62)", "rgba(252, 248, 236, 0.45)", "rgba(244, 248, 252, 0.35)"],
-	"hillshade-shadow-color": ["rgba(48, 68, 86, 0.46)", "rgba(62, 78, 92, 0.34)", "rgba(72, 86, 98, 0.28)"],
+/**
+ * Any canonical {@linkcode EarthSlot} or Mapbox Standard {@linkcode StandardSlotAlias}.
+ */
+export type EarthSlotKey = EarthSlot | StandardSlotAlias
+
+/**
+ * Metadata key stamped on every composed Earth layer recording its {@linkcode EarthSlot}.
+ */
+export const EARTH_SLOT_METADATA_KEY = "mailwoman:slot"
+
+/**
+ * Resolves a canonical {@linkcode EarthSlot} or Mapbox Standard alias to its {@linkcode EarthSlot}.
+ */
+export function resolveEarthSlot(slot: EarthSlotKey): EarthSlot {
+	return slot in STANDARD_SLOT_ALIASES ? STANDARD_SLOT_ALIASES[slot as StandardSlotAlias] : (slot as EarthSlot)
 }
 
 /**
- * z4 Terrarium multidirectional hillshade underlay.
- *
- * Fades in from z3 to z3.45 and dissolves into z5 relief from z3.55 to z4.05.
+ * Returns a copy of `layer` with `metadata["mailwoman:slot"]` stamped to `slot`.
  */
-const HillsZ4Layer: LayerSpecification = {
-	id: HillsZ4LayerID,
-	type: "hillshade",
-	source: HillshadeCoarseZ4TileSetID,
-	minzoom: 3,
-	maxzoom: 4.1,
-	paint: {
-		...MULTIDIRECTIONAL_HILLSHADE_BASE_PAINT,
-		"hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 3, 0, 3.45, 0.32, 3.55, 0.32, 4.05, 0],
-	},
-}
+export function stampSlotMetadata<T extends LayerSpecification>(layer: T, slot: EarthSlot): T {
+	const existing =
+		layer.metadata && typeof layer.metadata === "object" && !Array.isArray(layer.metadata)
+			? (layer.metadata as Record<string, unknown>)
+			: {}
 
-/**
- * z5 Terrarium multidirectional hillshade underlay.
- *
- * Fades in from z3.55 to z4.05 and dissolves into z6+ relief from z4.5 to z5.05.
- */
-const HillsZ5Layer: LayerSpecification = {
-	id: HillsZ5LayerID,
-	type: "hillshade",
-	source: HillshadeCoarseZ5TileSetID,
-	minzoom: 3.55,
-	maxzoom: 5.1,
-	paint: {
-		...MULTIDIRECTIONAL_HILLSHADE_BASE_PAINT,
-		"hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 3.55, 0, 4.05, 0.38, 4.5, 0.42, 5.05, 0],
-	},
-}
-
-/**
- * Swiss-style multidirectional terrain hillshade drawn over land fills and beneath the ocean fill.
- *
- * Every illumination source sits at `altitude = 30°` (`sin(30°) = 0.5`) so flat plains receive
- * zero washout while mountain slopes receive warm NW sunlit highlights and cool alpine-slate shadows.
- *
- * Fades in from z4.55 to z5.05 over {@link HillsZ5Layer} so Terrarium pyramid steps stay smooth.
- * This layer draws before the opaque ocean fill so ocean slopes stay hidden.
- */
-const HillsLayer: LayerSpecification = {
-	id: HillsLayerID,
-	type: "hillshade",
-	source: HillshadeTileSetID,
-	minzoom: 4.55,
-	maxzoom: 16.5,
-	paint: {
-		...MULTIDIRECTIONAL_HILLSHADE_BASE_PAINT,
-		"hillshade-exaggeration": [
-			"interpolate",
-			["linear"],
-			["zoom"],
-			4.55,
-			0,
-			5.05,
-			0.46,
-			6,
-			0.52,
-			9,
-			0.58,
-			12.5,
-			0.48,
-			14.5,
-			0.28,
-			16,
-			0,
-		],
-	},
-}
-
-/**
- * Slope-weighted secondary relief pass using MapLibre's `combined` shader.
- *
- * `combined` scales shading by `atan(length(deriv))` so flat plains stay untouched.
- * Steep craters, cirques, and canyons gain crisp isotropic definition.
- */
-const HillsSlopeLayer: LayerSpecification = {
-	id: HillsSlopeLayerID,
-	type: "hillshade",
-	source: HillshadeTileSetID,
-	minzoom: 6,
-	maxzoom: 16,
-	paint: {
-		"hillshade-method": "combined",
-		"hillshade-illumination-anchor": "map",
-		"hillshade-illumination-direction": 315,
-		"hillshade-illumination-altitude": 35,
-		"hillshade-highlight-color": "rgba(255, 252, 242, 0.26)",
-		"hillshade-shadow-color": "rgba(52, 68, 84, 0.28)",
-		"hillshade-exaggeration": [
-			"interpolate",
-			["linear"],
-			["zoom"],
-			6,
-			0,
-			6.8,
-			0.18,
-			10,
-			0.26,
-			13,
-			0.3,
-			15,
-			0.14,
-			16,
-			0,
-		],
-	},
+	return {
+		...layer,
+		metadata: {
+			...existing,
+			[EARTH_SLOT_METADATA_KEY]: slot,
+		},
+	}
 }
 
 function withBridgePartition(layer: LayerSpecification, isBridge: boolean): LayerSpecification {
@@ -231,37 +163,25 @@ function assignStreetsSource(layer: LayerSpecification): LayerSpecification {
 }
 
 /**
- * Builds the base map layers for Mailwoman's native guide-map style with localized labels
- * and optional `LookConfig` road and zoom-transition overrides.
+ * Builds the base map layers partitioned by {@linkcode EARTH_SLOTS} with every layer
+ * stamped with `metadata["mailwoman:slot"]` and assigned to its canonical split source.
  */
-export function createBaseLayers(language = "en", look?: LookConfig): LayerSpecification[] {
+export function createBaseLayerBands(language = "en", look?: LookConfig): Record<EarthSlot, LayerSpecification[]> {
 	const hasLookOverrides = Boolean(look?.roads || look?.transitions)
 	const pavementLabels = createPavementLabelLayers(language, hasLookOverrides ? look : undefined)
-	const overlayLabels = createOverlayLabelLayers(language)
+	const overlayBands = createOverlayLabelBands(language, DistrictLabelLayer)
 	const markingLayers = hasLookOverrides ? createRoadMarkingLayers(look) : RoadMarkingLayers
 	const oneWayLayer = hasLookOverrides ? createOneWayArrowLayer(look) : OneWayArrowLayer
 	const oceanLayers = hasLookOverrides ? createOceanLayers(look) : OceanLayers
 	const buildingLayers = hasLookOverrides ? createBuildingLayers(look) : BuildingLayers
 
-	const roadSets = hasLookOverrides
-		? createRoadLayerSets(look)
-		: { tunnel: TunnelRoadLayers, surface: SurfaceRoadLayers, bridge: BridgeRoadLayers }
-
 	const surfaceMarkings = markingLayers.map((layer) => withBridgePartition(layer, false))
 	const surfaceBikeGreenways = surfaceMarkings.filter((layer) => layer.id.endsWith("bike-greenways"))
 	const surfacePavementMarkings = surfaceMarkings.filter((layer) => !layer.id.endsWith("bike-greenways"))
 
-	// Draw surface cycleways above path backings and below road fills so asphalt covers connector stubs.
-	const surfaceOtherIndex = roadSets.surface.findIndex((layer) => layer.id === "roads_other")
-
-	const surfaceRoadsWithGreenways: LayerSpecification[] =
-		surfaceOtherIndex !== -1 && surfaceBikeGreenways.length
-			? [
-					...roadSets.surface.slice(0, surfaceOtherIndex + 1),
-					...surfaceBikeGreenways,
-					...roadSets.surface.slice(surfaceOtherIndex + 1),
-				]
-			: [...roadSets.surface, ...surfaceBikeGreenways]
+	const roadSets = createRoadLayerSets(hasLookOverrides ? look : undefined, {
+		surfaceGreenways: surfaceBikeGreenways,
+	})
 
 	const surfaceRoadPavementLayers: LayerSpecification[] = [
 		...surfacePavementMarkings,
@@ -278,56 +198,52 @@ export function createBaseLayers(language = "en", look?: LookConfig): LayerSpeci
 		...pavementLabels.map((layer) => withBridgePartition(layer, true)),
 	]
 
-	const subplaceIndex = overlayLabels.findIndex((layer) => layer.id === "places_subplace")
+	const rawBands: Record<EarthSlot, LayerSpecification[]> = {
+		canvas: [BackgroundLayer, ...LandUnderlayLayers, EarthFillLayer],
+		landcover: [LandcoverOverviewLayer, ...BelowOceanLanduseLayers, ...AirportRunwayLayers, AirportLanduseLayer],
+		relief: [...ReliefLayers, EarthCliffLayer],
+		"sub-boundaries": [DistrictBoundaryLayer, ...SubNationalBoundaryLayers],
+		ocean: [...oceanLayers, ...OceanCoastLayers],
+		"inland-water": [
+			InlandWaterGlobeFillLayer,
+			InlandWaterCoarseFillLayer,
+			InlandWaterFillLayer,
+			FerryLayer,
+			...WaterLineLayers,
+		],
+		"over-water-landuse": [...AboveOceanLanduseLayers],
+		tunnels: [...roadSets.tunnel],
+		"surface-roads": [...roadSets.surface],
+		"national-borders": [NationalBoundaryLayer],
+		"surface-markings": [...surfaceRoadPavementLayers],
+		footprints: [BuildingFootprintLayer],
+		bridges: [...roadSets.bridge],
+		"water-outlines": [WaterGlobeOutlineLayer, WaterCoarseOutlineLayer, WaterOutlineLayer],
+		"non-road-infrastructure": [...NonRoadInfrastructureLayers],
+		"bridge-markings": [...bridgeRoadPavementLayers],
+		"structures-3d": [...buildingLayers, TreePointsAnchorLayer, ...TreeLayers],
+		"undersea-labels": [FerryDashesLayer, ...OceanIsobathLabelLayers, ...overlayBands.preOcean],
+		"point-labels": [...overlayBands.pointLabels],
+		overlays: [],
+	}
 
-	const overlayLabelsWithDistricts: LayerSpecification[] =
-		subplaceIndex !== -1
-			? [...overlayLabels.slice(0, subplaceIndex), DistrictLabelLayer, ...overlayLabels.slice(subplaceIndex)]
-			: [...overlayLabels, DistrictLabelLayer]
+	const stamped = {} as Record<EarthSlot, LayerSpecification[]>
 
-	const rawBaseLayers: LayerSpecification[] = [
-		BackgroundLayer,
-		...LandUnderlayLayers,
-		EarthFillLayer,
-		LandcoverOverviewLayer,
-		...BelowOceanLanduseLayers,
-		...AirportRunwayLayers,
-		AirportLanduseLayer,
-		HillsZ4Layer,
-		HillsZ5Layer,
-		HillsLayer,
-		HillsSlopeLayer,
-		EarthCliffLayer,
-		DistrictBoundaryLayer,
-		...SubNationalBoundaryLayers,
-		...oceanLayers,
-		...OceanCoastLayers,
-		InlandWaterGlobeFillLayer,
-		InlandWaterCoarseFillLayer,
-		InlandWaterFillLayer,
-		FerryLayer,
-		...WaterLineLayers,
-		...AboveOceanLanduseLayers,
-		...roadSets.tunnel,
-		...surfaceRoadsWithGreenways,
-		NationalBoundaryLayer,
-		...surfaceRoadPavementLayers,
-		BuildingFootprintLayer,
-		...roadSets.bridge,
-		WaterGlobeOutlineLayer,
-		WaterCoarseOutlineLayer,
-		WaterOutlineLayer,
-		...NonRoadInfrastructureLayers,
-		...bridgeRoadPavementLayers,
-		...buildingLayers,
-		TreePointsAnchorLayer,
-		...TreeLayers,
-		FerryDashesLayer,
-		...OceanIsobathLabelLayers,
-		...overlayLabelsWithDistricts,
-	]
+	for (const slot of EARTH_SLOTS) {
+		stamped[slot] = rawBands[slot].map((layer) => stampSlotMetadata(assignStreetsSource(layer), slot))
+	}
 
-	return rawBaseLayers.map(assignStreetsSource)
+	return stamped
+}
+
+/**
+ * Builds the base map layers for Mailwoman's native guide-map style with localized labels
+ * and optional `LookConfig` road and zoom-transition overrides.
+ */
+export function createBaseLayers(language = "en", look?: LookConfig): LayerSpecification[] {
+	const bands = createBaseLayerBands(language, look)
+
+	return EARTH_SLOTS.flatMap((slot) => bands[slot])
 }
 
 /**

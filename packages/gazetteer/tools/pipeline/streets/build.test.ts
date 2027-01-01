@@ -3,7 +3,7 @@
 
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { LayerTier } from "@mailwoman/core/layers"
+import { LayerTier } from "@mailwoman/license/publication"
 import { parseStreetIndex, parseStreetLayerManifest } from "@mailwoman/resolver-wof-sqlite/labels/street/manifest"
 import { describe, expect, it } from "vitest"
 

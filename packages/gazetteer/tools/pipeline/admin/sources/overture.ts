@@ -18,11 +18,11 @@
 import { isOfficialLanguage } from "@mailwoman/codex/country"
 import { simpleSHA3 } from "@mailwoman/core/crypto"
 import { OVERTURE_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import { tryParsingJSON } from "@mailwoman/core/values/json"
 // These imports are type-only because the package is an optional peer that callers load lazily.
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite"
 import { classifyOvertureDivisionName } from "@mailwoman/resolver-wof-sqlite/schema/name-variant"
 import type { OvertureWOFMatchDatabase } from "@mailwoman/resolver-wof-sqlite/schema/overture-match"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import type { DatabaseClient, StatementSync } from "@mailwoman/sqlite/client"
 import { sql } from "kysely"
 

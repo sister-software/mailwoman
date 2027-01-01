@@ -10,7 +10,7 @@
  *   when either field disagrees with `currentVersion` or cannot be located unambiguously.
  */
 
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
+import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 
 interface MCPServerPackageEntry {
 	registryType?: string

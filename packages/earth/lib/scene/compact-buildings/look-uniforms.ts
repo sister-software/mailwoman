@@ -14,7 +14,7 @@ import {
 	type ResolvedSceneLook,
 } from "@mailwoman/cartographer/look"
 import { hexToLinearRGB } from "@mailwoman/cartographer/styles/color"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { CustomRenderMethodInput, Map as MapLibreMap } from "maplibre-gl"
 
 import { filterVisibleSuppressionAreas } from "../landmarks/placement.ts"

@@ -25,7 +25,6 @@ import {
 	createLayerCoverageTable,
 	createLayerManifestTable,
 	LayerFreshnessPolicy,
-	LayerTier,
 	ServingRole,
 	writeLayerCoverage,
 	writeLayerManifest,
@@ -34,6 +33,7 @@ import { pathToFileURL } from "@mailwoman/core/module/file-url"
 import { isoDate } from "@mailwoman/core/utils"
 import { CoverageBasis, EpistemicStatus, NameKind } from "@mailwoman/evidence"
 import { assertAdmissibleLicenseExpression } from "@mailwoman/license/obligations"
+import { LayerTier } from "@mailwoman/license/publication"
 import { getCountryByAlpha2 } from "@mailwoman/registry/iso3166/records"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import {

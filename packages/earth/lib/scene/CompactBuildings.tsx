@@ -24,6 +24,7 @@ import { activeBuildings3dTileset } from "#runtime/basemap/sources"
 import { DWELL_MIN_PITCH, DWELL_MS, type DwellCriteria, useCameraDwell } from "#scene/camera-dwell"
 import type { CityModelsLayer } from "#scene/city-models/layer"
 
+import { COMPACT_BRIDGES_LAYER_ID, COMPACT_BRIDGES_MIN_ZOOM, CompactBridgesLayer } from "./bridges/layer.ts"
 import { shouldEngageCompactBuildings } from "./compact-buildings/handoff.ts"
 import {
 	BUILDING_TEXTURES_LAYER_ID,
@@ -48,7 +49,9 @@ import {
 	resolveLandmarkFetchRequest,
 } from "./landmarks/runtime-catalog.ts"
 import { useSceneLayerHandles, useSceneLookStore } from "./look/bridge.tsx"
-import { findFirstSymbolLayer } from "./mercator-world.ts"
+import { getRuntimeStyleCoordinator } from "./runtime-style-coordinator.ts"
+
+const COMPACT_BUILDINGS_ZOOM_OWNER = "compact-buildings"
 
 /**
  * The highest zoom a MapLibre style layer can declare.
@@ -159,6 +162,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 	const lookStore = useSceneLookStore()
 	const layerHandles = useSceneLayerHandles()
 	const tileset = activeBuildings3dTileset(PRODUCTION_CONFIG)
+	const bridgesTileset = pageSearchParam("bridges3d")
 	const cityModelsEnabled = pageSearchParam("plateau") !== null
 	// The layers wait for the crash guard's reading, and stay off for a load whose guard tripped.
 	const profile = useMemoryProfile()
@@ -191,13 +195,15 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			}
 		}
 
+		const coordinator = getRuntimeStyleCoordinator(map)
+
 		const discoverStyleLayers = () => {
 			const style = map.getStyle()
 
 			if (!style?.layers?.length) return
 
 			if (!map.getLayer(BUILDING_TEXTURES_LAYER_ID)) {
-				map.addLayer(toggleLayer, findFirstSymbolLayer(map))
+				map.addLayer(toggleLayer, coordinator.beforeSlot("point-labels"))
 				map.setLayerZoomRange(BUILDING_TEXTURES_LAYER_ID, COMPACT_BUILDINGS_MIN_ZOOM, MAX_STYLE_ZOOM)
 			}
 
@@ -211,7 +217,13 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 					const minzoom = styleLayer.minzoom ?? 0
 					const maxzoom = styleLayer.maxzoom ?? MAX_STYLE_ZOOM
 					extrusionRanges.set(styleLayer.id, [minzoom, maxzoom])
-					map.setLayerZoomRange(styleLayer.id, minzoom, Math.min(maxzoom, COMPACT_BUILDINGS_MIN_ZOOM))
+
+					coordinator.setClaimedZoomRange(
+						COMPACT_BUILDINGS_ZOOM_OWNER,
+						styleLayer.id,
+						minzoom,
+						Math.min(maxzoom, COMPACT_BUILDINGS_MIN_ZOOM)
+					)
 				}
 			}
 
@@ -242,6 +254,8 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			}
 
 			for (const [id, [minzoom, maxzoom]] of extrusionRanges) {
+				coordinator.releaseZoomRange(COMPACT_BUILDINGS_ZOOM_OWNER, id)
+
 				if (map.getLayer(id)) {
 					map.setLayerZoomRange(id, minzoom, maxzoom)
 				}
@@ -278,6 +292,15 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			buildings.setHiddenAreas([...landmarkFallbackAreasRef.current, ...cityBoundsRef.current])
 		}
 
+		const compactBridges = bridgesTileset
+			? new CompactBridgesLayer({
+					tileURL: (z, x, y) => new URL(`${bridgesTileset}/${z}/${x}/${y}.bin`, PRODUCTION_CONFIG.tileWorkerURL).href,
+					heightSampler: layerHandles.bridgeHeightSampler,
+				})
+			: null
+
+		compactBridges?.setSceneLook(lookStore.resolved)
+
 		const landmarksLayer = new LandmarksLayer({
 			landmarks: PUBLIC_LANDMARKS,
 			resolveModelURL: resolveLandmarkURL,
@@ -287,6 +310,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 					runtimeBaseURL,
 					...(sessionClient ? { getRuntimeToken: (pathname) => sessionClient.getTokenForPath(pathname) } : {}),
 				}),
+			heightSampler: layerHandles.bridgeHeightSampler,
 			onLoadedChange: (loaded, viewBounds) => {
 				const suppression = collectLoadedLandmarkSuppressions(loaded, viewBounds, MAX_HIDDEN_AREAS)
 				buildings.setSuppressedAssemblyIDs(suppression.assemblyIDs)
@@ -296,6 +320,8 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 				applyLoadedBridgeCorridorSuppression(map, activeBridgeCorridors, savedBridgeFilters)
 				layerHandles.setSuppressedBridgeCorridors(activeBridgeCorridors)
 				layerHandles.setActiveLandmarkCredits(collectActiveLandmarkCredits(loaded))
+				layerHandles.bridgeHeightSampler.setLoadedLandmarks(loaded)
+				compactBridges?.setSuppressedCorridors(activeBridgeCorridors)
 			},
 		})
 
@@ -358,9 +384,11 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 		const unsubscribeLook = lookStore.subscribe((resolved) => {
 			buildings.setSceneLook(resolved)
 			landmarksLayer.setSceneLook(resolved)
+			compactBridges?.setSceneLook(resolved)
 		})
 
 		const unregisterLayer = layerHandles.registerCompactBuildings(buildings)
+		const unregisterBridges = compactBridges ? layerHandles.registerCompactBridges(compactBridges) : null
 
 		let endPhase: (() => void) | null = null
 
@@ -385,9 +413,14 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 
 			syncHiddenAreas()
 			endPhase = guardUntilIdle(map)
-			const beforeSymbol = findFirstSymbolLayer(map)
+			const beforeSymbol = getRuntimeStyleCoordinator(map).beforeSlot("point-labels")
 			map.addLayer(buildings, beforeSymbol)
 			map.setLayerZoomRange(COMPACT_BUILDINGS_LAYER_ID, COMPACT_BUILDINGS_MIN_ZOOM, MAX_STYLE_ZOOM)
+
+			if (compactBridges && !map.getLayer(COMPACT_BRIDGES_LAYER_ID)) {
+				map.addLayer(compactBridges, beforeSymbol)
+				map.setLayerZoomRange(COMPACT_BRIDGES_LAYER_ID, COMPACT_BRIDGES_MIN_ZOOM, MAX_STYLE_ZOOM)
+			}
 
 			if (!map.getLayer(LANDMARKS_LAYER_ID)) {
 				map.addLayer(landmarksLayer, beforeSymbol)
@@ -396,6 +429,10 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			if (buildingsHidden) {
 				map.setLayoutProperty(COMPACT_BUILDINGS_LAYER_ID, "visibility", "none")
 				map.setLayoutProperty(LANDMARKS_LAYER_ID, "visibility", "none")
+
+				if (compactBridges && map.getLayer(COMPACT_BRIDGES_LAYER_ID)) {
+					map.setLayoutProperty(COMPACT_BRIDGES_LAYER_ID, "visibility", "none")
+				}
 			}
 
 			if (activeBridgeCorridors.length) {
@@ -425,6 +462,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			}
 
 			unregisterLayer()
+			unregisterBridges?.()
 			unsubscribeLook()
 			map.off("style.load", onStyleReload)
 			map.off("styledata", mount)
@@ -436,16 +474,21 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			restoreBridgeCorridorSuppression(map, savedBridgeFilters)
 			layerHandles.setSuppressedBridgeCorridors([])
 			layerHandles.setActiveLandmarkCredits([])
+			layerHandles.bridgeHeightSampler.setLoadedLandmarks([])
 
 			if (map.getLayer(LANDMARKS_LAYER_ID)) {
 				map.removeLayer(LANDMARKS_LAYER_ID)
+			}
+
+			if (map.getLayer(COMPACT_BRIDGES_LAYER_ID)) {
+				map.removeLayer(COMPACT_BRIDGES_LAYER_ID)
 			}
 
 			if (map.getLayer(COMPACT_BUILDINGS_LAYER_ID)) {
 				map.removeLayer(COMPACT_BUILDINGS_LAYER_ID)
 			}
 		}
-	}, [map, tileset, buildingsEngaged, lookStore, layerHandles])
+	}, [map, tileset, bridgesTileset, buildingsEngaged, lookStore, layerHandles])
 
 	useEffect(() => {
 		if (!map || !budget || !cityModelsEnabled || !buildingsEngaged || !cityDwell.everArmed) return
@@ -472,7 +515,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 
 			cityModels.setActivating(cityArmedRef.current)
 			endPhase = guardUntilIdle(map)
-			map.addLayer(cityModels, findFirstSymbolLayer(map))
+			map.addLayer(cityModels, getRuntimeStyleCoordinator(map).beforeSlot("point-labels"))
 			map.setLayerZoomRange(CITY_MODELS_LAYER_ID, CITY_MODELS_MIN_ZOOM, MAX_STYLE_ZOOM)
 			cityModelsRef.current = cityModels
 		})()

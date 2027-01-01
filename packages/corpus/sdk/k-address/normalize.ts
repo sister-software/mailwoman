@@ -11,8 +11,8 @@
  */
 
 import { kAddressConventionFor } from "@mailwoman/codex/k-address/conventions"
-import { LayerTier } from "@mailwoman/core/layers/schema"
 import { AddressLifecycleStatus } from "@mailwoman/core/resolver"
+import { LayerTier } from "@mailwoman/license/publication"
 
 /**
  * South Korea's domestic-only coordinate license identifier under Road Name

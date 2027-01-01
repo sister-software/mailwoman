@@ -14,7 +14,7 @@ import { writtenPostcode } from "@mailwoman/codex/labels/postcode/written-groups
 import { mxStatePostalAbbreviation } from "@mailwoman/codex/mx/state"
 import { sample } from "@mailwoman/core/math/random"
 import { mulberry32 as makeMulberry32 } from "@mailwoman/core/utils"
-import { tryParsingJSON } from "@mailwoman/core/values/json"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { TextSpliterator } from "spliterator"
 
 import { stableSourceID } from "#adapters/source-id"

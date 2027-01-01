@@ -28,7 +28,7 @@ export const spec = {
 
 const PlacerQuantize: CommandComponent<typeof spec> = ({ options }) => {
 	const state = useCommandTask(async () => {
-		const { quantizeCoarsePlacer } = await import("@mailwoman/core/tools/coarse-placer/quantize")
+		const { quantizeCoarsePlacer } = await import("#tools/coarse-placer/quantize")
 
 		return quantizeCoarsePlacer({ in: options.in, out: options.out }, reportToStderr)
 	})

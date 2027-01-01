@@ -11,7 +11,7 @@
  *   Serialization stays Node-only because it is a build-time operation.
  */
 
-import { tryParsingJSON } from "@mailwoman/core/values/json"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 
 import { BinaryFSTMatcher } from "#fst/binary-matcher"
 import { BinaryFSTDel1Lookup } from "#fst/del1-sidecar"

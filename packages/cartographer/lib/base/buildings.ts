@@ -8,6 +8,7 @@ import type {
 } from "@maplibre/maplibre-gl-style-spec"
 
 import { GuideMapPalette, MailwomanBuildingsTileSetID } from "#base/theme"
+import { withLayerToggle } from "#layer-toggles"
 import type { LookConfig } from "#look/types"
 import type { HighKeyToneOptions } from "#styles/color"
 import { LayerID } from "#styles/layers"
@@ -182,45 +183,51 @@ export function createBuildingLayers(look?: LookConfig): LayerSpecification[] {
 		: buildingOpacity
 
 	return [
-		createBuildingFillStyleLayer(
-			{
-				id: BuildingLayerID("buildings-extruded"),
-				filter: NON_UNDERGROUND_BUILDING_FILTER,
+		withLayerToggle(
+			createBuildingFillStyleLayer(
+				{
+					id: BuildingLayerID("buildings-extruded"),
+					filter: NON_UNDERGROUND_BUILDING_FILTER,
 
-				// Extruded fallback buildings reach full opacity at street zoom with subtle ground-to-roof shading.
-				paint: {
-					"fill-extrusion-color": buildingColor,
-					"fill-extrusion-vertical-gradient": true,
-					"fill-extrusion-opacity": opacityExpr,
+					// Extruded fallback buildings reach full opacity at street zoom with subtle ground-to-roof shading.
+					paint: {
+						"fill-extrusion-color": buildingColor,
+						"fill-extrusion-vertical-gradient": true,
+						"fill-extrusion-opacity": opacityExpr,
+					},
 				},
-			},
-			popStart,
-			popEnd
+				popStart,
+				popEnd
+			),
+			"buildings-3d"
 		),
 
-		{
-			id: "basemap-buildings-outline",
-			type: "line",
-			source: MailwomanBuildingsTileSetID,
-			"source-layer": "buildings",
-			minzoom: 13,
-			filter: NON_UNDERGROUND_BUILDING_FILTER,
-			paint: {
-				"line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.4, 15, 0.65, 18, 1],
-				"line-color": BUILDING_EDGE,
-				"line-opacity": [
-					"interpolate",
-					["linear"],
-					["zoom"],
-					13,
-					0,
-					14,
-					["case", isModeled, 0, 0.65],
-					15,
-					["case", isModeled, 0, 0.8],
-				],
+		withLayerToggle(
+			{
+				id: "basemap-buildings-outline",
+				type: "line",
+				source: MailwomanBuildingsTileSetID,
+				"source-layer": "buildings",
+				minzoom: 13,
+				filter: NON_UNDERGROUND_BUILDING_FILTER,
+				paint: {
+					"line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.4, 15, 0.65, 18, 1],
+					"line-color": BUILDING_EDGE,
+					"line-opacity": [
+						"interpolate",
+						["linear"],
+						["zoom"],
+						13,
+						0,
+						14,
+						["case", isModeled, 0, 0.65],
+						15,
+						["case", isModeled, 0, 0.8],
+					],
+				},
 			},
-		},
+			"building-footprints"
+		),
 	]
 }
 
@@ -311,21 +318,24 @@ export const BUILDING_MATERIAL_TONES = {
  *
  * Elevated skybridges (`min_height > 0`) are excluded so streets remain visible beneath them.
  */
-export const BuildingFootprintLayer: LayerSpecification = {
-	id: "buildings",
-	type: "fill",
-	source: MailwomanBuildingsTileSetID,
-	"source-layer": "buildings",
-	minzoom: 13,
-	filter: [
-		"all",
-		["in", ["get", "kind"], ["literal", ["building", "building_part"]]],
-		NON_UNDERGROUND_BUILDING_FILTER,
-		["==", ["coalesce", ["get", "min_height"], 0], 0],
-	],
-	paint: {
-		"fill-color": buildingColor,
-		// Urban building footprints enter the vector tiles at z13, so fade them in quickly across z13..13.5.
-		"fill-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0, 13.5, 0.92],
+export const BuildingFootprintLayer: LayerSpecification = withLayerToggle(
+	{
+		id: "buildings",
+		type: "fill",
+		source: MailwomanBuildingsTileSetID,
+		"source-layer": "buildings",
+		minzoom: 13,
+		filter: [
+			"all",
+			["in", ["get", "kind"], ["literal", ["building", "building_part"]]],
+			NON_UNDERGROUND_BUILDING_FILTER,
+			["==", ["coalesce", ["get", "min_height"], 0], 0],
+		],
+		paint: {
+			"fill-color": buildingColor,
+			// Urban building footprints enter the vector tiles at z13, so fade them in quickly across z13..13.5.
+			"fill-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0, 13.5, 0.92],
+		},
 	},
-}
+	"building-footprints"
+)

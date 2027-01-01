@@ -85,5 +85,8 @@
 		"hono": "^4.13.24",
 		"mailwoman": "workspace:*",
 		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"@mailwoman/sdk": "workspace:*"
 	}
 }

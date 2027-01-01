@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { type ChildProcess, spawnProcess } from "@mailwoman/core/scripting/process"
-import { defineStateMachine } from "@mailwoman/core/state-machine"
+
+import { defineStateMachine } from "#tooling/state-machine"
 
 /**
  *   Long-running child processes, polled rather than awaited: a gauntlet outlives

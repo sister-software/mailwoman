@@ -6,7 +6,7 @@
  */
 
 import { toValhallaLocation } from "@mailwoman/core/geocode/access-hint"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
 import {

@@ -8,6 +8,7 @@
  * Adds white inner lane stripes and periodic bicycle pavement medallions.
  */
 
+import { ASPHALT_ZOOM_HYSTERESIS } from "@mailwoman/cartographer/base/asphalt-mode"
 import {
 	type BridgeCorridorRing,
 	polylineIntersectsBridgeCorridors,
@@ -21,10 +22,10 @@ import { linearPolylines } from "@mailwoman/spatial/geometries/line-string"
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap, MapSourceDataEvent } from "maplibre-gl"
 
 import { MIN_DRAW_OPACITY } from "../dither.ts"
-import { ASPHALT_ZOOM_HYSTERESIS } from "../look/asphalt-mode.ts"
 import { isTileBehindGlobeHorizon, mercatorWorld } from "../mercator-world.ts"
 import { buildRoadCarriagewayIndex, type RoadCarriagewayIndex } from "../road-carriageways.ts"
 import { queryCachedBikeLaneFeatures, queryCachedRoadsFeatures, resolveRoadsSourceID } from "../roads-source-cache.ts"
+import { getRuntimeStyleCoordinator } from "../runtime-style-coordinator.ts"
 import { DEFAULT_THRESHOLD_TRANSITION_MS, ThresholdTransition } from "../threshold-transition.ts"
 import { linkSceneProgram, PROJECTION_UNIFORMS, type SceneProgram } from "../webgl.ts"
 import {
@@ -306,7 +307,6 @@ export class BikeLanesLayer implements CustomLayerInterface {
 	#emptyAtRev = new Map<number, number>()
 	#sourceRevision = 0
 	#settledRevision = -1
-	#savedVisibilities = new Map<string, "visible" | "none" | undefined>()
 	#syncFrame = 0
 	#frame = 0
 	#gpuBytes = 0
@@ -410,26 +410,17 @@ export class BikeLanesLayer implements CustomLayerInterface {
 	}
 
 	#muteFallbackStyleLayers(map: MapLibreMap): void {
+		const coordinator = getRuntimeStyleCoordinator(map)
+
 		for (const layerID of this.#mutedLayerIDs) {
 			if (!map.getLayer(layerID)) continue
 
-			if (!this.#savedVisibilities.has(layerID)) {
-				const prior = map.getLayoutProperty(layerID, "visibility")
-				this.#savedVisibilities.set(layerID, prior === "visible" || prior === "none" ? prior : undefined)
-			}
-
-			map.setLayoutProperty(layerID, "visibility", "none")
+			coordinator.setVisibilityLease(`takeover:${this.id}`, layerID, false)
 		}
 	}
 
 	#restoreFallbackStyleLayers(map: MapLibreMap): void {
-		for (const [layerID, prior] of this.#savedVisibilities) {
-			if (map.getLayer(layerID)) {
-				map.setLayoutProperty(layerID, "visibility", prior ?? "visible")
-			}
-		}
-
-		this.#savedVisibilities.clear()
+		getRuntimeStyleCoordinator(map).clearOwnerVisibilityLeases(`takeover:${this.id}`)
 	}
 
 	#createRibbonVAO(

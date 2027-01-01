@@ -12,7 +12,7 @@
  */
 
 import { integerArgument, parseArguments, requiredArgument } from "@mailwoman/core/scripting/arguments"
-import { orderedJSON } from "@mailwoman/core/values/json"
+import { orderedJSON } from "@mailwoman/sdk/values/json"
 import { openSourceRightsAdmission, writeSourceRightsRecord } from "@mailwoman/source-register/corpus-inputs"
 
 import { buildRegistryCorpus, REGISTRY_LOCALES, type RegistryLocale } from "#sdk/cjk/registry"

@@ -11,7 +11,7 @@
  */
 
 import { CommandError } from "@mailwoman/core/scripting/command"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { Box, Text } from "ink"
 
 import {

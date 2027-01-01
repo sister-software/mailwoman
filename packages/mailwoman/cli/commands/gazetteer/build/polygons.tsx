@@ -7,8 +7,8 @@
  *   Sealed 0444.
  */
 
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { PolygonBuildCounts } from "@mailwoman/gazetteer/tools/pipeline/admin/polygons"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { type CommandSpec, CommandTaskResult, type CommandComponent, useCommandTask, useStageProgress } from "#cli-kit"
 

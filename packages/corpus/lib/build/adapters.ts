@@ -9,7 +9,7 @@
 import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
-import { canonicalJSON } from "@mailwoman/core/values/json"
+import { canonicalJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilder } from "path-ts"
 
 import type { BuildStage } from "#build/types"

@@ -37,6 +37,7 @@
 		"@mailwoman/api-kit": "workspace:*",
 		"@mailwoman/cartographer": "workspace:*",
 		"@mailwoman/core": "workspace:*",
+		"@mailwoman/sdk": "workspace:*",
 		"hono": "^4.13.24",
 		"pmtiles": "^4.5.0"
 	},

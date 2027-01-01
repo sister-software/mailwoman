@@ -14,7 +14,7 @@
 
 import { sha256File } from "@mailwoman/core/crypto/hash"
 import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { TextSpliterator } from "spliterator"
 
 import type { GroupingReport } from "#tools/dev-tools/registry/groupings"

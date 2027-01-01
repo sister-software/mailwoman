@@ -11,11 +11,11 @@
 import type { R2Bucket } from "@cloudflare/workers-types"
 import { DEFAULT_LOCALE } from "@mailwoman/browser-runtime/classify"
 import { hexOf, sha256Bytes } from "@mailwoman/core/crypto/digest"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
 import {
 	validateLearnedRankerArtifact,
 	type LearnedCandidateRankerArtifact,
 } from "@mailwoman/resolver/ranking/learned-ranker"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 
 import { readMaybeGzipR2Bytes } from "#span-index"
 

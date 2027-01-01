@@ -35,7 +35,7 @@
 	"dependencies": {
 		"@mailwoman/api": "workspace:*",
 		"@mailwoman/api-kit": "workspace:*",
-		"@mailwoman/core": "workspace:*",
+		"@mailwoman/sdk": "workspace:*",
 		"hono": "^4.13.24"
 	},
 	"devDependencies": {

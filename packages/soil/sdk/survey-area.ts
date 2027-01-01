@@ -3,7 +3,7 @@
 
 import { runFile } from "@mailwoman/core/scripting/process"
 import { normalizeWhitespace } from "@mailwoman/core/strings/format"
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
+import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { ParsedGeometry } from "@mailwoman/spatial"
 import type { PathBuilderLike } from "path-ts"
 

@@ -6,7 +6,7 @@
  */
 
 import { spawnProcess } from "@mailwoman/core/scripting/process"
-import { tryParsingJSON } from "@mailwoman/core/values/json"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"
 

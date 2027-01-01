@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { escapeRegExp } from "@mailwoman/core/strings/regexp"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 /**
  *   OverpassQL export emitter over a POI intent (spec §1: "we print the query. we never run it").

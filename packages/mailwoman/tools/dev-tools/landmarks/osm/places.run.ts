@@ -15,24 +15,24 @@ import { statPath } from "@mailwoman/core/fs/readers/stat"
 import {
 	createLayerManifestTable,
 	LayerFreshnessPolicy,
-	LayerTier,
 	osmPlanetArtifactKey,
 	OSMPlanetArtifactKind,
 	recordOSMPlanetArtifact,
 	writeLayerManifest,
 } from "@mailwoman/core/layers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { resolveWOFRepo } from "@mailwoman/gazetteer/whosonfirst/extract-repo"
 import { OUTCOMES_REPO } from "@mailwoman/gazetteer/whosonfirst/outcomes/definition"
 import { createOutcomeEvidenceTable } from "@mailwoman/gazetteer/whosonfirst/outcomes/evidence"
 import { readPinnedOutcomeSpec } from "@mailwoman/gazetteer/whosonfirst/outcomes/read"
+import { LayerTier } from "@mailwoman/license/publication"
 import {
 	createLandmarkTables,
 	LANDMARK_NAME_COLUMNS,
 	type LandmarkDatabase,
 } from "@mailwoman/resolver-wof-sqlite/landmark"
 import { writeOutcomeDefaults } from "@mailwoman/resolver-wof-sqlite/outcome/schema"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { buildSealedArtifact } from "@mailwoman/sqlite/sealed/build"
 import { resolvePath } from "path-ts"
 

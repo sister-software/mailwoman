@@ -25,10 +25,10 @@
 
 import { readLocalJSONFile, tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { actionOperations, actionPurposes, LicenseAction } from "@mailwoman/license/actions"
 import type { UsePurpose } from "@mailwoman/license/decision"
 import type { SourceOperation } from "@mailwoman/license/operations"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import {
 	auditTrainingManifest,
 	ingestEligibilityProblems,

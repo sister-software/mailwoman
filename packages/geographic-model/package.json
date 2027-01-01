@@ -79,6 +79,7 @@
 	"dependencies": {
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/poi-taxonomy": "workspace:*",
+		"@mailwoman/sdk": "workspace:*",
 		"type-fest": "^6.0.3"
 	},
 	"devDependencies": {

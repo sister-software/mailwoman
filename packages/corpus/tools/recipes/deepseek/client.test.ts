@@ -7,8 +7,8 @@
 
 import { createFakeClock } from "@mailwoman/core/api/test-clocks"
 import { type StubRequestConfig, stubTransport } from "@mailwoman/core/api/test-transport"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
 import { silentLogger } from "@mailwoman/logger"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { describe, expect, it } from "vitest"
 
 import {

@@ -12,8 +12,8 @@ import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { silentLogger } from "@mailwoman/logger"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { readAddressSourceRegister } from "@mailwoman/source-register"
 import {
 	createSourceRightsAdmission,

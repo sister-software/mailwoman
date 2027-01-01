@@ -73,6 +73,7 @@
 		"@mailwoman/evidence": "workspace:*",
 		"@mailwoman/license": "workspace:*",
 		"@mailwoman/logger": "workspace:*",
+		"@mailwoman/sdk": "workspace:*",
 		"path-ts": "^2.5.0"
 	},
 	"engines": {

@@ -7,10 +7,11 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { type LayerManifest, LayerTier } from "@mailwoman/core/layers"
+import type { LayerManifest } from "@mailwoman/core/layers"
 import { repoRootPath } from "@mailwoman/core/paths"
 import { indiaPostPINID } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { isoDate } from "@mailwoman/core/utils"
+import { LayerTier } from "@mailwoman/license/publication"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

@@ -20,11 +20,11 @@ import { UK_POSTCODE_PATTERN } from "@mailwoman/codex/gb"
 // These must not drift from `parse`, so this repo-local diagnostic imports the same modules.
 import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { anchorLookupFromPostcodes } from "@mailwoman/neural/channels/anchor-inference"
 import { collectMatches } from "@mailwoman/neural/labels/postcode"
 import { normalizeInputCase } from "@mailwoman/normalize/case"
 import { PostcodeBinaryLookup } from "@mailwoman/postcode/binary-resolver"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { JSONSpliterator } from "spliterator"
 
 const GB_INWARD_LENGTH = 3

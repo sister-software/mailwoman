@@ -19,7 +19,7 @@
 import { git, trackedFiles } from "@mailwoman/core/repo/git"
 import { runFile } from "@mailwoman/core/scripting/process"
 import { stripANSI } from "@mailwoman/core/strings/terminal"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { TextSpliterator } from "spliterator"
 import { z } from "zod"
 

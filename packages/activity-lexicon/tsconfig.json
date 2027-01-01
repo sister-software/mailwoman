@@ -9,5 +9,10 @@
 	},
 	"include": ["./lib/**/*"],
 	"exclude": ["./out/**/*", "./test/**/*", "./**/*.test.ts", "./**/*.test.tsx"],
-	"references": [{ "path": "../core" }, { "path": "../geographic-model" }, { "path": "../variant-aliases" }]
+	"references": [
+		{ "path": "../sdk" },
+		{ "path": "../core" },
+		{ "path": "../geographic-model" },
+		{ "path": "../variant-aliases" }
+	]
 }

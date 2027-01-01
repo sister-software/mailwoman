@@ -7,7 +7,7 @@
  */
 
 import { GeocodeResultKind, type GeocodeResult } from "@mailwoman/core/geocode"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { describe, expect, test } from "vitest"
 
 import { formatGeocodeGeoJSON, formatGeocodeGeoJSONSeq, writeGeocodeStream } from "#cli/native/commands/geocode/geojson"

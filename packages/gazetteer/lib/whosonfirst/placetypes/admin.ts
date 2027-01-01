@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { isAlpha2LanguageCode, isAlpha3bLanguageCode } from "@mailwoman/core/resources/languages"
 import {
 	type Alpha2LanguageCode,
 	type Alpha3bLanguageCode,
 	Alpha3bToAlpha2,
-} from "@mailwoman/core/resources/languages/types.gen"
+	isAlpha2LanguageCode,
+	isAlpha3bLanguageCode,
+} from "@mailwoman/registry/iso639/codes"
 import type { GeoFeature, GeometryLiteral } from "@mailwoman/spatial"
 
 import { isEDTFDate } from "#whosonfirst/edtf"

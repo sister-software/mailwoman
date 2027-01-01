@@ -645,11 +645,13 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 
 		const {
 			stampManifest: { buildSHA },
-			layers: { LayerFreshnessPolicy, LayerTier },
+			layers: { LayerFreshnessPolicy },
+			publication: { LayerTier },
 			paths: { repoRootPath },
 		} = await allKeyed({
 			stampManifest: import("@mailwoman/gazetteer/tools/pipeline/manifest/stamp-manifest"),
 			layers: import("@mailwoman/core/layers"),
+			publication: import("@mailwoman/license/publication"),
 			paths: import("@mailwoman/core/paths"),
 		})
 

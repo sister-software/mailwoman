@@ -18,7 +18,7 @@
  */
 
 import type { ResolutionMeasurementOptions } from "@mailwoman/core/layers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { classifyFeatureCells } from "@mailwoman/spatial"
 
 import { CoastalCellIndex, type CellIndexMeasurement } from "#sdk/cells"

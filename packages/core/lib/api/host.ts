@@ -5,7 +5,7 @@
  * @file Hostname handling shared by designated http clients' allowlists.
  */
 
-import { ResourceError } from "#errors/schema"
+import { ResourceError } from "@mailwoman/sdk/errors/schema"
 
 /**
  * A trailing dot makes a hostname fully qualified.

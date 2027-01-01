@@ -13,6 +13,7 @@
 	"include": ["./lib/**/*"],
 	"exclude": ["./out/**/*", "./**/*.test.ts"],
 	"references": [
+		{ "path": "../sdk" },
 		{ "path": "../api" },
 		{ "path": "../core" },
 		{ "path": "../license" },

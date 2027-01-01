@@ -18,8 +18,8 @@
  *   The column also needs a `street_norm` index before this backend is wired in production.
  */
 
-import { parseJSONStrict } from "@mailwoman/core/values/json"
 import { foldStreetSurface, type StreetEvidenceScope, type StreetLocalityEvidence } from "@mailwoman/resolver"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import { SQLiteLookup } from "@mailwoman/sqlite/lookup"
 import type { PathBuilderLike } from "path-ts"

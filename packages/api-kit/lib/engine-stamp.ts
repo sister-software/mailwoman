@@ -15,7 +15,7 @@
  *   The bin (`lib/cli.ts`) is the wiring layer that resolves the stamp and passes it in.
  */
 
-import type { EngineStamp } from "@mailwoman/core/license"
+import type { EngineStamp } from "@mailwoman/sdk/wire/geocode"
 import type { MiddlewareHandler } from "hono"
 import { z } from "zod"
 

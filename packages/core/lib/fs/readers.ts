@@ -11,12 +11,12 @@
 import { readFileSync } from "node:fs"
 import { readFile } from "node:fs/promises"
 
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 
 import { isDirectory, open } from "#fs/readers/stat"
 import { compareByScalarValue } from "#strings/compare"
-import { parseJSONStrict } from "#values/json"
 
 export type { Dirent, PathLike, Stats } from "node:fs"
 export type { FileHandle } from "node:fs/promises"

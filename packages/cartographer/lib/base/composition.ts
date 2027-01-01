@@ -10,22 +10,27 @@ import type {
 	TerrainSpecification,
 } from "@maplibre/maplibre-gl-style-spec"
 
-import { BaseLayers, createBaseLayers } from "#base/layers"
+import { applyAsphaltModeToLayers, DEFAULT_ASPHALT_TRANSITION_MS, EARTH_INITIAL_STYLE_STATE } from "#base/asphalt-mode"
+import { deriveCompanionSources, DERIVED_SOURCES } from "#base/derived-sources"
+import {
+	createBaseLayerBands,
+	EARTH_SLOTS,
+	type EarthSlot,
+	type EarthSlotKey,
+	resolveEarthSlot,
+	stampSlotMetadata,
+} from "#base/layers"
 import { createLandUnderlaySource, LandUnderlayTileSetID } from "#base/ocean"
+import { ASPHALT_END_ZOOM, ASPHALT_START_ZOOM } from "#base/road-width"
 import {
 	BathymetryContoursTileSetID,
 	BathymetryTileSetID,
 	createBathymetryContoursSource,
 	createBathymetrySource,
 	createTerrainDEMSource,
-	HillshadeCoarseZ4TileSetID,
-	HillshadeCoarseZ5TileSetID,
 	HillshadeTileSetID,
-	TerrainTileSetID,
 } from "#base/terrain"
 import {
-	MailwomanBaseCoarseTileSetID,
-	MailwomanBaseGlobeTileSetID,
 	MailwomanBaseTileSetID,
 	MailwomanBuildingsTileSetID,
 	MailwomanCommercialTileSetID,
@@ -46,14 +51,8 @@ import {
 } from "#base/trees"
 import type { LookConfig } from "#look/types"
 import { PROTOMAPS_GLYPHS_URL, PROTOMAPS_SPRITE_URL } from "#styles/assets"
-import {
-	LayerSpecificationList,
-	type LayerSpecificationListInput,
-	type LayerSpecificationListItem,
-} from "#styles/layers"
+import { LayerSpecificationList, type LayerSpecificationListInput } from "#styles/layers"
 import type { TileSetSourceRecord } from "#styles/sources"
-
-// #endregion
 
 // #region Spec Creators
 
@@ -85,19 +84,27 @@ export function createSkySpec(spec?: Partial<SkySpecification>): SkySpecificatio
 
 // #endregion
 
-// #region Style Composition
+// #region Pure Slot-Based Composition
 
-export interface StyleSpecificationComposition {
+/**
+ * Input options for {@linkcode composeEarthStyle}.
+ */
+export interface EarthStyleOptions {
 	sources: Record<string, SourceSpecification>
+	/**
+	 * Slot-targeted layer insertions appended at the end of each {@linkcode EARTH_SLOTS} band
+	 * (or Mapbox Standard slot alias `"bottom" | "middle" | "top"`).
+	 */
+	slots?: Partial<Record<EarthSlotKey, readonly LayerSpecification[]>>
+	/**
+	 * Optional legacy `beforeID`/`afterID` insertions kept for compatibility callers.
+	 */
 	layers?: LayerSpecificationListInput[]
 	light?: Partial<LightSpecification>
 	sky?: Partial<SkySpecification>
 	terrain?: Partial<TerrainSpecification>
 	/**
-	 * The layer list every `layers` entry inserts into.
-	 *
-	 * Earth's basemap layers by default.
-	 * A body with no roads, water or buildings brings its own.
+	 * Custom base layer list replacing Earth's native bands.
 	 */
 	baseLayers?: LayerSpecification[]
 	/**
@@ -105,248 +112,293 @@ export interface StyleSpecificationComposition {
 	 */
 	language?: string
 	/**
-	 * Optional Look Dev configuration applied to road colors and zoom transitions
-	 * when `baseLayers` is omitted.
+	 * Optional Look Dev configuration applied to road colors and zoom transitions.
 	 */
 	look?: LookConfig
 	/**
+	 * Transition duration in milliseconds for `global-state` asphalt paint switches.
+	 */
+	asphaltTransitionMs?: number
+	/**
+	 * Whether to run the compile-time `global-state` asphalt pass and emit root `state`.
+	 *
+	 * Defaults to `true` for native Earth styles and `false` when `baseLayers` is provided.
+	 */
+	asphaltMode?: boolean
+	/**
 	 * The `hillshade` source.
 	 *
-	 * Earth's terrarium DEM by default; `null` adds no such source.
+	 * Earth's Terrarium DEM by default; `null` adds no such source.
 	 */
 	hillshadeSource?: SourceSpecification | null
 	/**
 	 * The sprite URL.
 	 *
-	 * Earth's Protomaps v4 sprite by default; `null` omits the key, for a style with no icons.
+	 * Earth's Protomaps v4 sprite by default; `null` omits the key.
 	 */
 	sprite?: string | null
 	glyphs?: string
 }
 
-/**
- * A stateful class for composing a style specification.
- */
-export class StyleSpecificationComposer {
-	layersList: LayerSpecificationList
-	light: LightSpecification
-	sky: SkySpecification
-	// terrain: TerrainSpecification
-	sources: TileSetSourceRecord
-	sprite: string | null
-	glyphs: string
+const DERIVED_SOURCE_IDS: ReadonlySet<string> = new Set(DERIVED_SOURCES.map((entry) => entry.id))
 
-	constructor(spec: StyleSpecificationComposition) {
-		this.light = createLightSpec(spec.light)
-		this.sky = createSkySpec(spec.sky)
-		this.sprite = spec.sprite === undefined ? PROTOMAPS_SPRITE_URL : spec.sprite
-		this.glyphs = spec.glyphs ?? PROTOMAPS_GLYPHS_URL
+function buildSources(options: EarthStyleOptions): TileSetSourceRecord {
+	const hillshadeSource = options.hillshadeSource === undefined ? createTerrainDEMSource() : options.hillshadeSource
 
-		// this.terrain = {
-		// 	source: TerrainTileSetID,
-		// 	...spec.terrain,
-		// }
-
-		const hillshadeSource = spec.hillshadeSource === undefined ? createTerrainDEMSource() : spec.hillshadeSource
-
-		// Cap 3D terrain mesh DEM zoom at z11 so pitched regional views sample one DEM level.
-		// Hillshade keeps full z15 detail for close-up 2D slope shading.
-		const terrainMeshSource =
-			hillshadeSource && hillshadeSource.type === "raster-dem"
-				? { ...hillshadeSource, maxzoom: Math.min(hillshadeSource.maxzoom ?? 15, 11) }
-				: hillshadeSource
-
-		// Cap low-zoom hillshade DEM clones at z4 and z5 so Terrarium pyramid steps crossfade
-		// across 3.5z and 4.5z instead of snapping in a single frame.
-		const hillshadeZ4Source =
-			!spec.baseLayers && hillshadeSource && hillshadeSource.type === "raster-dem"
-				? { ...hillshadeSource, maxzoom: Math.min(hillshadeSource.maxzoom ?? 15, 4) }
-				: null
-
-		const hillshadeZ5Source =
-			!spec.baseLayers && hillshadeSource && hillshadeSource.type === "raster-dem"
-				? { ...hillshadeSource, maxzoom: Math.min(hillshadeSource.maxzoom ?? 15, 5) }
-				: null
-
-		const baseSource = spec.sources[MailwomanBaseTileSetID]
-
-		// Cap cloned geography sources at z1 and z5 so lower-zoom Natural Earth lakes stay
-		// opaque underneath newly appearing lakes while z2 and z6 water polygons fade in.
-		const globeBaseSource =
-			!spec.baseLayers && baseSource && baseSource.type === "vector" && !(MailwomanBaseGlobeTileSetID in spec.sources)
-				? { ...baseSource, maxzoom: Math.min(baseSource.maxzoom ?? 15, 1) }
-				: null
-
-		const coarseBaseSource =
-			!spec.baseLayers && baseSource && baseSource.type === "vector" && !(MailwomanBaseCoarseTileSetID in spec.sources)
-				? { ...baseSource, maxzoom: Math.min(baseSource.maxzoom ?? 15, 5) }
-				: null
-
-		const natureSource = spec.sources[MailwomanNatureTileSetID]
-
-		// Cap cloned WorldCover sources at z11 and z12 so landcover detail crossfades smoothly
-		// across the 12.0z and 13.0z tile switches rather than snapping in a single frame.
-		const natureZ11Source =
-			!spec.baseLayers &&
-			natureSource &&
-			natureSource.type === "vector" &&
-			!(MailwomanNatureZ11TileSetID in spec.sources)
-				? { ...natureSource, maxzoom: Math.min(natureSource.maxzoom ?? 13, 11) }
-				: null
-
-		const natureZ12Source =
-			!spec.baseLayers &&
-			natureSource &&
-			natureSource.type === "vector" &&
-			!(MailwomanNatureZ12TileSetID in spec.sources)
-				? { ...natureSource, maxzoom: Math.min(natureSource.maxzoom ?? 13, 12) }
-				: null
-
-		this.sources = {
-			...spec.sources,
-			...(globeBaseSource ? { [MailwomanBaseGlobeTileSetID]: globeBaseSource } : {}),
-			...(coarseBaseSource ? { [MailwomanBaseCoarseTileSetID]: coarseBaseSource } : {}),
-			...(natureZ11Source ? { [MailwomanNatureZ11TileSetID]: natureZ11Source } : {}),
-			...(natureZ12Source ? { [MailwomanNatureZ12TileSetID]: natureZ12Source } : {}),
-			...(hillshadeSource && terrainMeshSource
-				? {
-						[HillshadeTileSetID]: hillshadeSource,
-						[TerrainTileSetID]: terrainMeshSource,
-						...(hillshadeZ4Source ? { [HillshadeCoarseZ4TileSetID]: hillshadeZ4Source } : {}),
-						...(hillshadeZ5Source ? { [HillshadeCoarseZ5TileSetID]: hillshadeZ5Source } : {}),
-					}
-				: {}),
-			// The default base layers include the ocean layers.
-			// Those layers read the bathymetry and land-underlay sources.
-			...(spec.baseLayers
-				? {}
-				: {
-						[BathymetryTileSetID]: createBathymetrySource(),
-						[BathymetryContoursTileSetID]: createBathymetryContoursSource(),
-						[LandUnderlayTileSetID]: createLandUnderlaySource(),
-					}),
-		}
-
-		this.layersList = new LayerSpecificationList(
-			spec.baseLayers ?? (spec.language || spec.look ? createBaseLayers(spec.language ?? "en", spec.look) : BaseLayers)
-		)
-
-		for (const layer of spec.layers || []) {
-			this.layersList.insert(layer)
-		}
+	const primarySources: Record<string, SourceSpecification> = {
+		...options.sources,
+		...(hillshadeSource ? { [HillshadeTileSetID]: hillshadeSource } : {}),
+		...(options.baseLayers
+			? {}
+			: {
+					[BathymetryTileSetID]: createBathymetrySource(),
+					[BathymetryContoursTileSetID]: createBathymetryContoursSource(),
+					[LandUnderlayTileSetID]: createLandUnderlaySource(),
+				}),
 	}
 
-	/**
-	 * The composed layers.
-	 *
-	 * An omitted split source falls back to its combined parent tileset or the basemap.
-	 */
-	public get layers(): LayerSpecificationListItem[] {
-		const hasGlobeBase = MailwomanBaseGlobeTileSetID in this.sources
-		const hasCoarseBase = MailwomanBaseCoarseTileSetID in this.sources
-		const hasNatureZ11 = MailwomanNatureZ11TileSetID in this.sources
-		const hasNatureZ12 = MailwomanNatureZ12TileSetID in this.sources
-		const hasNatureCrossfade = hasNatureZ11 && hasNatureZ12
-		const hasHillshadeZ4 = HillshadeCoarseZ4TileSetID in this.sources
-		const hasHillshadeZ5 = HillshadeCoarseZ5TileSetID in this.sources
-		const hasLandTexture = MailwomanLandTextureTileSetID in this.sources
-		const hasStreets = MailwomanStreetsTileSetID in this.sources
-		const hasNature = MailwomanNatureTileSetID in this.sources
+	const companionSources = deriveCompanionSources(primarySources, {
+		includeLodClones: !options.baseLayers,
+	})
 
-		const layers = Array.from(this.layersList)
-			.filter(
-				(layer) =>
-					(hasLandTexture || !("source" in layer) || layer.source !== MailwomanLandTextureTileSetID) &&
-					(hasGlobeBase || !("source" in layer) || layer.source !== MailwomanBaseGlobeTileSetID) &&
-					(hasCoarseBase || !("source" in layer) || layer.source !== MailwomanBaseCoarseTileSetID) &&
-					(hasNatureCrossfade ||
-						!("source" in layer) ||
-						(layer.source !== MailwomanNatureZ11TileSetID && layer.source !== MailwomanNatureZ12TileSetID)) &&
-					(hasHillshadeZ4 || !("source" in layer) || layer.source !== HillshadeCoarseZ4TileSetID) &&
-					(hasHillshadeZ5 || !("source" in layer) || layer.source !== HillshadeCoarseZ5TileSetID)
-			)
-			.map((layer) => {
-				if (hasNatureCrossfade && layer.id === NatureLandcoverZ11Layer.id && layer.type === "fill" && hasLandTexture) {
+	return {
+		...primarySources,
+		...companionSources,
+	}
+}
+
+function finalizeEarthLayers(
+	rawLayers: readonly LayerSpecification[],
+	sources: Readonly<Record<string, SourceSpecification>>
+): LayerSpecification[] {
+	const hasNatureZ11 = MailwomanNatureZ11TileSetID in sources
+	const hasNatureZ12 = MailwomanNatureZ12TileSetID in sources
+	const hasNatureCrossfade = hasNatureZ11 && hasNatureZ12
+	const hasLandTexture = MailwomanLandTextureTileSetID in sources
+	const hasStreets = MailwomanStreetsTileSetID in sources
+	const hasNature = MailwomanNatureTileSetID in sources
+
+	const filtered = rawLayers
+		.filter((layer) => {
+			if (!("source" in layer)) return true
+
+			if (layer.source === MailwomanLandTextureTileSetID && !hasLandTexture) return false
+
+			if (
+				(layer.source === MailwomanNatureZ11TileSetID || layer.source === MailwomanNatureZ12TileSetID) &&
+				!hasNatureCrossfade
+			) {
+				return false
+			}
+
+			if (DERIVED_SOURCE_IDS.has(layer.source) && !(layer.source in sources)) return false
+
+			return true
+		})
+		.map((layer) => {
+			if (hasNatureCrossfade && layer.id === NatureLandcoverZ11Layer.id && layer.type === "fill" && hasLandTexture) {
+				return {
+					...layer,
+					paint: {
+						...layer.paint,
+						"fill-opacity": NATURE_LANDCOVER_Z11_CROSSFADE_OPACITY,
+					},
+				}
+			}
+
+			if (layer.id === NatureLandcoverLayer.id && layer.type === "fill") {
+				if (hasNatureCrossfade) {
 					return {
 						...layer,
+						minzoom: 13,
 						paint: {
 							...layer.paint,
-							"fill-opacity": NATURE_LANDCOVER_Z11_CROSSFADE_OPACITY,
+							"fill-opacity": NATURE_LANDCOVER_Z13_OPACITY,
 						},
 					}
 				}
 
-				if (layer.id === NatureLandcoverLayer.id && layer.type === "fill") {
-					if (hasNatureCrossfade) {
-						return {
-							...layer,
-							minzoom: 13,
-							paint: {
-								...layer.paint,
-								"fill-opacity": NATURE_LANDCOVER_Z13_OPACITY,
-							},
-						}
-					}
-
-					if (hasLandTexture) {
-						return {
-							...layer,
-							paint: {
-								...layer.paint,
-								"fill-opacity": NATURE_LANDCOVER_CROSSFADE_OPACITY,
-							},
-						}
+				if (hasLandTexture) {
+					return {
+						...layer,
+						paint: {
+							...layer.paint,
+							"fill-opacity": NATURE_LANDCOVER_CROSSFADE_OPACITY,
+						},
 					}
 				}
-
-				return layer
-			})
-
-		const fallbackSources = [
-			MailwomanStreetsTileSetID,
-			MailwomanBuildingsTileSetID,
-			MailwomanCommercialTileSetID,
-			MailwomanDistrictsTileSetID,
-			MailwomanNatureTileSetID,
-			MailwomanTreesTileSetID,
-		].filter((id) => !(id in this.sources))
-
-		if (!fallbackSources.length) return layers
-
-		const fallbackSet = new Set<string>(fallbackSources)
-
-		return layers.map((layer) => {
-			if (!("source" in layer)) return layer
-
-			if (fallbackSet.has(layer.source)) {
-				let fallbackSource: string = MailwomanBaseTileSetID
-
-				if (layer.source === MailwomanCommercialTileSetID && hasStreets) {
-					fallbackSource = MailwomanStreetsTileSetID
-				} else if (layer.source === MailwomanTreesTileSetID && hasNature) {
-					fallbackSource = MailwomanNatureTileSetID
-				}
-
-				return { ...layer, source: fallbackSource }
 			}
 
 			return layer
 		})
+
+	const fallbackSources = [
+		MailwomanStreetsTileSetID,
+		MailwomanBuildingsTileSetID,
+		MailwomanCommercialTileSetID,
+		MailwomanDistrictsTileSetID,
+		MailwomanNatureTileSetID,
+		MailwomanTreesTileSetID,
+	].filter((id) => !(id in sources))
+
+	if (!fallbackSources.length) return filtered
+
+	const fallbackSet = new Set<string>(fallbackSources)
+
+	return filtered.map((layer) => {
+		if (!("source" in layer) || !fallbackSet.has(layer.source)) return layer
+
+		let fallbackSource: string = MailwomanBaseTileSetID
+
+		if (layer.source === MailwomanCommercialTileSetID && hasStreets) {
+			fallbackSource = MailwomanStreetsTileSetID
+		} else if (layer.source === MailwomanTreesTileSetID && hasNature) {
+			fallbackSource = MailwomanNatureTileSetID
+		}
+
+		return { ...layer, source: fallbackSource }
+	})
+}
+
+function assembleSlotLayers(options: EarthStyleOptions): LayerSpecification[] {
+	if (options.baseLayers) {
+		const list = [...options.baseLayers]
+
+		if (options.slots) {
+			for (const [key, extra] of Object.entries(options.slots) as Array<
+				[EarthSlotKey, readonly LayerSpecification[] | undefined]
+			>) {
+				if (!extra?.length) continue
+
+				const slot = resolveEarthSlot(key)
+
+				list.push(...extra.map((layer) => stampSlotMetadata(layer, slot)))
+			}
+		}
+
+		if (options.layers?.length) {
+			const legacyList = new LayerSpecificationList(list)
+
+			for (const layer of options.layers) {
+				legacyList.insert(layer)
+			}
+
+			return Array.from(legacyList)
+		}
+
+		return list
+	}
+
+	const bands = createBaseLayerBands(options.language ?? "en", options.look)
+
+	if (options.slots) {
+		for (const [key, extra] of Object.entries(options.slots) as Array<
+			[EarthSlotKey, readonly LayerSpecification[] | undefined]
+		>) {
+			if (!extra?.length) continue
+
+			const slot: EarthSlot = resolveEarthSlot(key)
+
+			bands[slot].push(...extra.map((layer) => stampSlotMetadata(layer, slot)))
+		}
+	}
+
+	const assembled = EARTH_SLOTS.flatMap((slot) => bands[slot])
+
+	if (options.layers?.length) {
+		const legacyList = new LayerSpecificationList(assembled)
+
+		for (const layer of options.layers) {
+			legacyList.insert(layer)
+		}
+
+		return Array.from(legacyList)
+	}
+
+	return assembled
+}
+
+/**
+ * Pure declarative composer for Mailwoman Earth styles.
+ *
+ * Derives `maxzoom`-capped LOD companion sources from {@linkcode DERIVED_SOURCES},
+ * assembles layers in canonical {@linkcode EARTH_SLOTS} order with `metadata["mailwoman:slot"]`,
+ * and falls back split sources to their parent tileset when omitted.
+ */
+export function composeEarthStyle(options: EarthStyleOptions): StyleSpecification {
+	const sources = buildSources(options)
+	const sprite = options.sprite === undefined ? PROTOMAPS_SPRITE_URL : options.sprite
+	const glyphs = options.glyphs ?? PROTOMAPS_GLYPHS_URL
+	const rawLayers = assembleSlotLayers(options)
+	const finalizedLayers = finalizeEarthLayers(rawLayers, sources)
+	const enableAsphaltMode = options.asphaltMode ?? !options.baseLayers
+
+	const crossfade = options.look?.transitions?.zoom?.roadAsphaltCrossfade
+	const asphaltStart = crossfade ? crossfade[0] : ASPHALT_START_ZOOM
+	const asphaltEnd = crossfade ? Math.max(asphaltStart + 0.05, crossfade[1]) : ASPHALT_END_ZOOM
+
+	const layers = enableAsphaltMode
+		? applyAsphaltModeToLayers(finalizedLayers, {
+				asphaltStart,
+				asphaltEnd,
+				transitionMs: options.asphaltTransitionMs ?? DEFAULT_ASPHALT_TRANSITION_MS,
+			})
+		: finalizedLayers
+
+	return {
+		version: 8,
+		...(enableAsphaltMode ? { state: { ...EARTH_INITIAL_STYLE_STATE } } : {}),
+		glyphs,
+		...(sprite ? { sprite } : {}),
+		light: createLightSpec(options.light),
+		sky: createSkySpec(options.sky),
+		sources,
+		layers,
+	}
+}
+
+// #endregion
+
+// #region Deprecated Compatibility Shim
+
+/**
+ * @deprecated Use {@linkcode EarthStyleOptions} and {@linkcode composeEarthStyle}.
+ */
+export type StyleSpecificationComposition = EarthStyleOptions
+
+/**
+ * @deprecated Use {@linkcode composeEarthStyle} directly.
+ */
+export class StyleSpecificationComposer {
+	light: LightSpecification
+	sky: SkySpecification
+	sources: TileSetSourceRecord
+	sprite: string | null
+	glyphs: string
+	#composed: StyleSpecification
+
+	constructor(spec: StyleSpecificationComposition) {
+		this.#composed = composeEarthStyle(spec)
+		this.light = this.#composed.light ?? createLightSpec(spec.light)
+		this.sky = this.#composed.sky ?? createSkySpec(spec.sky)
+		this.sprite = spec.sprite === undefined ? PROTOMAPS_SPRITE_URL : spec.sprite
+		this.glyphs = spec.glyphs ?? PROTOMAPS_GLYPHS_URL
+		this.sources = this.#composed.sources as TileSetSourceRecord
+	}
+
+	public get layers(): LayerSpecification[] {
+		return this.#composed.layers
 	}
 
 	toJSON(): StyleSpecification {
-		const styleSpec: StyleSpecification = {
-			version: 8,
-			glyphs: this.glyphs,
-			...(this.sprite ? { sprite: this.sprite } : {}),
+		return {
+			...this.#composed,
 			light: createLightSpec(this.light),
 			sky: createSkySpec(this.sky),
-			// terrain: this.terrain,
+			...(this.sprite ? { sprite: this.sprite } : {}),
+			glyphs: this.glyphs,
 			sources: this.sources,
-			layers: this.layers,
 		}
-
-		return styleSpec
 	}
 
 	toJS(): StyleSpecification {

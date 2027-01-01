@@ -18,13 +18,13 @@ import {
 	createLayerCoverageTable,
 	createLayerManifestTable,
 	LayerFreshnessPolicy,
-	LayerTier,
 	writeLayerCoverage,
 	writeLayerManifest,
 } from "@mailwoman/core/layers"
 import type { POIIntent, POIQueryResult, POIResult } from "@mailwoman/core/pipeline"
 import { CoverageBasis } from "@mailwoman/evidence"
 import type { CompiledGeographicModel } from "@mailwoman/geographic-model"
+import { LayerTier } from "@mailwoman/license/publication"
 import type { POIDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
 import { shortCellToInt } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"

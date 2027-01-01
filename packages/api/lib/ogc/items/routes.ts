@@ -11,7 +11,7 @@ import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi"
 import { APIErrorSchema, errorResponse } from "@mailwoman/api-kit/error"
 import { formatPlaceID, parsePlaceID } from "@mailwoman/core/resolver"
 import { isoSeconds } from "@mailwoman/core/utils/time"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { Context } from "hono"
 
 import { OGC_COLLECTION_CATALOG } from "#ogc/collections"

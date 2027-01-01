@@ -29,6 +29,7 @@ import {
 	TrainingGrantPayloadSchema,
 	type TrainingGrantVerification,
 } from "@mailwoman/license/product/token"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { z } from "zod"
 
 import { fromBase64URL, toBase64URL, utf8Bytes } from "#crypto/base64url"
@@ -40,7 +41,6 @@ import {
 	signEd25519,
 	verifyEd25519,
 } from "#crypto/ed25519"
-import { stringifyJSON } from "#values/json"
 
 /**
  * An Ed25519 signing key pair with both keys PEM-encoded.

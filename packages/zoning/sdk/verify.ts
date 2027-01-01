@@ -52,7 +52,7 @@
 
 import type { OGCFeature } from "@mailwoman/core/api"
 import type { OutsideCoverageRow } from "@mailwoman/core/layers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import {
 	nearestRingEdgeMetres,
 	pointInEncodedRings,

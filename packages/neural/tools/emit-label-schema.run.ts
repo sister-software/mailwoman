@@ -16,7 +16,7 @@ import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { repoRootPath, workspacePath } from "@mailwoman/core/paths"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { runFile } from "@mailwoman/core/scripting/process"
-import { prettyJSON } from "@mailwoman/core/values/json"
+import { prettyJSON } from "@mailwoman/sdk/values/json"
 
 import { buildLabelSchema, type LabelSchema } from "#labels/schema"
 import { readAddressSystemsReference } from "#tools/address-system-registry"

@@ -19,9 +19,9 @@ import { countriesDeclaredBy, hasCountry, worldCountries } from "@mailwoman/code
 import { IN_HISTORICAL_STATE_ALIASES, IN_STATE_ABBREVIATIONS } from "@mailwoman/codex/in/state"
 import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { extractDelimited } from "@mailwoman/core/scripting/arguments"
-import { tryParsingJSON } from "@mailwoman/core/values/json"
 import { stripCombiningMarks } from "@mailwoman/normalize/fold"
 import { acceptPostcode, statesPostcodeSyntax } from "@mailwoman/postcode/country-formats"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { OSM_LICENSE } from "@mailwoman/source-register/sources/osm"
 import { TextSpliterator } from "spliterator"
 

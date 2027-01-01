@@ -29,8 +29,8 @@ import {
 	type CoverageCell,
 	type LayerManifest,
 } from "@mailwoman/core/layers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { CoverageBasis } from "@mailwoman/evidence"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import {
 	ancestorChainCells,
 	bboxContains,

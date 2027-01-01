@@ -3,11 +3,11 @@
 
 import { startEarly } from "@mailwoman/core/async/promises"
 import type { AnchorRegionLookupLike, StageSource } from "@mailwoman/core/pipeline"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { PostcodeBinaryLookup } from "@mailwoman/postcode/binary-resolver"
 import { PostcodePrefixIndexLookup } from "@mailwoman/postcode/prefix"
 import type { QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { type AnchorLookup, BinaryAnchorLookup } from "#channels/anchor-inference"
 import { type CountryLexicon, parseCountryLexicon } from "#channels/country-inference"

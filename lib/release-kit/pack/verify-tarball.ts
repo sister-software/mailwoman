@@ -1,13 +1,17 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { spawnProcessSync } from "@mailwoman/core/scripting/process"
+import { isPresent } from "@mailwoman/core/values/objects"
 import {
 	isPermissiveLicenseExpression,
+	mayTierDependOn,
+	PermissivenessTier,
+	tierForLicenseExpression,
 	WORKSPACE_LICENSE_OVERRIDES,
-} from "@mailwoman/core/repo/workspace-license-policy"
-import { spawnProcessSync } from "@mailwoman/core/scripting/process"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
-import { isPresent } from "@mailwoman/core/values/objects"
+	workspaceRequiresNoticeFile,
+} from "@mailwoman/license/workspace-policy"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import type { PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"
 
@@ -176,6 +180,7 @@ export function collectMissingBinTargets(bin: unknown, shipped: Set<string>): st
 }
 
 const PLAIN_LICENSE_TARBALL_ENTRY = "./LICENSE"
+const NOTICE_TARBALL_ENTRY = "./NOTICE"
 const FORBIDDEN_PERMISSIVE_DEPENDENCY_FIELDS = ["dependencies", "peerDependencies", "optionalDependencies"] as const
 
 const SHIPPED_CODE_ENTRY_PATTERN = /^\.\/(?:out\/.*\.(?:js|d\.ts)|(?:lib|cli)\/.*\.tsx?)$/u
@@ -195,8 +200,48 @@ function workspaceDirToPackageName(workspaceDir: string): string {
 	return normalized
 }
 
-function defaultPermissivePackageNames(): ReadonlySet<string> {
-	return new Set(Object.keys(WORKSPACE_LICENSE_OVERRIDES).map(workspaceDirToPackageName))
+function packageNameToWorkspaceDir(packageName: string): string {
+	if (packageName === "mailwoman") return "packages/mailwoman"
+
+	if (packageName === "create-mailwoman") return "packages/create-mailwoman"
+
+	if (packageName.startsWith("@mailwoman/")) return `packages/${packageName.slice("@mailwoman/".length)}`
+
+	return packageName
+}
+
+function defaultPackageTiers(): ReadonlyMap<string, PermissivenessTier> {
+	const tiers = new Map<string, PermissivenessTier>()
+
+	for (const [workspaceDir, expression] of Object.entries(WORKSPACE_LICENSE_OVERRIDES)) {
+		const tier = tierForLicenseExpression(expression)
+
+		if (tier) {
+			tiers.set(workspaceDirToPackageName(workspaceDir), tier)
+		}
+	}
+
+	return tiers
+}
+
+function resolveConsumerTier(license: string | undefined): PermissivenessTier | null {
+	if (!license || !isPermissiveLicenseExpression(license)) return null
+
+	return tierForLicenseExpression(license)
+}
+
+function isAllowedDependency(
+	consumerTier: PermissivenessTier,
+	packageRoot: string,
+	allowedOrTiers: ReadonlySet<string> | ReadonlyMap<string, PermissivenessTier>
+): boolean {
+	if ("get" in allowedOrTiers) {
+		const dependencyTier = allowedOrTiers.get(packageRoot) ?? PermissivenessTier.DualCore
+
+		return mayTierDependOn(consumerTier, dependencyTier)
+	}
+
+	return allowedOrTiers.has(packageRoot)
 }
 
 function packageRootFromSpecifier(specifier: string): string | null {
@@ -222,7 +267,8 @@ function packageRootFromSpecifier(specifier: string): string | null {
 export function collectPermissiveLicenseProblems(
 	license: string | undefined,
 	shipped: Set<string>,
-	licenseFileText?: string | null
+	licenseFileText?: string | null,
+	packageName?: string
 ): string[] {
 	if (!license || !isPermissiveLicenseExpression(license)) return []
 
@@ -232,6 +278,14 @@ export function collectPermissiveLicenseProblems(
 		if (/^\.\/commercial-license(?:\..+)?$/i.test(entry)) {
 			problems.push(`packs ${entry} while package.json declares permissive license "${license}"`)
 		}
+	}
+
+	if (
+		packageName &&
+		workspaceRequiresNoticeFile(packageNameToWorkspaceDir(packageName)) &&
+		!shipped.has(NOTICE_TARBALL_ENTRY)
+	) {
+		problems.push(`declares "${license}" with bundled attributed data without packing NOTICE in the tarball`)
 	}
 
 	if (!shipped.has(PLAIN_LICENSE_TARBALL_ENTRY)) {
@@ -266,9 +320,11 @@ export function collectPermissiveLicenseProblems(
  */
 export function collectPermissiveDependencyProblems(
 	manifest: Pick<TarballContents["manifest"], "license" | "dependencies" | "peerDependencies" | "optionalDependencies">,
-	permissivePackages: ReadonlySet<string> = defaultPermissivePackageNames()
+	permissivePackages: ReadonlySet<string> | ReadonlyMap<string, PermissivenessTier> = defaultPackageTiers()
 ): string[] {
-	if (!manifest.license || !isPermissiveLicenseExpression(manifest.license)) return []
+	const consumerTier = resolveConsumerTier(manifest.license)
+
+	if (!consumerTier) return []
 
 	const problems: string[] = []
 
@@ -280,11 +336,9 @@ export function collectPermissiveDependencyProblems(
 		for (const depName of Object.keys(block)) {
 			const root = packageRootFromSpecifier(depName)
 
-			if (root == null || permissivePackages.has(root)) continue
+			if (root == null || isAllowedDependency(consumerTier, root, permissivePackages)) continue
 
-			problems.push(
-				`declares permissive license "${manifest.license}" but lists dual-licensed "${depName}" in ${field}`
-			)
+			problems.push(`declares permissive license "${manifest.license}" but lists incompatible "${depName}" in ${field}`)
 		}
 	}
 
@@ -292,7 +346,7 @@ export function collectPermissiveDependencyProblems(
 }
 
 /**
- * Scans shipped code and declaration files for imports targeting dual-licensed
+ * Scans shipped code and declaration files for imports targeting incompatible
  * `@mailwoman/*` or `mailwoman` packages.
  *
  * @public
@@ -300,9 +354,11 @@ export function collectPermissiveDependencyProblems(
 export function collectPermissiveImportProblems(
 	license: string | undefined,
 	shippedFiles: ReadonlyMap<string, string>,
-	permissivePackages: ReadonlySet<string> = defaultPermissivePackageNames()
+	permissivePackages: ReadonlySet<string> | ReadonlyMap<string, PermissivenessTier> = defaultPackageTiers()
 ): string[] {
-	if (!license || !isPermissiveLicenseExpression(license)) return []
+	const consumerTier = resolveConsumerTier(license)
+
+	if (!consumerTier) return []
 
 	const problems: string[] = []
 
@@ -318,10 +374,10 @@ export function collectPermissiveImportProblems(
 
 			const root = packageRootFromSpecifier(specifier)
 
-			if (root == null || permissivePackages.has(root)) continue
+			if (root == null || isAllowedDependency(consumerTier, root, permissivePackages)) continue
 
 			seenSpecifiers.add(specifier)
-			problems.push(`ships ${entry} importing dual-licensed "${specifier}" in a "${license}" tarball`)
+			problems.push(`ships ${entry} importing incompatible "${specifier}" in a "${license}" tarball`)
 		}
 	}
 
@@ -330,7 +386,11 @@ export function collectPermissiveImportProblems(
 
 function readTarballMemberText(tarballPath: PathBuilderLike, entry: string): string {
 	const member = `package/${entry.slice(2)}`
-	const read = spawnProcessSync("tar", ["-xzf", tarballPath, "-O", member], { encoding: "utf8" })
+
+	const read = spawnProcessSync("tar", ["-xzf", tarballPath, "-O", member], {
+		encoding: "utf8",
+		maxBuffer: 16 * 1024 * 1024,
+	})
 
 	if (read.status !== 0) {
 		throw new Error(
@@ -426,7 +486,7 @@ export function verifyTarball(tarballPath: PathBuilderLike): TarballAudit {
 	const shippedCodeFiles = isPermissive ? readTarballCodeFiles(tarballPath, shipped) : new Map<string, string>()
 
 	const licenseProblems = [
-		...collectPermissiveLicenseProblems(manifest.license, shipped, licenseText),
+		...collectPermissiveLicenseProblems(manifest.license, shipped, licenseText, manifest.name),
 		...collectPermissiveDependencyProblems(manifest),
 		...collectPermissiveImportProblems(manifest.license, shippedCodeFiles),
 	]

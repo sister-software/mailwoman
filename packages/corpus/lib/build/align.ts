@@ -12,13 +12,13 @@
 import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { openWriteStream, type WriteStream } from "@mailwoman/core/fs/streams"
 import { truncateFile } from "@mailwoman/core/fs/writers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import {
 	createLicenseVerdictCache,
 	type LicensePolicy,
 	type LicenseRefusalKind,
 	type LicenseVerdictCache,
 } from "@mailwoman/license/policy"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilder } from "path-ts"
 
 import { recordIDOf } from "#adapters/record-id"

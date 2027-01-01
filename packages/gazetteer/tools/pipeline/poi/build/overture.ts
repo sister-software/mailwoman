@@ -4,11 +4,11 @@
 import { OVERTURE_GAZETTEER_RELEASE } from "@mailwoman/core/asset/overture-pins"
 import { snapshotSourcePath } from "@mailwoman/core/data-root"
 import { makeDirectories } from "@mailwoman/core/fs/writers"
-import { tryParsingJSON } from "@mailwoman/core/values/json"
 import { EpistemicStatus, NameKind } from "@mailwoman/evidence"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import type { POINameVariant } from "@mailwoman/resolver-wof-sqlite/poi"
 import { detectNameScript } from "@mailwoman/resolver-wof-sqlite/schema/name-variant"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { dirname, PathBuilder } from "path-ts"
 
 const MIN_CONFIDENCE = 0.85

@@ -10,8 +10,8 @@
 
 import { createBasemapStyle, isBasemapLanguage, isBasemapStyleName } from "@mailwoman/cartographer/base/standalone"
 import { PROTOMAPS_PLANET_TILESET_NAME } from "@mailwoman/core/asset-names"
-import { ResourceError } from "@mailwoman/core/errors"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { ResourceError } from "@mailwoman/sdk/errors/schema"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { Context } from "hono"
 
 import { cacheResponse, type TileWorkerHono } from "#caching"

@@ -3,8 +3,8 @@
 
 import type { QueryKind } from "@mailwoman/core/pipeline"
 import type { NormalizedInputLite, QueryShapeSegmentsView as QueryShapeLike } from "@mailwoman/core/pipeline/types"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { describe, expect, test } from "vitest"
 
 import { classifyKindSync } from "#classify"

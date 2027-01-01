@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { REQUEST_TOKEN_HEADER } from "@mailwoman/api-kit/admission"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { Landmark } from "@mailwoman/structures/landmarks"
 import { AssetDistribution, EarthDeliveryCacheMode } from "@mailwoman/structures/types"
 import { describe, expect, it } from "vitest"

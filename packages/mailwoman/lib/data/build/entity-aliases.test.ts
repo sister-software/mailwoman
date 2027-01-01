@@ -3,7 +3,8 @@
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalJSONFileAtomically, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { BuildRecipeName, LayerTier, readLayerManifest, type layerschemadatabase } from "@mailwoman/core/layers"
+import { BuildRecipeName, readLayerManifest, type layerschemadatabase } from "@mailwoman/core/layers"
+import { LayerTier } from "@mailwoman/license/publication"
 import { ObligationRefusal, parseDataPolicy } from "@mailwoman/license/refusals"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { afterAll, describe, expect, it } from "vitest"

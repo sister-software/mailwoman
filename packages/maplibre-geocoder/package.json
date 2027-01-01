@@ -68,6 +68,9 @@
 	"publishConfig": {
 		"access": "public"
 	},
+	"dependencies": {
+		"@mailwoman/sdk": "workspace:*"
+	},
 	"devDependencies": {
 		"@mailwoman/api": "workspace:*",
 		"@mailwoman/core": "workspace:*",

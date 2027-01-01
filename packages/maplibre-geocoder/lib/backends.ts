@@ -5,9 +5,10 @@
  * Photon and Nominatim response normalizers for {@link createMailwomanGeocoderAPI}.
  */
 
+import { isPresent } from "@mailwoman/sdk/values/objects"
+import type { CoordinateSource } from "@mailwoman/sdk/wire/geocode"
+
 import type { CarmenGeoJSONFeature } from "#api"
-import { isNonNullishValue } from "#internal"
-import type { CoordinateSource } from "#types"
 
 /**
  * Number of coordinates in a 2D GeoJSON bounding box (`[west, south, east, north]`).
@@ -95,7 +96,7 @@ export function projectPhotonResult(feature: PhotonFeatureWire, index: number): 
 
 	const [lon, lat] = coords
 	const props = feature.properties ?? {}
-	const streetLine = [props.housenumber, props.street].filter(isNonNullishValue).join(" ")
+	const streetLine = [props.housenumber, props.street].filter(isPresent).join(" ")
 
 	const text =
 		props.name ?? (streetLine || props.city || props.postcode || props.state || props.country || `${lat}, ${lon}`)
@@ -177,7 +178,7 @@ export function projectNominatimResult(result: NominatimResultWire, index: numbe
 	if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null
 
 	const address = result.address ?? {}
-	const streetLine = [address.house_number, address.road].filter(isNonNullishValue).join(" ")
+	const streetLine = [address.house_number, address.road].filter(isPresent).join(" ")
 	const displayName = result.display_name?.trim() || streetLine || `${lat}, ${lon}`
 	const text = streetLine || displayName.split(",")[0]?.trim() || displayName
 	const locality = address.city ?? address.town ?? address.village ?? null

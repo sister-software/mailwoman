@@ -8,8 +8,9 @@
 
 import { isFile, statPath } from "@mailwoman/core/fs/readers/stat"
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { LayerTier, readLayerCoverage, readLayerManifest } from "@mailwoman/core/layers"
+import { readLayerCoverage, readLayerManifest } from "@mailwoman/core/layers"
 import { CoverageBasis } from "@mailwoman/evidence"
+import { LayerTier } from "@mailwoman/license/publication"
 import type { POISourceRow } from "@mailwoman/osm/sdk/extract/poi"
 import { POILookup } from "@mailwoman/resolver-wof-sqlite/poi"
 import type { POICategoryCodeTable, POIDatabase } from "@mailwoman/resolver-wof-sqlite/poi"

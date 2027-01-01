@@ -10,7 +10,7 @@ import { engineHeaders } from "@mailwoman/api-kit/engine-stamp"
 import { errorResponse } from "@mailwoman/api-kit/error"
 import { attachOpenAPIDocs, type OpenAPIDocInfo } from "@mailwoman/api-kit/openapi/emit"
 import type { OSMProtectionOptions } from "@mailwoman/api-kit/osm"
-import type { EngineStamp } from "@mailwoman/core/license"
+import type { EngineStamp } from "@mailwoman/sdk/wire/geocode"
 import { bodyLimit } from "hono/body-limit"
 import { cors } from "hono/cors"
 

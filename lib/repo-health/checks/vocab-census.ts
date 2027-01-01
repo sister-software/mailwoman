@@ -10,14 +10,14 @@
  */
 
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { valeCommand } from "@mailwoman/core/repo/vale"
 import { isProcessError, runFile } from "@mailwoman/core/scripting/process"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { relative, resolvePath } from "path-ts"
 import { TextSpliterator } from "spliterator"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck, type RepoContext } from "#repo-health/check"
 import { trackedSourcePaths } from "#repo-health/tracked-sources"
+import { valeCommand } from "#tooling/vale"
 
 /**
  * Matches one Vale `--output line` record of the form `path:line:col:Rule:message`.

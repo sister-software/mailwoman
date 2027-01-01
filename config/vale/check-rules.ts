@@ -49,10 +49,11 @@
  */
 
 import { repoRootPath } from "@mailwoman/core/paths"
-import { valeCommand } from "@mailwoman/core/repo/vale"
 import { runProcess } from "@mailwoman/core/scripting/process"
 import { failScript } from "@mailwoman/core/scripting/utils"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
+
+import { valeCommand } from "../../lib/tooling/vale.ts"
 
 /**
  * One Vale alert, as emitted by `--output=JSON`.

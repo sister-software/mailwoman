@@ -19,9 +19,9 @@ import { layoutCitationForCountry, layoutForCountry, layoutPrintsTag } from "@ma
 import { readLocalTextFileSync } from "@mailwoman/core/fs/readers"
 import { isFileSync } from "@mailwoman/core/fs/readers/stat"
 import { escapeRegExp } from "@mailwoman/core/strings/regexp"
-import { tryParsingJSON } from "@mailwoman/core/values/json"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { sslAddressSpecsPath } from "@mailwoman/dictionaries/paths"
+import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 
 /**
  * The fields of a libaddressinput country spec this module reads.

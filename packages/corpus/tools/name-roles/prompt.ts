@@ -7,7 +7,7 @@
  *   localities that hold the same name as their primary one.
  */
 
-import { stringifyJSON, tryParsingJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON, tryParsingJSON } from "@mailwoman/sdk/values/json"
 
 import type { MessageBatchRequest } from "#tools/anthropic/batches"
 

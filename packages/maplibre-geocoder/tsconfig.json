@@ -9,5 +9,6 @@
 		"erasableSyntaxOnly": true
 	},
 	"include": ["./lib/**/*", "./lib/**/*.json"],
-	"exclude": ["./out/**/*", "./test/**/*", "./**/*.test.ts", "./**/*.test.tsx"]
+	"exclude": ["./out/**/*", "./test/**/*", "./**/*.test.ts", "./**/*.test.tsx"],
+	"references": [{ "path": "../sdk" }]
 }

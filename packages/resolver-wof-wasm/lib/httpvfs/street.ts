@@ -10,7 +10,6 @@
  * preference and range scoping in lockstep with `StreetInterpolator`.
  */
 
-import { memoizeResettable } from "@mailwoman/core/async/memoize"
 import type {
 	AddressLifecycleStatus,
 	AddressPointLookup,
@@ -19,8 +18,9 @@ import type {
 	PostcodeMatchKind,
 	StreetMatchKind,
 } from "@mailwoman/core/resolver"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
 import { canonicalizeRouteKey, normalizeStreetForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
+import { memoizeResettable } from "@mailwoman/sdk/async/memoize"
+import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { type LatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { clampFraction, pointAlong } from "@mailwoman/spatial/polyline"
 

@@ -20,7 +20,7 @@ import {
 	type PostalStandard,
 } from "@mailwoman/codex/address/standardize"
 import type { ComponentTag } from "@mailwoman/codex/component"
-import type { EngineStamp } from "@mailwoman/core/license"
+import type { EngineStamp } from "@mailwoman/sdk/wire/geocode"
 
 import { FormatAddressOperation } from "#operations/format-address"
 

@@ -16,12 +16,12 @@
  */
 
 import { silentLogger } from "@mailwoman/logger"
+import { ResourceError } from "@mailwoman/sdk/errors/schema"
 import type { CacheRequestConfig } from "axios-cache-interceptor"
 
 import { APIClient, type APIClientConfig } from "#api/APIClient"
 import { $public } from "#env"
 import { DefaultWellKnown } from "#env/paths"
-import { ResourceError } from "#errors/schema"
 import type {
 	DeclarationAnswer,
 	DeclarationClaimAnswer,

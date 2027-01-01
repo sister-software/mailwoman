@@ -20,7 +20,7 @@ import {
 	sprIDFromPlaceID,
 } from "@mailwoman/core/resolver"
 import { isoSeconds } from "@mailwoman/core/utils/time"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { Context } from "hono"
 
 import { MAX_ADDRESS_LENGTH } from "#input-limits"

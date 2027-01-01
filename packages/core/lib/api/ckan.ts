@@ -11,8 +11,9 @@
  *   `fileDataSetId` that's unrelated to the dataset ID and changes on republish.
  */
 
+import { parseJSONArray, stringifyJSON } from "@mailwoman/sdk/values/json"
+
 import type { APIClient } from "#api/APIClient"
-import { parseJSONArray, stringifyJSON } from "#values/json"
 
 /**
  * The CKAN catalogue API base URL.

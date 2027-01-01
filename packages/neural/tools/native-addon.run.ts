@@ -22,7 +22,7 @@ import { resolveModulePath } from "@mailwoman/core/module/resolvers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { runFile } from "@mailwoman/core/scripting/process"
 import { architecture, platformName } from "@mailwoman/core/utils/system"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { dirname, join } from "path-ts"
 
 import { detectLinuxLibc, nativeAddonFilenames, type LinuxLibc } from "#native/addon"

@@ -16,6 +16,7 @@ import type {
 } from "@maplibre/maplibre-gl-style-spec"
 import { interpolateSinebow, interpolateViridis } from "d3-scale-chromatic"
 
+import { withLayerToggle } from "#layer-toggles"
 import { TileSetSourceID } from "#styles/sources"
 
 /**
@@ -326,13 +327,22 @@ const outline: LineLayerSpecification = {
  * specialist diagnostic choropleths, and the shared border outline.
  */
 export const JurisdictionLayers: Array<FillLayerSpecification | LineLayerSpecification> = [
-	jurisdictionFill(JurisdictionLayerID.parserFamiliarity, parserFamiliarityColor),
-	parserHitLayer,
-	parserHatchLayer,
-	jurisdictionFill(JurisdictionLayerID.supportTarget, supportTarget.color),
-	jurisdictionFill(JurisdictionLayerID.draws, draws.color),
-	jurisdictionFill(JurisdictionLayerID.sources, sources.color),
-	jurisdictionFill(JurisdictionLayerID.addressSystem, addressSystemFill),
-	jurisdictionFill(JurisdictionLayerID.shapes, shapes.color),
-	outline,
+	withLayerToggle(
+		jurisdictionFill(JurisdictionLayerID.parserFamiliarity, parserFamiliarityColor),
+		"jurisdiction-parser-familiarity"
+	),
+	withLayerToggle(parserHitLayer, "coverage-diagnostic"),
+	withLayerToggle(parserHatchLayer, "coverage-diagnostic"),
+	withLayerToggle(
+		jurisdictionFill(JurisdictionLayerID.supportTarget, supportTarget.color),
+		"jurisdiction-support-target"
+	),
+	withLayerToggle(jurisdictionFill(JurisdictionLayerID.draws, draws.color), "jurisdiction-draws"),
+	withLayerToggle(jurisdictionFill(JurisdictionLayerID.sources, sources.color), "jurisdiction-sources"),
+	withLayerToggle(
+		jurisdictionFill(JurisdictionLayerID.addressSystem, addressSystemFill),
+		"jurisdiction-address-system"
+	),
+	withLayerToggle(jurisdictionFill(JurisdictionLayerID.shapes, shapes.color), "jurisdiction-shapes"),
+	withLayerToggle(outline, "jurisdiction-borders"),
 ]

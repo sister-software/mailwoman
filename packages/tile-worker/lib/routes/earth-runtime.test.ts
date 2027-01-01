@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { REQUEST_TOKEN_HEADER, signRequestToken } from "@mailwoman/api-kit/admission"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { ExecutionContext as HonoExecutionContext } from "hono"
 import { describe, expect, it } from "vitest"
 

@@ -15,7 +15,6 @@ import { pathExists, readFileSize } from "@mailwoman/core/fs/readers/stat"
 import { makeDirectories, writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
 import { isoDate } from "@mailwoman/core/utils"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import {
 	parseStreetIndex,
 	parseStreetLayerManifest,
@@ -26,6 +25,7 @@ import {
 } from "@mailwoman/resolver-wof-sqlite/labels/street/manifest"
 import type { StreetTableDatabase } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { LatLonBounds } from "@mailwoman/spatial/bbox"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { resolvePath, type PathBuilderLike } from "path-ts"
