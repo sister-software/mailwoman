@@ -10,15 +10,6 @@
  *   The runtime uses this table when resolving POI intent.
  */
 
-export { VARIANT_ALIAS_VERSION, getAllAliases, lookupVariantAliases, resolveLocaleScope } from "#lookup"
+export { VARIANT_ALIAS_VERSION, getAllAliases, lookupVariantAliases } from "#lookup"
 
-export type {
-	AliasLookupResult,
-	AmenityAlias,
-	BrandAlias,
-	LocaleScope,
-	LocaleScopeMatch,
-	VariantAlias,
-	VariantAliasTable,
-	VariantKind,
-} from "#types"
+export type { AliasLookupResult, AmenityAlias, BrandAlias, VariantAlias, VariantAliasTable, VariantKind } from "#types"

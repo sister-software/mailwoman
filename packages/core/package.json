@@ -262,6 +262,11 @@
 			"node": "./lib/layers/schema.ts",
 			"default": "./out/layers/schema.js"
 		},
+		"./locale/scope": {
+			"types": "./out/locale/scope.d.ts",
+			"node": "./lib/locale/scope.ts",
+			"default": "./out/locale/scope.js"
+		},
 		"./locale/zh-cn-units": {
 			"types": "./out/locale/zh-cn-units.d.ts",
 			"node": "./lib/locale/zh-cn-units.ts",

@@ -70,7 +70,7 @@ pub const ROUTE_UNIT_LEADER_TOKENS: &[&str] = &[
 ];
 
 /// JavaScript's `\s` character class, matching `SPACE_CHAR` in `packages/recognizer/lib/route/readers.ts`.
-pub(crate) fn is_js_space(c: char) -> bool {
+pub fn is_js_space(c: char) -> bool {
 	matches!(
 		c,
 		'\u{9}'..='\u{d}'

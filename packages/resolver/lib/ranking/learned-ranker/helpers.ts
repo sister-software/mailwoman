@@ -7,7 +7,6 @@
 
 import { countriesOfScript, hasCountry } from "@mailwoman/codex/country/sets"
 import { foldMultilingualKey } from "@mailwoman/codex/names/normalize"
-import { scriptAwareNormalizedEditDistance } from "@mailwoman/codex/names/script-folds"
 import { isEligibleSkeleton, placeSkeleton, streetSkeleton } from "@mailwoman/codex/names/skeleton"
 import { keyboardLayoutForLocale, weightedEditSimilarity } from "@mailwoman/match/weighted-edit"
 
@@ -16,6 +15,7 @@ import type {
 	RankerCandidateInput,
 	RankerQueryContext,
 } from "#ranking/learned-ranker"
+import { scriptAwareNormalizedEditDistance } from "#script-edit-distance"
 
 const EMBED_COSINE_ROUND_SCALE = 1000
 const MAX_NORMALIZED_CANDIDATES = 20

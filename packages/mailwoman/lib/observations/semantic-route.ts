@@ -14,11 +14,11 @@ import {
 	readActivityLexicon,
 	resolveActivityPhraseLocale,
 } from "@mailwoman/activity-lexicon"
+import type { LocaleScope, LocaleScopeMatch } from "@mailwoman/core/locale/scope"
 import { compareByCodePoint } from "@mailwoman/core/strings/compare"
 import type { CompiledGeographicModel, SourceProvenance } from "@mailwoman/geographic-model"
 import type { POIPhraseLookup, POIPhraseMatch } from "@mailwoman/kind-classifier"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
-import type { LocaleScope, LocaleScopeMatch } from "@mailwoman/variant-aliases"
 
 import { localeToCountry } from "#geocode/scope/country"
 import {

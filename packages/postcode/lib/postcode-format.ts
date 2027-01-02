@@ -23,18 +23,14 @@
  * `geocode-core` re-exports these functions for its consumers and tests.
  */
 
-import { createRecognizer } from "@mailwoman/recognizer"
-
-import { postal } from "#recognizer/postal.generated"
+import { getPostalRecognizer } from "#recognizer/postal"
 import { acceptingCountries } from "#recognizer/postal/readers"
-
-const recognizer = createRecognizer([postal])
 
 /**
  * The countries whose postcode syntax accepts the whole of `postcode`, read from the `postal` family.
  */
 function acceptedBy(postcode: string): readonly string[] {
-	return acceptingCountries(recognizer, postcode)
+	return acceptingCountries(getPostalRecognizer(), postcode)
 }
 
 /**

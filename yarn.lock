@@ -3216,10 +3216,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@mailwoman/activity-lexicon@workspace:packages/activity-lexicon"
   dependencies:
+    "@mailwoman/core": "workspace:*"
     "@mailwoman/geographic-model": "workspace:*"
     "@mailwoman/platform-node": "workspace:*"
     "@mailwoman/sdk": "workspace:*"
-    "@mailwoman/variant-aliases": "workspace:*"
     path-ts: "npm:^2.5.0"
   languageName: unknown
   linkType: soft
@@ -4726,6 +4726,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@mailwoman/variant-aliases@workspace:packages/variant-aliases"
   dependencies:
+    "@mailwoman/core": "workspace:*"
     "@mailwoman/platform-node": "workspace:*"
   languageName: unknown
   linkType: soft

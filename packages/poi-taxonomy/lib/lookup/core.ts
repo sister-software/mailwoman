@@ -10,6 +10,7 @@
  *   Not exported via a subpath of its own.
  */
 
+import { resolveLocaleScope } from "@mailwoman/core/locale/scope"
 import { oneEditDistance } from "@mailwoman/match/comparators"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
@@ -266,9 +267,8 @@ export function createLookupCore(table: POITaxonomyTable): POITaxonomyLookup {
 	/**
 	 * Exact-phrase category lookup.
 	 *
-	 * `locale` selects locale-restricted synonyms with the variant-aliases semantics
-	 * (`@mailwoman/variant-aliases`' `resolveLocaleScope` owns that rule. The copies here stay local to
-	 * keep this package dependency-free): exact locale 1.0, language-only 0.5, otherwise no match.
+	 * `locale` selects locale-restricted synonyms with {@linkcode resolveLocaleScope} from
+	 * `@mailwoman/core/locale/scope`: exact locale 1.0, language-only 0.5, otherwise no match.
 	 * Unrestricted phrases always match at 1.0.
 	 *
 	 * Deduplicated by category (best confidence wins) and sorted by confidence descending.
@@ -284,21 +284,14 @@ export function createLookupCore(table: POITaxonomyTable): POITaxonomyLookup {
 
 		if (!entries || !entries.length) return []
 
-		const language = locale?.split(/[-_]/)[0]
 		const best = new Map<string, CategoryMatch>()
 
 		for (const entry of entries) {
-			let confidence: number
+			const match = resolveLocaleScope(entry.locales, locale)
 
-			if (!entry.locales) {
-				confidence = 1
-			} else if (locale && entry.locales.includes(locale)) {
-				confidence = 1
-			} else if (language && entry.locales.some((l) => l.split(/[-_]/)[0] === language)) {
-				confidence = 0.5
-			} else {
-				continue
-			}
+			if (!match) continue
+
+			const { confidence } = match
 
 			const existing = best.get(entry.category.id)
 
@@ -336,16 +329,14 @@ export function createLookupCore(table: POITaxonomyTable): POITaxonomyLookup {
 
 		if (!entries) return []
 
-		const language = locale.split(/[-_]/)[0]!
 		const best = new Map<string, CategoryMatch>()
 
 		for (const entry of entries) {
-			const exact = entry.locales.includes(locale)
-			const languageMatch = entry.locales.some((candidate) => candidate.split(/[-_]/)[0] === language)
+			const scopeMatch = resolveLocaleScope(entry.locales, locale)
 
-			if (!exact && !languageMatch) continue
+			if (!scopeMatch) continue
 
-			const confidence = exact ? 0.94 : 0.78
+			const confidence = scopeMatch.scope === "exact" ? 0.94 : 0.78
 			const existing = best.get(entry.category.id)
 
 			if (!existing || existing.confidence < confidence) {
@@ -391,10 +382,7 @@ export function createLookupCore(table: POITaxonomyTable): POITaxonomyLookup {
 				// Localized synonyms declare their languages.
 				if (!entry.locales && language !== "en") continue
 
-				const allowed =
-					!entry.locales || entry.locales.includes(locale) || entry.locales.some((l) => l.split(/[-_]/)[0] === language)
-
-				if (!allowed) continue
+				if (!resolveLocaleScope(entry.locales, locale)) continue
 
 				if (distance < bestDistance) {
 					bestDistance = distance
@@ -428,21 +416,14 @@ export function createLookupCore(table: POITaxonomyTable): POITaxonomyLookup {
 
 		if (!entries || !entries.length) return null
 
-		const language = locale?.split(/[-_]/)[0]
 		let best: AmbiguousCategoryMatch | null = null
 
 		for (const entry of entries) {
-			let confidence: number
+			const match = resolveLocaleScope(entry.locales, locale)
 
-			if (!entry.locales) {
-				confidence = 1
-			} else if (locale && entry.locales.includes(locale)) {
-				confidence = 1
-			} else if (language && entry.locales.some((l) => l.split(/[-_]/)[0] === language)) {
-				confidence = 0.5
-			} else {
-				continue
-			}
+			if (!match) continue
+
+			const { confidence } = match
 
 			if (!best || best.confidence < confidence) {
 				best = {

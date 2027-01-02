@@ -9,10 +9,11 @@
  *
  */
 
+import { resolveLocaleScope } from "@mailwoman/core/locale/scope"
 import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { resolvePackagedDataPath } from "@mailwoman/platform-node/module/packaged-data"
 
-import type { AliasLookupResult, LocaleScopeMatch, VariantAlias, VariantAliasTable } from "#types"
+import type { AliasLookupResult, VariantAlias, VariantAliasTable } from "#types"
 
 const moduleDir = import.meta.dirname
 
@@ -44,34 +45,6 @@ const INDEX: ReadonlyMap<string, ReadonlyArray<VariantAlias>> = (() => {
 
 	return map
 })()
-
-/**
- * Decide how a locale-scoped record answers under a detected locale — the rule every
- * locale-restricted vocabulary in the pipeline follows.
- *
- * - `unscoped` (confidence 1) when the record declares no locales at all.
- * - `exact` (confidence 1) when the detected locale is one the record declares.
- * - `language` (confidence 0.5) when only the language subtag agrees — weaker on purpose,
- *   because regional variants are by definition regional.
- * - `null` for every scoped record when the locale is unknown: a phrasing declared
- *   regional cannot be reached without knowing the region.
- */
-export function resolveLocaleScope(
-	locales: ReadonlyArray<string> | null,
-	locale: string | undefined
-): LocaleScopeMatch | null {
-	if (!locales) return { scope: "unscoped", confidence: 1 }
-
-	if (!locale) return null
-
-	if (locales.includes(locale)) return { scope: "exact", confidence: 1 }
-
-	const language = locale.split(/[-_]/)[0]
-
-	if (locales.some((tag) => tag.split(/[-_]/)[0] === language)) return { scope: "language", confidence: 0.5 }
-
-	return null
-}
 
 /**
  * Match a query token against the variant alias table, filtered by detected locale.

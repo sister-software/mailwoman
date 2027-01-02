@@ -23,18 +23,14 @@
  *   The engine loads on the first call.
  */
 
-import { createRecognizer } from "@mailwoman/recognizer"
-
 import { COUNTRY_POSTCODE_FORMAT_SOURCES, type PostcodeLocalityPlacement } from "#country-formats/data"
 import {
 	acceptingCountries,
+	getPostalRecognizer,
 	isPostalRecognition,
-	postal,
 	postalCountryCodes,
 	splitPrintedPostcode,
 } from "#recognizer/postal"
-
-const recognizer = createRecognizer([postal])
 
 /**
  * Returns whether libaddressinput states a postcode syntax for `countryCode`.
@@ -73,7 +69,7 @@ export function postcodePlacement(countryCode: string): PostcodeLocalityPlacemen
  * The list's size measures the shape's ambiguity.
  */
 export function countriesAcceptingPostcode(value: string): string[] {
-	return acceptingCountries(recognizer, value)
+	return acceptingCountries(getPostalRecognizer(), value)
 }
 
 /**
@@ -92,7 +88,7 @@ export function postcodeSyntaxCountries(): string[] {
 export function hasPostcodeForm(text: string, countryCode: string): boolean {
 	const code = countryCode.toUpperCase()
 
-	return recognizer
+	return getPostalRecognizer()
 		.recognize(text)
 		.recognitions.some(
 			(recognition) =>
@@ -122,7 +118,7 @@ export function acceptPostcode(value: string, countryCode: string): string | nul
 
 	let bare = false
 
-	for (const recognition of recognizer.recognize(trimmed).recognitions) {
+	for (const recognition of getPostalRecognizer().recognize(trimmed).recognitions) {
 		if (
 			!isPostalRecognition(recognition) ||
 			recognition.start !== 0 ||

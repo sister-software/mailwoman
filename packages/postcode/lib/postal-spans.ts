@@ -18,13 +18,10 @@
  */
 
 import type { CountrySet } from "@mailwoman/codex/country/sets"
-import { createRecognizer } from "@mailwoman/recognizer"
 
-import { postal, type PostalForm, postalSpans, type PostalSpan } from "#recognizer/postal"
+import { getPostalRecognizer, type PostalForm, postalSpans, type PostalSpan } from "#recognizer/postal"
 import { PostalMetadata } from "#recognizer/postal.generated"
 import { POSTAL_FORMAT, postalFormatHits } from "#recognizer/postal/formats"
-
-const recognizer = createRecognizer([postal])
 
 /**
  * Raw `alnum` and `designated` postal recognition ranges in `text`, in UTF-16 offsets.
@@ -41,7 +38,7 @@ export function findPostalExclusionRanges(
 	const shapes: Readonly<Record<string, { readonly form: PostalForm }>> = PostalMetadata.shapes
 	const ranges: Array<{ readonly start: number; readonly end: number; readonly form: "alnum" | "designated" }> = []
 
-	for (const recognition of recognizer.recognize(text).recognitions) {
+	for (const recognition of getPostalRecognizer().recognize(text).recognitions) {
 		const shape = shapes[recognition.kind]
 
 		if (!shape || (shape.form !== "alnum" && shape.form !== "designated")) continue
@@ -61,7 +58,7 @@ export function findPostalExclusionRanges(
 export function findPostcodeSpans(text: string): PostalSpan[] {
 	if (!text) return []
 
-	return postalSpans(recognizer.recognize(text).recognitions, text)
+	return postalSpans(getPostalRecognizer().recognize(text).recognitions, text)
 }
 
 /**
@@ -96,7 +93,7 @@ export interface PostcodeHit {
 export function findPostcodeHits(text: string): PostcodeHit[] {
 	if (!text) return []
 
-	const recognitions = recognizer.recognize(text).recognitions
+	const recognitions = getPostalRecognizer().recognize(text).recognitions
 	const spans = postalSpans(recognitions, text)
 
 	return postalFormatHits(recognitions, [], text).flatMap((hit) => {
