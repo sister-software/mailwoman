@@ -49,13 +49,13 @@
 		"mailwoman": "workspace:*"
 	},
 	"devDependencies": {
-		"@cloudflare/workers-types": "^5.20261208.1",
+		"@cloudflare/workers-types": "^5.20261227.1",
 		"@mailwoman/platform-node": "workspace:*",
 		"esbuild": "0.28.2",
-		"miniflare": "5.20261207.1",
-		"vite": "^8.4.4",
+		"miniflare": "5.20261217.1",
+		"vite": "^8.4.6",
 		"vitest": "^5.1.2",
-		"wrangler": "^4.172.1"
+		"wrangler": "^4.177.0"
 	},
 	"engines": {
 		"node": "^24.24 || >=26.15.1"
