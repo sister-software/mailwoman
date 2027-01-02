@@ -8,7 +8,9 @@
 
 import type { ComponentMatch } from "@mailwoman/core/pipeline/client-result"
 import { isTruthy } from "@mailwoman/core/values/objects"
-import type { MouseEvent, ReactNode } from "react"
+import type { ReactNode } from "react"
+
+import { isPlainPrimaryClick, wofPermalink } from "#common/links"
 
 export interface WOFLinkTarget {
 	name: string | null
@@ -39,14 +41,6 @@ function parseWOFID(placeID: string | null): number | null {
 	const id = Number(match[1])
 
 	return Number.isSafeInteger(id) && id > 0 ? id : null
-}
-
-function wofPermalink(name: string, wofID: number): string {
-	return `/?q=${encodeURIComponent(name)}&place=wof:${wofID}`
-}
-
-function isPlainPrimaryClick(event: MouseEvent<HTMLAnchorElement>): boolean {
-	return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 }
 
 function describeMatch({ matched, name, placetype, placeID, note }: ComponentMatch): string {

@@ -23,22 +23,8 @@
  *   `postal/readers.ts` states the boundary rule for a code inside an address.
  */
 
-import { createRecognizer } from "@mailwoman/recognizer"
-
-import { postal } from "#recognizer/postal.generated"
-
 export { postal, POSTAL_FAMILY_ID, PostalKind } from "#recognizer/postal.generated"
-
-let cachedPostalRecognizer: ReturnType<typeof createRecognizer> | null = null
-
-/**
- * Returns the lazily initialized shared recognizer configured with the `postal` family only.
- */
-export function getPostalRecognizer(): ReturnType<typeof createRecognizer> {
-	cachedPostalRecognizer ??= createRecognizer([postal])
-
-	return cachedPostalRecognizer
-}
+export { getPostalRecognizer } from "#recognizer/postal/singleton"
 
 export {
 	acceptingCountries,

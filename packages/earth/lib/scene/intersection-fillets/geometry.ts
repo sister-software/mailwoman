@@ -11,7 +11,7 @@
 
 import { REFERENCE_LATITUDE, SIDEWALK_APRON_METERS } from "@mailwoman/cartographer/base/road-width"
 import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
-import { hexToByteRGB } from "@mailwoman/cartographer/styles/color"
+import { hexToLinearRGB } from "@mailwoman/cartographer/styles/color"
 import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
 
 import {
@@ -55,13 +55,7 @@ const SIDEWALK_TUCK_METERS = 0.45
 const JOIN_CAP_PAD_METERS = 0.25
 const COLLINEAR_WIDTH_TOLERANCE_RAD = 0.28
 
-function normalizedRGB(hex: string): RGB {
-	const [r, g, b] = hexToByteRGB(hex)
-
-	return [r / 255, g / 255, b / 255]
-}
-
-const SIDEWALK_RGB = normalizedRGB(GuideMapPalette.asphaltSidewalk)
+const SIDEWALK_RGB = hexToLinearRGB(GuideMapPalette.asphaltSidewalk)
 
 /**
  * Staged sidewalk and curb fillet vertex/index arrays for one z15 tile.
