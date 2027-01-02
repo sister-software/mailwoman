@@ -10,7 +10,7 @@ import {
 	NatureLandcoverLayer,
 } from "@mailwoman/cartographer/base/trees"
 import type { FilterSpecification, LayerSpecification } from "maplibre-gl"
-import { describe, expect, test } from "vitest"
+import { describe, expect, test, vi } from "vitest"
 
 import { attachBiomeTextureCrossfadeRule } from "#scene/land-texture-reveal"
 import {
@@ -32,20 +32,22 @@ function createMockRuntimeMap(layers: readonly LayerSpecification[]) {
 		}
 	}
 
+	const setLayoutProperty = vi.fn((layerID: string, name: string, value: unknown) => {
+		let entry = layoutProps.get(layerID)
+
+		if (!entry) {
+			entry = new Map()
+			layoutProps.set(layerID, entry)
+		}
+
+		entry.set(name, value)
+	})
+
 	const map: RuntimeStyleMap = {
 		getLayer: (id) => layers.find((layer) => layer.id === id),
 		getStyle: () => ({ layers }),
 		getLayoutProperty: (layerID, name) => layoutProps.get(layerID)?.get(name),
-		setLayoutProperty: (layerID, name, value) => {
-			let entry = layoutProps.get(layerID)
-
-			if (!entry) {
-				entry = new Map()
-				layoutProps.set(layerID, entry)
-			}
-
-			entry.set(name, value)
-		},
+		setLayoutProperty,
 		getPaintProperty: (layerID, name) => paintProps.get(layerID)?.get(name),
 		setPaintProperty: (layerID, name, value) => {
 			let entry = paintProps.get(layerID)
@@ -72,7 +74,7 @@ function createMockRuntimeMap(layers: readonly LayerSpecification[]) {
 		},
 	}
 
-	return { map, layoutProps, paintProps, filters, zoomRanges, styleLoadListeners }
+	return { map, layoutProps, paintProps, filters, zoomRanges, styleLoadListeners, setLayoutProperty }
 }
 
 describe("RuntimeStyleCoordinator", () => {
@@ -196,5 +198,31 @@ describe("RuntimeStyleCoordinator", () => {
 		detach()
 		expect(coordinator.isPaintPropertyClaimed(NatureLandcoverLayer.id, "fill-opacity")).toBe(false)
 		expect(styleLoadListeners.size).toBe(1) // User visibility lease still registered on coordinator.
+	})
+
+	test("short-circuits redundant setVisibilityLease writes and reapplies after style reload", () => {
+		const { map, layoutProps, setLayoutProperty } = createMockRuntimeMap([
+			{ id: "tree-crowns", type: "fill-extrusion", source: "trees", "source-layer": "trees" },
+		])
+
+		const coordinator = new RuntimeStyleCoordinator(map)
+		const listener = vi.fn()
+		coordinator.onVisibilityChange("tree-crowns", listener)
+
+		coordinator.setVisibilityLease("takeover:instanced-trees", "tree-crowns", false)
+		expect(setLayoutProperty).toHaveBeenCalledTimes(1)
+		expect(listener).toHaveBeenCalledTimes(1)
+
+		// A repeat of the same lease or another false lease skips layout writes and notifications.
+		coordinator.setVisibilityLease("takeover:instanced-trees", "tree-crowns", false)
+		coordinator.setUserVisibility("tree-crowns", false)
+		expect(setLayoutProperty).toHaveBeenCalledTimes(1)
+		expect(listener).toHaveBeenCalledTimes(1)
+
+		// After style reload clears applied state, the lease writes again.
+		coordinator.resetForStyleReload()
+		layoutProps.clear()
+		coordinator.setVisibilityLease("takeover:instanced-trees", "tree-crowns", false)
+		expect(setLayoutProperty).toHaveBeenCalledTimes(2)
 	})
 })

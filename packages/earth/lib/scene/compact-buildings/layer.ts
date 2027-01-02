@@ -31,8 +31,7 @@ import { decodeBuildingTile, TILE_EXTENT } from "./decode.ts"
 import { drawCompactRoofOutlinePass, drawCompactShadowPasses, drawCompactSolidPasses } from "./draw-passes.ts"
 import {
 	applyResolvedLookToCompactBuildings,
-	applySuppressedAssemblyIDsUpdate,
-	applySuppressedShapesUpdate,
+	applySuppressionsUpdate,
 	bindCompactFrameUniforms,
 	bindCompactTileUniforms,
 	type CompactFrameUniforms,
@@ -702,15 +701,40 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 	}
 
 	/**
-	 * Updates 52-bit assembly IDs suppressed by loaded landmarks and re-uploads affected tiles.
+	 * Updates suppressed 52-bit assembly IDs and spatial shapes in one batched pass
+	 * so each affected retained tile re-decodes at most once.
 	 */
-	setSuppressedAssemblyIDs(ids: ReadonlySet<number>): void {
-		const update = applySuppressedAssemblyIDsUpdate(
+	setSuppressions(ids: ReadonlySet<number>, shapes: readonly SpatialSuppressionShape[]): void {
+		const update = applySuppressionsUpdate(
 			this.#gl,
 			this.#tiles.values(),
 			this.#suppression,
 			this.#look.materialTones,
-			ids
+			{
+				assemblyIDs: ids,
+				shapes,
+			}
+		)
+
+		if (update.changed) {
+			this.stats.gpuBytes += update.deltaBytes
+			this.stats.buildings += update.deltaBuildings
+			this.#map?.triggerRepaint()
+		}
+	}
+
+	/**
+	 * Updates 52-bit assembly IDs suppressed by loaded landmarks and re-uploads affected tiles.
+	 */
+	setSuppressedAssemblyIDs(ids: ReadonlySet<number>): void {
+		const update = applySuppressionsUpdate(
+			this.#gl,
+			this.#tiles.values(),
+			this.#suppression,
+			this.#look.materialTones,
+			{
+				assemblyIDs: ids,
+			}
 		)
 
 		if (update.changed) {
@@ -738,12 +762,14 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 	 * Updates whole-assembly spatial suppression shapes and re-uploads affected tiles.
 	 */
 	setSuppressedShapes(shapes: readonly SpatialSuppressionShape[]): void {
-		const update = applySuppressedShapesUpdate(
+		const update = applySuppressionsUpdate(
 			this.#gl,
 			this.#tiles.values(),
 			this.#suppression,
 			this.#look.materialTones,
-			shapes
+			{
+				shapes,
+			}
 		)
 
 		if (update.changed) {

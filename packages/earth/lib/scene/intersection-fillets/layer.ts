@@ -20,6 +20,7 @@ import { MIN_DRAW_OPACITY } from "../dither.ts"
 import { isTileBehindGlobeHorizon } from "../mercator-world.ts"
 import { queryCachedRoadsFeatures, resolveRoadsSourceID } from "../roads-source-cache.ts"
 import { DEFAULT_THRESHOLD_TRANSITION_MS, ThresholdTransition } from "../threshold-transition.ts"
+import { z15TileOverlaps } from "../trees/look-state.ts"
 import { linkSceneProgram, PROJECTION_UNIFORMS, type SceneProgram } from "../webgl.ts"
 import { buildIntersectionFilletsForTile } from "./geometry.ts"
 import { FILLET_TILE_ZOOM } from "./graph.ts"
@@ -126,6 +127,8 @@ class IntersectionFilletsStore {
 	#program: SceneProgram | null = null
 	#variant = ""
 	#tiles = new Map<number, ResidentFilletTile>()
+	#dirtyTiles = new Set<number>()
+	#seenLoadedTiles = new WeakSet<object>()
 	#emptyAtRev = new Map<number, number>()
 	#sourceRevision = 0
 	#settledRevision = -1
@@ -287,8 +290,40 @@ class IntersectionFilletsStore {
 	#onSourceData = (event: MapSourceDataEvent): void => {
 		if (event.sourceId !== MailwomanStreetsTileSetID && event.sourceId !== MailwomanBaseTileSetID) return
 
-		if (event.isSourceLoaded || event.tile != null) {
+		const tile = event.tile as
+			| { state?: string; tileID?: { canonical?: { z: number; x: number; y: number } } }
+			| undefined
+
+		const canonical = tile?.tileID?.canonical
+
+		if (tile && canonical) {
+			if (tile.state != null && tile.state !== "loaded") return
+
+			if (this.#seenLoadedTiles.has(tile)) return
+			this.#seenLoadedTiles.add(tile)
+
+			for (const residentTile of this.#tiles.values()) {
+				if (z15TileOverlaps(residentTile.x, residentTile.y, canonical.z, canonical.x, canonical.y)) {
+					this.#dirtyTiles.add(residentTile.key)
+				}
+			}
+
+			for (const emptyKey of this.#emptyAtRev.keys()) {
+				const rx = Math.floor(emptyKey / 65_536)
+				const ry = emptyKey - rx * 65_536
+
+				if (z15TileOverlaps(rx, ry, canonical.z, canonical.x, canonical.y)) {
+					this.#emptyAtRev.delete(emptyKey)
+				}
+			}
+
 			this.#sourceRevision++
+			this.#scheduleSync()
+
+			return
+		}
+
+		if (event.isSourceLoaded) {
 			this.#scheduleSync()
 		}
 	}
@@ -359,7 +394,7 @@ class IntersectionFilletsStore {
 			const key = tileKey(x, y)
 			const existing = this.#tiles.get(key)
 
-			if ((!existing || existing.revision !== rev) && this.#emptyAtRev.get(key) !== rev) {
+			if ((!existing || this.#dirtyTiles.has(key)) && this.#emptyAtRev.get(key) !== rev) {
 				missing.push([key, x, y])
 			}
 		}
@@ -372,6 +407,7 @@ class IntersectionFilletsStore {
 		for (const [key, tx, ty] of missing) {
 			const staged = buildIntersectionFilletsForTile(features, tx, ty)
 			const previous = this.#tiles.get(key)
+			this.#dirtyTiles.delete(key)
 
 			if (!staged.curbIndices.length && !staged.sidewalkIndices.length) {
 				if (previous) {
@@ -429,6 +465,8 @@ class IntersectionFilletsStore {
 		}
 
 		this.#tiles.clear()
+		this.#dirtyTiles.clear()
+		this.#emptyAtRev.clear()
 		this.#gpuBytes = 0
 	}
 
@@ -488,7 +526,7 @@ class IntersectionFilletsStore {
 			const key = tileKey(x, y)
 			const existing = this.#tiles.get(key)
 
-			if ((!existing || existing.revision !== rev) && this.#emptyAtRev.get(key) !== rev) {
+			if ((!existing || this.#dirtyTiles.has(key)) && this.#emptyAtRev.get(key) !== rev) {
 				this.#scheduleSync()
 
 				break

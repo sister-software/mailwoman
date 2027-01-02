@@ -175,4 +175,55 @@ describe("despikeTerrariumDEM", () => {
 		expect(readElevationMeters(dem, 10, 10)).toBeCloseTo(760, 0)
 		expect(readElevationMeters(dem, -1, 10)).toBeCloseTo(900, 0)
 	})
+
+	test("skips already-despiked buffers even when wrapped in a new DEM object", () => {
+		const dem = buildSyntheticDEM(64, (x, y) => (x === 20 && y === 20 ? 3000 : 760))
+		expect(despikeTerrariumDEM(dem, 10, 363)).toBe(true)
+
+		// Wrap the same backing buffer in a new object (simulating another hillshade LOD clone).
+		const wrapped = { data: dem.data, dim: dem.dim, stride: dem.stride, min: dem.min, max: dem.max }
+		expect(despikeTerrariumDEM(wrapped, 10, 363)).toBe(false)
+	})
+
+	test("tracks subarray views sharing one ArrayBuffer independently by byteOffset", () => {
+		const dim = 16
+		const stride = dim + 4
+		const pixels = stride * stride
+		const shared = new Uint32Array(pixels * 2)
+
+		const fillView = (target: Uint32Array, spikeAtX: number) => {
+			const bytes = new Uint8Array(target.buffer, target.byteOffset, target.byteLength)
+
+			for (let sy = 0; sy < stride; sy += 1) {
+				const y = Math.max(0, Math.min(dim - 1, sy - 2))
+
+				for (let sx = 0; sx < stride; sx += 1) {
+					const x = Math.max(0, Math.min(dim - 1, sx - 2))
+					const ele = x === spikeAtX && y === 8 ? 3000 : 760
+					const [r, g, b, a] = packElevationMeters(ele)
+					const offset = (sy * stride + sx) * 4
+					bytes[offset] = r
+					bytes[offset + 1] = g
+					bytes[offset + 2] = b
+					bytes[offset + 3] = a
+				}
+			}
+		}
+
+		const firstView = shared.subarray(0, pixels)
+		const secondView = shared.subarray(pixels, pixels * 2)
+		fillView(firstView, 8)
+		fillView(secondView, 9)
+
+		// Zoom 14 keeps the overshoot threshold at the 250 m floor for a small 16x16 test grid.
+		expect(despikeTerrariumDEM({ data: firstView, dim, stride, min: 760, max: 3000 }, 14, 5808)).toBe(true)
+		expect(despikeTerrariumDEM({ data: secondView, dim, stride, min: 760, max: 3000 }, 14, 5808)).toBe(true)
+		expect(despikeTerrariumDEM({ data: secondView, dim, stride, min: 760, max: 760 }, 14, 5808)).toBe(false)
+	})
+
+	test("skips flat tiles whose total elevation span does not exceed the overshoot threshold", () => {
+		const dem = buildSyntheticDEM(64, (x, y) => 10 + (x + y) * 0.5)
+		expect(dem.max - dem.min).toBeLessThan(250)
+		expect(despikeTerrariumDEM(dem, 10, 363)).toBe(false)
+	})
 })

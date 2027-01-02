@@ -30,6 +30,12 @@ const EXAGGERATION_EPSILON = 0.002
  */
 const TERRAIN_TEARDOWN_DEBOUNCE_MS = 400
 
+function hasLoadedStyleLayers(map: MapLibreMap): boolean {
+	return typeof map.getLayersOrder === "function"
+		? map.getLayersOrder().length > 0
+		: Boolean(map.getStyle()?.layers?.length)
+}
+
 function isReliefVisible(map: MapLibreMap): boolean {
 	if (!map.getLayer(HillsLayerID)) return true
 
@@ -78,7 +84,7 @@ export const Terrain3D: React.FC = () => {
 		}
 
 		const teardownTerrainNow = (): void => {
-			if (!terrainMounted || !map.getStyle()?.layers?.length) return
+			if (!terrainMounted || !hasLoadedStyleLayers(map)) return
 
 			if (cameraTerrainExaggeration(map) > 0) return
 
@@ -103,7 +109,7 @@ export const Terrain3D: React.FC = () => {
 		const apply = (settled: boolean): void => {
 			frame = 0
 
-			if (!map.getStyle()?.layers?.length || !map.getSource(TerrainTileSetID)) return
+			if (!map.getSource(TerrainTileSetID) || !hasLoadedStyleLayers(map)) return
 
 			const nextExaggeration = cameraTerrainExaggeration(map)
 			const changed = Math.abs(nextExaggeration - appliedExaggeration) >= EXAGGERATION_EPSILON
@@ -218,7 +224,7 @@ export const Terrain3D: React.FC = () => {
 			map.off("style.load", onStyleLoad)
 			map.off("sourcedata", onSourceData)
 
-			if (terrainMounted && map.getStyle()?.layers?.length) {
+			if (terrainMounted && hasLoadedStyleLayers(map)) {
 				try {
 					map.setTerrain(null)
 				} catch {

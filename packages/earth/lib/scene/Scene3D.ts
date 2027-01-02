@@ -64,7 +64,7 @@ import {
 	queryPowerLineFeatures,
 } from "./power-lines.ts"
 import { buildRoadSegmentIndex, inferPropHeading } from "./prop-orientation.ts"
-import { queryCachedRoadsFeatures, resolveRoadsSourceID } from "./roads-source-cache.ts"
+import { coveringRoadsTileQueryKey, queryCachedRoadsFeatures, resolveRoadsSourceID } from "./roads-source-cache.ts"
 import { getRuntimeStyleCoordinator } from "./runtime-style-coordinator.ts"
 import { DEFAULT_THRESHOLD_TRANSITION_MS, ThresholdTransition } from "./threshold-transition.ts"
 
@@ -696,7 +696,11 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 
 		const props = new Map<string, PropInstance>()
 		let powerSpans: readonly OverheadPowerSpan[] = []
+		let allPowerSpans: readonly OverheadPowerSpan[] = []
 		let powerSpansSignature = ""
+		let sourceDataRevision = 0
+		let lastSourceQueryKey = ""
+		let lastPruneBoundsKey = ""
 		const propRiseTransition = new ThresholdTransition()
 		const powerRiseTransition = new ThresholdTransition()
 		const modeledFootprints = new Set<string | number>()
@@ -780,45 +784,51 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 				changed ||= props.size > 0 || powerSpans.length > 0
 				props.clear()
 				powerSpans = []
+				allPowerSpans = []
 				powerSpansSignature = ""
+				lastSourceQueryKey = ""
+				lastPruneBoundsKey = ""
 			} else {
-				let powerLineIndex: PowerLineSegmentIndex = { segments: [] }
-				let poleHeadings: ReadonlyMap<string, number> = new Map()
+				const queryKey = coveringRoadsTileQueryKey(map, sourceDataRevision, `${+showProps}${+showPower}`)
+
+				if (queryKey !== lastSourceQueryKey) {
+					lastSourceQueryKey = queryKey
+					let powerLineIndex: PowerLineSegmentIndex = { segments: [] }
+					let poleHeadings: ReadonlyMap<string, number> = new Map()
+
+					if (showPower) {
+						const powerFeatures = queryPowerLineFeatures(map)
+						const polePoints = queryPolePoints(map)
+						powerLineIndex = buildPowerLineSegmentIndex(powerFeatures)
+						const network = buildOverheadPowerNetwork(powerFeatures, polePoints)
+						allPowerSpans = network.spans
+						poleHeadings = network.poleHeadings
+					} else {
+						allPowerSpans = []
+						props.forEach((inst, key) => inst.prop === StreetProp.Pole && (changed = props.delete(key) || changed))
+					}
+
+					changed = addLoadedProps(map, props, powerLineIndex, poleHeadings, showPower) || changed
+				}
 
 				if (showPower) {
-					const powerFeatures = queryPowerLineFeatures(map)
-					const polePoints = queryPolePoints(map)
-					powerLineIndex = buildPowerLineSegmentIndex(powerFeatures)
-					const network = buildOverheadPowerNetwork(powerFeatures, polePoints)
-
-					powerSpans = network.spans.filter((span) =>
-						latLonBoundsContain(viewBounds!, span.position[1], span.position[0])
-					)
-
-					poleHeadings = network.poleHeadings
-					const nextSig = powerSpans.map((span) => span.key).join("|")
-
-					if (nextSig !== powerSpansSignature) {
-						powerSpansSignature = nextSig
-						changed = true
-					}
+					powerSpans = allPowerSpans.filter((s) => latLonBoundsContain(viewBounds!, s.position[1], s.position[0]))
+					const nextSig = powerSpans.map((s) => s.key).join("|")
+					changed ||= nextSig !== powerSpansSignature
+					powerSpansSignature = nextSig
 				} else if (powerSpans.length) {
 					powerSpans = []
 					powerSpansSignature = ""
 					changed = true
 				}
 
-				if (!showPower) {
-					for (const [key, instance] of props) {
-						if (instance.prop === StreetProp.Pole) {
-							props.delete(key)
-							changed = true
-						}
-					}
-				}
+				const b = viewBounds!
+				const pruneBoundsKey = `${b.minLon.toFixed(4)},${b.minLat.toFixed(4)},${b.maxLon.toFixed(4)},${b.maxLat.toFixed(4)}`
 
-				changed = addLoadedProps(map, props, powerLineIndex, poleHeadings, showPower) || changed
-				changed = pruneDistant(viewBounds!, props) || changed
+				if (pruneBoundsKey !== lastPruneBoundsKey) {
+					lastPruneBoundsKey = pruneBoundsKey
+					changed = pruneDistant(b, props) || changed
+				}
 			}
 
 			// Photographic PLATEAU tilesets stay off unless `?plateau` opts in.
@@ -1013,15 +1023,28 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 			}
 		}
 
+		const seenLoadedTiles = new WeakSet<object>()
+
+		const watched = new Set<string>([MailwomanBaseTileSetID, MailwomanStreetsTileSetID, MailwomanBuildingsTileSetID])
+
 		const scheduleSource = (event: MapSourceDataEvent) => {
-			if (
-				event.isSourceLoaded &&
-				(event.sourceId === MailwomanBaseTileSetID ||
-					event.sourceId === MailwomanStreetsTileSetID ||
-					event.sourceId === MailwomanBuildingsTileSetID)
-			) {
-				schedule()
+			if (!watched.has(event.sourceId)) return
+
+			const tile = (event as MapSourceDataEvent & { tile?: { state?: string } }).tile
+
+			if (!tile) {
+				if (event.isSourceLoaded) {
+					schedule()
+				}
+
+				return
 			}
+
+			if ((tile.state != null && tile.state !== "loaded") || seenLoadedTiles.has(tile)) return
+
+			seenLoadedTiles.add(tile)
+			sourceDataRevision += 1
+			schedule()
 		}
 
 		let scheduledOpacity = cityModelOpacity(map.getZoom())

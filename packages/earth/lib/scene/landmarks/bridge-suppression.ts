@@ -45,11 +45,8 @@ export function applyLoadedBridgeCorridorSuppression(
 	corridors: readonly BridgeCorridorRing[],
 	savedFilters: SavedBridgeLayerFilters
 ): void {
-	const style = map.getStyle()
-
-	if (!style?.layers?.length) return
-
 	if (!corridors.length) {
+		if (!savedFilters.size && !LAST_CORRIDOR_KEYS.has(map)) return
 		restoreBridgeCorridorSuppression(map, savedFilters)
 
 		return
@@ -58,6 +55,10 @@ export function applyLoadedBridgeCorridorSuppression(
 	const nextKey = bridgeCorridorKey(corridors)
 
 	if (savedFilters.size && LAST_CORRIDOR_KEYS.get(map) === nextKey) return
+
+	const style = map.getStyle()
+
+	if (!style?.layers?.length) return
 
 	const coordinator = getRuntimeStyleCoordinator(map)
 	const exclusionClause = buildBridgeCorridorExclusionFilter(undefined, corridors)

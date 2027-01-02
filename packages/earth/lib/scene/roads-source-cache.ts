@@ -69,6 +69,28 @@ export function resolveRoadsSourceID(map: Pick<RoadsQueryMap, "getSource">): str
 	return null
 }
 
+/**
+ * Computes a deterministic cache key for `sourceData`- and tile-dependent queries.
+ */
+export function coveringRoadsTileQueryKey(
+	map: Pick<RoadsQueryMap, "getSource"> & { coveringTiles?: MapLibreMap["coveringTiles"] },
+	revision: number,
+	flags: string
+): string {
+	const sourceID = resolveRoadsSourceID(map) ?? ""
+
+	const tiles =
+		typeof map.coveringTiles === "function"
+			? map
+					.coveringTiles({ tileSize: 256, minzoom: 14, maxzoom: 16 })
+					.map((tile) => `${tile.canonical.z}/${tile.canonical.x}/${tile.canonical.y}`)
+					.toSorted()
+					.join(",")
+			: ""
+
+	return `${sourceID}|${revision}|${flags}|${tiles}`
+}
+
 function getOrAttachMapState(map: RoadsQueryMap): MapRoadsCacheState | null {
 	if (
 		typeof map.on !== "function" ||

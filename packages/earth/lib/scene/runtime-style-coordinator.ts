@@ -99,6 +99,7 @@ function composeFilterExpressions(
 export class RuntimeStyleCoordinator {
 	readonly #map: RuntimeStyleMap
 	readonly #baselineVisibility = new Map<string, boolean>()
+	readonly #appliedVisibility = new Map<string, boolean>()
 	readonly #visibilityLeases = new Map<string, Map<string, boolean>>()
 	readonly #visibilityListeners = new Map<string, Set<VisibilityChangeListener>>()
 	readonly #baseFilters = new Map<string, FilterSpecification | undefined>()
@@ -143,6 +144,7 @@ export class RuntimeStyleCoordinator {
 	 */
 	resetForStyleReload(): void {
 		this.#baselineVisibility.clear()
+		this.#appliedVisibility.clear()
 		this.#baseFilters.clear()
 		this.#appliedFilters.clear()
 	}
@@ -167,7 +169,13 @@ export class RuntimeStyleCoordinator {
 			this.#baselineVisibility.set(layerID, this.#readCurrentLayerVisibility(layerID))
 		}
 
+		const prevLease = leases.get(owner)
 		leases.set(owner, visible)
+
+		if (prevLease === visible && this.#appliedVisibility.has(layerID)) {
+			return
+		}
+
 		this.#applyVisibility(layerID)
 		this.#syncStyleLoadListener()
 	}
@@ -281,14 +289,26 @@ export class RuntimeStyleCoordinator {
 
 	#applyVisibility(layerID: string): void {
 		const effective = this.getEffectiveVisibility(layerID)
+		const prevApplied = this.#appliedVisibility.get(layerID)
+		const hasLayer = Boolean(this.#map.getLayer(layerID))
 
-		try {
-			if (this.#map.getLayer(layerID) && this.#map.setLayoutProperty) {
-				this.#map.setLayoutProperty(layerID, "visibility", effective ? "visible" : "none")
+		if (hasLayer) {
+			const needsWrite =
+				prevApplied === undefined ? this.#readCurrentLayerVisibility(layerID) !== effective : prevApplied !== effective
+
+			if (needsWrite && this.#map.setLayoutProperty) {
+				try {
+					this.#map.setLayoutProperty(layerID, "visibility", effective ? "visible" : "none")
+				} catch {
+					// Skip layout writes while MapLibre tears down or reloads a style.
+					return
+				}
 			}
-		} catch {
-			// Skip layout writes while MapLibre tears down or reloads a style.
+
+			this.#appliedVisibility.set(layerID, effective)
 		}
+
+		if (prevApplied === effective) return
 
 		const listeners = this.#visibilityListeners.get(layerID)
 

@@ -9,7 +9,6 @@
  *   and `MWB2` tiles begin streaming and dithering in as soon as the camera tilts at building zoom.
  */
 
-import type { LatLonBounds } from "@mailwoman/spatial/bbox"
 import { type CityTileset, cityTilesetPath } from "@mailwoman/structures/city-tilesets"
 import cityTilesets from "@mailwoman/structures/data/city-tilesets.json" with { type: "json" }
 import landmarksData from "@mailwoman/structures/data/landmarks.json" with { type: "json" }
@@ -34,7 +33,6 @@ import {
 	CompactBuildingsLayer,
 	createBuildingTexturesToggleLayer,
 } from "./compact-buildings/layer.ts"
-import { MAX_HIDDEN_AREAS } from "./compact-buildings/shader.ts"
 import type { SpatialSuppressionShape } from "./compact-buildings/spatial-suppression.ts"
 import { CUSTOM_MESH_TILES_LAYER_ID, CustomMeshTilesLayer } from "./custom-meshes/layer.ts"
 import {
@@ -305,26 +303,44 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 
 		let pendingSuppressionTimer: ReturnType<typeof setTimeout> | null = null
 		let pendingLoaded: readonly Landmark[] = []
-		let pendingViewBounds: LatLonBounds | null = null
+		let lastFlushedLoadedKey = ""
 
 		const flushSuppressions = () => {
 			pendingSuppressionTimer = null
 
-			if (runtimeDisposed || !pendingViewBounds) return
+			if (runtimeDisposed) return
 
 			const loaded = pendingLoaded
-			const viewBounds = pendingViewBounds
-			const suppression = collectLoadedLandmarkSuppressions(loaded, viewBounds, MAX_HIDDEN_AREAS)
+
+			const loadedKey = loaded
+				.map((entry) => entry.id)
+				.toSorted()
+				.join(",")
+
+			if (loadedKey === lastFlushedLoadedKey) return
+			lastFlushedLoadedKey = loadedKey
+
+			// Whole-assembly spatial suppression ignores fallbackAreas, so pass a zero slot limit.
+			const suppression = collectLoadedLandmarkSuppressions(
+				loaded,
+				{ minLon: -180, maxLon: 180, minLat: -90, maxLat: 90 },
+				0
+			)
+
 			landmarkSuppressedIDsRef.current = suppression.assemblyIDs
 			const mergedIDs = new Set([...suppression.assemblyIDs, ...mwc1SuppressedIDsRef.current])
 			suppressedAssemblyIDsRef.current = mergedIDs
 			suppressedShapesRef.current = suppression.spatialShapes
 			activeBridgeCorridorsRef.current = suppression.bridgeCorridors
-			buildingsRef.current?.setSuppressedAssemblyIDs(mergedIDs)
-			buildingsRef.current?.setSuppressedShapes(suppression.spatialShapes)
+			buildingsRef.current?.setSuppressions(mergedIDs, suppression.spatialShapes)
 			// Whole-assembly spatial suppression handles landmarks without per-vertex GPU slicing.
+			const hadFallbackAreas = landmarkFallbackAreasRef.current.length > 0
 			landmarkFallbackAreasRef.current = []
-			buildingsRef.current?.setHiddenAreas([...cityBoundsRef.current])
+
+			if (hadFallbackAreas || cityBoundsRef.current.length) {
+				buildingsRef.current?.setHiddenAreas([...cityBoundsRef.current])
+			}
+
 			applyLoadedBridgeCorridorSuppression(map, suppression.bridgeCorridors, savedBridgeFilters)
 			layerHandles.setSuppressedBridgeCorridors(suppression.bridgeCorridors)
 			layerHandles.setActiveLandmarkCredits(collectActiveLandmarkCredits(loaded))
@@ -342,9 +358,8 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 					...(sessionClient ? { getRuntimeToken: (pathname) => sessionClient.getTokenForPath(pathname) } : {}),
 				}),
 			heightSampler: layerHandles.bridgeHeightSampler,
-			onLoadedChange: (loaded, viewBounds) => {
+			onLoadedChange: (loaded) => {
 				pendingLoaded = loaded
-				pendingViewBounds = viewBounds
 
 				if (pendingSuppressionTimer === null) {
 					pendingSuppressionTimer = setTimeout(flushSuppressions, 80)
@@ -532,8 +547,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 		buildings.setWatchAssemblyIDs(watchIDsRef.current)
 		buildings.setWatchSuppressionBounds(watchBoundsRef.current)
 		buildings.setWatchMWC1Bounds(mwc1WatchBoundsRef.current)
-		buildings.setSuppressedAssemblyIDs(suppressedAssemblyIDsRef.current)
-		buildings.setSuppressedShapes(suppressedShapesRef.current)
+		buildings.setSuppressions(suppressedAssemblyIDsRef.current, suppressedShapesRef.current)
 
 		const syncHiddenAreas = () => {
 			buildings.setHiddenAreas([...landmarkFallbackAreasRef.current, ...cityBoundsRef.current])
