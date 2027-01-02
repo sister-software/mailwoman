@@ -9,10 +9,10 @@
  *   and `MWB2` tiles begin streaming and dithering in as soon as the camera tilts at building zoom.
  */
 
+import type { LatLonBounds } from "@mailwoman/spatial/bbox"
 import { type CityTileset, cityTilesetPath } from "@mailwoman/structures/city-tilesets"
 import cityTilesets from "@mailwoman/structures/data/city-tilesets.json" with { type: "json" }
 import landmarksData from "@mailwoman/structures/data/landmarks.json" with { type: "json" }
-import type { LatLonBounds } from "@mailwoman/spatial/bbox"
 import { isPublicLandmark, type Landmark } from "@mailwoman/structures/landmarks"
 import type { Map as MapLibreMap } from "maplibre-gl"
 import { useEffect, useRef, useState } from "react"

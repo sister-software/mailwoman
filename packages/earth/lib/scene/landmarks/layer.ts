@@ -266,10 +266,7 @@ function landmarkPriorityScore(landmark: Landmark, rawBounds: LatLonBounds): num
 	const distDeg = Math.hypot(dx, dy)
 
 	const inViewport =
-		maxLon >= rawBounds.minLon &&
-		minLon <= rawBounds.maxLon &&
-		maxLat >= rawBounds.minLat &&
-		minLat <= rawBounds.maxLat
+		maxLon >= rawBounds.minLon && minLon <= rawBounds.maxLon && maxLat >= rawBounds.minLat && minLat <= rawBounds.maxLat
 
 	const isBridge = Boolean(landmark.suppressBridgeCorridor?.length)
 
