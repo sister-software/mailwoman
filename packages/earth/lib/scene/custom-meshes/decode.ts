@@ -19,12 +19,7 @@ const MWC1_FLAG_U32_INDICES = 0x02
 export const MWC1_VERTEX_STRIDE = 16
 
 /**
- * Tile-local horizontal coordinate extent per `z15` tile (`2 * 8192`).
- */
-export const MWC1_EXTENT = 16_384
-
-/**
- * Scale factor converting `MWC1` tile-local units (`16384`) into MapLibre `projectTileFor3D` units (`8192`).
+ * Scale factor converting MWC1 tile-local units (16384) into MapLibre 3D tile units (8192).
  */
 export const MWC1_TO_MAPLIBRE_SCALE = 0.5
 

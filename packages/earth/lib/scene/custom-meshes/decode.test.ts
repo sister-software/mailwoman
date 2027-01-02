@@ -7,7 +7,7 @@ import {
 	createCompactSuppressionState,
 	shouldRetainCompactTileForSuppression,
 } from "#scene/compact-buildings/spatial-suppression"
-import { decodeMWC1Tile, MWC1_EXTENT, MWC1_VERTEX_STRIDE } from "#scene/custom-meshes/decode"
+import { decodeMWC1Tile, MWC1_VERTEX_STRIDE } from "#scene/custom-meshes/decode"
 
 function buildTestMWC1(options: {
 	readonly vertexCount: number
@@ -89,7 +89,6 @@ describe("MWC1 custom mesh tile decoder", () => {
 		const view = slab.subarray(1024, 1024 + raw.byteLength)
 
 		const decoded = decodeMWC1Tile(view)
-		expect(MWC1_EXTENT).toBe(16_384)
 		expect(decoded.version).toBe(1)
 		expect(decoded.zScaleMm).toBe(25)
 		expect(decoded.isU32Indices).toBe(false)

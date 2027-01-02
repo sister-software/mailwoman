@@ -2,9 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * WebGL2 shader program for {@link CustomMeshTilesLayer}, projecting signed `MWC1` tile-local
- * coordinates through MapLibre's `projectTileFor3D` with unified solar lighting, horizon mist,
- * and continuous pitch-accordion elevation matching `CompactBuildingsLayer` and `LandmarksLayer`.
+ * WebGL2 shader program for the MWC1 custom mesh tiles layer with solar lighting,
+ * horizon mist, and pitch accordion.
  */
 
 import { ACCORDION_FLAT_GLSL } from "../accordion.ts"
