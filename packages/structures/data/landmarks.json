@@ -31538,5 +31538,2952 @@
 				}
 			]
 		}
+	},
+	{
+		"id": "chrysler-building",
+		"name": "Chrysler Building",
+		"wikidata": "Q11274",
+		"osm": "way/42500770",
+		"anchor": [-73.975361, 40.751618],
+		"height": 318.9,
+		"yaw": 29.07,
+		"color": "#cfd4d8",
+		"suppressRadius": 52,
+		"foundationSkirtM": 2,
+		"suppressPolygon": [
+			[-73.97585, 40.751489],
+			[-73.975743, 40.751635],
+			[-73.975596, 40.751837],
+			[-73.97549, 40.751983],
+			[-73.974828, 40.751705],
+			[-73.974878, 40.751636],
+			[-73.974964, 40.75157],
+			[-73.975088, 40.751475],
+			[-73.975127, 40.751446],
+			[-73.975176, 40.751398],
+			[-73.975246, 40.751328],
+			[-73.975268, 40.751306],
+			[-73.975295, 40.75128],
+			[-73.975314, 40.75126],
+			[-73.975414, 40.751303],
+			[-73.97585, 40.751489]
+		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Chrysler Building 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:us-ny-chrysler-building@v1",
+			"workYear": 1930,
+			"confirmedPublicDomainDate": "2025-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Designed by William Van Alen (d. 1954) and completed in 1930; in the public domain worldwide (>70 years p.m.a., entered worldwide PD 2025-01-01). Original low-poly procedural mesh authored from published NPS/NRHP architectural dimensions and OSM way/42500770 footprint.",
+			"upstreamSourceRef": "us-nps-nrhp-chrysler-building",
+			"exclusions": [
+				"Underlying public-domain landmark architecture (William Van Alen, 1930) and OpenStreetMap factual footprint measurements are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS NRHP Nomination — Chrysler Building",
+							"url": "https://npgallery.nps.gov/GetAsset?ID=73549646-0b81-4a4b-972c-806b0b0a8805",
+							"citation": "National Register of Historic Places / NHL Nomination, Chrysler Building (William Van Alen, d. 1954; completed 1930)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS NRHP Nomination — Chrysler Building",
+							"url": "https://npgallery.nps.gov/GetAsset?ID=73549646-0b81-4a4b-972c-806b0b0a8805",
+							"citation": "National Register of Historic Places / NHL Nomination, Chrysler Building (William Van Alen, d. 1954; completed 1930)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of Chrysler Building LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "NPS NRHP Nomination — Chrysler Building",
+							"url": "https://npgallery.nps.gov/GetAsset?ID=73549646-0b81-4a4b-972c-806b0b0a8805",
+							"citation": "National Register of Historic Places / NHL Nomination, Chrysler Building (William Van Alen, d. 1954; completed 1930)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public Chrysler Building GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "NPS NRHP Nomination — Chrysler Building",
+							"url": "https://npgallery.nps.gov/GetAsset?ID=73549646-0b81-4a4b-972c-806b0b0a8805",
+							"citation": "National Register of Historic Places / NHL Nomination, Chrysler Building (William Van Alen, d. 1954; completed 1930)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Chrysler Building LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS NRHP Nomination — Chrysler Building",
+							"url": "https://npgallery.nps.gov/GetAsset?ID=73549646-0b81-4a4b-972c-806b0b0a8805",
+							"citation": "National Register of Historic Places / NHL Nomination, Chrysler Building (William Van Alen, d. 1954; completed 1930)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS NRHP Nomination — Chrysler Building",
+							"url": "https://npgallery.nps.gov/GetAsset?ID=73549646-0b81-4a4b-972c-806b0b0a8805",
+							"citation": "National Register of Historic Places / NHL Nomination, Chrysler Building (William Van Alen, d. 1954; completed 1930)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting the Chrysler Building.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS NRHP Nomination — Chrysler Building",
+							"url": "https://npgallery.nps.gov/GetAsset?ID=73549646-0b81-4a4b-972c-806b0b0a8805",
+							"citation": "National Register of Historic Places / NHL Nomination, Chrysler Building (William Van Alen, d. 1954; completed 1930)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS NRHP Nomination — Chrysler Building",
+							"url": "https://npgallery.nps.gov/GetAsset?ID=73549646-0b81-4a4b-972c-806b0b0a8805",
+							"citation": "National Register of Historic Places / NHL Nomination, Chrysler Building (William Van Alen, d. 1954; completed 1930)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Chrysler Building mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS NRHP Nomination — Chrysler Building",
+							"url": "https://npgallery.nps.gov/GetAsset?ID=73549646-0b81-4a4b-972c-806b0b0a8805",
+							"citation": "National Register of Historic Places / NHL Nomination, Chrysler Building (William Van Alen, d. 1954; completed 1930)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Chrysler Building mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Chrysler Building mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying monument remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain landmark.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS NRHP Nomination — Chrysler Building",
+							"url": "https://npgallery.nps.gov/GetAsset?ID=73549646-0b81-4a4b-972c-806b0b0a8805",
+							"citation": "National Register of Historic Places / NHL Nomination, Chrysler Building (William Van Alen, d. 1954; completed 1930)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS NRHP Nomination — Chrysler Building",
+							"url": "https://npgallery.nps.gov/GetAsset?ID=73549646-0b81-4a4b-972c-806b0b0a8805",
+							"citation": "National Register of Historic Places / NHL Nomination, Chrysler Building (William Van Alen, d. 1954; completed 1930)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://npgallery.nps.gov/GetAsset?ID=73549646-0b81-4a4b-972c-806b0b0a8805",
+			"path": "landmarks/chrysler-building/cbbc418f-lod0.glb",
+			"sha256": "cbbc418fe9ab39e390f8992ffaaf2cae9f5a964fec3cd3f595685352f1faa4ec",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/chrysler-building/cbbc418f-lod0.glb",
+					"sha256": "cbbc418fe9ab39e390f8992ffaaf2cae9f5a964fec3cd3f595685352f1faa4ec",
+					"minPixels": 40,
+					"triangles": 3652,
+					"bytes": 246768
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/chrysler-building/8a5b01ce-lod1.glb",
+					"sha256": "8a5b01ce6a25ea59fb22baaab9a6e3ff2e4d367db288f7bd148e962ca506aa9e",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 412,
+					"bytes": 24308
+				}
+			]
+		}
+	},
+	{
+		"id": "flatiron-building",
+		"name": "Flatiron Building",
+		"wikidata": "Q220728",
+		"osm": "way/264768896",
+		"anchor": [-73.989653, 40.741003],
+		"height": 86.9,
+		"yaw": 29.3,
+		"color": "#e5dac3",
+		"suppressRadius": 42,
+		"foundationSkirtM": 2,
+		"suppressPolygon": [
+			[-73.989605, 40.74076],
+			[-73.989615, 40.740762],
+			[-73.989616, 40.740762],
+			[-73.989619, 40.740763],
+			[-73.989631, 40.740769],
+			[-73.989634, 40.74077],
+			[-73.989855, 40.740864],
+			[-73.989859, 40.740867],
+			[-73.989866, 40.740874],
+			[-73.98987, 40.740882],
+			[-73.989872, 40.740891],
+			[-73.98987, 40.740899],
+			[-73.989865, 40.740907],
+			[-73.989725, 40.741098],
+			[-73.989663, 40.741181],
+			[-73.989642, 40.741211],
+			[-73.989584, 40.741288],
+			[-73.989575, 40.741294],
+			[-73.989564, 40.741298],
+			[-73.989559, 40.741299],
+			[-73.989547, 40.7413],
+			[-73.989535, 40.741299],
+			[-73.989529, 40.741297],
+			[-73.989519, 40.741293],
+			[-73.989514, 40.74129],
+			[-73.989507, 40.741283],
+			[-73.989501, 40.741265],
+			[-73.989536, 40.741021],
+			[-73.98957, 40.740776],
+			[-73.989575, 40.74077],
+			[-73.989581, 40.740764],
+			[-73.98959, 40.740761],
+			[-73.989598, 40.74076],
+			[-73.989605, 40.74076]
+		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Flatiron Building 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:us-ny-flatiron-building@v1",
+			"workYear": 1902,
+			"confirmedPublicDomainDate": "2006-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Completed 1902; architects Daniel Burnham (d. 1912) and Frederick P. Dinkelberg (d. 1935) have been deceased more than 70 years. Listed on the National Register of Historic Places (#79001603, 1979) and designated a National Historic Landmark (1989). Public domain worldwide.",
+			"upstreamSourceRef": "nrhp-79001603",
+			"exclusions": [
+				"Underlying historic public-domain building (Flatiron Building, Daniel Burnham and Frederick P. Dinkelberg, 1902) and OpenStreetMap factual footprint measurements are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q220728 — Flatiron Building",
+							"url": "https://www.wikidata.org/wiki/Q220728",
+							"citation": "Completed 1902; Daniel Burnham (d. 1912) and Frederick P. Dinkelberg (d. 1935)"
+						},
+						{
+							"label": "Wikipedia — Flatiron Building (NRHP #79001603)",
+							"url": "https://en.wikipedia.org/wiki/Flatiron_Building",
+							"citation": "NRHP Reference #79001603; National Historic Landmark (1989)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q220728 — Flatiron Building",
+							"url": "https://www.wikidata.org/wiki/Q220728",
+							"citation": "Completed 1902; architects deceased >90 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of Flatiron Building LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Wikidata Q220728 — Flatiron Building",
+							"url": "https://www.wikidata.org/wiki/Q220728",
+							"citation": "Completed 1902; architects deceased >90 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public Flatiron Building GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Wikidata Q220728 — Flatiron Building",
+							"url": "https://www.wikidata.org/wiki/Q220728",
+							"citation": "Completed 1902; architects deceased >90 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Flatiron Building LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q220728 — Flatiron Building",
+							"url": "https://www.wikidata.org/wiki/Q220728",
+							"citation": "Completed 1902; architects deceased >90 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q220728 — Flatiron Building",
+							"url": "https://www.wikidata.org/wiki/Q220728",
+							"citation": "Completed 1902; architects deceased >90 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting the Flatiron Building.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q220728 — Flatiron Building",
+							"url": "https://www.wikidata.org/wiki/Q220728",
+							"citation": "Completed 1902; architects deceased >90 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q220728 — Flatiron Building",
+							"url": "https://www.wikidata.org/wiki/Q220728",
+							"citation": "Completed 1902; architects deceased >90 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Flatiron Building mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q220728 — Flatiron Building",
+							"url": "https://www.wikidata.org/wiki/Q220728",
+							"citation": "Completed 1902; architects deceased >90 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Flatiron Building mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Flatiron Building mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying monument remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain building"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain building.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q220728 — Flatiron Building",
+							"url": "https://www.wikidata.org/wiki/Q220728",
+							"citation": "Completed 1902; architects deceased >90 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q220728 — Flatiron Building",
+							"url": "https://www.wikidata.org/wiki/Q220728",
+							"citation": "Completed 1902; architects deceased >90 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://en.wikipedia.org/wiki/Flatiron_Building",
+			"path": "landmarks/flatiron-building/bb921d7f-lod0.glb",
+			"sha256": "bb921d7f8c257d64341924c2bbbcac9049c7d4e2601d0e346d1fac13a12af294",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/flatiron-building/bb921d7f-lod0.glb",
+					"sha256": "bb921d7f8c257d64341924c2bbbcac9049c7d4e2601d0e346d1fac13a12af294",
+					"minPixels": 40,
+					"triangles": 2632,
+					"bytes": 160728
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/flatiron-building/26e3dfca-lod1.glb",
+					"sha256": "26e3dfca4d7eb3deb7400622b762ebe1a1e143dfe53b5719bb3156dbfe417aff",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 252,
+					"bytes": 16572
+				}
+			]
+		}
+	},
+	{
+		"id": "grand-central-terminal",
+		"name": "Grand Central Terminal",
+		"wikidata": "Q11290",
+		"osm": "way/265947358",
+		"anchor": [-73.977278, 40.75265],
+		"height": 47.5,
+		"yaw": 29.37,
+		"color": "#d6cbb8",
+		"suppressRadius": 85,
+		"foundationSkirtM": 1.5,
+		"suppressPolygon": [
+			[-73.977581, 40.752248],
+			[-73.977602, 40.752256],
+			[-73.977644, 40.752275],
+			[-73.978088, 40.752463],
+			[-73.978116, 40.752476],
+			[-73.978162, 40.752495],
+			[-73.978167, 40.752497],
+			[-73.97817, 40.752499],
+			[-73.978174, 40.752502],
+			[-73.978177, 40.752505],
+			[-73.97818, 40.752508],
+			[-73.978182, 40.752511],
+			[-73.978184, 40.752514],
+			[-73.978186, 40.752518],
+			[-73.978187, 40.752521],
+			[-73.978188, 40.752525],
+			[-73.978188, 40.752529],
+			[-73.978187, 40.752533],
+			[-73.978186, 40.752536],
+			[-73.978185, 40.75254],
+			[-73.978183, 40.752543],
+			[-73.978181, 40.752546],
+			[-73.978152, 40.752585],
+			[-73.97814, 40.752602],
+			[-73.977841, 40.752989],
+			[-73.977784, 40.753062],
+			[-73.977588, 40.753315],
+			[-73.977394, 40.753234],
+			[-73.977264, 40.753178],
+			[-73.976724, 40.752951],
+			[-73.976577, 40.752888],
+			[-73.976362, 40.752797],
+			[-73.976369, 40.752786],
+			[-73.976518, 40.752586],
+			[-73.976593, 40.752476],
+			[-73.976953, 40.751981],
+			[-73.977521, 40.752222],
+			[-73.977564, 40.752241],
+			[-73.977581, 40.752248]
+		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Grand Central Terminal 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:us-ny-grand-central-terminal@v1",
+			"workYear": 1913,
+			"confirmedPublicDomainDate": "2014-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Completed February 2, 1913. Last-surviving principal architect Whitney Warren died in 1943 and sculptor Jules-Felix Coutan died in 1939 (>70 years p.m.a. worldwide as of 2014-01-01). Listed on NRHP #75001206 and designated a U.S. National Historic Landmark.",
+			"upstreamSourceRef": "nrhp-grand-central-terminal",
+			"exclusions": [
+				"Underlying historic Beaux-Arts architecture (1913 terminal by Reed & Stem and Warren & Wetmore), exterior Glory of Commerce sculptural group (Jules-Felix Coutan, d. 1939), and OpenStreetMap factual footprint measurements are excluded from proprietary claims by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS National Register of Historic Places — Grand Central Terminal",
+							"url": "https://npgallery.nps.gov/AssetDetail/NRIS/75001206",
+							"citation": "NRIS #75001206 (Grand Central Terminal, completed 1913)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS National Register of Historic Places — Grand Central Terminal",
+							"url": "https://npgallery.nps.gov/AssetDetail/NRIS/75001206",
+							"citation": "NRIS #75001206 (Grand Central Terminal, completed 1913)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of Grand Central Terminal LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "NPS National Register of Historic Places — Grand Central Terminal",
+							"url": "https://npgallery.nps.gov/AssetDetail/NRIS/75001206",
+							"citation": "NRIS #75001206 (Grand Central Terminal, completed 1913)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public Grand Central Terminal GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "NPS National Register of Historic Places — Grand Central Terminal",
+							"url": "https://npgallery.nps.gov/AssetDetail/NRIS/75001206",
+							"citation": "NRIS #75001206 (Grand Central Terminal, completed 1913)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Grand Central Terminal LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS National Register of Historic Places — Grand Central Terminal",
+							"url": "https://npgallery.nps.gov/AssetDetail/NRIS/75001206",
+							"citation": "NRIS #75001206 (Grand Central Terminal, completed 1913)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS National Register of Historic Places — Grand Central Terminal",
+							"url": "https://npgallery.nps.gov/AssetDetail/NRIS/75001206",
+							"citation": "NRIS #75001206 (Grand Central Terminal, completed 1913)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting Grand Central Terminal.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS National Register of Historic Places — Grand Central Terminal",
+							"url": "https://npgallery.nps.gov/AssetDetail/NRIS/75001206",
+							"citation": "NRIS #75001206 (Grand Central Terminal, completed 1913)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS National Register of Historic Places — Grand Central Terminal",
+							"url": "https://npgallery.nps.gov/AssetDetail/NRIS/75001206",
+							"citation": "NRIS #75001206 (Grand Central Terminal, completed 1913)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Grand Central Terminal mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS National Register of Historic Places — Grand Central Terminal",
+							"url": "https://npgallery.nps.gov/AssetDetail/NRIS/75001206",
+							"citation": "NRIS #75001206 (Grand Central Terminal, completed 1913)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Grand Central Terminal mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Grand Central Terminal mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying monument remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain landmark.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS National Register of Historic Places — Grand Central Terminal",
+							"url": "https://npgallery.nps.gov/AssetDetail/NRIS/75001206",
+							"citation": "NRIS #75001206 (Grand Central Terminal, completed 1913)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS National Register of Historic Places — Grand Central Terminal",
+							"url": "https://npgallery.nps.gov/AssetDetail/NRIS/75001206",
+							"citation": "NRIS #75001206 (Grand Central Terminal, completed 1913)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://npgallery.nps.gov/AssetDetail/NRIS/75001206",
+			"path": "landmarks/grand-central-terminal/3743eb5a-lod0.glb",
+			"sha256": "3743eb5a586a9c2510cc284ea483f8a7b49c0e3866c4b95f24beb450cab6f88c",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/grand-central-terminal/3743eb5a-lod0.glb",
+					"sha256": "3743eb5a586a9c2510cc284ea483f8a7b49c0e3866c4b95f24beb450cab6f88c",
+					"minPixels": 40,
+					"triangles": 4688,
+					"bytes": 285164
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/grand-central-terminal/8fb8630a-lod1.glb",
+					"sha256": "8fb8630a676ba98b0c5514cea9474e856a5fc3eeec29b24b8cb1d7d035caddbf",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 324,
+					"bytes": 23468
+				}
+			]
+		}
+	},
+	{
+		"id": "hell-gate-bridge",
+		"name": "Hell Gate Bridge",
+		"wikidata": "Q1035131",
+		"osm": "way/394608567",
+		"anchor": [-73.921993, 40.782543],
+		"height": 93,
+		"yaw": 134.41,
+		"color": "#8c3b36",
+		"suppressRadius": 15,
+		"foundationSkirtM": 3,
+		"suppressBridgeCorridor": [
+			[-73.923861, 40.784205],
+			[-73.924227, 40.783923],
+			[-73.920125, 40.780881],
+			[-73.919759, 40.781163],
+			[-73.923861, 40.784205]
+		],
+		"deckProfile": [
+			{
+				"label": "viaduct.queens",
+				"lon": -73.9239846,
+				"lat": 40.7840203,
+				"elevationM": 41.1
+			},
+			{
+				"label": "tower.queens",
+				"lon": -73.9233066,
+				"lat": 40.7835174,
+				"elevationM": 41.1
+			},
+			{
+				"label": "station.02",
+				"lon": -73.9226498,
+				"lat": 40.7830302,
+				"elevationM": 41.1
+			},
+			{
+				"label": "midspan",
+				"lon": -73.921993,
+				"lat": 40.782543,
+				"elevationM": 41.1
+			},
+			{
+				"label": "station.04",
+				"lon": -73.9213362,
+				"lat": 40.7820558,
+				"elevationM": 41.1
+			},
+			{
+				"label": "tower.wards",
+				"lon": -73.9206794,
+				"lat": 40.7815686,
+				"elevationM": 41.1
+			},
+			{
+				"label": "viaduct.wards",
+				"lon": -73.9200014,
+				"lat": 40.7810657,
+				"elevationM": 41.1
+			}
+		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Hell Gate Bridge 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:us-ny-hell-gate-bridge@v1",
+			"workYear": 1916,
+			"confirmedPublicDomainDate": "2006-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Completed 1916 (opened March 1917); chief engineer Gustav Lindenthal (d. 1935). Pre-1929 US work in the public domain; original low-poly procedural mesh constructed from published engineering dimensions and OSM alignment.",
+			"upstreamSourceRef": "us-loc-habs-haer",
+			"exclusions": [
+				"Underlying public-domain bridge structure (Hell Gate Bridge, Gustav Lindenthal, completed 1916), Library of Congress HAER records, and OpenStreetMap factual alignments are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-121 — Northeast Railroad Corridor (Hell Gate Bridge)",
+							"url": "https://www.loc.gov/item/ny1317/",
+							"citation": "17 U.S.C. § 105; completed 1916 (pre-1929 US PD)"
+						},
+						{
+							"label": "Wikidata Q1035131 — Hell Gate Bridge",
+							"url": "https://www.wikidata.org/wiki/Q1035131",
+							"citation": "Wikidata Q1035131 (completed 1916)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-121 — Northeast Railroad Corridor (Hell Gate Bridge)",
+							"url": "https://www.loc.gov/item/ny1317/",
+							"citation": "Completed 1916 (pre-1929 US PD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of Hell Gate Bridge LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-121 — Northeast Railroad Corridor (Hell Gate Bridge)",
+							"url": "https://www.loc.gov/item/ny1317/",
+							"citation": "Completed 1916 (pre-1929 US PD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public Hell Gate Bridge GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-121 — Northeast Railroad Corridor (Hell Gate Bridge)",
+							"url": "https://www.loc.gov/item/ny1317/",
+							"citation": "Completed 1916 (pre-1929 US PD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Hell Gate Bridge LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-121 — Northeast Railroad Corridor (Hell Gate Bridge)",
+							"url": "https://www.loc.gov/item/ny1317/",
+							"citation": "Completed 1916 (pre-1929 US PD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-121 — Northeast Railroad Corridor (Hell Gate Bridge)",
+							"url": "https://www.loc.gov/item/ny1317/",
+							"citation": "Completed 1916 (pre-1929 US PD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting the Hell Gate Bridge.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-121 — Northeast Railroad Corridor (Hell Gate Bridge)",
+							"url": "https://www.loc.gov/item/ny1317/",
+							"citation": "Completed 1916 (pre-1929 US PD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-121 — Northeast Railroad Corridor (Hell Gate Bridge)",
+							"url": "https://www.loc.gov/item/ny1317/",
+							"citation": "Completed 1916 (pre-1929 US PD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Hell Gate Bridge mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-121 — Northeast Railroad Corridor (Hell Gate Bridge)",
+							"url": "https://www.loc.gov/item/ny1317/",
+							"citation": "Completed 1916 (pre-1929 US PD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Hell Gate Bridge mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Hell Gate Bridge mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D bridge mesh and code only.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and code only, excluding the underlying public-domain bridge and federal survey documentation"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain bridge structure.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-121 — Northeast Railroad Corridor (Hell Gate Bridge)",
+							"url": "https://www.loc.gov/item/ny1317/",
+							"citation": "Completed 1916 (pre-1929 US PD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-121 — Northeast Railroad Corridor (Hell Gate Bridge)",
+							"url": "https://www.loc.gov/item/ny1317/",
+							"citation": "Completed 1916 (pre-1929 US PD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "us-loc-habs-haer",
+			"sourceURL": "https://www.loc.gov/item/ny1317/",
+			"path": "landmarks/hell-gate-bridge/50ecb610-lod0.glb",
+			"sha256": "50ecb6109e05c16e30925505990e7c1e878b323e3aaa193cc3c45e1f786eb642",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/hell-gate-bridge/50ecb610-lod0.glb",
+					"sha256": "50ecb6109e05c16e30925505990e7c1e878b323e3aaa193cc3c45e1f786eb642",
+					"minPixels": 60,
+					"triangles": 4140,
+					"bytes": 264520
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/hell-gate-bridge/43fa3c63-lod1.glb",
+					"sha256": "43fa3c63f53c3c5b107fac028c96400a8c2f9f07c338ca44c40b9fb40304ce52",
+					"minPixels": 0,
+					"maxPixels": 60,
+					"triangles": 1272,
+					"bytes": 79120
+				}
+			]
+		}
+	},
+	{
+		"id": "nypl-main-branch",
+		"name": "New York Public Library (Stephen A. Schwarzman Building)",
+		"wikidata": "Q7013887",
+		"osm": "way/265302076",
+		"anchor": [-73.982236, 40.753215],
+		"height": 29.9,
+		"yaw": 29.04,
+		"color": "#e6e0d4",
+		"suppressRadius": 78,
+		"foundationSkirtM": 2,
+		"suppressPolygon": [
+			[-73.98197, 40.753684],
+			[-73.981966, 40.75369],
+			[-73.981905, 40.753664],
+			[-73.981844, 40.753639],
+			[-73.981848, 40.753634],
+			[-73.981508, 40.753491],
+			[-73.981721, 40.753198],
+			[-73.981761, 40.753145],
+			[-73.981694, 40.753116],
+			[-73.981854, 40.752897],
+			[-73.981918, 40.752924],
+			[-73.981967, 40.752858],
+			[-73.982157, 40.752599],
+			[-73.98252, 40.752753],
+			[-73.982611, 40.752791],
+			[-73.982983, 40.752948],
+			[-73.98295, 40.752991],
+			[-73.982948, 40.752993],
+			[-73.982956, 40.752996],
+			[-73.982897, 40.753078],
+			[-73.982887, 40.753074],
+			[-73.982454, 40.753669],
+			[-73.982461, 40.753673],
+			[-73.982402, 40.753754],
+			[-73.982395, 40.753751],
+			[-73.982392, 40.753755],
+			[-73.982332, 40.753837],
+			[-73.98197, 40.753684]
+		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "New York Public Library (Stephen A. Schwarzman Building) 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:us-ny-nypl-main-branch@v1",
+			"workYear": 1911,
+			"confirmedPublicDomainDate": "2000-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Completed 1911; architects John Merven Carrère (d. 1911) and Thomas Hastings (d. 1929) and sculptor Edward Clark Potter (d. 1923) have been deceased more than 70 years. Designated a National Historic Landmark (1965) and listed on the National Register of Historic Places (#66000546, 1966). Public domain worldwide.",
+			"upstreamSourceRef": "nrhp-66000546",
+			"exclusions": [
+				"Underlying historic public-domain building (New York Public Library Main Branch / Stephen A. Schwarzman Building, Carrère & Hastings, 1911), Edward Clark Potter's marble lion sculptures (1911), and OpenStreetMap factual footprint measurements are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q7013887 — New York Public Library Main Branch",
+							"url": "https://www.wikidata.org/wiki/Q7013887",
+							"citation": "Completed 1911; Carrère (d. 1911) & Hastings (d. 1929)"
+						},
+						{
+							"label": "New York Public Library — Stephen A. Schwarzman Building",
+							"url": "https://www.nypl.org/locations/schwarzman",
+							"citation": "NRHP Reference #66000546; National Historic Landmark (1965)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q7013887 — New York Public Library Main Branch",
+							"url": "https://www.wikidata.org/wiki/Q7013887",
+							"citation": "Completed 1911; architects deceased >95 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of NYPL Main Branch LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Wikidata Q7013887 — New York Public Library Main Branch",
+							"url": "https://www.wikidata.org/wiki/Q7013887",
+							"citation": "Completed 1911; architects deceased >95 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public NYPL Main Branch GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Wikidata Q7013887 — New York Public Library Main Branch",
+							"url": "https://www.wikidata.org/wiki/Q7013887",
+							"citation": "Completed 1911; architects deceased >95 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of NYPL Main Branch LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q7013887 — New York Public Library Main Branch",
+							"url": "https://www.wikidata.org/wiki/Q7013887",
+							"citation": "Completed 1911; architects deceased >95 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q7013887 — New York Public Library Main Branch",
+							"url": "https://www.wikidata.org/wiki/Q7013887",
+							"citation": "Completed 1911; architects deceased >95 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting the NYPL Main Branch.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q7013887 — New York Public Library Main Branch",
+							"url": "https://www.wikidata.org/wiki/Q7013887",
+							"citation": "Completed 1911; architects deceased >95 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q7013887 — New York Public Library Main Branch",
+							"url": "https://www.wikidata.org/wiki/Q7013887",
+							"citation": "Completed 1911; architects deceased >95 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original NYPL Main Branch mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q7013887 — New York Public Library Main Branch",
+							"url": "https://www.wikidata.org/wiki/Q7013887",
+							"citation": "Completed 1911; architects deceased >95 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original NYPL Main Branch mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original NYPL Main Branch mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying monument remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain building and lion sculptures"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain building.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q7013887 — New York Public Library Main Branch",
+							"url": "https://www.wikidata.org/wiki/Q7013887",
+							"citation": "Completed 1911; architects deceased >95 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q7013887 — New York Public Library Main Branch",
+							"url": "https://www.wikidata.org/wiki/Q7013887",
+							"citation": "Completed 1911; architects deceased >95 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://www.nypl.org/locations/schwarzman",
+			"path": "landmarks/nypl-main-branch/193e022c-lod0.glb",
+			"sha256": "193e022c25a1affc5938295a234186d5d4cecbbc8d4a745d88353276e60ee9b0",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/nypl-main-branch/193e022c-lod0.glb",
+					"sha256": "193e022c25a1affc5938295a234186d5d4cecbbc8d4a745d88353276e60ee9b0",
+					"minPixels": 40,
+					"triangles": 3904,
+					"bytes": 261704
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/nypl-main-branch/859e1c1b-lod1.glb",
+					"sha256": "859e1c1b2d8f584b5c115a0b3797a226e98dbe1e09a316bc8c2b938144eff9ef",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 516,
+					"bytes": 36072
+				}
+			]
+		}
+	},
+	{
+		"id": "queensboro-bridge",
+		"name": "Ed Koch Queensboro Bridge",
+		"wikidata": "Q125157",
+		"osm": "way/500906008",
+		"anchor": [-73.954756, 40.756979],
+		"height": 106.5,
+		"yaw": 119.84,
+		"color": "#7f868c",
+		"suppressRadius": 15,
+		"foundationSkirtM": 3,
+		"suppressBridgeCorridor": [
+			[-73.960613, 40.759711],
+			[-73.960825, 40.75943],
+			[-73.948899, 40.754247],
+			[-73.948687, 40.754528],
+			[-73.960613, 40.759711]
+		],
+		"deckProfile": [
+			{
+				"label": "anchorage.manhattan",
+				"lon": -73.9605953,
+				"lat": 40.7595163,
+				"elevationM": 38
+			},
+			{
+				"label": "tower.manhattan",
+				"lon": -73.9591233,
+				"lat": 40.7588766,
+				"elevationM": 39.2
+			},
+			{
+				"label": "mid.west_channel",
+				"lon": -73.9572701,
+				"lat": 40.7580714,
+				"elevationM": 40
+			},
+			{
+				"label": "tower.roosevelt_west",
+				"lon": -73.9554169,
+				"lat": 40.7572662,
+				"elevationM": 40
+			},
+			{
+				"label": "midspan",
+				"lon": -73.954756,
+				"lat": 40.756979,
+				"elevationM": 40
+			},
+			{
+				"label": "tower.roosevelt_east",
+				"lon": -73.9534419,
+				"lat": 40.756408,
+				"elevationM": 40
+			},
+			{
+				"label": "mid.east_channel",
+				"lon": -73.9518988,
+				"lat": 40.7557375,
+				"elevationM": 40
+			},
+			{
+				"label": "tower.queens",
+				"lon": -73.9503558,
+				"lat": 40.755067,
+				"elevationM": 39.2
+			},
+			{
+				"label": "anchorage.queens",
+				"lon": -73.9489167,
+				"lat": 40.7544417,
+				"elevationM": 38
+			}
+		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Ed Koch Queensboro Bridge 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:us-ny-queensboro-bridge@v1",
+			"workYear": 1909,
+			"confirmedPublicDomainDate": "2006-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Completed 1909 (US pre-1929 public domain); Gustav Lindenthal (d. 1935) died >70 years ago. Original low-poly procedural Blender geometry constructed from published historical dimensions and OSM alignment.",
+			"upstreamSourceRef": "us-loc-haer-ny19",
+			"exclusions": [
+				"Underlying public-domain bridge structure (completed 1909; Gustav Lindenthal, d. 1935), Library of Congress HAER NY-19 documentation (item ny0326), and OpenStreetMap factual centerline alignments are excluded from proprietary claims."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-19 (item ny0326)",
+							"url": "https://www.loc.gov/pictures/item/ny0326/",
+							"citation": "17 U.S.C. § 105; HAER NY-19, Queensboro Bridge, completed 1909"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-19 (item ny0326)",
+							"url": "https://www.loc.gov/pictures/item/ny0326/",
+							"citation": "Completed 1909; pre-1929 US structure, engineer deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of Ed Koch Queensboro Bridge LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-19 (item ny0326)",
+							"url": "https://www.loc.gov/pictures/item/ny0326/",
+							"citation": "Completed 1909; pre-1929 US structure, engineer deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public Queensboro Bridge GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-19 (item ny0326)",
+							"url": "https://www.loc.gov/pictures/item/ny0326/",
+							"citation": "Completed 1909; pre-1929 US structure, engineer deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Queensboro Bridge LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-19 (item ny0326)",
+							"url": "https://www.loc.gov/pictures/item/ny0326/",
+							"citation": "Completed 1909; pre-1929 US structure, engineer deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-19 (item ny0326)",
+							"url": "https://www.loc.gov/pictures/item/ny0326/",
+							"citation": "Completed 1909; pre-1929 US structure, engineer deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting the Ed Koch Queensboro Bridge.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-19 (item ny0326)",
+							"url": "https://www.loc.gov/pictures/item/ny0326/",
+							"citation": "Completed 1909; pre-1929 US structure, engineer deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-19 (item ny0326)",
+							"url": "https://www.loc.gov/pictures/item/ny0326/",
+							"citation": "Completed 1909; pre-1929 US structure, engineer deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Queensboro Bridge mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-19 (item ny0326)",
+							"url": "https://www.loc.gov/pictures/item/ny0326/",
+							"citation": "Completed 1909; pre-1929 US structure, engineer deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Queensboro Bridge mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "non-commercial",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Queensboro Bridge mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "commercial",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying bridge remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain bridge and HAER drawings"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain bridge structure.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-19 (item ny0326)",
+							"url": "https://www.loc.gov/pictures/item/ny0326/",
+							"citation": "Completed 1909; pre-1929 US structure, engineer deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER NY-19 (item ny0326)",
+							"url": "https://www.loc.gov/pictures/item/ny0326/",
+							"citation": "Completed 1909; pre-1929 US structure, engineer deceased >70 years"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://www.loc.gov/pictures/item/ny0326/",
+			"path": "landmarks/queensboro-bridge/5ecfa004-lod0.glb",
+			"sha256": "5ecfa004a7d0c8623b919c0f8a52aaa56d31300252536bb427bc76a079199ebc",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/queensboro-bridge/5ecfa004-lod0.glb",
+					"sha256": "5ecfa004a7d0c8623b919c0f8a52aaa56d31300252536bb427bc76a079199ebc",
+					"minPixels": 40,
+					"triangles": 5448,
+					"bytes": 335632
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/queensboro-bridge/2e2acc3d-lod1.glb",
+					"sha256": "2e2acc3d6219955b7c65aca26f5ae694cf42803c6de6d7a3225d1482ac4daf2e",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 1656,
+					"bytes": 104876
+				}
+			]
+		}
+	},
+	{
+		"id": "williamsburg-bridge",
+		"name": "Williamsburg Bridge",
+		"wikidata": "Q125068",
+		"osm": "way/533212910",
+		"anchor": [-73.972138, 40.713583],
+		"height": 102,
+		"yaw": 111.8,
+		"color": "#9aa3ac",
+		"suppressRadius": 15,
+		"foundationSkirtM": 3,
+		"suppressBridgeCorridor": [
+			[-73.976971, 40.715261],
+			[-73.977165, 40.714894],
+			[-73.967305, 40.711905],
+			[-73.967111, 40.712272],
+			[-73.976971, 40.715261]
+		],
+		"deckProfile": [
+			{
+				"label": "anchorage.manhattan",
+				"lon": -73.976813,
+				"lat": 40.7150003,
+				"elevationM": 26
+			},
+			{
+				"label": "station.01",
+				"lon": -73.9758172,
+				"lat": 40.7146984,
+				"elevationM": 32
+			},
+			{
+				"label": "tower.manhattan",
+				"lon": -73.9748213,
+				"lat": 40.7143965,
+				"elevationM": 38
+			},
+			{
+				"label": "station.03",
+				"lon": -73.9744859,
+				"lat": 40.7142948,
+				"elevationM": 39.055
+			},
+			{
+				"label": "station.04",
+				"lon": -73.9741505,
+				"lat": 40.7141931,
+				"elevationM": 39.969
+			},
+			{
+				"label": "station.05",
+				"lon": -73.9738151,
+				"lat": 40.7140914,
+				"elevationM": 40.742
+			},
+			{
+				"label": "station.06",
+				"lon": -73.9734797,
+				"lat": 40.7139897,
+				"elevationM": 41.375
+			},
+			{
+				"label": "station.07",
+				"lon": -73.9731442,
+				"lat": 40.7138881,
+				"elevationM": 41.867
+			},
+			{
+				"label": "station.08",
+				"lon": -73.9728088,
+				"lat": 40.7137864,
+				"elevationM": 42.219
+			},
+			{
+				"label": "station.09",
+				"lon": -73.9724734,
+				"lat": 40.7136847,
+				"elevationM": 42.43
+			},
+			{
+				"label": "midspan",
+				"lon": -73.972138,
+				"lat": 40.713583,
+				"elevationM": 42.5
+			},
+			{
+				"label": "station.11",
+				"lon": -73.9718026,
+				"lat": 40.7134813,
+				"elevationM": 42.43
+			},
+			{
+				"label": "station.12",
+				"lon": -73.9714672,
+				"lat": 40.7133796,
+				"elevationM": 42.219
+			},
+			{
+				"label": "station.13",
+				"lon": -73.9711318,
+				"lat": 40.7132779,
+				"elevationM": 41.867
+			},
+			{
+				"label": "station.14",
+				"lon": -73.9707963,
+				"lat": 40.7131763,
+				"elevationM": 41.375
+			},
+			{
+				"label": "station.15",
+				"lon": -73.9704609,
+				"lat": 40.7130746,
+				"elevationM": 40.742
+			},
+			{
+				"label": "station.16",
+				"lon": -73.9701255,
+				"lat": 40.7129729,
+				"elevationM": 39.969
+			},
+			{
+				"label": "station.17",
+				"lon": -73.9697901,
+				"lat": 40.7128712,
+				"elevationM": 39.055
+			},
+			{
+				"label": "tower.brooklyn",
+				"lon": -73.9694547,
+				"lat": 40.7127695,
+				"elevationM": 38
+			},
+			{
+				"label": "station.19",
+				"lon": -73.9684588,
+				"lat": 40.7124676,
+				"elevationM": 32
+			},
+			{
+				"label": "anchorage.brooklyn",
+				"lon": -73.967463,
+				"lat": 40.7121657,
+				"elevationM": 26
+			}
+		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Williamsburg Bridge 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:us-ny-williamsburg-bridge@v1",
+			"workYear": 1903,
+			"confirmedPublicDomainDate": "1979-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Completed December 1903; chief engineer Leffert L. Buck (d. 1909). Pre-1929 US work in the public domain; original low-poly procedural mesh constructed from published engineering dimensions and OSM alignment.",
+			"upstreamSourceRef": "us-loc-habs-haer",
+			"exclusions": [
+				"Underlying public-domain bridge structure (Williamsburg Bridge, Leffert L. Buck, completed 1903), Library of Congress HAER documentation, and OpenStreetMap factual alignments are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER — Williamsburg Bridge",
+							"url": "https://www.loc.gov/pictures/item/ny1263/",
+							"citation": "17 U.S.C. § 105; completed 1903 (pre-1929 US PD)"
+						},
+						{
+							"label": "Wikidata Q125068 — Williamsburg Bridge",
+							"url": "https://www.wikidata.org/wiki/Q125068",
+							"citation": "Wikidata Q125068 (completed 1903)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER — Williamsburg Bridge",
+							"url": "https://www.loc.gov/pictures/item/ny1263/",
+							"citation": "Completed 1903 (pre-1929 US PD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of Williamsburg Bridge LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Library of Congress HAER — Williamsburg Bridge",
+							"url": "https://www.loc.gov/pictures/item/ny1263/",
+							"citation": "Completed 1903 (pre-1929 US PD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public Williamsburg Bridge GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Library of Congress HAER — Williamsburg Bridge",
+							"url": "https://www.loc.gov/pictures/item/ny1263/",
+							"citation": "Completed 1903 (pre-1929 US PD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Williamsburg Bridge LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER — Williamsburg Bridge",
+							"url": "https://www.loc.gov/pictures/item/ny1263/",
+							"citation": "Completed 1903 (pre-1929 US PD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER — Williamsburg Bridge",
+							"url": "https://www.loc.gov/pictures/item/ny1263/",
+							"citation": "Completed 1903 (pre-1929 US PD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting the Williamsburg Bridge.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER — Williamsburg Bridge",
+							"url": "https://www.loc.gov/pictures/item/ny1263/",
+							"citation": "Completed 1903 (pre-1929 US PD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER — Williamsburg Bridge",
+							"url": "https://www.loc.gov/pictures/item/ny1263/",
+							"citation": "Completed 1903 (pre-1929 US PD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Williamsburg Bridge mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER — Williamsburg Bridge",
+							"url": "https://www.loc.gov/pictures/item/ny1263/",
+							"citation": "Completed 1903 (pre-1929 US PD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Williamsburg Bridge mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Williamsburg Bridge mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D bridge mesh and code only.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and code only, excluding the underlying public-domain bridge and federal survey documentation"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain bridge structure.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER — Williamsburg Bridge",
+							"url": "https://www.loc.gov/pictures/item/ny1263/",
+							"citation": "Completed 1903 (pre-1929 US PD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Library of Congress HAER — Williamsburg Bridge",
+							"url": "https://www.loc.gov/pictures/item/ny1263/",
+							"citation": "Completed 1903 (pre-1929 US PD)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "us-loc-habs-haer",
+			"sourceURL": "https://www.loc.gov/pictures/item/ny1263/",
+			"path": "landmarks/williamsburg-bridge/3a3221d1-lod0.glb",
+			"sha256": "3a3221d11d746ebff27f5bbbb1f587df722273b3e77bcd97c59ea6465016be30",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/williamsburg-bridge/3a3221d1-lod0.glb",
+					"sha256": "3a3221d11d746ebff27f5bbbb1f587df722273b3e77bcd97c59ea6465016be30",
+					"minPixels": 60,
+					"triangles": 5408,
+					"bytes": 339988
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/williamsburg-bridge/8a6d443b-lod1.glb",
+					"sha256": "8a6d443b953d6d78ef81832b7c405a04d8a2a43c31767432218103acb4b4f30a",
+					"minPixels": 0,
+					"maxPixels": 60,
+					"triangles": 1884,
+					"bytes": 122496
+				}
+			]
+		}
+	},
+	{
+		"id": "woolworth-building",
+		"name": "Woolworth Building",
+		"wikidata": "Q217652",
+		"osm": "way/75363809",
+		"anchor": [-74.008312, 40.712444],
+		"height": 241.4,
+		"yaw": 31.42,
+		"color": "#e2d9c5",
+		"suppressRadius": 44,
+		"foundationSkirtM": 2,
+		"suppressPolygon": [
+			[-74.008591, 40.712635],
+			[-74.008302, 40.712501],
+			[-74.008375, 40.712411],
+			[-74.008666, 40.712545],
+			[-74.008765, 40.712421],
+			[-74.008175, 40.712149],
+			[-74.008108, 40.712232],
+			[-74.00797, 40.712404],
+			[-74.007905, 40.712486],
+			[-74.00849, 40.71276],
+			[-74.008591, 40.712635]
+		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Woolworth Building 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:us-ny-woolworth-building@v1",
+			"workYear": 1913,
+			"confirmedPublicDomainDate": "2005-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Designed by Cass Gilbert (d. 1934) and completed in 1913; in the public domain worldwide (>70 years p.m.a., entered worldwide PD 2005-01-01). Original low-poly procedural mesh constructed from published architectural dimensions and OSM way/75363809 footprint.",
+			"upstreamSourceRef": "us-nps-nhl-woolworth-building",
+			"exclusions": [
+				"Underlying public-domain landmark architecture (Cass Gilbert, 1913) and OpenStreetMap factual footprint measurements are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS National Historic Landmarks — Woolworth Building",
+							"url": "https://www.nps.gov/subjects/nationalhistoriclandmarks/index.htm",
+							"citation": "National Historic Landmark (designated 1966), Woolworth Building, 233 Broadway (Cass Gilbert, d. 1934; completed 1913)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS National Historic Landmarks — Woolworth Building",
+							"url": "https://www.nps.gov/subjects/nationalhistoriclandmarks/index.htm",
+							"citation": "National Historic Landmark (designated 1966), Woolworth Building, 233 Broadway (Cass Gilbert, d. 1934; completed 1913)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of Woolworth Building LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "NPS National Historic Landmarks — Woolworth Building",
+							"url": "https://www.nps.gov/subjects/nationalhistoriclandmarks/index.htm",
+							"citation": "National Historic Landmark (designated 1966), Woolworth Building, 233 Broadway (Cass Gilbert, d. 1934; completed 1913)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public Woolworth Building GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "NPS National Historic Landmarks — Woolworth Building",
+							"url": "https://www.nps.gov/subjects/nationalhistoriclandmarks/index.htm",
+							"citation": "National Historic Landmark (designated 1966), Woolworth Building, 233 Broadway (Cass Gilbert, d. 1934; completed 1913)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Woolworth Building LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS National Historic Landmarks — Woolworth Building",
+							"url": "https://www.nps.gov/subjects/nationalhistoriclandmarks/index.htm",
+							"citation": "National Historic Landmark (designated 1966), Woolworth Building, 233 Broadway (Cass Gilbert, d. 1934; completed 1913)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS National Historic Landmarks — Woolworth Building",
+							"url": "https://www.nps.gov/subjects/nationalhistoriclandmarks/index.htm",
+							"citation": "National Historic Landmark (designated 1966), Woolworth Building, 233 Broadway (Cass Gilbert, d. 1934; completed 1913)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting the Woolworth Building.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS National Historic Landmarks — Woolworth Building",
+							"url": "https://www.nps.gov/subjects/nationalhistoriclandmarks/index.htm",
+							"citation": "National Historic Landmark (designated 1966), Woolworth Building, 233 Broadway (Cass Gilbert, d. 1934; completed 1913)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS National Historic Landmarks — Woolworth Building",
+							"url": "https://www.nps.gov/subjects/nationalhistoriclandmarks/index.htm",
+							"citation": "National Historic Landmark (designated 1966), Woolworth Building, 233 Broadway (Cass Gilbert, d. 1934; completed 1913)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Woolworth Building mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS National Historic Landmarks — Woolworth Building",
+							"url": "https://www.nps.gov/subjects/nationalhistoriclandmarks/index.htm",
+							"citation": "National Historic Landmark (designated 1966), Woolworth Building, 233 Broadway (Cass Gilbert, d. 1934; completed 1913)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Woolworth Building mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Woolworth Building mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying monument remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain landmark.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS National Historic Landmarks — Woolworth Building",
+							"url": "https://www.nps.gov/subjects/nationalhistoriclandmarks/index.htm",
+							"citation": "National Historic Landmark (designated 1966), Woolworth Building, 233 Broadway (Cass Gilbert, d. 1934; completed 1913)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "NPS National Historic Landmarks — Woolworth Building",
+							"url": "https://www.nps.gov/subjects/nationalhistoriclandmarks/index.htm",
+							"citation": "National Historic Landmark (designated 1966), Woolworth Building, 233 Broadway (Cass Gilbert, d. 1934; completed 1913)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://www.nps.gov/subjects/nationalhistoriclandmarks/index.htm",
+			"path": "landmarks/woolworth-building/94503be6-lod0.glb",
+			"sha256": "94503be6552db6ba4bf9710af5018056015404a0c9fe1424fec07f47c8387131",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/woolworth-building/94503be6-lod0.glb",
+					"sha256": "94503be6552db6ba4bf9710af5018056015404a0c9fe1424fec07f47c8387131",
+					"minPixels": 40,
+					"triangles": 2488,
+					"bytes": 169088
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/woolworth-building/075689b5-lod1.glb",
+					"sha256": "075689b549dd9b8e7bf62bbe76f4aaa191b0e93a451a01284d6048ffc30308bc",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 424,
+					"bytes": 28724
+				}
+			]
+		}
 	}
 ]
