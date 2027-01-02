@@ -398,7 +398,7 @@ export class CustomMeshTilesLayer implements CustomLayerInterface {
 				const rawBytes = await response.arrayBuffer()
 				const probe = new Uint8Array(rawBytes)
 
-				// Browser fetch may transparently gunzip Content-Encoding: gzip; inspect magic bytes first.
+				// Browser fetch may transparently gunzip Content-Encoding: gzip. Inspect magic bytes first.
 				const bytes =
 					probe.byteLength >= 2 && probe[0] === 0x1f && probe[1] === 0x8b
 						? await new Response(

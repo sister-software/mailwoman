@@ -241,7 +241,7 @@ export class EarthRuntimeSessionStore {
 }
 
 /**
- * Optional `MWC1` regional custom mesh tile configuration carried in the runtime catalog.
+ * Optional `MWC1` regional custom mesh tile configuration stored in the runtime catalog.
  */
 export interface EarthRuntimeMWC1Config {
 	readonly rev: string
