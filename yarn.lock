@@ -3420,7 +3420,6 @@ __metadata:
   resolution: "@mailwoman/core@workspace:packages/core"
   dependencies:
     "@duckdb/node-api": "npm:^2.0.1-r.2"
-    "@mailwoman/annotations": "workspace:*"
     "@mailwoman/codex": "workspace:*"
     "@mailwoman/evidence": "workspace:*"
     "@mailwoman/license": "workspace:*"
@@ -3432,7 +3431,6 @@ __metadata:
     "@mailwoman/transport": "workspace:*"
     kysely: "npm:^0.29.10"
     path-ts: "npm:^2.5.0"
-    regenerate: "npm:^1.5.0"
     spliterator: "npm:^11.0.0"
     type-fest: "npm:^6.0.3"
     zod: "npm:^4.6.7"
@@ -3622,7 +3620,6 @@ __metadata:
   resolution: "@mailwoman/entity-resolution@workspace:packages/entity-resolution"
   dependencies:
     "@mailwoman/address-id": "workspace:*"
-    "@mailwoman/annotations": "workspace:*"
     "@mailwoman/codex": "workspace:*"
     "@mailwoman/core": "workspace:*"
     "@mailwoman/license": "workspace:*"
@@ -3868,7 +3865,6 @@ __metadata:
   dependencies:
     "@hono/zod-openapi": "npm:^1.8.0"
     "@mailwoman/api-kit": "workspace:*"
-    "@mailwoman/core": "workspace:*"
     "@mailwoman/license": "workspace:*"
     "@mailwoman/neural": "workspace:*"
     "@mailwoman/neural-weights-en-us": "workspace:*"
@@ -3925,7 +3921,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@mailwoman/map-tui@workspace:packages/map-tui"
   dependencies:
-    "@mailwoman/core": "workspace:*"
     "@mailwoman/platform-node": "workspace:*"
     "@mailwoman/sdk": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
@@ -4397,8 +4392,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@mailwoman/record@workspace:packages/record"
   dependencies:
-    "@mailwoman/annotations": "workspace:*"
     "@mailwoman/codex": "workspace:*"
+    "@mailwoman/sdk": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@types/node": "npm:^26.6.12"
     spliterator: "npm:^11.0.0"
@@ -4695,7 +4690,6 @@ __metadata:
     "@sister.software/tsconfig": "npm:^15.1.1"
     "@types/node": "npm:^26.6.12"
     "@types/react": "npm:^19.3.4"
-    "@types/regenerate": "npm:^1.4.3"
     "@types/semver": "npm:^7.8.0"
     "@vitest/coverage-v8": "npm:^5.1.2"
     "@vvago/vale": "npm:^3.25.1"
@@ -7693,13 +7687,6 @@ __metadata:
   dependencies:
     csstype: "npm:^3.2.2"
   checksum: 10/ca995f733ed8919b0f40f57342ebe324c3aeaf44b0fbe61b988ac8a2c0da61781bc9b69c73fdd16de814bba64734112656bc089738ce5066ccf2ddcdeee22c0e
-  languageName: node
-  linkType: hard
-
-"@types/regenerate@npm:^1.4.3":
-  version: 1.4.3
-  resolution: "@types/regenerate@npm:1.4.3"
-  checksum: 10/66c972d0788a0a843b4fc7619a6218ef78483aaa5068b93a230a58435a77e0c71c400b639db9b96c341ca4706fe0cb4a92b686777dd0a9f6dcd556baa4bb674c
   languageName: node
   linkType: hard
 
@@ -15639,13 +15626,6 @@ __metadata:
   version: 1.4.2
   resolution: "regenerate@npm:1.4.2"
   checksum: 10/dc6c95ae4b3ba6adbd7687cafac260eee4640318c7a95239d5ce847d9b9263979758389e862fe9c93d633b5792ea4ada5708df75885dc5aa05a309fa18140a87
-  languageName: node
-  linkType: hard
-
-"regenerate@npm:^1.5.0":
-  version: 1.5.0
-  resolution: "regenerate@npm:1.5.0"
-  checksum: 10/f868568154ded35f005d64da3305e145ad479daa8eb3fad581c08ff0c367fd2b53413938cfdb42e86e89e9f8266dfbc867a8578a4fe15aa140a2f1a0d74eea51
   languageName: node
   linkType: hard
 
