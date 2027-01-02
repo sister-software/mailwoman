@@ -82,7 +82,7 @@
 		"access": "public"
 	},
 	"dependencies": {
-		"@hono/zod-openapi": "^1.6.4",
+		"@hono/zod-openapi": "^1.8.0",
 		"@mailwoman/annotations": "workspace:*",
 		"@mailwoman/api-kit": "workspace:*",
 		"@mailwoman/codex": "workspace:*",
@@ -98,7 +98,7 @@
 		"@mailwoman/sqlite": "workspace:*",
 		"@mailwoman/timezone-lookup": "workspace:*",
 		"@mailwoman/un-locode-lookup": "workspace:*",
-		"hono": "^4.13.24",
+		"hono": "^5.0.7",
 		"mailwoman": "workspace:*",
 		"path-ts": "^2.5.0",
 		"spliterator": "^11.0.0",

@@ -97,13 +97,11 @@ export function foldForKey(input: string, options: FoldForKeyOptions): string {
 			? folded.replaceAll("&", " and ").replaceAll("+", " and ")
 			: folded.replaceAll(/[&+/]/g, " ")
 
-	return (
-		connected
-			// everything else non-alphanumeric (keep spaces) is noise
-			.replaceAll(/[^a-z0-9\s]/g, " ")
-			.replaceAll(/\s+/g, " ")
-			.trim()
-	)
+	return connected
+		// everything else non-alphanumeric (keep spaces) is noise
+		.replaceAll(/[^a-z0-9\s]/g, " ")
+		.replaceAll(/\s+/g, " ")
+		.trim()
 }
 
 /**

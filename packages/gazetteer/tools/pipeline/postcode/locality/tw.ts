@@ -75,15 +75,13 @@ export function normHan(s: string): string {
  * Normalizes a romanized name by removing diacritics and case, plus separators and common tier suffixes.
  */
 export function normEn(s: string): string {
-	return (
-		s
-			.normalize("NFKD")
-			.replaceAll(/\p{M}/gu, "")
-			.toLowerCase()
-			// WOF sometimes includes romanized suffixes 區, 鄉, 鎮. One example is "Zhongzheng Qu".
-			.replaceAll(/\s+(district|township|city|county|village|islands?|qu|xiang|zhen)$/g, "")
-			.replaceAll(/[\s'’-]/g, "")
-	)
+	return s
+		.normalize("NFKD")
+		.replaceAll(/\p{M}/gu, "")
+		.toLowerCase()
+		// WOF sometimes includes romanized suffixes 區, 鄉, 鎮. One example is "Zhongzheng Qu".
+		.replaceAll(/\s+(district|township|city|county|village|islands?|qu|xiang|zhen)$/g, "")
+		.replaceAll(/[\s'’-]/g, "")
 }
 
 /**

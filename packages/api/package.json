@@ -66,7 +66,7 @@
 		"access": "public"
 	},
 	"dependencies": {
-		"@hono/zod-openapi": "^1.6.4",
+		"@hono/zod-openapi": "^1.8.0",
 		"@mailwoman/api-kit": "workspace:*",
 		"@mailwoman/codex": "workspace:*",
 		"@mailwoman/core": "workspace:*",
@@ -76,7 +76,7 @@
 		"@mailwoman/resolver-wof-sqlite": "workspace:*",
 		"@mailwoman/sdk": "workspace:*",
 		"@mailwoman/spatial": "workspace:*",
-		"hono": "^4.13.24",
+		"hono": "^5.0.7",
 		"path-ts": "^2.5.0",
 		"pmtiles": "^4.5.0",
 		"zod": "^4.6.7"

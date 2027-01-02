@@ -8,11 +8,11 @@
  *   Trees render through the dedicated WebGL2 instanced tree layer.
  */
 
-import { COORDINATE_SYSTEM, type MapView } from "@deck.gl/core"
+import type { MapView } from "@deck.gl/core"
 import { Tile3DLayer } from "@deck.gl/geo-layers"
-import { MapboxOverlay, type MapboxOverlayProps } from "@deck.gl/mapbox"
+import { MapLibreOverlay, type MapLibreOverlayProps } from "@deck.gl/maplibre"
 import { SimpleMeshLayer } from "@deck.gl/mesh-layers"
-import { Tiles3DLoader } from "@loaders.gl/3d-tiles"
+import { Tiles3DLoader } from "@loaders.gl/tiles-3d/3d-tiles"
 import { BUILDING_MODELED_STATE } from "@mailwoman/cartographer/base/buildings"
 import {
 	MailwomanBaseTileSetID,
@@ -34,8 +34,8 @@ import {
 	type Landmark,
 	type LandmarkGLBModel,
 } from "@mailwoman/structures/landmarks"
-import { Matrix4, Vector3 } from "@math.gl/core"
-import { Ellipsoid } from "@math.gl/geospatial"
+import { Matrix4, Vector3 } from "@math.gl/core/matrix"
+import { Ellipsoid } from "@math.gl/geospatial/ellipsoid"
 import type { Map as MapInstance, MapSourceDataEvent } from "maplibre-gl"
 import type React from "react"
 import { useEffect, useMemo, useRef } from "react"
@@ -560,9 +560,9 @@ function pruneDistant(viewBounds: LatLonBounds, cache: Map<string, { position: [
 }
 
 /**
- * Adapts a MapLibre map for `@deck.gl/mapbox` 9.4.
+ * Adapts a MapLibre map for `@deck.gl/maplibre`.
  *
- * `@deck.gl/mapbox` rejects expression arrays from `map.getProjection()`.
+ * `@deck.gl/maplibre` rejects expression arrays from `map.getProjection()`.
  */
 function adaptMapForDeckOverlay(map: MapInstance): MapInstance {
 	const boundMethods = new Map<PropertyKey, unknown>()
@@ -602,17 +602,17 @@ function adaptMapForDeckOverlay(map: MapInstance): MapInstance {
 	})
 }
 
-type EarthOverlayProps = Omit<MapboxOverlayProps, "views"> & {
+type EarthOverlayProps = Omit<MapLibreOverlayProps, "views"> & {
 	views?: MapView | MapView[]
 }
 
-class ExpressionCompatibleMapboxOverlay extends MapboxOverlay {
+class ExpressionCompatibleMapLibreOverlay extends MapLibreOverlay {
 	constructor(props: EarthOverlayProps) {
-		super(props as MapboxOverlayProps)
+		super(props as MapLibreOverlayProps)
 	}
 
-	override onAdd(map: unknown): HTMLDivElement {
-		return super.onAdd(adaptMapForDeckOverlay(map as MapInstance))
+	override onAdd(map: MapInstance): HTMLDivElement {
+		return super.onAdd(adaptMapForDeckOverlay(map))
 	}
 }
 
@@ -667,7 +667,7 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 	const overlay = useControl(({ map: controlMap }) => {
 		const rawMap = controlMap.getMap()
 
-		return new ExpressionCompatibleMapboxOverlay({
+		return new ExpressionCompatibleMapLibreOverlay({
 			interleaved: true,
 			views: new MapLibreSyncedMapView(rawMap),
 			layers: [],
@@ -917,7 +917,6 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 								mesh: landmark.mesh,
 								getPosition: (d: typeof landmark) => d.position,
 								getColor: [255, 255, 255],
-								coordinateSystem: COORDINATE_SYSTEM.LNGLAT,
 								material: landmarkMaterial,
 							})
 					),
@@ -936,7 +935,6 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 										// deck.gl's yaw turns counterclockwise seen from above, and a landmark's yaw turns clockwise.
 										getOrientation: (d: Landmark) => [0, -d.yaw, 0],
 										getColor: hexToByteRGB(landmark.color ?? "#ffffff"),
-										coordinateSystem: COORDINATE_SYSTEM.LNGLAT,
 										material: landmarkMaterial,
 									}),
 								]
@@ -988,7 +986,7 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 								id: `city-model-${tileset.url}`,
 								...placement,
 								data: tileset.url,
-								loader: Tiles3DLoader,
+								loaders: [Tiles3DLoader],
 								loadOptions: loadOptionsFor(tileset, cityModels.length, budget),
 								opacity,
 							})

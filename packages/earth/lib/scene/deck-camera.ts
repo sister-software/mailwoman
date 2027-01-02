@@ -2,20 +2,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Synchronizes `@deck.gl/mapbox` with MapLibre v6 camera elevation and vertical FOV.
+ * Synchronizes `@deck.gl/maplibre` with MapLibre v6 camera elevation and vertical FOV.
  *
- * `@deck.gl/mapbox` 9.4 reads `map.transform.elevation` only with active terrain.
- * It also omits `map.getVerticalFieldOfView()`.
+ * `@deck.gl/maplibre` reads camera elevation from MapLibre, while omitting `map.getVerticalFieldOfView()`.
  *
- * Without this view, interleaved 3D meshes float at the camera elevation above sea level.
+ * Without this view, interleaved 3D meshes diverge when MapLibre uses a custom vertical FOV.
  */
 
 import { MapView, type MapViewProps, type MapViewState, type WebMercatorViewport } from "@deck.gl/core"
 
 /**
- * View identifier `@deck.gl/mapbox` assigns to the map-synchronized interleaved view.
+ * View identifier `@deck.gl/maplibre` assigns to the map-synchronized interleaved view.
  */
-const DECK_MAPBOX_VIEW_ID = "mapbox"
+const DECK_MAPLIBRE_VIEW_ID = "maplibre"
 
 /**
  * Minimal MapLibre camera surface read during deck.gl viewport construction.
@@ -63,7 +62,7 @@ export class MapLibreSyncedMapView extends MapView {
 	readonly #map: DeckCameraMap
 
 	constructor(map: DeckCameraMap, props: MapViewProps = {}) {
-		super({ id: DECK_MAPBOX_VIEW_ID, ...props })
+		super({ id: DECK_MAPLIBRE_VIEW_ID, ...props })
 		this.#map = map
 	}
 

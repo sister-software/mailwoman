@@ -64,7 +64,7 @@
 	"dependencies": {
 		"@mailwoman/platform-node": "workspace:*",
 		"@mailwoman/sdk": "workspace:*",
-		"kysely": "^0.29.9",
+		"kysely": "^0.29.10",
 		"path-ts": "^2.5.0"
 	},
 	"engines": {

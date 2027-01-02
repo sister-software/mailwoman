@@ -67,7 +67,7 @@
 		"@mailwoman/platform-node": "workspace:*"
 	},
 	"devDependencies": {
-		"@duckdb/node-api": "^2.0.1-r.1"
+		"@duckdb/node-api": "^2.0.1-r.2"
 	},
 	"peerDependencies": {
 		"@duckdb/node-api": "^2.0.1-r.1"

@@ -201,12 +201,10 @@ export class Span extends Graph<Span> {
 	 */
 	public get coverage(): number {
 		if (this.children.size) {
-			return (
-				Iterator
-					// ---
-					.from(this.children)
-					.reduce((sum, child) => sum + (child.end - child.start), 0)
-			)
+			return Iterator
+				// ---
+				.from(this.children)
+				.reduce((sum, child) => sum + (child.end - child.start), 0)
 		}
 
 		return this.end - this.start

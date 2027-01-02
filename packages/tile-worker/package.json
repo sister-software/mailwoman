@@ -32,17 +32,17 @@
 		"access": "public"
 	},
 	"dependencies": {
-		"@cloudflare/workers-types": "^5.20261208.1",
+		"@cloudflare/workers-types": "^5.20261229.1",
 		"@mailwoman/api": "workspace:*",
 		"@mailwoman/api-kit": "workspace:*",
 		"@mailwoman/cartographer": "workspace:*",
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/sdk": "workspace:*",
-		"hono": "^4.13.24",
+		"hono": "^5.0.7",
 		"pmtiles": "^4.5.0"
 	},
 	"devDependencies": {
-		"wrangler": "^4.172.1"
+		"wrangler": "^4.177.0"
 	},
 	"engines": {
 		"node": "^24.24 || >=26.15.1"
