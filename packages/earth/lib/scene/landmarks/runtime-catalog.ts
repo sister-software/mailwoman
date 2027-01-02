@@ -490,7 +490,7 @@ const PUBLIC_LANDMARK_CATALOG_PATH = "landmarks/catalog.json"
  *
  * Accepts either a raw landmark array or a `{ landmarks }` envelope, filters strictly to
  * public-redistribution entries, and lets remote entries supersede seed entries by `id`.
- * Falls back cleanly to `fallback` on HTTP, network, or parse errors.
+ * Falls back to `fallback` on HTTP, network, or parse errors.
  */
 export async function fetchPublicLandmarkCatalog(
 	tileWorkerURL: URL,

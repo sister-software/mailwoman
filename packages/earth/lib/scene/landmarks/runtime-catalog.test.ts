@@ -309,7 +309,7 @@ describe("fetchPublicLandmarkCatalog", () => {
 		expect(result.map((entry) => entry.id)).toEqual(["washington-square-arch", "eiffel-tower"])
 	})
 
-	it("falls back cleanly on HTTP, network, or empty errors", async () => {
+	it("falls back to seed entries on HTTP, network, or empty errors", async () => {
 		const notFound = await fetchPublicLandmarkCatalog(
 			tileOrigin,
 			[PUBLIC_ARCH],
