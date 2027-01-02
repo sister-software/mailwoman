@@ -23,19 +23,18 @@ const METERS_PER_DEGREE_LON = 111_320
 const DEG_TO_RAD = Math.PI / 180
 const MIN_POLYLINE_POINTS = 2
 const MIN_SEGMENT_LEN_SQ = 1e-6
-const ACCORDION_BASE_HEIGHT_M = 1.8
-const ACCORDION_LOG_SCALE = 0.12
-const ACCORDION_LOG_WEIGHT = 0.72
+const ACCORDION_LOG_SCALE = 0.45
+const ACCORDION_LOG_WEIGHT = 1.15
 const FULL_PITCH_EXPAND = 1
 
 /**
- * Matches the WebGL2 vertex shader `accordionHeight(localZ)` used by `CompactBuildingsLayer`,
- * `LandmarksLayer`, and `CompactBridgesLayer` so overlays stay flush on decks at every pitch.
+ * Matches the WebGL2 vertex shader `accordionHeight(localZ)` used by `LandmarksLayer`
+ * and `CompactBridgesLayer` so overlays stay flush on decks at every pitch.
  */
 export function accordionBridgeElevationM(elevationM: number, pitchExpand: number): number {
 	if (elevationM <= 0) return elevationM
 	const t = Math.max(0, Math.min(FULL_PITCH_EXPAND, pitchExpand))
-	const flatZ = ACCORDION_BASE_HEIGHT_M + Math.log2(1 + elevationM * ACCORDION_LOG_SCALE) * ACCORDION_LOG_WEIGHT
+	const flatZ = Math.log2(1 + elevationM * ACCORDION_LOG_SCALE) * ACCORDION_LOG_WEIGHT
 
 	return flatZ + (elevationM - flatZ) * t
 }
