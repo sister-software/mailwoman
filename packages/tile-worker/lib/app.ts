@@ -24,9 +24,11 @@ import {
 	CITY_TILESET_FILE,
 	CITY_TILESET_NAME,
 	FOLIAGE_PACK_FILE,
+	LANDMARK_CATALOG_ROUTE,
 	LANDMARK_MODEL_FILE,
 	serveCityModelFile,
 	serveFoliagePack,
+	serveLandmarkCatalog,
 	serveLandmarkModel,
 } from "#routes/city-models"
 import {
@@ -142,6 +144,7 @@ const FOLIAGE_PACK_ROUTE = `/foliage/:file{${FOLIAGE_PACK_FILE}}`
  */
 const UNCACHED_ROUTES = new Set([
 	CITY_MODEL_ROUTE,
+	LANDMARK_CATALOG_ROUTE,
 	LANDMARK_MODEL_ROUTE,
 	FOLIAGE_PACK_ROUTE,
 	"/geolocate",
@@ -196,6 +199,7 @@ export const TILE_WORKER_ROUTES: ReadonlyArray<readonly [path: string, handler: 
 	[EARTH_RUNTIME_LANDMARK_ROUTE, serveEarthRuntimeLandmark],
 	[EARTH_RUNTIME_MWC1_ROUTE, serveEarthRuntimeMWC1],
 	[FOLIAGE_PACK_ROUTE, serveFoliagePack],
+	[LANDMARK_CATALOG_ROUTE, serveLandmarkCatalog],
 ]
 
 function catalogForEnv(rawCatalog: string | undefined): readonly TileCatalogEntry[] {

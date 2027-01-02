@@ -100,6 +100,7 @@ describe("tile worker routes", () => {
 		expect(await probe("/landmarks/eiffel-tower.json")).toBeNull()
 		expect(await probe("/landmarks/Eiffel_Tower.glb")).toBeNull()
 		expect(await probe("/landmarks/models/eiffel-tower.glb")).toBeNull()
+		expect(await probe("/landmarks/catalog.json")).not.toBeNull()
 	})
 
 	it("sends a content-addressed foliage pack to the foliage route and refuses other names", async () => {

@@ -49,6 +49,7 @@ import {
 	type EarthRuntimeCatalogResponse,
 	type EarthRuntimeMWC1Config,
 	EarthRuntimeSessionStore,
+	fetchPublicLandmarkCatalog,
 	mergeLandmarkCatalogs,
 	resolveLandmarkFetchRequest,
 } from "./landmarks/runtime-catalog.ts"
@@ -354,21 +355,35 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 		landmarksLayer.setSceneLook(lookStore.resolved)
 
 		let runtimeDisposed = false
+		let activePublicLandmarks: readonly Landmark[] = PUBLIC_LANDMARKS
+		let activeRuntimePayload: EarthRuntimeCatalogResponse | null = null
 
-		const applyRuntimeCatalogPayload = (payload: EarthRuntimeCatalogResponse | null) => {
+		const syncMergedCatalog = () => {
 			if (runtimeDisposed) return
 
-			const merged = mergeLandmarkCatalogs(PUBLIC_LANDMARKS, payload)
+			const merged = mergeLandmarkCatalogs(activePublicLandmarks, activeRuntimePayload)
 			watchIDsRef.current = watchIDsForLandmarks(merged.landmarks)
 			watchBoundsRef.current = collectLandmarkWatchBounds(merged.landmarks)
 			buildingsRef.current?.setWatchAssemblyIDs(watchIDsRef.current)
 			buildingsRef.current?.setWatchSuppressionBounds(watchBoundsRef.current)
 			landmarksLayer.setLandmarks(merged.landmarks)
-			const nextMWC1 = payload?.mwc1 ?? null
+			const nextMWC1 = activeRuntimePayload?.mwc1 ?? null
 			mwc1WatchBoundsRef.current = nextMWC1?.bounds ?? []
 			buildingsRef.current?.setWatchMWC1Bounds(mwc1WatchBoundsRef.current)
 			setMWC1Config(nextMWC1)
 		}
+
+		const applyRuntimeCatalogPayload = (payload: EarthRuntimeCatalogResponse | null) => {
+			activeRuntimePayload = payload
+			syncMergedCatalog()
+		}
+
+		void fetchPublicLandmarkCatalog(PRODUCTION_CONFIG.tileWorkerURL, PUBLIC_LANDMARKS).then((next) => {
+			if (runtimeDisposed || next === activePublicLandmarks) return
+
+			activePublicLandmarks = next
+			syncMergedCatalog()
+		})
 
 		const refreshRuntimeCatalog = async (forceSessionRefresh = false) => {
 			if (runtimeDisposed) return

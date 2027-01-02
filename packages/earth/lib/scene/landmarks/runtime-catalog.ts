@@ -483,6 +483,64 @@ function sanitizeCreditURL(rawURL: string | undefined, isServiceRuntime: boolean
 	}
 }
 
+const PUBLIC_LANDMARK_CATALOG_PATH = "landmarks/catalog.json"
+
+/**
+ * Fetches the public R2-hosted landmarks catalog and merges it over `fallback`.
+ *
+ * Accepts either a raw landmark array or a `{ landmarks }` envelope, filters strictly to
+ * public-redistribution entries, and lets remote entries supersede seed entries by `id`.
+ * Falls back to `fallback` on HTTP, network, or parse errors.
+ */
+export async function fetchPublicLandmarkCatalog(
+	tileWorkerURL: URL,
+	fallback: readonly Landmark[],
+	fetchImpl: typeof fetch = fetch
+): Promise<readonly Landmark[]> {
+	try {
+		const url = new URL(PUBLIC_LANDMARK_CATALOG_PATH, tileWorkerURL).href
+		const response = await fetchImpl(url, { credentials: "omit" })
+
+		if (!response.ok) return fallback
+
+		const raw = (await response.json()) as unknown
+
+		const entries = Array.isArray(raw)
+			? raw
+			: raw && typeof raw === "object" && "landmarks" in raw && Array.isArray(raw.landmarks)
+				? raw.landmarks
+				: null
+
+		if (!entries?.length) return fallback
+
+		const merged = new Map<string, Landmark>()
+
+		for (const item of fallback) {
+			if (isPublicLandmark(item)) {
+				merged.set(item.id, item)
+			}
+		}
+
+		let accepted = 0
+
+		for (const item of entries) {
+			if (!item || typeof item !== "object" || typeof (item as Landmark).id !== "string") continue
+			const candidate = item as Landmark
+
+			if (!isPublicLandmark(candidate)) continue
+
+			merged.set(candidate.id, candidate)
+			accepted += 1
+		}
+
+		if (!accepted) return fallback
+
+		return [...merged.values()]
+	} catch {
+		return fallback
+	}
+}
+
 /**
  * Builds deduplicated, accessible footer credit records for currently loaded landmarks.
  *

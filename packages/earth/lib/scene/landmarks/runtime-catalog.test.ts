@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest"
 import {
 	collectActiveLandmarkCredits,
 	EarthRuntimeSessionStore,
+	fetchPublicLandmarkCatalog,
 	mergeLandmarkCatalogs,
 	resolveLandmarkFetchRequest,
 	shouldSuppressRetryAfterFailure,
@@ -265,5 +266,70 @@ describe("EarthRuntimeSessionStore bounded renewal", () => {
 		now += 11
 		expect(await client.getTokenForPath(meshPath)).toBeNull()
 		expect(sessionCalls).toBe(2)
+	})
+})
+
+describe("fetchPublicLandmarkCatalog", () => {
+	const tileOrigin = new URL("https://tiles.mailwoman.post/")
+
+	const REMOTE_LANDMARK: Landmark = {
+		...PUBLIC_ARCH,
+		id: "eiffel-tower",
+		name: "Eiffel Tower",
+	}
+
+	const OVERRIDDEN_ARCH: Landmark = {
+		...PUBLIC_ARCH,
+		name: "Washington Square Arch v2",
+	}
+
+	it("accepts a raw array payload, filters non-public entries, and merges over fallback", async () => {
+		const fetchImpl: typeof fetch = async (input) => {
+			expect(input).toBe("https://tiles.mailwoman.post/landmarks/catalog.json")
+
+			return new Response(stringifyJSON([REMOTE_LANDMARK, OVERRIDDEN_ARCH, RUNTIME_TOWER]), {
+				status: 200,
+				headers: { "Content-Type": "application/json" },
+			})
+		}
+
+		const result = await fetchPublicLandmarkCatalog(tileOrigin, [PUBLIC_ARCH], fetchImpl)
+		expect(result.map((entry) => entry.id)).toEqual(["washington-square-arch", "eiffel-tower"])
+		expect(result[0]!.name).toBe("Washington Square Arch v2")
+	})
+
+	it("accepts a { landmarks } envelope payload", async () => {
+		const fetchImpl: typeof fetch = async () =>
+			new Response(stringifyJSON({ landmarks: [REMOTE_LANDMARK] }), {
+				status: 200,
+				headers: { "Content-Type": "application/json" },
+			})
+
+		const result = await fetchPublicLandmarkCatalog(tileOrigin, [PUBLIC_ARCH], fetchImpl)
+		expect(result.map((entry) => entry.id)).toEqual(["washington-square-arch", "eiffel-tower"])
+	})
+
+	it("falls back to seed entries on HTTP, network, or empty errors", async () => {
+		const notFound = await fetchPublicLandmarkCatalog(
+			tileOrigin,
+			[PUBLIC_ARCH],
+			async () => new Response("nope", { status: 404 })
+		)
+
+		expect(notFound).toEqual([PUBLIC_ARCH])
+
+		const offline = await fetchPublicLandmarkCatalog(tileOrigin, [PUBLIC_ARCH], async () => {
+			throw new TypeError("offline")
+		})
+
+		expect(offline).toEqual([PUBLIC_ARCH])
+
+		const empty = await fetchPublicLandmarkCatalog(
+			tileOrigin,
+			[PUBLIC_ARCH],
+			async () => new Response("[]", { status: 200 })
+		)
+
+		expect(empty).toEqual([PUBLIC_ARCH])
 	})
 })

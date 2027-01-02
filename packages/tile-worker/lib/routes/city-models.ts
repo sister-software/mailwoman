@@ -59,6 +59,19 @@ export const LANDMARK_MODEL_FILE = "[a-z0-9]+(?:-[a-z0-9]+)*(?:/[0-9a-f]{8,64}(?
 
 const MUTABLE_CACHE_CONTROL = "public, max-age=86400"
 const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable"
+const CATALOG_CACHE_CONTROL = "public, max-age=300, stale-while-revalidate=86400"
+
+/**
+ * Exact route path for the public R2-hosted landmarks catalog JSON.
+ */
+export const LANDMARK_CATALOG_ROUTE = "/landmarks/catalog.json"
+
+/**
+ * Serves the public R2-hosted landmarks catalog JSON from `landmarks/catalog.json`.
+ */
+export async function serveLandmarkCatalog(c: Context<TileWorkerHono>): Promise<Response> {
+	return serveGzippedObject(c, "landmarks/catalog.json", CONTENT_TYPES["json"]!, CATALOG_CACHE_CONTROL)
+}
 
 /**
  * Serves one converted landmark model from the tiles bucket's `landmarks/` prefix.
