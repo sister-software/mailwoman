@@ -44,7 +44,7 @@ import { useControl, useMap } from "react-map-gl/maplibre"
 import { PRODUCTION_CONFIG } from "#config"
 import { bytesPerTileset, type ThreeDBudget } from "#memory/device-tier"
 import { beginThreeDPhase } from "#memory/profile"
-import { isPlateauImageryEnabled } from "#runtime/basemap/sources"
+import { activeBuildings3dTileset, isPlateauImageryEnabled } from "#runtime/basemap/sources"
 import { DWELL_MIN_PITCH, DWELL_MS, type DwellCriteria, useCameraDwell } from "#scene/camera-dwell"
 import { LANDMARK_MODEL_CACHE_LIMIT, LandmarkModelCache } from "#scene/landmark-cache"
 
@@ -835,7 +835,8 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 
 			drawnTilesets = new Set(cityModels.map((tileset) => tileset.url))
 
-			const webglLandmarksActive = map.getLayer(LANDMARKS_LAYER_ID) != null
+			const webglLandmarksActive =
+				map.getLayer(LANDMARKS_LAYER_ID) != null || activeBuildings3dTileset(PRODUCTION_CONFIG) != null
 
 			const landmarksNear =
 				buildings3DVisible && !webglLandmarksActive && viewBounds

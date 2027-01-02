@@ -50,7 +50,7 @@ out vec3 v_local_m;
 
 float accordionHeight(float localZ) {
 	if (localZ <= 0.0) return localZ;
-	float flatZ = 1.8 + log2(1.0 + localZ * 0.12) * 0.72;
+	float flatZ = log2(1.0 + localZ * 0.45) * 1.15;
 	return mix(flatZ, localZ, u_pitch_expand) * u_height_scale;
 }
 

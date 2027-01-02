@@ -34,6 +34,7 @@ import {
 	createBuildingTexturesToggleLayer,
 } from "./compact-buildings/layer.ts"
 import { MAX_HIDDEN_AREAS } from "./compact-buildings/shader.ts"
+import type { SpatialSuppressionShape } from "./compact-buildings/spatial-suppression.ts"
 import {
 	applyLoadedBridgeCorridorSuppression,
 	restoreBridgeCorridorSuppression,
@@ -172,9 +173,19 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 	const [buildingsEngaged, setBuildingsEngaged] = useState(false)
 	const cityDwell = useCameraDwell(cityModelsEnabled ? map : null, CITY_MODELS_DWELL, runtimeReady)
 	const buildingsRef = useRef<CompactBuildingsLayer | null>(null)
+	const compactBridgesRef = useRef<CompactBridgesLayer | null>(null)
 	const cityModelsRef = useRef<CityModelsLayer | null>(null)
 	const cityBoundsRef = useRef<Array<readonly [number, number, number, number]>>([])
 	const landmarkFallbackAreasRef = useRef<ReadonlyArray<readonly [number, number, number, number]>>([])
+	const watchIDsRef = useRef<ReadonlySet<number>>(watchIDsForLandmarks(PUBLIC_LANDMARKS))
+
+	const watchBoundsRef = useRef<Array<readonly [number, number, number, number]>>(
+		collectLandmarkWatchBounds(PUBLIC_LANDMARKS)
+	)
+
+	const suppressedAssemblyIDsRef = useRef<ReadonlySet<number>>(new Set())
+	const suppressedShapesRef = useRef<readonly SpatialSuppressionShape[]>([])
+	const activeBridgeCorridorsRef = useRef<ReadonlyArray<readonly (readonly [number, number])[]>>([])
 	const cityArmedRef = useRef(false)
 
 	// Register the building-textures toggle and clamp stock fill-extrusion layers.
@@ -263,23 +274,13 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 		}
 	}, [map, tileset])
 
+	// Mount LandmarksLayer immediately (even at pitch 0°) so GLB v2 landmarks always render
+	// with multi-material COLOR_0 vertex colors, solar lighting, and smooth pitch accordion
+	// without handing off from deck.gl's monochrome fallback when the camera tilts.
 	useEffect(() => {
-		if (!map || !tileset || !buildingsEngaged) return
-
-		const buildings = new CompactBuildingsLayer(
-			(z, x, y) => new URL(`${tileset}/${z}/${x}/${y}.bin`, PRODUCTION_CONFIG.tileWorkerURL).href,
-			{
-				gpuTimer: pageSearchParam("profile") !== null,
-				retainRawTiles: isLookDevMode(),
-			}
-		)
-
-		buildings.setSceneLook(lookStore.resolved)
-		buildings.setWatchAssemblyIDs(watchIDsForLandmarks(PUBLIC_LANDMARKS))
-		buildings.setWatchSuppressionBounds(collectLandmarkWatchBounds(PUBLIC_LANDMARKS))
+		if (!map || !tileset) return
 
 		const savedBridgeFilters: SavedBridgeLayerFilters = new Map()
-		let activeBridgeCorridors: ReadonlyArray<readonly (readonly [number, number])[]> = []
 		const runtimeWorkerOrigin = resolveEarthRuntimeWorkerOrigin()
 		const runtimeCatalogURL = runtimeWorkerOrigin ? null : resolveEarthRuntimeCatalogURL()
 
@@ -288,19 +289,6 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			: null
 
 		const runtimeBaseURL = runtimeWorkerOrigin ?? (runtimeCatalogURL ? new URL("/", runtimeCatalogURL) : null)
-
-		const syncHiddenAreas = () => {
-			buildings.setHiddenAreas([...landmarkFallbackAreasRef.current, ...cityBoundsRef.current])
-		}
-
-		const compactBridges = bridgesTileset
-			? new CompactBridgesLayer({
-					tileURL: (z, x, y) => new URL(`${bridgesTileset}/${z}/${x}/${y}.bin`, PRODUCTION_CONFIG.tileWorkerURL).href,
-					heightSampler: layerHandles.bridgeHeightSampler,
-				})
-			: null
-
-		compactBridges?.setSceneLook(lookStore.resolved)
 
 		const landmarksLayer = new LandmarksLayer({
 			landmarks: PUBLIC_LANDMARKS,
@@ -314,17 +302,19 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			heightSampler: layerHandles.bridgeHeightSampler,
 			onLoadedChange: (loaded, viewBounds) => {
 				const suppression = collectLoadedLandmarkSuppressions(loaded, viewBounds, MAX_HIDDEN_AREAS)
-				buildings.setSuppressedAssemblyIDs(suppression.assemblyIDs)
-				buildings.setSuppressedShapes(suppression.spatialShapes)
+				suppressedAssemblyIDsRef.current = suppression.assemblyIDs
+				suppressedShapesRef.current = suppression.spatialShapes
+				activeBridgeCorridorsRef.current = suppression.bridgeCorridors
+				buildingsRef.current?.setSuppressedAssemblyIDs(suppression.assemblyIDs)
+				buildingsRef.current?.setSuppressedShapes(suppression.spatialShapes)
 				// Whole-assembly spatial suppression handles landmarks without per-vertex GPU slicing.
 				landmarkFallbackAreasRef.current = []
-				syncHiddenAreas()
-				activeBridgeCorridors = suppression.bridgeCorridors
-				applyLoadedBridgeCorridorSuppression(map, activeBridgeCorridors, savedBridgeFilters)
-				layerHandles.setSuppressedBridgeCorridors(activeBridgeCorridors)
+				buildingsRef.current?.setHiddenAreas([...cityBoundsRef.current])
+				applyLoadedBridgeCorridorSuppression(map, suppression.bridgeCorridors, savedBridgeFilters)
+				layerHandles.setSuppressedBridgeCorridors(suppression.bridgeCorridors)
 				layerHandles.setActiveLandmarkCredits(collectActiveLandmarkCredits(loaded))
 				layerHandles.bridgeHeightSampler.setLoadedLandmarks(loaded)
-				compactBridges?.setSuppressedCorridors(activeBridgeCorridors)
+				compactBridgesRef.current?.setSuppressedCorridors(suppression.bridgeCorridors)
 			},
 		})
 
@@ -336,8 +326,10 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			if (runtimeDisposed) return
 
 			const merged = mergeLandmarkCatalogs(PUBLIC_LANDMARKS, payload)
-			buildings.setWatchAssemblyIDs(watchIDsForLandmarks(merged.landmarks))
-			buildings.setWatchSuppressionBounds(collectLandmarkWatchBounds(merged.landmarks))
+			watchIDsRef.current = watchIDsForLandmarks(merged.landmarks)
+			watchBoundsRef.current = collectLandmarkWatchBounds(merged.landmarks)
+			buildingsRef.current?.setWatchAssemblyIDs(watchIDsRef.current)
+			buildingsRef.current?.setWatchSuppressionBounds(watchBoundsRef.current)
 			landmarksLayer.setLandmarks(merged.landmarks)
 		}
 
@@ -386,14 +378,121 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 		}
 
 		const unsubscribeLook = lookStore.subscribe((resolved) => {
-			buildings.setSceneLook(resolved)
 			landmarksLayer.setSceneLook(resolved)
+		})
+
+		const unregisterLandmarks = layerHandles.registerLandmarks(landmarksLayer)
+
+		const mountLandmarks = () => {
+			if (map.getLayer(LANDMARKS_LAYER_ID)) return
+			const style = map.getStyle()
+
+			if (!style?.layers?.length) return
+
+			let buildingsHidden = false
+
+			for (const styleLayer of style.layers) {
+				if (
+					"source-layer" in styleLayer &&
+					styleLayer["source-layer"] === "buildings" &&
+					styleLayer.type === "fill-extrusion" &&
+					map.getLayoutProperty(styleLayer.id, "visibility") === "none"
+				) {
+					buildingsHidden = true
+				}
+			}
+
+			const beforeSymbol = getRuntimeStyleCoordinator(map).beforeSlot("point-labels")
+			map.addLayer(landmarksLayer, beforeSymbol)
+
+			if (buildingsHidden) {
+				map.setLayoutProperty(LANDMARKS_LAYER_ID, "visibility", "none")
+			}
+
+			if (activeBridgeCorridorsRef.current.length) {
+				applyLoadedBridgeCorridorSuppression(map, activeBridgeCorridorsRef.current, savedBridgeFilters)
+			}
+		}
+
+		const onStyleReload = () => {
+			savedBridgeFilters.clear()
+			mountLandmarks()
+		}
+
+		mountLandmarks()
+		map.on("style.load", onStyleReload)
+		map.on("styledata", mountLandmarks)
+		map.on("load", mountLandmarks)
+		map.on("idle", mountLandmarks)
+
+		return () => {
+			runtimeDisposed = true
+			sessionClient?.clear()
+
+			if (hasRuntimeSource) {
+				globalThis.removeEventListener("mailwoman:earth-runtime-refresh", onRuntimeRefresh)
+			}
+
+			unregisterLandmarks()
+			unsubscribeLook()
+			map.off("style.load", onStyleReload)
+			map.off("styledata", mountLandmarks)
+			map.off("load", mountLandmarks)
+			map.off("idle", mountLandmarks)
+			suppressedAssemblyIDsRef.current = new Set()
+			suppressedShapesRef.current = []
+			activeBridgeCorridorsRef.current = []
+			landmarkFallbackAreasRef.current = []
+			restoreBridgeCorridorSuppression(map, savedBridgeFilters)
+			layerHandles.setSuppressedBridgeCorridors([])
+			layerHandles.setActiveLandmarkCredits([])
+			layerHandles.bridgeHeightSampler.setLoadedLandmarks([])
+
+			if (map.getLayer(LANDMARKS_LAYER_ID)) {
+				map.removeLayer(LANDMARKS_LAYER_ID)
+			}
+		}
+	}, [map, tileset, lookStore, layerHandles])
+
+	useEffect(() => {
+		if (!map || !tileset || !buildingsEngaged) return
+
+		const buildings = new CompactBuildingsLayer(
+			(z, x, y) => new URL(`${tileset}/${z}/${x}/${y}.bin`, PRODUCTION_CONFIG.tileWorkerURL).href,
+			{
+				gpuTimer: pageSearchParam("profile") !== null,
+				retainRawTiles: isLookDevMode(),
+			}
+		)
+
+		buildings.setSceneLook(lookStore.resolved)
+		buildings.setWatchAssemblyIDs(watchIDsRef.current)
+		buildings.setWatchSuppressionBounds(watchBoundsRef.current)
+		buildings.setSuppressedAssemblyIDs(suppressedAssemblyIDsRef.current)
+		buildings.setSuppressedShapes(suppressedShapesRef.current)
+
+		const syncHiddenAreas = () => {
+			buildings.setHiddenAreas([...landmarkFallbackAreasRef.current, ...cityBoundsRef.current])
+		}
+
+		const compactBridges = bridgesTileset
+			? new CompactBridgesLayer({
+					tileURL: (z, x, y) => new URL(`${bridgesTileset}/${z}/${x}/${y}.bin`, PRODUCTION_CONFIG.tileWorkerURL).href,
+					heightSampler: layerHandles.bridgeHeightSampler,
+				})
+			: null
+
+		compactBridges?.setSceneLook(lookStore.resolved)
+		compactBridges?.setSuppressedCorridors(activeBridgeCorridorsRef.current)
+		compactBridgesRef.current = compactBridges
+
+		const unsubscribeLook = lookStore.subscribe((resolved) => {
+			buildings.setSceneLook(resolved)
 			compactBridges?.setSceneLook(resolved)
 		})
 
 		const unregisterLayer = layerHandles.registerCompactBuildings(buildings)
 		const unregisterBridges = compactBridges ? layerHandles.registerCompactBridges(compactBridges) : null
-		const unregisterLandmarks = layerHandles.registerLandmarks(landmarksLayer)
 
 		let endPhase: (() => void) | null = null
 
@@ -419,36 +518,27 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			syncHiddenAreas()
 			endPhase = guardUntilIdle(map)
 			const beforeSymbol = getRuntimeStyleCoordinator(map).beforeSlot("point-labels")
-			map.addLayer(buildings, beforeSymbol)
+			const beforeLandmarks = map.getLayer(LANDMARKS_LAYER_ID) ? LANDMARKS_LAYER_ID : beforeSymbol
+			map.addLayer(buildings, beforeLandmarks)
 			map.setLayerZoomRange(COMPACT_BUILDINGS_LAYER_ID, COMPACT_BUILDINGS_MIN_ZOOM, MAX_STYLE_ZOOM)
 
 			if (compactBridges && !map.getLayer(COMPACT_BRIDGES_LAYER_ID)) {
-				map.addLayer(compactBridges, beforeSymbol)
+				map.addLayer(compactBridges, beforeLandmarks)
 				map.setLayerZoomRange(COMPACT_BRIDGES_LAYER_ID, COMPACT_BRIDGES_MIN_ZOOM, MAX_STYLE_ZOOM)
-			}
-
-			if (!map.getLayer(LANDMARKS_LAYER_ID)) {
-				map.addLayer(landmarksLayer, beforeSymbol)
 			}
 
 			if (buildingsHidden) {
 				map.setLayoutProperty(COMPACT_BUILDINGS_LAYER_ID, "visibility", "none")
-				map.setLayoutProperty(LANDMARKS_LAYER_ID, "visibility", "none")
 
 				if (compactBridges && map.getLayer(COMPACT_BRIDGES_LAYER_ID)) {
 					map.setLayoutProperty(COMPACT_BRIDGES_LAYER_ID, "visibility", "none")
 				}
 			}
 
-			if (activeBridgeCorridors.length) {
-				applyLoadedBridgeCorridorSuppression(map, activeBridgeCorridors, savedBridgeFilters)
-			}
-
 			buildingsRef.current = buildings
 		}
 
 		const onStyleReload = () => {
-			savedBridgeFilters.clear()
 			mount()
 		}
 
@@ -459,16 +549,8 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 		map.on("idle", mount)
 
 		return () => {
-			runtimeDisposed = true
-			sessionClient?.clear()
-
-			if (hasRuntimeSource) {
-				globalThis.removeEventListener("mailwoman:earth-runtime-refresh", onRuntimeRefresh)
-			}
-
 			unregisterLayer()
 			unregisterBridges?.()
-			unregisterLandmarks()
 			unsubscribeLook()
 			map.off("style.load", onStyleReload)
 			map.off("styledata", mount)
@@ -476,15 +558,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			map.off("idle", mount)
 			endPhase?.()
 			buildingsRef.current = null
-			landmarkFallbackAreasRef.current = []
-			restoreBridgeCorridorSuppression(map, savedBridgeFilters)
-			layerHandles.setSuppressedBridgeCorridors([])
-			layerHandles.setActiveLandmarkCredits([])
-			layerHandles.bridgeHeightSampler.setLoadedLandmarks([])
-
-			if (map.getLayer(LANDMARKS_LAYER_ID)) {
-				map.removeLayer(LANDMARKS_LAYER_ID)
-			}
+			compactBridgesRef.current = null
 
 			if (map.getLayer(COMPACT_BRIDGES_LAYER_ID)) {
 				map.removeLayer(COMPACT_BRIDGES_LAYER_ID)

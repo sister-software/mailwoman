@@ -8121,37 +8121,37 @@
 			"version": 2,
 			"source": "us-loc-habs-haer",
 			"sourceURL": "https://www.loc.gov/pictures/item/ny1251/",
-			"path": "landmarks/statue-of-liberty/b9cd8c5b-lod0.glb",
-			"sha256": "b9cd8c5b0d81eb279a1ba306aff5a7dee443c2f9c1256652a4bd611f018dbeff",
+			"path": "landmarks/statue-of-liberty/683796a1-lod0.glb",
+			"sha256": "683796a146bd0f3cd311bfc0575ca65046a3f3ab92e443a3db477417dce1effc",
 			"preserveOrigin": true,
 			"preserveScale": true,
 			"preserveMaterials": true,
 			"lods": [
 				{
 					"lod": 0,
-					"path": "landmarks/statue-of-liberty/b9cd8c5b-lod0.glb",
-					"sha256": "b9cd8c5b0d81eb279a1ba306aff5a7dee443c2f9c1256652a4bd611f018dbeff",
+					"path": "landmarks/statue-of-liberty/683796a1-lod0.glb",
+					"sha256": "683796a146bd0f3cd311bfc0575ca65046a3f3ab92e443a3db477417dce1effc",
 					"minPixels": 48,
-					"triangles": 1520,
-					"bytes": 78472
+					"triangles": 1680,
+					"bytes": 81512
 				},
 				{
 					"lod": 1,
-					"path": "landmarks/statue-of-liberty/e297a2b4-lod1.glb",
-					"sha256": "e297a2b438ef6970c89f3141696478eb95046a6fb171ed222d914beb3d0dbdeb",
+					"path": "landmarks/statue-of-liberty/d73b2e6b-lod1.glb",
+					"sha256": "d73b2e6b0bc6e36c51433753700117f5705d02e8cd31e173ab4d862fe6eb39db",
 					"minPixels": 18,
 					"maxPixels": 48,
-					"triangles": 1176,
-					"bytes": 60904
+					"triangles": 1288,
+					"bytes": 62808
 				},
 				{
 					"lod": 2,
-					"path": "landmarks/statue-of-liberty/6a743e54-lod2.glb",
-					"sha256": "6a743e54b3d5ba2b26c52e42a851dd94f90ba30ba16dcdb31a7956a8209cd7e5",
+					"path": "landmarks/statue-of-liberty/e835c95f-lod2.glb",
+					"sha256": "e835c95fcb6cdb6143a7a4d5dbe817a6ac3dcc5dce52bfb40a0d3e42dd41b959",
 					"minPixels": 0,
 					"maxPixels": 18,
-					"triangles": 748,
-					"bytes": 47368
+					"triangles": 832,
+					"bytes": 52856
 				}
 			]
 		}
