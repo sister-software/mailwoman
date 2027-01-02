@@ -171,6 +171,7 @@ export interface CompactSuppressionState {
 	watchAssemblyIDs: ReadonlySet<number>
 	suppressedAssemblyIDs: ReadonlySet<number>
 	watchBounds: ReadonlyArray<readonly [number, number, number, number]>
+	mwc1WatchBounds: ReadonlyArray<readonly [number, number, number, number]>
 	suppressedShapes: readonly SpatialSuppressionShape[]
 	shapesKey: string
 }
@@ -183,6 +184,7 @@ export function createCompactSuppressionState(): CompactSuppressionState {
 		watchAssemblyIDs: new Set(),
 		suppressedAssemblyIDs: new Set(),
 		watchBounds: [],
+		mwc1WatchBounds: [],
 		suppressedShapes: [],
 		shapesKey: "",
 	}
@@ -202,18 +204,25 @@ export function compactDecodeSuppressionOptions(state: CompactSuppressionState, 
 }
 
 /**
- * Whether tile `(z, x, y)` should retain raw `MWB2` bytes for dynamic landmark suppression updates.
+ * Whether tile `(z, x, y)` should retain raw `MWB2` bytes for suppression updates.
+ *
+ * `mwc1WatchBounds` applies strictly at `detailZoom` (`14`).
  */
 export function shouldRetainCompactTileForSuppression(
 	state: CompactSuppressionState,
 	z: number,
 	x: number,
 	y: number,
-	assemblyIDs: ReadonlySet<number>
+	assemblyIDs: ReadonlySet<number>,
+	detailZoom = 14
 ): boolean {
 	if (state.watchAssemblyIDs.size && [...assemblyIDs].some((id) => state.watchAssemblyIDs.has(id))) {
 		return true
 	}
 
-	return tileOverlapsMercatorBounds(z, x, y, state.watchBounds)
+	if (tileOverlapsMercatorBounds(z, x, y, state.watchBounds)) {
+		return true
+	}
+
+	return z === detailZoom && tileOverlapsMercatorBounds(z, x, y, state.mwc1WatchBounds)
 }

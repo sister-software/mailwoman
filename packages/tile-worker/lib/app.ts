@@ -32,9 +32,11 @@ import {
 import {
 	EARTH_RUNTIME_CATALOG_ROUTE,
 	EARTH_RUNTIME_LANDMARK_ROUTE,
+	EARTH_RUNTIME_MWC1_ROUTE,
 	EARTH_RUNTIME_SESSION_ROUTE,
 	serveEarthRuntimeCatalog,
 	serveEarthRuntimeLandmark,
+	serveEarthRuntimeMWC1,
 	serveEarthRuntimeSession,
 } from "#routes/earth-runtime"
 import { serveGeolocation } from "#routes/geolocation"
@@ -145,6 +147,7 @@ const UNCACHED_ROUTES = new Set([
 	"/geolocate",
 	EARTH_RUNTIME_CATALOG_ROUTE,
 	EARTH_RUNTIME_LANDMARK_ROUTE,
+	EARTH_RUNTIME_MWC1_ROUTE,
 ])
 
 /**
@@ -191,6 +194,7 @@ export const TILE_WORKER_ROUTES: ReadonlyArray<readonly [path: string, handler: 
 	[`/styles/:style{${STYLE_FILE}}`, serveBasemapStyle],
 	[EARTH_RUNTIME_CATALOG_ROUTE, serveEarthRuntimeCatalog],
 	[EARTH_RUNTIME_LANDMARK_ROUTE, serveEarthRuntimeLandmark],
+	[EARTH_RUNTIME_MWC1_ROUTE, serveEarthRuntimeMWC1],
 	[FOLIAGE_PACK_ROUTE, serveFoliagePack],
 ]
 

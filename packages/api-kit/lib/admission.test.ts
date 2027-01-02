@@ -9,7 +9,10 @@ import {
 	constantTimeEqual,
 	createEdgeAdmissionMiddleware,
 	REQUEST_TOKEN_HEADER,
+	signPrefixRequestToken,
 	signRequestToken,
+	verifyPrefixRequestToken,
+	verifyRequestToken,
 } from "#admission"
 
 describe("@mailwoman/api-kit/admission", () => {
@@ -118,5 +121,76 @@ describe("@mailwoman/api-kit/admission", () => {
 		await expect(constantTimeEqual("short", "much-longer-secret-token")).resolves.toBe(false)
 		await expect(constantTimeEqual("", "non-empty")).resolves.toBe(false)
 		await expect(constantTimeEqual("", "")).resolves.toBe(true)
+	})
+
+	test("prefix tokens enforce slash delimiters and cross-reject exact-path tokens", async () => {
+		const secret = "prefix-hmac-secret"
+		const now = 1_700_000_000
+		const origin = "https://earth.mailwoman.post"
+		const prefix = "/earth-runtime/v1/mwc1/rev-1/"
+
+		await expect(
+			signPrefixRequestToken({ secret, prefix: "/earth-runtime/v1/mwc1/rev-1", timestampSeconds: now, origin })
+		).rejects.toThrow(/must start and end with/u)
+
+		await expect(
+			signPrefixRequestToken({ secret, prefix: "earth-runtime/v1/mwc1/rev-1/", timestampSeconds: now, origin })
+		).rejects.toThrow(/must start and end with/u)
+
+		const prefixToken = await signPrefixRequestToken({ secret, prefix, timestampSeconds: now, origin })
+
+		const exactToken = await signRequestToken({
+			secret,
+			path: `${prefix}15/9649/12315.bin`,
+			timestampSeconds: now,
+			origin,
+		})
+
+		const exactPrefixPath = await signRequestToken({
+			secret,
+			path: prefix,
+			timestampSeconds: now,
+			origin,
+		})
+
+		await expect(
+			verifyPrefixRequestToken({ secret, token: prefixToken, prefix, origin, nowSeconds: now })
+		).resolves.toBe(true)
+
+		await expect(
+			verifyPrefixRequestToken({
+				secret,
+				token: prefixToken,
+				prefix: "/earth-runtime/v1/mwc1/rev-10/",
+				origin,
+				nowSeconds: now,
+			})
+		).resolves.toBe(false)
+
+		await expect(
+			verifyPrefixRequestToken({
+				secret,
+				token: prefixToken,
+				prefix,
+				origin: "https://evil.example.com",
+				nowSeconds: now,
+			})
+		).resolves.toBe(false)
+
+		await expect(
+			verifyPrefixRequestToken({ secret, token: prefixToken, prefix, origin, nowSeconds: now + 301 })
+		).resolves.toBe(false)
+
+		await expect(
+			verifyPrefixRequestToken({ secret, token: exactToken, prefix, origin, nowSeconds: now })
+		).resolves.toBe(false)
+
+		await expect(
+			verifyRequestToken({ secret, token: prefixToken, path: prefix, origin, nowSeconds: now })
+		).resolves.toBe(false)
+
+		await expect(
+			verifyPrefixRequestToken({ secret, token: exactPrefixPath, prefix, origin, nowSeconds: now })
+		).resolves.toBe(false)
 	})
 })

@@ -26,7 +26,9 @@
 import {
 	isOriginAdmitted,
 	REQUEST_TOKEN_HEADER,
+	signPrefixRequestToken,
 	signRequestToken,
+	verifyPrefixRequestToken,
 	verifyRequestToken,
 } from "@mailwoman/api-kit/admission"
 import { jsonError } from "@mailwoman/api-kit/worker-errors"
@@ -51,6 +53,12 @@ export const EARTH_RUNTIME_CATALOG_ROUTE = "/earth-runtime/v1/catalog.json"
  */
 export const EARTH_RUNTIME_LANDMARK_ROUTE = `/earth-runtime/v1/landmarks/:file{${LANDMARK_MODEL_FILE}}`
 
+/**
+ * Path serving one gzipped first-party Earth runtime `MWC1` regional mesh tile.
+ */
+export const EARTH_RUNTIME_MWC1_ROUTE =
+	"/earth-runtime/v1/mwc1/:rev{[a-zA-Z0-9._-]+}/:z{\\d+}/:x{\\d+}/:tile{\\d+\\.bin}"
+
 const RUNTIME_CATALOG_KEY = "earth-runtime/v1/catalog.json"
 const RUNTIME_WITHDRAWN_KEY = "earth-runtime/v1/withdrawn.json"
 const DEFAULT_TOKEN_MAX_AGE_SECONDS = 300
@@ -58,6 +66,8 @@ const SESSION_RATE_LIMIT_RETRY_AFTER = "60"
 const NO_STORE_CACHE_CONTROL = "private, no-store"
 const PRIVATE_BOUNDED_CACHE_CONTROL = "private, max-age=300, must-revalidate"
 const GLB_CONTENT_TYPE = "model/gltf-binary"
+const MWC1_CONTENT_TYPE = "application/octet-stream"
+const MWC1_URL_PREFIX_BASE = "/earth-runtime/v1/mwc1/"
 const UNIDENTIFIED_CLIENT = "earth-runtime-session"
 const SINGLE_BYTE_RANGE_PATTERN = /^bytes=(\d+)-(\d*)$/u
 
@@ -76,13 +86,33 @@ interface RuntimeCatalogEntry {
 	readonly [key: string]: unknown
 }
 
+interface RuntimeCatalogMWC1 {
+	readonly rev?: string
+	readonly zoom?: number
+	readonly cacheMode?: string
+	readonly tiles?: readonly string[]
+	readonly bounds?: ReadonlyArray<readonly [number, number, number, number]>
+	readonly basePath?: string
+}
+
 interface RuntimeCatalogDocument {
 	readonly version?: number
 	readonly distribution?: string
 	readonly generatedAt?: string
 	readonly catalogRevision?: string
 	readonly landmarks: readonly RuntimeCatalogEntry[]
+	readonly mwc1?: RuntimeCatalogMWC1
 	readonly [key: string]: unknown
+}
+
+function mwc1PrefixForRevision(rev: string): string {
+	return `${MWC1_URL_PREFIX_BASE}${rev}/`
+}
+
+function isMWC1Withdrawn(withdrawn: ReadonlySet<string>, rev: string, tileID?: string): boolean {
+	if (withdrawn.has("mwc1") || withdrawn.has(`mwc1:${rev}`)) return true
+
+	return Boolean(tileID && withdrawn.has(`mwc1:${rev}/${tileID}`))
 }
 
 function parseTokenMaxAge(raw: string | undefined): number {
@@ -365,12 +395,27 @@ export async function serveEarthRuntimeSession(c: Context<TileWorkerHono>): Prom
 		})
 	}
 
+	const prefixTokens: Record<string, string> = {}
+	const mwc1Rev = catalog.mwc1?.rev?.trim()
+
+	if (mwc1Rev && /^[a-zA-Z0-9._-]+$/u.test(mwc1Rev) && !isMWC1Withdrawn(withdrawn, mwc1Rev)) {
+		const prefix = mwc1PrefixForRevision(mwc1Rev)
+
+		prefixTokens[prefix] = await signPrefixRequestToken({
+			secret: checked.secret,
+			prefix,
+			timestampSeconds: issuedAt,
+			origin: checked.origin,
+		})
+	}
+
 	const payload = stringifyJSON({
 		version: 1,
 		distribution: "service-runtime",
 		catalogPath: EARTH_RUNTIME_CATALOG_ROUTE,
 		catalogToken,
 		assetTokens,
+		prefixTokens,
 		issuedAt,
 		expiresAt,
 		ttlSeconds: checked.maxAgeSeconds,
@@ -532,6 +577,134 @@ export async function serveEarthRuntimeLandmark(c: Context<TileWorkerHono>): Pro
 		encodeBody: "manual",
 		headers: runtimeHeaders({
 			"Content-Type": GLB_CONTENT_TYPE,
+			"Content-Encoding": "gzip",
+			"Content-Length": String(object.size),
+			"Accept-Ranges": "bytes",
+			Etag: object.httpEtag,
+			"Cache-Control": cacheControl,
+		}),
+	})
+}
+
+/**
+ * Serves one gzipped first-party Earth runtime `MWC1` regional mesh tile
+ * (`/earth-runtime/v1/mwc1/:rev/:z/:x/:y.bin`) using domain-separated prefix HMAC verification
+ * and failing closed on missing bindings, invalid origin, withdrawal, or absent catalog entries.
+ */
+export async function serveEarthRuntimeMWC1(c: Context<TileWorkerHono>): Promise<Response> {
+	const checked = validateRuntimeOriginAndBindings(c)
+
+	if ("rejection" in checked) return checked.rejection
+
+	const token = c.req.header(REQUEST_TOKEN_HEADER)?.trim() ?? ""
+
+	if (!token) {
+		return runtimeError(401, "missing earth runtime request token")
+	}
+
+	const rev = c.req.param("rev") ?? ""
+	const z = c.req.param("z") ?? ""
+	const x = c.req.param("x") ?? ""
+	const tile = c.req.param("tile") ?? ""
+
+	if (!rev || !/^\d+$/u.test(z) || !/^\d+$/u.test(x) || !/^\d+\.bin$/u.test(tile)) {
+		return runtimeError(400, "invalid earth runtime mwc1 tile path")
+	}
+
+	const prefix = mwc1PrefixForRevision(rev)
+
+	const valid = await verifyPrefixRequestToken({
+		secret: checked.secret,
+		token,
+		prefix,
+		origin: checked.origin,
+		maxAgeSeconds: checked.maxAgeSeconds,
+	})
+
+	if (!valid) {
+		return runtimeError(403, "invalid or expired earth runtime prefix token")
+	}
+
+	const y = tile.slice(0, -4)
+	const tileID = `${z}/${x}/${y}`
+	const withdrawn = await loadWithdrawnIDs(checked.bucket, checked.env)
+
+	if (withdrawn.has("*")) {
+		return runtimeError(503, "earth runtime withdrawal list is unreadable")
+	}
+
+	if (isMWC1Withdrawn(withdrawn, rev, tileID)) {
+		return runtimeError(410, `mwc1 tile "${rev}/${tileID}" has been withdrawn from earth runtime`)
+	}
+
+	const catalog = await loadRuntimeCatalog(checked.bucket)
+
+	if (!catalog?.mwc1 || catalog.mwc1.rev !== rev) {
+		return runtimeError(404, `mwc1 revision "${rev}" is not active in the earth runtime catalog`)
+	}
+
+	if (catalog.mwc1.tiles && !catalog.mwc1.tiles.includes(tileID)) {
+		return runtimeError(404, `mwc1 tile "${tileID}" is not active in revision "${rev}"`)
+	}
+
+	const objectKey = `earth-runtime/v1/mwc1/${rev}/${z}/${x}/${tile}`
+	const object = await checked.bucket.get(objectKey)
+
+	if (!object?.body) {
+		return runtimeError(404, "earth runtime mwc1 tile artifact not found")
+	}
+
+	const cacheControl =
+		catalog.mwc1.cacheMode === "private-bounded" ? PRIVATE_BOUNDED_CACHE_CONTROL : NO_STORE_CACHE_CONTROL
+
+	if (etagMatches(c.req.header("if-none-match"), object.httpEtag)) {
+		return new Response(null, {
+			status: 304,
+			headers: runtimeHeaders({
+				Etag: object.httpEtag,
+				"Cache-Control": cacheControl,
+			}),
+		})
+	}
+
+	const rangeHeader = c.req.header("range")
+
+	if (rangeHeader) {
+		const parsedRange = parseSingleByteRange(rangeHeader, object.size)
+
+		if (!parsedRange) {
+			return new Response(null, {
+				status: 416,
+				headers: runtimeHeaders({
+					"Content-Range": `bytes */${object.size}`,
+					"Cache-Control": NO_STORE_CACHE_CONTROL,
+				}),
+			})
+		}
+
+		const fullBytes = new Uint8Array(await new Response(object.body).arrayBuffer())
+		const slice = fullBytes.subarray(parsedRange.start, parsedRange.end + 1)
+
+		return new Response(c.req.method === "HEAD" ? null : slice, {
+			status: 206,
+			encodeBody: "manual",
+			headers: runtimeHeaders({
+				"Content-Type": MWC1_CONTENT_TYPE,
+				"Content-Encoding": "gzip",
+				"Content-Range": `bytes ${parsedRange.start}-${parsedRange.end}/${object.size}`,
+				"Content-Length": String(slice.byteLength),
+				"Accept-Ranges": "bytes",
+				Etag: object.httpEtag,
+				"Cache-Control": cacheControl,
+			}),
+		})
+	}
+
+	return new Response(c.req.method === "HEAD" ? null : object.body, {
+		status: 200,
+		encodeBody: "manual",
+		headers: runtimeHeaders({
+			"Content-Type": MWC1_CONTENT_TYPE,
 			"Content-Encoding": "gzip",
 			"Content-Length": String(object.size),
 			"Accept-Ranges": "bytes",
