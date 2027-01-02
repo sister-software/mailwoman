@@ -118,7 +118,6 @@ export interface StandardizationIssue {
 	readonly actualLines?: number
 }
 
-
 /**
  * Options accepted by {@linkcode standardizeComponents}.
  *

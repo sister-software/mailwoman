@@ -71,7 +71,6 @@ export function observationCoverageRecord(
 				observedRows: number
 		  }
 		| null
-		| null
 		| undefined
 ): ObservationCoverageRecord | null {
 	if (!coverage) return null
@@ -80,7 +79,7 @@ export function observationCoverageRecord(
 		h3Cell: coverage.h3Cell,
 		h3CellIndex: coverage.h3CellIndex,
 		resolution: coverage.resolution,
-		basis: String(coverage.basis),
+		basis: coverage.basis ?? "unknown",
 		completeness: coverage.completeness,
 		observedRows: coverage.observedRows,
 	}

@@ -95,3 +95,46 @@ export function layerSnapshotDate<DB>(db: DatabaseClient<DB>): string | null {
 		? row.source_snapshot_date.trim()
 		: null
 }
+
+/**
+ * Reads `source`, `release` (falling back to `source_snapshot_date`, then `source_vintage`),
+ * and `source_snapshot_date` from `layer_manifest` once at open time.
+ */
+export function readArtifactMeta<DB>(
+	db: DatabaseClient<DB>,
+	defaults?: { readonly source?: string; readonly release?: string }
+): { source: string; release: string; sourceSnapshotDate: string | null } {
+	const fallbackSource = defaults?.source ?? ""
+	const fallbackRelease = defaults?.release ?? ""
+
+	if (!hasTable(db, "layer_manifest")) {
+		return { source: fallbackSource, release: fallbackRelease, sourceSnapshotDate: null }
+	}
+
+	const row = db.prepare("SELECT * FROM layer_manifest LIMIT 1").get() as
+		| {
+				source?: string | null
+				version?: string | null
+				source_snapshot_date?: string | null
+				source_vintage?: string | null
+		  }
+		| undefined
+
+	const source = typeof row?.source === "string" && row.source.trim().length ? row.source.trim() : fallbackSource
+
+	const sourceSnapshotDate =
+		typeof row?.source_snapshot_date === "string" && row.source_snapshot_date.trim().length
+			? row.source_snapshot_date.trim()
+			: null
+
+	const release =
+		typeof row?.version === "string" && row.version.trim().length
+			? row.version.trim()
+			: sourceSnapshotDate != null
+				? sourceSnapshotDate
+				: typeof row?.source_vintage === "string" && row.source_vintage.trim().length
+					? row.source_vintage.trim()
+					: fallbackRelease
+
+	return { source, release, sourceSnapshotDate }
+}

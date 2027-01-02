@@ -18,19 +18,17 @@ import type {
 	PostcodeMatchKind,
 	StreetMatchKind,
 } from "@mailwoman/core/resolver"
+import {
+	interpolateSegmentRows,
+	SEGMENTS_BY_POSTCODE_SQL,
+	SEGMENTS_BY_STREET_SQL,
+	type SegmentRow,
+} from "@mailwoman/resolver-wof-sqlite/labels/street/interpolation/select"
 import { canonicalizeRouteKey, normalizeStreetForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { memoizeResettable } from "@mailwoman/sdk/async/memoize"
-import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { type LatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
-import { clampFraction, pointAlong } from "@mailwoman/spatial/polyline"
 
 import { type RangeDatabase, tableExists } from "#httpvfs/database"
-
-const SEGMENT_COLUMNS = "from_hn, to_hn, min_hn, max_hn, parity, postcode, geometry, source, release"
-
-const SEGMENTS_BY_POSTCODE = `SELECT ${SEGMENT_COLUMNS} FROM street_segment WHERE postcode = ? AND street_norm = ? AND min_hn <= ? AND max_hn >= ?`
-
-const SEGMENTS_BY_STREET = `SELECT ${SEGMENT_COLUMNS} FROM street_segment WHERE street_norm = ? AND min_hn <= ? AND max_hn >= ?`
 
 const MANIFEST_PROVENANCE = "SELECT * FROM layer_manifest LIMIT 1"
 
@@ -116,54 +114,25 @@ export class HTTPVFSInterpolator {
 		if (!streetNorm || !/^\d+$/.test(numberRaw)) return null
 		const n = Number(numberRaw)
 
-		let rows: Record<string, unknown>[]
+		const rows = query.postcode
+			? await this.#database.query<SegmentRow>(SEGMENTS_BY_POSTCODE_SQL, [query.postcode.trim(), streetNorm, n, n])
+			: await this.#database.query<SegmentRow>(SEGMENTS_BY_STREET_SQL, [streetNorm, n, n])
 
-		if (query.postcode) {
-			rows = await this.#database.query(SEGMENTS_BY_POSTCODE, [query.postcode.trim(), streetNorm, n, n])
-		} else {
-			rows = await this.#database.query(SEGMENTS_BY_STREET, [streetNorm, n, n])
+		const hit = interpolateSegmentRows(rows, n, { hasPostcode: Boolean(query.postcode) })
 
-			// No scope: a name matching ranges across several postcodes is ambiguous, so abstain.
-			if (new Set(rows.map((r) => String(r.postcode ?? ""))).size > 1) return null
-		}
-
-		if (!rows.length) return null
-
-		// Parity preference: exact side, then 'mixed', then opposite side (flagged).
-		// Mirrors StreetInterpolator.
-		const wantOdd = n % 2 === 1
-		const exact = rows.filter((r) => r.parity === (wantOdd ? "odd" : "even"))
-		const mixed = rows.filter((r) => r.parity === "mixed")
-		const preferred = exact.length ? exact : mixed
-		const pool = preferred.length ? preferred : rows
-		const parityMatched = preferred.length > 0
-
-		// Tightest range wins.
-		const spanOf = (row: Record<string, unknown>): number => Number(row.max_hn) - Number(row.min_hn)
-		let best = pool[0]!
-
-		for (const candidate of pool) {
-			if (spanOf(candidate) < spanOf(best)) {
-				best = candidate
-			}
-		}
-
-		const polyline = parseJSONStrict<[number, number][]>(String(best.geometry))
-		const span = Number(best.to_hn) - Number(best.from_hn)
-		const t = span === 0 ? 0.5 : clampFraction((n - Number(best.from_hn)) / span)
-		const [lon, lat, lengthKm] = pointAlong(polyline, t)
+		if (!hit) return null
 
 		const manifest = await this.#manifestProvenance()
-		const rowSource = typeof best.source === "string" && best.source.trim() ? best.source.trim() : ""
-		const rowRelease = typeof best.release === "string" && best.release.trim() ? best.release.trim() : ""
+		const rowSource = typeof hit.best.source === "string" && hit.best.source.trim() ? hit.best.source.trim() : ""
+		const rowRelease = typeof hit.best.release === "string" && hit.best.release.trim() ? hit.best.release.trim() : ""
 
 		return {
-			lat,
-			lon,
+			lat: hit.lat,
+			lon: hit.lon,
 			interpolated: true,
 			method: "range_interpolation",
-			parityMatched,
-			uncertaintyM: Math.round((lengthKm * 1000) / 2),
+			parityMatched: hit.parityMatched,
+			uncertaintyM: hit.uncertaintyM,
 			source: manifest?.source || rowSource || this.#defaultSource,
 			release: manifest?.release || rowRelease || this.#defaultRelease,
 			...(manifest?.sourceSnapshotDate ? { sourceSnapshotDate: manifest.sourceSnapshotDate } : {}),

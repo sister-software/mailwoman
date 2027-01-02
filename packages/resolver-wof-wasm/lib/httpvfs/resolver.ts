@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { expandPlacetypeFilter } from "@mailwoman/codex/labels/placetype-map"
-import { allowsScriptEdit1Recovery, isShortHanJapaneseToken } from "@mailwoman/codex/names/script-folds"
+import { isShortHanJapaneseToken } from "@mailwoman/codex/names/script-folds"
 import {
 	isODbLSyntheticPlaceID,
 	isSyntheticPostcodeID,
@@ -11,18 +11,19 @@ import {
 	referentialFromPopulation,
 } from "@mailwoman/core/resolver"
 import { isTruthy } from "@mailwoman/core/values/objects"
-import { jaroWinkler, levenshteinSimilarity, oneEditDistance } from "@mailwoman/match/comparators"
-import { weightedEditSimilarity } from "@mailwoman/match/weighted-edit"
 import {
 	CANDIDATE_DEL1_MAX_LENGTH,
 	CANDIDATE_DEL1_TABLE,
 	del1Keys,
-	firstCodePoint,
 } from "@mailwoman/resolver-wof-sqlite/candidate/del1/keys"
 import {
 	CANDIDATE_KEY_FOLD_TABLE,
 	composeCandidateKeyFold,
 } from "@mailwoman/resolver-wof-sqlite/candidate/key-fold/apply"
+import {
+	filterAndRankDel1NameKeys,
+	filterSkeletonNameKeys,
+} from "@mailwoman/resolver-wof-sqlite/candidate/lookup/fuzzy/pure"
 import {
 	prepareStructuredRetries,
 	runStructuredRetriesAsync,
@@ -71,8 +72,6 @@ const CANDIDATE_PROBE_COLUMNS =
 
 const OPTIONAL_CANDIDATE_COLUMNS = ["population", "is_primary", "importance", "name_role", "name_script"] as const
 
-const DEL1_MAX_MATCHED_KEYS = 128
-
 const EXCLUDE_ODBL_SPR_ID_SQL = ODBL_SYNTHETIC_ID_RANGES.map(() => "NOT (spr_id >= ? AND spr_id < ?)").join(" AND ")
 
 const EXCLUDE_ODBL_SPR_ID_PARAMS: readonly number[] = ODBL_SYNTHETIC_ID_RANGES.flatMap((range) => [
@@ -93,10 +92,6 @@ interface CandidateCodeMaps {
 interface Conditions {
 	sql: string[]
 	parameters: SQLValue[]
-}
-
-function candidateWordSimilarity(a: string, b: string): number {
-	return Math.max(jaroWinkler(a, b), levenshteinSimilarity(a, b), weightedEditSimilarity(a, b))
 }
 
 /**
@@ -271,32 +266,7 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 			queryDelKeys
 		)
 
-		const queryFirst = firstCodePoint(nameKey)
-		const matched = new Set<string>()
-
-		for (const hit of hits) {
-			const nk = queryKeyFold(String(hit.name_key) as NameKey)
-
-			if (nk === nameKey || matched.has(nk)) continue
-
-			if (!allowsScriptEdit1Recovery(nameKey, nk)) continue
-
-			if (oneEditDistance(nameKey, nk) > 1) continue
-
-			if (!hasCountryEvidence && firstCodePoint(nk) !== queryFirst) continue
-
-			matched.add(nk)
-		}
-
-		const keys = [...matched]
-
-		if (keys.length <= DEL1_MAX_MATCHED_KEYS) return keys
-
-		return keys
-			.map((nk) => ({ nk, s: candidateWordSimilarity(nameKey, nk) }))
-			.toSorted((left, right) => right.s - left.s)
-			.slice(0, DEL1_MAX_MATCHED_KEYS)
-			.map((entry) => entry.nk)
+		return filterAndRankDel1NameKeys(hits, nameKey, hasCountryEvidence, queryKeyFold)
 	}
 
 	async #skelMatchedNameKeys(nameKey: NameKey, queryKeyFold: (key: NameKey) => NameKey): Promise<string[]> {
@@ -309,21 +279,7 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 			[skel]
 		)
 
-		if (hits.length > CANDIDATE_SKEL_MAX_MATCHED_KEYS) return []
-
-		const matched = new Set<string>()
-
-		for (const hit of hits) {
-			const nk = queryKeyFold(String(hit.name_key) as NameKey)
-
-			if (nk === nameKey || matched.has(nk)) continue
-			matched.add(nk)
-		}
-
-		return [...matched]
-			.map((nk) => ({ nk, s: weightedEditSimilarity(nameKey, nk) }))
-			.toSorted((left, right) => right.s - left.s)
-			.map((entry) => entry.nk)
+		return filterSkeletonNameKeys(hits, nameKey, queryKeyFold)
 	}
 
 	async #ancestorIDsOf(sprID: number): Promise<Set<number>> {

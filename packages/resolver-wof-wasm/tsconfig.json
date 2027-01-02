@@ -16,7 +16,6 @@
 		{ "path": "../sdk" },
 		{ "path": "../core" },
 		{ "path": "../logger" },
-		{ "path": "../match" },
 		{ "path": "../postcode" },
 		{ "path": "../resolver" },
 		{ "path": "../resolver-wof-sqlite" },

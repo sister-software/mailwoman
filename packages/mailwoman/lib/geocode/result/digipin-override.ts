@@ -11,17 +11,16 @@
  * unless a finer coordinate tier (`address_point` or `plus_code`) already answered.
  */
 
-import { GeocodeProfile, type GeocodeResult, GeocodeResultKind, resultKindForTier } from "@mailwoman/core/geocode"
-import { QueryIntentCode } from "@mailwoman/core/pipeline"
-import { createRecognizer } from "@mailwoman/recognizer"
+import { GeocodeProfile, type GeocodeResult, resultKindForTier } from "@mailwoman/core/geocode"
 import { isDeterministicDIGIPINDisplay } from "@mailwoman/recognizer/deterministic/spatial"
-import { SpatialKind, spatial } from "@mailwoman/recognizer/spatial"
+import { SpatialKind } from "@mailwoman/recognizer/spatial"
 import type { Validated } from "@mailwoman/recognizer/types"
 import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { cellRadiusMeters } from "@mailwoman/spatial/coordinate/cell"
 import { DIGIPIN_CELL_DEGREES, getLatLngFromDIGIPIN } from "@mailwoman/spatial/digipin"
 
 import { epistemicStatusFor } from "#geocode/result/epistemic-status"
+import { applyLegalGridWithholding, spatialGridRecognizer } from "#geocode/result/grid-override"
 import { evictSpatialCodeFromComponents, type SpatialCodeSpan } from "#geocode/result/spatial-code-eviction"
 
 /**
@@ -45,8 +44,6 @@ const DIGIPIN_TOKEN_CHARS = "-"
  */
 const HIGHER_PRECEDENCE_TIERS: ReadonlySet<string> = new Set(["address_point", "plus_code"])
 
-const recognizer = createRecognizer([spatial])
-
 interface DIGIPINToken extends SpatialCodeSpan {
 	readonly validated: Validated.Digipin
 }
@@ -58,7 +55,7 @@ interface DIGIPINToken extends SpatialCodeSpan {
  * American phone numbers such as `234-567-8932`) are skipped before eviction or decoding.
  */
 function findDIGIPINToken(input: string): DIGIPINToken | null {
-	for (const recognition of recognizer.recognize(input).recognitions) {
+	for (const recognition of spatialGridRecognizer.recognize(input).recognitions) {
 		if (recognition.kind !== SpatialKind.DigipinDisplay) continue
 
 		if (recognition.validation.status !== "validated") continue
@@ -100,23 +97,7 @@ export function applyDIGIPINOverride(
 	})
 
 	if (options.profile === GeocodeProfile.Legal) {
-		if (result.lat == null || result.lon == null) {
-			result.kind = GeocodeResultKind.GridReference
-
-			result.intent_markers = [
-				...result.intent_markers,
-				{
-					kind: "vague",
-					code: QueryIntentCode.GridReferenceWithheld,
-					mechanism: "profile:legal",
-					message: "The legal geocoding profile withholds coordinates for digipin grid references.",
-					evidence: {
-						profile: GeocodeProfile.Legal,
-						suppressed_tier: "digipin",
-					},
-				},
-			]
-		}
+		applyLegalGridWithholding(result, "digipin")
 
 		return
 	}

@@ -4450,7 +4450,6 @@ __metadata:
     "@mailwoman/core": "workspace:*"
     "@mailwoman/license": "workspace:*"
     "@mailwoman/logger": "workspace:*"
-    "@mailwoman/match": "workspace:*"
     "@mailwoman/platform-node": "workspace:*"
     "@mailwoman/postcode": "workspace:*"
     "@mailwoman/resolver": "workspace:*"

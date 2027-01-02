@@ -9,16 +9,15 @@
  * one manifest format and region selection rule without per-country constants.
  */
 
-import { isLatLonBounds, type LatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
-
 import {
 	type CountryLayerIndex,
 	type CountryLayerIndexEntry,
+	type FileLayerRegionEntry,
 	parseCountryLayerIndex,
+	parseLayerManifestHeader,
 	selectIndexCountriesForPoint,
+	selectLayerRegions,
 } from "#country-index"
-
-const COUNTRY_CODE_PATTERN = /^[A-Z]{2}$/u
 
 /**
  * One country's entry in the top-level `interpolation/index.json` catalog.
@@ -33,25 +32,7 @@ export type InterpolationIndex = CountryLayerIndex
 /**
  * One regional (or whole-country) interpolation database inside a country's `manifest.json`.
  */
-export interface InterpolationLayerRegionEntry {
-	/**
-	 * Lowercase region slug (`us-wi`, `ca-on`, `fr`).
-	 */
-	region: string
-	/**
-	 * ISO 3166-2 subdivision code (`US-WI`), or `null` for a whole-country file.
-	 */
-	subdivision: string | null
-	/**
-	 * Optional geographic extent of this file, used for point-based selection.
-	 */
-	bbox?: LatLonBounds
-	file: {
-		path: string
-		bytes?: number
-		sha256?: string
-	}
-}
+export type InterpolationLayerRegionEntry = FileLayerRegionEntry
 
 /**
  * Per-country range-interpolation manifest (`interpolation/<cc>/<version>/manifest.json`).
@@ -89,76 +70,7 @@ export function selectInterpolationCountriesForPoint(
  * returning `null` on mismatch.
  */
 export function parseInterpolationLayerManifest(raw: unknown): InterpolationLayerManifest | null {
-	if (typeof raw !== "object" || raw === null) return null
-
-	const doc = raw as Record<string, unknown>
-	const schemaVersion = doc["schemaVersion"]
-
-	if (
-		typeof schemaVersion !== "number" ||
-		!Number.isSafeInteger(schemaVersion) ||
-		schemaVersion < 1 ||
-		typeof doc["country"] !== "string" ||
-		typeof doc["version"] !== "string" ||
-		typeof doc["source"] !== "string" ||
-		typeof doc["release"] !== "string" ||
-		typeof doc["license"] !== "string" ||
-		typeof doc["attribution"] !== "string" ||
-		!Array.isArray(doc["regions"])
-	) {
-		return null
-	}
-
-	const country = doc["country"].trim().toUpperCase()
-
-	if (!COUNTRY_CODE_PATTERN.test(country)) return null
-
-	const regions: InterpolationLayerRegionEntry[] = []
-
-	for (const entry of doc["regions"]) {
-		if (typeof entry !== "object" || entry === null) return null
-
-		const record = entry as Record<string, unknown>
-		const file = record["file"] as Record<string, unknown> | undefined
-
-		if (
-			typeof record["region"] !== "string" ||
-			!record["region"].trim() ||
-			(record["subdivision"] !== null && typeof record["subdivision"] !== "string") ||
-			typeof file?.["path"] !== "string" ||
-			!file["path"].trim()
-		) {
-			return null
-		}
-
-		const bbox = isLatLonBounds(record["bbox"]) ? record["bbox"] : undefined
-
-		regions.push({
-			region: record["region"].trim(),
-			subdivision: record["subdivision"] === null ? null : record["subdivision"].trim(),
-			...(bbox ? { bbox } : {}),
-			file: {
-				path: file["path"].trim(),
-				...(typeof file["bytes"] === "number" ? { bytes: file["bytes"] } : {}),
-				...(typeof file["sha256"] === "string" ? { sha256: file["sha256"] } : {}),
-			},
-		})
-	}
-
-	return {
-		schemaVersion,
-		country,
-		version: doc["version"].trim(),
-		source: doc["source"].trim(),
-		release: doc["release"].trim(),
-		license: doc["license"].trim(),
-		attribution: doc["attribution"].trim(),
-		regions,
-	}
-}
-
-function bboxArea(bounds: LatLonBounds): number {
-	return Math.max(0, bounds.maxLat - bounds.minLat) * Math.max(0, bounds.maxLon - bounds.minLon)
+	return parseLayerManifestHeader(raw)?.header ?? null
 }
 
 /**
@@ -176,39 +88,5 @@ export function selectInterpolationLayerRegion(
 		point?: { lat: number; lon: number } | null
 	} = {}
 ): InterpolationLayerRegionEntry | null {
-	const subdivision = target.subdivision?.trim().toUpperCase() || null
-
-	if (subdivision) {
-		const exact = manifest.regions.find(
-			(region) => region.subdivision?.toUpperCase() === subdivision || region.region.toUpperCase() === subdivision
-		)
-
-		if (exact) return exact
-	}
-
-	if (target.point) {
-		let best: InterpolationLayerRegionEntry | null = null
-		let bestArea = Number.POSITIVE_INFINITY
-
-		for (const region of manifest.regions) {
-			if (!region.bbox) continue
-
-			if (!latLonBoundsContain(region.bbox, target.point.lat, target.point.lon)) continue
-
-			const area = bboxArea(region.bbox)
-
-			if (area < bestArea) {
-				best = region
-				bestArea = area
-			}
-		}
-
-		if (best) return best
-	}
-
-	const wholeCountry = manifest.regions.find((region) => region.subdivision === null)
-
-	if (wholeCountry) return wholeCountry
-
-	return manifest.regions.length === 1 ? manifest.regions[0]! : null
+	return selectLayerRegions(manifest.regions, target)[0] ?? null
 }

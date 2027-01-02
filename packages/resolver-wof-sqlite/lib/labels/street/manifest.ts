@@ -9,16 +9,15 @@
  *   share one manifest format and region selection rule without per-country constants.
  */
 
-import { isLatLonBounds, type LatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
-
 import {
 	type CountryLayerIndex,
 	type CountryLayerIndexEntry,
+	type FileLayerRegionEntry,
 	parseCountryLayerIndex,
+	parseLayerManifestHeader,
 	selectIndexCountriesForPoint,
+	selectLayerRegions,
 } from "#country-index"
-
-const COUNTRY_CODE_PATTERN = /^[A-Z]{2}$/u
 
 /**
  * One country's entry in the top-level `streets/index.json` catalog.
@@ -33,25 +32,7 @@ export type StreetIndex = CountryLayerIndex
 /**
  * One regional (or whole-country) street table file inside a country's `manifest.json`.
  */
-export interface StreetLayerRegionEntry {
-	/**
-	 * Lowercase region slug (`gb`, `us-ny`).
-	 */
-	region: string
-	/**
-	 * ISO 3166-2 subdivision code (`US-NY`), or `null` for a whole-country file.
-	 */
-	subdivision: string | null
-	/**
-	 * Optional geographic extent of this file, used for point-based selection.
-	 */
-	bbox?: LatLonBounds
-	file: {
-		path: string
-		bytes?: number
-		sha256?: string
-	}
-}
+export type StreetLayerRegionEntry = FileLayerRegionEntry
 
 /**
  * Per-country permissive street-table manifest (`streets/<cc>/<version>/manifest.json`).
@@ -80,30 +61,11 @@ export function parseStreetIndex(raw: unknown): StreetIndex | null {
  * Validates an unknown JSON payload as a {@linkcode StreetLayerManifest}, returning `null` on mismatch.
  */
 export function parseStreetLayerManifest(raw: unknown): StreetLayerManifest | null {
-	if (typeof raw !== "object" || raw === null) return null
+	const parsed = parseLayerManifestHeader(raw)
 
-	const doc = raw as Record<string, unknown>
-	const schemaVersion = doc["schemaVersion"]
+	if (!parsed) return null
 
-	if (
-		typeof schemaVersion !== "number" ||
-		!Number.isSafeInteger(schemaVersion) ||
-		schemaVersion < 1 ||
-		typeof doc["country"] !== "string" ||
-		typeof doc["version"] !== "string" ||
-		typeof doc["source"] !== "string" ||
-		typeof doc["release"] !== "string" ||
-		typeof doc["license"] !== "string" ||
-		typeof doc["attribution"] !== "string" ||
-		!Array.isArray(doc["regions"])
-	) {
-		return null
-	}
-
-	const country = doc["country"].trim().toUpperCase()
-
-	if (!COUNTRY_CODE_PATTERN.test(country)) return null
-
+	const { doc, header } = parsed
 	const rawEpistemic = doc["epistemicStatus"]
 	const epistemicStatus = rawEpistemic == null ? "designated" : rawEpistemic
 
@@ -122,54 +84,11 @@ export function parseStreetLayerManifest(raw: unknown): StreetLayerManifest | nu
 		capabilities = doc["capabilities"].map((item) => (item as string).trim())
 	}
 
-	const regions: StreetLayerRegionEntry[] = []
-
-	for (const entry of doc["regions"]) {
-		if (typeof entry !== "object" || entry === null) return null
-
-		const record = entry as Record<string, unknown>
-		const file = record["file"] as Record<string, unknown> | undefined
-
-		if (
-			typeof record["region"] !== "string" ||
-			!record["region"].trim() ||
-			(record["subdivision"] !== null && typeof record["subdivision"] !== "string") ||
-			typeof file?.["path"] !== "string" ||
-			!file["path"].trim()
-		) {
-			return null
-		}
-
-		const bbox = isLatLonBounds(record["bbox"]) ? record["bbox"] : undefined
-
-		regions.push({
-			region: record["region"].trim(),
-			subdivision: record["subdivision"] === null ? null : record["subdivision"].trim(),
-			...(bbox ? { bbox } : {}),
-			file: {
-				path: file["path"].trim(),
-				...(typeof file["bytes"] === "number" ? { bytes: file["bytes"] } : {}),
-				...(typeof file["sha256"] === "string" ? { sha256: file["sha256"] } : {}),
-			},
-		})
-	}
-
 	return {
-		schemaVersion,
-		country,
-		version: doc["version"].trim(),
-		source: doc["source"].trim(),
-		release: doc["release"].trim(),
-		license: doc["license"].trim(),
-		attribution: doc["attribution"].trim(),
+		...header,
 		epistemicStatus,
 		...(capabilities ? { capabilities } : {}),
-		regions,
 	}
-}
-
-function bboxArea(bounds: LatLonBounds): number {
-	return Math.max(0, bounds.maxLat - bounds.minLat) * Math.max(0, bounds.maxLon - bounds.minLon)
 }
 
 /**
@@ -187,29 +106,7 @@ export function selectStreetLayerRegions(
 		point?: { lat: number; lon: number } | null
 	} = {}
 ): readonly StreetLayerRegionEntry[] {
-	const subdivision = target.subdivision?.trim().toUpperCase() || null
-
-	if (subdivision) {
-		const exact = manifest.regions.find(
-			(region) => region.subdivision?.toUpperCase() === subdivision || region.region.toUpperCase() === subdivision
-		)
-
-		if (exact) return [exact]
-	}
-
-	if (target.point) {
-		const containing = manifest.regions
-			.filter((region) => region.bbox != null && latLonBoundsContain(region.bbox, target.point!.lat, target.point!.lon))
-			.toSorted((left, right) => bboxArea(left.bbox!) - bboxArea(right.bbox!))
-
-		if (containing.length) return containing
-	}
-
-	const wholeCountry = manifest.regions.filter((region) => region.subdivision === null)
-
-	if (wholeCountry.length) return wholeCountry
-
-	return manifest.regions.length === 1 ? [manifest.regions[0]!] : []
+	return selectLayerRegions(manifest.regions, target)
 }
 
 /**
