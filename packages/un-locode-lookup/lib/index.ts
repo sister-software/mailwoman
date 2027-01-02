@@ -11,6 +11,7 @@
  */
 
 import type { AnnotationSet, Annotator } from "@mailwoman/annotations"
+import { bboxAround } from "@mailwoman/spatial/bbox"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import { SQLiteLookup, type SQLiteLookupOptions } from "@mailwoman/sqlite/lookup"
@@ -87,10 +88,9 @@ export class UNLocodeLookup extends SQLiteLookup<UNLocodeDatabase> {
 	 * The nearest coordinate-containing UN/locode within `maxKm`, or null.
 	 */
 	nearest(lat: number, lon: number, maxKm = 25): string | null {
-		const dLat = maxKm / 111
-		const dLon = maxKm / (111 * Math.max(0.01, Math.cos((lat * Math.PI) / 180)))
+		const { minLat, maxLat, minLon, maxLon } = bboxAround(lat, lon, maxKm)
 
-		const rows = this.#byBox.all(lat - dLat, lat + dLat, lon - dLon, lon + dLon) as Array<{
+		const rows = this.#byBox.all(minLat, maxLat, minLon, maxLon) as Array<{
 			location: string
 			country: string
 			lat: number

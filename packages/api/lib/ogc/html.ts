@@ -42,7 +42,10 @@ li { margin: .3rem 0 }
 a { color: light-dark(#2563eb, #93c5fd) }
 .meta { opacity: .75; font-size: .9rem }`
 
-function page(title: string, body: string): string {
+/**
+ * Renders a standalone HTML5 document with the shared OGC API stylesheet.
+ */
+export function ogcHTMLPage(title: string, body: string, style: string = STYLE): string {
 	return `<!doctype html>
 <html lang="en">
 <head>
@@ -51,7 +54,7 @@ function page(title: string, body: string): string {
 <meta name="color-scheme" content="light dark">
 <title>${escapeHTML(title)}</title>
 <style>
-${STYLE}
+${style}
 </style>
 </head>
 <body>
@@ -68,7 +71,10 @@ function linkItem(link: OGCLink): string {
 	return `<li><a href="${escapeHTML(link.href)}" rel="${escapeHTML(link.rel)}">${label}</a> <span class="meta">${meta.join(" &middot; ")}</span></li>`
 }
 
-function linkList(links: readonly OGCLink[]): string {
+/**
+ * Renders a list of OGC API links as an HTML `<ul>`.
+ */
+export function ogcLinkList(links: readonly OGCLink[]): string {
 	return `<ul>\n${links.map(linkItem).join("\n")}\n</ul>`
 }
 
@@ -76,12 +82,12 @@ function linkList(links: readonly OGCLink[]): string {
  * The landing page as HTML.
  */
 export function landingPageHTML(landing: OGCLandingPage): string {
-	return page(
+	return ogcHTMLPage(
 		landing.title,
 		`<h1>${escapeHTML(landing.title)}</h1>
 <p>${escapeHTML(landing.description)}</p>
 <h2>Links</h2>
-${linkList(landing.links)}`
+${ogcLinkList(landing.links)}`
 	)
 }
 
@@ -93,7 +99,7 @@ export function conformanceHTML(conformance: OGCConformance, links: readonly OGC
 		(uri) => `<li><a href="${escapeHTML(uri)}"><code>${escapeHTML(uri)}</code></a></li>`
 	)
 
-	return page(
+	return ogcHTMLPage(
 		"Conformance",
 		`<h1>Conformance</h1>
 <p>The API conforms to these conformance classes.</p>
@@ -101,7 +107,7 @@ export function conformanceHTML(conformance: OGCConformance, links: readonly OGC
 ${classes.join("\n")}
 </ul>
 <h2>Links</h2>
-${linkList(links)}`
+${ogcLinkList(links)}`
 	)
 }
 
@@ -109,17 +115,17 @@ function collectionSection(collection: OGCCollection, heading: "h1" | "h2"): str
 	return `<${heading}>${escapeHTML(collection.title)} <code>${escapeHTML(collection.id)}</code></${heading}>
 <p>${escapeHTML(collection.description)}</p>
 <p class="meta">Point features, version ${collection.version}</p>
-${linkList(collection.links)}`
+${ogcLinkList(collection.links)}`
 }
 
 /**
  * The collections list as HTML.
  */
 export function collectionsHTML(body: OGCCollections): string {
-	return page(
+	return ogcHTMLPage(
 		"Collections",
 		`<h1>Collections</h1>
-${linkList(body.links)}
+${ogcLinkList(body.links)}
 ${body.collections.map((collection) => collectionSection(collection, "h2")).join("\n")}`
 	)
 }
@@ -128,7 +134,7 @@ ${body.collections.map((collection) => collectionSection(collection, "h2")).join
  * One collection description as HTML.
  */
 export function collectionHTML(collection: OGCCollection): string {
-	return page(collection.title, collectionSection(collection, "h1"))
+	return ogcHTMLPage(collection.title, collectionSection(collection, "h1"))
 }
 
 function searchFeatureItem(feature: OGCSearchFeature): string {
@@ -177,7 +183,7 @@ export function itemsHTML(body: OGCItemsResponse, title: string, collectionID: s
 		return `<li><a href="../${escapeHTML(href)}">${escapeHTML(feature.properties.display_name)}</a> <span class="meta">${meta}</span></li>`
 	})
 
-	return page(
+	return ogcHTMLPage(
 		`${title} items`,
 		`<h1>${escapeHTML(title)} items</h1>
 <p class="meta">${body.numberReturned} returned at ${escapeHTML(body.timeStamp)}</p>
@@ -185,7 +191,7 @@ export function itemsHTML(body: OGCItemsResponse, title: string, collectionID: s
 ${items.join("\n")}
 </ol>
 <h2>Links</h2>
-${linkList(body.links)}`
+${ogcLinkList(body.links)}`
 	)
 }
 
@@ -193,13 +199,13 @@ ${linkList(body.links)}`
  * One item as HTML.
  */
 export function itemHTML(feature: OGCItemFeature, collectionTitle: string): string {
-	return page(
+	return ogcHTMLPage(
 		feature.properties.name,
 		`<h1>${escapeHTML(feature.properties.name)}</h1>
 <p class="meta">An item of ${escapeHTML(collectionTitle)}</p>
 ${itemDetails(feature)}
 <h2>Links</h2>
-${linkList(feature.links ?? [])}`
+${ogcLinkList(feature.links ?? [])}`
 	)
 }
 
@@ -227,7 +233,7 @@ ${body.features.map(searchFeatureItem).join("\n")}
 </ol>`
 		: ""
 
-	return page(
+	return ogcHTMLPage(
 		"Search",
 		`<h1>Search</h1>
 <p>Forward geocoding. Leave every collection unchecked to search them all.</p>
@@ -238,7 +244,7 @@ ${body.features.map(searchFeatureItem).join("\n")}
 </form>
 ${results}
 <h2>Links</h2>
-${linkList(links)}`
+${ogcLinkList(links)}`
 	)
 }
 
@@ -289,12 +295,12 @@ export function apiDefinitionHTML(document: OpenAPI30Document, links: readonly O
 		}
 	}
 
-	return page(
+	return ogcHTMLPage(
 		`${document.info.title} API definition`,
 		`<h1>${escapeHTML(document.info.title)} API definition</h1>
 <p>${escapeHTML(document.info.description ?? "")}</p>
 <p class="meta">OpenAPI ${escapeHTML(document.openapi)}, version ${escapeHTML(document.info.version)}</p>
-${linkList(links)}
+${ogcLinkList(links)}
 ${operations.join("\n")}`
 	)
 }

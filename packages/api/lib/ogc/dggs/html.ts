@@ -9,7 +9,7 @@ import { escapeHTML } from "@mailwoman/sdk/strings/format"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import type { OGCDGGRSDefinition, OGCDGGRSListResponse, OGCDGGSZoneFeature } from "#ogc/dggs/schema"
-import type { OGCLink } from "#ogc/schema"
+import { ogcHTMLPage, ogcLinkList } from "#ogc/html"
 
 const STYLE = `:root { color-scheme: light dark }
 body { font: 16px/1.6 system-ui, -apple-system, sans-serif; max-width: 52rem; margin: 3rem auto; padding: 0 1.25rem }
@@ -23,36 +23,6 @@ table { border-collapse: collapse; width: 100%; margin: .75rem 0 }
 th, td { border: 1px solid light-dark(#cbd5e1, #334155); padding: .35rem .5rem; text-align: left }
 .meta { opacity: .75; font-size: .9rem }`
 
-function htmlPage(title: string, body: string): string {
-	return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<title>${escapeHTML(title)}</title>
-<style>
-${STYLE}
-</style>
-</head>
-<body>
-${body}
-</body>
-</html>
-`
-}
-
-function renderLinkList(links: readonly OGCLink[]): string {
-	const items = links.map((link) => {
-		const label = escapeHTML(link.title ?? link.href)
-		const meta = [link.rel, link.type].filter((part): part is string => typeof part === "string").map(escapeHTML)
-
-		return `<li><a href="${escapeHTML(link.href)}" rel="${escapeHTML(link.rel)}">${label}</a> <span class="meta">${meta.join(" &middot; ")}</span></li>`
-	})
-
-	return `<ul>\n${items.join("\n")}\n</ul>`
-}
-
 /**
  * Renders the `GET /dggs` DGGRS list as HTML5.
  *
@@ -63,19 +33,20 @@ export function dggsListHTML(body: OGCDGGRSListResponse): string {
 		(entry) => `<h2>${escapeHTML(entry.title)} <code>${escapeHTML(entry.id)}</code></h2>
 <p>${escapeHTML(entry.description)}</p>
 <p class="meta">Specification ${escapeHTML(entry.spec_version)} &middot; ${entry.dimensions}D</p>
-${renderLinkList(entry.links)}`
+${ogcLinkList(entry.links)}`
 	)
 
 	const notes = body.notes?.length
 		? `<h2>Notes</h2>\n<ul>\n${body.notes.map((note) => `<li>${escapeHTML(note)}</li>`).join("\n")}\n</ul>`
 		: ""
 
-	return htmlPage(
+	return ogcHTMLPage(
 		"Discrete Global Grid Reference Systems",
 		`<h1>Discrete Global Grid Reference Systems</h1>
-${renderLinkList(body.links)}
+${ogcLinkList(body.links)}
 ${sections.join("\n")}
-${notes}`
+${notes}`,
+		STYLE
 	)
 }
 
@@ -98,7 +69,7 @@ export function dggrsDefinitionHTML(definition: OGCDGGRSDefinition): string {
 		? `<h2>Notes</h2>\n<ul>\n${definition.notes.map((note) => `<li>${escapeHTML(note)}</li>`).join("\n")}\n</ul>`
 		: ""
 
-	return htmlPage(
+	return ogcHTMLPage(
 		definition.title,
 		`<h1>${escapeHTML(definition.title)} <code>${escapeHTML(definition.id)}</code></h1>
 <p>${escapeHTML(definition.description)}</p>
@@ -119,7 +90,7 @@ ${rows.join("\n")}
 </table>
 ${notes}
 <h2>Links</h2>
-${renderLinkList(definition.links)}`
+${ogcLinkList(definition.links)}`
 	)
 }
 
@@ -162,12 +133,12 @@ ${props.layer_summaries
 	.map(
 		(entry) => `<h3><code>${escapeHTML(entry.layer)}</code></h3>
 <p class="meta">${escapeHTML(stringifyJSON(entry.summary))}</p>
-${entry.links.length ? renderLinkList(entry.links) : ""}`
+${entry.links.length ? ogcLinkList(entry.links) : ""}`
 	)
 	.join("\n")}`
 		: ""
 
-	return htmlPage(
+	return ogcHTMLPage(
 		`${props.dggrs_id} zone ${props.zone_id}`,
 		`<h1>${escapeHTML(props.dggrs_id)} zone <code>${escapeHTML(props.zone_id)}</code></h1>
 <dl>
@@ -175,6 +146,6 @@ ${rows.map(([term, value]) => `<dt><code>${escapeHTML(term)}</code></dt><dd>${es
 </dl>
 ${summaries}
 <h2>Links</h2>
-${renderLinkList(zone.links)}`
+${ogcLinkList(zone.links)}`
 	)
 }

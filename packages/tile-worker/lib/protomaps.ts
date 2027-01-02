@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { decompressPMTileBuffer } from "@mailwoman/api/tiles/compression"
 import type { TileCoords, TileJSON } from "@mailwoman/cartographer"
 import { ResourceError } from "@mailwoman/sdk/errors/schema"
 import { type TileType, PMTiles, type RangeResponse, ResolvedValueCache } from "pmtiles"
 
-import { decompressPMTileBuffer } from "#protomaps/compression"
 import { TileTypeFileExtensionMap, TileTypeToContentType } from "#protomaps/files"
 import { R2Source, type R2SourceConfig } from "#protomaps/R2Source"
 
