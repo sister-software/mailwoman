@@ -18,7 +18,7 @@ import {
 	RECIPE_WALL_SHADING_SNIPPET,
 	RECIPE_WALL_VARYING_DECLS,
 	RECIPE_WALL_VERTEX_DECLS,
-} from "./recipe-shader.ts"
+} from "./auxiliary-glsl.ts"
 
 /**
  * Meters the storey grid starts above a building's base, matching Arnis's `GROUND_FLOOR_BONUS`.

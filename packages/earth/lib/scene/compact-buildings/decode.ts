@@ -34,15 +34,6 @@ import {
 } from "./recipe.ts"
 import { filterCompactTileRecords, type SpatialSuppressionShape } from "./spatial-suppression.ts"
 
-export {
-	type FacadeRecipe,
-	FLAG_HAS_RECIPE,
-	RECIPE_WALL_STRIDE,
-	RecipeFlags,
-	RecipePatternKind,
-	RECP_ENTRY_BYTES,
-} from "./recipe.ts"
-
 /**
  * A style byte the build left unresolved, or a palette slot the style leaves empty.
  */

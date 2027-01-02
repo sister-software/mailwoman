@@ -12,17 +12,16 @@ import { curvedDrumEdges } from "#scene/compact-buildings/curved-facets"
 import {
 	decodeBuildingTile,
 	decodeOctahedralNormal,
-	FLAG_HAS_RECIPE,
-	RECIPE_WALL_STRIDE,
-	RecipeFlags,
-	RecipePatternKind,
-	RECP_ENTRY_BYTES,
 	ROOF_STRIDE,
 	TILE_EXTENT,
 	TILE_ZOOM,
 	WALL_STRIDE,
 	wallRuns,
 } from "#scene/compact-buildings/decode"
+import { FLAG_HAS_RECIPE, RECIPE_WALL_STRIDE, RecipeFlags } from "#scene/compact-buildings/recipe"
+
+const RECP_ENTRY_BYTES = 40
+const RECIPE_PATTERN_DIAGONAL = 1
 
 interface RecordSpec {
 	id?: number
@@ -708,7 +707,7 @@ test("decodes MWB3 tiles with RECP overrides by splitting flagged walls out of t
 				glassRGB: [72, 88, 108],
 				roofRGB: [110, 148, 96],
 				upperWallRGB: [215, 210, 198],
-				patternKind: RecipePatternKind.Diagonal,
+				patternKind: RECIPE_PATTERN_DIAGONAL,
 				zoneSplitDm: 120,
 				ribbonPitchDm: 80,
 				ribbonWidthDm: 24,
@@ -736,7 +735,7 @@ test("decodes MWB3 tiles with RECP overrides by splitting flagged walls out of t
 
 	expect([rView.getUint8(44), rView.getUint8(45), rView.getUint8(46), rView.getUint8(47)]).toEqual([
 		RecipeFlags.WallRGB | RecipeFlags.GlassRGB | RecipeFlags.RoofRGB | RecipeFlags.UpperWallRGB | RecipeFlags.Ribbon,
-		RecipePatternKind.Diagonal,
+		RECIPE_PATTERN_DIAGONAL,
 		12,
 		6,
 	])

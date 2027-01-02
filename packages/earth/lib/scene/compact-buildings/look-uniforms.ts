@@ -20,7 +20,8 @@ import type { CustomRenderMethodInput, Map as MapLibreMap } from "maplibre-gl"
 import { filterVisibleSuppressionAreas } from "../landmarks/placement.ts"
 import { mercatorWorld } from "../mercator-world.ts"
 import type { BuildingTileOcclusionIndex } from "../vector-buildings/building-label-occlusion.ts"
-import { decodeBuildingTile, type DecodedBuildingTile, RECIPE_WALL_STRIDE, ROOF_STRIDE, WALL_STRIDE } from "./decode.ts"
+import { decodeBuildingTile, type DecodedBuildingTile, ROOF_STRIDE, WALL_STRIDE } from "./decode.ts"
+import { RECIPE_WALL_STRIDE } from "./recipe.ts"
 import { type CompactProgramSet, type CompactShaderProgram, MAX_HIDDEN_AREAS } from "./shader.ts"
 import {
 	type CompactSuppressionState,

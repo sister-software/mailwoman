@@ -20,7 +20,7 @@ export const RECP_MAGIC = "RECP"
 /**
  * Fixed byte size of one `RECP` table entry.
  */
-export const RECP_ENTRY_BYTES = 40
+const RECP_ENTRY_BYTES = 40
 
 /**
  * Record top-level `flags` bit indicating the building has a matching entry in the `RECP` table.
@@ -45,15 +45,6 @@ export const RecipeFlags = {
 	RoofRGB: 0x08,
 	UpperWallRGB: 0x10,
 	Ribbon: 0x20,
-} as const
-
-/**
- * Analytical glazed ribbon pattern kinds stored in `RECP.patternKind`.
- */
-export const RecipePatternKind = {
-	None: 0,
-	Diagonal: 1,
-	Zigzag: 2,
 } as const
 
 type RecipeRGB = readonly [number, number, number]
