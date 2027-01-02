@@ -9,7 +9,7 @@ import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
 import { openWriteStream, pipeline, Readable } from "@mailwoman/platform-node/fs/streams"
 import { movePath } from "@mailwoman/platform-node/fs/writers"
 import { sleep } from "@mailwoman/platform-node/utils/sleep"
-import { contentRangeTotal } from "@mailwoman/transport/content-range"
+import { contentRangeTotal } from "@mailwoman/sdk/http/headers"
 import type { PathBuilderLike } from "path-ts"
 
 import { DEFAULT_RETRY_DELAY_MS, HTTPStatusError } from "#sdk/fetch/download/network"

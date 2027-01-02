@@ -12,17 +12,17 @@
 
 import { openWriteStream, pipeline, Readable } from "@mailwoman/platform-node/fs/streams"
 import { movePath, removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
+import { isAbortError } from "@mailwoman/sdk/async/abort"
 import { type ClockLike, systemClock } from "@mailwoman/sdk/async/clock"
+import { rangedResponseTotal } from "@mailwoman/sdk/http/headers"
 import type { PathBuilderLike } from "path-ts"
 
-import { rangedResponseTotal } from "#content-range"
 import {
 	boundedBackoffDelayMs,
-	DEFAULT_BASE_RETRY_DELAY_MS,
-	DEFAULT_MAX_ATTEMPTS,
 	isRetryableStatus,
 	MAX_RETRY_AFTER_MS,
 	parseRetryAfterMs,
+	resolveRetryPolicy,
 	type RetryOptions,
 } from "#retry"
 
@@ -199,25 +199,10 @@ interface ResolvedStreamRetryPolicy {
 }
 
 function resolveStreamRetryPolicy(retry: StreamRetryOptions | boolean | undefined): ResolvedStreamRetryPolicy {
-	if (!retry) {
-		return {
-			maxAttempts: 1,
-			baseDelayMs: DEFAULT_BASE_RETRY_DELAY_MS,
-			maxDelayMs: MAX_RETRY_AFTER_MS,
-		}
-	}
-
-	const provided = retry === true ? {} : retry
-
 	return {
-		maxAttempts: Math.max(1, provided.maxAttempts ?? DEFAULT_MAX_ATTEMPTS),
-		baseDelayMs: provided.baseDelayMs ?? DEFAULT_BASE_RETRY_DELAY_MS,
-		maxDelayMs: provided.maxDelayMs ?? MAX_RETRY_AFTER_MS,
+		...resolveRetryPolicy(retry ?? false),
+		maxDelayMs: typeof retry === "object" && retry?.maxDelayMs != null ? retry.maxDelayMs : MAX_RETRY_AFTER_MS,
 	}
-}
-
-function isAbortError(error: unknown): boolean {
-	return error instanceof Error && error.name === "AbortError"
 }
 
 /**

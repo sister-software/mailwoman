@@ -7,6 +7,8 @@
  * marker management, and CSS custom property theming.
  */
 
+import { isAbortError } from "@mailwoman/sdk/async/abort"
+
 import {
 	type CarmenFeatureCollection,
 	type CarmenGeoJSONFeature,
@@ -157,10 +159,6 @@ const DEFAULT_FLY_DURATION_MS = 750
 const DEFAULT_FIT_PADDING = 48
 
 let nextControlInstanceID = 1
-
-function isAbortError(error: unknown): boolean {
-	return error instanceof Error && error.name === "AbortError"
-}
 
 /**
  * Framework-agnostic MapLibre GL JS `IControl` for address search and place autocomplete.

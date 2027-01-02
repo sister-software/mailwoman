@@ -12,7 +12,7 @@
 
 import { createMailwomanAPI } from "@mailwoman/api"
 import { metricsSnapshot, resetMetricsForTest, serveNode } from "@mailwoman/api-kit"
-import { type AddressTree, flattenTreeNodes } from "@mailwoman/core/decoder"
+import { flattenTreeNodes } from "@mailwoman/core/decoder"
 import { resolveWeights } from "@mailwoman/neural/weights"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
@@ -20,6 +20,7 @@ import { resolveModulePath } from "@mailwoman/platform-node/module/resolvers"
 import { workspacePath } from "@mailwoman/platform-node/paths"
 import { addressPointDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { beforeAll, beforeEach, describe, expect, test } from "vitest"
 
 import { createCapabilityEngine, createServeEngine } from "#engine/api"

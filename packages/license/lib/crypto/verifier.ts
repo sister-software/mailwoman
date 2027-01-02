@@ -8,7 +8,7 @@
  * Callers may inject Node (`node:crypto`), Rust/WASM, or React Native JSI verifiers.
  */
 
-import { ED25519_SIGNATURE_BYTES, verifyEd25519 } from "#crypto/ed25519"
+import { ED25519_SIGNATURE_BYTES, publicKeyDER, verifyEd25519 } from "#crypto/ed25519"
 
 /**
  * Supported signature algorithms for Mailwoman product tokens and provenance manifests.
@@ -32,22 +32,6 @@ export interface SignatureVerifier {
 	verify(input: SignatureVerificationInput): Promise<boolean>
 }
 
-function pemToDER(pem: string): Uint8Array<ArrayBuffer> {
-	const base64 = pem
-		.replace(/-----BEGIN [A-Z ]+-----/u, "")
-		.replace(/-----END [A-Z ]+-----/u, "")
-		.replaceAll(/\s+/gu, "")
-
-	const binary = atob(base64)
-	const bytes = new Uint8Array(binary.length)
-
-	for (let i = 0; i < binary.length; i++) {
-		bytes[i] = binary.charCodeAt(i)
-	}
-
-	return bytes
-}
-
 /**
  * Builds the default WebCrypto {@link SignatureVerifier}.
  *
@@ -63,7 +47,7 @@ export function createWebCryptoSignatureVerifier(): SignatureVerifier {
 				return verifyEd25519(data, publicKeyPEM, signature)
 			}
 
-			const key = await crypto.subtle.importKey("spki", pemToDER(publicKeyPEM), { name: "ML-DSA-65" }, false, [
+			const key = await crypto.subtle.importKey("spki", publicKeyDER(publicKeyPEM), { name: "ML-DSA-65" }, false, [
 				"verify",
 			])
 

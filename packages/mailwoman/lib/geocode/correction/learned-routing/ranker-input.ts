@@ -9,7 +9,7 @@
 
 import type { ComponentTag } from "@mailwoman/codex/component"
 import { ISO2_TO_NAME } from "@mailwoman/codex/country"
-import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import type { GeocodeCandidate, GeocodeResult } from "@mailwoman/core/geocode"
 import {
 	formatPlaceID,
@@ -38,6 +38,7 @@ import {
 	type RankerQueryContext,
 } from "@mailwoman/resolver/ranking/learned-ranker"
 import { foldForRankerComparison } from "@mailwoman/resolver/ranking/learned-ranker/helpers"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import type { LearnedRoutingTelemetry, LearnedSpanRetrievalCandidate } from "#geocode/correction/learned-routing"
 

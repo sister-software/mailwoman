@@ -13,7 +13,6 @@ import {
 	decodeAsJSON,
 	decodeAsTuples,
 	decodeAsXML,
-	type AddressTree,
 	type DecoderToken,
 	type SerializeJSONOpts,
 	type SerializeTuplesOpts,
@@ -27,6 +26,7 @@ import {
 	type SoftChannelName,
 } from "@mailwoman/core/pipeline"
 import { normalizeInputCase } from "@mailwoman/normalize/case"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import type { PathBuilderLike } from "path-ts"
 
 import { anchoredRegionIDs } from "#channels/anchor-inference"

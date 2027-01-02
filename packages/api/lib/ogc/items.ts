@@ -10,8 +10,8 @@
  */
 
 import { formatPlaceID } from "@mailwoman/core/resolver"
-import { isRFC3339DateTime } from "@mailwoman/core/utils/time"
 import type { BrowsedPlace, WOFPlaceBrowser } from "@mailwoman/resolver-wof-sqlite/lookup/browse"
+import { isRFC3339DateTime } from "@mailwoman/sdk/values/time"
 
 import { parseBBox } from "#ogc/bbox"
 import type { OGCItem, OGCItemPageRequest, OGCItemSource } from "#ogc/engine"

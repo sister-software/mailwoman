@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { ComponentTag } from "@mailwoman/codex/component"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 /**
  *   `slotNodes` decides which of two same-tag spans a projection reports.
  *
@@ -19,7 +20,7 @@ import type { ComponentTag } from "@mailwoman/codex/component"
  */
 import { describe, expect, it } from "vitest"
 
-import { type AddressNode, type AddressTree, decodeAsJSON, slotNodes } from "#decoder"
+import { decodeAsJSON, slotNodes } from "#decoder"
 
 function node(tag: ComponentTag, value: string, confidence: number, extra: Partial<AddressNode> = {}): AddressNode {
 	return { tag, value, start: 0, end: value.length, confidence, children: [], ...extra }

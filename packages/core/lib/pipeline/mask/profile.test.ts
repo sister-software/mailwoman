@@ -3,9 +3,9 @@
 
 import type { ComponentTag } from "@mailwoman/codex/component"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
-import type { AddressNode, AddressTree } from "#decoder/types"
 import {
 	MASK_PROFILE_HISTOGRAM_BUCKETS,
 	MASK_PROFILE_MAX_LABEL_SEQUENCES,

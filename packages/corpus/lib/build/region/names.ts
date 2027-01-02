@@ -7,7 +7,7 @@
  */
 
 import { dependentTerritories, hasCountry } from "@mailwoman/codex/country/sets"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { dataRootPath } from "@mailwoman/platform-node/data-root"
 import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
@@ -206,7 +206,7 @@ export function regionInitialisms(key: string): string[] {
  * and adds the codex subdivision names), each with Arabic letter variants folded.
  */
 function lookupKeys(country: string, region: string): string[] {
-	return [...regionKeys(region, country)].map((key) => withArabicLetterVariantsFolded(key as NameKey)).filter(isPresent)
+	return [...regionKeys(region, country)].map((key) => withArabicLetterVariantsFolded(key as NameKey)).filter(isTruthy)
 }
 
 /**
@@ -326,7 +326,7 @@ function createNameMatcher(namesOf: (country: string) => Set<string> | undefined
 	// A region written with one word truncated to its leading letters and a full stop,
 	// `Rēzeknes nov.` for `Rēzeknes novads`, matches a name whose other words it writes in full.
 	const holdsTruncation = (country: string, names: Set<string>, region: string): boolean => {
-		const words = region.split(/\s+/u).filter(isPresent)
+		const words = region.split(/\s+/u).filter(isTruthy)
 
 		if (words.length < 2) return false
 
@@ -544,7 +544,7 @@ export async function readRegionNames(
 		if (!merged.has(country)) {
 			merged.add(country)
 
-			const forms = subdivisionWrittenForms(country).map(foldRegionName).filter(isPresent)
+			const forms = subdivisionWrittenForms(country).map(foldRegionName).filter(isTruthy)
 
 			if (forms.length) {
 				byCountry.set(country, new Set([...(byCountry.get(country) ?? []), ...forms]))

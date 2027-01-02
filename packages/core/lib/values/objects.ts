@@ -5,6 +5,7 @@
  *   Utility functions for working with objects.
  */
 
+import { isPlainObject } from "@mailwoman/sdk/values/objects"
 import type { JsonObject } from "type-fest"
 
 /**
@@ -18,13 +19,6 @@ import type { JsonObject } from "type-fest"
  */
 export function isIterable(value: unknown): value is Iterable<unknown> {
 	return Symbol.iterator in new Object(value)
-}
-
-/**
- * Predicate to check if a value is a plain object.
- */
-export function isPlainObject(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
 type SetLike<T> = { has(value: T): boolean } | Iterable<T>
@@ -136,17 +130,6 @@ export function pick<O extends object, K extends keyof O = StringKeyOf<O>>(
 	return picked as Pick<O, K>
 }
 
-/**
- * Type-predicate for checking if a value appears to be a record, i.e. an object that's not an array.
- *
- * @category Type Guard
- * @category Object
- */
-
-export function isRecordLike(input: unknown): input is object {
-	return typeof input === "object" && input !== null && !Array.isArray(input)
-}
-
 type Falsy = false | 0 | 0n | "" | null | undefined
 
 /**
@@ -155,9 +138,9 @@ type Falsy = false | 0 | 0n | "" | null | undefined
  * The runtime semantics are intentionally identical: all falsy values are removed,
  * while the overload narrows them out of the resulting element type.
  */
-export function isPresent<T>(input: T): input is Exclude<T, Falsy>
+export function isTruthy<T>(input: T): input is Exclude<T, Falsy>
 
-export function isPresent(input: unknown): boolean {
+export function isTruthy(input: unknown): boolean {
 	return Boolean(input)
 }
 
@@ -179,7 +162,7 @@ export function omitNullable<T extends object>(input: T): NonNullableObject<T> {
 	const result: Record<string, unknown> = {}
 
 	for (const [key, currentValue] of Object.entries(input)) {
-		if (isRecordLike(currentValue)) {
+		if (isPlainObject(currentValue)) {
 			const childResult = omitNullable(currentValue)
 
 			if (Object.keys(childResult).length) {
@@ -187,7 +170,7 @@ export function omitNullable<T extends object>(input: T): NonNullableObject<T> {
 			}
 		} else if (Array.isArray(currentValue)) {
 			const arr = currentValue
-				.map((entryValue) => (isRecordLike(entryValue) ? omitNullable(entryValue) : entryValue))
+				.map((entryValue) => (isPlainObject(entryValue) ? omitNullable(entryValue) : entryValue))
 				.filter((val) => val != null)
 
 			if (arr.length) {

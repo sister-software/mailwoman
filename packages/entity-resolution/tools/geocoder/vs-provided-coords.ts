@@ -18,7 +18,7 @@
  */
 
 import { percentile } from "@mailwoman/core/math/stats"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { dataRootPath } from "@mailwoman/platform-node/data-root"
 import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
@@ -145,7 +145,7 @@ export async function geocoderVsProvidedCoords(
 		}
 
 		scanned++
-		const address = [line, city, state, zip].filter(isPresent).join(", ")
+		const address = [line, city, state, zip].filter(isTruthy).join(", ")
 		const g = await geocoder.geocode(address)
 
 		if (g.lat === null || g.lon === null) {

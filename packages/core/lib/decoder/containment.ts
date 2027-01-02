@@ -35,9 +35,7 @@ import {
 	numbersHousesInSettlements,
 	SETTLEMENT_HOUSE_NUMBER_PARENTS,
 } from "@mailwoman/codex/labels/house-number/settlement"
-
-import type { AddressSystem } from "#decoder/types"
-
+import type { AddressSystem } from "@mailwoman/sdk/wire/geocode"
 /**
  * Preferred-parent ordering for each tag.
  *

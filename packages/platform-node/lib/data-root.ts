@@ -148,13 +148,6 @@ export function weightsOverlayPath(locale: string, ...segments: string[]) {
 export const tempRootPathBuilder = createPathBuilderResolver<"~env/temp-root">(() => $public.MAILWOMAN_TEMP_ROOT)
 
 /**
- * The Mailwoman temporary-file root.
- */
-export function mailwomanTempRoot(): PathBuilder {
-	return tempRootPathBuilder()
-}
-
-/**
  * Absolute-path-string resolver under the temporary-file root — the string-returning sibling of
  * {@link tempRootPathBuilder}, for handing paths straight to `node:fs` and other string APIs.
  */
@@ -166,13 +159,6 @@ export function tempRootPath(...segments: string[]): string {
  * The Mailwoman cache root from the typed public environment.
  */
 export const cacheRootPathBuilder = createPathBuilderResolver<"~env/cache-root">(() => $public.MAILWOMAN_CACHE_ROOT)
-
-/**
- * The Mailwoman cache root.
- */
-export function mailwomanCacheRoot(): PathBuilder {
-	return cacheRootPathBuilder()
-}
 
 /**
  * Absolute path string under the Mailwoman cache root.

@@ -11,13 +11,13 @@
  * unless a finer coordinate tier (`address_point` or `plus_code`) already answered.
  */
 
-import type { AddressTree } from "@mailwoman/core/decoder"
 import { GeocodeProfile, type GeocodeResult, GeocodeResultKind, resultKindForTier } from "@mailwoman/core/geocode"
 import { QueryIntentCode } from "@mailwoman/core/pipeline"
 import { createRecognizer } from "@mailwoman/recognizer"
 import { isDeterministicDIGIPINDisplay } from "@mailwoman/recognizer/deterministic/spatial"
 import { SpatialKind, spatial } from "@mailwoman/recognizer/spatial"
 import type { Validated } from "@mailwoman/recognizer/types"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { cellRadiusMeters } from "@mailwoman/spatial/coordinate/cell"
 import { DIGIPIN_CELL_DEGREES, getLatLngFromDIGIPIN } from "@mailwoman/spatial/digipin"
 

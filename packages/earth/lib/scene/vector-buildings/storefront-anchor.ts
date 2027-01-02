@@ -8,7 +8,7 @@
  * storefronts directly onto the sidewalk once pitch exceeds 30°.
  */
 
-import { clamp } from "@mailwoman/core/math/numeric"
+import { clamp } from "@mailwoman/sdk/math/numeric"
 import { ConversionFactor } from "@mailwoman/spatial/distance"
 import type { ExpressionSpecification, Map as MapLibreMap } from "maplibre-gl"
 

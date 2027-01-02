@@ -16,7 +16,7 @@
  *   so a total can never hide that every row is the same kind.
  */
 
-import type { ResolutionTier } from "@mailwoman/annotations/geo"
+import type { ResolutionTier } from "@mailwoman/sdk/wire/geocode"
 import type { Kysely } from "kysely"
 
 /**

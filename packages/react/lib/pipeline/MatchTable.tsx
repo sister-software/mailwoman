@@ -7,7 +7,7 @@
  */
 
 import type { ComponentMatch } from "@mailwoman/core/pipeline/client-result"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import type { MouseEvent, ReactNode } from "react"
 
 export interface WOFLinkTarget {
@@ -52,7 +52,7 @@ function isPlainPrimaryClick(event: MouseEvent<HTMLAnchorElement>): boolean {
 function describeMatch({ matched, name, placetype, placeID, note }: ComponentMatch): string {
 	if (!matched) return note ? `no match: ${note}` : "no match"
 
-	const found = [name, placetype ? `(${placetype})` : null, placeID].filter(isPresent).join(" ")
+	const found = [name, placetype ? `(${placetype})` : null, placeID].filter(isTruthy).join(" ")
 
 	return note ? `${found}: ${note}` : found
 }

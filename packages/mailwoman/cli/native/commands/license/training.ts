@@ -9,7 +9,6 @@
  *   and the provenance manifest.
  */
 
-import { isoDate } from "@mailwoman/core/utils"
 import { TRAINING_AGREEMENT_VERSION } from "@mailwoman/license/product/agreement"
 import { trainingAdmission } from "@mailwoman/license/product/entitlement"
 import {
@@ -22,6 +21,7 @@ import { encodeTrainingGrant, verifyTrainingGrant } from "@mailwoman/license/run
 import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
+import { isoDate } from "@mailwoman/sdk/values/time"
 
 import {
 	PROVENANCE_KEY_FILE,

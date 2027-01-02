@@ -10,7 +10,8 @@
  */
 
 import { matchSubdivision, matchSubdivisionIn } from "@mailwoman/codex/country/subdivision"
-import { type AddressNode, walkNodes } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { isLatLonBounds, type LatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 
 /**

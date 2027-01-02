@@ -9,7 +9,7 @@
  * Repicks only when a single physical place holds the queried street.
  */
 
-import { collectNodes, walkNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
+import { collectNodes, walkNodes } from "@mailwoman/core/decoder"
 import {
 	type AddressPointHit,
 	type AddressPointLookup,
@@ -24,6 +24,7 @@ import {
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { decorateNode } from "@mailwoman/resolver/decorate-node"
 import { streetNumberPairs } from "@mailwoman/resolver/street/tier"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { US_STREET_SUFFIX_LOOKUP } from "@mailwoman/codex/us"
-import { walkNodes, type AddressNode } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import {
 	type LandmarkHit,
 	type LandmarkLookup,
@@ -10,6 +10,7 @@ import {
 	type ResolverBackend,
 	sprIDFromPlaceID,
 } from "@mailwoman/core/resolver"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 

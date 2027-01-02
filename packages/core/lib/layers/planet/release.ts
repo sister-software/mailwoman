@@ -10,9 +10,7 @@
  */
 
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
-
-import { isoDate } from "#utils/time"
-
+import { isoDate } from "@mailwoman/sdk/values/time"
 /**
  * Number of previous planet dates retained alongside the current release during a swap.
  *

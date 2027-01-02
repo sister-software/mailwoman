@@ -33,7 +33,7 @@
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
 import { hashFNV1a } from "@mailwoman/core/coarse-placer/fnv-hash"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { CSVSpliterator } from "spliterator"
 
 import { UnsupportedCountryError } from "#adapters/errors"
@@ -98,7 +98,7 @@ function maybeFormatPostcodeFirstRow(
 	if (bucket >= POSTCODE_FIRST_VARIANT_COUNT) return null
 
 	const { postcode, locality } = components
-	const streetLine = [components.house_number, components.street_prefix, components.street].filter(isPresent).join(" ")
+	const streetLine = [components.house_number, components.street_prefix, components.street].filter(isTruthy).join(" ")
 
 	if (!streetLine) return null
 

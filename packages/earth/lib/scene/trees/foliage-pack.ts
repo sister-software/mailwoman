@@ -10,6 +10,7 @@
 
 import { TreePalette } from "@mailwoman/cartographer/base/trees"
 import { hexToLinearRGB } from "@mailwoman/cartographer/styles/color"
+import { clampInt } from "@mailwoman/sdk/math/numeric"
 import foliageManifest from "@mailwoman/structures/data/foliage.json" with { type: "json" }
 
 /**
@@ -189,10 +190,6 @@ const TRUNK_BEIGE_RGB = hexToLinearRGB("#cfc4ad")
 const FOLIAGE_BEIGE_RGB = hexToLinearRGB("#d6c79c")
 const FOLIAGE_VIOLET_RGB = hexToLinearRGB("#b488c4")
 const SHADOW_RGB = hexToLinearRGB("#4a5c3c")
-
-function clampInt(value: number, min: number, max: number): number {
-	return Math.max(min, Math.min(max, Math.round(value)))
-}
 
 function appendGroundShadow(
 	vertices: Float32Array,

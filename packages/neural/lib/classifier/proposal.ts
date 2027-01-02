@@ -7,9 +7,9 @@
  */
 
 import type { ComponentTag } from "@mailwoman/codex/component"
-import type { AddressNode } from "@mailwoman/core/decoder"
 import type { Span } from "@mailwoman/core/tokenization"
 import type { ClassificationProposal, ClassifierContext, ProposalClassifier, Section } from "@mailwoman/core/types"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 
 import type { NeuralAddressClassifier } from "#classifier"
 import { STAGE2_TAGS } from "#labels"

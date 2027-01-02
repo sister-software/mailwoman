@@ -23,10 +23,10 @@ import {
 	FIXTURE_SCENARIOS,
 	FIXTURE_SIDE,
 } from "@mailwoman/coastal/sdk/test-kit"
-import type { AddressNode } from "@mailwoman/core/decoder"
 import type { QueryKind } from "@mailwoman/core/pipeline"
 import type { Resolver } from "@mailwoman/core/resolver"
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import type { PathBuilder } from "path-ts"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 

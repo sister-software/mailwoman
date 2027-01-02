@@ -7,9 +7,9 @@
  *   is a wholly-contained street/house-number-family misread.
  */
 
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import { collectNodes, firstNodeWhere, walkNodes } from "@mailwoman/core/decoder"
 import type { QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 const MIN_FORMAT_CONFIDENCE = 0.9
 

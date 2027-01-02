@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { matchSubdivision, matchSubdivisionsAnywhere, resolveCountryISO2 } from "@mailwoman/codex/country"
-import { collectNodes, POSTCODE_SHAPE_EXCLUDED_KEY, walkNodes, type AddressNode } from "@mailwoman/core/decoder"
+import { collectNodes, POSTCODE_SHAPE_EXCLUDED_KEY, walkNodes } from "@mailwoman/core/decoder"
 import { acceptPostcode, statesPostcodeSyntax } from "@mailwoman/postcode/country-formats"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 
 /**
  * Whether libaddressinput states a postcode syntax for `country`, so a span can be checked against it.

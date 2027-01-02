@@ -13,7 +13,7 @@
  *   product doesn't finish at gazetteer scale.
  */
 
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import type { PolygonDatabase } from "@mailwoman/resolver-wof-sqlite/schema/polygon"
 import { tryParsingJSON } from "@mailwoman/sdk/values/json"
@@ -103,7 +103,7 @@ export class AdminLocator {
 			for (const row of rows) {
 				const geomRow = geomStmts
 					.map((statement) => statement.get(row.id) as { geom: string } | undefined)
-					.find(isPresent)
+					.find(isTruthy)
 
 				const geometry = geomRow ? tryParsingJSON<{ type: string; coordinates: unknown }>(geomRow.geom) : null
 

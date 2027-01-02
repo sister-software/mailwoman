@@ -10,7 +10,7 @@ import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
 import type { PitchAccordionCurve } from "@mailwoman/cartographer/look"
 import { hexToLinearRGB } from "@mailwoman/cartographer/styles/color"
 import { hashFNV1a } from "@mailwoman/core/coarse-placer/fnv-hash"
-import { smoothstep } from "@mailwoman/core/math/numeric"
+import { smoothstep } from "@mailwoman/sdk/math/numeric"
 
 import { accordionBuildingHeightM } from "../accordion.ts"
 

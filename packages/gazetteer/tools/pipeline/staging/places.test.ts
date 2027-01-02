@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import { readLayerCoverage, readLayerManifest } from "@mailwoman/core/layers"
 import {
 	admittedOutcomeIDs,
@@ -23,6 +22,7 @@ import {
 import { landmarkNameKey } from "@mailwoman/resolver-wof-sqlite/landmark/rows"
 import { readOutcomeManifest, writeOutcomeDefaults } from "@mailwoman/resolver-wof-sqlite/outcome/schema"
 import { applyLandmark } from "@mailwoman/resolver/resolve/landmark"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { shortCellToInt } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { cellToParent, latLngToCell } from "@sister.software/h3"

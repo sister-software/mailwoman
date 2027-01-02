@@ -21,7 +21,7 @@
  */
 
 import { nextMailwomanWOFID } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { sortedGlob } from "@mailwoman/platform-node/fs/readers"
 import { ogr2ogrGeoJSONSeq } from "@mailwoman/spatial/tools/ogr/stream"
 import type { CBSAGazetteerEntry } from "@mailwoman/tiger/sdk/gazetteer"
@@ -190,7 +190,7 @@ export async function backfillMetroAreas(options: MetroAreaBackfillOptions): Pro
 		} else if (absent.length) {
 			result.incomplete.push({ cbsa: area.geoid, name: area.name, absent })
 		} else {
-			members.set(area.geoid, records.filter(isPresent))
+			members.set(area.geoid, records.filter(isTruthy))
 		}
 	}
 
@@ -215,10 +215,10 @@ export async function backfillMetroAreas(options: MetroAreaBackfillOptions): Pro
 		for (const record of records) {
 			const branch = hierarchyOf(record)[0] ?? {}
 
-			if (isPresent(branch.region_id) && !branches.has(branch.region_id)) {
+			if (isTruthy(branch.region_id) && !branches.has(branch.region_id)) {
 				branches.set(branch.region_id, {
-					...(isPresent(branch.continent_id) ? { continent_id: branch.continent_id } : {}),
-					...(isPresent(branch.country_id) ? { country_id: branch.country_id } : {}),
+					...(isTruthy(branch.continent_id) ? { continent_id: branch.continent_id } : {}),
+					...(isTruthy(branch.country_id) ? { country_id: branch.country_id } : {}),
 					metroarea_id: id,
 					region_id: branch.region_id,
 				})

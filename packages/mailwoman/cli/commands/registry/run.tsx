@@ -14,7 +14,7 @@
 
 import { Spinner } from "@inkjs/ui"
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import type { ColumnMapping, EntityGeoData, GeocodeAddress, SourceRecord } from "@mailwoman/entity-resolution"
 import type { EvalGeocoder, EvalGeocoderFactory } from "@mailwoman/entity-resolution/tools/eval-geocoder"
 import { DEFAULT_WEIGHTS_LOCALE } from "@mailwoman/neural/weights/families"
@@ -434,7 +434,7 @@ async function runMultiSource(specs: MultiSourceSpec[], options: Options): Promi
 	const geojson = toGeoJSON(result.entities)
 
 	const crossSource = result.entities.filter(
-		(e) => new Set(e.records.map((r) => r.source).filter(isPresent)).size >= 2
+		(e) => new Set(e.records.map((r) => r.source).filter(isTruthy)).size >= 2
 	).length
 
 	const summary =

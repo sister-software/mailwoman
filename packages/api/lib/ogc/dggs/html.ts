@@ -5,7 +5,7 @@
  * @file HTML5 encodings for the OGC API - DGGS Part 1 routes.
  */
 
-import { escapeHTML } from "@mailwoman/core/strings/escape"
+import { escapeHTML } from "@mailwoman/sdk/strings/format"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import type { OGCDGGRSDefinition, OGCDGGRSListResponse, OGCDGGSZoneFeature } from "#ogc/dggs/schema"

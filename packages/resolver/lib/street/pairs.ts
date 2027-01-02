@@ -7,7 +7,8 @@ import {
 	stripLeadingHouseNumberDesignator,
 	usesStreetHouseNumberDesignator,
 } from "@mailwoman/codex/labels/house-number/designator"
-import { collectNodes, walkNodes, type AddressNode } from "@mailwoman/core/decoder"
+import { collectNodes, walkNodes } from "@mailwoman/core/decoder"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 
 const STREET_NAME_TAGS = new Set(["street", "street_prefix", "street_prefix_particle", "street_suffix"])
 

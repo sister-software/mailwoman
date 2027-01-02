@@ -112,7 +112,7 @@ export const SurfaceOrigin = {
 	 * form per record while a recipe varies the form deliberately.
 	 *
 	 * A source id beginning `rendered-` doesn't take this value.
-	 * `SourceOperation.Rendered` in `#recipes/sources` names a recipe operation with the same word,
+	 * `RecipeSourceOperation.Rendered` in `@mailwoman/source-register/source-names` names a recipe operation with the same word,
 	 * and those recipes record {@link SurfaceOrigin.Composed} because they vary the form.
 	 *
 	 * Read the row's `surface` rather than its source name to learn which of the two produced it.

@@ -5,8 +5,9 @@
  * @file The bare-postcode rewrite: a tree whose one value is an unambiguous postcode gets that value tagged `postcode`.
  */
 
-import { type AddressNode, type AddressTree, walkNodes } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import { countryFromPostcodeFormat } from "@mailwoman/postcode/postcode-format"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 /**
  * Retags the tree's only valued node as `postcode` when its value is an unambiguous postcode.

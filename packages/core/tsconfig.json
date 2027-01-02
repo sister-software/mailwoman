@@ -9,7 +9,6 @@
 	},
 	"references": [
 		{ "path": "../sdk" },
-		{ "path": "../annotations" },
 		{ "path": "../codex" },
 		{ "path": "../evidence" },
 		{ "path": "../license" },

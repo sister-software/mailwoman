@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
+
 /**
  *   This module provides a lossless decomposition into typed unknown spans.
  *
@@ -14,7 +16,6 @@
  *   and returns the complement, mutating no state and changing no serializer.
  */
 import { walkNodes } from "#decoder/tree/walk"
-import type { AddressTree } from "#decoder/types"
 
 export interface UnknownSpan {
 	kind: "unknown"

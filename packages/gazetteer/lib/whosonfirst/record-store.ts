@@ -15,7 +15,7 @@
  */
 
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { sha256File, sha256Hex } from "@mailwoman/platform-node/crypto/hash"
 import { cacheRootPath } from "@mailwoman/platform-node/data-root"
 import { readLocalTextFile, sortedGlob } from "@mailwoman/platform-node/fs/readers"
@@ -238,7 +238,7 @@ export async function wofRepoKey(repoDir: PathBuilderLike): Promise<string | nul
 
 	const status = await git(["status", "--porcelain=v1", "-z", "--untracked-files=all"], repo)
 
-	for (const entry of status.split("\0").filter(isPresent).toSorted(compareByScalarValue)) {
+	for (const entry of status.split("\0").filter(isTruthy).toSorted(compareByScalarValue)) {
 		const path = entry.slice(3)
 		const file = repo(path)
 

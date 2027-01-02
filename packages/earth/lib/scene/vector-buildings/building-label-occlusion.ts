@@ -6,7 +6,7 @@
  * line-of-sight occlusion solver for pitched map labels.
  */
 
-import { clamp } from "@mailwoman/core/math/numeric"
+import { clamp } from "@mailwoman/sdk/math/numeric"
 
 import { accordionBuildingHeightM } from "../accordion.ts"
 import type { BuildingOcclusionPrism } from "./occlusion.ts"

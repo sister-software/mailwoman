@@ -9,10 +9,10 @@
  *   Workers Builds checks out the commit it deploys.
  */
 
-import { isoSeconds } from "@mailwoman/core/utils"
 import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { gitHead } from "@mailwoman/platform-node/repo/git"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { isoSeconds } from "@mailwoman/sdk/values/time"
 import type { Plugin } from "vite"
 
 import { renderBuildInfo } from "#site-kit/build-info"

@@ -26,7 +26,6 @@ import {
 	writeLayerCoverage,
 	writeLayerManifest,
 } from "@mailwoman/core/layers"
-import { isoDate } from "@mailwoman/core/utils"
 import { CoverageBasis, EpistemicStatus, NameKind } from "@mailwoman/evidence"
 import { assertAdmissibleLicenseExpression } from "@mailwoman/license/obligations"
 import { LayerTier } from "@mailwoman/license/publication"
@@ -50,6 +49,7 @@ import {
 	type POIDatabase,
 } from "@mailwoman/resolver-wof-sqlite/poi"
 import { detectNameScript } from "@mailwoman/resolver-wof-sqlite/schema/name-variant"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import { shortCellToInt } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { sealDatabase } from "@mailwoman/sqlite/sealed/db"

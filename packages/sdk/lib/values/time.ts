@@ -1,39 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: MIT
 
 /**
- * @file Clock-to-string helpers shared by the artifact builders.
+ * Clock-to-string, UTC calendar date, RFC 3339 validation, and build-phase timing helpers.
  */
-
-/**
- * Formats the UTC calendar date as `yyyy-MM-DD`.
- *
- * Throws a RangeError if the date is invalid or the UTC year is outside 0000–9999.
- */
-export function isoDate(now: Date = new Date()): `${number}-${number}-${number}` {
-	return fourDigitISO(now).slice(0, 10) as `${number}-${number}-${number}`
-}
-
-/**
- * Formats the UTC instant at second precision with an explicit `+00:00` offset.
- *
- * The shape Python's `datetime.isoformat(timespec="seconds")` writes, so a manifest
- * built here and one built by the training code compare equal.
- * Throws a RangeError if the date is invalid or the UTC year is outside 0000–9999.
- */
-export function isoSecondsUTC(now: Date = new Date()): string {
-	return fourDigitISO(now).replace(/\.\d{3}Z$/, "+00:00")
-}
-
-/**
- * Formats the UTC instant at second precision with the `Z` suffix.
- *
- * The RFC 3339 shape the artifact manifests and eval reports stamp.
- * Throws a RangeError if the date is invalid or the UTC year is outside 0000–9999.
- */
-export function isoSeconds(now: Date = new Date()): string {
-	return fourDigitISO(now).replace(/\.\d{3}Z$/, "Z")
-}
 
 function fourDigitISO(date: Date): string {
 	const iso = date.toISOString()
@@ -44,14 +14,73 @@ function fourDigitISO(date: Date): string {
 }
 
 /**
- * The `date-time` production of RFC 3339 section 5.6: a full date, `T`, a full time
- * with optional fractional seconds, and `Z` or a numeric offset.
- * The letters may be lowercase.
+ * Formats the UTC calendar date as `YYYY-MM-DD`.
+ *
+ * Throws a `RangeError` if the date is invalid or the UTC year is outside 0000–9999.
  */
+export function isoDate(now: Date = new Date()): `${number}-${number}-${number}` {
+	return fourDigitISO(now).slice(0, 10) as `${number}-${number}-${number}`
+}
+
+/**
+ * Formats the UTC instant at second precision with an explicit `+00:00` offset.
+ *
+ * Matches Python's `datetime.isoformat(timespec="seconds")`.
+ * Throws a `RangeError` if the date is invalid or the UTC year is outside 0000–9999.
+ */
+export function isoSecondsUTC(now: Date = new Date()): string {
+	return fourDigitISO(now).replace(/\.\d{3}Z$/, "+00:00")
+}
+
+/**
+ * Formats the UTC instant at second precision with the `Z` suffix (RFC 3339).
+ *
+ * Throws a `RangeError` if the date is invalid or the UTC year is outside 0000–9999.
+ */
+export function isoSeconds(now: Date = new Date()): string {
+	return fourDigitISO(now).replace(/\.\d{3}Z$/, "Z")
+}
+
+/**
+ * Formats a Unix timestamp in seconds as a UTC calendar date (`YYYY-MM-DD`).
+ */
+export function calendarDateUTC(unixSeconds: number): string {
+	return new Date(unixSeconds * 1000).toISOString().slice(0, 10)
+}
+
+/**
+ * Returns today's UTC calendar date (`YYYY-MM-DD`) using `now()` in milliseconds.
+ */
+export function todayUTC(now: () => number = Date.now): string {
+	return calendarDateUTC(Math.floor(now() / 1000))
+}
+
+/**
+ * Adds `days` calendar days to a `YYYY-MM-DD` date string in UTC.
+ */
+export function plusDays(date: string, days: number): string {
+	const [year, month, day] = date.split("-").map(Number) as [number, number, number]
+
+	return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10)
+}
+
+const ISO_CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/
+
+/**
+ * Checks whether `value` is a real Gregorian calendar date formatted as `YYYY-MM-DD`.
+ */
+export function isValidISOCalendarDate(value: string): boolean {
+	if (!ISO_CALENDAR_DATE.test(value)) return false
+
+	const parsed = new Date(`${value}T00:00:00.000Z`)
+
+	return Number.isFinite(parsed.getTime()) && isoDate(parsed) === value
+}
+
 const RFC3339_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:[Zz]|[+-](\d{2}):(\d{2}))$/
 
 /**
- * Lists the UTC dates with an announced positive leap second at 23:59:60.
+ * UTC dates with an announced positive leap second at 23:59:60.
  *
  * Update this list when IERS Bulletin C announces another leap second.
  * @see https://maia.usno.navy.mil/products/leap-second
@@ -86,24 +115,9 @@ const UTC_LEAP_SECOND_DATES = new Set([
 	"2016-12-31",
 ])
 
-/**
- * The days in each month of a leap year, January first.
- */
 const LEAP_YEAR_MONTH_DAYS: readonly number[] = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-
-/**
- * The largest hour of a day in an RFC 3339 time or offset.
- */
 const LAST_HOUR = 23
-
-/**
- * The largest minute of an hour.
- */
 const LAST_MINUTE = 59
-
-/**
- * The largest second of a minute: 60, because RFC 3339 admits a leap second.
- */
 const LAST_SECOND_WITH_LEAP = 60
 
 function isLeapYear(year: number): boolean {
@@ -113,8 +127,7 @@ function isLeapYear(year: number): boolean {
 /**
  * Checks whether `value` is an RFC 3339 `date-time`, such as `2018-02-12T23:20:50Z`.
  *
- * Each field is checked against its range, so `2021-02-30T00:00:00Z` is refused.
- * A second of 60 must correspond to an announced UTC leap second after applying the offset.
+ * Each field is validated against calendar bounds, and second `60` must match an announced UTC leap second.
  */
 export function isRFC3339DateTime(value: string): boolean {
 	const match = RFC3339_DATE_TIME.exec(value)
@@ -145,7 +158,6 @@ export function isRFC3339DateTime(value: string): boolean {
 
 	if (second < LAST_SECOND_WITH_LEAP) return true
 
-	// Resolve the preceding second in UTC because JavaScript Date cannot represent second 60.
 	const offset = offsetHour == null ? "Z" : value.slice(-6)
 	const precedingSecond = new Date(`${value.slice(0, 16).toUpperCase()}:59${offset}`).toISOString()
 
@@ -153,7 +165,7 @@ export function isRFC3339DateTime(value: string): boolean {
 }
 
 /**
- * The wall-clock seconds one phase of a build took, under the phase's progress label.
+ * Wall-clock seconds recorded for one named phase.
  */
 export interface PhaseTiming {
 	phase: string
@@ -161,25 +173,15 @@ export interface PhaseTiming {
 }
 
 /**
- * A clock that times the phases of a build from the phase names it reports.
+ * Clock that measures elapsed seconds across named sequential phases.
  */
 export interface PhaseClock {
-	/**
-	 * Starts `phase` and ends the phase that was running.
-	 *
-	 * A call naming the running phase leaves its start in place, so a phase that
-	 * reports several progress lines is timed once.
-	 * A phase that runs again later adds to its earlier time.
-	 */
 	mark(phase: string): void
-	/**
-	 * Ends the running phase and returns each phase's seconds, in the order the phases first ran.
-	 */
 	finish(): PhaseTiming[]
 }
 
 /**
- * The timings as one line, `ingest-wof 1234.5s, add-overture 61s`, in the order given.
+ * Formats {@link PhaseTiming} entries as one line (`ingest-wof 1234.5s, add-overture 61s`).
  */
 export function formatPhaseTimings(timings: readonly PhaseTiming[]): string {
 	return timings.map(({ phase, seconds }) => `${phase} ${seconds}s`).join(", ")

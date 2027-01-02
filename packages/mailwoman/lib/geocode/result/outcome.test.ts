@@ -10,7 +10,7 @@
  *   The outcome head is a stub distribution.
  */
 
-import { walkNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import type { ResolvedPlace, ResolveOpts } from "@mailwoman/core/resolver"
 import {
@@ -32,6 +32,7 @@ import {
 } from "@mailwoman/resolver-wof-sqlite/landmark"
 import { landmarkNameKey } from "@mailwoman/resolver-wof-sqlite/landmark/rows"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { type Kysely, sql } from "kysely"
 import type { PathBuilderLike } from "path-ts"

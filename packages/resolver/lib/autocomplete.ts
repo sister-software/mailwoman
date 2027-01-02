@@ -8,12 +8,8 @@
  * Cloudflare Workers, Node CLI, Photon, and browser runtimes share this implementation.
  */
 
+import type { UnifiedAutocompleteKind } from "@mailwoman/sdk/wire/autocomplete"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
-
-/**
- * High-level entity classification for unified worldwide autocomplete suggestions.
- */
-export type UnifiedAutocompleteKind = "place" | "street" | "intersection" | "address" | "postcode" | "landmark" | "poi"
 
 /**
  * One candidate suggestion produced by any storage adapter before or after ranking.

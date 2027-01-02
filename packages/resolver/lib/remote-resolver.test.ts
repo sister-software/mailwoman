@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { AddressTree } from "@mailwoman/core/decoder"
 import type { AddressPointLookup, InterpolationLookup, ResolveOpts } from "@mailwoman/core/resolver"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, test, vi } from "vitest"
 
 import { RemoteResolver, serializableResolveOpts } from "#remote-resolver"

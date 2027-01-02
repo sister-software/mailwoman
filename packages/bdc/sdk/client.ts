@@ -19,6 +19,7 @@
 import { dataRootPath } from "@mailwoman/platform-node/data-root"
 import { type ClockLike, systemClock } from "@mailwoman/sdk/async/clock"
 import { ResourceError } from "@mailwoman/sdk/errors/schema"
+import { formatDuration } from "@mailwoman/sdk/strings/format"
 import { API_CLIENT_DEFAULTS, APIClient, type APIClientConfig } from "@mailwoman/transport"
 import { buildDiskStorage } from "@mailwoman/transport/disk-storage"
 import type { PathBuilderLike } from "path-ts"
@@ -39,8 +40,6 @@ export const BDC_DEFAULT_REQUESTS_PER_MINUTE = 10
 
 const MS_PER_MINUTE = 60_000
 
-const MS_PER_SECOND = 1000
-const SECONDS_PER_MINUTE = 60
 const PERCENT = 100
 
 /**
@@ -371,17 +370,6 @@ export function formatBDCThrottleStats(stats: BDCThrottleStats): string {
 		`elapsed ${formatDuration(stats.elapsedMs)} · ${formatDuration(stats.waitingMs)} (${share}%) spent waiting on ` +
 		`the request throttle across ${stats.waits} wait(s) and ${stats.cooldowns} budget cooldown(s)`
 	)
-}
-
-/**
- * Format milliseconds as whole minutes and seconds, for example `123456` as `"2m 3s"`.
- */
-function formatDuration(ms: number): string {
-	const totalSeconds = Math.round(ms / MS_PER_SECOND)
-	const minutes = Math.floor(totalSeconds / SECONDS_PER_MINUTE)
-	const seconds = totalSeconds % SECONDS_PER_MINUTE
-
-	return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`
 }
 
 /**

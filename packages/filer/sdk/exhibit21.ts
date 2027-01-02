@@ -5,9 +5,9 @@
  * See `exhibit21-parser.md` for the parsing interface and abstention rules.
  */
 
-import { normalizeWhitespace } from "@mailwoman/core/strings/format"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { canonicalizeOrganizationName } from "@mailwoman/record"
+import { normalizeWhitespace } from "@mailwoman/sdk/strings/format"
 import { narrowDocument } from "@mailwoman/transport/html/document"
 import { extractTableRows, padAndDropBlankColumns, type TableCell, widestRow } from "@mailwoman/transport/html/tables"
 import { BLOCK_ELEMENTS, htmlToLayoutText } from "@mailwoman/transport/html/text"
@@ -132,7 +132,7 @@ const DISTINCT_SECOND_VALUE_RATIO = 0.7
 
 function isNameOverNameTable(rows: readonly TableCell[][]): boolean {
 	const seconds = rows.flatMap((row) => {
-		const values = row.map((cell) => cell.text).filter(isPresent)
+		const values = row.map((cell) => cell.text).filter(isTruthy)
 
 		if (values.length !== 2) return []
 
@@ -198,7 +198,7 @@ function subsidiariesFromTable(
 		if (present[rowIndex]!.every((cell) => cell.tag === "th")) continue
 
 		const values = row.map((cell) => cell.text)
-		const nonBlank = values.filter(isPresent)
+		const nonBlank = values.filter(isTruthy)
 
 		if (!nonBlank.length) {
 			unparseable++
@@ -390,7 +390,7 @@ function splitCandidateLine(line: string): { name: string; jurisdiction?: string
 	const spaced = line
 		.split(COLUMN_GAP_PATTERN)
 		.map((part) => normalizeWhitespace(part))
-		.filter(isPresent)
+		.filter(isTruthy)
 
 	if (spaced.length === 2) {
 		return { name: spaced[0]!, jurisdiction: spaced[1] }

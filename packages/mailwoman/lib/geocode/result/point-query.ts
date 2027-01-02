@@ -13,9 +13,9 @@
  * families and accepts only validated recognitions spanning the entire trimmed input.
  */
 
-import type { ResolutionTier } from "@mailwoman/annotations/geo"
 import { GeocodeProfile, type GeocodeResult, GeocodeResultKind, resultKindForTier } from "@mailwoman/core/geocode"
 import { QueryIntentCode } from "@mailwoman/core/pipeline"
+import type { ResolutionTier } from "@mailwoman/sdk/wire/geocode"
 import { cellRadiusMeters } from "@mailwoman/spatial/coordinate/cell"
 import { fromGeohash } from "@mailwoman/spatial/coordinate/formats"
 import { DIGIPIN_CELL_DEGREES, getLatLngFromDIGIPIN } from "@mailwoman/spatial/digipin"

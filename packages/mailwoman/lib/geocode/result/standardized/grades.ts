@@ -7,7 +7,6 @@
 
 import type { ComponentDict } from "@mailwoman/codex/address/render"
 import type { ComponentTag } from "@mailwoman/codex/component"
-import type { AddressTree } from "@mailwoman/core/decoder"
 import {
 	ComponentMatchGrade,
 	type FieldCorrection,
@@ -17,6 +16,7 @@ import {
 	type StandardizationBasis,
 } from "@mailwoman/core/geocode"
 import type { LicenseObligation } from "@mailwoman/license/obligations"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import {
 	type AddressPointMetadataView,

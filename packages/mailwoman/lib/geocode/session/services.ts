@@ -33,7 +33,7 @@ import {
 	type FormerDivisionLookup,
 	type RegionDatabases,
 } from "@mailwoman/core/resolver"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { readLibPostalSingleWordStopwords } from "@mailwoman/dictionaries/libpostal"
 import { createKindClassifier } from "@mailwoman/kind-classifier"
 import { CommandError } from "@mailwoman/platform-node/scripting/command"
@@ -299,7 +299,7 @@ export function registerDataServices(
 	// The sources that opened, in the order the contributions added them.
 	defineUnlessProvided(registry, S.nationalSources, {
 		needs: sourceNeeds,
-		build: (sources) => Object.values(sources).filter(isPresent),
+		build: (sources) => Object.values(sources).filter(isTruthy),
 	})
 
 	defineUnlessProvided(registry, S.nationalDatabases, {

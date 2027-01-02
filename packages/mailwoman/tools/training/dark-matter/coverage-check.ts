@@ -12,7 +12,6 @@
 
 import { countriesWithSupportTarget, hasCountry, type ISODateString } from "@mailwoman/codex/country/sets"
 import { SUPPORT_TARGETS, type SupportDepth, type SupportTarget } from "@mailwoman/codex/support"
-import { isoDate } from "@mailwoman/core/utils"
 import { CoordinateProvenance } from "@mailwoman/corpus/registers"
 import {
 	CONTINENT_IDS,
@@ -25,6 +24,7 @@ import {
 	type BCP47,
 	type GroupingID,
 } from "@mailwoman/registry"
+import { isoDate } from "@mailwoman/sdk/values/time"
 
 /**
  * Minimum manifest rows for a non-synthetic source before a zero-join count fails coverage verification.

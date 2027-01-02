@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { ComponentTag } from "@mailwoman/codex/component"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 /**
  *   The opt-in `dropped` surface reports spans that the flat projection couldn't represent.
  *
@@ -13,7 +14,6 @@ import type { ComponentTag } from "@mailwoman/codex/component"
 import { describe, expect, it } from "vitest"
 
 import { decodeAsJSON } from "#decoder/serialize/json"
-import type { AddressNode, AddressTree } from "#decoder/types"
 
 function node(tag: ComponentTag, value: string, children: AddressNode[] = []): AddressNode {
 	return { tag, value, start: 0, end: value.length, confidence: 1, children }

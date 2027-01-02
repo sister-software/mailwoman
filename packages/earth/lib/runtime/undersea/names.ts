@@ -7,6 +7,7 @@
  */
 
 import { foldCaseWhitespace, stripCombiningMarks } from "@mailwoman/normalize/fold"
+import { lowerBound } from "@mailwoman/sdk/collections/binary-search"
 
 export type UnderseaGeometryKind = "point" | "line" | "polygon"
 
@@ -130,21 +131,4 @@ export class UnderseaIndex {
 
 		return results.slice(0, limit)
 	}
-}
-
-function lowerBound(keys: readonly string[], target: string): number {
-	let low = 0
-	let high = keys.length
-
-	while (low < high) {
-		const middle = (low + high) >>> 1
-
-		if (keys[middle]! < target) {
-			low = middle + 1
-		} else {
-			high = middle
-		}
-	}
-
-	return low
 }

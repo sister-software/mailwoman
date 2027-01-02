@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { GeocodeResult } from "@mailwoman/core/geocode"
-import { clamp } from "@mailwoman/core/math/numeric"
 import { lonLatToWorldPx, MapRenderer, TileSource, worldPxToLonLat, type MapFrame } from "@mailwoman/map-tui"
 import { CommandError } from "@mailwoman/platform-node/scripting/command"
+import { clamp } from "@mailwoman/sdk/math/numeric"
 import { Text, useApp, useInput, useWindowSize, type Key } from "ink"
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 

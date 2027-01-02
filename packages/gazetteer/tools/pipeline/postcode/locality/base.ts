@@ -31,12 +31,12 @@
  */
 
 import { pyRound } from "@mailwoman/core/math/numeric"
-import { isoDate, isoSecondsUTC } from "@mailwoman/core/utils"
 import { LayerTier } from "@mailwoman/license/publication"
 import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { tryParsingJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
+import { isoDate, isoSecondsUTC } from "@mailwoman/sdk/values/time"
 import type { ParsedGeometry } from "@mailwoman/spatial"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { geometryContains } from "@mailwoman/spatial/geometries/polygon"

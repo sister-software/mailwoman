@@ -8,7 +8,7 @@
  * Grades each result relative to the undeleted answer.
  */
 
-import type { ResolutionTier } from "@mailwoman/annotations/geo"
+import type { ResolutionTier } from "@mailwoman/sdk/wire/geocode"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
 import type { AblationGrade } from "#ablation/grades"

@@ -6,9 +6,9 @@
  * for retry after a coarse or unresolved geocode.
  */
 
-import type { ResolutionTier } from "@mailwoman/annotations/geo"
 import { HOUSE_NUMBER_REPETITION_INDEXES } from "@mailwoman/codex/labels/house-number/repetition"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
+import type { ResolutionTier } from "@mailwoman/sdk/wire/geocode"
 
 import { tierRank } from "#ablation/expectation"
 

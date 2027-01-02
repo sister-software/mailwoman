@@ -16,7 +16,7 @@
  */
 
 import { COMPONENT_TAGS, type ComponentTag } from "@mailwoman/codex/component"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { type DisposableDuckDB, type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
@@ -517,7 +517,7 @@ function classOf(tag: string): ComponentSupport["kind"] {
  * The first and last whitespace-delimited word of an open-class value, the two positions the index holds.
  */
 function headAndTailWords(value: string): Array<{ position: "first" | "last"; word: string }> {
-	const words = value.trim().split(/\s+/u).filter(isPresent)
+	const words = value.trim().split(/\s+/u).filter(isTruthy)
 
 	if (!words.length) return []
 

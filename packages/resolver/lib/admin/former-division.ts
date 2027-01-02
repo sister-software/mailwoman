@@ -12,8 +12,9 @@
  *   A value that no linked former division explains keeps the walk's result unchanged.
  */
 
-import { type AddressNode, collectNodes } from "@mailwoman/core/decoder"
+import { collectNodes } from "@mailwoman/core/decoder"
 import { type Ancestor, type FormerDivisionMatch, sprIDFromPlaceID } from "@mailwoman/core/resolver"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 
 /**
  * The metadata key an accepted node's stamp is stored under.

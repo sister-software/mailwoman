@@ -12,7 +12,6 @@
  * admin-only `parse --resolve`, and POI intent routing versus geocode abstention.
  */
 
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import {
 	type ClassifierOpts,
 	DEFAULT_CASE_NORMALIZATION,
@@ -32,6 +31,7 @@ import { createKindClassifier } from "@mailwoman/kind-classifier"
 import { ScriptRoutedClassifier, type RoutableClassifier } from "@mailwoman/neural/classifier/script-router"
 import { createAnchorRegionLookup } from "@mailwoman/neural/labels/postcode/anchor/regions"
 import { venueHeadLexicon } from "@mailwoman/poi-taxonomy/venue-heads"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it, vi } from "vitest"
 
 import { createRuntimePipeline } from "#engine/runtime-pipeline"

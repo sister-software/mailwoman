@@ -11,8 +11,8 @@
  */
 
 import type { ComponentTag } from "@mailwoman/codex/component"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
-import type { AddressNode, AddressTree } from "#decoder/types"
 import { unknownSpans } from "#decoder/unknown-spans"
 
 /**

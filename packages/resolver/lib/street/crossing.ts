@@ -9,8 +9,9 @@
  *   nearest settlement coordinate so unscoped intersections never jump elsewhere.
  */
 
-import { collectNodes, walkNodes, type AddressNode } from "@mailwoman/core/decoder"
+import { collectNodes, walkNodes } from "@mailwoman/core/decoder"
 import { sprIDFromPlaceID, type StreetCentroidLookup, type StreetCrossingHit } from "@mailwoman/core/resolver"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
 const STREET_NAME_TAGS = new Set(["street", "street_prefix", "street_prefix_particle", "street_suffix"])

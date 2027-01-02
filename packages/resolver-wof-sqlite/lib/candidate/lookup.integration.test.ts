@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import { NI_OSM_ID_BASE, OVERTURE_POSTAL_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { copyFileTo } from "@mailwoman/platform-node/fs/writers"
 import { createWOFResolver } from "@mailwoman/resolver"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilder, PathBuilderLike } from "path-ts"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"

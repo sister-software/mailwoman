@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { AbortKind, AbortReason } from "@mailwoman/sdk/async/abort"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it, vi } from "vitest"
 
-import type { AddressNode, AddressTree } from "#decoder/types"
 import {
 	createRequestContext,
 	type PipelineStage,

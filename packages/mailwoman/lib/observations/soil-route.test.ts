@@ -16,10 +16,10 @@
  *   A location outside every survey area produces no marker.
  */
 
-import type { AddressNode } from "@mailwoman/core/decoder"
 import type { QueryKind } from "@mailwoman/core/pipeline"
 import type { Resolver } from "@mailwoman/core/resolver"
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { buildSoilDatabase } from "@mailwoman/soil/sdk/build-soil"
 import {
 	FIXTURE_ORIGIN,

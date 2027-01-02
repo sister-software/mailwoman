@@ -23,7 +23,6 @@
  *   Neither command writes a token this build cannot verify.
  */
 
-import { isoDate } from "@mailwoman/core/utils"
 import {
 	isSelfServicePayload,
 	LicenseIntent,
@@ -66,6 +65,7 @@ import { writeLocalTextFile, writePrivateTextFile } from "@mailwoman/platform-no
 import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
 import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
+import { isoDate } from "@mailwoman/sdk/values/time"
 
 import { attributionReport, renderAttributionReport } from "#cli/native/commands/license/attribution"
 import {

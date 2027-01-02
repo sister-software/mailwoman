@@ -16,7 +16,6 @@
 
 import { LayerFreshnessPolicy } from "@mailwoman/core/layers"
 import { AddressLifecycleStatus } from "@mailwoman/core/resolver"
-import { isoSeconds } from "@mailwoman/core/utils"
 import { assertTierMatchesLicense, LayerTier } from "@mailwoman/license/publication"
 import { md5File } from "@mailwoman/platform-node/crypto/hash"
 import { currentSourcePath } from "@mailwoman/platform-node/data-root"
@@ -40,6 +39,7 @@ import {
 	stripArrondissement,
 } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
+import { isoSeconds } from "@mailwoman/sdk/values/time"
 import { basename, dirname, resolvePath, type PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

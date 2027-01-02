@@ -1,11 +1,27 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: MIT
 
 /**
- *   Base64url and UTF-8 on the web platform's own primitives, so the license key format has
- *   no `Buffer` in it and the same module runs under Node, a Cloudflare Worker and a browser.
+ * Web-platform hex, base64url, and UTF-8 encoding helpers with zero Node dependencies.
  */
 
+/**
+ * Encodes bytes as lowercase hexadecimal.
+ */
+export function toHex(input: ArrayBuffer | Uint8Array): string {
+	const bytes = input instanceof Uint8Array ? input : new Uint8Array(input)
+	let out = ""
+
+	for (const byte of bytes) {
+		out += byte.toString(16).padStart(2, "0")
+	}
+
+	return out
+}
+
+/**
+ * Encodes bytes as unpadded base64url text.
+ */
 export function toBase64URL(bytes: Uint8Array<ArrayBuffer>): string {
 	let binary = ""
 
@@ -16,6 +32,9 @@ export function toBase64URL(bytes: Uint8Array<ArrayBuffer>): string {
 	return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/u, "")
 }
 
+/**
+ * Decodes base64url text (padded or unpadded) into bytes.
+ */
 export function fromBase64URL(text: string): Uint8Array<ArrayBuffer> {
 	const padded = text
 		.replaceAll("-", "+")
@@ -32,13 +51,9 @@ export function fromBase64URL(text: string): Uint8Array<ArrayBuffer> {
 	return bytes
 }
 
+/**
+ * Encodes a UTF-8 string into bytes.
+ */
 export function utf8Bytes(text: string): Uint8Array<ArrayBuffer> {
 	return new TextEncoder().encode(text)
-}
-
-/**
- * @public
- */
-export function utf8Text(bytes: Uint8Array<ArrayBuffer>): string {
-	return new TextDecoder().decode(bytes)
 }

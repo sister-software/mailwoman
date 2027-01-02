@@ -9,7 +9,7 @@
  * A browser reads it through {@linkcode RemoteAutocompleteLookup}.
  */
 
-import type { UnifiedAutocompleteKind } from "@mailwoman/resolver/autocomplete"
+import type { AutocompleteSuggestion } from "@mailwoman/sdk/wire/autocomplete"
 
 /**
  * HTTP route path for prefix autocomplete on the gazetteer Worker.
@@ -25,49 +25,6 @@ export const AUTOCOMPLETE_DEFAULT_LIMIT = 8
  * Maximum suggestion count accepted by the autocomplete route.
  */
 export const AUTOCOMPLETE_MAX_LIMIT = 10
-
-/**
- * One prefix suggestion returned by `GET /v1/autocomplete`.
- */
-export interface AutocompleteSuggestion {
-	id: number
-	/**
-	 * The text inserted when the suggestion is picked.
-	 */
-	value: string
-	/**
-	 * Optional display label with disambiguating parent and country context.
-	 */
-	label?: string
-	/**
-	 * Concise parent hierarchy / disambiguation subtitle (for example `"New York, United States"`).
-	 */
-	subtitle?: string
-	/**
-	 * High-level entity kind for UI badges and target handling.
-	 */
-	kind?: UnifiedAutocompleteKind
-	placetype: string
-	country?: string
-	lat: number
-	lon: number
-	/**
-	 * Optional prominence score used to blend places with landmarks and streets.
-	 */
-	rank?: number
-	/**
-	 * Matched exonym or native-script alias when distinct from the primary display name.
-	 */
-	matchedAlias?: string
-	/**
-	 * Dataset or layer source identifier that produced the suggestion.
-	 */
-	source?: string
-	/**
-	 * Whether selecting this suggestion resolves directly (`"select"`) or refines the query (`"refine"`).
-	 */
-	action?: "select" | "refine"
-}
 
 /**
  * Query options for {@linkcode RemoteAutocompleteLookup.suggest} and Worker RPC `autocomplete`.

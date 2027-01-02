@@ -12,6 +12,7 @@
  */
 
 import { memoizeResettable } from "@mailwoman/sdk/async/memoize"
+import { Staging, type WebAssemblyAPI as SDKWebAssemblyAPI } from "@mailwoman/sdk/wasm/abi"
 
 import { readLocalBuffer } from "#fs/readers"
 
@@ -50,10 +51,7 @@ interface Deflate64Exports {
 /**
  * The members of the global `WebAssembly` object this module calls.
  */
-interface WebAssemblyAPI {
-	compile(bytes: Uint8Array<ArrayBuffer>): Promise<CompiledModule>
-	instantiate(module: CompiledModule, imports: object): Promise<{ exports: Deflate64Exports }>
-}
+type WebAssemblyAPI = Pick<SDKWebAssemblyAPI<Deflate64Exports>, "compile" | "instantiate">
 
 declare const WebAssembly: WebAssemblyAPI
 
@@ -79,55 +77,12 @@ const compiledModule = memoizeResettable((): Promise<CompiledModule> =>
 	readLocalBuffer(deflate64WASMURL()).then((bytes) => WebAssembly.compile(new Uint8Array(bytes)))
 )
 
-/**
- * A staging span in linear memory, kept while it is large enough and replaced when a chunk outgrows it.
- */
-class Staging {
-	ptr = 0
-	len = 0
-	readonly #exports: Deflate64Exports
-
-	constructor(exports: Deflate64Exports) {
-		this.#exports = exports
-	}
-
-	reserve(len: number): number {
-		if (len > this.len) {
-			this.release()
-			this.ptr = this.#exports.d64_alloc(len)
-			this.len = len
-		}
-
-		return this.ptr
-	}
-
-	release(): void {
-		if (this.len) {
-			this.#exports.d64_dealloc(this.ptr, this.len)
-		}
-
-		this.len = 0
-	}
-}
-
-/**
- * Inflate a raw Deflate64 stream.
- *
- * A method 9 zip member read with yauzl's `decompress: false` is such a stream.
- * Each yielded chunk is a fresh copy the consumer may keep.
- *
- * A consumer that stops early ends the source's iteration.
- * The decoder's memory is released on every exit.
- *
- * @category Files
- * @throws When the bytes are not a valid Deflate64 stream, or when the source ends
- * before the stream's final block.
- */
 export async function* inflateDeflate64(source: AsyncIterable<Uint8Array>): AsyncGenerator<Uint8Array> {
 	const { exports } = await WebAssembly.instantiate(await compiledModule(), {})
 	const decoder = exports.d64_new()
-	const input = new Staging(exports)
-	const output = new Staging(exports)
+	const allocator = { alloc: exports.d64_alloc, dealloc: exports.d64_dealloc }
+	const input = new Staging(allocator)
+	const output = new Staging(allocator)
 	const outputPtr = output.reserve(OUTPUT_SPAN)
 	let consumedTotal = 0
 

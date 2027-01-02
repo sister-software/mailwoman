@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { normalizeWhitespace } from "@mailwoman/core/strings/format"
 import { runFile } from "@mailwoman/platform-node/scripting/process"
+import { normalizeWhitespace } from "@mailwoman/sdk/strings/format"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { ParsedGeometry } from "@mailwoman/spatial"
 import type { PathBuilderLike } from "path-ts"

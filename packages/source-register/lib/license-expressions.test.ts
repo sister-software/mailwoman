@@ -9,7 +9,7 @@
  * Its `\s+(?:AND|OR)\s+` backtracks polynomially on a long whitespace run, and no register string has one.
  */
 
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { ExpressionOperator, licenseExpressionTerms, licenseWithoutException } from "@mailwoman/license/expression"
 import { licenseIdentifiers } from "@mailwoman/license/obligations"
 import { soldUnderCommercialTerms } from "@mailwoman/license/operations"
@@ -95,7 +95,7 @@ describe("the linear license-expression reader over the committed register", () 
 			)
 		)
 
-		const read = expressions.filter(isPresent)
+		const read = expressions.filter(isTruthy)
 
 		const mismatches = read.filter(
 			(expression) => soldUnderCommercialTerms(expression) !== oracle.soldUnderCommercialTerms(expression)

@@ -11,7 +11,6 @@
  *   which owns the alphabet, the separator and the digit counts.
  */
 
-import type { AddressTree } from "@mailwoman/core/decoder"
 import { collectNodes, firstNodeWhere } from "@mailwoman/core/decoder"
 import { GeocodeProfile, type GeocodeResult, GeocodeResultKind, resultKindForTier } from "@mailwoman/core/geocode"
 import { QueryIntentCode } from "@mailwoman/core/pipeline"
@@ -19,6 +18,7 @@ import type { ResolvedPlace, ResolverBackend } from "@mailwoman/core/resolver"
 import { createRecognizer } from "@mailwoman/recognizer"
 import { SpatialKind, spatial } from "@mailwoman/recognizer/spatial"
 import type { Validated } from "@mailwoman/recognizer/types"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { cellRadiusMeters, decodePlusCode, recoverNearestPlusCode } from "@mailwoman/spatial"
 import { isLatLonBounds } from "@mailwoman/spatial/bbox"
 

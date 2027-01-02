@@ -8,7 +8,7 @@
  * and `farZ` clipping plane across camera pitch, vertical field of view, zoom, and elevation.
  */
 
-import { clamp, smoothstep } from "@mailwoman/core/math/numeric"
+import { clamp, smoothstep } from "@mailwoman/sdk/math/numeric"
 import { mercatorMetersPerWorldUnit } from "@mailwoman/spatial/projection/web-mercator"
 
 /**

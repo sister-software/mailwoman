@@ -16,7 +16,7 @@
  */
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { formatPersonName } from "@mailwoman/record/name"
 import { CSVSpliterator } from "spliterator"
 
@@ -149,7 +149,7 @@ export function splitTxNotaryStreetLines(street: string): TxNotaryStreetLines {
  * The `unit` component for a street line's own trailing unit followed by the unit lines typed after it.
  */
 function withUnitLines(trailing: string | undefined, typed: readonly string[]): { unit?: string } {
-	const unit = [trailing, ...typed].filter(isPresent).join(" ")
+	const unit = [trailing, ...typed].filter(isTruthy).join(" ")
 
 	return unit ? { unit } : {}
 }

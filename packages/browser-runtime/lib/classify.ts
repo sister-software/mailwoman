@@ -15,12 +15,12 @@
 // Static imports with explicit bindings are fully analyzable.
 // Do not re-dynamize.
 import { type FlatTreeNode, flattenTreeNodes } from "@mailwoman/core/decoder"
-import type { AddressTree } from "@mailwoman/core/decoder/types"
 import type { AnchorRegionLookupLike, QueryShapeLite } from "@mailwoman/core/pipeline"
 import type { ParseResult, ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
 import type { KnownFormatHitView } from "@mailwoman/core/pipeline/types"
 import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
 import type { QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import type { FSTMatcherLike, MailwomanClassifierLike, ParseTraceLike } from "#types"
 

@@ -11,8 +11,8 @@
  *   the Gulf of Guinea coordinate. That point lies 10,450 km from the ZIP's address.
  */
 
-import type { AddressNode } from "@mailwoman/core/decoder"
 import { EMPTY_PLACE_FIELDS, type ResolvedPlace } from "@mailwoman/core/resolver"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import { decorateNode, isProminentAdminNode, isResolvedWithCoord, placeOfNode } from "#decorate-node"

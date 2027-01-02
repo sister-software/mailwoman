@@ -15,10 +15,11 @@ import { allKeyed } from "@mailwoman/core/async/promises"
  *     --base out/v180/model.onnx --cand out/v190-int8/model.onnx \
  *     --golden data/eval/external/oa-pt-coord-150.jsonl --default-country PT --n 30
  */
-import { type AddressTree, decodeAsJSON } from "@mailwoman/core/decoder"
+import { decodeAsJSON } from "@mailwoman/core/decoder"
 import { dataRootPath } from "@mailwoman/platform-node/data-root"
 import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { createWOFResolver } from "@mailwoman/resolver"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { resolvePath } from "path-ts"
 
 import { conventionCandidateDBPath } from "#engine/resolver-backend"

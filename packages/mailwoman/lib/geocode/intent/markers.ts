@@ -15,9 +15,9 @@
  *   Without collapsing coincident places first, every major city would look ambiguous.
  */
 
-import type { ResolutionTier } from "@mailwoman/annotations/geo"
-import type { AddressNode, AddressTree, QueryIntentMarker, QueryKind } from "@mailwoman/core"
+import type { QueryIntentMarker, QueryKind } from "@mailwoman/core"
 import { collectNodes } from "@mailwoman/core/decoder"
+import type { AddressNode, AddressTree, ResolutionTier } from "@mailwoman/sdk/wire/geocode"
 
 import {
 	type AblationPlace,

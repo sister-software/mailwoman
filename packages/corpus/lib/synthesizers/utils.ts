@@ -14,7 +14,7 @@ import {
 } from "@mailwoman/codex/us"
 import { mulberry32, sample } from "@mailwoman/core/math/random"
 import { escapeRegExp } from "@mailwoman/core/strings/regexp"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { stripCombiningMarks } from "@mailwoman/normalize/fold"
 import { matchCase } from "spliterator"
 
@@ -263,7 +263,7 @@ export const typoInject = augmentation("typo-inject", (row, emit) => {
 		return n
 	}
 
-	const values = Object.values(row.components).filter(isPresent)
+	const values = Object.values(row.components).filter(isTruthy)
 
 	const eligible = (Object.entries(row.components) as Array<[ComponentTag, string]>).filter(
 		([, v]) => v && ALPHA_NAME.test(v) && occurs(v) === 1 && !values.some((o) => o !== v && o.includes(v))

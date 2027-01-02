@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { ComponentTag } from "@mailwoman/codex/component"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
-import type { AddressNode, AddressTree } from "#decoder/types"
 import { isLossless, losslessSegments, unknownSpans } from "#decoder/unknown-spans"
 
 function node(tag: ComponentTag, start: number, end: number, value: string, children: AddressNode[] = []): AddressNode {

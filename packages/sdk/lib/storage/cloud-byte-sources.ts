@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: MIT
 
 /**
  * Thin cloud `ObjectByteSource` drivers over pure Web Fetch and WebCrypto.
@@ -9,15 +9,16 @@
  * readers read cloud object storage with zero heavyweight cloud SDK dependencies.
  */
 
+import { toHex } from "#crypto/encoding"
+import { parseContentLength } from "#http/headers"
 import {
 	type ObjectByteHead,
 	type ObjectByteRangeOptions,
 	type ObjectByteRangeResult,
 	type ObjectByteSource,
 	ObjectByteEtagMismatchError,
-} from "@mailwoman/sdk/storage/object-byte-source"
-
-import { isoSeconds } from "#utils/time"
+} from "#storage/object-byte-source"
+import { isoSeconds } from "#values/time"
 
 const HTTP_PRECONDITION_FAILED = 412
 const HTTP_NOT_FOUND = 404
@@ -41,24 +42,6 @@ export interface HTTPByteSourceOptions {
 	 * Optional dynamic header builder invoked per request (for example to refresh bearer tokens).
 	 */
 	getHeaders?: () => Promise<Readonly<Record<string, string>>> | Readonly<Record<string, string>>
-}
-
-function parseContentLength(headers: Headers): number {
-	const contentRange = headers.get("content-range")
-
-	if (contentRange) {
-		const slash = contentRange.lastIndexOf("/")
-
-		if (slash !== -1) {
-			const total = Number(contentRange.slice(slash + 1))
-
-			if (Number.isFinite(total) && total >= 0) return total
-		}
-	}
-
-	const contentLength = Number(headers.get("content-length"))
-
-	return Number.isFinite(contentLength) && contentLength >= 0 ? contentLength : 0
 }
 
 function mergeRequestHeaders(
@@ -186,16 +169,6 @@ export interface S3ByteSourceOptions {
 	sessionToken?: string
 	fetch?: typeof fetch
 	now?: () => Date
-}
-
-function toHex(bytes: Uint8Array): string {
-	let out = ""
-
-	for (const byte of bytes) {
-		out += byte.toString(16).padStart(2, "0")
-	}
-
-	return out
 }
 
 async function hmacSHA256(keyBytes: Uint8Array<ArrayBuffer>, message: string): Promise<Uint8Array<ArrayBuffer>> {

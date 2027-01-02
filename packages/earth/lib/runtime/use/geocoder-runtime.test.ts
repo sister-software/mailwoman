@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { ServiceRegistry } from "async-init"
 import { afterAll, afterEach, describe, expect, test, vi } from "vitest"
 

@@ -7,7 +7,6 @@ import type {
 	GeocodeResponse as CoreAPIGeocodeResponse,
 } from "@mailwoman/api/operations/geocode/address"
 import type { ReverseResponse as CoreAPIReverseResponse } from "@mailwoman/api/operations/reverse/point"
-import type { AddressTree as CoreAddressTree } from "@mailwoman/core/decoder"
 import type { StandardizedAddressProjection as CoreStandardizedAddressProjection } from "@mailwoman/core/geocode"
 import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import type {
@@ -17,6 +16,7 @@ import type {
 	GeocodeResponse,
 	ReverseResponse,
 	StandardizedAddressProjection,
+	AddressTree as CoreAddressTree,
 } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 

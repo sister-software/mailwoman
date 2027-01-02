@@ -20,7 +20,6 @@
  */
 
 import { type StreetSpanConvention, streetSpanConventionFor } from "@mailwoman/codex/labels/street/convention"
-import type { AddressTree } from "@mailwoman/core/decoder"
 import { walkNodes } from "@mailwoman/core/decoder"
 import { recordIDOf, recordIDSQL } from "@mailwoman/corpus/adapters/record-id"
 import { baseManifestFiles } from "@mailwoman/corpus/overlay/manifest"
@@ -35,6 +34,7 @@ import { sha256File, sha256Hex } from "@mailwoman/platform-node/crypto/hash"
 import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { readReleaseConfig, weightsPackageByCountry } from "@mailwoman/platform-node/repo/release-config"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import type { PathBuilderLike } from "path-ts"
 
 import type { BatterySpan } from "#tools/eval-harness/battery/classify"

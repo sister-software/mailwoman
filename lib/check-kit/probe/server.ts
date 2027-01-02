@@ -16,13 +16,13 @@
  * It then checks by process ID that the server and its descendants have exited.
  */
 
-import { isoSeconds } from "@mailwoman/core/utils"
 import { cacheRootPath } from "@mailwoman/platform-node/data-root"
 import { processExists } from "@mailwoman/platform-node/fs/lock"
 import { finished, openWriteStream } from "@mailwoman/platform-node/fs/streams"
 import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import { ProcessTask, type ProcessResult } from "@mailwoman/platform-node/scripting/process"
 import { type ClockLike, systemClock } from "@mailwoman/sdk/async/clock"
+import { isoSeconds } from "@mailwoman/sdk/values/time"
 import { resolvePath } from "path-ts"
 
 import { httpGet, type HTTPGetResult, type JSONProjection } from "#check-kit/http-get"

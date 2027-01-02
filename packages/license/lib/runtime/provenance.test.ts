@@ -5,14 +5,16 @@ import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/platform-node/fs/
 import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { copyFileTo, removePath, writeLocalBuffer, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
+import { fromBase64URL, toBase64URL, utf8Bytes } from "@mailwoman/sdk/crypto/encoding"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 import { describe, expect, it } from "vitest"
 
-import { fromBase64URL, toBase64URL, utf8Bytes, utf8Text } from "#crypto/base64url"
 import { signEd25519 } from "#crypto/ed25519"
 import { PROVENANCE_PREFIX, type ProvenanceManifest, type ProvenancePayload } from "#product/provenance"
 import { bindArtifacts, encodeProvenanceManifest, verifyProvenanceManifest } from "#runtime/provenance"
+
+const utf8Text = (bytes: Uint8Array<ArrayBuffer>): string => new TextDecoder().decode(bytes)
 
 interface ProvenanceFixtures {
 	trusted_provenance_keys: Record<string, string>

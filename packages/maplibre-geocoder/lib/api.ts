@@ -11,6 +11,7 @@
 
 import { stringifyJSON, tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { isPresent } from "@mailwoman/sdk/values/objects"
+import type { AutocompleteSuggestion } from "@mailwoman/sdk/wire/autocomplete"
 import type {
 	AddressTree,
 	AuthoritativeAssertion,
@@ -141,25 +142,6 @@ export interface MailwomanAutocompleteOptions {
 }
 
 /**
- * One prefix suggestion returned by `GET /v1/autocomplete`.
- */
-export interface MailwomanAutocompleteSuggestion {
-	id: number
-	value: string
-	label?: string
-	subtitle?: string
-	kind?: string
-	placetype: string
-	country?: string
-	lat: number
-	lon: number
-	rank?: number
-	matchedAlias?: string
-	source?: string
-	action?: "select" | "refine"
-}
-
-/**
  * Typed HTTP client for Mailwoman's native `/geocode`, `/reverse`, and `/v1/autocomplete` routes.
  */
 export interface MailwomanAPIClient {
@@ -167,7 +149,7 @@ export interface MailwomanAPIClient {
 	readonly autocompleteURL: URL | null
 	geocode(address: string, options?: MailwomanGeocodeOptions): Promise<StampedGeocodeResponse>
 	reverse(lat: number, lon: number, options?: MailwomanReverseOptions): Promise<StampedReverseResponse>
-	suggest(query: string, options?: MailwomanAutocompleteOptions): Promise<MailwomanAutocompleteSuggestion[]>
+	suggest(query: string, options?: MailwomanAutocompleteOptions): Promise<AutocompleteSuggestion[]>
 }
 
 /**
@@ -622,10 +604,7 @@ export function createMailwomanAPIClient(options: MailwomanAPIClientOptions): Ma
 			})
 		},
 
-		async suggest(
-			query: string,
-			requestOptions: MailwomanAutocompleteOptions = {}
-		): Promise<MailwomanAutocompleteSuggestion[]> {
+		async suggest(query: string, requestOptions: MailwomanAutocompleteOptions = {}): Promise<AutocompleteSuggestion[]> {
 			if (!autocompleteURL) return []
 
 			const trimmed = query.trim()
@@ -655,16 +634,11 @@ export function createMailwomanAPIClient(options: MailwomanAPIClientOptions): Ma
 				url.searchParams.set("sourceOrder", requestOptions.sourceOrder.trim())
 			}
 
-			const payload = await requestJSON<{ suggestions?: MailwomanAutocompleteSuggestion[] }>(
-				fetchFn,
-				url,
-				AUTOCOMPLETE_ROUTE,
-				{
-					method: "GET",
-					headers: { accept: "application/json", ...baseHeaders, ...requestOptions.headers },
-					signal: requestOptions.signal,
-				}
-			)
+			const payload = await requestJSON<{ suggestions?: AutocompleteSuggestion[] }>(fetchFn, url, AUTOCOMPLETE_ROUTE, {
+				method: "GET",
+				headers: { accept: "application/json", ...baseHeaders, ...requestOptions.headers },
+				signal: requestOptions.signal,
+			})
 
 			return Array.isArray(payload.suggestions) ? payload.suggestions : []
 		},

@@ -29,7 +29,8 @@
  *   n.nodeValue).join('').trim()` or XPath `text()` to get only the parent's own value.
  */
 
-import type { AddressNode, AddressTree } from "#decoder/types"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
+
 import { unknownSpans } from "#decoder/unknown-spans"
 import { formatPlaceID } from "#resolver/synthetic-id-ranges"
 

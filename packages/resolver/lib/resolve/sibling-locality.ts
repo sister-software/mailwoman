@@ -12,7 +12,7 @@
  * The gazetteer's containment decides which span is inner, so `London, Kensington` reads the same.
  */
 
-import { collectNodes, type AddressNode } from "@mailwoman/core/decoder"
+import { collectNodes } from "@mailwoman/core/decoder"
 import {
 	formatPlaceID,
 	type ResolvedPlace,
@@ -20,6 +20,7 @@ import {
 	type ResolverBackend,
 	sprIDFromPlaceID,
 } from "@mailwoman/core/resolver"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 
 import { adminContainmentVerdict, partitionByContainment } from "#admin/containment"
 import { decorateNode } from "#decorate-node"

@@ -10,7 +10,7 @@ import {
 	populationScoreUnmeasured,
 	referentialFromPopulation,
 } from "@mailwoman/core/resolver"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { jaroWinkler, levenshteinSimilarity, oneEditDistance } from "@mailwoman/match/comparators"
 import { weightedEditSimilarity } from "@mailwoman/match/weighted-edit"
 import {
@@ -484,7 +484,7 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 		if (!text) return []
 
 		const requestedPlacetypes = query.placetype
-			? (Array.isArray(query.placetype) ? query.placetype : [query.placetype]).filter(isPresent)
+			? (Array.isArray(query.placetype) ? query.placetype : [query.placetype]).filter(isTruthy)
 			: []
 
 		const wantsPostcode = requestedPlacetypes.includes("postalcode")

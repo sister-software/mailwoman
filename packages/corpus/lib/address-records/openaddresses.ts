@@ -6,7 +6,7 @@
  */
 
 import { escapeRegExp } from "@mailwoman/core/strings/regexp"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { AddressNameForm, collectAddressNames, type AddressRecord } from "@mailwoman/resolver-wof-sqlite/address/record"
 import {
 	canonicalizeRouteKey,
@@ -82,7 +82,7 @@ function withoutRepeatedPlace(street: string, row: OpenAddressesRunRecord, membe
 	if (!city) return street
 
 	const subdivision = openAddressesRunSubdivision(member)?.split("-")[1]
-	const states = [...new Set([row.region?.trim(), subdivision].filter(isPresent).map((state) => state.toUpperCase()))]
+	const states = [...new Set([row.region?.trim(), subdivision].filter(isTruthy).map((state) => state.toUpperCase()))]
 	const postcode = row.postcode?.trim()
 	const zip = postcode ? /^(\d{5})(?:-?\d{4})?$/u.exec(postcode)?.[1] : null
 
@@ -90,7 +90,7 @@ function withoutRepeatedPlace(street: string, row: OpenAddressesRunRecord, membe
 	const postcodePart = postcode ? `[\\s,]+${zip ? `${zip}(?:-?\\d{4})?` : escapeRegExp(postcode)}` : null
 
 	const tails = [statePart && (postcodePart ? `${statePart}(?:${postcodePart})?` : statePart), postcodePart].filter(
-		isPresent
+		isTruthy
 	)
 
 	if (!tails.length) return street

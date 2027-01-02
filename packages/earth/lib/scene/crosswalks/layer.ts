@@ -15,7 +15,7 @@ import { MailwomanBaseTileSetID, MailwomanStreetsTileSetID } from "@mailwoman/ca
 import { TRAIL_WIDTH_METERS } from "@mailwoman/cartographer/base/trails"
 import { hexToLinearRGB } from "@mailwoman/cartographer/styles/color"
 import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
-import { clamp } from "@mailwoman/core/math/numeric"
+import { clamp } from "@mailwoman/sdk/math/numeric"
 import { linearPolylines } from "@mailwoman/spatial/geometries/line-string"
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap, MapSourceDataEvent } from "maplibre-gl"
 

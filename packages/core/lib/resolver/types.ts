@@ -3,8 +3,8 @@
 
 import type { PlacetypeMap } from "@mailwoman/codex/labels/placetype-map"
 import type { NameMatch } from "@mailwoman/evidence"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 
-import type { AddressTree } from "#decoder/types"
 import type { GazetteerArtifactCoverage } from "#resolver/coverage-facts"
 import type {
 	AddressPointLookup,

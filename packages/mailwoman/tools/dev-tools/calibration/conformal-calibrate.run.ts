@@ -49,7 +49,7 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import { makeGlibcLcgFloat64, shuffleBy } from "@mailwoman/core/math/random"
 import { median } from "@mailwoman/core/math/stats"
 import { tempRootPath } from "@mailwoman/platform-node/data-root"
@@ -57,6 +57,7 @@ import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { runIfScript } from "@mailwoman/platform-node/scripting"
 import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { createWOFResolver } from "@mailwoman/resolver"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { JSONSpliterator } from "spliterator"
 

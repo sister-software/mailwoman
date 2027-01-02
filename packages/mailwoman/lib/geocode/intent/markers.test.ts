@@ -7,8 +7,8 @@
  *   so a broken collapse fires on every capital while the correctness tests still pass.
  */
 
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import type { QueryKind } from "@mailwoman/core/pipeline"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, test } from "vitest"
 
 import { DECISIVE_MARGIN_LOG10 } from "#ablation/expectation"

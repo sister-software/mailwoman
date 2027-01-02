@@ -38,9 +38,9 @@ export type OutDirectoryName = typeof OutDirectoryName
 /**
  * The alias used to refer to the root of the repository in path builders.
  */
-export const RepoRootAlias = "mailwoman"
+const RepoRootAlias = "mailwoman"
 
-export type RepoRootAlias = typeof RepoRootAlias
+type RepoRootAlias = typeof RepoRootAlias
 
 // Depth shared by both trees: this file sits at `core/lib/paths.ts` and its emit at
 // `core/out/paths.js`, so "lib" here is the sibling of "out".

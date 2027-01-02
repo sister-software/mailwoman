@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { resultUsesOSMSource } from "@mailwoman/api-kit"
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import { ComponentMatchGrade, ComponentMatchGradeSchema, type GeocodeResult } from "@mailwoman/core/geocode"
 import type { AddressPointRecord } from "@mailwoman/core/resolver"
 import { LicenseObligation } from "@mailwoman/license/obligations"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import { extractGeocodeResult } from "#geocode/result"

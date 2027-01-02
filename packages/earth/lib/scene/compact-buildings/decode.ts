@@ -13,7 +13,7 @@ import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
 import type { LookBuildingsConfig } from "@mailwoman/cartographer/look"
 import { hexToByteRGB, type HighKeyToneOptions, remapHighKeyByteRGB } from "@mailwoman/cartographer/styles/color"
 import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
-import { clamp } from "@mailwoman/core/math/numeric"
+import { clamp } from "@mailwoman/sdk/math/numeric"
 import blockPalette from "@mailwoman/structures/data/facade/block-palette.json" with { type: "json" }
 
 import {

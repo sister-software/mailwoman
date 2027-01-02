@@ -10,9 +10,9 @@
  *   and the receipt sits beside the extract.
  */
 
-import { isoDate } from "@mailwoman/core/utils"
 import { assertVintage, snapshotSourcesRoot } from "@mailwoman/platform-node/data-root"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import type { PathBuilder, PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

@@ -1,9 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { ResolutionTier } from "@mailwoman/annotations/geo"
 import type { PostalStandard } from "@mailwoman/codex/address/standardize"
-import { decodeAsJSON, slotNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
+import { decodeAsJSON, slotNodes } from "@mailwoman/core/decoder"
 import {
 	type AddressPosition,
 	type AdminChoice,
@@ -30,7 +29,7 @@ import {
 	type StreetMatchKind,
 } from "@mailwoman/core/resolver"
 import type { OutcomeMembership } from "@mailwoman/core/resolver/outcome"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import type { NameMatch, TranscriptionCandidate } from "@mailwoman/evidence"
 import { summarizeLicense } from "@mailwoman/license/obligations"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
@@ -42,6 +41,7 @@ import {
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { readExtentWinner } from "@mailwoman/resolver/extent-winner"
 import { OUTCOME_SET_KEY } from "@mailwoman/resolver/outcome/fetch"
+import type { ResolutionTier, AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { isLatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
@@ -254,12 +254,12 @@ function adminPriorityFor(allNodes: readonly AddressNode[]): ReadonlyArray<strin
 function venueWordsLast(nodes: readonly AddressNode[], input: string): AddressNode[] {
 	const segments = computeQueryShape(input)
 		.segments.map(({ body }) => normalizeLocalityForKey(body))
-		.filter(isPresent)
+		.filter(isTruthy)
 
 	const venues = nodes
 		.filter((node) => node.tag === "venue")
 		.map((node) => normalizeLocalityForKey(node.value))
-		.filter(isPresent)
+		.filter(isTruthy)
 
 	if (!venues.length) return [...nodes]
 

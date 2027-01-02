@@ -11,10 +11,10 @@
  */
 
 import type { ServingRole } from "@mailwoman/core/layers"
-import { isoSeconds } from "@mailwoman/core/utils"
-import { isPlainObject } from "@mailwoman/core/values/objects"
 import { silentLogger } from "@mailwoman/logger"
 import { ResourceError } from "@mailwoman/sdk/errors/schema"
+import { isPlainObject } from "@mailwoman/sdk/values/objects"
+import { isoSeconds } from "@mailwoman/sdk/values/time"
 import { APIClient, isTransientResourceError } from "@mailwoman/transport"
 
 import {

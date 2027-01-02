@@ -8,15 +8,10 @@
  */
 
 import type { TileArchiveProvider, TileCatalogEntry } from "@mailwoman/api/tiles/source"
-import { type FileHandle, readLocalTextFile, sortedGlob } from "@mailwoman/platform-node/fs/readers"
-import { open, pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
-import {
-	ObjectByteEtagMismatchError,
-	type ObjectByteHead,
-	type ObjectByteRangeOptions,
-	type ObjectByteRangeResult,
-	type ObjectByteSource,
-} from "@mailwoman/sdk/storage/object-byte-source"
+import { readLocalTextFile, sortedGlob } from "@mailwoman/platform-node/fs/readers"
+import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { createDiskByteSource, type DiskByteSource } from "@mailwoman/platform-node/storage/disk-byte-source"
+import type { ObjectByteSource } from "@mailwoman/sdk/storage/object-byte-source"
 import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { type PathBuilder, type PathBuilderLike, resolvePathBuilder } from "path-ts"
 
@@ -31,59 +26,12 @@ function isSafeRelativeArchivePath(relativePath: string): boolean {
 }
 
 /**
- * Persistent local-file {@link ObjectByteSource} backed by one read-only `FileHandle`.
- */
-export class NodeFileByteSource implements ObjectByteSource, AsyncDisposable {
-	readonly key: string
-	readonly #handle: FileHandle
-	readonly #size: number
-	readonly #etag: string
-
-	private constructor(key: string, handle: FileHandle, size: number, etag: string) {
-		this.key = key
-		this.#handle = handle
-		this.#size = size
-		this.#etag = etag
-	}
-
-	static async open(key: string, filePath: string): Promise<NodeFileByteSource> {
-		const stats = await statPath(filePath)
-		const handle = await open(filePath, "r")
-		const etag = `"${stats.size}-${Math.trunc(stats.mtimeMs)}"`
-
-		return new NodeFileByteSource(key, handle, stats.size, etag)
-	}
-
-	async head(): Promise<ObjectByteHead> {
-		return { size: this.#size, etag: this.#etag }
-	}
-
-	async readRange(offset: number, length: number, options?: ObjectByteRangeOptions): Promise<ObjectByteRangeResult> {
-		if (options?.etag != null && options.etag !== this.#etag) {
-			throw new ObjectByteEtagMismatchError(`ETag mismatch for ${this.key}`)
-		}
-
-		const buffer = Buffer.alloc(length)
-		const { bytesRead } = await this.#handle.read(buffer, 0, length, offset)
-
-		return {
-			data: buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + bytesRead),
-			etag: this.#etag,
-		}
-	}
-
-	async [Symbol.asyncDispose](): Promise<void> {
-		await this.#handle[Symbol.asyncDispose]()
-	}
-}
-
-/**
  * Directory-backed {@link TileArchiveProvider} serving local `.pmtiles` files and cell-manifest folders.
  */
 export class NodeFileTileSource implements TileArchiveProvider, AsyncDisposable {
 	readonly #root: PathBuilder
 	readonly #catalog: readonly TileCatalogEntry[]
-	readonly #handles = new Map<string, NodeFileByteSource>()
+	readonly #handles = new Map<string, DiskByteSource>()
 
 	private constructor(root: PathBuilder, catalog: readonly TileCatalogEntry[]) {
 		this.#root = root
@@ -149,7 +97,7 @@ export class NodeFileTileSource implements TileArchiveProvider, AsyncDisposable 
 
 		if (!(await pathExists(filePath))) return null
 
-		const opened = await NodeFileByteSource.open(archiveName, filePath)
+		const opened = createDiskByteSource(filePath, archiveName)
 
 		this.#handles.set(archiveName, opened)
 

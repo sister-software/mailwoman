@@ -25,7 +25,6 @@
 
 import { isUSStateAbbreviation } from "@mailwoman/codex/us/state"
 import { normalizeZIPCode } from "@mailwoman/codex/us/zipcode"
-import { isoDate } from "@mailwoman/core/utils"
 import { sha256File } from "@mailwoman/platform-node/crypto/hash"
 import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
 import { statPath } from "@mailwoman/platform-node/fs/readers/stat"
@@ -38,6 +37,7 @@ import {
 	writeLocalJSONFile,
 } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import { APIClient } from "@mailwoman/transport"
 import { arcGISFields, arcGISInteger, arcGISText, pageArcGISLayer, readArcGISJSON } from "@mailwoman/transport/arcgis"
 import { PathBuilder, type PathBuilderLike } from "path-ts"

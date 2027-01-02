@@ -8,9 +8,9 @@
  */
 
 import { DEFAULT_PLACETYPE_MAP } from "@mailwoman/codex/labels/placetype-map"
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import type { LandmarkHit, ResolvedPlace, ResolveOpts, ResolverBackend } from "@mailwoman/core/resolver"
 import { OutcomeLayer } from "@mailwoman/core/resolver/outcome"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import { BARE_SUBLOCALITY_BANDS } from "#bare-toponym-race"
 import { OUTCOME_SET_KEY, OUTCOME_TARGET_KEY, outcomeOrderOf, secondFetchQuery } from "#outcome/fetch"

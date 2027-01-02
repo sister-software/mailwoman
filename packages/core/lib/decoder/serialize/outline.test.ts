@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { expect, test } from "vitest"
 
 import { decodeAsOutline } from "#decoder/serialize/outline"
-import type { AddressNode } from "#decoder/types"
 
 function node(tag: AddressNode["tag"], value: string, start: number, children: AddressNode[] = []): AddressNode {
 	return { tag, value, start, end: start + value.length, confidence: 1, children }

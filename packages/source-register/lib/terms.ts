@@ -112,7 +112,7 @@ export interface RegisterRowTerms {
 	because: string
 }
 
-const firstSentence = (text: string): string => text.split(/(?<=[.!?])\s/u, 1)[0]!
+export const firstSentence = (text: string): string => text.split(/(?<=[.!?])\s/u, 1)[0]!
 
 /**
  * Reads one register row's decision for redistributing its rows.

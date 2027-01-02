@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { SystemCode } from "@mailwoman/codex"
-import type { AddressTree, Calibrator } from "@mailwoman/core/decoder"
+import type { Calibrator } from "@mailwoman/core/decoder"
 import type { ModelArtifactIdentity } from "@mailwoman/core/geocode/shape-exposure"
 import type {
 	AnchorRegionLookupLike,
@@ -17,6 +17,7 @@ import type {
 	WordConsistencySetting,
 } from "@mailwoman/core/pipeline"
 import { SYSTEM_CODES } from "@mailwoman/postcode/systems"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import type { PathBuilderLike } from "path-ts"
 import { z } from "zod"
 

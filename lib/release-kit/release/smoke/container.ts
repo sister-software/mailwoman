@@ -14,7 +14,6 @@ import {
 	type layerschemadatabase,
 	writeLayerManifest,
 } from "@mailwoman/core/layers"
-import { isoSeconds } from "@mailwoman/core/utils"
 import { LayerTier } from "@mailwoman/license/publication"
 import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
@@ -34,6 +33,7 @@ import {
 	createCandidateTable,
 } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
+import { isoSeconds } from "@mailwoman/sdk/values/time"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { type PathBuilder, resolvePath } from "path-ts"
 

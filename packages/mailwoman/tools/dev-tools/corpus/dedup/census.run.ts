@@ -162,7 +162,7 @@ function report(label: string, tally: Tally, limit = 12): void {
  * The census looks up every row against the duplicated-hash array, so this runs once per row
  * and avoids a `Map` whose entry count would exceed what V8 holds.
  */
-function indexOfSorted(sorted: BigUint64Array, value: bigint): number {
+function indexOfSortedUint64(sorted: BigUint64Array, value: bigint): number {
 	let low = 0
 	let high = sorted.length - 1
 
@@ -279,7 +279,7 @@ for (const adapter of adapters) {
 	for await (const row of JSONSpliterator.fromAsync<CanonicalRow>(path)) {
 		index++
 
-		const slot = indexOfSorted(repeatedHashes, hashKey(canonicalDedupKey(row)))
+		const slot = indexOfSortedUint64(repeatedHashes, hashKey(canonicalDedupKey(row)))
 		let rowHeldKey = false
 		let rowNewKey = false
 

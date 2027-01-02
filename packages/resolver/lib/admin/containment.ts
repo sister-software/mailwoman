@@ -8,8 +8,8 @@
  *   The resolver walk partitions again after fame and anchor re-ranking.
  */
 
-import { firstNodeWhere, type AddressNode } from "@mailwoman/core/decoder"
-
+import { firstNodeWhere } from "@mailwoman/core/decoder"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 /**
  * Find the first non-empty region-tagged span anywhere in a tree — the qualifier the
  * walk threads onto locality lookups, deliberately the same node the admin-coherence

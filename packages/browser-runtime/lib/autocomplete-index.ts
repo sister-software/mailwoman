@@ -12,7 +12,7 @@
  */
 
 import { Ancestrie, autocomplete } from "@mailwoman/ancestrie"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { memoizeResettable } from "@mailwoman/sdk/async/memoize"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
@@ -148,7 +148,7 @@ const MAX_EXPANSION_DEPTH = 4
  * The builder and the query both call this, so a query and an entry never disagree on what a token is.
  */
 export function autocompleteTokens(text: string): string[] {
-	return String(normalizeLocalityForKey(text)).split(" ").filter(isPresent)
+	return String(normalizeLocalityForKey(text)).split(" ").filter(isTruthy)
 }
 
 const HAN_BUCKET_COUNT = 8

@@ -8,9 +8,10 @@
  */
 
 import type { BIOLabel } from "@mailwoman/codex/component"
-import { type AddressNode, buildAddressTree, collectNodes } from "@mailwoman/core/decoder"
+import { buildAddressTree, collectNodes } from "@mailwoman/core/decoder"
 import type { DecoderToken } from "@mailwoman/core/decoder/types"
 import type { AddressPointLookup } from "@mailwoman/core/resolver"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, test } from "vitest"
 
 import {

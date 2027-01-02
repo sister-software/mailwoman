@@ -6,8 +6,8 @@
  *   when their source has no content.
  */
 
-import type { AddressTree } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import { outputLines } from "#cli/debug-view/output-lines"

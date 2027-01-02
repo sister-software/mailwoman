@@ -14,11 +14,11 @@
 
 import type { ComponentTag } from "@mailwoman/codex/component"
 import type { PlacetypeMap } from "@mailwoman/codex/labels/placetype-map"
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import { loneValueNode } from "@mailwoman/core/decoder"
 import type { ResolvedPlace, ResolverBackend } from "@mailwoman/core/resolver"
 import { OutcomeRequestError } from "@mailwoman/core/resolver/outcome"
 import { PLACETYPE_SPECIFICITY } from "@mailwoman/gazetteer/whosonfirst/placetypes/specificity"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 /**
  * The tree's single value-containing node when it is locality-tagged, else null.

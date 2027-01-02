@@ -9,12 +9,3 @@ export const formatQuantity = (quantity: number) => {
 		maximumFractionDigits: 2,
 	})
 }
-
-/**
- * Format a duration for display.
- */
-export const formatMinutes = (minutes: number) => {
-	return minutes.toLocaleString("en-US", {
-		maximumFractionDigits: 2,
-	})
-}

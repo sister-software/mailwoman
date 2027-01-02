@@ -51,7 +51,7 @@ import { OFFICIAL_LANGUAGES } from "@mailwoman/codex/country/official-languages"
 import { postalTownPlacetypeForCountry } from "@mailwoman/codex/labels/placetype-map"
 import { foldToken } from "@mailwoman/codex/names/normalize"
 import { hashFNV1a } from "@mailwoman/core/coarse-placer/fnv-hash"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import type { WhosOnFirstPlacetype } from "@mailwoman/gazetteer/whosonfirst"
 
 import { regionCodeFor } from "#adapters/wof/admin/json/region-codes"
@@ -629,7 +629,7 @@ export function nameSlotsFor(rec: WOFRecord): NameSlot[] {
 
 	const ranked = slots
 		.map((slot) => slot.language)
-		.filter(isPresent)
+		.filter(isTruthy)
 		.toSorted((a, b) => rank(a) - rank(b) || a.localeCompare(b))
 
 	// Every official and served language keeps its hierarchy, and other languages fill the cap's remaining room.

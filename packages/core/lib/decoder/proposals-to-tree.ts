@@ -6,8 +6,8 @@
  */
 
 import type { ComponentTag } from "@mailwoman/codex/component"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
-import type { AddressNode, AddressTree } from "#decoder/types"
 import type { Span } from "#tokenization"
 import type { ClassificationProposal, ClassificationProposalSource } from "#types"
 

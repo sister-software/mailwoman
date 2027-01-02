@@ -11,7 +11,7 @@
  */
 
 import { sprIDFromPlaceID } from "@mailwoman/core/resolver"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { QUERY_SHAPES, type QueryShape } from "@mailwoman/corpus/tools/recipes/prominent/places"
 import { type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { DEFAULT_WEIGHTS_LOCALE } from "@mailwoman/neural/weights/families"
@@ -796,7 +796,7 @@ export async function gradeGeocodes(options: { out: string }): Promise<string> {
 					g.observed_country ?? "-",
 					g.km ?? "-",
 					[g.geo ? null : "place", g.components ? null : "components", g.coherent ? null : "incoherent"]
-						.filter(isPresent)
+						.filter(isTruthy)
 						.join(", "),
 				])
 			}

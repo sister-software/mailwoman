@@ -7,8 +7,7 @@
  */
 
 import { hashFNV1a } from "@mailwoman/core/coarse-placer/fnv-hash"
-import { walkNodes, type AddressNode } from "@mailwoman/core/decoder"
-import type { AddressTree } from "@mailwoman/core/decoder/types"
+import { walkNodes } from "@mailwoman/core/decoder"
 import type { ComponentMatch } from "@mailwoman/core/pipeline/client-result"
 import {
 	EMPTY_PLACE_FIELDS,
@@ -20,6 +19,7 @@ import {
 } from "@mailwoman/core/resolver"
 import { areaPostcodeLeadsLocality, isUnitGradePostcodeHit } from "@mailwoman/postcode/systems"
 import { createWOFResolver } from "@mailwoman/resolver/resolve"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 export interface MailwomanLookupLike {
 	findPlace: (q: {

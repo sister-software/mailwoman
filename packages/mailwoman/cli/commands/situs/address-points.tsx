@@ -335,7 +335,7 @@ export function overtureAddressLevelsProjection(country: string): OvertureAddres
  * Builds an address-point database that maps `(street, number)` within a postcode
  * or locality scope to an exact point, then prints its provenance summary.
  *
- * `--country` builds one national database for `OvertureNationalDatabaseProvider`.
+ * `--country` builds one national database for `NationalRegisterDatabaseProvider`.
  * `--state` with `--oa-csv` builds one US state database from OpenAddresses CSVs.
  *
  * The Overture US path in `--state` is retired.

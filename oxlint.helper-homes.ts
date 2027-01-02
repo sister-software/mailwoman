@@ -39,14 +39,14 @@ export const HELPER_HOMES: readonly HelperHome[] = [
 	{
 		id: "iso-date",
 		signature: { kind: "method-chain", chain: ["toISOString", "slice"], arguments: [0, 10] },
-		specifier: "@mailwoman/core/utils",
+		specifier: "@mailwoman/sdk/values/time",
 		symbol: "isoDate",
 		reason: "the UTC calendar date as `YYYY-MM-DD`",
 	},
 	{
 		id: "iso-seconds",
 		signature: { kind: "method-chain", chain: ["toISOString", "replace"] },
-		specifier: "@mailwoman/core/utils",
+		specifier: "@mailwoman/sdk/values/time",
 		symbol: "isoSeconds (`Z` suffix) or isoSecondsUTC (`+00:00`, the Python manifest shape)",
 		reason: "the UTC instant at second precision",
 	},

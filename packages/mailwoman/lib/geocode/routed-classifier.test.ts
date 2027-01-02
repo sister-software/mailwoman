@@ -7,7 +7,7 @@
  *   A classifier without `forInput` is unchanged.
  */
 
-import type { AddressTree } from "@mailwoman/core/decoder"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it, vi } from "vitest"
 
 import { type GeocodeClassifier, parseForGeocode } from "#geocode"

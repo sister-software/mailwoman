@@ -1,10 +1,18 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, test } from "vitest"
 
 import type { BIOLabel, ComponentTag } from "#component"
 import { bareBIOTag, BIO_LABELS, COMPONENT_TAGS } from "#component"
+
+type SDKComponentTag = AddressNode["tag"]
+type AssertAssignable<T extends U, U> = [T, U]
+type _CodexToSDK = AssertAssignable<ComponentTag, SDKComponentTag>
+type _SDKToCodex = AssertAssignable<SDKComponentTag, ComponentTag>
+const _tagParityCheck: [_CodexToSDK, _SDKToCodex] | null = null
+void _tagParityCheck
 
 describe("COMPONENT_TAGS", () => {
 	test("every tag is unique", () => {

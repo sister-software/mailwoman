@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { isStreetDirectionalToken } from "@mailwoman/codex/us"
-import { walkNodes, type AddressNode } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import {
 	type AddressPointHit,
 	type AddressPointLookup,
@@ -11,6 +11,7 @@ import {
 	type StreetCentroidHit,
 	type WorkBudgetTracker,
 } from "@mailwoman/core/resolver"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 
 import { foldName } from "#fold-name"
 

@@ -7,7 +7,7 @@
  * The caller injects geocoding, so this package never imports the neural parser, resolver, or extracts.
  */
 
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import type { AddressGeocode, PostalAddress } from "@mailwoman/record"
 import { canonicalizeOrganizationName, parsePersonName, toPostalAddress, withGeocode } from "@mailwoman/record"
 import type { PathBuilderLike } from "path-ts"
@@ -177,7 +177,7 @@ export function pick(row: Record<string, string>, columns?: string | string[], s
 
 	const value = list
 		.map((c) => row[c])
-		.filter(isPresent)
+		.filter(isTruthy)
 		.join(separator)
 		.trim()
 

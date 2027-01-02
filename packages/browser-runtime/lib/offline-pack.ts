@@ -11,6 +11,8 @@
  * and standalone DIGIPIN and Plus Code decoding run with zero network connectivity.
  */
 
+import { toHex } from "@mailwoman/sdk/crypto/encoding"
+
 import { DEFAULT_LOCALE } from "#classify"
 import { ArtifactIntegrityError } from "#integrity"
 import {
@@ -366,10 +368,6 @@ function defaultFSTFilenameTag(locale: string): string {
 	}
 
 	return locale.trim().toLowerCase()
-}
-
-function toHex(digest: ArrayBuffer): string {
-	return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("")
 }
 
 async function computeSHA256Hex(bytes: Uint8Array<ArrayBuffer>): Promise<string | null> {

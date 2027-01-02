@@ -21,7 +21,7 @@
  */
 
 import { isMailwomanWOFID, nextMailwomanWOFID } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { levenshteinSimilarity } from "@mailwoman/match/comparators"
 import { readUnquotedTSV } from "@mailwoman/platform-node/fs/delimited"
 import { sortedGlob } from "@mailwoman/platform-node/fs/readers"
@@ -419,13 +419,13 @@ export async function backfillGeoNamesPlaces(options: GeoNamesBackfillOptions): 
 	// A WOF id is unique across every repository, so the minter reads the mailwoman range in all of them.
 	// A caller that writes several forks at once gives each run its own block through `firstID`,
 	// because two runs that both read the range would mint the same ids.
-	const minted = isPresent(options.firstID)
+	const minted = isTruthy(options.firstID)
 		? null
 		: await mailwomanWOFIDs(await sortedGlob(reposRoot, "whosonfirst-data-*", { onlyFiles: false }))
 
 	let nextBlockID = options.firstID ?? 0
 
-	if (isPresent(options.firstID) && !isMailwomanWOFID(options.firstID)) {
+	if (isTruthy(options.firstID) && !isMailwomanWOFID(options.firstID)) {
 		throw new RangeError(`geonames backfill: firstID ${options.firstID} is outside the mailwoman WOF id range`)
 	}
 
@@ -478,7 +478,7 @@ export async function backfillGeoNamesPlaces(options: GeoNamesBackfillOptions): 
 		const filedUnder = around
 			? null
 			: (CODED_LEVELS.map((level) => divisionRecords.get(divisions.get(codePathKey(place.codes, level)) ?? -1)).find(
-					isPresent
+					isTruthy
 				) ?? null)
 
 		const parent = around ?? filedUnder
@@ -575,10 +575,10 @@ export async function backfillGeoNamesPlaces(options: GeoNamesBackfillOptions): 
 		})
 	}
 
-	await stateGeoNamesRows(newRecords.filter(isPresent), PathBuilder.from(options.geonamesDir)(`${country}.txt`))
+	await stateGeoNamesRows(newRecords.filter(isTruthy), PathBuilder.from(options.geonamesDir)(`${country}.txt`))
 
 	if (!options.dryRun) {
-		for (const record of newRecords.filter(isPresent)) {
+		for (const record of newRecords.filter(isTruthy)) {
 			await writeWOFRecord(repoDir, record)
 		}
 	}

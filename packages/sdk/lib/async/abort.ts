@@ -98,3 +98,10 @@ export function abortKindOf(signal: AbortSignal): AbortKind | null {
 
 	return AbortKind.Caller
 }
+
+/**
+ * Checks whether `error` is an `AbortError` raised by an aborted `AbortSignal` or `fetch`.
+ */
+export function isAbortError(error: unknown): boolean {
+	return error instanceof Error && error.name === "AbortError"
+}

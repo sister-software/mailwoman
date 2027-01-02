@@ -7,9 +7,10 @@
 
 import { NegativeOutcomeKindSchema, RegionGeometryRole } from "@mailwoman/evidence"
 import type { BCP47 } from "@mailwoman/registry/types"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { z } from "zod"
 
-import { type AddressTree, AddressTreeSchema } from "#decoder/types"
+import { AddressTreeSchema } from "#decoder/types"
 import type { MachinePreferences } from "#pipeline/preferences"
 import type { ResolveOpts, Resolver, ResolverBackend } from "#resolver/types"
 import type { Section } from "#types/classifier"

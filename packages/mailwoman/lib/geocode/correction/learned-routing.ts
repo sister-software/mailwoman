@@ -14,7 +14,6 @@
  * 5. Private and BYOD data never enters shared caches, logs, or training sinks.
  */
 
-import type { AddressTree } from "@mailwoman/core/decoder"
 import { type GeocodeResult, StandardizationAction } from "@mailwoman/core/geocode"
 import { isODbLPlaceID, isODbLSyntheticPlaceID, type WorkBudgetTracker } from "@mailwoman/core/resolver"
 import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
@@ -39,6 +38,7 @@ import {
 	type CorrectionFixAuthorizationReason,
 	type MixedScriptProfileResult,
 } from "@mailwoman/resolver/ranking/learned-ranker/script"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import {
 	checkExactDeterministicMatch,

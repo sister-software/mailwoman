@@ -20,7 +20,7 @@
  */
 
 import { nextMailwomanWOFID } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { sortedGlob } from "@mailwoman/platform-node/fs/readers"
 import { ogr2ogrGeoJSONSeq } from "@mailwoman/spatial/tools/ogr/stream"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
@@ -199,7 +199,7 @@ export async function backfillCountyEquivalents(
 		if (absent.length || !geoids.length) {
 			result.incomplete.push({ geoid: county.geoid, name: county.name, absent })
 		} else {
-			members.set(county.geoid, records.filter(isPresent))
+			members.set(county.geoid, records.filter(isTruthy))
 		}
 	}
 
@@ -216,15 +216,15 @@ export async function backfillCountyEquivalents(
 
 		const branch = hierarchyOf(records[0]!)[0] ?? {}
 
-		if (!isPresent(branch.region_id)) throw new Error(`${county.geoid}: its first subdivision states no region`)
+		if (!isTruthy(branch.region_id)) throw new Error(`${county.geoid}: its first subdivision states no region`)
 
 		const id = nextMailwomanWOFID(minted)
 
 		minted.add(id)
 
 		const hierarchy = {
-			...(isPresent(branch.continent_id) ? { continent_id: branch.continent_id } : {}),
-			...(isPresent(branch.country_id) ? { country_id: branch.country_id } : {}),
+			...(isTruthy(branch.continent_id) ? { continent_id: branch.continent_id } : {}),
+			...(isTruthy(branch.country_id) ? { country_id: branch.country_id } : {}),
 			county_id: id,
 			region_id: branch.region_id,
 		}

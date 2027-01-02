@@ -15,7 +15,6 @@ import { isAbsolute, relative, resolvePath, sep, type PathBuilderLike } from "pa
 
 import { assertIsDirectory, assertIsFile, tryStat } from "#fs/readers/stat"
 import { makeDirectories, removeDirectory, removeFile } from "#fs/writers"
-import type { WorkspacePackages, WorkspacePackage } from "#module/workspace"
 
 export interface CleanOptions {
 	/**
@@ -110,51 +109,4 @@ export async function cleanFile(filePath: PathBuilderLike, options: CleanOptions
 	if (!options.dryRun) {
 		await removeFile(target, stats)
 	}
-}
-
-export interface WorkspaceCleanOptions {
-	/**
-	 * Validate the workspace cleanup without changing the filesystem.
-	 */
-	dryRun?: boolean
-}
-
-function workspaceCleanOptions(workspaces: WorkspacePackages, options: WorkspaceCleanOptions): CleanOptions {
-	return { allowedRoots: workspaces.generatedDirectoryRoots, dryRun: options.dryRun }
-}
-
-/**
- * Clean one workspace's compiled TypeScript output.
- */
-export function cleanCompiledArtifacts(
-	workspaces: WorkspacePackages,
-	packageName: WorkspacePackage,
-	options: WorkspaceCleanOptions = {}
-): Promise<void> {
-	return cleanDirectory(workspaces.tsOutPathBuilder(packageName), workspaceCleanOptions(workspaces, options))
-}
-
-/**
- * Clean one workspace's distribution output.
- */
-export function cleanDistributionArtifacts(
-	workspaces: WorkspacePackages,
-	packageName: WorkspacePackage,
-	options: WorkspaceCleanOptions = {}
-): Promise<void> {
-	return cleanDirectory(workspaces.distPathBuilder(packageName), workspaceCleanOptions(workspaces, options))
-}
-
-/**
- * Clean one workspace's generated distribution subtree.
- */
-export function cleanGeneratedArtifacts(
-	workspaces: WorkspacePackages,
-	packageName: WorkspacePackage,
-	options: WorkspaceCleanOptions = {}
-): Promise<void> {
-	return cleanDirectory(
-		workspaces.distPathBuilder(packageName, "generated"),
-		workspaceCleanOptions(workspaces, options)
-	)
 }

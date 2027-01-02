@@ -11,7 +11,7 @@ import { type PostalStandard, standardizeComponents } from "@mailwoman/codex/add
 import type { ComponentTag } from "@mailwoman/codex/component"
 import { POSTCODE_PREFIX_RECORDS } from "@mailwoman/codex/labels/postcode/documented-forms"
 import { allowsScriptEdit1Recovery, foldLatinNonNFKD } from "@mailwoman/codex/names/script-folds"
-import { walkNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import type {
 	FieldCorrection,
 	GeocodeResult,
@@ -38,6 +38,7 @@ import {
 	streetLocaleForSurface,
 	stripArrondissement,
 } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import {
 	collapseInternalWordBoundaries,

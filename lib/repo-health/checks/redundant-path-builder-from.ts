@@ -10,7 +10,7 @@
  *   Calls at `string | PathBuilderLike` boundaries remain permitted.
  */
 
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { resolveModulePath } from "@mailwoman/platform-node/module/resolvers"
 import { relative } from "path-ts"
@@ -132,7 +132,7 @@ export const redundantPathBuilderFromCheck: RepoCheck = {
 			})
 		)
 
-		const candidates = matched.filter(isPresent)
+		const candidates = matched.filter(isTruthy)
 
 		return findRedundantPathBuilderFrom(context.repoRoot, candidates)
 	},

@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { AddressTree } from "@mailwoman/core/decoder"
 import {
 	EMPTY_PLACE_FIELDS,
 	type AddressPointLookup,
 	type ResolvedPlace,
 	type Resolver,
 } from "@mailwoman/core/resolver"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import { corroborateLocalityByStreet } from "#geocode/scope/street-locality"

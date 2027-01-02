@@ -8,7 +8,7 @@
  * Relaxes completely to `0` before street-level WebGL2 layers appear at z13.5+.
  */
 
-import { smoothstep } from "@mailwoman/core/math/numeric"
+import { smoothstep } from "@mailwoman/sdk/math/numeric"
 import { mercatorMetersPerWorldUnit } from "@mailwoman/spatial/projection/web-mercator"
 
 /**

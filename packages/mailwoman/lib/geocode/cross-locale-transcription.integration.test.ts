@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { AddressTree } from "@mailwoman/core/decoder"
 import type { StreetCentroidLookup } from "@mailwoman/core/resolver"
 import { EpistemicStatus, NameKind } from "@mailwoman/evidence"
 import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
@@ -12,6 +11,7 @@ import { buildPlaceSearchFTS } from "@mailwoman/resolver-wof-sqlite/fts"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { classifyWOFName } from "@mailwoman/resolver-wof-sqlite/schema/name-variant"
 import { createUnifiedSchema, populateAncestors } from "@mailwoman/resolver-wof-sqlite/schema/unified"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, test } from "vitest"
 

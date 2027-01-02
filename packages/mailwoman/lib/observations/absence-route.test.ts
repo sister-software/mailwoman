@@ -12,7 +12,6 @@
  *   row that failed from being rewritten into a row that passes.
  */
 
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import {
 	createLayerCoverageTable,
 	createLayerManifestTable,
@@ -26,6 +25,7 @@ import type { CompiledGeographicModel } from "@mailwoman/geographic-model"
 import { LayerTier } from "@mailwoman/license/publication"
 import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import type { POIDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { shortCellToInt } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { latLngToCell } from "@sister.software/h3"

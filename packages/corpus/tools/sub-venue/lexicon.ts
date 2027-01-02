@@ -5,11 +5,11 @@
  *   @file Builds the sub-venue designator lexicon from Wikidata, OSM and Overture fetch outputs.
  */
 
-import { isoDate } from "@mailwoman/core/utils"
 import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { statPath } from "@mailwoman/platform-node/fs/readers/stat"
 import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
 import { prettyJSON } from "@mailwoman/sdk/values/json"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import { basename, PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { extractAttestedPhrases, readSubVenueJSONL, type SubVenueHarvestRow } from "#subvenue/harvest"

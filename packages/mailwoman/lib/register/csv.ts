@@ -12,7 +12,6 @@
 
 import { createLayerManifestTable, LayerFreshnessPolicy, writeLayerManifest } from "@mailwoman/core/layers"
 import type { AddressPointRecordName } from "@mailwoman/core/resolver"
-import { isoDate } from "@mailwoman/core/utils"
 import { LayerTier } from "@mailwoman/license/publication"
 import { headerColumnIndex } from "@mailwoman/platform-node/fs/delimited"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
@@ -23,6 +22,7 @@ import {
 	createAddressSourceTable,
 } from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { Kysely } from "kysely"
 import { basename, dirname, resolvePath, type PathBuilderLike } from "path-ts"

@@ -9,7 +9,7 @@
  */
 
 import { PathLayer } from "@deck.gl/layers"
-import { clamp } from "@mailwoman/core/math/numeric"
+import { clamp } from "@mailwoman/sdk/math/numeric"
 import { metersPerDegreeAt } from "@mailwoman/spatial/distance"
 import { linearPolylines } from "@mailwoman/spatial/geometries/line-string"
 import {

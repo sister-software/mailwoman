@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { AddressTree } from "@mailwoman/core/decoder"
 import { StandardizationAction } from "@mailwoman/core/geocode"
 import { LayerFreshnessPolicy } from "@mailwoman/core/layers"
 import {
@@ -33,6 +32,7 @@ import {
 	LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
 	type LearnedCandidateRankerArtifact,
 } from "@mailwoman/resolver/ranking/learned-ranker"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it, vi } from "vitest"
 

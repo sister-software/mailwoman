@@ -8,7 +8,7 @@
 import { formatAddressRow } from "@mailwoman/codex/address/format"
 import { namesUSCounty } from "@mailwoman/codex/us/county"
 import { US_STATE_ABBREVIATIONS } from "@mailwoman/codex/us/state"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import type { PathBuilderLike } from "path-ts"
 
 import { rawTextDiscriminator } from "#adapters/record-id"
@@ -196,7 +196,7 @@ export async function* readNADRecords(
 		options.rowRange
 			? `file_row_number >= ${Math.trunc(options.rowRange.start)} AND file_row_number < ${Math.trunc(options.rowRange.end)}`
 			: null,
-	].filter(isPresent)
+	].filter(isTruthy)
 
 	const rows = openParquetRowStream<NADRecord>(parquetPath, {
 		columns: NAD_RECORD_COLUMNS,
@@ -238,7 +238,7 @@ export function nadUnitText(record: NADRecord): string | null {
 	const street = decomposeNADStreet(record)
 
 	const owned = new Set(
-		[record.LandmkName?.trim(), street?.street, street?.full].filter(isPresent).map((v) => v.toLowerCase())
+		[record.LandmkName?.trim(), street?.street, street?.full].filter(isTruthy).map((v) => v.toLowerCase())
 	)
 
 	const repeatsOwner = (part: string) => part.length > 1 && !/\d/u.test(part) && owned.has(part.toLowerCase())
@@ -284,7 +284,7 @@ export function nadHouseNumber(r: NADRecord): string | null {
 	const pre = (r.AddNum_Pre ?? "").toString().trim()
 	const suf = (r.AddNum_Suf ?? "").toString().trim()
 
-	return [pre, num, suf].filter(isPresent).join(" ").trim() || null
+	return [pre, num, suf].filter(isTruthy).join(" ").trim() || null
 }
 
 /**
@@ -318,9 +318,9 @@ export function decomposeNADStreet(r: NADRecord): DecomposedNADStreet | null {
 		const posTyp = (r.St_PosTyp ?? "").toString().trim()
 		const posDir = (r.St_PosDir ?? "").toString().trim()
 		const prefix = preDir || undefined
-		const street = [preTyp, preSep, name].filter(isPresent).join(" ")
-		const suffix = [posTyp, posDir].filter(isPresent).join(" ") || undefined
-		const full = [prefix, street, suffix].filter(isPresent).join(" ")
+		const street = [preTyp, preSep, name].filter(isTruthy).join(" ")
+		const suffix = [posTyp, posDir].filter(isTruthy).join(" ") || undefined
+		const full = [prefix, street, suffix].filter(isTruthy).join(" ")
 
 		return { prefix, street, suffix, full }
 	}

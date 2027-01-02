@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { GeocodeResponse } from "@mailwoman/api/operations/geocode/address"
-import type { AddressTree } from "@mailwoman/core/decoder"
 import { tryParsingJSON } from "@mailwoman/sdk/values/json"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { candidatesFromGeocode, RemoteGeocoderError, remoteGeocode } from "#runtime/remote-geocoder"

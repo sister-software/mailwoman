@@ -13,7 +13,6 @@ import {
 	type layerschemadatabase,
 	writeLayerManifest,
 } from "@mailwoman/core/layers"
-import { isoSeconds } from "@mailwoman/core/utils"
 import { LayerTier } from "@mailwoman/license/publication"
 import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import {
@@ -22,6 +21,7 @@ import {
 	createCandidateStagingTables,
 	createCandidateTable,
 } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
+import { isoSeconds } from "@mailwoman/sdk/values/time"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilder } from "path-ts"
 

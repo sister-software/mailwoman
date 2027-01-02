@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { AddressNode } from "@mailwoman/core/decoder"
 import {
 	EMPTY_PLACE_FIELDS,
 	type LandmarkLookup,
 	type ResolvedPlace,
 	type ResolverBackend,
 } from "@mailwoman/core/resolver"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import { decorateNode } from "#decorate-node"

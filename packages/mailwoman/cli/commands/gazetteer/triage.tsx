@@ -38,12 +38,12 @@ const GazetteerTriage: CommandComponent<typeof spec> = ({ options }) => {
 
 	const state = useCommandTask(async () => {
 		const {
-			utils: { isoDate },
+			time: { isoDate },
 			dataRoot: { dataRootPath },
 			paths: { wofDatabasePath },
 			triage: { CoverageVerdict, triageWOFCurrency },
 		} = await allKeyed({
-			utils: import("@mailwoman/core/utils"),
+			time: import("@mailwoman/sdk/values/time"),
 			dataRoot: import("@mailwoman/platform-node/data-root"),
 			paths: import("@mailwoman/resolver-wof-sqlite/paths"),
 			triage: import("@mailwoman/gazetteer/tools/pipeline/wof/triage"),

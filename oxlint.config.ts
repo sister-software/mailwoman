@@ -315,7 +315,8 @@ export default {
 			// `prefer-home` points at these files.
 			// The plugin and its test spell out the same shapes.
 			files: [
-				"packages/core/lib/utils/time.ts",
+				"packages/sdk/lib/values/time.ts",
+				"packages/sdk/lib/math/numeric.ts",
 				"packages/core/lib/math/random.ts",
 				"packages/platform-node/lib/repo/git.ts",
 				"packages/spatial/**/*.ts",

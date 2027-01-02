@@ -6,7 +6,7 @@
  */
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { formatPersonName } from "@mailwoman/record/name"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilderLike } from "path-ts"
@@ -145,7 +145,7 @@ export function createUsgovNPPESAdapter(): CorpusAdapter {
 
 				if (!split) continue
 
-				const unit = "po_box" in split ? "" : [split.unit, extractUnitFragment(address2)].filter(isPresent).join(" ")
+				const unit = "po_box" in split ? "" : [split.unit, extractUnitFragment(address2)].filter(isTruthy).join(" ")
 				const line = unit ? { ...split, unit } : split
 
 				const venue = orgName || formatPersonName({ given: firstName, family: lastName }, "short") || undefined

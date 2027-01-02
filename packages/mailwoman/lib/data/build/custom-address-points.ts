@@ -21,12 +21,12 @@ import {
 	type BuiltArtifact,
 	ServingRole,
 } from "@mailwoman/core/layers"
-import { isoDate } from "@mailwoman/core/utils"
 import { assertAdmissibleLicenseExpression } from "@mailwoman/license/obligations"
 import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { pathToFileURL } from "@mailwoman/platform-node/module/file-url"
 import { getCountryByAlpha2 } from "@mailwoman/registry/iso3166/records"
 import { STREET_KEY_NORMALIZATION, streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import { basename, resolvePath } from "path-ts"
 
 import { buildCSVAddressPointsDatabase, parseCustomAddressPointsColumnMap } from "#data/build/csv-database"

@@ -16,7 +16,6 @@ import {
 	writeLayerManifest,
 	type layerschemadatabase,
 } from "@mailwoman/core/layers"
-import { isoDate } from "@mailwoman/core/utils"
 import { LayerTier } from "@mailwoman/license/publication"
 import { md5File } from "@mailwoman/platform-node/crypto/hash"
 import { wofReposPath } from "@mailwoman/platform-node/data-root"
@@ -27,6 +26,7 @@ import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { createPolygonsTable, type PolygonDatabase } from "@mailwoman/resolver-wof-sqlite/schema/polygon"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import { asAreaGeometry, fitAreaGeometry, type AreaGeometry } from "@mailwoman/spatial/geometries/simplify"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { tableExists } from "@mailwoman/sqlite/introspection"

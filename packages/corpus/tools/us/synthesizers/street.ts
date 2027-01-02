@@ -22,7 +22,7 @@
  */
 
 import { sample } from "@mailwoman/core/math/random"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 
 import { decomposeStreet } from "#sdk/us/adapters/tiger/street-decompose"
 import { layoutAdminTail } from "#synthesizers/tail"
@@ -234,7 +234,7 @@ export function synthesizeStreetRow(
 	const trailing = sample(TRAILING_DIRECTIONALS, random)
 
 	// Build the "full" street string the adapter would receive from tiger fullname.
-	const parts = [prefix, name, suffix, trailing].filter(isPresent)
+	const parts = [prefix, name, suffix, trailing].filter(isTruthy)
 	const fullStreet = parts.join(" ")
 
 	// Pass through the same decomposeStreet tiger uses — match the training distribution.

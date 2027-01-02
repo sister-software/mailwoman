@@ -6,13 +6,13 @@
  */
 
 import { PLACETYPE_FILTER_GROUPS } from "@mailwoman/codex/labels/placetype-map"
-import type { AddressNode } from "@mailwoman/core/decoder"
 import {
 	type ParentPlaceScope,
 	type ResolvedPlace,
 	type ResolverBackend,
 	ScopeStrength,
 } from "@mailwoman/core/resolver"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 
 import { adminContainmentVerdict } from "#admin/containment"
 import type { ResolutionState, ResolvedParentPlace } from "#resolve/passes"

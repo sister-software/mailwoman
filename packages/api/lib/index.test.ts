@@ -12,13 +12,12 @@ import {
 	type OSMEnumerationEvent,
 	resetMetricsForTest,
 } from "@mailwoman/api-kit"
-import type { AddressTree } from "@mailwoman/core/decoder"
 import { type GeocodeResult, OPENSTREETMAP_CREDIT, type SourceCorroboration } from "@mailwoman/core/geocode"
 import { LicenseObligation } from "@mailwoman/license/obligations"
 import { OSMStandardizationRefusedError } from "@mailwoman/license/refusals"
 import { buildEngineStamp } from "@mailwoman/license/runtime"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
-import type { EngineStamp } from "@mailwoman/sdk/wire/geocode"
+import type { EngineStamp, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { beforeEach, expect, test } from "vitest"
 
 import {

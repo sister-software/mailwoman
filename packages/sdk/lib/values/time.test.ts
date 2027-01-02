@@ -1,9 +1,18 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from "vitest"
 
-import { createPhaseClock, isoDate, isoSeconds, isoSecondsUTC, isRFC3339DateTime } from "#utils"
+import {
+	createPhaseClock,
+	isoDate,
+	isoSeconds,
+	isoSecondsUTC,
+	isRFC3339DateTime,
+	isValidISOCalendarDate,
+	plusDays,
+	todayUTC,
+} from "#values/time"
 
 describe("time", () => {
 	const instant = new Date("2026-08-31T13:45:12.345Z")
@@ -18,6 +27,19 @@ describe("time", () => {
 
 	it("isoSeconds truncates to seconds with the Z suffix", () => {
 		expect(isoSeconds(instant)).toBe("2026-08-31T13:45:12Z")
+	})
+
+	it("todayUTC and plusDays operate on UTC calendar dates", () => {
+		expect(todayUTC(() => instant.getTime())).toBe("2026-08-31")
+		expect(plusDays("2026-08-31", 1)).toBe("2026-09-01")
+		expect(plusDays("2026-03-01", -1)).toBe("2026-02-28")
+	})
+
+	it("isValidISOCalendarDate accepts real dates and rejects impossible ones", () => {
+		expect(isValidISOCalendarDate("2024-02-29")).toBe(true)
+		expect(isValidISOCalendarDate("2025-02-29")).toBe(false)
+		expect(isValidISOCalendarDate("2026-13-01")).toBe(false)
+		expect(isValidISOCalendarDate("2026-8-1")).toBe(false)
 	})
 
 	it("both default to the current clock", () => {

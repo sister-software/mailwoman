@@ -7,8 +7,8 @@
  *   so the two fields cannot disagree.
  */
 
-import type { ResolutionTier } from "@mailwoman/annotations/geo"
 import { CoverageBasis, EpistemicStatus } from "@mailwoman/evidence"
+import type { ResolutionTier } from "@mailwoman/sdk/wire/geocode"
 
 /**
  * What may be claimed about a coordinate, from how it was produced and, when the answering

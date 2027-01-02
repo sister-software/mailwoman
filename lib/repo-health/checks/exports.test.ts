@@ -12,7 +12,7 @@
  *   file. A planted report holds none of those entries, so each case reads only the diagnostics that state a file.
  */
 
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -57,7 +57,7 @@ async function reportedFiles(...issues: Array<ReturnType<typeof issue>>): Promis
 	const { exportsCheck } = await import("#repo-health/checks/exports")
 	const diagnostics = await exportsCheck.run(context)
 
-	return diagnostics.map((diagnostic) => diagnostic.file).filter(isPresent)
+	return diagnostics.map((diagnostic) => diagnostic.file).filter(isTruthy)
 }
 
 // Test files share one module graph per worker, so an earlier file may have

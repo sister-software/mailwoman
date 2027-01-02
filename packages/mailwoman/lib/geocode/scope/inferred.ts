@@ -12,7 +12,6 @@
  */
 
 import { addressSystemKey, layoutForCountry } from "@mailwoman/codex/address/layouts"
-import type { AddressTree } from "@mailwoman/core/decoder"
 import { collectNodes, decodeAsJSON, firstNodeWhere, loneValueNode, walkNodes } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import {
@@ -33,6 +32,7 @@ import {
 import { LOCALE_COUNTRIES } from "@mailwoman/neural/labels"
 import { countriesFromPostcodeFormat, countryFromPostcodeFormat } from "@mailwoman/postcode/postcode-format"
 import { type CapitalLevelFn, promoteScopedCountry } from "@mailwoman/resolver/toponym-prior"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import type { PlaceCountryFn } from "#default/placer"
 import { treePostcodeValue } from "#geocode/tree-reads"

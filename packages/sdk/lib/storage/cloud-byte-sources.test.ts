@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: MIT
 
-import { ObjectByteEtagMismatchError } from "@mailwoman/sdk/storage/object-byte-source"
 import { describe, expect, test } from "vitest"
 
 import { createGCSByteSource, createHTTPByteSource, createS3ByteSource } from "#storage/cloud-byte-sources"
+import { ObjectByteEtagMismatchError } from "#storage/object-byte-source"
 
 function createMockRangeFetch(
 	payload: Uint8Array,

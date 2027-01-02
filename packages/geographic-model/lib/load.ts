@@ -19,8 +19,8 @@
  */
 
 import { compareByCodePoint as compareIdentifiers } from "@mailwoman/core/strings/compare"
-import { isPlainObject } from "@mailwoman/core/values/objects"
 import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { isPlainObject } from "@mailwoman/sdk/values/objects"
 import { resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 

@@ -8,7 +8,6 @@
  *   The route must add at most one marker and leave the rest of the result unchanged.
  */
 
-import type { AddressNode } from "@mailwoman/core/decoder"
 import type { QueryKind } from "@mailwoman/core/pipeline"
 import type { Resolver } from "@mailwoman/core/resolver"
 import { buildFloodDatabase } from "@mailwoman/flood/sdk/build-flood"
@@ -22,6 +21,7 @@ import {
 } from "@mailwoman/flood/sdk/test-kit"
 import { EA_COVERAGE_STATEMENT, EA_COVERAGE_STATEMENT_URL } from "@mailwoman/flood/vocabulary"
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import type { PathBuilder } from "path-ts"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 

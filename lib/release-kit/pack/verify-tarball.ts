@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import {
 	isPermissiveLicenseExpression,
 	mayTierDependOn,
@@ -437,7 +437,7 @@ function readTarball(tarballPath: PathBuilderLike): TarballContents {
 	}
 
 	const shipped = TextSpliterator.from(listing.stdout)
-		.filter(isPresent)
+		.filter(isTruthy)
 		.map((line) => normalizeEntry(line.replace(/^package\//, "")))
 		.toSet()
 

@@ -19,8 +19,8 @@ import {
 	type AddressPositionPreference,
 	sprIDFromPlaceID,
 } from "@mailwoman/core/resolver"
-import { isoSeconds } from "@mailwoman/core/utils/time"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { isoSeconds } from "@mailwoman/sdk/values/time"
 import type { Context } from "hono"
 
 import { MAX_ADDRESS_LENGTH } from "#input-limits"

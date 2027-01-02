@@ -7,10 +7,10 @@
  */
 
 import type { ComponentTag } from "@mailwoman/codex/component"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import { proposalsToTree, treeToProposals } from "#decoder/proposals-to-tree"
-import type { AddressTree } from "#decoder/types"
 
 describe("treeToProposals", () => {
 	it("walks nodes depth-first (incl. children) into proposals with the given source/sourceID", () => {

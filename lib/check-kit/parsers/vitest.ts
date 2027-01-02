@@ -10,7 +10,7 @@
  * Logs downloaded from GitHub Actions also go to the text reader.
  */
 
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { relative } from "path-ts"
 
 import { checkOutputLines } from "#check-kit/output-lines"
@@ -125,7 +125,7 @@ export function parseVitestReport(report: unknown, checkout: string): ParsedChec
 function firstErrorLines(failingTests: readonly FailingTest[]): string[] {
 	return failingTests
 		.map((test) => test.firstErrorLine)
-		.filter(isPresent)
+		.filter(isTruthy)
 		.slice(0, MAX_ERROR_LINES)
 }
 

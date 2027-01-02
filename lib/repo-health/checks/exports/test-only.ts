@@ -25,7 +25,7 @@
  *   This check lists each site.
  */
 
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
 import { readWorkspaceDirectories } from "@mailwoman/platform-node/repo/workspaces"
@@ -196,7 +196,7 @@ async function readWorkspaceEntries(context: RepoContext, resolver: MoveResolver
 		const subpathTargets = specifiers.map((specifier) => resolver.resolve(specifier, manifestFile))
 
 		entries.push({
-			subpathTargets: subpathTargets.filter(isPresent),
+			subpathTargets: subpathTargets.filter(isTruthy),
 			published: !manifest.private,
 		})
 	}

@@ -12,10 +12,10 @@
  *   When its package is missing, the router warns once and falls back to the primary.
  */
 
-import type { AddressTree } from "@mailwoman/core/decoder"
 import { scoreByPostcode, scoreByScript } from "@mailwoman/locale-hint"
 import { collapseWhitespace } from "@mailwoman/normalize/whitespace"
 import { computeQueryShape, type QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import type { NeuralAddressClassifier } from "#classifier"
 import type { ParseOpts } from "#classifier/options"

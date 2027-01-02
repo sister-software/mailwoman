@@ -10,9 +10,10 @@
  */
 
 import { isPlacetypeFallback } from "@mailwoman/codex/labels/placetype-map"
-import type { AddressTree } from "@mailwoman/core/decoder"
 import type { ResolvedPlace, ResolveOpts, Resolver } from "@mailwoman/core/resolver"
 import { outcomeSatisfies } from "@mailwoman/core/resolver/outcome"
+import { clamp01 } from "@mailwoman/sdk/math/numeric"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import { outcomeOrderOf } from "#outcome/fetch"
 import { conformanceKey, type OutcomeOrder, placeSatisfies } from "#outcome/ordering"
@@ -175,10 +176,6 @@ function boundNumber(min: number, max: number, value: number): number {
 	if (value > max) return max
 
 	return value
-}
-
-function clamp01(value: number): number {
-	return boundNumber(0, 1, value)
 }
 
 /**

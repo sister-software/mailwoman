@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { walkNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import { ABSENT, rewriteRows } from "#cli/debug-view/trace-rows"
 import type { GeocodeTrace } from "#geocode/session"

@@ -8,8 +8,7 @@
  *   smoothly scales stripes without changing stripe count or spilling onto sidewalks.
  */
 
-import { clamp } from "@mailwoman/core/math/numeric"
-
+import { clamp } from "@mailwoman/sdk/math/numeric"
 /**
  * Tile coordinate extent matching MapLibre's 3D tile projection.
  */

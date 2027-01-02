@@ -10,7 +10,7 @@
  */
 
 import type { OpenAPIHono } from "@hono/zod-openapi"
-import { escapeHTML } from "@mailwoman/core/strings/escape"
+import { escapeHTML } from "@mailwoman/sdk/strings/format"
 
 import type { OGCServedCollection } from "#ogc/engine"
 import {

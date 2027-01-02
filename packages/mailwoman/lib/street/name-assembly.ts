@@ -8,8 +8,8 @@
  *   result surface rebuilds the name from every name-containing tag, ordered by span offset.
  */
 
-import type { AddressNode } from "@mailwoman/core/decoder"
 import { collectNodes } from "@mailwoman/core/decoder"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 
 /**
  * Street-name component tags.

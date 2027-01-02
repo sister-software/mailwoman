@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { clamp, smoothstep } from "@mailwoman/sdk/math/numeric"
 import { describe, expect, it } from "vitest"
 
-import { clamp, pyFixed, pyFloat, pyRound, pySum, smoothstep } from "#math/numeric"
+import { pyFixed, pyFloat, pyRound, pySum } from "#math/numeric"
 
 describe("pySum", () => {
 	// The expectations are CPython 3.12's `sum()` of the same lists.

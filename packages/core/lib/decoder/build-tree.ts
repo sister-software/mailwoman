@@ -25,17 +25,11 @@
  */
 
 import type { BIOLabel, ComponentTag } from "@mailwoman/codex/component"
+import type { AddressNode, AddressSystem, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import type { Calibrator } from "#decoder/calibration"
 import { containmentFor } from "#decoder/containment"
-import {
-	type AddressNode,
-	type AddressSystem,
-	type AddressTree,
-	type DecoderToken,
-	INTERPRETATION_MARGIN,
-} from "#decoder/types"
-
+import { type DecoderToken, INTERPRETATION_MARGIN } from "#decoder/types"
 /**
  * Optional caller-supplied attribution stamped on every emitted node.
  *

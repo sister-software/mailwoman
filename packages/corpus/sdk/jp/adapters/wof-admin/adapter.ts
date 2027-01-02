@@ -28,7 +28,7 @@
  *   (JP postcode database or real-world address dumps from mlit/JapanPost).
  */
 
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { allRows, getRow } from "@mailwoman/platform-node/utils/sqlite-rows"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
@@ -124,7 +124,7 @@ export function synthesizeJpAddress(
 		components.dependent_locality = neighbourhoodName
 	}
 
-	const raw = [regionName, localityName, neighbourhoodName].filter(isPresent).join("")
+	const raw = [regionName, localityName, neighbourhoodName].filter(isTruthy).join("")
 
 	return { raw, components }
 }

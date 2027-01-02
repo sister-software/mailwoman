@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { ComponentTag } from "@mailwoman/codex/component"
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder/types"
 import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { aroundAll, describe, expect, test } from "vitest"
 
 import type { MailwomanLookupLike } from "#browser-cascade"

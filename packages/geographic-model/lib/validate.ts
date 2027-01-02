@@ -11,7 +11,7 @@
  *   inheritance cycles, relation constraints, inverses and derivation inputs.
  */
 
-import { isPlainObject } from "@mailwoman/core/values/objects"
+import { isPlainObject } from "@mailwoman/sdk/values/objects"
 
 import {
 	ConceptKind,

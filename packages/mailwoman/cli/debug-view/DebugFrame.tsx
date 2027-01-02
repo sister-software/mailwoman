@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { Badge, Spinner } from "@inkjs/ui"
-import { losslessSegments, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
+import { losslessSegments } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import { frameToANSILines, type MapFrame } from "@mailwoman/map-tui"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { Box, Text } from "ink"
 import React, { memo, useMemo } from "react"
 

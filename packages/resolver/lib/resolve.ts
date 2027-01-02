@@ -9,7 +9,7 @@
 
 import type { ComponentTag } from "@mailwoman/codex/component"
 import { DEFAULT_PLACETYPE_MAP, isPlacetypeFallback } from "@mailwoman/codex/labels/placetype-map"
-import { collectNodes, isShapeExcludedPostcode, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
+import { collectNodes, isShapeExcludedPostcode } from "@mailwoman/core/decoder"
 import {
 	hardCountryOf,
 	landmarkPlaceID,
@@ -21,8 +21,9 @@ import {
 	sprIDFromPlaceID,
 } from "@mailwoman/core/resolver"
 import { OutcomeLayer, OutcomeRequestError } from "@mailwoman/core/resolver/outcome"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { countriesFromPostcodeFormat } from "@mailwoman/postcode/postcode-format"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import {
 	applyAdminCoherence,
@@ -833,7 +834,7 @@ class WOFResolver implements Resolver {
 
 		// The race probes a pick passes over, kept for the geocode result's candidate list.
 		const raceLosers = (picked: ResolvedPlace | null): ResolvedPlace[] =>
-			[bareCountry, bareRegion, bareLocality].filter(isPresent).filter((probe) => probe !== picked)
+			[bareCountry, bareRegion, bareLocality].filter(isTruthy).filter((probe) => probe !== picked)
 
 		if (!candidates.length && !layered?.candidates.length) {
 			// With no primary-band candidates, a bare name takes a sibling admin, locality, or sub-locality namesake.

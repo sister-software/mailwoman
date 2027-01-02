@@ -22,7 +22,7 @@
 
 import type { BIOLabel } from "@mailwoman/codex/component"
 import { bareBIOTag, BIO_LABELS } from "@mailwoman/codex/component"
-import { buildAddressTree, type DecoderToken, type AddressTree } from "@mailwoman/core/decoder"
+import { buildAddressTree, type DecoderToken } from "@mailwoman/core/decoder"
 import {
 	decodeSegmentationsKBest,
 	type NeuralAddressClassifier,
@@ -37,6 +37,7 @@ import {
 	type StreetEvidenceScope,
 	type StreetLocalityEvidence,
 } from "@mailwoman/resolver"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 const STREET_SEGMENT_TYPES: ReadonlySet<string> = new Set([
 	"street",

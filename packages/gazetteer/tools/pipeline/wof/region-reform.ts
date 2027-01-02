@@ -25,7 +25,7 @@
  */
 
 import { nextMailwomanWOFID } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { readUnquotedTSV } from "@mailwoman/platform-node/fs/delimited"
 import { readLocalTextFile, sortedGlob } from "@mailwoman/platform-node/fs/readers"
@@ -378,7 +378,7 @@ function groupUnderMacroregions(
 		const grouped = hierarchyOf(record).map((branch) => {
 			const unitID = unitIDOfRegion.get(branch.region_id ?? -1)
 
-			if (!isPresent(unitID) || isPresent(branch.macroregion_id)) return branch
+			if (!isTruthy(unitID) || isTruthy(branch.macroregion_id)) return branch
 
 			added.add(unitID)
 
@@ -494,7 +494,7 @@ async function geonamesFirstLevel(geonamesDir: PathBuilder, country: string): Pr
 	for await (const fields of readUnquotedTSV(geonamesDir(`${country}.txt`))) {
 		const division = divisionOfCode.get((fields[10] ?? "").trim())
 
-		if (isPresent(division)) {
+		if (isTruthy(division)) {
 			divisionOf.set(Number(fields[0]), division)
 		}
 	}
@@ -646,7 +646,7 @@ async function loadReformRecords(repoDir: PathBuilder, spec: RegionReformSpec): 
 
 	const listed = new Set([
 		...changing,
-		...spec.units.flatMap((unit) => [...unit.members, ...(isPresent(unit.existing) ? [unit.existing] : [])]),
+		...spec.units.flatMap((unit) => [...unit.members, ...(isTruthy(unit.existing) ? [unit.existing] : [])]),
 	])
 
 	for await (const record of streamForkRecords(repoDir)) {
@@ -720,7 +720,7 @@ export async function applyRegionReform(
 	for (const unit of spec.units) {
 		let id = unit.existing ?? writtenBefore.get(reformUnitKey(unit))
 
-		if (!isPresent(id)) {
+		if (!isTruthy(id)) {
 			id = nextMailwomanWOFID(mintedIDs)
 			mintedIDs.add(id)
 		}
@@ -772,7 +772,7 @@ export async function applyRegionReform(
 
 		const ancestor = hierarchy
 			.map((branch) => unitOfMember.get(branch[`${spec.memberPlacetype}_id`] ?? -1))
-			.find(isPresent)
+			.find(isTruthy)
 
 		const filed = unitOfGeoNames.get(divisionOf.get(Number(concordancesOf(record)["gn:id"])) ?? -1)
 
@@ -927,11 +927,11 @@ export async function applyRegionReform(
 			iso: reformUnitKey(unit),
 			name: unit.name,
 			id,
-			written: !isPresent(unit.existing),
+			written: !isTruthy(unit.existing),
 			members: unit.members.length,
 		})
 
-		if (isPresent(unit.existing)) {
+		if (isTruthy(unit.existing)) {
 			const record = required(unit.existing, `existing record of ${unit.iso}`)
 			const remaining = unions.get(reformUnitKey(unit))
 			const kept = membersOfUnit.get(reformUnitKey(unit)) ?? []
@@ -941,7 +941,7 @@ export async function applyRegionReform(
 			// It also supersedes each replaced region its members stated as their region.
 			const absorbed = [
 				...unit.members,
-				...kept.flatMap((member) => hierarchyOf(member).map((branch) => branch.region_id)).filter(isPresent),
+				...kept.flatMap((member) => hierarchyOf(member).map((branch) => branch.region_id)).filter(isTruthy),
 			].filter((region) => ceased.has(region))
 
 			// A kept record with its code already set and no new boundary keeps its file unchanged.
@@ -1012,7 +1012,7 @@ export async function applyRegionReform(
 				members.flatMap((member) =>
 					hierarchyOf(member)
 						.map((b) => b.region_id)
-						.filter(isPresent)
+						.filter(isTruthy)
 				)
 			),
 		]
@@ -1053,12 +1053,12 @@ export async function applyRegionReform(
 				"mz:hierarchy_label": 1,
 				"mz:is_current": 1,
 				"name:eng_x_preferred": [english],
-				"name:eng_x_variant": [longName, ...(unit.variants ?? [])].filter(isPresent),
+				"name:eng_x_variant": [longName, ...(unit.variants ?? [])].filter(isTruthy),
 				"src:geom": members[0] ? String(properties(members[0])["src:geom"] ?? "whosonfirst") : "geonames",
-				"wof:belongsto": [branch.continent_id, country].filter(isPresent),
+				"wof:belongsto": [branch.continent_id, country].filter(isTruthy),
 				"wof:breaches": [],
 				"wof:concordances": {
-					...(isPresent(unit.geonames) ? { "gn:id": unit.geonames } : {}),
+					...(isTruthy(unit.geonames) ? { "gn:id": unit.geonames } : {}),
 					...isoConcordances(unit),
 					"wd:id": unit.wikidata,
 				},
@@ -1067,8 +1067,8 @@ export async function applyRegionReform(
 				"wof:geomhash": wofGeometryHash(union.geometry),
 				"wof:hierarchy": [
 					{
-						...(isPresent(branch.continent_id) ? { continent_id: branch.continent_id } : {}),
-						...(isPresent(country) ? { country_id: country } : {}),
+						...(isTruthy(branch.continent_id) ? { continent_id: branch.continent_id } : {}),
+						...(isTruthy(country) ? { country_id: country } : {}),
 						[`${unitPlacetype}_id`]: id,
 					},
 				],

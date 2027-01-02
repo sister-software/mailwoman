@@ -7,7 +7,7 @@
  * Drives a `requestAnimationFrame` velocity loop from held arrow, zoom, and elevation keys.
  */
 
-import { clamp } from "@mailwoman/core/math/numeric"
+import { clamp } from "@mailwoman/sdk/math/numeric"
 import { useEffect } from "react"
 import type { ReactNode } from "react"
 import { useMap } from "react-map-gl/maplibre"

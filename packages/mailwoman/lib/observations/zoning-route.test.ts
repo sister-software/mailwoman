@@ -17,10 +17,10 @@
  *   distinguish that designation from missing coverage.
  */
 
-import type { AddressNode } from "@mailwoman/core/decoder"
 import type { QueryKind } from "@mailwoman/core/pipeline"
 import type { Resolver } from "@mailwoman/core/resolver"
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { buildZoningDatabase } from "@mailwoman/zoning/sdk/build-zoning"
 import {
 	fixtureFeatures,

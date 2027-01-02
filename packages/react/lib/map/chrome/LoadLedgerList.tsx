@@ -12,6 +12,7 @@ import {
 	type LedgerEntry,
 	type LoadLedgerSnapshot,
 } from "@mailwoman/core/asset/load-ledger"
+import { formatBytes } from "@mailwoman/sdk/strings/format"
 import type { ReactNode } from "react"
 
 const SOURCE_LABELS: Readonly<Record<ArtifactSource, string>> = {
@@ -19,19 +20,6 @@ const SOURCE_LABELS: Readonly<Record<ArtifactSource, string>> = {
 	"http-cache": "browser cache",
 	network: "network",
 	unknown: "source unknown",
-}
-
-/**
- * The bytes in a kibibyte, the step between the units this list shows.
- */
-const BYTES_PER_KIB = 1024
-
-function formatBytes(bytes: number): string {
-	if (bytes < BYTES_PER_KIB) return `${bytes} B`
-
-	if (bytes < BYTES_PER_KIB * BYTES_PER_KIB) return `${(bytes / BYTES_PER_KIB).toFixed(0)} KB`
-
-	return `${(bytes / BYTES_PER_KIB / BYTES_PER_KIB).toFixed(1)} MB`
 }
 
 function describeBytes(entry: LedgerEntry): string {

@@ -18,37 +18,7 @@ import {
 	normalizeCodePointSpacing,
 	extractCodePointArea,
 	readCodePointCSV,
-	splitCSVLine,
 } from "#gb/codepoint"
-
-test("splitCSVLine strips the wrapping quotes Code-Point puts on every text field", () => {
-	const row = splitCSVLine('"SW10 0AA",10,526506,176966,"E92000001","E19000003","E18000007","","E09000013","E05013747"')
-
-	expect(row).toHaveLength(10)
-	expect(row[0]).toBe("SW10 0AA")
-	expect(row[1]).toBe("10")
-	expect(row[2]).toBe("526506")
-	expect(row[4]).toBe("E92000001")
-	// The empty admin-county field is an empty string rather than a `""` literal and not undefined.
-	expect(row[7]).toBe("")
-})
-
-test("splitCSVLine treats a comma inside quotes as data", () => {
-	// The case that defeats the shared splitter.
-	// No row in the 2026-05 extract needs this.
-	// The format allows it.
-	expect(splitCSVLine('"AB1 1AA",10,1,2,"X, Y","b"')).toEqual(["AB1 1AA", "10", "1", "2", "X, Y", "b"])
-})
-
-test("splitCSVLine unescapes a doubled quote inside a quoted field", () => {
-	expect(splitCSVLine('"a""b",1')).toEqual(['a"b', "1"])
-})
-
-test("splitCSVLine keeps empty trailing and interior fields", () => {
-	// Arity is how the reader rejects a bad row, so a dropped trailing empty would
-	// turn a valid 10-column row into a rejected 9-column one.
-	expect(splitCSVLine("a,,c,")).toEqual(["a", "", "c", ""])
-})
 
 test("readCodePointCSV keeps a quoted multiline field in one logical record and accounts for every skip", async () => {
 	await using scratch = await temporaryDirectory("mailwoman-codepoint-parse-")

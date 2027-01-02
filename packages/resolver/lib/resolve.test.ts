@@ -3,7 +3,6 @@
 
 import type { ComponentTag } from "@mailwoman/codex/component"
 import { expandPlacetypeFilter } from "@mailwoman/codex/labels/placetype-map"
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import { decodeAsXML, walkNodes } from "@mailwoman/core/decoder"
 import { EMPTY_PLACE_FIELDS } from "@mailwoman/core/resolver"
 import type {
@@ -15,6 +14,7 @@ import type {
 	StreetCentroidLookup,
 } from "@mailwoman/core/resolver"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, test, vi } from "vitest"
 
 import { createWOFResolver } from "#resolve"

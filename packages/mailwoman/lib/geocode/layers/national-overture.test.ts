@@ -28,9 +28,9 @@ import {
 	licenseForOvertureCountry,
 	nationalAddressLayerPath,
 	overtureCountryLicense,
-	OvertureNationalDatabaseProvider,
 	streetLocaleForOvertureCountry,
 } from "#geocode"
+import { openNationalRegisterDatabases } from "#geocode/layers/registers"
 
 const LICENSED_COUNTRIES = [
 	"tw",
@@ -62,7 +62,7 @@ const fixtures = new AsyncDisposableStack()
 
 afterAll(() => fixtures.disposeAsync())
 
-describe("OvertureNationalDatabaseProvider", () => {
+describe("NationalRegisterDatabaseProvider (Overture metadata)", () => {
 	it("maps countries dynamically to their street locales and records Overture country licenses", () => {
 		for (const cc of LICENSED_COUNTRIES) {
 			expect(overtureCountryLicense(cc), cc).toBeDefined()
@@ -155,7 +155,7 @@ describe("OvertureNationalDatabaseProvider", () => {
 
 	it("answers {} for a registered country whose database is not on disk, and for an unregistered one", async () => {
 		const root = fixtures.use(await temporaryDirectory("overture-national-")).path
-		const provider = fixtures.use(await OvertureNationalDatabaseProvider.create(root))
+		const provider = fixtures.use(await openNationalRegisterDatabases(root))
 
 		expect(provider.for("tw")).toEqual({})
 		expect(provider.for("TW")).toEqual({})
@@ -220,7 +220,7 @@ describe("OvertureNationalDatabaseProvider", () => {
 			detailPath,
 		})
 
-		const provider = fixtures.use(await OvertureNationalDatabaseProvider.create(root))
+		const provider = fixtures.use(await openNationalRegisterDatabases(root))
 		const lookup = provider.for("tw").addressPoints
 
 		expect(lookup).toBeDefined()
@@ -285,7 +285,7 @@ describe("OvertureNationalDatabaseProvider", () => {
 			detailPath,
 		})
 
-		const provider = fixtures.use(await OvertureNationalDatabaseProvider.create(root))
+		const provider = fixtures.use(await openNationalRegisterDatabases(root))
 		const lookup = provider.for("KR").addressPoints
 
 		expect(lookup).toBeDefined()

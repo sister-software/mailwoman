@@ -28,8 +28,8 @@
  *   [--out registry/models/crosssource-gbt-en-us.ts]`
  */
 
-import { isoDate } from "@mailwoman/core/utils"
 import { dataRootPath } from "@mailwoman/platform-node/data-root"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import { resolvePath, type PathBuilderLike } from "path-ts"
 
 import { addressFrequencyKey, streamRows } from "#index"

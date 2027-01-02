@@ -5,10 +5,10 @@
  * CLI runner for the commercial logistics access-point snapping gauntlet.
  */
 
-import { isoSeconds } from "@mailwoman/core/utils"
 import { extractOSMHighways } from "@mailwoman/osm/sdk/extract/highway"
 import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { isoSeconds } from "@mailwoman/sdk/values/time"
 import { PathBuilder } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 

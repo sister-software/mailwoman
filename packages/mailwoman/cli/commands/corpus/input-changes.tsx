@@ -8,7 +8,7 @@
  *   with the WOF id at the start of each file name.
  */
 
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { wofReposPath } from "@mailwoman/platform-node/data-root"
 import { writeLocalJSONLFile } from "@mailwoman/platform-node/fs/writers"
 import { Box, Text } from "ink"
@@ -62,7 +62,7 @@ const Cmd: CommandComponent<typeof spec> = ({ options }) => {
 
 	const { source, files, origin, checkouts, missing } = state.result
 	const changed = checkouts.filter((checkout) => checkout.changed.length)
-	const ids = new Set(changed.flatMap((checkout) => checkout.changed.map((file) => file.wofID)).filter(isPresent))
+	const ids = new Set(changed.flatMap((checkout) => checkout.changed.map((file) => file.wofID)).filter(isTruthy))
 
 	return (
 		<Box flexDirection="column">

@@ -48,11 +48,11 @@ const GazetteerVerifyPostcodeCodePoint: CommandComponent<typeof spec> = ({ optio
 
 	const state = useCommandTask(async () => {
 		const {
-			utils: { isoDate },
+			time: { isoDate },
 			paths: { wofDatabasePath },
 			comparison: { runCodePointCheck, formatCodePointCheckReport },
 		} = await allKeyed({
-			utils: import("@mailwoman/core/utils"),
+			time: import("@mailwoman/sdk/values/time"),
 			paths: import("@mailwoman/resolver-wof-sqlite/paths"),
 			comparison: import("@mailwoman/gazetteer/tools/pipeline/gb/codepoint/comparison"),
 		})

@@ -15,7 +15,6 @@
 
 import type { PostalStandard } from "@mailwoman/codex/address/standardize"
 import { placetypeMapForCountry } from "@mailwoman/codex/labels/placetype-map"
-import type { AddressTree } from "@mailwoman/core/decoder"
 import { walkNodes } from "@mailwoman/core/decoder"
 import type { GeocodeProfile, GeocodeResult } from "@mailwoman/core/geocode"
 import type { ShapeExposureLookup } from "@mailwoman/core/geocode/shape-exposure"
@@ -54,6 +53,7 @@ import { classifyKindSync } from "@mailwoman/kind-classifier"
 import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
 import { countriesFromPostcodeFormat } from "@mailwoman/postcode/postcode-format"
 import { computeQueryShape, type QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import type { PlaceCountryFn } from "#default/placer"
 import {

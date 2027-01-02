@@ -20,7 +20,6 @@
  *   differs from what the run would write.
  */
 
-import { toBase64URL, utf8Bytes } from "@mailwoman/license/crypto/base64url"
 import { signEd25519 } from "@mailwoman/license/crypto/ed25519"
 import type { ProvenancePayload, TrainingRecord } from "@mailwoman/license/product/provenance"
 import type { LicenseKeyPayload, TrainingGrantPayload } from "@mailwoman/license/product/token"
@@ -32,6 +31,7 @@ import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { toBase64URL, utf8Bytes } from "@mailwoman/sdk/crypto/encoding"
 import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 
 interface FixtureKey {

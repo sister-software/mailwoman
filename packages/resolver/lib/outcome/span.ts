@@ -10,7 +10,7 @@
  */
 
 import type { PlacetypeMap } from "@mailwoman/codex/labels/placetype-map"
-import { collectNodes, type AddressNode } from "@mailwoman/core/decoder"
+import { collectNodes } from "@mailwoman/core/decoder"
 import {
 	OSM_LANDMARK_PREFIX,
 	type LandmarkHit,
@@ -19,6 +19,7 @@ import {
 	type ResolverBackend,
 } from "@mailwoman/core/resolver"
 import { OUTCOME_TABLES, refuseMissingOutcomeTables, type ResolveOutcome } from "@mailwoman/core/resolver/outcome"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
 import { foldName } from "#fold-name"

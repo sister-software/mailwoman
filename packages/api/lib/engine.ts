@@ -11,10 +11,10 @@
 
 import type { ComponentDict } from "@mailwoman/codex/address/render"
 import type { PostalStandard } from "@mailwoman/codex/address/standardize"
-import type { AddressTree } from "@mailwoman/core/decoder"
 import type { GeocodeProfile } from "@mailwoman/core/geocode"
 import type { InputModeSelection } from "@mailwoman/core/pipeline"
 import type { AddressPositionPreference } from "@mailwoman/core/resolver"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import type { EngineGeocodeResponse, GeocodeBiasPoint, GeocodeParent } from "#operations/geocode/address"
 import type { EngineBatchResponse } from "#operations/geocode/batch"

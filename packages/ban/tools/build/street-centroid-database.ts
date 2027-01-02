@@ -27,7 +27,6 @@ import {
 	writeLayerCoverage,
 	writeLayerManifest,
 } from "@mailwoman/core/layers"
-import { isoSeconds } from "@mailwoman/core/utils"
 import { assertTierMatchesLicense, LayerTier } from "@mailwoman/license/publication"
 import { md5File } from "@mailwoman/platform-node/crypto/hash"
 import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
@@ -51,6 +50,7 @@ import {
 	stripArrondissement,
 } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { tryParsingJSON, prettyJSON } from "@mailwoman/sdk/values/json"
+import { isoSeconds } from "@mailwoman/sdk/values/time"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { sealDatabase, swapDatabaseIntoPlace } from "@mailwoman/sqlite/sealed/db"
 import { basename, dirname, resolvePath } from "path-ts"

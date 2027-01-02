@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it, vi } from "vitest"
 
-import type { AddressNode, AddressTree } from "#decoder/types"
 import {
 	HARD_PLACE_COUNTRY_SAFELIST,
 	hardCountryFor,

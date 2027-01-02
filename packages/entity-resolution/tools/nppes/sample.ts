@@ -8,7 +8,7 @@
  *   One registry pass serves any number of states, so the cross-state eval samples two at once.
  */
 
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import type { TermFrequencyTable } from "@mailwoman/match"
 
 import { addressFrequencyKey, streamRows } from "#index"
@@ -178,7 +178,7 @@ export async function buildNPPESStateSamples(
 				// It only separates co-located distinct providers whose sets are disjoint.
 				const taxonomy = C.taxonomy
 					.map((col) => norm(r[col]))
-					.filter(isPresent)
+					.filter(isTruthy)
 					.join(" ")
 
 				// Entity-level (site) truth is the same org and the same physical address.

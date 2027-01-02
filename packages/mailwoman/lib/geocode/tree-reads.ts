@@ -5,8 +5,9 @@
  *   Reads the metadata stamps that resolver passes leave on a resolved tree's nodes.
  */
 
-import { type AddressNode, type AddressTree, firstNodeWhere, walkNodes } from "@mailwoman/core/decoder"
+import { firstNodeWhere, walkNodes } from "@mailwoman/core/decoder"
 import type { VariantAliasExemption } from "@mailwoman/core/geocode"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 /**
  * Returns the uppercased first `resolver_country` stamp in the tree, or null when no node has one.

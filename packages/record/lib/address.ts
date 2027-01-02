@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { ResolutionTier } from "@mailwoman/annotations/geo"
 import { type FormatAddressOptions, formatAddress } from "@mailwoman/codex/address/format"
 import { canonicalKey } from "@mailwoman/codex/address/key"
 import type { ComponentDict } from "@mailwoman/codex/address/render"
+import type { ResolutionTier } from "@mailwoman/sdk/wire/geocode"
 import type { GeoCoordinate } from "@mailwoman/spatial"
 
 /**

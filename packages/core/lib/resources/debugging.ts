@@ -7,10 +7,3 @@
 export type Displayable<T> = T & {
 	displayName?: string | null
 }
-
-/**
- * Type predicate to determine if a value is displayable.
- */
-export function isDisplayable<T>(value: T): value is Displayable<T> {
-	return typeof value === "object" && value !== null && "displayName" in value
-}

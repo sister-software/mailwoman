@@ -17,10 +17,10 @@
 
 import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
 import { readLocalBuffer, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { fromBase64URL, toBase64URL, utf8Bytes } from "@mailwoman/sdk/crypto/encoding"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { dirname, type PathBuilderLike, resolvePath } from "path-ts"
 
-import { fromBase64URL, toBase64URL, utf8Bytes } from "#crypto/base64url"
 import { ED25519_SIGNATURE_BYTES, signEd25519, verifyEd25519 } from "#crypto/ed25519"
 import {
 	type BoundArtifact,

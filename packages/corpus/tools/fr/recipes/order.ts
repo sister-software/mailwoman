@@ -12,7 +12,7 @@
 import type { ComponentTag } from "@mailwoman/codex/component"
 import { sample } from "@mailwoman/core/math/random"
 import { mulberry32 as makeMulberry32 } from "@mailwoman/core/utils"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { currentSourcePath } from "@mailwoman/platform-node/data-root"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { defaultRecipeSource } from "@mailwoman/source-register/source-names"
@@ -167,7 +167,7 @@ export const frOrderRecipe: CorpusRecipe = {
 			const { raw, components } = rendered
 
 			// Require each component value to appear verbatim in the address.
-			const componentValues = Object.values(components).filter(isPresent)
+			const componentValues = Object.values(components).filter(isTruthy)
 
 			if (!componentValues.every((v) => raw.includes(v))) {
 				skipped++

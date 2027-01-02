@@ -6,7 +6,8 @@
  * coherent `street`, `postcode`, and `locality` nodes when rooftop and interpolation miss.
  */
 
-import { isShapeExcludedPostcode, walkNodes, type AddressNode } from "@mailwoman/core/decoder"
+import { isShapeExcludedPostcode, walkNodes } from "@mailwoman/core/decoder"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import type { LatLonBounds } from "@mailwoman/spatial"
 import { isLatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 

@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { AddressNode } from "@mailwoman/core/decoder"
 import { type AuthoritativeQuery, AuthoritativeResponseStatus, type Resolver } from "@mailwoman/core/resolver"
 import {
 	createFixtureAuthoritativeProvider,
 	fixtureExactMatch,
 } from "@mailwoman/core/resolver/fixture-authoritative-provider"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import { geocodeAddress, type GeocodeClassifier, type GeocodeDeps } from "#geocode"

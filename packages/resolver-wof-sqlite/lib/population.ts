@@ -17,7 +17,7 @@
  */
 
 import { formatPlaceID, isWOFPlaceID, placeIDSource } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import { isoDate } from "@mailwoman/core/utils"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 
 import type { WOFDatabase } from "#schema"

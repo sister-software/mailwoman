@@ -16,6 +16,7 @@
  */
 
 import { createRecognizer, type PrefixStatus } from "@mailwoman/recognizer"
+import { lowerBound } from "@mailwoman/sdk/collections/binary-search"
 
 import { acceptPostcode } from "#country-formats"
 import { COUNTRY_POSTCODE_FORMAT_SOURCES } from "#country-formats/data"
@@ -130,26 +131,6 @@ function syntaxCanComplete(
 }
 
 const sortedPrefixes = new WeakMap<PostcodePrefixIndexLookup, readonly string[]>()
-
-/**
- * Returns the index of the first entry in sorted `values` that's not less than `key`.
- */
-function lowerBound(values: readonly string[], key: string): number {
-	let lo = 0
-	let hi = values.length
-
-	while (lo < hi) {
-		const mid = (lo + hi) >>> 1
-
-		if (values[mid]! < key) {
-			lo = mid + 1
-		} else {
-			hi = mid
-		}
-	}
-
-	return lo
-}
 
 /**
  * Whether `index` holds a node that starts with `key` or that `key` starts with.

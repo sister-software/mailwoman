@@ -8,7 +8,7 @@
  *   `docs/engineering/reference/outcome-kinds.mdx` is the design.
  */
 
-import { walkNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import { QueryIntentCode, type QueryIntentMarker, type QueryKind } from "@mailwoman/core/pipeline"
 import {
@@ -23,6 +23,7 @@ import {
 	type ResolveOutcome,
 } from "@mailwoman/core/resolver/outcome"
 import { OUTCOME_SET_KEY, OUTCOME_TARGET_KEY } from "@mailwoman/resolver/outcome/fetch"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 /**
  * Default minimum top-1 minus top-2 probability margin required before the outcome

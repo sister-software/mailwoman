@@ -6,7 +6,7 @@
  */
 
 import type { ComponentDict } from "@mailwoman/codex/address/render"
-import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import {
 	type FieldCorrection,
 	type GeocodeResult,
@@ -17,6 +17,7 @@ import {
 } from "@mailwoman/core/geocode"
 import type { AddressPointRecord } from "@mailwoman/core/resolver"
 import { LicenseObligation, summarizeLicense } from "@mailwoman/license/obligations"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import type { CorrectionStamp } from "#geocode/result/standardized/grades"
 import {

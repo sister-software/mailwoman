@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { AddressTree } from "#decoder/types"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
+
 import type { PipelineFault, PipelineFaultStage } from "#pipeline/stage"
 import type {
 	LocaleHint,

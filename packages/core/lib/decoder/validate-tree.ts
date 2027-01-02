@@ -26,10 +26,9 @@
  */
 
 import type { ComponentTag } from "@mailwoman/codex/component"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import { containmentFor } from "#decoder/containment"
-import type { AddressNode, AddressTree } from "#decoder/types"
-
 /**
  * Tags that require another tag.
  *

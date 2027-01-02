@@ -8,7 +8,7 @@
  * The two matching rules depend on script. Both narrowings are required.
  */
 
-import { normalizeWhitespace } from "@mailwoman/core/strings/format"
+import { normalizeWhitespace } from "@mailwoman/sdk/strings/format"
 
 import type { SubVenueSurface } from "#subvenue/table"
 

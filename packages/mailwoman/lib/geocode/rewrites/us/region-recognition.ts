@@ -29,8 +29,8 @@
 
 import type { ComponentTag } from "@mailwoman/codex/component"
 import { lookupUSState } from "@mailwoman/codex/us"
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import { walkNodes } from "@mailwoman/core/decoder"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 /**
  * Is `value` a US state or territory name (e.g. "Texas") or 2-letter abbreviation (e.g. "TX")?

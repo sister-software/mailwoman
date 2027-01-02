@@ -12,7 +12,7 @@
  */
 
 import { hashFNV1a } from "@mailwoman/core/coarse-placer/fnv-hash"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { toLinesText } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
@@ -54,16 +54,16 @@ export function assembleOutlierRow(row: Record<string, unknown>, options: Assemb
 
 	if (options.requireLetterLocality && !street && !/[a-z]/i.test(locality)) return null
 
-	const head = [num, street].filter(isPresent).join(" ")
+	const head = [num, street].filter(isTruthy).join(" ")
 	const h = hashFNV1a(`${num}|${street}|${pc}|${locality}`)
 
 	switch (h % 3) {
 		case 0:
-			return [head, [pc, locality].filter(isPresent).join(" ")].filter(isPresent).join(", ")
+			return [head, [pc, locality].filter(isTruthy).join(" ")].filter(isTruthy).join(", ")
 		case 1:
-			return [head, locality, pc].filter(isPresent).join(", ").trim()
+			return [head, locality, pc].filter(isTruthy).join(", ").trim()
 		default:
-			return [head, [locality, pc].filter(isPresent).join(" ")].filter(isPresent).join(", ")
+			return [head, [locality, pc].filter(isTruthy).join(" ")].filter(isTruthy).join(", ")
 	}
 }
 

@@ -6,8 +6,8 @@
  *   Plain interfaces over the `@mailwoman/record` types.
  */
 
-import type { ResolutionTier } from "@mailwoman/annotations/geo"
 import type { OrganizationName, PersonName, PostalAddress } from "@mailwoman/record"
+import type { ResolutionTier } from "@mailwoman/sdk/wire/geocode"
 
 /**
  * A single source record: one row of a messy contact/organization dataset, after normalization.
