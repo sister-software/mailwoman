@@ -25,7 +25,7 @@ const PITCH_SWEEP_PERIOD_MS = 4000
 /**
  * Formats a UTC date string and minute offset into a `Date`.
  */
-function buildUTCDate(dateStr: string, minutes: number): Date {
+export function buildUTCDate(dateStr: string, minutes: number): Date {
 	const wrapped = ((Math.round(minutes) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY
 	const hours = Math.floor(wrapped / 60)
 	const mins = wrapped % 60

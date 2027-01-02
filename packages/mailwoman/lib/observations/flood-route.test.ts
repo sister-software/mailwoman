@@ -8,9 +8,7 @@
  *   The route must add at most one marker and leave the rest of the result unchanged.
  */
 
-import type { AddressNode } from "@mailwoman/core/decoder"
 import type { QueryKind } from "@mailwoman/core/pipeline"
-import type { Resolver } from "@mailwoman/core/resolver"
 import { buildFloodDatabase } from "@mailwoman/flood/sdk/build-flood"
 import { realizeFloodMapExtent } from "@mailwoman/flood/sdk/extent"
 import {
@@ -25,45 +23,15 @@ import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform
 import type { PathBuilder } from "path-ts"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
-import { geocodeAddress, type GeocodeClassifier, type GeocodeDeps } from "#geocode"
+import { geocodeAddress, type GeocodeDeps } from "#geocode"
 import { createAuthorityDesignationRoute } from "#observations"
-
-function node(partial: Partial<AddressNode> & Pick<AddressNode, "tag" | "value">): AddressNode {
-	return { start: 0, end: 0, confidence: 1, children: [], ...partial }
-}
+import { fixedPointGeocodeDeps } from "#test-kit/observation-route"
 
 /**
  * Builds geocode dependencies that always resolve to the given coordinate.
  */
 function testDeps(latitude: number, longitude: number): GeocodeDeps {
-	const classifier: GeocodeClassifier = {
-		parse: async (text) => ({ raw: text, roots: [node({ tag: "locality", value: "Testtown" })] }),
-	}
-
-	const resolver: Resolver = {
-		resolveTree: async (tree) => ({
-			raw: tree.raw,
-			roots: [
-				node({
-					tag: "locality",
-					value: "Testtown",
-					lat: latitude,
-					lon: longitude,
-					placeID: "wof:999",
-					metadata: { resolver_name: "Testtown", resolver_country: "GB" },
-				}),
-			],
-		}),
-		artifactCoverage: null,
-	}
-
-	// A fixed verdict lets the tests assert the marker's `kind` exactly.
-	return {
-		classifier,
-		resolver,
-		placeCountry: "none",
-		classifyKind: async () => ({ kind: TEST_VERDICT_KIND, confidence: 1, alternatives: [], intentMarkers: null }),
-	}
+	return fixedPointGeocodeDeps({ latitude, longitude, country: "GB", verdictKind: TEST_VERDICT_KIND })
 }
 
 const INPUT = "Testtown"

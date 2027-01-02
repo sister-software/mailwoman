@@ -7,71 +7,8 @@
 
 import type { BIOLabel, ComponentTag } from "@mailwoman/codex/component"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { AddressRole } from "@mailwoman/source-register/types"
 import type { PathBuilderLike } from "path-ts"
-
-/**
- * The role that an address plays for the entity that the source describes.
- * The values are wire values.
- *
- * Roles have different grammars.
- * For example, some mailing addresses use post-office boxes, so mixing roles in
- * a corpus shifts what the premise parser learns.
- */
-export const AddressRole = {
-	/**
-	 * The location of the addressable object, as in a national address register.
-	 */
-	Premise: "premise",
-	/**
-	 * The seat that an entity files with a registrar, such as a siège social.
-	 */
-	RegisteredOffice: "registered-office",
-	/**
-	 * The address a third party records for a transacting party on its own transaction record,
-	 * such as the supplier on a government contract notice.
-	 *
-	 * The party supplied the address to the recording body rather than to a registrar.
-	 * No registrar filed it as a seat, and no address register confirmed it as a premise.
-	 * A sole trader's entry can hold a home address.
-	 */
-	Counterparty: "counterparty",
-	/**
-	 * The place where post is delivered.
-	 * This can be a post-office box.
-	 */
-	Mailing: "mailing",
-	/**
-	 * The place where a licensed person or organization practices.
-	 */
-	Practice: "practice",
-	/**
-	 * A site that an entity operates, such as a clinic, a school or a plant.
-	 */
-	Facility: "facility",
-	/**
-	 * The address of a property's owner, recorded against the property.
-	 */
-	Owner: "owner",
-	/**
-	 * The place where a service is delivered or an obligation is discharged.
-	 */
-	Service: "service",
-	/**
-	 * The address for service of legal process.
-	 */
-	LegalNotice: "legal-notice",
-	/**
-	 * A role that this vocabulary doesn't cover.
-	 *
-	 * Add a new constant when a second uncovered role appears.
-	 */
-	Other: "other",
-} as const
-
-/**
- * One of the {@link AddressRole} values.
- */
-export type AddressRole = (typeof AddressRole)[keyof typeof AddressRole]
 
 /**
  * The role of a row without an `addressRole` field.
@@ -112,7 +49,7 @@ export const SurfaceOrigin = {
 	 * form per record while a recipe varies the form deliberately.
 	 *
 	 * A source id beginning `rendered-` doesn't take this value.
-	 * `SourceOperation.Rendered` in `#recipes/sources` names a recipe operation with the same word,
+	 * `RecipeSourceOperation.Rendered` in `@mailwoman/source-register/source-names` names a recipe operation with the same word,
 	 * and those recipes record {@link SurfaceOrigin.Composed} because they vary the form.
 	 *
 	 * Read the row's `surface` rather than its source name to learn which of the two produced it.

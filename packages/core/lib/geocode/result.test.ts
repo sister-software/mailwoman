@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { RESOLUTION_TIERS, type ResolutionTier } from "@mailwoman/annotations/geo"
 import { LicenseObligation } from "@mailwoman/license/obligations"
+import { RESOLUTION_TIERS, type ResolutionTier } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import {

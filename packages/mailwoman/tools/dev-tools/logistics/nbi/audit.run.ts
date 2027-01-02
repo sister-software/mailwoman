@@ -5,13 +5,13 @@
  * CLI runner for the FHWA NBI/SNBI versus OpenStreetMap bridge-clearance and weight-posting audit.
  */
 
-import { isoDate, isoSeconds } from "@mailwoman/core/utils"
 import { extractOSMHighways } from "@mailwoman/osm/sdk/extract/highway"
 import { dataRootPath } from "@mailwoman/platform-node/data-root"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { gitHead } from "@mailwoman/platform-node/repo/git"
 import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
+import { isoDate, isoSeconds } from "@mailwoman/sdk/values/time"
 
 import {
 	auditBridgesAgainstOSM,

@@ -33,7 +33,8 @@
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
 import { hashFNV1a } from "@mailwoman/core/coarse-placer/fnv-hash"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { CSVSpliterator } from "spliterator"
 
 import { UnsupportedCountryError } from "#adapters/errors"
@@ -44,14 +45,7 @@ import { SourceRegister } from "#registers"
 import { countryOfInseeCode, INSEE_COUNTRIES } from "#sdk/fr/insee-country"
 import { decomposeFrStreet } from "#sdk/fr/street-decompose"
 import { streetIndexOpener } from "#street-index/reader"
-import {
-	AddressRole,
-	type AdapterOptions,
-	type CanonicalRow,
-	type CorpusAdapter,
-	countDropped,
-	SurfaceOrigin,
-} from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, countDropped, SurfaceOrigin } from "#types"
 
 /**
  * Registry id for this adapter.
@@ -98,7 +92,7 @@ function maybeFormatPostcodeFirstRow(
 	if (bucket >= POSTCODE_FIRST_VARIANT_COUNT) return null
 
 	const { postcode, locality } = components
-	const streetLine = [components.house_number, components.street_prefix, components.street].filter(isPresent).join(" ")
+	const streetLine = [components.house_number, components.street_prefix, components.street].filter(isTruthy).join(" ")
 
 	if (!streetLine) return null
 

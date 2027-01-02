@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { parseJSONArray, tryParsingJSON } from "@mailwoman/sdk/values/json"
+import { isPlainObject } from "@mailwoman/sdk/values/objects"
 import { describe, expect, it, test } from "vitest"
 
-import { flattenObject, isRecordLike, omitNullable, pick } from "#values/objects"
+import { flattenObject, omitNullable, pick } from "#values/objects"
 
 test("pick: selects the listed keys from an array of keys", () => {
 	expect(pick({ a: 1, b: 2, c: 3 }, ["a", "c"])).toEqual({ a: 1, c: 3 })
@@ -36,17 +37,17 @@ test("pick: a key absent from the source yields an undefined value", () => {
 	expect(result.z).toBeUndefined()
 })
 
-test("isRecordLike: true for plain objects", () => {
-	expect(isRecordLike({})).toBe(true)
-	expect(isRecordLike({ a: 1 })).toBe(true)
+test("isPlainObject: true for plain objects", () => {
+	expect(isPlainObject({})).toBe(true)
+	expect(isPlainObject({ a: 1 })).toBe(true)
 })
 
-test("isRecordLike: false for arrays, null, and primitives", () => {
-	expect(isRecordLike([])).toBe(false)
-	expect(isRecordLike(null)).toBe(false)
-	expect(isRecordLike(5)).toBe(false)
-	expect(isRecordLike("str")).toBe(false)
-	expect(isRecordLike(undefined)).toBe(false)
+test("isPlainObject: false for arrays, null, and primitives", () => {
+	expect(isPlainObject([])).toBe(false)
+	expect(isPlainObject(null)).toBe(false)
+	expect(isPlainObject(5)).toBe(false)
+	expect(isPlainObject("str")).toBe(false)
+	expect(isPlainObject(undefined)).toBe(false)
 })
 
 test("omitNullable: drops null and undefined but keeps falsy 0 and empty string", () => {

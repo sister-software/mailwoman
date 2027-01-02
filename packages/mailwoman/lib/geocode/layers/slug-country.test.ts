@@ -8,7 +8,7 @@
  *   (Italian "MI", Australian "WA") would otherwise select another country's region.
  */
 
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import { regionSubdivisionOfTree } from "#geocode"

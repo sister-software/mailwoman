@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  * Countries that mark a street-trailing house number with an explicit designator word,

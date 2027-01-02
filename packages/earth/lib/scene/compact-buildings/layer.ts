@@ -10,7 +10,7 @@
 
 import type { ResolvedSceneLook } from "@mailwoman/cartographer/look"
 import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
-import { clamp, smoothstep } from "@mailwoman/core/math/numeric"
+import { clamp, smoothstep } from "@mailwoman/sdk/math/numeric"
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap } from "maplibre-gl"
 
 import { FULL_OPACITY_THRESHOLD, MIN_DRAW_OPACITY, zoomFadeOpacity } from "../dither.ts"

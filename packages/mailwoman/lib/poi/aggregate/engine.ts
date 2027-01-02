@@ -12,12 +12,12 @@
  */
 
 import { CoverageQuestionKind, defaultLayerCoverageProvider, manifestTransformationValue } from "@mailwoman/core/layers"
-import { isoDate } from "@mailwoman/core/utils"
 import { buildRegionClaim, EpistemicStatus, RegionClaimUnit } from "@mailwoman/evidence"
 import { POI_TAXONOMY_VERSION, resolveAggregationCategory } from "@mailwoman/poi-taxonomy"
 import { getGrouping, groupingMembers, isGroupingID, type GroupingMember } from "@mailwoman/registry/groupings"
 import { POIContainmentBasis, type POIRollupDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
 import type { PopulationDatabase } from "@mailwoman/resolver-wof-sqlite/population"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 
 import { buildAggregationDiagnostics } from "#poi/aggregate/abduction"

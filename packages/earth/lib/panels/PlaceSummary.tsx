@@ -11,6 +11,7 @@
 
 import type { ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
 import { parsePlaceID } from "@mailwoman/core/resolver/synthetic-id-ranges"
+import { isPlainPrimaryClick, wofPermalink } from "@mailwoman/react/common/links"
 import { useReachability } from "@mailwoman/react/network/ReachabilityProvider"
 import type { WOFLinkTarget } from "@mailwoman/react/pipeline/MatchTable"
 import type { PlaceHierarchyStep } from "@mailwoman/react/pipeline/ResolvedPlace"
@@ -58,14 +59,6 @@ function formatWebsiteHost(url: string): string {
 	} catch {
 		return url
 	}
-}
-
-function wofPermalink(name: string, wofID: number): string {
-	return `/?q=${encodeURIComponent(name)}&place=wof:${wofID}`
-}
-
-function isPlainPrimaryClick(event: React.MouseEvent<HTMLAnchorElement>): boolean {
-	return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 }
 
 export const PlaceSummary: React.FC<PlaceSummaryProps> = ({ place, lookupWikidataID, ancestors, onOpenTarget }) => {

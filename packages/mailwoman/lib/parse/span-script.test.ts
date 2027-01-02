@@ -12,7 +12,7 @@
  *   It checks the script stamp returned for each span and its indexed text. A model run would also test model tagging.
  */
 
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import { stampSpanScripts } from "#parse/span-script"

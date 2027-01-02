@@ -272,11 +272,16 @@ function renderModule(
 		.map(([cc, values]) => `\t${cc}: [${values.map((s) => `"${s}"`).join(", ")}],`)
 		.join("\n")
 
-	const writtenRows = Object.entries(writtenTable)
+	const writtenOverrides = Object.entries(writtenTable)
+		.filter(([cc, values]) => {
+			const base = table[cc]
+
+			return !base || base.length !== values.length || values.some((s, i) => base[i] !== s)
+		})
 		.map(([cc, values]) => `\t${cc}: [${values.map((s) => `"${s}"`).join(", ")}],`)
 		.join("\n")
 
-	return `${spdxHeaderText(SourceHeaderSyntax.Slash)}/**
+	return `${spdxHeaderText(SourceHeaderSyntax.Slash, "packages/codex/lib/country/writing-systems.ts")}/**
  *   Generated, so do not edit by hand.
  *
  *   The written scripts of each ISO 3166-1 territory's official languages, derived from
@@ -334,7 +339,8 @@ ${rows}
  * A territory without an official or regional-official language in CLDR has no row.
  */
 export const COUNTRY_WRITTEN_SCRIPTS: Readonly<Record<string, readonly WrittenScriptCode[]>> = {
-${writtenRows}
+	...COUNTRY_SCRIPTS,
+${writtenOverrides}
 }
 `
 }

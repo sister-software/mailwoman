@@ -643,6 +643,15 @@ jobs:
         with:
           name: test-results-unit-slow-hosted
           path: test-results/junit.xml
+
+      - name: Save compiled tree
+        if: success() && steps.out-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            */out
+            packages/*/out
+          key: ${{ steps.out-key.outputs.key }}
           if-no-files-found: warn
           retention-days: 30
 

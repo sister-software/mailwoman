@@ -12,10 +12,11 @@
  */
 
 import { Ancestrie, autocomplete } from "@mailwoman/ancestrie"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { memoizeResettable } from "@mailwoman/sdk/async/memoize"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
+import { viewportProximityWeight, viewportScaleKm } from "@mailwoman/spatial/viewport"
 import { z } from "zod"
 
 import { fetchWithRetry } from "#fetch"
@@ -148,13 +149,10 @@ const MAX_EXPANSION_DEPTH = 4
  * The builder and the query both call this, so a query and an entry never disagree on what a token is.
  */
 export function autocompleteTokens(text: string): string[] {
-	return String(normalizeLocalityForKey(text)).split(" ").filter(isPresent)
+	return String(normalizeLocalityForKey(text)).split(" ").filter(isTruthy)
 }
 
 const HAN_BUCKET_COUNT = 8
-const ZOOM_WORLD_MAX = 4
-const ZOOM_REGION_MAX = 8
-const ZOOM_METRO_MAX = 12
 
 /**
  * Legacy 256-code-point hex partition name from generations prior to script buckets.
@@ -228,30 +226,6 @@ export function autocompletePartitionOf(firstToken: string): string {
 	if (first >= 0x0e_00 && first <= 0x0e_7f) return "thai"
 
 	return "other"
-}
-
-function viewportScaleKm(zoom: number | undefined): number {
-	if (typeof zoom !== "number" || !Number.isFinite(zoom)) return 250
-
-	if (zoom <= ZOOM_WORLD_MAX) return 2000
-
-	if (zoom <= ZOOM_REGION_MAX) return 200
-
-	if (zoom <= ZOOM_METRO_MAX) return 50
-
-	return 10
-}
-
-function viewportProximityWeight(zoom: number | undefined): number {
-	if (typeof zoom !== "number" || !Number.isFinite(zoom)) return 1.8
-
-	if (zoom <= ZOOM_WORLD_MAX) return 1
-
-	if (zoom <= ZOOM_REGION_MAX) return 1.8
-
-	if (zoom <= ZOOM_METRO_MAX) return 2.8
-
-	return 3.5
 }
 
 /**

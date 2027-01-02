@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { isoDate, isoSeconds } from "@mailwoman/core/utils"
 import { sha256File } from "@mailwoman/platform-node/crypto/hash"
 import { currentSourcePath } from "@mailwoman/platform-node/data-root"
 import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
@@ -10,6 +9,7 @@ import { statPath, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { openWriteStream, pipeline } from "@mailwoman/platform-node/fs/streams"
 import { movePath, removePathIfPresent, makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import { spawnProcess } from "@mailwoman/platform-node/scripting/process"
+import { isoDate, isoSeconds } from "@mailwoman/sdk/values/time"
 import { OPENADDRESSES_BATCH_URL } from "@mailwoman/source-register/sources/openaddresses"
 /**
  * Fetch from batch.openaddresses.io: a country collection, or individual sources' latest job outputs.

@@ -13,10 +13,10 @@
  */
 
 import { foldToken, wordNormLower } from "@mailwoman/codex/names/normalize"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import { hashFNV1a } from "#coarse-placer/fnv-hash"
 import { slotNodes, walkNodes } from "#decoder/tree/walk"
-import type { AddressTree } from "#decoder/types"
 import { queryShapeMask } from "#pipeline/mask"
 import type { PipelineResult } from "#pipeline/result"
 import type { PipelineTiming } from "#pipeline/types"

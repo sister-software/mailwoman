@@ -49,16 +49,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Setup Node
-        uses: actions/setup-node@v7
+      - name: Setup workspace
+        uses: ./.github/actions/setup-workspace
         with:
-          node-version-file: .nvmrc
-
-      - name: Enable Corepack (yarn 4)
-        run: corepack enable
-
-      - name: Install dependencies
-        run: yarn install --immutable
+          cache-yarn: "false"
 
       - name: Compile
         run: yarn compile

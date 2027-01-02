@@ -28,7 +28,6 @@
  */
 
 import { formatPercent } from "@mailwoman/core/math/stats"
-import { isoSeconds } from "@mailwoman/core/utils"
 import { classifyKindSync } from "@mailwoman/kind-classifier"
 import { dataRootPath } from "@mailwoman/platform-node/data-root"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
@@ -37,6 +36,7 @@ import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { dirtyTrackedFiles, gitHead } from "@mailwoman/platform-node/repo/git"
 import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
+import { isoSeconds } from "@mailwoman/sdk/values/time"
 import { JSONSpliterator } from "spliterator"
 
 import { deriveGeocodeRegister } from "#geocode/core"

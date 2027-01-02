@@ -8,7 +8,6 @@
  * reported scope matches executed scope by construction (#1987).
  */
 
-import type { AddressNode } from "@mailwoman/core/decoder"
 import type {
 	POIIntent,
 	POIScopeConstraintSet,
@@ -17,6 +16,7 @@ import type {
 	ScopeMobility,
 } from "@mailwoman/core/pipeline"
 import { RegionGeometryRole } from "@mailwoman/evidence"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { isLatLonBounds, type LatLonBounds } from "@mailwoman/spatial/bbox"
 
 /**

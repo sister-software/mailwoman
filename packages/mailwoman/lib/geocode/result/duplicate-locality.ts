@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { AddressNode } from "@mailwoman/core/decoder"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { isLatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 

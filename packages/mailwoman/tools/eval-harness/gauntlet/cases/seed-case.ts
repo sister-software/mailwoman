@@ -7,8 +7,8 @@
  *   Compile-time checks keep the type and schema aligned with {@linkcode SEED_CASE_KEY_ORDER}.
  */
 
-import { RESOLUTION_TIERS, type ResolutionTier } from "@mailwoman/annotations/geo"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { RESOLUTION_TIERS, type ResolutionTier } from "@mailwoman/sdk/wire/geocode"
 import zod from "zod"
 
 import type { MutuallyAssignable, SameShape } from "#tools/eval-harness/board/shape-assertions"

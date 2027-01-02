@@ -30,6 +30,7 @@
  */
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
+import { AddressRole } from "@mailwoman/source-register/types"
 import type { PathBuilderLike } from "path-ts"
 import { CSVSpliterator, XLSXSpliterator } from "spliterator"
 
@@ -40,7 +41,7 @@ import { type HiSchoolRow, schoolCellText, STATE_HI_SCHOOL_SHEETS } from "#sdk/u
 import { lookupStateAbbreviation } from "#sdk/us/fips-state"
 import { splitUSStreetLine } from "#sdk/us/street-unit"
 import { streetIndexOpener } from "#street-index/reader"
-import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 /**
  * Registry id for this adapter.

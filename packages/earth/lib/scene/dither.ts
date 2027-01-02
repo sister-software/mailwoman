@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { smoothstep } from "@mailwoman/core/math/numeric"
-
+import { smoothstep } from "@mailwoman/sdk/math/numeric"
 /**
  *   Screen-door (dithered) transparency helpers for opaque depth-writing WebGL2 passes.
  *

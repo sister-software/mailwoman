@@ -24,6 +24,7 @@ import {
 } from "#shell"
 import {
 	attachTemporalSync,
+	buildUTCDate,
 	createTemporalPlayback,
 	type SceneControlMap,
 	type TemporalPlaybackController,
@@ -88,14 +89,6 @@ function isoDatePart(date: Date): string {
 
 function utcMinutesOf(date: Date): number {
 	return date.getUTCHours() * 60 + date.getUTCMinutes()
-}
-
-function buildUTCDate(dateStr: string, minutes: number): Date {
-	const wrapped = ((Math.round(minutes) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY
-	const hours = Math.floor(wrapped / 60)
-	const mins = wrapped % 60
-
-	return new Date(`${dateStr}T${String(hours).padStart(2, "0")}:${String(mins).padStart(2, "0")}:00Z`)
 }
 
 function buildTemporalPanelContent(

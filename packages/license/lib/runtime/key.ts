@@ -13,10 +13,10 @@
  *   same fixtures and returns the same statuses.
  */
 
+import { fromBase64URL, toBase64URL, utf8Bytes } from "@mailwoman/sdk/crypto/encoding"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { z } from "zod"
 
-import { fromBase64URL, toBase64URL, utf8Bytes } from "#crypto/base64url"
 import { hexOf, sha256Bytes } from "#crypto/digest"
 import { generateEd25519KeyPair, publicKeyDER, signEd25519 } from "#crypto/ed25519"
 import { DEFAULT_SIGNATURE_VERIFIER, type SignatureAlgorithm, type SignatureVerifier } from "#crypto/verifier"

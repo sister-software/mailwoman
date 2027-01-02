@@ -186,6 +186,11 @@ export const LOCKED_CORE_WORKSPACE_PREFIXES = [
  * and role, mirrored in root `LICENSING.md`.
  */
 export const WORKSPACE_LICENSE_POLICY: Readonly<Record<string, WorkspaceLicensePolicyEntry>> = {
+	"packages/codex": {
+		tier: PermissivenessTier.PermissivePatent,
+		role: "standards-registry",
+		bundlesAttributedData: true,
+	},
 	"packages/create-mailwoman": {
 		tier: PermissivenessTier.PermissiveMinimal,
 		role: "scaffolder",

@@ -10,8 +10,8 @@
 
 import { paintedRoadWidthMeters } from "@mailwoman/cartographer/base/road-width"
 import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
-import { hexToByteRGB } from "@mailwoman/cartographer/styles/color"
-import { clamp } from "@mailwoman/core/math/numeric"
+import { hexToLinearRGB } from "@mailwoman/cartographer/styles/color"
+import { clamp } from "@mailwoman/sdk/math/numeric"
 import { linearPolylines } from "@mailwoman/spatial/geometries/line-string"
 import type { MapGeoJSONFeature } from "maplibre-gl"
 
@@ -78,15 +78,9 @@ function isNearSourceTileEdge(mx: number, my: number, tile: TiledRoadFeature["ti
  */
 export type RGB = readonly [number, number, number]
 
-function normalizedRGB(hex: string): RGB {
-	const [r, g, b] = hexToByteRGB(hex)
-
-	return [r / 255, g / 255, b / 255]
-}
-
-const ASPHALT_MAJOR_RGB = normalizedRGB(GuideMapPalette.asphaltMajor)
-const ASPHALT_MINOR_RGB = normalizedRGB(GuideMapPalette.asphaltMinor)
-const ASPHALT_SERVICE_RGB = normalizedRGB(GuideMapPalette.asphaltService)
+const ASPHALT_MAJOR_RGB = hexToLinearRGB(GuideMapPalette.asphaltMajor)
+const ASPHALT_MINOR_RGB = hexToLinearRGB(GuideMapPalette.asphaltMinor)
+const ASPHALT_SERVICE_RGB = hexToLinearRGB(GuideMapPalette.asphaltService)
 
 interface RoadStyle {
 	readonly color: RGB

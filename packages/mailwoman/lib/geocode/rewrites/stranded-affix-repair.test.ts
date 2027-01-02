@@ -8,7 +8,7 @@
  *   question is never "does it join `Brixton` to `Hill`" but "what does it leave unchanged".
  */
 
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import { repairStrandedAffix } from "#geocode/rewrites/stranded-affix-repair"

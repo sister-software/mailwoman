@@ -8,11 +8,10 @@
  */
 
 import type { ComponentTag } from "@mailwoman/codex/component"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import { diffParse, isChange, renderParseDiff } from "#decoder/parse-diff"
-import type { AddressNode, AddressTree } from "#decoder/types"
-
 /**
  * The diff reads through `flattenTreeNodes`, so roots are enough.
  */

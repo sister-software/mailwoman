@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { AddressNode } from "@mailwoman/core/decoder"
 import type { DefaultCountry, ResolvedPlace, ResolverBackend } from "@mailwoman/core/resolver"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 
 import { filterQuery } from "#outcome/fetch"
 import { applyCallerParentQualifier, applyParentScope, applySubregionQualifier } from "#resolve/parent-place"

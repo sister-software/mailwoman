@@ -21,6 +21,7 @@
 
 import type { ComponentTag } from "@mailwoman/codex/component"
 import type { WhosOnFirstPlacetype } from "@mailwoman/gazetteer/whosonfirst"
+import { AddressRole } from "@mailwoman/source-register/types"
 
 import { SourceRegister } from "#registers"
 import {
@@ -34,7 +35,7 @@ import {
 import { RowSampler } from "#sdk/adapters/wof/sample"
 import { openStoredRecordEntries } from "#sdk/adapters/wof/stored-records"
 import { US_STATE_BY_ABBREVIATION } from "#sdk/us/fips-state"
-import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 import type { AncestorNames, WOFRecord } from "#utils"
 import { ancestorNamesOf, ancestorRecordsOf } from "#utils/wof-json"
 

@@ -35,9 +35,10 @@ import {
 } from "@mailwoman/codex/country"
 import { countryDisplayNames } from "@mailwoman/codex/country/display-names"
 import { overseasTerritoryForCountry } from "@mailwoman/codex/fr/code-postal"
-import { collectNodes, firstNodeWhere, walkNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
+import { collectNodes, firstNodeWhere, walkNodes } from "@mailwoman/core/decoder"
 import type { ResolvedPlace, ResolverBackend } from "@mailwoman/core/resolver"
 import { acceptPostcode } from "@mailwoman/postcode/country-formats"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { isLatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { isPlainPrimaryClick, readFeatureQID, readFeatureWOFID } from "@mailwoman/react/common/links"
 import type { AmbientContext, PlaceTarget } from "@mailwoman/react/map"
 import { useReachability } from "@mailwoman/react/network/ReachabilityProvider"
 import type { HighlightsResponse, PlaceSummaryResponse } from "@mailwoman/resolver-wof-wasm/remote/place-info"
@@ -48,8 +49,6 @@ const LOCAL_SCALE_LAYERS = [
 	"places_country",
 ] as const
 
-const WIKIDATA_QID = /^Q\d+$/u
-
 interface AmbientPayload {
 	dwell: DwellState
 	map: MapInstance
@@ -63,27 +62,6 @@ function readFeatureName(feature: MapGeoJSONFeature): string | null {
 		const value = feature.properties?.[key]
 
 		if (typeof value === "string" && value.trim()) return value.trim()
-	}
-
-	return null
-}
-
-function readFeatureQID(feature: MapGeoJSONFeature): string | null {
-	const value = feature.properties?.wikidata ?? feature.properties?.["wd:id"]
-
-	if (typeof value !== "string") return null
-
-	const trimmed = value.trim()
-
-	return WIKIDATA_QID.test(trimmed) ? trimmed : null
-}
-
-function readFeatureWOFID(feature: MapGeoJSONFeature): number | null {
-	for (const key of ["wof:id", "wof_id"] as const) {
-		const raw = feature.properties?.[key]
-		const numeric = typeof raw === "number" ? raw : typeof raw === "string" && /^\d+$/u.test(raw) ? Number(raw) : null
-
-		if (numeric != null && Number.isSafeInteger(numeric) && numeric > 0) return numeric
 	}
 
 	return null
@@ -210,10 +188,6 @@ function targetHref(target: PlaceTarget): string {
 	const query = params.toString()
 
 	return query ? `/?${query}` : "/"
-}
-
-function isPlainPrimaryClick(event: React.MouseEvent<HTMLAnchorElement>): boolean {
-	return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 }
 
 export const AmbientViewportCard: React.FC<AmbientContext> = ({ map, idle, openTarget }) => {

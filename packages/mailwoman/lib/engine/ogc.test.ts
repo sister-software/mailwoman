@@ -10,10 +10,10 @@
 
 import { createMailwomanAPI, MAILWOMAN_API_DOC_INFO, mergeOGCDocInfo } from "@mailwoman/api"
 import { geocodeSearchHits, OGCCollectionID, type OGCEngine } from "@mailwoman/api/ogc"
-import type { AddressTree } from "@mailwoman/core/decoder"
 import { ObligationRefusal } from "@mailwoman/license/refusals"
 import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { afterAll, describe, expect, it } from "vitest"
 
 import {

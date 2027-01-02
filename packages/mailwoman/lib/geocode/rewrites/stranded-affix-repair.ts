@@ -7,8 +7,8 @@
  *   neighbors no adjacent span is left exactly as it is.
  */
 
-import { type AddressNode, type AddressTree, collectNodes } from "@mailwoman/core/decoder"
-
+import { collectNodes } from "@mailwoman/core/decoder"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 /**
  * Affix tags that cannot stand without a `street`; `house_number` is deliberately absent
  * because absorbing a number into a place name would invent a name that was never written.

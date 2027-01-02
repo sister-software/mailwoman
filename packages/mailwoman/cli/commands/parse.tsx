@@ -4,7 +4,6 @@
 import { Spinner } from "@inkjs/ui"
 import type { ComponentTag } from "@mailwoman/codex/component"
 import { allKeyed } from "@mailwoman/core/async/promises"
-import type { AddressTree } from "@mailwoman/core/decoder"
 import { percentile } from "@mailwoman/core/math/stats"
 import type { InputModeSelection, PipelineOpts } from "@mailwoman/core/pipeline"
 import type { PolicyMode } from "@mailwoman/core/policy"
@@ -18,6 +17,7 @@ import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import type { FSTMatcher } from "@mailwoman/resolver-wof-sqlite/fst"
 import { prettyJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import type React from "react"
 
 import {

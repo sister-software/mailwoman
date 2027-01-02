@@ -262,16 +262,16 @@ export function oneEditDistance(a: string, b: string): 0 | 1 | 2 {
  *
  * @public
  */
-export function damerauLevenshtein(a: string, b: string, maxDist?: number): number {
-	if (a === b) return 0
-
+function damerauLevenshteinSequence(
+	a: string | readonly string[],
+	b: string | readonly string[],
+	maxDist?: number
+): number {
 	const la = a.length
 	const lb = b.length
 
 	if (maxDist != null) {
 		if (maxDist <= 0) return 1
-
-		if (maxDist === 1) return oneEditDistance(a, b)
 
 		if (Math.abs(la - lb) > maxDist) return maxDist + 1
 	}
@@ -324,6 +324,22 @@ export function damerauLevenshtein(a: string, b: string, maxDist?: number): numb
 	const result = prev[lb]!
 
 	return maxDist != null && result > maxDist ? maxDist + 1 : result
+}
+
+export function damerauLevenshtein(a: string, b: string, maxDist?: number): number {
+	if (a === b) return 0
+
+	if (maxDist != null) {
+		if (maxDist <= 0) return 1
+
+		if (maxDist === 1) return oneEditDistance(a, b)
+	}
+
+	if (!hasSurrogate(a) && !hasSurrogate(b)) {
+		return damerauLevenshteinSequence(a, b, maxDist)
+	}
+
+	return damerauLevenshteinSequence(Array.from(a), Array.from(b), maxDist)
 }
 
 /**

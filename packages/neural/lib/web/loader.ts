@@ -3,7 +3,7 @@
 
 import { startEarly } from "@mailwoman/core/async/promises"
 import type { AnchorRegionLookupLike, StageSource } from "@mailwoman/core/pipeline"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { PostcodeBinaryLookup } from "@mailwoman/postcode/binary-resolver"
 import { PostcodePrefixIndexLookup } from "@mailwoman/postcode/prefix"
 import type { QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
@@ -335,7 +335,7 @@ async function loadPostcodeAnchorLookup(
 		})
 	)
 
-	const resolvers = settled.filter(isPresent)
+	const resolvers = settled.filter(isTruthy)
 
 	// The lookup answers from the binaries in the order the URLs list them, as the merged Map did.
 	return resolvers.length ? new BinaryAnchorLookup(resolvers) : null

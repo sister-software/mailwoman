@@ -56,13 +56,14 @@
  */
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 
 import { UnsupportedCountryError } from "#adapters/errors"
 import { stableSourceID } from "#adapters/source-id"
 import { composeHouseNumber } from "#adapters/street/line"
 import { SourceRegister } from "#registers"
-import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 /**
  * Registry id for this adapter.

@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { AddressTree } from "@mailwoman/core/decoder"
 import { createRequestContext } from "@mailwoman/core/pipeline"
 import {
 	EMPTY_PLACE_FIELDS,
@@ -14,6 +13,7 @@ import {
 	type StreetCentroidLookup,
 } from "@mailwoman/core/resolver"
 import { createWOFResolver } from "@mailwoman/resolver"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, test, vi } from "vitest"
 
 import { geocodeAddress, type GeocodeClassifier } from "#geocode"

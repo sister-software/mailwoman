@@ -15,8 +15,6 @@ import {
 	type ExecFileOptions,
 	execFileSync,
 	type ExecFileSyncOptions,
-	execSync,
-	type ExecSyncOptions,
 	fork,
 	type ForkOptions,
 	spawn,
@@ -142,17 +140,6 @@ export function runFileSync(
 	)
 
 	return output ?? ""
-}
-
-/**
- * Run a shell command line synchronously and answer stdout.
- *
- * Reach for {@linkcode runFileSync} unless the command needs the shell, because an
- * argument list doesn't get re-parsed, quoted or expanded.
- * @public
- */
-export function runShellSync(command: string, options: ExecSyncOptions & { cwd?: PathBuilderLike } = {}): string {
-	return execSync(command, { ...options, cwd: options.cwd?.toString(), encoding: "utf8" }) ?? ""
 }
 
 /**

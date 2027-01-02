@@ -3,8 +3,6 @@
 
 import { createHash } from "node:crypto"
 
-import { isPresent } from "@mailwoman/sdk/values/objects"
-
 /**
  * A value that can be used as input to {@link simpleSHA3}.
  *
@@ -37,7 +35,7 @@ export type SHA3Input = Record<string | number, SHA3Seed> | SHA3Seed[]
 export function normalizeSHASeeds(input: SHA3Input): string[] {
 	const seeds = Array.isArray(input) ? input : Object.values(input)
 
-	const normalizedSeeds = seeds.map((seed) => seed?.toString().trim()).filter(isPresent)
+	const normalizedSeeds = seeds.map((seed) => seed?.toString().trim()).filter((seed): seed is string => Boolean(seed))
 
 	if (!normalizedSeeds.length) {
 		throw new Error("Cannot generate a SHA3 hash without input.")

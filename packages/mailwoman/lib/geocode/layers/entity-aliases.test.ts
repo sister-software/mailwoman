@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { AddressNode } from "@mailwoman/core/decoder"
 import { LicenseObligation } from "@mailwoman/license/obligations"
 import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { writeLocalJSONFileAtomically, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { afterAll, describe, expect, it } from "vitest"
 
 import { createCustomEntityAliasesRecipe } from "#data/build/entity-aliases"

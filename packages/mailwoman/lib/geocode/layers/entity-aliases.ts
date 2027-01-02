@@ -27,7 +27,7 @@ import { resolvePathBuilder, type PathBuilderLike } from "path-ts"
 import { LayerCatalog } from "#data/catalog"
 import { assertLayerObligationsAccepted } from "#data/terms/obligations"
 import { $public } from "#env"
-import type { POIExecutorLookup } from "#poi/executor"
+import { mergePOILookups, type POIExecutorLookup } from "#poi/executor"
 
 /**
  * Whether an installed POI artifact was built by the customer-local `custom-entity-aliases` BYOD recipe.
@@ -112,12 +112,7 @@ export async function openCustomerEntityAliasDatabases(
 	const lookups = paths.map((databasePath) => new POILookup({ databasePath }))
 
 	return {
-		lookup: {
-			search: (query) => lookups.flatMap((lookup) => lookup.search(query)),
-			release: lookups[0]?.release ?? null,
-			source: lookups[0]?.source ?? "custom:entity-aliases",
-			license: lookups[0]?.license ?? "LicenseRef-Customer-Private",
-		},
+		lookup: mergePOILookups(lookups),
 		paths,
 		[Symbol.dispose]: () => {
 			for (const lookup of lookups) {

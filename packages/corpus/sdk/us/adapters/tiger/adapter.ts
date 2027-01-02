@@ -12,13 +12,14 @@
  */
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { TIGERDatabase } from "@mailwoman/tiger/schema"
 
 import { SourceRegister } from "#registers"
 import { decomposeStreet } from "#sdk/us/adapters/tiger/street-decompose"
 import { lookupFipsState } from "#sdk/us/fips-state"
-import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 /**
  * Registry ID for this adapter.

@@ -326,343 +326,7 @@ function deriveUnmutatedComponentMatchGrades(
 	return grades
 }
 
-/**
- * Demotes a deterministic `FIX` projection to `CONFIRM` after a calibrated ranker veto.
- *
- * Preserves caller components un-mutated and records `vetoed_by_ranker`.
- * Appends `low_distinguishability_margin` when applicable and populates `suggestions[]`.
- */
-export function buildRankerVetoedProjection(params: {
-	result: GeocodeResult
-	inputDict: ComponentDict
-	stdInput: ReturnType<typeof runStandardization>
-	stdCanonical: ReturnType<typeof runStandardization>
-	finalFormatted: string
-	finalSingleLine: string
-	fallbackLabel: string
-	basis: StandardizationBasis
-	country: string
-	requestedStandard: PostalStandard
-	allowOSMStandardization: boolean
-	sourceTextDisagreement: boolean
-	disputed?: boolean
-	componentMatchGrades?: Partial<Record<ComponentTag, ComponentMatchGrade>>
-	recordSource: StandardizedRecordSource
-	projectionIssues: readonly StandardizedProjectionIssue[]
-	rankerDecision: StandardizedRankerDecision
-}): StandardizedAddressProjection {
-	const {
-		result,
-		inputDict,
-		stdInput,
-		stdCanonical,
-		finalFormatted,
-		finalSingleLine,
-		fallbackLabel,
-		basis,
-		country,
-		requestedStandard,
-		allowOSMStandardization,
-		sourceTextDisagreement,
-		disputed,
-		componentMatchGrades,
-		recordSource,
-		projectionIssues,
-		rankerDecision,
-	} = params
-
-	const vetoIssues: StandardizedProjectionIssue[] = [
-		...stdInput.issues,
-		...projectionIssues,
-		{
-			code: "vetoed_by_ranker",
-			message: `Calibrated ranker vetoed automatic FIX (action=${rankerDecision.result.action}, reason=${rankerDecision.result.decisionReason}).`,
-		},
-	]
-
-	if (rankerDecision.result.decisionReason === "low_distinguishability_margin") {
-		vetoIssues.push({
-			code: "low_distinguishability_margin",
-			message: `Top-1 and top-2 calibrated probabilities fell within the distinguishability margin (margin=${rankerDecision.result.calibratedMarginToSecond.toFixed(4)}).`,
-		})
-	}
-
-	const unmutatedFormattingChanges: FormattingChange[] = stdInput.changes.map((change) => ({
-		field: change.field,
-		from: change.before,
-		to: change.after,
-		reason: change.reason,
-	}))
-
-	const formattedInputFields = new Set<ComponentTag>(stdInput.changes.map((change) => change.field))
-	const unmutatedProvenance: Partial<Record<ComponentTag, FieldProvenanceKind>> = {}
-
-	for (const tag of Object.keys(stdInput.components) as ComponentTag[]) {
-		unmutatedProvenance[tag] = formattedInputFields.has(tag) ? "formatted" : "input"
-	}
-
-	const unmutatedLines = stdInput.lines.length ? stdInput.lines : fallbackLabel ? [fallbackLabel] : []
-	const unmutatedFormatted = stdInput.formatted.trim() ? stdInput.formatted : fallbackLabel
-	const unmutatedSingleLine = stdInput.singleLine.trim() ? stdInput.singleLine : fallbackLabel
-
-	const suggestions = buildStandardizedSuggestions({
-		result,
-		action: StandardizationAction.Confirm,
-		inputDict,
-		country,
-		requestedStandard,
-		allowOSM: allowOSMStandardization,
-		rankerDecision,
-		proposed: {
-			label: finalSingleLine,
-			formatted: finalFormatted,
-			components: stdCanonical.components,
-			basis,
-			reason:
-				rankerDecision.result.decisionReason === "low_distinguishability_margin"
-					? "low_distinguishability_margin"
-					: "vetoed_by_ranker",
-			source: recordSource.source,
-		},
-	})
-
-	return {
-		action: StandardizationAction.Confirm,
-		basis,
-		components: stdInput.components,
-		formatted: unmutatedFormatted,
-		single_line: unmutatedSingleLine,
-		lines: unmutatedLines,
-		standard: stdInput.resolvedStandard,
-		field_provenance: unmutatedProvenance,
-		componentMatchGrades: deriveUnmutatedComponentMatchGrades(stdInput.components, componentMatchGrades),
-		corrections: [],
-		formatting_changes: unmutatedFormattingChanges,
-		issues: vetoIssues,
-		source_text_disagreement: sourceTextDisagreement,
-		...(disputed ? { disputed: true } : {}),
-		record_source: recordSource,
-		...(suggestions.length ? { suggestions } : {}),
-	}
-}
-
-/**
- * Demotes a disputed address-point `FIX` projection to `CONFIRM` without mutating caller components.
- *
- * Preserves caller components un-mutated, records `disputed_source_coordinates`,
- * and surfaces the proposed canonical standardization in `suggestions[]`.
- */
-export function buildDisputedCoordinateProjection(params: {
-	result: GeocodeResult
-	inputDict: ComponentDict
-	stdInput: ReturnType<typeof runStandardization>
-	stdCanonical: ReturnType<typeof runStandardization>
-	finalFormatted: string
-	finalSingleLine: string
-	fallbackLabel: string
-	basis: StandardizationBasis
-	country: string
-	requestedStandard: PostalStandard
-	allowOSMStandardization: boolean
-	sourceTextDisagreement: boolean
-	componentMatchGrades?: Partial<Record<ComponentTag, ComponentMatchGrade>>
-	recordSource: StandardizedRecordSource
-	projectionIssues: readonly StandardizedProjectionIssue[]
-	rankerDecision?: StandardizedRankerDecision | null
-}): StandardizedAddressProjection {
-	const {
-		result,
-		inputDict,
-		stdInput,
-		stdCanonical,
-		finalFormatted,
-		finalSingleLine,
-		fallbackLabel,
-		basis,
-		country,
-		requestedStandard,
-		allowOSMStandardization,
-		sourceTextDisagreement,
-		componentMatchGrades,
-		recordSource,
-		projectionIssues,
-		rankerDecision,
-	} = params
-
-	const unmutatedFormattingChanges: FormattingChange[] = stdInput.changes.map((change) => ({
-		field: change.field,
-		from: change.before,
-		to: change.after,
-		reason: change.reason,
-	}))
-
-	const formattedInputFields = new Set<ComponentTag>(stdInput.changes.map((change) => change.field))
-	const unmutatedProvenance: Partial<Record<ComponentTag, FieldProvenanceKind>> = {}
-
-	for (const tag of Object.keys(stdInput.components) as ComponentTag[]) {
-		unmutatedProvenance[tag] = formattedInputFields.has(tag) ? "formatted" : "input"
-	}
-
-	const unmutatedLines = stdInput.lines.length ? stdInput.lines : fallbackLabel ? [fallbackLabel] : []
-	const unmutatedFormatted = stdInput.formatted.trim() ? stdInput.formatted : fallbackLabel
-	const unmutatedSingleLine = stdInput.singleLine.trim() ? stdInput.singleLine : fallbackLabel
-
-	const suggestions = buildStandardizedSuggestions({
-		result,
-		action: StandardizationAction.Confirm,
-		inputDict,
-		country,
-		requestedStandard,
-		allowOSM: allowOSMStandardization,
-		rankerDecision: rankerDecision ?? null,
-		proposed: {
-			label: finalSingleLine,
-			formatted: finalFormatted,
-			components: stdCanonical.components,
-			basis,
-			reason: "disputed_source_coordinates",
-			source: recordSource.source,
-		},
-	})
-
-	return {
-		action: StandardizationAction.Confirm,
-		basis,
-		components: stdInput.components,
-		formatted: unmutatedFormatted,
-		single_line: unmutatedSingleLine,
-		lines: unmutatedLines,
-		standard: stdInput.resolvedStandard,
-		field_provenance: unmutatedProvenance,
-		componentMatchGrades: deriveUnmutatedComponentMatchGrades(stdInput.components, componentMatchGrades),
-		corrections: [],
-		formatting_changes: unmutatedFormattingChanges,
-		issues: [...stdInput.issues, ...projectionIssues],
-		source_text_disagreement: sourceTextDisagreement,
-		disputed: true,
-		record_source: recordSource,
-		...(suggestions.length ? { suggestions } : {}),
-	}
-}
-
-/**
- * Demotes an unfollowed postcode disagreement to `CONFIRM` without mutating caller components.
- *
- * Preserves the caller's stated postcode and suggests the matched register record in `suggestions[]`.
- */
-export function buildUnfollowedPostcodeProjection(params: {
-	result: GeocodeResult
-	inputDict: ComponentDict
-	stdInput: ReturnType<typeof runStandardization>
-	stdCanonical: ReturnType<typeof runStandardization>
-	finalFormatted: string
-	finalSingleLine: string
-	fallbackLabel: string
-	basis: StandardizationBasis
-	country: string
-	requestedStandard: PostalStandard
-	allowOSMStandardization: boolean
-	sourceTextDisagreement: boolean
-	disputed?: boolean
-	componentMatchGrades?: Partial<Record<ComponentTag, ComponentMatchGrade>>
-	recordSource: StandardizedRecordSource
-	projectionIssues: readonly StandardizedProjectionIssue[]
-	registerPostcode: string
-	rankerDecision?: StandardizedRankerDecision | null
-}): StandardizedAddressProjection {
-	const {
-		result,
-		inputDict,
-		stdInput,
-		stdCanonical,
-		finalFormatted,
-		finalSingleLine,
-		fallbackLabel,
-		basis,
-		country,
-		requestedStandard,
-		allowOSMStandardization,
-		sourceTextDisagreement,
-		disputed,
-		componentMatchGrades,
-		recordSource,
-		projectionIssues,
-		registerPostcode,
-		rankerDecision,
-	} = params
-
-	const unmutatedFormattingChanges: FormattingChange[] = stdInput.changes.map((change) => ({
-		field: change.field,
-		from: change.before,
-		to: change.after,
-		reason: change.reason,
-	}))
-
-	const formattedInputFields = new Set<ComponentTag>(stdInput.changes.map((change) => change.field))
-	const unmutatedProvenance: Partial<Record<ComponentTag, FieldProvenanceKind>> = {}
-
-	for (const tag of Object.keys(stdInput.components) as ComponentTag[]) {
-		unmutatedProvenance[tag] = formattedInputFields.has(tag) ? "formatted" : "input"
-	}
-
-	const unmutatedLines = stdInput.lines.length ? stdInput.lines : fallbackLabel ? [fallbackLabel] : []
-	const unmutatedFormatted = stdInput.formatted.trim() ? stdInput.formatted : fallbackLabel
-	const unmutatedSingleLine = stdInput.singleLine.trim() ? stdInput.singleLine : fallbackLabel
-	const statedPostcode = inputDict.postcode?.trim() ?? ""
-
-	const postcodeIssue: StandardizedProjectionIssue = {
-		code: "postcode_unfollowed",
-		field: "postcode",
-		message: `Stated postcode "${statedPostcode}" disagreed with matched register postcode "${registerPostcode}" and was preserved un-mutated.`,
-	}
-
-	const suggestions = buildStandardizedSuggestions({
-		result,
-		action: StandardizationAction.Confirm,
-		inputDict,
-		country,
-		requestedStandard,
-		allowOSM: allowOSMStandardization,
-		rankerDecision: rankerDecision ?? null,
-		proposed: {
-			label: finalSingleLine,
-			formatted: finalFormatted,
-			components: stdCanonical.components,
-			basis,
-			reason: "postcode_unfollowed",
-			source: recordSource.source,
-		},
-	})
-
-	return {
-		action: StandardizationAction.Confirm,
-		basis,
-		components: stdInput.components,
-		formatted: unmutatedFormatted,
-		single_line: unmutatedSingleLine,
-		lines: unmutatedLines,
-		standard: stdInput.resolvedStandard,
-		field_provenance: unmutatedProvenance,
-		componentMatchGrades: deriveUnmutatedComponentMatchGrades(
-			stdInput.components,
-			componentMatchGrades,
-			new Set<ComponentTag>(["postcode"])
-		),
-		corrections: [],
-		formatting_changes: unmutatedFormattingChanges,
-		issues: [...stdInput.issues, ...projectionIssues, postcodeIssue],
-		source_text_disagreement: sourceTextDisagreement,
-		...(disputed ? { disputed: true } : {}),
-		record_source: recordSource,
-		...(suggestions.length ? { suggestions } : {}),
-	}
-}
-
-/**
- * Demotes an automatic `FIX` projection to non-mutating `CONFIRM` when a work budget
- * truncated lookup or recovery reads before candidate uniqueness was established.
- */
-export function buildIncompleteBudgetProjection(params: {
+interface BaseDemotedProjectionParams {
 	result: GeocodeResult
 	inputDict: ComponentDict
 	stdInput: ReturnType<typeof runStandardization>
@@ -680,114 +344,18 @@ export function buildIncompleteBudgetProjection(params: {
 	recordSource: StandardizedRecordSource
 	projectionIssues: readonly StandardizedProjectionIssue[]
 	rankerDecision?: StandardizedRankerDecision | null
-}): StandardizedAddressProjection {
-	const {
-		result,
-		inputDict,
-		stdInput,
-		stdCanonical,
-		finalFormatted,
-		finalSingleLine,
-		fallbackLabel,
-		basis,
-		country,
-		requestedStandard,
-		allowOSMStandardization,
-		sourceTextDisagreement,
-		disputed,
-		componentMatchGrades,
-		recordSource,
-		projectionIssues,
-		rankerDecision,
-	} = params
-
-	const unmutatedFormattingChanges: FormattingChange[] = stdInput.changes.map((change) => ({
-		field: change.field,
-		from: change.before,
-		to: change.after,
-		reason: change.reason,
-	}))
-
-	const formattedInputFields = new Set<ComponentTag>(stdInput.changes.map((change) => change.field))
-	const unmutatedProvenance: Partial<Record<ComponentTag, FieldProvenanceKind>> = {}
-
-	for (const tag of Object.keys(stdInput.components) as ComponentTag[]) {
-		unmutatedProvenance[tag] = formattedInputFields.has(tag) ? "formatted" : "input"
-	}
-
-	const unmutatedLines = stdInput.lines.length ? stdInput.lines : fallbackLabel ? [fallbackLabel] : []
-	const unmutatedFormatted = stdInput.formatted.trim() ? stdInput.formatted : fallbackLabel
-	const unmutatedSingleLine = stdInput.singleLine.trim() ? stdInput.singleLine : fallbackLabel
-
-	const budgetIssue: StandardizedProjectionIssue = {
-		code: "incomplete_work_budget",
-		message:
-			"Work budget stopped candidate lookup or recovery before uniqueness was established; automatic FIX was downgraded to CONFIRM.",
-	}
-
-	const suggestions = buildStandardizedSuggestions({
-		result,
-		action: StandardizationAction.Confirm,
-		inputDict,
-		country,
-		requestedStandard,
-		allowOSM: allowOSMStandardization,
-		rankerDecision: rankerDecision ?? null,
-		proposed: {
-			label: finalSingleLine,
-			formatted: finalFormatted,
-			components: stdCanonical.components,
-			basis,
-			reason: "incomplete_work_budget",
-			source: recordSource.source,
-		},
-	})
-
-	return {
-		action: StandardizationAction.Confirm,
-		basis,
-		components: stdInput.components,
-		formatted: unmutatedFormatted,
-		single_line: unmutatedSingleLine,
-		lines: unmutatedLines,
-		standard: stdInput.resolvedStandard,
-		field_provenance: unmutatedProvenance,
-		componentMatchGrades: deriveUnmutatedComponentMatchGrades(stdInput.components, componentMatchGrades),
-		corrections: [],
-		formatting_changes: unmutatedFormattingChanges,
-		issues: [...stdInput.issues, ...projectionIssues, budgetIssue],
-		source_text_disagreement: sourceTextDisagreement,
-		...(disputed ? { disputed: true } : {}),
-		record_source: recordSource,
-		...(suggestions.length ? { suggestions } : {}),
-	}
 }
 
-/**
- * Builds a non-mutating `CONFIRM` projection that preserves the caller's written fields,
- * provenance, and unverified markers while placing the canonical candidate in `suggestions[]`.
- */
-export function buildNonMutatingConfirmProjection(params: {
-	result: GeocodeResult
-	inputDict: ComponentDict
-	stdInput: ReturnType<typeof runStandardization>
-	stdCanonical: ReturnType<typeof runStandardization>
-	finalFormatted: string
-	finalSingleLine: string
-	fallbackLabel: string
-	basis: StandardizationBasis
-	country: string
-	requestedStandard: PostalStandard
-	allowOSMStandardization: boolean
-	sourceTextDisagreement: boolean
-	disputed?: boolean
-	confirmReason: string
-	baseProvenance: Partial<Record<ComponentTag, FieldProvenanceKind>>
-	componentMatchGrades?: Partial<Record<ComponentTag, ComponentMatchGrade>>
-	recordSource: StandardizedRecordSource
-	projectionIssues: readonly StandardizedProjectionIssue[]
-	rankerDecision?: StandardizedRankerDecision | null
-}): StandardizedAddressProjection {
+function buildDemotedConfirmProjection(
+	params: BaseDemotedProjectionParams,
+	overrides: {
+		reason: string
+		extraIssues?: readonly StandardizedProjectionIssue[]
+		disputed?: boolean
+		unverifiedTags?: ReadonlySet<ComponentTag>
+		baseProvenance?: Partial<Record<ComponentTag, FieldProvenanceKind>>
+	}
+): StandardizedAddressProjection {
 	const {
 		result,
 		inputDict,
@@ -801,14 +369,13 @@ export function buildNonMutatingConfirmProjection(params: {
 		requestedStandard,
 		allowOSMStandardization,
 		sourceTextDisagreement,
-		disputed,
-		confirmReason,
-		baseProvenance,
 		componentMatchGrades,
 		recordSource,
 		projectionIssues,
 		rankerDecision,
 	} = params
+
+	const disputed = overrides.disputed ?? params.disputed
 
 	const unmutatedFormattingChanges: FormattingChange[] = stdInput.changes.map((change) => ({
 		field: change.field,
@@ -821,7 +388,7 @@ export function buildNonMutatingConfirmProjection(params: {
 	const unmutatedProvenance: Partial<Record<ComponentTag, FieldProvenanceKind>> = {}
 
 	for (const tag of Object.keys(stdInput.components) as ComponentTag[]) {
-		const baseKind = baseProvenance[tag]
+		const baseKind = overrides.baseProvenance?.[tag]
 
 		if (baseKind === "unverified" || baseKind === "verified") {
 			unmutatedProvenance[tag] = baseKind
@@ -847,7 +414,7 @@ export function buildNonMutatingConfirmProjection(params: {
 			formatted: finalFormatted,
 			components: stdCanonical.components,
 			basis,
-			reason: confirmReason,
+			reason: overrides.reason,
 			source: recordSource.source,
 		},
 	})
@@ -861,13 +428,122 @@ export function buildNonMutatingConfirmProjection(params: {
 		lines: unmutatedLines,
 		standard: stdInput.resolvedStandard,
 		field_provenance: unmutatedProvenance,
-		componentMatchGrades: deriveUnmutatedComponentMatchGrades(stdInput.components, componentMatchGrades),
+		componentMatchGrades: deriveUnmutatedComponentMatchGrades(
+			stdInput.components,
+			componentMatchGrades,
+			overrides.unverifiedTags
+		),
 		corrections: [],
 		formatting_changes: unmutatedFormattingChanges,
-		issues: [...stdInput.issues, ...projectionIssues],
+		issues: [...stdInput.issues, ...projectionIssues, ...(overrides.extraIssues ?? [])],
 		source_text_disagreement: sourceTextDisagreement,
 		...(disputed ? { disputed: true } : {}),
 		record_source: recordSource,
 		...(suggestions.length ? { suggestions } : {}),
 	}
+}
+
+/**
+ * Demotes a deterministic `FIX` projection to `CONFIRM` after a calibrated ranker veto.
+ *
+ * Preserves caller components un-mutated and records `vetoed_by_ranker`.
+ * Appends `low_distinguishability_margin` when applicable and populates `suggestions[]`.
+ */
+export function buildRankerVetoedProjection(
+	params: BaseDemotedProjectionParams & { rankerDecision: StandardizedRankerDecision }
+): StandardizedAddressProjection {
+	const { rankerDecision } = params
+
+	const extraIssues: StandardizedProjectionIssue[] = [
+		{
+			code: "vetoed_by_ranker",
+			message: `Calibrated ranker vetoed automatic FIX (action=${rankerDecision.result.action}, reason=${rankerDecision.result.decisionReason}).`,
+		},
+	]
+
+	if (rankerDecision.result.decisionReason === "low_distinguishability_margin") {
+		extraIssues.push({
+			code: "low_distinguishability_margin",
+			message: `Top-1 and top-2 calibrated probabilities fell within the distinguishability margin (margin=${rankerDecision.result.calibratedMarginToSecond.toFixed(4)}).`,
+		})
+	}
+
+	return buildDemotedConfirmProjection(params, {
+		reason:
+			rankerDecision.result.decisionReason === "low_distinguishability_margin"
+				? "low_distinguishability_margin"
+				: "vetoed_by_ranker",
+		extraIssues,
+	})
+}
+
+/**
+ * Demotes a disputed address-point `FIX` projection to `CONFIRM` without mutating caller components.
+ *
+ * Preserves caller components un-mutated, records `disputed_source_coordinates`,
+ * and surfaces the proposed canonical standardization in `suggestions[]`.
+ */
+export function buildDisputedCoordinateProjection(
+	params: Omit<BaseDemotedProjectionParams, "disputed">
+): StandardizedAddressProjection {
+	return buildDemotedConfirmProjection(params, {
+		reason: "disputed_source_coordinates",
+		disputed: true,
+	})
+}
+
+/**
+ * Demotes an unfollowed postcode disagreement to `CONFIRM` without mutating caller components.
+ *
+ * Preserves the caller's stated postcode and suggests the matched register record in `suggestions[]`.
+ */
+export function buildUnfollowedPostcodeProjection(
+	params: BaseDemotedProjectionParams & { registerPostcode: string }
+): StandardizedAddressProjection {
+	const statedPostcode = params.inputDict.postcode?.trim() ?? ""
+
+	return buildDemotedConfirmProjection(params, {
+		reason: "postcode_unfollowed",
+		extraIssues: [
+			{
+				code: "postcode_unfollowed",
+				field: "postcode",
+				message: `Stated postcode "${statedPostcode}" disagreed with matched register postcode "${params.registerPostcode}" and was preserved un-mutated.`,
+			},
+		],
+		unverifiedTags: new Set<ComponentTag>(["postcode"]),
+	})
+}
+
+/**
+ * Demotes an automatic `FIX` projection to non-mutating `CONFIRM` when a work budget
+ * truncated lookup or recovery reads before candidate uniqueness was established.
+ */
+export function buildIncompleteBudgetProjection(params: BaseDemotedProjectionParams): StandardizedAddressProjection {
+	return buildDemotedConfirmProjection(params, {
+		reason: "incomplete_work_budget",
+		extraIssues: [
+			{
+				code: "incomplete_work_budget",
+				message:
+					"Work budget stopped candidate lookup or recovery before uniqueness was established; automatic FIX was downgraded to CONFIRM.",
+			},
+		],
+	})
+}
+
+/**
+ * Builds a non-mutating `CONFIRM` projection that preserves the caller's written fields,
+ * provenance, and unverified markers while placing the canonical candidate in `suggestions[]`.
+ */
+export function buildNonMutatingConfirmProjection(
+	params: BaseDemotedProjectionParams & {
+		confirmReason: string
+		baseProvenance: Partial<Record<ComponentTag, FieldProvenanceKind>>
+	}
+): StandardizedAddressProjection {
+	return buildDemotedConfirmProjection(params, {
+		reason: params.confirmReason,
+		baseProvenance: params.baseProvenance,
+	})
 }

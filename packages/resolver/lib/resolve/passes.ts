@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { PlacetypeMap } from "@mailwoman/codex/labels/placetype-map"
-import { isShapeExcludedPostcode, walkNodes, type AddressNode } from "@mailwoman/core/decoder"
+import { isShapeExcludedPostcode, walkNodes } from "@mailwoman/core/decoder"
 import {
 	type DefaultCountry,
 	EMPTY_PLACE_FIELDS,
@@ -25,6 +25,7 @@ import {
 } from "@mailwoman/core/resolver"
 import type { ResolveOutcome } from "@mailwoman/core/resolver/outcome"
 import { PLACETYPE_SPECIFICITY } from "@mailwoman/gazetteer/whosonfirst/placetypes/specificity"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import type { LatLonBounds } from "@mailwoman/spatial"
 import { latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"

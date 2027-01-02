@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   Canadian postcodes: the branded type, shape, normalization and FSA-letter → province/territory prior.
@@ -60,6 +60,12 @@ export type PostalCode = Tagged<string, "CaPostalCode">
  * The space between FSA and LDU is optional in the raw form.
  */
 export const CA_POSTAL_CODE_PATTERN = /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d$/i
+
+/**
+ * Canadian urban postal-code shape.
+ * Excludes rural FSAs (`0` in second position) and forbidden Canada Post letters (`D, F, I, O, Q, U, W, Z`).
+ */
+export const CA_URBAN_POSTCODE_PATTERN = /^[ABCEGHJ-NPRSTVXY][1-9][ABCEGHJ-NPRSTV-Z]\s?\d[ABCEGHJ-NPRSTV-Z]\d$/i
 
 /**
  * Normalize a postal-code surface form to canonical `A1A 1A1`: uppercase and ensure

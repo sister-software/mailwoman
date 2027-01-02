@@ -9,6 +9,7 @@ import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { removePath } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { applyBulkWritePragmas } from "@mailwoman/sqlite/pragmas"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { POPULATION_CORRECTIONS } from "#build/population-corrections"
@@ -551,7 +552,7 @@ export async function buildCandidateTable(opts: BuildCandidateOptions): Promise<
 	using src = new DatabaseClient<WOFDatabase>(opts.input, { readOnly: true })
 	using kdb = new DatabaseClient<CandidateDatabase>(opts.output)
 
-	kdb.exec("PRAGMA page_size=8192; PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF; PRAGMA cache_size=-2000000;")
+	applyBulkWritePragmas(kdb, { pageSize: 8192, cacheSize: -2_000_000 })
 
 	await createCandidateStagingTables(kdb)
 

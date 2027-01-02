@@ -1,9 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { ResolutionTier } from "@mailwoman/annotations/geo"
 import type { PostalStandard } from "@mailwoman/codex/address/standardize"
-import { decodeAsJSON, slotNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
+import { decodeAsJSON, slotNodes } from "@mailwoman/core/decoder"
 import {
 	type AddressPosition,
 	type AdminChoice,
@@ -30,7 +29,7 @@ import {
 	type StreetMatchKind,
 } from "@mailwoman/core/resolver"
 import type { OutcomeMembership } from "@mailwoman/core/resolver/outcome"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import type { NameMatch, TranscriptionCandidate } from "@mailwoman/evidence"
 import { summarizeLicense } from "@mailwoman/license/obligations"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
@@ -42,6 +41,7 @@ import {
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { readExtentWinner } from "@mailwoman/resolver/extent-winner"
 import { OUTCOME_SET_KEY } from "@mailwoman/resolver/outcome/fetch"
+import type { ResolutionTier, AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { isLatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
@@ -51,77 +51,13 @@ import { epistemicStatusFor } from "#geocode/result/epistemic-status"
 import { assembleHierarchy, type HierarchySourceNode, lineageAnchorNode } from "#geocode/result/hierarchy-lineage"
 import { attachStandardizedProjection } from "#geocode/result/standardized"
 import { collectUnfollowedComponents } from "#geocode/result/unfollowed"
-import { capitalPromotionOf, postcodeCountryScopeOf, variantAliasExemptionOf } from "#geocode/tree-reads"
+import {
+	capitalPromotionOf,
+	postcodeCountryScopeOf,
+	resolverNamedNode,
+	variantAliasExemptionOf,
+} from "#geocode/tree-reads"
 import { assembleStreetName } from "#street/name-assembly"
-
-/**
- * Ranks resolver-labeled admin nodes from finest settlement to coarsest country fallback.
- *
- * Used when the answer's coordinate came from a street, address point, or venue rather than
- * an admin centroid so a resolved locality precedes a country node regardless of tree order.
- */
-function resolverNamedAdminRank(node: AddressNode): number {
-	const placetype = node.sourceID?.split(":")[0] || node.tag
-
-	switch (placetype) {
-		case "locality":
-		case "municipality":
-			return 0
-		case "localadmin":
-			return 1
-		case "neighbourhood":
-		case "dependent_locality":
-		case "borough":
-		case "district":
-			return 2
-		case "county":
-		case "subregion":
-		case "macrocounty":
-			return 3
-		case "region":
-		case "prefecture":
-		case "macroregion":
-			return 4
-		case "postalcode":
-		case "postcode":
-			return 5
-		case "country":
-		case "dependency":
-			return 6
-		default:
-			return 7
-	}
-}
-
-/**
- * The node the resolver labeled at the answer's coordinate, else the finest
- * resolver-labeled admin node with a coordinate.
- */
-function resolverNamedNode(
-	allNodes: readonly AddressNode[],
-	lat: number | null,
-	lon: number | null
-): AddressNode | null {
-	const exactCoord = allNodes.find((n) => n.metadata?.["resolver_name"] && n.lat === lat && n.lon === lon)
-
-	if (exactCoord) return exactCoord
-
-	let best: AddressNode | null = null
-	let bestRank = Number.POSITIVE_INFINITY
-
-	for (const node of allNodes) {
-		if (!node.metadata?.["resolver_name"] || node.lat == null) continue
-
-		const rank = resolverNamedAdminRank(node)
-
-		if (rank < bestRank) {
-			best = node
-			bestRank = rank
-		}
-	}
-
-	return best
-}
 
 function hierarchySourceNodeOf(node: AddressNode): HierarchySourceNode {
 	return {
@@ -318,12 +254,12 @@ function adminPriorityFor(allNodes: readonly AddressNode[]): ReadonlyArray<strin
 function venueWordsLast(nodes: readonly AddressNode[], input: string): AddressNode[] {
 	const segments = computeQueryShape(input)
 		.segments.map(({ body }) => normalizeLocalityForKey(body))
-		.filter(isPresent)
+		.filter(isTruthy)
 
 	const venues = nodes
 		.filter((node) => node.tag === "venue")
 		.map((node) => normalizeLocalityForKey(node.value))
-		.filter(isPresent)
+		.filter(isTruthy)
 
 	if (!venues.length) return [...nodes]
 

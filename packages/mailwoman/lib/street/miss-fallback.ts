@@ -8,9 +8,9 @@
  */
 
 import { loneValueNode } from "@mailwoman/core/decoder"
-import type { AddressTree } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import type { ResolveOpts } from "@mailwoman/core/resolver"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 /**
  * Retry a lone street-tagged token as a locality only after a null result and when no fork is declared.

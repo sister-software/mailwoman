@@ -152,11 +152,6 @@
 			"node": "./lib/values/objects.ts",
 			"default": "./out/values/objects.js"
 		},
-		"./locale": {
-			"types": "./out/locale.d.ts",
-			"node": "./lib/locale.ts",
-			"default": "./out/locale.js"
-		},
 		"./policy": {
 			"types": "./out/policy.d.ts",
 			"node": "./lib/policy.ts",
@@ -267,15 +262,10 @@
 			"node": "./lib/layers/schema.ts",
 			"default": "./out/layers/schema.js"
 		},
-		"./locale/profiles": {
-			"types": "./out/locale/profiles.d.ts",
-			"node": "./lib/locale/profiles.ts",
-			"default": "./out/locale/profiles.js"
-		},
-		"./locale/registry": {
-			"types": "./out/locale/registry.d.ts",
-			"node": "./lib/locale/registry.ts",
-			"default": "./out/locale/registry.js"
+		"./locale/scope": {
+			"types": "./out/locale/scope.d.ts",
+			"node": "./lib/locale/scope.ts",
+			"default": "./out/locale/scope.js"
 		},
 		"./locale/zh-cn-units": {
 			"types": "./out/locale/zh-cn-units.d.ts",
@@ -332,16 +322,6 @@
 			"node": "./lib/policy/registry.ts",
 			"default": "./out/policy/registry.js"
 		},
-		"./tokenization/normalizer": {
-			"types": "./out/tokenization/normalizer.d.ts",
-			"node": "./lib/tokenization/normalizer.ts",
-			"default": "./out/tokenization/normalizer.js"
-		},
-		"./types/mapping": {
-			"types": "./out/types/mapping.d.ts",
-			"node": "./lib/types/mapping.ts",
-			"default": "./out/types/mapping.js"
-		},
 		"./math/random": {
 			"types": "./out/math/random.d.ts",
 			"node": "./lib/math/random.ts",
@@ -381,25 +361,12 @@
 			"types": "./out/math/stats.d.ts",
 			"node": "./lib/math/stats.ts",
 			"default": "./out/math/stats.js"
-		},
-		"./storage/cloud-byte-sources": {
-			"types": "./out/storage/cloud-byte-sources.d.ts",
-			"workerd": "./lib/storage/cloud-byte-sources.ts",
-			"node": "./lib/storage/cloud-byte-sources.ts",
-			"default": "./out/storage/cloud-byte-sources.js"
-		},
-		"./utils/time": {
-			"types": "./out/utils/time.d.ts",
-			"workerd": "./lib/utils/time.ts",
-			"node": "./lib/utils/time.ts",
-			"default": "./out/utils/time.js"
 		}
 	},
 	"publishConfig": {
 		"access": "public"
 	},
 	"dependencies": {
-		"@mailwoman/annotations": "workspace:*",
 		"@mailwoman/codex": "workspace:*",
 		"@mailwoman/evidence": "workspace:*",
 		"@mailwoman/license": "workspace:*",
@@ -408,7 +375,6 @@
 		"@mailwoman/sdk": "workspace:*",
 		"kysely": "^0.29.10",
 		"path-ts": "^2.5.0",
-		"regenerate": "^1.5.0",
 		"spliterator": "^11.0.0",
 		"type-fest": "^6.0.3",
 		"zod": "^4.6.7"

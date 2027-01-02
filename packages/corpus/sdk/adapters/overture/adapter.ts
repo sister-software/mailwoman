@@ -15,12 +15,13 @@ import { mxStatePostalAbbreviation } from "@mailwoman/codex/mx/state"
 import { sample } from "@mailwoman/core/math/random"
 import { mulberry32 as makeMulberry32 } from "@mailwoman/core/utils"
 import { tryParsingJSON } from "@mailwoman/sdk/values/json"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { TextSpliterator } from "spliterator"
 
 import { stableSourceID } from "#adapters/source-id"
 import { SourceRegister } from "#registers"
 import { formatCorpusRow } from "#surfaces/corpus-row"
-import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 /**
  * Registry id stamped into every row this adapter emits, so a corpus record traces back to its dataset.

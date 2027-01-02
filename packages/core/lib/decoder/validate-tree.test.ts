@@ -8,10 +8,10 @@
  *   illegal-edge case, hand-constructed because the builder only produces legal edges by design.
  */
 
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, test } from "vitest"
 
 import { buildAddressTree } from "#decoder/build-tree"
-import type { AddressNode } from "#decoder/types"
 import { validateTree } from "#decoder/validate-tree"
 import { tok } from "#test/decoder-fixtures"
 

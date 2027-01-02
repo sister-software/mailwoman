@@ -19,6 +19,7 @@ import { removePathIfPresent, movePath, makeDirectories, removePath } from "@mai
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { beginBatched } from "@mailwoman/sqlite/batched"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { applyBulkWritePragmas } from "@mailwoman/sqlite/pragmas"
 import { sealDatabase, swapDatabaseIntoPlace } from "@mailwoman/sqlite/sealed/db"
 import type { Insertable, Kysely } from "kysely"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
@@ -349,7 +350,7 @@ export async function buildBDCDatabase(options: BuildBDCOptions): Promise<BuildB
 
 	const db = new DatabaseClient<BDCDatabase>(buildingPath)
 
-	db.exec("PRAGMA page_size=8192; PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF; PRAGMA cache_size=-2000000;")
+	applyBulkWritePragmas(db, { pageSize: 8192, cacheSize: -2_000_000 })
 
 	let result: BuildBDCResult
 

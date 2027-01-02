@@ -7,8 +7,8 @@
  *   because a second signal here needs a measured win on the parity + Paris fixtures.
  */
 
-import type { AddressTree } from "@mailwoman/core/decoder"
 import type { CountryBBoxFact } from "@mailwoman/core/resolver"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import { isImplausibleResolution } from "#plausibility"
 

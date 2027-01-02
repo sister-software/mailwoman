@@ -11,6 +11,8 @@
  *   A read clusters on the written name, so a range reader fetches one run of pages for each lookup.
  */
 
+import { haversine } from "@mailwoman/spatial/geometries/point/distance"
+
 import { normalizeStreetForKey } from "#labels/street/normalize"
 
 /**
@@ -556,4 +558,168 @@ export function crossingsNearStatement(
 		 LIMIT ${STREET_TABLE_ROW_LIMIT}`,
 		[a, b, area.lat - latSpan, area.lat + latSpan, area.lon - lonSpan, area.lon + lonSpan],
 	]
+}
+
+/**
+ * Row shape returned by {@link streetsInPlacesStatement}.
+ */
+export interface StreetInPlaceRow {
+	id: number
+	name: string
+	latitude: number
+	longitude: number
+	meters: number
+}
+
+/**
+ * Row shape returned by {@link streetsNearStatement}.
+ */
+export interface StreetNearRow {
+	id: number
+	name: string
+	points: string
+	meters: number
+}
+
+/**
+ * Row shape returned by {@link streetPlacePrefixStatement} and {@link streetH3PrefixStatement}.
+ */
+export interface StreetPrefixRow {
+	place_id?: number
+	street_id: number
+	name_key: string
+	name: string
+	latitude: number
+	longitude: number
+	meters: number
+}
+
+/**
+ * Row shape returned by {@link crossingAdjStatement}.
+ */
+export interface CrossingAdjRow {
+	street_id: number
+	other_key: string
+	other_name: string
+	crossing_id: number
+	latitude: number
+	longitude: number
+	nodes: number
+}
+
+/**
+ * Deduplicates and ranks street prefix rows by exact match, then proximity to `near` or street length.
+ */
+export function rankStreetPrefixRows(
+	rows: readonly StreetPrefixRow[],
+	key: string,
+	limit: number,
+	near?: { readonly lat: number; readonly lon: number } | null
+): StreetPrefixHit[] {
+	if (!rows.length) return []
+
+	const deduped = new Map<string, StreetPrefixHit>()
+
+	for (const row of rows) {
+		const existing = deduped.get(row.name_key)
+
+		if (!existing || row.meters > existing.meters) {
+			deduped.set(row.name_key, {
+				streetID: row.street_id,
+				name: row.name,
+				nameKey: row.name_key,
+				lat: row.latitude,
+				lon: row.longitude,
+				meters: row.meters,
+				...(typeof row.place_id === "number" ? { placeID: row.place_id } : {}),
+			})
+		}
+	}
+
+	const hits = [...deduped.values()]
+
+	if (near && hits.length > 1) {
+		hits.sort((a, b) => {
+			const aExact = a.nameKey === key ? 0 : 1
+			const bExact = b.nameKey === key ? 0 : 1
+
+			if (aExact !== bExact) return aExact - bExact
+
+			return (
+				haversine(near.lat, near.lon, a.lat, a.lon, "meters") - haversine(near.lat, near.lon, b.lat, b.lon, "meters")
+			)
+		})
+	} else {
+		hits.sort((a, b) => {
+			const aExact = a.nameKey === key ? 0 : 1
+			const bExact = b.nameKey === key ? 0 : 1
+
+			if (aExact !== bExact) return aExact - bExact
+
+			return b.meters - a.meters || a.nameKey.localeCompare(b.nameKey)
+		})
+	}
+
+	return hits.slice(0, limit)
+}
+
+/**
+ * Deduplicates and ranks crossing completion rows by proximity to `near` or merged-node count.
+ */
+export function rankCrossingCompletionRows(
+	rows: readonly CrossingAdjRow[],
+	seedByID: ReadonlyMap<number, string>,
+	fallbackFirstStreet: string,
+	limit: number,
+	near?: { readonly lat: number; readonly lon: number } | null
+): CrossingCompletionHit[] {
+	if (!rows.length) return []
+
+	const deduped = new Map<string, CrossingCompletionHit>()
+
+	for (const row of rows) {
+		const firstStreet = seedByID.get(row.street_id) ?? fallbackFirstStreet
+
+		const hit: CrossingCompletionHit = {
+			crossingID: row.crossing_id,
+			firstStreet,
+			secondStreet: row.other_name,
+			secondKey: row.other_key,
+			lat: row.latitude,
+			lon: row.longitude,
+			nodes: row.nodes,
+		}
+
+		const existing = deduped.get(row.other_key)
+
+		if (!existing) {
+			deduped.set(row.other_key, hit)
+
+			continue
+		}
+
+		if (near) {
+			const existingDist = haversine(near.lat, near.lon, existing.lat, existing.lon, "meters")
+			const nextDist = haversine(near.lat, near.lon, hit.lat, hit.lon, "meters")
+
+			if (nextDist < existingDist) {
+				deduped.set(row.other_key, hit)
+			}
+		} else if (hit.nodes > existing.nodes) {
+			deduped.set(row.other_key, hit)
+		}
+	}
+
+	const results = [...deduped.values()]
+
+	if (near) {
+		results.sort(
+			(a, b) =>
+				haversine(near.lat, near.lon, a.lat, a.lon, "meters") - haversine(near.lat, near.lon, b.lat, b.lon, "meters")
+		)
+	} else {
+		results.sort((a, b) => b.nodes - a.nodes || a.secondKey.localeCompare(b.secondKey))
+	}
+
+	return results.slice(0, limit)
 }

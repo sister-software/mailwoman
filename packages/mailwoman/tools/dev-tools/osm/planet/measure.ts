@@ -583,7 +583,7 @@ function formatBytesHuman(bytes: number | null): string {
 	return `${bytes} B`
 }
 
-function formatDuration(seconds: number | null): string {
+function formatDurationSeconds(seconds: number | null): string {
 	if (seconds == null) return "unmeasured"
 
 	if (seconds < SECONDS_PER_MINUTE) return `${seconds.toFixed(2)} s`
@@ -611,7 +611,7 @@ export function formatPlanetMeasurementMarkdown(report: PlanetMeasurementReport)
 		`| Input SHA-256 | \`${report.input_pbf_sha256}\` |`,
 		`| Snapshot date | ${report.planet_date ? `\`${report.planet_date}\`` : "unknown"} |`,
 		`| Git commit | ${report.git_commit ? `\`${report.git_commit}\`` : "unknown"} |`,
-		`| Wall clock | ${formatDuration(report.wall_seconds)} |`,
+		`| Wall clock | ${formatDurationSeconds(report.wall_seconds)} |`,
 		`| Peak RSS (VmHWM) | ${formatBytesHuman(report.peak_rss_bytes)} |`,
 		`| Staging total | ${report.totals.rows.toLocaleString("en-US")} rows, ${report.totals.files.toLocaleString("en-US")} files, ${formatBytesHuman(report.totals.bytes)} |`,
 		`| Countries | ${report.countries_count} |`,

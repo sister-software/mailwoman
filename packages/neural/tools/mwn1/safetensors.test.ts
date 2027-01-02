@@ -54,6 +54,7 @@ function buildSyntheticSafetensorsModel(opts: {
 	relPosMaxDist: number
 	numLabels: number
 	embeddingDim: number
+	v14?: boolean
 	seed: number
 }): { configText: string; stBytes: Uint8Array } {
 	const rand = mulberry32(opts.seed)
@@ -159,13 +160,26 @@ function buildSyntheticSafetensorsModel(opts: {
 		)
 	}
 
+	if (opts.v14) {
+		tensors.push(
+			{ name: "byte_stem.case_embeddings.weight", shape: [6, opts.byteEmbed], data: fill(6 * opts.byteEmbed) },
+			{
+				name: "byte_stem.boundary_embeddings.weight",
+				shape: [17, opts.byteEmbed],
+				data: fill(17 * opts.byteEmbed),
+			},
+			{ name: "environment_head.weight", shape: [8, opts.hidden], data: fill(8 * opts.hidden) },
+			{ name: "environment_head.bias", shape: [8], data: zeros(8) }
+		)
+	}
+
 	const configText = stringifyJSON({
 		hidden_size: opts.hidden,
 		num_hidden_layers: opts.numLayers,
 		num_attention_heads: opts.numHeads,
 		intermediate_size: opts.intermediate,
 		max_position_embeddings: 32,
-		byte_window: 16,
+		...(opts.v14 ? {} : { byte_window: 16 }),
 		byte_kernel_sizes: opts.byteKernels,
 		use_rel_pos_bias: true,
 		rel_pos_max_dist: opts.relPosMaxDist,
@@ -173,6 +187,7 @@ function buildSyntheticSafetensorsModel(opts: {
 		use_embedding_head: opts.embeddingDim > 0,
 		embedding_dim: opts.embeddingDim,
 		embedding_l2_norm: opts.embeddingDim > 0,
+		...(opts.v14 ? { use_case_boundary_markers: true, use_environment_head: true } : {}),
 	})
 
 	return { configText, stBytes: encodeSafetensors(tensors) }
@@ -243,5 +258,34 @@ describe("convertSafetensorsToMWN1 for encoder-only span-embed", () => {
 		} finally {
 			await Promise.all([parserRunner.release(), embedRunner.release()])
 		}
+	})
+
+	test("packs v14 case/boundary embeddings, environment head, and aligned config defaults", () => {
+		const v14St = buildSyntheticSafetensorsModel({
+			hidden: 32,
+			numLayers: 1,
+			numHeads: 2,
+			intermediate: 64,
+			byteEmbed: 16,
+			byteKernels: [1, 3],
+			relPosMaxDist: 4,
+			numLabels: 7,
+			embeddingDim: 0,
+			v14: true,
+			seed: 33,
+		})
+
+		const mwn1 = convertSafetensorsToMWN1(v14St.configText, v14St.stBytes)
+		const parsed = readMWN1(mwn1)
+
+		expect(parsed.config.byteWindow).toBe(48)
+		expect(parsed.config.countryAmbiguousScale).toBe(1)
+		expect(parsed.config.flags & MWN1Flag.CaseEmbeddings).toBe(MWN1Flag.CaseEmbeddings)
+		expect(parsed.config.flags & MWN1Flag.BoundaryEmbeddings).toBe(MWN1Flag.BoundaryEmbeddings)
+		expect(parsed.config.flags & MWN1Flag.EnvironmentHead).toBe(MWN1Flag.EnvironmentHead)
+		expect(parsed.tensors.some((t) => t.id === MWN1TensorID.CaseEmbeddingsWeight)).toBe(true)
+		expect(parsed.tensors.some((t) => t.id === MWN1TensorID.BoundaryEmbeddingsWeight)).toBe(true)
+		expect(parsed.tensors.some((t) => t.id === MWN1TensorID.EnvironmentHeadWeight)).toBe(true)
+		expect(parsed.tensors.some((t) => t.id === MWN1TensorID.EnvironmentHeadBias)).toBe(true)
 	})
 })

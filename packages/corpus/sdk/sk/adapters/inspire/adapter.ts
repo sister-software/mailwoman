@@ -96,6 +96,7 @@
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
 import { openReadStream } from "@mailwoman/platform-node/fs/streams"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { streamMarkupElements, type MarkupElement } from "@mailwoman/transport/html/elements"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
@@ -115,7 +116,7 @@ import {
 	voidDesignatorTypes,
 } from "#sdk/inspire/address"
 import { UnresolvedComponentReferenceError, VoidDesignatorError } from "#sdk/inspire/errors"
-import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 /**
  * Registry id for this adapter.

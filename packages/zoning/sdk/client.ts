@@ -6,8 +6,8 @@
  * {@linkcode APIClient}; the bulk export streams to disk on raw `fetch` instead.
  */
 
-import { isoDate } from "@mailwoman/core/utils"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import { APIClient, type APIClientConfig, assertNoArcGISError } from "@mailwoman/transport"
 import { htmlToText } from "@mailwoman/transport/html/text"
 import { createPacedCachedClient, type CreatePacedCachedClientOptions } from "@mailwoman/transport/paced-client"

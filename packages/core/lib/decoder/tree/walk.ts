@@ -8,10 +8,9 @@
  */
 
 import { isAdminHierarchyTag } from "@mailwoman/codex/component"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 
 import { isShapeExcludedPostcode } from "#decoder/excluded-span"
-import type { AddressNode } from "#decoder/types"
-
 /**
  * Every node of a forest in document order: parent before children, siblings by their position in the input.
  *

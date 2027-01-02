@@ -18,6 +18,7 @@ import {
 import { oneEditDistance } from "@mailwoman/match/comparators"
 import { memoizeResettable } from "@mailwoman/sdk/async/memoize"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
+import { viewportProximityWeight, viewportScaleKm } from "@mailwoman/spatial/viewport"
 
 import { del1Keys } from "#candidate/del1/keys"
 import { normalizeLocalityForKey } from "#labels/street/normalize"
@@ -140,34 +141,7 @@ const ANCESTOR_FIRST_BATCH_BUFFER = 2
 const PREFIX_TABLE_MAX_KEY_LENGTH = 4
 const PROMINENT_PREFIX_MIN_RANK = 4
 const CO_LOCATED_LOCALADMIN_MAX_KM = 5
-const ZOOM_WORLD_MAX = 4
-const ZOOM_REGION_MAX = 8
-const ZOOM_METRO_MAX = 12
 const NON_ASCII_RE = /[^\u0020-\u007E]/u
-
-function viewportScaleKm(zoom: number | undefined): number {
-	if (typeof zoom !== "number" || !Number.isFinite(zoom)) return 250
-
-	if (zoom <= ZOOM_WORLD_MAX) return 2000
-
-	if (zoom <= ZOOM_REGION_MAX) return 200
-
-	if (zoom <= ZOOM_METRO_MAX) return 50
-
-	return 10
-}
-
-function viewportProximityWeight(zoom: number | undefined): number {
-	if (typeof zoom !== "number" || !Number.isFinite(zoom)) return 1.8
-
-	if (zoom <= ZOOM_WORLD_MAX) return 1
-
-	if (zoom <= ZOOM_REGION_MAX) return 1.8
-
-	if (zoom <= ZOOM_METRO_MAX) return 2.8
-
-	return 3.5
-}
 
 function isReadableAlias(row: CandidateRow, queryKey: string): boolean {
 	if (row.is_primary === 1) return true

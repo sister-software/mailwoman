@@ -1,10 +1,10 @@
 {
-	"threshold": 1.31,
+	"threshold": 0.69,
 	"reporters": ["json"],
 	"output": "out/repo-health/jscpd",
 	"minLines": 12,
 	"minTokens": 80,
 	"formats": ["typescript", "tsx"],
 	"ignore": ["**/out/**", "docs/build/**", "packages/entity-resolution/lib/models/**", "**/*.d.ts"],
-	"path": ["packages"]
+	"path": ["packages", "lib"]
 }

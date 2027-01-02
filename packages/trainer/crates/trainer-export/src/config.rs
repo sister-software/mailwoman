@@ -53,6 +53,10 @@ fn thirty_two() -> usize {
 	32
 }
 
+fn forty_eight() -> usize {
+	48
+}
+
 fn ten() -> usize {
 	10
 }
@@ -134,13 +138,13 @@ pub struct ModelConfig {
 	pub byte_embed_dim: usize,
 	#[serde(default = "byte_kernel_sizes")]
 	pub byte_kernel_sizes: Vec<usize>,
-	#[serde(default = "thirty_two")]
+	#[serde(default = "forty_eight")]
 	pub byte_window: usize,
 	#[serde(default)]
 	pub use_case_boundary_markers: bool,
 	#[serde(default)]
 	pub use_environment_head: bool,
-	#[serde(default)]
+	#[serde(default = "eight")]
 	pub environment_dim: usize,
 	#[serde(default)]
 	pub export_ranker_hints: bool,

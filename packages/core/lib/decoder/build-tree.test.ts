@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, test } from "vitest"
 
 import { buildAddressTree, V14_BUILD_TREE_OPTS } from "#decoder/build-tree"
-import type { AddressNode, DecoderToken } from "#decoder/types"
+import type { DecoderToken } from "#decoder/types"
 import { findByTag, tok, WHITE_HOUSE_RAW, whiteHouseTokens } from "#test/decoder-fixtures"
 
 describe("buildAddressTree", () => {

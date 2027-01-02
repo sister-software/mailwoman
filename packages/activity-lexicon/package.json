@@ -70,10 +70,10 @@
 		"access": "public"
 	},
 	"dependencies": {
+		"@mailwoman/core": "workspace:*",
 		"@mailwoman/geographic-model": "workspace:*",
 		"@mailwoman/platform-node": "workspace:*",
-		"@mailwoman/sdk": "workspace:*",
-		"@mailwoman/variant-aliases": "workspace:*"
+		"@mailwoman/sdk": "workspace:*"
 	},
 	"devDependencies": {
 		"path-ts": "^2.5.0"

@@ -13,7 +13,7 @@
 
 import { matchSubdivisionIn } from "@mailwoman/codex/country/subdivision"
 import { placetypeMapForCountry } from "@mailwoman/codex/labels/placetype-map"
-import { collectNodes, walkNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
+import { collectNodes, walkNodes } from "@mailwoman/core/decoder"
 import type { SourceCorroboration } from "@mailwoman/core/geocode"
 import {
 	type InputMode,
@@ -44,6 +44,7 @@ import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/st
 import { streetKeyRulesOf } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { blockAddressCentroidTarget, blockAddressNumberPairs } from "@mailwoman/resolver/street/block"
 import { streetNumberPairs } from "@mailwoman/resolver/street/tier"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import { isOSMFirstOrder, SOURCE_ORDER, type SourceOrder } from "#geocode/options/source-order"
 import { createDualSourceAddressPointLookup, isCorroborationEnabled } from "#geocode/result/corroboration"

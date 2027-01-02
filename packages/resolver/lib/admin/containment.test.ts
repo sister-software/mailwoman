@@ -7,9 +7,9 @@
  *   and the `admin_containment` trace stamp reports the tri-state truthfully.
  */
 
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import { EMPTY_PLACE_FIELDS } from "@mailwoman/core/resolver"
 import type { ResolvedPlace, ResolveOpts, ResolverBackend } from "@mailwoman/core/resolver"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import { adminContainmentVerdict, partitionByContainment } from "#admin"

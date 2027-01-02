@@ -8,6 +8,7 @@
 
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 
+import { DEFAULT_BYTE_WINDOW } from "#input/byte-units"
 import {
 	MWN1_CHANNEL_NAMES,
 	MWN1DType,
@@ -59,6 +60,9 @@ interface CheckpointConfigJSON {
 	use_corruption_head?: boolean
 	num_corruption_classes?: number
 	corruption_bottleneck_dim?: number
+	use_case_boundary_markers?: boolean
+	use_environment_head?: boolean
+	environment_dim?: number
 }
 
 const utf8Decoder = new TextDecoder()
@@ -171,6 +175,12 @@ function buildSafetensorsConfig(cfg: CheckpointConfigJSON, reader: SafetensorsRe
 	const hasLocaleHint = cfg.use_locale_hint === true || reader.has("locale_hint_embedding.weight")
 	const hasOutcomeHint = cfg.use_outcome_hint === true || reader.has("outcome_hint_embedding.weight")
 	const hasSpanScorer = cfg.use_span_scorer === true || reader.has("span_scorer.start_proj.weight")
+	const hasCaseEmbeddings = cfg.use_case_boundary_markers === true || reader.has("byte_stem.case_embeddings.weight")
+
+	const hasBoundaryEmbeddings =
+		cfg.use_case_boundary_markers === true || reader.has("byte_stem.boundary_embeddings.weight")
+
+	const hasEnvironmentHead = cfg.use_environment_head === true || reader.has("environment_head.weight")
 
 	const hasClassifier = reader.has("classifier.weight")
 	const numLabels = hasClassifier ? reader.readF32("classifier.weight").shape[0]! : (cfg.num_labels ?? 0)
@@ -215,7 +225,10 @@ function buildSafetensorsConfig(cfg: CheckpointConfigJSON, reader: SafetensorsRe
 		(hasSpanScorer ? MWN1Flag.SpanScorer : 0) |
 		(hasEmbeddingHead ? MWN1Flag.EmbeddingHead : 0) |
 		(hasEmbeddingL2Norm ? MWN1Flag.EmbeddingL2Norm : 0) |
-		(hasCorruptionHead ? MWN1Flag.CorruptionHead : 0)
+		(hasCorruptionHead ? MWN1Flag.CorruptionHead : 0) |
+		(hasCaseEmbeddings ? MWN1Flag.CaseEmbeddings : 0) |
+		(hasBoundaryEmbeddings ? MWN1Flag.BoundaryEmbeddings : 0) |
+		(hasEnvironmentHead ? MWN1Flag.EnvironmentHead : 0)
 
 	return {
 		flags,
@@ -226,12 +239,12 @@ function buildSafetensorsConfig(cfg: CheckpointConfigJSON, reader: SafetensorsRe
 		maxSeqLen: cfg.max_position_embeddings ?? 128,
 		byteVocabSize: byteVocabSize!,
 		byteEmbedDim: byteEmbedDim!,
-		byteWindow: cfg.byte_window ?? 32,
+		byteWindow: cfg.byte_window ?? DEFAULT_BYTE_WINDOW,
 		bytePadID: 256,
 		byteConvKernels,
 		byteConvOutChannels,
 		channelDims,
-		countryAmbiguousScale: cfg.country_ambiguous_scale ?? 0.5,
+		countryAmbiguousScale: cfg.country_ambiguous_scale ?? 1,
 		relPosMaxDist,
 		grammarLayer,
 		smearStartLayer,
@@ -371,6 +384,11 @@ function appendSafetensorsHeads(
 		out.pushF32(MWN1TensorID.OutcomeHeadBias, 0, "outcome_head.bias")
 	}
 
+	if ((config.flags & MWN1Flag.EnvironmentHead) !== 0) {
+		out.pushLinearI8(MWN1TensorID.EnvironmentHeadWeight, 0, "environment_head.weight")
+		out.pushF32(MWN1TensorID.EnvironmentHeadBias, 0, "environment_head.bias")
+	}
+
 	if ((config.flags & MWN1Flag.LocaleHead) !== 0) {
 		out.pushLinearI8(MWN1TensorID.LocaleHeadWeight, 0, "locale_head.weight")
 		out.pushF32(MWN1TensorID.LocaleHeadBias, 0, "locale_head.bias")
@@ -490,6 +508,14 @@ export function convertSafetensorsToMWN1(
 
 	out.pushLinearI8(MWN1TensorID.ByteProjWeight, 0, "byte_stem.proj.weight")
 	out.pushF32(MWN1TensorID.ByteProjBias, 0, "byte_stem.proj.bias")
+
+	if ((config.flags & MWN1Flag.CaseEmbeddings) !== 0) {
+		out.pushTableU8(MWN1TensorID.CaseEmbeddingsWeight, 0, "byte_stem.case_embeddings.weight")
+	}
+
+	if ((config.flags & MWN1Flag.BoundaryEmbeddings) !== 0) {
+		out.pushTableU8(MWN1TensorID.BoundaryEmbeddingsWeight, 0, "byte_stem.boundary_embeddings.weight")
+	}
 
 	for (let c = 0; c < MWN1_CHANNEL_NAMES.length; c++) {
 		if (!config.channelDims[c]) continue

@@ -13,13 +13,13 @@
  *   These helpers live together so the three geocode entries agree.
  */
 
-import type { AddressTree } from "@mailwoman/core/decoder"
 import type { ModelArtifactIdentity } from "@mailwoman/core/geocode/shape-exposure"
 import type { CaseNormalization, ClassifierOpts, InputMode } from "@mailwoman/core/pipeline"
 import type { NeuralParseTrace } from "@mailwoman/neural"
 import type { CachedViterbiDecodeState } from "@mailwoman/neural/decode/constrained"
 import { normalize } from "@mailwoman/normalize"
 import type { QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 /**
  * The minimal classifier surface the cascade needs (a `NeuralAddressClassifier` satisfies it).

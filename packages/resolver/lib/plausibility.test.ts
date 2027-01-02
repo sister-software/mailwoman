@@ -9,9 +9,9 @@
  *   (`California` / `6000, NSW, Australia`).
  */
 
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import type { CountryBBoxFact } from "@mailwoman/core/resolver"
 import { readReleaseConfig } from "@mailwoman/platform-node/repo/release-config"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, test } from "vitest"
 
 import { COUNTRY_BBOX, finestResolvedCoordinate, isImplausibleResolution, outsideExpectedCountry } from "#plausibility"

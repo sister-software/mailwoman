@@ -9,7 +9,7 @@
  */
 
 import type { TraceTokenLike } from "@mailwoman/browser-runtime/types"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import type { CaseShape, TokenizedPiece, UnitBoundary } from "@mailwoman/neural/input/byte-units"
 
 /**
@@ -221,7 +221,7 @@ export function labelHue(label: string, order: readonly string[]): number | null
  * Whitespace, newlines included, splits them, and punctuation stays on the word it touches.
  */
 export function tilesOf(text: string): string[] {
-	return text.split(/\s+/u).filter(isPresent)
+	return text.split(/\s+/u).filter(isTruthy)
 }
 
 /**

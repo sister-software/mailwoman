@@ -26,7 +26,6 @@
  *   ```
  */
 
-import { isoSeconds } from "@mailwoman/core/utils"
 import { dataRootPath } from "@mailwoman/platform-node/data-root"
 import { readLocalTextFile, sortedGlob } from "@mailwoman/platform-node/fs/readers"
 import { statPath } from "@mailwoman/platform-node/fs/readers/stat"
@@ -35,6 +34,7 @@ import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { ProcessTask, runProcess } from "@mailwoman/platform-node/scripting/process"
 import { sleep } from "@mailwoman/platform-node/utils/sleep"
+import { isoSeconds } from "@mailwoman/sdk/values/time"
 import { PathBuilder } from "path-ts"
 
 /**
@@ -136,13 +136,13 @@ function summarizeReport(xml: string): Omit<SuiteSummary, "iut" | "image" | "rep
 
 	const tests: ReportedTest[] = []
 
-	for (const match of xml.matchAll(/<test-method([^>]*)>([\s\S]*?)<\/test-method>/g)) {
+	for (const match of xml.matchAll(/<test-method([^>]*?)(?:\/>|>([\s\S]*?)<\/test-method>)/g)) {
 		const attributes = match[1]!
 		const status = attribute(attributes, "status")
 
 		if (status !== "FAIL" && status !== "SKIP") continue
 
-		const body = match[2]!
+		const body = match[2] ?? ""
 
 		tests.push({
 			status,

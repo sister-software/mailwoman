@@ -8,7 +8,6 @@
  * The `mailwoman` package computes the result and the HTTP surfaces serve it.
  */
 
-import { RESOLUTION_TIERS, type ResolutionTier } from "@mailwoman/annotations/geo"
 import { POSTAL_STANDARDS, STANDARDIZATION_ISSUE_CODES } from "@mailwoman/codex/address/standardize"
 import {
 	DerivationProjectionSchema,
@@ -17,6 +16,7 @@ import {
 	TranscriptionCandidateSchema,
 } from "@mailwoman/evidence"
 import { LICENSE_OBLIGATIONS } from "@mailwoman/license/obligations"
+import { RESOLUTION_TIERS, type ResolutionTier } from "@mailwoman/sdk/wire/geocode"
 import { z } from "zod"
 
 import { DroppedSpanSchema } from "#decoder/serialize/json"

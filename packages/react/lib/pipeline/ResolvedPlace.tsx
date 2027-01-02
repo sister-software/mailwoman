@@ -9,6 +9,8 @@
 import type { ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
 import { Fragment, type MouseEvent, type ReactNode } from "react"
 
+import { isPlainPrimaryClick, wofPermalink } from "#common/links"
+
 import type { WOFLinkTarget } from "./MatchTable.tsx"
 
 /**
@@ -35,14 +37,6 @@ export interface ResolvedPlaceProps {
 	 * Optional diagnostic strip rendered when retrieval falls back to a coarser tier.
 	 */
 	fallbackNote?: ReactNode
-}
-
-function wofPermalink(name: string, wofID: number): string {
-	return `/?q=${encodeURIComponent(name)}&place=wof:${wofID}`
-}
-
-function isPlainPrimaryClick(event: MouseEvent<HTMLAnchorElement>): boolean {
-	return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 }
 
 export function ResolvedPlace({ place, ancestors, onOpenTarget, fallbackNote }: ResolvedPlaceProps): ReactNode {

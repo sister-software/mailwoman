@@ -17,7 +17,7 @@
  *   `writtenCountryCode` states which codes a country claims.
  */
 
-import { walkNodes, type AddressNode } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import {
 	CORROBORATION_AGREEMENT_THRESHOLD_M,
 	CORROBORATION_STATUS,
@@ -37,6 +37,7 @@ import {
 } from "@mailwoman/core/resolver"
 import { OutcomeLayer, type ResolveOutcome } from "@mailwoman/core/resolver/outcome"
 import { isCountryAirportCollision } from "@mailwoman/registry/overlap/country-airport"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { isLatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 

@@ -16,11 +16,8 @@ import {
 	type CandidateAutocompleteQueryOptions,
 } from "@mailwoman/resolver-wof-sqlite/candidate/autocomplete"
 import type { RangeDatabase } from "@mailwoman/resolver-wof-wasm/httpvfs/database"
-import {
-	AUTOCOMPLETE_DEFAULT_LIMIT,
-	AUTOCOMPLETE_MAX_LIMIT,
-	type AutocompleteSuggestion,
-} from "@mailwoman/resolver-wof-wasm/remote/autocomplete"
+import { AUTOCOMPLETE_DEFAULT_LIMIT, AUTOCOMPLETE_MAX_LIMIT } from "@mailwoman/resolver-wof-wasm/remote/autocomplete"
+import type { AutocompleteSuggestion } from "@mailwoman/sdk/wire/autocomplete"
 
 /**
  * Options for {@linkcode CandidateAutocompleteLookup}.

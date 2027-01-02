@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { walkNodes, type AddressNode } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import type { ResolvedPlace, ResolverBackend } from "@mailwoman/core/resolver"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { latLonBoundsContain } from "@mailwoman/spatial/bbox"
 
 import { bareLocalityCandidates, type CapitalLevelProbe, shouldRegionYieldToLocality } from "#bare-toponym-race"

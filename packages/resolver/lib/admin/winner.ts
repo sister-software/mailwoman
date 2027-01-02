@@ -8,9 +8,10 @@
  *   `PLACETYPE_SPECIFICITY` cannot express that split.
  */
 
-import { isShapeExcludedPostcode, walkNodes, type AddressNode } from "@mailwoman/core/decoder"
+import { isShapeExcludedPostcode, walkNodes } from "@mailwoman/core/decoder"
 import { PLACETYPE_SPECIFICITY } from "@mailwoman/gazetteer/whosonfirst/placetypes/specificity"
 import { areaPostcodeLeadsLocality, isUnitGradePostcodeHit } from "@mailwoman/postcode/systems"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 
 import { readExtentWinner } from "#extent-winner"
 

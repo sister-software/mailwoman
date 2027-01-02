@@ -16,6 +16,7 @@ import { parseArguments, requiredArgument, type ParseArgsConfig } from "@mailwom
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 
 import { DatabaseClient } from "#client"
+import { applyBulkWritePragmas } from "#pragmas"
 
 /**
  * Flags shared by all ingest-chunk scripts.
@@ -74,8 +75,7 @@ export async function runIngestChunkScript<
 
 	using database = new DatabaseClient<DB>(sharedFlag("database"))
 
-	database.exec("PRAGMA journal_mode = OFF")
-	database.exec("PRAGMA synchronous = OFF")
+	applyBulkWritePragmas(database)
 
 	const result = await config.run(database, values, {
 		indexResolution: Number(sharedFlag("index-resolution")),

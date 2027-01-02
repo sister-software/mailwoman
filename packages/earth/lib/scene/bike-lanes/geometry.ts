@@ -9,7 +9,7 @@
  */
 
 import { paintedRoadWidthMeters, REFERENCE_LATITUDE } from "@mailwoman/cartographer/base/road-width"
-import { hexToByteRGB } from "@mailwoman/cartographer/styles/color"
+import { hexToLinearRGB } from "@mailwoman/cartographer/styles/color"
 
 /**
  * Tile coordinate extent matching MapLibre's 3D tile projection.
@@ -43,15 +43,9 @@ const MAX_MITER_SCALE = 1.6
 
 const DEDICATED_BIKE_VALUES = new Set(["lane", "track", "opposite_lane", "opposite_track"])
 
-function normalizedRGB(hex: string): readonly [number, number, number] {
-	const [r, g, b] = hexToByteRGB(hex)
-
-	return [r / 255, g / 255, b / 255]
-}
-
-const BIKE_LANE_FILL_RGB = normalizedRGB("#4f9c8a")
-const BIKE_TRACK_FILL_RGB = normalizedRGB("#469984")
-const BIKE_STRIPE_RGB = normalizedRGB("#f4f7f8")
+const BIKE_LANE_FILL_RGB = hexToLinearRGB("#4f9c8a")
+const BIKE_TRACK_FILL_RGB = hexToLinearRGB("#469984")
+const BIKE_STRIPE_RGB = hexToLinearRGB("#f4f7f8")
 
 /**
  * One curb-aligned bicycle lane marking specification in ground meters.

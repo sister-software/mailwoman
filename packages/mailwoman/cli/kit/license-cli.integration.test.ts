@@ -9,7 +9,6 @@
  */
 
 import { serveNode } from "@mailwoman/api-kit"
-import { isoDate } from "@mailwoman/core/utils"
 import {
 	encodeLicenseKey,
 	encodeTrainingGrant,
@@ -24,6 +23,7 @@ import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
 import { isProcessError, type ProcessOutput, runFile } from "@mailwoman/platform-node/scripting/process"
 import { childEnv } from "@mailwoman/platform-node/scripting/utils"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import { resolvePath } from "path-ts"
 import { describe, expect, test } from "vitest"
 

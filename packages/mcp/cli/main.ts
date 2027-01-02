@@ -5,7 +5,7 @@
 import { filingLandscape, plausibilityCheck, type BDCDatabase } from "@mailwoman/bdc"
 import { readLayerManifest, type layerschemadatabase } from "@mailwoman/core/layers"
 import type { PipelineResult } from "@mailwoman/core/pipeline"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { familyRollup } from "@mailwoman/filer/family-rollup"
 import { filerLookup } from "@mailwoman/filer/filer-lookup"
 import { toFRN, type FRN } from "@mailwoman/filer/frn"
@@ -444,7 +444,7 @@ async function shutdown(): Promise<void> {
 
 	closing = true
 
-	const pipelines = [...poiPipelines.values()].filter(isPresent)
+	const pipelines = [...poiPipelines.values()].filter(isTruthy)
 
 	poiPipelines.clear()
 

@@ -17,7 +17,7 @@
 
 import { layoutCitationForCountry, layoutForCountry, layoutPrintsTag } from "@mailwoman/codex/address/layouts"
 import { escapeRegExp } from "@mailwoman/core/strings/regexp"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { sslAddressSpecsPath } from "@mailwoman/dictionaries/paths"
 import { readLocalTextFileSync } from "@mailwoman/platform-node/fs/readers"
 import { isFileSync } from "@mailwoman/platform-node/fs/readers/stat"
@@ -203,7 +203,7 @@ function citationWritesKeys(country: string): boolean {
 
 	const layout = layoutForCountry(country)
 	const citation = layoutCitationForCountry(country)
-	const keys = specFor(country)?.sub_keys?.split("~").filter(isPresent) ?? []
+	const keys = specFor(country)?.sub_keys?.split("~").filter(isTruthy) ?? []
 	const otherLine = CITED_KEY_MATCH_ON_ANOTHER_LINE[country]
 	const lines = (citation?.examples.flat() ?? []).filter((line) => line !== otherLine)
 
@@ -237,7 +237,7 @@ export function citedSubdivisionForISO(country: string, isoSuffix: string): stri
 export function subdivisionWrittenForms(country: string): string[] {
 	const spec = specFor(country.toUpperCase())
 
-	return [spec?.sub_keys, spec?.sub_names, spec?.sub_lnames].flatMap((list) => list?.split("~") ?? []).filter(isPresent)
+	return [spec?.sub_keys, spec?.sub_names, spec?.sub_lnames].flatMap((list) => list?.split("~") ?? []).filter(isTruthy)
 }
 
 /**

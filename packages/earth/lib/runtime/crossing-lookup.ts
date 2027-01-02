@@ -8,10 +8,10 @@
  *   crossing route, and chooses the crossing nearest the resolved locality or postcode.
  */
 
-import type { AddressNode } from "@mailwoman/core/decoder"
 import type { ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
 import { RemoteStreetTable, type StatedPlace } from "@mailwoman/resolver-wof-wasm/remote/street"
 import { extractCrossingPair } from "@mailwoman/resolver/street/crossing"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
 /**

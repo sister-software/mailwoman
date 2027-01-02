@@ -11,10 +11,10 @@
  */
 
 import { mulberry32 } from "@mailwoman/core/math/random"
-import { isoSecondsUTC } from "@mailwoman/core/utils"
 import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
 import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { isoSecondsUTC } from "@mailwoman/sdk/values/time"
 import { resolvePath, type PathBuilderLike } from "path-ts"
 
 import { foldCorrectionInputText } from "#tools/eval-harness/correction/schema"

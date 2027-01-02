@@ -4,8 +4,8 @@
 import { matchCountry, matchSubdivision, resolveCountryISO2 } from "@mailwoman/codex/country"
 import { overseasTerritoryForCountry } from "@mailwoman/codex/fr/code-postal"
 import { PLACETYPE_FILTER_GROUPS } from "@mailwoman/codex/labels/placetype-map"
-import type { AddressNode } from "@mailwoman/core/decoder"
 import { formatPlaceID, type ResolvedPlace, type ResolverBackend, sprIDFromPlaceID } from "@mailwoman/core/resolver"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { isLatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 
 import { decorateNode, isResolvedWithCoord, PICK_METADATA_KEYS, placeOfNode } from "#decorate-node"

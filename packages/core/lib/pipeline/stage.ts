@@ -12,9 +12,9 @@
  */
 
 import { errorMessage } from "@mailwoman/sdk/errors/schema"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import { decodeAsOutlineLines } from "#decoder/serialize/outline"
-import type { AddressTree } from "#decoder/types"
 import type { PipelineTiming } from "#pipeline/types"
 
 /**

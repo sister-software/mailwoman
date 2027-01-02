@@ -11,7 +11,7 @@ import { type PostalStandard, standardizeComponents } from "@mailwoman/codex/add
 import type { ComponentTag } from "@mailwoman/codex/component"
 import { POSTCODE_PREFIX_RECORDS } from "@mailwoman/codex/labels/postcode/documented-forms"
 import { allowsScriptEdit1Recovery, foldLatinNonNFKD } from "@mailwoman/codex/names/script-folds"
-import { walkNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import type {
 	FieldCorrection,
 	GeocodeResult,
@@ -38,6 +38,7 @@ import {
 	streetLocaleForSurface,
 	stripArrondissement,
 } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import {
 	collapseInternalWordBoundaries,
@@ -73,6 +74,8 @@ const FALLBACK_ORDERED_TAGS: ReadonlySet<ComponentTag> = new Set([
 	"street_prefix_particle",
 	"street",
 	"street_suffix",
+	"intersection_a",
+	"intersection_b",
 	"unit",
 	"prefecture",
 	"municipality",
@@ -240,31 +243,30 @@ export function runStandardization(
 		}
 	}
 
-	const multi = standardizeComponents(components, country, { standard })
-	const single = standardizeComponents(components, country, { standard, singleLine: true })
+	const result = standardizeComponents(components, country, { standard })
 
-	if (!multi.formatted.trim()) {
-		const fallback = fallbackFormatComponents(multi.components)
+	if (!result.formatted.trim()) {
+		const fallback = fallbackFormatComponents(result.components)
 
 		return {
-			components: multi.components,
+			components: result.components,
 			lines: fallback.lines,
 			formatted: fallback.formatted,
 			singleLine: fallback.singleLine,
-			resolvedStandard: multi.resolvedStandard,
-			changes: multi.changes,
-			issues: multi.issues.map((issue) => ({ ...issue })),
+			resolvedStandard: result.resolvedStandard,
+			changes: result.changes,
+			issues: result.issues.map((issue) => ({ ...issue })),
 		}
 	}
 
 	return {
-		components: multi.components,
-		lines: [...multi.lines],
-		formatted: multi.formatted,
-		singleLine: single.formatted || multi.lines.join(" "),
-		resolvedStandard: multi.resolvedStandard,
-		changes: multi.changes,
-		issues: multi.issues.map((issue) => ({ ...issue })),
+		components: result.components,
+		lines: [...result.lines],
+		formatted: result.formatted,
+		singleLine: result.singleLine || result.lines.join(" "),
+		resolvedStandard: result.resolvedStandard,
+		changes: result.changes,
+		issues: result.issues.map((issue) => ({ ...issue })),
 	}
 }
 
@@ -853,7 +855,9 @@ export function fieldsSemanticallyDiffer(
 		}
 
 		case "locality":
-		case "dependent_locality": {
+		case "dependent_locality":
+		case "municipality":
+		case "district": {
 			const leftKey = foldLocalityEquivalenceKey(inputValue, country)
 			const rightKey = foldLocalityEquivalenceKey(canonicalValue, country)
 
@@ -893,6 +897,8 @@ export function fieldsSemanticallyDiffer(
 		}
 
 		case "region":
+		case "prefecture":
+		case "subregion":
 		case "country": {
 			const left = foldHanComparisonText(inputValue, country).trim().toLowerCase()
 			const right = foldHanComparisonText(canonicalValue, country).trim().toLowerCase()

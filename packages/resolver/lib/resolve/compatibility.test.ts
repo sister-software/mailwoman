@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { AddressTree } from "@mailwoman/core/decoder"
 import {
 	EMPTY_PLACE_FIELDS,
 	type ResolvedPlace,
@@ -9,6 +8,7 @@ import {
 	type ResolverBackend,
 	ScopeStrength,
 } from "@mailwoman/core/resolver"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import { createWOFResolver } from "#resolve"

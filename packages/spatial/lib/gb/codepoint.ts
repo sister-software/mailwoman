@@ -128,16 +128,6 @@ export function extractCodePointArea(postcode: string): string {
 }
 
 /**
- * Splits one CSV record into fields with RFC 4180 quoting.
- *
- * @deprecated Use `CSVSpliterator` directly.
- * Callers that stream records should use {@linkcode readCodePointCSV}.
- */
-export function splitCSVLine(line: string): string[] {
-	return CSVSpliterator.from<string[]>(line, { header: false }).next().value ?? []
-}
-
-/**
  * Streams every usable record from one extracted area CSV and updates `stats` as it reads.
  */
 export async function* readCodePointCSV(csvPath: string, stats: CodePointParseStats): AsyncGenerator<CodePointRecord> {

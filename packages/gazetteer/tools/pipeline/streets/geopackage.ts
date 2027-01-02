@@ -10,6 +10,7 @@
  */
 
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { quoteSQLIdentifier } from "@mailwoman/sqlite/pragmas"
 import { resolvePath, type PathBuilderLike } from "path-ts"
 
 import {
@@ -219,7 +220,7 @@ export function parseGeoPackagePolyline(blob: Uint8Array, transform?: Coordinate
 }
 
 function quoteSQLiteIdentifier(identifier: string): string {
-	return `"${identifier.replaceAll('"', '""')}"`
+	return quoteSQLIdentifier(identifier)
 }
 
 /**

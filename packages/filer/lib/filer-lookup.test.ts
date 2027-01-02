@@ -5,11 +5,11 @@
  * Tests {@linkcode filerLookup}, {@linkcode pickPrimaryFRN} and the `filer.db` acceptance criteria.
  */
 
-import { isoDate } from "@mailwoman/core/utils"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { changeMode } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { Insertable } from "kysely"
 import type { PathBuilderLike } from "path-ts"

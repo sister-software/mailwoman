@@ -9,8 +9,8 @@
 
 import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
 import { statPath } from "@mailwoman/platform-node/fs/readers/stat"
-import { gitSync } from "@mailwoman/platform-node/repo/git"
-import { type PathBuilder, resolvePath, resolvePathBuilder, type PathBuilderLike } from "path-ts"
+import { gitHead, workingTreeStatus } from "@mailwoman/platform-node/repo/git"
+import { type PathBuilder, resolvePathBuilder, type PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 
 /**
@@ -118,19 +118,6 @@ async function newestSourceMtime(root: PathBuilder): Promise<{ mtimeMs: number; 
 }
 
 /**
- * Run git and return its stdout with only the trailing newline removed, because `--porcelain`
- * needs its leading whitespace: a full trim eats column one of the first line only, after
- * which a fixed-width `slice(3)` takes the first character of the path with it.
- */
-function git(repoRoot: PathBuilderLike, args: string[]): string {
-	try {
-		return gitSync(args, { cwd: resolvePath(repoRoot), trim: false }).replace(/\n+$/, "")
-	} catch {
-		return ""
-	}
-}
-
-/**
  * Fingerprint the source an engine depends on.
  *
  * @throws If the walk found no source files at all — see {@link TreeFingerprint.filesWalked}.
@@ -159,16 +146,13 @@ export async function computeTreeFingerprint(repoRoot: PathBuilderLike): Promise
 		)
 	}
 
-	const gitHead = git(repoRoot, ["rev-parse", "HEAD"]).trim()
-	const status = git(repoRoot, ["status", "--porcelain"])
-	// `git status --porcelain` over one checkout is already fully buffered by execFileSync above, so there's no stream
-	// to consume lazily and the bound is the number of changed files in a working tree.
-	// oxlint-disable-next-line mailwoman/prefer-spliterator -- small, bounded, already in memory
-	const dirtyFiles = status ? status.split("\n").map((line) => line.slice(3).trim()) : []
+	const head = await gitHead(repoRoot).catch(() => "")
+	const statusLines = await workingTreeStatus(repoRoot).catch(() => [])
+	const dirtyFiles = statusLines.map((line) => line.slice(3).trim())
 
-	const digest = sha256Hex(`${gitHead}\n${newestMtimeMs}\n${filesWalked}\n${dirtyFiles.join("\n")}`).slice(0, 16)
+	const digest = sha256Hex(`${head}\n${newestMtimeMs}\n${filesWalked}\n${dirtyFiles.join("\n")}`).slice(0, 16)
 
-	return { digest, gitHead, dirtyFiles, newestMtimeMs, newestPath, filesWalked }
+	return { digest, gitHead: head, dirtyFiles, newestMtimeMs, newestPath, filesWalked }
 }
 
 /**

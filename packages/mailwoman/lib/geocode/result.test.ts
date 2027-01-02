@@ -8,7 +8,6 @@
  *   gains it.
  */
 
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import { GeocodeResultSchema, isOpenStreetMapSource } from "@mailwoman/core/geocode"
 import { LayerFreshnessPolicy } from "@mailwoman/core/layers"
 import {
@@ -33,6 +32,7 @@ import {
 import { decorateNode } from "@mailwoman/resolver/decorate-node"
 import { applyExtentAdminWinner } from "@mailwoman/resolver/extent-winner"
 import { applyAddressPoint, applyInterpolation } from "@mailwoman/resolver/street/tier"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import { geocodeAddress } from "#geocode/core"

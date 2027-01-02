@@ -37,7 +37,7 @@
 
 import { hasCountry, worldCountries } from "@mailwoman/codex/country/sets"
 import { nextMailwomanWOFID } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import type { GNISPopulatedPlace } from "@mailwoman/corpus/sdk/us/fetch/usgs/gnis"
 import {
 	normalizeLocalityForKey,
@@ -139,7 +139,7 @@ function countyKey(name: string): NameKey {
 function nameKeys(name: string): NameKey[] {
 	const key = normalizeLocalityForKey(name)
 
-	return [...new Set([key, withoutApostropheLikeMarks(key)])].filter(isPresent)
+	return [...new Set([key, withoutApostropheLikeMarks(key)])].filter(isTruthy)
 }
 
 interface BandRecord {

@@ -8,10 +8,10 @@
  *   A pipeline now builds them on its own scope, or reads them from a parent scope.
  */
 
-import type { AddressTree } from "@mailwoman/core/decoder"
 import { MaskProfile, queryShapeMask } from "@mailwoman/core/pipeline"
 import type { ResolveOpts, Resolver } from "@mailwoman/core/resolver"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { ServiceRegistry } from "async-init"
 import { describe, expect, it, vi } from "vitest"
 

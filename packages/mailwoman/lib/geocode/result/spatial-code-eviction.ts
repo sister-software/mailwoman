@@ -10,10 +10,10 @@
  * clean span of the affected tag in `slotNodes` order.
  */
 
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import { collectNodes, slotNodes } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import { escapeRegExp } from "@mailwoman/core/strings/regexp"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 /**
  * A located spatial grid code span within a text string.

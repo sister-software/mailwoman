@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { AddressNode } from "@mailwoman/core/decoder"
 import { ScoreUnmeasuredReason } from "@mailwoman/core/resolver"
 import { createWOFResolver } from "@mailwoman/resolver/resolve"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import {

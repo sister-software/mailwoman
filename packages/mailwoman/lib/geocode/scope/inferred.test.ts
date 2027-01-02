@@ -7,7 +7,6 @@
  *   An absent verdict stays unknown, and an explicit caller scope is never second-guessed here.
  */
 
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import {
 	type DefaultCountry,
 	EMPTY_PLACE_FIELDS,
@@ -15,6 +14,7 @@ import {
 	type ResolverBackend,
 	ScopeStrength,
 } from "@mailwoman/core/resolver"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import { resolverDefaultCountry } from "#geocode/scope/country"

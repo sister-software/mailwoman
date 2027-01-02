@@ -12,7 +12,7 @@ import type { ComponentTag } from "@mailwoman/codex/component"
 import { COUNTRY_SURFACE_FORMS, CountryNames, countryRenderForms } from "@mailwoman/codex/country"
 import { sample } from "@mailwoman/core/math/random"
 import { mulberry32 as makeMulberry32 } from "@mailwoman/core/utils"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { currentSourcePath } from "@mailwoman/platform-node/data-root"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { defaultRecipeSource } from "@mailwoman/source-register/source-names"
@@ -226,14 +226,14 @@ function renderCountry(
 	let body: string
 
 	if (order === "us") {
-		const regPc = [reg, pc].filter(isPresent).join(" ")
+		const regPc = [reg, pc].filter(isTruthy).join(" ")
 		body = `${hn} ${street}, ${loc}${regPc ? ", " + regPc : ""}`
 	} else if (order === "fr") {
 		// France uses number, street, postcode, locality.
-		body = `${hn} ${street}, ${[pc, loc].filter(isPresent).join(" ")}`
+		body = `${hn} ${street}, ${[pc, loc].filter(isTruthy).join(" ")}`
 	} else {
 		// Germany, Italy and the Netherlands use street, number, postcode, locality.
-		const pcCity = [pc, loc].filter(isPresent).join(" ")
+		const pcCity = [pc, loc].filter(isTruthy).join(" ")
 		body = `${street} ${hn}, ${pcCity}`
 	}
 

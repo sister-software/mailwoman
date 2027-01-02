@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
 import { workspacePath } from "@mailwoman/platform-node/paths"
 import { describe, expect, it } from "vitest"
@@ -453,7 +453,7 @@ describe("nameSlotsFor", () => {
 			})
 		)
 
-		const kept = slots.map((s) => s.language).filter(isPresent)
+		const kept = slots.map((s) => s.language).filter(isTruthy)
 
 		expect(kept).toHaveLength(8)
 		expect(kept).toContain("eng")
@@ -470,7 +470,7 @@ describe("nameSlotsFor", () => {
 			})
 		)
 
-		const kept = slots.map((s) => s.language).filter(isPresent)
+		const kept = slots.map((s) => s.language).filter(isTruthy)
 
 		expect(kept).toHaveLength(8)
 		expect(kept).toEqual(expect.arrayContaining(["jpn", "kor", "zho"]))

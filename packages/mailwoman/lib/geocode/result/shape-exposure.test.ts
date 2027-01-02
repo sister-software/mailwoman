@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { AddressTree } from "@mailwoman/core/decoder"
 import { GeocodeResultSchema, SHAPE_EXPOSURE_STATUS } from "@mailwoman/core/geocode"
 import {
 	buildShapeExposureArtifactFromCounts,
@@ -12,6 +11,7 @@ import { EMPTY_PLACE_FIELDS, type ResolvedPlace, type Resolver } from "@mailwoma
 import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { createWOFResolver } from "@mailwoman/resolver"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, test } from "vitest"
 
 import type { GeocodeClassifier } from "#geocode/classifier"

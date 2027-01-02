@@ -5,8 +5,8 @@
  *   Pass 3 of a lookup: the postcode anchor posterior, or the locale prior, importance and capitals.
  */
 
-import type { AddressNode } from "@mailwoman/core/decoder"
 import type { ResolvedPlace } from "@mailwoman/core/resolver"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 
 import type { NodeTraceRecorder, ResolutionState } from "#resolve/passes"
 import { promoteSoftCountry, softScopeRetrieves } from "#scope-retrieval"

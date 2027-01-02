@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { AddressRole } from "@mailwoman/source-register/types"
 import { describe, expect, it } from "vitest"
 
-import { AddressRole, addressRoleOf, type CanonicalRow } from "#types"
+import { addressRoleOf, type CanonicalRow } from "#types"
 
 describe("corpus types", () => {
 	it("addressRoleOf reads an absent role as the default and an explicit one verbatim", () => {

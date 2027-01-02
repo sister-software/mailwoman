@@ -8,12 +8,9 @@
  * Cloudflare Workers, Node CLI, Photon, and browser runtimes share this implementation.
  */
 
+import type { UnifiedAutocompleteKind } from "@mailwoman/sdk/wire/autocomplete"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
-
-/**
- * High-level entity classification for unified worldwide autocomplete suggestions.
- */
-export type UnifiedAutocompleteKind = "place" | "street" | "intersection" | "address" | "postcode" | "landmark" | "poi"
+import { viewportProximityWeight, viewportScaleKm } from "@mailwoman/spatial/viewport"
 
 /**
  * One candidate suggestion produced by any storage adapter before or after ranking.
@@ -201,9 +198,6 @@ export interface AutocompleteRouterResult {
 
 const DEFAULT_LIMIT = 8
 const MAX_AUTOCOMPLETE_LIMIT = 50
-const ZOOM_WORLD_MAX = 4
-const ZOOM_REGION_MAX = 8
-const ZOOM_METRO_MAX = 12
 const ZOOM_LOCAL_STREET_MIN = 11
 const ZOOM_LOCAL_POI_MIN = 11
 
@@ -336,30 +330,6 @@ export function classifyAutocompleteQuery(input: string): ClassifiedAutocomplete
 		text: head || raw,
 		looksLikeStreet: STREET_HINT_RE.test(head || raw),
 	}
-}
-
-function viewportScaleKm(zoom: number | undefined): number {
-	if (typeof zoom !== "number" || !Number.isFinite(zoom)) return 250
-
-	if (zoom <= ZOOM_WORLD_MAX) return 2000
-
-	if (zoom <= ZOOM_REGION_MAX) return 200
-
-	if (zoom <= ZOOM_METRO_MAX) return 50
-
-	return 10
-}
-
-function viewportProximityWeight(zoom: number | undefined): number {
-	if (typeof zoom !== "number" || !Number.isFinite(zoom)) return 1.8
-
-	if (zoom <= ZOOM_WORLD_MAX) return 1
-
-	if (zoom <= ZOOM_REGION_MAX) return 1.8
-
-	if (zoom <= ZOOM_METRO_MAX) return 2.8
-
-	return 3.5
 }
 
 function boundAutocompleteLimit(raw: number | undefined): number {

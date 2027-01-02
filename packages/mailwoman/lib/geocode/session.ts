@@ -9,7 +9,6 @@
  */
 
 import type { PostalStandard } from "@mailwoman/codex/address/standardize"
-import type { AddressTree } from "@mailwoman/core/decoder"
 import type { GeocodeProfile, GeocodeResult } from "@mailwoman/core/geocode"
 import type { ShapeExposureLookup } from "@mailwoman/core/geocode/shape-exposure"
 import {
@@ -46,6 +45,7 @@ import { CommandError } from "@mailwoman/platform-node/scripting/command"
 import type { QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 import { createWOFResolver } from "@mailwoman/resolver"
 import type { LearnedCandidateRankerArtifact, RankerAddressScript } from "@mailwoman/resolver/ranking/learned-ranker"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { ServiceRegistry } from "async-init"
 import { dirname, type PathBuilderLike, resolvePath } from "path-ts"
 import { TextSpliterator } from "spliterator"

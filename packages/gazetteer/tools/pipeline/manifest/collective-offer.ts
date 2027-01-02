@@ -32,6 +32,7 @@ import { repoRootPath } from "@mailwoman/platform-node/paths"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { tableExists } from "@mailwoman/sqlite/introspection"
+import { applyBulkWritePragmas } from "@mailwoman/sqlite/pragmas"
 import { sealDatabase } from "@mailwoman/sqlite/sealed/db"
 import { basename, type PathBuilderLike } from "path-ts"
 
@@ -153,7 +154,7 @@ export async function buildOverturePart(options: BuildOverturePartOptions): Prom
 
 		using db = new DatabaseClient<CandidateDatabase>(out)
 
-		db.exec("PRAGMA page_size=8192; PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;")
+		applyBulkWritePragmas(db, { pageSize: 8192 })
 
 		for (const { table, where } of PART_TABLES) {
 			const ddl = src.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?").get(table) as

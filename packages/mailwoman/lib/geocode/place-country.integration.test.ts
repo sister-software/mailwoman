@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { AddressTree } from "@mailwoman/core/decoder"
 import { EMPTY_PLACE_FIELDS, type ResolveOpts, type Resolver } from "@mailwoman/core/resolver"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, test, vi } from "vitest"
 
 import { loadBundledPlaceCountry } from "#default/placer"

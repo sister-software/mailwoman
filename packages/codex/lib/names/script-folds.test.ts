@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from "vitest"
 
@@ -13,8 +13,6 @@ import {
 	foldLatinNonNFKD,
 	isShortHanJapaneseToken,
 	MIN_HAN_JAPANESE_EDIT1_LENGTH,
-	scriptAwareEditDistance,
-	scriptAwareNormalizedEditDistance,
 } from "#names/script-folds"
 
 describe("foldLatinNonNFKD", () => {
@@ -153,28 +151,6 @@ describe("Han and Japanese 1-4 character edit-1 refusal", () => {
 		expect(allowsScriptEdit1Recovery("東京都渋谷区", "東京都渋川区")).toBe(true)
 		expect(allowsScriptEdit1Recovery("Redmund", "Redmond")).toBe(true)
 		expect(allowsScriptEdit1Recovery("강남", "강담")).toBe(true)
-	})
-})
-
-describe("scriptAwareEditDistance and scriptAwareNormalizedEditDistance", () => {
-	it("measures Korean Hangul edit distance at the NFD Jamo level", () => {
-		expect(scriptAwareEditDistance("곰", "공")).toBe(1)
-		expect(scriptAwareNormalizedEditDistance("곰", "공")).toBeCloseTo(1 / 3, 6)
-
-		expect(scriptAwareEditDistance("강남", "강담")).toBe(1)
-		expect(scriptAwareNormalizedEditDistance("강남", "강담")).toBeCloseTo(1 / 6, 6)
-
-		expect(scriptAwareEditDistance("강남", "부산")).toBe(5)
-		expect(scriptAwareNormalizedEditDistance("강남", "부산")).toBeCloseTo(5 / 6, 6)
-	})
-
-	it("preserves exact code-point Damerau-Levenshtein distance for Latin and Han strings", () => {
-		expect(scriptAwareEditDistance("Redmund", "Redmond")).toBe(1)
-		expect(scriptAwareNormalizedEditDistance("Redmund", "Redmond")).toBeCloseTo(1 / 7, 6)
-		expect(scriptAwareEditDistance("Aucklnad", "Auckland")).toBe(1)
-		expect(scriptAwareEditDistance("Redmond", "Redmond")).toBe(0)
-		expect(scriptAwareNormalizedEditDistance("Redmond", "Redmond")).toBe(0)
-		expect(scriptAwareEditDistance("강남", "부산", { maxDistance: 2 })).toBe(3)
 	})
 })
 

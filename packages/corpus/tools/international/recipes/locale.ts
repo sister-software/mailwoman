@@ -14,7 +14,7 @@
 import { countryRenderForms } from "@mailwoman/codex/country"
 import { sample } from "@mailwoman/core/math/random"
 import { mulberry32 as makeMulberry32 } from "@mailwoman/core/utils"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { currentSourcePath } from "@mailwoman/platform-node/data-root"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { openReadStream } from "@mailwoman/platform-node/fs/streams"
@@ -444,7 +444,7 @@ export async function readTuples(part: LocalePart, rng: () => number): Promise<L
 			// Raw CNIG splits the road type from the street name, so the two are joined here.
 			const street =
 				cols.tipoVial >= 0
-					? [get(cells, cols.tipoVial), get(cells, cols.street)].filter(isPresent).join(" ")
+					? [get(cells, cols.tipoVial), get(cells, cols.street)].filter(isTruthy).join(" ")
 					: get(cells, cols.street)
 
 			const rawCity = get(cells, cols.city)

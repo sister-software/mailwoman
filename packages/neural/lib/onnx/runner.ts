@@ -334,6 +334,7 @@ export class ONNXRunner {
 				...(output.address_system_logits ? { addressSystemLogits: outputTensor(output.address_system_logits) } : {}),
 				...(output.outcome_logits ? { outcomeLogits: outputTensor(output.outcome_logits) } : {}),
 				...(output.grammar_logits ? { grammarLogits: outputTensor(output.grammar_logits) } : {}),
+				...(output.environment_preds ? { environmentPreds: outputTensor(output.environment_preds) } : {}),
 			},
 			seqLen
 		)

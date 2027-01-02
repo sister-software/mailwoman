@@ -11,7 +11,7 @@
  */
 
 import type { ComponentTag } from "@mailwoman/codex/component"
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import { diffGeocode, renderGeocodeDiff, type GeocodeArm } from "#geocode"

@@ -226,7 +226,8 @@ export const MAILWOMAN_PROCESS_CATALOG: readonly ProcessCatalogEntry[] = [
 	{
 		id: "format-address",
 		title: "Format Address",
-		description: "Render structured address components into country-specific postal lines and canonical key.",
+		description:
+			"Render structured address components into country-specific postal lines and optional UPU S42 elements.",
 		version: "1.0.0",
 		capability: "format",
 		nativePath: "/format",
@@ -253,7 +254,7 @@ export const MAILWOMAN_PROCESS_CATALOG: readonly ProcessCatalogEntry[] = [
 		outputs: {
 			result: {
 				title: "Formatted address",
-				description: "Rendered postal envelope text, line array, and canonical key.",
+				description: "Rendered postal envelope text, line array, and optional UPU S42 elements.",
 				schema: { type: "object" },
 			},
 		},

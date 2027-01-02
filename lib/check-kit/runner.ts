@@ -12,13 +12,13 @@
  * A Vitest check also writes Vitest's JSON report beside the log, and the result is read from that report.
  */
 
-import { isoSeconds } from "@mailwoman/core/utils"
 import { cacheRootPath } from "@mailwoman/platform-node/data-root"
 import { tryReadLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { openWriteStream, finished } from "@mailwoman/platform-node/fs/streams"
 import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import { gitHead } from "@mailwoman/platform-node/repo/git"
 import { ProcessTask } from "@mailwoman/platform-node/scripting/process"
+import { isoSeconds } from "@mailwoman/sdk/values/time"
 import { resolvePath } from "path-ts"
 
 import type { ParsedCheckOutput } from "#check-kit/parsed"

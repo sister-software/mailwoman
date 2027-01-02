@@ -111,7 +111,7 @@ const BUNDLE_ROWS: readonly BundleRow[] = [
 		conditions: WORKER_CONDITIONS,
 	},
 	{
-		entry: "@mailwoman/core/storage/cloud-byte-sources",
+		entry: "@mailwoman/sdk/storage/cloud-byte-sources",
 		platform: "neutral",
 		conditions: WORKER_CONDITIONS,
 	},

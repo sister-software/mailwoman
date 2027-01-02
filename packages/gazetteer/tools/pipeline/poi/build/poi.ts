@@ -37,6 +37,7 @@ import {
 import { detectNameScript } from "@mailwoman/resolver-wof-sqlite/schema/name-variant"
 import { shortCellToInt, type LatLonBounds } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { applyBulkWritePragmas } from "@mailwoman/sqlite/pragmas"
 import { sealDatabase } from "@mailwoman/sqlite/sealed/db"
 import { cellToParent, latLngToCell, polygonToCells } from "@sister.software/h3"
 import { sql } from "kysely"
@@ -383,7 +384,7 @@ export async function buildPOIDatabase(opts: BuildPOIOptions): Promise<BuildPOIR
 	{
 		using kdb = new DatabaseClient<POIDatabase>(opts.out)
 
-		kdb.exec("PRAGMA page_size=8192; PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF; PRAGMA cache_size=-2000000;")
+		applyBulkWritePragmas(kdb, { pageSize: 8192, cacheSize: -2_000_000 })
 
 		progress("stage", "creating staging + dictionary tables")
 		await createPOIStagingTables(kdb)

@@ -14,9 +14,9 @@
  *   `@mailwoman/spatial` depends on `@mailwoman/core`, so putting this module in core would close a cycle.
  */
 
-import type { AddressTree } from "@mailwoman/core/decoder"
 import { flattenTreeNodes } from "@mailwoman/core/decoder"
 import { diffParse, isChange, type ParseDiff, type SpanDelta } from "@mailwoman/core/decoder/parse-diff"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
 /**

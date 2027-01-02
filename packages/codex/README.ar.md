@@ -49,11 +49,9 @@ formatAddressRow({ locality: "Paris", region: "Île-de-France", postcode: "75008
 - **`formatAddress(components, country, options?)`** (`@mailwoman/codex/address/format`) تُنسّق أسطر المظروف البريدي افتراضيًا، أو تدمج الأسطر وفق اصطلاح السطر الواحد الخاص بكل دولة عند تمرير `singleLine: true`. لا تترك المكونات الناقصة أي فواصل زائدة، وتُعيد الدولة غير المعروفة `""`.
 - **`formatAddressRow(components, country, options?)`** (`@mailwoman/codex/address/format`) تُعيد السلسلة المنسّقة مع المكونات الموضوعة وأي وسوم `unplaced` أسقطها تخطيط تلك الدولة، إلى جانب ترتيب الكتابة المختار.
 - **`validateRequiredComponents(components, country, options?)`** (`@mailwoman/codex/address/validate`) تتحقق مما إذا كانت خريطة المكونات تستوفي جميع الحقول الإلزامية في التخطيط البريدي المسجّل للدولة.
-- **`canonicalKey(components, options?)`** (`@mailwoman/codex/address/key`) تُنتج مفتاح مطابقة حتميًا بأحرف صغيرة وخاليًا من علامات التشكيل لربط السجلات.
 - **`renderAddress(layout, components)`** (`@mailwoman/codex/address/render`) تُعيد مقاطع `AddressPiece[]` موسومة لمُبرِزات النص أو عارضات واجهة المستخدم المخصصة.
 
 ```ts
-import { canonicalKey } from "@mailwoman/codex/address/key"
 import { validateRequiredComponents } from "@mailwoman/codex/address/validate"
 
 validateRequiredComponents(
@@ -61,16 +59,6 @@ validateRequiredComponents(
 	"US"
 )
 // { status: "valid", country: "US", missing: [], ... }
-
-canonicalKey({
-	house_number: "123",
-	street: "Main",
-	street_suffix: "St",
-	locality: "Portland",
-	region: "OR",
-	postcode: "97201",
-})
-// "123|main|st|portland|or|97201"
 ```
 
 ## جداول مرجعية حسب الدولة
@@ -109,6 +97,6 @@ fr.departementOfCodePostal("75008")
 
 ## الترخيص
 
-مرخّص ترخيصًا مزدوجًا بموجب `AGPL-3.0-only OR LicenseRef-Commercial`. يُعفي الترخيص التجاري من التزامات مشاركة الشيفرة المصدرية في AGPL — راجع [mailwoman.post/license](https://mailwoman.post/license).
+مرخّص بموجب `Apache-2.0` (انظر [`LICENSE`](./LICENSE) و[`NOTICE`](./NOTICE)).
 
 </div>

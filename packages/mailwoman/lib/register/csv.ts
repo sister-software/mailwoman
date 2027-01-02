@@ -12,7 +12,6 @@
 
 import { createLayerManifestTable, LayerFreshnessPolicy, writeLayerManifest } from "@mailwoman/core/layers"
 import type { AddressPointRecordName } from "@mailwoman/core/resolver"
-import { isoDate } from "@mailwoman/core/utils"
 import { LayerTier } from "@mailwoman/license/publication"
 import { headerColumnIndex } from "@mailwoman/platform-node/fs/delimited"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
@@ -23,7 +22,9 @@ import {
 	createAddressSourceTable,
 } from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { applyBulkWritePragmas } from "@mailwoman/sqlite/pragmas"
 import type { Kysely } from "kysely"
 import { basename, dirname, resolvePath, type PathBuilderLike } from "path-ts"
 import { CSVSpliterator } from "spliterator"
@@ -788,7 +789,7 @@ export async function buildLosslessRegisterDetailDB(
 	{
 		using db = new DatabaseClient<LosslessAddressDetailDatabase>(detailDBPath)
 
-		db.exec("PRAGMA page_size=8192; PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;")
+		applyBulkWritePragmas(db, { pageSize: 8192 })
 		await createLosslessAddressDetailTable(db)
 
 		const insert = db.prepare(

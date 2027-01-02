@@ -22,7 +22,6 @@
  *   Usage: node packages/mailwoman/tools/dev-tools/data/published-bundles.run.ts
  */
 
-import { isoSeconds } from "@mailwoman/core/utils"
 import { LayerTier } from "@mailwoman/license/publication"
 import { dataRootPath } from "@mailwoman/platform-node/data-root"
 import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
@@ -30,6 +29,7 @@ import { pathExists, statPath } from "@mailwoman/platform-node/fs/readers/stat"
 import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { isoSeconds } from "@mailwoman/sdk/values/time"
 import { APIClient } from "@mailwoman/transport"
 
 import {

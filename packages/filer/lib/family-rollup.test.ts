@@ -9,7 +9,7 @@
  *   `filer_family.naming_node_id` points to.
  */
 
-import { isoDate } from "@mailwoman/core/utils"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"
 

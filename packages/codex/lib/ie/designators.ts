@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   The designators an Irish address uses: floors and the relation words of a query.
@@ -20,18 +20,12 @@
  * @see {@link https://en.wiktionary.org/wiki/me Wiktionary, me}
  */
 
-import { designatorRowsFromLevels, type PostalDesignatorTable } from "#designators/concepts"
+import { designatorRowsFromLevels, type PostalDesignatorTable, LEVEL_LEXICON_SOURCE } from "#designators/concepts"
+import { EN_LATN_DESIGNATORS } from "#designators/language-lexicons"
 import { EN_LEVEL_DESIGNATORS } from "#designators/level-semantics"
 
-const WIKTIONARY = "https://en.wiktionary.org/wiki/"
 const AN_POST_PO_BOX = "https://www.anpost.com/Post-Parcels/Receiving/Rent-a-PO-Box"
 const AN_POST_TERMS = "https://www.anpost.com/Terms-Conditions"
-
-const composedFrom = (near: string, pronoun: string) =>
-	`composed from the ${near} row and the first-person pronoun (Wiktionary ${WIKTIONARY}${pronoun})`
-
-const LEVEL_LEXICON =
-	"packages/codex/lib/designators/level-semantics.ts, common building usage with no published authority"
 
 const EN = { script: "Latn", language: "en" } as const
 
@@ -42,64 +36,15 @@ export const IE_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 	country: "IE",
 	rows: [
 		// Floors.
-		...designatorRowsFromLevels(EN_LEVEL_DESIGNATORS, { ...EN, source: LEVEL_LEXICON }),
+		...designatorRowsFromLevels(EN_LEVEL_DESIGNATORS, { ...EN, source: LEVEL_LEXICON_SOURCE }),
 		// Relation words in a query.
-		{
-			...EN,
-			spelling: "near",
-			abbreviations: [],
-			position: "prefix",
-			concept: "near",
-			source: `${WIKTIONARY}near`,
-		},
-		{
-			...EN,
-			spelling: "next to",
-			abbreviations: [],
-			position: "prefix",
-			concept: "beside",
-			source: `${WIKTIONARY}next_to`,
-		},
-		{
-			...EN,
-			spelling: "beside",
-			abbreviations: [],
-			position: "prefix",
-			concept: "beside",
-			source: `${WIKTIONARY}beside`,
-		},
-		{
-			...EN,
-			spelling: "opposite",
-			abbreviations: [],
-			position: "prefix",
-			concept: "opposite",
-			source: `${WIKTIONARY}opposite`,
-		},
-		{
-			...EN,
-			spelling: "in",
-			abbreviations: [],
-			position: "prefix",
-			concept: "in",
-			source: `${WIKTIONARY}in`,
-		},
-		{
-			...EN,
-			spelling: "at",
-			abbreviations: [],
-			position: "prefix",
-			concept: "at",
-			source: `${WIKTIONARY}at`,
-		},
-		{
-			...EN,
-			spelling: "on",
-			abbreviations: [],
-			position: "prefix",
-			concept: "on",
-			source: `${WIKTIONARY}on`,
-		},
+		EN_LATN_DESIGNATORS.near_near_2!,
+		EN_LATN_DESIGNATORS.beside_next_to_2!,
+		EN_LATN_DESIGNATORS.beside_beside!,
+		EN_LATN_DESIGNATORS.opposite_opposite!,
+		EN_LATN_DESIGNATORS.in_in_2!,
+		EN_LATN_DESIGNATORS.at_at!,
+		EN_LATN_DESIGNATORS.on_on!,
 		// Delivery services.
 		{
 			...EN,
@@ -118,13 +63,6 @@ export const IE_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 			source: AN_POST_TERMS,
 		},
 		// Near the asker.
-		{
-			...EN,
-			spelling: "near me",
-			abbreviations: [],
-			position: "standalone",
-			concept: "near_asker",
-			source: composedFrom("near", "me"),
-		},
+		EN_LATN_DESIGNATORS.near_asker_near_me_2!,
 	],
 }

@@ -5,7 +5,7 @@
  * @file Rewrites a golden-set directory and renders its review deck.
  */
 
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { sha256File } from "@mailwoman/platform-node/crypto/hash"
 import { readLocalBuffer, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
@@ -297,7 +297,7 @@ export async function relabelGoldenDirectory(
 function renderDeckMarkdown(deck: GoldenRelabelDeckEntry[], parent: string, version: string): string {
 	const span = (components: Record<string, string>): string =>
 		[components.street_prefix, components.street, components.street_suffix]
-			.filter(isPresent)
+			.filter(isTruthy)
 			.map((s) => stringifyJSON(s))
 			.join(" + ")
 

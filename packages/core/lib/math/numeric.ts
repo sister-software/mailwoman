@@ -2,27 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * @file Numeric helpers with no domain attached.
- */
-
-/**
- * `value` limited to the closed interval `[min, max]`.
- */
-export function clamp(value: number, min: number, max: number): number {
-	return Math.min(Math.max(value, min), max)
-}
-
-/**
- * Cubic Hermite smoothstep across `[edge0, edge1]`, clamped to `0` before `edge0` and `1` past `edge1`.
- */
-export function smoothstep(edge0: number, edge1: number, x: number): number {
-	if (edge1 === edge0) return x >= edge1 ? 1 : 0
-	const t = clamp((x - edge0) / (edge1 - edge0), 0, 1)
-
-	return t * t * (3 - 2 * t)
-}
-
-/**
  *   Python-parity numeric helpers.
  *
  *   These exist because the gazetteer pipeline was ported from Python
@@ -187,24 +166,7 @@ export function pyFixed(x: number, d: number): string {
 	let digits = intPart! + keep
 
 	if (roundUp) {
-		const arr = digits.split("")
-		let i = arr.length - 1
-
-		for (; i >= 0; i--) {
-			if (arr[i] === "9") {
-				arr[i] = "0"
-			} else {
-				arr[i] = String(Number.parseInt(arr[i]!, 10) + 1)
-
-				break
-			}
-		}
-
-		if (i < 0) {
-			arr.unshift("1")
-		}
-
-		digits = arr.join("")
+		digits = incDecimalString(digits)
 	}
 
 	const di = digits.length - d

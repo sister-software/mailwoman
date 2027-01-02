@@ -11,12 +11,13 @@
 
 import { escapeSQLString, openDuckDB, type DuckDBLimits } from "@mailwoman/duckdb"
 import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { AddressRole } from "@mailwoman/source-register/types"
 import type { PathBuilderLike } from "path-ts"
 
 import { localManifestFilePath } from "#overlay/manifest"
 import { BUILTIN_ADAPTERS } from "#sdk/adapters"
 import { type StreetLine, writeStreetIndex } from "#street-index/write"
-import { AddressRole, type CorpusAdapter } from "#types"
+import type { CorpusAdapter } from "#types"
 
 /**
  * The tags whose spans make up a street line, in the order a line can hold them.

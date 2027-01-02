@@ -8,9 +8,9 @@
  *   instead of a filter, while every other shape keeps the hard filter byte-for-byte.
  */
 
-import type { AddressNode } from "@mailwoman/core/decoder"
 import { EMPTY_PLACE_FIELDS } from "@mailwoman/core/resolver"
 import type { ResolvedPlace, ResolverBackend } from "@mailwoman/core/resolver"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import { createWOFResolver } from "#resolve"

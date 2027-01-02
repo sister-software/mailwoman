@@ -8,10 +8,9 @@ The full project-wide notices list, including data and tools used only when deve
 ## Code
 
 **Pelias Parser** — MIT. `@mailwoman/core` began as a TypeScript fork of
-[Pelias Parser](https://github.com/pelias/parser). Three modules in this package derive from it
-and remain under the MIT license: `lib/tokenization/Graph.ts` from `tokenization/Graph.js`,
-`lib/tokenization/Span.ts` from `tokenization/Span.js`, and `lib/tokenization/normalizer.ts`
-from `tokenization/normalizer.js`. The rule-based classifiers and `ExclusiveCartesianSolver`,
+[Pelias Parser](https://github.com/pelias/parser). Two modules in this package derive from it
+and remain under the MIT license: `lib/tokenization/Graph.ts` from `tokenization/Graph.js`
+and `lib/tokenization/Span.ts` from `tokenization/Span.js`. The rule-based classifiers and `ExclusiveCartesianSolver`,
 also derived from Pelias, were removed in v7.0.0 and are in no published package; the last
 standalone release carrying them is `@mailwoman/classifiers@6.x`.
 

@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { ResolutionTier } from "@mailwoman/annotations/geo"
-import { walkNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import type { MatchedKey, UnfollowedComponent } from "@mailwoman/core/geocode"
 import { POSTCODE_MATCH_KINDS, type PostcodeMatchKind } from "@mailwoman/core/resolver"
+import type { ResolutionTier, AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 function isPostcodeMatchKind(value: unknown): value is PostcodeMatchKind {
 	return typeof value === "string" && (POSTCODE_MATCH_KINDS as readonly string[]).includes(value)

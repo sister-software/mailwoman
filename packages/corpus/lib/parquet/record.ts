@@ -20,7 +20,7 @@
  *   - The builder version, this package's `version`.
  */
 
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { escapeSQLString, openDuckDB } from "@mailwoman/duckdb"
 import { createHash, sha256File, sha256Hex } from "@mailwoman/platform-node/crypto/hash"
 import { readLocalJSONFile, tryReadLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
@@ -292,7 +292,7 @@ async function computeFingerprint(path: PathBuilderLike): Promise<string> {
 		)
 		.toArray()
 
-	const files = lines.filter(isPresent).toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+	const files = lines.filter(isTruthy).toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
 
 	for (const [, line] of files) {
 		hash.update(line)

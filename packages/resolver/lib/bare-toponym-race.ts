@@ -14,11 +14,12 @@
 
 import type { ComponentTag } from "@mailwoman/codex/component"
 import type { PlacetypeMap } from "@mailwoman/codex/labels/placetype-map"
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
+import { foldForKey } from "@mailwoman/codex/names/normalize"
 import { loneValueNode } from "@mailwoman/core/decoder"
 import type { ResolvedPlace, ResolverBackend } from "@mailwoman/core/resolver"
 import { OutcomeRequestError } from "@mailwoman/core/resolver/outcome"
 import { PLACETYPE_SPECIFICITY } from "@mailwoman/gazetteer/whosonfirst/placetypes/specificity"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 /**
  * The tree's single value-containing node when it is locality-tagged, else null.
@@ -212,13 +213,7 @@ export function shouldRegionYieldToLocality(
 }
 
 function foldForExactName(text: string): string {
-	return text
-		.normalize("NFKD")
-		.replaceAll(/[\u0300-\u036F]/gu, "")
-		.toLowerCase()
-		.replaceAll(/[.,'’]/g, "")
-		.replaceAll(/\s+/g, " ")
-		.trim()
+	return foldForKey(text, { ampersand: "space", dropPeriods: true })
 }
 
 /**

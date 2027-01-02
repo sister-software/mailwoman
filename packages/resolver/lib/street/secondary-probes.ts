@@ -5,9 +5,9 @@
  * Secondary address-point recovery probes executed after primary `(street, house_number)` misses.
  */
 
-import type { AddressNode } from "@mailwoman/core/decoder"
 import type { AddressPointLookup, AddressPositionPreference, WorkBudgetTracker } from "@mailwoman/core/resolver"
 import type { TranscriptionCandidate } from "@mailwoman/evidence"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 
 import { stripCommaSecondaryUnit } from "#street/centroid-scope"
 import { probeAdjacentStreetTail, probeTrimmedStreetTailLocality } from "#street/locality-recovery"

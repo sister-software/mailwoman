@@ -23,6 +23,7 @@ import type { CoastalErosionRoute } from "#observations/coastal-route"
 import type { AuthorityDesignationRoute } from "#observations/flood-route"
 import type { SoilCapabilityRoute } from "#observations/soil-route"
 import type { ZoningDesignationRoute } from "#observations/zoning-route"
+import { mergePOILookups } from "#poi/executor"
 
 /**
  * The file name of the rail-station POI layer, built by
@@ -169,10 +170,7 @@ export async function loadForkEntityDeps(
 
 		return {
 			deps: {
-				poiLookup: {
-					search: (query) => lookup.search(query),
-					release: lookup.release ?? null,
-				},
+				poiLookup: mergePOILookups([lookup]),
 				isStreetGeneric: (token: string) => morphology.matcher.walk([token]) !== null,
 				rowFitsVenueHead,
 				confirmDualUseVenueHead: dualUseVenueHeadConfirmed,
@@ -263,30 +261,6 @@ export async function loadForkEntityDeps(
 	const permissiveLookups = permissivePaths.map((databasePath) => new POILookup({ databasePath }))
 	const stationLookups = osmPOIPaths.map((databasePath) => new POILookup({ databasePath }))
 	const allOSMLookups = [...stationLookups, ...(osmPOIs ? [osmPOIs] : [])]
-
-	const uniformField = <T extends string>(values: ReadonlyArray<T | null | undefined>): T | null => {
-		if (!values.length) return null
-
-		const first = values[0] ?? null
-
-		if (first == null) return null
-
-		return values.every((value) => (value ?? null) === first) ? first : null
-	}
-
-	const mergePOILookups = (lookups: ReadonlyArray<InstanceType<typeof POILookup>>) => ({
-		search: (query: Parameters<InstanceType<typeof POILookup>["search"]>[0]) =>
-			lookups.flatMap((lookup) =>
-				lookup.search(query).map((hit) => ({
-					...hit,
-					source: hit.source ?? lookup.source ?? null,
-					license: hit.license ?? lookup.license ?? null,
-				}))
-			),
-		release: uniformField(lookups.map((lookup) => lookup.release)),
-		source: uniformField(lookups.map((lookup) => lookup.source)),
-		license: uniformField(lookups.map((lookup) => lookup.license)),
-	})
 
 	return {
 		deps: {

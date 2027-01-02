@@ -30,7 +30,7 @@ npm install @mailwoman/annotations @mailwoman/spatial @mailwoman/codex @mailwoma
 
 ```ts
 import { composeAnnotators, toNative, toOpenCage } from "@mailwoman/annotations"
-import { countryReferenceAnnotator } from "@mailwoman/codex/country"
+import { countryReferenceAnnotator } from "@mailwoman/annotations/country-reference"
 import { coordinateFormatAnnotator } from "@mailwoman/spatial"
 
 const annotate = composeAnnotators([coordinateFormatAnnotator, countryReferenceAnnotator])

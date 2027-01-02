@@ -29,8 +29,8 @@
  */
 
 import { ISO2_TO_NAME } from "@mailwoman/codex/country/country"
-import { isoDate } from "@mailwoman/core/utils"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import type { PathBuilder } from "path-ts"
 
 import { readCSVRecords } from "#recipes/scaffold"

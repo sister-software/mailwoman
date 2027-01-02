@@ -11,18 +11,17 @@
  *   which owns the alphabet, the separator and the digit counts.
  */
 
-import type { AddressTree } from "@mailwoman/core/decoder"
 import { collectNodes, firstNodeWhere } from "@mailwoman/core/decoder"
-import { GeocodeProfile, type GeocodeResult, GeocodeResultKind, resultKindForTier } from "@mailwoman/core/geocode"
-import { QueryIntentCode } from "@mailwoman/core/pipeline"
+import { GeocodeProfile, type GeocodeResult, resultKindForTier } from "@mailwoman/core/geocode"
 import type { ResolvedPlace, ResolverBackend } from "@mailwoman/core/resolver"
-import { createRecognizer } from "@mailwoman/recognizer"
-import { SpatialKind, spatial } from "@mailwoman/recognizer/spatial"
+import { SpatialKind } from "@mailwoman/recognizer/spatial"
 import type { Validated } from "@mailwoman/recognizer/types"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { cellRadiusMeters, decodePlusCode, recoverNearestPlusCode } from "@mailwoman/spatial"
 import { isLatLonBounds } from "@mailwoman/spatial/bbox"
 
 import { epistemicStatusFor } from "#geocode/result/epistemic-status"
+import { applyLegalGridWithholding, spatialGridRecognizer } from "#geocode/result/grid-override"
 import { evictSpatialCodeFromComponents, stripSpatialCodeFromNode } from "#geocode/result/spatial-code-eviction"
 
 /**
@@ -57,16 +56,6 @@ export interface PlusCodeOverrideOptions {
  * Both recognizers share the one engine instance, so this one adds the family's
  * artifact and no second engine.
  */
-const recognizer = createRecognizer([spatial])
-
-/**
- * A plus-code token is the first plus code the override finds in an input.
- *
- * `code` is the upper-cased token.
- * `decodable` holds the validated payload.
- *
- * It is `null` for a token the validator rejected for an odd count of digits before the separator.
- */
 interface PlusCodeToken {
 	readonly code: string
 	readonly start: number
@@ -79,22 +68,9 @@ interface PlusCodeToken {
 
 /**
  * The first plus-code token anywhere in the input, in text order.
- *
- * The override reads rejected candidates as well as validated ones, on purpose.
- * A token with 3, 5 or 7 digits before the `+` is rejected with `invalid_prefix_length`.
- *
- * It has no cell to decode.
- * It is still a plus code and not a component, so it leaves the parse.
- *
- * Every other rejection code marks a text that isn't a plus code.
- * The grammar admits two to eight digits before the separator and two or three
- * after it, so the validator can reject only the prefix length.
- *
- * The engine bounds a token by any character other than a letter, a digit or a connector.
- * A token such as `(VFQ6+92P)` is found where white space or a comma was once required.
  */
 function findPlusCodeToken(input: string): PlusCodeToken | null {
-	for (const recognition of recognizer.recognize(input).recognitions) {
+	for (const recognition of spatialGridRecognizer.recognize(input).recognitions) {
 		if (recognition.kind !== SpatialKind.PlusCodeToken) continue
 
 		const { validation } = recognition
@@ -520,23 +496,7 @@ export async function applyPlusCodeOverride(
 	if (!token.decodable) return
 
 	if (options.profile === GeocodeProfile.Legal) {
-		if (result.lat == null || result.lon == null) {
-			result.kind = GeocodeResultKind.GridReference
-
-			result.intent_markers = [
-				...result.intent_markers,
-				{
-					kind: "vague",
-					code: QueryIntentCode.GridReferenceWithheld,
-					mechanism: "profile:legal",
-					message: "The legal geocoding profile withholds coordinates for plus_code grid references.",
-					evidence: {
-						profile: GeocodeProfile.Legal,
-						suppressed_tier: "plus_code",
-					},
-				},
-			]
-		}
+		applyLegalGridWithholding(result, "plus_code")
 
 		return
 	}

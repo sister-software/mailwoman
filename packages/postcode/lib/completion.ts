@@ -15,12 +15,13 @@
  *   so membership is a separate field with its own coverage and never changes the syntax answer.
  */
 
-import { createRecognizer, type PrefixStatus } from "@mailwoman/recognizer"
+import type { PrefixStatus } from "@mailwoman/recognizer"
+import { lowerBound } from "@mailwoman/sdk/collections/binary-search"
 
 import { acceptPostcode } from "#country-formats"
 import { COUNTRY_POSTCODE_FORMAT_SOURCES } from "#country-formats/data"
 import type { PostcodePrefixIndexLookup } from "#prefix"
-import { type PostalKindsOfCountry, postal, postalKindsOfCountry } from "#recognizer/postal"
+import { getPostalRecognizer, type PostalKindsOfCountry, postalKindsOfCountry } from "#recognizer/postal"
 
 /**
  * One country whose syntax the partial text can still complete to.
@@ -95,8 +96,6 @@ export interface CanCompleteOptions {
 	readonly prefixIndexes?: readonly PostcodePrefixIndexLookup[]
 }
 
-const recognizer = createRecognizer([postal])
-
 /**
  * Returns whether a prefix status means that some suffix, including the empty
  * suffix, makes the text a match.
@@ -130,26 +129,6 @@ function syntaxCanComplete(
 }
 
 const sortedPrefixes = new WeakMap<PostcodePrefixIndexLookup, readonly string[]>()
-
-/**
- * Returns the index of the first entry in sorted `values` that's not less than `key`.
- */
-function lowerBound(values: readonly string[], key: string): number {
-	let lo = 0
-	let hi = values.length
-
-	while (lo < hi) {
-		const mid = (lo + hi) >>> 1
-
-		if (values[mid]! < key) {
-			lo = mid + 1
-		} else {
-			hi = mid
-		}
-	}
-
-	return lo
-}
 
 /**
  * Whether `index` holds a node that starts with `key` or that `key` starts with.
@@ -224,7 +203,11 @@ export function canComplete(text: string, options: CanCompleteOptions = {}): Pos
 			continue
 		}
 
-		statuses ??= new Map(recognizer.prefixStatus(value).map((entry) => [entry.kind, entry.status]))
+		statuses ??= new Map(
+			getPostalRecognizer()
+				.prefixStatus(value)
+				.map((entry) => [entry.kind, entry.status])
+		)
 
 		if (syntaxCanComplete(value, country, kinds, statuses)) {
 			syntax.push({ country, complete: acceptPostcode(text, country) != null })

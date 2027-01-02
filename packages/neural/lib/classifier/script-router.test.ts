@@ -12,8 +12,8 @@
  *   A routed parse drops the primary's gazetteer priors.
  */
 
-import type { AddressTree } from "@mailwoman/core/decoder"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it, vi } from "vitest"
 
 import {

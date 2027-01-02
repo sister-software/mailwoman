@@ -14,31 +14,20 @@ import {
 	readActivityLexicon,
 	resolveActivityPhraseLocale,
 } from "@mailwoman/activity-lexicon"
+import type { LocaleScope, LocaleScopeMatch } from "@mailwoman/core/locale/scope"
 import { compareByCodePoint } from "@mailwoman/core/strings/compare"
-import type {
-	CompiledGeographicModel,
-	ConceptRecord,
-	ExternalMappingRecord,
-	RelationAssertion,
-	SourceProvenance,
-} from "@mailwoman/geographic-model"
+import type { CompiledGeographicModel, SourceProvenance } from "@mailwoman/geographic-model"
 import type { POIPhraseLookup, POIPhraseMatch } from "@mailwoman/kind-classifier"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
-import type { LocaleScope, LocaleScopeMatch } from "@mailwoman/variant-aliases"
 
 import { localeToCountry } from "#geocode/scope/country"
-import { readCommittedModel } from "#observations/committed-model"
-
-/**
- * The only relation this route reads, with construction failing when the model doesn't
- * define it so a missing relation is never reported as an absence of affordances.
- */
-const AFFORDS_RELATION = "affords"
-
-/**
- * The external vocabulary that a mapping must target for the POI executor to search it.
- */
-const POI_TAXONOMY_VOCABULARY = "poi-taxonomy"
+import {
+	AFFORDS_RELATION,
+	collectAffordanceLinks,
+	POI_TAXONOMY_VOCABULARY,
+	readCommittedModel,
+	type AffordedCategoryLink,
+} from "#observations/committed-model"
 
 /**
  * One firing of the route, recorded beside the answer with the provenance of
@@ -153,45 +142,15 @@ export interface SemanticObservationRouteOptions {
 interface ResolvedPhrase {
 	entry: ActivityPhraseEntry
 	normalized: string
-	reached: ReachedKind[]
-}
-
-interface ReachedKind {
-	concept: ConceptRecord
-	assertion: RelationAssertion
-	mapping: ExternalMappingRecord
+	reached: AffordedCategoryLink[]
 }
 
 /**
  * Returns the entity kinds that assert `affords` for the activity and map into a POI category,
  * sorted by concept ID for stability only, with country scope applied later by the intent stage.
  */
-function reachKinds(model: CompiledGeographicModel, activity: string): ReachedKind[] {
-	const mappings = new Map<string, ExternalMappingRecord>()
-
-	for (const mapping of model.mappings) {
-		if (mapping.vocabulary !== POI_TAXONOMY_VOCABULARY) continue
-
-		mappings.set(String(mapping.concept), mapping)
-	}
-
-	const reached: ReachedKind[] = []
-
-	for (const concept of model.concepts) {
-		const mapping = mappings.get(String(concept.id))
-
-		if (!mapping) continue
-
-		for (const assertion of concept.assertions) {
-			if (String(assertion.relation) !== AFFORDS_RELATION) continue
-
-			if (String(assertion.target) !== activity) continue
-
-			reached.push({ concept, assertion, mapping })
-		}
-	}
-
-	return reached.toSorted((left, right) => compareByCodePoint(String(left.concept.id), String(right.concept.id)))
+function reachKinds(model: CompiledGeographicModel, activity: string): AffordedCategoryLink[] {
+	return collectAffordanceLinks(model, activity)
 }
 
 /**
@@ -299,7 +258,7 @@ export async function createSemanticObservationRoute(
 		candidate: string,
 		localeMatch: LocaleScopeMatch,
 		localeCountry: string | null,
-		admitted: ReachedKind[]
+		admitted: AffordedCategoryLink[]
 	): POIPhraseMatch[] => {
 		const matches: POIPhraseMatch[] = []
 

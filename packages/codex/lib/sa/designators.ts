@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   Saudi postal designators: the delivery service and office in English and the premise,
@@ -16,9 +16,9 @@
  */
 
 import type { PostalDesignatorRow, PostalDesignatorTable } from "#designators/concepts"
+import { AR_ARAB_DESIGNATORS } from "#designators/language-lexicons"
 
 const UPU_SOURCE = "https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/sauEn.pdf"
-const WIKTIONARY = "https://en.wiktionary.org/wiki/"
 
 const arabic = { script: "Arab", language: "ar" } as const satisfies Pick<PostalDesignatorRow, "script" | "language">
 
@@ -36,14 +36,7 @@ export const SA_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 			concept: "post_office_box",
 			source: "https://splonline.com.sa/ar/po-box/",
 		},
-		{
-			...arabic,
-			spelling: "بالقرب من",
-			abbreviations: [],
-			position: "prefix",
-			concept: "near",
-			source: `${WIKTIONARY}near`,
-		},
+		AR_ARAB_DESIGNATORS.near!,
 		{
 			spelling: "P.O. Box",
 			abbreviations: [],
@@ -62,45 +55,10 @@ export const SA_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 			language: "en",
 			source: UPU_SOURCE,
 		},
-		{
-			...arabic,
-			spelling: "مبنى",
-			abbreviations: [],
-			position: "prefix",
-			concept: "building",
-			source: `${WIKTIONARY}مبنى`,
-		},
-		{
-			...arabic,
-			spelling: "شقة",
-			abbreviations: [],
-			position: "prefix",
-			concept: "apartment",
-			source: `${WIKTIONARY}شقة`,
-		},
-		{
-			...arabic,
-			spelling: "طابق",
-			abbreviations: [],
-			position: "prefix",
-			concept: "floor",
-			source: `${WIKTIONARY}طابق`,
-		},
-		{
-			...arabic,
-			spelling: "قرب",
-			abbreviations: [],
-			position: "prefix",
-			concept: "near",
-			source: `${WIKTIONARY}قرب`,
-		},
-		{
-			...arabic,
-			spelling: "بجانب",
-			abbreviations: [],
-			position: "prefix",
-			concept: "beside",
-			source: `${WIKTIONARY}بجانب`,
-		},
+		AR_ARAB_DESIGNATORS.building!,
+		AR_ARAB_DESIGNATORS.apartment!,
+		AR_ARAB_DESIGNATORS.floor!,
+		AR_ARAB_DESIGNATORS.near_2!,
+		AR_ARAB_DESIGNATORS.beside!,
 	],
 }

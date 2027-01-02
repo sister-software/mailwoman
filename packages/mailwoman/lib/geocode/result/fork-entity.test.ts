@@ -10,7 +10,7 @@
  *   This test is the blocking half.
  */
 
-import type { AddressNode } from "@mailwoman/core/decoder"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import {

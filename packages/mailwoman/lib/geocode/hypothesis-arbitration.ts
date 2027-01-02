@@ -13,9 +13,10 @@
  */
 
 import { US_STREET_SUFFIX_LOOKUP } from "@mailwoman/codex/us"
-import { type AddressNode, type AddressTree, walkNodes } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 /**
  * A competing tree hypothesis to verify against the atlas.

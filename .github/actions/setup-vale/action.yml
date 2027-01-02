@@ -1,0 +1,24 @@
+name: Setup Vale
+description: Restores and saves the @vvago/vale native binary cache matching the installed package version.
+
+runs:
+  using: composite
+  steps:
+    - name: Read Vale package version
+      id: vale-version
+      shell: bash
+      run: echo "version=$(node -p "require('./node_modules/@vvago/vale/package.json').version")" >> "$GITHUB_OUTPUT"
+
+    - name: Restore Vale binary
+      id: vale-cache
+      uses: actions/cache/restore@v6
+      with:
+        path: node_modules/@vvago/vale/native
+        key: vale-${{ runner.os }}-${{ steps.vale-version.outputs.version }}
+
+    - name: Save Vale binary
+      if: steps.vale-cache.outputs.cache-hit != 'true' && hashFiles('node_modules/@vvago/vale/native/vale') != ''
+      uses: actions/cache/save@v6
+      with:
+        path: node_modules/@vvago/vale/native
+        key: vale-${{ runner.os }}-${{ steps.vale-version.outputs.version }}

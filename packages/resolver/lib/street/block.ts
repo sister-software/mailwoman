@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { collectNodes, walkNodes, type AddressNode } from "@mailwoman/core/decoder"
+import { collectNodes, walkNodes } from "@mailwoman/core/decoder"
 import { type AddressPointLookup, type Ancestor, sprIDFromPlaceID } from "@mailwoman/core/resolver"
 import { WOFPrefix } from "@mailwoman/gazetteer/whosonfirst/placetypes/definition"
 import { SETTLEMENT_PLACETYPES } from "@mailwoman/gazetteer/whosonfirst/placetypes/specificity"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import type { LatLonBounds } from "@mailwoman/spatial"
 import { isLatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"

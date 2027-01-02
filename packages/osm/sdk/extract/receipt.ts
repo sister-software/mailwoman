@@ -11,10 +11,10 @@
  *   Geofabrik builds and `hrt extract` consumers call {@link assertExtractProvenance}.
  */
 
-import { isoDate } from "@mailwoman/core/utils"
 import { sha256File } from "@mailwoman/platform-node/crypto/hash"
 import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import { basename, type PathBuilderLike } from "path-ts"
 
 import type { GeofabrikExtractReceipt } from "#sdk/fetch"

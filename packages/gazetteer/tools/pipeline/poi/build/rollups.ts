@@ -20,7 +20,6 @@ import {
 	writeLayerManifest,
 	type CoverageCell,
 } from "@mailwoman/core/layers"
-import { isoDate } from "@mailwoman/core/utils"
 import { CoverageBasis } from "@mailwoman/evidence"
 import { LayerTier } from "@mailwoman/license/publication"
 import { md5File } from "@mailwoman/platform-node/crypto/hash"
@@ -44,6 +43,7 @@ import {
 } from "@mailwoman/resolver-wof-sqlite/poi"
 import { resolveDefaultPolygonsDatabasePath, WOFPolygonStore } from "@mailwoman/resolver-wof-sqlite/polygon-store"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import { shortCellToParentInt } from "@mailwoman/spatial/h3/cell"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { tableExists } from "@mailwoman/sqlite/introspection"

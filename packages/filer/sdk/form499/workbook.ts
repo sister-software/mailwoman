@@ -41,7 +41,7 @@
  *   the reader materializes the sheet, so avoid large workbooks.
  */
 
-import { isoDate } from "@mailwoman/core/utils"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import { normalizeColumnNames, XLSXSpliterator, type XLSXCellValue } from "spliterator"
 
 import { toFRN } from "#frn"

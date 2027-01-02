@@ -10,6 +10,8 @@
  *   The loader compares each such body against the manifest, because its status is still 200.
  */
 
+import { toHex } from "@mailwoman/sdk/crypto/encoding"
+
 import { ArtifactLoadError } from "#artifact-ledger"
 
 /**
@@ -110,10 +112,6 @@ export function expectedArtifactLength(
 	file: string
 ): number | null {
 	return release?.artifacts?.[file]?.bytes ?? null
-}
-
-function toHex(digest: ArrayBuffer): string {
-	return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("")
 }
 
 /**

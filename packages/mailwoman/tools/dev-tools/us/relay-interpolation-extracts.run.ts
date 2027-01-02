@@ -31,6 +31,7 @@ import {
 } from "@mailwoman/resolver-wof-sqlite/labels/street/segment-schema"
 import { interpolationDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { applyBulkWritePragmas } from "@mailwoman/sqlite/pragmas"
 import { type PathBuilderLike, resolvePathBuilder } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 
@@ -69,7 +70,7 @@ export async function relayInterpolationExtract(
 
 		// A journal restores an existing database after a failed write.
 		// This file is new, and a failed run deletes and rewrites it.
-		db.exec("PRAGMA page_size=4096; PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;")
+		applyBulkWritePragmas(db, { pageSize: 4096 })
 		await createStreetSegmentTable(db)
 		await createStreetSegmentTable(db, STREET_SEGMENT_STAGE_TABLE)
 		db.exec(`ATTACH ${sqlText(String(sourcePath))} AS source`)

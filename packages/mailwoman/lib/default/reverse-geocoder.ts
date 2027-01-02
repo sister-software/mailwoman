@@ -25,8 +25,7 @@
 import type { WOFReverseGeocoder } from "@mailwoman/resolver-wof-sqlite"
 import { createToken, optional, type ServiceRegistry, type ServiceToken } from "async-init"
 
-import { existingWOFDatabasePaths } from "#engine/resolver-backend"
-import { resolvePolygonDBPath } from "#engine/reverse"
+import { openWOFReverseGeocoder } from "#engine/reverse"
 import { defineUnlessProvided } from "#services/define"
 import { registerResolverModuleService, ResolverModuleService } from "#services/resolver-module"
 
@@ -52,20 +51,7 @@ export function registerReverseGeocoderService(registry: ServiceRegistry): void 
 		build: async ({ mod }) => {
 			if (!mod) return null
 
-			try {
-				const [adminDBPath] = await existingWOFDatabasePaths()
-
-				if (!adminDBPath) return null
-
-				const polygonDBPath = await resolvePolygonDBPath()
-
-				return new mod.WOFReverseGeocoder({
-					adminDBPath,
-					...(polygonDBPath ? { polygonDBPath } : {}),
-				})
-			} catch {
-				return null
-			}
+			return openWOFReverseGeocoder(mod)
 		},
 	})
 }

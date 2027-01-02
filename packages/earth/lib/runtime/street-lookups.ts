@@ -14,7 +14,7 @@ import {
 } from "@mailwoman/browser-runtime/manifest"
 import { addressLayerFileURL, interpolationFileURL } from "@mailwoman/browser-runtime/resources"
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { type AddressNode, walkNodes } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import type { AddressPointLookup } from "@mailwoman/core/resolver"
 import {
 	type AddressLayerManifestLike,
@@ -28,6 +28,7 @@ import {
 } from "@mailwoman/resolver-wof-sqlite/labels/street/interpolation/manifest"
 import type { RangeDatabase } from "@mailwoman/resolver-wof-wasm/httpvfs/database"
 import type { HTTPVFSInterpolator } from "@mailwoman/resolver-wof-wasm/httpvfs/street"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 
 /**
  * One region's street lookups, opened together from its address-layer manifest entry.

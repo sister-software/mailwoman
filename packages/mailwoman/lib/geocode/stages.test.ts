@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { AddressTree } from "@mailwoman/core/decoder"
 import { runStage } from "@mailwoman/core/pipeline"
 import { type AddressPointLookup, type ResolveOpts, type Resolver, WorkBudgetTracker } from "@mailwoman/core/resolver"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import { rooftopResolveStage } from "#geocode/stages"

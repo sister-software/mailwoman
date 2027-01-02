@@ -10,14 +10,11 @@
 
 import { $public } from "@mailwoman/platform-node/env"
 
-/**
- * The docs site when `MAILWOMAN_DOCS_URL` is unset.
- */
-export const DEFAULT_DOCS_URL = "https://mailwoman.post"
+import { docsSiteURL as edgeDocsSiteURL } from "./docs-site/edge.ts"
 
 /**
  * The docs site's base URL with no trailing slash.
  */
 export function docsSiteURL(override: string | undefined = $public.MAILWOMAN_DOCS_URL): string {
-	return (override ?? DEFAULT_DOCS_URL).replace(/\/+$/u, "")
+	return edgeDocsSiteURL(override)
 }

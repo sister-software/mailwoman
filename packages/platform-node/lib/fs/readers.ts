@@ -189,30 +189,6 @@ export function readLocalBuffer<S extends Array<PathBuilderLike | URL>>(...pathS
 // #region Standard input
 
 /**
- * Drain standard input.
- *
- * A hook or filter reads its payload from file descriptor 0.
- * The readers above accept paths.
- *
- * `fsPromises.readFile` also requires a path.
- * The descriptor stream provides asynchronous reads.
- *
- * This helper keeps callers from reimplementing that operation.
- */
-export async function readStandardInput(): Promise<string> {
-	return Buffer.concat(await Array.fromAsync(process.stdin)).toString("utf8")
-}
-
-/**
- * Drain standard input and parse it as JSON, strictly.
- *
- * The standard-input counterpart to {@linkcode readLocalJSONFile}.
- */
-export async function readStandardInputJSON<T = Record<string, unknown>>(): Promise<T> {
-	return parseJSONStrict<T>(await readStandardInput())
-}
-
-/**
  * Whether `directory` exists and holds any entry, dot-files included.
  *
  * The `*` pattern skips dot-files.

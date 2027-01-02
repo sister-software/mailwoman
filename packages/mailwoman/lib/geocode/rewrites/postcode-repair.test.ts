@@ -7,8 +7,8 @@
  *   Every veto case must stay byte-identical.
  */
 
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import { repairPostcodeContradiction } from "#geocode/rewrites/postcode-repair"

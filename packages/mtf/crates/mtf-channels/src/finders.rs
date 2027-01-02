@@ -62,26 +62,7 @@ struct ShapeInfo {
 	countries: Vec<u32>,
 }
 
-/// JavaScript's `\s` and `trim`: the white space `String.prototype.trim` removes.
-///
-/// The family's printed shapes write the white space after a prefix as this class, so the code of a printed span starts
-/// after the same characters. Serving reads it with `trimStart`.
-fn is_js_space(c: char) -> bool {
-	matches!(
-		c,
-		'\u{9}'..='\u{d}'
-			| '\u{20}'
-			| '\u{a0}'
-			| '\u{1680}'
-			| '\u{2000}'..='\u{200a}'
-			| '\u{2028}'
-			| '\u{2029}'
-			| '\u{202f}'
-			| '\u{205f}'
-			| '\u{3000}'
-			| '\u{feff}'
-	)
-}
+use crate::route::is_js_space;
 
 /// The characters a code may be joined to its neighbors by: the hyphen-minus, the apostrophe, the low line and the two
 /// curly single quotation marks, the connectors of the engine's `token` boundary.

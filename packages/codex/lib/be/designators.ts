@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   The designators a Belgian address uses, in Dutch, French and German: the Postbus
@@ -30,17 +30,11 @@
  * @see {@link https://en.wiktionary.org/wiki/meiner Wiktionary, meiner}
  */
 
-import { designatorRowsFromLevels, type PostalDesignatorTable } from "#designators/concepts"
+import { designatorRowsFromLevels, type PostalDesignatorTable, LEVEL_LEXICON_SOURCE } from "#designators/concepts"
+import { DE_LATN_DESIGNATORS, FR_LATN_DESIGNATORS, NL_LATN_DESIGNATORS } from "#designators/language-lexicons"
 import { DE_LEVEL_DESIGNATORS, FR_LEVEL_DESIGNATORS, NL_LEVEL_DESIGNATORS } from "#designators/level-semantics"
 
 const UPU_BELGIUM = "https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/belEn.pdf"
-const WIKTIONARY = "https://en.wiktionary.org/wiki/"
-
-const composedFrom = (near: string, pronoun: string) =>
-	`composed from the ${near} row and the first-person pronoun (Wiktionary ${WIKTIONARY}${pronoun})`
-
-const LEVEL_LEXICON =
-	"packages/codex/lib/designators/level-semantics.ts, common building usage with no published authority"
 
 const NL = { script: "Latn", language: "nl" } as const
 const FR = { script: "Latn", language: "fr" } as const
@@ -113,9 +107,9 @@ export const BE_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 			source: UPU_BELGIUM,
 		},
 		// Floors: the shared lexicons, then the word the sheet writes that the Dutch lexicon lacks.
-		...designatorRowsFromLevels(NL_LEVEL_DESIGNATORS, { ...NL, source: LEVEL_LEXICON }),
-		...designatorRowsFromLevels(FR_LEVEL_DESIGNATORS, { ...FR, source: LEVEL_LEXICON }),
-		...designatorRowsFromLevels(DE_LEVEL_DESIGNATORS, { ...DE, source: LEVEL_LEXICON }),
+		...designatorRowsFromLevels(NL_LEVEL_DESIGNATORS, { ...NL, source: LEVEL_LEXICON_SOURCE }),
+		...designatorRowsFromLevels(FR_LEVEL_DESIGNATORS, { ...FR, source: LEVEL_LEXICON_SOURCE }),
+		...designatorRowsFromLevels(DE_LEVEL_DESIGNATORS, { ...DE, source: LEVEL_LEXICON_SOURCE }),
 		{
 			...NL,
 			spelling: "Verdiep",
@@ -142,128 +136,23 @@ export const BE_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 			source: UPU_BELGIUM,
 		},
 		// Relation words in a query, Dutch.
-		{
-			...NL,
-			spelling: "nabij",
-			abbreviations: [],
-			position: "prefix",
-			concept: "near",
-			source: `${WIKTIONARY}nabij`,
-		},
-		{
-			...NL,
-			spelling: "bij",
-			abbreviations: [],
-			position: "prefix",
-			concept: "near",
-			source: `${WIKTIONARY}bij`,
-		},
-		{
-			...NL,
-			spelling: "naast",
-			abbreviations: [],
-			position: "prefix",
-			concept: "beside",
-			source: `${WIKTIONARY}naast`,
-		},
-		{
-			...NL,
-			spelling: "tegenover",
-			abbreviations: [],
-			position: "prefix",
-			concept: "opposite",
-			source: `${WIKTIONARY}tegenover`,
-		},
+		NL_LATN_DESIGNATORS.near_nabij!,
+		NL_LATN_DESIGNATORS.near_bij!,
+		NL_LATN_DESIGNATORS.beside_naast!,
+		NL_LATN_DESIGNATORS.opposite_tegenover!,
 		// Relation words in a query, French.
-		{
-			...FR,
-			spelling: "près de",
-			abbreviations: [],
-			position: "prefix",
-			concept: "near",
-			source: `${WIKTIONARY}près_de`,
-		},
-		{
-			...FR,
-			spelling: "à côté de",
-			abbreviations: [],
-			position: "prefix",
-			concept: "beside",
-			source: `${WIKTIONARY}à_côté_de`,
-		},
-		{
-			...FR,
-			spelling: "en face de",
-			abbreviations: [],
-			position: "prefix",
-			concept: "opposite",
-			source: `${WIKTIONARY}en_face_de`,
-		},
-		{
-			...FR,
-			spelling: "dans",
-			abbreviations: [],
-			position: "prefix",
-			concept: "in",
-			source: `${WIKTIONARY}dans`,
-		},
+		FR_LATN_DESIGNATORS.near_pres_de!,
+		FR_LATN_DESIGNATORS.beside_a_cote_de!,
+		FR_LATN_DESIGNATORS.opposite_en_face_de!,
+		FR_LATN_DESIGNATORS.in_dans!,
 		// Relation words in a query, German.
-		{
-			...DE,
-			spelling: "in der Nähe von",
-			abbreviations: ["in der Nähe"],
-			position: "prefix",
-			concept: "near",
-			source: `${WIKTIONARY}in_der_Nähe`,
-		},
-		{
-			...DE,
-			spelling: "bei",
-			abbreviations: [],
-			position: "prefix",
-			concept: "near",
-			source: `${WIKTIONARY}bei`,
-		},
-		{
-			...DE,
-			spelling: "neben",
-			abbreviations: [],
-			position: "prefix",
-			concept: "beside",
-			source: `${WIKTIONARY}neben`,
-		},
-		{
-			...DE,
-			spelling: "gegenüber",
-			abbreviations: [],
-			position: "prefix",
-			concept: "opposite",
-			source: `${WIKTIONARY}gegenüber`,
-		},
-		{
-			...NL,
-			spelling: "in de buurt van",
-			abbreviations: ["in de buurt"],
-			position: "prefix",
-			concept: "near",
-			source: `${WIKTIONARY}buurt`,
-		},
+		DE_LATN_DESIGNATORS.near_in_der_nahe_von!,
+		DE_LATN_DESIGNATORS.near_bei!,
+		DE_LATN_DESIGNATORS.beside_neben!,
+		DE_LATN_DESIGNATORS.opposite_gegenuber!,
+		NL_LATN_DESIGNATORS.near_in_de_buurt_van!,
 		// Near the asker.
-		{
-			...FR,
-			spelling: "près de moi",
-			abbreviations: [],
-			position: "standalone",
-			concept: "near_asker",
-			source: composedFrom("près de", "moi"),
-		},
-		{
-			...DE,
-			spelling: "in meiner Nähe",
-			abbreviations: [],
-			position: "standalone",
-			concept: "near_asker",
-			source: composedFrom("in der Nähe", "meiner"),
-		},
+		FR_LATN_DESIGNATORS.near_asker_pres_de_moi!,
+		DE_LATN_DESIGNATORS.near_asker_in_meiner_nahe!,
 	],
 }

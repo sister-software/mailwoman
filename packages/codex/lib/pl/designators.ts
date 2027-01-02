@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   Polish postal designators: the delivery service, premise, sub-premise, floor
@@ -20,10 +20,9 @@
  * @see {@link https://en.wiktionary.org/wiki/obok Wiktionary: obok}
  */
 
-import type { PostalDesignatorRow, PostalDesignatorTable } from "#designators/concepts"
+import { type PostalDesignatorRow, type PostalDesignatorTable, WIKTIONARY } from "#designators/concepts"
 
 const UPU_SOURCE = "https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/polEn.pdf"
-const WIKTIONARY = "https://en.wiktionary.org/wiki/"
 
 const polish = { script: "Latn", language: "pl" } as const satisfies Pick<PostalDesignatorRow, "script" | "language">
 

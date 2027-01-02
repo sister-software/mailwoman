@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  * Compact aggregation and truncation rules for unit-grade postal systems (`GB`, `NL`, `CA`, `IE`, `SG`).
@@ -58,9 +58,12 @@ const GB_UNIT_SUFFIX_LENGTH = 2
 const GB_INWARD_LENGTH = 3
 const CA_UNIT_PATTERN = /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z]\d[ABCEGHJ-NPRSTV-Z]\d$/u
 const CA_FSA_LENGTH = 3
-const IE_EIRCODE_PATTERN = /^[AC-FHKNPRTV-Y]\d[0-9W][0-9AC-FHKNPRTV-Y]{4}$/u
+const IE_EIRCODE_PATTERN = /^(?:[ACDEFHKNPRTV-Y]\d{2}|D6W)[0-9ACDEFHKNPRTV-Y]{4}$/u
 const IE_ROUTING_KEY_LENGTH = 3
-const SG_POSTCODE_PATTERN = /^\d{6}$/u
+/**
+ * Six-digit numeric Singapore postcode shape (ambiguous without an explicit country scope).
+ */
+export const SG_POSTCODE_PATTERN = /^\d{6}$/u
 const SG_SECTOR_LENGTH = 2
 
 /**

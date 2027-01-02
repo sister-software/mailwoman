@@ -9,8 +9,8 @@
 import { countriesDeclaredBy } from "@mailwoman/codex/country/sets"
 import type { AuthoritativeAssertionMatch, GeocodeResult } from "@mailwoman/core/geocode"
 import { QueryIntentCode } from "@mailwoman/core/pipeline"
-import { isoSeconds } from "@mailwoman/core/utils"
 import { type ClockLike, systemClock } from "@mailwoman/sdk/async/clock"
+import { isoSeconds } from "@mailwoman/sdk/values/time"
 
 import { OS_PLACES_ATTRIBUTION, OS_PLACES_LICENSE, OSAPIError, OSAPIErrorCode } from "#os/errors"
 import type { OSLinkedIdentifiersClient } from "#os/linked-identifiers"

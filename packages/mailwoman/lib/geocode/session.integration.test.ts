@@ -9,7 +9,7 @@
  *   A session's coarse placer is the place-country service every runtime pipeline reads.
  */
 
-import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import { WORK_BUDGET_NODE_DEFAULT, WORK_BUDGET_WORKER_DEFAULT } from "@mailwoman/core/resolver"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
@@ -19,6 +19,7 @@ import {
 	LEARNED_RANKER_FEATURE_SCHEMA_VERSION,
 	type LearnedCandidateRankerArtifact,
 } from "@mailwoman/resolver/ranking/learned-ranker"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it, vi } from "vitest"
 
 import {

@@ -17,7 +17,7 @@ import { ASPHALT_START_ZOOM } from "@mailwoman/cartographer/base/road-width"
 import { MailwomanBaseTileSetID, MailwomanStreetsTileSetID } from "@mailwoman/cartographer/base/theme"
 import { hexToLinearRGB } from "@mailwoman/cartographer/styles/color"
 import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
-import { smoothstep } from "@mailwoman/core/math/numeric"
+import { smoothstep } from "@mailwoman/sdk/math/numeric"
 import { linearPolylines } from "@mailwoman/spatial/geometries/line-string"
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap, MapSourceDataEvent } from "maplibre-gl"
 

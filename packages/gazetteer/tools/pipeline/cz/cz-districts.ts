@@ -20,7 +20,6 @@
 
 import { allKeyed } from "@mailwoman/core/async/promises"
 import { CZ_DISTRICT_ID_BASE, OVERTURE_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import { isoDate } from "@mailwoman/core/utils"
 import { LayerTier } from "@mailwoman/license/publication"
 import { md5Hex } from "@mailwoman/platform-node/crypto/hash"
 import { dataRootPath } from "@mailwoman/platform-node/data-root"
@@ -31,7 +30,9 @@ import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { getRow } from "@mailwoman/platform-node/utils/sqlite-rows"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { applyBulkWritePragmas } from "@mailwoman/sqlite/pragmas"
 import { sealDatabase, swapDatabaseIntoPlace } from "@mailwoman/sqlite/sealed/db"
 
 import { buildSHA, contributingLayerManifest, stampLayerManifest } from "#tools/pipeline/manifest/stamp-manifest"
@@ -158,8 +159,7 @@ export async function buildCZDistrictsDatabase(
 
 	{
 		using db = new DatabaseClient<WOFDatabase>(tmpPath)
-		db.exec("PRAGMA journal_mode = OFF")
-		db.exec("PRAGMA synchronous = OFF")
+		applyBulkWritePragmas(db)
 		await createUnifiedSchema(db)
 
 		db.exec(`CREATE TABLE database_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID`)

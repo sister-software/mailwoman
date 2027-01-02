@@ -22,7 +22,7 @@ import type { ParseTraceLike } from "@mailwoman/browser-runtime/types"
 import type { PostalStandard } from "@mailwoman/codex/address/standardize"
 import type { LoadLedgerSnapshot } from "@mailwoman/core/asset/load-ledger"
 import { startEarly } from "@mailwoman/core/async/promises"
-import { walkNodes, type AddressNode } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import type {
 	ParseResult,
 	ParsedComponent,
@@ -57,6 +57,7 @@ import {
 	type StreetTableAnswer,
 } from "@mailwoman/resolver-wof-wasm/remote/street"
 import { AbortKind, AbortReason } from "@mailwoman/sdk/async/abort"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { postPruneMessage } from "@mailwoman/service-worker-cache/prune"
 import type { Coordinates2D } from "@mailwoman/spatial"
 import { isLatLonBounds, type LatLonBounds } from "@mailwoman/spatial/bbox"

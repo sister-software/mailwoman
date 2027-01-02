@@ -14,7 +14,7 @@
 
 # @mailwoman/codex
 
-A per-country postal address formatter, layout validator, canonical key builder, and postal reference library. It covers 197 countries with zero network calls or databases and runs in Node, browsers, and edge workers.
+A per-country postal address formatter, layout validator, and postal reference library. It covers 197 countries with zero network calls or databases and runs in Node, browsers, and edge workers.
 
 ## Install
 
@@ -47,11 +47,9 @@ formatAddressRow({ locality: "Paris", region: "Île-de-France", postcode: "75008
 - **`formatAddress(components, country, options?)`** (`@mailwoman/codex/address/format`) renders envelope lines by default or joins lines with each country's single-line convention when `singleLine: true` is set. Missing components never leave dangling separators, and an unknown country returns `""`.
 - **`formatAddressRow(components, country, options?)`** (`@mailwoman/codex/address/format`) returns the formatted string together with the placed components, any `unplaced` tags omitted by that country's layout, and the chosen script order.
 - **`validateRequiredComponents(components, country, options?)`** (`@mailwoman/codex/address/validate`) checks whether a component map satisfies every required slot of a country's registered postal layout.
-- **`canonicalKey(components, options?)`** (`@mailwoman/codex/address/key`) produces a deterministic, lowercased, diacritic-stripped match key for record linkage.
 - **`renderAddress(layout, components)`** (`@mailwoman/codex/address/render`) returns tagged `AddressPiece[]` spans for highlighters or custom UI renderers.
 
 ```ts
-import { canonicalKey } from "@mailwoman/codex/address/key"
 import { validateRequiredComponents } from "@mailwoman/codex/address/validate"
 
 validateRequiredComponents(
@@ -59,16 +57,6 @@ validateRequiredComponents(
 	"US"
 )
 // { status: "valid", country: "US", missing: [], ... }
-
-canonicalKey({
-	house_number: "123",
-	street: "Main",
-	street_suffix: "St",
-	locality: "Portland",
-	region: "OR",
-	postcode: "97201",
-})
-// "123|main|st|portland|or|97201"
 ```
 
 ## Per-country reference tables
@@ -107,4 +95,4 @@ Address line skeletons derive from Google's [libaddressinput](https://github.com
 
 ## License
 
-Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Commercial licensing waives AGPL source-sharing obligations — see [mailwoman.post/license](https://mailwoman.post/license).
+Licensed under `Apache-2.0` (see [`LICENSE`](./LICENSE) and [`NOTICE`](./NOTICE)).

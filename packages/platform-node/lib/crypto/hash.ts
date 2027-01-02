@@ -88,7 +88,7 @@ export function sha256Hex(data: string | NodeJS.ArrayBufferView | string[]): str
  * A corpus build hashes every row's id for its split, so the difference adds
  * up over hundreds of millions of rows.
  *
- * `sha256Bytes` in `#crypto/digest` is the asynchronous WebCrypto form for code that also runs in a browser.
+ * `sha256Bytes` in `@mailwoman/license/crypto/digest` is the asynchronous WebCrypto form for code that also runs in a browser.
  */
 export function sha256Buffer(data: string | NodeJS.ArrayBufferView): Buffer {
 	return oneShotHash("sha256", data, "buffer")

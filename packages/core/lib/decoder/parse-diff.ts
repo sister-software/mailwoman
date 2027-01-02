@@ -23,9 +23,9 @@
  *   An aggregate cannot show the change.
  */
 
-import { flattenTreeNodes } from "#decoder/tree/shape"
-import type { AddressTree } from "#decoder/types"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 
+import { flattenTreeNodes } from "#decoder/tree/shape"
 /**
  * What happened to one span between the two arms.
  *

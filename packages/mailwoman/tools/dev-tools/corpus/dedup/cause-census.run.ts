@@ -192,7 +192,7 @@ class SlotList {
 /**
  * The index of `value` in an ascending array, or -1.
  */
-function indexOfSorted(sorted: BigUint64Array, value: bigint): number {
+function indexOfSortedUint64(sorted: BigUint64Array, value: bigint): number {
 	let low = 0
 	let high = sorted.length - 1
 
@@ -219,7 +219,7 @@ function indexOfSorted(sorted: BigUint64Array, value: bigint): number {
  * can appear more than once and a caller needs the first of them.
  */
 function lowerBoundOfSorted(sorted: BigUint64Array, value: bigint): number {
-	const found = indexOfSorted(sorted, value)
+	const found = indexOfSortedUint64(sorted, value)
 
 	if (found < 0) return -1
 
@@ -381,7 +381,7 @@ async function censusCanonicalFields(plan: CensusPlan, index: GroupIndex): Promi
 			console.error(`    attributing ${seen.toLocaleString()} rows…`)
 		}
 
-		const slot = indexOfSorted(index.hashes, hash64(canonicalDedupKey(row)))
+		const slot = indexOfSortedUint64(index.hashes, hash64(canonicalDedupKey(row)))
 
 		if (slot < 0) continue
 

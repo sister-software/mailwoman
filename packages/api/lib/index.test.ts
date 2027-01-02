@@ -12,13 +12,12 @@ import {
 	type OSMEnumerationEvent,
 	resetMetricsForTest,
 } from "@mailwoman/api-kit"
-import type { AddressTree } from "@mailwoman/core/decoder"
 import { type GeocodeResult, OPENSTREETMAP_CREDIT, type SourceCorroboration } from "@mailwoman/core/geocode"
 import { LicenseObligation } from "@mailwoman/license/obligations"
 import { OSMStandardizationRefusedError } from "@mailwoman/license/refusals"
 import { buildEngineStamp } from "@mailwoman/license/runtime"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
-import type { EngineStamp } from "@mailwoman/sdk/wire/geocode"
+import type { EngineStamp, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { beforeEach, expect, test } from "vitest"
 
 import {
@@ -625,7 +624,7 @@ test("POST /reload: enableReload false omits the route (404) and reloadToken req
 
 // MARK: /format — always available
 
-test("POST /format: round-trips components into a formatted string + a non-empty canonicalKey", async () => {
+test("POST /format: round-trips components into a formatted string without canonicalKey", async () => {
 	const app = createMailwomanAPI({})
 
 	const res = await app.request("/format", {
@@ -641,7 +640,7 @@ test("POST /format: round-trips components into a formatted string + a non-empty
 
 	const body = (await res.json()) as {
 		formatted: string
-		canonicalKey: string
+		canonicalKey?: string
 		lines: string[]
 		standard?: string
 		issues?: unknown[]
@@ -650,7 +649,8 @@ test("POST /format: round-trips components into a formatted string + a non-empty
 
 	// The formatter template owns the exact rendering — only pin the required substring.
 	expect(body.formatted).toContain("1600")
-	expect(body.canonicalKey.length).toBeGreaterThan(0)
+	expect(body.canonicalKey).toBeUndefined()
+	expect("canonicalKey" in body).toBe(false)
 	expect(body.lines).toEqual(["1600"])
 	expect(body.standard).toBeUndefined()
 	expect(body.issues).toBeUndefined()

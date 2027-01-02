@@ -37,10 +37,10 @@ function record(id: string, latitude?: number, longitude?: number): SourceRecord
 		raw: null,
 		address:
 			!latitude || !longitude
-				? { components: {}, canonicalKey: `k-${id}`, formatted: null, geocode: null, raw: null }
+				? { components: {}, blockingKey: `k-${id}`, formatted: null, geocode: null, raw: null }
 				: {
 						components: {},
-						canonicalKey: `k-${id}`,
+						blockingKey: `k-${id}`,
 						formatted: null,
 						raw: null,
 						geocode: {

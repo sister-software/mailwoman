@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { AddressTree } from "@mailwoman/core/decoder"
 import { buildEngineStamp } from "@mailwoman/license/runtime"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { expect, test } from "vitest"
 
 import {

@@ -17,10 +17,11 @@
  */
 
 import type { ComponentTag } from "@mailwoman/codex/component"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { z } from "zod"
 
 import { slotNodes } from "#decoder/tree/walk"
-import { type AddressNode, type AddressTree, ComponentTagSchema } from "#decoder/types"
+import { ComponentTagSchema } from "#decoder/types"
 import { type UnknownSpan, unknownSpans } from "#decoder/unknown-spans"
 
 /**

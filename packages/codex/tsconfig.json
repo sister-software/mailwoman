@@ -13,7 +13,7 @@
 	"references": [
 		{ "path": "../sdk" },
 		{
-			"path": "../annotations"
+			"path": "../registry"
 		}
 	]
 }

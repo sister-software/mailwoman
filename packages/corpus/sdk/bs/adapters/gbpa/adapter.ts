@@ -26,6 +26,7 @@
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
 import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { resolvePath } from "path-ts"
 import { CSVSpliterator } from "spliterator"
 
@@ -33,14 +34,7 @@ import { UnsupportedCountryError } from "#adapters/errors"
 import { stableSourceIDFromParts } from "#adapters/source-id"
 import { SourceRegister } from "#registers"
 import { presentCollapsed as present } from "#sdk/adapters/present"
-import {
-	AddressRole,
-	type AdapterOptions,
-	type CanonicalRow,
-	type CorpusAdapter,
-	countDropped,
-	SurfaceOrigin,
-} from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, countDropped, SurfaceOrigin } from "#types"
 
 /**
  * Registry id for this adapter, stamped into every row it emits.

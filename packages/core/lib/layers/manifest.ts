@@ -9,11 +9,10 @@ import { supportsExclusion, CoverageBasis } from "@mailwoman/evidence"
 import { assertAdmissibleLicenseExpression } from "@mailwoman/license/obligations"
 import { assertTierMatchesLicense, LayerTier } from "@mailwoman/license/publication"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
+import { isValidISOCalendarDate } from "@mailwoman/sdk/values/time"
 import { sql } from "kysely"
 
 import { LayerFreshnessPolicy, type layerschemahandle } from "#layers/schema"
-import { isoDate } from "#utils/time"
-
 /**
  * Join keys available in a layer.
  * At least one key is required.
@@ -154,15 +153,6 @@ function assertCoverageCellInvariants(cell: CoverageCell): void {
 const TIERS = new Set<string>(Object.values(LayerTier))
 const POLICIES = new Set<string>(Object.values(LayerFreshnessPolicy))
 const SHA256_HEX = /^[0-9a-f]{64}$/
-const ISO_CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/
-
-function isValidISOCalendarDate(value: string): boolean {
-	if (!ISO_CALENDAR_DATE.test(value)) return false
-
-	const parsed = new Date(`${value}T00:00:00.000Z`)
-
-	return Number.isFinite(parsed.getTime()) && isoDate(parsed) === value
-}
 
 function assertSourceProvenanceInvariants(
 	manifest: Pick<LayerManifest, "sourceSHA256" | "sourceFilename" | "sourceSnapshotDate" | "transformations">

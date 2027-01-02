@@ -324,7 +324,7 @@ for (const file of await Globerator.files("json", {
 	entries.push(`\t// ${metadata.fmt.replaceAll("\n", "\\n")}${prefixNote}\n\t${code}: addr\`${source}\`,`)
 }
 
-const emitted = `${spdxHeaderText(SourceHeaderSyntax.Slash)}/**
+const emitted = `${spdxHeaderText(SourceHeaderSyntax.Slash, "packages/codex/lib/address/layouts/generated.ts")}/**
  * @generated
  *
  *   generated — run \`node packages/mailwoman/tools/dev-tools/codex/address/layouts.ts\` to refresh. Do not edit by hand.

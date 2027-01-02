@@ -6,10 +6,10 @@
  *   in its own module so the coherence passes do not import the walk.
  */
 
-import type { AddressNode } from "@mailwoman/core/decoder"
 import { EMPTY_PLACE_FIELDS, formatPlaceID, type ResolvedPlace, ScoreUnmeasuredReason } from "@mailwoman/core/resolver"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import type { NameMatch } from "@mailwoman/evidence"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 
 /**
  * The widest stored extent, in degrees, that's a single point: about 10 meters, narrower than any place.
@@ -185,7 +185,7 @@ export function decorateNode(
 	if (node.source === "resolver") {
 		// A pass can decorate a node again with the place it already holds, and that place's stamps stay true.
 		if (node.placeID !== nextPlaceID) {
-			displaced = [placeOfNode(node), ...(node.alternatives ?? [])].filter(isPresent)
+			displaced = [placeOfNode(node), ...(node.alternatives ?? [])].filter(isTruthy)
 
 			const meta = { ...node.metadata }
 

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   The designators an Austrian address uses: the Postfach, floors, and the relation words of a query.
@@ -19,17 +19,16 @@
  * @see {@link https://en.wiktionary.org/wiki/meiner Wiktionary, meiner}
  */
 
-import { designatorRowsFromLevels, type PostalDesignatorTable } from "#designators/concepts"
+import {
+	designatorRowsFromLevels,
+	type PostalDesignatorTable,
+	WIKTIONARY,
+	LEVEL_LEXICON_SOURCE,
+} from "#designators/concepts"
+import { DE_LATN_DESIGNATORS } from "#designators/language-lexicons"
 import { DE_LEVEL_DESIGNATORS } from "#designators/level-semantics"
 
 const UPU_AUSTRIA = "https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/autEn.pdf"
-const WIKTIONARY = "https://en.wiktionary.org/wiki/"
-
-const composedFrom = (near: string, pronoun: string) =>
-	`composed from the ${near} row and the first-person pronoun (Wiktionary ${WIKTIONARY}${pronoun})`
-
-const LEVEL_LEXICON =
-	"packages/codex/lib/designators/level-semantics.ts, common building usage with no published authority"
 
 const DE = { script: "Latn", language: "de" } as const
 
@@ -49,40 +48,12 @@ export const AT_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 			source: UPU_AUSTRIA,
 		},
 		// Floors.
-		...designatorRowsFromLevels(DE_LEVEL_DESIGNATORS, { ...DE, source: LEVEL_LEXICON }),
+		...designatorRowsFromLevels(DE_LEVEL_DESIGNATORS, { ...DE, source: LEVEL_LEXICON_SOURCE }),
 		// Relation words in a query.
-		{
-			...DE,
-			spelling: "in der Nähe von",
-			abbreviations: ["in der Nähe"],
-			position: "prefix",
-			concept: "near",
-			source: `${WIKTIONARY}in_der_Nähe`,
-		},
-		{
-			...DE,
-			spelling: "bei",
-			abbreviations: [],
-			position: "prefix",
-			concept: "near",
-			source: `${WIKTIONARY}bei`,
-		},
-		{
-			...DE,
-			spelling: "neben",
-			abbreviations: [],
-			position: "prefix",
-			concept: "beside",
-			source: `${WIKTIONARY}neben`,
-		},
-		{
-			...DE,
-			spelling: "gegenüber",
-			abbreviations: [],
-			position: "prefix",
-			concept: "opposite",
-			source: `${WIKTIONARY}gegenüber`,
-		},
+		DE_LATN_DESIGNATORS.near_in_der_nahe_von!,
+		DE_LATN_DESIGNATORS.near_bei!,
+		DE_LATN_DESIGNATORS.beside_neben!,
+		DE_LATN_DESIGNATORS.opposite_gegenuber!,
 		// Premise and sub-premise.
 		{
 			...DE,
@@ -92,30 +63,9 @@ export const AT_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 			concept: "apartment",
 			source: `${WIKTIONARY}apartment#Translations and ${WIKTIONARY}Whg.`,
 		},
-		{
-			...DE,
-			spelling: "Gebäude",
-			abbreviations: [],
-			position: "prefix",
-			concept: "building",
-			source: `${WIKTIONARY}building#Translations`,
-		},
-		{
-			...DE,
-			spelling: "Eingang",
-			abbreviations: [],
-			position: "prefix",
-			concept: "entrance",
-			source: `${WIKTIONARY}entrance#Translations`,
-		},
-		{
-			...DE,
-			spelling: "Aufgang",
-			abbreviations: [],
-			position: "prefix",
-			concept: "staircase",
-			source: `${WIKTIONARY}Aufgang`,
-		},
+		DE_LATN_DESIGNATORS.building_gebaude!,
+		DE_LATN_DESIGNATORS.entrance_eingang!,
+		DE_LATN_DESIGNATORS.staircase_aufgang!,
 		{
 			...DE,
 			spelling: "Stiege",
@@ -125,13 +75,6 @@ export const AT_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 			source: `${WIKTIONARY}Stiege`,
 		},
 		// Near the asker.
-		{
-			...DE,
-			spelling: "in meiner Nähe",
-			abbreviations: [],
-			position: "standalone",
-			concept: "near_asker",
-			source: composedFrom("in der Nähe", "meiner"),
-		},
+		DE_LATN_DESIGNATORS.near_asker_in_meiner_nahe!,
 	],
 }

@@ -11,7 +11,6 @@
  * Deterministic exact matches execute zero embedder and zero RPC calls.
  */
 
-import type { AddressTree } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import { isODbLPlaceID, isODbLSyntheticPlaceID } from "@mailwoman/core/resolver"
 import type { WorkBudgetTracker } from "@mailwoman/core/resolver/work-budget"
@@ -20,6 +19,7 @@ import type {
 	SpanIndexSearchQuery,
 	SpanIndexTextSearchQuery,
 } from "@mailwoman/gazetteer-worker/span-index"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import {
 	type LearnedSpanRetrievalCandidate,
 	type LearnedSpanRetriever,

@@ -8,7 +8,7 @@
 import { layoutForCountry } from "@mailwoman/codex/address/layouts"
 import { type ComponentDict, renderAddress } from "@mailwoman/codex/address/render"
 import type { ComponentTag } from "@mailwoman/codex/component"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 
 import type { LocaleBaseTuple } from "#surfaces/locale"
 
@@ -86,7 +86,7 @@ export function renderGroups(
 
 	const raw = groups
 		.map((group) => group.map((piece) => fold(piece.text)).join(" "))
-		.filter(isPresent)
+		.filter(isTruthy)
 		.join(separator)
 
 	const components: Partial<Record<ComponentTag, string>> = {}

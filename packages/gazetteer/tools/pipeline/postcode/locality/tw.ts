@@ -8,11 +8,11 @@
  *   It also uses the WOF admin database.
  */
 
-import { isoSecondsUTC } from "@mailwoman/core/utils"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { movePath, removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
+import { isoSecondsUTC } from "@mailwoman/sdk/values/time"
 import type { ParsedGeometry } from "@mailwoman/spatial"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { geometryContains } from "@mailwoman/spatial/geometries/polygon"
@@ -431,9 +431,7 @@ export async function buildPostcodeLocalityTW(args: PostcodeLocalityTWOptions): 
 			const districtHan = normHan(d.district)
 			const stemHan = districtHan.replace(DISTRICT_SUFFIX, "")
 
-			const aliases = [d.name, d.district, normHan(d.name) !== d.name ? normHan(d.name) : ""]
-				.filter(isPresent)
-				.join("|")
+			const aliases = [d.name, d.district, normHan(d.name) !== d.name ? normHan(d.name) : ""].filter(isTruthy).join("|")
 
 			const hanMatches = (p: AdminPlace): boolean =>
 				p.hanNames.has(districtHan) || (stemHan.length >= 2 && p.hanNames.has(stemHan))

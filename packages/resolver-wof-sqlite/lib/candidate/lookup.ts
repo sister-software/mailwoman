@@ -37,13 +37,8 @@ import {
 	formatPostalCityCandidate,
 	prepareCandidateAuxProbes,
 } from "#candidate/lookup/format"
-import {
-	ftsTrigramQuery,
-	matchDel1NameKeys,
-	matchSkeletonNameKeys,
-	wordCount,
-	wordFuzzySimilarity,
-} from "#candidate/lookup/fuzzy"
+import { matchDel1NameKeys, matchSkeletonNameKeys } from "#candidate/lookup/fuzzy"
+import { ftsTrigramQuery, wordCount, wordFuzzySimilarity } from "#candidate/lookup/fuzzy/pure"
 import {
 	buildContainmentRetryKeys,
 	type ContainmentRetryKey,

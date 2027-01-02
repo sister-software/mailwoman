@@ -6,7 +6,7 @@
  */
 
 import { AbbreviationToDirectional } from "@mailwoman/codex/us"
-import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import { type GeocodeCandidate, type GeocodeResult, StandardizationAction } from "@mailwoman/core/geocode"
 import {
 	CORRUPTION_CLASS_NAMES,
@@ -23,6 +23,7 @@ import type {
 	CorrectionFixAuthorizationReason,
 	MixedScriptProfileResult,
 } from "@mailwoman/resolver/ranking/learned-ranker/script"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import type {
 	CorruptionRoutingVerdict,

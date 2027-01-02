@@ -6,9 +6,10 @@
  */
 
 import type { PostalStandard } from "@mailwoman/codex/address/standardize"
-import { walkNodes, type AddressNode } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import type { ParseResult, ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
 import type { StreetResolution } from "@mailwoman/resolver-wof-wasm/httpvfs/street"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { extractGeocodeResult } from "mailwoman/geocode/result"
 
 /**

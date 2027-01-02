@@ -28,6 +28,7 @@
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
 import { escapeRegExp } from "@mailwoman/core/strings/regexp"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { JSONSpliterator } from "spliterator"
 
 import { createUnitSplitter, type UnitSplitter, type UnitVocabulary } from "#adapters/street/unit"
@@ -36,7 +37,7 @@ import { lookupStateAbbreviation, type USStateInfo } from "#sdk/us/fips-state"
 import { splitUSStreetLine } from "#sdk/us/street-unit"
 import { usgsStructureLayer } from "#sdk/us/structures/usgs/layers"
 import { streetIndexOpener } from "#street-index/reader"
-import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 /**
  * Registry id for this adapter, and the source directory its fetcher writes.

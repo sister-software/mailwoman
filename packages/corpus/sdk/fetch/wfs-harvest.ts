@@ -38,7 +38,6 @@
  *    size is read whole instead of being read in strides that skip features.
  */
 
-import { isoSecondsUTC } from "@mailwoman/core/utils"
 import { sha256File, sha256Hex } from "@mailwoman/platform-node/crypto/hash"
 import { ByteFormatter } from "@mailwoman/platform-node/fs/formatters"
 import { readFileRange } from "@mailwoman/platform-node/fs/readers"
@@ -50,6 +49,7 @@ import {
 	truncateFile,
 } from "@mailwoman/platform-node/fs/writers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { isoSecondsUTC } from "@mailwoman/sdk/values/time"
 import { APIClient, assertNoOGCServiceException, type CheckedWFSFeatureCount } from "@mailwoman/transport"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 

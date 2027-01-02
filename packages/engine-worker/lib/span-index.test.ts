@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { createMailwomanAPI } from "@mailwoman/api"
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import type { AddressPointRecord } from "@mailwoman/core/resolver"
 import { WORK_BUDGET_WORKER_DEFAULT } from "@mailwoman/core/resolver/work-budget"
 import type { AddressPointWorkerHit } from "@mailwoman/gazetteer-worker/address-points"
@@ -18,6 +17,7 @@ import {
 } from "@mailwoman/resolver/ranking/learned-ranker"
 import { createWOFResolver } from "@mailwoman/resolver/resolve"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { geocodeAddress } from "mailwoman/geocode/core"
 import { createLearnedRoutingTelemetry } from "mailwoman/geocode/correction/learned-routing"
 import { describe, expect, test, vi } from "vitest"

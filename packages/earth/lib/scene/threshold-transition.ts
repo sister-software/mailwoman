@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { clamp, smoothstep } from "@mailwoman/core/math/numeric"
-
+import { clamp, smoothstep } from "@mailwoman/sdk/math/numeric"
 /**
  * Default eased animation duration in milliseconds for discrete zoom and pitch mode transitions.
  */

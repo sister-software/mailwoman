@@ -8,7 +8,6 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { isoDate } from "@mailwoman/core/utils"
 import { EpistemicStatus } from "@mailwoman/evidence"
 import { LayerTier } from "@mailwoman/license/publication"
 import { md5File } from "@mailwoman/platform-node/crypto/hash"
@@ -19,6 +18,7 @@ import type { GeonamesPostalIngestResult } from "@mailwoman/resolver-wof-sqlite/
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { KeyValueMetaTable } from "@mailwoman/sqlite/database-schema"
 import { sealDatabase } from "@mailwoman/sqlite/sealed/db"

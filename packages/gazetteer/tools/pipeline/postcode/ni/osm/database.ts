@@ -19,7 +19,6 @@
  */
 
 import { NI_OSM_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import { isoDate } from "@mailwoman/core/utils"
 import { LayerTier } from "@mailwoman/license/publication"
 import { md5File } from "@mailwoman/platform-node/crypto/hash"
 import { dataRootPath } from "@mailwoman/platform-node/data-root"
@@ -29,6 +28,7 @@ import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import { OSM_ATTRIBUTION, OSM_LICENSE_URL } from "@mailwoman/source-register/sources/osm"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { sealDatabase } from "@mailwoman/sqlite/sealed/db"

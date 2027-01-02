@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { isoSeconds } from "@mailwoman/core/utils"
 import { sha256File } from "@mailwoman/platform-node/crypto/hash"
 /**
  * Fetch the full TIGER 2024 addrfeat dataset for all US counties from
@@ -23,6 +22,7 @@ import { statPath, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { assertSnapshotWritable, writeSnapshot } from "@mailwoman/platform-node/fs/snapshot"
 import { makeDirectories, movePath, removePath, removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
 import { sleep } from "@mailwoman/platform-node/utils/sleep"
+import { isoSeconds } from "@mailwoman/sdk/values/time"
 import { APIClient, pluckResponseData } from "@mailwoman/transport"
 import { PathBuilder } from "path-ts"
 

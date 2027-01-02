@@ -10,7 +10,6 @@ import { withEngineStamp } from "@mailwoman/api-kit/engine-stamp"
 import { toHonoRoute } from "@mailwoman/api-kit/hono-operation"
 import { toS42Elements } from "@mailwoman/codex/address/crosswalk"
 import { formatAddress, type FormatAddressOptions } from "@mailwoman/codex/address/format"
-import { canonicalKey } from "@mailwoman/codex/address/key"
 import type { AddressScript } from "@mailwoman/codex/address/layouts"
 import type { ComponentDict } from "@mailwoman/codex/address/render"
 import {
@@ -72,7 +71,6 @@ export function registerFormatRoute(app: OpenAPIHono, stamp: EngineStamp | undef
 		const includeS42Elements = bodyIncludeS42 ?? (typeof optionIncludeS42 === "boolean" ? optionIncludeS42 : undefined)
 
 		const dict = toComponentDict(components)
-		const key = canonicalKey(dict)
 
 		if (standard) {
 			const script =
@@ -92,7 +90,6 @@ export function registerFormatRoute(app: OpenAPIHono, stamp: EngineStamp | undef
 				withEngineStamp(
 					{
 						formatted: standardized.formatted,
-						canonicalKey: key,
 						lines: [...standardized.lines],
 						standard: standardized.resolvedStandard,
 						issues: [...standardized.issues],
@@ -119,7 +116,6 @@ export function registerFormatRoute(app: OpenAPIHono, stamp: EngineStamp | undef
 			withEngineStamp(
 				{
 					formatted,
-					canonicalKey: key,
 					lines,
 					...(includeS42Elements ? { s42Elements: toS42Elements(dict, { country }) } : {}),
 				},

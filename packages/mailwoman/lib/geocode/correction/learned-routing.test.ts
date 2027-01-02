@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import { GeocodeResultSchema, type GeocodeResult } from "@mailwoman/core/geocode"
 import { ScopeStrength, WorkBudgetTracker, type AddressPointRecord, type Resolver } from "@mailwoman/core/resolver"
 import { trainGBT } from "@mailwoman/match/gbt"
@@ -31,6 +31,7 @@ import {
 	UTS39RestrictionLevel,
 } from "@mailwoman/resolver/ranking/learned-ranker/script"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { build } from "esbuild"
 import { describe, expect, it, vi } from "vitest"
 

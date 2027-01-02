@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   Israeli postal designators in Hebrew: the premise, sub-premise, floor
@@ -13,9 +13,7 @@
  * @see {@link https://en.wiktionary.org/wiki/מול Wiktionary: מול}
  */
 
-import type { PostalDesignatorRow, PostalDesignatorTable } from "#designators/concepts"
-
-const WIKTIONARY = "https://en.wiktionary.org/wiki/"
+import { type PostalDesignatorRow, type PostalDesignatorTable, WIKTIONARY } from "#designators/concepts"
 
 const hebrew = { script: "Hebr", language: "he" } as const satisfies Pick<PostalDesignatorRow, "script" | "language">
 

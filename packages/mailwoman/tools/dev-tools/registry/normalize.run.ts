@@ -10,11 +10,11 @@
  *   The run refuses a source file whose digest differs from `data/manifests/sources.lock.json`.
  */
 
-import { isoDate } from "@mailwoman/core/utils"
 import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { writeLocalFile, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { workspacePath, workspacePathBuilder } from "@mailwoman/platform-node/paths"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { isoDate } from "@mailwoman/sdk/values/time"
 
 import { readSourceLock } from "#tools/dev-tools/registry/fetch"
 import { formatGroupings, normalizeGroupings } from "#tools/dev-tools/registry/groupings"

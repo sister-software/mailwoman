@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { AddressRole } from "@mailwoman/source-register/types"
 import { describe, expect, it } from "vitest"
 
 import { createEvaluationCorpusAdapter, EvaluationAdapterRefusal } from "#sdk/evaluation/corpus-adapter"
 import type { EvaluationRecordReading } from "#sdk/evaluation/source"
-import { AddressRole, type CanonicalRow } from "#types"
+import type { CanonicalRow } from "#types"
 
 const record = (id: string): EvaluationRecordReading => ({
 	id,

@@ -8,8 +8,8 @@
  *   out of scope because the Docusaurus site uses Infima's styles.
  */
 
-import { normalizeWhitespace } from "@mailwoman/core/strings/format"
 import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
+import { normalizeWhitespace } from "@mailwoman/sdk/strings/format"
 import { relative } from "path-ts"
 import { TextSpliterator } from "spliterator"
 

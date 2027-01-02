@@ -17,9 +17,9 @@
 
 import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
+import { fromBase64URL, utf8Bytes } from "@mailwoman/sdk/crypto/encoding"
 import { describe, expect, it } from "vitest"
 
-import { fromBase64URL, utf8Bytes } from "#crypto/base64url"
 import { hexOf, sha256Bytes } from "#crypto/digest"
 import {
 	generateEd25519KeyPair,

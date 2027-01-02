@@ -5,8 +5,7 @@
  * @file A postcode span a check has ruled out keeps its node and text but fills no result slot.
  */
 
-import type { AddressNode } from "#decoder/types"
-
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 /**
  * The metadata key that marks a postcode span the postcode shape check excluded.
  */

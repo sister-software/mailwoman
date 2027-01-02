@@ -9,8 +9,7 @@
  */
 
 import type { ResolvedSceneLook } from "@mailwoman/cartographer/look"
-import { clamp } from "@mailwoman/core/math/numeric"
-
+import { clamp } from "@mailwoman/sdk/math/numeric"
 /**
  * View-space globe sphere parameters and inverse projection matrix for one frame.
  */

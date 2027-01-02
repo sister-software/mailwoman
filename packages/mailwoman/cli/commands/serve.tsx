@@ -6,7 +6,7 @@ import cluster, { type Worker } from "node:cluster"
 import { Spinner, StatusMessage } from "@inkjs/ui"
 import type { APICapability, APIProfile } from "@mailwoman/api"
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { createLogger } from "@mailwoman/logger"
 import { createInkLogger, createInkLogSink, type InkLogRecord } from "@mailwoman/logger/ink"
 // Default import rather than `* as process`.
@@ -322,7 +322,7 @@ const ClusterManager: CommandComponent<typeof spec> = ({ options: { cpus, host, 
 		const forward = (signal: NodeJS.Signals) => {
 			shuttingDown = true
 
-			const alive = Object.values(cluster.workers ?? {}).filter(isPresent)
+			const alive = Object.values(cluster.workers ?? {}).filter(isTruthy)
 
 			if (!alive.length) {
 				process.exit(0)

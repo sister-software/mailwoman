@@ -34,11 +34,11 @@ import {
 	type JurisdictionRecord,
 	type RegisterSector,
 } from "@mailwoman/source-register"
+import { AddressRole } from "@mailwoman/source-register/types"
 import type { PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"
 
 import { readCSVRecords } from "#recipes/scaffold"
-import { AddressRole } from "#types"
 
 /**
  * The `origin` value the research pass gives its eight repeated discovery lookups.

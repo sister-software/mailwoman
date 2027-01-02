@@ -7,10 +7,10 @@
  */
 
 import type { ComponentTag } from "@mailwoman/codex/component"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import { isBareTreeOf } from "#decoder/tree/shape"
 import { walkNodes } from "#decoder/tree/walk"
-import type { AddressTree } from "#decoder/types"
 import { deriveFocusHints, focusToBounds } from "#pipeline/focus"
 import type { PipelineResult } from "#pipeline/result"
 import {

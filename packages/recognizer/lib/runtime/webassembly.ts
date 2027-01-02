@@ -10,31 +10,26 @@
  *   The read here does no WebAssembly work.
  */
 
+import type { CompiledWasmModule, WasmModuleBytes, WebAssemblyAPI as SDKWebAssemblyAPI } from "@mailwoman/sdk/wasm/abi"
+
 import type { Exports } from "#runtime/abi"
 
 /**
  * A compiled WebAssembly module.
  */
-export interface CompiledModule {
-	readonly [Symbol.toStringTag]: string
-}
+export type CompiledModule = CompiledWasmModule
 
 /**
  * The bytes a module compiles from.
  */
-export type ModuleBytes = Uint8Array<ArrayBuffer>
+export type ModuleBytes = WasmModuleBytes
 
 /**
  * The members of `WebAssembly` the loader uses.
  *
  * An instance of the engine module exposes the engine's exports.
  */
-export interface WebAssemblyAPI {
-	Module: new (bytes: ModuleBytes) => CompiledModule
-	Instance: new (module: CompiledModule, imports: object) => { readonly exports: Exports }
-	RuntimeError: new (message?: string) => Error
-	compile(bytes: ModuleBytes): Promise<CompiledModule>
-}
+export type WebAssemblyAPI = Pick<SDKWebAssemblyAPI<Exports>, "Module" | "Instance" | "RuntimeError" | "compile">
 
 /**
  * The runtime's `WebAssembly` global.

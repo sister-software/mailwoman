@@ -11,7 +11,7 @@
  *   and bytes equals `node:crypto`'s byte for byte.
  */
 
-import { fromBase64URL, toBase64URL } from "#crypto/base64url"
+import { fromBase64URL, toBase64URL } from "@mailwoman/sdk/crypto/encoding"
 
 export interface Ed25519KeyPairPEM {
 	privateKeyPEM: string

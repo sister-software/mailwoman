@@ -7,13 +7,14 @@
  * Everything here runs over synthetic inputs, because the builder is a pure function of parsed data.
  */
 
+import { VENUE_STRUCTURE_MODIFIERS } from "@mailwoman/codex/labels/venue-modifiers"
 import { expect, test } from "vitest"
 
 import { SUBVENUE_CONCEPTS } from "#sdk/fetch/wikidata/subvenue"
 import { classifyIdentifier, extractAttestedPhrases } from "#subvenue/harvest"
 import { SUBVENUE_PROMOTIONS } from "#subvenue/promotions"
 import { buildSurfaceIndex, nameContainsSurfaces, normalizeSurface } from "#subvenue/surfaces"
-import { CONCEPT_QIDS, SHIPPED_DESIGNATOR_SEED, SHIPPED_MODIFIER_SEED, type SubVenueSurface } from "#subvenue/table"
+import { CONCEPT_QIDS, SHIPPED_DESIGNATOR_SEED, type SubVenueSurface } from "#subvenue/table"
 import { deriveHeadNounSurfaces } from "#tools/sub-venue/head-nouns"
 import { applyPromotions, buildSubVenueLexicon, serializeSubVenueLexicon } from "#tools/sub-venue/lexicon"
 import { surfacesFromWikidata } from "#tools/sub-venue/wikidata"
@@ -432,7 +433,7 @@ test("buildSubVenueLexicon: the seed's English surfaces are curated, everything 
 	const curated = table.surfaces.filter((s) => s.curated)
 
 	// The six proposed designators contribute an English surface too but uncurated, because no new entry auto-promotes.
-	expect(curated).toHaveLength(SHIPPED_DESIGNATOR_SEED.length + SHIPPED_MODIFIER_SEED.length)
+	expect(curated).toHaveLength(SHIPPED_DESIGNATOR_SEED.length + VENUE_STRUCTURE_MODIFIERS.length)
 	expect(curated.every((s) => s.source === "seed")).toBe(true)
 	expect(table.surfaces.filter((s) => s.source.startsWith("wikidata")).every((s) => !s.curated)).toBe(true)
 })

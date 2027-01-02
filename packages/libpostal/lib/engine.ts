@@ -8,8 +8,7 @@
  *   value}]` shape.
  */
 
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
-
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 /**
  * A libpostal `parse_address` component: a label + the text it covers, in order.
  */

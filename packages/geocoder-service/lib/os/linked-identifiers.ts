@@ -6,7 +6,7 @@
  *   (`/search/links/v1/featureTypes/{featureType}/{id}`), modeled from public `docs.os.uk/os-apis` specifications.
  */
 
-import { isPlainObject } from "@mailwoman/core/values/objects"
+import { isPlainObject } from "@mailwoman/sdk/values/objects"
 import { APIClient } from "@mailwoman/transport"
 
 import {

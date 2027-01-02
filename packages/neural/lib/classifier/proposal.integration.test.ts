@@ -11,8 +11,8 @@
  */
 
 import type { ComponentTag } from "@mailwoman/codex/component"
-import type { AddressTree } from "@mailwoman/core/decoder"
 import type { Section } from "@mailwoman/core/types"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, test } from "vitest"
 
 import { NeuralAddressClassifier } from "#classifier"

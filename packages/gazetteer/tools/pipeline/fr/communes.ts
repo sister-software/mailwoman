@@ -37,8 +37,6 @@ import { allKeyed } from "@mailwoman/core/async/promises"
 import type { LayerManifest } from "@mailwoman/core/layers"
 import { median, percentile } from "@mailwoman/core/math/stats"
 import { frBANCommuneID } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import { normalizeWhitespace } from "@mailwoman/core/strings/format"
-import { isoDate } from "@mailwoman/core/utils"
 import { arrondissementCity } from "@mailwoman/corpus/sdk/fr/address-records/ban"
 import { countryOfInseeCode, INSEE_COUNTRIES } from "@mailwoman/corpus/sdk/fr/insee-country"
 import { LayerTier } from "@mailwoman/license/publication"
@@ -49,8 +47,11 @@ import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
+import { normalizeWhitespace } from "@mailwoman/sdk/strings/format"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { applyBulkWritePragmas } from "@mailwoman/sqlite/pragmas"
 import { sealDatabase, swapDatabaseIntoPlace } from "@mailwoman/sqlite/sealed/db"
 import { dirname, resolvePath, type PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
@@ -626,8 +627,7 @@ export async function buildFRCommunesDatabase(opts: BuildFRCommunesOptions = {})
 	try {
 		{
 			using db = new DatabaseClient<WOFDatabase & DatabaseMetaDatabase>(tmpPath)
-			db.exec("PRAGMA journal_mode = OFF")
-			db.exec("PRAGMA synchronous = OFF")
+			applyBulkWritePragmas(db)
 			await createUnifiedSchema(db)
 			await createDatabaseMetaTable(db)
 

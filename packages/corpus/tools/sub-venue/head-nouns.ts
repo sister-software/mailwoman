@@ -8,7 +8,7 @@
  * Everything derived lands `curated: false`, because a derivation is a hypothesis a locale's own data confirms or kills.
  */
 
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 
 import type { SubVenueSurface } from "#subvenue/table"
 
@@ -100,7 +100,7 @@ export function deriveHeadNounSurfaces(surfaces: readonly SubVenueSurface[]): Su
 	for (const surface of surfaces) {
 		if (!LATIN_PHRASE.test(surface.phrase)) continue
 
-		const parts = surface.phrase.split(/[^\p{L}\p{N}]+/u).filter(isPresent)
+		const parts = surface.phrase.split(/[^\p{L}\p{N}]+/u).filter(isTruthy)
 
 		if (parts.length < 2) continue
 
@@ -176,7 +176,7 @@ function commonPrefixLength(a: string, b: string): number {
 function sharedSubstringCandidates(pool: ReadonlySet<string>): string[] {
 	const phrases = [...pool]
 	const spaced = phrases.some((phrase) => /\s/u.test(phrase))
-	const tokens = spaced ? new Set(phrases.flatMap((phrase) => phrase.split(/\s+/u).filter(isPresent))) : null
+	const tokens = spaced ? new Set(phrases.flatMap((phrase) => phrase.split(/\s+/u).filter(isTruthy))) : null
 	const counts = new Map<string, number>()
 
 	for (const phrase of phrases) {

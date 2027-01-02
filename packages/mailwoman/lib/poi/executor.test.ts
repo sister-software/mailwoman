@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { AddressTree } from "@mailwoman/core/decoder"
 import type { POIIntent } from "@mailwoman/core/pipeline"
 import { NegativeOutcomeKind, RegionGeometryRole } from "@mailwoman/evidence"
 import type { POISearchHit, POISearchQuery } from "@mailwoman/resolver-wof-sqlite/poi"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import { createPOIExecutor, type POIExecutorLookup, resolvePOIAnchorCountry } from "#poi"

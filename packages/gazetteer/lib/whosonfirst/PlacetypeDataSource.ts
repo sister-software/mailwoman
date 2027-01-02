@@ -10,6 +10,7 @@ import {
 } from "@mailwoman/registry/iso639/codes"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { DatabaseSyncOptions, SQLInputValue } from "@mailwoman/sqlite/client"
+import { applyWALPragmas } from "@mailwoman/sqlite/pragmas"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import type { WhosOnFirstPlacetype } from "#whosonfirst/placetypes/definition"
@@ -176,9 +177,7 @@ export class PlacetypeDataSource implements Disposable {
 
 		// node:sqlite has no .pragma() helper.
 		// Pragmas are executed as plain SQL.
-		this.#db.exec("PRAGMA busy_timeout = 10000")
-		this.#db.exec("PRAGMA journal_mode = WAL")
-		this.#db.exec("PRAGMA synchronous = OFF")
+		applyWALPragmas(this.#db, { busyTimeoutMs: 10_000, synchronous: "OFF" })
 
 		this.prepareTables()
 		// this.prepareIndexes()

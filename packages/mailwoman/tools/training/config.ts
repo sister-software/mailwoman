@@ -6,7 +6,6 @@
  *   with `section.key=value` overrides and the volume paths re-rooted to their host copies.
  */
 
-import { isPlainObject } from "@mailwoman/core/values/objects"
 import { readTrainingConfig, typedTrainingConfig } from "@mailwoman/corpus/training/config/load"
 import { parsePythonYAML, type PythonValue } from "@mailwoman/corpus/training/config/python-yaml"
 import type { TrainingConfig } from "@mailwoman/corpus/training/config/schema"
@@ -17,6 +16,7 @@ import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { gitSync } from "@mailwoman/platform-node/repo/git"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { isPlainObject } from "@mailwoman/sdk/values/objects"
 import { relative } from "path-ts"
 import { TextSpliterator } from "spliterator"
 

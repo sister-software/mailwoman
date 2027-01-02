@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   The designators a Portuguese address uses: the apartado and private letter box,
@@ -19,17 +19,16 @@
  * @see {@link https://en.wiktionary.org/wiki/mim Wiktionary, mim}
  */
 
-import { designatorRowsFromLevels, type PostalDesignatorTable } from "#designators/concepts"
+import {
+	designatorRowsFromLevels,
+	type PostalDesignatorTable,
+	WIKTIONARY,
+	LEVEL_LEXICON_SOURCE,
+	composedNearAskerSource,
+} from "#designators/concepts"
 import { PT_LEVEL_DESIGNATORS } from "#designators/level-semantics"
 
 const UPU_PORTUGAL = "https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/prtEn.pdf"
-const WIKTIONARY = "https://en.wiktionary.org/wiki/"
-
-const composedFrom = (near: string, pronoun: string) =>
-	`composed from the ${near} row and the first-person pronoun (Wiktionary ${WIKTIONARY}${pronoun})`
-
-const LEVEL_LEXICON =
-	"packages/codex/lib/designators/level-semantics.ts, common building usage with no published authority"
 
 const PT = { script: "Latn", language: "pt" } as const
 
@@ -66,7 +65,7 @@ export const PT_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 			source: UPU_PORTUGAL,
 		},
 		// Floors.
-		...designatorRowsFromLevels(PT_LEVEL_DESIGNATORS, { ...PT, source: LEVEL_LEXICON }),
+		...designatorRowsFromLevels(PT_LEVEL_DESIGNATORS, { ...PT, source: LEVEL_LEXICON_SOURCE }),
 		// Number and ordinal marks.
 		{
 			...PT,
@@ -124,7 +123,7 @@ export const PT_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 			abbreviations: [],
 			position: "standalone",
 			concept: "near_asker",
-			source: composedFrom("perto de", "mim"),
+			source: composedNearAskerSource("perto de", "mim"),
 		},
 	],
 }

@@ -5,8 +5,7 @@
  * Hex-string parsing and perceptual OKLab color remapping for themes and WebGL2 scene layers.
  */
 
-import { clamp } from "@mailwoman/core/math/numeric"
-
+import { clamp } from "@mailwoman/sdk/math/numeric"
 /**
  * Normalized `[r, g, b]` color triple with channels in `[0, 1]`.
  */

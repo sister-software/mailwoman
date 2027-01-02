@@ -12,9 +12,6 @@
 	"references": [
 		{ "path": "../sdk" },
 		{
-			"path": "../core"
-		},
-		{
 			"path": "../spatial"
 		},
 		{ "path": "../platform-node" }

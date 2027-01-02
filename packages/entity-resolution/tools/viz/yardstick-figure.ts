@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { escapeHTML } from "@mailwoman/core/strings/escape"
 import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { escapeHTML } from "@mailwoman/sdk/strings/format"
 
 /**
  * Options for {@linkcode yardstickFigure}.

@@ -13,7 +13,7 @@
  *   and `.yarn`.
  */
 
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { resolvePath } from "path-ts"
 
@@ -129,5 +129,5 @@ export async function trackedSourcePaths(context: RepoContext, options: TrackedS
 
 	const present = await Promise.all(absolute.map(async (path) => ((await pathExists(path)) ? path : null)))
 
-	return present.filter(isPresent)
+	return present.filter(isTruthy)
 }

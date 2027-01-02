@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from "vitest"
 
@@ -22,6 +22,9 @@ describe("compact postcode truncation table", () => {
 		expect(postcodeCompactKey("1012 LG")).toEqual({ country: "NL", key: "1012", coarserKey: null })
 		expect(postcodeCompactKey("M5V 2T6")).toEqual({ country: "CA", key: "M5V", coarserKey: null })
 		expect(postcodeCompactKey("D02 AF30")).toEqual({ country: "IE", key: "D02", coarserKey: null })
+		expect(postcodeCompactKey("D6W 1234")).toEqual({ country: "IE", key: "D6W", coarserKey: null })
+		expect(postcodeCompactKey("A6W 1234")).toBeNull()
+		expect(postcodeCompactKey("K9W 1234")).toBeNull()
 		expect(postcodeCompactKey("SW1A")).toBeNull()
 		expect(postcodeCompactKey("94105")).toBeNull()
 	})

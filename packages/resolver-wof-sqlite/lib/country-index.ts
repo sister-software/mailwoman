@@ -124,3 +124,144 @@ export function unionLayerBounds(boundsList: ReadonlyArray<LatLonBounds | undefi
 
 	return found ? { minLat, maxLat, minLon, maxLon } : undefined
 }
+
+/**
+ * Common file-backed region entry shared across street and interpolation layer manifests.
+ */
+export interface FileLayerRegionEntry {
+	region: string
+	subdivision: string | null
+	bbox?: LatLonBounds
+	file: {
+		path: string
+		bytes?: number
+		sha256?: string
+	}
+}
+
+/**
+ * Common header fields shared across per-country street and interpolation manifests.
+ */
+export interface LayerManifestHeader {
+	schemaVersion: number
+	country: string
+	version: string
+	source: string
+	release: string
+	license: string
+	attribution: string
+	regions: FileLayerRegionEntry[]
+}
+
+/**
+ * Validates the shared header and `regions` array of a per-country file-backed layer manifest.
+ */
+export function parseLayerManifestHeader(
+	raw: unknown
+): { doc: Record<string, unknown>; header: LayerManifestHeader } | null {
+	if (typeof raw !== "object" || raw === null) return null
+
+	const doc = raw as Record<string, unknown>
+	const schemaVersion = doc["schemaVersion"]
+
+	if (
+		typeof schemaVersion !== "number" ||
+		!Number.isSafeInteger(schemaVersion) ||
+		schemaVersion < 1 ||
+		typeof doc["country"] !== "string" ||
+		typeof doc["version"] !== "string" ||
+		typeof doc["source"] !== "string" ||
+		typeof doc["release"] !== "string" ||
+		typeof doc["license"] !== "string" ||
+		typeof doc["attribution"] !== "string" ||
+		!Array.isArray(doc["regions"])
+	) {
+		return null
+	}
+
+	const country = doc["country"].trim().toUpperCase()
+
+	if (!COUNTRY_CODE_PATTERN.test(country)) return null
+
+	const regions: FileLayerRegionEntry[] = []
+
+	for (const entry of doc["regions"]) {
+		if (typeof entry !== "object" || entry === null) return null
+
+		const record = entry as Record<string, unknown>
+		const file = record["file"] as Record<string, unknown> | undefined
+
+		if (
+			typeof record["region"] !== "string" ||
+			!record["region"].trim() ||
+			(record["subdivision"] !== null && typeof record["subdivision"] !== "string") ||
+			typeof file?.["path"] !== "string" ||
+			!file["path"].trim()
+		) {
+			return null
+		}
+
+		const bbox = isLatLonBounds(record["bbox"]) ? record["bbox"] : undefined
+
+		regions.push({
+			region: record["region"].trim(),
+			subdivision: record["subdivision"] === null ? null : record["subdivision"].trim(),
+			...(bbox ? { bbox } : {}),
+			file: {
+				path: file["path"].trim(),
+				...(typeof file["bytes"] === "number" ? { bytes: file["bytes"] } : {}),
+				...(typeof file["sha256"] === "string" ? { sha256: file["sha256"] } : {}),
+			},
+		})
+	}
+
+	return {
+		doc,
+		header: {
+			schemaVersion,
+			country,
+			version: doc["version"].trim(),
+			source: doc["source"].trim(),
+			release: doc["release"].trim(),
+			license: doc["license"].trim(),
+			attribution: doc["attribution"].trim(),
+			regions,
+		},
+	}
+}
+
+/**
+ * Selects matching region entries from a manifest by exact subdivision, smallest containing bbox,
+ * whole-country entry (`subdivision === null`), or sole unsplit region.
+ */
+export function selectLayerRegions<T extends { region: string; subdivision: string | null; bbox?: LatLonBounds }>(
+	regions: readonly T[],
+	target: {
+		subdivision?: string | null
+		point?: { lat: number; lon: number } | null
+	} = {}
+): readonly T[] {
+	const subdivision = target.subdivision?.trim().toUpperCase() || null
+
+	if (subdivision) {
+		const exact = regions.find(
+			(region) => region.subdivision?.toUpperCase() === subdivision || region.region.toUpperCase() === subdivision
+		)
+
+		if (exact) return [exact]
+	}
+
+	if (target.point) {
+		const containing = regions
+			.filter((region) => region.bbox != null && latLonBoundsContain(region.bbox, target.point!.lat, target.point!.lon))
+			.toSorted((left, right) => bboxArea(left.bbox!) - bboxArea(right.bbox!))
+
+		if (containing.length) return containing
+	}
+
+	const wholeCountry = regions.filter((region) => region.subdivision === null)
+
+	if (wholeCountry.length) return wholeCountry
+
+	return regions.length === 1 ? [regions[0]!] : []
+}

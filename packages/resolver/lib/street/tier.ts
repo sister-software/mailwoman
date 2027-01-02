@@ -3,7 +3,7 @@
 
 import { usesStreetHouseNumberDesignator } from "@mailwoman/codex/labels/house-number/designator"
 import { isStreetDirectionalToken } from "@mailwoman/codex/us"
-import { walkNodes, type AddressNode } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import type {
 	AddressPointLookup,
 	AddressPositionPreference,
@@ -13,6 +13,7 @@ import type {
 	WorkBudgetTracker,
 } from "@mailwoman/core/resolver"
 import type { TranscriptionCandidate } from "@mailwoman/evidence"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { TextSpliterator } from "spliterator"
 

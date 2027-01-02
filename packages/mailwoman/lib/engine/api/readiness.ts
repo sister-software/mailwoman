@@ -12,7 +12,6 @@ import { parseDataPolicy, refusesShareAlike } from "@mailwoman/license/refusals"
 import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { resolveModulePath } from "@mailwoman/platform-node/module/resolvers"
-import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
 import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import type { PathBuilder } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
@@ -20,13 +19,6 @@ import { Globerator } from "spliterator/node/fs"
 import { readReleaseManifest } from "#data/catalog/release"
 import { existingWOFDatabasePaths } from "#engine/resolver-backend"
 import { $public } from "#env"
-
-async function wofPathsForRoot(dataRoot: PathBuilder): Promise<string[]> {
-	const env = $public.MAILWOMAN_WOF_DB
-	const explicit = env ? extractDelimited(env) : null
-
-	return existingWOFDatabasePaths(explicit, dataRoot)
-}
 
 async function readModelCard(): Promise<Record<string, unknown> | null> {
 	const candidates: string[] = []
@@ -60,11 +52,19 @@ async function readModelCard(): Promise<Record<string, unknown> | null> {
 
 async function countDatabases(dataRoot: PathBuilder, subdir: string, prefix: string): Promise<number> {
 	try {
-		const re = new RegExp(`^${prefix}-us-[a-z]{2}\\.db$`)
+		const re = new RegExp(`^${prefix}-[a-z]{2}(?:-[a-z0-9]+)?(?:-.+)?\\.db$`)
+		const cwd = `${dataRoot}/db/${subdir}`
 
-		return await Globerator.from("*.db", { cwd: `${dataRoot}/${subdir}`, absolute: false })
+		const flat = await Globerator.from("*.db", { cwd, absolute: false })
 			.filter((file) => re.test(file))
 			.reduce((count) => count + 1, 0)
+
+		const keyed = await Globerator.from(`${prefix}-*/lookup.db`, { cwd, absolute: false }).reduce(
+			(count) => count + 1,
+			0
+		)
+
+		return flat + keyed
 	} catch {
 		return 0
 	}
@@ -77,7 +77,7 @@ export async function buildHealthData(dataRoot: PathBuilder): Promise<HealthData
 	const card = await readModelCard()
 	const wofDBs: string[] = []
 
-	for (const p of await wofPathsForRoot(dataRoot)) {
+	for (const p of await existingWOFDatabasePaths(null, dataRoot)) {
 		if (await pathExists(p)) {
 			wofDBs.push(p)
 		}

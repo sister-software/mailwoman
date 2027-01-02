@@ -3,11 +3,11 @@
 
 import { createMailwomanAPI } from "@mailwoman/api"
 import { OSM_ATTRIBUTION_HEADER, OSM_LINK_HEADER, OSM_RELEASE_HEADER } from "@mailwoman/api-kit"
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import { CORROBORATION_STATUS, OPENSTREETMAP_CREDIT } from "@mailwoman/core/geocode"
 import type { AddressPointWorkerQuery } from "@mailwoman/gazetteer-worker/address-points"
 import type { MailwomanLookupLike } from "@mailwoman/resolver-wof-wasm/browser-cascade"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, test, vi } from "vitest"
 
 import { createEngineWorkerEngine, type ReleasePipeline } from "#engine"

@@ -128,6 +128,7 @@ import { conventionClaimForCountry, layoutForCountry } from "@mailwoman/codex/ad
 import { CountryISO2 } from "@mailwoman/codex/country/codes"
 import { matchCountry } from "@mailwoman/codex/country/country"
 import { readZipEntry } from "@mailwoman/platform-node/fs/zip"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { CSVSpliterator, TextSpliterator } from "spliterator"
 import { Globerator } from "spliterator/node/fs"
@@ -140,14 +141,7 @@ import { SourceRegister } from "#registers"
 import { joinRepetitionIndex } from "#sdk/adapters/street/repetition"
 import { streetIndexOpener } from "#street-index/reader"
 import { formatCorpusRow } from "#surfaces/corpus-row"
-import {
-	AddressRole,
-	type AdapterOptions,
-	type CanonicalRow,
-	type CorpusAdapter,
-	countDropped,
-	SurfaceOrigin,
-} from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, countDropped, SurfaceOrigin } from "#types"
 
 /**
  * Registry id for this adapter.

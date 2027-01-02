@@ -32,7 +32,8 @@
  */
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { CSVSpliterator } from "spliterator"
 
 import { stableSourceID } from "#adapters/source-id"
@@ -41,7 +42,7 @@ import { SourceRegister } from "#registers"
 import { lookupStateAbbreviation } from "#sdk/us/fips-state"
 import { splitUSStreetLine, extractUnitFragment } from "#sdk/us/street-unit"
 import { streetIndexOpener } from "#street-index/reader"
-import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 /**
  * Registry id for this adapter.
@@ -133,7 +134,7 @@ export function createUsgovSamhsaTreatmentLocatorAdapter(): CorpusAdapter {
 				// A unit on the first line comes before one on the second, the order the publisher wrote them.
 				// A second line that opens with no designator, such as `2nd Floor`, stays out of the row.
 				const firstUnit = line && "street" in line ? line.unit : undefined
-				const unit = [firstUnit, extractUnitFragment(record.street2 ?? "")].filter(isPresent).join(" ")
+				const unit = [firstUnit, extractUnitFragment(record.street2 ?? "")].filter(isTruthy).join(" ")
 				const city = record.city ?? ""
 				const stateAbbr = record.state ?? ""
 				const postcode = record.zip ?? ""

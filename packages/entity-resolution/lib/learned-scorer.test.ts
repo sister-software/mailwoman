@@ -29,7 +29,7 @@ function rec(id: string, given: string, family: string, key: string, raw: string
 		raw: null,
 		address: {
 			components: {},
-			canonicalKey: key,
+			blockingKey: key,
 			raw,
 			formatted: null,
 			geocode: {

@@ -12,6 +12,7 @@
 import { makeLcg } from "@mailwoman/core/math/random"
 import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { defaultRecipeSource } from "@mailwoman/source-register/source-names"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { TextSpliterator } from "spliterator"
 
 import { stableSourceID } from "#adapters/source-id"
@@ -22,7 +23,7 @@ import {
 	synthesizePoBoxRow,
 	type PoBoxBaseTuple,
 } from "#synthesizers/po-box"
-import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 /**
  * Registry id stamped into every row this adapter emits, so a corpus record traces back to its dataset.

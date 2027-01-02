@@ -17,7 +17,7 @@
  *   [--training-duration-seconds 0] [--notes ""] [--eval-report <report.json>] [--completed-at <ISO time>] [--smoke]`
  */
 
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { readAddressSystemRegistry } from "@mailwoman/neural/tools/address-system-registry"
 import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { repoRootPath } from "@mailwoman/platform-node/paths"
@@ -95,7 +95,7 @@ const packageVersion = values["package-version"]
 const locales = values.locales
 	.split(",")
 	.map((locale) => locale.trim())
-	.filter(isPresent)
+	.filter(isTruthy)
 
 for (const locale of locales) {
 	const directory = join(packagesRoot, `neural-weights-${locale}`)

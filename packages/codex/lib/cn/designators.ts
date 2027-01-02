@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   China designators in Simplified Chinese: the delivery service, premise, sub-premise,
@@ -22,10 +22,10 @@
  * @see {@link https://en.wiktionary.org/wiki/我 Wiktionary 我}
  */
 
-import type { PostalDesignatorTable } from "#designators/concepts"
+import { type PostalDesignatorTable, WIKTIONARY } from "#designators/concepts"
+import { ZH_HANS_DESIGNATORS } from "#designators/language-lexicons"
 
 const UPU_CHINA = "https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/chnEn.pdf"
-const WIKTIONARY = "https://en.wiktionary.org/wiki/"
 const ZH_WIKIPEDIA_ADDRESS = "https://zh.wikipedia.org/zh-cn/地址"
 
 /**
@@ -97,33 +97,9 @@ export const CN_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 			language: "zh",
 			source: `${WIKTIONARY}樓`,
 		},
-		{
-			spelling: "附近",
-			abbreviations: [],
-			script: "Hans",
-			position: "suffix",
-			concept: "near",
-			language: "zh",
-			source: `${WIKTIONARY}附近`,
-		},
-		{
-			spelling: "旁边",
-			abbreviations: [],
-			script: "Hans",
-			position: "suffix",
-			concept: "beside",
-			language: "zh",
-			source: `${WIKTIONARY}旁边`,
-		},
-		{
-			spelling: "对面",
-			abbreviations: [],
-			script: "Hans",
-			position: "suffix",
-			concept: "opposite",
-			language: "zh",
-			source: `${WIKTIONARY}对面`,
-		},
+		ZH_HANS_DESIGNATORS.near!,
+		ZH_HANS_DESIGNATORS.beside!,
+		ZH_HANS_DESIGNATORS.opposite!,
 		{
 			spelling: "单元",
 			abbreviations: [],
@@ -151,14 +127,6 @@ export const CN_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 			language: "zh",
 			source: `${WIKTIONARY}basement#Translations`,
 		},
-		{
-			spelling: "我附近",
-			abbreviations: [],
-			script: "Hans",
-			position: "standalone",
-			concept: "near_asker",
-			language: "zh",
-			source: `composed from the near row and the first-person pronoun (Wiktionary ${WIKTIONARY}我)`,
-		},
+		ZH_HANS_DESIGNATORS.near_asker!,
 	],
 }

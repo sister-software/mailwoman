@@ -10,10 +10,10 @@
  */
 
 import type { GeocodeBiasPoint, GeocodeRequest, GeocodeResponse } from "@mailwoman/api/operations/geocode/address"
-import { type AddressTree, flattenTreeNodes } from "@mailwoman/core/decoder"
+import { flattenTreeNodes } from "@mailwoman/core/decoder"
 import type { GeocodeCandidate } from "@mailwoman/core/geocode"
 import type { ParseResult, ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import {
 	createMailwomanAPIClient,
 	type MailwomanAPIClient,
@@ -21,8 +21,7 @@ import {
 	REMOTE_GEOCODE_STAGE_LABELS,
 	type StampedGeocodeResponse,
 } from "@mailwoman/maplibre-geocoder/api"
-import type { EngineStamp } from "@mailwoman/sdk/wire/geocode"
-
+import type { EngineStamp, AddressTree } from "@mailwoman/sdk/wire/geocode"
 /**
  * The progress labels {@link remoteGeocode} reports through `onStage`.
  */
@@ -93,7 +92,7 @@ export function candidatesFromGeocode(response: GeocodeResponse): ResolvedPlaceV
 	if (response.lat == null || response.lon == null) return ranked
 
 	const tier = response.resolution_tier
-	const street = [response.house_number, response.street].filter(isPresent).join(" ")
+	const street = [response.house_number, response.street].filter(isTruthy).join(" ")
 	const gazetteerAnswer = !NON_GAZETTEER_TIERS.has(tier)
 	const top = gazetteerAnswer ? response.candidates[0] : undefined
 

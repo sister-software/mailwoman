@@ -7,6 +7,8 @@
  * Declares the required `WebAssembly` members directly for Node type checking.
  */
 
+import { preferredWasmVariant, type WebAssemblyAPI } from "@mailwoman/sdk/wasm/abi"
+
 import type { InferRunOpts } from "#onnx/feeds"
 
 /**
@@ -126,33 +128,19 @@ export interface NeuralWASMExports {
 	mw_environment_preds_ptr(): number
 }
 
-interface NeuralWebAssemblyAPI {
-	Module: new (bytes: Uint8Array<ArrayBuffer>) => CompiledNeuralWASMModule
-	Instance: new (module: CompiledNeuralWASMModule, imports: object) => { readonly exports: NeuralWASMExports }
-	validate(bytes: Uint8Array<ArrayBuffer>): boolean
-	compile(bytes: Uint8Array<ArrayBuffer>): Promise<CompiledNeuralWASMModule>
-	instantiate(module: CompiledNeuralWASMModule, imports: object): Promise<{ readonly exports: NeuralWASMExports }>
-}
-
 /**
  * Runtime `WebAssembly` global typed to the exports of `neural-infer`.
  */
-export const neuralWASM: NeuralWebAssemblyAPI = Reflect.get(globalThis, "WebAssembly")
-
-/**
- * Minimal WebAssembly module containing one `v128.const` instruction.
- *
- * `WebAssembly.validate` succeeds on hosts with `simd128` support and fails otherwise.
- */
-const SIMD128_PROBE = new Uint8Array([
-	0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11,
-])
+export const neuralWASM: Pick<
+	WebAssemblyAPI<NeuralWASMExports>,
+	"Module" | "Instance" | "validate" | "compile" | "instantiate"
+> = Reflect.get(globalThis, "WebAssembly")
 
 /**
  * Returns `"simd"` when the host validates `wasm32-simd128` instructions, else `"scalar"`.
  */
 export function preferredNeuralWASMVariant(): "simd" | "scalar" {
-	return neuralWASM.validate(SIMD128_PROBE) ? "simd" : "scalar"
+	return preferredWasmVariant()
 }
 
 /**

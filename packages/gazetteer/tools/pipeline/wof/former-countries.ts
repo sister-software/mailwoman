@@ -20,7 +20,7 @@
  */
 
 import { nextMailwomanWOFID } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { sortedGlob, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { git } from "@mailwoman/platform-node/repo/git"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
@@ -207,7 +207,7 @@ export async function writeFormerCountries(options: FormerCountryOptions): Promi
 		for (const successor of state.successors) {
 			const successorID = idOf.get(successor) ?? currentCountry(successor)
 
-			if (isPresent(successorID)) {
+			if (isTruthy(successorID)) {
 				supersededBy.push(successorID)
 			} else {
 				result.unresolved.push({ wikidata: state.wikidata, name: state.name, successor })
@@ -217,7 +217,7 @@ export async function writeFormerCountries(options: FormerCountryOptions): Promi
 		const supersedes = spec.states
 			.filter((other) => other.successors.includes(state.wikidata))
 			.map((other) => idOf.get(other.wikidata))
-			.filter(isPresent)
+			.filter(isTruthy)
 
 		const [longitude, latitude] = state.point
 		const geometry = { type: "Point", coordinates: [longitude, latitude] }

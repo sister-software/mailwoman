@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
@@ -193,7 +193,7 @@ export async function distributionOnlyRemoteNames(repoRoot: PathBuilderLike, bas
 
 	const declared = [card.fisher_artifact?.file, card.fisher_artifact?.sidecar]
 
-	return declared.filter(isPresent)
+	return declared.filter(isTruthy)
 }
 
 /**

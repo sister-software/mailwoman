@@ -6,10 +6,9 @@
  */
 
 import { type BIOLabel, COMPONENT_TAGS, type ComponentTag } from "@mailwoman/codex/component"
-import type { AddressNodeInterpretation, OutcomeProbability } from "@mailwoman/sdk/wire/geocode"
+import { isPlainObject } from "@mailwoman/sdk/values/objects"
+import type { AddressNode, AddressNodeInterpretation, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { z } from "zod"
-
-import { isRecordLike } from "#values/objects"
 
 /**
  * One token with its predicted label, confidence and offsets into the original input.
@@ -53,69 +52,6 @@ export interface DecoderToken {
 export const INTERPRETATION_MARGIN = Math.LN2
 
 /**
- * An address component span and the components it contains.
- */
-export interface AddressNode {
-	tag: ComponentTag
-	value: string
-	start: number
-	end: number
-	confidence: number
-	children: AddressNode[]
-	/**
-	 * The origin of the node, such as `rule`, `neural` or `resolver`.
-	 */
-	source?: string | null
-	/**
-	 * An ID within `source`, such as a rule ID, model version or place ID.
-	 */
-	sourceID?: string | null
-	/**
-	 * The latitude of the resolved place's centroid.
-	 */
-	lat?: number
-	/**
-	 * The longitude of the resolved place's centroid.
-	 */
-	lon?: number
-	/**
-	 * The normalized place URI.
-	 * `sourceID` holds the resolver-specific ID.
-	 */
-	placeID?: string
-	/**
-	 * Diagnostic metadata.
-	 */
-	metadata?: Record<string, unknown> | null
-	/**
-	 * Runner-up places in score order.
-	 * The selected place is in `placeID`, `lat` and `lon`.
-	 *
-	 * The type is `unknown` so this module doesn't import the resolver's `ResolvedPlace`.
-	 */
-	alternatives?: ReadonlyArray<unknown>
-	/**
-	 * Places the resolver weighed for this span beyond `alternatives`: the bare-toponym race and
-	 * postcode-format probe losers, and each place a later pass replaced, with that place's runner-ups.
-	 *
-	 * Only the geocode result's candidate list reads it, so no ranking stage depends on its contents.
-	 * The type is `unknown` for the reason `alternatives` gives.
-	 */
-	considered?: ReadonlyArray<unknown>
-	/**
-	 * Other tags assigned to the same span, each with its own resolved place.
-	 */
-	interpretations?: ReadonlyArray<Interpretation>
-	/**
-	 * The ISO 15924 script of the span.
-	 *
-	 * `Zyyy` means no specific script.
-	 * An absent value means the script is unknown.
-	 */
-	script?: string
-}
-
-/**
  * A secondary tag assigned to an address span.
  */
 export type Interpretation = Omit<AddressNodeInterpretation, "tag"> & {
@@ -134,7 +70,7 @@ export const ComponentTagSchema = z
  *
  * The node is recursive, so the schema checks only that the value is an object and documents the rest.
  */
-export const AddressNodeSchema = z.custom<AddressNode>(isRecordLike).meta({
+export const AddressNodeSchema = z.custom<AddressNode>(isPlainObject).meta({
 	id: "AddressNode",
 	type: "object",
 	additionalProperties: true,
@@ -144,7 +80,7 @@ export const AddressNodeSchema = z.custom<AddressNode>(isRecordLike).meta({
 /**
  * The wire schema of an {@link AddressTree}.
  */
-export const AddressTreeSchema = z.custom<AddressTree>(isRecordLike).meta({
+export const AddressTreeSchema = z.custom<AddressTree>(isPlainObject).meta({
 	id: "AddressTree",
 	type: "object",
 	properties: { raw: { type: "string" }, roots: { type: "array", items: { type: "object" } } },
@@ -163,48 +99,3 @@ export const ParseComponentSchema = z
 	.meta({ id: "ParseComponent", description: "One parsed component in reading order." })
 
 export type ParseComponent = z.infer<typeof ParseComponentSchema>
-
-/**
- * A decoded address with its top-level components in source order.
- */
-export interface AddressTree {
-	/**
-	 * The text the nodes' offsets index, kept for round-tripping and XML output.
-	 *
-	 * It can differ from the caller's input when the classifier normalizes letter case.
-	 */
-	raw: string
-	roots: AddressNode[]
-	/**
-	 * The addressing system that selects the containment hierarchy.
-	 *
-	 * @defaultValue the Western hierarchy.
-	 */
-	system?: AddressSystem | null
-	/**
-	 * The ISO 3166-1 alpha-2 country the containment hierarchy was resolved for, when one was known.
-	 */
-	country?: string
-	/**
-	 * The country predicted by the parse-time locale classifier, when it was confident.
-	 */
-	localeCountry?: { country: string; confidence: number }
-	/**
-	 * The outcome head's distribution over the readings the caller wants returned, in the model
-	 * card's `outcomes.head_classes` order (`docs/engineering/reference/outcome-kinds.mdx`).
-	 *
-	 * `null` when the graph has no outcome head.
-	 * A tree built by another parser omits the field.
-	 */
-	outcomeDistribution?: readonly OutcomeProbability[] | null
-	/**
-	 * True when the neural encoder truncated input at `maxLength` or `byteWindow`.
-	 */
-	truncated?: boolean
-}
-
-/**
- * The addressing hierarchy of a decoded tree.
- * `japanese` currently uses the Western hierarchy.
- */
-export type AddressSystem = "western" | "japanese" | (string & {})

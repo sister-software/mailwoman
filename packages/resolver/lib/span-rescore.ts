@@ -6,10 +6,11 @@
  *   by matching contiguous raw-token spans against the same-country gazetteer.
  */
 
-import { firstNodeWhere, walkNodes, type AddressNode } from "@mailwoman/core/decoder"
+import { firstNodeWhere, walkNodes } from "@mailwoman/core/decoder"
 import { type ResolvedPlace, type ResolverBackend, ScopeStrength } from "@mailwoman/core/resolver"
 import { acceptPostcode } from "@mailwoman/postcode/country-formats"
 import { isRegionAbbreviationToken } from "@mailwoman/recognizer/labels/region/region-abbreviation"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
 import { partitionByContainment } from "#admin/containment"

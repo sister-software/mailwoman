@@ -10,7 +10,7 @@
  */
 
 import type { MailwomanAPIEngine } from "@mailwoman/api/engine"
-import { type AddressNode, type AddressTree, decodeAsTuples, decodeAsXML, walkNodes } from "@mailwoman/core/decoder"
+import { decodeAsTuples, decodeAsXML, walkNodes } from "@mailwoman/core/decoder"
 import type { SourceCorroboration } from "@mailwoman/core/geocode"
 import type { InputModeSelection } from "@mailwoman/core/pipeline"
 import type { AddressPositionPreference, ResolveOpts } from "@mailwoman/core/resolver"
@@ -39,6 +39,7 @@ import { createWOFResolver } from "@mailwoman/resolver/resolve"
 import { blockAddressNumberPairs } from "@mailwoman/resolver/street/block"
 import { extractCrossingPair } from "@mailwoman/resolver/street/crossing"
 import { applyAddressPoint, streetNumberPairs } from "@mailwoman/resolver/street/tier"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import {
 	finalizeLearned,

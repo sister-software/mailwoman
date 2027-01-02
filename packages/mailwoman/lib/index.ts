@@ -9,8 +9,6 @@ export { createParser, type Parser, type ParserOptions } from "#engine/parser"
 export type { ComponentTag } from "@mailwoman/codex/component"
 
 export {
-	type AddressNode,
-	type AddressTree,
 	decodeAsJSON,
 	decodeAsOutline,
 	decodeAsTuples,
@@ -19,6 +17,7 @@ export {
 	groupTuplesByTag,
 	walkNodes,
 } from "@mailwoman/core/decoder"
+export type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 export type {
 	CaseNormalization,

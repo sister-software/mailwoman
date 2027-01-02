@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { ComponentTag } from "@mailwoman/codex/component"
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import { recognizeUSRegions, usStateSlug } from "#geocode/rewrites/us/region-recognition"
@@ -32,6 +32,8 @@ describe("usStateSlug", () => {
 		expect(usStateSlug("TX")).toBe("tx")
 		expect(usStateSlug("New York")).toBe("ny")
 		expect(usStateSlug("District of Columbia")).toBe("dc")
+		expect(usStateSlug("Guam")).toBe("gu")
+		expect(usStateSlug("Puerto Rico")).toBe("pr")
 	})
 
 	it("rejects non-states and multi-token values", () => {

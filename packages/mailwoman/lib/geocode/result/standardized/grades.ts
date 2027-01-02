@@ -7,7 +7,6 @@
 
 import type { ComponentDict } from "@mailwoman/codex/address/render"
 import type { ComponentTag } from "@mailwoman/codex/component"
-import type { AddressTree } from "@mailwoman/core/decoder"
 import {
 	ComponentMatchGrade,
 	type FieldCorrection,
@@ -17,6 +16,7 @@ import {
 	type StandardizationBasis,
 } from "@mailwoman/core/geocode"
 import type { LicenseObligation } from "@mailwoman/license/obligations"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import {
 	type AddressPointMetadataView,
@@ -167,8 +167,21 @@ export function diffStandardizedFields(params: {
 		const isVerifiedByRecord =
 			basis === "address_point" &&
 			(tag === "street" ||
+				tag === "street_prefix" ||
+				tag === "street_prefix_particle" ||
+				tag === "street_suffix" ||
 				tag === "house_number" ||
 				tag === "locality" ||
+				tag === "dependent_locality" ||
+				tag === "municipality" ||
+				tag === "district" ||
+				tag === "prefecture" ||
+				tag === "block" ||
+				tag === "sub_block" ||
+				tag === "building_number" ||
+				tag === "building_name" ||
+				tag === "locality_unit" ||
+				tag === "cedex" ||
 				tag === "region" ||
 				tag === "postcode" ||
 				(tag === "unit" && unitVerified))

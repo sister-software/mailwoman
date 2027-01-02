@@ -5,7 +5,7 @@
  *   Result-writing and admin-override predicates for the fork-entity and venue tiers.
  */
 
-import { collectNodes, type AddressNode } from "@mailwoman/core/decoder"
+import { collectNodes } from "@mailwoman/core/decoder"
 import {
 	type AdminCoherenceReport,
 	type CoordinateSource,
@@ -19,6 +19,7 @@ import { getPOICategory } from "@mailwoman/poi-taxonomy"
 import { isUnitGradePostcodeHit } from "@mailwoman/postcode/systems"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { isProminentAdminNode } from "@mailwoman/resolver/decorate-node"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
 import { isOSMFirstOrder, SOURCE_ORDER, type SourceOrder } from "#geocode/options/source-order"

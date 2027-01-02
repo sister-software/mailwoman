@@ -12,6 +12,7 @@ import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { GeoFeature, InferGeoFeatureCollection, MultiPolygonLiteral, PolygonLiteral } from "@mailwoman/spatial"
 import type { MultiPolygonRings } from "@mailwoman/spatial/geometries/polygon"
+import { ringsBoundingBox } from "@mailwoman/spatial/geometries/ring-blob"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 
 import type { TimezoneDatabase } from "#schema"
@@ -44,35 +45,7 @@ export async function buildTimezoneDB(geojsonPath: string, dbPath: string): Prom
 		const polygons: MultiPolygonRings =
 			feature.geometry.type === "Polygon" ? [feature.geometry.coordinates] : feature.geometry.coordinates
 
-		let minLat = 90
-		let maxLat = -90
-		let minLon = 180
-		let maxLon = -180
-
-		for (const polygon of polygons) {
-			for (const ring of polygon) {
-				for (const point of ring) {
-					const lon = point[0]!
-					const lat = point[1]!
-
-					if (lat < minLat) {
-						minLat = lat
-					}
-
-					if (lat > maxLat) {
-						maxLat = lat
-					}
-
-					if (lon < minLon) {
-						minLon = lon
-					}
-
-					if (lon > maxLon) {
-						maxLon = lon
-					}
-				}
-			}
-		}
+		const { minLat, maxLat, minLon, maxLon } = ringsBoundingBox(polygons)
 
 		insert.run(feature.properties.tzid, minLat, maxLat, minLon, maxLon, stringifyJSON(polygons))
 	}

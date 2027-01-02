@@ -6,9 +6,9 @@
  *   former division of that name covered the resolved locality, and it never scopes or moves the locality.
  */
 
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import { EMPTY_PLACE_FIELDS } from "@mailwoman/core/resolver"
 import type { Ancestor, FormerDivisionLookup, ResolvedPlace, ResolverBackend } from "@mailwoman/core/resolver"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import { FORMER_DIVISION } from "#admin/former-division"

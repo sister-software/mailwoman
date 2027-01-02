@@ -7,7 +7,7 @@
  * Stacked or nested parts share one flat-mode hue while neighboring buildings stay distinct.
  */
 
-import { clamp } from "@mailwoman/core/math/numeric"
+import { clamp } from "@mailwoman/sdk/math/numeric"
 
 const OVERLAP_GRID_CELLS = 32
 const MAX_OVERLAP_MERGE_SPAN_METERS = 220

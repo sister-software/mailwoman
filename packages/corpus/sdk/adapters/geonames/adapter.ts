@@ -11,12 +11,13 @@
 import { componentsPresentIn } from "@mailwoman/codex/address/format"
 import { readUnquotedTSV } from "@mailwoman/platform-node/fs/delimited"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { PathBuilder } from "path-ts"
 
 import { stableSourceID } from "#adapters/source-id"
 import { loadAdmin1 } from "#build/region/admin1"
 import { SourceRegister } from "#registers"
-import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 /**
  * The source ID on rows from this adapter.

@@ -5,8 +5,8 @@
  * Identity crosswalk reader for filer identifiers.
  */
 
-import { isoDate } from "@mailwoman/core/utils"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 
 import { isFRN, type FRN } from "#frn"

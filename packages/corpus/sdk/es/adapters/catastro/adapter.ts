@@ -85,6 +85,7 @@
 
 import { decodeByteStream } from "@mailwoman/platform-node/fs/streams"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { AddressRole } from "@mailwoman/source-register/types"
 import type { MarkupElement } from "@mailwoman/transport/html/elements"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
@@ -106,7 +107,7 @@ import {
 import { inspireGMLChunks } from "#sdk/inspire/archive"
 import { UnresolvedComponentReferenceError, VoidDesignatorError } from "#sdk/inspire/errors"
 import { streamIndexedInspireRows } from "#sdk/inspire/stream"
-import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 /**
  * Registry id for this adapter.

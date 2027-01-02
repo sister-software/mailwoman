@@ -8,11 +8,15 @@
  */
 
 import type { InterpolationLookup, StreetMatchKind } from "@mailwoman/core/resolver"
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
-import { haversine } from "@mailwoman/spatial/geometries/point/distance"
-import { clampFraction, pointAlong } from "@mailwoman/spatial/polyline"
+import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 
+import {
+	interpolateSegmentRows,
+	SEGMENTS_BY_POSTCODE_SQL,
+	SEGMENTS_BY_STREET_SQL,
+	type SegmentRow,
+} from "#labels/street/interpolation/select"
 import { streetLocaleForCountry } from "#labels/street/locale"
 import {
 	canonicalizeRouteKey,
@@ -98,66 +102,6 @@ export interface InterpolationQuery {
 	near?: { lat: number; lon: number }
 }
 
-/**
- * Acceptance geometry for the `near` tie-break: the winning group must be within this
- * number of kilometers and the runner-up at least {@link NEAR_DOMINANCE} times farther.
- */
-const NEAR_MAX_KM = 25
-
-const NEAR_DOMINANCE = 2
-
-interface SegmentRow {
-	from_hn: number
-	to_hn: number
-	min_hn: number
-	max_hn: number
-	parity: string
-	postcode: string | null
-	geometry: string
-	source: string
-	release: string
-}
-
-/**
- * The postcode group nearest `near`, or null when no group qualifies within the dominance geometry.
- */
-function nearestPostcodeGroup(pool: readonly SegmentRow[], near: { lat: number; lon: number }): SegmentRow[] | null {
-	const groups = new Map<string, { rows: SegmentRow[]; km: number }>()
-
-	for (const row of pool) {
-		const key = row.postcode ?? ""
-		let km = Number.POSITIVE_INFINITY
-
-		try {
-			const [firstVertex] = parseJSONStrict<[number, number][]>(row.geometry)
-
-			if (firstVertex) {
-				km = haversine(near.lat, near.lon, firstVertex[1], firstVertex[0])
-			}
-		} catch {
-			// Unparseable geometry: this row cannot be sited, so it cannot win the tie-break.
-		}
-
-		const group = groups.get(key)
-
-		if (group) {
-			group.rows.push(row)
-			group.km = Math.min(group.km, km)
-		} else {
-			groups.set(key, { rows: [row], km })
-		}
-	}
-
-	const ranked = [...groups.values()].toSorted((a, b) => a.km - b.km)
-	const [winner, runnerUp] = ranked
-
-	if (!winner || winner.km > NEAR_MAX_KM) return null
-
-	if (runnerUp && runnerUp.km < winner.km * NEAR_DOMINANCE) return null
-
-	return winner.rows
-}
-
 export class StreetInterpolator<
 	DB extends StreetSegmentDatabase = StreetSegmentDatabase,
 > implements InterpolationLookup {
@@ -193,19 +137,8 @@ export class StreetInterpolator<
 
 		// A tableless extract degrades to a no-op miss rather than a crash.
 		if (hasTable(this.#db, "street_segment")) {
-			const columns = `from_hn, to_hn, min_hn, max_hn, parity, postcode, geometry, source, release`
-
-			this.#byPostcode = prepareAll(
-				this.#db,
-				`SELECT ${columns} FROM street_segment
-				 WHERE postcode = ? AND street_norm = ? AND min_hn <= ? AND max_hn >= ?`
-			)
-
-			this.#byStreet = prepareAll(
-				this.#db,
-				`SELECT ${columns} FROM street_segment
-				 WHERE street_norm = ? AND min_hn <= ? AND max_hn >= ?`
-			)
+			this.#byPostcode = prepareAll(this.#db, SEGMENTS_BY_POSTCODE_SQL)
+			this.#byStreet = prepareAll(this.#db, SEGMENTS_BY_STREET_SQL)
 
 			this.#storedKeys = prepareAll(
 				this.#db,
@@ -311,52 +244,20 @@ export class StreetInterpolator<
 		matchedStreet: string,
 		streetMatch: StreetMatchKind
 	): InterpolatedHit | null {
-		if (!rows.length) return null
+		const hit = interpolateSegmentRows(rows, n, { hasPostcode: Boolean(query.postcode), near: query.near })
 
-		// Parity preference: exact side first, then `mixed`, then the opposite side as a flagged fallback.
-		const wantOdd = n % 2 === 1
-		const exact = rows.filter((r) => r.parity === (wantOdd ? "odd" : "even"))
-		const mixed = rows.filter((r) => r.parity === "mixed")
-		const preferred = exact.length ? exact : mixed
-		let pool = preferred.length ? preferred : rows
-		const parityMatched = preferred.length > 0
-
-		// Without a postcode the covering ranges must agree on one postcode
-		// or the lookup abstains, counted over the parity pool.
-		if (!query.postcode) {
-			const postcodes = new Set(pool.map((r) => r.postcode ?? ""))
-
-			if (postcodes.size > 1) {
-				const scoped = query.near ? nearestPostcodeGroup(pool, query.near) : null
-
-				if (!scoped) return null
-				pool = scoped
-			}
-		}
-
-		let best = pool[0]!
-
-		for (const candidate of pool) {
-			if (candidate.max_hn - candidate.min_hn < best.max_hn - best.min_hn) {
-				best = candidate
-			}
-		}
-
-		const polyline = parseJSONStrict<[number, number][]>(best.geometry)
-		const span = best.to_hn - best.from_hn
-		const t = span === 0 ? 0.5 : clampFraction((n - best.from_hn) / span)
-		const [lon, lat, lengthKm] = pointAlong(polyline, t)
+		if (!hit) return null
 
 		return {
-			lat,
-			lon,
+			lat: hit.lat,
+			lon: hit.lon,
 			interpolated: true,
 			method: "tiger_range",
-			parityMatched,
+			parityMatched: hit.parityMatched,
 			bracket: null,
-			uncertaintyM: Math.round((lengthKm * 1000) / 2),
-			source: best.source,
-			release: best.release,
+			uncertaintyM: hit.uncertaintyM,
+			source: hit.best.source,
+			release: hit.best.release,
 			...(this.#sourceSnapshotDate ? { sourceSnapshotDate: this.#sourceSnapshotDate } : {}),
 			matchedStreet,
 			streetMatch,

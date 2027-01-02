@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   The formatter's public surface, over the layout table this package now owns.
@@ -603,5 +603,19 @@ describe("formatAddressRow regionAfterLocality", () => {
 		expect(formatAddressRow(madrid, "ES", { singleLine: true, regionAfterLocality: true })!.raw).toBe(
 			formatAddressRow(madrid, "ES", { singleLine: true })!.raw
 		)
+	})
+})
+
+describe("SCRIPT_WITNESSES covers CJK and intersection tags", () => {
+	it("detects script from JP/CN block tags when street and locality are absent", () => {
+		expect(
+			scriptOfComponents({ prefecture: "東京都", municipality: "渋谷区", block: "2", sub_block: "21" }, "JP")
+		).toBe("local")
+
+		expect(scriptOfComponents({ building_name: "Taipei 101", district: "Xinyi" }, "TW")).toBe("latin")
+	})
+
+	it("detects script from intersection legs", () => {
+		expect(scriptOfComponents({ intersection_a: "新宿通り", intersection_b: "明治通り" }, "JP")).toBe("local")
 	})
 })

@@ -11,7 +11,6 @@
  */
 
 import { mulberry32, shuffleWith } from "@mailwoman/core/math/random"
-import { isoSecondsUTC } from "@mailwoman/core/utils"
 import { segmentByteUnits, type ByteUnit } from "@mailwoman/neural/input/byte-units"
 import {
 	attachCorruptionHeadToMWN1,
@@ -25,6 +24,7 @@ import {
 import { WebNeuralWASMRunner, type WebNeuralWASMInstance } from "@mailwoman/neural/web/wasm-runner"
 import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
 import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import { isoSecondsUTC } from "@mailwoman/sdk/values/time"
 import { resolvePath, type PathBuilderLike } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 

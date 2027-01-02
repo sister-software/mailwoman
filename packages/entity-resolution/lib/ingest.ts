@@ -7,7 +7,7 @@
  * The caller injects geocoding, so this package never imports the neural parser, resolver, or extracts.
  */
 
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import type { AddressGeocode, PostalAddress } from "@mailwoman/record"
 import { canonicalizeOrganizationName, parsePersonName, toPostalAddress, withGeocode } from "@mailwoman/record"
 import type { PathBuilderLike } from "path-ts"
@@ -177,7 +177,7 @@ export function pick(row: Record<string, string>, columns?: string | string[], s
 
 	const value = list
 		.map((c) => row[c])
-		.filter(isPresent)
+		.filter(isTruthy)
 		.join(separator)
 		.trim()
 
@@ -268,6 +268,11 @@ export interface RawGeocode {
 	resolution_tier: AddressGeocode["tier"]
 	uncertainty_m: number | null
 	hierarchy?: AddressGeocode["hierarchy"]
+	canonical_address?: string | null
+	country?: string | null
+	region?: string | null
+	external_id?: string | null
+	external_source?: string | null
 }
 
 /**
@@ -343,6 +348,11 @@ export function geocodeViaAdapter(deps: GeocodeAddressViaDeps): GeocodeAddress {
 			hierarchy: resolved.hierarchy ?? null,
 			poBox: null,
 			multiUnit: null,
+			...(resolved.canonical_address != null ? { canonicalAddress: resolved.canonical_address } : {}),
+			...(resolved.country != null ? { country: resolved.country } : {}),
+			...(resolved.region != null ? { region: resolved.region } : {}),
+			...(resolved.external_id != null ? { externalID: resolved.external_id } : {}),
+			...(resolved.external_source != null ? { externalSource: resolved.external_source } : {}),
 		}
 
 		return withGeocode(base, geocode)

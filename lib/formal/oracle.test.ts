@@ -10,7 +10,7 @@
 import { type BIOLabel, COMPONENT_TAGS, type ComponentTag } from "@mailwoman/codex/component"
 import { numbersHousesInSettlements } from "@mailwoman/codex/labels/house-number/settlement"
 import { buildAddressTree } from "@mailwoman/core/decoder/build-tree"
-import type { AddressNode, DecoderToken } from "@mailwoman/core/decoder/types"
+import type { DecoderToken } from "@mailwoman/core/decoder/types"
 import { validateTree } from "@mailwoman/core/decoder/validate-tree"
 import type { ResolvedPlace } from "@mailwoman/core/resolver"
 import {
@@ -48,6 +48,7 @@ import { runFileSync, spawnProcessSync } from "@mailwoman/platform-node/scriptin
 import { adminContainmentVerdict, partitionByContainment } from "@mailwoman/resolver/admin/containment"
 import { conformanceKey, type OutcomeOrder, partitionByOutcome } from "@mailwoman/resolver/outcome/ordering"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { classifyRowProvenance } from "mailwoman/tools/eval-harness/heldout/dataset/overlap"
 import { evaluateReleaseSpec, type PairedRow } from "mailwoman/tools/eval-harness/release/evaluate"
 import { type ReleaseRequirementSpec, validateReleaseSpec } from "mailwoman/tools/eval-harness/release/requirements"

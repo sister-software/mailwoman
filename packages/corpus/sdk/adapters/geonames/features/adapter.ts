@@ -20,6 +20,7 @@ import { hashFNV1a } from "@mailwoman/core/coarse-placer/fnv-hash"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
 import { readUnquotedTSV } from "@mailwoman/platform-node/fs/delimited"
 import { isDirectory } from "@mailwoman/platform-node/fs/readers/stat"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { PathBuilder } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 
@@ -34,7 +35,7 @@ import {
 	dualRoleRowRule,
 	readCapitalSeats,
 } from "#sdk/adapters/wof/admin/json/dual-role"
-import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 /**
  * The source ID on rows from this adapter.

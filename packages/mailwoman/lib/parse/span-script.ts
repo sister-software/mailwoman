@@ -12,9 +12,10 @@
  * The entry package depends on both, so the join happens once here.
  */
 
-import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 import { rangeScript } from "@mailwoman/recognizer/query-shape/script-run"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 /**
  * Write `script` onto every node of `tree`, in place.

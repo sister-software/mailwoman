@@ -231,6 +231,8 @@ export interface EncodedByteStemRows {
 	maxLength: number
 	byteWindow: number
 	byteIDs: BigInt64Array
+	caseIDs: BigInt64Array
+	boundaryIDs: BigInt64Array
 	attentionMask: BigInt64Array
 	labels: BigInt64Array
 	channels: EncodedChannel[]
@@ -351,8 +353,10 @@ export interface PythonText {
 	isLatinText(text: string): boolean
 }
 
-interface RawEncodedByteStemRows extends Omit<EncodedByteStemRows, "byteIDs"> {
+interface RawEncodedByteStemRows extends Omit<EncodedByteStemRows, "byteIDs" | "caseIDs" | "boundaryIDs"> {
 	byteIds: BigInt64Array
+	caseIds: BigInt64Array
+	boundaryIds: BigInt64Array
 }
 
 interface RawEncodedChars extends Omit<EncodedChars, "charIDs"> {
@@ -454,9 +458,9 @@ export async function mtfNode(): Promise<MTFNode> {
 					return encoder.channelDims
 				},
 				encodeBatch(rows) {
-					const { byteIds, ...batch } = encoder.encodeBatch(rows)
+					const { byteIds, caseIds, boundaryIds, ...batch } = encoder.encodeBatch(rows)
 
-					return { ...batch, byteIDs: byteIds }
+					return { ...batch, byteIDs: byteIds, caseIDs: caseIds, boundaryIDs: boundaryIds }
 				},
 			}
 		},

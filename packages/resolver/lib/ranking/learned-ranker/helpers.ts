@@ -6,15 +6,7 @@
  */
 
 import { countriesOfScript, hasCountry } from "@mailwoman/codex/country/sets"
-import {
-	decomposeHangulJamo,
-	expandSaintAbbreviation,
-	foldArabicPersian,
-	foldHanVariants,
-	foldJapaneseVariants,
-	foldLatinNonNFKD,
-	scriptAwareNormalizedEditDistance,
-} from "@mailwoman/codex/names/script-folds"
+import { foldMultilingualKey } from "@mailwoman/codex/names/normalize"
 import { isEligibleSkeleton, placeSkeleton, streetSkeleton } from "@mailwoman/codex/names/skeleton"
 import { keyboardLayoutForLocale, weightedEditSimilarity } from "@mailwoman/match/weighted-edit"
 
@@ -23,6 +15,7 @@ import type {
 	RankerCandidateInput,
 	RankerQueryContext,
 } from "#ranking/learned-ranker"
+import { scriptAwareNormalizedEditDistance } from "#script-edit-distance"
 
 const EMBED_COSINE_ROUND_SCALE = 1000
 const MAX_NORMALIZED_CANDIDATES = 20
@@ -132,7 +125,6 @@ export function foldForRankerComparison(
 	text: string,
 	options?: { readonly country?: string | null; readonly script?: string | null }
 ): string {
-	const expanded = expandSaintAbbreviation(text.normalize("NFKC"))
 	const country = options?.country?.trim().toUpperCase() || null
 	const script = options?.script?.trim() ?? ""
 
@@ -141,18 +133,14 @@ export function foldForRankerComparison(
 		script === "Japanese" ||
 		script === "Hiragana" ||
 		script === "Katakana" ||
-		JAPANESE_KANA_RE.test(expanded)
+		JAPANESE_KANA_RE.test(text.normalize("NFKC"))
 
-	const baseFolded = foldArabicPersian(foldLatinNonNFKD(expanded))
-	const scriptFolded = useJapaneseFold ? foldJapaneseVariants(baseFolded) : foldHanVariants(baseFolded)
-
-	return decomposeHangulJamo(scriptFolded)
-		.normalize("NFKD")
-		.replaceAll(/[\u0300-\u036F]/gu, "")
-		.toLowerCase()
-		.replaceAll(/[^\p{L}\p{N}\s]+/gu, " ")
-		.replaceAll(/\s+/gu, " ")
-		.trim()
+	return foldMultilingualKey(text, {
+		expandSaint: true,
+		hanMode: useJapaneseFold ? "japanese" : "han",
+		decomposeHangul: true,
+		stripPunctuation: true,
+	})
 }
 
 /**

@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { resultUsesOSMSource } from "@mailwoman/api-kit"
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import { ComponentMatchGrade, ComponentMatchGradeSchema, type GeocodeResult } from "@mailwoman/core/geocode"
 import type { AddressPointRecord } from "@mailwoman/core/resolver"
 import { LicenseObligation } from "@mailwoman/license/obligations"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import { extractGeocodeResult } from "#geocode/result"
@@ -2904,5 +2904,15 @@ describe("buildStandardizedProjection", () => {
 				street_match: "fuzzy-edit1",
 			})
 		).toBe(true)
+	})
+})
+
+describe("Phase 3.4 ComponentTag coverage", () => {
+	it("treats intersection_a/b, cedex, and JP/CN block tags consistently", () => {
+		expect(fieldsSemanticallyDiffer("municipality", "Shibuya-ku", "shibuya ku", "JP", null)).toBe(false)
+		expect(fieldsSemanticallyDiffer("district", "Xinyi", "Xinyi", "TW", null)).toBe(false)
+		expect(fieldsSemanticallyDiffer("prefecture", "東京都", "東京都", "JP", null)).toBe(false)
+		expect(fieldsSemanticallyDiffer("cedex", "CEDEX 01", "CEDEX 02", "FR", null)).toBe(true)
+		expect(fieldsSemanticallyDiffer("intersection_a", "Main St", "Main St", "US", null)).toBe(false)
 	})
 })

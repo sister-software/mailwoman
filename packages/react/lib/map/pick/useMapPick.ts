@@ -14,6 +14,7 @@ import { pointInMultiPolygon, pointInPolygon, type PolygonRings } from "@mailwom
 import { useEffect, useEffectEvent } from "react"
 import type { MapGeoJSONFeature, MapInstance, MapLayerMouseEvent } from "react-map-gl/maplibre"
 
+import { readFeatureQID as wikidataIDOf, readFeatureWOFID as wofIDOf } from "#common/links"
 import type { LngLat } from "#map/overlays/place-render"
 
 /**
@@ -274,29 +275,6 @@ function featureAt(
 	if (!polygon) return null
 
 	return { feature: polygon, name: nameFromLabelInside(map, polygon, layers) }
-}
-
-const WIKIDATA_QID = /^Q\d+$/u
-
-function wikidataIDOf(feature: MapGeoJSONFeature): string | null {
-	const value = feature.properties?.wikidata ?? feature.properties?.["wd:id"]
-
-	if (typeof value !== "string") return null
-
-	const trimmed = value.trim()
-
-	return WIKIDATA_QID.test(trimmed) ? trimmed : null
-}
-
-function wofIDOf(feature: MapGeoJSONFeature): number | null {
-	for (const key of ["wof:id", "wof_id", "spr_id"] as const) {
-		const raw = feature.properties?.[key]
-		const numeric = typeof raw === "number" ? raw : typeof raw === "string" && /^\d+$/u.test(raw) ? Number(raw) : null
-
-		if (numeric != null && Number.isSafeInteger(numeric) && numeric > 0) return numeric
-	}
-
-	return null
 }
 
 function underseaIDOf(feature: MapGeoJSONFeature): string | null {

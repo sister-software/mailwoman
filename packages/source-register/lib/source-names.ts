@@ -36,7 +36,7 @@
  * rather than writing one canonical form per record.
  * `SurfaceOrigin.Rendered` belongs to an adapter that writes that one form.
  */
-export const SourceOperation = {
+export const RecipeSourceOperation = {
 	/**
 	 * One real record, written in a layout its country uses, with the form varied across rows.
 	 */
@@ -64,9 +64,9 @@ export const SourceOperation = {
 } as const
 
 /**
- * One of the {@link SourceOperation} values.
+ * One of the {@link RecipeSourceOperation} values.
  */
-export type SourceOperation = (typeof SourceOperation)[keyof typeof SourceOperation]
+export type RecipeSourceOperation = (typeof RecipeSourceOperation)[keyof typeof RecipeSourceOperation]
 
 /**
  * One recipe-output source under both spellings.
@@ -82,7 +82,7 @@ export interface RecipeSource {
 	 * The spelling a corpus assembled after the rewrite stores and a training config keys on.
 	 */
 	current: string
-	operation: SourceOperation
+	operation: RecipeSourceOperation
 	/**
 	 * The file that writes the rows, relative to `packages/corpus/lib/`
 	 * unless the value specifies another root.
@@ -98,7 +98,7 @@ export interface RecipeSource {
  * Builds the entries of one operation, so each line below reads as `retired tail → producer`.
  */
 function entries(
-	operation: SourceOperation,
+	operation: RecipeSourceOperation,
 	prefix: string,
 	rows: ReadonlyArray<readonly [tail: string, producer: string, note?: string]>
 ): RecipeSource[] {
@@ -124,7 +124,7 @@ const US_COUNTY_RECIPE = "us/recipes/county.ts"
  * This list is their union.
  */
 export const RECIPE_SOURCES: ReadonlyArray<RecipeSource> = [
-	...entries(SourceOperation.Rendered, "rendered", [
+	...entries(RecipeSourceOperation.Rendered, "rendered", [
 		["fr", LOCALE_RECIPE],
 		["nl", LOCALE_RECIPE],
 		["it", LOCALE_RECIPE],
@@ -211,7 +211,7 @@ export const RECIPE_SOURCES: ReadonlyArray<RecipeSource> = [
 	{
 		retired: "synth-german",
 		current: "rendered-de",
-		operation: SourceOperation.Rendered,
+		operation: RecipeSourceOperation.Rendered,
 		producer: "de/recipes/locale.ts",
 		note: null,
 	},
@@ -220,7 +220,7 @@ export const RECIPE_SOURCES: ReadonlyArray<RecipeSource> = [
 	{
 		retired: "synth-fragment",
 		current: "fragment-assay",
-		operation: SourceOperation.Fragment,
+		operation: RecipeSourceOperation.Fragment,
 		producer: "recipes/fragment-assay/build.ts",
 		note:
 			"The rows carry `recipe: fragment-assay`, and no registered recipe emits this source: " +
@@ -231,18 +231,18 @@ export const RECIPE_SOURCES: ReadonlyArray<RecipeSource> = [
 	{
 		retired: "synth-fr-fragment",
 		current: "fragment-fr",
-		operation: SourceOperation.Fragment,
+		operation: RecipeSourceOperation.Fragment,
 		producer: "fr/recipes/fragment.ts",
 		note: null,
 	},
 	{
 		retired: "synth-no-fragment",
 		current: "fragment-no",
-		operation: SourceOperation.Fragment,
+		operation: RecipeSourceOperation.Fragment,
 		producer: "no/recipes/fragment.ts",
 		note: null,
 	},
-	...entries(SourceOperation.Fragment, "fragment", [
+	...entries(RecipeSourceOperation.Fragment, "fragment", [
 		["fr-bare-street", "fr/recipes/bare-street.ts"],
 		["fr-bare-street-v20", "fr/recipes/bare-street.ts"],
 		["fr-bare-street-v21", "fr/recipes/bare-street.ts"],
@@ -258,7 +258,7 @@ export const RECIPE_SOURCES: ReadonlyArray<RecipeSource> = [
 			"An Overture place name as the whole query. The retired spelling never reached a corpus: the recipe was written after the rename.",
 		],
 	]),
-	...entries(SourceOperation.Spliced, "spliced", [
+	...entries(RecipeSourceOperation.Spliced, "spliced", [
 		["unit", "recipes/unit.ts", "The unit designator and number are drawn."],
 		[
 			"venue-locality",
@@ -278,7 +278,7 @@ export const RECIPE_SOURCES: ReadonlyArray<RecipeSource> = [
 		["trailing-region-gb-v23", TRAILING_REGION],
 		["trailing-region-es-v28", TRAILING_REGION],
 	]),
-	...entries(SourceOperation.Invented, "invented", [
+	...entries(RecipeSourceOperation.Invented, "invented", [
 		["po-box", "recipes/po/box/index.ts"],
 		["po-box-cedex", "recipes/po/box/cedex/recipe.ts"],
 		["po-box-military", "recipes/po/box/index.ts"],
@@ -314,7 +314,7 @@ export const RECIPE_SOURCES: ReadonlyArray<RecipeSource> = [
 		["house-venue", "recipes/house-venue.ts"],
 		["house-venue-v063", "recipes/house-venue.ts"],
 	]),
-	...entries(SourceOperation.Codex, "codex", [
+	...entries(RecipeSourceOperation.Codex, "codex", [
 		["bare-postcode", "recipes/bare/postcode/index.ts"],
 		["bare-country", "recipes/bare/country.ts"],
 		["bare-country-v23", "recipes/bare/country.ts"],
@@ -322,7 +322,7 @@ export const RECIPE_SOURCES: ReadonlyArray<RecipeSource> = [
 	{
 		retired: "synth-reviewed-postcode-tail",
 		current: "reviewed-postcode-tail",
-		operation: SourceOperation.Reviewed,
+		operation: RecipeSourceOperation.Reviewed,
 		producer: "ve/recipes/reviewed-postcode-tail.ts",
 		note: "The tail's own `reviewed` folds into the prefix.",
 	},

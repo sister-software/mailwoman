@@ -14,7 +14,6 @@
  * only repo-coupled path, so callers pass it in.
  */
 
-import { createPhaseClock, isoDate, type PhaseTiming } from "@mailwoman/core/utils"
 import { LicensePolicy, licenseVerdict } from "@mailwoman/license/policy"
 import { refusalsForPublication } from "@mailwoman/license/publication"
 import { dataRootPath, wofReposPath } from "@mailwoman/platform-node/data-root"
@@ -38,6 +37,7 @@ import type { CandidateKeyFold } from "@mailwoman/resolver-wof-sqlite/candidate/
 import type { CandidateOutcomeInputs } from "@mailwoman/resolver-wof-sqlite/candidate/outcomes"
 import { wofDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { ResolvedImportance } from "@mailwoman/resolver-wof-sqlite/schema/importance-source"
+import { createPhaseClock, isoDate, type PhaseTiming } from "@mailwoman/sdk/values/time"
 import { recoverInterruptedBuilds, sealDatabase, swapDatabaseIntoPlace } from "@mailwoman/sqlite/sealed/db"
 import { probeManifest } from "mailwoman/data/catalog/inventory"
 import { resolvePath, resolvePathBuilder, type PathBuilderLike } from "path-ts"

@@ -167,4 +167,11 @@ describe("damerauLevenshtein", () => {
 		expect(damerauLevenshtein("kitten", "sitting", 3)).toBe(3)
 		expect(damerauLevenshtein("short", "muchlongerstring", 2)).toBe(3)
 	})
+
+	it("counts astral and emoji code points as single characters when maxDist > 1 or omitted", () => {
+		expect(damerauLevenshtein("\u{1F30D}\u{1F30E}", "\u{1F30E}\u{1F30D}")).toBe(1)
+		expect(damerauLevenshtein("\u{1F30D}\u{1F30E}", "\u{1F30E}\u{1F30D}", 2)).toBe(1)
+		expect(damerauLevenshtein("a\u{20000}bc", "a\u{20001}bd")).toBe(2)
+		expect(damerauLevenshtein("a\u{20000}bc", "a\u{20001}bd", 2)).toBe(2)
+	})
 })

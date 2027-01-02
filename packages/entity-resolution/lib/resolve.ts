@@ -4,7 +4,7 @@
 /**
  *   The resolve pipeline wires the matching modules over concrete contact and organization records.
  *
- *   The upstream pipeline geocodes each `address` and supplies its coordinate and canonical key.
+ *   The upstream pipeline geocodes each `address` and supplies its coordinate and blocking key.
  */
 
 import {
@@ -30,6 +30,7 @@ import {
 	spatialComparison,
 	withTermFrequency,
 } from "@mailwoman/match"
+import { stripBlockingKeyPrefixes } from "@mailwoman/record/address"
 
 import { createGBTScorer } from "#learned-scorer"
 import { DEDUP_GBT_META, DEDUP_GBT_MODEL } from "#models/dedup-gbt-en-us"
@@ -245,7 +246,7 @@ export function buildDefaultModel(opts: DefaultModelOptions = {}): FellegiSunter
 	if (opts.collapseSpatial) {
 		let spatial = spatialComparison<SourceRecord>({
 			name: "spatial",
-			key: (r) => r.address?.canonicalKey,
+			key: (r) => r.address?.blockingKey,
 			coordinate: (r) => r.address?.geocode?.coordinate,
 			levels: DEFAULT_SPATIAL_LEVELS,
 		})
@@ -263,7 +264,7 @@ export function buildDefaultModel(opts: DefaultModelOptions = {}): FellegiSunter
 
 	let address = similarityComparison<SourceRecord>({
 		name: "address",
-		extract: (r) => r.address?.canonicalKey,
+		extract: (r) => stripBlockingKeyPrefixes(r.address?.blockingKey),
 		levels: NAME_LEVELS,
 	})
 
@@ -286,13 +287,15 @@ export function buildDefaultModel(opts: DefaultModelOptions = {}): FellegiSunter
 }
 
 /**
- * The default blocking keys include location and canonical address.
+ * The default blocking keys include location, pre-geocode address blocking key,
+ * authoritative external concordance ID, and resolved hierarchy place ID.
  * They also include phone and email.
  */
 export function defaultBlockingKeys(): BlockingKey<SourceRecord>[] {
 	return [
 		geoCellKey((r) => r.address?.geocode?.coordinate ?? null),
-		exactKey((r) => r.address?.canonicalKey ?? null),
+		exactKey((r) => r.address?.blockingKey ?? null),
+		exactKey((r) => r.address?.geocode?.externalID ?? null),
 		exactKey((r) => r.phone ?? null),
 		exactKey((r) => r.email ?? null),
 	]

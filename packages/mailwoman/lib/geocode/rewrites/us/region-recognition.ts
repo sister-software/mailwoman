@@ -28,87 +28,19 @@
  */
 
 import type { ComponentTag } from "@mailwoman/codex/component"
-import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
+import { lookupUSState } from "@mailwoman/codex/us"
 import { walkNodes } from "@mailwoman/core/decoder"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 /**
- * Canonical 2-letter slug for a US state/territory name or 2-letter abbreviation, else null.
- */
-const STATE_NAME_TO_SLUG: Record<string, string> = {
-	alabama: "al",
-	alaska: "ak",
-	arizona: "az",
-	arkansas: "ar",
-	california: "ca",
-	colorado: "co",
-	connecticut: "ct",
-	delaware: "de",
-	"district of columbia": "dc",
-	florida: "fl",
-	georgia: "ga",
-	hawaii: "hi",
-	idaho: "id",
-	illinois: "il",
-	indiana: "in",
-	iowa: "ia",
-	kansas: "ks",
-	kentucky: "ky",
-	louisiana: "la",
-	maine: "me",
-	maryland: "md",
-	massachusetts: "ma",
-	michigan: "mi",
-	minnesota: "mn",
-	mississippi: "ms",
-	missouri: "mo",
-	montana: "mt",
-	nebraska: "ne",
-	nevada: "nv",
-	"new hampshire": "nh",
-	"new jersey": "nj",
-	"new mexico": "nm",
-	"new york": "ny",
-	"north carolina": "nc",
-	"north dakota": "nd",
-	ohio: "oh",
-	oklahoma: "ok",
-	oregon: "or",
-	pennsylvania: "pa",
-	"rhode island": "ri",
-	"south carolina": "sc",
-	"south dakota": "sd",
-	tennessee: "tn",
-	texas: "tx",
-	utah: "ut",
-	vermont: "vt",
-	virginia: "va",
-	washington: "wa",
-	"west virginia": "wv",
-	wisconsin: "wi",
-	wyoming: "wy",
-	"puerto rico": "pr",
-}
-
-const STATE_SLUGS = new Set(Object.values(STATE_NAME_TO_SLUG))
-
-/**
- * Is `value` exactly a US state, its full name (e.g. "Texas") or 2-letter abbreviation (e.g. "TX")?
+ * Is `value` a US state or territory name (e.g. "Texas") or 2-letter abbreviation (e.g. "TX")?
  *
  * @returns The canonical 2-letter slug, else null.
- * Whitespace and case insensitive.
- * Rejects anything with extra tokens, so a city that shares a state's name is
- * only matched when it is the whole value.
+ * Whitespace, diacritic, and case insensitive.
+ * Rejects extra tokens so a city sharing a state's name matches only when alone.
  */
 export function usStateSlug(value: string): string | null {
-	const v = value.trim().toLowerCase()
-
-	if (!v) return null
-
-	if (STATE_NAME_TO_SLUG[v]) return STATE_NAME_TO_SLUG[v]!
-
-	if (/^[a-z]{2}$/.test(v) && STATE_SLUGS.has(v)) return v
-
-	return null
+	return lookupUSState(value)?.toLowerCase() ?? null
 }
 
 /**

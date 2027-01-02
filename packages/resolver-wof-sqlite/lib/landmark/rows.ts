@@ -72,6 +72,51 @@ export function landmarkNameKey(written: string): string {
 }
 
 /**
+ * Maximum number of rows scanned from `landmark_name` during prefix autocomplete.
+ */
+export const LANDMARK_PREFIX_SCAN_LIMIT = 80
+
+/**
+ * Deduplicates landmark prefix rows by `qid` (keeping highest `sitelinks`, then `is_primary`),
+ * ranks by `sitelinks`, `importance`, `is_primary`, and `name_key`, and maps to {@link LandmarkHit}.
+ */
+export function rankLandmarkPrefixRows(rows: readonly LandmarkNameTable[], prefix: string, limit = 8): LandmarkHit[] {
+	if (!rows.length) return []
+
+	const written = prefix.trim()
+	const bestByQID = new Map<string, LandmarkNameTable>()
+
+	for (const row of rows) {
+		if (row.code && row.code !== written) continue
+
+		const existing = bestByQID.get(row.qid)
+
+		if (
+			!existing ||
+			row.sitelinks > existing.sitelinks ||
+			(row.sitelinks === existing.sitelinks && row.is_primary > existing.is_primary)
+		) {
+			bestByQID.set(row.qid, row)
+		}
+	}
+
+	const sorted = [...bestByQID.values()].toSorted((a, b) => {
+		if (a.sitelinks !== b.sitelinks) return b.sitelinks - a.sitelinks
+
+		const impA = a.importance ?? 0
+		const impB = b.importance ?? 0
+
+		if (impA !== impB) return impB - impA
+
+		if (a.is_primary !== b.is_primary) return b.is_primary - a.is_primary
+
+		return a.name_key.localeCompare(b.name_key)
+	})
+
+	return landmarkHitsFromRows(sorted.slice(0, Math.max(1, limit)), prefix)
+}
+
+/**
  * Turns the rows under a name's key into hits for that name as it was written.
  *
  * A code written in its own case is an identifier, so it ranks ahead of every word spelled the same.

@@ -24,6 +24,7 @@
  */
 
 export { postal, POSTAL_FAMILY_ID, PostalKind } from "#recognizer/postal.generated"
+export { getPostalRecognizer } from "#recognizer/postal/singleton"
 
 export {
 	acceptingCountries,

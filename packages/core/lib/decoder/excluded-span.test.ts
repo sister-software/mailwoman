@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import { isShapeExcludedPostcode, POSTCODE_SHAPE_EXCLUDED_KEY } from "#decoder/excluded-span"
 import { decodeAsJSON } from "#decoder/serialize/json"
 import { slotNodes } from "#decoder/tree/walk"
-import type { AddressNode } from "#decoder/types"
 
 const node = (tag: AddressNode["tag"], value: string, metadata?: AddressNode["metadata"]): AddressNode => ({
 	tag,

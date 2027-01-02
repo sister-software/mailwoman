@@ -69,6 +69,21 @@ export type BufferLike =
 	| AsyncIterable<string | NodeJS.ArrayBufferView>
 
 /**
+ * Resolves and ensures the parent directory exists for a file-write destination.
+ */
+async function prepareWriteTarget(pathSegments: readonly PathBuilderLike[]): Promise<string> {
+	if (!pathSegments.length) {
+		throw new Error("No file path segments provided.")
+	}
+
+	const filePath = resolvePath(...pathSegments)
+
+	await mkdir(dirname(filePath), { recursive: true })
+
+	return filePath
+}
+
+/**
  * Writes a local text file.
  *
  * A string is written as is.
@@ -100,13 +115,7 @@ export async function writeLocalTextFile<S extends PathBuilderLike[]>(
 	content: string | Promise<string> | Iterable<string> | AsyncIterable<string>,
 	...pathSegments: S
 ): Promise<void> {
-	if (!pathSegments.length) {
-		throw new Error("No file path segments provided.")
-	}
-
-	const filePath = resolvePath(...pathSegments)
-
-	await mkdir(dirname(filePath), { recursive: true })
+	const filePath = await prepareWriteTarget(pathSegments)
 
 	// A string is also an `Iterable<string>` of characters, so it must be handled before the line writer.
 	const resolved = await content
@@ -179,13 +188,7 @@ export async function writeLocalBuffer<S extends PathBuilderLike[]>(
 	content: BufferLike,
 	...pathSegments: S
 ): Promise<void> {
-	if (!pathSegments.length) {
-		throw new Error("No file path segments provided.")
-	}
-
-	const filePath = resolvePath(...pathSegments)
-
-	await mkdir(dirname(filePath), { recursive: true })
+	const filePath = await prepareWriteTarget(pathSegments)
 
 	return writeFile(filePath, content)
 }
@@ -197,13 +200,7 @@ export async function writePrivateTextFile<S extends PathBuilderLike[]>(
 	content: string | Promise<string>,
 	...pathSegments: S
 ): Promise<void> {
-	if (!pathSegments.length) {
-		throw new Error("No file path segments provided.")
-	}
-
-	const filePath = resolvePath(...pathSegments)
-
-	await makeDirectories(dirname(filePath))
+	const filePath = await prepareWriteTarget(pathSegments)
 	// The mode at creation keeps a new file private from the start.
 	// `writeFile` keeps an existing file's mode, so `changeMode` also runs afterwards.
 	await writeFile(filePath, await content, { encoding: "utf8", mode: 0o600 })
@@ -222,13 +219,7 @@ export async function writeLocalFile<S extends PathBuilderLike[]>(
 	content: string | BufferLike,
 	...pathSegments: S
 ): Promise<void> {
-	if (!pathSegments.length) {
-		throw new Error("No file path segments provided.")
-	}
-
-	const filePath = resolvePath(...pathSegments)
-
-	await mkdir(dirname(filePath), { recursive: true })
+	const filePath = await prepareWriteTarget(pathSegments)
 
 	return writeFile(filePath, content)
 }
@@ -247,13 +238,7 @@ export async function appendLocalTextFile<S extends PathBuilderLike[]>(
 	content: string,
 	...pathSegments: S
 ): Promise<void> {
-	if (!pathSegments.length) {
-		throw new Error("No file path segments provided.")
-	}
-
-	const filePath = resolvePath(...pathSegments)
-
-	await mkdir(dirname(filePath), { recursive: true })
+	const filePath = await prepareWriteTarget(pathSegments)
 
 	return appendFile(filePath, content, "utf8")
 }
@@ -368,19 +353,23 @@ export async function copyPath(source: PathBuilderLike, destination: PathBuilder
 	return cp(source.toString(), target, { recursive: true })
 }
 
+async function copySingleFile(source: PathBuilderLike, destination: PathBuilderLike, mode?: number): Promise<void> {
+	const target = destination.toString()
+
+	await mkdir(dirname(target), { recursive: true })
+	await rm(target, { force: true })
+
+	return copyFile(source.toString(), target, mode)
+}
+
 /**
  * Copies one file and replaces whatever is at the destination.
  *
  * The destination is removed first because `copyFile` onto a symlink writes
  * through the link and leaves the link in place.
  */
-export async function copyFileTo(source: PathBuilderLike, destination: PathBuilderLike): Promise<void> {
-	const target = destination.toString()
-
-	await mkdir(dirname(target), { recursive: true })
-	await rm(target, { force: true })
-
-	return copyFile(source.toString(), target)
+export function copyFileTo(source: PathBuilderLike, destination: PathBuilderLike): Promise<void> {
+	return copySingleFile(source, destination)
 }
 
 /**
@@ -390,13 +379,8 @@ export async function copyFileTo(source: PathBuilderLike, destination: PathBuild
  * A clone writes metadata only, so a multi-gigabyte copy finishes at once.
  * On a filesystem without clones the bytes are copied.
  */
-export async function cloneFileTo(source: PathBuilderLike, destination: PathBuilderLike): Promise<void> {
-	const target = destination.toString()
-
-	await mkdir(dirname(target), { recursive: true })
-	await rm(target, { force: true })
-
-	return copyFile(source.toString(), target, constants.COPYFILE_FICLONE)
+export function cloneFileTo(source: PathBuilderLike, destination: PathBuilderLike): Promise<void> {
+	return copySingleFile(source, destination, constants.COPYFILE_FICLONE)
 }
 
 /**

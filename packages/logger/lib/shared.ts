@@ -236,7 +236,7 @@ export const ConsoleLogger: BaseConsoleLogger & { prefix: (label: string, ...arg
 /**
  * Cast an object to a sorted list of non-empty string entries for log rendering.
  */
-export function castToLoggableEntries<T extends Record<string, unknown>>(input: T): [keyof T, string][] {
+function castToLoggableEntries<T extends Record<string, unknown>>(input: T): [keyof T, string][] {
 	return Object.entries(input)
 		.toSorted(([keyA], [keyB]) => keyA.localeCompare(keyB))
 		.filter(([_key, value]) => Boolean(value) && typeof value === "string") as [keyof T, string][]

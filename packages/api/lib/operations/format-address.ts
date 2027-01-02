@@ -56,12 +56,12 @@ export const FormatRequestSchema = z
 export type FormatRequest = z.infer<typeof FormatRequestSchema>
 
 /**
- * Rendered address string, envelope lines, match key, and optional standard diagnostics.
+ * Rendered postal address string, envelope lines, and optional standard diagnostics
+ * (ISO 19160-4 presentation and UPU S42 projection).
  */
 export const FormatResponseSchema = z
 	.object({
 		formatted: z.string(),
-		canonicalKey: z.string(),
 		lines: z.array(z.string()).meta({ description: "Rendered envelope lines in print order." }),
 		standard: PostalStandardSchema.optional().meta({
 			description: "Effective postal standardization profile applied when `standard` was requested.",
@@ -73,7 +73,10 @@ export const FormatResponseSchema = z
 			description: "UPU S42 / ISO 19160-4 `U40.*` element projection when requested or under `upu-s42`.",
 		}),
 	})
-	.meta({ id: "FormatResponse", description: "The rendered address and its canonical match key." })
+	.meta({
+		id: "FormatResponse",
+		description: "The rendered postal address and optional UPU S42 projection (ISO 19160-4 presentation).",
+	})
 
 export type FormatResponse = z.infer<typeof FormatResponseSchema>
 
@@ -84,7 +87,7 @@ export const StampedFormatResponseSchema = stampedResponseSchema(FormatResponseS
 
 const FormatAddress = {
 	operationId: "formatAddress",
-	summary: "Render address components to a string and canonical match key",
+	summary: "Render address components into country-specific postal lines and optional UPU S42 elements",
 	tags: [FormattingTag.name],
 	body: Ref(FormatRequestSchema),
 	response: {

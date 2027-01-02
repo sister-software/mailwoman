@@ -5,13 +5,16 @@ import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/platform-node/fs/
 import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { copyFileTo, removePath, writeLocalBuffer, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
-import { parseJSONStrict } from "@mailwoman/sdk/values/json"
+import { fromBase64URL, toBase64URL, utf8Bytes } from "@mailwoman/sdk/crypto/encoding"
+import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { resolvePath } from "path-ts"
 import { describe, expect, it } from "vitest"
 
-import { fromBase64URL, utf8Text } from "#crypto/base64url"
-import type { ProvenanceManifest, ProvenancePayload } from "#product/provenance"
+import { signEd25519 } from "#crypto/ed25519"
+import { PROVENANCE_PREFIX, type ProvenanceManifest, type ProvenancePayload } from "#product/provenance"
 import { bindArtifacts, encodeProvenanceManifest, verifyProvenanceManifest } from "#runtime/provenance"
+
+const utf8Text = (bytes: Uint8Array<ArrayBuffer>): string => new TextDecoder().decode(bytes)
 
 interface ProvenanceFixtures {
 	trusted_provenance_keys: Record<string, string>
@@ -137,5 +140,53 @@ describe("provenance binding", () => {
 		expect(code(await verifyProvenanceManifest(resolvePath(target, "model.provenance.json"), { trustedKeys }))).toBe(
 			"verified"
 		)
+	})
+
+	it("refuses empty trainer.image, empty parent.run_id, empty kid, or non-base64url signature as malformed", async () => {
+		await using scratch = await copied()
+		const { target } = scratch
+		const path = resolvePath(target, "model.provenance.json")
+		const manifest = await readLocalJSONFile<ProvenanceManifest>(path)
+		const basePayload = parseJSONStrict<ProvenancePayload>(utf8Text(fromBase64URL(manifest.payload)))
+
+		const signRaw = async (payload: ProvenancePayload): Promise<ProvenanceManifest> => {
+			const encoded = toBase64URL(utf8Bytes(stringifyJSON(payload)))
+			const signature = await signEd25519(utf8Bytes(`${PROVENANCE_PREFIX}.${encoded}`), keys.provenance!.privateKeyPEM)
+
+			return {
+				format: "mailwoman-model-provenance/1",
+				payload: encoded,
+				kid: keys.provenance!.kid,
+				signature: toBase64URL(signature),
+			}
+		}
+
+		const emptyImage: ProvenancePayload = {
+			...basePayload,
+			training: {
+				...basePayload.training!,
+				trainer: { ...basePayload.training!.trainer, image: "" },
+			},
+		}
+
+		await writeLocalJSONFile(await signRaw(emptyImage), path)
+		expect(code(await verifyProvenanceManifest(path, { trustedKeys }))).toBe("malformed")
+
+		const emptyParentRun: ProvenancePayload = {
+			...basePayload,
+			training: {
+				...basePayload.training!,
+				parent: { run_id: "", model_sha256: "a".repeat(64) },
+			},
+		}
+
+		await writeLocalJSONFile(await signRaw(emptyParentRun), path)
+		expect(code(await verifyProvenanceManifest(path, { trustedKeys }))).toBe("malformed")
+
+		await writeLocalJSONFile({ ...manifest, kid: "" }, path)
+		expect(code(await verifyProvenanceManifest(path, { trustedKeys }))).toBe("malformed")
+
+		await writeLocalJSONFile({ ...manifest, signature: "not!base64url" }, path)
+		expect(code(await verifyProvenanceManifest(path, { trustedKeys }))).toBe("malformed")
 	})
 })

@@ -38,6 +38,36 @@ export interface POIExecutorLookup {
 	readonly license?: string | null
 }
 
+function uniformPOIField<T extends string>(values: ReadonlyArray<T | null | undefined>): T | null {
+	if (!values.length) return null
+
+	const first = values[0] ?? null
+
+	if (first == null) return null
+
+	return values.every((value) => (value ?? null) === first) ? first : null
+}
+
+/**
+ * Merges one or more {@link POIExecutorLookup} instances, stamping per-hit `source`/`license`
+ * from the owning lookup when absent and reporting uniform `release`/`source`/`license`.
+ */
+export function mergePOILookups(lookups: readonly POIExecutorLookup[]): POIExecutorLookup {
+	return {
+		search: (query) =>
+			lookups.flatMap((lookup) =>
+				lookup.search(query).map((hit) => ({
+					...hit,
+					source: hit.source ?? lookup.source ?? null,
+					license: hit.license ?? lookup.license ?? null,
+				}))
+			),
+		release: uniformPOIField(lookups.map((lookup) => lookup.release)),
+		source: uniformPOIField(lookups.map((lookup) => lookup.source)),
+		license: uniformPOIField(lookups.map((lookup) => lookup.license)),
+	}
+}
+
 /**
  * Query and retrieval context passed to {@link POICompatibilityScorer} after `poi.db` retrieval.
  */

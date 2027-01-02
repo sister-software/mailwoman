@@ -11,7 +11,7 @@
  *   Domain rules preserve ambiguous terms that could otherwise be stripped.
  */
 
-import { foldForKey } from "@mailwoman/codex/address/key"
+import { foldForKey } from "@mailwoman/codex/names/normalize"
 
 /**
  * A canonicalized organization name.

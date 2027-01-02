@@ -5,7 +5,7 @@
  * @file Regression fixtures for the release preflight and the release-list identity.
  */
 
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { makeDirectories, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
@@ -198,7 +198,7 @@ describe("the packed @mailwoman/osm tarball", () => {
 		await packWorkspaceForPublish(workspace, tarball)
 
 		const listing = await runProcess("tar", ["-tzf", tarball])
-		const entries = TextSpliterator.from(listing.stdout).filter(isPresent).toArray()
+		const entries = TextSpliterator.from(listing.stdout).filter(isTruthy).toArray()
 
 		expect(entries.length).toBeGreaterThan(0)
 		expect(collectDataFileEntries(entries)).toEqual([])

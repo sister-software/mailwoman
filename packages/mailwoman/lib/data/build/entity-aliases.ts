@@ -26,7 +26,6 @@ import {
 	writeLayerCoverage,
 	writeLayerManifest,
 } from "@mailwoman/core/layers"
-import { isoDate } from "@mailwoman/core/utils"
 import { CoverageBasis, EpistemicStatus, NameKind } from "@mailwoman/evidence"
 import { assertAdmissibleLicenseExpression } from "@mailwoman/license/obligations"
 import { LayerTier } from "@mailwoman/license/publication"
@@ -50,8 +49,10 @@ import {
 	type POIDatabase,
 } from "@mailwoman/resolver-wof-sqlite/poi"
 import { detectNameScript } from "@mailwoman/resolver-wof-sqlite/schema/name-variant"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import { shortCellToInt } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { applyBulkWritePragmas } from "@mailwoman/sqlite/pragmas"
 import { sealDatabase } from "@mailwoman/sqlite/sealed/db"
 import { cellToParent, latLngToCell } from "@sister.software/h3"
 import { basename, dirname, resolvePath } from "path-ts"
@@ -330,7 +331,7 @@ export async function buildCSVEntityAliasesDatabase(
 	{
 		using kdb = new DatabaseClient<POIDatabase>(options.output)
 
-		kdb.exec("PRAGMA page_size=8192; PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;")
+		applyBulkWritePragmas(kdb, { pageSize: 8192 })
 
 		await createPOIStagingTables(kdb)
 		await createPOINameTable(kdb)

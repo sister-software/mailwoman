@@ -58,11 +58,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { resolveFSTPath, runAutocomplete } from "#autocomplete/core"
 import { activateInstallation, LayerCatalog, replaceActiveSelection } from "#data/catalog"
 import { existingWOFDatabasePaths } from "#engine/resolver-backend"
-import { openBANRegionDatabases } from "#geocode/layers/ban"
 import { gazetteerFSTScope, selectedParsePriorArtifacts } from "#geocode/layers/fst"
-import { nationalAddressLayerPath, OvertureNationalDatabaseProvider } from "#geocode/layers/national-overture"
+import { nationalAddressLayerPath } from "#geocode/layers/national-overture"
 import { openOSMRegionDatabases } from "#geocode/layers/osm"
 import { layerDatabasePath, layerDatabases, resolveLayerDatabasePath } from "#geocode/layers/paths"
+import { openNationalRegisterDatabases } from "#geocode/layers/registers"
 import { createGeocodeSessionOptions } from "#geocode/options"
 import { GenerationServices, registerGenerationServices } from "#geocode/session/services"
 import { nationalRegistersLayer, NationalRegistersLayerService, osmLayer } from "#services/entry/node"
@@ -190,8 +190,8 @@ describe("BAN on the active selection, against its conventional path on the same
 
 		await replaceActiveSelection(selected, { basedOn: null, set: [installed.entry] })
 
-		using before = await openBANRegionDatabases(legacy)
-		using after = await openBANRegionDatabases(selected)
+		using before = await openNationalRegisterDatabases(legacy)
+		using after = await openNationalRegisterDatabases(selected)
 
 		const differences = (
 			await Promise.all(
@@ -268,7 +268,7 @@ describe("overlapping national sources", () => {
 		])
 
 		{
-			using provider = await openBANRegionDatabases(root)
+			using provider = await openNationalRegisterDatabases(root)
 
 			expect(await provider.for("fr").addressPoints?.find(FR_QUERIES[0]!)).toMatchObject({ source: "ban:fr" })
 			// A miss in the first source is its answer.
@@ -278,7 +278,7 @@ describe("overlapping national sources", () => {
 
 		await removePath(resolveDirectory(ban.path))
 
-		using fallback = await openBANRegionDatabases(root)
+		using fallback = await openNationalRegisterDatabases(root)
 
 		expect(await fallback.for("fr").addressPoints?.find(FR_QUERIES[0]!)).toMatchObject({ source: "openstreetmap:fr" })
 	})
@@ -428,8 +428,8 @@ describe("national Overture on the active selection, against its conventional pa
 
 		await replaceActiveSelection(selected, { basedOn: null, set: [installed.entry] })
 
-		using before = await OvertureNationalDatabaseProvider.create(legacy)
-		using after = await OvertureNationalDatabaseProvider.create(selected)
+		using before = await openNationalRegisterDatabases(legacy)
+		using after = await openNationalRegisterDatabases(selected)
 
 		const queries = [
 			{ street: "Via del Corso", number: "1", postcode: "00186", bbox: null },

@@ -18,11 +18,11 @@
  *   It is never defaulted, because a default reads the same as a measurement to everyone downstream.
  */
 
-import { isPlainObject } from "@mailwoman/core/values/objects"
 import type { LayerTier } from "@mailwoman/license/publication"
 import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { resolvePackagePathFrom } from "@mailwoman/platform-node/module/resolve-from"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { isPlainObject } from "@mailwoman/sdk/values/objects"
 import type { PathBuilderLike } from "path-ts"
 
 /**

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   cedex, Courrier d'Entreprise à Distribution EXceptionnelle (La Poste business routing, NF Z 10-011 §3.4).

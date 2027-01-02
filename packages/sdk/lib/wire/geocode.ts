@@ -41,27 +41,38 @@ export type ComponentTag =
 	| "locality_unit"
 
 /**
+ * Every geocoder resolution tier, most precise first.
+ */
+export const RESOLUTION_TIERS = [
+	"address_point",
+	"interpolated",
+	"intersection",
+	"street",
+	"postcode",
+	"admin",
+	"venue",
+	"plus_code",
+	"digipin",
+	"spatial_id",
+	"coordinate",
+	"h3",
+	"geohash",
+] as const
+
+/**
  * Geocoder resolution tier that produced a coordinate.
  */
-export type ResolutionTier =
-	| "address_point"
-	| "interpolated"
-	| "intersection"
-	| "street"
-	| "postcode"
-	| "admin"
-	| "venue"
-	| "plus_code"
-	| "digipin"
-	| "spatial_id"
-	| "coordinate"
-	| "h3"
-	| "geohash"
+export type ResolutionTier = (typeof RESOLUTION_TIERS)[number]
+
+/**
+ * Epistemic statuses describing what the evidence permits claiming about a returned value.
+ */
+const EPISTEMIC_STATUSES = ["designated", "observed", "derived", "inferred", "unresolved"] as const
 
 /**
  * Epistemic status describing what the evidence permits claiming about a returned value.
  */
-export type EpistemicStatus = "designated" | "observed" | "derived" | "inferred" | "unresolved"
+export type EpistemicStatus = (typeof EPISTEMIC_STATUSES)[number]
 
 /**
  * Input register selection for `POST /geocode`.
@@ -292,12 +303,18 @@ export interface OutcomeProbability {
 }
 
 /**
+ * Addressing hierarchy of a decoded address tree.
+ * `japanese` currently uses the Western hierarchy.
+ */
+export type AddressSystem = "western" | "japanese" | (string & {})
+
+/**
  * Decoded address tree returned when `include_tree` is enabled on `/geocode`.
  */
 export interface AddressTree {
 	raw: string
 	roots: AddressNode[]
-	system?: "western" | "japanese" | (string & {}) | null
+	system?: AddressSystem | null
 	country?: string
 	localeCountry?: { country: string; confidence: number }
 	outcomeDistribution?: readonly OutcomeProbability[] | null

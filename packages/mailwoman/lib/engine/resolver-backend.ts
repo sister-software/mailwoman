@@ -247,13 +247,16 @@ export async function existingWOFDatabasePaths(
 	dataRoot: PathBuilderLike = dataRootPath(),
 	catalog?: LayerCatalog
 ): Promise<string[]> {
-	if (!explicit) {
+	const envExplicit = !explicit && $public.MAILWOMAN_WOF_DB ? extractDelimited($public.MAILWOMAN_WOF_DB) : null
+	const effectiveExplicit = explicit ?? envExplicit
+
+	if (!effectiveExplicit) {
 		const selected = await selectedWOFExtracts(dataRoot, catalog)
 
 		if (selected) return selected
 	}
 
-	const candidates = explicit ?? wofExtractPaths(dataRoot)
+	const candidates = effectiveExplicit ?? wofExtractPaths(dataRoot)
 	const existing: string[] = []
 
 	for (const databasePath of candidates) {

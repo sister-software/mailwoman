@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { workspacePath } from "@mailwoman/platform-node/paths"
 import { JSONSpliterator } from "spliterator"
 import { describe, expect, it } from "vitest"
@@ -97,7 +97,7 @@ describe("NAD address records", () => {
 
 		// Row 4 (Yellowstone) has no house number and row 11 the state `ZZ`, so 10 of the 12 rows emit.
 		// Rows without a postal city or a ZIP Code still place a point.
-		expect(records.filter(isPresent)).toHaveLength(10)
+		expect(records.filter(isTruthy)).toHaveLength(10)
 		expect(records[3]).toBeNull()
 		expect(records[10]).toBeNull()
 		expect(records[6]?.country).toBe("PR")

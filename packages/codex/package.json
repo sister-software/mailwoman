@@ -1,7 +1,7 @@
 {
 	"name": "@mailwoman/codex",
 	"version": "14.0.1",
-	"description": "Per-country postal address formatter, layout validator, canonical match keys, and postal reference tables.",
+	"description": "Per-country postal address formatter, layout validator, and postal reference tables.",
 	"keywords": [
 		"address-formatting",
 		"international-addresses",
@@ -16,7 +16,7 @@
 	"bugs": {
 		"url": "https://github.com/sister-software/mailwoman/issues"
 	},
-	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"license": "Apache-2.0",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/sister-software/mailwoman.git",
@@ -35,6 +35,8 @@
 		"out/us/street-suffix.json",
 		"lib/support/targets.json",
 		"out/support/targets.json",
+		"LICENSE",
+		"NOTICE",
 		"README.md",
 		"README.*.md"
 	],
@@ -64,11 +66,11 @@
 		"access": "public"
 	},
 	"dependencies": {
+		"@mailwoman/registry": "workspace:*",
 		"spliterator": "^11.0.0",
 		"type-fest": "^6.0.3"
 	},
 	"devDependencies": {
-		"@mailwoman/annotations": "workspace:*",
 		"@mailwoman/platform-node": "workspace:*",
 		"@mailwoman/sdk": "workspace:*"
 	}

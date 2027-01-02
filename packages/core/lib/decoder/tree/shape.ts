@@ -11,11 +11,10 @@
  */
 
 import type { ComponentTag } from "@mailwoman/codex/component"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import { flatten } from "#decoder/serialize/tuples"
 import { walkNodes } from "#decoder/tree/walk"
-import type { AddressNode, AddressTree } from "#decoder/types"
-
 /**
  * The separator between consecutive component tags in a canonical ordered shape string.
  *

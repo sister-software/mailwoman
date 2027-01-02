@@ -31,6 +31,7 @@ import type { PathBuilderLike } from "path-ts"
 
 import type { RegisterDecisions } from "#corpus-inputs"
 import { readAddressSourceRegister } from "#register"
+import { firstSentence } from "#terms"
 
 /**
  * The table mapping each US address source id to the register rows its data comes from.
@@ -54,8 +55,6 @@ export async function readUSSitusSources(
 
 	return (await readLocalJSONFile<{ sources: Record<string, readonly string[]> }>(path)).sources
 }
-
-const firstSentence = (text: string): string => text.split(/(?<=[.!?])\s/u, 1)[0]!
 
 /**
  * One register row's standing for the layer's operations, or null when it permits them all.

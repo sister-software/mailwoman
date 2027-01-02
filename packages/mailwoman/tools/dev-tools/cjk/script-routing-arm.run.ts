@@ -21,11 +21,12 @@
  *     node packages/mailwoman/tools/dev-tools/cjk/script-routing-arm.run.ts --out-json <path>
  */
 
-import { decodeAsJSON, type AddressTree } from "@mailwoman/core/decoder"
+import { decodeAsJSON } from "@mailwoman/core/decoder"
 import { carriesFamilySegment, FAMILY_SCRIPTS, NeuralAddressClassifier, scriptFamilyForText } from "@mailwoman/neural"
 import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { computeQueryShape, type QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import { loadRegressionCases } from "#tools/eval-harness/gauntlet/cases/load"
 

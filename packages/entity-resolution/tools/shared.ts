@@ -6,7 +6,7 @@
  */
 
 import { makeLcg } from "@mailwoman/core/math/random"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { SourceHeaderSyntax, spdxHeaderText } from "@mailwoman/license/workspace-policy"
 import { block, gbtScore, trainGBT, type GBTOpts, type TermFrequencyTable } from "@mailwoman/match"
 import { makeDirectories, writeLocalFile } from "@mailwoman/platform-node/fs/writers"
@@ -94,7 +94,7 @@ export function orgTokens(s: string): Set<string> {
  * Join the four US address columns into one line, dropping blanks.
  */
 export const addr = (line: string, city: string, st: string, zip: string): string =>
-	[norm(line), norm(city), norm(st), norm(zip)].filter(isPresent).join(", ")
+	[norm(line), norm(city), norm(st), norm(zip)].filter(isTruthy).join(", ")
 
 /**
  * Population standard deviation; `0` on an empty sample, because these feed

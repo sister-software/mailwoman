@@ -11,7 +11,7 @@ import { formatAddress } from "@mailwoman/codex/address/format"
 import type { ComponentDict } from "@mailwoman/codex/address/render"
 import { PostalStandard } from "@mailwoman/codex/address/standardize"
 import type { ComponentTag } from "@mailwoman/codex/component"
-import { walkNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import {
 	ComponentMatchGrade,
 	type FieldProvenanceKind,
@@ -24,6 +24,7 @@ import {
 } from "@mailwoman/core/geocode"
 import type { AddressPointRecord, WorkBudgetTracker } from "@mailwoman/core/resolver"
 import { assertOSMStandardizationAccepted } from "@mailwoman/license/refusals"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 import { foldHanComparisonText, foldLocalityEquivalenceKey } from "#geocode/result/standardized/equivalence"
 import { deriveComponentMatchGrades, diffStandardizedFields } from "#geocode/result/standardized/grades"

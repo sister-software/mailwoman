@@ -7,12 +7,12 @@
  *   fold `ü`→`u`, so `Munchen`→`München` is exact on the candidate table and not on FTS.
  */
 
-import type { AddressNode } from "@mailwoman/core/decoder"
 import type { ResolverBackend } from "@mailwoman/core/resolver"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { findPostcodeCountryScope } from "@mailwoman/resolver"
 import { WOFCandidateTableLookup } from "@mailwoman/resolver-wof-sqlite"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { JSONSpliterator } from "spliterator"
 
 import { conventionCandidateDBPath } from "#engine/resolver-backend"

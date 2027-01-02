@@ -14,7 +14,6 @@ import {
 	AUTOCOMPLETE_MAX_LIMIT,
 	type AutocompleteQueryOptions,
 	type AutocompleteRouteResponse,
-	type AutocompleteSuggestion,
 } from "@mailwoman/resolver-wof-wasm/remote/autocomplete"
 import { LandmarkSource } from "@mailwoman/resolver-wof-wasm/remote/landmark"
 import {
@@ -22,6 +21,7 @@ import {
 	type AutocompleteRouterAdapters,
 	type UnifiedAutocompleteSuggestion,
 } from "@mailwoman/resolver/autocomplete"
+import type { AutocompleteSuggestion } from "@mailwoman/sdk/wire/autocomplete"
 import { shortCellToInt } from "@mailwoman/spatial"
 import { latLngToCell } from "@sister.software/h3"
 import {

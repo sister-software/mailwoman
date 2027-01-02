@@ -6,8 +6,7 @@
  */
 
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
-
-import type { AddressNode, AddressTree } from "#decoder/types"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 
 function outlineLines(node: AddressNode, depth: number, lines: string[], metadata: boolean): void {
 	const stated =

@@ -25,13 +25,13 @@
 
 import { ISO2_TO_NAME, CountryISO2 } from "@mailwoman/codex/country"
 import { POSTAL_REGIMES } from "@mailwoman/codex/country/postal-regimes"
-import { isoDate } from "@mailwoman/core/utils"
 import { dataRootPath } from "@mailwoman/platform-node/data-root"
 import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { readScopeConfig } from "@mailwoman/platform-node/repo/scope-config"
 import { parseArguments } from "@mailwoman/platform-node/scripting/arguments"
 import { groupingsOf } from "@mailwoman/registry/groupings"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import { type PathBuilderLike, relative } from "path-ts"
 
 import {

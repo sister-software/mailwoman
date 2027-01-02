@@ -5,10 +5,16 @@ import { normalizeStreetForKey } from "@mailwoman/resolver-wof-sqlite/labels/str
 import {
 	clampStreetPrefixLimit,
 	crossingAdjStatement,
+	type CrossingAdjRow,
 	crossingsNearStatement,
 	crossingsStatement,
+	rankCrossingCompletionRows,
+	rankStreetPrefixRows,
 	streetH3PrefixStatement,
+	type StreetInPlaceRow,
+	type StreetNearRow,
 	streetPlacePrefixStatement,
+	type StreetPrefixRow,
 	streetsInPlacesStatement,
 	streetsNearStatement,
 	type CrossingCompletionHit,
@@ -28,41 +34,6 @@ import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import type { RangeDatabase } from "#httpvfs/database"
 
 const DEFAULT_CROSSING_NEAR_RADIUS_M = 15_000
-
-interface StreetInPlaceRow {
-	id: number
-	name: string
-	latitude: number
-	longitude: number
-	meters: number
-}
-
-interface StreetNearRow {
-	id: number
-	name: string
-	points: string
-	meters: number
-}
-
-interface StreetPrefixRow {
-	place_id?: number
-	street_id: number
-	name_key: string
-	name: string
-	latitude: number
-	longitude: number
-	meters: number
-}
-
-interface CrossingAdjRow {
-	street_id: number
-	other_key: string
-	other_name: string
-	crossing_id: number
-	latitude: number
-	longitude: number
-	nodes: number
-}
 
 /**
  * Optional manifest-supplied capabilities so cold Workers avoid probing `sqlite_master`.
@@ -236,53 +207,7 @@ export class RangeStreetTable implements StreetTableLookup {
 			rows = await this.#database.query<StreetPrefixRow>(...streetH3PrefixStatement(query.prefix, h3Cells, scanLimit))
 		}
 
-		if (!rows.length) return []
-
-		const deduped = new Map<string, StreetPrefixHit>()
-
-		for (const row of rows) {
-			const existing = deduped.get(row.name_key)
-
-			if (!existing || row.meters > existing.meters) {
-				deduped.set(row.name_key, {
-					streetID: row.street_id,
-					name: row.name,
-					nameKey: row.name_key,
-					lat: row.latitude,
-					lon: row.longitude,
-					meters: row.meters,
-					...(typeof row.place_id === "number" ? { placeID: row.place_id } : {}),
-				})
-			}
-		}
-
-		const hits = [...deduped.values()]
-
-		if (query.near && hits.length > 1) {
-			const near = query.near
-
-			hits.sort((a, b) => {
-				const aExact = a.nameKey === key ? 0 : 1
-				const bExact = b.nameKey === key ? 0 : 1
-
-				if (aExact !== bExact) return aExact - bExact
-
-				return (
-					haversine(near.lat, near.lon, a.lat, a.lon, "meters") - haversine(near.lat, near.lon, b.lat, b.lon, "meters")
-				)
-			})
-		} else {
-			hits.sort((a, b) => {
-				const aExact = a.nameKey === key ? 0 : 1
-				const bExact = b.nameKey === key ? 0 : 1
-
-				if (aExact !== bExact) return aExact - bExact
-
-				return b.meters - a.meters || a.nameKey.localeCompare(b.nameKey)
-			})
-		}
-
-		return hits.slice(0, limit)
+		return rankStreetPrefixRows(rows, key, limit, query.near)
 	}
 
 	/**
@@ -310,56 +235,7 @@ export class RangeStreetTable implements StreetTableLookup {
 			...crossingAdjStatement([...seedByID.keys()], query.secondPrefix, Math.min(50, limit * 4))
 		)
 
-		if (!rows.length) return []
-
-		const deduped = new Map<string, CrossingCompletionHit>()
-		const near = query.near
-
-		for (const row of rows) {
-			const firstStreet = seedByID.get(row.street_id) ?? query.firstStreet.trim()
-
-			const hit: CrossingCompletionHit = {
-				crossingID: row.crossing_id,
-				firstStreet,
-				secondStreet: row.other_name,
-				secondKey: row.other_key,
-				lat: row.latitude,
-				lon: row.longitude,
-				nodes: row.nodes,
-			}
-
-			const existing = deduped.get(row.other_key)
-
-			if (!existing) {
-				deduped.set(row.other_key, hit)
-
-				continue
-			}
-
-			if (near) {
-				const existingDist = haversine(near.lat, near.lon, existing.lat, existing.lon, "meters")
-				const nextDist = haversine(near.lat, near.lon, hit.lat, hit.lon, "meters")
-
-				if (nextDist < existingDist) {
-					deduped.set(row.other_key, hit)
-				}
-			} else if (hit.nodes > existing.nodes) {
-				deduped.set(row.other_key, hit)
-			}
-		}
-
-		const results = [...deduped.values()]
-
-		if (near) {
-			results.sort(
-				(a, b) =>
-					haversine(near.lat, near.lon, a.lat, a.lon, "meters") - haversine(near.lat, near.lon, b.lat, b.lon, "meters")
-			)
-		} else {
-			results.sort((a, b) => b.nodes - a.nodes || a.secondKey.localeCompare(b.secondKey))
-		}
-
-		return results.slice(0, limit)
+		return rankCrossingCompletionRows(rows, seedByID, query.firstStreet.trim(), limit, query.near)
 	}
 
 	async #resolveFirstStreetSeeds(

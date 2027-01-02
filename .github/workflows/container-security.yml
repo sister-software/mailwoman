@@ -31,29 +31,7 @@ jobs:
           persist-credentials: false
 
       - name: Validate tracked CycloneDX VEX documents
-        run: |
-          node -e '
-            const fs = require("node:fs");
-            const path = require("node:path");
-            const dir = "docker/vex";
-            for (const entry of fs.readdirSync(dir)) {
-              if (!entry.endsWith(".vex.json")) continue;
-              const full = path.join(dir, entry);
-              const doc = JSON.parse(fs.readFileSync(full, "utf8"));
-              if (doc.bomFormat !== "CycloneDX" || !Array.isArray(doc.vulnerabilities)) {
-                throw new Error("Invalid CycloneDX VEX document: " + full);
-              }
-              for (const v of doc.vulnerabilities) {
-                if (!v.id || !v.analysis?.state || !v.analysis?.detail) {
-                  throw new Error("Incomplete VEX entry in " + full + ": " + JSON.stringify(v));
-                }
-                if (v.analysis.state === "not_affected" && !v.analysis.justification) {
-                  throw new Error("Missing not_affected justification in " + full + ": " + v.id);
-                }
-              }
-              console.log("OK:", full);
-            }
-          '
+        run: node docker/verify-vex.mjs docker/vex
 
       - name: Scan latest slim image with Trivy (CVSS >= 7.0)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0

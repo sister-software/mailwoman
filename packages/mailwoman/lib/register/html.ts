@@ -6,7 +6,7 @@
  */
 
 import { formatPercent } from "@mailwoman/core/math/stats"
-import { escapeHTML } from "@mailwoman/core/strings/escape"
+import { escapeHTML } from "@mailwoman/sdk/strings/format"
 
 import type { AddressRegisterAuditReport } from "#register/audit"
 

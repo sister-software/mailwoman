@@ -12,7 +12,6 @@
  */
 
 import { OVERTURE_GAZETTEER_RELEASE as DEFAULT_OVERTURE_RELEASE } from "@mailwoman/core/asset/overture-pins"
-import { createPhaseClock, formatPhaseTimings, isoDate, type PhaseTiming } from "@mailwoman/core/utils"
 import { md5File } from "@mailwoman/platform-node/crypto/hash"
 import { dataRootPath, wofReposPath } from "@mailwoman/platform-node/data-root"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
@@ -21,6 +20,7 @@ import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import type { OvertureWOFMatchDatabase } from "@mailwoman/resolver-wof-sqlite/schema/overture-match"
+import { createPhaseClock, formatPhaseTimings, isoDate, type PhaseTiming } from "@mailwoman/sdk/values/time"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { sealDatabase } from "@mailwoman/sqlite/sealed/db"
 import { PathBuilder, type PathBuilderLike } from "path-ts"

@@ -44,6 +44,7 @@ import {
 	normalizeStreetForKeyLocale,
 	parseStreetLocale,
 } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { resolvePath } from "path-ts"
 import { CSVSpliterator } from "spliterator"
 import { Globerator } from "spliterator/node/fs"
@@ -54,14 +55,7 @@ import { stableSourceIDFromParts } from "#adapters/source-id"
 import { composeHouseNumber } from "#adapters/street/line"
 import { SourceRegister } from "#registers"
 import { present } from "#sdk/adapters/present"
-import {
-	AddressRole,
-	type AdapterOptions,
-	type CanonicalRow,
-	type CorpusAdapter,
-	countDropped,
-	SurfaceOrigin,
-} from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, countDropped, SurfaceOrigin } from "#types"
 
 /**
  * Registry id for this adapter, stamped into every row it emits.

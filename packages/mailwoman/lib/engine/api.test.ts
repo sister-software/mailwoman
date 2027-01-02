@@ -3,11 +3,11 @@
 
 import { createMailwomanAPI } from "@mailwoman/api"
 import { OSM_ATTRIBUTION_HEADER } from "@mailwoman/api-kit"
-import type { AddressTree } from "@mailwoman/core/decoder"
 import { ScopeStrength, type ResolverBackend } from "@mailwoman/core/resolver"
 import { OSMStandardizationRefusedError } from "@mailwoman/license/refusals"
 import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { ServiceRegistry } from "async-init"
 import { afterAll, afterEach, describe, expect, test, vi } from "vitest"
 

@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { utf8Bytes } from "@mailwoman/sdk/crypto/encoding"
 import { describe, expect, it, vi } from "vitest"
 
-import { utf8Bytes } from "#crypto/base64url"
 import { generateEd25519KeyPair, signEd25519 } from "#crypto/ed25519"
 import { DEFAULT_SIGNATURE_VERIFIER, type SignatureVerifier } from "#crypto/verifier"
 

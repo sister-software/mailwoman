@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { escapeHTML } from "@mailwoman/core/strings/escape"
+import { escapeHTML } from "@mailwoman/sdk/strings/format"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { GeoFeatureCollection, PointLiteral } from "@mailwoman/spatial"
 import { layers, namedFlavor } from "@protomaps/basemaps"

@@ -9,7 +9,6 @@
  */
 
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
-import { isoDate } from "@mailwoman/core/utils"
 import { sha256File } from "@mailwoman/platform-node/crypto/hash"
 import { currentSourcePath, dataRootPath } from "@mailwoman/platform-node/data-root"
 import { tryReadLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
@@ -26,6 +25,7 @@ import {
 import type { StreetTableDatabase } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import type { LatLonBounds } from "@mailwoman/spatial/bbox"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { resolvePath, type PathBuilderLike } from "path-ts"

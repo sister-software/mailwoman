@@ -7,8 +7,8 @@
  */
 
 import type { BIOLabel } from "@mailwoman/codex/component"
-import type { AddressNode, DecoderToken } from "@mailwoman/core/decoder/types"
-
+import type { DecoderToken } from "@mailwoman/core/decoder/types"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 /**
  * Construct a DecoderToken — confidence defaults to 1.0 for fixture brevity.
  */

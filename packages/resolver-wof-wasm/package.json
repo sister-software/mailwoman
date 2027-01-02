@@ -69,7 +69,6 @@
 		"@mailwoman/codex": "workspace:*",
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/logger": "workspace:*",
-		"@mailwoman/match": "workspace:*",
 		"@mailwoman/platform-node": "workspace:*",
 		"@mailwoman/postcode": "workspace:*",
 		"@mailwoman/resolver": "workspace:*",

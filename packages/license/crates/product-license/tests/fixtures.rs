@@ -153,3 +153,58 @@ fn a_manifest_signed_here_verifies_and_a_mislabeled_key_never_signs() {
 	write_manifest(&path, &encode_manifest(&payload, Some(&signer)).unwrap()).unwrap();
 	assert_eq!(verify_manifest(&path, &trust, true).code(), "verified");
 }
+
+#[test]
+fn empty_trainer_image_parent_run_id_kid_or_bad_signature_are_malformed() {
+	let keys = read("keys.json");
+	let trust = trust(&read("provenance.json")["trusted_provenance_keys"]);
+	let key = signing_key_from_pem(keys["provenance"]["privateKeyPEM"].as_str().unwrap()).unwrap();
+	let signer = ProvenanceSigner::new(keys["provenance"]["kid"].as_str().unwrap(), key).unwrap();
+	let dir = copy_fixture();
+	let path = dir.path().join("model.provenance.json");
+	let manifest: ProvenanceManifest = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+	let base_payload = read_payload(&manifest).unwrap();
+
+	let sign_raw = |payload: &product_license::provenance::ProvenancePayload| {
+		use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+		use base64::Engine;
+		use ed25519_dalek::Signer;
+		let encoded = URL_SAFE_NO_PAD.encode(serde_json::to_vec(payload).unwrap());
+		let sig = signer
+			.key
+			.sign(format!("{}.{}", product_license::provenance::PROVENANCE_PREFIX, encoded).as_bytes());
+		ProvenanceManifest {
+			format: product_license::provenance::MANIFEST_FORMAT.to_owned(),
+			payload: encoded,
+			kid: Some(signer.kid.clone()),
+			signature: Some(URL_SAFE_NO_PAD.encode(sig.to_bytes())),
+		}
+	};
+
+	let mut empty_image = base_payload.clone();
+	empty_image.training.as_mut().unwrap().trainer.image = Some(String::new());
+	write_manifest(&path, &sign_raw(&empty_image)).unwrap();
+	assert_eq!(verify_manifest(&path, &trust, true).code(), "malformed");
+
+	let mut empty_parent_run = base_payload.clone();
+	empty_parent_run.training.as_mut().unwrap().parent = Some(product_license::provenance::RunParent {
+		run_id: Some(String::new()),
+		model_sha256: "a".repeat(64),
+	});
+	write_manifest(&path, &sign_raw(&empty_parent_run)).unwrap();
+	assert_eq!(verify_manifest(&path, &trust, true).code(), "malformed");
+
+	let empty_kid = ProvenanceManifest {
+		kid: Some(String::new()),
+		..manifest.clone()
+	};
+	write_manifest(&path, &empty_kid).unwrap();
+	assert_eq!(verify_manifest(&path, &trust, true).code(), "malformed");
+
+	let bad_sig = ProvenanceManifest {
+		signature: Some("not!base64url".to_owned()),
+		..manifest
+	};
+	write_manifest(&path, &bad_sig).unwrap();
+	assert_eq!(verify_manifest(&path, &trust, true).code(), "malformed");
+}

@@ -228,15 +228,15 @@ describe("convertONNXToMWN1", () => {
 		expect((header.flags & MWN1Flag.EnvironmentHead) !== 0).toBe(true)
 	})
 
-	test("respects explicit opts.byteWindow over graph.input and falls back to 32 when dynamic or absent", () => {
+	test("respects explicit opts.byteWindow over graph.input and falls back to 48 when dynamic or absent", () => {
 		const onnx48 = buildMinimalQuantizedByteStemONNX({ byteIDsDims: [1, "sequence", 48] })
 		expect(isQuantizedByteStemONNX(onnx48)).toBe(true)
 		expect(readMWN1HeaderFields(convertONNXToMWN1(onnx48, { byteWindow: 64 })).byteWindow).toBe(64)
 
 		const onnxDynamic = buildMinimalQuantizedByteStemONNX({ byteIDsDims: ["batch", "sequence", "window"] })
-		expect(readMWN1HeaderFields(convertONNXToMWN1(onnxDynamic)).byteWindow).toBe(32)
+		expect(readMWN1HeaderFields(convertONNXToMWN1(onnxDynamic)).byteWindow).toBe(48)
 
 		const onnxNoInputs = buildMinimalQuantizedByteStemONNX({ byteIDsDims: null })
-		expect(readMWN1HeaderFields(convertONNXToMWN1(onnxNoInputs)).byteWindow).toBe(32)
+		expect(readMWN1HeaderFields(convertONNXToMWN1(onnxNoInputs)).byteWindow).toBe(48)
 	})
 })

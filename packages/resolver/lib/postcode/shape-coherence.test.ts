@@ -1,14 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import {
-	decodeAsJSON,
-	isShapeExcludedPostcode,
-	walkNodes,
-	type AddressNode,
-	type AddressTree,
-} from "@mailwoman/core/decoder"
+import { decodeAsJSON, isShapeExcludedPostcode, walkNodes } from "@mailwoman/core/decoder"
 import type { ResolverBackend } from "@mailwoman/core/resolver"
+import type { AddressNode, AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { describe, expect, it } from "vitest"
 
 import { applyPostcodeShapeCoherence } from "#postcode"

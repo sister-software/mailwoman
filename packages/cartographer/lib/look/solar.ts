@@ -6,7 +6,7 @@
  * and coordinate projections for Mailwoman Earth's WebGL2 shaders and MapLibre lighting APIs.
  */
 
-import { clamp, smoothstep } from "@mailwoman/core/math/numeric"
+import { clamp, smoothstep } from "@mailwoman/sdk/math/numeric"
 
 import type { SolarState } from "#look/types"
 

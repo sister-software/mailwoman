@@ -60,8 +60,8 @@
 		"access": "public"
 	},
 	"dependencies": {
-		"@mailwoman/annotations": "workspace:*",
 		"@mailwoman/codex": "workspace:*",
+		"@mailwoman/sdk": "workspace:*",
 		"@mailwoman/spatial": "workspace:*",
 		"spliterator": "^11.0.0"
 	},

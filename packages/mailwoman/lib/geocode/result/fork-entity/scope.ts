@@ -5,7 +5,7 @@
  *   Country-scope and country-centroid anchor helpers for the fork-entity and venue probes.
  */
 
-import { collectNodes, type AddressNode } from "@mailwoman/core/decoder"
+import { collectNodes } from "@mailwoman/core/decoder"
 import type { DefaultCountry } from "@mailwoman/core/resolver"
 import {
 	normalizeLocalityForKey,
@@ -13,6 +13,7 @@ import {
 	streetLocaleForCountry,
 	streetLocaleForSurface,
 } from "@mailwoman/resolver-wof-sqlite/labels/street"
+import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 
 /**
  * Normalizes an optional ISO 3166-1 alpha-2 country code for POI query pushdown.

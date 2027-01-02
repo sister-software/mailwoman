@@ -12,6 +12,7 @@ use std::fmt;
 use std::str::FromStr;
 
 use mtf_channels::byte_units::is_combining_mark;
+use mtf_channels::route::is_js_space;
 use serde::{Deserialize, Serialize};
 
 /// Canonical address component tags matching `COMPONENT_TAGS` in `@mailwoman/codex/component`.
@@ -374,24 +375,6 @@ fn closer_opener(c: char) -> Option<char> {
 
 fn is_apostrophe(c: char) -> bool {
     matches!(c, '\'' | '\u{2019}')
-}
-
-/// JavaScript `\s` whitespace predicate (`trimBoundary` / `emitSpans`).
-fn is_js_space(c: char) -> bool {
-    matches!(
-        c,
-        '\u{9}'..='\u{d}'
-            | '\u{20}'
-            | '\u{a0}'
-            | '\u{1680}'
-            | '\u{2000}'..='\u{200a}'
-            | '\u{2028}'
-            | '\u{2029}'
-            | '\u{202f}'
-            | '\u{205f}'
-            | '\u{3000}'
-            | '\u{feff}'
-    )
 }
 
 /// Trims leading and trailing non-word punctuation from `[start, end)` in Unicode scalar indices,

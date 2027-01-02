@@ -9,12 +9,11 @@
  *   Invalid or incomplete entries cause {@linkcode readActivityLexicon} to throw.
  */
 
+import { type LocaleScopeMatch, resolveLocaleScope } from "@mailwoman/core/locale/scope"
 import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { resolvePackagedDataPath } from "@mailwoman/platform-node/module/packaged-data"
 import { isIdentical } from "@mailwoman/platform-node/values/identical"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
-import type { LocaleScopeMatch } from "@mailwoman/variant-aliases"
-import { resolveLocaleScope } from "@mailwoman/variant-aliases"
 
 import type { ActivityPhraseEntry, ActivityPhraseLexicon, ActivityPhraseDerivation } from "#types"
 

@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { isoDate } from "@mailwoman/core/utils"
 import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
 import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import { resolvePath } from "path-ts"
 import semver from "semver"
 

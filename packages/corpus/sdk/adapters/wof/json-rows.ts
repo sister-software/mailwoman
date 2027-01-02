@@ -12,7 +12,7 @@ import {
 	type AddressScript,
 } from "@mailwoman/codex/address/layouts"
 import type { ComponentTag } from "@mailwoman/codex/component"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { textScript } from "@mailwoman/recognizer/query-shape/script-run"
 
 import type { RowSampler, SampledRow } from "#sdk/adapters/wof/sample"
@@ -47,7 +47,7 @@ export function renderHierarchy(
 	components: Partial<Record<ComponentTag, string>>,
 	country: string
 ): { raw: string; components: Partial<Record<ComponentTag, string>> } | null {
-	const script = hierarchyScript(Object.values(components).filter(isPresent))
+	const script = hierarchyScript(Object.values(components).filter(isTruthy))
 	// A largest-first country writes its own script largest first and a romanized address
 	// smallest first: `東京都渋谷区` against `Shibuya, Tokyo, Japan`.
 	const order = isLargestFirstSystem(country, script) ? [...HIERARCHY_ORDER].toReversed() : HIERARCHY_ORDER

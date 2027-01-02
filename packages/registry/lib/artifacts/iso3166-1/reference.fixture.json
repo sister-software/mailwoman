@@ -1,0 +1,2077 @@
+{
+	"AC": {
+		"callingCode": 247,
+		"dependency": true
+	},
+	"AD": {
+		"callingCode": 376,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"AE": {
+		"callingCode": 971,
+		"currency": {
+			"isoCode": "AED",
+			"name": "United Arab Emirates dirham",
+			"symbol": "⃃"
+		}
+	},
+	"AF": {
+		"callingCode": 93,
+		"currency": {
+			"isoCode": "AFN",
+			"name": "afghani",
+			"symbol": "Afs"
+		}
+	},
+	"AG": {
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "XCD",
+			"name": "Eastern Caribbean dollar",
+			"symbol": "EC$"
+		}
+	},
+	"AI": {
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "XCD",
+			"name": "Eastern Caribbean dollar",
+			"symbol": "EC$"
+		},
+		"dependency": true
+	},
+	"AL": {
+		"callingCode": 355,
+		"currency": {
+			"isoCode": "ALL",
+			"name": "Albanian lek",
+			"symbol": "L"
+		}
+	},
+	"AM": {
+		"callingCode": 374,
+		"currency": {
+			"isoCode": "AMD",
+			"name": "Armenian dram",
+			"symbol": "֏"
+		}
+	},
+	"AO": {
+		"callingCode": 244,
+		"currency": {
+			"isoCode": "AOA",
+			"name": "kwanza",
+			"symbol": "Kz"
+		}
+	},
+	"AQ": {
+		"callingCode": 672,
+		"dependency": true
+	},
+	"AR": {
+		"callingCode": 54,
+		"currency": {
+			"isoCode": "ARS",
+			"name": "Argentine convertible peso",
+			"symbol": "$"
+		}
+	},
+	"AS": {
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "USD",
+			"name": "United States dollar",
+			"symbol": "$"
+		},
+		"dependency": true
+	},
+	"AT": {
+		"callingCode": 43,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"AU": {
+		"callingCode": 61,
+		"currency": {
+			"isoCode": "AUD",
+			"name": "Australian dollar",
+			"symbol": "AU$"
+		}
+	},
+	"AW": {
+		"callingCode": 297,
+		"currency": {
+			"isoCode": "AWG",
+			"name": "Aruban florin",
+			"symbol": "ƒ"
+		},
+		"dependency": true
+	},
+	"AX": {
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		},
+		"dependency": true
+	},
+	"AZ": {
+		"callingCode": 994,
+		"currency": {
+			"isoCode": "AZN",
+			"name": "Azerbaijani manat",
+			"symbol": "₼"
+		}
+	},
+	"BA": {
+		"callingCode": 387,
+		"currency": {
+			"isoCode": "BAM",
+			"name": "convertible mark",
+			"symbol": "KM"
+		}
+	},
+	"BB": {
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "BBD",
+			"name": "Barbadian dollar",
+			"symbol": "BBD$"
+		}
+	},
+	"BD": {
+		"callingCode": 880,
+		"currency": {
+			"isoCode": "BDT",
+			"name": "Bangladeshi taka",
+			"symbol": "৳"
+		}
+	},
+	"BE": {
+		"callingCode": 32,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"BF": {
+		"callingCode": 226,
+		"currency": {
+			"isoCode": "XOF",
+			"name": "West African CFA franc",
+			"symbol": "F"
+		}
+	},
+	"BG": {
+		"callingCode": 359,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"BH": {
+		"callingCode": 973,
+		"currency": {
+			"isoCode": "BHD",
+			"name": "Bahraini dinar",
+			"symbol": "BD"
+		}
+	},
+	"BI": {
+		"callingCode": 257,
+		"currency": {
+			"isoCode": "BIF",
+			"name": "Burundian franc",
+			"symbol": "FBu"
+		}
+	},
+	"BJ": {
+		"callingCode": 229,
+		"currency": {
+			"isoCode": "XOF",
+			"name": "West African CFA franc",
+			"symbol": "F"
+		}
+	},
+	"BL": {
+		"callingCode": 590,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		},
+		"dependency": true
+	},
+	"BM": {
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "BMD",
+			"name": "Bermudian dollar",
+			"symbol": "BD$"
+		},
+		"dependency": true
+	},
+	"BN": {
+		"callingCode": 673,
+		"currency": {
+			"isoCode": "BND",
+			"name": "Brunei dollar",
+			"symbol": "B$"
+		}
+	},
+	"BO": {
+		"callingCode": 591,
+		"currency": {
+			"isoCode": "BOB",
+			"name": "boliviano",
+			"symbol": "Bs"
+		}
+	},
+	"BQ": {
+		"callingCode": 599,
+		"currency": {
+			"isoCode": "USD",
+			"name": "United States dollar",
+			"symbol": "$"
+		},
+		"dependency": true
+	},
+	"BR": {
+		"callingCode": 55,
+		"currency": {
+			"isoCode": "BRL",
+			"name": "Brazilian real",
+			"symbol": "R$"
+		}
+	},
+	"BS": {
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "BSD",
+			"name": "Bahamian dollar",
+			"symbol": "B$"
+		}
+	},
+	"BT": {
+		"callingCode": 975,
+		"currency": {
+			"isoCode": "BTN",
+			"name": "ngultrum",
+			"symbol": "Nu"
+		}
+	},
+	"BV": {
+		"currency": {
+			"isoCode": "NOK",
+			"name": "Norwegian krone",
+			"symbol": "kr"
+		},
+		"dependency": true
+	},
+	"BW": {
+		"callingCode": 267,
+		"currency": {
+			"isoCode": "BWP",
+			"name": "Botswana pula",
+			"symbol": "P"
+		}
+	},
+	"BY": {
+		"callingCode": 375,
+		"currency": {
+			"isoCode": "BYN",
+			"name": "Belarusian ruble"
+		}
+	},
+	"BZ": {
+		"callingCode": 501,
+		"currency": {
+			"isoCode": "BZD",
+			"name": "Belize dollar",
+			"symbol": "Bz$"
+		}
+	},
+	"CA": {
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "CAD",
+			"name": "Canadian dollar",
+			"symbol": "$"
+		}
+	},
+	"CC": {
+		"callingCode": 61891,
+		"currency": {
+			"isoCode": "AUD",
+			"name": "Australian dollar",
+			"symbol": "AU$"
+		},
+		"dependency": true
+	},
+	"CD": {
+		"callingCode": 243,
+		"currency": {
+			"isoCode": "CDF",
+			"name": "Congolese franc",
+			"symbol": "CF"
+		}
+	},
+	"CF": {
+		"callingCode": 236,
+		"currency": {
+			"isoCode": "XAF",
+			"name": "Central African CFA franc",
+			"symbol": "XAF"
+		}
+	},
+	"CG": {
+		"callingCode": 242,
+		"currency": {
+			"isoCode": "XAF",
+			"name": "Central African CFA franc",
+			"symbol": "XAF"
+		}
+	},
+	"CH": {
+		"callingCode": 41,
+		"currency": {
+			"isoCode": "CHF",
+			"name": "Swiss franc",
+			"symbol": "Fr"
+		}
+	},
+	"CI": {
+		"callingCode": 225,
+		"currency": {
+			"isoCode": "XOF",
+			"name": "West African CFA franc",
+			"symbol": "F"
+		}
+	},
+	"CK": {
+		"callingCode": 682,
+		"currency": {
+			"isoCode": "NZD",
+			"name": "New Zealand dollar",
+			"symbol": "NZ$"
+		},
+		"dependency": true
+	},
+	"CL": {
+		"callingCode": 56,
+		"currency": {
+			"isoCode": "CLP",
+			"name": "Chilean peso",
+			"symbol": "CLP$"
+		}
+	},
+	"CM": {
+		"callingCode": 237,
+		"currency": {
+			"isoCode": "XAF",
+			"name": "Central African CFA franc",
+			"symbol": "XAF"
+		}
+	},
+	"CN": {
+		"callingCode": 86,
+		"currency": {
+			"isoCode": "CNY",
+			"name": "renminbi",
+			"symbol": "¥"
+		}
+	},
+	"CO": {
+		"callingCode": 57,
+		"currency": {
+			"isoCode": "COP",
+			"name": "Colombian peso",
+			"symbol": "COL$"
+		}
+	},
+	"CP": {
+		"dependency": true
+	},
+	"CQ": {
+		"dependency": true
+	},
+	"CR": {
+		"callingCode": 506,
+		"currency": {
+			"isoCode": "CRC",
+			"name": "Costa Rican colón",
+			"symbol": "₡"
+		}
+	},
+	"CU": {
+		"callingCode": 53,
+		"currency": {
+			"isoCode": "CUP",
+			"name": "Cuban peso",
+			"symbol": "$MN"
+		}
+	},
+	"CV": {
+		"callingCode": 238,
+		"currency": {
+			"isoCode": "CVE",
+			"name": "Cape Verdean escudo"
+		}
+	},
+	"CW": {
+		"callingCode": 5999,
+		"currency": {
+			"isoCode": "XCG",
+			"name": "Caribbean guilder",
+			"symbol": "XCG"
+		},
+		"dependency": true
+	},
+	"CX": {
+		"currency": {
+			"isoCode": "AUD",
+			"name": "Australian dollar",
+			"symbol": "AU$"
+		},
+		"dependency": true
+	},
+	"CY": {
+		"callingCode": 357,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"CZ": {
+		"callingCode": 420,
+		"currency": {
+			"isoCode": "203",
+			"name": "Czech koruna",
+			"symbol": "Kč"
+		}
+	},
+	"DE": {
+		"callingCode": 49,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"DG": {
+		"dependency": true
+	},
+	"DJ": {
+		"callingCode": 253,
+		"currency": {
+			"isoCode": "DJF",
+			"name": "Djiboutian franc",
+			"symbol": "Fdj"
+		}
+	},
+	"DK": {
+		"callingCode": 45,
+		"currency": {
+			"isoCode": "DKK",
+			"name": "Danish krone",
+			"symbol": "kr"
+		}
+	},
+	"DM": {
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "XCD",
+			"name": "Eastern Caribbean dollar",
+			"symbol": "EC$"
+		}
+	},
+	"DO": {
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "DOP",
+			"name": "Dominican peso",
+			"symbol": "RD$"
+		}
+	},
+	"DZ": {
+		"callingCode": 213,
+		"currency": {
+			"isoCode": "DZD",
+			"name": "Algerian dinar",
+			"symbol": "DA"
+		}
+	},
+	"EA": {
+		"dependency": true
+	},
+	"EC": {
+		"callingCode": 593,
+		"currency": {
+			"isoCode": "USD",
+			"name": "United States dollar",
+			"symbol": "$"
+		}
+	},
+	"EE": {
+		"callingCode": 372,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"EG": {
+		"callingCode": 20,
+		"currency": {
+			"isoCode": "EGP",
+			"name": "Egyptian pound",
+			"symbol": "LE"
+		}
+	},
+	"EH": {
+		"callingCode": 212,
+		"currency": {
+			"isoCode": "DZD",
+			"name": "Algerian dinar",
+			"symbol": "DA"
+		},
+		"dependency": true
+	},
+	"ER": {
+		"callingCode": 291,
+		"currency": {
+			"isoCode": "ERN",
+			"name": "nakfa",
+			"symbol": "Nfk"
+		}
+	},
+	"ES": {
+		"callingCode": 34,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"ET": {
+		"callingCode": 251,
+		"currency": {
+			"isoCode": "ETB",
+			"name": "bir",
+			"symbol": "Br"
+		}
+	},
+	"EZ": {
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		},
+		"dependency": true
+	},
+	"FI": {
+		"callingCode": 358,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"FJ": {
+		"callingCode": 679,
+		"currency": {
+			"isoCode": "FJD",
+			"name": "Fijian dollar",
+			"symbol": "F$"
+		}
+	},
+	"FK": {
+		"callingCode": 500,
+		"currency": {
+			"isoCode": "FKP",
+			"name": "Falkland Islands pound",
+			"symbol": "FK£"
+		},
+		"dependency": true
+	},
+	"FM": {
+		"callingCode": 691,
+		"currency": {
+			"isoCode": "USD",
+			"name": "United States dollar",
+			"symbol": "$"
+		}
+	},
+	"FO": {
+		"callingCode": 298,
+		"currency": {
+			"isoCode": "DKK",
+			"name": "Danish krone",
+			"symbol": "kr"
+		},
+		"dependency": true
+	},
+	"FR": {
+		"callingCode": 33,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"GA": {
+		"callingCode": 241,
+		"currency": {
+			"isoCode": "XAF",
+			"name": "Central African CFA franc",
+			"symbol": "XAF"
+		}
+	},
+	"GB": {
+		"callingCode": 44,
+		"currency": {
+			"isoCode": "GBP",
+			"name": "pound sterling",
+			"symbol": "£"
+		}
+	},
+	"GD": {
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "XCD",
+			"name": "Eastern Caribbean dollar",
+			"symbol": "EC$"
+		}
+	},
+	"GE": {
+		"callingCode": 995,
+		"currency": {
+			"isoCode": "GEL",
+			"name": "Georgian lari",
+			"symbol": "₾"
+		}
+	},
+	"GF": {
+		"callingCode": 594,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		},
+		"dependency": true
+	},
+	"GG": {
+		"callingCode": 44,
+		"currency": {
+			"isoCode": "GBP",
+			"name": "pound sterling",
+			"symbol": "£"
+		},
+		"dependency": true
+	},
+	"GH": {
+		"callingCode": 233,
+		"currency": {
+			"isoCode": "GHS",
+			"name": "Ghana cedi",
+			"symbol": "₵"
+		}
+	},
+	"GI": {
+		"callingCode": 350,
+		"currency": {
+			"isoCode": "GIP",
+			"name": "Gibraltar pound",
+			"symbol": "£"
+		},
+		"dependency": true
+	},
+	"GL": {
+		"callingCode": 299,
+		"currency": {
+			"isoCode": "DKK",
+			"name": "Danish krone",
+			"symbol": "kr"
+		},
+		"dependency": true
+	},
+	"GM": {
+		"callingCode": 220,
+		"currency": {
+			"isoCode": "GMD",
+			"name": "dalasi",
+			"symbol": "D"
+		}
+	},
+	"GN": {
+		"callingCode": 224,
+		"currency": {
+			"isoCode": "GNF",
+			"name": "Guinean franc",
+			"symbol": "FG"
+		}
+	},
+	"GP": {
+		"callingCode": 590,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		},
+		"dependency": true
+	},
+	"GQ": {
+		"callingCode": 240,
+		"currency": {
+			"isoCode": "XAF",
+			"name": "Central African CFA franc",
+			"symbol": "XAF"
+		}
+	},
+	"GR": {
+		"callingCode": 30,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"GS": {
+		"callingCode": 500,
+		"currency": {
+			"isoCode": "GBP",
+			"name": "pound sterling",
+			"symbol": "£"
+		},
+		"dependency": true
+	},
+	"GT": {
+		"callingCode": 502,
+		"currency": {
+			"isoCode": "GTQ",
+			"name": "quetzal",
+			"symbol": "Q"
+		}
+	},
+	"GU": {
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "USD",
+			"name": "United States dollar",
+			"symbol": "$"
+		},
+		"dependency": true
+	},
+	"GW": {
+		"callingCode": 245,
+		"currency": {
+			"isoCode": "XOF",
+			"name": "West African CFA franc",
+			"symbol": "F"
+		}
+	},
+	"GY": {
+		"callingCode": 592,
+		"currency": {
+			"isoCode": "GYD",
+			"name": "Guyanese dollar",
+			"symbol": "GY$"
+		}
+	},
+	"HK": {
+		"callingCode": 852,
+		"currency": {
+			"isoCode": "HKD",
+			"name": "Hong Kong dollar",
+			"symbol": "HK$"
+		},
+		"dependency": true
+	},
+	"HM": {
+		"currency": {
+			"isoCode": "AUD",
+			"name": "Australian dollar",
+			"symbol": "AU$"
+		},
+		"dependency": true
+	},
+	"HN": {
+		"callingCode": 504,
+		"currency": {
+			"isoCode": "HNL",
+			"name": "Honduran lempira",
+			"symbol": "L"
+		}
+	},
+	"HR": {
+		"callingCode": 385,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"HT": {
+		"callingCode": 509,
+		"currency": {
+			"isoCode": "HTG",
+			"name": "gourde",
+			"symbol": "G"
+		}
+	},
+	"HU": {
+		"callingCode": 36,
+		"currency": {
+			"isoCode": "HUF",
+			"name": "forint",
+			"symbol": "Ft"
+		}
+	},
+	"ID": {
+		"callingCode": 62,
+		"currency": {
+			"isoCode": "IDR",
+			"name": "rupiah",
+			"symbol": "Rp"
+		}
+	},
+	"IE": {
+		"callingCode": 353,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"IL": {
+		"callingCode": 972,
+		"currency": {
+			"isoCode": "ILS",
+			"name": "new shekel",
+			"symbol": "₪"
+		}
+	},
+	"IM": {
+		"callingCode": 44,
+		"currency": {
+			"isoCode": "GBP",
+			"name": "pound sterling",
+			"symbol": "£"
+		},
+		"dependency": true
+	},
+	"IN": {
+		"callingCode": 91,
+		"currency": {
+			"isoCode": "INR",
+			"name": "Indian rupee",
+			"symbol": "₹"
+		}
+	},
+	"IO": {
+		"callingCode": 246,
+		"currency": {
+			"isoCode": "GBP",
+			"name": "pound sterling",
+			"symbol": "£"
+		},
+		"dependency": true
+	},
+	"IQ": {
+		"callingCode": 964,
+		"currency": {
+			"isoCode": "IQD",
+			"name": "Iraqi dinar",
+			"symbol": "ID"
+		}
+	},
+	"IR": {
+		"callingCode": 98,
+		"currency": {
+			"isoCode": "IRR",
+			"name": "Iranian rial",
+			"symbol": "﷼"
+		}
+	},
+	"IS": {
+		"callingCode": 354,
+		"currency": {
+			"isoCode": "ISK",
+			"name": "Icelandic króna",
+			"symbol": "kr"
+		}
+	},
+	"IT": {
+		"callingCode": 39,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"JE": {
+		"callingCode": 44,
+		"currency": {
+			"isoCode": "GBP",
+			"name": "pound sterling",
+			"symbol": "£"
+		},
+		"dependency": true
+	},
+	"JM": {
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "JMD",
+			"name": "Jamaican dollar",
+			"symbol": "J$"
+		}
+	},
+	"JO": {
+		"callingCode": 962,
+		"currency": {
+			"isoCode": "JOD",
+			"name": "Jordanian dinar",
+			"symbol": "JD"
+		}
+	},
+	"JP": {
+		"callingCode": 81,
+		"currency": {
+			"isoCode": "JPY",
+			"name": "yen",
+			"symbol": "¥"
+		}
+	},
+	"KE": {
+		"callingCode": 254,
+		"currency": {
+			"isoCode": "KES",
+			"name": "Kenyan shilling",
+			"symbol": "Ksh"
+		}
+	},
+	"KG": {
+		"callingCode": 996,
+		"currency": {
+			"isoCode": "KGS",
+			"name": "Kyrgyz som",
+			"symbol": "⃀"
+		}
+	},
+	"KH": {
+		"callingCode": 855,
+		"currency": {
+			"isoCode": "KHR",
+			"name": "riel",
+			"symbol": "៛"
+		}
+	},
+	"KI": {
+		"callingCode": 686,
+		"currency": {
+			"isoCode": "AUD",
+			"name": "Australian dollar",
+			"symbol": "AU$"
+		}
+	},
+	"KM": {
+		"callingCode": 269,
+		"currency": {
+			"isoCode": "KMF",
+			"name": "Comorian franc",
+			"symbol": "CF"
+		}
+	},
+	"KN": {
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "XCD",
+			"name": "Eastern Caribbean dollar",
+			"symbol": "EC$"
+		}
+	},
+	"KP": {
+		"callingCode": 850,
+		"currency": {
+			"isoCode": "KPW",
+			"name": "North Korean won",
+			"symbol": "₩"
+		}
+	},
+	"KR": {
+		"callingCode": 82,
+		"currency": {
+			"isoCode": "KRW",
+			"name": "won",
+			"symbol": "₩"
+		}
+	},
+	"KW": {
+		"callingCode": 965,
+		"currency": {
+			"isoCode": "KWD",
+			"name": "Kuwaiti dinar",
+			"symbol": "KD"
+		}
+	},
+	"KY": {
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "KYD",
+			"name": "Cayman Islands dollar",
+			"symbol": "CI$"
+		},
+		"dependency": true
+	},
+	"KZ": {
+		"callingCode": 7,
+		"currency": {
+			"isoCode": "KZT",
+			"name": "Kazakhstani tenge",
+			"symbol": "₸"
+		}
+	},
+	"LA": {
+		"callingCode": 856,
+		"currency": {
+			"isoCode": "LAK",
+			"name": "Lao kip",
+			"symbol": "₭"
+		}
+	},
+	"LB": {
+		"callingCode": 961,
+		"currency": {
+			"isoCode": "LBP",
+			"name": "Lebanese pound",
+			"symbol": "LL"
+		}
+	},
+	"LC": {
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "XCD",
+			"name": "Eastern Caribbean dollar",
+			"symbol": "EC$"
+		}
+	},
+	"LI": {
+		"callingCode": 423,
+		"currency": {
+			"isoCode": "CHF",
+			"name": "Swiss franc",
+			"symbol": "Fr"
+		}
+	},
+	"LK": {
+		"callingCode": 94,
+		"currency": {
+			"isoCode": "LKR",
+			"name": "Sri Lankan rupee",
+			"symbol": "Rs"
+		}
+	},
+	"LR": {
+		"callingCode": 231,
+		"currency": {
+			"isoCode": "LRD",
+			"name": "Liberian dollar",
+			"symbol": "L$"
+		}
+	},
+	"LS": {
+		"callingCode": 266,
+		"currency": {
+			"isoCode": "LSL",
+			"name": "loti",
+			"symbol": "M"
+		}
+	},
+	"LT": {
+		"callingCode": 370,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"LU": {
+		"callingCode": 352,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"LV": {
+		"callingCode": 371,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"LY": {
+		"callingCode": 218,
+		"currency": {
+			"isoCode": "LYD",
+			"name": "Libyan dinar",
+			"symbol": "LD"
+		}
+	},
+	"MA": {
+		"callingCode": 212,
+		"currency": {
+			"isoCode": "MAD",
+			"name": "Moroccan dirham",
+			"symbol": "DH"
+		}
+	},
+	"MC": {
+		"callingCode": 377,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"MD": {
+		"callingCode": 373,
+		"currency": {
+			"isoCode": "MDL",
+			"name": "Moldovan leu",
+			"symbol": "L"
+		}
+	},
+	"ME": {
+		"callingCode": 382,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"MF": {
+		"callingCode": 590,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		},
+		"dependency": true
+	},
+	"MG": {
+		"callingCode": 261,
+		"currency": {
+			"isoCode": "MGA",
+			"name": "ariary",
+			"symbol": "Ar"
+		}
+	},
+	"MH": {
+		"callingCode": 692,
+		"currency": {
+			"isoCode": "USD",
+			"name": "United States dollar",
+			"symbol": "$"
+		}
+	},
+	"MK": {
+		"callingCode": 389,
+		"currency": {
+			"isoCode": "MKD",
+			"name": "Macedonian denar",
+			"symbol": "DEN"
+		}
+	},
+	"ML": {
+		"callingCode": 223,
+		"currency": {
+			"isoCode": "XOF",
+			"name": "West African CFA franc",
+			"symbol": "F"
+		}
+	},
+	"MM": {
+		"callingCode": 95,
+		"currency": {
+			"isoCode": "MMK",
+			"name": "kyat",
+			"symbol": "K"
+		}
+	},
+	"MN": {
+		"callingCode": 976,
+		"currency": {
+			"isoCode": "MNT",
+			"name": "Mongolian tögrög",
+			"symbol": "₮"
+		}
+	},
+	"MO": {
+		"callingCode": 853,
+		"currency": {
+			"isoCode": "HKD",
+			"name": "Hong Kong dollar",
+			"symbol": "HK$"
+		},
+		"dependency": true
+	},
+	"MP": {
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "USD",
+			"name": "United States dollar",
+			"symbol": "$"
+		},
+		"dependency": true
+	},
+	"MQ": {
+		"callingCode": 596,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		},
+		"dependency": true
+	},
+	"MR": {
+		"callingCode": 222,
+		"currency": {
+			"isoCode": "MRU",
+			"name": "Mauritanian ouguiya",
+			"symbol": "UM"
+		}
+	},
+	"MS": {
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "XCD",
+			"name": "Eastern Caribbean dollar",
+			"symbol": "EC$"
+		},
+		"dependency": true
+	},
+	"MT": {
+		"callingCode": 356,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"MU": {
+		"callingCode": 230,
+		"currency": {
+			"isoCode": "MUR",
+			"name": "Mauritian rupee",
+			"symbol": "₨"
+		}
+	},
+	"MV": {
+		"callingCode": 960,
+		"currency": {
+			"isoCode": "MVR",
+			"name": "Maldivian rufiyaa",
+			"symbol": "ރ"
+		}
+	},
+	"MW": {
+		"callingCode": 265,
+		"currency": {
+			"isoCode": "MWK",
+			"name": "Malawian kwacha",
+			"symbol": "MK"
+		}
+	},
+	"MX": {
+		"callingCode": 52,
+		"currency": {
+			"isoCode": "MXN",
+			"name": "peso",
+			"symbol": "$"
+		}
+	},
+	"MY": {
+		"callingCode": 60,
+		"currency": {
+			"isoCode": "MYR",
+			"name": "Malaysian ringgit",
+			"symbol": "RM"
+		}
+	},
+	"MZ": {
+		"callingCode": 258,
+		"currency": {
+			"isoCode": "MZN",
+			"name": "Mozambican metical",
+			"symbol": "MT"
+		}
+	},
+	"NA": {
+		"callingCode": 264,
+		"currency": {
+			"isoCode": "NAD",
+			"name": "Namibian dollar",
+			"symbol": "N$"
+		}
+	},
+	"NC": {
+		"callingCode": 687,
+		"currency": {
+			"isoCode": "XPF",
+			"name": "CFP Franc",
+			"symbol": "₣"
+		},
+		"dependency": true
+	},
+	"NE": {
+		"callingCode": 227,
+		"currency": {
+			"isoCode": "XOF",
+			"name": "West African CFA franc",
+			"symbol": "F"
+		}
+	},
+	"NF": {
+		"callingCode": 6723,
+		"currency": {
+			"isoCode": "AUD",
+			"name": "Australian dollar",
+			"symbol": "AU$"
+		},
+		"dependency": true
+	},
+	"NG": {
+		"callingCode": 234,
+		"currency": {
+			"isoCode": "NGN",
+			"name": "naira",
+			"symbol": "₦"
+		}
+	},
+	"NI": {
+		"callingCode": 505,
+		"currency": {
+			"isoCode": "NIO",
+			"name": "Nicaraguan córdoba",
+			"symbol": "C$"
+		}
+	},
+	"NL": {
+		"callingCode": 31,
+		"currency": {
+			"isoCode": "AWG",
+			"name": "Aruban florin",
+			"symbol": "ƒ"
+		}
+	},
+	"NO": {
+		"callingCode": 47,
+		"currency": {
+			"isoCode": "NOK",
+			"name": "Norwegian krone",
+			"symbol": "kr"
+		}
+	},
+	"NP": {
+		"callingCode": 977,
+		"currency": {
+			"isoCode": "NPR",
+			"name": "Nepalese rupee",
+			"symbol": "N₨"
+		}
+	},
+	"NR": {
+		"callingCode": 674,
+		"currency": {
+			"isoCode": "AUD",
+			"name": "Australian dollar",
+			"symbol": "AU$"
+		}
+	},
+	"NU": {
+		"callingCode": 683,
+		"currency": {
+			"isoCode": "NZD",
+			"name": "New Zealand dollar",
+			"symbol": "NZ$"
+		},
+		"dependency": true
+	},
+	"NZ": {
+		"callingCode": 64,
+		"currency": {
+			"isoCode": "NZD",
+			"name": "New Zealand dollar",
+			"symbol": "NZ$"
+		}
+	},
+	"OM": {
+		"callingCode": 968,
+		"currency": {
+			"isoCode": "OMR",
+			"name": "Omani rial",
+			"symbol": "ر.ع."
+		}
+	},
+	"PA": {
+		"callingCode": 507,
+		"currency": {
+			"isoCode": "PAB",
+			"name": "Panamanian balboa",
+			"symbol": "B/."
+		}
+	},
+	"PE": {
+		"callingCode": 51,
+		"currency": {
+			"isoCode": "PEN",
+			"name": "Nuevo sol",
+			"symbol": "S/"
+		}
+	},
+	"PF": {
+		"callingCode": 689,
+		"currency": {
+			"isoCode": "XPF",
+			"name": "CFP Franc",
+			"symbol": "₣"
+		},
+		"dependency": true
+	},
+	"PG": {
+		"callingCode": 675,
+		"currency": {
+			"isoCode": "PGK",
+			"name": "kina",
+			"symbol": "K"
+		}
+	},
+	"PH": {
+		"callingCode": 63,
+		"currency": {
+			"isoCode": "PHP",
+			"name": "Philippine peso",
+			"symbol": "₱"
+		}
+	},
+	"PK": {
+		"callingCode": 92,
+		"currency": {
+			"isoCode": "PKR",
+			"name": "Pakistani rupee",
+			"symbol": "₨"
+		}
+	},
+	"PL": {
+		"callingCode": 48,
+		"currency": {
+			"isoCode": "PLN",
+			"name": "złoty",
+			"symbol": "zł"
+		}
+	},
+	"PM": {
+		"callingCode": 508,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		},
+		"dependency": true
+	},
+	"PN": {
+		"callingCode": 64,
+		"currency": {
+			"isoCode": "NZD",
+			"name": "New Zealand dollar",
+			"symbol": "NZ$"
+		},
+		"dependency": true
+	},
+	"PR": {
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "USD",
+			"name": "United States dollar",
+			"symbol": "$"
+		},
+		"dependency": true
+	},
+	"PS": {
+		"callingCode": 970,
+		"currency": {
+			"isoCode": "ILS",
+			"name": "new shekel",
+			"symbol": "₪"
+		}
+	},
+	"PT": {
+		"callingCode": 351,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"PW": {
+		"callingCode": 680,
+		"currency": {
+			"isoCode": "USD",
+			"name": "United States dollar",
+			"symbol": "$"
+		}
+	},
+	"PY": {
+		"callingCode": 595,
+		"currency": {
+			"isoCode": "PYG",
+			"name": "Paraguayan guaraní",
+			"symbol": "₲"
+		}
+	},
+	"QA": {
+		"callingCode": 974,
+		"currency": {
+			"isoCode": "QAR",
+			"name": "Qatari riyal",
+			"symbol": "QR"
+		}
+	},
+	"RE": {
+		"callingCode": 262,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		},
+		"dependency": true
+	},
+	"RO": {
+		"callingCode": 40,
+		"currency": {
+			"isoCode": "RON",
+			"name": "Romanian leu",
+			"symbol": "lei"
+		}
+	},
+	"RS": {
+		"callingCode": 381,
+		"currency": {
+			"isoCode": "RSD",
+			"name": "Serbian dinar",
+			"symbol": "din"
+		}
+	},
+	"RU": {
+		"callingCode": 7,
+		"currency": {
+			"isoCode": "RUB",
+			"name": "Russian ruble",
+			"symbol": "₽"
+		}
+	},
+	"RW": {
+		"callingCode": 250,
+		"currency": {
+			"isoCode": "RWF",
+			"name": "Rwandan franc",
+			"symbol": "FRW"
+		}
+	},
+	"SA": {
+		"callingCode": 966,
+		"currency": {
+			"isoCode": "SAR",
+			"name": "Saudi riyal",
+			"symbol": "SR"
+		}
+	},
+	"SB": {
+		"callingCode": 677,
+		"currency": {
+			"isoCode": "SBD",
+			"name": "Solomon Islands dollar",
+			"symbol": "$"
+		}
+	},
+	"SC": {
+		"callingCode": 248,
+		"currency": {
+			"isoCode": "SCR",
+			"name": "Seychellois rupee",
+			"symbol": "SRe"
+		}
+	},
+	"SD": {
+		"callingCode": 249,
+		"currency": {
+			"isoCode": "SDG",
+			"name": "Sudanese pound",
+			"symbol": "sud£"
+		}
+	},
+	"SE": {
+		"callingCode": 46,
+		"currency": {
+			"isoCode": "SEK",
+			"name": "Swedish krona",
+			"symbol": "kr"
+		}
+	},
+	"SG": {
+		"callingCode": 65,
+		"currency": {
+			"isoCode": "SGD",
+			"name": "Singapore dollar",
+			"symbol": "S$"
+		}
+	},
+	"SH": {
+		"callingCode": 27,
+		"currency": {
+			"isoCode": "GBP",
+			"name": "pound sterling",
+			"symbol": "£"
+		},
+		"dependency": true
+	},
+	"SI": {
+		"callingCode": 386,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"SJ": {
+		"currency": {
+			"isoCode": "NOK",
+			"name": "Norwegian krone",
+			"symbol": "kr"
+		},
+		"dependency": true
+	},
+	"SK": {
+		"callingCode": 421,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"SL": {
+		"callingCode": 232,
+		"currency": {
+			"isoCode": "SLE",
+			"name": "leone",
+			"symbol": "Le"
+		}
+	},
+	"SM": {
+		"callingCode": 378,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"SN": {
+		"callingCode": 221,
+		"currency": {
+			"isoCode": "XOF",
+			"name": "West African CFA franc",
+			"symbol": "F"
+		}
+	},
+	"SO": {
+		"callingCode": 252,
+		"currency": {
+			"isoCode": "SOS",
+			"name": "Somali shilling",
+			"symbol": "Sh.So."
+		}
+	},
+	"SR": {
+		"callingCode": 597,
+		"currency": {
+			"isoCode": "SRD",
+			"name": "Surinamese dollar",
+			"symbol": "$"
+		}
+	},
+	"SS": {
+		"callingCode": 211,
+		"currency": {
+			"isoCode": "SSP",
+			"name": "South Sudanese pound",
+			"symbol": "Db"
+		}
+	},
+	"ST": {
+		"callingCode": 239,
+		"currency": {
+			"isoCode": "STN",
+			"name": "São Tomé and Príncipe dobra",
+			"symbol": "₡"
+		}
+	},
+	"SV": {
+		"callingCode": 503,
+		"currency": {
+			"isoCode": "USD",
+			"name": "United States dollar",
+			"symbol": "$"
+		}
+	},
+	"SX": {
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "XCG",
+			"name": "Caribbean guilder",
+			"symbol": "XCG"
+		},
+		"dependency": true
+	},
+	"SY": {
+		"callingCode": 963,
+		"currency": {
+			"isoCode": "SYP",
+			"name": "Syrian pound",
+			"symbol": "LS"
+		}
+	},
+	"SZ": {
+		"callingCode": 268,
+		"currency": {
+			"isoCode": "SZL",
+			"name": "lilangeni",
+			"symbol": "E"
+		}
+	},
+	"TA": {
+		"callingCode": 2908,
+		"currency": {
+			"isoCode": "GBP",
+			"name": "pound sterling",
+			"symbol": "£"
+		},
+		"dependency": true
+	},
+	"TC": {
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "USD",
+			"name": "United States dollar",
+			"symbol": "$"
+		},
+		"dependency": true
+	},
+	"TD": {
+		"callingCode": 235,
+		"currency": {
+			"isoCode": "XAF",
+			"name": "Central African CFA franc",
+			"symbol": "XAF"
+		}
+	},
+	"TF": {
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		},
+		"dependency": true
+	},
+	"TG": {
+		"callingCode": 228,
+		"currency": {
+			"isoCode": "XOF",
+			"name": "West African CFA franc",
+			"symbol": "F"
+		}
+	},
+	"TH": {
+		"callingCode": 66,
+		"currency": {
+			"isoCode": "THB",
+			"name": "baht",
+			"symbol": "฿"
+		}
+	},
+	"TJ": {
+		"callingCode": 992,
+		"currency": {
+			"isoCode": "TJS",
+			"name": "Tajikistani somoni",
+			"symbol": "SM"
+		}
+	},
+	"TK": {
+		"callingCode": 690,
+		"currency": {
+			"isoCode": "NZD",
+			"name": "New Zealand dollar",
+			"symbol": "NZ$"
+		},
+		"dependency": true
+	},
+	"TL": {
+		"callingCode": 670,
+		"currency": {
+			"isoCode": "USD",
+			"name": "United States dollar",
+			"symbol": "$"
+		}
+	},
+	"TM": {
+		"callingCode": 993,
+		"currency": {
+			"isoCode": "TMT",
+			"name": "Turkmenistan new manat",
+			"symbol": "TMT"
+		}
+	},
+	"TN": {
+		"callingCode": 216,
+		"currency": {
+			"isoCode": "TND",
+			"name": "Tunisian dinar",
+			"symbol": "DT"
+		}
+	},
+	"TO": {
+		"callingCode": 676,
+		"currency": {
+			"isoCode": "TOP",
+			"name": "Tongan paʻanga",
+			"symbol": "T$"
+		}
+	},
+	"TR": {
+		"callingCode": 90,
+		"currency": {
+			"isoCode": "TRY",
+			"name": "Turkish lira",
+			"symbol": "₺"
+		}
+	},
+	"TT": {
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "TTD",
+			"name": "Trinidad and Tobago dollar",
+			"symbol": "TT$"
+		}
+	},
+	"TV": {
+		"callingCode": 688,
+		"currency": {
+			"isoCode": "AUD",
+			"name": "Australian dollar",
+			"symbol": "AU$"
+		}
+	},
+	"TW": {
+		"callingCode": 886,
+		"currency": {
+			"isoCode": "TWD",
+			"name": "New Taiwan dollar",
+			"symbol": "NT$"
+		}
+	},
+	"TZ": {
+		"callingCode": 255,
+		"currency": {
+			"isoCode": "TZS",
+			"name": "Tanzanian shilling",
+			"symbol": "TSh"
+		}
+	},
+	"UA": {
+		"callingCode": 380,
+		"currency": {
+			"isoCode": "UAH",
+			"name": "hryvnia",
+			"symbol": "₴"
+		}
+	},
+	"UG": {
+		"callingCode": 256,
+		"currency": {
+			"isoCode": "UGX",
+			"name": "Ugandan shilling",
+			"symbol": "UGX"
+		}
+	},
+	"UM": {
+		"currency": {
+			"isoCode": "USD",
+			"name": "United States dollar",
+			"symbol": "$"
+		},
+		"dependency": true
+	},
+	"UN": {
+		"dependency": true
+	},
+	"US": {
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "USD",
+			"name": "United States dollar",
+			"symbol": "$"
+		}
+	},
+	"UY": {
+		"callingCode": 598,
+		"currency": {
+			"isoCode": "UYU",
+			"name": "Uruguayan peso",
+			"symbol": "$U"
+		}
+	},
+	"UZ": {
+		"callingCode": 998,
+		"currency": {
+			"isoCode": "UZS",
+			"name": "Uzbek som",
+			"symbol": "Soʻm"
+		}
+	},
+	"VA": {
+		"callingCode": 379,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"VC": {
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "XCD",
+			"name": "Eastern Caribbean dollar",
+			"symbol": "EC$"
+		}
+	},
+	"VE": {
+		"callingCode": 58,
+		"currency": {
+			"isoCode": "VES",
+			"name": "sovereign bolivar",
+			"symbol": "Bs.S"
+		}
+	},
+	"VG": {
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "USD",
+			"name": "United States dollar",
+			"symbol": "$"
+		},
+		"dependency": true
+	},
+	"VI": {
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "USD",
+			"name": "United States dollar",
+			"symbol": "$"
+		},
+		"dependency": true
+	},
+	"VN": {
+		"callingCode": 84,
+		"currency": {
+			"isoCode": "VND",
+			"name": "Vietnamese đồng",
+			"symbol": "₫"
+		}
+	},
+	"VU": {
+		"callingCode": 678,
+		"currency": {
+			"isoCode": "VUV",
+			"name": "Vanuatu vatus",
+			"symbol": "VT"
+		}
+	},
+	"WF": {
+		"callingCode": 681,
+		"currency": {
+			"isoCode": "XPF",
+			"name": "CFP Franc",
+			"symbol": "₣"
+		},
+		"dependency": true
+	},
+	"WS": {
+		"callingCode": 685,
+		"currency": {
+			"isoCode": "WST",
+			"name": "Samoan tālā",
+			"symbol": "WS$"
+		}
+	},
+	"XK": {
+		"callingCode": 383,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		}
+	},
+	"YE": {
+		"callingCode": 967,
+		"currency": {
+			"isoCode": "YER",
+			"name": "Yemeni rial",
+			"symbol": "﷼'"
+		}
+	},
+	"YT": {
+		"callingCode": 262,
+		"currency": {
+			"isoCode": "EUR",
+			"name": "euro",
+			"symbol": "€"
+		},
+		"dependency": true
+	},
+	"ZA": {
+		"callingCode": 27,
+		"currency": {
+			"isoCode": "ZAR",
+			"name": "rand",
+			"symbol": "R"
+		}
+	},
+	"ZM": {
+		"callingCode": 260,
+		"currency": {
+			"isoCode": "ZMW",
+			"name": "Zambian Kwacha",
+			"symbol": "K"
+		}
+	},
+	"ZW": {
+		"callingCode": 263,
+		"currency": {
+			"isoCode": "AUD",
+			"name": "Australian dollar",
+			"symbol": "AU$"
+		}
+	}
+}

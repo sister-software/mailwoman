@@ -38,8 +38,6 @@
 
 import { allKeyed } from "@mailwoman/core/async/promises"
 import { NZ_LOCALITY_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import { normalizeWhitespace } from "@mailwoman/core/strings/format"
-import { isoDate } from "@mailwoman/core/utils"
 import { LayerTier } from "@mailwoman/license/publication"
 import { md5Hex } from "@mailwoman/platform-node/crypto/hash"
 import { currentSourcePath } from "@mailwoman/platform-node/data-root"
@@ -48,7 +46,10 @@ import { removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
 import { repoRootPath } from "@mailwoman/platform-node/paths"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
+import { normalizeWhitespace } from "@mailwoman/sdk/strings/format"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { applyBulkWritePragmas } from "@mailwoman/sqlite/pragmas"
 import { sealDatabase, swapDatabaseIntoPlace } from "@mailwoman/sqlite/sealed/db"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { CSVSpliterator } from "spliterator"
@@ -200,8 +201,7 @@ export async function buildNZLocalitiesDatabase(
 
 	await removePathIfPresent(tmpPath)
 	const db = new DatabaseClient<WOFDatabase>(tmpPath)
-	db.exec("PRAGMA journal_mode = OFF")
-	db.exec("PRAGMA synchronous = OFF")
+	applyBulkWritePragmas(db)
 	await createUnifiedSchema(db)
 
 	// Stamp provenance into the artifact.

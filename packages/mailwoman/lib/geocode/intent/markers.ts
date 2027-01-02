@@ -15,9 +15,9 @@
  *   Without collapsing coincident places first, every major city would look ambiguous.
  */
 
-import type { ResolutionTier } from "@mailwoman/annotations/geo"
-import type { AddressNode, AddressTree, QueryIntentMarker, QueryKind } from "@mailwoman/core"
+import type { QueryIntentMarker, QueryKind } from "@mailwoman/core"
 import { collectNodes } from "@mailwoman/core/decoder"
+import type { AddressNode, AddressTree, ResolutionTier } from "@mailwoman/sdk/wire/geocode"
 
 import {
 	type AblationPlace,
@@ -27,6 +27,7 @@ import {
 	dominanceMarginLog10,
 	tierRank,
 } from "#ablation/expectation"
+import { resolverNamedNode } from "#geocode/tree-reads"
 
 /**
  * The fields of a resolver place that this module reads.
@@ -85,12 +86,10 @@ function toAblationPlace(place: RankedPlaceLike, rank: number): AblationPlace | 
  * and the candidate list describe the same place.
  */
 function primaryResolvedNode(tree: AddressTree, lat: number | null, lon: number | null): AddressNode | null {
-	const all = collectNodes(tree.roots, () => true)
-
-	return (
-		all.find((n) => n.metadata?.["resolver_name"] && n.lat === lat && n.lon === lon) ??
-		all.find((n) => n.metadata?.["resolver_name"] && n.lat != null) ??
-		null
+	return resolverNamedNode(
+		collectNodes(tree.roots, () => true),
+		lat,
+		lon
 	)
 }
 

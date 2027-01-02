@@ -51,8 +51,9 @@ import { OFFICIAL_LANGUAGES } from "@mailwoman/codex/country/official-languages"
 import { postalTownPlacetypeForCountry } from "@mailwoman/codex/labels/placetype-map"
 import { foldToken } from "@mailwoman/codex/names/normalize"
 import { hashFNV1a } from "@mailwoman/core/coarse-placer/fnv-hash"
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import type { WhosOnFirstPlacetype } from "@mailwoman/gazetteer/whosonfirst"
+import { AddressRole } from "@mailwoman/source-register/types"
 
 import { regionCodeFor } from "#adapters/wof/admin/json/region-codes"
 import { SourceRegister } from "#registers"
@@ -72,14 +73,7 @@ import {
 } from "#sdk/adapters/wof/json-rows"
 import { RowSampler } from "#sdk/adapters/wof/sample"
 import { openStoredRecordEntries } from "#sdk/adapters/wof/stored-records"
-import {
-	AddressRole,
-	type AdapterOptions,
-	type CanonicalRow,
-	type CorpusAdapter,
-	EveryPlaceNames,
-	SurfaceOrigin,
-} from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, EveryPlaceNames, SurfaceOrigin } from "#types"
 import { nameValues, preferredName, type AncestorRecords, type WOFRecord } from "#utils"
 import { ancestorRecordsOf, parseWOFSlotKey } from "#utils/wof-json"
 
@@ -629,7 +623,7 @@ export function nameSlotsFor(rec: WOFRecord): NameSlot[] {
 
 	const ranked = slots
 		.map((slot) => slot.language)
-		.filter(isPresent)
+		.filter(isTruthy)
 		.toSorted((a, b) => rank(a) - rank(b) || a.localeCompare(b))
 
 	// Every official and served language keeps its hierarchy, and other languages fill the cap's remaining room.

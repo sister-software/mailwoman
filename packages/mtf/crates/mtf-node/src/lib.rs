@@ -528,9 +528,12 @@ pub struct JsByteUnit {
 	pub begin: u32,
 	pub end: u32,
 	pub bytes: Vec<u32>,
+	pub case_shape: u32,
+	pub left_boundary: u32,
+	pub right_boundary: u32,
 }
 
-/// Segments `raw` into deterministic Unicode byte units for the v9 byte-CNN stem.
+/// Segments `raw` into deterministic Unicode byte units for the v14 byte-CNN stem.
 #[napi(catch_unwind)]
 pub fn segment_byte_units(raw: String) -> Vec<JsByteUnit> {
 	rust_segment_byte_units(&raw)
@@ -539,6 +542,9 @@ pub fn segment_byte_units(raw: String) -> Vec<JsByteUnit> {
 			begin: u.begin as u32,
 			end: u.end as u32,
 			bytes: u.bytes.into_iter().map(u32::from).collect(),
+			case_shape: u.case_shape.id(),
+			left_boundary: u.left_boundary.code(),
+			right_boundary: u.right_boundary.code(),
 		})
 		.collect()
 }
@@ -551,7 +557,7 @@ pub struct ByteStemEncoderOptions {
 	/// The label set to encode against (defaults to `"stage3-intl"`).
 	pub label_set: Option<String>,
 	pub max_length: u32,
-	/// Fixed byte window width per unit (defaults to `32`).
+	/// Fixed byte window width per unit (defaults to `48`).
 	pub byte_window: Option<u32>,
 	/// `packages/postcode/data/artifacts/postal.rca1`.
 	pub postal_artifact_path: String,
@@ -573,14 +579,16 @@ pub struct ByteStemEncoderOptions {
 	pub route_features: Option<bool>,
 }
 
-/// A v9 byte-stem encoded batch: `byteIds` int64 `[B, L, W]`, `attentionMask` and `labels` int64 `[B, L]`,
-/// and every configured soft channel.
+/// A v14 byte-stem encoded batch: `byteIds` int64 `[B, L, W]`, `caseIds` and `boundaryIds` int64 `[B, L]`,
+/// `attentionMask` and `labels` int64 `[B, L]`, and every configured soft channel.
 #[napi(object, object_from_js = false)]
 pub struct EncodedByteStemRows {
 	pub rows: u32,
 	pub max_length: u32,
 	pub byte_window: u32,
 	pub byte_ids: BigInt64Array,
+	pub case_ids: BigInt64Array,
+	pub boundary_ids: BigInt64Array,
 	pub attention_mask: BigInt64Array,
 	pub labels: BigInt64Array,
 	pub channels: Vec<EncodedChannel>,
@@ -672,11 +680,15 @@ impl ByteStemEncoder {
 			.encode_byte_stem_rows(&inputs, self.byte_window)
 			.map_err(channel_error)?;
 		let byte_ids: Vec<i64> = encoded.byte_ids.into_iter().map(i64::from).collect();
+		let case_ids: Vec<i64> = encoded.case_ids.into_iter().map(i64::from).collect();
+		let boundary_ids: Vec<i64> = encoded.boundary_ids.into_iter().map(i64::from).collect();
 		Ok(EncodedByteStemRows {
 			rows: encoded.batch.rows as u32,
 			max_length: encoded.batch.max_length as u32,
 			byte_window: encoded.byte_window as u32,
 			byte_ids: BigInt64Array::new(byte_ids),
+			case_ids: BigInt64Array::new(case_ids),
+			boundary_ids: BigInt64Array::new(boundary_ids),
 			attention_mask: BigInt64Array::new(encoded.batch.attention_mask),
 			labels: BigInt64Array::new(encoded.batch.labels),
 			channels: encoded

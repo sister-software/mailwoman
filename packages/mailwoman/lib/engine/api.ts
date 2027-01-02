@@ -12,25 +12,20 @@
 
 import type { APICapability, APIProfile, MailwomanAPIEngine } from "@mailwoman/api"
 import { recordTimed } from "@mailwoman/api-kit"
-import { API_CAPABILITIES, resolveCapabilities } from "@mailwoman/api/capabilities"
+import { resolveCapabilities } from "@mailwoman/api/capabilities"
 import type { EngineBatchRow } from "@mailwoman/api/operations/geocode/batch"
 import type { ParseBatchRow } from "@mailwoman/api/operations/parse/batch"
-import type { CapabilityStatus } from "@mailwoman/api/operations/retrieve/ready"
 import { decodeAsTuples, decodeAsXML } from "@mailwoman/core"
-import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
+import { walkNodes } from "@mailwoman/core/decoder"
 import type { ResolveOpts } from "@mailwoman/core/resolver"
 import { dataRootPath } from "@mailwoman/platform-node/data-root"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { CommandError } from "@mailwoman/platform-node/scripting/command"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import { type PathBuilder, type PathBuilderLike, resolvePathBuilder } from "path-ts"
 
 import { readReleaseManifest } from "#data/catalog/release"
-import {
-	activePolicyRefusals,
-	buildCapabilityReadiness,
-	buildHealthData,
-	readLayerVintages,
-} from "#engine/api/readiness"
+import { buildCapabilityReadiness, buildHealthData } from "#engine/api/readiness"
 import { createServeOGC, createStatelessOGCEngine, type ServeOGC } from "#engine/ogc"
 import { buildNoGazetteerMessage } from "#engine/resolver-backend"
 import { createServeReverseHandler, openServeReverseGeocoder } from "#engine/reverse"
@@ -667,6 +662,26 @@ export async function createCapabilityEngine(options: CapabilityEngineOptions = 
 		dataRoot,
 	})
 
+	const lazyTilesDir = wants("tiles") ? (options.tilesDir ?? $public.MAILWOMAN_TILES_DIR ?? null) : null
+
+	if (options.tilesDir && wants("tiles") && !(await pathExists(options.tilesDir))) {
+		throw new CommandError(`--tiles-dir not found: ${options.tilesDir}`)
+	}
+
+	const lazyTiles =
+		lazyTilesDir && (await pathExists(lazyTilesDir)) ? await NodeFileTileSource.openDirectory(lazyTilesDir) : null
+
+	const lazyReadiness = buildCapabilityReadiness({
+		capabilities: resolvedCapabilities,
+		hasParse: wants("parse"),
+		hasGeocode: wants("geocode"),
+		hasReverse: wants("reverse"),
+		hasPOI: wants("poi"),
+		hasTiles: lazyTiles != null,
+		hasOGC: wants("ogc"),
+		dataRoot,
+	})
+
 	let bootPromise: Promise<ServeEngine> | null = null
 
 	const ensureBooted = (): Promise<ServeEngine> => {
@@ -679,19 +694,7 @@ export async function createCapabilityEngine(options: CapabilityEngineOptions = 
 		health: () => buildHealthData(dataRoot),
 		readiness: async () => {
 			if (!bootPromise) {
-				const rawPolicy = $public.MAILWOMAN_DATA_POLICY ?? null
-				const states: Partial<Record<string, CapabilityStatus>> = {}
-
-				for (const cap of API_CAPABILITIES) {
-					states[cap] = wants(cap) ? "ready" : "disabled"
-				}
-
-				return {
-					capabilities: states,
-					dataPolicy: rawPolicy,
-					policyRefusals: activePolicyRefusals(rawPolicy),
-					layers: await readLayerVintages(dataRoot),
-				}
+				return lazyReadiness()
 			}
 
 			const booted = await bootPromise
@@ -799,11 +802,6 @@ export async function createCapabilityEngine(options: CapabilityEngineOptions = 
 				[Symbol.dispose]: () => {},
 			}
 		: null
-
-	const lazyTiles =
-		wants("tiles") && options.tilesDir && (await pathExists(options.tilesDir))
-			? await NodeFileTileSource.openDirectory(options.tilesDir)
-			: null
 
 	return {
 		engine,

@@ -45,6 +45,11 @@ describe("canonicalizeOrganizationName", () => {
 		expect(canonicalizeOrganizationName("Nestlé S.A.")?.canonical).toBe("nestle")
 	})
 
+	it("preserves non-Latin scripts instead of collapsing them to empty", () => {
+		expect(canonicalizeOrganizationName("株式会社ソニー")?.canonical).toBe("株式会社ソニー")
+		expect(canonicalizeOrganizationName("ООО Ромашка")?.canonical).toBe("ооо ромашка")
+	})
+
 	it("preserves the raw input", () => {
 		expect(canonicalizeOrganizationName("Acme LLC")?.raw).toBe("Acme LLC")
 	})

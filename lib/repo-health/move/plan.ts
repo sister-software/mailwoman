@@ -16,7 +16,7 @@
  *   This includes files that refer to the module through a subpath key that hides the filename.
  */
 
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { basename, dirname, resolvePath } from "path-ts"
@@ -78,7 +78,7 @@ export async function readPackageManifests(context: RepoContext): Promise<Packag
 		})
 	)
 
-	return manifests.filter(isPresent)
+	return manifests.filter(isTruthy)
 }
 
 /**

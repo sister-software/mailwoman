@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   The designators a Dutch address uses: the Postbus, building and room words,
@@ -13,14 +13,11 @@
  * @see {@link https://en.wiktionary.org/wiki/buurt Wiktionary, buurt}
  */
 
-import { designatorRowsFromLevels, type PostalDesignatorTable } from "#designators/concepts"
+import { designatorRowsFromLevels, type PostalDesignatorTable, LEVEL_LEXICON_SOURCE } from "#designators/concepts"
+import { NL_LATN_DESIGNATORS } from "#designators/language-lexicons"
 import { NL_LEVEL_DESIGNATORS } from "#designators/level-semantics"
 
 const UPU_NETHERLANDS = "https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/nldEn.pdf"
-const WIKTIONARY = "https://en.wiktionary.org/wiki/"
-
-const LEVEL_LEXICON =
-	"packages/codex/lib/designators/level-semantics.ts, common building usage with no published authority"
 
 const NL = { script: "Latn", language: "nl" } as const
 
@@ -57,47 +54,12 @@ export const NL_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 			source: UPU_NETHERLANDS,
 		},
 		// Floors.
-		...designatorRowsFromLevels(NL_LEVEL_DESIGNATORS, { ...NL, source: LEVEL_LEXICON }),
+		...designatorRowsFromLevels(NL_LEVEL_DESIGNATORS, { ...NL, source: LEVEL_LEXICON_SOURCE }),
 		// Relation words in a query.
-		{
-			...NL,
-			spelling: "nabij",
-			abbreviations: [],
-			position: "prefix",
-			concept: "near",
-			source: `${WIKTIONARY}nabij`,
-		},
-		{
-			...NL,
-			spelling: "bij",
-			abbreviations: [],
-			position: "prefix",
-			concept: "near",
-			source: `${WIKTIONARY}bij`,
-		},
-		{
-			...NL,
-			spelling: "naast",
-			abbreviations: [],
-			position: "prefix",
-			concept: "beside",
-			source: `${WIKTIONARY}naast`,
-		},
-		{
-			...NL,
-			spelling: "tegenover",
-			abbreviations: [],
-			position: "prefix",
-			concept: "opposite",
-			source: `${WIKTIONARY}tegenover`,
-		},
-		{
-			...NL,
-			spelling: "in de buurt van",
-			abbreviations: ["in de buurt"],
-			position: "prefix",
-			concept: "near",
-			source: `${WIKTIONARY}buurt`,
-		},
+		NL_LATN_DESIGNATORS.near_nabij!,
+		NL_LATN_DESIGNATORS.near_bij!,
+		NL_LATN_DESIGNATORS.beside_naast!,
+		NL_LATN_DESIGNATORS.opposite_tegenover!,
+		NL_LATN_DESIGNATORS.near_in_de_buurt_van!,
 	],
 }

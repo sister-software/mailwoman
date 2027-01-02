@@ -5,7 +5,7 @@
  * Runtime loader and geocoder-result attachment for training shape-exposure diagnostics.
  */
 
-import { orderedShapeOfTree, type AddressTree } from "@mailwoman/core/decoder"
+import { orderedShapeOfTree } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import {
 	evaluateShapeExposure,
@@ -15,6 +15,7 @@ import {
 } from "@mailwoman/core/geocode/shape-exposure"
 import type { DefaultCountry } from "@mailwoman/core/resolver"
 import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import type { PathBuilderLike } from "path-ts"
 
 /**

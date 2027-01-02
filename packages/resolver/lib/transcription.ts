@@ -10,6 +10,7 @@
  */
 
 import type { TranscriptionCandidate } from "@mailwoman/evidence"
+import { levenshteinSimilarity } from "@mailwoman/match/comparators"
 
 /**
  * Inputs to one narrowed query-time transcription request.
@@ -314,40 +315,6 @@ function phoneticSkeleton(latin: string): string {
 	return consonants.replaceAll(/(.)\1+/gu, "$1")
 }
 
-/**
- * Computes normalized Levenshtein similarity in `[0, 1]` between two strings.
- */
-function editSimilarity(a: string, b: string): number {
-	if (a === b) return 1
-
-	const maxLen = Math.max(a.length, b.length)
-
-	if (maxLen === 0) return 0
-
-	const prev = new Array<number>(b.length + 1)
-	const curr = new Array<number>(b.length + 1)
-
-	for (let j = 0; j <= b.length; j++) {
-		prev[j] = j
-	}
-
-	for (let i = 1; i <= a.length; i++) {
-		curr[0] = i
-
-		for (let j = 1; j <= b.length; j++) {
-			const cost = a[i - 1] === b[j - 1] ? 0 : 1
-
-			curr[j] = Math.min(prev[j]! + 1, curr[j - 1]! + 1, prev[j - 1]! + cost)
-		}
-
-		for (let j = 0; j <= b.length; j++) {
-			prev[j] = curr[j]!
-		}
-	}
-
-	return 1 - prev[b.length]! / maxLen
-}
-
 const MIN_SKELETON_LENGTH = 3
 const MIN_PHONETIC_SIMILARITY = 0.8
 
@@ -395,7 +362,7 @@ export const katakanaPhoneticProvider: TranscriptionProvider = {
 
 			if (targetSkeleton.length < MIN_SKELETON_LENGTH) continue
 
-			const score = editSimilarity(querySkeleton, targetSkeleton)
+			const score = levenshteinSimilarity(querySkeleton, targetSkeleton)
 
 			if (score >= MIN_PHONETIC_SIMILARITY) {
 				scored.push({ name: trimmed, score })

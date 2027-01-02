@@ -20,10 +20,11 @@ import { ParseAddressQueryOperation } from "@mailwoman/api/operations/parse/addr
 import { RetrieveHealthOperation } from "@mailwoman/api/operations/retrieve/health"
 import { SearchPOIOperation } from "@mailwoman/api/operations/search-poi"
 import { reportSupport } from "@mailwoman/api/support"
-import type { AddressTree, decodeAsTuples } from "@mailwoman/core/decoder"
+import type { decodeAsTuples } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import { OutcomeRequestError } from "@mailwoman/core/resolver/outcome"
 import { memoizeResettable } from "@mailwoman/sdk/async/memoize"
+import type { AddressTree } from "@mailwoman/sdk/wire/geocode"
 import type { FastifyPluginAsync } from "fastify"
 import fp from "fastify-plugin"
 import {

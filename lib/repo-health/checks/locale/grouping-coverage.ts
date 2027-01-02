@@ -24,9 +24,9 @@
  *   on the lab host and the direct-push preflight.
  */
 
-import { isoDate } from "@mailwoman/core/utils"
 import { dataRootPath } from "@mailwoman/platform-node/data-root"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
+import { isoDate } from "@mailwoman/sdk/values/time"
 import {
 	corpusCensusPath,
 	GROUPING_COVERAGE_COLUMNS,

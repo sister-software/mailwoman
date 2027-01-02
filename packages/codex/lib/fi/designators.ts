@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   Finnish postal designators in Finnish and Swedish: the delivery service,
@@ -15,6 +15,7 @@
  */
 
 import { designatorRowsFromLevels, type PostalDesignatorTable } from "#designators/concepts"
+import { SV_LATN_DESIGNATORS } from "#designators/language-lexicons"
 import { SV_LEVEL_DESIGNATORS } from "#designators/level-semantics"
 
 const UPU_SOURCE = "https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/finEn.pdf"
@@ -61,15 +62,7 @@ export const FI_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 			language: "fi",
 			source: "https://en.wiktionary.org/wiki/kerros",
 		},
-		{
-			spelling: "Lägenhet",
-			abbreviations: ["Lgh"],
-			script: "Latn",
-			position: "prefix",
-			concept: "apartment",
-			language: "sv",
-			source: "https://en.wiktionary.org/wiki/lägenhet",
-		},
+		SV_LATN_DESIGNATORS.apartment_lagenhet!,
 		...designatorRowsFromLevels(SV_LEVEL_DESIGNATORS, {
 			script: "Latn",
 			language: "sv",

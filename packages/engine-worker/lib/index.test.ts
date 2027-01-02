@@ -1,18 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { mulberry32 } from "@mailwoman/core/math/random"
 import { hexOf, sha256Bytes } from "@mailwoman/license/crypto/digest"
 import { segmentByteUnits } from "@mailwoman/neural/input/byte-units"
-import {
-	MWN1DType,
-	MWN1Flag,
-	MWN1TensorID,
-	packMWN1,
-	type MWN1Config,
-	type MWN1TensorIDValue,
-	type MWN1TensorPayload,
-} from "@mailwoman/neural/mwn1/format"
 import {
 	buildRaBitQIndex,
 	computeRaBitQSidecarSHA256,
@@ -20,6 +10,7 @@ import {
 	encodeRaBitQMetadataSidecar,
 	type RaBitQMetadataRecord,
 } from "@mailwoman/neural/rabitq"
+import { buildSyntheticSpanEmbedMWN1 } from "@mailwoman/neural/test-kit/mwn1"
 import { WebNeuralWASMRunner } from "@mailwoman/neural/web/wasm-runner"
 import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
 import { resolvePackagePathFrom } from "@mailwoman/platform-node/module/resolve-from"
@@ -51,124 +42,8 @@ async function gzipBytes(bytes: Uint8Array): Promise<Uint8Array> {
 	return new Uint8Array(await new Response(stream).arrayBuffer())
 }
 
-function buildSyntheticSpanEmbedMWN1(): Uint8Array<ArrayBuffer> {
-	const hidden = 16
-	const numLayers = 1
-	const numHeads = 2
-	const intermediate = 32
-	const byteVocab = 257
-	const byteEmbed = 16
-	const byteWindow = 8
-	const convKernels = [1, 3]
-	const convOut = [8, 8]
-	const relPosMaxDist = 4
-
-	const config: MWN1Config = {
-		flags: MWN1Flag.RelPosBias | MWN1Flag.EmbeddingHead | MWN1Flag.EmbeddingL2Norm,
-		hiddenSize: hidden,
-		numLayers,
-		numHeads,
-		intermediateSize: intermediate,
-		maxSeqLen: 32,
-		byteVocabSize: byteVocab,
-		byteEmbedDim: byteEmbed,
-		byteWindow,
-		bytePadID: 256,
-		byteConvKernels: convKernels,
-		byteConvOutChannels: convOut,
-		channelDims: [0, 0, 0, 0, 0, 0, 0],
-		countryAmbiguousScale: 0.5,
-		relPosMaxDist,
-		grammarLayer: 0,
-		smearStartLayer: numLayers,
-		numGrammarFamilies: 0,
-		smearRank: 0,
-		numAddressSystems: 0,
-		numLocales: 0,
-		numOutcomes: 0,
-		numOutcomeHints: 0,
-		numLabels: 0,
-		spanDim: 0,
-		maxSpan: 0,
-		spanTypes: 0,
-		layerNormEps: 1e-5,
-		embeddingDim: DIM,
-	}
-
-	const tensors: MWN1TensorPayload[] = []
-	const nextRand = mulberry32(99)
-	const nextByte = (): number => Math.floor(nextRand() * 256)
-
-	const pushI8 = (id: MWN1TensorIDValue, index: number, d0: number, d1: number, d2 = 0): void => {
-		const len = d0 * (d1 || 1) * (d2 || 1)
-		const arr = new Uint8Array(len)
-
-		for (let i = 0; i < len; i++) {
-			arr[i] = ((nextByte() % 61) - 30) & 0xff
-		}
-
-		tensors.push({ id, index, dtype: MWN1DType.I8, scale: 0.01, zeroPoint: 0, dims: [d0, d1, d2], bytes: arr })
-	}
-
-	const pushU8 = (id: MWN1TensorIDValue, index: number, d0: number, d1: number): void => {
-		const len = d0 * d1
-		const arr = new Uint8Array(len)
-
-		for (let i = 0; i < len; i++) {
-			arr[i] = 96 + (nextByte() % 64)
-		}
-
-		tensors.push({ id, index, dtype: MWN1DType.U8, scale: 0.01, zeroPoint: 128, dims: [d0, d1, 0], bytes: arr })
-	}
-
-	const pushF32 = (id: MWN1TensorIDValue, index: number, len: number, fillValue: number | null = null): void => {
-		const arr = new Float32Array(len)
-
-		for (let i = 0; i < len; i++) {
-			arr[i] = fillValue ?? ((nextByte() % 21) - 10) * 0.01
-		}
-
-		tensors.push({
-			id,
-			index,
-			dtype: MWN1DType.F32,
-			scale: 1,
-			zeroPoint: 0,
-			dims: [len, 0, 0],
-			bytes: new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength),
-		})
-	}
-
-	pushU8(MWN1TensorID.ByteEmbeddingsWeight, 0, byteVocab, byteEmbed)
-
-	for (let i = 0; i < convKernels.length; i++) {
-		pushI8(MWN1TensorID.ByteConvWeight, i, convOut[i]!, convKernels[i]!, byteEmbed)
-		pushF32(MWN1TensorID.ByteConvBias, i, convOut[i]!)
-	}
-
-	pushI8(MWN1TensorID.ByteProjWeight, 0, hidden, 16)
-	pushF32(MWN1TensorID.ByteProjBias, 0, hidden)
-	pushF32(MWN1TensorID.InputLnWeight, 0, hidden, 1)
-	pushF32(MWN1TensorID.InputLnBias, 0, hidden, 0)
-	pushF32(MWN1TensorID.BlockLn1Weight, 0, hidden, 1)
-	pushF32(MWN1TensorID.BlockLn1Bias, 0, hidden, 0)
-	pushI8(MWN1TensorID.BlockAttnInProjWeight, 0, 3 * hidden, hidden)
-	pushF32(MWN1TensorID.BlockAttnInProjBias, 0, 3 * hidden)
-	pushU8(MWN1TensorID.BlockAttnRelPosBias, 0, 2 * relPosMaxDist + 1, numHeads)
-	pushI8(MWN1TensorID.BlockAttnOutProjWeight, 0, hidden, hidden)
-	pushF32(MWN1TensorID.BlockAttnOutProjBias, 0, hidden)
-	pushF32(MWN1TensorID.BlockLn2Weight, 0, hidden, 1)
-	pushF32(MWN1TensorID.BlockLn2Bias, 0, hidden, 0)
-	pushI8(MWN1TensorID.BlockFf0Weight, 0, intermediate, hidden)
-	pushF32(MWN1TensorID.BlockFf0Bias, 0, intermediate)
-	pushI8(MWN1TensorID.BlockFf3Weight, 0, hidden, intermediate)
-	pushF32(MWN1TensorID.BlockFf3Bias, 0, hidden)
-	pushF32(MWN1TensorID.FinalLnWeight, 0, hidden, 1)
-	pushF32(MWN1TensorID.FinalLnBias, 0, hidden, 0)
-	pushI8(MWN1TensorID.EmbeddingProjWeight, 0, DIM, hidden)
-	pushF32(MWN1TensorID.EmbeddingProjBias, 0, DIM)
-
-	return packMWN1(config, tensors)
+function makeTestSpanEmbedMWN1(): Uint8Array<ArrayBuffer> {
+	return buildSyntheticSpanEmbedMWN1({ embeddingDim: DIM, seed: 99 })
 }
 
 function makeRankerArtifact(): LearnedCandidateRankerArtifact {
@@ -256,7 +131,7 @@ describe("engine-worker and gazetteer-worker two-worker Miniflare workerd integr
 			readLocalBuffer(resolvePackagePathFrom(import.meta.url, "@sister.software/h3", "wasm", "h3.wasm")),
 		])
 
-		const mwn1Bytes = buildSyntheticSpanEmbedMWN1()
+		const mwn1Bytes = makeTestSpanEmbedMWN1()
 		const modelSHA256 = hexOf(await sha256Bytes(mwn1Bytes))
 		const rankerArtifact = makeRankerArtifact()
 		const rankerBytes = new TextEncoder().encode(stringifyJSON(rankerArtifact))

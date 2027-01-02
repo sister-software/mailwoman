@@ -21,7 +21,7 @@
  *   and `health fix <check>` applies a check's mechanical repair.
  */
 
-import { isPresent } from "@mailwoman/core/values/objects"
+import { isTruthy } from "@mailwoman/core/values/objects"
 import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { describeCheckoutLeak, readCheckoutLocality } from "@mailwoman/platform-node/module/checkout-locality"
@@ -478,7 +478,7 @@ async function runHealth(args: readonly string[], io: DispatchIO): Promise<numbe
 	// `--except` takes check ids and leaves those checks out of `all`.
 	// An id that matches no registered check is refused, so a renamed or removed
 	// check can't stay excluded by a stale name.
-	const excepted = typeof options["except"] === "string" ? options["except"].split(",").filter(isPresent) : []
+	const excepted = typeof options["except"] === "string" ? options["except"].split(",").filter(isTruthy) : []
 	const unknownExceptions = excepted.filter((excluded) => !findCheck(excluded))
 
 	if (unknownExceptions.length || (excepted.length && id !== "all")) {

@@ -47,11 +47,9 @@ formatAddressRow({ locality: "Paris", region: "Île-de-France", postcode: "75008
 - **`formatAddress(components, country, options?)`**（`@mailwoman/codex/address/format`）默认按信封多行格式输出；当设置 `singleLine: true` 时，按各国家/地区的单行惯例拼接各行。缺失的组件不会留下多余的分隔符，未知国家/地区返回 `""`。
 - **`formatAddressRow(components, country, options?)`**（`@mailwoman/codex/address/format`）返回格式化后的字符串，以及已放置的组件、被该国家/地区版式省略的 `unplaced` 标签和所选的文字排序。
 - **`validateRequiredComponents(components, country, options?)`**（`@mailwoman/codex/address/validate`）检查组件映射是否满足某国家/地区已注册邮政版式中的所有必填槽位。
-- **`canonicalKey(components, options?)`**（`@mailwoman/codex/address/key`）生成确定性、小写且去除变音符号的匹配键，用于记录关联。
 - **`renderAddress(layout, components)`**（`@mailwoman/codex/address/render`）返回带标签的 `AddressPiece[]` 片段，适用于高亮器或自定义 UI 渲染器。
 
 ```ts
-import { canonicalKey } from "@mailwoman/codex/address/key"
 import { validateRequiredComponents } from "@mailwoman/codex/address/validate"
 
 validateRequiredComponents(
@@ -59,16 +57,6 @@ validateRequiredComponents(
 	"US"
 )
 // { status: "valid", country: "US", missing: [], ... }
-
-canonicalKey({
-	house_number: "123",
-	street: "Main",
-	street_suffix: "St",
-	locality: "Portland",
-	region: "OR",
-	postcode: "97201",
-})
-// "123|main|st|portland|or|97201"
 ```
 
 ## 各国参考表
@@ -107,4 +95,4 @@ fr.departementOfCodePostal("75008")
 
 ## 许可证
 
-采用 `AGPL-3.0-only OR LicenseRef-Commercial` 双重许可。商业许可可豁免 AGPL 的源码公开义务 — 详见 [mailwoman.post/license](https://mailwoman.post/license)。
+采用 `Apache-2.0` 许可 (详见 [`LICENSE`](./LICENSE) 和 [`NOTICE`](./NOTICE))。
