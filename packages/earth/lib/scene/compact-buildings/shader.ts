@@ -10,6 +10,14 @@
 import { ACCORDION_FLAT_GLSL } from "../accordion.ts"
 import { IGN_DITHER_GLSL } from "../dither.ts"
 import { linkSceneProgram, PROJECTION_UNIFORMS, type SceneProgram } from "../webgl.ts"
+import {
+	HORIZON_MIST_GLSL,
+	makeAuxiliaryShaders,
+	RECIPE_WALL_FRAGMENT_DECLS,
+	RECIPE_WALL_SHADING_SNIPPET,
+	RECIPE_WALL_VARYING_DECLS,
+	RECIPE_WALL_VERTEX_DECLS,
+} from "./auxiliary-glsl.ts"
 import { FacadeClass } from "./decode.ts"
 
 /**
@@ -83,6 +91,7 @@ in vec4 a_glass;
 in vec4 a_trim;
 in vec4 a_bays;
 in vec4 a_base_color;
+${RECIPE_WALL_VERTEX_DECLS}
 uniform float u_unit_meters;
 uniform float u_ao_strength;
 uniform float u_ao_height_m;
@@ -101,6 +110,7 @@ flat out vec4 v_flags;
 flat out vec3 v_glass;
 flat out vec4 v_trim;
 flat out vec4 v_bays;
+${RECIPE_WALL_VARYING_DECLS}
 
 void main() {
 	int packedNormalBias = int(floor(a_base_color.a * 255.0 + 0.5));
@@ -150,19 +160,11 @@ void main() {
 	v_glass = a_glass.rgb / 255.0;
 	v_trim = vec4(a_trim.rgb / 255.0, a_trim.w);
 	v_bays = a_bays;
-}`
-
-/**
- * Shared GLSL helper computing perspective-balanced reciprocal-distance horizon mist.
- */
-const HORIZON_MIST_GLSL = `
-float computeHorizonMist(float horizDistM, float fogStartM, float fogEndM, float fogPower, float fogStrength) {
-	if (fogEndM <= 1.0 || fogStrength <= 0.001) return 0.0;
-	float invStart = 1.0 / max(fogStartM, 1.0);
-	float invEnd = 1.0 / max(fogEndM * 0.94, 1.0);
-	float invDist = 1.0 / max(horizDistM, 1.0);
-	float fogT = clamp((invStart - invDist) / max(invStart - invEnd, 1e-6), 0.0, 1.0);
-	return pow(smoothstep(0.0, 1.0, fogT), fogPower) * fogStrength;
+#ifdef RECIPE_WALL
+	v_recipe_upper = a_recipe_upper;
+	v_recipe_params = a_recipe_params;
+	v_recipe_ribbon = a_recipe_ribbon;
+#endif
 }`
 
 const WALL_SHADING_BODY = `
@@ -274,6 +276,10 @@ vec3 computeWallColor() {
 	float average = hasWindows && !party ? float(bayWindowWidth) / float(bayWindowWidth + bayPier) * 0.6 : 0.0;
 
 	vec3 wall = mix(v_base_color, v_color, u_material_mix);
+	float recipeRibbonMask = 0.0;
+	float recipeRibbonEmissive = 0.0;
+	bool useRecipeRibbon = false;
+${RECIPE_WALL_SHADING_SNIPPET}
 	// Trim: a band at each floor line when the style draws accent lines, and a cornice along the top of a wall with a
 	// parapet or an accent roof line.
 	float trim = 0.0;
@@ -283,7 +289,9 @@ vec3 computeWallColor() {
 	if (street && (ground == 1 || ground == 2) && groundStorey && v_wall.y >= groundTop - 1.0) trim = 1.0;
 	wall = mix(wall, v_trim.rgb, trim * detail * u_window_mix);
 	vec3 glass = resolved ? v_glass : vec3(0.36, 0.45, 0.60);
-	float windowWeight = mix(average * 0.45, glassAmount, detail) * u_window_mix;
+	float windowWeight = useRecipeRibbon
+		? recipeRibbonMask * u_window_mix
+		: mix(average * 0.45, glassAmount, detail) * u_window_mix;
 	vec3 surface = mix(wall, glass, windowWeight);
 
 	// Screen-space antialiased edge shading along rooflines, vertical wall corners, and sidewalk bases
@@ -337,7 +345,9 @@ vec3 computeWallColor() {
 		float rowWave = mix(0.55, 0.5 + 0.5 * sin(anchored / max(cycle, 2.0) * 6.2831853), bandFreqFade);
 		float farGlow = mix(0.28 + 0.32 * edgeSeed, bandLit * rowWave, bandFreqFade) * max(average, 0.25);
 
-		float facadeGlow = mix(farGlow, nearGlow, detail) * u_lights_mix;
+		float facadeGlow = useRecipeRibbon
+			? recipeRibbonMask * max(recipeRibbonEmissive, 0.15) * u_lights_mix
+			: mix(farGlow, nearGlow, detail) * u_lights_mix;
 		skylineEmissive = u_glass_emissive_color * (u_glass_emissive_strength * facadeGlow);
 		rawLit += skylineEmissive;
 	}
@@ -401,6 +411,7 @@ flat in vec4 v_flags;
 flat in vec3 v_glass;
 flat in vec4 v_trim;
 flat in vec4 v_bays;
+${RECIPE_WALL_FRAGMENT_DECLS}
 out vec4 fragColor;
 ${IGN_DITHER_GLSL}
 ${WALL_SHADING_BODY}
@@ -460,6 +471,7 @@ flat in vec4 v_flags;
 flat in vec3 v_glass;
 flat in vec4 v_trim;
 flat in vec4 v_bays;
+${RECIPE_WALL_FRAGMENT_DECLS}
 out vec4 fragColor;
 ${WALL_SHADING_BODY}
 
@@ -580,121 +592,12 @@ void main() {
 	fragColor = vec4(mix(v_color, u_haze_color, atmo), 1.0);
 }`
 
-// Projects wall and roof geometry onto the ground plane opposite the shared solar ray.
-const SHARED_SHADOW_SHIFT_GLSL = `
-uniform vec2 u_shadow_dir;
-vec2 shadowShift(float altM, float unitMeters) {
-	float softAlt = altM / (1.0 + altM / 34.0);
-	return (u_shadow_dir * softAlt) / max(unitMeters, 1e-4);
-}`
-
-const WALL_SHADOW_VERTEX_SHADER = `
-${SHARED_VERTEX_GLSL}
-${SHARED_SHADOW_SHIFT_GLSL}
-in vec2 a_corner;
-in vec4 a_edge;
-in vec2 a_height;
-uniform float u_unit_meters;
-out vec2 v_world_xy_m;
-
-void main() {
-	vec2 basePos = mix(a_edge.xy, a_edge.zw, a_corner.x);
-	float base = accordionAltitude(a_height.x * 0.1);
-	float top = accordionAltitude(a_height.y * 0.1);
-	float castAlt = mix(base, top, a_corner.y);
-	vec2 shadowPos = basePos + shadowShift(castAlt, u_unit_meters);
-	gl_Position = hidden(a_edge.xy) ? ${CULLED} : projectTileFor3D(shadowPos, 0.04);
-	v_world_xy_m = shadowPos * u_unit_meters;
-}`
-
-const ROOF_SHADOW_VERTEX_SHADER = `
-${SHARED_VERTEX_GLSL}
-${SHARED_SHADOW_SHIFT_GLSL}
-in vec2 a_position;
-in float a_z;
-uniform float u_unit_meters;
-out vec2 v_world_xy_m;
-
-void main() {
-	float castAlt = accordionAltitude(a_z * 0.1);
-	vec2 shadowPos = a_position + shadowShift(castAlt, u_unit_meters);
-	gl_Position = hidden(a_position) ? ${CULLED} : projectTileFor3D(shadowPos, 0.04);
-	v_world_xy_m = shadowPos * u_unit_meters;
-}`
-
-const SHADOW_FRAGMENT_SHADER = `#version 300 es
-precision highp float;
-uniform vec3 u_camera_m;
-uniform float u_horizon_dist_m;
-uniform float u_fade_start_m;
-uniform float u_fog_start_m;
-uniform float u_fog_end_m;
-uniform float u_fog_power;
-uniform float u_fog_strength;
-uniform float u_shadow_alpha;
-uniform vec3 u_ground_shadow_color;
-in vec2 v_world_xy_m;
-out vec4 fragColor;
-${HORIZON_MIST_GLSL}
-
-void main() {
-	float horizDistM = length(v_world_xy_m - u_camera_m.xy);
-	float horizonFade = 1.0;
-	if (u_horizon_dist_m > 1.0) {
-		horizonFade = 1.0 - smoothstep(u_fade_start_m, max(u_horizon_dist_m, u_fade_start_m + 1.0), horizDistM);
-	}
-	float fogFade = 1.0 - computeHorizonMist(horizDistM, u_fog_start_m, u_fog_end_m, u_fog_power, u_fog_strength);
-	float alpha = u_shadow_alpha * horizonFade * fogFade;
-	if (alpha <= 0.004) discard;
-	fragColor = vec4(u_ground_shadow_color, alpha);
-}`
-
-const ROOF_OUTLINE_VERTEX_SHADER = `
-${SHARED_VERTEX_GLSL}
-in vec2 a_corner;
-in vec4 a_edge;
-in vec2 a_height;
-uniform float u_unit_meters;
-out vec3 v_world_m;
-
-void main() {
-	vec2 position = mix(a_edge.xy, a_edge.zw, a_corner.x);
-	// Lift slightly above per-record roof z-bias so roof edges stay crisp without z-fighting,
-	// while taller neighboring buildings still occlude lower roof outlines via depth testing.
-	float top = accordionAltitude(a_height.y * 0.1) + 0.04;
-	gl_Position = hidden(a_edge.xy) ? ${CULLED} : projectTileFor3D(position, top);
-	v_world_m = vec3(position * u_unit_meters, top);
-}`
-
-const ROOF_OUTLINE_FRAGMENT_SHADER = `#version 300 es
-precision highp float;
-uniform vec3 u_camera_m;
-uniform float u_opacity;
-uniform float u_pitch_expand;
-uniform float u_horizon_dist_m;
-uniform float u_fade_start_m;
-uniform float u_fog_start_m;
-uniform float u_fog_end_m;
-uniform float u_fog_power;
-uniform float u_fog_strength;
-uniform vec3 u_outline_color;
-uniform float u_outline_alpha;
-in vec3 v_world_m;
-out vec4 fragColor;
-${HORIZON_MIST_GLSL}
-
-void main() {
-	float horizDistM = length(v_world_m.xy - u_camera_m.xy);
-	float horizonFade = 1.0;
-	if (u_horizon_dist_m > 1.0) {
-		horizonFade = 1.0 - smoothstep(u_fade_start_m, max(u_horizon_dist_m, u_fade_start_m + 1.0), horizDistM);
-	}
-	float fogFade = 1.0 - computeHorizonMist(horizDistM, u_fog_start_m, u_fog_end_m, u_fog_power, u_fog_strength);
-	float pitchFade = mix(1.0, 0.42, smoothstep(0.0, 0.45, u_pitch_expand));
-	float alpha = u_opacity * u_outline_alpha * pitchFade * horizonFade * fogFade;
-	if (alpha <= 0.004) discard;
-	fragColor = vec4(u_outline_color, alpha);
-}`
+const AUX_SHADERS = makeAuxiliaryShaders(SHARED_VERTEX_GLSL, CULLED)
+const WALL_SHADOW_VERTEX_SHADER = AUX_SHADERS.wallShadowVertex
+const ROOF_SHADOW_VERTEX_SHADER = AUX_SHADERS.roofShadowVertex
+const SHADOW_FRAGMENT_SHADER = AUX_SHADERS.shadowFragment
+const ROOF_OUTLINE_VERTEX_SHADER = AUX_SHADERS.roofOutlineVertex
+const ROOF_OUTLINE_FRAGMENT_SHADER = AUX_SHADERS.roofOutlineFragment
 
 const SHARED_UNIFORMS = [
 	"u_unit_meters",
@@ -758,6 +661,8 @@ const WALL_ATTRIBUTES = [
 	"a_base_color",
 ] as const
 
+const RECIPE_WALL_ATTRIBUTES = [...WALL_ATTRIBUTES, "a_recipe_upper", "a_recipe_params", "a_recipe_ribbon"] as const
+
 const WALL_SHADOW_ATTRIBUTES = ["a_corner", "a_edge", "a_height"] as const
 const ROOF_ATTRIBUTES = ["a_position", "a_z", "a_z_bias", "a_color", "a_base_color"] as const
 const ROOF_SHADOW_ATTRIBUTES = ["a_position", "a_z"] as const
@@ -773,6 +678,8 @@ export type CompactShaderProgram = SceneProgram
 export interface CompactProgramSet {
 	readonly wall: CompactShaderProgram
 	readonly wallOpaque: CompactShaderProgram
+	readonly recipeWall: CompactShaderProgram
+	readonly recipeWallOpaque: CompactShaderProgram
 	readonly roof: CompactShaderProgram
 	readonly roofOpaque: CompactShaderProgram
 	readonly roofOutline: CompactShaderProgram
@@ -806,10 +713,25 @@ export function linkCompactPrograms(
 	define: string
 ): CompactProgramSet {
 	const prelude = `#version 300 es\n${vertexShaderPrelude}\n${define}\n`
+	const recipeFrag = (src: string) => src.replace("#version 300 es\n", "#version 300 es\n#define RECIPE_WALL 1\n")
 
 	return {
 		wall: link(gl, prelude + WALL_VERTEX_SHADER, WALL_FRAGMENT_SHADER, WALL_ATTRIBUTES, SHARED_UNIFORMS),
 		wallOpaque: link(gl, prelude + WALL_VERTEX_SHADER, WALL_OPAQUE_FRAGMENT_SHADER, WALL_ATTRIBUTES, SHARED_UNIFORMS),
+		recipeWall: link(
+			gl,
+			`${prelude}#define RECIPE_WALL 1\n${WALL_VERTEX_SHADER}`,
+			recipeFrag(WALL_FRAGMENT_SHADER),
+			RECIPE_WALL_ATTRIBUTES,
+			SHARED_UNIFORMS
+		),
+		recipeWallOpaque: link(
+			gl,
+			`${prelude}#define RECIPE_WALL 1\n${WALL_VERTEX_SHADER}`,
+			recipeFrag(WALL_OPAQUE_FRAGMENT_SHADER),
+			RECIPE_WALL_ATTRIBUTES,
+			SHARED_UNIFORMS
+		),
 		roof: link(gl, prelude + ROOF_VERTEX_SHADER, ROOF_FRAGMENT_SHADER, ROOF_ATTRIBUTES, SHARED_UNIFORMS),
 		roofOpaque: link(gl, prelude + ROOF_VERTEX_SHADER, ROOF_OPAQUE_FRAGMENT_SHADER, ROOF_ATTRIBUTES, SHARED_UNIFORMS),
 		roofOutline: link(

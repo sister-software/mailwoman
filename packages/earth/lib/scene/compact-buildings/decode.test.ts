@@ -18,6 +18,10 @@ import {
 	WALL_STRIDE,
 	wallRuns,
 } from "#scene/compact-buildings/decode"
+import { FLAG_HAS_RECIPE, RECIPE_WALL_STRIDE, RecipeFlags } from "#scene/compact-buildings/recipe"
+
+const RECP_ENTRY_BYTES = 40
+const RECIPE_PATTERN_DIAGONAL = 1
 
 interface RecordSpec {
 	id?: number
@@ -592,4 +596,193 @@ test("omits only records matching suppressedAssemblyIDs while preserving neighbo
 	expect(decoded.wallCount).toBe(4)
 	expect(decoded.assemblyIDs.has(961_210_724_739_124)).toBe(true)
 	expect(decoded.assemblyIDs.has(123_456_789)).toBe(true)
+})
+
+interface RecipeSpec {
+	assemblyID: number
+	version?: number
+	flags: number
+	wallRGB?: [number, number, number]
+	glassRGB?: [number, number, number]
+	trimRGB?: [number, number, number]
+	roofRGB?: [number, number, number]
+	upperWallRGB?: [number, number, number]
+	patternKind?: number
+	zoneSplitDm?: number
+	ribbonPitchDm?: number
+	ribbonWidthDm?: number
+	ribbonSlopePct?: number
+	ribbonCycleDm?: number
+	ribbonEmissive?: number
+	ribbonMinZM?: number
+}
+
+function tileV3(records: number[][], recipes: RecipeSpec[]): ArrayBuffer {
+	const header = [..."MWB3"].map((c) => c.charCodeAt(0))
+	const body: number[] = [...header, records.length, 0, 0, 0]
+
+	for (const r of records) {
+		body.push(...r)
+	}
+
+	if (recipes.length) {
+		body.push(...[..."RECP"].map((c) => c.charCodeAt(0)))
+		body.push(recipes.length & 0xff, (recipes.length >> 8) & 0xff)
+
+		for (const recipe of recipes) {
+			const entry = new DataView(new ArrayBuffer(RECP_ENTRY_BYTES))
+			entry.setFloat64(0, recipe.assemblyID, true)
+			entry.setUint8(8, recipe.version ?? 1)
+			entry.setUint8(9, recipe.flags)
+			const wall = recipe.wallRGB ?? [0, 0, 0]
+			const glass = recipe.glassRGB ?? [0, 0, 0]
+			const trim = recipe.trimRGB ?? [0, 0, 0]
+			const roof = recipe.roofRGB ?? [0, 0, 0]
+			const upper = recipe.upperWallRGB ?? [0, 0, 0]
+			entry.setUint8(10, wall[0])
+			entry.setUint8(11, wall[1])
+			entry.setUint8(12, wall[2])
+			entry.setUint8(13, glass[0])
+			entry.setUint8(14, glass[1])
+			entry.setUint8(15, glass[2])
+			entry.setUint8(16, trim[0])
+			entry.setUint8(17, trim[1])
+			entry.setUint8(18, trim[2])
+			entry.setUint8(19, roof[0])
+			entry.setUint8(20, roof[1])
+			entry.setUint8(21, roof[2])
+			entry.setUint8(22, upper[0])
+			entry.setUint8(23, upper[1])
+			entry.setUint8(24, upper[2])
+			entry.setUint8(25, recipe.patternKind ?? 0)
+			entry.setUint16(26, recipe.zoneSplitDm ?? 0, true)
+			entry.setUint16(28, recipe.ribbonPitchDm ?? 0, true)
+			entry.setUint16(30, recipe.ribbonWidthDm ?? 0, true)
+			entry.setInt16(32, recipe.ribbonSlopePct ?? 0, true)
+			entry.setUint16(34, recipe.ribbonCycleDm ?? 0, true)
+			entry.setUint8(36, recipe.ribbonEmissive ?? 0)
+			entry.setUint8(37, recipe.ribbonMinZM ?? 0)
+			entry.setUint16(38, 0, true)
+			body.push(...new Uint8Array(entry.buffer))
+		}
+	}
+
+	return new Uint8Array(body).buffer
+}
+
+test("decodes MWB3 tiles with RECP overrides by splitting flagged walls out of the main buffer", () => {
+	const neighborSquare: Array<[number, number]> = square.map(([x, y]) => [x + 300, y])
+	const recipeID = 900_123_456
+	const normalID = 900_999_999
+
+	const buf = tileV3(
+		[
+			record({
+				id: recipeID,
+				height: 540,
+				eave: 540,
+				flags: FLAG_HAS_RECIPE,
+				rings: [square],
+				triangles: [0, 1, 2, 0, 2, 3],
+			}),
+			record({
+				id: normalID,
+				height: 200,
+				eave: 200,
+				flags: 0,
+				rings: [neighborSquare],
+				triangles: [0, 1, 2, 0, 2, 3],
+			}),
+		],
+		[
+			{
+				assemblyID: recipeID,
+				flags:
+					RecipeFlags.WallRGB |
+					RecipeFlags.GlassRGB |
+					RecipeFlags.RoofRGB |
+					RecipeFlags.UpperWallRGB |
+					RecipeFlags.Ribbon,
+				wallRGB: [180, 175, 165],
+				glassRGB: [72, 88, 108],
+				roofRGB: [110, 148, 96],
+				upperWallRGB: [215, 210, 198],
+				patternKind: RECIPE_PATTERN_DIAGONAL,
+				zoneSplitDm: 120,
+				ribbonPitchDm: 80,
+				ribbonWidthDm: 24,
+				ribbonSlopePct: 100,
+				ribbonCycleDm: 0,
+				ribbonEmissive: 160,
+				ribbonMinZM: 6,
+			},
+		]
+	)
+
+	const decoded = decodeBuildingTile(buf, 6158)
+
+	expect(decoded.buildings).toBe(2)
+	// Flagged building's 4 walls move exclusively to recipeWalls (no double-draw z-fighting).
+	expect(decoded.wallCount).toBe(4)
+	expect(decoded.walls.byteLength).toBe(4 * WALL_STRIDE)
+	expect(decoded.recipeWallCount).toBe(4)
+	expect(decoded.recipeWalls.byteLength).toBe(4 * RECIPE_WALL_STRIDE)
+
+	const rView = new DataView(decoded.recipeWalls)
+	expect([rView.getUint8(12), rView.getUint8(13), rView.getUint8(14)]).toEqual([180, 175, 165])
+	expect([rView.getUint8(24), rView.getUint8(25), rView.getUint8(26)]).toEqual([72, 88, 108])
+	expect([rView.getUint8(40), rView.getUint8(41), rView.getUint8(42), rView.getUint8(43)]).toEqual([215, 210, 198, 160])
+
+	expect([rView.getUint8(44), rView.getUint8(45), rView.getUint8(46), rView.getUint8(47)]).toEqual([
+		RecipeFlags.WallRGB | RecipeFlags.GlassRGB | RecipeFlags.RoofRGB | RecipeFlags.UpperWallRGB | RecipeFlags.Ribbon,
+		RECIPE_PATTERN_DIAGONAL,
+		12,
+		6,
+	])
+
+	expect([
+		rView.getInt16(48, true),
+		rView.getInt16(50, true),
+		rView.getInt16(52, true),
+		rView.getInt16(54, true),
+	]).toEqual([80, 24, 100, 0])
+
+	// Green-roof override applies directly to both textured and flat roof RGB bytes in ROOF_STRIDE.
+	const roof = new DataView(decoded.roofVertices)
+	expect([roof.getUint8(8), roof.getUint8(9), roof.getUint8(10)]).toEqual([110, 148, 96])
+	expect([roof.getUint8(12), roof.getUint8(13), roof.getUint8(14)]).toEqual([110, 148, 96])
+})
+
+test("MWB3 falls back cleanly to standard walls when a flagged record lacks a matching RECP entry", () => {
+	const buf = tileV3(
+		[record({ id: 777, height: 100, eave: 100, flags: FLAG_HAS_RECIPE, rings: [square], triangles: [0, 1, 2] })],
+		[]
+	)
+
+	const decoded = decodeBuildingTile(buf, 6158)
+	expect(decoded.wallCount).toBe(4)
+	expect(decoded.recipeWallCount).toBe(0)
+})
+
+test("rejects trailing RECP bytes under MWB2 and malformed RECP versions under MWB3", () => {
+	const mwb2Bytes = new Uint8Array(
+		tile(record({ id: 1, height: 100, eave: 100, rings: [square], triangles: [0, 1, 2] }))
+	)
+
+	const withTrailing = new Uint8Array(mwb2Bytes.length + 4)
+	withTrailing.set(mwb2Bytes)
+
+	withTrailing.set(
+		[..."RECP"].map((c) => c.charCodeAt(0)),
+		mwb2Bytes.length
+	)
+
+	expect(() => decodeBuildingTile(withTrailing.buffer, 6158)).toThrow(/ended its records/)
+
+	const badVersion = tileV3(
+		[record({ id: 1, height: 100, eave: 100, flags: FLAG_HAS_RECIPE, rings: [square], triangles: [0, 1, 2] })],
+		[{ assemblyID: 1, version: 2, flags: RecipeFlags.WallRGB, wallRGB: [200, 100, 50] }]
+	)
+
+	expect(() => decodeBuildingTile(badVersion, 6158)).toThrow(/unsupported RECP entry version 2/)
 })

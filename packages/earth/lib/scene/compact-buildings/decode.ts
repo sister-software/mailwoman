@@ -20,20 +20,19 @@ import {
 	createTileOcclusionAccumulator,
 	type DecodedTileOcclusion,
 } from "../vector-buildings/building-label-occlusion.ts"
-import { type ParsedBuildingRecord, unifyOverlappingBuildingDistricts } from "./assembly-colors.ts"
+import { unifyOverlappingBuildingDistricts } from "./assembly-colors.ts"
 import { curvedDrumEdges, recordWallBiasBucket, ringNormalOutwardBit, withoutWallWindows } from "./curved-facets.ts"
+import { parseCompactTileRecords } from "./parse.ts"
+import {
+	applyRecipeColors,
+	clampRecipeRGB,
+	type FacadeRecipe,
+	FLAG_HAS_RECIPE,
+	RECIPE_WALL_STRIDE,
+	RecipeFlags,
+	writeRecipeTail,
+} from "./recipe.ts"
 import { filterCompactTileRecords, type SpatialSuppressionShape } from "./spatial-suppression.ts"
-
-/**
- * The first four bytes of a decompressed tile.
- */
-const MAGIC = "MWB2"
-
-/**
- * Bytes of a record's resolved style, all `0xFF` when the build resolved none.
- * `STYLE_BYTES` in `building_buffers.rs` documents each byte.
- */
-const STYLE_BYTES = 16
 
 /**
  * A style byte the build left unresolved, or a palette slot the style leaves empty.
@@ -82,17 +81,6 @@ function blockColor(table: readonly RGB[], index: number): RGB | null {
  * Arnis's `RUN_HEADING_COS`.
  */
 const RUN_HEADING_COS = 0.97
-
-/**
- * The `height` a building records when its source states no height or floor count.
- */
-const UNKNOWN_HEIGHT = 0xff_ff
-
-/**
- * The height in decimeters given to a building whose source states none, above its base.
- * It matches the 10 m the vector-tile extrusion style gives.
- */
-const UNKNOWN_HEIGHT_DECIMETERS = 100
 
 /**
  * Units per tile side.
@@ -221,34 +209,6 @@ export function wallRuns(xs: ArrayLike<number>, ys: ArrayLike<number>): { length
  */
 export const ROOF_STRIDE = 16
 
-/**
- * Maximum magnitude in millimeters of the deterministic per-record roof altitude bias.
- */
-const ROOF_BIAS_RANGE_MM = 18
-
-/**
- * Minimum exterior bounding-box span in meters above which a heightless, zero-floor
- * low-solidity footprint is treated as an underground transit concourse and omitted.
- */
-const HEIGHTLESS_CONCOURSE_MIN_SPAN_METERS = 240
-
-/**
- * Maximum area-to-bbox solidity ratio for a heightless mega-footprint to be skipped as a concourse.
- */
-const HEIGHTLESS_CONCOURSE_MAX_SOLIDITY = 0.45
-
-/**
- * Span in meters above which a heightless, zero-floor footprint is always skipped regardless of solidity.
- */
-const HEIGHTLESS_MEGA_SPAN_METERS = 350
-
-/**
- * Deterministic signed millimeter offset in `[-ROOF_BIAS_RANGE_MM, +ROOF_BIAS_RANGE_MM]`
- * derived from an assembly's 8-byte id and record index so sibling `building_part`s
- * at equal heights separate in the depth buffer without z-fighting.
- */
-const MIN_EXTERIOR_VERTICES = 3
-
 function encodeOctahedralNormal(nx: number, ny: number, nz: number): readonly [octX: number, octY: number] {
 	const invL1 = 1 / Math.max(Math.abs(nx) + Math.abs(ny) + Math.abs(nz), 1e-6)
 	let ox = nx * invL1
@@ -328,184 +288,6 @@ function roofFaceNormal(
 		oct: encodeOctahedralNormal(rawNormal[0] * sign, rawNormal[1] * sign, nz),
 		isSteepWall: Math.abs(nz) < STEEP_ROOF_Z_THRESHOLD,
 	}
-}
-
-function parseCompactTileRecords(bytes: ArrayBuffer, metersPerUnit: number): ParsedBuildingRecord[] {
-	const view = new DataView(bytes)
-	const magic = String.fromCharCode(view.getUint8(0), view.getUint8(1), view.getUint8(2), view.getUint8(3))
-
-	if (magic !== MAGIC) throw new Error(`a compact building tile starts with ${MAGIC}, not ${magic}`)
-
-	const count = view.getUint32(4, true)
-	const records: ParsedBuildingRecord[] = []
-	let at = 8
-
-	for (let building = 0; building < count; building++) {
-		const assemblyID = view.getFloat64(at, true)
-		const roofBiasMm = recordRoofBiasMm(assemblyID, building)
-		at += 8
-		const height = view.getUint16(at, true)
-		const eave = view.getUint16(at + 2, true)
-		const base = view.getUint16(at + 4, true)
-		const wallTag = view.getUint32(at + 6, true)
-		const roofTag = view.getUint32(at + 10, true)
-		const district = view.getUint8(at + 14)
-		const floors = view.getUint8(at + 15)
-		const buildingFlags = view.getUint8(at + 17)
-		const style = new Uint8Array(bytes, at + 18, STYLE_BYTES)
-		const ringCount = view.getUint8(at + 18 + STYLE_BYTES)
-		at += 19 + STYLE_BYTES
-
-		const ringSizes: number[] = []
-
-		for (let ring = 0; ring < ringCount; ring++, at += 2) {
-			ringSizes.push(view.getUint16(at, true))
-		}
-
-		const vertexCount = ringSizes.reduce((sum, size) => sum + size, 0)
-		const exterior = ringSizes[0] ?? 0
-		const roofCount = view.getUint16(at + vertexCount * 4 + exterior, true)
-		const xs = new Int16Array(vertexCount + roofCount)
-		const ys = new Int16Array(vertexCount + roofCount)
-		const roofZ = new Uint16Array(roofCount)
-
-		for (let vertex = 0; vertex < vertexCount; vertex++, at += 4) {
-			xs[vertex] = view.getInt16(at, true)
-			ys[vertex] = view.getInt16(at + 2, true)
-		}
-
-		const edgeFlags = new Uint8Array(bytes, at, exterior)
-		at += exterior + 2
-
-		for (let vertex = 0; vertex < roofCount; vertex++, at += 6) {
-			xs[vertexCount + vertex] = view.getInt16(at, true)
-			ys[vertexCount + vertex] = view.getInt16(at + 2, true)
-			roofZ[vertex] = view.getUint16(at + 4, true)
-		}
-
-		const triangleCount = view.getUint16(at, true)
-		at += 2
-		const triangles = new Uint16Array(triangleCount * 3)
-
-		for (let index = 0; index < triangles.length; index++, at += 2) {
-			triangles[index] = view.getUint16(at, true)
-		}
-
-		if (isHeightlessConcourse(height, floors, xs, ys, exterior, metersPerUnit)) continue
-
-		let minX = Infinity
-		let maxX = -Infinity
-		let minY = Infinity
-		let maxY = -Infinity
-		let sumX = 0
-		let sumY = 0
-		let twiceArea = 0
-
-		for (let i = 0; i < exterior; i++) {
-			const x = xs[i]!
-			const y = ys[i]!
-			const next = (i + 1) % exterior
-			minX = Math.min(minX, x)
-			maxX = Math.max(maxX, x)
-			minY = Math.min(minY, y)
-			maxY = Math.max(maxY, y)
-			sumX += x
-			sumY += y
-			twiceArea += x * ys[next]! - xs[next]! * y
-		}
-
-		const top = height === UNKNOWN_HEIGHT ? base + UNKNOWN_HEIGHT_DECIMETERS : height
-		const wallTop = eave === UNKNOWN_HEIGHT ? top : eave
-
-		records.push({
-			recordIndex: records.length,
-			assemblyID,
-			roofBiasMm,
-			base,
-			top,
-			wallTop,
-			wallTag,
-			roofTag,
-			district,
-			colorSeedID: assemblyID,
-			floors,
-			buildingFlags,
-			style,
-			ringSizes,
-			vertexCount,
-			exterior,
-			roofCount,
-			xs,
-			ys,
-			roofZ,
-			edgeFlags,
-			triangles,
-			minX,
-			maxX,
-			minY,
-			maxY,
-			centroidX: exterior > 0 ? sumX / exterior : 0,
-			centroidY: exterior > 0 ? sumY / exterior : 0,
-			areaUnits2: Math.abs(twiceArea) * 0.5,
-			maxSpanM: Math.max(maxX - minX, maxY - minY) * metersPerUnit,
-		})
-	}
-
-	if (at !== bytes.byteLength) {
-		throw new Error(`a compact building tile of ${bytes.byteLength} bytes ended its records at byte ${at}`)
-	}
-
-	return records
-}
-
-function recordRoofBiasMm(id: number, recordIndex: number): number {
-	const seed = (id | 0) ^ Math.trunc(id / 0x1_00_00_00_00) ^ Math.imul(recordIndex + 1, 0x9e_37_79_b1)
-	const hash = Math.imul(seed, 2_654_435_761) >>> 0
-	const span = ROOF_BIAS_RANGE_MM * 2 + 1
-
-	return (hash % span) - ROOF_BIAS_RANGE_MM
-}
-
-function isHeightlessConcourse(
-	height: number,
-	floors: number,
-	xs: Int16Array,
-	ys: Int16Array,
-	exteriorCount: number,
-	metersPerUnit: number
-): boolean {
-	if (height !== UNKNOWN_HEIGHT || floors !== 0 || exteriorCount < MIN_EXTERIOR_VERTICES) return false
-
-	let minX = Infinity
-	let maxX = -Infinity
-	let minY = Infinity
-	let maxY = -Infinity
-	let twiceArea = 0
-
-	for (let i = 0; i < exteriorCount; i++) {
-		const x = xs[i]!
-		const y = ys[i]!
-		const next = (i + 1) % exteriorCount
-
-		minX = Math.min(minX, x)
-		maxX = Math.max(maxX, x)
-		minY = Math.min(minY, y)
-		maxY = Math.max(maxY, y)
-		twiceArea += x * ys[next]! - xs[next]! * y
-	}
-
-	const widthM = (maxX - minX) * metersPerUnit
-	const heightM = (maxY - minY) * metersPerUnit
-	const maxSpanM = Math.max(widthM, heightM)
-
-	if (maxSpanM > HEIGHTLESS_MEGA_SPAN_METERS) return true
-
-	if (maxSpanM < HEIGHTLESS_CONCOURSE_MIN_SPAN_METERS) return false
-
-	const bboxArea = Math.max(1, (maxX - minX) * (maxY - minY))
-	const solidity = (Math.abs(twiceArea) * 0.5) / bboxArea
-
-	return solidity < HEIGHTLESS_CONCOURSE_MAX_SOLIDITY
 }
 
 interface BlockPalettes {
@@ -589,7 +371,8 @@ function resolveRecordColors(
 	wallTag: number,
 	roofTag: number,
 	style: Uint8Array,
-	palettes: BlockPalettes
+	palettes: BlockPalettes,
+	recipe?: FacadeRecipe
 ): {
 	readonly baseColor: RGB
 	readonly flatRoofColor: RGB
@@ -602,7 +385,7 @@ function resolveRecordColors(
 
 	const baseColor = districtColor ?? BASE_COLOR
 
-	const flatRoofColor = isCommercial
+	let flatRoofColor = isCommercial
 		? (districtColor ?? BASE_COLOR)
 		: districtColor
 			? residentialPastelRoof(districtColor, assemblyID)
@@ -610,16 +393,26 @@ function resolveRecordColors(
 
 	const taggedRoof = taggedColor(roofTag, palettes.roofTone)
 
-	const wallColor =
+	let wallColor =
 		blockColor(palettes.wall, style[0]!) ??
 		taggedColor(wallTag, palettes.wallTone) ??
 		taggedColor(roofTag, palettes.wallTone) ??
 		baseColor
 
-	const roofColor = taggedRoof ?? blockColor(palettes.roof, style[7]!) ?? scaledColor(wallColor, UNTAGGED_ROOF_SHADE)
+	let roofColor = taggedRoof ?? blockColor(palettes.roof, style[7]!) ?? scaledColor(wallColor, UNTAGGED_ROOF_SHADE)
 
-	const glassColor = blockColor(palettes.glass, style[3]!) ?? palettes.defaultGlass
-	const trimColor = blockColor(palettes.trim, style[1]!) ?? wallColor
+	let glassColor = blockColor(palettes.glass, style[3]!) ?? palettes.defaultGlass
+	let trimColor = blockColor(palettes.trim, style[1]!) ?? wallColor
+
+	if (recipe) {
+		;({ wallColor, glassColor, trimColor, roofColor, flatRoofColor } = applyRecipeColors(recipe, {
+			wallColor,
+			glassColor,
+			trimColor,
+			roofColor,
+			flatRoofColor,
+		}))
+	}
 
 	return { baseColor, flatRoofColor, wallColor, roofColor, wallStyle: wallStyleBytes(style, glassColor, trimColor) }
 }
@@ -648,10 +441,17 @@ export interface BuildingGeometrySlice {
 
 export interface DecodedBuildingTile {
 	/**
-	 * One instance per footprint edge, {@link WALL_STRIDE} bytes each.
+	 * One instance per standard footprint edge, {@link WALL_STRIDE} bytes each.
 	 */
 	walls: ArrayBuffer
 	wallCount: number
+	/**
+	 * One instance per recipe-matched edge, {@link RECIPE_WALL_STRIDE} bytes each.
+	 *
+	 * Drawn instead of standard `walls` for `FLAG_HAS_RECIPE` buildings.
+	 */
+	recipeWalls: ArrayBuffer
+	recipeWallCount: number
 	/**
 	 * Roof vertices, {@link ROOF_STRIDE} bytes each.
 	 */
@@ -811,10 +611,11 @@ function writeWallRecord(
 }
 
 /**
- * Decodes a decompressed tile body for row `tileY` at `zoom` (defaults to z14), optionally
- * applying Look Dev OKLab `materialTones` overrides and whole-assembly suppression.
+ * Decodes a decompressed `MWB2` or `MWB3` tile body for row `tileY` at `zoom`.
  *
- * @throws When the body doesn't start with `MWB2` or ends inside a record.
+ * Supports optional OKLab `materialTones` overrides and whole-assembly suppression.
+ *
+ * @throws On unknown magic, a malformed `RECP` table, or a truncated record.
  */
 export function decodeBuildingTile(
 	bytes: ArrayBuffer,
@@ -829,7 +630,7 @@ export function decodeBuildingTile(
 	}
 ): DecodedBuildingTile {
 	const metersPerUnit = tileUnitMeters(zoom, tileY, TILE_EXTENT)
-	const allRecords = parseCompactTileRecords(bytes, metersPerUnit)
+	const { records: allRecords, recipes } = parseCompactTileRecords(bytes, metersPerUnit)
 	const assemblyIDs = new Set(allRecords.map((rec) => rec.assemblyID))
 	const records = filterCompactTileRecords(allRecords, zoom, tileY, TILE_EXTENT, options)
 
@@ -841,9 +642,11 @@ export function decodeBuildingTile(
 
 	// Sized for the common case and grown as needed.
 	let walls = new DataView(new ArrayBuffer(Math.max(64, count * 8 * WALL_STRIDE)))
+	let recipeWalls = new DataView(new ArrayBuffer(0))
 	let roof = new DataView(new ArrayBuffer(Math.max(64, count * 8 * ROOF_STRIDE)))
 	let indices = new Uint32Array(Math.max(16, count * 18))
 	let wallCount = 0
+	let recipeWallCount = 0
 	let roofVertexCount = 0
 	let indexCount = 0
 	const occlusionAcc = createTileOcclusionAccumulator(count, TILE_EXTENT)
@@ -853,6 +656,20 @@ export function decodeBuildingTile(
 		const next = new DataView(new ArrayBuffer(Math.max(walls.byteLength * 2, (wallCount + needed) * WALL_STRIDE)))
 		new Uint8Array(next.buffer).set(new Uint8Array(walls.buffer))
 		walls = next
+	}
+
+	const growRecipeWalls = (needed: number) => {
+		if ((recipeWallCount + needed) * RECIPE_WALL_STRIDE <= recipeWalls.byteLength) return
+
+		const next = new DataView(
+			new ArrayBuffer(Math.max(recipeWalls.byteLength * 2, (recipeWallCount + needed) * RECIPE_WALL_STRIDE, 256))
+		)
+
+		if (recipeWalls.byteLength > 0) {
+			new Uint8Array(next.buffer).set(new Uint8Array(recipeWalls.buffer))
+		}
+
+		recipeWalls = next
 	}
 
 	const growRoof = (vertices: number, newIndices: number) => {
@@ -927,23 +744,35 @@ export function decodeBuildingTile(
 
 		occlusionAcc.addBuilding(rec.xs, rec.ys, rec.exterior, rec.base, Math.max(rec.top, rec.wallTop))
 
+		const recipe = (rec.buildingFlags & FLAG_HAS_RECIPE) !== 0 ? recipes.get(rec.assemblyID) : undefined
+
 		const { baseColor, flatRoofColor, wallColor, roofColor, wallStyle } = resolveRecordColors(
 			rec.colorSeedID,
 			rec.district,
 			rec.wallTag,
 			rec.roofTag,
 			rec.style,
-			palettes
+			palettes,
+			recipe
 		)
 
 		const wallBiasBucket = recordWallBiasBucket(rec.assemblyID, rec.recordIndex)
-
-		growWalls(rec.vertexCount)
-		let ringStart = 0
-
-		const wallBytes = new Uint8Array(walls.buffer)
-
 		const windowlessWallStyle = withoutWallWindows(wallStyle)
+
+		const upperRGB = recipe && recipe.flags & RecipeFlags.UpperWallRGB ? clampRecipeRGB(recipe.upperWallRGB) : wallColor
+
+		const useRecipe = Boolean(recipe)
+		const stride = useRecipe ? RECIPE_WALL_STRIDE : WALL_STRIDE
+
+		if (useRecipe) {
+			growRecipeWalls(rec.vertexCount)
+		} else {
+			growWalls(rec.vertexCount)
+		}
+
+		const targetView = useRecipe ? recipeWalls : walls
+		const targetBytes = new Uint8Array(targetView.buffer)
+		let ringStart = 0
 
 		for (const [ring, size] of rec.ringSizes.entries()) {
 			const ringXs = rec.xs.subarray(ringStart, ringStart + size)
@@ -955,8 +784,9 @@ export function decodeBuildingTile(
 			for (let edge = 0; edge < size; edge++) {
 				const from = ringStart + edge
 				const to = ringStart + ((edge + 1) % size)
+				const offset = (useRecipe ? recipeWallCount : wallCount) * stride
 
-				writeWallRecord(walls, wallBytes, wallCount * WALL_STRIDE, {
+				writeWallRecord(targetView, targetBytes, offset, {
 					x0: rec.xs[from]!,
 					y0: rec.ys[from]!,
 					x1: rec.xs[to]!,
@@ -968,14 +798,19 @@ export function decodeBuildingTile(
 					floors: rec.floors,
 					runLengthDm: Math.min(0xff_ff, Math.round(runs.length[edge]! * metersPerUnit * 10)),
 					runOffsetDm: Math.min(0xff_ff, Math.round(runs.offset[edge]! * metersPerUnit * 10)),
-					// A courtyard's walls are not classified, so they read as open.
 					facadeClass: ring === 0 ? rec.edgeFlags[edge]! : FacadeClass.Open,
 					buildingFlags: rec.buildingFlags,
 					wallStyle: curvedEdges?.[edge] ? windowlessWallStyle : wallStyle,
 					normalBiasByte,
 				})
 
-				wallCount++
+				if (useRecipe && recipe) {
+					writeRecipeTail(targetView, offset, recipe, upperRGB)
+
+					recipeWallCount++
+				} else {
+					wallCount++
+				}
 			}
 
 			ringStart += size
@@ -1052,6 +887,8 @@ export function decodeBuildingTile(
 	return {
 		walls: walls.buffer.slice(0, wallCount * WALL_STRIDE),
 		wallCount,
+		recipeWalls: recipeWalls.buffer.slice(0, recipeWallCount * RECIPE_WALL_STRIDE),
+		recipeWallCount,
 		roofVertices: roof.buffer.slice(0, roofVertexCount * ROOF_STRIDE),
 		roofVertexCount,
 		roofIndices: indices.slice(0, indexCount),
