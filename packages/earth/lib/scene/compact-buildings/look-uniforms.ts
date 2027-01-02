@@ -776,7 +776,7 @@ export function drainCompactGPUTimerQueries(
 /**
  * Returns retained resident tiles whose Mercator bounds overlap any shape added or removed.
  */
-export function findSpatialSuppressionAffectedTiles(
+function findSpatialSuppressionAffectedTiles(
 	tiles: Iterable<ResidentTile>,
 	previous: readonly SpatialSuppressionShape[],
 	next: readonly SpatialSuppressionShape[]

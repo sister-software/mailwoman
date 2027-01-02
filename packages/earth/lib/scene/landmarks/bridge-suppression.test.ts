@@ -25,9 +25,9 @@ function createFakeMap(
 		...customLayerIDs.map((id) => ({ id, type: "custom" })),
 	]
 
-	const getStyle = vi.fn(() => ({ layers }))
+	const getStyleSpy = vi.fn(() => ({ layers }))
 
-	const setFilter = vi.fn((id: string, filter: FilterSpecification | null | undefined) => {
+	const setFilterSpy = vi.fn((id: string, filter: FilterSpecification | null | undefined) => {
 		if (customLayerIDs.includes(id)) {
 			throw new Error(`custom layer ${id} does not support setFilter`)
 		}
@@ -36,13 +36,15 @@ function createFakeMap(
 	})
 
 	const map = {
-		getStyle,
+		getStyle: () => getStyleSpy(),
 		getLayer: (id: string) => layers.find((layer) => layer.id === id),
 		getFilter: (id: string) => filters.get(id),
-		setFilter,
+		setFilter: (id: string, filter?: FilterSpecification | null) => {
+			setFilterSpy(id, filter)
+		},
 	}
 
-	return { map: map as unknown as MapLibreMap, filters, getStyle, setFilter }
+	return { map: map as MapLibreMap, filters, getStyle: getStyleSpy, setFilter: setFilterSpy }
 }
 
 describe("applyLoadedBridgeCorridorSuppression", () => {

@@ -3,19 +3,14 @@
 
 import { describe, expect, it, vi } from "vitest"
 
-import { decodeBuildingTile } from "#scene/compact-buildings/decode"
-import {
-	applySuppressionsUpdate,
-	findSpatialSuppressionAffectedTiles,
-	type ResidentTile,
-} from "#scene/compact-buildings/look-uniforms"
+import { applySuppressionsUpdate, type ResidentTile } from "#scene/compact-buildings/look-uniforms"
 import {
 	createCompactSuppressionState,
 	spatialSuppressionKey,
 	type SpatialSuppressionShape,
 } from "#scene/compact-buildings/spatial-suppression"
 
-const { EMPTY_OCCLUSION } = vi.hoisted(() => ({
+const { EMPTY_OCCLUSION, decodeBuildingTileMock } = vi.hoisted(() => ({
 	EMPTY_OCCLUSION: {
 		extent: 4096,
 		count: 0,
@@ -28,14 +23,17 @@ const { EMPTY_OCCLUSION } = vi.hoisted(() => ({
 		gridOffsets: new Uint32Array(257),
 		gridEntries: new Uint32Array(0),
 	},
+	decodeBuildingTileMock: vi.fn(),
 }))
 
-vi.mock("#scene/compact-buildings/decode", async (importOriginal) => {
-	const actual = await importOriginal<typeof import("#scene/compact-buildings/decode")>()
+vi.mock("#scene/compact-buildings/decode", () => ({
+	FacadeClass: { Street: 0, Party: 1, Courtyard: 2 },
+	ROOF_STRIDE: 16,
+	WALL_STRIDE: 40,
+	decodeBuildingTile: (...args: unknown[]) => {
+		decodeBuildingTileMock(...args)
 
-	return {
-		...actual,
-		decodeBuildingTile: vi.fn(() => ({
+		return {
 			walls: new Uint8Array(0),
 			wallCount: 0,
 			recipeWalls: new Uint8Array(0),
@@ -45,9 +43,9 @@ vi.mock("#scene/compact-buildings/decode", async (importOriginal) => {
 			buildings: 1,
 			occlusion: EMPTY_OCCLUSION,
 			assemblyIDs: new Set<number>(),
-		})),
-	}
-})
+		}
+	},
+}))
 
 function makeResidentTile(z: number, x: number, y: number, assemblyIDs: readonly number[]): ResidentTile {
 	return {
@@ -83,13 +81,20 @@ function makeResidentTile(z: number, x: number, y: number, assemblyIDs: readonly
 }
 
 function makeFakeGL(): WebGL2RenderingContext {
+	const bindBuffer = vi.fn()
+	const bufferData = vi.fn()
+
 	return {
 		ARRAY_BUFFER: 34_962,
 		ELEMENT_ARRAY_BUFFER: 34_963,
 		STATIC_DRAW: 35_044,
-		bindBuffer: vi.fn(),
-		bufferData: vi.fn(),
-	} as unknown as WebGL2RenderingContext
+		bindBuffer: (...args: [number, WebGLBuffer | null]) => {
+			bindBuffer(...args)
+		},
+		bufferData: (...args: [number, AllowSharedBufferSource | null, number]) => {
+			bufferData(...args)
+		},
+	} as WebGL2RenderingContext
 }
 
 describe("compact building suppression batching", () => {
@@ -113,7 +118,10 @@ describe("compact building suppression batching", () => {
 		expect(spatialSuppressionKey([shapeA, shapeB])).toBe(spatialSuppressionKey([shapeB, shapeA]))
 	})
 
-	it("only marks tiles overlapping added or removed shapes in findSpatialSuppressionAffectedTiles", () => {
+	it("only re-decodes tiles overlapping added or removed shapes", () => {
+		decodeBuildingTileMock.mockClear()
+		const gl = makeFakeGL()
+		const state = createCompactSuppressionState()
 		const midtownTile = makeResidentTile(14, 4824, 6157, [])
 		const lowerManhattanTile = makeResidentTile(14, 4823, 6160, [])
 
@@ -133,17 +141,36 @@ describe("compact building suppression batching", () => {
 			bounds: [0.294395, 0.376005, 0.294405, 0.376015],
 		}
 
-		const affected = findSpatialSuppressionAffectedTiles(
-			[midtownTile, lowerManhattanTile],
-			[midtownShape],
-			[midtownShape, lowerShape]
+		applySuppressionsUpdate(gl, [midtownTile, lowerManhattanTile], state, undefined, { shapes: [midtownShape] })
+		expect(decodeBuildingTileMock).toHaveBeenCalledTimes(1)
+
+		expect(decodeBuildingTileMock).toHaveBeenLastCalledWith(
+			midtownTile.rawBytes,
+			midtownTile.y,
+			midtownTile.z,
+			undefined,
+			expect.objectContaining({ tileX: midtownTile.x })
 		)
 
-		expect(affected).toEqual([lowerManhattanTile])
+		decodeBuildingTileMock.mockClear()
+
+		applySuppressionsUpdate(gl, [midtownTile, lowerManhattanTile], state, undefined, {
+			shapes: [midtownShape, lowerShape],
+		})
+
+		expect(decodeBuildingTileMock).toHaveBeenCalledTimes(1)
+
+		expect(decodeBuildingTileMock).toHaveBeenLastCalledWith(
+			lowerManhattanTile.rawBytes,
+			lowerManhattanTile.y,
+			lowerManhattanTile.z,
+			undefined,
+			expect.objectContaining({ tileX: lowerManhattanTile.x })
+		)
 	})
 
 	it("re-decodes each affected tile at most once when assemblyIDs and shapes update together", () => {
-		vi.mocked(decodeBuildingTile).mockClear()
+		decodeBuildingTileMock.mockClear()
 		const gl = makeFakeGL()
 		const state = createCompactSuppressionState()
 		const midtownTile = makeResidentTile(14, 4824, 6157, [101])
@@ -163,7 +190,7 @@ describe("compact building suppression batching", () => {
 		})
 
 		expect(first.changed).toBe(true)
-		expect(decodeBuildingTile).toHaveBeenCalledTimes(1)
+		expect(decodeBuildingTileMock).toHaveBeenCalledTimes(1)
 
 		// A repeat with identical IDs and shapes skips decoding completely.
 		const second = applySuppressionsUpdate(gl, [midtownTile, unaffectedTile], state, undefined, {
@@ -172,6 +199,6 @@ describe("compact building suppression batching", () => {
 		})
 
 		expect(second.changed).toBe(false)
-		expect(decodeBuildingTile).toHaveBeenCalledTimes(1)
+		expect(decodeBuildingTileMock).toHaveBeenCalledTimes(1)
 	})
 })
