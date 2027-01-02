@@ -18,9 +18,7 @@
  */
 
 import type { QueryKind } from "@mailwoman/core/pipeline"
-import type { Resolver } from "@mailwoman/core/resolver"
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
-import type { AddressNode } from "@mailwoman/sdk/wire/geocode"
 import { buildZoningDatabase } from "@mailwoman/zoning/sdk/build-zoning"
 import {
 	fixtureFeatures,
@@ -32,12 +30,9 @@ import {
 import type { PathBuilder } from "path-ts"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
-import { geocodeAddress, type GeocodeClassifier, type GeocodeDeps } from "#geocode"
+import { geocodeAddress, type GeocodeDeps } from "#geocode"
 import { createZoningDesignationRoute, describeZoningDesignation } from "#observations"
-
-function node(partial: Partial<AddressNode> & Pick<AddressNode, "tag" | "value">): AddressNode {
-	return { start: 0, end: 0, confidence: 1, children: [], ...partial }
-}
+import { fixedPointGeocodeDeps } from "#test-kit/observation-route"
 
 /**
  * The kind the mock classifier reports: a designation marker must name the verdict's
@@ -50,33 +45,7 @@ const TEST_VERDICT_KIND: QueryKind = "locality_only"
  * so the coordinate the route is handed is the one the test chose.
  */
 function testDeps(latitude: number, longitude: number): GeocodeDeps {
-	const classifier: GeocodeClassifier = {
-		parse: async (text) => ({ raw: text, roots: [node({ tag: "locality", value: "Testtown" })] }),
-	}
-
-	const resolver: Resolver = {
-		resolveTree: async (tree) => ({
-			raw: tree.raw,
-			roots: [
-				node({
-					tag: "locality",
-					value: "Testtown",
-					lat: latitude,
-					lon: longitude,
-					placeID: "wof:999",
-					metadata: { resolver_name: "Testtown", resolver_country: "IE" },
-				}),
-			],
-		}),
-		artifactCoverage: null,
-	}
-
-	return {
-		classifier,
-		resolver,
-		placeCountry: "none",
-		classifyKind: async () => ({ kind: TEST_VERDICT_KIND, confidence: 1, alternatives: [], intentMarkers: null }),
-	}
+	return fixedPointGeocodeDeps({ latitude, longitude, country: "IE", verdictKind: TEST_VERDICT_KIND })
 }
 
 const INPUT = "Testtown"

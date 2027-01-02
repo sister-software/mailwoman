@@ -53,6 +53,7 @@ WORKDIR /app
 COPY --from=install --chown=65532:65532 /app/node_modules ./node_modules
 COPY --from=install --chown=65532:65532 /app/package.json ./package.json
 COPY --chown=65532:65532 --chmod=0644 docker/entrypoint.ts ./entrypoint.ts
+COPY --chown=65532:65532 --chmod=0644 docker/healthcheck.ts ./healthcheck.ts
 COPY --chown=65532:65532 --chmod=0644 docker/server.ts ./server.ts
 COPY --from=install --chown=65532:65532 /data-empty /data
 
@@ -63,7 +64,7 @@ USER 65532:65532
 EXPOSE 9895
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-	CMD ["/nodejs/bin/node", "-e", "((p=(/^\\d+$/.test(process.env.MAILWOMAN_PORT||'')?process.env.MAILWOMAN_PORT:process.env.PORT)||9895,h=(process.env.MAILWOMAN_HOST||process.env.HOST||'').trim().replace(/^\\[([^\\]]*:[^\\]]*)\\]$/,'$1'))=>Promise.any((h&&h!=='::'?[`http://${h==='0.0.0.0'?'127.0.0.1':h.includes(':')?`[${h}]`:h}:${p}/health`]:[`http://127.0.0.1:${p}/health`,`http://[::1]:${p}/health`]).map(u=>fetch(u).then(r=>r.ok||Promise.reject()))).then(()=>process.exit(0),()=>process.exit(1)))()"]
+	CMD ["/nodejs/bin/node", "healthcheck.ts"]
 
 LABEL org.opencontainers.image.title="mailwoman" \
 	org.opencontainers.image.description="Mailwoman postal-address parser + geocoder (distroless variant) — unified HTTP and OGC API (parse, geocode, batch, format, OGC API Common/Features/Search/DGGS). Weights baked in; gazetteer volume-mounted at /data." \
@@ -91,6 +92,7 @@ COPY --from=install --chown=node:node /app/node_modules ./node_modules
 COPY --from=install --chown=node:node /app/package.json ./package.json
 # Node 24/26 strips the types of a .ts file outside node_modules, so the entrypoint runs as source.
 COPY --chown=node:node --chmod=0644 docker/entrypoint.ts ./entrypoint.ts
+COPY --chown=node:node --chmod=0644 docker/healthcheck.ts ./healthcheck.ts
 COPY --chown=node:node --chmod=0644 docker/server.ts ./server.ts
 
 # Strip unused bundled package managers (npm/corepack/yarn) from the runtime layer so their
@@ -110,7 +112,7 @@ EXPOSE 9895
 
 # Node 24 has global fetch, so the healthcheck needs no curl/wget in the slim image.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-	CMD ["node", "-e", "((p=(/^\\d+$/.test(process.env.MAILWOMAN_PORT||'')?process.env.MAILWOMAN_PORT:process.env.PORT)||9895,h=(process.env.MAILWOMAN_HOST||process.env.HOST||'').trim().replace(/^\\[([^\\]]*:[^\\]]*)\\]$/,'$1'))=>Promise.any((h&&h!=='::'?[`http://${h==='0.0.0.0'?'127.0.0.1':h.includes(':')?`[${h}]`:h}:${p}/health`]:[`http://127.0.0.1:${p}/health`,`http://[::1]:${p}/health`]).map(u=>fetch(u).then(r=>r.ok||Promise.reject()))).then(()=>process.exit(0),()=>process.exit(1)))()"]
+	CMD ["node", "healthcheck.ts"]
 
 LABEL org.opencontainers.image.title="mailwoman" \
 	org.opencontainers.image.description="Mailwoman postal-address parser + geocoder — unified HTTP and OGC API (parse, geocode, batch, format, OGC API Common/Features/Search/DGGS). Weights baked in; gazetteer volume-mounted at /data." \

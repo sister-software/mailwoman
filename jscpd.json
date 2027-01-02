@@ -1,5 +1,5 @@
 {
-	"threshold": 1.31,
+	"threshold": 0.69,
 	"reporters": ["json"],
 	"output": "out/repo-health/jscpd",
 	"minLines": 12,

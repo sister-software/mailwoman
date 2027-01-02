@@ -26,40 +26,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: yarn
-
-      - name: Enable Corepack (yarn 4)
-        run: corepack enable
+      - name: Setup workspace
+        uses: ./.github/actions/setup-workspace
 
       - name: Check docs structure and i18n parity
         run: |
           node docs/scripts/check/docs-structure.mts
           node docs/scripts/check/i18n-sync.mts
 
-      - name: Install dependencies
-        run: yarn install --immutable
-
-      - name: Read Vale package version
-        id: vale-version
-        run: echo "version=$(node -p "require('./node_modules/@vvago/vale/package.json').version")" >> "$GITHUB_OUTPUT"
-
-      - name: Restore Vale binary
-        id: vale-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: node_modules/@vvago/vale/native
-          key: vale-${{ runner.os }}-${{ steps.vale-version.outputs.version }}
-
-      - name: Save Vale binary
-        if: steps.vale-cache.outputs.cache-hit != 'true' && hashFiles('node_modules/@vvago/vale/native/vale') != ''
-        uses: actions/cache/save@v6
-        with:
-          path: node_modules/@vvago/vale/native
-          key: vale-${{ runner.os }}-${{ steps.vale-version.outputs.version }}
+      - name: Setup Vale
+        uses: ./.github/actions/setup-vale
 
       - name: Validate Vale prose rules and documentation prose
         run: |

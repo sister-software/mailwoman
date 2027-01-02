@@ -1,21 +1,11 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { mulberry32 } from "@mailwoman/core/math/random"
 import { GEONAMES_ID_BASE, MAILWOMAN_WOF_ID_BASE, NI_OSM_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import {
-	MWN1DType,
-	MWN1Flag,
-	MWN1TensorID,
-	packMWN1,
-	typedArrayBytes,
-	type MWN1Config,
-	type MWN1TensorIDValue,
-	type MWN1TensorPayload,
-} from "@mailwoman/neural/mwn1/format"
 import { openRaBitQIndex } from "@mailwoman/neural/rabitq/codec"
 import { RaBitQHeaderMismatchError } from "@mailwoman/neural/rabitq/format"
 import { RaBitQSidecarError } from "@mailwoman/neural/rabitq/sidecar"
+import { buildSyntheticSpanEmbedMWN1 } from "@mailwoman/neural/test-kit/mwn1"
 import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
@@ -41,127 +31,24 @@ import {
 } from "#tools/training/span-embed/rabitq-index/provenance"
 import { openCountryRBQ1Directory, openSingleFileRBQ1Index } from "#tools/training/span-embed/rabitq-index/readers"
 
-function buildSyntheticSpanEmbedMWN1(dim = 16, seed = 777): Uint8Array<ArrayBuffer> {
-	const hidden = 32
-	const numLayers = 1
-	const numHeads = 2
-	const intermediate = 64
-	const byteEmbed = 16
-	const convKernels = [1, 3]
-	const convOut = [16, 16]
-	const relPosMaxDist = 4
-
-	const config: MWN1Config = {
-		flags: MWN1Flag.RelPosBias | MWN1Flag.EmbeddingHead | MWN1Flag.EmbeddingL2Norm,
-		hiddenSize: hidden,
-		numLayers,
-		numHeads,
-		intermediateSize: intermediate,
-		maxSeqLen: 32,
-		byteVocabSize: 257,
-		byteEmbedDim: byteEmbed,
-		byteWindow: 16,
-		bytePadID: 256,
-		byteConvKernels: convKernels,
-		byteConvOutChannels: convOut,
-		channelDims: [0, 0, 0, 0, 0, 0, 0],
-		countryAmbiguousScale: 0.5,
-		relPosMaxDist,
-		grammarLayer: 0,
-		smearStartLayer: numLayers,
-		numGrammarFamilies: 0,
-		smearRank: 0,
-		numAddressSystems: 0,
-		numLocales: 0,
-		numOutcomes: 0,
-		numOutcomeHints: 0,
-		numLabels: 0,
-		spanDim: 0,
-		maxSpan: 0,
-		spanTypes: 0,
-		layerNormEps: 1e-5,
+function makeTestSpanEmbedMWN1(dim = 16, seed = 777): Uint8Array<ArrayBuffer> {
+	return buildSyntheticSpanEmbedMWN1({
 		embeddingDim: dim,
-	}
-
-	const tensors: MWN1TensorPayload[] = []
-	const nextRand = mulberry32(seed)
-	const nextByte = () => Math.floor(nextRand() * 256)
-
-	const pushI8 = (id: MWN1TensorIDValue, index: number, d0: number, d1: number, d2 = 0) => {
-		const len = d0 * (d1 || 1) * (d2 || 1)
-		const arr = new Uint8Array(len)
-
-		for (let i = 0; i < len; i++) {
-			arr[i] = ((nextByte() % 41) - 20) & 0xff
-		}
-
-		tensors.push({ id, index, dtype: MWN1DType.I8, scale: 0.01, zeroPoint: 0, dims: [d0, d1, d2], bytes: arr })
-	}
-
-	const pushU8 = (id: MWN1TensorIDValue, index: number, d0: number, d1: number) => {
-		const arr = new Uint8Array(d0 * d1)
-
-		for (let i = 0; i < arr.length; i++) {
-			arr[i] = 100 + (nextByte() % 56)
-		}
-
-		tensors.push({ id, index, dtype: MWN1DType.U8, scale: 0.01, zeroPoint: 128, dims: [d0, d1, 0], bytes: arr })
-	}
-
-	const pushF32 = (id: MWN1TensorIDValue, index: number, len: number, fillValue: number | null = null) => {
-		const arr = new Float32Array(len)
-
-		for (let i = 0; i < len; i++) {
-			arr[i] = fillValue ?? ((nextByte() % 21) - 10) * 0.01
-		}
-
-		tensors.push({
-			id,
-			index,
-			dtype: MWN1DType.F32,
-			scale: 1,
-			zeroPoint: 0,
-			dims: [len, 0, 0],
-			bytes: typedArrayBytes(arr),
-		})
-	}
-
-	pushU8(MWN1TensorID.ByteEmbeddingsWeight, 0, 257, byteEmbed)
-
-	for (let i = 0; i < convKernels.length; i++) {
-		pushI8(MWN1TensorID.ByteConvWeight, i, convOut[i]!, convKernels[i]!, byteEmbed)
-		pushF32(MWN1TensorID.ByteConvBias, i, convOut[i]!)
-	}
-
-	pushI8(MWN1TensorID.ByteProjWeight, 0, hidden, 32)
-	pushF32(MWN1TensorID.ByteProjBias, 0, hidden)
-	pushF32(MWN1TensorID.InputLnWeight, 0, hidden, 1)
-	pushF32(MWN1TensorID.InputLnBias, 0, hidden, 0)
-	pushF32(MWN1TensorID.BlockLn1Weight, 0, hidden, 1)
-	pushF32(MWN1TensorID.BlockLn1Bias, 0, hidden, 0)
-	pushI8(MWN1TensorID.BlockAttnInProjWeight, 0, 3 * hidden, hidden)
-	pushF32(MWN1TensorID.BlockAttnInProjBias, 0, 3 * hidden)
-	pushU8(MWN1TensorID.BlockAttnRelPosBias, 0, 2 * relPosMaxDist + 1, numHeads)
-	pushI8(MWN1TensorID.BlockAttnOutProjWeight, 0, hidden, hidden)
-	pushF32(MWN1TensorID.BlockAttnOutProjBias, 0, hidden)
-	pushF32(MWN1TensorID.BlockLn2Weight, 0, hidden, 1)
-	pushF32(MWN1TensorID.BlockLn2Bias, 0, hidden, 0)
-	pushI8(MWN1TensorID.BlockFf0Weight, 0, intermediate, hidden)
-	pushF32(MWN1TensorID.BlockFf0Bias, 0, intermediate)
-	pushI8(MWN1TensorID.BlockFf3Weight, 0, hidden, intermediate)
-	pushF32(MWN1TensorID.BlockFf3Bias, 0, hidden)
-	pushF32(MWN1TensorID.FinalLnWeight, 0, hidden, 1)
-	pushF32(MWN1TensorID.FinalLnBias, 0, hidden, 0)
-	pushI8(MWN1TensorID.EmbeddingProjWeight, 0, dim, hidden)
-	pushF32(MWN1TensorID.EmbeddingProjBias, 0, dim)
-
-	return packMWN1(config, tensors)
+		seed,
+		hiddenSize: 32,
+		intermediateSize: 64,
+		byteWindow: 16,
+		convOutChannels: [16, 16],
+		i8HalfRange: 20,
+		u8Offset: 100,
+		u8Span: 56,
+	})
 }
 
 describe("span-embed RBQ1 index builder", () => {
 	test("encodes candidates through span-embed.mwn1, runs fp32 vs int8 vs RBQ1 comparison, and rejects version mismatches", async () => {
 		const wasmBytes = await readLocalBuffer(workspacePath("neural", "wasm", "neural-infer-simd.wasm"))
-		const mwn1Bytes = buildSyntheticSpanEmbedMWN1(16, 1234)
+		const mwn1Bytes = makeTestSpanEmbedMWN1(16, 1234)
 
 		const candidates = [
 			{ recordID: 101, text: "Kurfürstendamm Berlin" },
@@ -213,7 +100,7 @@ describe("span-embed RBQ1 index builder", () => {
 		const reportPath = scratch.path("report.json").toString()
 		const script = workspacePath("mailwoman", "tools", "training", "span-embed", "build-index.run.ts").toString()
 
-		await writeLocalFile(buildSyntheticSpanEmbedMWN1(16, 1234), modelPath)
+		await writeLocalFile(makeTestSpanEmbedMWN1(16, 1234), modelPath)
 
 		const candidates = [
 			{ recordID: 101, text: "Kurfürstendamm Berlin" },
@@ -267,7 +154,7 @@ describe("span-embed RBQ1 index builder", () => {
 
 	test("defaults to bitDepth 8 (int8) and supports --scope country:US / global-places and --max-wof over candidate.db", async () => {
 		const wasmBytes = await readLocalBuffer(workspacePath("neural", "wasm", "neural-infer-simd.wasm"))
-		const mwn1Bytes = buildSyntheticSpanEmbedMWN1(16, 4079)
+		const mwn1Bytes = makeTestSpanEmbedMWN1(16, 4079)
 
 		const defaultBuilt = await buildSpanEmbedRaBitQIndex({
 			mwn1Bytes,
@@ -468,7 +355,7 @@ describe("span-embed RBQ1 index builder", () => {
 
 	test("preserves wide spr_id > 2^32 IDs and both Codex collision pairs without truncation and enforces real zero-ODbL provenance", async () => {
 		const wasmBytes = await readLocalBuffer(workspacePath("neural", "wasm", "neural-infer-simd.wasm"))
-		const mwn1Bytes = buildSyntheticSpanEmbedMWN1(16, 4079)
+		const mwn1Bytes = makeTestSpanEmbedMWN1(16, 4079)
 
 		// Verify low-32-bit collisions for both Codex pairs:
 		// 1) Afghanistan Akhundzadahgan (1309759521) vs Indonesia Perumahanjalio (8282006706209)
@@ -691,7 +578,7 @@ describe("span-embed RBQ1 index builder", () => {
 
 	test("rejects missing or tampered metadata sidecars on open for both directory and single-file indexes", async () => {
 		const wasmBytes = await readLocalBuffer(workspacePath("neural", "wasm", "neural-infer-simd.wasm"))
-		const mwn1Bytes = buildSyntheticSpanEmbedMWN1(16, 4079)
+		const mwn1Bytes = makeTestSpanEmbedMWN1(16, 4079)
 
 		await using scratch = await temporaryDirectory("span-embed-sidecar-mismatch-")
 		const dir = scratch.path("dir")

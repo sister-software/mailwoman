@@ -18,7 +18,7 @@ export interface SQLiteExecHandle {
  */
 export interface BulkWritePragmaOptions {
 	/**
-	 * Database page size in bytes; must run before creating tables.
+	 * Database page size in bytes. Must run before creating tables.
 	 */
 	pageSize?: number
 	/**
@@ -36,11 +36,11 @@ export interface BulkWritePragmaOptions {
  */
 export interface WALPragmaOptions {
 	/**
-	 * Durability mode paired with WAL; defaults to `"NORMAL"`.
+	 * Durability mode paired with WAL. Defaults to `"NORMAL"`.
 	 */
 	synchronous?: "OFF" | "NORMAL" | "FULL"
 	/**
-	 * Database page size in bytes; must run before creating tables.
+	 * Database page size in bytes. Must run before creating tables.
 	 */
 	pageSize?: number
 	/**

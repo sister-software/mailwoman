@@ -6,7 +6,7 @@
  */
 
 /**
- * Returns the first index in sorted `values` whose element is not less than `target`.
+ * Returns the first index in sorted `values` whose element isn't less than `target`.
  */
 export function lowerBound(values: readonly string[], target: string): number {
 	let low = 0

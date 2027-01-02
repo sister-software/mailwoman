@@ -138,7 +138,7 @@ test("prefer-home names isoDate for toISOString().slice(0, 10) and stays silent 
 	const messages = reportsFor("prefer-home", chainedCall(["toISOString", "slice"], [numeric(0), numeric(10)]))
 
 	expect(messages).toHaveLength(1)
-	expect(messages[0]).toContain("`isoDate` from `@mailwoman/core/utils`")
+	expect(messages[0]).toContain("`isoDate` from `@mailwoman/sdk/values/time`")
 	expect(reportsFor("prefer-home", chainedCall(["toISOString", "slice"], [numeric(0), numeric(7)]))).toEqual([])
 	expect(reportsFor("prefer-home", chainedCall(["trim", "slice"], [numeric(0), numeric(10)]))).toEqual([])
 })

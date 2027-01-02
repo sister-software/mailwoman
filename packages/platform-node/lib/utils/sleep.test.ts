@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: MIT
 
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest"
 
 const recordedDelays: number[] = []
 
-vi.mock("node:timers/promises", () => ({
+vi.doMock("node:timers/promises", () => ({
 	setTimeout: (milliseconds: number, _value?: unknown, options?: { signal?: AbortSignal }) => {
 		recordedDelays.push(milliseconds)
 
@@ -28,7 +28,14 @@ vi.mock("node:timers/promises", () => ({
 	},
 }))
 
+vi.resetModules()
+
 const { tryWithBackoff } = await import("#utils/sleep")
+
+afterAll(() => {
+	vi.doUnmock("node:timers/promises")
+	vi.resetModules()
+})
 
 afterEach(() => {
 	recordedDelays.length = 0
